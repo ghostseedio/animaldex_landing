@@ -103,6 +103,18 @@ test("protocol v2: v1's dropped messages and modes are refused; the vocabularies
     assert.equal(RELEASE_REASONS[20], "lost");
 });
 
+test("protocol v2: 'off' is the only access refusal; there is no 'canary' reason (decision 541: nothing reveals an allow-list)", () => {
+    assert.ok((CONTROL_DENIED_REASONS as readonly string[]).includes("off"));
+    assert.ok(!(CONTROL_DENIED_REASONS as readonly string[]).includes("canary"));
+    assert.equal(parseServerText(JSON.stringify({t: "control-denied", reason: "canary"})), null, "the page reads no such reason");
+    // The rest of the list: the ticket's and the start's reasons, then ark-control's own.
+    assert.deepEqual([...CONTROL_DENIED_REASONS], [
+        "off", "not_yours", "age", "age_needed", "egg", "lying_up", "gone", "carried", "human", "sessile", "dormant",
+        "cooldown", "daily_limit", "busy", "other_animal", "rate", "no_key", "moved",
+        "bad_ticket", "expired", "used", "wrong_island", "start_pose", "full", "store", "slow", "not_now"
+    ]);
+});
+
 test("protocol v2: every field is checked, unknown fields dropped, a wrong one refuses the message", () => {
     const strike = {t: "act", act: "strike", seq: 3, target: {kind: "contact"}};
     assert.deepEqual(parseClientText(JSON.stringify({...strike, extra: 1, target: {kind: "contact", id: UUID_B}})), strike);

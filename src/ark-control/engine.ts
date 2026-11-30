@@ -5,6 +5,14 @@
  * the envelope's `v` and `voyage`, signs, and turns every non-200 or transport failure into `{ok: false, code: "not_now"}`.
  * `noEngine` is the stub: every check and act is refused `not_now`, so a room without engine-live can't start control.
  *
+ * **Every call settles** (resolves or rejects): the HTTP client aborts at its own timeout. The room counts an act's
+ * request in flight until it settles, so no second request for that session overlaps it (live-intents §3.1).
+ *
+ * **The act deadline.** Every act request (hunt, bond, move) carries `notAfter`, epoch ms. engine-live starts no put at
+ * or after it and answers `not_now` instead (lane PC-ENGINE-LIVE), so nothing is put once ark-control has given up on
+ * the request. An act put before it is the tick's to apply, so the room shows its answer even when it arrives after
+ * the room's own give-up (`ACT_TIMEOUT_MS` in room.ts: `notAfter` plus a margin).
+ *
  * Pure types and a stub: no Node, no DOM.
  */
 
@@ -13,8 +21,12 @@ import type {EngineMove, HuntResult, RefusalCode, StrikeTarget} from "@/ark-cont
 
 /** The common envelope (live-intents §3.1) less `v` and `voyage`, which the HTTP client adds. */
 export type EngineEnvelope = {requestId: string; userId: string; animalId: string; island: IslandId};
-/** Every endpoint but the session check needs the live session. */
-export type SessionEnvelope = EngineEnvelope & {sessionId: string; seq: number};
+/**
+ * Every endpoint but the session check needs the live session, and carries the act deadline `notAfter` (epoch ms on
+ * the web VM's clock; both VMs keep Google's NTP, far inside the room's margin). The session check writes nothing, so it
+ * has none.
+ */
+export type SessionEnvelope = EngineEnvelope & {sessionId: string; seq: number; notAfter: number};
 
 export type EngineRefusal = {ok: false; code: RefusalCode};
 

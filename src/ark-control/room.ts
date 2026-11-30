@@ -13,6 +13,7 @@ import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {ISLANDS, type IslandId} from "@/ark-control/islands";
 import {
     CLOSE,
+    CONTROL_DENIED_REASONS,
     decodeBinary,
     encodeCorrection,
     encodeMeter,
@@ -49,7 +50,7 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
-import type {EngineClient, EngineEnvelope, EngineRefusal, SessionCheck} from "@/ark-control/engine";
+import type {EngineClient, EngineEnvelope, EngineRefusal, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
 import {ZONE_SITES} from "@/ark-scene/world";
 import {ZONE_REGION, type ArkArea, type ArkZone} from "@/ark-scene/types";
 
@@ -130,8 +131,19 @@ export type RoomOptions = {
     log?: (line: string) => void;
 };
 
-/** ark-control's own wait for an engine answer (live-intents §6): then `not_now`. */
-export const ACT_TIMEOUT_MS = 15_000;
+/**
+ * An act request's deadline (`SessionEnvelope.notAfter` = the press plus this): engine-live starts no put at or after it
+ * and answers `not_now` instead. It covers live-intents §6's lease waits and retries (about 12 s); a press that would
+ * also need the after-commit sync on top is answered `not_now`, with nothing put.
+ */
+export const ENGINE_DEADLINE_MS = 13_000;
+/** How long past `notAfter` the room still waits for the answer of a put engine-live began just before it. */
+export const ANSWER_MARGIN_MS = 2_000;
+/**
+ * ark-control's own wait for an engine answer (live-intents §6): then the actor is told `not_now`. The request still
+ * counts as in flight until it settles, and an act it then reports is shown all the same (the tick applies it).
+ */
+export const ACT_TIMEOUT_MS = ENGINE_DEADLINE_MS + ANSWER_MARGIN_MS;
 /** How long a strike or plunge clip is relayed after its outcome (before one, the room shows the animal's last other clip). */
 export const STRIKE_CLIP_MS = 2_000;
 /** One narration relay per session this often; more are dropped quietly (they have no engine effect). */
@@ -139,6 +151,9 @@ export const NARRATE_COOLDOWN_MS = 3_000;
 /** The session check's allowance (live-intents §3.3: at most `sessionMin`). */
 const CHECK_MINUTES = SESSION_LIMIT_S / 60;
 const ACT_CLIPS: ReadonlySet<Clip> = new Set<Clip>(["strike", "plunge"]);
+
+/** A session's one engine request, from the press until the call settles. */
+type Inflight = {seq: number; since: number; notAfter: number; gaveUp: boolean};
 
 type Client = {
     id: number;
@@ -179,10 +194,13 @@ export type Session = {
     clientId: number | null;
     disconnectedAt: number | null;
     resumeToken: string;
-    /** The act channel: the last client `seq`, the engine's own `seq` (strikes, bonds and moves share it), the one request in flight. */
+    /**
+     * The act channel: the last client `seq`, the engine's own `seq` (strikes, bonds and moves share it), the one request
+     * in flight until it settles (`notAfter` its deadline; `gaveUp` once the actor was told `not_now` for it).
+     */
     lastSeq: number;
     engineSeq: number;
-    inflight: {seq: number; since: number} | null;
+    inflight: Inflight | null;
     strikeClipUntil: number;
     plainClip: Clip;
     narrateAt: number;
@@ -482,7 +500,13 @@ export class Room {
             if (result.ok) await this.endQuietly(sessionId, "disconnect");
             return;
         }
-        if (!result.ok) return this.deny(client, result.reason);
+        if (!result.ok) {
+            // Only the wire's own reasons go out: anything else (a stale M1's 'canary', say) is the access answer 'off'
+            // (decision 541: nothing may reveal that an allow-list exists).
+            if (isDeniedReason(result.reason)) return this.deny(client, result.reason);
+            this.o.log?.(`start refused with a reason the wire does not carry: ${String(result.reason).slice(0, 40)}`);
+            return this.deny(client, "off");
+        }
         // (Re-checked after the awaits: another start may have won meanwhile.)
         if (this.userSessions.has(ticket.user) || this.byAnimal.has(ticket.animal)) {
             await this.endQuietly(sessionId, "replaced");
@@ -581,14 +605,15 @@ export class Room {
 
     /**
      * Release a session: its controller and every watcher told, its span closed through the store. `lost` (the
-     * heartbeat found no live lock: the database already closed it) skips the store.
+     * heartbeat found no live lock: the database already closed it) skips the store. With an engine request still out,
+     * its idx is kept until that request settles (`ask`), so a late outcome never names the next session's animal.
      */
     async release(s: Session, reason: ReleaseReason): Promise<void> {
         if (!this.sessions.has(s.id)) return;
         this.sessions.delete(s.id);
         this.byAnimal.delete(s.animalId);
         if (this.userSessions.get(s.userId)?.sessionId === s.id) this.userSessions.delete(s.userId);
-        this.freeIdx.push(s.idx);
+        if (!s.inflight) this.freeIdx.push(s.idx);
         this.counters.releases++;
         const client = this.clientOf(s);
         if (client) {
@@ -610,9 +635,10 @@ export class Room {
 
     // MARK: The act channel (contract §6.3; live-intents §3)
 
+    /** A refusal, to the actor only (none once its session is released: that socket may hold another session's seqs). */
     private refuse(s: Session, seq: number, code: RefusalCode): void {
         this.counters.refusals++;
-        const client = this.clientOf(s);
+        const client = this.sessions.has(s.id) ? this.clientOf(s) : null;
         if (client) this.sendText(client, {t: "act", act: "refusal", seq, code});
     }
 
@@ -632,35 +658,52 @@ export class Room {
         if (m.act === "move") return this.move(s, m);
     }
 
-    /** Send one engine request for a session, at most one at a time; the tick times it out (`ACT_TIMEOUT_MS`). */
+    /**
+     * Send one engine request for a session, at most one at a time. It counts as in flight until the call settles, even
+     * past the tick's give-up (`ACT_TIMEOUT_MS`: the actor is told `not_now` then), so no second request overlaps it
+     * (live-intents §3.1). A refusal or a failure after the give-up is dropped: nothing was put for the tick to apply.
+     * An act engine-live reports is always shown (`done`), late or not, and even when the session was released
+     * meanwhile: engine-live put it, so the tick applies it, and the tick applies exactly what was shown (rule book §1.3,
+     * condition 3).
+     */
     private ask<T extends {ok: boolean}>(s: Session, seq: number, call: (engineSeq: number) => Promise<T>, done: (answer: T) => void): void {
-        const token = {seq, since: this.o.now()};
+        const since = this.o.now();
+        const token: Inflight = {seq, since, notAfter: since + ENGINE_DEADLINE_MS, gaveUp: false};
         s.inflight = token;
         s.engineSeq++;
-        call(s.engineSeq).then(
-            (answer) => {
-                if (s.inflight !== token || !this.sessions.has(s.id)) return;
-                s.inflight = null;
-                if (!answer.ok) return this.refuse(s, seq, (answer as unknown as EngineRefusal).code);
-                done(answer);
-            },
-            (error: Error) => {
-                if (s.inflight !== token) return;
-                s.inflight = null;
-                this.o.log?.(`engine failed: ${error.message}`);
-                if (this.sessions.has(s.id)) this.refuse(s, seq, "not_now");
+        const settled = (answer: T | null): void => {
+            if (s.inflight === token) s.inflight = null;
+            const live = this.sessions.has(s.id);
+            try {
+                if (answer?.ok) {
+                    if (token.gaveUp || !live) this.o.log?.(`engine act shown late (${this.o.now() - since} ms, ${live ? "after not_now" : "released"})`);
+                    done(answer);
+                } else if (live && !token.gaveUp) {
+                    this.refuse(s, seq, answer ? (answer as unknown as EngineRefusal).code : "not_now");
+                }
+            } finally {
+                // A session released while this was out kept its idx until now (`release`).
+                if (!live) this.freeIdx.push(s.idx);
             }
-        );
+        };
+        call(s.engineSeq).then(settled, (error: Error) => {
+            this.o.log?.(`engine failed: ${error.message}`);
+            settled(null);
+        });
     }
 
-    private sessionEnvelope(s: Session, engineSeq: number) {
-        return {...this.envelope(s.userId, s.animalId), sessionId: s.id, seq: engineSeq};
+    /** The envelope of the session's request in flight: its engine seq, and its deadline from `ask`. */
+    private sessionEnvelope(s: Session, engineSeq: number): SessionEnvelope {
+        return {...this.envelope(s.userId, s.animalId), sessionId: s.id, seq: engineSeq, notAfter: s.inflight?.notAfter ?? this.o.now() + ENGINE_DEADLINE_MS};
     }
 
-    /** An outcome to the actor (with its `seq`) and to the other watchers (without). */
+    /**
+     * An outcome to the actor (with its `seq`) and to the other watchers (without). A session released meanwhile has no
+     * actor any more, so every socket gets it without `seq`; its idx is still its own (`release`).
+     */
     private sendOutcome(s: Session, seq: number, outcome: Extract<ServerAct, {act: "outcome"}>): void {
         this.counters.outcomes++;
-        const client = this.clientOf(s);
+        const client = this.sessions.has(s.id) ? this.clientOf(s) : null;
         if (client) this.sendText(client, {...outcome, seq});
         this.broadcastText(outcome, client);
     }
@@ -770,10 +813,11 @@ export class Room {
                 void this.release(s, "disconnect");
                 continue;
             }
-            if (s.inflight && now - s.inflight.since > ACT_TIMEOUT_MS) {
-                const seq = s.inflight.seq;
-                s.inflight = null;
-                this.refuse(s, seq, "not_now");
+            // The give-up (`notAfter` plus the margin): the actor hears `not_now`, but the request stays in flight until it
+            // settles, and an act it then reports is still shown (`ask`).
+            if (s.inflight && !s.inflight.gaveUp && now > s.inflight.notAfter + ANSWER_MARGIN_MS) {
+                s.inflight.gaveUp = true;
+                this.refuse(s, s.inflight.seq, "not_now");
             }
             // Meters to the controller (2 Hz).
             const client = this.clientOf(s);
@@ -875,4 +919,11 @@ const END_REASONS: ReadonlySet<string> = new Set<EndReason>([
 
 function isEndReason(value: string): value is EndReason {
     return END_REASONS.has(value);
+}
+
+const DENIED_REASONS: ReadonlySet<string> = new Set<string>(CONTROL_DENIED_REASONS);
+
+/** A reason the wire carries in `control-denied` (protocol.ts `CONTROL_DENIED_REASONS`). */
+function isDeniedReason(value: unknown): value is ControlDeniedReason {
+    return typeof value === "string" && DENIED_REASONS.has(value);
 }
