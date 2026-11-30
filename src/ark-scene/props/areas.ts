@@ -37,7 +37,8 @@ import * as shapes from "@/ark-scene/props/shapes";
 import {barnBase, buildHamletBuildings, type HamletBuildings} from "@/ark-scene/props/hamlet-buildings";
 import {barnStyle, bedsOrigin, chimneyTop, COMPOST, cottageStyle, coopSpot, GARDEN_BEDS, troughSpots, defaultHomePlots, GARDEN, PADDOCK_POST_TOP, paddockFence, paddockRect, PICKET_POST_TOP, picketPostsFor, picketRuns, plotFrame, type HomePlot} from "@/ark-scene/props/home-layout";
 import {inRock} from "@/ark-scene/map/rocks";
-import {activeTermiteMounds, moundFoot, savannaMounds} from "@/ark-scene/mounds";
+import {activeTermiteMounds, moundFoot, moundTop, savannaMounds, type Mound} from "@/ark-scene/mounds";
+import {moundBatchSteps, moundMaterials} from "@/ark-scene/props/mound-batch";
 import {rockGeometry, rockMaterial} from "@/ark-scene/asset-rocks";
 import {mountainRocks, SOLID_ACROSS, type RockPiece} from "@/ark-scene/rock-layout";
 import {cachedRock, ROCK_DETAIL} from "@/ark-scene/rock-shapes";
@@ -496,7 +497,7 @@ function outcropMark(rocks: RockPiece[]): {x: number; y: number; z: number} {
 
 // MARK: - Grassland
 
-function* grassland(): Generator<void, {tussocks: PropInstance[][]; flowers: PropInstance[]; mounds: PropInstance[]}, void> {
+function* grassland(): Generator<void, {tussocks: PropInstance[][]; flowers: PropInstance[]; mounds: Mound[]}, void> {
     const random = propRandom("grassland");
     const tussocks: PropInstance[][] = [[], [], []];
     const flowers: PropInstance[] = [];
@@ -541,11 +542,12 @@ export type MoundFootprint = {x: number; z: number; radius: number; top: number;
 
 /**
  * Every termite mound's footprint (scenery lane, for the collisions lane; read only, nothing laid out differently): the
- * savanna's three old mounds (`shapes.termiteMound(2.4)`) and the active ones `homes.ts` raises while termites are
- * aboard (`shapes.termiteMound(2.2)`). The foot is the mound's lumpy base, 0.55 of its height across each way.
+ * savanna's old mounds as drawn (`mound-shapes.ts`: standing or slumped) and the sites `homes.ts` raises mounds on while
+ * termites are aboard (their tops the tallest kind's: a magnetic or a Macrotermes mound; `mounds.ts` raisedMounds says
+ * what stands on each). The foot is the mound's solid base; its apron of washed soil beyond it is ground to walk on.
  */
 export function termiteMoundFootprints(): MoundFootprint[] {
-    const out: MoundFootprint[] = savannaMounds().map((m) => ({x: m.x, z: m.z, radius: moundFoot(m), top: m.y + m.h * m.scale, always: true}));
+    const out: MoundFootprint[] = savannaMounds().map((m) => ({x: m.x, z: m.z, radius: moundFoot(m), top: m.y + moundTop(m), always: true}));
     for (const m of activeTermiteMounds()) out.push({x: m.x, z: m.z, radius: moundFoot(m), top: m.y + m.h * m.scale, always: false});
     return out;
 }
@@ -659,7 +661,15 @@ export function* buildAreasSteps(tier: PropsTier, plots: HomePlot[] = defaultHom
         const items = gr.flowers.filter((flower) => flower.tall === variant).map((flower) => ({...flower, tall: undefined}));
         addBatch(new LodBatch(`wildflowers-${variant}`, items, shapes.wildflower(0.3, variant), null, foliage, {cap: 500, reach: 0.6}));
     }
-    addBatch(new LodBatch("termite-mounds", gr.mounds, shapes.termiteMound(2.4, 1), shapes.termiteMoundFar(2.4), warm, {cap: 4, reach: 2, shadow: true}));
+    // The savanna's old mounds (`mound-shapes.ts`, `mound-batch.ts`): their meshes made a step at a time.
+    const earth = moundMaterials();
+    const moundSteps = moundBatchSteps("termite-mounds", gr.mounds, earth);
+    let moundStep = moundSteps.next();
+    while (!moundStep.done) {
+        yield;
+        moundStep = moundSteps.next();
+    }
+    for (const batch of moundStep.value) addBatch(batch);
 
     let last = "";
     return {
@@ -685,6 +695,7 @@ export function* buildAreasSteps(tier: PropsTier, plots: HomePlot[] = defaultHom
             for (const piece of pieces) piece.dispose();
             buildings.dispose();
             for (const material of [warm, cold, bareRock, snow, foliage, water, puddleMaterial, mudMaterial]) material.dispose();
+            earth.dispose();
             void GARDEN_POND;
         }
     };

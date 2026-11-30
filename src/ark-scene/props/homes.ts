@@ -37,7 +37,8 @@ import {LAKE, RIVER, sampleGround, ZONE_SITES} from "@/ark-scene/world";
 import type {ArkZone} from "@/ark-scene/types";
 // The active termite mounds (scenery lane: one list shared with the obstacles, each seated on its slope).
 import {WEB_BUILD_SECONDS, WEB_CYCLE_SECONDS, threadOrder} from "@/ark-scene/props/web-spin";
-import {activeTermiteMounds} from "@/ark-scene/mounds";
+import {raisedMounds} from "@/ark-scene/mounds";
+import {moundBatchSteps, moundMaterials} from "@/ark-scene/props/mound-batch";
 
 /** A web: its centre, the way its face looks, its radius. Its threads and dew are drawn by `buildWebs`. */
 export type WebSpot = {x: number; y: number; z: number; facing: number; radius: number};
@@ -431,9 +432,18 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
     }
 
     yield;
-    // MARK: Termites: more mounds on the savanna and the desert's edge
+    // MARK: Termites: mounds raised on the savanna and the desert's edge, each kind aboard its own (`mounds.ts`
+    // raisedMounds: a Macrotermes cathedral, M. gilvus's clay dome, the magnetic termite's north–south blade)
     if (has("termites")) {
-        add(new LodBatch("termite-mounds-active", activeTermiteMounds(), shapes.termiteMound(2.2, 3), shapes.termiteMoundFar(2.2), warm, {cap: 16, reach: 1.6, shadow: true}));
+        const earth = moundMaterials();
+        extraMaterials.push(earth.close, earth.mid, earth.far);
+        const moundSteps = moundBatchSteps("termite-mounds-active", raisedMounds((presence.groups.get("termites") ?? []).map((animal) => animal.model_slug)), earth);
+        let moundStep = moundSteps.next();
+        while (!moundStep.done) {
+            yield;
+            moundStep = moundSteps.next();
+        }
+        for (const batch of moundStep.value) add(batch);
     }
 
     yield;
