@@ -348,12 +348,13 @@ export const CLIENT_KINDS = ["web", "ios", "android"] as const;
 export type ClientKind = (typeof CLIENT_KINDS)[number];
 
 /**
- * Why a control start was refused: the ticket's and the start's reasons (contract §3.1; M1 `voyage_control_ticket_v1`,
- * `ark_live_start_v1`, whose `moved` the contract's §6.2 list lacks), then ark-control's own (§6.2), `not_now` being
- * engine-live's session check.
+ * Why a control start was refused: the ticket's and the start's reasons (M1 `voyage_control_ticket_v1`,
+ * `ark_live_start_v1`; contract §3.1, plus `moved`, which the contract's §6.2 list lacks), then ark-control's own (§6.2),
+ * `not_now` being engine-live's session check. `off` is the only access answer: there is no `canary` reason (decision
+ * 541), so nothing on the wire reveals that an allow-list exists. The room sends nothing outside this list.
  */
 export const CONTROL_DENIED_REASONS = [
-    "off", "not_yours", "canary", "age", "age_needed", "egg", "lying_up", "gone", "carried", "human", "sessile", "dormant",
+    "off", "not_yours", "age", "age_needed", "egg", "lying_up", "gone", "carried", "human", "sessile", "dormant",
     "cooldown", "daily_limit", "busy", "other_animal", "rate", "no_key", "moved",
     "bad_ticket", "expired", "used", "wrong_island", "start_pose", "full", "store", "slow", "not_now"
 ] as const;

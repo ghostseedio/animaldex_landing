@@ -13,6 +13,7 @@ import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {ISLANDS, type IslandId} from "@/ark-control/islands";
 import {
     CLOSE,
+    CONTROL_DENIED_REASONS,
     decodeBinary,
     encodeCorrection,
     encodeMeter,
@@ -499,7 +500,13 @@ export class Room {
             if (result.ok) await this.endQuietly(sessionId, "disconnect");
             return;
         }
-        if (!result.ok) return this.deny(client, result.reason);
+        if (!result.ok) {
+            // Only the wire's own reasons go out: anything else (a stale M1's 'canary', say) is the access answer 'off'
+            // (decision 541: nothing may reveal that an allow-list exists).
+            if (isDeniedReason(result.reason)) return this.deny(client, result.reason);
+            this.o.log?.(`start refused with a reason the wire does not carry: ${String(result.reason).slice(0, 40)}`);
+            return this.deny(client, "off");
+        }
         // (Re-checked after the awaits: another start may have won meanwhile.)
         if (this.userSessions.has(ticket.user) || this.byAnimal.has(ticket.animal)) {
             await this.endQuietly(sessionId, "replaced");
@@ -912,4 +919,11 @@ const END_REASONS: ReadonlySet<string> = new Set<EndReason>([
 
 function isEndReason(value: string): value is EndReason {
     return END_REASONS.has(value);
+}
+
+const DENIED_REASONS: ReadonlySet<string> = new Set<string>(CONTROL_DENIED_REASONS);
+
+/** A reason the wire carries in `control-denied` (protocol.ts `CONTROL_DENIED_REASONS`). */
+function isDeniedReason(value: unknown): value is ControlDeniedReason {
+    return typeof value === "string" && DENIED_REASONS.has(value);
 }

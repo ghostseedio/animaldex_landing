@@ -182,6 +182,16 @@ test("room: no control without engine-live's session check (not_now), and no loc
     assert.ok(fine.link.last("control-ok"));
 });
 
+test("room: a start refused for a reason the wire doesn't carry answers 'off' (decision 541: no 'canary' anywhere)", async () => {
+    const lines: string[] = [];
+    const {store, room} = world({log: (line) => lines.push(line)});
+    store.start = async () => ({ok: false, reason: "canary" as never});
+    const {link} = await control(room, store, USER_A, ANIMAL_FOX);
+    assert.equal(link.last("control-denied")?.reason, "off");
+    assert.ok(!JSON.stringify(link.texts).includes("canary"), "the word never reaches the wire");
+    assert.ok(lines.some((line) => line.includes("does not carry")), "logged for the operator");
+});
+
 test("room: one controlled animal per person (D2) and one controller per animal", async () => {
     const {store, room} = world();
     // Tickets minted before the first start (the database refuses them once it holds the locks: M1's ticket reasons).
