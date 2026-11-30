@@ -1540,6 +1540,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         options.onTier?.(tier, liteOn());
         // The lighter view came on (or went off) with the tier: fewer of each herd drawn one by one.
         if (liteBefore !== liteOn() && herds.length) setSnapshot(current, false);
+        // BROODS: the stand-ins and the instanced young within the new tier's caps (the read dealt again; its drawer
+        // keeps the room the first tier gave it). A tier lowered under load is followed at once, not at the next read.
+        if (broods && broods.layer.tier !== tier && broodsRead) {
+            broods.layer.tier = tier;
+            broods.layer.set(broodsRead, worldMs() / 1000);
+        }
     };
 
     const library = new ModelLibrary(options.modelBase, 4);
