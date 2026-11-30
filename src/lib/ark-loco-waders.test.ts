@@ -31,7 +31,7 @@ test("long-legged birds: cranes, herons, storks, ibises, flamingos and the rest 
 test("a crane turning on the spot steps round, one foot at a time, its planted feet not sliding", () => {
     const {metrics, frames, gaits} = simulate(crane, "spin", scale, leggedPoser(), 7);
     // It never breaks into its walk to turn: it stands and steps.
-    assert.deepEqual([...new Set(gaits)], ["stand"]);
+    assert.deepEqual(Array.from(new Set(gaits)), ["stand"]);
     assert.ok(metrics.slideMeanMm < 1, `slide ${metrics.slideMeanMm} mm`);
     // Each foot lifts and is put down again several times over the half turn (about WADER_STEP_TURN a step).
     const lifts = crane.legs.map((_, i) => frames.reduce((n, f, k) => n + (k > 0 && frames[k - 1].feet[i].down && !f.feet[i].down ? 1 : 0), 0));
