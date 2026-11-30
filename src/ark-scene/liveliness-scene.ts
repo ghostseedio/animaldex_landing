@@ -10,6 +10,7 @@
  * Nothing here decides an arrival, a meal, a birth, a death or a score.
  */
 
+import {waterLevelAt} from "@/ark-scene/water-level";
 import {Color, Group, Vector3, type Fog, type PerspectiveCamera, type WebGLRenderer} from "three";
 import {ArkAudio, type ArkAudioAnimal, type ArkAudioBed} from "@/ark-scene/ark-audio";
 import {ambientCredits, AMBIENT_THUNDER, bedUrl, selectAmbientBeds, thunderClaps, type AmbientInput} from "@/ark-scene/ambient-beds";
@@ -940,7 +941,9 @@ export class ArkLiveliness {
         const started = performance.now();
         // The world's moment this frame (the environment itself is read every 2 s; calls need the moment now).
         this.nowMs = nowMs;
-        const underwater = camera.position.y < this.seaLevel - 0.02;
+        // (The owner, 2026-11-30: rain kept falling with the camera under a pond. Under any water: the sea, a lake, a
+        // river or a town pond, by the surface over the camera.)
+        const underwater = camera.position.y < waterLevelAt(camera.position.x, camera.position.z, this.seaLevel) - 0.02;
         const lightning = lightningAt(this.nowMs, this.environment.storm);
         this.horizon.copy(horizon);
         this.weatherFx.update({rain: this.environment.rain, wind: this.environment.wind, windDirection: this.environment.windDirection, fog: this.environment.fog, storm: this.environment.storm, lightning, seaLevel: this.seaLevel, underwater}, camera, target, fog, this.horizon, this.options.renderer, width, height);

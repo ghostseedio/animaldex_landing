@@ -906,7 +906,8 @@ export function buildVegetation(maxGrass: number, grid: ChunkGrid | null = null)
             rotation.setFromAxisAngle(up, item.rotation);
             const s = item.scale;
             scale.set(s, shape.kind === "rock" ? s * rockSquash(item) : s, s);
-            at.set(item.x, item.y + (shape.kind === "lily" ? 0 : shape.kind === "leaf" ? LEAF_LIFT : -DECOR_SINK), item.z);
+            // (A lily pad floats 1.5 cm proud of the surface: level with it, the two flickered over each other; the owner, 2026-11-30.)
+            at.set(item.x, item.y + (shape.kind === "lily" ? 0.015 : shape.kind === "leaf" ? LEAF_LIFT : -DECOR_SINK), item.z);
             matrix.compose(at, rotation, scale);
             mesh.setMatrixAt(i, matrix);
             tint.set(item.color);

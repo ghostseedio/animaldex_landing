@@ -17,6 +17,7 @@
  * streaks (the haze stays). Visual only.
  */
 
+import {waterLevelAt} from "@/ark-scene/water-level";
 import {
     Color,
     DoubleSide,
@@ -50,7 +51,7 @@ export type WeatherFxInput = {
 };
 
 const TIER_DROPS: Record<QualityTier, number> = {high: 8000, medium: 4800, low: 2600};
-const TIER_RINGS: Record<QualityTier, number> = {high: 420, medium: 260, low: 140};
+const TIER_RINGS: Record<QualityTier, number> = {high: 900, medium: 560, low: 220};
 const TIER_LEAVES: Record<QualityTier, number> = {high: 220, medium: 140, low: 0};
 
 /** The rain's box round the camera (m): wide and deep, as tall as it is wide. */
@@ -141,7 +142,7 @@ void main() {
     vec2 jitter = fract(vec2(sin(beat * 12.9898 + drop.x * 78.233), sin(beat * 39.346 + drop.y * 11.135)) * 43758.5453);
     vec2 p = (fract(drop.xy + jitter * 0.37) - 0.5) * boxSize;
     vec2 world = centre + mod(p - centre + boxSize * 0.5, boxSize) - boxSize * 0.5;
-    float size = 0.16 + 0.22 * drop.z;
+    float size = 0.22 + 0.34 * drop.z;
     vec3 at = vec3(world.x + position.x * size, seaLevel + 0.012, world.y + position.y * size);
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
     vUv = position.xy;
@@ -158,7 +159,11 @@ varying float vShown;
 void main() {
     float r = length(vUv) * 2.0;
     float edge = vAge;
+    // A drop's hit (the owner, 2026-11-30: rain "should be hitting and splashing off the surface"): a bright splash spot
+    // at first, then two rings spreading out behind it.
     float ring = (1.0 - smoothstep(0.0, 0.16, abs(r - edge))) * (1.0 - vAge) * (1.0 - vAge);
+    ring += 0.6 * (1.0 - smoothstep(0.0, 0.14, abs(r - edge * 0.55))) * (1.0 - vAge) * (1.0 - vAge);
+    ring += 1.4 * (1.0 - smoothstep(0.0, 0.12, r)) * (1.0 - smoothstep(0.0, 0.18, vAge));
     float a = ring * vShown * opacity;
     if (a < 0.004) discard;
     gl_FragColor = vec4(vec3(0.86, 0.92, 0.96) * mix(0.35, 1.0, daylight), a);
@@ -279,7 +284,8 @@ export class WeatherFx {
         // Flat on the water: the quad's x and y are the world's x and z.
         this.rings = new Mesh(instanced(ring, TIER_RINGS.high, 23), this.ringMaterial);
         this.rings.frustumCulled = false;
-        this.rings.renderOrder = 2;
+        // (After the water's surfaces (2): drawn in the same pass, the water was laid over them.)
+        this.rings.renderOrder = 3;
         const leaf = new PlaneGeometry(1, 1);
         this.leafMaterial = keepFrameAlpha(new ShaderMaterial({
             vertexShader: LEAF_VERTEX,
@@ -337,9 +343,12 @@ export class WeatherFx {
             const u = this.ringMaterial.uniforms;
             const close = camera.position.distanceTo(target) < 40;
             (u.centre.value as Vector2).set(close ? (target.x + camera.position.x) / 2 : target.x, close ? (target.z + camera.position.z) / 2 : target.z);
-            u.seaLevel.value = input.seaLevel;
+            // (On the water the camera looks at: the sea's, or a lake's, the river's or a town pond's own surface; the owner,
+            // 2026-11-30: rain fell on a pond without a mark on it, the rings were all at the sea's level under the ground.)
+            const centre = u.centre.value as Vector2;
+            u.seaLevel.value = waterLevelAt(centre.x, centre.y, input.seaLevel);
             u.amount.value = 0.1 + 0.9 * rain;
-            u.opacity.value = 0.35 + 0.35 * rain;
+            u.opacity.value = 0.55 + 0.4 * rain;
         }
         // Leaves on a strong wind (never at the low tier or in the lighter view).
         // (Only near the ground: leaves round a camera high over the island would be in the sky.)

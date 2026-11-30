@@ -8566,7 +8566,12 @@ const fastestOf = (slug: string): number => {
     // SEA-SURFACE: the signs on the sea's surface (made the first time a real animal is at the sea's top near the camera).
     let surfaceSigns: SurfaceSignsView | null = null;
     const stepLayers = (elapsed: number) => {
-        const under = camera.position.y < -0.02 && heightAt(camera.position.x, camera.position.z) < -0.3;
+        const seaUnder = camera.position.y < -0.02 && heightAt(camera.position.x, camera.position.z) < -0.3;
+        // Under a lake, the river or a town pond (the owner, 2026-11-30: "underwater looks no better" in a pond: only the
+        // sea's surface switched the view): its own surface over the camera, the bed below it.
+        const freshSurface = seaUnder ? Number.NaN : waterLevelAt(camera.position.x, camera.position.z, ARK_ENVIRONMENT.seaLevel.value);
+        const freshUnder = !seaUnder && freshSurface > ARK_ENVIRONMENT.seaLevel.value + 0.05 && camera.position.y < freshSurface - 0.02 && heightAt(camera.position.x, camera.position.z) < camera.position.y;
+        const under = seaUnder || freshUnder;
         if (under !== underwater) {
             underwater = under;
             lighting.setUnderwater(under);
@@ -8582,7 +8587,15 @@ const fastestOf = (slug: string): number => {
             if (townTrees) townTrees.visible = !under;
             ARK_CAUSTICS.value = under ? 0.9 : 0.3;
         }
-        if (under) {
+        if (freshUnder) {
+            // A pond or a river from inside: green-brown and murky, a few metres' view, darker with depth and at night.
+            const day = Math.min(Math.max(lighting.daylight.daylight, 0), 1);
+            const deep = Math.min(Math.max((freshSurface - camera.position.y) / 4, 0), 1);
+            const k = (0.25 + 0.75 * day) * (1 - 0.45 * deep);
+            underFog.color.setRGB(0.2 * k, 0.3 * k, 0.2 * k, "srgb");
+            underFog.density = 0.16 + 0.08 * deep;
+            scene.background = underFog.color;
+        } else if (under) {
             // 3.3 batch (E): bright and clear in the shallows, a dim thick blue far down (sea-look.ts), not one colour everywhere.
             underwaterLook(-camera.position.y, lighting.daylight.daylight, underLook, openWaterClarity(-heightAt(camera.position.x, camera.position.z))); // p2 (ocean): blue water clearer
             underFog.color.setRGB(underLook.r, underLook.g, underLook.b, "srgb");
@@ -8591,11 +8604,12 @@ const fastestOf = (slug: string): number => {
         } else if (scene.background) {
             scene.background = null;
         }
-        layersScene.setUnderwater(under, camera.position, lighting.daylight.daylight);
+        // (The sea's own look: its light shafts, plankton and marine snow sit at the sea's depths, not a pond's.)
+        layersScene.setUnderwater(seaUnder, camera.position, lighting.daylight.daylight);
         // 3.3 batch (E): marine snow all round the camera under the sea; nothing is built until the first dive.
-        if (under && !seaLook) seaLook = new SeaLookView(scene);
+        if (seaUnder && !seaLook) seaLook = new SeaLookView(scene);
         seaLookNow = elapsed;
-        seaLook?.step(under, camera, lighting.daylight.daylight, underFog.density, seaClockSeconds(seaEpochSeconds()), elapsed, tier, renderer.domElement.height, reducedMotion);
+        seaLook?.step(seaUnder, camera, lighting.daylight.daylight, underFog.density, seaClockSeconds(seaEpochSeconds()), elapsed, tier, renderer.domElement.height, reducedMotion);
         // The cutaway: in front of what the camera looks at, rebuilt only when that moves on or the camera turns.
         const selected = selectedId ? findEntry(selectedId) : null;
         const want = cutawayWanted ?? Boolean(selected?.place.burrow && camera.position.distanceTo(controls.target) < 30);
