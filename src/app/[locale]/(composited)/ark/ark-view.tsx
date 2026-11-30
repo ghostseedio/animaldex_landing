@@ -333,6 +333,22 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const replayRef = useRef<{skip: () => void} | null>(null);
     const replayAsked = useRef(false);
     const worldRef = useRef<HTMLDivElement | null>(null);
+    // The keyboard is the world's while it fills the view (owner 11-30: "im clicking up and down on the keyboard and it's
+    // scrolling the page"): ↑ ↓, Space and Page Up/Down steer, pan or zoom the Ark, never scroll the page under it. Once
+    // the page is scrolled down to the words below, the keys scroll as usual; a field being typed in keeps its keys.
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            if (!/^(ArrowUp|ArrowDown|Space|PageUp|PageDown)$/.test(event.code) || event.altKey || event.ctrlKey || event.metaKey) return;
+            const target = event.target as HTMLElement | null;
+            if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
+            const world = worldRef.current;
+            if (!world) return;
+            const box = world.getBoundingClientRect();
+            if (box.bottom > window.innerHeight * 0.5) event.preventDefault();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, []);
     // A herd (A14): a species so popular it is drawn as representatives and a count; tapping it gives the species.
     const [herd, setHerd] = useState<ArkHerdInfo | null>(null);
     // The lighter view (A18): the reader's choice (null: the device decides) and whether it is on now.
