@@ -16,7 +16,15 @@ never merged. Written against landing main fbbad1dc and app main 06954fa7b, and 
   - **540:** `moved` at the start, a hello for another island, the release reason, one act in flight, the strike clip
     and narration timing, and the bond outcome's fields (§6).
   - **538:** the behaviour acts `share`, `show_food` and `back_off`: recorded only, with no outcome (§3.2, §3.3, §6.3).
-  - **537:** no wire change. A hunter past its meal-rate allowance is refused `cap_reached`, as before (rule book §7.2).
+  - **537:** no wire change. A strike at unowned prey past the hunter's meal-rate allowance is refused `cap_reached`,
+    as before (rule book §7.2).
+  - After review, the same day. Landing main 6d834b31 and app main 8db81eace change neither doc:
+    - The apps' access route: `ark:live` carries `reachable` only, and the host hands the page its own answer as
+      `ark:control-access`, because the WebView holds no session (§4, §5).
+    - One rule offers Control on the web and in the apps: `reachable`, and an own answer that is `allowed` or has the
+      reason `age_needed`. live-config's `available` is dropped (§5).
+    - The own answer's act flags are marked proposed: M1 ff0ebd149 answers `{allowed, reason}` (§3.1).
+    - The start asks access only after it matches the ticket (§3.1).
 
 The rules are in the app repo's rule book, `docs/ark/player-control-v2.md` (cited "rule book §n"), and the engine-live
 API in `docs/ark/live-intents.md`. This file fixes the names every piece shares: the web scene and the `ark-control`
@@ -73,9 +81,11 @@ reads as the defaults (rule book §13.1). `player_control_rules` defaults:
 
 **Access (decision 541; rule book §6.4).** A person has access iff `player_control` is on AND (`player_control_public`
 is on OR they are on `player_control_allow`, the private list of user uuids). The list is 0d's: no migration writes it,
-and no client, route answer or log carries it. M1's internal `voyage_control_access(p_user)` decides access, and the own
-answer, the ticket, the start and the heartbeat ask it first. Every refusal for want of access answers `off`, the word
-for control switched off, whatever the person's age state. No reason or status field tells that a list exists.
+and no client, route answer or log carries it. M1's internal `voyage_control_access(p_user)` decides access for the own
+answer, the ticket, the start and the heartbeat. The own answer, the ticket and the heartbeat ask it first; the start
+asks it right after it matches the ticket, and that order is required (below). Every refusal for want of access
+answers `off`, the word for control switched off, whatever the person's age state. No reason or status field tells
+that a list exists.
 
 Tables (RLS on, no client policies, every user FK `ON DELETE CASCADE`):
 
@@ -98,17 +108,23 @@ Functions:
   - **`age_needed` is new in v2** (rule book §6.2; in M1's `voyage_control_gate` since 7e136cce2, right after `age`): a
     person whose age band is unknown answers the Ark's age question before controlling, so nobody of unknown age is ever
     live.
-- `voyage_control_allowed_v1() → jsonb` (`authenticated`): `{allowed, reason, hunting, pvp, signatures, mating}` for
-  the signed-in person only. `reason` is `off`, `age` or `age_needed`. Each act flag is its switch while `allowed` is
-  true, and false otherwise, so an unlisted person's answer equals everyone's with control off (rule book §6.4). Never
-  the list.
+- `voyage_control_allowed_v1() → jsonb` (`authenticated`): the signed-in person's own answer, never the list. `reason`
+  is `off`, `age` or `age_needed`, and an unlisted person's answer equals everyone's with control off.
+  - M1 at ff0ebd149 answers `{allowed, reason}`.
+  - The rule book's answer adds `hunting`, `pvp`, `signatures` and `mating`, each its switch AND `allowed`. This is
+    proposed, not yet a decision (rule book §6.4, Appendix C item 18). While the status read says off, these flags are
+    the only source a listed person's page has for its act buttons.
+  - If the coordinator picks them, they go in before stage 2: PC-DB-ALLOW round 3, or a later migration.
 - `ark_live_start_v1(p_ticket_nonce, p_session_id, p_user_id, p_animal_id, p_island, p_client, p_app_version, p_move)`
-  (role `ark_live` only, checked by `session_user`): matches the ticket first. An unknown, spent or expired ticket
-  answers `used`, the same for everyone: that is normal, and the host mints a new one. A real ticket whose holder lost
-  access answers `off` and stays valid until it expires (decision 541); an animal that changed island after its ticket
-  was minted answers `moved` (decision 540). Then it redeems the ticket once, re-checks everything, takes the lock and
-  answers `{ok, animal: {..., label, named}, quota: {session_limit_s, day_used_s, day_limit_s}}`. `p_move` is the
-  mover class from the shared atlas sheet (`sessile` is refused; decision 440's creeper limpets are not sessile).
+  (role `ark_live` only, checked by `session_user`): matches the ticket first, and only then asks access.
+  - That order is required. If access were asked first, `off` against `used` would let whoever holds ark_live's
+    password test any uuid against the list.
+  - An unknown, spent or expired ticket answers `used`, the same for everyone: that is normal, and the host mints a new
+    one. A real ticket whose holder lost access answers `off` and stays valid until it expires (decision 541); an
+    animal that changed island after its ticket was minted answers `moved` (decision 540).
+  - Then it redeems the ticket once, re-checks everything, takes the lock and answers `{ok, animal: {..., label,
+    named}, quota: {session_limit_s, day_used_s, day_limit_s}}`. `p_move` is the mover class from the shared atlas
+    sheet (`sessile` is refused; decision 440's creeper limpets are not sessile).
 - `ark_live_heartbeat_v1(p_beats jsonb)` (`ark_live`): `p_beats` = `[{session, x, z, y, mode}]`, at most 200. Answers
   `{ok, on, extended, gone: [{session, animal, reason}], live: [{session, label, named}]}`. `gone` carries `off` for a
   holder who lost access (decision 541), and `ended` for a session with no live lock, which ark-control releases as
@@ -180,10 +196,12 @@ Main's conventions: `{type: "ark:<name>", ...camelCase fields}`, sent through `w
 
 Page → host:
 
-- `{type: "ark:live", available, hunting, pvp, signatures, mating}`: whether live play can start now for this viewer
-  (§5's `available`: the server is reachable, and control is public or the signed-in viewer has access) and which act
-  switches are on for them. Sent after the live-config read (§5) and when it changes. The host shows its own card's Control button on the viewer's own animals only while `available` is true and
-  its own `voyage_control_allowed_v1()` answer allows it.
+- `{type: "ark:live", reachable}`: whether the page reaches ark-control now (§5's `reachable`). It is sent after the
+  first live-config read (§5) and whenever it changes. It carries no access and no act flag, because in an app the
+  page's live-config read is anonymous: its `on` and act flags read off for everyone until control is public.
+  - The host shows its own card's Control button on the viewer's own animals while the page's last `ark:live` said
+    `reachable` and the host's own `voyage_control_allowed_v1()` answer is `allowed` or has the reason `age_needed`
+    (the press then asks the age question first, below; rule book §6.4).
 - `{type: "ark:control-request", animalId}`: the viewer pressed Control in the page. The host mints a ticket and
   answers with `ark:control-ticket`.
 - `{type: "ark:control", active, animalId, reason?}`: control started (`active: true`) or ended (`active: false`, with
@@ -194,6 +212,15 @@ Page → host:
 
 Host → page:
 
+- `{type: "ark:control-access", allowed, reason, hunting, pvp, signatures, mating}`: the host's own
+  `voyage_control_allowed_v1()` answer (§3.1), read with the user's own token and passed on as it came. The act flags
+  are there once M1 returns them (proposed, §3.1). Signed out, or when the read fails, the host sends
+  `{allowed: false}`, and an absent field reads as false.
+  - The host sends it when the panel opens, whenever the page sends `ark:live`, and on sign-in and sign-out.
+  - In an app the page offers its own Control and the HUD's act buttons from this answer, never from its own anonymous
+    live-config read. The rule is the host's own (above): `reachable`, and an answer that is `allowed` or has the reason
+    `age_needed`.
+  - It holds nothing new: an unlisted person's answer is everyone's with control off (decision 541).
 - `{type: "ark:control-ticket", animalId, ticket, expiresAt, island}`, or `{type: "ark:control-ticket", animalId,
   error}` with `error` one of the ticket's reasons (§3.1) or `network`. A ticket the host minted on its own (its card's
   Control button) starts control by itself: v1's `ark:control-start` is dropped.
@@ -205,7 +232,10 @@ Host → page:
 On `error: "age_needed"` the host shows its own age question (iOS and Android `ArkAgeQuestionBand`; on the web the page
 shows `ArkAgeAsk`, src/components/ark/ark-age-ask.tsx), and mints again once it is answered.
 
-The WebView never holds the user's Supabase token. The 3.4 bridge ships switched off; `ark:live` turns it on.
+The WebView never holds the user's Supabase token, so in an app the page's own live-config read is anonymous: in
+stages 1 and 2 its status read says off for everyone, listed or not. Access in an app is therefore always the host's
+own answer (`ark:control-access`), never the page's own read. The 3.4 bridge ships switched off. It turns on for a
+viewer when the page reports `reachable` and the host's own answer allows Control.
 
 ## 5. Where ark-control is
 
@@ -215,14 +245,23 @@ The WebView never holds the user's Supabase token. The 3.4 bridge ships switched
   `proxy_read_timeout 300s`, buffering off, `X-Real-IP`) and `location = /live/health`. Cloudflare keeps `/live/*` out of
   cache rules, WAF challenges and rate rules.
 - `GET /api/ark/live-config` (new; `private, no-store` for a signed-in reader, a 30 s public cache otherwise):
-  `{available, url: "/live/v1/live", presence, hunting, pvp, signatures, mating}` from
+  `{reachable, on, url: "/live/v1/live", presence, hunting, pvp, signatures, mating}` from
   `voyage_player_status_v1()` and ark-control's `/live/health`, so switching needs no rebuild; plus `{allowed, reason}`
   from `voyage_control_allowed_v1()` when the request carries a signed-in cookie session (`getUser()` first).
-  - `available` is true while `/live/health` is ok and either the status read's `on` is true or the reader's own answer
-    is `allowed`. For an allowed reader the act flags are the own answer's (decision 541).
+  - `reachable` is true while `/live/health` is ok. It says nothing about access, and it is what `ark:live` carries
+    (§4). `on` and `presence` are the status read's.
+  - The act flags are the status read's, and for an allowed reader the own answer's. That second part is proposed, not
+    yet a decision (rule book §6.4, Appendix C item 18): M1 ff0ebd149's own answer has no act flags (§3.1).
+  - **Control is offered by the rule book's one rule (§6.4), on the web as in the apps:** while `reachable` and the
+    reader's own answer is `allowed` or has the reason `age_needed`. With `age_needed`, the press asks the age question
+    first (`ArkAgeAsk`, rule book §6.2). A reader with no own answer (signed out) is offered none.
   - So a listed person sees control while the public status reads off, and anyone without access gets exactly the
     answer everyone gets with control off. Nothing in it tells that a list exists.
-- `GET /api/ark/practice` (landing branch `pc-practice` 1cf09859; decision 534): `{practice}`, `private, no-store`.
+  - In an app the read is anonymous (§4). The page uses its `reachable` and takes the own answer from the host's
+    `ark:control-access`.
+  - The `available` field that this contract named until this revision is dropped. It mixed reachability with access,
+    and an app's anonymous read made it false for a listed owner.
+- `GET /api/ark/practice` (on landing main since 6d834b31, batch 16i; decision 534): `{practice}`, `private, no-store`.
   `practice` is true only for a signed-in person on `player_control_allow`, read on the server with the service role;
   signed out, unlisted or any error answers `{practice: false}`, shown as "not available". It needs no `player_control`,
   because practice writes nothing and never reaches the engine (decision 541).
@@ -386,6 +425,6 @@ no strike shows and records nothing.
 ## 8. Words
 
 The HUD's lines, the refusal lines (rule book §3.9) and the void lines (rule book §4.4) live in the Ark's locale bundles
-(45 languages, `ARK_LANGUAGES` in src/lib/ark-languages.ts), English first, translated before `player_control_public`
-goes on (decision 541). The behaviour buttons' words (decision 538) are among them. The apps have no native strings for
-control.
+(45 languages, `ARK_LANGUAGES` in src/lib/ark-languages.ts), English first, translated before going public, which is
+`player_control_public` going on (decision 541). The behaviour buttons' words (decision 538) are among them. The apps
+have no native strings for control.
