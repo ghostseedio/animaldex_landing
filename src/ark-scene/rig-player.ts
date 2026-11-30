@@ -64,7 +64,8 @@ import {
     type RigIndex,
     type RigSetIndex,
     bakedGaitRig,
-    BAKED_GAIT_CLIPS
+    BAKED_GAIT_CLIPS,
+    ownLyingRig
 } from "@/ark-scene/rig-clips";
 import {gripBones} from "@/ark-scene/map/grip";
 import {finalStatus, ModelFileError, retrySeconds, worthAskingAgain} from "@/ark-scene/model-files";
@@ -676,7 +677,7 @@ export class RigLibrary {
         try {
             const locoRig = buildLocoRig(rawSkeletonOf(mesh, extras.bones, geometry, slug, entry));
             // The skin and the clips fixed, and the posed lie and sit appended, as the rig loads (`prepareRigPoses`).
-            const prepared = prepareRigPoses(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look);
+            const prepared = prepareRigPoses(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look, ownLyingRig(entry.code, slug));
             rowsData = prepared.data;
             posedLie = prepared.posedLie;
             look = prepared.look;
@@ -790,7 +791,7 @@ export class RigLibrary {
  * (`posedLieRows`) and a primate's posed sit (`posedSitRows`), their rows appended and their clips put into `clips`.
  * `data` is fixed in place; the rows returned are `data` itself, or a longer copy when a posed clip was appended.
  */
-export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null, geometry: BufferGeometry, data: Uint16Array, bones: number, clips: Record<string, RigClipData>, look: RigLookChain | null = null): {data: Uint16Array; posedLie: RigModel["posedLie"]; fixes: SkinFixReport; look: RigLookChain | null; lying: LyingReport | null; neck: NeckReport | null; sit: SitCheck | null} {
+export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null, geometry: BufferGeometry, data: Uint16Array, bones: number, clips: Record<string, RigClipData>, look: RigLookChain | null = null, ownLie = false): {data: Uint16Array; posedLie: RigModel["posedLie"]; fixes: SkinFixReport; look: RigLookChain | null; lying: LyingReport | null; neck: NeckReport | null; sit: SitCheck | null} {
     // ARK-ANIM (owner, batch 13): the skin and the lying clips fixed as the rig loads (`skinAndClipFixes`).
     const fixes = (globalThis as {__arkSkinFix?: boolean}).__arkSkinFix !== false ? skinAndClipFixes(rig, slug, plan, geometry, data, bones, clips) : {};
     let rowsData = data;
@@ -814,12 +815,14 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         const own = measured && !measured.ok && OWN_LIE_BY_EYE.has(slug) ? {...measured, ok: true} : measured;
         let posedMeasure: LyingMeasure | null = null;
         let chose: LyingReport["chose"] = ownClip ? "own" : "stand";
-        if (posedOn && !POSED_LIE_HELD.has(slug) && (POSED_LIE_OVER_PILOT.has(slug) || !(clips.sleep || clips.lie) || own)) {
+        // (PETS-RIG: a baked rig that lies in clips of its own, `ownLyingRig`, is not a pilot: its lie is weighed as any rig's.)
+        const overPilot = POSED_LIE_OVER_PILOT.has(slug) && !ownLie;
+        if (posedOn && !POSED_LIE_HELD.has(slug) && (overPilot || !(clips.sleep || clips.lie) || own)) {
             const posed = posedLieRows(rig, geometry, rowsData, bones, gateOn);
             posedLie = posed.check;
             posedMeasure = posed.measure;
             const passes = Boolean(posed.rows);
-            const better = !own || POSED_LIE_OVER_PILOT.has(slug) || !own.ok || (posedMeasure !== null && posedMeasure.rump < own.rump - LOWER_BY);
+            const better = !own || overPilot || !own.ok || (posedMeasure !== null && posedMeasure.rump < own.rump - LOWER_BY);
             if (posed.rows && passes && better) {
                 rowsData = posed.rows.data;
                 // (A pilot's own lying clips all go: its way up and onto a side start from its own lying pose, not this one.)
@@ -1308,7 +1311,9 @@ export function bakedPaceClip(speed: number, clips: readonly RigClipData[], curr
     if (!usable.length) return null;
     const playing = usable.find((c) => c.name === current);
     if (fading && playing) return playing;
-    return usable.find((c) => speed <= c.ground_speed! * (c.name === current ? 1.5 : 1.35)) ?? usable[usable.length - 1];
+    // (Slowest first by its own baked pace: a rabbit's hop and bound sit among the walk and run wherever their paces fall.)
+    const byPace = usable.slice().sort((a, b) => a.ground_speed! - b.ground_speed!);
+    return byPace.find((c) => speed <= c.ground_speed! * (c.name === current ? 1.5 : 1.35)) ?? byPace[byPace.length - 1];
 }
 
 /**

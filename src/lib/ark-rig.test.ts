@@ -72,7 +72,7 @@ test("rig sets: the release's set (v3) first, v1 for every species it does not l
     assert.equal(ARK_RIG_FALLBACK, "v1");
     const models = "https://x.supabase.co/storage/v1/object/public/talking-models/v1/ark";
     const rigRoot = "https://x.supabase.co/storage/v1/object/public/talking-models/ark-rig";
-    assert.deepEqual(rigBasesFrom(models), [`${rigRoot}/v5`, `${rigRoot}/v3`, `${rigRoot}/v1`], "the big cats' overlay set, the release's set, then the fallback");
+    assert.deepEqual(rigBasesFrom(models), [`${rigRoot}/v6`, `${rigRoot}/v5`, `${rigRoot}/v3`, `${rigRoot}/v1`], "the pets' and the big cats' overlay sets, the release's set, then the fallback");
     assert.deepEqual(rigBasesFrom(models, null), [], "rigs off (?rig=0, reduced motion pages)");
     assert.deepEqual(rigBasesFrom(models, `${rigRoot}/v1`), [`${rigRoot}/v1`], "?rigv=v1: the v1 set alone");
     assert.deepEqual(rigBasesFrom(models, `${rigRoot}/v3/`), [`${rigRoot}/v3`, `${rigRoot}/v1`], "?rigv=v3: v3 then v1");
