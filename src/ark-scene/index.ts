@@ -296,6 +296,8 @@ import {ForestScene} from "@/ark-scene/forestry/forest-scene"; // p5 (humans): l
 import {LiveEscapes, type LimpOffsets} from "@/ark-scene/live-escapes";
 import {DipRipples, microDipAt, waterNear} from "@/ark-scene/egg-dip";
 import {entranceShowing, waitForArrival} from "@/ark-scene/arrival-wait";
+import {firstAir, posedAtStep, remembersBeforeWiring} from "@/ark-scene/first-pose";
+import {topOf} from "@/ark-scene/behaviour-water";
 import {AMBUSH_RECIPE, ambushHours, ambushNow, inAmbushHours, type AmbushNow, type AmbushPoint} from "@/ark-scene/micro-ambush";
 import {flowerSpot, microActAt, playsInPlace, soilSpot} from "@/ark-scene/micro-acts"; // sig2-small: a small animal's recipe played in place
 // 3.3 batch (B): the birds' own moves (mobbing dive)
@@ -512,6 +514,8 @@ type Sched = {
     eased?: {dx: number; dz: number};
     /** When (epoch s) a step last left its trip over (its pose came from elsewhere, a foray): not held as "due a new trip" meanwhile. */
     offTripAt?: number;
+    /** PERF-WEB DRAG-3: made with no pose after the mount (`first-pose.ts`): unseen until its first step, which sets its air and rest. */
+    fresh?: boolean;
 };
 
 /** The roost kinds whose way in the props lane draws (`scene-modules.ts` roostOf). */
@@ -2639,16 +2643,24 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         });
     };
 
-    const newEntry = (animal: ArkAnimal, place: Placement, arrivedAt: number | null): Entry => {
+    const newEntry = (animal: ArkAnimal, place: Placement, arrivedAt: number | null, atStep = false): Entry => {
         const phase = phaseOf(animal.id);
         const body = arkBody(animal, library.get(animal.model_slug)?.behaviour?.plan);
         // It starts as it is now: a sleeping hawk on its roost, an awake one in the air (no drop from the sky on load).
         const sched = makeSched(animal, place, body.display);
         if (sched && !reducedMotion && world) {
-            const trip = (sched.trip = tripAt(worldOf(sched.animal), sched.profile, sched.animal, worldMs() / 1000, scheduleHours, animal.activity));
-            sched.pose = {...poseOnTrip(worldOf(sched.animal), trip, worldMs() / 1000), doing: trip.doing};
-            sched.at = worldMs() / 1000;
-            sched.ground = heightAt(sched.pose.x, sched.pose.z);
+            // PERF-WEB DRAG-3: laid out after the mount, outside a recording (`atStep`), it is posed by its first step after
+            // its wiring, unseen till then: a trip worked out here was thrown away by the wiring a frame later, and was much
+            // of a live read's lay-out (`first-pose.ts`). Not one whose trip now would leave behind what the wiring keeps.
+            const home = sched.animal.home;
+            const remembers = () => remembersBeforeWiring({flies: sched.profile.move === "fly" || sched.profile.moves.includes("fly"), homeY: home.y, topY: topOf(worldOf(sched.animal).sampler, home.x, home.z), penMates: island?.has(animal) ? island.mates?.(animal.id)?.length ?? 0 : 0});
+            if (atStep && !remembers()) sched.fresh = true;
+            else {
+                const trip = (sched.trip = tripAt(worldOf(sched.animal), sched.profile, sched.animal, worldMs() / 1000, scheduleHours, animal.activity));
+                sched.pose = {...poseOnTrip(worldOf(sched.animal), trip, worldMs() / 1000), doing: trip.doing};
+                sched.at = worldMs() / 1000;
+                sched.ground = heightAt(sched.pose.x, sched.pose.z);
+            }
         }
         const state = stateOf({animal, visitor: false, act: null, sched});
         const targets = sched?.pose ? {...animationTargets(state), air: sched.pose.aloft ? 1 : 0} : animationTargets(state);
@@ -3597,7 +3609,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const body = before ? arkBody(animal, library.get(animal.model_slug)?.behaviour?.plan) : null;
             const entry: Entry = before && body
                 ? ownSize(Object.assign(before, {animal, place, thrive: arkThriveOf(animal), length: body.display * sexScale(animal), full: body.display * sexScale(animal), trueLength: body.metres, micro: place.micro ? microSpecies(animal.model_slug) : null, layer: speciesLayer(animal.model_slug), depth: place.micro ? null : speciesDepth(animal.model_slug, animal.zone), floor: body.floor, stats: arkStats(animal), pace: loopPace(animal)}))
-                : newEntry(animal, place, entrances ? now : null);
+                : newEntry(animal, place, entrances ? now : null, posedAtStep(Boolean(options.recording), animalsIn));
             next.push(entry);
             nextById.set(animal.id, entry);
             // (Payload lane: on a touch device an icon is fetched when its kind is first drawn as an icon,
@@ -6781,6 +6793,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             if (sched && !sched.warm && warmFrameMs > WARM_MS && !options.recording && selectedId !== entry.animal.id && followId !== entry.animal.id) {
                 if (process.env.NODE_ENV !== "production") entry.posePath = "warm-wait";
                 if (!sched.pose) {
+                    // (DRAG-3: one made with no pose waits unseen for its first step, its entrance with it: `first-pose.ts`.)
+                    if (sched.fresh) waitForArrival(entry, now, false);
                     entry.middle = null;
                     continue;
                 }
@@ -6801,10 +6815,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 sched.warm = true;
                 scheduledCount++;
             }
+            // (DRAG-3: one made with no pose, at the step that first posed it: its air and rest from there, as had it been
+            // made posed, not from its hour's state (an awake flyer's is in the air); first drawn in an act, as it is.)
+            const firstStep = sched !== null && sched.fresh === true && sched.warm === true;
+            if (entry.sched?.fresh && (firstStep || !sched)) entry.sched.fresh = false;
+            if (firstStep) entry.air = firstAir(sched!.pose, entry.air);
             // Its one state (its schedule, or the hour and its species, an act it is in) sets what it does: asleep eases in,
             // a flyer takes to the air or comes down to its roost. Selecting or following it never changes this.
             refreshState(entry);
             const targets = animationTargets(entry.state);
+            if (firstStep) entry.rest = targets.rest;
             // Grazing, drinking, pecking: the head goes down to bite (the material's droop), up again to look round.
             const beat = scheduled(entry) ? entry.sched!.pose?.beat : null;
             const headDown = beat === "bite" || beat === "drink" || beat === "peck" ? 0.6 : beat === "chew" ? 0.3 : 0;
