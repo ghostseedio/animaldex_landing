@@ -11229,6 +11229,21 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         }
         watchMoments = watchMoments.filter((m) => epoch - m.at < 25);
         for (const m of watchMoments) if (here(m.id)) out.push({id: m.id, kind: m.kind, weight: m.weight, since: m.at});
+        // A quiet Ark (owner 11-30: "sometimes i click 'watch' and nothing happens"): with no hunt, birth, chase, mating
+        // or moment going on, Watch had nothing to cut to and the view stayed put. Now it shows animals out and about:
+        // drawn ones on the move (walking, flying, swimming, a grazing step) nearest the camera, the biggest first, at
+        // the lowest rank, so any real moment takes over from them.
+        if (!out.length) {
+            const calm: Array<{id: string; rank: number}> = [];
+            for (const entry of entries) {
+                const pose = entry.sched?.pose;
+                if (!pose || !(pose.moving || pose.aloft) || entry.held || entry.act || entry.visitor || entry.ghost || entry.length < 0.15) continue;
+                const d = Math.hypot(camera.position.x - pose.x, camera.position.z - pose.z);
+                calm.push({id: entry.animal.id, rank: d / Math.max(entry.length, 0.3)});
+            }
+            calm.sort((a, b) => a.rank - b.rank);
+            for (const c of calm.slice(0, 8)) out.push({id: c.id, kind: "signature", weight: 0, since: epoch});
+        }
         return out;
     };
     const startWatch = () => {
