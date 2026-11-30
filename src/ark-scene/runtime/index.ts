@@ -24,7 +24,6 @@ import {ShaderHold, type HoldRenderer, type ShaderHoldStats} from "@/ark-scene/r
 import {castEye} from "@/ark-scene/runtime/cast-eye";
 import {InputBudget} from "@/ark-scene/runtime/input-budget";
 import {FrameBudget, LoadPlanner, warmShaders} from "@/ark-scene/runtime/load";
-import {InputBudget} from "@/ark-scene/runtime/input-budget";
 import {HeapFloor} from "@/ark-scene/runtime/memory";
 import {parsePowerMessage, parseVisibleMessage, watchBrowserPower} from "@/ark-scene/runtime/power";
 import {RuntimeUi} from "@/ark-scene/runtime/ui";
