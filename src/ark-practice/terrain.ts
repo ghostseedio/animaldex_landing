@@ -5,16 +5,19 @@
  * world coordinates (`water-level.ts`), so this keeps world coordinates and only offsets the square. Pure; no DOM.
  */
 
-import {CELL_SIZE, cellAt, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL_SIZE, cellAt, samplerSource, type CellSource, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {IslandId} from "@/ark-control/islands";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 
 export class CentredTerrain implements Terrain {
     private readonly cells = new Map<number, TerrainCell>();
     readonly n: number;
+    /** The core's cell rule reads a source (the sampler, the water's kind, the pens), not the bare sampler. */
+    private readonly source: CellSource;
 
-    constructor(readonly island: IslandId, readonly half: number, private readonly sampler: ArkWorldSampler, readonly centre: {x: number; z: number}) {
+    constructor(readonly island: IslandId, readonly half: number, sampler: ArkWorldSampler, readonly centre: {x: number; z: number}) {
         this.n = Math.round((half * 2) / CELL_SIZE);
+        this.source = samplerSource(island, half, sampler);
     }
 
     private ij(x: number, z: number): [number, number] {
@@ -32,7 +35,7 @@ export class CentredTerrain implements Terrain {
         let c = this.cells.get(k);
         if (!c) {
             const [mx, mz] = this.middle(i, j);
-            c = cellAt(this.sampler, mx, mz, null);
+            c = cellAt(this.source, mx, mz);
             // (Rounded as the core's atlas stores it.)
             c = {...c, depth: Math.round(c.depth * 100) / 100, slope: Math.min(255, Math.round(c.slope * 40)) / 40, climbTop: Math.min(255, Math.round(c.climbTop * 10)) / 10, height: Math.fround(c.height)};
             this.cells.set(k, c);
