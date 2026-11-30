@@ -64,3 +64,7 @@ next-env.d.ts
 # Local snapshots of the real Ark (real usernames: /ark?snapshot=/ark-local/...) and the scale fixtures: never committed.
 /public/ark-local
 /public/ark-scale
+
+# ark-control: the server bundle and development atlases (production atlases come from the bake, lane PC-LIVE-TERRAIN)
+/ark-control/dist/
+/ark-control/atlas/

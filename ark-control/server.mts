@@ -1,0 +1,180 @@
+/**
+ * `ark-control`: the Ark's live server for player control (rule book docs/ark/player-control-v2.md §2; contract
+ * docs/ark/player-control-contract.md §5–§7). One room per island (wild, town) ticking at 10 Hz; it relays poses,
+ * checks movement and contact, and decides nothing: engine-live decides every act, M1's three calls keep the locks.
+ *
+ *   node ark-control/dist/server.mjs                          (the bundle from `node ark-control/build.mjs`)
+ *   ARK_CONTROL_DEV=1 npx tsx ark-control/server.mts          (development: memory store, GET /dev/ticket)
+ *
+ * It fails closed (config.ts): outside development it will not start without the ticket key, the database (the
+ * `ark_live` LOGIN role through the pooler), engine-live's URL and key, a byte meter file it can write, and an atlas for
+ * every island it serves. There is no memory fallback.
+ *
+ * Environment (secrets are read once and never logged):
+ *   ARK_CONTROL_HOST, ARK_CONTROL_PORT     where it listens (default 127.0.0.1:8787; nginx proxies /live/v1/live to it)
+ *   ARK_LIVE_TICKET_KEY                    base64 HMAC key shared with the database (contract §2)
+ *   ARK_CONTROL_DATABASE_URL               postgres://ark_live.<ref>:<password>@<pooler>:6543/postgres
+ *   ARK_CONTROL_DATABASE_CA                optional: a PEM file to verify the pooler's certificate with
+ *   ARK_CONTROL_DATABASE_POOL              connections (default 4; M1's role allows 12)
+ *   ARK_ENGINE_LIVE_URL, ARK_ENGINE_LIVE_KEY, ARK_ENGINE_LIVE_KEY_ID   engine-live (live-intents §2)
+ *   ARK_CONTROL_ATLAS_DIR                  where `atlas-<island>.bin` are (lane PC-LIVE-TERRAIN's bake; default ark-control/atlas)
+ *   ARK_CONTROL_ISLANDS                    the rooms (default wild,town)
+ *   ARK_CONTROL_ORIGINS                    allowed Origins (default https://animaldex.app,https://www.animaldex.app)
+ *   ARK_CONTROL_MAX_SOCKETS (300), ARK_CONTROL_PER_IP (12), ARK_CONTROL_TRUST_REAL_IP (0: the per-address cap is off
+ *                                          until nginx restores the real IP from CF-Connecting-IP into X-Real-IP)
+ *   ARK_CONTROL_STATS_TOKEN                /stats answers only `Authorization: Bearer <token>` (absent: /stats is off)
+ *   ARK_CONTROL_METER_FILE                 where the month's byte count is kept (default /var/lib/ark-control/meter.json)
+ *   ARK_CONTROL_EGRESS_CAP_USD (25), ARK_CONTROL_EGRESS_USD_PER_GIB (0.19)
+ *   ARK_CONTROL_WATCHER_HZ                 a watcher's snapshot rate cap (default 5, the lane's scope; "tier": its tier's)
+ *   ARK_CONTROL_STAMP                      the build stamp /health carries (default: the one baked in by build.mjs)
+ *   ARK_CONTROL_DEV=1                      development only: memory store, GET /dev/ticket, no-Origin sockets, localhost
+ *                                          origins; ARK_CONTROL_DEV_ENGINE=accept passes session checks and refuses every
+ *                                          act not_now (no outcome is ever made up); ARK_CONTROL_IDLE_MS
+ */
+
+import {existsSync, readFileSync} from "node:fs";
+import {randomBytes} from "node:crypto";
+import {join, resolve} from "node:path";
+import {Gate} from "./ws";
+import {HttpEngine} from "./engine-client";
+import {PgStore, pgQuery} from "./store-pg";
+import {EgressMeter} from "./meter";
+import {readConfig} from "./config";
+import {ControlApp} from "./app";
+import {Room, type Store} from "@/ark-control/room";
+import {MemoryStore} from "@/ark-control/memory-store";
+import {noEngine, type EngineClient} from "@/ark-control/engine";
+import {Atlas, type Terrain} from "@/ark-control/terrain";
+import {configureIsland, type IslandId} from "@/ark-control/islands";
+
+declare const __ARK_CONTROL_STAMP__: string | undefined;
+
+const log = (line: string) => process.stdout.write(`${new Date().toISOString()} ${line}\n`);
+const fail = (line: string): never => {
+    log(`refusing to start: ${line}`);
+    process.exit(1);
+};
+
+const read = readConfig(process.env, process.cwd());
+if (!read.ok) fail(read.error);
+const config = read.ok ? read.config : (null as never);
+const STAMP = config.stamp || (typeof __ARK_CONTROL_STAMP__ === "string" ? __ARK_CONTROL_STAMP__ : "dev");
+
+let ticketKey = config.ticketKey ?? "";
+if (!ticketKey) {
+    ticketKey = randomBytes(32).toString("base64");
+    log("development: a fresh ticket key for this run (never printed)");
+}
+
+// MARK: The store (the ark_live role through the pooler; the memory store only in development)
+
+let store: Store;
+let memory: MemoryStore | null = null;
+let pg: PgStore | null = null;
+let closeStore: () => Promise<void> = async () => undefined;
+if (config.database) {
+    const caFile = config.database.caFile;
+    if (caFile && !existsSync(caFile)) fail("ARK_CONTROL_DATABASE_CA names no file");
+    const ca = caFile ? readFileSync(caFile, "utf8") : undefined;
+    if (config.database.tls && !ca) log("store: TLS required; the pooler's certificate is not verified (set ARK_CONTROL_DATABASE_CA)");
+    const client = pgQuery({url: config.database.url, ca, tls: config.database.tls, max: config.database.pool});
+    pg = new PgStore(client.query, log);
+    store = pg;
+    closeStore = client.close;
+} else {
+    memory = new MemoryStore(Date.now);
+    store = memory;
+    log("development: an in-memory store");
+}
+
+// MARK: engine-live
+
+let engine: EngineClient = noEngine;
+let http: HttpEngine | null = null;
+if (config.engine) {
+    try {
+        http = new HttpEngine({url: config.engine.url, keyBase64: config.engine.key, keyId: config.engine.keyId ?? undefined, log});
+    } catch (error) {
+        fail(`engine-live: ${(error as Error).message}`);
+    }
+    engine = http as HttpEngine;
+} else if (config.devEngine === "accept") {
+    log("development: session checks pass; every act is refused not_now (no outcome is made up)");
+    engine = {...noEngine, sessionCheck: async () => ({ok: true, until: 0, hunter: null, court: false, moves: []})};
+} else {
+    log("development: no engine-live (every start is refused not_now)");
+}
+
+// MARK: The byte meter (decisions 531, 532)
+
+const meter = new EgressMeter({capUsd: config.capUsd, usdPerGib: config.usdPerGib, file: config.meterFile, log});
+if (config.meterFile && !config.dev && !meter.canKeep()) fail(`the byte meter cannot keep its count in ${config.meterFile} (mount a writable directory)`);
+
+// MARK: Rooms
+
+function loadTerrain(island: IslandId): Terrain {
+    const file = join(resolve(config.atlasDir), `atlas-${island}.bin`);
+    if (!existsSync(file)) return fail(`no atlas for ${island} (${file}); bake it with lane PC-LIVE-TERRAIN's script`);
+    const atlas = Atlas.fromBytes(new Uint8Array(readFileSync(file)));
+    if (atlas.island !== island) return fail(`${file} is the ${atlas.island} island's atlas`);
+    configureIsland(island, {half: atlas.half});
+    log(`atlas ${island}: ${atlas.n} × ${atlas.n} cells, version ${atlas.version.slice(0, 60)}`);
+    return atlas;
+}
+
+const epochBase = Date.now();
+const userSessions = new Map<string, {island: IslandId; sessionId: string}>();
+const rooms = new Map<IslandId, Room>();
+for (const island of config.islands) {
+    rooms.set(island, new Room({island, terrain: loadTerrain(island), ticketKey, store, engine, now: Date.now, epochBase, userSessions, watcherHz: config.watcherHz, log}));
+}
+
+// MARK: Health probes (engine-live's /health; the store's round trip), every 30 s
+
+let engineOk = !http;
+let storeOk = !pg;
+async function probe(): Promise<void> {
+    if (http) engineOk = (await http.health()).ok;
+    if (pg) storeOk = await pg.ping();
+}
+
+const app = new ControlApp({
+    rooms,
+    gate: new Gate({origins: config.origins, allowNoOrigin: config.allowNoOrigin, maxSockets: config.maxSockets, perAddress: config.perAddress}),
+    meter,
+    trustRealIp: config.trustRealIp,
+    statsToken: config.statsToken,
+    stamp: STAMP,
+    idleMs: config.idleMs,
+    dev: memory ? {memory, ticketKey} : null,
+    health: () => ({engine: engineOk, store: storeOk}),
+    extraStats: () => ({engine: http ? {...http.counters, ok: engineOk} : {dev: true}, store: pg ? {...pg.counters, ok: storeOk} : {memory: true}}),
+    log
+});
+
+const probeTimer = setInterval(() => void probe(), 30_000);
+
+async function stop(signal: string): Promise<void> {
+    log(`${signal}: ending every session`);
+    const hard = setTimeout(() => {
+        log("stop: not done in 20 s, exiting");
+        process.exit(1);
+    }, 20_000);
+    clearInterval(probeTimer);
+    await app.stop();
+    await closeStore().catch(() => undefined);
+    clearTimeout(hard);
+    log("stopped");
+    process.exit(0);
+}
+process.on("SIGTERM", () => void stop("SIGTERM"));
+process.on("SIGINT", () => void stop("SIGINT"));
+
+app.listen(config.port, config.host).then(
+    (address) => {
+        log(`ark-control ${STAMP} on ${address.address}:${address.port}: rooms ${config.islands.join(", ")}${config.dev ? " (development)" : ""}; meter ${meter.state().gib} GiB of ${config.capUsd} USD this month`);
+        void probe();
+        app.start();
+    },
+    (error: Error) => fail(`cannot listen on ${config.host}:${config.port}: ${error.message}`)
+);

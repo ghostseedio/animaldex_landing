@@ -8,6 +8,11 @@
   "include": [
     "globals.d.ts",
     "src/ark-control/**/*.ts",
-    "src/lib/ark-control-*.ts"
+    "src/lib/ark-control-*.ts",
+    "ark-control/**/*.ts",
+    "ark-control/**/*.mts"
+  ],
+  "exclude": [
+    "ark-control/dist/**"
   ]
 }
