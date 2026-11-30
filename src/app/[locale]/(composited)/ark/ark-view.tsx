@@ -1395,27 +1395,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                 </ArkToast>
                             ) : null}
 
-                            {soundOn ? (
-                                <div className="pointer-events-auto flex max-w-[22rem] flex-col items-start gap-1.5">
-                                    <button type="button" aria-expanded={creditsOpen} aria-controls="ark-sound-credits" onClick={() => setCreditsOpen((open) => !open)} className={`${ARK_GLASS} inline-flex h-9 items-center rounded-full px-3 text-[12px] font-semibold text-white/80 hover:text-white md:h-8`}>
-                                        {words.sound.credits}
-                                    </button>
-                                    {creditsOpen ? (
-                                        <div id="ark-sound-credits" className={`${ARK_GLASS} max-h-40 overflow-y-auto rounded-xl px-3 py-2 text-[12px] leading-relaxed text-white/80`}>
-                                            {credits.length ? (
-                                                <ul>
-                                                    {credits.map((line) => (
-                                                        <li key={line.text}>{line.page ? <a href={line.page} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">{line.text}</a> : line.text}</li>
-                                                    ))}
-                                                </ul>
-                                            ) : (
-                                                <p>{words.sound.empty}</p>
-                                            )}
-                                        </div>
-                                    ) : null}
-                                </div>
-                            ) : null}
-
                             {/* "Name now, ask age after": once, for someone signed in whose @username shows and whose year isn't stored. */}
                             <div className="pointer-events-auto w-full max-w-[26rem] overflow-hidden rounded-2xl bg-[rgba(14,20,14,0.9)] backdrop-blur-xl">
                                 {signedIn || Boolean(session.user) ? <ArkAgeAsk words={words.age} className="rounded-2xl" /> : <ArkAgeAskDev words={words.age} />}
@@ -1561,6 +1540,27 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         <span aria-hidden="true">→</span>
                     </Link>
                 </div>
+                {/* Sound credits: kept off the world, a quiet line at the foot of the page (owner 11-30). */}
+                {soundOn || credits.length ? (
+                    <div className="mx-auto w-full max-w-[86rem] px-4 pb-4 md:px-8">
+                        <button type="button" aria-expanded={creditsOpen} aria-controls="ark-sound-credits" onClick={() => setCreditsOpen((open) => !open)} className="text-[11px] text-ink-400 underline-offset-2 hover:text-ink-200 hover:underline">
+                            {words.sound.credits}
+                        </button>
+                        {creditsOpen ? (
+                            <div id="ark-sound-credits" className="mt-1.5 max-w-xl text-[11px] leading-relaxed text-ink-400">
+                                {credits.length ? (
+                                    <ul>
+                                        {credits.map((line) => (
+                                            <li key={line.text}>{line.page ? <a href={line.page} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">{line.text}</a> : line.text}</li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p>{words.sound.empty}</p>
+                                )}
+                            </div>
+                        ) : null}
+                    </div>
+                ) : null}
             </section>
         </div>
     );
