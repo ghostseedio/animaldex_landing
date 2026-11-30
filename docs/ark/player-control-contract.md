@@ -7,6 +7,9 @@ never merged. Written against landing main fbbad1dc and app main 06954fa7b, and 
 **Status: a contract only. Nothing is built, deployed or switched on.**
 
 **Changelog**
+- 2026-11-30, PC-SPEC-AMEND pass 2 (landing main 032f4dda and app main a0921d630 change neither doc): decisions 543
+  (`heart_gone`, `when`), 544 (the act deadline, late outcomes), 545 (practice), 546 (the own answer's flags, `adult`,
+  refusals before the start) and 547 (the book's Appendix C adopted), as a client sees them (§3.1, §3.3, §4, §5, §6).
 - 2026-11-30, lane PC-SPEC-AMEND, with the rule book's one amendment (its changelog lists the same rows): what a client
   sees of decisions 537, 538, 540 and 541, against landing main 00a675cd and app main 584f6f3ed.
   - **541:** access is `player_control` AND (`player_control_public` OR the private list `player_control_allow`). Every
@@ -23,7 +26,8 @@ never merged. Written against landing main fbbad1dc and app main 06954fa7b, and 
       `ark:control-access`, because the WebView holds no session (§4, §5).
     - One rule offers Control on the web and in the apps: `reachable`, and an own answer that is `allowed` or has the
       reason `age_needed`. live-config's `available` is dropped (§5).
-    - The own answer's act flags are marked proposed: M1 ff0ebd149 answers `{allowed, reason}` (§3.1).
+    - The own answer's act flags were left open, since M1 ff0ebd149 answered `{allowed, reason}` (§3.1). They are now
+      decided (DECISIONS 546); built in M1 747762db4 (local test §3b).
     - The start asks access only after it matches the ticket (§3.1).
 
 The rules are in the app repo's rule book, `docs/ark/player-control-v2.md` (cited "rule book §n"), and the engine-live
@@ -108,13 +112,15 @@ Functions:
   - **`age_needed` is new in v2** (rule book §6.2; in M1's `voyage_control_gate` since 7e136cce2, right after `age`): a
     person whose age band is unknown answers the Ark's age question before controlling, so nobody of unknown age is ever
     live.
-- `voyage_control_allowed_v1() → jsonb` (`authenticated`): the signed-in person's own answer, never the list. `reason`
-  is `off`, `age` or `age_needed`, and an unlisted person's answer equals everyone's with control off.
-  - M1 at ff0ebd149 answers `{allowed, reason}`.
-  - The rule book's answer adds `hunting`, `pvp`, `signatures` and `mating`, each its switch AND `allowed`. This is
-    proposed, not yet a decision (rule book §6.4, Appendix C item 18). While the status read says off, these flags are
-    the only source a listed person's page has for its act buttons.
-  - If the coordinator picks them, they go in before stage 2: PC-DB-ALLOW round 3, or a later migration.
+- `voyage_control_allowed_v1() → jsonb` (`authenticated`): the signed-in person's own answer, never the list:
+  `{allowed, reason, hunting, pvp, signatures, mating}`. `reason` is `off`, `age` or `age_needed`, and an unlisted
+  person's answer equals everyone's with control off.
+  - The act flags: decided (DECISIONS 546); built in M1 747762db4 (local test §3b). Each is its switch AND `allowed`.
+    They are switch-level capabilities: while the status read says off, they are the only source a listed person's page
+    has for its act buttons.
+  - Adult-only play is gated per strike (rule book §8.3): a teen's `pvp` can be true while each of their PvP strikes is
+    refused. Before PvP, raids or cross-owner Court open, an additive `adult` field joins this answer (decision 546), so
+    the apps can hide adult-only options for non-adults.
 - `ark_live_start_v1(p_ticket_nonce, p_session_id, p_user_id, p_animal_id, p_island, p_client, p_app_version, p_move)`
   (role `ark_live` only, checked by `session_user`): matches the ticket first, and only then asks access.
   - That order is required. If access were asked first, `off` against `used` would let whoever holds ark_live's
@@ -123,8 +129,11 @@ Functions:
     one. A real ticket whose holder lost access answers `off` and stays valid until it expires (decision 541); an
     animal that changed island after its ticket was minted answers `moved` (decision 540).
   - Then it redeems the ticket once, re-checks everything, takes the lock and answers `{ok, animal: {..., label,
-    named}, quota: {session_limit_s, day_used_s, day_limit_s}}`. `p_move` is the mover class from the shared atlas
-    sheet (`sessile` is refused; decision 440's creeper limpets are not sessile).
+    named}, quota: {session_limit_s, day_used_s, day_limit_s}}`. `p_move` is the mover class that engine-live's
+    session check answers (`move`, live-intents §3.3; decision 546). `sessile` is refused; decision 440's creeper
+    limpets are not sessile.
+  - Every refusal of a start comes before this call (rule book §6.3; decision 546): engine-live's session check, the
+    sessile gate, and ark-control's own checks (`controllable`, the start pose). So a refused start opens no session.
 - `ark_live_heartbeat_v1(p_beats jsonb)` (`ark_live`): `p_beats` = `[{session, x, z, y, mode}]`, at most 200. Answers
   `{ok, on, extended, gone: [{session, animal, reason}], live: [{session, label, named}]}`. `gone` carries `off` for a
   holder who lost access (decision 541), and `ended` for a session with no live lock, which ark-control releases as
@@ -181,9 +190,11 @@ md5-identical. Until it is applied, anyone saving a world snapshot strips `confi
 ### 3.3 What the public event log carries
 
 - Events an act caused carry `{player: true, act, n, dueStep, release, when: "player"}` beside the engine's own fields,
-  including a bitten prey's later collapse meal or heal.
+  including a bitten prey's later collapse meal or heal. The engine's own fields win (`withPlayer`, decision 543): a
+  meal keeps its own `when` (encounter, tick or wound), and only an event with no `when` of its own says `"player"`.
 - `act_void` events: no animal columns; payload `{player: true, act, reason, hunter, prey}` with animal ids only.
-  `reason` is one of `off`, `late`, `hunter_gone`, `prey_gone`, `island_changed`, `hunter_fed`, `too_few`.
+  `reason` is one of `off`, `late`, `hunter_gone`, `prey_gone`, `island_changed`, `hunter_fed`, `too_few`, and
+  `heart_gone` (PvP only: the victim's heart was spent between the press and the apply; decision 543).
 - Behaviour acts (`share`, `show_food`, `back_off`) make no event of any kind (decision 538).
 - No user, session or owner id, ever.
 
@@ -214,8 +225,9 @@ Host → page:
 
 - `{type: "ark:control-access", allowed, reason, hunting, pvp, signatures, mating}`: the host's own
   `voyage_control_allowed_v1()` answer (§3.1), read with the user's own token and passed on as it came. The act flags
-  are there once M1 returns them (proposed, §3.1). Signed out, or when the read fails, the host sends
-  `{allowed: false}`, and an absent field reads as false.
+  are decided (DECISIONS 546); built in M1 747762db4 (local test §3b). The additive `adult` field passes on the same
+  way once it is added (§3.1). Signed out, or when the read fails, the host sends `{allowed: false}`, and an absent
+  field reads as false.
   - The host sends it when the panel opens, whenever the page sends `ark:live`, and on sign-in and sign-out.
   - In an app the page offers its own Control and the HUD's act buttons from this answer, never from its own anonymous
     live-config read. The rule is the host's own (above): `reachable`, and an answer that is `allowed` or has the reason
@@ -250,8 +262,8 @@ viewer when the page reports `reachable` and the host's own answer allows Contro
   from `voyage_control_allowed_v1()` when the request carries a signed-in cookie session (`getUser()` first).
   - `reachable` is true while `/live/health` is ok. It says nothing about access, and it is what `ark:live` carries
     (§4). `on` and `presence` are the status read's.
-  - The act flags are the status read's, and for an allowed reader the own answer's. That second part is proposed, not
-    yet a decision (rule book §6.4, Appendix C item 18): M1 ff0ebd149's own answer has no act flags (§3.1).
+  - The act flags are the status read's, except for an allowed reader, whose flags come from the own answer, never
+    from the status read. That second part is decided (DECISIONS 546); built in M1 747762db4 (local test §3b).
   - **Control is offered by the rule book's one rule (§6.4), on the web as in the apps:** while `reachable` and the
     reader's own answer is `allowed` or has the reason `age_needed`. With `age_needed`, the press asks the age question
     first (`ArkAgeAsk`, rule book §6.2). A reader with no own answer (signed out) is offered none.
@@ -264,7 +276,8 @@ viewer when the page reports `reachable` and the host's own answer allows Contro
 - `GET /api/ark/practice` (on landing main since 6d834b31, batch 16i; decision 534): `{practice}`, `private, no-store`.
   `practice` is true only for a signed-in person on `player_control_allow`, read on the server with the service role;
   signed out, unlisted or any error answers `{practice: false}`, shown as "not available". It needs no `player_control`,
-  because practice writes nothing and never reaches the engine (decision 541).
+  because practice writes nothing and never reaches the engine (decision 541). Practice may steer any land animal it
+  draws: the owner's own, an unowned NPC or another person's (decision 545).
 - `POST /api/ark/control-ticket {animalId}` (ported from v1, which took `{animal_id}`): `getUser()` first, refuses a
   `sec-fetch-site: cross-site` request (403 `cross_site`), `Cache-Control: private, no-store`; `signed_out` (401) and
   `bad_request` (400) as v1. It calls `voyage_control_ticket_v1` and answers its result in camelCase (`expiresAt`,
@@ -322,8 +335,10 @@ Server → client:
   `slow`, `rate`, `not_now` (engine-live's session check).
   - `used` is normal: the start answers it for every unknown, spent or expired ticket, and the page asks for a new one.
   - A refusal for want of access is always `off` (decision 541).
-  - `sessile` can also come after the start: ark-control learns the species there and checks its mover class. Decision
-    440's creeper limpets can be controlled (decision 540).
+  - No refusal comes after M1's start, so a refused start opens no session (decision 546). engine-live's session
+    check, the sessile gate, refuses a sessile kind `not_now`. `sessile` and `start_pose` come from ark-control's own
+    checks, which also run before the start, or `sessile` from M1's start given that mover class. Decision 440's
+    creeper limpets can be controlled (decision 540).
 - `{t: "released", reason}`: a release reason (§6.4). v1's `plan` field is dropped: there is no release plan, and the
   body blends back to its schedule pose (rule book §5.3).
 - `{t: "notice", key}`: `slow`, `stumble`, `one_way_drop`, `cant_climb`, `cant_swim`, `cant_fly`, `enclosure`.
@@ -359,8 +374,11 @@ Client → server (only from the socket that holds control; `seq` rises per sess
 
 The rules for every act message (decision 540):
 - `seq` must rise: a `seq` that does not rise is dropped.
-- One strike, Court or move waits on engine-live at a time. A second one is refused `not_now`, and one with no answer
-  within 15 s (`ACT_TIMEOUT_MS`) is refused `not_now`.
+- One strike, Court or move waits on engine-live at a time. A second one is refused `not_now`.
+- **The deadline** (decision 544). Each one's engine request carries `notAfter` = the press + 13 s
+  (`ENGINE_DEADLINE_MS`), and engine-live puts nothing at or after it. One with no answer by `notAfter` + 2 s
+  (`ANSWER_MARGIN_MS`; `ACT_TIMEOUT_MS` = 15 s) is refused `not_now`, but its request stays in flight until it settles,
+  so no second one overlaps it.
 - PvP strikes, farm raids and Court with a controlled partner are refused `not_now` until lane PC-LIVE-SERVER builds
   them.
 
@@ -371,6 +389,12 @@ Server → client:
   with either animal in its area of interest (`seq` only to the actor). `kind` is `hunt`, `bond` or `move`; `result` is
   engine-live's (`lost`, `shelter`, `spared`, `wounded`, `caught`, `missed`; `bond` with `decidesAt`; `made`). A bond's
   outcome carries the partner in `preyId`, with `at` = `decidesAt` (decision 540).
+  - **Every act engine-live reports is shown** (decision 544), late or after a release: to the actor with its `seq`,
+    and to watchers without it.
+  - An `outcome` may follow a `refusal` `not_now` for the same `seq`, when engine-live put the act before ark-control
+    gave up. The outcome wins: the page shows it.
+  - An `outcome` may arrive without a `seq` for an idx already sent `left`. ark-control holds a released session's idx
+    until its last request settles, so the idx still names that animal.
 - `void`: `{t: "act", act: "void", actId, reason}`, when the tick's `act_void` event reaches the log; the scene says the
   rule book's line for that reason.
 - `refusal`: `{t: "act", act: "refusal", seq, code}`, to the actor only; `code` is one of `not_due`, `cooling_down`,
