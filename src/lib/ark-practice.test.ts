@@ -2,8 +2,11 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 import {join} from "node:path";
-import {keysTilt, stickTilt, tiltInput, RUN_TILT, STICK_RADIUS_PX} from "@/ark-practice/input";
+import {keysTilt, keysVertical, stickTilt, tiltInput, RUN_TILT, STICK_RADIUS_PX} from "@/ark-practice/input";
 import {BEHAVIOUR_CLIPS, PracticeRoom, practiceRefusal, type PracticeFrame} from "@/ark-practice/room";
+import {CentredTerrain} from "@/ark-practice/terrain";
+import {CELL} from "@/ark-control/terrain";
+import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
 
@@ -45,6 +48,9 @@ test("practice input: the stick and the keys steer relative to the camera, walki
     assert.equal(tiltInput({x: 0, y: 0.5}, 0, false).run, false);
     assert.equal(tiltInput({x: 0, y: RUN_TILT}, 0, false).run, true);
     assert.equal(tiltInput({x: 0, y: 0.5}, 0, true).run, true, "Shift or the Run button");
+    assert.equal(keysVertical(new Set(["KeyE"])), 1, "up in the water");
+    assert.equal(keysVertical(new Set(["KeyC"])), -1, "down");
+    assert.equal(keysVertical(new Set(["KeyE", "KeyQ"])), 0);
 });
 
 test("practice room: walking and running move it over the real terrain rules, running faster and costing stamina", () => {
@@ -97,9 +103,70 @@ test("practice room: the behaviours play their clips and nothing else; Hunt and 
     assert.ok(lines.some((line) => /hunt: shared mode only/.test(line)));
 });
 
-test("practice room: only animals that walk on land can be steered here", () => {
+test("practice room: land animals and swimmers can be steered", () => {
     assert.equal(practiceRefusal("red-fox"), null);
-    assert.equal(practiceRefusal("atlantic-salmon"), "not_on_land");
+    assert.equal(practiceRefusal("atlantic-salmon"), null);
+    assert.equal(practiceRefusal("european-otter"), null);
+});
+
+const SALMON = {id: "00000000-0000-4000-8000-0000000000a1", slug: "atlantic-salmon", zone: "open_ocean" as const, area: null};
+const OTTER = {id: "00000000-0000-4000-8000-0000000000a2", slug: "european-otter", zone: "river_lake" as const, area: null};
+
+test("practice in the water: a fish swims under the surface, dives and rises, and turns back at the shore", () => {
+    const t = new GridTerrain();
+    const r = new PracticeRoom({animal: SALMON, start: {x: 40, z: 0, yaw: -Math.PI / 2}, terrain: t, now: 0});
+    const first = r.step(NO_INPUT, 1 / 60, 16);
+    assert.equal(first.mode, "swim", "starts swimming in the sea (5 m deep here)");
+    assert.ok(first.y < 0 && first.y > t.height(40, 0), `under the surface, over the bed: ${first.y}`);
+    const deeper = run(r, {...NO_INPUT, vertical: -1}, 1.5, 16);
+    assert.ok(deeper.frame.y < first.y - 0.3, `dives at depth: ${deeper.frame.y} from ${first.y}`);
+    const up = run(r, {...NO_INPUT, vertical: 1}, 1.5, deeper.t);
+    assert.ok(up.frame.y > deeper.frame.y, "rises again");
+    // Toward the shore (−x) for long enough to reach it: it never leaves the water.
+    const shore = run(r, {...NO_INPUT, dirX: -1, amount: 1}, 12, up.t);
+    assert.equal(shore.frame.mode, "swim");
+    assert.ok(t.cell(shore.frame.x, shore.frame.z)!.depth > 0, `still in the water at x ${shore.frame.x}`);
+    assert.ok(shore.frame.x < 36, `it swam toward the shore: ${shore.frame.x}`);
+    assert.equal(shore.frame.grounded, false);
+    // Not where a fish can be: refused at the start.
+    assert.throws(() => new PracticeRoom({animal: SALMON, start: {x: -10, z: -30, yaw: 0}, terrain: t, now: 0}));
+});
+
+test("practice in the water: an otter paddles at the surface and comes up onto its feet in the shallows (amphibious)", () => {
+    const t = new GridTerrain();
+    // (The sea's shore shelves 0.5 m a metre: 2 m deep at x 34.)
+    const r = new PracticeRoom({animal: OTTER, start: {x: 34, z: 0, yaw: -Math.PI / 2}, terrain: t, now: 0});
+    assert.equal(r.step(NO_INPUT, 1 / 60, 16).mode, "paddle", "afloat on the sea");
+    const out = run(r, {...NO_INPUT, dirX: -1, amount: 0.7}, 10, 16);
+    // (The fixture's bank is a 0.5 m step at x 30, too steep for it: it stands in the shallows at its foot.)
+    assert.ok(out.frame.x < 30.5, `up into the shallows: ${out.frame.x}`);
+    assert.equal(out.frame.mode, "wade", "on its feet on the bed, out of the swim");
+    assert.equal(out.frame.grounded, true);
+});
+
+test("practice on the town island: its terrain is in the world frame round the town's centre", () => {
+    const centre = {x: 700, z: -300};
+    // A flat town at height 1 with a canal 2 m deep along its centre line (x within 3 m of the centre).
+    const canal = (x: number) => Math.abs(x - centre.x) < 3;
+    const sampler: ArkWorldSampler = {
+        version: "test-town",
+        heightAt: (x) => (canal(x) ? -2 : 1),
+        isWater: (x) => canal(x),
+        slope: () => 0,
+        zoneAt: (x) => (canal(x) ? "river_lake" : "farm_garden"),
+        attachPoints: () => [],
+        blocked: () => false
+    };
+    const t = new CentredTerrain("town", 50, sampler, centre);
+    assert.equal(t.cell(0, 0), null, "the wild island's middle is outside the town's square");
+    assert.ok(t.cell(centre.x + 20, centre.z)!.flags & CELL.WALK);
+    assert.equal(t.cell(centre.x + 0.5, centre.z)!.depth, 2);
+    assert.equal(t.height(centre.x + 20, centre.z + 5), 1);
+    const fox = new PracticeRoom({animal: FOX, start: {x: centre.x + 20, z: centre.z, yaw: 0}, terrain: t, now: 0});
+    const walk = run(fox, {...NO_INPUT, dirZ: 1, amount: 0.6}, 2, 0);
+    assert.ok(walk.frame.z > centre.z + 0.5 && walk.frame.grounded && walk.frame.y === 1, `walked the town: ${walk.frame.z} at ${walk.frame.y}`);
+    const salmon = new PracticeRoom({animal: SALMON, start: {x: centre.x, z: centre.z, yaw: 0}, terrain: t, now: 0});
+    assert.equal(salmon.step(NO_INPUT, 1 / 60, 16).mode, "swim", "swims in the town's canal");
 });
 
 test("practice sends nothing: no network or storage calls in its code, and the page loads it lazily only", () => {
@@ -129,27 +196,28 @@ test("practice chooser: every one of the reader's animals is listed, steerable f
         {id: "6", drawn: true, town: false, busy: true, distance: 1}
     ];
     const rows = practiceChoices(animals, roster, [{id: "7", name: null}]);
-    assert.deepEqual(rows.map((r) => r.name).slice(0, 2), ["Near fox", "Far fox"]);
+    assert.deepEqual(rows.map((r) => r.name).slice(0, 4), ["Town cat", "Salmon", "Near fox", "Far fox"]);
     const why = Object.fromEntries(rows.map((r) => [r.name, r.reason]));
-    assert.equal(why["Salmon"], "In the water: coming next");
-    assert.equal(why["Town cat"], "Town island: coming next");
+    assert.equal(why["Salmon"], null, "a swimmer: steerable");
+    assert.equal(why["Town cat"], null, "the town island: steerable");
     assert.equal(why["Herd zebra"], "Not on screen: move closer");
     assert.equal(why["Busy fox"], "Busy in a scene: try again soon");
     assert.equal(why["One of yours"], "Recovering");
     assert.equal(rows.length, 7, "all of them, none dropped");
     assert.equal(rows.find((r) => r.name === "Herd zebra")!.fly, true, "a tap flies to one off screen");
     // No roster yet (the scene not up): listed, none steerable.
-    assert.ok(practiceChoices(animals, null, []).every((r) => r.reason === "Not on screen: move closer" || r.reason === "In the water: coming next"));
+    assert.ok(practiceChoices(animals, null, []).every((r) => r.reason === "Not on screen: move closer"));
 });
 
-test("practice Nearby: drawn land animals that aren't the reader's, at most twelve, nearest first, swimmers left out", async () => {
+test("practice Nearby: drawn animals that aren't the reader's (swimmers too), at most twelve, nearest first", async () => {
     const {practiceNearbyChoices, NEARBY_MOST} = await import("@/ark-practice/practice-panel");
     const a = (id: string, slug: string, mine = false) => ({id, model_slug: slug, name: `${slug} ${id}`, mine}) as unknown as import("@/ark-scene/types").ArkAnimal;
     const all = [a("m", "red-fox", true), a("s", "atlantic-salmon"), ...Array.from({length: 20}, (_, i) => a(`z${i}`, "plains-zebra"))];
     const nearby = all.map((x, i) => ({id: x.id, drawn: true, town: false, busy: i === 5, distance: 100 - i}));
     const rows = practiceNearbyChoices(all, nearby);
     assert.equal(rows.length, NEARBY_MOST);
-    assert.ok(rows.every((r) => !r.id.startsWith("m") && r.id !== "s"), "not the reader's, no swimmers");
+    assert.ok(rows.every((r) => !r.id.startsWith("m")), "not the reader's");
+    assert.ok(practiceNearbyChoices(all.slice(0, 3), nearby).some((r) => r.id === "s"), "a swimmer is listed");
     assert.equal(rows[0].reason, null);
     assert.ok(rows.slice(0, -1).every((r, i) => r.reason !== null || rows[i + 1].reason !== null || (r.distance ?? 0) <= (rows[i + 1].distance ?? 0)), "steerable nearest first");
 });

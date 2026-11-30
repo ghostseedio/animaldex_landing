@@ -11,7 +11,8 @@
 
 import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
-import {keysTilt, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
+import {CentredTerrain} from "@/ark-practice/terrain";
+import {keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
 import {PracticeRoom, practiceRefusal, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
 
@@ -41,7 +42,7 @@ type Choice = {id: string; name: string; animal: ArkAnimal | null; reason: strin
 /** Why one the scene has can't be steered now, or null when it can. */
 export function practiceReason(slug: string, r: ArkPracticeState | null | undefined): string | null {
     const refusal = practiceRefusal(slug);
-    return refusal === "sessile" ? "Stays put" : refusal === "not_on_land" ? "In the water: coming next" : r?.town ? "Town island: coming next" : !r?.drawn ? "Not on screen: move closer" : r.busy ? "Busy in a scene: try again soon" : null;
+    return refusal === "sessile" ? "Stays put" : !r?.drawn ? "Not on screen: move closer" : r.busy ? "Busy in a scene: try again soon" : null;
 }
 
 /** Nearby: the drawn land animals nearest the camera that aren't the reader's (by the scene's list), steerable first. */
@@ -97,7 +98,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const [choices, setChoices] = useState<Choice[]>([]);
     const [nearby, setNearby] = useState<Choice[]>([]);
     const [steering, setSteering] = useState<ArkAnimal | null>(null);
-    const [hud, setHud] = useState<{stamina: number; habitat: number; notice: string | null} | null>(null);
+    const [hud, setHud] = useState<{stamina: number; habitat: number; notice: string | null; water?: boolean} | null>(null);
     const [toast, setToast] = useState<string | null>(null);
     const [touch, setTouch] = useState(false);
     const [knob, setKnob] = useState<{x: number; y: number} | null>(null);
@@ -105,6 +106,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const keys = useRef(new Set<string>());
     const stick = useRef<{id: number; x0: number; y0: number; tilt: Tilt} | null>(null);
     const runHeld = useRef(false);
+    /** The touch Up and Down buttons held (in the water): 1, −1 or 0. */
+    const depthHeld = useRef(0);
 
     useEffect(() => {
         setTouch(window.matchMedia?.("(pointer: coarse)").matches ?? false);
@@ -127,25 +130,35 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const start = useCallback(
         (animal: ArkAnimal) => {
             const handle = scene();
-            const sampler = handle?.practiceSampler?.() ?? null;
+            const world = handle?.practiceSampler?.(animal.id) ?? null;
             const at = handle?.puppetStart?.(animal.id) ?? null;
-            if (!handle?.setPuppet || !sampler || !at) {
+            if (!handle?.setPuppet || !world || !at) {
                 say(at ? "The island is still being built: try again in a moment" : "Find it on the island first: it isn't drawn yet");
                 return;
             }
-            const room = new PracticeRoom({
-                animal: {id: animal.id, slug: animal.model_slug, zone: animal.zone, area: animal.area ?? null},
-                start: at,
-                terrain: new LazyTerrain("wild", TERRAIN_HALF, sampler, null),
-                now: performance.now(),
-                log: (line) => console.info(line)
-            });
+            // (The town island in its own square across the strait; the wild island round the middle.)
+            const terrain = world.island === "town" ? new CentredTerrain("town", world.half, world.sampler, world.centre) : new LazyTerrain("wild", TERRAIN_HALF, world.sampler, null);
+            let room: PracticeRoom;
+            try {
+                room = new PracticeRoom({
+                    animal: {id: animal.id, slug: animal.model_slug, zone: animal.zone, area: animal.area ?? null},
+                    start: at,
+                    terrain,
+                    now: performance.now(),
+                    log: (line) => console.info(line)
+                });
+            } catch {
+                say("It can't be steered from where it is (out of the water)");
+                return;
+            }
             const run: Running = {room, animal, frame: null};
             const ok = handle.setPuppet({
                 id: animal.id,
                 at: () => {
                     const f = run.frame;
-                    return f ? {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, ...(f.grounded ? {} : {base: f.y})} : {x: at.x, z: at.z, yaw: at.yaw, moving: false};
+                    if (!f) return {x: at.x, z: at.z, yaw: at.yaw, moving: false};
+                    const water = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
+                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, ...(f.grounded ? {} : {base: f.y, pitch: f.pitch})};
                 },
                 clips: () => run.frame?.clips ?? null
             });
@@ -224,12 +237,14 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             last = now;
             const tilt = stick.current ? stick.current.tilt : keysTilt(keys.current);
             const yaw = scene()?.cameraYaw?.() ?? 0;
-            const input = tiltInput(tilt, yaw, runHeld.current || keys.current.has("ShiftLeft") || keys.current.has("ShiftRight"));
-            run.frame = run.room.step(input, dt, now);
+            const moved = tiltInput(tilt, yaw, runHeld.current || keys.current.has("ShiftLeft") || keys.current.has("ShiftRight"));
+            // (Up and down: a swimmer's depth, from the keys or the touch buttons.)
+            const vertical = depthHeld.current || keysVertical(keys.current);
+            run.frame = run.room.step(vertical ? {...moved, vertical} : moved, dt, now);
             if (now - hudAt > 250) {
                 hudAt = now;
                 const f = run.frame;
-                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null});
+                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null, water: f.mode === "swim" || f.mode === "paddle"});
             }
         };
         raf = requestAnimationFrame(frame);
@@ -245,7 +260,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             if (event.code === "Escape") return stop();
             const pressed = BUTTONS.find((b) => b.key === event.key);
             if (pressed) return press(pressed.button);
-            if (/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(event.code)) {
+            if (/^(Key[WASDQEC]|Space|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(event.code)) {
                 keys.current.add(event.code);
                 event.preventDefault();
             }
@@ -302,7 +317,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                                 Stop
                             </button>
                         </div>
-                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run · 1-5 the buttons · drag to look round · Esc to stop</p>}
+                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run · in the water E/Space up, Q/C down · 1-5 the buttons · drag to look round · Esc to stop</p>}
                     </div>
                     <div className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
                         <span className="font-semibold">{steering.name}</span>
@@ -316,6 +331,13 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                                 {b.label}
                             </button>
                         ))}
+                        {touch && hud?.water
+                            ? ([["Up", 1], ["Down", -1]] as const).map(([label, way]) => (
+                                  <button key={label} type="button" className={`${chip} bg-sky-400/40`} onPointerDown={() => (depthHeld.current = way)} onPointerUp={() => (depthHeld.current = 0)} onPointerCancel={() => (depthHeld.current = 0)} onPointerLeave={() => (depthHeld.current = 0)}>
+                                      {label}
+                                  </button>
+                              ))
+                            : null}
                         {touch ? (
                             <button type="button" className={`${chip} bg-white/25`} onPointerDown={() => (runHeld.current = true)} onPointerUp={() => (runHeld.current = false)} onPointerCancel={() => (runHeld.current = false)} onPointerLeave={() => (runHeld.current = false)}>
                                 Run

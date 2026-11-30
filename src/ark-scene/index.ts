@@ -246,6 +246,8 @@ import {heldDistance, heldWeight} from "@/ark-scene/rank-hold";
 import {inDepthBand, onBehaviourSchedule, scheduledWater} from "@/ark-scene/schedule-water";
 import * as worldSampling from "@/ark-scene/world-sampler";
 import {worldSampler, worldSamplerReady} from "@/ark-scene/world-sampler";
+import type {ArkWorldSampler as PracticeWorldSampler} from "@/ark-scene/world-sampler";
+import {ISLANDS as CONTROL_ISLANDS} from "@/ark-control/islands";
 import {ReactiveLayer, offsetShare, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
 import {reactiveWorldQueries, type ReactiveWorldQueries} from "@/ark-scene/reactive-world";
 import {canEat, intelProfile} from "@/ark-scene/intelligence-profile";
@@ -5873,7 +5875,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const pose = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         if (entry.steered && puppet?.id === entry.animal.id) {
             const at = puppet.at();
-            if (at) return {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, pitch: 0, roll: 0, afloat: false};
+            // (In the water: afloat and swimming, at the surface or under it, never a walk on the bed; wading: on the bed.)
+            const wet = at?.water === "surface" || at?.water === "under";
+            if (at) return {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, pitch: at.pitch ?? 0, roll: 0, afloat: wet, underwater: wet || undefined, wading: at.water === "wade" || undefined};
         }
         const out = poseCore(entry, model, modelHeight, time);
         if (reducedMotion || entry.animal.origin !== "born") return out;
@@ -12754,7 +12758,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             return {x: entry.middle.x, z: entry.middle.z, yaw: entry.rig?.yaw ?? 0};
         },
         cameraYaw: () => Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z),
-        practiceSampler: () => (worldSamplerReady() ? worldSampler() : null),
+        practiceSampler: (id?: string) => {
+            // (The town's sampler is in the world frame round its centre across the strait: `islands/town/sampler.ts`.)
+            const entry = id ? findEntry(id) : null;
+            const isl = island;
+            if (entry && isl?.has(entry.animal)) {
+                const sampler: PracticeWorldSampler = isl.sampler();
+                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin};
+            }
+            return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
+        },
         practiceRoster: () => current.animals.filter((animal) => animal.mine).map(practiceStateOf),
         practiceNearby: (limit: number) =>
             entries

@@ -35,6 +35,12 @@ export function keysTilt(keys: ReadonlySet<string>): Tilt {
  * The tilt as the core's input: in world space from the camera's heading (`cameraYaw`, the scene's convention: forward
  * is (sin yaw, cos yaw)), walking below `RUN_TILT` and running at full tilt or with `run` held.
  */
+/** Up or down in the water (a swimmer's depth): E or Space up, Q or C down; −1…1. */
+export function keysVertical(keys: ReadonlySet<string>): number {
+    const has = (...codes: string[]) => codes.some((code) => keys.has(code));
+    return (has("KeyE", "Space") ? 1 : 0) - (has("KeyQ", "KeyC") ? 1 : 0);
+}
+
 export function tiltInput(tilt: Tilt, cameraYaw: number, run: boolean): ControlInput {
     const amount = Math.min(Math.hypot(tilt.x, tilt.y), 1);
     if (amount < STICK_DEAD) return NO_INPUT;
