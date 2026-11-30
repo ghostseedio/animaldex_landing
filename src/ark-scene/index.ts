@@ -2267,7 +2267,9 @@ const fastestOf = (slug: string): number => {
     // MARK: The local reactive layer (visual only; `reactive.ts`)
 
     /** Per tier: how many animals near the camera react, and how far they look (low and lite views fewer; reduced motion none). */
-    const reactiveTier = (): ReactiveTier => (reducedMotion || options.reactive === false ? "lite" : liteOn() ? "low" : tier === "high" ? "high" : tier === "medium" ? "medium" : "low");
+    // (`?reactive=off`: the local reactive layer off, for measuring what it costs and moves: CROWD-PERF 11-30.)
+    const reactiveOff = typeof location !== "undefined" && new URLSearchParams(location.search).get("reactive") === "off";
+    const reactiveTier = (): ReactiveTier => (reducedMotion || options.reactive === false || reactiveOff ? "lite" : liteOn() ? "low" : tier === "high" ? "high" : tier === "medium" ? "medium" : "low");
     const reactive = new ReactiveLayer({tier: reactiveTier()});
     let reactiveQueries: ReactiveWorldQueries | null = null;
     let reactiveMs = 0;
