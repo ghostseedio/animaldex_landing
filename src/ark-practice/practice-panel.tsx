@@ -1,0 +1,288 @@
+"use client";
+
+/**
+ * Practice mode (decision 534): the owner steers one of their own animals on the Ark, in this browser only.
+ *
+ * Loaded as its own chunk, and only after the server said this reader may (`/api/ark/practice`). It drives the scene
+ * through `setPuppet` (the scene draws the animal where the practice room has it, playing its own gait), the stick or
+ * the keys through `input.ts`, and the core's mover, pose check and meters through `room.ts`. It writes nothing and
+ * sends nothing: behaviours are animations logged to the console, Hunt and Court say "shared mode only".
+ */
+
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {LazyTerrain} from "@/ark-control/terrain";
+import {keysTilt, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
+import {PracticeRoom, practiceRefusal, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
+import type {ArkAnimal, ArkSceneHandle} from "@/ark-scene/types";
+
+export type PracticePanelProps = {
+    /** The scene (null until it is up). */
+    scene: () => ArkSceneHandle | null;
+    /** The reader's own animals on the wild island (`mine` in the snapshot). */
+    animals: ArkAnimal[];
+};
+
+/** The lazy terrain's reach (m): past the wild island's edge on every world. */
+const TERRAIN_HALF = 600;
+
+const NOTICES: Record<NonNullable<PracticeFrame["notice"]>, string> = {
+    cant_swim: "Too deep to swim here",
+    cant_climb: "It can't climb that",
+    terrain: "It can't go there",
+    steep: "Too steep",
+    pen: "That's another pen",
+    paddle: "Too far to paddle"
+};
+
+const BUTTONS: Array<{button: PracticeButton; label: string; key: string}> = [
+    {button: "share", label: "Share", key: "1"},
+    {button: "show_food", label: "Show food", key: "2"},
+    {button: "back_off", label: "Back off", key: "3"},
+    {button: "hunt", label: "Hunt", key: "4"},
+    {button: "court", label: "Court", key: "5"}
+];
+
+type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null};
+
+export default function PracticePanel({scene, animals}: PracticePanelProps) {
+    const choices = useMemo(() => animals.filter((animal) => practiceRefusal(animal.model_slug) === null), [animals]);
+    const [open, setOpen] = useState(false);
+    const [steering, setSteering] = useState<ArkAnimal | null>(null);
+    const [hud, setHud] = useState<{stamina: number; habitat: number; notice: string | null} | null>(null);
+    const [toast, setToast] = useState<string | null>(null);
+    const [touch, setTouch] = useState(false);
+    const [knob, setKnob] = useState<{x: number; y: number} | null>(null);
+    const running = useRef<Running | null>(null);
+    const keys = useRef(new Set<string>());
+    const stick = useRef<{id: number; x0: number; y0: number; tilt: Tilt} | null>(null);
+    const runHeld = useRef(false);
+
+    useEffect(() => {
+        setTouch(window.matchMedia?.("(pointer: coarse)").matches ?? false);
+    }, []);
+
+    const say = useCallback((text: string) => {
+        setToast(text);
+        window.setTimeout(() => setToast((now) => (now === text ? null : now)), 2600);
+    }, []);
+
+    const stop = useCallback(() => {
+        running.current = null;
+        scene()?.setPuppet?.(null);
+        setSteering(null);
+        setHud(null);
+        setKnob(null);
+        stick.current = null;
+    }, [scene]);
+
+    const start = useCallback(
+        (animal: ArkAnimal) => {
+            const handle = scene();
+            const sampler = handle?.practiceSampler?.() ?? null;
+            const at = handle?.puppetStart?.(animal.id) ?? null;
+            if (!handle?.setPuppet || !sampler || !at) {
+                say(at ? "The island is still being built: try again in a moment" : "Find it on the island first: it isn't drawn yet");
+                return;
+            }
+            const room = new PracticeRoom({
+                animal: {id: animal.id, slug: animal.model_slug, zone: animal.zone, area: animal.area ?? null},
+                start: at,
+                terrain: new LazyTerrain("wild", TERRAIN_HALF, sampler, null),
+                now: performance.now(),
+                log: (line) => console.info(line)
+            });
+            const run: Running = {room, animal, frame: null};
+            const ok = handle.setPuppet({
+                id: animal.id,
+                at: () => {
+                    const f = run.frame;
+                    return f ? {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, ...(f.grounded ? {} : {base: f.y})} : {x: at.x, z: at.z, yaw: at.yaw, moving: false};
+                },
+                clips: () => run.frame?.clips ?? null
+            });
+            if (!ok) {
+                say("It can't be steered just now (it's busy in a scene)");
+                return;
+            }
+            console.info(`[ark practice] steering ${animal.model_slug} (practice: nothing is sent or recorded)`);
+            running.current = run;
+            setSteering(animal);
+            setOpen(false);
+        },
+        [scene, say]
+    );
+
+    const press = useCallback(
+        (button: PracticeButton) => {
+            const run = running.current;
+            if (!run) return;
+            const result = run.room.press(button, performance.now());
+            if (result.kind === "shared_only") say(`${button === "hunt" ? "Hunt" : "Court"}: shared mode only`);
+        },
+        [say]
+    );
+
+    // The loop: input → the room → the scene reads the frame.
+    useEffect(() => {
+        if (!steering) return;
+        let raf = 0;
+        let last = performance.now();
+        let hudAt = 0;
+        const frame = () => {
+            raf = requestAnimationFrame(frame);
+            const run = running.current;
+            if (!run) return;
+            const now = performance.now();
+            const dt = Math.min((now - last) / 1000, 0.1);
+            last = now;
+            const tilt = stick.current ? stick.current.tilt : keysTilt(keys.current);
+            const yaw = scene()?.cameraYaw?.() ?? 0;
+            const input = tiltInput(tilt, yaw, runHeld.current || keys.current.has("ShiftLeft") || keys.current.has("ShiftRight"));
+            run.frame = run.room.step(input, dt, now);
+            if (now - hudAt > 250) {
+                hudAt = now;
+                const f = run.frame;
+                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null});
+            }
+        };
+        raf = requestAnimationFrame(frame);
+        return () => cancelAnimationFrame(raf);
+    }, [steering, scene]);
+
+    // The keys (desktop): WASD or the arrows, Shift to run, 1-5 the buttons, Escape to stop.
+    useEffect(() => {
+        if (!steering) return;
+        const typing = (event: KeyboardEvent) => event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
+        const down = (event: KeyboardEvent) => {
+            if (typing(event)) return;
+            if (event.code === "Escape") return stop();
+            const pressed = BUTTONS.find((b) => b.key === event.key);
+            if (pressed) return press(pressed.button);
+            if (/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(event.code)) {
+                keys.current.add(event.code);
+                event.preventDefault();
+            }
+        };
+        const held = keys.current;
+        const up = (event: KeyboardEvent) => held.delete(event.code);
+        const blur = () => held.clear();
+        window.addEventListener("keydown", down);
+        window.addEventListener("keyup", up);
+        window.addEventListener("blur", blur);
+        return () => {
+            window.removeEventListener("keydown", down);
+            window.removeEventListener("keyup", up);
+            window.removeEventListener("blur", blur);
+            held.clear();
+        };
+    }, [steering, press, stop]);
+
+    // Leaving the page: the animal goes back to its own life.
+    useEffect(() => () => void scene()?.setPuppet?.(null), [scene]);
+
+    const stickDown = (event: React.PointerEvent<HTMLDivElement>) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        stick.current = {id: event.pointerId, x0: event.clientX, y0: event.clientY, tilt: {x: 0, y: 0}};
+        setKnob({x: 0, y: 0});
+    };
+    const stickMove = (event: React.PointerEvent<HTMLDivElement>) => {
+        const s = stick.current;
+        if (!s || s.id !== event.pointerId) return;
+        const dx = event.clientX - s.x0;
+        const dy = event.clientY - s.y0;
+        s.tilt = stickTilt(dx, dy);
+        const len = Math.hypot(dx, dy);
+        const k = len > STICK_RADIUS_PX ? STICK_RADIUS_PX / len : 1;
+        setKnob({x: dx * k, y: dy * k});
+    };
+    const stickUp = (event: React.PointerEvent<HTMLDivElement>) => {
+        if (stick.current?.id !== event.pointerId) return;
+        stick.current = null;
+        setKnob(null);
+    };
+
+    const chip = "pointer-events-auto rounded-full bg-black/55 px-3 py-2 text-[13px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
+
+    if (!choices.length) return null;
+    return (
+        <div className="pointer-events-none absolute inset-0 z-30 select-none" data-ark-practice="">
+            {steering ? (
+                <>
+                    <div className="absolute inset-x-0 top-3 flex flex-col items-center gap-1.5 px-16">
+                        <div className="flex items-center gap-2">
+                            <p className="rounded-full bg-amber-300/95 px-3 py-1.5 text-center text-[12px] font-bold text-black shadow">Practice: nothing here affects the shared Ark</p>
+                            <button type="button" className={chip} onClick={stop} aria-label="Stop practising">
+                                Stop
+                            </button>
+                        </div>
+                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run · 1-5 the buttons · drag to look round · Esc to stop</p>}
+                    </div>
+                    <div className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
+                        <span className="font-semibold">{steering.name}</span>
+                        <Meter label="Stamina" value={hud?.stamina ?? 1} />
+                        <Meter label="Habitat" value={hud?.habitat ?? 1} />
+                        {hud?.notice ? <span className="text-amber-200">{hud.notice}</span> : null}
+                    </div>
+                    <div className="absolute bottom-4 right-3 flex max-w-[60%] flex-wrap justify-end gap-2">
+                        {BUTTONS.map((b) => (
+                            <button key={b.button} type="button" className={`${chip} ${b.button === "hunt" || b.button === "court" ? "opacity-60" : ""}`} onClick={() => press(b.button)} title={touch ? undefined : `Key ${b.key}`}>
+                                {b.label}
+                            </button>
+                        ))}
+                        {touch ? (
+                            <button type="button" className={`${chip} bg-white/25`} onPointerDown={() => (runHeld.current = true)} onPointerUp={() => (runHeld.current = false)} onPointerCancel={() => (runHeld.current = false)} onPointerLeave={() => (runHeld.current = false)}>
+                                Run
+                            </button>
+                        ) : null}
+                    </div>
+                    {touch ? (
+                        <div
+                            className="pointer-events-auto absolute bottom-4 left-4 h-32 w-32 touch-none rounded-full border-2 border-white/40 bg-black/30 backdrop-blur-sm"
+                            onPointerDown={stickDown}
+                            onPointerMove={stickMove}
+                            onPointerUp={stickUp}
+                            onPointerCancel={stickUp}
+                            aria-label="Steering stick"
+                        >
+                            <span className="absolute left-1/2 top-1/2 h-14 w-14 rounded-full bg-white/80 shadow" style={{transform: `translate(calc(-50% + ${knob?.x ?? 0}px), calc(-50% + ${knob?.y ?? 0}px))`}} />
+                        </div>
+                    ) : null}
+                    {toast ? (
+                        <div className="absolute inset-x-0 top-1/3 flex justify-center px-4">
+                            <p className="rounded-full bg-black/75 px-4 py-2 text-[14px] font-semibold text-white">{toast}</p>
+                        </div>
+                    ) : null}
+                </>
+            ) : (
+                <div className="absolute bottom-24 left-3 flex flex-col items-start gap-2">
+                    {open ? (
+                        <div className="pointer-events-auto max-h-[50vh] w-64 overflow-y-auto rounded-xl bg-black/70 p-2 text-white backdrop-blur-md">
+                            <p className="px-2 pb-2 pt-1 text-[12px] text-white/80">Practice: steer one of your animals. Nothing here affects the shared Ark.</p>
+                            {choices.map((animal) => (
+                                <button key={animal.id} type="button" className="block w-full rounded-lg px-2 py-2 text-left text-[14px] hover:bg-white/10" onClick={() => start(animal)}>
+                                    {animal.name}
+                                </button>
+                            ))}
+                        </div>
+                    ) : null}
+                    {toast ? <p className="rounded-full bg-black/75 px-3 py-1.5 text-[13px] text-white">{toast}</p> : null}
+                    <button type="button" className={chip} onClick={() => setOpen((now) => !now)} aria-expanded={open}>
+                        {open ? "Close" : "Practice"}
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function Meter({label, value}: {label: string; value: number}) {
+    const pct = Math.round(Math.min(Math.max(value, 0), 1) * 100);
+    return (
+        <span className="flex items-center gap-2">
+            <span className="w-14 text-white/75">{label}</span>
+            <span className="h-1.5 w-20 overflow-hidden rounded-full bg-white/20">
+                <span className="block h-full rounded-full bg-emerald-300" style={{width: `${pct}%`}} />
+            </span>
+        </span>
+    );
+}

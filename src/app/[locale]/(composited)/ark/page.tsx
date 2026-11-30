@@ -103,7 +103,7 @@ import {arkPageSummary} from "@/lib/ark-page-summary";
  * The page stays dynamic for its query (`?focus=` cards, `?lang=`), but its render is cheap.
  */
 
-type Props = {params: {locale: string}; searchParams: {rules?: string; fixture?: string; snapshot?: string; islands?: string; island?: string; focus?: string; follow?: string; arrival?: string; hour?: string; since?: string; publicStory?: string; record?: string; replay?: string; lite?: string; lang?: string; rig?: string; rigv?: string; models?: string; founders?: string; lifespans?: string; feed?: string; hearts?: string}};
+type Props = {params: {locale: string}; searchParams: {rules?: string; fixture?: string; snapshot?: string; islands?: string; island?: string; focus?: string; follow?: string; arrival?: string; hour?: string; since?: string; publicStory?: string; record?: string; replay?: string; lite?: string; lang?: string; rig?: string; rigv?: string; models?: string; founders?: string; lifespans?: string; feed?: string; hearts?: string; mine?: string}};
 
 type FixtureMode = "full" | "early" | "grow" | "sizes" | "micro" | "layers" | "herd1000" | "herd5" | "placeholder" | "eggs";
 
@@ -525,7 +525,10 @@ export default async function ArkPage({params, searchParams}: Props) {
     const handedRead = local || mode ? snapshot : null;
     // Development's hearts (`&hearts=1` with a fixture): an owner's hearts read in the contract's shapes.
     const heartsFixture = mode && development && searchParams.hearts === "1" && handedRead ? (await import("@/lib/ark-hearts-fixture")).arkHeartsFixture(handedRead, Date.now(), searchParams.rules === "final" ? {hearts: true, escape: true, oldAge: "final"} : searchParams.rules === "return" ? {hearts: true, escape: true, oldAge: "return"} : searchParams.rules === "off" ? {hearts: true, escape: false, oldAge: "return"} : null) : null;
-    const handed = heartsFixture?.snapshot ?? handedRead;
+    // Development's own animals (`&mine=red-fox,plains-zebra` with a fixture): those kinds read as the reader's (practice mode's stills).
+    const mineSlugs = mode && development && typeof searchParams.mine === "string" ? new Set(searchParams.mine.split(",").slice(0, 8)) : null;
+    const ownHanded = heartsFixture?.snapshot ?? handedRead;
+    const handed = mineSlugs && ownHanded ? {...ownHanded, animals: ownHanded.animals.map((animal) => (mineSlugs.has(animal.model_slug) ? {...animal, mine: true} : animal))} : ownHanded;
     const fixtureLife = mode ? await loadFixtureLife(mode, fixtureFounders) : null;
     const founders = local?.founders ?? data.fixture?.founders ?? (data.read?.available ? data.read.founders : ARK_NO_FOUNDERS);
     if (record && snapshot) return <ArkRecordView initial={snapshot} fixture={Boolean(mode)} modelBase={modelBase(searchParams)} events={fixtureLife?.events ?? null} replay={searchParams.replay && /^[\w-]{1,40}$/.test(searchParams.replay) ? searchParams.replay : null} lite={searchParams.lite === "1"} />;
