@@ -296,17 +296,27 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             }
             if (/^(Key[WASDQEC]|Space|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(event.code)) {
                 keys.current.add(event.code);
+                // (Movement only, owner 11-30: not the page's scroll, the world's arrow-key panning or a card's paging.)
                 event.preventDefault();
+                event.stopPropagation();
             }
         };
+        document.documentElement.dataset.arkSteering = "1";
+        // (Page Up/Down, Home/End: no scrolling the page under the steered animal either.)
+        const noScroll = (event: KeyboardEvent) => {
+            if (!typing(event) && /^(PageUp|PageDown|Home|End)$/.test(event.code)) event.preventDefault();
+        };
+        window.addEventListener("keydown", noScroll, true);
         const held = keys.current;
         const up = (event: KeyboardEvent) => held.delete(event.code);
         const blur = () => held.clear();
-        window.addEventListener("keydown", down);
+        window.addEventListener("keydown", down, true);
         window.addEventListener("keyup", up);
         window.addEventListener("blur", blur);
         return () => {
-            window.removeEventListener("keydown", down);
+            delete document.documentElement.dataset.arkSteering;
+            window.removeEventListener("keydown", noScroll, true);
+            window.removeEventListener("keydown", down, true);
             window.removeEventListener("keyup", up);
             window.removeEventListener("blur", blur);
             held.clear();
