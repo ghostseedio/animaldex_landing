@@ -91,11 +91,19 @@ const softEdge = typeof location === "undefined" || new URLSearchParams(location
  * instance caps per kind (the frame's worst case). The low tier keeps a small patch so a phone still sees blades
  * round a beetle; the costs are in the lane report.
  */
-export const BUG_TIERS: Record<"high" | "medium" | "low", {share: number; radius: number; caps: Record<BugKind, number>}> = {
-    high: {share: 1, radius: 3, caps: {blade: 22000, grit: 7000, moss: 700, twig: 700, leaf: 2400, rosette: 500, shell: 500}},
-    medium: {share: 0.6, radius: 2.2, caps: {blade: 8000, grit: 2600, moss: 300, twig: 300, leaf: 900, rosette: 200, shell: 200}},
-    low: {share: 0.4, radius: 1.4, caps: {blade: 2200, grit: 800, moss: 100, twig: 100, leaf: 300, rosette: 60, shell: 60}}
+export const BUG_TIERS: Record<"high" | "medium" | "low", {share: number; radius: number; core: number; caps: Record<BugKind, number>}> = {
+    high: {share: 1, radius: 14, core: 1.5, caps: {blade: 32000, grit: 9000, moss: 1200, twig: 1000, leaf: 3400, rosette: 900, shell: 700}},
+    medium: {share: 0.6, radius: 10, core: 1.2, caps: {blade: 13000, grit: 3400, moss: 500, twig: 420, leaf: 1300, rosette: 380, shell: 280}},
+    low: {share: 0.4, radius: 6, core: 0.9, caps: {blade: 4200, grit: 1000, moss: 160, twig: 130, leaf: 420, rosette: 110, shell: 80}}
 };
+/**
+ * Rings past the core (owner 11-30: "can we not render a much bigger radius until viewer can't see edges?"): each ring
+ * twice as far out as the last keeps a quarter of the density with blades twice as wide, so it reads as the same sward
+ * at its distance while the count grows only by a ring's worth (about the core's) per doubling. Level 0: the core.
+ */
+export function bugLevel(distance: number, core: number): number {
+    return distance <= core ? 0 : Math.min(Math.ceil(Math.log2(distance / core)), 4);
+}
 
 const TINTS: Record<BugKind, string[]> = {
     // Greens of living blades, then the dry ones (the last three).
@@ -540,7 +548,7 @@ export class BugGround {
     readonly group = new Group();
     private readonly meshes = new Map<BugKind, InstancedMesh>();
     private readonly cells = new Map<string, BugItem[]>();
-    private readonly wanted: Array<[number, number]> = [];
+    private readonly wanted: Array<[number, number, number]> = [];
     private lastKey = "";
     private tier: "high" | "medium" | "low" = "high";
     private dirty = false;
@@ -632,28 +640,29 @@ export class BugGround {
             this.currentRadius = radius;
             const reach = Math.ceil(radius / BUG_CELL);
             this.wanted.length = 0;
-            for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) if (dx * dx + dz * dz <= reach * reach) this.wanted.push([cx + dx, cz + dz]);
+            const core = BUG_TIERS[this.tier].core;
+            for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) if (dx * dx + dz * dz <= reach * reach) this.wanted.push([cx + dx, cz + dz, bugLevel(Math.hypot(dx, dz) * BUG_CELL, core)]);
             this.wanted.sort((a, b) => (a[0] - cx) ** 2 + (a[1] - cz) ** 2 - ((b[0] - cx) ** 2 + (b[1] - cz) ** 2));
             Array.from(this.cells.keys()).forEach((cell) => {
-                const [x, z] = cell.split(",").map(Number);
-                if ((x - cx) ** 2 + (z - cz) ** 2 > (reach + 3) ** 2) this.cells.delete(cell);
+                const [x, z, level] = cell.split(",").map(Number);
+                if ((x - cx) ** 2 + (z - cz) ** 2 > (reach + 3) ** 2 || level !== bugLevel(Math.hypot(x - cx, z - cz) * BUG_CELL, core)) this.cells.delete(cell);
             });
             this.dirty = true;
         }
         // A few cells a frame (nearest first), so coming down never stalls a frame.
-        let built = 0;
         let pending = false;
         const perFrame = this.tier === "high" ? 14 : this.tier === "medium" ? 9 : 6;
-        for (const [x, z] of this.wanted) {
-            const cell = `${x},${z}`;
+        let budget = perFrame;
+        for (const [x, z, level] of this.wanted) {
+            const cell = `${x},${z},${level}`;
             if (this.cells.has(cell)) continue;
-            if (built >= perFrame) {
+            if (budget <= 0) {
                 pending = true;
                 break;
             }
-            this.cells.set(cell, bugCellItems(x, z, this.coverAt, BUG_TIERS[this.tier].share));
+            this.cells.set(cell, bugCellItems(x, z, this.coverAt, BUG_TIERS[this.tier].share / 4 ** level));
             this.dirty = true;
-            built++;
+            budget -= Math.max(1 / 4 ** level, 0.08);
         }
         // Rewriting the instances is the costly part: while cells are still coming in, every fourth frame only.
         this.sinceWrite++;
@@ -668,8 +677,9 @@ export class BugGround {
      * needs a metre of sward round it, dense; from 5 m, the tier's whole reach), in half-metre steps, never past the tier's.
      */
     private radiusFor(viewDistance: number): number {
-        const tier = BUG_TIERS[this.tier].radius;
-        return Math.min(tier, Math.max(1, Math.ceil(viewDistance * 1.1 * 2) / 2));
+        // (The tier's whole reach whatever the view's distance: the rings thin it, so its edge is past what reads.)
+        void viewDistance;
+        return BUG_TIERS[this.tier].radius;
     }
 
     private write(cx: number, cz: number) {
@@ -681,11 +691,14 @@ export class BugGround {
         const midZ = (cz + 0.5) * BUG_CELL;
         const counts: Record<BugKind, number> = {blade: 0, grit: 0, moss: 0, twig: 0, leaf: 0, rosette: 0, shell: 0};
         // Nearest cells first, so a cap trims the far edge, never the middle.
-        for (const [x, z] of this.wanted) {
+        for (const [x, z, level] of this.wanted) {
             if ((x - cx) ** 2 + (z - cz) ** 2 > reach2) continue;
-            const items = this.cells.get(`${x},${z}`);
+            const items = this.cells.get(`${x},${z},${level}`);
             if (!items) continue;
+            const wide = 2 ** level;
             for (const item of items) {
+                // (Crumbs, twigs and shells are too small to read past the first ring.)
+                if (level >= 2 && (item.kind === "grit" || item.kind === "twig" || item.kind === "shell" || item.kind === "leaf")) continue;
                 const n = counts[item.kind];
                 if (n >= caps[item.kind]) continue;
                 // A soft edge (owner 11-30: "animals just render a small patch of grass near them, looks weird"): the
@@ -696,7 +709,7 @@ export class BugGround {
                 if (softEdge) {
                     const jitter = (Math.abs(Math.sin(item.x * 12.9898 + item.z * 78.233) * 43758.5453) % 1) - 0.5;
                     const d = Math.hypot(item.x - midX, item.z - midZ) / radius + jitter * 0.3;
-                    const t = Math.min(Math.max((d - 0.35) / 0.6, 0), 1);
+                    const t = Math.min(Math.max((d - 0.6) / 0.38, 0), 1);
                     k = 1 - t * t * (3 - 2 * t);
                     if (k < 0.08) continue;
                 }
@@ -704,8 +717,8 @@ export class BugGround {
                 this.rotation.setFromAxisAngle(this.axis.set(0, 1, 0), item.yaw);
                 this.lean.setFromAxisAngle(this.axis.set(1, 0, 0), item.lean);
                 this.rotation.multiply(this.lean);
-                const thin = 0.55 + 0.45 * k;
-                this.matrix.compose(this.position.set(item.x, item.y, item.z), this.rotation, this.size.set(item.sx * thin, item.sy * k, item.sz * thin));
+                const thin = (0.55 + 0.45 * k) * (item.kind === "blade" ? wide : 1);
+                this.matrix.compose(this.position.set(item.x, item.y, item.z), this.rotation, this.size.set(item.sx * thin, item.sy * k, item.sz * (item.kind === "blade" ? k : thin)));
                 mesh.setMatrixAt(n, this.matrix);
                 mesh.setColorAt(n, this.palette[item.kind][item.colour] ?? this.colour.set(0xffffff));
                 counts[item.kind] = n + 1;
