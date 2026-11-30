@@ -210,7 +210,9 @@ export function ownPowerAct(code: unknown, clips: Record<string, {loop?: boolean
  * only on a "bigcat" rig, and only clips that passed the picture check before the rig was published. Every other
  * four-legged rig stays held (`QUADRUPED_LYING_HELD`).
  */
-export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "indochinese-tiger", "sumatran-tiger", "malayan-tiger", "african-lion", "domestic-dog"]);
+export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "indochinese-tiger", "sumatran-tiger", "malayan-tiger", "african-lion", "domestic-dog",
+    // PETS-RIG (lean stage 3): the baked domestic cat and its six coat looks (one rig, the same rest mesh and texture layout)
+    "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby", "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell"]);
 /** Whether a species' rig lies down in clips of its own (above): a baked rig of one of those species. */
 export function ownLyingRig(code: unknown, slug: string): boolean {
     return bakedGaitRig(code) && OWN_LYING_SPECIES.has(slug);
@@ -230,9 +232,10 @@ export function rigClip(manifest: RigManifest | null | undefined, slug: string, 
     if (entry.pose && SIT_HELD.has(clip)) return null;
     // A pilot rig (`code` "pilot…", rig-pilot/: a neutral rest pose and hand-authored lying clips) is not held.
     const pilot = typeof entry.code === "string" && entry.code.startsWith("pilot");
-    if (!pilot && RIG_CLIPS_HELD[slug]?.has(clip)) return null;
-    // (BIG-CATS: the five big cats' re-made rigs lie down in clips of their own, see `OWN_LYING_SPECIES`.)
+    // (BIG-CATS: the five big cats' re-made rigs lie down in clips of their own, see `OWN_LYING_SPECIES`; so do the
+    // baked pets, and the live cat's held lying clips (`RIG_CLIPS_HELD`) are not held on its baked rig.)
     const ownLying = ownLyingRig(entry.code, slug);
+    if (!pilot && !ownLying && RIG_CLIPS_HELD[slug]?.has(clip)) return null;
     if (!pilot && !ownLying && entry.plan === "quadruped" && QUADRUPED_LYING_HELD.has(clip)) return null;
     const found = entry.clips[clip];
     if (!found || typeof found !== "object") return null;

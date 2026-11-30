@@ -74,18 +74,21 @@ test("big-cat rigs: gaits from their own rows, lying clips for the five species 
     assert.deepEqual(Array.from(BAKED_GAIT_CLIPS).sort(), ["bound", "hop", "idle", "run", "stalk", "stroll", "trot", "walk"]);
     assert.deepEqual(BAKED_STRIDES, ["stroll", "walk", "hop", "trot", "run", "bound"]);
     for (const name of BAKED_STRIDES) assert.ok(BAKED_GAIT_CLIPS.has(name), `${name} plays from its own rows`);
-    assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "bengal-tiger", "domestic-dog", "indochinese-tiger", "malayan-tiger", "sumatran-tiger"]);
+    assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "bengal-tiger", "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby",
+        "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell", "domestic-dog", "indochinese-tiger", "malayan-tiger", "sumatran-tiger"]);
     assert.ok(ownLyingRig("baked1", "domestic-dog") && ownLyingRig("bigcat1", "african-lion"));
-    assert.ok(!ownLyingRig("pilot2", "domestic-dog") && !ownLyingRig("baked1", "domestic-cat"), "the pilot dog, and a pet not yet looked at lying");
+    assert.ok(!ownLyingRig("pilot2", "domestic-dog") && !ownLyingRig("baked1", "domestic-horse"), "the pilot dog, and a pet not yet looked at lying");
     const clip = {frames: 12, loop: false, seconds: 1, pass: true, row: 0, rows: 13};
     const lying = Array.from(QUADRUPED_LYING_HELD);
     const clips = Object.fromEntries(["idle", "walk", ...lying].map((name) => [name, clip]));
     const entry = (code: string) => ({state: "passed", plan: "quadruped", code, clips});
-    const manifest = {species: {"bengal-tiger": entry("bigcat1"), "sumatran-tiger": entry("v5+v6"), "plains-zebra": entry("bigcat1"), "domestic-dog": entry("baked1"), "domestic-cat": entry("baked1")}};
+    const manifest = {species: {"bengal-tiger": entry("bigcat1"), "sumatran-tiger": entry("v5+v6"), "plains-zebra": entry("bigcat1"), "domestic-dog": entry("baked1"), "domestic-cat": entry("baked1"), "domestic-horse": entry("baked1"), "siamese-cat": entry("baked1")}};
     for (const name of lying) {
         assert.ok(rigClip(manifest, "bengal-tiger", name), `the re-made tiger's own ${name} plays`);
         assert.ok(rigClip(manifest, "domestic-dog", name), `the baked dog's own ${name} plays`);
-        assert.equal(rigClip(manifest, "domestic-cat", name), null, `a baked cat not yet signed lying: ${name} held`);
+        assert.ok(rigClip(manifest, "domestic-cat", name), `the baked cat's own ${name} plays (the live cat's hold is not applied)`);
+        assert.equal(rigClip(manifest, "domestic-horse", name), null, `a baked horse not yet looked at lying: ${name} held`);
+        assert.equal(rigClip(manifest, "siamese-cat", name), null, `a breed not yet rebuilt: ${name} held`);
         assert.equal(rigClip(manifest, "sumatran-tiger", name), null, `today's tiger rig: ${name} held`);
         assert.equal(rigClip(manifest, "plains-zebra", name), null, `no other species: ${name} held`);
     }
