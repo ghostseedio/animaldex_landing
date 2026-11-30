@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
     ACT_KINDS,
+    BEHAVIOURS,
     CLIPS,
     CONTROL_DENIED_REASONS,
     decodeBinary,
@@ -18,6 +19,7 @@ import {
     MODES,
     NARRATE_RECIPES,
     NOTICE_KEYS,
+    PAGE_RELEASE_REASONS,
     parseClientText,
     parseServerText,
     PROTOCOL_VERSION,
@@ -45,6 +47,7 @@ const CLIENT_MESSAGES: TextToServer[] = [
     {t: "control", ticket: "v1.a.b.wild.1.c.sig", start: START},
     {t: "resume", sessionId: UUID_A, token: TOKEN},
     {t: "release"},
+    ...PAGE_RELEASE_REASONS.map((reason): TextToServer => ({t: "release", reason})),
     {t: "act", act: "strike", seq: 1, target: {kind: "animal", id: UUID_B}},
     {t: "act", act: "strike", seq: 2, target: {kind: "contact"}},
     {t: "act", act: "strike", seq: 3, target: {kind: "farm", container: "farm-3", speciesProfileId: UUID_B}},
@@ -52,7 +55,8 @@ const CLIENT_MESSAGES: TextToServer[] = [
     {t: "act", act: "consent", offerId: UUID_A, accept: true},
     {t: "act", act: "consent", offerId: UUID_A, accept: false},
     ...ENGINE_MOVES.map((move, i): TextToServer => ({t: "act", act: "move", seq: 10 + i, move})),
-    ...NARRATE_RECIPES.map((recipe, i): TextToServer => ({t: "act", act: "narrate", seq: 20 + i, recipe}))
+    ...NARRATE_RECIPES.map((recipe, i): TextToServer => ({t: "act", act: "narrate", seq: 20 + i, recipe})),
+    ...BEHAVIOURS.map((behaviour, i): TextToServer => ({t: "act", act: "behaviour", seq: 60 + i, behaviour}))
 ];
 
 const SERVER_MESSAGES: TextToClient[] = [
@@ -73,7 +77,8 @@ const SERVER_MESSAGES: TextToClient[] = [
     ...VOID_REASONS.map((reason): TextToClient => ({t: "act", act: "void", actId: ACT, reason})),
     ...REFUSAL_CODES.map((code): TextToClient => ({t: "act", act: "refusal", seq: 6, code})),
     {t: "act", act: "court", offerId: UUID_A, fromIdx: 3, expiresIn: 30},
-    ...NARRATE_RECIPES.map((recipe): TextToClient => ({t: "act", act: "narrate", idx: 3, recipe}))
+    ...NARRATE_RECIPES.map((recipe): TextToClient => ({t: "act", act: "narrate", idx: 3, recipe})),
+    ...BEHAVIOURS.map((behaviour): TextToClient => ({t: "act", act: "behaviour", idx: 3, behaviour}))
 ];
 
 test("protocol v2: the version is 2, and every text message of the contract round-trips exactly", () => {
@@ -101,6 +106,9 @@ test("protocol v2: v1's dropped messages and modes are refused; the vocabularies
     assert.deepEqual([...VOID_REASONS], ["off", "late", "hunter_gone", "prey_gone", "island_changed", "hunter_fed", "too_few"]);
     assert.deepEqual(RELEASE_REASONS.slice(0, 20), ["player", "session_limit", "daily_limit", "silence", "disconnect", "cover", "sign_out", "died", "lying_up", "left", "moved", "carried", "dormant", "island", "caught", "rejections", "slow", "replaced", "shutdown", "off"]);
     assert.equal(RELEASE_REASONS[20], "lost");
+    // The page's release reasons (decision 540) and the behaviour acts (decision 538), additive in protocol 2.
+    assert.deepEqual([...PAGE_RELEASE_REASONS], ["cover", "sign_out", "player", "lost"]);
+    assert.deepEqual([...BEHAVIOURS], ["share", "show_food", "back_off"]);
 });
 
 test("protocol v2: 'off' is the only access refusal; there is no 'canary' reason (decision 541: nothing reveals an allow-list)", () => {
@@ -128,6 +136,10 @@ test("protocol v2: every field is checked, unknown fields dropped, a wrong one r
         {...strike, target: {kind: "pond"}},
         {t: "act", act: "move", seq: 1, move: "courtship"},
         {t: "act", act: "narrate", seq: 1, recipe: "dance"},
+        {t: "act", act: "behaviour", seq: 1, behaviour: "hug"},
+        {t: "act", act: "behaviour", seq: 0, behaviour: "share"},
+        {t: "release", reason: "bored"},
+        {t: "release", reason: 3},
         {t: "act", act: "consent", offerId: UUID_A, accept: "yes"},
         {t: "act", act: "threat", hunterIdx: 2},
         {t: "hello", proto: "2", island: "wild"},
@@ -268,7 +280,7 @@ function mutate(message: Record<string, unknown>, random: () => number): unknown
     return copy;
 }
 
-const KNOWN_KEYS = new Set(["t", "proto", "island", "tier", "client", "appVersion", "x", "z", "r", "ticket", "start", "sessionId", "token", "act", "seq", "target", "partnerId", "offerId", "accept", "move", "recipe", "epochBase", "unit", "rate", "aoi", "idx", "animalId", "slug", "label", "named", "resumeToken", "sessionLeft", "dayLeft", "stamina", "reason", "key", "hunterIdx", "actId", "kind", "result", "preyIdx", "preyId", "at", "decidesAt", "code", "fromIdx", "expiresIn"]);
+const KNOWN_KEYS = new Set(["t", "proto", "island", "tier", "client", "appVersion", "x", "z", "r", "ticket", "start", "sessionId", "token", "act", "seq", "target", "partnerId", "offerId", "accept", "move", "recipe", "epochBase", "unit", "rate", "aoi", "idx", "animalId", "slug", "label", "named", "resumeToken", "sessionLeft", "dayLeft", "stamina", "reason", "key", "hunterIdx", "actId", "kind", "result", "preyIdx", "preyId", "at", "decidesAt", "code", "fromIdx", "expiresIn", "behaviour"]);
 
 test("protocol v2 fuzz: 30,000 mutated text frames never throw; whatever parses is a fixed point with only known fields", () => {
     const random = rng(531);

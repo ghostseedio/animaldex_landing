@@ -34,6 +34,12 @@ jobs:
           git checkout -- public/ark/embed.html
       - name: Lint
         run: npm run lint
+      - name: ark-control (the live server's own types under its tsconfig, its lint, and its bundle, which must not pull in React or Next)
+        run: |
+          npx tsc --noEmit -p tsconfig.ark-control.json
+          npx eslint ark-control
+          node ark-control/build.mjs
+          test -s ark-control/dist/server.mjs || { echo "missing ark-control/dist/server.mjs"; exit 1; }
       - name: Types (the known .svg module error is ignored; anything else fails)
         run: |
           npx tsc --noEmit -p . 2>&1 | tee tsc.log || true

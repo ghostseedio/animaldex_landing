@@ -1,0 +1,214 @@
+/**
+ * The production store of `ark-control` (docs/ark/player-control-contract.md §3.1): M1's three calls, made as the
+ * `ark_live` LOGIN role through Supabase's Supavisor pooler with a bundled Postgres client (`postgres`, pinned).
+ *
+ * - `ark_live_start_v1` redeems the ticket's nonce and takes the lock; its answer carries the animal and its controller's
+ *   presence label (decision 531, `voyage_control_presence`), never a user id.
+ * - `ark_live_heartbeat_v1` extends the locks every 10 s, keeps each one's last pose, and says which sessions must end
+ *   and why (the room releases animals that died, left, moved and so on) and every live session's label again.
+ * - `ark_live_end_v1` closes a session with its reason and stats.
+ * - `ark_live_behaviour_v1` (M2, decision 538) records a behaviour act; until M2 is applied the call fails, and the room
+ *   answers the press `not_now`.
+ *
+ * Transaction pooling (port 6543) keeps no session state, so statements are never prepared by name (`prepare: false`).
+ * The role's own settings bound each call (M1: `statement_timeout` 8 s), and a call that has no answer in `CALL_TIMEOUT_MS`
+ * is cancelled and fails, so the room fails closed (a start is refused `store`; a heartbeat is skipped). There is no
+ * memory fallback: without `ARK_CONTROL_DATABASE_URL` the server does not start (server.mts).
+ *
+ * The connection string carries the role's password: it is read from the environment once and never logged.
+ */
+
+import postgres from "postgres";
+import type {Beat, BehaviourResult, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import {CONTROL_DENIED_REASONS, type Behaviour, type ClientKind, type ControlDeniedReason} from "@/ark-control/protocol";
+import {isIslandId, type IslandId} from "@/ark-control/islands";
+import type {ArkArea, ArkZone} from "@/ark-scene/types";
+
+/** A call with no answer by then is cancelled (above the role's 8 s statement timeout, so the server's answer comes first). */
+export const CALL_TIMEOUT_MS = 10_000;
+
+/** A jsonb parameter: sent as the value itself (a JSON string would be encoded again and arrive as a jsonb string). */
+export class Json {
+    constructor(readonly value: unknown) {}
+}
+
+export type Param = string | number | boolean | null | Json;
+
+/** The one thing store-pg asks of a client: run a statement with parameters and hand back its rows. */
+export type Query = (text: string, params: Param[]) => Promise<Array<Record<string, unknown>>>;
+
+/**
+ * The parameters as the client takes them: a `Json` becomes the client's own jsonb parameter (`sql.json(value)`, typed
+ * 3802, serialized once by the client); every other value goes as it is (a string stays text).
+ */
+export function pgArgs(params: Param[], json: (value: unknown) => unknown): unknown[] {
+    return params.map((p) => (p instanceof Json ? json(p.value) : p));
+}
+
+export type PgStoreOptions = {
+    /** postgres://ark_live.<project ref>:<password>@<pooler host>:6543/postgres (`ARK_CONTROL_DATABASE_URL`). */
+    url: string;
+    /** Connections (M1's role allows 12; two rooms need few). */
+    max?: number;
+    /** TLS (always outside development): with a CA certificate (PEM) the pooler's certificate is verified; without one, TLS
+     * is required but unverified. */
+    tls?: boolean;
+    ca?: string;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/** The `postgres` client as a `Query`, for the pooler (no named statements, no type lookups, quiet notices). */
+export function pgQuery(o: PgStoreOptions): {query: Query; close: () => Promise<void>} {
+    const sql = postgres(o.url, {
+        max: o.max ?? 4,
+        prepare: false,
+        fetch_types: false,
+        idle_timeout: 60,
+        connect_timeout: 5,
+        max_lifetime: 30 * 60,
+        ssl: o.tls === false ? false : o.ca ? {ca: o.ca, rejectUnauthorized: true} : "require",
+        onnotice: () => undefined,
+        connection: {application_name: "ark-control"}
+    });
+    const query: Query = (text, params) => {
+        // (The client serializes a jsonb parameter itself, from the statement's described type: hand it the value.)
+        const args = pgArgs(params, (value) => sql.json(value as never));
+        const pending = sql.unsafe(text, args as never[]);
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const timeout = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+                pending.cancel();
+                reject(new Error("store call timed out"));
+            }, CALL_TIMEOUT_MS);
+        });
+        return Promise.race([pending.then((rows) => rows as unknown as Array<Record<string, unknown>>), timeout]).finally(() => {
+            if (timer) clearTimeout(timer);
+        });
+    };
+    return {query, close: () => sql.end({timeout: 5})};
+}
+
+/** Read M1's start answer into the room's shape; anything else is a store failure (the room refuses `store`). */
+export function readStart(r: unknown, log?: (line: string) => void): StartResult {
+    if (!isObj(r) || typeof r.ok !== "boolean") throw new Error("ark_live_start_v1: not its shape");
+    if (!r.ok) {
+        const reason = str(r.reason);
+        if (reason && (CONTROL_DENIED_REASONS as readonly string[]).includes(reason)) return {ok: false, reason: reason as ControlDeniedReason};
+        // Decision 541: 'off' is the only access answer, so a reason the wire does not carry (a stale M1's) is sent as 'off'.
+        log?.(`start refused with a reason the wire does not know: ${String(reason).slice(0, 40)}`);
+        return {ok: false, reason: "off"};
+    }
+    const a = r.animal;
+    const q = r.quota;
+    if (!isObj(a) || !isObj(q)) throw new Error("ark_live_start_v1: not its shape");
+    const id = str(a.id);
+    const slug = str(a.slug);
+    const island = str(a.island);
+    const zone = str(a.zone);
+    const label = str(a.label);
+    if (!id || !UUID.test(id) || !slug || !zone || !island || !isIslandId(island) || label === null || typeof a.named !== "boolean") throw new Error("ark_live_start_v1: animal not its shape");
+    const sessionLimit = num(q.session_limit_s);
+    const dayUsed = num(q.day_used_s);
+    const dayLimit = num(q.day_limit_s);
+    if (sessionLimit === null || dayUsed === null || dayLimit === null) throw new Error("ark_live_start_v1: quota not its shape");
+    const animal: StoreAnimal = {
+        id,
+        slug,
+        species_profile_id: str(a.species_profile_id),
+        kind_species_profile_id: str(a.kind_species_profile_id),
+        zone: zone as ArkZone,
+        area: (str(a.area) as ArkArea | null) ?? null,
+        island: island as IslandId,
+        enclosure: str(a.enclosure),
+        container: str(a.container),
+        slot: num(a.slot),
+        slot_rank: num(a.slot_rank),
+        sex: str(a.sex),
+        label,
+        named: a.named
+    };
+    return {ok: true, animal, quota: {session_limit_s: sessionLimit, day_used_s: dayUsed, day_limit_s: dayLimit}};
+}
+
+/** Read M1's heartbeat answer; anything else is a failure (the room logs it and beats again in 10 s). */
+export function readHeartbeat(r: unknown): HeartbeatResult {
+    if (!isObj(r) || r.ok !== true || typeof r.on !== "boolean" || !Array.isArray(r.gone) || !Array.isArray(r.live)) throw new Error("ark_live_heartbeat_v1: not its shape");
+    const gone: HeartbeatResult["gone"] = [];
+    for (const g of r.gone) {
+        if (!isObj(g) || !str(g.session) || !str(g.reason)) continue;
+        gone.push({session: g.session as string, animal: str(g.animal), reason: g.reason as string});
+    }
+    const live: HeartbeatResult["live"] = [];
+    for (const l of r.live) {
+        if (!isObj(l) || !str(l.session) || str(l.label) === null || typeof l.named !== "boolean") continue;
+        live.push({session: l.session as string, label: l.label as string, named: l.named});
+    }
+    return {ok: true, on: r.on, extended: num(r.extended) ?? 0, gone, live};
+}
+
+export class PgStore implements Store {
+    /** Calls by outcome, and when one last answered (for /health and /stats). */
+    readonly counters = {starts: 0, heartbeats: 0, ends: 0, behaviours: 0, failures: 0};
+    lastAnswerAt = 0;
+
+    constructor(private readonly query: Query, private readonly log?: (line: string) => void, private readonly now: () => number = Date.now) {}
+
+    private async one(name: string, text: string, params: Param[]): Promise<unknown> {
+        try {
+            const rows = await this.query(text, params);
+            this.lastAnswerAt = this.now();
+            return rows[0]?.r ?? null;
+        } catch (error) {
+            this.counters.failures++;
+            // (The message is the driver's: a code and a sentence, never the connection string or the parameters.)
+            throw new Error(`${name}: ${String((error as Error).message).slice(0, 160)}`);
+        }
+    }
+
+    async start(args: {nonce: string; sessionId: string; userId: string; animalId: string; island: IslandId; client: ClientKind | null; appVersion: string | null; move: string | null}): Promise<StartResult> {
+        this.counters.starts++;
+        const r = await this.one(
+            "ark_live_start_v1",
+            "select public.ark_live_start_v1($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::text, $6::text, $7::text, $8::text) as r",
+            [args.nonce, args.sessionId, args.userId, args.animalId, args.island, args.client, args.appVersion, args.move]
+        );
+        return readStart(r, this.log);
+    }
+
+    async heartbeat(beats: Beat[]): Promise<HeartbeatResult> {
+        this.counters.heartbeats++;
+        const r = await this.one("ark_live_heartbeat_v1", "select public.ark_live_heartbeat_v1($1::jsonb) as r", [new Json(beats)]);
+        return readHeartbeat(r);
+    }
+
+    /** One round trip (for /health): whether the pooler answers as the role. Never throws. */
+    async ping(): Promise<boolean> {
+        try {
+            const rows = await this.query("select 1 as r", []);
+            this.lastAnswerAt = this.now();
+            return rows[0]?.r === 1;
+        } catch {
+            this.counters.failures++;
+            return false;
+        }
+    }
+
+    async end(sessionId: string, reason: EndReason, stats: SessionStats): Promise<void> {
+        this.counters.ends++;
+        const r = await this.one("ark_live_end_v1", "select public.ark_live_end_v1($1::uuid, $2::text, $3::jsonb) as r", [sessionId, reason, new Json(stats)]);
+        if (!isObj(r) || r.ok !== true) this.log?.(`end ${sessionId}: ${isObj(r) ? String(r.reason).slice(0, 40) : "no answer"}`);
+    }
+
+    /** M2's behaviour put (contract §3.2): `{ok}` or `{ok: false, reason}`; anything else, or a failed call, throws. */
+    async behaviour(sessionId: string, behaviour: Behaviour, release: string): Promise<BehaviourResult> {
+        this.counters.behaviours++;
+        const r = await this.one("ark_live_behaviour_v1", "select public.ark_live_behaviour_v1($1::uuid, $2::text, $3::text) as r", [sessionId, behaviour, release]);
+        if (!isObj(r) || typeof r.ok !== "boolean") throw new Error("ark_live_behaviour_v1: not its shape");
+        return r.ok ? {ok: true} : {ok: false, reason: (str(r.reason) ?? "refused").slice(0, 40)};
+    }
+}
