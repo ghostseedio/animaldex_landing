@@ -162,7 +162,45 @@ export function bakedGaitRig(code: unknown): boolean {
     return typeof code === "string" && code.startsWith("bigcat");
 }
 /** The clips such a rig plays from its own rows, on the GPU, with no driver and no foot planting. */
-export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "walk", "trot", "run", "stalk"]);
+export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", "walk", "trot", "run", "stalk"]);
+/**
+ * The gaits such a rig travels in, slowest first (`rig-player.ts` bakedPaceClip). Its `walk` and `run` are baked at
+ * the species' own paces in the scene's table (`behaviours.json` walkPace and runPace, which stay as they are), its
+ * `trot` between them. `stroll` is the same walk at a shorter stride and a slower beat, for a pace well under a
+ * trip's: a baked clip cannot change its stride, so the rig carries both. (Coordinator 70, 2026-11-30: real tigers
+ * walk on ordinary trips, so a trip plays a walk and the trot only when it hurries.)
+ */
+export const BAKED_STRIDES: readonly string[] = ["stroll", "walk", "trot", "run"];
+/**
+ * Such a rig is bound in a neutral stand, not in the stance its near model was made in, and carries that stance as a
+ * one-frame clip. The rig's weight blends from it (`animal-material.ts` arkRigRest), so the near model hands over to
+ * the rig, and back, without a jump.
+ */
+export const NEAR_STANCE_CLIP = "near";
+
+/** A Power act on a rig: the clip that plays first, how long it runs (s), and the loop it ends in (null: it loops itself). */
+export type RigPowerAct = {main: string; seconds: number; hold: string | null};
+const OWN_POWER_ACTS = new WeakMap<object, RigPowerAct | null>();
+/**
+ * BIG-CATS: the Power act such a rig carries among its own clips. The Power clips ride on the v3 rigs they were made
+ * on (`power-clips.ts`); a re-made rig has other bones, so its species' Power clips are made again on it and baked
+ * into its own file, under the Power clips' names and keys (lane POWERCLIPS-SHIP's FORMAT.md 4b: `power_crouch`,
+ * `ends` "crouched", then the loop whose `base` is that, `power_crouched`; a way back, `starts`, is not the act).
+ * Null: it carries none (the list's clips, or the coded act).
+ */
+export function ownPowerAct(code: unknown, clips: Record<string, {loop?: boolean; seconds?: number; base?: string; starts?: string; ends?: string} | undefined>): RigPowerAct | null {
+    if (!bakedGaitRig(code)) return null;
+    const known = OWN_POWER_ACTS.get(clips);
+    if (known !== undefined) return known;
+    const names = Object.keys(clips).filter((name) => name.startsWith("power_") && clips[name]);
+    // The act: the one that leads into a held pose; else a loop that is nobody's held pose (a stand, a display).
+    const lead = names.find((name) => !clips[name]!.loop && typeof clips[name]!.ends === "string" && !clips[name]!.starts);
+    const main = lead ?? names.find((name) => clips[name]!.loop && !clips[name]!.base && !clips[name]!.starts);
+    const hold = lead ? (names.find((name) => clips[name]!.loop && clips[name]!.base === clips[lead]!.ends) ?? null) : null;
+    const act = main ? {main, seconds: clips[main]!.seconds ?? 0, hold} : null;
+    OWN_POWER_ACTS.set(clips, act);
+    return act;
+}
 /**
  * The species whose big-cat rigs may play lying clips of their own (coordinator decision, 2026-11-30): only these five,
  * only on a "bigcat" rig, and only clips that passed the picture check before the rig was published. Every other

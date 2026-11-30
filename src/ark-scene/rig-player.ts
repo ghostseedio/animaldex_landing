@@ -1276,6 +1276,23 @@ export function paceClip(speed: number, clips: readonly RigClipData[], current?:
 }
 
 /**
+ * BIG-CATS: the ground clip for a pace on a rig that bakes its own gaits (`bakedGaitRig`), from its gaits slowest
+ * first (`BAKED_STRIDES`): the first whose own pace covers the speed within 1.35 times (1.5 while it plays), else
+ * its fastest. Each is baked at the pace it is for (the stroll half a trip's, the walk the trip's own, `walkPace`,
+ * the trot 1.2 times it, the gallop the run's), so a trip plays the walk at any pace walking goes (PACE_FLOOR to
+ * PACE_CAP of it, `behaviour-profile.ts`) and a run or a clash the gallop (2.1 times it and up); the trot shows
+ * only in between. While a clip still fades out (`fading`) it keeps the gait it is fading to: a third within a
+ * quarter of a second would cut the first off mid-blend.
+ */
+export function bakedPaceClip(speed: number, clips: readonly RigClipData[], current?: string | null, fading = false): RigClipData | null {
+    const usable = clips.filter((c) => (c.ground_speed ?? 0) > 0);
+    if (!usable.length) return null;
+    const playing = usable.find((c) => c.name === current);
+    if (fading && playing) return playing;
+    return usable.find((c) => speed <= c.ground_speed! * (c.name === current ? 1.5 : 1.35)) ?? usable[usable.length - 1];
+}
+
+/**
  * Every visible animal's gait, rigged or not: where it was drawn, how far through its step cycle (by the distance it
  * covers: a cycle, two steps, every 0.6 body lengths), and its pace (m/s, eased over about 0.3 s so a stepped path
  * reads as one pace). It picks which movers get a rig from the island view, and gives every mover without one a

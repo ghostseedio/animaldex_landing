@@ -584,7 +584,8 @@ async function mountScenes(el: HTMLElement) {
      * Rig pilot: one course animal standing at a spot playing a named list of its rig clips in turn (`?clips=idle,walk,..`,
      * each `?clipsec=` seconds, default 4; forced through `__arkRigForce`, in time, in place), the camera from its side and
      * a little in front at `?camd=` metres (default 1.6; ~12 for the island's default view distance), or at `?camfit=` times
-     * its own drawn length, on its middle (tiny animals).
+     * its own drawn length, on its middle (tiny animals). `?camout=a,b`: from a to b seconds in, the camera 40 times
+     * as far (the animal goes to its far level and its rig lets go), then back: the near model handing over to the rig.
      */
     const clipScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
         COURSE_CAST.map((c, i) => [
@@ -600,8 +601,12 @@ async function mountScenes(el: HTMLElement) {
                 debug().setHome(id, from.x, from.z);
                 pinPose(id, () => ({x: from.x, z: from.z, y: ground(from.x, from.z), yaw, moving: false, aloft: false, doing: "watch", beat: "pause", nx: 0, ny: 1, nz: 0}));
                 let timer = 0;
+                let began = 0;
+                const out = (q.get("camout") ?? "").split(",").map(Number);
+                const away = () => (began && out.length === 2 && (performance.now() - began) / 1000 >= out[0] && (performance.now() - began) / 1000 < out[1] ? 40 : 1);
                 const run = () => {
                     const start = performance.now();
+                    began = start;
                     clearInterval(timer);
                     force[id] = list[0];
                     timer = window.setInterval(() => {
@@ -625,8 +630,8 @@ async function mountScenes(el: HTMLElement) {
                     const at = fit > 0 ? handle.locate(id) : null;
                     if (drawn?.length && at) {
                         debug().controls.minDistance = 0.01;
-                        handle.setView({target: {x: at.x, y: at.y, z: at.z}, distance: fit * drawn.length, polar, azimuth: yaw + Math.PI / 2 + az});
-                    } else handle.setView({target: {x: from.x, y: ground(from.x, from.z) + Number(q.get("lift") ?? "0.15"), z: from.z}, distance, polar, azimuth: yaw + Math.PI / 2 + az});
+                        handle.setView({target: {x: at.x, y: at.y, z: at.z}, distance: fit * drawn.length * away(), polar, azimuth: yaw + Math.PI / 2 + az});
+                    } else handle.setView({target: {x: from.x, y: ground(from.x, from.z) + Number(q.get("lift") ?? "0.15"), z: from.z}, distance: distance * away(), polar, azimuth: yaw + Math.PI / 2 + az});
                     requestAnimationFrame(step);
                 };
                 requestAnimationFrame(step);

@@ -5,11 +5,15 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import {Matrix4, Vector3} from "three";
+import {DataTexture, Matrix4, ShaderLib, Vector3} from "three";
+import {animalMaterial} from "@/ark-scene/animal-material";
+import {behaviourProfile, bodyLengthsPerSecond, PACE_CAP, PACE_FLOOR, runFactor} from "@/ark-scene/behaviour-profile";
+import {RUN_SPRINT} from "@/ark-scene/behaviour-recipes";
 import {LIE_FOLD, LIE_HIND_UPPER_DEEP, LiePose} from "@/ark-scene/locomotion/lie-pose";
 import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
-import {BAKED_GAIT_CLIPS, OWN_LYING_SPECIES, QUADRUPED_LYING_HELD, bakedGaitRig, rigClip} from "@/ark-scene/rig-clips";
-import {recipeClip} from "@/ark-scene/rig-player";
+import {createArkPowerClips} from "@/ark-scene/power-clips";
+import {BAKED_GAIT_CLIPS, BAKED_STRIDES, NEAR_STANCE_CLIP, OWN_LYING_SPECIES, QUADRUPED_LYING_HELD, bakedGaitRig, ownPowerAct, rigClip} from "@/ark-scene/rig-clips";
+import {bakedPaceClip, recipeClip, type RigClipData} from "@/ark-scene/rig-player";
 
 /** A plain four-legged skeleton (x left, y up, z forward) with toe bones; `blades`: its forelegs hang from `_scap` bones. */
 function cat(blades: boolean): {raw: RawSkeleton; mesh: {positions: number[]; joints: number[]; weights: number[]}} {
@@ -67,7 +71,9 @@ function thighDown(blades: boolean): number {
 test("big-cat rigs: gaits from their own rows, lying clips for the five species only", () => {
     assert.ok(bakedGaitRig("bigcat1") && bakedGaitRig("bigcat2+v6"));
     for (const code of ["v5", "v5+v6", "pilot3-lion", undefined, 7]) assert.equal(bakedGaitRig(code), false, String(code));
-    assert.deepEqual(Array.from(BAKED_GAIT_CLIPS).sort(), ["idle", "run", "stalk", "trot", "walk"]);
+    assert.deepEqual(Array.from(BAKED_GAIT_CLIPS).sort(), ["idle", "run", "stalk", "stroll", "trot", "walk"]);
+    assert.deepEqual(BAKED_STRIDES, ["stroll", "walk", "trot", "run"]);
+    for (const name of BAKED_STRIDES) assert.ok(BAKED_GAIT_CLIPS.has(name), `${name} plays from its own rows`);
     assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "bengal-tiger", "indochinese-tiger", "malayan-tiger", "sumatran-tiger"]);
     const clip = {frames: 12, loop: false, seconds: 1, pass: true, row: 0, rows: 13};
     const lying = Array.from(QUADRUPED_LYING_HELD);
@@ -92,4 +98,87 @@ test("big-cat rigs: the generated lying pose folds a blade-and-toe rig's thigh d
     const deep = thighDown(true);
     const plain = thighDown(false);
     assert.ok(deep > plain + 0.15, `thigh down ${deep.toFixed(2)} with shoulder blades, ${plain.toFixed(2)} without`);
+});
+
+/**
+ * Each tiger's gaits as its rig bakes them (model lengths a second; app repo `scripts/talking-models/rig/bigcats/specs`):
+ * the stroll, the walk at the scene's own walking pace for the species, the trot at 1.2 times it, the gallop at its
+ * run's. The table (`behaviours.json`) is not regenerated for these rigs: if a row here no longer matches it, re-bake
+ * the rig at the new pace (its spec's `timing.walk.pace` and `timing.run.pace`) or put the row back.
+ */
+const TIGER_PACES: Record<string, [number, number, number, number]> = {
+    "bengal-tiger": [0.515, 1.006, 1.207, 3.004],
+    "indochinese-tiger": [0.515, 1.035, 1.242, 3.328],
+    "sumatran-tiger": [0.515, 1.143, 1.372, 3.272],
+    "malayan-tiger": [0.442, 0.951, 1.141, 2.796]
+};
+
+test("big-cat rigs: a trip plays the walk, a run the gallop, the trot only in between, at the scene's own paces", () => {
+    for (const [slug, paces] of Object.entries(TIGER_PACES)) {
+        const gaits = BAKED_STRIDES.map((name, i) => ({name, ground_speed: paces[i], seconds: 1, loop: true, frames: 24, row: 0, rows: 25}) as unknown as RigClipData);
+        const profile = behaviourProfile(slug, "quadruped");
+        const walk = bodyLengthsPerSecond(profile);
+        assert.equal(walk, paces[1], `${slug}: its walk is baked at the table's walking pace`);
+        assert.equal(profile.runPace, paces[3], `${slug}: its gallop is baked at the table's running pace`);
+        const run = walk * Math.min(runFactor(profile), 2.3);
+        const pick = (speed: number, current?: string, fading = false) => bakedPaceClip(speed, gaits, current, fading)?.name;
+        // Whatever it was playing: every pace walking goes plays the walk, a run, a sprint or a clash the gallop.
+        for (const current of [undefined, ...BAKED_STRIDES]) {
+            for (const share of [PACE_FLOOR, 0.85, 1, 1.2, PACE_CAP]) assert.equal(pick(walk * share, current), "walk", `${slug}: a trip at ${share} of its pace, from ${current}`);
+            for (const speed of [run, run * RUN_SPRINT, walk * Math.min(runFactor(profile), 2.1)]) assert.equal(pick(speed, current), "run", `${slug}: a run at ${speed.toFixed(2)}, from ${current}`);
+        }
+        assert.equal(pick(paces[0]), "stroll", `${slug}: slower than a trip, its stroll`);
+        assert.equal(pick(walk * 0.6), "stroll", `${slug}: a crawl's pace`);
+        assert.equal(pick(walk * 1.55, "walk"), "trot", `${slug}: hurrying, between a trip and a run`);
+        assert.equal(pick(walk * 1.45, "walk"), "walk", `${slug}: the one playing keeps a margin`);
+        assert.equal(pick(50), "run", `${slug}: faster than all, its fastest`);
+        // Speeding up into a run while the walk still fades in: the walk stays until the fade is over, then the gallop.
+        assert.equal(pick(run, "walk", true), "walk");
+        assert.equal(pick(run, "idle", true), "run", `${slug}: no gait playing, nothing to keep`);
+    }
+    assert.equal(bakedPaceClip(1, []), null);
+});
+
+test("big-cat rigs: the rig's weight blends from the near model's own stance, a row of the rig's", () => {
+    assert.equal(NEAR_STANCE_CLIP, "near");
+    const bones = new DataTexture(new Float32Array(16), 2, 2);
+    const composed = (restRow?: number) => {
+        const material = animalMaterial({map: null, behaviour: null, minY: 0, maxY: 1, animated: true, rig: bones, lookChain: null, level: "near", restRow});
+        const shader = {vertexShader: ShaderLib.physical.vertexShader, fragmentShader: ShaderLib.physical.fragmentShader, uniforms: {} as Record<string, {value: unknown}>, defines: material.defines};
+        (material.onBeforeCompile as (s: typeof shader, r: unknown) => void)(shader, null);
+        return shader;
+    };
+    assert.equal(composed(354).uniforms.arkRigRest.value, 354);
+    assert.equal(composed().uniforms.arkRigRest.value, -1, "every other rig: its bind is the near model's stance");
+    const vertex = composed(354).vertexShader;
+    assert.ok(vertex.includes("uniform float arkRigRest;"));
+    assert.ok(vertex.includes("arkSkin = arkRest * (1.0 - arkRigA.w) + arkSkin * arkRigA.w;"), "the weight blends from the stance row, not from the bind");
+});
+
+test("big-cat rigs: a Power act among the rig's own clips plays from them, with no list and no bin", () => {
+    // The camouflage chain as the rig bakes it (the Power clips' names and keys), among its other clips.
+    const clips = {
+        idle: {loop: true, seconds: 6},
+        power_uncrouch: {loop: false, seconds: 0.5, starts: "crouched"},
+        power_crouched: {loop: true, seconds: 3, base: "crouched"},
+        power_crouch: {loop: false, seconds: 0.7, ends: "crouched"}
+    };
+    assert.deepEqual(ownPowerAct("bigcat1", clips), {main: "power_crouch", seconds: 0.7, hold: "power_crouched"});
+    assert.equal(ownPowerAct("v5+v6", clips), null, "any other rig: the list's clips, made on it");
+    assert.equal(ownPowerAct("bigcat1", {idle: {loop: true, seconds: 6}}), null);
+    // A stand that loops by itself (the lion's): the act is that loop.
+    assert.deepEqual(ownPowerAct("bigcat1", {power_anchor: {loop: true, seconds: 6}}), {main: "power_anchor", seconds: 6, hold: null});
+    // The Power layer asks nothing of the network for it, and holds the loop once the way in has run.
+    const asked: string[] = [];
+    const power = createArkPowerClips({
+        base: "https://example.invalid/ark-rig/v3",
+        loaded: (slug) => (slug === "bengal-tiger" ? {set: 5, version: "abc", bones: 62, has: (name) => name in clips, power: ownPowerAct("bigcat1", clips)} : null),
+        request: (slug) => void asked.push(slug),
+        flight: () => false,
+        add: () => assert.fail("no bin is added to a rig that carries its own")
+    });
+    assert.equal(power.clipFor("bengal-tiger", 0.2), "power_crouch");
+    assert.equal(power.clipFor("bengal-tiger", 0.71), "power_crouched");
+    assert.deepEqual(asked, []);
+    power.dispose();
 });

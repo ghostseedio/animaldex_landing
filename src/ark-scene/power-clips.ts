@@ -6,7 +6,7 @@
  * act plays (`power-show.ts`).
  */
 
-import type {RigClip} from "@/ark-scene/rig-clips";
+import type {RigClip, RigPowerAct} from "@/ark-scene/rig-clips";
 
 export type ArkPowerClipSpec = RigClip & {name: string; row: number; rows: number; flight?: boolean};
 export type ArkPowerClipSpecies = {rig: string; file: string; bones: number; rows: number; bytes: number; mechanism: string | null; clips: ArkPowerClipSpec[]};
@@ -16,7 +16,7 @@ export type ArkPowerClipRigs = {
     /** The v3 rig set's folder (`rigBaseFrom(modelBase, "v3")`), or null (no rigs: never loaded). */
     base: string | null;
     /** The species' rig loaded now (or asked for: `first`), its set's version string, its clips. */
-    loaded: (slug: string) => {set: number; version: string | undefined; bones: number; has: (name: string) => boolean} | null;
+    loaded: (slug: string) => {set: number; version: string | undefined; bones: number; has: (name: string) => boolean; /** BIG-CATS: the Power act the rig carries among its own clips (`rig-clips.ts` ownPowerAct). */ power?: RigPowerAct | null} | null;
     request: (slug: string) => void;
     /** Whether flight clips may play on this species' rig (the set's and the species' approval). */
     flight: (slug: string) => boolean;
@@ -105,6 +105,9 @@ export function createArkPowerClips(rigs: ArkPowerClipRigs): ArkPowerClips {
 
     return {
         clipFor: (slug, t) => {
+            // BIG-CATS: a re-made rig carries its Power clips among its own, made on its own bones: no list, no bin.
+            const own = rigs.loaded(slug)?.power;
+            if (own) return own.hold && t > own.seconds ? own.hold : own.main;
             if (!rigs.base) return null;
             if (!list) {
                 fetchList();

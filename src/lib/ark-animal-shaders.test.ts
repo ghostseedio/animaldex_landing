@@ -47,7 +47,8 @@ const VARIANTS: Array<[string, Partial<AnimalMaterialOptions>]> = [
     ["near with the look pass", {look: fox, level: "near"}],
     ["near fur shells", {look: fox, level: "near", shell: true, shellLength: 0.02}],
     ["rigged, look chain, look pass", {rig: bones, lookChain: chain, look: fox, level: "near"}],
-    ["rigged, no head bone", {rig: bones, lookChain: null, look: fox, level: "near"}]
+    ["rigged, no head bone", {rig: bones, lookChain: null, look: fox, level: "near"}],
+    ["rigged, bound in another stance than the near model's (BIG-CATS)", {rig: bones, lookChain: chain, look: fox, level: "near", restRow: 1}]
 ];
 
 test("every lane's animal-shader globals are declared once (no attribute clash), in every variant the scene builds", () => {
