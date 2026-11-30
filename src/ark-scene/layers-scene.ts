@@ -274,7 +274,11 @@ export function buildLayersScene(): LayersScene {
         canvas.height = 128;
         const context = canvas.getContext("2d")!;
         const gradient = context.createLinearGradient(0, 0, 0, 128);
-        gradient.addColorStop(0, "rgba(220, 255, 250, 0.55)");
+        // (The owner, 2026-11-30, underwater realism: a shaft began at full strength, so its top read as a hard-cut
+        // box; it now gathers in from the surface, peaks a metre down and dies away with depth.)
+        gradient.addColorStop(0, "rgba(220, 255, 250, 0)");
+        gradient.addColorStop(0.14, "rgba(220, 255, 250, 0.55)");
+        gradient.addColorStop(0.45, "rgba(220, 255, 250, 0.3)");
         gradient.addColorStop(1, "rgba(220, 255, 250, 0)");
         context.fillStyle = gradient;
         context.fillRect(0, 0, 32, 128);
@@ -293,12 +297,14 @@ export function buildLayersScene(): LayersScene {
     const shaftMaterial = new MeshBasicMaterial({map: shaftTexture, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false});
     const shafts = new Group();
     const random = seeded(4410);
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 14; i++) {
         // Each shaft its own copy of the material (graphics batch 6), so one beside the camera can fade on its own.
-        const shaft = new Mesh(new PlaneGeometry(1.6 + random() * 1.4, 9), shaftMaterial.clone());
-        shaft.userData.offset = new Vector3((random() - 0.5) * 22, -4.3, (random() - 0.5) * 22);
+        const shaft = new Mesh(new PlaneGeometry(1.2 + random() * 1.8, 11), shaftMaterial.clone());
+        shaft.userData.offset = new Vector3((random() - 0.5) * 22, -5.4, (random() - 0.5) * 22);
         shaft.userData.phase = random() * 10;
         shaft.rotation.z = 0.18;
+        // (Drawn after the water's underside and the haze, which painted over their upper part in a hard line.)
+        shaft.renderOrder = 6;
         shafts.add(shaft);
     }
     shafts.visible = false;

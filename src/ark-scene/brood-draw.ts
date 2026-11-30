@@ -23,7 +23,7 @@ import {
     SphereGeometry,
     TorusGeometry,
     Vector3,
-    type BufferGeometry
+    BufferGeometry
 } from "three";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {placeholderGeometry} from "@/ark-scene/placeholder";
@@ -36,6 +36,49 @@ const SAC = new Color("#f4f1e6");
 const SPAWN = new Color("#dfe9dc");
 const TWIGS = new Color("#7d6448");
 const SCRAPE = new Color("#9d8466");
+
+/**
+ * A ground nester's scrape (the owner, 2026-11-30, a screenshot of it: "whats this"): it was a flat 14-sided plate
+ * standing 6 cm proud of the ground. Now a shallow, uneven dip pressed into the soil, a low rim of the earth kicked out
+ * of it, its edge sunk 3 cm so it fades into the ground on a slope (and never shares a height with what lies there).
+ * Unit size as before (0.62 m across the rim at scale 1); its vertex shades darken the hollow, lighten the rim.
+ */
+function scrapeGeometry(): BufferGeometry {
+    const sides = 22;
+    const rings = 6;
+    const positions: number[] = [0, -0.07, 0];
+    const shades: number[] = [0.62, 0.62, 0.62];
+    const index: number[] = [];
+    for (let r = 1; r <= rings; r++) {
+        const t = r / rings;
+        for (let i = 0; i < sides; i++) {
+            const a = (i / sides) * Math.PI * 2;
+            // (An uneven outline: a scrape is pushed out by a body, not drawn with compasses.)
+            const wobble = 1 + 0.1 * Math.sin(a * 3 + 1.3) + 0.06 * Math.sin(a * 5 + 0.4);
+            const radius = 0.62 * t * wobble;
+            const rim = Math.exp(-(((t - 0.72) / 0.13) ** 2));
+            const y = -0.07 * (1 - t * t) + 0.035 * rim - 0.03 * Math.max(0, (t - 0.85) / 0.15);
+            positions.push(Math.cos(a) * radius, y, Math.sin(a) * radius);
+            const shade = 0.62 + 0.38 * t + 0.12 * rim;
+            shades.push(shade, shade, shade);
+        }
+    }
+    for (let i = 0; i < sides; i++) index.push(0, 1 + ((i + 1) % sides), 1 + i);
+    for (let r = 1; r < rings; r++) {
+        const inner = 1 + (r - 1) * sides;
+        const outer = 1 + r * sides;
+        for (let i = 0; i < sides; i++) {
+            const j = (i + 1) % sides;
+            index.push(inner + i, inner + j, outer + i, inner + j, outer + j, outer + i);
+        }
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(shades, 3));
+    geometry.setIndex(index);
+    geometry.computeVertexNormals();
+    return geometry;
+}
 const TADPOLE = new Color("#2a2622");
 const GRUB = new Color("#d8cfae");
 const PLAIN = new Color("#a8977a");
@@ -230,7 +273,7 @@ export class BroodDraw implements BroodSink {
         const grub = new SphereGeometry(0.5, 6, 4);
         this.pools = {
             nest: new Pool(ring, new MeshStandardMaterial({roughness: 1, metalness: 0}), caps.nests, false),
-            scrape: new Pool(new CylinderGeometry(0.55, 0.62, 0.06, 14, 1), new MeshStandardMaterial({roughness: 1, metalness: 0}), caps.nests, false),
+            scrape: new Pool(scrapeGeometry(), new MeshStandardMaterial({roughness: 1, metalness: 0, vertexColors: true}), caps.nests, false),
             eggs: new Pool(egg, new MeshStandardMaterial({roughness: 0.55, metalness: 0}), caps.eggs, true),
             spawn: new Pool(bead, new MeshStandardMaterial({roughness: 0.25, metalness: 0, transparent: true, opacity: 0.74, depthWrite: false}), caps.spawn, false),
             oval: new Pool(unitBox(oval), matte(), caps.specks, true),
@@ -270,7 +313,7 @@ export class BroodDraw implements BroodSink {
         if (k <= 0.01) return;
         this.quaternion.identity();
         if (look === "nest") this.matrix.compose(this.position.set(x, y + size * 0.05 * k, z), this.quaternion, this.scale.set(size * (0.6 + 0.4 * k), size * 0.55 * k, size * (0.6 + 0.4 * k)));
-        else this.matrix.compose(this.position.set(x, y + 0.01, z), this.quaternion, this.scale.set(size * k, size * k, size * k));
+        else this.matrix.compose(this.position.set(x, y + 0.005, z), this.quaternion, this.scale.set(size * k, size * k, size * k));
         this.pools[look === "nest" ? "nest" : "scrape"].push(this.matrix, look === "nest" ? TWIGS : SCRAPE);
     }
 
