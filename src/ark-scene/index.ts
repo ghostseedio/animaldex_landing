@@ -9949,6 +9949,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * the view in close for the first seconds and, while it moves and the viewer has not dragged for a moment, swings it
      * round behind it. A drag orbits round it (it never ends the follow).
      */
+    /** Practice: how the scene has an animal now (drawn one by one this frame, on the town island, busy, how far off). */
+    const practiceStateOf = (animal: ArkAnimal) => {
+        const entry = entryById.get(animal.id);
+        const middle = entry?.middle ?? null;
+        return {id: animal.id, drawn: Boolean(middle), town: Boolean(island?.has(animal)), busy: Boolean(entry && (entry.visitor || entry.act || entry.held || entry.moment)), distance: middle ? camera.position.distanceTo(middle) : null};
+    };
     const chasePuppet = (entry: Entry, dt: number) => {
         const at = puppet?.at();
         if (!at || dt <= 0) return;
@@ -12666,13 +12672,17 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         },
         cameraYaw: () => Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z),
         practiceSampler: () => (worldSamplerReady() ? worldSampler() : null),
-        practiceRoster: () =>
-            current.animals.flatMap((animal) => {
-                if (!animal.mine) return [];
-                const entry = entryById.get(animal.id);
-                const middle = entry?.middle ?? null;
-                return [{id: animal.id, drawn: Boolean(middle), town: Boolean(island?.has(animal)), busy: Boolean(entry && (entry.visitor || entry.act || entry.held || entry.moment)), distance: middle ? camera.position.distanceTo(middle) : null}];
-            }),
+        practiceRoster: () => current.animals.filter((animal) => animal.mine).map(practiceStateOf),
+        practiceNearby: (limit: number) =>
+            entries
+                .filter((entry) => !entry.animal.mine && !entry.ghost && entry.middle)
+                .map((entry) => practiceStateOf(entry.animal))
+                .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
+                .slice(0, Math.max(limit, 0)),
+        practiceState: (id: string) => {
+            const entry = entryById.get(id);
+            return entry ? practiceStateOf(entry.animal) : null;
+        },
         watch: (on: boolean) => (on ? startWatch() : stopWatch()),
         watching: () => watchOn,
         setClockScale: (scale, atMs) => {

@@ -141,3 +141,15 @@ test("practice chooser: every one of the reader's animals is listed, steerable f
     // No roster yet (the scene not up): listed, none steerable.
     assert.ok(practiceChoices(animals, null, []).every((r) => r.reason === "Not on screen: move closer" || r.reason === "In the water: coming next"));
 });
+
+test("practice Nearby: drawn land animals that aren't the reader's, at most twelve, nearest first, swimmers left out", async () => {
+    const {practiceNearbyChoices, NEARBY_MOST} = await import("@/ark-practice/practice-panel");
+    const a = (id: string, slug: string, mine = false) => ({id, model_slug: slug, name: `${slug} ${id}`, mine}) as unknown as import("@/ark-scene/types").ArkAnimal;
+    const all = [a("m", "red-fox", true), a("s", "atlantic-salmon"), ...Array.from({length: 20}, (_, i) => a(`z${i}`, "plains-zebra"))];
+    const nearby = all.map((x, i) => ({id: x.id, drawn: true, town: false, busy: i === 5, distance: 100 - i}));
+    const rows = practiceNearbyChoices(all, nearby);
+    assert.equal(rows.length, NEARBY_MOST);
+    assert.ok(rows.every((r) => !r.id.startsWith("m") && r.id !== "s"), "not the reader's, no swimmers");
+    assert.equal(rows[0].reason, null);
+    assert.ok(rows.slice(0, -1).every((r, i) => r.reason !== null || rows[i + 1].reason !== null || (r.distance ?? 0) <= (rows[i + 1].distance ?? 0)), "steerable nearest first");
+});

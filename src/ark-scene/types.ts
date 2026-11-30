@@ -488,6 +488,9 @@ export type ArkTalking = {slug: string; animalId: string | null; active: boolean
  * says (its ground height when `base` is absent) and plays its gait by how fast it goes; `clips` holds a behaviour's clip
  * (the first of the list its rig has). Nothing is sent anywhere.
  */
+/** Practice: how the scene has an animal now. */
+export type ArkPracticeState = {id: string; drawn: boolean; town: boolean; busy: boolean; distance: number | null};
+
 export type ArkPuppet = {
     id: string;
     at: () => {x: number; z: number; yaw: number; base?: number; moving: boolean} | null;
@@ -557,7 +560,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * (else in its herd, past the render distance, before its first step, or with no place), on the town island, busy in a
      * scene, and its distance from the camera.
      */
-    practiceRoster?: () => Array<{id: string; drawn: boolean; town: boolean; busy: boolean; distance: number | null}>;
+    practiceRoster?: () => ArkPracticeState[];
+    /** Practice: the `limit` animals not the reader's drawn nearest the camera (any owner: a local puppet nobody else sees). */
+    practiceNearby?: (limit: number) => ArkPracticeState[];
+    /** Practice: one animal's state now (the card's "Steer (practice)"), or null when it is not drawn one by one. */
+    practiceState?: (id: string) => ArkPracticeState | null;
     /** WATCH: the camera director on or off (off: the camera stays where it is). Any touch stops it too. */
     watch?: (on: boolean) => void;
     watching?: () => boolean;

@@ -437,7 +437,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     // its private allow-list and answers one boolean. Everyone else never loads it.
     const [Practice, setPractice] = useState<ArkPracticePanel | null>(null);
     useEffect(() => {
-        if (!ready || !hasMine || Practice) return;
+        if (!ready || !(hasMine || signedIn) || Practice) return;
         let cancelled = false;
         void fetch("/api/ark/practice", {cache: "no-store"})
             .then((response) => (response.ok ? (response.json() as Promise<{practice?: unknown}>) : null))
@@ -449,7 +449,9 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         return () => {
             cancelled = true;
         };
-    }, [ready, hasMine, Practice]);
+    }, [ready, hasMine, signedIn, Practice]);
+    // The card's "Steer (practice)" (only once practice is loaded): the panel takes the ask and starts, or says why not.
+    const [practiceAsk, setPracticeAsk] = useState<{id: string; n: number} | null>(null);
     // (Every one of the reader's own in the read, both islands: the chooser says which the scene can steer now, and why not.)
     const practiceAnimals = useMemo(() => (Practice && snapshot ? snapshot.animals.filter((animal) => animal.mine) : []), [Practice, snapshot]);
     const practiceScene = useCallback(() => sceneRef.current, []);
@@ -1263,7 +1265,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             <section ref={worldRef} aria-label={words.eyebrow} data-ark-loading={loaderShown ? "" : undefined} className="relative h-[calc(100svh-4.0625rem-var(--ark-intro-h,0px))] min-h-[30rem] w-full overflow-hidden bg-[#ecdcc4]">
                 {snapshot && !failed ? <div ref={mountRef} className="absolute inset-0" onPointerUp={worldTapped} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
-                {Practice && ready && !failed ? <Practice scene={practiceScene} animals={practiceAnimals} recovering={recovering} /> : null}
+                {Practice && ready && !failed ? <Practice scene={practiceScene} animals={practiceAnimals} recovering={recovering} all={snapshot?.animals ?? []} ask={practiceAsk} /> : null}
 
                 {/* A real render of the Ark's opening view until the world is up (decision 246): the page's largest paint. */}
                 {!failed && !(unavailable && !snapshot) ? <ArkPoster ready={settled} /> : null}
@@ -1504,6 +1506,14 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             rest={selectedRest?.id === selected.id ? selectedRest.rest : sceneRef.current?.rest(selected.id) ?? null}
                             following={following}
                             onFollow={toggleFollow}
+                            onPractice={
+                                Practice
+                                    ? () => {
+                                          setPracticeAsk({id: selected.id, n: Date.now()});
+                                          closeCard();
+                                      }
+                                    : undefined
+                            }
                             storyOpen={storyOpen}
                             onStory={() => setStoryOpen((open) => !open)}
                             onClose={closeCard}
