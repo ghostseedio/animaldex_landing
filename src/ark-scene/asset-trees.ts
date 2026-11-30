@@ -30,13 +30,11 @@ import {forestFill, worldDecor} from "@/ark-scene/decor";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {arkWorld, sampleGround, zoneAt} from "@/ark-scene/world";
 import {inPool} from "@/ark-scene/islands/wild/falls";
-import {clearTreeDetailResolver, setTreeDetailResolver, treeDetailMost, treeDetailTrees, treeDetailVersion, treeHoldsPoint} from "@/ark-scene/tree-detail";
+import {clearTreeDetailResolver, nearestTrees, setTreeDetailResolver, TreeCells, treeDetailMost, treeDetailTrees, treeDetailVersion} from "@/ark-scene/tree-detail";
 
 const LEVELS = ["lod0", "lod1", "lod2", "card"] as const;
 /** Lane SEAT: the side of the squares the trees are found by for a held animal's point (m; at least the widest crown). */
 const TREE_CELL = 16;
-const NO_TREES: readonly Instance[] = [];
-const cellKey = (i: number, k: number) => (i + 4096) * 8192 + (k + 4096);
 /** Development (`window.__arkTreeStats`): each update's time (ms), the re-sorts done, the holds' version, the trees held. */
 type TreeStats = {ms: number[]; full: number; version: number; held: number};
 type Level = typeof LEVELS[number];
@@ -353,10 +351,9 @@ export class AssetTrees {
     /** Lane SEAT: the trees an animal drawn near is held up in, at full detail (`tree-detail.ts`), and the holds they are for. */
     private detail = new Set<Instance>();
     private detailVersion = -1;
-    /** Lane SEAT: every tree by a square of the ground (`TREE_CELL` m), for the point a held animal is at (`treesHolding`). */
-    private readonly cells = new Map<number, Instance[]>();
-    private cell = TREE_CELL;
-    private readonly holding = (x: number, y: number, z: number): readonly Instance[] => this.treesHolding(x, y, z);
+    /** Lane SEAT: every tree by a square of the ground (at least `TREE_CELL` m), for the point a held animal is at. */
+    private cells: TreeCells<Instance> | null = null;
+    private readonly holding = (x: number, y: number, z: number): readonly Instance[] => this.cells?.holding(x, y, z) ?? [];
     private shadows = true;
     // p5 (humans): logging stands' trees (`setOverride`).
     private override: TreeOverride | null = null;
@@ -391,33 +388,11 @@ export class AssetTrees {
         // The jungle (`islands/wild/jungle.ts`): drawn as the fill is, after it.
         jungleTrees().forEach((item) => add(item, true, item.rank));
         // Lane SEAT: the trees by square, and the seat's holds resolved to them (`tree-detail.ts`).
-        let widest = 0;
-        this.byAsset.forEach((entry) => entry.instances.forEach((instance) => (widest = Math.max(widest, instance.radius + 0.5))));
-        this.cell = Math.max(TREE_CELL, Math.ceil(widest));
-        this.byAsset.forEach((entry) => {
-            for (const instance of entry.instances) {
-                const key = cellKey(Math.floor(instance.x / this.cell), Math.floor(instance.z / this.cell));
-                const list = this.cells.get(key);
-                if (list) list.push(instance);
-                else this.cells.set(key, [instance]);
-            }
-        });
+        const all: Instance[] = [];
+        this.byAsset.forEach((entry) => all.push(...entry.instances));
+        this.cells = new TreeCells(all, TREE_CELL);
         setTreeDetailResolver(this.holding);
         void this.load(base.replace(/\/+$/, ""));
-    }
-
-    /** Lane SEAT: the trees whose crowns hold a point up in them (`treeHoldsPoint`), from the squares round it. */
-    private treesHolding(x: number, y: number, z: number): readonly Instance[] {
-        let out: Instance[] | null = null;
-        const i = Math.floor(x / this.cell);
-        const k = Math.floor(z / this.cell);
-        for (let di = -1; di <= 1; di++)
-            for (let dk = -1; dk <= 1; dk++) {
-                const list = this.cells.get(cellKey(i + di, k + dk));
-                if (!list) continue;
-                for (const instance of list) if (treeHoldsPoint(instance, x, y, z)) (out ??= []).push(instance);
-            }
-        return out ?? NO_TREES;
     }
 
     private async load(base: string) {
@@ -595,21 +570,13 @@ export class AssetTrees {
     }
 
     /**
-     * Lane SEAT: the trees animals drawn near are held up in (`tree-detail.ts`), at each re-sort: as many as the tier
-     * allows (`treeDetailMost`), the nearest the camera first.
+     * Lane SEAT: the trees animals drawn near are held up in (`tree-detail.ts`), at each re-sort: those of animals within
+     * `TREE_DETAIL_WITHIN` of the camera, as many as the tier allows (`treeDetailMost`), the nearest the camera first.
      */
     private heldTrees(camera: Vector3): void {
         this.detailVersion = treeDetailVersion();
         this.detail.clear();
-        const trees = treeDetailTrees() as readonly Instance[];
-        const most = treeDetailMost(this.reach);
-        if (trees.length <= most) {
-            for (const tree of trees) this.detail.add(tree);
-            return;
-        }
-        const away = (tree: Instance) => (tree.x - camera.x) ** 2 + (tree.y - camera.y) ** 2 + (tree.z - camera.z) ** 2;
-        const nearest = trees.slice().sort((a, b) => away(a) - away(b));
-        for (let i = 0; i < most; i++) this.detail.add(nearest[i]);
+        for (const tree of nearestTrees(treeDetailTrees(camera) as readonly Instance[], camera, treeDetailMost(this.reach))) this.detail.add(tree);
     }
 
     dispose() {

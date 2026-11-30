@@ -2,11 +2,12 @@
  * Lane SEAT: the trees an animal drawn near is held up in keep their full level (`ark-scene/tree-detail.ts`): the
  * level a perch's limb is on. A woodpecker drawn 50 m off was held a metre over its beech's lod2 crown, an apostlebird
  * 15 m over the forest floor beside its oak's lod2. PERF-WEB's review: the levels are sorted again only when the trees
- * held animals are in change, not whenever one moves; and above the tier's cap, the nearest the camera.
+ * held animals are in change, not whenever one moves; and above the tier's cap, the nearest the camera. The visual
+ * check: only while the camera is near enough for the perch to show (`TREE_DETAIL_WITHIN`), not from the island's view.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import {holdTreeDetail, releaseTreeDetail, resetTreeDetail, setTreeDetailResolver, TREE_DETAIL_EVERY, treeDetailMost, treeDetailTrees, treeDetailVersion, treeHoldsPoint} from "@/ark-scene/tree-detail";
+import {holdTreeDetail, nearestTrees, releaseTreeDetail, resetTreeDetail, setTreeDetailResolver, TreeCells, TREE_DETAIL_EVERY, TREE_DETAIL_WITHIN, treeDetailMost, treeDetailTrees, treeDetailVersion, treeHoldsPoint} from "@/ark-scene/tree-detail";
 
 const beech = {x: -9.13, y: 5.46, z: -31.96, radius: 9.6, height: 22.3};
 const oak = {x: 14, y: 6, z: -12, radius: 7, height: 18};
@@ -73,4 +74,60 @@ test("each tier keeps at most its own number of trees at full detail", () => {
     assert.equal(treeDetailMost(1), 24);
     assert.equal(treeDetailMost(0.45), 16);
     assert.equal(treeDetailMost(0.3), 8);
+});
+
+test("a hold keeps its tree at full detail only while the camera is near enough to see the perch", () => {
+    resetTreeDetail();
+    setTreeDetailResolver((x, y, z) => [beech, oak].filter((tree) => treeHoldsPoint(tree, x, y, z)));
+    holdTreeDetail({}, -5.93, 17.46, -34.23, 10);
+    holdTreeDetail({}, 16, 15, -12, 10);
+    // (Beside the beech's bird, 40 m from the oak's: both. From the island's home view, 190 m off: neither.)
+    assert.deepEqual(treeDetailTrees({x: -5.93, y: 20, z: -40}), [beech, oak]);
+    assert.deepEqual(treeDetailTrees({x: -5.93, y: 20, z: -40}, 30), [beech]);
+    assert.deepEqual(treeDetailTrees({x: 0, y: 150, z: 120}), []);
+    assert.ok(TREE_DETAIL_WITHIN >= 47.5, "as far as a still animal up in a tree is drawn near");
+    // (With no camera, every tree held: the version's own list.)
+    assert.deepEqual(treeDetailTrees(), [beech, oak]);
+    resetTreeDetail();
+});
+
+test("the squares find the same trees as reading every tree, on both sides of the origin and on the squares' edges", () => {
+    const r = ((seed: number) => () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+    })(11);
+    const trees = Array.from({length: 400}, () => ({x: (r() - 0.5) * 400, y: (r() - 0.5) * 20, z: (r() - 0.5) * 400, radius: 0.5 + r() * 14, height: 3 + r() * 30}));
+    // (One wider than the least square: the squares widen to it.)
+    trees.push({x: -48, y: 0, z: 48, radius: 21.3, height: 25});
+    const cells = new TreeCells(trees, 16);
+    assert.equal(cells.cell, Math.ceil(21.3 + 0.5));
+    const brute = (x: number, y: number, z: number) => trees.filter((tree) => treeHoldsPoint(tree, x, y, z));
+    const points: Array<[number, number, number]> = [];
+    for (let i = 0; i < 3000; i++) points.push([(r() - 0.5) * 440, (r() - 0.5) * 20 + r() * 15, (r() - 0.5) * 440]);
+    // (On the squares' edges and corners, and at the origin, either side.)
+    for (const e of [-3, -2, -1, 0, 1, 2, 3]) for (const f of [-2, 0, 2]) points.push([e * cells.cell, 8, f * cells.cell], [e * cells.cell - 1e-9, 8, f * cells.cell + 1e-9], [f * cells.cell, 5, e * cells.cell]);
+    // (Points just inside and just outside a crown's edge, where the square boundary falls between.)
+    for (const tree of trees.slice(0, 60)) {
+        points.push([tree.x + tree.radius + 0.49, tree.y + 1, tree.z], [tree.x - tree.radius - 0.51, tree.y + 1, tree.z], [tree.x, tree.y + 1, tree.z - tree.radius - 0.49]);
+    }
+    let held = 0;
+    for (const [x, y, z] of points) {
+        const want = brute(x, y, z);
+        const got = cells.holding(x, y, z);
+        held += want.length;
+        assert.deepEqual(new Set(got), new Set(want), `at ${x}, ${y}, ${z}`);
+        assert.equal(got.length, want.length);
+    }
+    assert.ok(held > 300, `${held} holds checked`);
+});
+
+test("above the tier's cap, the trees nearest the camera are kept", () => {
+    const camera = {x: 0, y: 10, z: 0};
+    const trees = [40, 5, 22, 13, 31, 2, 18, 9].map((d, i) => ({x: d, y: 0, z: i % 2 ? -1 : 1, radius: 5, height: 20, d}));
+    assert.deepEqual(nearestTrees(trees, camera, 3).map((t) => t.d), [2, 5, 9]);
+    assert.deepEqual(nearestTrees(trees, camera, 8), trees, "at or under the cap: all, untouched");
+    assert.equal(nearestTrees(trees, camera, 0).length, 0);
+    // (The low tier's cap from the island over: the eight nearest of twenty.)
+    const many = Array.from({length: 20}, (_, i) => ({x: 0, y: 0, z: 100 - i * 5, radius: 4, height: 15}));
+    assert.deepEqual(nearestTrees(many, {x: 0, y: 0, z: -10}, treeDetailMost(0.3)).map((t) => t.z), [5, 10, 15, 20, 25, 30, 35, 40]);
 });

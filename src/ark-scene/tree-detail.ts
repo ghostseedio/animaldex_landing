@@ -16,9 +16,17 @@
  *
  * (PERF-WEB's review, 2026-11-28: the trees are sorted again only when a hold's trees change, not whenever a held animal
  * moves: a hold that moves is looked at again at most every `TREE_DETAIL_EVERY` frames, and its trees compared.)
+ *
+ * (The visual check, 2026-11-30: from the island's home view, 190 m off, five crowns were drawn at lod0 instead of their
+ * lighter levels, 3% of the picture. A perched bird in a walk clip along its limb is a mover, and a mover is drawn near
+ * from as far as 260 m so that it walks on its legs. At that distance its perch cannot be seen. A hold now keeps its tree
+ * at full detail only while the camera is within `TREE_DETAIL_WITHIN` of the animal: the distance at which a still animal
+ * is drawn near.)
  */
 
 type Held = {x: number; y: number; z: number; frame: number; at: number; trees: readonly object[]};
+/** A tree as the lookups read it: its foot, its crown's radius and its height (world frame, scaled). */
+type Tree = {x: number; y: number; z: number; radius: number; height: number};
 
 const NONE: readonly object[] = [];
 const held = new Map<object, Held>();
@@ -30,6 +38,12 @@ let chosen: object[] | null = null;
 export const TREE_DETAIL_MOST = 24;
 /** A held animal that has moved on is looked at again at most this often (the seat pass's frames). */
 export const TREE_DETAIL_EVERY = 15;
+/**
+ * A hold keeps its tree at full detail only while the camera is this near the animal (m). This is the farthest a still
+ * animal up in a tree is drawn near (`index.ts`): NEAR_DISTANCE 25 m, plus 20 m for a bird whose rig flies, plus the
+ * 2.5 m hysteresis. Past that, only movers are drawn near (their rigs reach 260 m), and a perch's limb cannot be seen.
+ */
+export const TREE_DETAIL_WITHIN = 50;
 
 /** The most trees kept at full detail on a tier, by its trees' reach (1 high, 0.45 medium, 0.3 low). */
 export function treeDetailMost(reach: number): number {
@@ -101,14 +115,75 @@ export function releaseTreeDetail(frame: number, keep = 240): void {
     });
 }
 
-/** The trees held animals are up in now, each once. */
-export function treeDetailTrees(): readonly object[] {
+/**
+ * The trees held animals are up in now, each once. With the camera: only those of animals within `within` of it
+ * (`TREE_DETAIL_WITHIN`).
+ */
+export function treeDetailTrees(camera: {x: number; y: number; z: number} | null = null, within = TREE_DETAIL_WITHIN): readonly object[] {
+    if (camera) {
+        const set = new Set<object>();
+        const most = within * within;
+        held.forEach((h) => {
+            if (h.trees.length && (h.x - camera.x) ** 2 + (h.y - camera.y) ** 2 + (h.z - camera.z) ** 2 <= most) h.trees.forEach((tree) => set.add(tree));
+        });
+        return Array.from(set);
+    }
     if (!chosen) {
         const set = new Set<object>();
         held.forEach((h) => h.trees.forEach((tree) => set.add(tree)));
         chosen = Array.from(set);
     }
     return chosen;
+}
+
+/** Of `trees`, the `most` nearest the camera (all of them, in their own order, when there are no more than that). */
+export function nearestTrees<T extends {x: number; y: number; z: number}>(trees: readonly T[], camera: {x: number; y: number; z: number}, most: number): readonly T[] {
+    if (trees.length <= most) return trees;
+    const away = (tree: T) => (tree.x - camera.x) ** 2 + (tree.y - camera.y) ** 2 + (tree.z - camera.z) ** 2;
+    return trees
+        .map((tree) => ({tree, d: away(tree)}))
+        .sort((a, b) => a.d - b.d)
+        .slice(0, Math.max(most, 0))
+        .map((it) => it.tree);
+}
+
+const cellKey = (i: number, k: number) => (i + 4096) * 8192 + (k + 4096);
+
+/**
+ * Trees by squares of the ground, to find the trees whose crowns hold a point (`treeHoldsPoint`) without reading every
+ * tree. Each square is at least as wide as the widest crown plus the half metre `treeHoldsPoint` allows, so every tree
+ * that can hold a point stands in the point's square or one of the eight round it. (Squares are numbered within 4,096 of
+ * the origin either way: 65 km at 16 m.)
+ */
+export class TreeCells<T extends Tree> {
+    readonly cell: number;
+    private readonly cells = new Map<number, T[]>();
+
+    constructor(trees: readonly T[], least = 16) {
+        let widest = 0;
+        for (const tree of trees) widest = Math.max(widest, tree.radius + 0.5);
+        this.cell = Math.max(least, Math.ceil(widest));
+        for (const tree of trees) {
+            const key = cellKey(Math.floor(tree.x / this.cell), Math.floor(tree.z / this.cell));
+            const list = this.cells.get(key);
+            if (list) list.push(tree);
+            else this.cells.set(key, [tree]);
+        }
+    }
+
+    /** The trees whose crowns hold the point, from its square and the eight round it. */
+    holding(x: number, y: number, z: number): readonly T[] {
+        let out: T[] | null = null;
+        const i = Math.floor(x / this.cell);
+        const k = Math.floor(z / this.cell);
+        for (let di = -1; di <= 1; di++)
+            for (let dk = -1; dk <= 1; dk++) {
+                const list = this.cells.get(cellKey(i + di, k + dk));
+                if (!list) continue;
+                for (const tree of list) if (treeHoldsPoint(tree, x, y, z)) (out ??= []).push(tree);
+            }
+        return out ?? (NONE as readonly T[]);
+    }
 }
 
 /** Changes whenever the trees held animals are in change: the levels are sorted again then. */
@@ -120,7 +195,7 @@ export function treeDetailVersion(): number {
  * Whether a tree (its foot, its crown's radius and its height, world frame, scaled) holds a point up in it: over half a
  * metre above its foot (the trunk's foot is on every level) and inside its crown's cylinder.
  */
-export function treeHoldsPoint(tree: {x: number; y: number; z: number; radius: number; height: number}, x: number, y: number, z: number): boolean {
+export function treeHoldsPoint(tree: Tree, x: number, y: number, z: number): boolean {
     if (y < tree.y + 0.5 || y > tree.y + tree.height + 0.5) return false;
     return Math.hypot(x - tree.x, z - tree.z) <= tree.radius + 0.5;
 }
