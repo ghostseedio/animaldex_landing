@@ -123,6 +123,7 @@ import {mapHabitatAt, onSchedule, scheduleRoost} from "@/ark-scene/map/place";
 import {ArkPost, arkCpuScoreMs, lowerTier, tierFor, tierTrialFailed, tierTrialOn, tierTrialState, type QualityTier} from "@/ark-scene/post";
 import {ArkPerf, arkPerfAsked} from "@/ark-scene/runtime/perf";
 import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
+import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
 import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, viewReachPull, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
 import {easeLift, tinyLift} from "@/ark-scene/tiny-lift";
@@ -2039,9 +2040,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     };
     const REST_STEP = 300;
     const restingMemo = new Map<string, boolean>();
-    let restingWarm: {step: number; queue: string[]} | null = null;
+    let restingWarm: {step: number; layout: QualityTier; queue: string[]} | null = null;
     /** The last rotation's question (setSnapshot's `runtime.outside` arguments), for the warm-up's list. */
-    let lastRotation: {snapshot: ArkSnapshot; candidates: Array<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>; live: ReadonlySet<string>; pins: ReadonlySet<string>; lite: boolean} | null = null;
+    // (PERF-WEB FRAME-1: `low`, whether it was laid out with the low tier's caps on pins: the walked dogs', the kept animals'.)
+    let lastRotation: {snapshot: ArkSnapshot; candidates: Array<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>; live: ReadonlySet<string>; pins: ReadonlySet<string>; lite: boolean; low: boolean} | null = null;
+    /** PERF-WEB FRAME-1: a new live budget's relayout waiting for its resting answers (`runtime/relayout-wait.ts`). */
+    const relayoutWait = new ArkRelayoutWait();
+    /** PERF-WEB FRAME-1: a drop for memory lays the new budget out at the next frame, as before (fewer drawn one by one now). */
+    let relayoutNow = false;
     /** The warm-up's asks owed (fractional, spread over the step's frames). */
     let restingCredit = 0;
     let warmIds: {snapshot: ArkSnapshot; byId: Map<string, ArkAnimal>; scheds: Map<string, Sched | null>; worlds: [unknown, unknown]} | null = null;
@@ -2057,11 +2063,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // remembered per step, asked sooner and fewer a frame: about one every other frame.)
         const ahead = next * REST_STEP - seconds;
         if (ahead > REST_STEP - 10) return;
-        if (!restingWarm || restingWarm.step !== next) {
-            for (const key of Array.from(restingMemo.keys())) if (!key.endsWith(`|${next - 1}`)) restingMemo.delete(key);
+        // (PERF-WEB FRAME-1: live, the list is the budget's now, made again when the budget changes, a tier drop or the
+        // lighter view, as well as at a new step: it was the budget's of the step's start, and the next step laid out at
+        // another. A recording keeps the step's list, as before.)
+        const layout: QualityTier = liteOn() ? "low" : tier;
+        if (!restingWarm || restingWarm.step !== next || (restingWarm.layout !== layout && !options.recording)) {
+            // (Only a new step lets the answers of the steps before go: the next step's worked out so far are kept.)
+            if (!restingWarm || restingWarm.step !== next) for (const key of Array.from(restingMemo.keys())) if (!key.endsWith(`|${next - 1}`)) restingMemo.delete(key);
             // (Mobile performance lane: only what the next step's rotation will ask, a few hundred, not every animal aboard.)
             const rotation = lastRotation && lastRotation.snapshot === current ? lastRotation : null;
-            restingWarm = {step: next, queue: rotation ? runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, rotation.lite, next * REST_STEP, (id) => restingMemo.get(`${id}|${next}`)) : current.animals.map((animal) => animal.id)};
+            restingWarm = {step: next, layout, queue: rotation ? runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, options.recording ? rotation.lite : liteOn(), next * REST_STEP, (id) => restingMemo.get(`${id}|${next}`)) : current.animals.map((animal) => animal.id)};
         }
         const ask = restingForStep(current, placedAll, next);
         if (!ask) return;
@@ -3410,6 +3421,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         }
         return out;
     };
+    /**
+     * The low tier's caps on pins (the walked dogs, the kept animals brought out near a zoo enclosure), or the higher
+     * tiers'. PERF-WEB FRAME-1: they go with the layout drawn, so while a new budget's relayout waits for its resting
+     * answers (`relayoutHeld`) they stay the ones it was laid out with: a cap changing with the tier laid the snapshot out
+     * at once, cold. (A recording: the tier's own, as before.)
+     */
+    const lowPins = () => (!options.recording && lastRotation && runtime.rotationDue(liteOn()) && !runtime.rotationStepDue() ? lastRotation.low : liteOn() || tier === "low");
     const stepNearKept = (now: number) => {
         if (now - nearKeptAt < 1) return;
         nearKeptAt = now;
@@ -3427,7 +3445,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (!nearKeptDue(nearKeptFrom, target.x, target.z) && nearKeptClose === view < NEAR_KEPT_VIEW) return;
         nearKeptFrom = {x: target.x, z: target.z};
         nearKeptClose = view < NEAR_KEPT_VIEW;
-        const ids = keptToBringOut(keptAround(), target.x, target.z, view, liteOn() || tier === "low" ? NEAR_ZOO_MAX_LOW : NEAR_ZOO_MAX);
+        const ids = keptToBringOut(keptAround(), target.x, target.z, view, lowPins() ? NEAR_ZOO_MAX_LOW : NEAR_ZOO_MAX);
         if (sameIds(ids, nearKept)) return;
         nearKept = ids;
         setSnapshot(current, false);
@@ -3458,7 +3476,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const walked = townHumans.dogs;
         if (now - walkPinsAt >= 1) {
             walkPinsAt = now;
-            const cap = liteOn() || tier === "low" ? 6 : 12;
+            const cap = lowPins() ? 6 : 12;
             const target = controls.target;
             let ids = walked.map((d) => d.id);
             const moved = !walkPinsFrom || Math.hypot(target.x - walkPinsFrom.x, target.z - walkPinsFrom.z) >= 8;
@@ -3628,13 +3646,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // vivaria and houses are always out: an empty tank in a lit window reads as a bug, not as rest. They cost no
         // schedule. On the low tier and the lighter view they take their turn in the budget like everyone.)
         const livePins = isl && !liteOn() && tier !== "low" ? new Set([...Array.from(pins), ...snapshot.animals.filter((animal) => isl.has(animal) && isl.held(animal.id)).map((animal) => animal.id)]) : pins;
+        // (PERF-WEB FRAME-1: laid out at the budget now, whoever asked: a new budget's relayout waits no longer.)
+        relayoutWait.clear();
+        relayoutNow = false;
         const outside = runtime.outside(candidates, representatives.live, livePins, liteOn(), restingFor(snapshot, places));
         // ARK-JUNGLE: a carried young rests with its mother: never drawn alone while she is out of sight.
         const bornById = new Map(snapshot.animals.filter((animal) => animal.origin === "born").map((animal) => [animal.id, animal]));
         if (bornById.size) keepCarriedWithMothers(outside, (id) => (bornById.has(id) ? liveliness.carriedBy(bornById.get(id)!) : null));
         // (For the resting warm-up: what the next step's rotation will be asked about, `runtime.restingAsks`.)
         // (Kept by the read, not the roster: the warm-up asks only what the rotation will, with a cast too.)
-        lastRotation = {snapshot: base, candidates, live: representatives.live, pins: livePins, lite: liteOn()};
+        lastRotation = {snapshot: base, candidates, live: representatives.live, pins: livePins, lite: liteOn(), low: liteOn() || tier === "low"};
         // (Lane TB, decision 255: the town's kept animals the budget rests, as figures where they live.)
         buildRestingGroups(isl ? snapshot.animals.filter((animal) => isl.has(animal) && (animal.area === "house" || animal.area === "farm" || animal.area === "zoo") && representatives.live.has(animal.id) && !outside.has(animal.id)) : [], places);
         const next: Entry[] = [];
@@ -12055,6 +12076,32 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         return settledYet;
     };
     const measured: number[] = [];
+    /** PERF-WEB FRAME-1: frames drawn before this (ms) are not judged by the tier checks (a relayout waited in them). */
+    let tierJudgedFrom = 0;
+    /**
+     * PERF-WEB FRAME-1 (`runtime/relayout-wait.ts`): whether the rotation's relayout for a new live budget (a tier drop,
+     * the lighter view) waits this frame, its resting answers for this step asked meanwhile. Only live and once the start
+     * is over, with both behaviour worlds built and the spacing applied (the wiring the answers are asked with is then the
+     * relayout's own), and never for a new step (the warm-up asked that step's answers ahead, for the budget now).
+     */
+    const relayoutHeld = (startedAt: number) => {
+        if (relayoutNow || options.recording || !settledYet || !world || townBuild || spacing || !scheduleOn || runtime.rotationStepDue()) return false;
+        const rotation = lastRotation && lastRotation.snapshot === current ? lastRotation : null;
+        const step = Math.floor(worldMs() / 1000 / REST_STEP);
+        const ask = rotation ? restingForStep(current, placedAll, step) : null;
+        if (!rotation || !ask) return false;
+        // (Nothing is asked while the reader steers, as the warm-up's spread: a held frame in a drag or a wheel's zoom.)
+        const steering = Boolean(flight) || pointers > 0 || startedAt / 1000 - lastTouch < RELAYOUT_INPUT_GRACE_S;
+        const frameS = lastDrawn ? Math.min((startedAt - lastDrawn) / 1000, 1) : 0;
+        const layout: QualityTier = liteOn() ? "low" : tier;
+        // (Rule E's questions first, then the budget's: exactly what the relayout will ask, `arkRestingAsks` zonesFirst. One
+        // asked and still not known has no place: `restingFor` answers it "not resting", so the next round takes it so.)
+        const known = (tried: ReadonlySet<string>) => (id: string) => restingMemo.get(`${id}|${step}`) ?? (tried.has(id) ? false : undefined);
+        const held = relayoutWait.step(`${step}|${layout}`, steering, frameS, {asks: (tried) => runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, liteOn(), step * REST_STEP, known(tried), true), ask}, () => performance.now());
+        // (Its frames draw the layout before, its answers being asked: neither tier check judges them.)
+        if (held) tierJudgedFrom = performance.now() + RELAYOUT_JUDGE_AFTER_MS;
+        return held;
+    };
 
     const frame = (stamp?: number) => {
         if (disposed) return;
@@ -12184,7 +12231,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         stepMealTraces();
         // Runtime: the resting rotation moved on (every 5 minutes on the shared clock): who is outside, again.
         perf.lap("scenery");
-        if (!replay && runtime.rotationDue(liteOn())) setSnapshot(current, true);
+        // (PERF-WEB FRAME-1: a new budget's relayout within the step waits for its resting answers, `relayoutHeld`.)
+        if (!replay && runtime.rotationDue(liteOn()) && !relayoutHeld(startedAt)) setSnapshot(current, true);
         else prewarmResting();
         perf.lap("resting");
         updateInstances(elapsed);
@@ -12335,7 +12383,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     resize();
                 }
             }
-            if (interval < 2000 && pacer) {
+            if (interval < 2000 && pacer && startedAt < tierJudgedFrom) {
+                // (PERF-WEB FRAME-1: a new budget's relayout waited in these frames, the layout before drawn and its
+                // answers asked: the pacing starts its measuring over after it.)
+                pacer.resume(startedAt / 1000);
+            } else if (interval < 2000 && pacer) {
                 // A touch device: the pacing (runtime/pace.ts) instead of the tier check. A tier pinned for measuring
                 // (`__arkQuality`) is never dropped; the start (the world being built, the first models) never judged for a drop.
                 const decision = pacer.step(startedAt / 1000, interval, spent, runtime.drawsFull(), !forced && paceSettled(startedAt / 1000));
@@ -12365,6 +12417,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     measureFrom = performance.now() + 1500;
                     runtime.busyFor(4);
                 }
+                // (PERF-WEB FRAME-1: frames a new budget's relayout waited in say nothing of the new tier: measured again after.)
+                if (startedAt < tierJudgedFrom && measureFrom) {
+                    measureFrom = Math.max(measureFrom, tierJudgedFrom);
+                    measured.length = 0;
+                }
                 if (!forced && tier !== "low" && measureFrom && startedAt > measureFrom && runtime.uncapped()) {
                     measured.push(interval);
                     if (startedAt - measureFrom > 2000) {
@@ -12386,6 +12443,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             if (!forced && tier !== "low") {
                 tierTrialFailed("memory");
                 applyTier(lowerTier(tier));
+                relayoutNow = true;
             }
         }
         lastDrawn = startedAt;
