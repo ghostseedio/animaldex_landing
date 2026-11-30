@@ -7,21 +7,23 @@
  *   ARK_CONTROL_DEV=1 npx tsx ark-control/server.mts          (development: memory store, GET /dev/ticket)
  *
  * It fails closed (config.ts): outside development it will not start without the ticket key, the database (the
- * `ark_live` LOGIN role through the pooler), engine-live's URL and key, a byte meter file it can write, and an atlas for
- * every island it serves. There is no memory fallback.
+ * `ark_live` LOGIN role through the pooler, its certificate verified), engine-live's URL and key, a byte meter file it can
+ * read and write, an explicit real-IP setting, and an atlas for every island it serves. There is no memory fallback.
  *
  * Environment (secrets are read once and never logged):
  *   ARK_CONTROL_HOST, ARK_CONTROL_PORT     where it listens (default 127.0.0.1:8787; nginx proxies /live/v1/live to it)
  *   ARK_LIVE_TICKET_KEY                    base64 HMAC key shared with the database (contract §2)
  *   ARK_CONTROL_DATABASE_URL               postgres://ark_live.<ref>:<password>@<pooler>:6543/postgres
- *   ARK_CONTROL_DATABASE_CA                optional: a PEM file to verify the pooler's certificate with
+ *   ARK_CONTROL_DATABASE_CA                a PEM file to verify the pooler's certificate with (required outside development)
  *   ARK_CONTROL_DATABASE_POOL              connections (default 4; M1's role allows 12)
  *   ARK_ENGINE_LIVE_URL, ARK_ENGINE_LIVE_KEY, ARK_ENGINE_LIVE_KEY_ID   engine-live (live-intents §2)
  *   ARK_CONTROL_ATLAS_DIR                  where `atlas-<island>.bin` are (lane PC-LIVE-TERRAIN's bake; default ark-control/atlas)
  *   ARK_CONTROL_ISLANDS                    the rooms (default wild,town)
  *   ARK_CONTROL_ORIGINS                    allowed Origins (default https://animaldex.app,https://www.animaldex.app)
- *   ARK_CONTROL_MAX_SOCKETS (300), ARK_CONTROL_PER_IP (12), ARK_CONTROL_TRUST_REAL_IP (0: the per-address cap is off
- *                                          until nginx restores the real IP from CF-Connecting-IP into X-Real-IP)
+ *   ARK_CONTROL_MAX_SOCKETS (300), ARK_CONTROL_PER_IP (12)
+ *   ARK_CONTROL_TRUST_REAL_IP              required outside development: 1 once nginx restores the real IP from
+ *                                          CF-Connecting-IP into X-Real-IP (the per-address cap is on, and an upgrade
+ *                                          without X-Real-IP is refused 400), or 0 (no per-address cap; said at startup)
  *   ARK_CONTROL_STATS_TOKEN                /stats answers only `Authorization: Bearer <token>` (absent: /stats is off)
  *   ARK_CONTROL_METER_FILE                 where the month's byte count is kept (default /var/lib/ark-control/meter.json)
  *   ARK_CONTROL_EGRESS_CAP_USD (25), ARK_CONTROL_EGRESS_USD_PER_GIB (0.19)
@@ -46,6 +48,7 @@ import {MemoryStore} from "@/ark-control/memory-store";
 import {noEngine, type EngineClient} from "@/ark-control/engine";
 import {Atlas, type Terrain} from "@/ark-control/terrain";
 import {configureIsland, type IslandId} from "@/ark-control/islands";
+import {abilitiesOf} from "@/ark-control/species";
 
 declare const __ARK_CONTROL_STAMP__: string | undefined;
 
@@ -59,6 +62,7 @@ const read = readConfig(process.env, process.cwd());
 if (!read.ok) fail(read.error);
 const config = read.ok ? read.config : (null as never);
 const STAMP = config.stamp || (typeof __ARK_CONTROL_STAMP__ === "string" ? __ARK_CONTROL_STAMP__ : "dev");
+for (const warning of config.warnings) log(`warning: ${warning}`);
 
 let ticketKey = config.ticketKey ?? "";
 if (!ticketKey) {
@@ -76,7 +80,7 @@ if (config.database) {
     const caFile = config.database.caFile;
     if (caFile && !existsSync(caFile)) fail("ARK_CONTROL_DATABASE_CA names no file");
     const ca = caFile ? readFileSync(caFile, "utf8") : undefined;
-    if (config.database.tls && !ca) log("store: TLS required; the pooler's certificate is not verified (set ARK_CONTROL_DATABASE_CA)");
+    if (config.database.tls && !ca) log("development: store TLS without verifying the pooler's certificate (no ARK_CONTROL_DATABASE_CA)");
     const client = pgQuery({url: config.database.url, ca, tls: config.database.tls, max: config.database.pool});
     pg = new PgStore(client.query, log);
     store = pg;
@@ -99,8 +103,16 @@ if (config.engine) {
     }
     engine = http as HttpEngine;
 } else if (config.devEngine === "accept") {
-    log("development: session checks pass; every act is refused not_now (no outcome is made up)");
-    engine = {...noEngine, sessionCheck: async () => ({ok: true, until: 0, hunter: null, court: false, moves: []})};
+    log("development: session checks pass for the memory store's animals; every act is refused not_now (no outcome is made up)");
+    // (The check answers the animal's facts, as engine-live must (decision 548), from the memory store's own animal.)
+    engine = {
+        ...noEngine,
+        sessionCheck: async (r) => {
+            const a = memory?.animals.get(r.animalId);
+            if (!a) return {ok: false, code: "not_now"};
+            return {ok: true, until: 0, move: abilitiesOf(a.slug).move, slug: a.slug, zone: a.zone, area: a.area, enclosure: a.enclosure, hunter: null, court: false, moves: []};
+        }
+    };
 } else {
     log("development: no engine-live (every start is refused not_now)");
 }
@@ -108,6 +120,7 @@ if (config.engine) {
 // MARK: The byte meter (decisions 531, 532)
 
 const meter = new EgressMeter({capUsd: config.capUsd, usdPerGib: config.usdPerGib, file: config.meterFile, log});
+if (meter.loadError && !config.dev) fail(`the byte meter's kept count is unreadable (${meter.loadError}); fix or move the file, never zero it`);
 if (config.meterFile && !config.dev && !meter.canKeep()) fail(`the byte meter cannot keep its count in ${config.meterFile} (mount a writable directory)`);
 
 // MARK: Rooms
@@ -122,20 +135,25 @@ function loadTerrain(island: IslandId): Terrain {
     return atlas;
 }
 
+// MARK: Health probes (engine-live's /health and its RELEASE, for the behaviour put; the store's round trip), every 30 s
+
+let engineOk = !http;
+let storeOk = !pg;
+let engineRelease: string | null = null;
+async function probe(): Promise<void> {
+    if (http) {
+        const h = await http.health();
+        engineOk = h.ok;
+        if (h.release) engineRelease = h.release;
+    }
+    if (pg) storeOk = await pg.ping();
+}
+
 const epochBase = Date.now();
 const userSessions = new Map<string, {island: IslandId; sessionId: string}>();
 const rooms = new Map<IslandId, Room>();
 for (const island of config.islands) {
-    rooms.set(island, new Room({island, terrain: loadTerrain(island), ticketKey, store, engine, now: Date.now, epochBase, userSessions, watcherHz: config.watcherHz, log}));
-}
-
-// MARK: Health probes (engine-live's /health; the store's round trip), every 30 s
-
-let engineOk = !http;
-let storeOk = !pg;
-async function probe(): Promise<void> {
-    if (http) engineOk = (await http.health()).ok;
-    if (pg) storeOk = await pg.ping();
+    rooms.set(island, new Room({island, terrain: loadTerrain(island), ticketKey, store, engine, now: Date.now, epochBase, userSessions, watcherHz: config.watcherHz, release: () => engineRelease, log}));
 }
 
 const app = new ControlApp({

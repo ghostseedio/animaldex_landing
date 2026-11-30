@@ -26,6 +26,7 @@ import {
     parseClientText,
     PROTOCOL_VERSION,
     unwrapMs,
+    type Behaviour,
     type ClientAct,
     type ClientKind,
     type Clip,
@@ -33,6 +34,7 @@ import {
     type CorrectionReason,
     type Mode,
     type NarrateRecipe,
+    type PageReleaseReason,
     type RefusalCode,
     type ReleaseReason,
     type ServerAct,
@@ -43,14 +45,14 @@ import {
     type VoidReason,
     type WirePose
 } from "@/ark-control/protocol";
-import {verifyTicket} from "@/ark-control/ticket";
+import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import type {Terrain} from "@/ark-control/terrain";
 import {cellAllows, type AnimalFacts} from "@/ark-control/rules";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
-import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
-import type {EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
+import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, LOCK_TTL_S, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
+import type {CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
 import {AreaTracker, chooseArea, type Spot} from "@/ark-control/aoi";
 import {CONTACT_HOLD_MS, inContact, penAttested, PoseTrail} from "@/ark-control/contact";
 import {ZONE_SITES} from "@/ark-scene/world";
@@ -105,16 +107,24 @@ export type SessionStats = {distance_m: number; max_speed: number; rejections: n
 /** `ark_live_end_v1`'s reasons: every release reason but `lost`, which only the database sets (a lock past its expiry). */
 export type EndReason = Exclude<ReleaseReason, "lost">;
 
-/** M1's three calls (role `ark_live`). */
+/** M2's behaviour put's answer (`ark_live_behaviour_v1`): recorded, or why not (`cooling_down`: one of each kind a minute). */
+export type BehaviourResult = {ok: true} | {ok: false; reason: string};
+
+/** M1's three calls (role `ark_live`), and M2's behaviour put. */
 export interface Store {
     start(args: {nonce: string; sessionId: string; userId: string; animalId: string; island: IslandId; client: ClientKind | null; appVersion: string | null; move: string | null}): Promise<StartResult>;
     heartbeat(beats: Beat[]): Promise<HeartbeatResult>;
     end(sessionId: string, reason: EndReason, stats: SessionStats): Promise<void>;
+    /**
+     * M2's `ark_live_behaviour_v1` (decision 538; rule book §10.3): records a behaviour act for a live session that holds
+     * its lock, with the RELEASE engine-live last reported. Absent or failing (M2 not applied yet), nothing is recorded.
+     */
+    behaviour?(sessionId: string, behaviour: Behaviour, release: string): Promise<BehaviourResult>;
 }
 
 /** A home disc (island metres). */
 export type HomeDisc = {x: number; z: number; r: number};
-export type HomeLookup = (facts: AnimalFacts, a: Abilities, animal: StoreAnimal) => HomeDisc;
+export type HomeLookup = (facts: AnimalFacts, a: Abilities) => HomeDisc;
 
 export type RoomOptions = {
     island: IslandId;
@@ -132,6 +142,16 @@ export type RoomOptions = {
     arkDay?: (nowMs: number) => number;
     /** A watcher's snapshot rate cap (Hz; lane PC-LIVE-SERVER's scope says 5). Absent: its tier's rate (contract §6.5). */
     watcherHz?: number;
+    /** The room's cap on controlled animals (contract §6.5: `MAX_CONTROLLERS_PER_ROOM`; tests set others). */
+    maxControllers?: number;
+    /**
+     * PvP (rule book §8; the `player_pvp` switch): whether a strike at a controlled animal may lock on and warn its player.
+     * Off (the default) until ark-control has a source for that switch: every such strike is then refused `not_now`, with
+     * no hold and no `threat` (contract §6.3: PvP is `not_now` until built).
+     */
+    pvp?: boolean;
+    /** engine-live's RELEASE as last read from its `/health` (live-intents §3.2), for the behaviour put. Absent: none. */
+    release?: () => string | null;
     log?: (line: string) => void;
 };
 
@@ -152,6 +172,12 @@ export const ACT_TIMEOUT_MS = ENGINE_DEADLINE_MS + ANSWER_MARGIN_MS;
 export const STRIKE_CLIP_MS = 2_000;
 /** One narration relay per session this often; more are dropped quietly (they have no engine effect). */
 export const NARRATE_COOLDOWN_MS = 3_000;
+/** `ark_live_heartbeat_v1` takes at most this many beats a call (M1 raises past it): more sessions go in more calls. */
+export const HEARTBEAT_BATCH = 200;
+/** M2's behaviour put records one act of each kind per session a real minute (rule book §10.3): the room asks no more often. */
+export const BEHAVIOUR_EVERY_MS = 60_000;
+/** After a behaviour put fails (M2 not applied yet, say), presses are answered `not_now` this long without asking again. */
+const BEHAVIOUR_RETRY_MS = 60_000;
 /** The session check's allowance (live-intents §3.3: at most `sessionMin`). */
 const CHECK_MINUTES = SESSION_LIMIT_S / 60;
 const ACT_CLIPS: ReadonlySet<Clip> = new Set<Clip>(["strike", "plunge"]);
@@ -227,6 +253,15 @@ export type Session = {
     narrateAt: number;
     lastMeterAt: number;
     flags: number;
+    /**
+     * When the lock was last known extended: the start's call, then the send of each heartbeat whose answer lists this
+     * session as live. Past `LOCK_TTL_S` the lock may have expired in the database, so control ends `lost` (`tick`).
+     */
+    lastBeatOkAt: number;
+    /** Its kind for PvP's lock-on (the session check's `kind`, else M1's kind, else its species), or null. */
+    kind: string | null;
+    /** When each behaviour act was last put (M2 records one of each kind a minute). */
+    behaviourAt: Partial<Record<Behaviour, number>>;
 };
 
 const randomToken = (): string => {
@@ -285,11 +320,19 @@ export class Room {
     private readonly offers = new Map<string, Offer>();
     /** Recent acts' animals (by act id), so a void reaches the area that saw the outcome. */
     private readonly actAnimals = new Map<string, {hunter: string; prey: string | null; at: number}>();
+    /** Starts not yet settled, by their session id: each holds its person, its animal and a room slot (decision 544). */
+    private readonly pending = new Map<string, {user: string; animal: string}>();
+    private readonly maxControllers: number;
+    /** A heartbeat round is out: at most one per room, its calls one after another. */
+    private beating = false;
+    /** Until then a behaviour press is answered `not_now` without a put (the last one failed). */
+    private behaviourDownUntil = 0;
 
     constructor(private readonly o: RoomOptions) {
         this.island = o.island;
         this.unit = ISLANDS[o.island].unit;
         this.userSessions = o.userSessions ?? new Map();
+        this.maxControllers = o.maxControllers ?? MAX_CONTROLLERS_PER_ROOM;
     }
 
     // MARK: Clients
@@ -319,6 +362,13 @@ export class Room {
 
     clientCount(): number {
         return this.clients.size;
+    }
+
+    /** End a socket's session at once, with this reason (the app's silence drop, just before it closes the socket). */
+    async releaseClient(clientId: number, reason: EndReason): Promise<void> {
+        const client = this.clients.get(clientId);
+        const s = client?.sessionId ? this.sessions.get(client.sessionId) : null;
+        if (s && s.clientId === clientId) await this.release(s, reason);
     }
 
     sessionCount(): number {
@@ -537,7 +587,7 @@ export class Room {
             }
             case "release": {
                 const s = client.sessionId ? this.sessions.get(client.sessionId) : null;
-                if (s && s.clientId === client.id) await this.release(s, "player");
+                if (s && s.clientId === client.id) await this.release(s, pageReleaseReason(m.reason));
                 return;
             }
             case "act":
@@ -559,18 +609,62 @@ export class Room {
         return {requestId: uuid(), userId, animalId, island: this.island};
     }
 
+    /**
+     * A control frame (rule book §6.3; decisions 544, 546 and 548). Every refusal comes BEFORE M1's start, so a refused
+     * start opens no session and spends no ticket: the ticket, then the room's own checks (one animal per person, one
+     * controller per animal, the room's cap), then engine-live's session check, whose answer carries the animal's facts,
+     * then the sessile gate (the mover class and the core's `controllable`; decision 440's creeper limpets pass) and the
+     * start pose on those facts. Only then `ark_live_start_v1`, with the mover class as `p_move`.
+     *
+     * From the frame until the start settles the socket is marked (`starting`, set before the first await, so a second
+     * frame is refused at once), and the person (in every room of this process), the animal and a room slot are held
+     * (`pending`), so neither a second socket nor a crowd of starts slips past a check made before an await.
+     */
     private async startControl(client: Client, ticketText: string, start: StartPose): Promise<void> {
         if (client.starting || client.sessionId) return this.deny(client, "other_animal");
-        const now = this.o.now();
-        const check = await verifyTicket(ticketText, this.o.ticketKey, Math.floor(now / 1000));
-        if (!check.ok) return this.deny(client, check.reason);
-        const ticket = check.ticket;
-        if (ticket.island !== this.island) return this.deny(client, "wrong_island");
-        if (!this.limiter.allow(ticket.user, now)) return this.deny(client, "rate");
-        if (this.userSessions.has(ticket.user)) return this.deny(client, "other_animal");
-        if (this.byAnimal.has(ticket.animal)) return this.deny(client, "busy");
-        if (this.sessions.size >= MAX_CONTROLLERS_PER_ROOM) return this.deny(client, "full");
         client.starting = true;
+        let held: string | null = null;
+        try {
+            const now = this.o.now();
+            const check = await verifyTicket(ticketText, this.o.ticketKey, Math.floor(now / 1000));
+            if (!check.ok) return this.deny(client, check.reason);
+            const ticket = check.ticket;
+            if (ticket.island !== this.island) return this.deny(client, "wrong_island");
+            if (!this.limiter.allow(ticket.user, now)) return this.deny(client, "rate");
+            if (this.userSessions.has(ticket.user)) return this.deny(client, "other_animal");
+            if (this.byAnimal.has(ticket.animal) || this.isPending(ticket.animal)) return this.deny(client, "busy");
+            if (this.sessions.size + this.pending.size >= this.maxControllers) return this.deny(client, "full");
+            const sessionId = uuid();
+            held = sessionId;
+            this.pending.set(sessionId, {user: ticket.user, animal: ticket.animal});
+            this.userSessions.set(ticket.user, {island: this.island, sessionId});
+            await this.openSession(client, ticket, sessionId, start);
+        } finally {
+            client.starting = false;
+            if (held) this.letGo(held);
+        }
+    }
+
+    private isPending(animalId: string): boolean {
+        for (const p of Array.from(this.pending.values())) if (p.animal === animalId) return true;
+        return false;
+    }
+
+    /** A start settled: its hold on the person, the animal and the slot ends (a session it opened holds them itself). */
+    private letGo(sessionId: string): void {
+        const p = this.pending.get(sessionId);
+        if (!p) return;
+        this.pending.delete(sessionId);
+        if (!this.sessions.has(sessionId) && this.userSessions.get(p.user)?.sessionId === sessionId) this.userSessions.delete(p.user);
+    }
+
+    /** The animal's facts for the rules, as the session check answers them (decision 548). */
+    private factsOf(animalId: string, c: CheckFacts): AnimalFacts {
+        return {id: animalId, slug: c.slug, zone: c.zone, area: c.area, enclosure: c.enclosure, pen: c.enclosure ? this.o.terrain.penOf?.(c.enclosure) ?? null : null};
+    }
+
+    /** The rest of a start (`startControl`), with its person, animal and slot held. */
+    private async openSession(client: Client, ticket: Ticket, sessionId: string, start: StartPose): Promise<void> {
         // engine-live first (rule book §6.3): a watch-only animal, a death inside the session, the edge ticking or a switch off.
         let engineCheck: SessionCheck | EngineRefusal;
         try {
@@ -579,21 +673,25 @@ export class Room {
             this.o.log?.(`session-check failed: ${(error as Error).message}`);
             engineCheck = {ok: false, code: "not_now"};
         }
-        if (!engineCheck.ok) {
-            client.starting = false;
-            return this.deny(client, "not_now");
-        }
-        const sessionId = uuid();
+        if (!engineCheck.ok) return this.deny(client, "not_now");
+        // The sessile gate (decision 546): the mover class M1 is told, and the core's own `controllable`.
+        if (engineCheck.move === "sessile" || !controllable(engineCheck.slug)) return this.deny(client, "sessile");
+        const a = abilitiesOf(engineCheck.slug);
+        const facts = this.factsOf(ticket.animal, engineCheck);
+        const startPose = this.plausibleStart(start, a, facts, (this.o.homeOf ?? defaultHomeOf)(facts, a));
+        if (!startPose) return this.deny(client, "start_pose");
+        // A socket gone meanwhile starts nothing (its ticket stays unspent). The cap again, after the awaits (the holds keep
+        // it, so this only guards a path that forgets one).
+        if (!this.clients.has(client.id)) return;
+        if (this.sessions.size >= this.maxControllers) return this.deny(client, "full");
+        const calledAt = this.o.now();
         let result: StartResult;
         try {
-            // (`move`, the mover class, is unknown here: the ticket names no species. A sessile animal is ended below.)
-            result = await this.o.store.start({nonce: ticket.nonce, sessionId, userId: ticket.user, animalId: ticket.animal, island: this.island, client: client.client, appVersion: client.appVersion, move: null});
+            result = await this.o.store.start({nonce: ticket.nonce, sessionId, userId: ticket.user, animalId: ticket.animal, island: this.island, client: client.client, appVersion: client.appVersion, move: engineCheck.move});
         } catch (error) {
-            client.starting = false;
             this.o.log?.(`store.start failed: ${(error as Error).message}`);
             return this.deny(client, "store");
         }
-        client.starting = false;
         if (!this.clients.has(client.id)) {
             if (result.ok) await this.endQuietly(sessionId, "disconnect");
             return;
@@ -605,24 +703,15 @@ export class Room {
             this.o.log?.(`start refused with a reason the wire does not carry: ${String(result.reason).slice(0, 40)}`);
             return this.deny(client, "off");
         }
-        // (Re-checked after the awaits: another start may have won meanwhile.)
-        if (this.userSessions.has(ticket.user) || this.byAnimal.has(ticket.animal)) {
-            await this.endQuietly(sessionId, "replaced");
-            return this.deny(client, "busy");
-        }
         const animal = result.animal;
-        if (!controllable(animal.slug)) {
-            await this.endQuietly(sessionId, "player");
-            return this.deny(client, "sessile");
+        // M1 answers the animal as it is now. One that changed between the check and the start (carried into a pen, a new
+        // zone) was checked on facts that no longer hold: that session ends `moved` at once, and the page may ask again.
+        if (animal.id !== ticket.animal || animal.slug !== facts.slug || animal.zone !== facts.zone || (animal.area ?? null) !== facts.area || (animal.enclosure ?? null) !== facts.enclosure) {
+            this.o.log?.("start: the animal changed between the session check and the start (ended moved)");
+            await this.endQuietly(sessionId, "moved");
+            return this.deny(client, "moved");
         }
-        const a = abilitiesOf(animal.slug);
-        const facts: AnimalFacts = {id: animal.id, slug: animal.slug, zone: animal.zone, area: animal.area, enclosure: animal.enclosure ?? null, pen: animal.enclosure ? this.o.terrain.penOf?.(animal.enclosure) ?? null : null};
-        const homeDisc = (this.o.homeOf ?? defaultHomeOf)(facts, a, animal);
-        const startPose = this.plausibleStart(start, a, facts, homeDisc);
-        if (!startPose) {
-            await this.endQuietly(sessionId, "player");
-            return this.deny(client, "start_pose");
-        }
+        const now = this.o.now();
         const idx = this.freeIdx.pop() ?? this.nextIdx++;
         const s: Session = {
             id: sessionId,
@@ -652,7 +741,10 @@ export class Room {
             plainClip: "idle",
             narrateAt: 0,
             lastMeterAt: 0,
-            flags: 0
+            flags: 0,
+            lastBeatOkAt: calledAt,
+            kind: engineCheck.kind ?? animal.kind_species_profile_id ?? animal.species_profile_id ?? null,
+            behaviourAt: {}
         };
         this.sessions.set(s.id, s);
         this.byAnimal.set(s.animalId, s.id);
@@ -696,7 +788,7 @@ export class Room {
         return {x: start.x, y, z: start.z, yaw: start.yaw, pitch: 0, roll: 0, mode, clip: "idle", speed: 0};
     }
 
-    /** End a session the room never ran (a start that lost a race, a sessile animal, a bad start pose). */
+    /** End a session the room never ran (its socket gone during the start, or its animal changed meanwhile). */
     private async endQuietly(sessionId: string, reason: EndReason): Promise<void> {
         try {
             await this.o.store.end(sessionId, reason, {distance_m: 0, max_speed: 0, rejections: 0});
@@ -767,6 +859,7 @@ export class Room {
         if (m.seq <= s.lastSeq) return;
         s.lastSeq = m.seq;
         if (m.act === "narrate") return this.narrate(s, m.recipe);
+        if (m.act === "behaviour") return this.behaviour(s, m.seq, m.behaviour);
         if (this.busy(s)) return this.refuse(s, m.seq, "not_now");
         if (m.act === "strike") return this.strike(s, m);
         if (m.act === "court") return this.court(s, m);
@@ -799,10 +892,10 @@ export class Room {
      * give-up is dropped: nothing was put for the tick to apply. An act engine-live reports is always shown (`done`),
      * late or not, and even when the session was released meanwhile: engine-live put it, so the tick applies it, and the
      * tick applies exactly what was shown (rule book §1.3, condition 3). `late` (after the give-up or the release) lets
-     * `done` drop an answer that put nothing (a Court `check`).
+     * `done` drop an answer that put nothing (a Court `check`). `paid`: the press already took its token (a PvP hold).
      */
-    private ask<T extends {ok: boolean}>(s: Session, seq: number, call: (engineSeq: number) => Promise<T>, done: (answer: T, late: boolean) => void): void {
-        if (!this.takeAsk(s)) return this.refuse(s, seq, "not_now");
+    private ask<T extends {ok: boolean}>(s: Session, seq: number, call: (engineSeq: number) => Promise<T>, done: (answer: T, late: boolean) => void, paid = false): void {
+        if (!paid && !this.takeAsk(s)) return this.refuse(s, seq, "not_now");
         const since = this.o.now();
         const token: Inflight = {seq, since, notAfter: since + ENGINE_DEADLINE_MS, gaveUp: false};
         s.inflight = token;
@@ -873,9 +966,15 @@ export class Room {
             if (target.id === s.animalId) return this.refuse(s, m.seq, "not_here");
             const prey = this.sessionFor(target.id);
             if (prey) {
-                // PvP on the room's own poses (old row 80, rule book §7.6): in contact at the press, the prey's player is
-                // warned (§8.5), and the contact must then hold `CONTACT_HOLD_MS` (what fleeing beats; `stepHolds`).
+                // PvP (rule book §8), on the room's own poses (old row 80, §7.6). Off until ark-control has the `player_pvp`
+                // switch (`pvp`): refused `not_now`, with no hold and no threat. On: only a hunter with a link to the prey's
+                // kind (the session check's `preyKinds`) locks on, in contact at the press, and the press takes its engine
+                // request token there, so threats are bounded as requests are. Then the prey's player is warned (§8.5),
+                // and the contact must hold `CONTACT_HOLD_MS` (what fleeing beats; `stepHolds`).
+                if (!this.o.pvp) return this.refuse(s, m.seq, "not_now");
+                if (!s.check.hunter || !prey.kind || !s.check.hunter.preyKinds.includes(prey.kind)) return this.refuse(s, m.seq, "not_here");
                 if (!this.touching(s, prey, this.o.now())) return this.refuse(s, m.seq, "not_here");
+                if (!this.takeAsk(s)) return this.refuse(s, m.seq, "not_now");
                 this.holds.set(s.id, {seq: m.seq, prey: prey.id, since: this.o.now(), contact});
                 const preyClient = this.clientOf(prey);
                 if (preyClient) this.sendText(preyClient, {t: "act", act: "threat", hunterIdx: s.idx});
@@ -907,11 +1006,11 @@ export class Room {
             }
             if (now - hold.since < CONTACT_HOLD_MS) continue;
             this.holds.delete(id);
-            this.hunt(s, hold.seq, {kind: "animal", id: prey.animalId}, hold.contact, "pose");
+            this.hunt(s, hold.seq, {kind: "animal", id: prey.animalId}, hold.contact, "pose", true);
         }
     }
 
-    private hunt(s: Session, seq: number, target: HuntRequest["target"], contact: HuntRequest["contact"], evidence: HuntRequest["evidence"]): void {
+    private hunt(s: Session, seq: number, target: HuntRequest["target"], contact: HuntRequest["contact"], evidence: HuntRequest["evidence"], paid = false): void {
         this.ask(
             s,
             seq,
@@ -919,7 +1018,8 @@ export class Room {
             (answer) => {
                 if (!answer.ok) return;
                 this.huntOutcome(s, seq, answer.act);
-            }
+            },
+            paid
         );
     }
 
@@ -1044,6 +1144,39 @@ export class Room {
     }
 
     /**
+     * A behaviour act (decision 538; rule book §10.3): `share`, `show_food` or `back_off`, narration that is also recorded
+     * for CULTURE. Relayed to the area like a narration-only move (sharing its one-per-3 s), and put through M2's
+     * `ark_live_behaviour_v1` (the actor, its kind and island come from the session's lock) with the RELEASE engine-live
+     * last reported, at most one of each kind a minute (M2's own limit; more are dropped, as M2 drops them). Nothing
+     * answers the press, unless nothing can be recorded: no put (M2 not applied), no RELEASE, or the put failing. Then
+     * `not_now`, and for a minute after a failure every press is answered so without asking again.
+     */
+    private behaviour(s: Session, seq: number, behaviour: Behaviour): void {
+        const now = this.o.now();
+        if (now - s.narrateAt >= NARRATE_COOLDOWN_MS) {
+            s.narrateAt = now;
+            this.toArea([s.idx], {t: "act", act: "behaviour", idx: s.idx, behaviour}, this.clientOf(s));
+        }
+        const store = this.o.store;
+        const release = this.o.release?.() ?? null;
+        if (!store.behaviour || !release || now < this.behaviourDownUntil) return this.refuse(s, seq, "not_now");
+        const last = s.behaviourAt[behaviour];
+        if (last !== undefined && now - last < BEHAVIOUR_EVERY_MS) return;
+        s.behaviourAt[behaviour] = now;
+        const failed = (why: string): void => {
+            this.behaviourDownUntil = this.o.now() + BEHAVIOUR_RETRY_MS;
+            this.o.log?.(`behaviour put: ${why.slice(0, 80)}`);
+            this.refuse(s, seq, "not_now");
+        };
+        store.behaviour(s.id, behaviour, release).then(
+            (r) => {
+                if (!r.ok && r.reason !== "cooling_down") failed(r.reason);
+            },
+            (error: Error) => failed(error.message)
+        );
+    }
+
+    /**
      * The tick's `act_void` event reached the log (contract §6.3): the sockets whose area holds the act's animals are told,
      * so the scene says its line. The animals are the outcome's (remembered by act id), else the event's own ids.
      */
@@ -1082,6 +1215,13 @@ export class Room {
                 void this.release(s, "disconnect");
                 continue;
             }
+            // Its lock not known extended for `LOCK_TTL_S` (the store down, or no heartbeat answer listing it): the lock may
+            // have expired in the database, so the animal is no longer this player's. Released `lost`, with no end call.
+            if (now - s.lastBeatOkAt > LOCK_TTL_S * 1000) {
+                this.o.log?.("heartbeat: a lock not extended for 30 s (released lost)");
+                void this.release(s, "lost");
+                continue;
+            }
             // The give-up (`notAfter` plus the margin): the actor hears `not_now`, but the request stays in flight until it
             // settles, and an act it then reports is still shown (`ask`).
             if (s.inflight && !s.inflight.gaveUp && now > s.inflight.notAfter + ANSWER_MARGIN_MS) {
@@ -1104,10 +1244,9 @@ export class Room {
         }
         this.stepHolds(now);
         this.stepOffers(now);
-        if (now - this.lastHeartbeat >= HEARTBEAT_S * 1000) {
+        if (!this.beating && now - this.lastHeartbeat >= HEARTBEAT_S * 1000) {
             this.lastHeartbeat = now;
-            const beats = Array.from(this.sessions.values(), (s) => ({session: s.id, x: round2(s.motion.last.x), z: round2(s.motion.last.z), y: round2(s.motion.last.y), mode: s.motion.last.mode}));
-            if (beats.length) this.o.store.heartbeat(beats).then((r) => this.afterHeartbeat(r), (error: Error) => this.o.log?.(`heartbeat failed: ${error.message}`));
+            if (this.sessions.size) void this.heartbeatRound();
         }
         this.sendSnapshots(now);
         const ended = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -1115,8 +1254,40 @@ export class Room {
         this.counters.ticks++;
     }
 
-    /** The heartbeat's answer: the sessions that must end, and each live one's presence label (shown at once if it changed). */
-    private afterHeartbeat(result: HeartbeatResult): void {
+    /**
+     * One heartbeat round: every session's lock and last pose, in calls of at most `HEARTBEAT_BATCH` (M1 refuses more), one
+     * call at a time, and one round at a time (the tick starts none while one is out; store-pg ends a call with no answer
+     * in 10 s). A failed call is logged, and its sessions' locks are not known extended: past `LOCK_TTL_S` the tick
+     * releases them `lost`.
+     */
+    private async heartbeatRound(): Promise<void> {
+        this.beating = true;
+        try {
+            const ids = Array.from(this.sessions.keys());
+            for (let i = 0; i < ids.length; i += HEARTBEAT_BATCH) {
+                const beats: Beat[] = [];
+                for (const id of ids.slice(i, i + HEARTBEAT_BATCH)) {
+                    const s = this.sessions.get(id);
+                    if (s) beats.push({session: s.id, x: round2(s.motion.last.x), z: round2(s.motion.last.z), y: round2(s.motion.last.y), mode: s.motion.last.mode});
+                }
+                if (!beats.length) continue;
+                const sentAt = this.o.now();
+                try {
+                    this.afterHeartbeat(await this.o.store.heartbeat(beats), sentAt);
+                } catch (error) {
+                    this.o.log?.(`heartbeat failed: ${(error as Error).message}`);
+                }
+            }
+        } finally {
+            this.beating = false;
+        }
+    }
+
+    /**
+     * The heartbeat's answer: the sessions that must end, and each live one's presence label (shown at once if it changed).
+     * A session it lists as live had its lock extended no earlier than `sentAt`.
+     */
+    private afterHeartbeat(result: HeartbeatResult, sentAt: number): void {
         for (const g of result.gone ?? []) {
             const s = this.sessions.get(g.session);
             if (!s) continue;
@@ -1125,7 +1296,9 @@ export class Room {
         }
         for (const l of result.live ?? []) {
             const s = this.sessions.get(l.session);
-            if (!s || (s.label === l.label && s.named === l.named)) continue;
+            if (!s) continue;
+            s.lastBeatOkAt = Math.max(s.lastBeatOkAt, sentAt);
+            if (s.label === l.label && s.named === l.named) continue;
             s.label = l.label;
             s.named = l.named;
             this.toArea([s.idx], {t: "presence", idx: s.idx, label: s.label, named: s.named});
@@ -1195,6 +1368,17 @@ const END_REASONS: ReadonlySet<string> = new Set<EndReason>([
 
 function isEndReason(value: string): value is EndReason {
     return END_REASONS.has(value);
+}
+
+/**
+ * What a page's release is recorded as (`{t: "release", reason}`; decision 540, contract §6.2): its own reason, `player`
+ * when it gives none, and `disconnect` for `lost`. Only the database ends a session `lost` (a lock past its expiry; M1's
+ * end call refuses that reason), and a page that gives up a session it cannot keep has gone away, as a dropped socket has.
+ */
+export function pageReleaseReason(reason: PageReleaseReason | undefined): EndReason {
+    if (reason === "cover" || reason === "sign_out") return reason;
+    if (reason === "lost") return "disconnect";
+    return "player";
 }
 
 const DENIED_REASONS: ReadonlySet<string> = new Set<string>(CONTROL_DENIED_REASONS);

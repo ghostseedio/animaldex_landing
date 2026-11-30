@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {Json, PgStore, readHeartbeat, readStart, type Param, type Query} from "../../ark-control/store-pg";
+import postgres from "postgres";
+import {Json, PgStore, pgArgs, readHeartbeat, readStart, type Param, type Query} from "../../ark-control/store-pg";
 import {Room} from "@/ark-control/room";
+import {abilitiesOf} from "@/ark-control/species";
 import {signTicket} from "@/ark-control/ticket";
 import {FakeClock, FakeEngine, FakeLink, GridTerrain, sendControl, settle, TEST_KEY} from "@/lib/ark-control-fixtures";
 
@@ -45,7 +47,30 @@ test("store-pg: M1's start, heartbeat and end, with their parameters in order an
     assert.equal(calls[2].text, "select public.ark_live_end_v1($1::uuid, $2::text, $3::jsonb) as r");
     assert.deepEqual(calls[2].params.slice(0, 2), ["00000000-0000-4000-8000-0000000000c5", "player"]);
     assert.deepEqual((calls[2].params[2] as Json).value, {distance_m: 10, max_speed: 3, rejections: 0});
-    assert.deepEqual(store.counters, {starts: 1, heartbeats: 1, ends: 1, failures: 0});
+    assert.deepEqual(store.counters, {starts: 1, heartbeats: 1, ends: 1, behaviours: 0, failures: 0});
+});
+
+test("store-pg: the parameters as the postgres client gets them: a Json is the client's own jsonb parameter (sql.json), a plain string stays text", () => {
+    // The real client's builder, with no database: postgres() connects only on a first query, and none is made.
+    const sql = postgres("postgres://ark_live.nobody:none@127.0.0.1:9/none", {max: 1, prepare: false, fetch_types: false});
+    const beats = [{session: "00000000-0000-4000-8000-0000000000c5", x: 1, z: 2, y: 0.5, mode: "ground"}];
+    const args = pgArgs([new Json(beats), "player", '{"looks":"like json"}', 3, null, true], (value) => sql.json(value as never));
+    const json = args[0] as {type?: unknown; value?: unknown};
+    assert.equal(json.type, 3802, "jsonb's oid: the client serializes it once, from the value");
+    assert.deepEqual(json.value, beats, "the value itself, never a pre-encoded string");
+    assert.deepEqual(args.slice(1), ["player", '{"looks":"like json"}', 3, null, true], "everything else as it is: a string stays text");
+    assert.deepEqual(pgArgs([new Json({a: 1}), "b"], (value) => ({wrapped: value})), [{wrapped: {a: 1}}, "b"]);
+});
+
+test("store-pg: M2's behaviour put, typed for the pooler; its answer read, a wrong shape or a missing function (M2 not applied) throws", async () => {
+    const {query, calls} = fakeSql(() => ({ok: false, reason: "cooling_down"}));
+    const store = new PgStore(query);
+    assert.deepEqual(await store.behaviour("00000000-0000-4000-8000-0000000000c5", "share", "26c8ccb6bba6"), {ok: false, reason: "cooling_down"});
+    assert.equal(calls[0].text, "select public.ark_live_behaviour_v1($1::uuid, $2::text, $3::text) as r");
+    assert.deepEqual(calls[0].params, ["00000000-0000-4000-8000-0000000000c5", "share", "26c8ccb6bba6"]);
+    assert.deepEqual(await new PgStore(fakeSql(() => ({ok: true, id: "x"})).query).behaviour("00000000-0000-4000-8000-0000000000c5", "back_off", "r"), {ok: true});
+    await assert.rejects(new PgStore(fakeSql(() => "yes").query).behaviour("00000000-0000-4000-8000-0000000000c5", "share", "r"), /not its shape/);
+    await assert.rejects(new PgStore(fakeSql(() => new Error("function public.ark_live_behaviour_v1(uuid, text, text) does not exist")).query).behaviour("00000000-0000-4000-8000-0000000000c5", "share", "r"), /does not exist/);
 });
 
 test("store-pg: a start's refusals pass through; an unknown reason is 'off' (decision 541); a wrong shape or a failed call throws (the room refuses `store`)", async () => {
@@ -117,7 +142,6 @@ test("store-pg: the room names its controller through the store (decision 531): 
  */
 test("store-pg: live, M1 names the controller through the store (a throwaway Postgres; optional)", {skip: !process.env.ARK_CONTROL_TEST_PG_URL || !process.env.ARK_CONTROL_TEST_PG_ADMIN_URL}, async () => {
     const {pgQuery} = await import("../../ark-control/store-pg");
-    const postgres = (await import("postgres")).default;
     const U1 = "00000000-0000-4000-8000-000000000101";
     const A1 = "00000000-0000-4000-8000-000000000201";
     const admin = postgres(process.env.ARK_CONTROL_TEST_PG_ADMIN_URL as string, {max: 1, prepare: false, onnotice: () => undefined});
@@ -136,7 +160,11 @@ test("store-pg: live, M1 names the controller through the store (a throwaway Pos
         assert.ok(ticket.ok && ticket.ticket, JSON.stringify(ticket));
         let skew = 0;
         const logs: string[] = [];
-        const room = new Room({island: "wild", terrain: new GridTerrain("wild"), ticketKey: TEST_KEY, store, engine: new FakeEngine(), now: () => Date.now() + skew, epochBase: Date.now() - 5000, homeOf: () => ({x: -10, z: -30, r: 40}), log: (l) => logs.push(l)});
+        // engine-live's session check answers the animal's own facts (decision 548): here, the harness animal's row.
+        const row = (await admin.unsafe("select slug, zone, area, enclosure from public.voyage_animals where id = $1::uuid", [A1]))[0] as {slug: string; zone: string; area: string | null; enclosure: string | null};
+        const engine = new FakeEngine();
+        engine.factsOf = () => ({move: abilitiesOf(row.slug).move, slug: row.slug, zone: row.zone as never, area: row.area as never, enclosure: row.enclosure});
+        const room = new Room({island: "wild", terrain: new GridTerrain("wild"), ticketKey: TEST_KEY, store, engine, now: () => Date.now() + skew, epochBase: Date.now() - 5000, homeOf: () => ({x: -10, z: -30, r: 40}), log: (l) => logs.push(l)});
         const watcher = new FakeLink();
         const w = room.connect(watcher);
         room.message(w, JSON.stringify({t: "hello", proto: 2, island: "wild", tier: "high"}));

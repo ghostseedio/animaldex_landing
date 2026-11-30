@@ -32,6 +32,8 @@ export const FRAME_RATE = 30;
 /** A socket that has this many frames dropped within `FLOOD_WINDOW_MS` is closed 1008. */
 export const FLOOD_DROPS = 120;
 export const FLOOD_WINDOW_MS = 10_000;
+/** After our close frame and FIN, the peer has this long to close its side before the socket is destroyed. */
+export const CLOSE_LINGER_MS = 1_500;
 
 export type WsHandlers = {
     onText: (text: string) => void;
@@ -95,6 +97,12 @@ export class WsConnection {
         this.write(2, Buffer.from(data instanceof ArrayBuffer ? new Uint8Array(data) : data));
     }
 
+    /**
+     * Close cleanly (RFC 6455 §7.1): the close frame, then our FIN (`end`), so both reach the peer; the connection counts
+     * as closed from now (`onClose`). The socket itself is destroyed when the peer closes its side, or after
+     * `CLOSE_LINGER_MS` (an unref'd timer, so it never holds the process). An error or the peer's own hang-up still
+     * destroys at once (`finish`).
+     */
     close(code = 1000, reason = ""): void {
         if (this.closed) return;
         const text = Buffer.from(reason.slice(0, 120), "utf8");
@@ -103,15 +111,23 @@ export class WsConnection {
         text.copy(body, 2);
         this.write(8, body);
         this.socket.end();
-        this.finish(code);
+        this.finish(code, false);
+        const linger = setTimeout(() => this.socket.destroy(), CLOSE_LINGER_MS);
+        (linger as {unref?: () => void}).unref?.();
+        const done = () => {
+            clearTimeout(linger);
+            this.socket.destroy();
+        };
+        this.socket.once("end", done);
+        this.socket.once("close", () => clearTimeout(linger));
     }
 
-    private finish(code: number): void {
+    private finish(code: number, destroy = true): void {
         if (this.closed) return;
         this.closed = true;
         this.closeCode = code;
         this.handlers?.onClose(code);
-        this.socket.destroy();
+        if (destroy) this.socket.destroy();
     }
 
     private write(opcode: number, payload: Buffer): void {
@@ -291,11 +307,17 @@ export type GateOptions = {
 
 export type GateVerdict = {ok: true; address: string} | {ok: false; status: 403; reason: "origin"} | {ok: false; close: 4003; reason: "full" | "address"; address: string};
 
+/** nginx's `X-Real-IP` (the visitor's address, restored from `CF-Connecting-IP`), or null when it has none that fits. */
+export function realIpOf(req: IncomingMessage): string | null {
+    const real = req.headers["x-real-ip"];
+    const value = typeof real === "string" ? real.trim() : "";
+    return value.length > 0 && value.length <= 64 ? value : null;
+}
+
 /** The address a socket counts against: nginx's `X-Real-IP` when it is trusted, else the peer's. */
 export function addressOf(req: IncomingMessage, trustRealIp: boolean): string {
-    const real = req.headers["x-real-ip"];
-    if (trustRealIp && typeof real === "string" && real.length > 0 && real.length <= 64) return real.trim();
-    return req.socket?.remoteAddress ?? "unknown";
+    const real = trustRealIp ? realIpOf(req) : null;
+    return real ?? req.socket?.remoteAddress ?? "unknown";
 }
 
 export class Gate {
@@ -307,13 +329,15 @@ export class Gate {
         this.origins = new Set(o.origins.map((s) => s.trim().replace(/\/+$/, "").toLowerCase()).filter(Boolean));
     }
 
+    /** Whether an upgrade's Origin may come in (the allow-list; no Origin only in development). */
+    originAllowed(origin: string | undefined): boolean {
+        if (origin === undefined || origin === "") return this.o.allowNoOrigin;
+        return this.origins.has(origin.trim().toLowerCase());
+    }
+
     /** Whether this upgrade may come in. An admitted socket counts until `leave` (call it exactly once). */
     admit(origin: string | undefined, address: string): GateVerdict {
-        if (origin === undefined || origin === "") {
-            if (!this.o.allowNoOrigin) return {ok: false, status: 403, reason: "origin"};
-        } else if (!this.origins.has(origin.trim().toLowerCase())) {
-            return {ok: false, status: 403, reason: "origin"};
-        }
+        if (!this.originAllowed(origin)) return {ok: false, status: 403, reason: "origin"};
         if (this.open >= this.o.maxSockets) return {ok: false, close: 4003, reason: "full", address};
         const mine = this.byAddress.get(address) ?? 0;
         if (this.o.perAddress > 0 && mine >= this.o.perAddress) return {ok: false, close: 4003, reason: "address", address};

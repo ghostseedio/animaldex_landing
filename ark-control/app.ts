@@ -9,7 +9,8 @@
  * - `GET /dev/ticket?user=&animal=`: development only (the memory store mints a ticket).
  *
  * The upgrade (`/v1/live?island=wild|town`): a URL that carries a ticket is refused 400 (the ticket comes in the control
- * frame, never in a URL); a foreign Origin 403; past the socket cap, or one address's, the socket is opened and closed
+ * frame, never in a URL); a foreign Origin 403; with the real IP trusted, one without nginx's `X-Real-IP` 400 (it did not
+ * come through nginx, so its address is unknown); past the socket cap, or one address's, the socket is opened and closed
  * 4003. Past the month's byte cap (decisions 531 and 532) a new socket is let in only to control: it sees nothing until
  * it holds control, and is closed 4003 if it doesn't within `meteredGraceMs`.
  */
@@ -18,7 +19,7 @@ import {createServer, type IncomingMessage, type Server, type ServerResponse} fr
 import type {AddressInfo} from "node:net";
 import type {Duplex} from "node:stream";
 import {timingSafeEqual} from "node:crypto";
-import {acceptUpgrade, addressOf, BACKPRESSURE_BYTES, Gate, IDLE_MS, refuseUpgrade, type WsConnection} from "./ws";
+import {acceptUpgrade, addressOf, BACKPRESSURE_BYTES, Gate, IDLE_MS, realIpOf, refuseUpgrade, type WsConnection} from "./ws";
 import {EgressMeter} from "./meter";
 import {Room, type ClientLink} from "@/ark-control/room";
 import {MemoryStore} from "@/ark-control/memory-store";
@@ -64,7 +65,7 @@ const TICK_MS = 100;
 
 export class ControlApp {
     readonly server: Server;
-    readonly counts = {upgrades: 0, badUpgrades: 0, refusedOrigin: 0, refusedFull: 0, refusedAddress: 0, refusedMeter: 0, admittedMetered: 0, closedIdle: 0, closedHello: 0, skippedSnapshots: 0};
+    readonly counts = {upgrades: 0, badUpgrades: 0, refusedOrigin: 0, refusedNoRealIp: 0, refusedFull: 0, refusedAddress: 0, refusedMeter: 0, admittedMetered: 0, closedIdle: 0, closedHello: 0, skippedSnapshots: 0};
     private readonly sockets = new Set<Socket>();
     private stopping = false;
     private readonly lateness: number[] = [];
@@ -168,6 +169,16 @@ export class ControlApp {
         if (!room) return refuseUpgrade(socket, 404, "Not Found");
         if (this.stopping) return refuseUpgrade(socket, 503, "Service Unavailable");
         const origin = typeof req.headers.origin === "string" ? req.headers.origin : undefined;
+        if (!this.o.gate.originAllowed(origin)) {
+            this.counts.refusedOrigin++;
+            return refuseUpgrade(socket, 403, "Forbidden");
+        }
+        // With the real IP trusted every socket comes through nginx, which sets X-Real-IP: one without it is refused, not
+        // counted against the peer's (loopback) address, which every visitor would then share.
+        if (this.o.trustRealIp && !realIpOf(req)) {
+            this.counts.refusedNoRealIp++;
+            return refuseUpgrade(socket, 400, "Bad Request");
+        }
         const verdict = this.o.gate.admit(origin, addressOf(req, this.o.trustRealIp));
         if (!verdict.ok && "status" in verdict) {
             this.counts.refusedOrigin++;
@@ -202,6 +213,9 @@ export class ControlApp {
             }
             if (s.conn.silentFor(now) > this.idleMs) {
                 this.counts.closedIdle++;
+                // A silent controller's session ends `silence` first (contract §5.4), before its socket closes: closed
+                // first, it would wait out the 30 s disconnect grace and end `disconnect`.
+                void s.room.releaseClient(s.clientId, "silence");
                 s.conn.close(1000, "idle");
                 continue;
             }

@@ -2,15 +2,17 @@
  * An in-memory `Store` for local runs and tests: M1's rules (`ark_live_start_v1`, `ark_live_heartbeat_v1`,
  * `ark_live_end_v1`; contract §3.1) without a database. Single-use tickets minted here, one lock per animal and one per
  * person with a 30 s expiry, D3 (20 min sessions, a 10 min cooldown after a full one, 60 min per animal per real day),
- * and the presence label each start and heartbeat answers.
+ * and the presence label each start and heartbeat answers. The start matches the ticket before it asks access, as M1
+ * must: an unknown or spent ticket answers `used` whatever the switch, and a real ticket refused `off` stays unspent.
+ * M2's behaviour put (`ark_live_behaviour_v1`: a live session holding its lock, one of each kind a real minute) too.
  *
  * Never used in production: `ark-control` talks to the database there (`ark-control/store-pg.ts`, lane PC-LIVE-SERVER),
  * and fails closed without it.
  */
 
 import type {IslandId} from "@/ark-control/islands";
-import type {Beat, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
-import type {ClientKind, ControlDeniedReason, ReleaseReason} from "@/ark-control/protocol";
+import type {Beat, BehaviourResult, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import type {Behaviour, ClientKind, ControlDeniedReason, ReleaseReason} from "@/ark-control/protocol";
 import {COOLDOWN_S, DAY_LIMIT_S, LOCK_TTL_S, SESSION_LIMIT_S} from "@/ark-control/session";
 import {signTicket} from "@/ark-control/ticket";
 
@@ -46,6 +48,8 @@ export class MemoryStore implements Store {
     on = true;
     /** Fail every call (the store-down tests). */
     down = false;
+    /** M2's behaviour acts as recorded (`voyage_player_acts` rows of kind share, show_food or back_off). */
+    readonly behaviours: Array<{sessionId: string; animalId: string; island: IslandId; kind: Behaviour; release: string; at: number}> = [];
 
     constructor(private readonly now: () => number) {}
 
@@ -128,11 +132,14 @@ export class MemoryStore implements Store {
 
     async start(args: {nonce: string; sessionId: string; userId: string; animalId: string; island: IslandId; client: ClientKind | null; appVersion: string | null; move: string | null}): Promise<StartResult> {
         if (this.down) throw new Error("store down");
-        if (!this.on) return {ok: false, reason: "off"};
         const now = this.now();
-        // Single use: redeemed once, for exactly the user, animal and island it was minted for, before it expires.
+        // Single use: redeemed once, for exactly the user, animal and island it was minted for, before it expires. The
+        // ticket is matched FIRST (M1's required order): asked before it, `off` against `used` would let whoever holds
+        // ark_live's password test any uuid against the allow-list (decision 541).
         const ticket = this.tickets.get(args.nonce);
         if (!ticket || ticket.redeemed || ticket.expiresAt <= now || ticket.userId !== args.userId || ticket.animalId !== args.animalId || ticket.island !== args.island) return {ok: false, reason: "used"};
+        // Then access: refused `off`, the ticket stays unspent until it expires.
+        if (!this.on) return {ok: false, reason: "off"};
         ticket.redeemed = true;
         if (this.sessions.has(args.sessionId)) return {ok: false, reason: "used"};
         const refusal = this.refusal(args.userId, args.animalId, args.move);
@@ -213,5 +220,16 @@ export class MemoryStore implements Store {
     async end(sessionId: string, reason: EndReason, stats: SessionStats): Promise<void> {
         if (this.down) throw new Error("store down");
         this.close(sessionId, reason, this.now(), stats);
+    }
+
+    /** M2's `ark_live_behaviour_v1`: a live session holding its lock; at most one of each kind per session a real minute. */
+    async behaviour(sessionId: string, kind: Behaviour, release: string): Promise<BehaviourResult> {
+        if (this.down) throw new Error("store down");
+        const now = this.now();
+        const entry = Array.from(this.locks).find(([, l]) => l.sessionId === sessionId && l.expiresAt > now);
+        if (!entry) return {ok: false, reason: "not_live"};
+        if (this.behaviours.some((b) => b.sessionId === sessionId && b.kind === kind && now - b.at < 60_000)) return {ok: false, reason: "cooling_down"};
+        this.behaviours.push({sessionId, animalId: entry[0], island: entry[1].island, kind, release, at: now});
+        return {ok: true};
     }
 }

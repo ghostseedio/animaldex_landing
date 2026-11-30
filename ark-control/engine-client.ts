@@ -10,14 +10,24 @@
  * (`ACT_TIMEOUT_MS`), so this client outlasts that give-up rather than turn a put act into `not_now`. Every call
  * settles: the client aborts at that wait, never later than `MAX_ACT_WAIT_MS`.
  *
+ * A lost call (no answer at all: the connection refused or reset before the answer came) is sent again with the SAME
+ * `requestId` and body, freshly signed, while there is time before the act's `notAfter` (decision 548): engine-live's
+ * put is unique on the request id, so a put that did go through answers that same act (`dup`) instead of putting a
+ * second one. A timeout, a non-200 or a wrong answer is never sent again.
+ *
+ * The session check's answer must carry the animal's facts (decision 548: `move`, `slug`, `zone`, `area`, `enclosure`),
+ * which the room's own start checks run on before M1's start. An answer without them is not its shape: `not_now`, so
+ * control fails closed until engine-live answers them (lane PC-ENGINE-LIVE-BIND).
+ *
  * The room keeps one request in flight per session and a rising `seq` (live-intents §3.1). Logs carry the endpoint,
  * the status or the failure and the request id, never a user id, a pose or the key (rule book §12.3).
  */
 
 import {createHash, createHmac, randomUUID} from "node:crypto";
-import type {BondAnswer, BondRequest, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
+import type {BondAnswer, BondRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
 import {ENGINE_MOVES, HUNT_RESULTS, REFUSAL_CODES, type EngineMove, type RefusalCode} from "@/ark-control/protocol";
 import {ENGINE_DEADLINE_MS} from "@/ark-control/room";
+import {ARK_ZONES, type ArkArea, type ArkZone} from "@/ark-scene/types";
 
 export const CHECK_TIMEOUT_MS = 4_000;
 /** How long past an act's `notAfter` its answer is still waited for (a put begun just before it, then its sync). */
@@ -26,6 +36,10 @@ export const ACT_ANSWER_GRACE_MS = 6_000;
 export const MAX_ACT_WAIT_MS = 30_000;
 /** engine-live's limit (live-intents §2.2): a bigger body is never sent. */
 export const MAX_BODY_BYTES = 8 * 1024;
+/** A lost call is sent again after this long, doubling each time (250, 500, 1000 ms) ... */
+export const RESEND_AFTER_MS = 250;
+/** ... at most this many times. */
+export const MAX_RESENDS = 3;
 
 /** The canonical string of HMAC v1 (live-intents §2.2): six lines, no trailing newline. */
 export function canonicalV1(method: string, path: string, ts: string, nonce: string, body: string | Uint8Array): string {
@@ -65,6 +79,36 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const MOVER = /^[a-z_]{1,24}$/;
+/** An enclosure key (`voyage_animals.enclosure`, `<type>-<n>`): short, no spaces or control characters. */
+const ENCLOSURE = /^[0-9A-Za-z][0-9A-Za-z_.:-]{0,63}$/;
+const AREAS: ReadonlyArray<ArkArea | null> = [null, "house", "farm", "zoo"];
+
+/** The animal's facts in a session check (decision 548): every one present (area and enclosure may be null), or null. */
+function readFacts(b: Obj): CheckFacts | null {
+    if (typeof b.move !== "string" || !MOVER.test(b.move) || typeof b.slug !== "string" || !SLUG.test(b.slug)) return null;
+    if (!(ARK_ZONES as readonly unknown[]).includes(b.zone) || !("area" in b) || !AREAS.includes(b.area as ArkArea | null)) return null;
+    if (!("enclosure" in b) || !(b.enclosure === null || (typeof b.enclosure === "string" && ENCLOSURE.test(b.enclosure)))) return null;
+    const facts: CheckFacts = {move: b.move, slug: b.slug, zone: b.zone as ArkZone, area: b.area as ArkArea | null, enclosure: b.enclosure as string | null};
+    if (b.kind !== undefined && b.kind !== null) {
+        if (!isId(b.kind)) return null;
+        facts.kind = b.kind;
+    }
+    return facts;
+}
+
+/** Wait, or stop at once when the call is given up (its timeout). */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+        if (signal.aborted) return reject(new Error("aborted"));
+        const timer = setTimeout(resolve, ms);
+        signal.addEventListener("abort", () => {
+            clearTimeout(timer);
+            reject(new Error("aborted"));
+        }, {once: true});
+    });
+}
 
 /** A refusal with one of the five codes; anything else is `not_now`. */
 function refusalOf(body: Obj): EngineRefusal {
@@ -73,6 +117,8 @@ function refusalOf(body: Obj): EngineRefusal {
 
 function readCheck(b: Obj): SessionCheck | null {
     if (!isNum(b.until) || typeof b.court !== "boolean" || !Array.isArray(b.moves)) return null;
+    const facts = readFacts(b);
+    if (!facts) return null;
     let hunter: SessionCheck["hunter"] = null;
     if (b.hunter !== null && b.hunter !== undefined) {
         const h = b.hunter;
@@ -80,7 +126,7 @@ function readCheck(b: Obj): SessionCheck | null {
         hunter = {preyKinds: h.preyKinds.filter((k): k is string => typeof k === "string"), dueFrom: h.dueFrom, townKind: (h.townKind as string | null) ?? null};
     }
     const moves = b.moves.filter((m): m is EngineMove => (ENGINE_MOVES as readonly unknown[]).includes(m));
-    return {ok: true, until: b.until, hunter, court: b.court, moves};
+    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves};
 }
 
 function readHunt(b: Obj): {ok: true; act: HuntAct} | null {
@@ -108,7 +154,7 @@ export class HttpEngine implements EngineClient {
     private readonly now: () => number;
     private readonly nonce: () => string;
     /** Requests by outcome (for /stats): ok answers, refusals, and each kind of failure. */
-    readonly counters = {ok: 0, refused: 0, status: 0, timeout: 0, transport: 0, badAnswer: 0};
+    readonly counters = {ok: 0, refused: 0, status: 0, timeout: 0, transport: 0, badAnswer: 0, resent: 0};
 
     constructor(private readonly o: EngineClientOptions) {
         if (!/^https?:\/\/[^/]+$/.test(o.url.replace(/\/+$/, ""))) throw new Error("engine-live url must be scheme://host:port");
@@ -120,19 +166,25 @@ export class HttpEngine implements EngineClient {
     }
 
     sessionCheck(request: SessionCheckRequest): Promise<SessionCheck | EngineRefusal> {
-        return this.post("/v1/session-check", request, this.o.checkTimeoutMs ?? CHECK_TIMEOUT_MS, readCheck);
+        const wait = this.o.checkTimeoutMs ?? CHECK_TIMEOUT_MS;
+        return this.post("/v1/session-check", request, wait, readCheck, this.now() + wait);
     }
 
     hunt(request: HuntRequest): Promise<{ok: true; act: HuntAct} | EngineRefusal> {
-        return this.post("/v1/hunt", request, this.actWait(request), readHunt);
+        return this.post("/v1/hunt", request, this.actWait(request), readHunt, this.resendUntil(request));
     }
 
     bond(request: BondRequest): Promise<BondAnswer> {
-        return this.post("/v1/bond", request, this.actWait(request), readBond);
+        return this.post("/v1/bond", request, this.actWait(request), readBond, this.resendUntil(request));
     }
 
     move(request: MoveRequest): Promise<{ok: true; act: MoveAct} | EngineRefusal> {
-        return this.post("/v1/move", request, this.actWait(request), readMove);
+        return this.post("/v1/move", request, this.actWait(request), readMove, this.resendUntil(request));
+    }
+
+    /** An act is sent again only before its `notAfter` (engine-live starts no put at or after it, live-intents §3.1). */
+    private resendUntil(request: {notAfter?: number}): number {
+        return isNum(request.notAfter) ? request.notAfter : this.now() + ENGINE_DEADLINE_MS;
     }
 
     /** An act's wait: the time left to its `notAfter` (the room's deadline when it has none), plus the grace. */
@@ -158,12 +210,8 @@ export class HttpEngine implements EngineClient {
         }
     }
 
-    private async post<T>(path: Endpoint, request: object & {requestId: string}, timeoutMs: number, read: (body: Obj) => T | null): Promise<T | EngineRefusal> {
-        const body = JSON.stringify({v: 1, voyage: this.o.voyage ?? "first", ...request});
-        if (Buffer.byteLength(body) > MAX_BODY_BYTES) {
-            this.o.log?.(`engine ${path} ${request.requestId}: body too big`);
-            return NOT_NOW;
-        }
+    /** The headers of one send: a fresh `X-Ark-Ts` and nonce each time (engine-live refuses a nonce it has seen). */
+    private signed(path: Endpoint, body: string): Record<string, string> {
         const ts = String(Math.floor(this.now() / 1000));
         const nonce = this.nonce().toLowerCase();
         const headers: Record<string, string> = {
@@ -173,6 +221,15 @@ export class HttpEngine implements EngineClient {
             "x-ark-sig": signV1(this.o.keyBase64, "POST", path, ts, nonce, body)
         };
         if (this.o.keyId) headers["x-ark-key"] = this.o.keyId;
+        return headers;
+    }
+
+    private async post<T>(path: Endpoint, request: object & {requestId: string}, timeoutMs: number, read: (body: Obj) => T | null, resendUntil: number): Promise<T | EngineRefusal> {
+        const body = JSON.stringify({v: 1, voyage: this.o.voyage ?? "first", ...request});
+        if (Buffer.byteLength(body) > MAX_BODY_BYTES) {
+            this.o.log?.(`engine ${path} ${request.requestId}: body too big`);
+            return NOT_NOW;
+        }
         const controller = new AbortController();
         let timedOut = false;
         const timer = setTimeout(() => {
@@ -180,19 +237,31 @@ export class HttpEngine implements EngineClient {
             controller.abort();
         }, timeoutMs);
         try {
-            const res = await this.fetch(`${this.base}${path}`, {method: "POST", headers, body, signal: controller.signal});
-            if (res.status !== 200) {
-                this.counters.status++;
-                this.o.log?.(`engine ${path} ${request.requestId}: status ${res.status}`);
-                await res.body?.cancel().catch(() => undefined);
-                return NOT_NOW;
+            let text = "";
+            for (let attempt = 0; ; attempt++) {
+                try {
+                    const res = await this.fetch(`${this.base}${path}`, {method: "POST", headers: this.signed(path, body), body, signal: controller.signal});
+                    if (res.status !== 200) {
+                        this.counters.status++;
+                        this.o.log?.(`engine ${path} ${request.requestId}: status ${res.status}`);
+                        await res.body?.cancel().catch(() => undefined);
+                        return NOT_NOW;
+                    }
+                    // (Read as text: a body cut off by a reset is a lost answer; one that is not JSON is a wrong answer.)
+                    text = await res.text();
+                    break;
+                } catch (error) {
+                    const wait = RESEND_AFTER_MS * 2 ** attempt;
+                    if (timedOut || attempt >= MAX_RESENDS || this.now() + wait >= resendUntil) throw error;
+                    this.counters.resent++;
+                    this.o.log?.(`engine ${path} ${request.requestId}: ${(error as Error).name}, sent again in ${wait} ms`);
+                    await pause(wait, controller.signal);
+                }
             }
             let answer: unknown;
             try {
-                answer = await res.json();
-            } catch (error) {
-                // (A body that is not JSON is a wrong answer; one cut off by the timeout is the timeout.)
-                if (timedOut) throw error;
+                answer = JSON.parse(text);
+            } catch {
                 throw new BadAnswer();
             }
             if (!isObj(answer) || typeof answer.ok !== "boolean") throw new BadAnswer();

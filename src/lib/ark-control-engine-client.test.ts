@@ -3,7 +3,7 @@ import {createHash, createHmac, timingSafeEqual} from "node:crypto";
 import {createServer, type IncomingMessage, type Server, type ServerResponse} from "node:http";
 import type {AddressInfo} from "node:net";
 import test from "node:test";
-import {ACT_ANSWER_GRACE_MS, CHECK_TIMEOUT_MS, HttpEngine, MAX_ACT_WAIT_MS, canonicalV1, signV1} from "../../ark-control/engine-client";
+import {ACT_ANSWER_GRACE_MS, CHECK_TIMEOUT_MS, HttpEngine, MAX_ACT_WAIT_MS, MAX_RESENDS, RESEND_AFTER_MS, canonicalV1, signV1} from "../../ark-control/engine-client";
 import {ACT_TIMEOUT_MS, ENGINE_DEADLINE_MS} from "@/ark-control/room";
 
 /** live-intents §2.2's test vector. */
@@ -46,7 +46,8 @@ test("engine-client: a session check waits 4 s; an act waits to its notAfter plu
  * A fake engine-live that authenticates exactly as §2.2 says (the canonical string, the ±30 s window, a fresh lower-case
  * v4 nonce, a JSON body of at most 8 KB) and answers what the test asks; it decides nothing itself.
  */
-type Answer = {status?: number; body?: unknown; raw?: string; delayMs?: number};
+/** `destroy`: the socket dies before any answer (a lost call). */
+type Answer = {status?: number; body?: unknown; raw?: string; delayMs?: number; destroy?: boolean};
 class FakeEngineLive {
     readonly server: Server;
     readonly seen: Array<{path: string; headers: IncomingMessage["headers"]; body: Record<string, unknown>}> = [];
@@ -86,6 +87,10 @@ class FakeEngineLive {
             const body = JSON.parse(raw.toString("utf8")) as Record<string, unknown>;
             this.seen.push({path, headers: req.headers, body});
             const a = this.answer(path, body);
+            if (a.destroy) {
+                req.socket.destroy();
+                return;
+            }
             const send = () => {
                 if (res.destroyed) return;
                 const text = a.raw ?? JSON.stringify(a.body ?? {});
@@ -98,6 +103,8 @@ class FakeEngineLive {
 }
 
 const KEY = Buffer.alloc(32, 7).toString("base64");
+/** The animal's facts a session check answers (decision 548). */
+const FACTS = {move: "walk", slug: "red-fox", zone: "grassland", area: null, enclosure: null};
 const hunt = {requestId: "00000000-0000-4000-8000-000000000101", sessionId: SESSION, userId: USER, animalId: ANIMAL, island: "wild" as const, seq: 3, notAfter: Date.now() + 60_000, target: {kind: "contact" as const}, contact: {x: 1, z: 2, y: 0.5, at: 10}, evidence: "disc" as const};
 
 test("engine-client: signed requests with the envelope's v and voyage; answers read into the room's shapes", async () => {
@@ -107,14 +114,14 @@ test("engine-client: signed requests with the envelope's v and voyage; answers r
     const engine = new HttpEngine({url, keyBase64: KEY, keyId: "k1", log: (l) => lines.push(l)});
     try {
         fake.answer = (path) => {
-            if (path === "/v1/session-check") return {body: {ok: true, until: 812.5, hunter: {preyKinds: ["european-rabbit"], dueFrom: 811, townKind: null}, court: true, moves: ["food_cache", "fly_away", "display"]}};
+            if (path === "/v1/session-check") return {body: {ok: true, until: 812.5, ...FACTS, hunter: {preyKinds: ["european-rabbit"], dueFrom: 811, townKind: null}, court: true, moves: ["food_cache", "fly_away", "display"]}};
             if (path === "/v1/hunt") return {body: {ok: true, act: {id: ACT, step: 47219, at: 491.86, t: 491.8551, result: "caught", preyId: PREY}}};
             if (path === "/v1/bond") return {body: {ok: true, offer: {partnerId: PREY, decidesAt: 500}}};
             if (path === "/v1/move") return {body: {ok: false, code: "cooling_down"}};
             return {status: 404};
         };
         const check = await engine.sessionCheck({requestId: "00000000-0000-4000-8000-000000000100", userId: USER, animalId: ANIMAL, island: "wild", minutes: 10});
-        assert.deepEqual(check, {ok: true, until: 812.5, hunter: {preyKinds: ["european-rabbit"], dueFrom: 811, townKind: null}, court: true, moves: ["food_cache", "display"]}, "a move the wire does not know is dropped");
+        assert.deepEqual(check, {ok: true, until: 812.5, ...FACTS, hunter: {preyKinds: ["european-rabbit"], dueFrom: 811, townKind: null}, court: true, moves: ["food_cache", "display"]}, "a move the wire does not know is dropped");
         assert.deepEqual(fake.seen[0].body, {v: 1, voyage: "first", requestId: "00000000-0000-4000-8000-000000000100", userId: USER, animalId: ANIMAL, island: "wild", minutes: 10});
         assert.equal(fake.seen[0].headers["x-ark-key"], "k1");
         assert.deepEqual(await engine.hunt(hunt), {ok: true, act: {id: ACT, step: 47219, at: 491.86, t: 491.8551, result: "caught", preyId: PREY}});
@@ -123,7 +130,7 @@ test("engine-client: signed requests with the envelope's v and voyage; answers r
         assert.deepEqual(await engine.move({...hunt, move: "display"} as never), {ok: false, code: "cooling_down"});
         assert.equal(fake.rejected, 0, "every request authenticated");
         assert.equal(new Set(fake.seen.map((s) => s.headers["x-ark-nonce"])).size, 4, "a fresh nonce each time");
-        assert.deepEqual(engine.counters, {ok: 3, refused: 1, status: 0, timeout: 0, transport: 0, badAnswer: 0});
+        assert.deepEqual(engine.counters, {ok: 3, refused: 1, status: 0, timeout: 0, transport: 0, badAnswer: 0, resent: 0});
     } finally {
         await fake.close();
     }
@@ -159,7 +166,7 @@ test("engine-client: a non-200, a refusal it does not know, a wrong shape, a dea
         // A put engine-live began just before the deadline: its answer comes after notAfter, within the grace, and counts.
         fake.answer = () => ({delayMs: 450, body: {ok: true, act: {id: ACT, step: 2, at: 2, t: 2, result: "caught", preyId: null}}});
         assert.equal((await engine.hunt({...hunt, notAfter: Date.now() + 300})).ok, true, "waited to notAfter plus the grace");
-        assert.deepEqual(engine.counters, {ok: 2, refused: 1, status: 1, timeout: 2, transport: 0, badAnswer: 3});
+        assert.deepEqual(engine.counters, {ok: 2, refused: 1, status: 1, timeout: 2, transport: 0, badAnswer: 3, resent: 0});
     } finally {
         await fake.close();
     }
@@ -170,6 +177,72 @@ test("engine-client: a non-200, a refusal it does not know, a wrong shape, a dea
     for (const line of lines) {
         assert.ok(!line.includes(USER) && !line.includes(ANIMAL) && !line.includes(SESSION) && !line.includes(KEY), `no ids or key in: ${line}`);
     }
+});
+
+test("engine-client: a session check must answer the animal's facts (decision 548): without them, or with a wrong one, it is not_now (fail closed)", async () => {
+    const fake = new FakeEngineLive(KEY);
+    const url = await fake.listen();
+    const engine = new HttpEngine({url, keyBase64: KEY, log: () => undefined});
+    const check = () => engine.sessionCheck({requestId: "00000000-0000-4000-8000-000000000103", userId: USER, animalId: ANIMAL, island: "wild", minutes: 10});
+    const base = {ok: true, until: 1, hunter: null, court: false, moves: []};
+    try {
+        fake.answer = () => ({body: base});
+        assert.deepEqual(await check(), {ok: false, code: "not_now"}, "today's engine-live (no facts): no start");
+        for (const bad of [{...FACTS, zone: "moon"}, {...FACTS, slug: "Red Fox"}, {...FACTS, area: "garden"}, {...FACTS, enclosure: "a b"}, {...FACTS, move: 7}, {move: "walk", slug: "red-fox", zone: "grassland"}, {...FACTS, kind: "not-a-uuid"}]) {
+            fake.answer = () => ({body: {...base, ...bad}});
+            assert.deepEqual(await check(), {ok: false, code: "not_now"}, JSON.stringify(bad));
+        }
+        fake.answer = () => ({body: {...base, ...FACTS, area: "zoo", enclosure: "big_cat-1", kind: PREY}});
+        assert.deepEqual(await check(), {...base, ...FACTS, area: "zoo", enclosure: "big_cat-1", kind: PREY});
+        assert.equal(engine.counters.badAnswer, 8);
+    } finally {
+        await fake.close();
+    }
+});
+
+test("engine-client: a lost call is sent again with the SAME requestId (freshly signed) before notAfter (decision 548); never after a timeout or a deadline", async () => {
+    const fake = new FakeEngineLive(KEY);
+    const url = await fake.listen();
+    const lines: string[] = [];
+    const engine = new HttpEngine({url, keyBase64: KEY, log: (l) => lines.push(l)});
+    let drop = 1;
+    try {
+        // The first send reaches engine-live (it may well have put the act), but its answer is lost: the socket dies.
+        fake.answer = () => (drop-- > 0 ? {destroy: true} : {body: {ok: true, act: {id: ACT, step: 1, at: 1, t: 1, result: "caught", preyId: PREY}}});
+        const t0 = Date.now();
+        assert.deepEqual(await engine.hunt({...hunt, notAfter: Date.now() + 5_000}), {ok: true, act: {id: ACT, step: 1, at: 1, t: 1, result: "caught", preyId: PREY}});
+        assert.ok(Date.now() - t0 >= RESEND_AFTER_MS, "after a short wait");
+        assert.equal(fake.seen.length, 2, "sent twice");
+        assert.equal(fake.seen[0].body.requestId, fake.seen[1].body.requestId, "the same request id (M2's put answers `dup`)");
+        assert.deepEqual(fake.seen[0].body, fake.seen[1].body, "the same body");
+        assert.notEqual(fake.seen[0].headers["x-ark-nonce"], fake.seen[1].headers["x-ark-nonce"], "a fresh nonce (a replay is refused)");
+        assert.equal(fake.rejected, 0);
+        assert.equal(engine.counters.resent, 1);
+        // Always lost: at most MAX_RESENDS more, then not_now.
+        fake.seen.length = 0;
+        fake.answer = () => ({destroy: true});
+        assert.deepEqual(await engine.hunt({...hunt, notAfter: Date.now() + 10_000}), {ok: false, code: "not_now"});
+        assert.equal(fake.seen.length, 1 + MAX_RESENDS);
+        // Never at or after the deadline: engine-live would start no put, so a resend could only be answered not_now.
+        fake.seen.length = 0;
+        assert.deepEqual(await engine.hunt({...hunt, notAfter: Date.now() + 100}), {ok: false, code: "not_now"});
+        assert.equal(fake.seen.length, 1, "no time to send again before notAfter");
+        // A timeout is not a lost call: never sent again.
+        fake.seen.length = 0;
+        const slow = new HttpEngine({url, keyBase64: KEY, actGraceMs: 200, log: () => undefined});
+        fake.answer = () => ({delayMs: 600, body: {}});
+        assert.deepEqual(await slow.hunt({...hunt, notAfter: Date.now()}), {ok: false, code: "not_now"});
+        assert.equal(fake.seen.length, 1);
+        assert.equal(slow.counters.resent, 0);
+        // A status is an answer: never sent again either.
+        fake.seen.length = 0;
+        fake.answer = () => ({status: 503});
+        assert.deepEqual(await engine.hunt({...hunt, notAfter: Date.now() + 5_000}), {ok: false, code: "not_now"});
+        assert.equal(fake.seen.length, 1);
+    } finally {
+        await fake.close();
+    }
+    for (const line of lines) assert.ok(!line.includes(USER) && !line.includes(ANIMAL) && !line.includes(KEY), line);
 });
 
 test("engine-client: a bad key or URL is refused at construction (the server will not start with it)", () => {

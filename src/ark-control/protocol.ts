@@ -367,6 +367,15 @@ export const RELEASE_REASONS = [
 ] as const;
 export type ReleaseReason = (typeof RELEASE_REASONS)[number];
 
+/**
+ * Why the page let go (`{t: "release", reason?}`; decision 540, contract §6.2): the page was covered or hidden, the person
+ * signed out, the player's own release or X, or the page gave up a session it could not keep. Absent means `player`.
+ * `lost` is recorded as `disconnect` (`ark_live_end_v1` takes every release reason but `lost`, which only the database
+ * sets for a lock past its expiry; a page that gives up has gone away, as a dropped socket has).
+ */
+export const PAGE_RELEASE_REASONS = ["cover", "sign_out", "player", "lost"] as const;
+export type PageReleaseReason = (typeof PAGE_RELEASE_REASONS)[number];
+
 export const NOTICE_KEYS = ["slow", "stumble", "one_way_drop", "cant_climb", "cant_swim", "cant_fly", "enclosure"] as const;
 export type NoticeKey = (typeof NOTICE_KEYS)[number];
 
@@ -399,6 +408,14 @@ export type VoidReason = (typeof VOID_REASONS)[number];
 export const ACT_KINDS = ["hunt", "bond", "move"] as const;
 export type ActKind = (typeof ACT_KINDS)[number];
 
+/**
+ * The behaviour acts (decision 538; rule book §10.3): narration that is also recorded, for CULTURE to read later. No
+ * world effect, no engine read, no outcome: relayed like `narrate` (sharing its 3 s cooldown) and put through M2's
+ * `ark_live_behaviour_v1`. Nothing answers the press.
+ */
+export const BEHAVIOURS = ["share", "show_food", "back_off"] as const;
+export type Behaviour = (typeof BEHAVIOURS)[number];
+
 // MARK: Text: messages
 
 export type StartPose = {x: number; y: number; z: number; yaw: number; mode: Mode};
@@ -412,14 +429,15 @@ export type ClientAct =
     | {t: "act"; act: "court"; seq: number; partnerId: string}
     | {t: "act"; act: "consent"; offerId: string; accept: boolean}
     | {t: "act"; act: "move"; seq: number; move: EngineMove}
-    | {t: "act"; act: "narrate"; seq: number; recipe: NarrateRecipe};
+    | {t: "act"; act: "narrate"; seq: number; recipe: NarrateRecipe}
+    | {t: "act"; act: "behaviour"; seq: number; behaviour: Behaviour};
 
 export type TextToServer =
     | {t: "hello"; proto: number; island: IslandId; tier?: Tier; client?: ClientKind; appVersion?: string}
     | {t: "view"; x: number; z: number; r?: number}
     | {t: "control"; ticket: string; start: StartPose}
     | {t: "resume"; sessionId: string; token: string}
-    | {t: "release"}
+    | {t: "release"; reason?: PageReleaseReason}
     | ClientAct;
 
 /** The act channel, server → client. */
@@ -445,7 +463,8 @@ export type ServerAct =
     | {t: "act"; act: "void"; actId: string; reason: VoidReason}
     | {t: "act"; act: "refusal"; seq: number; code: RefusalCode}
     | {t: "act"; act: "court"; offerId: string; fromIdx: number; expiresIn: number}
-    | {t: "act"; act: "narrate"; idx: number; recipe: NarrateRecipe};
+    | {t: "act"; act: "narrate"; idx: number; recipe: NarrateRecipe}
+    | {t: "act"; act: "behaviour"; idx: number; behaviour: Behaviour};
 
 export type TextToClient =
     | {t: "welcome"; proto: number; island: IslandId; epochBase: number; unit: number; rate: number; aoi: number; tier: Tier}
@@ -524,6 +543,8 @@ function readClientAct(m: Obj): ClientAct | null {
             return isSeq(m.seq) && oneOf(ENGINE_MOVES, m.move) ? {t: "act", act: "move", seq: m.seq, move: m.move} : null;
         case "narrate":
             return isSeq(m.seq) && oneOf(NARRATE_RECIPES, m.recipe) ? {t: "act", act: "narrate", seq: m.seq, recipe: m.recipe} : null;
+        case "behaviour":
+            return isSeq(m.seq) && oneOf(BEHAVIOURS, m.behaviour) ? {t: "act", act: "behaviour", seq: m.seq, behaviour: m.behaviour} : null;
         default:
             return null;
     }
@@ -558,7 +579,9 @@ export function parseClientText(text: unknown): TextToServer | null {
         case "resume":
             return isUuid(m.sessionId) && typeof m.token === "string" && TOKEN.test(m.token) ? {t: "resume", sessionId: m.sessionId, token: m.token} : null;
         case "release":
-            return {t: "release"};
+            // (An absent reason is `player`, as v1's release was; a reason the contract doesn't name refuses the message.)
+            if (m.reason === undefined) return {t: "release"};
+            return oneOf(PAGE_RELEASE_REASONS, m.reason) ? {t: "release", reason: m.reason} : null;
         case "act":
             return readClientAct(m);
         default:
@@ -603,6 +626,8 @@ function readServerAct(m: Obj): ServerAct | null {
             return isUuid(m.offerId) && isIdx(m.fromIdx) && isFiniteNum(m.expiresIn) && m.expiresIn >= 0 ? {t: "act", act: "court", offerId: m.offerId, fromIdx: m.fromIdx, expiresIn: m.expiresIn} : null;
         case "narrate":
             return isIdx(m.idx) && oneOf(NARRATE_RECIPES, m.recipe) ? {t: "act", act: "narrate", idx: m.idx, recipe: m.recipe} : null;
+        case "behaviour":
+            return isIdx(m.idx) && oneOf(BEHAVIOURS, m.behaviour) ? {t: "act", act: "behaviour", idx: m.idx, behaviour: m.behaviour} : null;
         default:
             return null;
     }

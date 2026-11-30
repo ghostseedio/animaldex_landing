@@ -30,16 +30,21 @@ class FarmTerrain extends GridTerrain {
     }
 }
 
+/** The rabbits' kind (their species_profile_id, which M1's start answers): the fox has a link to it (`preyKinds`). */
+const RABBIT_KIND = "00000000-0000-4000-8000-00000000ab01";
+
+/** The test room, with PvP on (`pvp`: the acts here are what a room with the switch on does) unless `extra` says not. */
 function world(extra: Partial<RoomOptions> = {}, island: IslandId = "wild") {
     const clock = new FakeClock();
     const store = new MemoryStore(clock.now);
-    const engine = new FakeEngine();
-    const add = (id: string, slug: string, owners: string[]) => store.addAnimal({id, slug, zone: "grassland", area: null, island, enclosure: null, owners});
+    const engine = new FakeEngine(store);
+    engine.check = {ok: true, until: 100.5, hunter: {preyKinds: [RABBIT_KIND], dueFrom: 99, townKind: null}, court: true, moves: ["food_cache", "display"]};
+    const add = (id: string, slug: string, owners: string[], kind: string | null = null) => store.addAnimal({id, slug, zone: "grassland", area: null, island, enclosure: null, owners, species_profile_id: kind});
     add(FOX, "red-fox", [USER_A]);
     add(VIXEN, "red-fox", [USER_B]);
-    add(RABBIT, "european-rabbit", [USER_B]);
-    add(FAR_RABBIT, "european-rabbit", [USER_C]);
-    const room = new Room({island, terrain: new FarmTerrain(island), ticketKey: TEST_KEY, store, engine, now: clock.now, epochBase: EPOCH_BASE, homeOf, ...extra});
+    add(RABBIT, "european-rabbit", [USER_B], RABBIT_KIND);
+    add(FAR_RABBIT, "european-rabbit", [USER_C], RABBIT_KIND);
+    const room = new Room({island, terrain: new FarmTerrain(island), ticketKey: TEST_KEY, store, engine, now: clock.now, epochBase: EPOCH_BASE, homeOf, pvp: true, ...extra});
     return {clock, store, engine, room};
 }
 
@@ -63,10 +68,12 @@ async function control(room: Room, store: MemoryStore, user: string, animal: str
 
 const act = (room: Room, id: number, body: Record<string, unknown>) => room.message(id, JSON.stringify({t: "act", ...body}));
 
-function tickFor(room: Room, clock: FakeClock, ms: number) {
+/** Tick for `ms` of the fake clock, letting the store's answers land between ticks as real time would (its heartbeats). */
+async function tickFor(room: Room, clock: FakeClock, ms: number) {
     for (let t = 0; t < ms; t += 100) {
         clock.advance(100);
         room.tick();
+        await settle(1);
     }
 }
 
@@ -102,9 +109,9 @@ test("PvP: in contact at the press, the prey's player is warned; held 0.3 s, the
     // While held, the hunter can't act again.
     act(room, fox.id, {act: "move", seq: 2, move: "display"});
     assert.deepEqual(fox.link.acts("refusal"), [{t: "act", act: "refusal", seq: 2, code: "not_now"}]);
-    tickFor(room, clock, 200);
+    await tickFor(room, clock, 200);
     assert.equal(engine.of("hunt").length, 0, "not before the hold");
-    tickFor(room, clock, 200);
+    await tickFor(room, clock, 200);
     await settle(5);
     const [hunt] = engine.of("hunt");
     assert.ok(hunt, "held 0.3 s: asked");
@@ -115,6 +122,60 @@ test("PvP: in contact at the press, the prey's player is warned; held 0.3 s, the
     assert.equal(rabbit.link.acts("outcome")[0].seq, undefined, "the prey's player sees it without the hunter's seq");
     await settle(5);
     assert.equal(rabbit.link.last("released")?.reason, "caught");
+});
+
+test("PvP: off until ark-control has the player_pvp switch: a strike at a controlled animal is not_now, with no hold, no threat and no engine call", async () => {
+    const {clock, store, engine, room} = world({pvp: false});
+    const fox = await control(room, store, USER_A, FOX, FOX_START);
+    const rabbit = await control(room, store, USER_B, RABBIT, IN_REACH);
+    act(room, fox.id, {act: "strike", seq: 1, target: {kind: "animal", id: RABBIT}});
+    assert.deepEqual(fox.link.acts("refusal"), [{t: "act", act: "refusal", seq: 1, code: "not_now"}]);
+    assert.equal(rabbit.link.acts("threat").length, 0, "no threat");
+    act(room, fox.id, {act: "move", seq: 2, move: "display"});
+    await settle(5);
+    assert.equal(fox.link.acts("outcome").length, 1, "no hold: the next act goes straight on");
+    await tickFor(room, clock, 500);
+    assert.equal(engine.of("hunt").length, 0, "nothing reached engine-live");
+});
+
+test("PvP: only a hunter with a link to the prey's kind locks on (the session check's preyKinds); any other is not_here, with no threat", async () => {
+    const {store, engine, room} = world();
+    const fox = await control(room, store, USER_A, FOX, FOX_START);
+    // The vixen (a fox, the hunter's own kind) is not prey to it.
+    const vixen = await control(room, store, USER_B, VIXEN, IN_REACH);
+    act(room, fox.id, {act: "strike", seq: 1, target: {kind: "animal", id: VIXEN}});
+    assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 1, code: "not_here"});
+    assert.equal(vixen.link.acts("threat").length, 0);
+    // A hunter with no live-prey link at all (`hunter: null`): never.
+    engine.check = {ok: true, until: 100.5, hunter: null, court: true, moves: []};
+    const fox2 = world();
+    fox2.engine.check = engine.check;
+    const owl = await control(fox2.room, fox2.store, USER_A, FOX, FOX_START);
+    const prey = await control(fox2.room, fox2.store, USER_B, RABBIT, IN_REACH);
+    act(fox2.room, owl.id, {act: "strike", seq: 1, target: {kind: "animal", id: RABBIT}});
+    assert.deepEqual(owl.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 1, code: "not_here"});
+    assert.equal(prey.link.acts("threat").length, 0);
+    assert.equal(engine.of("hunt").length + fox2.engine.of("hunt").length, 0);
+});
+
+test("PvP: the press takes the engine request token, so threats are bounded as requests are (3 at once, then one per 5 s)", async () => {
+    const {clock, store, engine, room} = world();
+    const fox = await control(room, store, USER_A, FOX, FOX_START);
+    const rabbit = await control(room, store, USER_B, RABBIT, IN_REACH);
+    engine.hunted = () => ({ok: true, act: {id: ACT_ID, step: 9, at: 12.5, t: 12.4, result: "missed", preyId: RABBIT}});
+    for (let seq = 1; seq <= ACT_BURST; seq++) {
+        act(room, fox.id, {act: "strike", seq, target: {kind: "animal", id: RABBIT}});
+        await tickFor(room, clock, 400);
+        await settle(5);
+    }
+    assert.equal(rabbit.link.acts("threat").length, ACT_BURST);
+    assert.equal(engine.of("hunt").length, ACT_BURST, "each hold went to engine-live once, on the press's token");
+    act(room, fox.id, {act: "strike", seq: ACT_BURST + 1, target: {kind: "animal", id: RABBIT}});
+    assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: ACT_BURST + 1, code: "not_now"});
+    assert.equal(rabbit.link.acts("threat").length, ACT_BURST, "no fourth threat");
+    clock.advance(ACT_REFILL_MS);
+    act(room, fox.id, {act: "strike", seq: ACT_BURST + 2, target: {kind: "animal", id: RABBIT}});
+    assert.equal(rabbit.link.acts("threat").length, ACT_BURST + 1, "a token back after 5 s");
 });
 
 test("PvP: out of reach at the press is not_here, with no threat", async () => {
@@ -141,7 +202,7 @@ test("PvP: contact broken during the 0.3 s hold is not_here (fleeing beats it), 
     assert.equal(fox.link.binaries.map((b) => decodeBinary(b, 0.01)).filter((d) => d?.type === "correction").length, 0, "both poses accepted");
     room.tick();
     assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 1, code: "not_here"});
-    tickFor(room, clock, 500);
+    await tickFor(room, clock, 500);
     await settle(3);
     assert.equal(engine.of("hunt").length, 0, "nothing reached engine-live");
 });
@@ -153,7 +214,7 @@ test("PvP: a prey released during the hold ends the hold not_here", async () => 
     act(room, fox.id, {act: "strike", seq: 1, target: {kind: "animal", id: RABBIT}});
     room.message(rabbit.id, JSON.stringify({t: "release"}));
     await settle(3);
-    tickFor(room, clock, 100);
+    await tickFor(room, clock, 100);
     assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 1, code: "not_here"});
     assert.equal(engine.of("hunt").length, 0);
 });
@@ -234,7 +295,7 @@ test("Court: declined, unanswered for 30 s, or the pair walking apart, the court
     act(room, fox.id, {act: "court", seq: 2, partnerId: VIXEN});
     await settle(5);
     const late = vixen.link.acts("court")[1];
-    tickFor(room, clock, CONSENT_MS + 200);
+    await tickFor(room, clock, CONSENT_MS + 200);
     assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 2, code: "not_now"}, "unanswered");
     act(room, vixen.id, {act: "consent", offerId: late.offerId, accept: true});
     await settle(3);
@@ -290,7 +351,7 @@ test("area: a watcher hears of a controlled animal only inside its view: joined,
     assert.equal(near.link.last("joined")?.idx, fox.idx);
     assert.equal(near.link.last("joined")?.label, "@fern");
     assert.equal(far.link.all("joined").length, 0, "no label outside the area (decision 531)");
-    tickFor(room, clock, 300);
+    await tickFor(room, clock, 300);
     assert.ok(snapshotIdx(near.link).every((list) => list.includes(fox.idx)) && snapshotIdx(near.link).length >= 3);
     assert.equal(snapshotIdx(far.link).length, 0, "no poses outside the area");
     act(room, fox.id, {act: "move", seq: 1, move: "food_cache"});
@@ -300,17 +361,17 @@ test("area: a watcher hears of a controlled animal only inside its view: joined,
     assert.equal(near.link.acts("narrate").length, 1);
     assert.equal(far.link.acts("outcome").length + far.link.acts("narrate").length, 0);
     store.presence.set(USER_A, {label: "Voyager", named: false});
-    tickFor(room, clock, 10_100);
+    await tickFor(room, clock, 10_100);
     await settle(5);
     assert.equal(near.link.last("presence")?.label, "Voyager");
     assert.equal(far.link.all("presence").length, 0);
     // The far watcher looks over: joined, then poses. It looks away again: left.
     room.message(far.id, JSON.stringify({t: "view", x: HOME.x + 5, z: HOME.z, r: 30}));
-    tickFor(room, clock, 100);
+    await tickFor(room, clock, 100);
     assert.equal(far.link.last("joined")?.idx, fox.idx);
     assert.ok(snapshotIdx(far.link).pop()!.includes(fox.idx));
     room.message(far.id, JSON.stringify({t: "view", x: 40, z: 40, r: 30}));
-    tickFor(room, clock, 100);
+    await tickFor(room, clock, 100);
     assert.equal(far.link.last("left")?.idx, fox.idx);
     // A void reaches the act's area only.
     room.relayVoid(ACT_ID, "hunter_fed");
@@ -324,13 +385,86 @@ test("area: a watcher hears of a controlled animal only inside its view: joined,
     assert.equal(engine.of("move").length, 1);
 });
 
+// MARK: Behaviour acts (decision 538)
+
+test("behaviour: share, show_food and back_off are relayed to the area like narration and put through M2's behaviour put with the RELEASE; nothing answers the press", async () => {
+    const {clock, store, engine, room} = world({release: () => "26c8ccb6bba6"});
+    const near = join(room, "high", {x: HOME.x, z: HOME.z, r: 30});
+    const far = join(room, "high", {x: 40, z: 40, r: 10});
+    const fox = await control(room, store, USER_A, FOX, FOX_START);
+    await tickFor(room, clock, 100);
+    act(room, fox.id, {act: "behaviour", seq: 1, behaviour: "share"});
+    await settle(5);
+    assert.deepEqual(near.link.acts("behaviour"), [{t: "act", act: "behaviour", idx: fox.idx, behaviour: "share"}]);
+    assert.equal(far.link.acts("behaviour").length, 0, "the area only");
+    assert.equal(fox.link.acts("behaviour").length + fox.link.acts("refusal").length, 0, "the actor plays it itself; no answer");
+    assert.deepEqual(store.behaviours.map((b) => [b.kind, b.animalId, b.island, b.release]), [["share", FOX, "wild", "26c8ccb6bba6"]], "the actor and island from the lock");
+    assert.equal(engine.calls.filter((c) => c.endpoint !== "session-check").length, 0, "no engine-live round trip");
+    // The relay shares narration's one per 3 s; the put keeps M2's one of each kind a minute.
+    act(room, fox.id, {act: "behaviour", seq: 2, behaviour: "show_food"});
+    act(room, fox.id, {act: "narrate", seq: 3, recipe: "groom"});
+    clock.advance(3000);
+    act(room, fox.id, {act: "behaviour", seq: 4, behaviour: "share"});
+    await settle(5);
+    assert.deepEqual(near.link.acts("behaviour").map((m) => m.behaviour), ["share", "share"], "show_food and the groom fell in share's 3 s");
+    assert.equal(near.link.acts("narrate").length, 0);
+    assert.deepEqual(store.behaviours.map((b) => b.kind), ["share", "show_food"], "the second share inside its minute is not put");
+    // (A minute on, its lock kept by the heartbeats: M2's put asks for a live lock.)
+    await tickFor(room, clock, 60_000);
+    act(room, fox.id, {act: "behaviour", seq: 5, behaviour: "share"});
+    await settle(5);
+    assert.deepEqual(store.behaviours.map((b) => b.kind), ["share", "show_food", "share"]);
+    assert.equal(fox.link.acts("refusal").length, 0);
+    // A behaviour is never in flight: it goes on while an engine request is out.
+    engine.hang = true;
+    act(room, fox.id, {act: "move", seq: 6, move: "display"});
+    clock.advance(3000);
+    act(room, fox.id, {act: "behaviour", seq: 7, behaviour: "back_off"});
+    await settle(5);
+    assert.equal(near.link.acts("behaviour").pop()?.behaviour, "back_off");
+    assert.equal(store.behaviours.pop()?.kind, "back_off");
+});
+
+test("behaviour: nothing recorded is not_now: no RELEASE yet, no behaviour put (M2 not applied), or a put that fails (then a minute of not_now without asking)", async () => {
+    const noRelease = world();
+    const a = await control(noRelease.room, noRelease.store, USER_A, FOX, FOX_START);
+    act(noRelease.room, a.id, {act: "behaviour", seq: 1, behaviour: "share"});
+    assert.deepEqual(a.link.acts("refusal"), [{t: "act", act: "refusal", seq: 1, code: "not_now"}]);
+    assert.equal(noRelease.store.behaviours.length, 0);
+    const noPut = world({release: () => "26c8ccb6bba6"});
+    (noPut.store as {behaviour?: unknown}).behaviour = undefined;
+    const b = await control(noPut.room, noPut.store, USER_A, FOX, FOX_START);
+    act(noPut.room, b.id, {act: "behaviour", seq: 1, behaviour: "back_off"});
+    assert.deepEqual(b.link.acts("refusal"), [{t: "act", act: "refusal", seq: 1, code: "not_now"}]);
+    const lines: string[] = [];
+    const failing = world({release: () => "26c8ccb6bba6", log: (line) => lines.push(line)});
+    let puts = 0;
+    failing.store.behaviour = async () => {
+        puts++;
+        throw new Error("ark_live_behaviour_v1: function public.ark_live_behaviour_v1(uuid, text, text) does not exist");
+    };
+    const c = await control(failing.room, failing.store, USER_A, FOX, FOX_START);
+    act(failing.room, c.id, {act: "behaviour", seq: 1, behaviour: "share"});
+    await settle(5);
+    assert.deepEqual(c.link.acts("refusal").map((r) => [r.seq, r.code]), [[1, "not_now"]]);
+    act(failing.room, c.id, {act: "behaviour", seq: 2, behaviour: "show_food"});
+    await settle(5);
+    assert.deepEqual(c.link.acts("refusal").map((r) => [r.seq, r.code]), [[1, "not_now"], [2, "not_now"]]);
+    assert.equal(puts, 1, "not asked again inside the minute");
+    assert.ok(lines.some((line) => line.startsWith("behaviour put")));
+    failing.clock.advance(61_000);
+    act(failing.room, c.id, {act: "behaviour", seq: 3, behaviour: "show_food"});
+    await settle(5);
+    assert.equal(puts, 2, "asked again after it");
+});
+
 test("area: an outcome reaches a watcher near the prey but far from the hunter; a release tells only those who knew it", async () => {
     const {clock, store, engine, room} = world();
     const fox = await control(room, store, USER_A, FOX, FOX_START);
     const rabbit = await control(room, store, USER_C, FAR_RABBIT, {x: HOME.x + 35, y: 0.5, z: HOME.z, yaw: 0, mode: "ground"});
     const byRabbit = join(room, "high", {x: HOME.x + 35, z: HOME.z, r: 10});
     const elsewhere = join(room, "high", {x: 40, z: 40, r: 10});
-    tickFor(room, clock, 100);
+    await tickFor(room, clock, 100);
     assert.deepEqual(snapshotIdx(byRabbit.link).pop(), [rabbit.idx]);
     engine.hunted = () => ({ok: true, act: {id: ACT_ID, step: 1, at: 2, t: 2, result: "wounded", preyId: FAR_RABBIT}});
     act(room, fox.id, {act: "strike", seq: 1, target: {kind: "contact"}});
@@ -350,7 +484,7 @@ test("area: a hunter released while its strike is out: the act it reports reache
     const fox = await control(room, store, USER_A, FOX, FOX_START);
     const near = join(room, "high", {x: FOX_START.x, z: FOX_START.z, r: 10});
     const elsewhere = join(room, "high", {x: 40, z: 40, r: 10});
-    tickFor(room, clock, 100);
+    await tickFor(room, clock, 100);
     assert.deepEqual(snapshotIdx(near.link).pop(), [fox.idx]);
     engine.hang = true;
     engine.hunted = () => ({ok: true, act: {id: ACT_ID, step: 1, at: 2, t: 2, result: "missed", preyId: null}});
@@ -376,7 +510,7 @@ test("area: the byte meter's blind sockets see only their own animal; a capped w
     const watcher = join(room, "high");
     assert.equal(watcher.link.last("welcome")?.rate, 5, "a watcher is told its capped rate");
     const fox = await control(room, store, USER_A, FOX, FOX_START);
-    tickFor(room, clock, 1000);
+    await tickFor(room, clock, 1000);
     const watched = snapshotIdx(watcher.link).length;
     const own = snapshotIdx(fox.link).length;
     assert.ok(watched >= 4 && watched <= 6, `watcher at 5 Hz: ${watched}`);
@@ -384,11 +518,11 @@ test("area: the byte meter's blind sockets see only their own animal; a capped w
     room.setWatching(watcher.id, false);
     assert.equal(watcher.link.last("left")?.idx, fox.idx);
     const before = snapshotIdx(watcher.link).length;
-    tickFor(room, clock, 500);
+    await tickFor(room, clock, 500);
     assert.equal(snapshotIdx(watcher.link).length, before, "nothing to a blind watcher");
     assert.equal(room.controls(watcher.id), false);
     assert.equal(room.controls(fox.id), true);
     room.setWatching(fox.id, false);
-    tickFor(room, clock, 200);
+    await tickFor(room, clock, 200);
     assert.deepEqual(snapshotIdx(fox.link).pop(), [fox.idx], "a blind controller still gets its own animal");
 });

@@ -29,7 +29,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function app(extra: Partial<AppOptions> = {}) {
     const store = new MemoryStore(Date.now);
     const epochBase = Date.now() - 5000;
-    const room = new Room({island: "wild", terrain: new GridTerrain("wild"), ticketKey: TEST_KEY, store, engine: new FakeEngine(), now: Date.now, epochBase, watcherHz: 5, homeOf: (_f: AnimalFacts, a: Abilities) => ({...HOME, r: homeRadius(a)})});
+    const room = new Room({island: "wild", terrain: new GridTerrain("wild"), ticketKey: TEST_KEY, store, engine: new FakeEngine(store), now: Date.now, epochBase, watcherHz: 5, homeOf: (_f: AnimalFacts, a: Abilities) => ({...HOME, r: homeRadius(a)})});
     const meter = extra.meter ?? new EgressMeter({file: null});
     const control = new ControlApp({
         rooms: new Map([["wild", room]]),
@@ -50,9 +50,11 @@ async function app(extra: Partial<AppOptions> = {}) {
 
 type Client = {ws: WebSocket; texts: Array<Record<string, unknown>>; binaries: ArrayBuffer[]; closed: Promise<number>; opened: Promise<boolean>};
 
+/** Each client its own visitor address (nginx's X-Real-IP), unless the test names one. */
+let nextVisitor = 10;
+
 function client(port: number, o: {origin?: string; ip?: string; island?: string} = {}): Client {
-    const headers: Record<string, string> = {Origin: o.origin ?? ORIGIN};
-    if (o.ip) headers["X-Real-IP"] = o.ip;
+    const headers: Record<string, string> = {Origin: o.origin ?? ORIGIN, "X-Real-IP": o.ip ?? `192.0.2.${nextVisitor++ % 250}`};
     const ws = new WebSocket(`ws://127.0.0.1:${port}/v1/live?island=${o.island ?? "wild"}`, {headers} as never);
     ws.binaryType = "arraybuffer";
     const texts: Array<Record<string, unknown>> = [];
@@ -126,8 +128,10 @@ test("door: a foreign or missing Origin gets 403 before any socket opens; a tick
         assert.equal(await upgradeStatus(port, "/v1/live?island=wild&ticket=v1.x", {Origin: ORIGIN}), 400, "the ticket never goes in a URL");
         assert.equal(await upgradeStatus(port, "/v1/live?island=moon", {Origin: ORIGIN}), 404);
         assert.equal(await upgradeStatus(port, "/v1/other?island=wild", {Origin: ORIGIN}), 404);
-        assert.equal(await upgradeStatus(port, "/v1/live?island=wild", {Origin: ORIGIN}), 101);
+        assert.equal(await upgradeStatus(port, "/v1/live?island=wild", {Origin: ORIGIN}), 400, "with the real IP trusted, one that did not come through nginx");
+        assert.equal(await upgradeStatus(port, "/v1/live?island=wild", {Origin: ORIGIN, "X-Real-IP": "198.51.100.9"}), 101);
         assert.equal(control.counts.refusedOrigin, 2);
+        assert.equal(control.counts.refusedNoRealIp, 1);
         assert.equal(control.socketCount() <= 1, true);
     } finally {
         await control.stop();
@@ -190,6 +194,21 @@ test("door: a hello comes first and soon (4001); silence drops a socket; a flood
     }
 });
 
+test("door: a silent controller's session ends `silence` (not `disconnect` after the grace), and then its socket closes 1000", async () => {
+    const {control, store, epochBase, port} = await app();
+    try {
+        const fox = await controller(port, store, epochBase, 4);
+        assert.ok(last(fox.c, "control-ok"), JSON.stringify(fox.c.texts));
+        fox.stop();
+        assert.equal(await fox.c.closed, 1000);
+        assert.equal(last(fox.c, "released")?.reason, "silence", "told before the close");
+        await until(() => Array.from(store.sessions.values()).some((s) => s.reason !== null));
+        assert.deepEqual(Array.from(store.sessions.values(), (s) => s.reason), ["silence"], "ended through the store as silence");
+    } finally {
+        await control.stop();
+    }
+});
+
 test("relay: a controller's poses reach the watcher whose view holds it (at the watcher's 5 Hz), never one looking elsewhere", async () => {
     // (Watchers here say nothing after their view: a longer silence than the door test's.)
     const {control, store, epochBase, port} = await app({idleMs: 10_000});
@@ -219,6 +238,8 @@ test("relay: a controller's poses reach the watcher whose view holds it (at the 
         assert.ok(!JSON.stringify(near.texts).includes(fox.user), "no user id reaches a watcher");
         fox.stop();
         for (const c of [near, far, fox.c]) c.ws.close();
+        // (Each close completes its handshake: the server answers with its own close frame, then FIN.)
+        assert.deepEqual(await Promise.all([near, far, fox.c].map((c) => c.closed)), [1000, 1000, 1000]);
     } finally {
         await control.stop();
     }
@@ -252,6 +273,7 @@ test("meter: past the month's cap a new watcher sees nothing and is closed 4003;
         assert.equal(control.health().watchers, false, "/health tells the page not to open a watcher");
         fox.stop();
         for (const c of [before, fox.c]) c.ws.close();
+        await Promise.all([before, fox.c].map((c) => c.closed));
     } finally {
         await control.stop();
     }

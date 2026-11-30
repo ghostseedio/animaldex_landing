@@ -7,6 +7,8 @@
  * - `ark_live_heartbeat_v1` extends the locks every 10 s, keeps each one's last pose, and says which sessions must end
  *   and why (the room releases animals that died, left, moved and so on) and every live session's label again.
  * - `ark_live_end_v1` closes a session with its reason and stats.
+ * - `ark_live_behaviour_v1` (M2, decision 538) records a behaviour act; until M2 is applied the call fails, and the room
+ *   answers the press `not_now`.
  *
  * Transaction pooling (port 6543) keeps no session state, so statements are never prepared by name (`prepare: false`).
  * The role's own settings bound each call (M1: `statement_timeout` 8 s), and a call that has no answer in `CALL_TIMEOUT_MS`
@@ -17,8 +19,8 @@
  */
 
 import postgres from "postgres";
-import type {Beat, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
-import {CONTROL_DENIED_REASONS, type ClientKind, type ControlDeniedReason} from "@/ark-control/protocol";
+import type {Beat, BehaviourResult, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import {CONTROL_DENIED_REASONS, type Behaviour, type ClientKind, type ControlDeniedReason} from "@/ark-control/protocol";
 import {isIslandId, type IslandId} from "@/ark-control/islands";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
@@ -34,6 +36,14 @@ export type Param = string | number | boolean | null | Json;
 
 /** The one thing store-pg asks of a client: run a statement with parameters and hand back its rows. */
 export type Query = (text: string, params: Param[]) => Promise<Array<Record<string, unknown>>>;
+
+/**
+ * The parameters as the client takes them: a `Json` becomes the client's own jsonb parameter (`sql.json(value)`, typed
+ * 3802, serialized once by the client); every other value goes as it is (a string stays text).
+ */
+export function pgArgs(params: Param[], json: (value: unknown) => unknown): unknown[] {
+    return params.map((p) => (p instanceof Json ? json(p.value) : p));
+}
 
 export type PgStoreOptions = {
     /** postgres://ark_live.<project ref>:<password>@<pooler host>:6543/postgres (`ARK_CONTROL_DATABASE_URL`). */
@@ -67,7 +77,7 @@ export function pgQuery(o: PgStoreOptions): {query: Query; close: () => Promise<
     });
     const query: Query = (text, params) => {
         // (The client serializes a jsonb parameter itself, from the statement's described type: hand it the value.)
-        const args = params.map((p) => (p instanceof Json ? sql.json(p.value as never) : p));
+        const args = pgArgs(params, (value) => sql.json(value as never));
         const pending = sql.unsafe(text, args as never[]);
         let timer: ReturnType<typeof setTimeout> | null = null;
         const timeout = new Promise<never>((_, reject) => {
@@ -143,7 +153,7 @@ export function readHeartbeat(r: unknown): HeartbeatResult {
 
 export class PgStore implements Store {
     /** Calls by outcome, and when one last answered (for /health and /stats). */
-    readonly counters = {starts: 0, heartbeats: 0, ends: 0, failures: 0};
+    readonly counters = {starts: 0, heartbeats: 0, ends: 0, behaviours: 0, failures: 0};
     lastAnswerAt = 0;
 
     constructor(private readonly query: Query, private readonly log?: (line: string) => void, private readonly now: () => number = Date.now) {}
@@ -192,5 +202,13 @@ export class PgStore implements Store {
         this.counters.ends++;
         const r = await this.one("ark_live_end_v1", "select public.ark_live_end_v1($1::uuid, $2::text, $3::jsonb) as r", [sessionId, reason, new Json(stats)]);
         if (!isObj(r) || r.ok !== true) this.log?.(`end ${sessionId}: ${isObj(r) ? String(r.reason).slice(0, 40) : "no answer"}`);
+    }
+
+    /** M2's behaviour put (contract §3.2): `{ok}` or `{ok: false, reason}`; anything else, or a failed call, throws. */
+    async behaviour(sessionId: string, behaviour: Behaviour, release: string): Promise<BehaviourResult> {
+        this.counters.behaviours++;
+        const r = await this.one("ark_live_behaviour_v1", "select public.ark_live_behaviour_v1($1::uuid, $2::text, $3::text) as r", [sessionId, behaviour, release]);
+        if (!isObj(r) || typeof r.ok !== "boolean") throw new Error("ark_live_behaviour_v1: not its shape");
+        return r.ok ? {ok: true} : {ok: false, reason: (str(r.reason) ?? "refused").slice(0, 40)};
     }
 }

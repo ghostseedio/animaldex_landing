@@ -30,6 +30,7 @@ export type ControlConfig = {
     maxSockets: number;
     /** Sockets per address; 0 is off (until nginx restores the real IP into X-Real-IP). */
     perAddress: number;
+    /** nginx sets `X-Real-IP` from `CF-Connecting-IP`: the per-address cap is on, and an upgrade without the header is refused. */
     trustRealIp: boolean;
     statsToken: string | null;
     meterFile: string | null;
@@ -38,6 +39,8 @@ export type ControlConfig = {
     /** A watcher's snapshot rate cap (Hz); undefined: its tier's. */
     watcherHz: number | undefined;
     idleMs: number;
+    /** Said once at startup (a setting that is allowed but weakens something). */
+    warnings: string[];
 };
 
 export const DEFAULT_ORIGINS = ["https://animaldex.app", "https://www.animaldex.app"];
@@ -100,7 +103,10 @@ export function readConfig(env: Env, cwd: string): {ok: true; config: ControlCon
         if (typeof pool === "string") return fail(pool);
         const tlsOff = env.ARK_CONTROL_DATABASE_TLS === "off";
         if (tlsOff && !dev) return fail("ARK_CONTROL_DATABASE_TLS=off is for development only");
-        database = {url, caFile: env.ARK_CONTROL_DATABASE_CA || null, pool, tls: !tlsOff};
+        const caFile = env.ARK_CONTROL_DATABASE_CA || null;
+        // TLS without a CA is TLS without verification (anyone on the path can answer as the pooler): production verifies.
+        if (!caFile && !dev) return fail("ARK_CONTROL_DATABASE_CA is required outside development (a PEM file to verify the pooler's certificate with)");
+        database = {url, caFile, pool, tls: !tlsOff};
     }
 
     let engine: ControlConfig["engine"] = null;
@@ -133,7 +139,13 @@ export function readConfig(env: Env, cwd: string): {ok: true; config: ControlCon
     if (typeof maxSockets === "string") return fail(maxSockets);
     const perIp = number(env, "ARK_CONTROL_PER_IP", 12, 1, 1000);
     if (typeof perIp === "string") return fail(perIp);
-    const trustRealIp = env.ARK_CONTROL_TRUST_REAL_IP === "1";
+    // Said outright outside development: 1 once nginx restores the real IP into X-Real-IP (the per-address cap is on), or
+    // 0 while it does not (the cap is off, said at startup). Absent, a deploy would silently run without the cap.
+    const warnings: string[] = [];
+    const trust = env.ARK_CONTROL_TRUST_REAL_IP;
+    if (!dev && trust !== "1" && trust !== "0") return fail("ARK_CONTROL_TRUST_REAL_IP must be 1 (nginx sets X-Real-IP from CF-Connecting-IP) or 0 (no per-address cap) outside development");
+    const trustRealIp = trust === "1";
+    if (!dev && !trustRealIp) warnings.push(`ARK_CONTROL_TRUST_REAL_IP=0: no per-address socket cap (${perIp} per address once nginx sets X-Real-IP and this is 1)`);
 
     const statsToken = env.ARK_CONTROL_STATS_TOKEN || null;
     if (statsToken && !dev && statsToken.length < 24) return fail("ARK_CONTROL_STATS_TOKEN must be at least 24 characters");
@@ -183,7 +195,8 @@ export function readConfig(env: Env, cwd: string): {ok: true; config: ControlCon
             capUsd,
             usdPerGib,
             watcherHz,
-            idleMs
+            idleMs,
+            warnings
         }
     };
 }

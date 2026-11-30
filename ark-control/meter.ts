@@ -6,7 +6,9 @@
  *
  * Each frame is priced as its payload plus `FRAME_OVERHEAD_BYTES` (66: the WebSocket, TLS and TCP/IP framing; the same
  * cost model as the room's counters). The count is kept in a small JSON file (`ARK_CONTROL_METER_FILE`) so a restart or
- * a deploy does not start the month again; without one it is kept in memory only.
+ * a deploy does not start the month again; without one it is kept in memory only. Only a missing file means "nothing
+ * counted yet": a file that can't be read or isn't the meter's sets `loadError`, the meter never writes over it, and
+ * production refuses to start (server.mts) rather than begin the month again from 0.
  */
 
 import {mkdirSync, readFileSync, renameSync, writeFileSync} from "node:fs";
@@ -39,6 +41,8 @@ export class EgressMeter {
     private readonly now: () => number;
     private savedCount = -1;
     private warned = false;
+    /** Why the kept count could not be read (anything but a missing file), or null. The meter then never saves. */
+    loadError: string | null = null;
 
     constructor(private readonly o: MeterOptions = {}) {
         this.capUsd = o.capUsd ?? CAP_USD;
@@ -89,20 +93,41 @@ export class EgressMeter {
     private load(): void {
         const file = this.o.file;
         if (!file) return;
+        let text: string;
         try {
-            const saved = JSON.parse(readFileSync(file, "utf8")) as {month?: unknown; bytes?: unknown};
-            if (saved.month === this.month && typeof saved.bytes === "number" && saved.bytes >= 0) {
-                this.count = saved.bytes;
-                this.savedCount = saved.bytes;
-            }
+            text = readFileSync(file, "utf8");
+        } catch (error) {
+            // (No file yet: nothing counted this month. Anything else, unreadable, is an error.)
+            if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+            return this.failLoad(`cannot read ${file}: ${(error as NodeJS.ErrnoException).code ?? "error"}`);
+        }
+        let saved: unknown;
+        try {
+            saved = JSON.parse(text);
         } catch {
-            // (No file yet, or unreadable: the month starts from what this process counts.)
+            return this.failLoad(`${file} is not JSON`);
+        }
+        const s = saved as {month?: unknown; bytes?: unknown} | null;
+        if (typeof s !== "object" || s === null || typeof s.month !== "string" || typeof s.bytes !== "number" || !Number.isFinite(s.bytes) || s.bytes < 0) {
+            return this.failLoad(`${file} is not the meter's ({month, bytes})`);
+        }
+        if (s.month === this.month) {
+            this.count = s.bytes;
+            this.savedCount = s.bytes;
         }
     }
 
-    /** Whether the count can be kept (a write now). Production refuses to start without it (a restart must not reset the month). */
+    private failLoad(why: string): void {
+        this.loadError = why;
+        this.o.log?.(`meter: ${why}; it is left as it is`);
+    }
+
+    /**
+     * Whether the count can be kept (a write now). Production refuses to start without it (a restart must not reset the
+     * month), and when the kept count could not be read (the write would replace it with 0).
+     */
     canKeep(): boolean {
-        if (!this.o.file) return false;
+        if (!this.o.file || this.loadError) return false;
         this.savedCount = -1;
         this.save();
         return this.savedCount === this.bytes();
@@ -111,7 +136,7 @@ export class EgressMeter {
     /** Keep the month's count (atomically: a temporary file, then a rename). Quiet when nothing changed. */
     save(): void {
         const file = this.o.file;
-        if (!file) return;
+        if (!file || this.loadError) return;
         const bytes = this.bytes();
         if (bytes === this.savedCount) return;
         try {

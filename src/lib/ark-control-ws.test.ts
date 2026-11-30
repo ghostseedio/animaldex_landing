@@ -3,7 +3,7 @@ import {EventEmitter} from "node:events";
 import test from "node:test";
 import type {Duplex} from "node:stream";
 import type {IncomingMessage} from "node:http";
-import {addressOf, FLOOD_DROPS, FRAME_BURST, FRAME_RATE, Gate, handshake, MAX_MESSAGE_BYTES, WsConnection} from "../../ark-control/ws";
+import {addressOf, CLOSE_LINGER_MS, FLOOD_DROPS, FRAME_BURST, FRAME_RATE, Gate, handshake, MAX_MESSAGE_BYTES, realIpOf, WsConnection} from "../../ark-control/ws";
 
 /** A socket's two ends without a network: what the server wrote, and a way to send it client frames. */
 class FakeSocket extends EventEmitter {
@@ -106,7 +106,9 @@ test("ws: masked frames in, whole or fragmented (split across chunks); unmasked,
     assert.equal(closeCode(unmasked.socket), 1002);
     assert.deepEqual(unmasked.texts, []);
     assert.deepEqual(unmasked.closes, [1002]);
-    assert.ok(unmasked.socket.destroyed);
+    assert.ok(unmasked.socket.ended && !unmasked.socket.destroyed, "a clean close: the close frame, then our FIN; not destroyed in the same tick");
+    unmasked.socket.emit("end");
+    assert.ok(unmasked.socket.destroyed, "destroyed once the peer closes its side");
 
     const reserved = connection();
     reserved.feed(frame(1, "hi", {rsv: 0x40}));
@@ -171,6 +173,38 @@ test("ws: the frame bucket passes a burst, then its refill rate, and closes a so
     assert.equal(closeCode(a.socket), 1008);
 });
 
+test("ws: a close is clean (RFC 6455 §7.1): the close frame, then FIN, closed at once for the app; the socket is destroyed when the peer hangs up, or after the linger", async () => {
+    const a = connection();
+    a.conn.close(4003, "full");
+    const close = a.socket.frames().find((f) => f.opcode === 8)!;
+    assert.equal(close.payload.readUInt16BE(0), 4003, "the page can tell full from down");
+    assert.equal(close.payload.subarray(2).toString(), "full");
+    assert.ok(a.socket.ended, "our FIN follows the frame");
+    assert.equal(a.socket.destroyed, false, "not in the same tick: the FIN would never go out");
+    assert.deepEqual(a.closes, [4003], "the app hears it at once");
+    assert.equal(a.conn.isOpen(), false);
+    a.conn.sendText("late");
+    assert.equal(a.socket.frames().length, 1, "nothing is written after the close frame");
+    a.socket.emit("close");
+    assert.deepEqual(a.closes, [4003], "the socket's own close is not a second close");
+    // A peer that never closes its side: destroyed after the linger (an unref'd timer).
+    const b = connection();
+    b.conn.close(1000, "idle");
+    await new Promise((resolve) => setTimeout(resolve, CLOSE_LINGER_MS + 100));
+    assert.ok(b.socket.destroyed, "after the linger");
+    // An error, or the peer hanging up, still ends it at once: 1006, destroyed.
+    const c = connection();
+    c.socket.emit("error", new Error("reset"));
+    assert.deepEqual(c.closes, [1006]);
+    assert.ok(c.socket.destroyed);
+    // The peer's own close frame is answered with ours, then FIN.
+    const d = connection();
+    d.feed(frame(8, Buffer.from([0x03, 0xe8])));
+    assert.equal(closeCode(d.socket), 1000);
+    assert.ok(d.socket.ended);
+    assert.deepEqual(d.closes, [1000]);
+});
+
 test("ws: silence is timed from the last frame", () => {
     let now = 5_000;
     const a = connection(() => now);
@@ -205,4 +239,8 @@ test("gate: X-Real-IP counts only when nginx is trusted to set it", () => {
     assert.equal(addressOf(req({"x-real-ip": "203.0.113.9"}), true), "203.0.113.9");
     assert.equal(addressOf(req({"x-real-ip": "203.0.113.9"}), false), "127.0.0.1", "a client's own header is not believed");
     assert.equal(addressOf(req({}), true), "127.0.0.1");
+    assert.equal(realIpOf(req({"x-real-ip": " 203.0.113.9 "})), "203.0.113.9");
+    assert.equal(realIpOf(req({})), null, "none: the app refuses the upgrade when the real IP is trusted");
+    assert.equal(realIpOf(req({"x-real-ip": ""})), null);
+    assert.equal(realIpOf(req({"x-real-ip": "x".repeat(65)})), null);
 });
