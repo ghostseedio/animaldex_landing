@@ -2,8 +2,8 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 import {join} from "node:path";
-import {keysTilt, keysVertical, stickTilt, tiltInput, RUN_TILT, STICK_RADIUS_PX} from "@/ark-practice/input";
-import {BEHAVIOUR_CLIPS, PracticeRoom, practiceRefusal, type PracticeFrame} from "@/ark-practice/room";
+import {flightInput, keysTilt, keysVertical, stickTilt, tiltInput, RUN_TILT, STICK_RADIUS_PX, type FlightHeld} from "@/ark-practice/input";
+import {BEHAVIOUR_CLIPS, flightWord, PracticeRoom, practiceRefusal, type PracticeFrame} from "@/ark-practice/room";
 import {CentredTerrain} from "@/ark-practice/terrain";
 import {CELL} from "@/ark-control/terrain";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
@@ -220,4 +220,54 @@ test("practice Nearby: drawn animals that aren't the reader's (swimmers too), at
     assert.ok(practiceNearbyChoices(all.slice(0, 3), nearby).some((r) => r.id === "s"), "a swimmer is listed");
     assert.equal(rows[0].reason, null);
     assert.ok(rows.slice(0, -1).every((r, i) => r.reason !== null || rows[i + 1].reason !== null || (r.distance ?? 0) <= (rows[i + 1].distance ?? 0)), "steerable nearest first");
+});
+
+test("practice in the air: a hooded vulture takes off (F), climbs (Space), glides, and lands (F) where it can", () => {
+    const VULTURE = {id: "00000000-0000-4000-8000-0000000000b1", slug: "hooded-vulture", zone: "grassland" as const, area: null};
+    const r = new PracticeRoom({animal: VULTURE, start: {x: -10, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0});
+    let landing = false;
+    let mode = "ground";
+    let t = 0;
+    const fly = (held: Partial<FlightHeld>, moved: ControlInput, seconds: number) => {
+        let f: PracticeFrame | null = null;
+        for (let i = 0; i < Math.round(seconds * 60); i++) {
+            t += 1000 / 60;
+            const out = flightInput(moved, mode, {flyPressed: false, up: false, down: false, dive: false, ...held}, landing);
+            landing = out.landing;
+            f = r.step(out.input, 1 / 60, t);
+            mode = f.mode;
+            held = {...held, flyPressed: false};
+        }
+        return f!;
+    };
+    const ahead = {...NO_INPUT, dirZ: 1, amount: 0.8};
+    let f = fly({flyPressed: true}, NO_INPUT, 1);
+    assert.equal(f.mode, "air", "F takes off");
+    assert.equal(f.aloft, true);
+    const y0 = f.y;
+    f = fly({up: true}, ahead, 3);
+    assert.ok(f.y > y0 + 3, `Space climbs: ${y0.toFixed(1)} → ${f.y.toFixed(1)} m`);
+    assert.equal(f.flight, "Flying");
+    const high = f.y;
+    f = fly({}, ahead, 2);
+    assert.ok(f.y < high && f.y > high - 3, `let go, it glides down slowly: ${f.y.toFixed(1)} m`);
+    assert.ok(f.flight === "Soaring" || f.flight === "Gliding", `the HUD says ${f.flight}`);
+    assert.equal(f.grounded, false, "drawn at its own height in the air");
+    f = fly({flyPressed: true}, NO_INPUT, 1 / 60);
+    f = fly({}, NO_INPUT, 8);
+    assert.equal(f.mode, "ground", "F again: it comes down and lands");
+    assert.equal(f.flight, null);
+    assert.equal(f.corrections, 0, "every pose passed the server's check");
+});
+
+test("practice in the air: a bird drawn on a perch or in flight starts there; a walker never does", () => {
+    const VULTURE = {id: "00000000-0000-4000-8000-0000000000b1", slug: "hooded-vulture", zone: "grassland" as const, area: null};
+    const perched = new PracticeRoom({animal: VULTURE, start: {x: -10, z: -30, yaw: 0, y: 6}, terrain: new GridTerrain(), now: 0});
+    const f = perched.step(NO_INPUT, 1 / 60, 16);
+    assert.equal(f.mode, "air");
+    assert.ok(Math.abs(f.y - 6) < 0.2, `from where it is drawn: ${f.y.toFixed(2)}`);
+    const fox = new PracticeRoom({animal: FOX, start: {x: -10, z: -30, yaw: 0, y: 6}, terrain: new GridTerrain(), now: 0});
+    assert.equal(fox.step(NO_INPUT, 1 / 60, 16).mode, "ground");
+    assert.equal(practiceRefusal("hooded-vulture"), null, "flyers can be steered");
+    assert.equal(flightWord("bank_l", "Soaring"), "Soaring", "a bank keeps the word");
 });

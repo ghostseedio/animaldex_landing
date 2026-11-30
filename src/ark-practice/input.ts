@@ -35,7 +35,7 @@ export function keysTilt(keys: ReadonlySet<string>): Tilt {
  * The tilt as the core's input: in world space from the camera's heading (`cameraYaw`, the scene's convention: forward
  * is (sin yaw, cos yaw)), walking below `RUN_TILT` and running at full tilt or with `run` held.
  */
-/** Up or down in the water (a swimmer's depth): E or Space up, Q or C down; −1…1. */
+/** Up or down in the water or the air (a swimmer's depth, a flyer's climb): E or Space up, Q or C down; −1…1. */
 export function keysVertical(keys: ReadonlySet<string>): number {
     const has = (...codes: string[]) => codes.some((code) => keys.has(code));
     return (has("KeyE", "Space") ? 1 : 0) - (has("KeyQ", "KeyC") ? 1 : 0);
@@ -51,4 +51,32 @@ export function tiltInput(tilt: Tilt, cameraYaw: number, run: boolean): ControlI
     const dirZ = fz * tilt.y + fx * tilt.x;
     const len = Math.hypot(dirX, dirZ) || 1;
     return {...NO_INPUT, dirX: dirX / len, dirZ: dirZ / len, amount, run: run || amount >= RUN_TILT};
+}
+
+/** What the flight keys and buttons hold this frame (F or the Fly button pressed since the last frame; the rest held). */
+export type FlightHeld = {
+    /** F, or the touch Fly / Land button: take off on the ground, land in the air. */
+    flyPressed: boolean;
+    /** Space or E (or touch Up): flap and climb. */
+    up: boolean;
+    /** Q or C (or touch Down): sink. */
+    down: boolean;
+    /** Shift in the air: a stoop (a diver's; others just sink faster). */
+    dive: boolean;
+};
+
+/**
+ * A flyer's input (practice): F takes off, or in the air starts a landing that holds (it comes down and touches down
+ * where it can) until it is down or the player climbs again. Pure; `landing` is the caller's to keep between frames.
+ */
+export function flightInput(moved: ControlInput, mode: string, held: FlightHeld, landing: boolean): {input: ControlInput; landing: boolean} {
+    const aloft = mode === "air";
+    if (!aloft) return {input: held.flyPressed ? {...moved, takeoff: true, flap: true} : moved, landing: false};
+    let down = landing || held.flyPressed;
+    if (held.up) down = false;
+    const vertical = down ? -1 : held.up ? 1 : held.down || held.dive ? -1 : 0;
+    return {
+        input: {...moved, run: false, sprint: false, vertical, flap: held.up, dive: held.dive && !down, land: down},
+        landing: down
+    };
 }

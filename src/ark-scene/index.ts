@@ -1658,6 +1658,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let puppet: ArkPuppet | null = null;
     let puppetMovedAt = 0;
     let puppetSince = 0;
+    /** Practice: the steered flyer is in the air, and since when (s): the chase camera goes 1.5 × as far back. */
+    let puppetAloft = false;
+    let puppetAirAt = -Infinity;
     /** Tiny animals seen (`tiny-lift.ts`): the eased lift of the one chosen or followed, and when it was last stepped. */
     const tinyLifts = new Map<string, {value: number; at: number}>();
     const liftTiny = (entry: Entry, distance: number, at: number): number => {
@@ -6142,11 +6145,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // (Lane L2: a small flyer off its microhabitat's surface, a moth round the porch light or a starling in its
         // murmuration, flies on its rig too: it has no schedule pose to say so. On its leaf, bark or wall it is not flying.)
         const microAloft = Boolean(place.micro && flies && !entry.visitor && ((entry.toLight ?? 0) > 0.5 || (entry.recipeAct?.flock && where.base - Math.max(heightAt(where.x, where.z), 0) > Math.max(entry.length * 1.5, 0.12)) || entry.recipeAct?.recipe === "flower_hover")); // sig2-small: and hanging at a flower
-        const inAir = (pose ? pose.aloft || airLeg : entry.air > 0.001) || microAloft;
+        // (Practice: a steered flyer is in the air exactly while its mover says so.)
+        const steeredAir = entry.steered && puppet?.id === entry.animal.id ? Boolean(puppet.at()?.aloft) : null;
+        const inAir = steeredAir ?? ((pose ? pose.aloft || airLeg : entry.air > 0.001) || microAloft);
         // (MA1: its air leg's stage on the schedule: a run to take off, the climb, level flight, the glide-in, a ski.)
         const stage = (pose && airLeg ? pose.air?.stage : null) ?? null;
         // Heading up from the start of an air leg (not the tail of a flight whose landing has played): only then does it take off.
-        const rising = (pose ? pose.aloft || (airLeg && (stage ? stage === "run" || stage === "climb" : state.climb > -0.01 && clockNow() - state.landedAt > 2)) : entry.state.airborne) || microAloft || Boolean(entry.birdAloft && entry.act); // 3.3 batch (B): a bird's own move in the air
+        const rising = steeredAir ?? ((pose ? pose.aloft || (airLeg && (stage ? stage === "run" || stage === "climb" : state.climb > -0.01 && clockNow() - state.landedAt > 2)) : entry.state.airborne) || microAloft || Boolean(entry.birdAloft && entry.act)); // 3.3 batch (B): a bird's own move in the air
         // Coming down: the landing plays as it touches down (its wings folding away), once it is low and descending on
         // its schedule's leg, or its state's air has nearly eased out.
         // (Lane L2: within the landing clip's reach of the ground on the way down, so its touch-down meets the ground.)
@@ -6154,7 +6159,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // from the terrain under it, a landing on any of those never fired and the clip played after touch-down.)
         const agl = pose?.air ? where.base - pose.air.to : where.base - Math.max(heightAt(where.x, where.z), 0);
         const landHeight = (clip("land")?.rise_h ?? 1.2) * entry.drawnHeight;
-        const landing = !microAloft && ((pose ? (!pose.aloft && (stage ? stage === "descend" || stage === "ski" : state.climb < -0.01)) || !inAir : !entry.state.airborne && entry.air < 0.2) || l2LandingNow(l2Of(entry, model.behaviour?.plan), agl, state.climb, landHeight));
+        const landing = steeredAir !== null ? !steeredAir : !microAloft && ((pose ? (!pose.aloft && (stage ? stage === "descend" || stage === "ski" : state.climb < -0.01)) || !inAir : !entry.state.airborne && entry.air < 0.2) || l2LandingNow(l2Of(entry, model.behaviour?.plan), agl, state.climb, landHeight));
         // Leaving the ground: a take-off, unless it comes into view already up in the air or runs off (`flightGate`).
         const gate = l2FlightGate({flies, flying: state.flying, inAir, rising, landing, air: entry.air, now: state.now.name, phase: state.now.phase, stage, hasTakeoff: Boolean(clip("takeoff")), hasLand: Boolean(clip("land"))});
         if (gate.play === "takeoff" || gate.play === "land") rigSwitch(state, gate.play, 0);
@@ -10051,7 +10056,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const k = 1 - Math.exp(-dt / 0.45);
         // (Close in at first; then held low behind it unless the viewer has just dragged: lower still on a phone.)
         const phone = el.clientWidth < 640;
-        if (nowS - puppetSince < 2.5) spherical.radius += (Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30) - spherical.radius) * k;
+        // (In the air: 1.5 × as far back, eased in over the first seconds of each flight and back after it lands.)
+        const aloft = Boolean(at.aloft);
+        if (aloft !== puppetAloft) {
+            puppetAloft = aloft;
+            puppetAirAt = nowS;
+        }
+        const near = Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30) * (aloft ? 1.5 : 1);
+        if (nowS - puppetSince < 2.5 || nowS - puppetAirAt < 2.5) spherical.radius += (near - spherical.radius) * k;
         if (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
         if (nowS - lastTouch > 1.2 && nowS - puppetMovedAt < 0.6) {
             let turn = at.yaw + Math.PI - spherical.theta;
@@ -12755,9 +12767,15 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         puppetStart: (id: string) => {
             const entry = findEntry(id);
             if (!entry?.middle) return null;
-            return {x: entry.middle.x, z: entry.middle.z, yaw: entry.rig?.yaw ?? 0};
+            // (Its height as drawn: a bird on a perch or in the air starts there, not on the ground under it.)
+            return {x: entry.middle.x, z: entry.middle.z, yaw: entry.rig?.yaw ?? 0, y: entry.middle.y - entry.drawnHeight * 0.5};
         },
         cameraYaw: () => Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z),
+        // (Practice's buttons: only behaviours its rig can play. Null until its rig is in.)
+        puppetClips: (slug: string) => {
+            const rig = rigs.get(slug);
+            return rig ? (name: string) => Boolean(rig.clips[name]) : null;
+        },
         practiceSampler: (id?: string) => {
             // (The town's sampler is in the world frame round its centre across the strait: `islands/town/sampler.ts`.)
             const entry = id ? findEntry(id) : null;

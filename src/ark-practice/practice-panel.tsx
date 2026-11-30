@@ -12,8 +12,9 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
 import {CentredTerrain} from "@/ark-practice/terrain";
-import {keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
+import {flightInput, keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
 import {PracticeRoom, practiceRefusal, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
+import {jumpOf} from "@/ark-control/jump";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
 
 export type PracticePanelProps = {
@@ -83,13 +84,10 @@ const NOTICES: Record<NonNullable<PracticeFrame["notice"]>, string> = {
     paddle: "Too far to paddle"
 };
 
-const BUTTONS: Array<{button: PracticeButton; label: string; key: string}> = [
-    {button: "share", label: "Share", key: "1"},
-    {button: "show_food", label: "Show food", key: "2"},
-    {button: "back_off", label: "Back off", key: "3"},
-    {button: "hunt", label: "Hunt", key: "4"},
-    {button: "court", label: "Court", key: "5"}
-];
+/** A button's word: the behaviour's own name from its kind's data, or Hunt or Court. */
+export function buttonLabel(b: PracticeButton): string {
+    return b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : "Court";
+}
 
 type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null};
 
@@ -98,16 +96,26 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const [choices, setChoices] = useState<Choice[]>([]);
     const [nearby, setNearby] = useState<Choice[]>([]);
     const [steering, setSteering] = useState<ArkAnimal | null>(null);
-    const [hud, setHud] = useState<{stamina: number; habitat: number; notice: string | null; water?: boolean} | null>(null);
+    const [hud, setHud] = useState<{stamina: number; habitat: number; notice: string | null; water?: boolean; canFly?: boolean; aloft?: boolean; flight?: string | null} | null>(null);
     const [toast, setToast] = useState<string | null>(null);
     const [touch, setTouch] = useState(false);
     const [knob, setKnob] = useState<{x: number; y: number} | null>(null);
+    /** The steered kind's own buttons (keys 1–6), and whether it jumps. */
+    const [buttons, setButtons] = useState<readonly PracticeButton[]>([]);
+    const [jumps, setJumps] = useState(false);
+    /** Space on land, or the touch Jump button, since the last frame. */
+    const jumpPressed = useRef(false);
     const running = useRef<Running | null>(null);
     const keys = useRef(new Set<string>());
     const stick = useRef<{id: number; x0: number; y0: number; tilt: Tilt} | null>(null);
     const runHeld = useRef(false);
     /** The touch Up and Down buttons held (in the water): 1, −1 or 0. */
     const depthHeld = useRef(0);
+    /** F or the touch Fly / Land button pressed since the last frame; a landing asked for, held until it is down. */
+    const flyPressed = useRef(false);
+    /** Space pressed since the last frame (a jump on land). */
+    const spaceEdge = useRef(false);
+    const landing = useRef(false);
 
     useEffect(() => {
         setTouch(window.matchMedia?.("(pointer: coarse)").matches ?? false);
@@ -145,7 +153,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     start: at,
                     terrain,
                     now: performance.now(),
-                    log: (line) => console.info(line)
+                    log: (line) => console.info(line),
+                    hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined
                 });
             } catch {
                 say("It can't be steered from where it is (out of the water)");
@@ -156,9 +165,9 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 id: animal.id,
                 at: () => {
                     const f = run.frame;
-                    if (!f) return {x: at.x, z: at.z, yaw: at.yaw, moving: false};
+                    if (!f) return {x: at.x, z: at.z, yaw: at.yaw, moving: false, ...(at.y !== undefined ? {base: at.y} : {})};
                     const water = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
-                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, ...(f.grounded ? {} : {base: f.y, pitch: f.pitch})};
+                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, ...(f.grounded ? {} : {base: f.y, pitch: f.pitch})};
                 },
                 clips: () => run.frame?.clips ?? null
             });
@@ -168,6 +177,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             }
             console.info(`[ark practice] steering ${animal.model_slug} (practice: nothing is sent or recorded)`);
             running.current = run;
+            setButtons(room.buttons);
+            setJumps(jumpOf(room.a) !== null);
             setSteering(animal);
             setOpen(false);
         },
@@ -179,7 +190,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const run = running.current;
             if (!run) return;
             const result = run.room.press(button, performance.now());
-            if (result.kind === "shared_only") say(`${button === "hunt" ? "Hunt" : "Court"}: shared mode only`);
+            if (result.kind === "shared_only") say(`${buttonLabel(button)}: shared mode only`);
         },
         [say]
     );
@@ -240,11 +251,27 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const moved = tiltInput(tilt, yaw, runHeld.current || keys.current.has("ShiftLeft") || keys.current.has("ShiftRight"));
             // (Up and down: a swimmer's depth, from the keys or the touch buttons.)
             const vertical = depthHeld.current || keysVertical(keys.current);
-            run.frame = run.room.step(vertical ? {...moved, vertical} : moved, dt, now);
+            const plain = vertical ? {...moved, vertical} : moved;
+            let input = plain;
+            if (run.room.a.canFly) {
+                // A flyer: F (or Fly) takes off and lands; Space or E flaps and climbs, Q or C sinks, Shift stoops.
+                const k = keys.current;
+                const shift = k.has("ShiftLeft") || k.has("ShiftRight");
+                const flight = flightInput(plain, run.frame?.mode ?? "ground", {flyPressed: flyPressed.current, up: vertical > 0, down: vertical < 0, dive: shift}, landing.current);
+                input = flight.input;
+                landing.current = flight.landing;
+            }
+            flyPressed.current = false;
+            // A jump: Space on land (in the water or the air Space is up), or the touch Jump button.
+            const onFoot = (run.frame?.mode ?? "ground") === "ground";
+            if (onFoot && (jumpPressed.current || (keys.current.has("Space") && spaceEdge.current))) input = {...input, jump: true, vertical: 0};
+            jumpPressed.current = false;
+            spaceEdge.current = false;
+            run.frame = run.room.step(input, dt, now);
             if (now - hudAt > 250) {
                 hudAt = now;
                 const f = run.frame;
-                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null, water: f.mode === "swim" || f.mode === "paddle"});
+                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null, water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight});
             }
         };
         raf = requestAnimationFrame(frame);
@@ -258,8 +285,15 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         const down = (event: KeyboardEvent) => {
             if (typing(event)) return;
             if (event.code === "Escape") return stop();
-            const pressed = BUTTONS.find((b) => b.key === event.key);
-            if (pressed) return press(pressed.button);
+            const index = /^[1-6]$/.test(event.key) ? Number(event.key) - 1 : -1;
+            const pressed = index >= 0 ? running.current?.room.buttons[index] : undefined;
+            if (pressed) return press(pressed);
+            if (event.code === "Space" && !event.repeat) spaceEdge.current = true;
+            if (event.code === "KeyF") {
+                if (!event.repeat) flyPressed.current = true;
+                event.preventDefault();
+                return;
+            }
             if (/^(Key[WASDQEC]|Space|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(event.code)) {
                 keys.current.add(event.code);
                 event.preventDefault();
@@ -317,21 +351,32 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                                 Stop
                             </button>
                         </div>
-                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run · in the water E/Space up, Q/C down · 1-5 the buttons · drag to look round · Esc to stop</p>}
+                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run · in the water E/Space up, Q/C down{hud?.canFly ? " · F to fly or land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-5 the buttons · drag to look round · Esc to stop</p>}
                     </div>
                     <div className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
                         <span className="font-semibold">{steering.name}</span>
                         <Meter label="Stamina" value={hud?.stamina ?? 1} />
                         <Meter label="Habitat" value={hud?.habitat ?? 1} />
+                        {hud?.flight ? <span className="font-semibold text-sky-200">{hud.flight}</span> : null}
                         {hud?.notice ? <span className="text-amber-200">{hud.notice}</span> : null}
                     </div>
                     <div className={`absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${touch ? "bottom-40" : "bottom-4"}`}>
-                        {BUTTONS.map((b) => (
-                            <button key={b.button} type="button" className={`${chip} ${b.button === "hunt" || b.button === "court" ? "opacity-60" : ""}`} onClick={() => press(b.button)} title={touch ? undefined : `Key ${b.key}`}>
-                                {b.label}
+                        {buttons.map((b, i) => (
+                            <button key={b.kind === "behaviour" ? b.behaviour.id : b.kind} type="button" className={`${chip} ${b.kind !== "behaviour" ? "opacity-60" : ""}`} onClick={() => press(b)} title={b.kind === "behaviour" ? `${b.behaviour.about}${touch ? "" : ` · Key ${i + 1}`}` : touch ? undefined : `Key ${i + 1}`}>
+                                {buttonLabel(b)}
                             </button>
                         ))}
-                        {touch && hud?.water
+                        {touch && jumps && !hud?.aloft && !hud?.water ? (
+                            <button type="button" className={`${chip} bg-white/25`} onClick={() => (jumpPressed.current = true)}>
+                                Jump
+                            </button>
+                        ) : null}
+                        {touch && hud?.canFly ? (
+                            <button type="button" className={`${chip} bg-sky-400/40`} onClick={() => (flyPressed.current = true)}>
+                                {hud.aloft ? "Land" : "Fly"}
+                            </button>
+                        ) : null}
+                        {touch && (hud?.water || hud?.aloft)
                             ? ([["Up", 1], ["Down", -1]] as const).map(([label, way]) => (
                                   <button key={label} type="button" className={`${chip} bg-sky-400/40`} onPointerDown={() => (depthHeld.current = way)} onPointerUp={() => (depthHeld.current = 0)} onPointerCancel={() => (depthHeld.current = 0)} onPointerLeave={() => (depthHeld.current = 0)}>
                                       {label}
