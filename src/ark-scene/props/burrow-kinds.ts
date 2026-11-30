@@ -122,8 +122,22 @@ export const BURROW_KINDS: Record<string, BurrowKind> = {
     // Bat-eared fox. Animal Diversity Web: dens "dug by the foxes themselves or those left by other animals such as aardvarks", "multiple entrances".
     bat_eared_fox: {allometry: true, shape: "round", spoil: 1, entrances: 2, body: 0.55},
     // Honey badger. Mammalian Species 721: "dens excavated by themselves, or abandoned burrows of porcupines".
-    honey_badger: {allometry: true, shape: "round", spoil: 1, entrances: 1, body: 0.68}
+    honey_badger: {allometry: true, shape: "round", spoil: 1, entrances: 1, body: 0.68},
+    // The owner, 2026-11-30 ("whatever you recommend"): the wild diggers with no entrance of their own in this table had
+    // no hole at all. Sized by White's allometry from each one's own mass, said so (`estimate`); the species are the
+    // coordinator's pick of known burrow diggers, not sourced one by one (docs/ark/burrow-sizes.md).
+    // Small mammals, mongooses, wild canids and the like: a round hole with a little spoil.
+    digger: {allometry: true, shape: "round", spoil: 1, entrances: 2, body: 0.4},
+    // Lizards, the tuatara and the burrowing crocodilians: a low, wide mouth, more earth thrown out.
+    digger_wide: {allometry: true, shape: "wide", spoil: 2, entrances: 1, body: 0.5},
+    // Spiders, scorpions, crabs and mole crickets: one small hole, no heap to speak of.
+    small_hole: {allometry: true, shape: "round", spoil: 0, entrances: 1, body: 0.06}
 };
+
+/** The wild diggers sized by the allometry (the owner, 2026-11-30). */
+const DIGGERS = /^(african-wild-dog|arctic-ground-squirrel|baluchistan-pygmy-jerboa|banded-mongoose|black-footed-cat|brush-tailed-mulgara|bush-dog|bushy-tailed-mongoose|cairo-spiny-mouse|cape-golden-mole|cliff-chipmunk|common-cusimanse|common-dwarf-mongoose|common-tenrec|coypu|crest-tailed-mulgara|culpeo|damaraland-mole-rat|desert-dormouse|desert-hedgehog|desert-kangaroo-rat|desert-pocket-mouse|dhole|eastern-quoll|egyptian-mongoose|ethiopian-wolf|giant-kangaroo-rat|golden-jackal|gray-fox|greater-fairy-armadillo|hispaniolan-solenodon|hog-badger|island-fox|javan-ferret-badger|kakarratul|kowari|lesser-egyptian-jerboa|long-eared-hedgehog|long-eared-jerboa|malagasy-giant-rat|malayan-porcupine|meadow-vole|merriams-kangaroo-rat|middle-east-blind-mole-rat|naked-mole-rat|northern-collared-lemming|ords-kangaroo-rat|patagonian-mara|plateau-zokor|raccoon-dog|ring-tailed-vontsira|sand-cat|screaming-hairy-armadillo|spinifex-hopping-mouse|star-nosed-mole|stoat|sumatran-bamboo-rat|tasmanian-devil|tibetan-fox|zorilla)$/;
+const WIDE_DIGGERS = /^(desert-iguana|gila-monster|red-tegu|rhinoceros-iguana|anegada-rock-iguana|ornate-spiny-tailed-lizard|sahara-spiny-tailed-lizard|indonesian-blue-tongued-skink|sri-lankan-skink|mexican-mole-lizard|chinese-alligator|mugger-crocodile|tuatara)$/;
+const SMALL_HOLES = /^(burgundy-goliath-birdeater|chaco-golden-knee-tarantula|red-kneed-tarantula|carolina-wolf-spider|tunnelweb-spider|ladybird-spider|giant-forest-scorpion|malaysian-forest-scorpion|christmas-island-red-crab|semaphore-crab|mangrove-crab|vampire-crab|rainbow-crab|swamp-forest-crab|european-mole-cricket|southern-mole-cricket)$/;
 
 /** A rabbit by any breed's name: the domestic breeds are the European rabbit, and dig as it does. */
 const RABBITS = /^(european|domestic|californian|dutch|english-angora|flemish-giant|french-lop|harlequin|havana|holland-lop|jersey-wooly|lionhead|lop|mini-lop|mini-rex|netherland-dwarf|new-zealand-white|rex|silver-fox)-rabbit$|^mini-lop$/;
@@ -175,7 +189,17 @@ const BURROW_SPECIES: Array<[pattern: RegExp, kind: string, borrowed?: boolean]>
     [/^aardwolf$/, "aardwolf"],
     [/^atlantic-puffin$/, "puffin"],
     [/^(bank-swallow|sand-martin)$/, "sand_martin"],
-    [/^common-kingfisher$/, "kingfisher"]
+    [/^common-kingfisher$/, "kingfisher"],
+    // (The owner, 2026-11-30.) Lodgers in another's burrow: the black-footed ferret in prairie dogs', Pallas's cat in
+    // marmots', the cottontails in a woodchuck's over winter, the indigo snake and the gopher frog in tortoises'.
+    [/^black-footed-ferret$/, "prairie_dog", true],
+    [/^pallass-cat$/, "marmot", true],
+    [/^(eastern|desert)-cottontail$/, "groundhog", true],
+    [/^(eastern-indigo-snake|dusky-gopher-frog)$/, "tortoise", true],
+    [/^(sulcata|russian)-tortoise$/, "tortoise"],
+    [DIGGERS, "digger"],
+    [WIDE_DIGGERS, "digger_wide"],
+    [SMALL_HOLES, "small_hole"]
 ];
 
 const kindOf = new Map<string, {kind: string; borrowed: boolean} | null>();
@@ -243,6 +267,9 @@ export function burrowSpecOf(slug: string, length: number): BurrowSpec | null {
         // A cross-section grows with mass as White's regression has it (M^0.65), mass as the cube of length.
         const area = row.area ? row.area * clamp(Math.pow(body / row.body, 1.95), 0.7, 1.4) : allometricArea(massOfLength(body));
         width = widthOfArea(area, row.shape);
+        // An estimate never wider than the body allows: mass from length overrates a long, tailed body (a 3.2 m mugger
+        // came out 1.3 m across); a third of its length, a quarter for the long-tailed reptiles.
+        if (row.allometry) width = Math.min(width, body * 100 * (found.kind === "digger_wide" ? 0.25 : 0.35));
         height = width * SHAPE_ASPECT[row.shape];
     }
     return {
