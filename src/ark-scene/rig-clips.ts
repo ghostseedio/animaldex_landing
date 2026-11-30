@@ -162,7 +162,7 @@ export function bakedGaitRig(code: unknown): boolean {
     return typeof code === "string" && code.startsWith("bigcat");
 }
 /** The clips such a rig plays from its own rows, on the GPU, with no driver and no foot planting. */
-export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "walk", "trot", "run"]);
+export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "walk", "trot", "run", "stalk"]);
 /**
  * The species whose big-cat rigs may play lying clips of their own (coordinator decision, 2026-11-30): only these five,
  * only on a "bigcat" rig, and only clips that passed the picture check before the rig was published. Every other

@@ -9,6 +9,7 @@ import {Matrix4, Vector3} from "three";
 import {LIE_FOLD, LIE_HIND_UPPER_DEEP, LiePose} from "@/ark-scene/locomotion/lie-pose";
 import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
 import {BAKED_GAIT_CLIPS, OWN_LYING_SPECIES, QUADRUPED_LYING_HELD, bakedGaitRig, rigClip} from "@/ark-scene/rig-clips";
+import {recipeClip} from "@/ark-scene/rig-player";
 
 /** A plain four-legged skeleton (x left, y up, z forward) with toe bones; `blades`: its forelegs hang from `_scap` bones. */
 function cat(blades: boolean): {raw: RawSkeleton; mesh: {positions: number[]; joints: number[]; weights: number[]}} {
@@ -66,18 +67,24 @@ function thighDown(blades: boolean): number {
 test("big-cat rigs: gaits from their own rows, lying clips for the five species only", () => {
     assert.ok(bakedGaitRig("bigcat1") && bakedGaitRig("bigcat2+v6"));
     for (const code of ["v5", "v5+v6", "pilot3-lion", undefined, 7]) assert.equal(bakedGaitRig(code), false, String(code));
-    assert.deepEqual([...BAKED_GAIT_CLIPS].sort(), ["idle", "run", "trot", "walk"]);
-    assert.deepEqual([...OWN_LYING_SPECIES].sort(), ["african-lion", "bengal-tiger", "indochinese-tiger", "malayan-tiger", "sumatran-tiger"]);
+    assert.deepEqual(Array.from(BAKED_GAIT_CLIPS).sort(), ["idle", "run", "stalk", "trot", "walk"]);
+    assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "bengal-tiger", "indochinese-tiger", "malayan-tiger", "sumatran-tiger"]);
     const clip = {frames: 12, loop: false, seconds: 1, pass: true, row: 0, rows: 13};
-    const clips = Object.fromEntries(["idle", "walk", ...QUADRUPED_LYING_HELD].map((name) => [name, clip]));
+    const lying = Array.from(QUADRUPED_LYING_HELD);
+    const clips = Object.fromEntries(["idle", "walk", ...lying].map((name) => [name, clip]));
     const entry = (code: string) => ({state: "passed", plan: "quadruped", code, clips});
     const manifest = {species: {"bengal-tiger": entry("bigcat1"), "sumatran-tiger": entry("v5+v6"), "plains-zebra": entry("bigcat1")}};
-    for (const name of QUADRUPED_LYING_HELD) {
+    for (const name of lying) {
         assert.ok(rigClip(manifest, "bengal-tiger", name), `the re-made tiger's own ${name} plays`);
         assert.equal(rigClip(manifest, "sumatran-tiger", name), null, `today's tiger rig: ${name} held`);
         assert.equal(rigClip(manifest, "plains-zebra", name), null, `no other species: ${name} held`);
     }
     for (const slug of Object.keys(manifest.species)) assert.ok(rigClip(manifest, slug, "walk"), `${slug} walks`);
+});
+
+test("big-cat rigs: a stalk plays the rig's own stalk clip, else its walk", () => {
+    assert.equal(recipeClip("stalk", (name) => name === "stalk" || name === "walk")?.name, "stalk");
+    assert.equal(recipeClip("stalk", (name) => name === "walk")?.name, "walk");
 });
 
 test("big-cat rigs: the generated lying pose folds a blade-and-toe rig's thigh deeper, and no other rig's", () => {

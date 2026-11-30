@@ -1518,7 +1518,8 @@ export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
     // (Lane SIG5: a hen raking the ground back with its feet; SPECIES-ANIM-A2 kit36.)
     scratch: {clips: ["scratch", "graze"], play: "loop"},
     run: {clips: ["run", "walk"], play: "distance"},
-    stalk: {clips: ["walk"], play: "distance"},
+    // (BIG-CATS: a rig's own stalk, low and slow with the head under the shoulders, where it has one: the re-made big cats.)
+    stalk: {clips: ["stalk", "walk"], play: "distance"},
     crawl: {clips: ["walk", "slither"], play: "distance"},
     wade: {clips: ["walk", "paddle"], play: "distance"},
     carry: {clips: ["walk"], play: "distance"},
