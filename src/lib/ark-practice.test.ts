@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 import {join} from "node:path";
-import {keysTilt, stickTilt, tiltInput, RUN_TILT, STICK_RADIUS_PX} from "@/ark-practice/input";
+import {keysTilt, keysVertical, stickTilt, tiltInput, RUN_TILT, STICK_RADIUS_PX} from "@/ark-practice/input";
 import {BEHAVIOUR_CLIPS, PracticeRoom, practiceRefusal, type PracticeFrame} from "@/ark-practice/room";
 import {CentredTerrain} from "@/ark-practice/terrain";
 import {CELL} from "@/ark-control/terrain";
@@ -48,6 +48,9 @@ test("practice input: the stick and the keys steer relative to the camera, walki
     assert.equal(tiltInput({x: 0, y: 0.5}, 0, false).run, false);
     assert.equal(tiltInput({x: 0, y: RUN_TILT}, 0, false).run, true);
     assert.equal(tiltInput({x: 0, y: 0.5}, 0, true).run, true, "Shift or the Run button");
+    assert.equal(keysVertical(new Set(["KeyE"])), 1, "up in the water");
+    assert.equal(keysVertical(new Set(["KeyC"])), -1, "down");
+    assert.equal(keysVertical(new Set(["KeyE", "KeyQ"])), 0);
 });
 
 test("practice room: walking and running move it over the real terrain rules, running faster and costing stamina", () => {
