@@ -1,7 +1,8 @@
 # Ark player control: the build contract (v2)
 
 Lane PC-SPEC, 2026-11-30. Replaces the phase-1 contract of the old `ark-player-control` branch (cce00003), which was
-never merged. Written against landing main fbbad1dc and app main 06954fa7b.
+never merged. Written against landing main fbbad1dc and app main 06954fa7b, and revised the same day after two reviews
+(app main fb36b44c0; M1 at `pc-db-control` 7e136cce2).
 
 **Status: a contract only. Nothing is built, deployed or switched on.**
 
@@ -48,6 +49,12 @@ Switches in `voyage_config`, all inserted false, engine-class (turning one on ne
 inserted; absent reads as the defaults (rule book §13.1). `player_control_rules` defaults:
 `{sessionMin: 20, cooldownMin: 10, dailyMin: 60, canary: true, allowUsers: [], presence: "named"}`.
 
+- The key is engine-class. While a crisis is open, the freeze lets through only setting a key to false.
+- So the levers that work at once are `player_control` = false and `player_control_rules` = false. A present value that
+  is not an object reads as the full kill: presence anonymous and the canary closed on nobody.
+- Changing presence to "anonymous" inside the object needs its own decision-507 window while a crisis is open (rule
+  book §12.2).
+
 Tables (RLS on, no client policies, every user FK `ON DELETE CASCADE`):
 
 - `voyage_control_tickets(nonce pk, user_id, animal_id, island, expires_at, created_at, redeemed_at)`: single use;
@@ -66,9 +73,9 @@ Functions:
   person), `canary`, `age` (under 13), **`age_needed`**, `not_yours` (not this person's animal), `egg`, `lying_up`,
   `gone`, `carried`, `human`, `sessile`, `dormant`, `cooldown`, `daily_limit`, `busy`, `other_animal`; then `rate` and
   `no_key`.
-  - **`age_needed` is new in v2** (rule book §6.2; lane PC-DB-CONTROL adds it to `voyage_control_gate`, right after
-    `age`): a person whose age band is unknown answers the Ark's age question before controlling, so nobody of unknown
-    age is ever live.
+  - **`age_needed` is new in v2** (rule book §6.2; in M1's `voyage_control_gate` since 7e136cce2, right after `age`): a
+    person whose age band is unknown answers the Ark's age question before controlling, so nobody of unknown age is ever
+    live.
 - `voyage_control_allowed_v1() → jsonb` (`authenticated`): `{allowed, reason}` for the signed-in person only (`off`,
   `canary`, `age`, `age_needed`). Never the allow-list.
 - `ark_live_start_v1(p_ticket_nonce, p_session_id, p_user_id, p_animal_id, p_island, p_client, p_app_version, p_move)`
@@ -83,7 +90,8 @@ Functions:
 - `voyage_player_status_v1() → jsonb` (`anon`): `{on, canary, presence, hunting, pvp, signatures, mating}`. No user data.
 - `voyage_control_expire()`: pg_cron `voyage-control-expire` each minute, bounded.
 - The role `ark_live` (LOGIN, NOINHERIT, CONNECTION LIMIT 12) connects through the Supavisor pooler; its password is set
-  out of band. It can call only the `ark_live_*` functions.
+  out of band. It is granted only the `ark_live_*` functions. It is a member of PUBLIC, so M1 closes PUBLIC's execute on
+  every SECURITY DEFINER function that trusts the caller's claims (M1 §9).
 
 `end_reason` values (also the wire's release reasons, §6.4): `player`, `session_limit`, `daily_limit`, `silence`,
 `disconnect`, `cover`, `sign_out`, `died`, `lying_up`, `left`, `moved`, `carried`, `dormant`, `island`, `caught`,
@@ -91,17 +99,29 @@ Functions:
 
 ### 3.2 M2 `20270110110000_ark_player_acts` (lane PC-DB-ACTS)
 
-Called only on the engine VM, by engine-live and the tick, never by ark-control or a page (live-intents §7): the table
-`voyage_player_acts` (no user column; `session_id` `ON DELETE SET NULL`), `voyage_player_act_put_v1`,
-`voyage_player_acts_v1`, `voyage_engine_live_probe_v1`, `voyage_release_piece_now_v1`, the `act_void` event kind, and
-the public events read's new fields (§3.3).
+Called only on the engine VM, by engine-live and the tick, never by ark-control or a page (live-intents §7). The
+functions are `service_role` only, and the table is reached only through them:
+- the table `voyage_player_acts` (no user column; `session_id` `ON DELETE SET NULL`, indexed);
+- `voyage_player_act_check_v1`, the put's result-blind gate before any draw;
+- `voyage_player_act_put_v1`;
+- `voyage_player_acts_v1`, VOLATILE because it takes the voyage's lock, read by every tick;
+- `voyage_player_acts_lapse_v1`;
+- `voyage_engine_live_probe_v1` and `voyage_release_piece_now_v1`.
+
+Beside them, M2 adds:
+- the private `voyage_player_stat_skips`;
+- the daily prune `voyage-player-acts-prune`;
+- the `act_void` event kind, and the public events read's new fields (§3.3).
+
+Grants and the self-check follow M1's pattern (rule book §15).
 
 One function is for signed-in people: `voyage_player_block_hunter_v1(p_act uuid) → jsonb` (`authenticated`), callable
 only by an owner of that act's prey. It blocks the hunter's player through `user_blocks` without returning who it is.
 
 ### 3.3 What the public event log carries
 
-- Events an act caused carry `{player: true, act, n, dueStep, release, when: "player"}` beside the engine's own fields.
+- Events an act caused carry `{player: true, act, n, dueStep, release, when: "player"}` beside the engine's own fields,
+  including a bitten prey's later collapse meal or heal.
 - `act_void` events: no animal columns; payload `{player: true, act, reason, hunter, prey}` with animal ids only.
   `reason` is one of `off`, `late`, `hunter_gone`, `prey_gone`, `island_changed`, `hunter_fed`, `too_few`.
 - No user, session or owner id, ever.
@@ -214,10 +234,13 @@ Every act message is `{t: "act", act: <name>, ...}`.
 
 Client → server (only from the socket that holds control; `seq` rises per session):
 
-- `strike`: `{t: "act", act: "strike", seq, target}` with `target` one of `{kind: "animal", id}` (an owned animal),
-  `{kind: "kind", speciesProfileId}` (an unowned animal is always struck as its kind) or
-  `{kind: "farm", container, speciesProfileId}`. ark-control checks contact (rule book §7.6) and asks engine-live
-  `/v1/hunt`.
+- `strike`: `{t: "act", act: "strike", seq, target}` with `target` one of:
+  - `{kind: "animal", id}`, an owned animal;
+  - `{kind: "contact"}`, at unowned prey. It names no kind: engine-live picks the victim by the NPC's own rank at the
+    hunter's pose (rule book §3.4);
+  - `{kind: "farm", container, speciesProfileId}`.
+
+  ark-control checks contact (rule book §7.6) and asks engine-live `/v1/hunt`.
 - `court`: `{t: "act", act: "court", seq, partnerId}`. engine-live checks it; ark-control relays the offer to a
   controlled partner, or records it at once for an offline one.
 - `consent`: `{t: "act", act: "consent", offerId, accept}`: the partner's player answers an offer within 30 s.
@@ -265,9 +288,12 @@ no strike shows and records nothing.
 
 ## 7. Presence (decision 531)
 
-- `label` and `named` come from M1's `voyage_control_presence` through the start and every heartbeat: `@handle` when the
-  person is named under "Show my name" (on by default), otherwise `Voyager N`. It is exactly the label the animal's card
-  shows under "Brought by" or "Born to" (rule book §12.2).
+- `label` and `named` come from M1's `voyage_control_presence` through the start and every heartbeat. The label follows
+  the card shown under "Brought by" or "Born to" (rule book §12.2):
+  - `@handle` when the person is named under "Show my name" (on by default);
+  - otherwise `Voyager N` where the card shows `Voyager N`;
+  - a bare `Voyager` where the card names them but the chip will not (presence not named), so a number is never paired
+    with a name (M1 7e136cce2).
 - The page shows "Exploring now · <label>" on the animal's card (the tap card and the selected-animal box), never drawn
   over the world.
 - Unknown-age accounts cannot control until they answer the age question (`age_needed`), so nobody unknown is ever live.
