@@ -198,8 +198,12 @@ export function arkWithinCapacity<T extends ArkLiveCandidate & {zone: string}>(c
  * The ids the rotation at `epochSeconds` asks about first, as `arkWithinCapacity` then `arkOutside` would, with every
  * answer not `known` yet taken as "not resting" (mobile performance lane: the scene's warm-up asks these ahead of the
  * step, a few hundred, instead of every animal aboard). Should some turn out resting, the step asks the next ones then.
+ *
+ * `zonesFirst` (PERF-WEB FRAME-1, a relayout's answers asked in rounds until none is missing): while rule E's own
+ * questions are not all answered, only those. Who a crowded zone keeps is known only then, and the budget's questions
+ * asked over a zone's guess were not all the rotation's own. So the rounds ask exactly what the rotation asks.
  */
-export function arkRestingAsks<T extends ArkLiveCandidate & {zone: string}>(candidates: readonly T[], budget: number, epochSeconds: number, pinned: ReadonlySet<string>, capacity: ((zone: string) => number | null) | null, known: (id: string) => boolean | undefined): string[] {
+export function arkRestingAsks<T extends ArkLiveCandidate & {zone: string}>(candidates: readonly T[], budget: number, epochSeconds: number, pinned: ReadonlySet<string>, capacity: ((zone: string) => number | null) | null, known: (id: string) => boolean | undefined, zonesFirst = false): string[] {
     const asked: string[] = [];
     const seen = new Set<string>();
     const oracle = (candidate: ArkLiveCandidate) => {
@@ -212,6 +216,7 @@ export function arkRestingAsks<T extends ArkLiveCandidate & {zone: string}>(cand
         return false;
     };
     const within = capacity ? arkWithinCapacity(candidates, capacity, epochSeconds, pinned, oracle) : candidates;
+    if (zonesFirst && asked.length) return asked;
     arkOutside(within, budget, epochSeconds, pinned, oracle);
     return asked;
 }

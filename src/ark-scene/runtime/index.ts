@@ -643,8 +643,9 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
          * with every answer not `known` yet taken as "not resting": a crowded kind's members in ring order until its quota,
          * the crowded zones' likewise. The warm-up's list (mobile performance lane): a few hundred of the Ark's thousands.
          * Should some turn out resting, the rest of what that step asks is asked then, as before. Pure: no state changes.
+         * (`zonesFirst`: rule E's questions alone while any is open, `arkRestingAsks`: a relayout's rounds, PERF-WEB FRAME-1.)
          */
-        restingAsks(animals: ReadonlyArray<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>, live: ReadonlySet<string>, pins: ReadonlySet<string>, lite: boolean, epoch: number, known: (id: string) => boolean | undefined): string[] {
+        restingAsks(animals: ReadonlyArray<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>, live: ReadonlySet<string>, pins: ReadonlySet<string>, lite: boolean, epoch: number, known: (id: string) => boolean | undefined, zonesFirst = false): string[] {
             const budget = ARK_LIVE_BUDGET[lite ? "low" : ctx.tier()];
             const candidates: Array<ArkLiveCandidate & {zone: string}> = [];
             const pinned = new Set<string>(pins);
@@ -653,7 +654,7 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
                 candidates.push({id: animal.id, group: animal.species_profile_id || `slug:${animal.model_slug}`, zone: animal.zone});
                 if (animal.mine) pinned.add(animal.id);
             }
-            return arkRestingAsks(candidates, budget, epoch, pinned, animals.length >= RULE_E_FROM ? arkZoneCapacity() : null, known);
+            return arkRestingAsks(candidates, budget, epoch, pinned, animals.length >= RULE_E_FROM ? arkZoneCapacity() : null, known, zonesFirst);
         },
 
         /** Behaviour's world is built (who is resting at home is known now): lay the snapshot out again next frame. */
@@ -665,6 +666,14 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
         rotationDue(lite: boolean): boolean {
             if (!restAt) return false;
             return arkRestStep(arkEpochSeconds()) !== restAt.step || ARK_LIVE_BUDGET[lite ? "low" : ctx.tier()] !== restAt.budget;
+        },
+
+        /**
+         * The rotation moved on to a new step (not merely the budget changed): a new step's answers were worked out ahead,
+         * so its relayout never waits (PERF-WEB FRAME-1, `runtime/relayout-wait.ts`).
+         */
+        rotationStepDue(): boolean {
+            return restAt !== null && arkRestStep(arkEpochSeconds()) !== restAt.step;
         },
 
         /** The far models to ask for up front: all, or (a big Ark) the tier's number of kinds nearest the view. */
