@@ -2,7 +2,8 @@
  * How suitable a place is for an animal: S (design §5.1, §12.5), from the cell's zone and water and the species'
  * own zone, region, depth band and water kind.
  *
- *   1.0   its own zone (or its area: a pet at home), its realm; in water its own kind and depth band
+ *   1.0   its own zone (or its area: a pet or a farm animal at home, a zoo animal in its enclosure), its realm; in water its
+ *         own kind and depth band
  *   0.6   the same region, or another zone it can live in; a swimmer outside its depth band; brackish water
  *   0.3   the opposite climate (polar or mountains ↔ desert, rainforest, coral reef); salt ↔ fresh for an air-breather
  *   0.15  a sea fish in fresh water, or the reverse
@@ -12,7 +13,7 @@
  */
 
 import type {Abilities} from "@/ark-control/species";
-import {WATER_KIND, type TerrainCell} from "@/ark-control/terrain";
+import {penKind, WATER_KIND, type TerrainCell} from "@/ark-control/terrain";
 import type {MeterCause} from "@/ark-control/protocol";
 import {ZONE_REGION, type ArkArea, type ArkZone} from "@/ark-scene/types";
 import type {DepthBand} from "@/ark-scene/sea-depth";
@@ -63,9 +64,14 @@ export function suitability(ability: Abilities, home: AnimalHome, cell: TerrainC
     }
     let s: number;
     let cause: MeterCause = "none";
-    if (home.area === "house" || home.area === "farm") {
-        // A pet or a farm animal: at home in the home region (the hamlet), out of place elsewhere.
-        s = cell.zone === "farm_garden" ? 1 : 0.6;
+    const pen = penKind(cell.pen);
+    if (home.area === "zoo" && pen === "zoo") {
+        // A zoo animal in its enclosure (the validator keeps it there): at home.
+        s = 1;
+    } else if (home.area === "house" || home.area === "farm") {
+        // A pet or a farm animal: at home on the town's homes' and farms' ground (its pens, and the gardens, lawns and
+        // farmyards the town draws as farm_garden: `islands/town/sampler.ts`), out of place elsewhere.
+        s = cell.zone === "farm_garden" || pen === (home.area === "farm" ? "farm" : "house") ? 1 : 0.6;
         if (s < 1) cause = "far_from_home";
     } else if (cell.zone === home.zone) {
         s = 1;

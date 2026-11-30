@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {abilitiesOf, provisionalBurst, provisionalDive, schedulesFlight, SPRINT_BURST_S} from "@/ark-control/species";
+import {capFor, topSpeed} from "@/ark-control/rules";
+import {behaviourProfile, bodyLengthsPerSecond, PACE_CAP, runFactor, swimSpeedOf} from "@/ark-scene/behaviour-profile";
+import {arkBody, arkStats} from "@/ark-scene/stats";
+import {intelProfile} from "@/ark-scene/intelligence-profile";
+import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
+import {flightPaces, flightSpec, flightSpecOf} from "@/ark-scene/locomotion/flight";
+import {locoStyle} from "@/ark-scene/locomotion/styles";
+import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
+import {chasePace} from "@/ark-scene/acts";
+import behaviours from "@/ark-scene/behaviours.json";
+
+/**
+ * Lane PC-LIVE-TERRAIN: the speed caps are the scene's own paces for the same body, from the locomotion data, so a
+ * controlled animal does what the scene shows its kind doing and no more. Each cap is recomputed here from the scene's
+ * own functions (L1's sprint, L2's swim and flight paces, the clips' ground speed), for every species in the data.
+ */
+
+const SAMPLE = ["red-fox", "cheetah", "african-bush-elephant", "domestic-goat", "golden-eagle", "peregrine-falcon", "house-sparrow", "mallard", "atlantic-puffin", "western-honey-bee", "atlantic-salmon", "spinner-dolphin", "emperor-penguin", "european-otter", "moon-jellyfish", "lar-gibbon", "american-badger"];
+
+function expected(slug: string) {
+    const p = behaviourProfile(slug);
+    const D = arkBody({model_slug: slug}).display;
+    const plan = intelProfile(slug).plan;
+    const speedStat = arkStats({model_slug: slug}).speed;
+    const walk = (p.creep ?? bodyLengthsPerSecond(p) * Math.max(D, 0.05)) * PACE_CAP;
+    const rf = runFactor(p);
+    const run = rf > 1 ? walk * rf : 0;
+    const sprint = run > 0 ? Math.max(run, sprintPace({plan, slug, length: D, speedStat})) : 0;
+    const style = locoStyle(slug, plan).swim;
+    // (The scene wires L2's burst into its chases only for a body-wave swimmer, `index.ts` setChasePaces.)
+    const burst = style && !SWIM[style].body ? swimPaces(D, style).burst : chasePace({x: 0, z: 0, base: 0, yaw: 0, length: D, height: 0, speedStat, slug}, "burst");
+    const swim = Math.max(burst, swimSpeedOf(p, D) * PACE_CAP);
+    const spec = flightSpec(slug, D) ?? flightSpecOf({style: "continuous", kind: "bird", factor: 1, insectHz: null, stoops: false}, D)!;
+    const fly = Math.max(spec.burst, spec.cruise);
+    const dive = Math.max(flightSpec(slug, D, plan)?.dive ?? chasePace({x: 0, z: 0, base: 0, yaw: 0, length: D, height: 0, slug}, "dive"), fly);
+    return {D, plan, walk, run, sprint, swim, swimCruise: swimSpeedOf(p, D) * PACE_CAP, fly, flyCruise: spec.cruise, dive, accel: accelTime(D)};
+}
+
+const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${what}: ${a} vs ${b}`);
+
+test("species caps are the locomotion data's paces (sprintPace, swimPaces, flightPaces, the clips' ground speed)", () => {
+    for (const slug of SAMPLE) {
+        const a = abilitiesOf(slug);
+        const e = expected(slug);
+        if (a.land) close(a.walk, e.walk, `${slug} walk`);
+        if (a.land) close(a.run, e.run, `${slug} run`);
+        if (a.land) close(a.sprint, e.sprint, `${slug} sprint`);
+        if (a.canSwim) close(a.swim, e.swim, `${slug} swim`);
+        if (a.canSwim) close(a.swimCruise, e.swimCruise, `${slug} swim cruise`);
+        if (a.canFly) close(a.fly, e.fly, `${slug} fly`);
+        if (a.canFly) close(a.flyCruise, e.flyCruise, `${slug} fly cruise`);
+        if (a.diver) close(a.dive, e.dive, `${slug} dive`);
+        close(a.accel, e.accel, `${slug} accel`);
+    }
+    // What the data says, in m/s (the numbers this lane's report quotes).
+    const fox = abilitiesOf("red-fox");
+    const cheetah = abilitiesOf("cheetah");
+    const eagle = abilitiesOf("golden-eagle");
+    const salmon = abilitiesOf("atlantic-salmon");
+    assert.ok(cheetah.sprint > 20 && cheetah.sprint < 25, `a cheetah sprints at L1's 22.8 m/s, not the old flat 8: ${cheetah.sprint}`);
+    assert.ok(fox.sprint > 12 && fox.sprint < 16, `a fox at about 14 m/s: ${fox.sprint}`);
+    assert.ok(eagle.fly > 20 && eagle.dive > 40, `an eagle's burst and stoop: ${eagle.fly}, ${eagle.dive}`);
+    assert.equal(eagle.flyCruise, flightPaces("bird", "soar", eagle.D).cruise, "a soarer's cruise is L2's");
+    assert.ok(salmon.swim > 3.5 && salmon.swim < 4.5, `a salmon's burst is L2's subcarangiform 4.1 m/s: ${salmon.swim}`);
+    assert.equal(abilitiesOf("house-sparrow").dive, abilitiesOf("house-sparrow").fly, "a sparrow doesn't stoop");
+});
+
+test("species caps hold to the locomotion data for every species the scene has", () => {
+    const slugs = Object.keys((behaviours as unknown as {species: Record<string, unknown>}).species);
+    assert.ok(slugs.length > 2000, `${slugs.length} species`);
+    let checked = 0;
+    for (const slug of slugs) {
+        const a = abilitiesOf(slug);
+        if (a.sessile) {
+            assert.equal(topSpeed(a), 0.3, `${slug}: sessile`);
+            continue;
+        }
+        const e = expected(slug);
+        for (const [k, v] of Object.entries({walk: a.walk, run: a.run, sprint: a.sprint, swim: a.swim, fly: a.fly, dive: a.dive, climb: a.climb, paddle: a.paddle})) assert.ok(Number.isFinite(v) && v >= 0, `${slug} ${k} ${v}`);
+        if (a.land) close(a.sprint, e.sprint, `${slug} sprint`);
+        if (a.canSwim) close(a.swim, e.swim, `${slug} swim`);
+        if (a.canFly) close(a.fly, e.fly, `${slug} fly`);
+        if (a.land) assert.ok(a.sprint === 0 || a.sprint >= a.run, `${slug}: the sprint is never under the run`);
+        checked++;
+    }
+    assert.ok(checked > 2000, `${checked} checked`);
+});
+
+test("the copied provisional chase paces are the scene's own (acts.ts chasePace, unwired)", () => {
+    for (const L of [0.01, 0.05, 0.3, 0.9, 2, 6, 20]) {
+        for (const stat of [0, 22, 50, 77, 100]) close(provisionalBurst(L, stat), chasePace({x: 0, z: 0, base: 0, yaw: 0, length: L, height: 0, speedStat: stat}, "burst"), `burst ${L} ${stat}`);
+        close(provisionalBurst(L, null), chasePace({x: 0, z: 0, base: 0, yaw: 0, length: L, height: 0}, "burst"), `burst ${L} no stat`);
+        close(provisionalDive(L), chasePace({x: 0, z: 0, base: 0, yaw: 0, length: L, height: 0}, "dive"), `dive ${L}`);
+    }
+    close(schedulesFlight("golden-eagle", 0.83).cruise, flightSpec("golden-eagle", 0.83)!.cruise, "a styled flyer");
+});
+
+test("the validator's caps follow: the stoop is L2's dive, the 3 s sprint bucket stays (stamina)", () => {
+    const eagle = abilitiesOf("golden-eagle");
+    assert.equal(capFor(eagle, "air", "plunge", null), eagle.dive);
+    assert.equal(capFor(eagle, "air", "flap", null), eagle.fly);
+    const sparrow = abilitiesOf("house-sparrow");
+    assert.equal(capFor(sparrow, "air", "plunge", null), sparrow.fly, "no stoop for a non-diver");
+    assert.equal(topSpeed(eagle), eagle.dive);
+    const fox = abilitiesOf("red-fox");
+    assert.equal(capFor(fox, "ground", "sprint", null), fox.sprint);
+    assert.equal(capFor(fox, "ground", "sprint", {walkFactor: 1, noRun: true, held: false}), fox.walk, "exhausted: no sprint");
+    assert.equal(SPRINT_BURST_S, 3, "a sprint burst: the chased prey tires after 3.5 s (docs/ark/chases.md)");
+});

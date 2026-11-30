@@ -1,16 +1,36 @@
 /**
  * What a species can do under control, and how fast (design §4.1, §4.3, §4.7), from the data the scene already ships:
- * the behaviour profiles (`behaviours.json`: move, moves, paces, altitude band), the catalogue's stats and lengths
- * (`species-stats.json`, `stats.ts` arkBody: the drawn length D), the depth bands (`depth-bands.json`), the intelligence
- * profiles (`intelligence.json`: hunters, senses) and the map's body classes (`map/body.json`).
+ * the behaviour profiles (`behaviours.json`: move, moves, the rig clips' own paces, altitude band), the catalogue's stats
+ * and lengths (`species-stats.json`, `stats.ts` arkBody: the drawn length D), the depth bands (`depth-bands.json`), the
+ * intelligence profiles (`intelligence.json`: hunters, senses, the rig's body plan) and the map's body classes
+ * (`map/body.json`).
+ *
+ * The speed caps are the scene's own paces for the same body (lane PC-LIVE-TERRAIN), so a controlled animal can do what
+ * the scene shows its kind doing and no more:
+ * - walk and run: its walk and run clips' own paces (`walkPace`, `runPace`: the clips' ground_speed over their duty),
+ *   within the pace cap the scene plays them at (`behaviour-profile.ts` PACE_CAP 1.3);
+ * - sprint: L1's top running speed for its size, body plan and speed stat (`locomotion/flee.ts` sprintPace: Hirt et al.
+ *   2017), the pace the scene's chases run at (`index.ts` setChasePaces), never under its run; no flat 8 m/s cap;
+ * - swim: L2's burst for its swimming style (`locomotion/swim.ts` swimPaces), else the scene's provisional chase burst
+ *   for its size (`acts.ts` chasePace, as the scene wires it); its cruise is the schedule's own pace (`swimSpeedOf`);
+ * - fly: L2's flight paces for its size and style (`locomotion/flight.ts` flightPaces through flightSpec, the schedule's
+ *   continuous flapper where a species has no style, as `behaviour-schedule.ts` airPaces): the cap its burst, the cruise
+ *   its cruise; a raptor's or seabird's dive the chase's stoop (`flightSpec(slug, L, plan).dive`, else its provisional);
+ * - climb: the schedule's climbing legs, 0.6 of its walking pace (a creeper's walk is its own creep);
+ * - the sprint's stamina: a 3 s bucket that refills a second every five (the scene's chased prey tires after 3.5 s,
+ *   docs/ark/chases.md), and L1's time to reach top speed (`accelTime`).
  *
  * The same numbers on the server (the validator's caps) and the page (the controller's own caps and its prediction).
  */
 
-import {behaviourProfile, bodyLengthsPerSecond, runFactor, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
-import {arkBody} from "@/ark-scene/stats";
+import {behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
+import {arkBody, arkStats} from "@/ark-scene/stats";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {speciesDepth, type DepthBand, type WaterKind} from "@/ark-scene/sea-depth";
+import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
+import {flightSpec, flightSpecOf, type FlightSpec} from "@/ark-scene/locomotion/flight";
+import {locoStyle} from "@/ark-scene/locomotion/styles";
+import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
 import bodyTable from "@/ark-scene/map/body.json";
 import type {ArkZone} from "@/ark-scene/types";
 
@@ -27,14 +47,10 @@ export function bodyClassOf(slug: string): BodyClass {
     return BODY.get(slug) ?? "?";
 }
 
-/** The pace cap over a clip's own pace (`behaviour-profile.ts` PACE_CAP). */
-const PACE_CAP = 1.3;
-/** The scene's sprint cap (m/s). */
-export const SPRINT_CAP = 8;
 /** A sprint burst (s), and the token bucket's refill (1 s of sprint per 5 s). */
 export const SPRINT_BURST_S = 3;
 export const SPRINT_REFILL_PER_S = 1 / 5;
-/** At least this long to reach the cap from a standstill (s). */
+/** At least this long to reach the cap from a standstill (s): the shared floor (each body's own is `Abilities.accel`). */
 export const ACCEL_TIME_S = 0.3;
 /** Non-swimming quadruped mammals may paddle this far across deep water per crossing (m). */
 export const PADDLE_LIMIT_M = 15;
@@ -58,6 +74,11 @@ const RAPTOR = /(?:^|-)(?:eagle|hawk|falcon|kestrel|kite|buzzard|harrier|osprey|
 const FOSSORIAL = /(?:^|-)(?:mole|mole-rat|wombat|armadillo|gopher|caecilian|worm-lizard|amphisbaena|blind-snake|aardvark|badger|prairie-dog|marmot|ground-squirrel|meerkat|jerboa|kangaroo-rat|tuco-tuco|pangolin|echidna|bilby|ferret|naked-mole-rat|sand-boa|skink)(?:-|$)/;
 /** Species whose data lists a move they must not have under control (design §4.1, "data quirks"). */
 const MOVE_QUIRKS: Record<string, ArkMove[]> = {"african-bush-elephant": ["burrow"]};
+/** The schedule's climbing legs go at this share of its walking pace (`behaviour-schedule.ts` surface legs). */
+export const CLIMB_SHARE = 0.6;
+/** Wading and digging along, est. (design §4.3): no scene data drives them. */
+const WADE_SHARE = 0.5;
+const BURROW_SHARE = 0.25;
 
 export type FovClass = "hunter" | "owl" | "prey" | "insect";
 
@@ -66,19 +87,30 @@ export type Abilities = {
     /** Drawn body length (m), the world's scale for this animal. */
     D: number;
     body: BodyClass;
+    /** The rig's body plan (`intelligence.json`: quadruped, flying_bird, fish...), which L1's and L2's paces read. */
+    plan: string;
     move: ArkMove;
     moves: ArkMove[];
     sessile: boolean;
     /** Caps in m/s (0: it can't). */
     walk: number;
     run: number;
+    /** L1's top running speed (`sprintPace`), at least its run; 0 for a body with no run. */
     sprint: number;
+    /** The fastest it swims under water: L2's burst for its style, else the scene's chase burst. */
     swim: number;
+    /** Its cruise swimming (the schedule's own pace, `swimSpeedOf`, within the pace cap). */
+    swimCruise: number;
+    /** The fastest flapping flight (L2's burst), its cruise (L2's cruise) and a stooper's or plunger's dive. */
     fly: number;
+    flyCruise: number;
+    dive: number;
     climb: number;
     burrow: number;
     wade: number;
     paddle: number;
+    /** How long it takes to reach its top speed from a standstill (s): L1's `accelTime` for its length. */
+    accel: number;
     /** Can it stand and walk on land at all. */
     land: boolean;
     canFly: boolean;
@@ -134,8 +166,9 @@ export function abilitiesOf(slug: string): Abilities {
     // (Its own row, or a diver's; never the sea zones' fallback, which would give a kestrel a depth band.)
     const depth = speciesDepth(slug, "");
     const intel = intelProfile(slug);
-    const speed = profile.speed ?? 40;
-    const stat = Math.min(Math.max(0.6 + (speed / 100) * 1.4, 0.4), 2.2);
+    // (The scene's chases pass the catalogue's speed stat, `arkStats`, and the rig manifest's plan: the same here.)
+    const speedStat = arkStats({model_slug: slug}).speed;
+    const plan = intel.plan;
 
     const sessile = profile.move === "sessile";
     const walks = !sessile && (hasMove(profile, "walk") || hasMove(profile, "crawl") || hasMove(profile, "slither") || hasMove(profile, "hop") || hasMove(profile, "climb"));
@@ -146,19 +179,36 @@ export function abilitiesOf(slug: string): Abilities {
     const canClimb = !sessile && (hasMove(profile, "climb") || profile.surface !== null);
     const canBurrow = !sessile && (profile.move === "burrow" || (hasMove(profile, "burrow") && FOSSORIAL.test(slug)));
 
-    const walk = walks ? bodyLengthsPerSecond(profile) * D * PACE_CAP : 0;
+    // Walking and running: the clips' own paces (body lengths a second), within the pace cap the scene plays them at.
+    // (The schedule's own pace, `behaviour-schedule.ts` legs: a creeper's creep, else its clip's lengths a second.)
+    const pace = (profile.creep ?? bodyLengthsPerSecond(profile) * Math.max(D, 0.05)) * PACE_CAP;
+    const walk = walks ? pace : 0;
     const rf = runFactor(profile);
     const run = walks && rf > 1 ? walk * rf : 0;
-    const flee = Math.min(D * (1.5 + 4 * (speed / 100)) * Math.min(Math.max(1 / Math.sqrt(Math.max(D, 0.2)), 0.8), 2.2), SPRINT_CAP);
-    const sprint = run > 0 ? Math.min(Math.max(run, flee), SPRINT_CAP) : 0;
-    const swim = canSwim ? stat * D * 1.4 * PACE_CAP : 0;
-    const fly = canFly ? stat * D * 4 * 1.2 * PACE_CAP : 0;
-    const climb = canClimb ? Math.max(walk, stat * D * 0.6) * 0.5 : 0;
-    const burrow = canBurrow ? walk * 0.25 : 0;
-    const wade = walks ? walk * 0.5 : 0;
+    // The sprint: L1's top speed for this body (the scene's chases), never under its run.
+    const sprint = run > 0 ? Math.max(run, sprintPace({plan, slug, length: D, speedStat})) : 0;
+    // Swimming: L2's burst for a body-wave swimmer (a soft body's style is drawn only: the scene's chase keeps its own
+    // burst for it, as for the air-breathers with no swimming style); the cruise the schedule's own pace.
+    const swimStyle = canSwim ? locoStyle(slug, plan).swim : null;
+    const l2Swim = swimStyle && !SWIM[swimStyle].body ? swimPaces(D, swimStyle) : null;
+    const swimCruise = canSwim ? swimSpeedOf(profile, D) * PACE_CAP : 0;
+    const swimBurst = l2Swim ? l2Swim.burst : provisionalBurst(D, speedStat);
+    const swim = canSwim ? Math.max(swimBurst, swimCruise) : 0;
+    // Flight: L2's paces as the schedule flies it (a species with no styles row: a continuous flapper for its size).
+    const flight = canFly ? schedulesFlight(slug, D) : null;
+    const flyCruise = flight ? flight.cruise : 0;
+    const fly = flight ? Math.max(flight.burst, flight.cruise) : 0;
+    const diver = canFly && (RAPTOR.test(slug) || SEABIRD.test(slug));
+    // (A diver's stoop or plunge: the chase's, its plan's spec where its styles row is missing, as `index.ts` wires the
+    // dive, else the provisional stoop; anyone else's steepest descent is its burst.)
+    const dive = flight ? (diver ? Math.max(flightSpec(slug, D, plan)?.dive ?? provisionalDive(D), fly) : fly) : 0;
+    const climb = canClimb ? CLIMB_SHARE * walk : 0;
+    const burrow = canBurrow ? walk * BURROW_SHARE : 0;
+    const wade = walks ? walk * WADE_SHARE : 0;
     // (Most land mammals swim short distances, est.: quadruped mammals without a swim of their own paddle 15 m.)
     const paddles = walks && !canSwim && body === "m";
-    const paddle = canSwim && walks ? Math.max(walk * 0.5, swim * 0.5) : paddles ? walk * 0.5 : 0;
+    // At the surface a swimmer goes at its own swimming pace; a paddler at half its walk (est., design §4.3).
+    const paddle = canSwim && walks ? Math.max(swimCruise, walk * WADE_SHARE) : paddles ? walk * WADE_SHARE : 0;
 
     const altitude = canFly ? profile.altitude ?? "mid" : null;
     const cruise = altitude ? CRUISE[altitude] : 0;
@@ -185,6 +235,7 @@ export function abilitiesOf(slug: string): Abilities {
         slug,
         D,
         body,
+        plan,
         move: profile.move,
         moves: profile.moves,
         sessile,
@@ -192,11 +243,15 @@ export function abilitiesOf(slug: string): Abilities {
         run,
         sprint,
         swim,
+        swimCruise,
         fly,
+        flyCruise,
+        dive,
         climb,
         burrow,
         wade,
         paddle,
+        accel: accelTime(D),
         land: walks,
         canFly,
         canSwim,
@@ -204,7 +259,7 @@ export function abilitiesOf(slug: string): Abilities {
         breathes,
         canClimb,
         canBurrow,
-        diver: canFly && (RAPTOR.test(slug) || SEABIRD.test(slug)),
+        diver,
         seabird: canFly && SEABIRD.test(slug),
         hover: canFly && (/hummingbird|kestrel|hoverfly|sunbird|hawk-moth|hawkmoth/.test(slug) || body === "i"),
         paddles,
@@ -222,6 +277,29 @@ export function abilitiesOf(slug: string): Abilities {
     };
     cache.set(slug, abilities);
     return abilities;
+}
+
+/**
+ * The scene's provisional chase burst and stoop (`acts.ts` chasePace "burst" and "dive", the paces a chase keeps where
+ * the locomotion lanes answer nothing): copied, not called, because the page wires the lanes' paces into chasePace and
+ * the server doesn't (the tests hold the copies to the scene's own function).
+ */
+export function provisionalBurst(length: number, speedStat: number | null): number {
+    const L = Math.max(length, 0.05);
+    const stat = speedStat !== null && Number.isFinite(speedStat) ? Math.min(Math.max(speedStat, 0), 100) : 50;
+    return Math.max(Math.min(L * (1.2 + 2.2 * (stat / 100)), 9), 0.3);
+}
+
+export function provisionalDive(length: number): number {
+    return Math.min(Math.max(Math.max(length, 0.05) * 9, 8), 26);
+}
+
+/** The continuous flapper the schedule flies a species with no styles row as (`behaviour-schedule.ts` airPaces). */
+const CONTINUOUS = {style: "continuous", kind: "bird", factor: 1, insectHz: null, stoops: false} as const;
+
+/** A flyer's spec as the schedule flies it (`airPaces`): its styles row's, else a continuous flapper's for its size. */
+export function schedulesFlight(slug: string, length: number): FlightSpec {
+    return flightSpec(slug, length) ?? flightSpecOf(CONTINUOUS, length)!;
 }
 
 /** The steepest ground it walks up (rise over run): mountain animals take the slopes. */

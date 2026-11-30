@@ -9,28 +9,16 @@ import {CELL, WATER_KIND, type TerrainCell} from "@/ark-control/terrain";
 
 const near = (a: number, b: number, rel: number, what: string) => assert.ok(Math.abs(a - b) <= Math.abs(b) * rel + 0.02, `${what}: ${a.toFixed(3)} vs ${b} (±${rel * 100}%)`);
 
-// Today's main sizes bodies at true scale (arkBody), so these v1 design numbers no longer hold (red fox walk 0.904 vs
-// 1.18, cheetah run 7.05 vs 7.83). species.ts is ported as it is; lane PC-LIVE-TERRAIN re-bases the caps on the
-// locomotion data and replaces this table.
-test("species caps match the design's table (§4.3) from the shipped data", {todo: "PC-LIVE-TERRAIN re-bases species caps on the locomotion data"}, () => {
-    // [slug, walk, run, swim, fly]
-    const table: Array<[string, number, number, number, number]> = [
-        ["red-fox", 1.18, 3.6, 0, 0],
-        ["golden-eagle", 1.39, 0, 0, 12.27],
-        ["mallard", 0.72, 0, 2.01, 6.88],
-        ["atlantic-salmon", 0, 0, 2.8, 0],
-        ["spinner-dolphin", 0, 0, 4.25, 0],
-        ["emperor-penguin", 0.24, 0.54, 2.59, 0],
-        ["cheetah", 2.52, 7.83, 0, 0]
-    ];
-    for (const [slug, walk, run, swim, fly] of table) {
-        const a = abilitiesOf(slug);
-        near(a.walk, walk, 0.08, `${slug} walk`);
-        near(a.run, run, 0.08, `${slug} run`);
-        near(a.swim, swim, 0.08, `${slug} swim`);
-        near(a.fly, fly, 0.08, `${slug} fly`);
-        assert.ok(a.sprint <= 8 + 1e-9, `${slug} sprint under the scene's 8 m/s`);
-    }
+// The caps are the scene's own paces for each body (lane PC-LIVE-TERRAIN: L1's sprint, L2's swim and flight paces, the
+// clips' ground speed); `ark-control-species.test.ts` holds every species in the data to them. The design's v1 table
+// (red fox walk 1.18, cheetah run 7.83, a flat 8 m/s sprint cap) is gone with the invented caps.
+test("species caps are the locomotion data's, with no flat 8 m/s sprint cap", () => {
+    const cheetah = abilitiesOf("cheetah");
+    const fox = abilitiesOf("red-fox");
+    assert.ok(cheetah.sprint > 8 && cheetah.sprint >= cheetah.run, `cheetah sprint ${cheetah.sprint}`);
+    assert.ok(fox.run > 2 * fox.walk && fox.sprint > fox.run, `fox ${fox.walk} ${fox.run} ${fox.sprint}`);
+    near(abilitiesOf("atlantic-salmon").swim, 4.09, 0.05, "salmon burst (L2 subcarangiform)");
+    near(abilitiesOf("golden-eagle").fly, 21.81, 0.05, "eagle burst (L2 soarer)");
 });
 
 test("species: who has which modes (no fish on land, no flying fox, sessile never controlled)", () => {
