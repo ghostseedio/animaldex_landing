@@ -168,5 +168,6 @@ test("scenery props: every termite mound's footprint for the collisions lane (th
     const mounds = termiteMoundFootprints();
     assert.equal(mounds.filter((m) => m.always).length, 3);
     assert.ok(mounds.filter((m) => !m.always).length >= 6);
-    for (const m of mounds) assert.ok(m.radius > 0.5 && m.top > heightAt(m.x, m.z) + 1, JSON.stringify(m));
+    // (A standing mound is over a metre; an old one slumped to a dome stands under half its old height: `mounds.ts`.)
+    for (const m of mounds) assert.ok(m.radius > 0.5 && m.top > heightAt(m.x, m.z) + 0.5, JSON.stringify(m));
 });

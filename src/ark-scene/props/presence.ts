@@ -212,7 +212,9 @@ export function propsPresence(snapshot: Pick<ArkSnapshot, "animals" | "ark_day" 
 
 /** The groups present, as a stable string (rebuild the gated props only when it changes). */
 export function presenceKey(presence: Presence): string {
-    const groups = PROP_GROUPS.filter((group) => presence.groups.has(group)).join(",");
+    // (The termites by kind: each raises its own mound, `mounds.ts` raisedMounds.)
+    const termites = Array.from(new Set((presence.groups.get("termites") ?? []).map((animal) => animal.model_slug))).sort();
+    const groups = PROP_GROUPS.filter((group) => presence.groups.has(group)).map((group) => (group === "termites" && termites.length ? `termites(${termites.join("+")})` : group)).join(",");
     const nests = presence.nests.map((nest) => `${nest.key}:${nest.profile.form}:${nest.sitter ?? ""}:${nest.eggs}:${nest.chicks}`).join(";");
     const turtles = presence.turtleNests.map((nest) => `${nest.key}:${nest.eggs}`).join(";");
     return `${groups}|${nests}|${turtles}`;
