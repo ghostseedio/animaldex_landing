@@ -18,7 +18,7 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
-import type {Terrain, TerrainCell} from "@/ark-control/terrain";
+import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
@@ -106,8 +106,27 @@ export type PracticeOptions = {
     hasClip?: (name: string) => boolean;
 };
 
+/**
+ * Owner 11-30: "sometimes a bug is on a leaf then i click steer and it falls off the leaf onto the ground". A climber
+ * steered where it is drawn above the ground (a leaf, a stem, a wall) starts there, holding on (the core's climb), and
+ * the spot it was on counts as climbable up to that height, so it stays on, climbs down with the stick's back, and can
+ * climb up again. (The core's cells know trunks and walls, not a plant's leaves.)
+ */
+function perchTerrain(base: Terrain, x: number, z: number, top: number, reach: number): Terrain {
+    return Object.assign(Object.create(base) as Terrain, {
+        cell(cx: number, cz: number): TerrainCell | null {
+            const cell = base.cell(cx, cz);
+            if (!cell || Math.hypot(cx - x, cz - z) > reach) return cell;
+            const over = top - base.height(cx, cz);
+            return over > cell.climbTop ? {...cell, climbTop: over, flags: cell.flags | CELL.CLIMB} : cell;
+        }
+    });
+}
+
 export class PracticeRoom {
     readonly a: Abilities;
+    /** The terrain it moves over (the island's, with its perch when it started on one). */
+    private readonly terrain: Terrain;
     readonly facts: AnimalFacts;
     private readonly home: AnimalHome;
     private mover: MoverState;
@@ -131,7 +150,10 @@ export class PracticeRoom {
         const drawnY = o.start.y;
         const over = cell ? Math.max(ground, surfaceY(cell)) : ground;
         const aloft = this.a.canFly && drawnY !== undefined && drawnY - over > START_ALOFT_M;
-        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : practiceStart(this.a, cell, ground);
+        // (On a leaf, a stem or a wall: holding on where it is, not dropped to the ground under it.)
+        const perched = !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
+        this.terrain = perched ? perchTerrain(o.terrain, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : o.terrain;
+        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : perched ? {mode: "climb" as const, y: drawnY} : practiceStart(this.a, cell, ground);
         if (!at) throw new Error("practice: not where this kind can be (a fish out of the water)");
         this.mover = startMover({x: o.start.x, y: at.y, z: o.start.z, yaw: o.start.yaw, mode: at.mode}, this.ctx());
         this.motion = newMotion(this.mover, o.now);
@@ -142,7 +164,7 @@ export class PracticeRoom {
     }
 
     private ctx() {
-        return {a: this.a, facts: this.facts, terrain: this.o.terrain, sig: signals(this.meters, this.lastCheckS())};
+        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS())};
     }
 
     private lastCheckS(): number {
@@ -178,7 +200,7 @@ export class PracticeRoom {
             }
         }
         this.mover = next;
-        const cell = this.o.terrain.cell(next.x, next.z);
+        const cell = this.terrain.cell(next.x, next.z);
         const suit = suitability(this.a, this.home, cell);
         const kind = next.speed < 0.05 && next.mode !== "air" ? "idle" : drainKind(next.mode, next.clip, next.speed, this.a);
         this.word = next.mode === "air" ? flightWord(next.clip, this.word) : null;
