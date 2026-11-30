@@ -12705,6 +12705,13 @@ const fastestOf = (slug: string): number => {
         return looked?.middle ? blockers(camera.position.clone(), looked.middle, 0.35).map((hit) => ({kind: hit.mesh.userData.kind, distance: hit.distance})) : null;
     }};
     // 3.3 fix (breeding taps): the clutch a laid line's tap drew, for the harness
+    // Dev: the drawn animals the camera cannot reach (the owner: "some animals in the open ocean can't be clicked on").
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {outOfReach: () => entries.flatMap((e) => {
+        const at = e.middle ?? e.sched?.pose;
+        if (!at) return [];
+        const pull = keepInCapsule(at.x, at.z);
+        return pull && Math.hypot(pull.dx, pull.dz) > 1 ? [{slug: e.animal.model_slug, x: Math.round(at.x), z: Math.round(at.z), short: Math.round(Math.hypot(pull.dx, pull.dz)), ocean: Boolean(e.ocean)}] : [];
+    })});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {liveClutch: () => liveClutch && {...liveClutch, at: nests.where(liveClutch.key)}});
     // 3.3 batch (B): the birds' own moves, for the harness
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {deepWater: (x: number, z: number) => waterTopAt(x, z) - heightAt(x, z) > DEEP_WATER, mobbing: () => mobbing.debug(), mobStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && mobbing.begin(worldMs() / 1000, b, t, allEntries().filter((e) => e !== b && e !== t), new Set(), 1e9)); }, seenNow: () => seenActs.slice(), lures: () => brokenWing.debug(), drops: () => duckDrops.debug(), lureStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && brokenWing.begin(worldMs() / 1000, b, t)); }});
