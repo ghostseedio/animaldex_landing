@@ -223,7 +223,7 @@ export default function PracticePanel({scene, animals}: PracticePanelProps) {
                         <Meter label="Habitat" value={hud?.habitat ?? 1} />
                         {hud?.notice ? <span className="text-amber-200">{hud.notice}</span> : null}
                     </div>
-                    <div className="absolute bottom-4 right-3 flex max-w-[60%] flex-wrap justify-end gap-2">
+                    <div className={`absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${touch ? "bottom-40" : "bottom-4"}`}>
                         {BUTTONS.map((b) => (
                             <button key={b.button} type="button" className={`${chip} ${b.button === "hunt" || b.button === "court" ? "opacity-60" : ""}`} onClick={() => press(b.button)} title={touch ? undefined : `Key ${b.key}`}>
                                 {b.label}
@@ -237,7 +237,7 @@ export default function PracticePanel({scene, animals}: PracticePanelProps) {
                     </div>
                     {touch ? (
                         <div
-                            className="pointer-events-auto absolute bottom-4 left-4 h-32 w-32 touch-none rounded-full border-2 border-white/40 bg-black/30 backdrop-blur-sm"
+                            className="pointer-events-auto absolute bottom-4 right-4 h-32 w-32 touch-none rounded-full border-2 border-white/40 bg-black/30 backdrop-blur-sm"
                             onPointerDown={stickDown}
                             onPointerMove={stickMove}
                             onPointerUp={stickUp}

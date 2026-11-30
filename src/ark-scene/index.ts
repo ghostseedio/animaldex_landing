@@ -3588,6 +3588,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // 3.3 fix: the kept town animals nearest the look point are out to move (`near-kept.ts`).
         for (const id of nearKept) if (aboard.has(id)) pins.add(id);
         for (const id of walkPins) if (aboard.has(id)) pins.add(id); // p5 (humans, dogs): the dogs out on a walk
+        if (puppet && aboard.has(puppet.id)) pins.add(puppet.id); // Practice: the steered animal stays drawn through a refresh
         // (Development: `window.__arkHerdOff = true` before mounting draws everyone one by one, to measure against.)
         const herdOff = (globalThis as {__arkHerdOff?: boolean}).__arkHerdOff === true;
         liveliness.setSnapshot(snapshot.animals, snapshot.ark_day);
@@ -3623,6 +3624,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const entry: Entry = before && body
                 ? ownSize(Object.assign(before, {animal, place, thrive: arkThriveOf(animal), length: body.display * sexScale(animal), full: body.display * sexScale(animal), trueLength: body.metres, micro: place.micro ? microSpecies(animal.model_slug) : null, layer: speciesLayer(animal.model_slug), depth: place.micro ? null : speciesDepth(animal.model_slug, animal.zone), floor: body.floor, stats: arkStats(animal), pace: loopPace(animal)}))
                 : newEntry(animal, place, entrances && !broods?.layer.isRecruit(animal.id) ? now : null); // (BROODS: a recruit takes over from its stand-in: no entrance.)
+            if (puppet?.id === animal.id) entry.steered = true;
             next.push(entry);
             nextById.set(animal.id, entry);
             // (Payload lane: on a touch device an icon is fetched when its kind is first drawn as an icon,
@@ -9954,10 +9956,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (at.moving) puppetMovedAt = nowS;
         spherical.setFromVector3(offset.copy(camera.position).sub(controls.target));
         const k = 1 - Math.exp(-dt / 0.45);
-        if (nowS - puppetSince < 2.5) {
-            spherical.radius += (Math.min(Math.max(entry.length * 5, 3.5), 30) - spherical.radius) * k;
-            spherical.phi += (1.32 - spherical.phi) * k;
-        }
+        // (Close in at first; then held low behind it unless the viewer has just dragged: lower still on a phone.)
+        const phone = el.clientWidth < 640;
+        if (nowS - puppetSince < 2.5) spherical.radius += (Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30) - spherical.radius) * k;
+        if (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
         if (nowS - lastTouch > 1.2 && nowS - puppetMovedAt < 0.6) {
             let turn = at.yaw + Math.PI - spherical.theta;
             while (turn > Math.PI) turn -= Math.PI * 2;
