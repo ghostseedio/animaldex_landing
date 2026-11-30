@@ -159,10 +159,11 @@ export const QUADRUPED_LYING_HELD: ReadonlySet<string> = new Set(["lie_down", "l
  * legged driver knows three bones a leg and would drive only those, leaving the blades and toes behind.
  */
 export function bakedGaitRig(code: unknown): boolean {
-    return typeof code === "string" && code.startsWith("bigcat");
+    // (PETS-RIG: the pets' rigs, code "baked…", come from the same solver: the dog first, then the cat, horse and rabbits.)
+    return typeof code === "string" && (code.startsWith("bigcat") || code.startsWith("baked"));
 }
 /** The clips such a rig plays from its own rows, on the GPU, with no driver and no foot planting. */
-export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", "walk", "trot", "run", "stalk"]);
+export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", "walk", "trot", "canter", "run", "stalk", "hop", "bound"]);
 /**
  * The gaits such a rig travels in, slowest first (`rig-player.ts` bakedPaceClip). Its `walk` and `run` are baked at
  * the species' own paces in the scene's table (`behaviours.json` walkPace and runPace, which stay as they are), its
@@ -170,7 +171,10 @@ export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", 
  * trip's: a baked clip cannot change its stride, so the rig carries both. (Coordinator 70, 2026-11-30: real tigers
  * walk on ordinary trips, so a trip plays a walk and the trot only when it hurries.)
  */
-export const BAKED_STRIDES: readonly string[] = ["stroll", "walk", "trot", "run"];
+export const BAKED_STRIDES: readonly string[] = ["stroll", "walk", "hop", "trot", "canter", "run", "bound"];
+// (PETS-RIG: a rabbit's rig travels in a hop and a half-bound, `hop` and `bound`; the pace picker orders whichever
+// strides a rig carries by their own baked pace, so a rig with no hop or bound plays exactly as before. The horse adds a `canter`,
+// baked just under 1/1.35 of its run pace, so an ordinary run plays the gallop and a hurried move between trot and run the canter.)
 /**
  * Such a rig is bound in a neutral stand, not in the stance its near model was made in, and carries that stance as a
  * one-frame clip. The rig's weight blends from it (`animal-material.ts` arkRigRest), so the near model hands over to
@@ -195,7 +199,8 @@ export function ownPowerAct(code: unknown, clips: Record<string, {loop?: boolean
     const names = Object.keys(clips).filter((name) => name.startsWith("power_") && clips[name]);
     // The act: the one that leads into a held pose; else a loop that is nobody's held pose (a stand, a display).
     const lead = names.find((name) => !clips[name]!.loop && typeof clips[name]!.ends === "string" && !clips[name]!.starts);
-    const main = lead ?? names.find((name) => clips[name]!.loop && !clips[name]!.base && !clips[name]!.starts);
+    // (PETS-RIG: else a one-shot that ends where it began, the cottontail's `power_burst`, a sprint off and back.)
+    const main = lead ?? names.find((name) => clips[name]!.loop && !clips[name]!.base && !clips[name]!.starts) ?? names.find((name) => !clips[name]!.loop && !clips[name]!.base && !clips[name]!.ends && !clips[name]!.starts);
     const hold = lead ? (names.find((name) => clips[name]!.loop && clips[name]!.base === clips[lead]!.ends) ?? null) : null;
     const act = main ? {main, seconds: clips[main]!.seconds ?? 0, hold} : null;
     OWN_POWER_ACTS.set(clips, act);
@@ -206,7 +211,17 @@ export function ownPowerAct(code: unknown, clips: Record<string, {loop?: boolean
  * only on a "bigcat" rig, and only clips that passed the picture check before the rig was published. Every other
  * four-legged rig stays held (`QUADRUPED_LYING_HELD`).
  */
-export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "indochinese-tiger", "sumatran-tiger", "malayan-tiger", "african-lion"]);
+export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "indochinese-tiger", "sumatran-tiger", "malayan-tiger", "african-lion", "domestic-dog",
+    // PETS-RIG (lean stage 3): the baked domestic cat and its six coat looks (one rig, the same rest mesh and texture layout)
+    "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby", "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell",
+    // PETS-RIG (lean stage 4): the baked domestic horse (sternal lying, the forelegs folded under the chest)
+    "domestic-horse",
+    // PETS-RIG (lean stage 5): the baked rabbits (a loaf: sternal, the legs tucked; the sit-up is their `sitting` set)
+    "domestic-rabbit", "eastern-cottontail", "european-rabbit"]);
+/** Whether a species' rig lies down in clips of its own (above): a baked rig of one of those species. */
+export function ownLyingRig(code: unknown, slug: string): boolean {
+    return bakedGaitRig(code) && OWN_LYING_SPECIES.has(slug);
+}
 
 /** Whether a rig set and a species' entry both approve flight (contract 3.1, rule 4). */
 export function flightApproved(manifest: RigManifest | null | undefined, slug: string): boolean {
@@ -222,9 +237,10 @@ export function rigClip(manifest: RigManifest | null | undefined, slug: string, 
     if (entry.pose && SIT_HELD.has(clip)) return null;
     // A pilot rig (`code` "pilot…", rig-pilot/: a neutral rest pose and hand-authored lying clips) is not held.
     const pilot = typeof entry.code === "string" && entry.code.startsWith("pilot");
-    if (!pilot && RIG_CLIPS_HELD[slug]?.has(clip)) return null;
-    // (BIG-CATS: the five big cats' re-made rigs lie down in clips of their own, see `OWN_LYING_SPECIES`.)
-    const ownLying = bakedGaitRig(entry.code) && OWN_LYING_SPECIES.has(slug);
+    // (BIG-CATS: the five big cats' re-made rigs lie down in clips of their own, see `OWN_LYING_SPECIES`; so do the
+    // baked pets, and the live cat's held lying clips (`RIG_CLIPS_HELD`) are not held on its baked rig.)
+    const ownLying = ownLyingRig(entry.code, slug);
+    if (!pilot && !ownLying && RIG_CLIPS_HELD[slug]?.has(clip)) return null;
     if (!pilot && !ownLying && entry.plan === "quadruped" && QUADRUPED_LYING_HELD.has(clip)) return null;
     const found = entry.clips[clip];
     if (!found || typeof found !== "object") return null;
@@ -270,6 +286,11 @@ export const ARK_RIG_FALLBACK = "v1";
  * it keeps today's rigs: the new files need this build's `bakedGaitRig` handling.
  */
 export const ARK_RIG_OVERLAY = "v5";
+/**
+ * PETS-RIG: the overlay sets read first, newest first: `v6` the pets' baked rigs (code "baked1", the dog first), then
+ * the big cats' `v5`. A build that predates v6 never reads it, so it never meets a "baked" code it does not know.
+ */
+export const ARK_RIG_OVERLAYS: readonly string[] = ["v6", ARK_RIG_OVERLAY];
 
 /**
  * The rig folder for a model folder: `…/talking-models/v1/ark` →
@@ -291,10 +312,10 @@ export function rigBasesFrom(modelBase: string, first?: string | null): string[]
     if (first === null) return [];
     const main = first === undefined ? rigBaseFrom(modelBase) : first.replace(/\/+$/, "");
     // (The overlay set goes with the release's own set only: a page that names its folder reads that one.)
-    const overlay = first === undefined ? rigBaseFrom(modelBase, ARK_RIG_OVERLAY) : null;
+    const overlays = first === undefined ? ARK_RIG_OVERLAYS.map((version) => rigBaseFrom(modelBase, version)) : [];
     const fallback = rigBaseFrom(modelBase, ARK_RIG_FALLBACK);
     const out: string[] = [];
-    for (const base of [overlay, main, fallback]) if (base && !out.includes(base)) out.push(base);
+    for (const base of [...overlays, main, fallback]) if (base && !out.includes(base)) out.push(base);
     return out;
 }
 

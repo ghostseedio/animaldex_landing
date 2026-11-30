@@ -12,7 +12,7 @@ import {RUN_SPRINT} from "@/ark-scene/behaviour-recipes";
 import {LIE_FOLD, LIE_HIND_UPPER_DEEP, LiePose} from "@/ark-scene/locomotion/lie-pose";
 import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
 import {createArkPowerClips} from "@/ark-scene/power-clips";
-import {BAKED_GAIT_CLIPS, BAKED_STRIDES, NEAR_STANCE_CLIP, OWN_LYING_SPECIES, QUADRUPED_LYING_HELD, bakedGaitRig, ownPowerAct, rigClip} from "@/ark-scene/rig-clips";
+import {BAKED_GAIT_CLIPS, BAKED_STRIDES, NEAR_STANCE_CLIP, OWN_LYING_SPECIES, QUADRUPED_LYING_HELD, bakedGaitRig, ownLyingRig, ownPowerAct, rigClip} from "@/ark-scene/rig-clips";
 import {bakedPaceClip, recipeClip, type RigClipData} from "@/ark-scene/rig-player";
 
 /** A plain four-legged skeleton (x left, y up, z forward) with toe bones; `blades`: its forelegs hang from `_scap` bones. */
@@ -69,19 +69,28 @@ function thighDown(blades: boolean): number {
 }
 
 test("big-cat rigs: gaits from their own rows, lying clips for the five species only", () => {
-    assert.ok(bakedGaitRig("bigcat1") && bakedGaitRig("bigcat2+v6"));
-    for (const code of ["v5", "v5+v6", "pilot3-lion", undefined, 7]) assert.equal(bakedGaitRig(code), false, String(code));
-    assert.deepEqual(Array.from(BAKED_GAIT_CLIPS).sort(), ["idle", "run", "stalk", "stroll", "trot", "walk"]);
-    assert.deepEqual(BAKED_STRIDES, ["stroll", "walk", "trot", "run"]);
+    assert.ok(bakedGaitRig("bigcat1") && bakedGaitRig("bigcat2+v6") && bakedGaitRig("baked1"), "the big cats' and the pets' solver rigs");
+    for (const code of ["v5", "v5+v6", "pilot3-lion", "pets1", undefined, 7]) assert.equal(bakedGaitRig(code), false, String(code));
+    assert.deepEqual(Array.from(BAKED_GAIT_CLIPS).sort(), ["bound", "canter", "hop", "idle", "run", "stalk", "stroll", "trot", "walk"]);
+    assert.deepEqual(BAKED_STRIDES, ["stroll", "walk", "hop", "trot", "canter", "run", "bound"]);
     for (const name of BAKED_STRIDES) assert.ok(BAKED_GAIT_CLIPS.has(name), `${name} plays from its own rows`);
-    assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "bengal-tiger", "indochinese-tiger", "malayan-tiger", "sumatran-tiger"]);
+    assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "bengal-tiger", "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby",
+        "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell", "domestic-dog", "domestic-horse", "domestic-rabbit", "eastern-cottontail", "european-rabbit",
+        "indochinese-tiger", "malayan-tiger", "sumatran-tiger"]);
+    assert.ok(ownLyingRig("baked1", "domestic-dog") && ownLyingRig("bigcat1", "african-lion"));
+    assert.ok(!ownLyingRig("pilot2", "domestic-dog") && !ownLyingRig("baked1", "poodle"), "the pilot dog, and a pet not yet looked at lying");
+    assert.ok(ownLyingRig("baked1", "domestic-rabbit") && ownLyingRig("baked1", "eastern-cottontail") && ownLyingRig("baked1", "european-rabbit"), "the baked rabbits");
     const clip = {frames: 12, loop: false, seconds: 1, pass: true, row: 0, rows: 13};
     const lying = Array.from(QUADRUPED_LYING_HELD);
     const clips = Object.fromEntries(["idle", "walk", ...lying].map((name) => [name, clip]));
     const entry = (code: string) => ({state: "passed", plan: "quadruped", code, clips});
-    const manifest = {species: {"bengal-tiger": entry("bigcat1"), "sumatran-tiger": entry("v5+v6"), "plains-zebra": entry("bigcat1")}};
+    const manifest = {species: {"bengal-tiger": entry("bigcat1"), "sumatran-tiger": entry("v5+v6"), "plains-zebra": entry("bigcat1"), "domestic-dog": entry("baked1"), "domestic-cat": entry("baked1"), "domestic-horse": entry("baked1"), "siamese-cat": entry("baked1")}};
     for (const name of lying) {
         assert.ok(rigClip(manifest, "bengal-tiger", name), `the re-made tiger's own ${name} plays`);
+        assert.ok(rigClip(manifest, "domestic-dog", name), `the baked dog's own ${name} plays`);
+        assert.ok(rigClip(manifest, "domestic-cat", name), `the baked cat's own ${name} plays (the live cat's hold is not applied)`);
+        assert.ok(rigClip(manifest, "domestic-horse", name), `the baked horse's own ${name} plays`);
+        assert.equal(rigClip(manifest, "siamese-cat", name), null, `a breed not yet rebuilt: ${name} held`);
         assert.equal(rigClip(manifest, "sumatran-tiger", name), null, `today's tiger rig: ${name} held`);
         assert.equal(rigClip(manifest, "plains-zebra", name), null, `no other species: ${name} held`);
     }
@@ -106,6 +115,7 @@ test("big-cat rigs: the generated lying pose folds a blade-and-toe rig's thigh d
  * run's. The table (`behaviours.json`) is not regenerated for these rigs: if a row here no longer matches it, re-bake
  * the rig at the new pace (its spec's `timing.walk.pace` and `timing.run.pace`) or put the row back.
  */
+const TIGER_STRIDES = ["stroll", "walk", "trot", "run"];
 const TIGER_PACES: Record<string, [number, number, number, number]> = {
     "bengal-tiger": [0.515, 1.006, 1.207, 3.004],
     "indochinese-tiger": [0.515, 1.035, 1.242, 3.328],
@@ -115,7 +125,7 @@ const TIGER_PACES: Record<string, [number, number, number, number]> = {
 
 test("big-cat rigs: a trip plays the walk, a run the gallop, the trot only in between, at the scene's own paces", () => {
     for (const [slug, paces] of Object.entries(TIGER_PACES)) {
-        const gaits = BAKED_STRIDES.map((name, i) => ({name, ground_speed: paces[i], seconds: 1, loop: true, frames: 24, row: 0, rows: 25}) as unknown as RigClipData);
+        const gaits = TIGER_STRIDES.map((name, i) => ({name, ground_speed: paces[i], seconds: 1, loop: true, frames: 24, row: 0, rows: 25}) as unknown as RigClipData);
         const profile = behaviourProfile(slug, "quadruped");
         const walk = bodyLengthsPerSecond(profile);
         assert.equal(walk, paces[1], `${slug}: its walk is baked at the table's walking pace`);
@@ -123,7 +133,7 @@ test("big-cat rigs: a trip plays the walk, a run the gallop, the trot only in be
         const run = walk * Math.min(runFactor(profile), 2.3);
         const pick = (speed: number, current?: string, fading = false) => bakedPaceClip(speed, gaits, current, fading)?.name;
         // Whatever it was playing: every pace walking goes plays the walk, a run, a sprint or a clash the gallop.
-        for (const current of [undefined, ...BAKED_STRIDES]) {
+        for (const current of [undefined, ...TIGER_STRIDES]) {
             for (const share of [PACE_FLOOR, 0.85, 1, 1.2, PACE_CAP]) assert.equal(pick(walk * share, current), "walk", `${slug}: a trip at ${share} of its pace, from ${current}`);
             for (const speed of [run, run * RUN_SPRINT, walk * Math.min(runFactor(profile), 2.1)]) assert.equal(pick(speed, current), "run", `${slug}: a run at ${speed.toFixed(2)}, from ${current}`);
         }
@@ -137,6 +147,17 @@ test("big-cat rigs: a trip plays the walk, a run the gallop, the trot only in be
         assert.equal(pick(run, "idle", true), "run", `${slug}: no gait playing, nothing to keep`);
     }
     assert.equal(bakedPaceClip(1, []), null);
+});
+
+test("baked rigs: a rabbit's hop and bound sit among its strides by their own paces, in any order given", () => {
+    const at = (name: string, ground_speed: number) => ({name, ground_speed, seconds: 1, loop: true, frames: 24, row: 0, rows: 25}) as unknown as RigClipData;
+    const gaits = BAKED_STRIDES.flatMap((name) => (name === "hop" ? [at("hop", 0.6)] : name === "bound" ? [at("bound", 2.8)] : name === "walk" ? [at("walk", 0.35)] : []));
+    const pick = (speed: number, current?: string) => bakedPaceClip(speed, gaits, current)?.name;
+    assert.equal(pick(0.3), "walk");
+    assert.equal(pick(0.7), "hop");
+    assert.equal(pick(2), "bound");
+    assert.equal(pick(9), "bound", "faster than all, its fastest");
+    assert.equal(pick(0.85, "hop"), "hop", "the one playing keeps a margin");
 });
 
 test("big-cat rigs: the rig's weight blends from the near model's own stance, a row of the rig's", () => {
@@ -168,6 +189,11 @@ test("big-cat rigs: a Power act among the rig's own clips plays from them, with 
     assert.equal(ownPowerAct("bigcat1", {idle: {loop: true, seconds: 6}}), null);
     // A stand that loops by itself (the lion's): the act is that loop.
     assert.deepEqual(ownPowerAct("bigcat1", {power_anchor: {loop: true, seconds: 6}}), {main: "power_anchor", seconds: 6, hold: null});
+    // A one-shot that ends where it began (the cottontail's sprint, `power_burst`), on a pet's baked rig: the act is that clip.
+    assert.deepEqual(ownPowerAct("baked1", {idle: {loop: true, seconds: 6}, power_burst: {loop: false, seconds: 0.478}}), {main: "power_burst", seconds: 0.478, hold: null});
+    // A loop that rises from the stand and comes back to it (the domestic rabbit's sit-up, `power_alert`): the act is that loop.
+    assert.deepEqual(ownPowerAct("baked1", {idle: {loop: true, seconds: 6}, sit: {loop: true, seconds: 5, base: "sitting"}, power_alert: {loop: true, seconds: 3}}), {main: "power_alert", seconds: 3, hold: null});
+    assert.equal(ownPowerAct("baked1", {stretch: {loop: false, seconds: 3.4}}), null, "a one-shot that is not a Power clip");
     // The Power layer asks nothing of the network for it, and holds the loop once the way in has run.
     const asked: string[] = [];
     const power = createArkPowerClips({
