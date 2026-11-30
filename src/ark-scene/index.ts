@@ -4762,8 +4762,19 @@ const fastestOf = (slug: string): number => {
                     want(a.entry, (-dx / d) * push, (-dz / d) * push);
                     want(b.entry, (dx / d) * push, (dz / d) * push);
                 }
-                // A predator (a meat or fish eater bigger than it) moving within 6 m: it looks.
                 const pb = b.entry.sched!.profile;
+                // The owner's crane standing against a resting lion ("why is the crane not avoiding it?"): prey keeps a
+                // wary distance from a predator bigger than it, resting or not (about its own two lengths and the
+                // predator's one and a half). Only the prey gives way; the predator stays where its life has it.
+                if (pa.diet !== "meat" && (pb.diet === "meat" || pb.diet === "fish") && (pb.size ?? 0) > (pa.size ?? 0) * 1.5 && a.entry.animal.model_slug !== b.entry.animal.model_slug && !a.entry.act && !b.entry.act) {
+                    const wary = a.entry.length * 2 + b.entry.length * 1.5;
+                    if (d < wary) {
+                        const ux = d > 1e-4 ? -dx / d : -Math.sin(a.pose.yaw);
+                        const uz = d > 1e-4 ? -dz / d : -Math.cos(a.pose.yaw);
+                        want(a.entry, ux * (wary - d), uz * (wary - d));
+                    }
+                }
+                // A predator (a meat or fish eater bigger than it) moving within 6 m: it looks.
                 const hunter = (pb.diet === "meat" || pb.diet === "fish") && (pb.size ?? 0) > (pa.size ?? 0) && b.entry.sched!.pose?.moving;
                 // (The reactive layer, when on, does this with the head and its whole reaction instead.)
                 if (hunter && !a.entry.reactive && pa.diet !== "meat" && d < 6 && !a.entry.sched!.pose?.moving && a.entry.awake) look = Math.atan2(dx, dz) - a.pose.yaw;
