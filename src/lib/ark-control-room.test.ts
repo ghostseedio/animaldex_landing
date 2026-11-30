@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {homeRadius, Room, STRIKE_CLIP_MS, type RoomOptions} from "@/ark-control/room";
+import {ACT_TIMEOUT_MS, ENGINE_DEADLINE_MS, homeRadius, Room, STRIKE_CLIP_MS, type RoomOptions} from "@/ark-control/room";
 import {MemoryStore} from "@/ark-control/memory-store";
 import {noEngine} from "@/ark-control/engine";
 import {decodeBinary, encodePing, encodePose, METER_FLAG, type Clip, type StartPose} from "@/ark-control/protocol";
@@ -437,31 +437,103 @@ test("acts: strike and plunge clips are shown only just after an outcome for tha
     assert.equal(pose("strike"), "walk", "and only just after it");
 });
 
-test("acts: one request in flight per session; seq must rise; only the controller acts; a silent engine answers not_now after 15 s", async () => {
+test("acts: one request in flight per session until it settles; seq must rise; only the controller acts; a silent engine is not_now after 15 s, and an act it reports later is still shown", async () => {
     const {clock, store, engine, room} = world();
     const fox = await control(room, store, USER_A, ANIMAL_FOX);
+    const idx = fox.link.last("control-ok")!.idx;
+    assert.equal(engine.of("session-check")[0].notAfter, undefined, "the session check puts nothing, so it carries no deadline");
     const watcher = join(room);
     act(room, watcher.id, {act: "strike", seq: 1, target: {kind: "contact"}});
     await settle(3);
     assert.equal(engine.of("hunt").length, 0, "a watcher's act is dropped");
+    const asked = () => engine.calls.filter((c) => c.endpoint !== "session-check").length;
     engine.hang = true;
+    const pressed = clock.ms;
     act(room, fox.id, {act: "strike", seq: 5, target: {kind: "contact"}});
     act(room, fox.id, {act: "move", seq: 6, move: "display"});
     act(room, fox.id, {act: "move", seq: 6, move: "display"});
     act(room, fox.id, {act: "move", seq: 4, move: "display"});
     await settle(3);
-    assert.equal(engine.calls.filter((c) => c.endpoint !== "session-check").length, 1, "one in flight");
+    assert.equal(asked(), 1, "one in flight");
+    // The act's deadline goes with it: engine-live starts no put at or after it (live-intents §3.1, lane PC-ENGINE-LIVE).
+    assert.equal(engine.of("hunt")[0].notAfter, pressed + ENGINE_DEADLINE_MS);
     assert.deepEqual(fox.link.acts("refusal"), [{t: "act", act: "refusal", seq: 6, code: "not_now"}], "the second is refused; repeats and older seqs are dropped");
-    tickFor(room, clock, 15_100);
+    tickFor(room, clock, ACT_TIMEOUT_MS - 200);
+    assert.equal(fox.link.acts("refusal").length, 1, "nothing before the deadline and its margin");
+    tickFor(room, clock, 300);
     assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 5, code: "not_now"});
+    // Given up, but still in flight until it settles: no second request for this session meanwhile.
+    act(room, fox.id, {act: "move", seq: 7, move: "display"});
+    await settle(3);
+    assert.equal(asked(), 1, "still one in flight");
+    assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 7, code: "not_now"});
+    tickFor(room, clock, 1000);
+    assert.equal(fox.link.acts("refusal").length, 3, "one not_now per press");
+    // The answer comes after all. engine-live put it, so the tick applies it, and so it is shown (rule book §1.3, condition 3).
     engine.flush();
     await settle(3);
-    assert.equal(fox.link.acts("outcome").length, 0, "a late answer is ignored");
+    const late = {t: "act", act: "outcome", actId: ACT_ID, kind: "hunt", result: "missed", hunterIdx: idx, at: 491.86};
+    assert.deepEqual(fox.link.acts("outcome"), [{...late, seq: 5}], "the actor, with its seq");
+    assert.deepEqual(watcher.link.acts("outcome"), [late], "and every watcher");
+    // Settled: the next press is asked again.
     engine.hang = false;
     engine.fail = true;
     act(room, fox.id, {act: "move", seq: 8, move: "display"});
     await settle(5);
+    assert.equal(asked(), 2);
     assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 8, code: "not_now"}, "a transport failure is not_now");
+});
+
+test("acts: a late refusal or failure is dropped after the give-up (nothing was put), and a caught controlled prey loses control even after it", async () => {
+    const {clock, store, engine, room} = world();
+    const hunter = await control(room, store, USER_A, ANIMAL_FOX);
+    const prey = await control(room, store, USER_B, ANIMAL_PREY, {x: -12, y: 0.5, z: -30, yaw: 0, mode: "ground"});
+    engine.hang = true;
+    engine.moved = () => ({ok: false, code: "cooling_down"});
+    act(room, hunter.id, {act: "move", seq: 1, move: "display"});
+    await settle(3);
+    tickFor(room, clock, ACT_TIMEOUT_MS + 100);
+    engine.flush();
+    await settle(3);
+    assert.deepEqual(hunter.link.acts("refusal"), [{t: "act", act: "refusal", seq: 1, code: "not_now"}], "only the give-up's not_now");
+    engine.hunted = () => ({ok: true, act: {id: ACT_ID, step: 3, at: 4, t: 4, result: "caught", preyId: ANIMAL_PREY}});
+    act(room, hunter.id, {act: "strike", seq: 2, target: {kind: "contact"}});
+    await settle(3);
+    tickFor(room, clock, ACT_TIMEOUT_MS + 100);
+    assert.equal(prey.link.last("released"), undefined, "no outcome yet: the prey keeps control");
+    engine.flush();
+    await settle(10);
+    assert.equal(hunter.link.acts("outcome").pop()?.result, "caught");
+    assert.equal(prey.link.last("released")?.reason, "caught");
+    assert.equal(store.sessions.get(prey.link.last("control-ok")!.sessionId as string)!.reason, "caught");
+});
+
+test("acts: a hunter released while its strike is out: the act it reports goes to every socket (no seq), a controlled prey it caught loses control, and its idx is kept until then", async () => {
+    const {store, engine, room} = world();
+    const watcher = join(room).link;
+    const hunter = await control(room, store, USER_A, ANIMAL_FOX);
+    const hunterIdx = hunter.link.last("control-ok")!.idx;
+    const prey = await control(room, store, USER_B, ANIMAL_PREY, {x: -12, y: 0.5, z: -30, yaw: 0, mode: "ground"});
+    const preyIdx = prey.link.last("control-ok")!.idx;
+    engine.hang = true;
+    engine.hunted = () => ({ok: true, act: {id: ACT_ID, step: 3, at: 4, t: 4, result: "caught", preyId: ANIMAL_PREY}});
+    act(room, hunter.id, {act: "strike", seq: 1, target: {kind: "contact"}});
+    await settle(3);
+    room.message(hunter.id, JSON.stringify({t: "release"}));
+    await settle(10);
+    assert.equal(hunter.link.last("released")?.reason, "player");
+    assert.equal(watcher.last("left")?.idx, hunterIdx);
+    // A new session meanwhile gets another idx: the released hunter's is not given out while its strike is out.
+    engine.hang = false;
+    const next = await control(room, store, USER_A, ANIMAL_FOX2);
+    assert.notEqual(next.link.last("control-ok")!.idx, hunterIdx);
+    engine.flush();
+    await settle(10);
+    const outcome = {t: "act", act: "outcome", actId: ACT_ID, kind: "hunt", result: "caught", hunterIdx, at: 4, preyIdx, preyId: ANIMAL_PREY};
+    assert.deepEqual(watcher.acts("outcome"), [outcome]);
+    assert.deepEqual(hunter.link.acts("outcome"), [outcome], "its old socket too, without seq: no actor any more");
+    assert.equal(hunter.link.acts("refusal").length, 0);
+    assert.equal(prey.link.last("released")?.reason, "caught");
 });
 
 test("acts: a controlled prey caught or spared loses control at once; a bite leaves it", async () => {
