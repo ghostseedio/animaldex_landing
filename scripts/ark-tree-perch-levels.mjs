@@ -8,9 +8,11 @@
  * and only then: a tree is drawn at another level than its distance gives it only when the level it would be drawn at
  * has nothing under the animal.
  *
- * A level holds a point when a surface of that level is within 3 cm under it (a ray down from 5 cm over it), as lod0's
- * own limb or leaf is. Points the ray cannot test (bark on the trunk, a hollow's mouth, the underside of a limb a bat
- * hangs from) are counted as held by every level: the trunk is on every level.
+ * A level holds a point when a surface of that level is within 3 cm of it along its own normal (a ray in from 5 cm out:
+ * down onto a limb or a leaf, in onto the trunk's bark, up onto the underside of the limb a bat hangs from), as lod0's
+ * own surface is. A hollow's mouth is held by a level with wood within its depth behind it (the trunk, if not the hole).
+ * (The bark is not on every level where lod0 has it: an eastern gray squirrel clinging to a town tree's trunk, drawn
+ * on that tree's lighter level, had nothing under it, 1.25 m up.)
  *
  * Writes `src/ark-scene/tree-perch-levels.json`: for each asset, one character per attach point in tree-attach.json's
  * order, the levels holding it as bits (1 lod0, 2 lod1, 4 lod2): "7" all three, "3" lod0 and lod1, "1" lod0 only.
@@ -54,19 +56,22 @@ const load = (file) =>
         );
     });
 
-const TESTED = new Set(["branch", "limb", "leaf"]);
 const ray = new THREE.Raycaster();
-const down = new THREE.Vector3(0, -1, 0);
+const way = new THREE.Vector3();
 const from = new THREE.Vector3();
 const holds = (meshes, row) => {
-    from.set(row[1], row[2] + 0.05, row[3]);
-    ray.set(from, down);
-    ray.far = 0.08;
+    // (Along the point's own normal, in towards the surface; a limb's or a leaf's is about up.)
+    way.set(-row[4], -row[5], -row[6]);
+    if (way.lengthSq() < 1e-6) way.set(0, -1, 0);
+    way.normalize();
+    from.set(row[1], row[2], row[3]).addScaledVector(way, -0.05);
+    ray.set(from, way);
+    ray.far = 0.08 + (row[0] === "tree_hollow" ? Math.max(row[19] ?? 0, 0) : 0);
     return ray.intersectObjects(meshes, false).length > 0;
 };
 
 const assets = {};
-const totals = {lod1: [0, 0], lod2: [0, 0]};
+const totals = {};
 for (const [id, info] of Object.entries(manifest.assets)) {
     if (info.set !== "trees") continue;
     const rows = attach.assets[id];
@@ -75,24 +80,18 @@ for (const [id, info] of Object.entries(manifest.assets)) {
     for (const lod of info.lods) if (lod.level === "lod1" || lod.level === "lod2") levels[lod.level] = await load(lod.file);
     let out = "";
     for (const row of rows) {
-        if (!TESTED.has(row[0])) {
-            out += "7";
-            continue;
-        }
         let mask = 1;
         if (levels.lod1 && holds(levels.lod1, row)) mask |= 2;
         if (levels.lod2 && holds(levels.lod2, row)) mask |= 4;
-        if (row[0] !== "leaf") {
-            totals.lod1[0] += mask & 2 ? 1 : 0;
-            totals.lod2[0] += mask & 4 ? 1 : 0;
-            totals.lod1[1]++;
-            totals.lod2[1]++;
-        }
+        const t = (totals[row[0]] ??= {lod1: 0, lod2: 0, all: 0});
+        t.lod1 += mask & 2 ? 1 : 0;
+        t.lod2 += mask & 4 ? 1 : 0;
+        t.all++;
         out += String(mask);
     }
     assets[id] = out;
 }
 const file = path.join(root, "src/ark-scene/tree-perch-levels.json");
 writeFileSync(file, JSON.stringify({about: "Which levels hold each attach point of tree-attach.json, as bits (1 lod0, 2 lod1, 4 lod2): scripts/ark-tree-perch-levels.mjs.", source: attach.source, assets}, null, 1) + "\n");
-const share = (t) => `${t[0]}/${t[1]} = ${((t[0] / t[1]) * 100).toFixed(1)}%`;
-console.log(`wrote ${path.relative(root, file)}: ${Object.keys(assets).length} trees; branch and limb points held by lod1 ${share(totals.lod1)}, lod2 ${share(totals.lod2)}`);
+console.log(`wrote ${path.relative(root, file)}: ${Object.keys(assets).length} trees`);
+for (const [tag, t] of Object.entries(totals)) console.log(`  ${tag}: ${t.all} points, held by lod1 ${((t.lod1 / t.all) * 100).toFixed(1)}%, lod2 ${((t.lod2 / t.all) * 100).toFixed(1)}%`);

@@ -156,13 +156,12 @@ export function treeDetailHeld(camera: {x: number; y: number; z: number}, within
 /** The levels as bits: 1 lod0, 2 lod1, 4 lod2 (a card holds no point). */
 export const LEVEL_BITS = {lod0: 1, lod1: 2, lod2: 4, card: 0} as const;
 const ALL_LEVELS = 7;
-/** The attach point kinds whose levels are known (`scripts/ark-tree-perch-levels.mjs`: a ray down onto each level). */
-const TESTED = new Set(["branch", "limb", "leaf"]);
 const PERCH = (perchData as unknown as {assets: Record<string, string>}).assets;
 
 /**
  * The levels of an asset tree holding the attach point nearest a point (asset space, its own metres), of those within
- * `reach`: the perch a held animal is on. None near: every level (nothing to keep it up on, so no reason to change it).
+ * `reach`: the perch a held animal is on (a limb, a leaf, the bark a squirrel clings to, the limb a bat hangs from).
+ * None near: every level (nothing to keep it up on, so no reason to change it).
  */
 export function perchLevelsAt(asset: string, rows: ReadonlyArray<readonly [string, number, number, number, ...unknown[]]>, x: number, y: number, z: number, reach: number): number {
     const masks = PERCH[asset];
@@ -171,7 +170,6 @@ export function perchLevelsAt(asset: string, rows: ReadonlyArray<readonly [strin
     let found = -1;
     for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
-        if (!TESTED.has(row[0])) continue;
         const d = (row[1] - x) ** 2 + (row[2] - y) ** 2 + (row[3] - z) ** 2;
         if (d <= best) {
             best = d;

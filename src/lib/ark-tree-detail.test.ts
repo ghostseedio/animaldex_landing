@@ -170,16 +170,20 @@ test("a level is kept when it holds every held perch, else the lightest finer le
 
 test("a held perch's levels are those of the tree's attach point nearest it, of those within reach", () => {
     const perch = (perchData as unknown as {assets: Record<string, string>}).assets;
-    const tested = new Set(["branch", "limb", "leaf"]);
     let checked = 0;
     for (const [id, masks] of Object.entries(perch)) {
         const rows = assetAttachRows(id);
         for (let i = 0; i < rows.length; i += 7) {
             const row = rows[i];
-            if (!tested.has(row[0])) continue;
             // (On the point, and 2 cm off it: the point's own levels.)
             assert.equal(perchLevelsAt(id, rows, row[1], row[2], row[3], 1), Number(masks[i]), `${id} #${i}`);
-            assert.equal(perchLevelsAt(id, rows, row[1] + 0.02, row[2] + 0.01, row[3], 1), Number(masks[i]), `${id} #${i} beside`);
+            // (Beside it: the nearest point's, by reading every point; a bark point and a branch point may touch.)
+            const [bx, by, bz] = [row[1] + 0.02, row[2] + 0.01, row[3]];
+            let nearest = 0;
+            rows.forEach((r, k) => {
+                if ((r[1] - bx) ** 2 + (r[2] - by) ** 2 + (r[3] - bz) ** 2 < (rows[nearest][1] - bx) ** 2 + (rows[nearest][2] - by) ** 2 + (rows[nearest][3] - bz) ** 2) nearest = k;
+            });
+            assert.equal(perchLevelsAt(id, rows, bx, by, bz, 1), Number(masks[nearest]), `${id} #${i} beside`);
             checked++;
         }
         // (Nothing within reach, or a tree the table has not got: every level, so nothing is changed for it.)
@@ -187,15 +191,15 @@ test("a held perch's levels are those of the tree's attach point nearest it, of 
     }
     assert.equal(perchLevelsAt("no-such-tree", [], 0, 0, 0, 1), 7);
     assert.ok(checked > 200, `${checked} points`);
-    // (Bark is on every level, and is not taken for the perch beside it.)
+    // (The nearest of every kind: the bark a squirrel clings to as well as the branch beside it.)
     const rows: Array<[string, number, number, number]> = [
         ["bark", 0, 2, 0],
         ["branch", 0.3, 2, 0]
     ];
-    // (A tree whose second point is not on every level, so the answer is the branch's and not "none near".)
-    const id = Object.keys(perch).find((key) => perch[key][1] !== "7")!;
+    const id = Object.keys(perch).find((key) => perch[key][0] !== perch[key][1])!;
     assert.ok(id);
-    assert.equal(perchLevelsAt(id, rows, 0, 2, 0, 1), Number(perch[id][1]));
+    assert.equal(perchLevelsAt(id, rows, 0.05, 2, 0, 1), Number(perch[id][0]));
+    assert.equal(perchLevelsAt(id, rows, 0.25, 2, 0, 1), Number(perch[id][1]));
 });
 
 test("only the holds within reach of the camera are read, with their points and trees", () => {

@@ -594,6 +594,9 @@ export class AssetTrees {
     private heldTrees(camera: Vector3): void {
         this.detailVersion = treeDetailVersion();
         this.detail.clear();
+        // (Development: `__arkTreeDetailOff = true` draws every tree at its distance's level, as before, for a before and
+        // after of the same moment.)
+        if ((globalThis as {__arkTreeDetailOff?: boolean}).__arkTreeDetailOff === true) return;
         // Each tree's levels holding every held animal's perch in it (the attach point nearest each, in its own frame).
         const levels = new Map<Instance, number>();
         for (const hold of treeDetailHeld(camera)) {
