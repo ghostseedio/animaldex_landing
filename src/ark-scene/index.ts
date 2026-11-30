@@ -183,6 +183,7 @@ import {
     type ArkRegion,
     type ArkCastLayer,
     type ArkSceneHandle,
+    type ArkPuppet,
     type GrassKey,
     type ArkSceneOptions,
     type ArkSelectionExtras,
@@ -243,7 +244,7 @@ import {arkTwoIslands} from "@/lib/ark-islands";
 import {SlicedBuild} from "@/ark-scene/behaviour-build";
 import {inDepthBand, onBehaviourSchedule, scheduledWater} from "@/ark-scene/schedule-water";
 import * as worldSampling from "@/ark-scene/world-sampler";
-import {worldSampler} from "@/ark-scene/world-sampler";
+import {worldSampler, worldSamplerReady} from "@/ark-scene/world-sampler";
 import {ReactiveLayer, offsetShare, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
 import {reactiveWorldQueries, type ReactiveWorldQueries} from "@/ark-scene/reactive-world";
 import {canEat, intelProfile} from "@/ark-scene/intelligence-profile";
@@ -536,6 +537,8 @@ type RideMemo = {
 };
 
 type Entry = {
+    /** Practice (decision 534): steered by its owner in this browser (`setPuppet`); its schedule waits meanwhile. */
+    steered?: boolean;
     /** ARK-ANIM: its heading and bank on the wing (`flight-heading.ts`), and its hops on a rig with no gait (`hop-gait.ts`). */
     hop?: HopState;
     flightHeading?: FlightHeadingState;
@@ -1632,6 +1635,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const findEntry = (id: string | null) => (id ? entryById.get(id) ?? (visitor?.animal.id === id ? visitor : null) : null);
     /** The animal the camera follows (until any drag). */
     let followId: string | null = null;
+    /** Practice (decision 534, `setPuppet`): the one animal this viewer steers in the browser, or null. Nothing is sent anywhere. */
+    let puppet: ArkPuppet | null = null;
+    let puppetMovedAt = 0;
+    let puppetSince = 0;
     /** Tiny animals seen (`tiny-lift.ts`): the eased lift of the one chosen or followed, and when it was last stepped. */
     const tinyLifts = new Map<string, {value: number; at: number}>();
     const liftTiny = (entry: Entry, distance: number, at: number): number => {
@@ -2731,6 +2738,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** Each animal's state for the hour (and the act it is in): who is asleep, who is in the air. */
     const refreshState = (entry: Entry) => {
         entry.state = stateOf(entry);
+        // Practice: steered, it is awake and on its feet whatever the hour says.
+        if (entry.steered) entry.state = {...entry.state, asleep: false, airborne: false};
         entry.awake = !entry.state.asleep;
         if (reducedMotion) {
             const targets = animationTargets(entry.state);
@@ -4852,7 +4861,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // p2 (ocean): not one out on its open-ocean loop (its way is the loop's: a body turn would swim it backwards).
             // (ARK-CONTACT: past the reach only while it still holds a step of the layer's, to ease back from it: zooming
             // out past the reach snapped it back to its schedule's place, a jump the owner saw on the giraffes.)
-            if (!e.sched || e.micro || e.visitor || e.place.burrow || e.ocean || (c.distance > reach && !reactive.holding(e.animal.id))) continue;
+            if (!e.sched || e.steered || e.micro || e.visitor || e.place.burrow || e.ocean || (c.distance > reach && !reactive.holding(e.animal.id))) continue;
             const intel = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
             const sp = e.sched.pose;
             const young = youngFor(e);
@@ -5820,6 +5829,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * cygnet steps off the swan's back at the bank and follows her up it, never jumping.
      */
     const pose = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
+        if (entry.steered && puppet?.id === entry.animal.id) {
+            const at = puppet.at();
+            if (at) return {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, pitch: 0, roll: 0, afloat: false};
+        }
         const out = poseCore(entry, model, modelHeight, time);
         if (reducedMotion || entry.animal.origin !== "born") return out;
         entry.rideWaterOnly ??= Boolean(waysOf(entry.animal.model_slug)?.rideWater);
@@ -6058,7 +6071,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const name = climbClipName(up, Boolean(posed?.down) || (!posed?.backing && (state.sink ?? 0) > entry.length * 0.1), (n) => Boolean(clip(n)));
             return name ? clip(name) : null;
         };
-        const own = entry.sched && scheduled(entry) ? entry.sched : null;
+        const own = entry.sched && scheduled(entry) && !entry.steered ? entry.sched : null;
         // (ARK-CANOPY: how far through a leap on its canopy route it is, or null: `canopy-scene.ts`.)
         const canopyLeap = (where.surface as {leap?: number | null} | undefined)?.leap ?? null;
         // A behaviour recipe's act (`behaviour-recipes.ts`): on its schedule pose, or a house starling's own.
@@ -6352,6 +6365,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         let beat = !state.flying && !byRecipe && !reacted && own?.pose ? beatClip(own.pose.beat, own.pose.doing, (name) => Boolean(clip(name))) : null;
         if (watching && headDown(beat)) beat = null;
         if (beat && (!want || want === "idle")) want = beat;
+        // Practice: a behaviour button's clip, the first of its list this rig has (moving keeps its gait).
+        if (entry.steered && puppet?.id === entry.animal.id && (!want || want === "idle")) {
+            const held = puppet.clips?.()?.find((name) => Boolean(clip(name))) ?? null;
+            if (held) {
+                want = held;
+                mode = "time";
+            }
+        }
         // (Lane MA3.) Still on the water: its paddle held slow, body level and feet under it, the float idle; and never a
         // walk, a run or a hop on the surface (the audit's coot ran on the lake).
         const afloat = (where.water && (where.water.motion === "float" || where.water.motion === "swim")) || Boolean(where.underwater);
@@ -6724,7 +6745,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const streaming = !streamer.allIn;
         oceanShadows?.begin(); // p2 (ocean)
         surfaceSigns?.begin(); // SEA-SURFACE
-        const pinnedNow = (entry: Entry) => entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id || Boolean(entry.visitor || entry.act || entry.moment || entry.held || cast?.pins.has(entry.animal.id));
+        const pinnedNow = (entry: Entry) => entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id || Boolean(entry.steered || entry.visitor || entry.act || entry.moment || entry.held || cast?.pins.has(entry.animal.id));
         // Past the render distance: drawn only from the map view, and only when big on screen (a whale, an elephant: true
         // scale); otherwise skipped (a marker in the map view).
         const streamedOut = (entry: Entry, at: {x: number; y: number; z: number}) => {
@@ -6770,7 +6791,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // second after arriving). Now one such frame's worth at most (`WARM_MS`), the rest held at the pose they
             // were last drawn at, for half a second at most close by and a second and a half further off, then worked
             // out whatever the frame: the same trips and poses, a few frames later. Never the animal being watched.)
-            const sched = scheduled(entry) ? entry.sched! : null;
+            const sched = scheduled(entry) && !entry.steered ? entry.sched! : null;
             // (One whose pose is not its trip's for now, a predator on a foray: stepping it renews no trip, so it is never
             // "due"; looked at again every two seconds.)
             const tripOver = sched !== null && (!sched.trip || epochNow >= sched.trip.end || epochNow < sched.trip.start);
@@ -6806,7 +6827,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             refreshState(entry);
             const targets = animationTargets(entry.state);
             // Grazing, drinking, pecking: the head goes down to bite (the material's droop), up again to look round.
-            const beat = scheduled(entry) ? entry.sched!.pose?.beat : null;
+            const beat = scheduled(entry) && !entry.steered ? entry.sched!.pose?.beat : null;
             const headDown = beat === "bite" || beat === "drink" || beat === "peck" ? 0.6 : beat === "chew" ? 0.3 : 0;
             // Woken here by the reactive layer (a threat, an alarm, the camera close: `reactive.ts`), it is up though the
             // shared layer has it asleep; then it lies down again (`sleep.ts`: the posture, the way down and up).
@@ -6817,7 +6838,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // (Its first frame with its schedule: as it is now, already lying if asleep; it never lies down on load.)
             entry.sleepNow = stepSleepNow(entry.sleepNow ?? null, {id: entry.animal.id, slug, length: entry.length, asleep: entry.state.asleep && !woke && !entry.act && !entry.visitor && !entry.moment, startled: Boolean(entry.reactive?.startled), epoch: epochNow, dt, reduced: reducedMotion || !entry.sleepStarted});
             entry.sleepStarted = true;
-            stepDen(entry, dt);
+            if (entry.steered) entry.denIn = 0;
+            else stepDen(entry, dt);
             // Loops (a swimmer's, a flyer's) slow almost to a stop asleep.
             const plan = model?.behaviour?.plan ?? "";
             // SEA-VISIBLE: the leap out of the water it is in now (its kind's own text; seeded by its id and the engine's
@@ -9405,6 +9427,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     };
     const onPointerMove = (event: PointerEvent) => {
         // Any drag ends following.
+        if (followId && followId === puppet?.id) return;
         if (followId && down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 8) endFollow();
         else if (followId && pointers > 1) endFollow();
     };
@@ -9894,6 +9917,32 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         followId = null;
         runtime.endFollow();
         options.onFollowEnd?.();
+    };
+
+    /**
+     * Practice (decision 534): the steered animal's third-person camera. The follow keeps it in the middle; this brings
+     * the view in close for the first seconds and, while it moves and the viewer has not dragged for a moment, swings it
+     * round behind it. A drag orbits round it (it never ends the follow).
+     */
+    const chasePuppet = (entry: Entry, dt: number) => {
+        const at = puppet?.at();
+        if (!at || dt <= 0) return;
+        const nowS = performance.now() / 1000;
+        if (at.moving) puppetMovedAt = nowS;
+        spherical.setFromVector3(offset.copy(camera.position).sub(controls.target));
+        const k = 1 - Math.exp(-dt / 0.45);
+        if (nowS - puppetSince < 2.5) {
+            spherical.radius += (Math.min(Math.max(entry.length * 5, 3.5), 30) - spherical.radius) * k;
+            spherical.phi += (1.32 - spherical.phi) * k;
+        }
+        if (nowS - lastTouch > 1.2 && nowS - puppetMovedAt < 0.6) {
+            let turn = at.yaw + Math.PI - spherical.theta;
+            while (turn > Math.PI) turn -= Math.PI * 2;
+            while (turn < -Math.PI) turn += Math.PI * 2;
+            spherical.theta += turn * k * 0.6;
+        }
+        spherical.makeSafe();
+        camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
     };
 
     const follow = (id: string | null) => {
@@ -11863,6 +11912,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             camera.position.x += dx;
             camera.position.y += dy;
             camera.position.z += dz;
+            if (puppet && followId === puppet.id) chasePuppet(followed, reducedMotion ? 1 : frameDt);
         }
         // 3.3 fix (mating tap): a pair framed together: the view's middle and distance ease to the two as they move.
         const pairNow = selectedId && !followed && !flight && pointers === 0 ? pairAim(selectedId) : null;
@@ -12411,6 +12461,35 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             stopWatch();
             follow(id);
         }),
+        setPuppet: (next: ArkPuppet | null) => {
+            const was = puppet ? findEntry(puppet.id) : null;
+            puppet = null;
+            if (was) {
+                was.steered = false;
+                // (Back on its schedule: its next step is worked out afresh from where the schedule has it.)
+                if (was.sched) was.sched.warm = false;
+                refreshState(was);
+                if (followId === was.animal.id) endFollow();
+            }
+            if (!next) return true;
+            const entry = findEntry(next.id);
+            if (!entry || entry.visitor || entry.act || entry.held) return false;
+            entry.steered = true;
+            entry.recipeAct = null;
+            puppet = next;
+            puppetSince = performance.now() / 1000;
+            refreshState(entry);
+            stopWatch();
+            follow(next.id);
+            return true;
+        },
+        puppetStart: (id: string) => {
+            const entry = findEntry(id);
+            if (!entry?.middle) return null;
+            return {x: entry.middle.x, z: entry.middle.z, yaw: entry.rig?.yaw ?? 0};
+        },
+        cameraYaw: () => Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z),
+        practiceSampler: () => (worldSamplerReady() ? worldSampler() : null),
         watch: (on: boolean) => (on ? startWatch() : stopWatch()),
         watching: () => watchOn,
         setClockScale: (scale, atMs) => {

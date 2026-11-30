@@ -483,6 +483,17 @@ export type ArkVisitor = {slug: string; name: string; /** Its label in the scene
 /** Who is talking: the animal's id (an aboard animal's, or the visitor's), its model slug, and whether it is talking now. */
 export type ArkTalking = {slug: string; animalId: string | null; active: boolean};
 
+/**
+ * Practice mode (decision 534): one of the viewer's own animals steered in this browser. The scene draws it where `at`
+ * says (its ground height when `base` is absent) and plays its gait by how fast it goes; `clips` holds a behaviour's clip
+ * (the first of the list its rig has). Nothing is sent anywhere.
+ */
+export type ArkPuppet = {
+    id: string;
+    at: () => {x: number; z: number; yaw: number; base?: number; moving: boolean} | null;
+    clips?: () => readonly string[] | null;
+};
+
 export type ArkSceneHandle = ArkRuntimeHandle & {
     /** Part C: fly to an island's whole view (the switch, decision 141: a camera flight across the strait). */
     flyToIsland?: (island: ArkIsland) => void;
@@ -533,6 +544,14 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     focusRegion: (region: ArkRegion | null) => void;
     /** The camera follows this animal until any drag (or null to stop). */
     follow: (id: string | null) => void;
+    /** Practice (decision 534): steer this animal in the browser (null: back to its own life). False when it can't be. */
+    setPuppet?: (puppet: ArkPuppet | null) => boolean;
+    /** Practice: where an animal is drawn now, to start steering it from. */
+    puppetStart?: (id: string) => {x: number; z: number; yaw: number} | null;
+    /** Practice: the camera's heading over the ground (the stick steers relative to it). */
+    cameraYaw?: () => number;
+    /** Practice: the wild island's behaviour world (the terrain the steering checks), once it is built. */
+    practiceSampler?: () => import("@/ark-scene/world-sampler").ArkWorldSampler | null;
     /** WATCH: the camera director on or off (off: the camera stays where it is). Any touch stops it too. */
     watch?: (on: boolean) => void;
     watching?: () => boolean;

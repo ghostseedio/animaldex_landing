@@ -1,0 +1,217 @@
+/**
+ * An in-memory `Store` for local runs and tests: M1's rules (`ark_live_start_v1`, `ark_live_heartbeat_v1`,
+ * `ark_live_end_v1`; contract §3.1) without a database. Single-use tickets minted here, one lock per animal and one per
+ * person with a 30 s expiry, D3 (20 min sessions, a 10 min cooldown after a full one, 60 min per animal per real day),
+ * and the presence label each start and heartbeat answers.
+ *
+ * Never used in production: `ark-control` talks to the database there (`ark-control/store-pg.ts`, lane PC-LIVE-SERVER),
+ * and fails closed without it.
+ */
+
+import type {IslandId} from "@/ark-control/islands";
+import type {Beat, EndReason, HeartbeatResult, SessionStats, StartResult, Store, StoreAnimal} from "@/ark-control/room";
+import type {ClientKind, ControlDeniedReason, ReleaseReason} from "@/ark-control/protocol";
+import {COOLDOWN_S, DAY_LIMIT_S, LOCK_TTL_S, SESSION_LIMIT_S} from "@/ark-control/session";
+import {signTicket} from "@/ark-control/ticket";
+
+/** `voyage_animals.status` as M1 reads it. */
+export type MemoryStatus = "present" | "egg" | "recovering" | "moved_zoo" | "rehomed" | "to_market" | "dead";
+
+export type MemoryAnimal = Omit<StoreAnimal, "label" | "named"> & {owners: string[]; status?: MemoryStatus; carried?: boolean};
+
+export type MemorySession = {
+    id: string;
+    userId: string;
+    animalId: string;
+    island: IslandId;
+    startedAt: number;
+    endedAt: number | null;
+    reason: ReleaseReason | null;
+    stats: SessionStats | null;
+    client: ClientKind | null;
+    appVersion: string | null;
+};
+
+type Lock = {sessionId: string; userId: string; island: IslandId; area: string | null; enclosure: string | null; expiresAt: number; pose: Omit<Beat, "session"> | null};
+
+export class MemoryStore implements Store {
+    readonly animals = new Map<string, MemoryAnimal>();
+    /** By animal: one controller per animal (the user key is checked by scan). */
+    readonly locks = new Map<string, Lock>();
+    readonly sessions = new Map<string, MemorySession>();
+    readonly tickets = new Map<string, {userId: string; animalId: string; island: IslandId; expiresAt: number; redeemed: boolean}>();
+    /** Each person's presence label (decision 531; `voyage_control_presence`). Absent: a bare "Voyager". */
+    readonly presence = new Map<string, {label: string; named: boolean}>();
+    /** `voyage_config.player_control`. */
+    on = true;
+    /** Fail every call (the store-down tests). */
+    down = false;
+
+    constructor(private readonly now: () => number) {}
+
+    addAnimal(animal: MemoryAnimal): void {
+        this.animals.set(animal.id, animal);
+    }
+
+    presenceOf(userId: string): {label: string; named: boolean} {
+        return this.presence.get(userId) ?? {label: "Voyager", named: false};
+    }
+
+    /** Mint a ticket the way `voyage_control_ticket_v1` does (development and tests only). */
+    async mint(userId: string, animalId: string, island: IslandId, keyBase64: string, nonce?: string): Promise<{ok: true; ticket: string} | {ok: false; reason: ControlDeniedReason}> {
+        const refusal = this.refusal(userId, animalId);
+        if (refusal) return {ok: false, reason: refusal};
+        const n = nonce ?? (globalThis as {crypto: Crypto & {randomUUID: () => string}}).crypto.randomUUID();
+        const exp = Math.floor(this.now() / 1000) + 120;
+        this.tickets.set(n, {userId, animalId, island, expiresAt: exp * 1000, redeemed: false});
+        return {ok: true, ticket: await signTicket({user: userId, animal: animalId, island, exp, nonce: n}, keyBase64)};
+    }
+
+    private dayStart(ms: number): number {
+        return Math.floor(ms / 86_400_000) * 86_400_000;
+    }
+
+    /** Seconds used today on this animal, and whether a cooldown is on (after a full 20 min session, for 10 min). */
+    quota(userId: string, animalId: string): {dayUsed: number; cooldown: boolean} {
+        const now = this.now();
+        const day = this.dayStart(now);
+        let dayUsed = 0;
+        let cooldown = false;
+        for (const s of Array.from(this.sessions.values())) {
+            if (s.animalId !== animalId) continue;
+            const end = s.endedAt ?? now;
+            const from = Math.max(s.startedAt, day);
+            if (end > from) dayUsed += (end - from) / 1000;
+            if (s.userId === userId && s.endedAt && s.reason === "session_limit" && now - s.endedAt < COOLDOWN_S * 1000) cooldown = true;
+        }
+        return {dayUsed, cooldown};
+    }
+
+    private lockOfUser(userId: string): [string, Lock] | null {
+        for (const entry of Array.from(this.locks)) if (entry[1].userId === userId) return entry;
+        return null;
+    }
+
+    /** `voyage_control_refusal`, in M1's order (the gate's off; then the animal's; then the quota; then the locks). */
+    private refusal(userId: string, animalId: string, move: string | null = null): ControlDeniedReason | null {
+        if (!this.on) return "off";
+        const animal = this.animals.get(animalId);
+        if (!animal || !animal.owners.includes(userId)) return "not_yours";
+        const status = animal.status ?? "present";
+        if (status === "egg") return "egg";
+        if (status === "recovering") return "lying_up";
+        if (status !== "present") return "gone";
+        if (animal.carried) return "carried";
+        if (move === "sessile") return "sessile";
+        const quota = this.quota(userId, animalId);
+        if (quota.cooldown) return "cooldown";
+        if (quota.dayUsed >= DAY_LIMIT_S) return "daily_limit";
+        const now = this.now();
+        const lock = this.locks.get(animalId);
+        if (lock && lock.expiresAt > now && lock.userId !== userId) return "busy";
+        const mine = this.lockOfUser(userId);
+        if (mine && mine[0] !== animalId && mine[1].expiresAt > now) return "other_animal";
+        return null;
+    }
+
+    /** `voyage_control_close`: ends a session at a moment (never later than its lock's expiry); its lock goes with it. */
+    private close(sessionId: string, reason: ReleaseReason, at: number, stats: SessionStats | null): boolean {
+        const s = this.sessions.get(sessionId);
+        const entry = Array.from(this.locks).find(([, l]) => l.sessionId === sessionId);
+        if (entry) this.locks.delete(entry[0]);
+        if (!s || s.endedAt !== null) return false;
+        s.endedAt = Math.max(Math.min(at, entry ? entry[1].expiresAt : at), s.startedAt);
+        s.reason = reason;
+        s.stats = stats;
+        return true;
+    }
+
+    async start(args: {nonce: string; sessionId: string; userId: string; animalId: string; island: IslandId; client: ClientKind | null; appVersion: string | null; move: string | null}): Promise<StartResult> {
+        if (this.down) throw new Error("store down");
+        if (!this.on) return {ok: false, reason: "off"};
+        const now = this.now();
+        // Single use: redeemed once, for exactly the user, animal and island it was minted for, before it expires.
+        const ticket = this.tickets.get(args.nonce);
+        if (!ticket || ticket.redeemed || ticket.expiresAt <= now || ticket.userId !== args.userId || ticket.animalId !== args.animalId || ticket.island !== args.island) return {ok: false, reason: "used"};
+        ticket.redeemed = true;
+        if (this.sessions.has(args.sessionId)) return {ok: false, reason: "used"};
+        const refusal = this.refusal(args.userId, args.animalId, args.move);
+        if (refusal) return {ok: false, reason: refusal};
+        const animal = this.animals.get(args.animalId)!;
+        if (animal.island !== args.island) return {ok: false, reason: "moved"};
+        // Locks left by lost sessions are ended first; the same person on the same animal again replaces the older.
+        for (const [key, lock] of Array.from(this.locks)) {
+            if ((key === args.animalId || lock.userId === args.userId) && lock.expiresAt <= now) this.close(lock.sessionId, "lost", lock.expiresAt, null);
+        }
+        const same = this.locks.get(args.animalId);
+        if (same && same.userId === args.userId) this.close(same.sessionId, "replaced", now, null);
+        if (this.locks.has(args.animalId)) return {ok: false, reason: "busy"};
+        if (this.lockOfUser(args.userId)) return {ok: false, reason: "other_animal"};
+        const quota = this.quota(args.userId, args.animalId);
+        this.sessions.set(args.sessionId, {id: args.sessionId, userId: args.userId, animalId: args.animalId, island: args.island, startedAt: now, endedAt: null, reason: null, stats: null, client: args.client, appVersion: args.appVersion});
+        this.locks.set(args.animalId, {sessionId: args.sessionId, userId: args.userId, island: animal.island, area: animal.area, enclosure: animal.enclosure, expiresAt: now + LOCK_TTL_S * 1000, pose: null});
+        const {owners, status, carried, ...rest} = animal;
+        void owners;
+        void status;
+        void carried;
+        return {ok: true, animal: {...rest, ...this.presenceOf(args.userId)}, quota: {session_limit_s: SESSION_LIMIT_S, day_used_s: quota.dayUsed, day_limit_s: DAY_LIMIT_S}};
+    }
+
+    async heartbeat(beats: Beat[]): Promise<HeartbeatResult> {
+        if (this.down) throw new Error("store down");
+        if (beats.length > 200) throw new Error("ark_live_heartbeat_bad_beats");
+        const now = this.now();
+        const gone: HeartbeatResult["gone"] = [];
+        const live: HeartbeatResult["live"] = [];
+        let extended = 0;
+        for (const beat of beats) {
+            const entry = Array.from(this.locks).find(([, l]) => l.sessionId === beat.session);
+            if (!entry) {
+                gone.push({session: beat.session, animal: null, reason: "ended"});
+                continue;
+            }
+            const [animalId, lock] = entry;
+            // A lock that already expired is over: a late beat does not revive it.
+            if (lock.expiresAt <= now) {
+                this.close(beat.session, "lost", lock.expiresAt, null);
+                gone.push({session: beat.session, animal: animalId, reason: "ended"});
+                continue;
+            }
+            const animal = this.animals.get(animalId);
+            const session = this.sessions.get(beat.session);
+            if (!animal || !session) {
+                gone.push({session: beat.session, animal: animalId, reason: "ended"});
+                continue;
+            }
+            const reason = this.goneReason(animal, lock, session, now);
+            if (reason) {
+                gone.push({session: beat.session, animal: animalId, reason});
+                continue;
+            }
+            const poseOk = Math.abs(beat.x) <= 5000 && Math.abs(beat.z) <= 5000;
+            this.locks.set(animalId, {...lock, expiresAt: now + LOCK_TTL_S * 1000, pose: poseOk ? {x: beat.x, z: beat.z, y: beat.y, mode: beat.mode} : lock.pose});
+            extended++;
+            live.push({session: beat.session, ...this.presenceOf(lock.userId)});
+        }
+        return {ok: true, on: this.on, extended, gone, live};
+    }
+
+    /** Why a beat's session must end (M1's order), or null: it goes on. */
+    private goneReason(animal: MemoryAnimal, lock: Lock, session: MemorySession, now: number): string | null {
+        const status = animal.status ?? "present";
+        if (!this.on) return "off";
+        if (status === "recovering") return "lying_up";
+        if (status === "moved_zoo" || status === "rehomed" || status === "to_market") return "left";
+        if (status !== "present") return "died";
+        if (animal.carried) return "carried";
+        if (animal.island !== lock.island || animal.area !== lock.area || animal.enclosure !== lock.enclosure) return "moved";
+        if ((now - session.startedAt) / 1000 >= SESSION_LIMIT_S) return "session_limit";
+        if (this.quota(lock.userId, animal.id).dayUsed >= DAY_LIMIT_S) return "daily_limit";
+        return null;
+    }
+
+    async end(sessionId: string, reason: EndReason, stats: SessionStats): Promise<void> {
+        if (this.down) throw new Error("store down");
+        this.close(sessionId, reason, this.now(), stats);
+    }
+}

@@ -1,0 +1,59 @@
+/**
+ * What ark-control asks engine-live (docs/ark/live-intents.md §3): the room's only way to an engine decision.
+ *
+ * The room calls an `EngineClient`; the HTTP one (HMAC v1, `ark-control/engine-client.ts`, lane PC-LIVE-SERVER) adds
+ * the envelope's `v` and `voyage`, signs, and turns every non-200 or transport failure into `{ok: false, code: "not_now"}`.
+ * `noEngine` is the stub: every check and act is refused `not_now`, so a room without engine-live can't start control.
+ *
+ * Pure types and a stub: no Node, no DOM.
+ */
+
+import type {IslandId} from "@/ark-control/islands";
+import type {EngineMove, HuntResult, RefusalCode, StrikeTarget} from "@/ark-control/protocol";
+
+/** The common envelope (live-intents §3.1) less `v` and `voyage`, which the HTTP client adds. */
+export type EngineEnvelope = {requestId: string; userId: string; animalId: string; island: IslandId};
+/** Every endpoint but the session check needs the live session. */
+export type SessionEnvelope = EngineEnvelope & {sessionId: string; seq: number};
+
+export type EngineRefusal = {ok: false; code: RefusalCode};
+
+/** `/v1/session-check` (§3.3), asked before `ark_live_start_v1`. */
+export type SessionCheckRequest = EngineEnvelope & {minutes: number};
+export type SessionCheck = {
+    ok: true;
+    /** The Ark day the check covers (now plus `minutes`). */
+    until: number;
+    hunter: {preyKinds: string[]; dueFrom: number; townKind: string | null} | null;
+    court: boolean;
+    moves: EngineMove[];
+};
+
+/** `/v1/hunt` (§3.4): a strike. `contact` is the hunter's validated pose at the press (island metres; `at` epoch ms). */
+export type HuntRequest = SessionEnvelope & {target: StrikeTarget; contact: {x: number; z: number; y: number; at: number}; evidence: "disc" | "pose" | "pen"};
+export type HuntAct = {id: string; step: number; at: number; t: number; result: HuntResult; preyId: string | null};
+
+/** `/v1/bond` (§3.5): `check` before an offer, `record` after consent (or at once for an offline partner). */
+export type BondRequest = SessionEnvelope & {mode: "check" | "record"; partnerId: string; consent?: {partnerSessionId: string; acceptedAt: number}};
+export type BondAnswer = {ok: true; offer: {partnerId: string; decidesAt: number}} | {ok: true; act: {id: string; kind: "bond"; decidesAt: number}} | EngineRefusal;
+
+/** `/v1/move` (§3.6): an engine move. Narration-only moves never reach engine-live. */
+export type MoveRequest = SessionEnvelope & {move: EngineMove};
+export type MoveAct = {id: string; kind: "move"; move: EngineMove; step: number; at: number};
+
+export interface EngineClient {
+    sessionCheck(request: SessionCheckRequest): Promise<SessionCheck | EngineRefusal>;
+    hunt(request: HuntRequest): Promise<{ok: true; act: HuntAct} | EngineRefusal>;
+    bond(request: BondRequest): Promise<BondAnswer>;
+    move(request: MoveRequest): Promise<{ok: true; act: MoveAct} | EngineRefusal>;
+}
+
+const NOT_NOW: EngineRefusal = {ok: false, code: "not_now"};
+
+/** The stub: engine-live unreachable or not configured. Nothing starts and no act lands. */
+export const noEngine: EngineClient = {
+    sessionCheck: async () => NOT_NOW,
+    hunt: async () => NOT_NOW,
+    bond: async () => NOT_NOW,
+    move: async () => NOT_NOW
+};

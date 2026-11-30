@@ -19,7 +19,7 @@ import {arkReloadForRestoredContext} from "@/lib/ark-context-restore";
 import {ArkFilled, useCardFocus} from "@/app/[locale]/(composited)/ark/ark-card-focus";
 import type {ArkAnimal, ArkHerdInfo, ArkIsland, ArkLiveHunt, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkArchipelagoHandle} from "@/ark-scene/islands/archipelago";
-import {arkIslandCounts, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
+import {arkIslandCounts, arkIslandOf, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import {arkIconFallback, arkIconUrl, isArkPlaceholderSlug, noteArkIconless} from "@/ark-scene/placeholder-icon";
 import {arkFocusAnimals, arkLookKey, arkPairStatus, arkPickAnimal, arkSpeciesKey, type ArkSpeciesRow} from "@/lib/ark-population";
@@ -136,6 +136,8 @@ type ReplayState = {acts: ArkAct[]; index: number; summary: string};
  * the scene's code waits for), so it is there long before the first tap.
  */
 const loadArkAnimalCard = () => import("@/app/[locale]/(composited)/ark/ark-animal-card");
+/** Practice mode (decision 534): its own chunk, fetched only once the server says this reader may (`/api/ark/practice`). */
+type ArkPracticePanel = typeof import("@/ark-practice/practice-panel").default;
 /** The longest the 3D scene waits for the page's load event before it starts anyway (the scene-start effect below). */
 const ARK_SCENE_START_CEILING_MS = 4000;
 type ArkAnimalCardModule = Awaited<ReturnType<typeof loadArkAnimalCard>>;
@@ -431,6 +433,25 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
 
     const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale, {day: "numeric", month: "long", year: "numeric"}), [locale]);
     const hasMine = Boolean(snapshot?.animals.some((animal) => animal.mine));
+    // Practice mode (decision 534): asked once the Ark is up, and only by a reader with animals aboard; the server checks
+    // its private allow-list and answers one boolean. Everyone else never loads it.
+    const [Practice, setPractice] = useState<ArkPracticePanel | null>(null);
+    useEffect(() => {
+        if (!ready || !hasMine || Practice) return;
+        let cancelled = false;
+        void fetch("/api/ark/practice", {cache: "no-store"})
+            .then((response) => (response.ok ? (response.json() as Promise<{practice?: unknown}>) : null))
+            .then((answer) => (answer?.practice === true && !cancelled ? import("@/ark-practice/practice-panel") : null))
+            .then((module) => {
+                if (module && !cancelled) setPractice(() => module.default);
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+    }, [ready, hasMine, Practice]);
+    const practiceAnimals = useMemo(() => (Practice && snapshot ? snapshot.animals.filter((animal) => animal.mine && arkIslandOf(animal, arkTwoIslands(snapshot)) === "wild") : []), [Practice, snapshot]);
+    const practiceScene = useCallback(() => sceneRef.current, []);
     // Part C: two islands once the server's switch is on; the panel shows the island loaded (its own slice of the read).
     // (Before the Ark is read, the page's summary says: decision 246.)
     const twoIslands = snapshot ? arkTwoIslands(snapshot) : Boolean(pageSummary?.islands);
@@ -1241,6 +1262,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             <section ref={worldRef} aria-label={words.eyebrow} data-ark-loading={loaderShown ? "" : undefined} className="relative h-[calc(100svh-4.0625rem-var(--ark-intro-h,0px))] min-h-[30rem] w-full overflow-hidden bg-[#ecdcc4]">
                 {snapshot && !failed ? <div ref={mountRef} className="absolute inset-0" onPointerUp={worldTapped} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
+                {Practice && ready && !failed ? <Practice scene={practiceScene} animals={practiceAnimals} /> : null}
 
                 {/* A real render of the Ark's opening view until the world is up (decision 246): the page's largest paint. */}
                 {!failed && !(unavailable && !snapshot) ? <ArkPoster ready={settled} /> : null}

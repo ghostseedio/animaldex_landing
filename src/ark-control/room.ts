@@ -1,0 +1,878 @@
+/**
+ * The room core of `ark-control`: one room per island (docs/ark/player-control-contract.md §6). It holds the watchers
+ * and the controllers, checks every pose (`validate.ts`), runs the meters and the limits, heartbeats the locks through
+ * the store, sends each viewer the nearest controlled animals at its tier's rate, and routes the act channel (§6.3) to
+ * engine-live (`EngineClient`). There is no release plan, no NPC world, no crossing and no Talk here: engine-live decides
+ * every outcome, and a released body blends back to its schedule pose on the page (rule book §5.3).
+ *
+ * Transport-agnostic and runtime-agnostic: no Node APIs. The transport gives it `ClientLink`s and frames; the store
+ * (`Store`, M1's three calls) and the engine (`EngineClient`) are its only ways out.
+ */
+
+import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
+import {ISLANDS, type IslandId} from "@/ark-control/islands";
+import {
+    CLOSE,
+    decodeBinary,
+    encodeCorrection,
+    encodeMeter,
+    encodePong,
+    encodeSnapshot,
+    encodeText,
+    ENTITY_FLAG,
+    FRAME_OVERHEAD_BYTES,
+    METER_FLAG,
+    parseClientText,
+    PROTOCOL_VERSION,
+    unwrapMs,
+    type ClientAct,
+    type ClientKind,
+    type Clip,
+    type ControlDeniedReason,
+    type CorrectionReason,
+    type Mode,
+    type NarrateRecipe,
+    type RefusalCode,
+    type ReleaseReason,
+    type ServerAct,
+    type SnapshotEntity,
+    type StartPose,
+    type TextToClient,
+    type TextToServer,
+    type VoidReason,
+    type WirePose
+} from "@/ark-control/protocol";
+import {verifyTicket} from "@/ark-control/ticket";
+import type {Terrain} from "@/ark-control/terrain";
+import {cellAllows, type AnimalFacts} from "@/ark-control/rules";
+import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
+import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
+import {suitability, type AnimalHome} from "@/ark-control/habitat";
+import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
+import type {EngineClient, EngineEnvelope, EngineRefusal, SessionCheck} from "@/ark-control/engine";
+import {ZONE_SITES} from "@/ark-scene/world";
+import {ZONE_REGION, type ArkArea, type ArkZone} from "@/ark-scene/types";
+
+export interface ClientLink {
+    send(data: ArrayBuffer | string): void;
+    close(code?: number, reason?: string): void;
+}
+
+/** The animal as `ark_live_start_v1` answers it (M1), with its controller's presence label (decision 531). */
+export type StoreAnimal = {
+    id: string;
+    slug: string;
+    species_profile_id?: string | null;
+    kind_species_profile_id?: string | null;
+    zone: ArkZone;
+    area: ArkArea | null;
+    island: IslandId;
+    /** A zoo animal's enclosure key (`voyage_animals.enclosure`, `<type>-<n>`), or null. */
+    enclosure: string | null;
+    container?: string | null;
+    slot?: number | null;
+    slot_rank?: number | null;
+    sex?: string | null;
+    label: string;
+    named: boolean;
+};
+
+export type StartResult =
+    | {ok: true; animal: StoreAnimal; quota: {session_limit_s: number; day_used_s: number; day_limit_s: number}}
+    | {ok: false; reason: ControlDeniedReason};
+
+/** One `ark_live_heartbeat_v1` beat: the session and its last accepted pose. */
+export type Beat = {session: string; x: number; z: number; y: number; mode: Mode};
+
+/**
+ * `ark_live_heartbeat_v1`'s answer. `gone` lists the sessions that must end, with the reason to end them with (`ended`:
+ * no live lock is known, so the session is already closed); `live` the presence label of each one that goes on.
+ */
+export type HeartbeatResult = {
+    ok: true;
+    on: boolean;
+    extended: number;
+    gone: Array<{session: string; animal: string | null; reason: string}>;
+    live: Array<{session: string; label: string; named: boolean}>;
+};
+
+/** What `voyage_control_sessions` keeps of a session (M1 reads these three). */
+export type SessionStats = {distance_m: number; max_speed: number; rejections: number};
+
+/** `ark_live_end_v1`'s reasons: every release reason but `lost`, which only the database sets (a lock past its expiry). */
+export type EndReason = Exclude<ReleaseReason, "lost">;
+
+/** M1's three calls (role `ark_live`). */
+export interface Store {
+    start(args: {nonce: string; sessionId: string; userId: string; animalId: string; island: IslandId; client: ClientKind | null; appVersion: string | null; move: string | null}): Promise<StartResult>;
+    heartbeat(beats: Beat[]): Promise<HeartbeatResult>;
+    end(sessionId: string, reason: EndReason, stats: SessionStats): Promise<void>;
+}
+
+/** A home disc (island metres). */
+export type HomeDisc = {x: number; z: number; r: number};
+export type HomeLookup = (facts: AnimalFacts, a: Abilities, animal: StoreAnimal) => HomeDisc;
+
+export type RoomOptions = {
+    island: IslandId;
+    terrain: Terrain;
+    ticketKey: string;
+    store: Store;
+    engine: EngineClient;
+    now: () => number;
+    epochBase: number;
+    /** One live session per person across every room in this process (D2; the database's user lock is the real one). */
+    userSessions?: Map<string, {island: IslandId; sessionId: string}>;
+    /** Where an animal's home disc is, for the loose start check (old row 64). Default: its zone's site. */
+    homeOf?: HomeLookup;
+    /** The Ark day at a moment (epoch ms), for the HUNGRY flag from the session check's `dueFrom`. Absent: never set. */
+    arkDay?: (nowMs: number) => number;
+    log?: (line: string) => void;
+};
+
+/** ark-control's own wait for an engine answer (live-intents §6): then `not_now`. */
+export const ACT_TIMEOUT_MS = 15_000;
+/** How long a strike or plunge clip is relayed after its outcome (before one, the room shows the animal's last other clip). */
+export const STRIKE_CLIP_MS = 2_000;
+/** One narration relay per session this often; more are dropped quietly (they have no engine effect). */
+export const NARRATE_COOLDOWN_MS = 3_000;
+/** The session check's allowance (live-intents §3.3: at most `sessionMin`). */
+const CHECK_MINUTES = SESSION_LIMIT_S / 60;
+const ACT_CLIPS: ReadonlySet<Clip> = new Set<Clip>(["strike", "plunge"]);
+
+type Client = {
+    id: number;
+    link: ClientLink;
+    /** The first message was a valid hello (until then the socket gets nothing). */
+    hello: boolean;
+    tier: Tier;
+    view: {x: number; z: number; r: number} | null;
+    sessionId: string | null;
+    lastSnapAt: number;
+    bytesOut: number;
+    bytesIn: number;
+    messagesOut: number;
+    client: ClientKind | null;
+    appVersion: string | null;
+    starting: boolean;
+};
+
+export type Session = {
+    id: string;
+    userId: string;
+    animalId: string;
+    slug: string;
+    idx: number;
+    label: string;
+    named: boolean;
+    facts: AnimalFacts;
+    home: AnimalHome;
+    a: Abilities;
+    motion: Motion;
+    meters: Meters;
+    /** engine-live's session check (live-intents §3.3). */
+    check: SessionCheck;
+    startedAt: number;
+    dayUsedAtStart: number;
+    dayLimit: number;
+    sessionLimit: number;
+    clientId: number | null;
+    disconnectedAt: number | null;
+    resumeToken: string;
+    /** The act channel: the last client `seq`, the engine's own `seq` (strikes, bonds and moves share it), the one request in flight. */
+    lastSeq: number;
+    engineSeq: number;
+    inflight: {seq: number; since: number} | null;
+    strikeClipUntil: number;
+    plainClip: Clip;
+    narrateAt: number;
+    lastMeterAt: number;
+    flags: number;
+};
+
+const randomToken = (): string => {
+    const bytes = new Uint8Array(16);
+    (globalThis as {crypto: Crypto}).crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+};
+
+const uuid = (): string => {
+    const c = (globalThis as {crypto: Crypto & {randomUUID?: () => string}}).crypto;
+    if (c.randomUUID) return c.randomUUID();
+    const h = randomToken();
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+};
+
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/** A home disc's radius for the start check (v1's `homeRadius`): wider for flyers and swimmers, wider for bigger bodies. */
+export function homeRadius(a: Abilities): number {
+    const base = a.canFly ? 18 : a.gills || (a.canSwim && !a.land) ? 14 : 6;
+    return Math.min(base + 5 * a.D, a.canFly ? 40 : 26);
+}
+
+/** The default home disc: its zone's site (a kept farm, house or zoo animal: the farm garden's). */
+export function defaultHomeOf(facts: AnimalFacts, a: Abilities): HomeDisc {
+    const site = facts.area ? ZONE_SITES.farm_garden : ZONE_SITES[facts.zone] ?? ZONE_SITES.grassland;
+    return {x: site.x, z: site.z, r: Math.max(site.clearing, homeRadius(a))};
+}
+
+export class Room {
+    readonly island: IslandId;
+    readonly unit: number;
+    private readonly clients = new Map<number, Client>();
+    private readonly sessions = new Map<string, Session>();
+    private readonly byAnimal = new Map<string, string>();
+    private readonly limiter = new StartLimiter();
+    private readonly freeIdx: number[] = [];
+    private nextIdx = 1;
+    private nextClient = 1;
+    private lastHeartbeat = 0;
+    readonly counters = {posesIn: 0, accepted: 0, corrections: 0, snapshots: 0, bytesOut: 0, bytesIn: 0, messagesOut: 0, tickMs: 0, ticks: 0, releases: 0, starts: 0, denied: 0, acts: 0, refusals: 0, outcomes: 0};
+    /** Corrections by reason and species (the audit; a pattern of rejected sprints shows here). */
+    readonly correctionReasons: Record<string, number> = {};
+    private readonly userSessions: Map<string, {island: IslandId; sessionId: string}>;
+
+    constructor(private readonly o: RoomOptions) {
+        this.island = o.island;
+        this.unit = ISLANDS[o.island].unit;
+        this.userSessions = o.userSessions ?? new Map();
+    }
+
+    // MARK: Clients
+
+    /** A new socket. It gets nothing until its first message, a valid `hello` (else it is closed 4001, or 4002). */
+    connect(link: ClientLink): number {
+        const id = this.nextClient++;
+        this.clients.set(id, {id, link, hello: false, tier: "high", view: null, sessionId: null, lastSnapAt: 0, bytesOut: 0, bytesIn: 0, messagesOut: 0, client: null, appVersion: null, starting: false});
+        return id;
+    }
+
+    disconnect(clientId: number): void {
+        const client = this.clients.get(clientId);
+        if (!client) return;
+        this.clients.delete(clientId);
+        if (client.sessionId) {
+            const s = this.sessions.get(client.sessionId);
+            if (s && s.clientId === clientId) {
+                s.clientId = null;
+                s.disconnectedAt = this.o.now();
+            }
+        }
+    }
+
+    clientCount(): number {
+        return this.clients.size;
+    }
+
+    sessionCount(): number {
+        return this.sessions.size;
+    }
+
+    sessionFor(animalId: string): Session | null {
+        const id = this.byAnimal.get(animalId);
+        return id ? this.sessions.get(id) ?? null : null;
+    }
+
+    clientBytes(): Array<{id: number; tier: Tier; out: number; in: number; controlling: boolean}> {
+        return Array.from(this.clients.values(), (c) => ({id: c.id, tier: c.tier, out: c.bytesOut, in: c.bytesIn, controlling: Boolean(c.sessionId)}));
+    }
+
+    private sendText(client: Client, message: TextToClient): void {
+        const text = encodeText(message);
+        client.link.send(text);
+        const bytes = text.length + FRAME_OVERHEAD_BYTES;
+        client.bytesOut += bytes;
+        client.messagesOut++;
+        this.counters.bytesOut += bytes;
+        this.counters.messagesOut++;
+    }
+
+    private sendBinary(client: Client, data: ArrayBuffer): void {
+        client.link.send(data);
+        const bytes = data.byteLength + FRAME_OVERHEAD_BYTES;
+        client.bytesOut += bytes;
+        client.messagesOut++;
+        this.counters.bytesOut += bytes;
+        this.counters.messagesOut++;
+    }
+
+    /** To every socket past its hello (lane PC-LIVE-SERVER's `aoi.ts` narrows `joined`, outcomes and narration to the area of interest). */
+    private broadcastText(message: TextToClient, except: Client | null = null): void {
+        for (const c of Array.from(this.clients.values())) if (c.hello && c !== except) this.sendText(c, message);
+    }
+
+    private clientOf(s: Session): Client | null {
+        return s.clientId !== null ? this.clients.get(s.clientId) ?? null : null;
+    }
+
+    private closeClient(client: Client, code: number, reason: string): void {
+        this.disconnect(client.id);
+        client.link.close(code, reason);
+    }
+
+    // MARK: Frames
+
+    /** A frame from a client: binary (ping, pose) or text (the rare messages and the act channel). */
+    message(clientId: number, data: ArrayBuffer | ArrayBufferView | string): void {
+        const client = this.clients.get(clientId);
+        if (!client) return;
+        const size = typeof data === "string" ? data.length : data.byteLength;
+        client.bytesIn += size + FRAME_OVERHEAD_BYTES;
+        this.counters.bytesIn += size + FRAME_OVERHEAD_BYTES;
+        if (typeof data === "string") {
+            const message = parseClientText(data);
+            if (!client.hello) {
+                this.hello(client, message);
+                return;
+            }
+            if (message) void this.onText(client, message);
+            return;
+        }
+        if (!client.hello) {
+            this.closeClient(client, CLOSE.NOT_HELLO, "hello first");
+            return;
+        }
+        const decoded = decodeBinary(data, this.unit);
+        if (!decoded) return;
+        const now = this.o.now();
+        if (decoded.type === "ping") {
+            this.sendBinary(client, encodePong(decoded.c0, now - this.o.epochBase));
+            return;
+        }
+        if (decoded.type === "pose") {
+            this.counters.posesIn++;
+            const s = client.sessionId ? this.sessions.get(client.sessionId) : null;
+            if (!s || s.clientId !== client.id) return;
+            const pose = {...decoded.pose, t: unwrapMs(decoded.pose.t, now - this.o.epochBase) + this.o.epochBase};
+            const verdict = validatePose(s.motion, pose, now, this.ctx(s, now));
+            if (verdict.kind === "accept") {
+                this.counters.accepted++;
+                s.flags = pose.flags;
+                if (!ACT_CLIPS.has(pose.clip)) s.plainClip = pose.clip;
+            } else if (verdict.kind === "reject") {
+                this.counters.corrections++;
+                const key = `${verdict.reason}:${s.slug}:${s.motion.last.mode}>${pose.mode}`;
+                this.correctionReasons[key] = (this.correctionReasons[key] ?? 0) + 1;
+                this.correct(client, s, verdict.reason, pose.seq);
+                if (verdict.stumble) this.sendText(client, {t: "notice", key: "stumble"});
+                if (verdict.end) void this.release(s, "rejections");
+            }
+        }
+    }
+
+    /** The first message: a valid hello for this room, with `proto` 2 (contract §6.2, §6.5). */
+    private hello(client: Client, message: TextToServer | null): void {
+        if (!message || message.t !== "hello" || message.island !== this.island) {
+            this.closeClient(client, CLOSE.NOT_HELLO, "hello first");
+            return;
+        }
+        if (message.proto !== PROTOCOL_VERSION) {
+            this.closeClient(client, CLOSE.WRONG_PROTO, "reload");
+            return;
+        }
+        client.hello = true;
+        if (isTier(message.tier)) client.tier = message.tier;
+        client.client = message.client ?? null;
+        client.appVersion = message.appVersion ?? null;
+        const tier = client.tier;
+        this.sendText(client, {t: "welcome", proto: PROTOCOL_VERSION, island: this.island, epochBase: this.o.epochBase, unit: this.unit, rate: SNAPSHOT_HZ[tier], aoi: AOI_CAP[tier], tier});
+        for (const s of Array.from(this.sessions.values())) this.sendText(client, this.joinedOf(s));
+    }
+
+    private joinedOf(s: Session): TextToClient {
+        return {t: "joined", idx: s.idx, animalId: s.animalId, slug: s.slug, island: this.island, label: s.label, named: s.named};
+    }
+
+    private ctx(s: Session, now: number) {
+        return {a: s.a, facts: s.facts, terrain: this.o.terrain, sig: signals(s.meters, now / 1000)};
+    }
+
+    private correct(client: Client, s: Session, reason: CorrectionReason, seq: number): void {
+        const p = s.motion.last;
+        this.sendBinary(client, encodeCorrection({seq, reason, x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode, clip: p.clip}, this.unit));
+    }
+
+    private async onText(client: Client, m: TextToServer): Promise<void> {
+        switch (m.t) {
+            case "hello":
+                return;
+            case "view":
+                client.view = {x: m.x, z: m.z, r: Math.min(Math.max(m.r ?? 200, 10), 1000)};
+                return;
+            case "control":
+                await this.startControl(client, m.ticket, m.start);
+                return;
+            case "resume": {
+                const s = this.sessions.get(m.sessionId);
+                if (!s || s.resumeToken !== m.token) {
+                    this.sendText(client, {t: "control-denied", reason: "bad_ticket"});
+                    return;
+                }
+                const old = this.clientOf(s);
+                if (old && old.id !== client.id) old.sessionId = null;
+                s.clientId = client.id;
+                s.disconnectedAt = null;
+                client.sessionId = s.id;
+                const left = timeLeft(s.startedAt, this.o.now(), s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
+                const p = s.motion.last;
+                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina});
+                return;
+            }
+            case "release": {
+                const s = client.sessionId ? this.sessions.get(client.sessionId) : null;
+                if (s && s.clientId === client.id) await this.release(s, "player");
+                return;
+            }
+            case "act":
+                this.onAct(client, m);
+                return;
+            default:
+                return;
+        }
+    }
+
+    // MARK: Control
+
+    private deny(client: Client, reason: ControlDeniedReason): void {
+        this.counters.denied++;
+        this.sendText(client, {t: "control-denied", reason});
+    }
+
+    private envelope(userId: string, animalId: string): EngineEnvelope {
+        return {requestId: uuid(), userId, animalId, island: this.island};
+    }
+
+    private async startControl(client: Client, ticketText: string, start: StartPose): Promise<void> {
+        if (client.starting || client.sessionId) return this.deny(client, "other_animal");
+        const now = this.o.now();
+        const check = await verifyTicket(ticketText, this.o.ticketKey, Math.floor(now / 1000));
+        if (!check.ok) return this.deny(client, check.reason);
+        const ticket = check.ticket;
+        if (ticket.island !== this.island) return this.deny(client, "wrong_island");
+        if (!this.limiter.allow(ticket.user, now)) return this.deny(client, "rate");
+        if (this.userSessions.has(ticket.user)) return this.deny(client, "other_animal");
+        if (this.byAnimal.has(ticket.animal)) return this.deny(client, "busy");
+        if (this.sessions.size >= MAX_CONTROLLERS_PER_ROOM) return this.deny(client, "full");
+        client.starting = true;
+        // engine-live first (rule book §6.3): a watch-only animal, a death inside the session, the edge ticking or a switch off.
+        let engineCheck: SessionCheck | EngineRefusal;
+        try {
+            engineCheck = await this.o.engine.sessionCheck({...this.envelope(ticket.user, ticket.animal), minutes: CHECK_MINUTES});
+        } catch (error) {
+            this.o.log?.(`session-check failed: ${(error as Error).message}`);
+            engineCheck = {ok: false, code: "not_now"};
+        }
+        if (!engineCheck.ok) {
+            client.starting = false;
+            return this.deny(client, "not_now");
+        }
+        const sessionId = uuid();
+        let result: StartResult;
+        try {
+            // (`move`, the mover class, is unknown here: the ticket names no species. A sessile animal is ended below.)
+            result = await this.o.store.start({nonce: ticket.nonce, sessionId, userId: ticket.user, animalId: ticket.animal, island: this.island, client: client.client, appVersion: client.appVersion, move: null});
+        } catch (error) {
+            client.starting = false;
+            this.o.log?.(`store.start failed: ${(error as Error).message}`);
+            return this.deny(client, "store");
+        }
+        client.starting = false;
+        if (!this.clients.has(client.id)) {
+            if (result.ok) await this.endQuietly(sessionId, "disconnect");
+            return;
+        }
+        if (!result.ok) return this.deny(client, result.reason);
+        // (Re-checked after the awaits: another start may have won meanwhile.)
+        if (this.userSessions.has(ticket.user) || this.byAnimal.has(ticket.animal)) {
+            await this.endQuietly(sessionId, "replaced");
+            return this.deny(client, "busy");
+        }
+        const animal = result.animal;
+        if (!controllable(animal.slug)) {
+            await this.endQuietly(sessionId, "player");
+            return this.deny(client, "sessile");
+        }
+        const a = abilitiesOf(animal.slug);
+        const facts: AnimalFacts = {id: animal.id, slug: animal.slug, zone: animal.zone, area: animal.area, enclosure: animal.enclosure ?? null, pen: animal.enclosure ? this.o.terrain.penOf?.(animal.enclosure) ?? null : null};
+        const homeDisc = (this.o.homeOf ?? defaultHomeOf)(facts, a, animal);
+        const startPose = this.plausibleStart(start, a, facts, homeDisc);
+        if (!startPose) {
+            await this.endQuietly(sessionId, "player");
+            return this.deny(client, "start_pose");
+        }
+        const idx = this.freeIdx.pop() ?? this.nextIdx++;
+        const s: Session = {
+            id: sessionId,
+            userId: ticket.user,
+            animalId: animal.id,
+            slug: animal.slug,
+            idx,
+            label: animal.label,
+            named: animal.named,
+            facts,
+            home: {zone: animal.zone, area: animal.area},
+            a,
+            motion: newMotion(startPose, now),
+            meters: freshMeters(),
+            check: engineCheck,
+            startedAt: now,
+            dayUsedAtStart: result.quota.day_used_s,
+            dayLimit: result.quota.day_limit_s,
+            sessionLimit: result.quota.session_limit_s,
+            clientId: client.id,
+            disconnectedAt: null,
+            resumeToken: randomToken(),
+            lastSeq: 0,
+            engineSeq: 0,
+            inflight: null,
+            strikeClipUntil: 0,
+            plainClip: "idle",
+            narrateAt: 0,
+            lastMeterAt: 0,
+            flags: 0
+        };
+        this.sessions.set(s.id, s);
+        this.byAnimal.set(s.animalId, s.id);
+        this.userSessions.set(s.userId, {island: this.island, sessionId: s.id});
+        client.sessionId = s.id;
+        this.counters.starts++;
+        const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
+        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina});
+        this.broadcastText(this.joinedOf(s));
+    }
+
+    /**
+     * The pose control starts from, or null (old row 64, loose): on ground its mode allows, and within its home disc
+     * plus max(homing range, 60 m), or anywhere in its own zone or region.
+     */
+    private plausibleStart(start: StartPose, a: Abilities, facts: AnimalFacts, home: HomeDisc): WirePose | null {
+        const terrain = this.o.terrain;
+        const cell = terrain.cell(start.x, start.z);
+        if (!cell) return null;
+        const ground = terrain.height(start.x, start.z);
+        const asked: Mode = ["ground", "wade", "paddle", "swim", "air", "climb"].includes(start.mode) ? start.mode : "ground";
+        // The ground's own mode where the asked one doesn't fit (a perched bird asked as air near the ground).
+        const fits = (m: Mode, y: number) => cellAllows(a, facts, m, cell, y, ground).ok;
+        const yFor = (m: Mode) => (m === "ground" || m === "wade" ? ground : m === "air" ? Math.max(start.y, ground + 1) : start.y);
+        let mode: Mode = asked;
+        let y = asked === "ground" || asked === "wade" ? ground : start.y;
+        if (!fits(mode, y)) {
+            const fallback: Mode[] = cell.depth > 0 ? (a.gills ? ["swim"] : ["wade", "paddle", "swim", "air"]) : ["ground", "air", "climb"];
+            const found = fallback.find((m) => fits(m, yFor(m)));
+            if (!found) return null;
+            mode = found;
+            y = yFor(found);
+        }
+        const near = Math.hypot(start.x - home.x, start.z - home.z) <= home.r + Math.max(a.homingRange, 60);
+        const inZone = facts.area ? cell.zone === "farm_garden" : cell.zone === facts.zone || ZONE_REGION[cell.zone] === ZONE_REGION[facts.zone];
+        if (!near && !inZone) return null;
+        return {x: start.x, y, z: start.z, yaw: start.yaw, pitch: 0, roll: 0, mode, clip: "idle", speed: 0};
+    }
+
+    /** End a session the room never ran (a start that lost a race, a sessile animal, a bad start pose). */
+    private async endQuietly(sessionId: string, reason: EndReason): Promise<void> {
+        try {
+            await this.o.store.end(sessionId, reason, {distance_m: 0, max_speed: 0, rejections: 0});
+        } catch (error) {
+            this.o.log?.(`store.end failed for ${sessionId}: ${(error as Error).message}`);
+        }
+    }
+
+    /**
+     * Release a session: its controller and every watcher told, its span closed through the store. `lost` (the
+     * heartbeat found no live lock: the database already closed it) skips the store.
+     */
+    async release(s: Session, reason: ReleaseReason): Promise<void> {
+        if (!this.sessions.has(s.id)) return;
+        this.sessions.delete(s.id);
+        this.byAnimal.delete(s.animalId);
+        if (this.userSessions.get(s.userId)?.sessionId === s.id) this.userSessions.delete(s.userId);
+        this.freeIdx.push(s.idx);
+        this.counters.releases++;
+        const client = this.clientOf(s);
+        if (client) {
+            client.sessionId = null;
+            this.sendText(client, {t: "released", reason});
+        }
+        this.broadcastText({t: "left", idx: s.idx});
+        if (reason === "lost") return;
+        try {
+            await this.o.store.end(s.id, reason, this.statsOf(s));
+        } catch (error) {
+            this.o.log?.(`store.end failed for ${s.id}: ${(error as Error).message}`);
+        }
+    }
+
+    private statsOf(s: Session): SessionStats {
+        return {distance_m: round2(s.motion.distance), max_speed: round2(s.motion.maxSpeed), rejections: s.motion.rejected};
+    }
+
+    // MARK: The act channel (contract §6.3; live-intents §3)
+
+    private refuse(s: Session, seq: number, code: RefusalCode): void {
+        this.counters.refusals++;
+        const client = this.clientOf(s);
+        if (client) this.sendText(client, {t: "act", act: "refusal", seq, code});
+    }
+
+    /** Only from the socket that holds control; `seq` rises per session; one engine request in flight per session. */
+    private onAct(client: Client, m: ClientAct): void {
+        const s = client.sessionId ? this.sessions.get(client.sessionId) : null;
+        if (!s || s.clientId !== client.id) return;
+        this.counters.acts++;
+        // Consent answers an offer to a controlled partner, which lane PC-LIVE-SERVER relays: none exist here yet.
+        if (m.act === "consent") return;
+        if (m.seq <= s.lastSeq) return;
+        s.lastSeq = m.seq;
+        if (m.act === "narrate") return this.narrate(s, m.recipe);
+        if (s.inflight) return this.refuse(s, m.seq, "not_now");
+        if (m.act === "strike") return this.strike(s, m);
+        if (m.act === "court") return this.court(s, m);
+        if (m.act === "move") return this.move(s, m);
+    }
+
+    /** Send one engine request for a session, at most one at a time; the tick times it out (`ACT_TIMEOUT_MS`). */
+    private ask<T extends {ok: boolean}>(s: Session, seq: number, call: (engineSeq: number) => Promise<T>, done: (answer: T) => void): void {
+        const token = {seq, since: this.o.now()};
+        s.inflight = token;
+        s.engineSeq++;
+        call(s.engineSeq).then(
+            (answer) => {
+                if (s.inflight !== token || !this.sessions.has(s.id)) return;
+                s.inflight = null;
+                if (!answer.ok) return this.refuse(s, seq, (answer as unknown as EngineRefusal).code);
+                done(answer);
+            },
+            (error: Error) => {
+                if (s.inflight !== token) return;
+                s.inflight = null;
+                this.o.log?.(`engine failed: ${error.message}`);
+                if (this.sessions.has(s.id)) this.refuse(s, seq, "not_now");
+            }
+        );
+    }
+
+    private sessionEnvelope(s: Session, engineSeq: number) {
+        return {...this.envelope(s.userId, s.animalId), sessionId: s.id, seq: engineSeq};
+    }
+
+    /** An outcome to the actor (with its `seq`) and to the other watchers (without). */
+    private sendOutcome(s: Session, seq: number, outcome: Extract<ServerAct, {act: "outcome"}>): void {
+        this.counters.outcomes++;
+        const client = this.clientOf(s);
+        if (client) this.sendText(client, {...outcome, seq});
+        this.broadcastText(outcome, client);
+    }
+
+    private strike(s: Session, m: Extract<ClientAct, {act: "strike"}>): void {
+        const target = m.target;
+        // A farm raid needs the pen attestation on the town island, and a controlled prey (PvP) the row-80 check on the
+        // room's own poses (rule book §7.6): lane PC-LIVE-SERVER. Until then both are refused.
+        if (target.kind === "farm") return this.refuse(s, m.seq, "not_now");
+        if (target.kind === "animal") {
+            if (target.id === s.animalId) return this.refuse(s, m.seq, "not_here");
+            if (this.byAnimal.has(target.id)) return this.refuse(s, m.seq, "not_now");
+        }
+        // An NPC or offline target: the hunter's validated pose, which engine-live checks against its own discs.
+        const p = s.motion.last;
+        const contact = {x: round2(p.x), z: round2(p.z), y: round2(p.y), at: p.received};
+        this.ask(
+            s,
+            m.seq,
+            (engineSeq) => this.o.engine.hunt({...this.sessionEnvelope(s, engineSeq), target, contact, evidence: "disc"}),
+            (answer) => {
+                if (!answer.ok) return;
+                const act = answer.act;
+                s.strikeClipUntil = this.o.now() + STRIKE_CLIP_MS;
+                const prey = act.preyId ? this.sessionFor(act.preyId) : null;
+                const outcome: Extract<ServerAct, {act: "outcome"}> = {t: "act", act: "outcome", actId: act.id, kind: "hunt", result: act.result, hunterIdx: s.idx, at: act.at};
+                if (prey) outcome.preyIdx = prey.idx;
+                if (act.preyId) outcome.preyId = act.preyId;
+                this.sendOutcome(s, m.seq, outcome);
+                // A controlled prey caught or spared loses control at once (live-intents §3.4); a bite leaves it.
+                if (prey && act.result === "caught") void this.release(prey, "caught");
+                else if (prey && act.result === "spared") void this.release(prey, "lying_up");
+            }
+        );
+    }
+
+    private court(s: Session, m: Extract<ClientAct, {act: "court"}>): void {
+        if (m.partnerId === s.animalId) return this.refuse(s, m.seq, "not_here");
+        // A controlled partner's player must consent within 30 s: lane PC-LIVE-SERVER relays the offer. Until then refused.
+        if (this.byAnimal.has(m.partnerId)) return this.refuse(s, m.seq, "not_now");
+        // An offline partner: recorded at once (live-intents §3.5; `record` re-validates every gate).
+        this.ask(
+            s,
+            m.seq,
+            (engineSeq) => this.o.engine.bond({...this.sessionEnvelope(s, engineSeq), mode: "record", partnerId: m.partnerId}),
+            (answer) => {
+                if (!answer.ok) return;
+                if (!("act" in answer)) return this.refuse(s, m.seq, "not_now");
+                const act = answer.act;
+                this.sendOutcome(s, m.seq, {t: "act", act: "outcome", actId: act.id, kind: "bond", result: "bond", hunterIdx: s.idx, preyId: m.partnerId, at: act.decidesAt, decidesAt: act.decidesAt});
+            }
+        );
+    }
+
+    private move(s: Session, m: Extract<ClientAct, {act: "move"}>): void {
+        this.ask(
+            s,
+            m.seq,
+            (engineSeq) => this.o.engine.move({...this.sessionEnvelope(s, engineSeq), move: m.move}),
+            (answer) => {
+                if (!answer.ok) return;
+                const act = answer.act;
+                this.sendOutcome(s, m.seq, {t: "act", act: "outcome", actId: act.id, kind: "move", result: "made", hunterIdx: s.idx, at: act.at});
+            }
+        );
+    }
+
+    /** A narration-only move: relayed to the watchers, never logged, no engine call (rule book §10.2). */
+    private narrate(s: Session, recipe: NarrateRecipe): void {
+        const now = this.o.now();
+        if (now - s.narrateAt < NARRATE_COOLDOWN_MS) return;
+        s.narrateAt = now;
+        this.broadcastText({t: "act", act: "narrate", idx: s.idx, recipe}, this.clientOf(s));
+    }
+
+    /** The tick's `act_void` event reached the log (contract §6.3): every watcher is told, so the scene says its line. */
+    relayVoid(actId: string, reason: VoidReason): void {
+        this.broadcastText({t: "act", act: "void", actId, reason});
+    }
+
+    // MARK: Tick
+
+    /** One server tick (10 Hz): meters, limits, act timeouts, heartbeats, meters out, snapshots out. */
+    tick(): void {
+        const started = typeof performance !== "undefined" ? performance.now() : Date.now();
+        const now = this.o.now();
+        const dt = 0.1;
+        for (const s of Array.from(this.sessions.values())) {
+            const p = s.motion.last;
+            const cell = this.o.terrain.cell(p.x, p.z);
+            const suit = suitability(s.a, s.home, cell);
+            const still = now - p.received > 400 || p.speed < 0.05;
+            const kind = still && p.mode !== "air" ? "idle" : drainKind(p.mode, p.clip, p.speed, s.a);
+            s.meters = stepMeters(s.meters, {kind, s: suit.s, dt, nowS: now / 1000});
+            const sig = signals(s.meters, now / 1000);
+            // Limits. (Exposure no longer ends control: M1 has no end reason for it. The HUD shows IN_DANGER.)
+            const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
+            if (left.sessionLeft <= 0) {
+                void this.release(s, "session_limit");
+                continue;
+            }
+            if (left.dayLeft <= 0) {
+                void this.release(s, "daily_limit");
+                continue;
+            }
+            if (s.clientId === null && s.disconnectedAt !== null && now - s.disconnectedAt > DISCONNECT_GRACE_S * 1000) {
+                void this.release(s, "disconnect");
+                continue;
+            }
+            if (s.inflight && now - s.inflight.since > ACT_TIMEOUT_MS) {
+                const seq = s.inflight.seq;
+                s.inflight = null;
+                this.refuse(s, seq, "not_now");
+            }
+            // Meters to the controller (2 Hz).
+            const client = this.clientOf(s);
+            if (client && now - s.lastMeterAt >= 1000 / METER_HZ) {
+                s.lastMeterAt = now;
+                let flags = 0;
+                if (sig.exhausted) flags |= METER_FLAG.EXHAUSTED;
+                if (sig.distressed || sig.distressedByPlace) flags |= METER_FLAG.DISTRESSED;
+                if (sig.uncomfortable) flags |= METER_FLAG.UNCOMFORTABLE;
+                if (sig.inDanger) flags |= METER_FLAG.IN_DANGER;
+                if (sig.noRun) flags |= METER_FLAG.NO_RUN;
+                if (s.check.hunter && this.o.arkDay && this.o.arkDay(now) >= s.check.hunter.dueFrom) flags |= METER_FLAG.HUNGRY;
+                this.sendBinary(client, encodeMeter({stamina: s.meters.stamina, exposure: s.meters.exposure, habitat: suit.s, cause: suit.cause, flags, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft}));
+            }
+        }
+        if (now - this.lastHeartbeat >= HEARTBEAT_S * 1000) {
+            this.lastHeartbeat = now;
+            const beats = Array.from(this.sessions.values(), (s) => ({session: s.id, x: round2(s.motion.last.x), z: round2(s.motion.last.z), y: round2(s.motion.last.y), mode: s.motion.last.mode}));
+            if (beats.length) this.o.store.heartbeat(beats).then((r) => this.afterHeartbeat(r), (error: Error) => this.o.log?.(`heartbeat failed: ${error.message}`));
+        }
+        this.sendSnapshots(now);
+        const ended = typeof performance !== "undefined" ? performance.now() : Date.now();
+        this.counters.tickMs += ended - started;
+        this.counters.ticks++;
+    }
+
+    /** The heartbeat's answer: the sessions that must end, and each live one's presence label (shown at once if it changed). */
+    private afterHeartbeat(result: HeartbeatResult): void {
+        for (const g of result.gone ?? []) {
+            const s = this.sessions.get(g.session);
+            if (!s) continue;
+            const reason: ReleaseReason = g.reason === "ended" ? "lost" : isEndReason(g.reason) ? g.reason : "off";
+            void this.release(s, reason);
+        }
+        for (const l of result.live ?? []) {
+            const s = this.sessions.get(l.session);
+            if (!s || (s.label === l.label && s.named === l.named)) continue;
+            s.label = l.label;
+            s.named = l.named;
+            this.broadcastText({t: "presence", idx: s.idx, label: s.label, named: s.named});
+        }
+    }
+
+    /** The clip watchers see: a strike or plunge only just after an outcome for that animal's act. */
+    private shownClip(s: Session, clip: Clip, now: number, lying: boolean): Clip {
+        if (lying) return "lie";
+        if (ACT_CLIPS.has(clip) && now > s.strikeClipUntil) return s.plainClip;
+        return clip;
+    }
+
+    private sendSnapshots(now: number): void {
+        const list = Array.from(this.sessions.values());
+        for (const client of Array.from(this.clients.values())) {
+            if (!client.hello) continue;
+            const rate = SNAPSHOT_HZ[client.tier];
+            if (now - client.lastSnapAt < 1000 / rate - 5) continue;
+            client.lastSnapAt = now;
+            const own = client.sessionId ? this.sessions.get(client.sessionId) ?? null : null;
+            const centre = own ? own.motion.last : client.view;
+            const cap = AOI_CAP[client.tier];
+            let chosen = list;
+            if (list.length > cap) {
+                const cx = centre?.x ?? 0;
+                const cz = centre?.z ?? 0;
+                chosen = list
+                    .map((s) => ({s, d: s === own ? -1 : Math.hypot(s.motion.last.x - cx, s.motion.last.z - cz)}))
+                    .sort((a, b) => a.d - b.d)
+                    .slice(0, cap)
+                    .map((e) => e.s);
+            }
+            if (!chosen.length && !own) continue;
+            const entities: SnapshotEntity[] = chosen.map((s) => {
+                const p = s.motion.last;
+                const sig = signals(s.meters, now / 1000);
+                let flags = 0;
+                if (sig.exhausted) flags |= ENTITY_FLAG.EXHAUSTED;
+                if (sig.distressed || sig.distressedByPlace) flags |= ENTITY_FLAG.DISTRESSED;
+                if (sig.held || s.motion.heldUntil > now) flags |= ENTITY_FLAG.HELD;
+                if (s === own) flags |= ENTITY_FLAG.YOURS;
+                return {idx: s.idx, x: p.x, y: p.y, z: p.z, yaw: p.yaw, roll: p.roll, mode: p.mode, clip: this.shownClip(s, p.clip, now, sig.lying), phase: 0, speed: p.speed, flags};
+            });
+            this.counters.snapshots++;
+            this.sendBinary(client, encodeSnapshot({tick: now - this.o.epochBase, ack: own ? own.motion.last.seq : 0, flags: 0, entities}, this.unit));
+        }
+    }
+
+    /** Release everything (a shutdown), then close every socket 1001. */
+    async shutdown(): Promise<void> {
+        await Promise.all(Array.from(this.sessions.values(), (s) => this.release(s, "shutdown")));
+        for (const c of Array.from(this.clients.values())) c.link.close(CLOSE.SHUTDOWN, "shutdown");
+        this.clients.clear();
+    }
+}
+
+const END_REASONS: ReadonlySet<string> = new Set<EndReason>([
+    "player", "session_limit", "daily_limit", "silence", "disconnect", "cover", "sign_out", "died", "lying_up", "left",
+    "moved", "carried", "dormant", "island", "caught", "rejections", "slow", "replaced", "shutdown", "off"
+]);
+
+function isEndReason(value: string): value is EndReason {
+    return END_REASONS.has(value);
+}
