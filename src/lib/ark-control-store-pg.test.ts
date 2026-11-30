@@ -161,7 +161,7 @@ test("store-pg: live, M1 names the controller through the store (a throwaway Pos
         let skew = 0;
         const logs: string[] = [];
         // engine-live's session check answers the animal's own facts (decision 548): here, the harness animal's row.
-        const row = (await admin.unsafe("select slug, zone, area, enclosure from public.voyage_animals where id = $1::uuid", [A1]))[0] as {slug: string; zone: string; area: string | null; enclosure: string | null};
+        const row = (await admin.unsafe("select slug, zone, area, enclosure from public.voyage_animals where id = $1::uuid", [A1]))[0] as unknown as {slug: string; zone: string; area: string | null; enclosure: string | null};
         const engine = new FakeEngine();
         engine.factsOf = () => ({move: abilitiesOf(row.slug).move, slug: row.slug, zone: row.zone as never, area: row.area as never, enclosure: row.enclosure});
         const room = new Room({island: "wild", terrain: new GridTerrain("wild"), ticketKey: TEST_KEY, store, engine, now: () => Date.now() + skew, epochBase: Date.now() - 5000, homeOf: () => ({x: -10, z: -30, r: 40}), log: (l) => logs.push(l)});

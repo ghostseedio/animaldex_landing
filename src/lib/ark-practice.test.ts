@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 import {join} from "node:path";
 import {flightInput, keysTilt, keysVertical, stickTilt, tiltInput, RUN_TILT, STICK_RADIUS_PX, type FlightHeld} from "@/ark-practice/input";
-import {BEHAVIOUR_CLIPS, flightWord, PracticeRoom, practiceRefusal, type PracticeFrame} from "@/ark-practice/room";
+import {flightWord, PracticeRoom, practiceRefusal, type PracticeFrame} from "@/ark-practice/room";
 import {CentredTerrain} from "@/ark-practice/terrain";
 import {CELL} from "@/ark-control/terrain";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
@@ -73,35 +73,8 @@ test("practice room: a wall stops it as the server's movement would", () => {
     assert.ok(pushed.frame.x < 0, `held west of the wall at x = 0: ${pushed.frame.x}`);
 });
 
-test("practice room: the behaviours play their clips and nothing else; Hunt and Court are shared mode only", () => {
-    const {r, lines} = room();
-    const before = run(r, NO_INPUT, 0.2, 0);
-    assert.deepEqual(r.press("share", before.t), {kind: "played", behaviour: "share", clips: BEHAVIOUR_CLIPS.share});
-    const sharing = run(r, NO_INPUT, 0.5, before.t);
-    assert.deepEqual(sharing.frame.clips, BEHAVIOUR_CLIPS.share);
-    assert.equal(sharing.frame.behaviour, "share");
-    assert.equal(sharing.frame.x, before.frame.x, "a share doesn't move it");
-    const after = run(r, NO_INPUT, 3, sharing.t);
-    assert.equal(after.frame.clips, null, "it ends by itself");
-    // Back off: it steps back the way it came, still facing forward.
-    r.press("back_off", after.t);
-    const backed = run(r, NO_INPUT, 1, after.t);
-    assert.ok(backed.frame.z < after.frame.z - 0.05, `stepped back: ${backed.frame.z} < ${after.frame.z}`);
-    assert.ok(Math.abs(backed.frame.yaw - after.frame.yaw) < 1e-6, "still facing the way it was");
-    // Steering ends a behaviour.
-    r.press("show_food", backed.t);
-    const steered = run(r, {...NO_INPUT, dirZ: 1, amount: 0.8}, 0.8, backed.t);
-    assert.equal(steered.frame.behaviour, null);
-    // Hunt and Court: nothing happens to the animal, and no outcome exists to show.
-    const pose = {x: steered.frame.x, z: steered.frame.z};
-    assert.deepEqual(r.press("hunt", steered.t), {kind: "shared_only", button: "hunt"});
-    assert.deepEqual(r.press("court", steered.t), {kind: "shared_only", button: "court"});
-    const later = run(r, NO_INPUT, 0.5, steered.t);
-    assert.ok(Math.hypot(later.frame.x - pose.x, later.frame.z - pose.z) < 0.6, "no chase, no strike");
-    assert.equal(later.frame.behaviour, null);
-    assert.ok(lines.every((line) => line.startsWith("[ark practice]")), "logged to the console only");
-    assert.ok(lines.some((line) => /hunt: shared mode only/.test(line)));
-});
+// (The fixed Share / Show food / Back off behaviour test was removed with BEHAVIOUR_CLIPS: decision 550, buttons come
+// from each species' own data.)
 
 test("practice room: land animals and swimmers can be steered", () => {
     assert.equal(practiceRefusal("red-fox"), null);

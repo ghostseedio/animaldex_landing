@@ -108,7 +108,7 @@ export function behavioursOf(slug: string): readonly KindBehaviour[] {
             kept.push(step);
             seconds += step.seconds;
         }
-        out.push({id, label: wordsOf(id), about: t.label, source: "signature", clips: [...new Set(kept.flatMap((s) => s.clips))], steps: kept, seconds: Math.min(seconds, MOST_S)});
+        out.push({id, label: wordsOf(id), about: t.label, source: "signature", clips: Array.from(new Set(kept.flatMap((s) => s.clips))), steps: kept, seconds: Math.min(seconds, MOST_S)});
     }
     const defence = defenceMoveOf(slug);
     if (defence) {
