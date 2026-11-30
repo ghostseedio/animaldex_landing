@@ -242,6 +242,7 @@ import {composedSampler, type ArkIslandScene} from "@/ark-scene/islands/scene";
 import {noHamlet, noHamletFor, setNoHamlet} from "@/ark-scene/no-hamlet";
 import {arkTwoIslands} from "@/lib/ark-islands";
 import {SlicedBuild} from "@/ark-scene/behaviour-build";
+import {heldDistance, heldWeight} from "@/ark-scene/rank-hold";
 import {inDepthBand, onBehaviourSchedule, scheduledWater} from "@/ark-scene/schedule-water";
 import * as worldSampling from "@/ark-scene/world-sampler";
 import {worldSampler, worldSamplerReady} from "@/ark-scene/world-sampler";
@@ -629,6 +630,8 @@ type Entry = {
     rig?: RigState | null;
     /** Chosen for a rig this frame (within the caps). */
     rigOn?: boolean;
+    /** GLITCH-FIX C: out of the near cap this frame, its rig easing out on the near model before it drops a level. */
+    rigFading?: boolean;
     /** Whether the scene means its rig to be drawn (1) or faded out (0: asleep on a rig with no sleep clip, a visitor, in the air on a rig that does not fly), set once its rig is in; for the visual CI's wait (`rigState`). */
     rigTarget?: 0 | 1;
     /**
@@ -6019,7 +6022,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const target = entry.rigOn && !entry.visitor && (grounded || flies) && !sleepsOff ? 1 : 0;
         entry.rigTarget = target;
         const peeking = (entry.peek ?? -1) >= 0;
-        if (!peeking) state.weight = Math.min(Math.max(state.weight + Math.min(Math.max(target - state.weight, -dt / RIG_BLEND_SECONDS), dt / RIG_BLEND_SECONDS), 0), 1);
+        const blend = entry.rigFading ? RIG_FADE_SECONDS : RIG_BLEND_SECONDS;
+        if (!peeking) state.weight = Math.min(Math.max(state.weight + Math.min(Math.max(target - state.weight, -dt / blend), dt / RIG_BLEND_SECONDS), 0), 1);
         rigHere.set(where.x, where.base, where.z);
         const turnYaw = state.yaw; // gfx (PLACE): the heading it was drawn at last frame
         // Its path's climb and turn (for the flight clips), eased so a frame's jitter never flips flap and glide.
@@ -7035,7 +7039,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             .filter((c) => c.visible && !c.skip && c.model?.near && (c.distance < NEAR_DISTANCE + (c.entry.level === "near" ? HYSTERESIS : 0) + ((c.entry.air > 0.5 || c.entry.rig?.flying) && rigs.mayFly(c.entry.animal.model_slug) ? FLIGHT_RIG_EXTRA : 0) || (movingRig(c) && (c.entry.level === "near" || c.distance < MOVING_RIG_WITHIN)) || nearBySize(c.entry.length, c.distance, height, FOV) || leaping(c.entry)))
             // (Largest on screen first at true size: a whale far off before a beetle near by. The one chosen or followed
             // before all: among forty birds in an aviary the near cap could pass it by, close up on its far model.)
-            .sort((a, b) => Number(chosen(b.entry)) - Number(chosen(a.entry)) || Number(leaping(b.entry)) - Number(leaping(a.entry)) || screenWeight(b.entry.length, b.distance) - screenWeight(a.entry.length, a.distance));
+            // (GLITCH-FIX C: the near last frame rank a share larger, so two at the cap's edge never swap each frame.)
+            .sort((a, b) => Number(chosen(b.entry)) - Number(chosen(a.entry)) || Number(leaping(b.entry)) - Number(leaping(a.entry)) || heldWeight(screenWeight(b.entry.length, b.distance), b.entry.level === "near") - heldWeight(screenWeight(a.entry.length, a.distance), a.entry.level === "near"));
         const nearIds = new Set<string>();
         const nearSpecies = new Set<string>();
         const cap = caps();
@@ -7047,8 +7052,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             nearIds.add(candidate.entry.animal.id);
         }
         runtime.usedNear(nearSpecies);
+        const modelHeld = (entry: Entry) => entry.level === "near" || entry.level === "far";
         // Models for the MODEL_CAP largest on screen (true scale: a whale far off before a beetle near by); past that, icons.
-        const modelled = new Set(candidates.filter((c) => c.visible && !c.skip && c.model?.far).sort((a, b) => Number(leaping(b.entry)) - Number(leaping(a.entry)) || screenWeight(b.entry.length, b.distance) - screenWeight(a.entry.length, a.distance)).slice(0, cap.models).map((c) => c.entry.animal.id));
+        const modelled = new Set(candidates.filter((c) => c.visible && !c.skip && c.model?.far).sort((a, b) => Number(leaping(b.entry)) - Number(leaping(a.entry)) || heldWeight(screenWeight(b.entry.length, b.distance), modelHeld(b.entry)) - heldWeight(screenWeight(a.entry.length, a.distance), modelHeld(a.entry))).slice(0, cap.models).map((c) => c.entry.animal.id));
 
         // Rigs: the viewer's own, the one looked at or followed, then the nearest, within the caps (none with reduced motion).
         rigs.caps = liteOn() ? RIG_CAPS_LITE : RIG_CAPS;
@@ -7057,7 +7063,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const rigWanted = rigCap
             ? candidates
                   .filter((c) => c.visible && !c.skip && c.model && nearIds.has(c.entry.animal.id) && !c.entry.visitor && (c.entry.air <= 0.001 || rigs.mayFly(c.entry.animal.model_slug)) && (c.distance < RIG_WITHIN + (c.entry.air > 0.5 || c.entry.rig?.flying ? FLIGHT_RIG_EXTRA : 0) || rigPriority(c.entry) < 2 || movingRig(c)) && rigs.available(c.entry.animal.model_slug))
-                  .sort((a, b) => rigPriority(a.entry) - rigPriority(b.entry) || a.distance - b.distance)
+                  // (GLITCH-FIX B: a walker before one standing still (a still one stiff is unseen, a mover gliding is
+                  // not), then the nearest, the rigged last frame held a share nearer: C's hysteresis.)
+                  .sort((a, b) => rigPriority(a.entry) - rigPriority(b.entry) || Number(gaitMoving(b.entry.gait, b.entry.length)) - Number(gaitMoving(a.entry.gait, a.entry.length)) || heldDistance(a.distance, Boolean(a.entry.rigOn)) - heldDistance(b.distance, Boolean(b.entry.rigOn)))
             : [];
         const rigSpecies = new Set<string>();
         let rigCount = 0;
@@ -7072,6 +7080,15 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // (The one looked at or followed, and the viewer's own, first: never left stiff by a full library. The
             // caps bound the rigs held, so the rest get theirs as rigs not drawn for a while are let go.)
             rigs.request(slug, rigPriority(candidate.entry) < 2);
+        }
+        // GLITCH-FIX C: one just out of the near cap with its rig still on keeps its near model while the rig eases out
+        // (RIG_FADE_SECONDS), then drops a level; before, its rig was zeroed: a snap from the rig to its far model.
+        for (const candidate of candidates) {
+            const {entry} = candidate;
+            entry.rigFading = false;
+            if (reducedMotion || nearIds.has(entry.animal.id) || !candidate.visible || candidate.skip || !candidate.model?.near || entry.level !== "near" || !entry.rig || entry.rig.weight <= 0.02) continue;
+            entry.rigFading = true;
+            nearIds.add(entry.animal.id);
         }
         let rigged = 0;
         for (const candidate of candidates) {
