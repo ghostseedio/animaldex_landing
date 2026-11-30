@@ -281,6 +281,7 @@ import {TOWN_GRID, TOWN_NEAR_LIVE} from "@/ark-scene/islands/town/chunks";
 import type {CatWalls as CatWallsT} from "@/ark-scene/islands/town/cat-walls"; // gfx (fauna)
 import {arkGrassBuild, createArkRuntime, type ArkRuntime} from "@/ark-scene/runtime";
 import {prepareGhostPlaces, prepareReadPlaces} from "@/ark-scene/runtime/prebuild";
+import {ArkRelayouts, arkViewAtRest} from "@/ark-scene/runtime/relayout";
 import {sameArkRead, sameJson} from "@/ark-scene/runtime/same";
 import {warmShaders} from "@/ark-scene/runtime/load";
 import {arkOutside} from "@/ark-scene/live-budget";
@@ -1557,7 +1558,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         resize();
         options.onTier?.(tier, liteOn());
         // The lighter view came on (or went off) with the tier: fewer of each herd drawn one by one.
-        if (liteBefore !== liteOn() && herds.length) setSnapshot(current, false);
+        // (PERF-WEB DRAG-2: a tier dropped mid-drag lays out again once the view is at rest, `relayout`.)
+        if (liteBefore !== liteOn() && herds.length) relayout(null, false);
         // BROODS: the stand-ins and the instanced young within the new tier's caps (the read dealt again; its drawer
         // keeps the room the first tier gave it). A tier lowered under load is followed at once, not at the next read.
         if (broods && broods.layer.tier !== tier && broodsRead) {
@@ -3451,11 +3453,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const view = camera.position.distanceTo(target);
         // p4 (zoolive): out to `NEAR_ZOO_VIEW` for a zoo enclosure in view; the gardens' and farms' nearest within `NEAR_KEPT_VIEW`.
         const close = Boolean(island) && !reducedMotion && !flight && !opening && !replay && view < NEAR_ZOO_VIEW && island!.contains(target.x, target.z);
+        // (PERF-WEB DRAG-2: the look point moves with a pan, so these come mid-drag: laid out once the view is at rest.)
         if (!close) {
             nearKeptFrom = null;
             if (!nearKept.length) return;
             nearKept = [];
-            setSnapshot(current, false);
+            relayout(null, false);
             return;
         }
         if (!nearKeptDue(nearKeptFrom, target.x, target.z) && nearKeptClose === view < NEAR_KEPT_VIEW) return;
@@ -3464,7 +3467,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const ids = keptToBringOut(keptAround(), target.x, target.z, view, lowPins() ? NEAR_ZOO_MAX_LOW : NEAR_ZOO_MAX);
         if (sameIds(ids, nearKept)) return;
         nearKept = ids;
-        setSnapshot(current, false);
+        relayout(null, false);
     };
 
     /**
@@ -3504,7 +3507,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             if (moved) walkPinsFrom = {x: target.x, z: target.z};
             if (!sameIds(ids, walkPins)) {
                 walkPins = ids;
-                setSnapshot(current, false);
+                relayout(null, false); // (PERF-WEB DRAG-2: once the view is at rest)
             }
         }
         dogLeads.begin();
@@ -3539,8 +3542,15 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         }
     };
 
-    /** Again from the snapshot as it is: after a pin changed (a herd member selected, a replay's animals). */
+    /**
+     * Again from the snapshot as it is: after a pin changed (a live act's animals, a replay over). PERF-WEB DRAG-2:
+     * once the view is at rest (`relayout`); `refreshLiveNow` at once, where what follows needs the pinned laid out.
+     */
     const refreshLive = () => {
+        if (herds.length || replayPins.size || mealPins.size || selectionPin || cast || broods) relayout(null, false);
+    };
+    /** The same at once: a herd member selected (it is flown to next), a replay's animals (held back next). */
+    const refreshLiveNow = () => {
         if (herds.length || replayPins.size || mealPins.size || selectionPin || cast || broods) setSnapshot(current, false);
     };
 
@@ -3567,7 +3577,35 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (animalsIn) call(...args);
         else afterAnimals.push(() => call(...args));
     };
-    const setSnapshot = (whole: ArkSnapshot, entrances: boolean) => {
+    /**
+     * PERF-WEB DRAG-2 (`runtime/relayout.ts`): every lay-out of the roster again, but the mount's, the town's join and
+     * a selection's or a replay's pins, goes through `relayout`. While the reader is moving the view one waits, what
+     * comes meanwhile merged into it, and it is laid out once the view is at rest, or 20 s after it was first asked for.
+     * At rest, and in a recording, at once as before. A read is laid out with its entrances' full frame rate and the
+     * calls that waited for it (`layRead`), whenever that is.
+     */
+    const relayouts = new ArkRelayouts<ArkSnapshot>((whole, entrances) => {
+        if (!whole) {
+            setSnapshot(current, entrances);
+            return;
+        }
+        // Runtime: the entrances play at the full frame rate.
+        runtime.busyFor(ENTRANCE_SECONDS + 1);
+        setSnapshot(whole, entrances);
+        const calls = afterRead;
+        afterRead = [];
+        for (const call of calls) call();
+    });
+    /** No pointer down, no flight, and the reader's last pointer, wheel or key a second ago or more (`inputAt`). */
+    const viewAtRest = () => arkViewAtRest(pointers, Boolean(flight), performance.now() - inputAt);
+    /** The roster laid out again (`whole`: a new read; null: the snapshot as it is): now if the view is at rest, else once it is. */
+    const relayout = (whole: ArkSnapshot | null, entrances: boolean) => {
+        const atOnce = Boolean(options.recording) || !animalsIn;
+        relayouts.ask(whole, entrances, performance.now(), !atOnce && viewAtRest(), atOnce);
+    };
+    // (Every lay-out, whichever way it came, through `laying`: one waiting for the roster as it is is met by it.)
+    const setSnapshot = (whole: ArkSnapshot, entrances: boolean) => relayouts.laying(() => layOut(whole, entrances));
+    const layOut = (whole: ArkSnapshot, entrances: boolean) => {
         // The engine's own sexes first (`animal.sex`, while the server's switch is on): every mother, father and look below follows them.
         setRecordedSexes(whole.animals);
         // Powers you can see (decision 420): its layer loads the first time a read has an animal above ordinary.
@@ -9221,7 +9259,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const pin = id && ((!entryById.has(id) && aboard.has(id)) || id === selectionPin) ? id : null;
         if (pin !== selectionPin) {
             selectionPin = pin;
-            refreshLive();
+            refreshLiveNow();
         }
         if (id && selectedHerd) selectHerd(null, false);
         selectedId = id;
@@ -9548,8 +9586,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
 
     let down: {x: number; y: number; time: number; id: number} | null = null;
     let pointers = 0;
+    /** PERF-WEB DRAG-2: the reader's own last input on the view (ms): a pointer down, up or cancelled, the wheel, a key. */
+    let inputAt = -Infinity;
     const onPointerDown = (event: PointerEvent) => {
         pointers++;
+        inputAt = performance.now();
         // Any touch stops the camera director at once (the viewer steers).
         stopWatch();
         // A tap wakes a sound context the system put to sleep (sound only ever starts from the page's toggle).
@@ -9566,6 +9607,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     };
     const onPointerUp = (event: PointerEvent) => {
         pointers = Math.max(pointers - 1, 0);
+        inputAt = performance.now();
         if (!down || down.id !== event.pointerId) return;
         const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
         const quick = performance.now() - down.time < 500;
@@ -9606,11 +9648,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     };
     const onPointerCancel = () => {
         pointers = Math.max(pointers - 1, 0);
+        inputAt = performance.now();
         down = null;
     };
     const onWheel = () => {
         stopWatch();
         lastTouch = performance.now() / 1000;
+        inputAt = performance.now();
         if (opening) {
             opening = false;
             flight = null;
@@ -9627,6 +9671,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const onKey = (event: KeyboardEvent) => {
         stopWatch();
         lastTouch = performance.now() / 1000;
+        inputAt = performance.now();
         if (opening) {
             opening = false;
             flight = null;
@@ -11961,7 +12006,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (!acts.length) return {skip: () => undefined, done: Promise.resolve()};
         // Everyone the acts name is drawn one by one while it plays, a herd's members too (A14).
         replayPins = new Set(acts.flatMap((act) => (act.kind === "meal" ? [act.predator.id, act.prey.id] : act.kind === "birth" ? act.young.map((a) => a.id) : act.kind === "extinction" ? [] : [act.animal.id])));
-        refreshLive();
+        refreshLiveNow();
         // Who arrived or was born since: held back until their act.
         for (const act of acts) {
             const ids = act.kind === "arrival" ? [act.animal.id] : act.kind === "birth" ? act.young.map((a) => a.id) : [];
@@ -12036,14 +12081,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let readPending: ArkSnapshot | null = null;
     let readPlacing = false;
     let afterRead: Array<() => void> = [];
-    const layRead = (snapshot: ArkSnapshot) => {
-        // Runtime: the entrances play at the full frame rate.
-        runtime.busyFor(ENTRANCE_SECONDS + 1);
-        setSnapshot(snapshot, true);
-        const calls = afterRead;
-        afterRead = [];
-        for (const call of calls) call();
-    };
+    // (PERF-WEB DRAG-2: laid out, with its entrances' full frame rate and then `afterRead`, once the view is at rest:
+    // `relayouts`. A newer read waiting replaces it there too.)
+    const layRead = (snapshot: ArkSnapshot) => relayout(snapshot, true);
     const placeRead = () => {
         const snapshot = readPending;
         if (!snapshot || disposed) return;
@@ -12270,8 +12310,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // Runtime: the resting rotation moved on (every 5 minutes on the shared clock): who is outside, again.
         perf.lap("scenery");
         // (PERF-WEB FRAME-1: a new budget's relayout within the step waits for its resting answers, `relayoutHeld`.)
-        if (!replay && runtime.rotationDue(liteOn()) && !relayoutHeld(startedAt)) setSnapshot(current, true);
+        if (!replay && runtime.rotationDue(liteOn()) && !relayoutHeld(startedAt)) relayout(null, true);
         else prewarmResting();
+        // PERF-WEB DRAG-2: a re-layout that waited for the view's rest, laid out now that it is (or 20 s on).
+        if (relayouts.queue.pending) relayouts.frame(performance.now(), viewAtRest());
         perf.lap("resting");
         updateInstances(elapsed);
         dust.step(now);
@@ -12788,7 +12830,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         ...runtime.handle,
         update: whenAnimals((snapshot: ArkSnapshot) => {
             // Mobile performance lane: a read that changes nothing laid out (the apps read every 45 s) is not laid out again.
-            if (sameArkRead(readPending ?? current, snapshot)) return;
+            // (PERF-WEB DRAG-2: nor one the same as the read waiting for the view's rest, `relayouts`.)
+            if (sameArkRead(readPending ?? relayouts.queue.read ?? current, snapshot)) return;
             readPending = snapshot;
             if (!readPlacing) placeRead();
         }),
@@ -12799,8 +12842,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // (A selection from the page while watching is the viewer's: the director stops.)
             if (!directing) stopWatch();
             pairFramed = null; // 3.3 fix (mating tap): a plain selection frames the one
-            // (An animal a read just brought aboard, while that read is being placed: selected once it is laid out.)
-            if (id && readPlacing && !aboard.has(id)) {
+            // (An animal a read just brought aboard, while that read is being placed or waits for the view's rest:
+            // selected once it is laid out.)
+            if (id && (readPlacing || relayouts.queue.read) && !aboard.has(id)) {
                 afterRead.push(() => arrive(id, Boolean(closeUp)));
                 return;
             }
@@ -12829,8 +12873,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             else options.onTier?.(tier, liteOn());
             liveliness.setTier(tier, liteOn());
             motes.points.visible = !reducedMotion && !liteOn();
-            // Fewer (or more) of each herd drawn one by one.
-            if (herds.length) setSnapshot(current, false);
+            // Fewer (or more) of each herd drawn one by one (PERF-WEB DRAG-2: once the view is at rest).
+            if (herds.length) relayout(null, false);
         },
         setProps: (on) => {
             for (const sceneModule of modules) sceneModule.setEnabled(on);
@@ -13155,9 +13199,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             return {polar: phi, azimuth: clearBearing(focus, distance, phi, azimuth, (x, z, clearance) => Boolean((townWorld && island?.contains(x, z) ? townWorld : world)?.sampler.blocked(x, z, clearance)), undefined, places)};
         },
         // V2 replay (`replay/cast.ts`): the cast handed in (or taken away, null); the roster is laid out again with it.
+        // (PERF-WEB DRAG-2: the live log's casts come every few seconds: once the view is at rest. A replay's own
+        // `play` lays its pins out at once, the cast with them.)
         setCast: whenAnimals((layer: ArkCastLayer | null) => {
             cast = layer;
-            setSnapshot(current, false);
+            relayout(null, false);
         }),
         // Runtime (the visual CI): drop what earlier real-time frames carried, so a frame drawn at the frozen clock is a
         // function of that time only: the reactive layer, rig blends, glances, the gait, and how far each animal is into
