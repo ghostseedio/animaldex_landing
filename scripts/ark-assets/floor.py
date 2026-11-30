@@ -61,6 +61,39 @@ LOGS = {
 }
 
 
+def bark_ridge(a, t, seed):
+    """Furrowed bark's ridges (0 in a furrow, 1 on a ridge): about 9 round, wandering slowly along the length."""
+    wander = 0.7 * np.sin(t * 9.0 + seed) + 0.35 * np.sin(t * 23.0 + seed * 0.7)
+    return np.abs(np.sin(a * 9 + wander)) ** 0.4
+
+
+def bark_relief(S, seed, k, detail, rng_knots):
+    """The log's surface, as tube()'s ring_shape: its old lumps (rough), plus close up (lod0) furrowed bark (long ridges
+    that wander along the trunk), a few knots where branches were, and on the rotten logs open splits. lod1 keeps a
+    softer version of the same so the hand-over does not pop."""
+    knots = [(rng_knots.uniform(0.08, 0.92), rng_knots.uniform(0, 2 * math.pi), rng_knots.uniform(0.07, 0.14))
+             for _ in range(5 if detail == 0 else 3)]
+    furrow = 0.1 if S["broken"] else 0.085
+    soft = 1.0 if detail == 0 else 0.45
+
+    def shape(i, a):
+        t = i / max(k - 1, 1)
+        m = 1 + S["rough"] * np.cos(a * 5 + i * 2.1 * (26 / max(k, 1))) * 0.8 + 0.03 * np.cos(a * 11)
+        # Furrowed bark: ridges about 7 round, wandering slowly along the length.
+        ridge = bark_ridge(a, t, seed)
+        m = m + soft * furrow * (ridge - 0.65)
+        # Knots: a swelling round an old branch's base.
+        for (tk, ak, h) in knots:
+            da = np.angle(np.exp(1j * (a - ak)))
+            m = m + soft * h * math.exp(-((t - tk) / 0.035) ** 2) * np.exp(-(da / 0.32) ** 2)
+        # Rotten: open splits along the grain.
+        if S["broken"]:
+            split = np.sin(a * 3 + 1.3 * math.sin(t * 6 + seed))
+            m = m - soft * 0.09 * np.clip((split - 0.9) / 0.1, 0, 1)
+        return m
+    return shape
+
+
 def log(stage, variant, seed):
     S = LOGS[stage]
     rng = np.random.default_rng(seed)
@@ -73,15 +106,21 @@ def log(stage, variant, seed):
     bark_spec = dict(bark=dict(color=S["bark"], dark=S["dark"], fx=5, fy=5, contrast=1.3, moss=S["moss"]))
     base_fn = trees.bark_color_fn(bark_spec, 1.0)
 
+    groove = {"k": None, "seed": seed}
+
     def color_fn(P, N, ring, angles):
         C = base_fn(P, N, ring, angles)
+        if groove["k"]:
+            g = bark_ridge(angles, np.asarray(ring, dtype=float) / max(groove["k"] - 1, 1), groove["seed"])
+            C = C.copy()
+            C[:, :3] *= (0.55 + 0.45 * g)[:, None]
         if S.get("peel"):
             pe = fbm(P * 2.2 + seed, 2)
             C = mix(C, hexc("#9a6a3e"), smoothstep(0.15, 0.3, pe) * (1 - smoothstep(0.3, 0.8, N[:, 1])) * 0.85)
         return C
 
     lods, pts = [], []
-    for detail, (sides, rings_k) in enumerate([(12, 1.0), (8, 0.5), (5, 0.25)]):
+    for detail, (sides, rings_k) in enumerate([(36, 3.0), (14, 0.8), (6, 0.3)]):
         m = Mesh()
         for pi, (t0, t1) in enumerate(pieces):
             k = max(3, int(26 * (t1 - t0) * rings_k) + 1)
@@ -92,7 +131,8 @@ def log(stage, variant, seed):
             y = r - 0.12 * R0 - sag
             z = bend * (tt - 0.5) ** 2 * L * 0.4
             path = np.stack([x, y, z], 1)
-            ring_shape = (lambda i, a: 1 + S["rough"] * np.cos(a * 5 + i * 2.1) + 0.03 * np.cos(a * 11)) if detail < 2 else None
+            ring_shape = bark_relief(S, seed + pi * 7, k, detail, rng_knots=np.random.default_rng(seed + 31 + pi)) if detail < 2 else None
+            groove["k"], groove["seed"] = (k, seed + pi * 7) if detail < 2 else (None, seed)
             P, F, N, C, W = tube(path, r, sides, cap_end=False, color_fn=color_fn, ring_shape=ring_shape)
             m.add(P, F, N, C, np.zeros((len(P), 4)))
             # Ends: sawn rings (fresh), or broken/hollow (rotten).
@@ -101,7 +141,7 @@ def log(stage, variant, seed):
                 ax = norm(path[1] - path[0]) * (-1 if end == 0 else 1) if end == 0 else norm(path[-1] - path[-2])
                 hollow = S["hollow"] if (S["broken"] and ((pi == 0 and end == 1) or (pi == 1 and end == 0))) or \
                     (S["hollow"] and end == 1 and pi == len(pieces) - 1) else 0.0
-                EP, EF, EN, EC = end_cap(c, ax, r[idx] * 0.97, sides, [4, 2, 1][detail], 0, S["heart"], S["sap"],
+                EP, EF, EN, EC = end_cap(c, ax, r[idx] * 0.97, sides, [9, 3, 1][detail], 0, S["heart"], S["sap"],
                                          S["bark"], rng, hollow=hollow)
                 m.add(EP, EF, EN, EC, np.zeros((len(EP), 4)))
                 if detail == 0 and hollow:
