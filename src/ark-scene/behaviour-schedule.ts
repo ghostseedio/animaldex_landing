@@ -1126,7 +1126,7 @@ let roosts = new WeakMap<ScheduleWorld, WeakMap<ScheduleAnimal, Spot>>();
 export function roostOf(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal): Spot {
     let byAnimal = roosts.get(world);
     if (!byAnimal) roosts.set(world, (byAnimal = new WeakMap()));
-    const known = byAnimal.get(animal);
+    const known = forgotten.has(animal) ? undefined : byAnimal.get(animal);
     if (known) return known;
     let spot = rawRoostOf(world, profile, animal);
     // (SIG3: a huddle's leader on a raised place faces across its limb too, the way its group will.)
@@ -2531,6 +2531,11 @@ function memoOf(world: ScheduleWorld, hoursAt: HoursAt, animal: ScheduleAnimal):
     let byAnimal = byClock.get(hoursAt);
     if (!byAnimal) byClock.set(hoursAt, (byAnimal = new WeakMap()));
     let memo = byAnimal.get(animal);
+    // (DRAG-1: one forgotten on its own since: its plans start again, the others' stay.)
+    if (memo && forgotten.has(animal)) {
+        forgotten.delete(animal);
+        memo = undefined;
+    }
     if (!memo) byAnimal.set(animal, (memo = {intents: new Map(), raw: new Map(), placed: new Map(), chains: new Map(), trips: new Map(), shadows: new Map(), finishes: new Map(), loose: new Map(), apart: new Map(), mateFinishes: new Map()}));
     return memo;
 }
@@ -2561,7 +2566,18 @@ let generation = 0;
 export function scheduleGeneration(): number {
     return generation;
 }
+/**
+ * DRAG-1: animals whose home, group or range changed in a re-layout forget their plans; the rest keep theirs (a
+ * re-layout that changed nothing for them no longer makes every schedule work its day out again in one frame).
+ */
+let forgotten = new WeakSet<ScheduleAnimal>();
+export function forgetSchedulesOf(animals: readonly ScheduleAnimal[]) {
+    generation++;
+    for (const animal of animals) forgotten.add(animal);
+    forgetRecipes();
+}
 export function forgetSchedules() {
+    forgotten = new WeakSet();
     generation++;
     memos = new WeakMap();
     roosts = new WeakMap();

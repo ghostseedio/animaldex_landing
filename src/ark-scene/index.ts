@@ -2203,6 +2203,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** Each schedule's first step after it is wired works out its last slots (where it walks from): a few a frame. */
     const WARM_MS = 6;
     let warmFrameMs = 0;
+    /** DRAG-1: a re-layout keeps the trips of animals whose home, group and range stayed (`?drag1=off`: every one restarts). */
+    const drag1On = typeof location === "undefined" || new URLSearchParams(location.search).get("drag1") !== "off";
+    /** DRAG-1's last re-layout: animals kept on their trip, and restarted (the scene's stats, `__arkDebug.drag1`). */
+    let relayoutKept = 0;
+    let relayoutRestarted = 0;
     /** How long an animal due a new trip may be held at its last pose for a frame with room (s): close by, and further off. */
     const TRIP_HOLD_NEAR_SECONDS = 0.5;
     const TRIP_HOLD_SECONDS = 1.5;
@@ -2363,6 +2368,27 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             (id) => radius.get(id) ?? 3
         );
         const apply = (spaced: Map<string, SpacedHome>) => {
+            // DRAG-1 (owner 11-30, "the freeze then snap"): a re-layout used to restart every animal's day (its trip
+            // dropped, its first step waiting for a frame with room), so each re-read froze the Ark and then snapped it.
+            // Now one keeps its trip and pose when nothing it walks by changed: the same home (to 0.5 m), the same group
+            // leader and range. Only those whose home, group or range moved start again. `?drag1=off` gives the old way.
+            const kept = new Set<Entry>();
+            if (drag1On) {
+                for (const e of onIt) {
+                    const own = e.sched!;
+                    if (!own.wired || !own.warm || !own.pose) continue;
+                    const group = groups.get(e) ?? null;
+                    if ((own.animal.group?.leader ?? null) !== (group?.leader ?? null)) continue;
+                    const moved = spaced.get(e.animal.id);
+                    if (moved) {
+                        if (Math.hypot(moved.home.x - own.animal.home.x, moved.home.z - own.animal.home.z) > 0.5) continue;
+                        const range = moved.range === null ? null : sizes.has(e) ? moved.range / 2 : moved.range;
+                        const had = own.animal.range ?? null;
+                        if ((range === null) !== (had === null) || (range !== null && had !== null && Math.abs(range - had) > 0.5)) continue;
+                    }
+                    kept.add(e);
+                }
+            }
             for (const e of onIt) {
                 const own = e.sched!;
                 own.animal.group = groups.get(e) ?? null;
@@ -2385,11 +2411,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     own.animal.range = moved.range === null ? null : sizes.has(e) ? moved.range / 2 : moved.range;
                     own.animal.prey = moved.prey;
                 }
+                if (kept.has(e)) continue;
                 own.trip = null;
                 own.lead = null;
                 // (Its last pose is kept to draw until its first step: the first steps are spread over frames.)
                 own.warm = false;
             }
+            relayoutKept = kept.size;
+            relayoutRestarted = onIt.length - kept.size;
             // A group's members share their leader's place and range (they roost and roam round it).
             for (const e of onIt) {
                 const lead = e.sched!.animal.group?.leader;
@@ -2411,8 +2440,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             }
             // Prey know the predators aboard that could eat them (they watch one they can see).
             wireThreats(onIt.map((e) => ({slug: e.animal.model_slug, animal: e.sched!.animal, profile: e.sched!.profile, activity: e.animal.activity})), eats);
-            // Homes, groups and ranges changed: nothing remembered from before holds.
-            forgetSchedules();
+            // Homes, groups and ranges changed: nothing remembered from before holds (DRAG-1: only for the ones that changed).
+            if (drag1On) behaviourSchedule.forgetSchedulesOf(onIt.filter((e) => !kept.has(e)).map((e) => e.sched!.animal));
+            else forgetSchedules();
             // Who meets whom in the behaviour recipes: rival males, a male and a female, two of a group (`behaviour-recipes.ts`).
             wireRecipes(onIt.map((e) => ({animal: e.sched!.animal, profile: e.sched!.profile, slug: e.animal.model_slug, activity: e.animal.activity})));
             // (A recording, and reduced motion, at once; else each one's first step as the frames come, `WARM_MS`.)
@@ -12559,7 +12589,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
         // (A test of the director's camera rules on a real animal where it stands, e.g. in a rainforest's undergrowth:
         // the shot is pointed at it as if it were the best on. Nothing happens to the animal; the camera moves only.)
         watchShot: (id: string) => {
