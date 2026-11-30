@@ -3,8 +3,8 @@ import {createHash, createHmac, timingSafeEqual} from "node:crypto";
 import {createServer, type IncomingMessage, type Server, type ServerResponse} from "node:http";
 import type {AddressInfo} from "node:net";
 import test from "node:test";
-import {ACT_TIMEOUT_MS, CHECK_TIMEOUT_MS, HttpEngine, canonicalV1, signV1} from "../../ark-control/engine-client";
-import {ACT_TIMEOUT_MS as ROOM_ACT_TIMEOUT_MS} from "@/ark-control/room";
+import {ACT_ANSWER_GRACE_MS, CHECK_TIMEOUT_MS, HttpEngine, MAX_ACT_WAIT_MS, canonicalV1, signV1} from "../../ark-control/engine-client";
+import {ACT_TIMEOUT_MS, ENGINE_DEADLINE_MS} from "@/ark-control/room";
 
 /** live-intents §2.2's test vector. */
 const VECTOR = {
@@ -29,10 +29,17 @@ test("engine-client: HMAC v1 matches live-intents §2.2's vector", () => {
     assert.equal(signV1(VECTOR.key, "POST", VECTOR.path, VECTOR.ts, VECTOR.nonce, VECTOR.body), VECTOR.sig);
 });
 
-test("engine-client: the timeouts are 4 s for a session check and 15 s for an act (the room's own wait)", () => {
+test("engine-client: a session check waits 4 s; an act waits to its notAfter plus 6 s, past the room's own give-up", () => {
     assert.equal(CHECK_TIMEOUT_MS, 4_000);
-    assert.equal(ACT_TIMEOUT_MS, 15_000);
-    assert.equal(ACT_TIMEOUT_MS, ROOM_ACT_TIMEOUT_MS);
+    assert.equal(ACT_ANSWER_GRACE_MS, 6_000);
+    assert.ok(ENGINE_DEADLINE_MS + ACT_ANSWER_GRACE_MS > ACT_TIMEOUT_MS, "a put begun just before the deadline is still heard, and shown late");
+    let now = 1_000_000;
+    const engine = new HttpEngine({url: "http://10.0.0.7:8790", keyBase64: Buffer.alloc(32, 1).toString("base64"), now: () => now});
+    assert.equal(engine.actWait({notAfter: now + ENGINE_DEADLINE_MS}), ENGINE_DEADLINE_MS + ACT_ANSWER_GRACE_MS);
+    now += 20_000;
+    assert.equal(engine.actWait({notAfter: now - 1}), ACT_ANSWER_GRACE_MS, "a deadline already past still waits the grace");
+    assert.equal(engine.actWait({notAfter: now + 3_600_000}), MAX_ACT_WAIT_MS);
+    assert.equal(engine.actWait({}), ENGINE_DEADLINE_MS + ACT_ANSWER_GRACE_MS, "no deadline: the room's");
 });
 
 /**
@@ -91,7 +98,7 @@ class FakeEngineLive {
 }
 
 const KEY = Buffer.alloc(32, 7).toString("base64");
-const hunt = {requestId: "00000000-0000-4000-8000-000000000101", sessionId: SESSION, userId: USER, animalId: ANIMAL, island: "wild" as const, seq: 3, target: {kind: "contact" as const}, contact: {x: 1, z: 2, y: 0.5, at: 10}, evidence: "disc" as const};
+const hunt = {requestId: "00000000-0000-4000-8000-000000000101", sessionId: SESSION, userId: USER, animalId: ANIMAL, island: "wild" as const, seq: 3, notAfter: Date.now() + 60_000, target: {kind: "contact" as const}, contact: {x: 1, z: 2, y: 0.5, at: 10}, evidence: "disc" as const};
 
 test("engine-client: signed requests with the envelope's v and voyage; answers read into the room's shapes", async () => {
     const fake = new FakeEngineLive(KEY);
@@ -127,27 +134,32 @@ test("engine-client: a non-200, a refusal it does not know, a wrong shape, a dea
     const fake = new FakeEngineLive(KEY);
     const url = await fake.listen();
     const lines: string[] = [];
-    const engine = new HttpEngine({url, keyBase64: KEY, checkTimeoutMs: 150, actTimeoutMs: 250, log: (l) => lines.push(l)});
+    const engine = new HttpEngine({url, keyBase64: KEY, checkTimeoutMs: 150, actGraceMs: 250, log: (l) => lines.push(l)});
+    // (An act due now waits only the grace: 250 ms here.)
+    const due = () => ({...hunt, notAfter: Date.now()});
     try {
         fake.answer = () => ({status: 503, body: {ok: false, code: "not_due"}});
-        assert.deepEqual(await engine.hunt(hunt), {ok: false, code: "not_now"}, "a decision only ever comes with a 200");
+        assert.deepEqual(await engine.hunt(due()), {ok: false, code: "not_now"}, "a decision only ever comes with a 200");
         fake.answer = () => ({body: {ok: false, code: "lost_its_way"}});
-        assert.deepEqual(await engine.hunt(hunt), {ok: false, code: "not_now"});
+        assert.deepEqual(await engine.hunt(due()), {ok: false, code: "not_now"});
         fake.answer = () => ({body: {ok: true, act: {id: "not-a-uuid", step: 1, at: 1, t: 1, result: "caught", preyId: null}}});
-        assert.deepEqual(await engine.hunt(hunt), {ok: false, code: "not_now"});
+        assert.deepEqual(await engine.hunt(due()), {ok: false, code: "not_now"});
         fake.answer = () => ({body: {ok: true, act: {id: ACT, step: 1, at: 1, t: 1, result: "eaten", preyId: null}}});
-        assert.deepEqual(await engine.hunt(hunt), {ok: false, code: "not_now"}, "a result the wire does not know");
+        assert.deepEqual(await engine.hunt(due()), {ok: false, code: "not_now"}, "a result the wire does not know");
         fake.answer = () => ({raw: "<html>"});
-        assert.deepEqual(await engine.hunt(hunt), {ok: false, code: "not_now"});
+        assert.deepEqual(await engine.hunt(due()), {ok: false, code: "not_now"});
         fake.answer = () => ({delayMs: 400, body: {ok: true, until: 1, hunter: null, court: false, moves: []}});
         const t0 = Date.now();
         assert.deepEqual(await engine.sessionCheck({requestId: "00000000-0000-4000-8000-000000000102", userId: USER, animalId: ANIMAL, island: "wild", minutes: 10}), {ok: false, code: "not_now"});
         assert.ok(Date.now() - t0 < 380, `the session check gave up at its own timeout (${Date.now() - t0} ms)`);
         fake.answer = () => ({delayMs: 180, body: {ok: true, act: {id: ACT, step: 1, at: 1, t: 1, result: "missed", preyId: null}}});
-        assert.equal((await engine.hunt(hunt)).ok, true, "an act waits longer than a session check");
+        assert.equal((await engine.hunt(due())).ok, true, "an act waits longer than a session check");
         fake.answer = () => ({delayMs: 600, body: {}});
-        assert.deepEqual(await engine.hunt(hunt), {ok: false, code: "not_now"});
-        assert.deepEqual(engine.counters, {ok: 1, refused: 1, status: 1, timeout: 2, transport: 0, badAnswer: 3});
+        assert.deepEqual(await engine.hunt(due()), {ok: false, code: "not_now"});
+        // A put engine-live began just before the deadline: its answer comes after notAfter, within the grace, and counts.
+        fake.answer = () => ({delayMs: 450, body: {ok: true, act: {id: ACT, step: 2, at: 2, t: 2, result: "caught", preyId: null}}});
+        assert.equal((await engine.hunt({...hunt, notAfter: Date.now() + 300})).ok, true, "waited to notAfter plus the grace");
+        assert.deepEqual(engine.counters, {ok: 2, refused: 1, status: 1, timeout: 2, transport: 0, badAnswer: 3});
     } finally {
         await fake.close();
     }

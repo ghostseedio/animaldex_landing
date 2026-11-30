@@ -4,9 +4,11 @@
  * not the endpoint's shape) turned into `{ok: false, code: "not_now"}`, so a player only ever sees the five codes.
  *
  * Timeouts: `/v1/session-check` waits at most 4 s (lane PC-LIVE-SERVER's scope; refusing a start is always safe). An act
- * (`/v1/hunt`, `/v1/bond`, `/v1/move`) waits 15 s, live-intents §6's own timeout and the room's `ACT_TIMEOUT_MS`: engine-live
- * may hold an act up to ~12 s while a tick holds the lease and then PUT it, so giving up sooner would tell the player
- * `not_now` about an act the tick then applies (shown would differ from applied, rule book §1).
+ * (`/v1/hunt`, `/v1/bond`, `/v1/move`) waits until its `notAfter` (the room's deadline; engine-live starts no put at or
+ * after it) plus `ACT_ANSWER_GRACE_MS`: a put engine-live began just before the deadline still needs its after-commit
+ * sync (live-intents §6, about 4 s), and the room shows an act engine-live reports even after its own give-up
+ * (`ACT_TIMEOUT_MS`), so this client outlasts that give-up rather than turn a put act into `not_now`. Every call
+ * settles: the client aborts at that wait, never later than `MAX_ACT_WAIT_MS`.
  *
  * The room keeps one request in flight per session and a rising `seq` (live-intents §3.1). Logs carry the endpoint,
  * the status or the failure and the request id, never a user id, a pose or the key (rule book §12.3).
@@ -15,9 +17,13 @@
 import {createHash, createHmac, randomUUID} from "node:crypto";
 import type {BondAnswer, BondRequest, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
 import {ENGINE_MOVES, HUNT_RESULTS, REFUSAL_CODES, type EngineMove, type RefusalCode} from "@/ark-control/protocol";
+import {ENGINE_DEADLINE_MS} from "@/ark-control/room";
 
 export const CHECK_TIMEOUT_MS = 4_000;
-export const ACT_TIMEOUT_MS = 15_000;
+/** How long past an act's `notAfter` its answer is still waited for (a put begun just before it, then its sync). */
+export const ACT_ANSWER_GRACE_MS = 6_000;
+/** The longest any act is waited for, whatever its `notAfter` says. */
+export const MAX_ACT_WAIT_MS = 30_000;
 /** engine-live's limit (live-intents §2.2): a bigger body is never sent. */
 export const MAX_BODY_BYTES = 8 * 1024;
 
@@ -42,7 +48,8 @@ export type EngineClientOptions = {
     keyId?: string;
     voyage?: string;
     checkTimeoutMs?: number;
-    actTimeoutMs?: number;
+    /** Overrides `ACT_ANSWER_GRACE_MS` (tests). */
+    actGraceMs?: number;
     fetch?: typeof fetch;
     /** Unix ms (the `X-Ark-Ts` source). */
     now?: () => number;
@@ -117,15 +124,21 @@ export class HttpEngine implements EngineClient {
     }
 
     hunt(request: HuntRequest): Promise<{ok: true; act: HuntAct} | EngineRefusal> {
-        return this.post("/v1/hunt", request, this.o.actTimeoutMs ?? ACT_TIMEOUT_MS, readHunt);
+        return this.post("/v1/hunt", request, this.actWait(request), readHunt);
     }
 
     bond(request: BondRequest): Promise<BondAnswer> {
-        return this.post("/v1/bond", request, this.o.actTimeoutMs ?? ACT_TIMEOUT_MS, readBond);
+        return this.post("/v1/bond", request, this.actWait(request), readBond);
     }
 
     move(request: MoveRequest): Promise<{ok: true; act: MoveAct} | EngineRefusal> {
-        return this.post("/v1/move", request, this.o.actTimeoutMs ?? ACT_TIMEOUT_MS, readMove);
+        return this.post("/v1/move", request, this.actWait(request), readMove);
+    }
+
+    /** An act's wait: the time left to its `notAfter` (the room's deadline when it has none), plus the grace. */
+    actWait(request: {notAfter?: number}): number {
+        const left = isNum(request.notAfter) ? request.notAfter - this.now() : ENGINE_DEADLINE_MS;
+        return Math.min(Math.max(left, 0) + (this.o.actGraceMs ?? ACT_ANSWER_GRACE_MS), MAX_ACT_WAIT_MS);
     }
 
     /** GET /health (unauthenticated, live-intents §3.2): whether engine-live says it can decide now. */

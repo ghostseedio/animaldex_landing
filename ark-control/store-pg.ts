@@ -89,8 +89,9 @@ export function readStart(r: unknown, log?: (line: string) => void): StartResult
     if (!r.ok) {
         const reason = str(r.reason);
         if (reason && (CONTROL_DENIED_REASONS as readonly string[]).includes(reason)) return {ok: false, reason: reason as ControlDeniedReason};
+        // Decision 541: 'off' is the only access answer, so a reason the wire does not carry (a stale M1's) is sent as 'off'.
         log?.(`start refused with a reason the wire does not know: ${String(reason).slice(0, 40)}`);
-        return {ok: false, reason: "not_now"};
+        return {ok: false, reason: "off"};
     }
     const a = r.animal;
     const q = r.quota;

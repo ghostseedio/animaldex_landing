@@ -48,11 +48,12 @@ test("store-pg: M1's start, heartbeat and end, with their parameters in order an
     assert.deepEqual(store.counters, {starts: 1, heartbeats: 1, ends: 1, failures: 0});
 });
 
-test("store-pg: a start's refusals pass through; an unknown reason is not_now; a wrong shape or a failed call throws (the room refuses `store`)", async () => {
+test("store-pg: a start's refusals pass through; an unknown reason is 'off' (decision 541); a wrong shape or a failed call throws (the room refuses `store`)", async () => {
     assert.deepEqual(readStart({ok: false, reason: "daily_limit"}), {ok: false, reason: "daily_limit"});
     assert.deepEqual(readStart({ok: false, reason: "moved"}), {ok: false, reason: "moved"});
     const lines: string[] = [];
-    assert.deepEqual(readStart({ok: false, reason: "a_new_one"}, (l) => lines.push(l)), {ok: false, reason: "not_now"});
+    assert.deepEqual(readStart({ok: false, reason: "a_new_one"}, (l) => lines.push(l)), {ok: false, reason: "off"});
+    assert.deepEqual(readStart({ok: false, reason: "canary"}), {ok: false, reason: "off"}, "no 'canary' reaches the wire");
     assert.equal(lines.length, 1);
     assert.throws(() => readStart(null));
     assert.throws(() => readStart({ok: true, animal: {...STARTED.animal, island: "mars"}, quota: STARTED.quota}));

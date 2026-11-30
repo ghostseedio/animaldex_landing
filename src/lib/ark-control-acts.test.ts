@@ -345,6 +345,32 @@ test("area: an outcome reaches a watcher near the prey but far from the hunter; 
     assert.ok(rabbit.link.all("left").some((l) => l.idx === fox.idx), "the rabbit's player (200 m round its own animal, 35 m off) knew the fox, and is told");
 });
 
+test("area: a hunter released while its strike is out: the act it reports reaches the sockets that knew it, not the island", async () => {
+    const {clock, store, engine, room} = world();
+    const fox = await control(room, store, USER_A, FOX, FOX_START);
+    const near = join(room, "high", {x: FOX_START.x, z: FOX_START.z, r: 10});
+    const elsewhere = join(room, "high", {x: 40, z: 40, r: 10});
+    tickFor(room, clock, 100);
+    assert.deepEqual(snapshotIdx(near.link).pop(), [fox.idx]);
+    engine.hang = true;
+    engine.hunted = () => ({ok: true, act: {id: ACT_ID, step: 1, at: 2, t: 2, result: "missed", preyId: null}});
+    act(room, fox.id, {act: "strike", seq: 1, target: {kind: "contact"}});
+    await settle(3);
+    room.message(fox.id, JSON.stringify({t: "release"}));
+    await settle(5);
+    assert.ok(near.link.all("left").some((l) => l.idx === fox.idx), "the near watcher is told it left");
+    engine.hang = false;
+    engine.flush();
+    await settle(10);
+    const outcome = {t: "act", act: "outcome", actId: ACT_ID, kind: "hunt", result: "missed", hunterIdx: fox.idx, at: 2};
+    assert.deepEqual(near.link.acts("outcome"), [outcome], "engine-live put it, so the sockets that knew the fox see it");
+    assert.deepEqual(fox.link.acts("outcome"), [outcome], "the fox's old socket too, without seq");
+    assert.equal(elsewhere.link.acts("outcome").length, 0, "a socket looking elsewhere never knew it");
+    // Its idx is free again once the answer is in.
+    const next = await control(room, store, USER_B, VIXEN, FOX_START);
+    assert.equal(next.idx, fox.idx);
+});
+
 test("area: the byte meter's blind sockets see only their own animal; a capped watcher rate applies to watchers only", async () => {
     const {clock, store, room} = world({watcherHz: 5});
     const watcher = join(room, "high");
