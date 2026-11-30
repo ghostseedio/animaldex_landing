@@ -223,7 +223,7 @@ const worldPos = (m: Matrix4, out: Vector3) => out.setFromMatrixPosition(m);
 export const leggedDriver: LocoDriver = {
     name: "legged",
     takes(rig, input) {
-        return input.grounded && rig.legs.length >= 2 && !rig.sitting && rig.legHeight > 0 && GAIT_CLIPS.has(input.clipNow) && !flippered(rig.slug) && !(input.clipNow === "idle" && restsOnClip(rig.slug));
+        return !input.bakedGaits && input.grounded && rig.legs.length >= 2 && !rig.sitting && rig.legHeight > 0 && GAIT_CLIPS.has(input.clipNow) && !flippered(rig.slug) && !(input.clipNow === "idle" && restsOnClip(rig.slug));
     },
     init: initState,
     base: () => "rest",

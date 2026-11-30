@@ -240,7 +240,8 @@ uniform float motionAxisL2;
  * instance the clip now (A: its frame's row, the next row, how far between,
  * and the rig's weight against the rest pose) and the clip it is leaving
  * (B: the same three, and how much of it is left). At weight 0 the mesh is
- * in its rest pose, which is the near model's: the swap never pops.
+ * in its rest pose, which is the near model's: the swap never pops. (A rig
+ * bound in another stance carries the near model's as a row: `restRow`.)
  */
 const RIG_DECLARATIONS = `
 uniform highp sampler2D arkBones;
@@ -249,6 +250,8 @@ attribute vec4 arkJoints;
 attribute vec4 arkWeights;
 attribute vec4 arkRigA;
 attribute vec4 arkRigB;
+// BIG-CATS: the row of the near model's own stance in a rig bound in another (-1: its bind is the near model's).
+uniform float arkRigRest;
 // The look chain: the neck's and the head's texture index (-1: none), their joints in the rest pose, and the
 // limits (yaw, pitch up, pitch down; radians) with the neck's share of the turn.
 uniform vec2 arkLookBones;
@@ -309,7 +312,13 @@ if (arkLook.z > 0.001 && arkLookBones.y >= 0.0) {
 }
 mat4 arkSkin = arkSkinAt(arkRigA.xyz);
 if (arkRigB.w > 0.001) arkSkin = arkSkin * (1.0 - arkRigB.w) + arkSkinAt(arkRigB.xyz) * arkRigB.w;
-arkSkin = mat4(1.0) * (1.0 - arkRigA.w) + arkSkin * arkRigA.w;
+// The rig's weight blends from the near model's stance: the bind, or the rig's own row of it (arkRigRest).
+mat4 arkRest = mat4(1.0);
+if (arkRigRest >= 0.0 && arkRigA.w < 0.999) {
+    arkRest = arkBone(arkRigRest, arkJoints.x) * arkWeights.x + arkBone(arkRigRest, arkJoints.y) * arkWeights.y
+        + arkBone(arkRigRest, arkJoints.z) * arkWeights.z + arkBone(arkRigRest, arkJoints.w) * arkWeights.w;
+}
+arkSkin = arkRest * (1.0 - arkRigA.w) + arkSkin * arkRigA.w;
 objectNormal = normalize(mat3(arkSkin) * objectNormal);
 `;
 
@@ -473,6 +482,11 @@ export type AnimalMaterialOptions = {
     lookChain?: RigLookChain | null;
     /** A rigged mesh with no look at all (`RigModel.lookOff`): the shader's turn stays off for it too. */
     lookOff?: boolean;
+    /**
+     * BIG-CATS: the bone-texture row of the near model's own stance, on a rig bound in another (`rig-clips.ts`
+     * NEAR_STANCE_CLIP): the rig's weight blends from it. Null or absent: the rig's bind is the near model's.
+     */
+    restRow?: number | null;
     /** The animal-look pass (`animal-look.ts`): the species' surface and eyes; null draws it as before. */
     look?: SpeciesLook | null;
     /** Which level this draws: the far level keeps the pass's cheapest form. */
@@ -531,6 +545,7 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
     };
     if (options.rig) {
         uniforms.arkBones = {value: options.rig};
+        uniforms.arkRigRest = {value: options.restRow ?? -1};
         if (options.pose) uniforms.arkPoseBones = {value: options.pose};
         const chain = options.lookChain ?? null;
         uniforms.arkLookBones = {value: new Vector2(chain ? chain.neck : -1, chain ? chain.head : options.lookOff ? -2 : -1)};

@@ -36,6 +36,13 @@ export const LIE_FOLD_TUCKED: Record<"fore" | "hind", readonly [number, number, 
 };
 /** The folds a rig tries, in order: the first its gate passes is its lie. */
 export const LIE_FOLDS = [LIE_FOLD, LIE_FOLD_TUCKED] as const;
+/**
+ * BIG-CATS: the thigh's angle lying down on a rig whose hip joints sit where the animal's do (the re-made big cats,
+ * marked by their shoulder-blade bones): high over a deep body, so at `LIE_FOLD`'s 75 degrees the folded hind leg hung
+ * 15% of the height over the ground (the gate allows 13%) and the tiger slept on its feet. Swung less far forward, the
+ * thigh comes down beside the belly and the paw rests on the ground.
+ */
+export const LIE_HIND_UPPER_DEEP = 55;
 /** The folded legs turned out from under the body (degrees, fore and hind), about the body's long axis at the hip. */
 export const LIE_SPLAY: [number, number] = [25, 25];
 /**
@@ -98,6 +105,8 @@ export class LiePose {
     readonly splay: number[];
     /** Whether the legs' turn out is solved and the tail laid on the ground (ARK-POSE); false: the pose as before it. */
     private readonly solved: boolean;
+    /** BIG-CATS: a rig with shoulder-blade bones (the re-made big cats) has toe bones this pose folds too. */
+    private readonly ownToes: boolean;
     readonly check: LieCheck;
 
     constructor(readonly rig: LocoRig, private readonly mesh: LieMesh, private readonly fold_: Record<"fore" | "hind", readonly [number, number, number]> = LIE_FOLD, solved = true) {
@@ -120,6 +129,7 @@ export class LiePose {
             return legs.reduce((sum, leg) => sum + leg.hip[2], 0) / Math.max(legs.length, 1);
         };
         this.fwd = z("fore") >= z("hind") ? 1 : -1;
+        this.ownToes = rig.bones.some((bone) => /_scap$/.test(bone.name));
         // Each vertex's part, by its heaviest bone: a leg (its index), the head (the neck and all it carries), the torso.
         const owner = new Map<number, Part>();
         const headRoot = rig.neck >= 0 ? rig.neck : rig.head;
@@ -156,7 +166,8 @@ export class LiePose {
         rig.bones.forEach((bone, i) => world[i].copy(bone.restWorld));
         if (t <= 0) return world;
         rig.legs.forEach((leg, li) => {
-            const fold = this.fold_[leg.end === "fore" ? "fore" : "hind"];
+            const base = this.fold_[leg.end === "fore" ? "fore" : "hind"];
+            const fold = this.ownToes && leg.end === "hind" ? ([LIE_HIND_UPPER_DEEP, base[1], base[2]] as const) : base;
             // The upper limb, the lower and the foot each to its angle, in the leg's own plane along the body (its splay kept).
             at(world[leg.upper], A);
             at(world[leg.lower], B);
@@ -167,6 +178,17 @@ export class LiePose {
             at(world[leg.foot], C);
             bonePointNow(rig, world, leg.foot, leg.contact, A);
             if (A.distanceToSquared(C) > 1e-12) this.turn(world, leg.foot, C, DOWN.subVectors(A, C), this.sagittal(fold[2]), t * t);
+            // BIG-CATS: a toe bone under the foot (the re-made big cats' rigs) lies on along the ground with the foot. Left
+            // at its standing bend it points down through the ground and holds the folded leg up (the gate's words on the
+            // first such rig: "a hind leg 15% of its height off the ground"), so the tiger slept on its feet.
+            if (this.ownToes) {
+                for (const b of rig.below[leg.foot]) {
+                    if (!/_toe$/.test(rig.bones[b].name)) continue;
+                    at(world[b], C);
+                    // (Its direction now: the bone's own long axis, +y as the rigs are exported.)
+                    this.turn(world, b, C, DOWN.set(0, 1, 0).transformDirection(world[b]), this.sagittal(fold[2]), t * t);
+                }
+            }
             // Out to its side, so the folded leg lies along the flank and the belly comes down onto the ground.
             const splay = this.splay[li];
             if (splay) {

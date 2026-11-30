@@ -62,7 +62,9 @@ import {
     type RigClip,
     type RigEntry,
     type RigIndex,
-    type RigSetIndex
+    type RigSetIndex,
+    bakedGaitRig,
+    BAKED_GAIT_CLIPS
 } from "@/ark-scene/rig-clips";
 import {gripBones} from "@/ark-scene/map/grip";
 import {finalStatus, ModelFileError, retrySeconds, worthAskingAgain} from "@/ark-scene/model-files";
@@ -1274,6 +1276,23 @@ export function paceClip(speed: number, clips: readonly RigClipData[], current?:
 }
 
 /**
+ * BIG-CATS: the ground clip for a pace on a rig that bakes its own gaits (`bakedGaitRig`), from its gaits slowest
+ * first (`BAKED_STRIDES`): the first whose own pace covers the speed within 1.35 times (1.5 while it plays), else
+ * its fastest. Each is baked at the pace it is for (the stroll half a trip's, the walk the trip's own, `walkPace`,
+ * the trot 1.2 times it, the gallop the run's), so a trip plays the walk at any pace walking goes (PACE_FLOOR to
+ * PACE_CAP of it, `behaviour-profile.ts`) and a run or a clash the gallop (2.1 times it and up); the trot shows
+ * only in between. While a clip still fades out (`fading`) it keeps the gait it is fading to: a third within a
+ * quarter of a second would cut the first off mid-blend.
+ */
+export function bakedPaceClip(speed: number, clips: readonly RigClipData[], current?: string | null, fading = false): RigClipData | null {
+    const usable = clips.filter((c) => (c.ground_speed ?? 0) > 0);
+    if (!usable.length) return null;
+    const playing = usable.find((c) => c.name === current);
+    if (fading && playing) return playing;
+    return usable.find((c) => speed <= c.ground_speed! * (c.name === current ? 1.5 : 1.35)) ?? usable[usable.length - 1];
+}
+
+/**
  * Every visible animal's gait, rigged or not: where it was drawn, how far through its step cycle (by the distance it
  * covers: a cycle, two steps, every 0.6 body lengths), and its pace (m/s, eased over about 0.3 s so a stepped path
  * reads as one pace). It picks which movers get a rig from the island view, and gives every mover without one a
@@ -1516,7 +1535,8 @@ export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
     // (Lane SIG5: a hen raking the ground back with its feet; SPECIES-ANIM-A2 kit36.)
     scratch: {clips: ["scratch", "graze"], play: "loop"},
     run: {clips: ["run", "walk"], play: "distance"},
-    stalk: {clips: ["walk"], play: "distance"},
+    // (BIG-CATS: a rig's own stalk, low and slow with the head under the shoulders, where it has one: the re-made big cats.)
+    stalk: {clips: ["stalk", "walk"], play: "distance"},
     crawl: {clips: ["walk", "slither"], play: "distance"},
     wade: {clips: ["walk", "paddle"], play: "distance"},
     carry: {clips: ["walk"], play: "distance"},
@@ -1760,6 +1780,10 @@ export type RigLiveInput = {
  */
 export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInput, row: number): {code: number; gait: GaitState | null} | null {
     if (!model.loco || !locoOn() || state.weight <= 0) return null;
+    // BIG-CATS: a rig that bakes its own gaits plays them from its rows, as the shader blends them (null here): its
+    // paws are pinned in the clip. Only while another clip fades out does the layer still blend the two.
+    const ownGaits = bakedGaitRig(model.code);
+    if (ownGaits && BAKED_GAIT_CLIPS.has(state.now.name) && (!state.from || BAKED_GAIT_CLIPS.has(state.from.name))) return null;
     const now = model.clips[state.now.name];
     const from = state.from ? model.clips[state.from.name] : undefined;
     const a: ClipRows | null = now ? clipRows(now, state.now.phase) : null;
@@ -1786,6 +1810,7 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
             airStage: input.airStage ?? null,
             tail: input.tail ?? null,
             clipBake: clipBakeOf(model.code, now),
+            bakedGaits: ownGaits,
             canopy: input.canopy ?? null
         },
         a,

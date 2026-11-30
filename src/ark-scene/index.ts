@@ -101,9 +101,9 @@ import {ModelLibrary, type SpeciesModel} from "@/ark-scene/models";
 import {skipEmptyDraws} from "@/ark-scene/runtime/empty-draws";
 import {microSpecies, nightLight, surfacePoint, viewFrom, type MicroSpecies, type SurfacePoint} from "@/ark-scene/micro";
 import {buildMicroScene} from "@/ark-scene/micro-scene";
-import {climbClipName, rigBasesFrom, rigSetVersion} from "@/ark-scene/rig-clips";
+import {BAKED_STRIDES, NEAR_STANCE_CLIP, bakedGaitRig, climbClipName, ownPowerAct, rigBasesFrom, rigSetVersion} from "@/ark-scene/rig-clips";
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
-import {ASLEEP_CLIPS, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
+import {ASLEEP_CLIPS, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
 import {canopyPoint, leapTarget, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
 import {buildLayersScene, planktonClouds} from "@/ark-scene/layers-scene";
 import {waterLevelAt} from "@/ark-scene/water-level";
@@ -3548,7 +3548,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                         base: rigBasesFrom(options.modelBase, options.rigBase).find((base) => rigSetVersion(base) === 3) ?? null,
                         loaded: (slug) => {
                             const rig = rigs.get(slug);
-                            return rig ? {set: rig.set, version: rig.version, bones: rig.bones, has: (name: string) => Boolean(rig.clips[name])} : null;
+                            return rig ? {set: rig.set, version: rig.version, bones: rig.bones, has: (name: string) => Boolean(rig.clips[name]), power: ownPowerAct(rig.code, rig.clips)} : null;
                         },
                         request: (slug) => rigs.request(slug, true),
                         flight: (slug) => Boolean(rigs.get(slug)?.flight),
@@ -6355,8 +6355,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // The ground clip whose own pace fits how fast it goes (a walk, a run, a hop for a hopping bird).
             // (ARK-ANIM: a sitting hopper's `bound` too, through its `drop` onto its fore feet: 36 rigs, the rabbits, hares,
             // wallabies and jerboas, have no other way to go and slid along on their idle.)
-            const gaits = ["walk", "trot", "run", "hop", "slither", "bound"].map((name) => clip(name)).filter((c): c is RigClipData => Boolean(c));
-            const pick = paceClip(speed, gaits, state.now.name);
+            // (BIG-CATS: a rig that bakes its own gaits picks among them by its own rule, a walk at a trip's pace.)
+            const ownStrides = bakedGaitRig(rig.code);
+            const gaits = (ownStrides ? BAKED_STRIDES : ["walk", "trot", "run", "hop", "slither", "bound"]).map((name) => clip(name)).filter((c): c is RigClipData => Boolean(c));
+            const pick = ownStrides ? bakedPaceClip(speed, gaits, state.now.name, Boolean(state.from)) : paceClip(speed, gaits, state.now.name);
             if (moving(pick)) {
                 want = pick.name;
                 mode = "distance";
@@ -6505,7 +6507,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const playing = rig.clips[want];
         if (!playing) return null;
         // Each animal's loops start at its own point (no herd stepping in time); a one-shot from its start.
-        rigSwitch(state, want, mode === "sync" ? sync : playing.loop ? entry.phase : 0);
+        // (BIG-CATS: from one baked gait into another, on at the point of the stride it is in: each starts its cycle as
+        // the same hind paw lands, so the paws carry on instead of jumping to the animal's own starting point.)
+        const strideOn = mode === "distance" && bakedGaitRig(rig.code) && BAKED_STRIDES.includes(want) && BAKED_STRIDES.includes(state.now.name) && state.weight > 0;
+        rigSwitch(state, want, mode === "sync" ? sync : strideOn ? state.now.phase : playing.loop ? entry.phase : 0);
         // By distance, up to 3.5 times the clip's own pace (a flee is capped at the gait's 2.5: the feet never slide).
         // ARK-ANIM (decision 447, the owner's blue-tongued skink "too shaky"): never more than GAIT_HZ_MAX cycles a second.
         // A short-legged clip played by the distance covered ran its legs at 20-30 cycles a second (the skink's 0.12 s
@@ -6544,6 +6549,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 pose: rig.loco?.live.texture ?? null,
                 lookChain: rig.look,
                 lookOff: rig.lookOff,
+                // BIG-CATS: a rig bound in a neutral stand blends in from the near model's own stance, a row of its own.
+                restRow: bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? null) : null,
                 level: "near",
                 look: speciesLook(model.slug, model.behaviour?.plan, model.facing, model.near?.geometry ?? rig.geometry),
                 bodyMotion: l2BodyUniforms(model.slug, model.behaviour),

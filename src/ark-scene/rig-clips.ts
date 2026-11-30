@@ -151,6 +151,63 @@ export const RIG_CLIPS_HELD: Readonly<Record<string, ReadonlySet<string>>> = {
  */
 export const QUADRUPED_LYING_HELD: ReadonlySet<string> = new Set(["lie_down", "lie", "sleep", "sleep_curl", "sleep_side", "side_down", "side_up", "get_up", "get_up_fast"]);
 
+/**
+ * BIG-CATS (the owner, 2026-11-29: the tiger and lion animations "need to be 1000x better and way more realistic"): a
+ * rig whose `code` starts "bigcat" is made by the big-cat gait solver (app repo `scripts/talking-models/rig/bigcats/`):
+ * shoulder blades, toes, a spine and a tail chain, muscle helper bones, and a walk, trot, gallop and idle baked with
+ * the paws pinned to the ground. Its gaits play straight from its rows (`BAKED_GAIT_CLIPS`): the locomotion layer's
+ * legged driver knows three bones a leg and would drive only those, leaving the blades and toes behind.
+ */
+export function bakedGaitRig(code: unknown): boolean {
+    return typeof code === "string" && code.startsWith("bigcat");
+}
+/** The clips such a rig plays from its own rows, on the GPU, with no driver and no foot planting. */
+export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", "walk", "trot", "run", "stalk"]);
+/**
+ * The gaits such a rig travels in, slowest first (`rig-player.ts` bakedPaceClip). Its `walk` and `run` are baked at
+ * the species' own paces in the scene's table (`behaviours.json` walkPace and runPace, which stay as they are), its
+ * `trot` between them. `stroll` is the same walk at a shorter stride and a slower beat, for a pace well under a
+ * trip's: a baked clip cannot change its stride, so the rig carries both. (Coordinator 70, 2026-11-30: real tigers
+ * walk on ordinary trips, so a trip plays a walk and the trot only when it hurries.)
+ */
+export const BAKED_STRIDES: readonly string[] = ["stroll", "walk", "trot", "run"];
+/**
+ * Such a rig is bound in a neutral stand, not in the stance its near model was made in, and carries that stance as a
+ * one-frame clip. The rig's weight blends from it (`animal-material.ts` arkRigRest), so the near model hands over to
+ * the rig, and back, without a jump.
+ */
+export const NEAR_STANCE_CLIP = "near";
+
+/** A Power act on a rig: the clip that plays first, how long it runs (s), and the loop it ends in (null: it loops itself). */
+export type RigPowerAct = {main: string; seconds: number; hold: string | null};
+const OWN_POWER_ACTS = new WeakMap<object, RigPowerAct | null>();
+/**
+ * BIG-CATS: the Power act such a rig carries among its own clips. The Power clips ride on the v3 rigs they were made
+ * on (`power-clips.ts`); a re-made rig has other bones, so its species' Power clips are made again on it and baked
+ * into its own file, under the Power clips' names and keys (lane POWERCLIPS-SHIP's FORMAT.md 4b: `power_crouch`,
+ * `ends` "crouched", then the loop whose `base` is that, `power_crouched`; a way back, `starts`, is not the act).
+ * Null: it carries none (the list's clips, or the coded act).
+ */
+export function ownPowerAct(code: unknown, clips: Record<string, {loop?: boolean; seconds?: number; base?: string; starts?: string; ends?: string} | undefined>): RigPowerAct | null {
+    if (!bakedGaitRig(code)) return null;
+    const known = OWN_POWER_ACTS.get(clips);
+    if (known !== undefined) return known;
+    const names = Object.keys(clips).filter((name) => name.startsWith("power_") && clips[name]);
+    // The act: the one that leads into a held pose; else a loop that is nobody's held pose (a stand, a display).
+    const lead = names.find((name) => !clips[name]!.loop && typeof clips[name]!.ends === "string" && !clips[name]!.starts);
+    const main = lead ?? names.find((name) => clips[name]!.loop && !clips[name]!.base && !clips[name]!.starts);
+    const hold = lead ? (names.find((name) => clips[name]!.loop && clips[name]!.base === clips[lead]!.ends) ?? null) : null;
+    const act = main ? {main, seconds: clips[main]!.seconds ?? 0, hold} : null;
+    OWN_POWER_ACTS.set(clips, act);
+    return act;
+}
+/**
+ * The species whose big-cat rigs may play lying clips of their own (coordinator decision, 2026-11-30): only these five,
+ * only on a "bigcat" rig, and only clips that passed the picture check before the rig was published. Every other
+ * four-legged rig stays held (`QUADRUPED_LYING_HELD`).
+ */
+export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "indochinese-tiger", "sumatran-tiger", "malayan-tiger", "african-lion"]);
+
 /** Whether a rig set and a species' entry both approve flight (contract 3.1, rule 4). */
 export function flightApproved(manifest: RigManifest | null | undefined, slug: string): boolean {
     return manifest?.flight === true && manifest.species?.[slug]?.flight_approved === true;
@@ -166,7 +223,9 @@ export function rigClip(manifest: RigManifest | null | undefined, slug: string, 
     // A pilot rig (`code` "pilot…", rig-pilot/: a neutral rest pose and hand-authored lying clips) is not held.
     const pilot = typeof entry.code === "string" && entry.code.startsWith("pilot");
     if (!pilot && RIG_CLIPS_HELD[slug]?.has(clip)) return null;
-    if (!pilot && entry.plan === "quadruped" && QUADRUPED_LYING_HELD.has(clip)) return null;
+    // (BIG-CATS: the five big cats' re-made rigs lie down in clips of their own, see `OWN_LYING_SPECIES`.)
+    const ownLying = bakedGaitRig(entry.code) && OWN_LYING_SPECIES.has(slug);
+    if (!pilot && !ownLying && entry.plan === "quadruped" && QUADRUPED_LYING_HELD.has(clip)) return null;
     const found = entry.clips[clip];
     if (!found || typeof found !== "object") return null;
     if (found.pass !== true) return null;
@@ -204,6 +263,13 @@ export function rigPlayable(manifest: RigManifest | null | undefined, slug: stri
 export const ARK_RIG_VERSION = "v3";   // v3 (MA2): the birds re-rigged (rig code v7: bills and skulls on the head bone, folding wings); every other species' file as v2
 /** The set every species falls back to: v1 is never overwritten or removed (contract section 6). */
 export const ARK_RIG_FALLBACK = "v1";
+/**
+ * BIG-CATS: a set read before the release's own, for the few species re-made since (`publish_rig.py --version v5`,
+ * the five big cats). It lists only those; every other species reads `ARK_RIG_VERSION` as before, and so does every
+ * species while this set is not up (its manifest missing). A build that does not know this set never reads it, so
+ * it keeps today's rigs: the new files need this build's `bakedGaitRig` handling.
+ */
+export const ARK_RIG_OVERLAY = "v5";
 
 /**
  * The rig folder for a model folder: `…/talking-models/v1/ark` →
@@ -224,9 +290,11 @@ export function rigBaseFrom(modelBase: string, version: string = ARK_RIG_VERSION
 export function rigBasesFrom(modelBase: string, first?: string | null): string[] {
     if (first === null) return [];
     const main = first === undefined ? rigBaseFrom(modelBase) : first.replace(/\/+$/, "");
+    // (The overlay set goes with the release's own set only: a page that names its folder reads that one.)
+    const overlay = first === undefined ? rigBaseFrom(modelBase, ARK_RIG_OVERLAY) : null;
     const fallback = rigBaseFrom(modelBase, ARK_RIG_FALLBACK);
     const out: string[] = [];
-    for (const base of [main, fallback]) if (base && !out.includes(base)) out.push(base);
+    for (const base of [overlay, main, fallback]) if (base && !out.includes(base)) out.push(base);
     return out;
 }
 
