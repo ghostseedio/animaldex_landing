@@ -69,7 +69,7 @@ const SERVER_MESSAGES: TextToClient[] = [
     ...HUNT_RESULTS.map((result): TextToClient => ({t: "act", act: "outcome", seq: 5, actId: ACT, kind: "hunt", result, hunterIdx: 3, preyIdx: 4, preyId: UUID_B, at: 491.86})),
     {t: "act", act: "outcome", actId: ACT, kind: "hunt", result: "missed", hunterIdx: 3, at: 491.86},
     {t: "act", act: "outcome", actId: ACT, kind: "bond", result: "bond", hunterIdx: 3, preyId: UUID_B, at: 492, decidesAt: 492},
-    {t: "act", act: "outcome", seq: 9, actId: ACT, kind: "move", result: "made", hunterIdx: 3, at: 491.9, move: "food_cache"},
+    {t: "act", act: "outcome", seq: 9, actId: ACT, kind: "move", result: "made", hunterIdx: 3, at: 491.9},
     ...VOID_REASONS.map((reason): TextToClient => ({t: "act", act: "void", actId: ACT, reason})),
     ...REFUSAL_CODES.map((code): TextToClient => ({t: "act", act: "refusal", seq: 6, code})),
     {t: "act", act: "court", offerId: UUID_A, fromIdx: 3, expiresIn: 30},
@@ -130,7 +130,7 @@ test("protocol v2: every field is checked, unknown fields dropped, a wrong one r
     for (const bad of [
         {t: "act", act: "outcome", actId: ACT, kind: "hunt", result: "made", hunterIdx: 1, at: 1},
         {t: "act", act: "outcome", actId: ACT, kind: "bond", result: "caught", hunterIdx: 1, at: 1},
-        {t: "act", act: "outcome", actId: ACT, kind: "move", result: "made", hunterIdx: 1, at: 1, move: "dance"},
+        {t: "act", act: "outcome", actId: ACT, kind: "move", result: "bond", hunterIdx: 1, at: 1},
         {t: "act", act: "outcome", actId: ACT, kind: "hunt", result: "caught", hunterIdx: 70000, at: 1},
         {t: "act", act: "refusal", seq: 1, code: "protected"},
         {t: "act", act: "court", offerId: UUID_A, fromIdx: 1, expiresIn: -1},
@@ -138,6 +138,8 @@ test("protocol v2: every field is checked, unknown fields dropped, a wrong one r
         {t: "joined", idx: 1, animalId: UUID_A, slug: "red-fox", island: "wild", label: "Voyager"},
         {t: "welcome", proto: 2, island: "wild", epochBase: 0, unit: 0, rate: 10, aoi: 32, tier: "high"}
     ]) assert.equal(parseServerText(JSON.stringify(bad)), null, JSON.stringify(bad));
+    // A move outcome names no move (the contract's shape): watchers learn which from the tick's `signature` event.
+    assert.deepEqual(parseServerText(JSON.stringify({t: "act", act: "outcome", actId: ACT, kind: "move", result: "made", hunterIdx: 1, at: 1, move: "display"})), {t: "act", act: "outcome", actId: ACT, kind: "move", result: "made", hunterIdx: 1, at: 1});
     // Too long, not JSON, not an object, no `t`.
     assert.equal(parseClientText(JSON.stringify({t: "control", ticket: "x".repeat(2100), start: START})), null);
     for (const text of ["", "{", "[]", "null", "42", '"hello"', '{"proto":2}', '{"t":7}']) {

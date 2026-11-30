@@ -723,7 +723,7 @@ export class Room {
             (answer) => {
                 if (!answer.ok) return;
                 const act = answer.act;
-                this.sendOutcome(s, m.seq, {t: "act", act: "outcome", actId: act.id, kind: "move", result: "made", hunterIdx: s.idx, at: act.at, move: act.move});
+                this.sendOutcome(s, m.seq, {t: "act", act: "outcome", actId: act.id, kind: "move", result: "made", hunterIdx: s.idx, at: act.at});
             }
         );
     }

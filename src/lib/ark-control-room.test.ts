@@ -519,7 +519,7 @@ test("acts: engine moves come back as outcomes; narration is relayed to the othe
     const idx = fox.link.last("control-ok")!.idx;
     act(room, fox.id, {act: "move", seq: 1, move: "food_cache"});
     await settle(5);
-    assert.deepEqual(watcher.acts("outcome")[0], {t: "act", act: "outcome", actId: ACT_ID, kind: "move", result: "made", hunterIdx: idx, at: 491.9, move: "food_cache"});
+    assert.deepEqual(watcher.acts("outcome")[0], {t: "act", act: "outcome", actId: ACT_ID, kind: "move", result: "made", hunterIdx: idx, at: 491.9});
     act(room, fox.id, {act: "narrate", seq: 2, recipe: "groom"});
     act(room, fox.id, {act: "narrate", seq: 3, recipe: "dig"});
     await settle(3);
