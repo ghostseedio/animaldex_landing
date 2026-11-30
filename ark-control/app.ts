@@ -306,7 +306,10 @@ export class ControlApp {
                 controllers: ctl.length,
                 watchers: wat.length,
                 controllerBytesOut: ctl.reduce((s, c) => s + c.out, 0),
-                watcherBytesOut: wat.reduce((s, c) => s + c.out, 0)
+                watcherBytesOut: wat.reduce((s, c) => s + c.out, 0),
+                // Why poses were corrected (reason:species:mode change), the 20 commonest: what an operator asks when
+                // players say their animal jumps back. A species and a reason, never who.
+                corrections_by_reason: topCounts(room.correctionReasons, 20)
             };
         }
         return {
@@ -373,4 +376,13 @@ export class ControlApp {
         await Promise.all(Array.from(this.o.rooms.values(), (room) => room.shutdown()));
         this.o.meter.save();
     }
+}
+
+/** The `n` largest counts, largest first. */
+export function topCounts(counts: Record<string, number>, n: number): Record<string, number> {
+    return Object.fromEntries(
+        Object.entries(counts)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, n)
+    );
 }

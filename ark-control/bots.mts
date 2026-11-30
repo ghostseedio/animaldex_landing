@@ -231,7 +231,7 @@ async function watcher(i: number, c: Counter, stopAt: number): Promise<void> {
     });
 }
 
-type RoomStats = {bytesOut: number; corrections: number; accepted: number; posesIn: number; tickMs: number; ticks: number; controllers: number; watchers: number; controllerBytesOut: number; watcherBytesOut: number};
+type RoomStats = {bytesOut: number; corrections: number; accepted: number; posesIn: number; tickMs: number; ticks: number; controllers: number; watchers: number; controllerBytesOut: number; watcherBytesOut: number; corrections_by_reason?: Record<string, number>};
 type Stats = {
     at: number;
     cpu_user_ms: number;
@@ -344,7 +344,9 @@ async function main(): Promise<void> {
         mean_entities_per_watcher_snapshot: round(watch.entities / Math.max(watch.snapshots, 1)),
         poses_in: r1.posesIn - r0.posesIn,
         poses_accepted: r1.accepted - r0.accepted,
-        corrections: r1.corrections - r0.corrections
+        corrections: r1.corrections - r0.corrections,
+        // (Over the whole run, the ramp included: reason:species:mode change.)
+        corrections_by_reason: r1.corrections_by_reason ?? {}
     };
     console.log(JSON.stringify(report, null, 2));
     if (OUT) writeFileSync(OUT, JSON.stringify({report, samples, warmS: warm / 1000}, null, 1));

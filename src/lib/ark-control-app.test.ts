@@ -3,7 +3,7 @@ import {spawn} from "node:child_process";
 import {randomBytes} from "node:crypto";
 import {request} from "node:http";
 import test from "node:test";
-import {ControlApp, type AppOptions} from "../../ark-control/app";
+import {ControlApp, topCounts, type AppOptions} from "../../ark-control/app";
 import {Gate} from "../../ark-control/ws";
 import {EgressMeter} from "../../ark-control/meter";
 import {homeRadius, Room} from "@/ark-control/room";
@@ -271,6 +271,7 @@ test("http: /health has the stamp and no counts; /stats only with its token; /de
         const stats = await get("/stats", {authorization: "Bearer stats-token"});
         assert.equal(stats.status, 200);
         for (const key of ["cpu_user_ms", "rss_mb", "sockets", "rooms", "tick", "meter", "refusals"]) assert.ok(key in stats.body, key);
+        assert.deepEqual((stats.body.rooms as Record<string, {corrections_by_reason: unknown}>).wild.corrections_by_reason, {}, "why poses were corrected, by reason");
         assert.equal((await get(`/dev/ticket?user=${uuid(1)}&animal=${uuid(2)}`)).status, 404);
         assert.equal((await fetch(`http://127.0.0.1:${port}/health`, {method: "POST"})).status, 405);
     } finally {
@@ -313,4 +314,13 @@ test("fail closed: the server itself refuses to start without its database confi
     assert.equal(noDb.code, 1);
     assert.match(noDb.out, /ARK_CONTROL_DATABASE_URL is required .*no memory fallback/);
     assert.ok(!noDb.out.includes(TEST_KEY), "the key is never printed");
+});
+
+test("stats: corrections by reason keep the commonest, largest first", () => {
+    const counts: Record<string, number> = {};
+    for (let i = 0; i < 30; i++) counts[`speed:fox-${i}:ground>ground`] = i;
+    const top = topCounts(counts, 20);
+    assert.equal(Object.keys(top).length, 20);
+    assert.deepEqual(Object.values(top).slice(0, 3), [29, 28, 27]);
+    assert.deepEqual(topCounts({}, 20), {});
 });
