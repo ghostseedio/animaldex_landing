@@ -83,6 +83,8 @@ export const BUG_DENSITY: Record<BugSurface, {per: Partial<Record<BugKind, numbe
 export const BUG_CELL = 0.5;
 /** Nothing is drawn while the camera is further than this (m) from what it looks at. */
 export const SHOW_WITHIN = 7;
+/** The patch's soft edge (`?bugedge=off`: the old hard edge, for comparing). */
+const softEdge = typeof location === "undefined" || new URLSearchParams(location.search).get("bugedge") !== "off";
 
 /**
  * Per tier: the share of each surface's density, how far round the point looked at the layer reaches (m), and the
@@ -675,6 +677,8 @@ export class BugGround {
         const {caps} = BUG_TIERS[this.tier];
         const radius = this.currentRadius;
         const reach2 = (radius / BUG_CELL + 0.5) ** 2;
+        const midX = (cx + 0.5) * BUG_CELL;
+        const midZ = (cz + 0.5) * BUG_CELL;
         const counts: Record<BugKind, number> = {blade: 0, grit: 0, moss: 0, twig: 0, leaf: 0, rosette: 0, shell: 0};
         // Nearest cells first, so a cap trims the far edge, never the middle.
         for (const [x, z] of this.wanted) {
@@ -684,11 +688,24 @@ export class BugGround {
             for (const item of items) {
                 const n = counts[item.kind];
                 if (n >= caps[item.kind]) continue;
+                // A soft edge (owner 11-30: "animals just render a small patch of grass near them, looks weird"): the
+                // blades and bits shorten and thin out over the patch's outer half, the edge ragged (each item's own
+                // jitter), so the patch melts into the ground's painted grass instead of ending in a ring of full-height
+                // blades. `?bugedge=off`: the hard edge, as before.
+                let k = 1;
+                if (softEdge) {
+                    const jitter = (Math.abs(Math.sin(item.x * 12.9898 + item.z * 78.233) * 43758.5453) % 1) - 0.5;
+                    const d = Math.hypot(item.x - midX, item.z - midZ) / radius + jitter * 0.3;
+                    const t = Math.min(Math.max((d - 0.35) / 0.6, 0), 1);
+                    k = 1 - t * t * (3 - 2 * t);
+                    if (k < 0.08) continue;
+                }
                 const mesh = this.meshes.get(item.kind)!;
                 this.rotation.setFromAxisAngle(this.axis.set(0, 1, 0), item.yaw);
                 this.lean.setFromAxisAngle(this.axis.set(1, 0, 0), item.lean);
                 this.rotation.multiply(this.lean);
-                this.matrix.compose(this.position.set(item.x, item.y, item.z), this.rotation, this.size.set(item.sx, item.sy, item.sz));
+                const thin = 0.55 + 0.45 * k;
+                this.matrix.compose(this.position.set(item.x, item.y, item.z), this.rotation, this.size.set(item.sx * thin, item.sy * k, item.sz * thin));
                 mesh.setMatrixAt(n, this.matrix);
                 mesh.setColorAt(n, this.palette[item.kind][item.colour] ?? this.colour.set(0xffffff));
                 counts[item.kind] = n + 1;
