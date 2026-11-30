@@ -732,6 +732,29 @@ async function mountScenes(el: HTMLElement) {
             });
             view(at.x, at.z, 11, 0.8, 1.15, 0.6);
             return {note: "24 grazers (12 red deer, 6 goats, 6 zebras) within 9 m, the camera 11 m off", watch: all};
+        },
+        /**
+         * BIG-CATS perf: the course cast (`?cast=`, one animal an entry) going round one spot in rings, every other one
+         * at a trot's pace, all within the rig distance: what a rig's own gaits cost against the legged driver's.
+         */
+        catcrowd: () => {
+            const at = site("grassland", -6, 8);
+            const all = COURSE_CAST.map((_, i) => ids[`c${i}`][0]);
+            const t0 = nowS();
+            all.forEach((id, i) => {
+                const r = 3 + 1.2 * i;
+                pinPose(id, (epoch: number) => {
+                    const len = Math.max(handle.locate(id)?.length ?? 1, 0.05);
+                    const a = i * 1.1 + ((epoch - t0) * (i % 2 ? 1.3 : 0.5) * len) / r;
+                    const x = at.x + Math.cos(a) * r;
+                    const z = at.z + Math.sin(a) * r;
+                    const yaw = Math.atan2(-Math.sin(a), Math.cos(a));
+                    courseYaw.set(id, yaw);
+                    return {x, z, y: ground(x, z), yaw, moving: true, aloft: false, doing: "wander", beat: "walk", nx: 0, ny: 1, nz: 0};
+                });
+            });
+            view(at.x, at.z, 9 + 1.4 * all.length, 0.8, 1.1, 0.6);
+            return {note: `${all.length} course animals walking and trotting in rings`, watch: all};
         }
     };
 

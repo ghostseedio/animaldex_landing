@@ -336,11 +336,14 @@ if (flag("island")) {
 
 const perf = [];
 if (flag("perf")) {
+    // `--perf-scene <name>` (BIG-CATS: `catcrowd` with `--query cast=...`): that scene with its rigs on only, the desktop
+    // pinned to the medium tier and the phone proxy to low; two runs with different `--set` folders are the before and after.
+    const perfScene = arg("perf-scene", "crowd");
     for (const device of ["desktop", "phone"]) {
-        for (const rigs of [true, false]) {
-            const {context, page} = await open(device, rigs ? query : "norig=1");
+        for (const rigs of perfScene === "crowd" ? [true, false] : [true]) {
+            const {context, page} = await open(device, perfScene === "crowd" ? (rigs ? query : "norig=1") : `${query}&quality=${device === "phone" ? "low" : "medium"}`);
             await page.evaluate(() => window.__arkRig.prepare());
-            await page.evaluate(() => window.__arkRig.setup("crowd"));
+            await page.evaluate((name) => window.__arkRig.setup(name), perfScene);
             await page.waitForTimeout(4000);
             const m = await page.evaluate(() => window.__arkRig.measure(8000));
             perf.push({device, rigs, ...m});
