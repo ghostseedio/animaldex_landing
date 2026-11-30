@@ -1,0 +1,239 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {ControlNet, RETRY_MAX_MS, RETRY_MIN_MS, type SocketLike, type Timers, type VisibilityLike} from "@/ark-scene/control/net";
+import {ControlWorld} from "@/ark-scene/control/mover";
+import {LiveDriver, PlayerControl, type ControlEvent} from "@/ark-scene/control/index";
+import {homeRadius, Room} from "@/ark-control/room";
+import {MemoryStore} from "@/ark-control/memory-store";
+import {NO_INPUT} from "@/ark-control/movement";
+import {decodeBinary, encodePose} from "@/ark-control/protocol";
+import type {AnimalFacts} from "@/ark-control/rules";
+import type {Abilities} from "@/ark-control/species";
+import {ACT_ID, ANIMAL_FOX, ANIMAL_PREY, FakeClock, FakeEngine, FakeLink, GridTerrain, settle, TEST_KEY, USER_A, USER_B} from "@/lib/ark-control-fixtures";
+
+// The page's socket against the real room (`src/ark-control/room.ts`, the server's): what it sends is what the room
+// takes, and what the room answers is what it shows.
+
+const homeOf = (facts: AnimalFacts, a: Abilities) => ({x: -10, z: -30, r: homeRadius(a)});
+
+class FakeTimers implements Timers {
+    private next = 1;
+    readonly due = new Map<number, {at: number; fn: () => void; every?: number}>();
+    constructor(private readonly clock: FakeClock) {}
+    setTimeout(fn: () => void, ms: number) {
+        const id = this.next++;
+        this.due.set(id, {at: this.clock.ms + ms, fn});
+        return id;
+    }
+    clearTimeout(h: unknown) {
+        this.due.delete(h as number);
+    }
+    setInterval(fn: () => void, ms: number) {
+        const id = this.next++;
+        this.due.set(id, {at: this.clock.ms + ms, fn, every: ms});
+        return id;
+    }
+    clearInterval(h: unknown) {
+        this.due.delete(h as number);
+    }
+    /** Runs everything due now. */
+    run(): void {
+        for (const [id, t] of Array.from(this.due.entries())) {
+            if (t.at > this.clock.ms) continue;
+            if (t.every) t.at += t.every;
+            else this.due.delete(id);
+            t.fn();
+        }
+    }
+    waits(): number[] {
+        return Array.from(this.due.values()).filter((t) => !t.every).map((t) => t.at - this.clock.ms);
+    }
+}
+
+/** A socket wired to the room, as ws.ts would: the room's sends come back as the socket's messages. */
+class RoomSocket implements SocketLike {
+    readyState = 0;
+    binaryType = "blob";
+    onopen: ((e: unknown) => void) | null = null;
+    onmessage: ((e: {data: unknown}) => void) | null = null;
+    onclose: ((e: unknown) => void) | null = null;
+    readonly sent: Array<string | ArrayBuffer> = [];
+    id: number;
+    constructor(readonly room: Room, readonly url: string) {
+        const link = new FakeLink();
+        link.send = (data) => {
+            if (this.readyState === 1) this.onmessage?.({data});
+        };
+        link.close = () => this.close();
+        this.id = room.connect(link);
+    }
+    open(): void {
+        this.readyState = 1;
+        this.onopen?.({});
+    }
+    send(data: string | ArrayBuffer): void {
+        this.sent.push(data);
+        this.room.message(this.id, data);
+    }
+    close(): void {
+        if (this.readyState === 3) return;
+        this.readyState = 3;
+        this.room.disconnect(this.id);
+        this.onclose?.({});
+    }
+}
+
+function setup() {
+    const clock = new FakeClock();
+    const store = new MemoryStore(clock.now);
+    const engine = new FakeEngine();
+    store.addAnimal({id: ANIMAL_FOX, slug: "red-fox", zone: "grassland", area: null, island: "wild", enclosure: null, owners: [USER_A]});
+    store.addAnimal({id: ANIMAL_PREY, slug: "european-rabbit", zone: "grassland", area: null, island: "wild", enclosure: null, owners: [USER_B]});
+    const room = new Room({island: "wild", terrain: new GridTerrain(), ticketKey: TEST_KEY, store, engine, now: clock.now, epochBase: clock.ms - 5000, homeOf});
+    const timers = new FakeTimers(clock);
+    const sockets: RoomSocket[] = [];
+    const socket = (url: string) => {
+        const s = new RoomSocket(room, url);
+        sockets.push(s);
+        return s;
+    };
+    return {clock, store, engine, room, timers, sockets, socket};
+}
+
+async function until(test: () => boolean, what: string): Promise<void> {
+    const end = Date.now() + 5000;
+    while (!test()) {
+        if (Date.now() > end) throw new Error(`no ${what} within 5 s`);
+        await new Promise((resolve) => setTimeout(resolve, 2));
+    }
+    await settle(5);
+}
+
+test("net: hello with protocol 2 and the island, the room's welcome opens it; the URL carries only the island", () => {
+    const {clock, timers, sockets, socket} = setup();
+    const statuses: string[] = [];
+    const net = new ControlNet({url: "wss://example.test/live/v1/live/", island: "wild", tier: "high", client: "web", socket, timers, now: clock.now}, {onStatus: (s) => statuses.push(s)});
+    assert.equal(sockets[0].url, "wss://example.test/live/v1/live?island=wild");
+    sockets[0].open();
+    assert.deepEqual(JSON.parse(sockets[0].sent[0] as string), {t: "hello", proto: 2, island: "wild", tier: "high", client: "web"});
+    assert.equal(net.statusNow(), "open");
+    // The clock's first pings, then one every 10 s; the room answers each with a pong.
+    timers.run();
+    assert.ok(sockets[0].sent.filter((d) => typeof d !== "string").length >= 1);
+    net.dispose();
+    assert.deepEqual(statuses, ["open"]);
+});
+
+test("net: a ticket starts control; the mover's poses go to the room at 10 Hz and every watcher sees them; a cheat is corrected", async () => {
+    const {clock, store, room, timers, socket, sockets} = setup();
+    const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
+    const events: ControlEvent[] = [];
+    const minted = await store.mint(USER_A, ANIMAL_FOX, "wild", TEST_KEY);
+    assert.ok(minted.ok);
+    const driver = new LiveDriver(world, {id: ANIMAL_FOX, slug: "red-fox", zone: "grassland", area: null}, minted.ok ? minted.ticket : "", {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"}, {url: "wss://x/live/v1/live", island: "wild", tier: "high", socket, timers, now: clock.now}, {}, (e) => events.push(e));
+    // A watcher (another page) on the same room.
+    const watcher = new FakeLink();
+    const wid = room.connect(watcher);
+    room.message(wid, JSON.stringify({t: "hello", proto: 2, island: "wild", tier: "high"}));
+    sockets[0].open();
+    await until(() => events.some((e) => e.kind === "started"), "control-ok");
+    assert.equal(driver.abilities()?.slug, "red-fox");
+    const posesSent = () => sockets[0].sent.filter((d) => typeof d !== "string" && new Uint8Array(d as ArrayBuffer)[0] === 3).length;
+    for (let i = 0; i < 60; i++) {
+        clock.advance(1000 / 60);
+        driver.step({...NO_INPUT, dirZ: 1, amount: 0.6}, 1 / 60);
+    }
+    assert.ok(posesSent() >= 9 && posesSent() <= 11, `10 Hz: ${posesSent()} in a second`);
+    room.tick();
+    const snaps = watcher.binaries.map((b) => decodeBinary(b, 0.01)).filter((d) => d?.type === "snapshot");
+    assert.ok(snaps.length > 0, "the watcher sees it");
+    const seen = snaps.at(-1)!.type === "snapshot" ? (snaps.at(-1) as Extract<ReturnType<typeof decodeBinary>, {type: "snapshot"}>).snapshot.entities[0] : null;
+    assert.ok(seen && seen.z > -30 + 0.3, `where the page moved it: ${seen?.z}`);
+    // A pose the room can't accept (a 10 m jump) comes back as a correction, and the mover goes there.
+    const s = driver.net.ownSession()!;
+    assert.equal(s.animalId, ANIMAL_FOX);
+    clock.advance(100);
+    sockets[0].send(encodePose({seq: 999, t: clock.ms - (clock.ms - 5000) + 0, x: -10, y: 0.5, z: -20, yaw: 0, pitch: 0, roll: 0, mode: "ground", clip: "walk", speed: 1, flags: 0}, 0.01));
+    await settle(3);
+    const z = driver.step(NO_INPUT, 0.2)!.pose.z;
+    assert.ok(z < -25, `corrected back near where it was: ${z.toFixed(2)}`);
+    driver.stop();
+    await settle(3);
+    assert.ok(watcher.texts.some((m) => m.t === "left"), "released: the watcher is told it left");
+});
+
+test("net: a strike shows nothing until the engine's outcome; a not_now refusal then a late outcome: the outcome is shown", async () => {
+    const {clock, store, engine, room, timers, socket, sockets} = setup();
+    const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
+    const events: ControlEvent[] = [];
+    const minted = await store.mint(USER_A, ANIMAL_FOX, "wild", TEST_KEY);
+    let target = true;
+    const driver = new LiveDriver(world, {id: ANIMAL_FOX, slug: "red-fox", zone: "grassland", area: null}, minted.ok ? minted.ticket : "", {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"}, {url: "wss://x/live/v1/live", island: "wild", tier: "high", socket, timers, now: clock.now}, {strike: () => (target ? {kind: "contact"} : null)}, (e) => events.push(e));
+    sockets[0].open();
+    await until(() => events.some((e) => e.kind === "started"), "control-ok");
+    const keys = new EventTarget();
+    const pc = new PlayerControl(driver, {targets: {keys, pointer: new EventTarget(), now: clock.now}, camera: {ground: () => 0.5, water: () => null}, name: "Red Fox", touch: false, look: true, now: clock.now});
+    engine.hang = true;
+    pc.act({kind: "action", slot: "hunt"});
+    await settle(5);
+    assert.equal(engine.of("hunt").length, 1, "the strike went to engine-live");
+    assert.equal(events.filter((e) => e.kind === "outcome").length, 0, "nothing shown before the engine answers");
+    assert.equal(driver.actions().find((a) => a.slot === "hunt")!.enabled, false, "one in flight: Hunt waits");
+    for (let t = 0; t < 16_000; t += 250) {
+        clock.advance(250);
+        room.tick();
+    }
+    await settle(3);
+    const refused = events.find((e) => e.kind === "refused");
+    assert.ok(refused && refused.kind === "refused" && refused.line === "Not just now", "refused not_now at the deadline");
+    for (const e of events) pc.heard(e);
+    engine.flush();
+    await settle(5);
+    const outcome = events.find((e) => e.kind === "outcome");
+    assert.ok(outcome && outcome.kind === "outcome" && outcome.mine && outcome.act.actId === ACT_ID && outcome.act.result === "missed", "the late outcome is shown, to the actor");
+    pc.heard(outcome!);
+    assert.equal(driver.actions().find((a) => a.slot === "hunt")!.enabled, true, "settled: Hunt again");
+    target = false;
+    assert.equal(driver.actions().find((a) => a.slot === "hunt")!.enabled, false, "no prey in reach: Hunt greyed");
+    pc.stop();
+});
+
+test("net: reconnects after 1, 2, 4 … 30 s, each jittered; closes while the page is hidden and opens again when it shows", () => {
+    const {clock, timers, socket, sockets} = setup();
+    let hidden = false;
+    let onChange: (() => void) | null = null;
+    const visibility: VisibilityLike = {
+        get hidden() {
+            return hidden;
+        },
+        addEventListener: (_t, fn) => (onChange = fn),
+        removeEventListener: () => (onChange = null)
+    };
+    let r = 0;
+    const randoms = [0, 1, 0.5];
+    const net = new ControlNet({url: "wss://x/live/v1/live", island: "wild", tier: "low", socket, timers, now: clock.now, visibility, random: () => randoms[r++ % randoms.length]});
+    assert.equal(net.retryDelay(0), RETRY_MIN_MS / 2, "half the wait at the jitter's low end");
+    assert.equal(net.retryDelay(10), RETRY_MAX_MS, "never past 30 s (the jitter's high end)");
+    sockets[0].open();
+    sockets[0].close();
+    assert.equal(net.statusNow(), "closed");
+    const waits = timers.waits();
+    assert.equal(waits.length, 1);
+    assert.ok(waits[0] >= RETRY_MIN_MS / 2 && waits[0] <= RETRY_MIN_MS, `jittered: ${waits[0]}`);
+    clock.advance(waits[0]);
+    timers.run();
+    assert.equal(sockets.length, 2, "tried again");
+    sockets[1].open();
+    hidden = true;
+    onChange!();
+    assert.equal(sockets[1].readyState, 3, "closed while hidden");
+    assert.equal(net.statusNow(), "hidden");
+    clock.advance(60_000);
+    timers.run();
+    assert.equal(sockets.length, 2, "no retry while hidden");
+    hidden = false;
+    onChange!();
+    assert.equal(sockets.length, 3, "open again once shown");
+    net.dispose();
+    assert.equal(onChange, null);
+});
