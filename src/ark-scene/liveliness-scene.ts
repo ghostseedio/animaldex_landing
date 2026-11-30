@@ -918,7 +918,7 @@ export class ArkLiveliness {
             const surface = at.inWater && Math.abs(at.base - this.seaLevel) < Math.max(entry.drawnHeight * 0.6, 0.15);
             // (Only near the water's level is the ground worth sampling: a full height sample per animal per frame is not free.)
             const wading = !at.inWater && !entry.depth && at.base < this.seaLevel + 0.3 && this.options.hooks.heightAt(at.x, at.z) < this.seaLevel - 0.02;
-            this.traces.observe({id: entry.animal.id, x: at.x, y: at.base, z: at.z, yaw: at.yaw, length: entry.length, onGround: !at.afloat && !at.inWater, atSurface: surface || wading, bird: plan === "bird", distance: info.distance}, elapsed, this.environment);
+            this.traces.observe({id: entry.animal.id, x: at.x, y: at.base, z: at.z, yaw: at.yaw, length: entry.length, onGround: !at.afloat && !at.inWater, atSurface: surface || wading, bird: plan === "bird", distance: info.distance, ground: this.options.hooks.heightAt}, elapsed, this.environment);
         }
         if (this.audio.playing) {
             const mood: ArkCallMood = callMood({asleep: info.asleep, alarm: info.alarmed > 0.3, resting: info.resting || this.weather.rain > 0.5, dawnSinger: DAWN_SINGERS.has(plan), hours: info.hours});
