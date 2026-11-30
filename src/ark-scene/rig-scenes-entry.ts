@@ -640,8 +640,31 @@ async function mountScenes(el: HTMLElement) {
         ])
     );
 
+    /**
+     * PETS-RIG lean stage 8 (the cranes): one course animal's schedule flight, as `duck_flight` (standing 2 s, take-off,
+     * a 12 s flight at `?cruise=` m, default 3.2, a landing, a 5 s walk), the camera following from its side at `?camd=` m.
+     */
+    const flyScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
+        COURSE_CAST.map((c, i) => [
+            `fly_${c.slug}`,
+            () => {
+                const q = new URLSearchParams(location.search);
+                const id = ids[`c${i}`][0];
+                const at = site("grassland", 4, 2);
+                const from = {x: at.x - 9, z: at.z};
+                const to = {x: at.x + 9, z: at.z + 1};
+                const cruise = Number(q.get("cruise") ?? "3.2");
+                const walkTo = {x: to.x + 1.6, z: to.z + 0.6};
+                flight(id, from, to, nowS() + 1e6, 2, 12, cruise, walkTo);
+                track(id, Number(q.get("camd") ?? "4.2"), Number(q.get("polar") ?? "1.32"), Number(q.get("az") ?? "0.35"));
+                return {note: `${c.slug}: standing 2 s, a 12 s flight at ${cruise} m, a landing, a 5 s walk`, watch: [id], go: () => flight(id, from, to, nowS(), 2, 12, cruise, walkTo)};
+            }
+        ])
+    );
+
     const SCENES: Record<string, () => {note: string; watch: string[]; go?: () => void}> = {
         ...courseScenes,
+        ...flyScenes,
         ...clipScenes,
         ...postureScenes,
         ...lookScenes,

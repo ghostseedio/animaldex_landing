@@ -124,6 +124,14 @@ export const GAITS: Record<string, GaitSpec> = {
     hop: SPEC("hop", {duty: [0.4, 0.3], swing: 0.35, bob: -0.18, crouch: 0.12, pitch: 0.08, flex: 0, sway: 0, roll: 0, stride: 0.7}),
     biped_walk: SPEC("biped_walk", {duty: [0.66, 0.58], swing: 0.12, bob: 0.03, crouch: 0.05, sway: 0.03, roll: 0.03, bend: 0.03}),
     biped_run: SPEC("biped_run", {duty: [0.42, 0.3], swing: 0.22, bob: -0.05, crouch: 0.1, pitch: 0.03, sway: 0.02, roll: 0.02, stride: 1.1}),
+    // PETS-RIG lean stage 8 (the owner, 2026-11-30: the grey crowned crane's walking and turning "extremely bad"): the
+    // long-legged birds' deliberate walk. Duty at the slow end from Lees et al. 2016 (Sci Rep 6:28825, birds at
+    // self-selected walking, DF = 0.67 Mb^0.03: 0.68 to 0.72 from 1.5 to 10 kg); the stride and cadence from the speed
+    // (Alexander, as every gait here). The foot lifted high and placed (swing 0.3 of the hip height, the tarsus folding
+    // back under the body) and a level body (little bob, sway or roll): shaped on side views, not from a paper
+    // (docs/ark/pets REFERENCE section 9). Their run (a take-off run, a flight on foot) keeps the body low and level.
+    wade_walk: SPEC("wade_walk", {duty: [0.7, 0.58], swing: 0.3, bob: 0.012, crouch: 0.01, sway: 0.006, roll: 0.008, bend: 0}),
+    wade_run: SPEC("wade_run", {duty: [0.45, 0.32], swing: 0.25, bob: -0.035, crouch: 0.04, pitch: 0.02, sway: 0.008, roll: 0.01, stride: 1.05}),
     waddle: SPEC("waddle", {duty: [0.75, 0.66], swing: 0.07, bob: 0.02, crouch: 0.05, sway: 0.045, roll: 0.1, stride: 0.6}),
     sprawl: SPEC("sprawl", {duty: [0.72, 0.6], swing: 0.12, bob: 0.008, crouch: 0.03, bend: 0.2, sway: 0.004, roll: 0.03, stride: 0.75}),
     sprawl_run: SPEC("sprawl_run", {duty: [0.5, 0.4], swing: 0.16, bob: -0.01, crouch: 0.0, bend: 0.28, sway: 0.004, roll: 0.03, stride: 0.85}),
@@ -143,6 +151,16 @@ const BOUNDERS = /(mouse|rat\b|-rat|vole|lemming|hamster|gerbil|squirrel|chipmun
 const CATS = /(cat\b|cat$|-cat|lion|tiger|leopard|cheetah|jaguar|puma|cougar|lynx|caracal|serval|ocelot|margay|bobcat|panther)/;
 const DOGS = /(dog|wolf|fox|jackal|coyote|dingo|dhole|hyena|aardwolf|raccoon)/;
 const HOOFED = /(deer|elk|moose|caribou|reindeer|horse|zebra|donkey|ass\b|pony|antelope|gazelle|impala|springbok|kudu|eland|oryx|addax|gnu|wildebeest|buffalo|bison|cattle|cow|ox\b|yak|goat|ibex|sheep|mouflon|chamois|takin|muskox|pig|boar|hog|warthog|peccary|tapir|rhino|hippo|bongo|nyala|duiker|dik-dik|klipspringer|pronghorn|saiga|chevrotain)/;
+
+/**
+ * The long-legged birds that walk deliberately, high-stepping, and turn by stepping round (PETS-RIG lean stage 8):
+ * cranes, herons, egrets, bitterns, storks, ibises, spoonbills, flamingos, the secretarybird, seriemas, the limpkin,
+ * the shoebill and hamerkop, stilts and avocets. Birds only (a crane fly is an insect).
+ */
+const WADERS = /(^|-)(crane|heron|egret|bittern|stork|jabiru|marabou|adjutant|ibis|spoonbill|flamingo|secretarybird|seriema|limpkin|shoebill|hamerkop|stilt|avocet)($|-)/;
+export function longLegged(slug: string, plan: BodyPlan | string): boolean {
+    return (plan === "flying_bird" || plan === "walking_bird") && WADERS.test(slug);
+}
 
 /**
  * How a seal, sea lion, walrus, frog, toad, newt or salamander moves on land, by family from the stored taxonomy
@@ -188,6 +206,7 @@ export function gaitLadder(rig: Pick<LocoRig, "plan" | "slug" | "legs">): GaitLa
         if (ground === "waddle" && plan === "flightless_bird") return [["waddle", 0]];
         if (ground === "hop" && plan === "flying_bird") return [["hop", 0]];
         if (ground === "waddle") return [["waddle", 0], ["biped_run", 0.5]];
+        if (longLegged(slug, plan)) return [["wade_walk", 0], ["wade_run", 0.55]];
         return [["biped_walk", 0], ["biped_run", 0.55]];
     }
     if (legs === 6) return [["wave", 0], ["tripod", 0.03]];

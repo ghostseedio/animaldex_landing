@@ -20,7 +20,7 @@
 
 import {tailPostureLinks} from "@/ark-scene/tail-posture";
 import {Matrix4, Quaternion, Vector3} from "three";
-import {columnarLegs, G, GAITS, gaitFor, gaitLadder, headBobs, landGait, legOffset, strideFor, type GaitLadder} from "@/ark-scene/locomotion/gaits";
+import {columnarLegs, G, GAITS, gaitFor, gaitLadder, headBobs, landGait, legOffset, longLegged, strideFor, type GaitLadder} from "@/ark-scene/locomotion/gaits";
 import {restPole, solveLeg} from "@/ark-scene/locomotion/ik";
 import {newChain, newSpring, stepChain, stepSpring, type Spring, type SpringChain} from "@/ark-scene/locomotion/secondary";
 import {rotateAbout, rotateSubtree, translateSubtree} from "@/ark-scene/locomotion/skeleton";
@@ -205,6 +205,8 @@ export function sweepLimit(rig: LocoRig): number {
 
 /** A stand step's time (s): quick for small legs, about half a second for an elephant's. */
 const stepTime = (hip: number) => clamp(0.16 + 0.3 * Math.sqrt(hip), 0.14, 0.6);
+/** The most a long-legged bird's body turns for one step on the spot (radians, about 29 degrees; shaped, not measured). */
+export const WADER_STEP_TURN = 0.5;
 
 /** Predators keep their head steadiest; birds too; grazers less. */
 const STEADY = /(cat\b|cat$|-cat|lion|tiger|leopard|cheetah|jaguar|puma|cougar|lynx|caracal|serval|ocelot|bobcat|wolf|fox|dog|jackal|coyote|dingo|hyena|bear|weasel|stoat|mink|marten|otter|komodo|monitor|crocodile|alligator|caiman)/;
@@ -246,7 +248,9 @@ export function poseLegged(rig: LocoRig, drawn: LocoInput, world: Matrix4[], s: 
         const hipNow = Math.max(rig.legHeight * Math.max(drawn.scale, 1e-6), 1e-3);
         const lengthNow = Math.max(rig.length * drawn.scale, 1e-3);
         const diff = wrapHalf((drawn.yaw - s.bodyYaw) / (Math.PI * 2)) * Math.PI * 2;
-        const rate = clamp(0.4 * Math.sqrt(G / hipNow), 0.6, 9) + (3 * s.speed) / lengthNow;
+        // (A long-legged bird turns by stepping round, at most WADER_STEP_TURN a step: its body's turn is capped to that.)
+        const wader = rig.legs.length === 2 && longLegged(rig.slug, rig.plan);
+        const rate = wader ? Math.min(clamp(0.4 * Math.sqrt(G / hipNow), 0.6, 9), WADER_STEP_TURN / stepTime(hipNow)) + (3 * s.speed) / lengthNow : clamp(0.4 * Math.sqrt(G / hipNow), 0.6, 9) + (3 * s.speed) / lengthNow;
         const dtNow = clamp(drawn.dt, 0, 0.1);
         s.bodyYaw += Math.sign(diff) * Math.min(Math.abs(diff), rate * dtNow * clamp(Math.abs(diff) / 0.25, 0.3, 1));
         // Never more than 35 degrees behind: the head's looks and the reactive layer's turns are measured from the drawn
@@ -343,7 +347,9 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
         const r = tmpV2.set(leg.hip[0] - pv.x, 0, leg.hip[2] - pv.z).transformDirection(input.instance).multiplyScalar(Math.hypot(leg.hip[0] - pv.x, leg.hip[2] - pv.z) * scale);
         return {x: s.vel.x + s.turn * r.z, z: s.vel.z - s.turn * r.x};
     });
-    const legSpeed = hipVel.reduce((m, v) => Math.max(m, Math.hypot(v.x, v.z)), speed);
+    // (A long-legged bird turning on the spot is not walking: its feet step round one at a time, below.)
+    const wader = rig.legs.length === 2 && longLegged(rig.slug, rig.plan);
+    const legSpeed = wader ? speed : hipVel.reduce((m, v) => Math.max(m, Math.hypot(v.x, v.z)), speed);
     s.moving = s.moving ? legSpeed > 0.07 * hipM : legSpeed > 0.14 * hipM;
     s.froude = (speed * speed) / (G * Math.max(hipM, 1e-3));
     const gait: GaitName = s.moving ? gaitFor(s.ladder, s.froude, s.gait === "stand" ? null : s.gait) : "stand";
@@ -364,7 +370,7 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
     }
 
     // Feet.
-    const swingH = spec.swing * hipM;
+    const swingH = (wader && !s.moving ? GAITS.wade_walk.swing : spec.swing) * hipM;
     const tStep = stepTime(hipM);
     const feetOut: FootTarget[] = [];
     const freeCount = () => s.feet.filter((f) => f.free).length;
@@ -442,7 +448,11 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
                 const f = s.feet[i];
                 if (f.free || !f.planted) continue;
                 const home = nStand(rig, i, input, tmpV2);
-                const d = Math.hypot(f.at.x - home.x, f.at.z - home.z);
+                // (A long-legged bird's planted foot twisted round under the turning body steps too: its feet are
+                // nearly under its pivot, so by distance alone it turned on twisted feet. A turn of WADER_STEP_TURN
+                // counts as a step's distance.)
+                const twist = wader ? Math.abs(wrapHalf((f.yaw - input.yaw) / (Math.PI * 2)) * Math.PI * 2) : 0;
+                const d = Math.hypot(f.at.x - home.x, f.at.z - home.z) + (twist / WADER_STEP_TURN) * 0.3 * hipM;
                 // Urgent: far from under its hip, or out of the leg's reach (a short leg on a rig fitted unevenly).
                 const urgent = d > 0.45 * hipM || s.reachMiss[i] > 0.04 * hipM;
                 // Not two neighbours at once (the same pair, or the same side's next leg); urgent feet go anyway.
@@ -676,7 +686,8 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
         const align = new Quaternion().setFromUnitVectors(Y, n).slerp(new Quaternion(), flat ? 0.75 : 0.3);
         const held = f.planted && !f.free ? wrapHalf((f.yaw - input.yaw) / (Math.PI * 2)) * Math.PI * 2 : wrapHalf((f.liftYaw - input.yaw) / (Math.PI * 2)) * Math.PI * 2 * (1 - smooth(f.w));
         align.multiply(new Quaternion().setFromAxisAngle(Y, held));
-        if (!f.planted) align.multiply(new Quaternion().setFromAxisAngle(X, 0.5 * Math.sin(Math.PI * f.w)));
+        // (A long-legged bird's toes fold as the foot lifts: more tip.)
+        if (!f.planted) align.multiply(new Quaternion().setFromAxisAngle(X, (wader ? 1.1 : 0.5) * Math.sin(Math.PI * f.w)));
         // A long foot (a bird's tarsus, a hoofed leg's cannon) leans with the leg like a pendulum: its top behind the
         // sole when the foot is ahead of the hip, ahead of it when the foot trails. The knee then bends less.
         // (Only an upright foot: its ankle well above its sole. A flat foot, a duck's web, keeps the ground's turn.)
