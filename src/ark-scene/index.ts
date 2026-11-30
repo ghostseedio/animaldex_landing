@@ -1383,6 +1383,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const PLANKTON = planktonClouds();
     // Scenery modules outside this file (`scene-modules.ts`: the props lane's nests, homes and area details), built below.
     let modules: ArkSceneModule[] = [];
+    /** BURROWS: the diggers' holes by their homes, as the last lay-out placed them (`scene-modules.ts` homeBurrows). */
+    let homeBurrows: Array<{id: string; slug: string; x: number; z: number; length: number}> = [];
 
     const camera = new PerspectiveCamera(FOV, 1, 0.4, 9000);
     const controls = new OrbitControls(camera, canvas);
@@ -2807,7 +2809,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const style = sleepStyle(entry.animal.model_slug);
         const asleep = entry.state.asleep && !entry.reactive?.woke;
         const settled = Boolean(own && pose && !pose.moving && own.trip && (own.trip.doing === "sleep" || own.trip.doing === "rest" || own.trip.doing === "to_roost"));
-        const enclosed = (entry.denIn ?? 0) > 0.5 || Boolean(settled && own && goesIntoRoost(own.trip?.to.point, own.profile.roost));
+        const enclosed = (entry.denIn ?? 0) > 0.5 || Boolean(settled && own && goesIntoRoost(own.trip?.to.point, own.profile.roost, entry.animal.model_slug));
         const raised = Boolean(pose && own && pose.y > Math.max(own.ground, 0) + 0.4) || Boolean(entry.place.canopy);
         const inWater = Boolean(entry.depth && (pose ? pose.y < 0.02 && own!.ground < 0 : true)) || Boolean(entry.place.water);
         const sunny = lighting.daylight.night < 0.2 && reactiveWeather.rain < 0.3;
@@ -3794,11 +3796,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 return {x: at.x + Math.cos(k * 2.1) * 0.5, z: at.z + Math.sin(k * 2.1) * 0.5};
             });
         });
-        const mouths = next.filter((entry) => entry.layer.burrow && !entry.place.burrow && !entry.place.micro && !entry.place.canopy && !entry.place.water).map((entry) => {
-            const side = entry.length * 0.55 + 0.25;
-            return {x: entry.place.x + Math.cos(entry.place.yaw) * side, z: entry.place.z - Math.sin(entry.place.yaw) * side, size: Math.min(Math.max(entry.length * 0.35, 0.18), 0.6)};
-        });
-        layersScene.setBurrows(burrows, molehills, mouths);
+        // (BURROWS: the diggers' own holes, beside where each stands or where its tunnel comes up, are the props lane's to
+        // draw, as real holes sized to their kind: `props/burrows.ts`, through `homeBurrows`.)
+        homeBurrows = [
+            ...next.flatMap((entry) => (entry.place.burrow ? [{id: entry.animal.id, slug: entry.animal.model_slug, x: entry.place.burrow.x, z: entry.place.burrow.z, length: entry.trueLength}] : [])),
+            ...next.filter((entry) => entry.layer.burrow && !entry.place.burrow && !entry.place.micro && !entry.place.canopy && !entry.place.water).map((entry) => {
+                const side = entry.length * 0.55 + 0.25;
+                return {id: entry.animal.id, slug: entry.animal.model_slug, x: entry.place.x + Math.cos(entry.place.yaw) * side, z: entry.place.z - Math.sin(entry.place.yaw) * side, length: entry.trueLength};
+            })
+        ];
+        layersScene.setBurrows(burrows, molehills);
         // Runtime: the scenery modules (the props' homes and nests) depend on the snapshot only: not rebuilt when the same
         // one is laid out again (a tier change, the resting rotation), which cost seconds at the captures scale.
         // (BROODS: the scenery reads the roster without the broods' stand-ins, so it is not rebuilt as a brood's count changes.)
@@ -4671,7 +4678,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const trip = own?.trip;
         const at = own?.pose;
         let want = 0;
-        if (own && trip && at && scheduled(entry) && !entry.reactive?.woke && goesIntoRoost(trip.to.point, own.profile.roost)) {
+        if (own && trip && at && scheduled(entry) && !entry.reactive?.woke && goesIntoRoost(trip.to.point, own.profile.roost, entry.animal.model_slug)) {
             const settled = trip.doing === "sleep" || trip.doing === "rest" || trip.doing === "to_roost";
             if (settled && !at.moving && Math.hypot(at.x - trip.to.x, at.z - trip.to.z) < Math.max(entry.length * 2, 1.5)) want = 1;
         }
@@ -9840,7 +9847,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 const sched = entryById.get(id)?.sched;
                 if (!sched || !world || !DEN_ROOSTS.has(sched.profile.roost)) return null;
                 return {...roostOf(world, sched.profile, sched.animal), kind: sched.profile.roost};
-            }
+            },
+            homeBurrows: () => homeBurrows
         }));
         if (options.props === false) for (const sceneModule of modules) sceneModule.setEnabled(false);
         for (const sceneModule of modules) {

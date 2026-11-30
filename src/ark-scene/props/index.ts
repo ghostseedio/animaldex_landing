@@ -11,6 +11,8 @@
  * - `areas.ts`: the garden's, the farm's, the mountain's and the
  *   grassland's details; `cave.ts`: the cave (and the bats' roost when bats
  *   are aboard).
+ * - `burrows.ts`: every burrow mouth and rock den (a roost's way in, a digger's
+ *   hole by its home, a warren's holes), sized by `burrow-kinds.ts`.
  * - `effects.ts`: smoke, moths, dew, mist, blowing snow and dust.
  *
  * Weather and time come from the shared island clock (`src/lib/ark-clock.ts`)
@@ -39,8 +41,11 @@ import {buildCave, CAVE_ROOST} from "@/ark-scene/props/cave";
 import {conditionsFromArkWeather, PROPS_WEATHER_LOOKS, withOverride, type PropsConditions} from "@/ark-scene/props/conditions";
 import {buildEffects} from "@/ark-scene/props/effects";
 import {buildHomesSteps, buildWebs, type Homes} from "@/ark-scene/props/homes";
-import {PROPS_TIERS, PROPS_WEATHER, propMaterial, runSliced, type LodBatch, type LodPiece} from "@/ark-scene/props/kit";
-import {buildEntrances, entranceStyle, type DenEntrance} from "@/ark-scene/props/burrows";
+import {PROPS_TIERS, PROPS_WEATHER, runSliced, type LodBatch, type LodPiece} from "@/ark-scene/props/kit";
+import {buildEntrances, burrowMaterial, BURROW_FINE, entranceOf, type DenEntrance, type MouthSite} from "@/ark-scene/props/burrows";
+import {burrowSpecOf} from "@/ark-scene/props/burrow-kinds";
+import {groundNormal} from "@/ark-scene/sampler";
+import {GRASS_CLEAR_MAX, setBareGround, setGrassClearings} from "@/ark-scene/grass-clear";
 import {arkBody} from "@/ark-scene/stats";
 import {presenceKey, propsPresence} from "@/ark-scene/props/presence";
 
@@ -160,6 +165,9 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
             effects.setGlints(webs?.beads ?? new Float32Array(0), homes.slimeGlints);
             cave.setRoost(homes.roost);
             homes.setNestStages(arkDayNow(snapshot, Date.now(), arkDayPin));
+            // (BURROWS: the homes' own holes, a warren's and a nest burrow's, are drawn with the entrances.)
+            entrancesAt = -Infinity;
+            entrancesUntil = Math.max(entrancesUntil, Date.now() + 10_000);
             moved = true;
         });
     };
@@ -211,8 +219,9 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
     const entranceGroup = new Group();
     entranceGroup.name = "props:den-entrances";
     root.add(entranceGroup);
-    const entranceMaterial = propMaterial({doubleSide: true, texture: 2, textureScale: 1.4, textureStrength: 0.5});
-    let entrances: {batches: LodBatch[]; marks: Record<string, {x: number; y: number; z: number; facing: number}>} = {batches: [], marks: {}};
+    const entranceMaterial = burrowMaterial();
+    const entranceRock = burrowMaterial(true);
+    let entrances: ReturnType<typeof buildEntrances> = {batches: [], marks: {}, clearings: []};
     let entrancesKey = "";
     let entrancesUntil = Date.now() + 90_000;
     let entrancesAt = -Infinity;
@@ -222,23 +231,52 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
         const list: DenEntrance[] = [];
         for (const animal of snapshot.animals) {
             const roost = roostOf(animal.id);
-            if (!roost || !roost.point || !entranceStyle(roost.point, roost.kind)) continue;
-            list.push({point: roost.point, x: roost.x, y: roost.y, z: roost.z, nx: roost.nx, ny: roost.ny, nz: roost.nz, length: arkBody(animal).display, kind: roost.kind, slug: animal.model_slug});
+            // (Its body's own length, true to life: the way in is its kind's real size, `burrow-kinds.ts`.)
+            const length = arkBody(animal).metres;
+            if (!roost || !roost.point || !entranceOf(roost.point, roost.kind, animal.model_slug, length)) continue;
+            list.push({point: roost.point, x: roost.x, y: roost.y, z: roost.z, nx: roost.nx, ny: roost.ny, nz: roost.nz, length, kind: roost.kind, slug: animal.model_slug});
         }
-        const key = list.map((entrance) => `${entrance.point}:${entrance.length.toFixed(2)}`).sort().join(";");
+        // The other holes: a digger's by its home (the scene's, `homeBurrows`), a warren's, a burrow-nesting bird's (the homes').
+        const sites: MouthSite[] = [];
+        const site = (key: string, x: number, z: number, slug: string, length: number, width?: number) => {
+            const spec = burrowSpecOf(slug, length) ?? (width ? {kind: "nest", width, height: width, shape: "round" as const, spoil: 1 as const, mound: null, entrances: 1} : null);
+            if (!spec) return;
+            const normal = groundNormal(x, z);
+            sites.push({key, x, z, nx: normal.x, nz: normal.z, spec});
+        };
+        for (const home of context.homeBurrows?.() ?? []) site(`home:${home.id}`, home.x, home.z, home.slug, home.length);
+        for (const hole of homes?.burrowSites ?? []) site(hole.key, hole.x, hole.z, hole.slug, arkBody({model_slug: hole.slug}).metres, hole.width);
+        const key = [...list.map((entrance) => `${entrance.point}:${entrance.slug}:${entrance.length.toFixed(2)}`), ...sites.map((s) => `${s.key}:${s.x.toFixed(1)},${s.z.toFixed(1)}:${s.spec.kind}:${s.spec.width.toFixed(2)}`)].sort().join(";");
         if (key === entrancesKey) return;
         entrancesKey = key;
         for (const batch of entrances.batches) {
             entranceGroup.remove(batch.near);
+            if (batch.far) entranceGroup.remove(batch.far);
             batch.dispose();
         }
-        entrances = buildEntrances(list, entranceMaterial);
+        entrances = buildEntrances(list, entranceMaterial, sites, entranceRock);
+        setBareGround(enabled && bareOn ? entrances.clearings : []);
         for (const batch of entrances.batches) {
             batch.setTier(tier);
             batch.setShadows(shadows);
             batch.add(entranceGroup);
         }
         moved = true;
+    };
+    BURROW_FINE.value = tier.fine ? 1 : 0;
+    /** Development (`setBurrows`, measuring what the burrows cost): the entrances drawn or not, and their bare ground kept or not. */
+    let burrowsOn = true;
+    let bareOn = true;
+    /** No grass or fallen leaf on the bare ground of the burrows nearest the camera (`grass-clear.ts`). */
+    const clearGrass = (x: number, z: number) => {
+        const reach = tier.near * 0.7;
+        const near = entrances.clearings
+            .map((round) => ({round, d: Math.hypot(round.x - x, round.z - z)}))
+            .filter((entry) => entry.d < reach + entry.round.outer)
+            .sort((a, b) => a.d - b.d)
+            .map((entry) => entry.round);
+        // (The low tier: the three nearest burrows' rounds only, a shorter loop for every blade.)
+        setGrassClearings(enabled && bareOn ? near : [], tier.fine ? GRASS_CLEAR_MAX : 6);
     };
     const batches = (): LodBatch[] => [...(areas?.batches ?? []), ...(homes?.batches ?? []), ...entrances.batches];
     const pieces = (): LodPiece[] => [...(areas?.pieces ?? []), ...cave.pieces];
@@ -262,6 +300,7 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
         setTier: (next: QualityTier) => {
             tierName = next;
             tier = PROPS_TIERS[next];
+            BURROW_FINE.value = tier.fine ? 1 : 0;
             for (const batch of batches()) batch.setTier(tier);
             for (const piece of pieces()) piece.setTier(tier);
             effects.setTier(tier.particles);
@@ -295,6 +334,8 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
         setEnabled: (on: boolean) => {
             enabled = on;
             root.visible = on;
+            if (!on) setGrassClearings([]);
+            setBareGround(on && bareOn ? entrances.clearings : []);
             moved = true;
         },
         setReducedMotion: (reduced: boolean) => {
@@ -336,6 +377,7 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
                 const {x, y, z} = camera.position;
                 for (const batch of batches()) batch.update(x, y, z);
                 for (const piece of pieces()) piece.update(x, y, z);
+                clearGrass(x, z);
                 if (webs) webs.lines.visible = tier.fine && Math.hypot(x - chimney.x, z - chimney.z) < 400;
             }
         },
@@ -355,6 +397,14 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
             return null;
         },
         conditions: () => conditions,
+        /** Development: the burrow mouths and rock dens on or off, and their bare ground with them or by itself (to measure what each costs, `__arkPropsModule`). */
+        setBurrows: (on: boolean, bare = on) => {
+            burrowsOn = on;
+            bareOn = bare;
+            entranceGroup.visible = on;
+            setBareGround(bare && enabled ? entrances.clearings : []);
+            moved = true;
+        },
         nestSites: () => {
             const t = arkDayNow(snapshot, Date.now(), arkDayPin);
             return (homes?.nestSites ?? []).map((site) => ({...site, stage: t === null ? 1 : nestStage(site.speciesId, site.siteId, t)}));
@@ -373,6 +423,9 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
             homes?.dispose();
             for (const batch of entrances.batches) batch.dispose();
             entranceMaterial.dispose();
+            entranceRock.dispose();
+            setGrassClearings([]);
+            setBareGround([]);
             if (webs) {
                 webs.lines.geometry.dispose();
                 (webs.lines.material as {dispose: () => void}).dispose();

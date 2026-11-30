@@ -333,7 +333,7 @@ function sampleOne(s: Subject, epoch: number, world: ScheduleWorld, byId: Map<st
     // Inside scenery at rest: its middle in a trunk, a rock or a building.
     const clearance = Math.min(Math.max(s.length * 0.2, 0.1), 0.6);
     // (A den, burrow or crevice sleeper goes into it, out of sight: `index.ts` stepDen.)
-    const inDen = (trip.doing === "sleep" || trip.doing === "rest" || trip.doing === "to_roost") && goesIntoRoost(trip.to.point, own.profile.roost);
+    const inDen = (trip.doing === "sleep" || trip.doing === "rest" || trip.doing === "to_roost") && goesIntoRoost(trip.to.point, own.profile.roost, own.profile.slug);
     const blocked = !at.moving && !inDen && sampler.blocked(at.x, at.z, clearance);
     const rock = !at.moving && !inDen && inRock(at.x, at.z, clearance, drawn, Math.max(s.length * 0.5, 0.05));
     const inside = blocked || rock;
