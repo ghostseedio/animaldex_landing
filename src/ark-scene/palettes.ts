@@ -69,5 +69,5 @@ export const WATER = {
     open: "#1f6a8e",
     reef: "#2fb2b5",
     shallow: "#58c9bf",
-    lake: "#3f7d76"
+    lake: "#2f5a4c"
 } as const;

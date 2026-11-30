@@ -886,6 +886,56 @@ float arkWet = 0.0;`)
             ground = mix(ground, ground * bedTone / ${linearVec3("#d8c7a6")}, bedW);
         }
     }
+    // The other beds (the owner, 2026-11-30: "improve underwater ... the river / pond floor"): where no sand lies,
+    // under fresh water or the sea, the drowned grass and mud read as a lawn under glass. A bed of its own instead:
+    // rounded pebbles and gravel in the shallows (each stone its own tone, dark seams between), dark silt with sunken
+    // leaves deeper down, and green algae in patches; at sea a rock-and-weed floor. The pebbles fade out with distance so
+    // the far views never shimmer.
+    {
+        float fresh = step(0.5, vArkRock.z);
+        float bedDepth2 = mix(envSeaLevel, ${FRESH}, fresh) - world.y;
+        float bedW2 = smoothstep(0.03, 0.35, bedDepth2) * (1.0 - smoothstep(0.1, 0.6, sandW) * (1.0 - fresh));
+        if (bedW2 > 0.001) {
+            float near = 1.0 - smoothstep(18.0, 55.0, distance(cameraPosition, world));
+            // Pebbles: a cell pattern, its seams the dark gaps between stones.
+            vec2 q = p * 4.2;
+            vec2 ci = floor(q);
+            vec2 cf = fract(q);
+            float d1 = 8.0;
+            float d2 = 8.0;
+            float stoneId = 0.0;
+            for (int y = -1; y <= 1; y++) {
+                for (int x = -1; x <= 1; x++) {
+                    vec2 g = vec2(float(x), float(y));
+                    vec2 o = vec2(arkHash(ci + g), arkHash(ci + g + 17.3)) * 0.8 + 0.1;
+                    vec2 r = g + o - cf;
+                    float d = dot(r, r);
+                    if (d < d1) { d2 = d1; d1 = d; stoneId = arkHash(ci + g + 5.1); }
+                    else if (d < d2) { d2 = d; }
+                }
+            }
+            // Rounded stones of their own sizes lying in the silt, not a paving of cells.
+            float radius = mix(0.22, 0.42, arkHash(ci + 3.3));
+            float seam = (1.0 - smoothstep(radius * 0.7, radius, sqrt(d1))) * smoothstep(0.0, 0.08, sqrt(d2) - sqrt(d1));
+            vec3 stone = mix(${linearVec3("#6f6a60")}, ${linearVec3("#9a8f7c")}, stoneId) * mix(0.75, 1.15, arkHash(ci + 9.7));
+            stone = mix(stone, ${linearVec3("#5b4a3a")}, step(0.82, stoneId) * 0.6);
+            vec3 gravel = mix(${linearVec3("#5a5044")} * (0.85 + 0.3 * arkNoise(p * 6.0)), stone * (0.8 + 0.3 * (1.0 - sqrt(d1) / radius)), seam);
+            // Silt deeper down: dark, soft, with sunken leaves.
+            vec3 silt = ${linearVec3("#3e3428")} * (0.85 + 0.3 * arkFbm(p * 0.6));
+            float leaf = smoothstep(0.78, 0.86, arkNoise(p * 3.1 + 7.0)) * smoothstep(0.4, 1.4, bedDepth2);
+            silt = mix(silt, ${linearVec3("#5a3d22")}, leaf * 0.8);
+            // Where the gravel gives way to silt: the shallows (and the faster river) keep their stones.
+            float stony = (1.0 - smoothstep(0.6, 1.8, bedDepth2)) * smoothstep(0.3, 0.6, arkFbm(p * 0.18 + 4.0));
+            vec3 bedTone2 = mix(silt, mix(silt, gravel, near), stony);
+            // Algae: green patches on the stones and the silt, thicker where it is shallow and lit.
+            float algae = smoothstep(0.5, 0.75, arkFbm(p * 0.45 + 11.0)) * (1.0 - smoothstep(1.5, 4.0, bedDepth2));
+            bedTone2 = mix(bedTone2, ${linearVec3("#4d6a2a")} * (0.8 + 0.4 * arkNoise(p * 4.0)), algae * 0.65);
+            // At sea, where there is no sand: dark rock with weed instead of drowned grass.
+            vec3 seaRock = mix(${linearVec3("#5d5a52")}, ${linearVec3("#3f4a32")}, smoothstep(0.45, 0.7, arkFbm(p * 0.3 + 2.0))) * (0.85 + 0.25 * arkNoise(p * 2.2));
+            bedTone2 = mix(seaRock, bedTone2, fresh);
+            ground = mix(ground, bedTone2, bedW2);
+        }
+    }
     // Rain-wet ground: darker and glossier (sand dries first).
     ground *= mix(1.0, 0.74, envWetness * (1.0 - 0.4 * sandW) * (1.0 - snowW));
     arkWet = max(arkWet, envWetness * 0.75 * (1.0 - snowW));
@@ -1096,7 +1146,9 @@ void main() {
     // Clear in the shallows, so what lives there shows through; opaque where it's deep.
     float alpha = mix(0.2, 1.0, smoothstep(0.1, 5.5, depth));
     alpha = max(alpha, max(fresnel, foam));
-    alpha = max(alpha, fresh * 0.82);
+    // Fresh water (the owner, 2026-11-30: rivers and ponds "more ultra realistic"): clear at the edges so the bed shows,
+    // darkening with depth; it was held 82% opaque everywhere, a flat sheet with nothing under it.
+    alpha = mix(alpha, max(mix(0.14, 0.9, smoothstep(0.2, 3.2, depth)), max(fresnel * 0.9, foam)), fresh);
     // Seen from under the water (graphics pass): the bright Snell's window overhead, rippling, and outside it the
     // surface mirrors the dim blue-green below (total internal reflection). Opaque, never a hole to the sky.
     if (cameraPosition.y < seaLevel - 0.02) {
