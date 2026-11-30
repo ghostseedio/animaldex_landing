@@ -43,6 +43,8 @@ export function seaFlightSpec(slug: string | null | undefined): SeaFlightSpec | 
 
 /** How far round a soaring centre must be open water (m): its widest circle and its drift. */
 export const SEA_FLIGHT_CLEAR = 64;
+/** How far beyond its place a sea soarer's circles can reach (m): `seaHome`'s farthest ring, its drift and its widest circle. */
+export const SEA_FLIGHT_REACH = 240 + SEA_FLIGHT_DRIFT + 40;
 
 /**
  * Where over the sea it soars from: its place if open water lies all round it, else the nearest point out to sea that
