@@ -1020,7 +1020,7 @@ export class LiveBroods<E> {
                 if (hunter && acts) {
                     if (act.from === undefined) act.from = h.scheduleAt(hunter, act.t0);
                     const body = h.body(hunter);
-                    const p = raidPose(s, act.effectAt - act.t0 - RAID_WALK, act.from, h.scheduleAt(hunter, epoch), act.at, body.length, live.size, h.walk(hunter), h.flies(hunter), h.ground);
+                    const p = raidPose(s, act.effectAt - act.t0 - RAID_WALK, act.from, h.scheduleAt(hunter, epoch), act.at!, body.length, live.size, h.walk(hunter), h.flies(hunter), h.ground);
                     if (p) {
                         if (pose(hunter, act.at === nest ? seat(p) : p)) act.acted = true;
                     } else if (s > RAID_WALK) act.over = true;

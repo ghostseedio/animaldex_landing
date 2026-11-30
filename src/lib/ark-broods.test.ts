@@ -525,7 +525,9 @@ test("a frame's work for broods out of the camera's reach does not grow with how
         for (let t = 3; t <= 600; t += 0.5) {
             w.step(T0 + t, view, 80);
             for (const id of w.layer.pins(T0 + t)) pinned.add(id);
-            for (const e of w.entries.values()) if (e.act) posed++;
+            w.entries.forEach((e) => {
+                if (e.act) posed++;
+            });
         }
         const asked = Object.values(w.asked).reduce((a, b) => a + b, 0) - Object.values(before).reduce((a, b) => a + b, 0);
         return {asked, posed, pinned: pinned.size, relayouts: w.relayouts()};
