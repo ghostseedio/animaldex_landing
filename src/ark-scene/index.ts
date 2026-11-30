@@ -515,6 +515,8 @@ type Sched = {
     collided?: boolean;
     /** ARK-CONTACT: how far the collisions moved it off its schedule's pose when last worked out (m), held between steps. */
     eased?: {dx: number; dz: number};
+    /** GLITCH-FIX E: the offset drawn, eased toward `eased` between a far model's steps (it jumped at each step). */
+    shown?: {dx: number; dz: number};
     /** When (epoch s) a step last left its trip over (its pose came from elsewhere, a foray): not held as "due a new trip" meanwhile. */
     offTripAt?: number;
 };
@@ -645,6 +647,8 @@ type Entry = {
     reactive?: ReactiveOut | null;
     /** ARK-CONTACT round 4: its push off its neighbours as drawn (eased toward what `keepApart` wants). */
     apart?: {x: number; z: number};
+    /** GLITCH-FIX D: where its own path had it last frame (its pose less the collisions' and keepApart's pushes). */
+    gaitPath?: {x: number; z: number};
     /** Development (ARK-CONTACT round 4): which path set its pose this frame. */
     posePath?: string;
     /** ZOOGLITCH: when the frame last worked out its pose (the scene's clock, s), in view or not: `live-seeking.ts` seekLive. */
@@ -2564,6 +2568,19 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const y = onGround ? Math.max(heightAt(at.x, at.z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
         return {...base, x: at.x, z: at.z, y};
     };
+    /** GLITCH-FIX E: a drawn push offset eased toward the collisions' latest (a third of a second to settle). */
+    const easeOffset = (shown: {dx: number; dz: number}, toward: {dx: number; dz: number}, dt: number) => {
+        const k = 1 - Math.exp(-Math.max(dt, 0) / 0.3);
+        return {dx: shown.dx + (toward.dx - shown.dx) * k, dz: shown.dz + (toward.dz - shown.dz) * k};
+    };
+    /** Its shared pose moved by a push offset, on the ground at the ground's height there. */
+    const offsetPose = <P extends TripPose>(base: P, by: {dx: number; dz: number}): P => {
+        const x = base.x + by.dx;
+        const z = base.z + by.dz;
+        const onGround = !base.aloft && base.y >= -0.01;
+        const y = onGround ? Math.max(heightAt(x, z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
+        return {...base, x, y, z};
+    };
     /** Its schedule's pose, worked out again now (every frame close by; less often further off: the same function, so nothing jumps). */
     const stepSchedule = (entry: Entry, epoch: number, dt: number) => {
         if (!world) return;
@@ -2585,8 +2602,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const base = sharedBase(entry, epoch, pin);
             const collideAt = perf.on ? performance.now() : 0;
             const at = (own.pose = modelled ? withCollisions(entry, base, epoch) : base);
+            const wasCollided = own.collided;
             own.collided = modelled;
             own.eased = {dx: at.x - base.x, dz: at.z - base.z};
+            // GLITCH-FIX E: a far model's push is worked out twice a second; drawn, it eases to the new one (it jumped).
+            if (every > 0 && modelled && wasCollided && own.shown && !reducedMotion) {
+                own.shown = easeOffset(own.shown, own.eased, dt);
+                own.pose = offsetPose(base, own.shown);
+            } else own.shown = {...own.eased};
             if (perf.on) collideCallMs += performance.now() - collideAt;
             own.at = epoch;
             own.ground = heightAt(at.x, at.z);
@@ -2604,12 +2627,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // from as far off as it is drawn far, so zooming out set it stuttering. The collisions still run twice a second.
             if (process.env.NODE_ENV !== "production") entry.posePath = "follow";
             const base = sharedBase(entry, epoch, pin);
-            const x = base.x + own.eased.dx;
-            const z = base.z + own.eased.dz;
-            const onGround = !base.aloft && base.y >= -0.01;
-            const y = onGround ? Math.max(heightAt(x, z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
-            own.pose = {...base, x, y, z};
-            own.ground = heightAt(x, z);
+            own.shown = reducedMotion || !own.shown ? {...own.eased} : easeOffset(own.shown, own.eased, dt);
+            own.pose = offsetPose(base, own.shown);
+            own.ground = heightAt(own.pose.x, own.pose.z);
         }
         const target = own.pose.aloft ? 1 : 0;
         entry.air += (target - entry.air) * Math.min(dt * 6, 1);
@@ -6026,6 +6046,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (!peeking) state.weight = Math.min(Math.max(state.weight + Math.min(Math.max(target - state.weight, -dt / blend), dt / RIG_BLEND_SECONDS), 0), 1);
         rigHere.set(where.x, where.base, where.z);
         const turnYaw = state.yaw; // gfx (PLACE): the heading it was drawn at last frame
+        // GLITCH-FIX D: its own path's step this frame: the drawn pose less the collisions' and keepApart's pushes (the
+        // reactive layer's moves stay: a flee or a look closer is its own walking).
+        const pathX = where.x - (entry.sched?.shown?.dx ?? 0) - (entry.apart?.x ?? 0);
+        const pathZ = where.z - (entry.sched?.shown?.dz ?? 0) - (entry.apart?.z ?? 0);
+        const pathDx = state.last && entry.gaitPath ? pathX - entry.gaitPath.x : 0;
+        const pathDz = state.last && entry.gaitPath ? pathZ - entry.gaitPath.z : 0;
+        if (entry.gaitPath) {
+            entry.gaitPath.x = pathX;
+            entry.gaitPath.z = pathZ;
+        } else entry.gaitPath = {x: pathX, z: pathZ};
         // Its path's climb and turn (for the flight clips), eased so a frame's jitter never flips flap and glide.
         if (state.last && dt > 0) {
             const dx = where.x - state.last.x;
@@ -6038,7 +6068,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const ease = Math.min(dt * 4, 1);
             // The drawn yaw: the shared heading plus the reactive layer's body turn (`stepReactive` adds it to the pose
             // before this runs), so an animal turned round to flee runs forwards, not in reverse.
-            if (flat < 3) state.reverse = stepReverses(state.reverse, dx, dz, where.yaw);
+            // GLITCH-FIX D: forwards or backwards by its own path, not by a neighbour's push (a push back walked it backwards).
+            if (flat < 3) state.reverse = stepReverses(state.reverse, pathDx, pathDz, where.yaw);
             if (flat < 3) {
                 state.climb += (climbNow - state.climb) * ease;
                 state.sink = (state.sink ?? 0) + ((state.last.y - where.base) / dt - (state.sink ?? 0)) * ease;
@@ -6047,7 +6078,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         }
         state.yaw = where.yaw;
         const groundSpeed = state.last && dt > 0 ? Math.hypot(where.x - state.last.x, where.z - state.last.z) / dt : 0;
-        let moved = state.last ? rigHere.distanceTo(state.last) / Math.max(modelScale, 1e-6) : 0;
+        // GLITCH-FIX D: its stride by its own path too: a push is a slide, not steps (a jostled grazer paced on the spot).
+        let moved = state.last ? Math.hypot(pathDx, pathDz, rigHere.y - state.last.y) / Math.max(modelScale, 1e-6) : 0;
         // A jump (a new spot, an act's cut): no stride for it.
         if (moved > 3) moved = 0;
         // gfx (PLACE): a turn on the spot on the ground steps its feet round (`turnSteps`), never a pivot with its feet still.
@@ -6784,6 +6816,50 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             streamSkipped++;
             if (streamStateAt(at.x, at.z) === STATE_MAP) streamDots.push({x: at.x, y: Math.max(at.y, 0) + 0.6, z: at.z, pixels: 5, alpha: mineOnly && !entry.animal.mine ? 0.35 : 0.85});
         };
+        /** Its schedule stepped now (its first step, a new trip or its every-frame step), timed into the frame's budgets. */
+        const stepNow = (entry: Entry, sched: Sched, tripDue: boolean) => {
+            const started = performance.now();
+            collideCallMs = 0;
+            stepSchedule(entry, epochNow, dt);
+            const spent = performance.now() - started;
+            perf.carve("schedule", spent - collideCallMs);
+            perf.carve("collide", collideCallMs);
+            behaviourFrameMs += spent;
+            if (!sched.warm || tripDue) warmFrameMs += spent;
+            if (tripDue && (!sched.trip || epochNow >= sched.trip.end || epochNow < sched.trip.start)) sched.offTripAt = epochNow;
+            sched.warm = true;
+            scheduledCount++;
+        };
+        // GLITCH-FIX A (interim; the full re-layout fix is DRAG-1): the frame's room for first steps and new trips
+        // (`WARM_MS`) goes to those in view nearest the camera first. Before, it went in roster order, so after a re-layout
+        // the ones in front of the camera could stand frozen for seconds, then snap on, while ones out of sight were worked
+        // out first. The rest wait as before (a trip-hold's time limit still releases them).
+        const warmedFirst = new Set<Entry>();
+        if (world && !options.recording && warmFrameMs <= WARM_MS) {
+            const waiting: Array<{entry: Entry; sched: Sched; due: boolean; rank: number}> = [];
+            for (const entry of entries) {
+                const sched = entry.sched;
+                if (!sched?.wired || !scheduled(entry) || entry.steered || entry.held || entry.act || entry.visitor || entry.moment) continue;
+                if (entry.animal.id === selectedId || entry.animal.id === followId) continue;
+                const tripOver = !sched.trip || epochNow >= sched.trip.end || epochNow < sched.trip.start;
+                const offTrip = sched.offTripAt !== undefined && epochNow >= sched.offTripAt && epochNow - sched.offTripAt < 2;
+                const due = sched.warm === true && sched.pose !== null && tripOver && !offTrip;
+                if (sched.warm && !due) continue;
+                if (streaming && entry.streamAt && !pinnedNow(entry) && now - entry.streamAt.t < STREAM_RECHECK_SECONDS + entry.phase && streamedOut(entry, entry.streamAt)) continue;
+                const at = entry.middle ?? sched.pose ?? entry.place;
+                position.set(at.x, "y" in at && typeof at.y === "number" ? at.y : 0, at.z);
+                sphere.center.copy(position);
+                sphere.radius = entry.length * 2 + 3;
+                const d = cameraPosition.distanceTo(position);
+                waiting.push({entry, sched, due, rank: frustum.intersectsSphere(sphere) ? d : d + 1e6});
+            }
+            if (waiting.length > 1) waiting.sort((a, b) => a.rank - b.rank);
+            for (const w of waiting) {
+                if (warmFrameMs > WARM_MS) break;
+                stepNow(w.entry, w.sched, w.due);
+                warmedFirst.add(w.entry);
+            }
+        }
         for (const entry of allEntries()) {
             if (reviving.size) stepRevive(entry);
             const slug = entry.animal.model_slug;
@@ -6820,7 +6896,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const tripDue = sched !== null && sched.warm === true && sched.pose !== null && tripOver && !offTrip;
             // (The one chosen or followed never waits: the camera is flying to where it is, and a first step taken after
             // the flight had ended moved it out from in front of the camera, 1.9 m for a fish 8 cm long.)
-            if (sched && !sched.warm && warmFrameMs > WARM_MS && !options.recording && selectedId !== entry.animal.id && followId !== entry.animal.id) {
+            if (sched && warmedFirst.has(entry)) {
+                // (Stepped already this frame, near-first: GLITCH-FIX A below.)
+            } else if (sched && !sched.warm && warmFrameMs > WARM_MS && !options.recording && selectedId !== entry.animal.id && followId !== entry.animal.id) {
                 if (process.env.NODE_ENV !== "production") entry.posePath = "warm-wait";
                 if (!sched.pose) {
                     entry.middle = null;
@@ -6830,19 +6908,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 // (Held: drawn where it was this frame.)
                 tripsHeld++;
                 if (process.env.NODE_ENV !== "production") entry.posePath = "trip-hold";
-            } else if (sched) {
-                const started = performance.now();
-                collideCallMs = 0;
-                stepSchedule(entry, epochNow, dt);
-                const spent = performance.now() - started;
-                perf.carve("schedule", spent - collideCallMs);
-                perf.carve("collide", collideCallMs);
-                behaviourFrameMs += spent;
-                if (!sched.warm || tripDue) warmFrameMs += spent;
-                if (tripDue && (!sched.trip || epochNow >= sched.trip.end || epochNow < sched.trip.start)) sched.offTripAt = epochNow;
-                sched.warm = true;
-                scheduledCount++;
-            }
+            } else if (sched) stepNow(entry, sched, tripDue);
             // Its one state (its schedule, or the hour and its species, an act it is in) sets what it does: asleep eases in,
             // a flyer takes to the air or comes down to its roost. Selecting or following it never changes this.
             refreshState(entry);
