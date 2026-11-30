@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {BoxGeometry, DataTexture, ShaderChunk, ShaderLib} from "three";
-import {animalMaterial, type AnimalMaterialOptions} from "@/ark-scene/animal-material";
+import {animalMaterial, fallbackHeadSpan, type AnimalMaterialOptions} from "@/ark-scene/animal-material";
 import {speciesLook} from "@/ark-scene/animal-look";
 
 /**
@@ -86,4 +86,27 @@ test("the attribute slots stay within WebGL's 16 with every pass on (rig, look c
         assert.ok(slots <= 16, `${label}: ${slots} slots (${ours.join(", ")})`);
         assert.ok(/arkLook\.w >= 1\.0/.test(vertex), `${label}: the body channel is read`);
     }
+});
+
+test("a bird with no body motion turns and droops its head and bill whole (the great white pelican's bill bent mid-way)", () => {
+    // The live great white pelican's model file: plan bird, no motion, no tail, still_z -0.0707, box height ±0.5656.
+    const pelican = {plan: "bird", still_z: -0.0707, extent: {min: [-0.2001, -0.5656, -0.5], max: [0.2028, 0.5656, 0.5]}};
+    const span = fallbackHeadSpan(pelican as never, -0.5656, 0.5656);
+    assert.equal(span.still, -0.0707);
+    assert.equal(span.rear, -0.5);
+    // ... and only above the body's middle height: the breast and the feet, as far forward as the head, stay put.
+    assert.ok(span.floor[0] > -0.01 && span.floor[1] < 0.2);   // below the bill tip (y 0.21), above the feet
+    assert.equal(span.floor[2], -0.0707);   // the look's pivot in the neck
+    // The shader's look ramp ends 0.12 of the body back from still, the droop starts 0.14 back: both behind the bill's
+    // base (z about 0.05 on this model), so every bill vertex takes the same turn.
+    const run = span.still - span.rear;
+    assert.ok(span.still - 0.12 * run < 0.05 && span.still - 0.14 * run < 0.05);
+    // Before: the box's height stood in for z, and the look's ramp ran from z 0.23 to 0.43, mid-bill.
+    const old = {still: 0.5656, rear: -0.5656};
+    assert.ok(old.still - 0.12 * (old.still - old.rear) > 0.4);
+    // Every other plan keeps what it had.
+    assert.deepEqual(fallbackHeadSpan({plan: "mammal", still_z: 0.29} as never, -0.39, 0.39), {still: 0.39, rear: -0.39, floor: [-1e4, -1e4 + 1, 0]});
+    assert.deepEqual(fallbackHeadSpan(null, -0.3, 0.4), {still: 0.4, rear: -0.3, floor: [-1e4, -1e4 + 1, 0]});
+    const material = animalMaterial({map: null, behaviour: pelican as never, minY: -0.5656, maxY: 0.5656, animated: true} as AnimalMaterialOptions);
+    assert.ok(material);
 });
