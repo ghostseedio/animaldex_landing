@@ -508,7 +508,7 @@ test("the stand-ins of every brood together stay within the tier's share of the 
     assert.equal(w.step(T0 + 60).specks + standIns.length, 60 * 8, "the broods beyond the share are instanced whole");
 });
 
-test("a frame's work for broods out of the camera's reach does not grow with how many there are: nothing asked of the scene, posed or pinned", () => {
+test("a frame's work for broods out of the camera's reach does not grow with how many there are: nothing asked of the scene, posed or pinned (takes and drive-offs alike)", () => {
     // (Eggs with a parent sitting, guarding or with none; young led about or kept at the nest; each with a raid or a
     // chase in its time; nests 40 m apart far off, none of them drawn. The camera at the origin, its reach 80 m.)
     const run = (n: number, view: {x: number; z: number}) => {
@@ -521,6 +521,8 @@ test("a frame's work for broods out of the camera's reach does not grow with how
         });
         w.layer.set(read(T0 + 1, broods), T0 + 1);
         w.layout();
+        // (And a raid held off at each, the guard driving the hunter off: phase B's drive-offs.)
+        w.layer.heldOff(broods.map((b, i) => ({key: `held:${i}`, brood: b.id, hunter: HUNTER, guard: A, atMs: (T0 + 40 + (i % 5) * 30) * 1000})), T0 + 2);
         w.step(T0 + 2, view, 80);
         const before = {...w.asked};
         const pinned = new Set<string>();
@@ -541,7 +543,7 @@ test("a frame's work for broods out of the camera's reach does not grow with how
     assert.deepEqual(many, {asked: 0, posed: 0, pinned: 0, relayouts: few.relayouts}, "as many layouts for 200 as for 10: the takes out of reach deal no stand-ins");
     // (The same broods with the camera among them: acted, so the test above is not empty.)
     const among = run(10, {x: 1000, z: 1000});
-    assert.ok(among.asked > 0 && among.posed > 0 && among.pinned === 1, JSON.stringify(among));
+    assert.ok(among.asked > 0 && among.posed > 0 && among.pinned === 2, JSON.stringify(among)); // (the hunter, and the guard driving it off)
 });
 
 test("while the kinds' models come in, broods placed out of reach are dealt their stand-ins in one layout, not one each; one within reach at once", () => {

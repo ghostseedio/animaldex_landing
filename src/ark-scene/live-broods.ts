@@ -201,6 +201,8 @@ type DriveAct = {
     lure?: Point | null;
     acted?: boolean;
     over?: boolean;
+    /** Its place came within the camera's reach in its time (`nearDrive`), as a take's (`LossAct.near`): acted and pinned. */
+    near?: boolean;
 };
 
 type Live = {
@@ -808,6 +810,12 @@ export class LiveBroods<E> {
         return Boolean(act.near);
     }
 
+    /** Whether a drive-off is one to act and pin (`DriveAct.near`): as a take's (`nearAct`), from a minute before it. */
+    private nearDrive(live: Live, act: DriveAct, epoch: number): boolean {
+        if (!act.near && !act.over && epoch > act.t0 - 60 && epoch < act.t0 + RAID_WALK + DRIVE_SECONDS && live.place && this.inReach(act.at ?? live.place, 1.25)) act.near = true;
+        return Boolean(act.near);
+    }
+
     /**
      * Whether an entry's place is cheap to ask and worth asking: drawn this frame, or held by this layer's own pose (a
      * stand-in it hides as it fades is not drawn, and is still its own). One that is neither is out of sight: nothing of
@@ -1005,7 +1013,7 @@ export class LiveBroods<E> {
                 if ((act.kind === "raid" || act.kind === "meal") && !act.over && act.loss.hunter && epoch > act.t0 - RAID_WALK - 60 && epoch < act.effectAt + RAID_BACK + 5 && this.nearAct(live, act, epoch)) out.push(act.loss.hunter.id);
             });
             live.drives?.forEach((act) => {
-                if (act.over || epoch <= act.t0 - 60 || epoch >= act.t0 + RAID_WALK + DRIVE_SECONDS + RAID_BACK + 5) return;
+                if (act.over || epoch <= act.t0 - 60 || epoch >= act.t0 + RAID_WALK + DRIVE_SECONDS + RAID_BACK + 5 || !this.nearDrive(live, act, epoch)) return;
                 out.push(act.hunter);
                 const guard = act.guard ?? this.attendant(live);
                 if (guard) out.push(guard);
@@ -1601,6 +1609,11 @@ export class LiveBroods<E> {
             if (act.over || posed) return;
             const s = epoch - act.t0;
             if (s < 0) return;
+            // (Out of the camera's reach in its time: not acted; the log's line alone, as with either of them not drawn.)
+            if (!this.nearDrive(live, act, epoch)) {
+                if (s > RAID_WALK + DRIVE_SECONDS + RAID_BACK) act.over = true;
+                return;
+            }
             const hunter = h.find(act.hunter);
             const guardId = act.guard && h.out(act.guard) ? act.guard : this.attendant(live);
             const guard = guardId ? h.find(guardId) : null;
