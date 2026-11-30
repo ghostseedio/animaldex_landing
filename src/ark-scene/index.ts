@@ -11309,6 +11309,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     },
                     // (Where it was drawn this frame when it was; else worked out.)
                     body: (entry) => (entry.middle ? {x: entry.middle.x, z: entry.middle.z, base: entry.middle.y - entry.drawnHeight * 0.5, yaw: entry.yawNow ?? entry.place.yaw ?? 0, length: entry.length} : bodyOf(entry)),
+                    drawn: (entry) => entry.middle !== null,
                     scheduleAt: (entry, epoch) => {
                         if (!entry.sched || !world || reducedMotion) return null;
                         const at = schedulePose(entry, epoch);

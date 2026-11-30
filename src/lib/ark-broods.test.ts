@@ -304,8 +304,10 @@ test("nestlings are heads and gapes in the cup, not small birds: their size hone
 
 type E = {id: string; act: ActPose | null; x: number; z: number};
 
-function world(tier: "high" | "medium" | "low" = "high", chases = true, plans: Record<string, string> = {mallard: "bird", "grey-heron": "bird", "common-frog": "frog", "red-fox": "mammal", "american-robin": "bird"}, waterTop: (x: number, z: number) => number = () => 0, ground: (x: number, z: number) => number = () => 0) {
+function world(tier: "high" | "medium" | "low" = "high", chases = true, plans: Record<string, string> = {mallard: "bird", "grey-heron": "bird", "common-frog": "frog", "red-fox": "mammal", "american-robin": "bird"}, waterTop: (x: number, z: number) => number = () => 0, ground: (x: number, z: number) => number = () => 0, opts: {place?: (i: number) => BroodPlace; drawn?: (e: E) => boolean} = {}) {
     const entries = new Map<string, E>();
+    /** How often the layer asked the scene where something is or what is under a point (each a pose or a terrain sample there). */
+    const asked = {body: 0, scheduleAt: 0, ground: 0, waterTop: 0};
     const meals: Array<{predator: string; prey: string; at: string}> = [];
     const dropped: string[] = [];
     let relayouts = 0;
@@ -313,12 +315,13 @@ function world(tier: "high" | "medium" | "low" = "high", chases = true, plans: R
         find: (id) => entries.get(id) ?? null,
         out: (id) => entries.has(id),
         plan: (slug) => plans[slug] ?? null,
-        place: (animals) => new Map(animals.map((a) => [a.id, {...NEST, y: 0, top: 0}])),
+        place: (animals) => new Map(animals.map((a, i) => [a.id, opts.place ? opts.place(i) : {...NEST, y: 0, top: 0}])),
         adultLength: () => 0.5,
-        body: (e) => ({x: e.act?.x ?? e.x, z: e.act?.z ?? e.z, base: 0, yaw: 0, length: 0.5}),
-        scheduleAt: (e) => ({x: e.x, z: e.z, y: 0, yaw: 0}),
-        ground,
-        waterTop,
+        body: (e) => (asked.body++, {x: e.act?.x ?? e.x, z: e.act?.z ?? e.z, base: 0, yaw: 0, length: 0.5}),
+        drawn: opts.drawn,
+        scheduleAt: (e) => (asked.scheduleAt++, {x: e.x, z: e.z, y: 0, yaw: 0}),
+        ground: (x, z) => (asked.ground++, ground(x, z)),
+        waterTop: (x, z) => (asked.waterTop++, waterTop(x, z)),
         walk: () => 1,
         flies: () => false,
         setAct: (e, pose) => void (e.act = pose),
@@ -341,12 +344,12 @@ function world(tier: "high" | "medium" | "low" = "high", chases = true, plans: R
         for (const id of Array.from(entries.keys())) if (!roster.animals.some((a) => a.id === id)) entries.delete(id);
         return roster;
     };
-    const step = (epoch: number) => {
+    const step = (epoch: number, view: {x: number; z: number} | null = null, reach = Infinity) => {
         drawn.nests = drawn.eggs = drawn.specks = 0;
-        layer.step(epoch, sink, null, Infinity);
+        layer.step(epoch, sink, view, reach);
         return {...drawn};
     };
-    return {layer, entries, meals, dropped, base, add, layout, step, relayouts: () => relayouts};
+    return {layer, entries, meals, dropped, base, add, layout, step, asked, relayouts: () => relayouts};
 }
 
 test("a parent guarding a body length off its eggs stands on what is there: a slope's ground, or the water's top at a bank", () => {
@@ -500,6 +503,40 @@ test("the stand-ins of every brood together stay within the tier's share of the 
     assert.equal(standIns.length, BROOD_MODELS_MOST.low);
     w.layout();
     assert.equal(w.step(T0 + 60).specks + standIns.length, 60 * 8, "the broods beyond the share are instanced whole");
+});
+
+test("a frame's work for broods out of the camera's reach does not grow with how many there are: nothing asked of the scene, posed or pinned", () => {
+    // (Eggs with a parent sitting, guarding or with none; young led about or kept at the nest; each with a raid or a
+    // chase in its time; nests 40 m apart far off, none of them drawn. The camera at the origin, its reach 80 m.)
+    const run = (n: number, view: {x: number; z: number}) => {
+        const w = world("low", true, undefined, undefined, undefined, {place: (i) => ({x: 1000 + (i % 20) * 40, z: 1000 + Math.floor(i / 20) * 40, y: 0, top: 0, yaw: 0, water: false}), drawn: () => false});
+        const broods = Array.from({length: n}, (_, i) => {
+            const young = i % 2 === 1;
+            const b = mallard({id: `${ID.slice(0, -3)}${String(i).padStart(3, "0")}`, stage: young ? "young" : "egg", count: 6, stage_count: young ? 6 : 9, taken: 2, stage_ark_day: young ? DAY - 1 : DAY - 10, care: i % 4 === 1 ? "nest" : "follow", hold: young ? null : i % 4 === 2 ? "guard" : "sit", nest: {slot: 90 + i, slot_rank: 0}});
+            b.losses = [rawLoss(1000 + i, T0 + 30 + (i % 7) * 20, DAY, "taken", 2, 6, HUNTER)];
+            return b;
+        });
+        w.layer.set(read(T0 + 1, broods), T0 + 1);
+        w.layout();
+        w.step(T0 + 2, view, 80);
+        const before = {...w.asked};
+        const pinned = new Set<string>();
+        let posed = 0;
+        for (let t = 3; t <= 600; t += 0.5) {
+            w.step(T0 + t, view, 80);
+            for (const id of w.layer.pins(T0 + t)) pinned.add(id);
+            for (const e of w.entries.values()) if (e.act) posed++;
+        }
+        const asked = Object.values(w.asked).reduce((a, b) => a + b, 0) - Object.values(before).reduce((a, b) => a + b, 0);
+        return {asked, posed, pinned: pinned.size, relayouts: w.relayouts()};
+    };
+    const few = run(10, {x: 0, z: 0});
+    const many = run(200, {x: 0, z: 0});
+    assert.deepEqual(few, {asked: 0, posed: 0, pinned: 0, relayouts: few.relayouts});
+    assert.deepEqual(many, {asked: 0, posed: 0, pinned: 0, relayouts: few.relayouts}, "as many layouts for 200 as for 10: the takes out of reach deal no stand-ins");
+    // (The same broods with the camera among them: acted, so the test above is not empty.)
+    const among = run(10, {x: 1000, z: 1000});
+    assert.ok(among.asked > 0 && among.posed > 0 && among.pinned === 1, JSON.stringify(among));
 });
 
 test("a take of young that can run is a chase by live-meals; the others taken with it go at the catch", () => {

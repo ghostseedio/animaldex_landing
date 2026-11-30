@@ -122,6 +122,11 @@ export type LiveBroodsHost<E> = {
     adultLength: (brood: ArkBrood) => number;
     /** Where an entry is drawn now, and where its day has it at a time (null: off its day). */
     body: (entry: E) => BroodBody;
+    /**
+     * Whether it was drawn as a model this frame: its `body` is then where it was drawn, cheap; one not drawn has its
+     * pose worked out whole. Absent: every entry is (a test's world).
+     */
+    drawn?: (entry: E) => boolean;
     scheduleAt: (entry: E, epoch: number) => {x: number; z: number; y: number; yaw: number} | null;
     ground: (x: number, z: number) => number;
     waterTop: (x: number, z: number) => number;
@@ -167,6 +172,12 @@ type LossAct = {
     apart?: {from: Map<string, BroodBody>};
     acted?: boolean;
     over?: boolean;
+    /**
+     * (raid, meal) Its place came within the camera's reach in its time (`nearAct`): its hunter is pinned, a chase handed
+     * to `live-meals`, a raid acted. Kept once set, so the pins do not come and go as the camera moves. Never set: the
+     * take is the record's all the same, its members gone at its time, nobody acted for it out of sight.
+     */
+    near?: boolean;
 };
 
 type Live = {
@@ -209,6 +220,14 @@ type Live = {
     propsNest?: boolean;
     /** The water its hatchlings make for (`hatchToward`), worked out once; null: none near or none sought. */
     water?: Point | null;
+    /** Whether its nest is up off the ground (a limb, a ledge), worked out once for the place it has (`raisedAt`). */
+    raised?: boolean;
+    raisedAt?: BroodPlace;
+    /** Its eggs' look, worked out once for its record, its model's plan and its place (`lookFor`). */
+    look?: ReturnType<typeof broodEggLook>;
+    lookFor?: {brood: ArkBrood; plan: string | null; place: BroodPlace};
+    /** Its place in the order the stand-ins are dealt in (`unit` of its id), worked out once. */
+    order?: number;
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
@@ -445,9 +464,43 @@ export class LiveBroods<E> {
     /** The frame (counted by `step`), for what is worked out once a frame (`attendant`). */
     private frame = 0;
     private placeTried = -Infinity;
+    /** Where the camera looks from and how far its reach is this frame (`step`); null: everywhere is in reach. */
+    private view: Point | null = null;
+    private reach = Infinity;
+    /** A take came within reach (`nearAct`): the stand-ins are dealt again. */
+    private redeal = false;
+    /** The stand-ins the scene was last given, as one key (`rebuild`). */
+    private standInKey = "";
     tier: QualityTier = "high";
 
     constructor(private readonly host: LiveBroodsHost<E>) {}
+
+    /** Within `margin` times the camera's reach of a point (always, with no view). */
+    private inReach(p: Point, margin = 1): boolean {
+        return !this.view || Math.hypot(p.x - this.view.x, p.z - this.view.z) < this.reach * margin;
+    }
+
+    /**
+     * Whether a brood's raid or chase is one to act (`LossAct.near`): its place within a quarter more than the camera's
+     * reach once its hunter would be pinned (a minute before its walk) and before its members are gone; kept from then on.
+     */
+    private nearAct(live: Live, act: LossAct, epoch: number): boolean {
+        if (!act.near && !act.over && epoch > act.t0 - RAID_WALK - 60 && epoch < act.effectAt && live.place && this.inReach(act.at ?? live.place, 1.25)) {
+            act.near = true;
+            // (Its brood is dealt its stand-ins ahead of the others: the next frame's.)
+            this.redeal = true;
+        }
+        return Boolean(act.near);
+    }
+
+    /**
+     * Whether an entry's place is cheap to ask and worth asking: drawn this frame, or held by this layer's own pose (a
+     * stand-in it hides as it fades is not drawn, and is still its own). One that is neither is out of sight: nothing of
+     * it is recorded, and nothing posed for it (a pose would have the scene draw it one by one wherever it is).
+     */
+    private seen(entry: E): boolean {
+        return !this.host.drawn || this.acting.has(entry) || this.host.drawn(entry);
+    }
 
     /** Whether there is anything to step or draw. */
     get size(): number {
@@ -613,7 +666,9 @@ export class LiveBroods<E> {
         const out: string[] = [];
         this.broods.forEach((live) => {
             live.acts.forEach((act) => {
-                if ((act.kind === "raid" || act.kind === "meal") && !act.over && act.loss.hunter && epoch > act.t0 - RAID_WALK - 60 && epoch < act.effectAt + RAID_BACK + 5) out.push(act.loss.hunter.id);
+                // (Only a take in the camera's reach: a hunter pinned across the island is drawn one by one there, and
+                // each pin that comes or goes lays the scene's animals out again.)
+                if ((act.kind === "raid" || act.kind === "meal") && !act.over && act.loss.hunter && epoch > act.t0 - RAID_WALK - 60 && epoch < act.effectAt + RAID_BACK + 5 && this.nearAct(live, act, epoch)) out.push(act.loss.hunter.id);
             });
         });
         return out;
@@ -667,22 +722,20 @@ export class LiveBroods<E> {
         return l.raid + l.fading * l.k;
     }
 
-    private placeAll(): void {
-        const asks: ArkAnimal[] = [];
-        this.broods.forEach((live) => {
-            if (live.placed || !live.brood.nest) return;
-            asks.push(this.memberAnimal(live.brood, `nest:${live.brood.id}`, 0));
-        });
-        if (!asks.length) return;
-        const places = this.host.place(asks);
+    /** Places the broods not yet placed whose kind's model is in (or that waited a minute for it); whether any was. */
+    private placeAll(): boolean {
+        // (Its kind's model not in yet: placed when it is, `step` asks again. Only the ones ready are asked of the scene:
+        // a placement is a search, and the ones still waiting were asked again every two seconds for a minute.)
+        const ready: Live[] = [];
         this.broods.forEach((live) => {
             if (live.placed) return;
+            if (this.host.plan(live.brood.model_slug) === null && this.now - live.seenAt < 60) this.unplaced = true;
+            else ready.push(live);
+        });
+        const asks = ready.filter((live) => live.brood.nest).map((live) => this.memberAnimal(live.brood, `nest:${live.brood.id}`, 0));
+        const places = asks.length ? this.host.place(asks) : new Map<string, BroodPlace>();
+        for (const live of ready) {
             const plan = this.host.plan(live.brood.model_slug);
-            // (Its kind's model not in yet: placed when it is, `step` asks again.)
-            if (plan === null && this.now - live.seenAt < 60) {
-                this.unplaced = true;
-                return;
-            }
             live.placed = true;
             live.adult = this.host.adultLength(live.brood);
             let place = places.get(`nest:${live.brood.id}`) ?? null;
@@ -738,7 +791,8 @@ export class LiveBroods<E> {
             // a mass of spawn larger the more eggs it holds.)
             const spawn = place && broodEggLook(live.brood, plan, place.water)?.egg === "spawn";
             live.size = clamp(live.adult * 0.5, 0.1, 1) * (spawn ? clamp(1 + Math.log10(Math.max(live.brood.start, 1)) / 3, 1, 3) : 1);
-        });
+        }
+        return ready.length > 0;
     }
 
     private memberAnimal(brood: ArkBrood, id: string, rank: number): ArkAnimal {
@@ -771,9 +825,11 @@ export class LiveBroods<E> {
         const list: ArkAnimal[] = [];
         const parents = new Map<string, readonly string[]>();
         let changed = force;
-        // (Broods with a take to act first, then the same order for every viewer.)
-        const order = Array.from(this.broods.values()).sort((a, b) => Number(this.pending(b)) - Number(this.pending(a)) || (unit(a.brood.id) - unit(b.brood.id)));
-        for (const live of order) {
+        // (Broods with a take to act first, then the same order for every viewer. Each brood's key worked out once a
+        // rebuild, not at each comparison: a rebuild comes each frame while a take's members are going.)
+        const keyed = Array.from(this.broods.values(), (live) => ({live, key: (this.pending(live) ? -1 : 0) + (live.order ??= unit(live.brood.id))}));
+        keyed.sort((a, b) => a.key - b.key);
+        for (const {live} of keyed) {
             const brood = live.brood;
             let n = 0;
             if (brood.stage === "young" && live.place && brood.nest && broodModels(brood, this.host.plan(brood.model_slug))) {
@@ -796,17 +852,26 @@ export class LiveBroods<E> {
                 parents.set(id, attending ? [attending] : brood.parents);
             }
         }
-        if (!changed) return;
+        // (The same stand-ins as the scene has, read after read: no new layout. Each layout is a long frame, and a read
+        // comes every two minutes.)
+        const key = list.map((a) => `${a.id}|${a.slot}|${a.slot_rank}|${a.born_ark_day}|${a.island}|${(parents.get(a.id) ?? []).join(",")}`).join(";");
+        if (!changed || key === this.standInKey) return;
+        this.standInKey = key;
         this.standIns = list;
         this.parents = parents;
         this.version++;
         this.host.relayout();
     }
 
+    /**
+     * A take to act: a raid or a chase not over and in the camera's reach in its time (`nearAct`). One out of reach is
+     * never acted, so it takes no stand-ins from the broods ahead of it: each time a take came or went anywhere on the
+     * island, the stand-ins were dealt again and the scene laid out again.
+     */
     private pending(live: Live): boolean {
         let any = false;
         live.acts.forEach((act) => {
-            if (!act.over && (act.kind === "raid" || act.kind === "meal")) any = true;
+            if (!act.over && (act.kind === "raid" || act.kind === "meal") && act.near) any = true;
         });
         return any;
     }
@@ -840,6 +905,7 @@ export class LiveBroods<E> {
         this.acting.forEach((e) => this.host.setAct(e, null));
         this.acting.clear();
         this.broods.clear();
+        this.standInKey = "";
         if (this.standIns.length) {
             this.standIns = [];
             this.parents = new Map();
@@ -856,11 +922,13 @@ export class LiveBroods<E> {
         const h = this.host;
         this.now = epoch;
         this.frame++;
+        this.view = view;
+        this.reach = reach;
         if (this.unplaced && epoch - this.placeTried > 2) {
             this.placeTried = epoch;
             this.unplaced = false;
-            this.placeAll();
-            this.rebuild(epoch, true);
+            // (Only when one was: a rebuild lays the scene out again when its stand-ins change.)
+            if (this.placeAll()) this.rebuild(epoch);
         }
         const acting = new Set<E>();
         // (`still`: reduced motion. Everything is drawn as the record has it, the parent on its eggs; nothing is acted: no
@@ -879,8 +947,12 @@ export class LiveBroods<E> {
             if (!nest) return;
             const plan = h.plan(brood.model_slug);
             const near = !view || Math.hypot(nest.x - view.x, nest.z - view.z) < reach;
-            // (Up off the ground: whoever is posed at the nest is posed on its surface.)
-            const raised = !nest.water && nest.y > h.ground(nest.x, nest.z) + 0.2;
+            // (Up off the ground: whoever is posed at the nest is posed on its surface. Its place does not move: asked once.)
+            if (live.raisedAt !== nest) {
+                live.raisedAt = nest;
+                live.raised = !nest.water && nest.y > h.ground(nest.x, nest.z) + 0.2;
+            }
+            const raised = live.raised!;
             const seat = (p: ActPose | null): ActPose | null => (p && raised && Math.abs(p.base - nest.y) < Math.max(0.15, live.adult * 0.15) && p.state !== "walk" && p.state !== "fly" ? onSurface(p) : p);
             // The takes: a chase handed to `live-meals`, or a raid acted here.
             let raided: LossAct | null = null;
@@ -893,8 +965,10 @@ export class LiveBroods<E> {
                     return;
                 }
                 const hunter = h.find(act.loss.hunter!.id);
+                // (A take out of the camera's reach in its time is not acted: its members go at its time all the same.)
+                const acts = this.nearAct(live, act, epoch);
                 if (act.kind === "meal") {
-                    if (!act.sent && !still && epoch >= act.t0 - RAID_WALK - 20) {
+                    if (!act.sent && !still && acts && epoch >= act.t0 - RAID_WALK - 20) {
                         act.sent = true;
                         // The eaten one: the last of its drawn stand-ins when the take leaves fewer than are drawn; else one of the crowd.
                         const after = this.shown(live, epoch, "young") - act.loss.count;
@@ -926,7 +1000,7 @@ export class LiveBroods<E> {
                     dirty = true;
                     return;
                 }
-                if (!act.at) {
+                if (!act.at && acts) {
                     // (Young that go about with a parent are raided where they are with it; eggs and the rest at the nest.)
                     const leader = act.stage === "young" && brood.care !== "nest" && brood.care !== "none" ? this.attendant(live) : null;
                     const with_ = leader ? h.find(leader) : null;
@@ -943,7 +1017,7 @@ export class LiveBroods<E> {
                         }
                     }
                 }
-                if (hunter) {
+                if (hunter && acts) {
                     if (act.from === undefined) act.from = h.scheduleAt(hunter, act.t0);
                     const body = h.body(hunter);
                     const p = raidPose(s, act.effectAt - act.t0 - RAID_WALK, act.from, h.scheduleAt(hunter, epoch), act.at, body.length, live.size, h.walk(hunter), h.flies(hunter), h.ground);
@@ -955,7 +1029,11 @@ export class LiveBroods<E> {
                 if (epoch >= act.effectAt) dirty = true;
             });
             // The eggs and whoever attends them.
-            const look = broodEggLook(brood, plan, nest.water);
+            if (live.lookFor?.brood !== brood || live.lookFor.plan !== plan || live.lookFor.place !== nest) {
+                live.lookFor = {brood, plan, place: nest};
+                live.look = broodEggLook(brood, plan, nest.water);
+            }
+            const look = live.look ?? null;
             // (A nest is there under its eggs, and under nestlings; an ended one stands empty a while.)
             const wasEgg = brood.stage === "egg" || (brood.stage === "young" && brood.laid_ark_day !== null && brood.stage_ark_day !== null && brood.laid_ark_day < brood.stage_ark_day);
             const nested = brood.stage === "egg" || (wasEgg && (brood.care === "nest" || (live.hatchAt !== null && epoch < live.hatchAt + HATCH_STAY)));
@@ -1021,7 +1099,7 @@ export class LiveBroods<E> {
             // A take acted apart (`LossAct.apart`): its members are the last stand-ins drawn (and specks beyond them), at its place.
             let apart: LossAct | null = null;
             live.acts.forEach((act) => {
-                if (!apart && act.apart && act.at && act.stage === "young" && !act.over && epoch >= act.t0 && epoch < act.effectAt) apart = act;
+                if (!apart && act.apart && act.at && act.near && act.stage === "young" && !act.over && epoch >= act.t0 && epoch < act.effectAt) apart = act;
             });
             const away = apart as LossAct | null;
             const awayCount = away ? away.loss.count : 0;
@@ -1054,6 +1132,12 @@ export class LiveBroods<E> {
                     const gone = j < awayTaken;
                     const pop = far > 40 ? ease((epoch - away.t0) / 0.8) : 1;
                     pose(entry, {x: body.x, z: body.z, base: body.base, yaw: body.yaw, pitch: 0, roll: 0, scale: gone ? 0.02 : Math.max(pop, 0.02), dim: 0, hidden: gone, state: gone ? "rest" : u < 1 ? (swim ? "swim" : "walk") : "scan", speed: u < 1 ? far / (RAID_WALK * 0.8) : 0});
+                    continue;
+                }
+                // (Out of the camera's reach and not drawn: nothing of it to pose or to keep. A pose would have the scene
+                // draw it one by one wherever it is; asking where an undrawn one is works its whole pose out.)
+                if (!near && !this.seen(entry)) {
+                    live.last.delete(id);
                     continue;
                 }
                 if (hatch < HATCH_STAY && wasEgg) {
@@ -1110,7 +1194,8 @@ export class LiveBroods<E> {
                 // (Young that go about with a parent are drawn where it is, however far from the nest.)
                 const leader = view && brood.care !== "nest" && brood.care !== "none" ? this.attendant(live) : null;
                 const with_ = leader ? h.find(leader) : null;
-                const b = with_ ? h.body(with_) : null;
+                // (A parent not drawn: none of its young are either.)
+                const b = with_ && this.seen(with_) ? h.body(with_) : null;
                 if (!b || Math.hypot(b.x - view!.x, b.z - view!.z) >= reach) return;
             }
             // The specks: whoever of the count is not drawn with a model (a model stand-in the budget rests is a speck too).
@@ -1128,7 +1213,10 @@ export class LiveBroods<E> {
             if (!acting.has(e)) h.setAct(e, null);
         });
         this.acting = acting;
-        if (dirty) this.rebuild(epoch);
+        if (dirty || this.redeal) {
+            this.redeal = false;
+            this.rebuild(epoch);
+        }
     }
 
     /** How far a brood is through its stage at `epoch` (0 begun … 1 due), from the read's days; 0.5 when they are not known. */
