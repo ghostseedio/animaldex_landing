@@ -723,7 +723,7 @@ export class LiveBroods<E> {
     }
 
     /** Places the broods not yet placed whose kind's model is in (or that waited a minute for it); whether any was. */
-    private placeAll(): boolean {
+    private placeAll(): Live[] {
         // (Its kind's model not in yet: placed when it is, `step` asks again. Only the ones ready are asked of the scene:
         // a placement is a search, and the ones still waiting were asked again every two seconds for a minute.)
         const ready: Live[] = [];
@@ -792,7 +792,7 @@ export class LiveBroods<E> {
             const spawn = place && broodEggLook(live.brood, plan, place.water)?.egg === "spawn";
             live.size = clamp(live.adult * 0.5, 0.1, 1) * (spawn ? clamp(1 + Math.log10(Math.max(live.brood.start, 1)) / 3, 1, 3) : 1);
         }
-        return ready.length > 0;
+        return ready;
     }
 
     private memberAnimal(brood: ArkBrood, id: string, rank: number): ArkAnimal {
@@ -927,8 +927,12 @@ export class LiveBroods<E> {
         if (this.unplaced && epoch - this.placeTried > 2) {
             this.placeTried = epoch;
             this.unplaced = false;
-            // (Only when one was: a rebuild lays the scene out again when its stand-ins change.)
-            if (this.placeAll()) this.rebuild(epoch);
+            // (Only when one was: a rebuild lays the scene out again when its stand-ins change, and each layout is a long
+            // frame. While the kinds' models come in, a few each two seconds, the broods placed out of the camera's reach
+            // wait for the last of them (or the minute's end): their stand-ins come in one layout, not one each. One placed
+            // within reach is dealt its own at once.)
+            const placed = this.placeAll();
+            if (placed.length && (!this.unplaced || placed.some((live) => live.place && live.brood.stage === "young" && this.inReach(live.place, 1.25)))) this.rebuild(epoch);
         }
         const acting = new Set<E>();
         // (`still`: reduced motion. Everything is drawn as the record has it, the parent on its eggs; nothing is acted: no

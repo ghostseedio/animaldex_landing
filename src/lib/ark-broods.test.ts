@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
 import {test} from "node:test";
-import {ARK_BROODS_OFF, ARK_BROOD_ENGLISH, arkBroodCardLine, arkBroodLossStage, arkBroodMemberId, arkBroodOfMember, arkBroodsByParent, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
+import {ARK_BROODS_OFF, ARK_BROOD_ENGLISH, ARK_BROOD_MEMBER_PREFIX, arkBroodCardLine, arkBroodLossStage, arkBroodMemberId, arkBroodOfMember, arkBroodsByParent, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
 import {rawBrood, rawBroodsRead, rawLoss, type RawBrood} from "@/ark-scene/fixtures/broods";
 import {BROOD_EGGS_DRAWN, BROOD_MODELS, BROOD_MODELS_MOST, HATCH_ROCK, LiveBroods, RAID_WALK, broodCareSex, broodDrawn, broodEggLook, broodFlees, broodModels, broodNestlings, broodSpeck, carerPose, eggSpot, hatchPose, nestlingLength, raidPose, type BroodPlace, type BroodSink, type LiveBroodsHost} from "@/ark-scene/live-broods";
 import {broodItems, broodRecruitIds, broodRecruits, broodText, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines";
@@ -539,6 +539,32 @@ test("a frame's work for broods out of the camera's reach does not grow with how
     // (The same broods with the camera among them: acted, so the test above is not empty.)
     const among = run(10, {x: 1000, z: 1000});
     assert.ok(among.asked > 0 && among.posed > 0 && among.pinned === 1, JSON.stringify(among));
+});
+
+test("while the kinds' models come in, broods placed out of reach are dealt their stand-ins in one layout, not one each; one within reach at once", () => {
+    // (Twenty broods of young, each of its own kind, their models coming in one every two seconds after the read; the
+    // camera at the origin, its reach 80 m. Each layout is the whole scene laid out again: a long frame.)
+    const run = (at: {x: number; z: number}) => {
+        const plans: Record<string, string> = {"grey-heron": "bird"};
+        const w = world("low", true, plans, undefined, undefined, {place: () => ({...at, y: 0, top: 0, yaw: 0, water: false})});
+        const broods = Array.from({length: 20}, (_, i) => mallard({id: `${ID.slice(0, -3)}${String(i).padStart(3, "0")}`, model_slug: `kind-${i}`, stage: "young", count: 6, stage_count: 6, stage_ark_day: DAY - 1, hold: null, nest: {slot: 90 + i, slot_rank: 0}}));
+        w.layer.set(read(T0, broods), T0);
+        w.layout();
+        const first = w.relayouts();
+        let dealtFirst = -1;
+        for (let t = 0.5; t <= 90; t += 0.5) {
+            if (Number.isInteger(t / 2) && t / 2 <= 20) plans[`kind-${t / 2 - 1}`] = "bird";
+            w.step(T0 + t, {x: 0, z: 0}, 80);
+            if (dealtFirst < 0 && w.layout().animals.some((a) => a.id === arkBroodMemberId(broods[0].id, 0))) dealtFirst = t;
+        }
+        return {layouts: w.relayouts() - first, dealtFirst, standIns: w.layout().animals.filter((a) => a.id.startsWith(ARK_BROOD_MEMBER_PREFIX)).length};
+    };
+    const far = run({x: 1000, z: 1000});
+    assert.equal(far.layouts, 1, `one layout once the last is in, not one each: ${JSON.stringify(far)}`);
+    assert.equal(far.standIns, 40, "all of them dealt (two each on the low tier)");
+    const near = run({x: 10, z: 20});
+    assert.ok(near.dealtFirst > 0 && near.dealtFirst <= 4.5, `within reach, dealt its own as its model is in: ${JSON.stringify(near)}`);
+    assert.equal(near.standIns, 40);
 });
 
 test("a take of young that can run is a chase by live-meals; the others taken with it go at the catch", () => {
