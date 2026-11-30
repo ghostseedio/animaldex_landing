@@ -36,6 +36,8 @@
  * the loopback for a WebView (the iOS Simulator, an Android emulator) without a browser of its own: the page posts its
  * result to /report and it is written to the output folder (open `/measure.html?…&report=/report&label=<name>`).
  *
+ * Broods (docs/ark/broods.md 7): `--broods <n>` hands the scene a development brood read of up to n broods made from the
+ * snapshot's own wildlife once the world is up, as the record's read would (`fixtures/broods.ts`); absent: no read.
  * Vegetation (AnimalDex decision 417 (1)): `--grazed <level>` lays that level (0-1) on every wild zone's grass once the
  * world is up, as the record's vegetation would (`grass-grazed.ts`: the lazy zone attribute and the define, then thinned).
  *
@@ -482,7 +484,7 @@ for (const deviceName of devices) {
             await cdp.send("Profiler.setSamplingInterval", {interval: 500});
             await cdp.send("Profiler.start");
         }
-        const extra = `${arg("render", "") ? `&render=${arg("render", "")}` : ""}${arg("render-scale", "") ? `&renderScale=${arg("render-scale", "")}` : ""}${flag("tour") ? "&tour=1" : ""}${arg("focus", "") ? `&focus=${arg("focus", "")}` : ""}${flag("islands") ? "&islands=1" : ""}${arg("world", "") ? `&world=${arg("world", "")}` : ""}${arg("pan", "") ? `&pan=${arg("pan", "")}` : ""}${arg("mem", "") ? `&mem=${arg("mem", "")}` : ""}${arg("budget", "") ? `&budget=${arg("budget", "")}` : ""}${flag("walk") ? "&walk=1" : ""}${arg("relations", "") ? `&relations=${arg("relations", "")}` : ""}${flag("prebuild") ? "&prebuild=1" : ""}${arg("watch", "") ? `&watch=${arg("watch", "")}` : ""}${arg("hour", "") ? `&hour=${arg("hour", "")}` : ""}${flag("carers") ? "&carers=1" : ""}${arg("select", "") ? `&select=${arg("select", "")}` : ""}${arg("ants", "") ? `&ants=${arg("ants", "")}` : ""}${arg("grazed", "") ? `&grazed=${arg("grazed", "")}` : ""}${populationFile ? "&population=population-file.json" : arg("population", "") ? `&population=population-${arg("population", "")}.json` : ""}`;
+        const extra = `${arg("render", "") ? `&render=${arg("render", "")}` : ""}${arg("render-scale", "") ? `&renderScale=${arg("render-scale", "")}` : ""}${flag("tour") ? "&tour=1" : ""}${arg("focus", "") ? `&focus=${arg("focus", "")}` : ""}${flag("islands") ? "&islands=1" : ""}${arg("world", "") ? `&world=${arg("world", "")}` : ""}${arg("pan", "") ? `&pan=${arg("pan", "")}` : ""}${arg("mem", "") ? `&mem=${arg("mem", "")}` : ""}${arg("budget", "") ? `&budget=${arg("budget", "")}` : ""}${flag("walk") ? "&walk=1" : ""}${arg("relations", "") ? `&relations=${arg("relations", "")}` : ""}${flag("prebuild") ? "&prebuild=1" : ""}${arg("watch", "") ? `&watch=${arg("watch", "")}` : ""}${arg("hour", "") ? `&hour=${arg("hour", "")}` : ""}${flag("carers") ? "&carers=1" : ""}${arg("select", "") ? `&select=${arg("select", "")}` : ""}${arg("ants", "") ? `&ants=${arg("ants", "")}` : ""}${arg("grazed", "") ? `&grazed=${arg("grazed", "")}` : ""}${arg("broods", "") ? `&broods=${arg("broods", "")}` : ""}${populationFile ? "&population=population-file.json" : arg("population", "") ? `&population=population-${arg("population", "")}.json` : ""}`;
         const modelsParam = modelsDir ? `&models=${encodeURIComponent(`${base}/models`)}` : cdnDir ? `&models=${encodeURIComponent(`${base}/cdn/talking-models/v1/ark`)}` : "";
         let navigated = Date.now();
         const lane = `${interact ? "&interact=1" : ""}${perfOn ? "&perf=1" : ""}`;
@@ -736,6 +738,9 @@ for (const deviceName of devices) {
         if (!measured?.result) throw new Error(`the measure page gave no result within ${seconds + 120} s (done: ${Boolean(measured?.done)})`);
         const tasks = await page.evaluate(() => window.__arkLongTasks ?? []);
         const frames = await page.evaluate(() => window.__arkLongFrames ?? []);
+        // (`--broods <n>`: how many the development read made of this snapshot's wildlife: the fixture's 130 animals give
+        // far fewer than n, a pair of each kind at most.)
+        const broodsRead = await page.evaluate(() => window.__arkMeasureBroods ?? null).catch(() => null);
         const metrics = Object.fromEntries((await cdp.send("Performance.getMetrics").catch(() => ({metrics: []}))).metrics?.map((m) => [m.name, m.value]) ?? []);
         const r = measured.result;
         const longest = tasks.reduce((max, task) => Math.max(max, task.ms), 0);
@@ -792,6 +797,7 @@ for (const deviceName of devices) {
             // (Islands mode: where the town was worked out, `worker` as in the app.)
             townBuild: r.townBuild ?? null,
             animals: r.animals,
+            broods: broodsRead,
             tasks,
             longFrames: frames.filter((frame) => frame.blocking > 0 || frame.ms > 100).slice(0, 40),
             samples: r.samples ?? null,
@@ -799,7 +805,7 @@ for (const deviceName of devices) {
         };
         results.push(row);
         log(deviceName, `run ${run} [${pageKind}, ${cpuThrottle}x, ${interact ? "touched" : "untouched"}, ${row.tier}] steady ${steady.fps} fps, interval p50/p95/p99 ${steady.interval.p50}/${steady.interval.p95}/${steady.interval.p99} ms, >16.7 ${steady.interval.over16}%, >33 ${steady.interval.over33}%, cpu p50/p95 ${steady.cpu.p50}/${steady.cpu.p95} ms, alloc ${steady.allocMBps} MB/s (${steady.gcDrops} GC drops), ${Math.round(bytesBeforeFirstFrame / 1024)} KB before the first frame${perfAvg ? `, sections ${JSON.stringify(perfAvg.sections)}, calls ${perfAvg.gpu.calls}, tris ${perfAvg.gpu.triangles}, programs ${perfAvg.gpu.programs}, textures ${perfAvg.gpu.textures}, dpr ${perfAvg.dpr}, drawn ${perfAvg.drawn}, rigged ${perfAvg.rigged}, mode ${perfAvg.mode}` : ""}`);
-        log(deviceName, `run ${run} (world ${row.world}):`, `first frame ${row.firstFrameMs} ms (mount ${row.mountMs}), in view ${row.inViewMs} ms (${row.inViewBy ?? "-"}), frames ${row.frameRate ? `${row.frameRate.fps} fps (p50 ${row.frameRate.p50Ms} ms, p95 ${row.frameRate.p95Ms} ms, ${row.frameRate.over50Ms} over 50 ms)` : "-"}, longest task ${row.longestTaskMs} ms (${row.longTasks} long, ${row.longTasksAfterFirstFrame} after the first frame, longest after ${row.longestAfterFirstFrameMs}), heap ${row.heapMB} MB (peak ${row.peakHeapMB}), GPU peak ${row.peakGpuMB} MB, requests to view ${row.inViewRequests} (pack ${row.library?.packHits ?? "-"}/${(row.library?.packHits ?? 0) + (row.library?.fileHits ?? 0)}), chunks in ${row.streaming?.chunks?.in ?? "-"}, skipped ${row.streaming?.animalsSkipped ?? "-"}, GPU est ${row.memory?.geometryMB}+${row.memory?.textureMB} MB, ${row.models} models, ${row.tier}${row.prepared ? `, prebuild ${row.prepared.where} ${row.prepared.ms} ms (worker ${row.prepared.workerMs} ms)${row.prepared.error ? ` ${row.prepared.error}` : ""}` : ""}, ${row.animals} animals`);
+        log(deviceName, `run ${run} (world ${row.world}):`, `first frame ${row.firstFrameMs} ms (mount ${row.mountMs}), in view ${row.inViewMs} ms (${row.inViewBy ?? "-"}), frames ${row.frameRate ? `${row.frameRate.fps} fps (p50 ${row.frameRate.p50Ms} ms, p95 ${row.frameRate.p95Ms} ms, ${row.frameRate.over50Ms} over 50 ms)` : "-"}, longest task ${row.longestTaskMs} ms (${row.longTasks} long, ${row.longTasksAfterFirstFrame} after the first frame, longest after ${row.longestAfterFirstFrameMs}), heap ${row.heapMB} MB (peak ${row.peakHeapMB}), GPU peak ${row.peakGpuMB} MB, requests to view ${row.inViewRequests} (pack ${row.library?.packHits ?? "-"}/${(row.library?.packHits ?? 0) + (row.library?.fileHits ?? 0)}), chunks in ${row.streaming?.chunks?.in ?? "-"}, skipped ${row.streaming?.animalsSkipped ?? "-"}, GPU est ${row.memory?.geometryMB}+${row.memory?.textureMB} MB, ${row.models} models, ${row.tier}${row.prepared ? `, prebuild ${row.prepared.where} ${row.prepared.ms} ms (worker ${row.prepared.workerMs} ms)${row.prepared.error ? ` ${row.prepared.error}` : ""}` : ""}, ${row.animals} animals${row.broods !== null ? `, ${row.broods} broods` : ""}`);
         await context.close();
     }
 }
