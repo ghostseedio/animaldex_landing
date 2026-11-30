@@ -3,7 +3,7 @@ import test from "node:test";
 import {Json, PgStore, readHeartbeat, readStart, type Param, type Query} from "../../ark-control/store-pg";
 import {Room} from "@/ark-control/room";
 import {signTicket} from "@/ark-control/ticket";
-import {FakeClock, FakeEngine, FakeLink, GridTerrain, settle, TEST_KEY} from "@/lib/ark-control-fixtures";
+import {FakeClock, FakeEngine, FakeLink, GridTerrain, sendControl, settle, TEST_KEY} from "@/lib/ark-control-fixtures";
 
 const USER = "00000000-0000-4000-8000-0000000000aa";
 const ANIMAL = "00000000-0000-4000-8000-0000000000f0";
@@ -92,8 +92,7 @@ test("store-pg: the room names its controller through the store (decision 531): 
     const p = room.connect(player);
     room.message(p, JSON.stringify({t: "hello", proto: 2, island: "wild", tier: "high"}));
     const ticket = await signTicket({user: USER, animal: ANIMAL, island: "wild", nonce: NONCE, exp: Math.floor(clock.ms / 1000) + 120}, TEST_KEY);
-    room.message(p, JSON.stringify({t: "control", ticket, start: {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"}}));
-    await settle(10);
+    await sendControl(room, p, player, ticket, {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"});
     assert.ok(player.last("control-ok"), JSON.stringify(player.texts));
     assert.deepEqual(watcher.all("joined").map((m) => [m.label, m.named]), [["Voyager 12", false]]);
     // The person turns "Show my name" on: the next heartbeat names them, and the watcher is told.

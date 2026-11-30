@@ -12,7 +12,7 @@ import {decodeBinary, encodePose, type StartPose} from "@/ark-control/protocol";
 import {MOUTH_SHARE, strikeReach} from "@/ark-control/contact";
 import type {IslandId} from "@/ark-control/islands";
 import type {AnimalFacts} from "@/ark-control/rules";
-import {ACT_ID, FakeClock, FakeEngine, FakeLink, GridTerrain, settle, TEST_KEY, USER_A, USER_B} from "@/lib/ark-control-fixtures";
+import {ACT_ID, FakeClock, FakeEngine, FakeLink, GridTerrain, sendControl, settle, TEST_KEY, USER_A, USER_B} from "@/lib/ark-control-fixtures";
 
 const USER_C = "00000000-0000-4000-8000-00000000000c";
 const FOX = "00000000-0000-4000-8000-0000000000f0";
@@ -55,8 +55,8 @@ async function control(room: Room, store: MemoryStore, user: string, animal: str
     const {id, link} = join(room, tier);
     const minted = await store.mint(user, animal, room.island, TEST_KEY);
     assert.ok(minted.ok, JSON.stringify(minted));
-    room.message(id, JSON.stringify({t: "control", ticket: minted.ok ? minted.ticket : "", start}));
-    for (let i = 0; i < 40 && !link.last("control-ok") && !link.last("control-denied"); i++) await settle(5);
+    // (The core's helper: it waits in real time for the room's answer, as Web Crypto finishes off the event loop.)
+    await sendControl(room, id, link, minted.ok ? minted.ticket : "", start);
     assert.ok(link.last("control-ok"), JSON.stringify(link.texts.slice(-2)));
     return {id, link, idx: link.last("control-ok")!.idx as number, sessionId: link.last("control-ok")!.sessionId as string};
 }
