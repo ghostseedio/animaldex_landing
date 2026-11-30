@@ -6,14 +6,19 @@ import {practiceAllowed, readPracticeAllowed, PRACTICE_ALLOW_KEY, type PracticeC
 const ME = "00000000-0000-4000-8000-0000000000a1";
 const OTHER = "00000000-0000-4000-8000-0000000000b2";
 
-test("practice gate: only a user id on the allow-list passes; anything malformed is a no", () => {
+test("practice gate: matches M1: an array of strings only, an entry matching lower(trim()) of the user id", () => {
     assert.equal(practiceAllowed([ME], ME), true);
     assert.equal(practiceAllowed([OTHER, ME.toUpperCase()], ME), true, "case does not matter");
-    assert.equal(practiceAllowed(JSON.stringify([ME]), ME), true, "a JSON string of the list reads the same");
+    assert.equal(practiceAllowed([`  ${ME} `], ME), true, "an entry is trimmed");
+    assert.equal(practiceAllowed([ME], ` ${ME.toUpperCase()}\n`), true, "so is the user id");
     assert.equal(practiceAllowed([OTHER], ME), false);
     assert.equal(practiceAllowed([], ME), false);
-    for (const value of [null, undefined, true, ME, {users: [ME]}, "not json", [42, null], [`${ME} `]]) assert.equal(practiceAllowed(value, ME), false, JSON.stringify(value));
-    for (const user of [null, undefined, "", "not-a-uuid"]) assert.equal(practiceAllowed([ME], user), false, String(user));
+    // Anything but an array of strings lists nobody: a JSON string of the list, any non-string entry.
+    assert.equal(practiceAllowed(JSON.stringify([ME]), ME), false);
+    assert.equal(practiceAllowed([ME, 42], ME), false, "one non-string entry: nobody");
+    assert.equal(practiceAllowed([ME, null], ME), false);
+    for (const value of [null, undefined, true, ME, {users: [ME]}]) assert.equal(practiceAllowed(value, ME), false, JSON.stringify(value));
+    for (const user of [null, undefined, "", "   "]) assert.equal(practiceAllowed([ME, ""], user), false, String(user));
 });
 
 function fake(answer: {data: {value: unknown} | null; error: unknown} | "throw", seen: string[] = []): PracticeConfigReader {

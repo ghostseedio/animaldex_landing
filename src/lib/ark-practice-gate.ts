@@ -6,22 +6,15 @@
 
 export const PRACTICE_ALLOW_KEY = "player_control_allow";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Whether `userId` is on the allow-list `value` (the key's jsonb: an array of uuids; a JSON string of one reads the same). */
+/**
+ * Whether `userId` is on the allow-list `value` (the key's jsonb), exactly as M1 reads it: a JSON array whose entries
+ * are ALL strings (anything else, a JSON string or any non-string entry, lists nobody), an entry matching when
+ * lower(trim(entry)) = lower(trim(userId)).
+ */
 export function practiceAllowed(value: unknown, userId: string | null | undefined): boolean {
-    if (!userId || !UUID.test(userId)) return false;
-    let list: unknown = value;
-    if (typeof list === "string") {
-        try {
-            list = JSON.parse(list);
-        } catch {
-            return false;
-        }
-    }
-    if (!Array.isArray(list)) return false;
-    const me = userId.toLowerCase();
-    return list.some((item) => typeof item === "string" && UUID.test(item) && item.toLowerCase() === me);
+    const me = typeof userId === "string" ? userId.trim().toLowerCase() : "";
+    if (!me || !Array.isArray(value) || !value.every((item) => typeof item === "string")) return false;
+    return (value as string[]).some((item) => item.trim().toLowerCase() === me);
 }
 
 /** The service-role read this needs (structural, so a test can hand in a fake). */
