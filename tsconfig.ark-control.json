@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "noEmit": true,
+    "plugins": []
+  },
+  "include": [
+    "globals.d.ts",
+    "src/ark-control/**/*.ts",
+    "src/lib/ark-control-*.ts"
+  ]
+}
