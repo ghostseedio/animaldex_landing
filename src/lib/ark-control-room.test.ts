@@ -563,18 +563,17 @@ test("acts: a controlled prey caught or spared loses control at once; a bite lea
     assert.equal(store.sessions.get(prey.link.last("control-ok")!.sessionId as string)!.reason, "caught");
 });
 
-test("acts: PvP, farm raids and a controlled partner's Court wait for lane PC-LIVE-SERVER's checks; an offline partner's Court is recorded at once", async () => {
+test("acts: PvP needs contact on the room's poses, a farm raid the town's pen (ark-control-acts.test.ts has the rest); an offline partner's Court is recorded at once", async () => {
     const {store, engine, room} = world();
     const fox = await control(room, store, USER_A, ANIMAL_FOX);
     const prey = await control(room, store, USER_B, ANIMAL_PREY, {x: -12, y: 0.5, z: -30, yaw: 0, mode: "ground"});
     act(room, fox.id, {act: "strike", seq: 1, target: {kind: "animal", id: ANIMAL_PREY}});
     act(room, fox.id, {act: "strike", seq: 2, target: {kind: "farm", container: "farm-1", speciesProfileId: ANIMAL_GOAT}});
-    act(room, fox.id, {act: "court", seq: 3, partnerId: ANIMAL_PREY});
     act(room, fox.id, {act: "strike", seq: 4, target: {kind: "animal", id: ANIMAL_FOX}});
     await settle(5);
-    assert.deepEqual(fox.link.acts("refusal").map((r) => [r.seq, r.code]), [[1, "not_now"], [2, "not_now"], [3, "not_now"], [4, "not_here"]]);
+    assert.deepEqual(fox.link.acts("refusal").map((r) => [r.seq, r.code]), [[1, "not_here"], [2, "not_here"], [4, "not_here"]], "2 m apart is out of reach; a farm raid off the town island; itself");
     assert.equal(engine.calls.filter((c) => c.endpoint !== "session-check").length, 0, "none of them reached engine-live");
-    assert.equal(prey.link.acts("threat").length, 0);
+    assert.equal(prey.link.acts("threat").length, 0, "no lock-on, no threat");
     // An offline owned animal: its disc is engine-live's to check, so the pose goes as `disc` evidence.
     act(room, fox.id, {act: "strike", seq: 5, target: {kind: "animal", id: ANIMAL_FOX2}});
     await settle(5);
@@ -588,7 +587,7 @@ test("acts: PvP, farm raids and a controlled partner's Court wait for lane PC-LI
     assert.deepEqual(fox.link.acts("outcome").pop(), {t: "act", act: "outcome", actId: ACT_ID, kind: "bond", result: "bond", hunterIdx: fox.link.last("control-ok")!.idx, preyId: ANIMAL_FOX2, at: 492, decidesAt: 492, seq: 6});
 });
 
-test("acts: engine moves come back as outcomes; narration is relayed to the others only, never to engine-live, at most every 3 s; voids reach everyone", async () => {
+test("acts: engine moves come back as outcomes; narration is relayed to the others only, never to engine-live, at most every 3 s; voids reach the act's area", async () => {
     const {clock, store, engine, room} = world();
     const watcher = join(room).link;
     const fox = await control(room, store, USER_A, ANIMAL_FOX);

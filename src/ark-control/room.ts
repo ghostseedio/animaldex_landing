@@ -50,7 +50,9 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
-import type {EngineClient, EngineEnvelope, EngineRefusal, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
+import type {EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
+import {AreaTracker, chooseArea, type Spot} from "@/ark-control/aoi";
+import {CONTACT_HOLD_MS, inContact, penAttested, PoseTrail} from "@/ark-control/contact";
 import {ZONE_SITES} from "@/ark-scene/world";
 import {ZONE_REGION, type ArkArea, type ArkZone} from "@/ark-scene/types";
 
@@ -128,6 +130,8 @@ export type RoomOptions = {
     homeOf?: HomeLookup;
     /** The Ark day at a moment (epoch ms), for the HUNGRY flag from the session check's `dueFrom`. Absent: never set. */
     arkDay?: (nowMs: number) => number;
+    /** A watcher's snapshot rate cap (Hz; lane PC-LIVE-SERVER's scope says 5). Absent: its tier's rate (contract §6.5). */
+    watcherHz?: number;
     log?: (line: string) => void;
 };
 
@@ -151,6 +155,23 @@ export const NARRATE_COOLDOWN_MS = 3_000;
 /** The session check's allowance (live-intents §3.3: at most `sessionMin`). */
 const CHECK_MINUTES = SESSION_LIMIT_S / 60;
 const ACT_CLIPS: ReadonlySet<Clip> = new Set<Clip>(["strike", "plunge"]);
+/** A Court offer to a controlled partner's player stands this long (rule book §9 `consentSeconds`). */
+export const CONSENT_MS = 30_000;
+/** ...and is withdrawn once the pair is this much (m) further apart than at the offer: walking away refuses. */
+export const OFFER_WALK_AWAY_M = 10;
+/** engine-live requests per session: this many at once, then one more every `ACT_REFILL_MS` (more are `not_now`). */
+export const ACT_BURST = 3;
+export const ACT_REFILL_MS = 5_000;
+/** Acts remembered (by id: their animals) so a later void reaches the same area; at most this many, this long. */
+const ACT_MEMORY_MAX = 2000;
+const ACT_MEMORY_MS = 30 * 60_000;
+
+/** A PvP strike being held (rule book §7.6): the press's seq and the hunter's pose at it, the prey's session, since when. */
+type Hold = {seq: number; prey: string; since: number; contact: HuntRequest["contact"]};
+/** A Court offer to a controlled partner's player (rule book §9). `apart`: the pair's distance at the offer (m). */
+type Offer = {id: string; from: string; to: string; seq: number; expiresAt: number; apart: number};
+/** One pass's view of the room's controlled animals, shared by every socket's area. */
+type Pass = {spots: Spot[]; byIdx: Map<number, Session>};
 
 /** A session's one engine request, from the press until the call settles. */
 type Inflight = {seq: number; since: number; notAfter: number; gaveUp: boolean};
@@ -250,6 +271,20 @@ export class Room {
     /** Corrections by reason and species (the audit; a pattern of rejected sprints shows here). */
     readonly correctionReasons: Record<string, number> = {};
     private readonly userSessions: Map<string, {island: IslandId; sessionId: string}>;
+    /** Each socket's area of interest (`aoi.ts`): what it was told `joined` about. */
+    private readonly area = new AreaTracker();
+    /** Sockets with no watcher feed (the byte meter past the month's cap): their area is their own animal only. */
+    private readonly blind = new Set<number>();
+    /** The act channel's own state, by session id: each animal's last second of poses, PvP holds, engine request buckets. */
+    private readonly trails = new Map<string, PoseTrail>();
+    private readonly holds = new Map<string, Hold>();
+    private readonly askBuckets = new Map<string, {tokens: number; at: number}>();
+    /** A released session whose engine request is still out: the sockets that knew it, for that request's outcome. */
+    private readonly lateAudience = new Map<string, number[]>();
+    /** Court offers waiting for the partner's player, by offer id. */
+    private readonly offers = new Map<string, Offer>();
+    /** Recent acts' animals (by act id), so a void reaches the area that saw the outcome. */
+    private readonly actAnimals = new Map<string, {hunter: string; prey: string | null; at: number}>();
 
     constructor(private readonly o: RoomOptions) {
         this.island = o.island;
@@ -263,6 +298,7 @@ export class Room {
     connect(link: ClientLink): number {
         const id = this.nextClient++;
         this.clients.set(id, {id, link, hello: false, tier: "high", view: null, sessionId: null, lastSnapAt: 0, bytesOut: 0, bytesIn: 0, messagesOut: 0, client: null, appVersion: null, starting: false});
+        this.area.open(id);
         return id;
     }
 
@@ -270,6 +306,8 @@ export class Room {
         const client = this.clients.get(clientId);
         if (!client) return;
         this.clients.delete(clientId);
+        this.area.close(clientId);
+        this.blind.delete(clientId);
         if (client.sessionId) {
             const s = this.sessions.get(client.sessionId);
             if (s && s.clientId === clientId) {
@@ -296,6 +334,22 @@ export class Room {
         return Array.from(this.clients.values(), (c) => ({id: c.id, tier: c.tier, out: c.bytesOut, in: c.bytesIn, controlling: Boolean(c.sessionId)}));
     }
 
+    /** Whether a socket holds a session (the byte meter: a socket admitted past the month's cap must). */
+    controls(clientId: number): boolean {
+        const c = this.clients.get(clientId);
+        if (!c || !c.sessionId) return false;
+        return this.sessions.get(c.sessionId)?.clientId === clientId;
+    }
+
+    /** A socket's watcher feed on or off (the byte meter): off, its area holds only its own animal. */
+    setWatching(clientId: number, on: boolean): void {
+        const c = this.clients.get(clientId);
+        if (!c) return;
+        if (on) this.blind.delete(clientId);
+        else this.blind.add(clientId);
+        if (c.hello) this.refreshArea(c);
+    }
+
     private sendText(client: Client, message: TextToClient): void {
         const text = encodeText(message);
         client.link.send(text);
@@ -315,9 +369,50 @@ export class Room {
         this.counters.messagesOut++;
     }
 
-    /** To every socket past its hello (lane PC-LIVE-SERVER's `aoi.ts` narrows `joined`, outcomes and narration to the area of interest). */
-    private broadcastText(message: TextToClient, except: Client | null = null): void {
-        for (const c of Array.from(this.clients.values())) if (c.hello && c !== except) this.sendText(c, message);
+    /** To every socket whose area of interest holds any of these animals (`aoi.ts`), but `except`. */
+    private toArea(idxs: ReadonlyArray<number | null | undefined>, message: TextToClient, except: Client | null = null, also: ReadonlyArray<number> | null = null): void {
+        const ids = this.area.audience(idxs);
+        if (also) for (const id of also) if (!ids.includes(id)) ids.push(id);
+        for (const id of ids) {
+            const c = this.clients.get(id);
+            if (c && c.hello && c !== except) this.sendText(c, message);
+        }
+    }
+
+    private pass(): Pass {
+        const byIdx = new Map<number, Session>();
+        const spots: Spot[] = [];
+        for (const s of Array.from(this.sessions.values())) {
+            byIdx.set(s.idx, s);
+            spots.push({idx: s.idx, x: s.motion.last.x, z: s.motion.last.z});
+        }
+        return {spots, byIdx};
+    }
+
+    /** Work out a socket's area again and tell it what left and what joined. Its area's animals, its own first. */
+    private refreshArea(client: Client, pass: Pass = this.pass()): number[] {
+        const own = client.sessionId ? this.sessions.get(client.sessionId) ?? null : null;
+        const mine = own && own.clientId === client.id ? own : null;
+        const ownSpot = mine ? {idx: mine.idx, x: mine.motion.last.x, z: mine.motion.last.z} : null;
+        const chosen = chooseArea(ownSpot, client.view, this.blind.has(client.id) ? [] : pass.spots, this.area.known(client.id), AOI_CAP[client.tier]);
+        const {entered, left} = this.area.set(client.id, chosen);
+        for (const idx of left) this.sendText(client, {t: "left", idx});
+        for (const idx of entered) {
+            const s = pass.byIdx.get(idx);
+            if (s) this.sendText(client, this.joinedOf(s));
+        }
+        return chosen;
+    }
+
+    private refreshAreas(): void {
+        const pass = this.pass();
+        for (const c of Array.from(this.clients.values())) if (c.hello) this.refreshArea(c, pass);
+    }
+
+    /** A socket's snapshot rate: its tier's; a watcher's no faster than `watcherHz` when that is set. */
+    private rateOf(client: Client, controlling: boolean): number {
+        const tier = SNAPSHOT_HZ[client.tier];
+        return controlling || !this.o.watcherHz ? tier : Math.min(tier, this.o.watcherHz);
     }
 
     private clientOf(s: Session): Client | null {
@@ -368,6 +463,8 @@ export class Room {
                 this.counters.accepted++;
                 s.flags = pose.flags;
                 if (!ACT_CLIPS.has(pose.clip)) s.plainClip = pose.clip;
+                const p = s.motion.last;
+                this.trails.get(s.id)?.push({x: p.x, y: p.y, z: p.z, at: now});
             } else if (verdict.kind === "reject") {
                 this.counters.corrections++;
                 const key = `${verdict.reason}:${s.slug}:${s.motion.last.mode}>${pose.mode}`;
@@ -394,8 +491,9 @@ export class Room {
         client.client = message.client ?? null;
         client.appVersion = message.appVersion ?? null;
         const tier = client.tier;
-        this.sendText(client, {t: "welcome", proto: PROTOCOL_VERSION, island: this.island, epochBase: this.o.epochBase, unit: this.unit, rate: SNAPSHOT_HZ[tier], aoi: AOI_CAP[tier], tier});
-        for (const s of Array.from(this.sessions.values())) this.sendText(client, this.joinedOf(s));
+        this.sendText(client, {t: "welcome", proto: PROTOCOL_VERSION, island: this.island, epochBase: this.o.epochBase, unit: this.unit, rate: this.rateOf(client, false), aoi: AOI_CAP[tier], tier});
+        // Who is in its area now (no view yet: the whole island, nearest the middle first, up to its cap).
+        this.refreshArea(client);
     }
 
     private joinedOf(s: Session): TextToClient {
@@ -559,11 +657,15 @@ export class Room {
         this.sessions.set(s.id, s);
         this.byAnimal.set(s.animalId, s.id);
         this.userSessions.set(s.userId, {island: this.island, sessionId: s.id});
+        const trail = new PoseTrail();
+        trail.push({x: startPose.x, y: startPose.y, z: startPose.z, at: now});
+        this.trails.set(s.id, trail);
         client.sessionId = s.id;
         this.counters.starts++;
         const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
         this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina});
-        this.broadcastText(this.joinedOf(s));
+        // Told `joined` only where its area of interest holds it (decision 531's label stays near the animal).
+        this.refreshAreas();
     }
 
     /**
@@ -620,7 +722,17 @@ export class Room {
             client.sessionId = null;
             this.sendText(client, {t: "released", reason});
         }
-        this.broadcastText({t: "left", idx: s.idx});
+        // Every socket that knew it (and only those) is told, so its idx can be given to the next session; with a request
+        // still out, those sockets get its late outcome too (`sendOutcome`), and the idx waits for the answer (`ask`).
+        const knew = this.area.drop(s.idx);
+        for (const id of knew) {
+            const c = this.clients.get(id);
+            if (c && c.hello) this.sendText(c, {t: "left", idx: s.idx});
+        }
+        if (s.inflight) this.lateAudience.set(s.id, knew);
+        this.trails.delete(s.id);
+        this.holds.delete(s.id);
+        this.askBuckets.delete(s.id);
         if (reason === "lost") return;
         try {
             await this.o.store.end(s.id, reason, this.statsOf(s));
@@ -642,31 +754,55 @@ export class Room {
         if (client) this.sendText(client, {t: "act", act: "refusal", seq, code});
     }
 
-    /** Only from the socket that holds control; `seq` rises per session; one engine request in flight per session. */
+    /**
+     * Only from the socket that holds control; `seq` rises per session; one engine request in flight per session (a PvP
+     * hold and a Court offer waiting for its answer count as one); at most `ACT_BURST` requests at once per session.
+     */
     private onAct(client: Client, m: ClientAct): void {
         const s = client.sessionId ? this.sessions.get(client.sessionId) : null;
         if (!s || s.clientId !== client.id) return;
         this.counters.acts++;
-        // Consent answers an offer to a controlled partner, which lane PC-LIVE-SERVER relays: none exist here yet.
-        if (m.act === "consent") return;
+        // Consent answers an offer this session's player was sent (it has no seq of its own).
+        if (m.act === "consent") return this.consent(s, m);
         if (m.seq <= s.lastSeq) return;
         s.lastSeq = m.seq;
         if (m.act === "narrate") return this.narrate(s, m.recipe);
-        if (s.inflight) return this.refuse(s, m.seq, "not_now");
+        if (this.busy(s)) return this.refuse(s, m.seq, "not_now");
         if (m.act === "strike") return this.strike(s, m);
         if (m.act === "court") return this.court(s, m);
         if (m.act === "move") return this.move(s, m);
     }
 
+    /** An engine request in flight (until it settles), a PvP hold, or a Court offer of its own waiting for the partner. */
+    private busy(s: Session): boolean {
+        if (s.inflight || this.holds.has(s.id)) return true;
+        for (const o of Array.from(this.offers.values())) if (o.from === s.id) return true;
+        return false;
+    }
+
+    /** The session's engine request bucket (`ACT_BURST` at once, one more every `ACT_REFILL_MS`): a token, or none left. */
+    private takeAsk(s: Session): boolean {
+        const now = this.o.now();
+        let b = this.askBuckets.get(s.id);
+        if (!b) this.askBuckets.set(s.id, (b = {tokens: ACT_BURST, at: now}));
+        b.tokens = Math.min(ACT_BURST, b.tokens + Math.max(now - b.at, 0) / ACT_REFILL_MS);
+        b.at = now;
+        if (b.tokens < 1) return false;
+        b.tokens -= 1;
+        return true;
+    }
+
     /**
-     * Send one engine request for a session, at most one at a time. It counts as in flight until the call settles, even
-     * past the tick's give-up (`ACT_TIMEOUT_MS`: the actor is told `not_now` then), so no second request overlaps it
-     * (live-intents §3.1). A refusal or a failure after the give-up is dropped: nothing was put for the tick to apply.
-     * An act engine-live reports is always shown (`done`), late or not, and even when the session was released
-     * meanwhile: engine-live put it, so the tick applies it, and the tick applies exactly what was shown (rule book §1.3,
-     * condition 3).
+     * Send one engine request for a session, at most one at a time, while its bucket has a token (else `not_now`, no
+     * request). It counts as in flight until the call settles, even past the tick's give-up (`ACT_TIMEOUT_MS`: the actor
+     * is told `not_now` then), so no second request overlaps it (live-intents §3.1). A refusal or a failure after the
+     * give-up is dropped: nothing was put for the tick to apply. An act engine-live reports is always shown (`done`),
+     * late or not, and even when the session was released meanwhile: engine-live put it, so the tick applies it, and the
+     * tick applies exactly what was shown (rule book §1.3, condition 3). `late` (after the give-up or the release) lets
+     * `done` drop an answer that put nothing (a Court `check`).
      */
-    private ask<T extends {ok: boolean}>(s: Session, seq: number, call: (engineSeq: number) => Promise<T>, done: (answer: T) => void): void {
+    private ask<T extends {ok: boolean}>(s: Session, seq: number, call: (engineSeq: number) => Promise<T>, done: (answer: T, late: boolean) => void): void {
+        if (!this.takeAsk(s)) return this.refuse(s, seq, "not_now");
         const since = this.o.now();
         const token: Inflight = {seq, since, notAfter: since + ENGINE_DEADLINE_MS, gaveUp: false};
         s.inflight = token;
@@ -677,13 +813,16 @@ export class Room {
             try {
                 if (answer?.ok) {
                     if (token.gaveUp || !live) this.o.log?.(`engine act shown late (${this.o.now() - since} ms, ${live ? "after not_now" : "released"})`);
-                    done(answer);
+                    done(answer, token.gaveUp || !live);
                 } else if (live && !token.gaveUp) {
                     this.refuse(s, seq, answer ? (answer as unknown as EngineRefusal).code : "not_now");
                 }
             } finally {
-                // A session released while this was out kept its idx until now (`release`).
-                if (!live) this.freeIdx.push(s.idx);
+                // A session released while this was out kept its idx, and the sockets that knew it, until now (`release`).
+                if (!live) {
+                    this.freeIdx.push(s.idx);
+                    this.lateAudience.delete(s.id);
+                }
             }
         };
         call(s.engineSeq).then(settled, (error: Error) => {
@@ -698,52 +837,108 @@ export class Room {
     }
 
     /**
-     * An outcome to the actor (with its `seq`) and to the other watchers (without). A session released meanwhile has no
-     * actor any more, so every socket gets it without `seq`; its idx is still its own (`release`).
+     * An outcome to the actor (with its `seq`) and, without it, to every socket whose area holds either animal
+     * (contract §6.3); remembered by its act id, so a later void reaches the same area. A session released meanwhile has
+     * no actor any more: the sockets that knew it when it left get it instead (its idx stays its own until the answer).
      */
-    private sendOutcome(s: Session, seq: number, outcome: Extract<ServerAct, {act: "outcome"}>): void {
+    private sendOutcome(s: Session, seq: number, outcome: Extract<ServerAct, {act: "outcome"}>, preyAnimal: string | null = outcome.preyId ?? null): void {
         this.counters.outcomes++;
-        const client = this.sessions.has(s.id) ? this.clientOf(s) : null;
+        this.remember(outcome.actId, s.animalId, preyAnimal);
+        const live = this.sessions.has(s.id);
+        const client = live ? this.clientOf(s) : null;
         if (client) this.sendText(client, {...outcome, seq});
-        this.broadcastText(outcome, client);
+        this.toArea([outcome.hunterIdx, outcome.preyIdx], outcome, client, live ? null : this.lateAudience.get(s.id) ?? null);
+    }
+
+    private remember(actId: string, hunter: string, prey: string | null): void {
+        const now = this.o.now();
+        this.actAnimals.delete(actId);
+        this.actAnimals.set(actId, {hunter, prey, at: now});
+        for (const [id, a] of Array.from(this.actAnimals)) {
+            if (this.actAnimals.size <= ACT_MEMORY_MAX && now - a.at <= ACT_MEMORY_MS) break;
+            this.actAnimals.delete(id);
+        }
     }
 
     private strike(s: Session, m: Extract<ClientAct, {act: "strike"}>): void {
         const target = m.target;
-        // A farm raid needs the pen attestation on the town island, and a controlled prey (PvP) the row-80 check on the
-        // room's own poses (rule book §7.6): lane PC-LIVE-SERVER. Until then both are refused.
-        if (target.kind === "farm") return this.refuse(s, m.seq, "not_now");
-        if (target.kind === "animal") {
-            if (target.id === s.animalId) return this.refuse(s, m.seq, "not_here");
-            if (this.byAnimal.has(target.id)) return this.refuse(s, m.seq, "not_now");
-        }
-        // An NPC or offline target: the hunter's validated pose, which engine-live checks against its own discs.
         const p = s.motion.last;
         const contact = {x: round2(p.x), z: round2(p.z), y: round2(p.y), at: p.received};
+        if (target.kind === "farm") {
+            // A farm raid (rule book §8.4): only on the town island, with the hunter inside that farm's pen.
+            if (!penAttested(this.o.terrain, this.island, p, target.container)) return this.refuse(s, m.seq, "not_here");
+            return this.hunt(s, m.seq, target, contact, "pen");
+        }
+        if (target.kind === "animal") {
+            if (target.id === s.animalId) return this.refuse(s, m.seq, "not_here");
+            const prey = this.sessionFor(target.id);
+            if (prey) {
+                // PvP on the room's own poses (old row 80, rule book §7.6): in contact at the press, the prey's player is
+                // warned (§8.5), and the contact must then hold `CONTACT_HOLD_MS` (what fleeing beats; `stepHolds`).
+                if (!this.touching(s, prey, this.o.now())) return this.refuse(s, m.seq, "not_here");
+                this.holds.set(s.id, {seq: m.seq, prey: prey.id, since: this.o.now(), contact});
+                const preyClient = this.clientOf(prey);
+                if (preyClient) this.sendText(preyClient, {t: "act", act: "threat", hunterIdx: s.idx});
+                return;
+            }
+        }
+        // An NPC or offline target: the hunter's validated pose, which engine-live checks against its own discs.
+        this.hunt(s, m.seq, target, contact, "disc");
+    }
+
+    private touching(hunter: Session, prey: Session, now: number): boolean {
+        const trail = this.trails.get(prey.id);
+        return trail ? inContact(hunter.motion.last, hunter.a.D, trail, prey.a.D, now) : false;
+    }
+
+    /** PvP holds, each tick: contact lost is `not_here`; held `CONTACT_HOLD_MS`, the strike goes to engine-live as `pose`. */
+    private stepHolds(now: number): void {
+        for (const [id, hold] of Array.from(this.holds)) {
+            const s = this.sessions.get(id);
+            if (!s) {
+                this.holds.delete(id);
+                continue;
+            }
+            const prey = this.sessions.get(hold.prey);
+            if (!prey || !this.touching(s, prey, now)) {
+                this.holds.delete(id);
+                this.refuse(s, hold.seq, "not_here");
+                continue;
+            }
+            if (now - hold.since < CONTACT_HOLD_MS) continue;
+            this.holds.delete(id);
+            this.hunt(s, hold.seq, {kind: "animal", id: prey.animalId}, hold.contact, "pose");
+        }
+    }
+
+    private hunt(s: Session, seq: number, target: HuntRequest["target"], contact: HuntRequest["contact"], evidence: HuntRequest["evidence"]): void {
         this.ask(
             s,
-            m.seq,
-            (engineSeq) => this.o.engine.hunt({...this.sessionEnvelope(s, engineSeq), target, contact, evidence: "disc"}),
+            seq,
+            (engineSeq) => this.o.engine.hunt({...this.sessionEnvelope(s, engineSeq), target, contact, evidence}),
             (answer) => {
                 if (!answer.ok) return;
-                const act = answer.act;
-                s.strikeClipUntil = this.o.now() + STRIKE_CLIP_MS;
-                const prey = act.preyId ? this.sessionFor(act.preyId) : null;
-                const outcome: Extract<ServerAct, {act: "outcome"}> = {t: "act", act: "outcome", actId: act.id, kind: "hunt", result: act.result, hunterIdx: s.idx, at: act.at};
-                if (prey) outcome.preyIdx = prey.idx;
-                if (act.preyId) outcome.preyId = act.preyId;
-                this.sendOutcome(s, m.seq, outcome);
-                // A controlled prey caught or spared loses control at once (live-intents §3.4); a bite leaves it.
-                if (prey && act.result === "caught") void this.release(prey, "caught");
-                else if (prey && act.result === "spared") void this.release(prey, "lying_up");
+                this.huntOutcome(s, seq, answer.act);
             }
         );
     }
 
+    private huntOutcome(s: Session, seq: number, act: HuntAct): void {
+        s.strikeClipUntil = this.o.now() + STRIKE_CLIP_MS;
+        const prey = act.preyId ? this.sessionFor(act.preyId) : null;
+        const outcome: Extract<ServerAct, {act: "outcome"}> = {t: "act", act: "outcome", actId: act.id, kind: "hunt", result: act.result, hunterIdx: s.idx, at: act.at};
+        if (prey) outcome.preyIdx = prey.idx;
+        if (act.preyId) outcome.preyId = act.preyId;
+        this.sendOutcome(s, seq, outcome);
+        // A controlled prey caught or spared loses control at once (live-intents §3.4); a bite leaves it.
+        if (prey && act.result === "caught") void this.release(prey, "caught");
+        else if (prey && act.result === "spared") void this.release(prey, "lying_up");
+    }
+
     private court(s: Session, m: Extract<ClientAct, {act: "court"}>): void {
         if (m.partnerId === s.animalId) return this.refuse(s, m.seq, "not_here");
-        // A controlled partner's player must consent within 30 s: lane PC-LIVE-SERVER relays the offer. Until then refused.
-        if (this.byAnimal.has(m.partnerId)) return this.refuse(s, m.seq, "not_now");
+        const partner = this.sessionFor(m.partnerId);
+        if (partner) return this.offerCourt(s, m.seq, partner);
         // An offline partner: recorded at once (live-intents §3.5; `record` re-validates every gate).
         this.ask(
             s,
@@ -756,6 +951,75 @@ export class Room {
                 this.sendOutcome(s, m.seq, {t: "act", act: "outcome", actId: act.id, kind: "bond", result: "bond", hunterIdx: s.idx, preyId: m.partnerId, at: act.decidesAt, decidesAt: act.decidesAt});
             }
         );
+    }
+
+    /**
+     * Court with a controlled partner (rule book §9): engine-live checks the gates (`check`), then the partner's player is
+     * sent the offer, which stands `CONSENT_MS`. One offer per partner at a time; a partner with no socket can't answer.
+     */
+    private offerCourt(s: Session, seq: number, partner: Session): void {
+        if (!this.clientOf(partner) || this.offerTo(partner.id)) return this.refuse(s, seq, "not_now");
+        this.ask(
+            s,
+            seq,
+            (engineSeq) => this.o.engine.bond({...this.sessionEnvelope(s, engineSeq), mode: "check", partnerId: partner.animalId}),
+            (answer, late) => {
+                // A check puts nothing: after the give-up (the courter was told not_now) or the release, it is dropped.
+                if (!answer.ok || late) return;
+                const target = this.sessions.get(partner.id);
+                const partnerClient = target ? this.clientOf(target) : null;
+                if (!("offer" in answer) || !target || !partnerClient || this.offerTo(target.id)) return this.refuse(s, seq, "not_now");
+                const offer: Offer = {id: uuid(), from: s.id, to: target.id, seq, expiresAt: this.o.now() + CONSENT_MS, apart: this.apart(s, target)};
+                this.offers.set(offer.id, offer);
+                this.sendText(partnerClient, {t: "act", act: "court", offerId: offer.id, fromIdx: s.idx, expiresIn: CONSENT_MS / 1000});
+            }
+        );
+    }
+
+    private offerTo(sessionId: string): Offer | null {
+        for (const o of Array.from(this.offers.values())) if (o.to === sessionId) return o;
+        return null;
+    }
+
+    private apart(a: Session, b: Session): number {
+        return Math.hypot(a.motion.last.x - b.motion.last.x, a.motion.last.z - b.motion.last.z);
+    }
+
+    /** The partner's player answers an offer: declined is `not_now` to the courter; accepted, the bond is recorded. */
+    private consent(s: Session, m: Extract<ClientAct, {act: "consent"}>): void {
+        const offer = this.offers.get(m.offerId);
+        if (!offer || offer.to !== s.id) return;
+        this.offers.delete(offer.id);
+        const from = this.sessions.get(offer.from);
+        if (!from) return;
+        if (!m.accept || from.inflight) return this.refuse(from, offer.seq, "not_now");
+        const consent = {partnerSessionId: s.id, acceptedAt: this.o.now()};
+        this.ask(
+            from,
+            offer.seq,
+            (engineSeq) => this.o.engine.bond({...this.sessionEnvelope(from, engineSeq), mode: "record", partnerId: s.animalId, consent}),
+            (answer) => {
+                if (!answer.ok) return;
+                if (!("act" in answer)) return this.refuse(from, offer.seq, "not_now");
+                const act = answer.act;
+                const outcome: Extract<ServerAct, {act: "outcome"}> = {t: "act", act: "outcome", actId: act.id, kind: "bond", result: "bond", hunterIdx: from.idx, preyId: s.animalId, at: act.decidesAt, decidesAt: act.decidesAt};
+                const partner = this.sessions.get(s.id);
+                if (partner) outcome.preyIdx = partner.idx;
+                this.sendOutcome(from, offer.seq, outcome);
+            }
+        );
+    }
+
+    /** Offers, each tick: past `CONSENT_MS`, either session gone, or the pair walked apart, the courter is told `not_now`. */
+    private stepOffers(now: number): void {
+        for (const offer of Array.from(this.offers.values())) {
+            const from = this.sessions.get(offer.from);
+            const to = this.sessions.get(offer.to);
+            const away = from && to ? this.apart(from, to) > offer.apart + OFFER_WALK_AWAY_M : true;
+            if (!away && now <= offer.expiresAt) continue;
+            this.offers.delete(offer.id);
+            if (from) this.refuse(from, offer.seq, "not_now");
+        }
     }
 
     private move(s: Session, m: Extract<ClientAct, {act: "move"}>): void {
@@ -771,17 +1035,22 @@ export class Room {
         );
     }
 
-    /** A narration-only move: relayed to the watchers, never logged, no engine call (rule book §10.2). */
+    /** A narration-only move: relayed to the sockets whose area holds the animal, never logged, no engine call (§10.2). */
     private narrate(s: Session, recipe: NarrateRecipe): void {
         const now = this.o.now();
         if (now - s.narrateAt < NARRATE_COOLDOWN_MS) return;
         s.narrateAt = now;
-        this.broadcastText({t: "act", act: "narrate", idx: s.idx, recipe}, this.clientOf(s));
+        this.toArea([s.idx], {t: "act", act: "narrate", idx: s.idx, recipe}, this.clientOf(s));
     }
 
-    /** The tick's `act_void` event reached the log (contract §6.3): every watcher is told, so the scene says its line. */
-    relayVoid(actId: string, reason: VoidReason): void {
-        this.broadcastText({t: "act", act: "void", actId, reason});
+    /**
+     * The tick's `act_void` event reached the log (contract §6.3): the sockets whose area holds the act's animals are told,
+     * so the scene says its line. The animals are the outcome's (remembered by act id), else the event's own ids.
+     */
+    relayVoid(actId: string, reason: VoidReason, animals: {hunter?: string | null; prey?: string | null} = {}): void {
+        const known = this.actAnimals.get(actId);
+        const ids = [known?.hunter ?? animals.hunter ?? null, known?.prey ?? animals.prey ?? null];
+        this.toArea(ids.map((id) => (id ? this.sessionFor(id)?.idx : undefined)), {t: "act", act: "void", actId, reason});
     }
 
     // MARK: Tick
@@ -833,6 +1102,8 @@ export class Room {
                 this.sendBinary(client, encodeMeter({stamina: s.meters.stamina, exposure: s.meters.exposure, habitat: suit.s, cause: suit.cause, flags, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft}));
             }
         }
+        this.stepHolds(now);
+        this.stepOffers(now);
         if (now - this.lastHeartbeat >= HEARTBEAT_S * 1000) {
             this.lastHeartbeat = now;
             const beats = Array.from(this.sessions.values(), (s) => ({session: s.id, x: round2(s.motion.last.x), z: round2(s.motion.last.z), y: round2(s.motion.last.y), mode: s.motion.last.mode}));
@@ -857,7 +1128,7 @@ export class Room {
             if (!s || (s.label === l.label && s.named === l.named)) continue;
             s.label = l.label;
             s.named = l.named;
-            this.broadcastText({t: "presence", idx: s.idx, label: s.label, named: s.named});
+            this.toArea([s.idx], {t: "presence", idx: s.idx, label: s.label, named: s.named});
         }
     }
 
@@ -868,39 +1139,44 @@ export class Room {
         return clip;
     }
 
+    /**
+     * Snapshots to each socket at its rate: the controlled animals in its area of interest (`aoi.ts`: its own first, then
+     * nearest inside its view, at most its tier's cap), each told `joined` before its first pose and `left` after its last.
+     */
     private sendSnapshots(now: number): void {
-        const list = Array.from(this.sessions.values());
-        for (const client of Array.from(this.clients.values())) {
-            if (!client.hello) continue;
-            const rate = SNAPSHOT_HZ[client.tier];
-            if (now - client.lastSnapAt < 1000 / rate - 5) continue;
-            client.lastSnapAt = now;
-            const own = client.sessionId ? this.sessions.get(client.sessionId) ?? null : null;
-            const centre = own ? own.motion.last : client.view;
-            const cap = AOI_CAP[client.tier];
-            let chosen = list;
-            if (list.length > cap) {
-                const cx = centre?.x ?? 0;
-                const cz = centre?.z ?? 0;
-                chosen = list
-                    .map((s) => ({s, d: s === own ? -1 : Math.hypot(s.motion.last.x - cx, s.motion.last.z - cz)}))
-                    .sort((a, b) => a.d - b.d)
-                    .slice(0, cap)
-                    .map((e) => e.s);
-            }
-            if (!chosen.length && !own) continue;
-            const entities: SnapshotEntity[] = chosen.map((s) => {
+        const pass = this.pass();
+        const entities = new Map<number, SnapshotEntity>();
+        const entityOf = (s: Session): SnapshotEntity => {
+            let e = entities.get(s.idx);
+            if (!e) {
                 const p = s.motion.last;
                 const sig = signals(s.meters, now / 1000);
                 let flags = 0;
                 if (sig.exhausted) flags |= ENTITY_FLAG.EXHAUSTED;
                 if (sig.distressed || sig.distressedByPlace) flags |= ENTITY_FLAG.DISTRESSED;
                 if (sig.held || s.motion.heldUntil > now) flags |= ENTITY_FLAG.HELD;
-                if (s === own) flags |= ENTITY_FLAG.YOURS;
-                return {idx: s.idx, x: p.x, y: p.y, z: p.z, yaw: p.yaw, roll: p.roll, mode: p.mode, clip: this.shownClip(s, p.clip, now, sig.lying), phase: 0, speed: p.speed, flags};
-            });
+                e = {idx: s.idx, x: p.x, y: p.y, z: p.z, yaw: p.yaw, roll: p.roll, mode: p.mode, clip: this.shownClip(s, p.clip, now, sig.lying), phase: 0, speed: p.speed, flags};
+                entities.set(s.idx, e);
+            }
+            return e;
+        };
+        for (const client of Array.from(this.clients.values())) {
+            if (!client.hello) continue;
+            const own = client.sessionId ? this.sessions.get(client.sessionId) ?? null : null;
+            const mine = own && own.clientId === client.id ? own : null;
+            if (now - client.lastSnapAt < 1000 / this.rateOf(client, Boolean(mine)) - 5) continue;
+            client.lastSnapAt = now;
+            const chosen = this.refreshArea(client, pass);
+            if (!chosen.length) continue;
+            const list: SnapshotEntity[] = [];
+            for (const idx of chosen) {
+                const s = pass.byIdx.get(idx);
+                if (!s) continue;
+                const e = entityOf(s);
+                list.push(s === mine ? {...e, flags: e.flags | ENTITY_FLAG.YOURS} : e);
+            }
             this.counters.snapshots++;
-            this.sendBinary(client, encodeSnapshot({tick: now - this.o.epochBase, ack: own ? own.motion.last.seq : 0, flags: 0, entities}, this.unit));
+            this.sendBinary(client, encodeSnapshot({tick: now - this.o.epochBase, ack: mine ? mine.motion.last.seq : 0, flags: 0, entities: list}, this.unit));
         }
     }
 
