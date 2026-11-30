@@ -9,7 +9,7 @@
  * sends nothing: behaviours are animations logged to the console, Hunt and Court say "shared mode only".
  */
 
-import {useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
 import {keysTilt, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
 import {PracticeRoom, practiceRefusal, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
@@ -18,9 +18,32 @@ import type {ArkAnimal, ArkSceneHandle} from "@/ark-scene/types";
 export type PracticePanelProps = {
     /** The scene (null until it is up). */
     scene: () => ArkSceneHandle | null;
-    /** The reader's own animals on the wild island (`mine` in the snapshot). */
+    /** The reader's own animals in the read (`mine`), on both islands. */
     animals: ArkAnimal[];
+    /** The reader's own away recovering on a heart (the server's reads leave them out of the snapshot). */
+    recovering?: ReadonlyArray<{id: string; name: string | null}>;
 };
+
+/** One of the reader's animals in the chooser: steerable now, or why not (shown greyed, said on a tap). */
+type Choice = {id: string; name: string; animal: ArkAnimal | null; reason: string | null; distance: number | null; fly: boolean};
+
+/**
+ * The chooser's rows from what the scene draws now (not the snapshot alone: the read holds own animals the scene draws
+ * in their herd, past the render distance, or not yet), steerable ones first, then the nearest.
+ */
+export function practiceChoices(animals: readonly ArkAnimal[], roster: ReadonlyArray<{id: string; drawn: boolean; town: boolean; busy: boolean; distance: number | null}> | null, recovering: ReadonlyArray<{id: string; name: string | null}>): Choice[] {
+    const seen = new Map((roster ?? []).map((r) => [r.id, r]));
+    const rows: Choice[] = animals.map((animal) => {
+        const r = seen.get(animal.id);
+        const refusal = practiceRefusal(animal.model_slug);
+        const reason =
+            refusal === "sessile" ? "Stays put" : refusal === "not_on_land" ? "In the water: coming next" : r?.town ? "Town island: coming next" : !r?.drawn ? "Not on screen: move closer" : r.busy ? "Busy in a scene: try again soon" : null;
+        return {id: animal.id, name: animal.name, animal, reason, distance: r?.distance ?? null, fly: reason === "Not on screen: move closer"};
+    });
+    for (const away of recovering) if (!rows.some((row) => row.id === away.id)) rows.push({id: away.id, name: away.name ?? "One of yours", animal: null, reason: "Recovering", distance: null, fly: false});
+    const far = (d: number | null) => (d === null ? Number.POSITIVE_INFINITY : d);
+    return rows.sort((a, b) => Number(a.reason !== null) - Number(b.reason !== null) || far(a.distance) - far(b.distance) || a.name.localeCompare(b.name));
+}
 
 /** The lazy terrain's reach (m): past the wild island's edge on every world. */
 const TERRAIN_HALF = 600;
@@ -44,9 +67,9 @@ const BUTTONS: Array<{button: PracticeButton; label: string; key: string}> = [
 
 type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null};
 
-export default function PracticePanel({scene, animals}: PracticePanelProps) {
-    const choices = useMemo(() => animals.filter((animal) => practiceRefusal(animal.model_slug) === null), [animals]);
+export default function PracticePanel({scene, animals, recovering = []}: PracticePanelProps) {
     const [open, setOpen] = useState(false);
+    const [choices, setChoices] = useState<Choice[]>([]);
     const [steering, setSteering] = useState<ArkAnimal | null>(null);
     const [hud, setHud] = useState<{stamina: number; habitat: number; notice: string | null} | null>(null);
     const [toast, setToast] = useState<string | null>(null);
@@ -120,6 +143,25 @@ export default function PracticePanel({scene, animals}: PracticePanelProps) {
             if (result.kind === "shared_only") say(`${button === "hunt" ? "Hunt" : "Court"}: shared mode only`);
         },
         [say]
+    );
+
+    // The chooser: what the scene draws now, again each second while it is open.
+    useEffect(() => {
+        if (!open) return;
+        const read = () => setChoices(practiceChoices(animals, scene()?.practiceRoster?.() ?? null, recovering));
+        read();
+        const timer = window.setInterval(read, 1000);
+        return () => window.clearInterval(timer);
+    }, [open, animals, recovering, scene]);
+
+    const choose = useCallback(
+        (c: Choice) => {
+            if (!c.reason && c.animal) return start(c.animal);
+            say(`${c.name}: ${c.reason}`);
+            // (Off screen: the camera flies to it; chosen, it is drawn one by one, and steerable once it is in view.)
+            if (c.fly) scene()?.select(c.id, true);
+        },
+        [scene, say, start]
     );
 
     // The loop: input → the room → the scene reads the frame.
@@ -203,7 +245,7 @@ export default function PracticePanel({scene, animals}: PracticePanelProps) {
 
     const chip = "pointer-events-auto rounded-full bg-black/55 px-3 py-2 text-[13px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-black/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
 
-    if (!choices.length) return null;
+    if (!animals.length && !recovering.length) return null;
     return (
         <div className="pointer-events-none absolute inset-0 z-30 select-none" data-ark-practice="">
             {steering ? (
@@ -262,9 +304,11 @@ export default function PracticePanel({scene, animals}: PracticePanelProps) {
                     {open ? (
                         <div className="pointer-events-auto max-h-[45vh] w-64 overflow-y-auto rounded-xl bg-black/70 p-2 text-white backdrop-blur-md">
                             <p className="px-2 pb-2 pt-1 text-[12px] text-white/80">Practice: steer one of your animals. Nothing here affects the shared Ark.</p>
-                            {choices.map((animal) => (
-                                <button key={animal.id} type="button" className="block w-full rounded-lg px-2 py-2 text-left text-[14px] hover:bg-white/10" onClick={() => start(animal)}>
-                                    {animal.name}
+                            {choices.length && choices.every((c) => c.reason) ? <p className="px-2 pb-2 text-[12px] text-amber-200">None can be steered right now: each one says why. Tap one off screen to fly to it.</p> : null}
+                            {choices.map((c) => (
+                                <button key={c.id} type="button" className={`block w-full rounded-lg px-2 py-2 text-left hover:bg-white/10 ${c.reason ? "opacity-55" : ""}`} onClick={() => choose(c)}>
+                                    <span className="block text-[14px]">{c.name}</span>
+                                    {c.reason ? <span className="block text-[11px] text-white/80">{c.reason}</span> : null}
                                 </button>
                             ))}
                         </div>

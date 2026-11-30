@@ -552,6 +552,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     cameraYaw?: () => number;
     /** Practice: the wild island's behaviour world (the terrain the steering checks), once it is built. */
     practiceSampler?: () => import("@/ark-scene/world-sampler").ArkWorldSampler | null;
+    /**
+     * Practice: each of the reader's own animals in the read and how the scene has it now: drawn one by one this frame
+     * (else in its herd, past the render distance, before its first step, or with no place), on the town island, busy in a
+     * scene, and its distance from the camera.
+     */
+    practiceRoster?: () => Array<{id: string; drawn: boolean; town: boolean; busy: boolean; distance: number | null}>;
     /** WATCH: the camera director on or off (off: the camera stays where it is). Any touch stops it too. */
     watch?: (on: boolean) => void;
     watching?: () => boolean;

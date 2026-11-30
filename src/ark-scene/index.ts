@@ -12666,6 +12666,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         },
         cameraYaw: () => Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z),
         practiceSampler: () => (worldSamplerReady() ? worldSampler() : null),
+        practiceRoster: () =>
+            current.animals.flatMap((animal) => {
+                if (!animal.mine) return [];
+                const entry = entryById.get(animal.id);
+                const middle = entry?.middle ?? null;
+                return [{id: animal.id, drawn: Boolean(middle), town: Boolean(island?.has(animal)), busy: Boolean(entry && (entry.visitor || entry.act || entry.held || entry.moment)), distance: middle ? camera.position.distanceTo(middle) : null}];
+            }),
         watch: (on: boolean) => (on ? startWatch() : stopWatch()),
         watching: () => watchOn,
         setClockScale: (scale, atMs) => {

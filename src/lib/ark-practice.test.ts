@@ -115,3 +115,29 @@ test("practice sends nothing: no network or storage calls in its code, and the p
     assert.equal((route.match(/NextResponse\.json\(\{practice[^}]*\}/g) ?? []).length, (route.match(/NextResponse\.json\(/g) ?? []).length, "every answer is {practice} only");
     assert.ok(route.includes('"Cache-Control": "private, no-store"'));
 });
+
+test("practice chooser: every one of the reader's animals is listed, steerable first and nearest first, the rest with a reason", async () => {
+    const {practiceChoices} = await import("@/ark-practice/practice-panel");
+    const a = (id: string, slug: string, name: string) => ({id, model_slug: slug, name, mine: true}) as unknown as import("@/ark-scene/types").ArkAnimal;
+    const animals = [a("1", "red-fox", "Far fox"), a("2", "red-fox", "Near fox"), a("3", "atlantic-salmon", "Salmon"), a("4", "domestic-cat", "Town cat"), a("5", "plains-zebra", "Herd zebra"), a("6", "red-fox", "Busy fox")];
+    const roster = [
+        {id: "1", drawn: true, town: false, busy: false, distance: 80},
+        {id: "2", drawn: true, town: false, busy: false, distance: 12},
+        {id: "3", drawn: true, town: false, busy: false, distance: 5},
+        {id: "4", drawn: true, town: true, busy: false, distance: 3},
+        {id: "5", drawn: false, town: false, busy: false, distance: null},
+        {id: "6", drawn: true, town: false, busy: true, distance: 1}
+    ];
+    const rows = practiceChoices(animals, roster, [{id: "7", name: null}]);
+    assert.deepEqual(rows.map((r) => r.name).slice(0, 2), ["Near fox", "Far fox"]);
+    const why = Object.fromEntries(rows.map((r) => [r.name, r.reason]));
+    assert.equal(why["Salmon"], "In the water: coming next");
+    assert.equal(why["Town cat"], "Town island: coming next");
+    assert.equal(why["Herd zebra"], "Not on screen: move closer");
+    assert.equal(why["Busy fox"], "Busy in a scene: try again soon");
+    assert.equal(why["One of yours"], "Recovering");
+    assert.equal(rows.length, 7, "all of them, none dropped");
+    assert.equal(rows.find((r) => r.name === "Herd zebra")!.fly, true, "a tap flies to one off screen");
+    // No roster yet (the scene not up): listed, none steerable.
+    assert.ok(practiceChoices(animals, null, []).every((r) => r.reason === "Not on screen: move closer" || r.reason === "In the water: coming next"));
+});
