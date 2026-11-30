@@ -25,6 +25,12 @@ const ArkRelease = lazy(() => import("@/app/[locale]/(composited)/ark/ark-releas
  */
 const ArkRelations = lazy(() => import("@/app/[locale]/(composited)/ark/ark-relations"));
 
+/**
+ * Ark upkeep (owner 2026-11-30, behind the server's `upkeep`): the reader's own kept animal's status on the Ark (free
+ * until, kept until, renewing) and renewal on or off. Its own chunk, fetched only for the reader's own kept animal.
+ */
+const ArkUpkeepCard = lazy(() => import("@/app/[locale]/(composited)/ark/ark-upkeep"));
+
 type Props = {
     animal: ArkAnimal;
     /** The estimate reads it; the release block does not. */
@@ -63,6 +69,8 @@ export default function ArkTimeLeft({release, day, snapshot = null, scene, sex, 
     return (
         <>
             {cared ? <p data-testid="ark-card-carer" className="mt-1 text-[11.5px] leading-snug text-ink-300">{cared}</p> : null}
+            {/* Upkeep first, then (a zoo animal) Release to the Wild under it: the two ways it can stay or go. */}
+            {animal.mine && animal.area && animal.origin !== "born" ? <Suspense fallback={null}><ArkUpkeepCard animal={animal} words={words} locale={rest.locale} link={release} /></Suspense> : null}
             <ArkRelease animal={animal} words={words} locale={rest.locale} day={day ?? null} link={release} heartsRules={heartsRules} />
             {scene ? <Suspense fallback={null}><ArkRelations key={animal.id} animal={animal} snapshot={snapshot} scene={scene} words={words} locale={rest.locale} /></Suspense> : null}
         </>

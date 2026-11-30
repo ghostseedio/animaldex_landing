@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {useParams} from "next/navigation";
 import Link from "@/app/[locale]/_components/link";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
@@ -9,6 +9,8 @@ import {arkSpeciesAboard, pluralAnimalName} from "@/lib/ark-population";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 import {noteArkArrivalsSeen} from "@/lib/ark-measure-client";
 import {arkCaptureBandView, arkThriveWords, decodeArkCaptureState, type ArkCaptureState} from "@/lib/ark-thrive";
+import {arkUpkeepEntry, arkUpkeepWords} from "@/lib/ark-upkeep";
+import {ArkUpkeepRestore, ArkUpkeepRow, refreshArkUpkeep, useArkUpkeep} from "@/app/[locale]/(composited)/ark/ark-upkeep";
 
 /**
  * The Ark on a capture's card (captures + thrive, owner 2026-11-11):
@@ -23,6 +25,12 @@ import {arkCaptureBandView, arkThriveWords, decodeArkCaptureState, type ArkCaptu
  * - "Your pair is aboard": they already have two of the kind, so it adds no more;
  * - "It was aboard the Ark": the one it brought has died (their next capture
  *   of one brings another); "Not on the Ark": a species that can't come aboard.
+ *
+ * Ark upkeep (owner 2026-11-30, behind the server's `upkeep`): the kept animal
+ * this capture brought, when it was exported from the Ark after its free week,
+ * says so ("{animal} is off the Ark", why, that the card is still theirs) with
+ * "Restore to the Ark · 8 Credits/month" (`ark-upkeep.tsx`); aboard, its upkeep
+ * in one quiet line with renewal on or off. Switch off: nothing new.
  *
  * Otherwise (capture arrivals not switched on yet, someone else's capture, a
  * server without the read) the species' band from the public snapshot, as
@@ -158,6 +166,19 @@ export default function ArkCaptureBand({speciesProfileId, slug, name, words, onT
         };
     }, [coming, captureId, givenState]);
 
+    // Ark upkeep: the reader's own kept animals (one read for the page; nothing while the switch is off).
+    const upkeep = useArkUpkeep(Boolean(captureId) && givenState === undefined);
+    const upkeepWords = useMemo(() => arkUpkeepWords((words as unknown as {upkeep?: unknown}).upkeep), [words]);
+    const upkeepEntry = captureId ? arkUpkeepEntry(upkeep, {captureId, animalId: state.value?.animalId ?? null}) : null;
+    // Restored: read its state again (aboard now), and the upkeep with it.
+    const restored = () => {
+        void refreshArkUpkeep();
+        if (!captureId) return;
+        void readCaptureState(captureId).then((value) => {
+            if (value) setState({value, read: true});
+        });
+    };
+
     // "Yours is aboard" on the card is the reader seeing their own arrival (Ark measurement, lib/ark-measure).
     const mineAboard = given === undefined && snapshot ? arkSpeciesAboard(snapshot, {speciesProfileId, slug}).animals.filter((animal) => animal.mine) : [];
     const mineKey = mineAboard.map((animal) => animal.id).join(",");
@@ -180,6 +201,29 @@ export default function ArkCaptureBand({speciesProfileId, slug, name, words, onT
     const seeHref = state.value?.state === "aboard" && state.value.animalId
         ? `/ark?focus=${encodeURIComponent(state.value.animalId)}&follow=1&from=capture`
         : `/ark?focus=${encodeURIComponent(focus)}&from=capture`;
+
+    // A gone animal waits for the upkeep read: an exported one is never said to have died.
+    if (view.kind === "was_aboard" && upkeep === undefined) return null;
+    // Exported from the Ark after its free week: why, the card is still theirs, and the way back.
+    if (upkeep && upkeepEntry?.state === "exported") {
+        const animal = state.value?.species ?? newest?.name ?? name;
+        return (
+            <section className="flex flex-col gap-4 border-b border-white/[0.08] px-5 py-5 font-sans" data-testid="ark-capture-band" data-state="exported" data-view="upkeep">
+                <div className="flex items-start gap-3.5">
+                    <ArkGlyph />
+                    <div className="min-w-0 pt-px">
+                        <h3 className="text-base font-bold text-white">{fillArkWords(upkeepWords.goneTitle, {animal})}</h3>
+                        <p className="mt-0.5 text-sm leading-6 text-white/65">{fillArkWords(upkeepWords.goneBody, {credits: upkeep.credits})}</p>
+                        {upkeepEntry.area === "zoo" ? <p className="mt-1 text-sm leading-6 text-white/50">{upkeepWords.zooRelease}</p> : null}
+                    </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pl-[3.375rem]">
+                    <ArkUpkeepRestore entry={upkeepEntry} status={upkeep} name={animal} words={upkeepWords} locale={locale} Link={Link} buttonClassName={PRIMARY} onRestored={restored} />
+                    <Link href="/ark?from=capture" className={QUIET}>{copy.seeArk}</Link>
+                </div>
+            </section>
+        );
+    }
 
     if (view.kind !== "species") {
         const read = view.state;
@@ -212,6 +256,7 @@ export default function ArkCaptureBand({speciesProfileId, slug, name, words, onT
                         <h3 className="text-base font-bold text-white">{shown.title}</h3>
                         <p className="mt-0.5 text-sm leading-6 text-white/65">{shown.body}</p>
                         {shown.thrive ? <ThriveLine band={read.thrive} line={thrive} words={words} /> : null}
+                        {upkeep && upkeepEntry && canSee ? <div className="mt-2"><ArkUpkeepRow entry={upkeepEntry} status={upkeep} words={upkeepWords} locale={locale} Link={Link} tone="band" /></div> : null}
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pl-[3.375rem]">
