@@ -453,7 +453,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     // its private allow-list and answers one boolean. Everyone else never loads it.
     const [Practice, setPractice] = useState<ArkPracticePanel | null>(null);
     useEffect(() => {
-        if (!ready || !(hasMine || signedIn) || Practice) return;
+        // (Localhost: asked signed out too, the dev server's ARK_PRACTICE_DEV answering; production builds drop the clause.)
+        if (!ready || !(hasMine || signedIn || process.env.NODE_ENV === "development") || Practice) return;
         let cancelled = false;
         void fetch("/api/ark/practice", {cache: "no-store"})
             .then((response) => (response.ok ? (response.json() as Promise<{practice?: unknown}>) : null))
