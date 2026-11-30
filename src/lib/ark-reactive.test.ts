@@ -3,7 +3,7 @@ import test from "node:test";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {canEat, hasIntelProfile, intelProfile} from "@/ark-scene/intelligence-profile";
 import {HEAD_LIMITS, clampLook, headLimits, lookAngles, stepHead} from "@/ark-scene/head-look";
-import {ReactiveLayer, fleeSpeed, minGap, offsetShare, perceive, reactiveEnvelope, threatScale, type ReactiveInput, type ReactiveOut, type ReactiveWorld, type SharedPose} from "@/ark-scene/reactive";
+import {BACK_OFF_STEP_SECONDS, ReactiveLayer, fleeSpeed, minGap, offsetShare, perceive, reactiveEnvelope, threatScale, type ReactiveInput, type ReactiveOut, type ReactiveWorld, type SharedPose} from "@/ark-scene/reactive";
 
 // MARK: Helpers
 
@@ -567,7 +567,10 @@ test("an offset never takes a land animal into the water, nor a water animal ont
 });
 
 test("nothing moves backwards: whenever its reactive offset moves faster than 0.3 m/s, it faces within 90 degrees of the way it goes (back-steps excepted), and play comes in short dashes", () => {
-    const BACK = new Set(["back_off_camera", "wait_turn"]);
+    // (GLITCH-FIX D: backing off from the camera is a back-step only for its first step; then it turns and walks away.)
+    const BACK = new Set(["wait_turn"]);
+    const BACK_OFF_GRACE = BACK_OFF_STEP_SECONDS + 1;
+    let backOffs = 0;
     const scenes: Array<{name: string; list: ReactiveInput[]; camera: (t: number) => {x: number; y: number; z: number}; move?: (l: ReactiveInput[], t: number) => void}> = [
         {name: "dogs at play", list: Array.from({length: 4}, (_, i) => animal(`pd${i}`, "domestic-dog", (i % 2) * 2.5, Math.floor(i / 2) * 2.5, {youngPlay: 0.9, shared: {doing: "rest", yaw: i * 1.6}})), camera: () => ({x: 0, y: 2, z: -14})},
         {
@@ -580,21 +583,29 @@ test("nothing moves backwards: whenever its reactive offset moves faster than 0.
                 lion.shared.moving = t - 1000 < 6;
             }
         },
-        {name: "chimps and an arriving camera", list: Array.from({length: 5}, (_, i) => animal(`pc${i}`, "chimpanzee", -3 + i * 1.5, 0, {shared: {doing: "rest", yaw: i * 2}})), camera: (t) => ({x: 0, y: 1.6, z: -(20 - 13 * Math.min((t - 1000) / 4, 1))})}
+        {name: "chimps and an arriving camera", list: Array.from({length: 5}, (_, i) => animal(`pc${i}`, "chimpanzee", -3 + i * 1.5, 0, {shared: {doing: "rest", yaw: i * 2}})), camera: (t) => ({x: 0, y: 1.6, z: -(20 - 13 * Math.min((t - 1000) / 4, 1))})},
+        {name: "a herd and a camera walking at it", list: Array.from({length: 16}, (_, i) => animal(`red-deer-${i}`, "red-deer", (i % 4) * 2.5, Math.floor(i / 4) * 2.5, {shared: {doing: "rest", yaw: i * 0.9}})), camera: (t) => ({x: 4, y: 1.6, z: -(18 - 15 * Math.min((t - 1000) / 6, 1))})}
     ];
     for (const scene of scenes) {
         const frames = run(new ReactiveLayer({tier: "high"}), scene.list, 14, {move: scene.move, world: (t) => ({camera: scene.camera(t)})});
         let moving = 0;
+        const backSince = new Map<string, number>();
         for (let k = 1; k < frames.length; k++) {
             for (const a of frames[k].inputs) {
                 if (a.id === "pl") continue;
                 const o = frames[k].out.get(a.id);
                 const p = frames[k - 1].out.get(a.id);
-                if (!o || !p || BACK.has(o.action)) continue;
+                if (o?.action === "back_off_camera" && p?.action !== "back_off_camera") {
+                    backSince.set(a.id, k);
+                    backOffs++;
+                }
+                const backing = o?.action === "back_off_camera" && (k - (backSince.get(a.id) ?? k)) / 30 < BACK_OFF_GRACE;
+                if (!o || !p || BACK.has(o.action) || backing) continue;
                 const vx = (o.dx - p.dx) * 30;
                 const vz = (o.dz - p.dz) * 30;
                 const v = Math.hypot(vx, vz);
-                if (v <= 0.3) continue;
+                // (A back-off past its first step faces its way even walking slowly: it went backwards at 0.28 m/s.)
+                if (v <= (o.action === "back_off_camera" ? 0.15 : 0.3)) continue;
                 moving++;
                 const yaw = a.shared.yaw + o.bodyYaw;
                 const cos = (Math.sin(yaw) * vx + Math.cos(yaw) * vz) / v;
@@ -602,6 +613,7 @@ test("nothing moves backwards: whenever its reactive offset moves faster than 0.
             }
         }
         assert.ok(moving > 20, `${scene.name}: something moved (${moving} frames)`);
+        if (scene.name === "a herd and a camera walking at it") assert.ok(backOffs > 0, "some back off from the camera");
         if (scene.name === "dogs at play") {
             // Short dashes and pauses, not a dog racing round its spot: under 8 m of offset travel each in 14 s.
             for (const a of scene.list) {
