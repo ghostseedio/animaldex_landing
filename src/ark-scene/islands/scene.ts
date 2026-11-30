@@ -124,6 +124,8 @@ export type ArkIslandScene = {
      * the very box its bound holds it to, for the collisions (`CollideHooks.keep`); null when it has none.
      */
     keep?: (id: string) => KeepBox | null;
+    /** The zoo's open enclosures now (the brood sites' zoo trees: `brood-sites.ts`). */
+    zooOpen?: () => readonly string[];
     /**
      * Lane ZOOSLEEP: a zoo resident's own bed in its enclosure (world frame, and the way it lies), handed out with all
      * its enclosure's others (`islands/town/zoo-beds.ts`); null when it has none and picks its own.
@@ -643,6 +645,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             }
             return bedsMemo.beds.get(id) ?? null;
         },
+        zooOpen: () => (openKey ? openKey.split(",") : []),
         keep: (id) => {
             const info = towned.get(id);
             if (info?.pen) return penKeep(info.pen, info.penMargin ?? 0, origin.x, origin.z);

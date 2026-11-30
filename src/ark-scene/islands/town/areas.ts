@@ -38,7 +38,7 @@ export type {SpotWhere} from "@/ark-scene/islands/town/niche";
 export type TownSpot = {x: number; y: number; z: number; area: TownArea; where: SpotWhere; /** The parcel, farm, enclosure or habitat it belongs to. */ place: string; sizes: readonly SpotSize[]; protected: boolean; /** 3.3 fix (wall): its place on a wall (on the face, `WALL_SKIN` out) and the wall's outward normal there (level), the body's up (`wall-climb.ts`); an eave's is a second place beside its own. */ wall?: {x: number; y: number; z: number; nx: number; nz: number}};
 
 /** 3.3 fix (wall): how far under the eaves' line the wall place under an eave is (m): clear of the roof's overhang slab. */
-const EAVE_BELOW = 0.4;
+export const EAVE_BELOW = 0.4;
 
 const SMALL: readonly SpotSize[] = ["small"];
 const SMALL_MEDIUM: readonly SpotSize[] = ["small", "medium"];
