@@ -8,6 +8,7 @@
  * - `budgets.ts` + `memory.ts`: per-tier skin sizes, memory ceilings and instance caps, enforced by letting near
  *   levels go;
  * - `camera.ts`: collision, per-second damping, the follow, the wheel's glide;
+ * - `input-budget.ts`: whether the reader has the view in hand (holds), and the background slices' budget meanwhile;
  * - `ui.ts`: the quiet loading bar and the reset button.
  *
  * The contract for the apps is docs/ark/runtime-bridge.md; the numbers are in docs/ark/runtime.md.
@@ -21,6 +22,7 @@ import {CAMERA_RADIUS, CameraObstacles, collideCamera, dampingFor, FollowSmoothe
 import {refreshPeriod, RenderGovernor, type ArkPower, type ArkRenderMode} from "@/ark-scene/runtime/governor";
 import {ShaderHold, type HoldRenderer, type ShaderHoldStats} from "@/ark-scene/runtime/hold";
 import {FrameBudget, LoadPlanner, warmShaders} from "@/ark-scene/runtime/load";
+import {InputBudget} from "@/ark-scene/runtime/input-budget";
 import {HeapFloor} from "@/ark-scene/runtime/memory";
 import {parsePowerMessage, parseVisibleMessage, watchBrowserPower} from "@/ark-scene/runtime/power";
 import {RuntimeUi} from "@/ark-scene/runtime/ui";
@@ -164,6 +166,12 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
     const follow = new FollowSmoother();
     const wheel = new WheelGlide(ctx.canvas);
     const recording = Boolean(ctx.options.recording);
+    /**
+     * The reader's hand on the view (`input-budget.ts`; a no-op in a recording). Not wired to the input, the controls or
+     * the frame loop yet (PERF-WEB's perf-input does that), and nothing reads it: player control takes its "control"
+     * hold here. Until then `backgroundBudgetMs()` is the rest value and nothing changes.
+     */
+    const input = new InputBudget({recording, now: () => performance.now()});
     const ui = recording ? null : new RuntimeUi(ctx.el, {resetLabel: ctx.options.resetLabel, resetButton: ctx.options.resetButton, loadingBar: ctx.options.loadingBar, reducedMotion: Boolean(ctx.options.reducedMotion)}, () => resetView());
     let obstacles: CameraObstacles | null = null;
     let islandObstaclesIn = false;
@@ -788,6 +796,9 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
                 ui.setReset(ctx.awayFromHome());
             }
         },
+
+        /** The reader's hand on the view (`input-budget.ts`): `holdInteraction(reason)`, `interacting()`, `backgroundBudgetMs()`. */
+        input,
 
         handle: {
             setVisible: (visible: boolean) => governor.setHostVisible(visible),
