@@ -21,6 +21,7 @@ import {arkBudget, arkCaps, GRASS_BUILD, idleFarSkins, overBudget, type ArkCaps}
 import {CAMERA_RADIUS, CameraObstacles, collideCamera, dampingFor, FollowSmoother, inside, WheelGlide, type CameraObstacle} from "@/ark-scene/runtime/camera";
 import {refreshPeriod, RenderGovernor, type ArkPower, type ArkRenderMode} from "@/ark-scene/runtime/governor";
 import {ShaderHold, type HoldRenderer, type ShaderHoldStats} from "@/ark-scene/runtime/hold";
+import {castEye} from "@/ark-scene/runtime/cast-eye";
 import {FrameBudget, LoadPlanner, warmShaders} from "@/ark-scene/runtime/load";
 import {InputBudget} from "@/ark-scene/runtime/input-budget";
 import {HeapFloor} from "@/ark-scene/runtime/memory";
@@ -567,6 +568,9 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
             }
             return false;
         },
+
+        /** The chase camera's pull-in (`cast-eye.ts`): how far toward `to` (0–1) a sphere from `from` gets clear. */
+        castEye: (from: {x: number; y: number; z: number}, to: {x: number; y: number; z: number}, radius: number) => castEye(obstaclesNow(), from, to, radius, ctx.fillShare(ctx.tier())),
 
         /**
          * Whether the straight line from an eye to a point of the animal it looks at passes under the ground: the half of

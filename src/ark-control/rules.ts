@@ -8,7 +8,7 @@
 
 import type {Abilities} from "@/ark-control/species";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
-import {CELL, FARM_PEN_BASE, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {Clip, Mode} from "@/ark-control/protocol";
 import type {Signals} from "@/ark-control/meters";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
@@ -21,7 +21,10 @@ export type AnimalFacts = {
     area: ArkArea | null;
     /** A zoo animal's enclosure key (Part C: `voyage_animals.enclosure`, `<type>-<n>`), or null. */
     enclosure: string | null;
-    /** That enclosure's pen in the island's terrain (`Terrain.penOf`); null when the terrain doesn't know it (it can't move). */
+    /**
+     * Its pen in the island's terrain (`Terrain.penOf`): a zoo animal's enclosure's (null when the terrain doesn't know
+     * it: it can't move); a farm animal's own farm's, by its container, when known (else it may go on any farm's land).
+     */
     pen?: number | null;
 };
 
@@ -70,7 +73,8 @@ export function capFor(a: Abilities, mode: Mode, clip: Clip, sig: Pick<Signals, 
         case "swim":
             return a.swim * (noRun ? 0.7 : 1);
         case "air":
-            if (clip === "plunge") return a.fly * 2;
+            // (A raptor's stoop, a seabird's plunge: L2's dive; anyone else's plunge is no faster than its burst.)
+            if (clip === "plunge") return a.diver ? Math.max(a.dive, a.fly) : a.fly;
             return a.fly * (noRun ? 0.8 : 1);
         case "climb":
             return a.climb * wf;
@@ -85,13 +89,21 @@ export function capFor(a: Abilities, mode: Mode, clip: Clip, sig: Pick<Signals, 
 
 /** The fastest it can go in any mode it has (for the 1 s window and the teleport check). */
 export function topSpeed(a: Abilities): number {
-    return Math.max(a.sprint, a.run, a.walk, a.swim, a.fly * 2, a.climb, a.paddle, 0.3);
+    return Math.max(a.sprint, a.run, a.walk, a.swim, a.fly, a.diver ? a.dive : 0, a.climb, a.paddle, 0.3);
 }
 
-/** The world surface over a cell (the water's level, else the ground). */
+/** The world surface over a cell (the water's own surface, else the ground). */
 export function surfaceY(cell: TerrainCell): number {
-    return cell.depth > 0 ? cell.height + cell.depth : cell.height;
+    return cell.depth > 0 ? cell.surface ?? cell.height + cell.depth : cell.height;
 }
+
+/** What a flight keeps above over a cell (the ground, a drawn rock's top or a roof), at least the water's surface. */
+export function flightFloorY(cell: TerrainCell, ground: number): number {
+    return Math.max(ground, surfaceY(cell), cell.floor ?? -Infinity);
+}
+
+/** A flyer over another pen than its own clears a fence this far over its top (m): over a net or a roof, never. */
+export const FENCE_CLEAR_M = 1;
 
 export type CellVerdict = {ok: true} | {ok: false; reason: "terrain" | "depth" | "altitude" | "mode" | "enclosure" | "bounds"};
 
@@ -101,14 +113,21 @@ export type CellVerdict = {ok: true} | {ok: false; reason: "terrain" | "depth" |
  */
 export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: TerrainCell | null, y: number, ground: number): CellVerdict {
     if (!cell) return {ok: false, reason: "bounds"};
-    // Pens: a zoo animal only in its enclosure; a farm animal only in a smallholding's yard and paddock (DECISIONS #10);
-    // no one else walks into a zoo enclosure.
+    // Pens (D4; DECISIONS #9, #10): a zoo animal only in its enclosure, under its net or roof or no higher than its fence;
+    // a farm animal only on its farm's land (its own farm's when its container is known); no one else into a zoo
+    // enclosure (a flyer may cross over an open one, clear of its fence). A home's garden bounds no one: pets roam the
+    // town (and any animal may cross a farm: a raid's hunter goes in).
+    const kind = penKind(cell.pen);
     if (facts.enclosure !== null) {
         if (facts.pen === null || facts.pen === undefined || cell.pen !== facts.pen) return {ok: false, reason: "enclosure"};
+        // (Flight under its net, roof or dome, or no higher than its fence: §12.6, flyers fly only in aviaries.)
+        if (mode === "air" && cell.penCeiling !== undefined && y > cell.penCeiling - 0.3) return {ok: false, reason: "enclosure"};
     } else if (facts.area === "farm") {
-        if (cell.pen < FARM_PEN_BASE) return {ok: false, reason: "enclosure"};
-    } else if (cell.pen > 0 && cell.pen < FARM_PEN_BASE) {
-        return {ok: false, reason: "enclosure"};
+        const own = facts.pen !== null && facts.pen !== undefined && penKind(facts.pen) === "farm" ? facts.pen : null;
+        if (own !== null ? cell.pen !== own : kind !== "farm") return {ok: false, reason: "enclosure"};
+    } else if (kind === "zoo") {
+        const over = mode === "air" && !cell.penRoofed && cell.penCeiling !== undefined && y > cell.penCeiling + FENCE_CLEAR_M;
+        if (!over) return {ok: false, reason: "enclosure"};
     }
     const water = cell.depth;
     const level = surfaceY(cell);
@@ -139,9 +158,11 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
         }
         case "air": {
             if (!a.canFly) return {ok: false, reason: "mode"};
-            const base = Math.max(ground, level);
-            if (y > base + a.flightCeiling + 0.5) return {ok: false, reason: "altitude"};
-            if (y < ground - 0.1) return {ok: false, reason: "altitude"};
+            // Over what it flies over: its ceiling counts from a roof or a rock as from the ground, and it never flies
+            // into either (the cell's flight floor, `world-sampler.ts` flightFloor).
+            const floor = flightFloorY(cell, ground);
+            if (y > floor + a.flightCeiling + 0.5) return {ok: false, reason: "altitude"};
+            if (y < ground - 0.1 || y < floor - 0.25) return {ok: false, reason: "altitude"};
             return {ok: true};
         }
         case "climb":

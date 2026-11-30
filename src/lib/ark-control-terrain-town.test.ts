@@ -1,0 +1,211 @@
+import "@/lib/ark-control-world-v2";
+import assert from "node:assert/strict";
+import test, {before} from "node:test";
+import {CELL, FARM_PEN_BASE, HOUSE_PEN_BASE, inPenOf, LazyTerrain, penCeiling, penKind, WATER_KIND, type CellSource} from "@/ark-control/terrain";
+import {ISLANDS, islandSource, openIsland} from "@/ark-control/islands";
+import {abilitiesOf} from "@/ark-control/species";
+import {cellAllows} from "@/ark-control/rules";
+import {parityReport, seededRandom} from "@/lib/ark-control-parity";
+import {agreementCases, moverJudge, runAgreement, serverJudge} from "@/lib/ark-control-agreement";
+import {launchEnclosures, townHouseholds, zooLayout} from "@/ark-scene/islands/town/areas";
+import {townPlan} from "@/ark-scene/islands/town/plan";
+import {RURAL_PENS} from "@/ark-scene/islands/town/rural";
+import {inBox, inPoly} from "@/ark-scene/islands/town/geom";
+import {DOME, DOME_ID, domeShell} from "@/ark-scene/islands/town/dome";
+import {domeFloor} from "@/ark-scene/islands/town/placement";
+import {townWaterSurface} from "@/ark-scene/islands/town/drawn-ground";
+import {homeSites} from "@/ark-scene/islands/town/tanks";
+import {gardenRoomOf, towerApartments} from "@/ark-scene/islands/town/home-rooms";
+import {resolveContainer} from "@/ark-scene/islands/town/containers";
+
+/**
+ * Lane PC-LIVE-TERRAIN, the town: Part C's island in its own frame, through `townWorldSampler` and `setIslandWater`.
+ * Its pens are the town's own zoo enclosures, farms and households (not the farm_garden zone, which the town gives to
+ * gardens and lawns while its paddocks and fields are grassland): the D4 bounds and the farm raid's attestation.
+ */
+
+let source: CellSource;
+let lazy: LazyTerrain;
+const open = launchEnclosures().sort();
+
+before(async () => {
+    source = await openIsland("town", {code: "test", open});
+    lazy = new LazyTerrain(source, 1 << 20);
+});
+
+test("town: its square as ARK_ISLANDS has it, in its own frame, the zoo's launch set", async () => {
+    const {ARK_ISLANDS} = await import("@/ark-scene/islands");
+    assert.equal(source.half, ARK_ISLANDS.town.half);
+    assert.equal(ISLANDS.town.half, ARK_ISLANDS.town.half, "the control table's square is the scene's");
+    assert.ok(source.half * 2 * 100 < 65536, "1 cm units cover the island on the wire's i16");
+    assert.match(source.version, /^atlas2\|town\|test\|town@0,0:/, "the sampler's own version, origin 0 (the local frame)");
+    assert.ok(source.version.endsWith(`open:${open.join(",")}`));
+});
+
+test("town PARITY: cellAt is the scene's samplers at 2,500 random points; the stored cells are cellAt at their middles", () => {
+    const r = parityReport(source, lazy, 2500, 20261201);
+    console.log(`town parity ${JSON.stringify(r)}`);
+    assert.equal(r.exactMismatches, 0, r.firstMismatch ?? "");
+    assert.equal(r.storedMismatches, 0, r.firstMismatch ?? "");
+    assert.ok(r.counts.water > 500 && r.counts.fresh > 2 && r.counts.roof > 50 && r.counts.pens > 50, JSON.stringify(r.counts));
+    assert.ok(r.heightAbs.p95 < 0.25, `height p95 ${r.heightAbs.p95}`);
+    assert.ok(r.waterAgree > 0.97, `water there or not ${r.waterAgree}`);
+    assert.ok(r.waterKindAgree > 0.97, `salt or fresh ${r.waterKindAgree}`);
+    assert.ok(r.isWaterAgree > 0.97, `the sampler's isWater against its depth ${r.isWaterAgree}`);
+});
+
+test("town: the canal and ponds are fresh, the harbour and the sea salt; roofs raise the flight floor", () => {
+    let fresh = 0;
+    let freshOk = 0;
+    let roofs = 0;
+    for (let z = -source.half + 0.5; z < source.half; z += 2) {
+        for (let x = -source.half + 0.5; x < source.half; x += 2) {
+            const c = lazy.cell(x, z)!;
+            if (c.depth > 0) {
+                const want = townWaterSurface(x, z) !== null ? WATER_KIND.FRESH : WATER_KIND.SALT;
+                if (c.water === WATER_KIND.FRESH) fresh++;
+                if (c.water === want) freshOk++;
+                else assert.fail(`water kind at ${x},${z}`);
+            }
+            if (c.flags & CELL.ROOF && c.flags & CELL.BLOCKED) roofs++;
+        }
+    }
+    assert.ok(fresh > 50 && freshOk > 1000, `fresh ${fresh}, checked ${freshOk}`);
+    assert.ok(roofs > 500, `buildings under roofs: ${roofs}`);
+});
+
+test("town PENS: each open enclosure's fence, each farm plot and field, each household, from the town's own data", () => {
+    const plan = townPlan();
+    const random = seededRandom(7);
+    const layout = zooLayout(open, plan);
+    const placePen = new Map<string, number>();
+    for (const e of layout.enclosures) {
+        const pen = lazy.penOf(e.id);
+        assert.ok(pen !== null && penKind(pen) === "zoo", `${e.id}: ${pen}`);
+        const known = placePen.get(e.place);
+        if (known !== undefined) assert.equal(pen, known, `${e.id} shares ${e.place}'s pen`);
+        placePen.set(e.place, pen!);
+        // Points inside the fence (and, for the dome, its drum) are its pen; well outside it, never.
+        const xs = e.mask.map((p) => p.x);
+        const zs = e.mask.map((p) => p.z);
+        let inside = 0;
+        for (let k = 0; k < 400; k++) {
+            const x = Math.min(...xs) + random() * (Math.max(...xs) - Math.min(...xs));
+            const z = Math.min(...zs) + random() * (Math.max(...zs) - Math.min(...zs));
+            const dome = e.slot.annex === "dome";
+            const want = inPoly(e.mask, x, z) && (!dome || Math.hypot(x - DOME.x, z - DOME.z) <= DOME.r - 0.5);
+            assert.equal(source.penAt(x, z) === pen, want, `${e.id} at ${x.toFixed(2)},${z.toFixed(2)}`);
+            if (want) inside++;
+        }
+        assert.ok(inside > 50, `${e.id}: ${inside} points inside`);
+    }
+    assert.equal(new Set(placePen.values()).size, new Set(layout.enclosures.map((e) => e.place)).size, "one pen a plot");
+    for (const f of plan.farms) {
+        const pen = lazy.penOf(f.id)!;
+        assert.ok(pen >= FARM_PEN_BASE && pen < HOUSE_PEN_BASE, `${f.id}: ${pen}`);
+        for (const b of [f.paddock, f.yard, ...(f.run ? [f.run] : [])]) assert.equal(source.penAt(b.x, b.z), pen, `${f.id}'s paddock, yard and run are its pen`);
+        assert.notEqual(source.penAt(f.at.x + f.at.w * 1.5, f.at.z), pen, `${f.id}: a plot's width beyond it is not its pen`);
+        assert.equal(resolveContainer(f.id)?.kind, "farm", `${f.id} is the town's farm container`);
+    }
+    for (const field of RURAL_PENS) {
+        const pen = lazy.penOf(field.id)!;
+        assert.equal(penKind(pen), "farm", field.id);
+        assert.equal(source.penAt(field.at.x, field.at.z), pen, `${field.id}'s middle`);
+        assert.equal(resolveContainer(field.id)?.kind, "field");
+    }
+    // Households: every home answers with a home's pen, its displays and garden room through it; a tower flat has none.
+    const households = townHouseholds(plan);
+    let homes = 0;
+    for (const h of households) {
+        const pen = lazy.penOf(h.id);
+        if (pen === null) continue;
+        assert.equal(penKind(pen), "house", h.id);
+        homes++;
+    }
+    assert.ok(homes / households.length > 0.95, `${homes} of ${households.length} homes have their ground`);
+    const sites = homeSites(households, plan);
+    let displays = 0;
+    for (const h of households) {
+        const site = sites.get(h.id);
+        if (!site) continue;
+        for (const d of [site.displays.tank, site.displays.cage, site.displays.vivarium, site.displays.pond]) {
+            if (!d) continue;
+            assert.equal(resolveContainer(d.id)?.kind, "display");
+            assert.equal(lazy.penOf(d.id), lazy.penOf(h.id), `${d.id} answers through ${h.id}`);
+            displays++;
+        }
+        const room = gardenRoomOf(site, h.kind);
+        if (room) assert.equal(lazy.penOf(room.id), lazy.penOf(h.id), `${room.id}`);
+    }
+    assert.ok(displays > 50, `${displays} displays`);
+    const tower = towerApartments(plan)[0];
+    if (tower) assert.equal(lazy.penOf(tower.id), null, "a tower apartment has no ground of its own");
+    // Gardens are the town's farm_garden zone, but a farm's paddock is grassland: the pens, not the zone, bound them.
+    const paddock = plan.farms[0].paddock;
+    assert.notEqual(lazy.cell(paddock.x, paddock.z)!.zone, "farm_garden");
+});
+
+test("town: fences and roofs from the town's barriers; the dome's shell is its roof", async () => {
+    const layout = zooLayout(open, townPlan());
+    const cats = layout.enclosures.find((e) => e.type === "big_cats")!;
+    const aviary = layout.enclosures.find((e) => e.type === "aviaries" && e.slot.annex !== "dome")!;
+    const open2 = layout.enclosures.find((e) => e.type === "hoofstock_paddocks")!;
+    assert.equal(lazy.penInfo(lazy.penOf(cats.id)!)!.top, 4.5, "the big cats' 4.5 m fence");
+    assert.deepEqual({top: lazy.penInfo(lazy.penOf(aviary.id)!)!.top, roofed: lazy.penInfo(lazy.penOf(aviary.id)!)!.roofed}, {top: 8, roofed: true}, "an aviary's 8 m net");
+    assert.deepEqual({top: lazy.penInfo(lazy.penOf(open2.id)!)!.top, roofed: lazy.penInfo(lazy.penOf(open2.id)!)!.roofed}, {top: 2.6, roofed: false}, "a paddock's 2.6 m fence, open to the sky");
+    // The free-flight dome (not in the launch set): its pen's roof is the dome's own shell over its floor.
+    const withDome = await islandSource("town", source.sampler, {code: "test", open: [...open, DOME_ID]});
+    const domePen = withDome.pens.find((p) => p.keys.includes(DOME_ID));
+    assert.ok(domePen && domePen.cap && domePen.roofed, "the dome is a roofed pen with its cap");
+    for (const rho of [0, 5, 12, 20, 28, 32.5]) close(penCeiling(domePen, DOME.x + rho, DOME.z, 0), domeFloor() + domeShell(rho), `the shell at ${rho} m`);
+    let inside = 0;
+    for (let rho = 0; rho < DOME.r + 6; rho += 1.7) {
+        for (let k = 0; k < 12; k++) {
+            const x = DOME.x + rho * Math.cos(k * 0.52);
+            const z = DOME.z + rho * Math.sin(k * 0.52);
+            if (rho > DOME.r - 0.5) assert.notEqual(withDome.penAt(x, z), domePen.pen, `outside the drum at ${rho.toFixed(1)} m`);
+            else if (withDome.penAt(x, z) === domePen.pen) inside++;
+        }
+    }
+    assert.ok(inside > 150, `inside the drum: ${inside}`);
+});
+
+const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} vs ${b}`);
+
+test("town: the farm raid's attestation (the hunter's pose inside that farm's pen) and the D4 bounds", () => {
+    const plan = townPlan();
+    for (const f of plan.farms) {
+        assert.ok(inPenOf(lazy, f.id, f.paddock.x, f.paddock.z), `${f.id}: a pose in its paddock`);
+        assert.ok(!inPenOf(lazy, f.id, f.at.x + f.at.w * 2, f.at.z), `${f.id}: a pose off the farm`);
+    }
+    for (const field of RURAL_PENS) assert.ok(inPenOf(lazy, field.id, field.at.x, field.at.z), field.id);
+    assert.ok(!inPenOf(lazy, "smallholding-404", plan.farms[0].at.x, plan.farms[0].at.z), "an unknown farm attests nothing");
+    // A wild fox may walk onto a farm (a raid's hunter goes in), not into the zoo; a farm goat only on its own farm.
+    const fox = abilitiesOf("red-fox");
+    const goat = abilitiesOf("domestic-goat");
+    const f0 = plan.farms[0];
+    const cell = lazy.cell(f0.paddock.x, f0.paddock.z)!;
+    const g = lazy.height(f0.paddock.x, f0.paddock.z);
+    const wild = {id: "f", slug: "red-fox", zone: "woodland" as const, area: null, enclosure: null};
+    assert.ok(cellAllows(fox, wild, "ground", cell, g, g).ok, "a fox in a farm's paddock");
+    const own = {id: "g", slug: "domestic-goat", zone: "farm_garden" as const, area: "farm" as const, enclosure: null, pen: lazy.penOf(f0.id)};
+    assert.ok(cellAllows(goat, own, "ground", cell, g, g).ok, "the goat on its own farm");
+    const other = {...own, pen: lazy.penOf(plan.farms[1].id)};
+    assert.deepEqual(cellAllows(goat, other, "ground", cell, g, g), {ok: false, reason: "enclosure"}, "another farm's goat");
+    const anyFarm = {...own, pen: null};
+    assert.ok(cellAllows(goat, anyFarm, "ground", cell, g, g).ok, "a farm animal with no known container: any farm's land");
+    const home = plan.parcels.find((p) => p.back)!.back!;
+    const homeCell = lazy.cell(home.x, home.z)!;
+    assert.equal(penKind(homeCell.pen), "house");
+    assert.deepEqual(cellAllows(goat, anyFarm, "ground", homeCell, 0, 0), {ok: false, reason: "enclosure"}, "a goat never in a garden");
+    assert.ok(cellAllows(fox, wild, "ground", homeCell, homeCell.height, homeCell.height).ok || homeCell.flags & CELL.BLOCKED, "a garden bounds no one");
+    void inBox;
+});
+
+test("town AGREEMENT: the server's validator and the core mover both accept or both refuse each fixture", () => {
+    const cases = agreementCases("town", lazy);
+    console.log(`town agreement cases: ${cases.map((c) => `${c.name} → ${c.expect}`).join("; ")}`);
+    assert.ok(cases.length >= 10, `${cases.length} cases`);
+    assert.deepEqual(runAgreement(cases, lazy, serverJudge), [], "the validator");
+    assert.deepEqual(runAgreement(cases, lazy, moverJudge), [], "the core mover");
+});
