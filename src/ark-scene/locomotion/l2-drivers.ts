@@ -19,7 +19,7 @@ import {Matrix4, Quaternion, Vector3} from "three";
 import {rotateSubtree, translateSubtree} from "@/ark-scene/locomotion/skeleton";
 import type {GaitState, LocoDriver, LocoInput, LocoRig} from "@/ark-scene/locomotion/types";
 import {flightSpecOf, legTuck, strokeToClipPhase, upstrokeFold, type AirStage, type FlightSpec} from "@/ark-scene/locomotion/flight";
-import {leglessCycles, leglessMode, leglessPoint, leglessShape, newLeglessMemory, type LeglessMemory} from "@/ark-scene/locomotion/legless";
+import {headWeave, leglessCycles, leglessMode, leglessPoint, leglessShape, newLeglessMemory, newSnakeTrail, pushSnakeTrail, rectilinearShift, seedSnakeTrail, trailAt, type LeglessMemory, type SnakeTrail} from "@/ark-scene/locomotion/legless";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {newSwimMemory, SWIM, swimCycles, swimEnvelope, swimGain, tailBeatHz, type SwimMemory} from "@/ark-scene/locomotion/swim";
 
@@ -195,7 +195,40 @@ export const flightDriver: LocoDriver = {
 
 export const CHAIN_DRIVER_CLIPS: ReadonlySet<string> = new Set(["slither", "swim"]);
 
-type ChainState = {track: Track; swim: SwimMemory | null; legless: LeglessMemory | null; rest: Vector3[]; targets: Vector3[]; front: number; run: number};
+type ChainState = {
+    track: Track;
+    swim: SwimMemory | null;
+    legless: LeglessMemory | null;
+    rest: Vector3[];
+    targets: Vector3[];
+    front: number;
+    run: number;
+    /** PETS-RIG stage 9: the head's way on the ground (world), metres it has come, the clock when last laid on it. */
+    trail: SnakeTrail | null;
+    travelled: number;
+    trailClock: number;
+    /** The head's own point (world): it chases the drawn head no faster than the body travels, so a turn on the spot is no swing. */
+    leadX: number;
+    leadZ: number;
+    /** The way it travels (world unit vector, from where its middle went: not the drawn heading, which looks about). */
+    wayX: number;
+    wayZ: number;
+    lastX: number;
+    lastZ: number;
+    weave: number;
+    /** The head's own heading on the ground (world unit vector): it turns toward the way no tighter than 0.15 L. */
+    hdX: number;
+    hdZ: number;
+    /** How far it is wound into its resting coil (0-1, eased in over 2 s, out over 1.5 s), and the coil's targets. */
+    coilW: number;
+    coil: Vector3[];
+    /** Each chain point's rest distance from the front along the chain (mesh units), and the chain's mean x. */
+    arc: number[];
+    cx: number;
+    /** Scratch (no allocation while posing). */
+    xs: number[];
+    zs: number[];
+};
 
 /**
  * Bend a chain to targets (mesh space, one per chain bone): from the front, each segment turned to point at its
@@ -213,6 +246,167 @@ export function bendChain(rig: LocoRig, world: Matrix4[], chain: readonly number
         if (now.lengthSq() < 1e-12 || want.lengthSq() < 1e-12) continue;
         qTmp.setFromUnitVectors(now.normalize(), want.normalize());
         rotateSubtree(rig, world, chain[k], qTmp, here);
+    }
+}
+
+/**
+ * Bend a chain onto targets exactly (mesh space): as `bendChain`, then each next point moved onto its target, so a
+ * part can stretch or squeeze (the rectilinear wave) and a chord shorter than its bone lies where it should.
+ */
+export function placeChain(rig: LocoRig, world: Matrix4[], chain: readonly number[], targets: readonly Vector3[]): void {
+    if (chain.length < 2) return;
+    const first = pos(world[chain[0]], vA);
+    translateSubtree(rig, world, chain[0], targets[0].x - first.x, targets[0].y - first.y, targets[0].z - first.z);
+    for (let k = 0; k < chain.length - 1; k++) {
+        const here = pos(world[chain[k]], vA);
+        const now = vB.subVectors(pos(world[chain[k + 1]], vC), here);
+        const want = vD.subVectors(targets[k + 1], here);
+        if (now.lengthSq() > 1e-12 && want.lengthSq() > 1e-12) {
+            qTmp.setFromUnitVectors(now.normalize(), want.normalize());
+            rotateSubtree(rig, world, chain[k], qTmp, here);
+        }
+        const next = pos(world[chain[k + 1]], vC);
+        translateSubtree(rig, world, chain[k + 1], targets[k + 1].x - next.x, targets[k + 1].y - next.y, targets[k + 1].z - next.z);
+    }
+    // The last bone (the tail's tip, no target of its own) on along the line of the last two, not left pointing wherever
+    // the turns before it left it (a tail tip in the air).
+    const n = chain.length;
+    const last = chain[n - 1];
+    const restDir = vB.subVectors(pos(rig.bones[last].restWorld, vA), pos(rig.bones[chain[n - 2]].restWorld, vC));
+    if (restDir.lengthSq() > 1e-12) {
+        // Its rotation from rest now, applied to its rest direction.
+        qTmp.setFromRotationMatrix(mTmp.extractRotation(world[last]));
+        qRest.setFromRotationMatrix(mTmp.extractRotation(rig.bones[last].restWorld)).invert();
+        const now = restDir.normalize().applyQuaternion(qRest).applyQuaternion(qTmp);
+        const want = vD.subVectors(targets[n - 1], targets[n - 2]);
+        if (want.lengthSq() > 1e-12) {
+            qTmp.setFromUnitVectors(now.normalize(), want.normalize());
+            rotateSubtree(rig, world, last, qTmp, pos(world[last], vA));
+        }
+    }
+}
+const qRest = new Quaternion();
+
+const trailPt = {x: 0, z: 0};
+const mInv = new Matrix4();
+
+/**
+ * PETS-RIG stage 9 (the owner, 2026-12-01: "improve blender animations for snakes"): a snake on the ground laid on its
+ * head's own trail. The head (the chain's front, on the body's axis) goes where the scene puts it, weaving to its side
+ * by `headWeave` (lateral undulation: 0.1 L at a 0.4 L wavelength, Hu et al. 2009; none creeping rectilinearly); each
+ * chain point lies where the head was its rest distance along the chain ago (shifted by the rectilinear stretch wave),
+ * on the ground under it at its own height. No point slips sideways, a turn is traced by the whole body, and the
+ * body lies on the ground along its length. The trail starts from the body as it lies (a coil, a rest pose).
+ */
+function laidOnTrail(state: ChainState, rig: LocoRig, input: LocoInput, world: Matrix4[], moved: number, shape: ReturnType<typeof leglessShape>, cycles: number, out: Vector3[]): void {
+    const S = Math.max(input.scale, 1e-6);
+    const n = state.rest.length;
+    const arcEnd = Math.max(state.arc[n - 1], 1e-6);
+    const lengthM = Math.max(rig.length * S, 0.01);
+    const trail = (state.trail ??= newSnakeTrail());
+    // The way it travels: where its middle went (the drawn heading turns to look about, which moves no body).
+    const e = input.instance.elements;
+    const first = Number.isNaN(state.lastX);
+    const ddx = first ? 0 : e[12] - state.lastX;
+    const ddz = first ? 0 : e[14] - state.lastZ;
+    const dd = Math.hypot(ddx, ddz);
+    if (first || (state.wayX === 0 && state.wayZ === 0)) {
+        state.wayX = Math.sin(input.yaw);
+        state.wayZ = Math.cos(input.yaw);
+    } else if (dd > 1e-5 && dd < lengthM) {
+        const k = Math.min(dd / (0.05 * lengthM), 1);
+        const wx = state.wayX + (ddx / dd - state.wayX) * k;
+        const wz = state.wayZ + (ddz / dd - state.wayZ) * k;
+        const wl = Math.hypot(wx, wz) || 1;
+        state.wayX = wx / wl;
+        state.wayZ = wz / wl;
+    }
+    state.lastX = e[12];
+    state.lastZ = e[14];
+    const fx = state.wayX;
+    const fz = state.wayZ;
+    // Where the head belongs (world): its middle plus the chain's front distance along that way, weaving to its side.
+    vA.set(state.cx, state.rest[0].y, state.front).applyMatrix4(input.instance);
+    vB.set(state.cx, state.rest[0].y, 0).applyMatrix4(input.instance);
+    const frontM = Math.hypot(vA.x - vB.x, vA.z - vB.z);
+    state.travelled += moved;
+    const weave = headWeave(state.travelled, shape.side * lengthM, lengthM / Math.max(shape.waves, 0.1));
+    const idealX = vB.x + fx * frontM + fz * weave;
+    const idealZ = vB.z + fz * frontM - fx * weave;
+    // (A real jump, a new spot or a cut: a length at once.)
+    const fresh = !trail.has || dd >= lengthM || input.clock - state.trailClock > 0.25;
+    let hx = idealX;
+    let hz = idealZ;
+    if (!fresh) {
+        // The head goes as its middle went (dead reckoning, so a turn of the drawn heading on the spot moves no body and
+        // a turn on the way is traced), plus the weave's change, pulled back toward where it belongs by at most 0.3 of
+        // the step (the body never drifts off its place, and never chases round it).
+        // Its heading turned toward the way it travels, no tighter than a radius of 0.15 lengths (chosen, no measured
+        // value: the weave rides on top as a sideways offset), so it sets off from a rest S along its own neck and a
+        // turn about on the spot is a loop round, never a fold.
+        if (dd > 1e-6) {
+            const have = Math.atan2(state.hdX, state.hdZ);
+            let turn = Math.atan2(ddx, ddz) - have;
+            while (turn > Math.PI) turn -= 2 * Math.PI;
+            while (turn < -Math.PI) turn += 2 * Math.PI;
+            const most = dd / (0.15 * lengthM);
+            const go = have + clamp(turn, -most, most);
+            state.hdX = Math.sin(go);
+            state.hdZ = Math.cos(go);
+        }
+        hx = state.leadX + state.hdX * dd + fz * (weave - state.weave);
+        hz = state.leadZ + state.hdZ * dd - fx * (weave - state.weave);
+        const cx = idealX - hx;
+        const cz = idealZ - hz;
+        const cd = Math.hypot(cx, cz);
+        const pull = Math.min(cd, 0.3 * dd);
+        if (cd > 1e-9) {
+            hx += (cx / cd) * pull;
+            hz += (cz / cd) * pull;
+        }
+    }
+    state.weave = weave;
+    if (fresh) {
+        // From the body as it lies now (the baked frame: its coil, its rest S), head first; the head from there on.
+        pos(world[rig.chain[0]], vB).applyMatrix4(input.instance);
+        hx = vB.x;
+        hz = vB.z;
+        pos(world[rig.chain[1]], vC).applyMatrix4(input.instance);
+        const hl = Math.hypot(hx - vC.x, hz - vC.z);
+        state.hdX = hl > 1e-6 ? (hx - vC.x) / hl : fx;
+        state.hdZ = hl > 1e-6 ? (hz - vC.z) / hl : fz;
+    }
+    state.leadX = hx;
+    state.leadZ = hz;
+    if (fresh) {
+        state.xs.length = 0;
+        state.zs.length = 0;
+        state.xs.push(hx);
+        state.zs.push(hz);
+        for (let k = 1; k < n; k++) {
+            pos(world[rig.chain[k]], vB).applyMatrix4(input.instance);
+            state.xs.push(vB.x);
+            state.zs.push(vB.z);
+        }
+        seedSnakeTrail(trail, state.xs, state.zs, arcEnd * S);
+    } else pushSnakeTrail(trail, hx, hz);
+    state.trailClock = input.clock;
+    // (Development: a recording's camera can follow the body as drawn, `?snakecam=1`.)
+    const cam = globalThis as {__arkSnakeCam?: {x: number; y: number; z: number} | null};
+    if (cam.__arkSnakeCam !== undefined) {
+        trailAt(trail, 0.4 * arcEnd * S, trailPt);
+        cam.__arkSnakeCam = {x: trailPt.x, y: input.ground(trailPt.x, trailPt.z).height, z: trailPt.z};
+    }
+    mInv.copy(input.instance).invert();
+    const shift0 = shape.stretch > 0 ? rectilinearShift(shape, 0, cycles) : 0;
+    for (let k = 0; k < n; k++) {
+        const s = state.arc[k] / arcEnd;
+        // The rectilinear wave: a part ahead of its rest place (shift > 0) lies less far back along the trail.
+        const shift = shape.stretch > 0 ? (rectilinearShift(shape, s, cycles) - shift0) * lengthM : 0;
+        trailAt(trail, Math.max(state.arc[k] * S - shift, 0), trailPt);
+        const g = input.ground(trailPt.x, trailPt.z);
+        vB.set(trailPt.x, g.height + (state.rest[k].y - rig.minY) * S, trailPt.z).applyMatrix4(mInv);
+        out[k].copy(vB);
     }
 }
 
@@ -254,7 +448,95 @@ export const COIL_THICKNESS = 0.04;
 
 /** Asleep on land: its act's state (`behaviour-recipes.ts` postureOf, `sleep_curl`...), not swimming, not travelling. */
 function coiledNow(input: LocoInput): boolean {
-    return Boolean(input.actState?.startsWith("sleep")) && input.clipNow !== "slither" && input.clipNow !== "swim";
+    return (Boolean(input.actState?.startsWith("sleep")) || input.clipNow === "sleep") && input.clipNow !== "slither" && input.clipNow !== "swim";
+}
+
+/** PETS-RIG stage 9: the trail on (a still snake keeps its shape, coils from it, strikes from it). */
+const snakeTrailOn = () => (globalThis as {__arkSnakeTrail?: boolean}).__arkSnakeTrail !== false;
+
+const smooth01 = (v: number) => {
+    const c = clamp(v, 0, 1);
+    return c * c * (3 - 2 * c);
+};
+
+const STRIKE_N = 64;
+const strikeX = new Float64Array(STRIKE_N + 1);
+const strikeY = new Float64Array(STRIKE_N + 1);
+const strikeZ = new Float64Array(STRIKE_N + 1);
+const strikeS = new Float64Array(STRIKE_N + 1);
+
+/**
+ * PETS-RIG stage 9: the strike (pets REFERENCE section 10), the front 45% of the body from where it lies: drawn back
+ * into a raised S (the ready coil), a lunge nearly straight forward (a third of a length from the S to full reach),
+ * held at full reach, recoiled into the S and let down. Over the clip's phase: S by 0.3, lunge 0.35-0.5, held to
+ * 0.6, recoiled by 0.85, down by 1. On a 0.6 s clip the lunge takes 90 ms (Penning et al. 2016, rat snakes, vipers:
+ * extension in about 50-90 ms; from memory, flagged). The rear half stays where it lies.
+ */
+export function strikeFront(targets: Vector3[], arc: readonly number[], phase: number): void {
+    const n = targets.length;
+    const total = Math.max(arc[n - 1], 1e-6);
+    let ka = 1;
+    while (ka < n - 1 && arc[ka] < 0.45 * total) ka++;
+    const a = Math.max(arc[ka], 1e-6);
+    const A = vA.copy(targets[ka]);
+    const t = vB.subVectors(targets[ka - 1], targets[ka]);
+    t.y = 0;
+    if (t.lengthSq() < 1e-12) t.set(0, 0, 1);
+    t.normalize();
+    const side = vC.set(t.z, 0, -t.x);
+    const p = clamp(phase, 0, 1);
+    // Weights of the three shapes: as it lies, the ready S, the lunge.
+    let ready = 0;
+    let lunge = 0;
+    if (p < 0.3) ready = smooth01(p / 0.3);
+    else if (p < 0.35) ready = 1;
+    else if (p < 0.5) {
+        lunge = smooth01((p - 0.35) / 0.15);
+        ready = 1 - lunge;
+    } else if (p < 0.6) lunge = 1;
+    else if (p < 0.85) {
+        ready = smooth01((p - 0.6) / 0.25);
+        lunge = 1 - ready;
+    } else ready = 1 - smooth01((p - 0.85) / 0.15);
+    const lying = 1 - ready - lunge;
+    if (lying >= 0.999) return;
+    // The blended front as a curve from the anchor (u 0) to the snout (u 1), sampled; then each joint laid on it at its
+    // own share of the curve's length, so the shape keeps the body's length and the rear half stays where it lies.
+    let j = 0;
+    for (let i = 0; i <= STRIKE_N; i++) {
+        const u = i / STRIKE_N;
+        // As it lies: the joints' own targets, between the two either side of this point.
+        const along = a * (1 - u);
+        while (j < ka - 1 && arc[j + 1] > along) j++;
+        const k0 = Math.min(j + 1, ka);
+        const k1 = j;
+        const span = Math.max(arc[k0] - arc[k1], 1e-9);
+        const f = clamp((arc[k0] - along) / span, 0, 1);
+        const lx = targets[k0].x + (targets[k1].x - targets[k0].x) * f;
+        const ly = targets[k0].y + (targets[k1].y - targets[k0].y) * f;
+        const lz = targets[k0].z + (targets[k1].z - targets[k0].z) * f;
+        // The ready S: drawn back to 40% of its length ahead of the anchor, one full sideways wave (0.23 of its length,
+        // which keeps the S as long as the part of the body it is), the head raised; the lunge: nearly straight out.
+        const x = ready * 0.4 * a * u + lunge * 0.97 * a * u;
+        const y = ready * 0.23 * a * Math.sin(2 * Math.PI * u) * (1 - 0.35 * u);
+        const h = ready * 0.07 * total * u * u + lunge * 0.03 * total * Math.sin(Math.PI * Math.min(u * 1.2, 1));
+        const px = A.x + t.x * x + side.x * y;
+        const py = A.y + h;
+        const pz = A.z + t.z * x + side.z * y;
+        strikeX[i] = lx * lying + px * (1 - lying);
+        strikeY[i] = ly * lying + py * (1 - lying);
+        strikeZ[i] = lz * lying + pz * (1 - lying);
+        strikeS[i] = i === 0 ? 0 : strikeS[i - 1] + Math.hypot(strikeX[i] - strikeX[i - 1], strikeY[i] - strikeY[i - 1], strikeZ[i] - strikeZ[i - 1]);
+    }
+    let i = 0;
+    for (let k = ka - 1; k >= 0; k--) {
+        // (Its share of the curve: a curve a little shorter or longer than the part squeezes or stretches it evenly.)
+        const want = ((a - arc[k]) / a) * strikeS[STRIKE_N];
+        while (i < STRIKE_N - 1 && strikeS[i + 1] < want) i++;
+        const seg = Math.max(strikeS[i + 1] - strikeS[i], 1e-9);
+        const f = clamp((want - strikeS[i]) / seg, 0, 1);
+        targets[k].set(strikeX[i] + (strikeX[i + 1] - strikeX[i]) * f, strikeY[i] + (strikeY[i + 1] - strikeY[i]) * f, strikeZ[i] + (strikeZ[i + 1] - strikeZ[i]) * f);
+    }
 }
 
 /**
@@ -300,6 +582,8 @@ export const chainDriver: LocoDriver = {
         const style = locoStyle(rig.slug, rig.plan);
         // ARK-ANIM (decision 447): a snake asleep on land lies coiled (`laidOnCoil`), whatever clip it holds.
         if (style.legless && coiledNow(input)) return true;
+        // PETS-RIG stage 9: a snake still on the ground keeps the shape it stopped in (its trail), not the idle's own.
+        if (style.legless && (input.clipNow === "idle" || input.clipNow === "strike") && input.grounded && snakeTrailOn()) return true;
         if (!CHAIN_DRIVER_CLIPS.has(input.clipNow)) return false;
         return Boolean(style.swim || style.legless);
     },
@@ -310,7 +594,10 @@ export const chainDriver: LocoDriver = {
         const rest = rig.chain.map((b) => new Vector3().setFromMatrixPosition(rig.bones[b].restWorld));
         const front = rest[0].z;
         const run = Math.max(front - rest[rest.length - 1].z, 1e-3) / 0.9;
-        return {track: newTrack(), swim: null, legless: null, rest, targets: rest.map((p) => p.clone()), front, run};
+        const arc = [0];
+        for (let k = 1; k < rest.length; k++) arc.push(arc[k - 1] + rest[k].distanceTo(rest[k - 1]));
+        const cx = rest.reduce((sum, p) => sum + p.x, 0) / rest.length;
+        return {track: newTrack(), swim: null, legless: null, rest, targets: rest.map((p) => p.clone()), front, run, trail: null, travelled: 0, trailClock: -1, leadX: 0, leadZ: 0, wayX: 0, wayZ: 0, lastX: Number.NaN, lastZ: 0, weave: 0, hdX: 0, hdZ: 1, coilW: 0, coil: rest.map((p) => p.clone()), arc, cx, xs: [], zs: []};
     },
     pose(rig, input, world, raw): GaitState | null {
         const state = raw as ChainState;
@@ -322,12 +609,22 @@ export const chainDriver: LocoDriver = {
         const targets = state.targets;
         state.rest.forEach((p, k) => targets[k].copy(p));
         let gait = "undulate";
+        let exact = false;
         let phase = 0;
         let cadence = 0;
         let stride = 0;
         if (style.legless && coiledNow(input)) {
             // Its body's own thickness, a share of its length, sets how tight the coils lie.
             laidOnCoil(state.rest, state.front, COIL_THICKNESS * L, targets);
+            if (input.grounded && snakeTrailOn()) {
+                // PETS-RIG stage 9: wound in from where it lies over 2 s, not snapped.
+                for (let k = 0; k < targets.length; k++) state.coil[k].copy(targets[k]);
+                const crawl = (state.legless ??= newLeglessMemory(input.seed));
+                laidOnTrail(state, rig, input, world, moved, leglessShape(style.legless, 1, length), crawl.cycles, targets);
+                state.coilW = Math.min(state.coilW + input.dt / 2, 1);
+                const w = smooth01(state.coilW);
+                for (let k = 0; k < targets.length; k++) targets[k].lerp(state.coil[k], w);
+            }
             bendChain(rig, world, rig.chain, targets);
             return {gait: "coil", phase: 0, cadence: 0, stride: 0, duty: 1, speed: 0, accel: 0, turn: 0, froude: 0, feet: []};
         }
@@ -355,9 +652,25 @@ export const chainDriver: LocoDriver = {
             const crawl = (state.legless ??= newLeglessMemory(input.seed));
             leglessCycles(crawl, style.legless, moved, input.dt, length);
             const now = leglessMode(style.legless, crawl.speed);
-            const shape = leglessShape(style.legless, now.blend);
+            const shape = leglessShape(style.legless, now.blend, length);
             const still = clamp(crawl.speed / 0.05, 0, 1);
-            if (shape.across === 0 && shape.side > 0) {
+            if (shape.across === 0 && input.grounded && (globalThis as {__arkSnakeTrail?: boolean}).__arkSnakeTrail !== false) {
+                // PETS-RIG stage 9: on the head's own trail, on the ground (lateral and rectilinear alike).
+                laidOnTrail(state, rig, input, world, moved, shape, crawl.cycles, targets);
+                exact = true;
+                if (state.coilW > 0) {
+                    // Unwound over 1.5 s into the shape it lay in before.
+                    laidOnCoil(state.rest, state.front, COIL_THICKNESS * L, state.coil);
+                    state.coilW = Math.max(state.coilW - input.dt / 1.5, 0);
+                    const w = smooth01(state.coilW);
+                    for (let k = 0; k < targets.length; k++) targets[k].lerp(state.coil[k], w);
+                    exact = false;
+                }
+                if (input.clipNow === "strike") {
+                    strikeFront(targets, state.arc, input.clipPhase);
+                    gait = "strike";
+                }
+            } else if (shape.across === 0 && shape.side > 0) {
                 // Lateral undulation: the body laid along its own track (an S-curve fixed on the ground), each point at
                 // its own distance along the body behind the front: no slip.
                 laidOnTrack(state.rest, state.front, shape.side * L * (0.55 + 0.45 * still), L / shape.waves, crawl.cycles, targets);
@@ -376,12 +689,13 @@ export const chainDriver: LocoDriver = {
                     targets[k].z += at.stretch * L * 0.15;
                 });
             }
-            gait = now.mode;
+            if (gait !== "strike") gait = now.mode;
             phase = crawl.cycles;
             cadence = (crawl.speed / Math.max(shape.advance, 1e-3));
             stride = shape.advance * length;
         } else return null;
-        bendChain(rig, world, rig.chain, targets);
+        if (exact) placeChain(rig, world, rig.chain, targets);
+        else bendChain(rig, world, rig.chain, targets);
         // The head held along the way (a snake's head swings less than its neck), back toward the body's axis.
         if (rig.head >= 0 && rig.chain.length >= 2) {
             const a = pos(world[rig.chain[0]], vA);

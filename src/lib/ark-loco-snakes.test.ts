@@ -1,0 +1,96 @@
+/**
+ * The snakes on the ground (PETS-RIG lean stage 9; the owner, 2026-12-01: "also improve blender animations for
+ * snakes"). Lateral undulation is laid on the head's own trail: every point of the body lies where the head was, so
+ * nothing slips sideways and a turn is traced by the whole body; the numbers are measured ones (Hu et al. 2009,
+ * Marvi et al. 2013); the strike draws the front into an S and lunges while the rear half stays where it lies.
+ */
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import {Vector3} from "three";
+import {headWeave, LEGLESS, leglessShape, leglessSlip, newSnakeTrail, pushSnakeTrail, rectilinearAdvance, RECTILINEAR_STEP_M, rectilinearShift, seedSnakeTrail, trailAt} from "@/ark-scene/locomotion/legless";
+import {strikeFront} from "@/ark-scene/locomotion/l2-drivers";
+
+test("snakes: lateral undulation and rectilinear creeping from the measured numbers", () => {
+    // Hu et al. 2009 (milk snakes): wavelength 0.4 L, amplitude 0.1 L; a cycle carries it one wavelength (no slip).
+    assert.equal(LEGLESS.lateral.waves, 2.5);
+    assert.equal(LEGLESS.lateral.side, 0.1);
+    assert.ok(Math.abs(LEGLESS.lateral.advance - 1 / LEGLESS.lateral.waves) < 1e-9);
+    assert.ok(leglessSlip("lateral") < 0.02, `slip ${leglessSlip("lateral")}`);
+    // Marvi et al. 2013: V/f = 0.0275 L / 0.0028 L cm, about 9.8 cm a cycle; wavelength 0.35 L; strain 0.18.
+    assert.ok(Math.abs(RECTILINEAR_STEP_M - 0.0982) < 0.001);
+    assert.ok(Math.abs(rectilinearAdvance(1) - 0.0982) < 0.001);
+    assert.equal(rectilinearAdvance(0.3), 0.2);
+    assert.equal(rectilinearAdvance(5), 0.05);
+    const creep = leglessShape("rectilinear", 0, 1.5);
+    assert.ok(Math.abs(1 / creep.waves - 0.35) < 1e-9);
+    assert.equal(creep.side, 0);
+    assert.ok(Math.abs(creep.advance - 0.0982 / 1.5) < 0.001);
+    // The stretch wave's strain (its displacement's slope along the body) peaks at the measured 0.18.
+    let most = 0;
+    for (let i = 0; i < 200; i++) {
+        const s = i / 200;
+        most = Math.max(most, Math.abs(rectilinearShift(creep, s + 0.001, 0.3) - rectilinearShift(creep, s, 0.3)) / 0.001);
+    }
+    assert.ok(Math.abs(most - 0.18) < 0.01, `strain ${most}`);
+});
+
+test("snakes: the body lies on the head's trail, with no sideways slip, and traces a turn", () => {
+    const L = 1;
+    const amp = 0.1 * L;
+    const lambda = 0.4 * L;
+    const trail = newSnakeTrail();
+    // Laid straight back along +z's opposite, then the head crawls 3 lengths along +z, weaving.
+    seedSnakeTrail(trail, [0, 0], [0, -L], L);
+    const step = 0.002;
+    for (let z = step; z <= 3 * L; z += step) pushSnakeTrail(trail, headWeave(z, amp, lambda), z);
+    // Every point within the body lies on the head's path: its sideways offset is the weave where the head was then.
+    const at = {x: 0, z: 0};
+    let worst = 0;
+    for (let k = 0; k <= 20; k++) {
+        trailAt(trail, (k / 20) * L, at);
+        worst = Math.max(worst, Math.abs(at.x - headWeave(at.z, amp, lambda)));
+    }
+    assert.ok(worst < 0.005 * L, `off the head's path by ${worst}`);
+    // A turn: the head on a quarter circle of radius 0.6 L; the body behind it on that circle, not swung round.
+    const turn = newSnakeTrail();
+    const R = 0.6 * L;
+    seedSnakeTrail(turn, [0, 0], [0, -L], L);
+    for (let a = 0; a <= Math.PI / 2; a += 0.002) pushSnakeTrail(turn, R - R * Math.cos(a), R * Math.sin(a));
+    for (let k = 1; k <= 8; k++) {
+        trailAt(turn, (k / 8) * R * 0.9 * (Math.PI / 2) * 0.99, at);
+        assert.ok(Math.abs(Math.hypot(at.x - R, at.z) - R) < 0.01 * L, `point ${k} off the arc`);
+    }
+});
+
+test("snakes: the strike draws the front into an S and lunges; the rear half stays where it lies", () => {
+    const n = 25;
+    const arc: number[] = [];
+    const lying = (): Vector3[] => Array.from({length: n}, (_, k) => new Vector3(0, 0.02, -k / (n - 1)));
+    for (let k = 0; k < n; k++) arc.push(k / (n - 1));
+    const rest = lying();
+    const ready = lying();
+    strikeFront(ready, arc, 0.32);
+    const lunge = lying();
+    strikeFront(lunge, arc, 0.55);
+    for (let k = 0; k < n; k++) {
+        if (arc[k] < 0.46) continue;
+        assert.ok(ready[k].distanceTo(rest[k]) < 1e-9 && lunge[k].distanceTo(rest[k]) < 1e-9, `rear point ${k} moved`);
+    }
+    // Ready: the snout drawn back (no more than half the front's length ahead of the anchor), raised, the neck in an S.
+    const anchor = rest.findIndex((_, k) => arc[k] >= 0.45);
+    const a = arc[anchor];
+    const ahead = (p: Vector3) => p.z - rest[anchor].z;
+    assert.ok(ahead(ready[0]) < 0.55 * a, `ready snout ${ahead(ready[0])}`);
+    assert.ok(ready[0].y > rest[0].y + 0.04, "the head is raised");
+    assert.ok(Math.max(...ready.slice(0, anchor).map((p) => Math.abs(p.x))) > 0.05, "the neck is in an S");
+    // Lunge: nearly straight out to full reach.
+    assert.ok(ahead(lunge[0]) > 0.85 * a, `lunge snout ${ahead(lunge[0])}`);
+    // The front keeps its length (each part within a quarter of its own).
+    for (const pose of [ready, lunge]) {
+        for (let k = 0; k < anchor; k++) {
+            const part = pose[k].distanceTo(pose[k + 1]);
+            assert.ok(part > 0.75 / (n - 1) && part < 1.25 / (n - 1), `part ${k} ${part}`);
+        }
+    }
+});

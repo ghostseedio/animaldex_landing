@@ -4707,6 +4707,8 @@ const fastestOf = (slug: string): number => {
             if (settled && !at.moving && Math.hypot(at.x - trip.to.x, at.z - trip.to.z) < Math.max(entry.length * 2, 1.5)) want = 1;
         }
         if (want && (selectedId === entry.animal.id || followId === entry.animal.id)) want = 0.55;
+        // (A recording's pinned animal (`pinShared`, development only) plays its pin and never goes in.)
+        if (sharedPins.size && sharedPins.has(entry.animal.id)) want = 0;
         const now = entry.denIn ?? 0;
         if (!want && !now) return;
         entry.denIn = reducedMotion || snapNow ? want : now + Math.max(Math.min(want - now, dt / 1.6), -dt / 1.2);
@@ -7177,7 +7179,7 @@ const fastestOf = (slug: string): number => {
             const atSea = atSeaOf(entry) || entry.depth?.water === "salt";
             // The deep's are hidden from above while they are down there (an air-breather of the deep shows when it comes up).
             const down = entry.depth ? entry.depth.band === "deep" && where.base < -2.5 : entry.layer.layer === "deep";
-            if (!own && !entry.moment && ((underwater && !atSea) || (!underwater && down) || (entry.place.burrow && entry.buried && !cutawayOpen) || (entry.place.hamlet && !hamletOutside(entry)) || (entry.denIn ?? 0) >= 0.999)) {
+            if (!own && !entry.moment && ((underwater && !atSea) || (!underwater && down) || (entry.place.burrow && entry.buried && !cutawayOpen && !sharedPins.has(entry.animal.id)) || (entry.place.hamlet && !hamletOutside(entry)) || (entry.denIn ?? 0) >= 0.999)) {
                 entry.middle = null;
                 continue;
             }

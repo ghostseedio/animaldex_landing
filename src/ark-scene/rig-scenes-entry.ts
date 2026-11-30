@@ -68,6 +68,10 @@ COURSE_CAST.forEach((c, i) => {
 });
 // `?loco=0`: the locomotion layer off (the baked clips, as before), for before/after recordings.
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("loco") === "0") (globalThis as {__arkLoco?: boolean}).__arkLoco = false;
+// `?snaketrail=0`: no snake trail (PETS-RIG stage 9, `l2-drivers.ts` laidOnTrail): the chain as before, for before/after recordings.
+if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snaketrail") === "0") (globalThis as {__arkSnakeTrail?: boolean}).__arkSnakeTrail = false;
+// `?snakecam=1`: the clips and snake scenes' camera on the snake's body as drawn (`l2-drivers.ts` laidOnTrail).
+if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snakecam") === "1") (globalThis as {__arkSnakeCam?: unknown}).__arkSnakeCam = null;
 // `?posedlie=0`: no posed lie (ARK-ANIM round 3, `locomotion/lie-pose.ts`): the rigs as before it, for before/after recordings.
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("posedlie") === "0") (globalThis as {__arkPosedLie?: boolean}).__arkPosedLie = false;
 // `?posegate=0`: no lying gate, no neck caps, the sit's full bow (ARK-POSE, `rig-player.ts` prepareRigPoses), for before/after recordings.
@@ -628,7 +632,11 @@ async function mountScenes(el: HTMLElement) {
                     const fit = Number(q.get("camfit") ?? "0");
                     const drawn = fit > 0 ? debug().entries().find((e) => e.animal.id === id) : null;
                     const at = fit > 0 ? handle.locate(id) : null;
-                    if (drawn?.length && at) {
+                    const body = (globalThis as {__arkSnakeCam?: {x: number; y: number; z: number} | null}).__arkSnakeCam;
+                    if (body && drawn?.length) {
+                        debug().controls.minDistance = 0.01;
+                        handle.setView({target: body, distance: fit * drawn.length * away(), polar, azimuth: yaw + Math.PI / 2 + az});
+                    } else if (drawn?.length && at) {
                         debug().controls.minDistance = 0.01;
                         handle.setView({target: {x: at.x, y: at.y, z: at.z}, distance: fit * drawn.length * away(), polar, azimuth: yaw + Math.PI / 2 + az});
                     } else handle.setView({target: {x: from.x, y: ground(from.x, from.z) + Number(q.get("lift") ?? "0.15"), z: from.z}, distance: distance * away(), polar, azimuth: yaw + Math.PI / 2 + az});
@@ -662,8 +670,106 @@ async function mountScenes(el: HTMLElement) {
         ])
     );
 
+    /**
+     * PETS-RIG stage 9 (the snakes): one course snake's crawl, seen from above. Lying still 2 s; a creep straight on
+     * (8 s) at the rectilinear speed Marvi et al. 2013 measured (0.0275 body lengths a second); a crawl (`?crawl=`
+     * lengths a second, default 0.2: Hu et al. 2009's milk snakes' bursts) 3 s straight, a 120 degree turn to its left
+     * on a radius of `?turnr=` lengths (default 0.6), on straight; a stop. The camera above its middle at `?camfit=`
+     * lengths (default 1.8), `?polar=` (default 0.55) from straight down.
+     */
+    const snakeScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
+        COURSE_CAST.map((c, i) => [
+            `snake_${c.slug}`,
+            () => {
+                const q = new URLSearchParams(location.search);
+                const id = ids[`c${i}`][0];
+                const from = site("grassland", Number(q.get("posx") ?? "-6"), Number(q.get("posz") ?? "6"));
+                const len = () => Math.max(handle.locate(id)?.length ?? 1, 0.05);
+                const crawl = Number(q.get("crawl") ?? "0.2");
+                const turnR = Number(q.get("turnr") ?? "0.6");
+                const creep = 0.0275;
+                const yaw0 = Math.PI / 2;
+                debug().setHome(id, from.x, from.z);
+                const pose = (k: number) => {
+                    const L = len();
+                    // Distance along: the creep 2-10 s, the crawl 10-?; eased starts and stops.
+                    const vCreep = creep * L;
+                    const vCrawl = crawl * L;
+                    let s = 0;
+                    let v = 0;
+                    if (k > 2) s += vCreep * Math.min(k - 2, 8);
+                    if (k > 2 && k < 10) v = vCreep;
+                    const turnLen = (2.094 * turnR) * L;
+                    const crawlLen = 3 * vCrawl + turnLen + 3 * vCrawl;
+                    const crawlT = crawlLen / vCrawl;
+                    if (k > 10) {
+                        const u = Math.min(k - 10, crawlT + 1.0);
+                        // A 0.5 s ease in and out.
+                        const ease = (t: number) => (t < 0.5 ? (t * t) : t - 0.25);
+                        s += vCrawl * Math.min(ease(u), crawlLen / vCrawl);
+                        v = u < crawlT ? vCrawl : 0;
+                    }
+                    // Along the way: straight (the creep and 3 s of crawl), the arc, straight on.
+                    const straight1 = vCreep * 8 + 3 * vCrawl;
+                    let x = from.x;
+                    let z = from.z;
+                    let yaw = yaw0;
+                    const fx = Math.sin(yaw0);
+                    const fz = Math.cos(yaw0);
+                    if (s <= straight1) {
+                        x += fx * s;
+                        z += fz * s;
+                    } else {
+                        x += fx * straight1;
+                        z += fz * straight1;
+                        const R = turnR * L;
+                        const a = Math.min(s - straight1, turnLen) / R;
+                        // On a circle P(yaw) = C + R (cos yaw, -sin yaw), the yaw falling: dP = R · forward.
+                        const Cx = x - Math.cos(yaw0) * R;
+                        const Cz = z + Math.sin(yaw0) * R;
+                        yaw = yaw0 - a;
+                        x = Cx + Math.cos(yaw) * R;
+                        z = Cz - Math.sin(yaw) * R;
+                        const rest = Math.max(s - straight1 - turnLen, 0);
+                        x += Math.sin(yaw) * rest;
+                        z += Math.cos(yaw) * rest;
+                    }
+                    const moving = v > 0;
+                    return {x, z, y: ground(x, z), yaw, moving, aloft: false, doing: moving ? "wander" : "rest", beat: moving ? "walk" : "rest", nx: 0, ny: 1, nz: 0};
+                };
+                const start = {t: nowS() + 1e6};
+                let dbgAt = 0;
+                pinPose(id, (epoch: number) => {
+                    const p = pose(Math.max(epoch - start.t, 0));
+                    courseYaw.set(id, p.yaw);
+                    if (q.get("dbg") && epoch - dbgAt > 1) {
+                        dbgAt = epoch;
+                        const a = handle.locate(id);
+                        console.log(`[ark] rig dbg k=${(epoch - start.t).toFixed(1)} pose=${p.x.toFixed(2)},${p.z.toFixed(2)} at=${a ? `${a.x.toFixed(2)},${a.z.toFixed(2)} L=${a.length.toFixed(2)}` : "none"}`);
+                    }
+                    return p;
+                });
+                const fit = Number(q.get("camfit") ?? "1.8");
+                const polar = Number(q.get("polar") ?? "0.55");
+                const token = ++tracking;
+                const step = () => {
+                    if (token !== tracking) return;
+                    debug().controls.minDistance = 0.01;
+                    const a = handle.locate(id);
+                    const body = (globalThis as {__arkSnakeCam?: {x: number; y: number; z: number} | null}).__arkSnakeCam;
+                    const target = body ?? (a ? {x: a.x, y: a.y, z: a.z} : null);
+                    if (target) handle.setView({target, distance: fit * len(), polar, azimuth: yaw0 + Math.PI / 2 + Number(q.get("az") ?? "0")});
+                    requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+                return {note: `${c.slug}: still 2 s, a creep 8 s at 0.0275 L/s, a crawl at ${crawl} L/s with a 120 degree turn, a stop`, watch: [id], go: () => (start.t = nowS())};
+            }
+        ])
+    );
+
     const SCENES: Record<string, () => {note: string; watch: string[]; go?: () => void}> = {
         ...courseScenes,
+        ...snakeScenes,
         ...flyScenes,
         ...clipScenes,
         ...postureScenes,
