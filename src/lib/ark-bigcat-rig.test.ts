@@ -75,9 +75,11 @@ test("big-cat rigs: gaits from their own rows, lying clips for the five species 
     assert.deepEqual(BAKED_STRIDES, ["stroll", "walk", "hop", "trot", "canter", "run", "bound"]);
     for (const name of BAKED_STRIDES) assert.ok(BAKED_GAIT_CLIPS.has(name), `${name} plays from its own rows`);
     assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "bengal-tiger", "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby",
-        "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell", "domestic-dog", "domestic-horse", "indochinese-tiger", "malayan-tiger", "sumatran-tiger"]);
+        "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell", "domestic-dog", "domestic-horse", "domestic-rabbit", "eastern-cottontail", "european-rabbit",
+        "indochinese-tiger", "malayan-tiger", "sumatran-tiger"]);
     assert.ok(ownLyingRig("baked1", "domestic-dog") && ownLyingRig("bigcat1", "african-lion"));
-    assert.ok(!ownLyingRig("pilot2", "domestic-dog") && !ownLyingRig("baked1", "domestic-rabbit"), "the pilot dog, and a pet not yet looked at lying");
+    assert.ok(!ownLyingRig("pilot2", "domestic-dog") && !ownLyingRig("baked1", "poodle"), "the pilot dog, and a pet not yet looked at lying");
+    assert.ok(ownLyingRig("baked1", "domestic-rabbit") && ownLyingRig("baked1", "eastern-cottontail") && ownLyingRig("baked1", "european-rabbit"), "the baked rabbits");
     const clip = {frames: 12, loop: false, seconds: 1, pass: true, row: 0, rows: 13};
     const lying = Array.from(QUADRUPED_LYING_HELD);
     const clips = Object.fromEntries(["idle", "walk", ...lying].map((name) => [name, clip]));
@@ -189,6 +191,8 @@ test("big-cat rigs: a Power act among the rig's own clips plays from them, with 
     assert.deepEqual(ownPowerAct("bigcat1", {power_anchor: {loop: true, seconds: 6}}), {main: "power_anchor", seconds: 6, hold: null});
     // A one-shot that ends where it began (the cottontail's sprint, `power_burst`), on a pet's baked rig: the act is that clip.
     assert.deepEqual(ownPowerAct("baked1", {idle: {loop: true, seconds: 6}, power_burst: {loop: false, seconds: 0.478}}), {main: "power_burst", seconds: 0.478, hold: null});
+    // A loop that rises from the stand and comes back to it (the domestic rabbit's sit-up, `power_alert`): the act is that loop.
+    assert.deepEqual(ownPowerAct("baked1", {idle: {loop: true, seconds: 6}, sit: {loop: true, seconds: 5, base: "sitting"}, power_alert: {loop: true, seconds: 3}}), {main: "power_alert", seconds: 3, hold: null});
     assert.equal(ownPowerAct("baked1", {stretch: {loop: false, seconds: 3.4}}), null, "a one-shot that is not a Power clip");
     // The Power layer asks nothing of the network for it, and holds the loop once the way in has run.
     const asked: string[] = [];

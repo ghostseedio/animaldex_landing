@@ -938,8 +938,9 @@ export const POSED_LIE_HELD: ReadonlySet<string> = new Set(["addax", "walia-ibex
  * ARK-CLIPS-2: pilot rigs whose own lying clip the gate turns down but which lie right (each looked at, from its side,
  * lying and asleep, in Blender and in this scene). A rabbit's loaf and a ground squirrel's flat rest hold the rump
  * higher over the shoulder than the gate's four-legged measure allows; their bellies and folded legs are on the ground.
+ * (PETS-RIG lean stage 5: the European rabbit's baked loaf too, looked at in Blender close-ups; the gate stood it.)
  */
-export const OWN_LIE_BY_EYE: ReadonlySet<string> = new Set(["domestic-rabbit", "eastern-cottontail", "black-tailed-prairie-dog", "plantain-squirrel"]);
+export const OWN_LIE_BY_EYE: ReadonlySet<string> = new Set(["domestic-rabbit", "eastern-cottontail", "european-rabbit", "black-tailed-prairie-dog", "plantain-squirrel"]);
 /**
  * ARK-POSE (coordinator, batch 14d): primates whose posed sit is held; they sleep in the rig's own crouch until the
  * model is made again (`docs/ark/remake-list.json`). The toque macaque's model was made looking back over its right

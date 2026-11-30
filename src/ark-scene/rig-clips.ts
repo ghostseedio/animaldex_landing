@@ -215,7 +215,9 @@ export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "
     // PETS-RIG (lean stage 3): the baked domestic cat and its six coat looks (one rig, the same rest mesh and texture layout)
     "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby", "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell",
     // PETS-RIG (lean stage 4): the baked domestic horse (sternal lying, the forelegs folded under the chest)
-    "domestic-horse"]);
+    "domestic-horse",
+    // PETS-RIG (lean stage 5): the baked rabbits (a loaf: sternal, the legs tucked; the sit-up is their `sitting` set)
+    "domestic-rabbit", "eastern-cottontail", "european-rabbit"]);
 /** Whether a species' rig lies down in clips of its own (above): a baked rig of one of those species. */
 export function ownLyingRig(code: unknown, slug: string): boolean {
     return bakedGaitRig(code) && OWN_LYING_SPECIES.has(slug);
