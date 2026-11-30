@@ -950,6 +950,21 @@ test("nestlings fed: a parent comes to the rim by turns, they beg toward it; not
     assert.deepEqual([0, 1].map((n) => feederOf(n, A, null, "american-robin")), [A, A], "one parent out: it feeds them all");
 });
 
+test("a feeding visit asks where its parent's day has it twice a visit (as it sets off, once it is back), not each frame", () => {
+    // (Each is the day's pose worked out in full in the scene: four a frame for two visiting parents cost phone-low fps.)
+    const w = world();
+    w.layer.set(read(T0, [mallard({name: "American Robin", model_slug: "american-robin", care: "nest", stage: "young", count: 3, start: 4, stage_count: 3, stage_ark_day: DAY - 5, next_ark_day: DAY + 8})]), T0);
+    w.layout();
+    const states = new Set<string>();
+    let frames = 0;
+    for (let s = 0; s < FEED_CYCLE * 2; s += 0.1, frames++) {
+        w.step(T0 + 1 + s);
+        for (const id of [A, B]) if (w.entries.get(id)?.act) states.add(w.entries.get(id)!.act!.state ?? "");
+    }
+    assert.ok(states.has("eat"), `a parent fed them: ${Array.from(states).join(", ")}`);
+    assert.ok(w.asked.scheduleAt <= 6, `${w.asked.scheduleAt} day poses asked over ${frames} frames and about two visits`);
+});
+
 test("Ark Lite: the record's brood lines in the 3D log's words, and a recruit is never said as a birth", () => {
     const rows = [
         row(3, "escaped", {animal: null, other: heron, brood: {id: ID, defended: true, guard: A}, prey: {species_profile_id: "sp-mallard", name: "Mallard", model_slug: "mallard"}}),
