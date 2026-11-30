@@ -17,6 +17,7 @@ import {CELL, WATER_KIND, type Terrain, type TerrainCell, type WaterKindCode} fr
 import type {IslandId} from "@/ark-control/islands";
 import type {ArkZone} from "@/ark-scene/types";
 import type {ClientLink, Room} from "@/ark-control/room";
+import type {StartPose} from "@/ark-control/protocol";
 import type {BondAnswer, BondRequest, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
 
 export class GridTerrain implements Terrain {
@@ -167,6 +168,22 @@ export const ANIMAL_ZOO = "00000000-0000-4000-8000-0000000000c0";
 export const ANIMAL_GOAT = "00000000-0000-4000-8000-0000000000b0";
 export const ANIMAL_DOLPHIN = "00000000-0000-4000-8000-0000000000d0";
 export const ANIMAL_PREY = "00000000-0000-4000-8000-0000000000e1";
+
+/**
+ * Send a control frame and wait, in real time (up to 5 s), for the room's answer. The ticket check runs on Web Crypto,
+ * which finishes off the event loop, so a fixed number of turns is not enough on a slow machine (CI).
+ */
+export async function sendControl(room: Room, id: number, link: FakeLink, ticket: string, start: StartPose): Promise<void> {
+    const answers = () => link.all("control-ok").length + link.all("control-denied").length;
+    const before = answers();
+    room.message(id, JSON.stringify({t: "control", ticket, start}));
+    const end = Date.now() + 5_000;
+    while (answers() === before) {
+        if (Date.now() > end) throw new Error("no control answer within 5 s");
+        await new Promise((resolve) => setTimeout(resolve, 2));
+    }
+    await settle(10);
+}
 
 /** Let pending promises (the store's) settle. */
 export async function settle(times = 5): Promise<void> {

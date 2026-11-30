@@ -22,6 +22,7 @@ import {
     FakeEngine,
     FakeLink,
     GridTerrain,
+    sendControl,
     settle,
     TEST_KEY,
     USER_A,
@@ -67,8 +68,7 @@ async function control(room: Room, store: MemoryStore, user: string, animal: str
     const {id, link} = join(room);
     const minted = await store.mint(user, animal, room.island, TEST_KEY);
     assert.ok(minted.ok, JSON.stringify(minted));
-    room.message(id, JSON.stringify({t: "control", ticket: minted.ok ? minted.ticket : "", start}));
-    await settle(10);
+    await sendControl(room, id, link, minted.ok ? minted.ticket : "", start);
     return {id, link};
 }
 
@@ -143,31 +143,26 @@ test("room: bad, expired, reused and wrong-island tickets are refused; so is som
     const {clock, store, room} = world();
     const {id, link} = join(room);
     const forged = await signTicket({user: USER_A, animal: ANIMAL_FOX, island: "wild", exp: Math.floor(clock.ms / 1000) + 100, nonce: "00000000-0000-4000-8000-000000000009"}, "AQECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=");
-    room.message(id, JSON.stringify({t: "control", ticket: forged, start: FOX_START}));
-    await settle(10);
+    await sendControl(room, id, link, forged, FOX_START);
     assert.equal(link.last("control-denied")?.reason, "bad_ticket");
     const minted = await store.mint(USER_A, ANIMAL_FOX, "wild", TEST_KEY);
     clock.advance(121_000);
-    room.message(id, JSON.stringify({t: "control", ticket: minted.ok ? minted.ticket : "", start: FOX_START}));
-    await settle(10);
+    await sendControl(room, id, link, minted.ok ? minted.ticket : "", FOX_START);
     assert.equal(link.last("control-denied")?.reason, "expired");
     const nonce = "00000000-0000-4000-8000-00000000000c";
     const first = await store.mint(USER_A, ANIMAL_FOX2, "wild", TEST_KEY, nonce);
-    room.message(id, JSON.stringify({t: "control", ticket: first.ok ? first.ticket : "", start: FOX_START}));
-    await settle(10);
+    await sendControl(room, id, link, first.ok ? first.ticket : "", FOX_START);
     assert.ok(link.last("control-ok"));
     room.message(id, JSON.stringify({t: "release"}));
     await settle(10);
     // The same ticket again (single use), from another connection.
     const second = join(room);
     clock.advance(70_000);
-    room.message(second.id, JSON.stringify({t: "control", ticket: first.ok ? first.ticket : "", start: FOX_START}));
-    await settle(10);
+    await sendControl(room, second.id, second.link, first.ok ? first.ticket : "", FOX_START);
     assert.equal(second.link.last("control-denied")?.reason, "used");
     // A ticket for another island.
     const town = await signTicket({user: USER_A, animal: ANIMAL_FOX, island: "town", exp: Math.floor(clock.ms / 1000) + 100, nonce: "00000000-0000-4000-8000-00000000000d"}, TEST_KEY);
-    room.message(second.id, JSON.stringify({t: "control", ticket: town, start: FOX_START}));
-    await settle(10);
+    await sendControl(room, second.id, second.link, town, FOX_START);
     assert.equal(second.link.last("control-denied")?.reason, "wrong_island");
     // Not theirs: the store says no.
     assert.deepEqual(await store.mint(USER_B, ANIMAL_FOX2, "wild", TEST_KEY), {ok: false, reason: "not_yours"});
@@ -197,8 +192,7 @@ test("room: one controlled animal per person (D2) and one controller per animal"
     assert.deepEqual(await store.mint(USER_B, ANIMAL_FOX, "wild", TEST_KEY), {ok: false, reason: "busy"});
     const use = async (ticket: string) => {
         const {id, link} = join(room);
-        room.message(id, JSON.stringify({t: "control", ticket, start: FOX_START}));
-        await settle(10);
+        await sendControl(room, id, link, ticket, FOX_START);
         return link.last("control-denied")?.reason;
     };
     assert.equal(await use(early.ok ? early.ticket : ""), "other_animal");
