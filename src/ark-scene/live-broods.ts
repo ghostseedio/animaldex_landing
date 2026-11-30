@@ -788,6 +788,8 @@ export class LiveBroods<E> {
     private redeal = false;
     /** The stand-ins the scene was last given, as one key (`rebuild`). */
     private standInKey = "";
+    /** A feeding visit's ends for its parent (`feedVisit`): where its day has it as it sets off and once back, by the visit's start. */
+    private visits = new WeakMap<object, {start: number; from: {x: number; z: number; y: number}; to: {x: number; z: number; y: number}}>();
     tier: QualityTier = "high";
 
     constructor(private readonly host: LiveBroodsHost<E>) {}
@@ -1663,18 +1665,24 @@ export class LiveBroods<E> {
      */
     private feedVisit(entry: E, nest: BroodPlace, size: number, f: ReturnType<typeof feedPhase>, start: number, epoch: number): {pose: ActPose; rim: Point} {
         const h = this.host;
-        const body = h.body(entry);
-        const near = (p: {x: number; z: number; y: number} | null): {x: number; z: number; y: number} => {
-            const at = p ?? {x: body.x, z: body.z, y: body.base};
-            const d = Math.hypot(at.x - nest.x, at.z - nest.z);
-            if (d <= 25) return at;
-            const k = 25 / d;
-            const x = nest.x + (at.x - nest.x) * k;
-            const z = nest.z + (at.z - nest.z) * k;
-            return {x, z, y: Math.max(h.ground(x, z), 0) + 3};
-        };
-        const from = near(h.scheduleAt(entry, start + FEED_ARRIVE));
-        const to = near(h.scheduleAt(entry, start + FEED_CYCLE));
+        // (Where its day has it as it sets off and once it is back: asked once a visit, not each frame. Each is its day's
+        // pose at that time, worked out in full (`scheduleAt`), and a visit lasts about 24 s.)
+        let ends = this.visits.get(entry as object);
+        if (!ends || ends.start !== start) {
+            const body = h.body(entry);
+            const near = (p: {x: number; z: number; y: number} | null): {x: number; z: number; y: number} => {
+                const at = p ?? {x: body.x, z: body.z, y: body.base};
+                const d = Math.hypot(at.x - nest.x, at.z - nest.z);
+                if (d <= 25) return at;
+                const k = 25 / d;
+                const x = nest.x + (at.x - nest.x) * k;
+                const z = nest.z + (at.z - nest.z) * k;
+                return {x, z, y: Math.max(h.ground(x, z), 0) + 3};
+            };
+            ends = {start, from: near(h.scheduleAt(entry, start + FEED_ARRIVE)), to: near(h.scheduleAt(entry, start + FEED_CYCLE))};
+            this.visits.set(entry as object, ends);
+        }
+        const {from, to} = ends;
         const side = Math.hypot(from.x - nest.x, from.z - nest.z) > 0.05 ? Math.atan2(from.x - nest.x, from.z - nest.z) : unit(String(start)) * 6.283;
         const rim = {x: nest.x + Math.sin(side) * size * 0.5, z: nest.z + Math.cos(side) * size * 0.5};
         const inward = side + Math.PI;
