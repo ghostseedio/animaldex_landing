@@ -12945,6 +12945,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         setPuppet: (next: ArkPuppet | null) => {
             const was = puppet ? findEntry(puppet.id) : null;
             puppet = null;
+            delete document.documentElement.dataset.arkSteering;
             if (was) {
                 was.steered = false;
                 // (Back on its schedule: its next step is worked out afresh from where the schedule has it.)
@@ -12958,6 +12959,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             entry.steered = true;
             entry.recipeAct = null;
             puppet = next;
+            // (While one is steered, ← → are its turns, never the card's paging: `ark-cycle.ts` arkCycleKey.)
+            document.documentElement.dataset.arkSteering = "1";
             puppetSince = performance.now() / 1000;
             refreshState(entry);
             stopWatch();
