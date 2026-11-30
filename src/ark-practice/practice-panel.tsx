@@ -156,8 +156,11 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     log: (line) => console.info(line),
                     hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined
                 });
-            } catch {
-                say("It can't be steered from where it is (out of the water)");
+            } catch (error) {
+                // (The real reason, in the console and for the development probe: the toast's words were a guess.)
+                console.error("[ark practice] refused", animal.model_slug, at, world.island, error);
+                if (process.env.NODE_ENV !== "production") (window as unknown as {__arkPracticeError?: unknown}).__arkPracticeError = {slug: animal.model_slug, at, island: world.island, error: String((error as Error)?.stack ?? error)};
+                say(/out of the water/.test(String(error)) ? "It can't be steered from where it is (out of the water)" : "It can't be steered just now");
                 return;
             }
             const run: Running = {room, animal, frame: null};
@@ -184,6 +187,17 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         },
         [scene, say]
     );
+    // Development: start practice on any listed animal by its slug or id (`__arkPracticeTry("domestic-horse")`).
+    useEffect(() => {
+        if (process.env.NODE_ENV === "production") return;
+        const all = [...choices, ...nearby];
+        (window as unknown as {__arkPracticeTry?: unknown}).__arkPracticeTry = (key: string) => {
+            const hit = all.find((c) => c.animal && (c.id === key || c.animal.model_slug === key));
+            if (!hit?.animal) return {listed: all.map((c) => c.animal?.model_slug ?? c.name)};
+            start(hit.animal);
+            return {started: hit.animal.model_slug};
+        };
+    }, [choices, nearby, start]);
 
     const press = useCallback(
         (button: PracticeButton) => {

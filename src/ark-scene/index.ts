@@ -7573,7 +7573,7 @@ const fastestOf = (slug: string): number => {
             if (entry.seat && !seat.off) entry.middle.set(entry.middle.x + entry.seat.x, entry.middle.y + entry.seat.y, entry.middle.z + entry.seat.z);
             if (teleports) {
                 const m = entry.middle;
-                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm)});
+                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId});
             }
             // What it leaves behind, and (sound on) its calls (`liveliness-scene.ts`); the reactive layer's alarm when it has one.
             if (!candidate.skip && level !== "token") {

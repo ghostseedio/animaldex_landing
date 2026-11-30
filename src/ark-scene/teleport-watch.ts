@@ -17,7 +17,7 @@
  * Costs nothing in production: the scene makes it only in development.
  */
 
-export const TELEPORT_CAUSES = ["relayout", "snapshot", "warm", "act", "recipe", "steered", "visitor", "held", "air", "trip", "unknown"] as const;
+export const TELEPORT_CAUSES = ["relayout", "snapshot", "warm", "act", "recipe", "steered", "visitor", "held", "air", "trip", "lod", "collide", "select", "unknown"] as const;
 export type TeleportCause = (typeof TELEPORT_CAUSES)[number];
 
 /** What the scene knows about one drawn animal this frame. */
@@ -39,11 +39,17 @@ export type TeleportSeen = {
     aloft: boolean;
     trip: unknown;
     warm: boolean;
+    /** Its detail level (near, far, token…): a change swaps how it is posed (collisions, the far model's steps). */
+    level?: string;
+    /** How far the collisions push it off its schedule now (m). */
+    pushed?: number;
+    /** The animal selected now (a click), or null. */
+    selected?: string | null;
 };
 
 export type TeleportIncident = {at: number; id: string; slug: string; distance: number; speed: number; limit: number; cause: TeleportCause};
 
-type Track = {x: number; y: number; z: number; seenAt: number; onScreen: boolean; act: unknown; recipe: unknown; steered: boolean; visitor: boolean; held: boolean; aloft: boolean; trip: unknown; warm: boolean; history: Float64Array; head: number; filled: number};
+type Track = {x: number; y: number; z: number; seenAt: number; onScreen: boolean; act: unknown; recipe: unknown; steered: boolean; visitor: boolean; held: boolean; aloft: boolean; trip: unknown; warm: boolean; level?: string; pushed?: number; history: Float64Array; head: number; filled: number};
 
 /** Positions kept per animal for the two-window check: 4 numbers (world ms, x, y, z) × HISTORY frames. */
 const HISTORY = 240;
@@ -68,6 +74,8 @@ export class TeleportWatch {
     private compared = 0;
     private panel: HTMLDivElement | null = null;
     private panelAt = 0;
+    private selectedWas: string | null = null;
+    private selectChangedAt = -1;
 
     constructor(showPanel: boolean) {
         this.channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("ark-teleport-watch");
@@ -121,6 +129,10 @@ export class TeleportWatch {
         t.aloft = s.aloft;
         t.trip = s.trip;
         t.warm = s.warm;
+        t.level = s.level;
+        t.pushed = s.pushed;
+        if (s.selected !== this.selectedWas) this.selectChangedAt = this.nowS;
+        this.selectedWas = s.selected ?? null;
         if (s.onScreen) {
             const i = t.head * 4;
             t.history[i] = this.worldMs;
@@ -172,6 +184,9 @@ export class TeleportWatch {
         if (s.warm !== t.warm) return "warm";
         if (s.aloft !== t.aloft) return "air";
         if (s.trip !== t.trip) return "trip";
+        if (s.level !== t.level) return "lod";
+        if (Math.abs((s.pushed ?? 0) - (t.pushed ?? 0)) > 0.05) return "collide";
+        if (this.nowS - this.selectChangedAt < 1.5) return "select";
         return "unknown";
     }
 
