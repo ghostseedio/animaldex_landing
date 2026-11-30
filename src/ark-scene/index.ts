@@ -208,6 +208,8 @@ import {CollideLayer} from "@/ark-scene/collide/layer";
 import {doorWalkAt} from "@/ark-scene/collide/routes";
 import type {ResolvePose} from "@/ark-scene/collide/resolve";
 import * as behaviourSchedule from "@/ark-scene/behaviour-schedule";
+import {TeleportWatch} from "@/ark-scene/teleport-watch";
+import {abilitiesOf as teleportAbilities} from "@/ark-control/species";
 import {awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
 import {eats} from "@/ark-scene/food-links";
 import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
@@ -1664,6 +1666,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let followId: string | null = null;
     /** Practice (decision 534, `setPuppet`): the one animal this viewer steers in the browser, or null. Nothing is sent anywhere. */
     let puppet: ArkPuppet | null = null;
+    const teleports = process.env.NODE_ENV !== "production" && typeof location !== "undefined" ? new TeleportWatch(new URLSearchParams(location.search).get("teleports") === "1") : null;
     let puppetMovedAt = 0;
     let puppetSince = 0;
     /** Practice: the steered flyer is in the air, and since when (s): the chase camera goes 1.5 × as far back. */
@@ -2207,6 +2210,21 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const drag1On = typeof location === "undefined" || new URLSearchParams(location.search).get("drag1") !== "off";
     /** DRAG-1's last re-layout: animals kept on their trip, and restarted (the scene's stats, `__arkDebug.drag1`). */
     let relayoutKept = 0;
+/** TELEPORT-WATCH (development only): jumps on screen by cause, and two windows' agreement (`teleport-watch.ts`). */
+const teleportFastest = new Map<string, number>();
+const fastestOf = (slug: string): number => {
+    let v = teleportFastest.get(slug);
+    if (v === undefined) {
+        try {
+            const a = teleportAbilities(slug);
+            v = Math.max(a.walk, a.run, a.sprint, a.swim, a.fly, a.dive, a.climb, a.paddle) || 25;
+        } catch {
+            v = 25;
+        }
+        teleportFastest.set(slug, v);
+    }
+    return v;
+};
     let relayoutRestarted = 0;
     /** How long an animal due a new trip may be held at its last pose for a frame with room (s): close by, and further off. */
     const TRIP_HOLD_NEAR_SECONDS = 0.5;
@@ -2368,6 +2386,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             (id) => radius.get(id) ?? 3
         );
         const apply = (spaced: Map<string, SpacedHome>) => {
+            teleports?.mark("relayout");
             // DRAG-1 (owner 11-30, "the freeze then snap"): a re-layout used to restart every animal's day (its trip
             // dropped, its first step waiting for a frame with room), so each re-read froze the Ark and then snapped it.
             // Now one keeps its trip and pose when nothing it walks by changed: the same home (to 0.5 m), the same group
@@ -3634,7 +3653,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         relayouts.ask(whole, entrances, performance.now(), !atOnce && viewAtRest(), atOnce);
     };
     // (Every lay-out, whichever way it came, through `laying`: one waiting for the roster as it is is met by it.)
-    const setSnapshot = (whole: ArkSnapshot, entrances: boolean) => relayouts.laying(() => layOut(whole, entrances));
+    const setSnapshot = (whole: ArkSnapshot, entrances: boolean) => {
+        teleports?.mark("snapshot");
+        return relayouts.laying(() => layOut(whole, entrances));
+    };
     const layOut = (whole: ArkSnapshot, entrances: boolean) => {
         // The engine's own sexes first (`animal.sex`, while the server's switch is on): every mother, father and look below follows them.
         setRecordedSexes(whole.animals);
@@ -7549,6 +7571,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             if (sailShown) entry.middle.lerp(leapAimAt.set(sailShown.x, sailShown.y, sailShown.z), sailShown.k);
             // (ARK-SEAT: where it is drawn: its seat's offset on its middle too, for its label, its ring and the camera.)
             if (entry.seat && !seat.off) entry.middle.set(entry.middle.x + entry.seat.x, entry.middle.y + entry.seat.y, entry.middle.z + entry.seat.z);
+            if (teleports) {
+                const m = entry.middle;
+                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm)});
+            }
             // What it leaves behind, and (sound on) its calls (`liveliness-scene.ts`); the reactive layer's alarm when it has one.
             if (!candidate.skip && level !== "token") {
                 const reaction = (entry as {reactive?: {called?: boolean; alarmed?: number} | null}).reactive ?? null;
@@ -12239,6 +12265,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (step === "skip" || !onScreen || document.hidden) return;
         const startedAt = performance.now();
         perf.begin(startedAt);
+        teleports?.beginFrame(startedAt / 1000, worldMs());
         const frameDt = lastDrawn ? Math.min((startedAt - lastDrawn) / 1000, 0.1) : 1 / 60;
         runtime.activity(Boolean(flight || followId || replay || opening || talking.target?.active || lastTracked), reducedMotion);
         const now = startedAt / 1000;
@@ -12474,6 +12501,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             micro?.group && (micro.group.visible = false);
         }
         post.render();
+        teleports?.endFrame();
         drawnOnce = true;
         perf.lap("render");
         placeLabels();
@@ -12604,7 +12632,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
         // (A test of the director's camera rules on a real animal where it stands, e.g. in a rainforest's undergrowth:
         // the shot is pointed at it as if it were the best on. Nothing happens to the animal; the camera moves only.)
         watchShot: (id: string) => {
@@ -13603,6 +13631,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             canvas.removeEventListener("pointercancel", onPointerCancel);
             canvas.removeEventListener("wheel", onWheel);
             canvas.removeEventListener("keydown", onKey);
+            teleports?.dispose();
             controls.stopListenToKeyEvents();
             herds.forEach((herd) => herd.badge.remove());
             specks.dispose();
