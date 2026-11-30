@@ -163,7 +163,7 @@ export function bakedGaitRig(code: unknown): boolean {
     return typeof code === "string" && (code.startsWith("bigcat") || code.startsWith("baked"));
 }
 /** The clips such a rig plays from its own rows, on the GPU, with no driver and no foot planting. */
-export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", "walk", "trot", "run", "stalk", "hop", "bound"]);
+export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", "walk", "trot", "canter", "run", "stalk", "hop", "bound"]);
 /**
  * The gaits such a rig travels in, slowest first (`rig-player.ts` bakedPaceClip). Its `walk` and `run` are baked at
  * the species' own paces in the scene's table (`behaviours.json` walkPace and runPace, which stay as they are), its
@@ -171,9 +171,10 @@ export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", 
  * trip's: a baked clip cannot change its stride, so the rig carries both. (Coordinator 70, 2026-11-30: real tigers
  * walk on ordinary trips, so a trip plays a walk and the trot only when it hurries.)
  */
-export const BAKED_STRIDES: readonly string[] = ["stroll", "walk", "hop", "trot", "run", "bound"];
+export const BAKED_STRIDES: readonly string[] = ["stroll", "walk", "hop", "trot", "canter", "run", "bound"];
 // (PETS-RIG: a rabbit's rig travels in a hop and a half-bound, `hop` and `bound`; the pace picker orders whichever
-// strides a rig carries by their own baked pace, so a rig with no hop or bound plays exactly as before.)
+// strides a rig carries by their own baked pace, so a rig with no hop or bound plays exactly as before. The horse adds a `canter`,
+// baked just under 1/1.35 of its run pace, so an ordinary run plays the gallop and a hurried move between trot and run the canter.)
 /**
  * Such a rig is bound in a neutral stand, not in the stance its near model was made in, and carries that stance as a
  * one-frame clip. The rig's weight blends from it (`animal-material.ts` arkRigRest), so the near model hands over to
@@ -212,7 +213,9 @@ export function ownPowerAct(code: unknown, clips: Record<string, {loop?: boolean
  */
 export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "indochinese-tiger", "sumatran-tiger", "malayan-tiger", "african-lion", "domestic-dog",
     // PETS-RIG (lean stage 3): the baked domestic cat and its six coat looks (one rig, the same rest mesh and texture layout)
-    "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby", "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell"]);
+    "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby", "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell",
+    // PETS-RIG (lean stage 4): the baked domestic horse (sternal lying, the forelegs folded under the chest)
+    "domestic-horse"]);
 /** Whether a species' rig lies down in clips of its own (above): a baked rig of one of those species. */
 export function ownLyingRig(code: unknown, slug: string): boolean {
     return bakedGaitRig(code) && OWN_LYING_SPECIES.has(slug);
