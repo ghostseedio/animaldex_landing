@@ -15,8 +15,10 @@ G = lambda *h: [hexc(x) for x in h]
 
 
 def end_cap(centre, axis, radius, sides, rings, rot, heart, sap, bark, rng, hollow=0.0):
-    """A sawn or broken end: concentric growth rings in vertex colour (or a dark hollow)."""
+    """A sawn or broken end: concentric growth rings in vertex colour (or a dark hollow). Close up (many rings): a darker
+    heartwood, rings that wobble, radial checks (the splits a drying end opens) and a grey weathered band by the bark."""
     axis = norm(axis)
+    checks = [(rng.uniform(0, 2 * math.pi), rng.uniform(0.45, 0.85)) for _ in range(3 if rings >= 9 else 0)]
     x = perp(axis)
     z = np.cross(axis, x)
     P = [centre - axis * hollow * radius * 1.5]
@@ -31,8 +33,17 @@ def end_cap(centre, axis, radius, sides, rings, rot, heart, sap, bark, rng, holl
             if hollow:
                 C.append(mix(hexc("#140e0a"), sap, smoothstep(0.55, 1.0, t)))
             else:
-                ring = 0.5 + 0.5 * math.sin(t * 22 + rng.uniform(0, 0.3))
-                C.append(mix(heart, sap, t) * np.array([0.88 + 0.12 * ring] * 3 + [1]))
+                ring = 0.5 + 0.5 * math.sin(t * (46 if rings >= 9 else 22) + 0.35 * math.sin(a * 2 + i) + rng.uniform(0, 0.3))
+                col = mix(heart * np.array([0.72, 0.68, 0.64, 1]), sap, smoothstep(0.15, 0.45, t)) if rings >= 9 else mix(heart, sap, t)
+                col = col * np.array([0.8 + 0.2 * ring] * 3 + [1])
+                if rings >= 9:
+                    # The weathered rim (grey), and the checks: dark wedges from the middle outwards.
+                    col = mix(col, hexc("#8c857a"), 0.55 * smoothstep(0.8, 0.97, t))
+                    for (ca, reach) in checks:
+                        da = abs(math.atan2(math.sin(a - ca), math.cos(a - ca)))
+                        if da < 0.09 and 0.12 < t < reach:
+                            col = col * np.array([0.42, 0.4, 0.38, 1])
+                C.append(col)
     C[-sides:] = [bark] * sides
     P = np.array(P)
     F = [[0, 1 + j, 1 + (j + 1) % sides] for j in range(sides)]
@@ -114,6 +125,12 @@ def log(stage, variant, seed):
             g = bark_ridge(angles, np.asarray(ring, dtype=float) / max(groove["k"] - 1, 1), groove["seed"])
             C = C.copy()
             C[:, :3] *= (0.55 + 0.45 * g)[:, None]
+        if S["moss"] is not None:
+            # Moss in patches (it was one soft smear): where the patch noise is low the bark shows through.
+            green = np.clip((C[:, 1] - np.maximum(C[:, 0], C[:, 2])) * 9, 0, 1)
+            patch = smoothstep(-0.06, 0.08, fbm(P * 3.1, 3, seed=seed * 0.37))
+            bare = S["bark"] * np.array([0.8, 0.8, 0.8, 1])
+            C = mix(C, bare, green * (1 - patch))
         if S.get("peel"):
             pe = fbm(P * 2.2 + seed, 2)
             C = mix(C, hexc("#9a6a3e"), smoothstep(0.15, 0.3, pe) * (1 - smoothstep(0.3, 0.8, N[:, 1])) * 0.85)
@@ -141,7 +158,7 @@ def log(stage, variant, seed):
                 ax = norm(path[1] - path[0]) * (-1 if end == 0 else 1) if end == 0 else norm(path[-1] - path[-2])
                 hollow = S["hollow"] if (S["broken"] and ((pi == 0 and end == 1) or (pi == 1 and end == 0))) or \
                     (S["hollow"] and end == 1 and pi == len(pieces) - 1) else 0.0
-                EP, EF, EN, EC = end_cap(c, ax, r[idx] * 0.97, sides, [9, 3, 1][detail], 0, S["heart"], S["sap"],
+                EP, EF, EN, EC = end_cap(c, ax, r[idx] * 0.97, sides, [18, 3, 1][detail], 0, S["heart"], S["sap"],
                                          S["bark"], rng, hollow=hollow)
                 m.add(EP, EF, EN, EC, np.zeros((len(EP), 4)))
                 if detail == 0 and hollow:
