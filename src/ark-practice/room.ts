@@ -11,12 +11,13 @@
  */
 
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
-import {startMover, stepMover, NO_INPUT, type ControlInput, type MoverState} from "@/ark-control/movement";
+import {restingY, startMover, stepMover, NO_INPUT, type ControlInput, type MoverState} from "@/ark-control/movement";
+import {surfaceY, waterModeFor} from "@/ark-control/rules";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
-import {CELL, type Terrain} from "@/ark-control/terrain";
+import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
 export type PracticeAnimal = {id: string; slug: string; zone: ArkZone; area: ArkArea | null};
@@ -41,11 +42,21 @@ export const BACK_OFF_STEP_S = 0.9;
 /** The wire's pose rate: the check runs on every tenth of a second's pose, as the server would. */
 export const POSE_PERIOD_MS = 100;
 
-/** Why steering this animal is not possible here, or null when it is. */
-export function practiceRefusal(slug: string): "sessile" | "not_on_land" | null {
-    if (!controllable(slug)) return "sessile";
-    if (!abilitiesOf(slug).land) return "not_on_land";
-    return null;
+/** Why steering this kind is not possible at all, or null when it is (swimmers too: on the water, by the core's rules). */
+export function practiceRefusal(slug: string): "sessile" | null {
+    return controllable(slug) ? null : "sessile";
+}
+
+/**
+ * The mode it starts in where it stands (the core's `waterModeFor`: on the ground, wading, paddling at the surface,
+ * swimming under it), and its height; null when it can't be there (a fish not over water).
+ */
+export function practiceStart(a: Abilities, cell: TerrainCell | null, ground: number): {mode: MoverState["mode"]; y: number} | null {
+    if (!cell) return a.land ? {mode: "ground", y: ground} : null;
+    const mode = waterModeFor(a, cell);
+    if (!mode) return null;
+    if (mode === "swim") return {mode, y: surfaceY(cell) - Math.min(cell.depth * 0.4, Math.max(0.3 * a.D, 0.3))};
+    return {mode, y: restingY(a, mode, cell, ground, surfaceY(cell))};
 }
 
 export type PracticeFrame = {
@@ -55,6 +66,7 @@ export type PracticeFrame = {
     yaw: number;
     speed: number;
     mode: MoverState["mode"];
+    pitch: number;
     moving: boolean;
     /** On the ground (or at a wade): the scene puts it on its own ground; otherwise at `y`. */
     grounded: boolean;
@@ -98,8 +110,10 @@ export class PracticeRoom {
         this.a = abilitiesOf(o.animal.slug);
         this.facts = {id: o.animal.id, slug: o.animal.slug, zone: o.animal.zone, area: o.animal.area, enclosure: null, pen: null};
         this.home = {zone: o.animal.zone, area: o.animal.area};
-        const y = o.terrain.height(o.start.x, o.start.z);
-        this.mover = startMover({x: o.start.x, y, z: o.start.z, yaw: o.start.yaw, mode: "ground"}, this.ctx());
+        const ground = o.terrain.height(o.start.x, o.start.z);
+        const at = practiceStart(this.a, o.terrain.cell(o.start.x, o.start.z), ground);
+        if (!at) throw new Error("practice: not where this kind can be (a fish out of the water)");
+        this.mover = startMover({x: o.start.x, y: at.y, z: o.start.z, yaw: o.start.yaw, mode: at.mode}, this.ctx());
         this.motion = newMotion(this.mover, o.now);
         this.lastCheck = o.now;
         this.log = o.log ?? (() => undefined);
@@ -166,6 +180,7 @@ export class PracticeRoom {
             yaw: next.yaw,
             speed: Math.max(next.speed, backing),
             mode: next.mode,
+            pitch: next.pitch,
             moving: next.speed > 0.05 || backing > 0,
             grounded: next.mode === "ground" || next.mode === "wade",
             clips: behaviour ? BEHAVIOUR_CLIPS[behaviour.behaviour] : null,

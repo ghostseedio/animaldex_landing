@@ -11,6 +11,7 @@
 
 import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
+import {CentredTerrain} from "@/ark-practice/terrain";
 import {keysTilt, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
 import {PracticeRoom, practiceRefusal, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
@@ -41,7 +42,7 @@ type Choice = {id: string; name: string; animal: ArkAnimal | null; reason: strin
 /** Why one the scene has can't be steered now, or null when it can. */
 export function practiceReason(slug: string, r: ArkPracticeState | null | undefined): string | null {
     const refusal = practiceRefusal(slug);
-    return refusal === "sessile" ? "Stays put" : refusal === "not_on_land" ? "In the water: coming next" : r?.town ? "Town island: coming next" : !r?.drawn ? "Not on screen: move closer" : r.busy ? "Busy in a scene: try again soon" : null;
+    return refusal === "sessile" ? "Stays put" : !r?.drawn ? "Not on screen: move closer" : r.busy ? "Busy in a scene: try again soon" : null;
 }
 
 /** Nearby: the drawn land animals nearest the camera that aren't the reader's (by the scene's list), steerable first. */
@@ -127,25 +128,35 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const start = useCallback(
         (animal: ArkAnimal) => {
             const handle = scene();
-            const sampler = handle?.practiceSampler?.() ?? null;
+            const world = handle?.practiceSampler?.(animal.id) ?? null;
             const at = handle?.puppetStart?.(animal.id) ?? null;
-            if (!handle?.setPuppet || !sampler || !at) {
+            if (!handle?.setPuppet || !world || !at) {
                 say(at ? "The island is still being built: try again in a moment" : "Find it on the island first: it isn't drawn yet");
                 return;
             }
-            const room = new PracticeRoom({
-                animal: {id: animal.id, slug: animal.model_slug, zone: animal.zone, area: animal.area ?? null},
-                start: at,
-                terrain: new LazyTerrain("wild", TERRAIN_HALF, sampler, null),
-                now: performance.now(),
-                log: (line) => console.info(line)
-            });
+            // (The town island in its own square across the strait; the wild island round the middle.)
+            const terrain = world.island === "town" ? new CentredTerrain("town", world.half, world.sampler, world.centre) : new LazyTerrain("wild", TERRAIN_HALF, world.sampler, null);
+            let room: PracticeRoom;
+            try {
+                room = new PracticeRoom({
+                    animal: {id: animal.id, slug: animal.model_slug, zone: animal.zone, area: animal.area ?? null},
+                    start: at,
+                    terrain,
+                    now: performance.now(),
+                    log: (line) => console.info(line)
+                });
+            } catch {
+                say("It can't be steered from where it is (out of the water)");
+                return;
+            }
             const run: Running = {room, animal, frame: null};
             const ok = handle.setPuppet({
                 id: animal.id,
                 at: () => {
                     const f = run.frame;
-                    return f ? {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, ...(f.grounded ? {} : {base: f.y})} : {x: at.x, z: at.z, yaw: at.yaw, moving: false};
+                    if (!f) return {x: at.x, z: at.z, yaw: at.yaw, moving: false};
+                    const water = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
+                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, ...(f.grounded ? {} : {base: f.y, pitch: f.pitch})};
                 },
                 clips: () => run.frame?.clips ?? null
             });

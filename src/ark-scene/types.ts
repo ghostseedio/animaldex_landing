@@ -491,9 +491,14 @@ export type ArkTalking = {slug: string; animalId: string | null; active: boolean
 /** Practice: how the scene has an animal now. */
 export type ArkPracticeState = {id: string; drawn: boolean; town: boolean; busy: boolean; distance: number | null};
 
+export type ArkPracticeWorld =
+    | {island: "wild"; sampler: import("@/ark-scene/world-sampler").ArkWorldSampler}
+    | {island: "town"; sampler: import("@/ark-scene/world-sampler").ArkWorldSampler; half: number; centre: {x: number; z: number}};
+
 export type ArkPuppet = {
     id: string;
-    at: () => {x: number; z: number; yaw: number; base?: number; moving: boolean} | null;
+    /** `water`: wading on the bed, at the surface, or under it (a swimmer's pose: it swims there, never walks). */
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; moving: boolean} | null;
     clips?: () => readonly string[] | null;
 };
 
@@ -553,8 +558,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     puppetStart?: (id: string) => {x: number; z: number; yaw: number} | null;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */
     cameraYaw?: () => number;
-    /** Practice: the wild island's behaviour world (the terrain the steering checks), once it is built. */
-    practiceSampler?: () => import("@/ark-scene/world-sampler").ArkWorldSampler | null;
+    /**
+     * Practice: the behaviour world an animal is in (the terrain the steering checks): the town island's own, in the
+     * world frame round its centre, for a town animal; else the wild island's, once it is built.
+     */
+    practiceSampler?: (id?: string) => ArkPracticeWorld | null;
     /**
      * Practice: each of the reader's own animals in the read and how the scene has it now: drawn one by one this frame
      * (else in its herd, past the render distance, before its first step, or with no place), on the town island, busy in a
