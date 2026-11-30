@@ -28,8 +28,12 @@ export const DRAIN_PER_S = {
     run: 0.006,
     flap: 0.008,
     paddle: 0.015,
-    sprint: 0.02
+    sprint: 0.02,
+    /** A jump's arc: about a sprint's second and a half for each half second in the air. */
+    leap: 0.06
 } as const;
+/** After a jump lands, the next may start this long after (s): the same on the page and the server. */
+export const LEAP_COOLDOWN_S = 0.8;
 export type DrainKind = keyof typeof DRAIN_PER_S;
 
 export const EXPOSURE_WINDOW_S = 600;
@@ -65,6 +69,7 @@ export function drainKind(mode: Mode, clip: Clip, speed: number, caps: {walk: nu
         case "burrow":
             return "burrow";
         default:
+            if (clip === "leap") return "leap";
             if (clip === "sprint") return "sprint";
             if (clip === "run" || (caps.run > 0 && speed > caps.walk * 1.15)) return "run";
             return "walk";

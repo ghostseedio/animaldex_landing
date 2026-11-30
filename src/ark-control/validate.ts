@@ -24,7 +24,15 @@ import {angleDelta, type CorrectionReason, type Mode, type PoseMessage, type Wir
 import type {Terrain} from "@/ark-control/terrain";
 import {capFor, canSwitch, cellAllows, paddleLimit, stepLimits, surfaceY, topSpeed, walkLine, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
 import type {Signals} from "@/ark-control/meters";
-import {restingY} from "@/ark-control/movement";
+import {leapAllows, restingY} from "@/ark-control/movement";
+import {jumpBounds, jumpOf} from "@/ark-control/jump";
+import {LEAP_COOLDOWN_S} from "@/ark-control/meters";
+
+/** A jump's bounds' slack: its height (m) and time in the air (× and + s); the next may start at this share of the cooldown. */
+export const LEAP_HEIGHT_PAD_M = 0.15;
+export const LEAP_TIME_SLACK = 1.3;
+export const LEAP_TIME_PAD_S = 0.3;
+export const LEAP_COOLDOWN_SHARE = 0.8;
 
 export const STEP_SLACK = 1.15;
 export const STEP_PAD_M = 0.05;
@@ -69,6 +77,10 @@ export type Motion = {
      * near the corrected pose, or this time passes: one bad step is one correction, not a cascade.
      */
     resyncUntil: number;
+    /** A jump under way: the ground it left from and when (server ms); null on foot. */
+    leapFrom: {y: number; t: number} | null;
+    /** The next jump may start from (server ms). */
+    leapReady: number;
 };
 
 export type ValidateContext = {a: Abilities; facts: AnimalFacts; terrain: Terrain; sig: Signals | null};
@@ -94,7 +106,9 @@ export function newMotion(start: WirePose, now: number): Motion {
         maxSpeed: 0,
         clamped: 0,
         dropped: 0,
-        resyncUntil: 0
+        resyncUntil: 0,
+        leapFrom: null,
+        leapReady: 0
     };
 }
 
@@ -159,9 +173,31 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         m.switchUntil = Math.max(m.switchUntil, t + Math.max(into, outOf) * 1000);
     }
 
+    // A jump (`jump.ts`): only a kind that jumps, from the ground, after its cooldown; never higher or longer in the air
+    // than its arc; forward no faster than its arc goes.
+    const leap = p.mode === "ground" && p.clip === "leap";
+    const arc = leap || last.clip === "leap";
+    const jump = leap ? jumpOf(a) : null;
+    const bounds = jump ? jumpBounds(jump) : null;
+    let leapFrom = m.leapFrom;
+    let leapReady = m.leapReady;
+    if (leap) {
+        if (!bounds) return reject("mode");
+        if (!leapFrom) {
+            if (last.mode !== "ground" || t < m.leapReady) return reject("mode");
+            leapFrom = {y: terrain.height(last.x, last.z), t: last.t};
+        }
+        if (p.y > leapFrom.y + bounds.height + LEAP_HEIGHT_PAD_M) return reject("altitude");
+        if ((t - leapFrom.t) / 1000 > bounds.time * LEAP_TIME_SLACK + LEAP_TIME_PAD_S) return reject("altitude");
+    } else if (leapFrom) {
+        leapFrom = null;
+        leapReady = t + LEAP_COOLDOWN_S * LEAP_COOLDOWN_SHARE * 1000;
+    }
+
     // 3. Kinematics.
     const inSwitch = t < m.switchUntil;
     let cap = Math.max(capFor(a, p.mode, p.clip, sig), switching ? capFor(a, last.mode, last.clip, sig) : 0);
+    if (bounds) cap = Math.max(cap, bounds.vh);
     if (inSwitch) cap = Math.min(cap, Math.max(a.walk * SWITCH_SPEED_SHARE, 0.4, last.speed * 1.1, p.mode === "air" ? a.fly * 0.5 : 0));
     // Slowing down takes time: what it carried from its last step may fade at its deceleration (a run eased to a walk,
     // a landing's glide, an exhausted animal coming to its new cap) without counting as speeding.
@@ -182,7 +218,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     if (windowD > windowCap * WINDOW_SLACK + WINDOW_PAD_M) return reject("speed");
     // Sprint tokens: a sprint beyond its run is paid for from a 3 s bucket that refills a second every five.
     let tokens = Math.min(SPRINT_BURST_S, m.sprintTokens + SPRINT_REFILL_PER_S * dt);
-    if (p.mode === "ground" && a.run > 0 && dt > 0 && flatD / dt > a.run * STEP_SLACK) {
+    if (p.mode === "ground" && !arc && a.run > 0 && dt > 0 && flatD / dt > a.run * STEP_SLACK) {
         tokens -= dt;
         if (tokens < 0) return reject("speed");
     }
@@ -211,6 +247,18 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         const g = terrain.height(x, z);
         const y = last.y + (p.y - last.y) * f;
         const mode: Mode = f < 0.5 && switching ? last.mode : p.mode;
+        if (arc) {
+            // In the air: over anything its arc clears, never through a wall or under the ground.
+            const hit = leapAllows(a, facts, c, y, g);
+            if (hit) {
+                pathFail = hit;
+                return false;
+            }
+            prevH = g;
+            prevX = x;
+            prevZ = z;
+            return true;
+        }
         const yHere = mode === "ground" || mode === "wade" || mode === "paddle" ? (c ? restingY(a, mode, c, g, y) : y) : y;
         const verdict = cellAllows(a, facts, mode, c, yHere, g);
         if (!verdict.ok) {
@@ -247,7 +295,8 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
 
     // 5. Accepted: the server sets the height of grounded modes.
     let y = p.y;
-    if (p.mode === "ground" || p.mode === "wade" || p.mode === "paddle") y = restingY(a, p.mode, cell, ground, p.y);
+    if (leap) y = Math.max(p.y, ground);
+    else if (p.mode === "ground" || p.mode === "wade" || p.mode === "paddle") y = restingY(a, p.mode, cell, ground, p.y);
     if (p.mode === "air") y = Math.max(y, ground - 0.05);
     void surfaceY;
     const pose: Accepted = {x: p.x, y, z: p.z, yaw: p.yaw, pitch: p.pitch, roll: p.roll, mode: p.mode, clip: p.clip, speed: dt > 0 ? Math.min(d / dt, 25) : 0, seq: p.seq, t, received: now};
@@ -256,6 +305,8 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     m.last = pose;
     m.sprintTokens = tokens;
     m.paddled = paddled;
+    m.leapFrom = leapFrom;
+    m.leapReady = leapReady;
     m.distance += flatD;
     m.maxSpeed = Math.max(m.maxSpeed, pose.speed);
     return {kind: "accept", pose};

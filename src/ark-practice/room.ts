@@ -4,7 +4,8 @@
  * (walkability, slopes, water), the pose check at the wire's 10 Hz (a refused step snaps back, as a CORRECTION does),
  * and the meters (stamina, the habitat's fit).
  *
- * Nothing here reaches the network or the shared Ark. The behaviour buttons play animations and log to the console;
+ * Nothing here reaches the network or the shared Ark. The buttons are the kind's own behaviours (`behaviours.ts`, from its
+ * data): they play animations and log to the console;
  * Hunt and Court answer "shared mode only" with no outcome, meal or event (the BRIEF's owner test path).
  *
  * Pure: no DOM, no three, no fetch.
@@ -17,27 +18,15 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
-import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import type {Terrain, TerrainCell} from "@/ark-control/terrain";
+import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
 export type PracticeAnimal = {id: string; slug: string; zone: ArkZone; area: ArkArea | null};
 
-/** The three behaviour acts of decision 538 (animation only here), and the two that need the shared Ark. */
-export const BEHAVIOURS = ["share", "show_food", "back_off"] as const;
-export type Behaviour = (typeof BEHAVIOURS)[number];
-export const SHARED_ONLY = ["hunt", "court"] as const;
-export type SharedOnly = (typeof SHARED_ONLY)[number];
-export type PracticeButton = Behaviour | SharedOnly;
-
-/** Each behaviour's clips, the first its rig has (`rig-player.ts` names), and how long it holds. */
-export const BEHAVIOUR_CLIPS: Readonly<Record<Behaviour, readonly string[]>> = {
-    share: ["groom", "graze", "call"],
-    show_food: ["graze", "dig", "display"],
-    back_off: ["rear", "display", "scan", "call"]
-};
-export const BEHAVIOUR_SECONDS: Readonly<Record<Behaviour, number>> = {share: 3, show_food: 3, back_off: 2.4};
-/** Back off: it first steps back this long (s), slowly, facing the way it was. */
-export const BACK_OFF_STEP_S = 0.9;
+/** A button: one of the kind's own behaviours (`behaviours.ts`: from its data), or Hunt or Court (shared mode only). */
+export type PracticeButton = KindButton;
+export type SharedOnly = "hunt" | "court";
 
 /** The wire's pose rate: the check runs on every tenth of a second's pose, as the server would. */
 export const POSE_PERIOD_MS = 100;
@@ -72,7 +61,8 @@ export type PracticeFrame = {
     grounded: boolean;
     /** A behaviour's clips while it plays, else null. */
     clips: readonly string[] | null;
-    behaviour: Behaviour | null;
+    /** The behaviour playing (its stable id), or null. */
+    behaviour: string | null;
     stamina: number;
     /** The habitat's fit here, 0 (wrong) to 1. */
     habitat: number;
@@ -80,17 +70,40 @@ export type PracticeFrame = {
     notice: MoverState["blocked"];
     /** Steps the pose check refused (snapped back). */
     corrections: number;
+    /** In the air (a flyer): the scene draws it at `y` with its flight clips. */
+    aloft: boolean;
+    /** The HUD's word for its flight now, or null on the ground or in the water. */
+    flight: FlightWord | null;
+    /** The core mover's clip this frame (`takeoff`, `flap`, `glide`, `soar`, `land`, ...). */
+    clip: string;
 };
 
-export type PressResult = {kind: "played"; behaviour: Behaviour; clips: readonly string[]} | {kind: "shared_only"; button: SharedOnly};
+export type FlightWord = "Flying" | "Gliding" | "Soaring" | "Diving";
+
+/** The mover's air clip as the HUD's word; a bank keeps the word it had (null: none yet). */
+export function flightWord(clip: string, was: FlightWord | null): FlightWord {
+    if (clip === "glide") return "Gliding";
+    if (clip === "soar") return "Soaring";
+    if (clip === "plunge") return "Diving";
+    if (clip === "bank_l" || clip === "bank_r") return was ?? "Flying";
+    return "Flying";
+}
+
+/** A flyer drawn this far over the ground or the water (a perch, a flight in a scene) starts in the air there. */
+export const START_ALOFT_M = 0.5;
+
+export type PressResult = {kind: "played"; behaviour: KindBehaviour} | {kind: "shared_only"; button: SharedOnly};
 
 export type PracticeOptions = {
     animal: PracticeAnimal;
-    start: {x: number; z: number; yaw: number};
+    /** Where the scene draws it; `y` its height there (a perched or flying bird starts from it). */
+    start: {x: number; z: number; yaw: number; y?: number};
     terrain: Terrain;
     /** ms; the room's clock. */
     now: number;
     log?: (line: string) => void;
+    /** Its rig has this clip (the buttons keep only behaviours it can play); absent: all of its kind's. */
+    hasClip?: (name: string) => boolean;
 };
 
 export class PracticeRoom {
@@ -103,7 +116,10 @@ export class PracticeRoom {
     private seq = 0;
     private lastCheck: number;
     private corrections = 0;
-    private active: {behaviour: Behaviour; since: number; yaw: number} | null = null;
+    private active: {behaviour: KindBehaviour; since: number} | null = null;
+    /** Its buttons, in order (keys 1–6): its kind's behaviours its rig can play, then Hunt and Court where it has them. */
+    readonly buttons: readonly KindButton[];
+    private word: FlightWord | null = null;
     private readonly log: (line: string) => void;
 
     constructor(private readonly o: PracticeOptions) {
@@ -111,12 +127,18 @@ export class PracticeRoom {
         this.facts = {id: o.animal.id, slug: o.animal.slug, zone: o.animal.zone, area: o.animal.area, enclosure: null, pen: null};
         this.home = {zone: o.animal.zone, area: o.animal.area};
         const ground = o.terrain.height(o.start.x, o.start.z);
-        const at = practiceStart(this.a, o.terrain.cell(o.start.x, o.start.z), ground);
+        const cell = o.terrain.cell(o.start.x, o.start.z);
+        const drawnY = o.start.y;
+        const over = cell ? Math.max(ground, surfaceY(cell)) : ground;
+        const aloft = this.a.canFly && drawnY !== undefined && drawnY - over > START_ALOFT_M;
+        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : practiceStart(this.a, cell, ground);
         if (!at) throw new Error("practice: not where this kind can be (a fish out of the water)");
         this.mover = startMover({x: o.start.x, y: at.y, z: o.start.z, yaw: o.start.yaw, mode: at.mode}, this.ctx());
         this.motion = newMotion(this.mover, o.now);
         this.lastCheck = o.now;
         this.log = o.log ?? (() => undefined);
+        const has = o.hasClip;
+        this.buttons = buttonsOf(o.animal.slug, has ? (b) => b.steps.some((step) => step.clips.some(has)) : undefined);
     }
 
     private ctx() {
@@ -129,13 +151,13 @@ export class PracticeRoom {
 
     /** A button: a behaviour plays (animation only); Hunt and Court need the shared Ark. */
     press(button: PracticeButton, now: number): PressResult {
-        if (button === "hunt" || button === "court") {
-            this.log(`[ark practice] ${button}: shared mode only (nothing decided, nothing recorded)`);
-            return {kind: "shared_only", button};
+        if (button.kind !== "behaviour") {
+            this.log(`[ark practice] ${button.kind}: shared mode only (nothing decided, nothing recorded)`);
+            return {kind: "shared_only", button: button.kind};
         }
-        this.active = {behaviour: button, since: now, yaw: this.mover.yaw};
-        this.log(`[ark practice] ${button} (animation only, nothing recorded)`);
-        return {kind: "played", behaviour: button, clips: BEHAVIOUR_CLIPS[button]};
+        this.active = {behaviour: button.behaviour, since: now};
+        this.log(`[ark practice] ${button.behaviour.id} (animation only, nothing recorded)`);
+        return {kind: "played", behaviour: button.behaviour};
     }
 
     /** One frame: the player's input (world-space direction), `dt` in seconds, `now` in ms. */
@@ -144,19 +166,6 @@ export class PracticeRoom {
         const ctx = this.ctx();
         const step = Math.min(dt, 0.1);
         let next = stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
-        let backing = 0;
-        if (behaviour?.behaviour === "back_off" && (now - behaviour.since) / 1000 < BACK_OFF_STEP_S) {
-            // Backing away: slowly, the way it came, still facing what it backs from, onto ground it can walk on.
-            const v = Math.min(this.a.walk * 0.4, 1.5);
-            const nx = next.x - Math.sin(behaviour.yaw) * v * step;
-            const nz = next.z - Math.cos(behaviour.yaw) * v * step;
-            const cell = this.o.terrain.cell(nx, nz);
-            // (The mover's own speed stays at rest: its momentum would carry it forward again.)
-            if (cell && cell.flags & CELL.WALK && cell.slope < 1) {
-                next = {...next, x: nx, z: nz, y: this.o.terrain.height(nx, nz), yaw: behaviour.yaw, speed: 0};
-                backing = v;
-            }
-        }
         // The wire's check, ten times a second: a refused pose goes back to the last accepted one (a CORRECTION).
         if (now - this.lastCheck >= POSE_PERIOD_MS) {
             this.lastCheck = now;
@@ -172,23 +181,27 @@ export class PracticeRoom {
         const cell = this.o.terrain.cell(next.x, next.z);
         const suit = suitability(this.a, this.home, cell);
         const kind = next.speed < 0.05 && next.mode !== "air" ? "idle" : drainKind(next.mode, next.clip, next.speed, this.a);
+        this.word = next.mode === "air" ? flightWord(next.clip, this.word) : null;
         this.meters = stepMeters(this.meters, {kind, s: suit.s, dt: Math.min(dt, 0.1), nowS: now / 1000});
         return {
             x: next.x,
             z: next.z,
             y: next.y,
             yaw: next.yaw,
-            speed: Math.max(next.speed, backing),
+            speed: next.speed,
             mode: next.mode,
             pitch: next.pitch,
-            moving: next.speed > 0.05 || backing > 0,
+            moving: next.speed > 0.05,
             grounded: next.mode === "ground" || next.mode === "wade",
-            clips: behaviour ? BEHAVIOUR_CLIPS[behaviour.behaviour] : null,
-            behaviour: behaviour?.behaviour ?? null,
+            clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : null,
+            behaviour: behaviour?.behaviour.id ?? null,
             stamina: this.meters.stamina,
             habitat: suit.s,
             notice: next.blocked,
-            corrections: this.corrections
+            corrections: this.corrections,
+            aloft: next.mode === "air",
+            flight: this.word,
+            clip: next.clip
         };
     }
 
@@ -197,7 +210,7 @@ export class PracticeRoom {
         const active = this.active;
         if (!active) return null;
         const age = (now - active.since) / 1000;
-        if (age >= BEHAVIOUR_SECONDS[active.behaviour] || (input.amount > 0.1 && age > 0.3)) {
+        if (age >= active.behaviour.seconds || ((input.amount > 0.1 || input.jump) && age > 0.3)) {
             this.active = null;
             return null;
         }

@@ -11,7 +11,8 @@ import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURROW_DEPTH_M} from 
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {capFor, cellAllows, canSwitch, paddleLimit, stepLimits, surfaceY, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
-import type {Signals} from "@/ark-control/meters";
+import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
+import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
 
 export type ControlInput = {
     /** The way the player wants to go, in world space (a unit vector, or zero), and how hard (0–1). */
@@ -31,6 +32,8 @@ export type ControlInput = {
     /** Held: flap (a flyer) rather than glide; dive (a raptor's stoop, a seabird's plunge). */
     flap: boolean;
     dive: boolean;
+    /** Edge: a jump (on foot: a ballistic arc by its kind, `jump.ts`). */
+    jump?: boolean;
 };
 
 export const NO_INPUT: ControlInput = {dirX: 0, dirZ: 0, amount: 0, run: false, sprint: false, stalk: false, vertical: 0, takeoff: false, land: false, dig: false, climb: false, flap: false, dive: false};
@@ -49,6 +52,9 @@ export type MoverState = WirePose & {
     blocked: "cant_swim" | "cant_climb" | "terrain" | "steep" | "pen" | "paddle" | null;
     /** True when the last step went down a slope too steep to come back up (the HUD warns). */
     oneWayDrop: boolean;
+    /** In a jump's arc (mode "ground", clip "leap", `vy` its climb), and when the next may start (s). */
+    leaping?: boolean;
+    leapReady?: number;
 };
 
 export type MoveContext = {a: Abilities; facts: AnimalFacts; terrain: Terrain; sig: Signals | null};
@@ -118,7 +124,7 @@ export function stepMover(s: MoverState, input: ControlInput, dt: number, ctx: M
     if (n <= 1) return stepOnce(s, input, dt, ctx);
     let state = s;
     // (Presses happen once: on the first step.)
-    const held = {...input, takeoff: false, land: false, dig: false, climb: false};
+    const held = {...input, takeoff: false, land: false, dig: false, climb: false, jump: false};
     for (let i = 0; i < n; i++) state = stepOnce(state, i === 0 ? input : held, dt / n, ctx);
     return state;
 }
@@ -135,6 +141,26 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
     }
     const groundHere = terrain.height(s.x, s.z);
     const switching = t < s.switchUntil;
+    if (s.leaping) return finishLeap(next, s, dt, ctx);
+    // A jump: on foot, off the ground, when its kind jumps and the last has had its cooldown (exhausted: none).
+    if (input.jump && s.mode === "ground" && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun) {
+        const j = jumpOf(a);
+        if (j) {
+            const arc = jumpArc(j, s.speed, Math.max(a.run, a.walk));
+            const moving = input.amount > 0.05;
+            next.yaw = moving ? Math.atan2(input.dirX, input.dirZ) : s.yaw;
+            // (Facing a long way off where it was going: it turns as far as its turn rate allows in the take-off.)
+            const turn = angleDelta(s.yaw, next.yaw);
+            const most = a.turnRate * 0.1;
+            next.yaw = wrapAngle(s.yaw + Math.max(-most, Math.min(most, turn)));
+            next.leaping = true;
+            next.vy = arc.vy;
+            next.speed = arc.vh;
+            next.clip = "leap";
+            next.y = groundHere;
+            return finishLeap(next, next, dt, ctx);
+        }
+    }
 
     // Mode switches the player asks for (their clip plays for its length before it may go fast).
     if (!switching) {
@@ -191,6 +217,61 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
             if (switching && s.clip === "emerge") return next;
             return finishSurface(next, s, input, dt, ctx, s.mode);
     }
+}
+
+/**
+ * Whether a jump's arc may be at this point: never through a wall, a trunk or a pen's fence, never under the ground;
+ * over water or a steep bank it may be (it lands only where it can stand).
+ */
+export function leapAllows(a: Abilities, facts: AnimalFacts, cell: TerrainCell | null, y: number, ground: number): "bounds" | "terrain" | "enclosure" | null {
+    if (!cell) return "bounds";
+    if (cell.flags & CELL.BLOCKED) return "terrain";
+    if (y < ground - 0.05) return "terrain";
+    const verdict = cellAllows(a, facts, "ground", cell, Math.max(y, ground), ground);
+    if (!verdict.ok && (verdict.reason === "enclosure" || verdict.reason === "bounds")) return verdict.reason;
+    return null;
+}
+
+/** In a jump's arc: forward at its speed, up then down under gravity; stopped by what it hits; down where it can stand. */
+function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContext): MoverState {
+    const {a, facts, terrain, sig} = ctx;
+    const vy = s.vy - GRAVITY * dt;
+    const y = s.y + ((s.vy + vy) / 2) * dt;
+    let nx = s.x + Math.sin(next.yaw) * next.speed * dt;
+    let nz = s.z + Math.cos(next.yaw) * next.speed * dt;
+    let cell = terrain.cell(nx, nz);
+    let ground = terrain.height(nx, nz);
+    const hit = leapAllows(a, facts, cell, y, ground);
+    if (hit) {
+        // It hit something: it drops where it is.
+        next.blocked = hit === "enclosure" ? "pen" : "terrain";
+        next.speed = 0;
+        nx = s.x;
+        nz = s.z;
+        cell = terrain.cell(nx, nz);
+        ground = terrain.height(nx, nz);
+    }
+    next.x = nx;
+    next.z = nz;
+    next.vy = vy;
+    next.pitch = -Math.atan2(vy, Math.max(next.speed, 0.5)) * 0.4;
+    next.roll = 0;
+    next.clip = "leap";
+    if (vy < 0 && cell && y <= Math.max(ground, surfaceY(cell))) {
+        // Down: on its feet, wading or in the water, as the cell has it (a non-swimmer that can't be there lands back).
+        const mode = waterModeFor(a, cell) ?? "ground";
+        next.mode = mode;
+        next.y = restingY(a, mode, cell, ground, Math.min(y, surfaceY(cell)));
+        next.vy = 0;
+        next.leaping = false;
+        next.leapReady = next.t + LEAP_COOLDOWN_S;
+        next.speed = Math.min(next.speed, capFor(a, mode, "run", sig));
+        next.pitch = 0;
+        next.clip = next.speed > 0.05 ? (mode === "ground" ? "run" : "walk") : "idle";
+        return next;
+    }
+    next.y = Math.max(y, ground);
+    return next;
 }
 
 /** On foot, wading, paddling at the surface, or digging along under it: the turn, the gait, and the step. */

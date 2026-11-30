@@ -498,7 +498,8 @@ export type ArkPracticeWorld =
 export type ArkPuppet = {
     id: string;
     /** `water`: wading on the bed, at the surface, or under it (a swimmer's pose: it swims there, never walks). */
-    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; moving: boolean} | null;
+    /** `aloft`: a flyer in the air (drawn at `base`, on its flight clips). */
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean} | null;
     clips?: () => readonly string[] | null;
 };
 
@@ -555,7 +556,9 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** Practice (decision 534): steer this animal in the browser (null: back to its own life). False when it can't be. */
     setPuppet?: (puppet: ArkPuppet | null) => boolean;
     /** Practice: where an animal is drawn now, to start steering it from. */
-    puppetStart?: (id: string) => {x: number; z: number; yaw: number} | null;
+    puppetStart?: (id: string) => {x: number; z: number; yaw: number; y?: number} | null;
+    /** Practice: whether its kind's rig has a clip (null until the rig is in). */
+    puppetClips?: (slug: string) => ((name: string) => boolean) | null;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */
     cameraYaw?: () => number;
     /**
