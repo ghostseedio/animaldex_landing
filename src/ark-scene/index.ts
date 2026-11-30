@@ -247,6 +247,7 @@ import {inDepthBand, onBehaviourSchedule, scheduledWater} from "@/ark-scene/sche
 import * as worldSampling from "@/ark-scene/world-sampler";
 import {worldSampler, worldSamplerReady} from "@/ark-scene/world-sampler";
 import type {ArkWorldSampler as PracticeWorldSampler} from "@/ark-scene/world-sampler";
+import type {AttachTag} from "@/ark-scene/world-sampler";
 import {ISLANDS as CONTROL_ISLANDS} from "@/ark-control/islands";
 import {ReactiveLayer, offsetShare, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
 import {reactiveWorldQueries, type ReactiveWorldQueries} from "@/ark-scene/reactive-world";
@@ -11470,7 +11471,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
                     flies: (entry) => entry.sched?.profile.move === "fly",
                     swims: (entry) => entry.sched?.profile.move === "swim" || Boolean(entry.sched?.profile.moves.includes("swim")),
-                    raisedSite: (brood, home, drawn) => sitesModule.broodNestSite(brood, home, drawn, (id) => placedAll.get(id) ?? null),
+                    // (A nest on the town is sited on the town's own trees, eaves and ledges, a kept bird's in its keep box.)
+                    raisedSite: (brood, home, drawn) => {
+                        const isl = island;
+                        const town = isl ? {origin: isl.origin, contains: isl.contains, heightAt: isl.heightAt, zooOpen: () => isl.zooOpen?.() ?? [], points: (tag: AttachTag, near: {x: number; z: number; r: number}) => isl.sampler().attachPoints(tag, near), keep: (id: string) => isl.keep?.(id) ?? null} : null;
+                        return sitesModule.broodNestSite(brood, home, drawn, (id) => placedAll.get(id) ?? null, town);
+                    },
                     setAct: (entry, pose) => {
                         entry.act = pose;
                     },

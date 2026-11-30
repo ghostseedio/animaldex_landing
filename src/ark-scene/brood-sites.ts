@@ -16,6 +16,13 @@
  *
  * A kind that nests on the ground or the water keeps its home as its place (`live-broods.ts`). Loaded with the brood
  * layer, only for a brood read that says `on: true`. Deterministic: the same sites for every viewer.
+ *
+ * On the town (2026-11-30, the first live brood: a collared dove's nest in the town's farm garden was looked for among
+ * the wild island's limbs and shrubs, 470 m off across the strait, and nothing was drawn): the same rules on the town's
+ * own scenery (`townNestSite`). Its trees' limbs, crowns, hollows and bark (the same asset trees, the zoo's too), its
+ * shrubs, its houses' eaves, its ledges, towers and belfry, the zoo dome's snags and ledges. A kept bird's nest (a zoo
+ * aviary's, a farm's) is inside its own keep box, as its goals are (`inKeep`), never outside the net. The town has no
+ * earth bank to dig into: a bank nester's brood there draws nothing.
  */
 
 import type {ArkBrood} from "@/lib/ark-broods";
@@ -27,6 +34,13 @@ import {heightAt} from "@/ark-scene/world";
 import {nestProfile, nestRadius, type NestSite} from "@/ark-scene/props/nest-kinds";
 import {nestSites} from "@/ark-scene/props/nest-growth";
 import {nestSpots} from "@/ark-scene/props/nest-sites";
+import {inKeep, type KeepBox} from "@/ark-scene/collide/resolve";
+import type {AttachPoint as PlacePoint, AttachTag} from "@/ark-scene/world-sampler";
+import {assetAttachRows} from "@/ark-scene/tree-assets";
+import {WALL_FACE} from "@/ark-scene/wall-climb";
+import {townTrees, townZooTrees, type TownTree} from "@/ark-scene/islands/town/trees";
+import {EAVE_BELOW, zooLayout} from "@/ark-scene/islands/town/areas";
+import {townPlan} from "@/ark-scene/islands/town/plan";
 
 /** How far from the parent's home its nest may be (m): a songbird's territory is a few tens of metres across. */
 export const BROOD_NEST_REACH = 60;
@@ -40,6 +54,20 @@ const SHRUB_OK: ReadonlySet<NestSite> = new Set<NestSite>(["tree_fork", "branch_
 
 export type BroodNestSite = {x: number; y: number; z: number; props: boolean; hidden: boolean};
 
+/** The town island as the brood sites need it (the scene's `ArkIslandScene`, world frame). */
+export type BroodTown = {
+    /** Its local frame's origin in the world. */
+    origin: {x: number; z: number};
+    contains: (x: number, z: number) => boolean;
+    heightAt: (x: number, z: number) => number;
+    /** The zoo's open enclosures (their trees stand only while they are open). */
+    zooOpen: () => readonly string[];
+    /** Its places of a tag within reach (its sampler, `islands/town/sampler.ts`): eaves, ledges, the belfry, the dome. */
+    points: (tag: AttachTag, near: {x: number; z: number; r: number}) => readonly PlacePoint[];
+    /** A kept animal's keep box (its pen, its enclosure); null: free. */
+    keep: (id: string) => KeepBox | null;
+};
+
 /** Whether a bird kind builds up off the ground (its nest is not at its home's foot). Pure. */
 export function nestsRaised(brood: Pick<ArkBrood, "model_slug" | "name" | "zone">): boolean {
     return RAISED.has(nestProfile({model_slug: brood.model_slug, name: brood.name, zone: brood.zone as ArkZone}).site);
@@ -50,12 +78,13 @@ export function nestsRaised(brood: Pick<ArkBrood, "model_slug" | "name" | "zone"
  * off the ground and nothing in reach will take it, undefined where it nests on the ground or the water. `drawn`: the
  * bird's drawn length (m), for the nest's size. `placeOf`: the scene's placements (the sitter's own).
  */
-export function broodNestSite(brood: Pick<ArkBrood, "model_slug" | "name" | "zone" | "kind" | "species_profile_id" | "parents" | "carer">, home: {x: number; z: number}, drawn: number, placeOf: (id: string) => Placement | null): BroodNestSite | null | undefined {
+export function broodNestSite(brood: Pick<ArkBrood, "model_slug" | "name" | "zone" | "kind" | "species_profile_id" | "parents" | "carer">, home: {x: number; z: number}, drawn: number, placeOf: (id: string) => Placement | null, town: BroodTown | null = null): BroodNestSite | null | undefined {
     const zone = brood.zone as ArkZone;
     const profile = nestProfile({model_slug: brood.model_slug, name: brood.name, zone});
     if (!RAISED.has(profile.site)) return undefined;
     // (A hole's, a burrow's and a barn's clutch is inside, out of sight.)
     const hidden = profile.form === "hole" || profile.form === "burrow" || profile.form === "barn";
+    if (town?.contains(home.x, home.z)) return townNestSite(brood, profile.site, home, nestRadius(profile, Math.max(drawn, 0.05)), hidden, profile.form === "ball" ? "ball" : profile.closed ? "closed" : "open", town);
     const within = (p: {x: number; z: number}) => Math.hypot(p.x - home.x, p.z - home.z) <= BROOD_NEST_REACH;
     const kind = brood.kind || brood.species_profile_id;
     const own = nestSites().find((site) => site.speciesId === kind && site.sitter !== null && brood.parents.includes(site.sitter) && within(site.position));
@@ -90,4 +119,102 @@ export function broodNestSite(brood: Pick<ArkBrood, "model_slug" | "name" | "zon
     const spot = nestSpots({key: `${kind}|${zone}`, speciesId: kind, slug: brood.model_slug, name: brood.name, zone, profile, sitter, eggs: 0, chicks: 0, season: 1}, radius, placeOf, new Set())[0];
     if (spot && within(spot)) return {x: spot.x, y: spot.y, z: spot.z, props: false, hidden};
     return null;
+}
+
+/** A town tree's attach rows, placed as the tree is (`islands/town/trees.ts` townTreePerches), in the world frame. */
+type TreeRow = {x: number; y: number; z: number; ny: number; size: number; open: number; tree: number};
+
+function treeRows(trees: readonly TownTree[], origin: {x: number; z: number}, tag: string): TreeRow[] {
+    const out: TreeRow[] = [];
+    trees.forEach((tree, k) => {
+        if (tree.low) return;
+        const c = Math.cos(tree.rotation);
+        const s = Math.sin(tree.rotation);
+        for (const row of assetAttachRows(tree.asset)) {
+            // (The normal's y, how far a point faces up, is the same whichever way the tree is turned about y.)
+            const [rowTag, px, py, pz, , ny, , , , , , s1, , , , , open] = row as unknown as [string, ...number[]];
+            if (rowTag !== tag) continue;
+            const x = (px * c + pz * s) * tree.scale;
+            const z = (-px * s + pz * c) * tree.scale;
+            out.push({x: tree.x + x + origin.x, y: tree.y + py * tree.scale, z: tree.z + z + origin.z, ny, size: s1 * tree.scale, open, tree: k});
+        }
+    });
+    return out;
+}
+
+/**
+ * A raised nest's site on the town: the wild island's rules (`broodNestSite`, `nestSpots`) on the town's own scenery.
+ * Within reach of the parent's home, inside a kept parent's keep box; the nearest that holds it; null where nothing on
+ * the town will take its kind (a bank's burrow; any kind with nothing in reach).
+ */
+function townNestSite(brood: Pick<ArkBrood, "parents" | "carer">, site: NestSite, home: {x: number; z: number}, radius: number, hidden: boolean, form: "ball" | "closed" | "open", town: BroodTown): BroodNestSite | null {
+    const sitter = brood.carer ?? brood.parents[0] ?? null;
+    const keep = sitter ? town.keep(sitter) : null;
+    const reach = {x: home.x, z: home.z, r: BROOD_NEST_REACH};
+    const away = (p: {x: number; z: number}) => Math.hypot(p.x - home.x, p.z - home.z);
+    const ok = (p: {x: number; z: number}) => away(p) <= BROOD_NEST_REACH && (!keep || inKeep(keep, p.x, p.z));
+    const up = (p: {x: number; y: number; z: number}) => p.y - town.heightAt(p.x, p.z);
+    const nearest = <T extends {x: number; z: number}>(list: readonly T[]): T | null => {
+        let best: T | null = null;
+        for (const p of list) if (ok(p) && (!best || away(p) < away(best))) best = p;
+        return best;
+    };
+    const fromId = (p: PlacePoint, part: string) => p.id.includes(part);
+    const plan = townPlan();
+    const open = town.zooOpen();
+    const trees = [...townTrees(plan), ...(open.length ? townZooTrees(zooLayout(open, plan), plan) : [])].filter((t) => Math.hypot(t.x + town.origin.x - home.x, t.z + town.origin.z - home.z) <= BROOD_NEST_REACH + 20);
+    const at = (p: {x: number; y: number; z: number}, h = hidden): BroodNestSite => ({x: p.x, y: p.y, z: p.z, props: false, hidden: h});
+    switch (site) {
+        case "tree_fork":
+        case "branch_tip": {
+            // A limb that holds the cup, on its top, open to the sky, 1.4 to 7 m up (as on the wild island); the zoo dome's
+            // snags (bare: open); else a shrub's crown near its top.
+            const limbs = treeRows(trees, town.origin, "branch").filter((p) => p.open >= LIMB_OPEN && p.ny >= 0.75 && p.size >= radius * 0.8 && up(p) >= 1.4 && up(p) <= 7);
+            const snags = town.points("branch", reach).filter((p) => fromId(p, ":dome:") && p.ny >= 0.75 && p.size[1] >= radius * 0.8 && up(p) >= 1.4 && up(p) <= 7);
+            const limb = nearest([...limbs, ...snags]);
+            if (limb) return at({x: limb.x, y: limb.y - radius * 0.08, z: limb.z}, false);
+            const shrub = nearest(trees.filter((t) => t.low).map((t) => ({x: t.x + town.origin.x, y: t.y + t.height * 0.8, z: t.z + town.origin.z})));
+            return shrub ? at(shrub, false) : null;
+        }
+        case "tree_top": {
+            // On top of a crown: each tree's highest leaf facing up and seeing the sky; the nearest tree's.
+            const tops = new Map<number, TreeRow>();
+            for (const p of treeRows(trees, town.origin, "leaf")) {
+                if (p.ny < 0.6 || p.open < 0.3) continue;
+                const top = tops.get(p.tree);
+                if (!top || p.y > top.y) tops.set(p.tree, p);
+            }
+            const top = nearest(Array.from(tops.values()));
+            return top ? at({x: top.x, y: top.y - radius * 0.3, z: top.z}) : null;
+        }
+        case "trunk_hole": {
+            // A hollow the tree draws, the belfry's; else a sideways bark point more than a metre up.
+            const hollows = [...treeRows(trees, town.origin, "tree_hollow"), ...town.points("tree_hollow", reach).filter((p) => fromId(p, ":belfry:"))];
+            const hollow = nearest(hollows) ?? nearest(treeRows(trees, town.origin, "bark").filter((p) => Math.abs(p.ny) < 0.35 && up(p) > 1.0));
+            return hollow ? at(hollow) : null;
+        }
+        case "cliff_ledge": {
+            // A building's ledge, a tower's top, the belfry; the zoo dome's cliff ledges.
+            const ledge = nearest([...town.points("cliff_ledge", reach), ...town.points("rock_top", reach).filter((p) => fromId(p, ":dome:"))].filter((p) => p.size[1] >= radius * 0.8));
+            return ledge ? at(ledge) : null;
+        }
+        case "eaves": {
+            // Under a house's eave, its back to the wall: the eave's place on the wall's face (`areas.ts`, EAVE_BELOW under
+            // the eave's line), out from the wall by the nest's depth, its top just under the eave (as `nestSpots` tucks one).
+            const faces = town.points("house_wall", reach).filter((p) => fromId(p, ":eave:") && p.id.endsWith(WALL_FACE));
+            const face = nearest(faces);
+            if (!face) return null;
+            const depth = radius * (form === "ball" ? 1.4 : 1.02);
+            const tall = radius * (form === "ball" ? 1.9 : form === "closed" ? 1.32 : 1.08);
+            return at({x: face.x + face.nx * depth, y: face.y + EAVE_BELOW - 0.025 - tall, z: face.z + face.nz * depth});
+        }
+        case "barn": {
+            // A barn owl's: the church's belfry (as they nest in towers), its clutch inside.
+            const belfry = nearest([...town.points("tree_hollow", reach), ...town.points("cliff_ledge", reach)].filter((p) => fromId(p, ":belfry:")));
+            return belfry ? at(belfry, true) : null;
+        }
+        default:
+            // (`bank`: the town's banks are its canal's walls and its ponds' margins; no earth bank a burrow is dug in.)
+            return null;
+    }
 }
