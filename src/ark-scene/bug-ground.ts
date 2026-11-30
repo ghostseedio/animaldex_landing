@@ -37,6 +37,7 @@ import {
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {ARK_ENV, ARK_TIME, ARK_WIND} from "@/ark-scene/glsl";
 import {drawnGroundHeight} from "@/ark-scene/grounding/drawn-ground";
+import {bareGroundVersion, bareKeep, bareRoundsIn} from "@/ark-scene/grass-clear";
 import {arkWorld, sampleGround, seeded, zoneAt} from "@/ark-scene/world";
 import {wildWaterSurface} from "@/ark-scene/islands/wild/map-v2";
 
@@ -281,6 +282,24 @@ function wildCover(s: ReturnType<typeof sampleGround>, zone: ReturnType<typeof z
     // Grassland: drier as the moisture falls (v2's own field; v1 has none).
     const moisture = (s as unknown as {moisture?: number}).moisture;
     return {surface: "meadow", height, dry: moisture === undefined ? 0.3 : Math.min(Math.max(0.65 - moisture, 0.05), 0.7)};
+}
+
+// MARK: - Bare ground (BURROWS)
+
+/**
+ * A cell's items without what would stand on bare ground (a burrow's mouth and its spoil, `grass-clear.ts`): none on
+ * it, and thinner toward it (each item kept by its own place in the cell's list, so the same ones go for every viewer).
+ */
+export function withoutBare(items: BugItem[], cx: number, cz: number): BugItem[] {
+    const rounds = bareRoundsIn(cx * BUG_CELL, cz * BUG_CELL, (cx + 1) * BUG_CELL, (cz + 1) * BUG_CELL);
+    if (!rounds.length || !items.length) return items;
+    return items.filter((item, i) => {
+        const keep = bareKeep(item.x, item.z, rounds);
+        if (keep >= 1) return true;
+        if (keep <= 0) return false;
+        // (Loose grit lies on worn ground as anywhere; what grows thins out.)
+        return item.kind === "grit" || ((Math.imul(i + 1, 2654435761) >>> 0) / 4294967296) < keep;
+    });
 }
 
 // MARK: - The town's (registered by the islands scene, which loads the town's modules)
@@ -626,8 +645,10 @@ export class BugGround {
         const show = viewDistance < SHOW_WITHIN;
         this.group.visible = show;
         if (!show) return;
-        if (this.version !== coverVersion) {
-            this.version = coverVersion;
+        // (BURROWS: built again too when the bare ground at the burrows changes, `grass-clear.ts`.)
+        const version = coverVersion * 4096 + bareGroundVersion();
+        if (this.version !== version) {
+            this.version = version;
             this.cells.clear();
             this.lastKey = "";
         }
@@ -660,7 +681,7 @@ export class BugGround {
                 pending = true;
                 break;
             }
-            this.cells.set(cell, bugCellItems(x, z, this.coverAt, BUG_TIERS[this.tier].share / 4 ** level));
+            this.cells.set(cell, withoutBare(bugCellItems(x, z, this.coverAt, BUG_TIERS[this.tier].share / 4 ** level), x, z));
             this.dirty = true;
             budget -= Math.max(1 / 4 ** level, 0.08);
         }

@@ -137,6 +137,19 @@ export const PROPS_WEATHER = {
 };
 
 /**
+ * A prop's own GLSL laid into the kit's material (`props/burrows.ts`: a hole seen into, its edges crumbled away), so it
+ * keeps the kit's texture, weather and lighting:
+ * - `vertexPars` / `vertex`: declarations, and code run once the vertex's place in the world is known (`vPropWorld`);
+ * - `fragmentPars`: declarations;
+ * - `surface`: run before the texture is laid. It may move where and which way the surface is read (`propAt`, the
+ *   point in the world, and `propN`, its normal there), turn the weather's white off (`propUp = -1.0`), or `discard`;
+ * - `normal`: run once the shading normal is known (`normal`, view space), before the lights;
+ * - `lights`: run after the lights (`reflectedLight`).
+ * `key` names it in the program's cache key; `uniforms` are bound as they are.
+ */
+export type PropInject = {key: string; uniforms?: Record<string, {value: unknown}>; vertexPars?: string; vertex?: string; fragmentPars?: string; surface?: string; normal?: string; lights?: string};
+
+/**
  * A vertex-coloured standard material that darkens and shines when wet,
  * and (the cold one) whitens on its upward faces with frost and lying snow.
  * `texture` lays one of the ground's CC0 photo layers (`ground-textures.ts`:
@@ -144,21 +157,23 @@ export const PROPS_WEATHER = {
  * colour, projected three ways in world space, so the props share the
  * ground's and the rocks' grain (until the textures are in, plain colour).
  */
-export function propMaterial(options: {cold?: boolean; roughness?: number; doubleSide?: boolean; flatShading?: boolean; texture?: number; textureScale?: number; textureStrength?: number; /** Drawn to a stage (a growing nest): vertices whose `aBuild` is past the instance's `iStage` collapse away. */ growth?: boolean; /** (cold) A fixed dusting of snow on its upward faces (0–1) in place of the weather's lying snow: high rock by the snow line. */ dust?: number} = {}): MeshStandardMaterial {
+export function propMaterial(options: {cold?: boolean; roughness?: number; doubleSide?: boolean; flatShading?: boolean; texture?: number; textureScale?: number; textureStrength?: number; /** Drawn to a stage (a growing nest): vertices whose `aBuild` is past the instance's `iStage` collapse away. */ growth?: boolean; /** (cold) A fixed dusting of snow on its upward faces (0–1) in place of the weather's lying snow: high rock by the snow line. */ dust?: number; /** A prop's own shader code on top of the kit's (`PropInject`: the burrows' hole). */ inject?: PropInject} = {}): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: options.roughness ?? 0.9, metalness: 0, flatShading: options.flatShading ?? false});
     if (options.doubleSide) material.side = 2;
     const cold = Boolean(options.cold);
     const layer = options.texture ?? -1;
     const mean = layer >= 0 ? GROUND_MEANS[layer] : [1, 1, 1];
     const growth = Boolean(options.growth);
+    const inject = options.inject ?? null;
     material.onBeforeCompile = (shader) => {
+        if (inject?.uniforms) Object.assign(shader.uniforms, inject.uniforms);
         shader.uniforms.propWet = PROPS_WEATHER.wet;
         shader.uniforms.propFrost = PROPS_WEATHER.frost;
         shader.uniforms.propSnow = PROPS_WEATHER.snow;
         shader.uniforms.propAlbedo = ARK_GROUND_TEXTURES.albedo;
         shader.uniforms.propTexReady = ARK_GROUND_TEXTURES.ready;
         shader.vertexShader = shader.vertexShader
-            .replace("#include <common>", `#include <common>\nvarying float vPropUp;\nvarying vec3 vPropWorld;\nvarying vec3 vPropNormal;${growth ? "\nattribute float aBuild;\nattribute float iStage;" : ""}`)
+            .replace("#include <common>", `#include <common>\nvarying float vPropUp;\nvarying vec3 vPropWorld;\nvarying vec3 vPropNormal;${growth ? "\nattribute float aBuild;\nattribute float iStage;" : ""}${inject?.vertexPars ? `\n${inject.vertexPars}` : ""}`)
             .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvPropUp = objectNormal.y;")
             .replace("#include <begin_vertex>", growth ? "#include <begin_vertex>\nif (aBuild > iStage + 0.0001) transformed = vec3(0.0);" : "#include <begin_vertex>")
             .replace(
@@ -171,29 +186,36 @@ propAt = instanceMatrix * propAt;
 propN = mat3(instanceMatrix) * propN;
 #endif
 vPropWorld = (modelMatrix * propAt).xyz;
-vPropNormal = normalize(mat3(modelMatrix) * propN);`
+vPropNormal = normalize(mat3(modelMatrix) * propN);${inject?.vertex ? `\n${inject.vertex}` : ""}`
             );
         shader.fragmentShader = shader.fragmentShader
-            .replace("#include <common>", "#include <common>\nvarying float vPropUp;\nvarying vec3 vPropWorld;\nvarying vec3 vPropNormal;\nuniform float propWet;\nuniform float propFrost;\nuniform float propSnow;\nuniform highp sampler2DArray propAlbedo;\nuniform float propTexReady;")
+            .replace("#include <common>", `#include <common>\nvarying float vPropUp;\nvarying vec3 vPropWorld;\nvarying vec3 vPropNormal;\nuniform float propWet;\nuniform float propFrost;\nuniform float propSnow;\nuniform highp sampler2DArray propAlbedo;\nuniform float propTexReady;${inject?.fragmentPars ? `\n${inject.fragmentPars}` : ""}`)
             .replace(
                 "#include <color_fragment>",
                 `#include <color_fragment>
+// Where the surface is, which way it faces and how far up it looks (an injected prop may read them elsewhere).
+vec3 propAt = vPropWorld;
+vec3 propN = normalize(vPropNormal);
+float propUp = vPropUp;
+${inject?.surface ?? ""}
 ${layer >= 0 ? `if (propTexReady > 0.5) {
-    vec3 pn = normalize(vPropNormal);
+    vec3 pn = propN;
     vec3 pk = pow(abs(pn), vec3(4.0));
     pk /= (pk.x + pk.y + pk.z);
-    vec3 pw = vPropWorld * ${(options.textureScale ?? 0.6).toFixed(3)};
+    vec3 pw = propAt * ${(options.textureScale ?? 0.6).toFixed(3)};
     vec3 pt = texture(propAlbedo, vec3(pw.zy, ${layer.toFixed(1)})).rgb * pk.x + texture(propAlbedo, vec3(pw.xz, ${layer.toFixed(1)})).rgb * pk.y + texture(propAlbedo, vec3(pw.xy, ${layer.toFixed(1)})).rgb * pk.z;
     vec3 pd = pt / vec3(${mean.map((v) => v.toFixed(4)).join(", ")});
     pd = mix(vec3(dot(pd, vec3(0.3333))), pd, 0.4);
     diffuseColor.rgb *= mix(vec3(1.0), pd, ${(options.textureStrength ?? 0.85).toFixed(2)});
 }` : ""}
 diffuseColor.rgb *= 1.0 - 0.3 * propWet;
-${cold ? `float propWhite = clamp(propFrost * 0.65 * smoothstep(0.1, 0.8, vPropUp) + ${options.dust ? (options.dust).toFixed(3) : "propSnow"} * smoothstep(0.35, 0.8, vPropUp), 0.0, 1.0);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), propWhite);` : ""}`
+${cold ? `float propWhite = clamp(propFrost * 0.65 * smoothstep(0.1, 0.8, propUp) + ${options.dust ? (options.dust).toFixed(3) : "propSnow"} * smoothstep(0.35, 0.8, propUp), 0.0, 1.0);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), propWhite);` : ""}`
             )
             .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.22, propWet * 0.85);");
+        if (inject?.normal) shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${inject.normal}`);
+        if (inject?.lights) shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\n${inject.lights}`);
     };
-    material.customProgramCacheKey = () => `ark-prop-${cold ? "cold" : "warm"}-${layer}-${options.textureScale ?? 0.6}-${options.textureStrength ?? 0.85}${growth ? "-growth" : ""}${options.dust ? `-dust${options.dust}` : ""}`;
+    material.customProgramCacheKey = () => `ark-prop-${cold ? "cold" : "warm"}-${layer}-${options.textureScale ?? 0.6}-${options.textureStrength ?? 0.85}${growth ? "-growth" : ""}${options.dust ? `-dust${options.dust}` : ""}${inject ? `-${inject.key}` : ""}`;
     return material;
 }
 

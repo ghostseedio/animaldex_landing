@@ -34,6 +34,7 @@ import {
 } from "three";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {sampleGround, seeded, smoothstep, zoneAt, ZONE_SITES} from "@/ark-scene/world";
+import {bareGroundVersion, bareKeep, bareRoundsIn} from "@/ark-scene/grass-clear";
 import {fieldRipe, snapToRow, type Crop} from "@/ark-scene/fields";
 import {setNearFade} from "@/ark-scene/near-fade";
 
@@ -716,12 +717,17 @@ export class NearDetail {
         this.dirty = true;
     }
     private clear: Array<{x: number; z: number; r: number}> = [];
+    private bareVersion = 0;
 
     /** Call each frame with what the camera looks at and how far it is. */
     update(target: {x: number; z: number}, viewDistance: number) {
         // The near-camera fade's reach follows the view (near-fade.ts): a close-up keeps its subject.
         setNearFade(viewDistance);
         const show = viewDistance < SHOW_WITHIN && this.share > 0;
+        if (this.bareVersion !== bareGroundVersion()) {
+            this.bareVersion = bareGroundVersion();
+            this.dirty = true;
+        }
         this.detail.visible = show;
         this.stands.visible = viewDistance < STANDS_WITHIN;
         if (!show) return;
@@ -762,6 +768,9 @@ export class NearDetail {
         this.dirty = false;
         const counts = new Map<DetailKind, number>();
         const reach2 = (Math.ceil(RADIUS / CELL) + 0.5) ** 2;
+        // (BURROWS: nothing lies or grows on the bare ground at a burrow's mouth and under its spoil, `grass-clear.ts`.)
+        const span = RADIUS + CELL * 2;
+        const bare = bareRoundsIn(cx * CELL - span, cz * CELL - span, cx * CELL + span, cz * CELL + span);
         this.cells.forEach((items, cell) => {
             const [x, z] = cell.split(",").map(Number);
             if ((x - cx) ** 2 + (z - cz) ** 2 > reach2) return;
@@ -769,6 +778,7 @@ export class NearDetail {
                 const mesh = this.meshes.get(item.kind)!;
                 const n = counts.get(item.kind) ?? 0;
                 if (n >= CAP[item.kind]) continue;
+                if (bare.length && bareKeep(item.x, item.z, bare) < 0.5) continue;
                 if (item.up) {
                     // Turned to lie on the slope, then spun about its own up.
                     this.rotation.setFromUnitVectors(this.axis.set(0, 1, 0), this.position.set(item.up[0], item.up[1], item.up[2]));

@@ -35,6 +35,13 @@ export type ArkSceneModuleContext = {
      * world is built. The props lane draws the way in there.
      */
     roostOf?: (id: string) => {x: number; y: number; z: number; nx: number; ny: number; nz: number; point: string | null; kind: string} | null;
+    /**
+     * BURROWS: the holes the animals that dig keep by their homes (`layers.ts` speciesLayer: a ground animal that digs
+     * has one beside where it stands; one that lives underground, where its tunnel comes up), each with whose it is and
+     * its body's length (m). The props lane draws them as it draws a roost's way in (they were the layers scene's flat
+     * dark discs).
+     */
+    homeBurrows?: () => Array<{id: string; slug: string; x: number; z: number; length: number}>;
 };
 
 export interface ArkSceneModule {

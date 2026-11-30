@@ -1,8 +1,9 @@
 /**
  * The layers, drawn (docs/ark-micro.md, "Layers"):
  *
- * - **Underground:** burrow entrances (a dark mouth in a ring of dug earth)
- *   and molehills by the animals that dig, and their tunnels. The cutaway
+ * - **Underground:** molehills by the animals that dig, and their tunnels
+ *   (their burrows' mouths are the props lane's now, seen into as real holes:
+ *   `props/burrows.ts`, BURROWS). The cutaway
  *   opens the ground in front of what the camera looks at (clipping planes on
  *   the ground and the grass), and a pit of soil with strata shows the
  *   tunnels, the chambers and who is in them.
@@ -23,7 +24,6 @@ import {
     CanvasTexture,
     CatmullRomCurve3,
     Color,
-    CircleGeometry,
     DoubleSide,
     Group,
     IcosahedronGeometry,
@@ -76,8 +76,8 @@ export type CutawayView = {target: Vector3; towardCamera: Vector3};
 
 export type LayersScene = {
     group: Group;
-    /** The burrows and molehills of the animals aboard (built again with the snapshot). */
-    setBurrows: (burrows: Burrow[], molehills: Array<{x: number; z: number}>, entrances: Array<{x: number; z: number; size: number}>) => void;
+    /** The underground's tunnels and the molehills of the animals aboard (built again with the snapshot). */
+    setBurrows: (burrows: Burrow[], molehills: Array<{x: number; z: number}>) => void;
     /** Open the ground in front of the target (or close it with null). Returns whether it is open. */
     setCutaway: (view: CutawayView | null) => boolean;
     /** Underwater or not: the haze, the surface from below, the light shafts. */
@@ -96,12 +96,8 @@ export function buildLayersScene(): LayersScene {
 
     // MARK: Burrows, molehills, tunnels
 
-    const mouthGeometry = new CircleGeometry(0.5, 14);
-    mouthGeometry.rotateX(-Math.PI / 2);
-    const mouthMaterial = new MeshBasicMaterial({color: new Color("#1d150e"), transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
-    const mouths = new InstancedMesh(mouthGeometry, mouthMaterial, 64);
-    mouths.count = 0;
-    mouths.renderOrder = 1;
+    // (BURROWS: no flat dark disc and ring of mounds at a burrow's mouth any more. A digger's hole is drawn by the props
+    // lane as a hole seen into, sized to its kind: `props/burrows.ts`, from the scene's `homeBurrows`.)
     const moundGeometry = new IcosahedronGeometry(0.5, 1);
     moundGeometry.scale(1, 0.38, 1);
     const moundMaterial = new MeshStandardMaterial({color: new Color("#6a4c33"), roughness: 1});
@@ -109,8 +105,8 @@ export function buildLayersScene(): LayersScene {
     mounds.count = 0;
     mounds.castShadow = true;
     mounds.receiveShadow = true;
-    group.add(mouths, mounds);
-    disposables.push(mouthGeometry, mouthMaterial, moundGeometry, moundMaterial);
+    group.add(mounds);
+    disposables.push(moundGeometry, moundMaterial);
 
     // Only the tunnels' inner faces: seen through, like a channel cut open, with whoever is in it.
     const tunnelMaterial = new MeshStandardMaterial({color: TUNNEL, roughness: 1, side: BackSide});
@@ -122,26 +118,9 @@ export function buildLayersScene(): LayersScene {
     const position = new Vector3();
     const scale = new Vector3();
 
-    const setBurrows: LayersScene["setBurrows"] = (burrows, molehills, entrances) => {
-        let m = 0;
-        const all = [...burrows.map((burrow) => ({x: burrow.x, z: burrow.z, size: 0.55})), ...entrances];
-        for (const mouth of all.slice(0, 64)) {
-            position.set(mouth.x, heightAt(mouth.x, mouth.z) + 0.03, mouth.z);
-            matrix.compose(position, quaternion.identity(), scale.setScalar(mouth.size));
-            mouths.setMatrixAt(m++, matrix);
-        }
-        mouths.count = m;
-        mouths.instanceMatrix.needsUpdate = true;
+    const setBurrows: LayersScene["setBurrows"] = (burrows, molehills) => {
         let k = 0;
-        // Each mouth's ring of dug earth (two low mounds) and the molehills.
-        for (const mouth of all) {
-            for (const side of [-1, 1]) {
-                if (k >= 128) break;
-                position.set(mouth.x + side * mouth.size * 0.55, heightAt(mouth.x, mouth.z) - 0.02, mouth.z + mouth.size * 0.2);
-                matrix.compose(position, quaternion.identity(), scale.set(mouth.size * 0.7, mouth.size * 0.55, mouth.size * 0.55));
-                mounds.setMatrixAt(k++, matrix);
-            }
-        }
+        // The molehills.
         for (const hill of molehills) {
             if (k >= 128) break;
             position.set(hill.x, heightAt(hill.x, hill.z) - 0.03, hill.z);
@@ -150,7 +129,6 @@ export function buildLayersScene(): LayersScene {
         }
         mounds.count = k;
         mounds.instanceMatrix.needsUpdate = true;
-        mouths.computeBoundingSphere();
         mounds.computeBoundingSphere();
         // The tunnels: a tube from each mouth down and along, and a round chamber at its end.
         if (tunnels) {

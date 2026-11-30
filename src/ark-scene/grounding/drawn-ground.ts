@@ -85,12 +85,15 @@ function outside(x: number, z: number): boolean {
     return x <= -TERRAIN_HALF || z <= -TERRAIN_HALF || x >= TERRAIN_HALF || z >= TERRAIN_HALF;
 }
 
-/** The drawn ground's height at a point (m). */
-export function drawnGroundHeight(x: number, z: number): number {
+/**
+ * The drawn ground's height at a point (m). `stride` (BURROWS): the stride to read it at whatever the tile is drawn at
+ * now; 1 is the full ground, as it is drawn wherever the camera is near (a prop only seen close up is seated on that).
+ */
+export function drawnGroundHeight(x: number, z: number, stride?: number): number {
     if (outside(x, z)) return sampleGround(x, z).height;
     const fx = (x + TERRAIN_HALF) / SEGMENT;
     const fz = (z + TERRAIN_HALF) / SEGMENT;
-    const {c0, c1, r0, r1, u, v} = cellAt(fx, fz, strideAt ? strideAt(x, z) : 1);
+    const {c0, c1, r0, r1, u, v} = cellAt(fx, fz, stride ?? (strideAt ? strideAt(x, z) : 1));
     // a (c0, r0), b (c0, r1), c (c1, r1), d (c1, r0); triangles a-b-d (u + v ≤ 1) and b-c-d.
     if (u + v <= 1) {
         const a = vertex(c0, r0);
@@ -100,8 +103,8 @@ export function drawnGroundHeight(x: number, z: number): number {
     return c + (vertex(c0, r1) - c) * (1 - u) + (vertex(c1, r0) - c) * (1 - v);
 }
 
-/** The drawn ground's height and its (flat-shaded) triangle's normal at a point. */
-export function drawnGround(x: number, z: number): DrawnGround {
+/** The drawn ground's height and its (flat-shaded) triangle's normal at a point (`stride`: as `drawnGroundHeight`). */
+export function drawnGround(x: number, z: number, stride?: number): DrawnGround {
     if (outside(x, z)) {
         const e = 0.25;
         const h = sampleGround(x, z).height;
@@ -112,7 +115,7 @@ export function drawnGround(x: number, z: number): DrawnGround {
     }
     const fx = (x + TERRAIN_HALF) / SEGMENT;
     const fz = (z + TERRAIN_HALF) / SEGMENT;
-    const {c0, c1, r0, r1, u, v} = cellAt(fx, fz, strideAt ? strideAt(x, z) : 1);
+    const {c0, c1, r0, r1, u, v} = cellAt(fx, fz, stride ?? (strideAt ? strideAt(x, z) : 1));
     const spanX = (c1 - c0) * SEGMENT;
     const spanZ = (r1 - r0) * SEGMENT;
     let dx: number;

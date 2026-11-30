@@ -29,6 +29,7 @@
  */
 
 import data from "@/ark-scene/sleep.json";
+import {burrowKindOf} from "@/ark-scene/props/burrow-kinds";
 import {groupRoostOf} from "@/ark-scene/behaviour-group";
 import {hashString} from "@/ark-scene/world";
 
@@ -582,11 +583,18 @@ export function packSleep(eyes: number, curl: number, flick: number, breath: num
  * id keeps the tag it was made with: the graphics sampler's `burrow:<host>:<n>`, or `burrow_entrance:` / `cave_mouth:`.
  */
 const INTO = ["burrow", "burrow_entrance", "cave_mouth"];
-/** Whether its roost spot is a way in (the attach point's id: `<tag>:<host>:<n>`). */
-export function goesIntoRoost(point: string | null | undefined, roost: string | null | undefined): boolean {
+/**
+ * Whether its roost spot is a way in (the attach point's id: `<tag>:<host>:<n>`). With its `slug` (BURROWS): only a way
+ * in that is drawn. A dug burrow is drawn for the kinds that dig one (`props/burrow-kinds.ts`); a kind that does not
+ * (a dog, a marten, a hare) has no hole to go down, and sleeps at its roost in the open. A rock den is any animal's.
+ */
+export function goesIntoRoost(point: string | null | undefined, roost: string | null | undefined, slug?: string): boolean {
     if (!point || !roost || !["den", "burrow", "cave"].includes(roost)) return false;
     // The map lane's roosts carry `map:` before the point's id; its own dug burrow is `map:burrow`, a cave dweller's
     // den at a drawn rock's foot `map:rock_foot` (the props draw the way in at both: `props/burrows.ts` entranceStyle).
     const id = point.startsWith("map:") ? point.slice(4) : point;
-    return id === "burrow" || (roost === "cave" && id === "rock_foot") || INTO.some((tag) => id.startsWith(`${tag}:`));
+    if (!(id === "burrow" || (roost === "cave" && id === "rock_foot") || INTO.some((tag) => id.startsWith(`${tag}:`)))) return false;
+    if (slug === undefined) return true;
+    const dug = id === "burrow" || id.startsWith("burrow:") || id.startsWith("burrow_entrance:");
+    return !dug || burrowKindOf(slug) !== null;
 }

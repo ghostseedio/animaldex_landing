@@ -652,9 +652,14 @@ test("props rocks: no fence post, coop, trough, hay shelter, bed or compost of a
 
 // MARK: - Burrows and dens
 
-import {burrowMouth, entranceInstances, entranceStyle, mouthRadius, rockDen, type DenEntrance} from "@/ark-scene/props/burrows";
+import {burrowMouth, burrowMouthFar, entranceInstances, entranceOf, entranceStyle, MOUTH_FORMS, rockDen, rockFissure, seatOnGround, spoilHeap, spoilHeapFar, type DenEntrance} from "@/ark-scene/props/burrows";
+import {BURROW_KINDS, burrowKindOf, burrowSpecOf, rockGap} from "@/ark-scene/props/burrow-kinds";
+import {drawnGroundHeight} from "@/ark-scene/grounding/drawn-ground";
+import {goesIntoRoost} from "@/ark-scene/sleep";
+import {bareKeep, bareRoundsIn, setBareGround} from "@/ark-scene/grass-clear";
+import {withoutBare, type BugItem} from "@/ark-scene/bug-ground";
 
-test("props den entrances: a burrow mouth or a rock den at the sleep lane's ways in, sized to the animal, seated on the slope, one per roost", () => {
+test("props den entrances: a burrow mouth or a rock den at the sleep lane's ways in, sized to the animal's kind, seated on the ground, one per roost", () => {
     assert.equal(entranceStyle("burrow_entrance:burrow12,-40:0", "burrow"), "burrow");
     assert.equal(entranceStyle("burrow:ground:42", "den"), "burrow");
     assert.equal(entranceStyle("cave_mouth:decor12:0", "den"), "rock");
@@ -674,23 +679,168 @@ test("props den entrances: a burrow mouth or a rock den at the sleep lane's ways
         {point: "map:rock_foot", x: 30, y: 1, z: -4, nx: 0, ny: 1, nz: 0, length: 0.3, kind: "crevice", slug: "gundi"}
     ]);
     assert.equal(feet.rocks.length, 2);
-    // Sized to the body: a meerkat's hole is small, an aardvark's big, both bounded.
-    assert.ok(mouthRadius(0.4) < mouthRadius(1.6));
-    assert.ok(mouthRadius(0.05) >= 0.07 && mouthRadius(9) <= 0.85);
+    // A rock den is as wide as what squeezes into it: a pika's a crack, a bear's a gap, both bounded.
+    assert.ok(rockGap(0.18) < rockGap(1.6));
+    assert.ok(rockGap(0.01) >= 0.05 && rockGap(9) <= 0.9);
+    // A crack in a rock's own face only for what fits one: a pika has it, a Komodo dragon lies on the rock.
+    // (On a rock that is drawn: a face point of the scenery's own. A point with no drawn rock under it gets none.)
+    const face = propsPoints("rock_face").find((point) => inRock(point.x, point.z, 0.1) && Math.abs(point.normal.y) < 0.9)!;
+    assert.ok(face, "the scenery has a rock face");
+    const faces = entranceInstances([
+        {point: `map:${face.id}`, x: face.x, y: face.y, z: face.z, nx: face.normal.x, ny: face.normal.y, nz: face.normal.z, length: 0.18, kind: "crevice", slug: "american-pika"},
+        {point: "map:rock_face:decor4:0", x: face.x, y: face.y, z: face.z, nx: face.normal.x, ny: face.normal.y, nz: face.normal.z, length: 2.4, kind: "crevice", slug: "komodo-dragon"},
+        {point: "map:rock_face:nowhere:0", x: 500, y: 3, z: 500, nx: 0.7, ny: 0.7, nz: 0, length: 0.18, kind: "crevice", slug: "american-pika"}
+    ]);
+    assert.ok(!inRock(500, 500, 0.1));
+    assert.equal(faces.fissures.length, 1);
+    assert.ok(Math.abs(faces.fissures[0].up!.x - face.normal.x) < 1e-6 && Math.abs(faces.fissures[0].up!.y - face.normal.y) < 1e-6, "lying in the rock's face");
+    assert.equal(faces.rocks.length, 0);
+
     const base = {nx: 0.2, ny: 0.97, nz: 0.1, kind: "den"};
     const list: DenEntrance[] = [
-        {...base, point: "burrow_entrance:b1:0", x: 1, y: 2, z: 3, length: 0.8, slug: "bat-eared-fox"},
-        {...base, point: "burrow_entrance:b1:0", x: 1, y: 2, z: 3, length: 0.9, slug: "bat-eared-fox"},
+        {...base, point: "burrow_entrance:b1:0", x: 1, y: 2, z: 3, length: 0.5, slug: "bat-eared-fox"},
+        {...base, point: "burrow_entrance:b1:0", x: 1, y: 2, z: 3, length: 0.6, slug: "bat-eared-fox"},
         {...base, point: "cave_mouth:decor7:0", x: 5, y: 1, z: 5, length: 0.5, slug: "rock-hyrax", kind: "den"},
-        {...base, point: "leaf:decor1:0", x: 0, y: 0, z: 0, length: 0.5, slug: "x"}
+        {...base, point: "leaf:decor1:0", x: 0, y: 0, z: 0, length: 0.5, slug: "x"},
+        // A kind that does not dig has no burrow, though its roost is a burrow point.
+        {...base, point: "burrow_entrance:b9:0", x: 20, y: 2, z: 20, length: 0.8, slug: "domestic-dog"}
     ];
     const built = entranceInstances(list);
-    assert.equal(built.burrows.length, 1, "one entrance a roost");
-    assert.equal(built.burrows[0].scale, mouthRadius(0.9), "sized to the biggest that uses it");
-    assert.ok(built.burrows[0].up!.y < 0.999 && built.burrows[0].up!.x > 0, "tilted to the slope");
+    const spec = burrowSpecOf("bat-eared-fox", 0.6)!;
+    const mouths = built.mouths[spec.shape];
+    // (Its other ways in are drawn only where the ground takes one: dry, not rock, not too steep.)
+    const drawnMouths = Object.values(built.mouths).flat().length;
+    assert.ok(drawnMouths >= 1 && drawnMouths <= spec.entrances, "one roost: its kind's ways in, and nothing for the dog");
+    assert.equal(mouths[0].scale, spec.width / 2, "as wide as its kind's hole, for the biggest that uses it");
+    assert.ok(mouths[0].up!.y > 0.9, "lying in the ground");
+    assert.ok(Math.abs(mouths[0].turn - Math.atan2(0.2, 0.1)) < 1e-9, "facing downhill");
     assert.equal(built.rocks.length, 1);
-    assert.ok(built.marks["den:bat-eared-fox"] && built.marks["den:rock-hyrax"]);
-    assert.deepEqual(entranceInstances([...list].reverse()).burrows.map((b) => [b.x, b.z, b.scale]), built.burrows.map((b) => [b.x, b.z, b.scale]), "the same whatever the order");
-    // Small: a few hundred triangles each.
-    for (const geometry of [burrowMouth(), rockDen()]) assert.ok(geometry.getAttribute("position").count / 3 < 1500);
+    assert.ok(built.marks["den:bat-eared-fox"] && built.marks["den:rock-hyrax"] && !built.marks["den:domestic-dog"]);
+    const flat = (b: ReturnType<typeof entranceInstances>) => Object.values(b.mouths).flat().map((m) => [m.x, m.z, m.scale]);
+    assert.deepEqual(flat(entranceInstances([...list].reverse())), flat(built), "the same whatever the order");
+    // Its spoil lies on the ground, each heap where it is; the ground is bare at the mouth and under the fan.
+    assert.ok(built.spoil.length > 0 && built.clearings.length >= drawnMouths);
+    for (const heap of built.spoil) assert.ok(Math.abs(heap.y - drawnGroundHeight(heap.x, heap.z, 1)) < 0.01, "a heap on its own ground");
+    // A hole asked for elsewhere (a warren's, a digger's by its home) is drawn too, but not on top of a way in.
+    const site = {key: "home:r1", x: 1.2, z: 3.1, nx: 0, nz: 0, spec: burrowSpecOf("european-rabbit", 0.42)!};
+    const far = {...site, key: "home:r2", x: 40, z: 40};
+    const withSites = entranceInstances(list, [site, far]);
+    assert.equal(Object.values(withSites.mouths).flat().length, drawnMouths + 1);
+});
+
+test("props burrows: every size is the table's, only the kinds that dig have one, and the sleep lane goes in only where a way in is drawn", () => {
+    // Every row is a measured entrance, a measured tunnel, or (said so) the allometry; and the doc quotes where each was read.
+    const doc = readFileSync("docs/ark/burrow-sizes.md", "utf8");
+    for (const [kind, row] of Object.entries(BURROW_KINDS)) {
+        assert.equal([row.width, row.area, row.allometry].filter(Boolean).length, 1, `${kind}: one way it is sized`);
+        if (row.width) assert.ok(row.width[0] > 0 && row.width[0] <= row.width[1] && (!row.height || (row.height[0] > 0 && row.height[0] <= row.height[1])), kind);
+        if (row.area) assert.ok(row.area > 0, kind);
+        assert.ok(row.body > 0 && row.entrances >= 1 && row.entrances <= 4, kind);
+        assert.ok(new RegExp(`\\| \`${kind}\` \\|[^\\n]*https?://`).test(doc), `${kind}: its source is in docs/ark/burrow-sizes.md`);
+    }
+    // The examples the owner's brief names, each within its row.
+    for (const [slug, kind] of [["european-rabbit", "rabbit"], ["red-fox", "red_fox"], ["european-badger", "badger"], ["aardvark", "aardvark"], ["black-tailed-prairie-dog", "prairie_dog"], ["gopher-tortoise", "tortoise"]] as const) {
+        assert.equal(burrowKindOf(slug), kind);
+        const row = BURROW_KINDS[kind];
+        for (const length of [row.body * 0.5, row.body, row.body * 2]) {
+            const spec = burrowSpecOf(slug, length)!;
+            assert.ok(spec.width >= row.width![0] / 100 - 1e-9 && spec.width <= row.width![1] / 100 + 1e-9, `${slug} at ${length} m: ${spec.width}`);
+            if (row.height) assert.ok(spec.height >= row.height[0] / 100 - 1e-9 && spec.height <= row.height[1] / 100 + 1e-9);
+        }
+    }
+    // The owner's examples: a rabbit's 10–15 cm, a fox's about 20 (the brief's 20–30), a badger's 25–35 and D-shaped, an aardvark's 40–50.
+    const rabbit = burrowSpecOf("european-rabbit", 0.42)!;
+    const fox = burrowSpecOf("red-fox", 0.67)!;
+    const badger = burrowSpecOf("european-badger", 0.75)!;
+    const aardvark = burrowSpecOf("aardvark", 1.05)!;
+    assert.ok(rabbit.width >= 0.1 && rabbit.width <= 0.15 && fox.width === 0.2 && badger.width >= 0.25 && badger.width <= 0.35 && aardvark.width >= 0.4 && aardvark.width <= 0.5);
+    assert.ok(rabbit.width < fox.width && fox.width < badger.width && badger.width < aardvark.width);
+    assert.ok(badger.spoil > rabbit.spoil, "a badger's heaps against a rabbit's fan");
+    // A dwarf rabbit's against a Flemish giant's: the same kind, within the same range.
+    assert.ok(burrowSpecOf("netherland-dwarf-rabbit", 0.25)!.width < burrowSpecOf("flemish-giant-rabbit", 0.65)!.width);
+    // A tortoise's is as wide as the tortoise is long; a lodger's is its host's; a measured tunnel gives its mouth's width.
+    assert.ok(Math.abs(burrowSpecOf("gopher-tortoise", 0.29)!.width - 0.29) < 1e-9);
+    assert.equal(burrowSpecOf("common-warthog", 1.3)!.width, aardvark.width);
+    const wombat = burrowSpecOf("common-wombat", 0.95)!;
+    assert.ok(Math.abs((Math.PI / 4) * wombat.width * wombat.height * 1e4 - 916.7) < 1, "the wombat's tunnel is the measured cross-section");
+    // An estimate says so, and is a sensible hole for its animal.
+    const fennec = burrowSpecOf("fennec-fox", 0.38)!;
+    assert.ok(fennec.estimate && !rabbit.estimate && fennec.width > 0.1 && fennec.width < 0.2);
+    assert.equal(burrowSpecOf("european-badger", 0.75)!.shape, "arch", "a badger's is a D on its side");
+    assert.ok(burrowSpecOf("black-tailed-prairie-dog", 0.34)!.mound, "a prairie dog's goes down through its mound");
+    // Kinds that do not dig get none.
+    for (const slug of ["domestic-dog", "labrador-retriever", "black-tailed-jackrabbit", "american-woodcock", "pine-marten", "maned-wolf", "painted-turtle"]) assert.equal(burrowSpecOf(slug, 0.6), null, slug);
+    assert.equal(entranceOf("map:burrow", "den", "labrador-retriever", 0.9), null);
+    assert.equal(entranceOf("map:burrow", "den", "red-fox", 0.67)?.style, "burrow");
+    assert.equal(entranceOf("map:rock_foot", "cave", "labrador-retriever", 0.9)?.style, "rock");
+    // The sleep lane: into a burrow only for a kind that has one; a rock den is anyone's; without a slug, as before.
+    assert.ok(goesIntoRoost("map:burrow", "den", "red-fox") && !goesIntoRoost("map:burrow", "den", "labrador-retriever"));
+    assert.ok(goesIntoRoost("map:rock_foot", "cave", "labrador-retriever") && goesIntoRoost("cave_mouth:12", "cave", "brown-bear"));
+    assert.ok(goesIntoRoost("burrow:ground:96", "den") && !goesIntoRoost("limb:oak-a:3", "den", "red-fox"));
+});
+
+test("props burrows: a mouth is a hole in the ground's own plane, nothing of it standing over the ground but a low lip; small, with a flat far one", () => {
+    for (const shape of ["round", "tall", "wide", "arch", "mound"] as const) {
+        const geometry = burrowMouth(shape);
+        const form = MOUTH_FORMS[shape];
+        const position = geometry.getAttribute("position");
+        const hole = geometry.getAttribute("aHole");
+        const top = form.mound?.height ?? 0;
+        let openings = 0;
+        let highest = -Infinity;
+        for (let i = 0; i < position.count; i++) {
+            if (hole.getX(i) > 0.5) {
+                openings++;
+                // The opening lies flat in its plane, inside its own outline.
+                assert.ok(Math.abs(position.getY(i) - top) < 1e-6, `${shape}: the opening is flat`);
+                assert.ok(position.getX(i) ** 2 + (position.getZ(i) / form.az) ** 2 <= 1.0001, `${shape}: inside its outline`);
+            } else highest = Math.max(highest, position.getY(i));
+        }
+        assert.ok(openings >= 3 * 12, `${shape}: has an opening`);
+        // Nothing stands over the opening's plane by more than the lip and its clods: a fifth of the hole's width.
+        assert.ok(highest - top < 0.45, `${shape}: ${highest - top}`);
+        assert.ok(position.count / 3 < 1500, `${shape}: ${position.count / 3} triangles`);
+        assert.ok(burrowMouthFar(shape).getAttribute("position").count / 3 <= 60, `${shape}: a few dozen triangles from afar`);
+        for (const name of ["normal", "color", "aFade", "aBuild", "aHoleC"]) assert.ok(geometry.getAttribute(name), `${shape}: ${name}`);
+    }
+    assert.ok(spoilHeap().getAttribute("position").count / 3 < 300 && spoilHeapFar().getAttribute("position").count / 3 <= 8);
+    for (const geometry of [rockDen(), rockFissure()]) assert.ok(geometry.getAttribute("position").count / 3 < 1500);
+    // Seated on the drawn ground: the seat's plane clears the ground everywhere under the mouth, on the flat and on a slope, and by little.
+    for (const [x, z] of [[1, 3], [-42.6, -14.9], [-49.7, -43.6], [28.3, -38.2], [11, -17], [80, -21.5]]) {
+        for (const radius of [0.1, 0.35]) {
+            const seat = seatOnGround(x, z, radius);
+            let gap = Infinity;
+            let over = -Infinity;
+            for (let k = 0; k < 24; k++) {
+                const a = (k / 24) * Math.PI * 2;
+                for (const share of [0.3, 0.7, 1]) {
+                    const dx = Math.cos(a) * radius * share;
+                    const dz = Math.sin(a) * radius * share;
+                    // The plane's height there: through (x, seat.y, z), across `up`.
+                    const plane = seat.y - (seat.up.x * dx + seat.up.z * dz) / seat.up.y;
+                    const off = plane - drawnGroundHeight(x + dx, z + dz, 1);
+                    gap = Math.min(gap, off);
+                    over = Math.max(over, off);
+                }
+            }
+            assert.ok(gap > -0.004, `the ground cuts the mouth at ${x}, ${z}: ${gap}`);
+            assert.ok(over < 0.03 + radius * 0.35, `the mouth stands off the ground at ${x}, ${z}: ${over}`);
+        }
+    }
+});
+
+test("props burrows: nothing grows on the bare ground at a mouth", () => {
+    const rounds = [{x: 10, z: 10, inner: 0.3, outer: 0.6}];
+    assert.equal(bareKeep(10.1, 10, rounds), 0);
+    assert.equal(bareKeep(11, 10, rounds), 1);
+    assert.ok(bareKeep(10.45, 10, rounds) > 0 && bareKeep(10.45, 10, rounds) < 1);
+    setBareGround(rounds);
+    assert.equal(bareRoundsIn(9, 9, 11, 11).length, 1);
+    assert.equal(bareRoundsIn(20, 20, 21, 21).length, 0);
+    const blade = (x: number, z: number, kind: BugItem["kind"] = "blade") => ({kind, x, y: 0, z, yaw: 0, lean: 0, sx: 1, sy: 1, sz: 1, colour: 0}) as BugItem;
+    const kept = withoutBare([blade(10.05, 10.05), blade(10.2, 10.1, "grit"), blade(10.4, 10.4), blade(10.45, 10.45, "grit")], 20, 20);
+    assert.deepEqual(kept.map((item) => [item.x, item.kind]), [[10.4, "blade"], [10.45, "grit"]].filter(([x]) => x === 10.45 || kept.some((item) => item.x === x)));
+    assert.ok(!kept.some((item) => Math.hypot(item.x - 10, item.z - 10) < 0.3), "none inside the bare round");
+    setBareGround([]);
+    assert.equal(withoutBare([blade(10.05, 10.05)], 20, 20).length, 1);
 });
