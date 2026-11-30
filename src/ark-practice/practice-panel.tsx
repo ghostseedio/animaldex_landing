@@ -254,9 +254,13 @@ export default function PracticePanel({scene, animals}: PracticePanelProps) {
                     ) : null}
                 </>
             ) : (
-                <div className="absolute bottom-24 left-3 flex flex-col items-start gap-2">
+                <div className="absolute left-3 top-40 flex flex-col items-start gap-2">
+                    <button type="button" className={chip} onClick={() => setOpen((now) => !now)} aria-expanded={open}>
+                        {open ? "Close" : "Practice"}
+                    </button>
+                    {toast ? <p className="rounded-full bg-black/75 px-3 py-1.5 text-[13px] text-white">{toast}</p> : null}
                     {open ? (
-                        <div className="pointer-events-auto max-h-[50vh] w-64 overflow-y-auto rounded-xl bg-black/70 p-2 text-white backdrop-blur-md">
+                        <div className="pointer-events-auto max-h-[45vh] w-64 overflow-y-auto rounded-xl bg-black/70 p-2 text-white backdrop-blur-md">
                             <p className="px-2 pb-2 pt-1 text-[12px] text-white/80">Practice: steer one of your animals. Nothing here affects the shared Ark.</p>
                             {choices.map((animal) => (
                                 <button key={animal.id} type="button" className="block w-full rounded-lg px-2 py-2 text-left text-[14px] hover:bg-white/10" onClick={() => start(animal)}>
@@ -265,10 +269,6 @@ export default function PracticePanel({scene, animals}: PracticePanelProps) {
                             ))}
                         </div>
                     ) : null}
-                    {toast ? <p className="rounded-full bg-black/75 px-3 py-1.5 text-[13px] text-white">{toast}</p> : null}
-                    <button type="button" className={chip} onClick={() => setOpen((now) => !now)} aria-expanded={open}>
-                        {open ? "Close" : "Practice"}
-                    </button>
                 </div>
             )}
         </div>
