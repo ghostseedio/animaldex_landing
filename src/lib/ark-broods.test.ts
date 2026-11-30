@@ -4,7 +4,7 @@ import path from "node:path";
 import {test} from "node:test";
 import {ARK_BROODS_OFF, ARK_BROOD_ENGLISH, ARK_BROOD_MEMBER_PREFIX, arkBroodCardLine, arkBroodLossStage, arkBroodMemberId, arkBroodOfMember, arkBroodsByParent, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
 import {rawBrood, rawBroodsRead, rawLoss, type RawBrood} from "@/ark-scene/fixtures/broods";
-import {BROOD_EGGS_DRAWN, BROOD_MODELS, BROOD_MODELS_MOST, DRIVE_SECONDS, FEED_CYCLE, HATCH_ROCK, LiveBroods, RAID_WALK, broodCareSex, broodDrawn, broodEggLook, broodFlees, broodModels, broodNestlings, broodSpeck, carerPose, driveGuardPose, driveHunterPose, driveStyle, eggSpot, feedPhase, feederOf, hatchPose, nestlingLength, raidPose, type BroodPlace, type BroodSink, type LiveBroodsHost} from "@/ark-scene/live-broods";
+import {BROOD_EGGS_DRAWN, BROOD_FEEDS, BROOD_MODELS, BROOD_MODELS_MOST, DRIVE_SECONDS, FEED_CYCLE, HATCH_ROCK, LiveBroods, RAID_WALK, broodCareSex, broodDrawn, broodEggLook, broodFlees, broodModels, broodNestlings, broodSpeck, carerPose, driveGuardPose, driveHunterPose, driveStyle, eggSpot, feedCycleStart, feedPhase, feederOf, hatchPose, nestlingLength, raidPose, type BroodPlace, type BroodSink, type LiveBroodsHost} from "@/ark-scene/live-broods";
 import {broodHeldOff, broodItems, broodRecruitIds, broodRecruits, broodText, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines";
 import {decodeDriveClips} from "@/ark-scene/drive-clips";
 import {arkLiteFeedBroods, arkLiteFeedFromEvents} from "@/lib/ark-lite-feed";
@@ -963,6 +963,38 @@ test("a feeding visit asks where its parent's day has it twice a visit (as it se
     }
     assert.ok(states.has("eat"), `a parent fed them: ${Array.from(states).join(", ")}`);
     assert.ok(w.asked.scheduleAt <= 6, `${w.asked.scheduleAt} day poses asked over ${frames} frames and about two visits`);
+});
+
+test("feeding visits: at most the tier's few acted at once, a visit under way kept, then the nearest nest", () => {
+    // Eight robins' nests in a row 4 m apart, the camera at the first; each brood its own parents.
+    const ids = Array.from({length: 8}, (_, i) => `b100d000-0000-4000-8000-00000000020${i}`);
+    const parentOf = (i: number, k: number) => `0000feed-0000-4000-8000-0000000003${i}${k}`;
+    const due = (epoch: number) => ids.filter((id) => feedPhase(epoch - feedCycleStart(id)).phase !== "away").length;
+    for (const tier of ["low", "medium", "high"] as const) {
+        const w = world(tier, true, undefined, undefined, undefined, {place: (i) => ({...NEST, x: NEST.x + i * 4})});
+        w.layer.set(read(T0, ids.map((id, i) => mallard({id, name: "American Robin", model_slug: "american-robin", care: "nest", stage: "young", count: 3, start: 4, stage_count: 3, stage_ark_day: DAY - 5, next_ark_day: DAY + 8, parents: [parentOf(i, 0), parentOf(i, 1)], carer: parentOf(i, 0)}))), T0);
+        w.layout();
+        for (let i = 0; i < ids.length; i++) for (const k of [0, 1]) w.add(parentOf(i, k), NEST.x + i * 4, NEST.z + 5);
+        let most = 0;
+        let crowded = 0;
+        let swapped = 0;
+        let last: string[] = [];
+        for (let s = 0; s < FEED_CYCLE * 2; s += 0.25) {
+            const epoch = T0 + 1 + s;
+            w.step(epoch, {x: NEST.x, z: NEST.z}, 60);
+            const acted = ids.flatMap((_, i) => [parentOf(i, 0), parentOf(i, 1)].filter((id) => w.entries.get(id)?.act).map(() => ids[i]));
+            most = Math.max(most, acted.length);
+            if (due(epoch) > BROOD_FEEDS[tier]) crowded++;
+            // (A visit under way is not cut short for a nearer one that comes due.)
+            if (acted.length === BROOD_FEEDS[tier] && last.length === BROOD_FEEDS[tier] && last.some((id) => !acted.includes(id) && feedPhase(epoch - feedCycleStart(id)).phase !== "away")) swapped++;
+            // (None under way: the nearest of those due is the one begun.)
+            if (!last.length && acted.length) assert.equal(acted[0], ids.find((id) => feedPhase(epoch - feedCycleStart(id)).phase !== "away"), `${tier}: the nearest nest first`);
+            last = acted;
+        }
+        assert.ok(crowded > 0, `${tier}: more visits due at once than the tier acts, at some point (else the test proves nothing)`);
+        assert.equal(most, BROOD_FEEDS[tier], `${tier}: at most ${BROOD_FEEDS[tier]} acted at once, and as many when more are due`);
+        assert.equal(swapped, 0, `${tier}: a visit under way kept`);
+    }
 });
 
 test("Ark Lite: the record's brood lines in the 3D log's words, and a recruit is never said as a birth", () => {

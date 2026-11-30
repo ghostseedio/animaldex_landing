@@ -366,6 +366,11 @@ const FEMALE_FEEDS = /(?:^|-)(?:hummingbird|bowerbird|lyrebird|manakin|pheasant|
 
 /** Feeding visits to nestlings (s): one each `FEED_CYCLE`, a parent coming in, feeding one, staying a little, going. */
 export const FEED_CYCLE = 80;
+/**
+ * The most feeding visits acted at once, by tier: those under way first, then the nearest nests. Each is a parent drawn
+ * and posed every frame of its 24 s (with 237 broods, a phone-low frame paid for every visit due within reach).
+ */
+export const BROOD_FEEDS: Record<QualityTier, number> = {high: 4, medium: 2, low: 1};
 const FEED_ARRIVE = 50;
 const FEED_IN = 4;
 const FEED_FEED = 8;
@@ -790,6 +795,8 @@ export class LiveBroods<E> {
     private standInKey = "";
     /** A feeding visit's ends for its parent (`feedVisit`): where its day has it as it sets off and once back, by the visit's start. */
     private visits = new WeakMap<object, {start: number; from: {x: number; z: number; y: number}; to: {x: number; z: number; y: number}}>();
+    /** The broods whose feeding visit was acted last frame (`feedSlots`): a visit under way keeps its place. */
+    private feeders = new Set<Live>();
     tier: QualityTier = "high";
 
     constructor(private readonly host: LiveBroodsHost<E>) {}
@@ -1298,6 +1305,8 @@ export class LiveBroods<E> {
         };
         let dirty = false;
         const speckCap = BROOD_SPECKS[this.tier];
+        const feedNow = still ? null : this.feedSlots(epoch, view, reach);
+        const fedNow = new Set<Live>();
         this.broods.forEach((live) => {
             const brood = live.brood;
             const nest = live.place;
@@ -1565,7 +1574,7 @@ export class LiveBroods<E> {
             // nestlings beg, heads up and gapes open, as it comes (docs/ark/broods.md 8: a parent's visits by `carer`; what fed
             // young are for as long as the read has a carer, awake; not an event, nothing counted). Not while a hunter is at it.
             live.feeding = null;
-            if (broodNestlings(brood, plan) && near && !live.hidden && !raided && !driven && !still && hatch >= HATCH_STAY && brood.carer) {
+            if (feedNow?.has(live) && broodNestlings(brood, plan) && near && !live.hidden && !raided && !driven && !still && hatch >= HATCH_STAY && brood.carer) {
                 const attending = this.attendant(live);
                 const cycle0 = feedCycleStart(brood.id);
                 const n = Math.floor((epoch - cycle0) / FEED_CYCLE);
@@ -1575,7 +1584,10 @@ export class LiveBroods<E> {
                 if (entry && !h.busy(entry) && (h.awake?.(entry) ?? true)) {
                     const start = cycle0 + n * FEED_CYCLE;
                     const visit = this.feedVisit(entry, nest, live.size, f, start, epoch);
-                    if (pose(entry, seat(visit.pose))) live.feeding = {beg: f.beg, fed: n, from: visit.rim};
+                    if (pose(entry, seat(visit.pose))) {
+                        live.feeding = {beg: f.beg, fed: n, from: visit.rim};
+                        fedNow.add(live);
+                    }
                 }
             }
             // The specks: whoever of the count is not drawn with a model (a model stand-in the budget rests is a speck too).
@@ -1588,6 +1600,7 @@ export class LiveBroods<E> {
             const awaySpecks = Math.max(awayCount - awayModels - Math.max(awayTaken - awayModels, 0), 0);
             if (away && awaySpecks > 0) this.drawSpecks(live, plan, Math.min(awaySpecks, speckCap), Math.min(awaySpecks, speckCap), Infinity, still ? 0 : epoch, sink, away.at!);
         });
+        this.feeders = fedNow;
         // Whoever it posed last frame and not now: its own again.
         this.acting.forEach((e) => {
             if (!acting.has(e)) h.setAct(e, null);
@@ -1657,6 +1670,25 @@ export class LiveBroods<E> {
             if (pose(guard, seat(gp))) posed = guardId;
         });
         return posed;
+    }
+
+    /**
+     * The broods whose feeding visit may be acted this frame: within the camera's reach, with nestlings, in a visit's
+     * time; at most the tier's few (`BROOD_FEEDS`), a visit under way first, then the nearest nests. A brood out of reach
+     * costs one distance.
+     */
+    private feedSlots(epoch: number, view: Point | null, reach: number): Set<Live> {
+        const due: Array<{live: Live; d: number; on: boolean}> = [];
+        this.broods.forEach((live) => {
+            const nest = live.place;
+            if (!nest || live.ended || live.brood.stage !== "young" || !live.brood.carer) return;
+            const d = view ? Math.hypot(nest.x - view.x, nest.z - view.z) : 0;
+            if (d >= reach || feedPhase(epoch - feedCycleStart(live.brood.id)).phase === "away" || !broodNestlings(live.brood, this.host.plan(live.brood.model_slug))) return;
+            due.push({live, d, on: this.feeders.has(live)});
+        });
+        const most = BROOD_FEEDS[this.tier];
+        if (due.length > most) due.sort((a, b) => Number(b.on) - Number(a.on) || a.d - b.d);
+        return new Set(due.slice(0, most).map((x) => x.live));
     }
 
     /**
