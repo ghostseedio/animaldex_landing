@@ -10,7 +10,8 @@
  * dynamic imports, so nothing of the scene comes with this module (the page's practice mode: its lazy chunk).
  */
 
-import type {CellSource, PenInfo, WaterKindCode} from "@/ark-control/terrain";
+import type {CellSource, PenInfo, PenPart, WaterKindCode} from "@/ark-control/terrain";
+import type {ColliderLike, Solid} from "@/ark-control/solids";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 
 export const ISLAND_IDS = ["wild", "town"] as const;
@@ -96,39 +97,165 @@ export async function openIsland(id: IslandId, options: IslandOptions = {}): Pro
 
 /**
  * An island's source from a sampler already built for it (the page: the scene's own, `practiceSampler`), with the
- * island's water rule and pens. Sets nothing: the sampler must be that island's, in its own frame.
+ * island's water rule, its solids and its pens. Sets nothing: the sampler must be that island's, in its own frame.
  * - wild: fresh where the scene draws the lake or the river (`water-level.ts` freshWaterAt ≥ 0.5), else the sea; no pens
- *   (world v2's wild island has no hamlet, farm or zoo).
+ *   (world v2's wild island has no hamlet, farm or zoo); its solids the sampler's colliders (`collide/colliders.ts`:
+ *   trunks, rocks, logs, bushes, the falls' cliff).
  * - town: fresh where the town has its own water's surface (`townWaterSurface`: the canal, the millpond, the farm and
- *   safari ponds), else the sea (the harbour's basin is the sea's); the zoo's, the farms' and the households' pens.
+ *   safari ponds), else the sea (the harbour's basin is the sea's); the zoo's raised pools' own water (`raisedPool`); the
+ *   bridges' decks and the breakwaters' walkways (`bridgeHeight`, `HARBOUR_ARMS`); the zoo's, the farms' and the
+ *   households' pens; its solids the sampler's colliders (`townColliderSet`), each raised pool's one box as its four rim
+ *   walls, and the masonry the colliders leave out: the bridges' parapets and the breakwaters' stone (review finding 4).
  */
 export async function islandSource(id: IslandId, sampler: ArkWorldSampler, options: IslandOptions = {}): Promise<CellSource> {
     const {WATER_KIND, ATLAS_FORMAT} = await import("@/ark-control/terrain");
+    const {solidsFromColliders} = await import("@/ark-control/solids");
     const half = sampler.half ?? ISLANDS[id].half;
     const code = options.code ?? "dev";
+    const colliders = (sampler.colliders?.list ?? []) as unknown as ColliderLike[];
     if (id === "wild") {
         const {freshWaterAt} = await import("@/ark-scene/water-level");
+        const solids = solidsFromColliders(colliders);
         return {
             island: id,
             half,
-            version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}`,
+            version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|solids:${solidsKey(solids)}`,
             sampler,
             waterKind: (x, z): WaterKindCode => (freshWaterAt(x, z) >= 0.5 ? WATER_KIND.FRESH : WATER_KIND.SALT),
             penAt: () => 0,
-            pens: []
+            pens: [],
+            solids,
+            open: []
         };
     }
     const open = await openSet(options.open);
     const {townWaterSurface} = await import("@/ark-scene/islands/town/drawn-ground");
     const pens = await townPens(open);
+    const extra = await townMasonry(open);
+    const solids = solidsFromColliders([...colliders.filter((c) => !extra.replaced.has(c.id)), ...extra.solids]);
     return {
         island: id,
         half,
-        version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|open:${open.join(",")}`,
+        version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|open:${open.join(",")}|solids:${solidsKey(solids)}`,
         sampler,
         waterKind: (x, z): WaterKindCode => (townWaterSurface(x, z) !== null ? WATER_KIND.FRESH : WATER_KIND.SALT),
         penAt: pens.penAt,
-        pens: pens.pens
+        pens: pens.pens,
+        solids,
+        deckAt: extra.deckAt,
+        poolAt: extra.poolAt,
+        open
+    };
+}
+
+/** A short fingerprint of a solids list (its count and a hash of its numbers), for the source's version. */
+function solidsKey(solids: readonly Solid[]): string {
+    let h = 2166136261;
+    const text = JSON.stringify(solids);
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return `${solids.length}:${(h >>> 0).toString(36)}`;
+}
+
+/** A body walks a breakwater's walkway at this height (m): its stone to the town's level, its slab 0.3 m over it. */
+const BREAKWATER_DECK = 0.3;
+/** The breakwater's stone body is this wide (m): `render/scenery.ts` draws it 6.5 m wide under the 4.2 m walkway. */
+const BREAKWATER_BODY = 6.5;
+
+/**
+ * What the town's colliders leave out and the terrain needs (review findings 4 and 5), each from the town's own data:
+ * - a raised pool (`raised-pool.ts` raisedPool) is one box over its rim's outside in the colliders (walkers kept out,
+ *   swimmers floating over its top); here its four rim walls as drawn (`render/scenery.ts`: the long walls `pw + 0.7`
+ *   long, the side walls `pd`, 0.35 thick, centred on the water's edges), to the box's top, and its water inside them
+ *   (its level `RAISED_POOL_WATER` over the highest ground at its corners, its bed the drawn bed's top 0.1 m over it);
+ * - a canal bridge's two parapets (`canal-bridges.ts`: `PARAPET.thick` thick outside the street's band, 1 m over the
+ *   walking surface), in six lengths each as high as its highest part, from just under the town's level so a swimmer
+ *   passes under the arch; its deck the street's own height (`bridgeHeight`) over the band;
+ * - a breakwater's stone (`HARBOUR_ARMS`, drawn 6.5 m wide from the sea's bed to the town's level) and its walkway
+ *   (`BREAKWATER_TOP` wide, 0.3 m over the town's level).
+ */
+async function townMasonry(open: readonly string[]): Promise<{
+    solids: ColliderLike[];
+    replaced: Set<string>;
+    deckAt: (x: number, z: number) => number | null;
+    poolAt: (x: number, z: number) => {surface: number; floor: number} | null;
+}> {
+    const {zooLayout} = await import("@/ark-scene/islands/town/areas");
+    const {raisedPool, RAISED_POOL_WATER} = await import("@/ark-scene/islands/town/raised-pool");
+    const {canalBridges, bridgeAt, bridgeHeight, PARAPET} = await import("@/ark-scene/islands/town/canal-bridges");
+    const {HARBOUR_ARMS, BREAKWATER_TOP, TOWN_LEVEL, townPlan} = await import("@/ark-scene/islands/town/plan");
+    const {townHeight} = await import("@/ark-scene/islands/town/ground");
+    const {inPoly} = await import("@/ark-scene/islands/town/geom");
+    const solids: ColliderLike[] = [];
+    const replaced = new Set<string>();
+    type Pool = {poly: {x: number; z: number}[]; x0: number; x1: number; z0: number; z1: number; surface: number; floor: number};
+    const pools: Pool[] = [];
+    for (const e of zooLayout(open, townPlan()).enclosures) {
+        const box = raisedPool(e);
+        if (!box || !e.pool) continue;
+        replaced.add(`town:${box.id}`);
+        let ground = -Infinity;
+        for (const q of e.pool) ground = Math.max(ground, townHeight(q.x, q.z));
+        const [p0, p1, , p3] = e.pool;
+        const pw = Math.hypot(p1.x - p0.x, p1.z - p0.z);
+        const pd = Math.hypot(p3.x - p0.x, p3.z - p0.z);
+        const rot = e.slot.at.rot;
+        // (The scene's box frame: `colliders.ts` turns a town solid's box by −rot.)
+        const cos = Math.cos(-rot);
+        const sin = Math.sin(-rot);
+        const walls: Array<[number, number, number, number]> = [[0, pd / 2, pw + 0.7, 0.35], [0, -pd / 2, pw + 0.7, 0.35], [pw / 2, 0, 0.35, pd], [-pw / 2, 0, 0.35, pd]];
+        walls.forEach(([lx, lz, w, d], i) => {
+            const x = box.x + lx * Math.cos(rot) - lz * Math.sin(rot);
+            const z = box.z + lx * Math.sin(rot) + lz * Math.cos(rot);
+            solids.push({kind: "pond", id: `${box.id}:rim:${i}`, shape: "box", cx: x, cz: z, cos, sin, hx0: -w / 2, hx1: w / 2, hz0: -d / 2, hz1: d / 2, y0: box.base, y1: box.top, gap: 0});
+        });
+        const xs = e.pool.map((q) => q.x);
+        const zs = e.pool.map((q) => q.z);
+        pools.push({poly: e.pool, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), surface: ground + RAISED_POOL_WATER, floor: ground + 0.1});
+    }
+    for (const b of canalBridges()) {
+        const pieces = 6;
+        for (const side of [-1, 1] as const) {
+            const u = side * (b.band + PARAPET.thick / 2);
+            for (let k = 0; k < pieces; k++) {
+                const v0 = -b.reach + (2 * b.reach * k) / pieces;
+                const v1 = -b.reach + (2 * b.reach * (k + 1)) / pieces;
+                const at = (v: number) => ({x: b.x + b.dx * v - b.dz * u, z: b.z + b.dz * v + b.dx * u});
+                let top = -Infinity;
+                for (let t = 0; t <= 4; t++) {
+                    const p = at(v0 + ((v1 - v0) * t) / 4);
+                    top = Math.max(top, (bridgeHeight(p.x, p.z, townHeight) ?? townHeight(p.x, p.z)) + 0.16 + PARAPET.high);
+                }
+                const a = at(v0);
+                const c = at(v1);
+                solids.push({kind: "fence", id: `town:bridge:${b.street}:${side > 0 ? "l" : "r"}:${k}`, shape: "segment", cx: (a.x + c.x) / 2, cz: (a.z + c.z) / 2, ax: a.x, az: a.z, bx: c.x, bz: c.z, r: PARAPET.thick / 2, y0: TOWN_LEVEL - 0.2, y1: top, gap: 0});
+            }
+        }
+    }
+    HARBOUR_ARMS.forEach(([a, e], i) => {
+        solids.push({kind: "fence", id: `town:breakwater:${i}`, shape: "segment", cx: (a.x + e.x) / 2, cz: (a.z + e.z) / 2, ax: a.x, az: a.z, bx: e.x, bz: e.z, r: BREAKWATER_BODY / 2, y0: -6, y1: TOWN_LEVEL, gap: 0});
+    });
+    const along = (x: number, z: number, a: {x: number; z: number}, e: {x: number; z: number}) => {
+        const vx = e.x - a.x;
+        const vz = e.z - a.z;
+        const t = Math.min(Math.max(((x - a.x) * vx + (z - a.z) * vz) / (vx * vx + vz * vz), 0), 1);
+        return Math.hypot(x - (a.x + vx * t), z - (a.z + vz * t));
+    };
+    return {
+        solids,
+        replaced,
+        deckAt: (x, z) => {
+            const on = bridgeAt(x, z);
+            if (on && Math.abs(on.u) < on.bridge.band) {
+                const deck = bridgeHeight(x, z, townHeight);
+                if (deck !== null && deck > townHeight(x, z) + 0.02) return deck;
+            }
+            for (const [a, e] of HARBOUR_ARMS) if (along(x, z, a, e) <= BREAKWATER_TOP / 2) return TOWN_LEVEL + BREAKWATER_DECK;
+            return null;
+        },
+        poolAt: (x, z) => {
+            for (const p of pools) if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1 && inPoly(p.poly, x, z)) return {surface: p.surface, floor: p.floor};
+            return null;
+        }
     };
 }
 
@@ -140,6 +267,8 @@ async function openSet(open: readonly string[] | undefined): Promise<string[]> {
 }
 
 type Region = {pen: number; x0: number; x1: number; z0: number; z1: number; inside: (x: number, z: number) => boolean};
+/** To the centimetre, as the atlas's header keeps a pen's numbers. */
+const round = (v: number) => Math.round(v * 100) / 100;
 /** The pens' lookup grid (m a bucket). */
 const BUCKET = 8;
 
@@ -164,6 +293,8 @@ async function townPens(open: readonly string[]): Promise<{pens: PenInfo[]; penA
     const {townObstacles} = await import("@/ark-scene/islands/town/obstacles");
     const {DOME} = await import("@/ark-scene/islands/town/dome");
     const {domeFloor} = await import("@/ark-scene/islands/town/placement");
+    const {raisedPool, RAISED_POOL_WATER} = await import("@/ark-scene/islands/town/raised-pool");
+    const {townHeight} = await import("@/ark-scene/islands/town/ground");
     type Box = import("@/ark-scene/islands/town/geom").Box;
     type Poly = import("@/ark-scene/islands/town/geom").Poly;
     const plan = townPlan();
@@ -185,8 +316,16 @@ async function townPens(open: readonly string[]): Promise<{pens: PenInfo[]; penA
     const byPlace = new Map<string, PenInfo>();
     for (const e of zooLayout(open, plan).enclosures) {
         const known = byPlace.get(e.place);
+        const poolBox = raisedPool(e);
+        let water: PenInfo["water"];
+        if (poolBox && e.pool) {
+            let ground = -Infinity;
+            for (const q of e.pool) ground = Math.max(ground, townHeight(q.x, q.z));
+            water = {surface: round(ground + RAISED_POOL_WATER), floor: round(ground + 0.1)};
+        }
         if (known) {
             known.keys.push(e.id);
+            if (water && !known.water) known.water = water;
             continue;
         }
         const pen = byPlace.size + 1;
@@ -198,7 +337,8 @@ async function townPens(open: readonly string[]): Promise<{pens: PenInfo[]; penA
             keys: [e.id],
             top: fences.get(`${e.slot.id}-fence`) ?? 0,
             roofed: dome || e.type === "aviaries" || e.indoor,
-            ...(dome ? {cap: {x: DOME.x, z: DOME.z, r: DOME.r, drum: DOME.drum, rise: DOME.rise, floor: domeFloor()}} : {})
+            ...(dome ? {cap: {x: DOME.x, z: DOME.z, r: DOME.r, drum: DOME.drum, rise: DOME.rise, floor: domeFloor()}} : {}),
+            ...(water ? {water} : {})
         };
         byPlace.set(e.place, info);
         pens.push(info);
@@ -210,7 +350,9 @@ async function townPens(open: readonly string[]): Promise<{pens: PenInfo[]; penA
     // The farms and the fields.
     let farm = FARM_PEN_BASE;
     for (const f of plan.farms) {
-        pens.push({pen: farm, kind: "farm", keys: [f.id], top: 0, roofed: false});
+        const part = (name: PenPart["part"], b: Box): PenPart => ({part: name, x: round(b.x), z: round(b.z), w: round(b.w), d: round(b.d), rot: Math.round(b.rot * 10000) / 10000});
+        const parts = [part("paddock", f.paddock), part("yard", f.yard), ...(f.run ? [part("run", f.run)] : [])];
+        pens.push({pen: farm, kind: "farm", keys: [f.id], top: 0, roofed: false, parts});
         regions.push(boxRegion(farm++, f.at));
     }
     for (const field of RURAL_PENS) {

@@ -5,11 +5,16 @@
  *
  * What is checked, in order:
  *  1. order and time: newer sequence numbers only; the client's stamp clamped to [now − 1 s, now + 0.25 s];
- *  2. kinematics: each step ≤ cap(mode) × Δt × 1.15 + 0.05 m; a rolling 1 s window ≤ cap × 1.2 + 0.3 m; any single
- *     jump over max(1 m, cap × 0.25 s) rejected outright (no teleports); the sprint token bucket; the turn rate;
+ *  2. kinematics: each step ≤ cap × Δt × 1.15 + 0.05 m, the cap its mode's for the faster of this pose's clip and the
+ *     last one's (the step began in the last one's gait: M2), or what it carried from its last step fading at its
+ *     deceleration; a rolling 1 s window ≤ cap × 1.2 + 0.3 m; any single jump over max(1 m, cap × 0.25 s) rejected
+ *     outright (no teleports); the bursts' token bucket (a sprint over its run, a flight over its cruise, a swim over
+ *     its pace: `rules.ts` burstBand, each step paying the least time over its base its distance needs); the turn rate;
  *     climb and dive rates;
- *  3. the path: every metre of the step must allow the mode (no walking through trunks, walls or a ridge; no fish
- *     out of water; no non-flyer in the air; pens and enclosures are walls);
+ *  3. the path: the one check the mover runs too (`rules.ts` pathVerdict): every metre of the step must allow the mode
+ *     (no walking through blocked cells or up a ridge; no fish out of water; no non-flyer in the air; pens and
+ *     enclosures are walls) and the body swept along it touches none of the island's solids (walls, hedges, rails,
+ *     trunks, rocks, buildings: `solids.ts`);
  *  4. the mode graph: switches only where the species has the move and the place allows it, each taking its clip's
  *     time before the animal may go fast;
  *  5. the server sets the height of grounded modes (nothing floats);
@@ -20,11 +25,10 @@
 
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
-import {angleDelta, type CorrectionReason, type Mode, type PoseMessage, type WirePose} from "@/ark-control/protocol";
-import type {Terrain} from "@/ark-control/terrain";
-import {capFor, canSwitch, cellAllows, paddleLimit, stepLimits, surfaceY, topSpeed, walkLine, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
+import {angleDelta, type CorrectionReason, type PoseMessage, type WirePose} from "@/ark-control/protocol";
+import {standingCell, type Terrain} from "@/ark-control/terrain";
+import {burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, topSpeed, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
 import type {Signals} from "@/ark-control/meters";
-import {restingY} from "@/ark-control/movement";
 
 export const STEP_SLACK = 1.15;
 export const STEP_PAD_M = 0.05;
@@ -147,10 +151,9 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     const flatD = Math.hypot(p.x - last.x, p.z - last.z);
     if (held && flatD > 0.15 && m.heldSince !== null && now - m.heldSince > HELD_GRACE_MS) return reject(m.heldUntil > now ? "held" : "exhausted");
 
-    // 2. The mode graph.
-    const cell = terrain.cell(p.x, p.z);
+    // 2. The mode graph (on a deck, a body on its feet stands on it: `standingCell`).
+    const {cell, ground} = standingCell(terrain, p.x, p.z, p.mode);
     if (!cell) return reject("bounds");
-    const ground = terrain.height(p.x, p.z);
     const switching = p.mode !== last.mode;
     if (switching) {
         if (!canSwitch(a, last.mode, p.mode, cell, p.y, ground)) return reject("mode");
@@ -161,12 +164,14 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
 
     // 3. Kinematics.
     const inSwitch = t < m.switchUntil;
-    let cap = Math.max(capFor(a, p.mode, p.clip, sig), switching ? capFor(a, last.mode, last.clip, sig) : 0);
+    // (The step began in the last pose's gait: its cap counts too, so a pose at a dead stop after a run is a run's: M2.)
+    let cap = Math.max(capFor(a, p.mode, p.clip, sig), capFor(a, last.mode, last.clip, sig));
     if (inSwitch) cap = Math.min(cap, Math.max(a.walk * SWITCH_SPEED_SHARE, 0.4, last.speed * 1.1, p.mode === "air" ? a.fly * 0.5 : 0));
     // Slowing down takes time: what it carried from its last step may fade at its deceleration (a run eased to a walk,
-    // a landing's glide, an exhausted animal coming to its new cap) without counting as speeding.
+    // a landing's glide, an exhausted animal coming to its new cap) without counting as speeding. The last speed is
+    // its last step's mean, half a step behind: a step braking all the way averages half a step's deceleration less (M1).
     const decel = Math.max(capFor(a, last.mode, "sprint", null), capFor(a, last.mode, "run", null), 0.3) / ACCEL_TIME_S;
-    cap = Math.max(cap, last.speed - decel * dt);
+    cap = Math.max(cap, last.speed - (decel * dt) / 2);
     if (held) cap = Math.min(cap, 0.15);
     // (The speed cap is over the ground; climbing and diving are checked by their own rates below.)
     const vertical = p.mode === "air" || p.mode === "swim" || last.mode === "air" || last.mode === "swim";
@@ -180,10 +185,13 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     // (Each step's own cap counts: a second that began at a run and ends at a walk may cover a run's worth.)
     const windowCap = m.window.reduce((most, w) => Math.max(most, w.cap), Math.max(cap, capFor(a, last.mode, last.clip, sig)));
     if (windowD > windowCap * WINDOW_SLACK + WINDOW_PAD_M) return reject("speed");
-    // Sprint tokens: a sprint beyond its run is paid for from a 3 s bucket that refills a second every five.
+    // The bucket: a burst over its mode's base (a sprint over its run, a flight over its cruise, a swim over its pace) is
+    // paid for from a 3 s bucket that refills a second every five, each step the least time over its base its distance
+    // needs at its top (review finding 2; the mover pays every moment over its base, never less).
     let tokens = Math.min(SPRINT_BURST_S, m.sprintTokens + SPRINT_REFILL_PER_S * dt);
-    if (p.mode === "ground" && a.run > 0 && dt > 0 && flatD / dt > a.run * STEP_SLACK) {
-        tokens -= dt;
+    const cost = dt > 0 ? burstCost(burstBand(a, p.mode, p.clip), flatD / dt, dt) : 0;
+    if (cost > 0) {
+        tokens -= cost;
         if (tokens < 0) return reject("speed");
     }
     // Turning.
@@ -196,43 +204,14 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         const down = (a.diver ? 22 : a.fly * 0.7 + 1) * 1.15;
         // (Taking off from the water lifts it from under the surface to the flight floor in one step.)
         if (dy > up * dt + 0.1 + (switching ? 1 : 0) || -dy > down * dt + 0.15) return reject("altitude");
+        // Over its ceiling (it flew off a roof or a rock it was flying over): only coming down, at least at its sink.
+        if (p.y > ceilingY(a, cell, ground) && dy > -OVER_CEILING_SINK * dt) return reject("altitude");
     }
     if (p.mode === "swim" && !switching && Math.abs(dy) > a.swim * 0.5 * 1.3 * dt + 0.15) return reject("depth");
     if (p.mode === "climb" && Math.abs(dy) > Math.max(a.climb, 0.2) * 1.3 * dt + 0.1) return reject("speed");
 
-    // 4. The path, every metre of it.
-    const limits = stepLimits(a, facts.zone);
-    let pathFail: CorrectionReason | null = null;
-    let prevH = terrain.height(last.x, last.z);
-    let prevX = last.x;
-    let prevZ = last.z;
-    walkLine(last.x, last.z, p.x, p.z, (x, z, f) => {
-        const c = terrain.cell(x, z);
-        const g = terrain.height(x, z);
-        const y = last.y + (p.y - last.y) * f;
-        const mode: Mode = f < 0.5 && switching ? last.mode : p.mode;
-        const yHere = mode === "ground" || mode === "wade" || mode === "paddle" ? (c ? restingY(a, mode, c, g, y) : y) : y;
-        const verdict = cellAllows(a, facts, mode, c, yHere, g);
-        if (!verdict.ok) {
-            // (The switch's other end may be the one the cell allows: at a shore, either.)
-            const other = switching ? cellAllows(a, facts, mode === p.mode ? last.mode : p.mode, c, yHere, g) : verdict;
-            if (!other.ok) {
-                pathFail = verdict.reason === "bounds" ? "bounds" : verdict.reason === "enclosure" ? "enclosure" : verdict.reason === "altitude" ? "altitude" : verdict.reason === "depth" ? "depth" : verdict.reason === "mode" ? "mode" : "terrain";
-                return false;
-            }
-        }
-        if (mode === "ground" || mode === "wade") {
-            const run = Math.hypot(x - prevX, z - prevZ);
-            if (run > 0.05 && (g - prevH) / run > limits.up * 1.1 + 0.05) {
-                pathFail = "terrain";
-                return false;
-            }
-        }
-        prevH = g;
-        prevX = x;
-        prevZ = z;
-        return true;
-    });
+    // 4. The path, every metre of it, and the body against the solids: the mover's own check (`rules.ts` pathVerdict).
+    const pathFail = pathVerdict(a, facts, terrain, last, p);
     if (pathFail) return reject(pathFail);
 
     // A non-swimmer's paddle: so far across deep water, then only back toward the shallows.
@@ -249,7 +228,6 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     let y = p.y;
     if (p.mode === "ground" || p.mode === "wade" || p.mode === "paddle") y = restingY(a, p.mode, cell, ground, p.y);
     if (p.mode === "air") y = Math.max(y, ground - 0.05);
-    void surfaceY;
     const pose: Accepted = {x: p.x, y, z: p.z, yaw: p.yaw, pitch: p.pitch, roll: p.roll, mode: p.mode, clip: p.clip, speed: dt > 0 ? Math.min(d / dt, 25) : 0, seq: p.seq, t, received: now};
     m.window.push({at: now, d: flatD, cap});
     m.resyncUntil = 0;
