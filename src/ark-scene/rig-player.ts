@@ -62,7 +62,9 @@ import {
     type RigClip,
     type RigEntry,
     type RigIndex,
-    type RigSetIndex
+    type RigSetIndex,
+    bakedGaitRig,
+    BAKED_GAIT_CLIPS
 } from "@/ark-scene/rig-clips";
 import {gripBones} from "@/ark-scene/map/grip";
 import {finalStatus, ModelFileError, retrySeconds, worthAskingAgain} from "@/ark-scene/model-files";
@@ -1760,6 +1762,10 @@ export type RigLiveInput = {
  */
 export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInput, row: number): {code: number; gait: GaitState | null} | null {
     if (!model.loco || !locoOn() || state.weight <= 0) return null;
+    // BIG-CATS: a rig that bakes its own gaits plays them from its rows, as the shader blends them (null here): its
+    // paws are pinned in the clip. Only while another clip fades out does the layer still blend the two.
+    const ownGaits = bakedGaitRig(model.code);
+    if (ownGaits && BAKED_GAIT_CLIPS.has(state.now.name) && (!state.from || BAKED_GAIT_CLIPS.has(state.from.name))) return null;
     const now = model.clips[state.now.name];
     const from = state.from ? model.clips[state.from.name] : undefined;
     const a: ClipRows | null = now ? clipRows(now, state.now.phase) : null;
@@ -1786,6 +1792,7 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
             airStage: input.airStage ?? null,
             tail: input.tail ?? null,
             clipBake: clipBakeOf(model.code, now),
+            bakedGaits: ownGaits,
             canopy: input.canopy ?? null
         },
         a,

@@ -172,6 +172,8 @@ export type LocoInput = {
     airStage?: string | null;
     /** What the clip now bakes itself (`flight.ts` clipBakeOf: a v7 rig's flight clips), or null (v2: as before). */
     clipBake?: ClipBake | null;
+    /** BIG-CATS: the rig bakes its own gaits (`rig-clips.ts` bakedGaitRig): no legged driver, no foot planting. */
+    bakedGaits?: boolean;
     /** ARK-CANOPY: on its canopy route, what its arms hold and reach for (`brachiate.ts`), or null. */
     canopy?: LocoCanopy | null;
     /** Lane SIG-OTHER: its species' tail posture (`tail-posture.ts`) and how socially it signals now (0-1), or null: the tail's own springs alone. */
