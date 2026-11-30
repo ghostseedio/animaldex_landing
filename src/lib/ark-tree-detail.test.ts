@@ -3,11 +3,16 @@
  * level a perch's limb is on. A woodpecker drawn 50 m off was held a metre over its beech's lod2 crown, an apostlebird
  * 15 m over the forest floor beside its oak's lod2. PERF-WEB's review: the levels are sorted again only when the trees
  * held animals are in change, not whenever one moves; and above the tier's cap, the nearest the camera. The visual
- * check: only while the camera is near enough for the perch to show (`TREE_DETAIL_WITHIN`), not from the island's view.
+ * check: only while the camera is near enough for the perch to show (`TREE_DETAIL_WITHIN`), not from the island's view;
+ * and a tree is drawn at another level only when the level its distance gives it has nothing under the held animal
+ * (`perchLevelsAt`, `levelHolding`): the house-and-fields shot's lod1 tree held its animal's perch, and went to lod0.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import {holdTreeDetail, nearestTrees, releaseTreeDetail, resetTreeDetail, setTreeDetailResolver, TreeCells, TREE_DETAIL_EVERY, TREE_DETAIL_WITHIN, treeDetailMost, treeDetailTrees, treeDetailVersion, treeHoldsPoint} from "@/ark-scene/tree-detail";
+import attachData from "@/ark-scene/tree-attach.json";
+import perchData from "@/ark-scene/tree-perch-levels.json";
+import {assetAttachRows} from "@/ark-scene/tree-assets";
+import {holdTreeDetail, LEVEL_BITS, levelHolding, nearestTrees, perchLevelsAt, treeDetailHeld, releaseTreeDetail, resetTreeDetail, setTreeDetailResolver, TreeCells, TREE_DETAIL_EVERY, TREE_DETAIL_WITHIN, treeDetailMost, treeDetailTrees, treeDetailVersion, treeHoldsPoint} from "@/ark-scene/tree-detail";
 
 const beech = {x: -9.13, y: 5.46, z: -31.96, radius: 9.6, height: 22.3};
 const oak = {x: 14, y: 6, z: -12, radius: 7, height: 18};
@@ -130,4 +135,78 @@ test("above the tier's cap, the trees nearest the camera are kept", () => {
     // (The low tier's cap from the island over: the eight nearest of twenty.)
     const many = Array.from({length: 20}, (_, i) => ({x: 0, y: 0, z: 100 - i * 5, radius: 4, height: 15}));
     assert.deepEqual(nearestTrees(many, {x: 0, y: 0, z: -10}, treeDetailMost(0.3)).map((t) => t.z), [5, 10, 15, 20, 25, 30, 35, 40]);
+});
+
+test("tree-perch-levels.json is for this tree-attach.json: one entry per attach point, lod0 holding every one", () => {
+    const attach = attachData as unknown as {source: string; assets: Record<string, unknown[]>};
+    const perch = perchData as unknown as {source: string; assets: Record<string, string>};
+    assert.equal(perch.source, attach.source, "the attach points changed: run node scripts/ark-tree-perch-levels.mjs");
+    for (const [id, masks] of Object.entries(perch.assets)) {
+        assert.equal(masks.length, attach.assets[id]?.length, id);
+        assert.match(masks, /^[1357]+$/, id);
+    }
+});
+
+test("a level is kept when it holds every held perch, else the lightest finer level that does", () => {
+    // (lod1 holds it: a lod1 tree is not touched, a lod2 or a card tree goes to lod1, not lod0.)
+    const inLod1 = LEVEL_BITS.lod0 | LEVEL_BITS.lod1;
+    assert.equal(levelHolding(inLod1, "lod1"), "lod1");
+    assert.equal(levelHolding(inLod1, "lod2"), "lod1");
+    assert.equal(levelHolding(inLod1, "card"), "lod1");
+    assert.equal(levelHolding(inLod1, "lod0"), "lod0");
+    // (Only lod0 has it: lod0.)
+    assert.equal(levelHolding(LEVEL_BITS.lod0, "lod1"), "lod0");
+    assert.equal(levelHolding(LEVEL_BITS.lod0, "lod2"), "lod0");
+    // (lod0 and lod2, not lod1: lod2 keeps lod2; a card goes to lod2.)
+    const inLod2 = LEVEL_BITS.lod0 | LEVEL_BITS.lod2;
+    assert.equal(levelHolding(inLod2, "lod2"), "lod2");
+    assert.equal(levelHolding(inLod2, "card"), "lod2");
+    assert.equal(levelHolding(inLod2, "lod1"), "lod0");
+    // (Every level has it: only a card, which has no limbs, changes.)
+    assert.equal(levelHolding(7, "lod1"), "lod1");
+    assert.equal(levelHolding(7, "lod2"), "lod2");
+    assert.equal(levelHolding(7, "card"), "lod2");
+});
+
+test("a held perch's levels are those of the tree's attach point nearest it, of those within reach", () => {
+    const perch = (perchData as unknown as {assets: Record<string, string>}).assets;
+    const tested = new Set(["branch", "limb", "leaf"]);
+    let checked = 0;
+    for (const [id, masks] of Object.entries(perch)) {
+        const rows = assetAttachRows(id);
+        for (let i = 0; i < rows.length; i += 7) {
+            const row = rows[i];
+            if (!tested.has(row[0])) continue;
+            // (On the point, and 2 cm off it: the point's own levels.)
+            assert.equal(perchLevelsAt(id, rows, row[1], row[2], row[3], 1), Number(masks[i]), `${id} #${i}`);
+            assert.equal(perchLevelsAt(id, rows, row[1] + 0.02, row[2] + 0.01, row[3], 1), Number(masks[i]), `${id} #${i} beside`);
+            checked++;
+        }
+        // (Nothing within reach, or a tree the table has not got: every level, so nothing is changed for it.)
+        assert.equal(perchLevelsAt(id, rows, 1000, 1000, 1000, 1), 7);
+    }
+    assert.equal(perchLevelsAt("no-such-tree", [], 0, 0, 0, 1), 7);
+    assert.ok(checked > 200, `${checked} points`);
+    // (Bark is on every level, and is not taken for the perch beside it.)
+    const rows: Array<[string, number, number, number]> = [
+        ["bark", 0, 2, 0],
+        ["branch", 0.3, 2, 0]
+    ];
+    // (A tree whose second point is not on every level, so the answer is the branch's and not "none near".)
+    const id = Object.keys(perch).find((key) => perch[key][1] !== "7")!;
+    assert.ok(id);
+    assert.equal(perchLevelsAt(id, rows, 0, 2, 0, 1), Number(perch[id][1]));
+});
+
+test("only the holds within reach of the camera are read, with their points and trees", () => {
+    resetTreeDetail();
+    setTreeDetailResolver((x, y, z) => [beech, oak].filter((tree) => treeHoldsPoint(tree, x, y, z)));
+    holdTreeDetail({}, -5.93, 17.46, -34.23, 1);
+    holdTreeDetail({}, 300, 2, 300, 1);
+    const near = treeDetailHeld({x: -5, y: 17, z: -20});
+    assert.equal(near.length, 1);
+    assert.deepEqual(near[0].trees, [beech]);
+    assert.equal(near[0].y, 17.46);
+    assert.equal(treeDetailHeld({x: 0, y: 150, z: 120}).length, 0);
+    resetTreeDetail();
 });

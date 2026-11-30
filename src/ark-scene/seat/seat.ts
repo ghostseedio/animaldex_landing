@@ -397,7 +397,13 @@ export class SeatPass {
         s.kind = input.kind;
         // Lane SEAT (2026-11-27): one drawn near and held on a surface up in a tree: that tree drawn at the level its
         // limbs are on (`tree-detail.ts`; a woodpecker drawn 50 m off on its beech's lod2, a metre over its crown).
-        if (input.surface && input.level !== "far") holdTreeDetail(input.holder, input.matrix.elements[12], input.matrix.elements[13], input.matrix.elements[14], this.frame);
+        // (Held by where its feet are, the foot of its drawn box, not its middle: the tree's attach point nearest it is
+        // the one it is on, `perchLevelsAt`.)
+        if (input.surface && input.level !== "far") {
+            const e = input.matrix.elements;
+            const low = input.geometry.boundingBox?.min.y ?? 0;
+            holdTreeDetail(input.holder, e[12] + e[4] * low, e[13] + e[5] * low, e[14] + e[6] * low, this.frame);
+        }
         if (this.keepPoints) {
             // Development (the audit's probe, `audit-probe.ts`): the animal as drawn this frame.
             const holder = input.holder as SeatHolder & {seatDrawn?: {kind: SeatKind; level: string; m: number[]; geometry: BufferGeometry; pose: RigPose | null; height: number; length: number; surface: SeatInput["surface"]; frame: number; near: number; leaping: boolean; grips: ArrayLike<{bone: number}> | null; striding: boolean}};
