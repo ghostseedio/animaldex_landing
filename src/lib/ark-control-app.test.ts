@@ -301,7 +301,8 @@ test("stop (SIGTERM): every session ends `shutdown` through the store, and every
 test("fail closed: the server itself refuses to start without its database config (no memory fallback)", async () => {
     const run = (env: Record<string, string>) =>
         new Promise<{code: number | null; out: string}>((resolve) => {
-            const child = spawn(process.execPath, ["--import", "tsx", "ark-control/server.mts"], {cwd: process.cwd(), env: {PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env}});
+            // (NODE_ENV: the web's types make it a required part of any env; the server itself never reads it.)
+            const child = spawn(process.execPath, ["--import", "tsx", "ark-control/server.mts"], {cwd: process.cwd(), env: {PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", NODE_ENV: "test", ...env}});
             let out = "";
             child.stdout.on("data", (d) => (out += d));
             child.stderr.on("data", (d) => (out += d));
