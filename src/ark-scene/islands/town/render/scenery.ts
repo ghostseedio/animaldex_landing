@@ -15,7 +15,7 @@ import {BREAKWATER_TOP, CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_ARMS, HARBOUR_B
 import {zooSpotsOf, type ZooEnclosure, type ZooLayout} from "@/ark-scene/islands/town/areas";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
-import {buildingFrame} from "@/ark-scene/islands/town/render/buildings";
+import {buildingFrame, SURFACE} from "@/ark-scene/islands/town/render/buildings";
 import {clipStreets, keptPieces, onAnyStreet} from "@/ark-scene/islands/town/street-clip";
 import {streetSurfaces} from "@/ark-scene/islands/town/render/streets";
 import {treePits} from "@/ark-scene/islands/town/render/tree-pits";
@@ -28,7 +28,8 @@ import {cropRows, farmProp, fiveBarGate, flowerBed, hedgeAlong} from "@/ark-scen
 import {surfaceTag} from "@/ark-scene/islands/town/render/surface-tags";
 import {townFarmGates, townFarmProps, type FarmGate} from "@/ark-scene/islands/town/farm";
 import {strut, zooBarrier} from "@/ark-scene/islands/town/render/zoo-barriers";
-import {dressPaddock, zooFloor} from "@/ark-scene/islands/town/render/zoo-habitat";
+import {dressPaddock, FLOOR_LIFT, zooFloor} from "@/ark-scene/islands/town/render/zoo-habitat";
+import {keeperShed} from "@/ark-scene/islands/town/render/sheds";
 import {townFlowerBeds, zooScatter} from "@/ark-scene/islands/town/solids";
 import {townTrees} from "@/ark-scene/islands/town/trees";
 import {clearOfDoors, PATH_WIDTH, pathOpenings, townDoorWays} from "@/ark-scene/islands/town/doors";
@@ -378,10 +379,13 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
             const seg = length / n;
             const c = chunkFor(out, x, z);
             const f: Frame = {x, y: H(x, z), z, rot};
+            // ZOO-GRAPHICS: each boundary drawn in its material (`surface-detail.ts`; restored after the switch).
+            const surfaceBefore = c.solid.surface;
+            c.solid.surface = h.kind === "wall" ? SURFACE.brick : h.kind === "fence" || h.kind === "paddock_rail" || h.kind === "picket" ? SURFACE.sawn : h.kind === "railing" || h.kind === "net" ? SURFACE.steel : 0;
             switch (h.kind) {
                 case "wall":
                     c.solid.box(f, 0, -0.3, 0, 0.3, h.height + 0.3, seg + 0.02, BRICK);
-                    c.solid.box(f, 0, h.height, 0, 0.38, 0.1, seg + 0.04, COPING);
+                    c.solid.as(SURFACE.plinth, () => c.solid.box(f, 0, h.height, 0, 0.38, 0.1, seg + 0.04, COPING));
                     break;
                 case "fence":
                     c.solid.box(f, 0, 0, 0, 0.05, h.height, seg, FENCE);
@@ -406,7 +410,8 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
                     c.solid.box(f, 0, h.height * 0.6, 0, 0.04, 0.08, seg, RAIL);
                     break;
                 case "zoo_fence":
-                    c.solid.box(f, 0, -0.2, 0, 0.35, 0.8, seg + 0.02, STONE);
+                    c.solid.as(SURFACE.plinth, () => c.solid.box(f, 0, -0.2, 0, 0.35, 0.8, seg + 0.02, STONE));
+                    c.solid.surface = SURFACE.steel;
                     c.solid.box(f, 0, 0, -seg / 2, 0.12, h.height, 0.12, ZOO_GREEN);
                     for (const yy of [1.1, h.height - 0.1]) c.solid.box(f, 0, yy, 0, 0.06, 0.08, seg, ZOO_GREEN);
                     break;
@@ -415,6 +420,7 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
                     c.solid.box(f, 0, 0, -seg / 2, 0.14, h.height, 0.14, ZOO_GREEN);
                     break;
             }
+            c.solid.surface = surfaceBefore;
         }
     }
 }
@@ -646,7 +652,7 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
     // (Lane GA: the 2 m cells' own shades were the "giant pixels"; the earth and sand textures carry the variety now.)
     // p4 (townfix): the floor's surface and colour from `zooFloor` (a waterhole's bank blends into it).
     const floor = zooFloor(e.type);
-    if (floor) tagged(c.decal, floor.surface, alongZ(s.rot), () => c.decal.drape({x: s.x, y: 0, z: s.z, rot: s.rot}, s.w - 0.4, s.d - 0.4, H, 0.06, () => tone(floor.colour), 2));
+    if (floor) tagged(c.decal, floor.surface, alongZ(s.rot), () => c.decal.drape({x: s.x, y: 0, z: s.z, rot: s.rot}, s.w - 0.4, s.d - 0.4, H, FLOOR_LIFT, () => tone(floor.colour), 2));
     // The barrier on the plot's boundary, each type as a real zoo builds it (lane GC, `render/zoo-barriers.ts`): the
     // boundary stays the hard collider; houses are their own bounds (lane TB's).
     if (spec.form !== "house") zooBarrier(c, e);
@@ -690,8 +696,9 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
             const shelter = back(s.w / 2 - 4);
             const sf: Frame = {x: shelter.x, y: H(shelter.x, shelter.z), z: shelter.z, rot: s.rot};
             const sw = Math.min(6, s.w * 0.3);
-            c.solid.box(sf, 0, 0, 0, sw, 2.6, 3.0, tone(e.type === "childrens_farm" ? "#9b4b36" : "#7a6a52"));
-            c.solid.gable(sf, 0, 2.6, 0, sw, 3.0, 1.0, 0.3, tone("#4a4440"), tone("#7a6a52"));
+            // (ZOO-GRAPHICS: a boarded keeper's shed on a plinth, its door, window and sheet roof: `render/sheds.ts`.)
+            const farm = e.type === "childrens_farm";
+            keeperShed(c.solid, sf, sw, 3.0, 2.6, tone(farm ? "#9b4b36" : "#7a6a52"), tone("#55524e"), tone(farm ? "#ece4d4" : "#3f5446"), e.slot.seed);
         }
         if (e.type === "savanna_paddocks" && !dressed) {
             const m = local(s, -s.w / 4, s.d / 6);

@@ -22,6 +22,7 @@ import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {readNowOrLater} from "@/ark-scene/model-files";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import {treeShadowMaterial, windMaterial} from "@/ark-scene/asset-trees";
+import {logMaterial} from "@/ark-scene/log-material";
 import {ASSETS, ASSET_BASE} from "@/ark-scene/tree-pick";
 import {NEAR_FADE_MAX} from "@/ark-scene/near-fade";
 import {townChunkOf} from "@/ark-scene/islands/town/chunks";
@@ -223,7 +224,7 @@ export class TownAssets {
     private makeMeshes(entry: Entry, level: Level, geometry: BufferGeometry, doubleSided: boolean, id: string) {
         const capacity = Math.max(entry.instances.length, 1);
         // p4 (townfix): a log's second colour is not the trees' wind and leaf weights (read as leaves it drew green camouflage).
-        const mesh = new InstancedMesh(geometry, entry.floor ? floorMaterial(doubleSided) : this.materialFor(doubleSided, false, entry.conifer), capacity);
+        const mesh = new InstancedMesh(geometry, entry.floor ? floorMaterial(doubleSided, id) : this.materialFor(doubleSided, false, entry.conifer), capacity);
         // (The instance colours exist from the start, so the first program made for a mesh is the one it keeps.)
         mesh.setColorAt(0, WHITE);
         mesh.count = 0;
@@ -237,7 +238,7 @@ export class TownAssets {
         entry.meshes[level] = mesh;
         this.group.add(mesh);
         if (level === "lod0") {
-            const near = new InstancedMesh(geometry, entry.floor ? floorMaterial(doubleSided) : this.materialFor(doubleSided, true, entry.conifer), capacity);
+            const near = new InstancedMesh(geometry, entry.floor ? floorMaterial(doubleSided, id) : this.materialFor(doubleSided, true, entry.conifer), capacity);
             near.setColorAt(0, WHITE);
             near.count = 0;
             near.visible = false;
@@ -411,11 +412,17 @@ function frac(value: number): number {
     return value - Math.floor(value);
 }
 
-/** p4 (townfix): the forest floor's assets (the zoo's logs): their own vertex colours under the town's weather, no wind. */
-const floorCache = new Map<boolean, Material>();
-function floorMaterial(doubleSided: boolean): Material {
-    let m = floorCache.get(doubleSided);
-    if (!m) floorCache.set(doubleSided, (m = townWeather(new MeshStandardMaterial({vertexColors: true, roughness: 0.95, metalness: 0, side: doubleSided ? DoubleSide : FrontSide}), {soak: 0.3})));
+/**
+ * p4 (townfix): the forest floor's assets (the zoo's logs): their own vertex colours under the town's weather, no wind.
+ * ZOO-GRAPHICS (2026-12-01): the logs (`log-*`) in the wild island's close-up log surface (`log-material.ts`: furrowed
+ * bark with cracks and lichen, moss cushions, the split ends' fibres, as relief on the shading normal).
+ */
+const floorCache = new Map<string, Material>();
+function floorMaterial(doubleSided: boolean, id = ""): Material {
+    const log = id.startsWith("log-");
+    const key = `${log ? "log" : "floor"}:${doubleSided}`;
+    let m = floorCache.get(key);
+    if (!m) floorCache.set(key, (m = townWeather(log ? logMaterial(doubleSided) : new MeshStandardMaterial({vertexColors: true, roughness: 0.95, metalness: 0, side: doubleSided ? DoubleSide : FrontSide}), {soak: 0.3})));
     return m;
 }
 

@@ -11,6 +11,7 @@ import {townHeight} from "@/ark-scene/islands/town/ground";
 import type {FarmGate} from "@/ark-scene/islands/town/farm";
 import type {Hedge} from "@/ark-scene/islands/town/plan";
 import {at, tone, type Frame, type Geo} from "@/ark-scene/islands/town/render/kit";
+import {SURFACE} from "@/ark-scene/islands/town/render/buildings";
 
 type RGB = [number, number, number];
 const STONES: RGB[] = [tone("#8d877c"), tone("#9b958a"), tone("#7c766c"), tone("#a39b8c"), tone("#857e70")];
@@ -49,6 +50,9 @@ export function ruralEdge(h: Hedge, gates: readonly FarmGate[], chunkAt: (x: num
             const c = chunkAt(x, z);
             const g = townHeight(x, z);
             const f: Frame = {x, y: g, z, rot};
+            // ZOO-GRAPHICS: dry stone, sawn stakes and posts, steel wire (`surface-detail.ts`).
+            const surfaceBefore = c.solid.surface;
+            c.solid.surface = h.kind === "drystone" ? SURFACE.rubble : SURFACE.sawn;
             if (h.kind === "drystone") {
                 // Courses of flat stones, each a little wider at the foot (the batter), staggered along the wall.
                 const courses = 4;
@@ -66,12 +70,15 @@ export function ruralEdge(h: Hedge, gates: readonly FarmGate[], chunkAt: (x: num
                 c.net.quad(at(f, 0, 0, -seg / 2), at(f, 0, 0, seg / 2), at(f, 0, h.height, seg / 2), at(f, 0, h.height, -seg / 2), NET);
                 c.solid.box(f, 0, h.height - 0.02, 0, 0.02, 0.02, seg, NET_POST);
             } else {
+                c.solid.surface = SURFACE.sawn;
                 c.solid.box(f, 0, -0.3, -seg / 2, 0.06, h.height + 0.3, 0.06, STAKE);
+                c.solid.surface = SURFACE.steel;
                 for (const y of [0.3, h.height - 0.1]) {
                     c.solid.box(f, 0.04, y, 0, 0.012, 0.012, seg, WIRE);
                     c.solid.box(f, 0.03, y - 0.02, -seg / 2, 0.05, 0.05, 0.04, INSULATOR);
                 }
             }
+            c.solid.surface = surfaceBefore;
         }
     }
 }

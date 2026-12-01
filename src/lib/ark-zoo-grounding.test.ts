@@ -32,30 +32,34 @@ const open = launchEnclosures();
 const layout = zooLayout(open);
 const outdoor = layout.enclosures.filter((e) => !e.shared && (ZOO_TYPES[e.type].form === "paddock" || ZOO_TYPES[e.type].form === "aviary"));
 
-/** The flat, upward cover the zoo's solids draw low over its floors (patches, mud, a waterhole's bed): x0 z0 x1 z1 x2 z2 y. */
+/**
+ * The flat, upward cover the zoo draws low over its floors (patches, mud, a waterhole's bed): x0 z0 x1 z1 x2 z2 y. In its
+ * solids, and in its decals (ZOO-GRAPHICS: a patch on a textured floor is drawn in the floor's decal, blending into it).
+ */
 function drawnCover(): Float32Array[] {
     const zoo = buildZooScenery(layout);
     const out: Float32Array[] = [];
     zoo.chunks.forEach((c) => {
-        const p = c.solid.pos;
-        for (let i = 0; i < p.length; i += 9) {
-            const ux = p[i + 3] - p[i];
-            const uy = p[i + 4] - p[i + 1];
-            const uz = p[i + 5] - p[i + 2];
-            const vx = p[i + 6] - p[i];
-            const vy = p[i + 7] - p[i + 1];
-            const vz = p[i + 8] - p[i + 2];
-            const nx = uy * vz - uz * vy;
-            const ny = uz * vx - ux * vz;
-            const nz = ux * vy - uy * vx;
-            const l = Math.hypot(nx, ny, nz);
-            if (!l || ny / l < 0.97) continue;
-            const y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3;
-            const cx = (p[i] + p[i + 3] + p[i + 6]) / 3;
-            const cz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
-            // (Low over the floor: what a hoof stands on, not a log's or a deck's top.)
-            if (y - townTileHeight(cx, cz) > 0.3) continue;
-            out.push(Float32Array.of(p[i], p[i + 2], p[i + 3], p[i + 5], p[i + 6], p[i + 8], p[i + 1], p[i + 4], p[i + 7]));
+        for (const p of [c.solid.pos, c.decal.pos]) {
+            for (let i = 0; i < p.length; i += 9) {
+                const ux = p[i + 3] - p[i];
+                const uy = p[i + 4] - p[i + 1];
+                const uz = p[i + 5] - p[i + 2];
+                const vx = p[i + 6] - p[i];
+                const vy = p[i + 7] - p[i + 1];
+                const vz = p[i + 8] - p[i + 2];
+                const nx = uy * vz - uz * vy;
+                const ny = uz * vx - ux * vz;
+                const nz = ux * vy - uy * vx;
+                const l = Math.hypot(nx, ny, nz);
+                if (!l || ny / l < 0.97) continue;
+                const y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3;
+                const cx = (p[i] + p[i + 3] + p[i + 6]) / 3;
+                const cz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
+                // (Low over the floor: what a hoof stands on, not a log's or a deck's top.)
+                if (y - townTileHeight(cx, cz) > 0.3) continue;
+                out.push(Float32Array.of(p[i], p[i + 2], p[i + 3], p[i + 5], p[i + 6], p[i + 8], p[i + 1], p[i + 4], p[i + 7]));
+            }
         }
     });
     return out;
