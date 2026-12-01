@@ -1,0 +1,182 @@
+{
+ "about": "WORLD-LAYOUT v3: the falls' basalt dressing (Tripo text-to-model meshes made into the rock library's format by scripts/ark-assets/tripo_rock.py; files in public/ark/assets/v1/rocks/). Not in assets-manifest.json: nothing picks them but falls.ts basaltDressing.",
+ "assets": {
+  "basalt-columns-a": {
+   "set": "rocks",
+   "kind": "basalt-columns",
+   "variant": "a",
+   "bounds": {
+    "min": [
+     -1.83,
+     0.017,
+     -2.07
+    ],
+    "max": [
+     1.837,
+     6.0,
+     2.07
+    ]
+   },
+   "lods": [
+    {
+     "level": "lod0",
+     "file": "rocks/basalt-columns-a.lod0.glb",
+     "tris": 1200,
+     "verts": 3600,
+     "bytes": 31588,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod1",
+     "file": "rocks/basalt-columns-a.lod1.glb",
+     "tris": 320,
+     "verts": 960,
+     "bytes": 10812,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod2",
+     "file": "rocks/basalt-columns-a.lod2.glb",
+     "tris": 90,
+     "verts": 270,
+     "bytes": 4804,
+     "doubleSided": true,
+     "morph": false
+    }
+   ],
+   "attach": 0,
+   "height": 6.0,
+   "group": "rock",
+   "lod_distances": [
+    24.4,
+    52.8,
+    121.8
+   ],
+   "source": {
+    "vendor": "tripo",
+    "file": "basalt-columns-a.glb",
+    "made_by": "scripts/ark-assets/tripo_rock.py"
+   }
+  },
+  "basalt-ledge-a": {
+   "set": "rocks",
+   "kind": "basalt-ledge",
+   "variant": "a",
+   "bounds": {
+    "min": [
+     -2.387,
+     -0.033,
+     -2.718
+    ],
+    "max": [
+     2.394,
+     3.25,
+     2.711
+    ]
+   },
+   "lods": [
+    {
+     "level": "lod0",
+     "file": "rocks/basalt-ledge-a.lod0.glb",
+     "tris": 1199,
+     "verts": 3597,
+     "bytes": 32628,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod1",
+     "file": "rocks/basalt-ledge-a.lod1.glb",
+     "tris": 320,
+     "verts": 960,
+     "bytes": 10904,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod2",
+     "file": "rocks/basalt-ledge-a.lod2.glb",
+     "tris": 90,
+     "verts": 270,
+     "bytes": 4740,
+     "doubleSided": true,
+     "morph": false
+    }
+   ],
+   "attach": 0,
+   "height": 3.25,
+   "group": "rock",
+   "lod_distances": [
+    28.3,
+    60.6,
+    137.9
+   ],
+   "source": {
+    "vendor": "tripo",
+    "file": "basalt-ledge-a.glb",
+    "made_by": "scripts/ark-assets/tripo_rock.py"
+   }
+  },
+  "basalt-boulder-a": {
+   "set": "rocks",
+   "kind": "basalt-boulder",
+   "variant": "a",
+   "bounds": {
+    "min": [
+     -1.205,
+     -0.0,
+     -1.136
+    ],
+    "max": [
+     1.205,
+     2.2,
+     1.136
+    ]
+   },
+   "lods": [
+    {
+     "level": "lod0",
+     "file": "rocks/basalt-boulder-a.lod0.glb",
+     "tris": 1199,
+     "verts": 3597,
+     "bytes": 30912,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod1",
+     "file": "rocks/basalt-boulder-a.lod1.glb",
+     "tris": 320,
+     "verts": 960,
+     "bytes": 10604,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod2",
+     "file": "rocks/basalt-boulder-a.lod2.glb",
+     "tris": 90,
+     "verts": 270,
+     "bytes": 4800,
+     "doubleSided": true,
+     "morph": false
+    }
+   ],
+   "attach": 0,
+   "height": 2.2,
+   "group": "rock",
+   "lod_distances": [
+    19.2,
+    42.5,
+    100.1
+   ],
+   "source": {
+    "vendor": "tripo",
+    "file": "basalt-boulder-a.glb",
+    "made_by": "scripts/ark-assets/tripo_rock.py"
+   }
+  }
+ }
+}

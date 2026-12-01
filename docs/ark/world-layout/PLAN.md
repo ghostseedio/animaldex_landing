@@ -457,6 +457,64 @@ off, so v2 keeps drawing exactly as today until the coordinator flips it.
 6. Whether Stage 4's zoo grid waits for ZOO-FIX to land (its aviary rooms and the primate hall's limbs are drawn from
    the plot boxes this stage moves).
 
+## 4. Phase 2 progress (lane WORLD-WILD, stages 1–3)
+
+Branch `world-layout`, behind the switch: absent or `v2` is today's island, byte for byte (`ark-world-v2-identical`:
+every v2 source fingerprinted at 7bd25138, also after v2 → v3 → v2). `?wild=v3` on the page shows v3.
+
+**Stage 1, the switch** (4cbe31cd): `setArkWorld("v3")`, `arkWildWorld()` for every "bigger wild island" branch, the
+wild layout switch (`islands/wild/layout.ts`), the snapshot's `world_layout {layout, at}` (PROPOSED, not yet sent by
+the server) read by `arkWildIslandFor` (`?wild=` > the page's setting > v3 once `at` has passed > the live default).
+
+**Stage 2, the v3 generator** (4cbe31cd), measured (`scripts/ark-wild-layout-measure.mts`): 20.6 ha of land; the
+crater on the spine's middle (0 m off it, peak 97 m); falls 27.5 m; hot ground 150 m from the polar zone and 131 m
+from the drawn cold band (0 cells under 120 m); steepest temperature fall 0.046 per 10 m; ecotones rainforest/woodland
+~50 m, grassland/woodland ~61 m, desert/grassland 43 m; bands (ha) jungle 3.2, temperate ~3.4, dry forest ~1.8,
+savanna ~1.8, desert 1.4, montane 1.5, cloud forest ~1.1, tundra 0.6, polar shore 0.5, glacier 0.17, ice 0.15,
+snowfield 0.2; the validator at 0 failures (2,232 species). **Short of the plan:** the jungle is 3.2 ha, not 4.
+
+**Stage 3, part 1** (3afd4436):
+- Snow by aspect (64 m south, 48 m north) in the shader, `snow.ts`, the rocks' dusting and the bands.
+- The jungle is the whole jungle band (744 trees, 6 gaps), palms at its edges only.
+- **The kapok is procedural, not Tripo.** The Tripo test kapok (§3.3) was made into the library's format
+  (vertex-coloured, wind weights, 4 levels): its trunk and plank buttresses held at 3 k triangles, but its crown
+  (thin double leaf sheets) broke into dark shards at every budget tried (3 k / 900 / 300 and 1.5 k / 420 / 160). The
+  kapok is `trees.py` `kapok` instead (two variants): the emergent's crown on a taller trunk with 7 plank buttresses
+  and lianas, the library's own leaves, wind and attach points. v3's rainforest giants and the jungle's first
+  layer are kapoks (17 + the jungle's).
+- **PRACTICE-PEN's data**: `src/ark-scene/trunk-shapes.ts` (`TRUNK_SHAPES`, `placedTrunkShapes`): each kapok's
+  trunk radius and buttress fins as boxes (`trunk-shapes/<id>.json`, measured by `scripts/ark-assets/trunk_shape.py`);
+  every other library tree, the manifest's trunk radius.
+
+**Stage 3, part 2** (this commit):
+- **The basalt dressing round the falls** (ruling 4): three Tripo text-to-model rocks (basalt columns 6 m, a ledge
+  block, a boulder) made into the rock library's format by `scripts/ark-assets/tripo_rock.py` (one flat colour per
+  triangle, 1,200 / 320 / 90 triangles, meshopt-packed; `public/ark/assets/v1/rocks/basalt-*`, their bounds in
+  `islands/wild/basalt-assets.json`, not in the shared manifest). `falls.ts` `basaltDressing()` stands column stacks
+  at the cliff's foot west of the curtain, a short stack on each shoulder, a ledge block at the pool's west back
+  corner and boulders on the south rim. Each piece stands on level ground (≤ 1.5 m within its footprint), its foot at
+  the lowest ground under it. The east side is a slope straight up from the pool, so it gets only its shoulder stack.
+  Colliders: `basaltBlocks()` → `collide/colliders.ts` (`rock:basalt:n`). Stills `stills/v3s3-falls-basalt*.jpg`
+  (before: `stills/v3-wild-falls-close.jpg`). The light-grey library rocks stuck on the east face are older and are
+  in v2 too.
+- **The floor on v3 is thinned to 0.65** (`floor-assets.ts` `V3_FLOOR_SHARE`): v3's floor items were 18,403 against
+  v2's 7,076. (Decor 3,663 / 2,214, fill 467 / 190, jungle 757 / 103.)
+- Tripo in this lane: 3 × $0.20 = $0.60 of phase 2's $10 (the lane's total $1.80 with phase 1's tests);
+  `pets/bakeoff/spend.log` and `bakeoff/VENDORS.md`.
+
+- **The town's origin on v3** (agreed with WORLD-TOWN, 2026-12-02): the two terrain squares at most touch, because
+  where they overlap the wild island's deep water is drawn over the town's shelf. So the distance is the farther of
+  reach + 250 m + reach and the squares' touching distance (`islands/index.ts` `squaresTouchAt`; test
+  `ark-islands-squares-v3`). With WORLD-TOWN's 369.6 m town: 743 m, (686.4, −284.3), a 283.25 m strait. With the 12-chunk
+  town on this branch it is still (655.7, −271.6). v1 and v2 are unchanged. Stage 5's voyage data takes the final origin.
+- Gate (phone, dev build, real snapshot, 60 s; v2 against v3 in the same run): see the lane's report. The Mac was at
+  load 44 in the second run, so only the same-run deltas count: heap v3 − v2 +116 MB on low (673 against 557 MB),
+  +277 MB on medium; GPU +14 MB; prebuild worker 2.1–2.5× longer (about 12 s against 5 s). **v3 is over the low
+  tier's 370 MB heap budget** (v2 is too, under this load).
+
+Still open in stage 3: the tundra floor, krummholz, dry-forest and desert planting by band, and the far cards that
+read as green strips from straight above (in v2 too: `stills/wild-top.jpg`).
+
 ## Files here
 
 - `maps/town-now-problems.jpg`, `maps/wild-now-biomes-problems.jpg`, `maps/wild-now-plan.jpg` (the plan picture, 1 px =

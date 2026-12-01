@@ -44,7 +44,7 @@ export const WILD_REACH = 90.25;
 export const TOWN_REACH = 210.25;
 const WILD_HALF = 132;
 // p4 (safari): 12 chunks of 52.8 m (was 9, 237.6), for the safari park north-west of the zoo (`town/safari.ts`).
-const TOWN_HALF_M = 316.8;
+export const TOWN_HALF_M = 316.8;
 
 /**
  * The wild island's land toward the town in the world in use (P6, docs/ark/wild-island.md §6): today's `WILD_REACH`, or
@@ -55,9 +55,18 @@ export function wildReachNow(): number {
     return arkWildWorld() ? wildReachToward(ARCHIPELAGO_TOWN_ANGLE) : WILD_REACH;
 }
 
+/** The distance along the strait's angle at which two axis-aligned squares (halves a, b) only touch. */
+export function squaresTouchAt(a: number, b: number): number {
+    return (a + b) / Math.max(Math.abs(Math.cos(ARCHIPELAGO_TOWN_ANGLE)), Math.abs(Math.sin(ARCHIPELAGO_TOWN_ANGLE)));
+}
+
 /** The town's local origin in the world frame (the wild island's): reach + strait + reach along the angle. */
 export function townWorldOrigin(wildReach = wildReachNow(), townReach = TOWN_REACH, strait = ARCHIPELAGO_STRAIT): {x: number; z: number} {
-    const distance = wildReach + strait + townReach;
+    let distance = wildReach + strait + townReach;
+    // WORLD-LAYOUT v3 (agreed with WORLD-TOWN, 2026-12-02): the two terrain squares at most touch. Where they overlap,
+    // the wild island's deep water is drawn over the town's shelf. The town moves out until they only touch: on v3
+    // wild + the v3 town (369.6 m) that is 743 m, (686.4, −284.3), and the strait is 283.25 m. v1 and v2 do not move.
+    if (arkWorld() === "v3") distance = Math.max(distance, Math.ceil(squaresTouchAt(WILD_ISLAND.half, TOWN_HALF_M)));
     return {x: Math.round(Math.cos(ARCHIPELAGO_TOWN_ANGLE) * distance * 10) / 10, z: Math.round(Math.sin(ARCHIPELAGO_TOWN_ANGLE) * distance * 10) / 10};
 }
 

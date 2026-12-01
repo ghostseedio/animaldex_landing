@@ -26,7 +26,11 @@ import {fbm, smoothstep} from "@/ark-scene/world";
 import {wildHeight as exactHeight} from "@/ark-scene/islands/wild/ground";
 import {WILD_HALF, WILD_SEGMENT} from "@/ark-scene/islands/wild/frame";
 import {OUTLET, PLUNGE_POOL, PLUNGE_SPILL, VOLCANO_SHIFT_V3} from "@/ark-scene/islands/wild/crater";
-import {onWildLayout} from "@/ark-scene/islands/wild/layout";
+import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
+import basaltAssets from "@/ark-scene/islands/wild/basalt-assets.json";
+
+/** The basalt pieces' bounds (metres, foot at y = 0): scripts/ark-assets/tripo_rock.py's entries. */
+const BASALT_BOUNDS = Object.fromEntries(Object.entries((basaltAssets as unknown as {assets: Record<string, {bounds: {min: number[]; max: number[]}}>}).assets).map(([id, a]) => [id, a.bounds]));
 
 /**
  * WORLD-LAYOUT v3: the falls move with the volcano (`crater.ts` VOLCANO_SHIFT_V3), whole: every line below is drawn
@@ -444,6 +448,99 @@ export function fallsBlocks(): Array<{x0: number; x1: number; z0: number; z1: nu
     }
     return out;
 }
+
+// MARK: - The basalt dressing (WORLD-LAYOUT v3, coordinator ruling 4: "the waterfall must look great: procedural basalt
+// plus Tripo rock dressing round it")
+
+/** A piece of the falls' basalt dressing (Tripo meshes in the rock library, `public/ark/assets/v1/rocks/basalt-*`). */
+export type BasaltPiece = {asset: "basalt-columns-a" | "basalt-ledge-a" | "basalt-boulder-a"; x: number; y: number; z: number; yaw: number; scale: number};
+
+/**
+ * Where the dressing stands on v3 (none on v2): column stacks along the cliff's foot either side of the curtain and
+ * framing the lip, ledge blocks at the pool's back corners, boulders round its south rim and down the spill. Each piece
+ * keeps out of the pool and off the water's path (`inPool`, the curtain's width), its foot a little in the ground.
+ */
+export function basaltDressing(): BasaltPiece[] {
+    if (!wildV3()) return [];
+    const out: BasaltPiece[] = [];
+    const clearOfCurtain = CURTAIN_BOTTOM * 0.5 + 2.5;
+    // Column stacks at the face's foot, out from the curtain: the first level spot south of the face (the face's line is
+    // a horseshoe and the ground under it a slope, so its foot is found, not assumed).
+    for (const side of [-1, 1]) {
+        for (const [k, at] of [[0, clearOfCurtain + 1.5], [1, clearOfCurtain + 6.5]] as const) {
+            const u = side * at;
+            const x = FALLS_X + u;
+            const z = levelSpot(x, faceLine(u) + 1.5, faceLine(u) + 16, POOL.level + 4, 1.8);
+            if (z === null || inPool(x, z, 1.2)) continue;
+            out.push({asset: "basalt-columns-a", x, y: lowAround(x, z, 1.8) - 0.4, z, yaw: hash1(k + side * 11 + 510) * 6.28, scale: 0.8 + 0.5 * hash1(k + side * 13 + 520)});
+        }
+        // Framing the lip: a short stack on each shoulder, on the ground behind the face's top.
+        const u = side * (CURTAIN_TOP * 0.5 + 2.8);
+        const x = FALLS_X + u;
+        const top = shoulderAt(u);
+        const z = levelSpot(x, faceLine(u) - 3, faceLine(u) - 14, top + 3, 1.2, top - 1.5);
+        if (z !== null) out.push({asset: "basalt-columns-a", x, y: lowAround(x, z, 1.2) - 0.5, z, yaw: hash1(side + 530) * 6.28, scale: 0.55 + 0.15 * hash1(side + 540)});
+        // A ledge block at each back corner of the pool.
+        const lx = POOL.x + side * (POOL.rx + 1.8);
+        const lz = levelSpot(lx, POOL.z - POOL.rz * 0.35, POOL.z + POOL.rz, POOL.level + 2.5, 2);
+        if (lz !== null) out.push({asset: "basalt-ledge-a", x: lx, y: lowAround(lx, lz, 2) - 0.3, z: lz, yaw: hash1(side + 550) * 6.28, scale: 0.9 + 0.3 * hash1(side + 560)});
+    }
+    // Boulders round the pool's south rim, outside the rim stones, where the ground is level enough to hold one (the
+    // apron's edge falls into the gorge: a boulder there would hang over the drop).
+    for (let k = 0; k < 7; k++) {
+        const a = Math.PI * (0.12 + 0.76 * (k / 6)) + 0.2 * (hash1(k + 570) - 0.5);
+        const scale = 0.7 + 0.6 * hash1(k + 610);
+        for (const reach of [2.2, 1.4, 3.2]) {
+            const x = POOL.x + Math.cos(a) * (POOL.rx + reach + 0.8 * hash1(k + 580));
+            const z = POOL.z + Math.sin(a) * (POOL.rz + reach + 0.8 * hash1(k + 590));
+            if (inPool(x, z, 0.9) || Math.hypot(x - OUTFLOW[0].x, z - OUTFLOW[0].z) < 2.5) continue;
+            if (spread(x, z, 1.1 * scale) > 1.2) continue;
+            out.push({asset: "basalt-boulder-a", x, y: lowAround(x, z, 1.1 * scale) - 0.2, z, yaw: hash1(k + 600) * 6.28, scale});
+            break;
+        }
+    }
+    return out;
+}
+
+/** The ground's lowest point within r of (x, z) (a piece's foot sits there, so no edge of it hangs in the air). */
+function lowAround(x: number, z: number, r: number): number {
+    let low = wildHeight(x, z);
+    for (let a = 0; a < 6.28; a += 0.785) low = Math.min(low, wildHeight(x + r * Math.cos(a), z + r * Math.sin(a)));
+    return low;
+}
+
+/** How far the ground rises and falls within r of (x, z) (m). */
+function spread(x: number, z: number, r: number): number {
+    let low = wildHeight(x, z);
+    let high = low;
+    for (let a = 0; a < 6.28; a += 0.785) {
+        const h = wildHeight(x + r * Math.cos(a), z + r * Math.sin(a));
+        low = Math.min(low, h);
+        high = Math.max(high, h);
+    }
+    return high - low;
+}
+
+/** The first z from z0 toward z1 (0.5 m steps) where the ground is level within r (≤ 1.5 m) and between floor and ceiling; else null. */
+function levelSpot(x: number, z0: number, z1: number, ceiling: number, r: number, floor = -Infinity): number | null {
+    const step = z1 > z0 ? 0.5 : -0.5;
+    for (let z = z0; step > 0 ? z <= z1 : z >= z1; z += step) {
+        const h = wildHeight(x, z);
+        if (h <= ceiling && h >= floor && spread(x, z, r) <= 1.5) return z;
+    }
+    return null;
+}
+
+/** The dressing's solid boxes for the colliders (`collide/colliders.ts`): each piece's bounds as placed, upright. */
+export function basaltBlocks(): Array<{x0: number; x1: number; z0: number; z1: number; y0: number; y1: number}> {
+    return basaltDressing().map((p) => {
+        const b = BASALT_BOUNDS[p.asset];
+        // (Turned about y: the box round the turned footprint, a little inside the rock's ragged edge.)
+        const r = Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[2]), Math.abs(b.max[2])) * p.scale * 0.8;
+        return {x0: p.x - r, x1: p.x + r, z0: p.z - r, z1: p.z + r, y0: p.y, y1: p.y + b.max[1] * p.scale};
+    });
+}
+
 
 // MARK: - The layouts (WORLD-LAYOUT v3)
 

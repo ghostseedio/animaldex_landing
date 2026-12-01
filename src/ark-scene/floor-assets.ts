@@ -20,6 +20,7 @@ import {treeBody, type TreeBody} from "@/ark-scene/tree-spacing";
 import {arkWildWorld, onArkWorld, sampleGround, seeded, smoothstep, TERRAIN_HALF, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 import {wildFloorPlants} from "@/ark-scene/islands/wild/decor-v2";
 import type {ArkZone} from "@/ark-scene/types";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 
 type FloorInfo = {kind: string; bounds: {min: [number, number, number]; max: [number, number, number]}; lod_distances: [number, number, number]; lods: Array<{level: "lod0" | "lod1" | "lod2"; file: string; tris: number; doubleSided: boolean}>};
 const ASSETS = (manifest as unknown as {assets: Record<string, FloorInfo & {set?: string}>}).assets;
@@ -35,6 +36,8 @@ const TREE_KINDS = new Set(["broadleaf", "rainforest", "conifer", "acacia", "pal
 
 /** Per m² of forest floor (at full forest weight). */
 const DENSITY = {litter: 1 / 10, twigs: 1 / 18, cones: 1 / 22, log: 1 / 55};
+/** WORLD-LAYOUT v3: the floor's share of v2's density (v3's woods are far bigger than its land's growth). */
+const V3_FLOOR_SHARE = 0.65;
 
 function has(id: string): boolean {
     return Boolean(ASSETS[id]);
@@ -129,7 +132,9 @@ export function floorPlacements(): FloorPlacement[] {
             if (forest < 0.35 || centre.height < 0.6 || centre.height > 20 || centre.land < 0.95) continue;
             const zone = zoneAt(centre);
             const random = seeded(((cx * 48271) ^ (cz * 69621) ^ 0x7f10) >>> 0);
-            const area = CELL * CELL * smoothstep(0.35, 0.8, forest);
+            // (WORLD-LAYOUT v3: its woods are 2.6 times v2's floor for 1.75 times the land; thinned to v2's share a
+            // hectare of land, the phone's heap budget, PLAN §3.5.)
+            const area = CELL * CELL * smoothstep(0.35, 0.8, forest) * (wildV3() ? V3_FLOOR_SHARE : 1);
             const conifers = zone === "woodland" || zone === "mountains";
             const kinds: Array<{ids: string[] | null; per: number; clear: number; log?: boolean}> = [
                 // null: chosen per patch by the tree over it.
