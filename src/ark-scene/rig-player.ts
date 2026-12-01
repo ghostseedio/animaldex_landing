@@ -867,7 +867,9 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
     }
     // Lane ark-sleep: a primate sleeps sitting hunched, posed from its skeleton (`locomotion/sit-sleep-pose.ts`), not
     // the rig's own crouch on all fours. (`__arkPosedSit = false`: the rig's own, to compare.)
-    if (plan === "primate" && (globalThis as {__arkPosedSit?: boolean}).__arkPosedSit !== false && !(gateOn && POSED_SIT_HELD.has(slug))) {
+    // (PRIMATES, 2026-12-01: a rig that bakes its own brachiation, the siamang's from `pets/gibbon.py`, bakes its own
+    // sitting sleep too, upright with its knees to its chest and its arms round them, and keeps it.)
+    if (plan === "primate" && !bakesOwnSit(clips) && (globalThis as {__arkPosedSit?: boolean}).__arkPosedSit !== false && !(gateOn && POSED_SIT_HELD.has(slug))) {
         const sitIndex = gateOn ? geometry.getIndex() : null;
         const posed = position && joints && weights ? posedSitRows(rig, {positions: position.array, joints: joints.array, weights: weights.array}, rowsData, bones, DataUtils.toHalfFloat, sitIndex ? sitIndex.array : null) : null;
         sit = posed?.check ?? null;
@@ -951,6 +953,10 @@ export const POSED_LIE_HELD: ReadonlySet<string> = new Set(["addax", "walia-ibex
  * (PETS-RIG lean stage 5: the European rabbit's baked loaf too, looked at in Blender close-ups; the gate stood it.)
  */
 export const OWN_LIE_BY_EYE: ReadonlySet<string> = new Set(["domestic-rabbit", "eastern-cottontail", "european-rabbit", "black-tailed-prairie-dog", "plantain-squirrel"]);
+/** PRIMATES: whether a primate's rig bakes its own sit and sleep (with its own brachiation: `pets/gibbon.py`). */
+export function bakesOwnSit(clips: Readonly<Record<string, unknown>>): boolean {
+    return Boolean(clips.brachiate && clips.sleep && clips.sit);
+}
 /**
  * ARK-POSE (coordinator, batch 14d): primates whose posed sit is held; they sleep in the rig's own crouch until the
  * model is made again (`docs/ark/remake-list.json`). The toque macaque's model was made looking back over its right
