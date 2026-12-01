@@ -59,6 +59,15 @@ const RAMP = Number(args.get("ramp") ?? 25);
 const LOSS = Number(args.get("loss") ?? 0);
 const JITTER_MS = Number(args.get("jitter") ?? 0);
 const SMOOTH = Number(args.get("smooth") ?? 0);
+/**
+ * `--tickets <json file>`: a production-mode server (no /dev/ticket): controller i redeems the i-th ticket, minted by the
+ * database's own `voyage_control_ticket_v1` for that animal's owner: [{ticket, animalId, slug, zone}] (lane PC-HOSTING).
+ */
+const TICKETS = args.get("tickets") ? (JSON.parse(readFileSync(args.get("tickets") as string, "utf8")) as Array<{ticket: string; animalId: string; slug: string; zone: ArkZone}>) : null;
+/** Each controller's last pose sent before its release (the rest its session's end should keep), by animal id. */
+const lastSent: Record<string, {x: number; z: number; y: number; yaw: number; mode: string; sinceCorrectionMs?: number}> = {};
+/** When each controller was last corrected (a pose sent inside the server's resync window after it is dropped, not kept). */
+const lastCorrection: Record<string, number> = {};
 const ISLAND = "wild" as const;
 const OVERHEAD = 66;
 
@@ -125,13 +134,19 @@ function startFor(i: number, zone: ArkZone): StartPose {
 }
 
 async function controller(i: number, c: Counter, stopAt: number): Promise<void> {
-    const species = SPECIES[i % SPECIES.length];
+    const given = TICKETS ? TICKETS[i] : null;
+    if (TICKETS && !given) {
+        c.denied["ticket:none_left"] = (c.denied["ticket:none_left"] ?? 0) + 1;
+        return;
+    }
+    const species = given ? {slug: given.slug, zone: given.zone} : SPECIES[i % SPECIES.length];
     const a = abilitiesOf(species.slug);
-    const facts = {id: uuid(1, i), slug: species.slug, zone: species.zone, area: null, enclosure: null};
+    const facts = {id: given ? given.animalId : uuid(1, i), slug: species.slug, zone: species.zone, area: null, enclosure: null};
     const start = startFor(i, species.zone);
     const user = uuid(2, i);
-    const res = await fetch(`${HTTP_BASE}/dev/ticket?animal=${facts.id}&user=${user}&slug=${species.slug}&zone=${species.zone}&island=${ISLAND}`);
-    const ticket = (await res.json()) as {ok: boolean; ticket?: string; reason?: string};
+    const ticket: {ok: boolean; ticket?: string; reason?: string} = given
+        ? {ok: true, ticket: given.ticket}
+        : ((await (await fetch(`${HTTP_BASE}/dev/ticket?animal=${facts.id}&user=${user}&slug=${species.slug}&zone=${species.zone}&island=${ISLAND}`)).json()) as {ok: boolean; ticket?: string; reason?: string});
     if (!ticket.ok || !ticket.ticket) {
         c.denied[`ticket:${ticket.reason}`] = (c.denied[`ticket:${ticket.reason}`] ?? 0) + 1;
         return;
@@ -172,6 +187,7 @@ async function controller(i: number, c: Counter, stopAt: number): Promise<void> 
                             if (timer) clearInterval(timer);
                             timer = null;
                             ws.send(JSON.stringify({t: "release"}));
+                            if (lastSent[facts.id]) lastSent[facts.id].sinceCorrectionMs = lastCorrection[facts.id] ? Date.now() - lastCorrection[facts.id] : -1;
                             setTimeout(() => ws.close(), 300);
                             return;
                         }
@@ -182,6 +198,7 @@ async function controller(i: number, c: Counter, stopAt: number): Promise<void> 
                         lastStep = Date.now();
                         seq = (seq + 1) & 0xffff;
                         ws.send(encodePose({...state, seq, t: Date.now() - epochBase, flags: 0}, unit));
+                        lastSent[facts.id] = {x: state.x, z: state.z, y: state.y, yaw: state.yaw, mode: state.mode};
                         if (seq % 100 === 0) ws.send(encodePing(Date.now() - epochBase));
                     }, 100);
                 } else if (m.t === "control-denied") {
@@ -196,6 +213,7 @@ async function controller(i: number, c: Counter, stopAt: number): Promise<void> 
                 c.entities += d.snapshot.entities.length;
             } else if (d?.type === "correction" && state) {
                 c.corrections++;
+                lastCorrection[facts.id] = Date.now();
                 const k = d.correction;
                 state = {...state, x: k.x, y: k.y, z: k.z, yaw: k.yaw, mode: k.mode, speed: 0};
             }
@@ -449,7 +467,7 @@ async function main(): Promise<void> {
         screen: SMOOTH ? {watchers: Math.min(SMOOTH, WATCHERS), loss: LOSS, jitter_ms: JITTER_MS, frames: screen.frames, held_frames: screen.held, eased_jumps: screen.eased, max_frame_step_m: round(screen.maxStepM, 3), max_step_over_own_speed: round(screen.maxStepOverSpeed, 2), jumps_on_screen: screen.jumps, frame_timer_late_over_50ms: screen.lateFrames} : null
     };
     console.log(JSON.stringify(report, null, 2));
-    if (OUT) writeFileSync(OUT, JSON.stringify({report, samples, warmS: warm / 1000}, null, 1));
+    if (OUT) writeFileSync(OUT, JSON.stringify({report, samples, warmS: warm / 1000, lastSent}, null, 1));
 }
 
 main().then(
