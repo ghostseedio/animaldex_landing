@@ -40,7 +40,11 @@ import type {ColliderSet} from "@/ark-scene/collide/colliders";
 import {aquariumHall} from "@/ark-scene/islands/town/aquarium-hall";
 import {townPlan} from "@/ark-scene/islands/town/plan";
 import {townWetlandOf} from "@/ark-scene/islands/town/wetland";
-import {raisedPool, raisedPoolDistance, RAISED_POOL_WATER} from "@/ark-scene/islands/town/raised-pool";
+import {raisedPool, raisedPoolDistance, raisedPoolLevel} from "@/ark-scene/islands/town/raised-pool";
+import {isPenguinPool, penguinLandClear} from "@/ark-scene/islands/town/penguin-pool";
+
+/** ZOO-PENGUINS: the share (%) of the penguin exhibit's swimmers placed ashore. */
+export const PENGUINS_ASHORE = 45;
 import {gardenRoomOf, homeIndoors, roomCell, towerApartments, type IndoorPlace, type OutdoorPet} from "@/ark-scene/islands/town/home-rooms";
 
 /** The town's facts about a placed animal: its area, the spot's kind, the home, farm or enclosure, and its bounds. */
@@ -409,7 +413,11 @@ export function placeTownAnimals(given: readonly ArkAnimal[], openAs?: readonly 
             const dome = host?.slot.annex === "dome";
             const domeZone = dome ? (domeZoneOf(slug) === "lagoon" && DOME_FLOATERS.has(behaviourProfile(slug).water ?? "") ? "pool" : domeZoneOf(slug) ?? "floor") : null;
             const zoned = domeZone ? inner.filter((s) => domeZoneAt(s.x, s.z) === domeZone) : [];
-            const list = zoned.length ? zoned : inner.filter((s) => (swims && host?.pool && !dome ? s.where === "pool" : s.where !== "pool" || !host?.pool));
+            // ZOO-PENGUINS: in the penguin exhibit, a share of its swimmers ashore (on its beach, at its burrows and nest boxes,
+            // on its nesting ground: `penguin-pool.ts`), the rest on the water; elsewhere a swimmer with a pool is on it. (The
+            // penguins only: a seal's or sea lion's long body has no room among the nesting ground's rocks and burrows.)
+            const ashore = swims && host !== null && isPenguinPool(host) && slug.includes("penguin") && (own >>> 5) % 100 < PENGUINS_ASHORE;
+            const list = zoned.length ? zoned : inner.filter((s) => (swims && host?.pool && !dome && !ashore ? s.where === "pool" : s.where !== "pool" || !host?.pool));
             spot = pick(list.length ? list : inner, animal.id, (s, i) => `${s.where}${i}`);
             // (Its step off the spot never depends on who leads: a leader leaving moves nobody.)
             rank = 1 + ((own >>> 7) % 4);
@@ -466,6 +474,9 @@ export function placeTownAnimals(given: readonly ArkAnimal[], openAs?: readonly 
         // gfx (PLACE): inside its pen, its body clear of the rails (then clear of any building again, the pen's inside).
         if (info.pen) at = inPen(info.pen, info.penMargin ?? 0, at.x, at.z, length);
         else if (info.enclosureMargin !== undefined && info.enclosure) at = keepInside(maskBox(info.enclosure.mask), at.x, at.z, info.enclosureMargin);
+        // ZOO-PENGUINS: ashore in the penguin exhibit, its step off its spot kept only where it is clear of the rockwork, the
+        // burrows, nest boxes and posts (the spot itself is: `penguin-pool.ts`), else on its spot.
+        if (!held && base.where !== "pool" && info.enclosure && isPenguinPool(info.enclosure) && !penguinLandClear(info.enclosure, at.x, at.z, 0.2)) at = {x: base.x, z: base.z};
         // p3 (solid): a walker's body out of its enclosure's raised pool and its rim (its swimmers are on the water).
         if (!held && base.where !== "pool" && info.enclosure) at = offRaisedPool(info.enclosure, at, drawnLength(animal, length), bound);
         // (And a swimmer's step off its pool spot kept on the pool's water, never on the ground beside it at the water's height.)
@@ -487,7 +498,7 @@ export function placeTownAnimals(given: readonly ArkAnimal[], openAs?: readonly 
             const kept = domeKeep(at.x, at.z, 0, 0, Math.min(length * 0.5, 2));
             at = base.where === "pool" ? intoLagoon(kept.x, kept.z) : {x: kept.x, z: kept.z};
         }
-        const pool = base.where === "pool" && info.enclosure?.pool ? (inDomeHost ? safariWaterLevel(DOME_LAGOON) : Math.max(...info.enclosure.pool.map((q) => townHeight(q.x, q.z))) + RAISED_POOL_WATER) : null;
+        const pool = base.where === "pool" && info.enclosure?.pool ? (inDomeHost ? safariWaterLevel(DOME_LAGOON) : raisedPoolLevel(info.enclosure)!) : null;
         const placement: Placement = {x: at.x, z: at.z, ground: pool ?? base.y, yaw: held ? held.yaw : yaw, water: false, sea: false};
         fresh.push({animal, memoKey, placement, info, rank, length});
         void WATER_WHERE;
@@ -726,7 +737,7 @@ function drawnLength(animal: ArkAnimal, length: number): number {
  * p3 (solid): a walker's place out of its enclosure's raised pool (`raised-pool.ts`): its body clear of the rim's outside,
  * the nearest such point inside its bound (`clearWithin`'s rings); unmoved where it is clear, or where there is no pool.
  */
-function offRaisedPool(enclosure: Pick<ZooEnclosure, "id" | "pool" | "slot">, at: {x: number; z: number}, drawn: number, bound: Poly | null): {x: number; z: number} {
+function offRaisedPool(enclosure: Pick<ZooEnclosure, "id" | "pool" | "slot" | "type">, at: {x: number; z: number}, drawn: number, bound: Poly | null): {x: number; z: number} {
     const pool = raisedPool(enclosure);
     const radius = bodyClear(drawn);
     if (!pool || raisedPoolDistance(pool, at.x, at.z) >= radius) return at;

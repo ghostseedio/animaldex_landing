@@ -223,7 +223,8 @@ const TOWN_DIGESTS = {
     // (Pass 2, lane LAND: the millpond's bank meets its water, its wetland spots and stones, pond life at the wetland; the
     // downtown headland: its streets, three towers, the plaza, billboards.)
     // (p4 (safari): the safari areas' spots, the car park's bays.)
-    areas: "c1563b1532eb2469",
+    // (ZOO-PENGUINS: the penguin exhibit's pool box and its land and water spots, `penguin-pool.ts`.)
+    areas: "d4ced5a159e75efb",
     // (Lane GA: the ground's surface weights.)
     // (p4 (safari): the 12 × 12 grid, the safari's savanna, desert, mud, ditches and waterholes, the deeper strait.)
     // (p5 (zoospace): the dome's lobe of land west of the zoo, its lagoon cut into the ground.)
@@ -257,7 +258,8 @@ const TOWN_DIGESTS = {
     // (SIG4: the solids' ground-cover patches and grass tufts recorded as open sheets for the seat pass, `Geo.sheets`; nothing drawn changed.)
     // (ZOO-GRAPHICS: the barriers' materials as surface kinds in their colours, post caps, the glazing shoe, the copings'
     // crowns, the bears' sculpted rockwork.)
-    zoo: "eb21086e7be6bdb6",
+    // (ZOO-PENGUINS: the penguin exhibit's sunk pool, rockwork, beach and enrichment, `penguin-pool.ts`; its stone wall with piers.)
+    zoo: "250c9a76608c593e",
     // (p4 (zoolive): outdoor zoo residents' spots keep their whole body clear of the fence, `enclosureMargin`.)
     // (p4 (safari): the herbivores, big cats, hyenas and crocodilians moved to the safari by the rule, `town/safari.ts`.)
     // (Pass 5 rural lane: pass 4 merged into the safari; these recomputed on that merge. Then p5 (rural): the countryside
@@ -274,7 +276,8 @@ const TOWN_DIGESTS = {
     // kept on its pool, `raised-pool.ts`.)
     // (Lane SEAT: a raised pool's swimmer kept inside its rim's inner faces by half its drawn length, not its middle alone,
     // `placement.ts` raisedPoolWater: the sea lion's two metres across the seal pool's rim.)
-    places: "36ee5221324f166b"
+    // (ZOO-PENGUINS: a share of the penguins ashore on the exhibit's land spots, the seals on its water, `penguin-pool.ts`.)
+    places: "e5f83425edfc81e2"
 };
 
 test("the town's prebuild on the fixture: the same plan, areas, ground, scenery, buildings, zoo and places as before", async () => {

@@ -12,11 +12,14 @@
 import {BatchedMesh, BufferAttribute, BufferGeometry, Color, Material, Matrix4, Quaternion, Vector3} from "three";
 import {cachedRock, ROCK_VARIANTS} from "@/ark-scene/rock-shapes";
 import {TOWN_GROUND} from "@/ark-scene/islands/town/render/surface-detail";
+import {ZOO_HOLES_GLSL, ZOO_POOL_ROCK_GLSL, ZOO_POOLS} from "@/ark-scene/islands/town/render/zoo-pools";
 
 /** x, y, z, sx, sy, sz, turn, r, g, b, variant, detail: one boulder as `kit.ts` rock takes it (its base at y). */
 export const ROCK_STRIDE = 12;
 /** p4 (townfix): added to a boulder's detail, the crag's shape instead (the big rockwork, `kit.ts` rock). */
 export const CRAG = 4;
+/** ZOO-PENGUINS: this detail, the wild island's bedded slab instead (a low stepped shelf: the penguin pool's ledges). */
+export const SLAB = 7;
 
 const shapes = new Map<number, BufferGeometry>();
 
@@ -33,7 +36,7 @@ export function rockShape(variant: number, detail = 2): BufferGeometry {
     // p4 (townfix): a detail past `CRAG` is the wild island's bedded crag (stepped strata, split by joints) at its detail
     // less CRAG: the zoo's big rockwork (`kit.ts` rock), no longer a smooth boulder blown up to a kopje.
     // (The crag at detail 1 whatever the boulder's: 320 faces, a habitat boulder's own count; its detail 2 is 1,280.)
-    const m = detail >= CRAG ? cachedRock("crag", v, 1, true) : cachedRock("boulder", v, detail, true);
+    const m = detail === SLAB ? cachedRock("slab", v % ROCK_VARIANTS.slab, 1, true) : detail >= CRAG ? cachedRock("crag", v, 1, true) : cachedRock("boulder", v, detail, true);
     const [x0, , z0] = m.bounds.min;
     const [x1, y1, z1] = m.bounds.max;
     const kx = 2 / (x1 - x0);
@@ -155,6 +158,9 @@ export function strataRock<M extends Material>(material: M): M {
     const defaultKey = previousKey === Material.prototype.customProgramCacheKey;
     material.onBeforeCompile = (shader, renderer) => {
         previous.call(material, shader, renderer);
+        // ZOO-PENGUINS: the penguin pool's waterline and guano (`render/penguin-pool.ts`).
+        Object.assign(shader.uniforms, ZOO_POOLS);
+        shader.fragmentShader = shader.fragmentShader.replace("void main() {", `${ZOO_HOLES_GLSL}\nuniform float zooPoolLevel;\nvoid main() {`);
         Object.assign(shader.uniforms, {rkGround: TOWN_GROUND.map, rkGroundRect: TOWN_GROUND.rect, rkGroundOrigin: TOWN_GROUND.origin, rkDetailOn: TOWN_GROUND.detail});
         shader.fragmentShader = shader.fragmentShader
             .replace(
@@ -256,6 +262,7 @@ float rkAbove(vec3 w) {
     rkWet = foot * 0.6;
     rkRelief = (rkNoise3(sw * 3.1) * 0.035 + rkNoise3(sw * 9.0) * 0.006 + fine * 0.003 - pits * 0.003 - crack * 0.008) * near;
     diffuseColor.rgb = stone;
+    ${ZOO_POOL_ROCK_GLSL}
 }`
             )
             .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.5, rkWet);")
@@ -273,7 +280,7 @@ float rkAbove(vec3 w) {
 #include <lights_fragment_begin>`
             );
     };
-    material.customProgramCacheKey = () => `${defaultKey ? previous.toString() : previousKey.call(material)}|strata-rock-2`;
+    material.customProgramCacheKey = () => `${defaultKey ? previous.toString() : previousKey.call(material)}|strata-rock-3`;
     material.needsUpdate = true;
     return material;
 }

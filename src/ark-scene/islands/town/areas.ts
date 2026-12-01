@@ -29,6 +29,7 @@ import {annexBox, takenPlots, zooAnnex, zooEnclosureOf, zooHomeOf} from "@/ark-s
 import type {CarSpot} from "@/ark-scene/islands/town/people";
 import type {SpotWhere} from "@/ark-scene/islands/town/niche";
 import {WALL_SKIN, wallNormal} from "@/ark-scene/wall-climb";
+import {isPenguinPool, penguinSpots, PENGUIN_POOL_BOX} from "@/ark-scene/islands/town/penguin-pool";
 
 export type TownArea = "house" | "farm" | "garden_wildlife" | "urban_wildlife" | "zoo";
 export type SpotSize = "small" | "medium" | "large";
@@ -580,7 +581,8 @@ function enclosureOn(id: string, slot: ZooSlot, place: string, shared: boolean):
     const spec = ZOO_TYPES[slot.type];
     const inner = sub(slot.at, 0, 0, slot.at.w - 0.8, slot.at.d - 0.8);
     const indoor = spec.form === "house";
-    const pool = slot.type === "penguin_seal_pools" ? corners(sub(slot.at, -slot.at.w * 0.12, 0.5, slot.at.w * 0.55, slot.at.d * 0.55)) : slot.type === "bears_wolves" || slot.type === "small_mammals" || slot.type === "primate_house" ? corners(sub(slot.at, slot.at.w * 0.28, slot.at.d * 0.22, slot.at.w * 0.28, slot.at.d * 0.26)) : null;
+    // ZOO-PENGUINS: the penguins' pool runs to the visitors' glass (`penguin-pool.ts` PENGUIN_POOL_BOX; it was 4.8 m behind it).
+    const pool = slot.type === "penguin_seal_pools" ? corners(sub(slot.at, slot.at.w * PENGUIN_POOL_BOX.x, slot.at.d * PENGUIN_POOL_BOX.z, slot.at.w * PENGUIN_POOL_BOX.w, slot.at.d * PENGUIN_POOL_BOX.d)) : slot.type === "bears_wolves" || slot.type === "small_mammals" || slot.type === "primate_house" ? corners(sub(slot.at, slot.at.w * 0.28, slot.at.d * 0.22, slot.at.w * 0.28, slot.at.d * 0.26)) : null;
     const feeding = local(slot.at, slot.at.w * 0.3, -slot.at.d / 2 + 1.4);
     const r = rng(hashText(id));
     const enrichment = spec.enrichment.map((what) => ({what, at: local(slot.at, (r() - 0.5) * (slot.at.w - 3), (r() - 0.5) * (slot.at.d - 3))}));
@@ -624,8 +626,10 @@ export function openZooSlots(arrived: Partial<Record<ZooEnclosureType, number>>,
  * enclosures' dressing (`render/zoo-habitat.ts`) keeps its rocks, posts and pools clear of them, so no animal stands
  * inside a rock or a climbing frame's post.
  */
-export function zooSpotsOf(e: Pick<ZooEnclosure, "capacity" | "slot">): Pt[] {
+export function zooSpotsOf(e: Pick<ZooEnclosure, "capacity" | "slot"> & Partial<Pick<ZooEnclosure, "id" | "type" | "pool">>): Pt[] {
     if (e.slot.safari) return safariSpotsOf(e);
+    // ZOO-PENGUINS: the penguin exhibit's own: on its land clear of its rocks, burrows and nest boxes, and on its water.
+    if (e.id && e.type && e.pool && isPenguinPool({type: e.type, pool: e.pool, slot: e.slot})) return penguinSpots({id: e.id, pool: e.pool, slot: e.slot, capacity: e.capacity});
     if (e.slot.annex === "wetland") return wetlandSpotsOf(e);
     if (e.slot.annex === "dome") return domeSpots(e.slot.seed);
     const inner = sub(e.slot.at, 0, -0.6, e.slot.at.w - 2.2, e.slot.at.d - 2.6);
