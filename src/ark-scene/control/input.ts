@@ -4,18 +4,20 @@
  *
  * Desktop: WASD or the arrows move; Shift runs; Ctrl (or W tapped twice) sprints; Z stalks; E or Space up and Q or C
  * down (a swimmer's depth, a flyer's climb, a climber on the trunk); Space also takes off and, held, flaps; X dives (a
- * raptor's stoop, a seabird's plunge); L lands; B digs in or comes up; F climbs on or off; 1–5 the action buttons
- * (Share, Show food, Back off, Hunt, Court) and 6–9 the species' moves; Esc lets go. A drag looks round. A gamepad works
+ * raptor's stoop, a seabird's plunge); L lands; B digs in or comes up; F climbs on or off; 1–6 the kind's own buttons
+ * (decision 550: `buttonsOf`, its behaviours from its own data, then Hunt and Court where it has them, never a fixed
+ * list) and 7–9 its engine moves; Esc lets go. A drag looks round. A gamepad works
  * too (left stick moves, right stick looks, A takes off, B lands).
  *
  * Phones and the apps: the HUD's stick (`hud.ts` sets it here: walking below `RUN_TILT`, running past it), a drag
  * elsewhere looks round, and the HUD's buttons (`press` / `releaseButton`).
  *
- * Practice's keys (decision 534: WASD, Shift, E/Space up, Q/C down, 1–5, Esc) are a subset, unchanged. The pure parts
+ * Practice's keys (decision 534: WASD, Shift, E/Space up, Q/C down, 1–6 its buttons, Esc) are a subset, unchanged. The pure parts
  * (`stickTilt`, `keysTilt`, `keysVertical`, `tiltInput`) are practice's `src/ark-practice/input.ts`, moved here.
  */
 
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
+import {BUTTONS_MOST} from "@/ark-control/behaviours";
 import type {ChaseView} from "@/ark-scene/control/camera";
 
 /** How far the stick goes from its middle before it is at full tilt (px), and its dead zone (a fraction of that). */
@@ -72,19 +74,27 @@ export function tiltInput(tilt: Tilt, cameraYaw: number, run: boolean): ControlI
 
 // MARK: Actions
 
-/** The action buttons, by their number key: practice's five (decision 534) and live's (decision 538, PC-SCENE-ACTS). */
-export const ACTION_SLOTS = ["share", "show_food", "back_off", "hunt", "court"] as const;
-export type ActionSlot = (typeof ACTION_SLOTS)[number];
-/** The species' own moves (signature moves the scene can play), by their number key 6–9. */
-export const MOVE_SLOTS = 4;
+/**
+ * The kind's own buttons (decision 550: `buttonsOf(slug)`, the list practice's panel shows) are keys 1–6 in its order:
+ * its behaviours, then Hunt and Court where its data has them. No fixed slots: a kind with fewer has fewer keys.
+ */
+export const BUTTON_KEYS = BUTTONS_MOST;
+/** The species' engine moves (signature moves the engine decides), by their number keys after the buttons (7–9). */
+export const MOVE_SLOTS = 9 - BUTTON_KEYS;
 
-export type ControlAction = {kind: "action"; slot: ActionSlot} | {kind: "move"; index: number};
+/** A button by its place in the kind's `buttonsOf` list, or an engine move by its slot. */
+export type ControlAction = {kind: "button"; index: number} | {kind: "move"; index: number};
 
 /** The action a key press asks for (`event.key`), or null. */
 export function actionForKey(key: string): ControlAction | null {
+    if (!/^[1-9]$/.test(key)) return null;
     const n = Number(key);
-    if (!Number.isInteger(n) || n < 1 || n > 5 + MOVE_SLOTS) return null;
-    return n <= 5 ? {kind: "action", slot: ACTION_SLOTS[n - 1]} : {kind: "move", index: n - 6};
+    return n <= BUTTON_KEYS ? {kind: "button", index: n - 1} : {kind: "move", index: n - BUTTON_KEYS - 1};
+}
+
+/** The key that presses a button (its place in the list), or null past the keys. */
+export function keyForButton(index: number): string | null {
+    return Number.isInteger(index) && index >= 0 && index < BUTTON_KEYS ? String(index + 1) : null;
 }
 
 /** Every key code the input takes (the page's own handlers leave these alone while steering). */
@@ -149,7 +159,7 @@ export type InputTargets = {keys: EventTarget; pointer: EventTarget; now?: () =>
 export type ControlInputsOptions = {
     /** Drags look round through this view (live: OrbitControls is off). Absent: the page's own camera takes drags (practice today). */
     view?: ChaseView | null;
-    /** An action button by its key (1–9). */
+    /** A button (1–6) or an engine move (7–9) by its key. */
     onAction?: (action: ControlAction) => void;
     /** Esc: let go. */
     onRelease?: () => void;

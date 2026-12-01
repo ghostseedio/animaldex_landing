@@ -6,6 +6,7 @@ import {LiveDriver, PlayerControl, type ControlEvent} from "@/ark-scene/control/
 import {homeRadius, Room} from "@/ark-control/room";
 import {MemoryStore} from "@/ark-control/memory-store";
 import {NO_INPUT} from "@/ark-control/movement";
+import {behaviourClipsAt, buttonsOf} from "@/ark-control/behaviours";
 import {decodeBinary, encodePose} from "@/ark-control/protocol";
 import type {AnimalFacts} from "@/ark-control/rules";
 import type {Abilities} from "@/ark-control/species";
@@ -174,11 +175,11 @@ test("net: a strike shows nothing until the engine's outcome; a not_now refusal 
     const keys = new EventTarget();
     const pc = new PlayerControl(driver, {targets: {keys, pointer: new EventTarget(), now: clock.now}, camera: {ground: () => 0.5, water: () => null}, name: "Red Fox", touch: false, look: true, now: clock.now});
     engine.hang = true;
-    pc.act({kind: "action", slot: "hunt"});
+    pc.act({kind: "button", index: driver.buttons.findIndex((b) => b.kind === "hunt")});
     await settle(5);
     assert.equal(engine.of("hunt").length, 1, "the strike went to engine-live");
     assert.equal(events.filter((e) => e.kind === "outcome").length, 0, "nothing shown before the engine answers");
-    assert.equal(driver.actions().find((a) => a.slot === "hunt")!.enabled, false, "one in flight: Hunt waits");
+    assert.equal(driver.actions().find((a) => a.id === "hunt")!.enabled, false, "one in flight: Hunt waits");
     for (let t = 0; t < 16_000; t += 250) {
         clock.advance(250);
         room.tick();
@@ -192,9 +193,9 @@ test("net: a strike shows nothing until the engine's outcome; a not_now refusal 
     const outcome = events.find((e) => e.kind === "outcome");
     assert.ok(outcome && outcome.kind === "outcome" && outcome.mine && outcome.act.actId === ACT_ID && outcome.act.result === "missed", "the late outcome is shown, to the actor");
     pc.heard(outcome!);
-    assert.equal(driver.actions().find((a) => a.slot === "hunt")!.enabled, true, "settled: Hunt again");
+    assert.equal(driver.actions().find((a) => a.id === "hunt")!.enabled, true, "settled: Hunt again");
     target = false;
-    assert.equal(driver.actions().find((a) => a.slot === "hunt")!.enabled, false, "no prey in reach: Hunt greyed");
+    assert.equal(driver.actions().find((a) => a.id === "hunt")!.enabled, false, "no prey in reach: Hunt greyed");
     pc.stop();
 });
 
@@ -221,6 +222,20 @@ test("net: a species button (decision 550) goes to the room as its kind's behavi
     await settle(3);
     assert.deepEqual(acts(), [{t: "act", act: "behaviour", seq, behaviour: "pounce"}]);
     assert.deepEqual(watcher.texts.filter((m) => m.t === "act").map((m) => m.behaviour), ["pounce"], "relayed to the area");
+    // The HUD's or a key's press (the kind's `buttonsOf` list, key 2 = its second button) sends the same act and plays
+    // it on the actor's own screen at once, the steer waiting while it plays.
+    assert.deepEqual(driver.buttons, buttonsOf("red-fox"));
+    const second = driver.buttons[1];
+    assert.ok(second.kind === "behaviour");
+    clock.advance(1100);
+    driver.act({kind: "button", index: 1}, clock.ms);
+    await settle(3);
+    assert.deepEqual(acts().at(-1), {t: "act", act: "behaviour", seq: acts().at(-1).seq, behaviour: second.behaviour.id});
+    const frame = driver.step(NO_INPUT, 1 / 60, clock.ms + 16)!;
+    assert.deepEqual(frame.clips, behaviourClipsAt(second.behaviour, 0.016));
+    const still = driver.step({...NO_INPUT, dirZ: 1, amount: 1}, 1 / 60, clock.ms + 100)!;
+    assert.equal(still.pose.z, frame.pose.z, "the steer waits while it plays (the grace)");
+    assert.equal(driver.actions()[1].label, second.behaviour.label);
     driver.stop();
 });
 
