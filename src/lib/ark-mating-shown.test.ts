@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {matingPose, matingScript, meetingSpot, type MatingBody} from "@/ark-scene/live-matings";
-import {LiveSeeking, seekLive, seekNear, seekPose, SEEK_FAR, SEEK_LOOK, SEEK_NEAR, SEEK_WALK} from "@/ark-scene/live-seeking";
+import {LiveSeeking, seekLive, seekNear, seekPose, seekWalk, seekWalkMost, wrapAngle, SEEK_FAR, SEEK_LOOK, SEEK_NEAR, SEEK_WALK} from "@/ark-scene/live-seeking";
 import type {ActPose} from "@/ark-scene/acts";
 
 const body = (x: number, z: number, o: Partial<MatingBody> = {}): MatingBody => ({x, z, pace: 1, length: 1, height: 0.5, plan: "mammal", courtship: null, male: null, ...o});
@@ -381,4 +381,126 @@ test("seekNear: a seeker walks its loop only near the camera (its day's place), 
     assert.equal(seekNear(SEEK_NEAR + 1, false), false, "the island view's hundreds far off: none walk (no cost)");
     assert.equal(seekNear(SEEK_NEAR + 1, true), true, "once walking, kept till well past");
     assert.equal(seekNear(SEEK_FAR + 1, true), false);
+});
+
+// CROWD (the owner, 2026-12-01, at the farm's donkey): the pen's mate seekers walked sideways and backwards, slid in their
+// stops, and flipped from side to side of a hay bale 0.2 to 0.7 m a frame. A pen like the farm's: its day's place
+// wandering across it, the loop clamped at the rails and kicked out of a bale in the middle.
+function penScene(walker: boolean) {
+    type E = {act: ActPose | null};
+    const e: E = {act: null};
+    let doing = "wander";
+    const layer = new LiveSeeking<E>({
+        find: () => e,
+        // (Its day wanders across the pen at half a metre a second, back and forth.)
+        scheduleAt: (_, t) => (doing === "rest" ? {x: 2, z: -1, yaw: 0.3, doing, aloft: false} : {x: 4 * Math.sin(t * 0.12), z: 1.5 * Math.cos(t * 0.07), yaw: 0.3, doing, aloft: false}),
+        ground: flat,
+        walk: () => 1.4,
+        length: () => 2.2,
+        setAct: (x, pose) => (x.act = pose),
+        busy: () => false,
+        bound: (_, pose) => {
+            // The rails, then out of the bale (1 m round the middle) by the nearer side: it flips as the loop crosses it.
+            pose.x = Math.min(Math.max(pose.x, -6), 6);
+            pose.z = Math.min(Math.max(pose.z, -4), 4);
+            const d = Math.hypot(pose.x - 1, pose.z);
+            if (d < 1) {
+                const side = pose.x >= 1 ? 1 : -1;
+                pose.x = 1 + side * Math.sqrt(Math.max(1 - pose.z * pose.z, 0)) + side * 0.01;
+            }
+        },
+        walker: () => walker
+    });
+    const T0 = 1_780_000_000; // (the shared clock's seconds now: the loop's angle is ~1e8 rad by then)
+    layer.set(["a"], T0 - 100);
+    const frames: Array<{t: number; x: number; z: number; yaw: number; state?: string; speed?: number}> = [];
+    for (let t = T0; t < T0 + 90; t += 1 / 60) {
+        if (t > T0 + 80) doing = "rest";
+        layer.step(t);
+        if (e.act) frames.push({t, x: e.act.x, z: e.act.z, yaw: e.act.yaw, state: e.act.state, speed: e.act.speed});
+        else frames.push({t, x: NaN, z: NaN, yaw: NaN});
+    }
+    return {frames, e};
+}
+
+function glitches(frames: ReturnType<typeof penScene>["frames"]) {
+    let jumps = 0;
+    let backwards = 0;
+    let sideways = 0;
+    let slides = 0;
+    let moving = 0;
+    let wraps = 0;
+    for (let i = 20; i < frames.length; i++) {
+        const b = frames[i];
+        const a = frames[i - 1];
+        const w = frames[i - 20];
+        if (!Number.isFinite(b.x) || !Number.isFinite(w.x) || !Number.isFinite(a.x)) continue;
+        if (Math.abs(b.yaw) > Math.PI + 1e-9) wraps++;
+        if (Math.hypot(b.x - a.x, b.z - a.z) > 3 * (b.t - a.t) + 0.03) jumps++;
+        const dx = b.x - w.x;
+        const dz = b.z - w.z;
+        const v = Math.hypot(dx, dz) / (b.t - w.t);
+        if (v < 0.25) continue;
+        moving++;
+        if (b.state !== "walk") slides++;
+        const angle = Math.acos(Math.max(-1, Math.min(1, (dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw)) / Math.hypot(dx, dz))));
+        if (angle > (Math.PI * 3) / 4) backwards++;
+        else if (angle > Math.PI / 2) sideways++;
+    }
+    return {jumps, backwards, sideways, slides, moving, wraps};
+}
+
+test("CROWD: the loop's heading is an angle in (−π, π], whatever the shared clock", () => {
+    for (const t of [0, 1e3, 1_780_000_000, 1_780_000_123.456]) {
+        const p = seekPose("a1", {x: 0, z: 0, yaw: 0}, t, 2, 1, 1, flat);
+        assert.ok(p.yaw > -Math.PI && p.yaw <= Math.PI, `${t}: ${p.yaw}`);
+    }
+    assert.ok(Math.abs(wrapAngle(178788035.13) - Math.atan2(Math.sin(178788035.13), Math.cos(178788035.13))) < 1e-6);
+    assert.equal(wrapAngle(Math.PI), Math.PI);
+    assert.equal(wrapAngle(-Math.PI), Math.PI);
+});
+
+test("CROWD: a mate seeker in a pen walks forwards, steps when it moves, never jumps (it went sideways, backwards, slid, flipped)", () => {
+    const before = glitches(penScene(false).frames);
+    const after = glitches(penScene(true).frames);
+    if (process.env.CROWD_PRINT) console.log("pen before", JSON.stringify(before), "after", JSON.stringify(after));
+    assert.ok(before.backwards + before.sideways + before.slides + before.jumps + before.wraps > 50, `the pen glitched before: ${JSON.stringify(before)}`);
+    assert.ok(after.moving > 1000, `it still roams: ${JSON.stringify(after)}`);
+    assert.equal(after.jumps, 0, `no jumps: ${JSON.stringify(after)}`);
+    assert.equal(after.wraps, 0, "its heading kept in (−π, π]");
+    assert.equal(after.backwards, 0, `never backwards: ${JSON.stringify(after)}`);
+    assert.ok(after.sideways <= after.moving * 0.01, `hardly ever sideways (turning): ${JSON.stringify(after)}`);
+    assert.ok(after.slides <= after.moving * 0.02, `walking whenever it moves: ${JSON.stringify(after)}`);
+});
+
+test("CROWD: its day at rest, it walks back to its day's place and lets go there (it snapped)", () => {
+    const {frames, e} = penScene(true);
+    const most = seekWalkMost(1.4);
+    const tail = frames.filter((f) => f.t > 1_780_000_080 - 1 / 120);
+    for (let i = 1; i < tail.length; i++) {
+        const a = tail[i - 1];
+        const b = tail[i];
+        if (!Number.isFinite(b.x)) continue;
+        assert.ok(Math.hypot(b.x - a.x, b.z - a.z) <= most * (b.t - a.t) + 1e-6, `walked, not jumped, at ${(b.t - a.t).toFixed(3)}`);
+    }
+    assert.equal(e.act, null, "let go once there");
+});
+
+test("CROWD: the walker on a target flipping 0.4 m a frame: it stays between, hardly moving, and does not spin", () => {
+    let w: Parameters<typeof seekWalk>[0] = null;
+    let most = 0;
+    let turned = 0;
+    let lastYaw: number | null = null;
+    for (let i = 0; i < 240; i++) {
+        const want: ActPose = {x: i % 2 ? 0.2 : -0.2, z: 0, base: 0, yaw: 0.5, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "walk", speed: 1};
+        const prev: {x: number; z: number} | null = w ? {x: w.x, z: w.z} : null;
+        const out = seekWalk(w, want, 100 + i / 60, 2, 1.2);
+        w = out.walker;
+        if (prev) most = Math.max(most, Math.hypot(out.pose.x - prev.x, out.pose.z - prev.z));
+        if (lastYaw !== null) turned = Math.max(turned, Math.abs(wrapAngle(out.pose.yaw - lastYaw)));
+        lastYaw = out.pose.yaw;
+        if (i > 30) assert.equal(out.pose.state, "scan", "standing: it looks about, no walk on the spot");
+    }
+    assert.ok(most <= 1.2 / 60 + 1e-9, `never faster than its brisk walk (${most.toFixed(3)} m a frame)`);
+    assert.ok(turned <= 2.4 / 60 + 1e-9, `turns at a walker's rate (${turned.toFixed(3)} rad a frame)`);
 });

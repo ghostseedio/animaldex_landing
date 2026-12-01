@@ -11835,7 +11835,9 @@ const fastestOf = (slug: string): number => {
         // schedule's pose gets (`poseCore`), and the loop reaches three lengths out (a giraffe's 12 m in a 28 m paddock).
         bound: (entry, pose) => {
             if (island && townIds.has(entry.animal.id)) island.bound(entry.animal.id, pose, collisions.body(entry));
-        }
+        },
+        // CROWD: drawn by its walker (development: `window.__arkSeekFixOff = true` draws the loop's pose as it is, to compare).
+        walker: () => !(process.env.NODE_ENV !== "production" && (globalThis as {__arkSeekFixOff?: boolean}).__arkSeekFixOff)
     });
     /**
      * MATE-FINDING (decision 432): the record's trips to a far mate (`live-journeys.ts`): from its old home to its new one,
