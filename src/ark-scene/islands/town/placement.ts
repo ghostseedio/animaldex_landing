@@ -27,7 +27,9 @@ import {spreadPerch, townHouseholds, farmOf, householdOf, urbanNiche, zooLayout,
 import {launchEnclosures, enclosuresIn} from "@/ark-scene/islands/town/areas";
 import {ZOO_ENCLOSURE_TYPES, type ZooEnclosureType} from "@/ark-scene/islands/town/zoo-types";
 import {domeZoneOf, zooResidents} from "@/ark-scene/islands/town/zoo-homes";
-import {DOME, DOME_FLOATERS, DOME_LAGOON, domeKeep, domeZoneAt, intoLagoon} from "@/ark-scene/islands/town/dome";
+import {DOME, DOME_FLOATERS, DOME_LAGOON, domeKeep, domeShell, domeZoneAt, intoLagoon} from "@/ark-scene/islands/town/dome";
+import {aviaryRoof} from "@/ark-scene/islands/town/render/zoo-barriers";
+import type {FlightRoom} from "@/ark-scene/behaviour-schedule";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {stayingSet, stayKey, ruralKindOf, ruralPenOf, BACKYARD_HENS, ruralPondNorm, RURAL_POND_DEEP, RURAL_POND_RANGE, type RuralKind, type RuralPen} from "@/ark-scene/islands/town/rural";
 import {storedContainer, type Container} from "@/ark-scene/islands/town/containers";
@@ -35,7 +37,7 @@ import {zooTypeOfSlug} from "@/ark-scene/islands/routing";
 import {modelBase} from "@/ark-scene/grounding/base";
 import {aquariumTankOf, aquariumTanks, displaySpot, displayTank, homeKeeping, homeSiteFootprints, homeSites, inTownSolid as inBuilding, nearTownSolids as nearSolids, perchesInCage, zooHouseFrame, ZOO_HOUSE_TYPES, type HomeDisplay, type HomeKeeping, type Tank} from "@/ark-scene/islands/town/tanks";
 import {corners, inBox, sub, toLocal, type Box} from "@/ark-scene/islands/town/geom";
-import {bodyClear as standsClear, inKeep, keepBoxOf, keepGrow, pushOut, type KeepBox, type ResolveBody} from "@/ark-scene/collide/resolve";
+import {bodyClear as standsClear, inKeep, intoKeep, keepBoxOf, keepGrow, pushOut, type KeepBox, type ResolveBody} from "@/ark-scene/collide/resolve";
 import type {ColliderSet} from "@/ark-scene/collide/colliders";
 import {aquariumHall} from "@/ark-scene/islands/town/aquarium-hall";
 import {townPlan} from "@/ark-scene/islands/town/plan";
@@ -785,6 +787,49 @@ export function keepInDome(length: number, pose: {x: number; z: number; base?: n
     pose.x = kept.x + ox;
     pose.z = kept.z + oz;
     if (pose.base !== undefined && pose.base - floor > kept.y) pose.base = floor + kept.y;
+}
+
+/**
+ * ZOO-FIX (the owner, 2026-12-01: a palm cockatoo in the dome "was hitting the aviary walls ... and not realising it's an
+ * obstacle and changing direction"): a zoo aviary resident's flight room for its schedule (`behaviour-schedule.ts`
+ * FlightRoom), world frame with the island at `ox`, `oz`: the free-flight dome's circle under its shell, a hand inside
+ * where its bound holds it (`keepInDome`); an aviary's keep box (its mesh walls, its body's margin in) under its vault
+ * (`render/zoo-barriers.ts` aviaryRoof). Null for anyone else. Pure in its enclosure and its length.
+ */
+export function flightRoomOf(info: TownPlace, length: number, ox = 0, oz = 0): FlightRoom | null {
+    const e = info.enclosure;
+    if (!e || e.type !== "aviaries" || info.enclosureMargin === undefined) return null;
+    const tall = length * 0.6;
+    const half = Math.min(length * 0.5, 3);
+    const clear = 0.35 + 0.15;
+    if (e.slot.annex === "dome") {
+        const floor = domeFloor();
+        const cx = DOME.x + ox;
+        const cz = DOME.z + oz;
+        const reach = Math.max(DOME.r - 1.2 - half - 0.3, 1);
+        return {
+            x: cx,
+            z: cz,
+            reach,
+            inside: (x, z) => Math.hypot(x - cx, z - cz) <= reach,
+            into: (x, z) => {
+                const r = Math.hypot(x - cx, z - cz);
+                // (A hair inside its edge: on it, rounding may leave it just out.)
+                return r <= reach ? {x, z} : {x: cx + ((x - cx) * reach * 0.999) / r, z: cz + ((z - cz) * reach * 0.999) / r};
+            },
+            ceiling: (x, z) => floor + domeShell(Math.min(Math.hypot(x - cx, z - cz) + half, DOME.r)) - tall - clear
+        };
+    }
+    const keep = penKeep(maskBox(e.mask), info.enclosureMargin, ox, oz);
+    const s = e.slot.at;
+    return {
+        x: keep.x,
+        z: keep.z,
+        reach: Math.min(keep.hx, keep.hz),
+        inside: (x, z) => inKeep(keep, x, z),
+        into: (x, z) => intoKeep(keep, x, z),
+        ceiling: (x, z) => aviaryRoof(s, x - ox, z - oz) - tall - clear
+    };
 }
 
 /** A penned animal's place in its pen, by its own fields (not the zoo's open enclosures). */

@@ -22,7 +22,7 @@ import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {sleepStyle} from "@/ark-scene/sleep";
 import {TOWN_CHUNK_COUNT, TOWN_GRID} from "@/ark-scene/islands/town/chunks";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
-import type {ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
+import type {FlightRoom, ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
 import type {Collider, ColliderSet} from "@/ark-scene/collide/colliders";
 import type {KeepBox, ResolveBody} from "@/ark-scene/collide/resolve";
 import type {TownPrepared} from "@/ark-scene/islands/town/prebuild";
@@ -124,6 +124,8 @@ export type ArkIslandScene = {
      * the very box its bound holds it to, for the collisions (`CollideHooks.keep`); null when it has none.
      */
     keep?: (id: string) => KeepBox | null;
+    /** ZOO-FIX: a zoo aviary resident's flight room for its schedule (`islands/town/placement.ts` flightRoomOf), or null. */
+    room?: (id: string) => FlightRoom | null;
     /** The zoo's open enclosures now (the brood sites' zoo trees: `brood-sites.ts`). */
     zooOpen?: () => readonly string[];
     /**
@@ -248,7 +250,7 @@ export function nextTask(): Promise<void> {
  */
 export async function loadTownScene(options: {tier: "high" | "medium" | "low"; animals: readonly ArkAnimal[]; offsetHours?: number; origin?: {x: number; z: number}; prepared?: TownPrepared | null; sliceMs?: number; between?: "idle" | "task"}): Promise<ArkIslandScene> {
     const pause = options.between === "task" ? nextTask : idle;
-    const [{townIslandSteps}, {townClockAt}, {placeTownAnimals, keepInPen, keepInDome, clearWithin, maskBox, penKeep}, {enclosuresIn, launchEnclosures, zooLayout}, {inPoly, centroid}, {townWorldSampler}, {buildZooLife}, {residentFeeding, zooRhythm, feedingHome}, {SLOT_SECONDS, slotOffset}, {townHeight}] = await Promise.all([
+    const [{townIslandSteps}, {townClockAt}, {placeTownAnimals, keepInPen, keepInDome, clearWithin, maskBox, penKeep, flightRoomOf}, {enclosuresIn, launchEnclosures, zooLayout}, {inPoly, centroid}, {townWorldSampler}, {buildZooLife}, {residentFeeding, zooRhythm, feedingHome}, {SLOT_SECONDS, slotOffset}, {townHeight}] = await Promise.all([
         import("@/ark-scene/islands/town/render/index"),
         import("@/ark-scene/islands/town/people"),
         import("@/ark-scene/islands/town/placement"),
@@ -661,6 +663,11 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             if (info?.pen) return penKeep(info.pen, info.penMargin ?? 0, origin.x, origin.z);
             const mask = info?.enclosure?.mask;
             return mask && info!.enclosureMargin !== undefined ? penKeep(maskBox(mask), info!.enclosureMargin, origin.x, origin.z) : null;
+        },
+        room: (id) => {
+            const info = towned.get(id);
+            const animal = townAnimals.get(id);
+            return info && animal ? flightRoomOf(info, displayLength(animal), origin.x, origin.z) : null;
         },
         bound: (id, pose, body) => {
             if (pose.base !== undefined && !pose.water && !pose.surface) {

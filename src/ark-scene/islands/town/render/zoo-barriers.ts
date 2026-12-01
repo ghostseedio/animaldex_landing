@@ -701,6 +701,31 @@ export function aviaryFrame(s: Box) {
 }
 
 /**
+ * ZOO-FIX: the aviary's roof over a point (m, the town's frame): its netting laid on the vault (`aviaryFrame`): the
+ * posts' tops either side of the short span, the arch's rise over the line between them. Pure: its kept flyers' flight
+ * room (`islands/town/placement.ts` flightRoomOf).
+ */
+export function aviaryRoof(s: Box, x: number, z: number): number {
+    const {height, rise} = AVIARY;
+    const spanX = s.w <= s.d;
+    const span = spanX ? s.w : s.d;
+    const c = Math.cos(s.rot);
+    const n = Math.sin(s.rot);
+    const lx = (x - s.x) * c + (z - s.z) * n;
+    const lz = -(x - s.x) * n + (z - s.z) * c;
+    const u = spanX ? lx : lz;
+    const v = spanX ? lz : lx;
+    const f: Frame = {x: s.x, y: 0, z: s.z, rot: s.rot};
+    const post = (side: number) => {
+        const p = spanX ? at(f, side * span / 2, 0, v) : at(f, v, 0, side * span / 2);
+        return H(p[0], p[2]) + height;
+    };
+    const t = Math.min(Math.max(u / span + 0.5, 0), 1);
+    const left = post(-1);
+    return left + (post(1) - left) * t + Math.sin(Math.PI * t) * rise;
+}
+
+/**
  * An aviary: a barrel-vaulted steel frame (`aviaryFrame`), fine stainless netting on the walls and over the vault, a
  * low plinth round the foot, the keepers' netted double-door porch, the sign.
  */
