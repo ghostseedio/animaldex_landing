@@ -26,6 +26,7 @@ import {bodyRadius, bodyShape} from "@/ark-scene/collide/bodies";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {SurfacePoint} from "@/ark-scene/micro";
 import {clingAt, clingFrame, clingStart, clingStep, clingTarget, type Cling} from "@/ark-practice/cling";
+import {canopyAt, canopyFrame, canopyStep, CANOPY_REACH_M, type CanopyHold, type CanopyPoint} from "@/ark-practice/canopy-walk";
 import {airStep, boardJump, hop, jumpOff, rideFrame, rideStep, tiltOnHost, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
 import {hopFlight, hops} from "@/ark-scene/riders";
 
@@ -142,6 +143,8 @@ export type PracticeOptions = {
      * to move through cars as an animal"): solid as the colliders are, asked each step.
      */
     movers?: ((x: number, z: number, reach: number) => Collider[]) | null;
+    /** A tree's leaves, branches and bark near (x, z) (the drawn trees' attach points): a small climber up in a tree walks them (`canopy-walk.ts`). */
+    canopy?: ((x: number, z: number, r: number) => CanopyPoint[]) | null;
     /** The drawn top of a solid thing at (x, z) (a house's roof), or null: a clinger walks over it (`cling.ts` topAt). */
     climbTop?: ((x: number, z: number) => number | null) | null;
     /** Its host (a rider's: a flea's cat, `ride.ts`), as the scene has it now; null: none. */
@@ -260,6 +263,8 @@ export class PracticeRoom {
     private motion: Motion;
     /** On a wall's face or a roof (a clinger), or null. */
     private cling: Cling | null = null;
+    /** Up in a tree on its leaves, branches and bark (`canopy-walk.ts`), or null. */
+    private canopy: CanopyHold | null = null;
     private readonly clinger: boolean;
     /** The solid thing it started on top of (`standingOn`), and the colliders without it, for while it is still up there. */
     private readonly top: {under: Collider; without: ColliderSet} | null = null;
@@ -311,10 +316,13 @@ export class PracticeRoom {
         // (Lane CLIMB: a clinger drawn on a house's wall or its roof starts on it, holding on: `cling.ts`.)
         const r = Math.max(0.02, Math.min(bodyRadius(o.animal.slug, this.a.D), 1.5));
         this.cling = !container && this.clinger && !this.ride && o.colliders && drawnY !== undefined && !aloft ? clingAt({colliders: o.colliders, ground: (x, z) => o.terrain.height(x, z), topAt: o.climbTop ?? null}, o.start.x, drawnY, o.start.z, r, o.start.yaw) : null;
+        // (Up in a tree, on one of its leaves, branches or its bark: it walks them, the owner 2026-12-01: "the bugs on leaves are still uncontrollable".)
+        const canopyHold = !container && !this.cling && !aloft && !this.ride && this.a.canClimb && o.canopy && drawnY !== undefined && drawnY - over > 0.15 ? canopyAt(o.canopy(o.start.x, o.start.z, CANOPY_REACH_M + 1), o.start.x, drawnY, o.start.z, o.start.yaw) : null;
+        this.canopy = canopyHold;
         // (On a leaf, a stem or a wall: holding on where it is, not dropped to the ground under it.)
-        const under = !container && !this.cling && !aloft && !this.ride && o.colliders && drawnY !== undefined && drawnY - ground > 0.15 ? standingOn(o.colliders, o.start.x, o.start.z, drawnY) : null;
+        const under = !canopyHold && !container && !this.cling && !aloft && !this.ride && o.colliders && drawnY !== undefined && drawnY - ground > 0.15 ? standingOn(o.colliders, o.start.x, o.start.z, drawnY) : null;
         if (under && o.colliders) this.top = {under, without: new ColliderSet(o.colliders.list.filter((c) => c !== under) as Collider[], `${o.colliders.version}:on:${under.id}`, [...o.colliders.gates])};
-        const perched = !under && !container && !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
+        const perched = !canopyHold && !under && !container && !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
         // Indoors it walks the floor it is drawn on (a room's, a shelf's or a terrarium's): within its house's walls, and
         // drawn above the room's floor (a tank on a table), within a tank's reach of where it is.
         const floorY = drawnY ?? ground;
@@ -323,7 +331,7 @@ export class PracticeRoom {
         const solidWalk = o.colliders ? drawnSolidTerrain(baseTerrain, o.colliders) : baseTerrain;
         const walk = o.waterSurface ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
         this.terrain = perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : under && drawnY !== undefined ? topTerrain(walk, under, drawnY) : walk;
-        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling) && drawnY !== undefined ? {mode: "climb" as const, y: drawnY} : under && drawnY !== undefined ? {mode: "ground" as const, y: drawnY} : container ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), floorY) : practiceStart(this.a, cell, ground);
+        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling || canopyHold) && drawnY !== undefined ? {mode: "climb" as const, y: canopyHold ? canopyHold.y : drawnY} : under && drawnY !== undefined ? {mode: "ground" as const, y: drawnY} : container ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), floorY) : practiceStart(this.a, cell, ground);
         if (!at) throw new Error("practice: not where this kind can be (a fish out of the water)");
         this.mover = startMover({x: o.start.x, y: at.y, z: o.start.z, yaw: o.start.yaw, mode: at.mode}, this.ctx());
         this.motion = newMotion(this.mover, o.now);
@@ -365,6 +373,10 @@ export class PracticeRoom {
         }
         if (this.cling || (!behaviour && this.startCling(input))) {
             const frame = this.clingFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
+            if (frame) return frame;
+        }
+        if (this.canopy) {
+            const frame = this.canopyFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
             if (frame) return frame;
         }
         let next = stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
@@ -589,6 +601,58 @@ export class PracticeRoom {
             clip: clip ?? (speed > 0.01 ? "walk" : "idle"),
             surface: f,
             ride
+        };
+    }
+
+    /**
+     * A step up in a tree (`canopy-walk.ts`); null when it got off (onto the ground, or it fell: the mover takes over, the
+     * room's fall bringing it down under gravity).
+     */
+    private canopyFrameStep(input: ControlInput, dt: number, now: number, behaviour: {behaviour: KindBehaviour; since: number} | null): PracticeFrame | null {
+        const was = this.canopy!;
+        const pace = Math.max(input.run ? Math.max(this.a.run, this.a.walk) : this.a.walk, 0.02);
+        const points = this.o.canopy ? this.o.canopy(was.x, was.z, CANOPY_REACH_M + 0.5) : [];
+        const res = canopyStep(points, was, input, pace, dt, (x, z) => this.terrain.height(x, z));
+        if (res.note) this.log(`[ark practice] ${res.note}`);
+        if (!res.hold) {
+            const off = res.off ?? {x: was.x, y: was.y, z: was.z, fall: true};
+            this.canopy = null;
+            this.fallV = 0;
+            this.mover = startMover({x: off.x, y: off.y, z: off.z, yaw: Math.atan2(was.tx, was.tz), mode: "ground"}, this.ctx());
+            this.motion = newMotion(this.mover, now);
+            this.lastCheck = now;
+            return null;
+        }
+        this.canopy = res.hold;
+        const f = canopyFrame(res.hold);
+        const speed = Math.hypot(f.x - was.x, f.y - was.y, f.z - was.z) / Math.max(dt, 1e-6);
+        const yaw = Math.atan2(f.tx, f.tz);
+        this.mover = {...this.mover, x: f.x, y: f.y, z: f.z, yaw, speed, mode: "climb", blocked: null};
+        const cell = this.terrain.cell(f.x, f.z);
+        const suit = suitability(this.a, this.home, cell);
+        this.meters = stepMeters(this.meters, {kind: speed < 0.01 ? "idle" : drainKind("climb", "climb", speed, this.a), s: suit.s, dt, nowS: now / 1000});
+        const moving = speed > 0.01;
+        return {
+            x: f.x,
+            z: f.z,
+            y: f.y,
+            yaw,
+            speed,
+            mode: "climb",
+            pitch: 0,
+            moving,
+            grounded: false,
+            clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : null,
+            behaviour: behaviour?.behaviour.id ?? null,
+            stamina: this.meters.stamina,
+            habitat: suit.s,
+            notice: null,
+            corrections: this.corrections,
+            aloft: false,
+            flight: null,
+            clip: moving ? "walk" : "idle",
+            surface: f,
+            ride: null
         };
     }
 
