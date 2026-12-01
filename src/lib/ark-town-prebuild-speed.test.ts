@@ -255,8 +255,8 @@ const TOWN_DIGESTS = {
     // (ark-world, decision 447: kopjes as piles of fourteen granite blocks, soft three-ring earth patches, the dome's waterfall curtain, smooth bushes; refreshed.)
     // (ark-world round 2: the earth patches in the paving, the dome's still waterfall strands out of the solids, leaf-tagged bushes; refreshed.)
     // (SIG4: the solids' ground-cover patches and grass tufts recorded as open sheets for the seat pass, `Geo.sheets`; nothing drawn changed.)
-    // (ZOO-PENGUINS: the penguin exhibit's sunk pool, rockwork, beach and enrichment, `penguin-pool.ts`.)
-    zoo: "8c80043319697aa8",
+    // (ZOO-PENGUINS: the penguin exhibit's sunk pool, rockwork, beach and enrichment, `penguin-pool.ts`; its stone wall with piers.)
+    zoo: "f505d635c3562986",
     // (p4 (zoolive): outdoor zoo residents' spots keep their whole body clear of the fence, `enclosureMargin`.)
     // (p4 (safari): the herbivores, big cats, hyenas and crocodilians moved to the safari by the rule, `town/safari.ts`.)
     // (Pass 5 rural lane: pass 4 merged into the safari; these recomputed on that merge. Then p5 (rural): the countryside

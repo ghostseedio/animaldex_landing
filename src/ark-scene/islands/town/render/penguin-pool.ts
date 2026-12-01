@@ -50,8 +50,8 @@ const TIMBER = tone("#8a6a4a");
 const TIMBER_DARK = tone("#5f4733");
 const STEEL = tone("#5d6468");
 const DARK = tone("#16130f");
-const ICE = tone("#d8e8ee");
-const ICE_SIDE = tone("#b9d6e0");
+const ICE = tone("#bccfd6");
+const ICE_SIDE = tone("#8fb3c1");
 const SAIL = tone("#ece6d6");
 const TUSSOCK = [tone("#9a9255"), tone("#7f7f45"), tone("#b0a46a")];
 
@@ -508,29 +508,29 @@ function tussock(geo: Geo, base: V3, height: number, radius: number, seed: numbe
     if (geo.sheets && geo.triangles > from) geo.sheets.push(from, geo.triangles);
 }
 
-/** A floating ice block: an irregular eight-sided slab, a little domed, 18 cm under the water and 10 cm over it. */
+/** A floating ice block: an irregular eleven-sided slab, a little domed and tilted, 18 cm under the water and 6 cm over it. */
 function iceBlock(geo: Geo, at: V3, w: number, d: number, turn: number, seed: number) {
     const r = rng(seed);
-    const n = 8;
+    const n = 11;
     const c = Math.cos(turn);
     const s = Math.sin(turn);
     const ring = Array.from({length: n}, (_, i) => {
         const a = (i / n) * Math.PI * 2 + 0.2;
-        const k = 0.8 + r() * 0.3;
+        const k = 0.62 + r() * 0.48;
         const lx = Math.cos(a) * w * k;
         const lz = Math.sin(a) * d * k;
         return {x: at[0] + lx * c - lz * s, z: at[2] + lx * s + lz * c};
     });
-    const top = at[1] + 0.1;
-    const shoulder = at[1] + 0.07;
+    const top = at[1] + 0.06;
+    const shoulder = at[1] + 0.035;
     const bottom = at[1] - 0.18;
-    const apex: V3 = [at[0], top + 0.03, at[2]];
+    const apex: V3 = [at[0] + (r() - 0.5) * w * 0.4, top + 0.025, at[2] + (r() - 0.5) * d * 0.4];
     for (let i = 0; i < n; i++) {
         const a = ring[i];
         const b = ring[(i + 1) % n];
         const ai: Pt = {x: at[0] + (a.x - at[0]) * 0.75, z: at[2] + (a.z - at[2]) * 0.75};
         const bi: Pt = {x: at[0] + (b.x - at[0]) * 0.75, z: at[2] + (b.z - at[2]) * 0.75};
-        geo.tri(apex, [bi.x, top, bi.z], [ai.x, top, ai.z], ICE);
+        geo.tri(apex, [bi.x, top, bi.z], [ai.x, top, ai.z], shade(ICE, 0.94 + r() * 0.1));
         geo.quad([ai.x, top, ai.z], [bi.x, top, bi.z], [b.x, shoulder, b.z], [a.x, shoulder, a.z], shade(ICE, 0.95));
         geo.quad([a.x, shoulder, a.z], [b.x, shoulder, b.z], [b.x, bottom, b.z], [a.x, bottom, a.z], ICE_SIDE);
     }
