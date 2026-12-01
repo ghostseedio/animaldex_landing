@@ -78,6 +78,7 @@ import {
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import {DEATH_SECONDS, ARRIVAL_SECONDS, BIRTH_SECONDS, EXTINCTION_SECONDS, REVIVE_SECONDS, chaseKind, clearBearing, deathPose, emergePose, encounterBodies, mealEncounter, mealStage, preyFleeStyle, setChasePaces, type ActBody, type ActPose, type MealStage} from "@/ark-scene/acts";
 import {animalMaterial, ARK_CLOCK, castPosedShadow, droopOf} from "@/ark-scene/animal-material";
+import {beginPlanarFrame, planarConfig, setPlanar} from "@/ark-scene/planar-shadows";
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
 import {headLimits} from "@/ark-scene/head-look";
 import {BURIED_SINK, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
@@ -500,8 +501,6 @@ const TIER_SETTINGS: Record<QualityTier, {shadows: number; grass: number; pixelR
     low: {shadows: 0, grass: 0, pixelRatio: 1, fill: 0.3}
 };
 const MAX_GRASS = TIER_SETTINGS.high.grass;
-/** SHADOWS lane: an animal this long or more (m, its footprint) is grounded by its own shadow in the sun's map, no oval (`marks.ts` keepUnder). */
-const SUN_SHADOW_FROM = 0.12;
 /** The low tier's pixel ratio at most, on a touch device whose frames have room for it (`runtime/pace.ts` rule 4). */
 const LOW_SHARP_RATIO = 1.5;
 /** Runtime (live budget): behaviour's resting-at-home test, looked up by name until it is in the release. */
@@ -1046,7 +1045,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     applyLocoGround();
     const forced = forcedTier();
     let tier: QualityTier = forced ?? tierFor(options.deviceMemoryGB);
-    const renderer = new WebGLRenderer({antialias: tier === "low", powerPreference: "high-performance"});
+    // (SHADOWS lane round 2: a stencil, so an animal's planar shadow is laid on the ground once, `planar-shadows.ts`.)
+    const renderer = new WebGLRenderer({antialias: tier === "low", powerPreference: "high-performance", stencil: true});
     // (No draw call with nothing to draw: `runtime/empty-draws.ts`.)
     skipEmptyDraws(renderer);
     // One frame is several passes: count them all (reset at the frame's start).
@@ -1582,8 +1582,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         micro?.setShadows(settings.shadows > 0);
         island?.setShadows(settings.shadows > 0);
         island?.setTier(tier);
-        shadows.setStrength(look.contactStrength(settings.shadows > 0));
-        shadows.keepUnder = settings.shadows > 0 ? SUN_SHADOW_FROM : Infinity; // SHADOWS lane: no oval where the sun casts the body
+        // SHADOWS lane round 2: never an oval: every animal's shadow is its posed body, in the sun's map or flattened onto its
+        // ground where the map does not draw it (none on the low tier; under 12 cm and past its box on the others).
+        shadows.setStrength(look.contactStrength(true));
+        planarConfig(settings.shadows === 0, (x, y, z) => lighting.shadowCover(x, y, z));
         look.setTier(tier, liteOn());
         vegetation?.setGrassCount(settings.grass);
         vegetation?.setFill(settings.fill);
@@ -7775,7 +7777,9 @@ const walkOf = (slug: string): number => {
         // SHADOWS lane (far stand-ins, the owner: "silhouette-shaped, not a disc"): past the sun's map's box (a wide view's
         // far ground) an animal casts no shadow in the map, so it gets one from its own size the way the sun throws it: its
         // body across and along the sun's way, and its height laid out away from the sun; faded in where the map fades out.
-        const fall = shadows.keepUnder !== Infinity ? lighting.shadowFall() : null;
+        // (Round 2: drawn only for a development before still, `marks.ts` retired: the planar shadow replaces them.)
+        const fall = shadows.retired && TIER_SETTINGS[tier].shadows > 0 ? lighting.shadowFall() : null;
+        beginPlanarFrame();
         const standIn = (x: number, y: number, z: number, yaw: number, width: number, length: number, height: number, strength: number) => {
             if (!fall || shadowList.length >= 900) return;
             const cover = lighting.shadowCover(x, y, z);
@@ -7784,7 +7788,7 @@ const walkOf = (slug: string): number => {
             const dot = Math.abs(Math.sin(yaw) * fall.x + Math.cos(yaw) * fall.z);
             const reach = length * dot + width * (1 - dot) + along;
             const across = length * (1 - dot) + width * dot;
-            shadowList.push({x: x + (fall.x * along) / 2, y, z: z + (fall.z * along) / 2, width: across * 0.8, length: reach * 0.9, yaw: Math.atan2(fall.x, fall.z), strength: strength * (1 - cover), contact: true});
+            shadowList.push({x: x + (fall.x * along) / 2, y, z: z + (fall.z * along) / 2, width: across * 0.8, length: reach * 0.9, yaw: Math.atan2(fall.x, fall.z), strength: strength * (1 - cover), contact: true, retired: true});
         };
         const tongueList: TongueDraw[] = [];
         const ringList: Ring[] = [];
@@ -8694,12 +8698,15 @@ const walkOf = (slug: string): number => {
                 if (broadSurface && surface) {
                     // On a wall, a leaf, a flower or a stone: under its body (not its splayed legs), on that surface where it
                     // touches it, long the way it crawls.
+                    setPlanar(mesh, index, surface.nx, surface.ny, surface.nz, where.x + seatX, where.base + seatY, where.z + seatZ, grow * unburied, entry.length * sizeUp, level === "near");
                     shadowList.push({x: where.x + seatX, y: where.base + seatY, z: where.z + seatZ, width: width * 0.8, length: length * 0.9, yaw: where.yaw, strength: grow * unburied, nx: surface.nx, ny: surface.ny, nz: surface.nz, tx: surface.tx, ty: surface.ty, tz: surface.tz});
                 } else if (contact) {
                     // On the ground under it: on its slope (near ones, with the pass on), under the body's middle (a
                     // model's origin is not always there: a seal's is at its chest), turned with it.
                     // (Its middle at every level and with the pass off too: a level change never moves the shadow.)
                     const normal = look.on && level === "near" ? groundNormalAt(where.x, where.z) : null;
+                    // SHADOWS lane round 2: its posed body's shadow on this ground (`planar-shadows.ts`), tilted to the slope close in.
+                    setPlanar(mesh, index, normal?.x ?? 0, normal?.y ?? 1, normal?.z ?? 0, where.x + seatX, seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, where.z + seatZ, grow * contact.strength * unburied, entry.length * sizeUp, level === "near");
                     const chain = level === "near" && rig && entry.snakeChain && entry.snakeChain.length >= 8 ? entry.snakeChain : null;
                     if (chain) {
                         // PETS-RIG stage 10: a snake's shadow along its body as it lies (its S, its coil), not one bar
@@ -8732,13 +8739,13 @@ const walkOf = (slug: string): number => {
                         strength: grow * contact.strength * unburied,
                         ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})
                     });
-                    // SHADOWS lane: where the sun's map draws its body's shadow (no oval then, `marks.ts` keepUnder), a
-                    // close one's contact darkening is where it touches: under each foot standing, under its belly lying.
-                    if (level === "near" && shadows.keepUnder !== Infinity && shadowList.length < 890) {
+                    // SHADOWS lane (round 1's spots, drawn now only for a development before still: `marks.ts` retired; the
+                    // contact darkening is the body's own lowest centimetres, `planar-shadows.ts`).
+                    if (shadows.retired && level === "near" && shadowList.length < 890) {
                         const c = Math.cos(where.yaw), s = Math.sin(where.yaw);
                         const y = seatOn !== null ? Math.max(seatOn, contact.y) : contact.y;
                         const strength = grow * contact.strength * unburied;
-                        const at = (x: number, z: number, width: number, length: number) => shadowList.push({x: where.x + seatX + x * c + z * s, y, z: where.z + seatZ - x * s + z * c, width, length, yaw: where.yaw, strength, contact: true, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
+                        const at = (x: number, z: number, width: number, length: number) => shadowList.push({x: where.x + seatX + x * c + z * s, y, z: where.z + seatZ - x * s + z * c, width, length, yaw: where.yaw, strength, contact: true, retired: true, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
                         if (lyingOn !== null) at(midX, midZ, width * 0.7, length * 0.8);
                         else if (!entry.sched?.pose?.moving) for (const f of footContacts(modelBase(animal.model_slug), candidate.modelScale * sizeUp)) at(f.x, f.z, f.size, f.size * 1.15);
                     }
@@ -8793,6 +8800,7 @@ const walkOf = (slug: string): number => {
                     const at = index * 16;
                     for (let j = 0; j < 16; j++) target[at + j] = herd.figureMatrices[i * 16 + j];
                     instance.setXYZW(index, member.phase, dim, member.awake ? 0 : 1, packSleep(member.awake ? 0 : 1, 0, 0, 0));
+                    if (!member.water) setPlanar(mesh, index, 0, 1, 0, member.x, Math.max(member.ground, 0), member.z, 1, herd.depth, false);
                     look.figure(mesh, index);
                     setVary(mesh.geometry, index, member.id);
                     index++;
@@ -13843,8 +13851,7 @@ const walkOf = (slug: string): number => {
             look.setEnabled(on);
             if (pin && "islandMs" in pin) look.pinIsland(pin.islandMs ?? null);
             shadows.setContact(on);
-            shadows.setStrength(look.contactStrength(TIER_SETTINGS[tier].shadows > 0));
-            shadows.keepUnder = TIER_SETTINGS[tier].shadows > 0 ? SUN_SHADOW_FROM : Infinity;
+            shadows.setStrength(look.contactStrength(true));
         },
         play,
         // V2 replay: every act of the live layers let go (their animals their own again, the stand-ins dropped, whoever a
