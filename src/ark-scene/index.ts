@@ -709,6 +709,8 @@ type Entry = {
     continuityLate?: ContinuityState | null;
     /** LOCATION (round 2): half its drawn height as its middle has it now (eased across a level's swap). */
     halfShown?: number;
+    /** LOCATION (round 2): when its gait last had it drawn near as a walker (the scene's clock, s). */
+    movedRigAt?: number;
     /** ZOOGLITCH: when the frame last worked out its pose (the scene's clock, s), in view or not: `live-seeking.ts` seekLive. */
     posedAt?: number;
     /** Powers you can see (decision 420, `power-show.ts`): its kind's mechanism (false: none) and what it shows now. */
@@ -6308,6 +6310,8 @@ const walkOf = (slug: string): number => {
     const continuityOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkContinuityOff?: boolean}).__arkContinuityOff);
     /** LOCATION (round 2, development): `__arkHalfEaseOff` takes a level's half height at once, to compare. */
     const halfEaseOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkHalfEaseOff?: boolean}).__arkHalfEaseOff);
+    /** LOCATION (round 2, development): `__arkLevelHoldOff` drops the near model's hold on its size and its gait, to compare. */
+    const levelHoldOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkLevelHoldOff?: boolean}).__arkLevelHoldOff);
     const continuityCause = (entry: Entry, state: Entry["continuity"] | undefined): string => {
         if (entry.steered) return "steered";
         if (entry.left || playerRestOf(entry.animal.id)) return "released";
@@ -7712,8 +7716,14 @@ const walkOf = (slug: string): number => {
         // (SPECIES-ANIM-B2: a whale's sail or a flyingfish's glide under way is drawn on its full model, at its true size,
         // first after the one chosen: ranked by size on screen, the moment fell to a token or an icon from the overview.)
         const leaping = (entry: Entry) => entry.leapStep?.style === "sail" || entry.leapStep?.style === "glide";
+        // LOCATION (round 2): every rule for the near model held once it has it (the size on screen and the walker's gait had
+        // none: a goose or a penguin at the edge of either swapped near/far every frame or two, the camera still); a walker
+        // keeps it a second after its gait stops (a gait at its threshold flips on and off).
+        const levelHold = !levelHoldOff;
+        for (const c of candidates) if (c.visible && !c.skip && movingRig(c)) c.entry.movedRigAt = now;
+        const walkerNear = (c: Candidate) => (movingRig(c) || (levelHold && c.entry.level === "near" && now - (c.entry.movedRigAt ?? -Infinity) < 1 && now >= (c.entry.movedRigAt ?? Infinity))) && (c.entry.level === "near" || c.distance < MOVING_RIG_WITHIN);
         const nearWanted = candidates
-            .filter((c) => c.visible && !c.skip && c.model?.near && (c.distance < NEAR_DISTANCE + (c.entry.level === "near" ? HYSTERESIS : 0) + ((c.entry.air > 0.5 || c.entry.rig?.flying) && rigs.mayFly(c.entry.animal.model_slug) ? FLIGHT_RIG_EXTRA : 0) || (movingRig(c) && (c.entry.level === "near" || c.distance < MOVING_RIG_WITHIN)) || nearBySize(c.entry.length, c.distance, height, FOV) || leaping(c.entry)))
+            .filter((c) => c.visible && !c.skip && c.model?.near && (c.distance < NEAR_DISTANCE + (c.entry.level === "near" ? HYSTERESIS : 0) + ((c.entry.air > 0.5 || c.entry.rig?.flying) && rigs.mayFly(c.entry.animal.model_slug) ? FLIGHT_RIG_EXTRA : 0) || walkerNear(c) || nearBySize(c.entry.length, c.distance, height, FOV, levelHold && c.entry.level === "near") || leaping(c.entry)))
             // (Largest on screen first at true size: a whale far off before a beetle near by. The one chosen or followed
             // before all: among forty birds in an aviary the near cap could pass it by, close up on its far model.)
             // (GLITCH-FIX C: the near last frame rank a share larger, so two at the cap's edge never swap each frame.)
