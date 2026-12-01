@@ -27,7 +27,7 @@ export type WingSwim = {
 
 export type Porpoise = {speed: number; angle: number; time: number; length: number; height: number; vy: number; every: number};
 
-const rows = (table as {species: Record<string, [number, number | null, number, number]>}).species;
+const rows = (table as unknown as {species: Record<string, [number, number | null, number, number]>}).species;
 const ratio = (table as {burst_over_cruise: number}).burst_over_cruise;
 const leap = (table as {leap: {angle_deg: number; share_of_distance: number}}).leap;
 
