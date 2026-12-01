@@ -37,6 +37,8 @@ import {
 } from "three";
 import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME, ARK_WIND, CLOUD_GLSL, NOISE_GLSL} from "@/ark-scene/glsl";
 import {FIELD_TONES, ROCK, SNOW, WATER, WET_SAND, ZONE_PALETTES} from "@/ark-scene/palettes";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {SNOW_LINE_V3} from "@/ark-scene/snow";
 import {arkWildWorld, fbm, LAKE, noise, onArkWorld, RIVER, sampleGround, smoothstep, TERRAIN_HALF, TERRAIN_SEGMENTS} from "@/ark-scene/world";
 import {freshWaterGeometry, wildGroundArrays, WILD_LAKE_COLOUR, WILD_SNOW_LINE} from "@/ark-scene/islands/wild/render/ground";
 import {CRATER, CRATER_SNOW_LIFT} from "@/ark-scene/islands/wild/crater";
@@ -423,12 +425,14 @@ function groundMaterial(): MeshStandardMaterial {
         rockDark: {value: srgb("#5c574f")},
         arkDaylight: ARK_DAYLIGHT
     };
-    const snowLine = arkWildWorld() ? WILD_SNOW_LINE : 27;
+    // WORLD-LAYOUT v3: the line by aspect (snow.ts SNOW_LINE_V3): 64 m on a south face, down to 48 m on a north one.
+    const v3Snow = arkWildWorld() && wildV3();
+    const snowLine = v3Snow ? SNOW_LINE_V3.south : arkWildWorld() ? WILD_SNOW_LINE : 27;
     // P2 (docs/ark/wild-island.md): the v2 world's lake and river beds lie under their own levels, not 0: a vertex
     // attribute (`GroundArrays.freshBed`) carries each one's surface. v1's shader text is unchanged.
     const freshBed = arkWildWorld();
     const FRESH = freshBed ? "vArkFreshLevel" : FRESH_LEVEL.toFixed(2);
-    material.customProgramCacheKey = () => (snowLine === 27 ? "ark-ground-4" : `ark-ground-4-snow${snowLine}-crater`) + (freshBed ? "-bed" : "");
+    material.customProgramCacheKey = () => (snowLine === 27 ? "ark-ground-4" : `ark-ground-4-snow${snowLine}-crater`) + (v3Snow ? "-north" : "") + (freshBed ? "-bed" : "");
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = shader.vertexShader
@@ -573,7 +577,12 @@ float arkWet = 0.0;`)
     // Mountain snow (graphics pass): continuous above a snow line that wanders with the ground, soft-edged, combed into
     // wind streaks. Batch 4: the upper third holds snow on all but the steepest hard faces, and below the line it lies
     // in lines along the ledges. The weather's snow cover brings the line down.
-    float snowLine = ${snowLine.toFixed(1)} - 12.0 * envSnow;
+    float snowLine = ${snowLine.toFixed(1)} - 12.0 * envSnow;${v3Snow ? `
+    // v3: a north face holds snow lower (snow.ts northOf, line for line).
+    vec3 northN = normalize(vArkNormal);
+    float northAcross = length(northN.xz);
+    float northFace = clamp(-northN.z / max(northAcross, 1e-4), 0.0, 1.0) * smoothstep(0.05, 0.3, northAcross / max(northN.y, 0.05));
+    snowLine -= ${(SNOW_LINE_V3.south - SNOW_LINE_V3.north).toFixed(1)} * northFace;` : ""}
     ${snowLine === 27 ? "" : `// p5 (crater): the old volcano's caldera is warm ground: the snow line stands higher inside its rim (crater.ts craterWarmth).
     snowLine += ${CRATER_SNOW_LIFT.toFixed(1)} * smoothstep(${(CRATER.rim + 1).toFixed(1)}, ${(CRATER.rim - 9).toFixed(1)}, distance(world.xz, vec2(${CRATER.x.toFixed(1)}, ${CRATER.z.toFixed(1)})));`}
     float snowAt = world.y + 5.0 * (arkFbm(p * 0.05) - 0.5) + 1.2 * (arkNoise(p * 0.6) - 0.5);

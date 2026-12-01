@@ -142,8 +142,8 @@
   },
   "trees": {
    "attach": "trees/attach.json",
-   "assets": 42,
-   "bytes": 6753252,
+   "assets": 44,
+   "bytes": 7080659,
    "lod0_tris_max": 9500
   }
  },
@@ -9222,7 +9222,147 @@
     38.1,
     88.9
    ]
+  },
+  "kapok-a": {
+   "set": "trees",
+   "kind": "kapok",
+   "variant": "a",
+   "bounds": {
+    "min": [
+     -16.033,
+     -0.093,
+     -18.498
+    ],
+    "max": [
+     11.791,
+     36.861,
+     13.275
+    ]
+   },
+   "lods": [
+    {
+     "level": "lod0",
+     "file": "trees/kapok-a.lod0.glb",
+     "tris": 9500,
+     "verts": 9293,
+     "bytes": 115084,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod1",
+     "file": "trees/kapok-a.lod1.glb",
+     "tris": 2073,
+     "verts": 1464,
+     "bytes": 19444,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod2",
+     "file": "trees/kapok-a.lod2.glb",
+     "tris": 543,
+     "verts": 541,
+     "bytes": 9328,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "card",
+     "file": "trees/kapok-a.card.glb",
+     "tris": 148,
+     "verts": 168,
+     "bytes": 3880,
+     "doubleSided": false,
+     "morph": false
+    }
+   ],
+   "attach": 48,
+   "wood_tris": [
+    4958,
+    1705,
+    345
+   ],
+   "leaves": 37288,
+   "height": 36.86,
+   "crown_radius": 18.5,
+   "trunk_radius": 0.72,
+   "lod_distances": [
+    92.2,
+    221.2,
+    516.0
+   ]
+  },
+  "kapok-b": {
+   "set": "trees",
+   "kind": "kapok",
+   "variant": "b",
+   "bounds": {
+    "min": [
+     -11.952,
+     -0.091,
+     -13.45
+    ],
+    "max": [
+     14.415,
+     30.925,
+     9.57
+    ]
+   },
+   "lods": [
+    {
+     "level": "lod0",
+     "file": "trees/kapok-b.lod0.glb",
+     "tris": 9500,
+     "verts": 9962,
+     "bytes": 127036,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod1",
+     "file": "trees/kapok-b.lod1.glb",
+     "tris": 2019,
+     "verts": 1636,
+     "bytes": 22112,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod2",
+     "file": "trees/kapok-b.lod2.glb",
+     "tris": 536,
+     "verts": 554,
+     "bytes": 9612,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "card",
+     "file": "trees/kapok-b.card.glb",
+     "tris": 148,
+     "verts": 168,
+     "bytes": 3908,
+     "doubleSided": false,
+     "morph": false
+    }
+   ],
+   "attach": 53,
+   "wood_tris": [
+    4252,
+    1495,
+    324
+   ],
+   "leaves": 23084,
+   "height": 30.92,
+   "crown_radius": 14.41,
+   "trunk_radius": 0.72,
+   "lod_distances": [
+    77.3,
+    185.5,
+    432.9
+   ]
   }
  },
- "totalBytes": 10635947
+ "totalBytes": 10946351
 }

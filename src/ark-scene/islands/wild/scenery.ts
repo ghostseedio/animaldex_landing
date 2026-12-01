@@ -19,13 +19,13 @@ import {inRange, nearWhale} from "@/ark-scene/islands/wild/reserves";
 import {COVE, ICE_FRONT_Z, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {WILD_HALF, wildChunkOf} from "@/ark-scene/islands/wild/frame";
 import {SCENERY_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
-import {onWildLayout} from "@/ark-scene/islands/wild/layout";
+import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 
 type AssetInfo = {kind: string; height: number; crown_radius?: number; trunk_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
 
 /** Real mean heights (m) by tree kind: the scenery lane's (decision 34). */
-export const REAL_HEIGHT: Record<string, number> = {oak: 18, beech: 22, birch: 16, willow: 12, apple: 5, pine: 22, spruce: 25, acacia: 8, palm: 15, mangrove: 8, emergent: 45, snag: 10};
+export const REAL_HEIGHT: Record<string, number> = {oak: 18, beech: 22, birch: 16, willow: 12, apple: 5, pine: 22, spruce: 25, acacia: 8, palm: 15, mangrove: 8, emergent: 45, snag: 10, kapok: 34};
 
 export type WildItemKind = "tree" | "shrub" | "plant" | "grass" | "rock" | "log" | "reed" | "lily" | "kelp" | "seagrass" | "coral" | "floe" | "mound" | "cave";
 
@@ -116,6 +116,8 @@ function treeKind(s: WildGroundSample, r: number, r2: number): {kind: string; si
     switch (zone) {
         case "rainforest":
             if (s.inland < 25 && s.temperature > 0.8 && r2 < 0.18) return {kind: "palm", size: 0.9 + 0.3 * r2};
+            // (v3, PLAN §3.1: the giants over the canopy are the kapoks with plank buttress roots, trees.py `kapok`.)
+            if (r2 < 0.16 && wildV3()) return {kind: "kapok", size: 0.85 + 0.25 * frac(r2 * 7)};
             return r2 < 0.16 ? {kind: "emergent", size: 0.9 + 0.25 * frac(r2 * 7)} : {kind: "emergent", size: 0.55 + 0.22 * frac(r2 * 5)};
         case "woodland":
             if (montane > frac(r2 * 3)) return {kind: r2 < 0.5 ? "pine" : "spruce", size: 0.8 + 0.4 * frac(r2 * 9)};

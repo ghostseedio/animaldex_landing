@@ -32,7 +32,7 @@ import {LodBatch, LodPiece, lumpy, merge, paint, place, propMaterial, runSteps, 
 import {hamletLandAt} from "@/ark-scene/props/hamlet-land";
 import {caveSite, groundAt, propRandom, propsPoints} from "@/ark-scene/props/sampler";
 import {surfaceAt} from "@/ark-scene/sampler";
-import {snowCover} from "@/ark-scene/snow";
+import {northOf, snowCover} from "@/ark-scene/snow";
 import * as shapes from "@/ark-scene/props/shapes";
 import {barnBase, buildHamletBuildings, type HamletBuildings} from "@/ark-scene/props/hamlet-buildings";
 import {barnStyle, bedsOrigin, chimneyTop, COMPOST, cottageStyle, coopSpot, GARDEN_BEDS, troughSpots, defaultHomePlots, GARDEN, PADDOCK_POST_TOP, paddockFence, paddockRect, PICKET_POST_TOP, picketPostsFor, picketRuns, plotFrame, type HomePlot} from "@/ark-scene/props/home-layout";
@@ -463,7 +463,7 @@ function* mountain(): Generator<void, {rocks: RockPiece[]; drifts: PropInstance[
         // On the mountain only where the terrain draws snow (snow.ts, at a snowy day's cover): never a white lump on bare rock.
         if (zone !== "polar") {
             const at = surfaceAt(x, z);
-            if (snowCover(at.height, 1 - at.normal.y, 0, 0.6).mean < 0.5) continue;
+            if (snowCover(at.height, 1 - at.normal.y, 0, 0.6, northOf(at.normal.x, at.normal.y, at.normal.z)).mean < 0.5) continue;
         }
         (zone === "polar" ? polarDrifts : drifts).push({x, y: groundAt(x, z) - 0.08, z, turn: -(lee - Math.PI) + Math.PI / 2, scale: 0.4 + item.scale * 0.35});
     }

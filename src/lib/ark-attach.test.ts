@@ -25,7 +25,7 @@ import {rock} from "@/ark-scene/vegetation";
 import {CAVE_SITE, EVERY_TIER_FILL, drawnRockPoint, setAttachHomePlots, allAttachPoints, attachPointAt, attachSway, fencePostTops, limbLoad, place, prepareAttachPoints, resetAttachPoints, surfaceAt, yawFor, type AttachPoint} from "@/ark-scene/sampler";
 import {canopyTree, limbAt} from "@/ark-scene/micro-decor";
 import {LAKE, sampleGround, ZONE_SITES} from "@/ark-scene/world";
-import {snowCover, snowLine, SNOW_LINE_V2} from "@/ark-scene/snow";
+import {northOf, snowCover, snowLine, SNOW_LINE_V2} from "@/ark-scene/snow";
 import {WILD_SNOW_LINE} from "@/ark-scene/islands/wild/render/ground";
 import {TREE_CLOSE, floorLogTops, assetAttachRows, assetTreePlacement, treeAssetFor, treeLodDistance} from "@/ark-scene/tree-assets";
 import {fillDrawnOnEveryTier} from "@/ark-scene/tree-pick";
@@ -639,7 +639,10 @@ test("attach: the ground is snow where the terrain shader draws snow, and only t
     for (const line of [
         "const snow = polar * smoothstep(0.3, 1, sample.land);",
         // (Per world since P1: 27 m on today's island, the bigger wild island's own on v2; snow.ts follows the same switch.)
-        'const snowLine = arkWildWorld() ? WILD_SNOW_LINE : 27;',
+        'const snowLine = v3Snow ? SNOW_LINE_V3.south : arkWildWorld() ? WILD_SNOW_LINE : 27;',
+        // (v3: the line by aspect, snow.ts northOf line for line.)
+        "float northFace = clamp(-northN.z / max(northAcross, 1e-4), 0.0, 1.0) * smoothstep(0.05, 0.3, northAcross / max(northN.y, 0.05));",
+        "snowLine -= ${(SNOW_LINE_V3.south - SNOW_LINE_V3.north).toFixed(1)} * northFace;",
         "float snowLine = ${snowLine.toFixed(1)} - 12.0 * envSnow;",
         "float snowAt = world.y + 5.0 * (arkFbm(p * 0.05) - 0.5) + 1.2 * (arkNoise(p * 0.6) - 0.5);",
         "float alpine = smoothstep(snowLine - 4.0, snowLine + 2.5, snowAt);",
@@ -660,6 +663,11 @@ test("attach: the ground is snow where the terrain shader draws snow, and only t
     assert.equal(SNOW_LINE_V2, WILD_SNOW_LINE, "snow.ts's v2 line is the v2 ground's");
     assert.equal(snowLine(0), 27);
     assert.equal(snowLine(1), 15);
+    // v3's aspect (snow.ts northOf, the shader's northFace): flat ground and south faces none, a steep north face full.
+    assert.equal(northOf(0, 1, 0), 0);
+    assert.equal(northOf(0, 0.8, 0.6), 0);
+    assert.ok(Math.abs(northOf(0, 0.8, -0.6) - 1) < 1e-9);
+    assert.equal(snowLine(0, 1), 27, "v1 has one line all round");
     // Over the mountain: snow is sure only well above the line's lowest wander, and none at all well under it.
     const site = ZONE_SITES.mountains;
     let sure = 0;

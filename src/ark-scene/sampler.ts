@@ -25,7 +25,7 @@ import {rockAssetFor, rockAttachPoints, rockFaceToward} from "@/ark-scene/rock-a
 import {floorPlacements} from "@/ark-scene/floor-assets";
 import {defaultHomePlots, fencePostTops as homeFencePosts, type HomePlot} from "@/ark-scene/props/home-layout";
 import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
-import {snowCover} from "@/ark-scene/snow";
+import {northOf, snowCover} from "@/ark-scene/snow";
 import {floorLogTops, treeAttachPoints, treeSway, type TreeAttach, type TreeAttachTag, type TreeWind} from "@/ark-scene/tree-assets";
 import {fillDrawnOnEveryTier} from "@/ark-scene/tree-pick";
 import treeAttachFile from "@/ark-scene/tree-attach.json";
@@ -109,7 +109,7 @@ function surfaceFrom(sample: GroundSample, x: number, z: number, environment: Ar
         // (27 m, lower with the weather's snow cover), held on all but the steepest faces.
         // (p5: the old volcano's caldera is warm ground, its snow line higher: `crater.ts` craterWarmth, as the shader draws.)
         const warm = arkWildWorld() ? CRATER_SNOW_LIFT * ((sample as {warm?: number}).warm ?? 0) : 0;
-        cover = snowCover(height - warm, slope, (w.polar ?? 0) * smoothstep(0.3, 1, sample.land), environment.snow);
+        cover = snowCover(height - warm, slope, (w.polar ?? 0) * smoothstep(0.3, 1, sample.land), environment.snow, northOf(normal.x, normal.y, normal.z));
         const snow = cover.mean;
         const rock = smoothstep(0.22, 0.42, slope) * (1 - snow);
         const beach = (1 - smoothstep(0.45, 1, sample.land)) * (1 - (w.polar ?? 0)) * (1 - sample.cliff);

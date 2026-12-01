@@ -1,0 +1,56 @@
+{
+ "trunk_radius": 0.945,
+ "trunk_height": 19.17,
+ "fins": [
+  {
+   "angle": -2.6804,
+   "from": 0.756,
+   "to": 3.751,
+   "width": 0.327,
+   "height": 4.2
+  },
+  {
+   "angle": -1.7985,
+   "from": 0.756,
+   "to": 3.828,
+   "width": 0.48,
+   "height": 4.187
+  },
+  {
+   "angle": -0.9309,
+   "from": 0.756,
+   "to": 3.824,
+   "width": 0.504,
+   "height": 4.186
+  },
+  {
+   "angle": -0.0666,
+   "from": 0.756,
+   "to": 3.806,
+   "width": 0.408,
+   "height": 4.197
+  },
+  {
+   "angle": 0.8404,
+   "from": 0.756,
+   "to": 3.601,
+   "width": 0.304,
+   "height": 4.21
+  },
+  {
+   "angle": 1.7698,
+   "from": 0.756,
+   "to": 3.645,
+   "width": 0.29,
+   "height": 4.213
+  },
+  {
+   "angle": 2.6897,
+   "from": 0.756,
+   "to": 3.562,
+   "width": 0.302,
+   "height": 3.834
+  }
+ ],
+ "source": "scripts/ark-assets/trunk_shape.py on kapok-b.lod0 (raw)"
+}

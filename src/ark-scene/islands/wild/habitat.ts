@@ -13,6 +13,7 @@ import {wildZoneAt, type WildGroundSample} from "@/ark-scene/islands/wild/ground
 import {gridHeight} from "@/ark-scene/islands/wild/terrain-cache";
 import {CRATER_SNOW_LIFT} from "@/ark-scene/islands/wild/crater";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {SNOW_LINE_V3} from "@/ark-scene/snow";
 
 export const HABITAT_BANDS = [
     "sea", "polar_sea", "river_lake", "wetland", "mangrove", "seashore",
@@ -23,11 +24,8 @@ export const HABITAT_BANDS = [
 ] as const;
 export type HabitatBand = typeof HABITAT_BANDS[number];
 
-/**
- * v3's snow line (m) on a south face at no snow cover, and on a north face (PLAN §3.1: glacier and snowfield on the north
- * face over 48 m; the sunny south face holds it only over 64 m, so the volcano's south rim is bare rock, not snow).
- */
-export const SNOW_LINE_V3 = {south: 64, north: 48};
+/** v3's snow line by aspect (snow.ts, the terrain shader's): 64 m on a south face, 48 m on a north face. */
+export {SNOW_LINE_V3};
 
 /** How much a slope faces north (0…1): the ground's fall toward −z, from the 2 m grid. */
 export function northFacing(x: number, z: number): number {

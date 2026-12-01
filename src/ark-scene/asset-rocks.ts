@@ -26,6 +26,7 @@ import {floorAssetInfo, floorPlacements} from "@/ark-scene/floor-assets";
 import {logMaterial} from "@/ark-scene/log-material";
 import {worldDecor} from "@/ark-scene/decor";
 import {arkWildWorld} from "@/ark-scene/world";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {behindSheet} from "@/ark-scene/islands/wild/falls";
 
 const LEVELS = ["lod0", "lod1", "lod2"] as const;
@@ -37,6 +38,8 @@ export const ROCK_DUST_FROM = 20;
 export const ROCK_DUST_FULL = 27;
 /** On the bigger wild island (P3) the snow line is 25 m higher (52 m, `snow.ts` SNOW_LINE_V2): so is the rocks' dusting. */
 const V2_DUST_RISE = 25;
+/** v3 (snow.ts SNOW_LINE_V3: 48 m north, 64 m south): the dusting from 50 m, between the two faces' lines. */
+const V3_DUST_RISE = 30;
 
 /**
  * The rocks' material, shared by the asset rocks and the island's own rocks (`rock-shapes.ts`): one material for every
@@ -46,7 +49,7 @@ const V2_DUST_RISE = 25;
 export function rockMaterial(): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.9, metalness: 0});
     const uniforms = {groundAlbedo: ARK_GROUND_TEXTURES.albedo, groundReady: ARK_GROUND_TEXTURES.ready, envSeaLevel: ARK_ENV.seaLevel, envWetness: ARK_ENV.wetness};
-    const rise = arkWildWorld() ? V2_DUST_RISE : 0;
+    const rise = arkWildWorld() ? (wildV3() ? V3_DUST_RISE : V2_DUST_RISE) : 0;
     material.customProgramCacheKey = () => (rise ? `ark-asset-rock-2-dust${ROCK_DUST_FROM + rise}` : "ark-asset-rock-2");
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
