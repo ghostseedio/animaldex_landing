@@ -18,10 +18,10 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
-import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
-import {colliderDistance, type ColliderKind, type ColliderSet} from "@/ark-scene/collide/colliders";
+import {colliderDistance, ColliderSet, type Collider, type ColliderKind} from "@/ark-scene/collide/colliders";
 import {bodyRadius, bodyShape} from "@/ark-scene/collide/bodies";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {SurfacePoint} from "@/ark-scene/micro";
@@ -189,6 +189,31 @@ function drawnSolidTerrain(base: Terrain, set: ColliderSet): Terrain {
     });
 }
 
+/** The building a point stands inside (its footprint, well in from its walls), or null: an animal kept indoors. */
+function indoorContainer(set: ColliderSet, x: number, z: number): Collider | null {
+    for (const c of set.near(x, z, 0.01)) if (c.kind === "building" && !c.soft && colliderDistance(c, x, z) < -0.05) return c;
+    return null;
+}
+
+/**
+ * Inside its house: the floor it is on (flat at `floor`), walkable, and the walls hold it in (out of the footprint, or
+ * past a tank's reach when it lives above the room's floor, is blocked).
+ */
+function indoorTerrain(base: Terrain, house: Collider, floor: number, tank: {x: number; z: number; reach: number} | null): Terrain {
+    const inside = (x: number, z: number) => colliderDistance(house, x, z) < -0.05 && (!tank || Math.hypot(x - tank.x, z - tank.z) <= tank.reach);
+    return Object.assign(Object.create(base) as Terrain, {
+        height(x: number, z: number): number {
+            return inside(x, z) ? floor : base.height(x, z);
+        },
+        cell(x: number, z: number): TerrainCell | null {
+            const cell = base.cell(x, z);
+            if (!cell) return cell;
+            if (!inside(x, z)) return {...cell, flags: (cell.flags | CELL.BLOCKED) & ~CELL.WALK};
+            return {...cell, height: floor, surface: floor, depth: 0, water: 0, flags: (cell.flags & ~(CELL.BLOCKED | CELL.ROOF | CELL.WATER)) | CELL.WALK, climbTop: 0};
+        }
+    });
+}
+
 export class PracticeRoom {
     readonly a: Abilities;
     /** The terrain it moves over (the island's, with its perch when it started on one). */
@@ -218,6 +243,13 @@ export class PracticeRoom {
 
     constructor(private readonly o: PracticeOptions) {
         this.a = abilitiesOf(o.animal.slug);
+        // Indoors (a building's footprint is solid to the world): its house is its floor, not a wall it is stuck in.
+        // (The owner, 2026-12-01: a crested gecko could not move in its terrarium, nor a green tree frog.)
+        const container = !o.rideOn && o.colliders ? indoorContainer(o.colliders, o.start.x, o.start.z) : null;
+        if (container && o.colliders) {
+            o = {...o, colliders: new ColliderSet(o.colliders.list.filter((c) => c !== container) as Collider[], `${o.colliders.version}:in:${container.id}`, [...o.colliders.gates])};
+            (this as unknown as {o: PracticeOptions}).o = o;
+        }
         // (Development: `__arkClingOff` steers as before lane CLIMB, for the before/after strips.)
         this.clinger = wallClinger(o.animal.slug) && !climbOff();
         this.hopper = hops(o.animal.slug) && !climbOff();
@@ -226,18 +258,30 @@ export class PracticeRoom {
         this.home = {zone: o.animal.zone, area: o.animal.area};
         const ground = o.terrain.height(o.start.x, o.start.z);
         const cell = o.terrain.cell(o.start.x, o.start.z);
+        // The pen it stands in is its own (a zoo enclosure's or a farm's): it was null, so a horse or an emu in its zoo
+        // paddock was in "another pen" wherever it stepped and could not move (the owner, 2026-12-01). Its enclosure's
+        // fence keeps it in, as the live Ark's does.
+        const startPen = cell && cell.pen ? cell.pen : null;
+        const startKind = startPen !== null ? penKind(startPen) : null;
+        if (startPen !== null && startKind === "zoo") this.facts = {...this.facts, enclosure: `pen-${startPen}`, pen: startPen};
+        else if (startPen !== null && startKind === "farm") this.facts = {...this.facts, pen: startPen};
         const drawnY = o.start.y;
         const over = cell ? Math.max(ground, surfaceY(cell)) : ground;
         const aloft = this.a.canFly && drawnY !== undefined && drawnY - over > START_ALOFT_M;
         // (Lane CLIMB: a clinger drawn on a house's wall or its roof starts on it, holding on: `cling.ts`.)
         const r = Math.max(0.02, Math.min(bodyRadius(o.animal.slug, this.a.D), 1.5));
-        this.cling = this.clinger && !this.ride && o.colliders && drawnY !== undefined && !aloft ? clingAt({colliders: o.colliders, ground: (x, z) => o.terrain.height(x, z), topAt: o.climbTop ?? null}, o.start.x, drawnY, o.start.z, r, o.start.yaw) : null;
+        this.cling = !container && this.clinger && !this.ride && o.colliders && drawnY !== undefined && !aloft ? clingAt({colliders: o.colliders, ground: (x, z) => o.terrain.height(x, z), topAt: o.climbTop ?? null}, o.start.x, drawnY, o.start.z, r, o.start.yaw) : null;
         // (On a leaf, a stem or a wall: holding on where it is, not dropped to the ground under it.)
-        const perched = !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
-        const solidWalk = o.colliders ? drawnSolidTerrain(o.terrain, o.colliders) : o.terrain;
+        const perched = !container && !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
+        // Indoors it walks the floor it is drawn on (a room's, a shelf's or a terrarium's): within its house's walls, and
+        // drawn above the room's floor (a tank on a table), within a tank's reach of where it is.
+        const floorY = drawnY ?? ground;
+        const raised = floorY - ground > 0.2;
+        const baseTerrain = container ? indoorTerrain(o.terrain, container, floorY, raised ? {x: o.start.x, z: o.start.z, reach: Math.max(0.35, this.a.D * 2.5)} : null) : o.terrain;
+        const solidWalk = o.colliders ? drawnSolidTerrain(baseTerrain, o.colliders) : baseTerrain;
         const walk = o.waterSurface ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
         this.terrain = perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : walk;
-        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling) && drawnY !== undefined ? {mode: "climb" as const, y: drawnY} : practiceStart(this.a, cell, ground);
+        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling) && drawnY !== undefined ? {mode: "climb" as const, y: drawnY} : container ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), floorY) : practiceStart(this.a, cell, ground);
         if (!at) throw new Error("practice: not where this kind can be (a fish out of the water)");
         this.mover = startMover({x: o.start.x, y: at.y, z: o.start.z, yaw: o.start.yaw, mode: at.mode}, this.ctx());
         this.motion = newMotion(this.mover, o.now);

@@ -346,3 +346,49 @@ test("practice in the water: a duck swimming up a sloping river rises with it sm
     assert.ok(stair.worst > 0.02, `the cells alone step (${stair.worst.toFixed(3)} m in a frame)`);
     assert.ok(smooth.worst < 0.01, `on the water's own level it rises smoothly (${smooth.worst.toFixed(3)} m in a frame)`);
 });
+
+test("practice indoors and in pens: a terrarium gecko, a tree frog and a house cat move, inside; a horse moves in its zoo paddock (owner 2026-12-01)", async () => {
+    const {ColliderSet} = await import("@/ark-scene/collide/colliders");
+    // A house 8 x 6 m round (-10, -30), solid to the world as the town's are.
+    const house = {kind: "building" as const, id: "town:house-t", y0: 0.5, y1: 6, cx: -10, cz: -30, reach: 6, gap: 0, shape: "box" as const, cos: 1, sin: 0, hx0: -4, hx1: 4, hz0: -3, hz1: 3};
+    const set = () => new ColliderSet([house], "test");
+    const walk = (slug: string, y: number | undefined, secs = 2) => {
+        const r = new PracticeRoom({animal: {id: `t-${slug}`, slug, zone: "farm_garden", area: null}, start: {x: -10, z: -30, yaw: 0, ...(y === undefined ? {} : {y})}, terrain: new GridTerrain(), now: 0, colliders: set()});
+        let t = 0;
+        let f!: PracticeFrame;
+        const path: PracticeFrame[] = [];
+        for (let i = 0; i < secs * 60; i++) {
+            t += 1000 / 60;
+            f = r.step({...NO_INPUT, dirX: i < secs * 30 ? 0 : 1, dirZ: i < secs * 30 ? 1 : 0, amount: 1}, 1 / 60, t);
+            path.push(f);
+        }
+        return {f, path, moved: Math.max(...path.map((p) => Math.hypot(p.x + 10, p.z + 30)))};
+    };
+    // In a terrarium on a table (1.3 m up): it walks its tank's floor, at the tank's height, and no further than a tank.
+    for (const slug of ["crested-gecko", "australian-green-tree-frog"]) {
+        const {path, moved} = walk(slug, 1.3);
+        assert.ok(moved > 0.1, `${slug} moves in its tank (${moved.toFixed(2)} m)`);
+        assert.ok(moved < 1.2, `${slug} stays in its tank's reach (${moved.toFixed(2)} m)`);
+        assert.ok(path.every((p) => Math.abs(p.y - 1.3) < 0.05), `${slug} stays on the tank's floor`);
+    }
+    // A cat on the house's floor walks the house and is held in by its walls.
+    const cat = walk("domestic-cat", 0.5, 6);
+    assert.ok(cat.moved > 1.5, `the cat walks its house (${cat.moved.toFixed(2)} m)`);
+    assert.ok(cat.path.every((p) => Math.abs(p.x + 10) < 4 && Math.abs(p.z + 30) < 3), "inside its walls");
+    // A horse in a zoo paddock (pen 7 round it): it moves, and the paddock's edge holds it.
+    class Paddock extends GridTerrain {
+        override cell(x: number, z: number) {
+            const c = super.cell(x, z);
+            return c ? {...c, pen: Math.abs(x - 5) < 6 && Math.abs(z - 5) < 6 ? 7 : 0} : c;
+        }
+    }
+    const horse = new PracticeRoom({animal: {id: "t-horse", slug: "domestic-horse", zone: "grassland", area: "zoo"}, start: {x: 5, z: 5, yaw: 0}, terrain: new Paddock(), now: 0});
+    let t = 0;
+    let h!: PracticeFrame;
+    for (let i = 0; i < 360; i++) {
+        t += 1000 / 60;
+        h = horse.step({...NO_INPUT, dirX: 0, dirZ: 1, amount: 1}, 1 / 60, t);
+    }
+    assert.ok(h.z > 7, `the horse walks in its paddock (z ${h.z.toFixed(2)})`);
+    assert.ok(h.z < 11.2, `its paddock's edge holds it (z ${h.z.toFixed(2)})`);
+});
