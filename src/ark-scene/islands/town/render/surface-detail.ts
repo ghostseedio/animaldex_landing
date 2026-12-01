@@ -36,7 +36,13 @@ export const DETAIL_SURFACE = {
     corrugated: 34,
     straw: 35,
     /** Loose ground on a hall's floor and its patches: grass sward, sand or soil with leaf litter, by its colour. */
-    ground: 36
+    ground: 36,
+    /** A cactus's (an aloe's, a euphorbia's) waxy skin; the areoles along a rib's crest; a prickly pear's pad (`desert-plants.ts`). */
+    cactus: 37,
+    areoles: 38,
+    pad: 39,
+    /** Glazed ceramic tiles, 15 cm square with pale grout (the aquarium hall's foot bands). */
+    tiles: 40
 } as const;
 
 /** The ground's height map, shared by every material the building surfaces patch (`render/index.ts` sets it). */
@@ -347,6 +353,64 @@ export const DETAIL_MAIN = `
         bldOut = grass * green + sandC * sand + soilC * soil;
         bldRelief = relief * near;
         if (bldRough < 0.0) bldRough = 0.95;
+    } else if (bldKind > 36.5 && bldKind < 39.5) {
+        // ZOO-GRAPHICS milestone 8, the desert plants (\`desert-plants.ts\`). The skin: waxy, a faint bloom mottling it,
+        // a fine stipple, a corky scar here and there. (The pixel's size from the world position: stems are round.)
+        float cPx = length(fwidth(bldW));
+        float cFine = (1.0 - smoothstep(0.002, 0.008, cPx)) * near;
+        float cMid = 1.0 - smoothstep(0.008, 0.03, cPx);
+        float bloom = bldNoise3(bldW * 5.0);
+        float stipple = bldNoise3(bldW * 60.0);
+        float scar = smoothstep(0.8, 0.9, bldNoise3(bldW * 2.7 + 5.0)) * cMid;
+        vec3 c = bldBase * (0.9 + 0.2 * bloom) * mix(1.0, 0.93 + 0.14 * stipple, cFine);
+        c = mix(c, bldBase * vec3(1.3, 1.08, 0.76) * 0.9, scar * 0.45);
+        float relief = bloom * 0.0015 + stipple * 0.0004 * cFine - scar * 0.001;
+        float rough = mix(0.5, 0.85, scar);
+        if (bldKind > 37.5 && bldKind < 38.5) {
+            // Areoles along a crest: a felted cushion every 3.5 cm (along the stem: up, or along a level stretch's run),
+            // pale on a green crest; a dark pair of spine bases on a horny (brown) one, as a euphorbia's.
+            float t = bldW.y + 0.3 * (bldW.x * 0.8 + bldW.z * 0.6);
+            float k = fract(t / 0.035 + bldNoise(vec2(bldW.x, bldW.z) * 3.0) * 0.5);
+            float lum = dot(bldBase, vec3(0.3, 0.59, 0.11));
+            bool horny = bldBase.r > bldBase.g * 0.9;
+            float felt = (1.0 - smoothstep(0.12, 0.2, abs(k - 0.5))) * cMid;
+            vec3 feltC = horny ? bldBase * 0.35 : mix(bldBase, vec3(lum * 1.4 + 0.18) * vec3(1.0, 0.97, 0.88), 0.75);
+            c = mix(c, feltC, felt * 0.9);
+            relief += felt * 0.0025 * near;
+            rough = mix(rough, 0.95, felt);
+        } else if (bldKind > 38.5) {
+            // A pad's areoles: on a diagonal lattice 3 cm apart, each a brown felt dot in a halo of yellow glochids.
+            vec3 g = vec3(0.0, 1.0, 0.0) - bldN * bldN.y;
+            vec3 gd = length(g) > 0.2 ? normalize(g) : normalize(cross(bldN, vec3(1.0, 0.0, 0.0)));
+            vec3 cd = cross(bldN, gd);
+            vec2 q = vec2(dot(bldW, gd), dot(bldW, cd)) / 0.03;
+            q = vec2(q.x + q.y, q.x - q.y) * 0.7071;
+            vec3 cell = bldCells(q);
+            float dotA = (1.0 - smoothstep(0.1, 0.16, cell.x)) * cMid;
+            float halo = (1.0 - smoothstep(0.16, 0.27, cell.x)) * (1.0 - dotA) * cFine;
+            c = mix(c, vec3(0.62, 0.56, 0.36) * (0.8 + 0.4 * bldBase.g), halo * 0.5);
+            c = mix(c, vec3(0.36, 0.3, 0.22), dotA * 0.85);
+            relief += dotA * 0.002 * near;
+        }
+        bldOut = c;
+        bldRelief = relief * near;
+        bldRough = rough;
+    } else if (bldKind > 39.5 && bldKind < 40.5) {
+        // Glazed tiles (ZOO-GRAPHICS milestone 8, the aquarium hall): 15 cm squares, each a touch its own shade, a glossy
+        // glaze with a faint wave in it, pale grout lines sunk between them.
+        vec2 tp = fp / 0.15;
+        vec2 tf = fract(tp);
+        vec2 tid = floor(tp);
+        float gx = min(tf.x, 1.0 - tf.x);
+        float gy = min(tf.y, 1.0 - tf.y);
+        float grout = 1.0 - smoothstep(0.025, 0.05, min(gx, gy));
+        float tint = bldHash(tid + 3.3);
+        float wave = bldNoise(tp * 3.0 + tid * 7.1);
+        vec3 tile = bldBase * (0.9 + 0.18 * tint) * (0.97 + 0.06 * wave);
+        // (The grout a lighter shade of the tile's own colour, not white: a pale grid read as a swimming pool from the path.)
+        bldOut = mix(bldBase, mix(tile, bldBase * 1.45 + 0.07, grout * 0.6), 1.0 - smoothstep(0.012, 0.04, bldPx));
+        bldRelief = (-grout * 0.0025 + wave * 0.0003) * coarseFade * near;
+        bldRough = mix(0.16, 0.85, grout);
     }
 }
 `;

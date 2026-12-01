@@ -10600,7 +10600,7 @@
   },
   {
    "slug": "capybara",
-   "posture": "curl",
+   "posture": "sternal",
    "alts": [],
    "social": "huddle",
    "eyes": true,
@@ -10608,7 +10608,7 @@
    "breath": 1,
    "src": {
     "posture": {
-     "rule": "order Rodentia: curls up"
+     "rule": "family Caviidae: lies on its belly, the legs folded under, the chin down"
     },
     "social": {
      "field": "evidence",
