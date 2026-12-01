@@ -261,7 +261,8 @@ const TOWN_DIGESTS = {
     // (ZOO-PENGUINS: the penguin exhibit's sunk pool, rockwork, beach and enrichment, `penguin-pool.ts`; its stone wall with piers.)
     // (ZOO-GRAPHICS milestone 5: a patch on a textured floor drawn in the floor's decal, shaded smooth, with its skirt
     // into the floor.)
-    zoo: "b72b12853ea37b9b",
+    // (ZOO-GRAPHICS milestone 6: round barked poles, sawn decks on bearers.)
+    zoo: "2af1eee37efd2a78",
     // (p4 (zoolive): outdoor zoo residents' spots keep their whole body clear of the fence, `enclosureMargin`.)
     // (p4 (safari): the herbivores, big cats, hyenas and crocodilians moved to the safari by the rule, `town/safari.ts`.)
     // (Pass 5 rural lane: pass 4 merged into the safari; these recomputed on that merge. Then p5 (rural): the countryside

@@ -15,7 +15,8 @@
  */
 
 import {hashText, rng, toLocal, type Box, type Pt} from "@/ark-scene/islands/town/geom";
-import {at, BARK_SURFACE, Geo, tone, woodTag, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {at, BARK_SURFACE, Geo, isWoodSurface, SAWN_SURFACE, tone, woodTag, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {DETAIL_SURFACE} from "@/ark-scene/islands/town/render/surface-detail";
 import {strut} from "@/ark-scene/islands/town/render/zoo-barriers";
 import {dressSafari} from "@/ark-scene/islands/town/render/safari-habitat";
 import type {SafariHabitat} from "@/ark-scene/islands/town/safari";
@@ -396,15 +397,99 @@ export function fern(geo: Geo, plot: Plot, lx: number, lz: number, size: number,
     }
 }
 
-/** A rope hanging between two points with a sag (a chain of thin tubes). */
+/**
+ * A rope hanging between two points with a sag (a chain of tubes along a catenary's curve). ZOO-GRAPHICS (milestone 6):
+ * a rope is round, its fibres the straw's (`surface-detail.ts`); a strap (a fire hose, `size` over 10 cm) stays flat.
+ */
 export function rope(geo: Geo, a: V3, b: V3, sag: number, size = 0.05, colour: RGB = ROPE) {
-    const n = 6;
+    const n = size > 0.1 ? 6 : 8;
+    const at = (t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sagAt(t) * sag, a[2] + (b[2] - a[2]) * t];
     let prev = a;
     for (let i = 1; i <= n; i++) {
-        const t = i / n;
-        const p: V3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(Math.PI * t) * sag, a[2] + (b[2] - a[2]) * t];
-        strut(geo, prev, p, size, colour);
+        const p = at(i / n);
+        if (size > 0.1) strut(geo, prev, p, size, colour);
+        else roundTimber(geo, prev, p, size / 2, size / 2, colour, {sides: 6, surface: DETAIL_SURFACE.straw});
         prev = p;
+    }
+}
+
+/** A hanging rope's drop at `t` along it, 1 at the middle: a catenary's (cosh) shape, not a sine's. */
+function sagAt(t: number): number {
+    const k = 2.2;
+    const c = Math.cosh(k * 0.5);
+    return (c - Math.cosh(k * (t - 0.5))) / (c - 1);
+}
+
+/**
+ * ZOO-GRAPHICS (milestone 6; the owner, "climbing frames for the lemurs"): a round timber from `a` to `b`, its radius `r0`
+ * at `a` and `r1` at `b`, `sides` faces shaded smooth (the normals out from its axis, so it reads round), its grain along
+ * it (`woodTag`: bark or sawn; or another kind as given), and a cap at each end where asked (end grain: the axis meets
+ * the cap square on). One colour over it all: a colour tag survives only a colour constant over a triangle.
+ */
+export function roundTimber(geo: Geo, a: V3, b: V3, r0: number, r1: number, colour: RGB, options: {sides?: number; surface?: number; caps?: [boolean, boolean]; end?: RGB} = {}) {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const dz = b[2] - a[2];
+    const l = Math.hypot(dx, dy, dz);
+    if (l < 1e-4) return;
+    const u: V3 = [dx / l, dy / l, dz / l];
+    // Across it: a level side, and the member's own up.
+    let sx = -u[2];
+    let sz = u[0];
+    const sl = Math.hypot(sx, sz);
+    if (sl < 1e-4) {
+        sx = 1;
+        sz = 0;
+    } else {
+        sx /= sl;
+        sz /= sl;
+    }
+    // (Its faces wound outward, their normals out from the axis: the materials draw both sides, and a face seen from behind
+    // has its normal turned, so an inward winding would light it from inside.)
+    const v: V3 = [-sz * u[1], sz * u[0] - sx * u[2], sx * u[1]];
+    const sides = options.sides ?? 8;
+    const surface = options.surface ?? BARK_SURFACE;
+    const before = geo.surface;
+    geo.surface = isWoodSurface(surface) ? woodTag(surface, u[0], u[1], u[2]) : surface;
+    const dir = (i: number): V3 => {
+        const t = (i / sides) * Math.PI * 2;
+        const c = Math.cos(t);
+        const n = Math.sin(t);
+        return [sx * c + v[0] * n, v[1] * n, sz * c + v[2] * n];
+    };
+    const dirs = Array.from({length: sides}, (_, i) => dir(i));
+    const ring = (p: V3, r: number) => dirs.map((d): V3 => [p[0] + d[0] * r, p[1] + d[1] * r, p[2] + d[2] * r]);
+    const q0 = ring(a, r0);
+    const q1 = ring(b, r1);
+    for (let i = 0; i < sides; i++) {
+        const j = (i + 1) % sides;
+        geo.triShaded(q0[i], q1[j], q0[j], dirs[i], dirs[j], dirs[j], colour, colour, colour);
+        geo.triShaded(q0[i], q1[i], q1[j], dirs[i], dirs[i], dirs[j], colour, colour, colour);
+    }
+    const [capA, capB] = options.caps ?? [false, false];
+    const end = options.end ?? colour;
+    const back: V3 = [-u[0], -u[1], -u[2]];
+    // (Each cap wound to face out along its own end, whichever way the ring runs.)
+    const cap = (q: V3[], n: V3) => {
+        for (let i = 1; i + 1 < sides; i++) {
+            const e1: V3 = [q[i][0] - q[0][0], q[i][1] - q[0][1], q[i][2] - q[0][2]];
+            const e2: V3 = [q[i + 1][0] - q[0][0], q[i + 1][1] - q[0][1], q[i + 1][2] - q[0][2]];
+            const along = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2];
+            if (along >= 0) geo.triShaded(q[0], q[i], q[i + 1], n, n, n, end, end, end);
+            else geo.triShaded(q[0], q[i + 1], q[i], n, n, n, end, end, end);
+        }
+    };
+    if (capA) cap(q0, back);
+    if (capB) cap(q1, u);
+    geo.surface = before;
+}
+
+/** ZOO-GRAPHICS: a rope lashing round a timber at `p` (its axis `axis`, its radius there `r`): three tight turns. */
+export function lashing(geo: Geo, p: V3, axis: V3, r: number, colour: RGB = ROPE) {
+    for (const k of [-1, 0, 1]) {
+        const c: V3 = [p[0] + axis[0] * k * 0.045, p[1] + axis[1] * k * 0.045, p[2] + axis[2] * k * 0.045];
+        const h = 0.019;
+        roundTimber(geo, [c[0] - axis[0] * h, c[1] - axis[1] * h, c[2] - axis[2] * h], [c[0] + axis[0] * h, c[1] + axis[1] * h, c[2] + axis[2] * h], r + 0.02, r + 0.02, k ? colour : [colour[0] * 0.85, colour[1] * 0.85, colour[2] * 0.85], {sides: 8, surface: DETAIL_SURFACE.straw});
     }
 }
 
@@ -453,7 +538,8 @@ export function pole(geo: Geo, plot: Plot, lx: number, lz: number, height: numbe
     const p = plot.p(lx, lz, -0.1);
     const lean = 0.1 + r() * 0.15;
     const a = r() * 6.28;
-    strut(geo, p, [p[0] + Math.cos(a) * lean, p[1] + height, p[2] + Math.sin(a) * lean], radius * 2, BARK);
+    // (ZOO-GRAPHICS: a round barked pole, tapering, its top sawn: `roundTimber`.)
+    roundTimber(geo, p, [p[0] + Math.cos(a) * lean, p[1] + height, p[2] + Math.sin(a) * lean], radius * 1.1, radius * 0.8, BARK, {sides: 9, caps: [false, true], end: tone("#a88a5e")});
     plot.solids.push({kind: "post", shape: "circle", x: p[0], z: p[2], r: radius + 0.04, base: p[1], top: p[1] + height});
     return [p[0] + Math.cos(a) * lean, p[1] + height, p[2] + Math.sin(a) * lean] as V3;
 }
@@ -506,24 +592,23 @@ function climbingTreeMesh(geo: Geo, plot: Plot, lx: number, lz: number, height: 
     const r = rng(seed);
     const base = plot.p(lx, lz, -0.1);
     const top: V3 = [base[0] + (r() - 0.5) * 0.4, base[1] + height, base[2] + (r() - 0.5) * 0.4];
-    // (ZOO-GRAPHICS: bark along each limb, strut's woodTag.)
-    const surfaceBefore = geo.surface;
-    geo.surface = BARK_SURFACE;
-    strut(geo, base, [base[0], base[1] + height * 0.5, base[2]], 0.5, BARK);
-    strut(geo, [base[0], base[1] + height * 0.45, base[2]], top, 0.34, BARK);
+    // (ZOO-GRAPHICS: round barked limbs tapering to broken, sawn-looking tips, `roundTimber`.)
+    const mid: V3 = [base[0], base[1] + height * 0.5, base[2]];
+    roundTimber(geo, base, mid, 0.27, 0.22, BARK, {sides: 10});
+    roundTimber(geo, [base[0], base[1] + height * 0.45, base[2]], top, 0.22, 0.12, BARK, {sides: 10, caps: [false, true], end: tone("#8a7050")});
     // Root flares.
     for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + r();
-        strut(geo, [base[0], base[1] + 0.6, base[2]], [base[0] + Math.cos(a) * 0.75, base[1] + 0.05, base[2] + Math.sin(a) * 0.75], 0.22, BARK);
+        roundTimber(geo, [base[0], base[1] + 0.6, base[2]], [base[0] + Math.cos(a) * 0.75, base[1] + 0.05, base[2] + Math.sin(a) * 0.75], 0.14, 0.05, BARK, {sides: 7});
     }
     for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + r() * 0.8;
         const y = height * (0.45 + i * 0.13);
         const from: V3 = [base[0], base[1] + y, base[2]];
         const reach = height * (0.32 - i * 0.04);
-        strut(geo, from, [from[0] + Math.cos(a) * reach, from[1] + reach * 0.6, from[2] + Math.sin(a) * reach], 0.18 - i * 0.025, BARK);
+        const rr = 0.1 - i * 0.014;
+        roundTimber(geo, from, [from[0] + Math.cos(a) * reach, from[1] + reach * 0.6, from[2] + Math.sin(a) * reach], rr, rr * 0.45, BARK, {sides: 7, caps: [false, true], end: tone("#8a7050")});
     }
-    geo.surface = surfaceBefore;
 }
 
 /**
@@ -541,8 +626,16 @@ export function deck(geo: Geo, plot: Plot, lx: number, lz: number, w: number, d:
     fr.x = p[0];
     fr.y = p[1];
     fr.z = p[2];
-    const planks = Math.max(3, Math.round(w / 0.25));
-    for (let i = 0; i < planks; i++) geo.box(fr, -w / 2 + (w * (i + 0.5)) / planks, 0, 0, (w / planks) * 0.9, 0.08, d, tone(i % 2 ? "#8a6a48" : "#7d5f40"));
+    const planks = Math.max(3, Math.round(w / 0.2));
+    // (ZOO-GRAPHICS: sawn planks, the grain along each, a finger's gap between, each its own weathering; on two bearers.)
+    const r = rng(hashText(`${lx.toFixed(2)}:${lz.toFixed(2)}:${y.toFixed(2)}`));
+    geo.as(SAWN_SURFACE, () => {
+        for (let i = 0; i < planks; i++) {
+            const g = 0.84 + 0.3 * r();
+            geo.box(fr, -w / 2 + (w * (i + 0.5)) / planks, 0, (r() - 0.5) * 0.04, (w / planks) * 0.88, 0.05, d - r() * 0.06, tone("#86684a", g));
+        }
+        for (const side of [-1, 1]) geo.box(fr, 0, -0.11, side * d * 0.32, w + 0.1, 0.11, 0.09, tone("#6a5038"));
+    });
 }
 
 /**
@@ -560,12 +653,24 @@ export function climbingFrame(geo: Geo, plot: Plot, posts: Pt[], height: number,
         if (!a || !b) continue;
         const a1 = plot.p(a.at.x, a.at.z, lower);
         const b1 = plot.p(b.at.x, b.at.z, lower);
-        strut(geo, a1, b1, 0.2, LOG);
-        strut(geo, [a.top[0], a.top[1] - 0.3, a.top[2]], [b.top[0], b.top[1] - 0.3, b.top[2]], 0.18, LOG);
+        // (ZOO-GRAPHICS: the beams and the diagonal round barked logs, lashed to the posts where they meet them.)
+        const a2: V3 = [a.top[0], a.top[1] - 0.3, a.top[2]];
+        const b2: V3 = [b.top[0], b.top[1] - 0.3, b.top[2]];
+        roundTimber(geo, a1, b1, 0.1, 0.095, LOG, {sides: 8});
+        roundTimber(geo, a2, b2, 0.09, 0.085, LOG, {sides: 8});
         plot.climbs.push({a: [a.top[0], a.top[1] - 0.3 - 0.18, a.top[2]], b: [b.top[0], b.top[1] - 0.3 - 0.18, b.top[2]], posts: [a.top, b.top], feet: [plot.p(a.at.x, a.at.z, 0), plot.p(b.at.x, b.at.z, 0)]});
-        // A diagonal log, a rope swag on the high beam, ropes hanging from it.
-        strut(geo, a1, [b.top[0], b.top[1] - 0.3, b.top[2]], 0.14, BARK);
-        rope(geo, [a.top[0], a.top[1] - 0.4, a.top[2]], [b.top[0], b.top[1] - 0.4, b.top[2]], 0.9, 0.06);
+        // A diagonal log; on a span with no deck a rope bridge under the high beam, on one with a deck ropes hanging.
+        roundTimber(geo, a1, b2, 0.07, 0.065, BARK, {sides: 7});
+        for (const [post, foot, y] of [[a, a.at, lower], [b, b.at, lower], [a, a.at, a2[1] - plot.floorAt(a.at.x, a.at.z)], [b, b.at, b2[1] - plot.floorAt(b.at.x, b.at.z)]] as const) {
+            const f = plot.p(foot.x, foot.z, -0.1);
+            const axis = normalised([post.top[0] - f[0], post.top[1] - f[1], post.top[2] - f[2]]);
+            const t = (y + 0.1) / (post.top[1] - f[1]);
+            lashing(geo, [f[0] + (post.top[0] - f[0]) * t, f[1] + (post.top[1] - f[1]) * t, f[2] + (post.top[2] - f[2]) * t], axis, 0.14 * (1.1 - 0.3 * t));
+        }
+        if (i % 2 === 0) {
+            ropeBridge(geo, a2, b2, height, r);
+            continue;
+        }
         for (let k = 1; k <= 2; k++) {
             const t = k / 3;
             const hang: V3 = [a.top[0] + (b.top[0] - a.top[0]) * t, a.top[1] - 0.3 + (b.top[1] - a.top[1]) * t, a.top[2] + (b.top[2] - a.top[2]) * t];
@@ -580,6 +685,48 @@ export function climbingFrame(geo: Geo, plot: Plot, posts: Pt[], height: number,
             const turn = Math.atan2(-(b.at.z - a.at.z), b.at.x - a.at.x);
             deck(geo, plot, mx, mz, Math.hypot(b.at.x - a.at.x, b.at.z - a.at.z) * 0.9, 1.6, lower + 0.1, turn);
         }
+    }
+}
+
+/** A unit vector along `v`. */
+function normalised(v: V3): V3 {
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+}
+
+/**
+ * ZOO-GRAPHICS (milestone 6): a rope bridge under a frame's high beam (`a`, `b`: the beam's ends): two hand ropes and two
+ * foot ropes sagging as ropes do, sawn slats across the foot ropes following their sag, a cord down from the hand rope
+ * every 0.5 m. Above the residents' headroom (its lowest slat 1.6 m under the beam on the tallest frame).
+ */
+function ropeBridge(geo: Geo, a: V3, b: V3, height: number, r: () => number) {
+    const span = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    if (span < 1.5) return;
+    const along: V3 = [(b[0] - a[0]) / span, 0, (b[2] - a[2]) / span];
+    const across: V3 = [-along[2], 0, along[0]];
+    const handSag = 0.25 + span * 0.04;
+    const footSag = 0.35 + span * 0.06;
+    const footDrop = Math.min(1.0, height * 0.17);
+    const off = (p: V3, side: number, w: number, dy: number): V3 => [p[0] + across[0] * side * w, p[1] + dy, p[2] + across[2] * side * w];
+    const point = (t: number, side: number, w: number, dy: number, sag: number): V3 => {
+        const p: V3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sagAt(t) * sag, a[2] + (b[2] - a[2]) * t];
+        return off(p, side, w, dy);
+    };
+    for (const side of [-1, 1]) {
+        rope(geo, off(a, side, 0.32, -0.05), off(b, side, 0.32, -0.05), handSag, 0.035);
+        rope(geo, off(a, side, 0.22, -footDrop), off(b, side, 0.22, -footDrop), footSag, 0.04);
+    }
+    const slats = Math.floor(span / 0.28);
+    const sawn = (t: number) => {
+        const c = point(t, 0, 0, -footDrop + 0.03, footSag);
+        const fr: Frame = {x: c[0], y: c[1], z: c[2], rot: Math.atan2(-along[2], along[0])};
+        geo.as(SAWN_SURFACE, () => geo.box(fr, 0, 0, 0, 0.11, 0.03, 0.56 + (r() - 0.5) * 0.04, tone("#8a6c4c", 0.85 + 0.25 * r()), (r() - 0.5) * 0.08));
+    };
+    for (let k = 1; k < slats; k++) sawn(k / slats);
+    const cords = Math.max(2, Math.floor(span / 0.5));
+    for (let k = 1; k < cords; k++) {
+        const t = k / cords;
+        for (const side of [-1, 1]) roundTimber(geo, point(t, side, 0.32, -0.05, handSag), point(t, side, 0.22, -footDrop, footSag), 0.012, 0.012, ROPE, {sides: 5, surface: DETAIL_SURFACE.straw});
     }
 }
 
