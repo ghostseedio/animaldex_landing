@@ -8850,7 +8850,10 @@ const fastestOf = (slug: string): number => {
      */
     const fitCloseUp = () => {
         const target = controls.target;
-        const selected = selectedId ? findEntry(selectedId) : null;
+        // (The owner, 2026-12-01: "for insects it's still not putting the camera closer for steering": the steered animal is
+        // the one looked at, chosen or not; a steered beetle was held at the usual 4 m, a hundred of its lengths off.)
+        const steeredNow = puppet ? findEntry(puppet.id) : null;
+        const selected = steeredNow ?? (selectedId ? findEntry(selectedId) : null);
         // Looking at a small animal (flying to it, too: at its microhabitat, or a crab on the seabed), or with one close in front.
         let close = Boolean(selected?.micro) || Boolean(selected && selected.trueLength < 0.3);
         // ARK-CONTACT (the owner's Cunner): or under a lake's, a pond's or the shallows' surface, framed close under it
@@ -8881,7 +8884,9 @@ const fastestOf = (slug: string): number => {
         if (!close && spiderWebs) moduleWant = Math.min(moduleWant, spiderWebs.closeUp(target.x, target.y, target.z)); // ARK-WEBS
         if (!close && ants) moduleWant = Math.min(moduleWant, ants.closeUp(target.x, target.z)); // ARK-ANTS
         if (!close && broods) moduleWant = broods.layer.closeUp(target.x, target.z, moduleWant); // BROODS: near enough to count a clutch
-        const want = Math.min(shotClosest ?? Infinity, castTiny ? Math.min(MICRO_MIN_DISTANCE, Math.max(castTiny.trueLength * 4, 0.008)) : close ? MICRO_MIN_DISTANCE : moduleWant);
+        // (A steered one under 5 cm, a flea or an ant: as near as its size asks, as a shot's tiny cast.)
+        const nearTiny = castTiny ?? (steeredNow && steeredNow.trueLength < 0.05 ? steeredNow : null);
+        const want = Math.min(shotClosest ?? Infinity, nearTiny ? Math.min(MICRO_MIN_DISTANCE, Math.max(nearTiny.trueLength * 4, 0.008)) : close ? MICRO_MIN_DISTANCE : moduleWant);
         // Down at once; back up gently (the camera eases out rather than jumping).
         controls.minDistance = want < controls.minDistance ? want : controls.minDistance + (want - controls.minDistance) * 0.05;
         let distance = camera.position.distanceTo(target);
@@ -10470,7 +10475,10 @@ const fastestOf = (slug: string): number => {
             puppetAloft = aloft;
             puppetAirAt = nowS;
         }
-        const near = Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30) * (aloft ? 1.5 : 1);
+        // (A small one, under 30 cm, by its true length: about seven of its lengths back, a beetle from a few centimetres,
+        // not from the 3.5 m every animal had at least; the owner, 2026-12-01.)
+        const small = entry.trueLength < 0.3;
+        const near = (small ? Math.max(entry.trueLength * (phone ? 6 : 7), 0.02) : Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30)) * (aloft ? 1.5 : 1);
         if (nowS - puppetSince < 2.5 || nowS - puppetAirAt < 2.5) spherical.radius += (near - spherical.radius) * k;
         if (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
         if (nowS - lastTouch > 1.2 && nowS - puppetMovedAt < 0.6) {
