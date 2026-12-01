@@ -20,6 +20,7 @@ import {COVE, ICE_FRONT_Z, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {WILD_HALF, wildChunkOf} from "@/ark-scene/islands/wild/frame";
 import {SCENERY_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
+import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
 
 type AssetInfo = {kind: string; height: number; crown_radius?: number; trunk_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -353,6 +354,34 @@ export function primeWildScenery(list: WildItem[]): void {
 }
 
 /** The island's whole scenery, in a fixed order (by kind, then by grid cell). */
+/**
+ * WORLD-LAYOUT v3 (the owner, 2026-12-02: "reduce trees i.e. expand open land"): the share of each band's trees kept,
+ * so open country (grassland, savanna, meadows, tundra, desert) is the island's largest cover and the forests are its
+ * forest bands. The jungle keeps all of its own. What is kept is clumped by a broad noise (about 45 m across), so the
+ * trees left stand in groves with meadows between, never an even sprinkle. v1 and v2: every tree.
+ */
+const V3_KEEP: Partial<Record<HabitatBand, number>> = {
+    temperate: 0.42,
+    cloud_forest: 0.58,
+    montane: 0.42,
+    dry_forest: 0.3,
+    river_lake: 0.3,
+    wetland: 0.28,
+    seashore: 0.28,
+    savanna: 0.3,
+    grassland: 0.22,
+    tundra: 0.18,
+    alpine: 0.22,
+    polar_shore: 0.2,
+    volcanic: 0.3
+};
+function v3Keeps(x: number, z: number): boolean {
+    const share = V3_KEEP[habitatBandOf(sampleWildGround(x, z), x, z)] ?? 1;
+    if (share >= 1) return true;
+    const grove = Math.min(Math.max((fbm(x * 0.022 + 7.1, z * 0.022 - 3.3) - 0.5) / 0.28 + 0.5, 0), 1);
+    return grove * 0.75 + 0.25 * unit(x, z, 91) < share;
+}
+
 export function wildScenery(): WildItem[] {
     if (items) return items;
     const out: WildItem[] = [];
@@ -361,7 +390,7 @@ export function wildScenery(): WildItem[] {
     for (let j = -n; j <= n; j++) {
         for (let i = -n; i <= n; i++) {
             const c = treeAt(i, j);
-            if (c.item && treeStands(i, j)) out.push(c.item);
+            if (c.item && treeStands(i, j) && (!wildV3() || v3Keeps(c.item.x, c.item.z))) out.push(c.item);
         }
     }
     // The understorey, clear of the canopy's trunks by a few metres.
@@ -374,7 +403,7 @@ export function wildScenery(): WildItem[] {
     for (let j = -u; j <= u; j++) {
         for (let i = -u; i <= u; i++) {
             const t = understorey(i, j);
-            if (!t) continue;
+            if (!t || (wildV3() && t.kind === "tree" && !v3Keeps(t.x, t.z))) continue;
             const cx = Math.floor(t.x / 8);
             const cz = Math.floor(t.z / 8);
             let clear = true;
