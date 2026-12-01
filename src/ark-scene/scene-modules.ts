@@ -16,6 +16,7 @@ import type {QualityTier} from "@/ark-scene/post";
 import type {ArkSnapshot} from "@/ark-scene/types";
 import {createPropsModule} from "@/ark-scene/props";
 import {createFallsModule} from "@/ark-scene/islands/wild/render/falls-module";
+import {createJungleModule} from "@/ark-scene/islands/wild/art/jungle-render";
 
 export type ArkSceneModuleContext = {
     scene: Scene;
@@ -64,4 +65,4 @@ export interface ArkSceneModule {
 export type ArkSceneModuleFactory = (context: ArkSceneModuleContext) => ArkSceneModule;
 
 /** The modules the scene builds, in order. */
-export const ARK_SCENE_MODULES: ArkSceneModuleFactory[] = [createPropsModule, createFallsModule];
+export const ARK_SCENE_MODULES: ArkSceneModuleFactory[] = [createPropsModule, createFallsModule, createJungleModule];
