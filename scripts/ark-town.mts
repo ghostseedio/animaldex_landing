@@ -7,6 +7,7 @@
  *                                        [--device phone] (360×800 at 2×, touch)  [--hours 22.3] (every shot at that hour)
  *   npx tsx scripts/ark-town.mts fly     [--out dir] [--seconds 48] [--fps 24] [--quality high]   frames → mp4 (ffmpeg)
  *   npx tsx scripts/ark-town.mts perf    [--out dir] [--seconds 20]                               per tier and device
+ *   npx tsx scripts/ark-town.mts perf    --at <shot> [--seconds 10]                               held at one shot's camera, desktop
  *   npx tsx scripts/ark-town.mts visual  [--update]                                                SwiftShader, compare
  *                                                                                                   with tests/ark-visual/town
  * Run under `nice -n 10` on the shared Mac.
@@ -180,7 +181,8 @@ if (command === "perf") {
     const out = path.resolve(arg("out", path.join(root, ".ark-golden", "town", "perf")));
     mkdirSync(out, {recursive: true});
     const seconds = Number(arg("seconds", "20"));
-    const runs = [
+    const at = arg("at", "");
+    const runs = at ? [{device: "desktop", quality: "high"}, {device: "desktop", quality: "medium"}] : [
         {device: "desktop", quality: "high"},
         {device: "desktop", quality: "medium"},
         {device: "desktop", quality: "low"},
@@ -194,7 +196,8 @@ if (command === "perf") {
         const {context, page} = await open(run.quality, phone ? {width: 360, height: 800, scale: 2, mobile: true} : {width: 1280, height: 720, scale: 1, mobile: false});
         if (phone) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", {rate: 4});
         const mountMs = await page.evaluate(() => window.__arkTown!.mountMs);
-        const perf = await page.evaluate((s) => window.__arkTown!.perf(s), seconds);
+        if (at) await page.evaluate((id) => window.__arkTown!.shot(id), at);
+        const perf = await page.evaluate(([s, id]) => window.__arkTown!.perf(s as number, (id as string) || undefined), [seconds, at] as const);
         const stats = await page.evaluate(() => window.__arkTown!.stats());
         const result = {...run, mountMs: Math.round(mountMs), openMs: Date.now() - t0, perf, stats};
         results.push(result);

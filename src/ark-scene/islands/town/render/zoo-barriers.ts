@@ -236,6 +236,14 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
             sign(parts.solid, signAt(-s.w / 2 + 1.5), s.rot, tone("#8a6a3a"));
             break;
         case "penguin_seal_pools":
+            // ZOO-PENGUINS: frameless-looking glass on a low stone plinth at the front; round the rest a plain dark backing
+            // wall the exhibit's crag cliff stands against (`render/penguin-pool.ts`: the cliff, the sign at the deck). The
+            // egg-row rockwork (`rockwork`) is the bears' and wolves' only.
+            if (e.pool && e.pool.length === 4) {
+                glazing(parts, front[0], front[1], 0.3, 1.15, tone("#5d6468"));
+                for (const [a, b] of others) wall(parts.solid, a, b, 1.35, 0.45, shade(ROCK, 0.62), shade(ROCK, 0.7));
+                break;
+            }
             glazing(parts, front[0], front[1], 0.25, 1.25, STEEL_GREEN);
             for (const [a, b] of others) rockwork(parts.solid, a, b, 1.9, hashText(`${seed}:${a.x.toFixed(1)}`));
             sign(parts.solid, signAt(-s.w / 2 + 2), s.rot, tone("#2f6a8a"));

@@ -40,6 +40,8 @@ import {RURAL_PENS} from "@/ark-scene/islands/town/rural";
 import {domeScenery} from "@/ark-scene/islands/town/render/dome";
 import {safariArea} from "@/ark-scene/islands/town/safari";
 import {RAISED_POOL_WATER} from "@/ark-scene/islands/town/raised-pool";
+import {isPenguinPool} from "@/ark-scene/islands/town/penguin-pool";
+import {drawPenguinPool} from "@/ark-scene/islands/town/render/penguin-pool";
 import {bridgeAt, bridgeHeight, canalBridges, PARAPET} from "@/ark-scene/islands/town/canal-bridges";
 import {drawCanalBridge} from "@/ark-scene/islands/town/render/canal-bridges";
 
@@ -654,7 +656,10 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
         deadTree(c.solid, t, e.slot.seed);
     }
     if (spec.form === "house") zooHouse(out, e);
-    if (e.pool) {
+    // ZOO-PENGUINS: the penguin exhibit (`render/penguin-pool.ts`): its pool, beach, rockwork and enrichment.
+    const penguins = isPenguinPool(e);
+    if (penguins) drawPenguinPool(c, out.fresh, out.cover ?? null, e);
+    if (e.pool && !penguins) {
         const centre = centroid(e.pool);
         // A raised pool: its rim of rockwork stands on the ground, the water just under the rim.
         let ground = -Infinity;
@@ -673,7 +678,7 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
     // p2 (zoo): each outdoor enclosure dressed as its habitat (`zoo-habitat.ts` dressPaddock), clear of the residents'
     // spots; the old scatter (two rocks, a box log, a cone mound, a table) only where a type is not dressed.
     const dressed = spec.form === "paddock" || spec.form === "aviary" ? dressPaddock(e, zooSpotsOf(e), c.solid, out.fresh, H, out.cover ?? null, c.decal) !== null : false;
-    if ((spec.form === "paddock" || spec.form === "pool") && !dressed) {
+    if ((spec.form === "paddock" || spec.form === "pool") && !dressed && !penguins) {
         // (p3 (solid): where, from `zooScatter`, which the colliders read too.)
         const scatter = zooScatter(e);
         for (const q of scatter.rocks) c.solid.rock(q.x, q.low - 0.15, q.z, q.sx * 0.85, q.sy * 0.95, q.sz * 0.85, (q.seed % 628) / 100, tone(q.seed % 3 ? "#8f877a" : "#867d70"), q.seed);
