@@ -35,7 +35,7 @@ import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
 import {worldSampler, worldSamplerBuild, type ArkWorldSampler, type AttachPoint, type AttachTag} from "@/ark-scene/world-sampler";
 import {allAttachPoints, type AttachPoint as SceneryPoint} from "@/ark-scene/sampler";
 import {waterLevelAt} from "@/ark-scene/water-level";
-import {STEEP_NY, wallClimb, wallClimbAt, wallPlaceSuits} from "@/ark-scene/wall-climb";
+import {sameFace, STEEP_NY, WALL_DAY_BEHAVIOURS, WALL_DAY_SHARE, WALL_LIGHT_SHARE, WALL_REACH, wallClimb, wallClimbAt, wallDweller, wallPlaceSuits} from "@/ark-scene/wall-climb";
 import {descendsHeadFirst, placedTrunk, treeClimb, treeClimbAt, treeHostOf, trunkFromBark, type Trunk} from "@/ark-scene/tree-climb";
 import {DEN_DRY, SURF_REACH} from "@/ark-scene/map/points";
 import {topOf, waterSurfaceOf} from "@/ark-scene/behaviour-water";
@@ -697,6 +697,22 @@ function placeNear(world: ScheduleWorld, centre: {x: number; z: number}, length:
 }
 
 /**
+ * Lane CLIMB: a wall dweller's place on a wall near a centre (a house's face, a lamp-lit wall, a rock's sheer face), or
+ * null: the first of these tags with a steep place within `radius` (a climber's: `wallPlaceSuits`), a seeded pick
+ * weighted to the nearest. Its heading there is up the wall or down it head first, seeded (`along`): a gecko waits
+ * either way round.
+ */
+function wallPlaceNear(world: ScheduleWorld, centre: {x: number; z: number}, length: number, tags: AttachTag[], radius: number, random: () => number, keep: KeepBox | null): Spot | null {
+    for (const tag of tags) {
+        const list = world.sampler.attachPoints(tag, {x: centre.x, z: centre.z, r: radius}).filter((p) => Math.abs(p.ny) < STEEP_NY && wallPlaceSuits(p, true) && perchSuits(p, length) && (!keep || inKeep(keep, p.x, p.z)));
+        if (!list.length) continue;
+        const point = kthNearest(list, centre, Math.floor(random() ** 1.4 * list.length));
+        return {...spotOf(point), along: [0, random() < 0.35 ? -1 : 1, 0]};
+    }
+    return null;
+}
+
+/**
  * The k-th of these points by distance from a centre, then by id: what sorting them all and taking the k-th gives (the
  * same distances, `Math.hypot`, and the same tie-break), by selection in linear time. (2026-11-11: a cold schedule's
  * goal searches sorted every leaf in a canopy's 40 m, the main cost of the runtime's resting query at 9,420 animals.)
@@ -1294,6 +1310,11 @@ function rawRoostOf(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: 
         }
     }
     const seed = rng(hashString(`${animal.id}#roost`))();
+    // Lane CLIMB: a wall dweller sleeps on its wall (a gecko's crack under the eaves, behind a shutter), not on the ground.
+    if (wallDweller(profile)) {
+        const bed = wallPlaceNear(world, animal.home, animal.length, ["house_wall", "rock_face"], Math.min(Math.max(homeRadius(profile, animal) * 1.5, WALL_REACH), rangeCap(profile, animal)), rng(hashString(`${animal.id}#wall-roost`)), animal.keep ?? null);
+        if (bed) return bed;
+    }
     // A water animal (a fish, a crab) never roosts on a land place, whatever its profile says (a seal hauls out: it may).
     // (A hanger, a bat or a sloth, hangs under a limb first: `recipeRoostTags`.)
     const tags = aquatic(profile) && !amphibious(profile) ? [] : groundNest(profile, recipeRoostTags(profile) ?? ROOST_TAGS[profile.roost] ?? []);
@@ -2034,6 +2055,20 @@ function workRawIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, anima
     let doing: ArkDoing = behaviour as ArkDoing;
     if ((behaviour === "graze" || behaviour === "forage") && (profile.diet === "browser" || profile.diet === "fruit") && walks(profile) && !flyer) doing = "browse";
     else if (behaviour === "graze" || (behaviour === "forage" && profile.diet === "grazer")) doing = "graze";
+    // Lane CLIMB (the owner, 2026-12-01: "common wall geckos should often be on walls not the ground"): a wall dweller
+    // (`wall-climb.ts`, from its data) spends most of its waking slots on a wall near it, a house's face or a rock's, and
+    // at night most of those at a lit wall where the moths come; the ground only to cross to it. Its own seeded stream:
+    // every other animal chooses exactly as before.
+    if (wallDweller(profile) && WALL_DAY_BEHAVIOURS.has(behaviour) && !flyer) {
+        const wallRandom = rng(hashString(`${animal.id}#wall#${slot}`));
+        if (wallRandom() < WALL_DAY_SHARE) {
+            const dark = hours < 6.5 || hours > 19;
+            const reach = Math.min(Math.max(radius * 1.4, WALL_REACH), rangeCap(profile, animal));
+            const lit = dark && wallRandom() < WALL_LIGHT_SHARE ? wallPlaceNear(world, centre, animal.length, ["porch_light"], Math.min(reach * 1.5, 30), wallRandom, animal.keep ?? null) : null;
+            const spot = lit ?? wallPlaceNear(world, own, animal.length, ["house_wall", "rock_face"], reach, wallRandom, animal.keep ?? null);
+            if (spot) return {doing: behaviour === "wander" ? "forage" : (behaviour as ArkDoing), to: spot, mode: "surface", stay: stayBeats((behaviour === "wander" ? "forage" : behaviour) as ArkDoing, wallRandom, null)};
+        }
+    }
     // A recipe from its stored behaviours may take this slot (a perch by the water to fish from, its nest, bare ground).
     const planned = recipeIntent({world, profile, animal, slug: profile.slug, slot, start, hours, behaviour, doing, centre, radius, kit: KIT, socialPull: animal.kept ? undefined : rhythmChoice(profile, animal.thrive, animal.condition)?.socialPull});
     // (Lane MA3: one that walks or swims first takes a recipe up by air, a nest in a tree, only as often as it flies.)
@@ -2890,7 +2925,10 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
             const toUp = raised(world, to);
             const footA = fromUp ? footOf(from) : from;
             const footB = toUp ? footOf(to) : to;
-            if (world.nav.colliders && !flies(profile) && (fromUp || toUp) && footA && footB) {
+            // (Lane CLIMB: from one place to another on the same flat wall face, straight across the face, as a gecko goes;
+            // not down to the ground and up again.)
+            if (fromUp && toUp && sameFace(from, to)) climb(from, to);
+            else if (world.nav.colliders && !flies(profile) && (fromUp || toUp) && footA && footB) {
                 if (fromUp) climb(from, footA);
                 if (Math.hypot(footB.x - footA.x, footB.z - footA.z) > 0.05) ground(footA, footB);
                 if (toUp) climb(footB, to);
@@ -3587,6 +3625,14 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
                 const steep = Math.abs(from.ny) < STEEP_NY ? from : to;
                 const c = wallClimbAt(from, to, u, topAt(world, steep.x, steep.z));
                 return {x: c.x, y: c.y, z: c.z, yaw: c.yaw, moving, aloft: false, nx: c.nx, ny: c.ny, nz: c.nz, beat: c.onWall || c.ny < 0.95 ? "climb" : "walk", ...(c.down ? {down: true} : {})};
+            }
+            // Lane CLIMB: across one wall face, its body on the face heading the way it goes (up, down head first, sideways).
+            if (sameFace(from, to)) {
+                const dx = to.x - from.x;
+                const dy = to.y - from.y;
+                const dz = to.z - from.z;
+                const l = Math.hypot(dx, dy, dz) || 1;
+                return {x: from.x + dx * u, y: from.y + dy * u, z: from.z + dz * u, yaw: Math.atan2(dx, dz), moving, aloft: false, nx: from.nx, ny: from.ny, nz: from.nz, beat: "climb", forward: {x: dx / l, y: dy / l, z: dz / l}, ...(dy < -0.3 * l ? {down: true} : {})};
             }
             const x = from.x + (to.x - from.x) * u;
             const z = from.z + (to.z - from.z) * u;
