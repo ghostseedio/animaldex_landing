@@ -39,7 +39,7 @@ const HDRI_SUN_BEARING = 0.59;
 import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_RIM, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {daylightAt, type ArkDaylight} from "@/lib/ark-daylight";
 import {equirectSkyLight, generatedSkyLight, type Rgb} from "@/ark-scene/sky-light";
-import {sunSpread} from "@/ark-scene/shadow-soft";
+import {ARK_SUN_SHADOW, sunSpread} from "@/ark-scene/shadow-soft";
 
 const SKY_SETTINGS = {turbidity: 3.2, rayleigh: 1.8, mieCoefficient: 0.003, mieDirectionalG: 0.82};
 /**
@@ -67,6 +67,8 @@ const DAY_SKY_GAIN = 1.29;
  * (dawn, dusk). `docs/ark/shadows/README.md` milestone 2.
  */
 const CLEAR_SHADE: {sky: number; fill: number; sun: number; blue?: number} = {sky: 0.65, fill: 0.8, sun: 1.4, blue: 1};
+/** SHADOWS lane: of the light scattered in clear water under a clear sky, the sun's share (the rest the sky's). */
+const WATER_SUN_SHARE = 0.6;
 /** A clear sky's own colour (the light in shade is the blue sky's): the fill's sky colour leans to it under a clear sky. */
 const CLEAR_SKY_BLUE = new Color("#6d9ae6");
 /** A sky that arrives late (the photographed sky's file, after the first frames) comes in over this long (s). */
@@ -379,6 +381,8 @@ export class ArkLighting {
 
         this.sun.color.set(day.light.color);
         const shade = this.clearShade(day);
+        // SHADOWS lane: how much of clear water's own light is the sun's (scattered in it), so how dark a shadow on it is.
+        this.waterSun = WATER_SUN_SHARE * shade;
         const tune: {sky: number; fill: number; sun: number; blue?: number} = (globalThis as {__arkShade?: typeof CLEAR_SHADE}).__arkShade ?? CLEAR_SHADE;
         this.sun.intensity = day.light.intensity * (1 - 0.35 * ARK_ENV.cloud.value) * (this.underwater ? 0.5 : 1) * (1 + tune.sun * shade);
         (this.cloudMaterial.uniforms.sunColour.value as Color).set(day.light.color).lerp(new Color("#ffffff"), 0.35);
@@ -463,6 +467,7 @@ export class ArkLighting {
 
     /** SHADOWS lane: contact-hardening soft shadows (the high tier). */
     private soft = false;
+    private waterSun = 0;
 
     /** The shadow's box follows what the camera looks at, wide enough for the view. */
     fitShadow(target: Vector3, viewDistance: number) {
@@ -479,6 +484,12 @@ export class ArkLighting {
         // the texel now (a texel and a bit), never under the 4 cm it was close in.)
         this.sun.shadow.normalBias = Math.max(0.04, texel * 1.2);
         if (this.soft) this.sun.shadow.radius = sunSpread(camera.far - camera.near, this.sun.shadow.mapSize.x, half * 2);
+        // SHADOWS lane: the same map for the water (`ARK_SUN_SHADOW`); none until the renderer has drawn one.
+        const map = this.sun.castShadow ? this.sun.shadow.map?.texture ?? null : null;
+        ARK_SUN_SHADOW.arkSunShadowMap.value = map;
+        ARK_SUN_SHADOW.arkSunShadowMatrix.value = this.sun.shadow.matrix;
+        ARK_SUN_SHADOW.arkSunShadowSize.value.copy(this.sun.shadow.mapSize);
+        ARK_SUN_SHADOW.arkSunShadowStrength.value = map ? this.waterSun : 0;
         this.sun.position.set(cx, 0, cz).addScaledVector(this.direction, 400);
         if (camera.right !== half) {
             camera.left = -half;

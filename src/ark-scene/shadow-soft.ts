@@ -12,7 +12,7 @@
  * - Both fade out over the last 6% of the box, so a shadow never ends in a straight line or pops as the box moves.
  * - Any other light (three's default radius 1): untouched.
  */
-import {ShaderChunk} from "three";
+import {Matrix4, ShaderChunk, Vector2, type Texture} from "three";
 
 /** The widest penumbra drawn, in texels (the blocker search's radius too). */
 export const PCSS_MAX_TEXELS = 6;
@@ -107,3 +107,37 @@ ShaderChunk.shadowmap_pars_fragment = patchShadowChunk(ShaderChunk.shadowmap_par
 export function sunSpread(depthRange: number, mapSize: number, boxWidth: number): number {
     return (depthRange * 0.0093 * mapSize) / Math.max(boxWidth, 1e-3);
 }
+
+/**
+ * SHADOWS lane (milestone 3, water): the sun's shadow map for a shader three does not light (the sea's and the fresh
+ * water's `ShaderMaterial`). `lighting.ts` keeps it current (the map, its matrix, how much of the light in clear water
+ * is the sun's); `arkSunLitAt(world)` is 1 in the sun, 0 in a caster's shadow, faded out at the box's edge and outside it.
+ * In the water it darkens the light scattered in the water and the sun's glint (a swimmer's shadow on the surface; a
+ * tree's shade on a pond), never the sky's reflection; the bed under shallows has its own shadow from the ground's
+ * material.
+ */
+export const ARK_SUN_SHADOW = {
+    arkSunShadowMap: {value: null as Texture | null},
+    arkSunShadowMatrix: {value: new Matrix4()},
+    arkSunShadowSize: {value: new Vector2(2048, 2048)},
+    arkSunShadowStrength: {value: 0}
+};
+
+export const SUN_SHADOW_GLSL = `
+#include <packing>
+uniform sampler2D arkSunShadowMap;
+uniform mat4 arkSunShadowMatrix;
+uniform vec2 arkSunShadowSize;
+uniform float arkSunShadowStrength;
+float arkSunLitAt(vec3 world) {
+    if (arkSunShadowStrength <= 0.0) return 1.0;
+    vec4 c = arkSunShadowMatrix * vec4(world, 1.0);
+    c.xyz /= c.w;
+    if (c.x <= 0.0 || c.x >= 1.0 || c.y <= 0.0 || c.y >= 1.0 || c.z >= 1.0) return 1.0;
+    vec2 t = 1.5 / arkSunShadowSize;
+    float lit = 0.0;
+    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) lit += step(c.z - 0.0004, unpackRGBAToDepth(texture2D(arkSunShadowMap, c.xy + vec2(float(i), float(j)) * t)));
+    vec2 e = min(c.xy, 1.0 - c.xy);
+    return mix(1.0, lit / 9.0, smoothstep(0.0, 0.06, min(e.x, e.y)));
+}
+`;
