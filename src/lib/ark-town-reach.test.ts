@@ -11,7 +11,7 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import test from "node:test";
 import {BAR, CLIMB, DECK, SMALL, cellOf, reachObstacles, townReachMask} from "@/ark-scene/islands/town/reach-mask";
-import {townReachFile, type ReachAtlasLike} from "@/ark-scene/islands/town/reach-file";
+import {TOWN_REACH_FILE, townReachFile, type ReachAtlasLike} from "@/ark-scene/islands/town/reach-file";
 import {canalBridges} from "@/ark-scene/islands/town/canal-bridges";
 import {segmentDistance, inBox, inPoly, polyEdgeDistance} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround} from "@/ark-scene/islands/town/ground";
@@ -31,7 +31,7 @@ const DIR = join(process.cwd(), "src/ark-scene/positions");
 const read = (name: string) => readFileSync(join(DIR, name));
 const sha = (name: string) => createHash("sha256").update(read(name)).digest("hex");
 const atlasJson = JSON.parse(read("atlas.json").toString("utf8")) as ReachAtlasLike;
-const fileText = read("town-reach.json").toString("utf8");
+const fileText = read(TOWN_REACH_FILE).toString("utf8");
 const town: TownReach = decodeTownReach(JSON.parse(fileText));
 const mask = town.mask;
 const plan = townPlan();
@@ -43,15 +43,17 @@ const SMALLWAY = "1000s";
 const CLIMBER = "1000b";
 
 test("pin: reach.ts, town-reach.ts and town-reach.json are the server's (AnimalDex _shared/ark-positions), byte for byte", () => {
-    const pin = JSON.parse(read("PIN.json").toString("utf8")) as {townReach: {sha256: Record<string, string>}};
+    const pin = JSON.parse(read("PIN.json").toString("utf8")) as {townReach: {sha256: Record<string, string>}; townReachV3: {sha256: Record<string, string>}};
     for (const [name, want] of Object.entries(pin.townReach.sha256)) assert.equal(sha(name), want, `${name} changed: copy it to/from AnimalDex and re-pin in both repos`);
+    // WORLD-LAYOUT stage 5: the v3 town's file beside today's (the server picks one by voyage_config.world_layout).
+    for (const [name, want] of Object.entries(pin.townReachV3.sha256)) assert.equal(sha(name), want, `${name} changed: copy it to AnimalDex and re-pin in both repos`);
 });
 
 test("the file on disk is what the drawn town generates, and the server's pick of every sampled cluster's spot is the scene's", () => {
     const made = townReachFile(atlasJson);
     assert.deepEqual(made.misses, [], "the server's pick differs from the scene's");
     assert.ok(made.verified >= 4000, `verified ${made.verified}`);
-    assert.equal(made.text, fileText, "positions/town-reach.json is not what the town generates: run npx tsx scripts/ark-town-reach.mts, copy it to AnimalDex and re-pin");
+    assert.equal(made.text, fileText, `positions/${TOWN_REACH_FILE} is not what the town generates: run npx tsx scripts/ark-town-reach.mts (ARK_TOWN_LAYOUT=v3 for the v3 file), copy it to AnimalDex and re-pin`);
 });
 
 test("the file's cases are the scene's picks (placeTownAnimals), cluster by cluster", () => {

@@ -34,5 +34,11 @@
     "sha256": {
       "release-path.ts": "b1ab1e6a189f4a1d74e18e7937bf5de3f7e5ee74c4c973bfafb355d343428ff6"
     }
+  },
+  "townReachV3": {
+    "about": "WORLD-LAYOUT stage 5 (docs/ark/world-layout/PLAN.md §2.1): the v3 town's reach file, generated here (ARK_TOWN_LAYOUT=v3 npx tsx scripts/ark-town-reach.mts, from the v3 plan) beside today's town-reach.json, which is unchanged. reach.ts and town-reach.ts read either (the mask carries its own extent). Not in AnimalDex yet: the coordinator copies it with the rest of stage 5's data, and voyage-world picks the file by voyage_config.world_layout.",
+    "sha256": {
+      "town-reach-v3.json": "5b7225aec80ef461c25a2c09391666f6a4469c2d109a5bc3eee4b4a6af4e3cb8"
+    }
   }
 }
