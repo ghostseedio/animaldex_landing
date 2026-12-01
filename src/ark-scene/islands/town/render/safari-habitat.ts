@@ -203,7 +203,7 @@ export function dressSafari(e: {id: string; slot: {at: Box; seed: number; safari
         case "desert": {
             scatter(Math.round(area2 / 26), (lx, lz, i) => tuft(ground, plot, lx, lz, 0.4 + r() * 0.3, DRY_GRASS, hashText(`${e.id}:t${i}`), 6), 0.25, "grass");
             scatter(4, (lx, lz, i) => ledge(solid, plot, lx, lz, 0.7 + r() * 0.6, SANDSTONE, hashText(`${e.id}:ledge${i}`)), 1.2, "rockwork");
-            scatter(5, (lx, lz, i) => cactus(solid, plot, lx, lz, 1.1 + r() * 0.8, hashText(`${e.id}:cactus${i}`)), 0.3, "plant");
+            scatter(5, (lx, lz, i) => cactus(solid, plot, lx, lz, 1.1 + r() * 0.8, hashText(`${e.id}:cactus${i}`), "africa"), 0.3, "plant");
             break;
         }
         case "forest":
