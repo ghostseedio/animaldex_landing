@@ -654,6 +654,11 @@ function linkOf(range: CanopyRange, a: number, b: number): number[] | null {
   return null;
 }
 
+/** A crossing's arc over the straight line (m): a leap's and a cling-leap's by its length, a swing's dip, a bound's. */
+function hopRise(range: CanopyRange, a: number, b: number, style: string, flat: number): number {
+  return style === "leap" ? 0.25 + 0.18 * flat : style === "cling" ? 0.2 + 0.15 * flat : style === "swing" ? 0.15 + 0.05 * dist3(range.x[a], range.y[a], range.z[a], range.x[b], range.y[b], range.z[b]) : style === "run" ? (flat > 1.2 ? 0.05 + 0.08 * flat : 0) : 0;
+}
+
 /** The hops along a path, timed: each hop its link's seconds; a pause at a hold between hops that are not swings. */
 function timedHops(range: CanopyRange, path: number[], seed: number): RangeHop[] {
   const hops: RangeHop[] = [];
@@ -665,8 +670,7 @@ function timedHops(range: CanopyRange, path: number[], seed: number): RangeHop[]
     if (!link) break;
     const style = STYLES[link[2]];
     const flat = dist2(range.x[a], range.z[a], range.x[b], range.z[b]);
-    const rise = style === "leap" ? 0.25 + 0.18 * flat : style === "cling" ? 0.2 + 0.15 * flat : style === "swing" ? 0.15 + 0.05 * dist3(range.x[a], range.y[a], range.z[a], range.x[b], range.y[b], range.z[b]) : style === "run" ? (flat > 1.2 ? 0.05 + 0.08 * flat : 0) : 0;
-    hops.push({a, b, style, start: t, seconds: link[1], rise, walk: link[3], back: link[4] === 1});
+    hops.push({a, b, style, start: t, seconds: link[1], rise: hopRise(range, a, b, style, flat), walk: link[3], back: link[4] === 1});
     t += link[1];
     // (A swinger keeps its momentum from hold to hold; the rest pause a moment at each.)
     if (i + 1 < path.length && style !== "swing") t += 0.6 + 1.2 * unit(seed, 300 + i);
@@ -844,4 +848,112 @@ export function canopyRangeAt(range: CanopyRange, seed: number, t: number, awake
     }
   }
   return at(block.to, "sit");
+}
+
+// MARK: Steering (a steered one: the practice room's crossing and the live validator's, the same rule)
+
+/** The hold of its range nearest its body's middle at a point (local node), within `within` m; -1 when none is. */
+export function rangeHoldNear(range: CanopyRange, x: number, y: number, z: number, within: number): number {
+  let best = -1;
+  let bestD = within;
+  // (A swinger's hand is on the hold, its body hanging its reach below.)
+  const dip = range.style === "swing" ? range.reach : 0;
+  for (let i = 0; i < range.hold.length; i++) {
+    const d = dist3(x, y + dip, z, range.x[i], range.y[i], range.z[i]);
+    if (d <= bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** Every crossing its kind has from hold `a` to another of its trees (never on the ground, never a climb in one tree). */
+export function rangeCrossesFrom(range: CanopyRange, a: number): RangeHop[] {
+  const out: RangeHop[] = [];
+  if (a < 0 || a >= range.links.length) return out;
+  const links = range.links[a];
+  for (let k = 0; k < links.length; k++) {
+    const b = links[k][0];
+    const style = STYLES[links[k][2]];
+    if (style === "ground" || style === "climb" || range.tree[b] === range.tree[a]) continue;
+    out.push({a: a, b: b, style: style, start: 0, seconds: links[k][1], rise: hopRise(range, a, b, style, dist2(range.x[a], range.z[a], range.x[b], range.z[b])), walk: -1, back: false});
+  }
+  return out;
+}
+
+/**
+ * A steered one's crossing from hold `from` (Space): the crossing to another of its trees most along the way it is pushed
+ * (`dx`, `dz`, within 60°), the nearer of two about as well along; a glider's glide, a gibbon's swing, a leaper's leap,
+ * a runner's bound: its kind's own links, so never longer than its gap, never through a trunk. Null: none that way.
+ */
+export function rangeCrossTo(range: CanopyRange, from: number, dx: number, dz: number): RangeHop | null {
+  const l = Math.sqrt(dx * dx + dz * dz);
+  if (l < 1e-6) return null;
+  const all = rangeCrossesFrom(range, from);
+  let best: RangeHop | null = null;
+  let bestScore = -1e9;
+  for (let k = 0; k < all.length; k++) {
+    const b = all[k].b;
+    const d = dist2(range.x[from], range.z[from], range.x[b], range.z[b]);
+    if (d < 0.3) continue;
+    const cos = ((range.x[b] - range.x[from]) * dx + (range.z[b] - range.z[from]) * dz) / (d * l);
+    if (cos < 0.5) continue;
+    const score = cos - 0.02 * d;
+    if (score > bestScore) {
+      bestScore = score;
+      best = all[k];
+    }
+  }
+  return best;
+}
+
+/**
+ * Where crossing `h` has it at `u` (0 → 1): its body's middle, on the same arc as `canopyRangeAt`'s hops. Started from
+ * `from` (where it was when it set off, near the hold), the difference fades out along the way.
+ */
+export function rangeCrossAt(range: CanopyRange, h: RangeHop, u: number, from?: number[] | null): number[] {
+  const k = u < 0 ? 0 : u > 1 ? 1 : u;
+  const a = h.a;
+  const b = h.b;
+  const dip = h.style === "swing" ? range.reach : 0;
+  const p = [range.x[a] + (range.x[b] - range.x[a]) * k, range.y[a] + (range.y[b] - range.y[a]) * k + 4 * h.rise * k * (1 - k) - dip, range.z[a] + (range.z[b] - range.z[a]) * k];
+  if (from) {
+    p[0] += (from[0] - range.x[a]) * (1 - k);
+    p[1] += (from[1] - (range.y[a] - dip)) * (1 - k);
+    p[2] += (from[2] - range.z[a]) * (1 - k);
+  }
+  return p;
+}
+
+/**
+ * How far through crossing `h` (set off from `from`) a pose is (0 → 1), when it is within `slack` m of the crossing's
+ * arc; -1 when it is off it (the live validator: a steered crossing's poses must lie on a crossing its kind has).
+ */
+export function rangeCrossFit(range: CanopyRange, h: RangeHop, x: number, y: number, z: number, slack: number, from?: number[] | null): number {
+  // (The nearest of 48 points along it, then narrowed to the nearest point between its neighbours: a 50 m glide too.)
+  const N = 48;
+  const off = function (u: number): number {
+    const p = rangeCrossAt(range, h, u, from);
+    return dist3(x, y, z, p[0], p[1], p[2]);
+  };
+  let bestI = 0;
+  let bestD = 1e9;
+  for (let i = 0; i <= N; i++) {
+    const d = off(i / N);
+    if (d < bestD) {
+      bestD = d;
+      bestI = i;
+    }
+  }
+  let lo = Math.max(0, (bestI - 1) / N);
+  let hi = Math.min(1, (bestI + 1) / N);
+  for (let k = 0; k < 24; k++) {
+    const m1 = lo + (hi - lo) / 3;
+    const m2 = hi - (hi - lo) / 3;
+    if (off(m1) <= off(m2)) hi = m2;
+    else lo = m1;
+  }
+  const u = bestD < off((lo + hi) / 2) ? bestI / N : (lo + hi) / 2;
+  return off(u) <= slack ? (u > 1 - 1e-6 ? 1 : u) : -1;
 }

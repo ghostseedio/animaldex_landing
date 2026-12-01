@@ -1,5 +1,6 @@
 import type {ArkHunting} from "@/lib/ark-hunting";
 import type {RideHost, RideSpot} from "@/ark-practice/ride";
+import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import type {ArkActivity} from "@/lib/ark-daylight";
 import type {ArkAct, ArkEventAnimal} from "@/lib/ark-life";
 import type {ArkSeenNow} from "@/lib/ark-live-log";
@@ -589,6 +590,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * spot is drawn; `spot` its spot while it is on its host (null: off it, hopping about). Null: no host (not a rider).
      */
     practiceRide?: (id: string) => {host: RideHost; spot: RideSpot | null} | null;
+    /**
+     * Lane ARBOREAL: a tree-dweller's canopy range while the server's switch is on (Space up in a tree crosses to the next
+     * tree on it: `canopy-range.ts` rangeCrossTo), else null.
+     */
+    practiceRange?: (id: string) => CanopyRange | null;
     /**
      * Practice: each of the reader's own animals in the read and how the scene has it now: drawn one by one this frame
      * (else in its herd, past the render distance, before its first step, or with no place), on the town island, busy in a

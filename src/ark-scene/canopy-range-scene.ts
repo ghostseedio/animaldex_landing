@@ -166,6 +166,16 @@ function rangeOwn(animal: {id: string; model_slug: string; scientific_name?: str
     return own;
 }
 
+/** Its range (the steered one's: practice's crossings and the validator's), or null (not a tree-dweller here, not built yet). */
+export function canopyRangeOfAnimal(
+    animal: {id: string; model_slug: string; scientific_name?: string | null},
+    sched: {home: {x: number; z: number}; length?: number; group?: {leader: {id: string; home: {x: number; z: number}; length?: number}; rank: number} | null},
+    length: number,
+    awake: (t: number) => boolean
+): CanopyRange | null {
+    return rangeOwn(animal, sched, length, awake)?.range ?? null;
+}
+
 /**
  * Where the shared rule has it at `epoch` (its body's middle, its heading on the ground, what it is doing), for
  * everything that reads its schedule's pose (the dot on the map, picking, the camera, the draw budget), or null.

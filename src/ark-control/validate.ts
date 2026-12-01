@@ -28,6 +28,7 @@
  * Pure: the server passes its own clock (ms).
  */
 
+import {rangeCrossesFrom, rangeCrossFit, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
 import {angleDelta, type CorrectionReason, type Mode, type PoseMessage, type WirePose} from "@/ark-control/protocol";
@@ -116,9 +117,17 @@ export type Motion = {
     leapFrom: {y: number; t: number} | null;
     /** The next jump may start from (server ms). */
     leapReady: number;
+    /** Lane ARBOREAL: a crossing to the next tree under way (its hop, where it set off, when: server ms), or null. */
+    cross?: {hops: RangeHop[]; from: number[]; t: number} | null;
+    /** Where and when (server ms) the last crossing ended: the next pose takes hold there. */
+    crossEnd?: {x: number; y: number; z: number; t: number} | null;
 };
 
-export type ValidateContext = {a: Abilities; facts: AnimalFacts; terrain: Terrain; sig: Signals | null};
+/**
+ * `range`: lane ARBOREAL, the animal's canopy range while the switch is on (`canopy-range.ts`): a crossing to the next
+ * tree is accepted only on one its kind has, along its arc, no faster than its time.
+ */
+export type ValidateContext = {a: Abilities; facts: AnimalFacts; terrain: Terrain; sig: Signals | null; range?: CanopyRange | null};
 
 export type Verdict =
     | {kind: "accept"; pose: Accepted}
@@ -215,6 +224,12 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     let flatD = Math.hypot(p.x - last.x, p.z - last.z);
     const heldGrace = m.heldUntil > now ? HELD_GRACE_MS : Math.max(HELD_GRACE_MS, SIGNAL_GRACE_MS);
     if (held && flatD > 0.15 && m.heldSince !== null && now - m.heldSince > heldGrace) return reject(m.heldUntil > now ? "held" : "exhausted");
+
+    // Lane ARBOREAL: a crossing to the next tree (a swing, a leap, a glide, a bound) is checked against its kind's own
+    // crossings from the hold it set off from: on the arc, no faster than the crossing's time; then the usual checks.
+    const crossed = crossVerdict(m, p, t, now, ctx);
+    if (crossed === "reject") return reject("mode");
+    if (crossed) return crossed;
 
     // 2. The mode graph (on a deck, a body on its feet stands on it: `standingCell`).
     let {cell, ground} = standingCell(terrain, p.x, p.z, p.mode);
@@ -452,4 +467,65 @@ export function clampAlong<T extends {x: number; y: number; z: number}>(from: {x
     const grid = xs.flatMap((x) => zs.map((z) => ({...c, x, z})));
     grid.sort((u, v) => Math.hypot(u.x - to.x, u.z - to.z) - Math.hypot(v.x - to.x, v.z - to.z));
     return grid.find((g) => !fails(g)) ?? null;
+}
+
+/** Lane ARBOREAL: how near (m) its range's hold a crossing must set off from (the room's `CROSS_START_M`). */
+export const CROSS_START_M = 1.5;
+/** Off the crossing's arc by at most this (m), and ahead of its time by at most this share (+ a pad). */
+export const CROSS_SLACK_M = 0.5;
+export const CROSS_TIME_SLACK = 1.3;
+export const CROSS_TIME_PAD = 0.12;
+const CROSS_CLIPS = new Set(["hang", "glide", "leap"]);
+
+/**
+ * A crossing pose's verdict (a climb pose with a crossing's clip, with a range): accepted, "reject", or null (not a
+ * crossing: the usual checks). A crossing starts from a climb pose within `CROSS_START_M` of one of its holds.
+ */
+function crossVerdict(m: Motion, p: PoseMessage, t: number, now: number, ctx: ValidateContext): Verdict | "reject" | null {
+    const range = ctx.range;
+    const last = m.last;
+    if (!range || p.mode !== "climb" || !CROSS_CLIPS.has(p.clip)) {
+        // (Landed: the first pose after a crossing takes hold of the tree's drawn place there, as near its hold as a
+        // crossing may set off from.)
+        const end = m.crossEnd;
+        m.cross = null;
+        m.crossEnd = null;
+        if (range && end && p.mode === "climb" && t - end.t < 1000 && Math.hypot(p.x - end.x, p.y - end.y, p.z - end.z) <= CROSS_START_M) return accepted(m, p, t, now);
+        return null;
+    }
+    // (Every crossing from the hold it set off from that its poses still fit: near the start they all do, so the set
+    // narrows as it goes, down to the one it is taking.)
+    let cross = m.cross ?? null;
+    if (!cross) {
+        if (last.mode !== "climb") return "reject";
+        const a = rangeHoldNear(range, last.x, last.y, last.z, CROSS_START_M);
+        cross = {hops: rangeCrossesFrom(range, a), from: [last.x, last.y, last.z], t: last.t};
+    }
+    const elapsed = (t - cross.t) / 1000;
+    const hops: RangeHop[] = [];
+    let u = -1;
+    for (const hop of cross.hops) {
+        const fit = rangeCrossFit(range, hop, p.x, p.y, p.z, CROSS_SLACK_M, cross.from);
+        if (fit < 0 || fit > (elapsed / Math.max(hop.seconds, 0.2)) * CROSS_TIME_SLACK + CROSS_TIME_PAD) continue;
+        hops.push(hop);
+        u = Math.max(u, fit);
+    }
+    if (!hops.length) return "reject";
+    cross = {...cross, hops};
+    m.cross = u >= 1 ? null : cross;
+    m.crossEnd = u >= 1 ? {x: p.x, y: p.y, z: p.z, t} : null;
+    return accepted(m, p, t, now);
+}
+
+/** Take a pose as it came (a crossing's, checked against its arc). */
+function accepted(m: Motion, p: PoseMessage, t: number, now: number): Verdict {
+    const last = m.last;
+    const d = Math.hypot(p.x - last.x, p.z - last.z);
+    const dt = Math.max((t - last.t) / 1000, 1e-3);
+    const pose: Accepted = {x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, roll: p.roll, mode: p.mode, clip: p.clip, speed: Math.min(d / dt, 25), seq: p.seq, t, received: now};
+    m.resyncUntil = 0;
+    m.last = pose;
+    m.distance += d;
+    m.maxSpeed = Math.max(m.maxSpeed, pose.speed);
+    return {kind: "accept", pose};
 }

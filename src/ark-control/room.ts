@@ -9,6 +9,7 @@
  * (`Store`, M1's three calls) and the engine (`EngineClient`) are its only ways out.
  */
 
+import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {behavioursOf} from "@/ark-control/behaviours";
 import {ISLANDS, type IslandId} from "@/ark-control/islands";
@@ -135,6 +136,12 @@ export type HomeDisc = {x: number; z: number; r: number};
 export type HomeLookup = (facts: AnimalFacts, a: Abilities) => HomeDisc;
 
 export type RoomOptions = {
+    /**
+     * Lane ARBOREAL: a tree-dweller's canopy range while `voyage_config.canopy_range` is on (`positions/canopy-range.ts`
+     * canopyRange from its schedule home and display length), else null: its crossings to the next tree are checked
+     * against it (`validate.ts` crossVerdict). Absent: none (a crossing's poses get the usual climb checks).
+     */
+    canopyRange?: ((s: Pick<Session, "animalId" | "slug" | "facts">) => CanopyRange | null) | null;
     island: IslandId;
     terrain: Terrain;
     ticketKey: string;
@@ -574,7 +581,7 @@ export class Room {
     }
 
     private ctx(s: Session, now: number) {
-        return {a: s.a, facts: s.facts, terrain: this.o.terrain, sig: signals(s.meters, now / 1000)};
+        return {a: s.a, facts: s.facts, terrain: this.o.terrain, sig: signals(s.meters, now / 1000), range: this.o.canopyRange?.(s) ?? null};
     }
 
     private correct(client: Client, s: Session, reason: CorrectionReason, seq: number): void {

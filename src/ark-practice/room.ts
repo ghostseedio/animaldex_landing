@@ -28,6 +28,7 @@ import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {SurfacePoint} from "@/ark-scene/micro";
 import {clingAt, clingFrame, clingStart, clingStep, clingTarget, type Cling} from "@/ark-practice/cling";
 import {canopyAt, canopyFrame, canopyStep, CANOPY_REACH_M, type CanopyHold, type CanopyPoint} from "@/ark-practice/canopy-walk";
+import {rangeCrossAt, rangeCrossTo, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import {airStep, boardJump, hop, jumpOff, rideFrame, rideStep, tiltOnHost, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
 import {hopFlight, hops} from "@/ark-scene/riders";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
@@ -161,6 +162,12 @@ export type PracticeOptions = {
     movers?: ((x: number, z: number, reach: number) => Collider[]) | null;
     /** A tree's leaves, branches and bark near (x, z) (the drawn trees' attach points): a small climber up in a tree walks them (`canopy-walk.ts`). */
     canopy?: ((x: number, z: number, r: number) => CanopyPoint[]) | null;
+    /**
+     * Lane ARBOREAL: its canopy range (the trees round its home and the crossings its kind makes between them), while the
+     * server's switch is on, else null. Up in a tree, Space crosses to the next tree the way it is pushed: a gibbon swings,
+     * a langur leaps, a glider glides (`canopy-range.ts` rangeCrossTo; the live validator accepts the same crossings).
+     */
+    range?: CanopyRange | null;
     /** The drawn top of a solid thing at (x, z) (a house's roof), or null: a clinger walks over it (`cling.ts` topAt). */
     climbTop?: ((x: number, z: number) => number | null) | null;
     /**
@@ -380,6 +387,9 @@ function topTerrain(base: Terrain, under: Collider, top: number): Terrain {
     });
 }
 
+/** Lane ARBOREAL: how near (m) one of its range's holds it must be for Space to cross from it. */
+export const CROSS_START_M = 1.5;
+
 export class PracticeRoom {
     readonly a: Abilities;
     /** The terrain it moves over (the island's, with its perch when it started on one). */
@@ -392,6 +402,10 @@ export class PracticeRoom {
     private cling: Cling | null = null;
     /** Up in a tree on its leaves, branches and bark (`canopy-walk.ts`), or null. */
     private canopy: CanopyHold | null = null;
+    /** Lane ARBOREAL: a crossing to the next tree under way (from where it set off, when), or null. */
+    private crossing: {hop: RangeHop; from: number[]; since: number} | null = null;
+    /** Lane ARBOREAL: landed on a range hold with no drawn place to walk there: it holds on at that node (-1: not). */
+    private rangeRest = -1;
     private readonly clinger: boolean;
     /** PRACTICE-PEN: the place it is kept in as drawn (a tank, a cage, a room, a zoo house), or null. */
     private readonly kept: KeptPlace | null;
@@ -499,7 +513,7 @@ export class PracticeRoom {
 
     private ctx() {
         // (No wire here: its x and z stay floats.)
-        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS()), smooth: true, wire: false as const};
+        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS()), smooth: true, wire: false as const, range: this.o.range ?? null};
     }
 
     private lastCheckS(): number {
@@ -533,6 +547,9 @@ export class PracticeRoom {
             const frame = this.clingFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
             if (frame) return frame;
         }
+        // (Lane ARBOREAL: up in a tree on its range, Space crosses to the next tree the way it is pushed.)
+        if (!this.crossing && !behaviour && input.jump) this.startCrossing(input, now);
+        if (this.crossing || this.rangeRest >= 0) return this.crossFrameStep(input, step, now);
         if (this.canopy) {
             const frame = this.canopyFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
             if (frame) return frame;
@@ -762,6 +779,115 @@ export class PracticeRoom {
             clip: clip ?? (speed > 0.01 ? "walk" : "idle"),
             surface: f,
             ride
+        };
+    }
+
+    /** The crossing's clip: a swinger hangs, a glider glides, the rest leap (or bound). */
+    static crossClip(style: string): "hang" | "glide" | "leap" {
+        return style === "swing" ? "hang" : style === "glide" ? "glide" : "leap";
+    }
+
+    /**
+     * Space up in a tree with a range: the crossing its kind makes from its nearest hold toward the way it is pushed (else
+     * the way it faces). None that way: Space does what it did (lets go).
+     */
+    private startCrossing(input: ControlInput, now: number): void {
+        const range = this.o.range;
+        const m = this.mover;
+        if (!range || (!this.canopy && this.rangeRest < 0 && m.mode !== "climb")) return;
+        const at = this.rangeRest >= 0 ? this.rangeRest : rangeHoldNear(range, m.x, m.y, m.z, CROSS_START_M);
+        if (at < 0) return;
+        const pushed = input.amount > 0.05 && Math.hypot(input.dirX, input.dirZ) > 1e-6;
+        const hop = rangeCrossTo(range, at, pushed ? input.dirX : Math.sin(m.yaw), pushed ? input.dirZ : Math.cos(m.yaw));
+        if (!hop) return;
+        this.crossing = {hop, from: [m.x, m.y, m.z], since: now};
+        // (The wire's record starts here, up in the tree: the walk on its drawn places is not sent pose by pose.)
+        this.mover = {...m, mode: "climb"};
+        this.motion = newMotion(this.mover, now);
+        this.lastCheck = now;
+        this.canopy = null;
+        this.rangeRest = -1;
+        this.log(`[ark practice] ${hop.style === "swing" ? "swing" : hop.style === "glide" ? "glide" : "leap"} to the next tree (${hop.seconds.toFixed(1)} s)`);
+    }
+
+    /** A crossing's step (the shared arc), or holding on at a range node after one; then on the tree's drawn places again. */
+    private crossFrameStep(input: ControlInput, dt: number, now: number): PracticeFrame {
+        const range = this.o.range!;
+        const c = this.crossing;
+        let p: number[];
+        let clip: MoverState["clip"];
+        let yaw = this.mover.yaw;
+        if (c) {
+            const u = Math.min((now - c.since) / 1000 / Math.max(c.hop.seconds, 0.2), 1);
+            p = rangeCrossAt(range, c.hop, u, c.from);
+            clip = PracticeRoom.crossClip(c.hop.style);
+            yaw = Math.atan2(range.x[c.hop.b] - range.x[c.hop.a], range.z[c.hop.b] - range.z[c.hop.a]);
+            if (u >= 1) {
+                this.crossing = null;
+                // (On the tree's drawn places when there is one at the hold; else holding on at the hold till the next Space.)
+                const points = this.o.canopy ? this.o.canopy(p[0], p[2], CANOPY_REACH_M + 1) : [];
+                const hold = canopyAt(points, p[0], p[1], p[2], yaw, Math.max(1, range.reach + 0.5));
+                this.canopy = hold;
+                this.rangeRest = hold ? -1 : c.hop.b;
+                if (hold) {
+                    const f = canopyFrame(hold);
+                    p = [f.x, f.y, f.z];
+                }
+                clip = "idle";
+            }
+        } else {
+            // (Holding on at a node: still, till Space crosses on; pushing with no crossing there lets it climb down.)
+            const n = this.rangeRest;
+            const dip = range.style === "swing" ? range.reach : 0;
+            p = [range.x[n], range.y[n] - dip, range.z[n]];
+            clip = range.style === "swing" ? "hang" : "idle";
+            if (input.amount > 0.05 && !input.jump) {
+                const points = this.o.canopy ? this.o.canopy(p[0], p[2], CANOPY_REACH_M + 1) : [];
+                const hold = canopyAt(points, p[0], p[1], p[2], yaw, Math.max(1.5, range.reach + 1));
+                if (hold) {
+                    this.rangeRest = -1;
+                    this.canopy = hold;
+                }
+            }
+        }
+        const was = this.mover;
+        const speed = Math.hypot(p[0] - was.x, p[1] - was.y, p[2] - was.z) / Math.max(dt, 1e-6);
+        this.mover = {...was, x: p[0], y: p[1], z: p[2], yaw, speed, mode: "climb", clip, blocked: null};
+        // (The wire's check, as on the ground: the validator knows the same crossings from the same range.)
+        if (now - this.lastCheck >= POSE_PERIOD_MS) {
+            this.lastCheck = now;
+            this.seq = (this.seq + 1) & 0xffff || 1;
+            const verdict = validatePose(this.motion, {...this.mover, seq: this.seq, t: now, flags: 0}, now, this.ctx());
+            if (verdict.kind === "reject") {
+                this.corrections++;
+                this.log(`[ark practice] refused (${verdict.reason})`);
+            }
+        }
+        const cell = this.terrain.cell(p[0], p[2]);
+        const suit = suitability(this.a, this.home, cell);
+        this.meters = stepMeters(this.meters, {kind: speed < 0.01 ? "idle" : drainKind("climb", "climb", speed, this.a), s: suit.s, dt, nowS: now / 1000});
+        const moving = speed > 0.01;
+        return {
+            x: p[0],
+            z: p[2],
+            y: p[1],
+            yaw,
+            speed,
+            mode: "climb",
+            pitch: 0,
+            moving,
+            grounded: false,
+            clips: c ? [clip] : null,
+            behaviour: null,
+            stamina: this.meters.stamina,
+            habitat: suit.s,
+            notice: null,
+            corrections: this.corrections,
+            aloft: c?.hop.style === "glide",
+            flight: null,
+            clip,
+            surface: null,
+            ride: null
         };
     }
 

@@ -92,7 +92,7 @@ each of them stands on the ground.
 
 ## Gates
 
-- `src/lib/ark-canopy-range.test.ts`, 9 tests:
+- `src/lib/ark-canopy-range.test.ts`, 9 tests (and `ark-canopy-steer.test.ts`, 3: below):
   - two machines and any order give the same place;
   - no jumps between 0.1 s samples over 24 h;
   - asleep exactly in its sleep hours, on its roost;
@@ -158,9 +158,34 @@ Sent 2026-12-02. WORLD-WILD has it in its jungle stage:
 When v3 lands, run `npx tsx scripts/ark-canopy-graph.mts` with the v3 world added as a key (it reads `jungleHolds()`,
 which still returns the whole list), then `node scripts/ark-canopy-pin.mjs`, and copy the graph to the app again.
 
+## Steering (M4)
+
+Up in a tree with its range (the switch on), **Space crosses to the next tree the way it is pushed** (else the way it
+faces): a siamang swings (clip `hang`, its body a reach below its hand), a langur or a squirrel leaps (`leap`), a sugar
+glider glides (`glide`). The crossing is one its kind has from the hold it is at (within 1.5 m: `CROSS_START_M`), the
+one most along the push within 60°, so it is never longer than its gap and never through a trunk. No crossing that way:
+Space lets go, as before. It lands on the far tree's drawn place (the canopy walk) or, where none is, holds on at the
+hold till the next Space.
+
+- Shared, in `canopy-range.ts` (so the engine can check the same): `rangeHoldNear`, `rangeCrossesFrom`, `rangeCrossTo`,
+  `rangeCrossAt` (the very arc `canopyRangeAt` draws, the start blended in from where it set off), `rangeCrossFit`.
+- Practice: `src/ark-practice/room.ts` (`range` option; the panel asks the scene's `practiceRange(id)`, null with the
+  switch off). Its own validator check runs on every crossing pose (0 corrections in the test).
+- Live validator: `src/ark-control/validate.ts` `crossVerdict`, with `ValidateContext.range`. A climb pose with a crossing's
+  clip must lie within 0.5 m of one of its kind's crossings from the hold it set off from (the candidates narrow as it
+  goes), no further along than its time × 1.3 + 0.12; else refused (`mode`). The first pose after it lands takes hold
+  within 1.5 m. Without a range, those poses get the usual climb checks (a swing's 5 m in 0.1 s is refused).
+- Live room: `src/ark-control/room.ts` `RoomOptions.canopyRange(session)`; **not wired yet** in the server's start-up
+  (it needs the animal's schedule home and display length, and the graph: build once per session and cache it, as the
+  engine's position does in step 3 above). Owner of that wiring: PC-LIVE-SERVER.
+- Tests: `src/lib/ark-canopy-steer.test.ts` (3): crossings per push, within the gap, on the arc; the validator accepts a
+  siamang's swing, a langur's leap and a sugar glider's 50 m glide at their own time and refuses one 2.2× faster, one
+  1.2 m off the arc, one not from a hold and one its kind doesn't have; practice: a siamang swings on Space with no
+  corrections and no jumps between frames, and with the switch off Space does what it did.
+
 ## Open
 
-- Steering (practice room + live validator: Space crosses to the next tree, a glider glides) is the next milestone.
+- Live server wiring of `RoomOptions.canopyRange` (above).
 - BAKEOFF list of rigs lacking leap, cling-leap and glide clips: in progress (the rig listing needs each rig loaded).
 - Harness changes (`scripts/ark-canopy-shots.mjs`, `canopy-entry.ts`):
   - `find` scans forward only;

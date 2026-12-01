@@ -131,6 +131,8 @@ function practiceRoom(handle: ArkSceneHandle, animal: ArkAnimal, world: ArkPract
         walkTop: world.sampler.walkTop ? (x: number, z: number) => world.sampler.walkTop!(x, z) : null,
         // (A bug up in a tree walks its leaves, branches and bark: the drawn trees' own places, `canopy-walk.ts`.)
         canopy: (x: number, z: number, r: number) => canopyPointsOf(world.sampler, x, z, r),
+        // (Lane ARBOREAL: a tree-dweller's canopy range while the server's switch is on: Space crosses to the next tree.)
+        range: handle.practiceRange?.(animal.id) ?? null,
         // (PRACTICE-PEN: where the town keeps it as drawn: its tank, cage, vivarium, room or zoo house.)
         kept: world.island === "town" ? world.kept ?? null : null,
         rideHost: ride?.host ?? null,

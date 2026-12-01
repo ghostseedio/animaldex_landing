@@ -249,7 +249,7 @@ import {drawnGround, drawnGroundHeight, setDrawnGroundStride} from "@/ark-scene/
 import {lowestPoints, restDrop, seatDrop, turnedLowestPoints} from "@/ark-scene/grounding/tips";
 import {feetCarryClip, modelBase, uprightBody} from "@/ark-scene/grounding/base";
 import {brachiates, canopyFrame} from "@/ark-scene/canopy-scene"; // p5 (monkeys)
-import {canopyRangeFrame, canopyRangeOn, canopyRangePlace} from "@/ark-scene/canopy-range-scene"; // lane ARBOREAL
+import {canopyRangeFrame, canopyRangeOfAnimal, canopyRangeOn, canopyRangePlace} from "@/ark-scene/canopy-range-scene"; // lane ARBOREAL
 import {brachiateSync, type LocoCanopy} from "@/ark-scene/locomotion/brachiate"; // ARK-CANOPY, PRIMATES
 import {ledgeFrame} from "@/ark-scene/rock-ledge"; // ARK-JUNGLE
 import {keepCarriedWithMothers} from "@/ark-scene/carry-cull"; // ARK-JUNGLE
@@ -13838,6 +13838,12 @@ const walkOf = (slug: string): number => {
                 return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, open: isl.zooOpen?.() ?? [], movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null, kept: isl.keptPlace?.(entry.animal.id) ?? null};
             }
             return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
+        },
+        practiceRange: (id: string) => {
+            const entry = findEntry(id);
+            const own = entry?.sched;
+            if (!entry || !own || own.animal.kept || !canopyRangeOn(current)) return null;
+            return canopyRangeOfAnimal(entry.animal, own.animal, entry.length, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal)));
         },
         practiceRide: (id: string) => {
             const entry = findEntry(id);
