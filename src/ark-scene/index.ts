@@ -360,6 +360,7 @@ import {Lineage, nurseTurn} from "@/ark-scene/young-care";
 import {applyYoungCoat, youngCoatOf, youngCoatStrength, youngSteps} from "@/ark-scene/young-coat";
 // 3.3 batch (C): the antler cycle.
 import {antlerOf, antlerState, applyAntler, trainCode, type AntlerState} from "@/ark-scene/antler-cycle";
+import {featherUniform, sexCoatUniforms} from "@/ark-scene/sex-coat";
 import {DISPLAY_CHECK, displayPoseAt, displayStart, displaysOnTheSpot, type DisplayBody, type DisplayRun} from "@/ark-scene/spontaneous-display";
 // Lane SIG-OTHER: tail postures (a dog's wag, a coati's flag).
 import {socialTarget, stepSocial, tailPostureOf, type TailPostureSpec} from "@/ark-scene/tail-posture";
@@ -3996,7 +3997,10 @@ const walkOf = (slug: string): number => {
                 bodyMotion: level === "near" && !model.placeholder ? l2BodyUniforms(model.slug, model.behaviour) : null,
                 tailHabit: tailHabitOf(model.slug), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: a plain cat's or dog's own coat (those two kinds only).
-                petCoat: model.placeholder ? null : petCoatUniforms(model.slug, level, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE)
+                petCoat: model.placeholder ? null : petCoatUniforms(model.slug, level, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
+                // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`), on the near level (the far model has its own layout).
+                sexCoat: level === "near" && !model.placeholder ? sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase) : null,
+                feather: level === "near" && !model.placeholder ? featherUniform(model.slug) : null
             });
             if (level === "near" && !model.placeholder) look.track(model.slug, material);
             // The placeholder figure (A13): warm clay from its own vertex colours, a little softer.
@@ -7125,7 +7129,10 @@ const walkOf = (slug: string): number => {
                 bodyMotion: l2BodyUniforms(model.slug, model.behaviour),
                 tailHabit: tailHabitOf(model.slug), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: the rig shares the near model's layout, so its coat map.
-                petCoat: petCoatUniforms(model.slug, "near", library.versionOf(model.slug), options.assetBase ?? ASSET_BASE)
+                petCoat: petCoatUniforms(model.slug, "near", library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
+                // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`).
+                sexCoat: sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase),
+                feather: featherUniform(model.slug)
             });
             look.track(model.slug, material);
             meshes.rigMaterial = material;

@@ -64,6 +64,8 @@ varying vec3 vArkEyeL;
 varying vec3 vArkEyeR;
 varying float vArkScale;
 varying float vArkEyesShut;
+// Lane BAKEOFF: a hen of a train-bearing kind (sex-coat.ts): her own map.
+varying float vArkHen;
 // 3.3 batch (C): where on the body (0 at the body's rear to 1 at its front; a tail runs on below 0), and across it in
 // half-widths, for a young one's coat.
 varying vec2 vArkBody;
@@ -114,6 +116,8 @@ export const LOOK_VERTEX = `
         float arkAntlerK = arkAntlerCode > 14.5 ? 0.0 : 0.35 + 0.65 * (arkAntlerCode - 1.0) / 13.0;
         transformed = vec3(position.x * arkAntlerK, arkAntler.x + (position.y - arkAntler.x) * arkAntlerK, arkAntler.z + (position.z - arkAntler.z) * arkAntlerK);
     }
+    // (Lane BAKEOFF: the same channel marks a hen of a train-bearing kind: her own map, sex-coat.ts.)
+    vArkHen = arkAntler.w < 0.0 && arkAntlerCode > 14.5 ? 1.0 : 0.0;
     // Lane SIG-OTHER: a display's swell (look-state.ts): its strength rides above the antlers in arkCoat.y's 512s (0-15).
     float arkSwellCode = mod(floor(arkCoat.y / 512.0 + 0.00001), 16.0);
     if (arkSwellCode > 0.5 && arkSwellA.w > 0.0) {
@@ -171,6 +175,7 @@ uniform vec4 arkStateC;
 uniform vec4 arkStateD;
 // And an animal's own pattern (A = kind: 1 patches, 2 spots; scale; share dark; share light), by its seed in arkVary.w (ark-variation.ts).
 uniform vec4 arkIndA;
+varying float vArkHen;
 varying vec3 vArkRest;
 varying vec3 vArkRestNormal;
 varying vec2 vArkLookV;

@@ -70,3 +70,19 @@ test("a peahen has no train: the antlers' fold takes the male's off her", () => 
     assert.deepEqual(foldAntler([0, -0.4, -1.0], cut, 0, true), [0, -0.4, -1.0], "a male's as drawn");
     assert.ok(LOOK_VERTEX.includes("arkAntler.w < 0.0 ? position.z < arkAntler.y"), "the shader folds the points behind for a train");
 });
+
+test("a peahen wears her own map on the same mesh, and the train's strip has its sheen (data and shader only)", async () => {
+    const {FEATHER_STRIPS, SEX_COAT_FRAGMENT, FEATHER_LIGHT, featherUniform, sexCoatUniforms, sexCoatUrl} = await import("@/ark-scene/sex-coat");
+    assert.equal(sexCoatUniforms("african-lion", "0123456789ab", "https://x/ark"), null, "no female map: one map for both");
+    assert.equal(sexCoatUniforms("indian-peafowl", null, "https://x/ark"), null, "no model version: nothing to load");
+    const u = sexCoatUniforms("indian-peafowl", "0123456789ab", "https://x/ark");
+    assert.ok(u && u.arkSexReady.value === 0 && u.arkSexMap.value === null, "until it arrives she wears the male's");
+    assert.equal(sexCoatUrl("https://x/ark/", "indian-peafowl", "0123456789ab"), "https://x/ark/indian-peafowl/0123456789ab.female.jpg");
+    assert.ok(SEX_COAT_FRAGMENT.includes("vArkHen > 0.5 && arkSexReady > 0.5"));
+    assert.ok(LOOK_VERTEX.includes("vArkHen = arkAntler.w < 0.0 && arkAntlerCode > 14.5"), "a hen is the fold's none on a train");
+    assert.equal(ANTLER_NONE, 15);
+    const f = featherUniform("indian-peafowl");
+    assert.ok(f && f.x === FEATHER_STRIPS["indian-peafowl"].top && f.w > f.x);
+    assert.equal(featherUniform("african-lion"), null);
+    assert.ok(FEATHER_LIGHT.includes("saturate(-arkFnl)"), "light through the vanes when the sun is behind");
+});
