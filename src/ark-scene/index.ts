@@ -371,6 +371,7 @@ import {bodyMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type Sc
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
 import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
+import {ContinuityCounter, continuityStep, type ContinuityState} from "@/ark-scene/continuity";
 import {wireZoneCapacity} from "@/ark-scene/map/capacity";
 import {arkSeenKind, type ArkSeenAct} from "@/lib/ark-live-log";
 import {l2BodyChannel, l2BodyUniforms, l2ClipBake, l2FlightFrame, l2FlightGate, l2LandingNow, l2Sidewind, l2SurfaceGuard, l2SwimRate, newL2Motion, type L2Motion} from "@/ark-scene/locomotion/l2-scene";
@@ -694,6 +695,10 @@ type Entry = {
     gaitPath?: {x: number; z: number};
     /** Development (ARK-CONTACT round 4): which path set its pose this frame. */
     posePath?: string;
+    /** LOCATION: the continuity guard's state (`continuity.ts`): where it was drawn last frame and the gap it is closing. */
+    continuity?: (ContinuityState & {level?: unknown; trip?: unknown}) | null;
+    /** LOCATION: the guard on its height in the water, fitted after the pose (`continuity.ts`). */
+    continuityY?: ContinuityState | null;
     /** ZOOGLITCH: when the frame last worked out its pose (the scene's clock, s), in view or not: `live-seeking.ts` seekLive. */
     posedAt?: number;
     /** Powers you can see (decision 420, `power-show.ts`): its kind's mechanism (false: none) and what it shows now. */
@@ -2270,6 +2275,20 @@ const fastestOf = (slug: string): number => {
             v = 25;
         }
         teleportFastest.set(slug, v);
+    }
+    return v;
+};
+/** LOCATION: its walk (m/s) for the continuity guard's catch-up, cached as `fastestOf` is (a person's walk if unknown). */
+const teleportWalk = new Map<string, number>();
+const walkOf = (slug: string): number => {
+    let v = teleportWalk.get(slug);
+    if (v === undefined) {
+        try {
+            v = Math.max(0.15, Math.min(teleportAbilities(slug).walk || 1.2, 2.5));
+        } catch {
+            v = 1.2;
+        }
+        teleportWalk.set(slug, v);
     }
     return v;
 };
@@ -6245,6 +6264,49 @@ const fastestOf = (slug: string): number => {
      * of the water and up when she goes in, over `RIDE_BLEND_MS`, from where it was drawn to where it is drawn now: a
      * cygnet steps off the swan's back at the bank and follows her up it, never jumping.
      */
+    /**
+     * LOCATION: the continuity guard (`continuity.ts`), the safety net under every drawn animal: the frame's pose, held
+     * to what its kind can move in a frame; a leap is eased out (small) or walked (large), never snapped or hidden. In the
+     * frame's own pass only (a query's pose, `middleNow`, `bodyOf`, is the pose function's). Off: reduced motion (a
+     * reader who asked for less motion gets the jump), a rider on its host (drawn on the host as drawn), dev `__arkContinuityOff`.
+     */
+    const continuity = new ContinuityCounter();
+    const continuityOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkContinuityOff?: boolean}).__arkContinuityOff);
+    const continuityCause = (entry: Entry, state: Entry["continuity"] | undefined): string => {
+        if (entry.steered) return "steered";
+        if (entry.left) return "released";
+        if (entry.act) return `act ${entry.act.state ?? "-"}`;
+        if (state && entry.level !== state.level) return `level ${state.level}>${entry.level}`;
+        if (entry.sched?.trip && state && entry.sched.trip !== state.trip) return selectedId === entry.animal.id ? "new trip (selected)" : "new trip";
+        return entry.posePath ?? "schedule";
+    };
+    const guardContinuity = (entry: Entry, where: Pose, now: number): Pose => {
+        if (continuityOff || reducedMotion || entry.riding) {
+            entry.continuity = null;
+            return where;
+        }
+        const surface = where.surface;
+        const wet = Boolean(where.water || where.edge);
+        const rx = surface ? surface.x : where.x, rz = surface ? surface.z : where.z;
+        const ry = surface ? surface.y : wet ? 0 : where.base;
+        const slug = entry.animal.model_slug;
+        const prev = entry.continuity ?? undefined;
+        const cause = prev ? continuityCause(entry, prev) : "";
+        const {state, step} = continuityStep(prev ?? null, rx, ry, rz, now, {top: fastestOf(slug), walk: walkOf(slug), length: entry.length});
+        const kept = state as ContinuityState & {level?: unknown; trip?: unknown};
+        kept.level = entry.level;
+        kept.trip = entry.sched?.trip ?? null;
+        entry.continuity = kept;
+        continuity.frames++;
+        if (step.caught || step.closing) continuity.note(now, entry.animal.id, slug, step, cause, entry.length);
+        const dx = step.x - rx, dy = step.y - ry, dz = step.z - rz;
+        if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1e-6) return where;
+        const out: Pose = {...where, x: where.x + dx, z: where.z + dz, base: wet ? where.base : where.base + dy};
+        if (surface) out.surface = {...surface, x: surface.x + dx, y: surface.y + dy, z: surface.z + dz};
+        if (step.yaw !== null && !wet) out.yaw = step.yaw;
+        return out;
+    };
+
     /** Its pose, and where steering left it eased into its life's (`Entry.left`). */
     const pose = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         const own = poseOwn(entry, model, modelHeight, time);
@@ -7403,7 +7465,7 @@ const fastestOf = (slug: string): number => {
             const modelHeight = model ? model.height * modelScale : entry.length * 0.6;
             if (model && entry.rig) stepWander(entry, modelScale, dt, now);
             entry.posedAt = now;
-            const where = pose(entry, model, modelHeight, now);
+            const where = guardContinuity(entry, pose(entry, model, modelHeight, now), now);
             // p2 (ocean): an open-ocean animal's shape on the water over it, seen from above (`ocean-shadows.ts`).
             if (entry.ocean) {
                 const shadows = (oceanShadows ??= new OceanShadows(scene));
@@ -7537,6 +7599,8 @@ const fastestOf = (slug: string): number => {
         perf.lap("apart");
         // Every visible animal's gait (its pace by the distance it covers): which movers get a rig from far off, and
         // the cheap gait of those that don't.
+        // (LOCATION: the continuity guard judges a move only of one that was on screen the frame before.)
+        for (const c of candidates) if (c.entry.continuity) c.entry.continuity.seen = c.visible && !c.skip;
         for (const c of candidates) if (c.visible && !c.skip) c.entry.gait = stepGait(c.entry.gait, c.pose.x, c.pose.z, dt, c.entry.length, c.pose.afloat ? undefined : c.pose.yaw); // gfx (PLACE): a turn on the spot steps
         // A walker moving on the ground, seen from anywhere (the island view is ~190 m off): its rig, within the caps,
         // so the island's movers walk on their legs rather than glide (the owner, 2026-11-11). It is drawn near for that.
@@ -7756,6 +7820,16 @@ const fastestOf = (slug: string): number => {
                 const fitted = tideFit(where.edge.spec, modelHeight, ARK_ENVIRONMENT.seaLevel.value, fitInWater).base;
                 where.base = edgeBase(where.edge.stand, fitted, where.edge.k, Math.max(heightAt(where.x, where.z), standGround(where.x, where.z, where.edge.stand)));
             }
+            // LOCATION: in the water its height is fitted here (the tide, its band at the height it is drawn at, a leap), after
+            // the continuity guard's pass: held to the same rule on its own (a band refit at a level swap rose a turtle 0.6 m
+            // in a frame).
+            if ((where.water || where.edge) && !continuityOff && !reducedMotion && !entry.riding) {
+                const {state, step} = continuityStep(entry.continuityY ?? null, 0, where.base, 0, now, {top: fastestOf(animal.model_slug), walk: walkOf(animal.model_slug), length: entry.length});
+                state.seen = candidate.visible && !candidate.skip;
+                entry.continuityY = state;
+                if (step.caught || step.closing) continuity.note(now, animal.id, animal.model_slug, step, "water height", entry.length);
+                where.base = step.y;
+            } else entry.continuityY = null;
             if (!candidate.visible) {
                 entry.middle = null;
                 continue;
@@ -13075,7 +13149,7 @@ const fastestOf = (slug: string): number => {
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), glitchLog: (on: boolean) => teleports?.glitchLog(on), glitchRows: () => teleports?.glitchRows() ?? [], clock: () => ({...arkServerClock.state(), nowMs: arkNowMs(), worldMs: worldMs()}), watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), glitchLog: (on: boolean) => teleports?.glitchLog(on), glitchRows: () => teleports?.glitchRows() ?? [], clock: () => ({...arkServerClock.state(), nowMs: arkNowMs(), worldMs: worldMs()}), continuity: () => continuity.report(), continuityReset: () => continuity.reset(), watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
         // (A test of the director's camera rules on a real animal where it stands, e.g. in a rainforest's undergrowth:
         // the shot is pointed at it as if it were the best on. Nothing happens to the animal; the camera moves only.)
         watchShot: (id: string) => {
