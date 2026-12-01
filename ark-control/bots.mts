@@ -10,7 +10,14 @@
  *     ARK_CONTROL_STATS_TOKEN=t node ark-control/dist/server.mjs &
  *   npx tsx ark-control/bots.mts --controllers 10 --watchers 40 --seconds 60 --token t [--url ws://127.0.0.1:8787]
  *     [--tier high] [--origin https://animaldex.app] [--atlas ark-control/atlas] [--bake] [--out run.json] [--ramp 25]
- *     [--loss 0.2] [--jitter 80] [--smooth 20]
+ *     [--loss 0.2] [--jitter 80] [--smooth 20] [--seed 1] [--push] [--species red-fox:woodland,...] [--corrections log.jsonl]
+ *
+ * `--seed` fixes every bot's walk (a controller's choices come from its seed and its own step count, never the wall
+ * clock), so two runs with the same seed steer the same way. `--push` (lane PC-EDGES) drives every controller INTO the
+ * edges round its start, on purpose: the nearest shores, walls, solids, cliffs and steep banks, one after another,
+ * leaning on each for a few seconds at a slant (so it slides along it), as a player who keeps steering into a shore
+ * does. `--species` picks the kinds (`slug:zone`, comma separated; default the eight below). `--corrections` writes one
+ * line per correction (what was sent, what the server kept) for the agreement work.
  *
  * `--loss` drops that share of each watcher's snapshots and `--jitter` delays each by up to that many ms (a lossy phone
  * link: over TCP, loss shows as late, bunched frames). The first `--smooth` watchers draw every animal they are sent as a
@@ -29,6 +36,7 @@ import {ISLANDS} from "@/ark-control/islands";
 import {NO_INPUT, startMover, stepMover, type MoverState} from "@/ark-control/movement";
 import {decodeBinary, encodePing, encodePose, PROTOCOL_VERSION, type StartPose, type TextToClient} from "@/ark-control/protocol";
 import {interpDelayMs, SmoothTrack} from "@/ark-control/interp";
+import {signals, type Signals} from "@/ark-control/meters";
 import {worldSampler} from "@/ark-scene/world-sampler";
 import {defaultHomePlots} from "@/ark-scene/props/home-layout";
 import {ZONE_SITES} from "@/ark-scene/world";
@@ -63,6 +71,10 @@ const SMOOTH = Number(args.get("smooth") ?? 0);
  * `--tickets <json file>`: a production-mode server (no /dev/ticket): controller i redeems the i-th ticket, minted by the
  * database's own `voyage_control_ticket_v1` for that animal's owner: [{ticket, animalId, slug, zone}] (lane PC-HOSTING).
  */
+const SEED = Number(args.get("seed") ?? 1);
+const PUSH = args.has("push");
+const CORRECTIONS_LOG = args.get("corrections") ?? "";
+const correctionLines: string[] = [];
 const TICKETS = args.get("tickets") ? (JSON.parse(readFileSync(args.get("tickets") as string, "utf8")) as Array<{ticket: string; animalId: string; slug: string; zone: ArkZone}>) : null;
 /** Each controller's last pose sent before its release (the rest its session's end should keep), by animal id. */
 const lastSent: Record<string, {x: number; z: number; y: number; yaw: number; mode: string; sinceCorrectionMs?: number}> = {};
@@ -71,7 +83,7 @@ const lastCorrection: Record<string, number> = {};
 const ISLAND = "wild" as const;
 const OVERHEAD = 66;
 
-const SPECIES: Array<{slug: string; zone: ArkZone}> = [
+const ALL_SPECIES: Array<{slug: string; zone: ArkZone}> = [
     {slug: "red-fox", zone: "woodland"},
     {slug: "roe-deer", zone: "woodland"},
     {slug: "cheetah", zone: "grassland"},
@@ -81,6 +93,49 @@ const SPECIES: Array<{slug: string; zone: ArkZone}> = [
     {slug: "dromedary-camel", zone: "desert"},
     {slug: "lar-gibbon", zone: "rainforest"}
 ];
+const SPECIES: Array<{slug: string; zone: ArkZone}> = args.get("species")
+    ? (args.get("species") as string).split(",").map((s) => {
+          const [slug, zone] = s.split(":");
+          return {slug, zone: (zone ?? ALL_SPECIES.find((k) => k.slug === slug)?.zone ?? "grassland") as ArkZone};
+      })
+    : ALL_SPECIES;
+
+/** A small seeded generator (mulberry32): each controller's own. */
+function rng(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/**
+ * The edges round a start (`--push`): cells within `r` m where a walker is stopped or changes how it moves: blocked
+ * cells (walls, buildings, trunks), steep ground, water (the shore), and the cells the island's solids stand in; nearest
+ * first, at most one a 3 m square so they spread round it.
+ */
+function edgesNear(x0: number, z0: number, r: number): Array<{x: number; z: number; kind: string}> {
+    const out: Array<{x: number; z: number; kind: string; d: number}> = [];
+    const seen = new Set<string>();
+    for (let dz = -r; dz <= r; dz++) {
+        for (let dx = -r; dx <= r; dx++) {
+            const x = x0 + dx;
+            const z = z0 + dz;
+            const c = terrain.cell(x, z);
+            if (!c) continue;
+            const kind = c.flags & CELL.BLOCKED ? "wall" : c.depth > 0.05 ? "shore" : c.slope > 0.9 ? "steep" : terrain.solids?.touching(x, z, c.height, {radius: 0.3, height: 1}).length ? "solid" : null;
+            if (!kind) continue;
+            const key = `${Math.floor(x / 3)},${Math.floor(z / 3)}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({x, z, kind, d: Math.hypot(dx, dz)});
+        }
+    }
+    return out.sort((p, q) => p.d - q.d).slice(0, 24);
+}
 
 function loadTerrain(): Atlas {
     const file = join(ATLAS_DIR, `atlas-${ISLAND}.bin`);
@@ -157,8 +212,14 @@ async function controller(i: number, c: Counter, stopAt: number): Promise<void> 
     let state: MoverState | null = null;
     let seq = 0;
     let timer: ReturnType<typeof setInterval> | null = null;
-    const ctx = {a, facts, terrain, sig: null};
-    let heading = (i * 0.7) % (Math.PI * 2);
+    const ctx: {a: typeof a; facts: typeof facts; terrain: Terrain; sig: Signals | null} = {a, facts, terrain, sig: null};
+    const rand = rng(SEED * 7919 + i);
+    let heading = (i * 0.7 + SEED) % (Math.PI * 2);
+    let tick = 0;
+    const edges = PUSH ? edgesNear(Math.round(start.x) + 0.5, Math.round(start.z) + 0.5, 30) : [];
+    let edge: {x: number; z: number; kind: string} | null = null;
+    let slant = 0;
+    const sent = new Map<number, Record<string, unknown>>();
     await new Promise<void>((resolve) => {
         ws.onopen = () => hello(ws);
         ws.onerror = () => undefined;
@@ -191,16 +252,36 @@ async function controller(i: number, c: Counter, stopAt: number): Promise<void> 
                             setTimeout(() => ws.close(), 300);
                             return;
                         }
-                        // A wandering walk: turn a little now and then, run sometimes.
-                        heading += Math.sin(Date.now() / 3000 + i) * 0.04;
-                        const t = (Date.now() / 1000 + i) % 20;
-                        state = stepMover(state, {...NO_INPUT, dirX: Math.sin(heading), dirZ: Math.cos(heading), amount: 1, run: t > 12, takeoff: a.canFly && t > 5 && t < 5.1, vertical: a.canFly ? (t < 9 ? 0.5 : t > 16 ? -1 : 0) : 0, flap: t < 9}, Math.min((Date.now() - lastStep) / 1000, 0.25), ctx);
+                        // Its own clock: the steps it has taken (a tenth of a second each), never the wall's.
+                        tick++;
+                        const t = (tick / 10 + i) % 20;
+                        if (PUSH) {
+                            // Into the edges round it, one after another: at one for 4 s, leaning at a slant that swings
+                            // slowly (so it slides along it), then the next; running every other one.
+                            if (tick % 40 === 1 || !edge) {
+                                edge = edges.length ? edges[Math.floor(rand() * Math.min(edges.length, 8))] : null;
+                                slant = (rand() - 0.5) * 1.2;
+                            }
+                            heading = edge ? Math.atan2(edge.x - state.x, edge.z - state.z) + slant * Math.sin(tick / 15) : heading + (rand() - 0.5) * 0.3;
+                        } else {
+                            // A wandering walk: turn a little now and then, run sometimes.
+                            heading += Math.sin(tick / 30 + i) * 0.04;
+                        }
+                        const run = PUSH ? Math.floor(tick / 40) % 2 === 1 : t > 12;
+                        state = stepMover(state, {...NO_INPUT, dirX: Math.sin(heading), dirZ: Math.cos(heading), amount: 1, run, sprint: PUSH && run && tick % 120 > 100, takeoff: a.canFly && t > 5 && t < 5.1, vertical: a.canFly ? (t < 9 ? 0.5 : t > 16 ? -1 : 0) : 0, flap: t < 9}, Math.min((Date.now() - lastStep) / 1000, 0.25), ctx);
                         lastStep = Date.now();
                         seq = (seq + 1) & 0xffff;
                         ws.send(encodePose({...state, seq, t: Date.now() - epochBase, flags: 0}, unit));
+                        if (CORRECTIONS_LOG) {
+                            sent.set(seq, {x: state.x, y: state.y, z: state.z, yaw: state.yaw, mode: state.mode, clip: state.clip, speed: state.speed, blocked: state.blocked, edge: edge?.kind ?? null});
+                            sent.delete((seq - 40) & 0xffff);
+                        }
                         lastSent[facts.id] = {x: state.x, z: state.z, y: state.y, yaw: state.yaw, mode: state.mode};
                         if (seq % 100 === 0) ws.send(encodePing(Date.now() - epochBase));
                     }, 100);
+                } else if (m.t === "released") {
+                    // (The server ended it: a page shows its notice; `rejections` is what this lane rules out at edges.)
+                    c.denied[`released:${m.reason}`] = (c.denied[`released:${m.reason}`] ?? 0) + 1;
                 } else if (m.t === "control-denied") {
                     c.denied[m.reason] = (c.denied[m.reason] ?? 0) + 1;
                     ws.close();
@@ -211,10 +292,14 @@ async function controller(i: number, c: Counter, stopAt: number): Promise<void> 
             if (d?.type === "snapshot") {
                 c.snapshots++;
                 c.entities += d.snapshot.entities.length;
+            } else if (d?.type === "meter") {
+                // (As the page does: the server's meters are the mover's signals: no run while exhausted, the stops.)
+                ctx.sig = signals({stamina: d.meter.stamina, exposure: d.meter.exposure, lyingUntil: 0}, Date.now() / 1000);
             } else if (d?.type === "correction" && state) {
                 c.corrections++;
                 lastCorrection[facts.id] = Date.now();
                 const k = d.correction;
+                if (CORRECTIONS_LOG) correctionLines.push(JSON.stringify({bot: i, slug: species.slug, seq: k.seq, reason: k.reason, kept: {x: k.x, y: k.y, z: k.z, yaw: k.yaw, mode: k.mode, clip: k.clip}, sent: sent.get(k.seq) ?? null, prev: sent.get((k.seq - 1) & 0xffff) ?? null}));
                 state = {...state, x: k.x, y: k.y, z: k.z, yaw: k.yaw, mode: k.mode, speed: 0};
             }
         };
@@ -347,7 +432,7 @@ async function watcher(i: number, c: Counter, stopAt: number): Promise<void> {
     });
 }
 
-type RoomStats = {bytesOut: number; corrections: number; accepted: number; posesIn: number; tickMs: number; ticks: number; controllers: number; watchers: number; controllerBytesOut: number; watcherBytesOut: number; corrections_by_reason?: Record<string, number>};
+type RoomStats = {bytesOut: number; corrections: number; accepted: number; posesIn: number; tickMs: number; ticks: number; controllers: number; watchers: number; controllerBytesOut: number; watcherBytesOut: number; corrections_by_reason?: Record<string, number>; ends?: Record<string, number>};
 type Stats = {
     at: number;
     cpu_user_ms: number;
@@ -460,6 +545,11 @@ async function main(): Promise<void> {
         mean_entities_per_watcher_snapshot: round(watch.entities / Math.max(watch.snapshots, 1)),
         poses_in: r1.posesIn - r0.posesIn,
         poses_accepted: r1.accepted - r0.accepted,
+        seed: SEED,
+        push: PUSH,
+        species: SPECIES.map((k) => k.slug),
+        // (Sessions the server ended, by why: 'rejections' is the one this lane rules out at edges.)
+        session_ends: r1.ends ?? {},
         corrections: r1.corrections - r0.corrections,
         // (Over the whole run, the ramp included: reason:species:mode change.)
         corrections_by_reason: r1.corrections_by_reason ?? {},
@@ -467,6 +557,7 @@ async function main(): Promise<void> {
         screen: SMOOTH ? {watchers: Math.min(SMOOTH, WATCHERS), loss: LOSS, jitter_ms: JITTER_MS, frames: screen.frames, held_frames: screen.held, eased_jumps: screen.eased, max_frame_step_m: round(screen.maxStepM, 3), max_step_over_own_speed: round(screen.maxStepOverSpeed, 2), jumps_on_screen: screen.jumps, frame_timer_late_over_50ms: screen.lateFrames} : null
     };
     console.log(JSON.stringify(report, null, 2));
+    if (CORRECTIONS_LOG) writeFileSync(CORRECTIONS_LOG, correctionLines.join("\n") + (correctionLines.length ? "\n" : ""));
     if (OUT) writeFileSync(OUT, JSON.stringify({report, samples, warmS: warm / 1000, lastSent}, null, 1));
 }
 

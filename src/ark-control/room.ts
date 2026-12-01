@@ -324,6 +324,8 @@ export class Room {
     readonly counters = {posesIn: 0, accepted: 0, corrections: 0, snapshots: 0, bytesOut: 0, bytesIn: 0, messagesOut: 0, tickMs: 0, ticks: 0, releases: 0, starts: 0, denied: 0, acts: 0, refusals: 0, outcomes: 0};
     /** Corrections by reason and species (the audit; a pattern of rejected sprints shows here). */
     readonly correctionReasons: Record<string, number> = {};
+    /** Why sessions ended, by reason (the operator's view: `rejections` should be a cheat's, never an edge's). */
+    readonly endReasons: Record<string, number> = {};
     private readonly userSessions: Map<string, {island: IslandId; sessionId: string}>;
     /** Each socket's area of interest (`aoi.ts`): what it was told `joined` about. */
     private readonly area = new AreaTracker();
@@ -834,6 +836,7 @@ export class Room {
         if (this.userSessions.get(s.userId)?.sessionId === s.id) this.userSessions.delete(s.userId);
         if (!s.inflight) this.freeIdx.push(s.idx);
         this.counters.releases++;
+        this.endReasons[reason] = (this.endReasons[reason] ?? 0) + 1;
         const client = this.clientOf(s);
         if (client) {
             client.sessionId = null;
