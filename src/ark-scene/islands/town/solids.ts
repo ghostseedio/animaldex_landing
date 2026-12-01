@@ -19,6 +19,7 @@ import {townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {townHouseholds, zooLayout, zooSpotsOf, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {townDeadwood} from "@/ark-scene/islands/town/deadwood";
+import {townAllotmentBeds} from "@/ark-scene/islands/town/allotments";
 import {clearOfDoors} from "@/ark-scene/islands/town/doors";
 import {homeSiteFootprints, ZOO_HOUSE_TYPES} from "@/ark-scene/islands/town/tanks";
 import {Geo} from "@/ark-scene/islands/town/render/kit";
@@ -198,6 +199,12 @@ export function townSolids(open: readonly string[], plan: TownPlan = townPlan())
         const g = townHeight(b.x, b.z);
         out.push({id: `bed:${bed.seed}`, kind: "bed", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: g - 0.2, top: g + (bed.kind === "planter" ? 1.0 : 0.45), gap: bed.kind === "planter" ? 0 : BUSH_GAP});
     }
+    // The allotments' raised beds, timber-edged, crops on top (the owner, 2026-12-01: a cat walked through the cabbages):
+    // solid to a cat and anything bigger, a mouse or a lizard still goes in among the crops (BUSH_GAP).
+    townAllotmentBeds(plan).forEach((bed, k) => {
+        const b = bed.box;
+        out.push({id: `allotment-bed:${k}`, kind: "bed", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: bed.base - 0.1, top: bed.top + (bed.crop === "dug" ? 0 : 0.35), gap: BUSH_GAP});
+    });
     homeSiteFootprints(townHouseholds(plan), plan).forEach((b, k) => {
         const g = townHeight(b.x, b.z);
         out.push({id: `garden-room:${k}`, kind: "garden_room", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: g - 0.3, top: g + 2.6, gap: 0});

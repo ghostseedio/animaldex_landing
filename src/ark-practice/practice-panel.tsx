@@ -13,6 +13,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
 import {CentredTerrain} from "@/ark-practice/terrain";
 import {flightInput, keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
+import {canopyPointsOf} from "@/ark-practice/canopy-points";
 import {PracticeRoom, practiceRefusal, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import {jumpOf} from "@/ark-control/jump";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
@@ -162,6 +163,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     waterSurface: world.sampler.waterSurfaceSmooth ? (x: number, z: number) => world.sampler.waterSurfaceSmooth!(x, z) : world.sampler.waterSurface ? (x: number, z: number) => world.sampler.waterSurface!(x, z) : null,
                     // (Lane CLIMB: a clinger walks over the town's drawn roofs.)
                     climbTop: (world.sampler as {climbTop?: (x: number, z: number) => number | null}).climbTop ?? null,
+                    // (A bug up in a tree walks its leaves, branches and bark: the drawn trees' own places, `canopy-walk.ts`.)
+                    canopy: (x: number, z: number, r: number) => canopyPointsOf(world.sampler, x, z, r),
                     rideHost: ride?.host ?? null,
                     rideOn: ride?.spot ?? null
                 });

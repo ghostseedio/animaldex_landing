@@ -8,6 +8,8 @@ import {CentredTerrain} from "@/ark-practice/terrain";
 import {CELL, WATER_KIND} from "@/ark-control/terrain";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
+import {abilitiesOf} from "@/ark-control/species";
+import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
 import {ColliderSet} from "@/ark-scene/collide/colliders";
 
@@ -116,6 +118,61 @@ test("practice in the water: an otter paddles at the surface and comes up onto i
     assert.ok(out.frame.x < 30.5, `up into the shallows: ${out.frame.x}`);
     assert.equal(out.frame.mode, "wade", "on its feet on the bed, out of the swim");
     assert.equal(out.frame.grounded, true);
+});
+
+const ADELIE = {id: "00000000-0000-4000-8000-0000000000b1", slug: "adelie-penguin", zone: "polar" as const, area: null};
+
+test("practice in the water: a penguin walks in, dives, swims fast under water, porpoises at the surface and walks out up a beach (owner 2026-12-01)", () => {
+    // Its swimming from its data (`locomotion/wing-swim.json`): measured cruise, a burst, its deepest dive, its leap.
+    const adelie = abilitiesOf("adelie-penguin");
+    assert.equal(adelie.swimCruise, 2.0, "Sato 2007: Adelie cruise 2.0 m/s");
+    assert.ok(Math.abs(adelie.swim - 2.8) < 1e-9, "Yoda 1999: porpoising Adelies at 2.8 m/s");
+    assert.ok(adelie.porpoise && Math.abs((adelie.porpoise.angle * 180) / Math.PI - 32) < 1e-9, "Hui 1987: leaps at 32 deg");
+    assert.equal(abilitiesOf("emperor-penguin").diveDepth, 564, "Wienecke 2007");
+    assert.equal(abilitiesOf("king-penguin").porpoise, null, "not seen porpoising in the cited studies: no leap");
+    assert.equal(abilitiesOf("atlantic-salmon").porpoise, null);
+    // (A beach: the fixture's land shelving 0.1 m a metre from x 25 down to the sea at x 30.)
+    class Beach extends GridTerrain {
+        ground(x: number, z: number): number {
+            return x > 25 && x <= 30 ? 0.5 - (x - 25) * 0.1 : super.ground(x, z);
+        }
+    }
+    const t = new Beach();
+    const r = new PracticeRoom({animal: ADELIE, start: {x: 28, z: 25, yaw: Math.PI / 2}, terrain: t, now: 0});
+    let clock = 0;
+    const frames: PracticeFrame[] = [];
+    const go = (input: ControlInput, seconds: number) => {
+        for (let i = 0; i < Math.round(seconds * 60); i++) frames.push(r.step(input, 1 / 60, (clock += 1000 / 60)));
+        return frames[frames.length - 1];
+    };
+    assert.equal(go({...NO_INPUT, dirX: 1, amount: 0.6}, 0.5).mode, "ground", "walks on land");
+    const afloat = go({...NO_INPUT, dirX: 1, amount: 0.6}, 16);
+    assert.equal(afloat.mode, "paddle", `in the sea, on top: x ${afloat.x}`);
+    const dived = go({...NO_INPUT, dirX: 1, amount: 0.6, vertical: -1}, 2);
+    assert.equal(dived.mode, "swim");
+    assert.ok(dived.y < -1.5, `dives (Q/C): ${dived.y}`);
+    const fast = go({...NO_INPUT, dirZ: -1, amount: 1}, 2);
+    assert.ok(fast.speed > adelie.walk * 3, `fast under water: ${fast.speed} against its walk ${adelie.walk}`);
+    assert.ok(fast.speed >= adelie.swimCruise, "at least its cruise");
+    go({...NO_INPUT, dirZ: -1, amount: 1, vertical: 1}, 3);
+    // Hurrying just under the surface (Run): it leaps clear now and then, its rig's own porpoise clip, and back in.
+    const from = frames.length;
+    go({...NO_INPUT, dirZ: -1, amount: 1, run: true}, 12);
+    const run = frames.slice(from);
+    const leaps = run.filter((f, i) => f.clip === "leap" && run[i - 1]?.clip !== "leap");
+    assert.ok(leaps.length >= 1, "porpoises");
+    const airborne = run.filter((f) => f.clip === "leap");
+    assert.ok(airborne.some((f) => f.y > 0.03), `clear of the surface: ${Math.max(...airborne.map((f) => f.y))}`);
+    assert.ok(airborne.every((f) => f.mode === "swim" && f.clips?.[0] === "porpoise"));
+    const travelled = Math.abs(run[run.length - 1].z - run[0].z);
+    const leapLength = porpoiseLeap(run[run.length - 1].speed).length;
+    assert.ok(leaps.length * leapLength <= travelled * 0.1, `leaps a small share of the way (3.8%, Yoda 1999): ${leaps.length} in ${travelled} m`);
+    assert.ok(run.some((f) => f.mode === "swim" && f.clip === "swim" && f.y < 0), "back under");
+    // Out onto the beach.
+    const out = go({...NO_INPUT, dirX: -1, amount: 1}, 9);
+    assert.equal(out.mode, "ground", `walked out: x ${out.x}, ${out.mode}`);
+    assert.ok(out.x < 30);
+    assert.equal(out.corrections, 0, "every step passes the pose check");
 });
 
 test("practice on the town island: its terrain is in the world frame round the town's centre", () => {
@@ -463,4 +520,38 @@ test("practice: a frog drawn on top of a big rock walks over its top and off its
     assert.ok(off.y < ground + 0.3, `down on the ground (y ${off.y.toFixed(2)})`);
     const back = go(-1, 60 * 20);
     assert.ok(back.z > -30 + 2 - 0.01, `from the ground the rock is solid (z ${back.z.toFixed(2)})`);
+});
+
+test("practice up in a tree: a ladybird on a leaf walks it, crawls over to the next place, goes round onto the underside, then falls (owner 2026-12-01)", () => {
+    // (A tree's places: leaf A at the start, a branch 0.5 m east, leaf B 1 m east; all on one host.)
+    const pts = [
+        {id: "leaf:decor1:0", host: "decor1", x: -10, y: 3, z: -30, nx: 0, ny: 1, nz: 0, r: 0.1, blade: true},
+        {id: "branch:decor1:1", host: "decor1", x: -9.5, y: 3.05, z: -30, nx: 0, ny: 1, nz: 0, r: 0.1, blade: false},
+        {id: "leaf:decor1:2", host: "decor1", x: -9.0, y: 3.1, z: -30, nx: 0, ny: 1, nz: 0, r: 0.1, blade: true}
+    ];
+    const BUG = {id: "00000000-0000-4000-8000-0000000000b1", slug: "seven-spot-ladybird", zone: "woodland" as const, area: null};
+    const make = () => new PracticeRoom({animal: BUG, start: {x: -10, z: -30, yaw: 0, y: 3.004}, terrain: new GridTerrain(), now: 0, canopy: () => pts});
+    let t = 0;
+    const run = (room: PracticeRoom, input: ControlInput, s: number) => {
+        const out: PracticeFrame[] = [];
+        for (let i = 0; i < Math.round(s * 60); i++) out.push(room.step(input, 1 / 60, (t += 1000 / 60)));
+        return out;
+    };
+    // East: across leaf A, along the twig to the branch, on to leaf B (it moves the whole way, never stuck, never dropped).
+    const east = run(make(), {...NO_INPUT, dirX: 1, amount: 1}, 6);
+    const atB = east.findIndex((f) => f.x > -9.1);
+    assert.ok(atB > 0, "reached leaf B");
+    assert.ok(east.slice(0, atB + 1).every((f) => f.mode === "climb" && f.y > 2.9), "held on all the way there");
+    // North (nothing of its tree that way): to the rim, round onto the underside, then it lets go and falls under gravity.
+    const north = run(make(), {...NO_INPUT, dirZ: 1, amount: 1}, 4);
+    const under = north.findIndex((f) => (f.surface?.ny ?? 1) < 0);
+    assert.ok(under > 0, "went round onto the leaf's underside");
+    const fell = north.findIndex((f) => f.mode !== "climb");
+    assert.ok(fell > under, `fell after the underside (${under} → ${fell})`);
+    for (let i = fell + 1; i < north.length; i++) assert.ok(north[i - 1].y - north[i].y < 0.6, "falls, never drops to the ground in a frame");
+    assert.ok(north[north.length - 1].y < 0.6, "on the ground in the end");
+    // Jump: lets go at once.
+    const room = make();
+    run(room, {...NO_INPUT, dirX: 1, amount: 1}, 0.2);
+    assert.notEqual(run(room, {...NO_INPUT, jump: true}, 0.1)[0].mode, "climb");
 });
