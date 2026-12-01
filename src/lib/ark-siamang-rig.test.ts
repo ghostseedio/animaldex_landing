@@ -16,7 +16,7 @@ import type {LocoInput, LocoLeg, LocoRig} from "@/ark-scene/locomotion/types";
 import {flatGround} from "@/ark-scene/locomotion/ground";
 import {bakesOwnSit} from "@/ark-scene/rig-player";
 
-const rig: LocoRig = buildLocoRig(JSON.parse(readFileSync(path.join(process.cwd(), "src/ark-scene/locomotion/fixtures/siamang.json"), "utf8")) as RawSkeleton);
+const rig: LocoRig = buildLocoRig(JSON.parse(readFileSync(path.join(process.cwd(), "src/lib/__fixtures__/primates/siamang-skeleton.json"), "utf8")) as RawSkeleton);
 const arm = (side: 1 | -1) => rig.legs.find((l) => l.end === "fore" && l.side === side)!;
 const tip = (world: Matrix4[], leg: LocoLeg) => new Vector3(...leg.contact).applyMatrix4(rig.bones[leg.foot].restWorld.clone().invert()).applyMatrix4(world[leg.foot]);
 
