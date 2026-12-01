@@ -231,3 +231,14 @@ export function burrowAt(x: number, z: number, ground: number, seed: string, len
     const hash = hashString(`${seed}#burrow`);
     return {x, z, ground, direction: (hash % 360) / 180 * Math.PI, depth: 0.6 + ((hash >>> 9) % 100) / 100 * 0.3, length: Math.max(2.2, length * 4)};
 }
+
+/**
+ * PETS-RIG stage 10: the limb's radius (m) under an animal resting on it (`canopyPlace` on a limb, not hanging under it),
+ * for the locomotion layer (a snake drapes its coils over it); null on the crown, the trunk or the ground.
+ */
+export function limbUnder(place: CanopyPlace | null | undefined): {radius: number} | null {
+    if (!place || place.limb < 0 || place.mode === "hang") return null;
+    const tree = canopyTree(0);
+    const limb = tree.limbs[place.limb % tree.limbs.length];
+    return {radius: limbAt(limb, tree.base, place.a).radius};
+}

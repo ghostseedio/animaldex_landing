@@ -222,6 +222,9 @@ type ChainState = {
     /** How far it is wound into its resting coil (0-1, eased in over 2 s, out over 1.5 s), and the coil's targets. */
     coilW: number;
     coil: Vector3[];
+    /** PETS-RIG stage 10: seconds it has stood still (idle), and whether the coil it lies in now is an awake one (neck up). */
+    still: number;
+    coilAwake: boolean;
     /** Each chain point's rest distance from the front along the chain (mesh units), and the chain's mean x. */
     arc: number[];
     cx: number;
@@ -451,6 +454,70 @@ function coiledNow(input: LocoInput): boolean {
     return (Boolean(input.actState?.startsWith("sleep")) || input.clipNow === "sleep") && input.clipNow !== "slither" && input.clipNow !== "swim";
 }
 
+/** PETS-RIG stage 10: up on a canopy limb, not climbing, swimming or striking: it may rest there, coiled over it. */
+function onLimbAtRest(input: LocoInput): boolean {
+    // (`limb` is handed in only while it is up off the terrain: a perch is also its home while it is down on the ground.)
+    return Boolean(input.limb) && input.clipNow !== "climb" && input.clipNow !== "swim" && input.clipNow !== "strike";
+}
+
+/**
+ * PETS-RIG stage 10: how long a snake stands still (s) before it settles into an awake coil. Chosen (no measurement):
+ * long enough that a pause in a crawl keeps the shape it stopped in.
+ */
+export const SNAKE_REST_AFTER = 6;
+
+/**
+ * PETS-RIG stage 10: an awake snake resting coiled holds its head and neck up off its coils, looking about (`laidOnCoil`
+ * targets, in place): the front 16% of the body lifted to 7% of a length at the head, the lifted part turned slowly about
+ * the neck's root (+-0.45 rad, a 7 s sweep) and now and then lifted half as high again (a 23 s clock, the top 15% of it).
+ * Chosen numbers (no measurement found; pets REFERENCE section 10 says so): a resting, alert pose, not a gait.
+ */
+export function raisedFront(targets: Vector3[], arc: readonly number[], L: number, clock: number, seed: number): void {
+    const reach = 0.16 * L;
+    let root = 0;
+    while (root < arc.length - 1 && arc[root] < reach) root++;
+    const bump = Math.max(0, (Math.sin((2 * Math.PI * clock) / 23 + seed * 6.28) - 0.85) / 0.15);
+    const lift = 0.07 * L * (1 + 0.5 * smooth01(bump));
+    const yaw = 0.45 * Math.sin((2 * Math.PI * clock) / 7 + seed * 9.1);
+    const c = Math.cos(yaw);
+    const sn = Math.sin(yaw);
+    const ox = targets[root].x;
+    const oz = targets[root].z;
+    for (let k = 0; k < root; k++) {
+        const u = 1 - arc[k] / reach;
+        targets[k].y += lift * u * Math.sqrt(u);
+        const dx = targets[k].x - ox;
+        const dz = targets[k].z - oz;
+        targets[k].x = ox + dx * c + dz * sn;
+        targets[k].z = oz - dx * sn + dz * c;
+    }
+}
+
+/**
+ * PETS-RIG stage 10: the resting coil draped over the limb it lies on (an emerald tree boa's saddle of coils, a vine snake
+ * looped over a twig). The limb runs along the body's axis (z) under its middle, its top where the body's underside was;
+ * each point's sideways distance from the limb's top line is wrapped round the limb (radius + its height over the top),
+ * so the coil keeps its length: over the top, down the side, and what is left hangs straight down.
+ */
+export function drapedOverLimb(targets: Vector3[], rest: readonly Vector3[], radius: number): void {
+    const cx = rest[0].x;
+    const rb = Math.max(radius, 1e-4);
+    for (let k = 0; k < targets.length; k++) {
+        const d = targets[k].x - cx;
+        const R = rb + Math.max(targets[k].y, 0);
+        const side = Math.sign(d) || 1;
+        const quarter = (R * Math.PI) / 2;
+        if (Math.abs(d) <= quarter) {
+            const phi = Math.abs(d) / R;
+            targets[k].x = cx + side * R * Math.sin(phi);
+            targets[k].y = -rb + R * Math.cos(phi);
+        } else {
+            targets[k].x = cx + side * R;
+            targets[k].y = -rb - (Math.abs(d) - quarter);
+        }
+    }
+}
+
 /** PETS-RIG stage 9: the trail on (a still snake keeps its shape, coils from it, strikes from it). */
 const snakeTrailOn = () => (globalThis as {__arkSnakeTrail?: boolean}).__arkSnakeTrail !== false;
 
@@ -582,6 +649,8 @@ export const chainDriver: LocoDriver = {
         const style = locoStyle(rig.slug, rig.plan);
         // ARK-ANIM (decision 447): a snake asleep on land lies coiled (`laidOnCoil`), whatever clip it holds.
         if (style.legless && coiledNow(input)) return true;
+        // PETS-RIG stage 10: at rest on a canopy limb, its coils draped over it.
+        if (style.legless && onLimbAtRest(input)) return true;
         // PETS-RIG stage 9: a snake still on the ground keeps the shape it stopped in (its trail), not the idle's own.
         if (style.legless && (input.clipNow === "idle" || input.clipNow === "strike") && input.grounded && snakeTrailOn()) return true;
         if (!CHAIN_DRIVER_CLIPS.has(input.clipNow)) return false;
@@ -597,7 +666,7 @@ export const chainDriver: LocoDriver = {
         const arc = [0];
         for (let k = 1; k < rest.length; k++) arc.push(arc[k - 1] + rest[k].distanceTo(rest[k - 1]));
         const cx = rest.reduce((sum, p) => sum + p.x, 0) / rest.length;
-        return {track: newTrack(), swim: null, legless: null, rest, targets: rest.map((p) => p.clone()), front, run, trail: null, travelled: 0, trailClock: -1, leadX: 0, leadZ: 0, wayX: 0, wayZ: 0, lastX: Number.NaN, lastZ: 0, weave: 0, hdX: 0, hdZ: 1, coilW: 0, coil: rest.map((p) => p.clone()), arc, cx, xs: [], zs: []};
+        return {track: newTrack(), swim: null, legless: null, rest, targets: rest.map((p) => p.clone()), front, run, trail: null, travelled: 0, trailClock: -1, leadX: 0, leadZ: 0, wayX: 0, wayZ: 0, lastX: Number.NaN, lastZ: 0, weave: 0, hdX: 0, hdZ: 1, coilW: 0, coil: rest.map((p) => p.clone()), still: 0, coilAwake: false, arc, cx, xs: [], zs: []};
     },
     pose(rig, input, world, raw): GaitState | null {
         const state = raw as ChainState;
@@ -613,14 +682,25 @@ export const chainDriver: LocoDriver = {
         let phase = 0;
         let cadence = 0;
         let stride = 0;
-        if (style.legless && coiledNow(input)) {
+        // PETS-RIG stage 10: still a while on the ground, awake, it settles into a coil with its neck up (`raisedFront`).
+        // (Under 2 cm/s is still: the drawn position eases and nudges by millimetres when it has stopped.)
+        state.still = moved > 0.02 * Math.max(input.dt, 1e-3) || (input.clipNow !== "idle" && input.clipNow !== "slither") ? 0 : state.still + input.dt;
+        // (A crawl clip still playing where it has stopped is a rest too; crawling along the limb is not.)
+        const onLimb = Boolean(style.legless && onLimbAtRest(input) && (input.clipNow !== "slither" || state.still > 0.5));
+        const resting = Boolean(style.legless && !onLimb && (input.clipNow === "idle" || input.clipNow === "slither") && input.grounded && snakeTrailOn() && state.still > SNAKE_REST_AFTER);
+        if (style.legless && (coiledNow(input) || onLimb || resting)) {
             // Its body's own thickness, a share of its length, sets how tight the coils lie.
             laidOnCoil(state.rest, state.front, COIL_THICKNESS * L, targets);
-            if (input.grounded && snakeTrailOn()) {
-                // PETS-RIG stage 9: wound in from where it lies over 2 s, not snapped.
+            state.coilAwake = !coiledNow(input);
+            if (state.coilAwake) raisedFront(targets, state.arc, L, input.clock, input.seed);
+            if (onLimb) drapedOverLimb(targets, state.rest, input.limb!.radius / Math.max(input.scale, 1e-6));
+            if (input.grounded && snakeTrailOn() || onLimb) {
+                // PETS-RIG stage 9: wound in from where it lies over 2 s, not snapped (on a limb, from its rest).
                 for (let k = 0; k < targets.length; k++) state.coil[k].copy(targets[k]);
-                const crawl = (state.legless ??= newLeglessMemory(input.seed));
-                laidOnTrail(state, rig, input, world, moved, leglessShape(style.legless, 1, length), crawl.cycles, targets);
+                if (!onLimb) {
+                    const crawl = (state.legless ??= newLeglessMemory(input.seed));
+                    laidOnTrail(state, rig, input, world, moved, leglessShape(style.legless, 1, length), crawl.cycles, targets);
+                } else state.rest.forEach((p, k) => targets[k].copy(p));
                 state.coilW = Math.min(state.coilW + input.dt / 2, 1);
                 const w = smooth01(state.coilW);
                 for (let k = 0; k < targets.length; k++) targets[k].lerp(state.coil[k], w);
@@ -661,6 +741,7 @@ export const chainDriver: LocoDriver = {
                 if (state.coilW > 0) {
                     // Unwound over 1.5 s into the shape it lay in before.
                     laidOnCoil(state.rest, state.front, COIL_THICKNESS * L, state.coil);
+                    if (state.coilAwake) raisedFront(state.coil, state.arc, L, input.clock, input.seed);
                     state.coilW = Math.max(state.coilW - input.dt / 1.5, 0);
                     const w = smooth01(state.coilW);
                     for (let k = 0; k < targets.length; k++) targets[k].lerp(state.coil[k], w);

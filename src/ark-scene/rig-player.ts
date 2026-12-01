@@ -1796,6 +1796,8 @@ export type RigLiveInput = {
     ground?: GroundQuery;
     /** ARK-CANOPY: on its canopy route, its arms' holds (`locomotion/brachiate.ts`). */
     canopy?: LocoCanopy | null;
+    /** PETS-RIG stage 10: at rest on a canopy limb, the limb's radius (m) (`locomotion/types.ts`). */
+    limb?: {radius: number} | null;
 };
 
 /**
@@ -1836,7 +1838,8 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
             tail: input.tail ?? null,
             clipBake: clipBakeOf(model.code, now),
             bakedGaits: ownGaits,
-            canopy: input.canopy ?? null
+            canopy: input.canopy ?? null,
+            limb: input.limb ?? null
         },
         a,
         b,

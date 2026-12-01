@@ -178,6 +178,8 @@ export type LocoInput = {
     canopy?: LocoCanopy | null;
     /** Lane SIG-OTHER: its species' tail posture (`tail-posture.ts`) and how socially it signals now (0-1), or null: the tail's own springs alone. */
     tail?: {spec: TailPostureSpec; social: number} | null;
+    /** PETS-RIG stage 10: at rest on a canopy limb (its body along it, the instance on the limb's top): the limb's radius (m). */
+    limb?: {radius: number} | null;
 };
 
 /** One foot's target this frame (world space), for debug views, metrics and L3's checks. */
