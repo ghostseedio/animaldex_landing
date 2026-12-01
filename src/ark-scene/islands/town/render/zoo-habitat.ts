@@ -17,6 +17,7 @@
 import {hashText, rng, toLocal, type Box, type Pt} from "@/ark-scene/islands/town/geom";
 import {at, BARK_SURFACE, Geo, isWoodSurface, SAWN_SURFACE, tone, woodTag, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {DETAIL_SURFACE} from "@/ark-scene/islands/town/render/surface-detail";
+import {desertPlant, type DesertFlora} from "@/ark-scene/islands/town/render/desert-plants";
 import {SURFACE} from "@/ark-scene/islands/town/render/buildings";
 import {shedPlinth} from "@/ark-scene/islands/town/render/sheds";
 import {roundBale} from "@/ark-scene/islands/town/render/farm-machines";
@@ -923,21 +924,15 @@ export function shelter(geo: Geo, plot: Plot, lx: number, lz: number, w: number,
     }
 }
 
-/** A columnar cactus with an arm or two (the reptile house's desert). */
-export function cactus(geo: Geo, plot: Plot, lx: number, lz: number, height: number, seed: number) {
-    const r = rng(seed);
-    const c = tone("#5a8a4a");
+/**
+ * A desert plant (ZOO-GRAPHICS milestone 8: `desert-plants.ts`): the species its exhibit's region grows (`flora`: the
+ * reptile house's Americas, the safari's Africa, the tortoise paddock's), about `height` tall. It stands as a post of
+ * its own height (a barrel cactus is squat).
+ */
+export function cactus(geo: Geo, plot: Plot, lx: number, lz: number, height: number, seed: number, flora: DesertFlora = "americas") {
     const base = plot.p(lx, lz, -0.05);
-    geo.cylinder({x: base[0], y: base[1], z: base[2], rot: 0}, 0, 0, 0, 0.16, 0.13, height, c, 8);
-    plot.solids.push({kind: "post", shape: "circle", x: base[0], z: base[2], r: 0.2, base: base[1], top: base[1] + height});
-    for (let i = 0; i < 2; i++) {
-        if (r() < 0.3) continue;
-        const a = r() * 6.28;
-        const y = base[1] + height * (0.35 + r() * 0.25);
-        const out: V3 = [base[0] + Math.cos(a) * 0.4, y + 0.1, base[2] + Math.sin(a) * 0.4];
-        strut(geo, [base[0], y, base[2]], out, 0.16, c);
-        geo.cylinder({x: out[0], y: out[1] - 0.08, z: out[2], rot: 0}, 0, 0, 0, 0.09, 0.08, height * 0.35, c, 6);
-    }
+    const {top, r} = desertPlant(geo, base, height, seed, flora);
+    plot.solids.push({kind: "post", shape: "circle", x: base[0], z: base[2], r, base: base[1], top: base[1] + top});
 }
 
 /** A flowering plant: a leafy crown and a few flower heads (the insect house's garden). */
@@ -1594,7 +1589,7 @@ export function dressPaddock(e: {id: string; type: string; slot: {at: Box; seed:
             rocks(2, 0.8, "#a8987e", 0.6);
             for (let k = 0; k < 3; k++) {
                 const q = at2((r() - 0.5) * s.w * 0.6, (r() - 0.5) * s.d * 0.7, 0.25, "post", 3);
-                if (q) cactus(solid, plot, q.x, q.z, 0.9 + r() * 0.6, hashText(`${e.id}c${k}`));
+                if (q) cactus(solid, plot, q.x, q.z, 0.9 + r() * 0.6, hashText(`${e.id}c${k}`), "tortoises");
             }
             for (let k = 0; k < 4; k++) {
                 const q = at2((r() - 0.5) * s.w * 0.5, -D * 0.5 + r() * 2, 0.35, "hay", 2);
