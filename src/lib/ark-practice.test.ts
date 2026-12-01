@@ -9,6 +9,7 @@ import {CELL, WATER_KIND} from "@/ark-control/terrain";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
+import {ColliderSet} from "@/ark-scene/collide/colliders";
 
 const FOX = {id: "00000000-0000-4000-8000-0000000000f0", slug: "red-fox", zone: "grassland" as const, area: null};
 
@@ -427,4 +428,12 @@ test("practice steering eases: a turn builds, a take-off rises from the ground, 
     assert.equal(down.at(-1)!.mode, "ground", "landed");
     assert.ok(Math.max(...fall) < 0.05, `it glides down (most in a frame ${Math.max(...fall).toFixed(3)} m)`);
     assert.ok(Math.max(...last) < 0.02, `it flattens out as it touches down (${Math.max(...last).toFixed(4)} m a frame)`);
+});
+
+test("practice: a steered dog cannot walk through a car standing in its way (owner 2026-12-01)", () => {
+    const car = {shape: "box" as const, kind: "building" as const, id: "car:0", cx: -8, cz: -26, cos: 1, sin: 0, hx0: -0.98, hx1: 0.98, hz0: -2.3, hz1: 2.3, y0: -0.2, y1: 1.5, reach: 2.5, gap: 0};
+    const r = new PracticeRoom({animal: FOX, start: {x: -8, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0, colliders: new ColliderSet([], "none"), movers: () => [car]});
+    let f: PracticeFrame | null = null;
+    for (let i = 0; i < 360; i++) f = r.step({...NO_INPUT, dirZ: 1, amount: 1}, 1 / 60, (i + 1) * (1000 / 60));
+    assert.ok(f!.z < -26 - 2.3, `stopped at the car's back (z ${f!.z.toFixed(2)})`);
 });

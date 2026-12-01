@@ -1623,6 +1623,23 @@ export class TownVehicles {
         this.moving.forEach((set) => set.end());
     }
 
+    /**
+     * The cars standing and moving now within `reach` of (x, z) (the town's frame): each its middle and heading, for what
+     * a steered animal may not walk through (the owner, 2026-12-01).
+     */
+    carsNear(x: number, z: number, reach: number): Array<{x: number; z: number; heading: number; halfWidth: number; halfLength: number}> {
+        const out: Array<{x: number; z: number; heading: number; halfWidth: number; halfLength: number}> = [];
+        const r = reach + CAR_HALF_LENGTH;
+        for (const p of this.now.parked) {
+            const spot = this.spots[p.spot];
+            if (Math.abs(spot.x - x) < r && Math.abs(spot.z - z) < r) out.push({x: spot.x, z: spot.z, heading: spot.turn, halfWidth: CAR_HALF_WIDTH, halfLength: CAR_HALF_LENGTH});
+        }
+        for (const car of this.movingNow ?? []) {
+            if (car.active && Math.abs(car.x - x) < r && Math.abs(car.z - z) < r) out.push({x: car.x, z: car.z, heading: Math.atan2(car.dx, car.dz), halfWidth: CAR_HALF_WIDTH, halfLength: CAR_HALF_LENGTH});
+        }
+        return out;
+    }
+
     /** The moving cars as last worked out (null while waiting for the animals' poses). */
     movingCars(): MovingCar[] | null {
         return this.movingNow;

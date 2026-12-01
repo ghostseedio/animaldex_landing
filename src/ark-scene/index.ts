@@ -13416,7 +13416,9 @@ const fastestOf = (slug: string): number => {
             const isl = island;
             if (entry && isl?.has(entry.animal)) {
                 const sampler: PracticeWorldSampler = isl.sampler();
-                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin};
+                // (The cars there now: solid to it as the buildings are, the owner 2026-12-01.)
+                const cars = isl.carColliders;
+                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null};
             }
             return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
         },

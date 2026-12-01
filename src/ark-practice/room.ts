@@ -137,6 +137,11 @@ export type PracticeOptions = {
      * and its water bathing area walls". The core's cells know the ground, the water and the pens, not these.
      */
     colliders?: ColliderSet | null;
+    /**
+     * What moves or comes and goes, near (x, z) now (the town's parked and moving cars: the owner, 2026-12-01, "i'm able
+     * to move through cars as an animal"): solid as the colliders are, asked each step.
+     */
+    movers?: ((x: number, z: number, reach: number) => Collider[]) | null;
     /** The drawn top of a solid thing at (x, z) (a house's roof), or null: a clinger walks over it (`cling.ts` topAt). */
     climbTop?: ((x: number, z: number) => number | null) | null;
     /** Its host (a rider's: a flea's cat, `ride.ts`), as the scene has it now; null: none. */
@@ -675,9 +680,13 @@ export class PracticeRoom {
         // (The owner, 2026-12-01, again: a dog's tail end 1-2 cm into a hedge or a plinth, counted as "not inside" when
         // depth was read as a negative clearance, could then do nothing: the sweep of a point already touching is 0.)
         const SLACK = 0.01;
-        const overlap = (p: {x: number; z: number}) => Math.max(0, r - SLACK - set.clearance(p.x, p.z, r, r + 1, base, height));
+        // (The cars near it now, with the fixed things: `movers`.)
+        const moving = this.o.movers?.(next.x, next.z, half + r + 8) ?? [];
+        const cars = moving.length ? new ColliderSet(moving, "movers") : null;
+        const clearance = (x: number, z: number) => Math.min(set.clearance(x, z, r, r + 1, base, height), cars ? cars.clearance(x, z, r, r + 1, base, height) : Infinity);
+        const overlap = (p: {x: number; z: number}) => Math.max(0, r - SLACK - clearance(p.x, p.z));
         const clearPath = (a: {x: number; z: number}, b: {x: number; z: number}) => {
-            if (!aloft) return set.sweep(a.x, a.z, b.x, b.z, r, SLACK) >= 1;
+            if (!aloft) return set.sweep(a.x, a.z, b.x, b.z, r, SLACK) >= 1 && (!cars || cars.sweep(a.x, a.z, b.x, b.z, r, SLACK) >= 1);
             const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / Math.max(r * 0.5, 0.02)));
             for (let i = 1; i <= n; i++) if (overlap({x: a.x + ((b.x - a.x) * i) / n, z: a.z + ((b.z - a.z) * i) / n}) > 0) return false;
             return true;
