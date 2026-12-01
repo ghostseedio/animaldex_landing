@@ -123,3 +123,59 @@ shadow: rest-pose depth, PCFSoft, no water shadow), 2880×1486 (high) / 2160×11
 
 Medium is within noise (the rule: no more than 10%); the low tier has no shadow map and is unchanged. (rAF fps was tried
 and dropped: capped at 60 by vsync and noisy on a Mac shared with other lanes.)
+
+## Round 2: no oval on any tier (2026-12-01 night)
+
+The owner, again: "shadows are still looking like fucking ovals wtf". Why, verified:
+
+- **The low tier had no shadow map** (`TIER_SETTINGS.low.shadows: 0`), so `keepUnder = Infinity` and every animal kept
+  its oval. Phones and any loaded machine drop to low (`runtime/pace.ts`); the owner's Mac runs lanes at load 16-27.
+- **Under 12 cm** kept an oval on every tier; **far stand-ins** were the same radial blob, stretched: an oval too.
+- **Round 1's per-foot contact spots** were placed from the near model's footprint, missed a rig's real feet by a hoof
+  or more, and read as grey discs next to the feet (elephant, low tier).
+- (The live site has none of rounds 1-2 until the owner deploys.)
+
+What draws an animal's shadow now (`src/ark-scene/planar-shadows.ts`, `animalPlanarMaterial` in `animal-material.ts`):
+
+- **Planar silhouettes**: each animal mesh is drawn again by a child InstancedMesh that shares its geometry, instance
+  matrix and attributes, through the same vertex chunks as its depth material (rig skin, idle, defence, shake), so the
+  shadow follows the pose. Each vertex slides along the sun's ray onto its instance's plane (`arkPlane`: the ground
+  under it, tilted to the slope close in, or the wall or leaf a small one is on). It is multiplied into the ground (the
+  ground's texture stays) once per pixel, by a stencil bit: legs over body, or two animals' shadows, never darker twice.
+  Drawn last in the opaque queue, so see-through grass in front of it is not darkened.
+- **Where**: every animal on low; on medium/high, animals under 12 cm and anything past the map's box (faded in as the
+  map fades out). Decided per instance on the CPU; a mesh with nothing to draw is skipped at count 0, no draw call.
+- **Contact**: the same posed body straight down, kept only within 6% of its height of the ground (2 mm to 12 cm),
+  darker the closer: under a hoof, a paw, a lying belly, on every tier, for near animals. It follows a rig's real feet.
+- **Retired**: ovals (`keepUnder = 0`), far streaks and round 1's foot spots. They are built only while a development
+  before still asks (`ContactShadows.retired`).
+
+Stills (before = main af47d1b8 as shipped, after = this branch; the same frame drawn twice): `r2-pairs-low.jpg`,
+`r2-pairs-medium.jpg`, `r2-pairs-high.jpg` (the 10 subjects at 09:00 and 12:00), `r2-owner-low.jpg` (the islands
+snapshot, low forced, an elephant), `r2-beetle-medium.jpg` (a beetle's oval becomes its silhouette, legs and antennae).
+
+### Cost
+
+Scene render only, GPU-synced by a 1 px read, median of 48 renders, before and after interleaved; the islands snapshot,
+11:00, clear. Low desktop is 1440×743 at 1×; low phone is 360×603 at 2×, CPU throttled 4×; medium/high are desktop at 2×.
+
+| tier / device | zoo | town | wild | herd (70 m) | whole island (260 m) |
+|---|---|---|---|---|---|
+| low desktop | 6.6 → 6.8 | 4.5 → 4.4 | 10.8 → 10.5 | 14.2 → 14.2 | 16.9 → 16.7 |
+| low phone | 7.8 → 7.5 | 9.0 → 9.4 | 12.6 → 12.4 | 8.4 → 8.4 | 8.5 → 9.3 |
+| medium | 8.8 → 9.5 | 8.7 → 8.6 | 9.9 → 10.0 | | |
+| high | 23.8 → 23.8 | 28.5 → 28.6 | 44.6 → 44.6 | | |
+
+ms, before → after. Low is within −0.3 to +0.8 ms in every row; the +0.8 (phone, whole island) draws 4 instances, so it
+is noise on a Mac shared with other lanes. rAF fps (in `r2cost-*.json`) swings 20-40% between repeats of the *same*
+state here and says nothing either way. Draw calls go up by 0-22 (one per species mesh with a shadow).
+
+The alternative, a 512 shadow map on low with animals the only casters, interleaved against planar once both shader
+sets were compiled (`r2alt-*.json`):
+
+| low | zoo | wild | herd | island |
+|---|---|---|---|---|
+| desktop: planar / map512 | 5.0 / 6.1 | 7.2 / 7.8 | 8.4 / 9.3 | 21.2 / 22.3 |
+| phone: planar / map512 | 9.1 / 10.5 | 13.8 / 14.9 | 15.2 / 17.1 | 10.9 / 11.2 |
+
+Planar is cheaper in every row (0.3-1.9 ms), and the map would also recompile every receiver at each tier switch.
