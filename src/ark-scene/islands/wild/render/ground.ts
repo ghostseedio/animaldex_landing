@@ -81,6 +81,118 @@ export type WildGround = GroundArrays & {
     freshBed: Float32Array;
 };
 
+/** The ground's tones (linear), built once per build: the per-vertex shading's constants. */
+function groundTones() {
+    const palettes = Object.fromEntries(Object.entries(ZONE_PALETTES).map(([zone, p]) => [zone, [srgb(p.ground[0]), srgb(p.ground[1])]])) as Record<string, [Color, Color]>;
+    const sand = srgb(ZONE_PALETTES.seashore.ground[0]);
+    const warmSand = srgb("#d0a868");
+    const reefFloor = srgb(ZONE_PALETTES.coral_reef.ground[0]);
+    const seaFloor = srgb(ZONE_PALETTES.open_ocean.ground[0]);
+    const alpine = srgb("#8a8f62");
+    const tundra = srgb("#9d9c78");
+    const savannaGreen = srgb("#8f9a50");
+    const straw = srgb("#b9aa68");
+    const duneSand = srgb("#e2c48e");
+    const basalt = srgb("#3a393c");
+    const basaltPale = srgb("#5d5853");
+    const scoria = srgb("#70453a");
+    const lavaDark = srgb("#232226");
+    const shelfBed = srgb("#b9c9a8");
+    const deepBed = srgb("#0d2a30");
+    const color = new Color();
+    const mix = new Color();
+    const tone = new Color();
+    return {palettes, sand, warmSand, reefFloor, seaFloor, alpine, tundra, savannaGreen, straw, duneSand, basalt, basaltPale, scoria, lavaDark, shelfBed, deepBed, color, mix, tone};
+}
+type GroundTones = ReturnType<typeof groundTones>;
+
+/** The shaded attributes a vertex is written into (`wildGroundArrays`' whole island, `wildGroundBlock`'s tile). */
+type ShadeOut = {colors: Float32Array; layers: Float32Array; layers2: Float32Array; rock: Float32Array; depth: Uint8Array};
+
+/**
+ * One vertex's colour (before the ambient occlusion), layers, rock (but its scree, x) and depth pixel, from its sample:
+ * the one rule both builds share, so a tile built on its own is the whole island's to the bit.
+ */
+function shadeVertex(t: GroundTones, s: WildGroundSample, x: number, z: number, i: number, out: ShadeOut): void {
+    const {palettes, sand, warmSand, reefFloor, seaFloor, alpine, tundra, savannaGreen, straw, duneSand, basalt, basaltPale, scoria, lavaDark, shelfBed, deepBed, color, mix, tone} = t;
+    const {colors, layers, layers2, rock, depth} = out;
+    const w = s.weights;
+    color.setRGB(0, 0, 0);
+    for (const [zone, weight] of Object.entries(w)) {
+        if (weight < 0.004 || zone === "farm_garden") continue;
+        const [a, b] = palettes[zone];
+        mix.copy(a).lerp(b, fbm(x * 0.07 + 11, z * 0.07 - 3));
+        color.r += mix.r * weight;
+        color.g += mix.g * weight;
+        color.b += mix.b * weight;
+    }
+    // The savanna: straw where it is dry, greener where it is wetter (beside the woods and the river); the desert's sand.
+    color.lerp(straw, w.grassland * 0.6);
+    color.lerp(savannaGreen, w.grassland * smoothstep(0.28, 0.58, s.moisture) * 0.6);
+    color.lerp(duneSand, w.desert * 0.65);
+    // The mountains' alpine meadows green above the tree line, the cove's tundra olive.
+    color.lerp(alpine, w.mountains * smoothstep(26, 40, s.height) * (1 - smoothstep(44, 52, s.height)) * 0.45);
+    color.lerp(tundra, w.polar * (1 - s.ice) * 0.4);
+    // p5 (crater): the old volcano's ground: dark basalt in layered bands (the cone's lava beds showing on its walls and
+    // flanks), rusty scoria in patches, the old flows darker still with paler levees; the caldera's warm bench meadow.
+    const volcanic = s.crater.volcanic;
+    const meadow = s.height > 0 ? smoothstep(-5.5, -9, s.crater.rim) * smoothstep(-0.5, 1.5, s.crater.shore) : 0;
+    if (volcanic > 0.01 && s.height > 0.3) {
+        const beds = 0.5 + 0.5 * Math.sin(s.height * 0.85 + 2.6 * fbm(x * 0.045 + 7, z * 0.045 - 3));
+        tone.copy(basalt).lerp(basaltPale, beds * 0.7);
+        tone.lerp(scoria, smoothstep(0.52, 0.74, fbm(x * 0.04 + 19, z * 0.04 + 4)) * 0.75);
+        const lava = lavaFlow(x, z);
+        tone.lerp(lavaDark, lava.flow * 0.85).lerp(basaltPale, lava.levee * 0.5);
+        color.lerp(tone, volcanic * (1 - meadow) * 0.86);
+    }
+    color.lerp(alpine, meadow * 0.7);
+    const beach = (1 - smoothstep(0.45, 1, s.land)) * (1 - w.polar) * (1 - s.cliff);
+    tone.copy(sand).lerp(warmSand, Math.min(w.grassland + w.desert + s.temperature * 0.3, 1) * 0.8);
+    color.lerp(tone, beach * 0.85);
+    if (s.height < 0) color.lerp(mix.copy(seaFloor).lerp(reefFloor, s.reef), smoothstep(0.2, 3, -s.height));
+    // p5: the crater lake's bed: pale shelves (turquoise through the shallow water), dark in its deep middle.
+    if (s.crater.shore < 0 && s.height < CRATER.level) color.copy(shelfBed).lerp(deepBed, smoothstep(1.2, 5, CRATER.level - s.height));
+    colors[i * 3] = color.r;
+    colors[i * 3 + 1] = color.g;
+    colors[i * 3 + 2] = color.b;
+    // The tundra holds snow in patches (and in the coldest hollows), the ice shelf is all snow.
+    const patches = smoothstep(0.5, 0.7, fbm(x * 0.06 + 3, z * 0.06 - 9));
+    const snow = Math.max(w.polar * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
+    layers[i * 4] = Math.min(1, beach + w.desert * 1.1 + w.seashore * 0.6 * (1 - s.cliff) + (s.height < 0 ? s.reef : 0));
+    layers[i * 4 + 1] = Math.min(1, w.wetland * smoothstep(0.2, 1, s.land) * (1 - beach) + s.estuary * (1 - smoothstep(0.4, 1.6, s.height)) * 0.8);
+    layers[i * 4 + 2] = 0;
+    layers[i * 4 + 3] = snow;
+    const land = smoothstep(0.3, 1, s.land);
+    layers2[i * 4] = (w.rainforest + w.woodland + w.mountains * 0.35 * (1 - smoothstep(34, 44, s.height))) * land * (1 - snow);
+    layers2[i * 4 + 1] = (w.grassland + w.desert * 0.2 + w.mountains * 0.3) * land;
+    const lakeBank = smoothstep(lakeEdge(x, z) + 5, lakeEdge(x, z) + 0.5, Math.hypot(x - LAKE.x, z - LAKE.z));
+    const craterBank = Math.max(smoothstep(4.5, 0.5, s.crater.shore), s.outlet && s.outlet.beyond < 0.5 ? smoothstep(s.outlet.width + 3.5, s.outlet.width + 0.5, s.outlet.d) : 0);
+    layers2[i * 4 + 2] = Math.max(lakeBank, craterBank, smoothstep(s.riverHit.width + 4, s.riverHit.width + 0.5, s.river) * (s.inland > 3 ? 1 : 0), w.wetland * 0.6) * (1 - snow);
+    if (meadow > 0) layers2[i * 4 + 1] = Math.max(layers2[i * 4 + 1], meadow * land);
+    layers2[i * 4 + 3] = s.cliff;
+    rock[i * 3 + 1] = Math.min(1, w.mountains * smoothstep(14, 30, s.height) + smoothstep(34, 48, s.height)) * (1 - w.polar * (1 - smoothstep(20, 30, s.height)));
+    if (volcanic > 0.01) rock[i * 3 + 1] = Math.max(rock[i * 3 + 1] * (1 - meadow), volcanic * (1 - meadow) * 0.9);
+    rock[i * 3 + 2] = s.fresh;
+    // The water's depth map: depth (r, /12), reef (g), fresh (b), the river's flow (a: 0.5…1, its way downstream).
+    const at = i * 4;
+    const water = s.freshLevel !== null && s.fresh > 0.02 ? Math.max(s.freshLevel - s.height, 0) : Math.max(-s.height, 0);
+    depth[at] = Math.min(255, Math.round((water / 12) * 255));
+    depth[at + 1] = Math.round(s.reef * 255);
+    depth[at + 2] = Math.round(s.fresh * 255);
+    const inLake = Math.hypot(x - LAKE.x, z - LAKE.z) < lakeEdge(x, z) + 2;
+    if (s.fresh > 0.02 && s.outlet && s.crater.shore > 1.5 && s.outlet.d < s.outlet.width + 1.5) {
+        // p5: the crater lake's outlet runs to the falls' lip (south, a little west).
+        let angle = Math.atan2(s.outlet.dz, s.outlet.dx);
+        if (angle < 0) angle += Math.PI * 2;
+        depth[at + 3] = angle <= Math.PI ? Math.round((0.5 + angle / (Math.PI * 2)) * 255) : 0;
+    } else if (s.fresh > 0.02 && !inLake && s.river < s.riverHit.width + 1.5) {
+        let angle = Math.atan2(s.riverHit.dz, s.riverHit.dx);
+        if (angle < 0) angle += Math.PI * 2;
+        // (The water decodes 0.5…1 as a flow; the river runs south, so its angle is in 0…π.)
+        depth[at + 3] = angle <= Math.PI ? Math.round((0.5 + angle / (Math.PI * 2)) * 255) : 0;
+    }
+}
+
 export function wildGroundArrays(): WildGround {
     const segments = WILD_SEGMENTS;
     const size = segments + 1;
@@ -122,26 +234,8 @@ export function wildGroundArrays(): WildGround {
     const heights = new Float32Array(count);
     const freshLevels = new Float32Array(count);
     const samples: WildGroundSample[] = new Array(count);
-    const palettes = Object.fromEntries(Object.entries(ZONE_PALETTES).map(([zone, p]) => [zone, [srgb(p.ground[0]), srgb(p.ground[1])]])) as Record<string, [Color, Color]>;
-    const sand = srgb(ZONE_PALETTES.seashore.ground[0]);
-    const warmSand = srgb("#d0a868");
-    const reefFloor = srgb(ZONE_PALETTES.coral_reef.ground[0]);
-    const seaFloor = srgb(ZONE_PALETTES.open_ocean.ground[0]);
-    const alpine = srgb("#8a8f62");
-    const tundra = srgb("#9d9c78");
-    const savannaGreen = srgb("#8f9a50");
-    const straw = srgb("#b9aa68");
-    const duneSand = srgb("#e2c48e");
-    const basalt = srgb("#3a393c");
-    const basaltPale = srgb("#5d5853");
-    const scoria = srgb("#70453a");
-    const lavaDark = srgb("#232226");
-    const shelfBed = srgb("#b9c9a8");
-    const deepBed = srgb("#0d2a30");
-    const color = new Color();
-    const mix = new Color();
-    const tone = new Color();
-
+    const tones = groundTones();
+    const out = {colors, layers, layers2, rock, depth};
     for (let i = 0; i < count; i++) {
         const x = positions[i * 3];
         const z = positions[i * 3 + 2];
@@ -150,81 +244,7 @@ export function wildGroundArrays(): WildGround {
         positions[i * 3 + 1] = s.height;
         heights[i] = s.height;
         freshLevels[i] = s.freshLevel ?? Number.NaN;
-        const w = s.weights;
-        color.setRGB(0, 0, 0);
-        for (const [zone, weight] of Object.entries(w)) {
-            if (weight < 0.004 || zone === "farm_garden") continue;
-            const [a, b] = palettes[zone];
-            mix.copy(a).lerp(b, fbm(x * 0.07 + 11, z * 0.07 - 3));
-            color.r += mix.r * weight;
-            color.g += mix.g * weight;
-            color.b += mix.b * weight;
-        }
-        // The savanna: straw where it is dry, greener where it is wetter (beside the woods and the river); the desert's sand.
-        color.lerp(straw, w.grassland * 0.6);
-        color.lerp(savannaGreen, w.grassland * smoothstep(0.28, 0.58, s.moisture) * 0.6);
-        color.lerp(duneSand, w.desert * 0.65);
-        // The mountains' alpine meadows green above the tree line, the cove's tundra olive.
-        color.lerp(alpine, w.mountains * smoothstep(26, 40, s.height) * (1 - smoothstep(44, 52, s.height)) * 0.45);
-        color.lerp(tundra, w.polar * (1 - s.ice) * 0.4);
-        // p5 (crater): the old volcano's ground: dark basalt in layered bands (the cone's lava beds showing on its walls and
-        // flanks), rusty scoria in patches, the old flows darker still with paler levees; the caldera's warm bench meadow.
-        const volcanic = s.crater.volcanic;
-        const meadow = s.height > 0 ? smoothstep(-5.5, -9, s.crater.rim) * smoothstep(-0.5, 1.5, s.crater.shore) : 0;
-        if (volcanic > 0.01 && s.height > 0.3) {
-            const beds = 0.5 + 0.5 * Math.sin(s.height * 0.85 + 2.6 * fbm(x * 0.045 + 7, z * 0.045 - 3));
-            tone.copy(basalt).lerp(basaltPale, beds * 0.7);
-            tone.lerp(scoria, smoothstep(0.52, 0.74, fbm(x * 0.04 + 19, z * 0.04 + 4)) * 0.75);
-            const lava = lavaFlow(x, z);
-            tone.lerp(lavaDark, lava.flow * 0.85).lerp(basaltPale, lava.levee * 0.5);
-            color.lerp(tone, volcanic * (1 - meadow) * 0.86);
-        }
-        color.lerp(alpine, meadow * 0.7);
-        const beach = (1 - smoothstep(0.45, 1, s.land)) * (1 - w.polar) * (1 - s.cliff);
-        tone.copy(sand).lerp(warmSand, Math.min(w.grassland + w.desert + s.temperature * 0.3, 1) * 0.8);
-        color.lerp(tone, beach * 0.85);
-        if (s.height < 0) color.lerp(mix.copy(seaFloor).lerp(reefFloor, s.reef), smoothstep(0.2, 3, -s.height));
-        // p5: the crater lake's bed: pale shelves (turquoise through the shallow water), dark in its deep middle.
-        if (s.crater.shore < 0 && s.height < CRATER.level) color.copy(shelfBed).lerp(deepBed, smoothstep(1.2, 5, CRATER.level - s.height));
-        colors[i * 3] = color.r;
-        colors[i * 3 + 1] = color.g;
-        colors[i * 3 + 2] = color.b;
-        // The tundra holds snow in patches (and in the coldest hollows), the ice shelf is all snow.
-        const patches = smoothstep(0.5, 0.7, fbm(x * 0.06 + 3, z * 0.06 - 9));
-        const snow = Math.max(w.polar * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
-        layers[i * 4] = Math.min(1, beach + w.desert * 1.1 + w.seashore * 0.6 * (1 - s.cliff) + (s.height < 0 ? s.reef : 0));
-        layers[i * 4 + 1] = Math.min(1, w.wetland * smoothstep(0.2, 1, s.land) * (1 - beach) + s.estuary * (1 - smoothstep(0.4, 1.6, s.height)) * 0.8);
-        layers[i * 4 + 2] = 0;
-        layers[i * 4 + 3] = snow;
-        const land = smoothstep(0.3, 1, s.land);
-        layers2[i * 4] = (w.rainforest + w.woodland + w.mountains * 0.35 * (1 - smoothstep(34, 44, s.height))) * land * (1 - snow);
-        layers2[i * 4 + 1] = (w.grassland + w.desert * 0.2 + w.mountains * 0.3) * land;
-        const lakeBank = smoothstep(lakeEdge(x, z) + 5, lakeEdge(x, z) + 0.5, Math.hypot(x - LAKE.x, z - LAKE.z));
-        const craterBank = Math.max(smoothstep(4.5, 0.5, s.crater.shore), s.outlet && s.outlet.beyond < 0.5 ? smoothstep(s.outlet.width + 3.5, s.outlet.width + 0.5, s.outlet.d) : 0);
-        layers2[i * 4 + 2] = Math.max(lakeBank, craterBank, smoothstep(s.riverHit.width + 4, s.riverHit.width + 0.5, s.river) * (s.inland > 3 ? 1 : 0), w.wetland * 0.6) * (1 - snow);
-        if (meadow > 0) layers2[i * 4 + 1] = Math.max(layers2[i * 4 + 1], meadow * land);
-        layers2[i * 4 + 3] = s.cliff;
-        rock[i * 3 + 1] = Math.min(1, w.mountains * smoothstep(14, 30, s.height) + smoothstep(34, 48, s.height)) * (1 - w.polar * (1 - smoothstep(20, 30, s.height)));
-        if (volcanic > 0.01) rock[i * 3 + 1] = Math.max(rock[i * 3 + 1] * (1 - meadow), volcanic * (1 - meadow) * 0.9);
-        rock[i * 3 + 2] = s.fresh;
-        // The water's depth map: depth (r, /12), reef (g), fresh (b), the river's flow (a: 0.5…1, its way downstream).
-        const at = i * 4;
-        const water = s.freshLevel !== null && s.fresh > 0.02 ? Math.max(s.freshLevel - s.height, 0) : Math.max(-s.height, 0);
-        depth[at] = Math.min(255, Math.round((water / 12) * 255));
-        depth[at + 1] = Math.round(s.reef * 255);
-        depth[at + 2] = Math.round(s.fresh * 255);
-        const inLake = Math.hypot(x - LAKE.x, z - LAKE.z) < lakeEdge(x, z) + 2;
-        if (s.fresh > 0.02 && s.outlet && s.crater.shore > 1.5 && s.outlet.d < s.outlet.width + 1.5) {
-            // p5: the crater lake's outlet runs to the falls' lip (south, a little west).
-            let angle = Math.atan2(s.outlet.dz, s.outlet.dx);
-            if (angle < 0) angle += Math.PI * 2;
-            depth[at + 3] = angle <= Math.PI ? Math.round((0.5 + angle / (Math.PI * 2)) * 255) : 0;
-        } else if (s.fresh > 0.02 && !inLake && s.river < s.riverHit.width + 1.5) {
-            let angle = Math.atan2(s.riverHit.dz, s.riverHit.dx);
-            if (angle < 0) angle += Math.PI * 2;
-            // (The water decodes 0.5…1 as a flow; the river runs south, so its angle is in 0…π.)
-            depth[at + 3] = angle <= Math.PI ? Math.round((0.5 + angle / (Math.PI * 2)) * 255) : 0;
-        }
+        shadeVertex(tones, s, x, z, i, out);
     }
     // Scree at the foot of the steep faces, and ambient occlusion from the ground's own shape.
     for (let row = 0; row < size; row++) {
@@ -302,4 +322,168 @@ export function wildGroundArrays(): WildGround {
         }
     }
     return {size, positions, normals, uvs, index, colors, layers, layers2, rock, depth, freshLevels, freshBed};
+}
+
+/** A block of the ground's vertices: columns `col0…col1` and rows `row0…row1` of the whole grid, both ends in. */
+export type GroundRange = {col0: number; col1: number; row0: number; row1: number};
+
+/**
+ * WORLD-LAYOUT streaming (a): the ground's arrays for one block of vertices only, to the bit what `wildGroundArrays`
+ * gives those vertices (a test: src/lib/ark-wild-ground-block.test.ts). It samples the block and a border of 3 (the
+ * ambient occlusion's reach; the slope, the normals and the fresh bed reach 1), the border clamped to the island's
+ * edge as the whole build's neighbours are, and sums each vertex's normal over the same triangles in the same order.
+ * Its arrays are laid out `size` (the block's columns) to a row; `index` is empty (a tile makes its own).
+ */
+export function wildGroundBlock(range: GroundRange): WildGround & {rows: number} {
+    const segments = WILD_SEGMENTS;
+    const size = segments + 1;
+    const half = WILD_HALF;
+    const segment = (half * 2) / segments;
+    const BORDER = 3;
+    // The sampled region (block and border, inside the island's grid).
+    const c0 = Math.max(range.col0 - BORDER, 0);
+    const c1 = Math.min(range.col1 + BORDER, size - 1);
+    const r0 = Math.max(range.row0 - BORDER, 0);
+    const r1 = Math.min(range.row1 + BORDER, size - 1);
+    const width = c1 - c0 + 1;
+    const height = r1 - r0 + 1;
+    const at = (row: number, column: number) => (row - r0) * width + (column - c0);
+    const heights = new Float32Array(width * height);
+    const levels = new Float32Array(width * height);
+    const px = new Float32Array(width * height * 3);
+    for (let row = r0; row <= r1; row++) {
+        for (let column = c0; column <= c1; column++) {
+            const j = at(row, column);
+            px[j * 3] = column * segment - half;
+            px[j * 3 + 2] = row * segment - half;
+        }
+    }
+    // The block's own vertices, shaded; the border's only sampled for its height and fresh level.
+    const columns = range.col1 - range.col0 + 1;
+    const rows = range.row1 - range.row0 + 1;
+    const count = columns * rows;
+    const positions = new Float32Array(count * 3);
+    const uvs = new Float32Array(count * 2);
+    const colors = new Float32Array(count * 3);
+    const layers = new Float32Array(count * 4);
+    const layers2 = new Float32Array(count * 4);
+    const rock = new Float32Array(count * 3);
+    const depth = new Uint8Array(count * 4);
+    const freshLevels = new Float32Array(count);
+    const samples: WildGroundSample[] = new Array(count);
+    const tones = groundTones();
+    const out = {colors, layers, layers2, rock, depth};
+    for (let row = r0; row <= r1; row++) {
+        for (let column = c0; column <= c1; column++) {
+            const j = at(row, column);
+            const x = px[j * 3];
+            const z = px[j * 3 + 2];
+            const s = sampleWildGround(x, z);
+            heights[j] = s.height;
+            px[j * 3 + 1] = s.height;
+            levels[j] = s.freshLevel ?? Number.NaN;
+            if (row < range.row0 || row > range.row1 || column < range.col0 || column > range.col1) continue;
+            const i = (row - range.row0) * columns + (column - range.col0);
+            samples[i] = s;
+            positions[i * 3] = x;
+            positions[i * 3 + 1] = s.height;
+            positions[i * 3 + 2] = z;
+            uvs[i * 2] = column / segments;
+            uvs[i * 2 + 1] = 1 - row / segments;
+            freshLevels[i] = levels[j];
+            shadeVertex(tones, s, x, z, i, out);
+        }
+    }
+    // Scree and ambient occlusion, as the whole build's (its neighbours clamped to the island's grid).
+    for (let row = range.row0; row <= range.row1; row++) {
+        for (let column = range.col0; column <= range.col1; column++) {
+            const i = (row - range.row0) * columns + (column - range.col0);
+            const l = heights[at(row, Math.max(column - 1, 0))];
+            const r = heights[at(row, Math.min(column + 1, size - 1))];
+            const u = heights[at(Math.max(row - 1, 0), column)];
+            const d = heights[at(Math.min(row + 1, size - 1), column)];
+            const slope = Math.hypot(r - l, d - u) / (2 * segment);
+            rock[i * 3] = smoothstep(0.55, 1.05, slope) * Math.min(1, samples[i].weights.mountains * 1.5 + samples[i].cliff) * (1 - layers[i * 4 + 3]);
+            let sum = 0;
+            let n = 0;
+            for (let dr = -3; dr <= 3; dr += 3) {
+                for (let dc = -3; dc <= 3; dc += 3) {
+                    const rr = row + dr;
+                    const cc = column + dc;
+                    if (rr < 0 || cc < 0 || rr >= size || cc >= size || (!dr && !dc)) continue;
+                    sum += heights[at(rr, cc)];
+                    n++;
+                }
+            }
+            const ao = 1 - Math.min(Math.max(sum / n - heights[at(row, column)], 0) * 0.16, 0.38);
+            colors[i * 3] *= ao;
+            colors[i * 3 + 1] *= ao;
+            colors[i * 3 + 2] *= ao;
+        }
+    }
+    // Normals: the cells touching the block, in the whole index's order (row by row, two triangles a cell), each
+    // triangle's (C - B) × (A - B) added in float32 to its corners, so every vertex sums the same terms in the same order.
+    const sums = new Float32Array(width * height * 3);
+    const add = (j: number, nx: number, ny: number, nz: number) => {
+        sums[j * 3] += nx;
+        sums[j * 3 + 1] += ny;
+        sums[j * 3 + 2] += nz;
+    };
+    const triangle = (a: number, b: number, c: number) => {
+        const vA = a * 3;
+        const vB = b * 3;
+        const vC = c * 3;
+        const cbx = px[vC] - px[vB];
+        const cby = px[vC + 1] - px[vB + 1];
+        const cbz = px[vC + 2] - px[vB + 2];
+        const abx = px[vA] - px[vB];
+        const aby = px[vA + 1] - px[vB + 1];
+        const abz = px[vA + 2] - px[vB + 2];
+        const nx = cby * abz - cbz * aby;
+        const ny = cbz * abx - cbx * abz;
+        const nz = cbx * aby - cby * abx;
+        add(a, nx, ny, nz);
+        add(b, nx, ny, nz);
+        add(c, nx, ny, nz);
+    };
+    for (let row = Math.max(range.row0 - 1, 0); row <= Math.min(range.row1, segments - 1); row++) {
+        for (let column = Math.max(range.col0 - 1, 0); column <= Math.min(range.col1, segments - 1); column++) {
+            const a = at(row, column);
+            const b = at(row + 1, column);
+            const c = at(row + 1, column + 1);
+            const d = at(row, column + 1);
+            triangle(a, b, d);
+            triangle(b, c, d);
+        }
+    }
+    const normals = new Float32Array(count * 3);
+    const freshBed = new Float32Array(count);
+    for (let row = range.row0; row <= range.row1; row++) {
+        for (let column = range.col0; column <= range.col1; column++) {
+            const i = (row - range.row0) * columns + (column - range.col0);
+            const j = at(row, column);
+            // (Normalised as the whole build's: in float32, as its array divides in place.)
+            const sx = sums[j * 3];
+            const sy = sums[j * 3 + 1];
+            const sz = sums[j * 3 + 2];
+            const length = Math.hypot(sx, sy, sz) || 1;
+            normals[i * 3] = sx / length;
+            normals[i * 3 + 1] = sy / length;
+            normals[i * 3 + 2] = sz / length;
+            let level = levels[j];
+            if (Number.isNaN(level)) {
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        const rr = row + dr;
+                        const cc = column + dc;
+                        if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+                        const near = levels[at(rr, cc)];
+                        if (!Number.isNaN(near) && (Number.isNaN(level) || near > level)) level = near;
+                    }
+                }
+            }
+            freshBed[i] = Number.isNaN(level) ? 0 : level;
+        }
+    }
+    return {size: columns, rows, positions, normals, uvs, index: new Uint32Array(0), colors, layers, layers2, rock, depth, freshLevels, freshBed};
 }

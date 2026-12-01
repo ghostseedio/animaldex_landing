@@ -275,6 +275,8 @@ import {ISLANDS as CONTROL_ISLANDS} from "@/ark-control/islands";
 import {ReactiveLayer, offsetShare, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
 import {reactiveWorldQueries, type ReactiveWorldQueries} from "@/ark-scene/reactive-world";
 import {canEat, intelProfile} from "@/ark-scene/intelligence-profile";
+import {wildGroundStream} from "@/ark-scene/islands/wild/render/ground-stream";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {arkWildWorld, heightAt as wildHeightAt, regionCentre, regionLabelAnchor, TERRAIN_HALF, VISITOR_LANDING, WORLD_RADIUS, ZONE_SITES} from "@/ark-scene/world";
 import {wildFrame, wildHomeView} from "@/ark-scene/islands/views";
 import {islandOfAnimal, townWorldOrigin} from "@/ark-scene/islands";
@@ -1247,7 +1249,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
 
     // Part B (docs/ark/streaming.md): the world in chunks along the ground's grid; the ground in tiles, the plants by chunk.
     const chunkGrid = chunkGridFor(TERRAIN_HALF, GROUND_SEGMENTS);
-    const landscape = buildLandscape(chunkGrid);
+    // (WORLD-LAYOUT streaming (a): the v3 ground by view, its tiles' levels from the ground worker.)
+    const landscape = buildLandscape(chunkGrid, arkWildWorld() && wildV3() ? wildGroundStream(tier) : null);
     // (A live view: the ground's tiles coming within the render distance are built in full two a frame, the nearest to
     // what the camera looks at first, `streaming/ground-tiles.ts`; a recording builds them at once, as before.)
     if (landscape && !options.recording) landscape.tiles.spread = 2;
@@ -1485,9 +1488,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // MARK: Part B, streaming (docs/ark/streaming.md)
 
     // The chunks' heights (the ground's own), and which hold something: land, plants, (with the snapshot) animals' homes.
-    const groundSize = landscape ? landscape.arrays.size : 0;
-    const groundHeights = new Float32Array(groundSize * groundSize);
-    if (landscape) for (let i = 0; i < groundHeights.length; i++) groundHeights[i] = landscape.arrays.positions[i * 3 + 1];
+    const groundSize = landscape?.heights ? landscape.heights.size : 0;
+    const groundHeights = landscape?.heights ? landscape.heights.heights : new Float32Array(0);
     const chunkContent = new Uint8Array(chunkCount(chunkGrid));
     spansFromHeights(chunkGrid, groundHeights, groundSize, 0).forEach((span, key) => {
         if (span.maxY > 0.3) chunkContent[key] = 1;
@@ -1532,6 +1534,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             memoryDropAsked = true;
         }
     });
+    // (The whole ground's heights were for the spans only: not held past the mount.)
+    if (landscape) landscape.heights = null;
     let memoryDropAsked = false;
     let streamSkipped = 0;
     let streamMarkers = 0;
