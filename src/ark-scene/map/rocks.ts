@@ -20,9 +20,10 @@ import {worldDecor} from "@/ark-scene/decor";
 import {rockAssetFor, rockBox} from "@/ark-scene/rock-assets";
 import {DECOR_SINK} from "@/ark-scene/micro-decor";
 import {allMountainRocks, pieceBox, SOLID_ACROSS} from "@/ark-scene/rock-layout";
+import type {PlacedShape} from "@/ark-scene/collide/rock-parts";
 
 /** A drawn rock: its middle, its turn, its half-extents along its own x and z, its foot and its top (m). */
-export type DrawnRock = {x: number; z: number; cos: number; sin: number; hx0: number; hx1: number; hz0: number; hz1: number; y0: number; y1: number; reach: number; /** What it is: a decor rock, or the mountain's crag, boulder or scree stone (`rock-layout.ts`). */ source?: "decor" | "crag" | "boulder" | "scree"};
+export type DrawnRock = {x: number; z: number; cos: number; sin: number; hx0: number; hx1: number; hz0: number; hz1: number; y0: number; y1: number; reach: number; /** What it is: a decor rock, or the mountain's crag, boulder or scree stone (`rock-layout.ts`). */ source?: "decor" | "crag" | "boulder" | "scree"; /** Its shape as placed (the colliders' fitted footprint, lane CONTACT `collide/rock-parts.ts`). */ placed?: PlacedShape};
 
 /** The rock index's cell (m): each rock is listed in every cell its reach covers. */
 export const ROCK_CELL = 4;
@@ -50,7 +51,7 @@ export function drawnRocks(): DrawnRock[] {
         if (placed) {
             // The asset rock's box, turned and leaned with its slope as drawn (rock-assets.ts rockBox).
             const box = rockBox(placed);
-            list.push({...box, reach: Math.hypot(Math.max(-box.hx0, box.hx1), Math.max(-box.hz0, box.hz1)), source: "decor"});
+            list.push({...box, reach: Math.hypot(Math.max(-box.hx0, box.hx1), Math.max(-box.hz0, box.hz1)), source: "decor", placed: {shape: placed.id, x: placed.x, y: placed.y, z: placed.z, yaw: placed.yaw, scale: placed.scale, up: placed.up}});
         } else {
             // vegetation.ts rock(): about 1.9 × 1.6 m at scale 1, about 1 m tall.
             const r = 0.9 * item.scale;
@@ -61,7 +62,7 @@ export function drawnRocks(): DrawnRock[] {
     for (const piece of allMountainRocks()) {
         if (piece.across < SOLID_ACROSS) continue;
         const box = pieceBox(piece);
-        list.push({x: piece.x, z: piece.z, cos: Math.cos(piece.yaw), sin: Math.sin(piece.yaw), ...box, reach: Math.hypot(Math.max(-box.hx0, box.hx1), Math.max(-box.hz0, box.hz1)), source: piece.role});
+        list.push({x: piece.x, z: piece.z, cos: Math.cos(piece.yaw), sin: Math.sin(piece.yaw), ...box, reach: Math.hypot(Math.max(-box.hx0, box.hx1), Math.max(-box.hz0, box.hz1)), source: piece.role, placed: {shape: {style: piece.style, variant: piece.variant}, x: piece.x, y: piece.y, z: piece.z, yaw: piece.yaw, scale: piece.scale, up: piece.up}});
     }
     return list;
 }

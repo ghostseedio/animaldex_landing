@@ -208,8 +208,11 @@ import {bodyOf as mapBodyOf} from "@/ark-scene/map/species";
 import {CollideLayer} from "@/ark-scene/collide/layer";
 import {doorWalkAt} from "@/ark-scene/collide/routes";
 import type {ResolvePose} from "@/ark-scene/collide/resolve";
+import {guardColliders, guardStep, type GuardState} from "@/ark-scene/contact-guard";
+import {glideStep, type Glide} from "@/ark-scene/hand-over-glide";
 import * as behaviourSchedule from "@/ark-scene/behaviour-schedule";
 import {TeleportWatch} from "@/ark-scene/teleport-watch";
+import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
 import {abilitiesOf as teleportAbilities} from "@/ark-control/species";
 import {awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
 import {eats} from "@/ark-scene/food-links";
@@ -699,6 +702,10 @@ type Entry = {
     seat?: SeatState;
     /** ARK-SEAT: a gait of the locomotion layer posed it last frame (not a clip of its own). */
     seatGait?: boolean;
+    /** CONTACT: where the contact guard drew it last frame (`contact-guard.ts`), or null when not guarded. */
+    guard?: GuardState | null;
+    /** CONTACT M4: the hand-over glide's state (`hand-over-glide.ts`): a pose handed on faster than its kind goes is eased there. */
+    glide?: Glide | null;
     /** PETS-RIG stage 10: a near rigged snake's chain as posed this frame (mesh x, z), for its shadow along its body. */
     snakeChain?: Float32Array | null;
     /** Its mother's pose as `carriedPose` read it (her id, where): moved with her when the frame's pushes move her. */
@@ -1690,6 +1697,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** Practice (decision 534, `setPuppet`): the one animal this viewer steers in the browser, or null. Nothing is sent anywhere. */
     let puppet: ArkPuppet | null = null;
     const teleports = process.env.NODE_ENV !== "production" && typeof location !== "undefined" ? new TeleportWatch(new URLSearchParams(location.search).get("teleports") === "1") : null;
+    /** Development: the CONTACT census's frame end (`contact-census.ts`), once it is loaded. */
+    let censusTick: ((nowMs: number) => void) | null = null;
     let puppetMovedAt = 0;
     let puppetSince = 0;
     /** Practice: the steered flyer is in the air, and since when (s): the chase camera goes 1.5 × as far back. */
@@ -4739,6 +4748,93 @@ const fastestOf = (slug: string): number => {
     const sleepsTouching = (a: Entry, b: Entry) =>
         (a.sleepNow?.t ?? 0) > 0.5 && (b.sleepNow?.t ?? 0) > 0.5 && a.animal.model_slug === b.animal.model_slug && (sleepStyle(a.animal.model_slug).social !== "apart" || Boolean(a.sched?.animal.young || b.sched?.animal.young));
 
+    /**
+     * CONTACT (2026-12-01, `contact-guard.ts`): after every layer that moves a pose past the collisions (an act, the
+     * reactive flinch, the Powers' shift, keepApart, a recipe scene, a bird's own moves), a grounded animal's drawn pose is
+     * walked from where it was drawn last frame and never into anything solid (the safari's eland and wildebeest walked
+     * by an act wholly into its rock pile). Water, a surface it is held on, the air, a rider, a steered one (practice has
+     * its own), a token: not guarded.
+     */
+    const contactGuardOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkGuardOff?: boolean}).__arkGuardOff);
+    let guardClipped = 0;
+    /** CONTACT M4: off for an A/B (development only). */
+    const handOverGlideOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkGlideOff?: boolean}).__arkGlideOff);
+    /** The animals the glide is easing this frame (development's census reads it). */
+    let glideEased = 0;
+    /**
+     * CONTACT M4, the hand-over glide: whatever handed an animal from one pose to the next (a re-layout, a first step
+     * after waiting, a level swap, an act beginning or ending, a perch let go), the frame it would be drawn somewhere its
+     * kind could not have got to since the last, it is drawn where it was and eased there within its pace (never longer
+     * than 1.2 s; a gap past 30 m is a jump on purpose and taken at once). Before the guard: what the glide moves, the
+     * guard keeps out of anything solid. On the ground it follows the ground; in the water its height is the water's
+     * (fitted again where it is drawn); up on a surface or in the air it eases in height too. Off the screen, steered,
+     * held or riding: afresh, nothing to ease from.
+     */
+    const handOverGlide = (list: Array<{entry: Entry; visible: boolean; skip: boolean; pose: Pose}>, now: number) => {
+        const off = handOverGlideOff();
+        glideEased = 0;
+        for (const c of list) {
+            const e = c.entry;
+            const p = c.pose;
+            if (off) {
+                e.glide = null;
+                continue;
+            }
+            const reset = !c.visible || c.skip || Boolean(e.steered || e.held || e.riding || e.ride?.on);
+            const out = glideStep(e.glide ?? null, {x: p.x, y: p.base, z: p.z}, now, fastestOf(e.animal.model_slug), reset);
+            e.glide = out.glide;
+            const wet = p.afloat || Boolean(p.water || p.edge || p.underwater);
+            const ground = !wet && !p.surface && e.air <= 0.001;
+            // (On the ground or in the water its height is where it is drawn's, not eased.)
+            if (ground || wet) out.glide.oy = 0;
+            const dx = out.x - p.x;
+            const dz = out.z - p.z;
+            const dy = ground || wet ? 0 : out.y - p.base;
+            if (!dx && !dz && !dy) continue;
+            glideEased++;
+            if (ground) {
+                const lift = p.base - Math.max(heightAt(p.x, p.z), 0);
+                p.base = Math.max(heightAt(out.x, out.z), 0) + lift;
+            } else p.base += dy;
+            p.x = out.x;
+            p.z = out.z;
+            if (p.surface) p.surface = {...p.surface, x: p.surface.x + dx, y: p.surface.y + dy, z: p.surface.z + dz};
+        }
+    };
+    /** The guard's time a frame (ms, a running mean; development's census reads it). */
+    let guardMs = 0;
+    /** The guard's own frame count (the renderer's counts every render call, more than one a frame at times). */
+    let guardFrame = 0;
+    const contactGuard = (list: Array<{entry: Entry; distance: number; visible: boolean; skip: boolean; pose: Pose}>, dt: number) => {
+        const set = collisionsOn && world && !contactGuardOff() ? sceneColliders(world, townWorld) : null;
+        if (!set) return;
+        const solid = guardColliders(set);
+        const frame = ++guardFrame;
+        const epoch = worldMs() / 1000;
+        guardClipped = 0;
+        for (const c of list) {
+            const entry = c.entry;
+            const p = c.pose;
+            // (Up on something, a wall's top, a log, a rock: what it stands on is its own, not something it walks into.)
+            const grounded = !c.skip && p.base <= Math.max(heightAt(p.x, p.z), 0) + 0.25 && !p.afloat && !p.water && !p.surface && !p.edge && !p.underwater && entry.air <= 0.001 && !entry.riding && !entry.ride?.on && !entry.steered && !entry.held && entry.level !== "token" && !(entry.act && entry.act.hidden) && !(entry.place.host && !entry.visitor);
+            if (!grounded) {
+                entry.guard = null;
+                continue;
+            }
+            const body = collisions.body(entry);
+            const rp: ResolvePose = {x: p.x, y: p.base, z: p.z, yaw: p.yaw, aloft: false, still: false, attached: entry.sched?.trip ? attachedOn(entry.sched.trip, epoch) : null, fixed: false};
+            const keep = island?.keep && townIds.has(entry.animal.id) && !entry.visitor ? island.keep(entry.animal.id) : null;
+            const out = guardStep(solid, body, rp, entry.guard ?? null, frame, dt, fastestOf(entry.animal.model_slug), keep);
+            entry.guard = out.state;
+            if (!out.clipped) continue;
+            guardClipped++;
+            // (On the ground at the ground's height where it is drawn now, as `offsetPose`.)
+            const lift = Math.max(p.base - Math.max(heightAt(p.x, p.z), 0), 0);
+            p.x = out.x;
+            p.z = out.z;
+            p.base = Math.max(heightAt(out.x, out.z), 0) + lift;
+        }
+    };
     const keepApart = (list: Array<{entry: Entry; distance: number; visible: boolean; pose: Pose}>, dt: number) => {
         // ARK-CONTACT (decision 447, "the giraffes in their enclosure glitch positions as I zoom in and out"): who is eased
         // apart is chosen by the distance from the point the view looks at, not from the camera: zooming moves the camera
@@ -4914,6 +5010,36 @@ const fastestOf = (slug: string): number => {
                 drawn: (within = 2) => allEntries().filter((e) => { const d = drawnOf(e); return d !== null && seat.frames - d.frame <= within; }).map((e) => { const d = drawnOf(e)!; return {id: e.animal.id, slug: e.animal.model_slug, island: e.animal.island ?? null, kind: d.kind, level: d.level, length: e.length, plan: library.get(e.animal.model_slug)?.behaviour?.plan ?? null, x: d.m[12], y: d.m[13], z: d.m[14]}; }),
                 measure: (id: string) => { const e = entryById.get(id); const d = e ? drawnOf(e) : null; return d ? {...probe.measure(d), seat: e!.seat ? {x: e!.seat.x, y: e!.seat.y, z: e!.seat.z, gap: e!.seat.gap, on: e!.seat.on, inside: e!.seat.inside, pushes: e!.seat.pushes, fell: e!.seat.fell, solved: e!.seat.solved} : null, own: ownOf(e!)} : null; }
             };
+            // CONTACT census (`contact-census.ts`, `scripts/ark-contact-census.mjs`): every drawn animal against the colliders,
+            // what it rests on, its neighbours; the colliders against what is drawn.
+            void import("@/ark-scene/contact-census").then(({ContactCensus, scanSolids}) => {
+                const areaOf = (a: ArkAnimal): CensusAreaT => (a.island === "town" ? (a.area === "zoo" ? "zoo" : a.area === "farm" ? "farm" : "town") : "wild");
+                const census = new ContactCensus({
+                    bodies: () => allEntries().flatMap((e) => {
+                        const d = drawnOf(e);
+                        const own = (e as Entry & {drawn?: {y: number; yaw?: number; ground?: number}}).drawn;
+                        if (!d || !own) return [];
+                        const shape = bodyShape(e.animal.model_slug, d.length);
+                        return [{id: e.animal.id, slug: e.animal.model_slug, area: areaOf(e.animal), x: d.m[12], y: own.y, z: d.m[14], yaw: own.yaw ?? Math.atan2(d.m[8], d.m[10]), radius: shape.radius, half: shape.half, height: shape.height, length: d.length, level: d.level, kind: d.kind, frame: d.frame, ground: own.ground ?? 0}];
+                    }),
+                    colliders: () => (world ? sceneColliders(world, townWorld) : null),
+                    state: (id) => { const e = entryById.get(id); if (!e) return null; const own = (e as Entry & {drawn?: {y?: number; ground?: number; level?: string}}).drawn; const r = (v: number | undefined | null) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : null); return {...ownOf(e), level: own?.level ?? null, y: r(own?.y), ground: r(own?.ground), gait: Boolean(e.seatGait), seat: e.seat ? {x: r(e.seat.x), y: r(e.seat.y), z: r(e.seat.z), gap: r(e.seat.gap), on: e.seat.on, fell: e.seat.fell} : null}; },
+                    seat: (id) => { const e = entryById.get(id); const d = e ? drawnOf(e) : null; return d ? probe.measure(d) : null; },
+                    seatBegin: () => { probe.begin(); },
+                    seatEnd: () => probe.end(),
+                    frame: () => seat.frames
+                });
+                censusTick = (now: number) => census.tick(now);
+                Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {
+                    census: census,
+                    /** CONTACT: how many animals the contact guard held off something solid last frame. */
+                    guardClipped: () => guardClipped, guardMs: () => guardMs, glideEased: () => glideEased,
+                    censusScan: (cx: number, cz: number, half = 30, step = 0.5) => {
+                        const set = world ? sceneColliders(world, townWorld) : null;
+                        return set ? scanSolids(scene, set, (x, z) => standGround(x, z), cx, cz, half, step) : null;
+                    }
+                });
+            });
         });
     }
     // ARK-CONTACT (the owner's beetle over a daisy; the leaves left over: shrubs, reeds, trees): the highest drawn plant
@@ -7279,6 +7405,12 @@ const fastestOf = (slug: string): number => {
             stepBirdMoves(candidates, epochNow);
             behaviourFrameMs += performance.now() - started;
         }
+        // CONTACT M4: a pose handed on faster than its kind goes is eased there, not jumped.
+        handOverGlide(candidates, now);
+        // CONTACT: none of the moves above carries a grounded body into anything solid.
+        const guardStarted = performance.now();
+        contactGuard(candidates, dt);
+        guardMs = guardMs * 0.95 + (performance.now() - guardStarted) * 0.05;
         // p2 (ground): the blades at bug scale bow away round the animals in the patch the camera is down at.
         if (bugGround.shown) {
             const clear: Array<{x: number; y: number; z: number; radius: number}> = bugClearPoints(candidates, (c, out) => ((out.x = c.pose.x), (out.y = c.pose.base), (out.z = c.pose.z), (out.length = c.entry.length), c.visible), controls.target, bugGround.reach);
@@ -12621,6 +12753,7 @@ const fastestOf = (slug: string): number => {
         }
         post.render();
         teleports?.endFrame();
+        censusTick?.(startedAt);
         drawnOnce = true;
         perf.lap("render");
         placeLabels();

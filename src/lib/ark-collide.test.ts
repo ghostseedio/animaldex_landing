@@ -36,7 +36,8 @@ test("the colliders are the lanes' own: every fence run, rock, trunk, building a
     const kinds = new Map<string, number>();
     for (const c of list) kinds.set(c.kind, (kinds.get(c.kind) ?? 0) + 1);
     for (const kind of ["fence", "building", "trunk", "rock", "log", "post"]) assert.ok((kinds.get(kind) ?? 0) > 0, `no ${kind} colliders`);
-    assert.equal(list.filter((c) => c.kind === "rock").length, drawnRocks().length, "every drawn rock");
+    // (A rock as drawn is a few circles, `rock:<host>:<k>`, lane CONTACT: its first part, or its box.)
+    assert.equal(list.filter((c) => c.kind === "rock" && (c.id.endsWith(":0") || /^rock:[^:]+$/.test(c.id))).length, drawnRocks().length, "every drawn rock");
     // Every picket run of every house plot and every paddock rail of every smallholding.
     for (const plot of plots) {
         if (plot.kind === "house") assert.equal(list.filter((c) => c.id.startsWith(`picket:${plot.id}:`)).length, picketRuns().length, plot.id);

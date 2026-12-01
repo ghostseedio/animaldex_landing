@@ -98,10 +98,17 @@ export function townColliderList(open: readonly string[], origin: {x: number; z:
     // p3 (zoofix): what the open enclosures' habitats put on their ground (rockwork, termite mounds, logs, hay racks,
     // shelters, climbing trees; plants and waterholes soft), where `render/zoo-habitat.ts` draws them: the residents
     // walk round them, not through them.
+    // CONTACT (2026-12-01): the hard items (rockwork, mounds, logs, hay racks, troughs, shelters, trees) are no longer a
+    // circle over the whole item here: the dressing records each thing it draws solid (`zoo-habitat.ts` Plot.solids: each
+    // boulder of a rockwork its own box, to its own top), which `solids.ts` makes colliders of below. The circle stood
+    // 2.6 m over every boulder and a metre past the drawn pile (the census: an eland "0.6 m inside" the safari's
+    // rockwork, standing beside it on the grass), so a resident could neither stand beside a rock nor step up on a low one.
+    // The soft ones (burrows, plants, the waterholes) stay: paths go round them.
     for (const e of zooLayout(open, plan).enclosures) {
         if (e.shared || (ZOO_TYPES[e.type].form !== "paddock" && ZOO_TYPES[e.type].form !== "aviary")) continue;
         for (const item of paddockItems(e, zooSpotsOf(e))) {
             const spec = HABITAT_ITEMS[item.what];
+            if (!spec.soft) continue;
             const g = townHeight(item.x, item.z);
             out.push({shape: "circle", kind: spec.kind, id: `town:habitat:${item.id}`, cx: item.x + ox, cz: item.z + oz, r: item.r, reach: item.r, y0: g - 0.2, y1: g + spec.height, ...(spec.kind === "shrub" ? {gap: BUSH_GAP} : {gap: 0, ...(spec.soft ? {soft: true} : {})})});
         }
