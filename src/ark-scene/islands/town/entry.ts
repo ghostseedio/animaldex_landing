@@ -7,6 +7,7 @@
  *   ?hours=17                  the island clock's hour (pinned); ?day=<n> the day
  *   ?sky=0                     without the photographed day sky (the visual check: nothing loads after mount)
  *   ?wet=0..1&rain=0..1        the weather (lane GA: wet streets, puddles, ripples); `__arkTown.weather(wet, rain)`
+ *   ?zoo=a,b                   ZOO-GRAPHICS: those enclosures open as well as the launch set (a new home, a safari area)
  *   ?homes=all                 every household's pet site drawn with all its displays (gfx (props): the gardens' frames)
  *   ?humans=112                p5 (humans): that many people (a fixture: the live record's count of human captures
  *                              aboard), on their day by the pinned clock; `?boat=1` a speedboat with its helm's driver
@@ -150,7 +151,10 @@ export function mountTown(el: HTMLElement) {
     // The photographed day sky loads after mount; the visual check leaves it out (`?sky=0`) so a shot never races it.
     if (params.get("sky") !== "0") lighting.loadDaySky("/ark/graphics/sky-day.hdr");
     lighting.setShadows(renderer, TOWN_TIERS[tier].shadows);
-    const town = buildTownIsland({tier});
+    // (ZOO-GRAPHICS: `?zoo=zoo_tortoises-1,safari_desert-1`: those enclosures open too (a new home, a safari area), for
+    // stills of what the launch set leaves closed.)
+    const zooExtra = (params.get("zoo") ?? "").split(",").filter(Boolean);
+    const town = buildTownIsland({tier, ...(zooExtra.length ? {zooOpen: [...launchEnclosures(), ...zooExtra]} : {})});
 
     ARK_ENV.wetness.value = Number(params.get("wet") ?? 0);
     ARK_ENV.rain.value = Number(params.get("rain") ?? 0);

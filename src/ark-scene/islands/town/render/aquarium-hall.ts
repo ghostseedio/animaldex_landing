@@ -19,6 +19,8 @@ import {cachedRock} from "@/ark-scene/rock-shapes";
 import {hashText, rng, type Box} from "@/ark-scene/islands/town/geom";
 import type {AquariumHall, HallTank} from "@/ark-scene/islands/town/aquarium-hall";
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {SURFACE} from "@/ark-scene/islands/town/render/buildings";
+import {DETAIL_SURFACE} from "@/ark-scene/islands/town/render/surface-detail";
 import {interiorMaterial} from "@/ark-scene/islands/town/render/displays";
 import {ARK_TIME} from "@/ark-scene/glsl";
 
@@ -36,6 +38,8 @@ const JELLY = tone("#2a3a8a");
 const SAND = tone("#d6c08a");
 const GRAVEL = tone("#8a8276");
 const STAND = tone("#1e2428");
+/** The tanks' frames: dark painted steel (ZOO-GRAPHICS milestone 8). */
+const FRAME = tone("#2a3236");
 const ROCK_SALT = ["#c9a27a", "#b8865e", "#d4b48a", "#a0785a", "#c88a8a"].map((h) => tone(h));
 const ROCK_FRESH = ["#8a7a62", "#7c766a", "#6e604c"].map((h) => tone(h));
 const CORAL = ["#e8604a", "#f0a040", "#c058a8", "#e8d060", "#ff7f8a", "#7fd0c0", "#9a70d8"].map((h) => tone(h));
@@ -58,20 +62,27 @@ export function hallShell(geo: Geo, hall: AquariumHall, ranges: Range[]) {
     const front = d / 2 - PORCH;
     const inside = front + d / 2;
     // The back and the two ends, a teal band at their foot and a cornice at their top.
-    geo.box(fr, 0, 0, -d / 2 + t / 2, w, h, t, WALL);
-    for (const side of [-1, 1]) geo.box(fr, side * (w / 2 - t / 2), 0, -d / 2 + inside / 2, t, h, inside, WALL);
-    geo.box(fr, 0, 0, -d / 2 + t / 2 - 0.03, w + 0.06, 1.1, t, BAND);
-    for (const side of [-1, 1]) geo.box(fr, side * (w / 2 - t / 2 + 0.03), 0, -d / 2 + inside / 2, t, 1.1, inside + 0.06, BAND);
-    // (The cornice: 20 cm deep, 8 cm proud of the wall and 2 cm over its top, so it shares no plane with it.)
-    geo.box(fr, 0, h - 0.6, -d / 2 + 0.02, w + 0.1, 0.62, 0.2, PILASTER);
-    for (const side of [-1, 1]) geo.box(fr, side * (w / 2 - 0.02), h - 0.6, -d / 2 + inside / 2, 0.2, 0.62, inside + 0.1, PILASTER);
-    // Pilasters outside the back and the ends, every ~4 m (they give the long walls a rhythm from the path and the air).
+    // (ZOO-GRAPHICS milestone 8: the walls rendered, the band glazed tiles, the cornice and pilasters painted.)
+    geo.as(SURFACE.render, () => {
+        geo.box(fr, 0, 0, -d / 2 + t / 2, w, h, t, WALL);
+        for (const side of [-1, 1]) geo.box(fr, side * (w / 2 - t / 2), 0, -d / 2 + inside / 2, t, h, inside, WALL);
+    });
+    geo.as(DETAIL_SURFACE.tiles, () => {
+        geo.box(fr, 0, 0, -d / 2 + t / 2 - 0.03, w + 0.06, 1.1, t, BAND);
+        for (const side of [-1, 1]) geo.box(fr, side * (w / 2 - t / 2 + 0.03), 0, -d / 2 + inside / 2, t, 1.1, inside + 0.06, BAND);
+    });
     const n = Math.max(2, Math.round(w / 4.2));
-    for (let k = 0; k <= n; k++) geo.box(fr, -w / 2 + (k * w) / n, 1.12, -d / 2 - 0.08, 0.5, h - 1.74, 0.18, PILASTER);
-    for (const side of [-1, 1]) {
-        const m = Math.max(2, Math.round(inside / 4.2));
-        for (let k = 0; k <= m; k++) geo.box(fr, side * (w / 2 + 0.08), 1.12, -d / 2 + (k * inside) / m, 0.18, h - 1.74, 0.5, PILASTER);
-    }
+    geo.as(SURFACE.paint, () => {
+        // (The cornice: 20 cm deep, 8 cm proud of the wall and 2 cm over its top, so it shares no plane with it.)
+        geo.box(fr, 0, h - 0.6, -d / 2 + 0.02, w + 0.1, 0.62, 0.2, PILASTER);
+        for (const side of [-1, 1]) geo.box(fr, side * (w / 2 - 0.02), h - 0.6, -d / 2 + inside / 2, 0.2, 0.62, inside + 0.1, PILASTER);
+        // Pilasters outside the back and the ends, every ~4 m (they give the long walls a rhythm from the path and the air).
+        for (let k = 0; k <= n; k++) geo.box(fr, -w / 2 + (k * w) / n, 1.12, -d / 2 - 0.08, 0.5, h - 1.74, 0.18, PILASTER);
+        for (const side of [-1, 1]) {
+            const m = Math.max(2, Math.round(inside / 4.2));
+            for (let k = 0; k <= m; k++) geo.box(fr, side * (w / 2 + 0.08), 1.12, -d / 2 + (k * inside) / m, 0.18, h - 1.74, 0.5, PILASTER);
+        }
+    });
     // A clerestory of blue-tinted glazing between the pilasters, high on the back and the ends (lit blue from inside).
     const pane = tone("#2a5a7a");
     for (let k = 0; k < n; k++) geo.box(fr, -w / 2 + ((k + 0.5) * w) / n, 6.2, -d / 2 - 0.05, w / n - 0.7, 3.6, 0.04, pane);
@@ -80,13 +91,17 @@ export function hallShell(geo: Geo, hall: AquariumHall, ranges: Range[]) {
         for (let k = 0; k < m; k++) geo.box(fr, side * (w / 2 + 0.05), 6.2, -d / 2 + ((k + 0.5) * inside) / m, 0.04, 3.6, inside / m - 0.7, pane);
     }
     // The front: a base under the glass, tall mullions, a transom at 4.5 m, the lintel, the canopy and the sign.
-    geo.box(fr, 0, 0, front - t / 2 + 0.01, w - 0.02, 0.35, t + 0.02, BAND);
+    geo.as(DETAIL_SURFACE.tiles, () => geo.box(fr, 0, 0, front - t / 2 + 0.01, w - 0.02, 0.35, t + 0.02, BAND));
     const bays = Math.max(1, Math.round((w - 2 * t) / 2.8));
-    for (let k = 0; k <= bays; k++) geo.box(fr, -w / 2 + t + (k * (w - 2 * t)) / bays, 0.35, front - t / 2, 0.16, h - 1.0, 0.18, STEEL);
-    geo.box(fr, 0, 4.5, front - t / 2, w - 2 * t - 0.02, 0.16, 0.2, STEEL);
-    geo.box(fr, 0, h - 0.65, front - t / 2, w, 0.65, t, WALL);
-    geo.box(fr, 0, h - 0.64, front + PORCH / 2, w + 0.06, 0.15, PORCH + 0.4, PILASTER);
-    geo.box(fr, 0, 4.0, front + PORCH / 2, Math.min(w * 0.6, 16), 0.12, PORCH + 0.2, PILASTER);
+    geo.as(SURFACE.steel, () => {
+        for (let k = 0; k <= bays; k++) geo.box(fr, -w / 2 + t + (k * (w - 2 * t)) / bays, 0.35, front - t / 2, 0.16, h - 1.0, 0.18, STEEL);
+        geo.box(fr, 0, 4.5, front - t / 2, w - 2 * t - 0.02, 0.16, 0.2, STEEL);
+    });
+    geo.as(SURFACE.render, () => geo.box(fr, 0, h - 0.65, front - t / 2, w, 0.65, t, WALL));
+    geo.as(SURFACE.paint, () => {
+        geo.box(fr, 0, h - 0.64, front + PORCH / 2, w + 0.06, 0.15, PORCH + 0.4, PILASTER);
+        geo.box(fr, 0, 4.0, front + PORCH / 2, Math.min(w * 0.6, 16), 0.12, PORCH + 0.2, PILASTER);
+    });
     geo.box(fr, 0, h - 0.5, front + 0.03, Math.min(9, w * 0.35), 0.9, 0.08, tone("#e2c86a"));
     // A wave frieze on the sign band (three blue swells).
     for (let k = -1; k <= 1; k++) geo.box(fr, k * 1.6, h - 0.35, front + 0.08, 1.1, 0.35, 0.04, tone("#2f7fbf"));
@@ -103,10 +118,12 @@ export function hallShell(geo: Geo, hall: AquariumHall, ranges: Range[]) {
             const p0 = {y: h + Math.sin(a0) * rr * 0.5, z: zc + Math.cos(a0) * rr};
             const p1 = {y: h + Math.sin(a1) * rr * 0.5, z: zc + Math.cos(a1) * rr};
             // (Two faces, inner and outer, 18 cm wide, 12 cm deep: double-sided in the cut material.)
-            for (const dy of [0, 0.12]) geo.quad(at(fr, x - 0.09, p0.y + dy, p0.z), at(fr, x + 0.09, p0.y + dy, p0.z), at(fr, x + 0.09, p1.y + dy, p1.z), at(fr, x - 0.09, p1.y + dy, p1.z), STEEL);
+            geo.as(SURFACE.steel, () => {
+                for (const dy of [0, 0.12]) geo.quad(at(fr, x - 0.09, p0.y + dy, p0.z), at(fr, x + 0.09, p0.y + dy, p0.z), at(fr, x + 0.09, p1.y + dy, p1.z), at(fr, x - 0.09, p1.y + dy, p1.z), STEEL);
+            });
         }
     }
-    geo.box(fr, 0, h + rr * 0.5 + 0.02, zc, w, 0.16, 0.22, STEEL);
+    geo.as(SURFACE.steel, () => geo.box(fr, 0, h + rr * 0.5 + 0.02, zc, w, 0.16, 0.22, STEEL));
     ranges.push({from, to: geo.pos.length / 3, x: f.box.x, y: f.floor, z: f.box.z, h: h + rr * 0.5 + 1});
 }
 
@@ -186,14 +203,92 @@ function boxGlassAndWater(t: HallTank, parts: HallParts, y0: number, tint: RGB) 
     parts.water.quad(P(fr, ww, y0, -wd), P(fr, -ww, y0, -wd), P(fr, -ww, y1, -wd), P(fr, ww, y1, -wd), tint);
     parts.water.quad(P(fr, ww, y0, wd), P(fr, ww, y0, -wd), P(fr, ww, y1, -wd), P(fr, ww, y1, wd), tint);
     parts.water.quad(P(fr, -ww, y0, -wd), P(fr, -ww, y0, wd), P(fr, -ww, y1, wd), P(fr, -ww, y1, -wd), tint);
-    // The rim: a dark steel frame round the glass's top, and a light strip over the water (the light from above).
-    for (const side of [-1, 1]) {
-        parts.inside.box(fr, 0, gt, side * (hd + 0.04), g.w + 0.16, 0.1, 0.08, STAND);
-        parts.inside.box(fr, side * (hw + 0.04), gt, 0, 0.08, 0.1, g.d + 0.16, STAND);
-    }
+    tankFrame(parts.inside, fr, g.w, g.d, y0, gt);
     // (The small tanks' strip lights; the big ones are lit from above, through the vault.)
     const strips = t.look === "fresh" || t.look === "reef" ? Math.max(1, Math.round(g.d / 3)) : 0;
     for (let k = 0; k < strips; k++) parts.glow.box(fr, 0, gt + 0.1, -hd + ((k + 0.5) * g.d) / strips, g.w * 0.8, 0.025, 0.05, tone("#f4f8ff"));
+}
+
+/**
+ * A tank's frame (ZOO-GRAPHICS milestone 8; the owner: "aquarium walls"; the glass stood frameless under a dark rim):
+ * painted steel round the glass, a rim over its top edge, a sill along its foot and a post at each corner, each with
+ * the dark silicone bead where the glass meets it; on a long face, the bonded joints between the panes (a dark line and
+ * a slim cover strip, every 3 m or less). All of it a few centimetres outside the glass: the water's box is unchanged.
+ */
+function tankFrame(geo: Geo, fr: Frame, w: number, d: number, y0: number, gt: number) {
+    const hw = w / 2;
+    const hd = d / 2;
+    const h = gt - y0;
+    const bead = tone("#141618");
+    geo.as(SURFACE.steel, () => {
+        for (const side of [-1, 1]) {
+            geo.box(fr, 0, gt, side * (hd + 0.04), w + 0.16, 0.1, 0.08, FRAME);
+            geo.box(fr, side * (hw + 0.04), gt, 0, 0.08, 0.1, d + 0.16, FRAME);
+            geo.box(fr, 0, y0 - 0.04, side * (hd + 0.035), w + 0.15, 0.09, 0.07, FRAME);
+            geo.box(fr, side * (hw + 0.035), y0 - 0.04, 0, 0.07, 0.09, d + 0.15, FRAME);
+        }
+        for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) geo.box(fr, sx * (hw + 0.025), y0, sz * (hd + 0.025), 0.07, h, 0.07, FRAME);
+    });
+    // The silicone beads along the rim's and sill's inner edges.
+    for (const side of [-1, 1]) {
+        geo.box(fr, 0, gt - 0.012, side * (hd + 0.008), w, 0.012, 0.012, bead);
+        geo.box(fr, side * (hw + 0.008), gt - 0.012, 0, 0.012, 0.012, d, bead);
+        geo.box(fr, 0, y0 + 0.05, side * (hd + 0.008), w, 0.012, 0.012, bead);
+        geo.box(fr, side * (hw + 0.008), y0 + 0.05, 0, 0.012, 0.012, d, bead);
+    }
+    // The joints between panes on a long face: a dark bonded line under a slim steel cover strip.
+    for (const [length, across, along] of [[w, hd, "x"], [d, hw, "z"]] as const) {
+        const panes = Math.ceil(length / 3);
+        for (let k = 1; k < panes; k++) {
+            const u = -length / 2 + (k * length) / panes;
+            for (const side of [-1, 1]) {
+                const [x, z] = along === "x" ? [u, side * (across + 0.012)] : [side * (across + 0.012), u];
+                const [bw, bd] = along === "x" ? [0.035, 0.016] : [0.016, 0.035];
+                geo.as(SURFACE.steel, () => geo.box(fr, x, y0 + 0.05, z, bw, h - 0.06, bd, FRAME));
+            }
+        }
+    }
+}
+
+/**
+ * A tank's stand (ZOO-GRAPHICS milestone 8; it was one dark box): a painted cabinet, doors in pairs along each face with
+ * a shadow line round each and a steel pull, a recessed kick plate at its foot, a lip under the tank.
+ */
+function tankStand(geo: Geo, fr: Frame, w: number, d: number, floor: number, top: number) {
+    const h = top - floor;
+    if (h < 0.02) return;
+    const W = w + 0.24;
+    const D = d + 0.24;
+    const kick = Math.min(0.1, h * 0.15);
+    geo.as(SURFACE.paint, () => {
+        geo.box(fr, 0, floor + kick, 0, W, h - kick - 0.04, D, STAND);
+        geo.box(fr, 0, top - 0.04, 0, W + 0.04, 0.04, D + 0.04, tone("#2a3036"));
+    });
+    geo.box(fr, 0, floor, 0, W - 0.1, kick, D - 0.1, tone("#121518"));
+    if (h < 0.35) return;
+    const line = tone("#0e1012");
+    const pull = tone("#8a9296");
+    const doorH = h - kick - 0.14;
+    const y = floor + kick + 0.05;
+    for (const [length, depth, along] of [[W, D, "x"], [D, W, "z"]] as const) {
+        const doors = Math.max(2, Math.round(length / 0.6));
+        const dw = length / doors;
+        for (const side of [-1, 1]) {
+            for (let k = 0; k <= doors; k++) {
+                // The shadow lines between doors (and at each end), and across the top and foot of the run.
+                const u = -length / 2 + k * dw;
+                const [x, z] = along === "x" ? [u, side * (depth / 2 + 0.003)] : [side * (depth / 2 + 0.003), u];
+                if (k > 0 && k < doors) geo.box(fr, x, y, z, along === "x" ? 0.008 : 0.006, doorH, along === "x" ? 0.006 : 0.008, line);
+                if (k < doors) {
+                    const m = u + dw / 2;
+                    const [px, pz] = along === "x" ? [m + (k % 2 ? -1 : 1) * (dw / 2 - 0.06), side * (depth / 2 + 0.012)] : [side * (depth / 2 + 0.012), m + (k % 2 ? -1 : 1) * (dw / 2 - 0.06)];
+                    geo.as(SURFACE.steel, () => geo.box(fr, px, y + doorH * 0.55, pz, along === "x" ? 0.02 : 0.025, Math.min(0.14, doorH * 0.3), along === "x" ? 0.025 : 0.02, pull));
+                }
+            }
+            const [x, z] = along === "x" ? [0, side * (depth / 2 + 0.003)] : [side * (depth / 2 + 0.003), 0];
+            for (const yy of [y - 0.004, y + doorH]) geo.box(fr, x, yy, z, along === "x" ? length - 0.04 : 0.006, 0.008, along === "x" ? 0.006 : length - 0.04, line);
+        }
+    }
 }
 
 /** The sand's (gravel's) top: metre tiles each its own shade, darker patches and pale ripples, so the floor never reads flat. */
@@ -534,9 +629,9 @@ function cylinder(t: HallTank, parts: HallParts) {
     const y0 = t.sand;
     const y1 = t.tank.top;
     const gt = t.glassTop;
-    parts.inside.cylinder(fr, 0, t.sand - 0.5 - fr.y, 0, radius + 0.25, radius + 0.25, 0.5, STAND, sides);
+    parts.inside.as(SURFACE.steel, () => parts.inside.cylinder(fr, 0, t.sand - 0.5 - fr.y, 0, radius + 0.25, radius + 0.25, 0.5, FRAME, sides));
     parts.glow.cylinder(fr, 0, y0 + 0.01, 0, radius * 0.92, radius * 0.92, 0.02, tone("#b48ce8"), sides);
-    parts.inside.cylinder(fr, 0, gt, 0, radius + 0.12, radius + 0.12, 0.25, STAND, sides, false);
+    parts.inside.as(SURFACE.steel, () => parts.inside.cylinder(fr, 0, gt, 0, radius + 0.12, radius + 0.12, 0.25, FRAME, sides, false));
     parts.glow.cylinder(fr, 0, gt - 0.05, 0, radius * 0.95, radius * 0.95, 0.05, tone("#f4f8ff"), sides, false);
     for (let i = 0; i < sides; i++) {
         const a0 = (i / sides) * Math.PI * 2;
@@ -565,7 +660,7 @@ function hallTank(t: HallTank, parts: HallParts, floor: number) {
         return;
     }
     // The stand (a dark cabinet to the tank's bottom), the sand on it.
-    if (t.sand - 0.12 - floor > 0.02) parts.inside.box(fr, 0, floor, 0, t.glass.w + 0.24, t.sand - 0.12 - floor, t.glass.d + 0.24, STAND);
+    if (t.sand - 0.12 - floor > 0.02) tankStand(parts.inside, fr, t.glass.w, t.glass.d, floor, t.sand - 0.12);
     parts.under.box(fr, 0, t.sand - 0.12, 0, t.glass.w, 0.115, t.glass.d, t.look === "fresh" ? GRAVEL : SAND);
     sandTop(parts.under, t);
     rockwork(t, parts.under);
