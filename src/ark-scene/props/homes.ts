@@ -17,6 +17,7 @@
  * except for the few places the scenery interface does not name yet.
  */
 
+import {hostIndex, parseHost} from "@/ark-scene/host-ids";
 import {BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, LineBasicMaterial, LineSegments, Matrix4, MeshStandardMaterial, Vector3} from "three";
 import {COTTAGE} from "@/ark-scene/micro-decor";
 import {noHamlet} from "@/ark-scene/no-hamlet";
@@ -151,8 +152,10 @@ function spiralSearch<T>(x: number, z: number, reach: number, step: number, ok: 
 
 /** The decor tree under a host id (`decor12`), for its trunk's axis. */
 function treeOf(host: string): {x: number; y: number; z: number} | null {
-    const match = /^(decor|fill)(\d+)$/.exec(host);
-    const item = match ? (match[1] === "decor" ? worldDecor() : forestFill())[Number(match[2])] : null;
+    const match = parseHost(host);
+    const list = match && match.prefix !== "jungle" ? (match.prefix === "decor" ? worldDecor() : forestFill()) : null;
+    const index = list && match ? hostIndex(list, match.number) : null;
+    const item = list && index !== null ? list[index] : null;
     return item ? {x: item.x, y: item.y, z: item.z} : null;
 }
 

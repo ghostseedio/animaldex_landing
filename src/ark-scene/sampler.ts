@@ -16,6 +16,7 @@
  * changes is underneath (the terrain, the trees, the house).
  */
 
+import {hostNames} from "@/ark-scene/host-ids";
 import {CRATER_SNOW_LIFT} from "@/ark-scene/islands/wild/crater";
 import {COTTAGE, DECOR_SINK, FLOWER_SHAPE, GARDEN_POND, canopyTree, limbAt, microCorner, zoneLamp, LAMP} from "@/ark-scene/micro-decor";
 import {IcosahedronGeometry, Quaternion, Vector3, type BufferGeometry} from "three";
@@ -585,15 +586,18 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
     const zoneOf = (x: number, z: number) => zoneAt(sampleGround(x, z)) as ArkZone;
     const decor: DecorItem[] = worldDecor();
     const fill = forestFill();
-    decor.forEach((item, i) => kinds.set(`decor${i}`, item.kind));
-    fill.forEach((item, i) => kinds.set(`fill${i}`, item.kind));
+    // (WORLD-LAYOUT streaming (b): v3 names its hosts by chunk, `host-ids.ts`; v1 and v2 by index, as before.)
+    const decorHosts = hostNames("decor", decor);
+    const fillHosts = hostNames("fill", fill);
+    decor.forEach((item, i) => kinds.set(decorHosts[i], item.kind));
+    fill.forEach((item, i) => kinds.set(fillHosts[i], item.kind));
     yield;
 
     // Trees: on the drawn asset trees' own leaves, bark and branches (tree-assets.ts, from attach.json moved onto the
     // lod0 surface), where the renderer stands each tree. Only trees drawn on every tier carry points.
     const trees = [
-        ...decor.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: `decor${i}`})),
-        ...fill.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: `fill${i}`}))
+        ...decor.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: decorHosts[i]})),
+        ...fill.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: fillHosts[i]}))
     ].filter(({item}) => TREES.has(item.kind) || item.kind === "palm");
     const drawnTrees: Array<{item: DecorItem & Partial<FillItem>; host: string; real: TreeAttach[]}> = [];
     const cap = arkWildWorld() && wildV3() ? V3_TREE_CAP : TREE_CAP;
@@ -657,19 +661,19 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
             const position = {x: item.x + p.x, y: foot + at.y * item.scale, z: item.z + p.z};
             const heading = item.rotation + limb.angle;
             const radius = at.radius * item.scale;
-            add("canopy_perch", `decor${i}`, k, {...position, y: position.y + radius + 0.002}, {x: 0, y: 1, z: 0}, zone, heading);
+            add("canopy_perch", decorHosts[i], k, {...position, y: position.y + radius + 0.002}, {x: 0, y: 1, z: 0}, zone, heading);
             points[points.length - 1].radius = radius;
             const under = position.y - radius - 0.002;
-            add("canopy_hang", `decor${i}`, k, {...position, y: under}, {x: 0, y: -1, z: 0}, zone, heading);
+            add("canopy_hang", decorHosts[i], k, {...position, y: under}, {x: 0, y: -1, z: 0}, zone, heading);
             points[points.length - 1].radius = radius;
             points[points.length - 1].clearBelow = under - sampleGround(position.x, position.z).height;
         });
-        const climb = streamOf(`decor${i}`, 1);
+        const climb = streamOf(decorHosts[i], 1);
         for (let k = 0; k < 2; k++) {
             const a = climb() * Math.PI * 2;
             const h = 1.5 * item.scale;
             const r = (tree.base + (tree.top - tree.base) * 1.5 / tree.height) * item.scale + 0.002;
-            add("canopy_climb", `decor${i}`, k, {x: item.x + Math.sin(a) * r, y: foot + h, z: item.z + Math.cos(a) * r}, {x: Math.sin(a), y: 0, z: Math.cos(a)}, zone, 0);
+            add("canopy_climb", decorHosts[i], k, {x: item.x + Math.sin(a) * r, y: foot + h, z: item.z + Math.cos(a) * r}, {x: Math.sin(a), y: 0, z: Math.cos(a)}, zone, 0);
         }
     }
 
@@ -679,7 +683,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         if (item.kind !== "flower") return;
         const v = item.variant % 3;
         const top = (FLOWER_SHAPE.stem[v] + FLOWER_SHAPE.head * FLOWER_SHAPE.squash * FLOWER_SHAPE.top[v]) * item.scale;
-        add("flower_head", `decor${i}`, 0, {x: item.x, y: item.y + top - 0.08, z: item.z}, {x: 0, y: 1, z: 0}, zoneOf(item.x, item.z));
+        add("flower_head", decorHosts[i], 0, {x: item.x, y: item.y + top - 0.08, z: item.z}, {x: 0, y: 1, z: 0}, zoneOf(item.x, item.z));
     });
 
     // Rocks: faces round each rock (the rock shape: an ellipsoid about 0.94 × 0.53 × 0.81 of its scale, lifted 0.18);
@@ -695,7 +699,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         // Same ids and the same random draws either way.
         const asset = rockAssetFor(item);
         const used = new Set<number>();
-        const random = streamOf(`decor${i}`, 2);
+        const random = streamOf(decorHosts[i], 2);
         for (let k = 0; k < 4; k++) {
             const a = random() * Math.PI * 2;
             const up = 0.1 + random() * 0.75;
@@ -703,18 +707,18 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
             if (face) {
                 used.add(face.index);
                 const {position, normal} = face.point;
-                add("rock_face", `decor${i}`, k, {x: position.x + normal.x * 0.004, y: position.y + normal.y * 0.004, z: position.z + normal.z * 0.004}, normal, zone);
+                add("rock_face", decorHosts[i], k, {x: position.x + normal.x * 0.004, y: position.y + normal.y * 0.004, z: position.z + normal.z * 0.004}, normal, zone);
                 continue;
             }
             const point = drawnRockPoint(item, Math.sin(a) * (1 - up), up, Math.cos(a) * (1 - up));
-            add("rock_face", `decor${i}`, k, {x: point.x + point.nx * 0.002, y: point.y + point.ny * 0.002, z: point.z + point.nz * 0.002}, {x: point.nx, y: point.ny, z: point.nz}, zone);
+            add("rock_face", decorHosts[i], k, {x: point.x + point.nx * 0.002, y: point.y + point.ny * 0.002, z: point.z + point.nz * 0.002}, {x: point.nx, y: point.ny, z: point.nz}, zone);
         }
         if (item.y < 0.4 && item.y > -0.7) {
             const a = random() * Math.PI * 2;
             const r = s * 1.1;
             const x = item.x + Math.sin(a) * r;
             const z = item.z + Math.cos(a) * r;
-            add("tide_pool", `decor${i}`, 0, {x, y: Math.max(sampleGround(x, z).height, -0.3) + 0.02, z}, {x: 0, y: 1, z: 0}, zone);
+            add("tide_pool", decorHosts[i], 0, {x, y: Math.max(sampleGround(x, z).height, -0.3) + 0.02, z}, {x: 0, y: 1, z: 0}, zone);
         }
     }
     yield;
@@ -865,7 +869,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         const away = {x: Math.sin(Math.atan2(item.x, item.z)), y: 0, z: Math.cos(Math.atan2(item.x, item.z))};
         const dot = away.x * normal.x + away.z * normal.z;
         const forward = normalise({x: away.x - normal.x * dot, y: -normal.y * dot, z: away.z - normal.z * dot});
-        add("ledge", `decor${i}`, 0, shelf ? {x: top.x, y: top.y, z: top.z} : {x: top.x + top.nx * 0.002, y: top.y + top.ny * 0.002, z: top.z + top.nz * 0.002}, normal, zone, yawFor(normal, forward));
+        add("ledge", decorHosts[i], 0, shelf ? {x: top.x, y: top.y, z: top.z} : {x: top.x + top.nx * 0.002, y: top.y + top.ny * 0.002, z: top.z + top.nz * 0.002}, normal, zone, yawFor(normal, forward));
         points[points.length - 1].forward = forward;
     });
     yield;
@@ -880,7 +884,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         fencePostTops(item).forEach((top, k) => {
             if (posts.some((other) => Math.hypot(other.x - top.x, other.z - top.z) < 0.06)) return;
             posts.push(top);
-            add("fence_post", `decor${i}`, k, top, {x: 0, y: 1, z: 0}, zoneOf(top.x, top.z), Math.atan2(forward.x, forward.z));
+            add("fence_post", decorHosts[i], k, top, {x: 0, y: 1, z: 0}, zoneOf(top.x, top.z), Math.atan2(forward.x, forward.z));
             points[points.length - 1].forward = forward;
         });
     });
@@ -913,9 +917,9 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
             return {x: item.x + p.x, y: item.y - DECOR_SINK + ly * item.scale + 0.002, z: item.z + p.z};
         };
         const along = {x: Math.cos(item.rotation), y: 0, z: -Math.sin(item.rotation)};
-        [-2.6, -0.9, 0.9, 2.6].forEach((x, k) => roof(`decor${i}`, k, turn(x, BARN_ROOF.top + BARN_ROOF.rise, 0), along));
+        [-2.6, -0.9, 0.9, 2.6].forEach((x, k) => roof(decorHosts[i], k, turn(x, BARN_ROOF.top + BARN_ROOF.rise, 0), along));
         for (const [side, base] of [[1, 10], [-1, 20]] as const) {
-            [-2.4, 0, 2.4].forEach((x, k) => roof(`decor${i}`, base + k, turn(x, BARN_ROOF.top, side * BARN_ROOF.half), along));
+            [-2.4, 0, 2.4].forEach((x, k) => roof(decorHosts[i], base + k, turn(x, BARN_ROOF.top, side * BARN_ROOF.half), along));
         }
     });
     yield;

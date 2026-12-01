@@ -40,6 +40,7 @@ import type {ArkZone} from "@/ark-scene/types";
 import {wildScenery, type WildItem} from "@/ark-scene/islands/wild/scenery";
 import {type WildGroundSample} from "@/ark-scene/islands/wild/ground";
 import {gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
+import {WILD_GRID} from "@/ark-scene/islands/wild/frame";
 import {wildLandBounds} from "@/ark-scene/islands/wild/index";
 import {DECOR_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
@@ -316,6 +317,8 @@ const GRASS_CEILING = 46;
  * animals' ground, thinning to nothing on sand, rock, ice, snow and water). `count` of them, from a fixed seed.
  */
 export function wildGrassTufts(count: number): GrassTuft[] {
+    // WORLD-LAYOUT streaming (b), v3: each chunk's tufts from its own seed (`grassPerChunk`).
+    if (wildV3()) return grassPerChunk(count);
     const random = seeded(77002);
     const tufts: GrassTuft[] = [];
     const box = wildLandBounds();
@@ -325,22 +328,76 @@ export function wildGrassTufts(count: number): GrassTuft[] {
         const x = box.minX + random() * (box.maxX - box.minX);
         const z = box.minZ + random() * (box.maxZ - box.minZ);
         const roll = random();
-        const s = wild(x, z);
-        // (p5: the old volcano's warm caldera is meadow, above the grass's ceiling though it lies.)
-        if (s.height < 0.35 || s.land < 0.85 || (s.height > GRASS_CEILING && s.warm < 0.6) || s.fresh >= 0.5 || s.ice > 0.3) continue;
-        const zone = zoneAt(s) as ArkZone;
-        // Fuller round the animals' own ground, where the camera comes close.
-        const nearAnimals = sites.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 6) ? 1.8 : 1;
-        const want = (MEADOW[zone] ?? 0) * nearAnimals * smoothstep(0.15, 0.5, fbm(x * 0.06 - 7, z * 0.06 + 3) + (nearAnimals > 1 ? 0.2 : 0));
-        if (roll > want) continue;
-        // Off the river's water and its very edge, and off the steep faces.
-        if (s.riverHit.d < s.riverHit.width + 1.5 || gridSlope(x, z) > 1) continue;
-        const scale = 0.45 + random() * 0.4;
-        const rotation = random() * Math.PI * 2;
-        const dryRoll = random();
-        tufts.push({x, y: s.height, z, scale, rotation, zone, dry: zone === "grassland" ? 0.3 + 0.45 * dryRoll : zone === "mountains" || zone === "desert" ? 0.3 + 0.3 * dryRoll : 0.12 * dryRoll});
+        const tuft = grassTuft(x, z, roll, random, sites);
+        if (tuft) tufts.push(tuft);
     }
     return tufts;
+}
+
+/**
+ * v3 (streaming (b)): the same tufts' rule, each chunk (its place in the world) drawing from its own seed, with its
+ * share of `count` by its share of the land's box. So a chunk's grass depends on that chunk only.
+ */
+/**
+ * v3: the grassable ground (m²) of the 1× island as `grassPerChunk` counts it (190,986 measured 2026-12-02, less the
+ * share the meadow rule turns down within a chunk's tries, so the 1× island still grows `count`): `count` tufts over
+ * this much, so a bigger island grows more tufts at the same density, and no chunk's depend on another's.
+ */
+const GRASS_GROUND_M2 = 170700;
+
+function grassPerChunk(count: number): GrassTuft[] {
+    const tufts: GrassTuft[] = [];
+    const box = wildLandBounds();
+    const sites = clearings();
+    const size = WILD_GRID.size;
+    for (let cz = Math.floor(box.minZ / size); cz * size < box.maxZ; cz++) {
+        for (let cx = Math.floor(box.minX / size); cx * size < box.maxX; cx++) {
+            const x0 = Math.max(cx * size, box.minX);
+            const x1 = Math.min((cx + 1) * size, box.maxX);
+            const z0 = Math.max(cz * size, box.minZ);
+            const z1 = Math.min((cz + 1) * size, box.maxZ);
+            if (x1 <= x0 || z1 <= z0) continue;
+            // Its share by its own grassable ground (8 × 8 looks), at a fixed density: tufts per m² of the 1× island's.
+            let ground = 0;
+            for (let a = 0; a < 8; a++) {
+                for (let b = 0; b < 8; b++) {
+                    const s = wild(x0 + ((a + 0.5) / 8) * (x1 - x0), z0 + ((b + 0.5) / 8) * (z1 - z0));
+                    if (s.height >= 0.35 && s.land >= 0.85 && s.ice <= 0.3 && s.fresh < 0.5) ground++;
+                }
+            }
+            const want = Math.round((count * (ground / 64) * (x1 - x0) * (z1 - z0)) / GRASS_GROUND_M2);
+            const random = seeded((((cx + 4096) * 73856093) ^ ((cz + 4096) * 19349663) ^ 77002) >>> 0);
+            let made = 0;
+            for (let guard = 0; made < want && guard < want * 12; guard++) {
+                const x = x0 + random() * (x1 - x0);
+                const z = z0 + random() * (z1 - z0);
+                const tuft = grassTuft(x, z, random(), random, sites);
+                if (tuft) {
+                    tufts.push(tuft);
+                    made++;
+                }
+            }
+        }
+    }
+    return tufts;
+}
+
+/** One tuft where the rule grows one (null: not here), its own draws after `roll` from `random`. */
+function grassTuft(x: number, z: number, roll: number, random: () => number, sites: ReturnType<typeof clearings>): GrassTuft | null {
+    const s = wild(x, z);
+    // (p5: the old volcano's warm caldera is meadow, above the grass's ceiling though it lies.)
+    if (s.height < 0.35 || s.land < 0.85 || (s.height > GRASS_CEILING && s.warm < 0.6) || s.fresh >= 0.5 || s.ice > 0.3) return null;
+    const zone = zoneAt(s) as ArkZone;
+    // Fuller round the animals' own ground, where the camera comes close.
+    const nearAnimals = sites.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 6) ? 1.8 : 1;
+    const want = (MEADOW[zone] ?? 0) * nearAnimals * smoothstep(0.15, 0.5, fbm(x * 0.06 - 7, z * 0.06 + 3) + (nearAnimals > 1 ? 0.2 : 0));
+    if (roll > want) return null;
+    // Off the river's water and its very edge, and off the steep faces.
+    if (s.riverHit.d < s.riverHit.width + 1.5 || gridSlope(x, z) > 1) return null;
+    const scale = 0.45 + random() * 0.4;
+    const rotation = random() * Math.PI * 2;
+    const dryRoll = random();
+    return {x, y: s.height, z, scale, rotation, zone, dry: zone === "grassland" ? 0.3 + 0.45 * dryRoll : zone === "mountains" || zone === "desert" ? 0.3 + 0.3 * dryRoll : 0.12 * dryRoll};
 }
 
 // MARK: - The floor

@@ -17,7 +17,7 @@ import {sampleWildGround, underWater, type WildGroundSample} from "@/ark-scene/i
 import {gridHeight, gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
 import {inRange, nearWhale} from "@/ark-scene/islands/wild/reserves";
 import {COVE, ICE_FRONT_Z, coveDistance} from "@/ark-scene/islands/wild/fields";
-import {WILD_HALF, wildChunkOf} from "@/ark-scene/islands/wild/frame";
+import {WILD_GRID, WILD_HALF, wildChunkOf} from "@/ark-scene/islands/wild/frame";
 import {SCENERY_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
@@ -383,6 +383,57 @@ function v3Keeps(x: number, z: number): boolean {
     return grove * 0.75 + 0.25 * unit(x, z, 91) < share;
 }
 
+/** v3: tries per chunk for a termite mound and a cave mouth, and the least distance between two of a kind (m). */
+const MOUND_TRIES = 12;
+const CAVE_TRIES = 24;
+const MOUND_APART = 14;
+const CAVE_APART = 40;
+
+/**
+ * v3 (streaming (b)): the termite mounds and the cave mouths, each chunk's candidates drawn from its own seed (its place
+ * in the world), on the same ground rules as before; of two too close together the one with the higher priority (its
+ * own hash) stays, whichever chunk is built first. So a chunk's landmarks depend only on that chunk and its neighbours.
+ */
+function landmarksPerChunk(nearTrunk: (x: number, z: number, r: number) => boolean): WildItem[] {
+    const size = WILD_GRID.size;
+    const n = Math.ceil(WILD_HALF / size);
+    type Candidate = {item: WildItem; priority: number};
+    const mounds: Candidate[] = [];
+    const caves: Candidate[] = [];
+    for (let cz = -n; cz < n; cz++) {
+        for (let cx = -n; cx < n; cx++) {
+            const x0 = cx * size;
+            const z0 = cz * size;
+            for (let k = 0; k < MOUND_TRIES; k++) {
+                const x = x0 + unit(cx * 8 + k, cz, 41) * size;
+                const z = z0 + unit(cx, cz * 8 + k, 42) * size;
+                if (Math.abs(x) > WILD_HALF - 1 || Math.abs(z) > WILD_HALF - 1) continue;
+                const s = sampleWildGround(x, z);
+                if (s.weights.grassland + s.weights.desert * 0.5 < 0.6 || s.height < 0.6 || s.inland < 10 || gridSlope(x, z) > 0.2 || inRange(x, z, 2) || nearTrunk(x, z, 2)) continue;
+                // (About as many as the old search's 18 on v3's savanna.)
+                if (unit(x, z, 40) > 0.6) continue;
+                mounds.push({item: {kind: "mound", asset: null, x, y: s.height - 0.1, z, yaw: unit(x, z, 43) * 6.28, scale: 0.7 + 0.8 * unit(x, z, 44), height: 2, solid: 0.6, crown: 0, chunk: wildChunkOf(x, z), shade: 1}, priority: unit(x, z, 45)});
+            }
+            for (let k = 0; k < CAVE_TRIES; k++) {
+                const x = x0 + unit(cx * 8 + k, cz, 51) * size;
+                const z = z0 + unit(cx, cz * 8 + k, 52) * size;
+                if (Math.abs(x) > WILD_HALF - 1 || Math.abs(z) > WILD_HALF - 1) continue;
+                const s = sampleWildGround(x, z);
+                const slope = gridSlope(x, z);
+                if (s.weights.mountains < 0.6 || s.height < 14 || s.height > 46 || slope < 0.55 || slope > 1.1) continue;
+                // Facing down the slope.
+                const e = 2;
+                const gx = sampleWildGround(x + e, z).height - sampleWildGround(x - e, z).height;
+                const gz = sampleWildGround(x, z + e).height - sampleWildGround(x, z - e).height;
+                caves.push({item: {kind: "cave", asset: unit(x, z, 53) < 0.5 ? "cave-mouth-a" : "cave-mouth-b", x, y: s.height - 0.6, z, yaw: Math.atan2(-gx, -gz), scale: 1.3, height: 6, solid: 2.5, crown: 0, chunk: wildChunkOf(x, z), shade: 1}, priority: unit(x, z, 55)});
+            }
+        }
+    }
+    // Of two too close, the higher priority stays (a local rule: the same answer whatever order the chunks come in).
+    const apart = (list: Candidate[], gap: number) => list.filter((a) => !list.some((b) => b !== a && b.priority > a.priority && Math.hypot(a.item.x - b.item.x, a.item.z - b.item.z) < gap));
+    return [...apart(mounds, MOUND_APART), ...apart(caves, CAVE_APART)].map((c) => c.item);
+}
+
 export function wildScenery(): WildItem[] {
     if (items) return items;
     const out: WildItem[] = [];
@@ -469,6 +520,13 @@ export function wildScenery(): WildItem[] {
         const s = sampleWildGround(x, z);
         if (s.height > -1.2 || coveDistance(x, z) > 1.1) continue;
         out.push({kind: "floe", asset: null, x, y: 0.12, z, yaw: unit(k, 5, 33) * Math.PI * 2, scale: 2 + 3 * unit(k, 6, 34), height: 0.3, solid: 0, crown: 0, chunk: wildChunkOf(x, z), shade: 1});
+    }
+    // WORLD-LAYOUT streaming (b), v3: the mounds and the caves seeded per chunk (`landmarksPerChunk`), not by a search
+    // over the whole island (which a bigger island reshuffles).
+    if (wildV3()) {
+        for (const item of landmarksPerChunk(nearTrunk)) out.push(item);
+        items = appendLast(out, (item) => ledgerKey(item.kind, item.x, item.z), SCENERY_APPENDED);
+        return items;
     }
     // Termite mounds on the savanna, a few in the desert's edge.
     let mounds = 0;

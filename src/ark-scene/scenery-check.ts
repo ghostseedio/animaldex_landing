@@ -10,6 +10,7 @@
  * Pure (no three.js): `src/lib/ark-scenery.test.ts` fails CI on any, `scripts/ark-scenery-metrics.mts` counts them.
  */
 
+import {hostNames} from "@/ark-scene/host-ids";
 import {forestFill, worldDecor} from "@/ark-scene/decor";
 import {floorAssetInfo, floorPlacements} from "@/ark-scene/floor-assets";
 import {allMounds, moundFoot} from "@/ark-scene/mounds";
@@ -68,8 +69,9 @@ function ring(x: number, z: number, yaw: number, b: {min: number[]; max: number[
 export function sceneSolids(): Solid[] {
     const solids: Solid[] = [];
     const decor = worldDecor();
+    const decorHosts = hostNames("decor", decor);
     decor.forEach((item, i) => {
-        const id = `decor${i}`;
+        const id = decorHosts[i];
         if (item.kind === "rock") {
             const placed = rockAssetFor(item);
             if (!placed) return;
@@ -106,7 +108,9 @@ export function sceneSolids(): Solid[] {
         solids.push({...box("cottage", "cottage", COTTAGE.x, COTTAGE.z, COTTAGE.rotation, b, 1, COTTAGE.floor), base: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [COTTAGE.x + sx * halfW, COTTAGE.floor - 0.87, COTTAGE.z + sz * halfD] as [number, number, number])});
     }
     // Tree trunks, as the spacing knows them.
-    [...decor.map((item, i) => ({item, id: `decor${i}`})), ...forestFill().map((item, i) => ({item, id: `fill${i}`}))].forEach(({item, id}) => {
+    const fill = forestFill();
+    const fillHosts = hostNames("fill", fill);
+    [...decor.map((item, i) => ({item, id: decorHosts[i]})), ...fill.map((item, i) => ({item, id: fillHosts[i]}))].forEach(({item, id}) => {
         const body = treeBody(item);
         if (!body || body.low) return;
         const r = body.trunk;

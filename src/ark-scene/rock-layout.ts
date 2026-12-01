@@ -148,7 +148,7 @@ export function primeMountainRocks(rocks: {crags: RockPiece[]; boulders: RockPie
 export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scree: RockPiece[]} {
     if (cached) return cached;
     const {half, ceiling, dustFrom} = layout();
-    const random = seeded(20261112);
+    const islandRandom = seeded(20261112);
     // What the rocks keep off: trunks (with a hand's width), the decor's own rocks, each other.
     const trunks = new Grid(4);
     for (const item of [...worldDecor(), ...forestFill()]) {
@@ -186,10 +186,17 @@ export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scr
         return {role, style, variant, x, y, z, yaw, up, scale, shade, dusted, across: across(style, variant, scale)};
     };
 
+    // WORLD-LAYOUT streaming (b), v3: each grid cell draws from its own seed (its place in the world), not one stream
+    // over the island, so growing the land moves no rock in a cell that was there; and the grid's lines fall on the
+    // world's (the island's half is no whole number of cells).
+    const perCell = arkWildWorld() && wildV3();
+    const cellRandom = (salt: number, gx: number, gz: number) => (perCell ? seeded((((Math.round(gx * 2) + 4096) * 73856093) ^ ((Math.round(gz * 2) + 4096) * 19349663) ^ salt) >>> 0) : null);
     // Crags: a jittered grid over the mountain, in bands along the contours.
     const CELL = 3.5;
-    for (let gx = -half; gx < half; gx += CELL) {
-        for (let gz = -half; gz < half; gz += CELL) {
+    const cragStart = perCell ? Math.floor(-half / CELL) * CELL : -half;
+    for (let gx = cragStart; gx < half; gx += CELL) {
+        for (let gz = cragStart; gz < half; gz += CELL) {
+            const random = cellRandom(0x5c4a, gx, gz) ?? islandRandom;
             const x = gx + random() * CELL;
             const z = gz + random() * CELL;
             const roll = random();
@@ -273,9 +280,11 @@ export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scr
     }
 
     // Boulders fallen on the lower slopes (and the mountain's foot), sunk on their uphill side.
-    const boulderRandom = seeded(20261113);
-    for (let gx = -half; gx < half; gx += 4) {
-        for (let gz = -half; gz < half; gz += 4) {
+    const islandBoulderRandom = seeded(20261113);
+    const boulderStart = perCell ? Math.floor(-half / 4) * 4 : -half;
+    for (let gx = boulderStart; gx < half; gx += 4) {
+        for (let gz = boulderStart; gz < half; gz += 4) {
+            const boulderRandom = cellRandom(0xb01d, gx, gz) ?? islandBoulderRandom;
             const x = gx + boulderRandom() * 4;
             const z = gz + boulderRandom() * 4;
             const roll = boulderRandom();

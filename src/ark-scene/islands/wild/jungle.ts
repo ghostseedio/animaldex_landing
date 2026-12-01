@@ -19,6 +19,7 @@
  * - Pure: the terrain, the scenery and fixed seeds; the same on every device.
  */
 
+import {hostName} from "@/ark-scene/host-ids";
 import manifest from "@/ark-scene/assets-manifest.json";
 import {addMoundsTo, addRockTo, forestFill, tone, worldDecor, type DecorItem, type FillItem} from "@/ark-scene/decor";
 import {floorPlacements} from "@/ark-scene/floor-assets";
@@ -334,7 +335,7 @@ export function jungleHolds(): JungleHold[] {
 
 /** One jungle tree's holds (as `jungleHolds` lists them). */
 function holdsOfTree(item: FillItem, j: number): JungleHold[] {
-    const host = `jungle${j}`;
+    const host = hostName("jungle", jungleTrees(), j);
     const kept: Record<string, number> = {};
     const out: JungleHold[] = [];
     for (const point of treeAttachPoints(item as DecorItem)) {
