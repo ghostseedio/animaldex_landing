@@ -209,3 +209,95 @@ test("town AGREEMENT: the server's validator and the core mover both accept or b
     assert.deepEqual(runAgreement(cases, lazy, serverJudge), [], "the validator");
     assert.deepEqual(runAgreement(cases, lazy, moverJudge), [], "the core mover");
 });
+
+test("town binding (PRACTICE-PEN, owner 2026-12-01): a kept animal binds to the pen it is drawn in, and only another pen refuses it", async () => {
+    const {homePen, boundFacts, NEAR_PEN_M} = await import("@/ark-practice/home-pen");
+    const a = abilitiesOf("domestic-horse");
+    const plan = townPlan();
+    const base = {id: "t-horse", slug: "domestic-horse", zone: "farm_garden" as const, enclosure: null, pen: null};
+    const allowedHere = (facts: Parameters<typeof cellAllows>[1], x: number, z: number) => {
+        const cell = lazy.cell(x, z)!;
+        return cellAllows(a, facts, "ground", cell, cell.height, cell.height);
+    };
+    // A farm horse in its farm's paddock: before, no pen was known and every cell was "another pen".
+    const f = plan.farms[0];
+    const farmPen = source.penAt(f.paddock.x, f.paddock.z);
+    assert.equal(penKind(farmPen), "farm");
+    const unbound = {...base, area: "farm" as const};
+    const home = homePen(lazy, unbound, f.paddock.x, f.paddock.z);
+    assert.deepEqual(home, {pen: farmPen, how: "drawn"});
+    const farmer = boundFacts(unbound, lazy, home, null);
+    assert.equal(farmer.pen, farmPen);
+    let own = 0;
+    let ownRefused = 0;
+    let other = 0;
+    let otherAllowed = 0;
+    for (let dx = -12; dx <= 12; dx++) {
+        for (let dz = -12; dz <= 12; dz++) {
+            const x = f.paddock.x + dx;
+            const z = f.paddock.z + dz;
+            const cell = lazy.cell(x, z);
+            if (!cell || cell.flags & CELL.BLOCKED || cell.depth > 0.05) continue;
+            const v = allowedHere(farmer, x, z);
+            if (cell.pen === farmPen) {
+                own++;
+                if (!v.ok) ownRefused++;
+            } else {
+                other++;
+                if (v.ok) otherAllowed++;
+            }
+        }
+    }
+    assert.ok(own > 50, `its paddock's cells (${own})`);
+    assert.equal(ownRefused, 0, "none of its own pen's cells refused");
+    assert.equal(otherAllowed, 0, `no cell outside its farm allowed (${other} looked at)`);
+    // A zoo animal drawn in its enclosure binds to that plot, under its stored key; drawn just outside its fence (within
+    // NEAR_PEN_M), to the nearest plot; far from any, to its stored enclosure.
+    const layout = zooLayout(open, plan);
+    const e = layout.enclosures.find((x) => x.type === "childrens_farm") ?? layout.enclosures.find((x) => x.type === "hoofstock_paddocks")!;
+    const zooPen = lazy.penOf(e.id)!;
+    const mid = {x: e.mask.reduce((s, p) => s + p.x, 0) / e.mask.length, z: e.mask.reduce((s, p) => s + p.z, 0) / e.mask.length};
+    assert.equal(source.penAt(mid.x, mid.z), zooPen, `${e.id}'s middle is its plot`);
+    const keeper = {...base, area: "zoo" as const, enclosure: e.id};
+    const inside = homePen(lazy, keeper, mid.x, mid.z);
+    assert.deepEqual(inside, {pen: zooPen, how: "drawn"});
+    assert.deepEqual(boundFacts(keeper, lazy, inside, e.id), {...keeper, enclosure: e.id, pen: zooPen});
+    assert.ok(allowedHere(boundFacts(keeper, lazy, inside, e.id), mid.x, mid.z).ok, "its own plot allowed");
+    // (Just outside: the first cell past its fence along a ray from the middle.)
+    const p0 = e.mask[0];
+    const len = Math.hypot(p0.x - mid.x, p0.z - mid.z);
+    let edge: {x: number; z: number} | null = null;
+    for (let s = 0; s < len + 6; s += 0.25) {
+        const x = mid.x + ((p0.x - mid.x) / len) * s;
+        const z = mid.z + ((p0.z - mid.z) / len) * s;
+        if (source.penAt(x, z) === 0) {
+            edge = {x: x + ((p0.x - mid.x) / len) * 0.6, z: z + ((p0.z - mid.z) / len) * 0.6};
+            break;
+        }
+    }
+    assert.ok(edge && source.penAt(edge.x, edge.z) === 0, "a point just outside its fence");
+    const near = homePen(lazy, keeper, edge.x, edge.z);
+    assert.equal(near.how, "near", `drawn on its fence it binds within ${NEAR_PEN_M} m`);
+    assert.equal(near.pen, zooPen);
+    // (Far from every pen: its stored enclosure.)
+    let far: {x: number; z: number} | null = null;
+    for (let x = -source.half + 20; x < source.half - 20 && !far; x += 17) {
+        for (let z = -source.half + 20; z < source.half - 20 && !far; z += 17) {
+            const cell = lazy.cell(x, z);
+            if (!cell || cell.depth > 0) continue;
+            let any = false;
+            for (let i = -5; i <= 5 && !any; i++) for (let j = -5; j <= 5 && !any; j++) any = (lazy.cell(x + i, z + j)?.pen ?? 0) !== 0;
+            if (!any) far = {x, z};
+        }
+    }
+    assert.ok(far, "a dry point far from every pen");
+    assert.deepEqual(homePen(lazy, keeper, far.x, far.z), {pen: zooPen, how: "stored"});
+    // A farm animal with no farm anywhere near and no stored pen is left free, never frozen.
+    const lost = homePen(lazy, unbound, far.x, far.z);
+    assert.deepEqual(lost, {pen: null, how: "none"});
+    const free = boundFacts(unbound, lazy, lost, null);
+    assert.equal(free.area, null);
+    assert.ok(allowedHere(free, far.x, far.z).ok, "it may stand where it is");
+    // A pet in a garden binds to nothing (pets roam the town).
+    assert.deepEqual(homePen(lazy, {area: "house", enclosure: null}, f.paddock.x, f.paddock.z), {pen: null, how: "none"});
+});

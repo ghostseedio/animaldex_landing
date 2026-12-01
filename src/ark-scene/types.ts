@@ -503,7 +503,7 @@ export type ArkPracticeState = {id: string; drawn: boolean; town: boolean; busy:
 
 export type ArkPracticeWorld =
     | {island: "wild"; sampler: import("@/ark-scene/world-sampler").ArkWorldSampler}
-    | {island: "town"; sampler: import("@/ark-scene/world-sampler").ArkWorldSampler; half: number; centre: {x: number; z: number}; /** The cars there now, solid to a steered animal. */ movers?: ((x: number, z: number, reach: number) => import("@/ark-scene/collide/colliders").Collider[]) | null};
+    | {island: "town"; sampler: import("@/ark-scene/world-sampler").ArkWorldSampler; half: number; centre: {x: number; z: number}; /** The zoo's open enclosures (its pens' layout). */ open?: readonly string[]; /** The cars there now, solid to a steered animal. */ movers?: ((x: number, z: number, reach: number) => import("@/ark-scene/collide/colliders").Collider[]) | null};
 
 export type ArkPuppet = {
     id: string;

@@ -200,6 +200,70 @@ test("practice on the town island: its terrain is in the world frame round the t
     assert.equal(salmon.step(NO_INPUT, 1 / 60, 16).mode, "swim", "swims in the town's canal");
 });
 
+test("practice on the town: the town's own pens, read round its centre; a farm horse walks its farm, never 'another pen' (owner 2026-12-01)", async () => {
+    const {townWorldSampler} = await import("@/ark-scene/islands/town/sampler");
+    const {townColliderSet} = await import("@/ark-scene/islands/town/colliders");
+    const {launchEnclosures, zooLayout} = await import("@/ark-scene/islands/town/areas");
+    const {townPlan} = await import("@/ark-scene/islands/town/plan");
+    const {islandSource} = await import("@/ark-control/islands");
+    const {penKind} = await import("@/ark-control/terrain");
+    // The scene's town across the strait (its sampler in the world frame), and the core's pens in the town's own frame.
+    const centre = {x: 620, z: -380};
+    const open = launchEnclosures().sort();
+    const colliders = townColliderSet(open, centre);
+    const sampler = townWorldSampler(open, centre, colliders);
+    const source = await islandSource("town", sampler, {open});
+    const withPens = new CentredTerrain("town", sampler.half ?? 300, sampler, centre, {penAt: source.penAt, pens: source.pens});
+    const bare = new CentredTerrain("town", sampler.half ?? 300, sampler, centre);
+    const plan = townPlan();
+    const f = plan.farms[0];
+    const at = {x: f.paddock.x + centre.x, z: f.paddock.z + centre.z, yaw: 0};
+    const pen = source.penAt(f.paddock.x, f.paddock.z);
+    assert.equal(penKind(pen), "farm");
+    assert.equal(withPens.penAt(at.x, at.z), pen, "read round the town's centre");
+    assert.equal(withPens.cell(at.x, at.z)!.pen, pen);
+    assert.equal(bare.cell(at.x, at.z)!.pen, 0, "(before: no pens at all)");
+    const horse = (terrain: CentredTerrain) => {
+        const lines: string[] = [];
+        const r = new PracticeRoom({animal: {id: "t-farm-horse", slug: "domestic-horse", zone: "farm_garden", area: "farm", enclosure: null}, start: at, terrain, now: 0, colliders: sampler.colliders ?? null});
+        let best = 0;
+        let pens = 0;
+        let refusedPen = 0;
+        for (const [dirX, dirZ] of [[0, 1], [-1, 0], [0, -1], [1, 0]]) {
+            const r2 = new PracticeRoom({animal: {id: "t-farm-horse", slug: "domestic-horse", zone: "farm_garden", area: "farm", enclosure: null}, start: at, terrain, now: 0, colliders: sampler.colliders ?? null, log: (l) => lines.push(l)});
+            const {frame} = run(r2, {...NO_INPUT, dirX, dirZ, amount: 1}, 2, 0);
+            best = Math.max(best, Math.hypot(frame.x - at.x, frame.z - at.z));
+            if (terrain.penAt(frame.x, frame.z) !== pen) pens++;
+            if (frame.notice === "pen") refusedPen++;
+        }
+        return {r, best, left: pens, refusedPen, enclosureRefusals: lines.filter((l) => l.includes("refused (enclosure)")).length};
+    };
+    // (Before: no pens and nothing bound, as main had it: `__arkPracticePenBefore`.)
+    (globalThis as {__arkPracticePenBefore?: boolean}).__arkPracticePenBefore = true;
+    const before = horse(bare);
+    (globalThis as {__arkPracticePenBefore?: boolean}).__arkPracticePenBefore = false;
+    assert.ok(before.best < 1 && before.enclosureRefusals > 0, `before: held where it stood, every step "another pen" (${JSON.stringify({best: before.best, refusals: before.enclosureRefusals})})`);
+    const after = horse(withPens);
+    assert.equal(after.r.facts.pen, pen, "bound to its farm");
+    assert.ok(after.best > 3, `it walks its farm (${after.best.toFixed(2)} m)`);
+    assert.equal(after.enclosureRefusals, 0, "never 'another pen' inside its own");
+    assert.equal(after.left, 0, "and ends every way inside its farm");
+    // A zoo horse in the children's farm: bound to its plot (its stored key), it walks it.
+    const e = zooLayout(open, plan).enclosures.find((x) => x.type === "childrens_farm") ?? zooLayout(open, plan).enclosures.find((x) => x.type === "hoofstock_paddocks")!;
+    const mid = {x: e.mask.reduce((s, p) => s + p.x, 0) / e.mask.length + centre.x, z: e.mask.reduce((s, p) => s + p.z, 0) / e.mask.length + centre.z, yaw: 0};
+    const zoo = new PracticeRoom({animal: {id: "t-zoo-horse", slug: "domestic-horse", zone: "farm_garden", area: "zoo", enclosure: e.id}, start: mid, terrain: withPens, now: 0, colliders: sampler.colliders ?? null});
+    assert.equal(zoo.facts.enclosure, e.id);
+    assert.equal(zoo.facts.pen, withPens.penOf(e.id));
+    let moved = 0;
+    for (const [dirX, dirZ] of [[0, 1], [-1, 0], [0, -1], [1, 0]]) {
+        const r = new PracticeRoom({animal: {id: "t-zoo-horse", slug: "domestic-horse", zone: "farm_garden", area: "zoo", enclosure: e.id}, start: mid, terrain: withPens, now: 0, colliders: sampler.colliders ?? null});
+        const {frame} = run(r, {...NO_INPUT, dirX, dirZ, amount: 1}, 2, 0);
+        moved = Math.max(moved, Math.hypot(frame.x - mid.x, frame.z - mid.z));
+        assert.equal(withPens.penAt(frame.x, frame.z), zoo.facts.pen, "inside its plot");
+    }
+    assert.ok(moved > 2, `the zoo horse walks its paddock (${moved.toFixed(2)} m)`);
+});
+
 test("practice sends nothing: no network or storage calls in its code, and the page loads it lazily only", () => {
     const dir = join(process.cwd(), "src/ark-practice");
     for (const file of readdirSync(dir)) {

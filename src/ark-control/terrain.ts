@@ -496,20 +496,21 @@ function bilinear(n: number, half: number, x: number, z: number, h: (i: number, 
 /** Half a cell's diagonal (m): a cell's far edge from a point beside it. */
 const HALF_DIAGONAL = (CELL_SIZE * Math.SQRT2) / 2;
 
-function withPen(cell: TerrainCell, info: PenInfo | undefined, x: number, z: number): TerrainCell {
+/** A cell with its pen's barrier (`TerrainCell.penTop` etc.; x, z in the pen's own frame). */
+export function withPen(cell: TerrainCell, info: PenInfo | undefined, x: number, z: number): TerrainCell {
     if (!info) return cell;
     const ceiling = penCeiling(info, x, z, cell.height, HALF_DIAGONAL);
     return {...cell, penTop: info.top, penRoofed: info.roofed, ...(Number.isFinite(ceiling) ? {penCeiling: ceiling} : {})};
 }
 
-function keyIndex(pens: readonly PenInfo[]): Map<string, number> {
+export function keyIndex(pens: readonly PenInfo[]): Map<string, number> {
     const out = new Map<string, number>();
     for (const p of pens) for (const key of p.keys) if (!out.has(key)) out.set(key, p.pen);
     return out;
 }
 
 /** A container's pen: its own key, else (a household's display or room: `<home>:tank`, `<home>~room`) its home's. */
-function penOfKey(byKey: Map<string, number>, key: string): number | null {
+export function penOfKey(byKey: Map<string, number>, key: string): number | null {
     const own = byKey.get(key);
     if (own !== undefined) return own;
     const home = /^([^:~]+#\d+)[:~]/.exec(key);
