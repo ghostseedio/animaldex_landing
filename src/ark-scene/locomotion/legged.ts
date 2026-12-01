@@ -407,8 +407,25 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
                 // Where the hip will be over it at mid-stance: the body moves on for the rest of the swing and half the stance.
                 const cycle = s.cadence > 1e-6 ? 1 / s.cadence : 0;
                 const ahead = (1 - w) * (1 - s.duty) * cycle + (s.duty * cycle) / 2;
-                const tx = home.x + hipVel[i].x * ahead;
-                const tz = home.z + hipVel[i].z * ahead;
+                let tx = home.x + hipVel[i].x * ahead;
+                let tz = home.z + hipVel[i].z * ahead;
+                // A gathered landing (a squirrel's half-bound): the hind foot reaches on toward the same side's fore
+                // print, at most `gather` hip heights, never past it.
+                if (spec.gather && leg.end === "hind" && speed > 1e-3) {
+                    const fore = rig.legs.findIndex((l) => l.end === "fore" && l.side === leg.side);
+                    if (fore >= 0) {
+                        const dx = s.vel.x / speed;
+                        const dz = s.vel.z / speed;
+                        const gap = (s.feet[fore].at.x - tx) * dx + (s.feet[fore].at.z - tz) * dz;
+                        // (Only as far as its leg's spare reach: landing that much further forward it still holds the
+                        // ground to lift-off, its sweep the same.)
+                        const sweepMost = (spec.sweep ?? 0.8) / 0.8;
+                        const reach = Math.min((spec.sweep ?? 0.8) * hipM, sweepLimit(rig) * scale * sweepMost);
+                        const add = clamp(gap, 0, Math.min(spec.gather * hipM, Math.max((reach - s.stride * s.duty) / 2, 0)));
+                        tx += dx * add;
+                        tz += dz * add;
+                    }
+                }
                 swingTo(f, tx, tz, w, swingH, input);
             }
         } else {
@@ -567,7 +584,7 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
     const lean = stepSpring(s.lean, turnLean, dt, 3, 0.8);
     const accLean = stepSpring(s.tilt, clamp(Math.atan(s.accel / G) * 0.45, -0.2, 0.2), dt, 3, 0.8);
     const rock = motion * spec.pitch * Math.sin(cyc - Math.PI / 2);
-    const flex = motion * spec.flex * Math.sin(cyc);
+    const flex = motion * spec.flex * Math.sin(cyc + Math.PI * 2 * (0.25 - (spec.flexAt ?? 0.25)));
     const bend = motion * spec.bend * Math.sin(cyc + Math.PI * 2 * refOffset);
     const hipsYaw = bend * 0.5;
     const chestYaw = -bend + clamp(0.12 * s.turn, -0.25, 0.25) * Math.min(speed / Math.max(hipM, 0.05), 1);
