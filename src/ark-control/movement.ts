@@ -27,6 +27,7 @@ import {arcVerdict, burstBand, capFor, cellAllows, canSwitch, flightFloorY, padd
 import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
 import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
 import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
+import {ISLANDS} from "@/ark-control/islands";
 
 export {leapAllows, restingY} from "@/ark-control/rules";
 
@@ -80,6 +81,12 @@ export type MoverState = WirePose & {
     leapReady?: number;
     /** How fast it is turning now (rad/s): a turn builds and eases off rather than snapping (`easedTurn`). */
     yawRate?: number;
+    /**
+     * Its x and z are on the wire's grid (the pose the server is sent is exactly the mover's: lane PC-EDGES); what a
+     * step moved past the grid point it was put on is carried into its next step (a slow animal moves less than a
+     * centimetre a frame), or null.
+     */
+    carry?: {x: number; z: number} | null;
 };
 
 /** How long the mover remembers its own poses (s): longer than the gap between two poses the page sends (0.1 s). */
@@ -91,6 +98,8 @@ export const GAIT_HOLD_S = 0.12;
 export const SOLID_PAD_M = 0.02;
 /** A burst starts only with this much in the bucket (s), and stops at `BURST_RESERVE_S`: no flicker at the edge. */
 const BURST_START_S = 0.6;
+/** Under water a rising bottom may lift it at most a quarter of its swimming speed, or this (m/s); else the step is refused. */
+const SWIM_LIFT_M_S = 0.3;
 /** In the air it may be lifted at most this much a step over a rise (m), or the step is refused. */
 const AIR_LIFT_M = 0.02;
 
@@ -118,6 +127,11 @@ export type MoveContext = {
     sig: Signals | null;
     /** Eased turns, take-offs and landings (the practice room's steering, the owner 2026-12-01); the live mover as before without. */
     smooth?: boolean;
+    /**
+     * False: no wire (practice's room, which nothing checks over a wire): its x and z stay floats. By default they are on
+     * the island's wire grid, as the server reads them (lane PC-EDGES).
+     */
+    wire?: false;
 };
 
 export function startMover(start: StartPose, ctx: MoveContext): MoverState {
@@ -183,14 +197,57 @@ function heldGait(next: MoverState, gait: Clip): Clip {
  */
 function pathClear(s: MoverState, to: PathEnd, ctx: MoveContext): PathFail | null {
     const {a, facts, terrain} = ctx;
-    const here = pathVerdict(a, facts, terrain, {x: s.x, y: s.y, z: s.z, mode: s.mode}, to, SOLID_PAD_M);
-    if (here) return here;
+    const unit = gridOf(ctx);
+    // (Both ends as the server reads them: the wire's grid. At a shore the mover creeps up to a cell's edge; a millimetre
+    // short of it is a centimetre past it on the wire: lane PC-EDGES.)
+    const end = onWire(to, unit);
+    const here = onWire({x: s.x, y: s.y, z: s.z, mode: s.mode}, unit);
+    const first = pathVerdict(a, facts, terrain, here, end, SOLID_PAD_M);
+    if (first) return first;
     for (const p of s.trail ?? []) {
-        if (p.x === s.x && p.z === s.z && p.y === s.y && p.mode === s.mode) continue;
-        const v = pathVerdict(a, facts, terrain, p, to, SOLID_PAD_M);
+        const w = onWire(p, unit);
+        if (w.x === here.x && w.z === here.z && w.y === here.y && w.mode === here.mode) continue;
+        const v = pathVerdict(a, facts, terrain, w, end, SOLID_PAD_M);
         if (v) return v;
     }
     return null;
+}
+
+/** A coordinate on the wire's grid (as `decodeBinary` gives it back). */
+export function onGrid(v: number, unit: number): number {
+    return unit > 0 ? Math.round(v / unit) * unit : v;
+}
+
+/** Where a step from `s` going (dx, dz) ends, as a float, with what the grid carried from its last step. */
+function stepEnd(s: MoverState, dx: number, dz: number): {x: number; z: number} {
+    return {x: s.x + (s.carry?.x ?? 0) + dx, z: s.z + (s.carry?.z ?? 0) + dz};
+}
+
+/** Put `next` at a step's end on the grid, carrying what the grid left over. */
+function placeOnGrid(next: MoverState, x: number, z: number, unit: number): void {
+    next.x = onGrid(x, unit);
+    next.z = onGrid(z, unit);
+    next.carry = {x: x - next.x, z: z - next.z};
+}
+
+/** The wire's grid for x and z on this island (m: `islands.ts`); y's is always 1 cm. */
+export function wireUnit(terrain: Pick<Terrain, "island">): number {
+    return ISLANDS[terrain.island]?.unit ?? 0.01;
+}
+
+/** The mover's grid: the wire's, or none (0: floats) where nothing is sent over one. */
+function gridOf(ctx: MoveContext): number {
+    return ctx.wire === false ? 0 : wireUnit(ctx.terrain);
+}
+
+/**
+ * A pose as the server decodes it (`protocol.ts` encodePose / decodeBinary): x and z on the island's grid, y to the
+ * centimetre. The mover keeps its own pose in floats (a slow animal moves less than a centimetre a frame) and checks
+ * every path by these ends, the server's (lane PC-EDGES).
+ */
+export function onWire<T extends {x: number; y: number; z: number}>(p: T, unit: number): T {
+    if (unit <= 0) return p;
+    return {...p, x: Math.round(p.x / unit) * unit, z: Math.round(p.z / unit) * unit, y: Math.round(p.y * 100) / 100};
 }
 
 const blockedBy = (fail: PathFail): MoverState["blocked"] => (fail === "enclosure" ? "pen" : fail === "depth" ? "cant_swim" : "terrain");
@@ -214,6 +271,8 @@ export function stepMover(s: MoverState, input: ControlInput, dt: number, ctx: M
     const last = s.trail?.[s.trail.length - 1];
     const moved = !last || last.x !== s.x || last.z !== s.z || last.y !== s.y || last.mode !== s.mode;
     const trail = moved ? [{x: s.x, y: s.y, z: s.z, mode: s.mode, t: s.t}] : s.trail!.filter((p) => s.t + dt - p.t <= TRAIL_S);
+    // (Put somewhere by its caller, a correction: nothing carries over from before.)
+    if (moved) s = {...s, carry: null};
     const fastest = Math.max(ctx.a.sprint, ctx.a.run, ctx.a.walk, ctx.a.swim, ctx.a.fly * 2, ctx.a.diver ? ctx.a.dive : 0, s.speed, 0.1);
     const n = Math.min(Math.ceil((fastest * dt) / MAX_STEP_M), 8);
     let state: MoverState = {...s, trail};
@@ -228,7 +287,7 @@ export function stepMover(s: MoverState, input: ControlInput, dt: number, ctx: M
 function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveContext): MoverState {
     const {a, sig} = ctx;
     const t = s.t + dt;
-    const next: MoverState = {...s, t, blocked: null, oneWayDrop: false};
+    const next: MoverState = {...s, t, blocked: null, oneWayDrop: false, carry: null};
     const {cell: cellHere, ground: groundHere} = standingCell(ctx.terrain, s.x, s.z, s.mode);
     if (!cellHere || sig?.held) {
         next.speed = approach(s.speed, 0, brakeRate(a, s.mode) * dt);
@@ -325,11 +384,13 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
     const {a, facts, terrain, sig} = ctx;
     const vy = s.vy - GRAVITY * dt;
     const y = s.y + ((s.vy + vy) / 2) * dt;
-    let nx = s.x + Math.sin(next.yaw) * next.speed * dt;
-    let nz = s.z + Math.cos(next.yaw) * next.speed * dt;
+    const unit = gridOf(ctx);
+    const end = stepEnd(s, Math.sin(next.yaw) * next.speed * dt, Math.cos(next.yaw) * next.speed * dt);
+    let nx = onGrid(end.x, unit);
+    let nz = onGrid(end.z, unit);
     // (Where it comes down, a deck holds it up.)
     let {cell, ground} = standingCell(terrain, nx, nz, "ground");
-    const hit = arcVerdict(a, facts, terrain, {x: s.x, y: s.y, z: s.z, mode: "ground"}, {x: nx, y, z: nz, mode: "ground"}, SOLID_PAD_M);
+    const hit = arcVerdict(a, facts, terrain, onWire({x: s.x, y: s.y, z: s.z, mode: "ground"}, unit), onWire({x: nx, y, z: nz, mode: "ground"}, unit), SOLID_PAD_M);
     if (hit) {
         // It hit something: it drops where it is.
         next.blocked = hit === "enclosure" ? "pen" : "terrain";
@@ -338,8 +399,10 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
         nz = s.z;
         ({cell, ground} = standingCell(terrain, nx, nz, "ground"));
     }
-    next.x = nx;
-    next.z = nz;
+    if (hit) {
+        next.x = nx;
+        next.z = nz;
+    } else placeOnGrid(next, end.x, end.z, unit);
     next.vy = vy;
     next.pitch = -Math.atan2(vy, Math.max(next.speed, 0.5)) * 0.4;
     next.roll = 0;
@@ -379,15 +442,17 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     if (mode === "wade" && (clip === "run" || clip === "sprint")) clip = "walk";
     const cap = capFor(a, mode, clip, sig);
     const target = moving ? cap * input.amount * Math.max(0.15, align) : 0;
-    // Speeding up takes its gait's cap / ACCEL_TIME_S; slowing down no longer than ACCEL_TIME_S from its fastest (M1).
-    next.speed = approach(s.speed, target, (target < s.speed ? brakeRate(a, mode) : Math.max(cap, 0.3) / ACCEL_TIME_S) * dt);
+    // Speeding up takes its gait's cap / ACCEL_TIME_S; slowing down no longer than ACCEL_TIME_S from its fastest (M1). In
+    // the shallows and at the surface a walker brakes at least as hard as on land: a run into the water stops in a
+    // splash, it doesn't skate on across it (lane PC-EDGES; the server allows the softer of the two modes' braking).
+    const brake = (mode === "wade" || mode === "paddle") && a.land ? Math.max(brakeRate(a, mode), brakeRate(a, "ground")) : brakeRate(a, mode);
+    next.speed = approach(s.speed, target, (target < s.speed ? brake : Math.max(cap, 0.3) / ACCEL_TIME_S) * dt);
     // The bucket pays for every moment over its run, whatever its gait (a sprint let go is still paid for as it brakes).
     const band = mode === "ground" ? burstBand(a, "ground", clip) : null;
     if (band && next.speed > band.base + 1e-6) next.sprintTokens = Math.max(0, s.sprintTokens - dt);
     else next.sprintTokens = Math.min(SPRINT_BURST_S, s.sprintTokens + SPRINT_REFILL_PER_S * dt);
     const step = next.speed * dt;
-    const nx = s.x + Math.sin(next.yaw) * step;
-    const nz = s.z + Math.cos(next.yaw) * step;
+    const {x: nx, z: nz} = stepEnd(s, Math.sin(next.yaw) * step, Math.cos(next.yaw) * step);
     const moved = tryStep(next, s, nx, nz, mode, ctx);
     if (!moved) {
         // Slide along whatever stopped it, one axis at a time.
@@ -429,8 +494,20 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
 }
 
 /** Try one step on the surface; on success fill `next` and return true. */
-function tryStep(next: MoverState, s: MoverState, nx: number, nz: number, mode: Mode, ctx: MoveContext): boolean {
+function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: Mode, ctx: MoveContext): boolean {
     const {a, facts, terrain} = ctx;
+    // (Checked where the server will see it: on the wire's grid.)
+    const unit = gridOf(ctx);
+    const nx = onGrid(fx, unit);
+    const nz = onGrid(fz, unit);
+    if (unit > 0 && nx === s.x && nz === s.z) {
+        // Not yet a centimetre: nothing the server would see moves (it is where it was), and the way it went is carried
+        // on to its next step. (Refused, a slow start next to an edge would never get its first centimetre.)
+        next.x = s.x;
+        next.z = s.z;
+        next.carry = {x: fx - s.x, z: fz - s.z};
+        return true;
+    }
     // (On its feet a deck holds it up; a paddler keeps to the water under it.)
     const {cell, ground} = standingCell(terrain, nx, nz, mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : "ground");
     if (!cell) {
@@ -481,8 +558,7 @@ function tryStep(next: MoverState, s: MoverState, nx: number, nz: number, mode: 
         next.blocked = blockedBy(path);
         return false;
     }
-    next.x = nx;
-    next.z = nz;
+    placeOnGrid(next, fx, fz, unit);
     next.y = y;
     next.mode = nextMode;
     next.paddled = paddled;
@@ -544,8 +620,7 @@ function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: num
     if (smooth && !diving) vy = approach(s.vy, vy, (Math.abs(vy) < Math.abs(s.vy) || Math.sign(vy) !== Math.sign(s.vy) ? 30 : 12) * dt);
     next.vy = vy;
     const step = next.speed * dt;
-    const nx = s.x + Math.sin(next.yaw) * step;
-    const nz = s.z + Math.cos(next.yaw) * step;
+    const {x: nx, z: nz} = stepEnd(s, Math.sin(next.yaw) * step, Math.cos(next.yaw) * step);
     const landed = airStep(next, s, nx, nz, vy, dt, input, diving, landing, ctx);
     if (landed === "landed") return next;
     if (landed === "blocked" || landed === "ceiling") {
@@ -576,8 +651,12 @@ function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: num
  * roof, a rock's top, a deck: M4) and under its ceiling, or touching down near what it flies over (never onto a roof or
  * a rock: `canSwitch`). Fills `next` and says how it went: "moved", "landed", or "blocked" (nothing changed).
  */
-function airStep(next: MoverState, s: MoverState, x: number, z: number, vy: number, dt: number, input: ControlInput, diving: boolean, landing: boolean, ctx: MoveContext): "moved" | "landed" | "blocked" | "ceiling" {
+function airStep(next: MoverState, s: MoverState, fx: number, fz: number, vy: number, dt: number, input: ControlInput, diving: boolean, landing: boolean, ctx: MoveContext): "moved" | "landed" | "blocked" | "ceiling" {
     const {a, facts, terrain, sig} = ctx;
+    // (Checked where the server will see it: on the wire's grid.)
+    const unit = gridOf(ctx);
+    const x = onGrid(fx, unit);
+    const z = onGrid(fz, unit);
     const cell = terrain.cell(x, z);
     if (!cell) return "blocked";
     const ground = terrain.height(x, z);
@@ -600,8 +679,7 @@ function airStep(next: MoverState, s: MoverState, x: number, z: number, vy: numb
         if (mode && at.cell && canSwitch(a, "air", mode, at.cell, y, at.ground)) {
             const ly = restingY(a, mode, at.cell, at.ground, Math.min(y, surfaceY(at.cell)));
             if (cellAllows(a, facts, mode, at.cell, ly, at.ground).ok && !pathClear(s, {x, y: ly, z, mode}, ctx)) {
-                next.x = x;
-                next.z = z;
+                placeOnGrid(next, fx, fz, unit);
                 next.mode = mode;
                 next.clip = mode === "swim" ? "plunge" : "land";
                 next.switchUntil = next.t + (LEAVE_SECONDS.air ?? 0.5);
@@ -630,8 +708,7 @@ function airStep(next: MoverState, s: MoverState, x: number, z: number, vy: numb
     y = lifted;
     if (!cellAllows(a, facts, "air", cell, y, ground, y < s.y).ok) return "blocked";
     if (pathClear(s, {x, y, z, mode: "air"}, ctx)) return "blocked";
-    next.x = x;
-    next.z = z;
+    placeOnGrid(next, fx, fz, unit);
     next.y = y;
     return "moved";
 }
@@ -653,8 +730,12 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     else next.sprintTokens = Math.min(SPRINT_BURST_S, s.sprintTokens + SPRINT_REFILL_PER_S * dt);
     let vy = input.vertical * a.swim * 0.5;
     const step = next.speed * dt;
-    const nx = s.x + Math.sin(next.yaw) * step;
-    const nz = s.z + Math.cos(next.yaw) * step;
+    // (Checked where the server will see it: on the wire's grid; `place` puts it there with what the grid carries.)
+    const unit = gridOf(ctx);
+    const end = stepEnd(s, Math.sin(next.yaw) * step, Math.cos(next.yaw) * step);
+    const nx = onGrid(end.x, unit);
+    const nz = onGrid(end.z, unit);
+    const place = () => placeOnGrid(next, end.x, end.z, unit);
     const cell = terrain.cell(nx, nz);
     if (!cell) {
         next.speed = 0;
@@ -670,8 +751,7 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
         if (s.leaping) {
             vy = s.vy - GRAVITY * dt;
             const y = s.y + vy * dt;
-            next.x = nx;
-            next.z = nz;
+            place();
             if (y <= level - 0.25 * a.D && vy < 0) {
                 next.leaping = false;
                 next.porpoiseRun = 0;
@@ -696,8 +776,7 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
             next.leaping = true;
             next.porpoiseRun = 0;
             next.vy = leap.vy;
-            next.x = nx;
-            next.z = nz;
+            place();
             next.y = Math.max(s.y, level) + next.vy * dt;
             next.clip = "leap";
             next.pitch = leap.angle * 0.8;
@@ -708,6 +787,14 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     const floor = a.diveDepth !== null ? Math.max(ground + 0.1, level - a.diveDepth) : ground + 0.1;
     const top = a.gills ? level - Math.min(0.3 * a.D, cell.depth * 0.5) : level;
     let y = Math.min(Math.max(s.y + vy * dt, floor), top);
+    // A bottom rising ahead faster than it may climb (a bank inside one deep cell, its ground bilinear up to the shore):
+    // it is stopped there as at the shore, not lifted up it (the server holds a swimmer to its climb rate: lane PC-EDGES).
+    if (y - s.y > (Math.max(vy, 0) + Math.max(a.swim * 0.25, SWIM_LIFT_M_S)) * dt + 1e-6) {
+        next.speed = 0;
+        next.blocked = "terrain";
+        next.clip = "swim";
+        return next;
+    }
     if (cell.depth <= 0 || (a.gills && cell.depth < 0.3 * a.D)) {
         // The shore: a fish turns back; an air-breather comes out at the surface.
         if (a.gills || !a.land) {
@@ -725,8 +812,7 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
             return next;
         }
         next.mode = mode;
-        next.x = nx;
-        next.z = nz;
+        place();
         next.y = ly;
         next.clip = "exit_water";
         return next;
@@ -738,8 +824,7 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
         next.clip = "swim";
         return next;
     }
-    next.x = nx;
-    next.z = nz;
+    place();
     // An air-breather at the surface and rising: paddling on top.
     if (!a.gills && y >= level - 0.05 && input.vertical >= 0) {
         const py = restingY(a, "paddle", cell, ground, y);

@@ -6,7 +6,7 @@ import {ISLANDS, islandSource, openIsland} from "@/ark-control/islands";
 import {abilitiesOf} from "@/ark-control/species";
 import {cellAllows} from "@/ark-control/rules";
 import {parityReport, seededRandom} from "@/lib/ark-control-parity";
-import {agreementCases, moverJudge, runAgreement, serverJudge} from "@/lib/ark-control-agreement";
+import {agreementCases, edgeCases, moverJudge, runAgreement, runEdges, serverJudge} from "@/lib/ark-control-agreement";
 import {launchEnclosures, townHouseholds, zooLayout} from "@/ark-scene/islands/town/areas";
 import {townPlan} from "@/ark-scene/islands/town/plan";
 import {RURAL_PENS} from "@/ark-scene/islands/town/rural";
@@ -273,4 +273,12 @@ test("town: the farm raid's attestation has a height band and a part", () => {
     const parts = lazy.penInfo?.(lazy.penOf(f.id)!)?.parts ?? [];
     const run = parts.find((p) => p.part === "run");
     if (run && Math.hypot(run.x - f.paddock.x, run.z - f.paddock.z) > Math.max(run.w, run.d)) assert.ok(!inPenOf(lazy, f.id, f.paddock.x, f.paddock.z, {part: "run"}), "the paddock is not the hens' run");
+});
+
+test("town EDGES: the core mover leaning on each edge (shores, walls, solids, steep banks, the paddle limit, fences) at a page's uneven frames is stopped there, and the validator, sent its poses through the wire, corrects none (lane PC-EDGES)", () => {
+    const cases = edgeCases("town", lazy);
+    console.log(`town edge cases: ${cases.map((c) => c.name).join("; ")}`);
+    assert.ok(cases.length >= 20, `${cases.length} edge cases`);
+    for (const edge of ["wall", "solid", "shore", "paddle", "fish", "air", "fence"]) assert.ok(cases.some((c) => c.edge === edge), `an edge case for ${edge}`);
+    assert.deepEqual(runEdges(cases, lazy), []);
 });

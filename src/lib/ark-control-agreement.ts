@@ -14,8 +14,9 @@ import {capFor, type AnimalFacts} from "@/ark-control/rules";
 import {CELL, penKind, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {Solid} from "@/ark-control/solids";
 import {newMotion, validatePose} from "@/ark-control/validate";
-import {NO_INPUT, startMover, stepMover} from "@/ark-control/movement";
-import type {Clip, Mode} from "@/ark-control/protocol";
+import {NO_INPUT, onWire, startMover, stepMover, wireUnit, type ControlInput, type MoveContext, type MoverState} from "@/ark-control/movement";
+import {decodeBinary, encodePose, type Clip, type Mode} from "@/ark-control/protocol";
+import {maxSlopeFor} from "@/ark-control/species";
 import type {IslandId} from "@/ark-control/islands";
 
 export type AgreementPoint = {x: number; y: number; z: number};
@@ -294,5 +295,191 @@ export function runAgreement(cases: readonly AgreementCase[], terrain: Terrain, 
         const v = judge(c, terrain);
         if (v.verdict !== c.expect) out.push({name: c.name, expect: c.expect, got: v.verdict, why: v.why});
     }
+    return out;
+}
+
+// MARK: Edges (lane PC-EDGES)
+
+/**
+ * An edge case: a player who keeps steering into an edge (a shore, a wall, a trunk, a rock, the cliff, a bank too steep,
+ * a pen's fence, the paddle limit, a fish at the shore, a flyer low at a rock's side). The page's mover runs at a page's
+ * uneven frame rate with its input held toward `toward`, swinging `slant` either side (so it slides along the edge),
+ * running (or sprinting) for a moment then walking, again and again (a player tapping run at the shore), and
+ * sends a pose every 0.1 s through the wire (`encodePose` / `decodeBinary`: the centimetre grid) to the server's validator,
+ * taking each correction as the page does. It must be stopped by the edge (or the fixture shows nothing) and never
+ * corrected: pushing into an edge is never a rejection.
+ */
+export type EdgeCase = {
+    name: string;
+    island: IslandId;
+    slug: string;
+    facts: AnimalFacts;
+    mode: Mode;
+    from: AgreementPoint;
+    toward: {x: number; z: number};
+    run: boolean;
+    sprint?: boolean;
+    /** Deep water already paddled (m), on both sides (a fox far out on the lake). */
+    paddled?: number;
+    /** False: it runs along the edge, in and out of it, and need not be stopped by it. */
+    mustStop?: boolean;
+    /** How far either side of straight at it the steering swings (rad). */
+    slant: number;
+    seconds: number;
+    edge: "wall" | "solid" | "cliff" | "steep" | "shore" | "paddle" | "fish" | "fence" | "air";
+    rule: string;
+};
+
+export type EdgeResult = {poses: number; rejections: string[]; stumbles: number; ended: boolean; stopped: boolean};
+
+/**
+ * A page's frames: about 60 a second, unevenly, with a busy phone's hitches (a tenth of a second, a quarter: the load
+ * test's bots step at 10 Hz), the same every run.
+ */
+const FRAMES_S = [1 / 60, 1 / 60, 1 / 48, 1 / 72, 1 / 60, 1 / 30, 1 / 60, 1 / 90, 1 / 55, 1 / 66, 0.1, 1 / 60, 1 / 60, 0.1, 0.1, 1 / 45, 0.25, 1 / 60];
+/** Its 10 Hz pose timer, as unevenly (a late timer, then one early), the same every run (s). */
+const SENDS_S = [0.1, 0.1, 0.14, 0.06, 0.1, 0.17, 0.05, 0.1, 0.12, 0.08];
+
+export type EdgeStep = (s: MoverState, input: ControlInput, dt: number, ctx: MoveContext) => MoverState;
+
+/**
+ * One edge case through the mover (`step`: the core's, or a page's) and the validator, as `EdgeCase` says: the mover on
+ * `terrain` (a page's own view of the island), the validator on `server` (the server's; the same by default).
+ */
+export function pushEdge(c: EdgeCase, terrain: Terrain, step: EdgeStep = stepMover, server: Terrain = terrain): EdgeResult {
+    const a = abilitiesOf(c.slug);
+    const ctx = {a, facts: c.facts, terrain, sig: null};
+    const serverCtx = {...ctx, terrain: server};
+    const unit = wireUnit(terrain);
+    const heading = Math.atan2(c.toward.x - c.from.x, c.toward.z - c.from.z);
+    let s: MoverState = {...startMover({x: c.from.x, y: c.from.y, z: c.from.z, yaw: heading, mode: c.mode}, ctx), paddled: c.paddled ?? 0};
+    const t0 = 1_000_000;
+    const m = newMotion({x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, roll: 0, mode: s.mode, clip: s.clip, speed: 0}, t0);
+    m.paddled = c.paddled ?? 0;
+    const out: EdgeResult = {poses: 0, rejections: [], stumbles: 0, ended: false, stopped: false};
+    let t = 0;
+    let since = 0;
+    let seq = 0;
+    for (let k = 0; t < c.seconds; k++) {
+        const dt = FRAMES_S[k % FRAMES_S.length];
+        t += dt;
+        const yaw = heading + c.slant * Math.cos(t * 0.8);
+        s = step(s, {...NO_INPUT, dirX: Math.sin(yaw), dirZ: Math.cos(yaw), amount: 1, run: c.run && k % 50 < 32, sprint: Boolean(c.sprint) && k % 50 < 32, flap: c.mode === "air"}, dt, ctx);
+        if (s.blocked) out.stopped = true;
+        since += dt;
+        if (since < SENDS_S[seq % SENDS_S.length]) continue;
+        since = 0;
+        seq = (seq + 1) & 0xffff;
+        const clientMs = t0 + Math.round(t * 1000);
+        const sent = decodeBinary(encodePose({...s, seq, t: clientMs, flags: 0}, unit), unit);
+        if (sent?.type !== "pose") throw new Error("the wire refused a pose");
+        const now = clientMs + 40;
+        const v = validatePose(m, {...sent.pose, t: clientMs}, now, serverCtx);
+        out.poses++;
+        if (v.kind !== "reject") continue;
+        out.rejections.push(`${v.reason} at ${t.toFixed(2)} s (${s.mode} ${s.x.toFixed(3)}, ${s.z.toFixed(3)})`);
+        if (v.stumble) out.stumbles++;
+        if (v.end) out.ended = true;
+        // (The page puts its animal where the server kept it: the correction, on the wire.)
+        const kept = onWire(m.last, unit);
+        s = {...s, x: kept.x, y: kept.y, z: kept.z, yaw: m.last.yaw, mode: m.last.mode, speed: 0};
+    }
+    return out;
+}
+
+/** Every edge case that went wrong: corrected, ended, or never stopped by its edge (then it shows nothing). */
+export function runEdges(cases: readonly EdgeCase[], terrain: Terrain, step: EdgeStep = stepMover, server: Terrain = terrain): Array<{name: string; problem: string}> {
+    const out: Array<{name: string; problem: string}> = [];
+    for (const c of cases) {
+        const r = pushEdge(c, terrain, step, server);
+        if (r.rejections.length) out.push({name: c.name, problem: `${r.rejections.length} corrections in ${r.poses} poses: ${r.rejections.slice(0, 3).join("; ")}`});
+        else if (r.ended) out.push({name: c.name, problem: "the session ended"});
+        else if (!r.stopped && c.mustStop !== false) out.push({name: c.name, problem: "never stopped by its edge"});
+    }
+    return out;
+}
+
+/**
+ * The edge cases for one island, found on its own terrain by the same fixed search as the agreement cases (skipped,
+ * never made up, where the island has no such place). Each edge is leaned on walking and running, straight at it and
+ * at a slant.
+ */
+export function edgeCases(island: IslandId, t: Terrain): EdgeCase[] {
+    const out: EdgeCase[] = [];
+    const add = (name: string, edge: EdgeCase["edge"], rule: string, slug: string, f: AnimalFacts, mode: Mode, from: AgreementPoint | null, toward: {x: number; z: number} | null, seconds = 4, variants: Array<[boolean, number]> = [[false, 0], [true, 0.35]], more: Partial<EdgeCase> = {}) => {
+        if (!from || !toward) return;
+        for (const [run, slant] of variants) out.push({name: `${name}${run ? ", running" : ""}${slant ? ", at a slant" : ""}`, island, slug, facts: f, mode, from, toward, run, slant, seconds, edge, rule, ...more});
+    };
+    const fox = facts("red-fox", {zone: "woodland"});
+    const flat = (cells: TerrainCell[]) => Math.max(...cells.map((c) => c.height)) - Math.min(...cells.map((c) => c.height)) < 0.6;
+    const open = (c: TerrainCell) => walkable(c) && c.pen === 0;
+    const runTo = (r: Run | null, k: number) => (r ? at(r, k) : null);
+    const startOf = (r: Run | null) => (r ? onGround(t, at(r, 0)) : null);
+
+    // A wall: a blocked cell (a building's, a trunk's) three metres on.
+    const wall = findRun(t, 3, (c, p) => c.slice(0, 3).every(open) && flat(c.slice(0, 3)) && Boolean(c[3].flags & CELL.BLOCKED) && clearOfSolids(t, "red-fox", p, at({cells: c, ...p}, 2)));
+    add("a fox leans on a blocked cell", "wall", "blocked cells: stopped, never corrected", "red-fox", fox, "ground", startOf(wall), runTo(wall, 3));
+    // The solids: a trunk, a rock, the falls' cliff (the body against the shape, not the cell).
+    const solidAt = (pick: (s: Solid) => boolean) => throughSolid(t, "red-fox", pick);
+    const trunk = solidAt((s) => s.kind === "trunk" && s.gap === 0 && s.y1 - s.y0 > 1);
+    add("a fox leans on a tree's trunk", "solid", "solids: stopped at the body's edge, never corrected", "red-fox", fox, "ground", trunk?.from ?? null, trunk ? {x: (trunk.from.x + trunk.to.x) / 2, z: (trunk.from.z + trunk.to.z) / 2} : null, 4, [[false, 0], [true, 0.25]]);
+    const rock = solidAt((s) => s.kind === "rock" && s.gap === 0 && s.y1 - s.y0 > 0.8);
+    add("a fox leans on a rock", "solid", "solids: stopped at the body's edge, never corrected", "red-fox", fox, "ground", rock?.from ?? null, rock ? {x: (rock.from.x + rock.to.x) / 2, z: (rock.from.z + rock.to.z) / 2} : null);
+    if (island === "wild") {
+        const cliff = throughSolid(t, "red-fox", (s) => s.kind === "cliff", 2);
+        add("a fox leans on the falls' cliff", "cliff", "the cliff: stopped, never corrected", "red-fox", fox, "ground", cliff?.from ?? null, cliff ? {x: (cliff.from.x + cliff.to.x) / 2, z: (cliff.from.z + cliff.to.z) / 2} : null);
+    }
+    // A bank too steep to walk up (its rise over a metre more than the zone's slope allows).
+    const up = maxSlopeFor("woodland");
+    const steep = findRun(t, 4, (c, p) => c.slice(0, 3).every(open) && flat(c.slice(0, 3)) && !(c[3].flags & CELL.BLOCKED) && c[3].depth <= 0 && c[3].pen === 0 && c[3].height - c[2].height > up * 1.6 && clearOfSolids(t, "red-fox", p, at({cells: c, ...p}, 4)));
+    add("a fox runs up a bank too steep", "steep", "the slope limit: stopped, never corrected", "red-fox", fox, "ground", startOf(steep), runTo(steep, 4));
+    // The shore: a fox sprints into the lake (it brakes into the water, wades, paddles); far out, it paddles on past its
+    // limit (then it may only turn back).
+    const deep = (c: TerrainCell) => Boolean(c.flags & CELL.WATER) && c.depth > 0.6 && c.pen === 0 && !(c.flags & CELL.DECK);
+    const lake = findRun(t, 12, (c, p) => c.slice(0, 4).every(open) && flat(c.slice(0, 4)) && c.slice(7, 12).every(deep) && clearOfSolids(t, "red-fox", p, at({cells: c, ...p}, 12)), 1);
+    add("a fox sprints into the lake", "shore", "into the water at a sprint: braked, never corrected", "red-fox", fox, "ground", startOf(lake), runTo(lake, 12), 4, [[true, 0], [true, 0.6]], {sprint: true, mustStop: false});
+    const far = findRun(t, 8, (c) => c.every(deep) && c.every((x, k) => k === 0 || x.depth > c[k - 1].depth + 0.02), 1);
+    const paddler = abilitiesOf("red-fox");
+    if (far) add("a fox paddles on past its paddle limit", "paddle", "the paddle limit: stopped, never corrected", "red-fox", fox, "paddle", {...at(far, 0), y: (far.cells[0].surface ?? far.cells[0].height) - Math.min(0.35 * paddler.D, far.cells[0].depth - 0.05)}, at(far, 8), 5, [[false, 0], [true, 0.7]], {paddled: 14});
+    // A kind that can't swim at all walks into the water: stopped at its wading depth.
+    const chicken = facts("domestic-chicken", {zone: "farm_garden"});
+    const pond = findRun(t, 6, (c, p) => c.slice(0, 2).every(open) && c.slice(3, 6).every(deep) && clearOfSolids(t, "domestic-chicken", p, at({cells: c, ...p}, 6)), 1);
+    add("a chicken walks into deep water", "shore", "a kind that can't swim stops at the shore, never corrected", "domestic-chicken", chicken, "ground", startOf(pond), runTo(pond, 6));
+    // A deer at a river's edge, slanting along it (in and out of the shallows).
+    const deer = facts("roe-deer", {zone: "woodland"});
+    add("a deer runs along the water's edge", "shore", "the shore: ground, wade and paddle along it, never corrected", "roe-deer", deer, "ground", startOf(pond), runTo(pond, 6), 5, [[true, 1.2], [false, 1.4]], {mustStop: false});
+    // A fish at the shore.
+    const fishFacts = facts("atlantic-salmon", {zone: "open_ocean"});
+    const sea = (c: TerrainCell) => c.depth > 2.5 && Boolean(c.flags & CELL.WATER);
+    const beach = findRun(t, 5, (c) => c.slice(0, 2).every(sea) && c[5].depth <= 0);
+    if (beach) add("a salmon swims at the shore", "fish", "fish never leave the water: stopped, never corrected", "atlantic-salmon", fishFacts, "swim", {...at(beach, 0), y: (beach.cells[0].surface ?? 0) - 1}, at(beach, 5));
+    // A flyer low over the ground into what stands higher than it (a rock's side, a roof's edge).
+    const sparrow = facts("house-sparrow");
+    const rise = findRun(t, 3, (c) => c.slice(0, 3).every((x) => open(x) && (x.floor ?? x.height) <= x.height + 0.05) && flat(c.slice(0, 3)) && (c[3].floor ?? c[3].height) > Math.max(...c.slice(0, 3).map((x) => x.height)) + 1.6 && penKind(c[3].pen) !== "zoo");
+    if (rise) add("a sparrow flies low into a rock's side", "air", "the flight floor: stopped, never corrected", "house-sparrow", sparrow, "air", {...at(rise, 0), y: rise.cells[0].height + 0.7}, at(rise, 3), 4, [[false, 0], [true, 0.15]]);
+
+    if (island !== "town" || !t.penInfo) return out;
+    const penInfo = t.penInfo.bind(t);
+    for (const pen of (t.pens ?? []).filter((p) => p.kind === "zoo" && !p.roofed).map((p) => p.pen)) {
+        const info = penInfo(pen)!;
+        const lion = facts("african-lion", {zone: "grassland", area: "zoo", enclosure: info.keys[0], pen});
+        const fence = findRun(t, 6, (c) => c.slice(0, 3).every((x) => walkable(x) && x.pen === pen) && flat(c.slice(0, 3)) && c[6].pen !== pen);
+        const into = findRun(t, 6, (c, p) => c.slice(0, 3).every((x) => open(x)) && flat(c.slice(0, 3)) && c[6].pen === pen && clearOfSolids(t, "red-fox", p, at({cells: c, ...p}, 2)));
+        if (!fence || !into) continue;
+        add(`a zoo lion leans on its fence (${info.keys[0]})`, "fence", "D4: kept in, never corrected", "african-lion", lion, "ground", startOf(fence), runTo(fence, 6));
+        add(`a fox leans on a zoo's fence from outside (${info.keys[0]})`, "fence", "D4: kept out, never corrected", "red-fox", fox, "ground", startOf(into), runTo(into, 6));
+        break;
+    }
+    for (const pen of (t.pens ?? []).filter((p) => p.kind === "farm").map((p) => p.pen)) {
+        const info = penInfo(pen)!;
+        const goat = facts("domestic-goat", {zone: "farm_garden", area: "farm", pen});
+        const off = findRun(t, 5, (c) => c.slice(0, 3).every((x) => walkable(x) && x.pen === pen) && flat(c.slice(0, 3)) && c[5].pen !== pen);
+        if (!off) continue;
+        add(`a goat leans on its farm's edge (${info.keys[0]})`, "fence", "#10: kept on its farm, never corrected", "domestic-goat", goat, "ground", startOf(off), runTo(off, 5));
+        break;
+    }
+    const dog = abilitiesOf("domestic-dog");
+    const hedge = throughSolid(t, "domestic-dog", (s) => s.kind === "fence" && s.gap > 0 && s.gap < dog.radius * 2 && s.shape === "segment" && s.y1 - s.y0 > 0.6);
+    add("a dog leans on a hedge", "solid", "solids: a hedge stops a dog, never corrected", "domestic-dog", facts("domestic-dog"), "ground", hedge?.from ?? null, hedge ? {x: (hedge.from.x + hedge.to.x) / 2, z: (hedge.from.z + hedge.to.z) / 2} : null);
     return out;
 }

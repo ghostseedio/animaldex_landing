@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {abilitiesOf} from "@/ark-control/species";
-import {newMotion, validatePose, type Motion, type ValidateContext} from "@/ark-control/validate";
+import {abilitiesOf, ACCEL_TIME_S} from "@/ark-control/species";
+import {crossedCells, lastShallow, newMotion, SIGNAL_GRACE_MS, surfaceModesAlong, validatePose, type Motion, type ValidateContext} from "@/ark-control/validate";
+import {METER_HZ} from "@/ark-control/session";
+import {edgeCases, pushEdge} from "@/lib/ark-control-agreement";
 import {NO_INPUT, startMover, stepMover, type ControlInput, type MoveContext} from "@/ark-control/movement";
 import type {AnimalFacts} from "@/ark-control/rules";
 import type {Clip, Mode, PoseMessage, WirePose} from "@/ark-control/protocol";
@@ -307,4 +309,151 @@ test("mover: a mole digs in and comes up; a gibbon climbs the tree", () => {
     const gibbon = drive("lar-gibbon", start(4.5, -19.5, "ground", 0.5, Math.PI / 2), 8, (t) => ({climb: t > 0.5 && t < 0.52, vertical: t > 1 && t < 5 ? 1 : t > 5 ? -1 : 0}), {zone: "rainforest"});
     assert.equal(gibbon.rejects, 0);
     assert.ok(gibbon.modes.has("climb"));
+});
+
+// MARK: Edges (lane PC-EDGES)
+
+test("validate: a tiring the server has just begun holds the rested caps for SIGNAL_GRACE_MS (the page hears the meters at 2 Hz), then not", () => {
+    const rested = ctx("red-fox");
+    const tired = ctx("red-fox", {}, {stamina: 0.3, exposure: 0, lyingUntil: 0});
+    assert.ok(tired.sig?.noRun, "stamina 0.3: no run");
+    const m = newMotion(start(-10, -30), T0);
+    const step = rested.a.run * 0.1 * 0.9;
+    let now = T0;
+    const go = (c: ValidateContext) => {
+        now += 100;
+        return validatePose(m, pose(m, 0, step, 100, {clip: "run"}), now, c).kind;
+    };
+    for (let i = 0; i < 10; i++) assert.equal(go(rested), "accept");
+    // Tired now on the server; the page runs on until it hears (≤ 0.5 s + a round trip).
+    const within = Math.floor(SIGNAL_GRACE_MS / 100) - 1;
+    for (let i = 0; i < within; i++) assert.equal(go(tired), "accept", `run pose ${i} inside the grace`);
+    now += SIGNAL_GRACE_MS;
+    const late = [0, 1, 2, 3].map(() => {
+        m.resyncUntil = 0;
+        return go(tired);
+    });
+    assert.ok(late.includes("reject"), `past the grace a tired run is too fast (${late.join(", ")})`);
+    // (The grace is for its start: still tired, still capped.)
+    assert.ok(SIGNAL_GRACE_MS >= 1000 / METER_HZ + 300, "longer than the meters' interval and a round trip");
+});
+
+test("validate: a non-swimmer's paddle count starts again where its step touches water it wades in", () => {
+    const c = ctx("red-fox");
+    assert.ok(lastShallow(c.a, terrain, {x: 30.5, z: 0}, {x: 31.5, z: 0})! > 0.2, "the wading cell is on the way");
+    assert.equal(lastShallow(c.a, terrain, {x: 31.5, z: 0}, {x: 32.5, z: 0}), null, "all deep");
+    // Far over its limit, from the wading cell's edge out to a deeper one: its count is the step past the shallows.
+    const m = newMotion(start(30.95, 0, "paddle", -0.05, Math.PI / 2), T0);
+    m.paddled = 40;
+    const v = validatePose(m, pose(m, 0.15, 0, 400, {mode: "paddle", clip: "paddle"}), T0 + 400, c);
+    assert.equal(v.kind, "accept", JSON.stringify(v));
+    assert.ok(m.paddled < 0.2, `counted from the shallows (${m.paddled.toFixed(2)} m)`);
+});
+
+test("validate EDGES on the test island: the core mover leaning on its wall, cliff, lake, sea and pens sends nothing the server corrects", () => {
+    const cases = edgeCases("wild", terrain);
+    assert.ok(cases.length >= 12, `${cases.length} edge cases`);
+    const results = cases.map((c) => ({name: c.name, ...pushEdge(c, terrain)}));
+    assert.deepEqual(results.filter((r) => r.rejections.length || r.ended).map((r) => `${r.name}: ${r.rejections.join("; ")}`), []);
+    assert.ok(results.filter((r) => r.stopped).length >= 10, "stopped by its edge");
+});
+
+test("mover: its x and z are on the wire's grid (what the server is sent); a slow start's sub-centimetre steps carry over; practice's room (wire: false) keeps floats", () => {
+    const a = abilitiesOf("red-fox");
+    const c: MoveContext = {a, facts: facts("red-fox"), terrain, sig: null};
+    let s = startMover({x: -10, y: 0.5, z: -30, yaw: 0.3, mode: "ground"}, c);
+    const onCm = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
+    const stalk = {...NO_INPUT, dirX: Math.sin(0.3), dirZ: Math.cos(0.3), amount: 1, stalk: true};
+    for (let i = 0; i < 120; i++) {
+        s = stepMover(s, stalk, 1 / 60, c);
+        assert.ok(onCm(s.x) && onCm(s.z), `on the grid (${s.x}, ${s.z})`);
+    }
+    // A stalk (under a centimetre a frame) still gets where it goes: two seconds at its pace.
+    const gone = Math.hypot(s.x + 10, s.z + 30);
+    assert.ok(gone > a.walk * 0.5 * 1.2, `stalked ${gone.toFixed(3)} m`);
+    let f = startMover({x: -10, y: 0.5, z: -30, yaw: 0.3, mode: "ground"}, {...c, wire: false});
+    for (let i = 0; i < 10; i++) f = stepMover(f, stalk, 1 / 60, {...c, wire: false});
+    assert.ok(!onCm(f.x) || !onCm(f.z), "floats without a wire");
+});
+
+test("mover: a sprint into the water brakes there at least as hard as on land (a splash, not a skate across it)", () => {
+    const a = abilitiesOf("red-fox");
+    const c: MoveContext = {a, facts: facts("red-fox"), terrain, sig: null};
+    let s = startMover({x: 20, y: 0.5, z: 0, yaw: Math.PI / 2, mode: "ground"}, c);
+    const sprint = {...NO_INPUT, dirX: 1, dirZ: 0, amount: 1, run: true, sprint: true};
+    let wet = -1;
+    for (let i = 0; i < 180; i++) {
+        s = stepMover(s, sprint, 1 / 60, c);
+        if (wet < 0 && s.mode !== "ground") wet = i;
+        if (wet >= 0 && i - wet === Math.ceil(ACCEL_TIME_S * 60) + 2) break;
+    }
+    assert.ok(wet > 0, "into the sea");
+    assert.ok(s.speed <= Math.max(a.wade, a.paddle) + 0.05, `slowed to its water pace within ${ACCEL_TIME_S} s (${s.speed.toFixed(2)} m/s)`);
+});
+
+test("validate: a walker breaking into a run as it reaches the water is capped by the run it covered the step in, not the paddle it ends in", () => {
+    const c = ctx("red-fox");
+    // The fixture's lake (round (-20, -20), radius 8, 2 m deep: no wading edge): from its feet at a walk to paddling, at a run.
+    const m = newMotion({...start(-11.9, -20, "ground", 0.5, -Math.PI / 2), clip: "walk", speed: c.a.walk}, T0);
+    m.last.speed = c.a.walk;
+    const v = validatePose(m, {...pose(m, -0.16, 0, 100), mode: "paddle", clip: "run"}, T0 + 100, c);
+    assert.equal(v.kind, "accept", JSON.stringify(v));
+    assert.deepEqual(Array.from(surfaceModesAlong(c.a, terrain, {x: -11.9, z: -20}, {x: -12.06, z: -20})).sort(), ["ground", "paddle"]);
+    // Not a way to sprint across the water: paddle to paddle, a sprint's distance, is too fast.
+    const m2 = newMotion(start(-20, -20, "paddle", -0.25, -Math.PI / 2), T0);
+    const fast = validatePose(m2, {...pose(m2, -1.2, 0, 100), mode: "paddle", clip: "sprint"}, T0 + 100, c);
+    assert.ok(fast.kind === "reject" && fast.reason === "speed", JSON.stringify(fast));
+});
+
+test("validate: after a page's hitch (its pose's time covers more than its 0.1 s frame moved) a sprint braking into the water is still carried from the speed its pose said; a claim over its last cap counts for nothing", () => {
+    const c = ctx("red-fox");
+    // At a sprint on its feet, east toward the fixture's sea (x > 30: wading, then paddling).
+    const m = newMotion({...start(24.5, 0, "ground", 0.5, Math.PI / 2), clip: "sprint"}, T0);
+    let now = T0;
+    for (let i = 0; i < 3; i++) {
+        now += 100;
+        assert.equal(validatePose(m, {...pose(m, 1.3, 0, 100), clip: "sprint", speed: 13.5}, now, c).kind, "accept");
+    }
+    // The hitch: 0.4 s between poses, a 0.1 s frame's distance (its mean speed reads a quarter of what it was going).
+    now += 400;
+    assert.equal(validatePose(m, {...pose(m, 1.35, 0, 400), clip: "sprint", speed: 13.5}, now, c).kind, "accept");
+    assert.ok(m.last.speed < 4, `the mean undercounts (${m.last.speed.toFixed(2)} m/s)`);
+    // Into the shallows at once, braking at the mover's rate from 13.5: about 12 m/s over this step.
+    now += 100;
+    const into = validatePose(m, {...pose(m, 1.2, 0, 100), mode: "wade", clip: "walk", speed: 10.5}, now, c);
+    assert.equal(into.kind, "accept", JSON.stringify(into));
+    // A claim is never more than the cap its step had: a fox standing still saying 25 m/s gets nothing for it.
+    const m2 = newMotion(start(-10, -30), T0);
+    assert.equal(validatePose(m2, {...pose(m2, 0, 0.05, 100), speed: 25}, T0 + 100, c).kind, "accept");
+    const v = validatePose(m2, {...pose(m2, 0, 2, 100), clip: "walk"}, T0 + 200, c);
+    assert.ok(v.kind === "reject", "too far for a walk whatever its last pose said");
+});
+
+test("validate: a sprint carried into the shallows is braked there as on land: skating on across the water at a sprint is too fast", () => {
+    const c = ctx("red-fox");
+    // Wading along the fixture's shallow edge (x 30-31) at a sprint's speed, its last pose saying 14 m/s.
+    const m = newMotion({...start(30.5, -20, "wade", 0.25, 0), clip: "sprint", speed: 14}, T0);
+    m.lastCap = 14;
+    m.lastClaimed = 14;
+    let now = T0;
+    const kinds: string[] = [];
+    for (let i = 0; i < 4; i++) {
+        now += 100;
+        kinds.push(validatePose(m, {...pose(m, 0, 1.3, 100), mode: "wade", clip: "walk", speed: 13}, now, c).kind);
+    }
+    assert.ok(kinds.includes("reject"), `braked within 0.4 s (${kinds.join(", ")})`);
+});
+
+test("validate: the shore scans visit every cell a step crosses, a corner clipped by a centimetre too", () => {
+    const seen: string[] = [];
+    // Past the corner of four cells by a hair: z = 1 is crossed 1.2 cm before x = 1, so the step clips cell (0, 0).
+    crossedCells({x: 0.97, z: 1.02}, {x: 1.09, z: 0.89}, (x, z) => seen.push(`${Math.floor(x)},${Math.floor(z)}`));
+    assert.deepEqual(seen, ["0,1", "0,0", "1,0"]);
+    // (An island whose square is not whole metres: its lines are at its −half and whole metres from there.)
+    const town: string[] = [];
+    crossedCells({x: 0.1, z: 0.5}, {x: 0.3, z: 0.5}, (x) => town.push((x + 0.8).toFixed(2)), -316.8);
+    assert.equal(town.length, 2, "crosses x = 0.2 (−316.8 + 317)");
+    const one: string[] = [];
+    crossedCells({x: 5.2, z: 5.2}, {x: 5.3, z: 5.4}, (x, z, leaves) => one.push(`${Math.floor(x)},${Math.floor(z)},${leaves}`));
+    assert.deepEqual(one, ["5,5,1"]);
 });

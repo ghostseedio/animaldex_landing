@@ -25,9 +25,9 @@
 
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
-import {angleDelta, type CorrectionReason, type PoseMessage, type WirePose} from "@/ark-control/protocol";
-import {standingCell, type Terrain} from "@/ark-control/terrain";
-import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, topSpeed, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
+import {angleDelta, type CorrectionReason, type Mode, type PoseMessage, type WirePose} from "@/ark-control/protocol";
+import {CELL_SIZE, standingCell, type Terrain} from "@/ark-control/terrain";
+import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, topSpeed, waterModeFor, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
 import type {Signals} from "@/ark-control/meters";
 import {jumpBounds, jumpOf} from "@/ark-control/jump";
 import {LEAP_COOLDOWN_S} from "@/ark-control/meters";
@@ -53,6 +53,11 @@ export const END_AFTER = 20;
 export const END_WITHIN_MS = 60_000;
 export const HELD_GRACE_MS = 400;
 export const RESYNC_MS = 700;
+/**
+ * The page hears the meters at 2 Hz (`session.ts` METER_HZ) a round trip late: a tiring the server has just begun (no
+ * run, the slower walk, a distressed stop) is held to the rested caps for this long (ms) after it starts (lane PC-EDGES).
+ */
+export const SIGNAL_GRACE_MS = 900;
 
 export type Accepted = WirePose & {seq: number; t: number; received: number};
 
@@ -65,6 +70,12 @@ export type Motion = {
     rejections: number[];
     /** Total rejections (the audit's count). */
     rejected: number;
+    /** The meters' signals were tiring at the last pose; and until when the rested caps still hold (server ms). */
+    tired: boolean;
+    restedUntil: number;
+    /** The last accepted step's cap (m/s), and the speed its pose said it was going at the end of it (the mover's own). */
+    lastCap: number;
+    lastClaimed: number;
     heldUntil: number;
     heldSince: number | null;
     sprintTokens: number;
@@ -101,6 +112,10 @@ export function newMotion(start: WirePose, now: number): Motion {
         packets: [],
         rejections: [],
         rejected: 0,
+        tired: false,
+        restedUntil: 0,
+        lastCap: 0,
+        lastClaimed: 0,
         heldUntil: 0,
         heldSince: null,
         sprintTokens: SPRINT_BURST_S,
@@ -158,12 +173,20 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         return {kind: "reject", reason, stumble, end: m.rejections.length >= END_AFTER};
     };
 
-    // Held: stumbling, lying exhausted, a distressed stop (with a short grace for the client to hear of it).
+    // The meters tiring it (no run, a slower walk, a distressed stop): the page hears of it at 2 Hz, a round trip late,
+    // so for `SIGNAL_GRACE_MS` after it starts the rested caps hold (lane PC-EDGES).
+    const tired = Boolean(sig && (sig.noRun || sig.walkFactor < 1 || sig.held));
+    if (tired && !m.tired) m.restedUntil = now + SIGNAL_GRACE_MS;
+    m.tired = tired;
+    const capSig = sig && now < m.restedUntil ? {...sig, noRun: false, walkFactor: 1, held: false} : sig;
+    // Held: stumbling (the page hears that at once, in a notice), lying exhausted, a distressed stop (a grace for the
+    // page to hear of it: the meters' when the meters hold it).
     const held = m.heldUntil > now || Boolean(sig?.held);
     if (held) m.heldSince ??= now;
     else m.heldSince = null;
     const flatD = Math.hypot(p.x - last.x, p.z - last.z);
-    if (held && flatD > 0.15 && m.heldSince !== null && now - m.heldSince > HELD_GRACE_MS) return reject(m.heldUntil > now ? "held" : "exhausted");
+    const heldGrace = m.heldUntil > now ? HELD_GRACE_MS : Math.max(HELD_GRACE_MS, SIGNAL_GRACE_MS);
+    if (held && flatD > 0.15 && m.heldSince !== null && now - m.heldSince > heldGrace) return reject(m.heldUntil > now ? "held" : "exhausted");
 
     // 2. The mode graph (on a deck, a body on its feet stands on it: `standingCell`).
     const {cell, ground} = standingCell(terrain, p.x, p.z, p.mode);
@@ -200,14 +223,30 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     // 3. Kinematics.
     const inSwitch = t < m.switchUntil;
     // (The step began in the last pose's gait: its cap counts too, so a pose at a dead stop after a run is a run's: M2.)
-    let cap = Math.max(capFor(a, p.mode, p.clip, sig), capFor(a, last.mode, last.clip, sig));
+    let cap = Math.max(capFor(a, p.mode, p.clip, capSig), capFor(a, last.mode, last.clip, capSig));
+    // A walker's step across a shore (on its feet, wading, paddling): every way of going its path crosses counts, at the
+    // gait it claims (it broke into a run as it reached the water, and covered the step on its feet; a sliver of sand
+    // between two pools: lane PC-EDGES).
+    if (a.land && SURFACE_MODES.has(p.mode) && SURFACE_MODES.has(last.mode)) {
+        for (const mode of Array.from(surfaceModesAlong(a, terrain, last, p))) cap = Math.max(cap, capFor(a, mode, p.clip, capSig), capFor(a, mode, last.clip, capSig));
+    }
     if (bounds) cap = Math.max(cap, bounds.vh);
     if (inSwitch) cap = Math.min(cap, Math.max(a.walk * SWITCH_SPEED_SHARE, 0.4, last.speed * 1.1, p.mode === "air" ? a.fly * 0.5 : 0));
     // Slowing down takes time: what it carried from its last step may fade at its deceleration (a run eased to a walk,
     // a landing's glide, an exhausted animal coming to its new cap) without counting as speeding. The last speed is
     // its last step's mean, half a step behind: a step braking all the way averages half a step's deceleration less (M1).
-    const decel = Math.max(capFor(a, last.mode, "sprint", null), capFor(a, last.mode, "run", null), 0.3) / ACCEL_TIME_S;
-    cap = Math.max(cap, last.speed - (decel * dt) / 2);
+    // (The mover's braking: a walker in the shallows or paddling brakes as hard as on its feet; across a change of mode,
+    // the softer of the two. Lane PC-EDGES.)
+    const brakeOf = (mode: typeof p.mode): number => {
+        const own = Math.max(capFor(a, mode, "sprint", null), capFor(a, mode, "run", null), 0.3) / ACCEL_TIME_S;
+        return a.land && (mode === "wade" || mode === "paddle") ? Math.max(own, brakeOf("ground")) : own;
+    };
+    const decel = Math.min(brakeOf(last.mode), brakeOf(p.mode));
+    // What it carried: its last step's mean speed, or the speed its last pose said it ended at when that was faster and
+    // within that step's cap (a page's frame is at most 0.1 s: after a hitch its pose's time covers more than it moved,
+    // and the mean undercounts. Lane PC-EDGES).
+    const carried = Math.max(last.speed, Math.min(m.lastClaimed, m.lastCap));
+    cap = Math.max(cap, carried - (decel * dt) / 2);
     if (held) cap = Math.min(cap, 0.15);
     // (The speed cap is over the ground; climbing and diving are checked by their own rates below.)
     const vertical = p.mode === "air" || p.mode === "swim" || last.mode === "air" || last.mode === "swim";
@@ -219,7 +258,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     m.window = m.window.filter((w) => now - w.at < WINDOW_MS);
     const windowD = m.window.reduce((sum, w) => sum + w.d, 0) + flatD;
     // (Each step's own cap counts: a second that began at a run and ends at a walk may cover a run's worth.)
-    const windowCap = m.window.reduce((most, w) => Math.max(most, w.cap), Math.max(cap, capFor(a, last.mode, last.clip, sig)));
+    const windowCap = m.window.reduce((most, w) => Math.max(most, w.cap), Math.max(cap, capFor(a, last.mode, last.clip, capSig)));
     if (windowD > windowCap * WINDOW_SLACK + WINDOW_PAD_M) return reject("speed");
     // The bucket: a burst over its mode's base (a sprint over its run, a flight over its cruise, a swim over its pace) is
     // paid for from a 3 s bucket that refills a second every five, each step the least time over its base its distance
@@ -251,10 +290,12 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     const pathFail = arc ? arcVerdict(a, facts, terrain, last, p) : pathVerdict(a, facts, terrain, last, p);
     if (pathFail) return reject(pathFail);
 
-    // A non-swimmer's paddle: so far across deep water, then only back toward the shallows.
+    // A non-swimmer's paddle: so far across deep water, then only back toward the shallows. Its count starts again
+    // wherever the step touches water it can stand in (the page's mover starts again at every frame there: lane PC-EDGES).
     let paddled = m.paddled;
     if (p.mode === "paddle" && !a.canSwim) {
-        paddled += flatD;
+        const shallow = lastShallow(a, terrain, last, p);
+        paddled = shallow === null ? paddled + flatD : flatD * (1 - shallow);
         const before = terrain.cell(last.x, last.z);
         if (paddled > paddleLimit(a) + 2 && before && cell.depth > before.depth + 0.05) return reject("depth");
     } else if (p.mode === "ground" || p.mode === "wade") {
@@ -268,6 +309,8 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     if (p.mode === "air") y = Math.max(y, ground - 0.05);
     const pose: Accepted = {x: p.x, y, z: p.z, yaw: p.yaw, pitch: p.pitch, roll: p.roll, mode: p.mode, clip: p.clip, speed: dt > 0 ? Math.min(d / dt, 25) : 0, seq: p.seq, t, received: now};
     m.window.push({at: now, d: flatD, cap});
+    m.lastCap = cap;
+    m.lastClaimed = Number.isFinite(p.speed) ? p.speed : 0;
     m.resyncUntil = 0;
     m.last = pose;
     m.sprintTokens = tokens;
@@ -277,4 +320,57 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     m.distance += flatD;
     m.maxSpeed = Math.max(m.maxSpeed, pose.speed);
     return {kind: "accept", pose};
+}
+
+const SURFACE_MODES = new Set<string>(["ground", "wade", "paddle"]);
+
+/**
+ * Every cell a straight step crosses, in order, however little of it (a corner clipped by a centimetre too): `visit`
+ * gets a point inside that part of the step and the share of the step (0–1) where it leaves the cell. The cells' lines
+ * are at `origin` + whole cells (an island's: its −half, `terrain.ts` Atlas.index).
+ */
+export function crossedCells(from: {x: number; z: number}, to: {x: number; z: number}, visit: (x: number, z: number, leaves: number) => void, origin = 0): void {
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    // Where the step crosses each cell line (x or z a whole number of cells), in order.
+    const cuts: number[] = [0, 1];
+    const lines = (a: number, d: number) => {
+        if (Math.abs(d) < 1e-12) return;
+        const lo = Math.min(a, a + d) - origin;
+        const hi = Math.max(a, a + d) - origin;
+        for (let k = Math.floor(lo / CELL_SIZE) + 1; k * CELL_SIZE < hi; k++) cuts.push((origin + k * CELL_SIZE - a) / d);
+    };
+    lines(from.x, dx);
+    lines(from.z, dz);
+    cuts.sort((p, q) => p - q);
+    for (let i = 0; i + 1 < cuts.length; i++) {
+        if (cuts[i + 1] - cuts[i] < 1e-9) continue;
+        const f = (cuts[i] + cuts[i + 1]) / 2;
+        visit(from.x + dx * f, from.z + dz * f, cuts[i + 1]);
+    }
+}
+
+/** The ways a walker of its kind goes along a step (on its feet, wading, paddling: `rules.ts` waterModeFor), in every cell it crosses. */
+export function surfaceModesAlong(a: Abilities, terrain: Terrain, from: {x: number; z: number}, to: {x: number; z: number}): Set<Mode> {
+    const out = new Set<Mode>();
+    crossedCells(from, to, (x, z) => {
+        const c = terrain.cell(x, z);
+        const mode = c ? waterModeFor(a, c) : null;
+        if (mode) out.add(mode);
+    }, -terrain.half);
+    return out;
+}
+
+/**
+ * Where along a step (0–1) it last left water a walker of its kind stands or wades in (`rules.ts` waterModeFor: ground
+ * or wade), of every cell it crosses; null if none.
+ */
+export function lastShallow(a: Abilities, terrain: Terrain, from: {x: number; z: number}, to: {x: number; z: number}): number | null {
+    let found: number | null = null;
+    crossedCells(from, to, (x, z, leaves) => {
+        const c = terrain.cell(x, z);
+        const mode = c ? waterModeFor(a, c) : null;
+        if (mode === "ground" || mode === "wade") found = leaves;
+    }, -terrain.half);
+    return found;
 }

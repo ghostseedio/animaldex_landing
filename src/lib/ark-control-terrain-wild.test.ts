@@ -4,7 +4,7 @@ import test, {before} from "node:test";
 import {CELL, LazyTerrain, WATER_KIND, type CellSource} from "@/ark-control/terrain";
 import {ISLANDS, openIsland} from "@/ark-control/islands";
 import {parityReport} from "@/lib/ark-control-parity";
-import {agreementCases, moverJudge, runAgreement, serverJudge} from "@/lib/ark-control-agreement";
+import {agreementCases, edgeCases, moverJudge, runAgreement, runEdges, serverJudge} from "@/lib/ark-control-agreement";
 
 /**
  * Lane PC-LIVE-TERRAIN, the wild island: world v2's (no hamlet), in its own frame. The terrain's cells are the scene's
@@ -84,4 +84,12 @@ test("wild AGREEMENT: the server's validator and the core mover both accept or b
     assert.ok(cases.length >= 4, `${cases.length} cases`);
     assert.deepEqual(runAgreement(cases, lazy, serverJudge), [], "the validator");
     assert.deepEqual(runAgreement(cases, lazy, moverJudge), [], "the core mover");
+});
+
+test("wild EDGES: the core mover leaning on each edge (shores, walls, solids, steep banks, the paddle limit, fences) at a page's uneven frames is stopped there, and the validator, sent its poses through the wire, corrects none (lane PC-EDGES)", () => {
+    const cases = edgeCases("wild", lazy);
+    console.log(`wild edge cases: ${cases.map((c) => c.name).join("; ")}`);
+    assert.ok(cases.length >= 16, `${cases.length} edge cases`);
+    for (const edge of ["wall", "solid", "steep", "shore", "paddle", "fish", "air"]) assert.ok(cases.some((c) => c.edge === edge), `an edge case for ${edge}`);
+    assert.deepEqual(runEdges(cases, lazy), []);
 });
