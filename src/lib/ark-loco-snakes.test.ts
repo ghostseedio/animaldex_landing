@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {Vector3} from "three";
 import {headWeave, LEGLESS, leglessShape, leglessSlip, newSnakeTrail, pushSnakeTrail, rectilinearAdvance, RECTILINEAR_STEP_M, rectilinearShift, seedSnakeTrail, trailAt} from "@/ark-scene/locomotion/legless";
-import {strikeFront} from "@/ark-scene/locomotion/l2-drivers";
+import {COIL_THICKNESS, drapedOverLimb, laidOnCoil, raisedFront, strikeFront} from "@/ark-scene/locomotion/l2-drivers";
 
 test("snakes: lateral undulation and rectilinear creeping from the measured numbers", () => {
     // Hu et al. 2009 (milk snakes): wavelength 0.4 L, amplitude 0.1 L; a cycle carries it one wavelength (no slip).
@@ -93,4 +93,27 @@ test("snakes: the strike draws the front into an S and lunges; the rear half sta
             assert.ok(part > 0.75 / (n - 1) && part < 1.25 / (n - 1), `part ${k} ${part}`);
         }
     }
+});
+
+test("snakes at rest: an awake coil holds its neck up; on a limb the coils drape over it, keeping the body's length (stage 10)", () => {
+    // A straight 1 m body along z, 25 chain points, lying 2 cm high (its half-thickness).
+    const n = 25;
+    const rest = Array.from({length: n}, (_, k) => new Vector3(0, 0.02, 0.5 - k / (n - 1)));
+    const arc = rest.map((_, k) => k / (n - 1));
+    const coil = rest.map((p) => p.clone());
+    laidOnCoil(rest, 0.5, COIL_THICKNESS, coil);
+    const lengthOf = (pts: Vector3[]) => pts.slice(1).reduce((sum, p, k) => sum + p.distanceTo(pts[k]), 0);
+    const flat = lengthOf(coil);
+    // Awake: the head lifted (7% of a length, plus the coil's own), the rear untouched.
+    const awake = coil.map((p) => p.clone());
+    raisedFront(awake, arc, 1, 0, 0);
+    assert.ok(awake[0].y - coil[0].y > 0.06, `head up ${awake[0].y - coil[0].y}`);
+    for (let k = 5; k < n; k++) assert.ok(awake[k].distanceTo(coil[k]) < 1e-9, `rear moved at ${k}`);
+    // Draped over a 6 cm limb: nothing inside the limb, the length kept within 3%, and a loop hanging below its top.
+    const rb = 0.06;
+    const draped = coil.map((p) => p.clone());
+    drapedOverLimb(draped, rest, rb);
+    for (const p of draped) assert.ok(Math.hypot(p.x, p.y + rb) >= rb - 1e-9, `inside the limb at ${p.x.toFixed(3)},${p.y.toFixed(3)}`);
+    assert.ok(Math.abs(lengthOf(draped) - flat) / flat < 0.03, `length ${lengthOf(draped)} vs ${flat}`);
+    assert.ok(Math.min(...draped.map((p) => p.y)) < -0.02, "no coil hangs down the limb's side");
 });
