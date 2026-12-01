@@ -359,7 +359,8 @@ import {speciesCare} from "@/lib/ark-age";
 import {Lineage, nurseTurn} from "@/ark-scene/young-care";
 import {applyYoungCoat, youngCoatOf, youngCoatStrength, youngSteps} from "@/ark-scene/young-coat";
 // 3.3 batch (C): the antler cycle.
-import {antlerOf, antlerState, applyAntler, type AntlerState} from "@/ark-scene/antler-cycle";
+import {antlerOf, antlerState, applyAntler, trainCode, type AntlerState} from "@/ark-scene/antler-cycle";
+import {DISPLAY_CHECK, displayPoseAt, displayStart, displaysOnTheSpot, type DisplayBody, type DisplayRun} from "@/ark-scene/spontaneous-display";
 // Lane SIG-OTHER: tail postures (a dog's wag, a coati's flag).
 import {socialTarget, stepSocial, tailPostureOf, type TailPostureSpec} from "@/ark-scene/tail-posture";
 import {atHaulOut, haulOutLineOf} from "@/ark-scene/haul-out";
@@ -7445,6 +7446,7 @@ const walkOf = (slug: string): number => {
         }
         for (const entry of allEntries()) {
             if (reviving.size) stepRevive(entry);
+            if (displaysOnTheSpot(entry.animal.model_slug)) stepDisplay(entry);
             const slug = entry.animal.model_slug;
             const model = library.get(slug);
             if (entry.held || entry.act?.hidden) {
@@ -8652,7 +8654,8 @@ const walkOf = (slug: string): number => {
             // 3.3 batch (C): a young one's own coat (a striped piglet, a banded hatchling: `young-coat.ts`), by its age.
             if (animal.origin === "born") applyYoungCoat(mesh.geometry, index, youngCoatSteps(entry));
             // 3.3 batch (C): its antlers this month (growing in velvet, shed): `antler-cycle.ts`.
-            applyAntler(mesh.geometry, index, antlerNow(entry)?.code ?? 0);
+            // (Lane BAKEOFF: a peahen has no train: the same fold takes the male's off her, `antler-cycle.ts` trainCode.)
+            applyAntler(mesh.geometry, index, antlerNow(entry)?.code ?? trainCode(animal.model_slug, sexLook(animal.id, animal.model_slug).sex));
             // Lane SIG-OTHER: its look state (a season's colour, a display's swell: `look-state.ts`): after the bits below it in `arkCoat.y`.
             const lookSpec = lookStateOf(animal.model_slug)?.state;
             if (lookSpec && !reducedMotion) {
@@ -10945,6 +10948,48 @@ const walkOf = (slug: string): number => {
         if (entry.act && entry.act !== back.pose) return;
         back.pose = emergePose(back.home, bodyOf(entry), t);
         entry.act = back.pose;
+    };
+
+    /**
+     * Lane BAKEOFF: a male's display on the spot when a female of his kind is near in his mating season
+     * (`spontaneous-display.ts`): a peacock stops, turns to the peahen and fans his train. By world time, so every viewer
+     * sees the same; any other act that takes him ends it.
+     */
+    const displaying = new Map<string, DisplayRun>();
+    const displayEnded = new Map<string, number>();
+    const displayChecked = new Map<string, number>();
+    const stepDisplay = (entry: Entry) => {
+        const id = entry.animal.id;
+        const nowS = worldMs() / 1000;
+        const run = displaying.get(id);
+        if (run) {
+            if (!displayPoseAt(run, nowS) || (entry.act && entry.act !== run.pose) || entry.steered || entry.held || replay) {
+                displaying.delete(id);
+                displayEnded.set(id, nowS);
+                if (entry.act === run.pose) entry.act = null;
+            } else entry.act = run.pose;
+            return;
+        }
+        if (replay || reducedMotion || entry.act || entry.steered || entry.held || entry.visitor || entry.moment || entry.sleepNow?.down) return;
+        if (nowS - (displayChecked.get(id) ?? -1e9) < DISPLAY_CHECK) return;
+        displayChecked.set(id, nowS);
+        const slug = entry.animal.model_slug;
+        const hours = hoursNow();
+        if (hours < 6.3 || hours > 18.2 || sexLook(id, slug).sex !== "male") return;
+        if (seasonFactor(speciesRecipes(slug), "mating", nowS) < 1) return;
+        const females: DisplayBody[] = [];
+        for (const other of allEntries()) {
+            if (other === entry || other.animal.model_slug !== slug || sexLook(other.animal.id, slug).sex !== "female") continue;
+            const at = other.middle ?? other.place;
+            females.push({id: other.animal.id, x: at.x, z: at.z, base: 0, yaw: 0});
+        }
+        if (!females.length) return;
+        const body = bodyOf(entry);
+        const started = displayStart({now: nowS, male: {id, x: body.x, z: body.z, base: body.base, yaw: body.yaw}, females, inSeason: true, free: true, lastEnd: displayEnded.get(id)});
+        if (started) {
+            displaying.set(id, started);
+            entry.act = started.pose;
+        }
     };
 
     const entryFor = (animal: ArkEventAnimal): Entry | null => findEntry(animal.id) ?? ghosts.find((ghost) => ghost.animal.id === animal.id) ?? null;

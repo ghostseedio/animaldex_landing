@@ -109,7 +109,8 @@ export const LOOK_VERTEX = `
     // 3.3 batch (C): the antler cycle (antler-cycle.ts foldAntler): its code rides above the young coat in arkCoat.y's
     // 32s (0 as drawn, 1-14 growing, 15 none); the antlers' points fold toward the skull, to nothing when shed.
     float arkAntlerCode = mod(floor(arkCoat.y / 32.0 + 0.00001), 16.0);
-    if (arkAntlerCode > 0.5 && position.y > arkAntler.x && position.z > arkAntler.y) {
+    // (Lane BAKEOFF: w -1 is a peacock's train, the points behind zMin, folded off a hen: antler-cycle.ts trainOf.)
+    if (arkAntlerCode > 0.5 && (arkAntler.w < 0.0 ? position.z < arkAntler.y : position.y > arkAntler.x && position.z > arkAntler.y)) {
         float arkAntlerK = arkAntlerCode > 14.5 ? 0.0 : 0.35 + 0.65 * (arkAntlerCode - 1.0) / 13.0;
         transformed = vec3(position.x * arkAntlerK, arkAntler.x + (position.y - arkAntler.x) * arkAntlerK, arkAntler.z + (position.z - arkAntler.z) * arkAntlerK);
     }
@@ -335,7 +336,7 @@ if (arkYoung > 0.5) {
 // 3.3 batch (C): growing antlers are in velvet (antler-cycle.ts): a soft grey-brown skin over them.
 {
     float arkAntlerNow = mod(floor(vArkLookV.y / 32.0 + 0.00001), 16.0);
-    if (arkAntlerNow > 0.5 && arkAntlerNow < 14.5 && vArkRest.y > arkAntler.x && vArkRest.z > arkAntler.y) {
+    if (arkAntlerNow > 0.5 && arkAntlerNow < 14.5 && arkAntler.w > 0.0 && vArkRest.y > arkAntler.x && vArkRest.z > arkAntler.y) {
         float arkVl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.135, 0.095) * (0.8 + 0.6 * arkVl), 0.8);
     }
