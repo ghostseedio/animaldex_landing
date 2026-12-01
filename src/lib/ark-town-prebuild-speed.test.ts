@@ -244,7 +244,8 @@ const TOWN_DIGESTS = {
     // (ark-world-2: the tree pits on the slabs; the street lamps wholly on a walkway and out of the pits; then every slab's edge face down to the verge, `slabEdge`.)
     // (ark-world round 2: the bushes' leaves tagged as their own surface, one colour a face; refreshed.)
     // (Lane SEAT: the millpond's edge stones kept by chunk once more for the seat pass's proxies, `scenery.stones`; nothing drawn changed.)
-    sceneryAndBuildings: "0ae11113575e09c0",
+    // (ZOO-GRAPHICS: the town's boundaries (walls, rails, railings, dry stone) carry their materials' surface kinds in their colours.)
+    sceneryAndBuildings: "845a9e8892c1ce42",
     // (Graphics pass 1, lane PROPS: the zoo plaza's and closed plots' benches.)
     // (p2 (zoo): the aviaries' barrel-vault frame, netting and porch; every outdoor enclosure dressed as its habitat.)
     // (p3 (zoofix): the habitats' ground cover kept for the walk surfaces; the zoo's boulders recorded for instancing.)
@@ -254,7 +255,9 @@ const TOWN_DIGESTS = {
     // (ark-world, decision 447: kopjes as piles of fourteen granite blocks, soft three-ring earth patches, the dome's waterfall curtain, smooth bushes; refreshed.)
     // (ark-world round 2: the earth patches in the paving, the dome's still waterfall strands out of the solids, leaf-tagged bushes; refreshed.)
     // (SIG4: the solids' ground-cover patches and grass tufts recorded as open sheets for the seat pass, `Geo.sheets`; nothing drawn changed.)
-    zoo: "83d3bcf9ea27d00e",
+    // (ZOO-GRAPHICS: the barriers' materials as surface kinds in their colours, post caps, the glazing shoe, the copings'
+    // crowns, the bears' sculpted rockwork.)
+    zoo: "eb21086e7be6bdb6",
     // (p4 (zoolive): outdoor zoo residents' spots keep their whole body clear of the fence, `enclosureMargin`.)
     // (p4 (safari): the herbivores, big cats, hyenas and crocodilians moved to the safari by the rule, `town/safari.ts`.)
     // (Pass 5 rural lane: pass 4 merged into the safari; these recomputed on that merge. Then p5 (rural): the countryside

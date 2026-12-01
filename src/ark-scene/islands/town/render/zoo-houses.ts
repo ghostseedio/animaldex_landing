@@ -25,6 +25,7 @@ import {aquariumHall, inAquariumHall} from "@/ark-scene/islands/town/aquarium-ha
 import {RockInstances} from "@/ark-scene/islands/town/render/rock-instances";
 import {buildAquariumHall, hallRocks, hallWaterMaterial, underwaterMaterial, type HallRock} from "@/ark-scene/islands/town/render/aquarium-hall";
 import {triangleProxy} from "@/ark-scene/islands/town/render/solid-proxies";
+import {patchBuildingSurfaces, SURFACE} from "@/ark-scene/islands/town/render/buildings";
 
 type RGB = [number, number, number];
 
@@ -60,8 +61,13 @@ function shell(geo: Geo, e: ZooEnclosure, ranges: Array<{from: number; to: numbe
     const front = d / 2 - ZOO_HOUSE_PORCH;
     const inside = front + d / 2;
     // The back and the two sides (the front is glass), a coloured band at their foot.
-    geo.box(fr, 0, 0, -d / 2 + t / 2, w, h, t, wall);
-    for (const side of [-1, 1]) geo.box(fr, side * (w / 2 - t / 2), 0, -d / 2 + inside / 2, t, h, inside, wall);
+    // (ZOO-GRAPHICS: rendered walls, a cast concrete base band, steel mullions, `surface-detail.ts`.)
+    geo.as(SURFACE.render, () => {
+        geo.box(fr, 0, 0, -d / 2 + t / 2, w, h, t, wall);
+        for (const side of [-1, 1]) geo.box(fr, side * (w / 2 - t / 2), 0, -d / 2 + inside / 2, t, h, inside, wall);
+    });
+    const tagged = geo.surface;
+    geo.surface = SURFACE.plinth;
     // 3.3 fix: the band stands 3 cm proud of the wall outside and stops 3 cm short of its inside face. It was t + 6 cm
     // thick about a centre 3 cm out, so its inner face lay exactly on the wall's: the two colours fought in the depth
     // buffer and the cut-down walls flashed (the owner, 2026-11-16, the nocturnal house: "the roof and walls are flashing").
@@ -70,8 +76,11 @@ function shell(geo: Geo, e: ZooEnclosure, ranges: Array<{from: number; to: numbe
     // The front: a low base under the glass, mullions, a lintel, the canopy over the porch and the sign.
     // 3.3 fix: the base stands 1 cm proud of the side walls' ends and 1 cm inside their outer faces (it shared both planes).
     geo.box(fr, 0, 0, front - t / 2 + 0.01, w - 0.02, 0.3, t + 0.02, band);
+    geo.surface = SURFACE.steel;
     for (let u = -w / 2 + t; u <= w / 2 - t + 1e-6; u += (w - 2 * t) / Math.max(1, Math.round((w - 2 * t) / 2.4))) geo.box(fr, u, 0.3, front - t / 2, 0.12, h - 0.79, 0.14, tone("#2a2e30"));
+    geo.surface = SURFACE.render;
     geo.box(fr, 0, h - 0.5, front - t / 2, w, 0.5, t, wall);
+    geo.surface = tagged;
     // 3.3 fix: the mullions run 1 cm up into the lintel and the canopy's underside sits 1 cm over the lintel's, and the canopy
     // 3 cm past the side walls, so no two colours share a plane at the porch (the shell is drawn double-sided).
     geo.box(fr, 0, h - 0.49, front + ZOO_HOUSE_PORCH / 2, w + 0.06, 0.15, ZOO_HOUSE_PORCH + 0.4, roof);
@@ -454,6 +463,8 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
         cutAttribute(geometry, ranges);
         const eye = cutEye();
         const {material, depth} = cutawayMaterial(eye);
+        // (ZOO-GRAPHICS: the shell's walls, base and frames draw their surfaces, `surface-detail.ts`.)
+        patchBuildingSurfaces(material);
         const mesh = add(geometry, material, "zoo-houses:shell", true);
         mesh.customDepthMaterial = depth;
         materials.push(depth);
@@ -470,7 +481,7 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
         // (Its page copy let go once on the GPU: nothing reads it back; the floors are `zooHouseFloors`'.)
         const geometry = parts.inside.toGeometry();
         for (const name of Object.keys(geometry.attributes)) (geometry.attributes[name] as BufferAttribute).onUpload(releaseArray);
-        const mesh = add(geometry, interiorMaterial(), "zoo-houses:inside", true);
+        const mesh = add(geometry, patchBuildingSurfaces(interiorMaterial()), "zoo-houses:inside", true);
         if (parts.inside.rocks?.length) {
             boulders = new RockInstances(parts.inside.rocks, mesh.material as Material, "zoo-houses:rocks", {castShadow: true});
             for (const m of boulders.meshes) group.add(m);

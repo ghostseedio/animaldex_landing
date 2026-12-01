@@ -28,6 +28,7 @@ import {buildTownNear} from "@/ark-scene/islands/town/render/near";
 // gfx (WATER): the boats' closed hulls, seated on their water with a bob (`render/boats.ts`).
 import {canalBerth, fishingBoatGeometry, floatingMaterial, narrowboatGeometry, NARROWBOAT_LENGTH, NARROWBOAT_LIVERIES} from "@/ark-scene/islands/town/render/boats";
 import {buildTownWater, seaDepthMap, type TownWater} from "@/ark-scene/islands/town/render/water";
+import {groundHeightMap, TOWN_GROUND} from "@/ark-scene/islands/town/render/surface-detail";
 import {Geo, tone} from "@/ark-scene/islands/town/render/kit";
 import {TOWN_ASSET_REACH, TownAssets, type TownAssetPlacement} from "@/ark-scene/islands/town/render/assets";
 import {zooHabitatPlantings} from "@/ark-scene/islands/town/render/zoo-plantings";
@@ -553,6 +554,10 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     yield;
     // Water: the sea round the island and in the harbour, the fresh water.
     const depth = seaDepthMap(grid.heights, grid.size);
+    // ZOO-GRAPHICS: the ground's heights for the building surfaces' wall feet (`surface-detail.ts`).
+    const groundMap = groundHeightMap(grid.heights, grid.size, TOWN_HALF);
+    // (The low tier's phones keep the surfaces as they were: the close-up detail and relief off.)
+    TOWN_GROUND.detail.value = tier === "low" ? 0 : 1;
     const water: TownWater = buildTownWater(depth, scenery.fresh.triangles ? scenery.fresh.toGeometry() : null);
     root.add(water.sea);
     if (water.fresh) root.add(water.fresh);
@@ -787,6 +792,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         detail.update(vehicles.eye, typeof performance !== "undefined" ? performance.now() : 0, drawn);
         // The town's frame in the world, for the paving and the lamps (`materials.ts` TOWN_LIGHT.origin).
         TOWN_LIGHT.origin.value.set(root.matrixWorld.elements[12], root.matrixWorld.elements[14]);
+        TOWN_GROUND.origin.value.set(root.matrixWorld.elements[12], root.matrixWorld.elements[13], root.matrixWorld.elements[14], 0);
         // The street lamps and the windows' night glow, warming up at dusk and fading before dawn (`people.ts` lampsLevel).
         const lamps = lampsLevel(clock);
         TOWN_LIGHT.lampOn.value = lamps;
@@ -902,6 +908,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         lastMinute = -1;
         vehicles.setTier(tier);
         detail.setTier(tier);
+        TOWN_GROUND.detail.value = tier === "low" ? 0 : 1;
         setShadows(TOWN_TIERS[tier].shadows > 0);
         if (seenRenderer) loadTownTextures(seenRenderer, {normals: TOWN_TIERS[tier].paveNormals, anisotropy: TOWN_TIERS[tier].anisotropy});
         near.setShare(NEAR_SHARE[tier]);
@@ -981,6 +988,11 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
             vehicles.dispose();
             trucks.dispose();
             detail.dispose();
+            if (TOWN_GROUND.map.value === groundMap) {
+                TOWN_GROUND.map.value = null;
+                TOWN_GROUND.rect.value.w = 0;
+            }
+            groundMap.dispose();
             paneMat.dispose();
             root.traverse((o) => {
                 const mesh = o as Mesh;

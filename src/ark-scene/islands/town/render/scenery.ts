@@ -15,7 +15,7 @@ import {BREAKWATER_TOP, CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_ARMS, HARBOUR_B
 import {zooSpotsOf, type ZooEnclosure, type ZooLayout} from "@/ark-scene/islands/town/areas";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
-import {buildingFrame} from "@/ark-scene/islands/town/render/buildings";
+import {buildingFrame, SURFACE} from "@/ark-scene/islands/town/render/buildings";
 import {clipStreets, keptPieces, onAnyStreet} from "@/ark-scene/islands/town/street-clip";
 import {streetSurfaces} from "@/ark-scene/islands/town/render/streets";
 import {treePits} from "@/ark-scene/islands/town/render/tree-pits";
@@ -376,10 +376,13 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
             const seg = length / n;
             const c = chunkFor(out, x, z);
             const f: Frame = {x, y: H(x, z), z, rot};
+            // ZOO-GRAPHICS: each boundary drawn in its material (`surface-detail.ts`; restored after the switch).
+            const surfaceBefore = c.solid.surface;
+            c.solid.surface = h.kind === "wall" ? SURFACE.brick : h.kind === "fence" || h.kind === "paddock_rail" || h.kind === "picket" ? SURFACE.sawn : h.kind === "railing" || h.kind === "net" ? SURFACE.steel : 0;
             switch (h.kind) {
                 case "wall":
                     c.solid.box(f, 0, -0.3, 0, 0.3, h.height + 0.3, seg + 0.02, BRICK);
-                    c.solid.box(f, 0, h.height, 0, 0.38, 0.1, seg + 0.04, COPING);
+                    c.solid.as(SURFACE.plinth, () => c.solid.box(f, 0, h.height, 0, 0.38, 0.1, seg + 0.04, COPING));
                     break;
                 case "fence":
                     c.solid.box(f, 0, 0, 0, 0.05, h.height, seg, FENCE);
@@ -404,7 +407,8 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
                     c.solid.box(f, 0, h.height * 0.6, 0, 0.04, 0.08, seg, RAIL);
                     break;
                 case "zoo_fence":
-                    c.solid.box(f, 0, -0.2, 0, 0.35, 0.8, seg + 0.02, STONE);
+                    c.solid.as(SURFACE.plinth, () => c.solid.box(f, 0, -0.2, 0, 0.35, 0.8, seg + 0.02, STONE));
+                    c.solid.surface = SURFACE.steel;
                     c.solid.box(f, 0, 0, -seg / 2, 0.12, h.height, 0.12, ZOO_GREEN);
                     for (const yy of [1.1, h.height - 0.1]) c.solid.box(f, 0, yy, 0, 0.06, 0.08, seg, ZOO_GREEN);
                     break;
@@ -413,6 +417,7 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
                     c.solid.box(f, 0, 0, -seg / 2, 0.14, h.height, 0.14, ZOO_GREEN);
                     break;
             }
+            c.solid.surface = surfaceBefore;
         }
     }
 }

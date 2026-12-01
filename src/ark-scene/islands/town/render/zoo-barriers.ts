@@ -26,7 +26,8 @@
 import {corners, hashText, rng, type Box, type Pt} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import type {ZooEnclosure} from "@/ark-scene/islands/town/areas";
-import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {at, Geo, isWoodSurface, tone, woodTag, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {SURFACE} from "@/ark-scene/islands/town/render/buildings";
 
 type RGB = [number, number, number];
 type Parts = {solid: Geo; net: Geo};
@@ -70,35 +71,80 @@ function segFrame(a: Pt, b: Pt): Frame & {length: number} {
     return {x, y: H(x, z), z, rot: Math.atan2(-(b.x - a.x), b.z - a.z), length: Math.hypot(b.x - a.x, b.z - a.z)};
 }
 
-/** Posts along a segment every `spacing` m (and at its ends). */
-function posts(solid: Geo, a: Pt, b: Pt, spacing: number, height: number, size: number, colour: RGB) {
+/**
+ * What a barrier's parts are made of (ZOO-GRAPHICS: the building shader's surfaces, `surface-detail.ts`): its colour
+ * says which, so every call keeps its colour and gets its material.
+ */
+function surfaceOf(colour: RGB): number {
+    // (A shade of a palette colour is that colour's material: its channels in the same proportions.)
+    const like = (base: RGB) => Math.abs(colour[0] / base[0] - colour[1] / base[1]) < 0.02 && Math.abs(colour[0] / base[0] - colour[2] / base[2]) < 0.02;
+    if (like(TIMBER)) return SURFACE.sawn;
+    if (like(BRICK)) return SURFACE.brick;
+    if (like(ROCK) || like(ROCK_WARM)) return SURFACE.rockwork;
+    if (like(STEEL_GREEN) || like(CABLE)) return SURFACE.steel;
+    return SURFACE.plinth;
+}
+
+/** Posts along a segment every `spacing` m (and at its ends); timber ones with a weathering cap, steel ones a cap plate. */
+function posts(solid: Geo, a: Pt, b: Pt, spacing: number, height: number, size: number, colour: RGB, kind = surfaceOf(colour)) {
     const length = Math.hypot(b.x - a.x, b.z - a.z);
     const n = Math.max(1, Math.round(length / spacing));
-    for (let k = 0; k <= n; k++) {
-        const x = a.x + ((b.x - a.x) * k) / n;
-        const z = a.z + ((b.z - a.z) * k) / n;
-        solid.box({x, y: H(x, z), z, rot: Math.atan2(-(b.x - a.x), b.z - a.z)}, 0, -0.2, 0, size, height + 0.2, size, colour);
-    }
+    solid.as(kind, () => {
+        for (let k = 0; k <= n; k++) {
+            const x = a.x + ((b.x - a.x) * k) / n;
+            const z = a.z + ((b.z - a.z) * k) / n;
+            const f: Frame = {x, y: H(x, z), z, rot: Math.atan2(-(b.x - a.x), b.z - a.z)};
+            solid.box(f, 0, -0.2, 0, size, height + 0.2, size, colour);
+            // (Under the cap a hair, so the post's own top never fights it.)
+            if (kind === SURFACE.sawn) solid.pyramid(f, 0, height - 0.001, 0, size, size * 0.3, shade(colour, 1.08));
+            else if (kind === SURFACE.steel) solid.box(f, 0, height - 0.001, 0, size + 0.02, 0.012, size + 0.02, shade(colour, 0.9));
+        }
+    });
 }
 
 /** A horizontal member along a segment at a height (a rail, a cable, a coping). */
-function rail(solid: Geo, a: Pt, b: Pt, y: number, w: number, h: number, colour: RGB) {
+function rail(solid: Geo, a: Pt, b: Pt, y: number, w: number, h: number, colour: RGB, kind = surfaceOf(colour)) {
     const f = segFrame(a, b);
-    solid.box(f, 0, y, 0, w, h, f.length + w, colour);
+    solid.as(kind, () => solid.box(f, 0, y, 0, w, h, f.length + w, colour));
 }
 
-/** A wall along a segment (`thick` across, `height` up from below the ground), coping on top. */
-function wall(solid: Geo, a: Pt, b: Pt, height: number, thick: number, colour: RGB, coping = COPING) {
+/**
+ * A wall along a segment (`thick` across, `height` up from below the ground), coping on top: cast concrete unless told
+ * (`body`: dry stone, brick), its coping a cast concrete cap with a drip each side.
+ */
+function wall(solid: Geo, a: Pt, b: Pt, height: number, thick: number, colour: RGB, coping = COPING, body = surfaceOf(colour)) {
     const f = segFrame(a, b);
-    solid.box(f, 0, -0.3, 0, thick, height + 0.3, f.length + thick, colour);
-    solid.box(f, 0, height, 0, thick + 0.08, 0.08, f.length + thick + 0.08, coping);
+    solid.as(body, () => solid.box(f, 0, -0.3, 0, thick, height + 0.3, f.length + thick, colour));
+    solid.as(SURFACE.plinth, () => {
+        solid.box(f, 0, height, 0, thick + 0.08, 0.08, f.length + thick + 0.08, coping);
+        // A weathered top: the cap's crown a little raised (a shallow ridge sheds the rain).
+        solid.box(f, 0, height + 0.08, 0, thick * 0.55, 0.018, f.length + thick + 0.06, shade(coping, 1.03));
+    });
 }
 
-/** Rockwork: a wall of lumpy boulders along a segment. */
-function rockwork(solid: Geo, a: Pt, b: Pt, height: number, seed: number) {
+/**
+ * Rockwork: a wall of lumpy boulders along a segment. ZOO-GRAPHICS (`sculpted`): as a zoo's sculpted rock wall is, a
+ * core of rockwork (beds and joints, `surface-detail.ts`) with fewer, broader boulders set into it, low and high in
+ * turn, overlapping, so it reads as one outcrop, not a row of eggs. (The penguins' pool keeps the row: ZOO-PENGUINS's.)
+ */
+function rockwork(solid: Geo, a: Pt, b: Pt, height: number, seed: number, sculpted = false) {
     const f = segFrame(a, b);
-    solid.box(f, 0, -0.3, 0, 0.8, height * 0.6 + 0.3, f.length + 0.6, shade(ROCK, 0.8));
+    solid.as(SURFACE.rockwork, () => solid.box(f, 0, -0.3, 0, 0.8, height * (sculpted ? 0.72 : 0.6) + 0.3, f.length + 0.6, shade(ROCK, 0.8)));
     const r = rng(seed);
+    if (sculpted) {
+        for (let t = 0.4 + r() * 0.6; t < f.length; t += 1.5 + r() * 1.2) {
+            const p = at(f, (r() - 0.5) * 0.35, 0, -f.length / 2 + t);
+            const tall = r() < 0.45;
+            const sx = 0.55 + r() * 0.3;
+            const sz = 0.9 + r() * 0.7;
+            const sy = height * (tall ? 0.8 + r() * 0.25 : 0.45 + r() * 0.2);
+            const base = r() < 0.3 ? ROCK_WARM : ROCK;
+            const id = hashText(`${seed}:s${t.toFixed(1)}`);
+            // (Its long side, its own z, along the wall.)
+            solid.rock(p[0], p[1] - 0.2, p[2], sx, sy + 0.2, sz, f.rot + (r() - 0.5) * 0.5, shade(base, 0.6 + r() * 0.22), id, 1, false);
+        }
+        return;
+    }
     for (let t = 0.5; t < f.length; t += 0.9 + r() * 0.7) {
         const p = at(f, (r() - 0.5) * 0.3, 0, -f.length / 2 + t);
         // Weathered boulders, rounder at their tops, set into each other.
@@ -126,6 +172,8 @@ function glazing(parts: Parts, a: Pt, b: Pt, plinth: number, height: number, fra
     }
     posts(parts.solid, a, b, length / n, height, 0.1, frame);
     rail(parts.solid, a, b, height - 0.06, 0.12, 0.12, frame);
+    // The glazing shoe the panes stand in, on the plinth (ZOO-GRAPHICS).
+    rail(parts.solid, a, b, plinth, 0.09, 0.07, shade(frame, 0.85), SURFACE.steel);
     if (plinth > 0) wall(parts.solid, a, b, plinth, 0.4, STONE);
 }
 
@@ -152,9 +200,13 @@ function meshFence(parts: Parts, a: Pt, b: Pt, from: number, height: number, inw
 /** A plain sign board by the path: a coloured panel on two posts with a simple round pictogram, no lettering. */
 function sign(solid: Geo, p: Pt, rot: number, colour: RGB) {
     const f: Frame = {x: p.x, y: H(p.x, p.z), z: p.z, rot};
-    for (const lx of [-0.55, 0.55]) solid.box(f, lx, 0, 0, 0.08, 1.5, 0.08, shade(TIMBER, 0.8));
-    solid.box(f, 0, 0.9, 0.05, 1.3, 0.75, 0.05, colour);
-    solid.box(f, 0, 0.9, 0.05, 1.36, 0.06, 0.06, shade(colour, 0.6));
+    solid.as(SURFACE.sawn, () => {
+        for (const lx of [-0.55, 0.55]) solid.box(f, lx, 0, 0, 0.08, 1.5, 0.08, shade(TIMBER, 0.8));
+    });
+    solid.as(SURFACE.paint, () => {
+        solid.box(f, 0, 0.9, 0.05, 1.3, 0.75, 0.05, colour);
+        solid.box(f, 0, 0.9, 0.05, 1.36, 0.06, 0.06, shade(colour, 0.6));
+    });
     solid.cylinder({...f, rot: rot}, -0.3, 1.1, 0.085, 0.16, 0.16, 0.01, tone("#f2ecd8"), 10);
 }
 
@@ -191,7 +243,7 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
         case "bears_wolves":
             glazing(parts, front[0], front[1], 0.6, 2.6, STEEL_GREEN);
             for (const [a, b] of others) {
-                rockwork(parts.solid, a, b, 1.8, hashText(`${seed}:${a.x.toFixed(1)}`));
+                rockwork(parts.solid, a, b, 1.8, hashText(`${seed}:${a.x.toFixed(1)}`), true);
                 meshFence(parts, a, b, 1.6, 3.2, inwardOf(a, b), 0.8);
                 // Hot wires on stand-offs, a hand inside the mesh.
                 const i = inwardOf(a, b);
@@ -201,7 +253,7 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
             break;
         case "savanna_paddocks": {
             // The path side: a dry-stone wall, a low rail on it; elsewhere timber posts and tensioned cables.
-            wall(parts.solid, front[0], front[1], 1.1, 0.6, shade(STONE, 0.95));
+            wall(parts.solid, front[0], front[1], 1.1, 0.6, shade(STONE, 0.95), COPING, SURFACE.rubble);
             posts(parts.solid, front[0], front[1], 3, 1.6, 0.14, TIMBER);
             rail(parts.solid, front[0], front[1], 1.5, 0.1, 0.1, TIMBER);
             for (const [a, b] of others) {
@@ -282,11 +334,15 @@ export function strut(geo: Geo, a: V3, b: V3, size: number, colour: RGB) {
     ];
     const r0 = ring(a);
     const r1 = ring(b);
+    // (ZOO-GRAPHICS: timber's grain along the member, `kit.ts` woodTag.)
+    const wood = isWoodSurface(geo.surface) ? geo.surface : 0;
+    if (wood) geo.surface = woodTag(wood, ux, uy, uz);
     for (let i = 0; i < 4; i++) {
         const j = (i + 1) % 4;
         const k = i === 0 ? 1.06 : i === 2 ? 0.78 : 0.9;
         geo.quad(r0[i], r0[j], r1[j], r1[i], [colour[0] * k, colour[1] * k, colour[2] * k]);
     }
+    if (wood) geo.surface = wood;
 }
 
 /** The aviary's frame, its shape for the checks (`ark-zoo-aviary.test.ts`): wall height, the roof's rise, bay spacing. */
@@ -341,6 +397,11 @@ export function aviaryFrame(s: Box) {
  * low plinth round the foot, the keepers' netted double-door porch, the sign.
  */
 function aviary(parts: Parts, s: Box, seed: number, signPoint: Pt) {
+    // (ZOO-GRAPHICS: its frame painted steel, its kerb cast concrete.)
+    parts.solid.as(SURFACE.steel, () => aviaryParts(parts, s, seed, signPoint));
+}
+
+function aviaryParts(parts: Parts, s: Box, seed: number, signPoint: Pt) {
     const frame = aviaryFrame(s);
     const {ribs, walls} = frame;
     const n = AVIARY.segments;
@@ -357,7 +418,7 @@ function aviary(parts: Parts, s: Box, seed: number, signPoint: Pt) {
             strut(parts.solid, [ta[0], ta[1] - 0.06, ta[2]], [tb[0], tb[1] - 0.06, tb[2]], 0.13, STEEL_GREEN);
             strut(parts.solid, [a[0], a[1] + 2.4, a[2]], [g[0], g[1] + 2.4, g[2]], 0.07, STEEL_GREEN);
             // The plinth: a low concrete kerb the netting is clamped to.
-            strut(parts.solid, [a[0], a[1] + 0.05, a[2]], [g[0], g[1] + 0.05, g[2]], 0.22, COPING);
+            parts.solid.as(SURFACE.plinth, () => strut(parts.solid, [a[0], a[1] + 0.05, a[2]], [g[0], g[1] + 0.05, g[2]], 0.22, COPING));
             parts.net.tag = NET_FINE;
             parts.net.quad([a[0], a[1] - 0.1, a[2]], [g[0], g[1] - 0.1, g[2]], tb, ta, NETTING);
             parts.net.tag = 0;

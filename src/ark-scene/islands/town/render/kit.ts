@@ -27,13 +27,18 @@ export function tone(hex: string | Color, factor = 1): [number, number, number] 
 
 /**
  * A building surface's kind (lane GB), carried in the vertex colour itself so it costs no attribute: the colour is
- * rounded to 8 bits a channel and the kind (1-15) put in red's spare bits, with markers in green and blue
- * (`buildings.ts` SURFACE, decoded by its building shader). 0: a plain colour, untouched.
+ * rounded to 8 bits a channel and the kind put in the channels' spare bits (`buildings.ts` SURFACE, decoded by its
+ * building shader). 0: a plain colour, untouched.
+ *
+ * ZOO-GRAPHICS (2026-12-01): four families of 16 kinds (64 tags), the family in the markers green and blue carry:
+ * green's fraction 0.5 (families 0, 1) or 0.25 (2, 3), blue's 0.25 (0, 2) or 0.75 (1, 3); the slot in red's fraction
+ * as before. Family 0 is the buildings' kinds (1–15); family 1 sawn timber and family 3 round timber (bark) lying along a
+ * level axis, the slot its bearing in sixteenths of a half turn (`woodTag`); family 2 more kinds (`SURFACE`).
  */
 export function encodeColourTag(colour: [number, number, number], tag: number): [number, number, number] {
     if (!tag) return plainColour(colour);
-    const q = (v: number) => Math.min(Math.max(Math.round(v * 255), 0), 254);
-    return [(q(colour[0]) + (tag + 0.5) / 16) / 255, (q(colour[1]) + 0.5) / 255, (q(colour[2]) + 0.25) / 255];
+    toneOf(colour[0], colour[1], colour[2], tag);
+    return [TONE[0], TONE[1], TONE[2]];
 }
 
 /** The surface kind of a bush's leaves (`Geo.bush`): the building shader's leaf grain (`buildings.ts` SURFACE.leaf). */
@@ -42,24 +47,33 @@ export const LEAF_SURFACE = 11;
 /** How near a channel's fraction (× 255) must be to a marker to count (the building shader's own number). */
 export const COLOUR_TAG_TOLERANCE = 0.006;
 
+/** The tag families' markers: green's and blue's fractions (× 255) by family. */
+const FAMILY_GREEN = [0.5, 0.5, 0.25, 0.25];
+const FAMILY_BLUE = [0.25, 0.75, 0.25, 0.75];
+
 /**
- * A surface kind read back from a colour (the building shader's arithmetic): 0 unless all three agree (green's fraction
- * at 0.5, blue's at 0.25, red's on one of the 16 kinds' centres), each within `COLOUR_TAG_TOLERANCE`.
+ * A surface kind read back from a colour (the building shader's arithmetic): 0 unless all three agree (green's and
+ * blue's fractions on one family's markers, red's on one of the 16 slots' centres), each within `COLOUR_TAG_TOLERANCE`.
  */
 export function decodeColourTag(r: number, g: number, b: number, tolerance = COLOUR_TAG_TOLERANCE): number {
     const fr = r * 255 - Math.floor(r * 255);
     const fg = g * 255 - Math.floor(g * 255);
     const fb = b * 255 - Math.floor(b * 255);
-    if (Math.abs(fg - 0.5) >= tolerance || Math.abs(fb - 0.25) >= tolerance) return 0;
+    const greenHigh = Math.abs(fg - 0.5) < tolerance;
+    if (!greenHigh && Math.abs(fg - 0.25) >= tolerance) return 0;
+    const blueHigh = Math.abs(fb - 0.75) < tolerance;
+    if (!blueHigh && Math.abs(fb - 0.25) >= tolerance) return 0;
     const slot = fr * 16 - 0.5;
     if (Math.abs(slot - Math.round(slot)) * (1 / 16) >= tolerance) return 0;
-    return Math.round(slot);
+    const family = (greenHigh ? 0 : 2) + (blueHigh ? 1 : 0);
+    return family * 16 + Math.round(slot);
 }
 
 /**
  * A plain colour (no surface kind) kept clear of the markers: one that would read as tagged by chance has its blue
- * moved a quarter of a step (0.1 % of a channel: unseen). Every colour the kit writes goes through it, so lane GA's and
- * lane GC's plain colours on the shared solid material never pick up a building's surface.
+ * moved a quarter of a step (0.1 % of a channel: unseen; it lands on 0 or 0.5, never a marker). Every colour the kit
+ * writes goes through it, so lane GA's and lane GC's plain colours on the shared solid material never pick up a
+ * building's surface.
  */
 export function plainColour(colour: [number, number, number]): [number, number, number] {
     // (A wider net than the shader's, so a float's rounding on the way to the GPU never brings one back.)
@@ -75,14 +89,38 @@ const TONE = new Float64Array(3);
 const toneByte = (v: number) => Math.min(Math.max(Math.round(v * 255), 0), 254);
 function toneOf(r: number, g: number, b: number, tag: number): void {
     if (tag) {
-        TONE[0] = (toneByte(r) + (tag + 0.5) / 16) / 255;
-        TONE[1] = (toneByte(g) + 0.5) / 255;
-        TONE[2] = (toneByte(b) + 0.25) / 255;
+        const family = (tag >> 4) & 3;
+        TONE[0] = (toneByte(r) + ((tag & 15) + 0.5) / 16) / 255;
+        TONE[1] = (toneByte(g) + FAMILY_GREEN[family]) / 255;
+        TONE[2] = (toneByte(b) + FAMILY_BLUE[family]) / 255;
     } else {
         TONE[0] = r;
         TONE[1] = g;
         TONE[2] = decodeColourTag(r, g, b, COLOUR_TAG_TOLERANCE * 2) ? b + (b < 0.5 ? 0.25 : -0.25) / 255 : b;
     }
+}
+
+/** Timber's kinds (ZOO-GRAPHICS): sawn (posts, rails, boards) and round with its bark (poles, logs). Grain upright. */
+export const SAWN_SURFACE = 12;
+export const BARK_SURFACE = 15;
+
+/**
+ * The tag for timber along an axis (dx, dy, dz): an upright member keeps `SAWN_SURFACE`/`BARK_SURFACE` (grain up); one
+ * lying nearer level than upright is family 1 (sawn) or 3 (bark), its bearing in the slot (sixteenths of a half turn
+ * from +x toward +z). The building shader lays the grain along that axis on every face and draws end grain where the
+ * axis meets a face square on.
+ */
+export function woodTag(surface: number, dx: number, dy: number, dz: number): number {
+    if (Math.abs(dy) >= Math.hypot(dx, dz)) return surface;
+    let a = Math.atan2(dz, dx);
+    if (a < 0) a += Math.PI;
+    const slot = Math.round((a / Math.PI) * 16) % 16;
+    return (surface === BARK_SURFACE ? 48 : 16) + slot;
+}
+
+/** Whether a surface is one of the timber kinds `woodTag` turns along a member's axis. */
+export function isWoodSurface(surface: number): boolean {
+    return surface === SAWN_SURFACE || surface === BARK_SURFACE;
 }
 
 export class Geo {
@@ -170,12 +208,19 @@ export class Geo {
         const c = [at(f, -hw, 0, -hd), at(f, hw, 0, -hd), at(f, hw, 0, hd), at(f, -hw, 0, hd)];
         const t = [at(f, -hw, h, -hd), at(f, hw, h, -hd), at(f, hw, h, hd), at(f, -hw, h, hd)];
         const side = (k: number) => [colour[0] * k, colour[1] * k, colour[2] * k] as [number, number, number];
+        // (ZOO-GRAPHICS: timber's grain along the box's longest side, `woodTag`.)
+        const wood = isWoodSurface(this.surface) ? this.surface : 0;
+        if (wood) {
+            const r = f.rot;
+            this.surface = h >= w && h >= d ? wood : w >= d ? woodTag(wood, Math.cos(r), 0, Math.sin(r)) : woodTag(wood, -Math.sin(r), 0, Math.cos(r));
+        }
         this.quad(c[3], c[2], t[2], t[3], side(1));
         this.quad(c[1], c[0], t[0], t[1], side(0.86));
         this.quad(c[2], c[1], t[1], t[2], side(0.93));
         this.quad(c[0], c[3], t[3], t[0], side(0.9));
         this.quad(t[3], t[2], t[1], t[0], options.top ?? side(1.06));
         if (options.bottom) this.quad(c[0], c[1], c[2], c[3], side(0.7));
+        if (wood) this.surface = wood;
     }
 
     /** A gable roof over a w × d footprint at height y (ridge along local x), with overhang and pitch (m of rise). */
