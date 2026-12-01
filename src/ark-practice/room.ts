@@ -220,6 +220,36 @@ function indoorTerrain(base: Terrain, house: Collider, floor: number, tank: {x: 
     });
 }
 
+/**
+ * The solid thing it is drawn standing on (a rock's, a log's, a shed's top: its footprint under it, its top within 0.4 m of
+ * its feet), or null. The owner, 2026-12-01: an African clawed frog on top of a giant rock could not move (the rock was a
+ * wall from the ground up, and every cell in its footprint blocked).
+ */
+function standingOn(set: ColliderSet, x: number, z: number, y: number): Collider | null {
+    let best: Collider | null = null;
+    for (const c of set.near(x, z, 0.01)) {
+        if (c.soft || !STAND_ON.has(c.kind) || colliderDistance(c, x, z) >= 0 || Math.abs(c.y1 - y) > 0.4) continue;
+        if (!best || c.y1 > best.y1) best = c;
+    }
+    return best;
+}
+const STAND_ON: ReadonlySet<ColliderKind> = new Set<ColliderKind>(["rock", "log", "building", "hay", "cliff", "trunk"]);
+
+/** On its top: over its footprint the ground is its top (flat at `top`), walkable; off it, the ground below. */
+function topTerrain(base: Terrain, under: Collider, top: number): Terrain {
+    const on = (x: number, z: number) => colliderDistance(under, x, z) < 0;
+    return Object.assign(Object.create(base) as Terrain, {
+        height(x: number, z: number): number {
+            return on(x, z) ? top : base.height(x, z);
+        },
+        cell(x: number, z: number): TerrainCell | null {
+            const cell = base.cell(x, z);
+            if (!cell || !on(x, z)) return cell;
+            return {...cell, height: top, surface: top, depth: 0, water: 0, flags: (cell.flags & ~(CELL.BLOCKED | CELL.ROOF | CELL.WATER)) | CELL.WALK, climbTop: 0};
+        }
+    });
+}
+
 export class PracticeRoom {
     readonly a: Abilities;
     /** The terrain it moves over (the island's, with its perch when it started on one). */
@@ -231,6 +261,10 @@ export class PracticeRoom {
     /** On a wall's face or a roof (a clinger), or null. */
     private cling: Cling | null = null;
     private readonly clinger: boolean;
+    /** The solid thing it started on top of (`standingOn`), and the colliders without it, for while it is still up there. */
+    private readonly top: {under: Collider; without: ColliderSet} | null = null;
+    /** Falling off an edge: its speed down (m/s), 0 on the ground. */
+    private fallV = 0;
     /** On its host or in a jump (a rider, a hopper: `ride.ts`), or null. */
     private ride: Ride | null = null;
     /** It moves by jumps (a flea: `riders.ts` HOPPERS): Space is its jump. */
@@ -278,7 +312,9 @@ export class PracticeRoom {
         const r = Math.max(0.02, Math.min(bodyRadius(o.animal.slug, this.a.D), 1.5));
         this.cling = !container && this.clinger && !this.ride && o.colliders && drawnY !== undefined && !aloft ? clingAt({colliders: o.colliders, ground: (x, z) => o.terrain.height(x, z), topAt: o.climbTop ?? null}, o.start.x, drawnY, o.start.z, r, o.start.yaw) : null;
         // (On a leaf, a stem or a wall: holding on where it is, not dropped to the ground under it.)
-        const perched = !container && !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
+        const under = !container && !this.cling && !aloft && !this.ride && o.colliders && drawnY !== undefined && drawnY - ground > 0.15 ? standingOn(o.colliders, o.start.x, o.start.z, drawnY) : null;
+        if (under && o.colliders) this.top = {under, without: new ColliderSet(o.colliders.list.filter((c) => c !== under) as Collider[], `${o.colliders.version}:on:${under.id}`, [...o.colliders.gates])};
+        const perched = !under && !container && !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
         // Indoors it walks the floor it is drawn on (a room's, a shelf's or a terrarium's): within its house's walls, and
         // drawn above the room's floor (a tank on a table), within a tank's reach of where it is.
         const floorY = drawnY ?? ground;
@@ -286,8 +322,8 @@ export class PracticeRoom {
         const baseTerrain = container ? indoorTerrain(o.terrain, container, floorY, raised ? {x: o.start.x, z: o.start.z, reach: Math.max(0.35, this.a.D * 2.5)} : null) : o.terrain;
         const solidWalk = o.colliders ? drawnSolidTerrain(baseTerrain, o.colliders) : baseTerrain;
         const walk = o.waterSurface ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
-        this.terrain = perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : walk;
-        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling) && drawnY !== undefined ? {mode: "climb" as const, y: drawnY} : container ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), floorY) : practiceStart(this.a, cell, ground);
+        this.terrain = perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : under && drawnY !== undefined ? topTerrain(walk, under, drawnY) : walk;
+        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling) && drawnY !== undefined ? {mode: "climb" as const, y: drawnY} : under && drawnY !== undefined ? {mode: "ground" as const, y: drawnY} : container ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), floorY) : practiceStart(this.a, cell, ground);
         if (!at) throw new Error("practice: not where this kind can be (a fish out of the water)");
         this.mover = startMover({x: o.start.x, y: at.y, z: o.start.z, yaw: o.start.yaw, mode: at.mode}, this.ctx());
         this.motion = newMotion(this.mover, o.now);
@@ -334,6 +370,14 @@ export class PracticeRoom {
         let next = stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
         next = this.solid(this.mover, next);
         if (!behaviour) next = this.unstick(this.mover, next, input, step);
+        // Off an edge (a rock's top, a ledge: more than a slope's 25 cm in a frame), it falls under gravity, never appearing
+        // on the ground below in one frame; down a slope it walks as before.
+        if (next.mode === "ground" && this.mover.mode === "ground" && (this.fallV > 0 || this.mover.y - next.y > 0.25)) {
+            this.fallV = Math.min(this.fallV + 9.81 * step, 30);
+            const y = Math.max(next.y, this.mover.y - this.fallV * step);
+            if (y <= next.y + 1e-3) this.fallV = 0;
+            next = {...next, y};
+        }
         // The wire's check, ten times a second: a refused pose goes back to the last accepted one (a CORRECTION).
         if (now - this.lastCheck >= POSE_PERIOD_MS) {
             this.lastCheck = now;
@@ -658,7 +702,9 @@ export class PracticeRoom {
      * (a trunk, a wall, a leaf): the core's own. Starting inside one (drawn there before steering): it may walk out.
      */
     private solid(from: MoverState, next: MoverState): MoverState {
-        const set = this.o.colliders;
+        // (Still up on what it started on: that one is its floor, not a wall; once down off it, solid again: `standingOn`.)
+        const up = this.top && from.y > this.o.terrain.height(from.x, from.z) + 0.15 && colliderDistance(this.top.under, from.x, from.z) < 0.5;
+        const set = up ? this.top!.without : this.o.colliders;
         const air = next.mode === "air";
         if (!set || (next.mode !== "ground" && next.mode !== "wade" && !air)) return next;
         if (next.x === from.x && next.z === from.z && next.yaw === from.yaw) return next;

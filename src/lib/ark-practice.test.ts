@@ -437,3 +437,30 @@ test("practice: a steered dog cannot walk through a car standing in its way (own
     for (let i = 0; i < 360; i++) f = r.step({...NO_INPUT, dirZ: 1, amount: 1}, 1 / 60, (i + 1) * (1000 / 60));
     assert.ok(f!.z < -26 - 2.3, `stopped at the car's back (z ${f!.z.toFixed(2)})`);
 });
+
+test("practice: a frog drawn on top of a big rock walks over its top and off its edge, and the rock is solid again from the ground (owner 2026-12-01)", () => {
+    const ground = new GridTerrain().height(-8, -30);
+    const rock = {shape: "box" as const, kind: "rock" as const, id: "rock:big", cx: -8, cz: -30, cos: 1, sin: 0, hx0: -2, hx1: 2, hz0: -2, hz1: 2, y0: ground - 0.2, y1: ground + 2.5, reach: 2.9, gap: 0};
+    const r = new PracticeRoom({animal: {id: "f", slug: "african-clawed-frog", zone: "wetland", area: null}, start: {x: -8, z: -30, yaw: 0, y: ground + 2.5}, terrain: new GridTerrain(), now: 0, colliders: new ColliderSet([rock], "rock")});
+    let f: PracticeFrame | null = null;
+    let t = 0;
+    const go = (dirZ: number, n: number) => {
+        for (let i = 0; i < n; i++) f = r.step({...NO_INPUT, dirZ, amount: 1}, 1 / 60, (t += 1000 / 60));
+        return f!;
+    };
+    const first = go(1, 120);
+    assert.ok(first.z > -30 + 0.1, `it moves on the rock's top (z ${first.z.toFixed(2)})`);
+    assert.ok(first.y > ground + 2, `still up on it (y ${first.y.toFixed(2)})`);
+    let ys: number[] = [];
+    for (let i = 0; i < 60 * 40; i++) {
+        go(1, 1);
+        ys.push(f!.y);
+    }
+    const off = f!;
+    const drop = Math.max(...ys.slice(1).map((y, i) => ys[i] - y));
+    assert.ok(drop < 0.5, `it falls off the edge, not in one frame (most in a frame ${drop.toFixed(2)} m)`);
+    assert.ok(off.z > -30 + 2, `it walks off the edge (z ${off.z.toFixed(2)})`);
+    assert.ok(off.y < ground + 0.3, `down on the ground (y ${off.y.toFixed(2)})`);
+    const back = go(-1, 60 * 20);
+    assert.ok(back.z > -30 + 2 - 0.01, `from the ground the rock is solid (z ${back.z.toFixed(2)})`);
+});
