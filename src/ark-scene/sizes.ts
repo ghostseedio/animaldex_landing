@@ -50,8 +50,15 @@ export function screenWeight(length: number, distance: number): number {
 export const NEAR_BY_SIZE_PIXELS = 220;
 
 /** Whether an animal is large enough on screen for its near model, whatever its distance (true scale: a 25 m whale at 80 m). */
-export function nearBySize(length: number, distance: number, viewportHeight: number, fovDegrees: number): boolean {
-    return screenPixels(length, distance, viewportHeight, fovDegrees) >= NEAR_BY_SIZE_PIXELS;
+/**
+ * LOCATION (round 2, the owner: "no glitching"): one drawn near by its size keeps its near model until it is this share of
+ * that size on screen: a barnacle goose or a penguin bobbing at the size's edge, the camera still, swapped between its
+ * near and its far model every frame or two.
+ */
+export const NEAR_BY_SIZE_KEEP = 0.8;
+
+export function nearBySize(length: number, distance: number, viewportHeight: number, fovDegrees: number, held = false): boolean {
+    return screenPixels(length, distance, viewportHeight, fovDegrees) >= NEAR_BY_SIZE_PIXELS * (held ? NEAR_BY_SIZE_KEEP : 1);
 }
 
 /** Whether an animal past the model cap is shown by its marker (too small on screen for an icon to mean anything) rather than its icon. */
