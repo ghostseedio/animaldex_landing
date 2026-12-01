@@ -511,6 +511,27 @@ export const TEMPLATES: Record<string, Template> = Object.fromEntries(
             ],
             loop: 0
         }),
+        // (The owner, 2026-12-01: an olive-backed sunbird "flicking from flower to flower" stood probing bare grass in a cloud of
+        // mud puffs: the stored text's "probes" (flowers, with its bill) gave it the waders' probe_feed. A nectar feeder's
+        // forage is at the flowers: to one, hovering or clinging at it, a short hop to the next, and back.)
+        T({
+            id: "nectar_visit",
+            label: "flits from flower to flower, sipping nectar",
+            kind: "stay",
+            goal: "flower",
+            replaces: ["forage", "graze", "wander"],
+            doing: "forage",
+            hours: "day",
+            steps: [
+                {b: "fly", to: "anchor"},
+                {b: "hover", s: [1.2, 2.6]},
+                {b: "fly", to: "here", r: 1.2},
+                {b: "hover", s: [0.8, 2]},
+                {b: "fly", to: "anchor"},
+                {b: "hover", s: [1, 2.2]}
+            ],
+            loop: 0
+        }),
         T({
             id: "probe_feed",
             label: "probes mud and soil with its bill",
