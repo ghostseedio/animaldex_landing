@@ -24,6 +24,7 @@
 
 import {fbm, smoothstep} from "@/ark-scene/world";
 import {wildHeight as exactHeight} from "@/ark-scene/islands/wild/ground";
+import {RIVER_UPPER} from "@/ark-scene/islands/wild/fields";
 import {WILD_HALF, WILD_SEGMENT} from "@/ark-scene/islands/wild/frame";
 import {OUTLET, PLUNGE_POOL, PLUNGE_SPILL, VOLCANO_SHIFT_V3} from "@/ark-scene/islands/wild/crater";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
@@ -125,9 +126,18 @@ export function shoulderAt(u: number): number {
     return FALLS_LIP + 0.25 + 4.6 * smoothstep(CURTAIN_TOP * 0.5 + 0.2, CURTAIN_TOP * 0.5 + 3.4, Math.abs(u)) * (u < 0 ? 1.1 : 0.62) + 2.6 * (fbm(x * 0.17, 7.3) - 0.5) * smoothstep(CURTAIN_TOP * 0.5, CURTAIN_TOP * 0.5 + 2, Math.abs(u));
 }
 
+/**
+ * Where a column's profile starts (z), searching north: the flat in front of the cliff. On v3 (WORLD-ART) the pool is
+ * three times v2's and that flat is inside it, so the skin, the colliders and the slope's search start just in front of
+ * the column's own face instead (from the flat, the skin stretched out over the pool as a grey sheet).
+ */
+function scanStart(x: number): number {
+    return wildV3() ? Math.min(FZ - 78, faceLine(x - FALLS_X) + 2.5) : FZ - 78;
+}
+
 /** Where the slope reaches height `y` in the column at x, searching north from the flat (z), or null above its crest. */
 export function slopeZ(x: number, y: number): number | null {
-    let z = FZ - 78;
+    let z = scanStart(x);
     if (wildHeight(x, z) >= y) return z;
     for (; z > FZ - 116; z -= 0.5) {
         if (wildHeight(x, z - 0.5) >= y) {
@@ -147,7 +157,7 @@ export function slopeZ(x: number, y: number): number | null {
 /** The column's highest ground on the face (m), between the flat and the crest. */
 function crestOf(x: number): number {
     let top = -Infinity;
-    for (let z = FZ - 78; z > FZ - 116; z -= 0.5) top = Math.max(top, wildHeight(x, z));
+    for (let z = scanStart(x); z > FZ - 116; z -= 0.5) top = Math.max(top, wildHeight(x, z));
     return top;
 }
 
@@ -207,8 +217,9 @@ export function cliffSkin(step = 0.5, rowStep = 0.45): CliffSkin {
         const line = faceLine(u);
         // The column's ground every 0.25 m north from the flat, and its running highest (the slope met going up).
         const STEP = 0.25;
+        const z0 = scanStart(x);
         const heights: number[] = [];
-        for (let z = FZ - 78; z > FZ - 116; z -= STEP) heights.push(Math.max(wildHeight(x, z), heights.length ? heights[heights.length - 1] : -Infinity));
+        for (let z = z0; z > FZ - 116; z -= STEP) heights.push(Math.max(wildHeight(x, z), heights.length ? heights[heights.length - 1] : -Infinity));
         const crest = heights[heights.length - 1] - 0.3;
         // (Its brow a little under the slope's crest behind it, so its top always rounds back onto the slope.)
         const shoulder = Math.min(shoulderAt(u), crest - 2.5);
@@ -219,14 +230,14 @@ export function cliffSkin(step = 0.5, rowStep = 0.45): CliffSkin {
             while (at < heights.length - 1 && heights[at + 1] < y) at++;
             const h0 = heights[at];
             const h1 = heights[Math.min(at + 1, heights.length - 1)];
-            const s = h0 >= y ? FZ - 78 - at * STEP : FZ - 78 - (at + clamp01((y - h0) / Math.max(h1 - h0, 1e-6))) * STEP;
+            const s = h0 >= y ? z0 - at * STEP : z0 - (at + clamp01((y - h0) / Math.max(h1 - h0, 1e-6))) * STEP;
             // The face's plane recedes over its top (a rounded shoulder back to the slope).
             // (It leans back as it rises, a tenth of a metre a metre, so its top is a narrow brow, not a table.)
             const plane = line - LEAN * Math.max(y - POOL.level, 0) - Math.max(y - shoulder, 0) * 5.5 - Math.max(y - shoulder + 0.8, 0) ** 2 * 0.6;
             raw.push([s + taper * Math.max(plane - s, 0), y]);
         }
         // (A column whose foot is over its crest: a point, sunk.)
-        while (raw.length < 2) raw.push([FZ - 78, foot - 1 + raw.length * 0.1]);
+        while (raw.length < 2) raw.push([z0, foot - 1 + raw.length * 0.1]);
         // Resampled by length along the profile.
         const length: number[] = [0];
         for (let i = 1; i < raw.length; i++) length.push(length[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
@@ -379,7 +390,7 @@ export function rimStones(): Array<{x: number; z: number; y: number; r: number; 
             // The cliff's apron holds the north side.
             if (z < POOL.z - POOL.rz * 0.55) continue;
             // The spill's gap.
-            if (Math.hypot(x - OUTFLOW[0].x, z - OUTFLOW[0].z) < 0.8) continue;
+            if (Math.hypot(x - OUTFLOW[0].x, z - OUTFLOW[0].z) < (wildV3() ? PLUNGE_SPILL.w + 1.2 : 0.8)) continue;
             const ground = wildHeight(x, z);
             const low = Math.max(POOL.level - ground, 0);
             const r = size * (0.45 + 0.4 * hash1(seed + 7)) + (ring === 0 ? low * 0.9 : 0);
@@ -402,6 +413,7 @@ export function rimStones(): Array<{x: number; z: number; y: number; r: number; 
 
 /** The spill from the pool to the spring: points down the ground, a hand over it, and its width. */
 export function outflowPath(): Array<{x: number; y: number; z: number; width: number}> {
+    if (wildV3()) return rapidV3();
     const out: Array<{x: number; y: number; z: number; width: number}> = [];
     for (let i = 0; i < OUTFLOW.length - 1; i++) {
         const a = OUTFLOW[i];
@@ -418,6 +430,39 @@ export function outflowPath(): Array<{x: number; y: number; z: number; width: nu
     out.push({x: last.x, z: last.z, y: wildHeight(last.x, last.z) + 0.07, width: 1.5});
     // Its first point at the pool's own level (the water leaves the pool flat, then falls), and never climbing after.
     out[0].y = POOL.level;
+    for (let i = 1; i < out.length; i++) out[i].y = Math.min(out[i].y, out[i - 1].y);
+    return out;
+}
+
+/**
+ * WORLD-ART (v3): the pool's spill is the river itself, as wide as the stream that came over the lip at the breach (the
+ * river's first point is on the pool's rim, `fields.ts` UPPER_COURSE_V3). Its first reach falls 5 m in a few metres off
+ * the pool's bank and on down the steep valley head: white water over the river's own, the whole river's width, from
+ * the pool's level to where the river steadies (its fall under 0.15 m a metre).
+ */
+function rapidV3(): Array<{x: number; y: number; z: number; width: number}> {
+    const out: Array<{x: number; y: number; z: number; width: number}> = [];
+    const first = RIVER_UPPER[0];
+    // (From a metre inside the pool, over the notch, onto the river.)
+    const into = {x: PLUNGE_SPILL.x, z: PLUNGE_SPILL.z - 1.2, level: POOL.level, width: first.width};
+    const reach = [into, ...RIVER_UPPER];
+    for (let i = 0; i < reach.length - 1; i++) {
+        const a = reach[i];
+        const b = reach[i + 1];
+        const run = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        if (i > 1 && (a.level - b.level) / run < 0.15) break;
+        const steps = Math.max(2, Math.round(run / 0.8));
+        for (let k = 0; k < steps; k++) {
+            const t = k / steps;
+            const x = a.x + (b.x - a.x) * t;
+            const z = a.z + (b.z - a.z) * t;
+            // (Over its water and never under its bed: the white water rides the river where the ground is drawn.)
+            // (Its first drop off the pool's rim is a rounded glassy tongue: eased over its top and into the run below.)
+            const level = a.level + (b.level - a.level) * (i === 1 ? t * t * (3 - 2 * t) : t);
+            out.push({x, z, y: Math.max(level, wildHeight(x, z)) + 0.06, width: 2 * (a.width + (b.width - a.width) * t) * 0.92});
+        }
+    }
+    out[0].y = POOL.level + 0.02;
     for (let i = 1; i < out.length; i++) out[i].y = Math.min(out[i].y, out[i - 1].y);
     return out;
 }
@@ -493,7 +538,7 @@ export function basaltDressing(): BasaltPiece[] {
         for (const reach of [2.2, 1.4, 3.2]) {
             const x = POOL.x + Math.cos(a) * (POOL.rx + reach + 0.8 * hash1(k + 580));
             const z = POOL.z + Math.sin(a) * (POOL.rz + reach + 0.8 * hash1(k + 590));
-            if (inPool(x, z, 0.9) || Math.hypot(x - OUTFLOW[0].x, z - OUTFLOW[0].z) < 2.5) continue;
+            if (inPool(x, z, 0.9) || Math.hypot(x - OUTFLOW[0].x, z - OUTFLOW[0].z) < PLUNGE_SPILL.w + 2.5) continue;
             if (spread(x, z, 1.1 * scale) > 1.2) continue;
             out.push({asset: "basalt-boulder-a", x, y: lowAround(x, z, 1.1 * scale) - 0.2, z, yaw: hash1(k + 600) * 6.28, scale});
             break;
@@ -549,11 +594,13 @@ const V3_FALLS: typeof V2_FALLS = {
     FALLS_X: V2_FALLS.FALLS_X + VOLCANO_SHIFT_V3.x,
     FACE_Z: V2_FALLS.FACE_Z + VOLCANO_SHIFT_V3.z,
     OUTFLOW: V2_FALLS.OUTFLOW.map((p) => ({x: p.x + VOLCANO_SHIFT_V3.x, z: p.z + VOLCANO_SHIFT_V3.z})),
-    BOX: {x0: V2_FALLS.BOX.x0 + VOLCANO_SHIFT_V3.x, x1: V2_FALLS.BOX.x1 + VOLCANO_SHIFT_V3.x, z0: V2_FALLS.BOX.z0 + VOLCANO_SHIFT_V3.z, z1: V2_FALLS.BOX.z1 + VOLCANO_SHIFT_V3.z}
+    BOX: {x0: V2_FALLS.BOX.x0 + VOLCANO_SHIFT_V3.x, x1: V2_FALLS.BOX.x1 + VOLCANO_SHIFT_V3.x, z0: V2_FALLS.BOX.z0 + VOLCANO_SHIFT_V3.z, z1: V2_FALLS.BOX.z1 + VOLCANO_SHIFT_V3.z + 8}
 };
 onWildLayout((layout) => {
     const v3 = layout === "v3";
     ({FALLS_X, FACE_Z, OUTFLOW, BOX} = v3 ? V3_FALLS : V2_FALLS);
+    // (v3's pool is its own, not v2's moved: its spill is the river's head, `crater.ts`.)
+    if (v3) OUTFLOW = [PLUNGE_SPILL, RIVER_UPPER[0]];
     FZ = v3 ? VOLCANO_SHIFT_V3.z : 0;
     POOL = PLUNGE_POOL;
     drawn = null;
