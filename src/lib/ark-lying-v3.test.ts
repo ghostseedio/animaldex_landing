@@ -7,7 +7,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {OWN_LYING_V3, QUADRUPED_LYING_HELD, lyingV3Rig, ownLyingRig, rigClip, type RigManifest} from "@/ark-scene/rig-clips";
-import {sleepStyle, sleepsOnFeet} from "@/ark-scene/sleep";
+import {sleepPostureClips, sleepStyle, sleepsOnFeet} from "@/ark-scene/sleep";
+import {baseStep, clipBase} from "@/ark-scene/rig-player";
 
 const clip = {frames: 8, seconds: 3.1, loop: true, pass: true};
 function manifest(slug: string, code: string): RigManifest {
@@ -17,7 +18,7 @@ function manifest(slug: string, code: string): RigManifest {
 }
 
 test("a re-made lying v3 rig of an allowed species plays its own lying clips", () => {
-    assert.ok(OWN_LYING_V3.has("capybara"));
+    assert.ok(OWN_LYING_V3.has("capybara") && OWN_LYING_V3.has("red-kangaroo"));
     assert.ok(lyingV3Rig("lying1+v6", "capybara"));
     assert.ok(ownLyingRig("lying1+v6", "capybara"));
     for (const name of ["lie_down", "lie", "sleep", "get_up", "get_up_fast"]) assert.ok(rigClip(manifest("capybara", "lying1+v6"), "capybara", name), name);
@@ -39,4 +40,17 @@ test("a capybara sleeps on its belly, huddled with its group, and lies when its 
     const base = {slept: true, rigged: true, water: false, lying: true, flat: false, legsUnder: true};
     assert.equal(sleepsOnFeet({...base, sleepClipped: true, clipShare: 1}), false);
     assert.equal(sleepsOnFeet({...base, sleepClipped: false, clipShare: 0}), true);
+});
+
+test("a red kangaroo lies on its side most nights and dozes sitting on some: its own clips for both", () => {
+    const style = sleepStyle("red-kangaroo");
+    assert.equal(style.posture, "side");
+    assert.deepEqual(style.alts, ["sit"]);
+    assert.deepEqual(sleepPostureClips("side"), ["sleep_side", "sleep"]);
+    assert.deepEqual(sleepPostureClips("sit"), ["sleep"]);
+    for (const name of ["lie_down", "lie", "sleep_side", "sleep", "get_up"]) assert.ok(rigClip(manifest("red-kangaroo", "lying1+v6"), "red-kangaroo", name), name);
+    // its side sleep is on the lying base, so the way down is lie_down alone; its sitting doze is on its standing base
+    assert.equal(clipBase({base: "lying"}), "lying");
+    assert.deepEqual(baseStep("stand", "lying", (n) => n === "lie_down"), {clip: "lie_down", ends: "lying"});
+    assert.equal(baseStep("stand", "stand", () => true), null);
 });
