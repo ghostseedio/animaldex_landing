@@ -601,3 +601,27 @@ test("LOCATION: the seeker's canonical start is the beginning of a finished look
     }
 });
 
+test("LOCATION: a seeker taken up far from its loop's pose walks there from where it was drawn (the farm's donkey was put 8.7 m on)", () => {
+    type E = {act: ActPose | null};
+    const e: E = {act: null};
+    let found = false;
+    const T0 = 1_780_000_000;
+    // (A long body: its loop reaches 3 lengths out, so its loop's pose can be 20 m from its day's place.)
+    const layer = new LiveSeeking<E>({find: () => (found ? e : null), drawn: () => ({x: 5, z: 5, yaw: 0}), scheduleAt: () => ({x: 5, z: 5, yaw: 0, doing: "wander", aloft: false}), ground: flat, walk: () => 1, length: () => 3.5, setAct: (x, pose) => (x.act = pose), busy: () => false});
+    layer.set(["donkey"], T0 - 500);
+    let most = 0;
+    let last: {x: number; z: number} | null = null;
+    let farthest = 0;
+    for (let t = T0; t < T0 + 40; t += 1 / 60) {
+        found = t > T0 + 3;
+        layer.step(t);
+        if (!e.act) continue;
+        if (!last) assert.deepEqual([e.act.x, e.act.z], [5, 5], "first drawn where it was");
+        else most = Math.max(most, Math.hypot(e.act.x - last.x, e.act.z - last.z));
+        last = {x: e.act.x, z: e.act.z};
+        farthest = Math.max(farthest, Math.hypot(e.act.x - 5, e.act.z - 5));
+    }
+    assert.ok(farthest > 8, `out on its loop (${farthest.toFixed(1)} m)`);
+    // (Its own walker at a brisk walk; blending onto the shared walker over a second adds a little: never a jump.)
+    assert.ok(most <= (2 * seekWalkMost(1)) / 60, `walked, never put there (${most.toFixed(3)} m a frame)`);
+});

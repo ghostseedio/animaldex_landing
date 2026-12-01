@@ -166,13 +166,17 @@ export function seekWalkMost(pace: number): number {
  * as it comes to face it (never sideways or backwards), quickly but never faster than `most` (m/s); arrived, it shuffles
  * and takes the pose's own heading (its look about). It walks or stands by its own speed. `want` is returned changed.
  */
-export function seekWalk(w: SeekWalker | null, want: ActPose, epoch: number, length: number, most: number): {walker: SeekWalker; pose: ActPose} {
-    const dt = w ? epoch - w.at : 0;
-    if (!w || !(dt > 0) || dt > 1 || Math.hypot(want.x - w.x, want.z - w.z) > Math.max(WALK_SNAP, length * 4)) {
+export function seekWalk(w: SeekWalker | null, want: ActPose, epoch: number, length: number, most: number, snap = true): {walker: SeekWalker; pose: ActPose} {
+    const gapNow = w ? epoch - w.at : 0;
+    if (!w || (snap && (!(gapNow > 0) || gapNow > 1 || Math.hypot(want.x - w.x, want.z - w.z) > Math.max(WALK_SNAP, length * 4)))) {
         const yaw = wrapAngle(want.yaw);
         const walker = {x: want.x, z: want.z, yaw, vx: 0, vz: 0, gx: want.x, gz: want.z, at: epoch};
         return {walker, pose: Object.assign(want, {yaw, state: "scan", speed: 0})};
     }
+    // (LOCATION: `snap` false, never put anywhere once it has started: however far its goal, it walks there; a long gap in
+    // the frames is stepped as a quarter of a second. Taken up 8.7 m from its loop's pose, the farm's donkey was put there.)
+    if (!(gapNow > 0)) return {walker: w, pose: Object.assign(want, {x: w.x, z: w.z, yaw: w.yaw, state: "scan", speed: 0})};
+    const dt = snap ? gapNow : Math.min(gapNow, 0.25);
     const kg = 1 - Math.exp(-dt / GOAL_EASE);
     const gx = w.gx + (want.x - w.gx) * kg;
     const gz = w.gz + (want.z - w.gz) * kg;
@@ -311,7 +315,7 @@ export class LiveSeeking<E> {
         const want = this.gridWant(entry, id, t);
         this.spent++;
         if (!want) return w ? {...w, vx: 0, vz: 0, at: t} : {x: 0, z: 0, yaw: 0, vx: 0, vz: 0, gx: 0, gz: 0, at: t};
-        return seekWalk(w ? {...w, at: t - SEEK_GRID} : null, want, t, h.length(entry), seekWalkMost(h.walk(entry))).walker;
+        return seekWalk(w ? {...w, at: t - SEEK_GRID} : null, want, t, h.length(entry), seekWalkMost(h.walk(entry)), false).walker;
     }
 
     /**
@@ -364,7 +368,7 @@ export class LiveSeeking<E> {
         if (join) {
             const want: ActPose = {x: at.x + (w.x - at.x) * k, z: at.z + (w.z - at.z) * k, base: 0, yaw: wrapAngle(at.yaw + wrapAngle(w.yaw - at.yaw) * k), pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "scan", speed: 0, roam: true};
             const dt = epoch - join.w.at;
-            const walked = dt > 0 ? seekWalk(join.w, want, epoch, h.length(entry), seekWalkMost(h.walk(entry))).walker : join.w;
+            const walked = dt > 0 ? seekWalk(join.w, want, epoch, h.length(entry), seekWalkMost(h.walk(entry)), false).walker : join.w;
             join = {w: walked, m: join.m};
             // (Eased in and near the shared walker: onto it, over `JOIN_BLEND` s; then it is the shared walker.)
             join.m = k >= 1 && Math.hypot(walked.x - w.x, walked.z - w.z) < JOIN_NEAR ? Math.min(join.m + Math.max(dt, 0) / JOIN_BLEND, 1) : 0;

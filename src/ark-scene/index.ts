@@ -6318,7 +6318,14 @@ const walkOf = (slug: string): number => {
             const parts = [`wander ${Math.hypot((w?.x ?? 0) - (state.wx ?? 0), (w?.z ?? 0) - (state.wz ?? 0)).toFixed(2)}`, `push ${Math.hypot((sh?.dx ?? 0) - (state.px ?? 0), (sh?.dz ?? 0) - (state.pz ?? 0)).toFixed(2)}`, `air ${(entry.air - (state.air ?? 0)).toFixed(2)}`];
             return `level ${state.level}>${entry.level} (${state.path ?? "-"}>${entry.posePath ?? "-"}; ${parts.join(", ")})`;
         }
-        if (entry.sched?.trip && state && entry.sched.trip !== state.trip) return selectedId === entry.animal.id ? "new trip (selected)" : "new trip";
+        if (entry.sched?.trip && state && entry.sched.trip !== state.trip) {
+            const label = selectedId === entry.animal.id ? "new trip (selected)" : "new trip";
+            if (process.env.NODE_ENV === "production") return label;
+            // (Development: which hand-over: the old trip's slot and end, the new one's, and its start against the old finish.)
+            const was = state.trip as Trip | null, now = entry.sched.trip;
+            const t = worldMs() / 1000;
+            return `${label} [${was ? `slot ${was.slot} ended ${(t - was.end).toFixed(1)}s ago` : "none"} > slot ${now.slot} ${(t - now.start).toFixed(1)}s in; from-finish ${was ? Math.hypot(now.from.x - was.finish.x, now.from.z - was.finish.z).toFixed(2) : "-"} m; ${state.path ?? "-"}>${entry.posePath ?? "-"}]`;
+        }
         return entry.posePath ?? "schedule";
     };
     const guardContinuity = (entry: Entry, where: Pose, now: number): Pose => {
