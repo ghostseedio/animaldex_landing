@@ -315,6 +315,7 @@ import {easeToward, framePair} from "@/ark-scene/pair-frame"; // 3.3 fix (mating
 import {CLUTCH_FRAME_POLAR, CLUTCH_SHOWN_SECONDS, clutchFrame, clutchSize, kinFrameApart, seenAt} from "@/ark-scene/live/breed-focus"; // 3.3 fix (breeding taps)
 import {LiveBirths, newbornScale} from "@/ark-scene/live-births";
 import {LiveSeeking, seekLive, seekNear} from "@/ark-scene/live-seeking";
+import {pushPace, pushToward} from "@/ark-scene/push-pace";
 import {LiveJourneys} from "@/ark-scene/live-journeys"; // MATE-FINDING (decision 432)
 import {LiveClutches} from "@/ark-scene/live-clutches";
 import type {LiveBroods} from "@/ark-scene/live-broods"; // BROODS (types only: loaded for a read that says `on`)
@@ -2684,6 +2685,8 @@ const fastestOf = (slug: string): number => {
         const y = onGround ? Math.max(heightAt(at.x, at.z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
         return {...base, x: at.x, z: at.z, y};
     };
+    /** CROWD: the near push's walk pace off (development A/B: `window.__arkPushFixOff = true`). */
+    const pushPaceOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkPushFixOff?: boolean}).__arkPushFixOff);
     /** GLITCH-FIX E: a drawn push offset eased toward the collisions' latest (a third of a second to settle). */
     const easeOffset = (shown: {dx: number; dz: number}, toward: {dx: number; dz: number}, dt: number) => {
         const k = 1 - Math.exp(-Math.max(dt, 0) / 0.3);
@@ -2717,6 +2720,8 @@ const fastestOf = (slug: string): number => {
             // still ease off its own pose, worked out exactly: `collide/layer.ts`.)
             const base = sharedBase(entry, epoch, pin);
             const collideAt = perf.on ? performance.now() : 0;
+            // (CROWD: where its own path had it at the last step, for its pace below.)
+            const lastBase = own.pose && own.shown ? {x: own.pose.x - own.shown.dx, z: own.pose.z - own.shown.dz} : null;
             const at = (own.pose = modelled ? withCollisions(entry, base, epoch) : base);
             const wasCollided = own.collided;
             own.collided = modelled;
@@ -2725,6 +2730,11 @@ const fastestOf = (slug: string): number => {
             if (every > 0 && modelled && wasCollided && own.shown && !reducedMotion) {
                 own.shown = easeOffset(own.shown, own.eased, dt);
                 own.pose = offsetPose(base, own.shown);
+            } else if (modelled && wasCollided && own.shown && lastBase && dt > 0 && !reducedMotion && !pushPaceOff()) {
+                // CROWD: close by, a neighbour's push moves it at most at a walk, or at its own path's pace (`push-pace.ts`);
+                // it was the cluster's answer as it came, a standing donkey shoved 1.9 m at 2.2 m/s on still legs.
+                own.shown = pushToward(own.shown, own.eased, dt, pushPace(entry.length), Math.hypot(base.x - lastBase.x, base.z - lastBase.z) / dt);
+                if (own.shown.dx !== own.eased.dx || own.shown.dz !== own.eased.dz) own.pose = offsetPose(base, own.shown);
             } else own.shown = {...own.eased};
             if (perf.on) collideCallMs += performance.now() - collideAt;
             own.at = epoch;
