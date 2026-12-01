@@ -658,7 +658,11 @@ type Entry = {
     leader?: Entry | null;
     /** The near level's idle behaviours (look, startle, shake, bob, doze), made when first near. */
     director?: BehaviourDirector | null;
-    /** Held back until its act in a replay (it arrived, or was born, since the last visit). */
+    /**
+     * Where steering left it (the owner, 2026-12-01: Esc put it straight back where it had been): it stays there a while,
+     * then walks back to where its life has it, at a walk, rather than jumping. Gone once it is back.
+     */
+    left?: {x: number; z: number; base: number; yaw: number; wet: boolean; t: number; walk: number} | null;
     held?: boolean;
     /** In a replay only: an animal that is gone now (eaten, or died), standing in until its act. */
     ghost?: boolean;
@@ -6221,7 +6225,34 @@ const fastestOf = (slug: string): number => {
      * of the water and up when she goes in, over `RIDE_BLEND_MS`, from where it was drawn to where it is drawn now: a
      * cygnet steps off the swan's back at the bank and follows her up it, never jumping.
      */
+    /** Its pose, and where steering left it eased into its life's (`Entry.left`). */
     const pose = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
+        const own = poseOwn(entry, model, modelHeight, time);
+        const left = entry.left;
+        if (!left || entry.steered) return own;
+        const HOLD_S = 6;
+        const age = time - left.t;
+        if (age < 0 || age > 600) {
+            entry.left = null;
+            return own;
+        }
+        const dx = own.x - left.x;
+        const dz = own.z - left.z;
+        const dist = Math.hypot(dx, dz);
+        const k = age < HOLD_S ? 0 : Math.min(1, ((age - HOLD_S) * left.walk) / Math.max(dist, 0.01));
+        if (k >= 1) {
+            entry.left = null;
+            return own;
+        }
+        const e = k * k * (3 - 2 * k);
+        const x = left.x + dx * e;
+        const z = left.z + dz * e;
+        const walking = k > 0 && dist > 0.05;
+        const yaw = walking ? Math.atan2(dx, dz) : left.yaw;
+        const base = left.wet ? left.base + (own.base - left.base) * e : heightAt(x, z);
+        return {...own, x, z, base, yaw, pitch: 0, roll: 0, afloat: left.wet, underwater: undefined, surface: undefined};
+    };
+    const poseOwn = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         if (entry.steered && puppet?.id === entry.animal.id) {
             const at = puppet.at();
             // (In the water: afloat and swimming, at the surface or under it, never a walk on the bed; wading: on the bed.)
@@ -13330,9 +13361,21 @@ const fastestOf = (slug: string): number => {
         }),
         setPuppet: (next: ArkPuppet | null) => {
             const was = puppet ? findEntry(puppet.id) : null;
+            const puppet0 = puppet;
             puppet = null;
             delete document.documentElement.dataset.arkSteering;
             if (was) {
+                // (Where it was left: it stays there, then walks back, rather than jumping back: `Entry.left`.)
+                const at = puppet0?.at();
+                if (at && !at.ride && !at.surface) {
+                    let walk = 1.2;
+                    try {
+                        walk = Math.max(0.15, Math.min(teleportAbilities(was.animal.model_slug).walk || 1.2, 2.5));
+                    } catch {
+                        // (a kind with no abilities: a person's walk)
+                    }
+                    was.left = {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, wet: at.water === "surface" || at.water === "under", t: elapsedNow(), walk};
+                }
                 was.steered = false;
                 // (Lane CLIMB: a rider let go is back on its own spot.)
                 if (was.ride) was.ride.steer = null;
