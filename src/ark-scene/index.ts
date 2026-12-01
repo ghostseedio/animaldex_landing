@@ -12067,11 +12067,22 @@ const walkOf = (slug: string): number => {
         find: (id) => {
             const e = entryById.get(id);
             // (And near the camera, by its day's place: `seekNear`; a seeker far off walks for nobody.)
-            return e && seekLive(e, posedNow) && seekNear(Math.hypot(e.place.x - camera.position.x, e.place.z - camera.position.z), liveSeeking.has(e)) ? e : null;
+            // (LOCATION: or one rebuilt by a new read, not posed yet, that was acting a moment ago: it carries on.)
+            return e && (seekLive(e, posedNow) || (e.posedAt === undefined && liveSeeking.wasActing(id, worldMs() / 1000))) && seekNear(Math.hypot(e.place.x - camera.position.x, e.place.z - camera.position.z), liveSeeking.has(e) || liveSeeking.wasActing(id, worldMs() / 1000)) ? e : null;
         },
+        // LOCATION: where it was drawn last frame (taken up from there); null when it was not drawn.
+        drawn: (entry) => (entry.middle ? {x: entry.middle.x - (entry.seat && !seat.off ? entry.seat.x : 0), z: entry.middle.z - (entry.seat && !seat.off ? entry.seat.z : 0), yaw: entry.yawNow ?? entry.place.yaw ?? 0} : null),
         scheduleAt: (entry, epoch) => {
             if (!entry.sched || !world || reducedMotion) return null;
+            // (LOCATION: asked for other times than the frame's (the walker's grid, a few seconds back when it starts): its
+            // kept trips are left as they were. `tripFor` keeps the trip it answers with, and a past time put the slot
+            // before back on the animal; the trips themselves are remembered per slot, the same whoever asks.)
+            const own = entry.sched;
+            const trip = own.trip;
+            const lead = own.lead;
             const at = schedulePose(entry, epoch);
+            own.trip = trip;
+            own.lead = lead;
             return {x: at.x, z: at.z, yaw: at.yaw, doing: at.doing, aloft: at.aloft};
         },
         ground: (x, z) => Math.max(heightAt(x, z), -0.3),
@@ -12332,11 +12343,29 @@ const walkOf = (slug: string): number => {
             });
     };
     let seekingRead = -Infinity;
+    /** LOCATION: seekers missing from the entries (a read rebuilding them), since when: kept looking for a while. */
+    const seekingAbsent = new Map<string, number>();
     const readSeeking = (epoch: number) => {
         if (epoch - seekingRead < 2 && epoch >= seekingRead) return;
         seekingRead = epoch;
         const ids: string[] = [];
-        for (const e of allEntries()) if (e.animal.state?.kind === "mate_seeking" && !e.sched?.animal.young) ids.push(e.animal.id);
+        const present = new Set<string>();
+        for (const e of allEntries()) {
+            present.add(e.animal.id);
+            if (e.animal.state?.kind === "mate_seeking" && !e.sched?.animal.young) ids.push(e.animal.id);
+        }
+        // (LOCATION: one whose entry is missing from a read is not let go at once: it may be being rebuilt. Only once its
+        // entry is there and no longer seeking, or it has been missing 10 s. Let go and taken up again, it went back to its
+        // day's place and out again on one page and not another.)
+        for (const id of liveSeeking.known()) {
+            if (present.has(id)) continue;
+            const since = seekingAbsent.get(id) ?? epoch;
+            seekingAbsent.set(id, since);
+            if (epoch - since < 10 && epoch >= since) ids.push(id);
+        }
+        seekingAbsent.forEach((_, id) => {
+            if (present.has(id)) seekingAbsent.delete(id);
+        });
         if (ids.length || liveSeeking.size) liveSeeking.set(ids, epoch);
     };
     /** The live world's meals, a frame (after the replay's acts): poses, and their pins for the herds. */
@@ -13281,7 +13310,7 @@ const walkOf = (slug: string): number => {
             watchHidden = {id: null, since: 0, pulled: 0, checkedAt: 0};
             cutTo(shot);
             watchAskedAt = nowS;
-        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
+        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), seeking: (id: string, epoch?: number) => { const e = findEntry(id); if (!e) return null; const t = epoch ?? worldMs() / 1000; const at = e.sched && world ? schedulePose(e, t) : null; return {t, act: e.act ? {x: e.act.x, z: e.act.z, state: e.act.state, roam: Boolean(e.act.roam)} : null, at: at ? {x: at.x, z: at.z, doing: at.doing} : null, trip: e.sched?.trip ? {slot: e.sched.trip.slot, start: e.sched.trip.start, end: e.sched.trip.end, from: e.sched.trip.from, to: e.sched.trip.to} : null, home: {x: e.place.x, z: e.place.z}, walker: liveSeeking.debug(e, id)}; }, births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
         grounding: () => groundingCheck.report(), groundingReset: () => groundingCheck.reset(),
         clearView: () => ({...clearStats, rays: sight.tests, gathered: sight.gathered}),
         // (Lane TB: the resting kept town animals: each member's place and whether it is drawn this frame.)

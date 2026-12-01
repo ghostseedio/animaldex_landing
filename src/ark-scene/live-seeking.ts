@@ -29,6 +29,13 @@
  * (turning at a walker's rate), and walks or stands by how fast it actually moves; and the loop's heading is kept in
  * (−π, π] (it was the loop's whole angle, ~1.8e8 rad on the shared clock, and every wrap of it looped ~3e7 times).
  * When its day stops being about, it walks back to its day's place before letting go (it snapped there).
+ *
+ * LOCATION (round 2, the owner: "no glitching, jumping, disappearing or teleporting EVER"): the walker was each page's
+ * own (stepped by that page's frames from whenever it first drew the seeker), so two viewers of the same pen saw the
+ * horse, the donkey, the alpaca and the sheep 0.5 to 1.2 m apart. Now it is pure in the shared clock: stepped on a fixed
+ * grid (`SEEK_GRID`, the same instants on every page) from a canonical start (the beginning of its last finished look
+ * about, `seekAnchor`, where any walker has caught its standing loop pose), and drawn between the two grid states about
+ * now. Every page that draws it computes the same states, whenever it started.
  */
 
 import type {ActPose} from "@/ark-scene/acts";
@@ -44,6 +51,8 @@ export type LiveSeekingHost<E> = {
     busy: (entry: E) => boolean;
     /** Its hard bound (a zoo enclosure's mask, a pen's rails), moving the pose's x and z in place; absent: none. */
     bound?: (entry: E, pose: ActPose) => void;
+    /** LOCATION: where it was drawn last (null: not drawn of late); absent: where its day has it. Taken up from there. */
+    drawn?: (entry: E) => {x: number; z: number; yaw: number} | null;
     /** CROWD: drawn by its walker (`seekWalk`); false draws the loop's pose as it is (development A/B). Absent: on. */
     walker?: () => boolean;
 };
@@ -189,12 +198,54 @@ export function seekWalk(w: SeekWalker | null, want: ActPose, epoch: number, len
     return {walker, pose: Object.assign(want, {x, z, yaw, state: moving ? "walk" : "scan", speed: moving ? speed : 0})};
 }
 
+/** LOCATION: the walker's grid (s): it is stepped at these instants of the shared clock, the same on every page. */
+export const SEEK_GRID = 0.1;
+/** Grid steps a frame may spend catching walkers up (a seeker coming into range: at most ~190 each). */
+const SEEK_STEPS_PER_FRAME = 600;
+
+/**
+ * LOCATION: the canonical start of a seeker's walker before `t` (s on the shared clock): the beginning of its last look
+ * about that has ended (its loop pose stands still for `SEEK_LOOK` seconds, and any walker, wherever it was, has caught
+ * it by the end), on the grid. Pure: the same on every page. Between `SEEK_LOOK` and `SEEK_WALK + 2·SEEK_LOOK` s before t.
+ */
+export function seekAnchor(id: string, t: number): number {
+    const period = SEEK_WALK + SEEK_LOOK;
+    const shift = unit(`${id}#seek`) * period;
+    // (The look about of cycle n runs over shifted time [n·period + SEEK_WALK, (n + 1)·period).)
+    const n = Math.floor((t + shift - SEEK_LOOK - SEEK_WALK) / period);
+    return Math.ceil((n * period + SEEK_WALK - shift) / SEEK_GRID) * SEEK_GRID;
+}
+
+/** LOCATION: a walker kept on the grid: its state at grid instant `n`·SEEK_GRID (`a`) and the next (`b`). */
+type GridWalker = {n: number; a: SeekWalker; b: SeekWalker};
+/** LOCATION: a page's own walker this near the shared one (m) blends onto it, over this (s). */
+const JOIN_NEAR = 0.4;
+/** (Over 3 s: the blend's own drift, under 0.15 m/s, never reads as the body moving against its facing.) */
+const JOIN_BLEND = 3;
+/** LOCATION: a seeker that acted this recently (s) carries on where it was (an entry rebuilt, a frame it was not found). */
+export const SEEK_KEEP = 1.5;
+/** LOCATION: taken up only when drawn this near its day's place (m, or 1.5 of its lengths). */
+const SEEK_TAKE_WITHIN = 1.5;
+
 export class LiveSeeking<E> {
     private ids = new Map<string, {since: number; until: number | null}>();
     /** Those acting now, and since when (s, the shared clock): one that starts eases out from its day's place. */
     private acting = new Map<E, number>();
     /** CROWD: each seeker as drawn (`seekWalk`), and those walking back to their day's place to let go. */
     private walkers = new Map<E, SeekWalker>();
+    /** LOCATION: each seeker's walker on the shared grid (pure in t), and the grid steps spent this frame. */
+    private grid = new Map<string, GridWalker>();
+    /** LOCATION (development): why each seeker last left the act, and when it was taken up. */
+    private drops = new Map<string, string>();
+    /** LOCATION: this page's own walker while it takes a seeker up or lets it go, and how far it has blended onto the shared one. */
+    private joins = new Map<string, {w: SeekWalker; m: number}>();
+    /**
+     * LOCATION: when each seeker (by id) last acted (s, the shared clock). Its walkers are kept by id, not by its entry: a
+     * new read that rebuilds the entry, or a frame it is not found, kept nothing before (it started again from its day's
+     * place, metres from its loop: the farm's alpaca, horse, goat and sheep on one page and not the other).
+     */
+    private lastActed = new Map<string, number>();
+    private spent = 0;
 
     constructor(private readonly host: LiveSeekingHost<E>) {}
 
@@ -217,6 +268,13 @@ export class LiveSeeking<E> {
         return Math.min(ease((epoch - s.since) / EASE), s.until === null ? 1 : 1 - ease((epoch - s.until) / EASE));
     }
 
+    /** LOCATION (development): a seeker's walker as this page has it: its grid state and its own take-up walker. */
+    debug(entry: E, id: string): {grid: {n: number; x: number; z: number} | null; join: {x: number; z: number; m: number} | null; acting: boolean; drop: string | null; state: {since: number; until: number | null} | null} {
+        const g = this.grid.get(id);
+        const j = this.joins.get(id);
+        return {grid: g ? {n: g.n, x: g.a.x, z: g.a.z} : null, join: j ? {x: j.w.x, z: j.w.z, m: j.m} : null, acting: this.acting.has(entry), drop: this.drops.get(id) ?? null, state: this.ids.get(id) ?? null};
+    }
+
     /** Whether it is walking its loop now. */
     has(entry: E): boolean {
         return this.acting.has(entry);
@@ -227,6 +285,116 @@ export class LiveSeeking<E> {
         this.acting.clear();
         this.ids.clear();
         this.walkers.clear();
+        this.grid.clear();
+        this.joins.clear();
+        this.lastActed.clear();
+    }
+
+    /**
+     * LOCATION: what the walker heads for at a grid instant, pure in it: the loop's pose about its day's place there
+     * (its whole reach, bound), or its day's place itself when its day is not about; null off its day or aloft.
+     */
+    private gridWant(entry: E, id: string, t: number): ActPose | null {
+        const h = this.host;
+        const at = h.scheduleAt(entry, t);
+        if (!at || at.aloft) return null;
+        if (!ABOUT.has(at.doing)) return {x: at.x, z: at.z, base: 0, yaw: at.yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "scan", speed: 0, roam: true};
+        const pose = seekPose(id, at, t, h.length(entry), h.walk(entry), 1, () => 0);
+        if (h.bound) h.bound(entry, pose);
+        return pose;
+    }
+
+    /** LOCATION: one grid step from `w` to grid instant `n` (held where it is off its day). */
+    private gridStep(entry: E, id: string, w: SeekWalker | null, n: number): SeekWalker {
+        const h = this.host;
+        const t = n * SEEK_GRID;
+        const want = this.gridWant(entry, id, t);
+        this.spent++;
+        if (!want) return w ? {...w, vx: 0, vz: 0, at: t} : {x: 0, z: 0, yaw: 0, vx: 0, vz: 0, gx: 0, gz: 0, at: t};
+        return seekWalk(w ? {...w, at: t - SEEK_GRID} : null, want, t, h.length(entry), seekWalkMost(h.walk(entry))).walker;
+    }
+
+    /**
+     * LOCATION: the walker drawn at `epoch`, pure in it: its grid states caught up to the instants about `epoch` (from its
+     * canonical start, `seekAnchor`, when it has none or they are too old), and the pose between them. Null: not caught up
+     * yet this frame (the frame's steps spent), or off its day.
+     */
+    private gridPose(entry: E, id: string, epoch: number): {x: number; z: number; yaw: number; vx: number; vz: number} | null {
+        const n = Math.floor(epoch / SEEK_GRID);
+        let g = this.grid.get(id) ?? null;
+        if (g && (g.n > n || g.n < Math.round(seekAnchor(id, epoch) / SEEK_GRID))) g = null;
+        if (!g) {
+            if (this.spent >= SEEK_STEPS_PER_FRAME) return null;
+            const n0 = Math.round(seekAnchor(id, epoch) / SEEK_GRID);
+            const a = this.gridStep(entry, id, null, n0);
+            g = {n: n0, a, b: this.gridStep(entry, id, a, n0 + 1)};
+            this.grid.set(id, g);
+        }
+        while (g.n < n) {
+            if (this.spent >= SEEK_STEPS_PER_FRAME) return null;
+            g.a = g.b;
+            g.n++;
+            g.b = this.gridStep(entry, id, g.a, g.n + 1);
+        }
+        const u = clamp(epoch / SEEK_GRID - g.n, 0, 1);
+        const {a, b} = g;
+        return {x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, yaw: wrapAngle(a.yaw + wrapAngle(b.yaw - a.yaw) * u), vx: a.vx + (b.vx - a.vx) * u, vz: a.vz + (b.vz - a.vz) * u};
+    }
+
+    /**
+     * LOCATION: its pose drawn now: the shared walker's (pure in t). The only part that is the page's own is a take-up or
+     * a let-go. Taken up, it walks from where this page drew it (`from`) onto the shared walker with its own walker
+     * (`joins`); let go (`k` easing out as the read's state goes), its own walker follows the pose eased back to its day's
+     * place (`at`). Once eased in and within `JOIN_NEAR` of the shared walker, it blends onto it over `JOIN_BLEND` s and
+     * is the shared walker from then on.
+     */
+    private shared(entry: E, id: string, at: {x: number; z: number; yaw: number}, epoch: number, k: number, from: {x: number; z: number; yaw: number} | null, was: boolean): ActPose | null {
+        const h = this.host;
+        const w = this.gridPose(entry, id, epoch);
+        if (!w) return null;
+        let x = w.x;
+        let z = w.z;
+        let yaw = w.yaw;
+        let vx = w.vx;
+        let vz = w.vz;
+        let join = this.joins.get(id);
+        if (!join && from) join = {w: {x: from.x, z: from.z, yaw: wrapAngle(from.yaw), vx: 0, vz: 0, gx: from.x, gz: from.z, at: epoch}, m: 0};
+        // (Let go from the shared walker: its own walker starts where that is drawn now.)
+        if (!join && k < 1 && was) join = {w: {x: w.x, z: w.z, yaw: w.yaw, vx: w.vx, vz: w.vz, gx: w.x, gz: w.z, at: epoch}, m: 0};
+        if (join) {
+            const want: ActPose = {x: at.x + (w.x - at.x) * k, z: at.z + (w.z - at.z) * k, base: 0, yaw: wrapAngle(at.yaw + wrapAngle(w.yaw - at.yaw) * k), pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "scan", speed: 0, roam: true};
+            const dt = epoch - join.w.at;
+            const walked = dt > 0 ? seekWalk(join.w, want, epoch, h.length(entry), seekWalkMost(h.walk(entry))).walker : join.w;
+            join = {w: walked, m: join.m};
+            // (Eased in and near the shared walker: onto it, over `JOIN_BLEND` s; then it is the shared walker.)
+            join.m = k >= 1 && Math.hypot(walked.x - w.x, walked.z - w.z) < JOIN_NEAR ? Math.min(join.m + Math.max(dt, 0) / JOIN_BLEND, 1) : 0;
+            const b = ease(join.m);
+            x = walked.x + (w.x - walked.x) * b;
+            z = walked.z + (w.z - walked.z) * b;
+            yaw = wrapAngle(walked.yaw + wrapAngle(w.yaw - walked.yaw) * b);
+            vx = walked.vx + (w.vx - walked.vx) * b;
+            vz = walked.vz + (w.vz - walked.vz) * b;
+            if (join.m >= 1) this.joins.delete(id);
+            else this.joins.set(id, join);
+        }
+        const speed = Math.hypot(vx, vz);
+        const moving = speed > Math.max(0.12, h.length(entry) * 0.08);
+        return {x, z, base: h.ground(x, z), yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: moving ? "walk" : "scan", speed: moving ? speed : 0, roam: true};
+    }
+
+    /** LOCATION: whether it acted in the last `SEEK_KEEP` s (its entry rebuilt, a frame it was not found, it carries on). */
+    wasActing(id: string, epoch: number): boolean {
+        const t = this.lastActed.get(id);
+        return t !== undefined && epoch - t >= 0 && epoch - t < SEEK_KEEP;
+    }
+
+    /** LOCATION: the ids looking for a mate now (not those letting go). */
+    known(): string[] {
+        const out: string[] = [];
+        this.ids.forEach((s, id) => {
+            if (s.until === null) out.push(id);
+        });
+        return out;
     }
 
     /** Its pose drawn by its walker (or as it is, with the walker off). */
@@ -245,16 +413,60 @@ export class LiveSeeking<E> {
     step(epoch: number): void {
         const h = this.host;
         const acting = new Map<E, number>();
+        this.spent = 0;
+        const pure = !(h.walker && !h.walker()) && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkSeekGridOff?: boolean}).__arkSeekGridOff);
         for (const [id, s] of Array.from(this.ids)) {
             if (s.until !== null && epoch - s.until > EASE) {
                 this.ids.delete(id);
                 continue;
             }
             const entry = h.find(id);
-            if (!entry || h.busy(entry)) continue;
+            if (!entry || h.busy(entry)) {
+                if (process.env.NODE_ENV !== "production") this.drops.set(id, `${entry ? "busy" : "find"} ${epoch.toFixed(2)}`);
+                continue;
+            }
             const at = h.scheduleAt(entry, epoch);
-            if (!at || at.aloft) continue;
+            if (!at || at.aloft) {
+                if (process.env.NODE_ENV !== "production") this.drops.set(id, `${at ? "aloft" : "at"} ${epoch.toFixed(2)}`);
+                continue;
+            }
+            if (process.env.NODE_ENV !== "production" && !this.acting.has(entry)) this.drops.set(id, `${this.drops.get(id) ?? ""} | taken ${epoch.toFixed(2)} reach ${this.reach(s, epoch).toFixed(2)}`.slice(-200));
             const since = this.acting.get(entry) ?? epoch;
+            if (pure) {
+                // LOCATION: the shared walker (pure in t). Taken up from where this page drew it, only when that is where
+                // its day has it (a beetle on a wall, a lizard on a rock, a bird on an eave is drawn metres from its day's
+                // place: left as it is); eased back to its day's place by the read's state when that goes.
+                const was = this.wasActing(id, epoch);
+                let from: {x: number; z: number; yaw: number} | null = null;
+                if (!was) {
+                    if (!ABOUT.has(at.doing)) continue;
+                    from = h.drawn ? h.drawn(entry) : {x: at.x, z: at.z, yaw: at.yaw};
+                    if (from && Math.hypot(from.x - at.x, from.z - at.z) > Math.max(SEEK_TAKE_WITHIN, h.length(entry) * 1.5)) {
+                        if (process.env.NODE_ENV !== "production") this.drops.set(id, `not at its day's place ${epoch.toFixed(2)}`);
+                        continue;
+                    }
+                    this.joins.delete(id);
+                }
+                const k = this.reach(s, epoch);
+                const drawn = this.shared(entry, id, at, epoch, k, from, was);
+                if (!drawn) {
+                    // (Not caught up this frame: one it was drawing keeps last frame's pose; a new one waits on its day.)
+                    if (was) {
+                        acting.set(entry, since);
+                        this.lastActed.set(id, epoch);
+                    }
+                    continue;
+                }
+                // (Its day not about: it walks back to its day's place on the walker, then lets go there.)
+                if (!ABOUT.has(at.doing) && Math.hypot(drawn.x - at.x, drawn.z - at.z) < 0.05) {
+                    this.lastActed.delete(id);
+                    continue;
+                }
+                h.setAct(entry, drawn);
+                acting.set(entry, since);
+                this.lastActed.set(id, epoch);
+                continue;
+            }
             if (!ABOUT.has(at.doing)) {
                 // CROWD: its day no longer about (at rest, asleep): it walks back to its day's place, then lets go.
                 const was = this.walkers.get(entry);
@@ -280,6 +492,17 @@ export class LiveSeeking<E> {
         });
         this.walkers.forEach((_, e) => {
             if (!acting.has(e)) this.walkers.delete(e);
+        });
+        // (A walker on the grid is kept while it acts, and a while after (a seeker out of range a moment comes back on the
+        // same states); one too old is started again from its canonical start, which gives the same states.)
+        this.joins.forEach((_, id) => {
+            if (!this.wasActing(id, epoch)) this.joins.delete(id);
+        });
+        this.grid.forEach((g, id) => {
+            if (!this.wasActing(id, epoch) && epoch - g.n * SEEK_GRID > 30) this.grid.delete(id);
+        });
+        this.lastActed.forEach((t, id) => {
+            if (epoch - t > 60 || epoch < t) this.lastActed.delete(id);
         });
         this.acting = acting;
     }
