@@ -12074,6 +12074,10 @@ const walkOf = (slug: string): number => {
         find: (id) => {
             const e = entryById.get(id);
             // (And near the camera, by its day's place: `seekNear`; a seeker far off walks for nobody.)
+            // (LOCATION round 2: never one not on its day's ground: a small animal on its wall, flower or leaf (`place.micro`),
+            // one in a tree, a burrow or the water. Its loop is about its schedule's place on the ground, metres from where it
+            // is drawn: the mealworm beetles' walk at ~15 m/s, a wall lizard's, a kiskadee's, an oscar fish's leaps.)
+            if (e && (e.place.micro || e.place.canopy || e.place.burrow || e.place.water)) return null;
             // (LOCATION: or one rebuilt by a new read, not posed yet, that was acting a moment ago: it carries on.)
             return e && (seekLive(e, posedNow) || (e.posedAt === undefined && liveSeeking.wasActing(id, worldMs() / 1000))) && seekNear(Math.hypot(e.place.x - camera.position.x, e.place.z - camera.position.z), liveSeeking.has(e) || liveSeeking.wasActing(id, worldMs() / 1000)) ? e : null;
         },
