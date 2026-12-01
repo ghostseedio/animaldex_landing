@@ -14,6 +14,7 @@ import type {ArkHunting} from "@/lib/ark-hunting";
 import {decodeArkEvents} from "@/lib/ark-life";
 import {arkHuntLine, arkLiveMealsFrom, ARK_LIVE_MEAL_SECONDS} from "@/lib/ark-live-hunt";
 import type {ArkWords} from "@/lib/ark-words";
+import {arkEpochSeconds} from "@/ark-scene/shared-clock";
 
 type Scene = Pick<ArkSceneHandle, "setMeals" | "liveHunt" | "select">;
 
@@ -22,7 +23,7 @@ const asked = new WeakMap<object, string>();
 /** The read's live meals to the scene (one event-log read per new set). `snapshot` decodes the records' animals. */
 export function arkSyncMeals(scene: Scene | null, read: ArkHunting | null, options: {eventsUrl?: string; snapshot?: Parameters<typeof decodeArkEvents>[1]; fetch?: typeof fetch} = {}): void {
     if (!scene?.setMeals) return;
-    const now = Date.now() / 1000;
+    const now = arkEpochSeconds(); // (LOCATION: the server's time)
     const live = (read?.meals ?? []).filter((meal) => typeof meal.encounter.t === "number" && meal.encounter.t > now - ARK_LIVE_MEAL_SECONDS && meal.encounter.t <= now + 60);
     const key = live.map((meal) => meal.id).sort().join(",");
     if (asked.get(scene) === key) return;

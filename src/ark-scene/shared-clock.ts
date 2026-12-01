@@ -30,9 +30,154 @@ function monotonicMs(): number {
     return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
 
+// MARK: The server's time (LOCATION lane, 2026-12-01)
+//
+// Every viewer must draw every animal at the same moment, so "now" is the server's time, not the device's: a phone
+// whose clock is 3 s off would otherwise draw the whole world 3 s ahead (every walker 3 s further along its path), and
+// the OS correcting that clock would jump the world. The device's offset from the server is measured (`arkSyncClock`:
+// a few round trips to `/api/ark/now`, the quickest kept, as NTP does) and every later correction is slewed: the shared
+// clock runs at most `ARK_CLOCK_SLEW` fast or slow until it is in, so the world never steps while anyone looks. Only
+// before the scene is first shown, or while the page is hidden, does a correction land at once (nobody sees it).
+// The device side runs on the monotonic clock from one anchor, so an OS clock change mid-visit moves nothing either.
+
+/** A correction is slewed at this fraction of real time (10%: a 3 s correction takes 30 s, and nothing races). */
+export const ARK_CLOCK_SLEW = 0.1;
+/** A correction this large (ms) is no drift but a broken clock (a laptop woken from sleep): it lands at once. */
+export const ARK_CLOCK_STEP_OVER_MS = 15_000;
+/** Corrections under this (ms) are the measurement's own noise: ignored. */
+export const ARK_CLOCK_DEADBAND_MS = 12;
+
+/**
+ * The device's offset from the server, slewed. Pure apart from the two clocks it is given (tests pass their own).
+ * `nowMs()` = the device's monotonic epoch ms + the offset at that moment.
+ */
+export class ArkServerClock {
+    private anchor: {date: number; mono: number} | null = null;
+    private slew: {from: number; to: number; at: number} = {from: 0, to: 0, at: 0};
+    private shown = false;
+    private measured = false;
+
+    constructor(
+        private readonly deviceDate: () => number = () => Date.now(),
+        private readonly mono: () => number = monotonicMs,
+        private readonly hidden: () => boolean = () => typeof document !== "undefined" && document.hidden
+    ) {}
+
+    /** The device's epoch ms, on the monotonic clock from its first reading (an OS clock change moves nothing). */
+    deviceMs(mono = this.mono()): number {
+        this.anchor ??= {date: this.deviceDate(), mono};
+        return this.anchor.date + (mono - this.anchor.mono);
+    }
+
+    /** The offset (server − device, ms) applied at this monotonic moment: moving toward the last measure at the slew rate. */
+    offsetAt(mono = this.mono()): number {
+        const {from, to, at} = this.slew;
+        if (from === to) return to;
+        const moved = Math.max(0, mono - at) * ARK_CLOCK_SLEW;
+        const gap = to - from;
+        return Math.abs(gap) <= moved ? to : from + Math.sign(gap) * moved;
+    }
+
+    /** The server's epoch ms now. */
+    nowMs(): number {
+        const mono = this.mono();
+        return this.deviceMs(mono) + this.offsetAt(mono);
+    }
+
+    /** The world has been drawn to someone: from now on a correction is slewed (unless the page is hidden). */
+    markShown(): void {
+        this.shown = true;
+    }
+
+    /** True once a measure came in. */
+    synced(): boolean {
+        return this.measured;
+    }
+
+    /**
+     * A new measure of the offset (server − device, ms). The first lands at once (the page has had no truer clock; the
+     * scene measures on open, long before its animals are in); later ones land at once only while nobody sees, else slew.
+     */
+    setOffset(offset: number): "step" | "slew" | "same" {
+        if (!Number.isFinite(offset)) return "same";
+        const mono = this.mono();
+        const current = this.offsetAt(mono);
+        const first = !this.measured;
+        this.measured = true;
+        if (!first && Math.abs(offset - this.slew.to) < ARK_CLOCK_DEADBAND_MS) return "same";
+        if (first || !this.shown || this.hidden() || Math.abs(offset - current) > ARK_CLOCK_STEP_OVER_MS) {
+            this.slew = {from: offset, to: offset, at: mono};
+            return "step";
+        }
+        this.slew = {from: current, to: offset, at: mono};
+        return "slew";
+    }
+
+    /** The debug view: the applied offset, the target, and how long the slew has left (s). */
+    state(): {offset: number; target: number; slewLeft: number; synced: boolean; shown: boolean} {
+        const offset = this.offsetAt();
+        return {offset, target: this.slew.to, slewLeft: Math.abs(this.slew.to - offset) / ARK_CLOCK_SLEW / 1000, synced: this.measured, shown: this.shown};
+    }
+}
+
+/**
+ * One round trip's measure (NTP's): the server's time against the midpoint of the device's send and receive.
+ * Of several, the quickest round trip is the truest (its midpoint guess is the tightest).
+ */
+export function arkClockOffsetOf(samples: Array<{sent: number; received: number; server: number}>): {offset: number; rtt: number} | null {
+    let best: {offset: number; rtt: number} | null = null;
+    for (const s of samples) {
+        if (!Number.isFinite(s.server) || !(s.received >= s.sent)) continue;
+        const rtt = s.received - s.sent;
+        if (!best || rtt < best.rtt) best = {offset: s.server - (s.sent + s.received) / 2, rtt};
+    }
+    return best;
+}
+
+/** The page's server clock (one per page: every scene and layer on it shares it). */
+export const arkServerClock = new ArkServerClock();
+
+let syncing: Promise<void> | null = null;
+
+/**
+ * Measure the offset now: `samples` round trips to the server's time, the quickest kept. Safe to call often (one at a
+ * time); a failure leaves the clock as it was (the device's own, or the last measure, slewing on).
+ */
+export function arkSyncClock(options: {url?: string; samples?: number; fetch?: typeof fetch; clock?: ArkServerClock} = {}): Promise<void> {
+    if (syncing) return syncing;
+    const clock = options.clock ?? arkServerClock;
+    const get = options.fetch ?? (typeof fetch !== "undefined" ? fetch.bind(globalThis) : null);
+    if (!get) return Promise.resolve();
+    const run = async () => {
+        const samples: Array<{sent: number; received: number; server: number}> = [];
+        for (let i = 0; i < (options.samples ?? 5); i++) {
+            try {
+                const sent = clock.deviceMs();
+                const response = await get(`${options.url ?? "/api/ark/now"}?n=${i}`, {cache: "no-store"});
+                const body = (await response.json()) as {now?: unknown};
+                const received = clock.deviceMs();
+                if (response.ok && typeof body.now === "number") samples.push({sent, received, server: body.now});
+            } catch {
+                // (Offline, or the route missing: keep what we have.)
+            }
+        }
+        const best = arkClockOffsetOf(samples);
+        if (best) clock.setOffset(best.offset);
+    };
+    syncing = run().finally(() => {
+        syncing = null;
+    });
+    return syncing;
+}
+
+/** The shared world's time now (ms since 1970): the server's, slewed; or the pinned clock's. */
+export function arkNowMs(): number {
+    return pinned ? pinned.epoch * 1000 + (monotonicMs() - pinned.at) : arkServerClock.nowMs();
+}
+
 /** Epoch seconds now: the same for every viewer (or, pinned, running on from the pin). */
 export function arkEpochSeconds(): number {
-    return pinned ? pinned.epoch + (monotonicMs() - pinned.at) / 1000 : Date.now() / 1000;
+    return arkNowMs() / 1000;
 }
 
 /**

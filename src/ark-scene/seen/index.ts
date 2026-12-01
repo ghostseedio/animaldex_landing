@@ -12,7 +12,7 @@ import {planArkEventReplay, recordOfAboard, type ArkEventReplay} from "@/ark-sce
 import {ARK_SEEN_KINDS, ARK_SEEN_WATCH_BEFORE, ArkSeenCast, type ArkSeenCrisis, type ArkSeenGroup} from "@/ark-scene/seen/live-cast";
 import {ARK_SEEN_ENGLISH, arkEggCountdown, arkSeenStateText, arkSeenStates, arkSeenStatesToPin, type ArkSeenState, type ArkSeenWords} from "@/ark-scene/seen/hooks";
 import {startArkWatch, type ArkWatch, type ArkWatchEnd} from "@/ark-scene/seen/watch";
-import {arkPinnedMs} from "@/ark-scene/shared-clock";
+import {arkNowMs} from "@/ark-scene/shared-clock";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
 import type {ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 
@@ -85,7 +85,7 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
     })();
     const seen = new ArkSeenCast(cast, {most: low ? PINS_LOW : PINS});
     // (The acts' clock is the shared one: the recorder's pin when there is one, as the scene's own world time.)
-    const epochMs = options.epochMs ?? (() => arkPinnedMs() ?? Date.now());
+    const epochMs = options.epochMs ?? (() => arkNowMs()); // (LOCATION: the server's time, slewed)
     let rows: Row[] = [];
     let read: ArkSnapshot | null = null;
     let words: Required<ArkSeenWords> = {...ARK_SEEN_ENGLISH, ...(options.words ?? {})};
