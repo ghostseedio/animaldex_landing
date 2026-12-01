@@ -224,7 +224,9 @@ export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "
  * `scripts/talking-models/rig/pets/lying.py`, code "lying…"): the belly re-weighted onto the body, the legs folded above
  * the ground at every frame (checked numerically), every other live clip carried. Only these species, only on such a rig.
  */
-export const OWN_LYING_V3: ReadonlySet<string> = new Set(["capybara", "red-kangaroo"]);
+// (PETS-RIG lean stage 13: the parma wallaby, quokka and Tasmanian pademelon passed from every side; the dusky pademelon and
+// yellow-footed rock wallaby held, a hind foot raised; the agile and red-necked wallabies not mapped.)
+export const OWN_LYING_V3: ReadonlySet<string> = new Set(["capybara", "red-kangaroo", "parma-wallaby", "quokka", "tasmanian-pademelon"]);
 /** A v3 rig whose lying set `lying.py` re-made (its code), of a species allowed above. */
 export function lyingV3Rig(code: unknown, slug: string): boolean {
     return typeof code === "string" && code.startsWith("lying") && OWN_LYING_V3.has(slug);

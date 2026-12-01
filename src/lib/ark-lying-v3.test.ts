@@ -61,3 +61,8 @@ test("stage 13: a made side-lying rig's lying clips take no head look", async ()
     assert.deepEqual([...SIDE_LYING_CLIPS], ["lie_down", "lie", "sleep_side", "get_up", "get_up_fast"]);
     assert.ok(!SIDE_LYING_CLIPS.includes("sleep" as never), "the sitting doze keeps its look");
 });
+
+test("stage 13: the macropods that passed from every side lie in their own clips; the held ones do not", () => {
+    for (const slug of ["parma-wallaby", "quokka", "tasmanian-pademelon"]) assert.ok(lyingV3Rig("lying1+v6", slug), slug);
+    for (const slug of ["dusky-pademelon", "yellow-footed-rock-wallaby", "agile-wallaby", "red-necked-wallaby"]) assert.ok(!lyingV3Rig("lying1+v6", slug), slug);
+});
