@@ -34,6 +34,7 @@ import {perchHidden, perchSize} from "@/ark-scene/grounding/perch";
 /** Every tree point's openness is measured (tree-attach generator 7, grounding lane L3): hidden ones keep to small bodies. */
 const OPEN_MEASURED = ((treeAttachFile as unknown as {generator?: number}).generator ?? 0) >= 7;
 import {FRESH_LEVEL, freshFrom} from "@/ark-scene/water-level";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {arkWildWorld, BEACH_INSET, LAKE, RIVER, TERRAIN_HALF, VISITOR_LANDING, ZONE_SITES, coastRadius, fbm, hashString, onArkWorld, regionCentre, sampleGround, seeded, smoothstep, zoneAt, type GroundSample} from "@/ark-scene/world";
 import type {ArkZone} from "@/ark-scene/types";
 import {GROUND_WAS, type GroundFind} from "@/ark-scene/islands/wild/ledger";
@@ -413,6 +414,11 @@ export const EVERY_TIER_FILL = 0.3;
 
 /** At most this many points of each kind on one tree (the asset has up to 12 leaves, 8 bark, 24 branch points). */
 const TREE_CAP: Record<TreeAttachTag, number> = {leaf: 12, bark: 6, branch: 8, tree_hollow: 4, limb: 10, canopy_hang: 4};
+/**
+ * WORLD-LAYOUT v3 (the heap pass, coordinator 70's ruling 1): v3 has 2.5 times v2's trees, so each keeps half v2's leaf,
+ * bark and branch points (the limbs, hang points and hollows all). The world's points, the same on every device.
+ */
+const V3_TREE_CAP: Record<TreeAttachTag, number> = {leaf: 6, bark: 3, branch: 4, tree_hollow: 4, limb: 10, canopy_hang: 4};
 /** A leaf bends away under anything heavier than this, however big the leaf (body length, m). */
 const LEAF_MAX = 0.12;
 
@@ -590,13 +596,15 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         ...fill.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: `fill${i}`}))
     ].filter(({item}) => TREES.has(item.kind) || item.kind === "palm");
     const drawnTrees: Array<{item: DecorItem & Partial<FillItem>; host: string; real: TreeAttach[]}> = [];
+    const cap = arkWildWorld() && wildV3() ? V3_TREE_CAP : TREE_CAP;
     for (const {item, host} of trees) {
         yield;
         // Fill every tier draws: the low tier's share, and the woods' WOODS_FILL (decision 33, tree-pick.ts).
         if (!fillDrawnOnEveryTier(item, EVERY_TIER_FILL)) continue;
         const real = treeAttachPoints(item);
         if (!real.length) continue;
-        drawnTrees.push({item, host, real});
+        // (Only its limbs and hang points are read again, below: the rest is let go now, not held through the sliced build.)
+        drawnTrees.push({item, host, real: real.filter((point) => point.tag === "limb" || point.tag === "canopy_hang")});
         const zone = zoneOf(item.x, item.z);
         // Which of the asset's points this tree keeps (seeded by the tree, so two trees of one asset differ). The
         // hollows (added later) come after, outside the draw, so the leaves, bark and branches kept stay the same.
@@ -608,7 +616,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         ];
         const kept: Record<TreeAttachTag, number> = {leaf: 0, bark: 0, branch: 0, tree_hollow: 0, limb: 0, canopy_hang: 0};
         for (const {point} of order) {
-            if (kept[point.tag]++ >= TREE_CAP[point.tag]) continue;
+            if (kept[point.tag]++ >= cap[point.tag]) continue;
             const size: [number, number] = point.tag === "leaf" ? [point.size[0], Math.min(point.size[1], LEAF_MAX)] : perchSize(point.tag, point.open, OPEN_MEASURED, point.size);
             const hostKind = kinds.get(host) ?? item.kind;
             points.push({

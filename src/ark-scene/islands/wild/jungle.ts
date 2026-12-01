@@ -327,15 +327,66 @@ export function jungleHolds(): JungleHold[] {
     if (holds) return holds;
     const out: JungleHold[] = [];
     jungleTrees().forEach((item, j) => {
-        const host = `jungle${j}`;
-        const kept: Record<string, number> = {};
-        for (const point of treeAttachPoints(item as DecorItem)) {
-            const cap = HOLD_CAP[point.tag];
-            if (!cap || (kept[point.tag] = (kept[point.tag] ?? 0) + 1) > cap) continue;
-            out.push({...point, id: `${point.tag}:${host}:${point.n}`, host});
-        }
+        for (const hold of holdsOfTree(item, j)) out.push(hold);
     });
     return (holds = out);
+}
+
+/** One jungle tree's holds (as `jungleHolds` lists them). */
+function holdsOfTree(item: FillItem, j: number): JungleHold[] {
+    const host = `jungle${j}`;
+    const kept: Record<string, number> = {};
+    const out: JungleHold[] = [];
+    for (const point of treeAttachPoints(item as DecorItem)) {
+        const cap = HOLD_CAP[point.tag];
+        if (!cap || (kept[point.tag] = (kept[point.tag] ?? 0) + 1) > cap) continue;
+        out.push({...point, id: `${point.tag}:${host}:${point.n}`, host});
+    }
+    return out;
+}
+
+/** How far a tree's holds reach from its trunk at most (m): a kapok's crown, scaled, with room to spare. */
+const HOLD_REACH = 24;
+const HOLD_CELL = 16;
+/** The trees by 16 m cell (their indices, ascending), and each tree's holds as asked for (at most `HOLD_TREES` kept). */
+let holdIndex: Map<number, number[]> | null = null;
+const treeHolds = new Map<number, JungleHold[]>();
+const HOLD_TREES = 400;
+const cellOf = (i: number, k: number) => (i + 4096) * 8192 + (k + 4096);
+
+/**
+ * WORLD-LAYOUT's heap pass (v3 has 8 times v2's jungle trees): the holds of the trees whose holds may lie within `reach`
+ * of (x, z), in `jungleHolds()`'s own order (by tree, then by point), built per tree as asked for instead of the whole
+ * jungle's at once. A filter of this by distance is the same as that filter of `jungleHolds()`.
+ */
+export function jungleHoldsNear(x: number, z: number, reach: number): JungleHold[] {
+    if (holds) return holds;
+    const trees = jungleTrees();
+    if (!holdIndex) {
+        holdIndex = new Map();
+        trees.forEach((item, j) => {
+            const key = cellOf(Math.floor(item.x / HOLD_CELL), Math.floor(item.z / HOLD_CELL));
+            const list = holdIndex!.get(key);
+            if (list) list.push(j);
+            else holdIndex!.set(key, [j]);
+        });
+    }
+    const r = reach + HOLD_REACH;
+    const found: number[] = [];
+    for (let i = Math.floor((x - r) / HOLD_CELL); i <= Math.floor((x + r) / HOLD_CELL); i++)
+        for (let k = Math.floor((z - r) / HOLD_CELL); k <= Math.floor((z + r) / HOLD_CELL); k++) for (const j of holdIndex.get(cellOf(i, k)) ?? []) found.push(j);
+    found.sort((a, b) => a - b);
+    const out: JungleHold[] = [];
+    for (const j of found) {
+        let list = treeHolds.get(j);
+        if (!list) {
+            if (treeHolds.size >= HOLD_TREES) treeHolds.clear();
+            list = holdsOfTree(trees[j], j);
+            treeHolds.set(j, list);
+        }
+        for (const hold of list) out.push(hold);
+    }
+    return out;
 }
 
 // WORLD-LAYOUT: made again for the layout in use.
@@ -344,4 +395,6 @@ onWildLayout((layout) => {
     stand = null;
     cached = null;
     holds = null;
+    holdIndex = null;
+    treeHolds.clear();
 });

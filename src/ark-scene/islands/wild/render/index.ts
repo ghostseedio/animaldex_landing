@@ -9,7 +9,8 @@
 import {BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, FrontSide, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3, type ShaderMaterial} from "three";
 import manifest from "@/ark-scene/assets-manifest.json";
 import {buildLandscape, primeGround} from "@/ark-scene/terrain";
-import {GroundTiles} from "@/ark-scene/streaming/ground-tiles";
+import {DEEP_TILE_BELOW, GroundTiles} from "@/ark-scene/streaming/ground-tiles";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {STATE_IN, STATE_OUT} from "@/ark-scene/streaming/chunks";
 import {AssetInstances, type AssetPlacement} from "@/ark-scene/asset-rocks";
 import {ASSET_BASE} from "@/ark-scene/tree-assets";
@@ -86,7 +87,8 @@ export function buildWildIsland(options: {tier: WildTier; base?: string}): WildI
         shader.fragmentShader = shader.fragmentShader.replace("float snowLine = 27.0 - 12.0 * envSnow;", `float snowLine = ${WILD_SNOW_LINE.toFixed(1)} - 12.0 * envSnow;`);
     };
     material.customProgramCacheKey = () => "ark-ground-4-wild";
-    const tiles = new GroundTiles(ground, WILD_GRID, material, WILD_SEGMENTS);
+    // (v3: its outer ring of open sea drawn as the map always, WORLD-LAYOUT's heap pass.)
+    const tiles = new GroundTiles(ground, WILD_GRID, material, WILD_SEGMENTS, wildV3() ? DEEP_TILE_BELOW : null);
     root.add(tiles.group);
     const water = landscape.water;
     (water.material as ShaderMaterial).uniforms.halfSize.value = WILD_HALF;

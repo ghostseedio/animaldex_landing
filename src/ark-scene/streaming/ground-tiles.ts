@@ -28,6 +28,8 @@ export const MAP_STRIDE = 4;
 const SKIRT_DEPTH = 3;
 /** A hidden tile's geometry is let go after this long (s). */
 export const RELEASE_SECONDS = 6;
+/** WORLD-LAYOUT's heap pass: a tile wholly below this (m) is open sea's floor, drawn as the map always (v3). */
+export const DEEP_TILE_BELOW = -3;
 
 const ATTRIBUTES: Array<{name: string; key: keyof GroundArrays; size: number}> = [
     {name: "position", key: "positions", size: 3},
@@ -130,7 +132,8 @@ export function tileGeometry(arrays: GroundArrays, range: {col0: number; col1: n
 /** A released tile's stand-in (nothing to draw, nothing held). */
 const EMPTY = new BufferGeometry();
 
-type Tile = {key: number; mesh: Mesh; full: BufferGeometry | null; coarse: BufferGeometry | null; state: number; changedAt: number};
+/** `deep`: wholly deep sea (WORLD-LAYOUT's heap pass, v3): drawn as the map at every level, never in full. */
+type Tile = {key: number; mesh: Mesh; full: BufferGeometry | null; coarse: BufferGeometry | null; state: number; changedAt: number; deep: boolean};
 
 export class GroundTiles {
     readonly group = new Group();
@@ -141,19 +144,31 @@ export class GroundTiles {
     private readonly waiting = new Set<Tile>();
     private readonly byKey = new Map<number, Tile>();
 
-    constructor(private readonly arrays: GroundArrays, private readonly grid: ChunkGrid, private readonly material: Material, groundSegments: number) {
+    /**
+     * `deepBelow` (WORLD-LAYOUT's heap pass: v3's outer ring of open sea): a tile whose every vertex lies below this height
+     * is drawn as the map always (a sixteenth of the vertices: its seabed under metres of water, the water drawn from
+     * its own depth map), so its full geometry is never built or held. Null (v1, v2): every tile as before.
+     */
+    constructor(private readonly arrays: GroundArrays, private readonly grid: ChunkGrid, private readonly material: Material, groundSegments: number, deepBelow: number | null = null) {
         this.group.name = "ark-ground";
         for (let key = 0; key < chunkCount(grid); key++) {
             const range = tileRange(grid, key, groundSegments);
             if (range.col1 <= range.col0 || range.row1 <= range.row0) continue;
-            const full = tileGeometry(arrays, range, 1);
-            const mesh = new Mesh(full, material);
+            let deep = false;
+            if (deepBelow !== null) {
+                let top = -Infinity;
+                for (let row = range.row0; row <= range.row1; row++) for (let column = range.col0; column <= range.col1; column++) top = Math.max(top, arrays.positions[(row * arrays.size + column) * 3 + 1]);
+                deep = top < deepBelow;
+            }
+            const full = deep ? null : tileGeometry(arrays, range, 1);
+            const coarse = deep ? tileGeometry(arrays, range, MAP_STRIDE) : null;
+            const mesh = new Mesh((full ?? coarse)!, material);
             mesh.name = `ark-ground-${key}`;
             mesh.receiveShadow = true;
             mesh.castShadow = true;
             mesh.userData.chunk = key;
             this.group.add(mesh);
-            this.tiles.push({key, mesh, full, coarse: null, state: STATE_IN, changedAt: 0});
+            this.tiles.push({key, mesh, full, coarse, state: STATE_IN, changedAt: 0, deep});
             this.byKey.set(key, this.tiles[this.tiles.length - 1]);
         }
     }
@@ -168,7 +183,7 @@ export class GroundTiles {
     strideAt(x: number, z: number): number {
         const key = chunkOf(this.grid, x, z);
         const tile = key >= 0 ? this.byKey.get(key) : undefined;
-        return tile && tile.mesh.visible && tile.coarse && tile.mesh.geometry === tile.coarse ? MAP_STRIDE : 1;
+        return tile && tile.mesh.visible && tile.coarse && (tile.deep || tile.mesh.geometry === tile.coarse) ? MAP_STRIDE : 1;
     }
 
     /** The streamer's states: a tile drawn in full, as the map, or not; hidden ones let go after a while. */
@@ -185,6 +200,11 @@ export class GroundTiles {
             }
             tile.mesh.visible = true;
             const range = tileRange(this.grid, tile.key, this.arrays.size - 1);
+            if (tile.deep) {
+                tile.coarse ??= tileGeometry(this.arrays, range, MAP_STRIDE);
+                tile.mesh.geometry = tile.coarse;
+                continue;
+            }
             if (state === STATE_MAP) {
                 tile.coarse ??= tileGeometry(this.arrays, range, MAP_STRIDE);
                 tile.mesh.geometry = tile.coarse;
@@ -238,7 +258,7 @@ export class GroundTiles {
                 tile.full.dispose();
                 tile.full = null;
             }
-            if (tile.state !== STATE_MAP && tile.coarse) {
+            if (tile.state !== STATE_MAP && tile.coarse && !(tile.deep && tile.state === STATE_IN)) {
                 if (tile.mesh.geometry === tile.coarse) tile.mesh.geometry = EMPTY;
                 tile.coarse.dispose();
                 tile.coarse = null;

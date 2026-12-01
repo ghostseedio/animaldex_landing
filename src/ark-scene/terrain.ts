@@ -48,7 +48,7 @@ import {fieldsGlsl, HEADLAND} from "@/ark-scene/fields";
 import {noHamlet} from "@/ark-scene/no-hamlet";
 import {FRESH_LEVEL, freshFrom} from "@/ark-scene/water-level";
 import {ARK_SUN_SHADOW, SUN_SHADOW_GLSL} from "@/ark-scene/shadow-soft";
-import {GroundTiles} from "@/ark-scene/streaming/ground-tiles";
+import {DEEP_TILE_BELOW, GroundTiles} from "@/ark-scene/streaming/ground-tiles";
 import {chunkGridFor, type ChunkGrid} from "@/ark-scene/streaming/chunks";
 
 /** How rough the sea is: 1 in the usual breeze, more in wind and storms (set with the environment). */
@@ -1273,7 +1273,8 @@ export function buildLandscape(grid: ChunkGrid = chunkGridFor(TERRAIN_HALF, SEGM
     const {depth} = groundDepth(arrays);
     const material = groundMaterial();
     // Part B: the ground in tiles along the chunk grid, from the same arrays (the same vertices, normals and triangles).
-    const tiles = new GroundTiles(arrays, grid, material, SEGMENTS);
+    // (v3: its outer ring of open sea drawn as the map always, WORLD-LAYOUT's heap pass.)
+    const tiles = new GroundTiles(arrays, grid, material, SEGMENTS, arkWildWorld() && wildV3() ? DEEP_TILE_BELOW : null);
     const ground = tiles.group;
     const water = waterMesh(depth);
     // The lake and the river (batch 5): their own water at a fixed level, riding with the (static) ground.

@@ -10,7 +10,7 @@ import {canopyKindOf, canopyPoseAt, excursionStart, planRoute, type Anchor, type
 import {placedTrunk, treeHostOf} from "@/ark-scene/tree-climb";
 import {forestFill, worldDecor, type DecorItem} from "@/ark-scene/decor";
 import {treeBody} from "@/ark-scene/tree-spacing";
-import {jungleHolds, jungleTrees} from "@/ark-scene/islands/wild/jungle";
+import {jungleHoldsNear, jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {hashString} from "@/ark-scene/world";
 import type {SurfaceFrame} from "@/ark-scene/grounding/stand";
 import {brachiateDriver, canHang, travelKind, type LocoCanopy} from "@/ark-scene/locomotion/brachiate";
@@ -97,7 +97,7 @@ function routeFrom(own: Own, seed: string, hold: AttachPoint, length: number, gr
     if (home && own.kind) {
         // (And the jungle's holds round it, `islands/wild/jungle.ts`: no home is on one, they are only gone through.)
         const close = (p: {position: {x: number; z: number}}) => Math.abs(p.position.x - hold.position.x) < AROUND + 3 && Math.abs(p.position.z - hold.position.z) < AROUND + 3;
-        const near = [...allAttachPoints().filter(close), ...(jungleTrees().length ? (jungleHolds() as unknown as AttachPoint[]).filter(close) : [])];
+        const near = [...allAttachPoints().filter(close), ...(jungleTrees().length ? (jungleHoldsNear(hold.position.x, hold.position.z, AROUND + 3) as unknown as AttachPoint[]).filter(close) : [])];
         const anchors = near.filter((p) => HOLD_TAGS.has(p.tag) && Math.hypot(p.position.x - hold.position.x, p.position.z - hold.position.z) < AROUND).map(anchorOf).filter((a): a is Anchor => a !== null);
         const trunks: TrunkDisc[] = [];
         const crowns: CrownDisc[] = [];

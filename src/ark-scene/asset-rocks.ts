@@ -563,9 +563,15 @@ export class AssetFloor extends AssetInstances {
         return {front: this.logs, double: this.logs};
     }
 
-    constructor(base = ASSET_BASE) {
+    /**
+     * `share`: the part of the litter, twigs and cones drawn (WORLD-LAYOUT's heap pass: v3 on the low tier draws half;
+     * the logs always, for what stands on them). Picked by place, so the same ones on every such device.
+     */
+    constructor(base = ASSET_BASE, share = 1) {
         const frac = (value: number) => value - Math.floor(value);
-        const placements = floorPlacements().map((p) => ({...p, shade: 0.9 + 0.2 * frac(p.x * 3.7 + p.z * 1.9)}));
+        const placements = floorPlacements()
+            .filter((p) => share >= 1 || p.id.startsWith("log-") || frac(Math.sin(p.x * 12.9898 + p.z * 78.233) * 43758.5453) < share)
+            .map((p) => ({...p, shade: 0.9 + 0.2 * frac(p.x * 3.7 + p.z * 1.9)}));
         super(placements, floorAssetInfo, {front: floorMaterial(false), double: floorMaterial(true)}, base, "asset-floor");
     }
 }

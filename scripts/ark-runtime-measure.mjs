@@ -337,7 +337,10 @@ async function forcedGc(page, cdp, since) {
     await cdp.send("HeapProfiler.collectGarbage");
     await cdp.send("HeapProfiler.collectGarbage");
     const afterGcMB = await heapMBOf(page);
-    return {t, beforeGcMB, afterGcMB};
+    // (WORLD-LAYOUT's heap pass: the same moment split by V8 itself: the objects, and the array buffers' backing stores.)
+    const usage = await cdp.send("Runtime.getHeapUsage").catch(() => null);
+    const mb = (b) => (typeof b === "number" ? Math.round((b / 2 ** 20) * 10) / 10 : null);
+    return {t, beforeGcMB, afterGcMB, objectsMB: mb(usage?.usedSize), buffersMB: mb(usage?.backingStorageSize), embedderMB: mb(usage?.embedderHeapUsedSize)};
 }
 
 const results = [];
@@ -454,6 +457,42 @@ for (const deviceName of devices) {
         cdp.on("Network.dataReceived", (event) => chunks.push({at: Date.now(), bytes: event.encodedDataLength ?? 0, url: urls.get(event.requestId) ?? ""}));
         cdp.on("Network.loadingFinished", (event) => received.push({at: Date.now(), bytes: event.encodedDataLength ?? 0, url: urls.get(event.requestId) ?? "", start: started.get(event.requestId) ?? null}));
         if (network) await cdp.send("Network.emulateNetworkConditions", network);
+        // `--alloc-live 70` (WORLD-LAYOUT's heap pass): a sampling profile of what is still alive at that second (garbage
+        // excluded, two forced collections before it stops), by allocation site and by source file (the heap by
+        // component), written to `<device>-<run>-live.txt`.
+        const liveAt = Number(arg("alloc-live", "0"));
+        if (liveAt > 0) {
+            await cdp.send("HeapProfiler.enable");
+            await cdp.send("HeapProfiler.startSampling", {samplingInterval: 32768, includeObjectsCollectedByMajorGC: false, includeObjectsCollectedByMinorGC: false});
+            setTimeout(async () => {
+                try {
+                    await cdp.send("HeapProfiler.collectGarbage");
+                    await cdp.send("HeapProfiler.collectGarbage");
+                    const {profile} = await cdp.send("HeapProfiler.stopSampling");
+                    const sites = new Map();
+                    const files = new Map();
+                    const visit = (node, stack) => {
+                        const file = node.callFrame.url.split("/").pop() || "(native)";
+                        const key = `${node.callFrame.functionName || "(anonymous)"} ${file}:${node.callFrame.lineNumber + 1}`;
+                        const chain = [key, ...stack].slice(0, 5).join(" < ");
+                        if (node.selfSize) {
+                            sites.set(chain, (sites.get(chain) ?? 0) + node.selfSize);
+                            // By the outer frames too: each frame on the stack is charged (a component is any function on it).
+                            for (const k of new Set([key, ...stack].map((f) => f.replace(/:\d+$/, "")))) files.set(k, (files.get(k) ?? 0) + node.selfSize);
+                        }
+                        for (const child of node.children ?? []) visit(child, [key, ...stack]);
+                    };
+                    visit(profile.head, []);
+                    const total = [...sites.values()].reduce((a, b) => a + b, 0);
+                    const mb = (b) => (b / 2 ** 20).toFixed(1).padStart(6);
+                    const byFn = [...files.entries()].sort((a, b) => b[1] - a[1]).slice(0, 50).map(([k, b]) => `${mb(b)} MB  ${k}`);
+                    const bySite = [...sites.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([k, b]) => `${mb(b)} MB  ${k}`);
+                    writeFileSync(path.join(out, `${deviceName}-${run}-live.txt`), `alive at ${liveAt} s after two collections (sampled): ${(total / 2 ** 20).toFixed(1)} MB\n\n## by function on the stack (inclusive)\n${byFn.join("\n")}\n\n## by site (5 frames)\n${bySite.join("\n")}\n`);
+                } catch (error) {
+                    writeFileSync(path.join(out, `${deviceName}-${run}-live.txt`), `failed: ${error}\n`);
+                }
+            }, liveAt * 1000);
+        }
         // `--alloc 26`: a sampling allocation profile from navigation to that second, garbage included (what a load's
         // transient peak is made of), top allocators written to `<device>-<run>-alloc.txt`.
         const allocUntil = Number(arg("alloc", "0"));
@@ -559,7 +598,7 @@ for (const deviceName of devices) {
             const wait = gcSteadyMs - (Date.now() - navigated);
             if (wait > 0) await page.waitForTimeout(wait);
             gc = {firstFrame, steady: await forcedGc(page, cdp, navigated)};
-            log(deviceName, `run ${run}: forced GC at the first frame (${firstFrame.t} s) ${firstFrame.beforeGcMB} -> ${firstFrame.afterGcMB} MB, in steady play (${gc.steady.t} s) ${gc.steady.beforeGcMB} -> ${gc.steady.afterGcMB} MB`);
+            log(deviceName, `run ${run}: forced GC at the first frame (${firstFrame.t} s) ${firstFrame.beforeGcMB} -> ${firstFrame.afterGcMB} MB, in steady play (${gc.steady.t} s) ${gc.steady.beforeGcMB} -> ${gc.steady.afterGcMB} MB (objects ${gc.steady.objectsMB}, array buffers ${gc.steady.buffersMB}, embedder ${gc.steady.embedderMB} MB)`);
         }
         // The scene's own profiler (`--perf`): its rolling report every 5 s from 20 s after the first frame, averaged.
         const perfReports = [];

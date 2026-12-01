@@ -1412,7 +1412,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     if (assetRocks) scene.add(assetRocks.group);
     let assetRocksShown = false;
     // Graphics batch 6: the asset lane's forest floor (litter, twigs, cones, logs).
-    const assetFloor = new AssetFloor(options.assetBase);
+    // (WORLD-LAYOUT's heap pass: v3 on the low tier draws half the litter, twigs and cones; never v1/v2.)
+    const assetFloor = new AssetFloor(options.assetBase, tier === "low" && arkWorld() === "v3" ? 0.5 : 1);
     if (assetFloor) scene.add(assetFloor.group);
     if (vegetation) {
         for (const mesh of vegetation.meshes) scene.add(mesh);
