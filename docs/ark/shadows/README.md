@@ -91,6 +91,35 @@ Seen in the stills and not this lane's: the black, flat-cut patches round the el
 before and after alike) are their wallow's wet mud (`behaviour-recipes.ts` "a wallow's is its patch of wet mud"), drawn
 near black and level, so the beach's slope cuts it in straight lines.
 
-Cost (scene render only, GPU-synced ms, twice the pixel density, interleaved after/before; measured with 12-texel
-PCSS, so an upper bound): high +6.2% crowded zoo, +6.4% town street, -0.7% wild plain; medium +1.9%, 0.0%, +1.0%.
-Milestone 4 measures again.
+## Milestone 3: contact, water, indoors, far
+
+- **Contact** (milestone 2, point 5): per foot standing, under the belly lying, none walking; the sheep and dog rows.
+- **Water** (`m3-water-duck-noon.jpg`: main, this branch with the water's term off, this branch): the bed under shallows
+  takes the swimmer's shadow from the ground's own material (offset by the water's depth, as the sun puts it); the
+  sea's and the fresh water's shader now read the sun's map too (`ARK_SUN_SHADOW`, `shadow-soft.ts`): out of the sun
+  the light scattered in the water is the sky's alone (60% less on a clear day) and the sun's glint is gone, the sky's
+  reflection untouched, so a swimmer's or a tree's shadow lies on the surface of deep water and none floats over it.
+  The pond reads darker overall in "after" because its bed is lit by the new balance.
+- **Town** (`m3-town-noon.jpg`, the two-island snapshot): garden pets and the zoo's seals and python, noon. The seals'
+  shadows on the pool's floor; the dog's oval is its posed silhouette.
+- **Indoors: not verified by a still.** The town snapshot draws no animal under a roof (pets indoors are not drawn but
+  behind a window; the zoo's residents here are in open enclosures). Under a roof everything is in the roof's map
+  shadow, lit by the sky and fill like any shade, with the per-foot contact; nothing in this lane special-cases it.
+- **Far stand-ins** (`m3-far-stand-in.jpg`: a heron across the pond, red where the stand-in darkens): past the map's box
+  (±0.85 × the view distance, at most ±170 m) an animal or herd figure casts nothing in the map, so it gets a streak
+  from its own length, width and height thrown away from the sun (`Lighting.shadowFall`), faded in exactly where the
+  map's shadows fade out (`Lighting.shadowCover`). The fixture island fits in the box at a whole-island view; it shows
+  on a low view across the island.
+
+## Milestone 4: cost
+
+Scene render only (no post), GPU-synced by a 1 px read, median of 48 renders each, interleaved with "before" (main's
+shadow: rest-pose depth, PCFSoft, no water shadow), 2880×1486 (high) / 2160×1114 (medium), the two-island snapshot, 11:00:
+
+| tier | crowded zoo | town street | wild plain |
+|---|---|---|---|
+| high | 8.80 → 9.20 ms (+4.5%) | 9.80 → 9.90 ms (+1.0%) | 14.40 → 14.70 ms (+2.1%) |
+| medium | 9.30 → 9.20 ms (−1.1%) | 9.90 → 9.60 ms (−3.0%) | 11.20 → 11.30 ms (+0.9%) |
+
+Medium is within noise (the rule: no more than 10%); the low tier has no shadow map and is unchanged. (rAF fps was tried
+and dropped: capped at 60 by vsync and noisy on a Mac shared with other lanes.)
