@@ -266,3 +266,16 @@ test("practice room: a steered animal stops at a drawn rock and slides along a p
     const free = run(loose, {...NO_INPUT, dirZ: 1, amount: 1}, 4, 0).frame;
     assert.ok(Math.hypot(free.x - rock.cx, free.z - rock.cz) < rock.r || free.z > straight.frame.z + 0.5, "the old way went into or past the rock");
 });
+
+test("practice room: an animal trapped where it may not stand steps out when pushed on (owner 2026-12-01, the pine marten)", () => {
+    // Inside the fixture's wall (cells x 0-1, z -10..10, blocked): every step from there was refused; turning still worked.
+    const lines: string[] = [];
+    const r = new PracticeRoom({animal: FOX, start: {x: 0.5, z: 0, yaw: -Math.PI / 2}, terrain: new GridTerrain(), now: 0, log: (line) => lines.push(line)});
+    const out = run(r, {...NO_INPUT, dirX: -1, amount: 1}, 3, 0).frame;
+    assert.ok(out.x < 0, `walked out of the wall (x ${out.x.toFixed(2)})`);
+    assert.ok(lines.some((line) => line.includes("unstuck")), "the cause is logged");
+    // Pushing into the wall from outside stays refused: the guard only lets one out, never in.
+    const outside = new PracticeRoom({animal: FOX, start: {x: -3, z: 0, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0});
+    const at = run(outside, {...NO_INPUT, dirX: 1, amount: 1}, 4, 0).frame;
+    assert.ok(at.x < 0, `held outside the wall (x ${at.x.toFixed(2)})`);
+});

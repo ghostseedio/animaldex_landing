@@ -13,7 +13,7 @@
 
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {restingY, startMover, stepMover, NO_INPUT, type ControlInput, type MoverState} from "@/ark-control/movement";
-import {surfaceY, waterModeFor} from "@/ark-control/rules";
+import {cellAllows, surfaceY, waterModeFor} from "@/ark-control/rules";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
@@ -143,6 +143,8 @@ export class PracticeRoom {
     private seq = 0;
     private lastCheck: number;
     private corrections = 0;
+    /** Seconds the player has pushed on with the animal held where it is (the trap guard, `unstick`). */
+    private stuckFor = 0;
     private active: {behaviour: KindBehaviour; since: number} | null = null;
     /** Its buttons, in order (keys 1–6): its kind's behaviours its rig can play, then Hunt and Court where it has them. */
     readonly buttons: readonly KindButton[];
@@ -197,6 +199,7 @@ export class PracticeRoom {
         const step = Math.min(dt, 0.1);
         let next = stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
         next = this.solid(this.mover, next);
+        if (!behaviour) next = this.unstick(this.mover, next, input, step);
         // The wire's check, ten times a second: a refused pose goes back to the last accepted one (a CORRECTION).
         if (now - this.lastCheck >= POSE_PERIOD_MS) {
             this.lastCheck = now;
@@ -234,6 +237,39 @@ export class PracticeRoom {
             flight: this.word,
             clip: next.clip
         };
+    }
+
+    /**
+     * The trap guard (the owner, 2026-12-01, steering a pine marten down a mountain: "it prevented me from going
+     * anywhere with the pine marten except turning"). Pushed on for 0.8 s with the animal held in place, either it is in
+     * climbing mode with nothing to climb (forward there is "up", the trunk's top the ground, and only pulling back got it
+     * out), or it stands where its own rules no longer allow it (a cell it may not be on, or inside a collider), so that
+     * every step out is refused too. The first goes back on its feet; the second may step on, out of it. Each is logged.
+     */
+    private unstick(from: MoverState, next: MoverState, input: ControlInput, dt: number): MoverState {
+        const pushing = input.amount > 0.3 && Math.hypot(next.x - from.x, next.z - from.z) < 1e-4 && next.mode !== "air" && next.mode !== "swim";
+        this.stuckFor = pushing ? this.stuckFor + dt : 0;
+        if (this.stuckFor < 0.8) return next;
+        this.stuckFor = 0;
+        const cell = this.terrain.cell(from.x, from.z);
+        const ground = this.terrain.height(from.x, from.z);
+        if (next.mode === "climb" && cell && (!(cell.flags & CELL.CLIMB) || cell.climbTop <= 0.3)) {
+            this.log(`[ark practice] unstuck: climbing with nothing to climb (y ${from.y.toFixed(2)} over ground ${ground.toFixed(2)}); back on its feet`);
+            return {...next, mode: "ground", y: ground, clip: "idle", speed: 0, blocked: null};
+        }
+        if (next.mode !== "ground" && next.mode !== "wade") return next;
+        const here = cellAllows(this.a, this.facts, next.mode, cell, from.y, ground);
+        const inside = this.o.colliders ? this.o.colliders.blocked(from.x, from.z, 0.02) : false;
+        if (here.ok && !inside) {
+            this.log(`[ark practice] held by "${next.blocked ?? "nothing"}" on an allowed cell (flags ${cell?.flags ?? "none"}, y ${from.y.toFixed(2)} ground ${ground.toFixed(2)}): left as it is`);
+            return next;
+        }
+        // (Out of a place it may not be: a short step the way it is pushed, onto the ground there.)
+        const len = Math.hypot(input.dirX, input.dirZ) || 1;
+        const x = from.x + (input.dirX / len) * 0.5;
+        const z = from.z + (input.dirZ / len) * 0.5;
+        this.log(`[ark practice] unstuck: ${inside ? "inside a collider" : `on a cell it may not be on (${here.ok ? "" : here.reason})`}; stepped out`);
+        return {...next, x, z, y: this.terrain.height(x, z), mode: "ground", speed: 0, blocked: null};
     }
 
     /**
