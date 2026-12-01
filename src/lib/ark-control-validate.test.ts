@@ -87,9 +87,11 @@ test("validate: stretching the client clock buys nothing (stamps clamped, a roll
 test("validate: the sprint is a 3 s burst from a bucket that refills a second every five", () => {
     // On dry, open ground (v1's run went north from (−20, −40) into the lake at z ≈ −28, so its "burst" was a depth
     // rejection: with today's slower fox it reached the water only after 36 steps). East along z = −45 nothing is in the way.
+    // At its full sprint every step pays its whole 0.1 s (a step at 0.97 of it pays 0.96 of that: each step pays the least
+    // time over its run that covers its distance, `rules.ts` burstCost).
     const c = ctx("red-fox");
     const m = newMotion(start(-28, -45, "ground", 0.5, Math.PI / 2), T0);
-    const step = c.a.sprint * 0.1 * 0.97;
+    const step = c.a.sprint * 0.1;
     const out: Array<{kind: string; reason?: string}> = [];
     let now = m.last.received;
     for (let i = 0; i < 45; i++) {

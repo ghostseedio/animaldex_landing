@@ -19,6 +19,7 @@
  */
 
 import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
+import type {ColliderSet} from "@/ark-scene/collide/colliders";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {drainKind, freshMeters, signals, stepMeters, type Meters, type Signals} from "@/ark-control/meters";
 import {NO_INPUT, restingY, startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
@@ -66,8 +67,21 @@ export function localSampler(world: ArkWorldSampler, origin: Point): ArkWorldSam
         flightFloor: opt(world.flightFloor),
         canopyTop: opt(world.canopyTop),
         canopyBase: opt(world.canopyBase),
-        roadway: opt(world.roadway)
+        roadway: opt(world.roadway),
+        // (Its solids too, moved into the island's frame: the core's cells and body checks read them, lane
+        // PC-LIVE-TERRAIN. Only the list is read there.)
+        ...(world.colliders ? {colliders: {list: world.colliders.list.map((c) => shiftCollider(c, ox, oz))} as unknown as ColliderSet} : {})
     };
+}
+
+/** A collider moved by (−ox, −oz): its centre and a segment's ends (a box keeps its turn). */
+function shiftCollider<C extends {cx: number; cz: number; ax?: number; az?: number; bx?: number; bz?: number}>(c: C, ox: number, oz: number): C {
+    const out = {...c, cx: c.cx - ox, cz: c.cz - oz};
+    if (c.ax !== undefined) out.ax = c.ax - ox;
+    if (c.az !== undefined) out.az = c.az - oz;
+    if (c.bx !== undefined) out.bx = c.bx - ox;
+    if (c.bz !== undefined) out.bz = c.bz - oz;
+    return out;
 }
 
 /** What the scene hands over for each island: its sampler in the world frame and where its origin is. */

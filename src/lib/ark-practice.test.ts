@@ -285,7 +285,9 @@ test("practice in the air: a hooded vulture takes off (F), climbs (Space), glide
     assert.ok(f.flight === "Soaring" || f.flight === "Gliding", `the HUD says ${f.flight}`);
     assert.equal(f.grounded, false, "drawn at its own height in the air");
     f = fly({flyPressed: true}, NO_INPUT, 1 / 60);
-    f = fly({}, NO_INPUT, 8);
+    // (A landing glides down at most 2.5 m/s, f97d8b68; at its locomotion pace Space took it ~25 m up in 3 s.)
+    const from = f.y;
+    f = fly({}, NO_INPUT, Math.ceil(from / 2.5) + 3);
     assert.equal(f.mode, "ground", "F again: it comes down and lands");
     assert.equal(f.flight, null);
     assert.equal(f.corrections, 0, "every pose passed the server's check");
