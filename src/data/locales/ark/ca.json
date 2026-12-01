@@ -766,7 +766,8 @@
             "close": "Tanca la foto",
             "fromParent": "Foto d'un dels seus progenitors, portat a bord per {name}",
             "fromGrandparent": "Foto d'un dels seus avis, portat a bord per {name}",
-            "fromGreatGrandparent": "Foto d'un dels seus besavis, portat a bord per {name}"
+            "fromGreatGrandparent": "Foto d'un dels seus besavis, portat a bord per {name}",
+            "fromAncestor": "Foto d'un avantpassat de fa {n} generacions, portat a bord per {name}"
         },
         "hearts": {
             "livesOne": "1 vida a l'Ark",

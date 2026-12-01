@@ -766,7 +766,8 @@
             "close": "Fotó bezárása",
             "fromParent": "Fotó az egyik szüleiről, akit {name} hozott a fedélzetre",
             "fromGrandparent": "Fotó az egyik nagyszüleiről, akit {name} hozott a fedélzetre",
-            "fromGreatGrandparent": "Fotó az egyik dédszüleiről, akit {name} hozott a fedélzetre"
+            "fromGreatGrandparent": "Fotó az egyik dédszüleiről, akit {name} hozott a fedélzetre",
+            "fromAncestor": "Egy {n} nemzedékkel korábbi ős fotója, akit {name} hozott a fedélzetre"
         },
         "hearts": {
             "livesOne": "1 élet az Arkban",

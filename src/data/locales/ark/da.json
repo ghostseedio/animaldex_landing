@@ -766,7 +766,8 @@
             "close": "Luk billedet",
             "fromParent": "Foto af en af dets forældre, bragt om bord af {name}",
             "fromGrandparent": "Foto af en af dets bedsteforældre, bragt om bord af {name}",
-            "fromGreatGrandparent": "Foto af en af dets oldeforældre, bragt om bord af {name}"
+            "fromGreatGrandparent": "Foto af en af dets oldeforældre, bragt om bord af {name}",
+            "fromAncestor": "Foto af en forfader {n} generationer tilbage, bragt om bord af {name}"
         },
         "hearts": {
             "livesOne": "1 liv i Ark",

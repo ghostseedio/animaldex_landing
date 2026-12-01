@@ -766,7 +766,8 @@
             "close": "סגירת התמונה",
             "fromParent": "תמונה של אחד מהוריו, שהובא לספינה על ידי {name}",
             "fromGrandparent": "תמונה של אחד מסביו, שהובא לספינה על ידי {name}",
-            "fromGreatGrandparent": "תמונה של אחד מהסבים-רבא שלו, שהובא לספינה על ידי {name}"
+            "fromGreatGrandparent": "תמונה של אחד מהסבים-רבא שלו, שהובא לספינה על ידי {name}",
+            "fromAncestor": "תמונה של אב קדמון לפני {n} דורות, שהעלה לסיפון {name}"
         },
         "hearts": {
             "livesOne": "חיים אחד ב-Ark",

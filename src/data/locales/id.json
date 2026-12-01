@@ -5173,7 +5173,8 @@
       "close": "Tutup foto",
       "fromParent": "Foto salah satu induknya, dibawa naik ke kapal oleh {name}",
       "fromGrandparent": "Foto salah satu kakek atau neneknya, dibawa naik ke kapal oleh {name}",
-      "fromGreatGrandparent": "Foto salah satu buyutnya, dibawa naik ke kapal oleh {name}"
+      "fromGreatGrandparent": "Foto salah satu buyutnya, dibawa naik ke kapal oleh {name}",
+      "fromAncestor": "Foto leluhurnya {n} generasi sebelumnya, dibawa naik ke kapal oleh {name}"
     },
     "hearts": {
       "livesOne": "1 nyawa di Ark",
