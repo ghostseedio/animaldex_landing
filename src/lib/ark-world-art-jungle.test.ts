@@ -1,0 +1,86 @@
+/**
+ * WORLD-ART's jungle kit (2026-12-02): the planting recipe the seeding and the scene read, the planter's purity (any
+ * tile, any order, the same plants: tiles agree at their seams), the lianas ARBOREAL's swingers travel by (each end a
+ * hold the jungle already lists, within ARBOREAL's rules), and none of it on v2.
+ */
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import {setArkWorld} from "@/ark-scene/world";
+
+test("the jungle's recipe: emergents over a closed canopy, palms only under it, no conifer, almost no grass", async () => {
+    const {BAND_RECIPES, JUNGLE_PLANT_KINDS} = await import("@/ark-scene/islands/wild/art/jungle-recipe");
+    const jungle = BAND_RECIPES.jungle!;
+    assert.ok(jungle.trees.emergent.picks.every((p) => p.asset.startsWith("kapok")));
+    assert.ok(jungle.trees.canopy.perHa > 10 * jungle.trees.emergent.perHa);
+    assert.ok(jungle.trees.canopy.picks.every((p) => !p.asset.startsWith("palm")));
+    assert.ok(jungle.trees.understorey.perHa < jungle.trees.canopy.perHa / 4);
+    for (const layer of [jungle.trees.emergent, jungle.trees.canopy, jungle.trees.understorey]) {
+        assert.ok(Math.abs(layer.picks.reduce((s, p) => s + p.share, 0) - 1) < 1e-9);
+        assert.ok(layer.picks.every((p) => !jungle.trees.never.includes(p.asset)));
+    }
+    assert.ok(jungle.trees.never.some((n) => n.startsWith("pine")));
+    assert.ok(jungle.floor.grass <= 0.1);
+    for (const kind of JUNGLE_PLANT_KINDS) assert.ok(jungle.plants[kind], kind);
+});
+
+test("the planter is pure: a rectangle's plants are its tiles' plants, whatever the split or order", async () => {
+    const {plantsIn, PLANT_CELL} = await import("@/ark-scene/islands/wild/art/jungle-recipe");
+    // A made-up band map (jungle west of x = 30, nothing east) and open ground everywhere but a disc.
+    const bandAt = (x: number) => (x < 30 ? ("jungle" as const) : null);
+    const open = (x: number, z: number) => Math.hypot(x - 10, z - 10) > 3;
+    const key = (p: {kind: string; x: number; z: number; scale: number}) => `${p.kind}:${p.x.toFixed(6)}:${p.z.toFixed(6)}:${p.scale.toFixed(6)}`;
+    const whole = plantsIn(0, 0, 64, 64, bandAt, open).map(key).sort();
+    const tiles: string[] = [];
+    for (const [x0, z0] of [[32, 32], [0, 32], [32, 0], [0, 0]]) tiles.push(...plantsIn(x0, z0, x0 + 32, z0 + 32, bandAt, open).map(key));
+    assert.deepEqual(tiles.sort(), whole);
+    assert.ok(whole.length > 100);
+    // Nothing outside the band, nothing on the closed disc; the grid is whole cells.
+    const plants = plantsIn(0, 0, 64, 64, bandAt, open);
+    assert.ok(plants.every((p) => p.x < 30 + 2 * PLANT_CELL && open(p.x, p.z)));
+    assert.ok(plants.some((p) => p.kind === "alocasia") && plants.some((p) => p.kind === "fern"));
+});
+
+test("v3: every liana ends on holds the jungle lists, and keeps ARBOREAL's rules", async () => {
+    setArkWorld("v3");
+    const {jungleHolds, jungleTrees} = await import("@/ark-scene/islands/wild/jungle");
+    const {lianaLinks, treeHolds, vineCurtains, LIANA_RULES} = await import("@/ark-scene/islands/wild/art/lianas");
+    const trees = jungleTrees();
+    // A tree's holds as the lianas read them are jungleHolds()'s for that tree.
+    const all = jungleHolds();
+    for (const j of [0, 5, Math.floor(trees.length / 3), trees.length - 1]) {
+        assert.deepEqual(treeHolds(j).map((h) => h.id), all.filter((h) => h.host === treeHolds(j)[0]?.host).map((h) => h.id));
+    }
+    const ids = new Set(all.map((h) => h.id));
+    const links = lianaLinks();
+    assert.ok(links.length > 50, `${links.length} lianas`);
+    const seen = new Set<string>();
+    for (const l of links) {
+        assert.ok(!seen.has(l.id), l.id);
+        seen.add(l.id);
+        assert.ok(ids.has(l.fromId) && ids.has(l.toId), l.id);
+        assert.equal(l.from.holdId, l.fromId);
+        assert.notEqual(l.from.treeId, l.to.treeId);
+        assert.ok(l.span >= LIANA_RULES.minSpan && l.span <= LIANA_RULES.maxSpan, `${l.id} span ${l.span}`);
+        const run = Math.hypot(l.to.x - l.from.x, l.to.z - l.from.z);
+        assert.ok((Math.atan2(Math.abs(l.to.y - l.from.y), run) * 180) / Math.PI <= LIANA_RULES.maxSlopeDeg + 1e-9);
+        assert.ok(l.sag <= LIANA_RULES.maxSagShare * l.span && l.girth >= LIANA_RULES.minGirth);
+        const a = l.points[0];
+        const b = l.points[l.points.length - 1];
+        assert.ok(Math.hypot(a.x - l.from.x, a.y - l.from.y, a.z - l.from.z) < 1e-9 && Math.hypot(b.x - l.to.x, b.y - l.to.y, b.z - l.to.z) < 1e-9);
+        for (let k = 1; k < l.points.length; k++) {
+            const p = l.points[k - 1];
+            const q = l.points[k];
+            assert.ok(Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) <= 0.5 + 1e-9);
+        }
+    }
+    assert.ok(vineCurtains().length > 100);
+});
+
+test("v2: no lianas, no hanging vines", async () => {
+    setArkWorld("v2");
+    const {lianaLinks, vineCurtains} = await import("@/ark-scene/islands/wild/art/lianas");
+    assert.equal(lianaLinks().length, 0);
+    assert.equal(vineCurtains().length, 0);
+    setArkWorld("v3");
+});
