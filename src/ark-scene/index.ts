@@ -341,6 +341,9 @@ import {BrokenWing} from "@/ark-scene/broken-wing";
 import {waysOf} from "@/ark-scene/young-ways";
 /** How deep the water is to swim in, where a young one's ride is on the water only (m). */
 const DEEP_WATER = 0.3;
+/** LOCATION (round 2): a middle's half height eases to a new level's over this (s), at most this fast (m/s). */
+const HALF_EASE_S = 0.2;
+const HALF_MOST_SPEED = 2;
 /** How long a young one takes to get down from its parent's back, or up (ms). */
 const RIDE_BLEND_MS = 1400;
 import {LiveDuckDrops, type Hollow} from "@/ark-scene/duckling-drop";
@@ -704,6 +707,8 @@ type Entry = {
     continuity?: (ContinuityState & {level?: unknown; trip?: unknown; path?: string; wx?: number; wz?: number; px?: number; pz?: number; air?: number}) | null;
     /** LOCATION: the guard on where it is drawn in the end, after the fits that follow the pose (`continuity.ts`). */
     continuityLate?: ContinuityState | null;
+    /** LOCATION (round 2): half its drawn height as its middle has it now (eased across a level's swap). */
+    halfShown?: number;
     /** ZOOGLITCH: when the frame last worked out its pose (the scene's clock, s), in view or not: `live-seeking.ts` seekLive. */
     posedAt?: number;
     /** Powers you can see (decision 420, `power-show.ts`): its kind's mechanism (false: none) and what it shows now. */
@@ -6301,6 +6306,8 @@ const walkOf = (slug: string): number => {
     /** The guard's own time this frame (ms, perf on only: the `continuity` section). */
     let continuityMs = 0;
     const continuityOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkContinuityOff?: boolean}).__arkContinuityOff);
+    /** LOCATION (round 2, development): `__arkHalfEaseOff` takes a level's half height at once, to compare. */
+    const halfEaseOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkHalfEaseOff?: boolean}).__arkHalfEaseOff);
     const continuityCause = (entry: Entry, state: Entry["continuity"] | undefined): string => {
         if (entry.steered) return "steered";
         if (entry.left || playerRestOf(entry.animal.id)) return "released";
@@ -8040,15 +8047,28 @@ const walkOf = (slug: string): number => {
                 }
             } else entry.continuityLate = null;
             const surface = where.surface;
-            if (surface) entry.middle = (entry.middle ?? new Vector3()).set(where.x + surface.nx * modelHeight / 2, where.base + surface.ny * modelHeight / 2, where.z + surface.nz * modelHeight / 2);
-            else entry.middle = (entry.middle ?? new Vector3()).set(where.x, where.base + lift + modelHeight / 2, where.z);
+            // LOCATION (round 2): half its drawn height, eased across a level's swap (the token's height is not the far
+            // model's): the middle is where its token, its label, its ring and the follow camera are, and a water animal's
+            // rose or fell 0.1 to 0.4 m in a frame at a token>far swap, after the guards. Taken as it is when it was not
+            // drawn last frame (nobody saw it), and with the guard off.
+            const halfWant = modelHeight / 2;
+            let half = halfWant;
+            if (entry.middle && entry.halfShown !== undefined && !continuityOff && !reducedMotion && !halfEaseOff) {
+                const gap = halfWant - entry.halfShown;
+                const most = HALF_MOST_SPEED * Math.min(Math.max(dt, 1 / 120), 0.1);
+                const eased = gap * (1 - Math.exp(-Math.min(Math.max(dt, 0), 0.1) / HALF_EASE_S));
+                half = Math.abs(gap) < 0.001 ? halfWant : entry.halfShown + Math.max(-most, Math.min(most, eased));
+            }
+            entry.halfShown = half;
+            if (surface) entry.middle = (entry.middle ?? new Vector3()).set(where.x + surface.nx * half, where.base + surface.ny * half, where.z + surface.nz * half);
+            else entry.middle = (entry.middle ?? new Vector3()).set(where.x, where.base + lift + half, where.z);
             // (SEA-VISIBLE: a sailing whale's middle is what shows of it, its flukes over the water, as the hold comes in.)
             if (sailShown) entry.middle.lerp(leapAimAt.set(sailShown.x, sailShown.y, sailShown.z), sailShown.k);
             // (ARK-SEAT: where it is drawn: its seat's offset on its middle too, for its label, its ring and the camera.)
             if (entry.seat && !seat.off) entry.middle.set(entry.middle.x + entry.seat.x, entry.middle.y + entry.seat.y, entry.middle.z + entry.seat.z);
             if (teleports) {
                 const m = entry.middle;
-                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId, glitch: {yaw: where.yaw, distance: candidate.distance, clip: level === "near" && candidate.rig ? entry.rig?.now.name ?? null : null, rigWeight: level === "near" && candidate.rig ? entry.rig?.weight ?? 0 : 0, rigHeld: entry.rig?.weight ?? 0, reverse: Boolean(entry.rig?.reverse), gait: gaitMoving(entry.gait, entry.length), path: entry.posePath ?? null, pushX: entry.sched?.shown?.dx ?? 0, pushZ: entry.sched?.shown?.dz ?? 0, apartX: entry.apart?.x ?? 0, apartZ: entry.apart?.z ?? 0, moving: Boolean(entry.sched?.pose?.moving), rigOn: Boolean(entry.rigOn), react: entry.reactive?.action ?? null, reactX: entry.reactive?.dx ?? 0, reactZ: entry.reactive?.dz ?? 0, wanderX: entry.wander?.x ?? 0, wanderZ: entry.wander?.z ?? 0, wandering: Boolean(entry.wander?.walking), actState: entry.act ? `${entry.act.state ?? "-"}${entry.act.role ? ":" + entry.act.role : ""}${entry.act.with ? ":with" : ""}` : null, actYaw: entry.act?.yaw ?? null, actSpeed: entry.act?.speed ?? null, water: Boolean(where.water || where.afloat)}});
+                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId, glitch: {yaw: where.yaw, distance: candidate.distance, clip: level === "near" && candidate.rig ? entry.rig?.now.name ?? null : null, rigWeight: level === "near" && candidate.rig ? entry.rig?.weight ?? 0 : 0, rigHeld: entry.rig?.weight ?? 0, reverse: Boolean(entry.rig?.reverse), gait: gaitMoving(entry.gait, entry.length), path: entry.posePath ?? null, pushX: entry.sched?.shown?.dx ?? 0, pushZ: entry.sched?.shown?.dz ?? 0, apartX: entry.apart?.x ?? 0, apartZ: entry.apart?.z ?? 0, moving: Boolean(entry.sched?.pose?.moving), rigOn: Boolean(entry.rigOn), react: entry.reactive?.action ?? null, reactX: entry.reactive?.dx ?? 0, reactZ: entry.reactive?.dz ?? 0, wanderX: entry.wander?.x ?? 0, wanderZ: entry.wander?.z ?? 0, wandering: Boolean(entry.wander?.walking), actState: entry.act ? `${entry.act.state ?? "-"}${entry.act.role ? ":" + entry.act.role : ""}${entry.act.with ? ":with" : ""}` : null, actYaw: entry.act?.yaw ?? null, actSpeed: entry.act?.speed ?? null, water: Boolean(where.water || where.afloat), seatX: entry.seat && !seat.off ? entry.seat.x : 0, seatY: entry.seat && !seat.off ? entry.seat.y : 0, seatZ: entry.seat && !seat.off ? entry.seat.z : 0, half}});
             }
             // What it leaves behind, and (sound on) its calls (`liveliness-scene.ts`); the reactive layer's alarm when it has one.
             if (!candidate.skip && level !== "token") {
@@ -8395,7 +8415,8 @@ const walkOf = (slug: string): number => {
             // from its roll was put 1.6 m into the ground by its old seat's solve. It is seated afresh on its feet.)
             if (rolledNow) {
                 facts.acting = true;
-                entry.seat = undefined;
+                // (LOCATION: forgotten, but from the offset drawn now: thrown away, the body dropped by all of it in a frame.)
+                seat.forget(entry, "act");
             }
             facts.lying = (Boolean(slept) && !sleepsStanding) || lyingOn !== null || Boolean(act?.lying);
             let seatAs = seatKind(facts);
