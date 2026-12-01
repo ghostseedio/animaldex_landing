@@ -115,6 +115,12 @@ export interface ArkWorldSampler {
      */
     flightFloor?(x: number, z: number): number;
     /**
+     * ZOO-FIX: a raised walkway's top over a point (m: the dome's boardwalk deck, `islands/town/dome-boardwalk.ts`), or
+     * null off one. A steered walker walks it (`ark-practice/room.ts`): its deck's colliders (ids `…boardwalk:deck-…`) are
+     * its floor there, not a wall.
+     */
+    walkTop?(x: number, z: number): number | null;
+    /**
      * The woods (both wild islands; MA1 follow-up, decision 287): the highest drawn crown's top over a point (m), and the
      * lowest leaves of the crowns over it (their lowest slice, `tree-spacing.ts` treeBody), on a 2 m grid; -Infinity and
      * Infinity where no crown reaches. A flight at its cruise over a wood keeps above them (`behaviour-schedule.ts`).

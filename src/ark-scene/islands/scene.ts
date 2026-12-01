@@ -22,7 +22,7 @@ import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {sleepStyle} from "@/ark-scene/sleep";
 import {TOWN_CHUNK_COUNT, TOWN_GRID} from "@/ark-scene/islands/town/chunks";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
-import type {ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
+import type {FlightRoom, ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
 import type {Collider, ColliderSet} from "@/ark-scene/collide/colliders";
 import type {KeepBox, ResolveBody} from "@/ark-scene/collide/resolve";
 import type {TownPrepared} from "@/ark-scene/islands/town/prebuild";
@@ -124,6 +124,8 @@ export type ArkIslandScene = {
      * the very box its bound holds it to, for the collisions (`CollideHooks.keep`); null when it has none.
      */
     keep?: (id: string) => KeepBox | null;
+    /** ZOO-FIX: a zoo aviary resident's flight room for its schedule (`islands/town/placement.ts` flightRoomOf), or null. */
+    room?: (id: string) => FlightRoom | null;
     /** The zoo's open enclosures now (the brood sites' zoo trees: `brood-sites.ts`). */
     zooOpen?: () => readonly string[];
     /**
@@ -166,7 +168,7 @@ export type ArkIslandScene = {
      * ARK-JUNGLE: a primate house resident out on the hall's climbing frames now (`islands/town/zoo-swing.ts`): its frame
      * (world), or null while it is on its spot (`spot`: where it is held, world).
      */
-    zooSwing: (animal: {id: string; model_slug: string; scientific_name?: string | null}, length: number, spot: {x: number; y: number; z: number}, epoch: number, awake: boolean) => (SurfaceFrame & {air: boolean; phase: string; arms?: import("@/ark-scene/locomotion/brachiate").LocoCanopy | null; leap?: number | null; canopy?: boolean}) | null;
+    zooSwing: (animal: {id: string; model_slug: string; scientific_name?: string | null; activity?: ArkAnimal["activity"]}, length: number, spot: {x: number; y: number; z: number}, epoch: number, awake: boolean) => (SurfaceFrame & {air: boolean; phase: string; arms?: import("@/ark-scene/locomotion/brachiate").LocoCanopy | null; leap?: number | null; canopy?: boolean}) | null;
     /**
      * Lane TB: where a herd's member figure stands (its lowest point, m): in its tank's water, on its display's tray or
      * its zoo house's floor (`ground`, its place's), else on the town's drawn ground there (never the wild sea floor).
@@ -248,7 +250,7 @@ export function nextTask(): Promise<void> {
  */
 export async function loadTownScene(options: {tier: "high" | "medium" | "low"; animals: readonly ArkAnimal[]; offsetHours?: number; origin?: {x: number; z: number}; prepared?: TownPrepared | null; sliceMs?: number; between?: "idle" | "task"}): Promise<ArkIslandScene> {
     const pause = options.between === "task" ? nextTask : idle;
-    const [{townIslandSteps}, {townClockAt}, {placeTownAnimals, keepInPen, keepInDome, clearWithin, maskBox, penKeep}, {enclosuresIn, launchEnclosures, zooLayout}, {inPoly, centroid}, {townWorldSampler}, {buildZooLife}, {residentFeeding, zooRhythm, feedingHome}, {SLOT_SECONDS, slotOffset}, {townHeight}] = await Promise.all([
+    const [{townIslandSteps}, {townClockAt}, {placeTownAnimals, keepInPen, keepInDome, clearWithin, maskBox, penKeep, flightRoomOf}, {enclosuresIn, launchEnclosures, zooLayout}, {inPoly, centroid}, {townWorldSampler}, {buildZooLife}, {residentFeeding, zooRhythm, feedingHome}, {SLOT_SECONDS, slotOffset}, {townHeight}] = await Promise.all([
         import("@/ark-scene/islands/town/render/index"),
         import("@/ark-scene/islands/town/people"),
         import("@/ark-scene/islands/town/placement"),
@@ -263,6 +265,8 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     const {townColliderSet} = await import("@/ark-scene/islands/town/colliders");
     const {townZooBeds} = await import("@/ark-scene/islands/town/zoo-beds");
     const {buildSolidProxies} = await import("@/ark-scene/islands/town/render/solid-proxies");
+    // ZOO-FIX: the dome's boardwalk deck, stood on (`dome-boardwalk.ts`).
+    const {domeBoardwalkFloor} = await import("@/ark-scene/islands/town/dome-boardwalk");
     const {primeTownDrawnGrid, setTownWalkSurfaces, townDrawnGround, townDrawnHeight, townStillWater, townWalkSurfaces, townWaterLevel, townWaterSurface} = await import("@/ark-scene/islands/town/drawn-ground");
     const {setIslandWater} = await import("@/ark-scene/water-level");
     const {homeSites, tankPose, tankBody} = await import("@/ark-scene/islands/town/tanks");
@@ -274,7 +278,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     const {sampleTownGround} = await import("@/ark-scene/islands/town/ground");
     const {CANAL_LEVEL, townPlan} = await import("@/ark-scene/islands/town/plan");
     const {buildingCameraBoxes} = await import("@/ark-scene/islands/town/render/building-parts");
-    const [{zooSleepFrame, zooSwingFrame}, {hallClimbs}] = await Promise.all([import("@/ark-scene/islands/town/zoo-swing"), import("@/ark-scene/islands/town/render/zoo-houses")]); // ARK-JUNGLE
+    const [{zooSleepFrame, zooSwingFrame, zooTreeBed}, {hallClimbs, hallLimbs}] = await Promise.all([import("@/ark-scene/islands/town/zoo-swing"), import("@/ark-scene/islands/town/render/zoo-houses")]); // ARK-JUNGLE
     const origin = options.origin ?? townWorldOrigin();
     let eaveDraw: ((x: number, y: number, z: number) => {x: number; y: number; z: number} | null) | null = null;
     let eaveLoad: Promise<void> | null = null;
@@ -314,7 +318,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     let houseFloors = new Float32Array(0);
     let petFloors = new Float32Array(0);
     const walkSurfacesNow = () => {
-        const sources: Float32Array[] = [houseFloors, petFloors];
+        const sources: Float32Array[] = [houseFloors, petFloors, domeBoardwalkFloor()];
         town.root.traverse((o) => {
             const mesh = o as Mesh;
             if (mesh.isMesh && (mesh.name === "decal" || mesh.name === "zoo:decal" || mesh.name === "zoo:cover" /* p3 (zoofix) */)) sources.push(mesh.geometry.getAttribute("position").array as Float32Array);
@@ -433,6 +437,50 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     let carerPostsFor: Promise<readonly CarerPost[]> | null = null;
     /** The town's animals by id (a tank resident's slug and zone for its band). */
     const townAnimals = new Map<string, ArkAnimal>();
+    /**
+     * ZOO-FIX: a hall's residents of one kind that sleep huddled (`sleep.ts` social huddle or pile), by id, sorted (the first
+     * leads): they share a bed (`zoo-swing.ts` zooSleepFrame). Empty for a kind that sleeps apart. Pure in the town's animals.
+     */
+    const huddleMemo = new Map<string, string[]>();
+    let huddleFor: Map<string, TownPlace> | null = null;
+    const huddleMates = (slug: string, enclosure: string): string[] => {
+        const social = sleepStyle(slug).social;
+        if (social !== "huddle" && social !== "pile") return [];
+        // (Worked out again when the town's places are.)
+        if (huddleFor !== towned) {
+            huddleMemo.clear();
+            huddleFor = towned;
+        }
+        const key = `${enclosure}|${slug}|${townAnimals.size}`;
+        let ids = huddleMemo.get(key);
+        if (!ids) {
+            ids = [];
+            townAnimals.forEach((a, id) => { if (a.model_slug === slug && towned.get(id)?.enclosure?.id === enclosure) ids!.push(id); });
+            ids.sort();
+            huddleMemo.set(key, ids);
+        }
+        return ids;
+    };
+    /** ZOO-FIX: a hall's beds on its tree, each once, sorted (`zoo-swing.ts` zooTreeBed): its lemurs'. */
+    const treeBeds = (enclosure: string): string[] => {
+        if (huddleFor !== towned) {
+            huddleMemo.clear();
+            huddleFor = towned;
+        }
+        const key = `beds|${enclosure}|${townAnimals.size}`;
+        let beds = huddleMemo.get(key);
+        if (!beds) {
+            const set = new Set<string>();
+            townAnimals.forEach((a, id) => {
+                if (!/lemur$/.test(a.model_slug) || towned.get(id)?.enclosure?.id !== enclosure) return;
+                const social = sleepStyle(a.model_slug).social;
+                set.add(zooTreeBed(id, a.model_slug, social === "huddle" || social === "pile"));
+            });
+            beds = Array.from(set).sort();
+            huddleMemo.set(key, beds);
+        }
+        return beds;
+    };
     // SIG3 (the aquarium's pile): the tanks' residents, who take turns in their caves (`tanks.ts` caveTurn); one list
     // for every tank, made again when the placements change.
     let roster: {of: Map<string, TownPlace>; list: Array<{id: string; tank: string; model_slug: string; zone: string; length: number}>} | null = null;
@@ -660,6 +708,11 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             const mask = info?.enclosure?.mask;
             return mask && info!.enclosureMargin !== undefined ? penKeep(maskBox(mask), info!.enclosureMargin, origin.x, origin.z) : null;
         },
+        room: (id) => {
+            const info = towned.get(id);
+            const animal = townAnimals.get(id);
+            return info && animal ? flightRoomOf(info, displayLength(animal), origin.x, origin.z) : null;
+        },
         bound: (id, pose, body) => {
             if (pose.base !== undefined && !pose.water && !pose.surface) {
                 const lx = pose.x - origin.x;
@@ -749,8 +802,10 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             const info = towned.get(animal.id);
             const e = info?.enclosure;
             if (!info || !e || e.type !== "primate_house" || info.where !== "indoor") return null;
-            // (Lane ark-sleep: asleep, a climber sleeps up on the frames' beams, `zooSleepFrame`.)
-            const f: ReturnType<typeof zooSwingFrame> = zooSleepFrame(animal, hallClimbs(e), awake, behaviourProfile(animal.model_slug).roost) ?? zooSwingFrame(animal, length, {x: spot.x - origin.x, y: spot.y, z: spot.z - origin.z}, hallClimbs(e), epoch, awake);
+            // (Lane ark-sleep: asleep, a climber sleeps up on the frames' beams, `zooSleepFrame`. ZOO-FIX: a lemur up the hall's
+            // tree, a huddler beside its kind, and climbing there before it sleeps and down after it wakes: its bedtime.)
+            const bedtime = {limbs: hallLimbs(e), mates: huddleMates(animal.model_slug, e.id), beds: treeBeds(e.id), length, spot: {x: spot.x - origin.x, y: spot.y, z: spot.z - origin.z}, epoch, activity: animal.activity ?? townAnimals.get(animal.id)?.activity};
+            const f: ReturnType<typeof zooSwingFrame> = zooSleepFrame(animal, hallClimbs(e), awake, behaviourProfile(animal.model_slug).roost, bedtime) ?? zooSwingFrame(animal, length, {x: spot.x - origin.x, y: spot.y, z: spot.z - origin.z}, hallClimbs(e), epoch, awake);
             if (!f) return null;
             // (ARK-CANOPY: its hands' holds into the world's frame too; a sleeper on a beam holds none.)
             const arms = f.arms;

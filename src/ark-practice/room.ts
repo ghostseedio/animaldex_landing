@@ -147,6 +147,12 @@ export type PracticeOptions = {
     canopy?: ((x: number, z: number, r: number) => CanopyPoint[]) | null;
     /** The drawn top of a solid thing at (x, z) (a house's roof), or null: a clinger walks over it (`cling.ts` topAt). */
     climbTop?: ((x: number, z: number) => number | null) | null;
+    /**
+     * ZOO-FIX: a raised walkway's top at (x, z) (the dome's boardwalk deck: the sampler's `walkTop`), or null: a walker
+     * walks up its ramp and along it (the owner, 2026-12-01: "birds are walking through it"); its deck's colliders are
+     * its floor, its balustrade and posts walls.
+     */
+    walkTop?: ((x: number, z: number) => number | null) | null;
     /** Its host (a rider's: a flea's cat, `ride.ts`), as the scene has it now; null: none. */
     rideHost?: RideHost | null;
     /** Steered while on its host: its spot there (it starts on it). */
@@ -175,6 +181,29 @@ const HOP_REST_S = 0.25;
 
 /** Development: `__arkClingOff` steers as before lane CLIMB (no clinging, no riding), for the before/after strips. */
 const climbOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkClingOff?: boolean}).__arkClingOff);
+
+/** ZOO-FIX: a walkway's deck's colliders (`islands/town/dome-boardwalk.ts`): its floor for a walker on it (`walkTop`). */
+const isWalkwayDeck = (c: Collider) => c.id.includes("boardwalk:deck-");
+
+/**
+ * ZOO-FIX: on a raised walkway (the dome's boardwalk), its deck is the ground: walkable at its top, dry (the lagoon under
+ * it is passed over), its slope its ramp's. Off it, the ground as before.
+ */
+function walkwayTerrain(base: Terrain, top: (x: number, z: number) => number | null): Terrain {
+    return Object.assign(Object.create(base) as Terrain, {
+        height(x: number, z: number): number {
+            return top(x, z) ?? base.height(x, z);
+        },
+        cell(x: number, z: number): TerrainCell | null {
+            const cell = base.cell(x, z);
+            const y = top(x, z);
+            if (!cell || y === null) return cell;
+            const d = 0.5;
+            const slope = Math.max(Math.abs((top(x + d, z) ?? y) - (top(x - d, z) ?? y)), Math.abs((top(x, z + d) ?? y) - (top(x, z - d) ?? y))) / (2 * d);
+            return {...cell, height: y, surface: y, depth: 0, water: 0, slope, flags: (cell.flags & ~(CELL.BLOCKED | CELL.ROOF | CELL.WATER)) | CELL.WALK, climbTop: 0};
+        }
+    });
+}
 
 /** The solid things whose cells the core blocks whole (a building's, a rock's: `CELL.ROOF`). */
 const DRAWN_SOLID: ReadonlySet<ColliderKind> = new Set<ColliderKind>(["building", "rock", "cliff"]);
@@ -295,14 +324,21 @@ export class PracticeRoom {
             o = {...o, colliders: new ColliderSet(o.colliders.list.filter((c) => c !== container) as Collider[], `${o.colliders.version}:in:${container.id}`, [...o.colliders.gates])};
             (this as unknown as {o: PracticeOptions}).o = o;
         }
+        // ZOO-FIX: a walkway's deck is its floor (`walkwayTerrain`), not a wall in its way.
+        if (o.walkTop && o.colliders && o.colliders.list.some(isWalkwayDeck)) {
+            o = {...o, colliders: new ColliderSet(o.colliders.list.filter((c) => !isWalkwayDeck(c)) as Collider[], `${o.colliders.version}:walkway`, [...o.colliders.gates])};
+            (this as unknown as {o: PracticeOptions}).o = o;
+        }
         // (Development: `__arkClingOff` steers as before lane CLIMB, for the before/after strips.)
         this.clinger = wallClinger(o.animal.slug) && !climbOff();
         this.hopper = hops(o.animal.slug) && !climbOff();
         if (o.rideHost && o.rideOn && !climbOff()) this.ride = {on: "host", s: o.rideOn.s, phi: o.rideOn.phi, ang: 0};
         this.facts = {id: o.animal.id, slug: o.animal.slug, zone: o.animal.zone, area: o.animal.area, enclosure: null, pen: null};
         this.home = {zone: o.animal.zone, area: o.animal.area};
-        const ground = o.terrain.height(o.start.x, o.start.z);
-        const cell = o.terrain.cell(o.start.x, o.start.z);
+        // (ZOO-FIX: on a walkway's deck, the deck is its ground from the start.)
+        const startTerrain = o.walkTop ? walkwayTerrain(o.terrain, o.walkTop) : o.terrain;
+        const ground = startTerrain.height(o.start.x, o.start.z);
+        const cell = startTerrain.cell(o.start.x, o.start.z);
         // The pen it stands in is its own (a zoo enclosure's or a farm's): it was null, so a horse or an emu in its zoo
         // paddock was in "another pen" wherever it stepped and could not move (the owner, 2026-12-01). Its enclosure's
         // fence keeps it in, as the live Ark's does.
@@ -329,7 +365,8 @@ export class PracticeRoom {
         const raised = floorY - ground > 0.2;
         const baseTerrain = container ? indoorTerrain(o.terrain, container, floorY, raised ? {x: o.start.x, z: o.start.z, reach: Math.max(0.35, this.a.D * 2.5)} : null) : o.terrain;
         const solidWalk = o.colliders ? drawnSolidTerrain(baseTerrain, o.colliders) : baseTerrain;
-        const walk = o.waterSurface ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
+        const watered = o.waterSurface ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
+        const walk = o.walkTop && !container ? walkwayTerrain(watered, o.walkTop) : watered;
         this.terrain = perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : under && drawnY !== undefined ? topTerrain(walk, under, drawnY) : walk;
         const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling || canopyHold) && drawnY !== undefined ? {mode: "climb" as const, y: canopyHold ? canopyHold.y : drawnY} : under && drawnY !== undefined ? {mode: "ground" as const, y: drawnY} : container ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), floorY) : practiceStart(this.a, cell, ground);
         if (!at) throw new Error("practice: not where this kind can be (a fish out of the water)");
@@ -417,7 +454,8 @@ export class PracticeRoom {
             mode: next.mode,
             pitch: next.pitch,
             moving: next.speed > 0.05,
-            grounded: next.mode === "ground" || next.mode === "wade",
+            // (ZOO-FIX: up on a walkway's deck or a solid's top, at its height: the scene's own ground is the one under it.)
+            grounded: (next.mode === "ground" || next.mode === "wade") && next.y - this.o.terrain.height(next.x, next.z) < 0.15,
             // (A porpoising penguin's leap: its rig's own `porpoise`, the flippers held out in the air; PETS-RIG stage 15.)
             clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : next.mode === "swim" && next.clip === "leap" ? ["porpoise", "swim"] : null,
             behaviour: behaviour?.behaviour.id ?? null,

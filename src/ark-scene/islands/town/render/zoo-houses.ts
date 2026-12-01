@@ -198,17 +198,28 @@ function tank(t: Tank, parts: {inside: Geo; glow: Geo; glass: Geo; water: Geo}, 
     parts.water.quad(P(-ww, y0, -wd), P(-ww, y0, wd), P(-ww, y1, wd), P(-ww, y1, -wd), tint);
 }
 
-const climbMemo = new Map<string, Plot["climbs"]>();
+const climbMemo = new Map<string, {climbs: Plot["climbs"]; limbs: Plot["limbs"]}>();
+
+/** A primate house's hall's own dressing's climbing places, once (`Plot.climbs`, `Plot.limbs`). */
+function hallClimbing(e: ZooEnclosure): {climbs: Plot["climbs"]; limbs: Plot["limbs"]} {
+    const key = `${e.id}:${e.slot.seed}`;
+    let found = climbMemo.get(key);
+    if (!found) {
+        const plot = e.type === "primate_house" ? hall(e, {inside: new Geo(), glow: new Geo(), glass: new Geo(), water: new Geo()}) : null;
+        found = {climbs: plot?.climbs ?? [], limbs: plot?.limbs ?? []};
+        climbMemo.set(key, found);
+    }
+    return found;
+}
 
 /** ARK-JUNGLE: a primate house's climbing frames' beams (`Plot.climbs`), from its hall's own dressing, once. */
 export function hallClimbs(e: ZooEnclosure): Plot["climbs"] {
-    const key = `${e.id}:${e.slot.seed}`;
-    let climbs = climbMemo.get(key);
-    if (!climbs) {
-        climbs = e.type === "primate_house" ? hall(e, {inside: new Geo(), glow: new Geo(), glass: new Geo(), water: new Geo()})?.climbs ?? [] : [];
-        climbMemo.set(key, climbs);
-    }
-    return climbs;
+    return hallClimbing(e).climbs;
+}
+
+/** ZOO-FIX: a primate house's climbing tree's limbs (`Plot.limbs`), from its hall's own dressing, once. */
+export function hallLimbs(e: ZooEnclosure): Plot["limbs"] {
+    return hallClimbing(e).limbs;
 }
 
 /** The hall of a house that is not the aquarium: its dressing in the corners and along the walls, the lights. */

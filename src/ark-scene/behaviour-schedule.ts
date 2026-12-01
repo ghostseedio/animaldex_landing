@@ -182,6 +182,21 @@ export type Trip = {
 /** Its group, when it keeps to one: its leader (its schedule animal, profile and activity), its rank (1…), the group's size. */
 export type ScheduleGroup = {leader: ScheduleAnimal; profile: ArkBehaviourProfile; activity: ArkBehaviourProfile["activity"] | null | undefined; rank: number; size: number};
 
+/**
+ * ZOO-FIX: an enclosure's flight room (world frame): where a kept flyer's middle may be, a body's half length and a hand in
+ * from its walls, and the highest its body's base may be over a point (its roof less its height and a hand). Its middle
+ * and how far a goal goes from it. Pure: the enclosure's own shape (`islands/town/placement.ts` flightRoomOf).
+ */
+export type FlightRoom = {
+    x: number;
+    z: number;
+    reach: number;
+    inside(x: number, z: number): boolean;
+    /** The nearest point inside (the same point when it is inside). */
+    into(x: number, z: number): {x: number; z: number};
+    ceiling(x: number, z: number): number;
+};
+
 export type ScheduleAnimal = {
     id: string;
     zone: ArkZone;
@@ -221,6 +236,14 @@ export type ScheduleAnimal = {
      * rails, outside it, three horses on one point; the collisions could push them neither way). Absent: no pen.
      */
     keep?: KeepBox | null;
+    /**
+     * ZOO-FIX (the owner, 2026-12-01: a palm cockatoo in the dome "was hitting the aviary walls ... and not realising it's
+     * an obstacle and changing direction"): a kept flyer's flight room, its aviary's mesh walls and roof or the free-flight
+     * dome's drum and shell. Its goals are inside it, its flights are straight lines inside it (no out-and-back round, no
+     * wide soaring sweep, both of which went 20 to 180 m out through the mesh, and the scene's bound pinned it to the wall
+     * the whole way) and under its roof. Absent: none.
+     */
+    room?: FlightRoom | null;
     /**
      * Lane ZOOSLEEP: its own bed in its enclosure, handed out with every other resident's (`islands/town/zoo-beds.ts`):
      * where it lies asleep, and the way it faces, over any roost it would pick itself and its group's huddle. Absent or
@@ -1100,7 +1123,9 @@ function flyAwaySpot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal:
     // (A bird or a bat: a flying insect keeps to its plants, as its range does.)
     if (paces.kind === "insect") return null;
     const worth = flightWorth(profile, animal);
-    const far = Math.min(Math.max(paces.cruise * FLY_AWAY_SECONDS, worth), FLY_AWAY_MOST);
+    // (ZOO-FIX: a kept flyer's across its flight room, and down inside it.)
+    const room = animal.room ?? null;
+    const far = Math.min(Math.max(paces.cruise * FLY_AWAY_SECONDS, worth), FLY_AWAY_MOST, room ? room.reach * 1.6 : Infinity);
     // (Never past its range's cap: a predator kept clear of its prey's ranges stays clear, `spaceHomes`. And never down by
     // a predator that eats it: clear of each threat's whole range and a safe distance more.)
     const outer = Math.min(far * 1.15, rangeCap(profile, animal));
@@ -1122,11 +1147,11 @@ function flyAwaySpot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal:
             if (!water) {
                 const land = world.nav.nearest(x, z, "walk", 0.5, 12, maxSlopeOf(animal));
                 // (In the open: not under a tree's crown, where it could not come down through the canopy.)
-                if (land && Math.hypot(land.x - centre.x, land.z - centre.z) >= r * 0.8 && !world.sampler.blocked(land.x, land.z, 2.2) && clear(land.x, land.z)) return groundSpot(world, land.x, land.z);
+                if (land && Math.hypot(land.x - centre.x, land.z - centre.z) >= r * 0.8 && !world.sampler.blocked(land.x, land.z, 2.2) && clear(land.x, land.z) && (!room || room.inside(land.x, land.z))) return groundSpot(world, land.x, land.z);
             }
             // (A swimmer, a puffin or a duck, comes down on the water there as well; a waterbird only there.)
             const wet = water || swims(profile) ? world.nav.nearest(x, z, "swim", 0.5, 12) : null;
-            if (wet && Math.hypot(wet.x - centre.x, wet.z - centre.z) >= r * 0.8 && clear(wet.x, wet.z)) return {x: wet.x, y: surfaceAt(world, wet.x, wet.z), z: wet.z, nx: 0, ny: 1, nz: 0, point: null};
+            if (wet && Math.hypot(wet.x - centre.x, wet.z - centre.z) >= r * 0.8 && clear(wet.x, wet.z) && (!room || room.inside(wet.x, wet.z))) return {x: wet.x, y: surfaceAt(world, wet.x, wet.z), z: wet.z, nx: 0, ny: 1, nz: 0, point: null};
         }
     }
     return null;
@@ -1541,9 +1566,22 @@ function stayBeats(doing: ArkDoing, random: () => number, after: ArkBeat | null)
  * slots in a row of staying put, the fifth goes back home (or to its group): so where a slot ends never depends on
  * more than the four slots before it, and every caller works it out the same way.
  */
+/**
+ * ZOO-FIX: a kept flyer's goal inside its flight room (`ScheduleAnimal.room`): a perch, a spot or a flight's end past its
+ * mesh or under the dome's shell's foot is the nearest point inside, on the ground there; never a round out of it.
+ */
+function intoRoom(world: ScheduleWorld, animal: ScheduleAnimal, worked: Intent): Intent {
+    const room = animal.room;
+    if (!room || !worked.to) return worked;
+    const inside = room.inside(worked.to.x, worked.to.z);
+    if (inside && !worked.round) return worked;
+    const at = inside ? worked.to : groundSpot(world, room.into(worked.to.x, worked.to.z).x, room.into(worked.to.x, worked.to.z).z);
+    return {...worked, to: at, round: false};
+}
+
 function intent(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkBehaviourProfile["activity"] | null | undefined, slot: number, hoursAt: HoursAt): Intent {
     return remember(memoOf(world, hoursAt, animal).intents, slot, () => {
-        const worked = workIntent(world, profile, animal, activity, slot, hoursAt);
+        const worked = intoRoom(world, animal, workIntent(world, profile, animal, activity, slot, hoursAt));
         // (Behaviour flows, behind their switch: a slot its flow spends mostly still (eating, resting, a catch, a drink) it
         // stays where it is: no route. Its moving steps keep the schedule's own route. `flows/scene-adapter.ts`.)
         if (!flowsOn() || !worked.to || worked.follow || worked.doing === "sleep" || worked.doing === "to_roost") return worked;
@@ -2253,8 +2291,9 @@ function placeStay(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: S
             const nx = x + (Math.sin(yaw) * (beat.dx ?? 0) + Math.cos(yaw) * (beat.dz ?? 0)) * l * k;
             const nz = z + (Math.cos(yaw) * (beat.dx ?? 0) - Math.sin(yaw) * (beat.dz ?? 0)) * l * k;
             // Only onto ground it can walk, and never out of its range (a stalker stops at the edge).
-            // (Lane PENKEEP: and a penned one's never out of its keep box: a grazer's steps took it past the inset by the rails.)
-            const within = Math.hypot(nx - animal.home.x, nz - animal.home.z) <= Math.max(homeRadius(profile, animal) * 1.6, 2) && (!animal.keep || inKeep(animal.keep, nx, nz));
+            // (Lane PENKEEP: and a penned one's never out of its keep box: a grazer's steps took it past the inset by the rails.
+            // ZOO-FIX: nor an aviary resident's out of its flight room: the dome's circle is inside its keep box.)
+            const within = Math.hypot(nx - animal.home.x, nz - animal.home.z) <= Math.max(homeRadius(profile, animal) * 1.6, 2) && (!animal.keep || inKeep(animal.keep, nx, nz)) && (!animal.room || animal.room.inside(nx, nz));
             // (And the step itself clear of everything solid for its body, and where it ends: collisions.)
             const r = bodyRadiusOf(animal, profile.slug);
             if (world.nav.fits(nx, nz, bodyReachOf(animal, profile.slug), maxSlopeOf(animal)) && within && world.nav.runClear({x, z}, {x: nx, z: nz}, r)) {
@@ -2409,7 +2448,7 @@ function placeShadow(world: ScheduleWorld, animal: ScheduleAnimal, slot: number,
     const avoid = ground && world.nav.colliders ? herdAvoid(world, group.profile, animal, slot, hoursAt) : [];
     const reach = avoid.length ? bodyReachOf(animal, group.profile.slug) : 0;
     const fitsHere = (x: number, z: number) =>
-        avoid.every((b) => Math.hypot(x - b.x, z - b.z) >= reach + b.reach) && (!animal.keep || inKeep(animal.keep, x, z)) && world.nav.fits(x, z, reach, maxSlopeOf(animal));
+        avoid.every((b) => Math.hypot(x - b.x, z - b.z) >= reach + b.reach) && (!animal.keep || inKeep(animal.keep, x, z)) && (!animal.room || animal.room.inside(x, z)) && world.nav.fits(x, z, reach, maxSlopeOf(animal));
     let fallback: {dx: number; dz: number} | null = null;
     const tries = avoid.length ? 12 : 6;
     for (let attempt = 0; attempt < tries; attempt++) {
@@ -2706,6 +2745,8 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
         return {...base, mode: now.mode === "water" ? "water" : "air", arrive: end, to: finish, finish, path: null, legs, stay: [], length: 0, running: false, shadow: {trips: shadow.trips, dx: shadow.dx, dy: shadow.dy, dz: shadow.dz}};
     }
 
+    // (ZOO-FIX: a kept flyer's goal is inside its flight room already, `intoRoom`; its flights are planned in it.)
+    const flightRoom = animal.room ?? null;
     const to = now.to ?? from;
     let mode = now.mode;
     if (!now.to || (Math.hypot(to.x - from.x, to.z - from.z) < 0.05 && Math.abs(to.y - from.y) < 0.05)) mode = "stay";
@@ -2731,7 +2772,7 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
     const insectFlyer = flies(profile) && airPaces(profile, animal.length).kind === "insect";
     const firstFlyer = flies(profile) && (insectFlyer || (profile.move === "fly" && airPaces(profile, animal.length).accel > FLIGHT_ACCEL_MAX));
     // (A round is flown: it is all flight, `roundRoute`.)
-    const round = Boolean(now.round && mode === "air");
+    const round = Boolean(now.round && mode === "air" && !flightRoom);
     if (flies(profile) && (mode === "ground" || (!insectFlyer && !round && mode === "air" && now.doing !== "soar" && !raised(world, from) && !raised(world, to) && (swimsThere || wadesThere)))) {
         const flatWay = Math.hypot(to.x - from.x, to.z - from.z);
         const paces = airPaces(profile, animal.length);
@@ -2889,9 +2930,11 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
             const fromWater = wet(world, from) && !raised(world, from);
             const run = fromWater ? paces.runWater : raised(world, from) ? 0 : paces.runGround;
             const ski = wet(world, to) && !raised(world, to) ? paces.skiWater : 0;
-            if (now.round && !insect) {
+            // (ZOO-FIX: in a flight room, its cruise under the roof all the way, and never a round or a sweep out of it.)
+            const high = flightRoom ? roomCruise(world, flightRoom, from, to, cruise) : cruise;
+            if (now.round && !insect && !flightRoom) {
                 legs.push(airLeg(world, paces, from, to, roundRoute(from, to, paces, random), cruise, "fly", {run, ski}, bodyR));
-            } else if (now.doing === "soar") {
+            } else if (now.doing === "soar" && !flightRoom) {
                 // A long, gentle sweep high over its range towards where it is going, bowed out to one side (a raptor
                 // riding the air), not loops round seeded points (the audit's "circling", problem 2). A trip that ends
                 // where it began runs out along a seeded heading and back.
@@ -2908,7 +2951,7 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
                 // all: at its true speed its flights are short in time, so a bow's turn counted three times over.)
                 const side = (random() - 0.5) * 0.1 * flat;
                 const mid = {x: (from.x + to.x) / 2 + ((to.z - from.z) / (flat || 1)) * side, z: (from.z + to.z) / 2 - ((to.x - from.x) / (flat || 1)) * side};
-                legs.push(airLeg(world, paces, from, to, [from, mid, to], cruise, "fly", {pace: insect, run, ski}, bodyR));
+                legs.push(airLeg(world, paces, from, to, [from, mid, to], high, "fly", {pace: insect, run, ski}, bodyR));
             }
             break;
         }
@@ -3242,6 +3285,23 @@ function roundRoute(from: Spot, to: Spot, paces: AirPaces, random: () => number)
     const at = (along: number, across: number): NavPoint => ({x: from.x + ux * along + uz * across * side, z: from.z + uz * along - ux * across * side});
     const c = Math.SQRT1_2;
     return [from, at(out * 0.5, 0), at(out, 0), at(out + r * c, r * (1 - c)), at(out + r, r), at(out + r * c, r * (1 + c)), at(out, 2 * r), at(out * 0.5, 1.8 * r), to];
+}
+
+/**
+ * ZOO-FIX: a flight's cruise (its height over its line from `from` to `to`) kept under its flight room's roof along the
+ * way: the lowest the roof leaves over the line, never under nothing (a flight inside the room, at its line's height).
+ */
+function roomCruise(world: ScheduleWorld, room: FlightRoom, from: Spot, to: Spot, cruise: number): number {
+    let most = cruise;
+    for (let k = 0; k <= 8; k++) {
+        const t = k / 8;
+        const x = from.x + (to.x - from.x) * t;
+        const z = from.z + (to.z - from.z) * t;
+        // (Its line: from its start's height to its goal's, never under the ground there.)
+        const line = Math.max(from.y + (to.y - from.y) * t, world.sampler.heightAt(x, z));
+        most = Math.min(most, room.ceiling(x, z) - line);
+    }
+    return Math.max(most, 0);
 }
 
 /**

@@ -5714,15 +5714,17 @@
   },
   {
    "slug": "black-and-white-ruffed-lemur",
-   "posture": "sit",
-   "alts": [],
+   "posture": "curl",
+   "alts": [
+    "sit"
+   ],
    "social": "apart",
    "eyes": true,
    "mammal": true,
    "breath": 1,
    "src": {
     "posture": {
-     "rule": "plan primate: sits hunched, the head down"
+     "rule": "family Lemuridae, Cheirogaleidae: curls up, the tail wrapped round, sits hunched on some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -18581,15 +18583,17 @@
   },
   {
    "slug": "eastern-lesser-bamboo-lemur",
-   "posture": "sit",
-   "alts": [],
+   "posture": "curl",
+   "alts": [
+    "sit"
+   ],
    "social": "huddle",
    "eyes": true,
    "mammal": true,
    "breath": 1,
    "src": {
     "posture": {
-     "rule": "plan primate: sits hunched, the head down"
+     "rule": "family Lemuridae, Cheirogaleidae: curls up, the tail wrapped round, sits hunched on some nights"
     },
     "social": {
      "field": "sleep",
@@ -21166,15 +21170,17 @@
   },
   {
    "slug": "fat-tailed-dwarf-lemur",
-   "posture": "sit",
-   "alts": [],
+   "posture": "curl",
+   "alts": [
+    "sit"
+   ],
    "social": "apart",
    "eyes": true,
    "mammal": true,
    "breath": 1,
    "src": {
     "posture": {
-     "rule": "plan primate: sits hunched, the head down"
+     "rule": "family Lemuridae, Cheirogaleidae: curls up, the tail wrapped round, sits hunched on some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -25919,15 +25925,17 @@
   },
   {
    "slug": "greater-bamboo-lemur",
-   "posture": "sit",
-   "alts": [],
+   "posture": "curl",
+   "alts": [
+    "sit"
+   ],
    "social": "apart",
    "eyes": true,
    "mammal": true,
    "breath": 1,
    "src": {
     "posture": {
-     "rule": "plan primate: sits hunched, the head down"
+     "rule": "family Lemuridae, Cheirogaleidae: curls up, the tail wrapped round, sits hunched on some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -46190,15 +46198,17 @@
   },
   {
    "slug": "ring-tailed-lemur",
-   "posture": "sit",
-   "alts": [],
+   "posture": "curl",
+   "alts": [
+    "sit"
+   ],
    "social": "huddle",
    "eyes": true,
    "mammal": true,
    "breath": 1,
    "src": {
     "posture": {
-     "rule": "plan primate: sits hunched, the head down"
+     "rule": "family Lemuridae, Cheirogaleidae: curls up, the tail wrapped round, sits hunched on some nights"
     },
     "social": {
      "field": "sleep",

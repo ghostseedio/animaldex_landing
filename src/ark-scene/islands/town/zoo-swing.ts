@@ -15,6 +15,8 @@ import {canopyKindOf, canopyPoseAt, planRoute, type Anchor, type CanopyRoute} fr
 import {hashString} from "@/ark-scene/world";
 import type {SurfaceFrame} from "@/ark-scene/grounding/stand";
 import {canHang, travelKind, type LocoCanopy} from "@/ark-scene/locomotion/brachiate";
+import {isAwake, sunElevation, type ArkActivity} from "@/lib/ark-daylight";
+import {islandHours} from "@/lib/ark-clock";
 
 type Vec = {x: number; y: number; z: number};
 type V3 = [number, number, number];
@@ -166,6 +168,152 @@ export function zooSwingFrame(
 /** Each swinger's canopy phase when last drawn on the frame (for the canopy harness to find one; not read by the scene). */
 export const zooSeen = new Map<string, {epoch: number; phase: string}>();
 
+/** ZOO-FIX: a hall's climbing tree's limb (its trunk's foot, the fork it leaves the trunk at, its tip), town frame. */
+export type ZooLimb = {foot: V3; fork: V3; tip: V3};
+
+/**
+ * ZOO-FIX: what its bedtime needs besides the frames: the hall's tree's limbs, its hall's residents of its kind that
+ * sleep huddled (their ids, itself among them; empty for one that sleeps apart), its length, its spot on the floor,
+ * the shared clock's time and its activity (the sun's rule for when it sleeps: `ark-daylight.ts` isAwake).
+ */
+export type ZooBedtime = {limbs: readonly ZooLimb[]; mates: readonly string[]; beds?: readonly string[]; length: number; spot: Vec; epoch: number; activity: ArkActivity | null | undefined};
+
+/**
+ * ZOO-FIX: the bed on its hall's tree a lemur shares: its kind's when its kind sleeps huddled, else its own. Its hall's
+ * beds (`ZooBedtime.beds`: every lemur's there, each once, sorted) are dealt out over the tree's limbs in that order.
+ */
+export function zooTreeBed(id: string, slug: string, huddles: boolean): string {
+    return huddles ? `kind:${slug}` : `id:${id}`;
+}
+
+/** A leg of its way up to its bed: walked or climbed, its body's up on it. */
+type BedLeg = {from: Vec; to: Vec; up: Vec; climb: boolean; seconds: number};
+type Bed = {seat: Vec; facing: Vec; legs: BedLeg[]; seconds: number};
+
+/** Its limb's or beam's seat for a huddler of rank `rank`: side by side along it, one either side in turn (`sleep.ts` roostOffset). */
+function huddleStep(rank: number, length: number): number {
+    return rank <= 0 ? 0 : Math.ceil(rank / 2) * (rank % 2 ? 1 : -1) * length * 0.42;
+}
+
+/** Turning on its seat to face across its limb or beam (s). */
+const SETTLE = 1.2;
+
+/**
+ * Its bed for the night and its way to it from its spot, or null. A lemur's is on the hall's climbing tree: up its trunk
+ * and out along a limb (zoo lemurs sleep up in their trees, as wild ones do); a huddler's limb is its kind's leader's (the
+ * first of `mates`), seats side by side along it. Any other climber's, or a lemur's in a hall with no tree, is on the
+ * frames' high beams (the ark-sleep rule), up the beam's nearer post. Pure in its id, its mates and the hall.
+ */
+function bedOf(animal: {id: string; model_slug: string}, climbs: readonly ZooClimb[], o: ZooBedtime | null | undefined): Bed | null {
+    const length = o?.length ?? 0.5;
+    const huddle = o && o.mates.length > 1 && o.mates.includes(animal.id);
+    const lead = huddle ? o!.mates[0] : animal.id;
+    const rank = huddle ? o!.mates.indexOf(animal.id) : 0;
+    const seed = hashString(`${lead}#zoo-sleep`);
+    const way = unit(seed, 3) < 0.5 ? 1 : -1;
+    const spot = o?.spot ?? null;
+    const walkLeg = (from: Vec, to: Vec, up: Vec = {x: 0, y: 1, z: 0}): BedLeg => ({from, to, up, climb: false, seconds: Math.max(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / WALK, 0.3)});
+    const climbLeg = (from: Vec, to: Vec, out: Vec): BedLeg => ({from, to, up: out, climb: true, seconds: Math.max(Math.abs(to.y - from.y) / CLIMB, 1)});
+    const limbs = o?.limbs ?? [];
+    if (/lemur$/.test(animal.model_slug) && limbs.length) {
+        // (Each bed of the hall's its own limb, in turn; past the last, further out along them.)
+        const k = o?.beds?.indexOf(zooTreeBed(animal.id, animal.model_slug, Boolean(huddle))) ?? -1;
+        const limb = limbs[(k >= 0 ? k : seed) % limbs.length];
+        const round = k >= 0 ? Math.floor(k / limbs.length) : 0;
+        const fork = vec(limb.fork);
+        const tip = vec(limb.tip);
+        const span = Math.hypot(tip.x - fork.x, tip.y - fork.y, tip.z - fork.z);
+        const u = Math.min(Math.max(0.35 + round * 0.3 + huddleStep(rank, length) / Math.max(span, 0.1), 0.12), 0.85);
+        // (On the limb's top: its radius, about 0.1 m by the fork, a little less out along it.)
+        const seat = {x: fork.x + (tip.x - fork.x) * u, y: fork.y + (tip.y - fork.y) * u + 0.09 - 0.03 * u, z: fork.z + (tip.z - fork.z) * u};
+        const along = norm({x: tip.x - fork.x, y: 0, z: tip.z - fork.z});
+        const facing = {x: -along.z * way, y: 0, z: along.x * way};
+        if (!spot) return {seat, facing, legs: [], seconds: 0};
+        // Up the trunk on the side it comes from (its belly to the bark, off the root flares), onto the fork, out along the limb.
+        const foot0 = vec(limb.foot);
+        const out = norm({x: spot.x - foot0.x, y: 0, z: spot.z - foot0.z});
+        const off = 0.5 + length * 0.15;
+        const foot = {x: foot0.x + out.x * off, y: foot0.y + 0.1, z: foot0.z + out.z * off};
+        const bark = 0.25 + length * 0.15;
+        const high = {x: fork.x + out.x * bark, y: fork.y - length * 0.3, z: fork.z + out.z * bark};
+        const onFork = {x: fork.x, y: fork.y + 0.11, z: fork.z};
+        const legs = [walkLeg(spot, foot), climbLeg(foot, high, out), walkLeg(high, onFork), walkLeg(onFork, seat)];
+        return {seat, facing, legs, seconds: legs.reduce((n, l) => n + l.seconds, SETTLE)};
+    }
+    if (!climbs.length) return null;
+    const holds = beamHolds(climbs, false);
+    if (!holds.length) return null;
+    const h = holds[seed % holds.length];
+    const i = Number(h.tree.slice(4));
+    const beam = climbs[i];
+    const a = vec(beam.a);
+    const b = vec(beam.b);
+    const span = Math.hypot(b.x - a.x, b.z - a.z);
+    const along = norm({x: b.x - a.x, y: 0, z: b.z - a.z});
+    // (Its seat: its hold, or a huddler's beside its leader's along the beam, kept on it.)
+    const at = Math.min(Math.max((h.x - a.x) * along.x + (h.z - a.z) * along.z + huddleStep(rank, length), span * 0.08), span * 0.92);
+    const t = at / Math.max(span, 1e-6);
+    const seat = {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t + 0.36, z: a.z + (b.z - a.z) * t};
+    const facing = huddle ? {x: -along.z * way, y: 0, z: along.x * way} : {x: along.x * way, y: 0, z: along.z * way};
+    if (!spot) return {seat, facing, legs: [], seconds: 0};
+    // Up the beam's nearer post (to the seat), onto the beam's top at its end, along it to the seat.
+    const j = Math.hypot(seat.x - a.x, seat.z - a.z) <= Math.hypot(seat.x - b.x, seat.z - b.z) ? 0 : 1;
+    const foot0 = vec(beam.feet[j]);
+    const post = vec(beam.posts[j]);
+    const out = norm({x: spot.x - foot0.x, y: 0, z: spot.z - foot0.z});
+    const off = 0.3 + length * 0.15;
+    const foot = {x: foot0.x + out.x * off, y: foot0.y, z: foot0.z + out.z * off};
+    const top = {x: post.x + out.x * off, y: seat.y - length * 0.5, z: post.z + out.z * off};
+    const end = j === 0 ? lerp(a, b, 0.08) : lerp(a, b, 0.92);
+    const onBeam = {x: end.x, y: end.y + 0.36, z: end.z};
+    const legs = [walkLeg(spot, foot), climbLeg(foot, top, out), walkLeg(top, onBeam), walkLeg(onBeam, seat)];
+    return {seat, facing, legs, seconds: legs.reduce((n, l) => n + l.seconds, SETTLE)};
+}
+
+/** Awake by the sun at a moment of the shared clock: the scene's own rule for one held in a hall (`stateOf`, `isAwake`). */
+function awakeBySun(activity: ArkActivity | null | undefined, epoch: number): boolean {
+    return isAwake(activity, sunElevation(islandHours(epoch * 1000, 0)));
+}
+
+/** How long until (dir 1) or since (dir -1) it was last asleep, within `span` s of `epoch`, to a tenth of a second; null: not. */
+function sunChangeWithin(activity: ArkActivity | null | undefined, epoch: number, dir: 1 | -1, span: number): number | null {
+    if (awakeBySun(activity, epoch + dir * span)) return null;
+    let lo = 0;
+    let hi = span;
+    while (hi - lo > 0.1) {
+        const mid = (lo + hi) / 2;
+        if (awakeBySun(activity, epoch + dir * mid)) lo = mid;
+        else hi = mid;
+    }
+    return hi;
+}
+
+/** Its frame `s` seconds along its way up to its bed (the legs, then its turn on the seat); `down`: the way back, tail first. */
+function onWay(bed: Bed, s: number, down: boolean): SurfaceFrame & {air: boolean; phase: string} {
+    const frame = (p: Vec, n: Vec, f: Vec, phase: string) => {
+        const d = f.x * n.x + f.y * n.y + f.z * n.z;
+        const tv = norm({x: f.x - d * n.x, y: f.y - d * n.y, z: f.z - d * n.z});
+        return {x: p.x, y: p.y, z: p.z, nx: n.x, ny: n.y, nz: n.z, tx: tv.x, ty: tv.y, tz: tv.z, air: false, phase};
+    };
+    const up = {x: 0, y: 1, z: 0};
+    let left = s;
+    for (const leg of bed.legs) {
+        if (left < leg.seconds) {
+            const p = lerp(leg.from, leg.to, ease(left / leg.seconds));
+            // (Up a trunk or a post head first, down it tail first, head up: a primate backs down. Walked the way it goes.)
+            const going = {x: leg.to.x - leg.from.x, y: 0, z: leg.to.z - leg.from.z};
+            const f = leg.climb ? up : down ? {x: -going.x, y: 0, z: -going.z} : going;
+            return frame(p, leg.up, Math.hypot(f.x, f.y, f.z) > 1e-6 ? f : bed.facing, leg.climb ? "climb" : "walk");
+        }
+        left -= leg.seconds;
+    }
+    // On its seat, turning to face across its limb or beam.
+    const last = bed.legs[bed.legs.length - 1];
+    const came = last ? norm({x: last.to.x - last.from.x, y: 0, z: last.to.z - last.from.z}) : bed.facing;
+    const w = Math.min(Math.max(left / SETTLE, 0), 1);
+    return frame(bed.seat, up, norm(lerp(came, bed.facing, ease(w))), "settle");
+}
+
 /**
  * Lane ark-sleep (the coordinator, 2026-11-21: "zoo primates still sleep on the open enclosure floor ... use the climbing
  * frame, platform, shelter or highest perch"): asleep, a primate house resident that climbs (a kind that travels through
@@ -173,21 +321,30 @@ export const zooSeen = new Map<string, {epoch: number; phase: string}>();
  * hall's climbing frames, on a high beam's top, as zoo primates sleep on their frames and platforms. Its place on the
  * beams is seeded by its id (the beams' holds, `beamHolds`, a log's width up), along the beam; the ground apes (the
  * gorillas, nesting on the floor) stay down. Null: awake, no frames, or not a climber. Pure: the same for every viewer.
+ *
+ * ZOO-FIX (the owner, 2026-12-01, a ring-tailed lemur asleep on the floor: "it should go to climb up a tree when it wants
+ * to sleep"): with its `bedtime`, a lemur's bed is up the hall's climbing tree, out on a limb; a kind that sleeps huddled
+ * (the ring-tails) shares its leader's limb or beam, side by side; and it gets there: in the last of its waking time
+ * before the sun's rule puts it to sleep it walks to the trunk or post, climbs it and goes out to its seat, and in the
+ * first after it wakes it comes back down the same way, tail first. Pure in the shared clock: the same for every viewer.
  */
 export function zooSleepFrame(
     animal: {id: string; model_slug: string; scientific_name?: string | null},
     climbs: readonly ZooClimb[],
     awake: boolean,
-    roost: string | null
+    roost: string | null,
+    bedtime?: ZooBedtime | null
 ): (SurfaceFrame & {air: boolean; phase: string}) | null {
-    if (awake || !climbs.length) return null;
     if (!canopyKindOf(animal.model_slug, animal.scientific_name) && roost !== "tree" && roost !== "cliff") return null;
-    const holds = beamHolds(climbs, false);
-    if (!holds.length) return null;
-    const seed = hashString(`${animal.id}#zoo-sleep`);
-    const h = holds[seed % holds.length];
-    const beam = climbs[Number(h.tree.slice(4))];
-    const along = norm({x: beam.b[0] - beam.a[0], y: 0, z: beam.b[2] - beam.a[2]});
-    const way = unit(seed, 3) < 0.5 ? 1 : -1;
-    return {x: h.x, y: h.y, z: h.z, nx: 0, ny: 1, nz: 0, tx: along.x * way, ty: 0, tz: along.z * way, air: false, phase: "sleep"};
+    const bed = bedOf(animal, climbs, bedtime);
+    if (!bed) return null;
+    if (!awake) {
+        const f = bed.facing;
+        return {x: bed.seat.x, y: bed.seat.y, z: bed.seat.z, nx: 0, ny: 1, nz: 0, tx: f.x, ty: 0, tz: f.z, air: false, phase: "sleep"};
+    }
+    if (!bedtime || !bed.legs.length) return null;
+    const until = sunChangeWithin(bedtime.activity, bedtime.epoch, 1, bed.seconds);
+    if (until !== null) return onWay(bed, bed.seconds - until, false);
+    const since = sunChangeWithin(bedtime.activity, bedtime.epoch, -1, bed.seconds);
+    return since !== null ? onWay(bed, bed.seconds - since, true) : null;
 }
