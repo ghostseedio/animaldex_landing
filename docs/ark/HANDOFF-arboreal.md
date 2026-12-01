@@ -186,7 +186,14 @@ hold till the next Space.
 ## Open
 
 - Live server wiring of `RoomOptions.canopyRange` (above).
-- BAKEOFF list of rigs lacking leap, cling-leap and glide clips: in progress (the rig listing needs each rig loaded).
+- BAKEOFF: sent 2026-12-02 (read from the published rig files' clip lists: `~/AnimalDex-work/arboreal/rigs/list.mjs`).
+  The ones missing the clip that is their mode: gliders without `glide` (6: sugar glider, feathertail glider, greater
+  glider, southern flying squirrel, Sunda colugo, paradise flying snake); gibbons without `hang` (3: lar, northern
+  white-cheeked, silvery); leapers without `leap` (7: indri, both sifakas, bald uakari, black giant and Malabar squirrels,
+  tayra). Also `leap` for 78 runners and `climb` for 54. Until those arrive, the travel draws with stand-ins.
+- WORLD-ART's v3 lianas: `lianaLinks()` (ends with attach ids, a curve sampled every 0.5 m, sag, girth), read by
+  `scripts/ark-canopy-graph.mts` as hold pairs with a swing link along the curve. Asked for: ends 12–25 m up, girth ≥ 3 cm
+  (≥ 6 cm for apes), ≤ 35°, sag ≤ 30% of the span, trunk clearance as crossings. Regenerate the graph when it lands.
 - Harness changes (`scripts/ark-canopy-shots.mjs`, `canopy-entry.ts`):
   - `find` scans forward only;
   - clips pin their animal;
