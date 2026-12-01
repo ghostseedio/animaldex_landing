@@ -65,7 +65,8 @@ import {
     type RigSetIndex,
     bakedGaitRig,
     BAKED_GAIT_CLIPS,
-    ownLyingRig
+    ownLyingRig,
+    lyingV3Rig
 } from "@/ark-scene/rig-clips";
 import {gripBones} from "@/ark-scene/map/grip";
 import {finalStatus, ModelFileError, retrySeconds, worthAskingAgain} from "@/ark-scene/model-files";
@@ -677,7 +678,7 @@ export class RigLibrary {
         try {
             const locoRig = buildLocoRig(rawSkeletonOf(mesh, extras.bones, geometry, slug, entry));
             // The skin and the clips fixed, and the posed lie and sit appended, as the rig loads (`prepareRigPoses`).
-            const prepared = prepareRigPoses(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look, ownLyingRig(entry.code, slug));
+            const prepared = prepareRigPoses(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look, ownLyingRig(entry.code, slug), lyingV3Rig(entry.code, slug));
             rowsData = prepared.data;
             posedLie = prepared.posedLie;
             look = prepared.look;
@@ -791,7 +792,7 @@ export class RigLibrary {
  * (`posedLieRows`) and a primate's posed sit (`posedSitRows`), their rows appended and their clips put into `clips`.
  * `data` is fixed in place; the rows returned are `data` itself, or a longer copy when a posed clip was appended.
  */
-export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null, geometry: BufferGeometry, data: Uint16Array, bones: number, clips: Record<string, RigClipData>, look: RigLookChain | null = null, ownLie = false): {data: Uint16Array; posedLie: RigModel["posedLie"]; fixes: SkinFixReport; look: RigLookChain | null; lying: LyingReport | null; neck: NeckReport | null; sit: SitCheck | null} {
+export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null, geometry: BufferGeometry, data: Uint16Array, bones: number, clips: Record<string, RigClipData>, look: RigLookChain | null = null, ownLie = false, madeLying = false): {data: Uint16Array; posedLie: RigModel["posedLie"]; fixes: SkinFixReport; look: RigLookChain | null; lying: LyingReport | null; neck: NeckReport | null; sit: SitCheck | null} {
     // ARK-ANIM (owner, batch 13): the skin and the lying clips fixed as the rig loads (`skinAndClipFixes`).
     const fixes = (globalThis as {__arkSkinFix?: boolean}).__arkSkinFix !== false ? skinAndClipFixes(rig, slug, plan, geometry, data, bones, clips) : {};
     let rowsData = data;
@@ -812,12 +813,14 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         const ground = geometry.boundingBox!.min.y;
         const ownClip = [clips.lie, clips.sleep].find((clip) => clip && clipBase(clip) === "lying") ?? null;
         const measured = gateOn && ownClip ? measureLyingClip(rig, skin, rowsData, bones, ownClip, ground) : null;
-        const own = measured && !measured.ok && OWN_LIE_BY_EYE.has(slug) ? {...measured, ok: true} : measured;
+        // (PETS-RIG lean stage 12: a v3 rig whose lying set `lying.py` re-made, `madeLying` (`rig-clips.ts` lyingV3Rig), was
+        // checked where it was made, every frame above the ground; it lies in its own clips, never the posed lie.)
+        const own = measured && !measured.ok && (OWN_LIE_BY_EYE.has(slug) || madeLying) ? {...measured, ok: true} : measured;
         let posedMeasure: LyingMeasure | null = null;
         let chose: LyingReport["chose"] = ownClip ? "own" : "stand";
         // (PETS-RIG: a baked rig that lies in clips of its own, `ownLyingRig`, is not a pilot: its lie is weighed as any rig's.)
         const overPilot = POSED_LIE_OVER_PILOT.has(slug) && !ownLie;
-        if (posedOn && !POSED_LIE_HELD.has(slug) && (overPilot || !(clips.sleep || clips.lie) || own)) {
+        if (posedOn && !madeLying && !POSED_LIE_HELD.has(slug) && (overPilot || !(clips.sleep || clips.lie) || own)) {
             const posed = posedLieRows(rig, geometry, rowsData, bones, gateOn);
             posedLie = posed.check;
             posedMeasure = posed.measure;
@@ -913,8 +916,15 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
             neck = {fit, shares, clipYaw};
         }
     }
+    // (PETS-RIG lean stage 13: a made rig lying on its side (`madeLying`, its `lie` posture "side": the macropods) takes no
+    // head look while it lies down, lies or gets up: the look turns the neck and head about their standing pivots, and on a
+    // body rolled onto its flank that swung the head and chest round at whatever it watched.)
+    if (madeLying && clips.lie?.posture === "side") for (const name of SIDE_LYING_CLIPS) if (clips[name]) clips[name].lookShare = 0;
     return {data: rowsData, posedLie, fixes, look, lying, neck, sit};
 }
+
+/** The clips of a made side-lying rig that take no head look (`prepareRigPoses`). */
+export const SIDE_LYING_CLIPS = ["lie_down", "lie", "sleep_side", "get_up", "get_up_fast"] as const;
 
 /** ARK-POSE: a mammal rig's look as fitted, and the clips that take less than all of it (`RigClipData.lookShare`). */
 export type NeckReport = {fit: MammalLookFit; shares: Record<string, number>; clipYaw: {worstBefore: number; worstAfter: number; changed: number}};

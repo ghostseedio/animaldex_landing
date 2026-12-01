@@ -609,7 +609,10 @@ async function mountScenes(el: HTMLElement) {
                 const yaw = Math.PI / 2;
                 const force = ((globalThis as {__arkRigForce?: Record<string, string>}).__arkRigForce ??= {});
                 debug().setHome(id, from.x, from.z);
-                pinPose(id, () => ({x: from.x, z: from.z, y: ground(from.x, from.z), yaw, moving: false, aloft: false, doing: "watch", beat: "pause", nx: 0, ny: 1, nz: 0}));
+                // (`?doing=rest|sleep`: what it is doing while its clips play, default "watch"; a lying clip's stills want it
+                // not turning round to watch the camera.)
+                const doing = q.get("doing") ?? "watch";
+                pinPose(id, () => ({x: from.x, z: from.z, y: ground(from.x, from.z), yaw, moving: false, aloft: false, doing, beat: doing === "watch" ? "pause" : doing, nx: 0, ny: 1, nz: 0}));
                 let timer = 0;
                 let began = 0;
                 const out = (q.get("camout") ?? "").split(",").map(Number);
