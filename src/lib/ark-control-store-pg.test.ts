@@ -39,10 +39,10 @@ test("store-pg: M1's start, heartbeat and end, with their parameters in order an
     assert.equal(started.ok && started.animal.label, "@fern", "presence comes with the start (decision 531)");
     assert.equal(started.ok && started.animal.named, true);
     assert.deepEqual(started.ok && started.quota, {session_limit_s: 600, day_used_s: 120, day_limit_s: 1800});
-    await store.heartbeat([{session: "00000000-0000-4000-8000-0000000000c5", x: 1, z: 2, y: 0.5, mode: "ground"}]);
+    await store.heartbeat([{session: "00000000-0000-4000-8000-0000000000c5", x: 1, z: 2, y: 0.5, mode: "ground", yaw: 0.5}]);
     assert.equal(calls[1].text, "select public.ark_live_heartbeat_v1($1::jsonb) as r");
     assert.ok(calls[1].params[0] instanceof Json, "jsonb goes as a value, never a pre-encoded string (it would arrive as a jsonb string)");
-    assert.deepEqual((calls[1].params[0] as Json).value, [{session: "00000000-0000-4000-8000-0000000000c5", x: 1, z: 2, y: 0.5, mode: "ground"}]);
+    assert.deepEqual((calls[1].params[0] as Json).value, [{session: "00000000-0000-4000-8000-0000000000c5", x: 1, z: 2, y: 0.5, mode: "ground", yaw: 0.5}]);
     await store.end("00000000-0000-4000-8000-0000000000c5", "player", {distance_m: 10, max_speed: 3, rejections: 0});
     assert.equal(calls[2].text, "select public.ark_live_end_v1($1::uuid, $2::text, $3::jsonb) as r");
     assert.deepEqual(calls[2].params.slice(0, 2), ["00000000-0000-4000-8000-0000000000c5", "player"]);
@@ -53,7 +53,7 @@ test("store-pg: M1's start, heartbeat and end, with their parameters in order an
 test("store-pg: the parameters as the postgres client gets them: a Json is the client's own jsonb parameter (sql.json), a plain string stays text", () => {
     // The real client's builder, with no database: postgres() connects only on a first query, and none is made.
     const sql = postgres("postgres://ark_live.nobody:none@127.0.0.1:9/none", {max: 1, prepare: false, fetch_types: false});
-    const beats = [{session: "00000000-0000-4000-8000-0000000000c5", x: 1, z: 2, y: 0.5, mode: "ground"}];
+    const beats = [{session: "00000000-0000-4000-8000-0000000000c5", x: 1, z: 2, y: 0.5, mode: "ground", yaw: 0.5}];
     const args = pgArgs([new Json(beats), "player", '{"looks":"like json"}', 3, null, true], (value) => sql.json(value as never));
     const json = args[0] as {type?: unknown; value?: unknown};
     assert.equal(json.type, 3802, "jsonb's oid: the client serializes it once, from the value");
@@ -63,14 +63,16 @@ test("store-pg: the parameters as the postgres client gets them: a Json is the c
 });
 
 test("store-pg: M2's behaviour put, typed for the pooler; its answer read, a wrong shape or a missing function (M2 not applied) throws", async () => {
-    const {query, calls} = fakeSql(() => ({ok: false, reason: "cooling_down"}));
+    // M2 answers its refusals as `code` (20270110110000 section 8); an older `reason` is read too.
+    const {query, calls} = fakeSql(() => ({ok: false, code: "cooling_down"}));
     const store = new PgStore(query);
-    assert.deepEqual(await store.behaviour("00000000-0000-4000-8000-0000000000c5", "share", "26c8ccb6bba6"), {ok: false, reason: "cooling_down"});
+    assert.deepEqual(await store.behaviour("00000000-0000-4000-8000-0000000000c5", "pounce", "26c8ccb6bba6"), {ok: false, reason: "cooling_down"});
+    assert.deepEqual(await new PgStore(fakeSql(() => ({ok: false, reason: "not_now"})).query).behaviour("00000000-0000-4000-8000-0000000000c5", "pounce", "r"), {ok: false, reason: "not_now"});
     assert.equal(calls[0].text, "select public.ark_live_behaviour_v1($1::uuid, $2::text, $3::text) as r");
-    assert.deepEqual(calls[0].params, ["00000000-0000-4000-8000-0000000000c5", "share", "26c8ccb6bba6"]);
-    assert.deepEqual(await new PgStore(fakeSql(() => ({ok: true, id: "x"})).query).behaviour("00000000-0000-4000-8000-0000000000c5", "back_off", "r"), {ok: true});
-    await assert.rejects(new PgStore(fakeSql(() => "yes").query).behaviour("00000000-0000-4000-8000-0000000000c5", "share", "r"), /not its shape/);
-    await assert.rejects(new PgStore(fakeSql(() => new Error("function public.ark_live_behaviour_v1(uuid, text, text) does not exist")).query).behaviour("00000000-0000-4000-8000-0000000000c5", "share", "r"), /does not exist/);
+    assert.deepEqual(calls[0].params, ["00000000-0000-4000-8000-0000000000c5", "pounce", "26c8ccb6bba6"]);
+    assert.deepEqual(await new PgStore(fakeSql(() => ({ok: true, id: "x"})).query).behaviour("00000000-0000-4000-8000-0000000000c5", "defence.rear_threat", "r"), {ok: true});
+    await assert.rejects(new PgStore(fakeSql(() => "yes").query).behaviour("00000000-0000-4000-8000-0000000000c5", "pounce", "r"), /not its shape/);
+    await assert.rejects(new PgStore(fakeSql(() => new Error("function public.ark_live_behaviour_v1(uuid, text, text) does not exist")).query).behaviour("00000000-0000-4000-8000-0000000000c5", "pounce", "r"), /does not exist/);
 });
 
 test("store-pg: a start's refusals pass through; an unknown reason is 'off' (decision 541); a wrong shape or a failed call throws (the room refuses `store`)", async () => {

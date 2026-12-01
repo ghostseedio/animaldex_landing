@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ACT_TIMEOUT_MS, ENGINE_DEADLINE_MS, homeRadius, Room, STRIKE_CLIP_MS, type RoomOptions} from "@/ark-control/room";
+import {ACT_TIMEOUT_MS, AREA_EVERY_MS, ENGINE_DEADLINE_MS, homeRadius, LIMIT_MARGIN_S, Room, STRIKE_CLIP_MS, type RoomOptions} from "@/ark-control/room";
 import {MemoryStore} from "@/ark-control/memory-store";
 import {noEngine} from "@/ark-control/engine";
 import {decodeBinary, encodePing, encodePose, METER_FLAG, type Clip, type StartPose} from "@/ark-control/protocol";
@@ -233,6 +233,93 @@ test("room: accepted poses reach everyone; a cheat gets a correction back and no
     assert.ok(pong && pong.type === "pong" && pong.c0 === 1234 && pong.s === wireT(clock), JSON.stringify(pong));
 });
 
+/** Walk the controlled fox north at 1 m/s for `ms`, a pose each tick (the page's 10 Hz); its last pose's z. */
+async function walkNorth(room: Room, clock: FakeClock, id: number, from: {seq: number; z: number}, ms: number): Promise<{seq: number; z: number}> {
+    let {seq, z} = from;
+    for (let t = 0; t < ms; t += 100) {
+        clock.advance(100);
+        z += 0.1;
+        room.message(id, encodePose({seq: ++seq, t: wireT(clock), x: -10, y: 0.5, z, yaw: 0, pitch: 0, roll: 0, mode: "ground", clip: "walk", speed: 1, flags: 0}, 0.01));
+        room.tick();
+        await settle(1);
+    }
+    return {seq, z};
+}
+
+test("room: when control ends, the lock holds the last accepted pose (the closing beat), so M2's rest is exactly where it was left (decision 554)", async () => {
+    const {clock, store, room} = world();
+    const {id, link} = await control(room, store, USER_A, ANIMAL_FOX);
+    // 3.4 s of walking: no 10 s heartbeat has carried any of it yet.
+    const at = await walkNorth(room, clock, id, {seq: 0, z: -30}, 3400);
+    assert.ok(at.z > -26.7, `it walked (${at.z})`);
+    room.message(id, JSON.stringify({t: "release", reason: "player"}));
+    await settle(10);
+    assert.equal(link.last("released")?.reason, "player");
+    assert.equal(store.locks.has(ANIMAL_FOX), false);
+    const rest = store.rests.get(ANIMAL_FOX);
+    assert.ok(rest, "a rest was kept");
+    assert.equal(rest.mode, "ground");
+    assert.equal(rest.yaw, 0, "its heading goes too (for LOCATION's release rule, once M1's lock keeps it)");
+    assert.ok(Math.abs(rest.z - at.z) < 0.011 && Math.abs(rest.x + 10) < 0.011, `the rest is the last accepted pose (${JSON.stringify(rest)} vs z ${at.z})`);
+});
+
+test("room: a watcher's area is chosen at most every AREA_EVERY_MS, but its poses go out at its tier's 10 Hz; a new view applies at the next snapshot", async () => {
+    assert.equal(AREA_EVERY_MS, 200);
+    const {clock, store, room} = world();
+    const watcher = join(room);
+    room.message(watcher.id, JSON.stringify({t: "view", x: -10, z: -30, r: 50}));
+    const {id} = await control(room, store, USER_A, ANIMAL_FOX);
+    const before = snapshots(watcher.link).length;
+    await walkNorth(room, clock, id, {seq: 0, z: -30}, 1000);
+    const got = snapshots(watcher.link).slice(before);
+    assert.ok(got.length >= 9 && got.length <= 11, `10 Hz: ${got.length} in a second`);
+    const zs = got.map((g) => g.snapshot.entities[0]?.z ?? NaN);
+    assert.ok(zs.every((z, i) => i === 0 || z > zs[i - 1]), "a fresh pose in every one");
+    // Looking away: the next snapshot already knows (left), not up to 200 ms later.
+    room.message(watcher.id, JSON.stringify({t: "view", x: 400, z: 400, r: 10}));
+    clock.advance(100);
+    room.tick();
+    assert.ok(watcher.link.texts.some((m) => m.t === "left"), "left at once");
+});
+
+test("room: a shutdown sends the closing beats in batches of at most 200 first, then every end; each rest is the last accepted pose", async () => {
+    const {clock, store, room} = world();
+    const {id} = await control(room, store, USER_A, ANIMAL_FOX);
+    const at = await walkNorth(room, clock, id, {seq: 0, z: -30}, 1500);
+    const calls: number[] = [];
+    const beat = store.heartbeat.bind(store);
+    store.heartbeat = async (beats) => {
+        calls.push(beats.length);
+        return beat(beats);
+    };
+    await room.shutdown();
+    assert.deepEqual(calls, [1], "one batched call, no per-session beat after it");
+    assert.ok(Math.abs(store.rests.get(ANIMAL_FOX)!.z - at.z) < 0.011);
+    assert.equal(Array.from(store.sessions.values())[0].reason, "shutdown");
+});
+
+test("room: a session or day limit ends LIMIT_MARGIN_S before M1's own, so the closing beat still writes the pose (M1 writes none once it answers a limit)", async () => {
+    assert.equal(LIMIT_MARGIN_S, 2);
+    const {clock, store, room} = world();
+    const {id, link} = await control(room, store, USER_A, ANIMAL_FOX);
+    await tickFor(room, clock, (SESSION_LIMIT_S - 6) * 1000);
+    assert.equal(link.last("released"), undefined);
+    let at = await walkNorth(room, clock, id, {seq: 0, z: -30}, 3000);
+    // Walking on, a pose a tick, until the room lets go: the last pose before it is the last accepted.
+    let lastBefore = at.z;
+    for (let i = 0; i < 40 && !link.last("released"); i++) {
+        lastBefore = at.z;
+        at = await walkNorth(room, clock, id, at, 100);
+    }
+    await settle(10);
+    assert.equal(link.last("released")?.reason, "session_limit");
+    const rest = store.rests.get(ANIMAL_FOX);
+    assert.ok(rest && (Math.abs(rest.z - lastBefore) < 0.011 || Math.abs(rest.z - at.z) < 0.011), `the rest is the last accepted pose (${JSON.stringify(rest)} vs ${lastBefore} / ${at.z})`);
+    assert.ok(rest.z > -27.05, "a pose from after the last 10 s heartbeat");
+    const ended = Array.from(store.sessions.values()).find((x) => x.animalId === ANIMAL_FOX);
+    assert.equal(ended?.reason, "session_limit", "ended by the room's end call, not by M1's heartbeat");
+});
+
 test("room: a session ends at 20 minutes, then a 10 minute cooldown (D3)", async () => {
     const {clock, store, room} = world();
     const {link} = await control(room, store, USER_A, ANIMAL_FOX);
@@ -289,7 +376,7 @@ test("room: heartbeats keep the lock (30 s TTL, every 10 s) and carry the last p
     await settle(5);
     const lock = store.locks.get(ANIMAL_FOX)!;
     assert.ok(lock.expiresAt > clock.ms + 15_000);
-    assert.deepEqual(lock.pose, {x: -10, z: -30, y: 0.5, mode: "ground"});
+    assert.deepEqual(lock.pose, {x: -10, z: -30, y: 0.5, mode: "ground", yaw: 0});
 });
 
 test("room: the heartbeat ends a gone animal with the database's reason, and a lost lock as `lost`", async () => {

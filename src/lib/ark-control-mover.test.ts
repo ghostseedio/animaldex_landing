@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ControlMover, ControlWorld, localSampler, puppetAt, puppetOf, SNAP_DISTANCE, startPoseFor} from "@/ark-scene/control/mover";
+import {BLEND_MOST_S, blendSeconds, ControlMover, ControlWorld, localSampler, puppetAt, puppetOf, SNAP_DISTANCE, startPoseFor} from "@/ark-scene/control/mover";
 import {BEHAVIOUR_CLIPS, PracticeDriver, PlayerControl} from "@/ark-scene/control/index";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {abilitiesOf} from "@/ark-control/species";
@@ -76,7 +76,7 @@ test("mover: a swimmer starts in the water's mode, a fish never leaves the water
     assert.throws(() => new ControlMover(world, SALMON, {x: -10, z: -30, yaw: 0}), /fish out of the water/);
 });
 
-test("mover: the server's correction eases under 1.5 m and snaps over it; an act holds it; it starts again where the act left it", () => {
+test("mover: the server's correction eases (0.15 s under 1.5 m, longer over it, never a snap); an act holds it; it starts again where the act left it", () => {
     const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
     const m = new ControlMover(world, FOX, {x: -10, z: -30, yaw: 0});
     m.correct({x: -10.5, y: 0.5, z: -30, yaw: 0, mode: "ground"});
@@ -85,8 +85,23 @@ test("mover: the server's correction eases under 1.5 m and snaps over it; an act
     assert.ok(m.pose().x < -10.1 && m.pose().x > -10.5, `half way there: ${m.pose().x.toFixed(3)}`);
     m.step(NO_INPUT, 0.1);
     assert.ok(Math.abs(m.pose().x - -10.5) < 1e-6, "there");
-    m.correct({x: -10.5 + SNAP_DISTANCE + 1, y: 0.5, z: -30, yaw: 0, mode: "ground"});
-    assert.ok(Math.abs(m.pose().x - (-10.5 + SNAP_DISTANCE + 1)) < 1e-6, "far: snapped");
+    const far = -10.5 + SNAP_DISTANCE + 1;
+    m.correct({x: far, y: 0.5, z: -30, yaw: 0, mode: "ground"});
+    assert.ok(Math.abs(m.pose().x - -10.5) < 1e-6, "far: still drawn where it was (no snap)");
+    assert.ok(Math.abs(blendSeconds(SNAP_DISTANCE + 1) - 0.19) < 1e-9 && blendSeconds(100) === BLEND_MOST_S);
+    let prev = m.pose().x;
+    for (let i = 0; i < 12; i++) {
+        m.step(NO_INPUT, 1 / 60);
+        const x = m.pose().x;
+        assert.ok(x >= prev - 1e-9 && x - prev < 0.6, `eases there frame by frame (${prev.toFixed(3)} → ${x.toFixed(3)})`);
+        prev = x;
+    }
+    assert.ok(Math.abs(m.pose().x - far) < 1e-6, "there after its 0.19 s");
+    // A correction into another mode (out of the water, say) eases too, from where the body is drawn.
+    m.correct({x: far, y: 0.2, z: -30.5, yaw: 0, mode: "wade"});
+    assert.ok(Math.abs(m.pose().z - -30) < 1e-6 && Math.abs(m.pose().y - 0.5) < 1e-6, "a new mode: no snap either");
+    m.step(NO_INPUT, 0.1);
+    m.step(NO_INPUT, 0.1);
     m.hold(true);
     const before = m.pose();
     run(m, {...NO_INPUT, dirZ: 1, amount: 1}, 1);
@@ -94,7 +109,7 @@ test("mover: the server's correction eases under 1.5 m and snaps over it; an act
     m.hold(false);
     m.reseed({x: -20, z: -32, yaw: 1});
     assert.deepEqual([m.pose().x, m.pose().z, m.pose().yaw], [-20, -32, 1]);
-    assert.equal(m.corrections, 2);
+    assert.equal(m.corrections, 3);
 });
 
 test("mover: practice checks its own poses at 10 Hz (a refused step goes back), and works out its meters", () => {
