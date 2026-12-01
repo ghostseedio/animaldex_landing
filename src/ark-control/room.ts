@@ -185,6 +185,8 @@ export const BEHAVIOUR_EVERY_MS = 60_000;
 export const BEHAVIOUR_MOST = 20;
 /** After a behaviour put fails (M2 not applied yet, say), presses are answered `not_now` this long without asking again. */
 const BEHAVIOUR_RETRY_MS = 60_000;
+/** A socket's area of interest is chosen again at most this often (ms; 5 Hz): its poses still go out at its full rate. */
+export const AREA_EVERY_MS = 200;
 /** The room ends a session or day limit this long (s) before M1 would, so its closing beat still writes the pose. */
 export const LIMIT_MARGIN_S = 2;
 /** The session check's allowance (live-intents §3.3: at most `sessionMin`). */
@@ -226,6 +228,9 @@ type Client = {
     client: ClientKind | null;
     appVersion: string | null;
     starting: boolean;
+    /** Its area as last chosen (`refreshArea`), and when: snapshots between two choices reuse it (`AREA_EVERY_MS`). */
+    chosen: number[] | null;
+    areaAt: number;
 };
 
 export type Session = {
@@ -351,7 +356,7 @@ export class Room {
     /** A new socket. It gets nothing until its first message, a valid `hello` (else it is closed 4001, or 4002). */
     connect(link: ClientLink): number {
         const id = this.nextClient++;
-        this.clients.set(id, {id, link, hello: false, tier: "high", view: null, sessionId: null, lastSnapAt: 0, bytesOut: 0, bytesIn: 0, messagesOut: 0, client: null, appVersion: null, starting: false});
+        this.clients.set(id, {id, link, hello: false, tier: "high", view: null, sessionId: null, lastSnapAt: 0, bytesOut: 0, bytesIn: 0, messagesOut: 0, client: null, appVersion: null, starting: false, chosen: null, areaAt: 0});
         this.area.open(id);
         return id;
     }
@@ -456,6 +461,8 @@ export class Room {
         const mine = own && own.clientId === client.id ? own : null;
         const ownSpot = mine ? {idx: mine.idx, x: mine.motion.last.x, z: mine.motion.last.z} : null;
         const chosen = chooseArea(ownSpot, client.view, this.blind.has(client.id) ? [] : pass.spots, this.area.known(client.id), AOI_CAP[client.tier]);
+        client.chosen = chosen;
+        client.areaAt = this.o.now();
         const {entered, left} = this.area.set(client.id, chosen);
         for (const idx of left) this.sendText(client, {t: "left", idx});
         for (const idx of entered) {
@@ -576,6 +583,8 @@ export class Room {
                 return;
             case "view":
                 client.view = {x: m.x, z: m.z, r: Math.min(Math.max(m.r ?? 200, 10), 1000)};
+                // (A new view is chosen from at its next snapshot, not up to `AREA_EVERY_MS` later.)
+                client.chosen = null;
                 return;
             case "control":
                 await this.startControl(client, m.ticket, m.start);
@@ -813,8 +822,9 @@ export class Room {
      * Release a session: its controller and every watcher told, its span closed through the store. `lost` (the
      * heartbeat found no live lock: the database already closed it) skips the store. With an engine request still out,
      * its idx is kept until that request settles (`ask`), so a late outcome never names the next session's animal.
+     * Before the end call a closing beat writes its last accepted pose to the lock (decision 555); `beaten`: already sent.
      */
-    async release(s: Session, reason: ReleaseReason): Promise<void> {
+    async release(s: Session, reason: ReleaseReason, beaten = false): Promise<void> {
         if (!this.sessions.has(s.id)) return;
         this.sessions.delete(s.id);
         this.byAnimal.delete(s.animalId);
@@ -841,10 +851,12 @@ export class Room {
         // The closing beat (decision 554): M2 keeps the lock's pose as the animal's rest when the session ends, and the
         // heartbeat writes that pose only every 10 s. So the last accepted pose goes to the lock just before the end, and
         // the kept rest is exactly where the player left it. (It cannot block the end: a failed beat is only logged.)
-        try {
-            await this.o.store.heartbeat([this.beatOf(s)]);
-        } catch (error) {
-            this.o.log?.(`closing beat failed for ${s.id}: ${(error as Error).message}`);
+        if (!beaten) {
+            try {
+                await this.o.store.heartbeat([this.beatOf(s)]);
+            } catch (error) {
+                this.o.log?.(`closing beat failed for ${s.id}: ${(error as Error).message}`);
+            }
         }
         try {
             await this.o.store.end(s.id, reason, this.statsOf(s));
@@ -1374,7 +1386,9 @@ export class Room {
             const mine = own && own.clientId === client.id ? own : null;
             if (now - client.lastSnapAt < 1000 / this.rateOf(client, Boolean(mine)) - 5) continue;
             client.lastSnapAt = now;
-            const chosen = this.refreshArea(client, pass);
+            // (The area is chosen again at most every `AREA_EVERY_MS`, a sort over every controlled animal; between, the
+            // poses of the animals it holds go out at the socket's full rate. A release drops its idx from every area.)
+            const chosen = !client.chosen || now - client.areaAt >= AREA_EVERY_MS - 5 ? this.refreshArea(client, pass) : client.chosen.filter((idx) => this.area.knows(client.id, idx));
             if (!chosen.length) continue;
             const list: SnapshotEntity[] = [];
             for (const idx of chosen) {
@@ -1390,7 +1404,16 @@ export class Room {
 
     /** Release everything (a shutdown), then close every socket 1001. */
     async shutdown(): Promise<void> {
-        await Promise.all(Array.from(this.sessions.values(), (s) => this.release(s, "shutdown")));
+        // The closing beats in batches first (one call per 200, not one per session), then the ends.
+        const all = Array.from(this.sessions.values());
+        for (let i = 0; i < all.length; i += HEARTBEAT_BATCH) {
+            try {
+                await this.o.store.heartbeat(all.slice(i, i + HEARTBEAT_BATCH).map((s) => this.beatOf(s)));
+            } catch (error) {
+                this.o.log?.(`closing beats failed: ${(error as Error).message}`);
+            }
+        }
+        await Promise.all(all.map((s) => this.release(s, "shutdown", true)));
         for (const c of Array.from(this.clients.values())) c.link.close(CLOSE.SHUTDOWN, "shutdown");
         this.clients.clear();
     }

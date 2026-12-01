@@ -92,8 +92,9 @@ export class SmoothTrack {
     readonly track = new RemoteTrack();
     private last: {t: number; raw: Drawn; drawn: Drawn} | null = null;
     private off: Offset = {x: 0, y: 0, z: 0, yaw: 0};
-    /** How many jumps it has eased (tests, the debug readout). */
+    /** How many jumps it has eased (tests, the debug readout), and the last one. */
     eased = 0;
+    lastJump: {gap: number; dtMs: number; rawMoved: number; was: string; samples: number} | null = null;
 
     push(sample: Sample): void {
         this.track.push(sample);
@@ -130,6 +131,7 @@ export class SmoothTrack {
             o.y = last.drawn.y - raw.y;
             o.z = last.drawn.z - raw.z;
             this.eased++;
+            this.lastJump = {gap: Math.hypot(o.x, o.z), dtMs: dt, rawMoved: moved, was: last.raw.extrapolated ? (last.raw.stale ? "held" : "extrapolated") : "interpolated", samples: this.track.size()};
         }
         // (A heading swings at most as fast as an animal turns; a bigger swing is eased the same way.)
         if (Math.abs(angleDelta(last.raw.yaw, raw.yaw)) > Math.max(0.05, (dt / 1000) * 6)) o.yaw = angleDelta(raw.yaw, last.drawn.yaw);

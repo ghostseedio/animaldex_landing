@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ACT_TIMEOUT_MS, ENGINE_DEADLINE_MS, homeRadius, LIMIT_MARGIN_S, Room, STRIKE_CLIP_MS, type RoomOptions} from "@/ark-control/room";
+import {ACT_TIMEOUT_MS, AREA_EVERY_MS, ENGINE_DEADLINE_MS, homeRadius, LIMIT_MARGIN_S, Room, STRIKE_CLIP_MS, type RoomOptions} from "@/ark-control/room";
 import {MemoryStore} from "@/ark-control/memory-store";
 import {noEngine} from "@/ark-control/engine";
 import {decodeBinary, encodePing, encodePose, METER_FLAG, type Clip, type StartPose} from "@/ark-control/protocol";
@@ -261,6 +261,41 @@ test("room: when control ends, the lock holds the last accepted pose (the closin
     assert.equal(rest.mode, "ground");
     assert.equal(rest.yaw, 0, "its heading goes too (for LOCATION's release rule, once M1's lock keeps it)");
     assert.ok(Math.abs(rest.z - at.z) < 0.011 && Math.abs(rest.x + 10) < 0.011, `the rest is the last accepted pose (${JSON.stringify(rest)} vs z ${at.z})`);
+});
+
+test("room: a watcher's area is chosen at most every AREA_EVERY_MS, but its poses go out at its tier's 10 Hz; a new view applies at the next snapshot", async () => {
+    assert.equal(AREA_EVERY_MS, 200);
+    const {clock, store, room} = world();
+    const watcher = join(room);
+    room.message(watcher.id, JSON.stringify({t: "view", x: -10, z: -30, r: 50}));
+    const {id} = await control(room, store, USER_A, ANIMAL_FOX);
+    const before = snapshots(watcher.link).length;
+    await walkNorth(room, clock, id, {seq: 0, z: -30}, 1000);
+    const got = snapshots(watcher.link).slice(before);
+    assert.ok(got.length >= 9 && got.length <= 11, `10 Hz: ${got.length} in a second`);
+    const zs = got.map((g) => g.snapshot.entities[0]?.z ?? NaN);
+    assert.ok(zs.every((z, i) => i === 0 || z > zs[i - 1]), "a fresh pose in every one");
+    // Looking away: the next snapshot already knows (left), not up to 200 ms later.
+    room.message(watcher.id, JSON.stringify({t: "view", x: 400, z: 400, r: 10}));
+    clock.advance(100);
+    room.tick();
+    assert.ok(watcher.link.texts.some((m) => m.t === "left"), "left at once");
+});
+
+test("room: a shutdown sends the closing beats in batches of at most 200 first, then every end; each rest is the last accepted pose", async () => {
+    const {clock, store, room} = world();
+    const {id} = await control(room, store, USER_A, ANIMAL_FOX);
+    const at = await walkNorth(room, clock, id, {seq: 0, z: -30}, 1500);
+    const calls: number[] = [];
+    const beat = store.heartbeat.bind(store);
+    store.heartbeat = async (beats) => {
+        calls.push(beats.length);
+        return beat(beats);
+    };
+    await room.shutdown();
+    assert.deepEqual(calls, [1], "one batched call, no per-session beat after it");
+    assert.ok(Math.abs(store.rests.get(ANIMAL_FOX)!.z - at.z) < 0.011);
+    assert.equal(Array.from(store.sessions.values())[0].reason, "shutdown");
 });
 
 test("room: a session or day limit ends LIMIT_MARGIN_S before M1's own, so the closing beat still writes the pose (M1 writes none once it answers a limit)", async () => {

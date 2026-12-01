@@ -204,8 +204,8 @@ async function controller(i: number, c: Counter, stopAt: number): Promise<void> 
 }
 
 /** What the smoothing watchers saw on screen (60 fps): frames, and moves between two frames. */
-type Screen = {frames: number; maxStepM: number; maxStepOverSpeed: number; jumps: number; held: number; eased: number};
-const screen: Screen = {frames: 0, maxStepM: 0, maxStepOverSpeed: 0, jumps: 0, held: 0, eased: 0};
+type Screen = {frames: number; maxStepM: number; maxStepOverSpeed: number; jumps: number; held: number; eased: number; lateFrames: number};
+const screen: Screen = {frames: 0, maxStepM: 0, maxStepOverSpeed: 0, jumps: 0, held: 0, eased: 0, lateFrames: 0};
 /** A drawn move bigger than this many frames of the animal's own speed (plus 5 cm) is a jump on screen. */
 const JUMP_FRAMES = 4;
 
@@ -219,10 +219,11 @@ type Drawer = {
 };
 
 function drawer(stopAt: number): Drawer {
-    const tracks = new Map<number, {track: SmoothTrack; prev: {x: number; z: number} | null}>();
+    const tracks = new Map<number, {track: SmoothTrack; prev: {x: number; z: number; t: number} | null; prevSpeed?: number}>();
     // Server time from the snapshots' own ticks: the least-delayed one fixes the offset (as the page's clock sync would).
     let offset = -Infinity;
     let delay = interpDelayMs(TIER as never, null);
+    let lastFrameAt = 0;
     const frame = setInterval(() => {
         if (Date.now() > stopAt) {
             clearInterval(frame);
@@ -230,6 +231,8 @@ function drawer(stopAt: number): Drawer {
         }
         if (offset === -Infinity) return;
         const t = Date.now() + offset - delay;
+        if (lastFrameAt && Date.now() - lastFrameAt > 50) screen.lateFrames++;
+        lastFrameAt = Date.now();
         for (const entry of Array.from(tracks.values())) {
             const before = entry.track.eased;
             const d = entry.track.draw(t);
@@ -240,11 +243,17 @@ function drawer(stopAt: number): Drawer {
             if (entry.prev) {
                 const step = Math.hypot(d.x - entry.prev.x, d.z - entry.prev.z);
                 screen.maxStepM = Math.max(screen.maxStepM, step);
-                const frameMove = (Math.max(d.speed, 0.5) * (1000 / 60)) / 1000;
+                // (Against the drawn time that really passed since the last frame: a busy host's late timer is a dropped
+                // frame, not a jump; at least one 60 fps frame.)
+                const frameMove = (Math.max(d.speed, 0.5) * Math.max(1000 / 60, t - entry.prev.t)) / 1000;
                 screen.maxStepOverSpeed = Math.max(screen.maxStepOverSpeed, step / frameMove);
-                if (step > frameMove * JUMP_FRAMES + 0.05) screen.jumps++;
+                if (step > frameMove * JUMP_FRAMES + 0.05) {
+                    screen.jumps++;
+                    if (process.env.BOTS_JUMP_LOG && screen.jumps <= 25) console.error(`jump ${JSON.stringify({step: Math.round(step * 100) / 100, speed: d.speed, prevSpeed: entry.prevSpeed, dtMs: Math.round(t - entry.prev.t), stale: d.stale, extrapolated: d.extrapolated, eased: entry.track.eased, mode: d.mode, newestAgeMs: Math.round(t - (entry.track.track.latest()?.t ?? t)), samples: entry.track.track.size(), cause: entry.track.lastJump})}`);
+                }
             }
-            entry.prev = {x: d.x, z: d.z};
+            entry.prev = {x: d.x, z: d.z, t};
+            entry.prevSpeed = d.speed;
         }
     }, 1000 / 60);
     return {drop: (idx) => tracks.delete(idx), rate: (hz) => (delay = interpDelayMs(TIER as never, hz)), push: (tick, entities) => {
@@ -260,7 +269,21 @@ function drawer(stopAt: number): Drawer {
 async function watcher(i: number, c: Counter, stopAt: number): Promise<void> {
     const ws = open();
     const draw = i < SMOOTH ? drawer(stopAt) : null;
-    let deliverAt = 0;
+    // One queue per socket, in arrival order (TCP keeps order: a late frame holds back the ones behind it, never passes
+    // them), drained by one timer: separate timers of different lengths may fire out of order.
+    const queue: Array<{at: number; fn: () => void}> = [];
+    let pumping: ReturnType<typeof setTimeout> | null = null;
+    const pump = (): void => {
+        pumping = null;
+        while (queue.length && queue[0].at <= Date.now()) queue.shift()!.fn();
+        if (queue.length) pumping = setTimeout(pump, Math.max(0, queue[0].at - Date.now()));
+    };
+    const deliver = (lateMs: number, fn: () => void): void => {
+        const at = Math.max(Date.now() + lateMs, queue.length ? queue[queue.length - 1].at : 0);
+        if (!queue.length && at <= Date.now()) return fn();
+        queue.push({at, fn});
+        if (!pumping) pumping = setTimeout(pump, Math.max(0, queue[0].at - Date.now()));
+    };
     // Watchers look where the bots play, as the page's camera would: each at one of the zones' sites.
     const site = ZONE_SITES[SPECIES[i % SPECIES.length].zone];
     let epochBase = 0;
@@ -281,7 +304,11 @@ async function watcher(i: number, c: Counter, stopAt: number): Promise<void> {
             count(c, data);
             if (typeof data === "string") {
                 const m = JSON.parse(data) as TextToClient;
-                if (m.t === "left") draw?.drop(m.idx);
+                if (m.t === "left" && draw) {
+                    // (In order with the frames before it, as on the one socket: never ahead of a delayed snapshot.)
+                    const idx = m.idx;
+                    deliver(0, () => draw.drop(idx));
+                }
                 if (m.t === "welcome") {
                     c.started++;
                     epochBase = m.epochBase;
@@ -296,11 +323,7 @@ async function watcher(i: number, c: Counter, stopAt: number): Promise<void> {
                 c.entities += d.snapshot.entities.length;
                 if (!draw || Math.random() < LOSS) return;
                 const snap = d.snapshot;
-                // (TCP keeps order: a late frame holds back the ones behind it, never passes them.)
-                const late = JITTER_MS > 0 ? Math.max(Math.random() * JITTER_MS, deliverAt - Date.now()) : 0;
-                deliverAt = Date.now() + late;
-                if (late > 0) setTimeout(() => draw.push(snap.tick, snap.entities as never), late);
-                else draw.push(snap.tick, snap.entities as never);
+                deliver(JITTER_MS > 0 ? Math.random() * JITTER_MS : 0, () => draw.push(snap.tick, snap.entities as never));
             }
         };
     });
@@ -423,7 +446,7 @@ async function main(): Promise<void> {
         // (Over the whole run, the ramp included: reason:species:mode change.)
         corrections_by_reason: r1.corrections_by_reason ?? {},
         // (What the first --smooth watchers drew at 60 fps, after --loss and --jitter.)
-        screen: SMOOTH ? {watchers: Math.min(SMOOTH, WATCHERS), loss: LOSS, jitter_ms: JITTER_MS, frames: screen.frames, held_frames: screen.held, eased_jumps: screen.eased, max_frame_step_m: round(screen.maxStepM, 3), max_step_over_own_speed: round(screen.maxStepOverSpeed, 2), jumps_on_screen: screen.jumps} : null
+        screen: SMOOTH ? {watchers: Math.min(SMOOTH, WATCHERS), loss: LOSS, jitter_ms: JITTER_MS, frames: screen.frames, held_frames: screen.held, eased_jumps: screen.eased, max_frame_step_m: round(screen.maxStepM, 3), max_step_over_own_speed: round(screen.maxStepOverSpeed, 2), jumps_on_screen: screen.jumps, frame_timer_late_over_50ms: screen.lateFrames} : null
     };
     console.log(JSON.stringify(report, null, 2));
     if (OUT) writeFileSync(OUT, JSON.stringify({report, samples, warmS: warm / 1000}, null, 1));
