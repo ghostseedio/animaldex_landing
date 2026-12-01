@@ -6047,6 +6047,8 @@ const fastestOf = (slug: string): number => {
             const at = puppet.at();
             // (In the water: afloat and swimming, at the surface or under it, never a walk on the bed; wading: on the bed.)
             const wet = at?.water === "surface" || at?.water === "under";
+            // (Lane CLIMB: on a wall's face or a roof, drawn on it, its body turned onto it.)
+            if (at?.surface) return {x: at.surface.x, z: at.surface.z, base: at.surface.y, yaw: Math.atan2(at.surface.tx, at.surface.tz), pitch: 0, roll: 0, afloat: true, surface: {...at.surface}};
             if (at) return {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, pitch: at.pitch ?? 0, roll: 0, afloat: wet, underwater: wet || undefined, wading: at.water === "wade" || undefined};
         }
         const out = poseCore(entry, model, modelHeight, time);
@@ -10338,10 +10340,16 @@ const fastestOf = (slug: string): number => {
             puppetAloft = aloft;
             puppetAirAt = nowS;
         }
-        const near = Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30) * (aloft ? 1.5 : 1);
+        // (Lane CLIMB: a small one (a gecko up a wall, a flea on its cat) from as near as the scene meets it, a little further
+        // back for the chase, not 3.5 m off, where it was a speck.)
+        const small = entry.trueLength < 0.3 ? Math.max(meetDistance(entry.length, el.clientWidth / Math.max(el.clientHeight, 1)) * 1.3, controls.minDistance) : null;
+        const near = (small ?? Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30)) * (aloft ? 1.5 : 1);
         if (nowS - puppetSince < 2.5 || nowS - puppetAirAt < 2.5) spherical.radius += (near - spherical.radius) * k;
         if (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
-        if (nowS - lastTouch > 1.2 && nowS - puppetMovedAt < 0.6) {
+        // (Lane CLIMB: on a wall's face, out from it even at rest: steered where it slept on a wall, the camera was left
+        // inside the house, looking out through the wall it was on.)
+        const onFace = Boolean(at.surface && Math.abs(at.surface.ny) < 0.5);
+        if (nowS - lastTouch > 1.2 && (nowS - puppetMovedAt < 0.6 || onFace)) {
             let turn = at.yaw + Math.PI - spherical.theta;
             while (turn > Math.PI) turn -= Math.PI * 2;
             while (turn < -Math.PI) turn += Math.PI * 2;

@@ -155,7 +155,9 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     now: performance.now(),
                     log: (line) => console.info(line),
                     hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined,
-                    colliders: world.sampler.colliders ?? null
+                    colliders: world.sampler.colliders ?? null,
+                    // (Lane CLIMB: a clinger walks over the town's drawn roofs.)
+                    climbTop: (world.sampler as {climbTop?: (x: number, z: number) => number | null}).climbTop ?? null
                 });
             } catch (error) {
                 // (The real reason, in the console and for the development probe: the toast's words were a guess.)
@@ -171,7 +173,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     const f = run.frame;
                     if (!f) return {x: at.x, z: at.z, yaw: at.yaw, moving: false, ...(at.y !== undefined ? {base: at.y} : {})};
                     const water = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
-                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, ...(f.grounded ? {} : {base: f.y, pitch: f.pitch})};
+                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, surface: f.surface, ...(f.grounded ? {} : {base: f.y, pitch: f.pitch})};
                 },
                 clips: () => run.frame?.clips ?? null
             });
@@ -283,6 +285,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             jumpPressed.current = false;
             spaceEdge.current = false;
             run.frame = run.room.step(input, dt, now);
+            // (Development: the room's frame now, for the probes.)
+            if (process.env.NODE_ENV !== "production") (window as unknown as {__arkPracticeFrame?: unknown}).__arkPracticeFrame = run.frame;
             if (now - hudAt > 250) {
                 hudAt = now;
                 const f = run.frame;

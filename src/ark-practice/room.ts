@@ -21,8 +21,19 @@ import type {AnimalFacts} from "@/ark-control/rules";
 import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
-import type {ColliderSet} from "@/ark-scene/collide/colliders";
+import {colliderDistance, type ColliderKind, type ColliderSet} from "@/ark-scene/collide/colliders";
 import {bodyRadius} from "@/ark-scene/collide/bodies";
+import {behaviourProfile} from "@/ark-scene/behaviour-profile";
+import type {SurfacePoint} from "@/ark-scene/micro";
+import {clingAt, clingFrame, clingStart, clingStep, clingTarget, type Cling} from "@/ark-practice/cling";
+
+/**
+ * Clings to a sheer face (a house's wall, a rock's side): its data's clinging surface (`behaviour-profile.ts` surface
+ * "any" / "upside": geckos, spiders, beetles, snails). A cat or a binturong climbs trunks (the core's climb), not walls.
+ */
+export function wallClinger(slug: string): boolean {
+    return behaviourProfile(slug).surface !== null;
+}
 
 export type PracticeAnimal = {id: string; slug: string; zone: ArkZone; area: ArkArea | null};
 
@@ -78,6 +89,8 @@ export type PracticeFrame = {
     flight: FlightWord | null;
     /** The core mover's clip this frame (`takeoff`, `flap`, `glide`, `soar`, `land`, ...). */
     clip: string;
+    /** On a solid thing's face or top (a gecko up a house's wall, `cling.ts`): its body's surface frame; null otherwise. */
+    surface: SurfacePoint | null;
 };
 
 export type FlightWord = "Flying" | "Gliding" | "Soaring" | "Diving";
@@ -112,6 +125,8 @@ export type PracticeOptions = {
      * and its water bathing area walls". The core's cells know the ground, the water and the pens, not these.
      */
     colliders?: ColliderSet | null;
+    /** The drawn top of a solid thing at (x, z) (a house's roof), or null: a clinger walks over it (`cling.ts` topAt). */
+    climbTop?: ((x: number, z: number) => number | null) | null;
 };
 
 /**
@@ -131,6 +146,27 @@ function perchTerrain(base: Terrain, x: number, z: number, top: number, reach: n
     });
 }
 
+/** The solid things whose cells the core blocks whole (a building's, a rock's: `CELL.ROOF`). */
+const DRAWN_SOLID: ReadonlySet<ColliderKind> = new Set<ColliderKind>(["building", "rock", "cliff"]);
+
+/**
+ * Lane CLIMB (the owner, 2026-12-01: "when i try to steer the gecko it doesn't get near to house walls"). The core's
+ * cells are a metre: every cell a building or a rock touches is blocked whole, so a steered animal stopped up to a metre
+ * short of the wall as drawn (0.45 m at the flats the owner tried). Where the world's colliders are known (the binturong
+ * fix, `solid` below, keeps the body out of them exactly), such a cell blocks only inside them.
+ */
+function drawnSolidTerrain(base: Terrain, set: ColliderSet): Terrain {
+    const both = CELL.BLOCKED | CELL.ROOF;
+    return Object.assign(Object.create(base) as Terrain, {
+        cell(x: number, z: number): TerrainCell | null {
+            const cell = base.cell(x, z);
+            if (!cell || (cell.flags & both) !== both || cell.water > 0) return cell;
+            for (const c of set.near(x, z, 0.01)) if (DRAWN_SOLID.has(c.kind) && !c.soft && colliderDistance(c, x, z) < 0) return cell;
+            return {...cell, flags: (cell.flags & ~both) | CELL.WALK};
+        }
+    });
+}
+
 export class PracticeRoom {
     readonly a: Abilities;
     /** The terrain it moves over (the island's, with its perch when it started on one). */
@@ -138,7 +174,10 @@ export class PracticeRoom {
     readonly facts: AnimalFacts;
     private readonly home: AnimalHome;
     private mover: MoverState;
-    private readonly motion: Motion;
+    private motion: Motion;
+    /** On a wall's face or a roof (a clinger), or null. */
+    private cling: Cling | null = null;
+    private readonly clinger: boolean;
     private meters: Meters = freshMeters();
     private seq = 0;
     private lastCheck: number;
@@ -151,6 +190,8 @@ export class PracticeRoom {
 
     constructor(private readonly o: PracticeOptions) {
         this.a = abilitiesOf(o.animal.slug);
+        // (Development: `__arkClingOff` steers as before lane CLIMB, for the before/after strips.)
+        this.clinger = wallClinger(o.animal.slug) && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkClingOff?: boolean}).__arkClingOff);
         this.facts = {id: o.animal.id, slug: o.animal.slug, zone: o.animal.zone, area: o.animal.area, enclosure: null, pen: null};
         this.home = {zone: o.animal.zone, area: o.animal.area};
         const ground = o.terrain.height(o.start.x, o.start.z);
@@ -158,10 +199,14 @@ export class PracticeRoom {
         const drawnY = o.start.y;
         const over = cell ? Math.max(ground, surfaceY(cell)) : ground;
         const aloft = this.a.canFly && drawnY !== undefined && drawnY - over > START_ALOFT_M;
+        // (Lane CLIMB: a clinger drawn on a house's wall or its roof starts on it, holding on: `cling.ts`.)
+        const r = Math.max(0.02, Math.min(bodyRadius(o.animal.slug, this.a.D), 1.5));
+        this.cling = this.clinger && o.colliders && drawnY !== undefined && !aloft ? clingAt({colliders: o.colliders, ground: (x, z) => o.terrain.height(x, z), topAt: o.climbTop ?? null}, o.start.x, drawnY, o.start.z, r, o.start.yaw) : null;
         // (On a leaf, a stem or a wall: holding on where it is, not dropped to the ground under it.)
-        const perched = !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
-        this.terrain = perched ? perchTerrain(o.terrain, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : o.terrain;
-        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : perched ? {mode: "climb" as const, y: drawnY} : practiceStart(this.a, cell, ground);
+        const perched = !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
+        const walk = o.colliders ? drawnSolidTerrain(o.terrain, o.colliders) : o.terrain;
+        this.terrain = perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : walk;
+        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling) && drawnY !== undefined ? {mode: "climb" as const, y: drawnY} : practiceStart(this.a, cell, ground);
         if (!at) throw new Error("practice: not where this kind can be (a fish out of the water)");
         this.mover = startMover({x: o.start.x, y: at.y, z: o.start.z, yaw: o.start.yaw, mode: at.mode}, this.ctx());
         this.motion = newMotion(this.mover, o.now);
@@ -195,6 +240,10 @@ export class PracticeRoom {
         const behaviour = this.behaviourAt(now, input);
         const ctx = this.ctx();
         const step = Math.min(dt, 0.1);
+        if (this.cling || (!behaviour && this.startCling(input))) {
+            const frame = this.clingFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
+            if (frame) return frame;
+        }
         let next = stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
         next = this.solid(this.mover, next);
         // The wire's check, ten times a second: a refused pose goes back to the last accepted one (a CORRECTION).
@@ -204,6 +253,7 @@ export class PracticeRoom {
             const verdict = validatePose(this.motion, {...next, seq: this.seq, t: now, flags: 0}, now, ctx);
             if (verdict.kind === "reject") {
                 this.corrections++;
+                this.log(`[ark practice] refused (${verdict.reason})`);
                 const back = this.motion.last;
                 next = {...next, x: back.x, y: back.y, z: back.z, yaw: back.yaw, mode: back.mode, speed: 0};
             }
@@ -232,7 +282,79 @@ export class PracticeRoom {
             corrections: this.corrections,
             aloft: next.mode === "air",
             flight: this.word,
-            clip: next.clip
+            clip: next.clip,
+            surface: null
+        };
+    }
+
+    /** The surfaces a clinger goes onto: the colliders, the ground, the drawn tops. */
+    private clingSurfaces() {
+        return {colliders: this.o.colliders!, ground: (x: number, z: number) => this.terrain.height(x, z), topAt: this.o.climbTop ?? null};
+    }
+
+    /** On the ground, walking into a climbable thing's side (a clinger): onto its face. */
+    private startCling(input: ControlInput): boolean {
+        const set = this.o.colliders;
+        const m = this.mover;
+        if (!this.clinger || !set || m.mode !== "ground") return false;
+        const r = Math.max(0.02, Math.min(bodyRadius(this.o.animal.slug, this.a.D), 1.5));
+        const c = clingTarget(set, m.x, m.z, r, input, this.terrain.height(m.x, m.z));
+        if (!c) return false;
+        this.cling = clingStart(this.clingSurfaces(), c, m.x, m.z);
+        this.log(`[ark practice] onto ${c.id}'s face`);
+        return true;
+    }
+
+    /**
+     * A step on the face or the top (`cling.ts`); null when it got off onto the ground (the mover takes over there, its
+     * pose check starting afresh from where it stepped off).
+     */
+    private clingFrameStep(input: ControlInput, dt: number, now: number, behaviour: {behaviour: KindBehaviour; since: number} | null): PracticeFrame | null {
+        // (Clinging, as quick as on the floor: its walk, its run at full tilt. The core's climb pace is a trunk climber's.)
+        const pace = Math.max(input.run ? Math.max(this.a.run, this.a.walk) : this.a.walk, 0.02);
+        const res = clingStep(this.clingSurfaces(), this.cling!, input, pace, dt);
+        if (!res.cling) {
+            const off = res.off ?? {x: this.mover.x, z: this.mover.z, y: this.terrain.height(this.mover.x, this.mover.z)};
+            const yaw = this.cling ? Math.atan2(this.cling.nx, this.cling.nz) : this.mover.yaw;
+            this.cling = null;
+            this.mover = startMover({x: off.x, y: off.y, z: off.z, yaw, mode: "ground"}, this.ctx());
+            this.motion = newMotion(this.mover, now);
+            this.lastCheck = now;
+            this.log("[ark practice] off onto the ground");
+            return null;
+        }
+        const was = this.cling!;
+        this.cling = res.cling;
+        const f = clingFrame(res.cling);
+        const moved = Math.hypot(f.x - was.x, f.y - was.y, f.z - was.z);
+        const speed = moved / Math.max(dt, 1e-6);
+        // Its yaw: on a face, into it (the chase camera stands out from the wall); on a top, its heading.
+        const yaw = res.cling.on === "face" ? Math.atan2(-res.cling.nx, -res.cling.nz) : Math.atan2(f.tx, f.tz);
+        // The mover keeps up (its position, for the meters, the cell, and stepping off).
+        this.mover = {...this.mover, x: f.x, y: f.y, z: f.z, yaw, speed, mode: "climb", blocked: null};
+        const cell = this.terrain.cell(f.x, f.z);
+        const suit = suitability(this.a, this.home, cell);
+        this.meters = stepMeters(this.meters, {kind: speed < 0.02 ? "idle" : drainKind("climb", "climb", speed, this.a), s: suit.s, dt, nowS: now / 1000});
+        return {
+            x: f.x,
+            z: f.z,
+            y: f.y,
+            yaw,
+            speed,
+            mode: "climb",
+            pitch: 0,
+            moving: speed > 0.02,
+            grounded: false,
+            clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : null,
+            behaviour: behaviour?.behaviour.id ?? null,
+            stamina: this.meters.stamina,
+            habitat: suit.s,
+            notice: null,
+            corrections: this.corrections,
+            aloft: false,
+            flight: null,
+            clip: speed > 0.02 ? "climb" : "idle",
+            surface: f
         };
     }
 

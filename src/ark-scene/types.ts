@@ -499,7 +499,8 @@ export type ArkPuppet = {
     id: string;
     /** `water`: wading on the bed, at the surface, or under it (a swimmer's pose: it swims there, never walks). */
     /** `aloft`: a flyer in the air (drawn at `base`, on its flight clips). */
-    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean} | null;
+    /** `surface` (lane CLIMB): on a wall's face or a roof, its body's surface frame (drawn on it; `yaw` is the camera's). */
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null} | null;
     clips?: () => readonly string[] | null;
 };
 

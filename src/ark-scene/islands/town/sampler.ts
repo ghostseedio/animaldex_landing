@@ -35,6 +35,7 @@ import {placedTrunk} from "@/ark-scene/tree-climb";
 import {deadwoodPlaces, leafPatchPlaces, townDeadwood} from "@/ark-scene/islands/town/deadwood";
 import {buildingDrawn, buildingWallFaces, faceCovered, type WallFace} from "@/ark-scene/islands/town/wall-faces";
 import {onDoorWay} from "@/ark-scene/islands/town/doors";
+import {buildingSolid, surfacesAt} from "@/ark-scene/islands/town/roof-perch";
 
 /** Lane TB: spots on raised things (roofs, eaves, ledges, a balcony, a lamp-lit wall); every other spot is on the ground. */
 const RAISED_WHERE = new Set<SpotWhere>(["roof", "eave", "ledge", "tall", "belfry", "balcony", "window", "lamp_wall"]);
@@ -169,7 +170,15 @@ function townRoofTop(x: number, z: number): number {
     return top;
 }
 
-export type TownSampler = ArkWorldSampler & {readonly half: number; readonly centre: {x: number; z: number}};
+export type TownSampler = ArkWorldSampler & {
+    readonly half: number;
+    readonly centre: {x: number; z: number};
+    /**
+     * Lane CLIMB: the drawn top of the building at a world point (its roof's surface, as drawn: `roof-perch.ts`), or null
+     * where no building is. A steered gecko walks over it (`ark-practice/cling.ts`).
+     */
+    readonly climbTop?: (x: number, z: number) => number | null;
+};
 
 /**
  * The town's behaviour world for these open enclosures (the snapshot's names, or the launch set), in the world frame:
@@ -416,7 +425,24 @@ export function townWorldSampler(open: readonly string[], origin: {x: number; z:
     // (Lane MA3: the roads' carriageways, the high streets and the roads, where the cars drive and park; a quarter metre
     // over their kerbs. Not the lanes, tracks, paths, the towpath, the quay nor the zoo's paths.)
     const roads = townPlan().streets.filter((s) => s.kind === "high" || s.kind === "road").map((s) => ({line: s.line, reach: s.width / 2 + 0.25}));
+    // (Lane CLIMB: a building's drawn solid, made the first time something climbs onto it.)
+    const buildingsById = new Map(townPlan().buildings.map((b) => [b.id, b]));
+    const roofs = new Map<string, number[]>();
+    const heights: number[] = [];
+    const climbTop = (x: number, z: number): number | null => {
+        let best: number | null = null;
+        for (const c of colliders?.near(x, z, 0.01) ?? []) {
+            if (c.kind !== "building" || !c.id.startsWith("town:")) continue;
+            const b = buildingsById.get(c.id.slice(5));
+            if (!b) continue;
+            let pos = roofs.get(b.id);
+            if (!pos) roofs.set(b.id, (pos = buildingSolid(b)));
+            for (const h of surfacesAt(pos, x - ox, z - oz, heights)) if (best === null || h > best) best = h;
+        }
+        return best;
+    };
     return {
+        climbTop,
         version,
         half,
         centre: {x: ox, z: oz},
