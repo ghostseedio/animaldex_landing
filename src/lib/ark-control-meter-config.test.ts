@@ -125,7 +125,7 @@ test("config: production fails closed without the ticket key, the database (no m
         assert.equal(r.config.database?.tls, true);
         assert.equal(r.config.database?.caFile, "/etc/ark-control/supabase-ca.pem");
         assert.equal(r.config.meterFile, "/var/lib/ark-control/meter.json");
-        assert.equal(r.config.watcherHz, 5);
+        assert.equal(r.config.watcherHz, undefined, "a watcher gets its tier's rate (decision 556)");
         assert.equal(r.config.idleMs, 150_000);
         assert.equal(r.config.atlasDir, "/srv/ark-control/atlas");
     }
@@ -152,6 +152,8 @@ test("config: production fails closed without the ticket key, the database (no m
     // The real-IP setting said outright: absent or anything but 1 or 0, no start; 0 runs with no per-address cap, said.
     fails(without("ARK_CONTROL_TRUST_REAL_IP"), /ARK_CONTROL_TRUST_REAL_IP must be 1/);
     fails({...production, ARK_CONTROL_TRUST_REAL_IP: "yes"}, /ARK_CONTROL_TRUST_REAL_IP must be 1/);
+    const capped = readConfig({...production, ARK_CONTROL_WATCHER_HZ: "5"}, "/srv");
+    assert.ok(capped.ok && capped.config.watcherHz === 5, "the egress lever caps it");
     const off = readConfig({...production, ARK_CONTROL_TRUST_REAL_IP: "0", ARK_CONTROL_WATCHER_HZ: "tier"}, "/srv");
     assert.ok(off.ok && off.config.perAddress === 0 && !off.config.trustRealIp && off.config.watcherHz === undefined);
     assert.ok(off.ok && off.config.warnings.length === 1 && /no per-address socket cap/.test(off.config.warnings[0]), "said at startup");

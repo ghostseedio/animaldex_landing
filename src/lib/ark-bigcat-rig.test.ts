@@ -76,10 +76,11 @@ test("big-cat rigs: gaits from their own rows, lying clips for the five species 
     for (const name of BAKED_STRIDES) assert.ok(BAKED_GAIT_CLIPS.has(name), `${name} plays from its own rows`);
     assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "bengal-tiger", "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby",
         "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell", "domestic-dog", "domestic-horse", "domestic-rabbit", "eastern-cottontail", "european-rabbit",
-        "indochinese-tiger", "malayan-tiger", "sumatran-tiger"]);
+        "indochinese-tiger", "malayan-tiger", "ring-tailed-lemur", "sumatran-tiger"]);
     assert.ok(ownLyingRig("baked1", "domestic-dog") && ownLyingRig("bigcat1", "african-lion"));
     assert.ok(!ownLyingRig("pilot2", "domestic-dog") && !ownLyingRig("baked1", "poodle"), "the pilot dog, and a pet not yet looked at lying");
     assert.ok(ownLyingRig("baked1", "domestic-rabbit") && ownLyingRig("baked1", "eastern-cottontail") && ownLyingRig("baked1", "european-rabbit"), "the baked rabbits");
+    assert.ok(ownLyingRig("baked1", "ring-tailed-lemur") && !ownLyingRig("pilot2", "ring-tailed-lemur"), "the baked ring-tailed lemur sleeps sitting, in its own clip (PETS-RIG stage 17)");
     const clip = {frames: 12, loop: false, seconds: 1, pass: true, row: 0, rows: 13};
     const lying = Array.from(QUADRUPED_LYING_HELD);
     const clips = Object.fromEntries(["idle", "walk", ...lying].map((name) => [name, clip]));

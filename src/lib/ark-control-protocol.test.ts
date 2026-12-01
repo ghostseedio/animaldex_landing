@@ -20,7 +20,7 @@ import {
     wrapAngle
 } from "@/ark-control/protocol";
 import {ClockSync} from "@/ark-control/clock";
-import {RemoteTrack, type Sample} from "@/ark-control/interp";
+import {EXTRAPOLATE_MS, INTERP_DELAY_MS, RemoteTrack, SmoothTrack, type Sample} from "@/ark-control/interp";
 
 const near = (a: number, b: number, eps: number, what = "") => assert.ok(Math.abs(a - b) <= eps, `${what} ${a} vs ${b} (±${eps})`);
 
@@ -139,7 +139,7 @@ test("clock: too slow to control only after 10 s over 600 ms", () => {
 
 const sample = (t: number, x: number, z: number, yaw: number, speed: number): Sample => ({t, x, y: 0, z, yaw, roll: 0, speed, mode: "ground", clip: "walk", phase: 0, flags: 0});
 
-test("interpolation: between samples on the path, extrapolated at most 200 ms, then held and marked stale", () => {
+test("interpolation: between samples on the path, extrapolated at most 250 ms, then held and marked stale", () => {
     const track = new RemoteTrack();
     // Walking along +z at 2 m/s, a sample every 100 ms.
     for (let i = 0; i <= 5; i++) track.push(sample(i * 100, 0, i * 0.2, 0, 2));
@@ -151,7 +151,7 @@ test("interpolation: between samples on the path, extrapolated at most 200 ms, t
     near(ahead.z, 1.2, 0.01, "100 ms ahead");
     const far = track.at(2000)!;
     assert.ok(far.stale);
-    near(far.z, 1.4, 0.01, "held at 200 ms past the last");
+    near(far.z, 1.5, 0.01, "held at 250 ms past the last");
     // An old or repeated sample changes nothing.
     track.push(sample(300, 9, 9, 0, 0));
     near(track.at(250)!.z, 0.5, 0.01);
@@ -162,4 +162,91 @@ test("interpolation: a sudden stop never overshoots the stop", () => {
     track.push(sample(0, 0, 0, 0, 8));
     track.push(sample(100, 0, 0.1, 0, 0));
     for (let t = 0; t <= 100; t += 10) assert.ok(track.at(t)!.z <= 0.1 + 0.05, `z at ${t}`);
+});
+
+// MARK: Never a jump (the owner, 2026-12-01): a viewer's drawn animal under packet loss, jitter and a long gap
+
+/** A seeded random (the same run every time). */
+function rng(seed: number): () => number {
+    let x = seed >>> 0;
+    return () => {
+        x = (x * 1664525 + 1013904223) >>> 0;
+        return x / 2 ** 32;
+    };
+}
+
+/**
+ * The server's 10 Hz poses of an animal walking a curve at `speed`, delivered with `loss` of them lost, up to `jitterMs`
+ * late, and a `gapMs` blackout at 3 s; a viewer draws it at 60 fps, `INTERP_DELAY_MS.high` behind. The biggest move
+ * between two drawn frames, against what the animal can cover in a frame.
+ */
+function viewerRun(o: {loss: number; jitterMs: number; gapMs: number; speed: number; seed: number; correctAtMs?: number}) {
+    const r = rng(o.seed);
+    const truth = (t: number) => {
+        const a = (t / 1000) * 0.4;
+        const R = o.speed / 0.4;
+        return {x: R * Math.sin(a), z: R * (1 - Math.cos(a)), yaw: Math.atan2(Math.cos(a), Math.sin(a))};
+    };
+    const arrivals: Array<{at: number; s: Sample}> = [];
+    for (let t = 0; t <= 8000; t += 100) {
+        if (r() < o.loss) continue;
+        if (t > 3000 && t < 3000 + o.gapMs) continue;
+        const p = truth(t);
+        // (A server correction: one pose 1.2 m off the path, then the path again, as when the validator puts it back.)
+        const off = o.correctAtMs !== undefined && t === o.correctAtMs ? 1.2 : 0;
+        // (Heading as the wire carries it: the direction of travel.)
+        arrivals.push({at: t + 20 + r() * o.jitterMs, s: {t, x: p.x + off, y: 0, z: p.z, yaw: Math.atan2(Math.cos((t / 1000) * 0.4), Math.sin((t / 1000) * 0.4)), roll: 0, speed: o.speed, mode: "ground", clip: "walk", phase: 0, flags: 0}});
+    }
+    arrivals.sort((a, b) => a.at - b.at);
+    const track = new SmoothTrack();
+    let i = 0;
+    let prev: {x: number; z: number} | null = null;
+    let worst = 0;
+    let stale = 0;
+    let frames = 0;
+    let lag = 0;
+    for (let now = 0; now <= 8000; now += 1000 / 60) {
+        while (i < arrivals.length && arrivals[i].at <= now) track.push(arrivals[i++].s);
+        const d = track.draw(now - INTERP_DELAY_MS.high);
+        if (!d) continue;
+        frames++;
+        if (d.stale) stale++;
+        if (prev) worst = Math.max(worst, Math.hypot(d.x - prev.x, d.z - prev.z));
+        prev = {x: d.x, z: d.z};
+        const want = truth(now - INTERP_DELAY_MS.high);
+        if (now > 500 && (now < 3000 || now > 3000 + o.gapMs + 600)) lag = Math.max(lag, Math.hypot(d.x - want.x, d.z - want.z));
+    }
+    return {worst, stale, frames, lag, eased: track.eased, frameMove: o.speed / 60};
+}
+
+test("smooth: a clean 10 Hz stream is drawn on the path, 150 ms behind, moving no more per frame than the animal walks", () => {
+    assert.equal(INTERP_DELAY_MS.high, 150);
+    assert.equal(EXTRAPOLATE_MS, 250);
+    const run = viewerRun({loss: 0, jitterMs: 0, gapMs: 0, speed: 3, seed: 1});
+    assert.ok(run.worst <= run.frameMove * 1.3, `largest frame step ${run.worst.toFixed(3)} m vs ${run.frameMove.toFixed(3)} m`);
+    assert.ok(run.lag < 0.05, `on the path: ${run.lag.toFixed(3)} m off`);
+    assert.equal(run.eased, 0, "nothing to ease");
+});
+
+test("smooth: 20% packet loss and 60 ms jitter: no frame jumps, still on the path", () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+        const run = viewerRun({loss: 0.2, jitterMs: 60, gapMs: 0, speed: 3, seed});
+        assert.ok(run.worst <= run.frameMove * 3, `seed ${seed}: largest frame step ${run.worst.toFixed(3)} m vs ${run.frameMove.toFixed(3)} m a frame`);
+        // (Three poses lost in a row: 250 ms extrapolated, then it holds until one comes, as the rule says; then eased.)
+        assert.ok(run.lag < 0.6, `seed ${seed}: ${run.lag.toFixed(3)} m off the path`);
+    }
+});
+
+test("smooth: a 1.2 s blackout: it extrapolates 250 ms, holds, then eases back onto the stream (no snap)", () => {
+    const run = viewerRun({loss: 0, jitterMs: 0, gapMs: 1200, speed: 3, seed: 9});
+    assert.ok(run.stale > 0, "held while nothing came");
+    assert.ok(run.eased >= 1, "the return was eased");
+    // Back from a hold the gap is about 1 s of walking (3 m); eased, no frame moves more than a sprint would.
+    assert.ok(run.worst < 0.25, `largest frame step ${run.worst.toFixed(3)} m (a 3 m gap, closed at most at easeSpeed)`);
+    assert.ok(run.lag < 0.05, `on the path again after: ${run.lag.toFixed(3)} m`);
+});
+
+test("smooth: a server correction (one pose 1.2 m off) never pops: eased in and out", () => {
+    const run = viewerRun({loss: 0, jitterMs: 0, gapMs: 0, speed: 1.5, seed: 4, correctAtMs: 2000});
+    assert.ok(run.worst < 0.2, `largest frame step ${run.worst.toFixed(3)} m`);
 });

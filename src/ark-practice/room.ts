@@ -19,6 +19,7 @@ import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-co
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
 import {CELL, penKind, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {boundFacts, homePen} from "@/ark-practice/home-pen";
 import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 import {colliderDistance, ColliderSet, type Collider, type ColliderKind} from "@/ark-scene/collide/colliders";
@@ -38,7 +39,8 @@ export function wallClinger(slug: string): boolean {
     return behaviourProfile(slug).surface !== null;
 }
 
-export type PracticeAnimal = {id: string; slug: string; zone: ArkZone; area: ArkArea | null};
+/** `enclosure`: its stored container (`voyage_animals.enclosure`), the pen it falls back to (`home-pen.ts`). */
+export type PracticeAnimal = {id: string; slug: string; zone: ArkZone; area: ArkArea | null; enclosure?: string | null};
 
 /** A button: one of the kind's own behaviours (`behaviours.ts`: from its data), or Hunt or Court (shared mode only). */
 export type PracticeButton = KindButton;
@@ -180,6 +182,8 @@ function perchTerrain(base: Terrain, x: number, z: number, top: number, reach: n
 const HOP_REST_S = 0.25;
 
 /** Development: `__arkClingOff` steers as before lane CLIMB (no clinging, no riding), for the before/after strips. */
+/** Development: `__arkPracticePenBefore` steers with no pens and nothing bound (PRACTICE-PEN's before). */
+export const penBefore = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkPracticePenBefore?: boolean}).__arkPracticePenBefore);
 const climbOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkClingOff?: boolean}).__arkClingOff);
 
 /** ZOO-FIX: a walkway's deck's colliders (`islands/town/dome-boardwalk.ts`): its floor for a walker on it (`walkTop`). */
@@ -339,13 +343,13 @@ export class PracticeRoom {
         const startTerrain = o.walkTop ? walkwayTerrain(o.terrain, o.walkTop) : o.terrain;
         const ground = startTerrain.height(o.start.x, o.start.z);
         const cell = startTerrain.cell(o.start.x, o.start.z);
-        // The pen it stands in is its own (a zoo enclosure's or a farm's): it was null, so a horse or an emu in its zoo
-        // paddock was in "another pen" wherever it stepped and could not move (the owner, 2026-12-01). Its enclosure's
-        // fence keeps it in, as the live Ark's does.
-        const startPen = cell && cell.pen ? cell.pen : null;
-        const startKind = startPen !== null ? penKind(startPen) : null;
-        if (startPen !== null && startKind === "zoo") this.facts = {...this.facts, enclosure: `pen-${startPen}`, pen: startPen};
-        else if (startPen !== null && startKind === "farm") this.facts = {...this.facts, pen: startPen};
+        // The pen it is drawn inside is its own (`home-pen.ts`): its polygon at the drawn point, else the nearest pen cell
+        // a few metres round, else its stored enclosure's. Only another pen's cells are refused (the owner, 2026-12-01:
+        // a horse in its paddock was in "another pen" wherever it stepped).
+        // (Development: `__arkPracticePenBefore` binds nothing, as before, for the before/after sweep.)
+        const home = penBefore() ? {pen: null, how: "none" as const} : homePen(o.terrain, o.animal, o.start.x, o.start.z);
+        if (!penBefore()) this.facts = boundFacts(this.facts, o.terrain, home, o.animal.enclosure);
+        (o.log ?? (() => undefined))(`[ark practice] its pen ${home.pen ?? "none"} (${home.how}${home.pen ? `, ${penKind(home.pen)}` : ""}; the cell under it ${cell?.pen ?? "-"}); area ${this.facts.area ?? "-"}, enclosure ${this.facts.enclosure ?? "-"}`);
         const drawnY = o.start.y;
         const over = cell ? Math.max(ground, surfaceY(cell)) : ground;
         const aloft = this.a.canFly && drawnY !== undefined && drawnY - over > START_ALOFT_M;
@@ -379,7 +383,8 @@ export class PracticeRoom {
     }
 
     private ctx() {
-        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS()), smooth: true};
+        // (No wire here: its x and z stay floats.)
+        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS()), smooth: true, wire: false as const};
     }
 
     private lastCheckS(): number {

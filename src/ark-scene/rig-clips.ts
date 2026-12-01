@@ -217,7 +217,10 @@ export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "
     // PETS-RIG (lean stage 4): the baked domestic horse (sternal lying, the forelegs folded under the chest)
     "domestic-horse",
     // PETS-RIG (lean stage 5): the baked rabbits (a loaf: sternal, the legs tucked; the sit-up is their `sitting` set)
-    "domestic-rabbit", "eastern-cottontail", "european-rabbit"]);
+    "domestic-rabbit", "eastern-cottontail", "european-rabbit",
+    // PETS-RIG (lean stage 17): the baked ring-tailed lemur sleeps sitting, in its own huddle (`sleep`, base "sitting"),
+    // and rests sunning (`bask`); never the posed lie, which laid it flat.
+    "ring-tailed-lemur"]);
 /**
  * PETS-RIG lean stage 12 (the owner, 2026-12-01: "capybara's do not sleep standing up - we need sleeping positions for
  * it"; "same for kangaroos - they sleep lying down"): live v3 rigs whose lying set was made again (app repo

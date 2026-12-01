@@ -94,10 +94,10 @@ const server = createServer(async (request, response) => {
                 response.writeHead(200, {"Content-Type": "application/json", "Cache-Control": "no-store"}).end(JSON.stringify(doc));
                 return;
             }
-            const m = /^v1\/ark\/([a-z0-9-]+)\/([0-9a-f]{12})\.(near\.glb|far\.glb|ark\.json)$/.exec(rest);
+            const m = /^v1\/ark\/([a-z0-9-]+)\/([0-9a-f]{12})\.(near\.glb|far\.glb|ark\.json|female\.jpg)$/.exec(rest);
             if (m && localModels[m[1]] === m[2]) {
                 const file = path.join(modelsDir, m[1], m[3]);
-                response.writeHead(200, {"Content-Type": m[3].endsWith(".json") ? "application/json" : "model/gltf-binary", "Cache-Control": "no-store"}).end(readFileSync(file));
+                response.writeHead(200, {"Content-Type": m[3].endsWith(".json") ? "application/json" : m[3].endsWith(".jpg") ? "image/jpeg" : "model/gltf-binary", "Cache-Control": "no-store"}).end(readFileSync(file));
                 return;
             }
             const live = await proxied(rest);

@@ -132,7 +132,7 @@ import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
 import {flightHeading, newFlightHeading, type FlightHeadingState} from "@/ark-scene/flight-heading";
-import {newHopState, stepHop, type HopState} from "@/ark-scene/hop-gait";
+import {newHopState, SIDEWAYS_HOPPERS, stepHop, stepSideways, type HopState} from "@/ark-scene/hop-gait";
 import {arkBody, arkIdleBehaviour, bodyAxisExtent, arkStats, glance, loopPace, moveSpeed, type ArkStats} from "@/ark-scene/stats";
 import {ARK_GROUND_LITE, buildLandscape, GROUND_SEGMENTS} from "@/ark-scene/terrain";
 import {ArkStreamer, spansFromHeights, STATE_IN, STATE_MAP, STATE_OUT} from "@/ark-scene/streaming";
@@ -249,7 +249,7 @@ import {drawnGround, drawnGroundHeight, setDrawnGroundStride} from "@/ark-scene/
 import {lowestPoints, restDrop, seatDrop, turnedLowestPoints} from "@/ark-scene/grounding/tips";
 import {feetCarryClip, modelBase, uprightBody} from "@/ark-scene/grounding/base";
 import {brachiates, canopyFrame} from "@/ark-scene/canopy-scene"; // p5 (monkeys)
-import type {LocoCanopy} from "@/ark-scene/locomotion/brachiate"; // ARK-CANOPY
+import {brachiateSync, type LocoCanopy} from "@/ark-scene/locomotion/brachiate"; // ARK-CANOPY, PRIMATES
 import {ledgeFrame} from "@/ark-scene/rock-ledge"; // ARK-JUNGLE
 import {keepCarriedWithMothers} from "@/ark-scene/carry-cull"; // ARK-JUNGLE
 import {locoGround, setLocoGround} from "@/ark-scene/locomotion/ground";
@@ -362,7 +362,9 @@ import {speciesCare} from "@/lib/ark-age";
 import {Lineage, nurseTurn} from "@/ark-scene/young-care";
 import {applyYoungCoat, youngCoatOf, youngCoatStrength, youngSteps} from "@/ark-scene/young-coat";
 // 3.3 batch (C): the antler cycle.
-import {antlerOf, antlerState, applyAntler, type AntlerState} from "@/ark-scene/antler-cycle";
+import {antlerOf, antlerState, applyAntler, trainCode, type AntlerState} from "@/ark-scene/antler-cycle";
+import {featherUniform, sexCoatUniforms} from "@/ark-scene/sex-coat";
+import {DISPLAY_CHECK, displayPoseAt, displayStart, displaysOnTheSpot, type DisplayBody, type DisplayRun} from "@/ark-scene/spontaneous-display";
 // Lane SIG-OTHER: tail postures (a dog's wag, a coati's flag).
 import {socialTarget, stepSocial, tailPostureOf, type TailPostureSpec} from "@/ark-scene/tail-posture";
 import {atHaulOut, haulOutLineOf} from "@/ark-scene/haul-out";
@@ -4021,7 +4023,10 @@ const walkOf = (slug: string): number => {
                 bodyMotion: level === "near" && !model.placeholder ? l2BodyUniforms(model.slug, model.behaviour) : null,
                 tailHabit: tailHabitOf(model.slug), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: a plain cat's or dog's own coat (those two kinds only).
-                petCoat: model.placeholder ? null : petCoatUniforms(model.slug, level, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE)
+                petCoat: model.placeholder ? null : petCoatUniforms(model.slug, level, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
+                // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`), on the near level (the far model has its own layout).
+                sexCoat: level === "near" && !model.placeholder ? sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase) : null,
+                feather: level === "near" && !model.placeholder ? featherUniform(model.slug) : null
             });
             if (level === "near" && !model.placeholder) look.track(model.slug, material);
             // The placeholder figure (A13): warm clay from its own vertex colours, a little softer.
@@ -6694,7 +6699,11 @@ const walkOf = (slug: string): number => {
             where.x -= Math.sin(where.yaw) * hop.back * w;
             where.z -= Math.cos(where.yaw) * hop.back * w;
             where.base += hop.lift * w;
-            where.pitch += hop.pitch * w;
+            // (PETS-RIG stage 17: a sifaka gallops side-on, leaning into the hop instead of pitching: `stepSideways`.)
+            const side = SIDEWAYS_HOPPERS.test(slug) ? stepSideways(entry.hop!, hop.air || hop.back > 0.02 * entry.length, dt) : 0;
+            where.yaw += side * w * Math.PI / 2;
+            where.pitch += hop.pitch * w * (1 - side);
+            where.roll += hop.pitch * w * side;
         };
         if (state.weight <= 0) {
             // Out of its rig: back on its feet (the near model's rest pose) for when it comes back.
@@ -6729,6 +6738,7 @@ const walkOf = (slug: string): number => {
         const own = entry.sched && scheduled(entry) && !entry.steered ? entry.sched : null;
         // (ARK-CANOPY: how far through a leap on its canopy route it is, or null: `canopy-scene.ts`.)
         const canopyLeap = (where.surface as {leap?: number | null} | undefined)?.leap ?? null;
+        const canopyArms = (where.surface as {arms?: LocoCanopy | null} | undefined)?.arms ?? null;
         // A behaviour recipe's act (`behaviour-recipes.ts`): on its schedule pose, or a house starling's own.
         const recipeAct = ((own?.pose ?? null) as RecipePose | null)?.act ?? entry.recipeAct ?? null;
         // In the air: on its schedule, from the moment an air leg starts (the pose counts as aloft only a little way up,
@@ -6939,6 +6949,17 @@ const walkOf = (slug: string): number => {
             if (swim) {
                 want = "swim";
                 mode = swim.ground_speed ? "distance" : "time";
+            }
+        } else if (!entry.visitor && canopyArms?.brachiate && canopyArms.phase !== "walk" && clip(canopyArms.phase === "hold" && clip("hang") ? "hang" : "brachiate")) {
+            // PRIMATES (the siamang, 2026-12-01): arm over arm on its canopy route, its own baked brachiation (one stride
+            // is two holds, the left hand then the right, each half a pendulum period: `pets/gibbon.py`) locked to the
+            // route's swing, so its body, legs and the hand it hangs from match the hold it is on; the brachiation driver
+            // still puts the hands on the wood. Hanging still at a hold, its hang.
+            if (canopyArms.phase === "hold" && clip("hang")) want = "hang";
+            else {
+                want = "brachiate";
+                mode = "sync";
+                sync = brachiateSync(canopyArms.lead, canopyArms.u);
             }
         } else if (!entry.visitor && typeof canopyLeap === "number" && clip("leap")) {
             // ARK-CANOPY: a leap from crown to crown on its canopy route (`canopy-travel.ts`): its own leap clip through the
@@ -7161,7 +7182,10 @@ const walkOf = (slug: string): number => {
                 bodyMotion: l2BodyUniforms(model.slug, model.behaviour),
                 tailHabit: tailHabitOf(model.slug), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: the rig shares the near model's layout, so its coat map.
-                petCoat: petCoatUniforms(model.slug, "near", library.versionOf(model.slug), options.assetBase ?? ASSET_BASE)
+                petCoat: petCoatUniforms(model.slug, "near", library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
+                // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`).
+                sexCoat: sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase),
+                feather: featherUniform(model.slug)
             });
             look.track(model.slug, material);
             meshes.rigMaterial = material;
@@ -7482,6 +7506,7 @@ const walkOf = (slug: string): number => {
         }
         for (const entry of allEntries()) {
             if (reviving.size) stepRevive(entry);
+            if (displaysOnTheSpot(entry.animal.model_slug)) stepDisplay(entry);
             const slug = entry.animal.model_slug;
             const model = library.get(slug);
             if (entry.held || entry.act?.hidden) {
@@ -8709,7 +8734,8 @@ const walkOf = (slug: string): number => {
             // 3.3 batch (C): a young one's own coat (a striped piglet, a banded hatchling: `young-coat.ts`), by its age.
             if (animal.origin === "born") applyYoungCoat(mesh.geometry, index, youngCoatSteps(entry));
             // 3.3 batch (C): its antlers this month (growing in velvet, shed): `antler-cycle.ts`.
-            applyAntler(mesh.geometry, index, antlerNow(entry)?.code ?? 0);
+            // (Lane BAKEOFF: a peahen has no train: the same fold takes the male's off her, `antler-cycle.ts` trainCode.)
+            applyAntler(mesh.geometry, index, antlerNow(entry)?.code ?? trainCode(animal.model_slug, sexLook(animal.id, animal.model_slug).sex));
             // Lane SIG-OTHER: its look state (a season's colour, a display's swell: `look-state.ts`): after the bits below it in `arkCoat.y`.
             const lookSpec = lookStateOf(animal.model_slug)?.state;
             if (lookSpec && !reducedMotion) {
@@ -11002,6 +11028,48 @@ const walkOf = (slug: string): number => {
         if (entry.act && entry.act !== back.pose) return;
         back.pose = emergePose(back.home, bodyOf(entry), t);
         entry.act = back.pose;
+    };
+
+    /**
+     * Lane BAKEOFF: a male's display on the spot when a female of his kind is near in his mating season
+     * (`spontaneous-display.ts`): a peacock stops, turns to the peahen and fans his train. By world time, so every viewer
+     * sees the same; any other act that takes him ends it.
+     */
+    const displaying = new Map<string, DisplayRun>();
+    const displayEnded = new Map<string, number>();
+    const displayChecked = new Map<string, number>();
+    const stepDisplay = (entry: Entry) => {
+        const id = entry.animal.id;
+        const nowS = worldMs() / 1000;
+        const run = displaying.get(id);
+        if (run) {
+            if (!displayPoseAt(run, nowS) || (entry.act && entry.act !== run.pose) || entry.steered || entry.held || replay) {
+                displaying.delete(id);
+                displayEnded.set(id, nowS);
+                if (entry.act === run.pose) entry.act = null;
+            } else entry.act = run.pose;
+            return;
+        }
+        if (replay || reducedMotion || entry.act || entry.steered || entry.held || entry.visitor || entry.moment || entry.sleepNow?.down) return;
+        if (nowS - (displayChecked.get(id) ?? -1e9) < DISPLAY_CHECK) return;
+        displayChecked.set(id, nowS);
+        const slug = entry.animal.model_slug;
+        const hours = hoursNow();
+        if (hours < 6.3 || hours > 18.2 || sexLook(id, slug).sex !== "male") return;
+        if (seasonFactor(speciesRecipes(slug), "mating", nowS) < 1) return;
+        const females: DisplayBody[] = [];
+        for (const other of allEntries()) {
+            if (other === entry || other.animal.model_slug !== slug || sexLook(other.animal.id, slug).sex !== "female") continue;
+            const at = other.middle ?? other.place;
+            females.push({id: other.animal.id, x: at.x, z: at.z, base: 0, yaw: 0});
+        }
+        if (!females.length) return;
+        const body = bodyOf(entry);
+        const started = displayStart({now: nowS, male: {id, x: body.x, z: body.z, base: body.base, yaw: body.yaw}, females, inSeason: true, free: true, lastEnd: displayEnded.get(id)});
+        if (started) {
+            displaying.set(id, started);
+            entry.act = started.pose;
+        }
     };
 
     const entryFor = (animal: ArkEventAnimal): Entry | null => findEntry(animal.id) ?? ghosts.find((ghost) => ghost.animal.id === animal.id) ?? null;
@@ -13751,7 +13819,8 @@ const walkOf = (slug: string): number => {
                 const sampler: PracticeWorldSampler = isl.sampler();
                 // (The cars there now: solid to it as the buildings are, the owner 2026-12-01.)
                 const cars = isl.carColliders;
-                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null};
+                // (Its zoo's open set: practice's pens are the core's for it, `islands.ts` islandSource.)
+                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, open: isl.zooOpen?.() ?? [], movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null};
             }
             return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
         },

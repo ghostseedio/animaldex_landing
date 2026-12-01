@@ -51,6 +51,8 @@ async function bundle(contents, name, dir) {
     const {build} = await import("esbuild");
     const result = await build({
         stdin: {contents, resolveDir: root, sourcefile: `${name}.ts`, loader: "ts"},
+        // (Paths in the bundle relative to the repo, not the shell's cwd: the code hash is the same from any directory.)
+        absWorkingDir: root,
         bundle: true,
         platform: "node",
         format: "esm",
@@ -87,7 +89,7 @@ async function bakeOne(id, bakeFile, loadFile, code) {
     const t0 = performance.now();
     const source = await m.openIsland(id, {code, ...(requested ? {open: requested} : {})});
     const samplerMs = performance.now() - t0;
-    const open = id === "town" ? source.version.replace(/^.*\|open:/, "").split(",").filter(Boolean) : [];
+    const open = id === "town" ? [...(source.open ?? [])] : [];
     const key = `${id}|${code}|${id === "town" ? `open:${open.join(",")}` : "v2"}`;
     const bin = path.join(out, `atlas-${id}.bin`);
     const json = path.join(out, `atlas-${id}.json`);

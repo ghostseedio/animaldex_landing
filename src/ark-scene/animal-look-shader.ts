@@ -64,6 +64,8 @@ varying vec3 vArkEyeL;
 varying vec3 vArkEyeR;
 varying float vArkScale;
 varying float vArkEyesShut;
+// Lane BAKEOFF: a hen of a train-bearing kind (sex-coat.ts): her own map.
+varying float vArkHen;
 // 3.3 batch (C): where on the body (0 at the body's rear to 1 at its front; a tail runs on below 0), and across it in
 // half-widths, for a young one's coat.
 varying vec2 vArkBody;
@@ -109,10 +111,13 @@ export const LOOK_VERTEX = `
     // 3.3 batch (C): the antler cycle (antler-cycle.ts foldAntler): its code rides above the young coat in arkCoat.y's
     // 32s (0 as drawn, 1-14 growing, 15 none); the antlers' points fold toward the skull, to nothing when shed.
     float arkAntlerCode = mod(floor(arkCoat.y / 32.0 + 0.00001), 16.0);
-    if (arkAntlerCode > 0.5 && position.y > arkAntler.x && position.z > arkAntler.y) {
+    // (Lane BAKEOFF: w -1 is a peacock's train, the points behind zMin, folded off a hen: antler-cycle.ts trainOf.)
+    if (arkAntlerCode > 0.5 && (arkAntler.w < 0.0 ? position.z < arkAntler.y : position.y > arkAntler.x && position.z > arkAntler.y)) {
         float arkAntlerK = arkAntlerCode > 14.5 ? 0.0 : 0.35 + 0.65 * (arkAntlerCode - 1.0) / 13.0;
         transformed = vec3(position.x * arkAntlerK, arkAntler.x + (position.y - arkAntler.x) * arkAntlerK, arkAntler.z + (position.z - arkAntler.z) * arkAntlerK);
     }
+    // (Lane BAKEOFF: the same channel marks a hen of a train-bearing kind: her own map, sex-coat.ts.)
+    vArkHen = arkAntler.w < 0.0 && arkAntlerCode > 14.5 ? 1.0 : 0.0;
     // Lane SIG-OTHER: a display's swell (look-state.ts): its strength rides above the antlers in arkCoat.y's 512s (0-15).
     float arkSwellCode = mod(floor(arkCoat.y / 512.0 + 0.00001), 16.0);
     if (arkSwellCode > 0.5 && arkSwellA.w > 0.0) {
@@ -170,6 +175,7 @@ uniform vec4 arkStateC;
 uniform vec4 arkStateD;
 // And an animal's own pattern (A = kind: 1 patches, 2 spots; scale; share dark; share light), by its seed in arkVary.w (ark-variation.ts).
 uniform vec4 arkIndA;
+varying float vArkHen;
 varying vec3 vArkRest;
 varying vec3 vArkRestNormal;
 varying vec2 vArkLookV;
@@ -335,7 +341,7 @@ if (arkYoung > 0.5) {
 // 3.3 batch (C): growing antlers are in velvet (antler-cycle.ts): a soft grey-brown skin over them.
 {
     float arkAntlerNow = mod(floor(vArkLookV.y / 32.0 + 0.00001), 16.0);
-    if (arkAntlerNow > 0.5 && arkAntlerNow < 14.5 && vArkRest.y > arkAntler.x && vArkRest.z > arkAntler.y) {
+    if (arkAntlerNow > 0.5 && arkAntlerNow < 14.5 && arkAntler.w > 0.0 && vArkRest.y > arkAntler.x && vArkRest.z > arkAntler.y) {
         float arkVl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.135, 0.095) * (0.8 + 0.6 * arkVl), 0.8);
     }
