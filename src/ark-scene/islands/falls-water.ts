@@ -64,6 +64,17 @@ const FALL_DRAW = /* glsl */ `
     // Where the curtain plunges into the pool: lost in the foam (the mist takes over).
     alpha *= sheet > 1.5 ? 1.0 : 1.0 - 0.35 * smoothstep(2.25, 2.55, flight);
     diffuseColor.a = clamp(alpha, 0.0, 1.0);
+    // WORLD-ART (v3): a rapid over a river (sheet 3 + its steepness 0…1): foam in tongues and boils, thicker the
+    // steeper it falls, clear between them so the river's own water shows; its sides fade into the banks.
+    if (sheet > 2.5) {
+        float steep = clamp(sheet - 3.0, 0.0, 1.0);
+        // (Streaks drawn out down the flow, tongues across it: never square blocks.)
+        float churn = fallsNoiseP(vec2(across * 1.3, q.y * 0.08)) * 0.5 + fallsNoiseP(vec2(across * 3.6 + 7.0, q.y * 0.22)) * 0.32 + fallsNoiseP(vec2(across * 10.0 + 3.0, q.y * 0.6)) * 0.18;
+        float white = smoothstep(0.5 - 0.12 * steep, 0.86 - 0.08 * steep, churn + 0.06 * steep);
+        // (Its foam a little grey in its folds, clear green water between: a rapid, not a slab of snow.)
+        diffuseColor.rgb = mix(vec3(0.3, 0.46, 0.44), vec3(0.93, 0.95, 0.94) * (0.86 + 0.14 * churn), white);
+        diffuseColor.a = clamp((0.18 + 0.72 * white) * smoothstep(0.0, 0.55, vFallsEdge), 0.0, 1.0);
+    }
 }
 `;
 

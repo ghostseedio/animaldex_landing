@@ -21,9 +21,11 @@ import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import {ASSET_BASE} from "@/ark-scene/tree-pick";
 import {wildHeight} from "@/ark-scene/islands/wild/ground";
+import {RIVER_BARS} from "@/ark-scene/islands/wild/fields";
 import {rillPaths, steamVents} from "@/ark-scene/islands/wild/crater";
 import {ARK_DAYLIGHT, ARK_GLINT, ARK_SUN, ARK_TIME, NOISE_GLSL} from "@/ark-scene/glsl";
 import {fallsWaterMaterial} from "@/ark-scene/islands/falls-water";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {basaltDressing, cliffSkin, curtainFoot, curtainPoint, FALLS_LIP, FALLS_X, impact, outflowPath, POOL, rimStones, CURTAIN_BOTTOM} from "@/ark-scene/islands/wild/falls";
 
 export type FallsTier = "high" | "medium" | "low";
@@ -49,8 +51,9 @@ const ROCK_WARM = new Color("#6e4c40");
 const MOSS = new Color("#4c6a2b");
 const MOSS_BRIGHT = new Color("#6f8f36");
 const LICHEN = new Color("#a3a083");
+const WET_ROCK = new Color("#1c2124");
 
-function cliffGeometry(): {geometry: BufferGeometry; ledges: Array<{x: number; y: number; z: number; nx: number; ny: number; nz: number; wet: number}>} {
+function cliffGeometry(v3 = wildV3()): {geometry: BufferGeometry; ledges: Array<{x: number; y: number; z: number; nx: number; ny: number; nz: number; wet: number}>} {
     const skin = cliffSkin();
     const {cols, rows, positions} = skin;
     const index: number[] = [];
@@ -101,6 +104,8 @@ function cliffGeometry(): {geometry: BufferGeometry; ledges: Array<{x: number; y
         const spray = Math.exp(-((Math.hypot(x - strike.x, (y - strike.y) * 0.55, z - strike.z) / 11) ** 2));
         const wet = Math.min(1, sheet * 0.95 + spray * 0.85);
         c.multiplyScalar(1 - 0.48 * wet);
+        // (WORLD-ART v3: the rock behind and beside the water is soaked: near black, a cold blue-green cast.)
+        if (v3) c.lerp(WET_ROCK, 0.55 * wet * wet);
         // Water stains: dark streaks down the face below the ledges, where seeps run.
         const stain = Math.max(0, Math.sin(x * 2.3 + Math.sin(x * 0.7) * 2) * 0.5 + 0.5 - 0.62) * 2.2 * (1 - wet) * (ny < 0.4 ? 1 : 0.3);
         c.multiplyScalar(1 - 0.18 * stain);
@@ -237,7 +242,10 @@ function waterGeometry(): BufferGeometry {
     sheet(1, 54, 40, 0.04, 0.45);
     // The spill: a strip down the ground from the pool's rim to the spring; and (p5) the snowmelt rills down the
     // caldera's inner walls to the crater lake.
-    for (const path of [outflowPath(), ...rillPaths(wildHeight)]) {
+    const rapid = wildV3();
+    const paths = [outflowPath(), ...rillPaths(wildHeight)];
+    for (let n = 0; n < paths.length; n++) {
+    const path = paths[n];
     const base = positions.length / 3;
     let run = 0;
     for (let k = 0; k < path.length; k++) {
@@ -250,9 +258,11 @@ function waterGeometry(): BufferGeometry {
         const sx = (-dz / l) * p.width * 0.5;
         const sz = (dx / l) * p.width * 0.5;
         if (k > 0) run += Math.hypot(p.x - path[k - 1].x, p.y - path[k - 1].y, p.z - path[k - 1].z);
+        // (v3's spill is a rapid down the river's head: its kind carries how steeply it falls there, `falls-water.ts`.)
+        const kind = rapid && n === 0 ? 3 + Math.min(Math.max((o.y - q.y) / (Math.hypot(q.x - o.x, q.z - o.z) || 1) / 0.6, 0), 0.99) : 2;
         for (const side of [-1, 0, 1]) {
             positions.push(p.x + sx * side, p.y + (side === 0 ? 0.03 : 0), p.z + sz * side);
-            flows.push(side * p.width * 0.5, run * 0.35, 2);
+            flows.push(side * p.width * 0.5, run * 0.35, kind);
             edges.push(side === 0 ? 1 : 0.15);
         }
     }
@@ -302,9 +312,14 @@ function poolGeometry(): BufferGeometry {
 }
 
 function poolMaterial(time: {value: number}, strike: {x: number; z: number}): MeshStandardMaterial {
+    // (v3's pool is three times v2's: its foam reaches out with it, and rings run across it.)
+    const v3 = wildV3();
+    const foamCore = v3 ? 4.2 : 2.6;
+    const foamReach = v3 ? 9.5 : 5.5;
+    const rings = v3 ? 0.55 : 0;
     // (Its sky reflection kept low: seen across, a full one turned the little pool into a pale plate.)
     const material = new MeshStandardMaterial({color: 0xffffff, roughness: 0.3, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 0.35});
-    material.customProgramCacheKey = () => "ark-falls-pool";
+    material.customProgramCacheKey = () => (v3 ? "ark-falls-pool-v3" : "ark-falls-pool");
     material.onBeforeCompile = (shader) => {
         shader.uniforms.uFallsTime = time;
         shader.vertexShader = shader.vertexShader
@@ -325,8 +340,11 @@ function poolMaterial(time: {value: number}, strike: {x: number; z: number}): Me
                     // (Rings outward at a whole number of turns in the clock's window.)
                     float out1 = r * 2.2 - uFallsTime * ${((2 * Math.PI * 40) / WINDOW / 2.2).toFixed(6)};
                     float churn = arkNoise(vec2(angle * 3.0, out1 * 1.3)) * 0.6 + arkNoise(vPool * 3.1 + vec2(sin(uFallsTime * ${((2 * Math.PI * 25) / WINDOW).toFixed(6)}), cos(uFallsTime * ${((2 * Math.PI * 19) / WINDOW).toFixed(6)})) * 1.7) * 0.4;
-                    float foamy = smoothstep(2.6, 0.2, r);
-                    float foam = smoothstep(0.55, 0.8, churn * (0.35 + foamy) + foamy * 0.5) + 0.3 * smoothstep(0.58, 0.72, arkNoise(vPool * 1.3 + vec2(out1 * 0.4, 0.0))) * smoothstep(5.5, 1.0, r);
+                    float foamy = smoothstep(${foamCore.toFixed(2)}, 0.2, r);
+                    float foam = smoothstep(0.55, 0.8, churn * (0.35 + foamy) + foamy * 0.5) + 0.3 * smoothstep(0.58, 0.72, arkNoise(vPool * 1.3 + vec2(out1 * 0.4, 0.0))) * smoothstep(${foamReach.toFixed(2)}, 1.0, r);
+                    // (v3: rings of foam running out from the strike across the whole pool, broken into floes.)
+                    float ring = pow(0.5 + 0.5 * sin(r * 1.3 - uFallsTime * ${((2 * Math.PI * 90) / WINDOW).toFixed(6)}), 8.0) * smoothstep(0.35, 0.75, arkNoise(vPool * 0.9 + vec2(0.0, out1 * 0.2)));
+                    foam += ${rings.toFixed(2)} * ring * smoothstep(${foamReach.toFixed(2)} + 4.0, 2.0, r);
                     vec3 deep = vec3(0.03, 0.11, 0.10);
                     vec3 shallow = vec3(0.10, 0.25, 0.21);
                     vec2 e = (vPool - vec2(${POOL.x.toFixed(3)}, ${POOL.z.toFixed(3)})) / vec2(${POOL.rx.toFixed(3)}, ${POOL.rz.toFixed(3)});
@@ -362,6 +380,84 @@ function stoneGeometry(): BufferGeometry {
     geometry.setAttribute("color", new BufferAttribute(colours, 3));
     geometry.computeVertexNormals();
     return geometry;
+}
+
+// MARK: - The gravel bars (WORLD-ART v3)
+
+/**
+ * The lower river's gravel bars (`fields.ts` RIVER_BARS, none on v2): a drape of shingle over each bar's dry crest and
+ * the shallows round it, a few centimetres over the ground, pale where it is dry, darker and browner where it is wet,
+ * its pebbles in the shader's noise. One mesh for every bar.
+ */
+function barGeometry(): BufferGeometry | null {
+    if (!RIVER_BARS.length) return null;
+    const positions: number[] = [];
+    const colours: number[] = [];
+    const index: number[] = [];
+    const dry = new Color("#a59c8a");
+    const wet = new Color("#5f584c");
+    const c = new Color();
+    const RINGS = 7;
+    const AROUND = 28;
+    for (const bar of RIVER_BARS) {
+        const base = positions.length / 3;
+        for (let r = 0; r <= RINGS; r++) {
+            // (Out to the bar's whole ellipse: its edges are under the water, where the shingle shows through.)
+            const e = r / RINGS;
+            for (let k = 0; k < (r ? AROUND : 1); k++) {
+                const a = (k / AROUND) * Math.PI * 2;
+                const u = Math.cos(a) * e * bar.long;
+                const v = Math.sin(a) * e * bar.short * (1 + 0.12 * Math.sin(a * 3 + bar.x));
+                const x = bar.x + u * bar.dx - v * bar.dz;
+                const z = bar.z + u * bar.dz + v * bar.dx;
+                positions.push(x, wildHeight(x, z) + 0.035, z);
+                c.copy(wet).lerp(dry, smoothstepJs(0.85, 0.55, e)).multiplyScalar(0.9 + 0.2 * hash(base + r * 31 + k));
+                colours.push(c.r, c.g, c.b);
+            }
+        }
+        for (let k = 0; k < AROUND; k++) index.push(base, base + 1 + ((k + 1) % AROUND), base + 1 + k);
+        for (let r = 1; r < RINGS; r++) {
+            for (let k = 0; k < AROUND; k++) {
+                const a = base + 1 + (r - 1) * AROUND + k;
+                const b = base + 1 + (r - 1) * AROUND + ((k + 1) % AROUND);
+                index.push(a, b, a + AROUND, b, b + AROUND, a + AROUND);
+            }
+        }
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+    geometry.setAttribute("color", new BufferAttribute(new Float32Array(colours), 3));
+    geometry.setIndex(index);
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+function smoothstepJs(a: number, b: number, x: number): number {
+    const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
+    return t * t * (3 - 2 * t);
+}
+
+function barMaterial(): MeshStandardMaterial {
+    const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+    material.customProgramCacheKey = () => "ark-river-bar";
+    material.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", "#include <common>\nvarying vec3 vBarWorld;")
+            .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvBarWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+        shader.fragmentShader = shader.fragmentShader
+            .replace("#include <common>", `#include <common>\nvarying vec3 vBarWorld;\n${NOISE_GLSL}`)
+            .replace(
+                "#include <color_fragment>",
+                `#include <color_fragment>
+                // Pebbles: cells of noise, each its own shade, a dark seam between them; finer grit in the gaps.
+                vec2 p = vBarWorld.xz * 5.5;
+                float pebble = arkNoise(floor(p) + 0.5) ;
+                vec2 f = fract(p) - 0.5;
+                float seam = smoothstep(0.32, 0.5, max(abs(f.x), abs(f.y)) + 0.12 * arkNoise(p * 2.3));
+                diffuseColor.rgb *= (0.78 + 0.42 * pebble) * (1.0 - 0.35 * seam) * (0.9 + 0.2 * arkNoise(vBarWorld.xz * 23.0));`
+            );
+    };
+    return material;
 }
 
 // MARK: - Mist and spray
@@ -560,6 +656,15 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
     stones.receiveShadow = true;
     group.add(stones);
 
+    // WORLD-ART v3: the river's gravel bars.
+    const barGeom = barGeometry();
+    const bars = barGeom ? new Mesh(barGeom, barMaterial()) : null;
+    if (bars) {
+        bars.name = "river-bars";
+        bars.receiveShadow = true;
+        group.add(bars);
+    }
+
     // WORLD-LAYOUT v3: the basalt dressing round the falls (Tripo meshes in the rock library), one instanced mesh a kind.
     const dressing = basaltDressing();
     if (dressing.length) {
@@ -653,7 +758,7 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
     };
     group.add(spray);
 
-    const meshes = [rock, ferns, water, pool, stones, mist, spray];
+    const meshes = [rock, ferns, water, pool, stones, mist, spray, ...(bars ? [bars] : [])];
     const triangles = () => {
         let sum = 0;
         for (const mesh of [rock, water, pool]) sum += (mesh.geometry.index?.count ?? 0) / 3;

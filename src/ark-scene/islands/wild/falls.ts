@@ -24,6 +24,7 @@
 
 import {fbm, smoothstep} from "@/ark-scene/world";
 import {wildHeight as exactHeight} from "@/ark-scene/islands/wild/ground";
+import {RIVER_UPPER} from "@/ark-scene/islands/wild/fields";
 import {WILD_HALF, WILD_SEGMENT} from "@/ark-scene/islands/wild/frame";
 import {OUTLET, PLUNGE_POOL, PLUNGE_SPILL, VOLCANO_SHIFT_V3} from "@/ark-scene/islands/wild/crater";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
@@ -379,7 +380,7 @@ export function rimStones(): Array<{x: number; z: number; y: number; r: number; 
             // The cliff's apron holds the north side.
             if (z < POOL.z - POOL.rz * 0.55) continue;
             // The spill's gap.
-            if (Math.hypot(x - OUTFLOW[0].x, z - OUTFLOW[0].z) < 0.8) continue;
+            if (Math.hypot(x - OUTFLOW[0].x, z - OUTFLOW[0].z) < (wildV3() ? PLUNGE_SPILL.w + 1.2 : 0.8)) continue;
             const ground = wildHeight(x, z);
             const low = Math.max(POOL.level - ground, 0);
             const r = size * (0.45 + 0.4 * hash1(seed + 7)) + (ring === 0 ? low * 0.9 : 0);
@@ -402,6 +403,7 @@ export function rimStones(): Array<{x: number; z: number; y: number; r: number; 
 
 /** The spill from the pool to the spring: points down the ground, a hand over it, and its width. */
 export function outflowPath(): Array<{x: number; y: number; z: number; width: number}> {
+    if (wildV3()) return rapidV3();
     const out: Array<{x: number; y: number; z: number; width: number}> = [];
     for (let i = 0; i < OUTFLOW.length - 1; i++) {
         const a = OUTFLOW[i];
@@ -418,6 +420,38 @@ export function outflowPath(): Array<{x: number; y: number; z: number; width: nu
     out.push({x: last.x, z: last.z, y: wildHeight(last.x, last.z) + 0.07, width: 1.5});
     // Its first point at the pool's own level (the water leaves the pool flat, then falls), and never climbing after.
     out[0].y = POOL.level;
+    for (let i = 1; i < out.length; i++) out[i].y = Math.min(out[i].y, out[i - 1].y);
+    return out;
+}
+
+/**
+ * WORLD-ART (v3): the pool's spill is the river itself, as wide as the stream that came over the lip at the breach (the
+ * river's first point is on the pool's rim, `fields.ts` UPPER_COURSE_V3). Its first reach falls 5 m in a few metres off
+ * the pool's bank and on down the steep valley head: white water over the river's own, the whole river's width, from
+ * the pool's level to where the river steadies (its fall under 0.15 m a metre).
+ */
+function rapidV3(): Array<{x: number; y: number; z: number; width: number}> {
+    const out: Array<{x: number; y: number; z: number; width: number}> = [];
+    const first = RIVER_UPPER[0];
+    // (From a metre inside the pool, over the notch, onto the river.)
+    const into = {x: PLUNGE_SPILL.x, z: PLUNGE_SPILL.z - 1.2, level: POOL.level, width: first.width};
+    const reach = [into, ...RIVER_UPPER];
+    for (let i = 0; i < reach.length - 1; i++) {
+        const a = reach[i];
+        const b = reach[i + 1];
+        const run = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        if (i > 1 && (a.level - b.level) / run < 0.15) break;
+        const steps = Math.max(2, Math.round(run / 0.8));
+        for (let k = 0; k < steps; k++) {
+            const t = k / steps;
+            const x = a.x + (b.x - a.x) * t;
+            const z = a.z + (b.z - a.z) * t;
+            // (Over its water and never under its bed: the white water rides the river where the ground is drawn.)
+            const level = a.level + (b.level - a.level) * t;
+            out.push({x, z, y: Math.max(level, wildHeight(x, z)) + 0.06, width: 2 * (a.width + (b.width - a.width) * t) * 0.92});
+        }
+    }
+    out[0].y = POOL.level + 0.02;
     for (let i = 1; i < out.length; i++) out[i].y = Math.min(out[i].y, out[i - 1].y);
     return out;
 }
@@ -493,7 +527,7 @@ export function basaltDressing(): BasaltPiece[] {
         for (const reach of [2.2, 1.4, 3.2]) {
             const x = POOL.x + Math.cos(a) * (POOL.rx + reach + 0.8 * hash1(k + 580));
             const z = POOL.z + Math.sin(a) * (POOL.rz + reach + 0.8 * hash1(k + 590));
-            if (inPool(x, z, 0.9) || Math.hypot(x - OUTFLOW[0].x, z - OUTFLOW[0].z) < 2.5) continue;
+            if (inPool(x, z, 0.9) || Math.hypot(x - OUTFLOW[0].x, z - OUTFLOW[0].z) < PLUNGE_SPILL.w + 2.5) continue;
             if (spread(x, z, 1.1 * scale) > 1.2) continue;
             out.push({asset: "basalt-boulder-a", x, y: lowAround(x, z, 1.1 * scale) - 0.2, z, yaw: hash1(k + 600) * 6.28, scale});
             break;
@@ -549,11 +583,13 @@ const V3_FALLS: typeof V2_FALLS = {
     FALLS_X: V2_FALLS.FALLS_X + VOLCANO_SHIFT_V3.x,
     FACE_Z: V2_FALLS.FACE_Z + VOLCANO_SHIFT_V3.z,
     OUTFLOW: V2_FALLS.OUTFLOW.map((p) => ({x: p.x + VOLCANO_SHIFT_V3.x, z: p.z + VOLCANO_SHIFT_V3.z})),
-    BOX: {x0: V2_FALLS.BOX.x0 + VOLCANO_SHIFT_V3.x, x1: V2_FALLS.BOX.x1 + VOLCANO_SHIFT_V3.x, z0: V2_FALLS.BOX.z0 + VOLCANO_SHIFT_V3.z, z1: V2_FALLS.BOX.z1 + VOLCANO_SHIFT_V3.z}
+    BOX: {x0: V2_FALLS.BOX.x0 + VOLCANO_SHIFT_V3.x, x1: V2_FALLS.BOX.x1 + VOLCANO_SHIFT_V3.x, z0: V2_FALLS.BOX.z0 + VOLCANO_SHIFT_V3.z, z1: V2_FALLS.BOX.z1 + VOLCANO_SHIFT_V3.z + 8}
 };
 onWildLayout((layout) => {
     const v3 = layout === "v3";
     ({FALLS_X, FACE_Z, OUTFLOW, BOX} = v3 ? V3_FALLS : V2_FALLS);
+    // (v3's pool is its own, not v2's moved: its spill is the river's head, `crater.ts`.)
+    if (v3) OUTFLOW = [PLUNGE_SPILL, RIVER_UPPER[0]];
     FZ = v3 ? VOLCANO_SHIFT_V3.z : 0;
     POOL = PLUNGE_POOL;
     drawn = null;

@@ -57,7 +57,8 @@ export let OUTLET: ReadonlyArray<{x: number; z: number; level: number; width: nu
  * spills to the river's spring.
  */
 export let PLUNGE_POOL = {x: -99.6, z: -82.4, rx: 10.5, rz: 3.2, level: 24.9};
-export let PLUNGE_SPILL = {x: -100.2, z: -79.3};
+/** `w`: the notch's half-width in the pool's bank (m). */
+export let PLUNGE_SPILL = {x: -100.2, z: -79.3, w: 0.9};
 
 const TAU = Math.PI * 2;
 
@@ -334,6 +335,8 @@ export function steamVents(height: (x: number, z: number) => number): Array<{x: 
  * about 100 m, its back the north face: the glacier's), the lake at the same 53.6 m.
  */
 export const VOLCANO_SHIFT_V3 = {x: 64, z: -40};
+/** v3's plunge pool's water (m): the ground's height at the falls' foot. The river leaves it a hand under. */
+export const PLUNGE_POOL_LEVEL_V3 = 20.2;
 const V2_VOLCANO = {CRATER, RIM_MEAN, RIM_BACK, CRATER_ISLANDS, OUTLET, PLUNGE_POOL, PLUNGE_SPILL};
 const shift = <T extends {x: number; z: number}>(p: T): T => ({...p, x: p.x + VOLCANO_SHIFT_V3.x, z: p.z + VOLCANO_SHIFT_V3.z});
 const V3_VOLCANO: typeof V2_VOLCANO = {
@@ -342,8 +345,12 @@ const V3_VOLCANO: typeof V2_VOLCANO = {
     RIM_BACK: 17,
     CRATER_ISLANDS: V2_VOLCANO.CRATER_ISLANDS.map(shift),
     OUTLET: V2_VOLCANO.OUTLET.map(shift),
-    PLUNGE_POOL: shift(V2_VOLCANO.PLUNGE_POOL),
-    PLUNGE_SPILL: shift(V2_VOLCANO.PLUNGE_SPILL)
+    // WORLD-ART (the owner: "bottom of waterfall looks real bad"): v2's pool carried over stood 3 m over v3's ground at
+    // the cliff's foot (22 m there, the pool's water 24.9), its banks a ledge in the air and its 1.8 m spill a ribbon
+    // falling off it. v3's pool is at the foot's own height, wider than the sheet (32 m against 21–24), deep under where
+    // the sheet strikes, and it spills over a notch as wide as the river it feeds (`fields.ts` UPPER_COURSE_V3).
+    PLUNGE_POOL: {x: -36.8, z: -122.6, rx: 16, rz: 6.2, level: PLUNGE_POOL_LEVEL_V3},
+    PLUNGE_SPILL: {x: -36.6, z: -116.9, w: 6}
 };
 onWildLayout((layout) => {
     ({CRATER, RIM_MEAN, RIM_BACK, CRATER_ISLANDS, OUTLET, PLUNGE_POOL, PLUNGE_SPILL} = layout === "v3" ? V3_VOLCANO : V2_VOLCANO);
