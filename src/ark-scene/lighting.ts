@@ -438,6 +438,9 @@ export class ArkLighting {
         const texel = (half * 2) / Math.max(this.sun.shadow.mapSize.x, 1);
         const cx = Math.round(target.x / texel) * texel;
         const cz = Math.round(target.z / texel) * texel;
+        // (SHADOWS lane: 102e2fb6 replaced this line by mistake; without it the shadow camera looked at the world's origin
+        // from over the view, so its box missed what the camera looks at and no animal near it cast a shadow.)
+        this.sun.target.position.set(cx, 0, cz);
         // (The owner, 2026-12-01: a garden fence striped and flickering, its own shadow on it: the offset that keeps a
         // surface out of its own shadow was 4 cm at every view while a texel of the map is up to 17 cm wide. It scales with
         // the texel now (a texel and a bit), never under the 4 cm it was close in.)
