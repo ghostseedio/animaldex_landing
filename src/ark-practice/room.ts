@@ -362,7 +362,8 @@ export class PracticeRoom {
             pitch: next.pitch,
             moving: next.speed > 0.05,
             grounded: next.mode === "ground" || next.mode === "wade",
-            clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : null,
+            // (A porpoising penguin's leap: its rig's own `porpoise`, the flippers held out in the air; PETS-RIG stage 15.)
+            clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : next.mode === "swim" && next.clip === "leap" ? ["porpoise", "swim"] : null,
             behaviour: behaviour?.behaviour.id ?? null,
             stamina: this.meters.stamina,
             habitat: suit.s,
