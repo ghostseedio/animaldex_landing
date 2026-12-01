@@ -9,8 +9,9 @@
  * the parapets: `render/streets.ts` with `streetHeight` (scenery.ts), which follows `bridgeHeight`.
  */
 
-import {CANAL_LEVEL} from "@/ark-scene/islands/town/plan";
-import {archAt, archCircle, ARCH_RING, PARAPET, parapetFoot, type CanalBridge} from "@/ark-scene/islands/town/canal-bridges";
+import {CANAL, CANAL_LEVEL, HARBOUR_BASIN, TOWN_LEVEL} from "@/ark-scene/islands/town/plan";
+import {archAt, archCircle, ARCH_RING, PARAPET, parapetFoot, type CanalBridge, type CanalCulvert} from "@/ark-scene/islands/town/canal-bridges";
+import {inBox} from "@/ark-scene/islands/town/geom";
 import {SURFACE} from "@/ark-scene/islands/town/render/buildings";
 import {tone, type Geo, type V3} from "@/ark-scene/islands/town/render/kit";
 
@@ -180,5 +181,78 @@ export function drawCanalBridge(geo: Geo, b: CanalBridge, ground: Ground): numbe
             face(geo, b, pin(a0, -reachOut), pin(a1, -reachOut), pin(a1, reachOut), pin(a0, reachOut), [0, -Math.cos(mid), -Math.sin(mid)], BRICK_VAULT);
         }
     });
+    return geo.triangles - before;
+}
+
+/** The street's own surface over the ground it is laid on (the road 6 cm): the parapet stands from there. */
+const ROAD_TOP = 0.06;
+/** The culvert's mouth in the harbour's quay wall: its radius (m) and the stone ring round it. */
+const MOUTH = {r: 1.5, ring: 0.32, proud: 0.04};
+
+/**
+ * A culvert under a street (`canal-bridges.ts` canalCulverts; the owner, 2026-12-02: "fix this broken bridge by the
+ * dock"): where the canal's open water meets the street, a brick headwall from the canal's bed to a parapet the
+ * bridges' height, straight along the street's edge from one bank to the other, stone coping on it and a capped stone
+ * pier at each end on the abutment; and where the canal comes out under the street into the harbour, its mouth in the
+ * quay wall (a dark half-round with a ring of stone).
+ */
+export function drawCanalCulvert(geo: Geo, c: CanalCulvert): number {
+    const before = geo.triangles;
+    for (const h of c.heads) {
+        const length = Math.hypot(h.bx - h.ax, h.bz - h.az);
+        const mx = (h.ax + h.bx) / 2;
+        const mz = (h.az + h.bz) / 2;
+        const turn = Math.atan2(-(h.bx - h.ax), h.bz - h.az);
+        const top = TOWN_LEVEL + ROAD_TOP + PARAPET.high;
+        const foot = CANAL_LEVEL - 1.8;
+        const frame = {x: mx, y: foot, z: mz, rot: turn};
+        geo.as(SURFACE.brick, () => {
+            geo.box(frame, 0, 0, 0, PARAPET.thick, top - foot, length - 2 * PIER.side + 0.04, BRICK);
+        });
+        geo.as(SURFACE.stone, () => {
+            geo.box(frame, 0, top - foot, 0, PARAPET.thick + 2 * PARAPET.overhang, PARAPET.coping, length - 2 * PIER.side + 0.04, COPING);
+            for (const end of [-1, 1]) {
+                const v = end * (length / 2 - PIER.side / 2);
+                const pier = {x: mx + ((h.bx - h.ax) / length) * v, y: TOWN_LEVEL - 0.5, z: mz + ((h.bz - h.az) / length) * v, rot: turn};
+                const hi = top + PIER.over - pier.y;
+                geo.box(pier, 0, 0, 0, PIER.side, hi, PIER.side, STONE);
+                geo.box(pier, 0, hi, 0, PIER.side + 0.14, PIER.cap, PIER.side + 0.14, COPING);
+                geo.pyramid(pier, 0, hi + PIER.cap, 0, PIER.side * 0.7, 0.32, COPING);
+            }
+        });
+    }
+    // The mouth: the canal's line carried on downstream from its end until it meets the harbour's basin.
+    const end = CANAL[CANAL.length - 1];
+    const prev = CANAL[CANAL.length - 2];
+    const l = Math.hypot(end.x - prev.x, end.z - prev.z) || 1;
+    const dir = {x: (end.x - prev.x) / l, z: (end.z - prev.z) / l};
+    const onStreet = Math.abs(-(end.x - c.x) * c.dz + (end.z - c.z) * c.dx) < c.band + 0.5;
+    if (onStreet) {
+        let t = 0;
+        while (t < 12 && !inBox(HARBOUR_BASIN, end.x + dir.x * t, end.z + dir.z * t)) t += 0.05;
+        if (t < 12) {
+            // The wall's face: the basin box's side the canal meets, its normal into the basin.
+            const px = end.x + dir.x * t;
+            const pz = end.z + dir.z * t;
+            const ox = px - HARBOUR_BASIN.x;
+            const oz = pz - HARBOUR_BASIN.z;
+            const n = Math.abs(ox) / HARBOUR_BASIN.w > Math.abs(oz) / HARBOUR_BASIN.d ? {x: -Math.sign(ox), z: 0} : {x: 0, z: -Math.sign(oz)};
+            const across = {x: -n.z, z: n.x};
+            const at = (r: number, a: number, proud: number): V3 => [px + across.x * r * Math.cos(a) + n.x * proud, Math.max(r * Math.sin(a), 0), pz + across.z * r * Math.cos(a) + n.z * proud];
+            const SEG = 14;
+            for (let i = 0; i < SEG; i++) {
+                const a0 = (Math.PI * i) / SEG;
+                const a1 = (Math.PI * (i + 1)) / SEG;
+                geo.tri(at(0, 0, MOUTH.proud), at(MOUTH.r, a1, MOUTH.proud), at(MOUTH.r, a0, MOUTH.proud), tone("#0d0f10"));
+                geo.tri(at(0, 0, MOUTH.proud), at(MOUTH.r, a0, MOUTH.proud), at(MOUTH.r, a1, MOUTH.proud), tone("#0d0f10"));
+                geo.as(SURFACE.stone, () => {
+                    const ring = i % 2 ? STONE : STONE_DARK;
+                    const q = [at(MOUTH.r, a0, MOUTH.proud * 1.5), at(MOUTH.r, a1, MOUTH.proud * 1.5), at(MOUTH.r + MOUTH.ring, a1, MOUTH.proud * 1.5), at(MOUTH.r + MOUTH.ring, a0, MOUTH.proud * 1.5)] as const;
+                    geo.quad(q[0], q[1], q[2], q[3], ring);
+                    geo.quad(q[3], q[2], q[1], q[0], ring);
+                });
+            }
+        }
+    }
     return geo.triangles - before;
 }
