@@ -409,12 +409,16 @@ export const ACT_KINDS = ["hunt", "bond", "move"] as const;
 export type ActKind = (typeof ACT_KINDS)[number];
 
 /**
- * The behaviour acts (decision 538; rule book §10.3): narration that is also recorded, for CULTURE to read later. No
- * world effect, no engine read, no outcome: relayed like `narrate` (sharing its 3 s cooldown) and put through M2's
- * `ark_live_behaviour_v1`. Nothing answers the press.
+ * The behaviour act (decision 550, replacing 538's three fixed kinds; rule book §10.3): one of the steered kind's own
+ * behaviours, by its stable id from `behaviours.ts` `behavioursOf(slug)` (a signature template's id such as `pounce`, or a
+ * defence act's name such as `defence.rear_threat`). There is no list on the wire: here only the id's shape (M2's own
+ * bound), and the room checks it against the steered kind's list. Narration that is also recorded, for CULTURE to read
+ * later: no world effect, no engine read, no outcome. Relayed like `narrate` (sharing its 3 s cooldown) and put through
+ * M2's `ark_live_behaviour_v1`. Nothing answers the press.
  */
-export const BEHAVIOURS = ["share", "show_food", "back_off"] as const;
-export type Behaviour = (typeof BEHAVIOURS)[number];
+export const BEHAVIOUR_ID = /^[a-z0-9_:.-]{1,64}$/;
+export type Behaviour = string;
+export const isBehaviourId = (v: unknown): v is Behaviour => typeof v === "string" && BEHAVIOUR_ID.test(v);
 
 // MARK: Text: messages
 
@@ -544,7 +548,7 @@ function readClientAct(m: Obj): ClientAct | null {
         case "narrate":
             return isSeq(m.seq) && oneOf(NARRATE_RECIPES, m.recipe) ? {t: "act", act: "narrate", seq: m.seq, recipe: m.recipe} : null;
         case "behaviour":
-            return isSeq(m.seq) && oneOf(BEHAVIOURS, m.behaviour) ? {t: "act", act: "behaviour", seq: m.seq, behaviour: m.behaviour} : null;
+            return isSeq(m.seq) && isBehaviourId(m.behaviour) ? {t: "act", act: "behaviour", seq: m.seq, behaviour: m.behaviour} : null;
         default:
             return null;
     }
@@ -627,7 +631,7 @@ function readServerAct(m: Obj): ServerAct | null {
         case "narrate":
             return isIdx(m.idx) && oneOf(NARRATE_RECIPES, m.recipe) ? {t: "act", act: "narrate", idx: m.idx, recipe: m.recipe} : null;
         case "behaviour":
-            return isIdx(m.idx) && oneOf(BEHAVIOURS, m.behaviour) ? {t: "act", act: "behaviour", idx: m.idx, behaviour: m.behaviour} : null;
+            return isIdx(m.idx) && isBehaviourId(m.behaviour) ? {t: "act", act: "behaviour", idx: m.idx, behaviour: m.behaviour} : null;
         default:
             return null;
     }

@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {actionForKey, ControlInputs, frameInput, keysTilt, keysVertical, stickTilt, tiltInput, type HeldButton, type InputFrame, type PressButton} from "@/ark-scene/control/input";
+import {buttonsOf, BUTTONS_MOST} from "@/ark-control/behaviours";
+import {actionForKey, BUTTON_KEYS, keyForButton, MOVE_SLOTS, ControlInputs, frameInput, keysTilt, keysVertical, stickTilt, tiltInput, type HeldButton, type InputFrame, type PressButton} from "@/ark-scene/control/input";
 import {ChaseView} from "@/ark-scene/control/camera";
-import {hudButtons, outcomeLine} from "@/ark-scene/control/hud";
+import {buttonId, buttonLabel, HUD_WORDS, hudButtons, outcomeLine} from "@/ark-scene/control/hud";
+import type {KindButton} from "@/ark-control/behaviours";
+
+/** practice-panel.tsx `buttonLabel` (a .tsx client module, not loaded here): the rule the HUD must keep. */
+const panelLabel = (b: KindButton) => (b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : "Court");
 import {abilitiesOf} from "@/ark-control/species";
 
 const frame = (more: Partial<InputFrame> = {}): InputFrame => ({keys: new Set(), edges: new Set(), held: new Set(), pressed: new Set(), stick: null, pad: null, sprintLatch: false, ...more});
@@ -31,12 +36,16 @@ test("input: one frame from keys, held buttons, the stick and a pad; presses las
     assert.equal(frameInput(frame({keys: new Set(["Space"]), edges: new Set(["Space"])}), 0).takeoff, true);
 });
 
-test("input: keys 1-5 the five buttons, 6-9 the species' moves", () => {
-    assert.deepEqual(actionForKey("1"), {kind: "action", slot: "share"});
-    assert.deepEqual(actionForKey("4"), {kind: "action", slot: "hunt"});
-    assert.deepEqual(actionForKey("5"), {kind: "action", slot: "court"});
-    assert.deepEqual(actionForKey("6"), {kind: "move", index: 0});
-    assert.equal(actionForKey("0"), null);
+test("input: keys 1-6 the kind's own buttons in its list's order (decision 550), 7-9 its engine moves", () => {
+    assert.equal(BUTTON_KEYS, BUTTONS_MOST, "as many keys as buttonsOf gives at most");
+    assert.deepEqual(actionForKey("1"), {kind: "button", index: 0});
+    assert.deepEqual(actionForKey("6"), {kind: "button", index: 5});
+    assert.deepEqual(actionForKey("7"), {kind: "move", index: 0});
+    assert.deepEqual(actionForKey("9"), {kind: "move", index: MOVE_SLOTS - 1});
+    for (const key of ["0", "10", "a", "", "1.5", "-1"]) assert.equal(actionForKey(key), null, key);
+    assert.equal(keyForButton(0), "1");
+    assert.equal(keyForButton(5), "6");
+    assert.equal(keyForButton(6), null);
 });
 
 test("input: the page's listeners (no keys while typing, drags look round off the HUD, Esc lets go, dispose removes all)", () => {
@@ -58,7 +67,7 @@ test("input: the page's listeners (no keys while typing, drags look round off th
     key("keydown", "KeyW", "w", {tagName: "INPUT"});
     assert.equal(inputs.sample(0, 1 / 60).amount, 0, "typing in a field steers nothing");
     key("keydown", "Digit2", "2");
-    assert.deepEqual(acts, [{kind: "action", slot: "show_food"}]);
+    assert.deepEqual(acts, [{kind: "button", index: 1}]);
     // (The press on the scene's element; the move and the release on the window, so a drag off the canvas still ends.)
     const drag = (type: string, x: number, ui = false) => {
         const e = Object.assign(new Event(type), {clientX: x, clientY: 0, pointerId: 1, button: 0, pointerType: "mouse"});
@@ -89,4 +98,12 @@ test("hud: the buttons follow the body plan and where it is; the line says only 
     assert.equal(outcomeLine({kind: "hunt", result: "caught"}), "Caught");
     assert.equal(outcomeLine({kind: "refusal", code: "not_now"}), "Not just now");
     assert.match(outcomeLine({kind: "void", reason: "too_few"}), /Too few/);
+});
+
+test("hud: a button's word is its kind's data's own (practice panel's), Hunt and Court the only fixed words; no Share / Show food / Back off", () => {
+    for (const b of buttonsOf("red-fox")) assert.equal(buttonLabel(b), panelLabel(b));
+    assert.deepEqual(Object.keys(HUD_WORDS.actions).sort(), ["court", "hunt"]);
+    assert.doesNotMatch(JSON.stringify(HUD_WORDS), /Share|Show food|Back off|Caught!/);
+    assert.match(HUD_WORDS.keysHint, /1-6/);
+    assert.deepEqual(buttonsOf("red-fox").map(buttonId).slice(-1), ["hunt"]);
 });

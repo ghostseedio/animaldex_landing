@@ -204,11 +204,11 @@ export class PgStore implements Store {
         if (!isObj(r) || r.ok !== true) this.log?.(`end ${sessionId}: ${isObj(r) ? String(r.reason).slice(0, 40) : "no answer"}`);
     }
 
-    /** M2's behaviour put (contract §3.2): `{ok}` or `{ok: false, reason}`; anything else, or a failed call, throws. */
+    /** M2's behaviour put (contract §3.2): `{ok}` or `{ok: false, code}` (M2's field; `reason` read too); anything else, or a failed call, throws. */
     async behaviour(sessionId: string, behaviour: Behaviour, release: string): Promise<BehaviourResult> {
         this.counters.behaviours++;
         const r = await this.one("ark_live_behaviour_v1", "select public.ark_live_behaviour_v1($1::uuid, $2::text, $3::text) as r", [sessionId, behaviour, release]);
         if (!isObj(r) || typeof r.ok !== "boolean") throw new Error("ark_live_behaviour_v1: not its shape");
-        return r.ok ? {ok: true} : {ok: false, reason: (str(r.reason) ?? "refused").slice(0, 40)};
+        return r.ok ? {ok: true} : {ok: false, reason: (str(r.code) ?? str(r.reason) ?? "refused").slice(0, 40)};
     }
 }

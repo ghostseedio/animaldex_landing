@@ -17,14 +17,25 @@
  *   continuous flapper where a species has no style, as `behaviour-schedule.ts` airPaces): the cap its burst, the cruise
  *   its cruise; a raptor's or seabird's dive the chase's stoop (`flightSpec(slug, L, plan).dive`, else its provisional);
  * - climb: the schedule's climbing legs, 0.6 of its walking pace (a creeper's walk is its own creep);
- * - the sprint's stamina: a 3 s bucket that refills a second every five (the scene's chased prey tires after 3.5 s,
- *   docs/ark/chases.md), and L1's time to reach top speed (`accelTime`).
+ * - the bursts' stamina: one 3 s bucket that refills a second every five (the scene's chased prey tires after 3.5 s,
+ *   docs/ark/chases.md), paid for every burst over the cruise the scene shows a species keeping (review finding 2): a
+ *   sprint over its run, a flight over L2's cruise, a swim over its schedule's swimming pace (`rules.ts` burstBand);
+ *   and L1's time to reach top speed (`accelTime`).
+ *
+ * Per individual (review finding 10): an animal's stored length (`voyage_animals.length_m`) and stats size it as the
+ * scene sizes it (`stats.ts` arkBody, arkStats), so its caps are its own body's; a slug alone is the species' table
+ * length. (The scene also scales a drawn body by its sex, `behaviour-recipes.ts` sexLook, from the recorded sex the
+ * page's read carries; the server has no such record here, so the caps leave that factor out on both sides.)
+ *
+ * Its body for the solids (`solids.ts`): the scene's own shape at that length (`collide/bodies.ts` bodyShape), its half
+ * width as a disc's radius and its height.
  *
  * The same numbers on the server (the validator's caps) and the page (the controller's own caps and its prediction).
  */
 
 import {behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
-import {arkBody, arkStats} from "@/ark-scene/stats";
+import {arkBody, arkStats, type ArkStatsSource} from "@/ark-scene/stats";
+import {bodyShape} from "@/ark-scene/collide/bodies";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {speciesDepth, type DepthBand, type WaterKind} from "@/ark-scene/sea-depth";
 import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
@@ -51,6 +62,11 @@ export function bodyClassOf(slug: string): BodyClass {
 /** A sprint burst (s), and the token bucket's refill (1 s of sprint per 5 s). */
 export const SPRINT_BURST_S = 3;
 export const SPRINT_REFILL_PER_S = 1 / 5;
+/**
+ * The mover stops a burst with this much left (s): enough to brake from its top to its cruise (`movement.ts` brakes in
+ * at most `ACCEL_TIME_S`), so it never spends more than it has and the validator's bucket never runs dry first.
+ */
+export const BURST_RESERVE_S = 0.3;
 /** At least this long to reach the cap from a standstill (s): the shared floor (each body's own is `Abilities.accel`). */
 export const ACCEL_TIME_S = 0.3;
 /** Non-swimming quadruped mammals may paddle this far across deep water per crossing (m). */
@@ -87,6 +103,9 @@ export type Abilities = {
     slug: string;
     /** Drawn body length (m), the world's scale for this animal. */
     D: number;
+    /** Its body for the solids (`collide/bodies.ts` bodyShape at D): half its width (m) and its height (m). */
+    radius: number;
+    height: number;
     body: BodyClass;
     /** The rig's body plan (`intelligence.json`: quadruped, flying_bird, fish...), which L1's and L2's paces read. */
     plan: string;
@@ -161,19 +180,25 @@ function hasMove(p: ArkBehaviourProfile, move: ArkMove): boolean {
 
 const cache = new Map<string, Abilities>();
 
-/** A species' abilities (cached). */
-export function abilitiesOf(slug: string): Abilities {
-    const hit = cache.get(slug);
+/**
+ * An animal's abilities (cached): from its species alone (a slug: the table's length and stats), or from its own row
+ * (`{model_slug, length_m, stats}`, `voyage_animals`: its stored length and speed stat, as the scene draws and chases it).
+ */
+export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
+    const source: ArkStatsSource = typeof animal === "string" ? {model_slug: animal} : animal;
+    const slug = source.model_slug;
+    const intel = intelProfile(slug);
+    const plan = intel.plan;
+    const D = arkBody(source, plan).display;
+    // (The scene's chases pass the catalogue's speed stat, `arkStats`, and the rig manifest's plan: the same here.)
+    const speedStat = arkStats(source).speed;
+    const key = `${slug}|${D}|${speedStat}`;
+    const hit = cache.get(key);
     if (hit) return hit;
     const profile = behaviourProfile(slug);
-    const D = arkBody({model_slug: slug}).display;
     const body = bodyClassOf(slug);
     // (Its own row, or a diver's; never the sea zones' fallback, which would give a kestrel a depth band.)
     const depth = speciesDepth(slug, "");
-    const intel = intelProfile(slug);
-    // (The scene's chases pass the catalogue's speed stat, `arkStats`, and the rig manifest's plan: the same here.)
-    const speedStat = arkStats({model_slug: slug}).speed;
-    const plan = intel.plan;
 
     const sessile = profile.move === "sessile";
     const walks = !sessile && (hasMove(profile, "walk") || hasMove(profile, "crawl") || hasMove(profile, "slither") || hasMove(profile, "hop") || hasMove(profile, "climb"));
@@ -238,9 +263,12 @@ export function abilitiesOf(slug: string): Abilities {
         gills ? 400 :
         Math.max(40, 4 * homeRadius);
 
+    const shape = bodyShape(slug, D);
     const abilities: Abilities = {
         slug,
         D,
+        radius: shape.radius,
+        height: shape.height,
         body,
         plan,
         move: profile.move,
@@ -284,7 +312,7 @@ export function abilitiesOf(slug: string): Abilities {
         sight: intel.sight,
         homingRange
     };
-    cache.set(slug, abilities);
+    cache.set(key, abilities);
     return abilities;
 }
 

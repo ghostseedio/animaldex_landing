@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test, {before} from "node:test";
 import {LazyTerrain, type CellSource} from "@/ark-control/terrain";
 import {openIsland} from "@/ark-control/islands";
-import {agreementCases, runAgreement, type AgreementJudge} from "@/lib/ark-control-agreement";
+import {agreementCases, edgeCases, runAgreement, runEdges, type AgreementJudge} from "@/lib/ark-control-agreement";
 import {ControlMover, ControlWorld} from "@/ark-scene/control/mover";
 import {launchEnclosures} from "@/ark-scene/islands/town/areas";
 import {setIslandWater} from "@/ark-scene/water-level";
@@ -74,4 +74,10 @@ test("scene town AGREEMENT: the scene's mover accepts or refuses each fixture as
     const cases = agreementCases("town", server);
     assert.ok(cases.length >= 10, `${cases.length} cases`);
     assert.deepEqual(runAgreement(cases, server, sceneJudge), []);
+});
+
+test("scene town EDGES: the mover on the page's own cells, leaning on each edge, sends the server (its cells) nothing it corrects (lane PC-EDGES)", () => {
+    const cases = edgeCases("town", server);
+    assert.ok(cases.length >= 20, `${cases.length} edge cases`);
+    assert.deepEqual(runEdges(cases, page.terrain("town")!, undefined, server), []);
 });

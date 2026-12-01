@@ -11,11 +11,13 @@
 
 import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
-import {CentredTerrain} from "@/ark-practice/terrain";
+import {abilitiesOf} from "@/ark-control/species";
+import {CentredTerrain, type IslandPens} from "@/ark-practice/terrain";
 import {flightInput, keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
 import {canopyPointsOf} from "@/ark-practice/canopy-points";
-import {PracticeRoom, practiceRefusal, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
+import {penBefore, PracticeRoom, practiceRefusal, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import {jumpOf} from "@/ark-control/jump";
+import type {ArkPracticeWorld} from "@/ark-scene/types";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
 
 export type PracticePanelProps = {
@@ -75,6 +77,66 @@ export function practiceChoices(animals: readonly ArkAnimal[], roster: readonly 
 
 /** The lazy terrain's reach (m): past the wild island's edge on every world. */
 const TERRAIN_HALF = 600;
+
+/** The town's pens for its zoo's open set (the core's own, `islands.ts` islandSource), worked out once a set. */
+const townPensMemo = new Map<string, Promise<IslandPens | null>>();
+/** The open sets whose pens are in. */
+const townPensReady = new Set<string>();
+function townPensFor(world: Extract<ArkPracticeWorld, {island: "town"}>): Promise<IslandPens | null> {
+    const open = [...(world.open ?? [])].sort();
+    const key = open.join(",");
+    let pens = townPensMemo.get(key);
+    if (!pens) {
+        // (Only its pens are read: they are in the town's own frame whatever sampler it is given.)
+        const t0 = performance.now();
+        pens = import("@/ark-control/islands")
+            .then(({islandSource}) => islandSource("town", world.sampler, {open}))
+            .then((source): IslandPens => {
+                townPensReady.add(key);
+                console.info(`[ark practice] the town's pens: ${source.pens.length} in ${Math.round(performance.now() - t0)} ms`);
+                return {penAt: source.penAt, pens: source.pens};
+            })
+            .catch((error) => {
+                console.error("[ark practice] the town's pens", error);
+                return null;
+            });
+        townPensMemo.set(key, pens);
+    }
+    return pens;
+}
+
+/** Practice's terrain for an island (the town's with its pens). */
+function practiceTerrain(world: ArkPracticeWorld, pens: IslandPens | null): CentredTerrain | LazyTerrain {
+    // (The town island in its own square across the strait, with its pens; the wild island round the middle.)
+    return world.island === "town" ? new CentredTerrain("town", world.half, world.sampler, world.centre, penBefore() ? null : pens) : new LazyTerrain("wild", TERRAIN_HALF, world.sampler, null);
+}
+
+/** A practice room for an animal where the scene draws it (the panel's start and the development sweep). */
+function practiceRoom(handle: ArkSceneHandle, animal: ArkAnimal, world: ArkPracticeWorld, terrain: CentredTerrain | LazyTerrain, at: {x: number; z: number; yaw: number; y?: number}, log: (line: string) => void): PracticeRoom {
+    // (Lane CLIMB: a rider (a flea): its host as the scene has it, and its spot there if it is on it now.)
+    const ride = handle.practiceRide?.(animal.id) ?? null;
+    return new PracticeRoom({
+        animal: {id: animal.id, slug: animal.model_slug, zone: animal.zone, area: animal.area ?? null, enclosure: animal.enclosure ?? null},
+        start: at,
+        terrain,
+        now: performance.now(),
+        log,
+        hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined,
+        colliders: world.sampler.colliders ?? null,
+        movers: world.island === "town" ? world.movers ?? null : null,
+        waterSurface: world.sampler.waterSurfaceSmooth ? (x: number, z: number) => world.sampler.waterSurfaceSmooth!(x, z) : world.sampler.waterSurface ? (x: number, z: number) => world.sampler.waterSurface!(x, z) : null,
+        // (Lane CLIMB: a clinger walks over the town's drawn roofs.)
+        climbTop: (world.sampler as {climbTop?: (x: number, z: number) => number | null}).climbTop ?? null,
+        // (ZOO-FIX: the dome's boardwalk: up its ramp and along its deck.)
+        walkTop: world.sampler.walkTop ? (x: number, z: number) => world.sampler.walkTop!(x, z) : null,
+        // (A bug up in a tree walks its leaves, branches and bark: the drawn trees' own places, `canopy-walk.ts`.)
+        canopy: (x: number, z: number, r: number) => canopyPointsOf(world.sampler, x, z, r),
+        // (PRACTICE-PEN: where the town keeps it as drawn: its tank, cage, vivarium, room or zoo house.)
+        kept: world.island === "town" ? world.kept ?? null : null,
+        rideHost: ride?.host ?? null,
+        rideOn: ride?.spot ?? null
+    });
+}
 
 const NOTICES: Record<NonNullable<PracticeFrame["notice"]>, string> = {
     cant_swim: "Too deep to swim here",
@@ -137,39 +199,21 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     }, [scene]);
 
     const start = useCallback(
-        (animal: ArkAnimal) => {
+        async (animal: ArkAnimal) => {
             const handle = scene();
             const world = handle?.practiceSampler?.(animal.id) ?? null;
-            const at = handle?.puppetStart?.(animal.id) ?? null;
-            if (!handle?.setPuppet || !world || !at) {
-                say(at ? "The island is still being built: try again in a moment" : "Find it on the island first: it isn't drawn yet");
+            const drawn = handle?.puppetStart?.(animal.id) ?? null;
+            if (!handle?.setPuppet || !world || !drawn) {
+                say(drawn ? "The island is still being built: try again in a moment" : "Find it on the island first: it isn't drawn yet");
                 return;
             }
-            // (The town island in its own square across the strait; the wild island round the middle.)
-            const terrain = world.island === "town" ? new CentredTerrain("town", world.half, world.sampler, world.centre) : new LazyTerrain("wild", TERRAIN_HALF, world.sampler, null);
-            // (Lane CLIMB: a rider (a flea): its host as the scene has it, and its spot there if it is on it now.)
-            const ride = handle.practiceRide?.(animal.id) ?? null;
+            // (The town's pens: worked out once, then at once.)
+            if (world.island === "town" && !townPensReady.has([...(world.open ?? [])].sort().join(","))) say("Getting its pen ready…");
+            const pens = world.island === "town" ? await townPensFor(world) : null;
+            const at = handle.puppetStart?.(animal.id) ?? drawn;
             let room: PracticeRoom;
             try {
-                room = new PracticeRoom({
-                    animal: {id: animal.id, slug: animal.model_slug, zone: animal.zone, area: animal.area ?? null},
-                    start: at,
-                    terrain,
-                    now: performance.now(),
-                    log: (line) => console.info(line),
-                    hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined,
-                    colliders: world.sampler.colliders ?? null,
-                    movers: world.island === "town" ? world.movers ?? null : null,
-                    waterSurface: world.sampler.waterSurfaceSmooth ? (x: number, z: number) => world.sampler.waterSurfaceSmooth!(x, z) : world.sampler.waterSurface ? (x: number, z: number) => world.sampler.waterSurface!(x, z) : null,
-                    // (Lane CLIMB: a clinger walks over the town's drawn roofs.)
-                    climbTop: (world.sampler as {climbTop?: (x: number, z: number) => number | null}).climbTop ?? null,
-                    // (ZOO-FIX: the dome's boardwalk: up its ramp and along its deck.)
-                    walkTop: world.sampler.walkTop ? (x: number, z: number) => world.sampler.walkTop!(x, z) : null,
-                    // (A bug up in a tree walks its leaves, branches and bark: the drawn trees' own places, `canopy-walk.ts`.)
-                    canopy: (x: number, z: number, r: number) => canopyPointsOf(world.sampler, x, z, r),
-                    rideHost: ride?.host ?? null,
-                    rideOn: ride?.spot ?? null
-                });
+                room = practiceRoom(handle, animal, world, practiceTerrain(world, pens), at, (line) => console.info(line));
             } catch (error) {
                 // (The real reason, in the console and for the development probe: the toast's words were a guess.)
                 console.error("[ark practice] refused", animal.model_slug, at, world.island, error);
@@ -201,6 +245,21 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         },
         [scene, say]
     );
+    // The town's pens, worked out once the town is drawn (a few seconds' work), so the first steer there starts at once.
+    useEffect(() => {
+        let done = false;
+        const timer = window.setInterval(() => {
+            if (done) return;
+            const handle = scene();
+            const town = all.find((a) => a.island === "town" && handle?.puppetStart?.(a.id));
+            const world = town ? handle?.practiceSampler?.(town.id) ?? null : null;
+            if (world?.island !== "town") return;
+            done = true;
+            window.clearInterval(timer);
+            void townPensFor(world);
+        }, 2000);
+        return () => window.clearInterval(timer);
+    }, [all, scene]);
     // Development: start practice on any listed animal by its slug or id (`__arkPracticeTry("domestic-horse")`).
     useEffect(() => {
         if (process.env.NODE_ENV === "production") return;
@@ -212,6 +271,96 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             return {started: hit.animal.model_slug};
         };
     }, [choices, nearby, start]);
+
+    // Development: steer each listed animal headless from where it is drawn, each way in turn (W, A, S, D for `seconds`
+    // each, the camera looking north), and say how far it got, where it ended and what refused it (`__arkPracticeSweep`).
+    useEffect(() => {
+        if (process.env.NODE_ENV === "production") return;
+        (window as unknown as {__arkPracticeSweep?: unknown}).__arkPracticeSweep = async (ids: string[], seconds = 2) => {
+            const handle = scene();
+            const rows: unknown[] = [];
+            for (const id of ids) {
+                const animal = all.find((a) => a.id === id) ?? animals.find((a) => a.id === id);
+                const world = handle?.practiceSampler?.(id) ?? null;
+                const at = handle?.puppetStart?.(id) ?? null;
+                if (!handle || !animal || !world || !at) {
+                    rows.push({id, error: !animal ? "not listed" : !at ? "not drawn" : "no world"});
+                    continue;
+                }
+                const pens = world.island === "town" ? await townPensFor(world) : null;
+                const terrain = practiceTerrain(world, pens);
+                const ways: Record<string, unknown> = {};
+                let facts: unknown = null;
+                let bound: string | null = null;
+                for (const key of ["KeyW", "KeyA", "KeyS", "KeyD"]) {
+                    const lines: string[] = [];
+                    let room: PracticeRoom;
+                    try {
+                        room = practiceRoom(handle, animal, world, terrain, at, (line) => lines.push(line));
+                        facts = {area: room.facts.area, enclosure: room.facts.enclosure, pen: room.facts.pen ?? null};
+                    } catch (error) {
+                        ways[key] = {error: String(error).slice(0, 120)};
+                        continue;
+                    }
+                    bound = lines.find((l) => l.includes("its pen")) ?? bound;
+                    const input = tiltInput(keysTilt(new Set([key])), 0, false);
+                    let t = performance.now();
+                    let f: PracticeFrame | null = null;
+                    const notices: Record<string, number> = {};
+                    for (let i = 0; i < seconds * 60; i++) {
+                        t += 1000 / 60;
+                        f = room.step(input, 1 / 60, t);
+                        if (f.notice) notices[f.notice] = (notices[f.notice] ?? 0) + 1;
+                    }
+                    const refused: Record<string, number> = {};
+                    for (const l of lines) {
+                        const m = /refused \((\w+)\)/.exec(l);
+                        if (m) refused[m[1]] = (refused[m[1]] ?? 0) + 1;
+                    }
+                    const endPen = f ? ("penAt" in terrain ? terrain.penAt(f.x, f.z) : terrain.cell(f.x, f.z)?.pen ?? 0) : null;
+                    ways[key] = {moved: f ? +Math.hypot(f.x - at.x, f.z - at.z).toFixed(2) : 0, endPen, notices, refused, mode: f?.mode ?? null, aloft: f?.aloft ?? null, y: f ? +f.y.toFixed(2) : null, end: f ? [+f.x.toFixed(1), +f.z.toFixed(1)] : null, held: lines.filter((l) => !/refused|its pen/.test(l)).slice(0, 3)};
+                }
+                const ab = abilitiesOf(animal.model_slug);
+                rows.push({id, slug: animal.model_slug, area: animal.area ?? null, enclosure: animal.enclosure ?? null, at: [+at.x.toFixed(1), +at.z.toFixed(1), +(at.y ?? 0).toFixed(2)], bound, facts, ways, pace: +Math.max(ab.walk, ab.swim, ab.paddle, ab.climb).toFixed(4)});
+            }
+            return rows;
+        };
+        // (Development: one animal's start as practice sees it: its spot, its place, the cells and the solids round it, a trace.)
+        (window as unknown as {__arkPracticeProbe?: unknown}).__arkPracticeProbe = async (id: string, key = "KeyW", frames = 40) => {
+            const handle = scene();
+            const animal = all.find((a) => a.id === id) ?? animals.find((a) => a.id === id);
+            const world = handle?.practiceSampler?.(id) ?? null;
+            const at = handle?.puppetStart?.(id) ?? null;
+            if (!handle || !animal || !world || !at) return {id, error: "not drawn"};
+            const pens = world.island === "town" ? await townPensFor(world) : null;
+            const terrain = practiceTerrain(world, pens);
+            const lines: string[] = [];
+            let room: PracticeRoom;
+            try {
+                room = practiceRoom(handle, animal, world, terrain, at, (l) => lines.push(l));
+            } catch (error) {
+                const c = terrain.cell(at.x, at.z);
+                return {id, slug: animal.model_slug, error: String(error).slice(0, 100), at, kept: world.island === "town" ? world.kept ?? null : null, cell: c ? {f: c.flags, h: c.height, d: c.depth, s: c.surface} : null, lines};
+            }
+            const inner = room as unknown as {terrain: typeof terrain; mover: {x: number; z: number; y: number; mode: string}};
+            const cellAt = (x: number, z: number) => {
+                const c = inner.terrain.cell(x, z);
+                return c ? {f: c.flags, h: +c.height.toFixed(2), d: +c.depth.toFixed(2), pen: c.pen, sl: +c.slope.toFixed(2)} : null;
+            };
+            const m0 = {...inner.mover};
+            const ring = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => ({dx, dz, ...cellAt(m0.x + dx, m0.z + dz), base: cellAt(m0.x + dx, m0.z + dz) && terrain.cell(m0.x + dx, m0.z + dz)?.flags}));
+            const near = (world.sampler.colliders?.near(m0.x, m0.z, 1.5) ?? []).map((c) => ({id: c.id, kind: c.kind, soft: c.soft ?? false, y0: +c.y0.toFixed(2), y1: +c.y1.toFixed(2)}));
+            const input = tiltInput(keysTilt(new Set([key])), 0, false);
+            let t = performance.now();
+            const trace: unknown[] = [];
+            for (let i = 0; i < frames; i++) {
+                t += 1000 / 60;
+                const f = room.step(input, 1 / 60, t);
+                if (i % 5 === 0) trace.push([+f.x.toFixed(2), +f.z.toFixed(2), +f.y.toFixed(2), f.mode, +f.speed.toFixed(2), f.notice]);
+            }
+            return {id, slug: animal.model_slug, at, start: m0, kept: world.island === "town" ? world.kept ?? null : null, ring, near, trace, lines: lines.slice(0, 12)};
+        };
+    }, [all, animals, scene]);
 
     const press = useCallback(
         (button: PracticeButton) => {

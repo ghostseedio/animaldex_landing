@@ -157,9 +157,11 @@ export function readConfig(env: Env, cwd: string): {ok: true; config: ControlCon
     const usdPerGib = number(env, "ARK_CONTROL_EGRESS_USD_PER_GIB", 0.19, 0.001, 10);
     if (typeof usdPerGib === "string") return fail(usdPerGib);
 
+    // A watcher gets its tier's rate (10 Hz on high and medium: the owner's 150 ms buffer of the 10 Hz poses, decision 556)
+    // unless this caps it (an egress lever; the page sizes its buffer from the rate its welcome says, so a cap never jumps).
     let watcherHz: number | undefined;
-    if (env.ARK_CONTROL_WATCHER_HZ !== "tier") {
-        const hz = number(env, "ARK_CONTROL_WATCHER_HZ", 5, 1, 10);
+    if (env.ARK_CONTROL_WATCHER_HZ && env.ARK_CONTROL_WATCHER_HZ !== "tier") {
+        const hz = number(env, "ARK_CONTROL_WATCHER_HZ", 10, 1, 10);
         if (typeof hz === "string") return fail(`${hz}, or tier`);
         watcherHz = hz;
     }

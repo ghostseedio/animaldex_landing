@@ -361,7 +361,10 @@ export function placeTownAnimals(given: readonly ArkAnimal[], openAs?: readonly 
             const turtleHome = TURTLE_HOME.get(animal.id);
             // (Container breeding: the home the server keeps it at, and its display there when it names one.)
             const kept = stored && stored.kind !== "farm" && stored.kind !== "field" ? stored.home : null;
-            const home = kept ?? turtleHome ?? (display ? homeInOrder(animal.id, flatOk, households, (h) => displayAt(h) !== null) : householdOf(animal.id, false, households));
+            // (PRACTICE-PEN: a water pet whose stored home has no water that holds it, a koi at a terrace home with no pond and a
+            // tank too small, is kept at the first home in its order that has: never on the lawn, a fish out of the water.)
+            const dry = kept !== null && (keeping === "tank" || keeping === "pond") && displayAt(kept) === null;
+            const home = (dry ? null : kept) ?? turtleHome ?? (display ? homeInOrder(animal.id, flatOk, households, (h) => displayAt(h) !== null) : householdOf(animal.id, false, households));
             const shown = stored?.kind === "display" ? stored.display : display ? displayAt(home) : null;
             const indoors = INDOORS.get(animal.id);
             if (indoors && !shown) {

@@ -48,6 +48,8 @@ export type SeatState = {
     /** The frame it is next worked out, and whether it ever was. */
     due: number;
     solved: boolean;
+    /** LOCATION: whether it has been drawn yet (only one never drawn takes its first solve at once). */
+    shown: boolean;
     kind: SeatKind;
     /** The last solve: its seat's gap (m; + over the surface), its lowest point's, what it rests on, how much of it was in a solid. */
     gap: number;
@@ -174,6 +176,21 @@ const onSurface = (kind: SeatKind) => kind === "perch" || kind === "cling";
 const ROCK_REACH = 12;
 const EASE = 14;
 const EASE_MOVING = 45;
+/**
+ * LOCATION (round 2, the owner: "no glitching, jumping, disappearing or teleporting EVER"): the drawn offset never moves
+ * faster than this (m/s). Its ease (and its first solve, taken at once) could move a walking pen animal 0.8 to 1.1 m in a
+ * frame, after the continuity guard: the donkey, the alpaca and the cattle at the farm. A seat that has far to go
+ * gets there in a few frames; nobody sees it pop.
+ */
+export const SEAT_MOST_SPEED = 3;
+
+/** LOCATION: `__arkSeatSpeedOff = true` (development) lets the offset move as fast as its ease, to compare. */
+const seatSpeedOff = () => process.env.NODE_ENV !== "production" && (globalThis as {__arkSeatSpeedOff?: boolean}).__arkSeatSpeedOff === true;
+
+/** A seat with nothing worked out yet (no offset). */
+function freshSeat(kind: SeatKind): SeatState {
+    return {x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, due: 0, solved: false, shown: false, kind, gap: 0, low: 0, on: "", inside: 0, frame: -1, pushes: 0, floor: null, env: NaN, above: 0, calm: false, at: 0, seen: -1, doubt: 0, ox: NaN, oy: NaN, oz: NaN, sx: NaN, sz: NaN, urgent: false, mute: 0, mutes: 0, wasGap: NaN, wasOff: 0, wasOwnY: NaN, lean: 0, idle: 99, lift: 0, liftFrom: NaN, ring: 0, sides: 0, bx: NaN, by: NaN, bz: NaN, fell: false, fellX: 0, fellZ: 0};
+}
 /** The time a frame may spend on solves (ms), and on building grids. */
 export const SEAT_BUDGET_MS = 0.6;
 const GRID_BUDGET_MS = 0.3;
@@ -277,9 +294,30 @@ export class SeatPass {
      * The offset to draw an animal with this frame (eased toward its target), before its matrix is composed. Null:
      * none.
      */
+    /**
+     * LOCATION: what held it seats nothing now (a roll, after which it is seated afresh on its feet): everything worked
+     * out is forgotten, but the offset drawn now is kept, to go from there (it was thrown away: the body dropped by
+     * the whole offset in a frame).
+     */
+    forget(holder: SeatHolder, kind: SeatKind): void {
+        const was = holder.seat;
+        if (!was) return;
+        const s = freshSeat(kind);
+        s.x = was.x;
+        s.y = was.y;
+        s.z = was.z;
+        s.urgent = true;
+        s.shown = true;
+        holder.seat = s;
+    }
+
     offset(holder: SeatHolder, kind: SeatKind, dt: number, moving = false, ownX = NaN, ownY = NaN, ownZ = NaN): SeatState | null {
         const s = holder.seat;
         if (!s || this.off) return null;
+        // (LOCATION: where it was drawn last frame, for its most speed.)
+        let px = s.x;
+        let py = s.y;
+        let pz = s.z;
         const seated = SEATED.has(kind);
         // (Off its perch and onto its feet, down to lie: what held its offset no longer does. Solved now.)
         if (seated && s.kind !== kind && SEATED.has(s.kind) && (s.tx !== 0 || s.ty !== 0 || s.tz !== 0)) s.urgent = true;
@@ -299,6 +337,8 @@ export class SeatPass {
                 // (Not a move: its own motion has it somewhere else, off its limb and down on the ground, a new trip's
                 // start. What seated it there seats nothing here: from none, and seated at once at its next solve.)
                 s.x = s.y = s.z = s.tx = s.ty = s.tz = 0;
+                // (LOCATION: at once, not at its most speed: the offset was for where it was, not here.)
+                px = py = pz = 0;
                 s.solved = false;
                 s.env = NaN;
                 s.lean = 0;
@@ -327,6 +367,16 @@ export class SeatPass {
         if (Math.abs(s.tx - s.x) < 0.001) s.x = s.tx;
         if (Math.abs(s.ty - s.y) < 0.001) s.y = s.ty;
         if (Math.abs(s.tz - s.z) < 0.001) s.z = s.tz;
+        // LOCATION: never faster than `SEAT_MOST_SPEED` (its first solve, a big new target, a reset: walked there, not popped).
+        const moved = Math.hypot(s.x - px, s.y - py, s.z - pz);
+        const most = SEAT_MOST_SPEED * Math.min(Math.max(dt, 1 / 120), 0.1);
+        if (moved > most && !seatSpeedOff()) {
+            const k2 = most / moved;
+            s.x = px + (s.x - px) * k2;
+            s.y = py + (s.y - py) * k2;
+            s.z = pz + (s.z - pz) * k2;
+        }
+        s.shown = true;
         return s.x || s.y || s.z ? s : null;
     }
 
@@ -393,7 +443,7 @@ export class SeatPass {
      * After its matrix is final: work out where it rests, if it is its turn. Sets the target its offset eases to.
      */
     settle(input: SeatInput): void {
-        const s = (input.holder.seat ??= {x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, due: 0, solved: false, kind: input.kind, gap: 0, low: 0, on: "", inside: 0, frame: -1, pushes: 0, floor: null, env: NaN, above: 0, calm: false, at: 0, seen: -1, doubt: 0, ox: NaN, oy: NaN, oz: NaN, sx: NaN, sz: NaN, urgent: false, mute: 0, mutes: 0, wasGap: NaN, wasOff: 0, wasOwnY: NaN, lean: 0, idle: 99, lift: 0, liftFrom: NaN, ring: 0, sides: 0, bx: NaN, by: NaN, bz: NaN, fell: false, fellX: 0, fellZ: 0});
+        const s = (input.holder.seat ??= freshSeat(input.kind));
         s.kind = input.kind;
         // Lane SEAT (2026-11-27): one drawn near and held on a surface up in a tree: that tree drawn at the level its
         // limbs are on (`tree-detail.ts`; a woodpecker drawn 50 m off on its beech's lod2, a metre over its crown).
@@ -985,10 +1035,14 @@ export class SeatPass {
         }
         if (Math.hypot(s.tx, s.ty, s.tz) > MOST) s.tx = s.ty = s.tz = 0;
         if (fresh) {
-            // Its first time drawn here: there at once, no slide into place.
-            s.x = s.tx;
-            s.y = s.ty;
-            s.z = s.tz;
+            // Its first time drawn here: there at once, no slide into place. (LOCATION: only one never drawn. One let go
+            // and seated again, a bird out of the air onto a limb, eases there from where it is drawn: a vulture had
+            // dropped 1.2 m in a frame onto what it landed on.)
+            if (!s.shown || seatSpeedOff()) {
+                s.x = s.tx;
+                s.y = s.ty;
+                s.z = s.tz;
+            }
             s.solved = true;
         }
         const settled = !moved && s.env === s.env && Math.abs(s.env + (s.tx * ax + s.ty * ay + s.tz * az)) <= DEAD && s.x === s.tx && s.y === s.ty && s.z === s.tz;

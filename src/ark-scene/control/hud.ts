@@ -8,14 +8,17 @@
  * - **Words**: English here (`HUD_WORDS`); they move into the Ark's 45 locale bundles before control goes public
  *   (contract §8, decision 541).
  * - **The buttons** follow the body plan and where it is (`hudButtons`): Run; Up and Down in the water (and for a
- *   flyer aloft); Fly and Land for a flyer; Dig for a digger; Climb for a climber; the five actions (Share, Show food,
- *   Back off, Hunt, Court), Hunt and Court greyed with why when they can't be used (practice: "shared mode only").
+ *   flyer aloft); Fly and Land for a flyer; Dig for a digger; Climb for a climber. Then the kind's own buttons
+ *   (decision 550: `buttonsOf`, practice's panel's list, labelled with the data's own words by `buttonLabel`), greyed
+ *   with why when they can't be used (practice: Hunt and Court "shared mode only"). Never a fixed Share / Show food /
+ *   Back off row.
  */
 
 import type {Abilities} from "@/ark-control/species";
 import type {HuntResult, Mode, NoticeKey, RefusalCode, VoidReason} from "@/ark-control/protocol";
 import type {MoverState} from "@/ark-control/movement";
-import {ACTION_SLOTS, STICK_RADIUS_PX, stickTilt, type ActionSlot, type HeldButton, type PressButton, type Tilt} from "@/ark-scene/control/input";
+import type {KindButton} from "@/ark-control/behaviours";
+import {keyForButton, STICK_RADIUS_PX, stickTilt, type HeldButton, type PressButton, type Tilt} from "@/ark-scene/control/input";
 
 /** The Ark's glass (`ark-world-tools.tsx` ARK_GLASS: the same classes; a test keeps them in step). */
 export const HUD_GLASS = "ark-glass border border-white/[0.14] text-[#fffcf4]";
@@ -27,8 +30,9 @@ export const HUD_WORDS = {
     stamina: "Stamina",
     habitat: "Habitat",
     sharedOnly: "shared mode only",
-    keysHint: "WASD or arrows to move · Shift to run · E/Space up, Q/C down · 1-5 the buttons · drag to look round · Esc to stop",
-    actions: {share: "Share", show_food: "Show food", back_off: "Back off", hunt: "Hunt", court: "Court"} satisfies Record<ActionSlot, string>,
+    keysHint: "WASD or arrows to move · Shift to run · E/Space up, Q/C down · 1-6 its buttons · drag to look round · Esc to stop",
+    /** The two buttons that are not a behaviour (a behaviour's word is its data's own: `buttonLabel`). */
+    actions: {hunt: "Hunt", court: "Court"} satisfies Record<Exclude<KindButton["kind"], "behaviour">, string>,
     buttons: {run: "Run", up: "Up", down: "Down", fly: "Flap", dive: "Dive", takeoff: "Fly", land: "Land", dig: "Dig", climb: "Climb"} satisfies Record<HeldButton | PressButton, string>,
     blocked: {cant_swim: "It can't swim there", cant_climb: "It can't climb that", terrain: "It can't go there", steep: "Too steep", pen: "That's another pen", paddle: "Too far to paddle"} satisfies Record<NonNullable<MoverState["blocked"]>, string>,
     notices: {slow: "Your connection is slow", stumble: "It stumbles", one_way_drop: "A drop it can't climb back up", cant_climb: "It can't climb that", cant_swim: "It can't swim there", cant_fly: "It can't fly", enclosure: "That's another pen"} satisfies Record<NoticeKey, string>,
@@ -70,8 +74,18 @@ export function hudButtons(a: Pick<Abilities, "canFly" | "canClimb" | "canBurrow
     return out;
 }
 
-/** An action button's state: usable, or greyed with why. */
-export type ActionState = {slot: ActionSlot; enabled: boolean; why: string | null};
+/** A button's word: the behaviour's own name from its kind's data, or Hunt or Court (practice panel's `buttonLabel`). */
+export function buttonLabel(b: KindButton): string {
+    return b.kind === "behaviour" ? b.behaviour.label : HUD_WORDS.actions[b.kind];
+}
+
+/** One of the kind's buttons (its place in `buttonsOf`), with its word: usable, or greyed with why. */
+export type ActionState = {index: number; id: string; label: string; enabled: boolean; why: string | null};
+
+/** A button's stable id: the behaviour's id, or `hunt` / `court`. */
+export function buttonId(b: KindButton): string {
+    return b.kind === "behaviour" ? b.behaviour.id : b.kind;
+}
 
 export type HudOptions = {
     /** Practice (decision 534) or a live session. */
@@ -79,7 +93,8 @@ export type HudOptions = {
     name: string;
     touch: boolean;
     onStop: () => void;
-    onAction: (slot: ActionSlot) => void;
+    /** A button by its place in the kind's list. */
+    onAction: (index: number) => void;
     onButton: (button: HeldButton | PressButton, down: boolean) => void;
     onStick: (tilt: Tilt | null) => void;
 };
@@ -201,10 +216,12 @@ export class ControlHud {
             const b = doc.createElement("button");
             b.type = "button";
             b.className = `${BTN} ${HUD_GLASS} ${action.enabled ? "" : "opacity-60"}`;
-            b.textContent = HUD_WORDS.actions[action.slot];
-            if (action.why) b.title = action.why;
-            if (!this.o.touch) b.title = `${action.why ? `${action.why} · ` : ""}Key ${ACTION_SLOTS.indexOf(action.slot) + 1}`;
-            b.addEventListener("click", () => this.o.onAction(action.slot));
+            b.textContent = action.label;
+            b.dataset.arkButton = action.id;
+            const key = this.o.touch ? null : keyForButton(action.index);
+            const title = [action.why, key ? `Key ${key}` : null].filter(Boolean).join(" · ");
+            if (title) b.title = title;
+            b.addEventListener("click", () => this.o.onAction(action.index));
             this.buttons.append(b);
         }
         if (!this.o.touch) return;
