@@ -379,6 +379,7 @@ import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/s
 import {ContinuityCounter, continuityStep, type ContinuityState} from "@/ark-scene/continuity";
 import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-scene/positions/release-path";
 import {planRunning} from "@/ark-scene/plan-hold";
+import {dotBetween, dotFollowed, type DotTrack} from "@/ark-scene/dot-follow";
 import {sheetOf, type Atlas} from "@/ark-scene/positions/positions";
 import {wireZoneCapacity} from "@/ark-scene/map/capacity";
 import {arkSeenKind, type ArkSeenAct} from "@/lib/ark-live-log";
@@ -557,6 +558,8 @@ type Sched = {
     eased?: {dx: number; dz: number};
     /** GLITCH-FIX E: the offset drawn, eased toward `eased` between a far model's steps (it jumped at each step). */
     shown?: {dx: number; dz: number};
+    /** LOCATION: a shown dot's last follow and its velocity, carried on between follows (`dot-follow.ts`). */
+    dot?: DotTrack;
     /** When (epoch s) a step last left its trip over (its pose came from elsewhere, a foray): not held as "due a new trip" meanwhile. */
     offTripAt?: number;
     /** PERF-WEB DRAG-3: made with no pose after the mount (`first-pose.ts`): unseen until its first step, which sets its air and rest. */
@@ -2736,6 +2739,9 @@ const walkOf = (slug: string): number => {
     const DOT_FOLLOW_EVERY = 6;
     /** LOCATION M4: a running trip kept across a re-layout (development A/B: `window.__arkPlanFixOff = true`). */
     const planFixOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkPlanFixOff?: boolean}).__arkPlanFixOff);
+    /** LOCATION: a shown dot held still between its follows (development A/B: `window.__arkDotGlideOff = true`). */
+    const dotGlideOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkDotGlideOff?: boolean}).__arkDotGlideOff);
+    const dotAt = {x: 0, y: 0, z: 0};
     /** LOCATION: a shown dot posed as a model (development A/B: `window.__arkLevelFixOff = true`). */
     const levelFixOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkLevelFixOff?: boolean}).__arkLevelFixOff);
     /** CROWD: the near push's walk pace off (development A/B: `window.__arkPushFixOff = true`). */
@@ -2770,7 +2776,9 @@ const walkOf = (slug: string): number => {
         // (Drawn as a model again after a while as a dot or out of sight: its pose with the collisions now, not up to half a
         // second later, so what it is drawn at is the shared pose from its first frame.)
         if (process.env.NODE_ENV !== "production") entry.posePath = "kept";
+        let posed = false;
         if (!own.pose || epoch - own.at >= every || epoch < own.at || (modelled && !own.collided)) {
+            posed = true;
             if (process.env.NODE_ENV !== "production") entry.posePath = "full";
             // On top of the schedule: young at heel, shelter from rain, off the tide (`liveliness-scene.ts`; shared); then
             // the collisions: out of anything solid, eased off its neighbours (`collide/`; shared).
@@ -2812,11 +2820,22 @@ const walkOf = (slug: string): number => {
             // held; it was held still for half a second and then jumped on (a walking giraffe 60 cm at a time), only
             // from as far off as it is drawn far, so zooming out set it stuttering. The collisions still run twice a second.
             if (process.env.NODE_ENV !== "production") entry.posePath = "follow";
+            posed = true;
             const base = sharedBase(entry, epoch, pin);
             own.shown = reducedMotion || !own.shown ? {...own.eased} : easeOffset(own.shown, own.eased, dt);
             own.pose = offsetPose(base, own.shown);
             own.ground = heightAt(own.pose.x, own.pose.z);
         }
+        // LOCATION (the owner after the 21:28 deploy: birds "glide very slowly ... almost hovering"): a shown dot goes on at
+        // its last follows' velocity between them (`dot-follow.ts`); held still, its flight came in six-frame steps the guard
+        // took for leaps and walked, 10-30 m behind, at half its speed or less.
+        if (dotShown && own.pose && !dotGlideOff()) {
+            if (posed) own.dot = dotFollowed(own.dot, own.pose.x, own.pose.y, own.pose.z, epoch, fastestOf(entry.animal.model_slug) * 1.5 + 3);
+            else if (own.dot) {
+                dotBetween(own.dot, epoch, dotAt);
+                own.pose = {...own.pose, x: dotAt.x, y: dotAt.y, z: dotAt.z};
+            }
+        } else if (own.dot) own.dot = undefined;
         const target = own.pose.aloft ? 1 : 0;
         entry.air += (target - entry.air) * Math.min(dt * 6, 1);
         if (Math.abs(target - entry.air) < 0.002) entry.air = target;
