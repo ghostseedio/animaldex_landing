@@ -19,6 +19,7 @@ import {cachedRock, orient, ROCK_DETAIL, ROCK_VARIANTS, tiltedBox, type RockStyl
 import {allMounds, moundFoot} from "@/ark-scene/mounds";
 import {northOf, snowCover} from "@/ark-scene/snow";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {footprintSlope, V3_ROCK_MAX_SLOPE} from "@/ark-scene/islands/wild/steep";
 import {treeBody} from "@/ark-scene/tree-spacing";
 import {arkWildWorld, fbm, heightAt, onArkWorld, riverDistance, sampleGround, seeded, smoothstep, TERRAIN_HALF, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 
@@ -165,6 +166,10 @@ export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scr
     const crags: RockPiece[] = [];
     const boulders: RockPiece[] = [];
     const scree: RockPiece[] = [];
+    // WORLD-LAYOUT (v3, "no rock on slopes steeper than ~35°", `islands/wild/steep.ts`): a loose piece there is dropped;
+    // a crag there (the slope's own rock showing) is seated deeper, half its height in the ground, not a fifth.
+    const v3Steep = arkWildWorld() && wildV3();
+    const tooSteep = (x: number, z: number, r: number) => v3Steep && footprintSlope(heightAt, x, z, r) > V3_ROCK_MAX_SLOPE;
     const across = (style: RockStyle, variant: number, scale: number) => {
         const b = cachedRock(style, variant, ROCK_DETAIL[style][0]).bounds;
         return Math.min(b.max[0] - b.min[0], b.max[2] - b.min[2]) * scale;
@@ -224,7 +229,7 @@ export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scr
                 return [u[0] / l, u[1] / l, u[2] / l];
             })();
             const dusted = sample.height > dustFrom && snowCover(sample.height, slope, 0, 0.35, northOf(n[0], n[1], n[2])).mean > 0.1;
-            const crag = lay("crag", "crag", variant, x, z, yaw, up, scale, 0.18, 0.92 + 0.16 * shadeRoll, dusted);
+            const crag = lay("crag", "crag", variant, x, z, yaw, up, scale, tooSteep(x, z, r) ? 0.5 : 0.18, 0.92 + 0.16 * shadeRoll, dusted);
             // On ground so steep that sinking its whole base buries it: no crag (the terrain's own rock shows there).
             if (shows(crag) < 0.4) continue;
             crags.push(crag);
@@ -259,6 +264,7 @@ export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scr
                 if (trunks.hits(px, pz, rr) || decorRocks.hits(px, pz, rr) || (big && placed.hits(px, pz, rr))) continue;
                 // Not under the crag itself.
                 if (Math.hypot(px - x, pz - z) < r * 0.55) continue;
+                if (tooSteep(px, pz, rr)) continue;
                 const piece = lay(big ? "boulder" : "scree", style, v, px, pz, yawR, gn, stoneScale, 0.3, 0.9 + 0.2 * toneR, false);
                 (big ? boulders : scree).push(piece);
                 if (big) placed.add({x: px, z: pz, r: rr});
@@ -287,6 +293,7 @@ export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scr
             const scale = 0.35 + 0.65 * sizeRoll * sizeRoll;
             const rr = reachOf("boulder", variant, scale);
             if (!clearOf(x, z, rr)) continue;
+            if (tooSteep(x, z, rr)) continue;
             // Resting on the slope: tilted part of the way to it, sunk a fifth.
             const up: [number, number, number] = (() => {
                 const u = [n[0] * 0.5, 0.5 + n[1] * 0.5, n[2] * 0.5];

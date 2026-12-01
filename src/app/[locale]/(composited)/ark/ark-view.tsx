@@ -571,6 +571,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         ...(rigBase !== undefined ? {rigBase} : {}),
                         // Development: `?behaviour=0` turns the behaviour schedule off (the placed spots, as before).
                         ...(process.env.NODE_ENV !== "production" && new URLSearchParams(window.location.search).get("behaviour") === "0" ? {behaviour: false} : {}),
+                        // Development only (WORLD-LAYOUT, coordinator 2026-12-02): `?hour=HH` pins the island's hour, for stills by day.
+                        ...(process.env.NODE_ENV !== "production" && Number.isFinite(Number(new URLSearchParams(window.location.search).get("hour") ?? "x")) ? {hours: Number(new URLSearchParams(window.location.search).get("hour"))} : {}),
                         iconUrl: arkIconUrl,
                         onSelect,
                         onBehaviour,

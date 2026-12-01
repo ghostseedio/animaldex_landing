@@ -42,6 +42,8 @@ import {type WildGroundSample} from "@/ark-scene/islands/wild/ground";
 import {gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
 import {wildLandBounds} from "@/ark-scene/islands/wild/index";
 import {DECOR_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {footprintSlope, V3_ROCK_MAX_SLOPE} from "@/ark-scene/islands/wild/steep";
 
 type AssetInfo = {height: number; crown_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -255,7 +257,11 @@ export function wildDecor(): DecorItem[] {
     }
 
     const out = [...trees, ...shrubs, ...rocks, ...water];
-    for (const item of micro) out.push({kind: item.kind, variant: item.variant, x: item.x, y: item.y, z: item.z, scale: item.scale, rotation: item.rotation, color: item.color});
+    for (const item of micro) {
+        // (v3: the corners' stones too, none on ground steeper than 35° over their footprint, `steep.ts`.)
+        if (item.kind === "rock" && wildV3() && footprintSlope(heightAt, item.x, item.z, 0.9 * item.scale) > V3_ROCK_MAX_SLOPE) continue;
+        out.push({kind: item.kind, variant: item.variant, x: item.x, y: item.y, z: item.z, scale: item.scale, rotation: item.rotation, color: item.color});
+    }
     // Append-only across terrain fixes (decision 303, `ledger.ts`): what a fix added goes after the micro corners, so
     // every other item keeps its index (its host's, `decor<i>`, and so its attach points' ids and seeded draws).
     return appendLast(out, (item) => ledgerKey(item.kind, item.x, item.z), DECOR_APPENDED);

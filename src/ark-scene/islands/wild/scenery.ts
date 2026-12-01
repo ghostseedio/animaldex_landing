@@ -21,6 +21,7 @@ import {WILD_HALF, wildChunkOf} from "@/ark-scene/islands/wild/frame";
 import {SCENERY_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
+import {footprintSlope, V3_ROCK_MAX_SLOPE} from "@/ark-scene/islands/wild/steep";
 
 type AssetInfo = {kind: string; height: number; crown_radius?: number; trunk_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -437,6 +438,8 @@ export function wildScenery(): WildItem[] {
             const item = groundItem(x, z, s, unit(x, z, 21), unit(x, z, 22), slope);
             if (!item) continue;
             if (item.kind === "rock" && item.solid > 0 && (inRange(x, z, item.solid + 0.5) || nearTrunk(x, z, item.solid + 0.4))) continue;
+            // (v3: no loose rock on ground steeper than 35° over its footprint: it read as stuck on the cliff, `steep.ts`.)
+            if (item.kind === "rock" && wildV3() && footprintSlope(gridHeight, x, z, Math.max(item.solid, 0.45 * item.scale)) > V3_ROCK_MAX_SLOPE) continue;
             if (item.kind === "kelp" && nearWhale(x, z)) continue;
             if ((item.kind === "shrub" || item.kind === "log") && (inRange(x, z, 1) || nearTrunk(x, z, 0.8))) continue;
             if (item.kind === "plant" || item.kind === "grass" || item.kind === "shrub") item.y -= 0.03;
