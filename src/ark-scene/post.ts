@@ -10,7 +10,7 @@
  * The scene picks the tier (`tierFor`, then drops one if frames run long).
  */
 
-import {AdditiveBlending, Vector2, type Camera, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene, type Sprite, type WebGLRenderer} from "three";
+import {AdditiveBlending, HalfFloatType, Vector2, WebGLRenderTarget, type Camera, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene, type Sprite, type WebGLRenderer} from "three";
 import {EffectComposer} from "three/examples/jsm/postprocessing/EffectComposer.js";
 import {RenderPass} from "three/examples/jsm/postprocessing/RenderPass.js";
 import {GTAOPass} from "three/examples/jsm/postprocessing/GTAOPass.js";
@@ -190,7 +190,11 @@ export class ArkPost {
         this.composer = null;
         this.tiltH = this.tiltV = this.fxaa = null;
         if (this.tier === "low") return;
-        const composer = new EffectComposer(this.renderer);
+        // (SHADOWS lane round 2: a stencil in the scene's target, so a planar shadow is laid on the ground once, `planar-shadows.ts`.)
+        const size = this.renderer.getSize(new Vector2());
+        const target = new WebGLRenderTarget(size.width * this.renderer.getPixelRatio(), size.height * this.renderer.getPixelRatio(), {type: HalfFloatType, stencilBuffer: true});
+        target.texture.name = "EffectComposer.rt1";
+        const composer = new EffectComposer(this.renderer, target);
         composer.addPass(new RenderPass(this.scene, this.camera));
         if (this.tier === "high") {
             const gtao = new GTAOPass(this.scene, this.camera, this.width, this.height);

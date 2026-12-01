@@ -35,12 +35,13 @@
  * the chosen animal under the sea (ARK-CONTACT, the owner's Cunner at night).
  */
 
-import {Color, DoubleSide, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, Vector2, Vector3, Vector4, type Camera, type Mesh, type Texture} from "three";
+import {Color, CustomBlending, DoubleSide, InstancedMesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NotEqualStencilFunc, ReplaceStencilOp, RGBADepthPacking, SrcColorFactor, Vector2, Vector3, Vector4, ZeroFactor, type Camera, type Mesh, type Texture} from "three";
+import {ARK_PLANAR, planarAttribute, planarDrawn} from "@/ark-scene/planar-shadows";
 import type {RigLookChain} from "@/ark-scene/rig-player";
 import {LIVE_DECLARATIONS, LIVE_FETCH} from "@/ark-scene/locomotion/pose-texture";
 import {motionUniforms, type TalkingBehaviour} from "@/lib/talking-models/behaviour";
 import {SKY} from "@/ark-scene/palettes";
-import {ARK_RIM} from "@/ark-scene/glsl";
+import {ARK_RIM, ARK_SUN} from "@/ark-scene/glsl";
 import {lookCacheKey, lookDefines, lookUniforms, registerLookMaterial, type SpeciesLook} from "@/ark-scene/animal-look";
 import {LOOK_ALBEDO, LOOK_FINISH, LOOK_FRAGMENT_DECLARATIONS, LOOK_LIGHT, LOOK_NORMAL, LOOK_ROUGHNESS, LOOK_VERTEX, LOOK_VERTEX_DECLARATIONS, SHELL_VERTEX} from "@/ark-scene/animal-look-shader";
 import {coatShader, type PetCoatUniforms} from "@/ark-scene/pet-coat";
@@ -715,8 +716,186 @@ ${SHAKE_VERTEX}`);
     return depth;
 }
 
-/** SHADOWS lane: an animal mesh casts its posed body (`animalDepthMaterial`), its motion measured from the view's camera. */
+/**
+ * SHADOWS lane, round 2 (`planar-shadows.ts`): the animal's body as posed this frame, through the same vertex code as
+ * its material (as `animalDepthMaterial`, the idle measured from the view's own camera here), slid along the sun's rays
+ * onto its instance's plane (`arkPlane`) and multiplied into the picture once (the stencil's first bit: legs over body,
+ * one animal's shadow over another's, never twice as dark). `contact`: the same body straight down onto its plane, only
+ * what is within a few centimetres of it (a hoof, a paw, a lying belly), darker the closer (the stencil's second bit).
+ * An instance with nothing to draw this frame is dropped before any of its vertex code runs. Fog takes it as it takes
+ * the ground under it.
+ */
+export function animalPlanarMaterial(material: MeshStandardMaterial, contact = false): MeshBasicMaterial | null {
+    const cacheKey = contact ? "arkContact" : "arkPlanar";
+    const cached = material.userData[cacheKey] as MeshBasicMaterial | undefined;
+    if (cached) return cached;
+    const options = material.userData.arkOptions as AnimalMaterialOptions | undefined;
+    const uniforms = material.userData.arkUniforms as Record<string, {value: unknown}> | undefined;
+    if (!options || !uniforms) return null;
+    // (Not transparent: drawn last of the opaque world (`attachPlanarShadow` renderOrder), so the see-through grass and
+    // leaves in front of it, drawn after it, are not darkened by a shadow on the ground behind them.)
+    const planar = new MeshBasicMaterial({transparent: false, depthWrite: false, fog: true, toneMapped: false});
+    planar.blending = CustomBlending;
+    planar.blendSrc = ZeroFactor;
+    planar.blendDst = SrcColorFactor;
+    planar.polygonOffset = true;
+    planar.polygonOffsetFactor = -2;
+    planar.polygonOffsetUnits = -2;
+    const bit = contact ? 2 : 1;
+    planar.stencilWrite = true;
+    planar.stencilRef = bit;
+    planar.stencilFuncMask = bit;
+    planar.stencilWriteMask = bit;
+    planar.stencilFunc = NotEqualStencilFunc;
+    planar.stencilZPass = ReplaceStencilOp;
+    planar.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...(contact ? {ARK_CONTACT: ""} : {})};
+    const key = `ark-${contact ? "contact" : "planar"}${options.animated ? "-near" : "-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}`;
+    planar.customProgramCacheKey = () => key;
+    planar.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, uniforms, ARK_PLANAR, {arkSun: ARK_SUN});
+        shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", `#include <common>
+attribute vec4 arkInstance;
+attribute vec4 arkPlane;
+uniform vec3 arkSun;
+varying float vArkPlanar;
+#ifdef ARK_CONTACT
+varying float vArkOver;
+varying float vArkReach;
+#endif
+${MOTION_DECLARATIONS}
+${DEFENCE_VERTEX_DECLARATIONS}
+${options.rig ? RIG_DECLARATIONS : ""}`)
+            .replace("void main() {", `void main() {
+    // (arkPlane.w: the shadow's strength in 255ths, whole, and the contact's, the fraction: planar-shadows.ts packStrengths.)
+    #ifdef ARK_CONTACT
+    float arkStrength = fract(arkPlane.w);
+    #else
+    float arkStrength = floor(arkPlane.w) / 255.0;
+    #endif
+    if (arkStrength < 0.004) {
+        gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
+        return;
+    }`)
+            .replace("#include <begin_vertex>", `vec3 objectNormal = vec3(normal);
+${options.rig ? RIG_SKIN : ""}
+#include <begin_vertex>
+vec4 arkSleep = arkSleepOf(arkInstance.w);
+${IDLE}
+${DEFENCE_VERTEX}
+${SHAKE_VERTEX}`)
+            .replace("#include <project_vertex>", `vec4 arkWorld = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+arkWorld = instanceMatrix * arkWorld;
+#endif
+arkWorld = modelMatrix * arkWorld;
+vec3 arkPlaneN = vec3(arkPlane.x, sqrt(max(1.0 - arkPlane.x * arkPlane.x - arkPlane.y * arkPlane.y, 0.0)), arkPlane.y);
+// Its height over its plane (a foot sunk a little in it stays where it is).
+float arkOver = max(dot(arkPlaneN, arkWorld.xyz) - arkPlane.z, 0.0);
+#ifdef ARK_CONTACT
+// Straight down onto it; what touches it is the body's lowest few centimetres (6% of its height, 2 mm to 12 cm).
+#ifdef USE_INSTANCING
+vArkReach = clamp(0.06 * length(instanceMatrix[1].xyz) * (arkDefBox.w - arkDefBox.z), 0.002, 0.12);
+#else
+vArkReach = 0.06;
+#endif
+vec3 arkOnPlane = arkWorld.xyz - arkPlaneN * (arkOver - min(0.25 * vArkReach, 0.01));
+vArkOver = arkOver;
+vArkPlanar = min(arkStrength, 1.0);
+#else
+// Slid that far along the sun's rays down to it, the rays no flatter than about 9 degrees (a long evening shadow is
+// capped, as the map's box would cut it); none on a wall or a leaf the sun is behind (that side is in its own shade).
+// (Lifted off it by a little of the animal's size, a centimetre at most: a beetle's shadow floated a body over its ground.)
+#ifdef USE_INSTANCING
+float arkLift = clamp(0.03 * length(instanceMatrix[1].xyz) * (arkDefBox.w - arkDefBox.z), 0.001, 0.01);
+#else
+float arkLift = 0.01;
+#endif
+vec3 arkOnPlane = arkWorld.xyz - arkSun * (arkOver / max(dot(arkPlaneN, arkSun), 0.16)) + arkPlaneN * arkLift;
+vArkPlanar = min(arkStrength, 1.0) * smoothstep(0.02, 0.15, dot(arkPlaneN, arkSun));
+#endif
+vec4 mvPosition = viewMatrix * vec4(arkOnPlane, 1.0);
+gl_Position = projectionMatrix * mvPosition;`);
+        shader.fragmentShader = `
+uniform float arkPlanarShade;
+uniform float arkContactShade;
+uniform vec3 arkPlanarTint;
+varying float vArkPlanar;
+#ifdef ARK_CONTACT
+varying float vArkOver;
+varying float vArkReach;
+#endif
+#include <common>
+#include <fog_pars_fragment>
+void main() {
+    #ifdef ARK_CONTACT
+    float near = 1.0 - smoothstep(0.0, vArkReach, vArkOver);
+    if (near < 0.02) discard;
+    float k = vArkPlanar * arkContactShade * near * near;
+    vec3 tint = vec3(0.0);
+    #else
+    float k = vArkPlanar * arkPlanarShade;
+    vec3 tint = arkPlanarTint;
+    #endif
+    #ifdef USE_FOG
+    #ifdef FOG_EXP2
+    k *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+    #else
+    k *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+    #endif
+    #endif
+    gl_FragColor = vec4(mix(vec3(1.0), tint, k), 1.0);
+}`;
+    };
+    material.userData[cacheKey] = planar;
+    material.addEventListener("dispose", () => planar.dispose());
+    return planar;
+}
+
+/**
+ * SHADOWS lane, round 2: the mesh's planar shadow (`animalPlanarMaterial`) and, near, its contact, children drawing the
+ * same instances (their matrices, attributes and count) after the opaque world, each only when one of the instances
+ * has one this frame (`planarDrawn`) and the mesh itself is shown (not held back for its shader). Never in the sun's
+ * map, the ambient occlusion or a tap.
+ */
+const PLANAR_ORDER = 50;
+function attachPlanarShadow(mesh: InstancedMesh) {
+    for (const key of ["arkPlanarTwin", "arkContactTwin"]) {
+        const old = mesh.userData[key] as InstancedMesh | undefined;
+        if (old) mesh.remove(old);
+    }
+    planarAttribute(mesh);
+    const options = (mesh.material as MeshStandardMaterial).userData.arkOptions as AnimalMaterialOptions | undefined;
+    for (const contact of options?.animated ? [false, true] : [false]) {
+        const material = animalPlanarMaterial(mesh.material as MeshStandardMaterial, contact);
+        if (!material) return;
+        const twin = new InstancedMesh(mesh.geometry, material, 0);
+        twin.name = contact ? "ark-contact-shadow" : "ark-planar-shadow";
+        twin.instanceMatrix = mesh.instanceMatrix;
+        twin.frustumCulled = false;
+        twin.castShadow = false;
+        twin.receiveShadow = false;
+        twin.renderOrder = PLANAR_ORDER;
+        twin.userData.gtaoSkip = true;
+        twin.raycast = () => {};
+        twin.onBeforeRender = () => {
+            twin.instanceMatrix = mesh.instanceMatrix;
+            twin.count = (mesh.layers.mask & 1) !== 0 && planarDrawn(mesh, contact) ? mesh.count : 0;
+            // (A material swapped since, the look pass's: its own from the next frame.)
+            const next = animalPlanarMaterial(mesh.material as MeshStandardMaterial, contact);
+            if (next && twin.material !== next) twin.material = next;
+        };
+        mesh.add(twin);
+        mesh.userData[contact ? "arkContactTwin" : "arkPlanarTwin"] = twin;
+    }
+}
+
+/**
+ * SHADOWS lane: an animal mesh casts its posed body (`animalDepthMaterial`), its motion measured from the view's camera;
+ * and, where the map does not draw it, its planar shadow (`attachPlanarShadow`).
+ */
 export function castPosedShadow(mesh: Mesh) {
+    if ((mesh as InstancedMesh).isInstancedMesh) attachPlanarShadow(mesh as InstancedMesh);
     const depth = animalDepthMaterial(mesh.material as MeshStandardMaterial);
     if (depth) mesh.customDepthMaterial = depth;
     mesh.onBeforeShadow = (_renderer, _scene, camera: Camera) => {
