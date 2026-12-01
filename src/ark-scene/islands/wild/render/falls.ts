@@ -345,6 +345,13 @@ function poolMaterial(time: {value: number}, strike: {x: number; z: number}): Me
                     // (v3: rings of foam running out from the strike across the whole pool, broken into floes.)
                     float ring = pow(0.5 + 0.5 * sin(r * 1.3 - uFallsTime * ${((2 * Math.PI * 90) / WINDOW).toFixed(6)}), 8.0) * smoothstep(0.35, 0.75, arkNoise(vPool * 0.9 + vec2(0.0, out1 * 0.2)));
                     foam += ${rings.toFixed(2)} * ring * smoothstep(${foamReach.toFixed(2)} + 4.0, 2.0, r);
+                    // (v3: foam streaks carried outward from the strike, drawn along the flow: two phases of the same
+                    // pattern crossfaded, so it moves forever and loops exactly in the clock's window.)
+                    float phase = fract(uFallsTime * ${(24 / WINDOW).toFixed(6)});
+                    float sa = arkNoise(vec2(angle * 7.0, r * 0.32 - phase * 3.0));
+                    float sb = arkNoise(vec2(angle * 7.0 + 3.1, r * 0.32 - fract(phase + 0.5) * 3.0 + 1.7));
+                    float streak = mix(sa, sb, abs(2.0 * phase - 1.0));
+                    foam += ${rings.toFixed(2)} * smoothstep(0.62, 0.82, streak) * smoothstep(${foamReach.toFixed(2)} + 6.0, 1.5, r) * 0.9;
                     vec3 deep = vec3(0.03, 0.11, 0.10);
                     vec3 shallow = vec3(0.10, 0.25, 0.21);
                     vec2 e = (vPool - vec2(${POOL.x.toFixed(3)}, ${POOL.z.toFixed(3)})) / vec2(${POOL.rx.toFixed(3)}, ${POOL.rz.toFixed(3)});
@@ -354,6 +361,24 @@ function poolMaterial(time: {value: number}, strike: {x: number; z: number}): Me
                     diffuseColor.a = mix(0.8, 0.97, foam) * smoothstep(1.05, 0.82, edgeR);
                 }`
             );
+        if (v3) {
+            shader.fragmentShader = shader.fragmentShader.replace(
+                "#include <normal_fragment_maps>",
+                `#include <normal_fragment_maps>
+                {
+                    // Ripples running out from the strike and a chop over the whole pool (normals only: the water's
+                    // surface stays flat for everything that stands in it).
+                    vec2 d = vPool - vec2(${strike.x.toFixed(3)}, ${strike.z.toFixed(3)});
+                    d.x = max(abs(d.x) - ${(CURTAIN_BOTTOM * 0.42).toFixed(3)}, 0.0) * sign(d.x);
+                    float r = max(length(d), 0.01);
+                    vec2 dir = d / r;
+                    float wave = cos(r * 2.6 - uFallsTime * ${((2 * Math.PI * 160) / WINDOW).toFixed(6)}) * exp(-r / 9.0) * 0.32;
+                    vec2 chop = vec2(arkNoise(vPool * 1.7 + vec2(sin(uFallsTime * ${((2 * Math.PI * 23) / WINDOW).toFixed(6)}), 0.0)) - 0.5, arkNoise(vPool * 1.7 + vec2(4.0, cos(uFallsTime * ${((2 * Math.PI * 17) / WINDOW).toFixed(6)}))) - 0.5) * 0.45;
+                    vec2 tilt = dir * wave + chop;
+                    normal = normalize(normal + (viewMatrix * vec4(tilt.x, 0.0, tilt.y, 0.0)).xyz);
+                }`
+            );
+        }
     };
     return material;
 }
@@ -468,6 +493,7 @@ uniform float uFallsTime;
 uniform vec3 uStrike;
 uniform float uWidth;
 uniform float uVent;
+uniform float uHug;
 varying vec2 vCorner;
 varying float vAlpha;
 varying vec3 vWorld;
@@ -482,7 +508,7 @@ void main() {
     float across = (aSeed.y - 0.5) * uWidth * 1.15;
     float out1 = 0.4 + life * (2.5 + 4.5 * aSeed.z);
     // (A quarter of them rise high: the plume over the falls that marks them from across the island.)
-    float high = step(0.75, aSeed.z) * (1.0 - uVent);
+    float high = step(0.75, aSeed.z) * (1.0 - uVent) * (1.0 - uHug);
     // (The plume climbs past the lip and over the trees, leaning out from the face: the falls' mark from the island view.)
     vec3 centre = uStrike + vec3(across * (1.0 + 0.4 * life), 0.3 + life * (2.0 + 5.0 * aSeed.w + high * 36.0) + 0.6 * sin(life * 6.0 + aSeed.x * 20.0), out1 * (1.0 - 0.5 * high) + high * life * 6.0);
     float size = 1.8 + life * (3.0 + 4.0 * aSeed.z + high * 11.0);
@@ -490,6 +516,9 @@ void main() {
     centre = mix(centre, uStrike + vec3(across * 0.3 + 0.5 * life * sin(aSeed.x * 20.0), 0.2 + life * (3.5 + 5.0 * aSeed.w), 0.4 * life * cos(aSeed.z * 17.0)), uVent);
     size = mix(size, 0.5 + life * 2.2, uVent);
     vAlpha = smoothstep(0.0, 0.18, life) * (1.0 - smoothstep(0.55, 1.0, life)) * (0.5 + 0.5 * aSeed.w);
+    // (WORLD-ART v3: the mist hugs the pool and the sheet's foot, spread along the strike, thinning as it rises.)
+    centre.y = mix(centre.y, uStrike.y + 0.2 + (centre.y - uStrike.y) * 0.55, uHug);
+    vAlpha *= mix(1.0, 1.0 - smoothstep(2.0, 9.0, centre.y - uStrike.y), uHug);
     // (From across the island the plume is a few pixels: it thickens with distance so the falls still read as a landmark.
     // Close by it thins as the camera comes into a puff, so the view is never a white-out.)
     float seen = distance(centre, cameraPosition);
@@ -509,6 +538,7 @@ uniform float uDaylight;
 uniform vec3 uSun;
 uniform vec3 uGlint;
 uniform float uDensity;
+uniform float uHug;
 varying vec2 vCorner;
 varying float vAlpha;
 varying vec3 vWorld;
@@ -538,6 +568,9 @@ void main() {
     float deg = degrees(acos(clamp(dot(view, -uSun), -1.0, 1.0)));
     vec3 rainbow = bow(deg) * smoothstep(0.55, 0.85, uDaylight) * step(0.05, uSun.y);
     float bowed = dot(rainbow, vec3(0.5));
+    // (v3: white-grey; the bow only a faint tint, never a coloured blob in the air.)
+    rainbow *= 1.0 - 0.85 * uHug;
+    bowed *= 1.0 - 0.85 * uHug;
     vec3 colour = mix(lit, rainbow * 1.4, min(0.75 * bowed, 0.6));
     // (The bow is the sunlight the droplets send back: it shows more than the thin mist it is in.)
     a = min(a * (1.0 + 0.9 * bowed) + bowed * soft * vAlpha * 0.25, 1.0);
@@ -707,7 +740,7 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
     mistGeometry.setAttribute("aSeed", new InstancedBufferAttribute(mistSeeds, 4));
     mistGeometry.instanceCount = MIST[tier];
     const shared = {uFallsTime: time, uDaylight: ARK_DAYLIGHT, uSun: ARK_SUN, uGlint: ARK_GLINT};
-    const mistUniforms = {...UniformsUtils.clone(UniformsLib.fog), uStrike: {value: new Vector3(strike.x, strike.y, strike.z)}, uWidth: {value: CURTAIN_BOTTOM}, uDensity: {value: 0.24}, uVent: {value: 0}, ...shared};
+    const mistUniforms = {...UniformsUtils.clone(UniformsLib.fog), uStrike: {value: new Vector3(strike.x, strike.y, strike.z)}, uWidth: {value: CURTAIN_BOTTOM}, uDensity: {value: wildV3() ? 0.3 : 0.24}, uVent: {value: 0}, uHug: {value: wildV3() ? 1 : 0}, ...shared};
     const mistMaterial = new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: mistUniforms, transparent: true, depthWrite: false, blending: NormalBlending, fog: true});
     const mist = new Mesh(mistGeometry, mistMaterial);
     mist.name = "falls-mist";
@@ -725,7 +758,7 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
         for (let i = 0; i < seeds.length; i++) seeds[i] = hash(i + 3100 + k * 97);
         geometry.setAttribute("aSeed", new InstancedBufferAttribute(seeds, 4));
         geometry.instanceCount = tier === "low" ? 4 : 9;
-        const material = new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: {...UniformsUtils.clone(UniformsLib.fog), uStrike: {value: new Vector3(vent.x, vent.y, vent.z)}, uWidth: {value: 1.4}, uDensity: {value: 0.2}, uVent: {value: 1}, ...shared}, transparent: true, depthWrite: false, blending: NormalBlending, fog: true});
+        const material = new ShaderMaterial({vertexShader: MIST_VERTEX, fragmentShader: MIST_FRAGMENT, uniforms: {...UniformsUtils.clone(UniformsLib.fog), uStrike: {value: new Vector3(vent.x, vent.y, vent.z)}, uWidth: {value: 1.4}, uDensity: {value: 0.2}, uVent: {value: 1}, uHug: {value: 0}, ...shared}, transparent: true, depthWrite: false, blending: NormalBlending, fog: true});
         const mesh = new Mesh(geometry, material);
         mesh.name = `crater-vent-${k}`;
         mesh.frustumCulled = false;

@@ -126,9 +126,18 @@ export function shoulderAt(u: number): number {
     return FALLS_LIP + 0.25 + 4.6 * smoothstep(CURTAIN_TOP * 0.5 + 0.2, CURTAIN_TOP * 0.5 + 3.4, Math.abs(u)) * (u < 0 ? 1.1 : 0.62) + 2.6 * (fbm(x * 0.17, 7.3) - 0.5) * smoothstep(CURTAIN_TOP * 0.5, CURTAIN_TOP * 0.5 + 2, Math.abs(u));
 }
 
+/**
+ * Where a column's profile starts (z), searching north: the flat in front of the cliff. On v3 (WORLD-ART) the pool is
+ * three times v2's and that flat is inside it, so the skin, the colliders and the slope's search start just in front of
+ * the column's own face instead (from the flat, the skin stretched out over the pool as a grey sheet).
+ */
+function scanStart(x: number): number {
+    return wildV3() ? Math.min(FZ - 78, faceLine(x - FALLS_X) + 2.5) : FZ - 78;
+}
+
 /** Where the slope reaches height `y` in the column at x, searching north from the flat (z), or null above its crest. */
 export function slopeZ(x: number, y: number): number | null {
-    let z = FZ - 78;
+    let z = scanStart(x);
     if (wildHeight(x, z) >= y) return z;
     for (; z > FZ - 116; z -= 0.5) {
         if (wildHeight(x, z - 0.5) >= y) {
@@ -148,7 +157,7 @@ export function slopeZ(x: number, y: number): number | null {
 /** The column's highest ground on the face (m), between the flat and the crest. */
 function crestOf(x: number): number {
     let top = -Infinity;
-    for (let z = FZ - 78; z > FZ - 116; z -= 0.5) top = Math.max(top, wildHeight(x, z));
+    for (let z = scanStart(x); z > FZ - 116; z -= 0.5) top = Math.max(top, wildHeight(x, z));
     return top;
 }
 
@@ -208,8 +217,9 @@ export function cliffSkin(step = 0.5, rowStep = 0.45): CliffSkin {
         const line = faceLine(u);
         // The column's ground every 0.25 m north from the flat, and its running highest (the slope met going up).
         const STEP = 0.25;
+        const z0 = scanStart(x);
         const heights: number[] = [];
-        for (let z = FZ - 78; z > FZ - 116; z -= STEP) heights.push(Math.max(wildHeight(x, z), heights.length ? heights[heights.length - 1] : -Infinity));
+        for (let z = z0; z > FZ - 116; z -= STEP) heights.push(Math.max(wildHeight(x, z), heights.length ? heights[heights.length - 1] : -Infinity));
         const crest = heights[heights.length - 1] - 0.3;
         // (Its brow a little under the slope's crest behind it, so its top always rounds back onto the slope.)
         const shoulder = Math.min(shoulderAt(u), crest - 2.5);
@@ -220,14 +230,14 @@ export function cliffSkin(step = 0.5, rowStep = 0.45): CliffSkin {
             while (at < heights.length - 1 && heights[at + 1] < y) at++;
             const h0 = heights[at];
             const h1 = heights[Math.min(at + 1, heights.length - 1)];
-            const s = h0 >= y ? FZ - 78 - at * STEP : FZ - 78 - (at + clamp01((y - h0) / Math.max(h1 - h0, 1e-6))) * STEP;
+            const s = h0 >= y ? z0 - at * STEP : z0 - (at + clamp01((y - h0) / Math.max(h1 - h0, 1e-6))) * STEP;
             // The face's plane recedes over its top (a rounded shoulder back to the slope).
             // (It leans back as it rises, a tenth of a metre a metre, so its top is a narrow brow, not a table.)
             const plane = line - LEAN * Math.max(y - POOL.level, 0) - Math.max(y - shoulder, 0) * 5.5 - Math.max(y - shoulder + 0.8, 0) ** 2 * 0.6;
             raw.push([s + taper * Math.max(plane - s, 0), y]);
         }
         // (A column whose foot is over its crest: a point, sunk.)
-        while (raw.length < 2) raw.push([FZ - 78, foot - 1 + raw.length * 0.1]);
+        while (raw.length < 2) raw.push([z0, foot - 1 + raw.length * 0.1]);
         // Resampled by length along the profile.
         const length: number[] = [0];
         for (let i = 1; i < raw.length; i++) length.push(length[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
@@ -447,7 +457,8 @@ function rapidV3(): Array<{x: number; y: number; z: number; width: number}> {
             const x = a.x + (b.x - a.x) * t;
             const z = a.z + (b.z - a.z) * t;
             // (Over its water and never under its bed: the white water rides the river where the ground is drawn.)
-            const level = a.level + (b.level - a.level) * t;
+            // (Its first drop off the pool's rim is a rounded glassy tongue: eased over its top and into the run below.)
+            const level = a.level + (b.level - a.level) * (i === 1 ? t * t * (3 - 2 * t) : t);
             out.push({x, z, y: Math.max(level, wildHeight(x, z)) + 0.06, width: 2 * (a.width + (b.width - a.width) * t) * 0.92});
         }
     }
