@@ -468,8 +468,27 @@ export class ArkLighting {
     /** SHADOWS lane: contact-hardening soft shadows (the high tier). */
     private soft = false;
     private waterSun = 0;
+    private readonly coverPoint = new Vector3();
 
     /** The shadow's box follows what the camera looks at, wide enough for the view. */
+    /**
+     * SHADOWS lane (far stand-ins): how much the sun's map draws the shadows at a point (1 inside its box, 0 outside,
+     * the box's last 6% between, as the shader fades it), and the way a shadow falls from there (x, z, toward the ground
+     * away from the sun) and how far per metre of height (1 / tan elevation, capped).
+     */
+    shadowCover(x: number, y: number, z: number): number {
+        if (!this.sun.castShadow || !this.sun.shadow.map) return 0;
+        const p = this.coverPoint.set(x, y, z).applyMatrix4(this.sun.shadow.matrix);
+        const edge = Math.min(p.x, 1 - p.x, p.y, 1 - p.y);
+        return edge <= 0 ? 0 : MathUtils.smoothstep(edge, 0, 0.06);
+    }
+
+    shadowFall(): {x: number; z: number; perHeight: number} {
+        const len = Math.hypot(this.direction.x, this.direction.z) || 1;
+        const up = Math.max(this.direction.y, 0.08);
+        return {x: -this.direction.x / len, z: -this.direction.z / len, perHeight: Math.min(len / up, 6)};
+    }
+
     fitShadow(target: Vector3, viewDistance: number) {
         const half = MathUtils.clamp(viewDistance * 0.85, 14, 170);
         const camera = this.sun.shadow.camera;

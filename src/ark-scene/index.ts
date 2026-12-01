@@ -7606,6 +7606,20 @@ const fastestOf = (slug: string): number => {
         const used = new Set<InstancedMesh>();
         const tokenList: TokenInstance[] = [];
         const shadowList: Shadow[] = [];
+        // SHADOWS lane (far stand-ins, the owner: "silhouette-shaped, not a disc"): past the sun's map's box (a wide view's
+        // far ground) an animal casts no shadow in the map, so it gets one from its own size the way the sun throws it: its
+        // body across and along the sun's way, and its height laid out away from the sun; faded in where the map fades out.
+        const fall = shadows.keepUnder !== Infinity ? lighting.shadowFall() : null;
+        const standIn = (x: number, y: number, z: number, yaw: number, width: number, length: number, height: number, strength: number) => {
+            if (!fall || shadowList.length >= 900) return;
+            const cover = lighting.shadowCover(x, y, z);
+            if (cover >= 1) return;
+            const along = fall.perHeight * height;
+            const dot = Math.abs(Math.sin(yaw) * fall.x + Math.cos(yaw) * fall.z);
+            const reach = length * dot + width * (1 - dot) + along;
+            const across = length * (1 - dot) + width * dot;
+            shadowList.push({x: x + (fall.x * along) / 2, y, z: z + (fall.z * along) / 2, width: across * 0.8, length: reach * 0.9, yaw: Math.atan2(fall.x, fall.z), strength: strength * (1 - cover), contact: true});
+        };
         const tongueList: TongueDraw[] = [];
         const ringList: Ring[] = [];
         const dotList: FindDot[] = [];
@@ -8542,6 +8556,7 @@ const fastestOf = (slug: string): number => {
                         if (lyingOn !== null) at(midX, midZ, width * 0.7, length * 0.8);
                         else if (!entry.sched?.pose?.moving) for (const f of footContacts(modelBase(animal.model_slug), candidate.modelScale * sizeUp)) at(f.x, f.z, f.size, f.size * 1.15);
                     }
+                    if (lyingOn === null) standIn(where.x + seatX, seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, where.z + seatZ, where.yaw, width, length, modelHeight, grow * contact.strength * unburied);
                     }
                 }
             }
@@ -8593,7 +8608,10 @@ const fastestOf = (slug: string): number => {
                     index++;
                     if ("resting" in herd.herd) counts.restingFigures++;
                     else counts.herdFigures++;
-                    if (!member.water && shadowList.length < 900) shadowList.push({x: member.x, y: Math.max(member.ground, 0), z: member.z, width: herd.width, length: herd.depth, yaw: member.yaw, strength: 1});
+                    if (!member.water && shadowList.length < 900) {
+                        shadowList.push({x: member.x, y: Math.max(member.ground, 0), z: member.z, width: herd.width, length: herd.depth, yaw: member.yaw, strength: 1});
+                        standIn(member.x, Math.max(member.ground, 0), member.z, member.yaw, herd.width, herd.depth, herd.depth * 0.7, 1);
+                    }
                 } else if (colour) {
                     specks.push(herd.shape, herd.speckMatrices, i * 16, dim ? DIM_SPECK : colour);
                     if ("resting" in herd.herd) counts.restingSpecks++;
