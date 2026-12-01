@@ -209,6 +209,7 @@ import {CollideLayer} from "@/ark-scene/collide/layer";
 import {doorWalkAt} from "@/ark-scene/collide/routes";
 import type {ResolvePose} from "@/ark-scene/collide/resolve";
 import {guardColliders, guardStep, type GuardState} from "@/ark-scene/contact-guard";
+import {glideStep, type Glide} from "@/ark-scene/hand-over-glide";
 import * as behaviourSchedule from "@/ark-scene/behaviour-schedule";
 import {TeleportWatch} from "@/ark-scene/teleport-watch";
 import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
@@ -703,6 +704,8 @@ type Entry = {
     seatGait?: boolean;
     /** CONTACT: where the contact guard drew it last frame (`contact-guard.ts`), or null when not guarded. */
     guard?: GuardState | null;
+    /** CONTACT M4: the hand-over glide's state (`hand-over-glide.ts`): a pose handed on faster than its kind goes is eased there. */
+    glide?: Glide | null;
     /** PETS-RIG stage 10: a near rigged snake's chain as posed this frame (mesh x, z), for its shadow along its body. */
     snakeChain?: Float32Array | null;
     /** Its mother's pose as `carriedPose` read it (her id, where): moved with her when the frame's pushes move her. */
@@ -4754,6 +4757,50 @@ const fastestOf = (slug: string): number => {
      */
     const contactGuardOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkGuardOff?: boolean}).__arkGuardOff);
     let guardClipped = 0;
+    /** CONTACT M4: off for an A/B (development only). */
+    const handOverGlideOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkGlideOff?: boolean}).__arkGlideOff);
+    /** The animals the glide is easing this frame (development's census reads it). */
+    let glideEased = 0;
+    /**
+     * CONTACT M4, the hand-over glide: whatever handed an animal from one pose to the next (a re-layout, a first step
+     * after waiting, a level swap, an act beginning or ending, a perch let go), the frame it would be drawn somewhere its
+     * kind could not have got to since the last, it is drawn where it was and eased there within its pace (never longer
+     * than 1.2 s; a gap past 30 m is a jump on purpose and taken at once). Before the guard: what the glide moves, the
+     * guard keeps out of anything solid. On the ground it follows the ground; in the water its height is the water's
+     * (fitted again where it is drawn); up on a surface or in the air it eases in height too. Off the screen, steered,
+     * held or riding: afresh, nothing to ease from.
+     */
+    const handOverGlide = (list: Array<{entry: Entry; visible: boolean; skip: boolean; pose: Pose}>, now: number) => {
+        const off = handOverGlideOff();
+        glideEased = 0;
+        for (const c of list) {
+            const e = c.entry;
+            const p = c.pose;
+            if (off) {
+                e.glide = null;
+                continue;
+            }
+            const reset = !c.visible || c.skip || Boolean(e.steered || e.held || e.riding || e.ride?.on);
+            const out = glideStep(e.glide ?? null, {x: p.x, y: p.base, z: p.z}, now, fastestOf(e.animal.model_slug), reset);
+            e.glide = out.glide;
+            const wet = p.afloat || Boolean(p.water || p.edge || p.underwater);
+            const ground = !wet && !p.surface && e.air <= 0.001;
+            // (On the ground or in the water its height is where it is drawn's, not eased.)
+            if (ground || wet) out.glide.oy = 0;
+            const dx = out.x - p.x;
+            const dz = out.z - p.z;
+            const dy = ground || wet ? 0 : out.y - p.base;
+            if (!dx && !dz && !dy) continue;
+            glideEased++;
+            if (ground) {
+                const lift = p.base - Math.max(heightAt(p.x, p.z), 0);
+                p.base = Math.max(heightAt(out.x, out.z), 0) + lift;
+            } else p.base += dy;
+            p.x = out.x;
+            p.z = out.z;
+            if (p.surface) p.surface = {...p.surface, x: p.surface.x + dx, y: p.surface.y + dy, z: p.surface.z + dz};
+        }
+    };
     /** The guard's time a frame (ms, a running mean; development's census reads it). */
     let guardMs = 0;
     /** The guard's own frame count (the renderer's counts every render call, more than one a frame at times). */
@@ -4986,7 +5033,7 @@ const fastestOf = (slug: string): number => {
                 Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {
                     census: census,
                     /** CONTACT: how many animals the contact guard held off something solid last frame. */
-                    guardClipped: () => guardClipped, guardMs: () => guardMs,
+                    guardClipped: () => guardClipped, guardMs: () => guardMs, glideEased: () => glideEased,
                     censusScan: (cx: number, cz: number, half = 30, step = 0.5) => {
                         const set = world ? sceneColliders(world, townWorld) : null;
                         return set ? scanSolids(scene, set, (x, z) => standGround(x, z), cx, cz, half, step) : null;
@@ -7358,6 +7405,8 @@ const fastestOf = (slug: string): number => {
             stepBirdMoves(candidates, epochNow);
             behaviourFrameMs += performance.now() - started;
         }
+        // CONTACT M4: a pose handed on faster than its kind goes is eased there, not jumped.
+        handOverGlide(candidates, now);
         // CONTACT: none of the moves above carries a grounded body into anything solid.
         const guardStarted = performance.now();
         contactGuard(candidates, dt);
