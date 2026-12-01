@@ -613,17 +613,20 @@ export class PracticeRoom {
         const r = Math.max(0.02, Math.min(shape.radius, 1.5));
         const half = Math.min(shape.half, 3);
         const points = (s: {x: number; z: number; yaw: number}) => [-1, 0, 1].map((k) => ({x: s.x + Math.sin(s.yaw) * half * k, z: s.z + Math.cos(s.yaw) * half * k}));
-        // In the air only what its height span reaches into counts (over a garden wall, not through it: the owner,
-        // 2026-12-01, flew through back-yard walls when the air was never checked).
-        const base = air ? next.y : -Infinity;
-        const height = air ? Math.max(shape.height, 0.05) : Infinity;
+        // In the air, and in a jump's arc, only what its height span reaches into counts (over a garden wall or a fallen
+        // log, not through it: the owner, 2026-12-01, flew through back-yard walls, and a chimpanzee's jump stopped dead
+        // in the air at a log it was clearing).
+        const aloft = air || Boolean(next.leaping);
+        // (A jump tucks its legs over what it clears: the lower third of its height may pass over the top.)
+        const base = aloft ? next.y + (next.leaping && !air ? shape.height / 3 : 0) : -Infinity;
+        const height = aloft ? Math.max(shape.height, 0.05) : Infinity;
         // How far each end and its middle are into something (m): a disc of radius r overlaps what is nearer than r.
         // (The owner, 2026-12-01, again: a dog's tail end 1-2 cm into a hedge or a plinth, counted as "not inside" when
         // depth was read as a negative clearance, could then do nothing: the sweep of a point already touching is 0.)
         const SLACK = 0.01;
         const overlap = (p: {x: number; z: number}) => Math.max(0, r - SLACK - set.clearance(p.x, p.z, r, r + 1, base, height));
         const clearPath = (a: {x: number; z: number}, b: {x: number; z: number}) => {
-            if (!air) return set.sweep(a.x, a.z, b.x, b.z, r, SLACK) >= 1;
+            if (!aloft) return set.sweep(a.x, a.z, b.x, b.z, r, SLACK) >= 1;
             const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / Math.max(r * 0.5, 0.02)));
             for (let i = 1; i <= n; i++) if (overlap({x: a.x + ((b.x - a.x) * i) / n, z: a.z + ((b.z - a.z) * i) / n}) > 0) return false;
             return true;

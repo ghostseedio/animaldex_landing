@@ -298,3 +298,21 @@ test("practice room: the whole body is checked, a turn as a step; one half insid
     const out = run(inLog, {...NO_INPUT, dirX: 1, amount: 1}, 1, 0).frame;
     assert.ok(out.x > -12 + 0.6 + shape.half + 0.3, `walked out of the log (x ${out.x.toFixed(2)})`);
 });
+
+test("practice room: a jump clears a fallen log (its arc is checked by its height, legs tucked), a walk into it stops (owner 2026-12-01: chimpanzee)", async () => {
+    const {ColliderSet} = await import("@/ark-scene/collide/colliders");
+    // A fallen log 0.5 m tall across the way (the wild island's are 0.46-0.81 m), on ground 0.5 m up.
+    const log = {kind: "log" as const, id: "log:test", y0: 0.3, y1: 1.0, cx: -10, cz: -30, reach: 3, gap: 0, shape: "segment" as const, ax: -10, az: -33, bx: -10, bz: -27, r: 0.25};
+    const go = (jumpAt: number | null) => {
+        const r = new PracticeRoom({animal: {id: "t-chimp", slug: "chimpanzee", zone: "grassland", area: null}, start: {x: -12.5, z: -30, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0, colliders: new ColliderSet([log], "test")});
+        let t = 0;
+        let f!: PracticeFrame;
+        for (let i = 0; i < 240; i++) {
+            t += 1000 / 60;
+            f = r.step({...NO_INPUT, dirX: 1, amount: 1, run: true, jump: i === jumpAt}, 1 / 60, t);
+        }
+        return f;
+    };
+    assert.ok(go(40).x > -9, "jumped over the log");
+    assert.ok(go(null).x < -10, "walking, it stops at the log");
+});
