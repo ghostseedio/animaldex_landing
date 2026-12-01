@@ -31,7 +31,7 @@ test("wild: world v2's island, no hamlet, its square as ARK_ISLANDS has it", asy
     assert.equal(source.half, world.TERRAIN_HALF);
     assert.ok(source.half * 2 * 100 < 65536, "1 cm units cover the island on the wire's i16");
     assert.equal(source.pens.length, 0, "no pens on the wild island (its kept animals live in the town)");
-    assert.match(source.version, /^atlas2\|wild\|test\|/);
+    assert.match(source.version, /^atlas3\|wild\|test\|/);
 });
 
 test("wild PARITY: cellAt is the scene's samplers at 2,500 random points; the stored cells are cellAt at their middles", () => {
@@ -41,7 +41,9 @@ test("wild PARITY: cellAt is the scene's samplers at 2,500 random points; the st
     assert.equal(r.storedMismatches, 0, r.firstMismatch ?? "");
     assert.ok(r.counts.water > 500 && r.counts.fresh > 10 && r.counts.canopy > 100 && r.counts.roof > 20, `the island's water, lake, crowns and rocks: ${JSON.stringify(r.counts)}`);
     // The 1 m grid against the point (the cell's middle stands for the whole metre).
-    assert.ok(r.heightAbs.p95 < 0.25, `height p95 ${r.heightAbs.p95}`);
+    assert.ok(r.heightAbs.p95 < 0.08, `height p95 ${r.heightAbs.p95}`);
+    // The flight floor's 1 m grid against the exact floor (a roof's or a rock's edge is the most a cell misses by).
+    assert.ok(r.floorAbsP95 < 0.6 && r.floorAbsP99 < 2.5, `floor p95 ${r.floorAbsP95}, p99 ${r.floorAbsP99}`);
     assert.ok(r.waterAgree > 0.97, `water there or not ${r.waterAgree}`);
     assert.ok(r.waterKindAgree > 0.98, `salt or fresh ${r.waterKindAgree}`);
     assert.ok(r.canopyPresenceAgree > 0.9, `crowns there or not ${r.canopyPresenceAgree}`);
