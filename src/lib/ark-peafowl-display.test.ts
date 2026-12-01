@@ -80,7 +80,7 @@ test("a peahen wears her own map on the same mesh, and the train's strip has its
     assert.ok(u && u.arkSexReady.value === 0 && u.arkSexMap.value === null, "until it arrives she wears the male's");
     assert.equal(sexCoatUrl("https://x/ark/", "indian-peafowl", "0123456789ab"), "https://x/ark/indian-peafowl/0123456789ab.female.jpg");
     assert.ok(SEX_COAT_FRAGMENT.includes("vArkHen > 0.5 && arkSexReady > 0.5"));
-    assert.ok(LOOK_VERTEX.includes("vArkHen = arkAntler.w < 0.0 && arkAntlerCode > 14.5"), "a hen is the fold's none on a train");
+    assert.ok(LOOK_VERTEX.includes("vArkHen = arkAntler.w < 0.5 && arkAntlerCode > 14.5"), "a female is the fold's none on a train or a kind with nothing to fold");
     assert.equal(ANTLER_NONE, 15);
     const f = featherUniform("indian-peafowl");
     assert.ok(f && f.x === FEATHER_STRIPS["indian-peafowl"].top && f.w > f.x);
