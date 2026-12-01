@@ -32,7 +32,7 @@ import {rockParts} from "@/ark-scene/collide/rock-parts";
 import {floorObstacles} from "@/ark-scene/floor-assets";
 import {barnStyle, cottageStyle, defaultHomePlots, GARDEN, paddockFence, paddockRect, paddockSegments, PADDOCK_POST_TOP, picketRuns, PICKET_POST_TOP, plotFrame, plotKeepOuts, type HomePlot} from "@/ark-scene/props/home-layout";
 import {arkWildWorld, onArkWorld, sampleGround} from "@/ark-scene/world";
-import {fallsBlocks} from "@/ark-scene/islands/wild/falls";
+import {basaltBlocks, fallsBlocks} from "@/ark-scene/islands/wild/falls";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {GARDEN_POND} from "@/ark-scene/micro-decor";
 import {POND_STONES} from "@/ark-scene/world-sampler";
@@ -470,6 +470,12 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
             const hx = (b.x1 - b.x0) / 2;
             const hz = (b.z1 - b.z0) / 2;
             out.push({shape: "box", kind: "cliff", id: `cliff:falls:${n}`, cx: b.x0 + hx, cz: b.z0 + hz, cos: 1, sin: 0, hx0: -hx, hx1: hx, hz0: -hz, hz1: hz, y0: b.y0, y1: b.y1, reach: Math.hypot(hx, hz), gap: 0});
+        });
+        // WORLD-LAYOUT v3: the basalt dressing round the falls (none on v2).
+        basaltBlocks().forEach((b, n) => {
+            const hx = (b.x1 - b.x0) / 2;
+            const hz = (b.z1 - b.z0) / 2;
+            out.push({shape: "box", kind: "rock", id: `rock:basalt:${n}`, cx: b.x0 + hx, cz: b.z0 + hz, cos: 1, sin: 0, hx0: -hx, hx1: hx, hz0: -hz, hz1: hz, y0: b.y0, y1: b.y1, reach: Math.hypot(hx, hz), gap: 0});
         });
     }
     plotColliders(out, plots ?? defaultHomePlots());

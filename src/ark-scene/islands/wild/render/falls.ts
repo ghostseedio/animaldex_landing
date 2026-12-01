@@ -17,11 +17,14 @@
 
 import {AdditiveBlending, type PerspectiveCamera, Vector2, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, NormalBlending, Points, Quaternion, ShaderMaterial, Sphere, UniformsLib, UniformsUtils, Vector3} from "three";
 import {mergeVertices} from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
+import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import {ASSET_BASE} from "@/ark-scene/tree-pick";
 import {wildHeight} from "@/ark-scene/islands/wild/ground";
 import {rillPaths, steamVents} from "@/ark-scene/islands/wild/crater";
 import {ARK_DAYLIGHT, ARK_GLINT, ARK_SUN, ARK_TIME, NOISE_GLSL} from "@/ark-scene/glsl";
 import {fallsWaterMaterial} from "@/ark-scene/islands/falls-water";
-import {cliffSkin, curtainFoot, curtainPoint, FALLS_LIP, FALLS_X, impact, outflowPath, POOL, rimStones, CURTAIN_BOTTOM} from "@/ark-scene/islands/wild/falls";
+import {basaltDressing, cliffSkin, curtainFoot, curtainPoint, FALLS_LIP, FALLS_X, impact, outflowPath, POOL, rimStones, CURTAIN_BOTTOM} from "@/ark-scene/islands/wild/falls";
 
 export type FallsTier = "high" | "medium" | "low";
 
@@ -556,6 +559,38 @@ export function buildWildFalls(tier: FallsTier): WildFalls {
     stones.name = "falls-rim";
     stones.receiveShadow = true;
     group.add(stones);
+
+    // WORLD-LAYOUT v3: the basalt dressing round the falls (Tripo meshes in the rock library), one instanced mesh a kind.
+    const dressing = basaltDressing();
+    if (dressing.length) {
+        const loader = new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
+        const basaltMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.82, metalness: 0, flatShading: true});
+        // (The Tripo texture's basalt is near black in the scene's light: lifted to a dark wet grey, the rim stones' kin.)
+        basaltMaterial.color.setScalar(1.7);
+        basaltMaterial.customProgramCacheKey = () => "ark-falls-basalt";
+        const kinds = Array.from(new Set(dressing.map((p) => p.asset)));
+        for (const kind of kinds) {
+            const pieces = dressing.filter((p) => p.asset === kind);
+            void loader.loadAsync(`${ASSET_BASE}/rocks/${kind}.lod0.glb`).then((gltf) => {
+                let geometry: BufferGeometry | null = null;
+                gltf.scene.traverse((object) => {
+                    if (!geometry && (object as Mesh).isMesh) geometry = (object as Mesh).geometry as BufferGeometry;
+                });
+                if (!geometry) return;
+                const mesh = new InstancedMesh(geometry, basaltMaterial, pieces.length);
+                pieces.forEach((p, k) => {
+                    q.setFromAxisAngle(up, p.yaw);
+                    m.compose(new Vector3(p.x, p.y, p.z), q, new Vector3(p.scale, p.scale, p.scale));
+                    mesh.setMatrixAt(k, m);
+                });
+                mesh.name = `falls-basalt:${kind}`;
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                group.add(mesh);
+            }).catch(() => undefined);
+        }
+    }
 
     // Mist: soft billboards (a quad each, moved in the shader).
     const mistGeometry = new InstancedBufferGeometry();
