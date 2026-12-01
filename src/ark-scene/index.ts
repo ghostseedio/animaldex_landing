@@ -4754,6 +4754,8 @@ const fastestOf = (slug: string): number => {
      */
     const contactGuardOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkGuardOff?: boolean}).__arkGuardOff);
     let guardClipped = 0;
+    /** The guard's time a frame (ms, a running mean; development's census reads it). */
+    let guardMs = 0;
     /** The guard's own frame count (the renderer's counts every render call, more than one a frame at times). */
     let guardFrame = 0;
     const contactGuard = (list: Array<{entry: Entry; distance: number; visible: boolean; skip: boolean; pose: Pose}>, dt: number) => {
@@ -4984,7 +4986,7 @@ const fastestOf = (slug: string): number => {
                 Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {
                     census: census,
                     /** CONTACT: how many animals the contact guard held off something solid last frame. */
-                    guardClipped: () => guardClipped,
+                    guardClipped: () => guardClipped, guardMs: () => guardMs,
                     censusScan: (cx: number, cz: number, half = 30, step = 0.5) => {
                         const set = world ? sceneColliders(world, townWorld) : null;
                         return set ? scanSolids(scene, set, (x, z) => standGround(x, z), cx, cz, half, step) : null;
@@ -7357,7 +7359,9 @@ const fastestOf = (slug: string): number => {
             behaviourFrameMs += performance.now() - started;
         }
         // CONTACT: none of the moves above carries a grounded body into anything solid.
+        const guardStarted = performance.now();
         contactGuard(candidates, dt);
+        guardMs = guardMs * 0.95 + (performance.now() - guardStarted) * 0.05;
         // p2 (ground): the blades at bug scale bow away round the animals in the patch the camera is down at.
         if (bugGround.shown) {
             const clear: Array<{x: number; y: number; z: number; radius: number}> = bugClearPoints(candidates, (c, out) => ((out.x = c.pose.x), (out.y = c.pose.base), (out.z = c.pose.z), (out.length = c.entry.length), c.visible), controls.target, bugGround.reach);
