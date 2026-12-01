@@ -504,3 +504,12 @@ test("CROWD: the walker on a target flipping 0.4 m a frame: it stays between, ha
     assert.ok(most <= 1.2 / 60 + 1e-9, `never faster than its brisk walk (${most.toFixed(3)} m a frame)`);
     assert.ok(turned <= 2.4 / 60 + 1e-9, `turns at a walker's rate (${turned.toFixed(3)} rad a frame)`);
 });
+
+test("CROWD: a mate seeker's pose is a roaming act (its neighbours keep their usual spacing, not an act's room), walker or not", () => {
+    assert.equal(seekPose("a1", {x: 0, z: 0, yaw: 0}, 1_780_000_000, 2, 1, 1, flat).roam, true);
+    const {e} = penScene(true);
+    const layer = new LiveSeeking<{act: ActPose | null}>({find: () => e, scheduleAt: () => ({x: 0, z: 0, yaw: 0, doing: "graze", aloft: false}), ground: flat, walk: () => 1, length: () => 2, setAct: (x, pose) => (x.act = pose), busy: () => false});
+    layer.set(["a"], 0);
+    for (let t = 0; t < 2; t += 1 / 60) layer.step(t);
+    assert.equal(e.act?.roam, true, "drawn by its walker: still roaming");
+});

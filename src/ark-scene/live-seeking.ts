@@ -119,7 +119,7 @@ export function seekPose(id: string, at: {x: number; z: number; yaw: number}, t:
     const along = p.angle + (sign * Math.PI) / 2;
     const yaw = k < 0.05 ? at.yaw : wrapAngle(along + (p.walking ? 0 : p.look));
     const speed = p.walking ? clamp(pace, 0.2, 3) * 0.6 * k : 0;
-    return {x, z, base: ground(x, z), yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: p.walking && k > 0.05 ? "walk" : "scan", speed};
+    return {x, z, base: ground(x, z), yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: p.walking && k > 0.05 ? "walk" : "scan", speed, roam: true};
 }
 
 /** An angle in (−π, π]. */
@@ -259,7 +259,7 @@ export class LiveSeeking<E> {
                 // CROWD: its day no longer about (at rest, asleep): it walks back to its day's place, then lets go.
                 const was = this.walkers.get(entry);
                 if (!was || (h.walker && !h.walker())) continue;
-                const back = this.walked(entry, {x: at.x, z: at.z, base: h.ground(at.x, at.z), yaw: at.yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "scan", speed: 0}, epoch);
+                const back = this.walked(entry, {x: at.x, z: at.z, base: h.ground(at.x, at.z), yaw: at.yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "scan", speed: 0, roam: true}, epoch);
                 if (Math.hypot(back.x - at.x, back.z - at.z) < 0.05) continue;
                 h.setAct(entry, back);
                 acting.set(entry, since);

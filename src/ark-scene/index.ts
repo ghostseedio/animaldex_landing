@@ -4845,6 +4845,8 @@ const fastestOf = (slug: string): number => {
             p.base = Math.max(heightAt(out.x, out.z), 0) + lift;
         }
     };
+    /** CROWD: a roaming act given an act's room as before (development A/B: `window.__arkRoamFixOff = true`). */
+    const apartRoamOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkRoamFixOff?: boolean}).__arkRoamFixOff);
     const keepApart = (list: Array<{entry: Entry; distance: number; visible: boolean; pose: Pose}>, dt: number) => {
         // ARK-CONTACT (decision 447, "the giraffes in their enclosure glitch positions as I zoom in and out"): who is eased
         // apart is chosen by the distance from the point the view looks at, not from the camera: zooming moves the camera
@@ -4856,7 +4858,9 @@ const fastestOf = (slug: string): number => {
         // (In view or not: one just off the screen's edge still holds its neighbour where it was pushed.)
         const near = list.filter((c) => c.entry.sched && scheduled(c.entry) && focus(c) < 45 && !c.entry.sched.pose?.aloft && !c.entry.riding).sort((a, b) => focus(a) - focus(b)).slice(0, 80);
         // Animals in an act (a birth, a mating, a contest, a meal) stand where the act has them: the others give them room.
-        const acting = list.filter((c) => focus(c) < 45 && c.entry.act && !c.entry.act.hidden && !c.entry.act.role);
+        // (CROWD: not a roaming one, a mate seeker on its loop: a neighbour like any other, below; its act's room pushed a bow
+        // wave through its pen, the goat, the duck and the peafowl shoved a metre aside at a walk as it went by.)
+        const acting = list.filter((c) => focus(c) < 45 && c.entry.act && !c.entry.act.hidden && !c.entry.act.role && !(c.entry.act.roam && !apartRoamOff()));
         // ARK-CONTACT round 4 (the owner's giraffes "jumping", most under load): the push apart was put on in full each
         // frame. One giraffe running past another standing slid the standing one sideways at the runner's 5 m/s, its
         // schedule still, and a long frame made that slide one step of half a metre. Now each frame's push is what it
