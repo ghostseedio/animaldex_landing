@@ -15,7 +15,7 @@
  */
 
 import {hashText, rng, toLocal, type Box, type Pt} from "@/ark-scene/islands/town/geom";
-import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {at, BARK_SURFACE, Geo, tone, woodTag, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {strut} from "@/ark-scene/islands/town/render/zoo-barriers";
 import {dressSafari} from "@/ark-scene/islands/town/render/safari-habitat";
 import type {SafariHabitat} from "@/ark-scene/islands/town/safari";
@@ -378,7 +378,7 @@ export function climbingTree(geo: Geo, plot: Plot, lx: number, lz: number, heigh
 function logMesh(geo: Geo, plot: Plot, lx0: number, lz0: number, lx1: number, lz1: number, radius: number, colour: RGB = LOG) {
     const a = plot.p(lx0, lz0, radius * 0.85);
     const b = plot.p(lx1, lz1, radius * 0.85);
-    const sides = 7;
+    const sides = 10;
     const dx = b[0] - a[0];
     const dz = b[2] - a[2];
     const l = Math.hypot(dx, dz) || 1;
@@ -390,6 +390,9 @@ function logMesh(geo: Geo, plot: Plot, lx0: number, lz0: number, lx1: number, lz
     });
     const r0 = ring(a, 1);
     const r1 = ring(b, 0.85);
+    // (ZOO-GRAPHICS: bark along the log, its cut ends end grain: `surface-detail.ts`, the halls' patched material.)
+    const surfaceBefore = geo.surface;
+    geo.surface = woodTag(BARK_SURFACE, dx, b[1] - a[1], dz);
     for (let i = 0; i < sides; i++) {
         const j = (i + 1) % sides;
         const k = 0.8 + 0.25 * Math.max(0, Math.sin(((i + 0.5) / sides) * Math.PI * 2));
@@ -401,6 +404,7 @@ function logMesh(geo: Geo, plot: Plot, lx0: number, lz0: number, lx1: number, lz
         geo.tri(r0[0], r0[i], r0[i + 1], end);
         geo.tri(r1[0], r1[i + 1], r1[i], end);
     }
+    geo.surface = surfaceBefore;
 }
 
 /** A hall's climbing tree (`climbingTree` outdoors). */
@@ -408,6 +412,9 @@ function climbingTreeMesh(geo: Geo, plot: Plot, lx: number, lz: number, height: 
     const r = rng(seed);
     const base = plot.p(lx, lz, -0.1);
     const top: V3 = [base[0] + (r() - 0.5) * 0.4, base[1] + height, base[2] + (r() - 0.5) * 0.4];
+    // (ZOO-GRAPHICS: bark along each limb, strut's woodTag.)
+    const surfaceBefore = geo.surface;
+    geo.surface = BARK_SURFACE;
     strut(geo, base, [base[0], base[1] + height * 0.5, base[2]], 0.5, BARK);
     strut(geo, [base[0], base[1] + height * 0.45, base[2]], top, 0.34, BARK);
     // Root flares.
@@ -422,6 +429,7 @@ function climbingTreeMesh(geo: Geo, plot: Plot, lx: number, lz: number, height: 
         const reach = height * (0.32 - i * 0.04);
         strut(geo, from, [from[0] + Math.cos(a) * reach, from[1] + reach * 0.6, from[2] + Math.sin(a) * reach], 0.18 - i * 0.025, BARK);
     }
+    geo.surface = surfaceBefore;
 }
 
 /**

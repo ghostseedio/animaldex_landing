@@ -22,7 +22,7 @@ import {at, Geo, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
 import {cactus, climbingFrame, climbingTree, fern, flowers, ledge, log, outcrop, patch, Plot, pool, rope, tuft} from "@/ark-scene/islands/town/render/zoo-habitat";
 import {cutAttribute, cutawayMaterial, cutEye, followEye, glassMaterial, glowMaterial, interiorMaterial, waterMaterial} from "@/ark-scene/islands/town/render/displays";
 import {aquariumHall, inAquariumHall} from "@/ark-scene/islands/town/aquarium-hall";
-import {RockInstances} from "@/ark-scene/islands/town/render/rock-instances";
+import {RockInstances, strataRock} from "@/ark-scene/islands/town/render/rock-instances";
 import {buildAquariumHall, hallRocks, hallWaterMaterial, underwaterMaterial, type HallRock} from "@/ark-scene/islands/town/render/aquarium-hall";
 import {triangleProxy} from "@/ark-scene/islands/town/render/solid-proxies";
 import {patchBuildingSurfaces, SURFACE} from "@/ark-scene/islands/town/render/buildings";
@@ -483,7 +483,10 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
         for (const name of Object.keys(geometry.attributes)) (geometry.attributes[name] as BufferAttribute).onUpload(releaseArray);
         const mesh = add(geometry, patchBuildingSurfaces(interiorMaterial()), "zoo-houses:inside", true);
         if (parts.inside.rocks?.length) {
-            boulders = new RockInstances(parts.inside.rocks, mesh.material as Material, "zoo-houses:rocks", {castShadow: true});
+            // (ZOO-GRAPHICS: the halls' boulders in the zoo's rock surface, `rock-instances.ts` strataRock, under the hall's light.)
+            const rockMaterial = strataRock(interiorMaterial());
+            materials.push(rockMaterial);
+            boulders = new RockInstances(parts.inside.rocks, rockMaterial, "zoo-houses:rocks", {castShadow: true});
             for (const m of boulders.meshes) group.add(m);
         }
     }
