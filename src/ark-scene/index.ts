@@ -209,6 +209,7 @@ import {doorWalkAt} from "@/ark-scene/collide/routes";
 import type {ResolvePose} from "@/ark-scene/collide/resolve";
 import * as behaviourSchedule from "@/ark-scene/behaviour-schedule";
 import {TeleportWatch} from "@/ark-scene/teleport-watch";
+import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
 import {abilitiesOf as teleportAbilities} from "@/ark-control/species";
 import {awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
 import {eats} from "@/ark-scene/food-links";
@@ -1669,6 +1670,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** Practice (decision 534, `setPuppet`): the one animal this viewer steers in the browser, or null. Nothing is sent anywhere. */
     let puppet: ArkPuppet | null = null;
     const teleports = process.env.NODE_ENV !== "production" && typeof location !== "undefined" ? new TeleportWatch(new URLSearchParams(location.search).get("teleports") === "1") : null;
+    /** Development: the CONTACT census's frame end (`contact-census.ts`), once it is loaded. */
+    let censusTick: ((nowMs: number) => void) | null = null;
     let puppetMovedAt = 0;
     let puppetSince = 0;
     /** Practice: the steered flyer is in the air, and since when (s): the chase camera goes 1.5 × as far back. */
@@ -4893,6 +4896,34 @@ const fastestOf = (slug: string): number => {
                 drawn: (within = 2) => allEntries().filter((e) => { const d = drawnOf(e); return d !== null && seat.frames - d.frame <= within; }).map((e) => { const d = drawnOf(e)!; return {id: e.animal.id, slug: e.animal.model_slug, island: e.animal.island ?? null, kind: d.kind, level: d.level, length: e.length, plan: library.get(e.animal.model_slug)?.behaviour?.plan ?? null, x: d.m[12], y: d.m[13], z: d.m[14]}; }),
                 measure: (id: string) => { const e = entryById.get(id); const d = e ? drawnOf(e) : null; return d ? {...probe.measure(d), seat: e!.seat ? {x: e!.seat.x, y: e!.seat.y, z: e!.seat.z, gap: e!.seat.gap, on: e!.seat.on, inside: e!.seat.inside, pushes: e!.seat.pushes, fell: e!.seat.fell, solved: e!.seat.solved} : null, own: ownOf(e!)} : null; }
             };
+            // CONTACT census (`contact-census.ts`, `scripts/ark-contact-census.mjs`): every drawn animal against the colliders,
+            // what it rests on, its neighbours; the colliders against what is drawn.
+            void import("@/ark-scene/contact-census").then(({ContactCensus, scanSolids}) => {
+                const areaOf = (a: ArkAnimal): CensusAreaT => (a.island === "town" ? (a.area === "zoo" ? "zoo" : a.area === "farm" ? "farm" : "town") : "wild");
+                const census = new ContactCensus({
+                    bodies: () => allEntries().flatMap((e) => {
+                        const d = drawnOf(e);
+                        const own = (e as Entry & {drawn?: {y: number; yaw?: number; ground?: number}}).drawn;
+                        if (!d || !own) return [];
+                        const shape = bodyShape(e.animal.model_slug, d.length);
+                        return [{id: e.animal.id, slug: e.animal.model_slug, area: areaOf(e.animal), x: d.m[12], y: own.y, z: d.m[14], yaw: own.yaw ?? Math.atan2(d.m[8], d.m[10]), radius: shape.radius, half: shape.half, height: shape.height, length: d.length, level: d.level, kind: d.kind, frame: d.frame, ground: own.ground ?? 0}];
+                    }),
+                    colliders: () => (world ? sceneColliders(world, townWorld) : null),
+                    state: (id) => { const e = entryById.get(id); if (!e) return null; const own = (e as Entry & {drawn?: {y?: number; ground?: number; level?: string}}).drawn; const r = (v: number | undefined | null) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : null); return {...ownOf(e), level: own?.level ?? null, y: r(own?.y), ground: r(own?.ground), gait: Boolean(e.seatGait), seat: e.seat ? {x: r(e.seat.x), y: r(e.seat.y), z: r(e.seat.z), gap: r(e.seat.gap), on: e.seat.on, fell: e.seat.fell} : null}; },
+                    seat: (id) => { const e = entryById.get(id); const d = e ? drawnOf(e) : null; return d ? probe.measure(d) : null; },
+                    seatBegin: () => { probe.begin(); },
+                    seatEnd: () => probe.end(),
+                    frame: () => seat.frames
+                });
+                censusTick = (now: number) => census.tick(now);
+                Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {
+                    census: census,
+                    censusScan: (cx: number, cz: number, half = 30, step = 0.5) => {
+                        const set = world ? sceneColliders(world, townWorld) : null;
+                        return set ? scanSolids(scene, set, (x, z) => standGround(x, z), cx, cz, half, step) : null;
+                    }
+                });
+            });
         });
     }
     // ARK-CONTACT (the owner's beetle over a daisy; the leaves left over: shrubs, reeds, trees): the highest drawn plant
@@ -12541,6 +12572,7 @@ const fastestOf = (slug: string): number => {
         }
         post.render();
         teleports?.endFrame();
+        censusTick?.(startedAt);
         drawnOnce = true;
         perf.lap("render");
         placeLabels();
