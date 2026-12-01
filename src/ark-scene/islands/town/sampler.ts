@@ -15,6 +15,7 @@
  * Pure in the plan and the open enclosures: the same for every viewer.
  */
 
+import {domeBoardwalkTop} from "@/ark-scene/islands/town/dome-boardwalk";
 import {DOME, domePerches} from "@/ark-scene/islands/town/dome";
 import type {ArkZone} from "@/ark-scene/types";
 import type {ArkWorldSampler, AttachPoint, AttachTag} from "@/ark-scene/world-sampler";
@@ -449,6 +450,8 @@ export function townWorldSampler(open: readonly string[], origin: {x: number; z:
         // (L5: the walk grid's clearance and its paths exact against the town's own colliders, `colliders.ts`.)
         ...(colliders ? {colliders} : {}),
         heightAt: (x, z) => townHeight(x - ox, z - oz),
+        // (ZOO-FIX: the dome's boardwalk deck, walked by a steered animal.)
+        walkTop: (x, z) => domeBoardwalkTop(x - ox, z - oz),
         // (ARK-CANOPY, the owner's black rat climbing beside its street tree: the trunk a climb goes up is the drawn one,
         // its asset's own bark fitted with its lean and taper, where the town places that asset; not a 0.22 m stand-in.)
         treeTrunk: (host) => {

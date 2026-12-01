@@ -27,8 +27,9 @@ import {BUSH_GAP} from "@/ark-scene/collide/colliders";
 import {dressPaddock, type Plot} from "@/ark-scene/islands/town/render/zoo-habitat";
 import {hall} from "@/ark-scene/islands/town/render/zoo-houses";
 import {isPenguinPool, penguinPool, plotGround} from "@/ark-scene/islands/town/penguin-pool";
+import {domeBoardwalkSolids} from "@/ark-scene/islands/town/dome-boardwalk";
 
-export type SolidKind = "rock" | "log" | "stump" | "post" | "trunk" | "mound" | "pond" | "hay" | "trough" | "shelter" | "bush" | "bramble" | "bed" | "garden_room";
+export type SolidKind = "rock" | "log" | "stump" | "post" | "trunk" | "mound" | "pond" | "hay" | "trough" | "shelter" | "bush" | "bramble" | "bed" | "garden_room" | "deck" | "rail";
 
 type Span = {id: string; kind: SolidKind; base: number; top: number; gap: number};
 export type TownSolid =
@@ -205,6 +206,9 @@ export function townSolids(open: readonly string[], plan: TownPlan = townPlan())
         const b = bed.box;
         out.push({id: `allotment-bed:${k}`, kind: "bed", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: bed.base - 0.1, top: bed.top + (bed.crop === "dug" ? 0 : 0.35), gap: BUSH_GAP});
     });
+    // ZOO-FIX: the free-flight dome's boardwalk, its deck, balustrade and posts (the owner, 2026-12-01: "birds are walking
+    // through it"; `dome-boardwalk.ts`). Drawn with the town's scenery whatever is open, so solid whatever is open.
+    if (plan === townPlan()) out.push(...domeBoardwalkSolids());
     homeSiteFootprints(townHouseholds(plan), plan).forEach((b, k) => {
         const g = townHeight(b.x, b.z);
         out.push({id: `garden-room:${k}`, kind: "garden_room", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: g - 0.3, top: g + 2.6, gap: 0});

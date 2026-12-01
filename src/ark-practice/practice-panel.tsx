@@ -163,6 +163,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     waterSurface: world.sampler.waterSurfaceSmooth ? (x: number, z: number) => world.sampler.waterSurfaceSmooth!(x, z) : world.sampler.waterSurface ? (x: number, z: number) => world.sampler.waterSurface!(x, z) : null,
                     // (Lane CLIMB: a clinger walks over the town's drawn roofs.)
                     climbTop: (world.sampler as {climbTop?: (x: number, z: number) => number | null}).climbTop ?? null,
+                    // (ZOO-FIX: the dome's boardwalk: up its ramp and along its deck.)
+                    walkTop: world.sampler.walkTop ? (x: number, z: number) => world.sampler.walkTop!(x, z) : null,
                     // (A bug up in a tree walks its leaves, branches and bark: the drawn trees' own places, `canopy-walk.ts`.)
                     canopy: (x: number, z: number, r: number) => canopyPointsOf(world.sampler, x, z, r),
                     rideHost: ride?.host ?? null,

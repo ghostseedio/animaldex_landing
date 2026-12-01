@@ -17,9 +17,10 @@
 import {hashText, polylineAt, polylineLength, type Poly} from "@/ark-scene/islands/town/geom";
 import {alongZ, SURF, tagged} from "@/ark-scene/islands/town/render/surface-tags";
 import {safariWaterLevel, townHeight} from "@/ark-scene/islands/town/ground";
-import {Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {Geo, SAWN_SURFACE, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {NET_FINE, strut} from "@/ark-scene/islands/town/render/zoo-barriers";
-import {DOME, DOME_BOARDWALK, DOME_BOARDWALK_HEIGHT, DOME_LAGOON, DOME_LOBBY, DOME_PATH_WIDTH, DOME_PATHS, domeShell, lagoonNorm} from "@/ark-scene/islands/town/dome";
+import {DOME, DOME_LAGOON, DOME_LOBBY, DOME_PATH_WIDTH, DOME_PATHS, domeShell, lagoonNorm} from "@/ark-scene/islands/town/dome";
+import {BOARDWALK, boardwalkUnderside, domeBoardwalkLamps, domeBoardwalkStations} from "@/ark-scene/islands/town/dome-boardwalk";
 import {ellipse} from "@/ark-scene/islands/town/geom";
 
 type RGB = [number, number, number];
@@ -182,7 +183,7 @@ export function domeScenery(chunkAt: Chunks, fresh: Geo, lamps: Array<{x: number
         }
     }
     for (const line of DOME_PATHS) pave(chunkAt, line, DOME_PATH_WIDTH);
-    boardwalk(chunkAt, DOME_BOARDWALK, DOME_BOARDWALK_HEIGHT);
+    boardwalk(chunkAt);
     const level = safariWaterLevel(DOME_LAGOON);
     const poly = ellipse(DOME_LAGOON.x, DOME_LAGOON.z, DOME_LAGOON.rx * 1.02, DOME_LAGOON.rz * 1.02, 36, DOME_LAGOON.rot);
     for (let i = 0; i < poly.length; i++) {
@@ -191,7 +192,9 @@ export function domeScenery(chunkAt: Chunks, fresh: Geo, lamps: Array<{x: number
         fresh.tri([DOME_LAGOON.x, level, DOME_LAGOON.z], [q.x, level, q.z], [p.x, level, p.z], tone("#000000"));
     }
     // Path lamps (the town's own: their glow and their light on the ground at night), and one each side of the outer door.
-    for (const [line, every] of [[DOME_PATHS[0], 11], [DOME_BOARDWALK, 13]] as Array<[Poly, number]>) {
+    // (The boardwalk's on its deck by the balustrade, `dome-boardwalk.ts`: they stood in the lagoon beside it.)
+    for (const lamp of domeBoardwalkLamps()) lamps.push(lamp);
+    for (const [line, every] of [[DOME_PATHS[0], 11]] as Array<[Poly, number]>) {
         const length = polylineLength(line);
         for (let a = 5; a < length - 2; a += every) {
             const {point, dir} = polylineAt(line, a);
@@ -255,35 +258,85 @@ function pave(chunkAt: Chunks, line: Poly, width: number) {
     }
 }
 
-/** The raised boardwalk (as the safari's): posts every 2.4 m, a deck `rise` over the ground, rails, a ramp at each end. */
-function boardwalk(chunkAt: Chunks, line: Poly, rise: number) {
-    const length = polylineLength(line);
-    const n = Math.max(2, Math.round(length / 2.4));
-    const top = H(line[0].x, line[0].z) + rise;
-    let prev: {l: V3; r: V3; x: number; z: number} | null = null;
-    for (let i = 0; i <= n; i++) {
-        const {point, dir} = polylineAt(line, (i / n) * length);
-        const sx = -dir.z * (DOME_PATH_WIDTH / 2 - 0.1);
-        const sz = dir.x * (DOME_PATH_WIDTH / 2 - 0.1);
-        const c = chunkAt(point.x, point.z);
-        const y = i === 0 || i === n ? H(point.x, point.z) + 0.18 : top;
-        for (const s of [-1, 1]) {
-            const px = point.x + sx * s;
-            const pz = point.z + sz * s;
-            strut(c.solid, [px, H(px, pz) - 0.5, pz], [px, y + 1.05, pz], 0.14, TIMBER_DARK);
-        }
-        const l: V3 = [point.x - sx, y, point.z - sz];
-        const r: V3 = [point.x + sx, y, point.z + sz];
-        if (prev) {
-            // (The deck between this bay and the last, drawn both ways up: a ramp slopes with its ends.)
-            c.solid.quad(prev.l, prev.r, r, l, DECKING);
-            c.solid.quad(l, r, prev.r, prev.l, DECKING);
-            for (const [a, b] of [[prev.l, l], [prev.r, r]] as const) {
-                strut(c.solid, [a[0], a[1] - 0.07, a[2]], [b[0], b[1] - 0.07, b[2]], 0.14, TIMBER_DARK);
-                strut(c.solid, [a[0], a[1] + 1.0, a[2]], [b[0], b[1] + 1.0, b[2]], 0.09, TIMBER);
-                strut(c.solid, [a[0], a[1] + 0.5, a[2]], [b[0], b[1] + 0.5, b[2]], 0.06, TIMBER);
+/**
+ * The raised boardwalk (ZOO-FIX, the owner 2026-12-01: "the bridge in the aviary has no collission nor texture /
+ * detail"; `dome-boardwalk.ts`): a timber bent every bay (two posts down into the bed, a bearer across), three joists
+ * along each bay, sawn deck boards across them with a gap between, a fascia board along each side, a post-and-rail
+ * balustrade (a handrail, a mid rail, a toe board, square balusters), cross braces between the posts under the flat
+ * bays, all in sawn timber (`kit.ts` woodTag: the grain along each member). It was one flat deck quad and thin rails.
+ */
+function boardwalk(chunkAt: Chunks) {
+    const B = BOARDWALK;
+    const st = domeBoardwalkStations();
+    const half = B.width / 2;
+    const side = half - B.inset;
+    const across = (s: {x: number; z: number; dx: number; dz: number}, k: number, y: number): V3 => [s.x - s.dz * k, y, s.z + s.dx * k];
+    for (let i = 0; i < st.length; i++) {
+        const s = st[i];
+        const c = chunkAt(s.x, s.z);
+        c.solid.as(SAWN_SURFACE, () => {
+            // The bent: two posts from under the bed to the handrail, a bearer across under the joists.
+            const under = boardwalkUnderside(s.top);
+            for (const k of [-1, 1]) {
+                const foot = across(s, side * k, 0);
+                foot[1] = H(foot[0], foot[2]) - 0.5;
+                const head = across(s, side * k, s.top + B.rail + 0.06);
+                strut(c.solid, foot, head, B.post, TIMBER_DARK);
+                // (A rounded cap on the post's head.)
+                strut(c.solid, [head[0], head[1], head[2]], [head[0], head[1] + 0.05, head[2]], B.post + 0.03, TIMBER);
             }
-        }
-        prev = {l, r, x: point.x, z: point.z};
+            if (s.top - H(s.x, s.z) > 0.35) strut(c.solid, across(s, -half, under + B.bearer / 2), across(s, half, under + B.bearer / 2), B.bearer, TIMBER_DARK);
+        });
+        if (i === 0) continue;
+        const p = st[i - 1];
+        const span = Math.hypot(s.x - p.x, s.z - p.z);
+        c.solid.as(SAWN_SURFACE, () => {
+            // The joists, then the boards across them (each its own tone, a hand's gap between), in level steps up a ramp.
+            for (const k of [-side, 0, side]) strut(c.solid, across(p, k, p.top - B.thick - B.joist / 2), across(s, k, s.top - B.thick - B.joist / 2), 0.07, TIMBER_DARK);
+            const boards = Math.max(1, Math.round(span / (B.board + B.gap)));
+            const pitch = span / boards;
+            const turn = Math.atan2(s.x - p.x, s.z - p.z);
+            for (let b = 0; b < boards; b++) {
+                const u = (b + 0.5) / boards;
+                const top = p.top + (s.top - p.top) * u;
+                const x = p.x + (s.x - p.x) * u;
+                const z = p.z + (s.z - p.z) * u;
+                const k = hashText(`dome-board:${i}:${b}`);
+                const colour = shade(DECKING, 0.9 + (k % 13) / 60);
+                c.solid.box({x, y: top - B.thick, z, rot: -turn}, ((k >> 4) % 5) * 0.004 - 0.008, 0, 0, B.width + 0.04, B.thick, pitch - B.gap, colour);
+            }
+            for (const k of [-1, 1]) {
+                // The fascia board over the joists' ends, the toe board, the mid rail and the handrail.
+                const a = (dy: number, out = half + 0.02) => across(p, out * k, p.top + dy);
+                const b = (dy: number, out = half + 0.02) => across(s, out * k, s.top + dy);
+                strut(c.solid, a(-B.thick - B.joist / 2), b(-B.thick - B.joist / 2), B.joist + 0.04, TIMBER);
+                strut(c.solid, a(0.07, side), b(0.07, side), 0.12, TIMBER_DARK);
+                strut(c.solid, a(B.mid, side), b(B.mid, side), 0.07, TIMBER);
+                strut(c.solid, a(B.rail, side), b(B.rail, side), 0.1, TIMBER);
+                // Square balusters between the toe board and the handrail.
+                const n = Math.max(2, Math.round(span / 0.48));
+                for (let j = 1; j < n; j++) {
+                    const u = j / n;
+                    const lo = a(0.13, side).map((v, q) => v + (b(0.13, side)[q] - v) * u) as V3;
+                    const hi = a(B.rail - 0.05, side).map((v, q) => v + (b(B.rail - 0.05, side)[q] - v) * u) as V3;
+                    strut(c.solid, lo, hi, 0.04, TIMBER);
+                }
+            }
+            // Cross braces between the posts under a flat bay (over the water and the banks).
+            const low = Math.min(H(p.x, p.z), H(s.x, s.z));
+            if (p.top === s.top && s.top - low > 0.9) {
+                for (const k of [-1, 1]) {
+                    const top = s.top - B.thick - B.joist - 0.1;
+                    const bottom = Math.max(low + 0.15, top - 1.2);
+                    strut(c.solid, across(p, side * k, bottom), across(s, side * k, top), 0.07, TIMBER_DARK);
+                    strut(c.solid, across(p, side * k, top), across(s, side * k, bottom), 0.07, TIMBER_DARK);
+                }
+            }
+        });
+    }
+    // The threshold board at each foot, flush with the path.
+    for (const s of [st[0], st[st.length - 1]]) {
+        const c = chunkAt(s.x, s.z);
+        c.solid.as(SAWN_SURFACE, () => c.solid.box({x: s.x, y: H(s.x, s.z) - 0.05, z: s.z, rot: -Math.atan2(s.dx, s.dz)}, 0, 0, 0, B.width + 0.3, s.top - H(s.x, s.z) + 0.05, 0.3, TIMBER_DARK));
     }
 }

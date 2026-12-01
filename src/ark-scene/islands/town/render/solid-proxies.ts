@@ -154,7 +154,8 @@ function cylinder(b: Builder, ax: number, ay: number, az: number, bx: number, by
  * kept (`render/index.ts`): the seat pass reads it as drawn, and a prism over it would only be coarser. Never a rock
  * (drawn as instances the pass reads), a pond (water), or one a small body goes into (`gap`).
  */
-const SOLID_IDS = ["town:deadwood:", "town:bed:", "town:garden-room:"];
+// (ZOO-FIX: and the dome's boardwalk, drawn in the town's chunks: `dome-boardwalk.ts`.)
+const SOLID_IDS = ["town:deadwood:", "town:bed:", "town:garden-room:", "town:dome-boardwalk:"];
 const HALL = new RegExp(`^town:zoo:(${Array.from(ZOO_HOUSE_TYPES).join("|")})-`);
 /** The enclosure a zoo collider is of (`town:zoo:<id>/…` or `town:zoo:<id>:…`). */
 const ENCLOSURE = /^town:zoo:([^/:]+)/;

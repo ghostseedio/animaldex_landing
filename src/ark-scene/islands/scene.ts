@@ -263,6 +263,8 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     const {townColliderSet} = await import("@/ark-scene/islands/town/colliders");
     const {townZooBeds} = await import("@/ark-scene/islands/town/zoo-beds");
     const {buildSolidProxies} = await import("@/ark-scene/islands/town/render/solid-proxies");
+    // ZOO-FIX: the dome's boardwalk deck, stood on (`dome-boardwalk.ts`).
+    const {domeBoardwalkFloor} = await import("@/ark-scene/islands/town/dome-boardwalk");
     const {primeTownDrawnGrid, setTownWalkSurfaces, townDrawnGround, townDrawnHeight, townStillWater, townWalkSurfaces, townWaterLevel, townWaterSurface} = await import("@/ark-scene/islands/town/drawn-ground");
     const {setIslandWater} = await import("@/ark-scene/water-level");
     const {homeSites, tankPose, tankBody} = await import("@/ark-scene/islands/town/tanks");
@@ -314,7 +316,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     let houseFloors = new Float32Array(0);
     let petFloors = new Float32Array(0);
     const walkSurfacesNow = () => {
-        const sources: Float32Array[] = [houseFloors, petFloors];
+        const sources: Float32Array[] = [houseFloors, petFloors, domeBoardwalkFloor()];
         town.root.traverse((o) => {
             const mesh = o as Mesh;
             if (mesh.isMesh && (mesh.name === "decal" || mesh.name === "zoo:decal" || mesh.name === "zoo:cover" /* p3 (zoofix) */)) sources.push(mesh.geometry.getAttribute("position").array as Float32Array);
