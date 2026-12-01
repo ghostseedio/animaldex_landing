@@ -272,7 +272,7 @@ for (const name of wanted ? wanted.split(",").filter((n) => n !== "none") : ["du
         headYawRange: Object.fromEntries(Object.entries(headYaw).map(([k, [a, b]]) => [k, [a, b]])),
         rigged: stats.rigged,
         rigsLoaded: stats.rigsLoaded,
-        errors: errors.filter((e) => !/Failed to load resource/.test(e)).slice(0, 5)
+        errors: errors.filter((e) => !/Failed to load resource/.test(e)).slice(0, Number(process.env.ARK_ERRS ?? 5))
     };
     summary.push(row);
     log(name, JSON.stringify(row).slice(0, 600));

@@ -47,6 +47,9 @@ const GROUND: SpeciesLayer = {layer: "ground", mode: "", reason: "", burrow: fal
 
 /** A species' layer: the table's row, else the ground. */
 export function speciesLayer(slug: string): SpeciesLayer {
+    // (Development: a recording's test placement out on the ground, `?open=1` in the rig scenes: PETS-RIG stage 11.)
+    const open = (globalThis as {__arkOpenGround?: Set<string>}).__arkOpenGround;
+    if (open && open.has(slug)) return GROUND;
     let found = known.get(slug);
     if (!found) {
         const row = ROWS[slug];

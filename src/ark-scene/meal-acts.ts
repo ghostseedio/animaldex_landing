@@ -248,7 +248,9 @@ function swallowPose(s: MealScript, v: number): ActPose {
     const S = s.plan.feedSeconds;
     const snake = s.c.kind === "slither";
     const at = (state: string, pitch: number): ActPose => ({x: s.feed.x, z: s.feed.z, base: s.c.predatorSwims ? s.c.predator.base : s.c.ground(s.feed.x, s.feed.z), yaw: s.feed.yaw, pitch, roll: 0, scale: 1, dim: 0, hidden: false, state, speed: 0});
-    if (snake) return at("eat", 0.03 + 0.015 * Math.sin(v * 1.7));
+    // (PETS-RIG stage 11: and how far through, with the catch's girth over the snake's own (its body as drawn lying is its
+    // model's height; the catch's trunk about 0.8 of its standing height), for the bulge down its body: `l2-drivers.ts`.)
+    if (snake) return {...at("eat", 0.03 + 0.015 * Math.sin(v * 1.7)), swallow: {u: Math.min(Math.max(v / Math.max(S, 0.1), 0), 1), girth: Math.min((0.8 * s.c.prey.height) / Math.max(s.c.predator.height, 1e-3), 2.2)}};
     const u = v / S;
     if (u < 0.2) return at("eat", 0.14 * smooth(u / 0.08));
     if (u < 0.85) {
