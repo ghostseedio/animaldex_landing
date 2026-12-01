@@ -1,0 +1,42 @@
+/**
+ * PETS-RIG lean stage 12 (the owner, 2026-12-01: "capybara's do not sleep standing up"; "same for kangaroos - they sleep
+ * lying down"): a v3 rig whose lying set the app repo's `pets/lying.py` re-made (code "lying…") lies in its own clips
+ * when its species is allowed (`OWN_LYING_V3`); every other four-legged v3 rig keeps its lying clips held.
+ */
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import {OWN_LYING_V3, QUADRUPED_LYING_HELD, lyingV3Rig, ownLyingRig, rigClip, type RigManifest} from "@/ark-scene/rig-clips";
+import {sleepStyle, sleepsOnFeet} from "@/ark-scene/sleep";
+
+const clip = {frames: 8, seconds: 3.1, loop: true, pass: true};
+function manifest(slug: string, code: string): RigManifest {
+    const clips: Record<string, unknown> = {idle: clip, walk: clip};
+    for (const name of Array.from(QUADRUPED_LYING_HELD)) clips[name] = clip;
+    return {version: 6, flight: false, species: {[slug]: {state: "passed", plan: "quadruped", code, clips}}} as unknown as RigManifest;
+}
+
+test("a re-made lying v3 rig of an allowed species plays its own lying clips", () => {
+    assert.ok(OWN_LYING_V3.has("capybara"));
+    assert.ok(lyingV3Rig("lying1+v6", "capybara"));
+    assert.ok(ownLyingRig("lying1+v6", "capybara"));
+    for (const name of ["lie_down", "lie", "sleep", "get_up", "get_up_fast"]) assert.ok(rigClip(manifest("capybara", "lying1+v6"), "capybara", name), name);
+});
+
+test("the live v3 rig, or another species with the same code, stays held", () => {
+    for (const name of Array.from(QUADRUPED_LYING_HELD)) {
+        assert.equal(rigClip(manifest("capybara", "v6"), "capybara", name), null, `live capybara ${name}`);
+        assert.equal(rigClip(manifest("addax", "lying1+v6"), "addax", name), null, `addax ${name}`);
+    }
+    assert.ok(!lyingV3Rig("baked1", "capybara"));
+    assert.ok(!lyingV3Rig(undefined, "capybara"));
+});
+
+test("a capybara sleeps on its belly, huddled with its group, and lies when its clip is in", () => {
+    const style = sleepStyle("capybara");
+    assert.equal(style.posture, "sternal");
+    assert.equal(style.social, "huddle");
+    const base = {slept: true, rigged: true, water: false, lying: true, flat: false, legsUnder: true};
+    assert.equal(sleepsOnFeet({...base, sleepClipped: true, clipShare: 1}), false);
+    assert.equal(sleepsOnFeet({...base, sleepClipped: false, clipShare: 0}), true);
+});

@@ -218,9 +218,20 @@ export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "
     "domestic-horse",
     // PETS-RIG (lean stage 5): the baked rabbits (a loaf: sternal, the legs tucked; the sit-up is their `sitting` set)
     "domestic-rabbit", "eastern-cottontail", "european-rabbit"]);
-/** Whether a species' rig lies down in clips of its own (above): a baked rig of one of those species. */
+/**
+ * PETS-RIG lean stage 12 (the owner, 2026-12-01: "capybara's do not sleep standing up - we need sleeping positions for
+ * it"; "same for kangaroos - they sleep lying down"): live v3 rigs whose lying set was made again (app repo
+ * `scripts/talking-models/rig/pets/lying.py`, code "lying…"): the belly re-weighted onto the body, the legs folded above
+ * the ground at every frame (checked numerically), every other live clip carried. Only these species, only on such a rig.
+ */
+export const OWN_LYING_V3: ReadonlySet<string> = new Set(["capybara"]);
+/** A v3 rig whose lying set `lying.py` re-made (its code), of a species allowed above. */
+export function lyingV3Rig(code: unknown, slug: string): boolean {
+    return typeof code === "string" && code.startsWith("lying") && OWN_LYING_V3.has(slug);
+}
+/** Whether a species' rig lies down in clips of its own (above): a baked rig of one of those species, or a re-made v3 lying rig. */
 export function ownLyingRig(code: unknown, slug: string): boolean {
-    return bakedGaitRig(code) && OWN_LYING_SPECIES.has(slug);
+    return (bakedGaitRig(code) && OWN_LYING_SPECIES.has(slug)) || lyingV3Rig(code, slug);
 }
 
 /** Whether a rig set and a species' entry both approve flight (contract 3.1, rule 4). */
