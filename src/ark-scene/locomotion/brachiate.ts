@@ -99,6 +99,15 @@ export function travelKind<K extends {mode: string}>(kind: K, slug: string): K |
     return kind.mode === "brachiate" && !handsReady.has(slug) ? null : kind;
 }
 
+/**
+ * Where through a baked brachiation clip (0 → 1) the route's swing is (PRIMATES, 2026-12-01): the clip is one stride of
+ * two holds, the left hand's (+1) first half then the right's, each half a pendulum period (`pets/gibbon.py`), so the
+ * hand the route hangs it from and the clip's holding arm are the same one.
+ */
+export function brachiateSync(lead: 1 | -1, u: number): number {
+    return Math.min((lead === 1 ? 0 : 0.5) + 0.5 * clamp(u, 0, 1), 0.999);
+}
+
 /** The hand's length (wrist to fingertips at rest, mesh units). */
 function handLength(leg: LocoLeg): number {
     return Math.hypot(leg.contact[0] - leg.ankle[0], leg.contact[1] - leg.ankle[1], leg.contact[2] - leg.ankle[2]);
