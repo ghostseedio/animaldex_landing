@@ -47,7 +47,7 @@ export type TeleportSeen = {
     selected?: string | null;
 };
 
-export type TeleportIncident = {at: number; id: string; slug: string; distance: number; speed: number; limit: number; cause: TeleportCause};
+export type TeleportIncident = {at: number; id: string; slug: string; distance: number; speed: number; limit: number; cause: TeleportCause; dy?: number; level?: string; was?: string; aloft?: boolean; pushed?: number};
 
 type Track = {x: number; y: number; z: number; seenAt: number; onScreen: boolean; act: unknown; recipe: unknown; steered: boolean; visitor: boolean; held: boolean; aloft: boolean; trip: unknown; warm: boolean; level?: string; pushed?: number; history: Float64Array; head: number; filled: number};
 
@@ -169,7 +169,7 @@ export class TeleportWatch {
     private incident(s: TeleportSeen, t: Track, distance: number, dt: number, limit: number) {
         const cause = this.causeOf(s, t);
         this.counts[cause]++;
-        this.recent.push({at: Math.round((this.nowS - this.startedAt) * 10) / 10, id: s.id, slug: s.slug, distance: Math.round(distance * 100) / 100, speed: Math.round((distance / dt) * 10) / 10, limit: Math.round(limit * 100) / 100, cause});
+        this.recent.push({at: Math.round((this.nowS - this.startedAt) * 10) / 10, id: s.id, slug: s.slug, distance: Math.round(distance * 100) / 100, speed: Math.round((distance / dt) * 10) / 10, limit: Math.round(limit * 100) / 100, cause, dy: Math.round((s.y - t.y) * 100) / 100, level: s.level, was: t.level, aloft: s.aloft, pushed: s.pushed});
         if (this.recent.length > 60) this.recent.shift();
     }
 

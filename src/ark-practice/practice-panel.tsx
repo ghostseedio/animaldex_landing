@@ -154,7 +154,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     terrain,
                     now: performance.now(),
                     log: (line) => console.info(line),
-                    hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined
+                    hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined,
+                    colliders: world.sampler.colliders ?? null
                 });
             } catch (error) {
                 // (The real reason, in the console and for the development probe: the toast's words were a guess.)

@@ -244,3 +244,25 @@ test("practice in the air: a bird drawn on a perch or in flight starts there; a 
     assert.equal(practiceRefusal("hooded-vulture"), null, "flyers can be steered");
     assert.equal(flightWord("bank_l", "Soaring"), "Soaring", "a bank keeps the word");
 });
+
+test("practice room: a steered animal stops at a drawn rock and slides along a pool's wall, never through (owner 2026-12-01)", async () => {
+    const {ColliderSet} = await import("@/ark-scene/collide/colliders");
+    // A boulder 3 m ahead of the fox (a circle, 1 m round) and a pool's wall across its way further on, at an angle.
+    const rock = {kind: "rock" as const, id: "rock:test", y0: -1, y1: 1.2, cx: -10, cz: -27, reach: 1, gap: 0, shape: "circle" as const, r: 1};
+    const wall = {kind: "pond" as const, id: "pond:test", y0: -1, y1: 0.8, cx: -6, cz: -20, reach: 6, gap: 0, shape: "segment" as const, ax: -12, az: -22, bx: 0, bz: -18, r: 0.15};
+    const colliders = new ColliderSet([rock, wall], "test");
+    const r = new PracticeRoom({animal: FOX, start: {x: -10, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0, colliders});
+    const straight = run(r, {...NO_INPUT, dirZ: 1, amount: 1}, 4, 0);
+    assert.ok(Math.hypot(straight.frame.x - rock.cx, straight.frame.z - rock.cz) >= rock.r, "not inside the rock");
+    assert.ok(straight.frame.z < -27, "held on the near side of the rock (slid round it at most)");
+    // Round the rock (step sideways), then on to the wall: it ends on the near side of the wall, having moved along it.
+    const aside = run(r, {...NO_INPUT, dirX: 1, amount: 1}, 1.5, straight.t);
+    const on = run(r, {...NO_INPUT, dirZ: 1, amount: 1}, 6, aside.t);
+    const side = (x: number, z: number) => Math.sign((wall.bx - wall.ax) * (z - wall.az) - (wall.bz - wall.az) * (x - wall.ax));
+    assert.equal(side(on.frame.x, on.frame.z), side(-10, -30), "still on its own side of the wall");
+    assert.ok(colliders.blocked(on.frame.x, on.frame.z, 0.05) === false, "not inside the wall");
+    // Without the colliders (as before): straight through.
+    const loose = new PracticeRoom({animal: FOX, start: {x: -10, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0});
+    const free = run(loose, {...NO_INPUT, dirZ: 1, amount: 1}, 4, 0).frame;
+    assert.ok(Math.hypot(free.x - rock.cx, free.z - rock.cz) < rock.r || free.z > straight.frame.z + 0.5, "the old way went into or past the rock");
+});

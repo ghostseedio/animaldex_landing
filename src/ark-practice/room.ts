@@ -21,6 +21,8 @@ import type {AnimalFacts} from "@/ark-control/rules";
 import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
+import type {ColliderSet} from "@/ark-scene/collide/colliders";
+import {bodyRadius} from "@/ark-scene/collide/bodies";
 
 export type PracticeAnimal = {id: string; slug: string; zone: ArkZone; area: ArkArea | null};
 
@@ -104,6 +106,12 @@ export type PracticeOptions = {
     log?: (line: string) => void;
     /** Its rig has this clip (the buttons keep only behaviours it can play); absent: all of its kind's. */
     hasClip?: (name: string) => boolean;
+    /**
+     * The world's solid things as drawn (`collide/colliders.ts`: rocks, logs, trunks, walls, pools, fences, buildings), the
+     * ones the scene's own walkers keep out of. The owner, 2026-12-01, steering the binturong: "i'm able to go into a rock
+     * and its water bathing area walls". The core's cells know the ground, the water and the pens, not these.
+     */
+    colliders?: ColliderSet | null;
 };
 
 /**
@@ -188,6 +196,7 @@ export class PracticeRoom {
         const ctx = this.ctx();
         const step = Math.min(dt, 0.1);
         let next = stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
+        next = this.solid(this.mover, next);
         // The wire's check, ten times a second: a refused pose goes back to the last accepted one (a CORRECTION).
         if (now - this.lastCheck >= POSE_PERIOD_MS) {
             this.lastCheck = now;
@@ -225,6 +234,27 @@ export class PracticeRoom {
             flight: this.word,
             clip: next.clip
         };
+    }
+
+    /**
+     * On the ground or wading: never into a solid thing. The body swept along the step stops where it would touch, and
+     * slides along it (the step's part along each axis that is clear), as the scene's walkers do. In the air or climbing
+     * (a trunk, a wall, a leaf): the core's own. Starting inside one (drawn there before steering): it may walk out.
+     */
+    private solid(from: MoverState, next: MoverState): MoverState {
+        const set = this.o.colliders;
+        if (!set || (next.mode !== "ground" && next.mode !== "wade") || (next.x === from.x && next.z === from.z)) return next;
+        const r = Math.max(0.02, Math.min(bodyRadius(this.o.animal.slug, this.a.D), 1.5));
+        if (set.blocked(from.x, from.z, r * 0.9)) return set.blocked(next.x, next.z, r * 0.9) && set.clearance(next.x, next.z, r, r + 2) < set.clearance(from.x, from.z, r, r + 2) ? {...next, x: from.x, z: from.z, speed: 0, blocked: "terrain"} : next;
+        if (set.sweep(from.x, from.z, next.x, next.z, r) >= 1) return next;
+        // Slide: the larger clear part of the step along x or z.
+        const alongX = set.sweep(from.x, from.z, next.x, from.z, r) >= 1 ? Math.abs(next.x - from.x) : 0;
+        const alongZ = set.sweep(from.x, from.z, from.x, next.z, r) >= 1 ? Math.abs(next.z - from.z) : 0;
+        const moved = Math.hypot(next.x - from.x, next.z - from.z);
+        if (alongX === 0 && alongZ === 0) return {...next, x: from.x, z: from.z, speed: 0, blocked: "terrain"};
+        const slide = alongX >= alongZ ? {x: next.x, z: from.z} : {x: from.x, z: next.z};
+        const kept = Math.max(alongX, alongZ) / Math.max(moved, 1e-6);
+        return {...next, ...slide, y: next.mode === "ground" ? this.terrain.height(slide.x, slide.z) + (next.y - this.terrain.height(next.x, next.z)) : next.y, speed: next.speed * kept};
     }
 
     /** The behaviour playing now: it ends on its own, or when the player steers. */
