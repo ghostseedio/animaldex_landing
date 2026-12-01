@@ -121,6 +121,11 @@ export type PracticeOptions = {
     /** Where the scene draws it; `y` its height there (a perched or flying bird starts from it). */
     start: {x: number; z: number; yaw: number; y?: number};
     terrain: Terrain;
+    /**
+     * The water's own level at a point (the sampler's `waterSurface`): a swimmer floats on it, not on its metre cell's
+     * (the owner, 2026-12-01: a duck swimming up the river swam a little, stepped up, swam a little, stepped up).
+     */
+    waterSurface?: ((x: number, z: number) => number) | null;
     /** ms; the room's clock. */
     now: number;
     log?: (line: string) => void;
@@ -229,7 +234,8 @@ export class PracticeRoom {
         this.cling = this.clinger && !this.ride && o.colliders && drawnY !== undefined && !aloft ? clingAt({colliders: o.colliders, ground: (x, z) => o.terrain.height(x, z), topAt: o.climbTop ?? null}, o.start.x, drawnY, o.start.z, r, o.start.yaw) : null;
         // (On a leaf, a stem or a wall: holding on where it is, not dropped to the ground under it.)
         const perched = !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
-        const walk = o.colliders ? drawnSolidTerrain(o.terrain, o.colliders) : o.terrain;
+        const solidWalk = o.colliders ? drawnSolidTerrain(o.terrain, o.colliders) : o.terrain;
+        const walk = o.waterSurface ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
         this.terrain = perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : walk;
         const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling) && drawnY !== undefined ? {mode: "climb" as const, y: drawnY} : practiceStart(this.a, cell, ground);
         if (!at) throw new Error("practice: not where this kind can be (a fish out of the water)");
@@ -687,4 +693,19 @@ export class PracticeRoom {
         }
         return active;
     }
+}
+
+/**
+ * The terrain with each wet cell's surface the water's own level at the point asked (a river's slope, not a stair of
+ * metre cells). Everything else as the terrain has it.
+ */
+function smoothWater(terrain: Terrain, level: (x: number, z: number) => number): Terrain {
+    const out = Object.create(terrain) as Terrain;
+    out.cell = (x: number, z: number) => {
+        const cell = terrain.cell(x, z);
+        if (!cell || !(cell.depth > 0)) return cell;
+        const at = level(x, z);
+        return Number.isFinite(at) && at > cell.height ? {...cell, surface: at} : cell;
+    };
+    return out;
 }

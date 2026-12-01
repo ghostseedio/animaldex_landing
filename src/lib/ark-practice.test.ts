@@ -5,7 +5,7 @@ import {join} from "node:path";
 import {flightInput, keysTilt, keysVertical, stickTilt, tiltInput, RUN_TILT, STICK_RADIUS_PX, type FlightHeld} from "@/ark-practice/input";
 import {flightWord, PracticeRoom, practiceRefusal, type PracticeFrame} from "@/ark-practice/room";
 import {CentredTerrain} from "@/ark-practice/terrain";
-import {CELL} from "@/ark-control/terrain";
+import {CELL, WATER_KIND} from "@/ark-control/terrain";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
@@ -315,4 +315,34 @@ test("practice room: a jump clears a fallen log (its arc is checked by its heigh
     };
     assert.ok(go(40).x > -9, "jumped over the log");
     assert.ok(go(null).x < -10, "walking, it stops at the log");
+});
+
+test("practice in the water: a duck swimming up a sloping river rises with it smoothly, not a stair of metre cells (owner 2026-12-01)", () => {
+    // The fixture's pond as a river rising 5 cm a metre toward +x: each metre cell holds its middle's level (the stair).
+    const level = (x: number) => 0.05 * (x + 20);
+    class River extends GridTerrain {
+        override cell(x: number, z: number) {
+            const c = super.cell(x, z);
+            return c && c.depth > 0 && c.water === WATER_KIND.FRESH ? {...c, surface: level(Math.floor(x) + 0.5), depth: 2 + level(Math.floor(x) + 0.5)} : c;
+        }
+    }
+    const swim = (smooth: boolean) => {
+        const r = new PracticeRoom({animal: {id: "t-duck", slug: "mallard", zone: "river_lake", area: null}, start: {x: -25, z: -20, yaw: Math.PI / 2}, terrain: new River(), now: 0, waterSurface: smooth ? (x) => level(x) : null});
+        let t = 0;
+        let worst = 0;
+        let last: number | null = null;
+        let f!: PracticeFrame;
+        for (let i = 0; i < 300; i++) {
+            t += 1000 / 60;
+            f = r.step({...NO_INPUT, dirX: 1, amount: 1}, 1 / 60, t);
+            if ((f.mode === "swim" || f.mode === "paddle") && last !== null) worst = Math.max(worst, f.y - last);
+            last = f.mode === "swim" || f.mode === "paddle" ? f.y : null;
+        }
+        return {worst, f};
+    };
+    const stair = swim(false);
+    const smooth = swim(true);
+    assert.ok(smooth.f.x > -22, `it swam upstream (x ${smooth.f.x.toFixed(2)})`);
+    assert.ok(stair.worst > 0.02, `the cells alone step (${stair.worst.toFixed(3)} m in a frame)`);
+    assert.ok(smooth.worst < 0.01, `on the water's own level it rises smoothly (${smooth.worst.toFixed(3)} m in a frame)`);
 });

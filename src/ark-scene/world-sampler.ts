@@ -28,7 +28,7 @@ import treeAttachFile from "@/ark-scene/tree-attach.json";
 import type {ArkZone} from "@/ark-scene/types";
 import {chunked, once, SlicedBuild, type BuildTask} from "@/ark-scene/behaviour-build";
 import {arkWorld, hashString, heightAt as groundHeight, LAKE, onArkWorld, RIVER, RIVER_UPPER, TERRAIN_HALF} from "@/ark-scene/world";
-import {wildWaterDepth, wildWaterSurface} from "@/ark-scene/islands/wild/map-v2";
+import {wildWaterDepth, wildWaterSurface, wildWaterSurfaceSmooth} from "@/ark-scene/islands/wild/map-v2";
 import {WETLAND} from "@/ark-scene/islands/wild/fields";
 import {colliderDistance, ColliderSet, colliderSetFor} from "@/ark-scene/collide/colliders";
 
@@ -107,6 +107,8 @@ export interface ArkWorldSampler {
      * is what it was.
      */
     waterSurface?(x: number, z: number): number;
+    /** `waterSurface` blended across its lattice where all round is water (a river's slope; the steered swimmer's). */
+    waterSurfaceSmooth?(x: number, z: number): number;
     /**
      * Part C (v2): what a flight keeps above (m): the ground, or a drawn rock's top where one stands (the bigger island's
      * mountain is rock-strewn). Absent: the ground alone, as before.
@@ -618,7 +620,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
             version: `${v2 ? "v2:" : ""}scene:${items.length}:${scenery.length}:${counts}:rocks${rocks.length}${plotKey}:${colliders.version}`,
             // Part C (P4): on v2 the walk grid covers the bigger island's own square (`behaviour-nav.ts` extentOf), and
             // knows its fresh water, which stands above the sea.
-            ...(v2 ? {half: TERRAIN_HALF, centre: {x: 0, z: 0}, waterDepth: wildWaterDepth, waterSurface: wildWaterSurface, flightFloor: (x: number, z: number) => Math.max(lattice.at(x, z), rockTopAt(x, z))} : {}),
+            ...(v2 ? {half: TERRAIN_HALF, centre: {x: 0, z: 0}, waterDepth: wildWaterDepth, waterSurface: wildWaterSurface, waterSurfaceSmooth: wildWaterSurfaceSmooth, flightFloor: (x: number, z: number) => Math.max(lattice.at(x, z), rockTopAt(x, z))} : {}),
             canopyTop: canopy.topAt,
             canopyBase: canopy.baseAt,
             // The ground's height (the same number `surfaceAt` gives), from a lattice of it filled as asked: it is asked every frame.
