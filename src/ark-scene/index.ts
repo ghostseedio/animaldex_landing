@@ -77,7 +77,7 @@ import {
 } from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import {DEATH_SECONDS, ARRIVAL_SECONDS, BIRTH_SECONDS, EXTINCTION_SECONDS, REVIVE_SECONDS, chaseKind, clearBearing, deathPose, emergePose, encounterBodies, mealEncounter, mealStage, preyFleeStyle, setChasePaces, type ActBody, type ActPose, type MealStage} from "@/ark-scene/acts";
-import {animalMaterial, ARK_CLOCK, droopOf} from "@/ark-scene/animal-material";
+import {animalMaterial, ARK_CLOCK, castPosedShadow, droopOf} from "@/ark-scene/animal-material";
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
 import {headLimits} from "@/ark-scene/head-look";
 import {BURIED_SINK, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
@@ -97,7 +97,7 @@ import {IconTokens, type TokenInstance} from "@/ark-scene/icons";
 import {buildMotes} from "@/ark-scene/life";
 import {ArkLighting} from "@/ark-scene/lighting";
 import {SnakeTongues, tongueAt, tongueReach, TONGUE_DRAW_M, type TongueDraw} from "@/ark-scene/snake-tongue";
-import {ContactShadows, FindDots, GroundRings, type FindDot, type Ring, type Shadow} from "@/ark-scene/marks";
+import {ContactShadows, FindDots, footContacts, GroundRings, type FindDot, type Ring, type Shadow} from "@/ark-scene/marks";
 import {ModelLibrary, type SpeciesModel} from "@/ark-scene/models";
 import {skipEmptyDraws} from "@/ark-scene/runtime/empty-draws";
 import {microSpecies, nightLight, surfacePoint, viewFrom, type MicroSpecies, type SurfacePoint} from "@/ark-scene/micro";
@@ -495,6 +495,8 @@ const TIER_SETTINGS: Record<QualityTier, {shadows: number; grass: number; pixelR
     low: {shadows: 0, grass: 0, pixelRatio: 1, fill: 0.3}
 };
 const MAX_GRASS = TIER_SETTINGS.high.grass;
+/** SHADOWS lane: an animal this long or more (m, its footprint) is grounded by its own shadow in the sun's map, no oval (`marks.ts` keepUnder). */
+const SUN_SHADOW_FROM = 0.12;
 /** The low tier's pixel ratio at most, on a touch device whose frames have room for it (`runtime/pace.ts` rule 4). */
 const LOW_SHARP_RATIO = 1.5;
 /** Runtime (live budget): behaviour's resting-at-home test, looked up by name until it is in the release. */
@@ -1571,6 +1573,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         island?.setShadows(settings.shadows > 0);
         island?.setTier(tier);
         shadows.setStrength(look.contactStrength(settings.shadows > 0));
+        shadows.keepUnder = settings.shadows > 0 ? SUN_SHADOW_FROM : Infinity; // SHADOWS lane: no oval where the sun casts the body
         look.setTier(tier, liteOn());
         vegetation?.setGrassCount(settings.grass);
         vegetation?.setFill(settings.fill);
@@ -3974,6 +3977,7 @@ const fastestOf = (slug: string): number => {
         attachVary(source.geometry, capacity);
         mesh.frustumCulled = false;
         mesh.castShadow = TIER_SETTINGS[tier].shadows > 0;
+        castPosedShadow(mesh); // SHADOWS lane: its shadow from its body as posed
         mesh.receiveShadow = true;
         mesh.count = 0;
         scene.add(mesh);
@@ -6991,6 +6995,7 @@ const fastestOf = (slug: string): number => {
         attachVary(rig.geometry, capacity);
         mesh.frustumCulled = false;
         mesh.castShadow = TIER_SETTINGS[tier].shadows > 0;
+        castPosedShadow(mesh); // SHADOWS lane: its shadow from its body as posed
         mesh.receiveShadow = true;
         mesh.count = 0;
         scene.add(mesh);
@@ -7617,6 +7622,20 @@ const fastestOf = (slug: string): number => {
         const used = new Set<InstancedMesh>();
         const tokenList: TokenInstance[] = [];
         const shadowList: Shadow[] = [];
+        // SHADOWS lane (far stand-ins, the owner: "silhouette-shaped, not a disc"): past the sun's map's box (a wide view's
+        // far ground) an animal casts no shadow in the map, so it gets one from its own size the way the sun throws it: its
+        // body across and along the sun's way, and its height laid out away from the sun; faded in where the map fades out.
+        const fall = shadows.keepUnder !== Infinity ? lighting.shadowFall() : null;
+        const standIn = (x: number, y: number, z: number, yaw: number, width: number, length: number, height: number, strength: number) => {
+            if (!fall || shadowList.length >= 900) return;
+            const cover = lighting.shadowCover(x, y, z);
+            if (cover >= 1) return;
+            const along = fall.perHeight * height;
+            const dot = Math.abs(Math.sin(yaw) * fall.x + Math.cos(yaw) * fall.z);
+            const reach = length * dot + width * (1 - dot) + along;
+            const across = length * (1 - dot) + width * dot;
+            shadowList.push({x: x + (fall.x * along) / 2, y, z: z + (fall.z * along) / 2, width: across * 0.8, length: reach * 0.9, yaw: Math.atan2(fall.x, fall.z), strength: strength * (1 - cover), contact: true});
+        };
         const tongueList: TongueDraw[] = [];
         const ringList: Ring[] = [];
         const dotList: FindDot[] = [];
@@ -8543,6 +8562,17 @@ const fastestOf = (slug: string): number => {
                         strength: grow * contact.strength * unburied,
                         ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})
                     });
+                    // SHADOWS lane: where the sun's map draws its body's shadow (no oval then, `marks.ts` keepUnder), a
+                    // close one's contact darkening is where it touches: under each foot standing, under its belly lying.
+                    if (level === "near" && shadows.keepUnder !== Infinity && shadowList.length < 890) {
+                        const c = Math.cos(where.yaw), s = Math.sin(where.yaw);
+                        const y = seatOn !== null ? Math.max(seatOn, contact.y) : contact.y;
+                        const strength = grow * contact.strength * unburied;
+                        const at = (x: number, z: number, width: number, length: number) => shadowList.push({x: where.x + seatX + x * c + z * s, y, z: where.z + seatZ - x * s + z * c, width, length, yaw: where.yaw, strength, contact: true, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
+                        if (lyingOn !== null) at(midX, midZ, width * 0.7, length * 0.8);
+                        else if (!entry.sched?.pose?.moving) for (const f of footContacts(modelBase(animal.model_slug), candidate.modelScale * sizeUp)) at(f.x, f.z, f.size, f.size * 1.15);
+                    }
+                    if (lyingOn === null) standIn(where.x + seatX, seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, where.z + seatZ, where.yaw, width, length, modelHeight, grow * contact.strength * unburied);
                     }
                 }
             }
@@ -8594,7 +8624,10 @@ const fastestOf = (slug: string): number => {
                     index++;
                     if ("resting" in herd.herd) counts.restingFigures++;
                     else counts.herdFigures++;
-                    if (!member.water && shadowList.length < 900) shadowList.push({x: member.x, y: Math.max(member.ground, 0), z: member.z, width: herd.width, length: herd.depth, yaw: member.yaw, strength: 1});
+                    if (!member.water && shadowList.length < 900) {
+                        shadowList.push({x: member.x, y: Math.max(member.ground, 0), z: member.z, width: herd.width, length: herd.depth, yaw: member.yaw, strength: 1});
+                        standIn(member.x, Math.max(member.ground, 0), member.z, member.yaw, herd.width, herd.depth, herd.depth * 0.7, 1);
+                    }
                 } else if (colour) {
                     specks.push(herd.shape, herd.speckMatrices, i * 16, dim ? DIM_SPECK : colour);
                     if ("resting" in herd.herd) counts.restingSpecks++;
@@ -13637,6 +13670,7 @@ const fastestOf = (slug: string): number => {
             if (pin && "islandMs" in pin) look.pinIsland(pin.islandMs ?? null);
             shadows.setContact(on);
             shadows.setStrength(look.contactStrength(TIER_SETTINGS[tier].shadows > 0));
+            shadows.keepUnder = TIER_SETTINGS[tier].shadows > 0 ? SUN_SHADOW_FROM : Infinity;
         },
         play,
         // V2 replay: every act of the live layers let go (their animals their own again, the stand-ins dropped, whoever a

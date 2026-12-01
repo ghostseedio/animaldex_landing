@@ -35,7 +35,7 @@
  * the chosen animal under the sea (ARK-CONTACT, the owner's Cunner at night).
  */
 
-import {Color, MeshStandardMaterial, Vector2, Vector3, Vector4, type Texture} from "three";
+import {Color, DoubleSide, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, Vector2, Vector3, Vector4, type Camera, type Mesh, type Texture} from "three";
 import type {RigLookChain} from "@/ark-scene/rig-player";
 import {LIVE_DECLARATIONS, LIVE_FETCH} from "@/ark-scene/locomotion/pose-texture";
 import {motionUniforms, type TalkingBehaviour} from "@/lib/talking-models/behaviour";
@@ -586,6 +586,10 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
     Object.assign(uniforms, lookUniforms(options.look ?? null, level, options.shellLength ?? 0.01));
     material.userData.arkLook = {look: options.look ?? null, level, shell: Boolean(options.shell)};
     material.userData.arkOptions = options;
+    // SHADOWS lane: the shadow pass draws the body as posed (`animalDepthMaterial`) and both its faces (an ear, a wing, a
+    // fin or a tail is often one sheet: from behind it cast nothing, and a body's back faces let light under its feet).
+    material.userData.arkUniforms = uniforms;
+    material.shadowSide = DoubleSide;
     // Powers you can see (`power-show.ts`): the species' look while one of its animals shows its Power (`setVaryPower`);
     // one per species texture, so its fur shells and its reflection wear the same look.
     let power = options.map ? POWER_LOOKS.get(options.map) : undefined;
@@ -663,4 +667,63 @@ ${options.reflect ? REFLECT_FRAGMENT : ""}`);
         coatShader(shader, options.petCoat ?? null, options.minY, options.maxY);
     };
     return material;
+}
+
+/**
+ * SHADOWS lane (2026-12-01): where the view's camera is, for the shadow pass's motion. The idle, the sleep's curl and
+ * breath and the tail's habit come in by the distance to the camera; in the shadow pass three's `cameraPosition` is the
+ * sun's, 400 m off, so they were all off in the shadow. Set by `castPosedShadow`'s hook from the view's own camera.
+ */
+export const ARK_SHADOW_EYE = {value: new Vector3()};
+
+/**
+ * SHADOWS lane: an animal's shadow from its body as drawn this frame. Three's own depth material drew every animal's
+ * shadow in its model's rest pose: the rig's bones, the gait, a sleeper lying down, a head turned, a defence move, the
+ * shake were all in the picture and none of it in the shadow (a lion asleep on its side cast a standing lion's shadow,
+ * a trotting dog's legs never moved in it). The same vertex code as the animal's own material, on its own uniforms.
+ * (Not the look pass's antler fold and swell, nor colour: a shadow has none.)
+ */
+export function animalDepthMaterial(material: MeshStandardMaterial): MeshDepthMaterial | null {
+    const cached = material.userData.arkDepth as MeshDepthMaterial | undefined;
+    if (cached) return cached;
+    const options = material.userData.arkOptions as AnimalMaterialOptions | undefined;
+    const uniforms = material.userData.arkUniforms as Record<string, {value: unknown}> | undefined;
+    if (!options || !uniforms) return null;
+    const depth = new MeshDepthMaterial({depthPacking: RGBADepthPacking});
+    depth.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {})};
+    const key = `ark-animal-depth${options.animated ? "-near" : "-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}`;
+    depth.customProgramCacheKey = () => key;
+    depth.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, uniforms, {arkShadowEye: ARK_SHADOW_EYE});
+        shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", `#include <common>
+attribute vec4 arkInstance;
+uniform vec3 arkShadowEye;
+${MOTION_DECLARATIONS}
+${DEFENCE_VERTEX_DECLARATIONS}
+${options.rig ? RIG_DECLARATIONS : ""}`)
+            .replace("#include <begin_vertex>", `vec3 objectNormal = vec3(normal);
+${options.rig ? RIG_SKIN : ""}
+#include <begin_vertex>
+vec4 arkSleep = arkSleepOf(arkInstance.w);
+${IDLE.replaceAll("cameraPosition", "arkShadowEye")}
+${DEFENCE_VERTEX}
+${SHAKE_VERTEX}`);
+    };
+    material.userData.arkDepth = depth;
+    material.addEventListener("dispose", () => depth.dispose());
+    return depth;
+}
+
+/** SHADOWS lane: an animal mesh casts its posed body (`animalDepthMaterial`), its motion measured from the view's camera. */
+export function castPosedShadow(mesh: Mesh) {
+    const depth = animalDepthMaterial(mesh.material as MeshStandardMaterial);
+    if (depth) mesh.customDepthMaterial = depth;
+    mesh.onBeforeShadow = (_renderer, _scene, camera: Camera) => {
+        const e = camera.matrixWorld.elements;
+        ARK_SHADOW_EYE.value.set(e[12], e[13], e[14]);
+        // (A material swapped since: its own depth from the next shadow pass.)
+        const next = animalDepthMaterial(mesh.material as MeshStandardMaterial);
+        if (next && mesh.customDepthMaterial !== next) mesh.customDepthMaterial = next;
+    };
 }

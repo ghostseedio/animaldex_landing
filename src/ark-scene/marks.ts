@@ -54,7 +54,47 @@ export type Shadow = {
     tx?: number;
     ty?: number;
     tz?: number;
+    /** SHADOWS lane: a foot's or a lying belly's contact darkening, drawn where the sun's map draws the body too. */
+    contact?: boolean;
 };
+
+/** The contact shadows still drawn when the sun's map draws animals' own shadows: those under `keepUnder` (m) long. */
+export function shadowsKept(all: Shadow[], keepUnder: number): Shadow[] {
+    return keepUnder === Infinity ? all : all.filter((shadow) => shadow.contact || Math.max(shadow.width, shadow.length) < keepUnder);
+}
+
+/** A model's measured contacts at its base (`grounding/base.ts` ModelBase, model units). */
+type Contacts = {footprint: {x0: number; x1: number; z0: number; z1: number}; clear: boolean; plan: string | null};
+
+/**
+ * SHADOWS lane (the owner, 2026-12-01: contact darkening "only where the body touches: small, tight, per foot ... never
+ * a disc or oval, and subtle"): where a standing animal's feet are, from its own measured footprint (its contacts at
+ * its base, `model-base.json`): a four-footed one's four corners, a bird's two feet across its middle; each spot a bit
+ * wider than the foot (the darkening round a hoof), in the model's frame (x across, z along), metres. None for a body
+ * that rests on its belly (a snake, a fish, a slug) or has no clear support, nor for one walking (its feet swing; the
+ * sun's map grounds them).
+ */
+export function footContacts(base: Contacts | null, scale: number): {x: number; z: number; size: number}[] {
+    if (!base || !base.clear) return [];
+    const {x0, x1, z0, z1} = base.footprint;
+    const across = (x1 - x0) * scale;
+    const along = (z1 - z0) * scale;
+    if (!(across > 0 && along > 0)) return [];
+    if (base.plan === "mammal" || base.plan === "reptile" || base.plan === "turtle") {
+        const size = Math.min(Math.max(Math.min(across, along) * 0.45, 0.012), 0.6);
+        const inX = Math.min(size * 0.35, across / 4);
+        const inZ = Math.min(size * 0.35, along / 4);
+        const xs = [x0 * scale + inX, x1 * scale - inX];
+        const zs = [z0 * scale + inZ, z1 * scale - inZ];
+        return xs.flatMap((x) => zs.map((z) => ({x, z, size})));
+    }
+    if (base.plan === "bird") {
+        const size = Math.min(Math.max(across * 0.4, 0.01), 0.3);
+        const z = ((z0 + z1) / 2) * scale;
+        return [{x: x0 * scale + size * 0.3, z, size}, {x: x1 * scale - size * 0.3, z, size}];
+    }
+    return [];
+}
 
 export class ContactShadows {
     readonly mesh: InstancedMesh;
@@ -76,6 +116,8 @@ export class ContactShadows {
         this.mesh = new InstancedMesh(geometry, this.material, 1);
         this.mesh.frustumCulled = false;
         this.mesh.renderOrder = 1;
+        // (Development stills: the owner of the mesh, and the frame's whole list before `keepUnder`, for a before/after.)
+        this.mesh.userData.arkShadows = this;
         this.grow(64);
     }
 
@@ -100,7 +142,20 @@ export class ContactShadows {
         }
     }
 
-    set(shadows: Shadow[]) {
+    /**
+     * SHADOWS lane (the owner, 2026-12-01: "they still look like fucking ovals"): where the sun's shadow map is drawn, an
+     * animal's shadow is its own posed body in it (`animalDepthMaterial`), and the oval under it is not drawn at all; only
+     * what is smaller than this (m, its footprint's longer side: a beetle, a frog, a fly, under a few of the map's texels)
+     * keeps one, sized to it. Infinity (no shadow map, the low tier): every animal keeps its contact shadow as before.
+     */
+    keepUnder = Infinity;
+
+    /** The last frame's list as it was handed in (development before/after stills). */
+    last: Shadow[] = [];
+
+    set(all: Shadow[]) {
+        this.last = all;
+        const shadows = shadowsKept(all, this.keepUnder);
         if (shadows.length > this.capacity) this.grow(Math.max(shadows.length, this.capacity * 2));
         shadows.forEach((shadow, i) => {
             const width = shadow.width * shadow.strength;
