@@ -15,6 +15,7 @@
 
 import {Matrix4, type BufferGeometry, type InstancedMesh, type Material, type Mesh, type Object3D} from "three";
 import {boxOf, TriGrid, type GridHit} from "@/ark-scene/seat/trigrid";
+import {batchSlices, isBatched, type BatchSlice} from "@/ark-scene/seat/batched";
 
 /** What a drawn thing is to an animal on it. */
 export const ROCK = 1; // rock: anything stands on it, nothing is inside it
@@ -60,7 +61,8 @@ export function solidLabel(mesh: Object3D): string {
 
 type Solid = {
     mesh: Mesh;
-    instanced: InstancedMesh | null;
+    /** Its instances: an instanced mesh's, or one geometry's of a batched mesh (`seat/batched.ts`). */
+    instanced: InstancedMesh | BatchSlice | null;
     cls: number;
     kind: string;
     geometry: BufferGeometry;
@@ -138,7 +140,7 @@ export class DrawnSolids {
     /** Read the scene's meshes again now. */
     gather(): void {
         this.gathered = this.frame;
-        const before = new Map(this.solids.map((s) => [s.mesh, s]));
+        const before = new Map<object, Solid>(this.solids.map((s) => [s.instanced ?? s.mesh, s]));
         const next: Solid[] = [];
         const walk = (object: Object3D, shown: boolean) => {
             const visible = shown && object.visible;
@@ -148,15 +150,21 @@ export class DrawnSolids {
                 const cls = label === "||" ? 0 : solidClass(label);
                 if (cls < 0) this.unknown.add(label);
                 if (cls > 0) {
-                    const known = before.get(mesh);
                     const material = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material | undefined;
-                    const solid: Solid = known && known.geometry === mesh.geometry ? known : {mesh, instanced: (mesh as InstancedMesh).isInstancedMesh ? (mesh as InstancedMesh) : null, cls, kind: label, geometry: mesh.geometry, double: false, version: -1, count: -1, stamp: NaN, boxes: new Float32Array(0), box: new Float64Array(6), shown: visible, drawn: visible, drawnFrame: this.frame, dead: false, cells: null, wide: [], asked: new Uint32Array(0), changes: 0};
-                    solid.shown = visible;
-                    if (solid.changes > 0 && this.frame % 4 === 0) solid.changes--;
-                    // (Thin: a leaf, a card, a sheet, met from either side. A rock is a lump whatever its material's sides
-                    // (the dens' boulders are drawn two-sided); a built thing drawn two-sided is taken as sheets.)
-                    solid.double = cls === SOFT || cls === TREE || (cls === HARD && (material?.side ?? 0) === 2);
-                    next.push(solid);
+                    // (A batched mesh whose instances stand where they are drawn, the zoo's rockwork: one solid per geometry
+                    // it draws, its instances those drawing it. CONTACT, `seat/batched.ts`.)
+                    const slices = isBatched(mesh) ? batchSlices(mesh, this.frame) : null;
+                    const parts: Array<{key: object; geometry: BufferGeometry; instanced: InstancedMesh | BatchSlice | null}> = slices ? slices.map((slice) => ({key: slice, geometry: slice.geometry, instanced: slice})) : [{key: mesh, geometry: mesh.geometry, instanced: (mesh as InstancedMesh).isInstancedMesh ? (mesh as InstancedMesh) : null}];
+                    for (const part of parts) {
+                        const known = before.get(part.key);
+                        const solid: Solid = known && known.geometry === part.geometry ? known : {mesh, instanced: part.instanced, cls, kind: label, geometry: part.geometry, double: false, version: -1, count: -1, stamp: NaN, boxes: new Float32Array(0), box: new Float64Array(6), shown: visible, drawn: visible, drawnFrame: this.frame, dead: false, cells: null, wide: [], asked: new Uint32Array(0), changes: 0};
+                        solid.shown = visible;
+                        if (solid.changes > 0 && this.frame % 4 === 0) solid.changes--;
+                        // (Thin: a leaf, a card, a sheet, met from either side. A rock is a lump whatever its material's sides
+                        // (the dens' boulders are drawn two-sided); a built thing drawn two-sided is taken as sheets.)
+                        solid.double = cls === SOFT || cls === TREE || (cls === HARD && (material?.side ?? 0) === 2);
+                        next.push(solid);
+                    }
                 }
             }
             // (An animal's own parts, a person's figure: nothing under them is scenery.)
@@ -244,6 +252,8 @@ export class DrawnSolids {
     private refresh(solid: Solid): void {
         const mesh = solid.mesh;
         const was = solid.count;
+        // (A batch's slice: who draws its geometry now, read once a frame.)
+        if (solid.instanced && "isBatchSlice" in solid.instanced) batchSlices(solid.instanced.mesh, this.frame);
         const count = solid.instanced ? solid.instanced.count : 1;
         const version = solid.instanced ? solid.instanced.instanceMatrix.version : 0;
         const w = mesh.matrixWorld.elements;

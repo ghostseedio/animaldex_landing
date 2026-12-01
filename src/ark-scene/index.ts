@@ -207,6 +207,7 @@ import {bodyOf as mapBodyOf} from "@/ark-scene/map/species";
 import {CollideLayer} from "@/ark-scene/collide/layer";
 import {doorWalkAt} from "@/ark-scene/collide/routes";
 import type {ResolvePose} from "@/ark-scene/collide/resolve";
+import {guardColliders, guardStep, type GuardState} from "@/ark-scene/contact-guard";
 import * as behaviourSchedule from "@/ark-scene/behaviour-schedule";
 import {TeleportWatch} from "@/ark-scene/teleport-watch";
 import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
@@ -699,6 +700,8 @@ type Entry = {
     seat?: SeatState;
     /** ARK-SEAT: a gait of the locomotion layer posed it last frame (not a clip of its own). */
     seatGait?: boolean;
+    /** CONTACT: where the contact guard drew it last frame (`contact-guard.ts`), or null when not guarded. */
+    guard?: GuardState | null;
     /** PETS-RIG stage 10: a near rigged snake's chain as posed this frame (mesh x, z), for its shadow along its body. */
     snakeChain?: Float32Array | null;
     /** Its mother's pose as `carriedPose` read it (her id, where): moved with her when the frame's pushes move her. */
@@ -4738,6 +4741,47 @@ const fastestOf = (slug: string): number => {
     const sleepsTouching = (a: Entry, b: Entry) =>
         (a.sleepNow?.t ?? 0) > 0.5 && (b.sleepNow?.t ?? 0) > 0.5 && a.animal.model_slug === b.animal.model_slug && (sleepStyle(a.animal.model_slug).social !== "apart" || Boolean(a.sched?.animal.young || b.sched?.animal.young));
 
+    /**
+     * CONTACT (2026-12-01, `contact-guard.ts`): after every layer that moves a pose past the collisions (an act, the
+     * reactive flinch, the Powers' shift, keepApart, a recipe scene, a bird's own moves), a grounded animal's drawn pose is
+     * walked from where it was drawn last frame and never into anything solid (the safari's eland and wildebeest walked
+     * by an act wholly into its rock pile). Water, a surface it is held on, the air, a rider, a steered one (practice has
+     * its own), a token: not guarded.
+     */
+    const contactGuardOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkGuardOff?: boolean}).__arkGuardOff);
+    let guardClipped = 0;
+    /** The guard's own frame count (the renderer's counts every render call, more than one a frame at times). */
+    let guardFrame = 0;
+    const contactGuard = (list: Array<{entry: Entry; distance: number; visible: boolean; skip: boolean; pose: Pose}>, dt: number) => {
+        const set = collisionsOn && world && !contactGuardOff() ? sceneColliders(world, townWorld) : null;
+        if (!set) return;
+        const solid = guardColliders(set);
+        const frame = ++guardFrame;
+        const epoch = worldMs() / 1000;
+        guardClipped = 0;
+        for (const c of list) {
+            const entry = c.entry;
+            const p = c.pose;
+            // (Up on something, a wall's top, a log, a rock: what it stands on is its own, not something it walks into.)
+            const grounded = !c.skip && p.base <= Math.max(heightAt(p.x, p.z), 0) + 0.25 && !p.afloat && !p.water && !p.surface && !p.edge && !p.underwater && entry.air <= 0.001 && !entry.riding && !entry.ride?.on && !entry.steered && !entry.held && entry.level !== "token" && !(entry.act && entry.act.hidden) && !(entry.place.host && !entry.visitor);
+            if (!grounded) {
+                entry.guard = null;
+                continue;
+            }
+            const body = collisions.body(entry);
+            const rp: ResolvePose = {x: p.x, y: p.base, z: p.z, yaw: p.yaw, aloft: false, still: false, attached: entry.sched?.trip ? attachedOn(entry.sched.trip, epoch) : null, fixed: false};
+            const keep = island?.keep && townIds.has(entry.animal.id) && !entry.visitor ? island.keep(entry.animal.id) : null;
+            const out = guardStep(solid, body, rp, entry.guard ?? null, frame, dt, fastestOf(entry.animal.model_slug), keep);
+            entry.guard = out.state;
+            if (!out.clipped) continue;
+            guardClipped++;
+            // (On the ground at the ground's height where it is drawn now, as `offsetPose`.)
+            const lift = Math.max(p.base - Math.max(heightAt(p.x, p.z), 0), 0);
+            p.x = out.x;
+            p.z = out.z;
+            p.base = Math.max(heightAt(out.x, out.z), 0) + lift;
+        }
+    };
     const keepApart = (list: Array<{entry: Entry; distance: number; visible: boolean; pose: Pose}>, dt: number) => {
         // ARK-CONTACT (decision 447, "the giraffes in their enclosure glitch positions as I zoom in and out"): who is eased
         // apart is chosen by the distance from the point the view looks at, not from the camera: zooming moves the camera
@@ -4935,6 +4979,8 @@ const fastestOf = (slug: string): number => {
                 censusTick = (now: number) => census.tick(now);
                 Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {
                     census: census,
+                    /** CONTACT: how many animals the contact guard held off something solid last frame. */
+                    guardClipped: () => guardClipped,
                     censusScan: (cx: number, cz: number, half = 30, step = 0.5) => {
                         const set = world ? sceneColliders(world, townWorld) : null;
                         return set ? scanSolids(scene, set, (x, z) => standGround(x, z), cx, cz, half, step) : null;
@@ -7306,6 +7352,8 @@ const fastestOf = (slug: string): number => {
             stepBirdMoves(candidates, epochNow);
             behaviourFrameMs += performance.now() - started;
         }
+        // CONTACT: none of the moves above carries a grounded body into anything solid.
+        contactGuard(candidates, dt);
         // p2 (ground): the blades at bug scale bow away round the animals in the patch the camera is down at.
         if (bugGround.shown) {
             const clear: Array<{x: number; y: number; z: number; radius: number}> = bugClearPoints(candidates, (c, out) => ((out.x = c.pose.x), (out.y = c.pose.base), (out.z = c.pose.z), (out.length = c.entry.length), c.visible), controls.target, bugGround.reach);
