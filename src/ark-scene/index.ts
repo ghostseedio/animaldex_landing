@@ -7153,6 +7153,7 @@ const walkOf = (slug: string): number => {
                 maxY: box.max.y,
                 animated: true,
                 rig: rig.texture,
+                dq: rig.dq === true,
                 pose: rig.loco?.live.texture ?? null,
                 lookChain: rig.look,
                 lookOff: rig.lookOff,

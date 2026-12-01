@@ -139,6 +139,8 @@ export type RigModel = {
     driveClips?: string[];
     /** ARK-ANIM round 3: the posed lie's check (`locomotion/lie-pose.ts`), when the rig was a candidate; its clips are in `clips` when it passed. */
     posedLie?: {ok: boolean; reason: string | null; belly: number; sink: number} | null;
+    /** Lane BAKEOFF (the skin pass): skinned with dual quaternions (rig.json `"skin": "dq"`; the shader's ARK_DQ). */
+    dq?: boolean;
 };
 
 /** Lane L2's wing chain (shoulder, forearm, hand per side, their pivots): its own type when `locomotion/flight.ts` lands. */
@@ -715,7 +717,8 @@ export class RigLibrary {
             wings: rigWingChain(extras.bones, restPivot),
             usedAt: 0,
             version: set.index[slug],
-            posedLie
+            posedLie,
+            dq: entry.skin === "dq"
         });
         this.heldBytes += buffer.byteLength;
         this.onLoad(slug);

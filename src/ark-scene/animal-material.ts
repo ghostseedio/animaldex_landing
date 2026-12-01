@@ -298,10 +298,69 @@ mat4 arkBoneAt(vec3 at, float bone) {
     }
     return m;
 }
+#ifdef ARK_DQ
+// Lane BAKEOFF (the skin pass): a rig skinned with dual quaternions (its rig.json "skin": "dq"). The four bones' turns
+// and moves are blended as dual quaternions, not as matrices: a joint that bends deep or twists keeps its volume (no
+// pinched knee, no candy-wrapper), from the same bone texture. Each bone's matrix becomes a unit quaternion and a dual
+// part, each flipped onto the first bone's hemisphere, blended, normalised and made a matrix again (so the normal, the
+// look turn and the clip blends below are unchanged).
+vec4 arkQuat(mat3 m) {
+    float t = m[0][0] + m[1][1] + m[2][2];
+    vec4 q;
+    if (t > 0.0) {
+        float s = sqrt(t + 1.0) * 2.0;
+        q = vec4((m[1][2] - m[2][1]) / s, (m[2][0] - m[0][2]) / s, (m[0][1] - m[1][0]) / s, 0.25 * s);
+    } else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) {
+        float s = sqrt(1.0 + m[0][0] - m[1][1] - m[2][2]) * 2.0;
+        q = vec4(0.25 * s, (m[1][0] + m[0][1]) / s, (m[2][0] + m[0][2]) / s, (m[1][2] - m[2][1]) / s);
+    } else if (m[1][1] > m[2][2]) {
+        float s = sqrt(1.0 + m[1][1] - m[0][0] - m[2][2]) * 2.0;
+        q = vec4((m[1][0] + m[0][1]) / s, 0.25 * s, (m[2][1] + m[1][2]) / s, (m[2][0] - m[0][2]) / s);
+    } else {
+        float s = sqrt(1.0 + m[2][2] - m[0][0] - m[1][1]) * 2.0;
+        q = vec4((m[2][0] + m[0][2]) / s, (m[2][1] + m[1][2]) / s, 0.25 * s, (m[0][1] - m[1][0]) / s);
+    }
+    return normalize(q);
+}
+void arkDqAdd(mat4 m, float w, vec4 pivot, inout vec4 real, inout vec4 dual) {
+    if (w <= 0.0) return;
+    vec4 q = arkQuat(mat3(m));
+    if (dot(q, pivot) < 0.0) q = -q;
+    vec3 t = m[3].xyz;
+    // the dual part: (t, 0) * q / 2
+    vec4 d = 0.5 * vec4(q.w * t + cross(t, q.xyz), -dot(t, q.xyz));
+    real += q * w;
+    dual += d * w;
+}
+mat4 arkSkinAt(vec3 at) {
+    mat4 m0 = arkBoneAt(at, arkJoints.x);
+    vec4 pivot = arkQuat(mat3(m0));
+    vec4 real = vec4(0.0);
+    vec4 dual = vec4(0.0);
+    arkDqAdd(m0, arkWeights.x, pivot, real, dual);
+    if (arkWeights.y > 0.0) arkDqAdd(arkBoneAt(at, arkJoints.y), arkWeights.y, pivot, real, dual);
+    if (arkWeights.z > 0.0) arkDqAdd(arkBoneAt(at, arkJoints.z), arkWeights.z, pivot, real, dual);
+    if (arkWeights.w > 0.0) arkDqAdd(arkBoneAt(at, arkJoints.w), arkWeights.w, pivot, real, dual);
+    float n = length(real);
+    if (n < 1e-6) return m0;
+    real /= n;
+    dual /= n;
+    vec3 v = real.xyz;
+    float w = real.w;
+    vec3 t = 2.0 * (w * dual.xyz - dual.w * v + cross(v, dual.xyz));
+    float x2 = v.x * v.x, y2 = v.y * v.y, z2 = v.z * v.z;
+    float xy = v.x * v.y, xz = v.x * v.z, yz = v.y * v.z, wx = w * v.x, wy = w * v.y, wz = w * v.z;
+    return mat4(1.0 - 2.0 * (y2 + z2), 2.0 * (xy + wz), 2.0 * (xz - wy), 0.0,
+        2.0 * (xy - wz), 1.0 - 2.0 * (x2 + z2), 2.0 * (yz + wx), 0.0,
+        2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (x2 + y2), 0.0,
+        t, 1.0);
+}
+#else
 mat4 arkSkinAt(vec3 at) {
     return arkBoneAt(at, arkJoints.x) * arkWeights.x + arkBoneAt(at, arkJoints.y) * arkWeights.y
         + arkBoneAt(at, arkJoints.z) * arkWeights.z + arkBoneAt(at, arkJoints.w) * arkWeights.w;
 }
+#endif
 `;
 
 /** The skin matrix this frame (before the normals), then applied to the position. */
@@ -479,6 +538,8 @@ export type AnimalMaterialOptions = {
     animated: boolean;
     /** A rigged mesh: its bone texture (`rig-player.ts`). */
     rig?: Texture | null;
+    /** Lane BAKEOFF: a rig skinned with dual quaternions (its rig.json `"skin": "dq"`; the shader's ARK_DQ). */
+    dq?: boolean;
     /** A rigged mesh's live pose texture (the locomotion layer, `locomotion/pose-texture.ts`): rows the CPU poses. */
     pose?: Texture | null;
     /**
@@ -604,7 +665,7 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
         if (options.map) POWER_LOOKS.set(options.map, power);
     }
     material.userData.arkPower = power;
-    material.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...lookDefines(material)};
+    material.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...(options.rig && options.dq ? {ARK_DQ: ""} : {}), ...lookDefines(material)};
     if (options.petCoat) material.defines.ARK_PET_COAT = "";
     if (options.sexCoat) {
         material.defines.ARK_SEX_COAT = "";
@@ -618,7 +679,7 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
         material.defines.ARK_REFLECT = "";
         Object.assign(uniforms, options.reflect);
     }
-    const key = `${options.animated ? "ark-animal-near" : "ark-animal-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.reflect ? "-reflect" : ""}${options.petCoat ? "-coat" : ""}${options.sexCoat ? "-sex" : ""}${options.feather ? "-feather" : ""}`;
+    const key = `${options.animated ? "ark-animal-near" : "ark-animal-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.rig && options.dq ? "-dq" : ""}${options.reflect ? "-reflect" : ""}${options.petCoat ? "-coat" : ""}${options.sexCoat ? "-sex" : ""}${options.feather ? "-feather" : ""}`;
     material.customProgramCacheKey = () => key + lookCacheKey(material);
     if (options.look) registerLookMaterial(material);
     material.onBeforeCompile = (shader) => {
@@ -708,8 +769,8 @@ export function animalDepthMaterial(material: MeshStandardMaterial): MeshDepthMa
     const uniforms = material.userData.arkUniforms as Record<string, {value: unknown}> | undefined;
     if (!options || !uniforms) return null;
     const depth = new MeshDepthMaterial({depthPacking: RGBADepthPacking});
-    depth.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {})};
-    const key = `ark-animal-depth${options.animated ? "-near" : "-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}`;
+    depth.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...(options.rig && options.dq ? {ARK_DQ: ""} : {})};
+    const key = `ark-animal-depth${options.animated ? "-near" : "-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.rig && options.dq ? "-dq" : ""}`;
     depth.customProgramCacheKey = () => key;
     depth.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms, {arkShadowEye: ARK_SHADOW_EYE});
@@ -765,8 +826,8 @@ export function animalPlanarMaterial(material: MeshStandardMaterial, contact = f
     planar.stencilWriteMask = bit;
     planar.stencilFunc = NotEqualStencilFunc;
     planar.stencilZPass = ReplaceStencilOp;
-    planar.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...(contact ? {ARK_CONTACT: ""} : {})};
-    const key = `ark-${contact ? "contact" : "planar"}${options.animated ? "-near" : "-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}`;
+    planar.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...(options.rig && options.dq ? {ARK_DQ: ""} : {}), ...(contact ? {ARK_CONTACT: ""} : {})};
+    const key = `ark-${contact ? "contact" : "planar"}${options.animated ? "-near" : "-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.rig && options.dq ? "-dq" : ""}`;
     planar.customProgramCacheKey = () => key;
     planar.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms, ARK_PLANAR, {arkSun: ARK_SUN});
