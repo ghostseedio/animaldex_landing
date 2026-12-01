@@ -87,7 +87,10 @@ export type Motion = {
     edgeRejected: number;
     /** Poses taken as the server's own clamp at an edge (within `CLAMP_M`), uncorrected. */
     clampedAtEdge: number;
-    /** The meters' signals were tiring at the last pose; and until when the rested caps still hold (server ms). */
+    /**
+     * The meters' signals were tiring at the last pose; and until when the rested caps still hold (server ms). A motion
+     * starts tired: the grace is for a tiring that begins while the server watches it move, never one already in force.
+     */
     tired: boolean;
     restedUntil: number;
     /** The last accepted step's cap (m/s), and the speed its pose said it was going at the end of it (the mover's own). */
@@ -131,7 +134,7 @@ export function newMotion(start: WirePose, now: number): Motion {
         rejected: 0,
         edgeRejected: 0,
         clampedAtEdge: 0,
-        tired: false,
+        tired: true,
         restedUntil: 0,
         lastCap: 0,
         lastClaimed: 0,
@@ -272,7 +275,10 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     // and the mean undercounts. Lane PC-EDGES).
     const carried = Math.max(last.speed, Math.min(m.lastClaimed, m.lastCap));
     cap = Math.max(cap, carried - (decel * dt) / 2);
-    if (held) cap = Math.min(cap, 0.15);
+    // Held, it crawls at most: at once in a stumble (the page hears that at once); when the meters hold it, once the
+    // tiring's grace is over (the page hears them at 2 Hz: until then it moves at its rested caps, never a counted "speed").
+    const crawling = m.heldUntil > now || Boolean(capSig?.held);
+    if (crawling) cap = Math.min(cap, 0.15);
     // (The speed cap is over the ground; climbing and diving are checked by their own rates below.)
     const vertical = p.mode === "air" || p.mode === "swim" || last.mode === "air" || last.mode === "swim";
     const d = vertical ? Math.hypot(flatD, p.y - last.y) : flatD;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {abilitiesOf, ACCEL_TIME_S} from "@/ark-control/species";
-import {CLAMP_M, crossedCells, lastShallow, newMotion, SIGNAL_GRACE_MS, surfaceModesAlong, validatePose, type Motion, type ValidateContext} from "@/ark-control/validate";
+import {CLAMP_M, crossedCells, HELD_GRACE_MS, lastShallow, newMotion, SIGNAL_GRACE_MS, surfaceModesAlong, validatePose, type Motion, type ValidateContext} from "@/ark-control/validate";
 import {METER_HZ} from "@/ark-control/session";
 import {edgeCases, pushEdge} from "@/lib/ark-control-agreement";
 import {NO_INPUT, startMover, stepMover, type ControlInput, type MoveContext} from "@/ark-control/movement";
@@ -335,6 +335,32 @@ test("validate: a tiring the server has just begun holds the rested caps for SIG
         return go(tired);
     });
     assert.ok(late.includes("reject"), `past the grace a tired run is too fast (${late.join(", ")})`);
+    // Breaking into a run from a walk just as the tiring starts (nothing carried: the grace alone allows it).
+    const w = newMotion(start(-10, -30), T0);
+    let at = T0;
+    for (let i = 0; i < 5; i++) {
+        at += 100;
+        assert.equal(validatePose(w, pose(w, 0, rested.a.walk * 0.1 * 0.8, 100), at, rested).kind, "accept");
+    }
+    at += 100;
+    const breaks = validatePose(w, pose(w, 0, rested.a.run * 0.1 * 0.9, 100, {clip: "run"}), at, tired);
+    assert.equal(breaks.kind, "accept", `a run begun inside the grace: ${JSON.stringify(breaks)}`);
+    // A lying-down the page hasn't heard of: it keeps moving for the grace (longer than a stumble's, which the page
+    // hears at once), then it is held.
+    const lying = ctx("red-fox", {}, {stamina: 0, exposure: 0, lyingUntil: 1e9});
+    assert.ok(lying.sig?.held, "lying: held");
+    const h = newMotion(start(-10, -30), T0);
+    let hn = T0;
+    const runStep = () => pose(h, 0, rested.a.run * 0.1 * 0.9, 100, {clip: "run"});
+    for (let i = 0; i < 5; i++) assert.equal(validatePose(h, runStep(), (hn += 100), rested).kind, "accept");
+    for (let i = 0; i < 8; i++) {
+        const v = validatePose(h, runStep(), (hn += 100), lying);
+        assert.equal(v.kind, "accept", `moving ${(i + 1) * 100} ms into the lying-down: ${JSON.stringify(v)}`);
+    }
+    assert.ok(8 * 100 > HELD_GRACE_MS, "past a stumble's grace");
+    hn += SIGNAL_GRACE_MS;
+    const held = validatePose(h, runStep(), hn, lying);
+    assert.ok(held.kind === "reject" && held.reason === "exhausted", `then held: ${JSON.stringify(held)}`);
     // (The grace is for its start: still tired, still capped.)
     assert.ok(SIGNAL_GRACE_MS >= 1000 / METER_HZ + 300, "longer than the meters' interval and a round trip");
 });
@@ -468,8 +494,9 @@ test("validate: after a page's hitch (its pose's time covers more than its 0.1 s
         assert.equal(validatePose(m, {...pose(m, 1.3, 0, 100), clip: "sprint", speed: 13.5}, now, c).kind, "accept");
     }
     // The hitch: 0.4 s between poses, a 0.1 s frame's distance (its mean speed reads a quarter of what it was going).
+    // Its clip already says walk (the sprint key let go): only its claimed speed says how fast it is still going.
     now += 400;
-    assert.equal(validatePose(m, {...pose(m, 1.35, 0, 400), clip: "sprint", speed: 13.5}, now, c).kind, "accept");
+    assert.equal(validatePose(m, {...pose(m, 1.35, 0, 400), clip: "walk", speed: 13.5}, now, c).kind, "accept");
     assert.ok(m.last.speed < 4, `the mean undercounts (${m.last.speed.toFixed(2)} m/s)`);
     // Into the shallows at once, braking at the mover's rate from 13.5: about 12 m/s over this step.
     now += 100;
