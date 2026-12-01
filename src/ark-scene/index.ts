@@ -374,6 +374,7 @@ import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection
 import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
 import {ContinuityCounter, continuityStep, type ContinuityState} from "@/ark-scene/continuity";
 import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-scene/positions/release-path";
+import {planRunning} from "@/ark-scene/plan-hold";
 import {sheetOf, type Atlas} from "@/ark-scene/positions/positions";
 import {wireZoneCapacity} from "@/ark-scene/map/capacity";
 import {arkSeenKind, type ArkSeenAct} from "@/lib/ark-live-log";
@@ -2348,8 +2349,9 @@ const walkOf = (slug: string): number => {
     /** Moved by its schedule now (not in an act or a moment, not with reduced motion). */
     const scheduled = (entry: Pick<Entry, "sched" | "visitor" | "act" | "moment">): boolean => Boolean(entry.sched) && !reducedMotion && !entry.visitor && !entry.act && !entry.moment;
     const tripFor = (holder: Sched, key: "trip" | "lead", profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkAnimal["activity"], epoch: number): Trip => {
+        // (LOCATION M4: the running trip while it lasts, else the next, chained from it: `plan-hold.ts`'s rule.)
         let trip = holder[key];
-        if (!trip || epoch < trip.start || epoch >= trip.end) {
+        if (!planRunning(trip, epoch)) {
             // Part C: a zoo animal's feeding time takes it to its enclosure's station (its home for those slots), on the
             // island clock; a feeding's first and last slot start where the slot before ended, for every viewer alike.
             // (Fed only awake at its slot's start, at its own rhythm's times: lane ark-its-day.)
@@ -2363,7 +2365,7 @@ const walkOf = (slug: string): number => {
             }
             holder[key] = trip = tripAt(worldOf(animal), profile, who, epoch, scheduleHours, activity, previous);
         }
-        return trip;
+        return trip!;
     };
     /**
      * Where its schedule puts it now. A follower in a herd, flock, school or troop keeps to its leader: the leader's
@@ -2490,6 +2492,7 @@ const walkOf = (slug: string): number => {
                 own.animal.young = e.animal.origin === "born" && age !== null && age < 90;
                 own.wired = true;
             }
+            let held = 0;
             // How far each moved one's place has to shift (its group moves with it, by the same shift).
             const shifts = new Map<string, {dx: number; dz: number}>();
             for (const e of onIt) {
@@ -2504,13 +2507,20 @@ const walkOf = (slug: string): number => {
                     own.animal.prey = moved.prey;
                 }
                 if (kept.has(e)) continue;
+                // LOCATION M4 (`plan-hold.ts`): one on its way keeps the trip it began to its end; its new home, group or
+                // range take effect from its next trip, which starts where this one finishes (a re-layout dropped it, and
+                // the fresh plan's first pose was up to 78 m off in an hour's simulation). Dev A/B: `__arkPlanFixOff`.
+                if (!planFixOff() && own.warm && planRunning(own.trip, worldMs() / 1000)) {
+                    held++;
+                    continue;
+                }
                 own.trip = null;
                 own.lead = null;
                 // (Its last pose is kept to draw until its first step: the first steps are spread over frames.)
                 own.warm = false;
             }
-            relayoutKept = kept.size;
-            relayoutRestarted = onIt.length - kept.size;
+            relayoutKept = kept.size + held;
+            relayoutRestarted = onIt.length - kept.size - held;
             // A group's members share their leader's place and range (they roost and roam round it).
             for (const e of onIt) {
                 const lead = e.sched!.animal.group?.leader;
@@ -2713,6 +2723,8 @@ const walkOf = (slug: string): number => {
         const y = onGround ? Math.max(heightAt(at.x, at.z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
         return {...base, x: at.x, z: at.z, y};
     };
+    /** LOCATION M4: a running trip kept across a re-layout (development A/B: `window.__arkPlanFixOff = true`). */
+    const planFixOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkPlanFixOff?: boolean}).__arkPlanFixOff);
     /** LOCATION: a shown dot posed as a model (development A/B: `window.__arkLevelFixOff = true`). */
     const levelFixOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkLevelFixOff?: boolean}).__arkLevelFixOff);
     /** CROWD: the near push's walk pace off (development A/B: `window.__arkPushFixOff = true`). */
