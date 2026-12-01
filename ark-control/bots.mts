@@ -10,7 +10,7 @@
  *     ARK_CONTROL_STATS_TOKEN=t node ark-control/dist/server.mjs &
  *   npx tsx ark-control/bots.mts --controllers 10 --watchers 40 --seconds 60 --token t [--url ws://127.0.0.1:8787]
  *     [--tier high] [--origin https://animaldex.app] [--atlas ark-control/atlas] [--bake] [--out run.json] [--ramp 25]
- *     [--loss 0.2] [--jitter 80] [--smooth 20] [--seed 1] [--push] [--species red-fox:woodland,...] [--corrections log.jsonl]
+ *     [--loss 0.2] [--jitter 80] [--smooth 20] [--seed 1] [--push] [--float] [--species red-fox:woodland,...] [--corrections log.jsonl]
  *
  * `--seed` fixes every bot's walk (a controller's choices come from its seed and its own step count, never the wall
  * clock), so two runs with the same seed steer the same way. `--push` (lane PC-EDGES) drives every controller INTO the
@@ -73,6 +73,11 @@ const SMOOTH = Number(args.get("smooth") ?? 0);
  */
 const SEED = Number(args.get("seed") ?? 1);
 const PUSH = args.has("push");
+/**
+ * `--float`: the mover keeps floats, off the wire's grid (`MoveContext.wire: false`, as before lane PC-EDGES): a page
+ * whose mover still disagrees with the server at edges, to show that an edge is never a session's end.
+ */
+const FLOAT = args.has("float");
 const CORRECTIONS_LOG = args.get("corrections") ?? "";
 const correctionLines: string[] = [];
 const TICKETS = args.get("tickets") ? (JSON.parse(readFileSync(args.get("tickets") as string, "utf8")) as Array<{ticket: string; animalId: string; slug: string; zone: ArkZone}>) : null;
@@ -212,7 +217,7 @@ async function controller(i: number, c: Counter, stopAt: number): Promise<void> 
     let state: MoverState | null = null;
     let seq = 0;
     let timer: ReturnType<typeof setInterval> | null = null;
-    const ctx: {a: typeof a; facts: typeof facts; terrain: Terrain; sig: Signals | null} = {a, facts, terrain, sig: null};
+    const ctx: {a: typeof a; facts: typeof facts; terrain: Terrain; sig: Signals | null; wire?: false} = {a, facts, terrain, sig: null, ...(FLOAT ? {wire: false as const} : {})};
     const rand = rng(SEED * 7919 + i);
     let heading = (i * 0.7 + SEED) % (Math.PI * 2);
     let tick = 0;
@@ -547,6 +552,7 @@ async function main(): Promise<void> {
         poses_accepted: r1.accepted - r0.accepted,
         seed: SEED,
         push: PUSH,
+        float: FLOAT,
         species: SPECIES.map((k) => k.slug),
         // (Sessions the server ended, by why: 'rejections' is the one this lane rules out at edges.)
         session_ends: r1.ends ?? {},
