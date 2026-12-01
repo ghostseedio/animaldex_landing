@@ -279,3 +279,22 @@ test("practice room: an animal trapped where it may not stand steps out when pus
     const at = run(outside, {...NO_INPUT, dirX: 1, amount: 1}, 4, 0).frame;
     assert.ok(at.x < 0, `held outside the wall (x ${at.x.toFixed(2)})`);
 });
+
+test("practice room: the whole body is checked, a turn as a step; one half inside something walks out (owner 2026-12-01: tortoise, lemur)", async () => {
+    const {ColliderSet} = await import("@/ark-scene/collide/colliders");
+    const {bodyShape} = await import("@/ark-scene/collide/bodies");
+    // A wall along x = -8.6, just behind the fox's tail (it faces +x, away from it).
+    const wall = {kind: "building" as const, id: "wall:test", y0: -1, y1: 3, cx: -8.6, cz: -30, reach: 10, gap: 0, shape: "segment" as const, ax: -8.6, az: -40, bx: -8.6, bz: -20, r: 0.1};
+    const colliders = new ColliderSet([wall], "test");
+    const r = new PracticeRoom({animal: FOX, start: {x: -8, z: -30, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0, colliders});
+    const shape = bodyShape(FOX.slug, (r as unknown as {a: {D: number}}).a.D);
+    const tail = (f: PracticeFrame) => ({x: f.x - Math.sin(f.yaw) * shape.half, z: f.z - Math.cos(f.yaw) * shape.half});
+    // Turning round toward the wall (push −x): it may face along the wall, never put its head or tail through it.
+    const turned = run(r, {...NO_INPUT, dirX: -1, amount: 1}, 2, 0).frame;
+    for (const end of [tail(turned), {x: turned.x + Math.sin(turned.yaw) * shape.half, z: turned.z + Math.cos(turned.yaw) * shape.half}]) assert.ok(end.x > wall.ax - 0.05, `no end through the wall (x ${end.x.toFixed(2)})`);
+    // Drawn half into a log (its tail inside): it walks out, forward, at once.
+    const log = {kind: "rock" as const, id: "log:test", y0: -1, y1: 0.6, cx: -12, cz: -30, reach: 1, gap: 0, shape: "circle" as const, r: 0.6};
+    const inLog = new PracticeRoom({animal: FOX, start: {x: -12 + 0.6 + shape.half * 0.6, z: -30, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0, colliders: new ColliderSet([log], "test")});
+    const out = run(inLog, {...NO_INPUT, dirX: 1, amount: 1}, 1, 0).frame;
+    assert.ok(out.x > -12 + 0.6 + shape.half + 0.3, `walked out of the log (x ${out.x.toFixed(2)})`);
+});

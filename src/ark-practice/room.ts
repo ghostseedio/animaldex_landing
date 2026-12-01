@@ -22,7 +22,7 @@ import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 import type {ColliderSet} from "@/ark-scene/collide/colliders";
-import {bodyRadius} from "@/ark-scene/collide/bodies";
+import {bodyShape} from "@/ark-scene/collide/bodies";
 
 export type PracticeAnimal = {id: string; slug: string; zone: ArkZone; area: ArkArea | null};
 
@@ -279,18 +279,42 @@ export class PracticeRoom {
      */
     private solid(from: MoverState, next: MoverState): MoverState {
         const set = this.o.colliders;
-        if (!set || (next.mode !== "ground" && next.mode !== "wade") || (next.x === from.x && next.z === from.z)) return next;
-        const r = Math.max(0.02, Math.min(bodyRadius(this.o.animal.slug, this.a.D), 1.5));
-        if (set.blocked(from.x, from.z, r * 0.9)) return set.blocked(next.x, next.z, r * 0.9) && set.clearance(next.x, next.z, r, r + 2) < set.clearance(from.x, from.z, r, r + 2) ? {...next, x: from.x, z: from.z, speed: 0, blocked: "terrain"} : next;
-        if (set.sweep(from.x, from.z, next.x, next.z, r) >= 1) return next;
-        // Slide: the larger clear part of the step along x or z.
-        const alongX = set.sweep(from.x, from.z, next.x, from.z, r) >= 1 ? Math.abs(next.x - from.x) : 0;
-        const alongZ = set.sweep(from.x, from.z, from.x, next.z, r) >= 1 ? Math.abs(next.z - from.z) : 0;
+        if (!set || (next.mode !== "ground" && next.mode !== "wade")) return next;
+        if (next.x === from.x && next.z === from.z && next.yaw === from.yaw) return next;
+        // (The owner, 2026-12-01: a leopard tortoise turned its back end into a house wall, a lemur walked half into a
+        // fallen log, and neither could go on. The body is its capsule (`bodies.ts`), checked at its head end, middle and
+        // tail end, for a turn as for a step; one circle round its middle let both ends through.)
+        const shape = bodyShape(this.o.animal.slug, this.a.D);
+        const r = Math.max(0.02, Math.min(shape.radius, 1.5));
+        const half = Math.min(shape.half, 3);
+        const points = (s: {x: number; z: number; yaw: number}) => [-1, 0, 1].map((k) => ({x: s.x + Math.sin(s.yaw) * half * k, z: s.z + Math.cos(s.yaw) * half * k}));
+        const depth = (s: {x: number; z: number; yaw: number}) => points(s).reduce((sum, p) => sum + Math.max(0, -set.clearance(p.x, p.z, r, 1)), 0);
+        const was = points(from);
+        const startDepth = depth(from);
+        const fits = (s: {x: number; z: number; yaw: number}) => {
+            // Partly inside something already (drawn there, or before this): anything that goes no deeper, so it can
+            // always turn or walk its way out; from the open, no part of it may touch.
+            if (startDepth > 1e-3) return depth(s) <= startDepth + 1e-4;
+            const now = points(s);
+            // (A point moving away from what it touches is free: the sweep, blind to the way it goes, refused a tail resting
+            // against a log the step away from it, and an animal backed up to a wall stood stuck there.)
+            return now.every((p, i) => set.sweep(was[i].x, was[i].z, p.x, p.z, r) >= 1 || set.clearance(p.x, p.z, r, 1) > Math.max(set.clearance(was[i].x, was[i].z, r, 1), 0) + 1e-5);
+        };
+        const ground = (x: number, z: number) => (next.mode === "ground" ? this.terrain.height(x, z) + (next.y - this.terrain.height(next.x, next.z)) : next.y);
+        if (fits(next)) return next;
+        // Slide: the larger clear part of the step along x or z (with its turn), then the turn alone, then the step alone.
         const moved = Math.hypot(next.x - from.x, next.z - from.z);
-        if (alongX === 0 && alongZ === 0) return {...next, x: from.x, z: from.z, speed: 0, blocked: "terrain"};
-        const slide = alongX >= alongZ ? {x: next.x, z: from.z} : {x: from.x, z: next.z};
-        const kept = Math.max(alongX, alongZ) / Math.max(moved, 1e-6);
-        return {...next, ...slide, y: next.mode === "ground" ? this.terrain.height(slide.x, slide.z) + (next.y - this.terrain.height(next.x, next.z)) : next.y, speed: next.speed * kept};
+        const byX = {x: next.x, z: from.z, yaw: next.yaw};
+        const byZ = {x: from.x, z: next.z, yaw: next.yaw};
+        const slides = Math.abs(next.x - from.x) >= Math.abs(next.z - from.z) ? [byX, byZ] : [byZ, byX];
+        for (const slide of slides) {
+            if ((slide.x === from.x && slide.z === from.z) || !fits(slide)) continue;
+            const kept = Math.hypot(slide.x - from.x, slide.z - from.z) / Math.max(moved, 1e-6);
+            return {...next, ...slide, y: ground(slide.x, slide.z), speed: next.speed * kept};
+        }
+        if (next.yaw !== from.yaw && fits({x: from.x, z: from.z, yaw: next.yaw})) return {...next, x: from.x, z: from.z, y: from.y, speed: 0, blocked: "terrain"};
+        if (moved > 0 && fits({x: next.x, z: next.z, yaw: from.yaw})) return {...next, yaw: from.yaw};
+        return {...next, x: from.x, z: from.z, y: from.y, yaw: from.yaw, speed: 0, blocked: "terrain"};
     }
 
     /** The behaviour playing now: it ends on its own, or when the player steers. */
