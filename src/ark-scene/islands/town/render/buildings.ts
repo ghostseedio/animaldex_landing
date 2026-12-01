@@ -30,6 +30,7 @@ import {chance, darkness, windowLit, type TownClock} from "@/ark-scene/islands/t
 import {TOWN_CHUNK_COUNT, townChunkDistance, townChunkOf, type TownChunkSpan} from "@/ark-scene/islands/town/chunks";
 import {at, BARK_SURFACE, COLOUR_TAG_TOLERANCE, Geo, LEAF_SURFACE, NullGeo, SAWN_SURFACE, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
 import {DETAIL_FOOT, DETAIL_GLSL, DETAIL_MAIN, DETAIL_RELIEF, DETAIL_SURFACE, DETAIL_UNIFORMS} from "@/ark-scene/islands/town/render/surface-detail";
+import {battens, boardedDoor, sheetRoof, shedPlinth} from "@/ark-scene/islands/town/render/sheds";
 import {TOWN_LIGHT, townWeather} from "@/ark-scene/islands/town/render/materials";
 import {roundWheel} from "@/ark-scene/islands/town/render/wheels";
 import {ARK_TIME} from "@/ark-scene/glsl";
@@ -954,33 +955,31 @@ function farmBuilding(ctx: Ctx, b: Building) {
         return;
     }
     // Barns and stables: timber walls, a big door, a dark roof.
+    // (ZOO-GRAPHICS milestone 7: boarded walls with battens over the joints on a concrete plinth, corrugated sheet roofs
+    // with barge boards and a ridge, the doors ledged and braced on strap hinges, a stable's split across: `sheds.ts`.)
     const wall = tone(b.kind === "barn" ? pick(["#9b4b36", "#7a5a3e", "#5e4a3a", "#8a3e2e"], r) : "#7a5a3e");
-    solid.box(f, 0, -0.4, 0, w, b.eaves + 0.4, d, wall);
-    // Boarding: darker lines up the walls.
-    for (const side of sides(f, w, d)) {
-        for (let u = -side.length / 2 + 0.6; u < side.length / 2; u += 0.9) solid.quad(at(side.frame, u - 0.04, 0, 0.02), at(side.frame, u + 0.04, 0, 0.02), at(side.frame, u + 0.04, b.eaves, 0.02), at(side.frame, u - 0.04, b.eaves, 0.02), wall.map((c) => c * 0.78) as [number, number, number]);
-    }
+    const cream = tone("#efe6d6");
+    shedPlinth(solid, f, w, d, 0.25, 0.4);
+    solid.as(SURFACE.timber, () => solid.box(f, 0, 0.25, 0, w, b.eaves - 0.25, d, wall));
+    const front = sides(f, w, d)[0];
+    const bigDoor = w * 0.42;
+    sides(f, w, d).forEach((side, k) => battens(solid, side.frame, side.length, 0.25, b.eaves - 0.25, wall, 0.9, (u) => (k === 0 && b.roof !== "lean" ? Math.abs(u) < bigDoor / 2 + 0.2 : k === 0 && b.roof === "lean")));
     if (b.roof === "lean") {
         const a = at(f, -w / 2 - 0.3, b.eaves + 1.2, -d / 2 - 0.3);
         const bb = at(f, w / 2 + 0.3, b.eaves + 1.2, -d / 2 - 0.3);
         const c = at(f, w / 2 + 0.3, b.eaves, d / 2 + 0.4);
         const e = at(f, -w / 2 - 0.3, b.eaves, d / 2 + 0.4);
-        solid.quad(e, c, bb, a, tone("#4a4440"));
+        solid.as(SURFACE.corrugated, () => solid.quad(e, c, bb, a, tone("#55524e")));
         solid.quad(a, bb, c, e, tone("#3a3430"));
-        const front = sides(f, w, d)[0];
-        for (let k = 0; k < 3; k++) {
-            solid.box(front.frame, -w / 3 + (k * w) / 3, 0, 0.04, 1.6, 2.2, 0.08, tone("#5a4030"));
-            solid.box(front.frame, -w / 3 + (k * w) / 3, 1.1, 0.06, 1.6, 0.08, 0.08, tone("#2a2016"));
-        }
+        solid.as(SAWN_SURFACE, () => solid.box(f, 0, b.eaves - 0.18, d / 2 + 0.38, w + 0.62, 0.16, 0.04, wall.map((c) => c * 0.8) as [number, number, number]));
+        // A row of stable doors, each split across.
+        for (let k = 0; k < 3; k++) boardedDoor(solid, front.frame, -w / 3 + (k * w) / 3, 0.25, 1.4, 2.0, tone("#5a4030"), {trim: cream, brace: tone("#6a4c36"), stable: true});
         return;
     }
-    solid.gable(f, 0, b.eaves, 0, w, d, d * 0.45, 0.4, tone(pick(["#4d4440", "#5a5550", "#6a3a2e"], r)), wall);
-    const front = sides(f, w, d)[0];
-    solid.box(front.frame, 0, 0, 0.05, w * 0.42, b.eaves * 0.8, 0.1, wall.map((c) => c * 0.7) as [number, number, number]);
-    solid.box(front.frame, 0, 0, 0.1, 0.12, b.eaves * 0.8, 0.06, tone("#efe6d6"));
-    solid.box(front.frame, 0, b.eaves * 0.8, 0.1, w * 0.42 + 0.2, 0.14, 0.06, tone("#efe6d6"));
+    sheetRoof(solid, f, b.eaves, w, d, d * 0.45, 0.4, tone(pick(["#4d4440", "#5a5550", "#6a3a2e"], r)), wall, cream);
+    boardedDoor(solid, front.frame, 0, 0.25, bigDoor, b.eaves * 0.8 - 0.25, wall.map((c) => c * 0.85) as [number, number, number], {leaves: 2, trim: cream, brace: cream});
     // A hay loft door.
-    solid.box(front.frame, 0, b.eaves * 0.9, 0.06, 1.4, 1.2, 0.1, wall.map((c) => c * 0.7) as [number, number, number]);
+    boardedDoor(solid, front.frame, 0, b.eaves * 0.86, 1.3, 1.1, wall.map((c) => c * 0.85) as [number, number, number], {trim: cream, brace: cream});
 }
 
 // MARK: - p5 (rural): the countryside's own buildings

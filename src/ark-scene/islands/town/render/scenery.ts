@@ -29,6 +29,7 @@ import {surfaceTag} from "@/ark-scene/islands/town/render/surface-tags";
 import {townFarmGates, townFarmProps, type FarmGate} from "@/ark-scene/islands/town/farm";
 import {strut, zooBarrier} from "@/ark-scene/islands/town/render/zoo-barriers";
 import {dressPaddock, FLOOR_LIFT, zooFloor} from "@/ark-scene/islands/town/render/zoo-habitat";
+import {keeperShed} from "@/ark-scene/islands/town/render/sheds";
 import {townFlowerBeds, zooScatter} from "@/ark-scene/islands/town/solids";
 import {townTrees} from "@/ark-scene/islands/town/trees";
 import {clearOfDoors, PATH_WIDTH, pathOpenings, townDoorWays} from "@/ark-scene/islands/town/doors";
@@ -695,8 +696,9 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
             const shelter = back(s.w / 2 - 4);
             const sf: Frame = {x: shelter.x, y: H(shelter.x, shelter.z), z: shelter.z, rot: s.rot};
             const sw = Math.min(6, s.w * 0.3);
-            c.solid.box(sf, 0, 0, 0, sw, 2.6, 3.0, tone(e.type === "childrens_farm" ? "#9b4b36" : "#7a6a52"));
-            c.solid.gable(sf, 0, 2.6, 0, sw, 3.0, 1.0, 0.3, tone("#4a4440"), tone("#7a6a52"));
+            // (ZOO-GRAPHICS: a boarded keeper's shed on a plinth, its door, window and sheet roof: `render/sheds.ts`.)
+            const farm = e.type === "childrens_farm";
+            keeperShed(c.solid, sf, sw, 3.0, 2.6, tone(farm ? "#9b4b36" : "#7a6a52"), tone("#55524e"), tone(farm ? "#ece4d4" : "#3f5446"), e.slot.seed);
         }
         if (e.type === "savanna_paddocks" && !dressed) {
             const m = local(s, -s.w / 4, s.d / 6);

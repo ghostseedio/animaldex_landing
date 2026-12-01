@@ -17,6 +17,9 @@
 import {hashText, rng, toLocal, type Box, type Pt} from "@/ark-scene/islands/town/geom";
 import {at, BARK_SURFACE, Geo, isWoodSurface, SAWN_SURFACE, tone, woodTag, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {DETAIL_SURFACE} from "@/ark-scene/islands/town/render/surface-detail";
+import {SURFACE} from "@/ark-scene/islands/town/render/buildings";
+import {shedPlinth} from "@/ark-scene/islands/town/render/sheds";
+import {roundBale} from "@/ark-scene/islands/town/render/farm-machines";
 import {strut} from "@/ark-scene/islands/town/render/zoo-barriers";
 import {dressSafari} from "@/ark-scene/islands/town/render/safari-habitat";
 import type {SafariHabitat} from "@/ark-scene/islands/town/safari";
@@ -889,15 +892,31 @@ export function shelter(geo: Geo, plot: Plot, lx: number, lz: number, w: number,
     const fr: Frame = {x: p[0], y: p[1], z: p[2], rot: plot.fr.rot + turn};
     // (Open at the front, but a body stands in its shade at the opening, not inside its walls: the whole box.)
     plot.solids.push({kind: "shelter", shape: "box", x: p[0], z: p[2], hw: w / 2, hd: d / 2, rot: fr.rot, base: p[1], top: p[1] + h});
-    geo.box(fr, 0, 0, -d / 2 + 0.08, w, h + 0.1, 0.16, wall);
-    for (const sx of [-1, 1]) geo.box(fr, sx * (w / 2 - 0.08), 0, 0, 0.16, h + 0.1, d, wall);
+    // (ZOO-GRAPHICS milestone 7: boarded back and sides on a plinth, a post at each front corner, the roof sheeted, or
+    // thatched where its colour is straw's (the big cats' African shade), with a fascia at its front.)
+    shedPlinth(geo, fr, w, d, 0.15, 0.2);
+    geo.as(SURFACE.timber, () => {
+        geo.box(fr, 0, 0.15, -d / 2 + 0.08, w, h - 0.05, 0.16, wall);
+        for (const sx of [-1, 1]) geo.box(fr, sx * (w / 2 - 0.08), 0.15, 0, 0.16, h - 0.05, d, wall);
+    });
+    for (const sx of [-1, 1]) roundTimber(geo, at(fr, sx * (w / 2 - 0.1), 0, d / 2 - 0.1), at(fr, sx * (w / 2 - 0.1), h + 0.45, d / 2 - 0.1), 0.09, 0.08, [wall[0] * 0.85, wall[1] * 0.85, wall[2] * 0.85], {surface: SAWN_SURFACE, sides: 8});
     // The roof: sloping down to the back, overhanging.
     const a = at(fr, -w / 2 - 0.3, h + 0.5, d / 2 + 0.4);
     const b = at(fr, w / 2 + 0.3, h + 0.5, d / 2 + 0.4);
     const c = at(fr, w / 2 + 0.3, h - 0.1, -d / 2 - 0.3);
     const e = at(fr, -w / 2 - 0.3, h - 0.1, -d / 2 - 0.3);
-    geo.quad(a, b, c, e, roof);
+    const thatch = roof[0] > roof[2] * 1.6 && roof[1] > roof[2] * 1.3;
+    geo.as(thatch ? SURFACE.straw : SURFACE.corrugated, () => {
+        geo.quad(a, b, c, e, roof);
+        // Its thickness: a thatch a hand and more, a sheet on its purlins a few centimetres.
+        const t = thatch ? 0.22 : 0.06;
+        const dn = (p: V3): V3 => [p[0], p[1] - t, p[2]];
+        geo.quad(dn(a), dn(b), b, a, [roof[0] * 0.8, roof[1] * 0.8, roof[2] * 0.8]);
+        geo.quad(dn(e), a, dn(a), e, [roof[0] * 0.75, roof[1] * 0.75, roof[2] * 0.75]);
+        geo.quad(dn(b), c, b, dn(c), [roof[0] * 0.75, roof[1] * 0.75, roof[2] * 0.75]);
+    });
     geo.quad(e, c, b, a, [roof[0] * 0.7, roof[1] * 0.7, roof[2] * 0.7]);
+    if (!thatch) geo.as(SAWN_SURFACE, () => geo.box(fr, 0, h + 0.3, d / 2 + 0.4, w + 0.62, 0.16, 0.04, [wall[0] * 0.8, wall[1] * 0.8, wall[2] * 0.8], 0));
     if (green) {
         const m = at(fr, 0, h + 0.3, 0);
         geo.bush(m[0], m[1] + 0.15, m[2], w * 0.42, 0.35, d * 0.42, tone("#4f7a3a"), hashText(`${lx}:${lz}:roof`));
@@ -1044,10 +1063,14 @@ export function hayRack(geo: Geo, plot: Plot, lx: number, lz: number, turn: numb
     const fr: Frame = {x: p[0], y: p[1], z: p[2], rot: plot.fr.rot + turn};
     plot.solids.push({kind: "hay", shape: "box", x: p[0], z: p[2], hw: 0.9, hd: 0.42, rot: fr.rot, base: p[1], top: p[1] + 2.1});
     const wood = tone("#7a5a3e");
-    for (const [x, z] of [[-0.8, -0.35], [0.8, -0.35], [0.8, 0.35], [-0.8, 0.35]] as const) geo.box(fr, x, -0.1, z, 0.1, 1.9, 0.1, wood);
-    geo.box(fr, 0, 0.7, 0, 1.7, 0.5, 0.75, tone("#c9b26a"));
-    for (const z of [-0.36, 0.36]) for (let x = -0.75; x <= 0.76; x += 0.25) geo.box(fr, x, 0.6, z, 0.04, 0.7, 0.04, wood);
-    geo.gable(fr, 0, 1.8, 0, 1.9, 1.0, 0.35, 0.12, tone("#5a4a3a"), wood);
+    // (ZOO-GRAPHICS: sawn posts and slats, the hay as straw, a little sheet roof.)
+    geo.as(SAWN_SURFACE, () => {
+        for (const [x, z] of [[-0.8, -0.35], [0.8, -0.35], [0.8, 0.35], [-0.8, 0.35]] as const) geo.box(fr, x, -0.1, z, 0.1, 1.9, 0.1, wood);
+        for (const z of [-0.36, 0.36]) for (let x = -0.75; x <= 0.76; x += 0.25) geo.box(fr, x, 0.6, z, 0.04, 0.7, 0.04, wood);
+        for (const z of [-0.38, 0.38]) geo.box(fr, 0, 0.55, z, 1.72, 0.08, 0.05, wood);
+    });
+    geo.as(SURFACE.straw, () => geo.box(fr, 0, 0.7, 0, 1.7, 0.5, 0.75, tone("#c9b26a")));
+    geo.as(SURFACE.corrugated, () => geo.gable(fr, 0, 1.8, 0, 1.9, 1.0, 0.35, 0.12, tone("#5a5652"), wood, 0, 0.05, SURFACE.timber));
 }
 
 /** p4 (townfix): the library's bushes for the planting, with their half widths (m) at scale 1. */
@@ -1676,12 +1699,15 @@ export function dressPaddock(e: {id: string; type: string; slot: {at: Box; seed:
                 const p = plot.p(tr.x, tr.z, 0);
                 const tf: Frame = {x: p[0], y: p[1], z: p[2], rot: s.rot};
                 plot.solids.push({kind: "trough", shape: "box", x: p[0], z: p[2], hw: 0.8, hd: 0.3, rot: s.rot, base: p[1], top: p[1] + 0.5});
-                solid.box(tf, 0, 0, 0, 1.6, 0.5, 0.6, tone("#6a6a66"));
+                // (ZOO-GRAPHICS: galvanised steel.)
+                solid.as(SURFACE.steel, () => solid.box(tf, 0, 0, 0, 1.6, 0.5, 0.6, tone("#8e9496")));
                 solid.box(tf, 0, 0.42, 0, 1.4, 0.06, 0.45, tone("#4f7f88"));
             }
             for (let k = 0; k < 4; k++) {
                 const b = at2((r() - 0.5) * s.w * 0.7, (r() - 0.5) * s.d * 0.6, 0.6, "hay", 3);
-                if (b) solid.cylinder({x: plot.p(b.x, b.z)[0], y: plot.p(b.x, b.z)[1], z: plot.p(b.x, b.z)[2], rot: r()}, 0, -0.02, 0, 0.5, 0.5, 0.7, tone("#c9b26a"), 10);
+                // (ZOO-GRAPHICS: a small round bale on its side, wound straw (`farm-machines.ts` roundBale), inside the same
+                // footprint and height as the old drum.)
+                if (b) roundBale(solid, {x: plot.p(b.x, b.z)[0], y: plot.p(b.x, b.z)[1], z: plot.p(b.x, b.z)[2], rot: r() * 6.28}, 0, 0.34, 0, 0.34, 0.9, false, hashText(`${e.id}bale${k}`));
                 if (b) plot.solids.push({kind: "hay", shape: "circle", x: plot.p(b.x, b.z)[0], z: plot.p(b.x, b.z)[2], r: 0.5, base: plot.p(b.x, b.z)[1], top: plot.p(b.x, b.z)[1] + 0.7});
             }
             grass(120, ["#6f9a44", "#86a84e"], 0.4);
