@@ -122,7 +122,7 @@ declare global {
             stats: () => unknown;
             weather: (wetness: number, rain: number) => void;
             paved: () => boolean;
-            perf: (seconds: number) => Promise<unknown>;
+            perf: (seconds: number, at?: string) => Promise<unknown>;
             fly: (seconds: number, fps: number) => Promise<unknown>;
             flyPose: (t: number) => {eye: [number, number, number]; target: [number, number, number]; hours: number};
         };
@@ -341,8 +341,11 @@ export function mountTown(el: HTMLElement) {
             frame();
         },
         stats: () => ({tier, town: town.stats(), render: {calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures}, heapMB: heapMB(), gpuMB: gpuEstimateMB(scene)}),
-        perf: async (seconds) => {
+        perf: async (seconds, at) => {
             town.vehicles.budgetMs = 3;
+            // (`at`: held at one shot's camera (a lane's before/after at its own view), else the flythrough.)
+            const held = at ? list.find((x) => x.id === at) : undefined;
+            if (at && !held) throw new Error(`no shot ${at}`);
             const intervals: number[] = [];
             let last = performance.now();
             const end = last + seconds * 1000;
@@ -353,9 +356,9 @@ export function mountTown(el: HTMLElement) {
                 intervals.push(now - last);
                 last = now;
                 const t = 1 - (end - now) / (seconds * 1000);
-                const pose = flyPose(t);
+                const pose = held ? {eye: held.eye, target: held.target, hours: held.hours} : flyPose(t);
                 ARK_TIME.value = (now / 1000) % 600;
-                view(pose.eye, pose.target, pose.hours);
+                view(pose.eye, pose.target, pose.hours, held?.day ?? clock.day, held?.fov ?? 45);
                 frame();
                 peakHeap = Math.max(peakHeap, heapMB() ?? 0);
             }

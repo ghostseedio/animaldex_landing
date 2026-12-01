@@ -46,13 +46,15 @@ export type SleepStyle = {
     eyes: boolean;
     /** A mammal (its young sleep against the adult they keep to). */
     mammal: boolean;
+    /** Awake and standing about, it nods off for seconds at a time (`microsleepEyes`: the penguins, flag "z"). */
+    micro: boolean;
     /** Its breath against a mammal's of its size (0: no chest to rise: gills, an insect). */
     breath: number;
 };
 
 const ROWS = (data as {species: Record<string, string>}).species;
 const STYLES = new Map<string, SleepStyle>();
-const STILL: SleepStyle = Object.freeze({posture: "still", alts: [], social: "apart", eyes: false, mammal: false, breath: 0}) as SleepStyle;
+const STILL: SleepStyle = Object.freeze({posture: "still", alts: [], social: "apart", eyes: false, mammal: false, micro: false, breath: 0}) as SleepStyle;
 
 export function decodeSleepRow(row: string): SleepStyle {
     const [posture = "still", alts = "", social = "", flags = "", breath = ""] = row.split("|");
@@ -63,8 +65,31 @@ export function decodeSleepRow(row: string): SleepStyle {
         social: (["huddle", "pile", "row", "cluster"].includes(social) ? social : "apart") as SleepSocial,
         eyes: flags.includes("e"),
         mammal: flags.includes("m"),
+        micro: flags.includes("z"),
         breath: breath ? Number(breath) || 0 : 0
     };
+}
+
+// MARK: Microsleeps (PETS-RIG stage 11, the penguins; app repo ~/AnimalDex-work/pets/penguins/REFERENCE.md)
+
+/** Libourel et al. 2023 (Science 382:1026), nesting chinstrap penguins: microsleeps averaging 3.91 s, more than 10,000 a
+ * day (one every ~8.6 s), adding up to ~11 h. Applied to every penguin while it stands about awake (an assumption: only
+ * chinstraps were measured, and only on their nests). */
+export const MICROSLEEP = Object.freeze({every: 86400 / 10000, mean: 3.91, spread: 1.2, shut: 0.15, open: 0.1});
+
+/**
+ * How far its eyes are shut now (0 open … 1 shut) from its microsleeps: one in each `every`-second slot of the shared
+ * world clock, its length and start seeded by the animal and the slot, so every viewer sees the same nod.
+ */
+export function microsleepEyes(id: string, epochSeconds: number): number {
+    const slot = Math.floor(epochSeconds / MICROSLEEP.every);
+    const at = epochSeconds - slot * MICROSLEEP.every;
+    const h = hashString(`${id}#nod#${slot}`);
+    const length = Math.min(MICROSLEEP.mean + MICROSLEEP.spread * (((h & 0xffff) / 0xffff) * 2 - 1), MICROSLEEP.every - 0.5);
+    const start = (((h >>> 16) & 0xffff) / 0xffff) * (MICROSLEEP.every - length);
+    const t = at - start;
+    if (t <= 0 || t >= length) return 0;
+    return Math.min(t / MICROSLEEP.shut, (length - t) / MICROSLEEP.open, 1);
 }
 
 /** A species' sleep style (a species with no row keeps still, eyes as drawn). */
@@ -532,7 +557,7 @@ export function lyingTorso(box: {min: {x: number; y: number; z: number}; max: {x
  * `get_up`) always does, so its sleeper lies down and is never stood up by `sleepsOnFeet`.
  */
 export function clipDrawsSleep(name: string, base: string): boolean {
-    return name.startsWith("sleep") || base !== "stand" || name === "lie_down" || name === "get_up" || name === "get_up_fast";
+    return name.startsWith("sleep") || base !== "stand" || name === "lie_down" || name === "get_up" || name === "get_up_fast" || name === "tuck_in" || name === "tuck_out";
 }
 
 /**

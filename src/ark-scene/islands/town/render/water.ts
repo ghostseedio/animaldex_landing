@@ -15,7 +15,13 @@ const VERTEX = `
 uniform float seaLevel;
 uniform float fresh;
 varying vec3 vWorld;
+varying vec3 vMode;
 void main() {
+    #ifdef USE_COLOR
+    vMode = color;
+    #else
+    vMode = vec3(0.0);
+    #endif
     vec4 world = modelMatrix * vec4(position, 1.0);
     if (fresh < 0.5) world.y += seaLevel;
     vWorld = world.xyz;
@@ -37,6 +43,7 @@ uniform float halfSize;
 uniform float fresh;
 uniform float seaLevel;
 varying vec3 vWorld;
+varying vec3 vMode;
 
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -83,6 +90,47 @@ void main() {
     float foam = fresh > 0.5 ? 0.0 : (1.0 - smoothstep(0.0, 0.55, depth)) * smoothstep(0.35, 0.75, vnoise(vWorld.xz * 1.4 + arkTime * 0.2));
     colour = mix(colour, vec3(0.92, 0.95, 0.95) * (0.4 + 0.6 * daylight), foam * 0.75);
     float alpha = fresh > 0.5 ? 0.92 : mix(0.45, 1.0, smoothstep(0.0, 6.0, depth));
+    // ZOO-PENGUINS: a zoo pool's clear water (its vertex colour: red 1, green its depth / 2 m, blue 1 the side seen
+    // through its acrylic window): pale turquoise over the shallows to blue over the deep, see-through to its bed, the
+    // sun's caustics on the bed under each point (the view ray refracted to the bed's depth).
+    if (fresh > 0.5 && vMode.r > 0.5) {
+        float poolDepth = vMode.g * 2.0;
+        float deepness = smoothstep(0.1, 1.8, poolDepth);
+        vec3 pShallow = vec3(0.26, 0.58, 0.6);
+        vec3 pDeep = vec3(0.03, 0.2, 0.34);
+        if (vMode.b > 0.5) {
+            vec3 side = mix(pShallow, pDeep, 0.55) * (0.4 + 0.6 * daylight);
+            gl_FragColor = vec4(side, 0.42);
+        } else {
+            // (A pool's own ripples: finer and gentler than a pond's swell, so the sky's reflection does not marble it.)
+            float r0 = waves(vWorld.xz * 2.6, arkTime * 1.4);
+            float rx = waves(vWorld.xz * 2.6 + vec2(0.3, 0.0), arkTime * 1.4);
+            float rz = waves(vWorld.xz * 2.6 + vec2(0.0, 0.3), arkTime * 1.4);
+            vec3 pn = normalize(vec3((r0 - rx) * 0.55, 1.0, (r0 - rz) * 0.55));
+            float pFresnel = 0.02 + 0.98 * pow(1.0 - max(dot(view, pn), 0.0), 5.0);
+            vec3 pSky = mix(skyHorizon, skyZenith, clamp(reflect(-view, pn).y * 1.6, 0.0, 1.0));
+            vec3 pBody = mix(pShallow, pDeep, deepness) * (0.35 + 0.65 * daylight);
+            vec3 pColour = mix(pBody, pSky, pFresnel * 0.6);
+            fresnel = pFresnel;
+            vec2 bed = vWorld.xz - view.xz / max(view.y, 0.25) * poolDepth * 0.75;
+            float cq = 0.0;
+            vec2 q = bed * 3.4;
+            for (int i = 0; i < 3; i++) {
+                q += vec2(sin(q.y * 1.7 + arkTime * 0.55 + float(i)), cos(q.x * 1.3 - arkTime * 0.47 - float(i))) * 0.42;
+                cq += abs(sin(q.x + q.y));
+            }
+            float caustic = min(pow(1.0 - cq / 3.0, 5.0) * 6.0, 1.6) * daylight * (1.0 - 0.5 * deepness);
+            pColour += vec3(0.55, 0.85, 0.85) * caustic * 0.2;
+            vec3 pr = reflect(-sunDirection, pn);
+            float pGlint = pow(max(dot(pr, view), 0.0), 260.0) * 2.5;
+            pColour += sunColor * min(pGlint, 6.0) * 0.6;
+            float pAlpha = mix(0.34, 0.7, deepness) + caustic * 0.1;
+            gl_FragColor = vec4(pColour, clamp(max(pAlpha, fresnel * 0.9), 0.0, 1.0));
+        }
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+        return;
+    }
     gl_FragColor = vec4(colour, max(alpha, fresnel));
     #include <colorspace_fragment>
     #include <fog_fragment>
@@ -116,7 +164,9 @@ function waterMaterial(depth: DataTexture, fresh: boolean): ShaderMaterial {
         transparent: true,
         depthWrite: false,
         side: DoubleSide,
-        fog: true
+        fog: true,
+        // (ZOO-PENGUINS: the fresh water's vertex colour flags a zoo pool's clear water; the sea has none.)
+        vertexColors: fresh
     });
     material.uniforms.depthMap.value = depth;
     material.uniforms.arkTime = ARK_TIME;
