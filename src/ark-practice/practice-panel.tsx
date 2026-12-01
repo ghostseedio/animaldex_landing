@@ -158,6 +158,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     log: (line) => console.info(line),
                     hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined,
                     colliders: world.sampler.colliders ?? null,
+                    movers: world.island === "town" ? world.movers ?? null : null,
                     waterSurface: world.sampler.waterSurfaceSmooth ? (x: number, z: number) => world.sampler.waterSurfaceSmooth!(x, z) : world.sampler.waterSurface ? (x: number, z: number) => world.sampler.waterSurface!(x, z) : null,
                     // (Lane CLIMB: a clinger walks over the town's drawn roofs.)
                     climbTop: (world.sampler as {climbTop?: (x: number, z: number) => number | null}).climbTop ?? null,

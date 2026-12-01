@@ -9962,6 +9962,9 @@ const fastestOf = (slug: string): number => {
             }
             const x = o.x + d.x * hi, z = o.z + d.z * hi;
             if (heightAt(x, z) <= 0) return; // the sea
+            // (The owner, 2026-12-01: "Grass here: plenty" on houses and paving. The words are the wild island's grazing,
+            // by its zones; the town (its houses, roads, gardens, zoo) has no such record, so nothing is said there.)
+            if (island?.contains(x, z)) return;
             const zone = worldSampler().zoneAt(x, z);
             const level = grazing?.levels.get(`wild|${zone}`);
             const text = level === undefined ? undefined : grassWords?.[grassKey(level)];
@@ -13416,7 +13419,9 @@ const fastestOf = (slug: string): number => {
             const isl = island;
             if (entry && isl?.has(entry.animal)) {
                 const sampler: PracticeWorldSampler = isl.sampler();
-                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin};
+                // (The cars there now: solid to it as the buildings are, the owner 2026-12-01.)
+                const cars = isl.carColliders;
+                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null};
             }
             return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
         },
