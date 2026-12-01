@@ -54,3 +54,10 @@ test("a red kangaroo lies on its side most nights and dozes sitting on some: its
     assert.deepEqual(baseStep("stand", "lying", (n) => n === "lie_down"), {clip: "lie_down", ends: "lying"});
     assert.equal(baseStep("stand", "stand", () => true), null);
 });
+
+test("stage 13: a made side-lying rig's lying clips take no head look", async () => {
+    // (the look turns the neck and head about their standing pivots: on a body rolled onto its flank it swung them round)
+    const {SIDE_LYING_CLIPS} = await import("@/ark-scene/rig-player");
+    assert.deepEqual([...SIDE_LYING_CLIPS], ["lie_down", "lie", "sleep_side", "get_up", "get_up_fast"]);
+    assert.ok(!SIDE_LYING_CLIPS.includes("sleep" as never), "the sitting doze keeps its look");
+});

@@ -916,8 +916,15 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
             neck = {fit, shares, clipYaw};
         }
     }
+    // (PETS-RIG lean stage 13: a made rig lying on its side (`madeLying`, its `lie` posture "side": the macropods) takes no
+    // head look while it lies down, lies or gets up: the look turns the neck and head about their standing pivots, and on a
+    // body rolled onto its flank that swung the head and chest round at whatever it watched.)
+    if (madeLying && clips.lie?.posture === "side") for (const name of SIDE_LYING_CLIPS) if (clips[name]) clips[name].lookShare = 0;
     return {data: rowsData, posedLie, fixes, look, lying, neck, sit};
 }
+
+/** The clips of a made side-lying rig that take no head look (`prepareRigPoses`). */
+export const SIDE_LYING_CLIPS = ["lie_down", "lie", "sleep_side", "get_up", "get_up_fast"] as const;
 
 /** ARK-POSE: a mammal rig's look as fitted, and the clips that take less than all of it (`RigClipData.lookShare`). */
 export type NeckReport = {fit: MammalLookFit; shares: Record<string, number>; clipYaw: {worstBefore: number; worstAfter: number; changed: number}};
