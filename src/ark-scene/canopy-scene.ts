@@ -5,6 +5,7 @@
  * Pure in the shared clock and the animal's id; the scene only asks "the frame now, or null".
  */
 
+import {hostIndex, parseHost} from "@/ark-scene/host-ids";
 import {allAttachPoints, type AttachPoint} from "@/ark-scene/sampler";
 import {canopyKindOf, canopyPoseAt, excursionStart, planRoute, type Anchor, type CanopyKind, type CanopyRoute, type CrownDisc, type TrunkDisc} from "@/ark-scene/canopy-travel";
 import {placedTrunk, treeHostOf} from "@/ark-scene/tree-climb";
@@ -42,10 +43,11 @@ function sceneryPoint(id: string): AttachPoint | null {
 
 /** A tree host's item (`decor<i>`, `fill<i>`, `jungle<j>`), for its crown. */
 function hostItem(host: string): DecorItem | null {
-    const m = /^(decor|fill|jungle)(\d+)$/.exec(host);
+    const m = parseHost(host);
     if (!m) return null;
-    const list: readonly DecorItem[] = m[1] === "decor" ? worldDecor() : m[1] === "fill" ? forestFill() : jungleTrees();
-    return list[Number(m[2])] ?? null;
+    const list: readonly DecorItem[] = m.prefix === "decor" ? worldDecor() : m.prefix === "fill" ? forestFill() : jungleTrees();
+    const i = hostIndex(list, m.number);
+    return i === null ? null : list[i] ?? null;
 }
 
 /** A tree's leaf mass as a disc a crossing is hidden in (its widest reach, a little in from the leaves' tips). */

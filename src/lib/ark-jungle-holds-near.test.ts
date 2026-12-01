@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {setArkWorld} from "@/ark-scene/world";
+import {hostIndex} from "@/ark-scene/host-ids";
 
 for (const world of ["v2", "v3"] as const) {
     test(`${world}: the jungle's holds near a point are jungleHolds() filtered there, in the same order`, async () => {
@@ -27,7 +28,7 @@ for (const world of ["v2", "v3"] as const) {
         // No hold further from its trunk than the reach the cells are searched by.
         let far = 0;
         for (const h of all) {
-            const t = trees[Number(h.host.slice(6))];
+            const t = trees[hostIndex(trees, Number(h.host.slice(6)))!];
             far = Math.max(far, Math.hypot(h.position.x - t.x, h.position.z - t.z));
         }
         assert.ok(far < 24, `a hold ${far.toFixed(1)} m from its trunk`);

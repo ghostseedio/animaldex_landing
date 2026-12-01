@@ -22,6 +22,7 @@
  * Everything is a pure function of the world and the hamlet's plots: every viewer has the same colliders.
  */
 
+import {hostNames} from "@/ark-scene/host-ids";
 import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {forestFill, worldDecor, type DecorItem} from "@/ark-scene/decor";
 import {assetTrunk} from "@/ark-scene/tree-assets";
@@ -406,7 +407,13 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
     const out: Collider[] = [];
     // (Named by the scenery's own hosts, `decor<i>` and `fill<i>` (sampler.ts): a perch on a tree names its tree.)
     const decor = worldDecor();
-    const items: Array<{item: DecorItem; host: string}> = [...decor.map((item, i) => ({item, host: `decor${i}`})), ...forestFill().map((item, i) => ({item: item as DecorItem, host: `fill${i}`})), ...jungleTrees().map((item, j) => ({item: item as DecorItem, host: `jungle${j}`}))];
+    // (WORLD-LAYOUT streaming (b): v3's hosts by chunk, `host-ids.ts`.)
+    const decorHosts = hostNames("decor", decor);
+    const fill = forestFill();
+    const fillHosts = hostNames("fill", fill);
+    const jungle = jungleTrees();
+    const jungleHosts = hostNames("jungle", jungle);
+    const items: Array<{item: DecorItem; host: string}> = [...decor.map((item, i) => ({item, host: decorHosts[i]})), ...fill.map((item, i) => ({item: item as DecorItem, host: fillHosts[i]})), ...jungle.map((item, j) => ({item: item as DecorItem, host: jungleHosts[j]}))];
     items.forEach(({item, host}, n) => {
         if (TREE_KINDS.has(item.kind)) {
             const trunk = trunkCollider(item, host);
@@ -442,7 +449,7 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
     // (A decor rock named by its host, `decor<i>`, as its faces and tops are; any other drawn rock by its place in the list.)
     const rockHosts = new Map<string, string>();
     decor.forEach((item, i) => {
-        if (item.kind === "rock") rockHosts.set(`${item.x.toFixed(2)},${item.z.toFixed(2)}`, `decor${i}`);
+        if (item.kind === "rock") rockHosts.set(`${item.x.toFixed(2)},${item.z.toFixed(2)}`, decorHosts[i]);
     });
     drawnRocks().forEach((rock, n) => {
         const host = rockHosts.get(`${rock.x.toFixed(2)},${rock.z.toFixed(2)}`);
