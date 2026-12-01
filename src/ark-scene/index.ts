@@ -315,6 +315,7 @@ import {easeToward, framePair} from "@/ark-scene/pair-frame"; // 3.3 fix (mating
 import {CLUTCH_FRAME_POLAR, CLUTCH_SHOWN_SECONDS, clutchFrame, clutchSize, kinFrameApart, seenAt} from "@/ark-scene/live/breed-focus"; // 3.3 fix (breeding taps)
 import {LiveBirths, newbornScale} from "@/ark-scene/live-births";
 import {LiveSeeking, seekLive, seekNear} from "@/ark-scene/live-seeking";
+import {pushPace, pushToward} from "@/ark-scene/push-pace";
 import {LiveJourneys} from "@/ark-scene/live-journeys"; // MATE-FINDING (decision 432)
 import {LiveClutches} from "@/ark-scene/live-clutches";
 import type {LiveBroods} from "@/ark-scene/live-broods"; // BROODS (types only: loaded for a read that says `on`)
@@ -2687,6 +2688,8 @@ const fastestOf = (slug: string): number => {
         const y = onGround ? Math.max(heightAt(at.x, at.z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
         return {...base, x: at.x, z: at.z, y};
     };
+    /** CROWD: the near push's walk pace off (development A/B: `window.__arkPushFixOff = true`). */
+    const pushPaceOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkPushFixOff?: boolean}).__arkPushFixOff);
     /** GLITCH-FIX E: a drawn push offset eased toward the collisions' latest (a third of a second to settle). */
     const easeOffset = (shown: {dx: number; dz: number}, toward: {dx: number; dz: number}, dt: number) => {
         const k = 1 - Math.exp(-Math.max(dt, 0) / 0.3);
@@ -2720,6 +2723,8 @@ const fastestOf = (slug: string): number => {
             // still ease off its own pose, worked out exactly: `collide/layer.ts`.)
             const base = sharedBase(entry, epoch, pin);
             const collideAt = perf.on ? performance.now() : 0;
+            // (CROWD: where its own path had it at the last step, for its pace below.)
+            const lastBase = own.pose && own.shown ? {x: own.pose.x - own.shown.dx, z: own.pose.z - own.shown.dz} : null;
             const at = (own.pose = modelled ? withCollisions(entry, base, epoch) : base);
             const wasCollided = own.collided;
             own.collided = modelled;
@@ -2728,6 +2733,11 @@ const fastestOf = (slug: string): number => {
             if (every > 0 && modelled && wasCollided && own.shown && !reducedMotion) {
                 own.shown = easeOffset(own.shown, own.eased, dt);
                 own.pose = offsetPose(base, own.shown);
+            } else if (modelled && wasCollided && own.shown && lastBase && dt > 0 && !reducedMotion && !pushPaceOff()) {
+                // CROWD: close by, a neighbour's push moves it at most at a walk, or at its own path's pace (`push-pace.ts`);
+                // it was the cluster's answer as it came, a standing donkey shoved 1.9 m at 2.2 m/s on still legs.
+                own.shown = pushToward(own.shown, own.eased, dt, pushPace(entry.length), Math.hypot(base.x - lastBase.x, base.z - lastBase.z) / dt);
+                if (own.shown.dx !== own.eased.dx || own.shown.dz !== own.eased.dz) own.pose = offsetPose(base, own.shown);
             } else own.shown = {...own.eased};
             if (perf.on) collideCallMs += performance.now() - collideAt;
             own.at = epoch;
@@ -4849,6 +4859,8 @@ const fastestOf = (slug: string): number => {
             p.base = Math.max(heightAt(out.x, out.z), 0) + lift;
         }
     };
+    /** CROWD: a roaming act given an act's room as before (development A/B: `window.__arkRoamFixOff = true`). */
+    const apartRoamOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkRoamFixOff?: boolean}).__arkRoamFixOff);
     const keepApart = (list: Array<{entry: Entry; distance: number; visible: boolean; pose: Pose}>, dt: number) => {
         // ARK-CONTACT (decision 447, "the giraffes in their enclosure glitch positions as I zoom in and out"): who is eased
         // apart is chosen by the distance from the point the view looks at, not from the camera: zooming moves the camera
@@ -4860,7 +4872,9 @@ const fastestOf = (slug: string): number => {
         // (In view or not: one just off the screen's edge still holds its neighbour where it was pushed.)
         const near = list.filter((c) => c.entry.sched && scheduled(c.entry) && focus(c) < 45 && !c.entry.sched.pose?.aloft && !c.entry.riding).sort((a, b) => focus(a) - focus(b)).slice(0, 80);
         // Animals in an act (a birth, a mating, a contest, a meal) stand where the act has them: the others give them room.
-        const acting = list.filter((c) => focus(c) < 45 && c.entry.act && !c.entry.act.hidden && !c.entry.act.role);
+        // (CROWD: not a roaming one, a mate seeker on its loop: a neighbour like any other, below; its act's room pushed a bow
+        // wave through its pen, the goat, the duck and the peafowl shoved a metre aside at a walk as it went by.)
+        const acting = list.filter((c) => focus(c) < 45 && c.entry.act && !c.entry.act.hidden && !c.entry.act.role && !(c.entry.act.roam && !apartRoamOff()));
         // ARK-CONTACT round 4 (the owner's giraffes "jumping", most under load): the push apart was put on in full each
         // frame. One giraffe running past another standing slid the standing one sideways at the runner's 5 m/s, its
         // schedule still, and a long frame made that slide one step of half a metre. Now each frame's push is what it
@@ -7862,7 +7876,7 @@ const fastestOf = (slug: string): number => {
             if (entry.seat && !seat.off) entry.middle.set(entry.middle.x + entry.seat.x, entry.middle.y + entry.seat.y, entry.middle.z + entry.seat.z);
             if (teleports) {
                 const m = entry.middle;
-                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId});
+                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId, glitch: {yaw: where.yaw, distance: candidate.distance, clip: level === "near" && candidate.rig ? entry.rig?.now.name ?? null : null, rigWeight: level === "near" && candidate.rig ? entry.rig?.weight ?? 0 : 0, rigHeld: entry.rig?.weight ?? 0, reverse: Boolean(entry.rig?.reverse), gait: gaitMoving(entry.gait, entry.length), path: entry.posePath ?? null, pushX: entry.sched?.shown?.dx ?? 0, pushZ: entry.sched?.shown?.dz ?? 0, apartX: entry.apart?.x ?? 0, apartZ: entry.apart?.z ?? 0, moving: Boolean(entry.sched?.pose?.moving), rigOn: Boolean(entry.rigOn), react: entry.reactive?.action ?? null, reactX: entry.reactive?.dx ?? 0, reactZ: entry.reactive?.dz ?? 0, wanderX: entry.wander?.x ?? 0, wanderZ: entry.wander?.z ?? 0, wandering: Boolean(entry.wander?.walking), actState: entry.act ? `${entry.act.state ?? "-"}${entry.act.role ? ":" + entry.act.role : ""}${entry.act.with ? ":with" : ""}` : null, actYaw: entry.act?.yaw ?? null, actSpeed: entry.act?.speed ?? null, water: Boolean(where.water || where.afloat)}});
             }
             // What it leaves behind, and (sound on) its calls (`liveliness-scene.ts`); the reactive layer's alarm when it has one.
             if (!candidate.skip && level !== "token") {
@@ -11868,7 +11882,9 @@ const fastestOf = (slug: string): number => {
         // schedule's pose gets (`poseCore`), and the loop reaches three lengths out (a giraffe's 12 m in a 28 m paddock).
         bound: (entry, pose) => {
             if (island && townIds.has(entry.animal.id)) island.bound(entry.animal.id, pose, collisions.body(entry));
-        }
+        },
+        // CROWD: drawn by its walker (development: `window.__arkSeekFixOff = true` draws the loop's pose as it is, to compare).
+        walker: () => !(process.env.NODE_ENV !== "production" && (globalThis as {__arkSeekFixOff?: boolean}).__arkSeekFixOff)
     });
     /**
      * MATE-FINDING (decision 432): the record's trips to a far mate (`live-journeys.ts`): from its old home to its new one,
@@ -13050,7 +13066,7 @@ const fastestOf = (slug: string): number => {
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), glitchLog: (on: boolean) => teleports?.glitchLog(on), glitchRows: () => teleports?.glitchRows() ?? [], watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
         // (A test of the director's camera rules on a real animal where it stands, e.g. in a rainforest's undergrowth:
         // the shot is pointed at it as if it were the best on. Nothing happens to the animal; the camera moves only.)
         watchShot: (id: string) => {

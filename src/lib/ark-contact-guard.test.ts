@@ -75,3 +75,31 @@ test("water is not solid to it: a wader walks into the pool; a jump across the i
     const far = guardStep(g, body, at(-40, 30), s, 300, DT, 2);
     assert.equal(far.x, -40);
 });
+
+// CROWD (the owner, 2026-12-01, at the farm's donkey: "glitching", "moving backwards around it, or sideways"): the chosen
+// donkey's pose, pushed against the pen's trough where its body cannot stand, was walked along the trough past the
+// nearest place, then turned back by the guard's way round, and back again: 0.2 to 1 m a frame for as long as it stood
+// (its rig read it as a run, played in reverse).
+test("CROWD: a pose it cannot reach, standing still: it stops at the nearest place it gets to, never walks back and forth", () => {
+    const trough: Collider = {shape: "box", kind: "rock", id: "trough", cx: 0, cz: 0, cos: 1, sin: 0, hx0: -2, hx1: 2, hz0: -0.4, hz1: 0.4, y0: -0.3, y1: 1, reach: 2.1, gap: 0};
+    const pen = new ColliderSet([trough], "pen");
+    const donkey: ResolveBody = {id: "donkey", radius: 0.35, half: 0.7, height: 1.3};
+    for (const [name, tx, tz, yaw] of [["just past it, its length across", 0.3, 0.9, 0], ["in it, side on", 0.3, 0.1, Math.PI / 2], ["at its end", 2.1, 0.2, 0]] as const) {
+        let s: GuardState | null = guardStep(pen, donkey, at(0.3, -1.6, yaw), null, 0, DT, 2).state;
+        let flips = 0;
+        let last = {x: 0.3, z: -1.6};
+        let step = {x: 0, z: 0};
+        for (let i = 1; i < 600; i++) {
+            const r = guardStep(pen, donkey, at(tx, tz, yaw), s, i, DT, 2);
+            s = r.state;
+            assert.ok(bodyClear(pen, donkey, at(r.x, r.z, yaw), r.x, r.z), `${name}, frame ${i}: in the trough`);
+            const v = {x: r.x - last.x, z: r.z - last.z};
+            const lv = Math.hypot(v.x, v.z);
+            const lu = Math.hypot(step.x, step.z);
+            if (lv > 0.005 && lu > 0.005 && (v.x * step.x + v.z * step.z) / (lu * lv) < -0.5) flips++;
+            if (lv > 1e-6) step = v;
+            last = {x: r.x, z: r.z};
+        }
+        assert.equal(flips, 0, `${name}: walked back and forth ${flips} times`);
+    }
+});

@@ -75,6 +75,9 @@ export type ActPose = {
     role?: "hunter" | "quarry";
     /** Lying on its side after the catch (`meal-acts.ts`): the side (sign) and how far down (0–1), for the drawn roll. */
     lying?: number;
+    /** CROWD: a roaming act (a mate seeker's loop, `live-seeking.ts`), not one at a spot: its neighbours keep their usual
+     *  spacing from it, not an act's room (`keepApart`: a seeker's loop pushed a bow wave through its pen). */
+    roam?: boolean;
     /** What the card says it is doing while drawn so (`ark.activity.*`): a meal's eating, on its way to water, drinking, resting, a scavenger. */
     meal?: "hunting" | "eating" | "caching" | "toWater" | "drinking" | "resting" | "scavenging" | "birthing" | "sleeping" | "toMate";
     /** On a spider's web (`hunt-acts.ts` runWeb): its back's and head's ways, so it is drawn along the silk. */

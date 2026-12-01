@@ -105,6 +105,16 @@ export function guardStep(set: ColliderSet, body: ResolveBody, pose: ResolvePose
             x = from.x;
             z = from.z;
         }
+        // CROWD (2026-12-01, the farm's donkey "glitching", "moving backwards around it, or sideways"): the layers'
+        // pose standing still where its body cannot stand (the chosen donkey pushed against the pen's trough), it was
+        // walked along the face past the nearest place and back by the way round, 0.2 to 1 m a frame for as long as it
+        // stood. With the pose still, a move is taken only if it gets nearer the pose; else it stays where it is. (A
+        // pose on the move is followed round as before: the way round an obstacle may first lead away from it.)
+        if (moved <= Math.max(pace, 0.5) * Math.max(dt, 0) * 0.25 && Math.hypot(tx - x, tz - z) > gap - 1e-4 && !(x === to.x && z === to.z)) {
+            x = from.x;
+            z = from.z;
+            turned = state!.side ?? 0;
+        }
     }
     const kept = state ?? {x: 0, z: 0, tx: 0, tz: 0, frame: 0};
     kept.x = x;
