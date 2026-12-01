@@ -45,11 +45,20 @@ const BRICK = tone("#8c5a48");
 const TIMBER = tone("#7a5a3e");
 const CABLE = tone("#3a3a3a");
 const COPING = tone("#c9c0ac");
+/** A coping's dressed stone: a pale buff sandstone. */
+const COPING_STONE = tone("#bcae92");
 
 /** The net channel's tags: welded mesh, fine aviary netting, clear glass. */
 export const NET_MESH = 0;
 export const NET_FINE = 1;
 export const NET_GLASS = 2;
+/**
+ * ZOO-GRAPHICS pass 2: galvanised stock (hinge-joint) mesh, its tag 3 + the corner's height up the mesh (m, under 1): the
+ * shader lays the line wires by it, so they sag with the panel (`render/index.ts` netMaterial).
+ */
+export const NET_STOCK = 3;
+const GALVANISED = tone("#a7adb0");
+const STEEL_DARK = tone("#3c3d3e");
 
 function shade(c: RGB, k: number): RGB {
     return [c[0] * k, c[1] * k, c[2] * k];
@@ -123,6 +132,56 @@ function wall(solid: Geo, a: Pt, b: Pt, height: number, thick: number, colour: R
 }
 
 /**
+ * ZOO-GRAPHICS pass 2 (the coordinator: "the savanna stone is oversized and cartoon-like ... use real scale (20–40 cm
+ * stones), mortar lines, irregular coursing, weathering/dirt at the foot, moss in the shade side, a proper coping
+ * stone"): a mortared rubble wall (`surface-detail.ts` masonry; the foot's dirt and algae as every wall's) under a
+ * saddleback coping of separate dressed stones, 45–75 cm long, 6 cm over each face with a weathered crown, bedded on mortar
+ * that shows in the joints between them. Its body and footprint are `wall()`'s.
+ */
+function rubbleWall(solid: Geo, a: Pt, b: Pt, height: number, thick: number, colour: RGB, seed: number) {
+    const f = segFrame(a, b);
+    solid.as(SURFACE.masonry, () => solid.box(f, 0, -0.3, 0, thick, height + 0.3, f.length + thick, colour));
+    const r = rng(seed);
+    const w = thick + 0.12;
+    const h = 0.1;
+    const rise = 0.06;
+    // The mortar bed under the coping (seen in the joints), a little inside its faces.
+    solid.as(SURFACE.plinth, () => solid.box(f, 0, height - 0.005, 0, w - 0.05, h - 0.01, f.length + thick, shade(COPING, 0.92)));
+    const len = f.length + thick + 0.06;
+    let z = -len / 2;
+    solid.as(SURFACE.dressed, () => {
+        while (z < len / 2 - 0.05) {
+            const l = Math.min(0.45 + r() * 0.3, len / 2 - z);
+            const k = 0.86 + r() * 0.2;
+            const c = shade(COPING_STONE, k);
+            copingStone(solid, f, z + 0.006, z + l - 0.006, w, h, rise, height, c, shade(c, 1.04));
+            z += l;
+        }
+    });
+}
+
+/** One saddleback coping stone along the wall's z from `z0` to `z1`: square sides `h` high, its top rising `rise` to a ridge. */
+function copingStone(solid: Geo, f: Frame, z0: number, z1: number, w: number, h: number, rise: number, y: number, colour: RGB, top: RGB) {
+    const P = (x: number, yy: number, zz: number) => at(f, x, y + yy, zz);
+    const hw = w / 2;
+    const side = (k: number): RGB => [colour[0] * k, colour[1] * k, colour[2] * k];
+    // Sides, ends, the two sloping tops (wound outward, as the kit's box).
+    solid.quad(P(hw, 0, z1), P(hw, 0, z0), P(hw, h, z0), P(hw, h, z1), side(0.93));
+    solid.quad(P(-hw, 0, z0), P(-hw, 0, z1), P(-hw, h, z1), P(-hw, h, z0), side(0.9));
+    solid.quad(P(hw, h, z1), P(hw, h, z0), P(0, h + rise, z0), P(0, h + rise, z1), top);
+    solid.quad(P(-hw, h, z0), P(-hw, h, z1), P(0, h + rise, z1), P(0, h + rise, z0), shade(top, 0.97));
+    for (const [z, flip] of [[z0, true], [z1, false]] as const) {
+        const pts = [P(-hw, 0, z), P(hw, 0, z), P(hw, h, z), P(0, h + rise, z), P(-hw, h, z)];
+        const o = flip ? [0, 4, 3, 2, 1] : [0, 1, 2, 3, 4];
+        solid.tri(pts[o[0]], pts[o[1]], pts[o[2]], side(0.86));
+        solid.tri(pts[o[0]], pts[o[2]], pts[o[3]], side(0.86));
+        solid.tri(pts[o[0]], pts[o[3]], pts[o[4]], side(0.86));
+    }
+    // Its drip: the underside of the overhang, darker.
+    solid.quad(P(hw, 0, z0), P(hw, 0, z1), P(-hw, 0, z1), P(-hw, 0, z0), side(0.6));
+}
+
+/**
  * ZOO-PENGUINS: a dressed stone wall: a darker plinth course, piers every ~2.8 m standing proud of it and over it, a pale
  * coping (boxes only: a few dozen triangles a side).
  */
@@ -179,7 +238,7 @@ function rockwork(solid: Geo, a: Pt, b: Pt, height: number, seed: number, sculpt
 }
 
 /** Glass viewing panels along a segment between slim frames, on a plinth `plinth` high, `height` tall over the ground. */
-function glazing(parts: Parts, a: Pt, b: Pt, plinth: number, height: number, frame: RGB) {
+function glazing(parts: Parts, a: Pt, b: Pt, plinth: number, height: number, frame: RGB, ownPlinth = true) {
     const length = Math.hypot(b.x - a.x, b.z - a.z);
     const n = Math.max(1, Math.round(length / 2.4));
     for (let k = 0; k < n; k++) {
@@ -191,7 +250,7 @@ function glazing(parts: Parts, a: Pt, b: Pt, plinth: number, height: number, fra
     rail(parts.solid, a, b, height - 0.06, 0.12, 0.12, frame);
     // The glazing shoe the panes stand in, on the plinth (ZOO-GRAPHICS).
     rail(parts.solid, a, b, plinth, 0.09, 0.07, shade(frame, 0.85), SURFACE.steel);
-    if (plinth > 0) wall(parts.solid, a, b, plinth, 0.4, STONE);
+    if (plinth > 0 && ownPlinth) wall(parts.solid, a, b, plinth, 0.4, STONE);
 }
 
 /** A welded-mesh fence: posts, top and bottom rails, the mesh; `crank`: the top bent `crank` m inwards at 45° (toward `inward`). */
@@ -212,6 +271,224 @@ function meshFence(parts: Parts, a: Pt, b: Pt, from: number, height: number, inw
         parts.net.tag = 0;
         rail(parts.solid, {x: a.x + ix, z: a.z + iz}, {x: b.x + ix, z: b.z + iz}, height + crank * 0.7, 0.07, 0.07, colour);
     }
+}
+
+/** A triangle wound to face the way its normals do (a face seen from behind is lit as its back). */
+function outTri(geo: Geo, a: V3, b: V3, c: V3, na: V3, nb: V3, nc: V3, colour: RGB) {
+    const e1: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const e2: V3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const n: V3 = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    if (n[0] * (na[0] + nb[0] + nc[0]) + n[1] * (na[1] + nb[1] + nc[1]) + n[2] * (na[2] + nb[2] + nc[2]) >= 0) geo.triShaded(a, b, c, na, nb, nc, colour, colour, colour);
+    else geo.triShaded(a, c, b, na, nc, nb, colour, colour, colour);
+}
+
+/**
+ * ZOO-GRAPHICS pass 2 (the coordinator: "round or sawn posts with grain and end checks"): a machine-rounded timber post at
+ * (x, z), radius `r`, from 0.25 m under the ground to `height` over it, shaded round, its grain up it (the sawn kind's
+ * splits and checks), its top cut on a slope to shed the rain (end grain, rings and radial checks: `surface-detail.ts`).
+ */
+function roundPost(solid: Geo, x: number, z: number, height: number, r: number, colour: RGB, seed: number) {
+    const g = H(x, z);
+    const sides = 10;
+    const dir = ((seed % 628) / 100);
+    const slope = 0.36;
+    const before = solid.surface;
+    solid.surface = SURFACE.sawn;
+    const n: V3[] = [];
+    const lo: V3[] = [];
+    const hi: V3[] = [];
+    for (let i = 0; i < sides; i++) {
+        const t = (i / sides) * Math.PI * 2;
+        const c = Math.cos(t);
+        const sn = Math.sin(t);
+        n.push([c, 0, sn]);
+        lo.push([x + c * r, g - 0.25, z + sn * r]);
+        hi.push([x + c * r, g + height - slope * r * (1 + Math.cos(t - dir)), z + sn * r]);
+    }
+    for (let i = 0; i < sides; i++) {
+        const j = (i + 1) % sides;
+        outTri(solid, lo[i], hi[j], lo[j], n[i], n[j], n[j], colour);
+        outTri(solid, lo[i], hi[i], hi[j], n[i], n[i], n[j], colour);
+    }
+    const cn = Math.hypot(slope * Math.cos(dir), 1, slope * Math.sin(dir));
+    const capN: V3 = [(slope * Math.cos(dir)) / cn, 1 / cn, (slope * Math.sin(dir)) / cn];
+    const centre: V3 = [x, g + height - slope * r, z];
+    const end = shade(colour, 1.12);
+    for (let i = 0; i < sides; i++) outTri(solid, centre, hi[i], hi[(i + 1) % sides], capN, capN, capN, end);
+    solid.surface = before;
+}
+
+/** A sawn member `w` wide and `h` deep from `a` to `b` (any pitch: a rail following the ground, a gate's brace), its grain along it. */
+function member(solid: Geo, a: V3, b: V3, w: number, h: number, colour: RGB, caps = false) {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const dz = b[2] - a[2];
+    const l = Math.hypot(dx, dy, dz);
+    if (l < 1e-4) return;
+    const u: V3 = [dx / l, dy / l, dz / l];
+    let sx = -u[2];
+    let sz = u[0];
+    const sl = Math.hypot(sx, sz);
+    if (sl < 1e-4) {
+        sx = 1;
+        sz = 0;
+    } else {
+        sx /= sl;
+        sz /= sl;
+    }
+    const v: V3 = [-sz * u[1], sz * u[0] - sx * u[2], sx * u[1]];
+    const side: V3 = [sx, 0, sz];
+    const corner = (p: V3, i: number): V3 => {
+        const cs = [[1, 1], [-1, 1], [-1, -1], [1, -1]][i];
+        return [p[0] + side[0] * cs[0] * w * 0.5 + v[0] * cs[1] * h * 0.5, p[1] + v[1] * cs[1] * h * 0.5, p[2] + side[2] * cs[0] * w * 0.5 + v[2] * cs[1] * h * 0.5];
+    };
+    const before = solid.surface;
+    solid.surface = woodTag(SURFACE.sawn, u[0], u[1], u[2]);
+    const normals: V3[] = [v, side.map((c) => -c) as V3, v.map((c) => -c) as V3, side];
+    for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        const na = normals[i];
+        const k = i === 0 ? 1.06 : i === 2 ? 0.8 : 0.92;
+        const col = shade(colour, k);
+        outTri(solid, corner(a, i), corner(b, i), corner(b, j), na, na, na, col);
+        outTri(solid, corner(a, i), corner(b, j), corner(a, j), na, na, na, col);
+    }
+    if (caps) {
+        const back: V3 = [-u[0], -u[1], -u[2]];
+        for (const [p, nn] of [[a, back], [b, u]] as const) {
+            outTri(solid, corner(p, 0), corner(p, 1), corner(p, 2), nn, nn, nn, shade(colour, 1.1));
+            outTri(solid, corner(p, 0), corner(p, 2), corner(p, 3), nn, nn, nn, shade(colour, 1.1));
+        }
+    }
+    solid.surface = before;
+}
+
+/** Points every `spacing` m along a segment, its ends included. */
+function stations(a: Pt, b: Pt, spacing: number): Pt[] {
+    const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.z - a.z) / spacing));
+    return Array.from({length: n + 1}, (_, k) => ({x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n}));
+}
+
+/**
+ * A morticed post-and-rail run along a segment (the coordinator: "rails notched into the posts"): round posts every
+ * `spacing` m, each bay's rails sawn, run from post to post into a mortise in each (its dark slot shows round the rail
+ * where it enters), each rail a hair off true. `gate`: the bay (index) hung with a field gate instead of rails.
+ */
+function postAndRail(solid: Geo, a: Pt, b: Pt, spacing: number, height: number, r: number, rails: number[], railW: number, railH: number, seed: number, gate = -1) {
+    const pts = stations(a, b, spacing);
+    const rr = rng(seed);
+    pts.forEach((p, k) => {
+        const hanging = gate >= 0 && (k === gate || k === gate + 1);
+        roundPost(solid, p.x, p.z, height + (hanging ? 0.12 : 0), hanging ? r * 1.35 : r, shade(TIMBER, 0.9 + rr() * 0.2), hashText(`${seed}:${k}`));
+    });
+    for (let k = 1; k < pts.length; k++) {
+        const p = pts[k - 1];
+        const q = pts[k];
+        if (k - 1 === gate) {
+            fieldGate(solid, p, q, height, r * 1.35, seed);
+            continue;
+        }
+        const along = Math.atan2(-(q.x - p.x), q.z - p.z);
+        for (const y of rails) {
+            const c = shade(TIMBER, 1.02 + rr() * 0.16);
+            const dy0 = (rr() - 0.5) * 0.012;
+            const dy1 = (rr() - 0.5) * 0.012;
+            member(solid, [p.x, H(p.x, p.z) + y + dy0, p.z], [q.x, H(q.x, q.z) + y + dy1, q.z], railW, railH, c);
+        }
+        // The mortises: a dark slot a little larger than the rail where it enters each post.
+        for (const [post, turn] of [[p, along], [q, along]] as const) {
+            for (const y of rails) solid.box({x: post.x, y: H(post.x, post.z), z: post.z, rot: turn}, 0, y - railH / 2 - 0.007, 0, railW + 0.012, railH + 0.014, r * 2 + 0.008, shade(TIMBER, 0.3));
+        }
+    }
+    return pts;
+}
+
+/**
+ * A field gate hung in the bay from `p` (the hanging post) to `q` (the shutting post): a heavier hanging stile, a lighter
+ * shutting stile, five bars (the top one deepest), a brace from the foot of the hanging stile to the top of the shutting
+ * one, galvanised strap hinges on the top and bottom bars hooked on pins in the post, a latch and its catch.
+ */
+function fieldGate(solid: Geo, p: Pt, q: Pt, height: number, postR: number, seed: number) {
+    const len = Math.hypot(q.x - p.x, q.z - p.z);
+    const ux = (q.x - p.x) / len;
+    const uz = (q.z - p.z) / len;
+    const g = Math.max(H(p.x, p.z), H(q.x, q.z));
+    const x0 = postR + 0.03;
+    const x1 = len - postR - 0.02;
+    const top = Math.min(height - 0.08, 1.25);
+    const bottom = 0.1;
+    const P = (s: number, y: number): V3 => [p.x + ux * s, g + y, p.z + uz * s];
+    const wood = shade(TIMBER, 1.12);
+    // Stiles.
+    member(solid, P(x0 + 0.045, bottom - 0.03), P(x0 + 0.045, top + 0.02), 0.09, 0.09, shade(wood, 0.95), true);
+    member(solid, P(x1 - 0.035, bottom - 0.03), P(x1 - 0.035, top + 0.02), 0.07, 0.07, shade(wood, 0.95), true);
+    // Bars: closer near the foot (to stop lambs and kids), the top bar deepest.
+    const ys = [0, 0.18, 0.4, 0.66, 1].map((t) => bottom + (top - bottom) * t);
+    ys.forEach((y, i) => member(solid, P(x0, y), P(x1, y), 0.04, i === ys.length - 1 ? 0.11 : 0.07, wood, true));
+    // The brace, from the hanging stile's foot to the shutting stile's top.
+    member(solid, P(x0 + 0.06, bottom + 0.04), P(x1 - 0.06, top - 0.06), 0.035, 0.07, shade(wood, 1.04), true);
+    // Strap hinges and their pins (galvanised), the latch and its catch.
+    solid.as(SURFACE.steel, () => {
+        for (const y of [ys[0], ys[ys.length - 1]]) {
+            for (const side of [-1, 1]) {
+                const off: [number, number] = [-uz * side * 0.024, ux * side * 0.024];
+                const a = P(postR * 0.2, y);
+                const b = P(x0 + 0.42, y);
+                member(solid, [a[0] + off[0], a[1], a[2] + off[1]], [b[0] + off[0], b[1], b[2] + off[1]], 0.006, 0.045, GALVANISED, true);
+            }
+            const pin = P(0, y);
+            solid.cylinder({x: pin[0], y: pin[1] - 0.06, z: pin[2], rot: 0}, 0, 0, 0, 0.016, 0.016, 0.12, GALVANISED, 8);
+            for (const k of [0.15, 0.3]) {
+                const bolt = P(x0 + k, y);
+                for (const side of [-1, 1]) solid.cylinder({x: bolt[0] - uz * side * 0.03, y: bolt[1] - 0.008, z: bolt[2] + ux * side * 0.03, rot: 0}, 0, 0, 0, 0.012, 0.012, 0.016, shade(GALVANISED, 0.85), 6);
+            }
+        }
+        const latchY = ys[3];
+        member(solid, P(x1 - 0.2, latchY + 0.05), P(len - postR * 0.3, latchY + 0.05), 0.012, 0.03, GALVANISED, true);
+        const cpost = P(len, latchY);
+        solid.box({x: cpost[0], y: cpost[1], z: cpost[2], rot: Math.atan2(-ux, uz)}, 0, 0, -postR - 0.01, 0.06, 0.12, 0.03, STEEL_DARK);
+    });
+    void seed;
+}
+
+/**
+ * Galvanised stock mesh (hinge-joint: line wires closer near the foot, stays every 15 cm, a knot at each crossing) on the
+ * fence's own posts from `y0` to `y1` over the ground, sagging between each two posts (its top `sag` m low at the middle
+ * and its wires with it).
+ */
+function stockMesh(net: Geo, pts: Pt[], y0: number, y1: number, sag = 0.035, skip = -1) {
+    const h = Math.min(y1 - y0, 0.95);
+    const steps = 4;
+    for (let k = 1; k < pts.length; k++) {
+        if (k - 1 === skip) continue;
+        const p = pts[k - 1];
+        const q = pts[k];
+        const at2 = (t: number, top: boolean): V3 => {
+            const x = p.x + (q.x - p.x) * t;
+            const z = p.z + (q.z - p.z) * t;
+            const drop = Math.sin(Math.PI * t) * (top ? sag : sag * 0.3);
+            return [x, H(x, z) + (top ? y0 + h : y0) - drop, z];
+        };
+        for (let i = 0; i < steps; i++) {
+            const t0 = i / steps;
+            const t1 = (i + 1) / steps;
+            const a = at2(t0, false);
+            const b = at2(t1, false);
+            const c = at2(t1, true);
+            const d = at2(t0, true);
+            netTri(net, a, b, c, NET_STOCK, NET_STOCK, NET_STOCK + h, GALVANISED);
+            netTri(net, a, c, d, NET_STOCK, NET_STOCK + h, NET_STOCK + h, GALVANISED);
+        }
+    }
+}
+
+/** A net triangle with its own tag at each corner (the stock mesh's height up it). */
+function netTri(net: Geo, a: V3, b: V3, c: V3, ta: number, tb: number, tc: number, colour: RGB) {
+    net.tri(a, b, c, colour);
+    const n = net.extra.length;
+    net.extra[n - 3] = ta;
+    net.extra[n - 2] = tb;
+    net.extra[n - 1] = tc;
 }
 
 /** A plain sign board by the path: a coloured panel on two posts with a simple round pictogram, no lettering. */
@@ -270,15 +547,15 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
             break;
         case "savanna_paddocks": {
             // The path side: a dry-stone wall, a low rail on it; elsewhere timber posts and tensioned cables.
-            wall(parts.solid, front[0], front[1], 1.1, 0.6, shade(STONE, 0.95), COPING, SURFACE.rubble);
-            posts(parts.solid, front[0], front[1], 3, 1.6, 0.14, TIMBER);
-            rail(parts.solid, front[0], front[1], 1.5, 0.1, 0.1, TIMBER);
-            for (const [a, b] of others) {
-                posts(parts.solid, a, b, 3, 2.4, 0.16, TIMBER);
-                rail(parts.solid, a, b, 2.3, 0.12, 0.14, TIMBER);
+            rubbleWall(parts.solid, front[0], front[1], 1.1, 0.6, tone("#a39a86"), hashText(`${seed}:ha-ha`));
+            // (ZOO-GRAPHICS pass 2: round posts set into the wall, the rail morticed into them; round strainer posts and
+            // stock mesh round the rest.)
+            postAndRail(parts.solid, front[0], front[1], 3, 1.6, 0.075, [1.5], 0.1, 0.1, hashText(`${seed}:front`));
+            others.forEach(([a, b], i) => {
+                const pts = postAndRail(parts.solid, a, b, 3, 2.4, 0.085, [2.3], 0.12, 0.14, hashText(`${seed}:side${i}`));
                 for (const y of [0.9, 1.35, 1.8]) rail(parts.solid, a, b, y, 0.025, 0.025, CABLE);
-                panel(parts.net, a, b, 0, 0.8, NET_MESH, MESH);
-            }
+                stockMesh(parts.net, pts, 0.02, 0.85);
+            });
             sign(parts.solid, signAt(-s.w / 2 + 3), s.rot, tone("#b8862e"));
             break;
         }
@@ -286,18 +563,24 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
         case "childrens_farm": {
             const tall = e.type === "childrens_farm" ? 1.15 : 1.6;
             const rails = e.type === "childrens_farm" ? 3 : 4;
-            for (const [a, b] of [front, ...others]) {
-                posts(parts.solid, a, b, 2.4, tall, 0.14, TIMBER);
-                for (let i = 0; i < rails; i++) rail(parts.solid, a, b, 0.3 + (i * (tall - 0.4)) / (rails - 1), 0.05, 0.11, shade(TIMBER, 1.1));
-                panel(parts.net, a, b, 0, tall * 0.55, NET_MESH, MESH);
-            }
+            // (ZOO-GRAPHICS pass 2: round posts, morticed rails, galvanised stock mesh sagging between the posts; a field gate
+            // hung on strap hinges in one bay: the children's farm's on its front, where visitors come in; the paddock's at
+            // the side, for the keepers.)
+            const railYs = Array.from({length: rails}, (_, i) => 0.3 + (i * (tall - 0.4)) / (rails - 1));
+            [front, ...others].forEach(([a, b], side) => {
+                const bays = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.z - a.z) / 2.4));
+                const gate = side === (e.type === "childrens_farm" ? 0 : 1) && bays >= 3 ? Math.floor(bays / 2) : -1;
+                const pts = postAndRail(parts.solid, a, b, 2.4, tall, 0.07, railYs, 0.05, 0.11, hashText(`${seed}:pr${side}`), gate);
+                stockMesh(parts.net, pts, 0.03, tall * 0.55, 0.035, gate);
+            });
             sign(parts.solid, signAt(-s.w / 2 + 2), s.rot, tone(e.type === "childrens_farm" ? "#3a7a4a" : "#5a6a3a"));
             break;
         }
         case "small_mammals":
             for (const [a, b] of [front, ...others]) {
-                wall(parts.solid, a, b, 0.6, 0.3, BRICK);
-                glazing(parts, a, b, 0.6, 1.5, STEEL_GREEN);
+                // (ZOO-GRAPHICS pass 2: the brick plinth shows; the glazing's own concrete one was drawn over it.)
+                wall(parts.solid, a, b, 0.6, 0.3, BRICK, COPING, SURFACE.brick);
+                glazing(parts, a, b, 0.6, 1.5, STEEL_GREEN, false);
                 // The inward lip on top of the glass.
                 const i = inwardOf(a, b);
                 rail(parts.solid, {x: a.x + i.x * 0.15, z: a.z + i.z * 0.15}, {x: b.x + i.x * 0.15, z: b.z + i.z * 0.15}, 1.5, 0.3, 0.04, STEEL_GREEN);

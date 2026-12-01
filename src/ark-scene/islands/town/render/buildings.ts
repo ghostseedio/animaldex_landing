@@ -83,7 +83,9 @@ export const SURFACE = {
     rockwork: DETAIL_SURFACE.rockwork,
     corrugated: DETAIL_SURFACE.corrugated,
     straw: DETAIL_SURFACE.straw,
-    ground: DETAIL_SURFACE.ground
+    ground: DETAIL_SURFACE.ground,
+    masonry: DETAIL_SURFACE.masonry,
+    dressed: DETAIL_SURFACE.dressed
 } as const;
 
 /** The panes' kinds (the pane shader's frames and bars). */

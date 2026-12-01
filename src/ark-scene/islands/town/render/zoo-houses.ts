@@ -19,7 +19,8 @@ import {hashText, rng, type Box, type Pt} from "@/ark-scene/islands/town/geom";
 import {zooSpotsOf, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
 import {aquariumTanks, zooHouseFloors, zooHouseFrame, ZOO_HOUSE_PORCH, ZOO_HOUSE_TYPES, ZOO_HOUSE_WALL, type Tank} from "@/ark-scene/islands/town/tanks";
 import {at, Geo, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
-import {cactus, climbingFrame, climbingTree, fern, flowers, ledge, log, outcrop, patch, Plot, pool, rope, tuft} from "@/ark-scene/islands/town/render/zoo-habitat";
+import {cactus, climbingTree, fern, flowers, ledge, log, outcrop, patch, Plot, pool, tuft} from "@/ark-scene/islands/town/render/zoo-habitat";
+import {climbingFrame, hoseHammock} from "@/ark-scene/islands/town/render/climbing-frame";
 import {cutAttribute, cutawayMaterial, cutEye, followEye, glassMaterial, glowMaterial, interiorMaterial, waterMaterial} from "@/ark-scene/islands/town/render/displays";
 import {aquariumHall, inAquariumHall} from "@/ark-scene/islands/town/aquarium-hall";
 import {RockInstances, strataRock} from "@/ark-scene/islands/town/render/rock-instances";
@@ -340,14 +341,30 @@ function primateHall(e: ZooEnclosure, parts: HallParts): Plot {
     // The climbing frame: a line of stripped logs across the back third, another up one side.
     const back: Pt[] = [];
     for (let lx = -W + 1.6; lx <= W - 1.6; lx += 2.9) back.push({x: lx + (r() - 0.5) * 0.6, z: -D + 3.2 + (r() - 0.5) * 0.8});
-    climbingFrame(g, plot, back, Math.min(f.height - 1.0, 5.8), hashText(`${e.id}cf`));
+    const backStood = climbingFrame(g, plot, back, Math.min(f.height - 1.0, 5.8), hashText(`${e.id}cf`));
     const side: Pt[] = [];
     for (let lz = -D + 6.5; lz <= D - 5; lz += 3.0) side.push({x: -W + 1.4 + (r() - 0.5) * 0.4, z: lz});
-    climbingFrame(g, plot, side, Math.min(f.height - 1.5, 5.2), hashText(`${e.id}cs`));
-    // A fire-hose hammock slung high across the hall from the back frame to the side frame.
-    const h0 = plot.p(back[0].x, back[0].z, 4.1);
-    const h1 = plot.p(side[0].x, side[0].z, 4.1);
-    rope(g, h0, h1, 0.8, 0.22, tone("#b8462e"));
+    const sideStood = climbingFrame(g, plot, side, Math.min(f.height - 1.5, 5.2), hashText(`${e.id}cs`));
+    // A fire-hose hammock slung high across the hall from the back frame to the side frame (ZOO-GRAPHICS pass 2: woven
+    // strips of hose with a rope border, hung by its corners; its lowest point over the residents' headroom).
+    // (Between the first post of each frame that stands: the corner post of the back frame is often dropped for a spot.)
+    const hb = backStood[0] ?? {at: back[0], at3: null};
+    const hs = sideStood[0] ?? {at: side[0], at3: null};
+    const hangAt = (q: typeof hb, y: number): [number, number, number] => (q.at3 ? q.at3(plot.p(q.at.x, q.at.z, y)[1]) : plot.p(q.at.x, q.at.z, y));
+    // (Hung a little higher at the back frame's end, so the woven face tips toward the visitors.)
+    const h0 = hangAt(hb, 4.5);
+    const h1 = hangAt(hs, 4.0);
+    const hu: [number, number, number] = [h1[0] - h0[0], 0, h1[2] - h0[2]];
+    const hl = Math.hypot(hu[0], hu[2]) || 1;
+    const u: [number, number, number] = [hu[0] / hl, 0, hu[2] / hl];
+    const v: [number, number, number] = [-u[2], 0, u[0]];
+    const hw = Math.min(2.1, hl * 0.55);
+    const hd = 1.5;
+    const rise = (h1[1] - h0[1]) * (hw / hl);
+    // (Its lowest point: 4.0 m less the drop to its rim and its sag, over 3.0 m, so over the residents' headroom.)
+    const mid: [number, number, number] = [(h0[0] + h1[0]) / 2, (h0[1] + h1[1]) / 2 - 0.4, (h0[2] + h1[2]) / 2];
+    const end = (p: [number, number, number], s: number): [number, number, number] => [p[0] + v[0] * s * 0.11, p[1], p[2] + v[2] * s * 0.11];
+    hoseHammock(g, mid, u, hw, hd, 0.32, [end(h0, -1), end(h1, -1), end(h1, 1), end(h0, 1)], hashText(`${e.id}hose`), rise);
     // A dead climbing tree in the open middle.
     const tree = plot.near(W * 0.35, -D * 0.05, 0.8, "tree", 3.5, 24);
     if (tree) climbingTree(g, plot, tree.x, tree.z, Math.min(f.height - 0.8, 5.6), hashText(`${e.id}t`));

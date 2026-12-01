@@ -30,7 +30,7 @@ import {bodyLengthsPerSecond, freeBodyLengthsPerSecond, PACE_CAP, runFactor, swi
 import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength, type NavGrid, type NavPoint} from "@/ark-scene/behaviour-nav";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
-import {colliderDistance, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
+import {colliderDistance, ofHost, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
 import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
 import {worldSampler, worldSamplerBuild, type ArkWorldSampler, type AttachPoint, type AttachTag} from "@/ark-scene/world-sampler";
 import {allAttachPoints, type AttachPoint as SceneryPoint} from "@/ark-scene/sampler";
@@ -795,7 +795,7 @@ export function bodyReachOf(animal: ScheduleAnimal, slug: string): number {
 function climbFoot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, p: Spot): Spot | null {
     const bodyR = bodyRadiusOf(animal, profile.slug);
     const host = hostOf(p.point);
-    const own = (c: Collider) => (host !== null && (c.id === `trunk:${host}` || c.id === `rock:${host}`)) || colliderDistance(c, p.x, p.z) < 0.4;
+    const own = (c: Collider) => ofHost(c, host) || colliderDistance(c, p.x, p.z) < 0.4;
     for (let ring = 1; ring <= 8; ring++) {
         const d = 0.25 + ring * 0.4;
         for (let k = 0; k < 12; k++) {
@@ -941,7 +941,7 @@ function perchFits(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: S
     // (Up in a tree, the trunks are its tree's: only rocks, walls and fences round a perch count.)
     for (const c of solid.near(spot.x, spot.z, reach + 0.01)) {
         if (c.soft || c.kind === "trunk" || c.y1 - 0.02 <= spot.y || c.y0 >= spot.y + height) continue;
-        if ((surface.host && c.id === `rock:${surface.host}`) || colliderDistance(c, surface.x, surface.z) < (surface.r ?? 0.15)) continue;
+        if ((c.kind === "rock" && ofHost(c, surface.host)) || colliderDistance(c, surface.x, surface.z) < (surface.r ?? 0.15)) continue;
         if (reach - colliderDistance(c, spot.x, spot.z) > Math.max(reach * 0.25, 0.03)) return false;
     }
     return true;

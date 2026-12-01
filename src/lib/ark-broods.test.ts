@@ -192,6 +192,8 @@ test("the looks follow the MODEL's plan (ark.json behaviour.plan), never a rig c
     assert.equal(broodEggLook({...brood, model_slug: "american-toad", way: "amplexus", care: "none"}, "frog", true)?.layout, "string");
     assert.equal(broodEggLook({...brood, model_slug: "three-spined-stickleback", way: "spawn_pair", way_detail: "nest", care: "guard"}, "fish", true)?.layout, "patch");
     assert.equal(broodEggLook({...brood, model_slug: "carolina-wolf-spider", care: "carry"}, "arthropod", false)?.egg, "sac");
+    // (The owner, 2026-12-01: a stag beetle's "round circle": an insect's eggs are hidden, in wood, soil or bark.)
+    assert.equal(broodEggLook({...brood, model_slug: "golden-stag-beetle", care: "none"}, "arthropod", false), null);
     // Nothing lasting for drifting spawn; nothing outside the parent for a mouthbrooder or a pouch.
     for (const [way, detail] of [["broadcast", null], ["brooding", null], ["male_pregnancy", null], ["spawn_pair", "mouthbrood"], ["spawn_pair", "pouch"]] as const) assert.equal(broodEggLook({...brood, way, way_detail: detail}, "fish", true), null);
     // The young: the kind's own model only where a small adult is the young; a tadpole or a larva is a speck.
@@ -209,12 +211,12 @@ test("the looks follow the MODEL's plan (ark.json behaviour.plan), never a rig c
     assert.deepEqual([broodSpeck("frog", true), broodSpeck("fish", true), broodSpeck("bird", true), broodSpeck("mammal", false), broodSpeck("arthropod", false), broodSpeck("reptile", true)], ["tadpole", "fry", "oval", "four", "grub", "scaly"], "a duckling on the water is still a duckling; a hatchling crocodile is no grub");
     // Every plan the models carry (2,632 local ark.json, 2026-11-27) draws its young somehow, and its eggs unless they drift.
     const every: Record<string, {models: boolean; speck: string; egg: string | null}> = {
-        mammal: {models: true, speck: "four", egg: "shell"}, bird: {models: true, speck: "oval", egg: "speckled"}, arthropod: {models: false, speck: "grub", egg: "shell"},
-        fish: {models: true, speck: "fry", egg: "spawn"}, reptile: {models: true, speck: "scaly", egg: "shell"}, butterfly: {models: false, speck: "grub", egg: "shell"},
-        turtle: {models: true, speck: "scaly", egg: "shell"}, snake: {models: true, speck: "scaly", egg: "shell"}, slow_invertebrate: {models: false, speck: "grub", egg: "shell"},
+        mammal: {models: true, speck: "four", egg: "shell"}, bird: {models: true, speck: "oval", egg: "speckled"}, arthropod: {models: false, speck: "grub", egg: null},
+        fish: {models: true, speck: "fry", egg: "spawn"}, reptile: {models: true, speck: "scaly", egg: "shell"}, butterfly: {models: false, speck: "grub", egg: null},
+        turtle: {models: true, speck: "scaly", egg: "shell"}, snake: {models: true, speck: "scaly", egg: "shell"}, slow_invertebrate: {models: false, speck: "grub", egg: null},
         frog: {models: false, speck: "tadpole", egg: "spawn"}, cetacean: {models: true, speck: "fry", egg: "spawn"}, sessile: {models: false, speck: "fry", egg: "spawn"},
         cephalopod: {models: false, speck: "fry", egg: "spawn"}, eel: {models: true, speck: "fry", egg: "spawn"}, ray: {models: true, speck: "fry", egg: "spawn"},
-        jellyfish: {models: false, speck: "fry", egg: "spawn"}, worm: {models: false, speck: "grub", egg: "shell"}, flatfish: {models: true, speck: "fry", egg: "spawn"}
+        jellyfish: {models: false, speck: "fry", egg: "spawn"}, worm: {models: false, speck: "grub", egg: null}, flatfish: {models: true, speck: "fry", egg: "spawn"}
     };
     for (const [plan, want] of Object.entries(every)) {
         const water = want.speck === "fry";

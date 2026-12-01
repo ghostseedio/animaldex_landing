@@ -15,7 +15,7 @@
  *    a fence to its far side).
  */
 
-import {bodyMeets, colliderDistance, spansCollider, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
+import {bodyMeets, colliderDistance, ofHost, spansCollider, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
 
 export type ResolveBody = {
     id: string;
@@ -139,7 +139,7 @@ function exempt(c: Collider, attached: ResolvePose["attached"], fixed?: boolean)
     // (Perched up in a tree: among its own branches, the trunk beside it is the tree it is in.)
     if (fixed && c.kind === "trunk") return true;
     if (!attached) return false;
-    for (const q of attached) if ((q.host && (c.id === `trunk:${q.host}` || c.id === `rock:${q.host}`)) || colliderDistance(c, q.x, q.z) < (q.r ?? 0.15)) return true;
+    for (const q of attached) if (ofHost(c, q.host) || colliderDistance(c, q.x, q.z) < (q.r ?? 0.15)) return true;
     return false;
 }
 

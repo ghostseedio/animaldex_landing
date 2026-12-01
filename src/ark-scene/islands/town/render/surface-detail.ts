@@ -42,7 +42,24 @@ export const DETAIL_SURFACE = {
     areoles: 38,
     pad: 39,
     /** Glazed ceramic tiles, 15 cm square with pale grout (the aquarium hall's foot bands). */
-    tiles: 40
+    tiles: 40,
+    /**
+     * Laid rope, three strands twisted (ZOO-GRAPHICS pass 2, the climbing frames): `rope` a thick one (4–6 cm, a 15 cm
+     * lay), `cord` a thin one (a cargo net's, 2–3 cm, a 7.5 cm lay). Drawn on a smooth tube: its axis read from how the
+     * normal turns across the pixel, so a rope needs no axis in its tag and bends as it likes.
+     */
+    rope: 41,
+    cord: 42,
+    /** Woven fire hose (a hammock's): a fabric jacket, a fine twill, a rubbery sheen, worn pale on its crowns. */
+    hose: 43,
+    /**
+     * Mortared random rubble (ZOO-GRAPHICS pass 2, the savanna's ha-ha wall): stones 6–40 cm long in irregular courses
+     * 5–28 cm high, snecks between, lime mortar joints recessed, rock-faced (a tilt each, a rough grain, the arris rolled
+     * only in its last cm), moss in the joints and on the stones' upper edges on the shaded side.
+     */
+    masonry: 44,
+    /** Dressed (tooled) stone: a coping's faces, its joints in the geometry: tooling, lichen, a dark drip under it. */
+    dressed: 45
 } as const;
 
 /** The ground's height map, shared by every material the building surfaces patch (`render/index.ts` sets it). */
@@ -163,7 +180,9 @@ export const DETAIL_MAIN = `
             vec2 kf = fract(kq) - 0.5;
             float knot = step(0.88, bldHash(floor(kq) + 3.7)) * (1.0 - smoothstep(0.08, 0.26, length(kf * vec2(1.0, 0.55))));
             float tone = (0.86 + 0.2 * streak) * (1.0 - 0.12 * late * coarseFade) * mix(1.0, 0.9 + 0.2 * fibre, fineFade);
-            vec3 wood = bldBase * tone * (1.0 - 0.5 * check * fineFade) * (1.0 - 0.45 * knot * coarseFade);
+            // (ZOO-GRAPHICS pass 2: seasoning splits, a few mm wide and up to a metre long, that read from the path.)
+            float split = smoothstep(0.87, 0.96, bldNoise(vec2(u * 0.32, v * 20.0))) * smoothstep(0.38, 0.62, bldNoise(vec2(u * 0.22 + 3.0, v * 1.7)));
+            vec3 wood = bldBase * tone * (1.0 - 0.5 * check * fineFade) * (1.0 - 0.45 * knot * coarseFade) * (1.0 - 0.6 * split * coarseFade);
             // Weathered timber greys where the rain and sun reach (its upward faces most).
             float grey = smoothstep(0.2, 0.9, bldN.y) * 0.25 + 0.08 * bldNoise(vec2(u * 0.5, v * 3.0));
             wood = mix(wood, vec3(dot(wood, vec3(0.333))) * vec3(1.02, 1.0, 0.96), grey);
@@ -171,8 +190,13 @@ export const DETAIL_MAIN = `
             vec2 ep = vec2(u, v) * 1.0;
             float ring = sin((length(fract(ep * 1.6) - 0.5) * 2.0 + bldNoise(ep * 9.0) * 0.08) * 120.0) * 0.5 + 0.5;
             vec3 endC = bldBase * (0.72 + 0.12 * ring);
+            // (ZOO-GRAPHICS pass 2: end checks, splits running out from the heart, dark and open.)
+            vec2 eq = fract(ep * 1.6) - 0.5;
+            float eang = atan(eq.y, eq.x);
+            float echeck = (1.0 - smoothstep(0.0, 0.09, abs(sin(eang * 1.5 + bldHash(floor(ep * 1.6)) * 6.0 + bldNoise(ep * 25.0) * 0.8)))) * smoothstep(0.02, 0.12, length(eq)) * coarseFade;
+            endC *= 1.0 - 0.65 * echeck;
             bldOut = mix(wood, endC, endFace);
-            bldRelief = mix((fibre - 0.5) * 0.0006 - late * 0.0004 - check * 0.003 - knot * 0.0015, ring * 0.0005, endFace) * fineFade;
+            bldRelief = mix((fibre - 0.5) * 0.0006 - late * 0.0004 - check * 0.003 - knot * 0.0015, ring * 0.0005, endFace) * fineFade - split * 0.004 * coarseFade * near * (1.0 - endFace);
             bldRough = 0.86;
         } else {
             // Bark: furrows along the grain with finer ones in them, cracks across, lichen flecks; worn smooth on a
@@ -190,20 +214,48 @@ export const DETAIL_MAIN = `
             bldRough = 0.95;
         }
     } else if (bldKind > 12.5 && bldKind < 13.5) {
-        // Cast concrete: a mottle, pores, formwork panel joints with tie holes, lime and dirt streaks under the top.
+        // Cast concrete (ZOO-GRAPHICS pass 2: "real concrete"): on a wall, cast against boards: 15 cm boards, each its own
+        // shade and a hair proud or shy of the next, the timber's grain printed in it, a fine bleed line where two boards
+        // met; pours 2.4 m long with a joint between, a shade each; tie holes plugged dark every 0.6 m on every third
+        // board, a rust run under some; chips where the arris or a knock spalled the skin off to the aggregate; lime and
+        // dirt run down it. Level faces (copings, kerbs): a trowelled mottle with pores, bleached.
         float mott = bldFbm(fp * 0.9);
         float pore = step(0.965, bldHash(floor(fp * 220.0))) * fineFade;
-        float jx = abs(fract(bldH / 2.4 + 0.5) - 0.5) * 2.4;
-        float joint = bldWall ? (1.0 - smoothstep(0.003, 0.011, jx)) * coarseFade : 0.0;
-        vec2 tg = (fract(vec2(bldH / 0.6, bldW.y / 0.45) + 0.5) - 0.5) * vec2(0.6, 0.45);
-        float tie = bldWall ? (1.0 - smoothstep(0.009, 0.014, length(tg))) * fineFade : 0.0;
-        float streak = bldWall ? smoothstep(0.55, 0.95, bldNoise(vec2(bldH * 3.2, bldW.y * 0.25))) * 0.12 : 0.0;
-        vec3 c = bldBase * (0.86 + 0.2 * mott) * (1.0 - 0.3 * pore) * (1.0 - 0.35 * joint) * (1.0 - 0.45 * tie);
-        c *= 1.0 - streak;
+        vec3 c = bldBase * ((bldWall ? 0.92 : 0.86) + (bldWall ? 0.1 : 0.2) * mott) * (1.0 - 0.3 * pore);
+        float relief = (mott - 0.5) * 0.002 - pore * 0.0012;
+        if (bldWall) {
+            float pour = floor(bldH / 2.4 + 0.5);
+            float jx = abs(fract(bldH / 2.4 + 0.5) - 0.5) * 2.4;
+            float joint = (1.0 - smoothstep(0.003, 0.011, jx)) * coarseFade;
+            float bq = bldW.y / 0.15;
+            float board = floor(bq);
+            float bf = fract(bq);
+            float bid = bldHash(vec2(board, pour * 3.1 + floor(bldH / 0.9)));
+            float bleed = (1.0 - smoothstep(0.0, 0.035, min(bf, 1.0 - bf))) * coarseFade;
+            float grainB = bldNoise(vec2(bldH * 2.5 + bid * 9.0, bldW.y * 70.0 + bldNoise(vec2(bldH * 0.7, board)) * 6.0));
+            float knotB = step(0.975, bldHash(floor(vec2(bldH * 3.0, board)) + 2.3)) * (1.0 - smoothstep(0.02, 0.05, length(vec2(fract(bldH * 3.0) - 0.5, (bf - 0.5) * 0.5))));
+            vec2 tg = (fract(vec2(bldH / 0.6, bldW.y / 0.45) + 0.5) - 0.5) * vec2(0.6, 0.45);
+            float tie = (1.0 - smoothstep(0.011, 0.016, length(tg))) * fineFade;
+            // (A rust run under one tie hole in three.)
+            float runs = step(0.66, bldHash(floor(vec2(bldH / 0.6, bldW.y / 0.45) + 0.5) + 7.7));
+            float rust = runs * (1.0 - smoothstep(0.003, 0.009, abs(tg.x + 0.002 * sin(tg.y * 60.0)))) * step(tg.y, -0.01) * (1.0 - smoothstep(0.03, 0.2, -tg.y)) * coarseFade;
+            vec3 chipC = bldCells(fp * vec2(4.0, 5.0));
+            float chip = (1.0 - smoothstep(0.2, 0.34, chipC.x)) * step(0.955, chipC.z) * coarseFade;
+            float agg = bldHash(floor(fp * 160.0));
+            float streak = smoothstep(0.55, 0.95, bldNoise(vec2(bldH * 3.2, bldW.y * 0.25))) * 0.14;
+            float lime = smoothstep(0.7, 0.95, bldNoise(vec2(bldH * 1.3 + 5.0, bldW.y * 0.4))) * 0.12;
+            c *= (0.93 + 0.1 * bldHash(vec2(pour, 1.3))) * (0.92 + 0.14 * bid) * mix(1.0, 0.92 + 0.14 * grainB, coarseFade);
+            c *= (1.0 - 0.3 * joint) * (1.0 - 0.2 * bleed) * (1.0 - 0.12 * knotB * coarseFade);
+            c = mix(c, vec3(0.12, 0.11, 0.1), tie * 0.75);
+            c = mix(c, vec3(0.42, 0.24, 0.12), rust * 0.55);
+            c = mix(c, bldBase * (0.78 + 0.5 * agg), chip * 0.8);
+            c = c * (1.0 - streak) + lime * vec3(0.9, 0.9, 0.86) * 0.3;
+            relief += (bid - 0.5) * 0.0012 * coarseFade + grainB * 0.0006 * fineFade - bleed * 0.0008 - joint * 0.004 - tie * 0.006 - chip * (0.004 + 0.002 * agg) + knotB * 0.0006;
+        }
         // A bleached, rougher top (copings weather paler).
         c = mix(c, c * 1.06 + 0.015, smoothstep(0.6, 0.95, bldN.y) * 0.6);
         bldOut = c;
-        bldRelief = (-joint * 0.004 - tie * 0.006 - pore * 0.0012 + (mott - 0.5) * 0.002) * near;
+        bldRelief = relief * near;
         bldRough = 0.92;
     } else if (bldKind > 13.5 && bldKind < 14.5) {
         // Dry stone (coursed rubble): courses a hand high, wavering, each stone its own length, shade and bevelled
@@ -395,6 +447,118 @@ export const DETAIL_MAIN = `
         bldOut = c;
         bldRelief = relief * near;
         bldRough = rough;
+    } else if (bldKind > 40.5 && bldKind < 42.5) {
+        // Laid rope (ZOO-GRAPHICS pass 2): three strands, each turning once round the rope every lay length, a dark groove
+        // between them, fibres along each strand, a fuzz of loose hairs. The rope's axis: across the normal's turn (on a
+        // tube the normal turns only round it), its sign fixed one way so the strands run on along a bent rope.
+        vec3 dnx = dFdx(bldN);
+        vec3 dny = dFdy(bldN);
+        vec3 dn = dot(dnx, dnx) > dot(dny, dny) ? dnx : dny;
+        vec3 ax = cross(bldN, dn);
+        float al = length(ax);
+        ax = al > 1e-6 ? ax / al : vec3(0.0, 1.0, 0.0);
+        ax *= dot(ax, vec3(0.83, 0.47, 0.31)) < 0.0 ? -1.0 : 1.0;
+        vec3 rr = abs(ax.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+        rr = normalize(rr - ax * dot(rr, ax));
+        float th = atan(dot(bldN, cross(ax, rr)), dot(bldN, rr)) / 6.2832;
+        float lay = bldKind < 41.5 ? 0.15 : 0.075;
+        float u = dot(bldW, ax);
+        float phase = (th - u / lay) * 3.0;
+        float f = fract(phase);
+        float strand = floor(phase);
+        float rPx = length(fwidth(bldW));
+        float rMid = 1.0 - smoothstep(lay * 0.06, lay * 0.2, rPx);
+        float rFine = (1.0 - smoothstep(0.002, 0.007, rPx)) * near;
+        float crown = sin(3.14159 * f);
+        float groove = 1.0 - smoothstep(0.0, 0.22, crown);
+        float fibre = bldNoise(vec2(f * 9.0 + strand * 3.7, (u + th * lay) * 140.0));
+        float fuzz = step(0.9, bldNoise(vec2(u * 90.0, th * 60.0)));
+        vec3 c = bldBase * mix(1.0, (0.7 + 0.42 * crown) * (1.0 - 0.45 * groove), rMid);
+        c *= mix(1.0, 0.86 + 0.26 * fibre, rFine);
+        c = mix(c, bldBase * 1.25 + 0.03, fuzz * rFine * 0.35);
+        // Grime where hands and feet hold it: darker on its upper side.
+        c *= 1.0 - 0.12 * smoothstep(0.2, 0.9, bldN.y) * bldNoise(vec2(u * 2.0, 3.0));
+        bldOut = c;
+        bldRelief = (crown * 0.004 * rMid + fibre * 0.0005 * rFine) * near;
+        bldRough = 0.96;
+    } else if (bldKind > 42.5 && bldKind < 43.5) {
+        // Fire hose: a woven jacket (a fine twill across the strip), worn smooth and paler on what stands proud, a
+        // rubbery sheen where the weave is worn through, scuffs and dirt.
+        float hPx = length(fwidth(bldW));
+        float hFine = (1.0 - smoothstep(0.0015, 0.006, hPx)) * near;
+        vec3 hp = bldW * 160.0;
+        float twill = abs(fract((hp.x + hp.y + hp.z) * 0.5 + 0.25 * sin((hp.x - hp.z) * 0.5)) - 0.5) * 2.0;
+        float wear = smoothstep(0.55, 0.85, bldNoise3(bldW * 6.0));
+        float dirt = smoothstep(0.5, 0.9, bldNoise3(bldW * 2.3 + 4.0));
+        vec3 c = bldBase * mix(1.0, 0.85 + 0.25 * twill, hFine);
+        c = mix(c, bldBase * 1.18 + 0.04, wear * 0.45);
+        c = mix(c, c * vec3(0.62, 0.55, 0.48), dirt * 0.35);
+        bldOut = c;
+        bldRelief = (twill * 0.0004 * hFine - dirt * 0.0005) * near;
+        bldRough = mix(0.78, 0.55, wear);
+    } else if (bldKind > 43.5 && bldKind < 44.5) {
+        // Mortared random rubble (ZOO-GRAPHICS pass 2): courses of 1–5 units of 5.5 cm (a course ends where a unit's hash
+        // says so), stones along a course of 1–7 units of 6 cm (the short ones snecks), the joints wandering a little.
+        vec2 mp = bldWall ? vec2(bldH, bldW.y) : bldW.xz;
+        mp += vec2(bldNoise(vec2(mp.y * 6.0, 1.3)) - 0.5, bldNoise(vec2(mp.x * 4.0, 4.1)) - 0.5) * vec2(0.03, 0.02) + vec2(bldNoise(mp * 19.0) - 0.5, bldNoise(mp * 17.0 + 3.0) - 0.5) * 0.008;
+        float yu = mp.y / 0.075;
+        float yk = floor(yu);
+        // (A course starts at a unit whose hash says so, and at every third unit at the latest: the search always ends.)
+        float c0 = yk - 2.0;
+        for (int i = 0; i < 2; i++) { float k = yk - float(i); if (bldHash(vec2(k, 3.7)) > 0.6 || mod(k, 3.0) < 0.5) { c0 = k; break; } }
+        float c1 = yk + 1.0;
+        for (int i = 1; i <= 3; i++) { float k = yk + float(i); c1 = k; if (bldHash(vec2(k, 3.7)) > 0.6 || mod(k, 3.0) < 0.5) break; }
+        float xu = mp.x / 0.1 + bldHash(vec2(c0, 8.1)) * 13.0;
+        float xk = floor(xu);
+        float s0 = xk - 3.0;
+        for (int i = 0; i < 3; i++) { float k = xk - float(i); if (bldHash(vec2(k, c0 + 0.5)) > 0.55 || mod(k, 4.0) < 0.5) { s0 = k; break; } }
+        float s1 = xk + 1.0;
+        for (int i = 1; i <= 4; i++) { float k = xk + float(i); s1 = k; if (bldHash(vec2(k, c0 + 0.5)) > 0.55 || mod(k, 4.0) < 0.5) break; }
+        // (Metres to the stone's nearest edge, its corners well rounded: field stone, not sawn.)
+        float ex = min(xu - s0, s1 - xu) * 0.1;
+        float ey = min(yu - c0, c1 - yu) * 0.075;
+        float rc = 0.022;
+        float e = ex < rc && ey < rc ? rc - length(vec2(rc - ex, rc - ey)) : min(ex, ey);
+        float id = bldHash(vec2(s0, c0) + 0.37);
+        float mortar = 1.0 - smoothstep(0.004, 0.009 + 0.004 * id, e);
+        // Rock-faced: a tilt of its own, a rough grain, the arris rolled in its last centimetre or so.
+        vec2 tilt = vec2(bldHash(vec2(id, 1.0)) - 0.5, bldHash(vec2(id, 2.0)) - 0.5);
+        vec2 local = vec2(xu - (s0 + s1) * 0.5, yu - (c0 + c1) * 0.5) * vec2(0.1, 0.075);
+        float grain = bldNoise(mp * 23.0 + id * 17.0) * 0.6 + bldNoise(mp * 71.0) * 0.4;
+        float roll = smoothstep(0.0, 0.012, e);
+        float pitch = bldNoise(mp * 9.0 + id * 31.0);
+        // Stones of three kinds: buff sandstone, grey limestone, a brown ironstone now and then.
+        float pick = bldHash(vec2(id, 5.0));
+        vec3 kindC = pick < 0.5 ? vec3(1.05, 1.0, 0.88) : pick < 0.85 ? vec3(0.92, 0.94, 0.95) : vec3(1.0, 0.82, 0.66);
+        vec3 stone = bldBase * kindC * (0.74 + 0.42 * id) * mix(1.0, 0.86 + 0.26 * grain, coarseFade);
+        // Lime mortar: paler than the stones, gritty, darker for dirt low down and in the shade.
+        vec3 mortC = mix(vec3(dot(bldBase, vec3(0.333))) * vec3(1.06, 1.03, 0.95), bldBase, 0.35) * (0.93 + 0.1 * bldHash(floor(mp * 300.0)));
+        float shadeSide = smoothstep(-0.2, 0.6, -bldN.z * 0.7 - bldN.x * 0.3 + 0.3);
+        float topEdge = bldWall ? (1.0 - smoothstep(0.0, 0.02, (c1 - yu) * 0.075)) * (1.0 - mortar) : 0.0;
+        float mossPatch = smoothstep(0.45, 0.75, bldFbm(mp * 3.2 + 9.0));
+        float moss = shadeSide * mossPatch * clamp(mortar * 0.9 + topEdge * 0.8, 0.0, 1.0);
+        float lichen = smoothstep(0.72, 0.86, bldFbm(mp * 4.0 + id * 9.0)) * (1.0 - shadeSide * 0.6) * (1.0 - mortar);
+        stone = mix(stone, mix(vec3(0.64, 0.66, 0.54), vec3(0.74, 0.64, 0.36), step(0.6, id)), lichen * 0.35);
+        vec3 c = mix(stone, mortC, mortar * coarseFade);
+        c = mix(c, vec3(0.22, 0.28, 0.12), moss * 0.6 * coarseFade);
+        // Rain run-off: faint darker streaks down the face.
+        c *= 1.0 - 0.1 * smoothstep(0.6, 0.95, bldNoise(vec2(mp.x * 2.6, mp.y * 0.3)));
+        bldOut = mix(bldBase * 0.92, c, 1.0 - smoothstep(0.03, 0.09, bldPx));
+        bldRelief = (dot(local, tilt) * 0.05 * roll + roll * 0.002 + pitch * 0.004 * roll + grain * 0.0016 * roll - mortar * 0.002 + moss * 0.001) * near;
+        bldRough = mix(0.88, 0.95, mortar);
+    } else if (bldKind > 44.5 && bldKind < 45.5) {
+        // Dressed stone (a coping): fine tooling lines across it, a stipple, lichen rosettes on top, the underside darker.
+        vec2 dp = bldWall ? vec2(bldH, bldW.y) : bldW.xz;
+        float tool = sin((dp.x * 0.7 + dp.y * 0.7) * 520.0) * 0.5 + 0.5;
+        float stip = bldNoise(dp * 90.0);
+        float mott = bldFbm(dp * 2.0);
+        vec3 c = bldBase * (0.88 + 0.18 * mott) * mix(1.0, 0.93 + 0.08 * tool + 0.06 * stip, fineFade);
+        float lich = smoothstep(0.74, 0.86, bldFbm(dp * 5.0 + 3.0)) * smoothstep(0.3, 0.9, bldN.y);
+        c = mix(c, vec3(0.7, 0.7, 0.58), lich * 0.45);
+        c *= 1.0 - 0.25 * smoothstep(-0.2, -0.8, bldN.y);
+        bldOut = c;
+        bldRelief = (tool * 0.0003 * fineFade + stip * 0.0004 * fineFade + lich * 0.0006 + mott * 0.001) * near;
+        bldRough = 0.9;
     } else if (bldKind > 39.5 && bldKind < 40.5) {
         // Glazed tiles (ZOO-GRAPHICS milestone 8, the aquarium hall): 15 cm squares, each a touch its own shade, a glossy
         // glaze with a faint wave in it, pale grout lines sunk between them.
