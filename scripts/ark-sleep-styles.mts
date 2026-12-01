@@ -131,6 +131,9 @@ function ruled(p: Profile, r: Row | undefined): {posture: Posture; alts: Posture
             if (fam === "Hyaenidae") return {posture: "side", alts: ["curl"], rule: "family Hyaenidae: lies on its side or curls"};
             if (fam === "Macropodidae") return {posture: "side", alts: ["sit"], rule: "family Macropodidae: lies on its side, or sits back on its tail"};
             if (fam === "Leporidae") return {posture: "curl", alts: [], rule: "family Leporidae: crouched in a loaf"};
+            // (PETS-RIG lean stage 12, the owner 2026-12-01: "capybara's do not sleep standing up"; app repo
+            // docs/ark/pets/lying/REFERENCE.md: a capybara rests on its belly, the legs folded under, the chin down.)
+            if (fam === "Caviidae") return {posture: "sternal", alts: [], rule: "family Caviidae: lies on its belly, the legs folded under, the chin down"};
             if (ord === "Carnivora" || ord === "Rodentia" || ord === "Eulipotyphla" || ord === "Erinaceomorpha" || ord === "Soricomorpha" || ord === "Dasyuromorphia" || ord === "Didelphimorphia" || ord === "Peramelemorphia" || ord === "Afrosoricida" || ord === "Macroscelidea" || ord === "Lagomorpha" || ord === "Cingulata" || ord === "Pholidota" || ord === "Hyracoidea" || ord === "Diprotodontia")
                 return {posture: "curl", alts: [], rule: `order ${ord}: curls up`};
             return {posture: "sternal", alts: [], rule: `plan quadruped (${ord || "order unknown"}): lies on its chest`};
