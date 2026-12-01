@@ -623,6 +623,25 @@ test("room: heartbeats go in calls of at most 200 (M1's limit), one after anothe
     assert.ok(Array.from(store.locks.values()).every((l) => l.expiresAt >= startedAt + 40_000), "every lock extended by the second round");
 });
 
+test("room: a beat carries the facing M2 keeps (lane PC-RESTS-READ's pose_yaw), wrapped to [0, 2π) so M2's ±1000 rad bound never drops it", async () => {
+    for (const [asked, sent] of [[1.234, 1.234], [-1, Math.round((2 * Math.PI - 1) * 1000) / 1000], [5000, Math.round((5000 % (2 * Math.PI)) * 1000) / 1000]] as const) {
+        const {clock, store, room} = world();
+        const beats: Array<{yaw: number}> = [];
+        const heartbeat = store.heartbeat.bind(store);
+        store.heartbeat = async (b) => {
+            beats.push(...b);
+            return await heartbeat(b);
+        };
+        await control(room, store, USER_A, ANIMAL_FOX, {...FOX_START, yaw: asked});
+        await tickFor(room, clock, 10_500);
+        assert.ok(beats.length >= 1, "a beat went out");
+        for (const b of beats) {
+            assert.ok(b.yaw >= 0 && b.yaw < 2 * Math.PI, `yaw ${b.yaw} in [0, 2π)`);
+            assert.ok(Math.abs(b.yaw - sent) <= 0.0015, `asked ${asked}: sent ${b.yaw}, expected ${sent}`);
+        }
+    }
+});
+
 test("room: a page's release says why (decision 540): cover and sign_out are kept, lost is recorded as disconnect, none is the player's", async () => {
     for (const [reason, kept] of [["cover", "cover"], ["sign_out", "sign_out"], ["lost", "disconnect"], [undefined, "player"]] as const) {
         const {store, room} = world();

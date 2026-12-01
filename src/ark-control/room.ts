@@ -27,6 +27,7 @@ import {
     parseClientText,
     PROTOCOL_VERSION,
     unwrapMs,
+    wrapAngle,
     type Behaviour,
     type ClientAct,
     type ClientKind,
@@ -87,10 +88,12 @@ export type StartResult =
     | {ok: true; animal: StoreAnimal; quota: {session_limit_s: number; day_used_s: number; day_limit_s: number}}
     | {ok: false; reason: ControlDeniedReason};
 
-/** One `ark_live_heartbeat_v1` beat: the session and its last accepted pose. */
 /**
- * One heartbeat: the session and its last accepted pose. `yaw` is additive (LOCATION's release rule faces the kept
- * heading; M1's lock has no pose_yaw column yet and ignores the key until M2 or a later migration keeps it).
+ * One `ark_live_heartbeat_v1` beat: the session and its last accepted pose. `yaw` is the facing M2 keeps
+ * (lane PC-RESTS-READ: `voyage_control_locks.pose_yaw`, then `voyage_player_rests.yaw` when the session ends), read by
+ * LOCATION's release rule. M1 alone ignores the key. Sent wrapped to [0, 2π): M2 refuses a facing past ±1000 rad (it
+ * keeps NULL then), and a client's yaw is taken as sent, so an unwrapped one could lose the facing. A non-finite yaw goes
+ * as JSON null, which M2 also keeps as NULL.
  */
 export type Beat = {session: string; x: number; z: number; y: number; mode: Mode; yaw: number};
 
@@ -868,7 +871,7 @@ export class Room {
     /** A session's heartbeat: its last accepted pose (the server's own, after any correction). */
     private beatOf(s: Session): Beat {
         const p = s.motion.last;
-        return {session: s.id, x: round2(p.x), z: round2(p.z), y: round2(p.y), mode: p.mode, yaw: Math.round(p.yaw * 1000) / 1000};
+        return {session: s.id, x: round2(p.x), z: round2(p.z), y: round2(p.y), mode: p.mode, yaw: Math.round(wrapAngle(p.yaw) * 1000) / 1000};
     }
 
     private statsOf(s: Session): SessionStats {
