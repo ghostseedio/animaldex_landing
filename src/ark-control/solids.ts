@@ -1,0 +1,230 @@
+/**
+ * The islands' solid things as the scene's motion pass sees them (L5, `collide/colliders.ts`): every hard fence, wall,
+ * hedge, rail, building and building part, trunk, rock, mound, log, hay bale, trough, raised pool and cliff block, as
+ * drawn, so a controlled animal goes round what every scene animal goes round (lane PC-LIVE-TERRAIN, review finding 1).
+ *
+ * A 1 m cell can't hold a 0.1 m wall, a garden gate's 1.2 m gap, a picket fence a mouse slips through or rails a hen
+ * walks under, so the atlas keeps the shapes themselves (its header's `solids`) and both sides check a body against
+ * them exactly, by the scene's own rules:
+ * - a body is a disc of its radius (`species.ts` Abilities.radius, the scene's `collide/bodies.ts` bodyShape) and its
+ *   height span (its feet to its feet plus its height);
+ * - a solid meets it unless the body is narrower than the solid's gap (`bodyMeets`: a picket fence's 6 cm, a hedge's
+ *   30 cm, a bush's 16 cm) or its height span is wholly above the solid's top or below its foot (`spansCollider`: a hen
+ *   under a rail fence's rails from 0.4 m, a bird over a hedge);
+ * - it touches when its middle is nearer than its radius to the solid's footprint (`colliderDistance`).
+ * Soft solids (the paths' only: `soft`) are left out, as the motion pass leaves them out.
+ *
+ * Pure: no Node, no DOM, nothing from the scene (the shapes come in as data: `islands.ts` islandSolids, or an atlas's
+ * header). The distance is the scene's own, copied (the tests hold it to `colliderDistance`).
+ */
+
+export type SolidKind = "fence" | "building" | "trunk" | "rock" | "log" | "hay" | "post" | "shrub" | "pond" | "cliff";
+
+type SolidBase = {
+    kind: SolidKind;
+    /** The scene's own id (`collide/colliders.ts`), for reports. */
+    id: string;
+    /** Its foot and its top (m): a body wholly above the top or below the foot is clear of it. */
+    y0: number;
+    y1: number;
+    /** A body narrower than this (m across) slips through (a picket fence's, a hedge's, a bush's), else 0. */
+    gap: number;
+};
+
+export type Solid =
+    | (SolidBase & {shape: "circle"; x: number; z: number; r: number})
+    /** An oriented box: local x = dx cos − dz sin, local z = dx sin + dz cos (the scene's `BoxCollider`). */
+    | (SolidBase & {shape: "box"; x: number; z: number; cos: number; sin: number; hx0: number; hx1: number; hz0: number; hz1: number})
+    /** A thick line: every point within `r` of a–b. */
+    | (SolidBase & {shape: "segment"; ax: number; az: number; bx: number; bz: number; r: number});
+
+/** The fields a scene collider has that a solid keeps (`collide/colliders.ts` Collider, plain data). */
+export type ColliderLike = {
+    kind: string;
+    id: string;
+    y0: number;
+    y1: number;
+    gap: number;
+    soft?: boolean;
+    shape: "circle" | "box" | "segment";
+    cx: number;
+    cz: number;
+    r?: number;
+    cos?: number;
+    sin?: number;
+    hx0?: number;
+    hx1?: number;
+    hz0?: number;
+    hz1?: number;
+    ax?: number;
+    az?: number;
+    bx?: number;
+    bz?: number;
+};
+
+const KINDS = new Set<SolidKind>(["fence", "building", "trunk", "rock", "log", "hay", "post", "shrub", "pond", "cliff"]);
+/** To the centimetre (a box's turn to a ten-thousandth): the stored form, the same numbers on the page and the server. */
+const cm = (v: number) => Math.round(v * 100) / 100;
+const turn = (v: number) => Math.round(v * 10000) / 10000;
+
+/** The scene's colliders as solids (the soft ones left out), each number rounded as the atlas stores it. */
+export function solidsFromColliders(list: readonly ColliderLike[]): Solid[] {
+    const out: Solid[] = [];
+    for (const c of list) {
+        if (c.soft || !KINDS.has(c.kind as SolidKind)) continue;
+        const base = {kind: c.kind as SolidKind, id: c.id, y0: cm(c.y0), y1: cm(c.y1), gap: c.gap > 0 ? cm(c.gap) : 0};
+        if (c.shape === "circle") out.push({...base, shape: "circle", x: cm(c.cx), z: cm(c.cz), r: cm(c.r ?? 0)});
+        else if (c.shape === "box") out.push({...base, shape: "box", x: cm(c.cx), z: cm(c.cz), cos: turn(c.cos ?? 1), sin: turn(c.sin ?? 0), hx0: cm(c.hx0 ?? 0), hx1: cm(c.hx1 ?? 0), hz0: cm(c.hz0 ?? 0), hz1: cm(c.hz1 ?? 0)});
+        else out.push({...base, shape: "segment", ax: cm(c.ax ?? 0), az: cm(c.az ?? 0), bx: cm(c.bx ?? 0), bz: cm(c.bz ?? 0), r: cm(c.r ?? 0)});
+    }
+    return out;
+}
+
+/** The signed distance from a point to a solid's footprint (m, negative inside): `collide/colliders.ts` colliderDistance. */
+export function solidDistance(s: Solid, x: number, z: number): number {
+    switch (s.shape) {
+        case "circle":
+            return Math.hypot(x - s.x, z - s.z) - s.r;
+        case "box": {
+            const dx = x - s.x;
+            const dz = z - s.z;
+            const lx = dx * s.cos - dz * s.sin;
+            const lz = dx * s.sin + dz * s.cos;
+            const qx = Math.max(s.hx0 - lx, lx - s.hx1);
+            const qz = Math.max(s.hz0 - lz, lz - s.hz1);
+            return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
+        }
+        case "segment": {
+            const vx = s.bx - s.ax;
+            const vz = s.bz - s.az;
+            const length = vx * vx + vz * vz;
+            const t = length > 0 ? Math.min(Math.max(((x - s.ax) * vx + (z - s.az) * vz) / length, 0), 1) : 0;
+            return Math.hypot(x - (s.ax + vx * t), z - (s.az + vz * t)) - s.r;
+        }
+    }
+}
+
+/** Its middle and how far any part of it reaches from there (m), for the index. */
+function extentOf(s: Solid): {x: number; z: number; reach: number} {
+    switch (s.shape) {
+        case "circle":
+            return {x: s.x, z: s.z, reach: s.r};
+        case "box":
+            return {x: s.x, z: s.z, reach: Math.hypot(Math.max(-s.hx0, s.hx1), Math.max(-s.hz0, s.hz1))};
+        case "segment":
+            return {x: (s.ax + s.bx) / 2, z: (s.az + s.bz) / 2, reach: Math.hypot(s.bx - s.ax, s.bz - s.az) / 2 + s.r};
+    }
+}
+
+/** Whether a body of this radius meets the solid at all (`collide/colliders.ts` bodyMeets: narrower than its gap slips through). */
+export function bodyMeetsSolid(s: Solid, radius: number): boolean {
+    return !(s.gap > 0 && radius * 2 < s.gap);
+}
+
+/** Whether a body's height span (base to base + height) reaches into the solid's (`spansCollider`, 2 cm spare at its top). */
+export function spansSolid(s: Solid, base: number, height: number): boolean {
+    if (!Number.isFinite(base)) return true;
+    return base + height > s.y0 && base < s.y1 - 0.02;
+}
+
+/** A body: its radius (m), its height (m), and which solids it is exempt from (those it starts a path inside). */
+export type SolidBody = {radius: number; height: number; skip?: (s: Solid) => boolean};
+
+const BUCKET = 4;
+const key = (i: number, j: number) => (i + 32768) * 65536 + (j + 32768);
+
+/** The solids, indexed by 4 m bucket (each listed in every bucket its reach covers). */
+export class SolidIndex {
+    readonly list: readonly Solid[];
+    private readonly buckets = new Map<number, Solid[]>();
+    private readonly scratch: Solid[] = [];
+
+    constructor(list: readonly Solid[]) {
+        this.list = list;
+        for (const s of list) {
+            const e = extentOf(s);
+            for (let i = Math.floor((e.x - e.reach) / BUCKET); i <= Math.floor((e.x + e.reach) / BUCKET); i++) {
+                for (let j = Math.floor((e.z - e.reach) / BUCKET); j <= Math.floor((e.z + e.reach) / BUCKET); j++) {
+                    const k = key(i, j);
+                    const at = this.buckets.get(k);
+                    if (at) at.push(s);
+                    else this.buckets.set(k, [s]);
+                }
+            }
+        }
+    }
+
+    /** Every solid whose reach comes within `r` of a point (each once). */
+    near(x: number, z: number, r: number, out: Solid[] = []): Solid[] {
+        out.length = 0;
+        const i0 = Math.floor((x - r) / BUCKET);
+        const i1 = Math.floor((x + r) / BUCKET);
+        const j0 = Math.floor((z - r) / BUCKET);
+        const j1 = Math.floor((z + r) / BUCKET);
+        for (let i = i0; i <= i1; i++) {
+            for (let j = j0; j <= j1; j++) {
+                const at = this.buckets.get(key(i, j));
+                if (!at) continue;
+                for (const s of at) if (!out.includes(s)) out.push(s);
+            }
+        }
+        return out;
+    }
+
+    /** The solid a body standing at (x, z) with its feet at `base` touches (the deepest), or null. */
+    hit(x: number, z: number, base: number, body: SolidBody): Solid | null {
+        let best: Solid | null = null;
+        let depth = 0;
+        for (const s of this.near(x, z, body.radius + 0.01, this.scratch)) {
+            if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height) || body.skip?.(s)) continue;
+            const d = body.radius - solidDistance(s, x, z);
+            if (d > depth) {
+                depth = d;
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    /** Every solid a body standing at (x, z) with its feet at `base` touches (a new list). */
+    touching(x: number, z: number, base: number, body: SolidBody): Solid[] {
+        const out: Solid[] = [];
+        for (const s of this.near(x, z, body.radius + 0.01, this.scratch)) {
+            if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height) || body.skip?.(s)) continue;
+            if (solidDistance(s, x, z) < body.radius) out.push(s);
+        }
+        return out;
+    }
+
+    /** How far a body at (x, z) with its feet at `base` is from the nearest solid it meets (m, negative inside one), up to `cap`. */
+    clearance(x: number, z: number, base: number, body: SolidBody, cap: number): number {
+        let best = cap;
+        for (const s of this.near(x, z, cap + body.radius, this.scratch)) {
+            if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height) || body.skip?.(s)) continue;
+            const d = solidDistance(s, x, z) - body.radius;
+            if (d < best) best = d;
+        }
+        return best;
+    }
+
+    /**
+     * The first solid a body touches going straight from a to b (its feet at `baseAt(f)`, f from 0 to 1 along it), or
+     * null. Marched by its clearance, never more than 0.25 m a step (its feet's height changes along the way), so no
+     * fence is ever stepped over.
+     */
+    sweep(ax: number, az: number, bx: number, bz: number, baseAt: (f: number) => number, body: SolidBody): Solid | null {
+        const length = Math.hypot(bx - ax, bz - az);
+        let s = 0;
+        for (let guard = 0; guard < 4000; guard++) {
+            const f = length > 0 ? s / length : 1;
+            const x = ax + (bx - ax) * f;
+            const z = az + (bz - az) * f;
+            const base = baseAt(f);
+            const free = this.clearance(x, z, base, body, 2);
+            if (free < 0) return this.hit(x, z, base, body);
+            if (s >= length) return null;
+            s = Math.min(s + Math.min(Math.max(free, 0.02), 0.25), length);
+        }
+        return null;
+    }
+}

@@ -35,7 +35,8 @@ test("atlas: two bakes give the same bytes; they read back cell for cell; the la
     assert.equal(head.v, ATLAS_FORMAT);
     assert.equal(head.n, 96);
     assert.equal(bytes.length - (bytes.indexOf(10) + 1), 96 * 96 * BYTES_PER_CELL);
-    assert.equal(BYTES_PER_CELL, 19);
+    // (Format 3: the deck plane joins the 19 bytes of format 2.)
+    assert.equal(BYTES_PER_CELL, 21);
     const back = Atlas.fromBytes(bytes);
     assert.equal(back.version, region.version);
     const lazy = new LazyTerrain(region, 64);
@@ -99,12 +100,18 @@ test("atlas: the older sampler-only forms still work (no pens; fresh water by it
     if (water) assert.ok(same / water > 0.9, `${same}/${water}`);
     const baked = Atlas.bake("wild", 4, island.sampler, {plots: []});
     assert.equal(baked.n, 8);
-    assert.equal(samplerSource("wild", 4, island.sampler).waterKind(0, 0) === WATER_KIND.SALT || true, true);
+    // The sampler-only rule: fresh where the island's own water stands over the sea's level, salt at it.
+    const stub = (level: number) => ({...island.sampler, waterSurface: () => level}) as typeof island.sampler;
+    assert.equal(samplerSource("wild", 4, stub(0)).waterKind(0, 0), WATER_KIND.SALT);
+    assert.equal(samplerSource("wild", 4, stub(2)).waterKind(0, 0), WATER_KIND.FRESH);
 });
 
 test("atlas: the reader is pure (no Node, no DOM, nothing of the scene but types and the zone list)", () => {
-    const text = readFileSync(join(process.cwd(), "src/ark-control/terrain.ts"), "utf8");
-    const imports = Array.from(text.matchAll(/^import\s+(type\s+)?[^;]*from\s+"([^"]+)";/gm)).map((m) => ({type: Boolean(m[1]), from: m[2]}));
-    for (const i of imports) assert.ok(i.type || i.from === "@/ark-scene/types", `terrain.ts imports ${i.from}`);
-    assert.ok(!/\b(require|process\.|Buffer|document\.|window\.)/.test(text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), "no Node or DOM globals");
+    // (terrain.ts may read solids.ts, the shapes' own pure module, which may read nothing but types.)
+    for (const [file, allowed] of [["terrain.ts", ["@/ark-scene/types", "@/ark-control/solids"]], ["solids.ts", []]] as const) {
+        const text = readFileSync(join(process.cwd(), "src/ark-control", file), "utf8");
+        const imports = Array.from(text.matchAll(/^import\s+(type\s+)?[^;]*from\s+"([^"]+)";/gm)).map((m) => ({type: Boolean(m[1]), from: m[2]}));
+        for (const i of imports) assert.ok(i.type || (allowed as readonly string[]).includes(i.from), `${file} imports ${i.from}`);
+        assert.ok(!/\b(require|process\.|Buffer|document\.|window\.)/.test(text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), `${file}: no Node or DOM globals`);
+    }
 });

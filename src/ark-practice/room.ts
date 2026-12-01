@@ -383,7 +383,8 @@ export class PracticeRoom {
     }
 
     private ctx() {
-        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS()), smooth: true};
+        // (No wire here: its x and z stay floats.)
+        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS()), smooth: true, wire: false as const};
     }
 
     private lastCheckS(): number {

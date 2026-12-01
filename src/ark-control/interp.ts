@@ -1,18 +1,44 @@
 /**
- * Remote controlled animals, drawn a little in the past (design §2.4).
+ * Remote controlled animals, drawn a little in the past (design §2.4), and never seen to jump (the owner, 2026-12-01: "no
+ * glitching, jumping, disappearing, teleporting ever").
  *
- * Each viewer keeps the last few server samples of every remote animal and draws it at `serverNow − delay` (120 ms at
- * 10 Hz, 250 ms at 5 Hz), with Hermite interpolation between the two samples around that time using each sample's
- * speed and heading as the tangents. Past the newest sample it extrapolates for at most 200 ms, then holds.
+ * Each viewer keeps the last few server samples of every remote animal and draws it at `serverNow − delay` (150 ms at
+ * 10 Hz: one and a half poses, so one lost pose still interpolates; 250 ms at 5 Hz), with Hermite interpolation between
+ * the two samples around that time using each sample's speed and heading as the tangents. Past the newest sample it
+ * extrapolates along its heading for at most `EXTRAPOLATE_MS`, then holds.
  *
- * Pure: times are server milliseconds.
+ * `at(t)` is that buffer's answer and is pure. `draw(t)` is what a viewer shows: the same answer, made continuous. When
+ * the answer jumps between two frames by more than the animal could move in that time (poses again after a gap it
+ * extrapolated over, a server correction, a clock slew), the drawn animal stays where it was drawn and the gap is
+ * carried as an offset that decays (`SMOOTH_TAU_MS`): it eases onto the stream, it never snaps.
+ *
+ * Times are server milliseconds.
  */
 
 import {angleDelta, type Clip, type Mode} from "@/ark-control/protocol";
 
-export const INTERP_DELAY_MS = {high: 120, medium: 120, low: 250, lite: 600} as const;
-export const EXTRAPOLATE_MS = 200;
+export const INTERP_DELAY_MS = {high: 150, medium: 150, low: 250, lite: 600} as const;
+export const EXTRAPOLATE_MS = 250;
+/**
+ * The delay a viewer draws behind the server: its tier's, and never under one and a half of the intervals it is
+ * actually sent at (the welcome's `rate`), so one lost pose still interpolates whatever rate a room is capped to.
+ */
+export function interpDelayMs(tier: keyof typeof INTERP_DELAY_MS, rateHz: number | null): number {
+    const base = INTERP_DELAY_MS[tier] ?? INTERP_DELAY_MS.high;
+    return rateHz && rateHz > 0 ? Math.max(base, Math.round(1500 / rateHz)) : base;
+}
+
+/** A jump's offset decays with this time constant (ms): about 95% gone in three. */
+export const SMOOTH_TAU_MS = 120;
+/** A jump is a move faster than max(speed) × this, plus `JUMP_SLACK_MS` (m/s) and a few cm. */
+const JUMP_SPEED_FACTOR = 1.5;
+const JUMP_SLACK_MS = 1;
 const KEEP = 12;
+
+/** How fast (m/s) an eased gap may close: a hurry (3× its own speed, at least 4 m/s), or the gap in half a second. */
+export function easeSpeed(speed: number, gap: number): number {
+    return Math.max(4, speed * 3, gap / 0.5);
+}
 
 export type Sample = {t: number; x: number; y: number; z: number; yaw: number; roll: number; speed: number; mode: Mode; clip: Clip; phase: number; flags: number};
 export type Drawn = Omit<Sample, "t"> & {extrapolated: boolean; stale: boolean};
@@ -56,6 +82,64 @@ export class RemoteTrack {
             extrapolated: true,
             stale: t - last.t > EXTRAPOLATE_MS
         };
+    }
+}
+
+type Offset = {x: number; y: number; z: number; yaw: number};
+
+/** `RemoteTrack.at` made continuous for drawing (one per remote animal and viewer). */
+export class SmoothTrack {
+    readonly track = new RemoteTrack();
+    private last: {t: number; raw: Drawn; drawn: Drawn} | null = null;
+    private off: Offset = {x: 0, y: 0, z: 0, yaw: 0};
+    /** How many jumps it has eased (tests, the debug readout), and the last one. */
+    eased = 0;
+    lastJump: {gap: number; dtMs: number; rawMoved: number; was: string; samples: number} | null = null;
+
+    push(sample: Sample): void {
+        this.track.push(sample);
+    }
+
+    /** Where to draw it at server time `t` (already minus the delay): the buffer's answer, any jump eased. */
+    draw(t: number): Drawn | null {
+        const raw = this.track.at(t);
+        if (!raw) return null;
+        const last = this.last;
+        if (!last) {
+            this.last = {t, raw, drawn: raw};
+            return raw;
+        }
+        const dt = Math.max(0, t - last.t);
+        const k = Math.exp(-dt / SMOOTH_TAU_MS);
+        const o = this.off;
+        // The offset decays, but never faster than the animal could plausibly hurry (`easeSpeed`): a gap closes as a
+        // catch-up, never as a dash across the screen.
+        const mag = Math.hypot(o.x, o.y, o.z);
+        if (mag > 0) {
+            const shrink = Math.min(mag * (1 - k), (easeSpeed(raw.speed, mag) * dt) / 1000);
+            const keep = (mag - shrink) / mag;
+            o.x *= keep;
+            o.y *= keep;
+            o.z *= keep;
+        }
+        o.yaw *= k;
+        const moved = Math.hypot(raw.x - last.raw.x, raw.z - last.raw.z);
+        const could = ((Math.max(raw.speed, last.raw.speed) * JUMP_SPEED_FACTOR + JUMP_SLACK_MS) * dt) / 1000 + 0.05;
+        if (moved > could || Math.abs(raw.y - last.raw.y) > could + 0.5) {
+            // A jump: drawn stays where it was drawn, and the gap eases out from here.
+            o.x = last.drawn.x - raw.x;
+            o.y = last.drawn.y - raw.y;
+            o.z = last.drawn.z - raw.z;
+            this.eased++;
+            this.lastJump = {gap: Math.hypot(o.x, o.z), dtMs: dt, rawMoved: moved, was: last.raw.extrapolated ? (last.raw.stale ? "held" : "extrapolated") : "interpolated", samples: this.track.size()};
+        }
+        // (A heading swings at most as fast as an animal turns; a bigger swing is eased the same way.)
+        if (Math.abs(angleDelta(last.raw.yaw, raw.yaw)) > Math.max(0.05, (dt / 1000) * 6)) o.yaw = angleDelta(raw.yaw, last.drawn.yaw);
+        if (Math.abs(o.x) + Math.abs(o.y) + Math.abs(o.z) < 1e-4) o.x = o.y = o.z = 0;
+        if (Math.abs(o.yaw) < 1e-4) o.yaw = 0;
+        const drawn: Drawn = {...raw, x: raw.x + o.x, y: raw.y + o.y, z: raw.z + o.z, yaw: raw.yaw + o.yaw};
+        this.last = {t, raw, drawn};
+        return drawn;
     }
 }
 

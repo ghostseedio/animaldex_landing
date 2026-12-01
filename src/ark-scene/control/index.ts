@@ -26,6 +26,7 @@ import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, ReleaseReason,
 import type {IslandId} from "@/ark-control/islands";
 import {ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld} from "@/ark-scene/control/camera";
 import {ControlHud, HUD_WORDS, hudButtons, outcomeLine, type ActionState} from "@/ark-scene/control/hud";
+import {behavioursOf} from "@/ark-control/behaviours";
 import {ACTION_SLOTS, ControlInputs, type ActionSlot, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
 import {ControlMover, puppetOf, type ControlAnimal, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
 import {ControlNet, type NetEvents, type NetOptions, type OwnSession} from "@/ark-scene/control/net";
@@ -170,7 +171,9 @@ export type ControlEvent =
     | {kind: "refused"; seq: number; line: string}
     | {kind: "void"; actId: string; line: string}
     | {kind: "offer"; offerId: string; fromIdx: number; expiresIn: number}
-    | {kind: "narrate"; idx: number; recipe: NarrateRecipe};
+    | {kind: "narrate"; idx: number; recipe: NarrateRecipe}
+    /** A controlled animal near by plays one of its kind's own behaviours (decision 550; the scene looks it up by slug). */
+    | {kind: "behaviour"; idx: number; behaviour: string};
 
 /** What a live act button sends: the scene picks the target (PC-SCENE-ACTS: engine discs, food links). */
 export type LiveTargets = {
@@ -253,7 +256,20 @@ export class LiveDriver implements ControlDriver {
             case "narrate":
                 this.emit({kind: "narrate", idx: act.idx, recipe: act.recipe});
                 return;
+            case "behaviour":
+                this.emit({kind: "behaviour", idx: act.idx, behaviour: act.behaviour});
+                return;
         }
+    }
+
+    /**
+     * A species button (decision 550): one of its kind's own behaviours, by id (`buttonsOf`/`behavioursOf`, the list
+     * practice's buttons come from). The actor plays it at once; the server relays it to the area and records it. An id
+     * its kind does not have sends nothing.
+     */
+    behaviour(id: string): number | null {
+        if (!this.mover || !behavioursOf(this.animal.slug).some((b) => b.id === id)) return null;
+        return this.net.behaviour(id);
     }
 
     act(action: ControlAction): void {
@@ -274,8 +290,8 @@ export class LiveDriver implements ControlDriver {
             const seq = partner ? this.net.court(partner) : null;
             if (seq !== null) this.pending.set(seq, "court");
         }
-        // (Share, Show food and Back off: the contract's `behaviour` act once protocol.ts carries it; the scene plays
-        // the actor's own animation meanwhile.)
+        // (The fixed Share / Show food / Back off slots are 538's, replaced by decision 550: a species button goes through
+        // `behaviour(id)`. The HUD's slots become practice's `buttonsOf` panel in PC-SCENE-HOOKS: one path.)
     }
 
     actions(): ActionState[] {

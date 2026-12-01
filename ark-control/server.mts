@@ -27,7 +27,7 @@
  *   ARK_CONTROL_STATS_TOKEN                /stats answers only `Authorization: Bearer <token>` (absent: /stats is off)
  *   ARK_CONTROL_METER_FILE                 where the month's byte count is kept (default /var/lib/ark-control/meter.json)
  *   ARK_CONTROL_EGRESS_CAP_USD (25), ARK_CONTROL_EGRESS_USD_PER_GIB (0.19)
- *   ARK_CONTROL_WATCHER_HZ                 a watcher's snapshot rate cap (default 5, the lane's scope; "tier": its tier's)
+ *   ARK_CONTROL_WATCHER_HZ                 a watcher's snapshot rate cap, 1-10 (default: its tier's, 10 Hz on high; decision 556)
  *   ARK_CONTROL_STAMP                      the build stamp /health carries (default: the one baked in by build.mjs)
  *   ARK_CONTROL_DEV=1                      development only: memory store, GET /dev/ticket, no-Origin sockets, localhost
  *                                          origins; ARK_CONTROL_DEV_ENGINE=accept passes session checks and refuses every
