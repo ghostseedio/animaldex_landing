@@ -223,7 +223,7 @@ test("practice in the air: a hooded vulture takes off (F), climbs (Space), glide
     assert.equal(f.flight, "Flying");
     const high = f.y;
     f = fly({}, ahead, 2);
-    assert.ok(f.y < high && f.y > high - 3, `let go, it glides down slowly: ${f.y.toFixed(1)} m`);
+    assert.ok(f.y < high && f.y > high - 3, `let go, it glides down slowly: ${high.toFixed(1)} → ${f.y.toFixed(1)} m (${f.mode}, vy ${f.clip})`);
     assert.ok(f.flight === "Soaring" || f.flight === "Gliding", `the HUD says ${f.flight}`);
     assert.equal(f.grounded, false, "drawn at its own height in the air");
     f = fly({flyPressed: true}, NO_INPUT, 1 / 60);
@@ -391,4 +391,40 @@ test("practice indoors and in pens: a terrarium gecko, a tree frog and a house c
     }
     assert.ok(h.z > 7, `the horse walks in its paddock (z ${h.z.toFixed(2)})`);
     assert.ok(h.z < 11.2, `its paddock's edge holds it (z ${h.z.toFixed(2)})`);
+});
+
+test("practice steering eases: a turn builds, a take-off rises from the ground, a landing glides down (owner 2026-12-01)", () => {
+    const step = (r: PracticeRoom, input: Partial<ControlInput>, n: number, t0: number) => {
+        const frames: PracticeFrame[] = [];
+        let t = t0;
+        for (let i = 0; i < n; i++) {
+            t += 1000 / 60;
+            frames.push(r.step({...NO_INPUT, ...input}, 1 / 60, t));
+        }
+        return {frames, t};
+    };
+    // A turn: a dog asked to face the other way turns by little at first, then more.
+    const dog = new PracticeRoom({animal: FOX, start: {x: -8, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0});
+    const turn = step(dog, {dirX: 0, dirZ: -1, amount: 1}, 30, 0).frames;
+    const d0 = Math.abs(turn[1].yaw - turn[0].yaw);
+    const d10 = Math.abs(turn[10].yaw - turn[9].yaw);
+    assert.ok(d0 < d10, `the turn builds (${d0.toFixed(3)} then ${d10.toFixed(3)} rad a frame)`);
+    // A take-off: no frame lifts it more than 6 cm (it was 0.3 m in the first).
+    const bird = new PracticeRoom({animal: {id: "t-sparrow", slug: "house-sparrow", zone: "grassland", area: null}, start: {x: -8, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0});
+    const up = step(bird, {takeoff: true, flap: true}, 1, 0);
+    const climb = step(bird, {flap: true, vertical: 1}, 90, up.t);
+    const all = [...up.frames, ...climb.frames];
+    const dy = all.slice(1).map((f, i) => f.y - all[i].y);
+    const jolt = Math.max(...dy.slice(1).map((d, i) => Math.abs(d - dy[i])));
+    assert.ok(all.at(-1)!.y > 1, "it is up");
+    assert.ok(dy[0] < 0.03, `the first frame lifts it a little (${dy[0].toFixed(3)} m; it was 0.3 m)`);
+    assert.ok(jolt < 0.01, `its climb never jolts (most change a frame ${jolt.toFixed(4)} m)`);
+    // A landing: from up there, no frame drops it more than 6 cm, and it ends on the ground.
+    const down = step(bird, {land: true, vertical: -1}, 600, climb.t).frames;
+    const fall = down.slice(1).map((f, i) => down[i].y - f.y);
+    const air = down.findIndex((f) => f.mode !== "air");
+    const last = fall.slice(Math.max(0, air - 6), air);
+    assert.equal(down.at(-1)!.mode, "ground", "landed");
+    assert.ok(Math.max(...fall) < 0.05, `it glides down (most in a frame ${Math.max(...fall).toFixed(3)} m)`);
+    assert.ok(Math.max(...last) < 0.02, `it flattens out as it touches down (${Math.max(...last).toFixed(4)} m a frame)`);
 });

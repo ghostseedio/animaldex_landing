@@ -190,8 +190,9 @@ function drawnSolidTerrain(base: Terrain, set: ColliderSet): Terrain {
 }
 
 /** The building a point stands inside (its footprint, well in from its walls), or null: an animal kept indoors. */
-function indoorContainer(set: ColliderSet, x: number, z: number): Collider | null {
-    for (const c of set.near(x, z, 0.01)) if (c.kind === "building" && !c.soft && colliderDistance(c, x, z) < -0.05) return c;
+function indoorContainer(set: ColliderSet, x: number, z: number, y?: number): Collider | null {
+    // (Under its roof: one drawn on the roof, over the footprint, is a clinger on it, not indoors.)
+    for (const c of set.near(x, z, 0.01)) if (c.kind === "building" && !c.soft && colliderDistance(c, x, z) < -0.05 && (y === undefined || y < c.y1 - 0.3)) return c;
     return null;
 }
 
@@ -245,7 +246,7 @@ export class PracticeRoom {
         this.a = abilitiesOf(o.animal.slug);
         // Indoors (a building's footprint is solid to the world): its house is its floor, not a wall it is stuck in.
         // (The owner, 2026-12-01: a crested gecko could not move in its terrarium, nor a green tree frog.)
-        const container = !o.rideOn && o.colliders ? indoorContainer(o.colliders, o.start.x, o.start.z) : null;
+        const container = !o.rideOn && o.colliders ? indoorContainer(o.colliders, o.start.x, o.start.z, o.start.y) : null;
         if (container && o.colliders) {
             o = {...o, colliders: new ColliderSet(o.colliders.list.filter((c) => c !== container) as Collider[], `${o.colliders.version}:in:${container.id}`, [...o.colliders.gates])};
             (this as unknown as {o: PracticeOptions}).o = o;
@@ -292,7 +293,7 @@ export class PracticeRoom {
     }
 
     private ctx() {
-        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS())};
+        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS()), smooth: true};
     }
 
     private lastCheckS(): number {
