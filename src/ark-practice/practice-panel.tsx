@@ -386,7 +386,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                                 Stop
                             </button>
                         </div>
-                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run · in the water E/Space up, Q/C down{hud?.canFly ? " · F to fly or land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-5 the buttons · drag to look round · Esc to stop</p>}
+                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run{jumps && !hud?.aloft && !hud?.water ? " · Space to jump" : ""} · in the water E/Space up, Q/C down{hud?.canFly ? " · F to fly or land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-5 the buttons · drag to look round · Esc to stop</p>}
                     </div>
                     <div className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
                         <span className="font-semibold">{steering.name}</span>

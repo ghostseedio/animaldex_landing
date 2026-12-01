@@ -603,7 +603,8 @@ export class PracticeRoom {
      */
     private solid(from: MoverState, next: MoverState): MoverState {
         const set = this.o.colliders;
-        if (!set || (next.mode !== "ground" && next.mode !== "wade")) return next;
+        const air = next.mode === "air";
+        if (!set || (next.mode !== "ground" && next.mode !== "wade" && !air)) return next;
         if (next.x === from.x && next.z === from.z && next.yaw === from.yaw) return next;
         // (The owner, 2026-12-01: a leopard tortoise turned its back end into a house wall, a lemur walked half into a
         // fallen log, and neither could go on. The body is its capsule (`bodies.ts`), checked at its head end, middle and
@@ -612,17 +613,34 @@ export class PracticeRoom {
         const r = Math.max(0.02, Math.min(shape.radius, 1.5));
         const half = Math.min(shape.half, 3);
         const points = (s: {x: number; z: number; yaw: number}) => [-1, 0, 1].map((k) => ({x: s.x + Math.sin(s.yaw) * half * k, z: s.z + Math.cos(s.yaw) * half * k}));
-        const depth = (s: {x: number; z: number; yaw: number}) => points(s).reduce((sum, p) => sum + Math.max(0, -set.clearance(p.x, p.z, r, 1)), 0);
+        // In the air only what its height span reaches into counts (over a garden wall, not through it: the owner,
+        // 2026-12-01, flew through back-yard walls when the air was never checked).
+        const base = air ? next.y : -Infinity;
+        const height = air ? Math.max(shape.height, 0.05) : Infinity;
+        // How far each end and its middle are into something (m): a disc of radius r overlaps what is nearer than r.
+        // (The owner, 2026-12-01, again: a dog's tail end 1-2 cm into a hedge or a plinth, counted as "not inside" when
+        // depth was read as a negative clearance, could then do nothing: the sweep of a point already touching is 0.)
+        const SLACK = 0.01;
+        const overlap = (p: {x: number; z: number}) => Math.max(0, r - SLACK - set.clearance(p.x, p.z, r, r + 1, base, height));
+        const clearPath = (a: {x: number; z: number}, b: {x: number; z: number}) => {
+            if (!air) return set.sweep(a.x, a.z, b.x, b.z, r, SLACK) >= 1;
+            const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / Math.max(r * 0.5, 0.02)));
+            for (let i = 1; i <= n; i++) if (overlap({x: a.x + ((b.x - a.x) * i) / n, z: a.z + ((b.z - a.z) * i) / n}) > 0) return false;
+            return true;
+        };
         const was = points(from);
-        const startDepth = depth(from);
+        const wasIn = was.map(overlap);
+        const wasTotal = wasIn.reduce((sum, d) => sum + d, 0);
         const fits = (s: {x: number; z: number; yaw: number}) => {
-            // Partly inside something already (drawn there, or before this): anything that goes no deeper, so it can
-            // always turn or walk its way out; from the open, no part of it may touch.
-            if (startDepth > 1e-3) return depth(s) <= startDepth + 1e-4;
+            // A part in the open may not touch anything on the way; the parts already touching may go anywhere that
+            // takes them, together, no deeper (so it always turns or walks its way out, even from inside a hedge).
             const now = points(s);
-            // (A point moving away from what it touches is free: the sweep, blind to the way it goes, refused a tail resting
-            // against a log the step away from it, and an animal backed up to a wall stood stuck there.)
-            return now.every((p, i) => set.sweep(was[i].x, was[i].z, p.x, p.z, r) >= 1 || set.clearance(p.x, p.z, r, 1) > Math.max(set.clearance(was[i].x, was[i].z, r, 1), 0) + 1e-5);
+            let total = 0;
+            for (let i = 0; i < 3; i++) {
+                if (wasIn[i] > 0) total += overlap(now[i]);
+                else if (!clearPath(was[i], now[i])) return false;
+            }
+            return total <= wasTotal + 1e-4;
         };
         const ground = (x: number, z: number) => (next.mode === "ground" ? this.terrain.height(x, z) + (next.y - this.terrain.height(next.x, next.z)) : next.y);
         if (fits(next)) return next;
@@ -636,7 +654,21 @@ export class PracticeRoom {
             const kept = Math.hypot(slide.x - from.x, slide.z - from.z) / Math.max(moved, 1e-6);
             return {...next, ...slide, y: ground(slide.x, slide.z), speed: next.speed * kept};
         }
-        if (next.yaw !== from.yaw && fits({x: from.x, z: from.z, yaw: next.yaw})) return {...next, x: from.x, z: from.z, y: from.y, speed: 0, blocked: "terrain"};
+        if (next.yaw !== from.yaw) {
+            // The turn on the spot, then about its head end, then about its tail end (nose in a corner or a flower bed
+            // too narrow for it: its back end swings round and it walks out, as a dog backs and turns; the owner,
+            // 2026-12-01: "the dog is still getting stuck after going into a wall").
+            const turns = [
+                {x: from.x, z: from.z, yaw: next.yaw},
+                {x: was[2].x - Math.sin(next.yaw) * half, z: was[2].z - Math.cos(next.yaw) * half, yaw: next.yaw},
+                {x: was[0].x + Math.sin(next.yaw) * half, z: was[0].z + Math.cos(next.yaw) * half, yaw: next.yaw},
+            ];
+            for (const turn of turns) if (fits(turn)) return {...next, ...turn, y: turn.x === from.x && turn.z === from.z ? from.y : ground(turn.x, turn.z), speed: 0, blocked: "terrain"};
+            // No room to turn (a passage narrower than it is long), steered behind it: it backs out slowly, still facing.
+            const behind = Math.abs(Math.atan2(Math.sin(next.yaw - from.yaw), Math.cos(next.yaw - from.yaw))) > Math.PI / 2;
+            const back = {x: from.x - Math.sin(from.yaw) * 0.012, z: from.z - Math.cos(from.yaw) * 0.012, yaw: from.yaw};
+            if (behind && fits(back)) return {...next, ...back, y: ground(back.x, back.z), speed: 0, blocked: "terrain"};
+        }
         if (moved > 0 && fits({x: next.x, z: next.z, yaw: from.yaw})) return {...next, yaw: from.yaw};
         return {...next, x: from.x, z: from.z, y: from.y, yaw: from.yaw, speed: 0, blocked: "terrain"};
     }
