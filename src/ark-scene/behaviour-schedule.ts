@@ -3116,6 +3116,8 @@ export type TripPose = {
     backing?: boolean;
     /** p5 (monkeys): on a climb through a tree, its body's heading along the surface (up the trunk, along the limb). */
     forward?: {x: number; y: number; z: number};
+    /** PETS-RIG stage 11: up a trunk, its bark's radius there (m): a snake's body wraps round it. */
+    trunkR?: number;
     /**
      * On an air leg (MA1): its stage (a run to take off, the climb, level flight, the glide-in, a ski to a stop on the
      * water), its speed over the ground (m/s), and the heights of the surfaces it took off from and lands on (a perch,
@@ -3576,7 +3578,7 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
                 const climb = treeClimb(from, to, fromTrunk, toTrunk, (x, z) => world.sampler.heightAt(x, z), Boolean(leg.headFirst));
                 if (climb) {
                     const c = treeClimbAt(climb, u, (x, z) => world.sampler.heightAt(x, z));
-                    return {x: c.x, y: c.y, z: c.z, yaw: c.yaw, moving, aloft: false, nx: c.nx, ny: c.ny, nz: c.nz, beat: c.onTree ? "climb" : "walk", forward: {x: c.fx, y: c.fy, z: c.fz}, ...(c.down ? {down: true} : {}), ...(c.backing ? {backing: true} : {})};
+                    return {x: c.x, y: c.y, z: c.z, yaw: c.yaw, moving, aloft: false, nx: c.nx, ny: c.ny, nz: c.nz, beat: c.onTree ? "climb" : "walk", forward: {x: c.fx, y: c.fy, z: c.fz}, ...(c.trunkR > 0 ? {trunkR: c.trunkR} : {}), ...(c.down ? {down: true} : {}), ...(c.backing ? {backing: true} : {})};
                 }
             }
             // 3.3 fix (wall): between the ground and a wall, a trunk or a rock face: along the ground to the wall's foot,

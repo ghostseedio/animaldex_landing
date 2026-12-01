@@ -117,3 +117,79 @@ test("snakes at rest: an awake coil holds its neck up; on a limb the coils drape
     assert.ok(Math.abs(lengthOf(draped) - flat) / flat < 0.03, `length ${lengthOf(draped)} vs ${flat}`);
     assert.ok(Math.min(...draped.map((p) => p.y)) < -0.02, "no coil hangs down the limb's side");
 });
+
+test("snakes: the tongue flick from the measured numbers (Ryerson & Schwenk 2022, 2014)", async () => {
+    const {tongueAt, tongueOscillations, tongueReach, TONGUE_PERIOD} = await import("@/ark-scene/snake-tongue");
+    // A full oscillation under 0.1 s; 7.2 oscillations a bout on a 0.8 m water snake, 10 on the smallest, 3-4 on the biggest.
+    assert.ok(TONGUE_PERIOD < 0.1);
+    assert.equal(tongueOscillations(0.8), 7);
+    assert.equal(tongueOscillations(0.3), 10);
+    assert.ok(tongueOscillations(1.2) <= 4 && tongueOscillations(4.4) === 3);
+    // Reach 3.3 cm at 0.8 m; relatively smaller on a big python.
+    assert.ok(Math.abs(tongueReach(0.8) - 0.033) < 1e-9);
+    assert.ok(tongueReach(4.4) / 4.4 < tongueReach(0.8) / 0.8);
+    // Over 60 s on the move: bouts about every 1.5 s, each out to full reach by the third oscillation, the tip swinging.
+    let bouts = 0;
+    let was = false;
+    let full = 0;
+    let swing = 0;
+    for (let t = 0; t < 60; t += 0.005) {
+        const f = tongueAt(t, 0.37, 0.8, 1.5);
+        if (f.out > 0.001 && !was) bouts++;
+        was = f.out > 0.001;
+        full = Math.max(full, f.out);
+        swing = Math.max(swing, Math.abs(f.swing));
+    }
+    assert.ok(bouts >= 38 && bouts <= 41, `bouts ${bouts}`);
+    assert.ok(full > 0.99 && swing > 0.4 && swing <= 0.48 + 1e-9);
+    // None when asleep or striking.
+    assert.equal(tongueAt(12.3, 0.37, 0.8, 0).out, 0);
+});
+
+test("snakes: swimming at the surface from Fosseries et al. 2025 (rat snake), head up, the wave growing to the tail", () => {
+    const {SNAKE_SWIM, snakeSwimAmplitude, surfaceSwim} = require("@/ark-scene/locomotion/l2-drivers") as typeof import("@/ark-scene/locomotion/l2-drivers");
+    // Table 2, Zamenis longissimus, per SVL; SVL 0.84 L: wavelength 0.82 SVL, amplitudes 0.108 / 0.120 / 0.204 SVL.
+    assert.ok(Math.abs(SNAKE_SWIM.wavelength - 0.82 * 0.84) < 0.005);
+    assert.ok(Math.abs(snakeSwimAmplitude(0) - 0.108 * 0.84) < 0.002);
+    assert.ok(Math.abs(snakeSwimAmplitude(1) - 0.204 * 0.84) < 0.002);
+    // A beat carries it 0.67 / 1.09 SVL: the wave runs back faster than the body goes forward (slip).
+    assert.ok(Math.abs(SNAKE_SWIM.stride - (0.67 / 1.09) * 0.84) < 0.01);
+    assert.ok(SNAKE_SWIM.wavelength > SNAKE_SWIM.stride);
+    const rest = Array.from({length: 25}, (_, k) => new Vector3(0, 0, 1 - k / 24));
+    const out = rest.map((p) => p.clone());
+    surfaceSwim(out, rest, 1, 1, 0.3, 1);
+    assert.ok(out[0].y > 0.03 && out[24].y === 0, "head up, tail at the surface");
+    let tailMost = 0;
+    let headMost = 0;
+    for (let c = 0; c < 1; c += 0.01) {
+        const o = rest.map((p) => p.clone());
+        surfaceSwim(o, rest, 1, 1, c, 1);
+        tailMost = Math.max(tailMost, Math.abs(o[24].x));
+        headMost = Math.max(headMost, Math.abs(o[0].x));
+    }
+    assert.ok(tailMost > headMost * 1.7);
+});
+
+test("snakes: up a trunk the S is wrapped round the bark, keeping its length along it", () => {
+    const {wrappedOnTrunk} = require("@/ark-scene/locomotion/l2-drivers") as typeof import("@/ark-scene/locomotion/l2-drivers");
+    const r = 0.23;
+    const pts = [new Vector3(0.12, 0.015, 0), new Vector3(-0.3, 0.015, 0.1), new Vector3(0, 0.015, 0.2)];
+    const out = pts.map((p) => p.clone());
+    wrappedOnTrunk(out, 0, r);
+    for (let k = 0; k < pts.length; k++) {
+        // On the bark: the same height over it as before, at the trunk's axis (0, -r).
+        assert.ok(Math.abs(Math.hypot(out[k].x, out[k].y + r) - (r + 0.015)) < 1e-9);
+        // Round it by the arc it lay out to the side.
+        assert.ok(Math.abs(Math.atan2(out[k].x, out[k].y + r) * (r + 0.015) - pts[k].x) < 1e-9);
+        assert.equal(out[k].z, pts[k].z);
+    }
+});
+
+test("snakes: a swallowed catch's bulge goes from the jaws down to the middle of the body", () => {
+    const {swallowAt} = require("@/ark-scene/locomotion/l2-drivers") as typeof import("@/ark-scene/locomotion/l2-drivers");
+    assert.equal(swallowAt(0.2).show, 0);
+    assert.equal(swallowAt(0.5).show, 0);
+    assert.ok(swallowAt(0.75).s > 0.05 && swallowAt(0.75).s < swallowAt(0.9).s && swallowAt(0.75).show === 1);
+    assert.ok(Math.abs(swallowAt(0.95).s - 0.35) < 1e-9 && swallowAt(0.95).show === 1);
+    assert.equal(swallowAt(1).show, 0);
+});

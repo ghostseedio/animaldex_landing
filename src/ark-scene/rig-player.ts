@@ -1795,6 +1795,8 @@ export type RigLiveInput = {
     /** The act's state and speed (L7's chases), if any. */
     actState?: string | null;
     actSpeed?: number | null;
+    /** PETS-RIG stage 11: a snake swallowing (`ActPose.swallow`). */
+    swallow?: {u: number; girth: number} | null;
     /** Its air leg's stage on the schedule while it flies (MA1: the flight driver tucks its legs by it). */
     airStage?: string | null;
     /** Lane SIG-OTHER: its species' tail posture and how socially it signals now (`tail-posture.ts`), or null. */
@@ -1804,6 +1806,8 @@ export type RigLiveInput = {
     canopy?: LocoCanopy | null;
     /** PETS-RIG stage 10: at rest on a canopy limb, the limb's radius (m) (`locomotion/types.ts`). */
     limb?: {radius: number} | null;
+    /** PETS-RIG stage 11: up a trunk, its bark's radius (m). */
+    trunk?: {radius: number} | null;
 };
 
 /**
@@ -1840,12 +1844,14 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
             clipPhase: state.now.phase,
             actState: input.actState ?? null,
             actSpeed: input.actSpeed ?? null,
+            swallow: input.swallow ?? null,
             airStage: input.airStage ?? null,
             tail: input.tail ?? null,
             clipBake: clipBakeOf(model.code, now),
             bakedGaits: ownGaits,
             canopy: input.canopy ?? null,
-            limb: input.limb ?? null
+            limb: input.limb ?? null,
+            trunk: input.trunk ?? null
         },
         a,
         b,

@@ -96,6 +96,7 @@ import {ARK_TIME} from "@/ark-scene/glsl";
 import {IconTokens, type TokenInstance} from "@/ark-scene/icons";
 import {buildMotes} from "@/ark-scene/life";
 import {ArkLighting} from "@/ark-scene/lighting";
+import {SnakeTongues, tongueAt, tongueReach, TONGUE_DRAW_M, type TongueDraw} from "@/ark-scene/snake-tongue";
 import {ContactShadows, FindDots, GroundRings, type FindDot, type Ring, type Shadow} from "@/ark-scene/marks";
 import {ModelLibrary, type SpeciesModel} from "@/ark-scene/models";
 import {skipEmptyDraws} from "@/ark-scene/runtime/empty-draws";
@@ -1430,6 +1431,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let driftFrom = 0;
 
     const shadows = new ContactShadows();
+    // PETS-RIG stage 11: the near snakes' tongues (`snake-tongue.ts`).
+    const tongues = new SnakeTongues();
     // The animal-look pass (`animal-look.ts`): surfaces, wet and dust, eyes, fur shells, close-up skins, contact shadows.
     const look = new AnimalLook({
         scene,
@@ -1445,6 +1448,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const tokens = new IconTokens((slug) => (isArkPlaceholderSlug(slug) ? ARK_PLACEHOLDER_ICON : options.iconUrl(slug)), 2048, ARK_PLACEHOLDER_ICON, renderer);
     const dots = new FindDots();
     const specks = new HerdSpecks();
+    scene.add(tongues.mesh);
     scene.add(shadows.mesh, rings.mesh, tokens.mesh, dots.mesh, specks.meshes["four-legged"].mesh, specks.meshes.oval.mesh);
 
     const post = new ArkPost(renderer, scene, camera, tier);
@@ -7450,6 +7454,7 @@ const fastestOf = (slug: string): number => {
         const used = new Set<InstancedMesh>();
         const tokenList: TokenInstance[] = [];
         const shadowList: Shadow[] = [];
+        const tongueList: TongueDraw[] = [];
         const ringList: Ring[] = [];
         const dotList: FindDot[] = [];
         counts = {near: 0, far: 0, token: 0, herdFigures: 0, herdSpecks: 0, rigged: 0, restingFigures: 0, restingSpecks: 0};
@@ -7845,6 +7850,11 @@ const fastestOf = (slug: string): number => {
                         where.base += (where.water.floorY - where.base) * sleepStages(sn!.t).body - buriedSink(sn, false) * modelHeight;
                         sunkBy = was - where.base;
                     }
+                } else if (entry.place.water && !surface && where.base > heightAt(where.x, where.z) + 0.05) {
+                    // The owner, 2026-12-01 (a town pond at night): "ducks underwater completely submerged ... sleeping"; the
+                    // one followed drawn through the water, the others gone. A bird asleep on the water with no band of its
+                    // own (a town pond's float line, not a swimmer's column) was laid "onto the ground", the pond's bed.
+                    // Afloat over the bed, it sleeps where it floats: its tuck and closed eyes are its clip's and the shader's.
                 } else if (box && !surface && groundingRules() === "grounded" && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase))) {
                     const lyingGround = standGround(where.x, where.z, poseBase);
                     const lie = lieOnGround(where.x, where.z, where.yaw, s, lyingTorso(box, body.legs), where.pitch, where.roll, lyingGround, groundNormalAt(where.x, where.z, lyingGround), (x, z) => standGround(x, z, poseBase));
@@ -8108,10 +8118,12 @@ const fastestOf = (slug: string): number => {
             }
             // (ARK-SEAT: whether a gait of the locomotion layer poses it this frame, not a clip of its own.)
             let seatGait = false;
+            // PETS-RIG stage 11: a near rigged snake's snout as posed (mesh space), for its tongue.
+            let snout: Float32Array | null = null;
             if (rig && state && level === "near") {
                 // The locomotion layer (`locomotion/`, lane L1): gaits with planted feet, foot IK, the body's motion and
                 // the tail's, posed on the CPU into the species' live pose row (the baked rows when it is off).
-                const act2 = act as {state?: string; speed?: number} | null;
+                const act2 = act as {state?: string; speed?: number; swallow?: {u: number; girth: number}} | null;
                 // (A behaviour recipe's state too: its attitude, a crouch or a rear, stays on the body.)
                 // (Powers you can see: an act's state, a catalogue recipe played on demand or a lane's clip, when nothing else plays.)
                 const recipeState = ((entry.sched?.pose ?? null) as RecipePose | null)?.act?.state ?? entry.recipeAct?.state ?? (reducedMotion ? null : entry.power?.state) ?? null;
@@ -8128,10 +8140,11 @@ const fastestOf = (slug: string): number => {
                 // and asked again, and again: horses' and pigeons' offsets ran away by metres with their bodies where they were.)
                 const seatLift = seated ? seated.y : 0;
                 const seatGround = seatFloor !== null ? () => ({height: seatFloor, nx: 0, ny: 1, nz: 0}) : seatLift !== 0 ? (x: number, z: number) => { const g = locoGround()(x, z); return {height: g.height + seatLift, nx: g.nx, ny: g.ny, nz: g.nz, water: g.water}; } : null;
-                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null}, index);
+                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })()}, index);
                 if (perf.on) perf.carve("locomotion", performance.now() - locoAt);
                 seatGait = Boolean(live?.gait);
                 entry.snakeChain = live?.gait?.chain ?? null;
+                snout = live?.gait?.snout ?? null;
                 entry.seatGait = seatGait;
                 if (live) {
                     (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).setXYZW(index, live.code, live.code, 0, state.weight);
@@ -8177,6 +8190,30 @@ const fastestOf = (slug: string): number => {
                 });
             }
             mesh.setMatrixAt(index, matrix);
+            if (snout) {
+                // PETS-RIG stage 11: its tongue flicked from the front of its mouth (`snake-tongue.ts`), within 15 m.
+                const m = matrix.elements;
+                const tx = m[0] * snout[0] + m[4] * snout[1] + m[8] * snout[2] + m[12];
+                const ty = m[1] * snout[0] + m[5] * snout[1] + m[9] * snout[2] + m[13];
+                const tz = m[2] * snout[0] + m[6] * snout[1] + m[10] * snout[2] + m[14];
+                // (Development: a recording's camera on the snout, `?snakecam=head`.)
+                const dev = globalThis as {__arkSnoutCam?: {x: number; y: number; z: number} | null};
+                if (dev.__arkSnoutCam !== undefined) dev.__arkSnoutCam = {x: tx, y: ty, z: tz};
+                if (snout[9] > 0 && !reducedMotion && Math.hypot(tx - camera.position.x, ty - camera.position.y, tz - camera.position.z) < TONGUE_DRAW_M) {
+                    const flick = tongueAt(epochNow, entry.phase, entry.length, snout[9]);
+                    if (flick.out > 0.001) {
+                        const fx = m[0] * snout[3] + m[4] * snout[4] + m[8] * snout[5];
+                        const fy = m[1] * snout[3] + m[5] * snout[4] + m[9] * snout[5];
+                        const fz = m[2] * snout[3] + m[6] * snout[4] + m[10] * snout[5];
+                        const ux = m[0] * snout[6] + m[4] * snout[7] + m[8] * snout[8];
+                        const uy = m[1] * snout[6] + m[5] * snout[7] + m[9] * snout[8];
+                        const uz = m[2] * snout[6] + m[6] * snout[7] + m[10] * snout[8];
+                        // (Its root a little under the snout's middle, where the tongue leaves the mouth: 0.3% of the length.)
+                        const k = 0.003 * entry.length / Math.max(Math.hypot(ux, uy, uz), 1e-6);
+                        tongueList.push({x: tx - ux * k, y: ty - uy * k, z: tz - uz * k, fx, fy, fz, ux, uy, uz, reach: tongueReach(entry.length), out: flick.out, swing: flick.swing, slug: animal.model_slug});
+                    }
+                }
+            }
             // 3.3 batch (A): its defence move (`defence-moves.ts`): stepped from the reactive layer's action, drawn by the
             // shader from `arkInstance.w` in place of its sleep (a negative pack), said in the log in its species' words.
             const defenceSpec = (entry.defenceSpec ??= defenceMoveOf(animal.model_slug) ?? false);
@@ -8479,6 +8516,7 @@ const fastestOf = (slug: string): number => {
         streamMarkers = streamDots.length;
         dots.set(dotList);
         shadows.set(shadowList);
+        tongues.set(tongueList);
         rings.set(ringList);
         perf.lap("herds");
     };

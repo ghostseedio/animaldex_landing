@@ -72,6 +72,8 @@ try {
 
 /** How close each pair is framed (m). */
 const DISTANCE = {lion: 7.5, heron: 5, hawk: 4, python: 2.6, fox: 2.8, "fox-cache": 2.8};
+// (PETS-RIG stage 11: `KILLS_DIST=<m>` for every pair, a close look at a snake's swallow.)
+if (process.env.KILLS_DIST) for (const k of Object.keys(DISTANCE)) DISTANCE[k] = Number(process.env.KILLS_DIST);
 const summary = {};
 for (const pair of pairs) {
     const context = await browser.newContext({viewport: {width, height}});
@@ -83,7 +85,7 @@ for (const pair of pairs) {
         if (m.text().startsWith("[kills]")) console.log(pair, m.text().slice(0, 600));
     });
     // (fox-cache: the fox pair with its catch cached (SIG-EVENTS food_cache); the fox pairs with the behaviour flows on.)
-    await page.goto(`${base}?pair=${pair.replace("-cache", "")}${pair === "fox-cache" ? "&cache=1" : ""}${pair.startsWith("fox") ? "&flows=1&clips=1" : ""}&quality=high${process.argv.includes("--where") ? "&where=1" : ""}${pair === "python" ? "&jaw=1" : ""}`, {waitUntil: "domcontentloaded", timeout: 120000});
+    await page.goto(`${base}?pair=${pair.replace("-cache", "")}${pair === "fox-cache" ? "&cache=1" : ""}${pair.startsWith("fox") ? "&flows=1&clips=1" : ""}&quality=high${process.argv.includes("--where") ? "&where=1" : ""}${pair === "python" ? "&jaw=1" : ""}${process.env.KILLS_QUERY ?? ""}`, {waitUntil: "domcontentloaded", timeout: 120000});
     page.on("pageerror", (e) => console.log(pair, "page error:", e.message.slice(0, 300)));
     try {
         await page.waitForFunction(() => window.__kills, null, {timeout: 300000});
@@ -131,7 +133,7 @@ for (const pair of pairs) {
         // (The fox pairs keep the fox in frame in every shot: the cache is dug metres from the kill.)
         const follow = pair.startsWith("fox") && !label.includes("scavenger") ? "0000feed-0000-4000-8000-000000000000" : /water|resting|on its way|chase|waypoint|carrying|digging|covering/.test(label) ? (label.includes("scavenger") ? info.visits.find((v) => label.includes(v.id.slice(-2)))?.id : "0000feed-0000-4000-8000-000000000000") : undefined;
         // (The fox's pick-up, dig and cover from the side and close: nose to the ground, forepaws working.)
-        const close = pair.startsWith("fox") && /picking|digging|covering/.test(label);
+        const close = (pair.startsWith("fox") && /picking|digging|covering/.test(label)) || (Boolean(process.env.KILLS_CLOSE) && /meal/.test(label));
         const note = await page.evaluate(async ([s, d, follow, label, close]) => {
             const text = await window.__kills.shot(s, d, follow, close ? 1.3 : undefined, close);
             document.getElementById("note").textContent = `${label}\n${text}`;

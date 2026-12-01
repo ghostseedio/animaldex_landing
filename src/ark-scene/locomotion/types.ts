@@ -168,6 +168,8 @@ export type LocoInput = {
     /** A hint from the act (`acts.ts` ActPose.state/speed, L7): its state, and the speed it asks for (m/s). */
     actState?: string | null;
     actSpeed?: number | null;
+    /** PETS-RIG stage 11: a snake swallowing its catch: how far through (0-1), the catch's girth over its body's. */
+    swallow?: {u: number; girth: number} | null;
     /** On an air leg of the schedule (MA1): its stage (`flight.ts` AirStage: a run, the climb, level, the glide-in, a ski). */
     airStage?: string | null;
     /** What the clip now bakes itself (`flight.ts` clipBakeOf: a v7 rig's flight clips), or null (v2: as before). */
@@ -180,6 +182,8 @@ export type LocoInput = {
     tail?: {spec: TailPostureSpec; social: number} | null;
     /** PETS-RIG stage 10: at rest on a canopy limb (its body along it, the instance on the limb's top): the limb's radius (m). */
     limb?: {radius: number} | null;
+    /** PETS-RIG stage 11: up a tree's trunk, its bark's radius there (m): a snake's body lies wrapped round it. */
+    trunk?: {radius: number} | null;
 };
 
 /** One foot's target this frame (world space), for debug views, metrics and L3's checks. */
@@ -203,6 +207,11 @@ export type GaitState = {
     feet: FootTarget[];
     /** PETS-RIG stage 10: a snake's chain as posed (mesh-space x, z per point, head first), for its shadow along its body. */
     chain?: Float32Array | null;
+    /**
+     * PETS-RIG stage 11: a snake's snout as posed (mesh space): its tip (0-2), the head's forward (3-5) and up (6-8), and
+     * how often it flicks its tongue now (9: a bout every so many seconds, 0 none), for `snake-tongue.ts`.
+     */
+    snout?: Float32Array | null;
 };
 
 /**
