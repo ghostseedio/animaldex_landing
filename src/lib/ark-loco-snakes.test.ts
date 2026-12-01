@@ -184,3 +184,12 @@ test("snakes: up a trunk the S is wrapped round the bark, keeping its length alo
         assert.equal(out[k].z, pts[k].z);
     }
 });
+
+test("snakes: a swallowed catch's bulge goes from the jaws down to the middle of the body", () => {
+    const {swallowAt} = require("@/ark-scene/locomotion/l2-drivers") as typeof import("@/ark-scene/locomotion/l2-drivers");
+    assert.equal(swallowAt(0.2).show, 0);
+    assert.equal(swallowAt(0.5).show, 0);
+    assert.ok(swallowAt(0.75).s > 0.05 && swallowAt(0.75).s < swallowAt(0.9).s && swallowAt(0.75).show === 1);
+    assert.ok(Math.abs(swallowAt(0.95).s - 0.35) < 1e-9 && swallowAt(0.95).show === 1);
+    assert.equal(swallowAt(1).show, 0);
+});

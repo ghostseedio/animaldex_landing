@@ -55,7 +55,12 @@ const frames = (n: number) =>
 async function main() {
     const params = new URLSearchParams(location.search);
     const name = params.get("pair") ?? "lion";
-    const pair = PAIRS[name];
+    const base = PAIRS[name];
+    // (PETS-RIG stage 11: `?pred=<slug>` puts another predator in the pair, a rigged snake on the python's rat.)
+    const pred = params.get("pred");
+    // (`?girth=`: the swallowed catch's girth over the snake's, for a close-up of the bulge itself: `l2-drivers.ts`.)
+    if (params.get("girth")) (globalThis as {__arkSwallowGirth?: number}).__arkSwallowGirth = Number(params.get("girth"));
+    const pair = pred ? {...base, predator: {...base.predator, slug: pred, name: pred}} : base;
     (globalThis as {__arkQuality?: string}).__arkQuality = params.get("quality") ?? "high";
     if (params.get("flows") === "1") (globalThis as {__arkFlows?: boolean}).__arkFlows = true;
     const template = fixture.animals[0];

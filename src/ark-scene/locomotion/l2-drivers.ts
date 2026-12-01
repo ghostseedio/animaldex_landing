@@ -717,6 +717,56 @@ export function wrappedOnTrunk(targets: Vector3[], cx: number, r: number): void 
     }
 }
 
+/**
+ * PETS-RIG stage 11: where along the body (share of the length from the snout) a swallowed catch's middle is, and how much
+ * of its girth shows, `u` through the meal. In `meal-acts.ts` the catch is held at the jaws to 0.35, then slides head first
+ * into them to 0.95 (k 0-1), its middle passing the jaws at k = 0.625. Nothing while it is held; the jaws spreading over
+ * it from k 0.3 (`show` rising, at the head: capped there); its middle then down the neck, 0.05 L behind the snout at
+ * k 0.6 to 0.35 L at the end, toward the stomach (in about the middle of a snake's body: anatomy, taken, not measured);
+ * fading over the last 5% (the scene does not keep it through the rest after the meal).
+ */
+export function swallowAt(u: number): {s: number; show: number} {
+    const k = clamp((u - 0.35) / 0.6, 0, 1);
+    const down = clamp((k - 0.6) / 0.4, 0, 1);
+    return {s: 0.05 + 0.3 * down * down * (3 - 2 * down), show: clamp((k - 0.3) / 0.3, 0, 1) * (1 - clamp((u - 0.95) / 0.05, 0, 1))};
+}
+
+/**
+ * PETS-RIG stage 11: the catch's bulge: the chain bones about its middle swollen across the body (not along it) up to the
+ * catch's girth over the body's there (a Gaussian a catch's length about 0.07 L wide), lifted so the belly stays on the ground.
+ */
+function swallowBulge(rig: LocoRig, world: Matrix4[], state: ChainState, swallow: {u: number; girth: number}): void {
+    const at = swallowAt(swallow.u);
+    if (at.show <= 0) return;
+    const n = rig.chain.length;
+    const L = Math.max(state.run, 1e-6);
+    for (let k = 0; k < n; k++) {
+        const s = (state.front - state.rest[k].z) / L;
+        const w = Math.exp(-(((s - at.s) / 0.07) ** 2)) * at.show;
+        if (w < 0.02) continue;
+        // (Against the body's own girth there: the front 30% thinner, 0.6 of the middle's behind the head (chosen), so a
+        // catch as thick as the body shows as it goes down the neck and fades into the body's thickness by its middle.)
+        const neck = 0.6 + 0.4 * smooth01((s - 0.05) / 0.3);
+        const girth = (globalThis as {__arkSwallowGirth?: number}).__arkSwallowGirth ?? swallow.girth;
+        // (The head itself only so far: its jaws spread round the catch, 1.35 at most; the body 1.8 at most, chosen.)
+        const f = Math.min(1 + Math.max(girth / neck - 1, 0) * w, s < 0.07 ? 1.35 : 1.8);
+        const a = pos(world[rig.chain[k]], vA);
+        const b = pos(world[rig.chain[Math.min(k + 1, n - 1)]], vB);
+        if (k === n - 1) pos(world[rig.chain[k - 1]], vB).sub(a).negate().add(a);
+        const d = vC.subVectors(b, a).normalize();
+        // S = I + (f - 1)(I - d dᵀ) on the bone's linear part; its origin raised by the swelling of its height over the belly.
+        const e = world[rig.chain[k]].elements;
+        for (let c = 0; c < 3; c++) {
+            const x = e[4 * c], y = e[4 * c + 1], z = e[4 * c + 2];
+            const along = d.x * x + d.y * y + d.z * z;
+            e[4 * c] = f * x - (f - 1) * d.x * along;
+            e[4 * c + 1] = f * y - (f - 1) * d.y * along;
+            e[4 * c + 2] = f * z - (f - 1) * d.z * along;
+        }
+        e[13] += (f - 1) * Math.max(state.rest[k].y, 0);
+    }
+}
+
 export const chainDriver: LocoDriver = {
     name: "l2-chain",
     takes(rig, input) {
@@ -784,7 +834,7 @@ export const chainDriver: LocoDriver = {
         } else state.still += input.dt;
         // (A crawl clip still playing where it has stopped is a rest too; crawling along the limb is not.)
         const onLimb = Boolean(style.legless && onLimbAtRest(input) && (input.clipNow !== "slither" || state.still > 0.5));
-        const resting = Boolean(style.legless && !onLimb && (input.clipNow === "idle" || input.clipNow === "slither") && input.grounded && snakeTrailOn() && state.still > SNAKE_REST_AFTER);
+        const resting = Boolean(style.legless && !onLimb && !input.swallow && (input.clipNow === "idle" || input.clipNow === "slither") && input.grounded && snakeTrailOn() && state.still > SNAKE_REST_AFTER);
         if (style.legless && (coiledNow(input) || onLimb || resting)) {
             // Its body's own thickness, a share of its length, sets how tight the coils lie.
             laidOnCoil(state.rest, state.front, COIL_THICKNESS * L, targets);
@@ -892,6 +942,8 @@ export const chainDriver: LocoDriver = {
         if (style.legless && input.trunk && !input.grounded) wrappedOnTrunk(targets, state.cx, input.trunk.radius / Math.max(input.scale, 1e-6));
         if (exact) placeChain(rig, world, rig.chain, targets);
         else bendChain(rig, world, rig.chain, targets);
+        // PETS-RIG stage 11: a catch going down, a bulge along the body (`swallowBulge`).
+        if (style.legless && input.swallow) swallowBulge(rig, world, state, input.swallow);
         // The head held along the way (a snake's head swings less than its neck), back toward the body's axis.
         if (rig.head >= 0 && rig.chain.length >= 2) {
             const a = pos(world[rig.chain[0]], vA);

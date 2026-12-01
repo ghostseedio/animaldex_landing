@@ -168,6 +168,8 @@ export type LocoInput = {
     /** A hint from the act (`acts.ts` ActPose.state/speed, L7): its state, and the speed it asks for (m/s). */
     actState?: string | null;
     actSpeed?: number | null;
+    /** PETS-RIG stage 11: a snake swallowing its catch: how far through (0-1), the catch's girth over its body's. */
+    swallow?: {u: number; girth: number} | null;
     /** On an air leg of the schedule (MA1): its stage (`flight.ts` AirStage: a run, the climb, level, the glide-in, a ski). */
     airStage?: string | null;
     /** What the clip now bakes itself (`flight.ts` clipBakeOf: a v7 rig's flight clips), or null (v2: as before). */
