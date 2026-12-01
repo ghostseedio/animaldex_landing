@@ -7771,6 +7771,11 @@ const fastestOf = (slug: string): number => {
                         where.base += (where.water.floorY - where.base) * sleepStages(sn!.t).body - buriedSink(sn, false) * modelHeight;
                         sunkBy = was - where.base;
                     }
+                } else if (entry.place.water && !surface && where.base > heightAt(where.x, where.z) + 0.05) {
+                    // The owner, 2026-12-01 (a town pond at night): "ducks underwater completely submerged ... sleeping"; the
+                    // one followed drawn through the water, the others gone. A bird asleep on the water with no band of its
+                    // own (a town pond's float line, not a swimmer's column) was laid "onto the ground", the pond's bed.
+                    // Afloat over the bed, it sleeps where it floats: its tuck and closed eyes are its clip's and the shader's.
                 } else if (box && !surface && groundingRules() === "grounded" && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase))) {
                     const lyingGround = standGround(where.x, where.z, poseBase);
                     const lie = lieOnGround(where.x, where.z, where.yaw, s, lyingTorso(box, body.legs), where.pitch, where.roll, lyingGround, groundNormalAt(where.x, where.z, lyingGround), (x, z) => standGround(x, z, poseBase));
