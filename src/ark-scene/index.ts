@@ -131,7 +131,7 @@ import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
 import {flightHeading, newFlightHeading, type FlightHeadingState} from "@/ark-scene/flight-heading";
-import {newHopState, stepHop, type HopState} from "@/ark-scene/hop-gait";
+import {newHopState, SIDEWAYS_HOPPERS, stepHop, stepSideways, type HopState} from "@/ark-scene/hop-gait";
 import {arkBody, arkIdleBehaviour, bodyAxisExtent, arkStats, glance, loopPace, moveSpeed, type ArkStats} from "@/ark-scene/stats";
 import {ARK_GROUND_LITE, buildLandscape, GROUND_SEGMENTS} from "@/ark-scene/terrain";
 import {ArkStreamer, spansFromHeights, STATE_IN, STATE_MAP, STATE_OUT} from "@/ark-scene/streaming";
@@ -6506,7 +6506,11 @@ const fastestOf = (slug: string): number => {
             where.x -= Math.sin(where.yaw) * hop.back * w;
             where.z -= Math.cos(where.yaw) * hop.back * w;
             where.base += hop.lift * w;
-            where.pitch += hop.pitch * w;
+            // (PETS-RIG stage 17: a sifaka gallops side-on, leaning into the hop instead of pitching: `stepSideways`.)
+            const side = SIDEWAYS_HOPPERS.test(slug) ? stepSideways(entry.hop!, hop.air || hop.back > 0.02 * entry.length, dt) : 0;
+            where.yaw += side * w * Math.PI / 2;
+            where.pitch += hop.pitch * w * (1 - side);
+            where.roll += hop.pitch * w * side;
         };
         if (state.weight <= 0) {
             // Out of its rig: back on its feet (the near model's rest pose) for when it comes back.
