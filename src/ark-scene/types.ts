@@ -1,4 +1,5 @@
 import type {ArkHunting} from "@/lib/ark-hunting";
+import type {RideHost, RideSpot} from "@/ark-practice/ride";
 import type {ArkActivity} from "@/lib/ark-daylight";
 import type {ArkAct, ArkEventAnimal} from "@/lib/ark-life";
 import type {ArkSeenNow} from "@/lib/ark-live-log";
@@ -500,7 +501,8 @@ export type ArkPuppet = {
     /** `water`: wading on the bed, at the surface, or under it (a swimmer's pose: it swims there, never walks). */
     /** `aloft`: a flyer in the air (drawn at `base`, on its flight clips). */
     /** `surface` (lane CLIMB): on a wall's face or a roof, its body's surface frame (drawn on it; `yaw` is the camera's). */
-    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null} | null;
+    /** `ride` (lane CLIMB): on its host (a flea on its cat), the host and its spot there: drawn on the host as the host is drawn. */
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null; ride?: {host: string; s: number; phi: number} | null} | null;
     clips?: () => readonly string[] | null;
 };
 
@@ -567,6 +569,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * world frame round its centre, for a town animal; else the wild island's, once it is built.
      */
     practiceSampler?: (id?: string) => ArkPracticeWorld | null;
+    /**
+     * Lane CLIMB: a rider's host as the scene has it (a flea's cat): its trunk's surface at a spot now and where a rider at a
+     * spot is drawn; `spot` its spot while it is on its host (null: off it, hopping about). Null: no host (not a rider).
+     */
+    practiceRide?: (id: string) => {host: RideHost; spot: RideSpot | null} | null;
     /**
      * Practice: each of the reader's own animals in the read and how the scene has it now: drawn one by one this frame
      * (else in its herd, past the render distance, before its first step, or with no place), on the town island, busy in a

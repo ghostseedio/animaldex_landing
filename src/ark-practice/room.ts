@@ -26,6 +26,8 @@ import {bodyRadius} from "@/ark-scene/collide/bodies";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {SurfacePoint} from "@/ark-scene/micro";
 import {clingAt, clingFrame, clingStart, clingStep, clingTarget, type Cling} from "@/ark-practice/cling";
+import {airStep, boardJump, hop, jumpOff, rideFrame, rideStep, tiltOnHost, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
+import {hopFlight, hops} from "@/ark-scene/riders";
 
 /**
  * Clings to a sheer face (a house's wall, a rock's side): its data's clinging surface (`behaviour-profile.ts` surface
@@ -89,9 +91,14 @@ export type PracticeFrame = {
     flight: FlightWord | null;
     /** The core mover's clip this frame (`takeoff`, `flap`, `glide`, `soar`, `land`, ...). */
     clip: string;
-    /** On a solid thing's face or top (a gecko up a house's wall, `cling.ts`): its body's surface frame; null otherwise. */
+    /** On a solid thing's face or top (a gecko up a house's wall, `cling.ts`), on its host or in a jump: its body's surface frame; null otherwise. */
     surface: SurfacePoint | null;
+    /** On its host (a flea on its cat, `ride.ts`): the host and its spot there (the scene draws it on the host as drawn); null otherwise. */
+    ride: {host: string; s: number; phi: number} | null;
 };
+
+/** The stick's own tilt (x right, y up, length 0–1), before the camera's heading: steering on a host is in its own frame. */
+export type PracticeLook = {tilt: {x: number; y: number}};
 
 export type FlightWord = "Flying" | "Gliding" | "Soaring" | "Diving";
 
@@ -127,6 +134,10 @@ export type PracticeOptions = {
     colliders?: ColliderSet | null;
     /** The drawn top of a solid thing at (x, z) (a house's roof), or null: a clinger walks over it (`cling.ts` topAt). */
     climbTop?: ((x: number, z: number) => number | null) | null;
+    /** Its host (a rider's: a flea's cat, `ride.ts`), as the scene has it now; null: none. */
+    rideHost?: RideHost | null;
+    /** Steered while on its host: its spot there (it starts on it). */
+    rideOn?: RideSpot | null;
 };
 
 /**
@@ -145,6 +156,12 @@ function perchTerrain(base: Terrain, x: number, z: number, top: number, reach: n
         }
     });
 }
+
+/** A hopper on a floor hops again this long after it lands (s): the scene's fleas rest 0.9–3.2 s between hops; steered, sooner. */
+const HOP_REST_S = 0.25;
+
+/** Development: `__arkClingOff` steers as before lane CLIMB (no clinging, no riding), for the before/after strips. */
+const climbOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkClingOff?: boolean}).__arkClingOff);
 
 /** The solid things whose cells the core blocks whole (a building's, a rock's: `CELL.ROOF`). */
 const DRAWN_SOLID: ReadonlySet<ColliderKind> = new Set<ColliderKind>(["building", "rock", "cliff"]);
@@ -178,6 +195,10 @@ export class PracticeRoom {
     /** On a wall's face or a roof (a clinger), or null. */
     private cling: Cling | null = null;
     private readonly clinger: boolean;
+    /** On its host or in a jump (a rider, a hopper: `ride.ts`), or null. */
+    private ride: Ride | null = null;
+    /** It moves by jumps (a flea: `riders.ts` HOPPERS): Space is its jump. */
+    readonly hopper: boolean;
     private meters: Meters = freshMeters();
     private seq = 0;
     private lastCheck: number;
@@ -191,7 +212,9 @@ export class PracticeRoom {
     constructor(private readonly o: PracticeOptions) {
         this.a = abilitiesOf(o.animal.slug);
         // (Development: `__arkClingOff` steers as before lane CLIMB, for the before/after strips.)
-        this.clinger = wallClinger(o.animal.slug) && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkClingOff?: boolean}).__arkClingOff);
+        this.clinger = wallClinger(o.animal.slug) && !climbOff();
+        this.hopper = hops(o.animal.slug) && !climbOff();
+        if (o.rideHost && o.rideOn && !climbOff()) this.ride = {on: "host", s: o.rideOn.s, phi: o.rideOn.phi, ang: 0};
         this.facts = {id: o.animal.id, slug: o.animal.slug, zone: o.animal.zone, area: o.animal.area, enclosure: null, pen: null};
         this.home = {zone: o.animal.zone, area: o.animal.area};
         const ground = o.terrain.height(o.start.x, o.start.z);
@@ -201,7 +224,7 @@ export class PracticeRoom {
         const aloft = this.a.canFly && drawnY !== undefined && drawnY - over > START_ALOFT_M;
         // (Lane CLIMB: a clinger drawn on a house's wall or its roof starts on it, holding on: `cling.ts`.)
         const r = Math.max(0.02, Math.min(bodyRadius(o.animal.slug, this.a.D), 1.5));
-        this.cling = this.clinger && o.colliders && drawnY !== undefined && !aloft ? clingAt({colliders: o.colliders, ground: (x, z) => o.terrain.height(x, z), topAt: o.climbTop ?? null}, o.start.x, drawnY, o.start.z, r, o.start.yaw) : null;
+        this.cling = this.clinger && !this.ride && o.colliders && drawnY !== undefined && !aloft ? clingAt({colliders: o.colliders, ground: (x, z) => o.terrain.height(x, z), topAt: o.climbTop ?? null}, o.start.x, drawnY, o.start.z, r, o.start.yaw) : null;
         // (On a leaf, a stem or a wall: holding on where it is, not dropped to the ground under it.)
         const perched = !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
         const walk = o.colliders ? drawnSolidTerrain(o.terrain, o.colliders) : o.terrain;
@@ -236,10 +259,16 @@ export class PracticeRoom {
     }
 
     /** One frame: the player's input (world-space direction), `dt` in seconds, `now` in ms. */
-    step(input: ControlInput, dt: number, now: number): PracticeFrame {
+    step(input: ControlInput, dt: number, now: number, look?: PracticeLook | null): PracticeFrame {
         const behaviour = this.behaviourAt(now, input);
         const ctx = this.ctx();
         const step = Math.min(dt, 0.1);
+        // (A rider on its host or in a jump; a hopper's jump from the ground: `ride.ts`.)
+        if (!this.ride && !this.cling && this.hopper && input.jump && !behaviour && this.mover.mode === "ground") this.startHop();
+        if (this.ride) {
+            const frame = this.rideFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour, look ?? null);
+            if (frame) return frame;
+        }
         if (this.cling || (!behaviour && this.startCling(input))) {
             const frame = this.clingFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
             if (frame) return frame;
@@ -283,7 +312,179 @@ export class PracticeRoom {
             aloft: next.mode === "air",
             flight: this.word,
             clip: next.clip,
-            surface: null
+            surface: null,
+            ride: null
+        };
+    }
+
+    /** A hopper's jump from the ground: onto its host if it is within a jump (`mayBoard`: Space, not the stick), else a hop ahead. */
+    private startHop(from?: {x: number; y: number; z: number}, way?: {x: number; z: number}, mayBoard = true): void {
+        const m = this.mover;
+        const at = from ?? {x: m.x, y: m.y, z: m.z};
+        const host = this.o.rideHost;
+        const board = host && mayBoard ? boardJump(host, at) : null;
+        this.ride = board ?? this.clampHop(hop(at, way ?? {x: Math.sin(m.yaw), z: Math.cos(m.yaw)}, this.a.D, this.floorAt(at.y)));
+        this.log(board ? "[ark practice] jump onto its host" : "[ark practice] hop");
+    }
+
+    /** The floor a jump lands on: the island's ground there, or (a room's floor indoors, a deck) the flat at `y`. */
+    private floorAt(y: number): (x: number, z: number) => number {
+        return (x, z) => {
+            const ground = this.terrain.height(x, z);
+            return Math.abs(ground - y) < 0.12 ? ground : y;
+        };
+    }
+
+    /**
+     * A jump never goes through a wall: it lands short of the first solid thing it would cross (into a building from
+     * outside, out of it from a room inside), where its way over the ground meets it.
+     */
+    private clampHop<T extends Extract<Ride, {on: "air"}>>(air: T): T {
+        const set = this.o.colliders;
+        const to = air.to;
+        if (!set || !to) return air;
+        const inside = (x: number, z: number) => set.near(x, z, 0.01).some((c) => !c.soft && DRAWN_SOLID.has(c.kind) && colliderDistance(c, x, z) < 0.002);
+        const start = inside(air.from.x, air.from.z);
+        const N = 24;
+        let keep = 1;
+        for (let i = 1; i <= N; i++) {
+            const u = i / N;
+            if (inside(air.from.x + (to.x - air.from.x) * u, air.from.z + (to.z - air.from.z) * u) !== start) {
+                keep = Math.max((i - 1.5) / N, 0);
+                break;
+            }
+        }
+        if (keep >= 1) return air;
+        const x = air.from.x + (to.x - air.from.x) * keep;
+        const z = air.from.z + (to.z - air.from.z) * keep;
+        const y = this.floorAt(to.y)(x, z);
+        return {...air, to: {x, y, z}, flight: hopFlight(Math.hypot(x - air.from.x, z - air.from.z), y - air.from.y)};
+    }
+
+    /** On the island's ground there and walkable for it (its cells, out of the colliders): not a room's floor indoors. */
+    private walkable(at: {x: number; y: number; z: number}): boolean {
+        const cell = this.terrain.cell(at.x, at.z);
+        if (!cell || !(cell.flags & CELL.WALK) || cell.flags & CELL.BLOCKED) return false;
+        if (Math.abs(this.terrain.height(at.x, at.z) - at.y) > 0.05) return false;
+        return !this.o.colliders?.blocked(at.x, at.z, Math.max(this.a.D * 0.5, 0.001));
+    }
+
+    /** Back on the ground at (x, y, z), heading `yaw`: the mover takes over there, its pose check afresh. */
+    private toGround(at: {x: number; y: number; z: number}, yaw: number, now: number): void {
+        this.ride = null;
+        this.mover = startMover({x: at.x, y: this.terrain.height(at.x, at.z), z: at.z, yaw, mode: "ground"}, this.ctx());
+        this.motion = newMotion(this.mover, now);
+        this.lastCheck = now;
+    }
+
+    /**
+     * A step on its host or in a jump (`ride.ts`); null when it is on the ground again (the mover's step follows). On the
+     * host the stick (`look`: its own tilt, in the rider's frame; else the input's way in the world) walks it over the host's
+     * surface; Space jumps off.
+     */
+    private rideFrameStep(input: ControlInput, dt: number, now: number, behaviour: {behaviour: KindBehaviour; since: number} | null, look: PracticeLook | null): PracticeFrame | null {
+        const host = this.o.rideHost ?? null;
+        let ride = this.ride!;
+        const was = {x: this.mover.x, y: this.mover.y, z: this.mover.z};
+        if (ride.on === "host") {
+            if (!host) {
+                this.toGround(was, this.mover.yaw, now);
+                return null;
+            }
+            if (input.jump) {
+                const from = host.drawn?.(ride) ?? host.at(ride) ?? was;
+                const off = jumpOff(host, ride, from, this.a.D, this.floorAt(host.floor?.() ?? this.terrain.height(from.x, from.z)));
+                if (off) {
+                    ride = this.ride = this.clampHop(off);
+                    this.log("[ark practice] jump off its host");
+                }
+            }
+        }
+        if (ride.on === "host") {
+            // (Steered in its own frame on the host: the stick's up ahead, its right a turn right. Without the stick's tilt, the
+            // input's way in the world as seen from its heading.)
+            let tilt = look && input.amount > 0.05 ? {x: look.tilt.x, y: look.tilt.y} : null;
+            if (!tilt) {
+                const now0 = rideFrame(host!, ride);
+                tilt = now0 && input.amount > 0.05 ? tiltOnHost({x: input.dirX, z: input.dirZ}, input.amount, {x: now0.tx, y: now0.ty, z: now0.tz}, {x: now0.nx, y: now0.ny, z: now0.nz}) : {x: 0, y: 0};
+            }
+            const pace = input.run ? Math.max(this.a.run, this.a.walk) : this.a.walk;
+            const next = rideStep(host!, ride, tilt, pace, dt);
+            const f = next ? rideFrame(host!, next) : null;
+            if (!next || !f) {
+                this.toGround(was, this.mover.yaw, now);
+                return null;
+            }
+            this.ride = next;
+            return this.surfaceFrame(f, was, dt, now, behaviour, {host: host!.id, s: next.s, phi: next.phi}, "climb");
+        }
+        if (ride.on === "floor") {
+            // On a floor the island's cells don't walk (a room indoors): it turns with the stick's sides, and hops ahead with
+            // its up (or Space: onto its host if it is within a jump), a moment after it lands.
+            const turn = look && input.amount > 0.05 ? look.tilt.x : 0;
+            const yaw = Math.atan2(ride.hx, ride.hz) + turn * TURN_RATE * dt;
+            const turned = {...ride, hx: Math.sin(yaw), hz: Math.cos(yaw)};
+            this.ride = turned;
+            const ahead = look && input.amount > 0.05 ? look.tilt.y > 0.5 : input.amount > 0.5;
+            if ((input.jump || ahead) && now / 1000 - ride.since > HOP_REST_S) {
+                this.startHop({x: ride.x, y: ride.y, z: ride.z}, {x: turned.hx, z: turned.hz}, Boolean(input.jump));
+                return this.rideFrameStep(NO_INPUT, dt, now, behaviour, null);
+            }
+            return this.surfaceFrame({x: ride.x, y: ride.y, z: ride.z, nx: 0, ny: 1, nz: 0, tx: turned.hx, ty: 0, tz: turned.hz}, was, dt, now, behaviour, null, "ground", "idle");
+        }
+        // In a jump.
+        const step = airStep(host, ride, dt);
+        if (step.landed === "ground") {
+            const at = step.at;
+            this.log("[ark practice] landed");
+            // (Where the island's cells walk, on the ground as any steered animal; else (a room's floor) it hops on.)
+            if (this.walkable(at)) {
+                this.toGround(at, Math.atan2(ride.hx, ride.hz), now);
+                return null;
+            }
+            this.ride = {on: "floor", x: at.x, y: at.y, z: at.z, hx: ride.hx, hz: ride.hz, since: now / 1000};
+            return this.surfaceFrame({x: at.x, y: at.y, z: at.z, nx: 0, ny: 1, nz: 0, tx: ride.hx, ty: 0, tz: ride.hz}, was, dt, now, behaviour, null, "ground", "idle");
+        }
+        if (step.landed === "host" && step.air.spot) {
+            this.ride = {on: "host", s: step.air.spot.s, phi: step.air.spot.phi, ang: 0};
+            this.log("[ark practice] on its host");
+            const f = rideFrame(host!, this.ride);
+            if (f) return this.surfaceFrame(f, was, dt, now, behaviour, {host: host!.id, s: this.ride.s, phi: this.ride.phi}, "climb");
+        }
+        this.ride = step.air;
+        const at = step.at;
+        return this.surfaceFrame({x: at.x, y: at.y, z: at.z, nx: 0, ny: 1, nz: 0, tx: ride.hx, ty: 0, tz: ride.hz}, was, dt, now, behaviour, null, "ground", "leap");
+    }
+
+    /** The frame for a body drawn on a surface (on its host, in a jump): the mover keeps up with it, the meters run. */
+    private surfaceFrame(f: SurfacePoint, was: {x: number; y: number; z: number}, dt: number, now: number, behaviour: {behaviour: KindBehaviour; since: number} | null, ride: PracticeFrame["ride"], mode: MoverState["mode"], clip?: MoverState["clip"]): PracticeFrame {
+        const speed = Math.hypot(f.x - was.x, f.y - was.y, f.z - was.z) / Math.max(dt, 1e-6);
+        const yaw = Math.atan2(f.tx, f.tz);
+        this.mover = {...this.mover, x: f.x, y: f.y, z: f.z, yaw, speed, mode, blocked: null};
+        const cell = this.terrain.cell(f.x, f.z);
+        const suit = suitability(this.a, this.home, cell);
+        this.meters = stepMeters(this.meters, {kind: speed < 0.01 ? "idle" : drainKind(mode, clip ?? "walk", speed, this.a), s: suit.s, dt, nowS: now / 1000});
+        return {
+            x: f.x,
+            z: f.z,
+            y: f.y,
+            yaw,
+            speed,
+            mode,
+            pitch: 0,
+            moving: speed > 0.01,
+            grounded: false,
+            clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : null,
+            behaviour: behaviour?.behaviour.id ?? null,
+            stamina: this.meters.stamina,
+            habitat: suit.s,
+            notice: null,
+            corrections: this.corrections,
+            aloft: false,
+            flight: null,
+            clip: clip ?? (speed > 0.01 ? "walk" : "idle"),
+            surface: f,
+            ride
         };
     }
 
@@ -354,7 +555,8 @@ export class PracticeRoom {
             aloft: false,
             flight: null,
             clip: speed > 0.02 ? "climb" : "idle",
-            surface: f
+            surface: f,
+            ride: null
         };
     }
 
