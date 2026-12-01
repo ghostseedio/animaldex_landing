@@ -146,6 +146,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             }
             // (The town island in its own square across the strait; the wild island round the middle.)
             const terrain = world.island === "town" ? new CentredTerrain("town", world.half, world.sampler, world.centre) : new LazyTerrain("wild", TERRAIN_HALF, world.sampler, null);
+            // (Lane CLIMB: a rider (a flea): its host as the scene has it, and its spot there if it is on it now.)
+            const ride = handle.practiceRide?.(animal.id) ?? null;
             let room: PracticeRoom;
             try {
                 room = new PracticeRoom({
@@ -155,7 +157,11 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     now: performance.now(),
                     log: (line) => console.info(line),
                     hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined,
-                    colliders: world.sampler.colliders ?? null
+                    colliders: world.sampler.colliders ?? null,
+                    // (Lane CLIMB: a clinger walks over the town's drawn roofs.)
+                    climbTop: (world.sampler as {climbTop?: (x: number, z: number) => number | null}).climbTop ?? null,
+                    rideHost: ride?.host ?? null,
+                    rideOn: ride?.spot ?? null
                 });
             } catch (error) {
                 // (The real reason, in the console and for the development probe: the toast's words were a guess.)
@@ -171,7 +177,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     const f = run.frame;
                     if (!f) return {x: at.x, z: at.z, yaw: at.yaw, moving: false, ...(at.y !== undefined ? {base: at.y} : {})};
                     const water = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
-                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, ...(f.grounded ? {} : {base: f.y, pitch: f.pitch})};
+                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, surface: f.surface, ride: f.ride, ...(f.grounded ? {} : {base: f.y, pitch: f.pitch})};
                 },
                 clips: () => run.frame?.clips ?? null
             });
@@ -182,7 +188,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             console.info(`[ark practice] steering ${animal.model_slug} (practice: nothing is sent or recorded)`);
             running.current = run;
             setButtons(room.buttons);
-            setJumps(jumpOf(room.a) !== null);
+            setJumps(jumpOf(room.a) !== null || room.hopper);
             setSteering(animal);
             setOpen(false);
         },
@@ -278,11 +284,15 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             }
             flyPressed.current = false;
             // A jump: Space on land (in the water or the air Space is up), or the touch Jump button.
-            const onFoot = (run.frame?.mode ?? "ground") === "ground";
+            // (Lane CLIMB: a flea on its host jumps off it.)
+            const onFoot = (run.frame?.mode ?? "ground") === "ground" || Boolean(run.frame?.ride);
             if (onFoot && (jumpPressed.current || (keys.current.has("Space") && spaceEdge.current))) input = {...input, jump: true, vertical: 0};
             jumpPressed.current = false;
             spaceEdge.current = false;
-            run.frame = run.room.step(input, dt, now);
+            // (Lane CLIMB: on a host the stick steers in the rider's own frame: its tilt as it is.)
+            run.frame = run.room.step(input, dt, now, {tilt});
+            // (Development: the room's frame now, for the probes.)
+            if (process.env.NODE_ENV !== "production") (window as unknown as {__arkPracticeFrame?: unknown}).__arkPracticeFrame = run.frame;
             if (now - hudAt > 250) {
                 hudAt = now;
                 const f = run.frame;

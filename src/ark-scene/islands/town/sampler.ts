@@ -33,6 +33,9 @@ import {townHouseholds} from "@/ark-scene/islands/town/areas";
 import {WALL_FACE} from "@/ark-scene/wall-climb";
 import {placedTrunk} from "@/ark-scene/tree-climb";
 import {deadwoodPlaces, leafPatchPlaces, townDeadwood} from "@/ark-scene/islands/town/deadwood";
+import {buildingDrawn, buildingWallFaces, faceCovered, type WallFace} from "@/ark-scene/islands/town/wall-faces";
+import {onDoorWay} from "@/ark-scene/islands/town/doors";
+import {buildingSolid, surfacesAt} from "@/ark-scene/islands/town/roof-perch";
 
 /** Lane TB: spots on raised things (roofs, eaves, ledges, a balcony, a lamp-lit wall); every other spot is on the ground. */
 const RAISED_WHERE = new Set<SpotWhere>(["roof", "eave", "ledge", "tall", "belfry", "balcony", "window", "lamp_wall"]);
@@ -167,7 +170,15 @@ function townRoofTop(x: number, z: number): number {
     return top;
 }
 
-export type TownSampler = ArkWorldSampler & {readonly half: number; readonly centre: {x: number; z: number}};
+export type TownSampler = ArkWorldSampler & {
+    readonly half: number;
+    readonly centre: {x: number; z: number};
+    /**
+     * Lane CLIMB: the drawn top of the building at a world point (its roof's surface, as drawn: `roof-perch.ts`), or null
+     * where no building is. A steered gecko walks over it (`ark-practice/cling.ts`).
+     */
+    readonly climbTop?: (x: number, z: number) => number | null;
+};
 
 /**
  * The town's behaviour world for these open enclosures (the snapshot's names, or the launch set), in the world frame:
@@ -264,6 +275,30 @@ export function townSamplerData(open: readonly string[], origin: {x: number; z: 
         const g = sampleTownGround(x, z);
         return g.height < 0 ? "open_ocean" : ZONE_BY_SURFACE[g.surface] ?? "farm_garden";
     };
+    // Lane CLIMB: every building's drawn walls, a sparse grid of places on the face for the wall climbers (`wall-faces.ts`;
+    // the owner, 2026-12-01: "common wall geckos should often be on walls not the ground"). Climbers' only (WALL_FACE).
+    const faceBy = new Map<string, {cover: number[]; faces: WallFace[]}>();
+    for (const b of plan.buildings) {
+        const floor = townBuildingFloor(b.at);
+        const drawn = buildingDrawn(b);
+        const faces = buildingWallFaces(b, drawn.solid, (x, z, y) => !inTownSolid(x, z, 0) && !(y < floor + 2.4 && onDoorWay(x, z, 0.2, plan)), drawn.cover);
+        faceBy.set(b.id, {cover: drawn.cover, faces});
+        for (const f of faces) add("house_wall", `town:face:${b.id}:${f.side}:${f.k}:house_wall${WALL_FACE}`, f.x, f.y, f.z, f.nx, 0, f.nz, f.side * 1.5708 + f.k);
+    }
+    // (Lane CLIMB: a lamp-lit wall's or an eave's place on the face, where a window's lintel, frame or sill is drawn over
+    // it, moves to the nearest clear place on the same wall within 3 m: a gecko there was drawn inside the trim.)
+    const clearWall = (building: string, w: {x: number; y: number; z: number; nx: number; nz: number}): {x: number; y: number; z: number; nx: number; nz: number} => {
+        const by = faceBy.get(building);
+        if (!by || !faceCovered(by.cover, w.x, w.y, w.z, w.nx, w.nz)) return w;
+        let best: WallFace | null = null;
+        let near = 3;
+        for (const f of by.faces) {
+            if (f.nx * w.nx + f.nz * w.nz < 0.99) continue;
+            const d = Math.hypot(f.x - w.x, f.y - w.y, f.z - w.z);
+            if (d < near) (best = f), (near = d);
+        }
+        return best ? {x: best.x, y: best.y, z: best.z, nx: best.nx, nz: best.nz} : w;
+    };
     const spots: TownSpot[] = [...townAreas().spots.filter((s) => s.area !== "zoo"), ...zooSpotsFor(open)];
     spots.forEach((s, i) => {
         const tags = TAGS_BY_WHERE[s.where];
@@ -280,12 +315,13 @@ export function townSamplerData(open: readonly string[], origin: {x: number; z: 
         // normal out of it: the schedule climbs the wall to them and the scene draws the body there belly to the wall, not
         // upright as on flat ground. An eave keeps its place on the roof (the birds'), and has a second on the wall's face
         // under it (WALL_FACE: the climbers'). Every other place as before, up.)
-        const onWall = s.wall && s.where === "lamp_wall" ? s.wall : null;
+        const onWall = s.wall && s.where === "lamp_wall" ? clearWall(s.place, s.wall) : null;
         for (const tag of tags) {
             if (onWall && (tag === "house_wall" || tag === "porch_light")) add(tag, `town:${s.where}:${i}:${tag}`, onWall.x, onWall.y, onWall.z, onWall.nx, 0, onWall.nz, yaw);
             else add(tag, `town:${s.where}:${i}:${tag}`, s.x, y, s.z, 0, 1, 0, yaw);
         }
-        if (s.wall && s.where === "eave") add("house_wall", `town:${s.where}:${i}:house_wall${WALL_FACE}`, s.wall.x, s.wall.y, s.wall.z, s.wall.nx, 0, s.wall.nz, yaw);
+        const eaveFace = s.wall && s.where === "eave" ? clearWall(s.place, s.wall) : null;
+        if (eaveFace) add("house_wall", `town:${s.where}:${i}:house_wall${WALL_FACE}`, eaveFace.x, eaveFace.y, eaveFace.z, eaveFace.nx, 0, eaveFace.nz, yaw);
     });
     for (const e of zooLayout(open).enclosures) {
         if (e.shared) continue;
@@ -389,7 +425,24 @@ export function townWorldSampler(open: readonly string[], origin: {x: number; z:
     // (Lane MA3: the roads' carriageways, the high streets and the roads, where the cars drive and park; a quarter metre
     // over their kerbs. Not the lanes, tracks, paths, the towpath, the quay nor the zoo's paths.)
     const roads = townPlan().streets.filter((s) => s.kind === "high" || s.kind === "road").map((s) => ({line: s.line, reach: s.width / 2 + 0.25}));
+    // (Lane CLIMB: a building's drawn solid, made the first time something climbs onto it.)
+    const buildingsById = new Map(townPlan().buildings.map((b) => [b.id, b]));
+    const roofs = new Map<string, number[]>();
+    const heights: number[] = [];
+    const climbTop = (x: number, z: number): number | null => {
+        let best: number | null = null;
+        for (const c of colliders?.near(x, z, 0.01) ?? []) {
+            if (c.kind !== "building" || !c.id.startsWith("town:")) continue;
+            const b = buildingsById.get(c.id.slice(5));
+            if (!b) continue;
+            let pos = roofs.get(b.id);
+            if (!pos) roofs.set(b.id, (pos = buildingSolid(b)));
+            for (const h of surfacesAt(pos, x - ox, z - oz, heights)) if (best === null || h > best) best = h;
+        }
+        return best;
+    };
     return {
+        climbTop,
         version,
         half,
         centre: {x: ox, z: oz},

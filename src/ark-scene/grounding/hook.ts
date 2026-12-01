@@ -109,7 +109,7 @@ const RAISED_BY = 0.05;
  */
 export function scheduledPerch(
     at: {x: number; y: number; z: number; yaw: number; nx: number; ny: number; nz: number; moving: boolean; aloft: boolean; down?: boolean; forward?: {x: number; y: number; z: number}},
-    to: {point: string | null; x?: number; y?: number; z?: number; nx?: number; ny?: number; nz?: number} | null | undefined,
+    to: {point: string | null; x?: number; y?: number; z?: number; nx?: number; ny?: number; nz?: number; along?: readonly [number, number, number]} | null | undefined,
     arrived: boolean,
     time: number,
     wind: {x: number; y: number},
@@ -136,7 +136,9 @@ export function scheduledPerch(
     // terrain under it, inside the rock (the komodo basking on a boulder, 2026-11-13). A spot on the ground beside a low
     // rock or a ledge is the ground's, as before.
     if (arrived && to?.point && to.x !== undefined && to.y !== undefined && to.z !== undefined && RAISED_POINT_TAGS.has(tagOf(to.point)) && Math.hypot(at.x - to.x, at.z - to.z) < 0.05 && to.y > Math.max(heightAt(to.x, to.z), ground(to.x, to.z)) + RAISED_BY) {
-        return scheduleSurface({x: to.x, y: to.y, z: to.z, yaw: at.yaw, nx: to.nx ?? 0, ny: to.ny ?? 1, nz: to.nz ?? 0}, null);
+        // (Lane CLIMB: on a wall, its heading the place's own when it has one: up the wall, or down it head first.)
+        const along = to.along && Math.abs(to.ny ?? 1) < STEEP_NY ? {x: to.along[0], y: to.along[1], z: to.along[2]} : null;
+        return scheduleSurface({x: to.x, y: to.y, z: to.z, yaw: at.yaw, nx: to.nx ?? 0, ny: to.ny ?? 1, nz: to.nz ?? 0}, along);
     }
     // (3.3 fix (wall): climbing down a wall or a trunk, head first: `wall-climb.ts`.)
     // (p5 (monkeys): through a tree, its heading the climb's own: up or down the trunk's axis, along the limb: `tree-climb.ts`.)

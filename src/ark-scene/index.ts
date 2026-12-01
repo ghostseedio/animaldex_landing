@@ -127,7 +127,7 @@ import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
 import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, viewReachPull, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
-import {easeLift, tinyLift} from "@/ark-scene/tiny-lift";
+import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
 import {flightHeading, newFlightHeading, type FlightHeadingState} from "@/ark-scene/flight-heading";
@@ -459,6 +459,8 @@ const MICRO_DRAW_WITHIN = 42;
 const MICRO_CLOSE_WITHIN = 3.5;
 /** How close the camera may come to a small animal (m). */
 const MICRO_MIN_DISTANCE = CAMERA_RANGE.close;
+/** Lane CLIMB: a tiny animal steered (a flea) is chased from this many of its lengths. */
+const PUPPET_TINY_BODIES = 14;
 /** ARK-CONTACT (the owner's Cunner): development's before-and-after of the under-the-sea fixes (`__arkSwimFixOff`). */
 const swimFixOff = () => process.env.NODE_ENV !== "production" && (globalThis as {__arkSwimFixOff?: boolean}).__arkSwimFixOff === true;
 
@@ -570,6 +572,10 @@ type RideMemo = {
     on: boolean;
     surface: RideSurface;
     hop: GroundHop;
+    /** Lane CLIMB: steered on its host (practice), its spot and heading (world, unit) there: drawn there, not at its own spot. */
+    steer?: {s: number; phi: number; hx: number; hy: number; hz: number} | null;
+    /** Where it was drawn on its host last (its feet), the coat's normal there and its heading on it. */
+    drawnAt?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null;
 };
 
 type Entry = {
@@ -5478,6 +5484,9 @@ const fastestOf = (slug: string): number => {
         const drawnRig = host.drawnRig;
         const clock = reducedMotion ? 0 : worldMs() / 1000;
         let p: {x: number; y: number; z: number; nx: number; ny: number; nz: number};
+        // (Lane CLIMB: steered, at the spot it is steered to, its own heading.)
+        const steer = memo.steer ?? null;
+        const spotNow = steer ?? spotOf(entry.animal.id, spec.on, clock);
         if (drawnRig) {
             // On a rig: a vertex of its own mesh near the spot (chosen again as the spot creeps), posed by its bones.
             const {rig, mesh, index} = drawnRig;
@@ -5487,9 +5496,11 @@ const fastestOf = (slug: string): number => {
             const position = geometry.getAttribute("position");
             const normal = geometry.getAttribute("normal");
             let chosen = rideVertex.get(entry.animal.id);
-            if (!chosen || chosen.at > clock || clock - chosen.at > 2) {
-                const target = profileSpot(profile, spotOf(entry.animal.id, spec.on, clock));
-                const vertex = nearestVertex(position.count, (i, o) => { o[0] = position.getX(i); o[1] = position.getY(i); o[2] = position.getZ(i); }, normal ? (i, o) => { o[0] = normal.getX(i); o[1] = normal.getY(i); o[2] = normal.getZ(i); } : null, target);
+            // (Steered: the vertex nearest where it is now, every frame; it is slid along the coat from it to the spot, below.)
+            const target = steer ? profileSpot(profile, steer) : null;
+            if (!chosen || chosen.at > clock || clock - chosen.at > 2 || steer) {
+                const want = target ?? profileSpot(profile, spotNow);
+                const vertex = nearestVertex(position.count, (i, o) => { o[0] = position.getX(i); o[1] = position.getY(i); o[2] = position.getZ(i); }, normal ? (i, o) => { o[0] = normal.getX(i); o[1] = normal.getY(i); o[2] = normal.getZ(i); } : null, want);
                 if (vertex < 0) return;
                 rideVertex.set(entry.animal.id, (chosen = {vertex, at: clock}));
             }
@@ -5511,16 +5522,27 @@ const fastestOf = (slug: string): number => {
                 a.getW(index),
                 rideSkin
             );
+            if (target) {
+                // (Steered: from the posed vertex, slid along the coat (square to its normal) to the spot: smooth as it walks,
+                // not a vertex's jump at a time, and on the coat as posed.)
+                const nl = Math.hypot(p.nx, p.ny, p.nz) || 1;
+                const dx = target.x - position.getX(i);
+                const dy = target.y - position.getY(i);
+                const dz = target.z - position.getZ(i);
+                const along = (dx * p.nx + dy * p.ny + dz * p.nz) / (nl * nl);
+                p = {...p, x: p.x + dx - p.nx * along, y: p.y + dy - p.ny * along, z: p.z + dz - p.nz * along};
+            }
         } else {
             const model = library.get(host.animal.model_slug);
             const profile = rideProfile(host.animal.model_slug, model);
             if (!profile) return;
-            p = profileSpot(profile, spotOf(entry.animal.id, spec.on, clock));
+            p = profileSpot(profile, spotNow);
         }
         const m = host.drawnMatrix;
         rideLocal.set(p.x, p.y, p.z).applyMatrix4(m);
         rideNormal.set(p.nx, p.ny, p.nz).transformDirection(m);
-        rideAlong.set(0, 0, 1).transformDirection(m);
+        if (steer) rideAlong.set(steer.hx, steer.hy, steer.hz);
+        else rideAlong.set(0, 0, 1).transformDirection(m);
         rideAlong.addScaledVector(rideNormal, -rideAlong.dot(rideNormal)).normalize();
         if (spec.on === "belly") {
             // (A remora hangs under: its back, the disc on its head, to the host's belly.)
@@ -5532,6 +5554,37 @@ const fastestOf = (slug: string): number => {
         where.base = rideLocal.y;
         where.yaw = Math.atan2(rideAlong.x, rideAlong.z);
         where.surface = {x: rideLocal.x, y: rideLocal.y, z: rideLocal.z, nx: rideNormal.x, ny: rideNormal.y, nz: rideNormal.z, tx: rideAlong.x, ty: rideAlong.y, tz: rideAlong.z};
+        memo.drawnAt = {...where.surface};
+    };
+
+    /** A rider's memo (`ridePose`), made the first time. */
+    const rideMemoOf = (entry: Entry): RideMemo => (entry.ride ??= {host: null, checked: -Infinity, pace: 0, last: null, off: null, board: null, on: false, surface: {x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, tx: 0, ty: 0, tz: 1}, hop: {x: 0, y: 0, z: 0, hx: 0, hz: 1, air: -1, n: 0}});
+
+    /**
+     * Lane CLIMB: a rider steered on its host (practice: a flea on its cat): on the host as the host is posed this frame, at
+     * the spot it is steered to, its heading its own; drawn on the host's coat as every rider is (`rideLate`). Null: its
+     * host is not aboard.
+     */
+    const steeredRide = (entry: Entry, ride: {host: string; s: number; phi: number}, surface: {tx: number; ty: number; tz: number} | null, time: number): Pose | null => {
+        const host = findEntry(ride.host);
+        if (!host || !riderOf(entry.animal.model_slug)) return null;
+        const memo = rideMemoOf(entry);
+        const {frame, at} = hostFrameOf(host, time);
+        const onHost = hostSurface(frame, ride, memo.surface);
+        if (surface) {
+            onHost.tx = surface.tx;
+            onHost.ty = surface.ty;
+            onHost.tz = surface.tz;
+        }
+        riddenNow.add(host.animal.id);
+        entry.riding = true;
+        entry.ridingOn = {id: host.animal.id, x: at.x, z: at.z, base: at.base};
+        memo.host = host.animal.id;
+        memo.on = true;
+        memo.off = null;
+        memo.board = null;
+        memo.steer = {s: ride.s, phi: ride.phi, hx: onHost.tx, hy: onHost.ty, hz: onHost.tz};
+        return surfacePose(onHost);
     };
 
     /**
@@ -5550,7 +5603,7 @@ const fastestOf = (slug: string): number => {
         const place = entry.place;
         const epoch = worldMs() / 1000;
         const still = reducedMotion;
-        const memo = (entry.ride ??= {host: null, checked: -Infinity, pace: 0, last: null, off: null, board: null, on: false, surface: {x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, tx: 0, ty: 0, tz: 1}, hop: {x: 0, y: 0, z: 0, hx: 0, hz: 1, air: -1, n: 0}});
+        const memo = rideMemoOf(entry);
         const watched = selectedId === id || followId === id;
         const L = Math.max(entry.trueLength, 0.0005);
         // Its host now, if any.
@@ -6173,6 +6226,16 @@ const fastestOf = (slug: string): number => {
             const at = puppet.at();
             // (In the water: afloat and swimming, at the surface or under it, never a walk on the bed; wading: on the bed.)
             const wet = at?.water === "surface" || at?.water === "under";
+            // (Lane CLIMB: a rider steered on its host, drawn on the host as it is drawn; off it, never moved as a rider.)
+            const onHost = at?.ride ? steeredRide(entry, at.ride, at.surface ?? null, time) : null;
+            if (onHost) return onHost;
+            if (entry.ride) {
+                entry.ride.on = false;
+                entry.ride.steer = null;
+            }
+            entry.riding = false;
+            // (Lane CLIMB: on a wall's face or a roof, drawn on it, its body turned onto it.)
+            if (at?.surface) return {x: at.surface.x, z: at.surface.z, base: at.surface.y, yaw: Math.atan2(at.surface.tx, at.surface.tz), pitch: 0, roll: 0, afloat: true, surface: {...at.surface}};
             if (at) return {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, pitch: at.pitch ?? 0, roll: 0, afloat: wet, underwater: wet || undefined, wading: at.water === "wade" || undefined};
         }
         const out = poseCore(entry, model, modelHeight, time);
@@ -8884,9 +8947,10 @@ const fastestOf = (slug: string): number => {
         if (!close && spiderWebs) moduleWant = Math.min(moduleWant, spiderWebs.closeUp(target.x, target.y, target.z)); // ARK-WEBS
         if (!close && ants) moduleWant = Math.min(moduleWant, ants.closeUp(target.x, target.z)); // ARK-ANTS
         if (!close && broods) moduleWant = broods.layer.closeUp(target.x, target.z, moduleWant); // BROODS: near enough to count a clutch
-        // (A steered one under 5 cm, a flea or an ant: as near as its size asks, as a shot's tiny cast.)
-        const nearTiny = castTiny ?? (steeredNow && steeredNow.trueLength < 0.05 ? steeredNow : null);
-        const want = Math.min(shotClosest ?? Infinity, nearTiny ? Math.min(MICRO_MIN_DISTANCE, Math.max(nearTiny.trueLength * 4, 0.008)) : close ? MICRO_MIN_DISTANCE : moduleWant);
+        // (Lane CLIMB: a tiny one steered (a flea on its cat): as near as its chase stands, a few of its lengths.)
+        const steeredTiny = puppet && followId === puppet.id && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkClingOff?: boolean}).__arkClingOff) ? findEntry(puppet.id) : null;
+        const tinyWant = steeredTiny && steeredTiny.trueLength < TINY_BELOW ? Math.max(steeredTiny.length * PUPPET_TINY_BODIES * 0.5, 0.008) : Infinity;
+        const want = Math.min(shotClosest ?? Infinity, tinyWant, castTiny ? Math.min(MICRO_MIN_DISTANCE, Math.max(castTiny.trueLength * 4, 0.008)) : close ? MICRO_MIN_DISTANCE : moduleWant);
         // Down at once; back up gently (the camera eases out rather than jumping).
         controls.minDistance = want < controls.minDistance ? want : controls.minDistance + (want - controls.minDistance) * 0.05;
         let distance = camera.position.distanceTo(target);
@@ -10475,13 +10539,40 @@ const fastestOf = (slug: string): number => {
             puppetAloft = aloft;
             puppetAirAt = nowS;
         }
-        // (A small one, under 30 cm, by its true length: about seven of its lengths back, a beetle from a few centimetres,
-        // not from the 3.5 m every animal had at least; the owner, 2026-12-01.)
-        const small = entry.trueLength < 0.3;
-        const near = (small ? Math.max(entry.trueLength * (phone ? 6 : 7), 0.02) : Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30)) * (aloft ? 1.5 : 1);
+        // (Lane CLIMB: a small one (a gecko up a wall) from as near as the scene meets it, a little further back for the
+        // chase, not 3.5 m off, where it was a speck; a tiny one (a flea on its cat) a few of its lengths off, framed close.)
+        // (Development: `__arkClingOff`, the chase as it was, for the before strips.)
+        const before = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkClingOff?: boolean}).__arkClingOff);
+        const small = before ? null : entry.trueLength < TINY_BELOW ? Math.max(entry.length * PUPPET_TINY_BODIES, 0.02, controls.minDistance) : entry.trueLength < 0.3 ? Math.max(meetDistance(entry.length, el.clientWidth / Math.max(el.clientHeight, 1)) * 1.3, controls.minDistance) : null;
+        const near = (small ?? Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30)) * (aloft ? 1.5 : 1);
         if (nowS - puppetSince < 2.5 || nowS - puppetAirAt < 2.5) spherical.radius += (near - spherical.radius) * k;
-        if (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
-        if (nowS - lastTouch > 1.2 && nowS - puppetMovedAt < 0.6) {
+        if (!at.ride && (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2)) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
+        // (Lane CLIMB: a rider on its host (a flea on its cat): out from the host's coat where it is and behind its heading,
+        // a little over it, whichever side of the host it is on; eased, and the viewer's drag wins for a moment.)
+        if (!before && at.ride && at.surface && nowS - lastTouch > 1.2) {
+            // (Its coat as drawn: a host lying on its side has its flank up, whatever its trunk's shape says.)
+            const s = entry.ride?.drawnAt ?? at.surface;
+            let ox = s.nx * 0.75 - s.tx * 0.6;
+            let oy = s.ny * 0.75 - s.ty * 0.6;
+            let oz = s.nz * 0.75 - s.tz * 0.6;
+            const ol = Math.hypot(ox, oy, oz) || 1;
+            ox /= ol;
+            oy /= ol;
+            oz /= ol;
+            const phi = Math.acos(Math.min(Math.max(oy, -1), 1));
+            let turn = Math.atan2(ox, oz) - spherical.theta;
+            while (turn > Math.PI) turn -= Math.PI * 2;
+            while (turn < -Math.PI) turn += Math.PI * 2;
+            spherical.theta += turn * k;
+            spherical.phi += (phi - spherical.phi) * k;
+            spherical.makeSafe();
+            camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
+            return;
+        }
+        // (Lane CLIMB: on a wall's face, out from it even at rest: steered where it slept on a wall, the camera was left
+        // inside the house, looking out through the wall it was on.)
+        const onFace = !before && Boolean(at.surface && Math.abs(at.surface.ny) < 0.5);
+        if (nowS - lastTouch > 1.2 && (nowS - puppetMovedAt < 0.6 || onFace)) {
             let turn = at.yaw + Math.PI - spherical.theta;
             while (turn > Math.PI) turn -= Math.PI * 2;
             while (turn < -Math.PI) turn += Math.PI * 2;
@@ -13243,6 +13334,8 @@ const fastestOf = (slug: string): number => {
             delete document.documentElement.dataset.arkSteering;
             if (was) {
                 was.steered = false;
+                // (Lane CLIMB: a rider let go is back on its own spot.)
+                if (was.ride) was.ride.steer = null;
                 // (Back on its schedule: its next step is worked out afresh from where the schedule has it.)
                 if (was.sched) was.sched.warm = false;
                 refreshState(was);
@@ -13283,6 +13376,34 @@ const fastestOf = (slug: string): number => {
                 return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin};
             }
             return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
+        },
+        practiceRide: (id: string) => {
+            const entry = findEntry(id);
+            const spec = entry ? riderOf(entry.animal.model_slug) : null;
+            const memo = entry?.ride;
+            if (!entry || !spec || !memo?.host) return null;
+            const hostId = memo.host;
+            // (The host's frame as posed for this frame, worked out once a frame however often it is asked.)
+            let cache: {t: number; frame: HostFrame} | null = null;
+            const frameNow = (): HostFrame | null => {
+                const host = findEntry(hostId);
+                if (!host) return null;
+                if (!cache || cache.t !== posedNow) cache = {t: posedNow, frame: hostFrameOf(host, posedNow).frame};
+                return cache.frame;
+            };
+            const at = (spot: {s: number; phi: number}) => {
+                const f = frameNow();
+                return f ? hostSurface(f, spot) : null;
+            };
+            // (Where a rider at a spot is drawn: where it was drawn last at its own spot; elsewhere, on the host's trunk now.)
+            const drawn = (spot: {s: number; phi: number}) => {
+                const steer = memo.steer;
+                if (steer && memo.drawnAt && Math.abs(spot.s - steer.s) < 1e-9 && Math.abs(spot.phi - steer.phi) < 1e-9) return memo.drawnAt;
+                return at(spot);
+            };
+            const on = memo.on && !memo.off && !memo.board;
+            const floor = () => frameNow()?.y ?? null;
+            return {host: {id: hostId, at, drawn, floor}, spot: on ? memo.steer ?? spotOf(id, spec.on, reducedMotion ? 0 : worldMs() / 1000) : null};
         },
         practiceRoster: () => current.animals.filter((animal) => animal.mine).map(practiceStateOf),
         practiceNearby: (limit: number) =>
