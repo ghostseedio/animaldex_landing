@@ -406,8 +406,8 @@ jobs:
           [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${TOKEN}" http://127.0.0.1:8787/stats)" = 200 ] || { echo "::error::/stats refused its token"; exit 1; }
           upgrade() {
             curl -s -o /dev/null -w '%{http_code}' --max-time 3 --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
-              -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: c21va2Utc21va2Utc21va2U=' -H "Origin: $1" -H 'X-Real-IP: 203.0.113.9' \
-              http://127.0.0.1:8787/v1/live || true
+              -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' -H "Origin: $1" -H 'X-Real-IP: 203.0.113.9' \
+              'http://127.0.0.1:8787/v1/live?island=wild' || true
           }
           [ "$(upgrade https://animaldex.app)" = 101 ] || { echo "::error::the site's Origin was not upgraded"; exit 1; }
           [ "$(upgrade https://evil.example)" = 403 ] || { echo "::error::a foreign Origin was not refused"; exit 1; }
