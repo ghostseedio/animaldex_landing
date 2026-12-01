@@ -1798,6 +1798,8 @@ export type RigLiveInput = {
     canopy?: LocoCanopy | null;
     /** PETS-RIG stage 10: at rest on a canopy limb, the limb's radius (m) (`locomotion/types.ts`). */
     limb?: {radius: number} | null;
+    /** PETS-RIG stage 11: up a trunk, its bark's radius (m). */
+    trunk?: {radius: number} | null;
 };
 
 /**
@@ -1839,7 +1841,8 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
             clipBake: clipBakeOf(model.code, now),
             bakedGaits: ownGaits,
             canopy: input.canopy ?? null,
-            limb: input.limb ?? null
+            limb: input.limb ?? null,
+            trunk: input.trunk ?? null
         },
         a,
         b,

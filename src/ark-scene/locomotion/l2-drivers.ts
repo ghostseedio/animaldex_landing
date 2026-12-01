@@ -696,6 +696,27 @@ function snakeAfloat(input: LocoInput, rig: LocoRig): boolean {
     return under.height < surface - thick && e[13] < surface + thick;
 }
 
+/**
+ * PETS-RIG stage 11: a snake climbing a trunk lies on the bark, its sideways S wrapped round the trunk (mesh space: y out
+ * of the bark, the trunk's axis along z under the body's middle line `cx`, radius `r`): a point `d` to the side at height
+ * `h` over the bark goes `d / (r + h)` round, so the S keeps its length along the bark and no part stands off it.
+ * Lateral undulation on the bark, not concertina: on surfaces with protrusions of 1-10 mm (bark) corn snakes and brown
+ * tree snakes, which form ventrolateral keels, use lateral undulation even up a vertical cylinder (Jayne & Byrnes 2015;
+ * Astley & Jayne 2009); the gripping concertina is for smooth steep cylinders, where on wide ones corn snakes could not
+ * climb at all (Astley & Jayne 2007). The Ark's climbing snakes (corn, common and eastern rat, Asian vine snake) are such
+ * colubrids.
+ */
+export function wrappedOnTrunk(targets: Vector3[], cx: number, r: number): void {
+    const R0 = Math.max(r, 1e-4);
+    for (const t of targets) {
+        const h = Math.max(t.y, 0);
+        const R = R0 + h;
+        const phi = (t.x - cx) / R;
+        t.x = cx + R * Math.sin(phi);
+        t.y = -R0 + R * Math.cos(phi);
+    }
+}
+
 export const chainDriver: LocoDriver = {
     name: "l2-chain",
     takes(rig, input) {
@@ -867,6 +888,8 @@ export const chainDriver: LocoDriver = {
             cadence = (crawl.speed / Math.max(shape.advance, 1e-3));
             stride = shape.advance * length;
         } else return null;
+        // PETS-RIG stage 11: up a trunk, the body's sideways S wrapped round the bark (`wrappedOnTrunk`).
+        if (style.legless && input.trunk && !input.grounded) wrappedOnTrunk(targets, state.cx, input.trunk.radius / Math.max(input.scale, 1e-6));
         if (exact) placeChain(rig, world, rig.chain, targets);
         else bendChain(rig, world, rig.chain, targets);
         // The head held along the way (a snake's head swings less than its neck), back toward the body's axis.

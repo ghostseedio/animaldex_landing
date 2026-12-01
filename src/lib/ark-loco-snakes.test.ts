@@ -169,3 +169,18 @@ test("snakes: swimming at the surface from Fosseries et al. 2025 (rat snake), he
     }
     assert.ok(tailMost > headMost * 1.7);
 });
+
+test("snakes: up a trunk the S is wrapped round the bark, keeping its length along it", () => {
+    const {wrappedOnTrunk} = require("@/ark-scene/locomotion/l2-drivers") as typeof import("@/ark-scene/locomotion/l2-drivers");
+    const r = 0.23;
+    const pts = [new Vector3(0.12, 0.015, 0), new Vector3(-0.3, 0.015, 0.1), new Vector3(0, 0.015, 0.2)];
+    const out = pts.map((p) => p.clone());
+    wrappedOnTrunk(out, 0, r);
+    for (let k = 0; k < pts.length; k++) {
+        // On the bark: the same height over it as before, at the trunk's axis (0, -r).
+        assert.ok(Math.abs(Math.hypot(out[k].x, out[k].y + r) - (r + 0.015)) < 1e-9);
+        // Round it by the arc it lay out to the side.
+        assert.ok(Math.abs(Math.atan2(out[k].x, out[k].y + r) * (r + 0.015) - pts[k].x) < 1e-9);
+        assert.equal(out[k].z, pts[k].z);
+    }
+});

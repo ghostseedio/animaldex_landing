@@ -18,7 +18,8 @@ import type {ArkSceneHandle} from "@/ark-scene/types";
 import {heightAt, LAKE, ZONE_SITES} from "@/ark-scene/world";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {hipShare} from "@/ark-scene/locomotion/flee";
-import {attachPoints} from "@/ark-scene/sampler";
+import {allAttachPoints, attachPoints} from "@/ark-scene/sampler";
+import {placedTrunk, treeClimb, treeClimbAt, trunkFrame, type Trunk} from "@/ark-scene/tree-climb";
 import {roostPosture} from "@/ark-scene/behaviour-recipes";
 import {G} from "@/ark-scene/locomotion/gaits";
 import {townPlan} from "@/ark-scene/islands/town/plan";
@@ -789,10 +790,63 @@ async function mountScenes(el: HTMLElement) {
         ])
     );
 
+    /**
+     * PETS-RIG stage 11: a course snake up a tree's trunk, by the scene's own climb (`tree-climb.ts`): the placed tree
+     * nearest the grassland site, 2 s still 3 m off, along the ground to its foot and up the bark to 2.5 m at `?climbv=`
+     * m/s (default 0.12, a harness pace: the schedule sets the real one), held there.
+     */
+    const snakeClimbScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
+        COURSE_CAST.map((c, i) => [
+            `snakeclimb_${c.slug}`,
+            () => {
+                const q = new URLSearchParams(location.search);
+                const id = ids[`c${i}`][0];
+                const at = site("grassland", Number(q.get("posx") ?? "0"), Number(q.get("posz") ?? "0"));
+                let trunk: Trunk | null = null;
+                let best = Infinity;
+                for (const p of allAttachPoints()) {
+                    const wind = (p as {wind?: Parameters<typeof placedTrunk>[1]}).wind;
+                    if (!p.asset || !wind) continue;
+                    const d = Math.hypot(p.position.x - at.x, p.position.z - at.z);
+                    if (d >= best) continue;
+                    const t = placedTrunk(p.asset, wind);
+                    if (t && t.r0 > 0.05) {
+                        trunk = t;
+                        best = d;
+                    }
+                }
+                if (!trunk) return {note: "no placed tree found", watch: [id]};
+                const T = trunk;
+                const az = Number(q.get("trunkaz") ?? "0.6");
+                const foot = ground(T.x, T.z);
+                const top = trunkFrame(T, foot + 2.5, az);
+                const from = {x: T.x + Math.sin(az) * 3.2, z: T.z + Math.cos(az) * 3.2, y: 0, nx: 0, ny: 1, nz: 0};
+                from.y = ground(from.x, from.z);
+                const climb = treeClimb(from, {x: top.p.x, y: top.p.y, z: top.p.z, nx: top.n.x, ny: top.n.y, nz: top.n.z}, null, T, ground, true);
+                if (!climb) return {note: "no climb", watch: [id]};
+                const v = Number(q.get("climbv") ?? "0.12");
+                const go = (start: number) => {
+                    debug().setHome(id, from.x, from.z);
+                    pinPose(id, (epoch: number) => {
+                        const k = Math.max(epoch - start - 2, 0);
+                        const u = Math.min((k * v) / climb.total, 1);
+                        const p = treeClimbAt(climb, u, ground);
+                        const moving = epoch - start > 2 && u < 1;
+                        return {x: p.x, y: p.y, z: p.z, yaw: p.yaw, moving, aloft: false, nx: p.nx, ny: p.ny, nz: p.nz, beat: p.onTree ? "climb" : "walk", doing: "wander", forward: {x: p.fx, y: p.fy, z: p.fz}, ...(p.trunkR > 0 && q.get("wrap") !== "0" ? {trunkR: p.trunkR} : {})};
+                    });
+                };
+                go(nowS() + 1e6);
+                track(id, Number(q.get("camd") ?? "2.2"), Number(q.get("polar") ?? "1.35"), Number(q.get("az") ?? `${az}`));
+                return {note: `${c.slug}: up a ${T.r0.toFixed(2)} m trunk (${best.toFixed(0)} m from the site), ${climb.total.toFixed(1)} m at ${v} m/s`, watch: [id], go: () => go(nowS())};
+            }
+        ])
+    );
+
     const SCENES: Record<string, () => {note: string; watch: string[]; go?: () => void}> = {
         ...courseScenes,
         ...snakeScenes,
         ...snakeSwimScenes,
+        ...snakeClimbScenes,
         ...flyScenes,
         ...clipScenes,
         ...postureScenes,
