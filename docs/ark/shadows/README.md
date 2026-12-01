@@ -37,8 +37,10 @@ the rest of the audit can be seen at all.
    code: rig bones, the live gait, a sleeper lying down, the sleep curl, a head turned, a defence move or a shake. Every
    animal's shadow is its model's rest pose. 2b: three draws back faces only into the shadow map, so a one-sheet ear,
    wing, fin or tail casts nothing from one side, and light leaks under feet.
-3. **Shade reads too light.** The sky light and the hemisphere fill are about half the light on open ground at noon: on
-   the elephant still, lit ground 166 and its shade 124 (sRGB), about 1.9:1 in linear light; a clear noon is nearer 4:1.
+3. **Shade reads too light.** The sky light and the hemisphere fill were most of the light on open ground: measured on the
+   same pixels with and without the sun's shadow (one sun-only mask, every render in one task), an animal's shadow was
+   1.3-1.6:1 against the sand beside it and 1.15-1.2:1 on grass, in linear light. A clear day's shade is about 4:1 (two
+   stops). (This audit first said 1.9:1 from two separate pixels, lit 166 and shade 124; that was a mis-measurement.)
    With the sky's light off the same shadow is black and sharp (`m1-elephant-full-vs-sun-only.jpg`), so the map is
    right and the balance is what washes the animals' shadows out.
 4. **No contact hardening.** PCFSoft is a fixed ~1.5-texel blur: 1.4 cm a texel close in, 17 cm at a wide view. The tier's
@@ -47,3 +49,41 @@ the rest of the audit can be seen at all.
 6. **Water receives no shadow:** the sea's and ponds' surface materials have `receiveShadow` off, so a swimmer has none
    and a wader's legs end in nothing; the contact blob is (rightly) dropped where water covers the ground.
 7. The shadow map is drawn on every `render` call (the reflection pass too): two shadow passes a frame (cost, not look).
+
+## Milestone 2: each animal's shadow is its own posed body
+
+The owner, on the first m2 stills: "they still look like fucking ovals". `m2-pairs-low-sun.jpg` and `m2-pairs-noon.jpg`:
+one row per animal, left main as shipped (926192f6: the oval, the sun's box at the origin, the old light), right this
+branch, the same view drawn in the same task, so the same instant. Low sun is 08:00 or 09:00 (29° or 41°) and noon
+12:00 (58°), picked per animal where the ground its own shadow falls on is in the sun (16:00 put most of the fixture's
+animals' shadows in the woods' shade).
+
+What changed (all on the high and medium tiers; the low tier has no shadow map and is as it was):
+
+1. **The posed body casts.** `animalDepthMaterial` (`animal-material.ts`) is the animal shader's own vertex code (rig
+   bones and the live gait, the idle, sleep, the curl, a head turned, a defence move, a shake) in a depth material, set
+   on every animal mesh (`castPosedShadow`, both creation sites in `index.ts`). The idle's distance gate reads the camera's
+   position, which in the shadow pass is the sun's: `arkShadowEye` carries the view's camera instead, so a shadow moves
+   as the body does. Both faces draw into the map (`shadowSide = DoubleSide`): an ear, a wing, a tail or a fin that is
+   one sheet casts from either side. `m2-sheep-shadow-mask.jpg`: red is what the animals' own casting darkens, the trees'
+   casting off, a sun-only render: four legs, the head.
+2. **No oval.** Where the sun's map is drawn, an animal's contact shadow is not drawn at all (`ContactShadows.keepUnder`,
+   12 cm); only what is smaller (a beetle, a frog's foot-sized body, a fly: under a few of the map's texels) keeps one
+   sized to it. The low tier keeps every one.
+3. **Shade is a clear day's.** `CLEAR_SHADE` (`lighting.ts`): under a clear sky with the sun more than 14° up, the sky
+   light and the fill give way and the sun takes some of it up. Same-pixel ratios on the elephant's sand, before → after:
+   08:00 1.56 → 4.15, 12:00 1.36 → 3.75, 16:00 1.34 → 3.90 (linear); lit sand 154-180 sRGB, out of the tone curve's
+   shoulder. Cloud and dusk bring the soft light back. A tree's shade now reads as shade: a sheep under one is no longer as
+   sunlit as one in the open.
+4. **Contact hardening** (high tier only: 2048 map): `shadow-soft.ts` patches three's PCFSoft branch with a blocker
+   search and a penumbra from the sun's disc (0.93 cm a metre between caster and ground, 6 texels at most; 12 texels and
+   haze blurred tree dapple into a wash). Hooves sharp, a giraffe's head softer. The shadow box's last 6% fades out
+   instead of ending in a straight line. Medium keeps three's PCFSoft.
+
+Seen in the stills and not this lane's: the black, flat-cut patches round the elephants on the beach (`elephant` rows,
+before and after alike) are their wallow's wet mud (`behaviour-recipes.ts` "a wallow's is its patch of wet mud"), drawn
+near black and level, so the beach's slope cuts it in straight lines.
+
+Cost (scene render only, GPU-synced ms, twice the pixel density, interleaved after/before; measured with 12-texel
+PCSS, so an upper bound): high +6.2% crowded zoo, +6.4% town street, -0.7% wild plain; medium +1.9%, 0.0%, +1.0%.
+Milestone 4 measures again.

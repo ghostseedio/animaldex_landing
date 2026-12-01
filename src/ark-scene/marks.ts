@@ -56,6 +56,11 @@ export type Shadow = {
     tz?: number;
 };
 
+/** The contact shadows still drawn when the sun's map draws animals' own shadows: those under `keepUnder` (m) long. */
+export function shadowsKept(all: Shadow[], keepUnder: number): Shadow[] {
+    return keepUnder === Infinity ? all : all.filter((shadow) => Math.max(shadow.width, shadow.length) < keepUnder);
+}
+
 export class ContactShadows {
     readonly mesh: InstancedMesh;
     private readonly texture = radialTexture();
@@ -76,6 +81,8 @@ export class ContactShadows {
         this.mesh = new InstancedMesh(geometry, this.material, 1);
         this.mesh.frustumCulled = false;
         this.mesh.renderOrder = 1;
+        // (Development stills: the owner of the mesh, and the frame's whole list before `keepUnder`, for a before/after.)
+        this.mesh.userData.arkShadows = this;
         this.grow(64);
     }
 
@@ -100,7 +107,20 @@ export class ContactShadows {
         }
     }
 
-    set(shadows: Shadow[]) {
+    /**
+     * SHADOWS lane (the owner, 2026-12-01: "they still look like fucking ovals"): where the sun's shadow map is drawn, an
+     * animal's shadow is its own posed body in it (`animalDepthMaterial`), and the oval under it is not drawn at all; only
+     * what is smaller than this (m, its footprint's longer side: a beetle, a frog, a fly, under a few of the map's texels)
+     * keeps one, sized to it. Infinity (no shadow map, the low tier): every animal keeps its contact shadow as before.
+     */
+    keepUnder = Infinity;
+
+    /** The last frame's list as it was handed in (development before/after stills). */
+    last: Shadow[] = [];
+
+    set(all: Shadow[]) {
+        this.last = all;
+        const shadows = shadowsKept(all, this.keepUnder);
         if (shadows.length > this.capacity) this.grow(Math.max(shadows.length, this.capacity * 2));
         shadows.forEach((shadow, i) => {
             const width = shadow.width * shadow.strength;

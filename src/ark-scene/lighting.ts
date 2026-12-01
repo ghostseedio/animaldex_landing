@@ -39,6 +39,7 @@ const HDRI_SUN_BEARING = 0.59;
 import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_RIM, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {daylightAt, type ArkDaylight} from "@/lib/ark-daylight";
 import {equirectSkyLight, generatedSkyLight, type Rgb} from "@/ark-scene/sky-light";
+import {sunSpread} from "@/ark-scene/shadow-soft";
 
 const SKY_SETTINGS = {turbidity: 3.2, rayleigh: 1.8, mieCoefficient: 0.003, mieDirectionalG: 0.82};
 /**
@@ -53,6 +54,17 @@ const HANDOVER = {from: 9, to: 15};
  * light from the dome's picture of it, which the cross-fade needs, is 1.29: measured on four views, within 1/255.)
  */
 const DAY_SKY_GAIN = 1.29;
+/**
+ * SHADOWS lane (2026-12-01): a clear day's shade. The sky's light and the hemisphere fill were most of the light on
+ * open ground: an animal's shadow on sunlit sand was 1.3-1.6:1 against the sand beside it in linear light (the same
+ * pixels with and without the sun's shadow), so every shadow read as a faint smudge and a sheep under a tree looked as
+ * sunlit as one in the open. A clear day's shade is about two stops under the sun (4:1). Under a clear sky with the
+ * sun well up the sky and fill give way and the sun takes some of it up: these give 3.75-4.15:1 at 08:00, 12:00 and
+ * 16:00 with sunlit ground kept out of the tone curve's shoulder (lit sand 154-180 sRGB). Cloud brings the soft light
+ * back (an overcast day has no hard shadows) and the sun's last 14 degrees hand it back too (dawn, dusk). Measured, not
+ * guessed: `docs/ark/shadows/README.md` milestone 2.
+ */
+const CLEAR_SHADE = {sky: 0.88, fill: 0.95, sun: 1.3};
 /** A sky that arrives late (the photographed sky's file, after the first frames) comes in over this long (s). */
 const ARRIVAL_SECONDS = 2.5;
 
@@ -362,14 +374,16 @@ export class ArkLighting {
         this.skyCopy.visible = day.night < 0.995;
 
         this.sun.color.set(day.light.color);
-        this.sun.intensity = day.light.intensity * (1 - 0.35 * ARK_ENV.cloud.value) * (this.underwater ? 0.5 : 1);
+        const shade = this.clearShade(day);
+        const tune = (globalThis as {__arkShade?: typeof CLEAR_SHADE}).__arkShade ?? CLEAR_SHADE;
+        this.sun.intensity = day.light.intensity * (1 - 0.35 * ARK_ENV.cloud.value) * (this.underwater ? 0.5 : 1) * (1 + tune.sun * shade);
         (this.cloudMaterial.uniforms.sunColour.value as Color).set(day.light.color).lerp(new Color("#ffffff"), 0.35);
         (this.cloudMaterial.uniforms.skyTint.value as Color).set(day.zenith).lerp(new Color(day.horizon), 0.5);
         // Moonlight casts softer, lighter shadows than the sun (batch 1: the night stays readable in the shade).
         this.sun.shadow.intensity = 1 - 0.5 * day.night;
         this.fill.color.set(day.fill.sky);
         this.fill.groundColor.set(day.fill.ground);
-        this.fill.intensity = day.fill.intensity * this.lift;
+        this.fill.intensity = day.fill.intensity * this.lift * (1 - tune.fill * shade);
         this.horizon.set(day.fog);
         if (fog) fog.color.copy(this.horizon);
 
@@ -415,20 +429,36 @@ export class ArkLighting {
             }
             this.skyStrength = day.environment * MathUtils.clamp(light / this.builtLight, 0.4, 2.5);
         }
-        this.scene.environmentIntensity = this.skyStrength * this.lift;
+        this.scene.environmentIntensity = this.skyStrength * this.lift * (1 - tune.sky * shade);
+    }
+
+    /** SHADOWS lane: how much of a clear day's shade (`CLEAR_SHADE`) is in now: 1 a clear sky with the sun 14° up or more. */
+    private clearShade(day: ArkDaylight): number {
+        if (this.underwater || day.night > 0.5 || !this.sun.castShadow) return 0;
+        return MathUtils.smoothstep(day.elevation, 2, 14) * (1 - MathUtils.smoothstep(ARK_ENV.cloud.value, 0.15, 0.8));
     }
 
     /** Soft shadows from a map this many texels wide; 0 for none. */
     setShadows(renderer: WebGLRenderer, size: number) {
         renderer.shadowMap.enabled = size > 0;
+        const was = this.sun.castShadow;
         this.sun.castShadow = size > 0;
+        // (SHADOWS lane: a clear day's shade only where the sun casts shadows; the low tier keeps its light as it was.)
+        if (was !== this.sun.castShadow) this.apply(this.current, null);
         if (size > 0 && this.sun.shadow.mapSize.x !== size) {
             this.sun.shadow.mapSize.set(size, size);
             this.sun.shadow.map?.dispose();
             this.sun.shadow.map = null;
         }
-        this.sun.shadow.radius = size >= 2048 ? 3 : 2;
+        // SHADOWS lane (`shadow-soft.ts`): the high tier's map is filtered as the sun's disc softens a shadow with distance
+        // (the penumbra's growth, set with the box in `fitShadow`); the medium tier keeps PCFSoft. (Three's PCFSoft never
+        // read this radius: the 3 and 2 it was set to did nothing.)
+        this.soft = size >= 2048;
+        this.sun.shadow.radius = 1.25;
     }
+
+    /** SHADOWS lane: contact-hardening soft shadows (the high tier). */
+    private soft = false;
 
     /** The shadow's box follows what the camera looks at, wide enough for the view. */
     fitShadow(target: Vector3, viewDistance: number) {
@@ -445,6 +475,7 @@ export class ArkLighting {
         // surface out of its own shadow was 4 cm at every view while a texel of the map is up to 17 cm wide. It scales with
         // the texel now (a texel and a bit), never under the 4 cm it was close in.)
         this.sun.shadow.normalBias = Math.max(0.04, texel * 1.2);
+        if (this.soft) this.sun.shadow.radius = sunSpread(camera.far - camera.near, this.sun.shadow.mapSize.x, half * 2);
         this.sun.position.set(cx, 0, cz).addScaledVector(this.direction, 400);
         if (camera.right !== half) {
             camera.left = -half;

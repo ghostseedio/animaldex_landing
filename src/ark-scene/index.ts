@@ -77,7 +77,7 @@ import {
 } from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import {DEATH_SECONDS, ARRIVAL_SECONDS, BIRTH_SECONDS, EXTINCTION_SECONDS, REVIVE_SECONDS, chaseKind, clearBearing, deathPose, emergePose, encounterBodies, mealEncounter, mealStage, preyFleeStyle, setChasePaces, type ActBody, type ActPose, type MealStage} from "@/ark-scene/acts";
-import {animalMaterial, ARK_CLOCK, droopOf} from "@/ark-scene/animal-material";
+import {animalMaterial, ARK_CLOCK, castPosedShadow, droopOf} from "@/ark-scene/animal-material";
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
 import {headLimits} from "@/ark-scene/head-look";
 import {BURIED_SINK, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
@@ -494,6 +494,8 @@ const TIER_SETTINGS: Record<QualityTier, {shadows: number; grass: number; pixelR
     low: {shadows: 0, grass: 0, pixelRatio: 1, fill: 0.3}
 };
 const MAX_GRASS = TIER_SETTINGS.high.grass;
+/** SHADOWS lane: an animal this long or more (m, its footprint) is grounded by its own shadow in the sun's map, no oval (`marks.ts` keepUnder). */
+const SUN_SHADOW_FROM = 0.12;
 /** The low tier's pixel ratio at most, on a touch device whose frames have room for it (`runtime/pace.ts` rule 4). */
 const LOW_SHARP_RATIO = 1.5;
 /** Runtime (live budget): behaviour's resting-at-home test, looked up by name until it is in the release. */
@@ -1568,6 +1570,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         island?.setShadows(settings.shadows > 0);
         island?.setTier(tier);
         shadows.setStrength(look.contactStrength(settings.shadows > 0));
+        shadows.keepUnder = settings.shadows > 0 ? SUN_SHADOW_FROM : Infinity; // SHADOWS lane: no oval where the sun casts the body
         look.setTier(tier, liteOn());
         vegetation?.setGrassCount(settings.grass);
         vegetation?.setFill(settings.fill);
@@ -3962,6 +3965,7 @@ const fastestOf = (slug: string): number => {
         attachVary(source.geometry, capacity);
         mesh.frustumCulled = false;
         mesh.castShadow = TIER_SETTINGS[tier].shadows > 0;
+        castPosedShadow(mesh); // SHADOWS lane: its shadow from its body as posed
         mesh.receiveShadow = true;
         mesh.count = 0;
         scene.add(mesh);
@@ -6975,6 +6979,7 @@ const fastestOf = (slug: string): number => {
         attachVary(rig.geometry, capacity);
         mesh.frustumCulled = false;
         mesh.castShadow = TIER_SETTINGS[tier].shadows > 0;
+        castPosedShadow(mesh); // SHADOWS lane: its shadow from its body as posed
         mesh.receiveShadow = true;
         mesh.count = 0;
         scene.add(mesh);
@@ -13612,6 +13617,7 @@ const fastestOf = (slug: string): number => {
             if (pin && "islandMs" in pin) look.pinIsland(pin.islandMs ?? null);
             shadows.setContact(on);
             shadows.setStrength(look.contactStrength(TIER_SETTINGS[tier].shadows > 0));
+            shadows.keepUnder = TIER_SETTINGS[tier].shadows > 0 ? SUN_SHADOW_FROM : Infinity;
         },
         play,
         // V2 replay: every act of the live layers let go (their animals their own again, the stand-ins dropped, whoever a
