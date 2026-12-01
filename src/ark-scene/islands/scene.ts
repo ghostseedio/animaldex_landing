@@ -165,6 +165,11 @@ export type ArkIslandScene = {
     /** Lane TB: held at its place (in a cage, a vivarium, a tank, a zoo house): never walks off it. */
     held: (id: string) => boolean;
     /**
+     * PRACTICE-PEN: where a held animal is kept as drawn (its tank's water, its cage's or vivarium's floor, its room's cell, its
+     * zoo house's floor: `town/kept-place.ts`), world frame, for practice's terrain; null for one not held.
+     */
+    keptPlace?: (id: string) => import("@/ark-scene/islands/town/kept-place").KeptPlace | null;
+    /**
      * ARK-JUNGLE: a primate house resident out on the hall's climbing frames now (`islands/town/zoo-swing.ts`): its frame
      * (world), or null while it is on its spot (`spot`: where it is held, world).
      */
@@ -271,6 +276,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     const {setIslandWater} = await import("@/ark-scene/water-level");
     const {homeSites, tankPose, tankBody} = await import("@/ark-scene/islands/town/tanks");
     const {clearOfHallRocks} = await import("@/ark-scene/islands/town/hall-rocks"); // p3 (solid)
+    const {keptPlaceOf} = await import("@/ark-scene/islands/town/kept-place"); // PRACTICE-PEN
     const {buildPetHomes} = await import("@/ark-scene/islands/town/render/pet-homes");
     const {roomPose, towerApartments} = await import("@/ark-scene/islands/town/home-rooms"); // p5 (homes)
     const {townHouseholds} = await import("@/ark-scene/islands/town/areas");
@@ -846,6 +852,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             const pose = tankPose(info.tank, animal, length, length * 0.3, modelBase(animal.model_slug)?.plan ?? null, 0);
             return {x: pose.x + origin.x, z: pose.z + origin.z, yaw: pose.yaw};
         },
+        keptPlace: (id) => keptPlaceOf(towned.get(id), origin),
         held: (id) => {
             const info = towned.get(id);
             return Boolean(info && (info.tank || info.display || info.where === "indoor" || info.where === "window"));

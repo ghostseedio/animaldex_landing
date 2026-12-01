@@ -13820,7 +13820,7 @@ const walkOf = (slug: string): number => {
                 // (The cars there now: solid to it as the buildings are, the owner 2026-12-01.)
                 const cars = isl.carColliders;
                 // (Its zoo's open set: practice's pens are the core's for it, `islands.ts` islandSource.)
-                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, open: isl.zooOpen?.() ?? [], movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null};
+                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, open: isl.zooOpen?.() ?? [], movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null, kept: isl.keptPlace?.(entry.animal.id) ?? null};
             }
             return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
         },

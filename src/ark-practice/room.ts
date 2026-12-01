@@ -18,7 +18,7 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
-import {CELL, penKind, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, withPen, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {boundFacts, homePen} from "@/ark-practice/home-pen";
 import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
@@ -30,6 +30,8 @@ import {clingAt, clingFrame, clingStart, clingStep, clingTarget, type Cling} fro
 import {canopyAt, canopyFrame, canopyStep, CANOPY_REACH_M, type CanopyHold, type CanopyPoint} from "@/ark-practice/canopy-walk";
 import {airStep, boardJump, hop, jumpOff, rideFrame, rideStep, tiltOnHost, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
 import {hopFlight, hops} from "@/ark-scene/riders";
+import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
+import {WATER_KIND} from "@/ark-control/terrain";
 
 /**
  * Clings to a sheer face (a house's wall, a rock's side): its data's clinging surface (`behaviour-profile.ts` surface
@@ -58,11 +60,23 @@ export function practiceRefusal(slug: string): "sessile" | null {
  * The mode it starts in where it stands (the core's `waterModeFor`: on the ground, wading, paddling at the surface,
  * swimming under it), and its height; null when it can't be there (a fish not over water).
  */
-export function practiceStart(a: Abilities, cell: TerrainCell | null, ground: number): {mode: MoverState["mode"]; y: number} | null {
+export function practiceStart(a: Abilities, cell: TerrainCell | null, ground: number, drawnY?: number): {mode: MoverState["mode"]; y: number} | null {
     if (!cell) return a.land ? {mode: "ground", y: ground} : null;
-    const mode = waterModeFor(a, cell);
+    let mode = waterModeFor(a, cell);
     if (!mode) return null;
-    if (mode === "swim") return {mode, y: surfaceY(cell) - Math.min(cell.depth * 0.4, Math.max(0.3 * a.D, 0.3))};
+    // PRACTICE-PEN: a swimmer that breathes air but has no paddle (a sea turtle, a dugong: its paddle pace 0) starts
+    // swimming: at the surface it could not move at all (the owner's sweep, the aquarium's ocean tank).
+    const level = surfaceY(cell);
+    if (mode === "paddle" && a.canSwim && a.paddle <= 0 && cell.depth > 0.3) mode = "swim";
+    if (mode === "swim") {
+        // (At its drawn depth (a kept tank's: `drawnY`), held to the band the mover swims in: over its bed by 0.1 m (or its
+        // deepest dive), under its top. A koi drawn 4 cm over its pond's bed was lifted to that band in its first step,
+        // faster than a swimmer may rise, and refused there for good: lane PC-EDGES's climb rate.)
+        const top = a.gills ? level - Math.min(0.3 * a.D, cell.depth * 0.5) : level;
+        const bed = a.diveDepth !== null ? Math.max(ground + 0.1, level - a.diveDepth) : ground + 0.1;
+        if (drawnY !== undefined && bed <= top) return {mode, y: Math.min(Math.max(drawnY, bed), top)};
+        return {mode, y: level - Math.min(cell.depth * 0.4, Math.max(0.3 * a.D, 0.3))};
+    }
     return {mode, y: restingY(a, mode, cell, ground, surfaceY(cell))};
 }
 
@@ -155,6 +169,12 @@ export type PracticeOptions = {
      * its floor, its balustrade and posts walls.
      */
     walkTop?: ((x: number, z: number) => number | null) | null;
+    /**
+     * PRACTICE-PEN: where the town keeps it as drawn (its tank's water, its cage's or vivarium's floor, its room's cell, its
+     * zoo house's floor: `town/kept-place.ts`), or null. It is in there, on that floor or in that water, and the glass or
+     * the walls hold it in (the owner's sweep, 2026-12-01: 70 tank fish "out of the water", indoor pets that could not move).
+     */
+    kept?: KeptPlace | null;
     /** Its host (a rider's: a flea's cat, `ride.ts`), as the scene has it now; null: none. */
     rideHost?: RideHost | null;
     /** Steered while on its host: its spot there (it starts on it). */
@@ -209,25 +229,97 @@ function walkwayTerrain(base: Terrain, top: (x: number, z: number) => number | n
     });
 }
 
-/** The solid things whose cells the core blocks whole (a building's, a rock's: `CELL.ROOF`). */
-const DRAWN_SOLID: ReadonlySet<ColliderKind> = new Set<ColliderKind>(["building", "rock", "cliff"]);
 
 /**
  * Lane CLIMB (the owner, 2026-12-01: "when i try to steer the gecko it doesn't get near to house walls"). The core's
  * cells are a metre: every cell a building or a rock touches is blocked whole, so a steered animal stopped up to a metre
  * short of the wall as drawn (0.45 m at the flats the owner tried). Where the world's colliders are known (the binturong
  * fix, `solid` below, keeps the body out of them exactly), such a cell blocks only inside them.
+ * PRACTICE-PEN: and so for every blocked cell, not only a building's or a rock's. The town's walk raster draws a zoo fence
+ * or an aviary's net 2.5 m thick (`town/sampler.ts`: its 2 m walk cells have no way through), which filled a small
+ * aviary (the owls'), the penguins' beach by its fence and the small cats' plot where their animals are drawn: they
+ * could not take a step. Every thing on that raster is a collider as drawn (the buildings and their parts, the farm
+ * props, the trunks, the fences and nets, the garden rooms and ponds): inside one, still blocked; the body is kept out of
+ * each by `solid` (its capsule), so nothing is passed through.
  */
-function drawnSolidTerrain(base: Terrain, set: ColliderSet): Terrain {
+export function drawnSolidTerrain(base: Terrain, set: ColliderSet): Terrain {
     const both = CELL.BLOCKED | CELL.ROOF;
     return Object.assign(Object.create(base) as Terrain, {
         cell(x: number, z: number): TerrainCell | null {
             const cell = base.cell(x, z);
-            if (!cell || (cell.flags & both) !== both || cell.water > 0) return cell;
-            for (const c of set.near(x, z, 0.01)) if (DRAWN_SOLID.has(c.kind) && !c.soft && colliderDistance(c, x, z) < 0) return cell;
+            if (!cell || !(cell.flags & CELL.BLOCKED) || cell.water > 0) return cell;
+            for (const c of set.near(x, z, 0.01)) if (!c.soft && colliderDistance(c, x, z) < 0) return cell;
             return {...cell, flags: (cell.flags & ~both) | CELL.WALK};
         }
     });
+}
+
+/** A terrain that knows its pens at a point (the town's: `terrain.ts` CentredTerrain). */
+type PenTerrain = Terrain & {penAt(x: number, z: number): number; penInfo(pen: number): PenInfo | null; centre: {x: number; z: number}};
+
+/**
+ * PRACTICE-PEN round 2 (the pond heron out of its dome, the owner's state: drawn up at 8.3 m, steered on): its pen at the
+ * point itself, its polygon's, not its metre cell's middle. A cell on a dome's edge whose middle is inside reached 0.7 m
+ * past the dome's outline, over its drum's net and under nothing drawn, and the heron flew out there. With the point's pen
+ * (and its dome's ceiling there), the edge is the outline.
+ */
+export function exactPens(base: Terrain): Terrain {
+    const t = base as Partial<PenTerrain>;
+    if (typeof t.penAt !== "function" || typeof t.penInfo !== "function" || !t.centre) return base;
+    const {centre} = t;
+    return Object.assign(Object.create(base) as Terrain, {
+        cell(x: number, z: number): TerrainCell | null {
+            const cell = base.cell(x, z);
+            if (!cell) return cell;
+            const pen = t.penAt!(x, z);
+            if (pen === cell.pen) return cell;
+            const {penTop: _top, penRoofed: _roofed, penCeiling: _ceiling, ...bare} = cell;
+            void _top, _roofed, _ceiling;
+            return pen ? withPen({...bare, pen}, t.penInfo!(pen) ?? undefined, x - centre.x, z - centre.z) : {...bare, pen};
+        }
+    });
+}
+
+/** How far in from its place's glass or walls a body keeps (m): its radius, never more than leaves it a little room. */
+export function keptMargin(k: KeptPlace, radius: number): number {
+    const room = k.round !== null ? k.round : Math.min(k.box.w, k.box.d) / 2;
+    return Math.max(0, Math.min(radius, room - 0.03));
+}
+
+/**
+ * PRACTICE-PEN: its kept place as drawn (`town/kept-place.ts`). Inside (its body's `margin` in from the glass or the walls):
+ * the place's floor, and in a tank or a pond its water up to the surface (its kind's; to a crawler on a tank's bed, a sea
+ * star, the bed is its floor: `own.wet`), all of it its own pen (`own.pen`: a hall tank stands over plot cells of no pen);
+ * outside, a wall: blocked, dry, and too high to fly over. Nothing here passes through anything: the place's own walls
+ * are the edge.
+ */
+export function keptTerrain(base: Terrain, k: KeptPlace, margin: number, own: {pen: number | null; wet: boolean} = {pen: null, wet: true}): Terrain {
+    const inside = (x: number, z: number) => keptInside(k, x, z) >= margin;
+    const depth = k.water && own.wet ? Math.max(k.top - k.floor, 0) : 0;
+    const water = k.water === "salt" ? WATER_KIND.SALT : k.water === "fresh" ? WATER_KIND.FRESH : WATER_KIND.NONE;
+    return Object.assign(Object.create(base) as Terrain, {
+        height(x: number, z: number): number {
+            return inside(x, z) ? k.floor : base.height(x, z);
+        },
+        cell(x: number, z: number): TerrainCell | null {
+            const cell = base.cell(x, z);
+            if (!cell) return cell;
+            if (!inside(x, z)) return {...cell, depth: 0, water: WATER_KIND.NONE, surface: cell.height, floor: k.top + 1000, flags: (cell.flags | CELL.BLOCKED) & ~(CELL.WALK | CELL.WATER | CELL.CLIMB), climbTop: 0};
+            const wet = depth > 0;
+            return {...cell, height: k.floor, surface: wet ? k.top : k.floor, depth, water: wet ? water : WATER_KIND.NONE, pen: own.pen ?? cell.pen, slope: 0, floor: k.floor, flags: (cell.flags & ~(CELL.BLOCKED | CELL.ROOF | CELL.CLIMB | (wet ? CELL.WALK : CELL.WATER))) | (wet ? CELL.WATER : CELL.WALK), climbTop: 0};
+        }
+    });
+}
+
+/** Where it starts in its place: where it is drawn, or (drawn at the glass) the nearest point its body's margin in. */
+export function keptStart(k: KeptPlace, x: number, z: number, margin: number): {x: number; z: number} {
+    if (keptInside(k, x, z) >= margin) return {x, z};
+    for (let t = 0.9; t > 0; t -= 0.1) {
+        const px = k.box.x + (x - k.box.x) * t;
+        const pz = k.box.z + (z - k.box.z) * t;
+        if (keptInside(k, px, pz) >= margin) return {x: px, z: pz};
+    }
+    return {x: k.box.x, z: k.box.z};
 }
 
 /** The building a point stands inside (its footprint, well in from its walls), or null: an animal kept indoors. */
@@ -269,6 +361,8 @@ function standingOn(set: ColliderSet, x: number, z: number, y: number): Collider
     }
     return best;
 }
+/** The solid things a hop never lands across (a building's walls, a rock's, a cliff's: `clampHop`). */
+const DRAWN_SOLID: ReadonlySet<ColliderKind> = new Set<ColliderKind>(["building", "rock", "cliff"]);
 const STAND_ON: ReadonlySet<ColliderKind> = new Set<ColliderKind>(["rock", "log", "building", "hay", "cliff", "trunk"]);
 
 /** On its top: over its footprint the ground is its top (flat at `top`), walkable; off it, the ground below. */
@@ -299,6 +393,8 @@ export class PracticeRoom {
     /** Up in a tree on its leaves, branches and bark (`canopy-walk.ts`), or null. */
     private canopy: CanopyHold | null = null;
     private readonly clinger: boolean;
+    /** PRACTICE-PEN: the place it is kept in as drawn (a tank, a cage, a room, a zoo house), or null. */
+    private readonly kept: KeptPlace | null;
     /** The solid thing it started on top of (`standingOn`), and the colliders without it, for while it is still up there. */
     private readonly top: {under: Collider; without: ColliderSet} | null = null;
     /** Falling off an edge: its speed down (m/s), 0 on the ground. */
@@ -321,15 +417,32 @@ export class PracticeRoom {
 
     constructor(private readonly o: PracticeOptions) {
         this.a = abilitiesOf(o.animal.slug);
+        // (PRACTICE-PEN round 2: its pen at the point, not its cell's middle: `exactPens`.)
+        if (!penBefore()) {
+            o = {...o, terrain: exactPens(o.terrain)};
+            (this as unknown as {o: PracticeOptions}).o = o;
+        }
+        // PRACTICE-PEN: kept in a tank, a cage, a vivarium, a room or a zoo house as the town draws it: that place's floor or
+        // water, its glass or walls the edge (`keptTerrain`). What holds the place (its room's, its pond's, its building's
+        // footprint) is not a wall it is inside; what stands in it (a hall tank's rockwork) still is.
+        const kept = !o.rideOn ? o.kept ?? null : null;
+        this.kept = kept;
+        const keptR = kept ? keptMargin(kept, Math.max(0.02, Math.min(bodyRadius(o.animal.slug, this.a.D), 1.5))) : 0;
+        if (kept) {
+            const inner = keptStart(kept, o.start.x, o.start.z, keptR);
+            const holds = (c: Collider) => colliderDistance(c, kept.box.x, kept.box.z) < 0 || colliderDistance(c, inner.x, inner.z) < 0;
+            o = {...o, start: {...o.start, ...inner}, ...(o.colliders ? {colliders: new ColliderSet(o.colliders.list.filter((c) => !holds(c)) as Collider[], `${o.colliders.version}:kept:${kept.id}`, [...o.colliders.gates])} : {})};
+            (this as unknown as {o: PracticeOptions}).o = o;
+        }
         // Indoors (a building's footprint is solid to the world): its house is its floor, not a wall it is stuck in.
         // (The owner, 2026-12-01: a crested gecko could not move in its terrarium, nor a green tree frog.)
-        const container = !o.rideOn && o.colliders ? indoorContainer(o.colliders, o.start.x, o.start.z, o.start.y) : null;
+        const container = !kept && !o.rideOn && o.colliders ? indoorContainer(o.colliders, o.start.x, o.start.z, o.start.y) : null;
         if (container && o.colliders) {
             o = {...o, colliders: new ColliderSet(o.colliders.list.filter((c) => c !== container) as Collider[], `${o.colliders.version}:in:${container.id}`, [...o.colliders.gates])};
             (this as unknown as {o: PracticeOptions}).o = o;
         }
         // ZOO-FIX: a walkway's deck is its floor (`walkwayTerrain`), not a wall in its way.
-        if (o.walkTop && o.colliders && o.colliders.list.some(isWalkwayDeck)) {
+        if (!kept && o.walkTop && o.colliders && o.colliders.list.some(isWalkwayDeck)) {
             o = {...o, colliders: new ColliderSet(o.colliders.list.filter((c) => !isWalkwayDeck(c)) as Collider[], `${o.colliders.version}:walkway`, [...o.colliders.gates])};
             (this as unknown as {o: PracticeOptions}).o = o;
         }
@@ -339,30 +452,32 @@ export class PracticeRoom {
         if (o.rideHost && o.rideOn && !climbOff()) this.ride = {on: "host", s: o.rideOn.s, phi: o.rideOn.phi, ang: 0};
         this.facts = {id: o.animal.id, slug: o.animal.slug, zone: o.animal.zone, area: o.animal.area, enclosure: null, pen: null};
         this.home = {zone: o.animal.zone, area: o.animal.area};
-        // (ZOO-FIX: on a walkway's deck, the deck is its ground from the start.)
-        const startTerrain = o.walkTop ? walkwayTerrain(o.terrain, o.walkTop) : o.terrain;
-        const ground = startTerrain.height(o.start.x, o.start.z);
-        const cell = startTerrain.cell(o.start.x, o.start.z);
         // The pen it is drawn inside is its own (`home-pen.ts`): its polygon at the drawn point, else the nearest pen cell
         // a few metres round, else its stored enclosure's. Only another pen's cells are refused (the owner, 2026-12-01:
         // a horse in its paddock was in "another pen" wherever it stepped).
         // (Development: `__arkPracticePenBefore` binds nothing, as before, for the before/after sweep.)
         const home = penBefore() ? {pen: null, how: "none" as const} : homePen(o.terrain, o.animal, o.start.x, o.start.z);
         if (!penBefore()) this.facts = boundFacts(this.facts, o.terrain, home, o.animal.enclosure);
+        // (ZOO-FIX: on a walkway's deck, the deck is its ground from the start. PRACTICE-PEN: in its kept place, that place's
+        // floor or water, all of it its own pen; a tank's water is water to a swimmer, its bed the floor to a crawler.)
+        const startTerrain = kept ? keptTerrain(o.terrain, kept, keptR, {pen: this.facts.pen ?? null, wet: Boolean(kept.water) && (this.a.canSwim || this.a.paddles)}) : o.walkTop ? walkwayTerrain(o.terrain, o.walkTop) : o.terrain;
+        const ground = startTerrain.height(o.start.x, o.start.z);
+        const cell = startTerrain.cell(o.start.x, o.start.z);
         (o.log ?? (() => undefined))(`[ark practice] its pen ${home.pen ?? "none"} (${home.how}${home.pen ? `, ${penKind(home.pen)}` : ""}; the cell under it ${cell?.pen ?? "-"}); area ${this.facts.area ?? "-"}, enclosure ${this.facts.enclosure ?? "-"}`);
+        if (kept) (o.log ?? (() => undefined))(`[ark practice] kept in its ${kept.form} ${kept.id} (floor ${kept.floor.toFixed(2)}, top ${kept.top.toFixed(2)}${kept.water ? `, ${kept.water} water` : ""}; drawn at y ${o.start.y?.toFixed(2) ?? "-"})`);
         const drawnY = o.start.y;
         const over = cell ? Math.max(ground, surfaceY(cell)) : ground;
-        const aloft = this.a.canFly && drawnY !== undefined && drawnY - over > START_ALOFT_M;
+        const aloft = this.a.canFly && drawnY !== undefined && drawnY - over > START_ALOFT_M && (!kept || (!kept.water && drawnY < kept.top - 0.1));
         // (Lane CLIMB: a clinger drawn on a house's wall or its roof starts on it, holding on: `cling.ts`.)
         const r = Math.max(0.02, Math.min(bodyRadius(o.animal.slug, this.a.D), 1.5));
-        this.cling = !container && this.clinger && !this.ride && o.colliders && drawnY !== undefined && !aloft ? clingAt({colliders: o.colliders, ground: (x, z) => o.terrain.height(x, z), topAt: o.climbTop ?? null}, o.start.x, drawnY, o.start.z, r, o.start.yaw) : null;
+        this.cling = !kept && !container && this.clinger && !this.ride && o.colliders && drawnY !== undefined && !aloft ? clingAt({colliders: o.colliders, ground: (x, z) => o.terrain.height(x, z), topAt: o.climbTop ?? null}, o.start.x, drawnY, o.start.z, r, o.start.yaw) : null;
         // (Up in a tree, on one of its leaves, branches or its bark: it walks them, the owner 2026-12-01: "the bugs on leaves are still uncontrollable".)
-        const canopyHold = !container && !this.cling && !aloft && !this.ride && this.a.canClimb && o.canopy && drawnY !== undefined && drawnY - over > 0.15 ? canopyAt(o.canopy(o.start.x, o.start.z, CANOPY_REACH_M + 1), o.start.x, drawnY, o.start.z, o.start.yaw) : null;
+        const canopyHold = !kept && !container && !this.cling && !aloft && !this.ride && this.a.canClimb && o.canopy && drawnY !== undefined && drawnY - over > 0.15 ? canopyAt(o.canopy(o.start.x, o.start.z, CANOPY_REACH_M + 1), o.start.x, drawnY, o.start.z, o.start.yaw) : null;
         this.canopy = canopyHold;
         // (On a leaf, a stem or a wall: holding on where it is, not dropped to the ground under it.)
-        const under = !canopyHold && !container && !this.cling && !aloft && !this.ride && o.colliders && drawnY !== undefined && drawnY - ground > 0.15 ? standingOn(o.colliders, o.start.x, o.start.z, drawnY) : null;
+        const under = !kept && !canopyHold && !container && !this.cling && !aloft && !this.ride && o.colliders && drawnY !== undefined && drawnY - ground > 0.15 ? standingOn(o.colliders, o.start.x, o.start.z, drawnY) : null;
         if (under && o.colliders) this.top = {under, without: new ColliderSet(o.colliders.list.filter((c) => c !== under) as Collider[], `${o.colliders.version}:on:${under.id}`, [...o.colliders.gates])};
-        const perched = !canopyHold && !under && !container && !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
+        const perched = !kept && !canopyHold && !under && !container && !this.cling && !aloft && this.a.canClimb && drawnY !== undefined && drawnY - over > Math.max(0.03, this.a.D * 0.3);
         // Indoors it walks the floor it is drawn on (a room's, a shelf's or a terrarium's): within its house's walls, and
         // drawn above the room's floor (a tank on a table), within a tank's reach of where it is.
         const floorY = drawnY ?? ground;
@@ -371,8 +486,8 @@ export class PracticeRoom {
         const solidWalk = o.colliders ? drawnSolidTerrain(baseTerrain, o.colliders) : baseTerrain;
         const watered = o.waterSurface ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
         const walk = o.walkTop && !container ? walkwayTerrain(watered, o.walkTop) : watered;
-        this.terrain = perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : under && drawnY !== undefined ? topTerrain(walk, under, drawnY) : walk;
-        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling || canopyHold) && drawnY !== undefined ? {mode: "climb" as const, y: canopyHold ? canopyHold.y : drawnY} : under && drawnY !== undefined ? {mode: "ground" as const, y: drawnY} : container ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), floorY) : practiceStart(this.a, cell, ground);
+        this.terrain = kept ? startTerrain : perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : under && drawnY !== undefined ? topTerrain(walk, under, drawnY) : walk;
+        const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling || canopyHold) && drawnY !== undefined ? {mode: "climb" as const, y: canopyHold ? canopyHold.y : drawnY} : under && drawnY !== undefined ? {mode: "ground" as const, y: drawnY} : kept ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), kept.floor, drawnY) : container ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), floorY) : practiceStart(this.a, cell, ground);
         if (!at) throw new Error("practice: not where this kind can be (a fish out of the water)");
         this.mover = startMover({x: o.start.x, y: at.y, z: o.start.z, yaw: o.start.yaw, mode: at.mode}, this.ctx());
         this.motion = newMotion(this.mover, o.now);
@@ -413,7 +528,8 @@ export class PracticeRoom {
             const frame = this.rideFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour, look ?? null);
             if (frame) return frame;
         }
-        if (this.cling || (!behaviour && this.startCling(input))) {
+        // (Kept in its place, the walls it could take hold of are outside it (a zoo house's fence): it keeps to its floor.)
+        if (this.cling || (!behaviour && !this.kept && this.startCling(input))) {
             const frame = this.clingFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
             if (frame) return frame;
         }
@@ -444,6 +560,8 @@ export class PracticeRoom {
                 next = {...next, x: back.x, y: back.y, z: back.z, yaw: back.yaw, mode: back.mode, speed: 0};
             }
         }
+        // (Kept in a cage, a vivarium or a room: never up through its lid or its ceiling.)
+        if (this.kept && !this.kept.water && next.y > this.kept.top - 0.05) next = {...next, y: this.kept.top - 0.05};
         this.mover = next;
         const cell = this.terrain.cell(next.x, next.z);
         const suit = suitability(this.a, this.home, cell);
