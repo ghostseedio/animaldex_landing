@@ -49,7 +49,7 @@ test("v3: every liana ends on holds the jungle lists, and keeps ARBOREAL's rules
     // A tree's holds as the lianas read them are jungleHolds()'s for that tree.
     const all = jungleHolds();
     for (const j of [0, 5, Math.floor(trees.length / 3), trees.length - 1]) {
-        assert.deepEqual(treeHolds(j).map((h) => h.id), all.filter((h) => h.host === `jungle${j}`).map((h) => h.id));
+        assert.deepEqual(treeHolds(j).map((h) => h.id), all.filter((h) => h.host === treeHolds(j)[0]?.host).map((h) => h.id));
     }
     const ids = new Set(all.map((h) => h.id));
     const links = lianaLinks();

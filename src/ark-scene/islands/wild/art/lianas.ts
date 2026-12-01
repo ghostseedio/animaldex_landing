@@ -21,6 +21,7 @@ import {treeAttachPoints} from "@/ark-scene/tree-assets";
 import type {DecorItem} from "@/ark-scene/decor";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 import {BAND_RECIPES} from "@/ark-scene/islands/wild/art/jungle-recipe";
+import {hostName, hostNames} from "@/ark-scene/host-ids";
 
 type Asset = {height: number; trunk_radius?: number};
 const ASSETS = (manifest as unknown as {assets: Record<string, Asset>}).assets;
@@ -55,9 +56,10 @@ let curtains: Array<{x: number; y: number; z: number; length: number; girth: num
 
 /** Every jungle tree's trunk (its radius by the manifest, scaled) and how high it stands, by 8 m cell. */
 function trunkGrid(): {near: (x: number, z: number) => Trunk[]; all: Trunk[]} {
+    const hosts = hostNames("jungle", jungleTrees());
     const all: Trunk[] = jungleTrees().map((t, j) => {
         const a = ASSETS[t.asset ?? ""] ?? {height: 20};
-        return {x: t.x, z: t.z, r: (a.trunk_radius ?? 0.4) * t.scale, top: t.y + a.height * t.scale, host: `jungle${j}`};
+        return {x: t.x, z: t.z, r: (a.trunk_radius ?? 0.4) * t.scale, top: t.y + a.height * t.scale, host: hosts[j]};
     });
     const cells = new Map<string, Trunk[]>();
     for (const t of all) {
@@ -82,7 +84,7 @@ function trunkGrid(): {near: (x: number, z: number) => Trunk[]; all: Trunk[]} {
 const HOLD_CAP: Partial<Record<string, number>> = {limb: 10, canopy_hang: 6, branch: 8};
 export function treeHolds(j: number): JungleHold[] {
     const item = jungleTrees()[j];
-    const host = `jungle${j}`;
+    const host = hostName("jungle", jungleTrees(), j);
     const kept: Record<string, number> = {};
     const out: JungleHold[] = [];
     for (const point of treeAttachPoints(item as DecorItem)) {
@@ -131,7 +133,7 @@ export function lianaLinks(): LianaLink[] {
     const index = new Map(grid.all.map((t, j) => [t.host, j]));
     for (let i = 0; i < trees.length && out.length < budget; i++) {
         // (About two trees in five carry a liana; each tree ends at most three.)
-        if (unit(trees[i].x, trees[i].z, 1) > 0.42 || (ends.get(`jungle${i}`) ?? 0) >= 3) continue;
+        if (unit(trees[i].x, trees[i].z, 1) > 0.42 || (ends.get(grid.all[i].host) ?? 0) >= 3) continue;
         const a = holds(i);
         if (!a.length) continue;
         // Its neighbours, nearest first, past i in the list (each pair tried once).
@@ -165,7 +167,7 @@ export function lianaLinks(): LianaLink[] {
             out.push({id: `liana:${best.p.host}:${best.q.host}`, from: end(best.p), to: end(best.q), fromId: best.p.id, toId: best.q.id, span: best.span, sag, girth: 0.07 + 0.05 * unit(n.j, i, 3), points});
             ends.set(best.p.host, (ends.get(best.p.host) ?? 0) + 1);
             ends.set(best.q.host, (ends.get(best.q.host) ?? 0) + 1);
-            if (out.length >= budget || (ends.get(`jungle${i}`) ?? 0) >= 2) break;
+            if (out.length >= budget || (ends.get(grid.all[i].host) ?? 0) >= 2) break;
         }
     }
     return (cached = out);
