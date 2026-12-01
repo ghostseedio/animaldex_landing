@@ -16,7 +16,7 @@ import {canopyTree, COTTAGE, DECOR_SINK, FLOWER_SHAPE, GARDEN_POND, LAMP, LEAF_L
 import {porchLight, surfacePoint, type MicroPlace} from "@/ark-scene/micro";
 import {trunkOf} from "@/ark-scene/vegetation";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
-import {arkWorld, coastRadius, hashString, LAKE, noise, onArkWorld, RIVER, riverDistance, sampleGround, seeded, TERRAIN_HALF, ZONE_SITES, zoneAt, type GroundSample} from "@/ark-scene/world";
+import {arkWildWorld, coastRadius, hashString, LAKE, noise, onArkWorld, RIVER, riverDistance, sampleGround, seeded, TERRAIN_HALF, ZONE_SITES, zoneAt, type GroundSample} from "@/ark-scene/world";
 import {wildMapSampler} from "@/ark-scene/islands/wild/map-sampler";
 import type {ArkMapSampler, AttachPoint, AttachTag, GroundSurface, MapAnchor} from "@/ark-scene/map/sampler";
 import {navGrid} from "@/ark-scene/behaviour-nav";
@@ -393,7 +393,7 @@ onArkWorld(() => {
 
 /** The stub sampler over today's world (one per page); on the v2 world (Part C, P4), the bigger wild island's own. */
 export function worldSampler(): ArkMapSampler {
-    if (arkWorld() === "v2") return wildMapSampler();
+    if (arkWildWorld()) return wildMapSampler();
     shared ??= new WorldSampler();
     return shared;
 }

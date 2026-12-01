@@ -639,7 +639,7 @@ test("attach: the ground is snow where the terrain shader draws snow, and only t
     for (const line of [
         "const snow = polar * smoothstep(0.3, 1, sample.land);",
         // (Per world since P1: 27 m on today's island, the bigger wild island's own on v2; snow.ts follows the same switch.)
-        'const snowLine = arkWorld() === "v2" ? WILD_SNOW_LINE : 27;',
+        'const snowLine = arkWildWorld() ? WILD_SNOW_LINE : 27;',
         "float snowLine = ${snowLine.toFixed(1)} - 12.0 * envSnow;",
         "float snowAt = world.y + 5.0 * (arkFbm(p * 0.05) - 0.5) + 1.2 * (arkNoise(p * 0.6) - 0.5);",
         "float alpine = smoothstep(snowLine - 4.0, snowLine + 2.5, snowAt);",

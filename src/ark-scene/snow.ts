@@ -16,7 +16,7 @@
  * `src/lib/ark-attach.test.ts` holds this to terrain.ts's lines: change one, change the other.
  */
 
-import {arkWorld} from "@/ark-scene/world";
+import {arkWildWorld} from "@/ark-scene/world";
 
 /** The snow line (m) at no snow cover, and how far full cover brings it down. */
 export const SNOW_LINE = {base: 27, fall: 12};
@@ -50,7 +50,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** The snow line (m) at this snow cover (0–1). */
 export function snowLine(cover: number): number {
-    return (arkWorld() === "v2" ? SNOW_LINE_V2 : SNOW_LINE.base) - SNOW_LINE.fall * cover;
+    return (arkWildWorld() ? SNOW_LINE_V2 : SNOW_LINE.base) - SNOW_LINE.fall * cover;
 }
 
 /** The drawn cover at a height and slope (1 − the ground normal's y), the noise taken at its mean (0) or worst (1). */

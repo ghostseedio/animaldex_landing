@@ -37,7 +37,7 @@ import {
 } from "three";
 import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME, ARK_WIND, CLOUD_GLSL, NOISE_GLSL} from "@/ark-scene/glsl";
 import {FIELD_TONES, ROCK, SNOW, WATER, WET_SAND, ZONE_PALETTES} from "@/ark-scene/palettes";
-import {arkWorld, fbm, LAKE, noise, onArkWorld, RIVER, sampleGround, smoothstep, TERRAIN_HALF, TERRAIN_SEGMENTS} from "@/ark-scene/world";
+import {arkWildWorld, fbm, LAKE, noise, onArkWorld, RIVER, sampleGround, smoothstep, TERRAIN_HALF, TERRAIN_SEGMENTS} from "@/ark-scene/world";
 import {freshWaterGeometry, wildGroundArrays, WILD_LAKE_COLOUR, WILD_SNOW_LINE} from "@/ark-scene/islands/wild/render/ground";
 import {CRATER, CRATER_SNOW_LIFT} from "@/ark-scene/islands/wild/crater";
 import {ARK_GROUND_TEXTURES, GROUND_MEANS} from "@/ark-scene/ground-textures";
@@ -167,7 +167,7 @@ export type GroundArrays = {
 
 export function groundArrays(tier: "high" | "medium" | "low" = "high"): GroundArrays {
     // The v2 world (the bigger wild island) builds its own arrays in this layout (its fresh water at its own levels).
-    if (arkWorld() === "v2") return wildGroundArrays();
+    if (arkWildWorld()) return wildGroundArrays();
     void tier;
     const size = SEGMENTS + 1;
     const count = size * size;
@@ -423,10 +423,10 @@ function groundMaterial(): MeshStandardMaterial {
         rockDark: {value: srgb("#5c574f")},
         arkDaylight: ARK_DAYLIGHT
     };
-    const snowLine = arkWorld() === "v2" ? WILD_SNOW_LINE : 27;
+    const snowLine = arkWildWorld() ? WILD_SNOW_LINE : 27;
     // P2 (docs/ark/wild-island.md): the v2 world's lake and river beds lie under their own levels, not 0: a vertex
     // attribute (`GroundArrays.freshBed`) carries each one's surface. v1's shader text is unchanged.
-    const freshBed = arkWorld() === "v2";
+    const freshBed = arkWildWorld();
     const FRESH = freshBed ? "vArkFreshLevel" : FRESH_LEVEL.toFixed(2);
     material.customProgramCacheKey = () => (snowLine === 27 ? "ark-ground-4" : `ark-ground-4-snow${snowLine}-crater`) + (freshBed ? "-bed" : "");
     material.onBeforeCompile = (shader) => {
@@ -1195,8 +1195,8 @@ function waterMesh(depth: DataTexture, fresh = false): {mesh: Mesh; material: Sh
                 islandPatch: {value: new Vector4(0, 0, 1, 0)},
                 islandDrawn: {value: null},
                 // (Today's island: 10 m and no easing, exactly as before.)
-                openDepth: {value: arkWorld() === "v2" ? 12 : 10},
-                seamBlend: {value: arkWorld() === "v2" ? 1 : 0},
+                openDepth: {value: arkWildWorld() ? 12 : 10},
+                seamBlend: {value: arkWildWorld() ? 1 : 0},
                 deep: {value: srgb(WATER.deep)},
                 open: {value: srgb(WATER.open)},
                 shallow: {value: srgb(WATER.shallow)},
@@ -1236,7 +1236,7 @@ function waterMesh(depth: DataTexture, fresh = false): {mesh: Mesh; material: Sh
     material.uniforms.windStrength = WATER_WIND;
     Object.assign(material.uniforms, ARK_SUN_SHADOW); // SHADOWS lane: the sun's shadow on the water (shared, live)
     // (The v2 world's whole views stand ~220 m up, so the frame's top meets the sea ~2.5 km out: its sea reaches 6 km.)
-    const seaSize = arkWorld() === "v2" ? 12000 : 4000;
+    const seaSize = arkWildWorld() ? 12000 : 4000;
     const geometry = fresh ? new PlaneGeometry(FRESH_AREA.maxX - FRESH_AREA.minX, FRESH_AREA.maxZ - FRESH_AREA.minZ, 1, 1) : new PlaneGeometry(seaSize, seaSize, 1, 1);
     geometry.rotateX(-Math.PI / 2);
     if (fresh) geometry.translate((FRESH_AREA.minX + FRESH_AREA.maxX) / 2, FRESH_LEVEL, (FRESH_AREA.minZ + FRESH_AREA.maxZ) / 2);
@@ -1270,7 +1270,7 @@ export function buildLandscape(grid: ChunkGrid = chunkGridFor(TERRAIN_HALF, SEGM
     // The lake and the river (batch 5): their own water at a fixed level, riding with the (static) ground.
     const freshWater = waterMesh(depth, true);
     freshWater.mesh.name = "ark-fresh-water";
-    if (arkWorld() === "v2" && "freshLevels" in arrays) {
+    if (arkWildWorld() && "freshLevels" in arrays) {
         // The v2 world's lake and river at their own levels (the river descends from its spring): the ground's quads with
         // fresh water over them, each vertex at its level; a lighter teal for its bigger lake.
         freshWater.mesh.geometry.dispose();

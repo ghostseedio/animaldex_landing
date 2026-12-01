@@ -11,7 +11,7 @@
  * Pure: no three.js.
  */
 
-import {arkWorld} from "@/ark-scene/world";
+import {arkWildWorld} from "@/ark-scene/world";
 import {CAMERA_RANGE} from "@/ark-scene/runtime/camera";
 import {townWorldOrigin} from "@/ark-scene/islands/index";
 
@@ -56,7 +56,7 @@ export function wildFrame(): WildFrame {
     // upper part, under 20 % fog with v2's fog push (`fogFrom`). From 950 m at 0.9 rad with v1's push, the town's middle
     // was at about 26 % fog on phones. (The other island is never out of the streamer since T3-25, so the low tier's map
     // distance no longer sets this.)
-    if (arkWorld() === "v2") return {radius: 204, radiusTall: 236, distanceTall: 900, target: {x: -10, z: 22}, targetTall: {x: -10, z: 0}, toTown: 70, toTownTall: 100, polarTall: 1.0, reach: 1000, reachIslands: 1000, driftSway: 0.12, fogFrom: 520, regionPolar: 0.62, regionNearest: 110};
+    if (arkWildWorld()) return {radius: 204, radiusTall: 236, distanceTall: 900, target: {x: -10, z: 22}, targetTall: {x: -10, z: 0}, toTown: 70, toTownTall: 100, polarTall: 1.0, reach: 1000, reachIslands: 1000, driftSway: 0.12, fogFrom: 520, regionPolar: 0.62, regionNearest: 110};
     return {radius: 96, radiusTall: 114, distanceTall: null, target: {x: 12, z: 14}, targetTall: {x: 16, z: 24}, toTown: 45, toTownTall: 80, polarTall: 1.15, reach: CAMERA_RANGE.far, reachIslands: ISLANDS_MAX_DISTANCE, driftSway: 0.12, fogFrom: 700, regionPolar: null, regionNearest: 48};
 }
 
@@ -70,7 +70,7 @@ export function wildHomeView(aspect: number, fovDegrees: number, townIn: {x: num
     // (v2, with the town coming (the archipelago's two islands, built after the first frame): its place across the strait
     // is known before it is built, so the first frame is already the two-island view and nothing moves when it joins.
     // Without it (one island: the apps' embed with `?world=v2`) the island alone.)
-    const town = townIn ?? (townComing && arkWorld() === "v2" ? townWorldOrigin() : null);
+    const town = townIn ?? (townComing && arkWildWorld() ? townWorldOrigin() : null);
     const vertical = fovDegrees * Math.PI / 180;
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * aspect);
     const fit = Math.min(vertical, horizontal);

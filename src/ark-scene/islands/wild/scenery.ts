@@ -19,6 +19,7 @@ import {inRange, nearWhale} from "@/ark-scene/islands/wild/reserves";
 import {COVE, ICE_FRONT_Z, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {WILD_HALF, wildChunkOf} from "@/ark-scene/islands/wild/frame";
 import {SCENERY_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
 
 type AssetInfo = {kind: string; height: number; crown_radius?: number; trunk_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -511,3 +512,11 @@ export class WildObstacles {
         return false;
     }
 }
+
+// WORLD-LAYOUT: made again for the layout in use.
+onWildLayout(() => {
+    meanHeights.clear();
+    treeCache = null;
+    items = null;
+    byChunk = null;
+});

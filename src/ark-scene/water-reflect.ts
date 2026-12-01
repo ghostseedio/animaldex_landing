@@ -14,7 +14,7 @@
  * itself (`mirrorY`, `reflectedOnPlane`: the shader's own arithmetic, so the tests hold it).
  */
 
-import {arkWorld, sampleGround} from "@/ark-scene/world";
+import {arkWildWorld, sampleGround} from "@/ark-scene/world";
 import {FRESH_LEVEL, freshFrom, freshLevelFrom, islandWaterNow} from "@/ark-scene/water-level";
 import type {QualityTier} from "@/ark-scene/post";
 
@@ -62,7 +62,7 @@ export function stillWaterAt(x: number, z: number, seaLevel: number, out: StillW
     const sample = sampleGround(x, z);
     if (freshFrom(sample, x, z) < 0.5) return null;
     // (The bed under the surface: a drawn lake has its ground below its level; a "fresh" sample above it is a bank.)
-    const level = arkWorld() === "v2" ? freshLevelFrom(sample) : FRESH_LEVEL;
+    const level = arkWildWorld() ? freshLevelFrom(sample) : FRESH_LEVEL;
     if (sample.height > level + 0.05) return null;
     out.level = level;
     out.tint = REFLECT_TINT.wild;

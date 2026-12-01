@@ -9,7 +9,7 @@
  */
 
 import type {Group} from "three";
-import {arkWorld} from "@/ark-scene/world";
+import {arkWildWorld, arkWorld} from "@/ark-scene/world";
 import {WILD_ISLAND, wildReachToward} from "@/ark-scene/islands/wild/index";
 
 export type ArkIslandId = "wild" | "town";
@@ -48,10 +48,11 @@ const TOWN_HALF_M = 316.8;
 
 /**
  * The wild island's land toward the town in the world in use (P6, docs/ark/wild-island.md §6): today's `WILD_REACH`, or
- * the v2 island's measured reach (`islands/wild/index.ts` wildReachToward, about 190.5 m), so the strait stays 250 m.
+ * the v2 island's measured reach (`islands/wild/index.ts` wildReachToward, about 190.5 m), so the strait stays 250 m;
+ * on v3 its own (WORLD-LAYOUT: the town's origin moves out with the bigger island, the strait the same).
  */
 export function wildReachNow(): number {
-    return arkWorld() === "v2" ? wildReachToward(ARCHIPELAGO_TOWN_ANGLE) : WILD_REACH;
+    return arkWildWorld() ? wildReachToward(ARCHIPELAGO_TOWN_ANGLE) : WILD_REACH;
 }
 
 /** The town's local origin in the world frame (the wild island's): reach + strait + reach along the angle. */
@@ -64,6 +65,11 @@ export function townWorldOrigin(wildReach = wildReachNow(), townReach = TOWN_REA
 const WILD_V1: ArkIslandDef = {id: "wild", half: WILD_HALF, chunks: 5, landHa: 2.38, archipelago: {x: 0, z: 0}, home: {target: [0, 0, 0], eye: [0, 160, 300]}};
 /** The bigger wild island (v2, `islands/wild/index.ts` WILD_ISLAND: 528 m, 10 × 10 chunks, 11.9 ha). */
 const WILD_V2: ArkIslandDef = {id: "wild", half: WILD_ISLAND.half, chunks: WILD_ISLAND.chunks, landHa: WILD_ISLAND.landHa, archipelago: {x: 0, z: 0}, home: WILD_ISLAND.home};
+/** WORLD-LAYOUT's v3 (PLAN §3.1: 633.6 m, 12 × 12 chunks, about 21 ha); made at first use, the layout on v3 by then. */
+let WILD_V3: ArkIslandDef | null = null;
+function wildV3Def(): ArkIslandDef {
+    return (WILD_V3 ??= {id: "wild", half: WILD_ISLAND.half, chunks: WILD_ISLAND.chunks, landHa: WILD_ISLAND.landHa, archipelago: {x: 0, z: 0}, home: {target: [0, 8, -36], eye: [0, 276, 672]}});
+}
 const TOWN_HOME: ArkIslandDef["home"] = {target: [10, 0, -10], eye: [40, 190, 430]};
 /** The town's record per world (its origin moves out with the bigger wild island). */
 const townDefs = new Map<string, ArkIslandDef>();
@@ -75,7 +81,8 @@ const townDefs = new Map<string, ArkIslandDef>();
  */
 export const ARK_ISLANDS: Record<ArkIslandId, ArkIslandDef> = {
     get wild(): ArkIslandDef {
-        return arkWorld() === "v2" ? WILD_V2 : WILD_V1;
+        const world = arkWorld();
+        return world === "v3" ? wildV3Def() : world === "v2" ? WILD_V2 : WILD_V1;
     },
     get town(): ArkIslandDef {
         const world = arkWorld();

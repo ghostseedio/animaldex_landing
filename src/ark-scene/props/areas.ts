@@ -42,7 +42,7 @@ import {moundBatchSteps, moundMaterials} from "@/ark-scene/props/mound-batch";
 import {rockGeometry, rockMaterial} from "@/ark-scene/asset-rocks";
 import {mountainRocks, SOLID_ACROSS, type RockPiece} from "@/ark-scene/rock-layout";
 import {cachedRock, ROCK_DETAIL} from "@/ark-scene/rock-shapes";
-import {arkWorld, riverDistance, sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
+import {arkWildWorld, riverDistance, sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 import {rockFoot, steepSink} from "@/ark-scene/rock-assets";
 import {behindSheet} from "@/ark-scene/islands/wild/falls";
 
@@ -417,7 +417,7 @@ function mergedRocks(pieces: RockPiece[], level: 0 | 2): BufferGeometry | null {
         // Far: only what an animal would walk round (small scree is not seen from there).
         if (level === 2 && piece.across < SOLID_ACROSS) continue;
         // p4 (waterfall): a piece behind the falls' sheet is left undrawn (it would poke through the water).
-        if (arkWorld() === "v2" && behindSheet(piece.x, piece.y, piece.z, piece.across * 0.6)) continue;
+        if (arkWildWorld() && behindSheet(piece.x, piece.y, piece.z, piece.across * 0.6)) continue;
         // A copy: the cached shape's own arrays stay as they are (every piece of the shape shares them).
         const geometry = rockGeometry(cachedRock(piece.style, piece.variant, ROCK_DETAIL[piece.style][level], true)).clone();
         quaternion.setFromUnitVectors(up, new Vector3(...piece.up)).multiply(yawTurn.setFromAxisAngle(up, piece.yaw));
@@ -426,9 +426,9 @@ function mergedRocks(pieces: RockPiece[], level: 0 | 2): BufferGeometry | null {
         const heightOf = cachedRock(piece.style, piece.variant, ROCK_DETAIL[piece.style][0]).bounds.max[1];
         // (ark-world, "boulders stuck to the wall": a piece on a steep slope is drawn set down into it, half buried at 50
         // degrees; a crag, which stands out of its slope by design, by 60 % of that. `rock-assets.ts` steepSink.)
-        const sunk = arkWorld() === "v2" ? steepSink(piece.x, piece.z, piece.scale, heightOf) * (piece.role === "crag" ? 0.6 : 1) : 0;
+        const sunk = arkWildWorld() ? steepSink(piece.x, piece.z, piece.scale, heightOf) * (piece.role === "crag" ? 0.6 : 1) : 0;
         const drawnPiece = sunk > 0.01 ? {...piece, y: piece.y - sunk} : piece;
-        const k = arkWorld() === "v2" ? rockFoot(drawnPiece) : 1;
+        const k = arkWildWorld() ? rockFoot(drawnPiece) : 1;
         const top = heightOf;
         const at = new Vector3(0, top * piece.scale * (1 - k), 0).applyQuaternion(quaternion).add(new Vector3(piece.x, drawnPiece.y, piece.z));
         geometry.applyMatrix4(matrix.compose(at, quaternion, new Vector3(piece.scale, piece.scale * k, piece.scale)));

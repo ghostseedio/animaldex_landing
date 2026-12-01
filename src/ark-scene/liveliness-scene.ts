@@ -72,7 +72,7 @@ import {
     type VisitState,
     type WayKind
 } from "@/ark-scene/young-ways";
-import {arkWorld, coastRadius, LAKE, RIVER, sampleGround} from "@/ark-scene/world";
+import {arkWildWorld, coastRadius, LAKE, RIVER, sampleGround} from "@/ark-scene/world";
 import {fallsSoundAt} from "@/ark-scene/islands/wild/falls";
 import {ageOf, speciesCare, type ArkAge} from "@/lib/ark-age";
 import {arkDayAt, hash32, islandHours, lightningAt, seaLevelAt, shoreAt, tideAt, unit, weatherAt, type ArkShore, type ArkTide, type ArkWeather} from "@/lib/ark-clock";
@@ -1110,7 +1110,7 @@ export function waterNear(x: number, z: number, seaLevel: number, heightAt: (x: 
     // (Islands mode, `no-hamlet.ts`: no garden pond to hear.)
     // p4 (waterfall): the falls' roar, measured to the pool where the sheet strikes it; a 31 m drop carries further than
     // the bed's own reach (made for a stream's cascade), so it counts as nearer by a third.
-    const falls = arkWorld() === "v2" ? fallsSoundAt() : null;
+    const falls = arkWildWorld() ? fallsSoundAt() : null;
     const waterfall = falls ? {distance: Math.max(Math.hypot(x - falls.x, z - falls.z) - 4, 0) * 0.67, x: falls.x, z: falls.z} : null;
     return {sea, river: Number.isFinite(river.distance) ? river : null, rapids: Number.isFinite(rapids.distance) ? rapids : null, waterfall, lake, pond: noHamlet() ? null : pond};
 }

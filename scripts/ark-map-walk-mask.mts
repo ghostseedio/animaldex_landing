@@ -16,13 +16,13 @@ import {fileURLToPath} from "node:url";
 import {navGrid, WALK_MASK_SLOPES} from "@/ark-scene/behaviour-nav";
 import {worldSampler} from "@/ark-scene/world-sampler";
 import {encodeMask} from "@/ark-scene/map/walk-mask";
-import {arkWorld, TERRAIN_HALF} from "@/ark-scene/world";
+import {arkWildWorld, TERRAIN_HALF} from "@/ark-scene/world";
 import {setNoHamlet} from "@/ark-scene/no-hamlet";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // `--no-hamlet`: islands mode's mask (`no-hamlet.ts`: the wild island without its hamlet), walk-mask-no-hamlet.json.
 // (v2, `ARK_WORLD=v2`: the bigger wild island, islands mode by its own switch: walk-mask-v2.json.)
-const v2 = arkWorld() === "v2";
+const v2 = arkWildWorld();
 const wild = process.argv.includes("--no-hamlet") || v2;
 setNoHamlet(wild);
 const sampler = worldSampler();

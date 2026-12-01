@@ -16,7 +16,7 @@ import manifest from "@/ark-scene/assets-manifest.json";
 import rockAttach from "../../public/ark/assets/v1/rocks/attach.json";
 import {DECOR_SINK} from "@/ark-scene/micro-decor";
 import {baseOutline, cachedRock, orient, ROCK_DETAIL, ROCK_VARIANTS, rockAttachRows, tiltedBox, type RockStyle} from "@/ark-scene/rock-shapes";
-import {arkWorld, heightAt, onArkWorld, sampleGround, zoneAt} from "@/ark-scene/world";
+import {arkWildWorld, heightAt, onArkWorld, sampleGround, zoneAt} from "@/ark-scene/world";
 import {WILD_HALF, WILD_SEGMENT} from "@/ark-scene/islands/wild/frame";
 
 type RockInfo = {kind: string; height: number; bounds: {min: [number, number, number]; max: [number, number, number]}; lod_distances: [number, number, number]; lods: Array<{level: "lod0" | "lod1" | "lod2"; file: string; tris: number; doubleSided: boolean}>};
@@ -101,7 +101,7 @@ onArkWorld(() => {
 
 /** Runtime prebuild hook: the scenery worker's placements of these decor items (the primed decor's own), by index. */
 export function primeRockPlacements(items: readonly object[], placements: ReadonlyArray<RockPlacement | null>): void {
-    if (arkWorld() !== "v2") return;
+    if (!arkWildWorld()) return;
     items.forEach((item, i) => {
         if (placements[i] !== undefined) placedRocks.set(item, placements[i]);
     });
@@ -109,7 +109,7 @@ export function primeRockPlacements(items: readonly object[], placements: Readon
 
 /** The asset rock for a decor rock, placed (null when the rock set is missing). */
 export function rockAssetFor(item: RockItem): RockPlacement | null {
-    if (arkWorld() !== "v2") return placeRock(item);
+    if (!arkWildWorld()) return placeRock(item);
     const known = placedRocks.get(item);
     if (known !== undefined) return known;
     const placed = placeRock(item);
@@ -249,7 +249,7 @@ export type FootedRock = {style: RockStyle; variant: number; x: number; y: numbe
 const drawnVertex = new Map<number, number>();
 onArkWorld(() => drawnVertex.clear());
 export function drawnGround(x: number, z: number): number {
-    if (arkWorld() !== "v2") return heightAt(x, z);
+    if (!arkWildWorld()) return heightAt(x, z);
     const fi = (x + WILD_HALF) / WILD_SEGMENT;
     const fj = (z + WILD_HALF) / WILD_SEGMENT;
     const i = Math.floor(fi);

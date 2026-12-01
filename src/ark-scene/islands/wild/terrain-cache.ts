@@ -5,9 +5,10 @@
 
 import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
 import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
 
 const STEP = 2;
-const SIZE = Math.round((WILD_HALF * 2) / STEP) + 1;
+let SIZE = Math.round((WILD_HALF * 2) / STEP) + 1;
 let heights: Float32Array | null = null;
 
 function grid(): Float32Array {
@@ -41,3 +42,9 @@ export function gridSlope(x: number, z: number): number {
     const e = STEP;
     return Math.hypot(gridHeight(x + e, z) - gridHeight(x - e, z), gridHeight(x, z + e) - gridHeight(x, z - e)) / (2 * e);
 }
+
+// WORLD-LAYOUT: the grid follows the layout (v3's square is 633.6 m).
+onWildLayout(() => {
+    SIZE = Math.round((WILD_HALF * 2) / STEP) + 1;
+    heights = null;
+});

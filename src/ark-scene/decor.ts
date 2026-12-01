@@ -20,7 +20,7 @@ import {ZONE_PALETTES} from "@/ark-scene/palettes";
 import {treeBody, TreeSpacing} from "@/ark-scene/tree-spacing";
 import {rockAssetFor, rockBox} from "@/ark-scene/rock-assets";
 import {allMounds, moundFoot} from "@/ark-scene/mounds";
-import {arkWorld, fbm, LAKE, LANE_WIDTH, laneDistance, noise, onArkWorld, riverDistance, sampleGround, seeded, smoothstep, TERRAIN_HALF, VILLAGE_REACH, villageLaneDistance, ZONE_SITES, zoneAt, type GroundSample} from "@/ark-scene/world";
+import {arkWildWorld, fbm, LAKE, LANE_WIDTH, laneDistance, noise, onArkWorld, riverDistance, sampleGround, seeded, smoothstep, TERRAIN_HALF, VILLAGE_REACH, villageLaneDistance, ZONE_SITES, zoneAt, type GroundSample} from "@/ark-scene/world";
 import {wildDecor, wildFill, wildGrassTufts} from "@/ark-scene/islands/wild/decor-v2";
 import type {ArkZone} from "@/ark-scene/types";
 
@@ -282,7 +282,7 @@ export function primeDecor(primed: {decor?: DecorItem[]; fill?: FillItem[]; gras
 export function worldDecor(): DecorItem[] {
     if (cached) return cached;
     // The bigger wild island (P3): its own generator's scenery, settled as below (`islands/wild/decor-v2.ts`).
-    if (arkWorld() === "v2") return (cached = wildDecor());
+    if (arkWildWorld()) return (cached = wildDecor());
     const random = seeded(20261110);
     const items: DecorItem[] = [];
     const push = (item: DecorItem) => items.push(item);
@@ -490,7 +490,7 @@ export function grassTufts(count: number): GrassTuft[] {
         primedGrass = null;
         return tufts;
     }
-    if (arkWorld() === "v2") return wildGrassTufts(count);
+    if (arkWildWorld()) return wildGrassTufts(count);
     const random = seeded(77001);
     const tufts: GrassTuft[] = [];
     const meadow: Partial<Record<ArkZone, number>> = {grassland: 1, woodland: 0.75, farm_garden: 0.55, river_lake: 0.85, wetland: 0.6, rainforest: 0.45, mountains: 0.35, seashore: 0.12};
@@ -617,7 +617,7 @@ onArkWorld(dropDecor);
 
 export function forestFill(): FillItem[] {
     if (fillCache) return fillCache;
-    if (arkWorld() === "v2") return (fillCache = wildFill(worldDecor()));
+    if (arkWildWorld()) return (fillCache = wildFill(worldDecor()));
     const random = seeded(20261111);
     const items: FillItem[] = [];
     // A coarse grid keeps trunks at least ~2.4 m apart.

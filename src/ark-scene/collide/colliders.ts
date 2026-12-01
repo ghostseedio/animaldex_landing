@@ -31,7 +31,7 @@ import {drawnRocks} from "@/ark-scene/map/rocks";
 import {rockParts} from "@/ark-scene/collide/rock-parts";
 import {floorObstacles} from "@/ark-scene/floor-assets";
 import {barnStyle, cottageStyle, defaultHomePlots, GARDEN, paddockFence, paddockRect, paddockSegments, PADDOCK_POST_TOP, picketRuns, PICKET_POST_TOP, plotFrame, plotKeepOuts, type HomePlot} from "@/ark-scene/props/home-layout";
-import {arkWorld, onArkWorld, sampleGround} from "@/ark-scene/world";
+import {arkWildWorld, onArkWorld, sampleGround} from "@/ark-scene/world";
 import {fallsBlocks} from "@/ark-scene/islands/wild/falls";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {GARDEN_POND} from "@/ark-scene/micro-decor";
@@ -465,7 +465,7 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
     // p4 (waterfall): the bigger wild island's falls (`islands/wild/falls.ts`): the cliff's mass is solid, slice by
     // slice. (Its plunge pool is real water since p5, `islands/wild/crater.ts` PLUNGE_POOL: the map keeps walkers out of it
     // and lets swimmers in, so it has no collider.)
-    if (arkWorld() === "v2") {
+    if (arkWildWorld()) {
         fallsBlocks().forEach((b, n) => {
             const hx = (b.x1 - b.x0) / 2;
             const hz = (b.z1 - b.z0) / 2;

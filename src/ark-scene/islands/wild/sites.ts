@@ -12,6 +12,7 @@ import type {ArkZone} from "@/ark-scene/types";
 import {wildMapSampler} from "@/ark-scene/islands/wild/map-sampler";
 import {bigRanges, whaleCells} from "@/ark-scene/islands/wild/reserves";
 import {WILD_ZONES} from "@/ark-scene/islands/wild/biomes";
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
 
 /** The islands plan's wild-island counts per zone (§2.1): today (2026-11-12), at 3×, at a year. */
 export const WILD_PLAN_COUNTS: Record<string, {today: number; triple: number; year: number}> = {
@@ -68,3 +69,8 @@ export function wildCapacities(): ZoneCapacity[] {
         return {zone, cells: c, attach: a, reserved, visible, plan, headroomYear: plan.year ? Math.round((visible / plan.year) * 10) / 10 : Infinity};
     });
 }
+
+// WORLD-LAYOUT: made again for the layout in use.
+onWildLayout(() => {
+    points = null;
+});

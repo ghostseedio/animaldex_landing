@@ -17,6 +17,7 @@ import {sampleWildGround, underWater, wildZoneAt} from "@/ark-scene/islands/wild
 import {gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
 import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
 import type {WildLandZone} from "@/ark-scene/islands/wild/biomes";
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
 
 /** Land animals at least this long (m) take a big-animal range. */
 export const BIG_LAND_LENGTH = 2.5;
@@ -123,3 +124,9 @@ export function nearWhale(x: number, z: number, margin = 0): boolean {
     for (const w of whaleCells()) if (Math.hypot(w.x - x, w.z - z) < WHALE_CLEAR + margin) return true;
     return false;
 }
+
+// WORLD-LAYOUT: made again for the layout in use.
+onWildLayout(() => {
+    ranges = null;
+    whales = null;
+});

@@ -275,7 +275,7 @@ import {ISLANDS as CONTROL_ISLANDS} from "@/ark-control/islands";
 import {ReactiveLayer, offsetShare, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
 import {reactiveWorldQueries, type ReactiveWorldQueries} from "@/ark-scene/reactive-world";
 import {canEat, intelProfile} from "@/ark-scene/intelligence-profile";
-import {heightAt as wildHeightAt, regionCentre, regionLabelAnchor, TERRAIN_HALF, VISITOR_LANDING, WORLD_RADIUS, ZONE_SITES} from "@/ark-scene/world";
+import {arkWildWorld, heightAt as wildHeightAt, regionCentre, regionLabelAnchor, TERRAIN_HALF, VISITOR_LANDING, WORLD_RADIUS, ZONE_SITES} from "@/ark-scene/world";
 import {wildFrame, wildHomeView} from "@/ark-scene/islands/views";
 import {islandOfAnimal, townWorldOrigin} from "@/ark-scene/islands";
 import {ARK_ISLANDS} from "@/ark-scene/islands"; // p2 (ocean)
@@ -6059,7 +6059,7 @@ const walkOf = (slug: string): number => {
 
     // p2 (ocean): the open ocean's wild animals (`open-ocean.ts`): who goes out from the record (islands mode, the v2
     // world), where on its loop from the shared clock; its depth, breath and pitch the sea's own, as `waterPose`'s.
-    const oceanRoams = (entry: Entry) => (entry.ocean ??= Boolean(options.wildAnimals) && arkWorld() === "v2" && !entry.visitor && !townIds.has(entry.animal.id) && roamsOpenOcean(entry.animal, entry.depth, entry.trueLength));
+    const oceanRoams = (entry: Entry) => (entry.ocean ??= Boolean(options.wildAnimals) && arkWildWorld() && !entry.visitor && !townIds.has(entry.animal.id) && roamsOpenOcean(entry.animal, entry.depth, entry.trueLength));
     const oceanHeld = (entry: Entry) => (reducedMotion ? 0 : sailDelay(entry.animal.id, entry.animal.model_slug, entry.trueLength, worldMs() / 1000));
     const oceanPose = (entry: Entry, depth: SpeciesDepth, modelHeight: number): Pose => {
         const clock = reducedMotion ? 0 : clockNow();
@@ -8958,7 +8958,7 @@ const walkOf = (slug: string): number => {
         // SEA_FLIGHT_REACH beyond its place, past the open ocean's 200 m margin; the reach takes the larger.)
         // FOLLOW-REACH: a followed animal's own place is in reach too (`camera.ts` viewReachPull), within the world's edge.
         const origin = island?.origin ?? townWorldOrigin();
-        return viewReachPull(x, z, {origin, r0: WORLD_RADIUS, r1: island?.worldRadius ?? ARK_ISLANDS.town.half * 0.92, margin: arkWorld() === "v2" ? Math.max(OCEAN_VIEW_MARGIN, SEA_FLIGHT_REACH) : 0, edge: worldEdge(arkWorld())}, followedPlace());
+        return viewReachPull(x, z, {origin, r0: WORLD_RADIUS, r1: island?.worldRadius ?? ARK_ISLANDS.town.half * 0.92, margin: arkWildWorld() ? Math.max(OCEAN_VIEW_MARGIN, SEA_FLIGHT_REACH) : 0, edge: worldEdge(arkWorld())}, followedPlace());
     };
     /** FOLLOW-REACH: where the followed animal is now (its drawn middle), or null when none is followed. */
     const followedPlace = (): {x: number; z: number} | null => {
@@ -14159,7 +14159,7 @@ const walkOf = (slug: string): number => {
             void warm.then(reveal, reveal);
             registerIslandStream(isl);
             // p2 (ocean): the open sea's boats between the islands (`ocean-traffic-render.ts`), loaded with the town.
-            if (arkWorld() === "v2") {
+            if (arkWildWorld()) {
                 void import("@/ark-scene/ocean-traffic-render").then(({OceanTrafficView}) => {
                     if (disposed || island !== isl || oceanTraffic) return;
                     oceanTraffic = new OceanTrafficView();

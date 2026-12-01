@@ -26,10 +26,11 @@ import {microDecor} from "@/ark-scene/micro-decor";
 import {treeAttachPoints, type TreeAttach} from "@/ark-scene/tree-assets";
 import {assetTreePlacement} from "@/ark-scene/tree-pick";
 import {treeBody, TreeSpacing, type TreeBody} from "@/ark-scene/tree-spacing";
-import {arkWorld, sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
+import {arkWildWorld, sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 import type {ArkZone} from "@/ark-scene/types";
 import type {WildGroundSample} from "@/ark-scene/islands/wild/ground";
 import {gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
 
 type AssetInfo = {height: number; crown_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -39,7 +40,10 @@ const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).asse
  * at -160, 57, the capuchin at -167, 31, the chimpanzee at -134, 79, the squirrel monkeys at -142, 85, the toque macaques
  * at -194, 14), its edge feathered into the forest round it.
  */
-export const JUNGLE = {x: -160, z: 56, r: 34};
+export let JUNGLE = {x: -160, z: 56, r: 34};
+/** WORLD-LAYOUT v3: the primates' core in the middle of the lowland jungle (the wet south-west), about 72 m across. */
+const JUNGLE_V2 = JUNGLE;
+const JUNGLE_V3 = {x: -168, z: 84, r: 36};
 
 /** A treefall gap: open sky over it, crowns round its edge (m). */
 export type JungleGap = {x: number; z: number; r: number};
@@ -179,7 +183,7 @@ function findGaps(bodies: readonly TreeBody[]): JungleGap[] {
 /** The jungle: its trees (after the forest fill, in their own list) and its gaps. Empty off the v2 island. */
 export function wildJungle(): {trees: FillItem[]; gaps: JungleGap[]} {
     if (cached) return cached;
-    if (arkWorld() !== "v2") return {trees: [], gaps: []};
+    if (!arkWildWorld()) return {trees: [], gaps: []};
     const spacing = sceneSpacing();
     const gaps = findGaps(spacing.bodies);
     const blocked = floorKeepOut();
@@ -252,3 +256,10 @@ export function jungleHolds(): JungleHold[] {
     });
     return (holds = out);
 }
+
+// WORLD-LAYOUT: made again for the layout in use.
+onWildLayout((layout) => {
+    JUNGLE = layout === "v3" ? JUNGLE_V3 : JUNGLE_V2;
+    cached = null;
+    holds = null;
+});

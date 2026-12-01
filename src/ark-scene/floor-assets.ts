@@ -17,7 +17,7 @@ import manifest from "@/ark-scene/assets-manifest.json";
 import {forestFill, worldDecor} from "@/ark-scene/decor";
 import {inRock} from "@/ark-scene/map/rocks";
 import {treeBody, type TreeBody} from "@/ark-scene/tree-spacing";
-import {arkWorld, onArkWorld, sampleGround, seeded, smoothstep, TERRAIN_HALF, ZONE_SITES, zoneAt} from "@/ark-scene/world";
+import {arkWildWorld, onArkWorld, sampleGround, seeded, smoothstep, TERRAIN_HALF, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 import {wildFloorPlants} from "@/ark-scene/islands/wild/decor-v2";
 import type {ArkZone} from "@/ark-scene/types";
 
@@ -185,7 +185,7 @@ export function floorPlacements(): FloorPlacement[] {
     }
     // The bigger wild island (P3): its generator's ferns, flowers, sedge, moss and grass clumps too, off the trunks,
     // rocks and these logs (`islands/wild/decor-v2.ts`). The floor's own logs, twigs, cones and litter are the woods'.
-    if (arkWorld() === "v2") out.push(...wildFloorPlants(worldDecor(), forestFill(), out.filter((p) => p.id.startsWith("log-"))));
+    if (arkWildWorld()) out.push(...wildFloorPlants(worldDecor(), forestFill(), out.filter((p) => p.id.startsWith("log-"))));
     cached = out;
     return out;
 }

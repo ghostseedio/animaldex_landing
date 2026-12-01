@@ -32,7 +32,7 @@
 import table from "@/ark-scene/depth-bands.json";
 import {behaviourProfile, type ArkWaterKind} from "@/ark-scene/behaviour-profile";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
-import {arkWorld, coastRadius, hashString, LAKE, sampleGround, ZONE_SITES, onArkWorld} from "@/ark-scene/world";
+import {arkWildWorld, coastRadius, hashString, LAKE, sampleGround, ZONE_SITES, onArkWorld} from "@/ark-scene/world";
 import {wildWaterSurface} from "@/ark-scene/islands/wild/map-v2";
 import {islandWaterNow} from "@/ark-scene/water-level";
 
@@ -335,7 +335,7 @@ export function waterSurfaceAt(x: number, z: number): number {
     // (Part C, lane TB: another island's own water at its own level, `water-level.ts` setIslandWater.)
     const own = islandWaterNow()?.surface(x, z) ?? null;
     if (own !== null) return own;
-    return arkWorld() === "v2" ? wildWaterSurface(x, z) : 0;
+    return arkWildWorld() ? wildWaterSurface(x, z) : 0;
 }
 
 /** Its place in the column now, from its band, the floor under it, the clock and its seed, and how far into a breath it is. */
@@ -449,7 +449,7 @@ export function safeLoopRadius(x: number, z: number, radius: number): number {
     const known = safeLoops.get(key);
     if (known !== undefined) return known;
     let r = radius;
-    const v2 = arkWorld() === "v2";
+    const v2 = arkWildWorld();
     for (; r > 0.3; r *= 0.8) {
         let wet = true;
         for (let k = 0; k < 16 && wet; k++) {
@@ -499,7 +499,7 @@ function freshOver(x: number, z: number): number | null {
 /** Is a point the right water for this home: deep enough sea off the coast, or the lake's open water. */
 export function inHomeWater(home: "lake" | "coast", x: number, z: number): boolean {
     // (v2: the lake stands above the sea at its own level, so its open water is 0.9 m deep over its bed, not below 0.)
-    if (home === "lake" && arkWorld() === "v2") return Math.hypot(x - LAKE.x, z - LAKE.z) <= LAKE_SWIM_RADIUS && (freshOver(x, z) ?? 0) > 0.9;
+    if (home === "lake" && arkWildWorld()) return Math.hypot(x - LAKE.x, z - LAKE.z) <= LAKE_SWIM_RADIUS && (freshOver(x, z) ?? 0) > 0.9;
     if (home === "lake") return Math.hypot(x - LAKE.x, z - LAKE.z) <= LAKE_SWIM_RADIUS && sampleGround(x, z).height < -0.9;
     const ground = sampleGround(x, z);
     return ground.inland < -2 && ground.height <= -1.4 && Math.hypot(x - LAKE.x, z - LAKE.z) > LAKE.r + 6;
@@ -527,7 +527,7 @@ function lakeSpot(index: number): {x: number; z: number} {
     const turned = {x: LAKE.x + (base.x - LAKE.x) * Math.cos(angle) - (base.z - LAKE.z) * Math.sin(angle), z: LAKE.z + (base.x - LAKE.x) * Math.sin(angle) + (base.z - LAKE.z) * Math.cos(angle)};
     // (v2: the lake's shore wanders, so a spot turned about its middle may fall in its shallows or on its bank: the
     // nearest of its open water's spots then, a lap round, so laps never stack.)
-    if (arkWorld() !== "v2" || inHomeWater("lake", turned.x, turned.z)) return turned;
+    if (!arkWildWorld() || inHomeWater("lake", turned.x, turned.z)) return turned;
     let best = base;
     let distance = Infinity;
     for (const spot of lakeSpots) {

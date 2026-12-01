@@ -34,7 +34,7 @@ import {perchHidden, perchSize} from "@/ark-scene/grounding/perch";
 /** Every tree point's openness is measured (tree-attach generator 7, grounding lane L3): hidden ones keep to small bodies. */
 const OPEN_MEASURED = ((treeAttachFile as unknown as {generator?: number}).generator ?? 0) >= 7;
 import {FRESH_LEVEL, freshFrom} from "@/ark-scene/water-level";
-import {BEACH_INSET, LAKE, RIVER, TERRAIN_HALF, VISITOR_LANDING, ZONE_SITES, arkWorld, coastRadius, fbm, hashString, onArkWorld, regionCentre, sampleGround, seeded, smoothstep, zoneAt, type GroundSample} from "@/ark-scene/world";
+import {arkWildWorld, BEACH_INSET, LAKE, RIVER, TERRAIN_HALF, VISITOR_LANDING, ZONE_SITES, coastRadius, fbm, hashString, onArkWorld, regionCentre, sampleGround, seeded, smoothstep, zoneAt, type GroundSample} from "@/ark-scene/world";
 import type {ArkZone} from "@/ark-scene/types";
 import {GROUND_WAS, type GroundFind} from "@/ark-scene/islands/wild/ledger";
 
@@ -94,7 +94,7 @@ function surfaceFrom(sample: GroundSample, x: number, z: number, environment: Ar
     const height = sample.height;
     // The lake and the river keep their own level; the sea rises and falls with the tide (batch 5: water-level.ts). On the
     // bigger wild island (P3) the lake and the river have their own levels, the river descending: the sample's.
-    const level = freshFrom(sample, x, z) >= 0.5 ? (arkWorld() === "v2" ? (sample as {freshLevel?: number | null}).freshLevel ?? FRESH_LEVEL : FRESH_LEVEL) : environment.seaLevel;
+    const level = freshFrom(sample, x, z) >= 0.5 ? (arkWildWorld() ? (sample as {freshLevel?: number | null}).freshLevel ?? FRESH_LEVEL : FRESH_LEVEL) : environment.seaLevel;
     const waterDepth = Math.max(level - height, 0);
     const weights: Partial<Record<SurfaceKind, number>> = {};
     let cover = {mean: 0, sure: 0};
@@ -102,13 +102,13 @@ function surfaceFrom(sample: GroundSample, x: number, z: number, environment: Ar
         if (value > 0.001) weights[kind] = (weights[kind] ?? 0) + value;
     };
     if (height < level - 0.05) {
-        const fresh = arkWorld() === "v2" ? freshFrom(sample, x, z) >= 0.5 : Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1 || (sample.river < 4 && sample.inland > 4);
+        const fresh = arkWildWorld() ? freshFrom(sample, x, z) >= 0.5 : Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1 || (sample.river < 4 && sample.inland > 4);
         put(fresh ? "lakebed" : "seabed", 1);
     } else {
         // Snow as the terrain shader draws it (snow.ts): the ice's own layer, and the mountain's above its snow line
         // (27 m, lower with the weather's snow cover), held on all but the steepest faces.
         // (p5: the old volcano's caldera is warm ground, its snow line higher: `crater.ts` craterWarmth, as the shader draws.)
-        const warm = arkWorld() === "v2" ? CRATER_SNOW_LIFT * ((sample as {warm?: number}).warm ?? 0) : 0;
+        const warm = arkWildWorld() ? CRATER_SNOW_LIFT * ((sample as {warm?: number}).warm ?? 0) : 0;
         cover = snowCover(height - warm, slope, (w.polar ?? 0) * smoothstep(0.3, 1, sample.land), environment.snow);
         const snow = cover.mean;
         const rock = smoothstep(0.22, 0.42, slope) * (1 - snow);
@@ -753,7 +753,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         add("pond_surface", "garden-pond", k, {x: GARDEN_POND.x + Math.cos(a) * r, y: GARDEN_POND.y, z: GARDEN_POND.z + Math.sin(a) * r}, {x: 0, y: 1, z: 0}, "farm_garden");
     }
     const lake = streamOf("lake", 5);
-    if (arkWorld() === "v2") {
+    if (arkWildWorld()) {
         // The bigger wild island (P3): its lake is no circle and its surface is its own (6 m): 24 points on its open
         // water a metre or more from the shore, on that surface.
         for (let k = 0, tries = 0; k < 24 && tries < 400; tries++) {
@@ -775,7 +775,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
 
     // The ground: leaf litter under the forests, worm holes in soft soil, burrow mouths in open banks. (The bigger wild
     // island, P3: over its whole land, about five times today's, three times as many of each.)
-    const wide = arkWorld() === "v2" ? {reach: TERRAIN_HALF * 0.85, more: 3} : {reach: 100, more: 1};
+    const wide = arkWildWorld() ? {reach: TERRAIN_HALF * 0.85, more: 3} : {reach: 100, more: 1};
     let tries = 0;
     const found = {leaf_litter: 0, worm_hole: 0, burrow: 0};
     const most = {leaf_litter: 300 * wide.more, worm_hole: 200 * wide.more, burrow: 120 * wide.more};
@@ -798,7 +798,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
     // Append-only across terrain fixes (decision 303, `islands/wild/ledger.ts`): a try a fix changed counts as it was
     // (so every other find keeps its number; a find the fix took away is a tombstone, its number kept and nothing
     // there), and what it finds now goes at the end.
-    const was = new Map<number, GroundFind>(arkWorld() === "v2" ? GROUND_WAS : []);
+    const was = new Map<number, GroundFind>(arkWildWorld() ? GROUND_WAS : []);
     const late: Find[] = [];
     while (tries++ < 40000 * wide.more && (found.leaf_litter < most.leaf_litter || found.worm_hole < most.worm_hole || found.burrow < most.burrow)) {
         if (tries % 16 === 0) yield;
@@ -819,7 +819,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
     // stands on the shelf); `forward` and the yaw face out from the cliff.
     const ledgeRandom = seeded(880011);
     let ledges = 0;
-    const shelves = arkWorld() === "v2" ? {reach: TERRAIN_HALF * 0.85, more: 3} : {reach: 110, more: 1};
+    const shelves = arkWildWorld() ? {reach: TERRAIN_HALF * 0.85, more: 3} : {reach: 110, more: 1};
     for (let i = 0; i < 2600 * shelves.more * shelves.more && ledges < 90 * shelves.more; i++) {
         if (i % 16 === 0) yield;
         const x = (ledgeRandom() * 2 - 1) * shelves.reach;

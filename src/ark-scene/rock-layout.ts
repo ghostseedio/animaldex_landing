@@ -19,7 +19,7 @@ import {cachedRock, orient, ROCK_DETAIL, ROCK_VARIANTS, tiltedBox, type RockStyl
 import {allMounds, moundFoot} from "@/ark-scene/mounds";
 import {snowCover} from "@/ark-scene/snow";
 import {treeBody} from "@/ark-scene/tree-spacing";
-import {arkWorld, fbm, heightAt, onArkWorld, riverDistance, sampleGround, seeded, smoothstep, TERRAIN_HALF, ZONE_SITES, zoneAt} from "@/ark-scene/world";
+import {arkWildWorld, fbm, heightAt, onArkWorld, riverDistance, sampleGround, seeded, smoothstep, TERRAIN_HALF, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 
 /** A rock as placed: its shape, where its base's middle is, its turn about up, its tilt (up vector) and size. */
 export type RockPiece = {
@@ -59,7 +59,7 @@ export const SOLID_ACROSS = 0.45;
  */
 const V2_SNOW_RISE = 25;
 function layout(): {half: number; ceiling: number; dustFrom: number} {
-    return arkWorld() === "v2" ? {half: TERRAIN_HALF, ceiling: CRAG_CEILING + V2_SNOW_RISE, dustFrom: DUST_FROM + V2_SNOW_RISE} : {half: 132, ceiling: CRAG_CEILING, dustFrom: DUST_FROM};
+    return arkWildWorld() ? {half: TERRAIN_HALF, ceiling: CRAG_CEILING + V2_SNOW_RISE, dustFrom: DUST_FROM + V2_SNOW_RISE} : {half: 132, ceiling: CRAG_CEILING, dustFrom: DUST_FROM};
 }
 
 const STEP = 1.2;

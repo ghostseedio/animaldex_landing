@@ -27,7 +27,7 @@ import {treeBody, type TreeBody} from "@/ark-scene/tree-spacing";
 import treeAttachFile from "@/ark-scene/tree-attach.json";
 import type {ArkZone} from "@/ark-scene/types";
 import {chunked, once, SlicedBuild, type BuildTask} from "@/ark-scene/behaviour-build";
-import {arkWorld, hashString, heightAt as groundHeight, LAKE, onArkWorld, RIVER, RIVER_UPPER, TERRAIN_HALF} from "@/ark-scene/world";
+import {arkWildWorld, hashString, heightAt as groundHeight, LAKE, onArkWorld, RIVER, RIVER_UPPER, TERRAIN_HALF} from "@/ark-scene/world";
 import {wildWaterDepth, wildWaterSurface, wildWaterSurfaceSmooth} from "@/ark-scene/islands/wild/map-v2";
 import {WETLAND} from "@/ark-scene/islands/wild/fields";
 import {colliderDistance, ColliderSet, colliderSetFor} from "@/ark-scene/collide/colliders";
@@ -349,7 +349,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
     const surface = (x: number, z: number) => surfaceAt(x, z);
     const lattice = new HeightLattice();
     // Part C (P4): the bigger wild island (v2), whose lake and river stand above the sea at their own level.
-    const v2 = arkWorld() === "v2";
+    const v2 = arkWildWorld();
     const waterOver = (x: number, z: number, s: {waterDepth: number}) => (v2 ? wildWaterDepth(x, z) : s.waterDepth);
     const tasks: BuildTask[] = [];
 

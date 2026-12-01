@@ -24,7 +24,7 @@
  *   the red out (the material, as the sea floor does).
  */
 
-import {ZONE_SITES, arkWorld, coastRadius, fbm, hashString, noise, onArkWorld, sampleGround, seeded, smoothstep, type GroundSample} from "@/ark-scene/world";
+import {arkWildWorld, ZONE_SITES, coastRadius, fbm, hashString, noise, onArkWorld, sampleGround, seeded, smoothstep, type GroundSample} from "@/ark-scene/world";
 import {wildScenery} from "@/ark-scene/islands/wild/scenery";
 
 export const REEF_KINDS = ["branching", "table", "brain", "massive", "encrusting", "fan", "anemone", "barrel_sponge", "tube_sponge", "ball_sponge", "kelp", "seagrass"] as const;
@@ -433,7 +433,7 @@ export function reefGrowth(): ReefItem[] {
     }
 
     // The bigger wild island (v2): beyond its reef site's patch reefs, the island's own lagoon, kelp and seagrass (5).
-    const v2 = arkWorld() === "v2";
+    const v2 = arkWildWorld();
 
     // 3. Seagrass off the beach: patchy meadows on its sand, 1.4–3.5 m, never in the swash.
     if (!v2) {

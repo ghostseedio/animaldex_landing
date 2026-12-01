@@ -80,7 +80,7 @@ export async function openIsland(id: IslandId, options: IslandOptions = {}): Pro
         g.__ARK_WORLD__ ??= "v2";
         const world = await import("@/ark-scene/world");
         // (Already loaded as today's island: switched now, which warns if anything sampled it first.)
-        if (world.arkWorld() !== "v2") world.setArkWorld("v2");
+        if (!world.arkWildWorld()) world.setArkWorld("v2");
         const {worldSampler} = await import("@/ark-scene/world-sampler");
         return islandSource("wild", worldSampler(), options);
     }

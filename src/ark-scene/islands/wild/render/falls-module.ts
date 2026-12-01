@@ -6,7 +6,7 @@
  */
 
 import {Group} from "three";
-import {arkWorld} from "@/ark-scene/world";
+import {arkWildWorld, arkWorld} from "@/ark-scene/world";
 import type {ArkSceneModule, ArkSceneModuleContext} from "@/ark-scene/scene-modules";
 import {buildWildFalls, type WildFalls} from "@/ark-scene/islands/wild/render/falls";
 
@@ -14,7 +14,7 @@ export function createFallsModule(context: ArkSceneModuleContext): ArkSceneModul
     const root = new Group();
     root.name = "wild-falls";
     let falls: WildFalls | null = null;
-    if (arkWorld() === "v2") {
+    if (arkWildWorld()) {
         falls = buildWildFalls(context.tier);
         root.add(falls.group);
         context.scene.add(root);

@@ -227,8 +227,28 @@ on its rim only; the falls are a sheet on its front with jungle below; nothing l
    VM rebakes the control atlases. **Deployed functions:** voyage-world (and the ecology harness's fixtures). **No
    migration** beyond the config key (a JSON key in `voyage_config`; the DB rows of `voyage_animal_place` keep their
    slots).
-5. **Not in this lane, flagged:** whether wild-caught cold kinds (penguins, polar geese) should live on the wild island's
-   new polar shore rather than the zoo is the server's routing rule (`voyage_route_v1`), the owner's call.
+5. **Polar shore (owner's ruling, 2026-12-01, through coordinator 70):** wild-caught cold kinds (penguins, polar geese
+   and the like) live free on the new polar shore and ice shelf; captive ones stay in the zoo.
+   - **`voyage_route_v1` needs no change for it.** Its rules (app repo `20261117110000_voyage_islands_route.sql`, as
+     written at 219d315a1) send a capture to the zoo only by its setting (`p_setting IN ('Zoo', 'Captive')` → `town/zoo`,
+     rule `setting`); pet, livestock, `farm_garden` and built-up-phrase kinds go to the town; **everything else is rule
+     `wild`: island `wild`, its species' zone**. A wild-caught King penguin (zone `polar`) is already routed to the wild
+     island's polar zone. The real voyage's four cold birds in the zoo (King, Gentoo and Humboldt penguins in
+     `penguin_seal_pools-1`, a barnacle goose in `aviaries-2`) are there by their captures' Zoo/Captive setting: they stay,
+     as the ruling says. Check before the flip (read-only): `select a.id, s.slug, r ->> 'rule' from voyage_animals a ...
+     cross join lateral voyage_route_v1(<setting>, <look>, <kind>, a.zone) r where a.zone = 'polar'` gives `setting` for
+     every polar animal in the zoo, `wild` for the rest.
+   - **What changes is where the wild island houses them** (this lane, v3): on v3 the cold sea off the north shore and in
+     the cove (temperature under 0.47, within 48 m of the coast) is the polar zone's water (`islands/wild/map-sampler.ts`
+     `POLAR_SEA_T`), so the polar zone's homes are its tundra, its shore, the ice shelf and that water; on v2 its seals and
+     auks were borrowed into the open ocean's far corner. Measured on v3 (`placeWild`, slots 0–5, all 27 polar kinds of the
+     catalogue): tundra 58, polar shore 50, polar sea 24, ice 18, the crater lake 6 (the Arctic char), open sea 6 (the
+     bowhead whale, in the whales' water). The habitat bands `polar_shore`, `ice`, `polar_sea`, `tundra`
+     (`islands/wild/habitat.ts`) go into atlas v5's cells in stage 5; a penguin's sheet asks for `polar_shore`, `ice` and
+     `polar_sea` (it swims from the shore), a polar goose's for `polar_shore` and `tundra`.
+   - **Only if the owner later wants captive cold kinds freed too** (not asked): that would be a new branch in
+     `voyage_route_v1` before the setting rule (`ELSIF p_setting IN ('Zoo', 'Captive') AND p_zone = 'polar' AND
+     voyage_config.world_layout = 'v3'` → wild), plus a move for the animals already in the zoo. Not proposed.
 6. **Optional, later:** a real habitat-fit score (a home cell's band against the species' microhabitat tags feeding
    thrive) does not exist in the engine today. It is not needed for the layout; if the owner wants it, it is its own
    engine lane.

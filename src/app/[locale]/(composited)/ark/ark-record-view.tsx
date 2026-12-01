@@ -4,7 +4,7 @@ import React, {useEffect, useRef, useState} from "react";
 import type {ArkSnapshot} from "@/ark-scene/types";
 import {getSpeciesArtworkUrl} from "@/lib/species-artwork";
 import {arkTwoIslands} from "@/lib/ark-islands";
-import {ARK_LIVE_WILD_ISLAND} from "@/ark-scene/islands/wild-default";
+import {arkWildIslandFor} from "@/ark-scene/islands/wild-default";
 
 /**
  * `/ark?record=1`: the Ark alone, full screen, for the marketing clip
@@ -74,7 +74,9 @@ export default function ArkRecordView({initial, fixture, modelBase, events, repl
         // of the scene's modules load (`world.ts` askedWorld). Before, the recorder filmed today's Ark on the old island:
         // every place differed from the live page's, and the server's encounter places (a meal's, an escape's) are the
         // live island's.
-        const world = arkTwoIslands(initial) && ARK_LIVE_WILD_ISLAND === "v2" ? import("@/ark-scene/world").then(({setArkWorld}) => setArkWorld("v2")) : Promise.resolve();
+        // (WORLD-LAYOUT: the server's switch in the snapshot chooses v3 once it is on.)
+        const wildIsland = arkWildIslandFor(initial.world_layout);
+        const world = arkTwoIslands(initial) && wildIsland !== "v1" ? import("@/ark-scene/world").then(({setArkWorld}) => setArkWorld(wildIsland)) : Promise.resolve();
         world.then(() => Promise.all([import("@/ark-scene"), import("@/ark-scene/record-clock"), import("@/ark-scene/director"), log]))
             .then(async ([{mountArk}, {installRecordClock}, {createArkDirector}, eventLog]) => {
                 if (disposed) return;

@@ -11,14 +11,22 @@
 import type {Group, Mesh, Vector3} from "three";
 import {inlandOf, iceShelf} from "@/ark-scene/islands/wild/fields";
 import {WILD_CHUNKS, WILD_GRID, WILD_HALF, type WildChunkSpan} from "@/ark-scene/islands/wild/frame";
+import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 
 /** Structurally `islands/index.ts` ArkIslandDef (archipelago left to the frame's owner). */
 export const WILD_ISLAND = {
     id: "wild" as const,
-    half: WILD_HALF,
-    chunks: WILD_CHUNKS,
-    /** Measured at 1 m (`summary.ts` measureWild; docs/ark/wild-island.md §1). */
-    landHa: 11.9,
+    /** (WORLD-LAYOUT: read at use, the layout's: v2 264 m, v3 316.8 m.) */
+    get half(): number {
+        return WILD_HALF;
+    },
+    get chunks(): number {
+        return WILD_CHUNKS;
+    },
+    /** Measured at 1 m (`summary.ts` measureWild; docs/ark/wild-island.md §1; v3 docs/ark/world-layout/PLAN.md). */
+    get landHa(): number {
+        return wildV3() ? LAND_HA_V3 : 11.9;
+    },
     /** The opening view: from the southern sea, looking north over the beach to the peaks. */
     home: {target: [0, 8, -30] as [number, number, number], eye: [0, 230, 560] as [number, number, number]}
 };
@@ -89,3 +97,9 @@ export async function loadWildIsland(options: {tier: "high" | "medium" | "low"; 
     const island = buildWildIsland({tier: options.tier, base: options.base});
     return {id: "wild", root: island.root, heightAt: island.heightAt, grid: island.grid, spans: island.spans, content: island.content, setDrawn: island.setDrawn, update: () => {}, setCamera: island.update, sea: island.sea, depth: island.depth, setShadows: island.setShadows, setTier: island.setTier, dispose: island.dispose};
 }
+
+/** v3's land (ha), measured at 1 m (`summary.ts` measureWild). */
+const LAND_HA_V3 = 21;
+onWildLayout(() => {
+    box = null;
+});
