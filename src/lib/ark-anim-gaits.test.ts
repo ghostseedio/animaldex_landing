@@ -1,7 +1,7 @@
 // ARK-ANIM (decision 447): hops for rigs with no moving clip, and a flyer's heading and bank from its track.
 import assert from "node:assert/strict";
 import test from "node:test";
-import {HOP_LENGTH, newHopState, stepHop} from "@/ark-scene/hop-gait";
+import {HOP_LENGTH, newHopState, SIDEWAYS_HOPPERS, stepHop, stepSideways} from "@/ark-scene/hop-gait";
 import {BANK_MAX, SLIP, flightHeading, newFlightHeading} from "@/ark-scene/flight-heading";
 
 test("a hop: still on the ground between hops, a forward arc in them, never more than two hops behind", () => {
@@ -80,4 +80,17 @@ test("a sleeping snake lies coiled: lengths kept along the body, on a flat spira
     const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
     assert.ok(span < 1, `a 2 m body coils within ${span} m`);
     assert.ok(out.slice(6).every((p) => Math.abs(p.y - 0.05) < 1e-9), "the coils lie on the ground");
+});
+
+test("a sifaka gallops side-on: a quarter turn eased in while it travels, out once it stops (PETS-RIG stage 17)", () => {
+    assert.ok(SIDEWAYS_HOPPERS.test("verreauxs-sifaka") && SIDEWAYS_HOPPERS.test("coquerels-sifaka"));
+    assert.ok(!SIDEWAYS_HOPPERS.test("ring-tailed-lemur") && !SIDEWAYS_HOPPERS.test("red-kangaroo") && !SIDEWAYS_HOPPERS.test("indri"));
+    const state = newHopState();
+    let side = 0;
+    for (let i = 0; i < 60; i++) side = stepSideways(state, true, 1 / 60);
+    assert.ok(side > 0.95 && side <= 1, `turned side-on after a second of travel (${side})`);
+    const first = stepSideways(state, false, 1 / 60);
+    assert.ok(first < side && first > 0.9, "never snaps back");
+    for (let i = 0; i < 240; i++) side = stepSideways(state, false, 1 / 60);
+    assert.ok(side < 0.02, `facing its way again a few seconds after it stops (${side})`);
 });

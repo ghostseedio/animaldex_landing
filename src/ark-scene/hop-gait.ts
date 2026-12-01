@@ -65,3 +65,21 @@ export function stepHop(state: HopState, moved: number, dt: number, lengthM: num
     if (state.s - state.d > 2 * H) state.d = state.s - 2 * H;
     return {back: state.s - state.d, lift, pitch, air};
 }
+
+/**
+ * PETS-RIG lean stage 17 (the owner, 2026-12-01: "lemur animations need improving"): a sifaka on the ground travels by
+ * its bipedal gallop (Wunderlich & Schaum 2007, J Zool 272:165, "a gait unique to Propithecus"), the body turned side-on
+ * to the way it goes, leading with one side, and leaning into it rather than pitching nose up and down. Its live rigs
+ * are upright with no moving clip (they hop on `stepHop`), so here only the facing and the lean change; the hop's timing
+ * and reach stay `stepHop`'s (no sifaka stride timing was read: the papers are closed). Eased in while it travels and out
+ * over about a second once it stops, so it never snaps round. Pure apart from the state handed in.
+ */
+export const SIDEWAYS_HOPPERS = /(^|-)sifaka$/;
+
+/** The share (0..1) of a quarter turn a sideways hopper is turned now; `moving` while its path is ahead or it is in a hop. */
+export function stepSideways(state: HopState & {side?: number}, moving: boolean, dt: number): number {
+    const was = state.side ?? 0;
+    const k = Math.min(Math.max(dt, 0) * (moving ? 4 : 1.2), 1);
+    state.side = was + ((moving ? 1 : 0) - was) * k;
+    return state.side;
+}
