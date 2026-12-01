@@ -27,6 +27,7 @@
  */
 
 import {WEB_CYCLE_SECONDS} from "@/ark-scene/props/web-spin";
+import {arkNowMs} from "@/ark-scene/shared-clock";
 import {Group, Vector3} from "three";
 import {ARK_ENV, ARK_SUN} from "@/ark-scene/glsl";
 import type {ArkSceneModule, ArkSceneModuleContext} from "@/ark-scene/scene-modules";
@@ -164,10 +165,10 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
             if (webs) root.add(webs.lines);
             effects.setGlints(webs?.beads ?? new Float32Array(0), homes.slimeGlints);
             cave.setRoost(homes.roost);
-            homes.setNestStages(arkDayNow(snapshot, Date.now(), arkDayPin));
+            homes.setNestStages(arkDayNow(snapshot, arkNowMs(), arkDayPin));
             // (BURROWS: the homes' own holes, a warren's and a nest burrow's, are drawn with the entrances.)
             entrancesAt = -Infinity;
-            entrancesUntil = Math.max(entrancesUntil, Date.now() + 10_000);
+            entrancesUntil = Math.max(entrancesUntil, arkNowMs() + 10_000);
             moved = true;
         });
     };
@@ -223,7 +224,7 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
     const entranceRock = burrowMaterial(true);
     let entrances: ReturnType<typeof buildEntrances> = {batches: [], marks: {}, clearings: []};
     let entrancesKey = "";
-    let entrancesUntil = Date.now() + 90_000;
+    let entrancesUntil = arkNowMs() + 90_000;
     let entrancesAt = -Infinity;
     const refreshEntrances = () => {
         const roostOf = context.roostOf;
@@ -324,7 +325,7 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
         setSnapshot: (next: ArkSnapshot) => {
             snapshot = next;
             rebuildHomes();
-            entrancesUntil = Date.now() + 60_000;
+            entrancesUntil = arkNowMs() + 60_000;
             entrancesAt = -Infinity;
         },
         setHours: (next: number) => {
@@ -343,7 +344,9 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
         },
         step: (elapsed: number, camera: {position: Vector3}) => {
             if (!enabled) return;
-            const nowMs = Date.now();
+            // (LOCATION round 2: the shared clock, as every animal's: the nests' stage, the weather and the webs' spin are the
+            // same moment for every viewer, not each device's own clock.)
+            const nowMs = arkNowMs();
             if (nowMs - conditionsAt > 1000) {
                 conditionsAt = nowMs;
                 readConditions(nowMs);
@@ -365,7 +368,7 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
                 if (homes?.setNestStages(arkDayNow(snapshot, nowMs, arkDayPin))) moved = true;
             }
             // The webs are respun once an Ark day, each at its own moment (`web-spin.ts`); whole with reduced motion.
-            if (webs) webs.phase.value = reducedMotion ? -1 : (Date.now() / 1000) % WEB_CYCLE_SECONDS;
+            if (webs) webs.phase.value = reducedMotion ? -1 : (nowMs / 1000) % WEB_CYCLE_SECONDS;
             effects.setPixelRatio(context.renderer.getPixelRatio());
             sun.copy(ARK_SUN.value as Vector3);
             effects.update(reducedMotion ? {...conditions, wind: 0} : conditions, camera.position, sun);
@@ -406,12 +409,12 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
             moved = true;
         },
         nestSites: () => {
-            const t = arkDayNow(snapshot, Date.now(), arkDayPin);
+            const t = arkDayNow(snapshot, arkNowMs(), arkDayPin);
             return (homes?.nestSites ?? []).map((site) => ({...site, stage: t === null ? 1 : nestStage(site.speciesId, site.siteId, t)}));
         },
         setArkDay: (day: number | null) => {
             arkDayPin = day;
-            if (homes?.setNestStages(arkDayNow(snapshot, Date.now(), arkDayPin))) moved = true;
+            if (homes?.setNestStages(arkDayNow(snapshot, arkNowMs(), arkDayPin))) moved = true;
         },
         marks: (): PropsMarks => ({spots: {...(areas?.marks ?? {}), ...(homes?.marks ?? {}), ...entrances.marks}, cave: {x: cave.origin.x, y: cave.origin.y, z: cave.origin.z, facing: cave.facing, roost: (({x, y, z}) => ({x, y, z}))(cave.toWorld(CAVE_ROOST))}}),
         dispose: () => {
