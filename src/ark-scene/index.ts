@@ -370,7 +370,7 @@ import {MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
 import {bodyMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
-import {arkPinnedMs} from "@/ark-scene/shared-clock";
+import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
 import {wireZoneCapacity} from "@/ark-scene/map/capacity";
 import {arkSeenKind, type ArkSeenAct} from "@/lib/ark-live-log";
 import {l2BodyChannel, l2BodyUniforms, l2ClipBake, l2FlightFrame, l2FlightGate, l2LandingNow, l2Sidewind, l2SurfaceGuard, l2SwimRate, newL2Motion, type L2Motion} from "@/ark-scene/locomotion/l2-scene";
@@ -1104,11 +1104,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // Island time (graphics pass): the same hour for every viewer and the livestream, from the shared clock
     // (`src/lib/ark-clock.ts`), not the viewer's own clock. `hours` / `setHours` still pin it (golden shots, recordings).
     // The world's time (ms): the clock, or (development, `setClockScale`) the clock run faster for a day-night recording.
+    // (LOCATION: the server's time, slewed, not the device's: `arkNowMs`, `shared-clock.ts`. Measured now, again every
+    // ten minutes and when the page comes back; every viewer draws every animal at the same moment.)
     let clockScale = 1;
-    let clockAnchor = Date.now();
+    let clockAnchor = arkNowMs();
     let clockAnchorReal = clockAnchor;
     // (A pinned shared clock, `pinArkClock`: a recorded event replayed at its own time, `replay/README.md`.)
-    const worldMs = () => arkPinnedMs() ?? clockAnchor + (Date.now() - clockAnchorReal) * clockScale;
+    const worldMs = () => arkPinnedMs() ?? (clockScale === 1 ? arkNowMs() : clockAnchor + (arkNowMs() - clockAnchorReal) * clockScale);
     const hoursNow = () => pinnedHours ?? islandHours(worldMs(), ISLAND_OFFSET_HOURS);
     // The weather and tide, from the same clock unless pinned (`setEnvironment`).
     let pinnedEnvironment: LivePin | null = null;
@@ -1907,8 +1909,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let onScreen = true;
     const started = performance.now();
     /** The shared clock (seconds since 1970): the wall's, moving with the page's frames (the recorder's too). Breaths and depth cycles run on it. */
-    const clockOrigin = Date.now() / 1000;
-    const clockNow = () => clockOrigin + (performance.now() - started) / 1000;
+    // (LOCATION: the server's time too, `arkNowMs`: tanks, rooms, hangs and the sea's roamers are poses on it.)
+    const clockNow = () => arkNowMs() / 1000;
 
     // MARK: Labels
 
@@ -3013,7 +3015,7 @@ const fastestOf = (slug: string): number => {
             since: flow ? flow.since : plan?.since ?? null,
             goal: plan?.goal ?? null,
             log: arkStatusLog(scheduleLog, record),
-            bars: arkStatusBars({condition: animal.condition, arkDay: arkDayNow(current, Date.now()), fed, energy, bornDay: animal.born_ark_day ?? null, lifespanDays: animal.lifespan_days ?? null, lifespanEstimate: animal.lifespan_estimate === true}),
+            bars: arkStatusBars({condition: animal.condition, arkDay: arkDayNow(current, worldMs()), fed, energy, bornDay: animal.born_ark_day ?? null, lifespanDays: animal.lifespan_days ?? null, lifespanEstimate: animal.lifespan_estimate === true}),
             // EATSOON (public; `?eatsoon=0` hides it): its chance of a catch in the next Ark day, from the engine's next hunt and its
             // two numbers on the hunting read, or how it is fed. Worked out here (the selected animal, about once a second).
             ...(arkEatSoonOn() ? {eatSoon: arkEatSoon({animal, window: hunting.active ? hunting.window(animal, epoch) : null, odds: hunting.odds(animal.id)})} : {})
@@ -10243,6 +10245,12 @@ const fastestOf = (slug: string): number => {
     const syncSound = () => liveliness.audio.setHidden(!onScreen || document.hidden || !runtime.visible());
     runtime.onVisibleChange = syncSound;
     document.addEventListener("visibilitychange", syncSound);
+    // LOCATION: the server's time, measured on open, every ten minutes, and when the page hides or comes back (hidden,
+    // a correction lands at once: a woken laptop's clock is right before anyone looks). Not for a recording (its own clock).
+    const syncClock = () => void (options.recording || (globalThis as {__arkClockSyncOff?: boolean}).__arkClockSyncOff ? null : arkSyncClock());
+    syncClock();
+    const clockTimer = window.setInterval(syncClock, 600_000);
+    document.addEventListener("visibilitychange", syncClock);
     const visibility = new IntersectionObserver(([seen]) => {
         onScreen = seen?.isIntersecting ?? true;
         runtime.onScreen(onScreen);
@@ -12696,6 +12704,7 @@ const fastestOf = (slug: string): number => {
         }
         raf = requestAnimationFrame(frame);
         if (step === "skip" || !onScreen || document.hidden) return;
+        arkServerClock.markShown(); // (LOCATION: from now on a clock correction is slewed, never stepped)
         const startedAt = performance.now();
         perf.begin(startedAt);
         teleports?.beginFrame(startedAt / 1000, worldMs());
@@ -13066,7 +13075,7 @@ const fastestOf = (slug: string): number => {
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), glitchLog: (on: boolean) => teleports?.glitchLog(on), glitchRows: () => teleports?.glitchRows() ?? [], watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), glitchLog: (on: boolean) => teleports?.glitchLog(on), glitchRows: () => teleports?.glitchRows() ?? [], clock: () => ({...arkServerClock.state(), nowMs: arkNowMs(), worldMs: worldMs()}), watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
         // (A test of the director's camera rules on a real animal where it stands, e.g. in a rainforest's undergrowth:
         // the shot is pointed at it as if it were the best on. Nothing happens to the animal; the camera moves only.)
         watchShot: (id: string) => {
@@ -13519,9 +13528,9 @@ const fastestOf = (slug: string): number => {
             // Development: the world's time runs `scale` times faster from now, or from `atMs` (a day-night recording); 1 is the clock again.
             const now = typeof atMs === "number" && Number.isFinite(atMs) ? atMs : worldMs();
             clockAnchor = now;
-            clockAnchorReal = Date.now();
+            clockAnchorReal = arkNowMs();
             clockScale = Math.max(Number.isFinite(scale) ? scale : 1, 1);
-            if (clockScale === 1 && atMs === undefined) clockAnchor = clockAnchorReal = Date.now();
+            if (clockScale === 1 && atMs === undefined) clockAnchor = clockAnchorReal = arkNowMs();
             setLight();
         },
         setHours: (hours) => {
@@ -14147,6 +14156,8 @@ const fastestOf = (slug: string): number => {
             broods?.draw.dispose(); // BROODS
             broods?.driveClips.dispose();
             document.removeEventListener("visibilitychange", syncSound);
+            document.removeEventListener("visibilitychange", syncClock);
+            window.clearInterval(clockTimer);
             liveliness.dispose();
             if (jetty) (jetty.userData.dispose as () => void)();
             library.dispose();

@@ -80,6 +80,12 @@ test("an animal born on the Ark: its recorded ancestor's photo, with the relatio
     assert.equal(decodeArkCapturePhoto({...parent, relation: "grandparent", generation: 2}, id)?.relation, "grandparent");
     assert.equal(decodeArkCapturePhoto({...parent, relation: "great_grandparent", generation: 3}, id)?.relation, "great_grandparent");
     assert.equal(decodeArkCapturePhoto({...parent, relation: "self", generation: 0, brought_by: null}, id)?.relation, "self");
+    // Four or more generations up (20270108100000): "ancestor", with the server's generation.
+    const deep = decodeArkCapturePhoto({...parent, relation: "ancestor", generation: 9}, id);
+    assert.equal(deep?.relation, "ancestor");
+    assert.equal(deep?.generation, 9);
+    assert.deepEqual(decodeArkCapturePhoto({...deep, animal_id: id}, id), deep);
+    for (const generation of [undefined, 3, 0, 65, 4.5, "9"]) assert.equal(decodeArkCapturePhoto({...parent, relation: "ancestor", generation}, id), null, `ancestor at ${String(generation)}`);
 });
 
 test("a photo that cannot be labelled is no photo: no bringer, a gendered or unknown relation, a generation that disagrees", () => {

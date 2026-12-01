@@ -766,7 +766,8 @@
             "close": "إغلاق الصورة",
             "fromParent": "صورة أحد والديه، أحضره {name} إلى السفينة",
             "fromGrandparent": "صورة أحد أجداده، أحضره {name} إلى السفينة",
-            "fromGreatGrandparent": "صورة أحد أجداد والديه، أحضره {name} إلى السفينة"
+            "fromGreatGrandparent": "صورة أحد أجداد والديه، أحضره {name} إلى السفينة",
+            "fromAncestor": "صورة أحد أسلافه قبل {n} أجيال، أحضره {name} إلى السفينة"
         },
         "hearts": {
             "livesOne": "حياة واحدة في Ark",

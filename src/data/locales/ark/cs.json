@@ -766,7 +766,8 @@
             "close": "Zavřít fotku",
             "fromParent": "Fotka jednoho z jeho rodičů, kterého na palubu přivedl(a) {name}",
             "fromGrandparent": "Fotka jednoho z jeho prarodičů, kterého na palubu přivedl(a) {name}",
-            "fromGreatGrandparent": "Fotka jednoho z jeho praprarodičů, kterého na palubu přivedl(a) {name}"
+            "fromGreatGrandparent": "Fotka jednoho z jeho praprarodičů, kterého na palubu přivedl(a) {name}",
+            "fromAncestor": "Fotka předka o {n} generací zpět, kterého na palubu přivedl(a) {name}"
         },
         "hearts": {
             "livesOne": "1 život v Arku",

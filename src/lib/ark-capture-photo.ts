@@ -7,7 +7,7 @@
  *
  * An animal BORN on the Ark has no capture of its own (owner, 2026-11-17: "yes show parent capture but ensure
  * accurate", section 2.6): the server answers its own recorded ancestor's photo, of the same species, and says
- * whose it is: `relation` (parent | grandparent | great_grandparent) and `brought_by`, the ancestor's named
+ * whose it is: `relation` (parent | grandparent | great_grandparent | ancestor, 4+ generations up) and `brought_by`, the ancestor's named
  * bringer. The Ark records no sex, so the relation is never "mother" or "father". The card must say, beside such
  * a photo, that it is the ancestor's and not this animal's; a photo it cannot attribute is no photo at all
  * (`decodeArkCapturePhoto` returns null for a relation without its bringer).
@@ -21,8 +21,15 @@ import {isArkUuid} from "@/lib/ark-story";
 
 export type ArkPhotoSize = {width: number | null; height: number | null; path: string};
 
-/** Whose photo it is: the animal's own ("self": it arrived with this capture) or its recorded ancestor's (born on the Ark). */
-export const ARK_PHOTO_RELATIONS = ["self", "parent", "grandparent", "great_grandparent"] as const;
+/**
+ * Whose photo it is: the animal's own ("self": it arrived with this capture) or its recorded ancestor's (born on the Ark):
+ * parent, grandparent, great-grandparent, or "ancestor" four or more generations up (the server walks the line to any
+ * depth, at most 64 generations; 20270108100000).
+ */
+export const ARK_PHOTO_RELATIONS = ["self", "parent", "grandparent", "great_grandparent", "ancestor"] as const;
+
+/** The deepest generation the server walks (20270108100000). */
+export const ARK_PHOTO_MAX_GENERATION = 64;
 export type ArkPhotoRelation = (typeof ARK_PHOTO_RELATIONS)[number];
 
 /**
@@ -80,8 +87,12 @@ export function decodeArkCapturePhoto(raw: unknown, animalId: string): ArkCaptur
     if (!row || !isArkUuid(animalId) || row.animal_id !== animalId) return null;
     const relation = row.relation === undefined ? "self" : ARK_PHOTO_RELATIONS.find((known) => known === row.relation);
     if (!relation) return null;
-    const generation = ARK_PHOTO_RELATIONS.indexOf(relation);
-    if (row.generation !== undefined && row.generation !== generation) return null;
+    let generation: number = ARK_PHOTO_RELATIONS.indexOf(relation);
+    if (relation === "ancestor") {
+        // Four or more generations up: the server says how many, and that is the only way to know.
+        if (typeof row.generation !== "number" || !Number.isInteger(row.generation) || row.generation < 4 || row.generation > ARK_PHOTO_MAX_GENERATION) return null;
+        generation = row.generation;
+    } else if (row.generation !== undefined && row.generation !== generation) return null;
     const broughtBy = relation === "self" ? null : decodeArkFounder(row.brought_by);
     if (relation !== "self" && !broughtBy) return null;
     const sizes: Partial<Pick<ArkCapturePhoto, "thumb" | "large">> = {};

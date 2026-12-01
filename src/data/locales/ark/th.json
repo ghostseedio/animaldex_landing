@@ -766,7 +766,8 @@
             "close": "ปิดภาพ",
             "fromParent": "ภาพพ่อหรือแม่ของมัน พามาโดย {name}",
             "fromGrandparent": "ภาพปู่ ย่า ตา หรือยายของมัน พามาโดย {name}",
-            "fromGreatGrandparent": "ภาพทวดของมัน พามาโดย {name}"
+            "fromGreatGrandparent": "ภาพทวดของมัน พามาโดย {name}",
+            "fromAncestor": "รูปของบรรพบุรุษเมื่อ {n} รุ่นก่อน พามาขึ้นเรือโดย {name}"
         },
         "hearts": {
             "livesOne": "1 ชีวิตใน Ark",

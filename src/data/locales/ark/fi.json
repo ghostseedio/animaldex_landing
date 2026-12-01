@@ -766,7 +766,8 @@
             "close": "Sulje kuva",
             "fromParent": "Kuva yhdestä sen vanhemmista, jonka laivaan toi {name}",
             "fromGrandparent": "Kuva yhdestä sen isovanhemmista, jonka laivaan toi {name}",
-            "fromGreatGrandparent": "Kuva yhdestä sen isoisovanhemmista, jonka laivaan toi {name}"
+            "fromGreatGrandparent": "Kuva yhdestä sen isoisovanhemmista, jonka laivaan toi {name}",
+            "fromAncestor": "Kuva {n} sukupolven takaisesta esivanhemmasta, jonka {name} toi laivaan"
         },
         "hearts": {
             "livesOne": "1 elämä Arkissa",

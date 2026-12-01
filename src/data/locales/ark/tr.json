@@ -766,7 +766,8 @@
             "close": "Fotoğrafı kapat",
             "fromParent": "Ebeveynlerinden birinin fotoğrafı, gemiye getiren: {name}",
             "fromGrandparent": "Büyükanne veya büyükbabasından birinin fotoğrafı, gemiye getiren: {name}",
-            "fromGreatGrandparent": "Büyük büyükanne veya büyük büyükbabasından birinin fotoğrafı, gemiye getiren: {name}"
+            "fromGreatGrandparent": "Büyük büyükanne veya büyük büyükbabasından birinin fotoğrafı, gemiye getiren: {name}",
+            "fromAncestor": "{n} kuşak önceki bir atasının fotoğrafı, gemiye {name} getirdi"
         },
         "hearts": {
             "livesOne": "Ark'ta 1 can",

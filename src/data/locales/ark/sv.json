@@ -766,7 +766,8 @@
             "close": "Stäng fotot",
             "fromParent": "Foto av en av dess föräldrar, som {name} tog ombord",
             "fromGrandparent": "Foto av en av dess far- eller morföräldrar, som {name} tog ombord",
-            "fromGreatGrandparent": "Foto av en av dess föräldrars far- eller morföräldrar, som {name} tog ombord"
+            "fromGreatGrandparent": "Foto av en av dess föräldrars far- eller morföräldrar, som {name} tog ombord",
+            "fromAncestor": "Foto av en förfader {n} generationer tillbaka, tagen ombord av {name}"
         },
         "hearts": {
             "livesOne": "1 liv i Ark",

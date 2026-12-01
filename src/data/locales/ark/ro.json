@@ -766,7 +766,8 @@
             "close": "Închide fotografia",
             "fromParent": "Fotografia unuia dintre părinții săi, adus la bord de {name}",
             "fromGrandparent": "Fotografia unuia dintre bunicii săi, adus la bord de {name}",
-            "fromGreatGrandparent": "Fotografia unuia dintre străbunicii săi, adus la bord de {name}"
+            "fromGreatGrandparent": "Fotografia unuia dintre străbunicii săi, adus la bord de {name}",
+            "fromAncestor": "Fotografia unui strămoș de acum {n} generații, adus la bord de {name}"
         },
         "hearts": {
             "livesOne": "1 viață în Ark",

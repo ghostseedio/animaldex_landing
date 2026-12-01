@@ -27,6 +27,7 @@
  */
 
 import {ZONE_SITES, coastRadius, hashString, heightAt, seeded} from "@/ark-scene/world";
+import {arkEpochSeconds} from "@/ark-scene/shared-clock";
 import {coastCliff, reefLandmarks} from "@/ark-scene/reef";
 
 // MARK: - The shared sea clock
@@ -44,7 +45,7 @@ function nowMs(): number {
 
 /** The sea's clock: epoch seconds, the same for every viewer (or the pinned clock). */
 export function seaEpochSeconds(): number {
-    return pinnedClock ? pinnedClock.epoch + (nowMs() - pinnedClock.at) / 1000 : Date.now() / 1000;
+    return pinnedClock ? pinnedClock.epoch + (nowMs() - pinnedClock.at) / 1000 : arkEpochSeconds(); // (LOCATION: the server's time, slewed)
 }
 
 /**
