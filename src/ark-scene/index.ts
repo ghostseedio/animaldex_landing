@@ -190,6 +190,7 @@ import {
     type ArkSceneOptions,
     type ArkSelectionExtras,
     type ArkSceneStats,
+    type ArkPlayerRest,
     type ArkSnapshot,
     type ArkTalking,
     type ArkThrive,
@@ -372,6 +373,8 @@ import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
 import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
 import {ContinuityCounter, continuityStep, type ContinuityState} from "@/ark-scene/continuity";
+import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-scene/positions/release-path";
+import {sheetOf, type Atlas} from "@/ark-scene/positions/positions";
 import {wireZoneCapacity} from "@/ark-scene/map/capacity";
 import {arkSeenKind, type ArkSeenAct} from "@/lib/ark-live-log";
 import {l2BodyChannel, l2BodyUniforms, l2ClipBake, l2FlightFrame, l2FlightGate, l2LandingNow, l2Sidewind, l2SurfaceGuard, l2SwimRate, newL2Motion, type L2Motion} from "@/ark-scene/locomotion/l2-scene";
@@ -664,9 +667,10 @@ type Entry = {
     director?: BehaviourDirector | null;
     /**
      * Where steering left it (the owner, 2026-12-01: Esc put it straight back where it had been): it stays there a while,
-     * then walks back to where its life has it, at a walk, rather than jumping. Gone once it is back.
+     * then walks back to where its life has it, at a walk, rather than jumping. Gone once it is back. LOCATION M5: `at` is
+     * the shared clock's epoch s, and the rule is the server's (`positions/release-path.ts`); a server rest overrides it.
      */
-    left?: {x: number; z: number; base: number; yaw: number; wet: boolean; t: number; walk: number} | null;
+    left?: {x: number; z: number; base: number; yaw: number; wet: boolean; at: number; mode: string | null} | null;
     held?: boolean;
     /** In a replay only: an animal that is gone now (eaten, or died), standing in until its act. */
     ghost?: boolean;
@@ -6283,7 +6287,7 @@ const walkOf = (slug: string): number => {
     const continuityOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkContinuityOff?: boolean}).__arkContinuityOff);
     const continuityCause = (entry: Entry, state: Entry["continuity"] | undefined): string => {
         if (entry.steered) return "steered";
-        if (entry.left) return "released";
+        if (entry.left || playerRestOf(entry.animal.id)) return "released";
         if (entry.act) return `act ${entry.act.state ?? "-"}`;
         if (state && entry.level !== state.level) {
             // (Which part of its pose moved with the swap: the rig's wander, the collisions' drawn push, its height in the air.)
@@ -6331,32 +6335,73 @@ const walkOf = (slug: string): number => {
         return out;
     };
 
-    /** Its pose, and where steering left it eased into its life's (`Entry.left`). */
+    // LOCATION M5: a released animal (player control), placed by the one rule the engine uses (`positions/release-path.ts`,
+    // PC-ENGINE-PLAN DECISIONS 555): it stays where it was left, then walks back to its life. From the server's rest
+    // (`player_rests`, every viewer the same) or, before that arrives, practice's own release (`Entry.left`).
+    // (Every read hands its rests over, `setPlayerRests`, even one whose animals are unchanged; else the snapshot's own.)
+    let playerRestsSet: readonly ArkPlayerRest[] | null = null;
+    let restsFor: readonly ArkPlayerRest[] | null | undefined = null;
+    let restsById = new Map<string, ArkPlayerRest>();
+    const playerRestOf = (id: string): ArkPlayerRest | undefined => {
+        const list = playerRestsSet ?? current.player_rests;
+        if (restsFor !== list) {
+            restsFor = list;
+            restsById = new Map((list ?? []).map((rest) => [rest.animal_id, rest]));
+        }
+        return restsById.size ? restsById.get(id) : undefined;
+    };
+    /** The atlas both sides read the walk back from (`releaseWalk(sheet.move, sheet.len)`); until it is in, the body's length. */
+    let releaseAtlas: Atlas | null = null;
+    let releaseAtlasAsked = false;
+    const releaseWalkOf = (entry: Entry, mode: string | null): number => {
+        if (!releaseAtlasAsked) {
+            releaseAtlasAsked = true;
+            void loadPositionsAtlas().then((atlas) => (releaseAtlas = atlas)).catch(() => (releaseAtlasAsked = false));
+        }
+        const sheet = releaseAtlas ? sheetOf(releaseAtlas, entry.animal.model_slug, townIds.has(entry.animal.id) ? "town" : null) : null;
+        return releaseWalk(mode === "fly" || mode === "swim" ? mode : sheet?.move ?? null, sheet?.len ?? entry.trueLength);
+    };
+    /** Its life's place at an epoch second: its schedule's own trip there (pure, memoised by the schedule), else null. */
+    const lifeSetOff = new Map<string, {x: number; z: number}>();
+    const lifeAt = (entry: Entry, epoch: number): {x: number; z: number} | null => {
+        const own = entry.sched;
+        if (!own || !world) return null;
+        const key = `${entry.animal.id}|${epoch}`;
+        const memo = lifeSetOff.get(key);
+        if (memo) return memo;
+        try {
+            const trip = tripAt(worldOf(own.animal), own.profile, own.animal, epoch, scheduleHours, entry.animal.activity);
+            const at = poseOnTrip(worldOf(own.animal), trip, epoch);
+            const out = {x: at.x, z: at.z};
+            if (lifeSetOff.size > 400) lifeSetOff.clear();
+            lifeSetOff.set(key, out);
+            return out;
+        } catch {
+            return null;
+        }
+    };
+    /** Its pose, and where it was let go of eased into its life's (`release-path.ts`): the server's rest, else `Entry.left`. */
     const pose = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         const own = poseOwn(entry, model, modelHeight, time);
+        if (entry.steered) return own;
+        const rest = playerRestOf(entry.animal.id);
         const left = entry.left;
-        if (!left || entry.steered) return own;
-        const HOLD_S = 6;
-        const age = time - left.t;
-        if (age < 0 || age > 600) {
-            entry.left = null;
+        if (!rest && !left) return own;
+        const kept: ReleaseKept = rest ? {x: rest.x, z: rest.z, yaw: rest.yaw, at: rest.released_at, walk: releaseWalkOf(entry, rest.mode)} : {x: left!.x, z: left!.z, yaw: left!.yaw, at: left!.at, walk: releaseWalkOf(entry, left!.mode)};
+        const wet = rest ? rest.mode === "swim" : left!.wet;
+        const keptBase = rest ? null : left!.base;
+        const t = worldMs() / 1000;
+        const setOff = lifeAt(entry, kept.at + RELEASE_HOLD_S) ?? {x: own.x, z: own.z};
+        const at = releasePose(kept, t, {x: own.x, z: own.z}, setOff);
+        if (at.phase === "done") {
+            if (!rest) entry.left = null;
             return own;
         }
-        const dx = own.x - left.x;
-        const dz = own.z - left.z;
-        const dist = Math.hypot(dx, dz);
-        const k = age < HOLD_S ? 0 : Math.min(1, ((age - HOLD_S) * left.walk) / Math.max(dist, 0.01));
-        if (k >= 1) {
-            entry.left = null;
-            return own;
-        }
-        const e = k * k * (3 - 2 * k);
-        const x = left.x + dx * e;
-        const z = left.z + dz * e;
-        const walking = k > 0 && dist > 0.05;
-        const yaw = walking ? Math.atan2(dx, dz) : left.yaw;
-        const base = left.wet ? left.base + (own.base - left.base) * e : heightAt(x, z);
-        return {...own, x, z, base, yaw, pitch: 0, roll: 0, afloat: left.wet, underwater: undefined, surface: undefined};
+        // (How far along its walk back: 0 held, 1 home; for its height in the water.)
+        const d = Math.hypot(own.x - kept.x, own.z - kept.z);
+        const e = at.phase === "hold" || d < 1e-6 ? 0 : Math.min(1, Math.hypot(at.x - kept.x, at.z - kept.z) / d);
+        const base = wet ? (keptBase ?? own.base) + (own.base - (keptBase ?? own.base)) * e : heightAt(at.x, at.z);
+        return {...own, x: at.x, z: at.z, base, yaw: at.yaw, pitch: 0, roll: 0, afloat: wet, underwater: undefined, surface: undefined};
     };
     const poseOwn = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         if (entry.steered && puppet?.id === entry.animal.id) {
@@ -13464,6 +13509,9 @@ const walkOf = (slug: string): number => {
 
     return {
         ...runtime.handle,
+        setPlayerRests: (rests: readonly ArkPlayerRest[] | null) => {
+            playerRestsSet = rests;
+        },
         update: whenAnimals((snapshot: ArkSnapshot) => {
             // Mobile performance lane: a read that changes nothing laid out (the apps read every 45 s) is not laid out again.
             // (PERF-WEB DRAG-2: nor one the same as the read waiting for the view's rest, `relayouts`.)
@@ -13542,13 +13590,10 @@ const walkOf = (slug: string): number => {
                 // (Where it was left: it stays there, then walks back, rather than jumping back: `Entry.left`.)
                 const at = puppet0?.at();
                 if (at && !at.ride && !at.surface) {
-                    let walk = 1.2;
-                    try {
-                        walk = Math.max(0.15, Math.min(teleportAbilities(was.animal.model_slug).walk || 1.2, 2.5));
-                    } catch {
-                        // (a kind with no abilities: a person's walk)
-                    }
-                    was.left = {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, wet: at.water === "surface" || at.water === "under", t: elapsedNow(), walk};
+                    // (LOCATION M5: from the pose it was left at (drawn there: the guard holds it), at the shared clock's moment,
+                    // by the rule the engine uses for the server's kept pose: `positions/release-path.ts`.)
+                    const wet = at.water === "surface" || at.water === "under";
+                    was.left = {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, wet, at: worldMs() / 1000, mode: wet ? "swim" : at.aloft ? "fly" : null};
                 }
                 was.steered = false;
                 // (Lane CLIMB: a rider let go is back on its own spot.)
@@ -13576,7 +13621,7 @@ const walkOf = (slug: string): number => {
             const entry = findEntry(id);
             if (!entry?.middle) return null;
             // (Its height as drawn: a bird on a perch or in the air starts there, not on the ground under it.)
-            return {x: entry.middle.x, z: entry.middle.z, yaw: entry.rig?.yaw ?? 0, y: entry.middle.y - entry.drawnHeight * 0.5};
+            return {x: entry.middle.x, z: entry.middle.z, yaw: entry.rig?.yaw ?? entry.yawNow ?? 0, y: entry.middle.y - entry.drawnHeight * 0.5}; // (LOCATION M5: its drawn facing, rigged or not)
         },
         cameraYaw: () => Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z),
         // (Practice's buttons: only behaviours its rig can play. Null until its rig is in.)

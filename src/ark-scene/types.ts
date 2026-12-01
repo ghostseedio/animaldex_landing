@@ -255,7 +255,16 @@ export type ArkSnapshot = {
      * take laid clutches in the wild. Absent or false: the relation lines draw no egg lines.
      */
     egg_predation?: boolean;
+    /**
+     * Player control's rests (`voyage_public_v2` `player_rests`, PC-RESTS-READ decision 557): animals a player let go of in
+     * the last 15 minutes, where they were left and when (the server's epoch seconds). Each is placed by the shared rule
+     * (`positions/release-path.ts`): it stays there, then walks back to its life. Absent: none (player control off).
+     */
+    player_rests?: ArkPlayerRest[];
 };
+
+/** One rest (`player_rests`): the kept pose, its facing (null: unknown), its mode ("walk", "fly", "swim"…), when it was let go. */
+export type ArkPlayerRest = {animal_id: string; island: "wild" | "town"; x: number; z: number; yaw: number | null; mode: string | null; released_at: number};
 
 /** A real hunt under way (`liveHunt`): the hunter, its species, and whether it is still hunting or eating its catch. */
 export type ArkLiveHunt = {id: string; name: string; slug: string; phase: "hunting" | "eating"; since: number};
@@ -611,6 +620,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * mode every due, awake predator walks its forays from the shared position module; null (or the pool) is today's.
      */
     setHunting?: (hunting: ArkHunting | null) => void;
+    /** LOCATION M5: player control's rests from the latest read (`player_rests`), handed over even when the animals are unchanged. */
+    setPlayerRests?: (rests: readonly ArkPlayerRest[] | null) => void;
     /**
      * Realistic kills (lane ark-kills-real): the server's encounter meals to act in the live world (a meal row of the
      * event log, with its encounter), from its encounter step on the shared clock: the chase, the meal, the predator's

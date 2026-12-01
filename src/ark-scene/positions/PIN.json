@@ -28,5 +28,11 @@
       "town-reach.ts": "810559074aad3de0cb876e4c15e7c4459c386664774d897545073f145148a5e9",
       "town-reach.json": "6c0d91e82b5bb012b729390555ba7e1d08a2b03822bc1a37bd9eba73046d2ad1"
     }
+  },
+  "releasePath": {
+    "about": "LOCATION M5 / PC-ENGINE-PLAN (DECISIONS 555): release-path.ts is byte-identical to AnimalDex supabase/functions/_shared/ark-positions/release-path.ts (branch pc-engine-plan beedeca75; RELEASE_PATH_VERSION 1): where a released animal is, the one rule the engine and every viewer call. src/lib/ark-release-path.test.ts checks this hash. Change both together.",
+    "sha256": {
+      "release-path.ts": "b1ab1e6a189f4a1d74e18e7937bf5de3f7e5ee74c4c973bfafb355d343428ff6"
+    }
   }
 }

@@ -6,7 +6,7 @@
  */
 
 import {ARK_STAT_KEYS, type ArkStats} from "@/ark-scene/stat-keys";
-import {ARK_ZONES, type ArkAnimal, type ArkNestRow, type ArkSnapshot, type ArkZone} from "@/ark-scene/types";
+import {ARK_ZONES, type ArkAnimal, type ArkNestRow, type ArkPlayerRest, type ArkSnapshot, type ArkZone} from "@/ark-scene/types";
 import {arkActivity} from "@/lib/ark-daylight";
 import {arkPlaceholderSlug} from "@/ark-scene/placeholder-icon";
 import {arkArea, arkArrivalSource, arkThrive} from "@/ark-scene/thrive";
@@ -177,6 +177,18 @@ function nestRow(raw: unknown): ArkNestRow | null {
     };
 }
 
+/** A rest (`player_rests`): a uuid, a known island, a finite kept pose and release time; a yaw finite or null. Else dropped. */
+function playerRest(raw: unknown): ArkPlayerRest | null {
+    if (!raw || typeof raw !== "object") return null;
+    const row = raw as Record<string, unknown>;
+    const id = text(row.animal_id);
+    const x = finite(row.x), z = finite(row.z), at = finite(row.released_at);
+    if (!id || (row.island !== "wild" && row.island !== "town") || x === null || z === null || at === null) return null;
+    const yaw = row.yaw === null || row.yaw === undefined ? null : finite(row.yaw);
+    if (yaw === null && row.yaw !== null && row.yaw !== undefined) return null;
+    return {animal_id: id, island: row.island, x, z, yaw, mode: text(row.mode), released_at: at};
+}
+
 export function decodeArkSnapshot(raw: unknown): ArkSnapshot | null {
     if (!raw || typeof raw !== "object") return null;
     const row = raw as Record<string, unknown>;
@@ -203,6 +215,8 @@ export function decodeArkSnapshot(raw: unknown): ArkSnapshot | null {
         // hand the client: decoding it again must keep the day, or every card's age and "Estimated time left" draw nothing).
         ...(finite(voyage.ark_day ?? row.ark_day) !== null ? {ark_day: finite(voyage.ark_day ?? row.ark_day) as number} : {}),
         ...(Array.isArray(row.nests) ? {nests: row.nests.map(nestRow).filter((nest): nest is ArkNestRow => nest !== null)} : {}),
+        // LOCATION M5: player control's rests (absent: none; a malformed row is dropped).
+        ...(Array.isArray(row.player_rests) ? {player_rests: row.player_rests.map(playerRest).filter((rest): rest is ArkPlayerRest => rest !== null)} : {}),
         // Part C: one island's read (`voyage_public_v3`): which island, and both islands' counts.
         ...(["wild", "town"].includes(row.island as string) ? {island: row.island as "wild" | "town"} : {}),
         ...(islandCounts(row.islands) ? {islands: islandCounts(row.islands)!} : {}),

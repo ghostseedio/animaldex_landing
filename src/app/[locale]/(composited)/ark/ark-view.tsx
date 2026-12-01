@@ -1062,6 +1062,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const apply = useCallback((next: ArkSnapshot) => {
         observeLive(next);
         const before = snapshotRef.current;
+        // (LOCATION M5: player control's rests from every read, the same animals or not: a release changes no roster.)
+        sceneRef.current?.setPlayerRests?.(next.player_rests ?? null);
         if (sameAnimals(before, next)) return;
         // The notice is for arrivals only: the young born on the Ark are the live log's (`arkNewArrivals`).
         // (One back from recovering keeps its old `arrived_at`: it is not a new arrival.)
