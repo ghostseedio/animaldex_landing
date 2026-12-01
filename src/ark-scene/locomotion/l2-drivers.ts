@@ -225,6 +225,8 @@ type ChainState = {
     /** PETS-RIG stage 10: seconds it has stood still (idle), and whether the coil it lies in now is an awake one (neck up). */
     still: number;
     coilAwake: boolean;
+    /** The chain as posed (mesh x, z per point), handed back with the gait (`GaitState.chain`). */
+    posed: Float32Array | null;
     /** Each chain point's rest distance from the front along the chain (mesh units), and the chain's mean x. */
     arc: number[];
     cx: number;
@@ -666,7 +668,7 @@ export const chainDriver: LocoDriver = {
         const arc = [0];
         for (let k = 1; k < rest.length; k++) arc.push(arc[k - 1] + rest[k].distanceTo(rest[k - 1]));
         const cx = rest.reduce((sum, p) => sum + p.x, 0) / rest.length;
-        return {track: newTrack(), swim: null, legless: null, rest, targets: rest.map((p) => p.clone()), front, run, trail: null, travelled: 0, trailClock: -1, leadX: 0, leadZ: 0, wayX: 0, wayZ: 0, lastX: Number.NaN, lastZ: 0, weave: 0, hdX: 0, hdZ: 1, coilW: 0, coil: rest.map((p) => p.clone()), still: 0, coilAwake: false, arc, cx, xs: [], zs: []};
+        return {track: newTrack(), swim: null, legless: null, rest, targets: rest.map((p) => p.clone()), front, run, trail: null, travelled: 0, trailClock: -1, leadX: 0, leadZ: 0, wayX: 0, wayZ: 0, lastX: Number.NaN, lastZ: 0, weave: 0, hdX: 0, hdZ: 1, coilW: 0, coil: rest.map((p) => p.clone()), still: 0, coilAwake: false, posed: null, arc, cx, xs: [], zs: []};
     },
     pose(rig, input, world, raw): GaitState | null {
         const state = raw as ChainState;
@@ -683,8 +685,9 @@ export const chainDriver: LocoDriver = {
         let cadence = 0;
         let stride = 0;
         // PETS-RIG stage 10: still a while on the ground, awake, it settles into a coil with its neck up (`raisedFront`).
-        // (Under 2 cm/s is still: the drawn position eases and nudges by millimetres when it has stopped.)
-        state.still = moved > 0.02 * Math.max(input.dt, 1e-3) || (input.clipNow !== "idle" && input.clipNow !== "slither") ? 0 : state.still + input.dt;
+        // (Under 0.01 L/s, its eased speed, is still: half the slowest rectilinear creep Marvi et al. 2013 measured,
+        // 0.02 L/s; the drawn position nudges by millimetres frame to frame, and a pinned one steps unevenly.)
+        state.still = state.track.speed > 0.01 * length || moved > 0.05 * length * Math.max(input.dt, 1e-3) || (input.clipNow !== "idle" && input.clipNow !== "slither") ? 0 : state.still + input.dt;
         // (A crawl clip still playing where it has stopped is a rest too; crawling along the limb is not.)
         const onLimb = Boolean(style.legless && onLimbAtRest(input) && (input.clipNow !== "slither" || state.still > 0.5));
         const resting = Boolean(style.legless && !onLimb && (input.clipNow === "idle" || input.clipNow === "slither") && input.grounded && snakeTrailOn() && state.still > SNAKE_REST_AFTER);
@@ -706,7 +709,7 @@ export const chainDriver: LocoDriver = {
                 for (let k = 0; k < targets.length; k++) targets[k].lerp(state.coil[k], w);
             }
             bendChain(rig, world, rig.chain, targets);
-            return {gait: "coil", phase: 0, cadence: 0, stride: 0, duty: 1, speed: 0, accel: 0, turn: 0, froude: 0, feet: []};
+            return {gait: "coil", phase: 0, cadence: 0, stride: 0, duty: 1, speed: 0, accel: 0, turn: 0, froude: 0, feet: [], chain: posedChain(state, rig, world)};
         }
         // In the water (below the surface over it): an eel or a sea snake playing its slither swims its eel's wave.
         const e = input.instance.elements;
@@ -788,6 +791,17 @@ export const chainDriver: LocoDriver = {
                 rotateSubtree(rig, world, rig.head, qTmp, pos(world[rig.head], vA));
             }
         }
-        return {gait, phase, cadence, stride, duty: 1, speed: state.track.speed, accel: 0, turn: state.track.turn, froude: 0, feet: []};
+        return {gait, phase, cadence, stride, duty: 1, speed: state.track.speed, accel: 0, turn: state.track.turn, froude: 0, feet: [], chain: style.legless ? posedChain(state, rig, world) : null};
     }
 };
+
+/** PETS-RIG stage 10: the chain's points as posed (mesh x, z), into the state's own array (no allocation per frame). */
+function posedChain(state: ChainState, rig: LocoRig, world: Matrix4[]): Float32Array {
+    const out = (state.posed ??= new Float32Array(rig.chain.length * 2));
+    for (let k = 0; k < rig.chain.length; k++) {
+        const e = world[rig.chain[k]].elements;
+        out[2 * k] = e[12];
+        out[2 * k + 1] = e[14];
+    }
+    return out;
+}

@@ -201,6 +201,8 @@ export type GaitState = {
     /** Froude number v²/(g·h) on its leg height. */
     froude: number;
     feet: FootTarget[];
+    /** PETS-RIG stage 10: a snake's chain as posed (mesh-space x, z per point, head first), for its shadow along its body. */
+    chain?: Float32Array | null;
 };
 
 /**

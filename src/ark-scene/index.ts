@@ -698,6 +698,8 @@ type Entry = {
     seat?: SeatState;
     /** ARK-SEAT: a gait of the locomotion layer posed it last frame (not a clip of its own). */
     seatGait?: boolean;
+    /** PETS-RIG stage 10: a near rigged snake's chain as posed this frame (mesh x, z), for its shadow along its body. */
+    snakeChain?: Float32Array | null;
     /** Its mother's pose as `carriedPose` read it (her id, where): moved with her when the frame's pushes move her. */
     ridingOn?: {id: string; x: number; z: number; base: number};
     /** A rider or a hopper (`riders.ts`): its host, when that was chosen, a flea's time off its host, the host's pace. */
@@ -8050,6 +8052,7 @@ const fastestOf = (slug: string): number => {
                 const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null}, index);
                 if (perf.on) perf.carve("locomotion", performance.now() - locoAt);
                 seatGait = Boolean(live?.gait);
+                entry.snakeChain = live?.gait?.chain ?? null;
                 entry.seatGait = seatGait;
                 if (live) {
                     (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).setXYZW(index, live.code, live.code, 0, state.weight);
@@ -8226,6 +8229,26 @@ const fastestOf = (slug: string): number => {
                     // model's origin is not always there: a seal's is at its chest), turned with it.
                     // (Its middle at every level and with the pass off too: a level change never moves the shadow.)
                     const normal = look.on && level === "near" ? groundNormalAt(where.x, where.z) : null;
+                    const chain = level === "near" && rig && entry.snakeChain && entry.snakeChain.length >= 8 ? entry.snakeChain : null;
+                    if (chain) {
+                        // PETS-RIG stage 10: a snake's shadow along its body as it lies (its S, its coil), not one bar
+                        // across its box: a small shadow on every other point of its chain, about two bodies' width
+                        // across (one body's width is hidden under the body itself; the soft rim shows on both sides).
+                        const m = matrix.elements;
+                        const n = chain.length / 2;
+                        const across = Math.max(0.11 * entry.length, 0.004);
+                        for (let k = 0; k < n; k += 2) {
+                            const a = Math.max(k - 1, 0);
+                            const b = Math.min(k + 1, n - 1);
+                            const px = chain[2 * k], pz = chain[2 * k + 1];
+                            const wx = m[0] * px + m[8] * pz + m[12];
+                            const wz = m[2] * px + m[10] * pz + m[14];
+                            const dx = m[0] * (chain[2 * b] - chain[2 * a]) + m[8] * (chain[2 * b + 1] - chain[2 * a + 1]);
+                            const dz = m[2] * (chain[2 * b] - chain[2 * a]) + m[10] * (chain[2 * b + 1] - chain[2 * a + 1]);
+                            if (shadowList.length >= 900) break;
+                            shadowList.push({x: wx, y: seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, z: wz, width: across * (k === 0 ? 0.8 : 1), length: Math.max(Math.hypot(dx, dz) * 1.4, across), yaw: Math.atan2(dx, dz), strength: grow * contact.strength * unburied, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
+                        }
+                    } else {
                     const midX = foot.midX;
                     const midZ = foot.midZ;
                     shadowList.push({
@@ -8238,6 +8261,7 @@ const fastestOf = (slug: string): number => {
                         strength: grow * contact.strength * unburied,
                         ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})
                     });
+                    }
                 }
             }
             if (marked === 3 && entry.length < 0.05) {
