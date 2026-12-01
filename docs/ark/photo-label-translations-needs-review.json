@@ -1,5 +1,5 @@
 {
-  "what": "ark.photo.fromParent / fromGrandparent / fromGreatGrandparent (the line beside an ancestor's photo on the tap card; docs/ark/CAPTURE-MEDIA-CONTRACT.md 2.6)",
+  "what": "ark.photo.fromParent / fromGrandparent / fromGreatGrandparent / fromAncestor (added 2026-12-01, model-drafted by the ark-photo-rule lane) (the line beside an ancestor's photo on the tap card; docs/ark/CAPTURE-MEDIA-CONTRACT.md 2.6)",
   "status": "needs_review",
   "drafted_by": "model (Claude Sonnet 5.5), 2026-11-17",
   "reference": "en (written by hand); not reviewed by a native speaker",

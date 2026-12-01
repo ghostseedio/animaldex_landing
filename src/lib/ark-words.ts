@@ -503,7 +503,7 @@ export type ArkWords = {
      * `{name}` = the ancestor's bringer ("Photo of its parent, brought aboard by @ada"). The Ark records no sex, so
      * nothing here says mother or father. Optional: an older bundle lacks them (English is the fallback).
      */
-    photo: {alt: string; open: string; close: string; fromParent?: string; fromGrandparent?: string; fromGreatGrandparent?: string};
+    photo: {alt: string; open: string; close: string; fromParent?: string; fromGrandparent?: string; fromGreatGrandparent?: string; fromAncestor?: string};
     /** Hearts are lives (behind the server's `ark_hearts`): the card's lives row, recovering, the restore. */
     hearts?: Partial<ArkHeartsWords>;
     /** Care from visitors on the tap card (GIFTS-CARE, decision 387, `lib/ark-care-gifts.ts`). Optional: English fills. */

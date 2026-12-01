@@ -766,7 +766,8 @@
             "close": "Lukk bildet",
             "fromParent": "Bilde av en av foreldrene, tatt med om bord av {name}",
             "fromGrandparent": "Bilde av en av besteforeldrene, tatt med om bord av {name}",
-            "fromGreatGrandparent": "Bilde av en av oldeforeldrene, tatt med om bord av {name}"
+            "fromGreatGrandparent": "Bilde av en av oldeforeldrene, tatt med om bord av {name}",
+            "fromAncestor": "Bilde av en forfar {n} generasjoner tilbake, tatt om bord av {name}"
         },
         "hearts": {
             "livesOne": "1 liv i Ark",

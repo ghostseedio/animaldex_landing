@@ -766,7 +766,8 @@
             "close": "Chiudi la foto",
             "fromParent": "Foto di uno dei suoi genitori, portato a bordo da {name}",
             "fromGrandparent": "Foto di uno dei suoi nonni, portato a bordo da {name}",
-            "fromGreatGrandparent": "Foto di uno dei suoi bisnonni, portato a bordo da {name}"
+            "fromGreatGrandparent": "Foto di uno dei suoi bisnonni, portato a bordo da {name}",
+            "fromAncestor": "Foto di un antenato di {n} generazioni fa, portato a bordo da {name}"
         },
         "hearts": {
             "livesOne": "1 vita nell'Ark",

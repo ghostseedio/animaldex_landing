@@ -766,7 +766,8 @@
             "close": "Isara ang larawan",
             "fromParent": "Larawan ng isa sa mga magulang nito, na dinala ni {name} sa barko",
             "fromGrandparent": "Larawan ng isa sa mga lolo't lola nito, na dinala ni {name} sa barko",
-            "fromGreatGrandparent": "Larawan ng isa sa mga lolo't lola sa tuhod nito, na dinala ni {name} sa barko"
+            "fromGreatGrandparent": "Larawan ng isa sa mga lolo't lola sa tuhod nito, na dinala ni {name} sa barko",
+            "fromAncestor": "Larawan ng isang ninuno mula {n} henerasyon ang nakalipas, dinala sakay ng barko ni {name}"
         },
         "hearts": {
             "livesOne": "1 buhay sa Ark",

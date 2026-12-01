@@ -13,16 +13,18 @@ import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 const FALLBACK: Record<Exclude<ArkPhotoRelation, "self">, string> = {
     parent: "Photo of its parent, brought aboard by {name}",
     grandparent: "Photo of its grandparent, brought aboard by {name}",
-    great_grandparent: "Photo of its great-grandparent, brought aboard by {name}"
+    great_grandparent: "Photo of its great-grandparent, brought aboard by {name}",
+    ancestor: "Photo of an ancestor {n} generations back, brought aboard by {name}"
 };
 
-const KEY: Record<Exclude<ArkPhotoRelation, "self">, "fromParent" | "fromGrandparent" | "fromGreatGrandparent"> = {
+const KEY: Record<Exclude<ArkPhotoRelation, "self">, "fromParent" | "fromGrandparent" | "fromGreatGrandparent" | "fromAncestor"> = {
     parent: "fromParent",
     grandparent: "fromGrandparent",
-    great_grandparent: "fromGreatGrandparent"
+    great_grandparent: "fromGreatGrandparent",
+    ancestor: "fromAncestor"
 };
 
-/** The sentence for this relation, `{name}` still in it; null for the animal's own photo (nothing to say). */
+/** The sentence for this relation, `{name}` (and for "ancestor" `{n}`, the generations) still in it; null for the animal's own photo. */
 export function arkPhotoFromTemplate(words: Pick<ArkWords, "photo">, relation: ArkPhotoRelation): string | null {
     if (relation === "self") return null;
     return words.photo[KEY[relation]] || FALLBACK[relation];
@@ -32,7 +34,7 @@ export function arkPhotoFromTemplate(words: Pick<ArkWords, "photo">, relation: A
 export function arkPhotoLabel(words: Pick<ArkWords, "photo" | "life">, photo: ArkCapturePhoto): string | null {
     const template = arkPhotoFromTemplate(words, photo.relation);
     if (!template || !photo.brought_by) return null;
-    return `${words.life.bornAboard} · ${fillArkWords(template, {name: arkHandle(photo.brought_by)})}`;
+    return `${words.life.bornAboard} · ${fillArkWords(template, {name: arkHandle(photo.brought_by), n: photo.generation})}`;
 }
 
 /**
