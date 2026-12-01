@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {buttonsOf, courtsOf} from "@/ark-control/behaviours";
 import {ANTLER_NONE, antlerUniform, foldAntler, trainCode, trainOf} from "@/ark-scene/antler-cycle";
+import {SEX_COATS} from "@/ark-scene/sex-coat";
 import {LOOK_VERTEX} from "@/ark-scene/animal-look-shader";
 import {DISPLAY_CHECK, DISPLAY_NEAR_M, DISPLAY_REST, DISPLAY_SECONDS, displayPoseAt, displayStart, displaysOnTheSpot} from "@/ark-scene/spontaneous-display";
 
@@ -86,3 +87,15 @@ test("a peahen wears her own map on the same mesh, and the train's strip has its
     assert.equal(featherUniform("african-lion"), null);
     assert.ok(FEATHER_LIGHT.includes("saturate(-arkFnl)"), "light through the vanes when the sun is behind");
 });
+
+test("a red kangaroo female wears her own map: the none code on a kind with nothing to fold", () => {
+    assert.ok(SEX_COATS.has("red-kangaroo"));
+    assert.equal(trainCode("red-kangaroo", "female"), ANTLER_NONE);
+    assert.equal(trainCode("red-kangaroo", "male"), 0);
+    assert.equal(trainCode("red-kangaroo", null), 0);
+    const u = antlerUniform("red-kangaroo");
+    assert.equal(u[3], 0, "no antlers, no train: w 0 (the shader's female test is w < 0.5)");
+    const cut: [number, number, number] = [u[0], u[1], u[2]];
+    for (const p of [[0, 0.45, 0.3], [0.05, 0.1, -0.4], [0, 0.0, 0.0]] as [number, number, number][]) assert.deepEqual(foldAntler(p, cut, ANTLER_NONE), p, "nothing folds");
+});
+
