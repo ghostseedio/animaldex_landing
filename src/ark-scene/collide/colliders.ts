@@ -28,6 +28,7 @@ import {assetTrunk} from "@/ark-scene/tree-assets";
 import {trunkOf} from "@/ark-scene/vegetation";
 import {canopyTree, COTTAGE, DECOR_SINK} from "@/ark-scene/micro-decor";
 import {drawnRocks} from "@/ark-scene/map/rocks";
+import {rockParts} from "@/ark-scene/collide/rock-parts";
 import {floorObstacles} from "@/ark-scene/floor-assets";
 import {barnStyle, cottageStyle, defaultHomePlots, GARDEN, paddockFence, paddockRect, paddockSegments, PADDOCK_POST_TOP, picketRuns, PICKET_POST_TOP, plotFrame, plotKeepOuts, type HomePlot} from "@/ark-scene/props/home-layout";
 import {arkWorld, onArkWorld, sampleGround} from "@/ark-scene/world";
@@ -72,6 +73,16 @@ export const PICKET_GAP = 0.06;
 export const BUSH_GAP = 0.16;
 /** A rail fence's lowest rail's underside over the ground (m): anything lower walks under the rails. */
 export const RAIL_CLEAR = 0.4;
+
+/**
+ * The collider is the host's own: its trunk, or its rock (a rock drawn as fitted circles is `rock:<host>:<part>`, lane
+ * CONTACT; what is attached to a rock is on every part of it).
+ */
+export function ofHost(c: Collider, host: string | null | undefined): boolean {
+    if (!host) return false;
+    if (c.id === `trunk:${host}` || c.id === `rock:${host}`) return true;
+    return c.kind === "rock" && c.id.length > host.length + 6 && c.id.startsWith(`rock:${host}:`);
+}
 
 /** The signed distance from a point to a collider's footprint (m, negative inside). */
 export function colliderDistance(c: Collider, x: number, z: number): number {
@@ -435,7 +446,15 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
     });
     drawnRocks().forEach((rock, n) => {
         const host = rockHosts.get(`${rock.x.toFixed(2)},${rock.z.toFixed(2)}`);
-        out.push({shape: "box", kind: "rock", id: host ? `rock:${host}` : `rock:${n}`, cx: rock.x, cz: rock.z, cos: rock.cos, sin: rock.sin, hx0: rock.hx0, hx1: rock.hx1, hz0: rock.hz0, hz1: rock.hz1, y0: rock.y0, y1: rock.y1, reach: rock.reach, gap: 0});
+        const id = host ? `rock:${host}` : `rock:${n}`;
+        // (Lane CONTACT: as drawn, its shape's own footprint where it stands out of its ground, `rock-parts.ts`; its box
+        // was mostly air at the corners and between a cluster's boulders. A shape not known keeps the box.)
+        const parts = rock.placed ? rockParts(rock.placed, id) : [];
+        if (parts.length) {
+            out.push(...parts);
+            return;
+        }
+        out.push({shape: "box", kind: "rock", id, cx: rock.x, cz: rock.z, cos: rock.cos, sin: rock.sin, hx0: rock.hx0, hx1: rock.hx1, hz0: rock.hz0, hz1: rock.hz1, y0: rock.y0, y1: rock.y1, reach: rock.reach, gap: 0});
     });
     floorObstacles().forEach((log, n) => {
         const g = sampleGround(log.x, log.z).height;

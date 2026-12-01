@@ -188,7 +188,7 @@ export class ContactCensus {
     measureOne(id: string): {collider: {id: string; kind: string; depth: number} | null; seat: CensusSeat | null; body: CensusBody | null; state: unknown} {
         const b = this.deps.bodies().find((x) => x.id === id) ?? null;
         const set = this.deps.colliders();
-        const hit = b && set ? bodyInCollider(set, b, b.kind === "perch" || b.kind === "cling" ? (c) => c.kind === "trunk" || c.kind === "fence" || c.kind === "post" : undefined) : null;
+        const hit = b && set ? bodyInCollider(set, b, b.kind === "perch" || b.kind === "cling" ? (c) => c.kind === "trunk" || c.kind === "fence" || c.kind === "post" || c.kind === "rock" : undefined) : null;
         this.deps.seatBegin();
         const seat = this.deps.seat(id);
         this.deps.seatEnd();
@@ -209,9 +209,11 @@ export class ContactCensus {
             if (!GROUNDED.has(b.kind)) continue;
             this.bump(`${b.area}|grounded`, b.id);
             if (set) {
-                // (On a tree, a wall or a fence it clings to or perches on, that thing is under it: not counted as in it.)
+                // (On a tree, a wall, a fence or a rock it clings to or perches on, that thing is under it: not counted as in it.
+                // A rock's collider reaches its highest point over all it covers, lane CONTACT M3: one perched on its
+                // shoulder is under that top. The seat probe still sees one in the drawn rock.)
                 const held = b.kind === "perch" || b.kind === "cling";
-                const hit = bodyInCollider(set, b, held ? (c) => c.kind === "trunk" || c.kind === "fence" || c.kind === "post" : undefined);
+                const hit = bodyInCollider(set, b, held ? (c) => c.kind === "trunk" || c.kind === "fence" || c.kind === "post" || c.kind === "rock" : undefined);
                 if (hit && hit.depth > CENSUS_COLLIDER_DEPTH) {
                     const bucket = DEPTH_BUCKETS.find((d) => hit.depth <= d)!;
                     this.bump(`${b.area}|collider`, b.id);

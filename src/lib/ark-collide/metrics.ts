@@ -13,7 +13,7 @@
  *   not overlaps.
  */
 
-import {bodyMeets, colliderDistance, segmentDistance, spansCollider, type Collider, type ColliderKind, type ColliderSet} from "@/ark-scene/collide/colliders";
+import {bodyMeets, colliderDistance, ofHost, segmentDistance, spansCollider, type Collider, type ColliderKind, type ColliderSet} from "@/ark-scene/collide/colliders";
 import {maxSlopeOf, poseOnTrip, restingAtRoost, tripAt, SLOT_SECONDS} from "@/ark-scene/behaviour-schedule";
 import {attachedOn, tripPhase} from "@/ark-scene/collide/attach";
 import type {RecipePose} from "@/ark-scene/behaviour-recipes";
@@ -241,7 +241,7 @@ export function bodyHit(set: ColliderSet, s: SimAnimal, p: Pose, scratch: Collid
             // (Perched up in a tree: the trunk beside it is the tree it is in.)
             if (p.fixed && c.kind === "trunk") continue;
             // (What it is on, it is on: the trunk under a gecko, the rock round a toad in its crevice.)
-            if (on && on.some((q) => (q.host && (c.id === `trunk:${q.host}` || c.id === `rock:${q.host}`)) || colliderDistance(c, q.x, q.z) < (q.r ?? 0.15))) continue;
+            if (on && on.some((q) => ofHost(c, q.host) || colliderDistance(c, q.x, q.z) < (q.r ?? 0.15))) continue;
             const depth = r - colliderDistance(c, x, z);
             if (depth > passTolerance(r) && (!best || depth > best.depth)) best = {collider: c, depth};
         }
