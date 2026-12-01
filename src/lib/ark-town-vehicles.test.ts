@@ -376,6 +376,9 @@ test("no other lane's plain colour reads as a building surface on the shared sol
         const key = townChunkOf(b.x, b.z);
         drawCanalBridge(fenceTags.get(key) ?? fenceTags.set(key, new Geo()).get(key)!, b, townHeight);
     }
+    // (The known surfaces: the buildings' kinds, and timber along a level axis at any bearing, `kit.ts` woodTag.)
+    const surfaceKinds = new Set<number>(Object.values(SURFACE));
+    const known = (tag: number) => surfaceKinds.has(tag) || (tag >= 16 && tag < 32) || tag >= 48;
     let plainTriangles = 0;
     scenery.chunks.forEach((chunk, key) => {
         const tags = tagsOf(chunk.solid);
@@ -385,16 +388,25 @@ test("no other lane's plain colour reads as a building surface on the shared sol
         for (const [tag, n] of Array.from(tags.entries())) {
             // (ark-world round 2: a bush's leaves are their own surface on purpose, `Geo.bush`, `kit.ts` LEAF_SURFACE.)
             if (tag === 0 || tag === LEAF_SURFACE) continue;
+            // (ZOO-GRAPHICS: the town's own boundaries (walls, paddock rails, railings, dry stone) are drawn in their
+            // materials on purpose: any tag is one of the known surfaces, never a stray one.)
+            if (known(tag)) continue;
             assert.equal(n, ownTags.get(tag) ?? 0, `chunk ${key}'s scenery reads as a building surface: ${JSON.stringify(Array.from(tags.entries()))}`);
         }
     });
     const zoo = buildZooScenery(zooLayout(launchEnclosures(), plan));
+    let zooTagged = 0;
     zoo.chunks.forEach((chunk, key) => {
         const tags = tagsOf(chunk.solid);
         plainTriangles += tags.get(0) ?? 0;
-        tags.delete(LEAF_SURFACE);
-        assert.ok(tags.size === 0 || (tags.size === 1 && tags.has(0)), `zoo chunk ${key} reads as a building surface`);
+        // (ZOO-GRAPHICS: the barriers are drawn in their materials: every tag one of the known surfaces.)
+        for (const [tag, n] of Array.from(tags.entries())) {
+            if (tag === 0) continue;
+            assert.ok(known(tag), `zoo chunk ${key} carries an unknown surface ${tag}`);
+            zooTagged += n;
+        }
     });
+    assert.ok(zooTagged > 10_000, `the zoo's barriers carry their surfaces (${zooTagged} triangles)`);
     assert.ok(plainTriangles > 50_000, `${plainTriangles} plain triangles scanned`);
     // Any colour at all, shaded as the kit shades faces, stays plain; and the buildings' own tags read back as written.
     const g = new Geo();

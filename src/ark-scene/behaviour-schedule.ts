@@ -30,12 +30,12 @@ import {bodyLengthsPerSecond, freeBodyLengthsPerSecond, PACE_CAP, runFactor, swi
 import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength, type NavGrid, type NavPoint} from "@/ark-scene/behaviour-nav";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
-import {colliderDistance, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
+import {colliderDistance, ofHost, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
 import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
 import {worldSampler, worldSamplerBuild, type ArkWorldSampler, type AttachPoint, type AttachTag} from "@/ark-scene/world-sampler";
 import {allAttachPoints, type AttachPoint as SceneryPoint} from "@/ark-scene/sampler";
 import {waterLevelAt} from "@/ark-scene/water-level";
-import {STEEP_NY, wallClimb, wallClimbAt, wallPlaceSuits} from "@/ark-scene/wall-climb";
+import {sameFace, STEEP_NY, WALL_DAY_BEHAVIOURS, WALL_DAY_SHARE, WALL_LIGHT_SHARE, WALL_REACH, wallClimb, wallClimbAt, wallDweller, wallPlaceSuits} from "@/ark-scene/wall-climb";
 import {descendsHeadFirst, placedTrunk, treeClimb, treeClimbAt, treeHostOf, trunkFromBark, type Trunk} from "@/ark-scene/tree-climb";
 import {DEN_DRY, SURF_REACH} from "@/ark-scene/map/points";
 import {topOf, waterSurfaceOf} from "@/ark-scene/behaviour-water";
@@ -672,11 +672,15 @@ function rimCramped(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: 
 /** The places a flyer goes up to perch on. */
 const PERCH_PLACES: ReadonlySet<ArkInteraction> = new Set<ArkInteraction>(["perch_branch", "perch_rock", "cliff_ledge"]);
 
-/** A seeded attach point of these tags within reach of a centre (and suiting its size), or null. */
-function placeNear(world: ScheduleWorld, centre: {x: number; z: number}, length: number, tags: AttachTag[], radius: number, roll: number, climber = false): AttachPoint | null {
+/**
+ * A seeded attach point of these tags within reach of a centre (and suiting its size), or null. A penned one (`keep`):
+ * only a place over its pen (lane SEAT, 2026-11-27: a children's farm peafowl roosted on a lime's limb 2.75 m past its
+ * rails; its bound held it inside the pen at the limb's height, 6.8 m up over nothing).
+ */
+function placeNear(world: ScheduleWorld, centre: {x: number; z: number}, length: number, tags: AttachTag[], radius: number, roll: number, climber = false, keep: KeepBox | null = null): AttachPoint | null {
     for (const tag of tags) {
         // (3.3 fix (wall): an eave's two places, the roof's for a flyer, the wall's face under it for a climber: `wallPlaceSuits`.)
-        const near = world.sampler.attachPoints(tag, {x: centre.x, z: centre.z, r: radius}).filter((p) => wallPlaceSuits(p, climber));
+        const near = world.sampler.attachPoints(tag, {x: centre.x, z: centre.z, r: radius}).filter((p) => wallPlaceSuits(p, climber) && (!keep || inKeep(keep, p.x, p.z)));
         // (A place inside a tree's crown, on the bigger wild island: no body larger than its own small size; a heavy body
         // only on a limb that suits all of it: `perchSuits`.)
         const fits = near.filter((p) => perchSuits(p, length));
@@ -688,6 +692,22 @@ function placeNear(world: ScheduleWorld, centre: {x: number; z: number}, length:
             // its own). The pick is the k-th in that order, found without sorting the whole list (`kthNearest`).
             return kthNearest(list, centre, Math.floor(roll ** 1.4 * list.length));
         }
+    }
+    return null;
+}
+
+/**
+ * Lane CLIMB: a wall dweller's place on a wall near a centre (a house's face, a lamp-lit wall, a rock's sheer face), or
+ * null: the first of these tags with a steep place within `radius` (a climber's: `wallPlaceSuits`), a seeded pick
+ * weighted to the nearest. Its heading there is up the wall or down it head first, seeded (`along`): a gecko waits
+ * either way round.
+ */
+function wallPlaceNear(world: ScheduleWorld, centre: {x: number; z: number}, length: number, tags: AttachTag[], radius: number, random: () => number, keep: KeepBox | null): Spot | null {
+    for (const tag of tags) {
+        const list = world.sampler.attachPoints(tag, {x: centre.x, z: centre.z, r: radius}).filter((p) => Math.abs(p.ny) < STEEP_NY && wallPlaceSuits(p, true) && perchSuits(p, length) && (!keep || inKeep(keep, p.x, p.z)));
+        if (!list.length) continue;
+        const point = kthNearest(list, centre, Math.floor(random() ** 1.4 * list.length));
+        return {...spotOf(point), along: [0, random() < 0.35 ? -1 : 1, 0]};
     }
     return null;
 }
@@ -775,7 +795,7 @@ export function bodyReachOf(animal: ScheduleAnimal, slug: string): number {
 function climbFoot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, p: Spot): Spot | null {
     const bodyR = bodyRadiusOf(animal, profile.slug);
     const host = hostOf(p.point);
-    const own = (c: Collider) => (host !== null && (c.id === `trunk:${host}` || c.id === `rock:${host}`)) || colliderDistance(c, p.x, p.z) < 0.4;
+    const own = (c: Collider) => ofHost(c, host) || colliderDistance(c, p.x, p.z) < 0.4;
     for (let ring = 1; ring <= 8; ring++) {
         const d = 0.25 + ring * 0.4;
         for (let k = 0; k < 12; k++) {
@@ -921,7 +941,7 @@ function perchFits(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: S
     // (Up in a tree, the trunks are its tree's: only rocks, walls and fences round a perch count.)
     for (const c of solid.near(spot.x, spot.z, reach + 0.01)) {
         if (c.soft || c.kind === "trunk" || c.y1 - 0.02 <= spot.y || c.y0 >= spot.y + height) continue;
-        if ((surface.host && c.id === `rock:${surface.host}`) || colliderDistance(c, surface.x, surface.z) < (surface.r ?? 0.15)) continue;
+        if ((c.kind === "rock" && ofHost(c, surface.host)) || colliderDistance(c, surface.x, surface.z) < (surface.r ?? 0.15)) continue;
         if (reach - colliderDistance(c, spot.x, spot.z) > Math.max(reach * 0.25, 0.03)) return false;
     }
     return true;
@@ -1122,7 +1142,7 @@ let roosts = new WeakMap<ScheduleWorld, WeakMap<ScheduleAnimal, Spot>>();
 export function roostOf(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal): Spot {
     let byAnimal = roosts.get(world);
     if (!byAnimal) roosts.set(world, (byAnimal = new WeakMap()));
-    const known = byAnimal.get(animal);
+    const known = forgotten.has(animal) ? undefined : byAnimal.get(animal);
     if (known) return known;
     let spot = rawRoostOf(world, profile, animal);
     // (SIG3: a huddle's leader on a raised place faces across its limb too, the way its group will.)
@@ -1290,10 +1310,15 @@ function rawRoostOf(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: 
         }
     }
     const seed = rng(hashString(`${animal.id}#roost`))();
+    // Lane CLIMB: a wall dweller sleeps on its wall (a gecko's crack under the eaves, behind a shutter), not on the ground.
+    if (wallDweller(profile)) {
+        const bed = wallPlaceNear(world, animal.home, animal.length, ["house_wall", "rock_face"], Math.min(Math.max(homeRadius(profile, animal) * 1.5, WALL_REACH), rangeCap(profile, animal)), rng(hashString(`${animal.id}#wall-roost`)), animal.keep ?? null);
+        if (bed) return bed;
+    }
     // A water animal (a fish, a crab) never roosts on a land place, whatever its profile says (a seal hauls out: it may).
     // (A hanger, a bat or a sloth, hangs under a limb first: `recipeRoostTags`.)
     const tags = aquatic(profile) && !amphibious(profile) ? [] : groundNest(profile, recipeRoostTags(profile) ?? ROOST_TAGS[profile.roost] ?? []);
-    const point = tags.length ? placeNear(world, animal.home, animal.length, tags, Math.min(homeRadius(profile, animal) * 1.5, rangeCap(profile, animal)), seed) : null;
+    const point = tags.length ? placeNear(world, animal.home, animal.length, tags, Math.min(homeRadius(profile, animal) * 1.5, rangeCap(profile, animal)), seed, false, animal.keep ?? null) : null;
     // (A water-only animal's roost is in the water: a dry rock or a tree is no roost for a fish.)
     if (point && (!aquatic(profile) || amphibious(profile) || (wet(world, point) && point.y < surfaceY(world, point.x, point.z) + 0.02))) return spotOf(point);
     if (aquatic(profile) || profile.roost === "water" || profile.roost === "bottom" || profile.roost === "reef") {
@@ -1326,7 +1351,7 @@ function rawRoostOf(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: 
  */
 function sleepCoverNear(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, radius: number, roll: number): AttachPoint | null {
     const tags = sleepCover(profile, animal.length);
-    return tags.length && radius > 0 ? placeNear(world, animal.home, animal.length, tags as AttachTag[], radius, roll) : null;
+    return tags.length && radius > 0 ? placeNear(world, animal.home, animal.length, tags as AttachTag[], radius, roll, false, animal.keep ?? null) : null;
 }
 
 /** Ground cover lain beside, not on: the neighbours that pick the same bush or burrow lie round it, never stacked. */
@@ -2030,6 +2055,20 @@ function workRawIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, anima
     let doing: ArkDoing = behaviour as ArkDoing;
     if ((behaviour === "graze" || behaviour === "forage") && (profile.diet === "browser" || profile.diet === "fruit") && walks(profile) && !flyer) doing = "browse";
     else if (behaviour === "graze" || (behaviour === "forage" && profile.diet === "grazer")) doing = "graze";
+    // Lane CLIMB (the owner, 2026-12-01: "common wall geckos should often be on walls not the ground"): a wall dweller
+    // (`wall-climb.ts`, from its data) spends most of its waking slots on a wall near it, a house's face or a rock's, and
+    // at night most of those at a lit wall where the moths come; the ground only to cross to it. Its own seeded stream:
+    // every other animal chooses exactly as before.
+    if (wallDweller(profile) && WALL_DAY_BEHAVIOURS.has(behaviour) && !flyer) {
+        const wallRandom = rng(hashString(`${animal.id}#wall#${slot}`));
+        if (wallRandom() < WALL_DAY_SHARE) {
+            const dark = hours < 6.5 || hours > 19;
+            const reach = Math.min(Math.max(radius * 1.4, WALL_REACH), rangeCap(profile, animal));
+            const lit = dark && wallRandom() < WALL_LIGHT_SHARE ? wallPlaceNear(world, centre, animal.length, ["porch_light"], Math.min(reach * 1.5, 30), wallRandom, animal.keep ?? null) : null;
+            const spot = lit ?? wallPlaceNear(world, own, animal.length, ["house_wall", "rock_face"], reach, wallRandom, animal.keep ?? null);
+            if (spot) return {doing: behaviour === "wander" ? "forage" : (behaviour as ArkDoing), to: spot, mode: "surface", stay: stayBeats((behaviour === "wander" ? "forage" : behaviour) as ArkDoing, wallRandom, null)};
+        }
+    }
     // A recipe from its stored behaviours may take this slot (a perch by the water to fish from, its nest, bare ground).
     const planned = recipeIntent({world, profile, animal, slug: profile.slug, slot, start, hours, behaviour, doing, centre, radius, kit: KIT, socialPull: animal.kept ? undefined : rhythmChoice(profile, animal.thrive, animal.condition)?.socialPull});
     // (Lane MA3: one that walks or swims first takes a recipe up by air, a nest in a tree, only as often as it flies.)
@@ -2072,7 +2111,7 @@ function workRawIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, anima
             // swim at a duck's 0.3 m/s: a flock's member searched only its small share of the flock's spread, and its swim
             // reach is its walk clip's, and it never came ashore.)
             const bank = place === "shore" && aquatic(profile) && amphibious(profile) ? 20 : 0;
-            const point = placeNear(world, far ? centre : own, animal.length, tags, Math.min(Math.max(far ? Math.min(45, reachOf(profile, animal) / 2, homeRadius(profile, animal) * 1.5) : radius * (group ? 0.5 : 1.4), bank), cap), random(), !flyer);
+            const point = placeNear(world, far ? centre : own, animal.length, tags, Math.min(Math.max(far ? Math.min(45, reachOf(profile, animal) / 2, homeRadius(profile, animal) * 1.5) : radius * (group ? 0.5 : 1.4), bank), cap), random(), !flyer, animal.keep ?? null);
             if (point) {
                 const up = point.y > topAt(world, point.x, point.z) + 0.5;
                 // (Lane MA3: a bird that walks or swims first flies up to a perch, a branch, a ledge only as often as it flies:
@@ -2131,7 +2170,7 @@ function workRawIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, anima
             }
             // (Lane MA3: one that walks first flies across its ground and comes down on it, never up to a perch: else it
             // would fly twice, up and down again.)
-            const perch = roll < 0.5 && profile.move === "fly" && !rimCramped(world, profile, animal, own) ? placeNear(world, own, animal.length, perchTags(profile), radius * (group ? 0.5 : 1), random()) : null;
+            const perch = roll < 0.5 && profile.move === "fly" && !rimCramped(world, profile, animal, own) ? placeNear(world, own, animal.length, perchTags(profile), radius * (group ? 0.5 : 1), random(), false, animal.keep ?? null) : null;
             if (perch) return {doing: behaviour, to: spotOf(perch), mode: "air", stay: stayBeats("perch", random, null)};
             if (roll > 0.88 && floats(profile)) {
                 // (Down on water only where there is water: with none near, `waterSpot` is the ground there, a roof gull's
@@ -2527,6 +2566,11 @@ function memoOf(world: ScheduleWorld, hoursAt: HoursAt, animal: ScheduleAnimal):
     let byAnimal = byClock.get(hoursAt);
     if (!byAnimal) byClock.set(hoursAt, (byAnimal = new WeakMap()));
     let memo = byAnimal.get(animal);
+    // (DRAG-1: one forgotten on its own since: its plans start again, the others' stay.)
+    if (memo && forgotten.has(animal)) {
+        forgotten.delete(animal);
+        memo = undefined;
+    }
     if (!memo) byAnimal.set(animal, (memo = {intents: new Map(), raw: new Map(), placed: new Map(), chains: new Map(), trips: new Map(), shadows: new Map(), finishes: new Map(), loose: new Map(), apart: new Map(), mateFinishes: new Map()}));
     return memo;
 }
@@ -2557,7 +2601,18 @@ let generation = 0;
 export function scheduleGeneration(): number {
     return generation;
 }
+/**
+ * DRAG-1: animals whose home, group or range changed in a re-layout forget their plans; the rest keep theirs (a
+ * re-layout that changed nothing for them no longer makes every schedule work its day out again in one frame).
+ */
+let forgotten = new WeakSet<ScheduleAnimal>();
+export function forgetSchedulesOf(animals: readonly ScheduleAnimal[]) {
+    generation++;
+    for (const animal of animals) forgotten.add(animal);
+    forgetRecipes();
+}
 export function forgetSchedules() {
+    forgotten = new WeakSet();
     generation++;
     memos = new WeakMap();
     roosts = new WeakMap();
@@ -2870,7 +2925,10 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
             const toUp = raised(world, to);
             const footA = fromUp ? footOf(from) : from;
             const footB = toUp ? footOf(to) : to;
-            if (world.nav.colliders && !flies(profile) && (fromUp || toUp) && footA && footB) {
+            // (Lane CLIMB: from one place to another on the same flat wall face, straight across the face, as a gecko goes;
+            // not down to the ground and up again.)
+            if (fromUp && toUp && sameFace(from, to)) climb(from, to);
+            else if (world.nav.colliders && !flies(profile) && (fromUp || toUp) && footA && footB) {
                 if (fromUp) climb(from, footA);
                 if (Math.hypot(footB.x - footA.x, footB.z - footA.z) > 0.05) ground(footA, footB);
                 if (toUp) climb(footB, to);
@@ -3096,6 +3154,8 @@ export type TripPose = {
     backing?: boolean;
     /** p5 (monkeys): on a climb through a tree, its body's heading along the surface (up the trunk, along the limb). */
     forward?: {x: number; y: number; z: number};
+    /** PETS-RIG stage 11: up a trunk, its bark's radius there (m): a snake's body wraps round it. */
+    trunkR?: number;
     /**
      * On an air leg (MA1): its stage (a run to take off, the climb, level flight, the glide-in, a ski to a stop on the
      * water), its speed over the ground (m/s), and the heights of the surfaces it took off from and lands on (a perch,
@@ -3556,7 +3616,7 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
                 const climb = treeClimb(from, to, fromTrunk, toTrunk, (x, z) => world.sampler.heightAt(x, z), Boolean(leg.headFirst));
                 if (climb) {
                     const c = treeClimbAt(climb, u, (x, z) => world.sampler.heightAt(x, z));
-                    return {x: c.x, y: c.y, z: c.z, yaw: c.yaw, moving, aloft: false, nx: c.nx, ny: c.ny, nz: c.nz, beat: c.onTree ? "climb" : "walk", forward: {x: c.fx, y: c.fy, z: c.fz}, ...(c.down ? {down: true} : {}), ...(c.backing ? {backing: true} : {})};
+                    return {x: c.x, y: c.y, z: c.z, yaw: c.yaw, moving, aloft: false, nx: c.nx, ny: c.ny, nz: c.nz, beat: c.onTree ? "climb" : "walk", forward: {x: c.fx, y: c.fy, z: c.fz}, ...(c.trunkR > 0 ? {trunkR: c.trunkR} : {}), ...(c.down ? {down: true} : {}), ...(c.backing ? {backing: true} : {})};
                 }
             }
             // 3.3 fix (wall): between the ground and a wall, a trunk or a rock face: along the ground to the wall's foot,
@@ -3565,6 +3625,14 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
                 const steep = Math.abs(from.ny) < STEEP_NY ? from : to;
                 const c = wallClimbAt(from, to, u, topAt(world, steep.x, steep.z));
                 return {x: c.x, y: c.y, z: c.z, yaw: c.yaw, moving, aloft: false, nx: c.nx, ny: c.ny, nz: c.nz, beat: c.onWall || c.ny < 0.95 ? "climb" : "walk", ...(c.down ? {down: true} : {})};
+            }
+            // Lane CLIMB: across one wall face, its body on the face heading the way it goes (up, down head first, sideways).
+            if (sameFace(from, to)) {
+                const dx = to.x - from.x;
+                const dy = to.y - from.y;
+                const dz = to.z - from.z;
+                const l = Math.hypot(dx, dy, dz) || 1;
+                return {x: from.x + dx * u, y: from.y + dy * u, z: from.z + dz * u, yaw: Math.atan2(dx, dz), moving, aloft: false, nx: from.nx, ny: from.ny, nz: from.nz, beat: "climb", forward: {x: dx / l, y: dy / l, z: dz / l}, ...(dy < -0.3 * l ? {down: true} : {})};
             }
             const x = from.x + (to.x - from.x) * u;
             const z = from.z + (to.z - from.z) * u;

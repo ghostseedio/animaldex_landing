@@ -42,6 +42,7 @@ import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
 import {flightSpec, flightSpecOf, type FlightSpec} from "@/ark-scene/locomotion/flight";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
+import {wingSwimOf, type Porpoise} from "@/ark-scene/locomotion/wing-swim";
 import bodyTable from "@/ark-scene/map/body.json";
 import type {ArkZone} from "@/ark-scene/types";
 
@@ -120,6 +121,10 @@ export type Abilities = {
     swim: number;
     /** Its cruise swimming (the schedule's own pace, `swimSpeedOf`, within the pace cap). */
     swimCruise: number;
+    /** The deepest it dives under control (m below the surface), where its data has one (a penguin's); else null. */
+    diveDepth: number | null;
+    /** Its porpoising leap at the surface, where its data says it porpoises (`locomotion/wing-swim.ts`); else null. */
+    porpoise: Porpoise | null;
     /** The fastest flapping flight (L2's burst), its cruise (L2's cruise) and a stooper's or plunger's dive. */
     fly: number;
     flyCruise: number;
@@ -216,8 +221,10 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     // burst for it, as for the air-breathers with no swimming style); the cruise the schedule's own pace.
     const swimStyle = canSwim ? locoStyle(slug, plan).swim : null;
     const l2Swim = swimStyle && !SWIM[swimStyle].body ? swimPaces(D, swimStyle) : null;
-    const swimCruise = canSwim ? swimSpeedOf(profile, D) * PACE_CAP : 0;
-    const swimBurst = l2Swim ? l2Swim.burst : provisionalBurst(D, speedStat);
+    // (A wing-propelled swimmer, a penguin: its measured cruise and burst, `locomotion/wing-swim.json`.)
+    const wing = canSwim ? wingSwimOf(slug) : null;
+    const swimCruise = wing ? wing.cruise : canSwim ? swimSpeedOf(profile, D) * PACE_CAP : 0;
+    const swimBurst = wing ? wing.burst : l2Swim ? l2Swim.burst : provisionalBurst(D, speedStat);
     const swim = canSwim ? Math.max(swimBurst, swimCruise) : 0;
     // Flight: L2's paces as the schedule flies it (a species with no styles row: a continuous flapper for its size).
     const flight = canFly ? schedulesFlight(slug, D) : null;
@@ -272,6 +279,8 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         sprint,
         swim,
         swimCruise,
+        diveDepth: wing?.diveDepth ?? null,
+        porpoise: wing?.porpoise ?? null,
         fly,
         flyCruise,
         dive,

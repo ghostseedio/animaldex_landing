@@ -10,6 +10,7 @@
  * Nothing here decides an arrival, a meal, a birth, a death or a score.
  */
 
+import {waterLevelAt} from "@/ark-scene/water-level";
 import {Color, Group, Vector3, type Fog, type PerspectiveCamera, type WebGLRenderer} from "three";
 import {ArkAudio, type ArkAudioAnimal, type ArkAudioBed} from "@/ark-scene/ark-audio";
 import {ambientCredits, AMBIENT_THUNDER, bedUrl, selectAmbientBeds, thunderClaps, type AmbientInput} from "@/ark-scene/ambient-beds";
@@ -119,6 +120,8 @@ export type LiveHooks = {
     poseAt: (entry: LiveAnimal, epochSeconds: number) => LivePose | null;
     /** Its roost (the schedule's `roostOf`), for those whose roost is shelter. */
     roostOf: (entry: LiveAnimal) => {x: number; y: number; z: number} | null;
+    /** BROODS: where a brood's stand-in is kept while its kind keeps its young at a spot (its brood's nest); null or absent: the family's own spot. */
+    stayAt?: (youngId: string) => {x: number; z: number} | null;
     /** The scene's entry for an id. */
     entryOf: (id: string) => LiveAnimal | null;
     heightAt: (x: number, z: number) => number;
@@ -669,6 +672,12 @@ export class ArkLiveliness {
         const key = `${familyKey}#${slot}`;
         const known = this.spots.get(key);
         if (known !== undefined) return known;
+        // (BROODS: a brood's young lie at its nest, the record's place.)
+        const fixed = this.options.hooks.stayAt?.(young.animal.id) ?? null;
+        if (fixed) {
+            this.spots.set(key, fixed);
+            return fixed;
+        }
         const parent = parentId ? this.options.hooks.entryOf(parentId) : null;
         let anchor: Pt | null = null;
         let den = false;
@@ -910,7 +919,7 @@ export class ArkLiveliness {
             const surface = at.inWater && Math.abs(at.base - this.seaLevel) < Math.max(entry.drawnHeight * 0.6, 0.15);
             // (Only near the water's level is the ground worth sampling: a full height sample per animal per frame is not free.)
             const wading = !at.inWater && !entry.depth && at.base < this.seaLevel + 0.3 && this.options.hooks.heightAt(at.x, at.z) < this.seaLevel - 0.02;
-            this.traces.observe({id: entry.animal.id, x: at.x, y: at.base, z: at.z, yaw: at.yaw, length: entry.length, onGround: !at.afloat && !at.inWater, atSurface: surface || wading, bird: plan === "bird", distance: info.distance}, elapsed, this.environment);
+            this.traces.observe({id: entry.animal.id, x: at.x, y: at.base, z: at.z, yaw: at.yaw, length: entry.length, onGround: !at.afloat && !at.inWater, atSurface: surface || wading, bird: plan === "bird", distance: info.distance, ground: this.options.hooks.heightAt}, elapsed, this.environment);
         }
         if (this.audio.playing) {
             const mood: ArkCallMood = callMood({asleep: info.asleep, alarm: info.alarmed > 0.3, resting: info.resting || this.weather.rain > 0.5, dawnSinger: DAWN_SINGERS.has(plan), hours: info.hours});
@@ -932,10 +941,12 @@ export class ArkLiveliness {
         const started = performance.now();
         // The world's moment this frame (the environment itself is read every 2 s; calls need the moment now).
         this.nowMs = nowMs;
-        const underwater = camera.position.y < this.seaLevel - 0.02;
+        // (The owner, 2026-11-30: rain kept falling with the camera under a pond. Under any water: the sea, a lake, a
+        // river or a town pond, by the surface over the camera.)
+        const underwater = camera.position.y < waterLevelAt(camera.position.x, camera.position.z, this.seaLevel) - 0.02;
         const lightning = lightningAt(this.nowMs, this.environment.storm);
         this.horizon.copy(horizon);
-        this.weatherFx.update({rain: this.environment.rain, wind: this.environment.wind, windDirection: this.environment.windDirection, fog: this.environment.fog, storm: this.environment.storm, lightning, seaLevel: this.seaLevel, underwater}, camera, target, fog, this.horizon, this.options.renderer, width, height);
+        this.weatherFx.update({rain: this.environment.rain, wind: this.environment.wind, windDirection: this.environment.windDirection, fog: this.environment.fog, storm: this.environment.storm, lightning, seaLevel: this.seaLevel, underwater, groundAt: this.options.hooks.heightAt}, camera, target, fog, this.horizon, this.options.renderer, width, height);
         this.traces.step(elapsed);
         // Sound: the animals heard this frame, the beds round the camera (a few times a second).
         if (this.audio.playing) {

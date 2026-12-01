@@ -61,6 +61,24 @@ export function wildWaterSurface(x: number, z: number): number {
     return level;
 }
 
+/**
+ * `wildWaterSurface` blended between the four lattice corners round the point when all four stand in fresh water, so a
+ * river's slope reads as a slope, not a stair of metres (a steered duck swimming upstream stepped up each metre: the
+ * owner, 2026-12-01); at a shore, where a corner is dry or the sea's, the nearest corner's as before.
+ */
+export function wildWaterSurfaceSmooth(x: number, z: number): number {
+    const fx = (x + WILD_HALF) / SURFACE_STEP;
+    const fz = (z + WILD_HALF) / SURFACE_STEP;
+    const i = Math.floor(fx);
+    const j = Math.floor(fz);
+    const at = (ii: number, jj: number) => wildWaterSurface(-WILD_HALF + ii * SURFACE_STEP, -WILD_HALF + jj * SURFACE_STEP);
+    const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1);
+    if (!(a > 0 && b > 0 && c > 0 && d > 0)) return wildWaterSurface(x, z);
+    const tx = fx - i;
+    const tz = fz - j;
+    return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+}
+
 /** The cold cove's middle on v2: its ice shelf's front, in the inlet of the north shore. */
 export function wildCoveCentre(): {x: number; z: number} {
     return {x: COVE.x, z: ICE_FRONT_Z + 6};

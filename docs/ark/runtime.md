@@ -9,6 +9,7 @@ The runtime lane (branch `ark-runtime-web`). Visual only: nothing here changes t
 | `load.ts` | The model queue's order (nearest in view first), the paced hand-over (a few finished models a frame, inside 4 ms), the first frame's shader warm-up (`compileAsync`). |
 | `budgets.ts`, `memory.ts` | Per-tier skin sizes, memory ceilings and instance caps; GPU byte estimates (geometry, textures, instances). |
 | `camera.ts` | Collision with the ground, trees, rocks and buildings; damping per second; the follow without lag; the mouse wheel's glide. |
+| `input-budget.ts` | Whether the reader has the view in hand (holds: OrbitControls' drags and wheel, player control), and how much of a frame the background slices may take meanwhile (§3b). |
 | `ui.ts` | The quiet loading bar and the reset button. |
 | `index.ts` | `createArkRuntime`: the one object mountArk makes; the handle's `setVisible`, `setPower`, `receive`, `resetView`, `runtime()`. |
 
@@ -49,6 +50,37 @@ The animals are what grows with the Ark: per species a near and a far model, eac
 - **Power**: battery saver or heat `serious` → at most 30 fps and the low tier; heat `critical` → 20 fps. When the cap lets go, the tier from before comes back. From the apps (`ark:power`), else the Battery API (≤ 20 % and not charging), else CPU pressure (`critical` for 20 s counts as `serious`; a busy machine reads `serious` without being hot, so that alone changes nothing). A recording ignores the browser's hints; a tier pinned for measuring stays pinned.
 
 Checked in the browser (desktop Chromium, the measurement page, the bridge messages through `handle.receive`): touched, 120 frames in 2 s; left alone, 30 fps; `ark:visible` false, 0 frames drawn and none even skipped (the loop sleeps); visible again, 30 fps; `ark:power` saver, the low tier and 30 fps even while touched; heat `critical`, 20 fps; `nominal`, the high tier back. A reset after a drag: the button showed, flew home, and hid (`scratchpad/runtime/ui/*.png` in the lane's report).
+
+### 3b. The view in hand (`input-budget.ts`, PERF-WEB 2026-11-30)
+
+One shared idea of "the reader is moving the view" and of the frame's room, for the background slices to give way to
+(the PERF-WEB audit's FRAME-2 and FRAME-4, and the API the player-control lane builds on). The scene reaches it as
+`runtime.input`:
+
+- `holdInteraction(reason)` returns a release. Holds are counted, and a release counts once however often it is called.
+  OrbitControls' drags and wheel hold `"controls"` from its `start` to its `end` (a wheel notch is both at once; its
+  glide one of each a frame); a lost pointer capture or the window losing focus lets that hold go too. Player control
+  holds `"control"` while the reader steers an animal.
+- `interacting()`: a hold is open, or under 400 ms has passed since the last one was let go or since a button, a finger,
+  the wheel or a key was last used on the canvas. A hover never counts, nor a scripted flight (the opening, an arrival,
+  the two-island flight: they run on every viewer's start with nobody's hand on the view).
+- `backgroundBudgetMs()`: 6 ms at rest (today's slice). While interacting, the least room the last 4 drawn frames left
+  of the main thread, less 2 ms, from 1 ms up to 6 ms. The room is the frame's measured slack: the interval between the
+  frames' due times (their animation frames' times) less the main thread's work seen in it (the frame's own callback, a
+  microtask after it ends; where the browser has `requestIdleCallback`, on to the first idle moment after it, so the
+  page's drawing, other animation-frame callbacks and tasks count; and the next frame's lateness after its due time). A
+  frame whose work took longer than the interval asked for and that left less than another such interval idle is held
+  back by the main thread: no room. CPU averages are not used: they sit at their floor while the main thread waits on
+  the GPU. So the budget stays at 6 ms while the GPU or a frame cap sets the pace, and falls to 1 ms while the main
+  thread does.
+- Where the browser reports no idle moments (WebKit), work after the frame's own callback that ends before the next
+  frame is due (the props' homes slices in their own animation-frame callbacks) is invisible and counts as room.
+- A recording is the director's: no hold counts, never interacting, always 6 ms. `runtime()` shows
+  `interaction: {interacting, holds, backgroundMs}`.
+
+Nothing consumes the budget yet: the background slicers move onto it one at a time (FRAME-4), each keeping its own
+floor, so nothing the view is waiting for (the behaviour world's build, the attach points, spacing, the first steps of
+animals in view) is slowed by a drag.
 
 ## 4. Camera
 

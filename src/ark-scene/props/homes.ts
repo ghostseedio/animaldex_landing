@@ -37,7 +37,8 @@ import {LAKE, RIVER, sampleGround, ZONE_SITES} from "@/ark-scene/world";
 import type {ArkZone} from "@/ark-scene/types";
 // The active termite mounds (scenery lane: one list shared with the obstacles, each seated on its slope).
 import {WEB_BUILD_SECONDS, WEB_CYCLE_SECONDS, threadOrder} from "@/ark-scene/props/web-spin";
-import {activeTermiteMounds} from "@/ark-scene/mounds";
+import {raisedMounds} from "@/ark-scene/mounds";
+import {moundBatchSteps, moundMaterials} from "@/ark-scene/props/mound-batch";
 
 /** A web: its centre, the way its face looks, its radius. Its threads and dew are drawn by `buildWebs`. */
 export type WebSpot = {x: number; y: number; z: number; facing: number; radius: number};
@@ -62,6 +63,11 @@ export type Homes = {
     marks: Record<string, {x: number; y: number; z: number}>;
     /** A glint on the slime trails: brighter wet and in a low sun. */
     setGlint: (glint: number) => void;
+    /**
+     * BURROWS: the holes the homes ask for (a warren's, a burrow-nesting bird's), drawn by `burrows.ts` with every
+     * other burrow mouth: where, whose, and for a nest the hole's width where the nest lane sized it (m).
+     */
+    burrowSites: Array<{key: string; x: number; z: number; slug: string; width?: number}>;
 };
 
 const zoneCorner = (zone: ArkZone) => {
@@ -222,7 +228,7 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
     const used = new Set<string>();
     const eggs: PropInstance[] = [];
     const hollows: PropInstance[] = [];
-    const burrowMouths: PropInstance[] = [];
+    const burrowSites: Homes["burrowSites"] = [];
     const nestGroups = new Map<string, {form: NestForm; lining: NestProfile["lining"]; closed: boolean; items: PropInstance[]; sites: NestSiteInfo[]}>();
     const nestSites: NestSiteInfo[] = [];
     for (const plan of presence.nests) {
@@ -260,7 +266,8 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
                 return;
             }
             if (profile.form === "burrow") {
-                burrowMouths.push({x: spot.x, y: spot.y - 0.02, z: spot.z, turn: spot.turn, scale: Math.max(radius, 0.12) / 0.28, up: new Vector3(up.x, up.y, up.z)});
+                // (BURROWS: a hole seen into, `burrows.ts`: its kind's own size where the table has it, else as wide as this lane drew it.)
+                burrowSites.push({key: `nest:${plan.key}:${spot.siteId}`, x: spot.x, z: spot.z, slug: plan.slug, width: Math.max(radius, 0.12) * 0.84});
                 return;
             }
             const key = `${profile.form}:${profile.lining}:${profile.closed ? 1 : 0}`;
@@ -308,7 +315,6 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
         nestBatches.push({batch, sites: group.sites});
     }
     if (hollows.length) add(new LodBatch("nest-hole", hollows, shapes.hollow(0.15), null, warm, {cap: 16, reach: 0.9}));
-    if (burrowMouths.length) add(new LodBatch("nest-burrow", burrowMouths, shapes.warrenMouth(0.28), null, decal, {cap: 16, reach: 0.9}));
     if (eggs.length) add(new LodBatch("eggs", eggs, eggGeometry(0.06), null, eggMaterial, {cap: 60, reach: 0.6, fine: false}));
     const stageCache = new Map<NestSiteInfo, number>();
     const setNestStages = (t: number | null): boolean => {
@@ -426,9 +432,18 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
     }
 
     yield;
-    // MARK: Termites: more mounds on the savanna and the desert's edge
+    // MARK: Termites: mounds raised on the savanna and the desert's edge, each kind aboard its own (`mounds.ts`
+    // raisedMounds: a Macrotermes cathedral, M. gilvus's clay dome, the magnetic termite's north–south blade)
     if (has("termites")) {
-        add(new LodBatch("termite-mounds-active", activeTermiteMounds(), shapes.termiteMound(2.2, 3), shapes.termiteMoundFar(2.2), warm, {cap: 16, reach: 1.6, shadow: true}));
+        const earth = moundMaterials();
+        extraMaterials.push(earth.close, earth.mid, earth.far);
+        const moundSteps = moundBatchSteps("termite-mounds-active", raisedMounds((presence.groups.get("termites") ?? []).map((animal) => animal.model_slug)), earth);
+        let moundStep = moundSteps.next();
+        while (!moundStep.done) {
+            yield;
+            moundStep = moundSteps.next();
+        }
+        for (const batch of moundStep.value) add(batch);
     }
 
     yield;
@@ -487,7 +502,6 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
         const rabbit = first("rabbits")!;
         const at = placeOf(rabbit.id) ?? {x: ZONE_SITES[rabbit.zone].x, z: ZONE_SITES[rabbit.zone].z, ground: 0};
         const random = propRandom("warren");
-        const mouths: PropInstance[] = [];
         const runs: BufferGeometry[] = [];
         let last = {x: at.x, z: at.z};
         for (let k = 0; k < 5; k++) {
@@ -495,13 +509,14 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
             const d = 2.2 + random() * 2.5;
             const x = at.x + Math.cos(a) * d;
             const z = at.z - 1.5 + Math.sin(a) * d * 0.7;
-            const y = groundAt(x, z);
-            mouths.push({x, y: y - 0.03, z, turn: a + Math.PI / 2, scale: 0.9 + random() * 0.3});
+            // (Its turn and scale are still drawn from the seed, so the runs between the holes are where they were.)
+            random();
+            // (BURROWS: each hole a rabbit's own size, seen into: `burrows.ts`.)
+            burrowSites.push({key: `warren:${k}`, x, z, slug: rabbit.model_slug});
             runs.push(strip(groundPath(last.x, last.z, x, z, 0.3, random), 0.14, "#8a7550", () => 0.95));
             last = {x, z};
         }
         marks.warren = {x: at.x, y: at.ground, z: at.z - 1.5};
-        add(new LodBatch("warren", mouths, shapes.warrenMouth(0.28), null, decal, {cap: 10, reach: 1}));
         add(new LodBatch("warren-runs", [{x: 0, y: 0, z: 0, turn: 0, scale: 1}], merge(runs), null, decal, {cap: 1, reach: 100}));
         batches[batches.length - 1].setCentre(new Vector3(at.x, at.ground, at.z));
     }
@@ -685,6 +700,7 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
         webs,
         roost: has("bats"),
         slimeGlints: new Float32Array(slimeGlints),
+        burrowSites,
         marks: {...marks, ...(webs[0] ? {web: webs[0]} : {}), ...(webs[1] ? {webBranch: webs[1]} : {})},
         nests: nestsOut,
         nestSites,

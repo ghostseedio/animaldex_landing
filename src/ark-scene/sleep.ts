@@ -29,6 +29,7 @@
  */
 
 import data from "@/ark-scene/sleep.json";
+import {burrowKindOf} from "@/ark-scene/props/burrow-kinds";
 import {groupRoostOf} from "@/ark-scene/behaviour-group";
 import {hashString} from "@/ark-scene/world";
 
@@ -45,13 +46,15 @@ export type SleepStyle = {
     eyes: boolean;
     /** A mammal (its young sleep against the adult they keep to). */
     mammal: boolean;
+    /** Awake and standing about, it nods off for seconds at a time (`microsleepEyes`: the penguins, flag "z"). */
+    micro: boolean;
     /** Its breath against a mammal's of its size (0: no chest to rise: gills, an insect). */
     breath: number;
 };
 
 const ROWS = (data as {species: Record<string, string>}).species;
 const STYLES = new Map<string, SleepStyle>();
-const STILL: SleepStyle = Object.freeze({posture: "still", alts: [], social: "apart", eyes: false, mammal: false, breath: 0}) as SleepStyle;
+const STILL: SleepStyle = Object.freeze({posture: "still", alts: [], social: "apart", eyes: false, mammal: false, micro: false, breath: 0}) as SleepStyle;
 
 export function decodeSleepRow(row: string): SleepStyle {
     const [posture = "still", alts = "", social = "", flags = "", breath = ""] = row.split("|");
@@ -62,8 +65,31 @@ export function decodeSleepRow(row: string): SleepStyle {
         social: (["huddle", "pile", "row", "cluster"].includes(social) ? social : "apart") as SleepSocial,
         eyes: flags.includes("e"),
         mammal: flags.includes("m"),
+        micro: flags.includes("z"),
         breath: breath ? Number(breath) || 0 : 0
     };
+}
+
+// MARK: Microsleeps (PETS-RIG stage 11, the penguins; app repo ~/AnimalDex-work/pets/penguins/REFERENCE.md)
+
+/** Libourel et al. 2023 (Science 382:1026), nesting chinstrap penguins: microsleeps averaging 3.91 s, more than 10,000 a
+ * day (one every ~8.6 s), adding up to ~11 h. Applied to every penguin while it stands about awake (an assumption: only
+ * chinstraps were measured, and only on their nests). */
+export const MICROSLEEP = Object.freeze({every: 86400 / 10000, mean: 3.91, spread: 1.2, shut: 0.15, open: 0.1});
+
+/**
+ * How far its eyes are shut now (0 open … 1 shut) from its microsleeps: one in each `every`-second slot of the shared
+ * world clock, its length and start seeded by the animal and the slot, so every viewer sees the same nod.
+ */
+export function microsleepEyes(id: string, epochSeconds: number): number {
+    const slot = Math.floor(epochSeconds / MICROSLEEP.every);
+    const at = epochSeconds - slot * MICROSLEEP.every;
+    const h = hashString(`${id}#nod#${slot}`);
+    const length = Math.min(MICROSLEEP.mean + MICROSLEEP.spread * (((h & 0xffff) / 0xffff) * 2 - 1), MICROSLEEP.every - 0.5);
+    const start = (((h >>> 16) & 0xffff) / 0xffff) * (MICROSLEEP.every - length);
+    const t = at - start;
+    if (t <= 0 || t >= length) return 0;
+    return Math.min(t / MICROSLEEP.shut, (length - t) / MICROSLEEP.open, 1);
 }
 
 /** A species' sleep style (a species with no row keeps still, eyes as drawn). */
@@ -206,8 +232,8 @@ export function getUpSeconds(length: number, lying: boolean, startled: boolean):
 export function stepSleep(t: number, asleep: boolean, dt: number, seconds: number): number {
     // (Lane SIG10: a clock set back, a replay or the harness's `setAt`, gives a negative step: never out of 0…1 for it, or a
     // sleeper was drawn up and about while asleep, and a buried one's card said buried with nothing sunk.)
-    const rate = Math.max(dt, 0) / Math.max(seconds, 0.05);
-    return Math.min(Math.max(asleep ? t + rate : t - rate, 0), 1);
+    const rate = dt / Math.max(seconds, 0.05);
+    return asleep ? Math.min(t + rate, 1) : Math.max(t - rate, 0);
 }
 
 const smooth = (a: number, b: number, x: number) => {
@@ -531,7 +557,7 @@ export function lyingTorso(box: {min: {x: number; y: number; z: number}; max: {x
  * `get_up`) always does, so its sleeper lies down and is never stood up by `sleepsOnFeet`.
  */
 export function clipDrawsSleep(name: string, base: string): boolean {
-    return name.startsWith("sleep") || base !== "stand" || name === "lie_down" || name === "get_up" || name === "get_up_fast";
+    return name.startsWith("sleep") || base !== "stand" || name === "lie_down" || name === "get_up" || name === "get_up_fast" || name === "tuck_in" || name === "tuck_out";
 }
 
 /**
@@ -582,11 +608,18 @@ export function packSleep(eyes: number, curl: number, flick: number, breath: num
  * id keeps the tag it was made with: the graphics sampler's `burrow:<host>:<n>`, or `burrow_entrance:` / `cave_mouth:`.
  */
 const INTO = ["burrow", "burrow_entrance", "cave_mouth"];
-/** Whether its roost spot is a way in (the attach point's id: `<tag>:<host>:<n>`). */
-export function goesIntoRoost(point: string | null | undefined, roost: string | null | undefined): boolean {
+/**
+ * Whether its roost spot is a way in (the attach point's id: `<tag>:<host>:<n>`). With its `slug` (BURROWS): only a way
+ * in that is drawn. A dug burrow is drawn for the kinds that dig one (`props/burrow-kinds.ts`); a kind that does not
+ * (a dog, a marten, a hare) has no hole to go down, and sleeps at its roost in the open. A rock den is any animal's.
+ */
+export function goesIntoRoost(point: string | null | undefined, roost: string | null | undefined, slug?: string): boolean {
     if (!point || !roost || !["den", "burrow", "cave"].includes(roost)) return false;
     // The map lane's roosts carry `map:` before the point's id; its own dug burrow is `map:burrow`, a cave dweller's
     // den at a drawn rock's foot `map:rock_foot` (the props draw the way in at both: `props/burrows.ts` entranceStyle).
     const id = point.startsWith("map:") ? point.slice(4) : point;
-    return id === "burrow" || (roost === "cave" && id === "rock_foot") || INTO.some((tag) => id.startsWith(`${tag}:`));
+    if (!(id === "burrow" || (roost === "cave" && id === "rock_foot") || INTO.some((tag) => id.startsWith(`${tag}:`)))) return false;
+    if (slug === undefined) return true;
+    const dug = id === "burrow" || id.startsWith("burrow:") || id.startsWith("burrow_entrance:");
+    return !dug || burrowKindOf(slug) !== null;
 }

@@ -38,6 +38,7 @@ import {forestFill, grassTufts, rockRadius, rockSquash, worldDecor, type DecorKi
 import {ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {ARK_GROUND_TEXTURES} from "@/ark-scene/ground-textures";
 import {withGrassPress} from "@/ark-scene/grass-press";
+import {withGrassClear} from "@/ark-scene/grass-clear";
 import {GRAZED_ZONES, setGrazedLevels, withGrazing, type ArkVegetation} from "@/ark-scene/grass-grazed";
 import {ARK_NEAR_CONE, ARK_NEAR_FADE, ARK_NEAR_FADE_CLIP, ARK_NEAR_FADE_PARS} from "@/ark-scene/near-fade";
 import {canopyTree, DECOR_SINK, FLOWER_SHAPE, LEAF_LIFT, limbAt} from "@/ark-scene/micro-decor";
@@ -896,7 +897,8 @@ export function buildVegetation(maxGrass: number, grid: ChunkGrid | null = null)
         if (!mine.length) continue;
         const geometry = shape.build();
         const cards = ["broadleaf", "rainforest", "acacia", "orchard", "canopy", "shrub"].includes(shape.kind);
-        const material = shape.kind === "rock" ? rockMaterial() : foliageMaterial(shape.wind, shape.windHeight, shape.doubleSide, cards);
+        // (BURROWS: no fallen leaf lies across a burrow's mouth or on its fresh spoil: `grass-clear.ts`.)
+        const material = shape.kind === "rock" ? rockMaterial() : shape.kind === "leaf" ? withGrassClear(foliageMaterial(shape.wind, shape.windHeight, shape.doubleSide, cards)) : foliageMaterial(shape.wind, shape.windHeight, shape.doubleSide, cards);
         const mesh = new InstancedMesh(geometry, material, mine.length);
         mesh.userData.kind = shape.kind;
         const tints = new Float32Array(mine.length * 3);
@@ -904,7 +906,8 @@ export function buildVegetation(maxGrass: number, grid: ChunkGrid | null = null)
             rotation.setFromAxisAngle(up, item.rotation);
             const s = item.scale;
             scale.set(s, shape.kind === "rock" ? s * rockSquash(item) : s, s);
-            at.set(item.x, item.y + (shape.kind === "lily" ? 0 : shape.kind === "leaf" ? LEAF_LIFT : -DECOR_SINK), item.z);
+            // (A lily pad floats 1.5 cm proud of the surface: level with it, the two flickered over each other; the owner, 2026-11-30.)
+            at.set(item.x, item.y + (shape.kind === "lily" ? 0.015 : shape.kind === "leaf" ? LEAF_LIFT : -DECOR_SINK), item.z);
             matrix.compose(at, rotation, scale);
             mesh.setMatrixAt(i, matrix);
             tint.set(item.color);
@@ -929,7 +932,8 @@ export function buildVegetation(maxGrass: number, grid: ChunkGrid | null = null)
     const tufts = grassTufts(maxGrass);
     const grassGeometry = tuft();
     // (Bent where a grazer bites or a walker steps: `grass-press.ts`, wired by the release.)
-    const grassMaterial = withGrazing(withGrassPress(foliageMaterial(0.35, 0.6, true)));
+    // (And not drawn on the bare ground at a burrow's mouth and under its spoil: `grass-clear.ts`, BURROWS.)
+    const grassMaterial = withGrazing(withGrassClear(withGrassPress(foliageMaterial(0.35, 0.6, true))));
     materials.push(grassMaterial);
     const grass = new InstancedMesh(grassGeometry, grassMaterial, Math.max(tufts.length, 1));
     const grassTints = new Float32Array(Math.max(tufts.length, 1) * 3);

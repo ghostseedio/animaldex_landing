@@ -38,8 +38,8 @@ test("town: its square as ARK_ISLANDS has it, in its own frame, the zoo's launch
     assert.equal(source.half, ARK_ISLANDS.town.half);
     assert.equal(ISLANDS.town.half, ARK_ISLANDS.town.half, "the control table's square is the scene's");
     assert.ok(source.half * 2 * 100 < 65536, "1 cm units cover the island on the wire's i16");
-    assert.match(source.version, /^atlas2\|town\|test\|town@0,0:/, "the sampler's own version, origin 0 (the local frame)");
-    assert.ok(source.version.endsWith(`open:${open.join(",")}`));
+    assert.match(source.version, /^atlas3\|town\|test\|town@0,0:/, "the sampler's own version, origin 0 (the local frame)");
+    assert.match(source.version, new RegExp(`\\|open:${open.join(",")}\\|solids:\\d+:`), "the open set and the solids are in the version");
 });
 
 test("town PARITY: cellAt is the scene's samplers at 2,500 random points; the stored cells are cellAt at their middles", () => {
@@ -48,7 +48,9 @@ test("town PARITY: cellAt is the scene's samplers at 2,500 random points; the st
     assert.equal(r.exactMismatches, 0, r.firstMismatch ?? "");
     assert.equal(r.storedMismatches, 0, r.firstMismatch ?? "");
     assert.ok(r.counts.water > 500 && r.counts.fresh > 2 && r.counts.roof > 50 && r.counts.pens > 50, JSON.stringify(r.counts));
-    assert.ok(r.heightAbs.p95 < 0.25, `height p95 ${r.heightAbs.p95}`);
+    assert.ok(r.heightAbs.p95 < 0.08, `height p95 ${r.heightAbs.p95}`);
+    // The flight floor's 1 m grid against the exact floor (a roof's or a rock's edge is the most a cell misses by).
+    assert.ok(r.floorAbsP95 < 0.6 && r.floorAbsP99 < 2.5, `floor p95 ${r.floorAbsP95}, p99 ${r.floorAbsP99}`);
     assert.ok(r.waterAgree > 0.97, `water there or not ${r.waterAgree}`);
     assert.ok(r.waterKindAgree > 0.97, `salt or fresh ${r.waterKindAgree}`);
     assert.ok(r.isWaterAgree > 0.97, `the sampler's isWater against its depth ${r.isWaterAgree}`);
@@ -62,7 +64,8 @@ test("town: the canal and ponds are fresh, the harbour and the sea salt; roofs r
         for (let x = -source.half + 0.5; x < source.half; x += 2) {
             const c = lazy.cell(x, z)!;
             if (c.depth > 0) {
-                const want = townWaterSurface(x, z) !== null ? WATER_KIND.FRESH : WATER_KIND.SALT;
+                // (The canal, its ponds and the zoo's raised pools are fresh.)
+                const want = townWaterSurface(x, z) !== null || source.poolAt?.(x, z) ? WATER_KIND.FRESH : WATER_KIND.SALT;
                 if (c.water === WATER_KIND.FRESH) fresh++;
                 if (c.water === want) freshOk++;
                 else assert.fail(`water kind at ${x},${z}`);

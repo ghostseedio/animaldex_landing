@@ -235,7 +235,7 @@ export class LocoLayer {
         }
         if (animal.share < 1) {
             rowToWorld(rig, this.baked, 0, this.world2);
-            if (input.grounded && !CLIP_NO_PLANT.has(input.clipNow) && (!input.clipFrom || !CLIP_NO_PLANT.has(input.clipFrom))) plantClipFeet(rig, input, this.world2, this.poles);
+            if (!input.bakedGaits && input.grounded && !CLIP_NO_PLANT.has(input.clipNow) && (!input.clipFrom || !CLIP_NO_PLANT.has(input.clipFrom))) plantClipFeet(rig, input, this.world2, this.poles);
             skinRow(rig, this.world2, this.rowB, 0);
         }
         const s = driver ? animal.share : 0;

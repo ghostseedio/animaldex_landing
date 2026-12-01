@@ -11,9 +11,11 @@ The props lane (branch `ark-props`) draws what animals build and what each area 
 | `props/nest-sites.ts` | Where each nest goes, found only through the scenery sampler. |
 | `props/nest-shapes.ts` | The nests, built strand by strand, each vertex carrying its build order (`aBuild`). |
 | `props/nest-growth.ts` | `nestStage(speciesId, siteId, t)`: how far built a nest is. |
-| `props/homes.ts` | Nests and eggs, ant mounds and trails, the bees' hollow and hive, the wasps' nest, termite mounds, webs, chrysalises, the warren, worm casts, dens and lairs, the turtles' nest and tracks, the beavers' lodge and dam, and slime trails. |
+| `props/homes.ts` | Nests and eggs, ant mounds and trails, the bees' hollow and hive, the wasps' nest, termite mounds, webs, chrysalises, the warren's runs (its holes are `burrows.ts`'s), worm casts, dens and lairs, the turtles' nest and tracks, the beavers' lodge and dam, and slime trails. |
 | `props/home-layout.ts` | The home area by plots (pure: no sampler, no three.js). `HomePlot` {id, kind: house or smallholding, x, z, rotation, floor?, barn?}; `defaultHomePlots()` (today's cottage and barn; the map lane's `homePlots()` replaces them via the module's `setHomePlots(plots)`); `plotFrame(plot)`; `chimneyTop`, `picketRuns`/`picketPosts`, `paddockRect`/`paddockSegments`, `coopSpot`; and **`fencePostTops(plots)`**, every fence post top the props draw (`{fence: "paddock" or "picket", n, plot, position, forward}`) for the sampler's `fence_post:<fence>:<n>` points. |
 | `props/areas.ts` | Details that are always there. House and garden: gutters, a water butt, moss, the path, the fence, the vegetable patch, the bird box, puddles. Farm: hay shelter, loft door, paddock, troughs, mud. Mountain: strata outcrops, scree, drifts, icicles. Grassland: tussocks, wildflower drifts, old termite mounds. |
+| `props/burrows.ts` | Every burrow mouth and rock den: a roost's way in, a digger's hole by its home, a warren's holes, a nest burrow. A mouth is a hole seen into (the `HOLE` shader), with its lip, its spoil and its bare ground. |
+| `props/burrow-kinds.ts` | Which kinds dig, and each one's entrance: size, shape, spoil and how many holes, every number from a source (`docs/ark/burrow-sizes.md`). Pure data; the sleep lane reads it too. |
 | `props/cave.ts` | The cave, plus the bats' roost when bats are aboard. |
 | `props/effects.ts` | Chimney smoke, moths at the porch light, dew, mist, blowing snow and dust. The mist's sheets are draped over the ground and the water every couple of metres, 0.25–1 m up. They fade as the camera comes down to their height or sees them edge-on, and they are soft and broken at their edges, so they never cut across a slope or an animal as a band. |
 | `props/conditions.ts` | The island clock's weather as the props read it. |
@@ -116,20 +118,41 @@ The hamlet grows by plots. Each house plot gets its own garden: a picket fence w
 
 `onHomeKeepOut(x, z, plots, margin = 0.3)` checks a world point against every plot. `props/areas.ts` draws from the same constants (`GARDEN_BEDS`, `COMPOST`, `troughSpots`, `coopSpot`), so the map lane's yard and lawn spots can avoid them. Today two of the map's coop-run spots fall on a hay shelter (smallholding-1 and smallholding-2; the test logs them).
 
-## Burrows and dens (`props/burrows.ts`)
+## Burrows and dens (`props/burrows.ts`, `props/burrow-kinds.ts`)
 
-The sleep lane walks a den, burrow or cave animal into its roost's entrance and sinks it in (`sleep.ts` `goesIntoRoost`). The props draw that entrance:
-- **A burrow mouth** at a `burrow:` or `burrow_entrance:` roost: a dark hole with its throat running down into the slope, a lip of turned earth, and paler spoil thrown out downhill.
-- **A rock den** at a `cave_mouth:` roost, or at a crevice sleeper's `rock_face:` point: a dark slot between two leaning slabs and a capstone, with fallen stones in front.
+The sleep lane walks a den, burrow or cave animal into its roost's entrance and sinks it in (`sleep.ts` `goesIntoRoost`). The props draw that entrance, and every other burrow mouth in the Ark: a digger's hole by its home (once the layers scene's flat dark disc), a warren's holes and a burrow-nesting bird's (once `homes.ts`'s dark domes).
 
-How they are placed:
-- **Size:** each is sized to the animal's drawn body (`mouthRadius`: 0.26 × length, between 0.07 and 0.85 m). Several animals sharing one roost get one entrance, sized to the biggest.
-- **Seating:** a burrow faces downhill and tilts to the ground; a rock den stands upright, facing out of the rock.
+### A burrow mouth is a hole
+The ground cannot be cut, so a mouth is not a thing set on it:
+- **The opening** is a flat patch lying in the ground's own plane. Its shader (`HOLE`, laid into the kit's material through `propMaterial`'s `inject`) looks into a tunnel that is not there: the eye's ray is carried down the tunnel to the wall it would meet, and that wall is drawn there, with the soil's own texture. From any side the far wall slides behind the near edge as a real hole's does.
+- **The light inside** is the scene's own: the sun only where the way back up to the sun leaves through the opening, and less sky with every step along the tunnel, into black. A flat floor (a badger's, a tortoise's) is met first where the ray would meet it.
+- **Round it:** a low lip of turned earth at the back and sides with its clods, a stone or two, roots across the back of the opening (in woods), and the worn run out of the front. Its edges crumble away into the ground (a noise of where each grain lies, no blending).
+- **The spoil** is heaps thrown out downhill, each one seated on the ground where it lies, so a fan follows any slope or fold.
+- **Nothing grows on it.** The mouth and its fan are rounds of bare ground (`grass-clear.ts`): the grass tufts and the fallen leaves shrink away inside them (a hook on their materials), and the close-up ground (`bug-ground.ts` blades and moss, `near-detail.ts` leaves, twigs and ferns) leaves them bare as it builds.
+
+### A rock den
+- **At a rock's foot** (`cave_mouth:`, `map:rock_foot`, a crevice sleeper's burrow point): fallen blocks leaning together, the gap between them seen into the same way, stones fallen before it. It turns its back to the drawn rock it is the foot of and is drawn up against it. With no rock beside it, only for an animal a pile of stones could hide (a gap up to 36 cm).
+- **In a rock's own face** (`rock_face:`, `ledge:`): a ragged crack lying in the face, seen into. Only for an animal a crack in one of the scene's rocks takes (a gap up to 20 cm), and only where a rock is drawn.
+
+### How big, and who has one
+- **A burrow's size and shape is its kind's own**, from `burrow-kinds.ts`: a rabbit's round 10–15 cm hole, a fox's taller one about 20 cm across, a badger's 25–35 cm D on its side with its heaps, an aardvark's 40–50 cm, a prairie dog's hole down through its mound. Every number was read from a source; the table with its quotes and links is `docs/ark/burrow-sizes.md`. The Ark is drawn true to life, so the sizes are used as they are.
+- **A kind with no row has no burrow** (it does not dig, or nothing was found to size one from), and the sleep lane does not sink it into the ground: `goesIntoRoost(point, roost, slug)`.
+- **A rock den is not dug:** it is as wide as what squeezes into it (`rockGap`).
+- Several animals sharing one roost get one entrance, sized to the biggest. A kind with several ways in (a warren, a sett) gets a few more holes a few steps off, where the ground takes one.
+
+### How they are placed
+- **Seating:** on the ground as it is drawn (`grounding/drawn-ground.ts` at full detail). `seatOnGround` fits the plane that lies closest to the drawn triangles under the mouth and lifts it until it clears them everywhere, so no part of the opening is cut by the ground and none stands off it by more than a fold in it. A burrow faces downhill.
 - **Who:** only animals aboard get one.
-- **Where:** from the scene's schedule. `scene-modules.ts` `roostOf(id)` is a one-line hook in `index.ts` onto `behaviour-schedule.ts` `roostOf`, for the den, burrow, cave and crevice roost kinds. The props ask it every 3 s for a minute after each snapshot, because the schedule's world comes in behind the mount.
-- **Cost:** two draw calls near and none far; each entrance is a few hundred triangles.
+- **Where:** from the scene's schedule. `scene-modules.ts` `roostOf(id)` is a one-line hook in `index.ts` onto `behaviour-schedule.ts` `roostOf`; `homeBurrows()` gives the diggers' holes by their homes. The props ask every 3 s for a minute after each snapshot, because the schedule's world comes in behind the mount.
+- **The earth's colour** is the soil under what the ground is there (`soilColour`): loam under grass, dark mould under a wood's floor, the ground's own sand in a desert.
 
-Golden shots: `den_dawn` (the bat-eared fox's burrow at dawn) and `den_rock` (the rock hyrax's crevice).
+### Cost
+- No texture or model of its own: the ground's soil and rock layers. About 11 KB more script (gzip).
+- Instanced (`kit.ts` `LodBatch`): one draw call a shape near and one far, one for the spoil, one for the rock dens, one for the cracks; only those present.
+- A mouth is under 1,000 triangles and a heap 250, in full only close: within 22 m on the high tier, 14 m medium, 7 m low (at most 24 mouths of a shape and 110 heaps on the high tier, 5 and 24 on the low). Further out each is a flat patch of a few dozen triangles, to 84 m, 56 m and 32 m; past that, nothing.
+- Measured (`docs/ark/burrow-sizes.md` has the sizes; the numbers are in the lane's handoff): on the golden den shot, the emulated phone at the low tier, the burrows switched on and off in one session make no difference to the frame interval.
+
+Golden shots: `den_dawn` (the bat-eared fox's burrow at dawn) and `den_rock` (the rock hyrax's crevice). Development: `__arkPropsModule.setBurrows(on, bare)` switches the entrances and their bare ground on and off, to measure them.
 
 ## Mount cost (the runtime lane's measure, docs/ark/runtime.md)
 

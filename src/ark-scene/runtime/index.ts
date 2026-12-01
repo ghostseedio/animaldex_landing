@@ -8,6 +8,7 @@
  * - `budgets.ts` + `memory.ts`: per-tier skin sizes, memory ceilings and instance caps, enforced by letting near
  *   levels go;
  * - `camera.ts`: collision, per-second damping, the follow, the wheel's glide;
+ * - `input-budget.ts`: whether the reader has the view in hand (holds), and the background slices' budget meanwhile;
  * - `ui.ts`: the quiet loading bar and the reset button.
  *
  * The contract for the apps is docs/ark/runtime-bridge.md; the numbers are in docs/ark/runtime.md.
@@ -20,6 +21,8 @@ import {arkBudget, arkCaps, GRASS_BUILD, idleFarSkins, overBudget, type ArkCaps}
 import {CAMERA_RADIUS, CameraObstacles, collideCamera, dampingFor, FollowSmoother, inside, WheelGlide, type CameraObstacle} from "@/ark-scene/runtime/camera";
 import {refreshPeriod, RenderGovernor, type ArkPower, type ArkRenderMode} from "@/ark-scene/runtime/governor";
 import {ShaderHold, type HoldRenderer, type ShaderHoldStats} from "@/ark-scene/runtime/hold";
+import {castEye} from "@/ark-scene/runtime/cast-eye";
+import {InputBudget} from "@/ark-scene/runtime/input-budget";
 import {FrameBudget, LoadPlanner, warmShaders} from "@/ark-scene/runtime/load";
 import {HeapFloor} from "@/ark-scene/runtime/memory";
 import {parsePowerMessage, parseVisibleMessage, watchBrowserPower} from "@/ark-scene/runtime/power";
@@ -78,6 +81,8 @@ export type ArkRuntimeStats = {
     shaderHold: (ShaderHoldStats & {/** Objects whose shaders were compiled ahead of their first draw (`warmLate`). */ warmedAhead: number}) | null;
     /** The display's refresh rate as measured (Hz; 0: not yet), and the ms between frames a fast display is drawn at (0: every refresh). */
     display: {hz: number; capMs: number};
+    /** The reader's hand on the view (`input-budget.ts`): in hand now, the open holds' reasons, and the background slices' budget (ms). */
+    interaction: {interacting: boolean; holds: string[]; backgroundMs: number};
 };
 
 /** What the runtime adds to the scene's handle. */
@@ -100,7 +105,13 @@ export type ArkRuntimeContext = {
     renderer: WebGLRenderer;
     scene: Scene;
     camera: PerspectiveCamera;
-    controls: {dampingFactor: number; target: Vector3};
+    /** OrbitControls: its damping and target, and its `start` / `end` (a drag or a wheel step), which hold the view in hand. */
+    controls: {
+        dampingFactor: number;
+        target: Vector3;
+        addEventListener(type: "start" | "end", listener: () => void): void;
+        removeEventListener(type: "start" | "end", listener: () => void): void;
+    };
     library: ModelLibrary;
     options: ArkRuntimeOptions & {recording?: boolean; reducedMotion?: boolean};
     /** The scene's current tier, and a way to apply one (`applyTier`). */
@@ -164,6 +175,10 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
     const follow = new FollowSmoother();
     const wheel = new WheelGlide(ctx.canvas);
     const recording = Boolean(ctx.options.recording);
+    // Where the browser reports idle moments, the frames' slack is measured to the first one after each frame.
+    const askIdle = (globalThis as {requestIdleCallback?: (callback: () => void) => number}).requestIdleCallback;
+    /** The reader's hand on the view and the background budget meanwhile (`input-budget.ts`; a no-op in a recording). */
+    const input = new InputBudget({recording, now: () => performance.now(), idleProbe: !recording && typeof askIdle === "function"});
     const ui = recording ? null : new RuntimeUi(ctx.el, {resetLabel: ctx.options.resetLabel, resetButton: ctx.options.resetButton, loadingBar: ctx.options.loadingBar, reducedMotion: Boolean(ctx.options.reducedMotion)}, () => resetView());
     let obstacles: CameraObstacles | null = null;
     let islandObstaclesIn = false;
@@ -200,6 +215,8 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
     let stampAt = 0;
     let stampCount = 0;
     let lastStamp = 0;
+    /** The display's refresh period as last read off those gaps (ms; 0: not yet). */
+    let refreshMs = 0;
     /** The JS heap's floor over the last half minute (what a collection leaves), read a few times a second. */
     const heapFloor = new HeapFloor(30);
     let heapReadAt = -Infinity;
@@ -298,10 +315,44 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
         lateWarmed += found.length;
     };
 
-    // Input: anything the reader does brings the full frame rate back at once.
-    const onInput = () => governor.input(performance.now() / 1000);
+    // Input: anything the reader does brings the full frame rate back at once. A press, a drag, the wheel or a key (not
+    // a hover) also keeps the view in hand for a moment (`input-budget.ts`).
+    const onInput = (event: Event) => {
+        governor.input(performance.now() / 1000);
+        input.saw(event as Event & {buttons?: number});
+    };
     const inputs: Array<keyof HTMLElementEventMap> = ["pointerdown", "pointermove", "wheel", "keydown", "touchstart"];
     for (const name of inputs) ctx.canvas.addEventListener(name, onInput, {capture: true, passive: true});
+    // OrbitControls' drags and wheel hold the view in hand, from its `start` to its `end` (a wheel notch is both at
+    // once; its glide, one of each a frame). A lost pointer capture or the window losing focus lets the hold go as well
+    // (a drag whose `end` never comes); a drag that goes on after that still counts by its moves (`saw` above).
+    let controlsHeld: (() => void) | null = null;
+    const holdControls = () => {
+        controlsHeld ??= input.holdInteraction("controls");
+    };
+    const releaseControls = () => {
+        const release = controlsHeld;
+        controlsHeld = null;
+        release?.();
+    };
+    ctx.controls.addEventListener("start", holdControls);
+    ctx.controls.addEventListener("end", releaseControls);
+    ctx.canvas.addEventListener("lostpointercapture", releaseControls);
+    window.addEventListener("blur", releaseControls);
+    // The end of a drawn frame's own work, a microtask after its callback (whatever ran after the runtime's hook
+    // counts), then the first idle moment after it where the browser reports them: the frames' slack.
+    let idleAsked = false;
+    const onIdle = () => {
+        idleAsked = false;
+        input.idleAt(performance.now());
+    };
+    const endFrame = () => {
+        input.frameEnd(performance.now());
+        if (askIdle && !idleAsked) {
+            idleAsked = true;
+            askIdle(onIdle);
+        }
+    };
     // A recording takes no power hints from the browser (the director's frame rate and tier); the app's still count.
     const stopPower = recording ? () => undefined : watchBrowserPower(governor);
 
@@ -400,7 +451,10 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
                     stampGaps[stampAt] = stamp - lastStamp;
                     stampAt = (stampAt + 1) % stampGaps.length;
                     stampCount = Math.min(stampCount + 1, stampGaps.length);
-                    if (stampAt % 30 === 0) governor.setDisplayInterval(refreshPeriod(stampGaps, stampCount));
+                    if (stampAt % 30 === 0) {
+                        refreshMs = refreshPeriod(stampGaps, stampCount);
+                        governor.setDisplayInterval(refreshMs);
+                    }
                 }
                 lastStamp = stamp;
             }
@@ -447,6 +501,8 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
                 skipped++;
                 return "skip";
             }
+            // (The gap since the last drawn frame, for the background budget while the view is in hand: `input-budget.ts`.)
+            if (!recording) input.frameStart(nowMs, stamp, refreshMs, Math.max(governor.interval(nowMs / 1000), governor.displayInterval()));
             return "draw";
         },
 
@@ -560,6 +616,9 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
             return false;
         },
 
+        /** The chase camera's pull-in (`cast-eye.ts`): how far toward `to` (0–1) a sphere from `from` gets clear. */
+        castEye: (from: {x: number; y: number; z: number}, to: {x: number; y: number; z: number}, radius: number) => castEye(obstaclesNow(), from, to, radius, ctx.fillShare(ctx.tier())),
+
         /**
          * Whether the straight line from an eye to a point of the animal it looks at passes under the ground: the half of
          * a close-up's line of sight that is asked by heights (`runtime/sight.ts` asks the drawn meshes for the rest). The
@@ -643,8 +702,9 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
          * with every answer not `known` yet taken as "not resting": a crowded kind's members in ring order until its quota,
          * the crowded zones' likewise. The warm-up's list (mobile performance lane): a few hundred of the Ark's thousands.
          * Should some turn out resting, the rest of what that step asks is asked then, as before. Pure: no state changes.
+         * (`zonesFirst`: rule E's questions alone while any is open, `arkRestingAsks`: a relayout's rounds, PERF-WEB FRAME-1.)
          */
-        restingAsks(animals: ReadonlyArray<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>, live: ReadonlySet<string>, pins: ReadonlySet<string>, lite: boolean, epoch: number, known: (id: string) => boolean | undefined): string[] {
+        restingAsks(animals: ReadonlyArray<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>, live: ReadonlySet<string>, pins: ReadonlySet<string>, lite: boolean, epoch: number, known: (id: string) => boolean | undefined, zonesFirst = false): string[] {
             const budget = ARK_LIVE_BUDGET[lite ? "low" : ctx.tier()];
             const candidates: Array<ArkLiveCandidate & {zone: string}> = [];
             const pinned = new Set<string>(pins);
@@ -653,7 +713,7 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
                 candidates.push({id: animal.id, group: animal.species_profile_id || `slug:${animal.model_slug}`, zone: animal.zone});
                 if (animal.mine) pinned.add(animal.id);
             }
-            return arkRestingAsks(candidates, budget, epoch, pinned, animals.length >= RULE_E_FROM ? arkZoneCapacity() : null, known);
+            return arkRestingAsks(candidates, budget, epoch, pinned, animals.length >= RULE_E_FROM ? arkZoneCapacity() : null, known, zonesFirst);
         },
 
         /** Behaviour's world is built (who is resting at home is known now): lay the snapshot out again next frame. */
@@ -665,6 +725,14 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
         rotationDue(lite: boolean): boolean {
             if (!restAt) return false;
             return arkRestStep(arkEpochSeconds()) !== restAt.step || ARK_LIVE_BUDGET[lite ? "low" : ctx.tier()] !== restAt.budget;
+        },
+
+        /**
+         * The rotation moved on to a new step (not merely the budget changed): a new step's answers were worked out ahead,
+         * so its relayout never waits (PERF-WEB FRAME-1, `runtime/relayout-wait.ts`).
+         */
+        rotationStepDue(): boolean {
+            return restAt !== null && arkRestStep(arkEpochSeconds()) !== restAt.step;
         },
 
         /** The far models to ask for up front: all, or (a big Ark) the tier's number of kinds nearest the view. */
@@ -787,7 +855,14 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
                 ui.setLoading(pending, asked, now);
                 ui.setReset(ctx.awayFromHome());
             }
+            if (!recording) queueMicrotask(endFrame);
         },
+
+        /**
+         * The reader's hand on the view (`input-budget.ts`): `holdInteraction(reason)` (player control holds "control"),
+         * `interacting()` and `backgroundBudgetMs()`. OrbitControls' drags and wheel hold it already.
+         */
+        input,
 
         handle: {
             setVisible: (visible: boolean) => governor.setHostVisible(visible),
@@ -829,13 +904,19 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
                     viewKinds: inView.length,
                     pruned,
                     shaderHold: hold ? {...hold.stats(), warmedAhead: lateWarmed} : null,
-                    display: {hz: Math.round(1000 / (refreshPeriod(stampGaps, stampCount) || Infinity)), capMs: Math.round(governor.displayInterval() * 10) / 10}
+                    display: {hz: Math.round(1000 / (refreshPeriod(stampGaps, stampCount) || Infinity)), capMs: Math.round(governor.displayInterval() * 10) / 10},
+                    interaction: {interacting: input.interacting(), holds: input.reasons(), backgroundMs: Math.round(input.backgroundBudgetMs() * 10) / 10}
                 };
             }
         } satisfies ArkRuntimeHandle,
 
         dispose() {
             for (const name of inputs) ctx.canvas.removeEventListener(name, onInput, {capture: true});
+            ctx.controls.removeEventListener("start", holdControls);
+            ctx.controls.removeEventListener("end", releaseControls);
+            ctx.canvas.removeEventListener("lostpointercapture", releaseControls);
+            window.removeEventListener("blur", releaseControls);
+            releaseControls();
             stopPower();
             wheel.dispose();
             hold?.dispose();

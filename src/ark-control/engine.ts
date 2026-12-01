@@ -18,6 +18,7 @@
 
 import type {IslandId} from "@/ark-control/islands";
 import type {EngineMove, HuntResult, RefusalCode, StrikeTarget} from "@/ark-control/protocol";
+import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
 /** The common envelope (live-intents §3.1) less `v` and `voyage`, which the HTTP client adds. */
 export type EngineEnvelope = {requestId: string; userId: string; animalId: string; island: IslandId};
@@ -32,7 +33,16 @@ export type EngineRefusal = {ok: false; code: RefusalCode};
 
 /** `/v1/session-check` (§3.3), asked before `ark_live_start_v1`. */
 export type SessionCheckRequest = EngineEnvelope & {minutes: number};
-export type SessionCheck = {
+/**
+ * The animal's own facts, from the last committed world and with no user data (decision 548, ruling 1): what
+ * ark-control's own checks run on BEFORE M1's start (rule book §6.3), so a refused start opens no session.
+ * - `move`: the mover class (the shared atlas sheet's), passed to `ark_live_start_v1` as `p_move` (decision 546).
+ * - `slug`, `zone`, `area`, `enclosure`: `controllable` and the start pose's check (`sessile`, `start_pose`).
+ * - `kind`: the engine's own kind of the animal (`kindOf`), optional. A controlled prey's PvP lock-on needs it (the hunter's
+ *   `preyKinds` must hold it); without it no lock-on is made.
+ */
+export type CheckFacts = {move: string; slug: string; zone: ArkZone; area: ArkArea | null; enclosure: string | null; kind?: string | null};
+export type SessionCheck = CheckFacts & {
     ok: true;
     /** The Ark day the check covers (now plus `minutes`). */
     until: number;

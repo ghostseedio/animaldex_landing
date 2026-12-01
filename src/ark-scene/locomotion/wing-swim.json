@@ -1,0 +1,18 @@
+{
+ "about": "PETS-RIG stage 15 (2026-12-01, owner: \"i should be able to swim with a penguin\"): the wing-propelled swimmers (penguins), each row from measurements, cited; a value not found is null and the scene's own rule stands. Rows: [cruise m/s, deepest dive m or null, porpoises 0/1, stroke Hz]. Sources: cruise: Sato et al. 2007 Proc R Soc B 274:471 Table 1 (king 2.1, gentoo 2.3, Adelie 2.0 m/s; swim speed 1-2 m/s whatever the size), the other species the measured penguins' mean (2.1). Stroke: Sato 2007 (king 1.55, gentoo 2.18, Adelie 2.46 Hz), the others at mass^-0.28 (Sato et al. 2010, penguins) from the nearest measured one (pets/flippers.py, the rig's own swim clip). Deepest dive: emperor 564 m (Wienecke et al. 2007, the deepest accurately measured bird dive), king 343 m, gentoo 200 m, African 130 m (species fact sheets); the others not found. Porpoising: Hui 1987 Can J Zool 65:209 (captive Humboldt and African penguins and free-ranging Adelies leap at a mean 32 deg, s.d. 5; leaping began at 3 m/s in captivity) and Yoda et al. 1999 J Exp Biol 202:3121 (free-ranging Adelies leap at a mean 2.8 m/s; leaps are 3.8% of the distance of a porpoising cycle); only species seen porpoising in those studies are marked.",
+ "burst_over_cruise": 1.4,
+ "burst_source": "Yoda 1999's porpoising Adelies at 2.8 m/s over Sato 2007's Adelie cruise of 2.0 m/s",
+ "leap": {"angle_deg": 32, "share_of_distance": 0.038},
+ "species": {
+  "emperor-penguin": [2.1, 564, 0, 1.2],
+  "king-penguin": [2.1, 343, 0, 1.55],
+  "gentoo-penguin": [2.3, 200, 0, 2.18],
+  "adelie-penguin": [2.0, null, 1, 2.46],
+  "macaroni-penguin": [2.1, null, 0, 2.41],
+  "southern-rockhopper-penguin": [2.1, null, 0, 2.76],
+  "magellanic-penguin": [2.1, null, 0, 2.41],
+  "humboldt-penguin": [2.1, null, 1, 2.41],
+  "african-penguin": [2.1, 130, 1, 2.65],
+  "galapagos-penguin": [2.1, null, 0, 2.95]
+ }
+}

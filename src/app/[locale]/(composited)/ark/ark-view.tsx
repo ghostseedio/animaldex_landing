@@ -136,6 +136,8 @@ type ReplayState = {acts: ArkAct[]; index: number; summary: string};
  * the scene's code waits for), so it is there long before the first tap.
  */
 const loadArkAnimalCard = () => import("@/app/[locale]/(composited)/ark/ark-animal-card");
+/** Practice mode (decision 534): its own chunk, fetched only once the server says this reader may (`/api/ark/practice`). */
+type ArkPracticePanel = typeof import("@/ark-practice/practice-panel").default;
 /** The longest the 3D scene waits for the page's load event before it starts anyway (the scene-start effect below). */
 const ARK_SCENE_START_CEILING_MS = 4000;
 type ArkAnimalCardModule = Awaited<ReturnType<typeof loadArkAnimalCard>>;
@@ -331,6 +333,22 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const replayRef = useRef<{skip: () => void} | null>(null);
     const replayAsked = useRef(false);
     const worldRef = useRef<HTMLDivElement | null>(null);
+    // The keyboard is the world's while it fills the view (owner 11-30: "im clicking up and down on the keyboard and it's
+    // scrolling the page"): ↑ ↓, Space and Page Up/Down steer, pan or zoom the Ark, never scroll the page under it. Once
+    // the page is scrolled down to the words below, the keys scroll as usual; a field being typed in keeps its keys.
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            if (!/^(ArrowUp|ArrowDown|Space|PageUp|PageDown)$/.test(event.code) || event.altKey || event.ctrlKey || event.metaKey) return;
+            const target = event.target as HTMLElement | null;
+            if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
+            const world = worldRef.current;
+            if (!world) return;
+            const box = world.getBoundingClientRect();
+            if (box.bottom > window.innerHeight * 0.5) event.preventDefault();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, []);
     // A herd (A14): a species so popular it is drawn as representatives and a count; tapping it gives the species.
     const [herd, setHerd] = useState<ArkHerdInfo | null>(null);
     // The lighter view (A18): the reader's choice (null: the device decides) and whether it is on now.
@@ -431,6 +449,29 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
 
     const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale, {day: "numeric", month: "long", year: "numeric"}), [locale]);
     const hasMine = Boolean(snapshot?.animals.some((animal) => animal.mine));
+    // Practice mode (decision 534): asked once the Ark is up, and only by a reader with animals aboard; the server checks
+    // its private allow-list and answers one boolean. Everyone else never loads it.
+    const [Practice, setPractice] = useState<ArkPracticePanel | null>(null);
+    useEffect(() => {
+        // (Localhost: asked signed out too, the dev server's ARK_PRACTICE_DEV answering; production builds drop the clause.)
+        if (!ready || !(hasMine || signedIn || process.env.NODE_ENV === "development") || Practice) return;
+        let cancelled = false;
+        void fetch("/api/ark/practice", {cache: "no-store"})
+            .then((response) => (response.ok ? (response.json() as Promise<{practice?: unknown}>) : null))
+            .then((answer) => (answer?.practice === true && !cancelled ? import("@/ark-practice/practice-panel") : null))
+            .then((module) => {
+                if (module && !cancelled) setPractice(() => module.default);
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+    }, [ready, hasMine, signedIn, Practice]);
+    // The card's "Steer (practice)" (only once practice is loaded): the panel takes the ask and starts, or says why not.
+    const [practiceAsk, setPracticeAsk] = useState<{id: string; n: number} | null>(null);
+    // (Every one of the reader's own in the read, both islands: the chooser says which the scene can steer now, and why not.)
+    const practiceAnimals = useMemo(() => (Practice && snapshot ? snapshot.animals.filter((animal) => animal.mine) : []), [Practice, snapshot]);
+    const practiceScene = useCallback(() => sceneRef.current, []);
     // Part C: two islands once the server's switch is on; the panel shows the island loaded (its own slice of the read).
     // (Before the Ark is read, the page's summary says: decision 246.)
     const twoIslands = snapshot ? arkTwoIslands(snapshot) : Boolean(pageSummary?.islands);
@@ -1241,6 +1282,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             <section ref={worldRef} aria-label={words.eyebrow} data-ark-loading={loaderShown ? "" : undefined} className="relative h-[calc(100svh-4.0625rem-var(--ark-intro-h,0px))] min-h-[30rem] w-full overflow-hidden bg-[#ecdcc4]">
                 {snapshot && !failed ? <div ref={mountRef} className="absolute inset-0" onPointerUp={worldTapped} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
+                {Practice && ready && !failed ? <Practice scene={practiceScene} animals={practiceAnimals} recovering={recovering} all={snapshot?.animals ?? []} ask={practiceAsk} /> : null}
 
                 {/* A real render of the Ark's opening view until the world is up (decision 246): the page's largest paint. */}
                 {!failed && !(unavailable && !snapshot) ? <ArkPoster ready={settled} /> : null}
@@ -1370,27 +1412,6 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                 </ArkToast>
                             ) : null}
 
-                            {soundOn ? (
-                                <div className="pointer-events-auto flex max-w-[22rem] flex-col items-start gap-1.5">
-                                    <button type="button" aria-expanded={creditsOpen} aria-controls="ark-sound-credits" onClick={() => setCreditsOpen((open) => !open)} className={`${ARK_GLASS} inline-flex h-9 items-center rounded-full px-3 text-[12px] font-semibold text-white/80 hover:text-white md:h-8`}>
-                                        {words.sound.credits}
-                                    </button>
-                                    {creditsOpen ? (
-                                        <div id="ark-sound-credits" className={`${ARK_GLASS} max-h-40 overflow-y-auto rounded-xl px-3 py-2 text-[12px] leading-relaxed text-white/80`}>
-                                            {credits.length ? (
-                                                <ul>
-                                                    {credits.map((line) => (
-                                                        <li key={line.text}>{line.page ? <a href={line.page} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">{line.text}</a> : line.text}</li>
-                                                    ))}
-                                                </ul>
-                                            ) : (
-                                                <p>{words.sound.empty}</p>
-                                            )}
-                                        </div>
-                                    ) : null}
-                                </div>
-                            ) : null}
-
                             {/* "Name now, ask age after": once, for someone signed in whose @username shows and whose year isn't stored. */}
                             <div className="pointer-events-auto w-full max-w-[26rem] overflow-hidden rounded-2xl bg-[rgba(14,20,14,0.9)] backdrop-blur-xl">
                                 {signedIn || Boolean(session.user) ? <ArkAgeAsk words={words.age} className="rounded-2xl" /> : <ArkAgeAskDev words={words.age} />}
@@ -1481,6 +1502,14 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             rest={selectedRest?.id === selected.id ? selectedRest.rest : sceneRef.current?.rest(selected.id) ?? null}
                             following={following}
                             onFollow={toggleFollow}
+                            onPractice={
+                                Practice
+                                    ? () => {
+                                          setPracticeAsk({id: selected.id, n: Date.now()});
+                                          closeCard();
+                                      }
+                                    : undefined
+                            }
                             storyOpen={storyOpen}
                             onStory={() => setStoryOpen((open) => !open)}
                             onClose={closeCard}
@@ -1528,6 +1557,27 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         <span aria-hidden="true">→</span>
                     </Link>
                 </div>
+                {/* Sound credits: kept off the world, a quiet line at the foot of the page (owner 11-30). */}
+                {soundOn || credits.length ? (
+                    <div className="mx-auto w-full max-w-[86rem] px-4 pb-4 md:px-8">
+                        <button type="button" aria-expanded={creditsOpen} aria-controls="ark-sound-credits" onClick={() => setCreditsOpen((open) => !open)} className="text-[11px] text-ink-400 underline-offset-2 hover:text-ink-200 hover:underline">
+                            {words.sound.credits}
+                        </button>
+                        {creditsOpen ? (
+                            <div id="ark-sound-credits" className="mt-1.5 max-w-xl text-[11px] leading-relaxed text-ink-400">
+                                {credits.length ? (
+                                    <ul>
+                                        {credits.map((line) => (
+                                            <li key={line.text}>{line.page ? <a href={line.page} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">{line.text}</a> : line.text}</li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p>{words.sound.empty}</p>
+                                )}
+                            </div>
+                        ) : null}
+                    </div>
+                ) : null}
             </section>
         </div>
     );

@@ -146,7 +146,10 @@ export function flightSpecOf(row: FlightStyleRow | null, lengthM: number): Fligh
         massKg: flyerMass(row.kind, lengthM),
         trueHz,
         hz: shown.hz,
-        stroke: shown.stroke,
+        // The owner, 2026-11-30: big birds' wings "look super weird": the rig's flap is one full stroke for every bird,
+        // near vertical at the top and the bottom (a small bird's). Large birds beat through a much shallower arc, so a
+        // bird's stroke narrows with size: the full clip under 25 cm, about 55% of it (roughly 90 degrees) from 1 m up.
+        stroke: insect || row.kind === "bat" ? shown.stroke : Math.min(shown.stroke, 1 - 0.45 * big),
         downstroke: insect ? 0.5 : row.kind === "bat" ? 0.55 : 0.58,
         fold,
         heave: row.style === "flutter" ? 0.25 : insect ? 0.04 : 0.02,
@@ -794,7 +797,9 @@ export function flightRigFrame(input: FlightRigInput, memory: FlightMemory): Fli
         const down = input.climb > 0.08 || sinceTakeoff < 1.6 ? spec.downstroke - 0.03 : spec.downstroke;
         out.clip = "flap";
         out.mode = "sync";
-        out.phase = strokeToClipPhase(memory.beat, down, spec.stroke, input.bake?.("flap")?.downstroke);
+        // (A big bird beats deeper taking off and climbing than in cruise: a quarter more of the clip's stroke there.)
+        const stroke = input.climb > 0.08 || sinceTakeoff < 1.6 ? Math.min(1, spec.stroke + 0.25) : spec.stroke;
+        out.phase = strokeToClipPhase(memory.beat, down, stroke, input.bake?.("flap")?.downstroke);
         out.beat = memory.beat;
         out.fold = spec.fold * upstrokeFold(memory.beat, down) * (1 - 0.6 * memory.flare);
         const heaveShare = spec.heave * (1 + 1.5 * Math.max(effort - 1, 0) / 0.35);

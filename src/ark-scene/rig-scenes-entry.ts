@@ -18,7 +18,8 @@ import type {ArkSceneHandle} from "@/ark-scene/types";
 import {heightAt, LAKE, ZONE_SITES} from "@/ark-scene/world";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {hipShare} from "@/ark-scene/locomotion/flee";
-import {attachPoints} from "@/ark-scene/sampler";
+import {allAttachPoints, attachPoints} from "@/ark-scene/sampler";
+import {placedTrunk, treeClimb, treeClimbAt, trunkFrame, type Trunk} from "@/ark-scene/tree-climb";
 import {roostPosture} from "@/ark-scene/behaviour-recipes";
 import {G} from "@/ark-scene/locomotion/gaits";
 import {townPlan} from "@/ark-scene/islands/town/plan";
@@ -68,6 +69,14 @@ COURSE_CAST.forEach((c, i) => {
 });
 // `?loco=0`: the locomotion layer off (the baked clips, as before), for before/after recordings.
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("loco") === "0") (globalThis as {__arkLoco?: boolean}).__arkLoco = false;
+// `?snaketrail=0`: no snake trail (PETS-RIG stage 9, `l2-drivers.ts` laidOnTrail): the chain as before, for before/after recordings.
+if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snaketrail") === "0") (globalThis as {__arkSnakeTrail?: boolean}).__arkSnakeTrail = false;
+// `?snakecam=1`: the clips and snake scenes' camera on the snake's body as drawn (`l2-drivers.ts` laidOnTrail).
+if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snakecam") === "1") (globalThis as {__arkSnakeCam?: unknown}).__arkSnakeCam = null;
+// `?open=1` (PETS-RIG stage 11): the cast species placed on the ground (a ball python, otherwise underground in its burrow).
+if (typeof location !== "undefined" && new URLSearchParams(location.search).get("open") === "1") (globalThis as {__arkOpenGround?: Set<string>}).__arkOpenGround = new Set((new URLSearchParams(location.search).get("cast") ?? "").split(",").map((c) => c.split(":")[0]).filter(Boolean));
+// `?snakecam=head` (PETS-RIG stage 11): on the snout as drawn, for the tongue's close-ups.
+if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snakecam") === "head") (globalThis as {__arkSnoutCam?: unknown}).__arkSnoutCam = null;
 // `?posedlie=0`: no posed lie (ARK-ANIM round 3, `locomotion/lie-pose.ts`): the rigs as before it, for before/after recordings.
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("posedlie") === "0") (globalThis as {__arkPosedLie?: boolean}).__arkPosedLie = false;
 // `?posegate=0`: no lying gate, no neck caps, the sit's full bow (ARK-POSE, `rig-player.ts` prepareRigPoses), for before/after recordings.
@@ -241,9 +250,8 @@ async function mountScenes(el: HTMLElement) {
      * A duck's way into the lake and back out, as the schedule's legs make it (`behaviour-schedule.ts`: a walk to the
      * edge, an "enter" leg of 2.2 s, a swim, an "exit" leg of 2.4 s, then a shake off): the times in seconds from `start`.
      */
-    const waterTrip = (id: string, start: number) => {
+    const waterTrip = (id: string, start: number, slow = 1, a0 = 0.9) => {
         const dir = (a: number, r: number) => ({x: LAKE.x + Math.cos(a) * r, z: LAKE.z + Math.sin(a) * r});
-        const a0 = 0.9;
         const bank = dir(a0, LAKE.r + 2.6);
         const edge = dir(a0, LAKE.r + 0.2);
         const off = dir(a0, LAKE.r - 2.2);
@@ -263,6 +271,8 @@ async function mountScenes(el: HTMLElement) {
             {from: edge2, to: bank2, seconds: 2.2, beat: "walk", doing: "rest", water: null, moving: true},
             {from: bank2, to: bank2, seconds: 6, beat: "peck", doing: "forage", water: null, moving: false}
         ];
+        // (PETS-RIG stage 11: a snake's trip at its own pace, every leg `slow` times as long.)
+        for (const seg of segs) seg.seconds *= slow;
         debug().setHome(id, bank.x, bank.z);
         pinPose(id, (epoch: number) => {
             let k = Math.max(epoch - start, 0);
@@ -584,7 +594,8 @@ async function mountScenes(el: HTMLElement) {
      * Rig pilot: one course animal standing at a spot playing a named list of its rig clips in turn (`?clips=idle,walk,..`,
      * each `?clipsec=` seconds, default 4; forced through `__arkRigForce`, in time, in place), the camera from its side and
      * a little in front at `?camd=` metres (default 1.6; ~12 for the island's default view distance), or at `?camfit=` times
-     * its own drawn length, on its middle (tiny animals).
+     * its own drawn length, on its middle (tiny animals). `?camout=a,b`: from a to b seconds in, the camera 40 times
+     * as far (the animal goes to its far level and its rig lets go), then back: the near model handing over to the rig.
      */
     const clipScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
         COURSE_CAST.map((c, i) => [
@@ -598,10 +609,17 @@ async function mountScenes(el: HTMLElement) {
                 const yaw = Math.PI / 2;
                 const force = ((globalThis as {__arkRigForce?: Record<string, string>}).__arkRigForce ??= {});
                 debug().setHome(id, from.x, from.z);
-                pinPose(id, () => ({x: from.x, z: from.z, y: ground(from.x, from.z), yaw, moving: false, aloft: false, doing: "watch", beat: "pause", nx: 0, ny: 1, nz: 0}));
+                // (`?doing=rest|sleep`: what it is doing while its clips play, default "watch"; a lying clip's stills want it
+                // not turning round to watch the camera.)
+                const doing = q.get("doing") ?? "watch";
+                pinPose(id, () => ({x: from.x, z: from.z, y: ground(from.x, from.z), yaw, moving: false, aloft: false, doing, beat: doing === "watch" ? "pause" : doing, nx: 0, ny: 1, nz: 0}));
                 let timer = 0;
+                let began = 0;
+                const out = (q.get("camout") ?? "").split(",").map(Number);
+                const away = () => (began && out.length === 2 && (performance.now() - began) / 1000 >= out[0] && (performance.now() - began) / 1000 < out[1] ? 40 : 1);
                 const run = () => {
                     const start = performance.now();
+                    began = start;
                     clearInterval(timer);
                     force[id] = list[0];
                     timer = window.setInterval(() => {
@@ -623,10 +641,14 @@ async function mountScenes(el: HTMLElement) {
                     const fit = Number(q.get("camfit") ?? "0");
                     const drawn = fit > 0 ? debug().entries().find((e) => e.animal.id === id) : null;
                     const at = fit > 0 ? handle.locate(id) : null;
-                    if (drawn?.length && at) {
+                    const body = (globalThis as {__arkSnoutCam?: {x: number; y: number; z: number} | null}).__arkSnoutCam ?? (globalThis as {__arkSnakeCam?: {x: number; y: number; z: number} | null}).__arkSnakeCam;
+                    if (body && drawn?.length) {
                         debug().controls.minDistance = 0.01;
-                        handle.setView({target: {x: at.x, y: at.y, z: at.z}, distance: fit * drawn.length, polar, azimuth: yaw + Math.PI / 2 + az});
-                    } else handle.setView({target: {x: from.x, y: ground(from.x, from.z) + Number(q.get("lift") ?? "0.15"), z: from.z}, distance, polar, azimuth: yaw + Math.PI / 2 + az});
+                        handle.setView({target: body, distance: fit * drawn.length * away(), polar, azimuth: yaw + Math.PI / 2 + az});
+                    } else if (drawn?.length && at) {
+                        debug().controls.minDistance = 0.01;
+                        handle.setView({target: {x: at.x, y: at.y, z: at.z}, distance: fit * drawn.length * away(), polar, azimuth: yaw + Math.PI / 2 + az});
+                    } else handle.setView({target: {x: from.x, y: ground(from.x, from.z) + Number(q.get("lift") ?? "0.15"), z: from.z}, distance: distance * away(), polar, azimuth: yaw + Math.PI / 2 + az});
                     requestAnimationFrame(step);
                 };
                 requestAnimationFrame(step);
@@ -635,8 +657,202 @@ async function mountScenes(el: HTMLElement) {
         ])
     );
 
+    /**
+     * PETS-RIG lean stage 8 (the cranes): one course animal's schedule flight, as `duck_flight` (standing 2 s, take-off,
+     * a 12 s flight at `?cruise=` m, default 3.2, a landing, a 5 s walk), the camera following from its side at `?camd=` m.
+     */
+    const flyScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
+        COURSE_CAST.map((c, i) => [
+            `fly_${c.slug}`,
+            () => {
+                const q = new URLSearchParams(location.search);
+                const id = ids[`c${i}`][0];
+                const at = site("grassland", 4, 2);
+                const from = {x: at.x - 9, z: at.z};
+                const to = {x: at.x + 9, z: at.z + 1};
+                const cruise = Number(q.get("cruise") ?? "3.2");
+                const walkTo = {x: to.x + 1.6, z: to.z + 0.6};
+                flight(id, from, to, nowS() + 1e6, 2, 12, cruise, walkTo);
+                track(id, Number(q.get("camd") ?? "4.2"), Number(q.get("polar") ?? "1.32"), Number(q.get("az") ?? "0.35"));
+                return {note: `${c.slug}: standing 2 s, a 12 s flight at ${cruise} m, a landing, a 5 s walk`, watch: [id], go: () => flight(id, from, to, nowS(), 2, 12, cruise, walkTo)};
+            }
+        ])
+    );
+
+    /**
+     * PETS-RIG stage 9 (the snakes): one course snake's crawl, seen from above. Lying still 2 s; a creep straight on
+     * (8 s) at the rectilinear speed Marvi et al. 2013 measured (0.0275 body lengths a second); a crawl (`?crawl=`
+     * lengths a second, default 0.2: Hu et al. 2009's milk snakes' bursts) 3 s straight, a 120 degree turn to its left
+     * on a radius of `?turnr=` lengths (default 0.6), on straight; a stop. The camera above its middle at `?camfit=`
+     * lengths (default 1.8), `?polar=` (default 0.55) from straight down.
+     */
+    const snakeScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
+        COURSE_CAST.map((c, i) => [
+            `snake_${c.slug}`,
+            () => {
+                const q = new URLSearchParams(location.search);
+                const id = ids[`c${i}`][0];
+                const from = site("grassland", Number(q.get("posx") ?? "-6"), Number(q.get("posz") ?? "6"));
+                const len = () => Math.max(handle.locate(id)?.length ?? 1, 0.05);
+                const crawl = Number(q.get("crawl") ?? "0.2");
+                const turnR = Number(q.get("turnr") ?? "0.6");
+                const creep = 0.0275;
+                const yaw0 = Math.PI / 2;
+                debug().setHome(id, from.x, from.z);
+                const pose = (k: number) => {
+                    const L = len();
+                    // Distance along: the creep 2-10 s, the crawl 10-?; eased starts and stops.
+                    const vCreep = creep * L;
+                    const vCrawl = crawl * L;
+                    let s = 0;
+                    let v = 0;
+                    if (k > 2) s += vCreep * Math.min(k - 2, 8);
+                    if (k > 2 && k < 10) v = vCreep;
+                    const turnLen = (2.094 * turnR) * L;
+                    const crawlLen = 3 * vCrawl + turnLen + 3 * vCrawl;
+                    const crawlT = crawlLen / vCrawl;
+                    if (k > 10) {
+                        const u = Math.min(k - 10, crawlT + 1.0);
+                        // A 0.5 s ease in and out.
+                        const ease = (t: number) => (t < 0.5 ? (t * t) : t - 0.25);
+                        s += vCrawl * Math.min(ease(u), crawlLen / vCrawl);
+                        v = u < crawlT ? vCrawl : 0;
+                    }
+                    // Along the way: straight (the creep and 3 s of crawl), the arc, straight on.
+                    const straight1 = vCreep * 8 + 3 * vCrawl;
+                    let x = from.x;
+                    let z = from.z;
+                    let yaw = yaw0;
+                    const fx = Math.sin(yaw0);
+                    const fz = Math.cos(yaw0);
+                    if (s <= straight1) {
+                        x += fx * s;
+                        z += fz * s;
+                    } else {
+                        x += fx * straight1;
+                        z += fz * straight1;
+                        const R = turnR * L;
+                        const a = Math.min(s - straight1, turnLen) / R;
+                        // On a circle P(yaw) = C + R (cos yaw, -sin yaw), the yaw falling: dP = R · forward.
+                        const Cx = x - Math.cos(yaw0) * R;
+                        const Cz = z + Math.sin(yaw0) * R;
+                        yaw = yaw0 - a;
+                        x = Cx + Math.cos(yaw) * R;
+                        z = Cz - Math.sin(yaw) * R;
+                        const rest = Math.max(s - straight1 - turnLen, 0);
+                        x += Math.sin(yaw) * rest;
+                        z += Math.cos(yaw) * rest;
+                    }
+                    const moving = v > 0;
+                    return {x, z, y: ground(x, z), yaw, moving, aloft: false, doing: moving ? "wander" : "rest", beat: moving ? "walk" : "rest", nx: 0, ny: 1, nz: 0};
+                };
+                const start = {t: nowS() + 1e6};
+                let dbgAt = 0;
+                pinPose(id, (epoch: number) => {
+                    const p = pose(Math.max(epoch - start.t, 0));
+                    courseYaw.set(id, p.yaw);
+                    if (q.get("dbg") && epoch - dbgAt > 1) {
+                        dbgAt = epoch;
+                        const a = handle.locate(id);
+                        console.log(`[ark] rig dbg k=${(epoch - start.t).toFixed(1)} pose=${p.x.toFixed(2)},${p.z.toFixed(2)} at=${a ? `${a.x.toFixed(2)},${a.z.toFixed(2)} L=${a.length.toFixed(2)}` : "none"}`);
+                    }
+                    return p;
+                });
+                const fit = Number(q.get("camfit") ?? "1.8");
+                const polar = Number(q.get("polar") ?? "0.55");
+                const token = ++tracking;
+                const step = () => {
+                    if (token !== tracking) return;
+                    debug().controls.minDistance = 0.01;
+                    const a = handle.locate(id);
+                    const body = (globalThis as {__arkSnoutCam?: {x: number; y: number; z: number} | null}).__arkSnoutCam ?? (globalThis as {__arkSnakeCam?: {x: number; y: number; z: number} | null}).__arkSnakeCam;
+                    const target = body ?? (a ? {x: a.x, y: a.y, z: a.z} : null);
+                    if (target) handle.setView({target, distance: fit * len(), polar, azimuth: yaw0 + Math.PI / 2 + Number(q.get("az") ?? "0")});
+                    requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+                return {note: `${c.slug}: still 2 s, a creep 8 s at 0.0275 L/s, a crawl at ${crawl} L/s with a 120 degree turn, a stop`, watch: [id], go: () => (start.t = nowS())};
+            }
+        ])
+    );
+
+    /**
+     * PETS-RIG stage 11: a course snake's way into the lake, a swim and back out (the duck's trip, each leg `?slow=` times
+     * as long, default 2: about 0.55 m/s in the water, Fosseries et al. 2025's rat snake at 0.67 SVL/s on a 1 m snake).
+     */
+    const snakeSwimScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
+        COURSE_CAST.map((c, i) => [
+            `snakeswim_${c.slug}`,
+            () => {
+                const q = new URLSearchParams(location.search);
+                const id = ids[`c${i}`][0];
+                const slow = Number(q.get("slow") ?? "2");
+                const a0 = Number(q.get("lakea") ?? "0.9");
+                waterTrip(id, nowS() + 1e6, slow, a0);
+                track(id, Number(q.get("camd") ?? "2.4"), Number(q.get("polar") ?? "1.15"), Number(q.get("az") ?? "2.2"));
+                return {note: `${c.slug}: bank, into the lake, a swim, out (the duck's trip x${slow})`, watch: [id], go: () => waterTrip(id, nowS(), slow, a0)};
+            }
+        ])
+    );
+
+    /**
+     * PETS-RIG stage 11: a course snake up a tree's trunk, by the scene's own climb (`tree-climb.ts`): the placed tree
+     * nearest the grassland site, 2 s still 3 m off, along the ground to its foot and up the bark to 2.5 m at `?climbv=`
+     * m/s (default 0.12, a harness pace: the schedule sets the real one), held there.
+     */
+    const snakeClimbScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
+        COURSE_CAST.map((c, i) => [
+            `snakeclimb_${c.slug}`,
+            () => {
+                const q = new URLSearchParams(location.search);
+                const id = ids[`c${i}`][0];
+                const at = site("grassland", Number(q.get("posx") ?? "0"), Number(q.get("posz") ?? "0"));
+                let trunk: Trunk | null = null;
+                let best = Infinity;
+                for (const p of allAttachPoints()) {
+                    const wind = (p as {wind?: Parameters<typeof placedTrunk>[1]}).wind;
+                    if (!p.asset || !wind) continue;
+                    const d = Math.hypot(p.position.x - at.x, p.position.z - at.z);
+                    if (d >= best) continue;
+                    const t = placedTrunk(p.asset, wind);
+                    if (t && t.r0 > 0.05) {
+                        trunk = t;
+                        best = d;
+                    }
+                }
+                if (!trunk) return {note: "no placed tree found", watch: [id]};
+                const T = trunk;
+                const az = Number(q.get("trunkaz") ?? "0.6");
+                const foot = ground(T.x, T.z);
+                const top = trunkFrame(T, foot + 2.5, az);
+                const from = {x: T.x + Math.sin(az) * 3.2, z: T.z + Math.cos(az) * 3.2, y: 0, nx: 0, ny: 1, nz: 0};
+                from.y = ground(from.x, from.z);
+                const climb = treeClimb(from, {x: top.p.x, y: top.p.y, z: top.p.z, nx: top.n.x, ny: top.n.y, nz: top.n.z}, null, T, ground, true);
+                if (!climb) return {note: "no climb", watch: [id]};
+                const v = Number(q.get("climbv") ?? "0.12");
+                const go = (start: number) => {
+                    debug().setHome(id, from.x, from.z);
+                    pinPose(id, (epoch: number) => {
+                        const k = Math.max(epoch - start - 2, 0);
+                        const u = Math.min((k * v) / climb.total, 1);
+                        const p = treeClimbAt(climb, u, ground);
+                        const moving = epoch - start > 2 && u < 1;
+                        return {x: p.x, y: p.y, z: p.z, yaw: p.yaw, moving, aloft: false, nx: p.nx, ny: p.ny, nz: p.nz, beat: p.onTree ? "climb" : "walk", doing: "wander", forward: {x: p.fx, y: p.fy, z: p.fz}, ...(p.trunkR > 0 && q.get("wrap") !== "0" ? {trunkR: p.trunkR} : {})};
+                    });
+                };
+                go(nowS() + 1e6);
+                track(id, Number(q.get("camd") ?? "2.2"), Number(q.get("polar") ?? "1.35"), Number(q.get("az") ?? `${az}`));
+                return {note: `${c.slug}: up a ${T.r0.toFixed(2)} m trunk (${best.toFixed(0)} m from the site), ${climb.total.toFixed(1)} m at ${v} m/s`, watch: [id], go: () => go(nowS())};
+            }
+        ])
+    );
+
     const SCENES: Record<string, () => {note: string; watch: string[]; go?: () => void}> = {
         ...courseScenes,
+        ...snakeScenes,
+        ...snakeSwimScenes,
+        ...snakeClimbScenes,
+        ...flyScenes,
         ...clipScenes,
         ...postureScenes,
         ...lookScenes,
@@ -732,6 +948,29 @@ async function mountScenes(el: HTMLElement) {
             });
             view(at.x, at.z, 11, 0.8, 1.15, 0.6);
             return {note: "24 grazers (12 red deer, 6 goats, 6 zebras) within 9 m, the camera 11 m off", watch: all};
+        },
+        /**
+         * BIG-CATS perf: the course cast (`?cast=`, one animal an entry) going round one spot in rings, every other one
+         * at a trot's pace, all within the rig distance: what a rig's own gaits cost against the legged driver's.
+         */
+        catcrowd: () => {
+            const at = site("grassland", -6, 8);
+            const all = COURSE_CAST.map((_, i) => ids[`c${i}`][0]);
+            const t0 = nowS();
+            all.forEach((id, i) => {
+                const r = 3 + 1.2 * i;
+                pinPose(id, (epoch: number) => {
+                    const len = Math.max(handle.locate(id)?.length ?? 1, 0.05);
+                    const a = i * 1.1 + ((epoch - t0) * (i % 2 ? 1.3 : 0.5) * len) / r;
+                    const x = at.x + Math.cos(a) * r;
+                    const z = at.z + Math.sin(a) * r;
+                    const yaw = Math.atan2(-Math.sin(a), Math.cos(a));
+                    courseYaw.set(id, yaw);
+                    return {x, z, y: ground(x, z), yaw, moving: true, aloft: false, doing: "wander", beat: "walk", nx: 0, ny: 1, nz: 0};
+                });
+            });
+            view(at.x, at.z, 9 + 1.4 * all.length, 0.8, 1.1, 0.6);
+            return {note: `${all.length} course animals walking and trotting in rings`, watch: all};
         }
     };
 

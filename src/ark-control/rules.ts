@@ -391,6 +391,43 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     return hit ? "terrain" : null;
 }
 
+/**
+ * Whether a jump's arc may be at this point (`jump.ts`): never through a blocked cell or a pen's fence, never under the
+ * ground; over water or a steep bank it may be (it lands only where it can stand).
+ */
+export function leapAllows(a: Abilities, facts: AnimalFacts, cell: TerrainCell | null, y: number, ground: number): "bounds" | "terrain" | "enclosure" | null {
+    if (!cell) return "bounds";
+    if (cell.flags & CELL.BLOCKED) return "terrain";
+    if (y < ground - 0.05) return "terrain";
+    const verdict = cellAllows(a, facts, "ground", cell, Math.max(y, ground), ground);
+    if (!verdict.ok && (verdict.reason === "enclosure" || verdict.reason === "bounds")) return verdict.reason;
+    return null;
+}
+
+/**
+ * A jump's step from one point of its arc to the next, the one check the mover and the server share: every metre allowed
+ * by `leapAllows`, and the body, its feet at the arc's height, touching none of the island's solids (it clears a hedge
+ * only by jumping higher than it).
+ */
+export function arcVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, from: PathEnd, to: PathEnd, pad = 0): PathFail | null {
+    let fail: PathFail | null = null;
+    walkLine(from.x, from.z, to.x, to.z, (x, z, f) => {
+        const hit = leapAllows(a, facts, terrain.cell(x, z), from.y + (to.y - from.y) * f, terrain.height(x, z));
+        if (hit) {
+            fail = hit;
+            return false;
+        }
+        return true;
+    });
+    if (fail) return fail;
+    const solids = terrain.solids;
+    if (!solids || a.radius <= 0) return null;
+    const body = {radius: a.radius + pad, height: a.height};
+    const inside = new Set<Solid>(solids.touching(from.x, from.z, from.y, body));
+    const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => from.y + (to.y - from.y) * f, inside.size ? {...body, skip: (s: Solid) => inside.has(s)} : body);
+    return hit ? "terrain" : null;
+}
+
 /** Sample a straight step every metre (and its end), calling `visit` with each point; false stops. */
 export function walkLine(x0: number, z0: number, x1: number, z1: number, visit: (x: number, z: number, f: number) => boolean): boolean {
     const d = Math.hypot(x1 - x0, z1 - z0);

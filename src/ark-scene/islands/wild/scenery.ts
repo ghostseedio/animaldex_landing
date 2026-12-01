@@ -273,8 +273,16 @@ function groundItem(x: number, z: number, s: WildGroundSample, roll: number, r2:
         return null;
     }
     if (water === "fresh") {
-        if (s.freshLevel !== null && s.freshLevel - s.height < 1.4 && r < 0.12 && s.riverHit.d > s.riverHit.width * 0.6) return {...at("lily", variant("lily-pads", r2), 1.2, 0, s.freshLevel + 0.01)!};
+        if (s.freshLevel !== null && s.freshLevel - s.height < 1.4 && r < 0.12 && s.riverHit.d > s.riverHit.width * 0.6) return {...at("lily", variant("lily-pads", r2), 1.2, 0, s.freshLevel + 0.04)!};
         if (s.freshLevel !== null && s.freshLevel - s.height < 0.5 && r < 0.4) return at("reed", r2 < 0.5 ? "reeds-phragmites-a" : "reeds-cattail-a", 0.9 + 0.5 * frac(r2 * 3), 0);
+        // Pond weed on the bed (the owner, 2026-11-30: "pond floor typically has pond weed"): ribbon-leaved weed (the
+        // tape grass and pondweeds' look, the sea's seagrass shape) in patches from 35 cm to 2.8 m down, never through the top.
+        const under = s.freshLevel === null ? 0 : s.freshLevel - s.height;
+        if (under > 0.35 && under < 2.8 && r < 0.62 && fbm(x * 0.18 + 13, z * 0.18 - 29) > 0.47) {
+            const asset = variant("seagrass", r2);
+            const tall = ASSETS[asset]?.height ?? 0.6;
+            return at("seagrass", asset, Math.min(0.8 + 0.6 * frac(r2 * 3), (under * 0.75) / tall));
+        }
         return null;
     }
     if (s.ice > 0.3 || s.height < 0.15) return null;

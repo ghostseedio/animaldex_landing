@@ -216,7 +216,7 @@
   },
   {
    "slug": "adelie-penguin",
-   "posture": "tuck",
+   "posture": "stand",
    "alts": [
     "sternal"
    ],
@@ -226,7 +226,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture tuck"
+     "rule": "family Spheniscidae (pets/penguins/REFERENCE.md): asleep standing, the bill tucked behind the flipper; on its belly some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -237,7 +237,8 @@
     "breath": {
      "rule": "a bird: a little quicker"
     }
-   }
+   },
+   "micro": true
   },
   {
    "slug": "african-bullfrog",
@@ -570,7 +571,7 @@
   },
   {
    "slug": "african-penguin",
-   "posture": "tuck",
+   "posture": "stand",
    "alts": [
     "sternal"
    ],
@@ -580,7 +581,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture tuck"
+     "rule": "family Spheniscidae (pets/penguins/REFERENCE.md): asleep standing, the bill tucked behind the flipper; on its belly some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -591,7 +592,8 @@
     "breath": {
      "rule": "a bird: a little quicker"
     }
-   }
+   },
+   "micro": true
   },
   {
    "slug": "african-pygmy-hedgehog",
@@ -10598,7 +10600,7 @@
   },
   {
    "slug": "capybara",
-   "posture": "curl",
+   "posture": "sternal",
    "alts": [],
    "social": "huddle",
    "eyes": true,
@@ -10606,7 +10608,7 @@
    "breath": 1,
    "src": {
     "posture": {
-     "rule": "order Rodentia: curls up"
+     "rule": "family Caviidae: lies on its belly, the legs folded under, the chin down"
     },
     "social": {
      "field": "evidence",
@@ -19489,8 +19491,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "field": "sleep",
-     "phrase": "In winter, incubating males fast for months and rest standing in tight huddles that slowly shuffle;"
+     "rule": "family Spheniscidae (pets/penguins/REFERENCE.md): asleep standing, the bill tucked behind the flipper; on its belly some nights"
     },
     "social": {
      "field": "sleep",
@@ -19502,7 +19503,8 @@
     "breath": {
      "rule": "a bird: a little quicker"
     }
-   }
+   },
+   "micro": true
   },
   {
    "slug": "emperor-scorpion",
@@ -22557,7 +22559,7 @@
   },
   {
    "slug": "galapagos-penguin",
-   "posture": "tuck",
+   "posture": "stand",
    "alts": [
     "sternal"
    ],
@@ -22567,7 +22569,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture tuck"
+     "rule": "family Spheniscidae (pets/penguins/REFERENCE.md): asleep standing, the bill tucked behind the flipper; on its belly some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -22578,7 +22580,8 @@
     "breath": {
      "rule": "a bird: a little quicker"
     }
-   }
+   },
+   "micro": true
   },
   {
    "slug": "galapagos-sea-lion",
@@ -22838,7 +22841,7 @@
   },
   {
    "slug": "gentoo-penguin",
-   "posture": "tuck",
+   "posture": "stand",
    "alts": [
     "sternal"
    ],
@@ -22848,7 +22851,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture tuck"
+     "rule": "family Spheniscidae (pets/penguins/REFERENCE.md): asleep standing, the bill tucked behind the flipper; on its belly some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -22859,7 +22862,8 @@
     "breath": {
      "rule": "a bird: a little quicker"
     }
-   }
+   },
+   "micro": true
   },
   {
    "slug": "geoffroys-cat",
@@ -29187,7 +29191,7 @@
   },
   {
    "slug": "humboldt-penguin",
-   "posture": "tuck",
+   "posture": "stand",
    "alts": [
     "sternal"
    ],
@@ -29197,7 +29201,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture tuck"
+     "rule": "family Spheniscidae (pets/penguins/REFERENCE.md): asleep standing, the bill tucked behind the flipper; on its belly some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -29208,7 +29212,8 @@
     "breath": {
      "rule": "a bird: a little quicker"
     }
-   }
+   },
+   "micro": true
   },
   {
    "slug": "hummingbird-clearwing",
@@ -31260,7 +31265,7 @@
   },
   {
    "slug": "king-penguin",
-   "posture": "tuck",
+   "posture": "stand",
    "alts": [
     "sternal"
    ],
@@ -31270,7 +31275,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture tuck"
+     "rule": "family Spheniscidae (pets/penguins/REFERENCE.md): asleep standing, the bill tucked behind the flipper; on its belly some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -31281,7 +31286,8 @@
     "breath": {
      "rule": "a bird: a little quicker"
     }
-   }
+   },
+   "micro": true
   },
   {
    "slug": "king-vulture",
@@ -33962,7 +33968,7 @@
   },
   {
    "slug": "macaroni-penguin",
-   "posture": "tuck",
+   "posture": "stand",
    "alts": [
     "sternal"
    ],
@@ -33972,7 +33978,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture tuck"
+     "rule": "family Spheniscidae (pets/penguins/REFERENCE.md): asleep standing, the bill tucked behind the flipper; on its belly some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -33983,7 +33989,8 @@
     "breath": {
      "rule": "a bird: a little quicker"
     }
-   }
+   },
+   "micro": true
   },
   {
    "slug": "madagascar-day-gecko",
@@ -34079,7 +34086,7 @@
   },
   {
    "slug": "magellanic-penguin",
-   "posture": "tuck",
+   "posture": "stand",
    "alts": [
     "sternal"
    ],
@@ -34089,7 +34096,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture tuck"
+     "rule": "family Spheniscidae (pets/penguins/REFERENCE.md): asleep standing, the bill tucked behind the flipper; on its belly some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -34100,7 +34107,8 @@
     "breath": {
      "rule": "a bird: a little quicker"
     }
-   }
+   },
+   "micro": true
   },
   {
    "slug": "magnetic-termite",
@@ -51108,7 +51116,7 @@
   },
   {
    "slug": "southern-rockhopper-penguin",
-   "posture": "tuck",
+   "posture": "stand",
    "alts": [
     "sternal"
    ],
@@ -51118,7 +51126,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture tuck"
+     "rule": "family Spheniscidae (pets/penguins/REFERENCE.md): asleep standing, the bill tucked behind the flipper; on its belly some nights"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -51129,7 +51137,8 @@
     "breath": {
      "rule": "a bird: a little quicker"
     }
-   }
+   },
+   "micro": true
   },
   {
    "slug": "southern-screamer",

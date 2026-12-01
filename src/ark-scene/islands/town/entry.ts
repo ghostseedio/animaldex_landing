@@ -7,6 +7,7 @@
  *   ?hours=17                  the island clock's hour (pinned); ?day=<n> the day
  *   ?sky=0                     without the photographed day sky (the visual check: nothing loads after mount)
  *   ?wet=0..1&rain=0..1        the weather (lane GA: wet streets, puddles, ripples); `__arkTown.weather(wet, rain)`
+ *   ?zoo=a,b                   ZOO-GRAPHICS: those enclosures open as well as the launch set (a new home, a safari area)
  *   ?homes=all                 every household's pet site drawn with all its displays (gfx (props): the gardens' frames)
  *   ?humans=112                p5 (humans): that many people (a fixture: the live record's count of human captures
  *                              aboard), on their day by the pinned clock; `?boat=1` a speedboat with its helm's driver
@@ -122,7 +123,7 @@ declare global {
             stats: () => unknown;
             weather: (wetness: number, rain: number) => void;
             paved: () => boolean;
-            perf: (seconds: number) => Promise<unknown>;
+            perf: (seconds: number, at?: string) => Promise<unknown>;
             fly: (seconds: number, fps: number) => Promise<unknown>;
             flyPose: (t: number) => {eye: [number, number, number]; target: [number, number, number]; hours: number};
         };
@@ -150,7 +151,10 @@ export function mountTown(el: HTMLElement) {
     // The photographed day sky loads after mount; the visual check leaves it out (`?sky=0`) so a shot never races it.
     if (params.get("sky") !== "0") lighting.loadDaySky("/ark/graphics/sky-day.hdr");
     lighting.setShadows(renderer, TOWN_TIERS[tier].shadows);
-    const town = buildTownIsland({tier});
+    // (ZOO-GRAPHICS: `?zoo=zoo_tortoises-1,safari_desert-1`: those enclosures open too (a new home, a safari area), for
+    // stills of what the launch set leaves closed.)
+    const zooExtra = (params.get("zoo") ?? "").split(",").filter(Boolean);
+    const town = buildTownIsland({tier, ...(zooExtra.length ? {zooOpen: [...launchEnclosures(), ...zooExtra]} : {})});
 
     ARK_ENV.wetness.value = Number(params.get("wet") ?? 0);
     ARK_ENV.rain.value = Number(params.get("rain") ?? 0);
@@ -341,8 +345,11 @@ export function mountTown(el: HTMLElement) {
             frame();
         },
         stats: () => ({tier, town: town.stats(), render: {calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures}, heapMB: heapMB(), gpuMB: gpuEstimateMB(scene)}),
-        perf: async (seconds) => {
+        perf: async (seconds, at) => {
             town.vehicles.budgetMs = 3;
+            // (`at`: held at one shot's camera (a lane's before/after at its own view), else the flythrough.)
+            const held = at ? list.find((x) => x.id === at) : undefined;
+            if (at && !held) throw new Error(`no shot ${at}`);
             const intervals: number[] = [];
             let last = performance.now();
             const end = last + seconds * 1000;
@@ -353,9 +360,9 @@ export function mountTown(el: HTMLElement) {
                 intervals.push(now - last);
                 last = now;
                 const t = 1 - (end - now) / (seconds * 1000);
-                const pose = flyPose(t);
+                const pose = held ? {eye: held.eye, target: held.target, hours: held.hours} : flyPose(t);
                 ARK_TIME.value = (now / 1000) % 600;
-                view(pose.eye, pose.target, pose.hours);
+                view(pose.eye, pose.target, pose.hours, held?.day ?? clock.day, held?.fov ?? 45);
                 frame();
                 peakHeap = Math.max(peakHeap, heapMB() ?? 0);
             }

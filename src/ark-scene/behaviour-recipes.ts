@@ -26,7 +26,7 @@ import table from "@/ark-scene/recipes.json";
 import groupRecipes from "@/ark-scene/group-recipes.json";
 import {BLOCKS, type BlockDef} from "@/ark-scene/behaviour-blocks";
 import {AFTER_BLOCKS, ENTRY_BLOCKS, EXIT_BLOCKS, TEMPLATES, type AfterStyle, type CarryAt, type EntryStyle, type ExitStyle, type Posture, type PreyKind, type Target, type Template, type TemplateStep} from "@/ark-scene/recipe-templates";
-import {bodyLengthsPerSecond, freeBodyLengthsPerSecond, runFactor, swimSpeedOf, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
+import {behaviourProfile, bodyLengthsPerSecond, hasBehaviourProfile, freeBodyLengthsPerSecond, runFactor, swimSpeedOf, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {ArkBeat, HoursAt, ScheduleAnimal, ScheduleWorld, Spot, Trip, TripMode, TripPose} from "@/ark-scene/behaviour-schedule";
 import type {AttachPoint, AttachTag} from "@/ark-scene/world-sampler";
 import {hashString} from "@/ark-scene/world";
@@ -117,9 +117,19 @@ export function speciesRecipes(slug: string): SpeciesRecipes {
     const row = ROWS[slug];
     // (Group life, lane SIG-GROUP: existing recipes a species' own group-life text states but its row lacked, `group-recipes.json`.)
     const extra = EXTRA[slug];
-    const out = row ? decodeRecipeRow(slug, extra ? joinRecipes(row, extra) : row) : {slug, ...NONE};
+    const out = row ? nectarAtFlowers(decodeRecipeRow(slug, extra ? joinRecipes(row, extra) : row)) : {slug, ...NONE};
     decoded.set(slug, out);
     return out;
+}
+
+/**
+ * A nectar feeder (its behaviour row's diet) forages at the flowers (`nectar_visit`), never probing mud with the waders
+ * (`probe_feed`, given it by the word "probes" in its text: the owner's olive-backed sunbird, 2026-12-01).
+ */
+function nectarAtFlowers(out: SpeciesRecipes): SpeciesRecipes {
+    if (!out.has.has("probe_feed") || !hasBehaviourProfile(out.slug) || behaviourProfile(out.slug).diet !== "nectar") return out;
+    const recipes = out.recipes.map((r) => (r.id === "probe_feed" ? {...r, id: "nectar_visit"} : r));
+    return {...out, recipes, has: new Set(recipes.map((r) => r.id))};
 }
 
 export function hasRecipes(slug: string): boolean {
@@ -1644,6 +1654,9 @@ const ease = (u: number) => u * u * (3 - 2 * u);
 
 
 /** Where a key puts it at a time, and its attitude. */
+/** A flying block's lift over what stands under its line (m), per leg. */
+const flightClearance = new WeakMap<Key, number>();
+
 function keyPose(world: ScheduleWorld, key: Key, epoch: number, length: number, previous: Key | null, endYaw: number | null = null): {p: P; yaw: number; pitch: number; roll: number; u: number; aloft: boolean} {
     const span = Math.max(key.t1 - key.t0, 1e-3);
     const u = Math.min(Math.max((epoch - key.t0) / span, 0), 1);
@@ -1698,6 +1711,28 @@ function keyPose(world: ScheduleWorld, key: Key, epoch: number, length: number, 
         const at = legAt(from, key.c, c2, to, along);
         x = at.x;
         z = at.z;
+        // The owner's birds "searching for prey or building a nest ... just fly through everything like the volcano and
+        // trees": a flying block's line ran straight between its two points, each clear but nothing between them. Over
+        // the leg it rises clear of the highest ground, rock or crown under its way (sampled once per leg), easing up out
+        // of its start and back down into its end, as the schedule's own flights do (`overFloor`).
+        if (b.aloft && b.curve !== "ground") {
+            let over = flightClearance.get(key);
+            if (over === undefined) {
+                const margin = Math.max(length * 0.6, 0.5);
+                over = 0;
+                for (let j = 1; j < 16; j++) {
+                    const s = j / 16;
+                    const q = legAt(from, key.c, c2, to, s);
+                    const floor = Math.max(topOf(world.sampler, q.x, q.z), world.sampler.flightFloor?.(q.x, q.z) ?? -Infinity, world.sampler.canopyTop?.(q.x, q.z) ?? -Infinity);
+                    over = Math.max(over, floor + margin - (from.y + (to.y - from.y) * s));
+                }
+                flightClearance.set(key, over);
+            }
+            if (over > 0) {
+                const k = Math.min(Math.min(along / 0.25, (1 - along) / 0.25), 1);
+                y += over * k * k * (3 - 2 * k);
+            }
+        }
         if (b.curve === "ground") {
             const h = world.sampler.heightAt(x, z);
             const top = waterSurfaceOf(world.sampler, x, z);

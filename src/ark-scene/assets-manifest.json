@@ -125,8 +125,8 @@
   "floor": {
    "attach": "floor/attach.json",
    "assets": 13,
-   "bytes": 385113,
-   "lod0_tris_max": 3602
+   "bytes": 633146,
+   "lod0_tris_max": 13118
   },
   "plants": {
    "attach": "plants/attach.json",
@@ -322,47 +322,47 @@
    "variant": "a",
    "bounds": {
     "min": [
-     -2.052,
-     -0.055,
-     -0.25
+     -2.051,
+     -0.085,
+     -0.526
     ],
     "max": [
-     2.046,
-     0.574,
-     0.379
+     2.047,
+     0.784,
+     0.5
     ]
    },
    "lods": [
     {
      "level": "lod0",
      "file": "floor/log-fresh-a.lod0.glb",
-     "tris": 972,
-     "verts": 572,
-     "bytes": 8348,
+     "tris": 8676,
+     "verts": 4580,
+     "bytes": 43840,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod1",
      "file": "floor/log-fresh-a.lod1.glb",
-     "tris": 376,
-     "verts": 248,
-     "bytes": 5016,
+     "tris": 910,
+     "verts": 554,
+     "bytes": 8072,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod2",
      "file": "floor/log-fresh-a.lod2.glb",
-     "tris": 110,
-     "verts": 81,
-     "bytes": 3152,
+     "tris": 136,
+     "verts": 96,
+     "bytes": 3296,
      "doubleSided": false,
      "morph": false
     }
    ],
    "attach": 9,
-   "height": 0.57,
+   "height": 0.78,
    "length": 4.07,
    "group": "log",
    "decay": "fresh",
@@ -378,47 +378,47 @@
    "variant": "b",
    "bounds": {
     "min": [
-     -1.298,
-     -0.043,
-     -0.247
+     -1.3,
+     -0.047,
+     -0.413
     ],
     "max": [
-     1.292,
-     0.664,
-     0.561
+     1.293,
+     0.425,
+     0.518
     ]
    },
    "lods": [
     {
      "level": "lod0",
      "file": "floor/log-fresh-b.lod0.glb",
-     "tris": 972,
-     "verts": 572,
-     "bytes": 8056,
+     "tris": 8676,
+     "verts": 4580,
+     "bytes": 44748,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod1",
      "file": "floor/log-fresh-b.lod1.glb",
-     "tris": 376,
-     "verts": 248,
-     "bytes": 5008,
+     "tris": 910,
+     "verts": 554,
+     "bytes": 8152,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod2",
      "file": "floor/log-fresh-b.lod2.glb",
-     "tris": 110,
-     "verts": 81,
-     "bytes": 3140,
+     "tris": 136,
+     "verts": 96,
+     "bytes": 3280,
      "doubleSided": false,
      "morph": false
     }
    ],
    "attach": 9,
-   "height": 0.66,
+   "height": 0.42,
    "length": 2.56,
    "group": "log",
    "decay": "fresh",
@@ -434,41 +434,41 @@
    "variant": "a",
    "bounds": {
     "min": [
-     -2.02,
-     -0.087,
+     -2.023,
+     -0.093,
      -0.352
     ],
     "max": [
-     2.023,
+     2.025,
      0.665,
-     0.332
+     0.407
     ]
    },
    "lods": [
     {
      "level": "lod0",
      "file": "floor/log-mossy-a.lod0.glb",
-     "tris": 2478,
-     "verts": 1421,
-     "bytes": 15984,
+     "tris": 10002,
+     "verts": 5285,
+     "bytes": 49784,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod1",
      "file": "floor/log-mossy-a.lod1.glb",
-     "tris": 628,
-     "verts": 389,
-     "bytes": 6452,
+     "tris": 1117,
+     "verts": 659,
+     "bytes": 9312,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod2",
      "file": "floor/log-mossy-a.lod2.glb",
-     "tris": 110,
-     "verts": 81,
-     "bytes": 3160,
+     "tris": 136,
+     "verts": 96,
+     "bytes": 3312,
      "doubleSided": false,
      "morph": false
     }
@@ -490,13 +490,13 @@
    "variant": "b",
    "bounds": {
     "min": [
-     -1.313,
-     -0.068,
-     -0.22
+     -1.314,
+     -0.074,
+     -0.235
     ],
     "max": [
-     1.313,
-     0.543,
+     1.314,
+     0.541,
      0.467
     ]
    },
@@ -504,27 +504,27 @@
     {
      "level": "lod0",
      "file": "floor/log-mossy-b.lod0.glb",
-     "tris": 2478,
-     "verts": 1421,
-     "bytes": 16180,
+     "tris": 10002,
+     "verts": 5285,
+     "bytes": 51316,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod1",
      "file": "floor/log-mossy-b.lod1.glb",
-     "tris": 628,
-     "verts": 389,
-     "bytes": 6480,
+     "tris": 1117,
+     "verts": 659,
+     "bytes": 9332,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod2",
      "file": "floor/log-mossy-b.lod2.glb",
-     "tris": 110,
-     "verts": 81,
-     "bytes": 3160,
+     "tris": 136,
+     "verts": 96,
+     "bytes": 3324,
      "doubleSided": false,
      "morph": false
     }
@@ -546,47 +546,47 @@
    "variant": "a",
    "bounds": {
     "min": [
-     -1.644,
-     -0.173,
-     -0.301
+     -1.646,
+     -0.205,
+     -0.321
     ],
     "max": [
-     1.601,
-     0.601,
-     0.437
+     1.6,
+     0.623,
+     0.424
     ]
    },
    "lods": [
     {
      "level": "lod0",
      "file": "floor/log-rotten-a.lod0.glb",
-     "tris": 3602,
-     "verts": 2073,
-     "bytes": 21792,
+     "tris": 13118,
+     "verts": 6945,
+     "bytes": 65800,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod1",
      "file": "floor/log-rotten-a.lod1.glb",
-     "tris": 812,
-     "verts": 509,
-     "bytes": 7564,
+     "tris": 1367,
+     "verts": 815,
+     "bytes": 10980,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod2",
      "file": "floor/log-rotten-a.lod2.glb",
-     "tris": 90,
-     "verts": 76,
-     "bytes": 3120,
+     "tris": 116,
+     "verts": 93,
+     "bytes": 3308,
      "doubleSided": false,
      "morph": false
     }
    ],
    "attach": 20,
-   "height": 0.6,
+   "height": 0.62,
    "length": 3.15,
    "group": "log",
    "decay": "rotten",
@@ -602,41 +602,41 @@
    "variant": "b",
    "bounds": {
     "min": [
-     -1.504,
-     -0.131,
-     -0.229
+     -1.506,
+     -0.137,
+     -0.249
     ],
     "max": [
-     1.479,
+     1.48,
      0.466,
-     0.296
+     0.291
     ]
    },
    "lods": [
     {
      "level": "lod0",
      "file": "floor/log-rotten-b.lod0.glb",
-     "tris": 3602,
-     "verts": 2073,
-     "bytes": 21868,
+     "tris": 13118,
+     "verts": 6945,
+     "bytes": 64968,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod1",
      "file": "floor/log-rotten-b.lod1.glb",
-     "tris": 812,
-     "verts": 509,
-     "bytes": 7588,
+     "tris": 1367,
+     "verts": 815,
+     "bytes": 11076,
      "doubleSided": false,
      "morph": false
     },
     {
      "level": "lod2",
      "file": "floor/log-rotten-b.lod2.glb",
-     "tris": 90,
-     "verts": 76,
-     "bytes": 3112,
+     "tris": 116,
+     "verts": 93,
+     "bytes": 3296,
      "doubleSided": false,
      "morph": false
     }
@@ -9224,5 +9224,5 @@
    ]
   }
  },
- "totalBytes": 10387914
+ "totalBytes": 10635947
 }

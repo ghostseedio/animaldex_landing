@@ -17,9 +17,14 @@
  * streaks (the haze stays). Visual only.
  */
 
+import {waterLevelAt} from "@/ark-scene/water-level";
 import {
     Color,
+    DataTexture,
     DoubleSide,
+    FloatType,
+    NearestFilter,
+    RGFormat,
     Group,
     InstancedBufferAttribute,
     InstancedBufferGeometry,
@@ -47,10 +52,15 @@ export type WeatherFxInput = {
     lightning: number;
     seaLevel: number;
     underwater: boolean;
+    /** The drawn ground's height (m): rain rings only where water lies over it, never on the grass. */
+    groundAt?: (x: number, z: number) => number;
 };
 
+/** The water mask's cells across the ring box (each about 1 m). */
+const MASK_CELLS = 48;
+
 const TIER_DROPS: Record<QualityTier, number> = {high: 8000, medium: 4800, low: 2600};
-const TIER_RINGS: Record<QualityTier, number> = {high: 420, medium: 260, low: 140};
+const TIER_RINGS: Record<QualityTier, number> = {high: 900, medium: 560, low: 220};
 const TIER_LEAVES: Record<QualityTier, number> = {high: 220, medium: 140, low: 0};
 
 /** The rain's box round the camera (m): wide and deep, as tall as it is wide. */
@@ -130,6 +140,8 @@ uniform vec2 centre;
 uniform float boxSize;
 uniform float seaLevel;
 uniform float amount;
+uniform sampler2D waterMask;
+uniform vec2 maskOrigin;
 varying vec2 vUv;
 varying float vAge;
 varying float vShown;
@@ -141,12 +153,18 @@ void main() {
     vec2 jitter = fract(vec2(sin(beat * 12.9898 + drop.x * 78.233), sin(beat * 39.346 + drop.y * 11.135)) * 43758.5453);
     vec2 p = (fract(drop.xy + jitter * 0.37) - 0.5) * boxSize;
     vec2 world = centre + mod(p - centre + boxSize * 0.5, boxSize) - boxSize * 0.5;
-    float size = 0.16 + 0.22 * drop.z;
-    vec3 at = vec3(world.x + position.x * size, seaLevel + 0.012, world.y + position.y * size);
+    float size = 0.22 + 0.34 * drop.z;
+    // (The owner, 2026-12-01: "rain that falls on grass ripples as if it's the surface": the water under each drop, from
+    // the mask the CPU builds round the box: r 1 where water lies over the ground, g that water's own level, so a ring
+    // never lands on a bank or the grass beside a pond, and sits on a river or pond at its own height.)
+    vec2 muv = (world - maskOrigin) / boxSize + 0.5;
+    vec2 mask = texture2D(waterMask, clamp(muv, 0.0, 1.0)).rg;
+    float wet = step(0.5, mask.r) * step(0.0, muv.x) * step(muv.x, 1.0) * step(0.0, muv.y) * step(muv.y, 1.0);
+    vec3 at = vec3(world.x + position.x * size, mix(seaLevel, mask.g, wet) + 0.012, world.y + position.y * size);
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
     vUv = position.xy;
     vAge = age;
-    vShown = step(drop.w, amount) * (1.0 - smoothstep(boxSize * 0.3, boxSize * 0.5, length(world - centre)));
+    vShown = wet * step(drop.w, amount) * (1.0 - smoothstep(boxSize * 0.3, boxSize * 0.5, length(world - centre)));
 }`;
 
 const RING_FRAGMENT = `
@@ -158,7 +176,11 @@ varying float vShown;
 void main() {
     float r = length(vUv) * 2.0;
     float edge = vAge;
+    // A drop's hit (the owner, 2026-11-30: rain "should be hitting and splashing off the surface"): a bright splash spot
+    // at first, then two rings spreading out behind it.
     float ring = (1.0 - smoothstep(0.0, 0.16, abs(r - edge))) * (1.0 - vAge) * (1.0 - vAge);
+    ring += 0.6 * (1.0 - smoothstep(0.0, 0.14, abs(r - edge * 0.55))) * (1.0 - vAge) * (1.0 - vAge);
+    ring += 1.4 * (1.0 - smoothstep(0.0, 0.12, r)) * (1.0 - smoothstep(0.0, 0.18, vAge));
     float a = ring * vShown * opacity;
     if (a < 0.004) discard;
     gl_FragColor = vec4(vec3(0.86, 0.92, 0.96) * mix(0.35, 1.0, daylight), a);
@@ -220,6 +242,15 @@ export class WeatherFx {
     readonly root = new Group();
     private readonly rain: Mesh;
     private readonly rings: Mesh;
+    private readonly maskData = new Float32Array(MASK_CELLS * MASK_CELLS * 2);
+    private readonly mask = (() => {
+        const t = new DataTexture(this.maskData, MASK_CELLS, MASK_CELLS, RGFormat, FloatType);
+        t.magFilter = NearestFilter;
+        t.minFilter = NearestFilter;
+        t.needsUpdate = true;
+        return t;
+    })();
+    private maskAt = {x: 1e9, z: 1e9, sea: NaN, built: -1};
     private readonly leaves: Mesh;
     private readonly rainMaterial: ShaderMaterial;
     private readonly ringMaterial: ShaderMaterial;
@@ -271,7 +302,7 @@ export class WeatherFx {
         this.ringMaterial = keepFrameAlpha(new ShaderMaterial({
             vertexShader: RING_VERTEX,
             fragmentShader: RING_FRAGMENT,
-            uniforms: {arkTime: ARK_TIME, daylight: ARK_DAYLIGHT, centre: {value: new Vector2()}, boxSize: {value: RING_BOX}, seaLevel: {value: 0}, amount: {value: 0}, opacity: {value: 0.55}},
+            uniforms: {arkTime: ARK_TIME, daylight: ARK_DAYLIGHT, centre: {value: new Vector2()}, boxSize: {value: RING_BOX}, seaLevel: {value: 0}, amount: {value: 0}, opacity: {value: 0.55}, waterMask: {value: this.mask}, maskOrigin: {value: new Vector2(1e9, 1e9)}},
             transparent: true,
             depthWrite: false,
             side: DoubleSide
@@ -279,7 +310,8 @@ export class WeatherFx {
         // Flat on the water: the quad's x and y are the world's x and z.
         this.rings = new Mesh(instanced(ring, TIER_RINGS.high, 23), this.ringMaterial);
         this.rings.frustumCulled = false;
-        this.rings.renderOrder = 2;
+        // (After the water's surfaces (2): drawn in the same pass, the water was laid over them.)
+        this.rings.renderOrder = 3;
         const leaf = new PlaneGeometry(1, 1);
         this.leafMaterial = keepFrameAlpha(new ShaderMaterial({
             vertexShader: LEAF_VERTEX,
@@ -337,9 +369,13 @@ export class WeatherFx {
             const u = this.ringMaterial.uniforms;
             const close = camera.position.distanceTo(target) < 40;
             (u.centre.value as Vector2).set(close ? (target.x + camera.position.x) / 2 : target.x, close ? (target.z + camera.position.z) / 2 : target.z);
-            u.seaLevel.value = input.seaLevel;
+            // (On the water the camera looks at: the sea's, or a lake's, the river's or a town pond's own surface; the owner,
+            // 2026-11-30: rain fell on a pond without a mark on it, the rings were all at the sea's level under the ground.)
+            const centre = u.centre.value as Vector2;
+            u.seaLevel.value = waterLevelAt(centre.x, centre.y, input.seaLevel);
+            this.buildMask(centre.x, centre.y, input);
             u.amount.value = 0.1 + 0.9 * rain;
-            u.opacity.value = 0.35 + 0.35 * rain;
+            u.opacity.value = 0.55 + 0.4 * rain;
         }
         // Leaves on a strong wind (never at the low tier or in the lighter view).
         // (Only near the ground: leaves round a camera high over the island would be in the sky.)
@@ -397,7 +433,38 @@ export class WeatherFx {
         return (reach - fog.near) / Math.max(fog.far - fog.near, 1);
     }
 
+    /**
+     * The water under the ring box (rebuilt when its centre has moved a metre or the sea's level changed, at most four
+     * times a second): r 1 where the water's surface is 3 cm or more over the drawn ground, g that surface's height.
+     */
+    private buildMask(cx: number, cz: number, input: WeatherFxInput) {
+        const was = this.maskAt;
+        const now = performance.now();
+        const moved = Math.hypot(cx - was.x, cz - was.z);
+        if (moved < 1 && was.sea === input.seaLevel) return;
+        if (now - was.built < 250 && moved < RING_BOX * 0.25) return;
+        const ground = input.groundAt;
+        const cell = RING_BOX / MASK_CELLS;
+        const x0 = cx - RING_BOX / 2 + cell / 2;
+        const z0 = cz - RING_BOX / 2 + cell / 2;
+        for (let j = 0; j < MASK_CELLS; j++) {
+            for (let i = 0; i < MASK_CELLS; i++) {
+                const x = x0 + i * cell;
+                const z = z0 + j * cell;
+                const level = waterLevelAt(x, z, input.seaLevel);
+                const wet = ground ? level - ground(x, z) >= 0.03 : true;
+                const k = (j * MASK_CELLS + i) * 2;
+                this.maskData[k] = wet ? 1 : 0;
+                this.maskData[k + 1] = level;
+            }
+        }
+        this.mask.needsUpdate = true;
+        ((this.ringMaterial.uniforms.maskOrigin.value) as Vector2).set(cx, cz);
+        this.maskAt = {x: cx, z: cz, sea: input.seaLevel, built: now};
+    }
+
     dispose() {
+        this.mask.dispose();
         for (const mesh of [this.rain, this.rings, this.leaves]) {
             mesh.geometry.dispose();
             (mesh.material as ShaderMaterial).dispose();

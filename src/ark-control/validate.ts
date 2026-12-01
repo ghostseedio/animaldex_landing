@@ -27,8 +27,16 @@ import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
 import {angleDelta, type CorrectionReason, type PoseMessage, type WirePose} from "@/ark-control/protocol";
 import {standingCell, type Terrain} from "@/ark-control/terrain";
-import {burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, topSpeed, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
+import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, topSpeed, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
 import type {Signals} from "@/ark-control/meters";
+import {jumpBounds, jumpOf} from "@/ark-control/jump";
+import {LEAP_COOLDOWN_S} from "@/ark-control/meters";
+
+/** A jump's bounds' slack: its height (m) and time in the air (× and + s); the next may start at this share of the cooldown. */
+export const LEAP_HEIGHT_PAD_M = 0.15;
+export const LEAP_TIME_SLACK = 1.3;
+export const LEAP_TIME_PAD_S = 0.3;
+export const LEAP_COOLDOWN_SHARE = 0.8;
 
 export const STEP_SLACK = 1.15;
 export const STEP_PAD_M = 0.05;
@@ -73,6 +81,10 @@ export type Motion = {
      * near the corrected pose, or this time passes: one bad step is one correction, not a cascade.
      */
     resyncUntil: number;
+    /** A jump under way: the ground it left from and when (server ms); null on foot. */
+    leapFrom: {y: number; t: number} | null;
+    /** The next jump may start from (server ms). */
+    leapReady: number;
 };
 
 export type ValidateContext = {a: Abilities; facts: AnimalFacts; terrain: Terrain; sig: Signals | null};
@@ -98,7 +110,9 @@ export function newMotion(start: WirePose, now: number): Motion {
         maxSpeed: 0,
         clamped: 0,
         dropped: 0,
-        resyncUntil: 0
+        resyncUntil: 0,
+        leapFrom: null,
+        leapReady: 0
     };
 }
 
@@ -162,10 +176,32 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         m.switchUntil = Math.max(m.switchUntil, t + Math.max(into, outOf) * 1000);
     }
 
+    // A jump (`jump.ts`): only a kind that jumps, from the ground, after its cooldown; never higher or longer in the air
+    // than its arc; forward no faster than its arc goes.
+    const leap = p.mode === "ground" && p.clip === "leap";
+    const arc = leap || last.clip === "leap";
+    const jump = leap ? jumpOf(a) : null;
+    const bounds = jump ? jumpBounds(jump) : null;
+    let leapFrom = m.leapFrom;
+    let leapReady = m.leapReady;
+    if (leap) {
+        if (!bounds) return reject("mode");
+        if (!leapFrom) {
+            if (last.mode !== "ground" || t < m.leapReady) return reject("mode");
+            leapFrom = {y: terrain.height(last.x, last.z), t: last.t};
+        }
+        if (p.y > leapFrom.y + bounds.height + LEAP_HEIGHT_PAD_M) return reject("altitude");
+        if ((t - leapFrom.t) / 1000 > bounds.time * LEAP_TIME_SLACK + LEAP_TIME_PAD_S) return reject("altitude");
+    } else if (leapFrom) {
+        leapFrom = null;
+        leapReady = t + LEAP_COOLDOWN_S * LEAP_COOLDOWN_SHARE * 1000;
+    }
+
     // 3. Kinematics.
     const inSwitch = t < m.switchUntil;
     // (The step began in the last pose's gait: its cap counts too, so a pose at a dead stop after a run is a run's: M2.)
     let cap = Math.max(capFor(a, p.mode, p.clip, sig), capFor(a, last.mode, last.clip, sig));
+    if (bounds) cap = Math.max(cap, bounds.vh);
     if (inSwitch) cap = Math.min(cap, Math.max(a.walk * SWITCH_SPEED_SHARE, 0.4, last.speed * 1.1, p.mode === "air" ? a.fly * 0.5 : 0));
     // Slowing down takes time: what it carried from its last step may fade at its deceleration (a run eased to a walk,
     // a landing's glide, an exhausted animal coming to its new cap) without counting as speeding. The last speed is
@@ -189,7 +225,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     // paid for from a 3 s bucket that refills a second every five, each step the least time over its base its distance
     // needs at its top (review finding 2; the mover pays every moment over its base, never less).
     let tokens = Math.min(SPRINT_BURST_S, m.sprintTokens + SPRINT_REFILL_PER_S * dt);
-    const cost = dt > 0 ? burstCost(burstBand(a, p.mode, p.clip), flatD / dt, dt) : 0;
+    const cost = dt > 0 && !arc ? burstCost(burstBand(a, p.mode, p.clip), flatD / dt, dt) : 0;
     if (cost > 0) {
         tokens -= cost;
         if (tokens < 0) return reject("speed");
@@ -210,8 +246,9 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     if (p.mode === "swim" && !switching && Math.abs(dy) > a.swim * 0.5 * 1.3 * dt + 0.15) return reject("depth");
     if (p.mode === "climb" && Math.abs(dy) > Math.max(a.climb, 0.2) * 1.3 * dt + 0.1) return reject("speed");
 
-    // 4. The path, every metre of it, and the body against the solids: the mover's own check (`rules.ts` pathVerdict).
-    const pathFail = pathVerdict(a, facts, terrain, last, p);
+    // 4. The path, every metre of it, and the body against the solids: the mover's own check (`rules.ts` pathVerdict;
+    // in a jump's arc, `arcVerdict`: over anything its arc clears, never through a wall or under the ground).
+    const pathFail = arc ? arcVerdict(a, facts, terrain, last, p) : pathVerdict(a, facts, terrain, last, p);
     if (pathFail) return reject(pathFail);
 
     // A non-swimmer's paddle: so far across deep water, then only back toward the shallows.
@@ -226,7 +263,8 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
 
     // 5. Accepted: the server sets the height of grounded modes.
     let y = p.y;
-    if (p.mode === "ground" || p.mode === "wade" || p.mode === "paddle") y = restingY(a, p.mode, cell, ground, p.y);
+    if (leap) y = Math.max(p.y, ground);
+    else if (p.mode === "ground" || p.mode === "wade" || p.mode === "paddle") y = restingY(a, p.mode, cell, ground, p.y);
     if (p.mode === "air") y = Math.max(y, ground - 0.05);
     const pose: Accepted = {x: p.x, y, z: p.z, yaw: p.yaw, pitch: p.pitch, roll: p.roll, mode: p.mode, clip: p.clip, speed: dt > 0 ? Math.min(d / dt, 25) : 0, seq: p.seq, t, received: now};
     m.window.push({at: now, d: flatD, cap});
@@ -234,6 +272,8 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     m.last = pose;
     m.sprintTokens = tokens;
     m.paddled = paddled;
+    m.leapFrom = leapFrom;
+    m.leapReady = leapReady;
     m.distance += flatD;
     m.maxSpeed = Math.max(m.maxSpeed, pose.speed);
     return {kind: "accept", pose};

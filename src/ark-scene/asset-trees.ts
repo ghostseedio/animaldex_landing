@@ -22,7 +22,7 @@ import {readNowOrLater} from "@/ark-scene/model-files";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import {ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {ARK_NEAR_CONE, ARK_NEAR_FADE, ARK_NEAR_FADE_CLIP, ARK_NEAR_FADE_PARS, nearFadeReach} from "@/ark-scene/near-fade";
-import {ASSETS, ASSET_BASE, TREE_CLOSE, assetTreePlacement, treeLodDistance} from "@/ark-scene/tree-assets";
+import {ASSETS, ASSET_BASE, TREE_CLOSE, assetAttachRows, assetTreePlacement, treeLodDistance} from "@/ark-scene/tree-assets";
 import {LEAF_CELLS, LEAF_CUT, leafAtlasTexture, leafCellUniform, releaseLeafAtlas} from "@/ark-scene/leaf-atlas";
 // The least share of the woods' fill every tier draws (batch 6), shared with the attach points (decision 33).
 import {WOODS_FILL} from "@/ark-scene/tree-pick";
@@ -30,11 +30,18 @@ import {forestFill, worldDecor} from "@/ark-scene/decor";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {arkWorld, sampleGround, zoneAt} from "@/ark-scene/world";
 import {inPool} from "@/ark-scene/islands/wild/falls";
+import {clearTreeDetailResolver, levelHolding, nearestTrees, perchLevelsAt, setTreeDetailResolver, TreeCells, treeDetailHeld, treeDetailMost, treeDetailVersion} from "@/ark-scene/tree-detail";
 
 const LEVELS = ["lod0", "lod1", "lod2", "card"] as const;
+/** Lane SEAT: the side of the squares the trees are found by for a held animal's point (m; at least the widest crown). */
+const TREE_CELL = 16;
+/** Lane SEAT: how far from its perch a held animal's middle may be (m): a peafowl's is half a metre over its limb. */
+const PERCH_REACH = 1;
+/** Development (`window.__arkTreeStats`): each update's time (ms), the re-sorts done, the holds' version, the trees held. */
+type TreeStats = {ms: number[]; full: number; version: number; held: number};
 type Level = typeof LEVELS[number];
 
-type Instance = {x: number; y: number; z: number; scale: number; height: number; radius: number; matrix: Matrix4; tint: Color; fill: boolean; rank: number; woods: boolean; /** p5 (humans): in a logging stand (`setOverride`). */ ov?: boolean; /** p5 (humans): a buttressed rainforest emergent (its stump keeps its fins). */ buttress?: boolean};
+type Instance = {/** Lane SEAT: its asset ("oak-a"), for its attach points' levels. */ asset: string; x: number; y: number; z: number; scale: number; height: number; radius: number; matrix: Matrix4; tint: Color; fill: boolean; rank: number; woods: boolean; /** p5 (humans): in a logging stand (`setOverride`). */ ov?: boolean; /** p5 (humans): a buttressed rainforest emergent (its stump keeps its fins). */ buttress?: boolean};
 
 /**
  * p5 (humans): logging and replanting (`forestry/forest-trees.ts`). `covers` marks the trees a stand holds (asked once
@@ -343,6 +350,12 @@ export class AssetTrees {
     private fill = 1;
     private lastAt = new Vector3(Infinity, 0, 0);
     private framesSince = 0;
+    /** Lane SEAT: the trees an animal drawn near is held up in, at full detail (`tree-detail.ts`), and the holds they are for. */
+    private detail = new Map<Instance, number>();
+    private detailVersion = -1;
+    /** Lane SEAT: every tree by a square of the ground (at least `TREE_CELL` m), for the point a held animal is at. */
+    private cells: TreeCells<Instance> | null = null;
+    private readonly holding = (x: number, y: number, z: number): readonly Instance[] => this.cells?.holding(x, y, z) ?? [];
     private shadows = true;
     // p5 (humans): logging stands' trees (`setOverride`).
     private override: TreeOverride | null = null;
@@ -370,12 +383,17 @@ export class AssetTrees {
             const frac = (value: number) => value - Math.floor(value);
             const shade = 0.9 + 0.2 * frac(item.x * 7.13 + item.z * 3.71);
             const zone = fill ? zoneAt(sampleGround(item.x, item.z)) : null;
-            entry.instances.push({x: item.x, y: item.y, z: item.z, scale: asset.scale, height: asset.height, radius: asset.radius, matrix, tint: new Color(shade, shade * (0.97 + 0.06 * frac(item.z * 5.3)), shade), fill, rank, woods: zone === "rainforest" || zone === "woodland", buttress: entry.holdCrown});
+            entry.instances.push({asset: asset.id, x: item.x, y: item.y, z: item.z, scale: asset.scale, height: asset.height, radius: asset.radius, matrix, tint: new Color(shade, shade * (0.97 + 0.06 * frac(item.z * 5.3)), shade), fill, rank, woods: zone === "rainforest" || zone === "woodland", buttress: entry.holdCrown});
         };
         worldDecor().forEach((item) => add(item, false, 0));
         forestFill().forEach((item) => add(item, true, item.rank));
         // The jungle (`islands/wild/jungle.ts`): drawn as the fill is, after it.
         jungleTrees().forEach((item) => add(item, true, item.rank));
+        // Lane SEAT: the trees by square, and the seat's holds resolved to them (`tree-detail.ts`).
+        const all: Instance[] = [];
+        this.byAsset.forEach((entry) => all.push(...entry.instances));
+        this.cells = new TreeCells(all, TREE_CELL);
+        setTreeDetailResolver(this.holding);
         void this.load(base.replace(/\/+$/, ""));
     }
 
@@ -461,12 +479,57 @@ export class AssetTrees {
 
     /** Re-sort the levels when the camera has moved (or every half second). */
     update(camera: Vector3) {
-        if (!this.ready) return;
+        // (Development: what the re-sort costs, for PERF-WEB's measure, `window.__arkTreeStats`.)
+        const stats = (globalThis as {__arkTreeStats?: TreeStats}).__arkTreeStats;
+        if (!stats) {
+            this.sort(camera);
+            return;
+        }
+        const started = performance.now();
+        const full = this.sort(camera);
+        stats.ms.push(performance.now() - started);
+        if (full) stats.full++;
+        stats.version = treeDetailVersion();
+        stats.held = this.detail.size;
+    }
+
+    /** An asset's level distances on this tier (m): lod0 and lod1 within, lod2 within, and the crown hold's heights. */
+    private reachOf(entry: {distances: [number, number, number]; holdCrown: boolean}): [number, number, number, number] {
+        return [
+            entry.distances[0] * this.reach,
+            entry.distances[1] * this.reach,
+            // The crown's far level (lod2) reaches at least as far as on the medium tier (batch 6: on the low tier the
+            // crossed cards took over from about 110 m, and from the island view the woods stood as bare trunks with small
+            // tufts); the full levels keep the tier's reach.
+            entry.distances[2] * Math.max(this.reach, CARD_REACH_MIN),
+            entry.holdCrown && this.reach >= 1 && arkWorld() === "v2" ? CROWN_HOLD_HEIGHTS : 0
+        ];
+    }
+
+    /** The level a tree is drawn at by where the camera is alone. */
+    private distanceLevel(instance: Instance, camera: Vector3, [d0, d1, d2, hold]: [number, number, number, number]): Level {
+        // A tree's levels hand over further for a bigger tree (decision 34: trees at their real heights, twice
+        // the library's and more), by the square root of its size: a 40 m emergent keeps its detail further, and
+        // each asset's trees stay in few levels (each level in use is a draw call).
+        const size = Math.sqrt(Math.max(instance.scale, 1));
+        const away = Math.hypot(instance.x - camera.x, instance.y - camera.y, instance.z - camera.z);
+        const d = away / size;
+        // Right beside the tree (up in its crown, a close-up on one of its leaves): full detail, the level its attach points are on.
+        const close = d >= d0 && treeLodDistance(instance, camera) < TREE_CLOSE;
+        return d < d0 || close ? "lod0" : d < d1 ? "lod1" : d < d2 || away < instance.height * hold ? "lod2" : "card";
+    }
+
+    /** The re-sort, when it is due: whether it was. */
+    private sort(camera: Vector3): boolean {
+        if (!this.ready) return false;
         this.framesSince++;
         const forced = this.override !== null && (this.override.moving() || this.override.changed()); // p5 (humans)
-        if (!forced && camera.distanceToSquared(this.lastAt) < 2.25 && this.framesSince < 30) return;
+        // (Lane SEAT: an animal held up in a tree, or let go: its tree's level now, not half a second on.)
+        const held = treeDetailVersion() !== this.detailVersion;
+        if (!forced && !held && camera.distanceToSquared(this.lastAt) < 2.25 && this.framesSince < 30) return false;
         this.framesSince = 0;
         this.lastAt.copy(camera);
+        this.heldTrees(camera);
         // A tree is "near" when the camera is inside (or within reach of) its crown's cylinder: drawn with the fade.
         // The margin covers the 1.5 m the camera may move before the next re-sort.
         // (V2 replay: as far as a shot's cone reaches, `near-fade.ts`: what stands between the camera and its subject.)
@@ -474,22 +537,13 @@ export class AssetTrees {
         this.byAsset.forEach((entry) => {
             const counts: Record<Level, number> = {lod0: 0, lod1: 0, lod2: 0, card: 0};
             let nearCount = 0;
-            const [d0, d1] = entry.distances.map((d) => d * this.reach);
-            // The crown's far level (lod2) reaches at least as far as on the medium tier (batch 6: on the low tier the
-            // crossed cards took over from about 110 m, and from the island view the woods stood as bare trunks with small
-            // tufts); the full levels keep the tier's reach.
-            const d2 = entry.distances[2] * Math.max(this.reach, CARD_REACH_MIN);
-            const hold = entry.holdCrown && this.reach >= 1 && arkWorld() === "v2" ? CROWN_HOLD_HEIGHTS : 0;
+            const reach = this.reachOf(entry);
             for (const instance of entry.instances) {
                 if (instance.fill && instance.rank > (instance.woods ? Math.max(this.fill, WOODS_FILL) : this.fill)) continue;
                 if (this.drawnAt && !this.drawnAt(instance.x, instance.z)) continue;
                 // p5 (humans): a logging stand's tree: felled, falling, hauled away or a sapling.
                 const matrix = instance.ov && this.override ? this.override.matrix(instance, this.overMatrix) : instance.matrix;
                 if (!matrix) continue;
-                // A tree's levels hand over further for a bigger tree (decision 34: trees at their real heights, twice
-                // the library's and more), by the square root of its size: a 40 m emergent keeps its detail further, and
-                // each asset's trees stay in few levels (each level in use is a draw call).
-                const size = Math.sqrt(Math.max(instance.scale, 1));
                 if (entry.near) {
                     const across = Math.hypot(instance.x - camera.x, instance.z - camera.z);
                     const above = camera.y - instance.y;
@@ -500,11 +554,11 @@ export class AssetTrees {
                         continue;
                     }
                 }
-                const away = Math.hypot(instance.x - camera.x, instance.y - camera.y, instance.z - camera.z);
-                const d = away / size;
-                // Right beside the tree (up in its crown, a close-up on one of its leaves): full detail, the level its attach points are on.
-                const close = d >= d0 && treeLodDistance(instance, camera) < TREE_CLOSE;
-                let level: Level = d < d0 || close ? "lod0" : d < d1 ? "lod1" : d < d2 || away < instance.height * hold ? "lod2" : "card";
+                let level = this.distanceLevel(instance, camera, reach);
+                // (Lane SEAT: an animal drawn near is held up in it, on a limb or a leaf that level does not have: the
+                // lightest level that has, `tree-detail.ts`.)
+                const held = this.detail.get(instance);
+                if (held !== undefined) level = levelHolding(held, level);
                 // A level that failed to load falls to the next one that did.
                 let index = LEVELS.indexOf(level);
                 while (index < LEVELS.length - 1 && !entry.meshes[LEVELS[index]]) index++;
@@ -530,9 +584,51 @@ export class AssetTrees {
                 if (entry.near.instanceColor) entry.near.instanceColor.needsUpdate = true;
             }
         });
+        return true;
+    }
+
+    /**
+     * Lane SEAT: the trees animals drawn near are held up in (`tree-detail.ts`), at each re-sort: those of animals within
+     * `TREE_DETAIL_WITHIN` of the camera, as many as the tier allows (`treeDetailMost`), the nearest the camera first.
+     */
+    private heldTrees(camera: Vector3): void {
+        this.detailVersion = treeDetailVersion();
+        this.detail.clear();
+        // (Development: `__arkTreeDetailOff = true` draws every tree at its distance's level, as before, for a before and
+        // after of the same moment.)
+        if ((globalThis as {__arkTreeDetailOff?: boolean}).__arkTreeDetailOff === true) return;
+        // Each tree's levels holding every held animal's perch in it (the attach point nearest each, in its own frame).
+        const levels = new Map<Instance, number>();
+        for (const hold of treeDetailHeld(camera)) {
+            for (const tree of hold.trees as readonly Instance[]) levels.set(tree, (levels.get(tree) ?? 7) & this.perchLevels(tree, hold.x, hold.y, hold.z));
+        }
+        // Only the trees whose level now has nothing under one of them are drawn otherwise; the nearest the camera, by
+        // the tier's cap. (A tree at a level that holds its animals is never changed for them: the visual check's
+        // house-and-fields tree, lod1, held its animal's perch, and went to lod0 for it, 17.6% of the picture.)
+        const candidates: Instance[] = [];
+        levels.forEach((bits, tree) => {
+            const entry = this.byAsset.get(tree.asset);
+            if (!entry) return;
+            const natural = this.distanceLevel(tree, camera, this.reachOf(entry));
+            if (levelHolding(bits, natural) !== natural) candidates.push(tree);
+        });
+        for (const tree of nearestTrees(candidates, camera, treeDetailMost(this.reach))) this.detail.set(tree, levels.get(tree)!);
+    }
+
+    /** Lane SEAT: the levels holding the attach point nearest a held animal (world point) up in a tree (`perchLevelsAt`). */
+    private perchLevels(tree: Instance, x: number, y: number, z: number): number {
+        // Its own frame: the instance's matrix is a turn about up, a scale and a move (`add`).
+        const e = tree.matrix.elements;
+        const scale = tree.scale || 1;
+        const c = e[0] / scale;
+        const s = e[8] / scale;
+        const dx = x - e[12];
+        const dz = z - e[14];
+        return perchLevelsAt(tree.asset, assetAttachRows(tree.asset), (dx * c - dz * s) / scale, (y - e[13]) / scale, (dx * s + dz * c) / scale, PERCH_REACH / scale);
     }
 
     dispose() {
+        clearTreeDetailResolver(this.holding);
         this.byAsset.forEach((entry) => {
             for (const level of LEVELS) {
                 const mesh = entry.meshes[level];

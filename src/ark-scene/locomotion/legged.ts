@@ -20,7 +20,7 @@
 
 import {tailPostureLinks} from "@/ark-scene/tail-posture";
 import {Matrix4, Quaternion, Vector3} from "three";
-import {columnarLegs, G, GAITS, gaitFor, gaitLadder, headBobs, landGait, legOffset, strideFor, type GaitLadder} from "@/ark-scene/locomotion/gaits";
+import {columnarLegs, G, GAITS, gaitFor, gaitLadder, headBobs, landGait, legOffset, longLegged, strideFor, type GaitLadder} from "@/ark-scene/locomotion/gaits";
 import {restPole, solveLeg} from "@/ark-scene/locomotion/ik";
 import {newChain, newSpring, stepChain, stepSpring, type Spring, type SpringChain} from "@/ark-scene/locomotion/secondary";
 import {rotateAbout, rotateSubtree, translateSubtree} from "@/ark-scene/locomotion/skeleton";
@@ -205,6 +205,8 @@ export function sweepLimit(rig: LocoRig): number {
 
 /** A stand step's time (s): quick for small legs, about half a second for an elephant's. */
 const stepTime = (hip: number) => clamp(0.16 + 0.3 * Math.sqrt(hip), 0.14, 0.6);
+/** The most a long-legged bird's body turns for one step on the spot (radians, about 29 degrees; shaped, not measured). */
+export const WADER_STEP_TURN = 0.5;
 
 /** Predators keep their head steadiest; birds too; grazers less. */
 const STEADY = /(cat\b|cat$|-cat|lion|tiger|leopard|cheetah|jaguar|puma|cougar|lynx|caracal|serval|ocelot|bobcat|wolf|fox|dog|jackal|coyote|dingo|hyena|bear|weasel|stoat|mink|marten|otter|komodo|monitor|crocodile|alligator|caiman)/;
@@ -223,7 +225,7 @@ const worldPos = (m: Matrix4, out: Vector3) => out.setFromMatrixPosition(m);
 export const leggedDriver: LocoDriver = {
     name: "legged",
     takes(rig, input) {
-        return input.grounded && rig.legs.length >= 2 && !rig.sitting && rig.legHeight > 0 && GAIT_CLIPS.has(input.clipNow) && !flippered(rig.slug) && !(input.clipNow === "idle" && restsOnClip(rig.slug));
+        return !input.bakedGaits && input.grounded && rig.legs.length >= 2 && !rig.sitting && rig.legHeight > 0 && GAIT_CLIPS.has(input.clipNow) && !flippered(rig.slug) && !(input.clipNow === "idle" && restsOnClip(rig.slug));
     },
     init: initState,
     base: () => "rest",
@@ -246,7 +248,9 @@ export function poseLegged(rig: LocoRig, drawn: LocoInput, world: Matrix4[], s: 
         const hipNow = Math.max(rig.legHeight * Math.max(drawn.scale, 1e-6), 1e-3);
         const lengthNow = Math.max(rig.length * drawn.scale, 1e-3);
         const diff = wrapHalf((drawn.yaw - s.bodyYaw) / (Math.PI * 2)) * Math.PI * 2;
-        const rate = clamp(0.4 * Math.sqrt(G / hipNow), 0.6, 9) + (3 * s.speed) / lengthNow;
+        // (A long-legged bird turns by stepping round, at most WADER_STEP_TURN a step: its body's turn is capped to that.)
+        const wader = rig.legs.length === 2 && longLegged(rig.slug, rig.plan);
+        const rate = wader ? Math.min(clamp(0.4 * Math.sqrt(G / hipNow), 0.6, 9), WADER_STEP_TURN / stepTime(hipNow)) + (3 * s.speed) / lengthNow : clamp(0.4 * Math.sqrt(G / hipNow), 0.6, 9) + (3 * s.speed) / lengthNow;
         const dtNow = clamp(drawn.dt, 0, 0.1);
         s.bodyYaw += Math.sign(diff) * Math.min(Math.abs(diff), rate * dtNow * clamp(Math.abs(diff) / 0.25, 0.3, 1));
         // Never more than 35 degrees behind: the head's looks and the reactive layer's turns are measured from the drawn
@@ -343,7 +347,9 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
         const r = tmpV2.set(leg.hip[0] - pv.x, 0, leg.hip[2] - pv.z).transformDirection(input.instance).multiplyScalar(Math.hypot(leg.hip[0] - pv.x, leg.hip[2] - pv.z) * scale);
         return {x: s.vel.x + s.turn * r.z, z: s.vel.z - s.turn * r.x};
     });
-    const legSpeed = hipVel.reduce((m, v) => Math.max(m, Math.hypot(v.x, v.z)), speed);
+    // (A long-legged bird turning on the spot is not walking: its feet step round one at a time, below.)
+    const wader = rig.legs.length === 2 && longLegged(rig.slug, rig.plan);
+    const legSpeed = wader ? speed : hipVel.reduce((m, v) => Math.max(m, Math.hypot(v.x, v.z)), speed);
     s.moving = s.moving ? legSpeed > 0.07 * hipM : legSpeed > 0.14 * hipM;
     s.froude = (speed * speed) / (G * Math.max(hipM, 1e-3));
     const gait: GaitName = s.moving ? gaitFor(s.ladder, s.froude, s.gait === "stand" ? null : s.gait) : "stand";
@@ -364,7 +370,7 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
     }
 
     // Feet.
-    const swingH = spec.swing * hipM;
+    const swingH = (wader && !s.moving ? GAITS.wade_walk.swing : spec.swing) * hipM;
     const tStep = stepTime(hipM);
     const feetOut: FootTarget[] = [];
     const freeCount = () => s.feet.filter((f) => f.free).length;
@@ -401,8 +407,25 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
                 // Where the hip will be over it at mid-stance: the body moves on for the rest of the swing and half the stance.
                 const cycle = s.cadence > 1e-6 ? 1 / s.cadence : 0;
                 const ahead = (1 - w) * (1 - s.duty) * cycle + (s.duty * cycle) / 2;
-                const tx = home.x + hipVel[i].x * ahead;
-                const tz = home.z + hipVel[i].z * ahead;
+                let tx = home.x + hipVel[i].x * ahead;
+                let tz = home.z + hipVel[i].z * ahead;
+                // A gathered landing (a squirrel's half-bound): the hind foot reaches on toward the same side's fore
+                // print, at most `gather` hip heights, never past it.
+                if (spec.gather && leg.end === "hind" && speed > 1e-3) {
+                    const fore = rig.legs.findIndex((l) => l.end === "fore" && l.side === leg.side);
+                    if (fore >= 0) {
+                        const dx = s.vel.x / speed;
+                        const dz = s.vel.z / speed;
+                        const gap = (s.feet[fore].at.x - tx) * dx + (s.feet[fore].at.z - tz) * dz;
+                        // (Only as far as its leg's spare reach: landing that much further forward it still holds the
+                        // ground to lift-off, its sweep the same.)
+                        const sweepMost = (spec.sweep ?? 0.8) / 0.8;
+                        const reach = Math.min((spec.sweep ?? 0.8) * hipM, sweepLimit(rig) * scale * sweepMost);
+                        const add = clamp(gap, 0, Math.min(spec.gather * hipM, Math.max((reach - s.stride * s.duty) / 2, 0)));
+                        tx += dx * add;
+                        tz += dz * add;
+                    }
+                }
                 swingTo(f, tx, tz, w, swingH, input);
             }
         } else {
@@ -442,7 +465,11 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
                 const f = s.feet[i];
                 if (f.free || !f.planted) continue;
                 const home = nStand(rig, i, input, tmpV2);
-                const d = Math.hypot(f.at.x - home.x, f.at.z - home.z);
+                // (A long-legged bird's planted foot twisted round under the turning body steps too: its feet are
+                // nearly under its pivot, so by distance alone it turned on twisted feet. A turn of WADER_STEP_TURN
+                // counts as a step's distance.)
+                const twist = wader ? Math.abs(wrapHalf((f.yaw - input.yaw) / (Math.PI * 2)) * Math.PI * 2) : 0;
+                const d = Math.hypot(f.at.x - home.x, f.at.z - home.z) + (twist / WADER_STEP_TURN) * 0.3 * hipM;
                 // Urgent: far from under its hip, or out of the leg's reach (a short leg on a rig fitted unevenly).
                 const urgent = d > 0.45 * hipM || s.reachMiss[i] > 0.04 * hipM;
                 // Not two neighbours at once (the same pair, or the same side's next leg); urgent feet go anyway.
@@ -557,7 +584,7 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
     const lean = stepSpring(s.lean, turnLean, dt, 3, 0.8);
     const accLean = stepSpring(s.tilt, clamp(Math.atan(s.accel / G) * 0.45, -0.2, 0.2), dt, 3, 0.8);
     const rock = motion * spec.pitch * Math.sin(cyc - Math.PI / 2);
-    const flex = motion * spec.flex * Math.sin(cyc);
+    const flex = motion * spec.flex * Math.sin(cyc + Math.PI * 2 * (0.25 - (spec.flexAt ?? 0.25)));
     const bend = motion * spec.bend * Math.sin(cyc + Math.PI * 2 * refOffset);
     const hipsYaw = bend * 0.5;
     const chestYaw = -bend + clamp(0.12 * s.turn, -0.25, 0.25) * Math.min(speed / Math.max(hipM, 0.05), 1);
@@ -676,7 +703,8 @@ function poseInBodyFrame(rig: LocoRig, input: LocoInput, world: Matrix4[], s: Le
         const align = new Quaternion().setFromUnitVectors(Y, n).slerp(new Quaternion(), flat ? 0.75 : 0.3);
         const held = f.planted && !f.free ? wrapHalf((f.yaw - input.yaw) / (Math.PI * 2)) * Math.PI * 2 : wrapHalf((f.liftYaw - input.yaw) / (Math.PI * 2)) * Math.PI * 2 * (1 - smooth(f.w));
         align.multiply(new Quaternion().setFromAxisAngle(Y, held));
-        if (!f.planted) align.multiply(new Quaternion().setFromAxisAngle(X, 0.5 * Math.sin(Math.PI * f.w)));
+        // (A long-legged bird's toes fold as the foot lifts: more tip.)
+        if (!f.planted) align.multiply(new Quaternion().setFromAxisAngle(X, (wader ? 1.1 : 0.5) * Math.sin(Math.PI * f.w)));
         // A long foot (a bird's tarsus, a hoofed leg's cannon) leans with the leg like a pendulum: its top behind the
         // sole when the foot is ahead of the hip, ahead of it when the foot trails. The knee then bends less.
         // (Only an upright foot: its ankle well above its sole. A flat foot, a duck's web, keeps the ground's turn.)

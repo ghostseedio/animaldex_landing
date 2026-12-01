@@ -24,7 +24,8 @@ import {paddockItems, HABITAT_ITEMS} from "@/ark-scene/islands/town/render/zoo-h
 import {setTownWalkSurfaces, townDrawnHeight, townTileHeight} from "@/ark-scene/islands/town/drawn-ground";
 import {townSurfacesFor, townDayEpochs, validateTownAnimals} from "@/ark-scene/islands/town/validate-animals";
 import {townColliderList, townColliderSet} from "@/ark-scene/islands/town/colliders";
-import {pushOut} from "@/ark-scene/collide/resolve";
+import {bodyClear, pushOut} from "@/ark-scene/collide/resolve";
+import {colliderDistance} from "@/ark-scene/collide/colliders";
 import {inPoly, local, toLocal} from "@/ark-scene/islands/town/geom";
 import {zooTypeOfSlug} from "@/ark-scene/islands/routing";
 
@@ -32,30 +33,34 @@ const open = launchEnclosures();
 const layout = zooLayout(open);
 const outdoor = layout.enclosures.filter((e) => !e.shared && (ZOO_TYPES[e.type].form === "paddock" || ZOO_TYPES[e.type].form === "aviary"));
 
-/** The flat, upward cover the zoo's solids draw low over its floors (patches, mud, a waterhole's bed): x0 z0 x1 z1 x2 z2 y. */
+/**
+ * The flat, upward cover the zoo draws low over its floors (patches, mud, a waterhole's bed): x0 z0 x1 z1 x2 z2 y. In its
+ * solids, and in its decals (ZOO-GRAPHICS: a patch on a textured floor is drawn in the floor's decal, blending into it).
+ */
 function drawnCover(): Float32Array[] {
     const zoo = buildZooScenery(layout);
     const out: Float32Array[] = [];
     zoo.chunks.forEach((c) => {
-        const p = c.solid.pos;
-        for (let i = 0; i < p.length; i += 9) {
-            const ux = p[i + 3] - p[i];
-            const uy = p[i + 4] - p[i + 1];
-            const uz = p[i + 5] - p[i + 2];
-            const vx = p[i + 6] - p[i];
-            const vy = p[i + 7] - p[i + 1];
-            const vz = p[i + 8] - p[i + 2];
-            const nx = uy * vz - uz * vy;
-            const ny = uz * vx - ux * vz;
-            const nz = ux * vy - uy * vx;
-            const l = Math.hypot(nx, ny, nz);
-            if (!l || ny / l < 0.97) continue;
-            const y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3;
-            const cx = (p[i] + p[i + 3] + p[i + 6]) / 3;
-            const cz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
-            // (Low over the floor: what a hoof stands on, not a log's or a deck's top.)
-            if (y - townTileHeight(cx, cz) > 0.3) continue;
-            out.push(Float32Array.of(p[i], p[i + 2], p[i + 3], p[i + 5], p[i + 6], p[i + 8], p[i + 1], p[i + 4], p[i + 7]));
+        for (const p of [c.solid.pos, c.decal.pos]) {
+            for (let i = 0; i < p.length; i += 9) {
+                const ux = p[i + 3] - p[i];
+                const uy = p[i + 4] - p[i + 1];
+                const uz = p[i + 5] - p[i + 2];
+                const vx = p[i + 6] - p[i];
+                const vy = p[i + 7] - p[i + 1];
+                const vz = p[i + 8] - p[i + 2];
+                const nx = uy * vz - uz * vy;
+                const ny = uz * vx - ux * vz;
+                const nz = ux * vy - uy * vx;
+                const l = Math.hypot(nx, ny, nz);
+                if (!l || ny / l < 0.97) continue;
+                const y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3;
+                const cx = (p[i] + p[i + 3] + p[i + 6]) / 3;
+                const cz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
+                // (Low over the floor: what a hoof stands on, not a log's or a deck's top.)
+                if (y - townTileHeight(cx, cz) > 0.3) continue;
+                out.push(Float32Array.of(p[i], p[i + 2], p[i + 3], p[i + 5], p[i + 6], p[i + 8], p[i + 1], p[i + 4], p[i + 7]));
+            }
         }
     });
     return out;
@@ -138,25 +143,39 @@ test("the paddocks' and aviaries' residents through an Ark day: none sinks into 
     assert.equal(check.counts.floats, 0, JSON.stringify(check.problems.filter((p) => p.problems.includes("floats")).slice(0, 5)));
 });
 
-test("the habitats' rocks, mounds, logs, hay racks and shelters are colliders where they are drawn; a body in one is pushed out", () => {
+test("the habitats' rocks, mounds, logs, hay racks and shelters are colliders as drawn (each thing the dressing draws solid); a body in one is pushed clear", () => {
     const list = townColliderList(open, {x: 0, z: 0});
     const set = townColliderSet(open, {x: 0, z: 0}, list);
     let items = 0;
+    let hard = 0;
     for (const e of outdoor) {
         for (const it of paddockItems(e, zooSpotsOf(e))) {
-            const c = list.find((x) => x.id === `town:habitat:${it.id}`);
-            assert.ok(c && c.shape === "circle", `${it.id} is a collider`);
-            assert.equal(c.kind, HABITAT_ITEMS[it.what].kind);
+            const spec = HABITAT_ITEMS[it.what];
+            const own = list.find((x) => x.id === `town:habitat:${it.id}`);
             // (Inside its enclosure, drawn where the dressing put it.)
             const l = toLocal(e.slot.at, it.x, it.z);
             assert.ok(Math.abs(l.x) < e.slot.at.w / 2 && Math.abs(l.z) < e.slot.at.d / 2, `${it.id} in its enclosure`);
             items++;
-            if (c.soft) continue;
-            // A two-metre body standing on the item's middle (slightly off it, to give the push a way).
-            const out = pushOut(set, {id: "probe", radius: 0.5, half: 1.0, height: 1.6}, {x: it.x + 0.05, y: townTileHeight(it.x, it.z), z: it.z + 0.03, yaw: 0.4, aloft: false, still: false, attached: null, fixed: false});
-            assert.ok(Math.hypot(out.x - it.x, out.z - it.z) > it.r * 0.9, `${it.id} (${it.what}, r ${it.r.toFixed(2)}): pushed only ${Math.hypot(out.x - it.x, out.z - it.z).toFixed(2)} m`);
+            if (spec.soft) {
+                // (Burrows and waterholes soft, plants a bush's gap: paths go round them, a body may brush in.)
+                assert.ok(own && (own.soft || own.gap > 0), `${it.id} is a soft collider`);
+                continue;
+            }
+            // CONTACT: no circle over the whole item (2.6 m over every boulder, past the drawn pile): its drawn solids.
+            assert.equal(own, undefined, `${it.id}: no circle over the whole item`);
+            const drawn = list.filter((c) => c.id.startsWith(`town:zoo:${e.id}/`) && !c.soft && colliderDistance(c, it.x, it.z) < it.r * 0.5);
+            assert.ok(drawn.length > 0, `${it.id} (${it.what}) has its drawn solids`);
+            hard++;
+            // A two-metre body standing on the item's middle (slightly off it, to give the push a way): pushed clear of all of it.
+            const body = {id: "probe", radius: 0.5, half: 1.0, height: 1.6};
+            const pose = {x: it.x + 0.05, y: townTileHeight(it.x, it.z), z: it.z + 0.03, yaw: 0.4, aloft: false, still: false, attached: null, fixed: false};
+            assert.ok(!bodyClear(set, body, pose, pose.x, pose.z), `${it.id} (${it.what}): a body at its middle is in it`);
+            const out = pushOut(set, body, pose);
+            // (Clear; or, wedged among a kopje's boulders past the push's reach, out of the one it stood in.)
+            const stoodIn = drawn.filter((c) => colliderDistance(c, pose.x, pose.z) < 0);
+            assert.ok(bodyClear(set, body, pose, out.x, out.z) || stoodIn.every((c) => colliderDistance(c, out.x, out.z) > -0.05), `${it.id} (${it.what}): still in it at ${out.x.toFixed(2)}, ${out.z.toFixed(2)}`);
         }
     }
-    console.log(`zoo habitat colliders: ${items}`);
-    assert.ok(items > 60, `${items} items`);
+    console.log(`zoo habitat items: ${items}, ${hard} hard`);
+    assert.ok(items > 60 && hard > 40, `${items} items, ${hard} hard`);
 });

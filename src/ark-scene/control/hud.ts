@@ -1,0 +1,234 @@
+/**
+ * The HUD while steering, practice's and live's alike (lane PC-SCENE-MODULES; design §4.9): the label, Stop, the
+ * meters, a notice, the line for an act's answer, the buttons and (on a touch screen) the stick. Plain DOM in the Ark's
+ * glass (`ARK_GLASS`, `ark-world-tools.tsx`), so the page and the apps' embed show the same.
+ *
+ * - **No outcome before the engine's** (rule book §1.4): a strike shows nothing of its own; the line says what the
+ *   engine decided only when its `outcome` comes (`outcomeLine`). There is no "Caught!" on contact.
+ * - **Words**: English here (`HUD_WORDS`); they move into the Ark's 45 locale bundles before control goes public
+ *   (contract §8, decision 541).
+ * - **The buttons** follow the body plan and where it is (`hudButtons`): Run; Up and Down in the water (and for a
+ *   flyer aloft); Fly and Land for a flyer; Dig for a digger; Climb for a climber; the five actions (Share, Show food,
+ *   Back off, Hunt, Court), Hunt and Court greyed with why when they can't be used (practice: "shared mode only").
+ */
+
+import type {Abilities} from "@/ark-control/species";
+import type {HuntResult, Mode, NoticeKey, RefusalCode, VoidReason} from "@/ark-control/protocol";
+import type {MoverState} from "@/ark-control/movement";
+import {ACTION_SLOTS, STICK_RADIUS_PX, stickTilt, type ActionSlot, type HeldButton, type PressButton, type Tilt} from "@/ark-scene/control/input";
+
+/** The Ark's glass (`ark-world-tools.tsx` ARK_GLASS: the same classes; a test keeps them in step). */
+export const HUD_GLASS = "ark-glass border border-white/[0.14] text-[#fffcf4]";
+
+export const HUD_WORDS = {
+    practice: "Practice: nothing here affects the shared Ark",
+    live: "Exploring",
+    stop: "Stop",
+    stamina: "Stamina",
+    habitat: "Habitat",
+    sharedOnly: "shared mode only",
+    keysHint: "WASD or arrows to move · Shift to run · E/Space up, Q/C down · 1-5 the buttons · drag to look round · Esc to stop",
+    actions: {share: "Share", show_food: "Show food", back_off: "Back off", hunt: "Hunt", court: "Court"} satisfies Record<ActionSlot, string>,
+    buttons: {run: "Run", up: "Up", down: "Down", fly: "Flap", dive: "Dive", takeoff: "Fly", land: "Land", dig: "Dig", climb: "Climb"} satisfies Record<HeldButton | PressButton, string>,
+    blocked: {cant_swim: "It can't swim there", cant_climb: "It can't climb that", terrain: "It can't go there", steep: "Too steep", pen: "That's another pen", paddle: "Too far to paddle"} satisfies Record<NonNullable<MoverState["blocked"]>, string>,
+    notices: {slow: "Your connection is slow", stumble: "It stumbles", one_way_drop: "A drop it can't climb back up", cant_climb: "It can't climb that", cant_swim: "It can't swim there", cant_fly: "It can't fly", enclosure: "That's another pen"} satisfies Record<NoticeKey, string>,
+    hunt: {lost: "It lost the prey", shelter: "The prey reached shelter", spared: "It let the prey go", wounded: "The prey got away, hurt", caught: "Caught", missed: "Missed"} satisfies Record<HuntResult, string>,
+    refusal: {not_due: "Not yet", cooling_down: "It needs a rest first", cap_reached: "Enough for today", not_here: "Not here", not_now: "Not just now"} satisfies Record<RefusalCode, string>,
+    void: {off: "Player Control was paused, so the act didn't happen", late: "Too late: the moment passed", hunter_gone: "The hunter had gone", prey_gone: "The prey had gone", island_changed: "They were no longer on the same island", hunter_fed: "It had already eaten", too_few: "Too few of its kind are left to hunt"} satisfies Record<VoidReason, string>,
+    bond: "They paired: the Ark decides at the next breeding",
+    made: "Done"
+} as const;
+
+/** The line for an act's answer (an outcome, a refusal or a void), from the engine's words only. */
+export function outcomeLine(answer: {kind: "hunt"; result: HuntResult} | {kind: "bond"} | {kind: "move"} | {kind: "refusal"; code: RefusalCode} | {kind: "void"; reason: VoidReason}): string {
+    switch (answer.kind) {
+        case "hunt":
+            return HUD_WORDS.hunt[answer.result];
+        case "bond":
+            return HUD_WORDS.bond;
+        case "move":
+            return HUD_WORDS.made;
+        case "refusal":
+            return HUD_WORDS.refusal[answer.code];
+        case "void":
+            return HUD_WORDS.void[answer.reason];
+    }
+}
+
+export type HudButton = {id: HeldButton | PressButton; held: boolean};
+
+/** The body plan's buttons where it is now (touch only: a desktop has keys). */
+export function hudButtons(a: Pick<Abilities, "canFly" | "canClimb" | "canBurrow">, mode: Mode): HudButton[] {
+    const out: HudButton[] = [];
+    if (mode !== "air") out.push({id: "run", held: true});
+    if (mode === "swim" || mode === "paddle" || mode === "air" || mode === "climb") {
+        out.push({id: "up", held: true}, {id: "down", held: true});
+    }
+    if (a.canFly) out.push(mode === "air" ? {id: "land", held: false} : {id: "takeoff", held: false});
+    if (a.canBurrow && (mode === "ground" || mode === "burrow")) out.push({id: "dig", held: false});
+    if (a.canClimb && (mode === "ground" || mode === "climb")) out.push({id: "climb", held: false});
+    return out;
+}
+
+/** An action button's state: usable, or greyed with why. */
+export type ActionState = {slot: ActionSlot; enabled: boolean; why: string | null};
+
+export type HudOptions = {
+    /** Practice (decision 534) or a live session. */
+    kind: "practice" | "live";
+    name: string;
+    touch: boolean;
+    onStop: () => void;
+    onAction: (slot: ActionSlot) => void;
+    onButton: (button: HeldButton | PressButton, down: boolean) => void;
+    onStick: (tilt: Tilt | null) => void;
+};
+
+export type HudState = {
+    stamina: number;
+    habitat: number;
+    notice: string | null;
+    /** The last answer's line, until it fades. */
+    line: string | null;
+    buttons: HudButton[];
+    actions: ActionState[];
+};
+
+const BTN = "pointer-events-auto rounded-full px-3 py-2 text-[13px] font-semibold backdrop-blur-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
+
+/** The HUD's DOM, mounted over the scene (`data-ark-control-ui`: the input takes no drag from it). */
+export class ControlHud {
+    readonly root: HTMLDivElement;
+    private readonly meters: {stamina: HTMLSpanElement; habitat: HTMLSpanElement};
+    private readonly notice: HTMLSpanElement;
+    private readonly line: HTMLParagraphElement;
+    private readonly buttons: HTMLDivElement;
+    private readonly knob: HTMLSpanElement | null;
+    private shown = "";
+
+    constructor(host: HTMLElement, private readonly o: HudOptions) {
+        const doc = host.ownerDocument;
+        const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string) => {
+            const node = doc.createElement(tag);
+            node.className = className;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        };
+        this.root = el("div", "pointer-events-none absolute inset-0 z-30 select-none");
+        this.root.dataset.arkControlUi = "";
+        const top = el("div", "absolute inset-x-0 top-3 flex flex-col items-center gap-1.5 px-16");
+        const row = el("div", "flex items-center gap-2");
+        row.append(el("p", o.kind === "practice" ? "rounded-full bg-amber-300/95 px-3 py-1.5 text-center text-[12px] font-bold text-black shadow" : `${HUD_GLASS} rounded-full px-3 py-1.5 text-center text-[12px] font-bold`, o.kind === "practice" ? HUD_WORDS.practice : `${HUD_WORDS.live} · ${o.name}`));
+        const stop = el("button", `${BTN} ${HUD_GLASS}`, HUD_WORDS.stop);
+        stop.type = "button";
+        stop.setAttribute("aria-label", HUD_WORDS.stop);
+        stop.addEventListener("click", () => o.onStop());
+        row.append(stop);
+        top.append(row);
+        if (!o.touch) top.append(el("p", "rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90", HUD_WORDS.keysHint));
+        this.line = el("p", `${HUD_GLASS} hidden rounded-full px-3 py-1.5 text-center text-[13px] font-semibold`);
+        this.line.setAttribute("aria-live", "polite");
+        top.append(this.line);
+        this.root.append(top);
+        const panel = el("div", `${HUD_GLASS} absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl px-3 py-2 text-[12px]`);
+        panel.append(el("span", "font-semibold", o.name));
+        const meter = (label: string) => {
+            const wrap = el("span", "flex items-center gap-2");
+            wrap.append(el("span", "w-14 text-white/80", label));
+            const track = el("span", "relative h-1.5 w-20 overflow-hidden rounded-full bg-white/20");
+            const fill = el("span", "absolute inset-y-0 left-0 rounded-full bg-emerald-300");
+            fill.style.width = "100%";
+            track.append(fill);
+            wrap.append(track);
+            panel.append(wrap);
+            return fill;
+        };
+        this.meters = {stamina: meter(HUD_WORDS.stamina), habitat: meter(HUD_WORDS.habitat)};
+        this.notice = el("span", "hidden text-amber-200");
+        panel.append(this.notice);
+        this.root.append(panel);
+        this.buttons = el("div", `absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${o.touch ? "bottom-40" : "bottom-4"}`);
+        this.root.append(this.buttons);
+        this.knob = null;
+        if (o.touch) {
+            const pad = el("div", "pointer-events-auto absolute bottom-4 right-4 h-32 w-32 touch-none rounded-full border-2 border-white/40 bg-black/30 backdrop-blur-sm");
+            pad.setAttribute("aria-label", "Steering stick");
+            const knob = el("span", "absolute left-1/2 top-1/2 h-14 w-14 rounded-full bg-white/80 shadow");
+            knob.style.transform = "translate(-50%, -50%)";
+            pad.append(knob);
+            this.knob = knob;
+            let from: {id: number; x: number; y: number} | null = null;
+            const show = (dx: number, dy: number) => {
+                const t = stickTilt(dx, dy);
+                knob.style.transform = `translate(calc(-50% + ${t.x * STICK_RADIUS_PX}px), calc(-50% + ${-t.y * STICK_RADIUS_PX}px))`;
+                o.onStick(t);
+            };
+            pad.addEventListener("pointerdown", (e) => {
+                from = {id: e.pointerId, x: e.clientX, y: e.clientY};
+                pad.setPointerCapture?.(e.pointerId);
+                show(0, 0);
+            });
+            pad.addEventListener("pointermove", (e) => {
+                if (from && from.id === e.pointerId) show(e.clientX - from.x, e.clientY - from.y);
+            });
+            const up = (e: PointerEvent) => {
+                if (!from || from.id !== e.pointerId) return;
+                from = null;
+                knob.style.transform = "translate(-50%, -50%)";
+                o.onStick(null);
+            };
+            pad.addEventListener("pointerup", up);
+            pad.addEventListener("pointercancel", up);
+            this.root.append(pad);
+        }
+        host.append(this.root);
+    }
+
+    /** The HUD now (cheap: the buttons are rebuilt only when they change). */
+    update(s: HudState): void {
+        this.meters.stamina.style.width = `${Math.round(Math.max(0, Math.min(1, s.stamina)) * 100)}%`;
+        this.meters.habitat.style.width = `${Math.round(Math.max(0, Math.min(1, s.habitat)) * 100)}%`;
+        this.notice.textContent = s.notice ?? "";
+        this.notice.classList.toggle("hidden", !s.notice);
+        this.line.textContent = s.line ?? "";
+        this.line.classList.toggle("hidden", !s.line);
+        const key = JSON.stringify([s.actions, this.o.touch ? s.buttons : []]);
+        if (key === this.shown) return;
+        this.shown = key;
+        this.buttons.replaceChildren();
+        const doc = this.root.ownerDocument;
+        for (const action of s.actions) {
+            const b = doc.createElement("button");
+            b.type = "button";
+            b.className = `${BTN} ${HUD_GLASS} ${action.enabled ? "" : "opacity-60"}`;
+            b.textContent = HUD_WORDS.actions[action.slot];
+            if (action.why) b.title = action.why;
+            if (!this.o.touch) b.title = `${action.why ? `${action.why} · ` : ""}Key ${ACTION_SLOTS.indexOf(action.slot) + 1}`;
+            b.addEventListener("click", () => this.o.onAction(action.slot));
+            this.buttons.append(b);
+        }
+        if (!this.o.touch) return;
+        for (const button of s.buttons) {
+            const b = doc.createElement("button");
+            b.type = "button";
+            b.className = `${BTN} bg-white/25 text-white`;
+            b.textContent = HUD_WORDS.buttons[button.id];
+            if (button.held) {
+                b.addEventListener("pointerdown", () => this.o.onButton(button.id, true));
+                for (const type of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(type, () => this.o.onButton(button.id, false));
+            } else {
+                b.addEventListener("click", () => this.o.onButton(button.id, true));
+            }
+            this.buttons.append(b);
+        }
+    }
+
+    /** The stick's knob back in the middle (control ended). */
+    reset(): void {
+        if (this.knob) this.knob.style.transform = "translate(-50%, -50%)";
+    }
+
+    dispose(): void {
+        this.root.remove();
+    }
+}

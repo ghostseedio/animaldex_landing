@@ -80,7 +80,7 @@ import {DEATH_SECONDS, ARRIVAL_SECONDS, BIRTH_SECONDS, EXTINCTION_SECONDS, REVIV
 import {animalMaterial, ARK_CLOCK, droopOf} from "@/ark-scene/animal-material";
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
 import {headLimits} from "@/ark-scene/head-look";
-import {BURIED_SINK, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
+import {BURIED_SINK, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
 import {AnimalLook, attachLook, groundContact, SHADOW_SURFACE_TAGS, speciesLook, type LookWeather} from "@/ark-scene/animal-look";
 import {DustPuffs} from "@/ark-scene/dust";
 import {RecipeScene, type RecipeActor, type RecipeNest} from "@/ark-scene/recipe-scene";
@@ -96,15 +96,16 @@ import {ARK_TIME} from "@/ark-scene/glsl";
 import {IconTokens, type TokenInstance} from "@/ark-scene/icons";
 import {buildMotes} from "@/ark-scene/life";
 import {ArkLighting} from "@/ark-scene/lighting";
+import {SnakeTongues, tongueAt, tongueReach, TONGUE_DRAW_M, type TongueDraw} from "@/ark-scene/snake-tongue";
 import {ContactShadows, FindDots, GroundRings, type FindDot, type Ring, type Shadow} from "@/ark-scene/marks";
 import {ModelLibrary, type SpeciesModel} from "@/ark-scene/models";
 import {skipEmptyDraws} from "@/ark-scene/runtime/empty-draws";
 import {microSpecies, nightLight, surfacePoint, viewFrom, type MicroSpecies, type SurfacePoint} from "@/ark-scene/micro";
 import {buildMicroScene} from "@/ark-scene/micro-scene";
-import {climbClipName, rigBasesFrom, rigSetVersion} from "@/ark-scene/rig-clips";
+import {BAKED_STRIDES, NEAR_STANCE_CLIP, bakedGaitRig, climbClipName, ownPowerAct, rigBasesFrom, rigSetVersion} from "@/ark-scene/rig-clips";
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
-import {ASLEEP_CLIPS, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
-import {canopyPoint, leapTarget, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
+import {ASLEEP_CLIPS, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
+import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
 import {buildLayersScene, planktonClouds} from "@/ark-scene/layers-scene";
 import {waterLevelAt} from "@/ark-scene/water-level";
 import {floatOver} from "@/ark-scene/water-float"; // p3 (zoofix)
@@ -123,9 +124,10 @@ import {mapHabitatAt, onSchedule, scheduleRoost} from "@/ark-scene/map/place";
 import {ArkPost, arkCpuScoreMs, lowerTier, tierFor, tierTrialFailed, tierTrialOn, tierTrialState, type QualityTier} from "@/ark-scene/post";
 import {ArkPerf, arkPerfAsked} from "@/ark-scene/runtime/perf";
 import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
+import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
 import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, viewReachPull, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
-import {easeLift, tinyLift} from "@/ark-scene/tiny-lift";
+import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
 import {flightHeading, newFlightHeading, type FlightHeadingState} from "@/ark-scene/flight-heading";
@@ -183,6 +185,7 @@ import {
     type ArkRegion,
     type ArkCastLayer,
     type ArkSceneHandle,
+    type ArkPuppet,
     type GrassKey,
     type ArkSceneOptions,
     type ArkSelectionExtras,
@@ -205,7 +208,12 @@ import {bodyOf as mapBodyOf} from "@/ark-scene/map/species";
 import {CollideLayer} from "@/ark-scene/collide/layer";
 import {doorWalkAt} from "@/ark-scene/collide/routes";
 import type {ResolvePose} from "@/ark-scene/collide/resolve";
+import {guardColliders, guardStep, type GuardState} from "@/ark-scene/contact-guard";
+import {glideStep, type Glide} from "@/ark-scene/hand-over-glide";
 import * as behaviourSchedule from "@/ark-scene/behaviour-schedule";
+import {TeleportWatch} from "@/ark-scene/teleport-watch";
+import type {CensusArea as CensusAreaT} from "@/ark-scene/contact-census";
+import {abilitiesOf as teleportAbilities} from "@/ark-control/species";
 import {awakeAt as scheduleAwakeAt, forgetSchedules, slotOffset, SLOT_SECONDS, groupSpread, homeRadius, maxSlopeOf, rangeReach, poseOnTrip, recipeCoat, recipeMarks, roostOf, recipeNest, ScheduleWorldBuild, tripAt, waterEdgeAt, wireThreats, withLazyRoost, type ArkDoing, type HoursAt, type ScheduleAnimal, type ScheduleWorld, type Trip, type TripPose, spaceHomesTasks, type ScheduleGroup, type SpacedHome} from "@/ark-scene/behaviour-schedule";
 import {eats} from "@/ark-scene/food-links";
 import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
@@ -214,6 +222,21 @@ import {ArkSelectionBars} from "@/ark-scene/selection-bars";
 import {arkActivityKey, arkDayWindow, arkEnergy, arkOriginEntry, arkStatusBars, arkStatusLog, arkStatusSignature, type ArkAnimalDay, type ArkAnimalStatus, type ArkRecordNote, type ArkStatusLogEntry} from "@/lib/ark-animal-status";
 import {setGrassPress} from "@/ark-scene/grass-press";
 import {prepareAttachPoints} from "@/ark-scene/sampler";
+
+/**
+ * PETS-RIG stage 10: the radius of the limb an animal rests on at a map perch (its attach point's, `sampler.ts`), so a
+ * snake there drapes its coils over it.
+ */
+const perchLimbRadius = new Map<string, number>();
+function perchLimb(perchId: string | null): {radius: number} | null {
+    if (!perchId || !perchId.startsWith("limb:")) return null;
+    let radius = perchLimbRadius.get(perchId);
+    if (radius === undefined) {
+        radius = allAttachPoints().find((p) => p.id === perchId)?.radius ?? 0;
+        perchLimbRadius.set(perchId, radius);
+    }
+    return radius > 0 ? {radius} : null;
+}
 // Grounding (motion 100x pass, lane L3): true bases, the drawn ground, perches on real branches, the runtime check.
 import {benthicCreep, edgeBase, inPlaceLift, livesUnderWater, shadowFootprint, wadeBase} from "@/ark-scene/grounding/contact";
 import {placedTrunk} from "@/ark-scene/tree-climb";
@@ -241,9 +264,13 @@ import {composedSampler, type ArkIslandScene} from "@/ark-scene/islands/scene";
 import {noHamlet, noHamletFor, setNoHamlet} from "@/ark-scene/no-hamlet";
 import {arkTwoIslands} from "@/lib/ark-islands";
 import {SlicedBuild} from "@/ark-scene/behaviour-build";
+import {heldDistance, heldWeight} from "@/ark-scene/rank-hold";
 import {inDepthBand, onBehaviourSchedule, scheduledWater} from "@/ark-scene/schedule-water";
 import * as worldSampling from "@/ark-scene/world-sampler";
-import {worldSampler} from "@/ark-scene/world-sampler";
+import {worldSampler, worldSamplerReady} from "@/ark-scene/world-sampler";
+import type {ArkWorldSampler as PracticeWorldSampler} from "@/ark-scene/world-sampler";
+import type {AttachTag} from "@/ark-scene/world-sampler";
+import {ISLANDS as CONTROL_ISLANDS} from "@/ark-control/islands";
 import {ReactiveLayer, offsetShare, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
 import {reactiveWorldQueries, type ReactiveWorldQueries} from "@/ark-scene/reactive-world";
 import {canEat, intelProfile} from "@/ark-scene/intelligence-profile";
@@ -253,7 +280,7 @@ import {islandOfAnimal, townWorldOrigin} from "@/ark-scene/islands";
 import {ARK_ISLANDS} from "@/ark-scene/islands"; // p2 (ocean)
 import {arkWorld} from "@/ark-scene/world"; // p2 (ocean)
 import {OCEAN_COLUMN, OCEAN_VIEW_MARGIN, oceanFix, roamsOpenOcean} from "@/ark-scene/open-ocean"; // p2 (ocean)
-import {seaFlightAt, seaFlightSpec, seaHome} from "@/ark-scene/sea-flight";
+import {SEA_FLIGHT_REACH, seaFlightAt, seaFlightSpec, seaHome} from "@/ark-scene/sea-flight";
 import {CRUISE_SHALLOW, surfaceCruiseAt} from "@/ark-scene/surface-cruise";
 import {SIGN_RANGE, SurfaceSignsView} from "@/ark-scene/surface-signs";
 import type {OceanTrafficView} from "@/ark-scene/ocean-traffic-render"; // p2 (ocean)
@@ -275,6 +302,7 @@ import {TOWN_GRID, TOWN_NEAR_LIVE} from "@/ark-scene/islands/town/chunks";
 import type {CatWalls as CatWallsT} from "@/ark-scene/islands/town/cat-walls"; // gfx (fauna)
 import {arkGrassBuild, createArkRuntime, type ArkRuntime} from "@/ark-scene/runtime";
 import {prepareGhostPlaces, prepareReadPlaces} from "@/ark-scene/runtime/prebuild";
+import {ArkRelayouts, arkViewAtRest} from "@/ark-scene/runtime/relayout";
 import {sameArkRead, sameJson} from "@/ark-scene/runtime/same";
 import {warmShaders} from "@/ark-scene/runtime/load";
 import {arkOutside} from "@/ark-scene/live-budget";
@@ -287,8 +315,12 @@ import {easeToward, framePair} from "@/ark-scene/pair-frame"; // 3.3 fix (mating
 import {CLUTCH_FRAME_POLAR, CLUTCH_SHOWN_SECONDS, clutchFrame, clutchSize, kinFrameApart, seenAt} from "@/ark-scene/live/breed-focus"; // 3.3 fix (breeding taps)
 import {LiveBirths, newbornScale} from "@/ark-scene/live-births";
 import {LiveSeeking, seekLive, seekNear} from "@/ark-scene/live-seeking";
+import {pushPace, pushToward} from "@/ark-scene/push-pace";
 import {LiveJourneys} from "@/ark-scene/live-journeys"; // MATE-FINDING (decision 432)
 import {LiveClutches} from "@/ark-scene/live-clutches";
+import type {LiveBroods} from "@/ark-scene/live-broods"; // BROODS (types only: loaded for a read that says `on`)
+import type {BroodDraw} from "@/ark-scene/brood-draw";
+import type {ArkBroodsRead} from "@/lib/ark-broods";
 import {reproOf, ReproFx} from "@/ark-scene/repro"; // REAL-REPRODUCTION (decision 440)
 import {LiveDeaths, type DeathRecord} from "@/ark-scene/live-deaths"; // 3.3 fix (log)
 import {ForestScene} from "@/ark-scene/forestry/forest-scene"; // p5 (humans): logging and replanting
@@ -296,6 +328,8 @@ import {ForestScene} from "@/ark-scene/forestry/forest-scene"; // p5 (humans): l
 import {LiveEscapes, type LimpOffsets} from "@/ark-scene/live-escapes";
 import {DipRipples, microDipAt, waterNear} from "@/ark-scene/egg-dip";
 import {entranceShowing, waitForArrival} from "@/ark-scene/arrival-wait";
+import {firstAir, posedAtStep, remembersBeforeWiring} from "@/ark-scene/first-pose";
+import {topOf} from "@/ark-scene/behaviour-water";
 import {AMBUSH_RECIPE, ambushHours, ambushNow, inAmbushHours, type AmbushNow, type AmbushPoint} from "@/ark-scene/micro-ambush";
 import {flowerSpot, microActAt, playsInPlace, soilSpot} from "@/ark-scene/micro-acts"; // sig2-small: a small animal's recipe played in place
 // 3.3 batch (B): the birds' own moves (mobbing dive)
@@ -426,6 +460,8 @@ const MICRO_DRAW_WITHIN = 42;
 const MICRO_CLOSE_WITHIN = 3.5;
 /** How close the camera may come to a small animal (m). */
 const MICRO_MIN_DISTANCE = CAMERA_RANGE.close;
+/** Lane CLIMB: a tiny animal steered (a flea) is chased from this many of its lengths. */
+const PUPPET_TINY_BODIES = 14;
 /** ARK-CONTACT (the owner's Cunner): development's before-and-after of the under-the-sea fixes (`__arkSwimFixOff`). */
 const swimFixOff = () => process.env.NODE_ENV !== "production" && (globalThis as {__arkSwimFixOff?: boolean}).__arkSwimFixOff === true;
 
@@ -510,8 +546,12 @@ type Sched = {
     collided?: boolean;
     /** ARK-CONTACT: how far the collisions moved it off its schedule's pose when last worked out (m), held between steps. */
     eased?: {dx: number; dz: number};
+    /** GLITCH-FIX E: the offset drawn, eased toward `eased` between a far model's steps (it jumped at each step). */
+    shown?: {dx: number; dz: number};
     /** When (epoch s) a step last left its trip over (its pose came from elsewhere, a foray): not held as "due a new trip" meanwhile. */
     offTripAt?: number;
+    /** PERF-WEB DRAG-3: made with no pose after the mount (`first-pose.ts`): unseen until its first step, which sets its air and rest. */
+    fresh?: boolean;
 };
 
 /** The roost kinds whose way in the props lane draws (`scene-modules.ts` roostOf). */
@@ -533,9 +573,15 @@ type RideMemo = {
     on: boolean;
     surface: RideSurface;
     hop: GroundHop;
+    /** Lane CLIMB: steered on its host (practice), its spot and heading (world, unit) there: drawn there, not at its own spot. */
+    steer?: {s: number; phi: number; hx: number; hy: number; hz: number} | null;
+    /** Where it was drawn on its host last (its feet), the coat's normal there and its heading on it. */
+    drawnAt?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null;
 };
 
 type Entry = {
+    /** Practice (decision 534): steered by its owner in this browser (`setPuppet`); its schedule waits meanwhile. */
+    steered?: boolean;
     /** ARK-ANIM: its heading and bank on the wing (`flight-heading.ts`), and its hops on a rig with no gait (`hop-gait.ts`). */
     hop?: HopState;
     flightHeading?: FlightHeadingState;
@@ -613,7 +659,11 @@ type Entry = {
     leader?: Entry | null;
     /** The near level's idle behaviours (look, startle, shake, bob, doze), made when first near. */
     director?: BehaviourDirector | null;
-    /** Held back until its act in a replay (it arrived, or was born, since the last visit). */
+    /**
+     * Where steering left it (the owner, 2026-12-01: Esc put it straight back where it had been): it stays there a while,
+     * then walks back to where its life has it, at a walk, rather than jumping. Gone once it is back.
+     */
+    left?: {x: number; z: number; base: number; yaw: number; wet: boolean; t: number; walk: number} | null;
     held?: boolean;
     /** In a replay only: an animal that is gone now (eaten, or died), standing in until its act. */
     ghost?: boolean;
@@ -623,6 +673,8 @@ type Entry = {
     rig?: RigState | null;
     /** Chosen for a rig this frame (within the caps). */
     rigOn?: boolean;
+    /** GLITCH-FIX C: out of the near cap this frame, its rig easing out on the near model before it drops a level. */
+    rigFading?: boolean;
     /** Whether the scene means its rig to be drawn (1) or faded out (0: asleep on a rig with no sleep clip, a visitor, in the air on a rig that does not fly), set once its rig is in; for the visual CI's wait (`rigState`). */
     rigTarget?: 0 | 1;
     /**
@@ -636,6 +688,8 @@ type Entry = {
     reactive?: ReactiveOut | null;
     /** ARK-CONTACT round 4: its push off its neighbours as drawn (eased toward what `keepApart` wants). */
     apart?: {x: number; z: number};
+    /** GLITCH-FIX D: where its own path had it last frame (its pose less the collisions' and keepApart's pushes). */
+    gaitPath?: {x: number; z: number};
     /** Development (ARK-CONTACT round 4): which path set its pose this frame. */
     posePath?: string;
     /** ZOOGLITCH: when the frame last worked out its pose (the scene's clock, s), in view or not: `live-seeking.ts` seekLive. */
@@ -659,6 +713,12 @@ type Entry = {
     seat?: SeatState;
     /** ARK-SEAT: a gait of the locomotion layer posed it last frame (not a clip of its own). */
     seatGait?: boolean;
+    /** CONTACT: where the contact guard drew it last frame (`contact-guard.ts`), or null when not guarded. */
+    guard?: GuardState | null;
+    /** CONTACT M4: the hand-over glide's state (`hand-over-glide.ts`): a pose handed on faster than its kind goes is eased there. */
+    glide?: Glide | null;
+    /** PETS-RIG stage 10: a near rigged snake's chain as posed this frame (mesh x, z), for its shadow along its body. */
+    snakeChain?: Float32Array | null;
     /** Its mother's pose as `carriedPose` read it (her id, where): moved with her when the frame's pushes move her. */
     ridingOn?: {id: string; x: number; z: number; base: number};
     /** A rider or a hopper (`riders.ts`): its host, when that was chosen, a flea's time off its host, the host's pace. */
@@ -1105,7 +1165,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         onSoundCredits: options.onSoundCredits,
         hooks: {
             // 3.3 batch (C): the young one's recorded mother (the parent drawn female, as the birth act has it).
-            recordedParents: (id) => lineage.parentsOf(id),
+            recordedParents: (id) => broods?.layer.parentsOf(id) ?? lineage.parentsOf(id), // BROODS: a stand-in's parents are its brood's
+            stayAt: (id) => broods?.layer.stayAt(id) ?? null, // BROODS: young kept at a spot lie at their brood's nest
             maleOf: (animal) => {
                 const sex = sexLook(animal.id, animal.model_slug).sex;
                 return sex === "male" ? true : sex === "female" ? false : null;
@@ -1360,6 +1421,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const PLANKTON = planktonClouds();
     // Scenery modules outside this file (`scene-modules.ts`: the props lane's nests, homes and area details), built below.
     let modules: ArkSceneModule[] = [];
+    /** BURROWS: the diggers' holes by their homes, as the last lay-out placed them (`scene-modules.ts` homeBurrows). */
+    let homeBurrows: Array<{id: string; slug: string; x: number; z: number; length: number}> = [];
 
     const camera = new PerspectiveCamera(FOV, 1, 0.4, 9000);
     const controls = new OrbitControls(camera, canvas);
@@ -1382,6 +1445,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let driftFrom = 0;
 
     const shadows = new ContactShadows();
+    // PETS-RIG stage 11: the near snakes' tongues (`snake-tongue.ts`).
+    const tongues = new SnakeTongues();
     // The animal-look pass (`animal-look.ts`): surfaces, wet and dust, eyes, fur shells, close-up skins, contact shadows.
     const look = new AnimalLook({
         scene,
@@ -1397,6 +1462,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const tokens = new IconTokens((slug) => (isArkPlaceholderSlug(slug) ? ARK_PLACEHOLDER_ICON : options.iconUrl(slug)), 2048, ARK_PLACEHOLDER_ICON, renderer);
     const dots = new FindDots();
     const specks = new HerdSpecks();
+    scene.add(tongues.mesh);
     scene.add(shadows.mesh, rings.mesh, tokens.mesh, dots.mesh, specks.meshes["four-legged"].mesh, specks.meshes.oval.mesh);
 
     const post = new ArkPost(renderer, scene, camera, tier);
@@ -1535,7 +1601,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         resize();
         options.onTier?.(tier, liteOn());
         // The lighter view came on (or went off) with the tier: fewer of each herd drawn one by one.
-        if (liteBefore !== liteOn() && herds.length) setSnapshot(current, false);
+        // (PERF-WEB DRAG-2: a tier dropped mid-drag lays out again once the view is at rest, `relayout`.)
+        if (liteBefore !== liteOn() && herds.length) relayout(null, false);
+        // BROODS: the stand-ins and the instanced young within the new tier's caps (the read dealt again; its drawer
+        // keeps the room the first tier gave it). A tier lowered under load is followed at once, not at the next read.
+        if (broods && broods.layer.tier !== tier && broodsRead) {
+            broods.layer.tier = tier;
+            broods.layer.set(broodsRead, worldMs() / 1000);
+        }
     };
 
     const library = new ModelLibrary(options.modelBase, 4);
@@ -1632,6 +1705,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const findEntry = (id: string | null) => (id ? entryById.get(id) ?? (visitor?.animal.id === id ? visitor : null) : null);
     /** The animal the camera follows (until any drag). */
     let followId: string | null = null;
+    /** Practice (decision 534, `setPuppet`): the one animal this viewer steers in the browser, or null. Nothing is sent anywhere. */
+    let puppet: ArkPuppet | null = null;
+    const teleports = process.env.NODE_ENV !== "production" && typeof location !== "undefined" ? new TeleportWatch(new URLSearchParams(location.search).get("teleports") === "1") : null;
+    /** Development: the CONTACT census's frame end (`contact-census.ts`), once it is loaded. */
+    let censusTick: ((nowMs: number) => void) | null = null;
+    let puppetMovedAt = 0;
+    let puppetSince = 0;
+    /** Practice: the steered flyer is in the air, and since when (s): the chase camera goes 1.5 × as far back. */
+    let puppetAloft = false;
+    let puppetAirAt = -Infinity;
     /** Tiny animals seen (`tiny-lift.ts`): the eased lift of the one chosen or followed, and when it was last stepped. */
     const tinyLifts = new Map<string, {value: number; at: number}>();
     const liftTiny = (entry: Entry, distance: number, at: number): number => {
@@ -1754,6 +1837,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * stand-ins for animals an act names that are gone now, and the ids pinned so they are always drawn one by one.
      */
     let cast: ArkCastLayer | null = null;
+    /** BROODS (AnimalDex docs/ark/broods.md 7): the brood layer and its meshes, made for a brood read that says `on: true`; null: the scene is today's. */
+    let broods: {layer: LiveBroods<Entry>; draw: BroodDraw; driveClips: import("@/ark-scene/drive-clips").ArkDriveClips} | null = null;
     /** V2 replay: the camera's near plane pushed out toward a shot's subject (m), or null: the scene's own. */
     let nearCut: number | null = null;
     /**
@@ -2011,9 +2096,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     };
     const REST_STEP = 300;
     const restingMemo = new Map<string, boolean>();
-    let restingWarm: {step: number; queue: string[]} | null = null;
+    let restingWarm: {step: number; layout: QualityTier; queue: string[]} | null = null;
     /** The last rotation's question (setSnapshot's `runtime.outside` arguments), for the warm-up's list. */
-    let lastRotation: {snapshot: ArkSnapshot; candidates: Array<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>; live: ReadonlySet<string>; pins: ReadonlySet<string>; lite: boolean} | null = null;
+    // (PERF-WEB FRAME-1: `low`, whether it was laid out with the low tier's caps on pins: the walked dogs', the kept animals'.)
+    let lastRotation: {snapshot: ArkSnapshot; candidates: Array<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>; live: ReadonlySet<string>; pins: ReadonlySet<string>; lite: boolean; low: boolean} | null = null;
+    /** PERF-WEB FRAME-1: a new live budget's relayout waiting for its resting answers (`runtime/relayout-wait.ts`). */
+    const relayoutWait = new ArkRelayoutWait();
+    /** PERF-WEB FRAME-1: a drop for memory lays the new budget out at the next frame, as before (fewer drawn one by one now). */
+    let relayoutNow = false;
     /** The warm-up's asks owed (fractional, spread over the step's frames). */
     let restingCredit = 0;
     let warmIds: {snapshot: ArkSnapshot; byId: Map<string, ArkAnimal>; scheds: Map<string, Sched | null>; worlds: [unknown, unknown]} | null = null;
@@ -2029,11 +2119,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // remembered per step, asked sooner and fewer a frame: about one every other frame.)
         const ahead = next * REST_STEP - seconds;
         if (ahead > REST_STEP - 10) return;
-        if (!restingWarm || restingWarm.step !== next) {
-            for (const key of Array.from(restingMemo.keys())) if (!key.endsWith(`|${next - 1}`)) restingMemo.delete(key);
+        // (PERF-WEB FRAME-1: live, the list is the budget's now, made again when the budget changes, a tier drop or the
+        // lighter view, as well as at a new step: it was the budget's of the step's start, and the next step laid out at
+        // another. A recording keeps the step's list, as before.)
+        const layout: QualityTier = liteOn() ? "low" : tier;
+        if (!restingWarm || restingWarm.step !== next || (restingWarm.layout !== layout && !options.recording)) {
+            // (Only a new step lets the answers of the steps before go: the next step's worked out so far are kept.)
+            if (!restingWarm || restingWarm.step !== next) for (const key of Array.from(restingMemo.keys())) if (!key.endsWith(`|${next - 1}`)) restingMemo.delete(key);
             // (Mobile performance lane: only what the next step's rotation will ask, a few hundred, not every animal aboard.)
             const rotation = lastRotation && lastRotation.snapshot === current ? lastRotation : null;
-            restingWarm = {step: next, queue: rotation ? runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, rotation.lite, next * REST_STEP, (id) => restingMemo.get(`${id}|${next}`)) : current.animals.map((animal) => animal.id)};
+            restingWarm = {step: next, layout, queue: rotation ? runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, options.recording ? rotation.lite : liteOn(), next * REST_STEP, (id) => restingMemo.get(`${id}|${next}`)) : current.animals.map((animal) => animal.id)};
         }
         const ask = restingForStep(current, placedAll, next);
         if (!ask) return;
@@ -2154,6 +2249,26 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** Each schedule's first step after it is wired works out its last slots (where it walks from): a few a frame. */
     const WARM_MS = 6;
     let warmFrameMs = 0;
+    /** DRAG-1: a re-layout keeps the trips of animals whose home, group and range stayed (`?drag1=off`: every one restarts). */
+    const drag1On = typeof location === "undefined" || new URLSearchParams(location.search).get("drag1") !== "off";
+    /** DRAG-1's last re-layout: animals kept on their trip, and restarted (the scene's stats, `__arkDebug.drag1`). */
+    let relayoutKept = 0;
+/** TELEPORT-WATCH (development only): jumps on screen by cause, and two windows' agreement (`teleport-watch.ts`). */
+const teleportFastest = new Map<string, number>();
+const fastestOf = (slug: string): number => {
+    let v = teleportFastest.get(slug);
+    if (v === undefined) {
+        try {
+            const a = teleportAbilities(slug);
+            v = Math.max(a.walk, a.run, a.sprint, a.swim, a.fly, a.dive, a.climb, a.paddle) || 25;
+        } catch {
+            v = 25;
+        }
+        teleportFastest.set(slug, v);
+    }
+    return v;
+};
+    let relayoutRestarted = 0;
     /** How long an animal due a new trip may be held at its last pose for a frame with room (s): close by, and further off. */
     const TRIP_HOLD_NEAR_SECONDS = 0.5;
     const TRIP_HOLD_SECONDS = 1.5;
@@ -2195,7 +2310,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // MARK: The local reactive layer (visual only; `reactive.ts`)
 
     /** Per tier: how many animals near the camera react, and how far they look (low and lite views fewer; reduced motion none). */
-    const reactiveTier = (): ReactiveTier => (reducedMotion || options.reactive === false ? "lite" : liteOn() ? "low" : tier === "high" ? "high" : tier === "medium" ? "medium" : "low");
+    // (`?reactive=off`: the local reactive layer off, for measuring what it costs and moves: CROWD-PERF 11-30.)
+    const reactiveOff = typeof location !== "undefined" && new URLSearchParams(location.search).get("reactive") === "off";
+    const reactiveTier = (): ReactiveTier => (reducedMotion || options.reactive === false || reactiveOff ? "lite" : liteOn() ? "low" : tier === "high" ? "high" : tier === "medium" ? "medium" : "low");
     const reactive = new ReactiveLayer({tier: reactiveTier()});
     let reactiveQueries: ReactiveWorldQueries | null = null;
     let reactiveMs = 0;
@@ -2314,6 +2431,28 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             (id) => radius.get(id) ?? 3
         );
         const apply = (spaced: Map<string, SpacedHome>) => {
+            teleports?.mark("relayout");
+            // DRAG-1 (owner 11-30, "the freeze then snap"): a re-layout used to restart every animal's day (its trip
+            // dropped, its first step waiting for a frame with room), so each re-read froze the Ark and then snapped it.
+            // Now one keeps its trip and pose when nothing it walks by changed: the same home (to 0.5 m), the same group
+            // leader and range. Only those whose home, group or range moved start again. `?drag1=off` gives the old way.
+            const kept = new Set<Entry>();
+            if (drag1On) {
+                for (const e of onIt) {
+                    const own = e.sched!;
+                    if (!own.wired || !own.warm || !own.pose) continue;
+                    const group = groups.get(e) ?? null;
+                    if ((own.animal.group?.leader ?? null) !== (group?.leader ?? null)) continue;
+                    const moved = spaced.get(e.animal.id);
+                    if (moved) {
+                        if (Math.hypot(moved.home.x - own.animal.home.x, moved.home.z - own.animal.home.z) > 0.5) continue;
+                        const range = moved.range === null ? null : sizes.has(e) ? moved.range / 2 : moved.range;
+                        const had = own.animal.range ?? null;
+                        if ((range === null) !== (had === null) || (range !== null && had !== null && Math.abs(range - had) > 0.5)) continue;
+                    }
+                    kept.add(e);
+                }
+            }
             for (const e of onIt) {
                 const own = e.sched!;
                 own.animal.group = groups.get(e) ?? null;
@@ -2336,11 +2475,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     own.animal.range = moved.range === null ? null : sizes.has(e) ? moved.range / 2 : moved.range;
                     own.animal.prey = moved.prey;
                 }
+                if (kept.has(e)) continue;
                 own.trip = null;
                 own.lead = null;
                 // (Its last pose is kept to draw until its first step: the first steps are spread over frames.)
                 own.warm = false;
             }
+            relayoutKept = kept.size;
+            relayoutRestarted = onIt.length - kept.size;
             // A group's members share their leader's place and range (they roost and roam round it).
             for (const e of onIt) {
                 const lead = e.sched!.animal.group?.leader;
@@ -2362,8 +2504,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             }
             // Prey know the predators aboard that could eat them (they watch one they can see).
             wireThreats(onIt.map((e) => ({slug: e.animal.model_slug, animal: e.sched!.animal, profile: e.sched!.profile, activity: e.animal.activity})), eats);
-            // Homes, groups and ranges changed: nothing remembered from before holds.
-            forgetSchedules();
+            // Homes, groups and ranges changed: nothing remembered from before holds (DRAG-1: only for the ones that changed).
+            if (drag1On) behaviourSchedule.forgetSchedulesOf(onIt.filter((e) => !kept.has(e)).map((e) => e.sched!.animal));
+            else forgetSchedules();
             // Who meets whom in the behaviour recipes: rival males, a male and a female, two of a group (`behaviour-recipes.ts`).
             wireRecipes(onIt.map((e) => ({animal: e.sched!.animal, profile: e.sched!.profile, slug: e.animal.model_slug, activity: e.animal.activity})));
             // (A recording, and reduced motion, at once; else each one's first step as the frames come, `WARM_MS`.)
@@ -2542,6 +2685,21 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const y = onGround ? Math.max(heightAt(at.x, at.z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
         return {...base, x: at.x, z: at.z, y};
     };
+    /** CROWD: the near push's walk pace off (development A/B: `window.__arkPushFixOff = true`). */
+    const pushPaceOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkPushFixOff?: boolean}).__arkPushFixOff);
+    /** GLITCH-FIX E: a drawn push offset eased toward the collisions' latest (a third of a second to settle). */
+    const easeOffset = (shown: {dx: number; dz: number}, toward: {dx: number; dz: number}, dt: number) => {
+        const k = 1 - Math.exp(-Math.max(dt, 0) / 0.3);
+        return {dx: shown.dx + (toward.dx - shown.dx) * k, dz: shown.dz + (toward.dz - shown.dz) * k};
+    };
+    /** Its shared pose moved by a push offset, on the ground at the ground's height there. */
+    const offsetPose = <P extends TripPose>(base: P, by: {dx: number; dz: number}): P => {
+        const x = base.x + by.dx;
+        const z = base.z + by.dz;
+        const onGround = !base.aloft && base.y >= -0.01;
+        const y = onGround ? Math.max(heightAt(x, z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
+        return {...base, x, y, z};
+    };
     /** Its schedule's pose, worked out again now (every frame close by; less often further off: the same function, so nothing jumps). */
     const stepSchedule = (entry: Entry, epoch: number, dt: number) => {
         if (!world) return;
@@ -2562,9 +2720,22 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // still ease off its own pose, worked out exactly: `collide/layer.ts`.)
             const base = sharedBase(entry, epoch, pin);
             const collideAt = perf.on ? performance.now() : 0;
+            // (CROWD: where its own path had it at the last step, for its pace below.)
+            const lastBase = own.pose && own.shown ? {x: own.pose.x - own.shown.dx, z: own.pose.z - own.shown.dz} : null;
             const at = (own.pose = modelled ? withCollisions(entry, base, epoch) : base);
+            const wasCollided = own.collided;
             own.collided = modelled;
             own.eased = {dx: at.x - base.x, dz: at.z - base.z};
+            // GLITCH-FIX E: a far model's push is worked out twice a second; drawn, it eases to the new one (it jumped).
+            if (every > 0 && modelled && wasCollided && own.shown && !reducedMotion) {
+                own.shown = easeOffset(own.shown, own.eased, dt);
+                own.pose = offsetPose(base, own.shown);
+            } else if (modelled && wasCollided && own.shown && lastBase && dt > 0 && !reducedMotion && !pushPaceOff()) {
+                // CROWD: close by, a neighbour's push moves it at most at a walk, or at its own path's pace (`push-pace.ts`);
+                // it was the cluster's answer as it came, a standing donkey shoved 1.9 m at 2.2 m/s on still legs.
+                own.shown = pushToward(own.shown, own.eased, dt, pushPace(entry.length), Math.hypot(base.x - lastBase.x, base.z - lastBase.z) / dt);
+                if (own.shown.dx !== own.eased.dx || own.shown.dz !== own.eased.dz) own.pose = offsetPose(base, own.shown);
+            } else own.shown = {...own.eased};
             if (perf.on) collideCallMs += performance.now() - collideAt;
             own.at = epoch;
             own.ground = heightAt(at.x, at.z);
@@ -2582,12 +2753,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // from as far off as it is drawn far, so zooming out set it stuttering. The collisions still run twice a second.
             if (process.env.NODE_ENV !== "production") entry.posePath = "follow";
             const base = sharedBase(entry, epoch, pin);
-            const x = base.x + own.eased.dx;
-            const z = base.z + own.eased.dz;
-            const onGround = !base.aloft && base.y >= -0.01;
-            const y = onGround ? Math.max(heightAt(x, z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
-            own.pose = {...base, x, y, z};
-            own.ground = heightAt(x, z);
+            own.shown = reducedMotion || !own.shown ? {...own.eased} : easeOffset(own.shown, own.eased, dt);
+            own.pose = offsetPose(base, own.shown);
+            own.ground = heightAt(own.pose.x, own.pose.z);
         }
         const target = own.pose.aloft ? 1 : 0;
         entry.air += (target - entry.air) * Math.min(dt * 6, 1);
@@ -2639,16 +2807,24 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         });
     };
 
-    const newEntry = (animal: ArkAnimal, place: Placement, arrivedAt: number | null): Entry => {
+    const newEntry = (animal: ArkAnimal, place: Placement, arrivedAt: number | null, atStep = false): Entry => {
         const phase = phaseOf(animal.id);
         const body = arkBody(animal, library.get(animal.model_slug)?.behaviour?.plan);
         // It starts as it is now: a sleeping hawk on its roost, an awake one in the air (no drop from the sky on load).
         const sched = makeSched(animal, place, body.display);
         if (sched && !reducedMotion && world) {
-            const trip = (sched.trip = tripAt(worldOf(sched.animal), sched.profile, sched.animal, worldMs() / 1000, scheduleHours, animal.activity));
-            sched.pose = {...poseOnTrip(worldOf(sched.animal), trip, worldMs() / 1000), doing: trip.doing};
-            sched.at = worldMs() / 1000;
-            sched.ground = heightAt(sched.pose.x, sched.pose.z);
+            // PERF-WEB DRAG-3: laid out after the mount, outside a recording (`atStep`), it is posed by its first step after
+            // its wiring, unseen till then: a trip worked out here was thrown away by the wiring a frame later, and was much
+            // of a live read's lay-out (`first-pose.ts`). Not one whose trip now would leave behind what the wiring keeps.
+            const home = sched.animal.home;
+            const remembers = () => remembersBeforeWiring({flies: sched.profile.move === "fly" || sched.profile.moves.includes("fly"), homeY: home.y, topY: topOf(worldOf(sched.animal).sampler, home.x, home.z), penMates: island?.has(animal) ? island.mates?.(animal.id)?.length ?? 0 : 0});
+            if (atStep && !remembers()) sched.fresh = true;
+            else {
+                const trip = (sched.trip = tripAt(worldOf(sched.animal), sched.profile, sched.animal, worldMs() / 1000, scheduleHours, animal.activity));
+                sched.pose = {...poseOnTrip(worldOf(sched.animal), trip, worldMs() / 1000), doing: trip.doing};
+                sched.at = worldMs() / 1000;
+                sched.ground = heightAt(sched.pose.x, sched.pose.z);
+            }
         }
         const state = stateOf({animal, visitor: false, act: null, sched});
         const targets = sched?.pose ? {...animationTargets(state), air: sched.pose.aloft ? 1 : 0} : animationTargets(state);
@@ -2704,7 +2880,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const style = sleepStyle(entry.animal.model_slug);
         const asleep = entry.state.asleep && !entry.reactive?.woke;
         const settled = Boolean(own && pose && !pose.moving && own.trip && (own.trip.doing === "sleep" || own.trip.doing === "rest" || own.trip.doing === "to_roost"));
-        const enclosed = (entry.denIn ?? 0) > 0.5 || Boolean(settled && own && goesIntoRoost(own.trip?.to.point, own.profile.roost));
+        const enclosed = (entry.denIn ?? 0) > 0.5 || Boolean(settled && own && goesIntoRoost(own.trip?.to.point, own.profile.roost, entry.animal.model_slug));
         const raised = Boolean(pose && own && pose.y > Math.max(own.ground, 0) + 0.4) || Boolean(entry.place.canopy);
         const inWater = Boolean(entry.depth && (pose ? pose.y < 0.02 && own!.ground < 0 : true)) || Boolean(entry.place.water);
         const sunny = lighting.daylight.night < 0.2 && reactiveWeather.rain < 0.3;
@@ -2731,6 +2907,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** Each animal's state for the hour (and the act it is in): who is asleep, who is in the air. */
     const refreshState = (entry: Entry) => {
         entry.state = stateOf(entry);
+        // Practice: steered, it is awake and on its feet whatever the hour says.
+        if (entry.steered) entry.state = {...entry.state, asleep: false, airborne: false};
         entry.awake = !entry.state.asleep;
         if (reducedMotion) {
             const targets = animationTargets(entry.state);
@@ -3364,6 +3542,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         }
         return out;
     };
+    /**
+     * The low tier's caps on pins (the walked dogs, the kept animals brought out near a zoo enclosure), or the higher
+     * tiers'. PERF-WEB FRAME-1: they go with the layout drawn, so while a new budget's relayout waits for its resting
+     * answers (`relayoutHeld`) they stay the ones it was laid out with: a cap changing with the tier laid the snapshot out
+     * at once, cold. (A recording: the tier's own, as before.)
+     */
+    const lowPins = () => (!options.recording && lastRotation && runtime.rotationDue(liteOn()) && !runtime.rotationStepDue() ? lastRotation.low : liteOn() || tier === "low");
     const stepNearKept = (now: number) => {
         if (now - nearKeptAt < 1) return;
         nearKeptAt = now;
@@ -3371,20 +3556,21 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const view = camera.position.distanceTo(target);
         // p4 (zoolive): out to `NEAR_ZOO_VIEW` for a zoo enclosure in view; the gardens' and farms' nearest within `NEAR_KEPT_VIEW`.
         const close = Boolean(island) && !reducedMotion && !flight && !opening && !replay && view < NEAR_ZOO_VIEW && island!.contains(target.x, target.z);
+        // (PERF-WEB DRAG-2: the look point moves with a pan, so these come mid-drag: laid out once the view is at rest.)
         if (!close) {
             nearKeptFrom = null;
             if (!nearKept.length) return;
             nearKept = [];
-            setSnapshot(current, false);
+            relayout(null, false);
             return;
         }
         if (!nearKeptDue(nearKeptFrom, target.x, target.z) && nearKeptClose === view < NEAR_KEPT_VIEW) return;
         nearKeptFrom = {x: target.x, z: target.z};
         nearKeptClose = view < NEAR_KEPT_VIEW;
-        const ids = keptToBringOut(keptAround(), target.x, target.z, view, liteOn() || tier === "low" ? NEAR_ZOO_MAX_LOW : NEAR_ZOO_MAX);
+        const ids = keptToBringOut(keptAround(), target.x, target.z, view, lowPins() ? NEAR_ZOO_MAX_LOW : NEAR_ZOO_MAX);
         if (sameIds(ids, nearKept)) return;
         nearKept = ids;
-        setSnapshot(current, false);
+        relayout(null, false);
     };
 
     /**
@@ -3412,7 +3598,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const walked = townHumans.dogs;
         if (now - walkPinsAt >= 1) {
             walkPinsAt = now;
-            const cap = liteOn() || tier === "low" ? 6 : 12;
+            const cap = lowPins() ? 6 : 12;
             const target = controls.target;
             let ids = walked.map((d) => d.id);
             const moved = !walkPinsFrom || Math.hypot(target.x - walkPinsFrom.x, target.z - walkPinsFrom.z) >= 8;
@@ -3424,7 +3610,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             if (moved) walkPinsFrom = {x: target.x, z: target.z};
             if (!sameIds(ids, walkPins)) {
                 walkPins = ids;
-                setSnapshot(current, false);
+                relayout(null, false); // (PERF-WEB DRAG-2: once the view is at rest)
             }
         }
         dogLeads.begin();
@@ -3459,9 +3645,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         }
     };
 
-    /** Again from the snapshot as it is: after a pin changed (a herd member selected, a replay's animals). */
+    /**
+     * Again from the snapshot as it is: after a pin changed (a live act's animals, a replay over). PERF-WEB DRAG-2:
+     * once the view is at rest (`relayout`); `refreshLiveNow` at once, where what follows needs the pinned laid out.
+     */
     const refreshLive = () => {
-        if (herds.length || replayPins.size || mealPins.size || selectionPin || cast) setSnapshot(current, false);
+        if (herds.length || replayPins.size || mealPins.size || selectionPin || cast || broods) relayout(null, false);
+    };
+    /** The same at once: a herd member selected (it is flown to next), a replay's animals (held back next). */
+    const refreshLiveNow = () => {
+        if (herds.length || replayPins.size || mealPins.size || selectionPin || cast || broods) setSnapshot(current, false);
     };
 
     // The hamlet (`map/hamlet.ts`): its plots' key, its residents, and who is out now (worked out once a second), on the
@@ -3487,7 +3680,38 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (animalsIn) call(...args);
         else afterAnimals.push(() => call(...args));
     };
+    /**
+     * PERF-WEB DRAG-2 (`runtime/relayout.ts`): every lay-out of the roster again, but the mount's, the town's join and
+     * a selection's or a replay's pins, goes through `relayout`. While the reader is moving the view one waits, what
+     * comes meanwhile merged into it, and it is laid out once the view is at rest, or 20 s after it was first asked for.
+     * At rest, and in a recording, at once as before. A read is laid out with its entrances' full frame rate and the
+     * calls that waited for it (`layRead`), whenever that is.
+     */
+    const relayouts = new ArkRelayouts<ArkSnapshot>((whole, entrances) => {
+        if (!whole) {
+            setSnapshot(current, entrances);
+            return;
+        }
+        // Runtime: the entrances play at the full frame rate.
+        runtime.busyFor(ENTRANCE_SECONDS + 1);
+        setSnapshot(whole, entrances);
+        const calls = afterRead;
+        afterRead = [];
+        for (const call of calls) call();
+    });
+    /** No pointer down, no flight, and the reader's last pointer, wheel or key a second ago or more (`inputAt`). */
+    const viewAtRest = () => arkViewAtRest(pointers, Boolean(flight), performance.now() - inputAt);
+    /** The roster laid out again (`whole`: a new read; null: the snapshot as it is): now if the view is at rest, else once it is. */
+    const relayout = (whole: ArkSnapshot | null, entrances: boolean) => {
+        const atOnce = Boolean(options.recording) || !animalsIn;
+        relayouts.ask(whole, entrances, performance.now(), !atOnce && viewAtRest(), atOnce);
+    };
+    // (Every lay-out, whichever way it came, through `laying`: one waiting for the roster as it is is met by it.)
     const setSnapshot = (whole: ArkSnapshot, entrances: boolean) => {
+        teleports?.mark("snapshot");
+        return relayouts.laying(() => layOut(whole, entrances));
+    };
+    const layOut = (whole: ArkSnapshot, entrances: boolean) => {
         // The engine's own sexes first (`animal.sex`, while the server's switch is on): every mother, father and look below follows them.
         setRecordedSexes(whole.animals);
         // Powers you can see (decision 420): its layer loads the first time a read has an animal above ordinary.
@@ -3502,7 +3726,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                         base: rigBasesFrom(options.modelBase, options.rigBase).find((base) => rigSetVersion(base) === 3) ?? null,
                         loaded: (slug) => {
                             const rig = rigs.get(slug);
-                            return rig ? {set: rig.set, version: rig.version, bones: rig.bones, has: (name: string) => Boolean(rig.clips[name])} : null;
+                            return rig ? {set: rig.set, version: rig.version, bones: rig.bones, has: (name: string) => Boolean(rig.clips[name]), power: ownPowerAct(rig.code, rig.clips)} : null;
                         },
                         request: (slug) => rigs.request(slug, true),
                         flight: (slug) => Boolean(rigs.get(slug)?.flight),
@@ -3518,7 +3742,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const people = splitHumans(whole);
         const base = people.rest;
         // V2 replay: the roster with the cast's stand-ins (and, as of a time, without who came later); else the read itself.
-        const snapshot = cast ? cast.roster(base) : base;
+        const castRoster = cast ? cast.roster(base) : base;
+        // BROODS: and a brood's young as stand-ins (ordinary roster animals: they take their turn in the live budget).
+        const snapshot = broods ? broods.layer.roster(castRoster) : castRoster;
         humansAboard = people.humans;
         townHumans.setRoster(people.humans);
         // The entrance's clock is the frame's (seconds since the scene started).
@@ -3553,7 +3779,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const standIns = snapshot === base ? [] : snapshot.animals.filter((animal) => !placedAll.has(animal.id));
         if (standIns.length) {
             places = new Map(placedAll);
-            placeAll(standIns, true).forEach((place, id) => places.set(id, place));
+            // (BROODS: a brood's stand-ins live at their parent's own place, already worked out: no placement of their own.)
+            const own = broods ? standIns.filter((animal) => !broodHome(animal.id, places)) : standIns;
+            if (own.length) placeAll(own, true).forEach((place, id) => places.set(id, place));
         }
         // Part B: the chunks the animals live in hold content (the haze is on only while such a chunk lies beyond).
         places.forEach((place) => streamer.markContent(place.x, place.z));
@@ -3563,6 +3791,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // 3.3 fix: the kept town animals nearest the look point are out to move (`near-kept.ts`).
         for (const id of nearKept) if (aboard.has(id)) pins.add(id);
         for (const id of walkPins) if (aboard.has(id)) pins.add(id); // p5 (humans, dogs): the dogs out on a walk
+        if (puppet && aboard.has(puppet.id)) pins.add(puppet.id); // Practice: the steered animal stays drawn through a refresh
         // (Development: `window.__arkHerdOff = true` before mounting draws everyone one by one, to measure against.)
         const herdOff = (globalThis as {__arkHerdOff?: boolean}).__arkHerdOff === true;
         liveliness.setSnapshot(snapshot.animals, snapshot.ark_day);
@@ -3577,13 +3806,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // vivaria and houses are always out: an empty tank in a lit window reads as a bug, not as rest. They cost no
         // schedule. On the low tier and the lighter view they take their turn in the budget like everyone.)
         const livePins = isl && !liteOn() && tier !== "low" ? new Set([...Array.from(pins), ...snapshot.animals.filter((animal) => isl.has(animal) && isl.held(animal.id)).map((animal) => animal.id)]) : pins;
+        // (PERF-WEB FRAME-1: laid out at the budget now, whoever asked: a new budget's relayout waits no longer.)
+        relayoutWait.clear();
+        relayoutNow = false;
         const outside = runtime.outside(candidates, representatives.live, livePins, liteOn(), restingFor(snapshot, places));
         // ARK-JUNGLE: a carried young rests with its mother: never drawn alone while she is out of sight.
         const bornById = new Map(snapshot.animals.filter((animal) => animal.origin === "born").map((animal) => [animal.id, animal]));
         if (bornById.size) keepCarriedWithMothers(outside, (id) => (bornById.has(id) ? liveliness.carriedBy(bornById.get(id)!) : null));
         // (For the resting warm-up: what the next step's rotation will be asked about, `runtime.restingAsks`.)
         // (Kept by the read, not the roster: the warm-up asks only what the rotation will, with a cast too.)
-        lastRotation = {snapshot: base, candidates, live: representatives.live, pins: livePins, lite: liteOn()};
+        lastRotation = {snapshot: base, candidates, live: representatives.live, pins: livePins, lite: liteOn(), low: liteOn() || tier === "low"};
         // (Lane TB, decision 255: the town's kept animals the budget rests, as figures where they live.)
         buildRestingGroups(isl ? snapshot.animals.filter((animal) => isl.has(animal) && (animal.area === "house" || animal.area === "farm" || animal.area === "zoo") && representatives.live.has(animal.id) && !outside.has(animal.id)) : [], places);
         const next: Entry[] = [];
@@ -3597,7 +3829,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const body = before ? arkBody(animal, library.get(animal.model_slug)?.behaviour?.plan) : null;
             const entry: Entry = before && body
                 ? ownSize(Object.assign(before, {animal, place, thrive: arkThriveOf(animal), length: body.display * sexScale(animal), full: body.display * sexScale(animal), trueLength: body.metres, micro: place.micro ? microSpecies(animal.model_slug) : null, layer: speciesLayer(animal.model_slug), depth: place.micro ? null : speciesDepth(animal.model_slug, animal.zone), floor: body.floor, stats: arkStats(animal), pace: loopPace(animal)}))
-                : newEntry(animal, place, entrances ? now : null);
+                : newEntry(animal, place, entrances && !broods?.layer.isRecruit(animal.id) ? now : null, posedAtStep(Boolean(options.recording), animalsIn)); // (BROODS: a recruit takes over from its stand-in: no entrance.)
+            if (puppet?.id === animal.id) entry.steered = true;
             next.push(entry);
             nextById.set(animal.id, entry);
             // (Payload lane: on a touch device an icon is fetched when its kind is first drawn as an icon,
@@ -3637,16 +3870,22 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 return {x: at.x + Math.cos(k * 2.1) * 0.5, z: at.z + Math.sin(k * 2.1) * 0.5};
             });
         });
-        const mouths = next.filter((entry) => entry.layer.burrow && !entry.place.burrow && !entry.place.micro && !entry.place.canopy && !entry.place.water).map((entry) => {
-            const side = entry.length * 0.55 + 0.25;
-            return {x: entry.place.x + Math.cos(entry.place.yaw) * side, z: entry.place.z - Math.sin(entry.place.yaw) * side, size: Math.min(Math.max(entry.length * 0.35, 0.18), 0.6)};
-        });
-        layersScene.setBurrows(burrows, molehills, mouths);
+        // (BURROWS: the diggers' own holes, beside where each stands or where its tunnel comes up, are the props lane's to
+        // draw, as real holes sized to their kind: `props/burrows.ts`, through `homeBurrows`.)
+        homeBurrows = [
+            ...next.flatMap((entry) => (entry.place.burrow ? [{id: entry.animal.id, slug: entry.animal.model_slug, x: entry.place.burrow.x, z: entry.place.burrow.z, length: entry.trueLength}] : [])),
+            ...next.filter((entry) => entry.layer.burrow && !entry.place.burrow && !entry.place.micro && !entry.place.canopy && !entry.place.water).map((entry) => {
+                const side = entry.length * 0.55 + 0.25;
+                return {id: entry.animal.id, slug: entry.animal.model_slug, x: entry.place.x + Math.cos(entry.place.yaw) * side, z: entry.place.z - Math.sin(entry.place.yaw) * side, length: entry.trueLength};
+            })
+        ];
+        layersScene.setBurrows(burrows, molehills);
         // Runtime: the scenery modules (the props' homes and nests) depend on the snapshot only: not rebuilt when the same
         // one is laid out again (a tier change, the resting rotation), which cost seconds at the captures scale.
-        if (modulesFor !== snapshot && modules.length) {
-            modulesFor = snapshot;
-            for (const sceneModule of modules) sceneModule.setSnapshot(snapshot);
+        // (BROODS: the scenery reads the roster without the broods' stand-ins, so it is not rebuilt as a brood's count changes.)
+        if (modulesFor !== castRoster && modules.length) {
+            modulesFor = castRoster;
+            for (const sceneModule of modules) sceneModule.setSnapshot(castRoster);
         }
         // A school or a flock keeps to its first one.
         for (const entry of next) entry.leader = entry.place.leader && entry.place.leader !== entry.animal.id ? nextById.get(entry.place.leader) ?? null : null;
@@ -4513,11 +4752,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const trip = own?.trip;
         const at = own?.pose;
         let want = 0;
-        if (own && trip && at && scheduled(entry) && !entry.reactive?.woke && goesIntoRoost(trip.to.point, own.profile.roost)) {
+        if (own && trip && at && scheduled(entry) && !entry.reactive?.woke && goesIntoRoost(trip.to.point, own.profile.roost, entry.animal.model_slug)) {
             const settled = trip.doing === "sleep" || trip.doing === "rest" || trip.doing === "to_roost";
             if (settled && !at.moving && Math.hypot(at.x - trip.to.x, at.z - trip.to.z) < Math.max(entry.length * 2, 1.5)) want = 1;
         }
         if (want && (selectedId === entry.animal.id || followId === entry.animal.id)) want = 0.55;
+        // (A recording's pinned animal (`pinShared`, development only) plays its pin and never goes in.)
+        if (sharedPins.size && sharedPins.has(entry.animal.id)) want = 0;
         const now = entry.denIn ?? 0;
         if (!want && !now) return;
         entry.denIn = reducedMotion || snapNow ? want : now + Math.max(Math.min(want - now, dt / 1.6), -dt / 1.2);
@@ -4527,6 +4768,95 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const sleepsTouching = (a: Entry, b: Entry) =>
         (a.sleepNow?.t ?? 0) > 0.5 && (b.sleepNow?.t ?? 0) > 0.5 && a.animal.model_slug === b.animal.model_slug && (sleepStyle(a.animal.model_slug).social !== "apart" || Boolean(a.sched?.animal.young || b.sched?.animal.young));
 
+    /**
+     * CONTACT (2026-12-01, `contact-guard.ts`): after every layer that moves a pose past the collisions (an act, the
+     * reactive flinch, the Powers' shift, keepApart, a recipe scene, a bird's own moves), a grounded animal's drawn pose is
+     * walked from where it was drawn last frame and never into anything solid (the safari's eland and wildebeest walked
+     * by an act wholly into its rock pile). Water, a surface it is held on, the air, a rider, a steered one (practice has
+     * its own), a token: not guarded.
+     */
+    const contactGuardOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkGuardOff?: boolean}).__arkGuardOff);
+    let guardClipped = 0;
+    /** CONTACT M4: off for an A/B (development only). */
+    const handOverGlideOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkGlideOff?: boolean}).__arkGlideOff);
+    /** The animals the glide is easing this frame (development's census reads it). */
+    let glideEased = 0;
+    /**
+     * CONTACT M4, the hand-over glide: whatever handed an animal from one pose to the next (a re-layout, a first step
+     * after waiting, a level swap, an act beginning or ending, a perch let go), the frame it would be drawn somewhere its
+     * kind could not have got to since the last, it is drawn where it was and eased there within its pace (never longer
+     * than 1.2 s; a gap past 30 m is a jump on purpose and taken at once). Before the guard: what the glide moves, the
+     * guard keeps out of anything solid. On the ground it follows the ground; in the water its height is the water's
+     * (fitted again where it is drawn); up on a surface or in the air it eases in height too. Off the screen, steered,
+     * held or riding: afresh, nothing to ease from.
+     */
+    const handOverGlide = (list: Array<{entry: Entry; visible: boolean; skip: boolean; pose: Pose}>, now: number) => {
+        const off = handOverGlideOff();
+        glideEased = 0;
+        for (const c of list) {
+            const e = c.entry;
+            const p = c.pose;
+            if (off) {
+                e.glide = null;
+                continue;
+            }
+            const reset = !c.visible || c.skip || Boolean(e.steered || e.held || e.riding || e.ride?.on);
+            const out = glideStep(e.glide ?? null, {x: p.x, y: p.base, z: p.z}, now, fastestOf(e.animal.model_slug), reset);
+            e.glide = out.glide;
+            const wet = p.afloat || Boolean(p.water || p.edge || p.underwater);
+            const ground = !wet && !p.surface && e.air <= 0.001;
+            // (On the ground or in the water its height is where it is drawn's, not eased.)
+            if (ground || wet) out.glide.oy = 0;
+            const dx = out.x - p.x;
+            const dz = out.z - p.z;
+            const dy = ground || wet ? 0 : out.y - p.base;
+            if (!dx && !dz && !dy) continue;
+            glideEased++;
+            if (ground) {
+                const lift = p.base - Math.max(heightAt(p.x, p.z), 0);
+                p.base = Math.max(heightAt(out.x, out.z), 0) + lift;
+            } else p.base += dy;
+            p.x = out.x;
+            p.z = out.z;
+            if (p.surface) p.surface = {...p.surface, x: p.surface.x + dx, y: p.surface.y + dy, z: p.surface.z + dz};
+        }
+    };
+    /** The guard's time a frame (ms, a running mean; development's census reads it). */
+    let guardMs = 0;
+    /** The guard's own frame count (the renderer's counts every render call, more than one a frame at times). */
+    let guardFrame = 0;
+    const contactGuard = (list: Array<{entry: Entry; distance: number; visible: boolean; skip: boolean; pose: Pose}>, dt: number) => {
+        const set = collisionsOn && world && !contactGuardOff() ? sceneColliders(world, townWorld) : null;
+        if (!set) return;
+        const solid = guardColliders(set);
+        const frame = ++guardFrame;
+        const epoch = worldMs() / 1000;
+        guardClipped = 0;
+        for (const c of list) {
+            const entry = c.entry;
+            const p = c.pose;
+            // (Up on something, a wall's top, a log, a rock: what it stands on is its own, not something it walks into.)
+            const grounded = !c.skip && p.base <= Math.max(heightAt(p.x, p.z), 0) + 0.25 && !p.afloat && !p.water && !p.surface && !p.edge && !p.underwater && entry.air <= 0.001 && !entry.riding && !entry.ride?.on && !entry.steered && !entry.held && entry.level !== "token" && !(entry.act && entry.act.hidden) && !(entry.place.host && !entry.visitor);
+            if (!grounded) {
+                entry.guard = null;
+                continue;
+            }
+            const body = collisions.body(entry);
+            const rp: ResolvePose = {x: p.x, y: p.base, z: p.z, yaw: p.yaw, aloft: false, still: false, attached: entry.sched?.trip ? attachedOn(entry.sched.trip, epoch) : null, fixed: false};
+            const keep = island?.keep && townIds.has(entry.animal.id) && !entry.visitor ? island.keep(entry.animal.id) : null;
+            const out = guardStep(solid, body, rp, entry.guard ?? null, frame, dt, fastestOf(entry.animal.model_slug), keep);
+            entry.guard = out.state;
+            if (!out.clipped) continue;
+            guardClipped++;
+            // (On the ground at the ground's height where it is drawn now, as `offsetPose`.)
+            const lift = Math.max(p.base - Math.max(heightAt(p.x, p.z), 0), 0);
+            p.x = out.x;
+            p.z = out.z;
+            p.base = Math.max(heightAt(out.x, out.z), 0) + lift;
+        }
+    };
+    /** CROWD: a roaming act given an act's room as before (development A/B: `window.__arkRoamFixOff = true`). */
+    const apartRoamOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkRoamFixOff?: boolean}).__arkRoamFixOff);
     const keepApart = (list: Array<{entry: Entry; distance: number; visible: boolean; pose: Pose}>, dt: number) => {
         // ARK-CONTACT (decision 447, "the giraffes in their enclosure glitch positions as I zoom in and out"): who is eased
         // apart is chosen by the distance from the point the view looks at, not from the camera: zooming moves the camera
@@ -4538,7 +4868,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // (In view or not: one just off the screen's edge still holds its neighbour where it was pushed.)
         const near = list.filter((c) => c.entry.sched && scheduled(c.entry) && focus(c) < 45 && !c.entry.sched.pose?.aloft && !c.entry.riding).sort((a, b) => focus(a) - focus(b)).slice(0, 80);
         // Animals in an act (a birth, a mating, a contest, a meal) stand where the act has them: the others give them room.
-        const acting = list.filter((c) => focus(c) < 45 && c.entry.act && !c.entry.act.hidden && !c.entry.act.role);
+        // (CROWD: not a roaming one, a mate seeker on its loop: a neighbour like any other, below; its act's room pushed a bow
+        // wave through its pen, the goat, the duck and the peafowl shoved a metre aside at a walk as it went by.)
+        const acting = list.filter((c) => focus(c) < 45 && c.entry.act && !c.entry.act.hidden && !c.entry.act.role && !(c.entry.act.roam && !apartRoamOff()));
         // ARK-CONTACT round 4 (the owner's giraffes "jumping", most under load): the push apart was put on in full each
         // frame. One giraffe running past another standing slid the standing one sideways at the runner's 5 m/s, its
         // schedule still, and a long frame made that slide one step of half a metre. Now each frame's push is what it
@@ -4580,8 +4912,19 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     want(a.entry, (-dx / d) * push, (-dz / d) * push);
                     want(b.entry, (dx / d) * push, (dz / d) * push);
                 }
-                // A predator (a meat or fish eater bigger than it) moving within 6 m: it looks.
                 const pb = b.entry.sched!.profile;
+                // The owner's crane standing against a resting lion ("why is the crane not avoiding it?"): prey keeps a
+                // wary distance from a predator bigger than it, resting or not (about its own two lengths and the
+                // predator's one and a half). Only the prey gives way; the predator stays where its life has it.
+                if (pa.diet !== "meat" && (pb.diet === "meat" || pb.diet === "fish") && (pb.size ?? 0) > (pa.size ?? 0) * 1.5 && a.entry.animal.model_slug !== b.entry.animal.model_slug && !a.entry.act && !b.entry.act) {
+                    const wary = a.entry.length * 2 + b.entry.length * 1.5;
+                    if (d < wary) {
+                        const ux = d > 1e-4 ? -dx / d : -Math.sin(a.pose.yaw);
+                        const uz = d > 1e-4 ? -dz / d : -Math.cos(a.pose.yaw);
+                        want(a.entry, ux * (wary - d), uz * (wary - d));
+                    }
+                }
+                // A predator (a meat or fish eater bigger than it) moving within 6 m: it looks.
                 const hunter = (pb.diet === "meat" || pb.diet === "fish") && (pb.size ?? 0) > (pa.size ?? 0) && b.entry.sched!.pose?.moving;
                 // (The reactive layer, when on, does this with the head and its whole reaction instead.)
                 if (hunter && !a.entry.reactive && pa.diet !== "meat" && d < 6 && !a.entry.sched!.pose?.moving && a.entry.awake) look = Math.atan2(dx, dz) - a.pose.yaw;
@@ -4691,6 +5034,36 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 drawn: (within = 2) => allEntries().filter((e) => { const d = drawnOf(e); return d !== null && seat.frames - d.frame <= within; }).map((e) => { const d = drawnOf(e)!; return {id: e.animal.id, slug: e.animal.model_slug, island: e.animal.island ?? null, kind: d.kind, level: d.level, length: e.length, plan: library.get(e.animal.model_slug)?.behaviour?.plan ?? null, x: d.m[12], y: d.m[13], z: d.m[14]}; }),
                 measure: (id: string) => { const e = entryById.get(id); const d = e ? drawnOf(e) : null; return d ? {...probe.measure(d), seat: e!.seat ? {x: e!.seat.x, y: e!.seat.y, z: e!.seat.z, gap: e!.seat.gap, on: e!.seat.on, inside: e!.seat.inside, pushes: e!.seat.pushes, fell: e!.seat.fell, solved: e!.seat.solved} : null, own: ownOf(e!)} : null; }
             };
+            // CONTACT census (`contact-census.ts`, `scripts/ark-contact-census.mjs`): every drawn animal against the colliders,
+            // what it rests on, its neighbours; the colliders against what is drawn.
+            void import("@/ark-scene/contact-census").then(({ContactCensus, scanSolids}) => {
+                const areaOf = (a: ArkAnimal): CensusAreaT => (a.island === "town" ? (a.area === "zoo" ? "zoo" : a.area === "farm" ? "farm" : "town") : "wild");
+                const census = new ContactCensus({
+                    bodies: () => allEntries().flatMap((e) => {
+                        const d = drawnOf(e);
+                        const own = (e as Entry & {drawn?: {y: number; yaw?: number; ground?: number}}).drawn;
+                        if (!d || !own) return [];
+                        const shape = bodyShape(e.animal.model_slug, d.length);
+                        return [{id: e.animal.id, slug: e.animal.model_slug, area: areaOf(e.animal), x: d.m[12], y: own.y, z: d.m[14], yaw: own.yaw ?? Math.atan2(d.m[8], d.m[10]), radius: shape.radius, half: shape.half, height: shape.height, length: d.length, level: d.level, kind: d.kind, frame: d.frame, ground: own.ground ?? 0}];
+                    }),
+                    colliders: () => (world ? sceneColliders(world, townWorld) : null),
+                    state: (id) => { const e = entryById.get(id); if (!e) return null; const own = (e as Entry & {drawn?: {y?: number; ground?: number; level?: string}}).drawn; const r = (v: number | undefined | null) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : null); return {...ownOf(e), level: own?.level ?? null, y: r(own?.y), ground: r(own?.ground), gait: Boolean(e.seatGait), seat: e.seat ? {x: r(e.seat.x), y: r(e.seat.y), z: r(e.seat.z), gap: r(e.seat.gap), on: e.seat.on, fell: e.seat.fell} : null}; },
+                    seat: (id) => { const e = entryById.get(id); const d = e ? drawnOf(e) : null; return d ? probe.measure(d) : null; },
+                    seatBegin: () => { probe.begin(); },
+                    seatEnd: () => probe.end(),
+                    frame: () => seat.frames
+                });
+                censusTick = (now: number) => census.tick(now);
+                Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {
+                    census: census,
+                    /** CONTACT: how many animals the contact guard held off something solid last frame. */
+                    guardClipped: () => guardClipped, guardMs: () => guardMs, glideEased: () => glideEased,
+                    censusScan: (cx: number, cz: number, half = 30, step = 0.5) => {
+                        const set = world ? sceneColliders(world, townWorld) : null;
+                        return set ? scanSolids(scene, set, (x, z) => standGround(x, z), cx, cz, half, step) : null;
+                    }
+                });
+            });
         });
     }
     // ARK-CONTACT (the owner's beetle over a daisy; the leaves left over: shrubs, reeds, trees): the highest drawn plant
@@ -4852,7 +5225,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // p2 (ocean): not one out on its open-ocean loop (its way is the loop's: a body turn would swim it backwards).
             // (ARK-CONTACT: past the reach only while it still holds a step of the layer's, to ease back from it: zooming
             // out past the reach snapped it back to its schedule's place, a jump the owner saw on the giraffes.)
-            if (!e.sched || e.micro || e.visitor || e.place.burrow || e.ocean || (c.distance > reach && !reactive.holding(e.animal.id))) continue;
+            if (!e.sched || e.steered || e.micro || e.visitor || e.place.burrow || e.ocean || (c.distance > reach && !reactive.holding(e.animal.id))) continue;
             const intel = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
             const sp = e.sched.pose;
             const young = youngFor(e);
@@ -5129,6 +5502,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const drawnRig = host.drawnRig;
         const clock = reducedMotion ? 0 : worldMs() / 1000;
         let p: {x: number; y: number; z: number; nx: number; ny: number; nz: number};
+        // (Lane CLIMB: steered, at the spot it is steered to, its own heading.)
+        const steer = memo.steer ?? null;
+        const spotNow = steer ?? spotOf(entry.animal.id, spec.on, clock);
         if (drawnRig) {
             // On a rig: a vertex of its own mesh near the spot (chosen again as the spot creeps), posed by its bones.
             const {rig, mesh, index} = drawnRig;
@@ -5138,9 +5514,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const position = geometry.getAttribute("position");
             const normal = geometry.getAttribute("normal");
             let chosen = rideVertex.get(entry.animal.id);
-            if (!chosen || chosen.at > clock || clock - chosen.at > 2) {
-                const target = profileSpot(profile, spotOf(entry.animal.id, spec.on, clock));
-                const vertex = nearestVertex(position.count, (i, o) => { o[0] = position.getX(i); o[1] = position.getY(i); o[2] = position.getZ(i); }, normal ? (i, o) => { o[0] = normal.getX(i); o[1] = normal.getY(i); o[2] = normal.getZ(i); } : null, target);
+            // (Steered: the vertex nearest where it is now, every frame; it is slid along the coat from it to the spot, below.)
+            const target = steer ? profileSpot(profile, steer) : null;
+            if (!chosen || chosen.at > clock || clock - chosen.at > 2 || steer) {
+                const want = target ?? profileSpot(profile, spotNow);
+                const vertex = nearestVertex(position.count, (i, o) => { o[0] = position.getX(i); o[1] = position.getY(i); o[2] = position.getZ(i); }, normal ? (i, o) => { o[0] = normal.getX(i); o[1] = normal.getY(i); o[2] = normal.getZ(i); } : null, want);
                 if (vertex < 0) return;
                 rideVertex.set(entry.animal.id, (chosen = {vertex, at: clock}));
             }
@@ -5162,16 +5540,27 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 a.getW(index),
                 rideSkin
             );
+            if (target) {
+                // (Steered: from the posed vertex, slid along the coat (square to its normal) to the spot: smooth as it walks,
+                // not a vertex's jump at a time, and on the coat as posed.)
+                const nl = Math.hypot(p.nx, p.ny, p.nz) || 1;
+                const dx = target.x - position.getX(i);
+                const dy = target.y - position.getY(i);
+                const dz = target.z - position.getZ(i);
+                const along = (dx * p.nx + dy * p.ny + dz * p.nz) / (nl * nl);
+                p = {...p, x: p.x + dx - p.nx * along, y: p.y + dy - p.ny * along, z: p.z + dz - p.nz * along};
+            }
         } else {
             const model = library.get(host.animal.model_slug);
             const profile = rideProfile(host.animal.model_slug, model);
             if (!profile) return;
-            p = profileSpot(profile, spotOf(entry.animal.id, spec.on, clock));
+            p = profileSpot(profile, spotNow);
         }
         const m = host.drawnMatrix;
         rideLocal.set(p.x, p.y, p.z).applyMatrix4(m);
         rideNormal.set(p.nx, p.ny, p.nz).transformDirection(m);
-        rideAlong.set(0, 0, 1).transformDirection(m);
+        if (steer) rideAlong.set(steer.hx, steer.hy, steer.hz);
+        else rideAlong.set(0, 0, 1).transformDirection(m);
         rideAlong.addScaledVector(rideNormal, -rideAlong.dot(rideNormal)).normalize();
         if (spec.on === "belly") {
             // (A remora hangs under: its back, the disc on its head, to the host's belly.)
@@ -5183,6 +5572,37 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         where.base = rideLocal.y;
         where.yaw = Math.atan2(rideAlong.x, rideAlong.z);
         where.surface = {x: rideLocal.x, y: rideLocal.y, z: rideLocal.z, nx: rideNormal.x, ny: rideNormal.y, nz: rideNormal.z, tx: rideAlong.x, ty: rideAlong.y, tz: rideAlong.z};
+        memo.drawnAt = {...where.surface};
+    };
+
+    /** A rider's memo (`ridePose`), made the first time. */
+    const rideMemoOf = (entry: Entry): RideMemo => (entry.ride ??= {host: null, checked: -Infinity, pace: 0, last: null, off: null, board: null, on: false, surface: {x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, tx: 0, ty: 0, tz: 1}, hop: {x: 0, y: 0, z: 0, hx: 0, hz: 1, air: -1, n: 0}});
+
+    /**
+     * Lane CLIMB: a rider steered on its host (practice: a flea on its cat): on the host as the host is posed this frame, at
+     * the spot it is steered to, its heading its own; drawn on the host's coat as every rider is (`rideLate`). Null: its
+     * host is not aboard.
+     */
+    const steeredRide = (entry: Entry, ride: {host: string; s: number; phi: number}, surface: {tx: number; ty: number; tz: number} | null, time: number): Pose | null => {
+        const host = findEntry(ride.host);
+        if (!host || !riderOf(entry.animal.model_slug)) return null;
+        const memo = rideMemoOf(entry);
+        const {frame, at} = hostFrameOf(host, time);
+        const onHost = hostSurface(frame, ride, memo.surface);
+        if (surface) {
+            onHost.tx = surface.tx;
+            onHost.ty = surface.ty;
+            onHost.tz = surface.tz;
+        }
+        riddenNow.add(host.animal.id);
+        entry.riding = true;
+        entry.ridingOn = {id: host.animal.id, x: at.x, z: at.z, base: at.base};
+        memo.host = host.animal.id;
+        memo.on = true;
+        memo.off = null;
+        memo.board = null;
+        memo.steer = {s: ride.s, phi: ride.phi, hx: onHost.tx, hy: onHost.ty, hz: onHost.tz};
+        return surfacePose(onHost);
     };
 
     /**
@@ -5201,7 +5621,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const place = entry.place;
         const epoch = worldMs() / 1000;
         const still = reducedMotion;
-        const memo = (entry.ride ??= {host: null, checked: -Infinity, pace: 0, last: null, off: null, board: null, on: false, surface: {x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, tx: 0, ty: 0, tz: 1}, hop: {x: 0, y: 0, z: 0, hx: 0, hz: 1, air: -1, n: 0}});
+        const memo = rideMemoOf(entry);
         const watched = selectedId === id || followId === id;
         const L = Math.max(entry.trueLength, 0.0005);
         // Its host now, if any.
@@ -5819,7 +6239,50 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * of the water and up when she goes in, over `RIDE_BLEND_MS`, from where it was drawn to where it is drawn now: a
      * cygnet steps off the swan's back at the bank and follows her up it, never jumping.
      */
+    /** Its pose, and where steering left it eased into its life's (`Entry.left`). */
     const pose = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
+        const own = poseOwn(entry, model, modelHeight, time);
+        const left = entry.left;
+        if (!left || entry.steered) return own;
+        const HOLD_S = 6;
+        const age = time - left.t;
+        if (age < 0 || age > 600) {
+            entry.left = null;
+            return own;
+        }
+        const dx = own.x - left.x;
+        const dz = own.z - left.z;
+        const dist = Math.hypot(dx, dz);
+        const k = age < HOLD_S ? 0 : Math.min(1, ((age - HOLD_S) * left.walk) / Math.max(dist, 0.01));
+        if (k >= 1) {
+            entry.left = null;
+            return own;
+        }
+        const e = k * k * (3 - 2 * k);
+        const x = left.x + dx * e;
+        const z = left.z + dz * e;
+        const walking = k > 0 && dist > 0.05;
+        const yaw = walking ? Math.atan2(dx, dz) : left.yaw;
+        const base = left.wet ? left.base + (own.base - left.base) * e : heightAt(x, z);
+        return {...own, x, z, base, yaw, pitch: 0, roll: 0, afloat: left.wet, underwater: undefined, surface: undefined};
+    };
+    const poseOwn = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
+        if (entry.steered && puppet?.id === entry.animal.id) {
+            const at = puppet.at();
+            // (In the water: afloat and swimming, at the surface or under it, never a walk on the bed; wading: on the bed.)
+            const wet = at?.water === "surface" || at?.water === "under";
+            // (Lane CLIMB: a rider steered on its host, drawn on the host as it is drawn; off it, never moved as a rider.)
+            const onHost = at?.ride ? steeredRide(entry, at.ride, at.surface ?? null, time) : null;
+            if (onHost) return onHost;
+            if (entry.ride) {
+                entry.ride.on = false;
+                entry.ride.steer = null;
+            }
+            entry.riding = false;
+            // (Lane CLIMB: on a wall's face or a roof, drawn on it, its body turned onto it.)
+            if (at?.surface) return {x: at.surface.x, z: at.surface.z, base: at.surface.y, yaw: Math.atan2(at.surface.tx, at.surface.tz), pitch: 0, roll: 0, afloat: true, surface: {...at.surface}};
+            if (at) return {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, pitch: at.pitch ?? 0, roll: 0, afloat: wet, underwater: wet || undefined, wading: at.water === "wade" || undefined};
+        }
         const out = poseCore(entry, model, modelHeight, time);
         if (reducedMotion || entry.animal.origin !== "born") return out;
         entry.rideWaterOnly ??= Boolean(waysOf(entry.animal.model_slug)?.rideWater);
@@ -5989,9 +6452,20 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const target = entry.rigOn && !entry.visitor && (grounded || flies) && !sleepsOff ? 1 : 0;
         entry.rigTarget = target;
         const peeking = (entry.peek ?? -1) >= 0;
-        if (!peeking) state.weight = Math.min(Math.max(state.weight + Math.min(Math.max(target - state.weight, -dt / RIG_BLEND_SECONDS), dt / RIG_BLEND_SECONDS), 0), 1);
+        const blend = entry.rigFading ? RIG_FADE_SECONDS : RIG_BLEND_SECONDS;
+        if (!peeking) state.weight = Math.min(Math.max(state.weight + Math.min(Math.max(target - state.weight, -dt / blend), dt / RIG_BLEND_SECONDS), 0), 1);
         rigHere.set(where.x, where.base, where.z);
         const turnYaw = state.yaw; // gfx (PLACE): the heading it was drawn at last frame
+        // GLITCH-FIX D: its own path's step this frame: the drawn pose less the collisions' and keepApart's pushes (the
+        // reactive layer's moves stay: a flee or a look closer is its own walking).
+        const pathX = where.x - (entry.sched?.shown?.dx ?? 0) - (entry.apart?.x ?? 0);
+        const pathZ = where.z - (entry.sched?.shown?.dz ?? 0) - (entry.apart?.z ?? 0);
+        const pathDx = state.last && entry.gaitPath ? pathX - entry.gaitPath.x : 0;
+        const pathDz = state.last && entry.gaitPath ? pathZ - entry.gaitPath.z : 0;
+        if (entry.gaitPath) {
+            entry.gaitPath.x = pathX;
+            entry.gaitPath.z = pathZ;
+        } else entry.gaitPath = {x: pathX, z: pathZ};
         // Its path's climb and turn (for the flight clips), eased so a frame's jitter never flips flap and glide.
         if (state.last && dt > 0) {
             const dx = where.x - state.last.x;
@@ -6004,7 +6478,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const ease = Math.min(dt * 4, 1);
             // The drawn yaw: the shared heading plus the reactive layer's body turn (`stepReactive` adds it to the pose
             // before this runs), so an animal turned round to flee runs forwards, not in reverse.
-            if (flat < 3) state.reverse = stepReverses(state.reverse, dx, dz, where.yaw);
+            // GLITCH-FIX D: forwards or backwards by its own path, not by a neighbour's push (a push back walked it backwards).
+            if (flat < 3) state.reverse = stepReverses(state.reverse, pathDx, pathDz, where.yaw);
             if (flat < 3) {
                 state.climb += (climbNow - state.climb) * ease;
                 state.sink = (state.sink ?? 0) + ((state.last.y - where.base) / dt - (state.sink ?? 0)) * ease;
@@ -6013,7 +6488,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         }
         state.yaw = where.yaw;
         const groundSpeed = state.last && dt > 0 ? Math.hypot(where.x - state.last.x, where.z - state.last.z) / dt : 0;
-        let moved = state.last ? rigHere.distanceTo(state.last) / Math.max(modelScale, 1e-6) : 0;
+        // GLITCH-FIX D: its stride by its own path too: a push is a slide, not steps (a jostled grazer paced on the spot).
+        let moved = state.last ? Math.hypot(pathDx, pathDz, rigHere.y - state.last.y) / Math.max(modelScale, 1e-6) : 0;
         // A jump (a new spot, an act's cut): no stride for it.
         if (moved > 3) moved = 0;
         // gfx (PLACE): a turn on the spot on the ground steps its feet round (`turnSteps`), never a pivot with its feet still.
@@ -6058,7 +6534,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const name = climbClipName(up, Boolean(posed?.down) || (!posed?.backing && (state.sink ?? 0) > entry.length * 0.1), (n) => Boolean(clip(n)));
             return name ? clip(name) : null;
         };
-        const own = entry.sched && scheduled(entry) ? entry.sched : null;
+        const own = entry.sched && scheduled(entry) && !entry.steered ? entry.sched : null;
         // (ARK-CANOPY: how far through a leap on its canopy route it is, or null: `canopy-scene.ts`.)
         const canopyLeap = (where.surface as {leap?: number | null} | undefined)?.leap ?? null;
         // A behaviour recipe's act (`behaviour-recipes.ts`): on its schedule pose, or a house starling's own.
@@ -6070,11 +6546,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // (Lane L2: a small flyer off its microhabitat's surface, a moth round the porch light or a starling in its
         // murmuration, flies on its rig too: it has no schedule pose to say so. On its leaf, bark or wall it is not flying.)
         const microAloft = Boolean(place.micro && flies && !entry.visitor && ((entry.toLight ?? 0) > 0.5 || (entry.recipeAct?.flock && where.base - Math.max(heightAt(where.x, where.z), 0) > Math.max(entry.length * 1.5, 0.12)) || entry.recipeAct?.recipe === "flower_hover")); // sig2-small: and hanging at a flower
-        const inAir = (pose ? pose.aloft || airLeg : entry.air > 0.001) || microAloft;
+        // (Practice: a steered flyer is in the air exactly while its mover says so.)
+        const steeredAir = entry.steered && puppet?.id === entry.animal.id ? Boolean(puppet.at()?.aloft) : null;
+        const inAir = steeredAir ?? ((pose ? pose.aloft || airLeg : entry.air > 0.001) || microAloft);
         // (MA1: its air leg's stage on the schedule: a run to take off, the climb, level flight, the glide-in, a ski.)
         const stage = (pose && airLeg ? pose.air?.stage : null) ?? null;
         // Heading up from the start of an air leg (not the tail of a flight whose landing has played): only then does it take off.
-        const rising = (pose ? pose.aloft || (airLeg && (stage ? stage === "run" || stage === "climb" : state.climb > -0.01 && clockNow() - state.landedAt > 2)) : entry.state.airborne) || microAloft || Boolean(entry.birdAloft && entry.act); // 3.3 batch (B): a bird's own move in the air
+        const rising = steeredAir ?? ((pose ? pose.aloft || (airLeg && (stage ? stage === "run" || stage === "climb" : state.climb > -0.01 && clockNow() - state.landedAt > 2)) : entry.state.airborne) || microAloft || Boolean(entry.birdAloft && entry.act)); // 3.3 batch (B): a bird's own move in the air
         // Coming down: the landing plays as it touches down (its wings folding away), once it is low and descending on
         // its schedule's leg, or its state's air has nearly eased out.
         // (Lane L2: within the landing clip's reach of the ground on the way down, so its touch-down meets the ground.)
@@ -6082,7 +6560,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // from the terrain under it, a landing on any of those never fired and the clip played after touch-down.)
         const agl = pose?.air ? where.base - pose.air.to : where.base - Math.max(heightAt(where.x, where.z), 0);
         const landHeight = (clip("land")?.rise_h ?? 1.2) * entry.drawnHeight;
-        const landing = !microAloft && ((pose ? (!pose.aloft && (stage ? stage === "descend" || stage === "ski" : state.climb < -0.01)) || !inAir : !entry.state.airborne && entry.air < 0.2) || l2LandingNow(l2Of(entry, model.behaviour?.plan), agl, state.climb, landHeight));
+        const landing = steeredAir !== null ? !steeredAir : !microAloft && ((pose ? (!pose.aloft && (stage ? stage === "descend" || stage === "ski" : state.climb < -0.01)) || !inAir : !entry.state.airborne && entry.air < 0.2) || l2LandingNow(l2Of(entry, model.behaviour?.plan), agl, state.climb, landHeight));
         // Leaving the ground: a take-off, unless it comes into view already up in the air or runs off (`flightGate`).
         const gate = l2FlightGate({flies, flying: state.flying, inAir, rising, landing, air: entry.air, now: state.now.name, phase: state.now.phase, stage, hasTakeoff: Boolean(clip("takeoff")), hasLand: Boolean(clip("land"))});
         if (gate.play === "takeoff" || gate.play === "land") rigSwitch(state, gate.play, 0);
@@ -6283,8 +6761,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // The ground clip whose own pace fits how fast it goes (a walk, a run, a hop for a hopping bird).
             // (ARK-ANIM: a sitting hopper's `bound` too, through its `drop` onto its fore feet: 36 rigs, the rabbits, hares,
             // wallabies and jerboas, have no other way to go and slid along on their idle.)
-            const gaits = ["walk", "trot", "run", "hop", "slither", "bound"].map((name) => clip(name)).filter((c): c is RigClipData => Boolean(c));
-            const pick = paceClip(speed, gaits, state.now.name);
+            // (BIG-CATS: a rig that bakes its own gaits picks among them by its own rule, a walk at a trip's pace.)
+            const ownStrides = bakedGaitRig(rig.code);
+            const gaits = (ownStrides ? BAKED_STRIDES : ["walk", "trot", "run", "hop", "slither", "bound"]).map((name) => clip(name)).filter((c): c is RigClipData => Boolean(c));
+            const pick = ownStrides ? bakedPaceClip(speed, gaits, state.now.name, Boolean(state.from)) : paceClip(speed, gaits, state.now.name);
             if (moving(pick)) {
                 want = pick.name;
                 mode = "distance";
@@ -6352,6 +6832,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         let beat = !state.flying && !byRecipe && !reacted && own?.pose ? beatClip(own.pose.beat, own.pose.doing, (name) => Boolean(clip(name))) : null;
         if (watching && headDown(beat)) beat = null;
         if (beat && (!want || want === "idle")) want = beat;
+        // Practice: a behaviour button's clip, the first of its list this rig has (moving keeps its gait).
+        if (entry.steered && puppet?.id === entry.animal.id && (!want || want === "idle")) {
+            const held = puppet.clips?.()?.find((name) => Boolean(clip(name))) ?? null;
+            if (held) {
+                want = held;
+                mode = "time";
+            }
+        }
         // (Lane MA3.) Still on the water: its paddle held slow, body level and feet under it, the float idle; and never a
         // walk, a run or a hop on the surface (the audit's coot ran on the lake).
         const afloat = (where.water && (where.water.motion === "float" || where.water.motion === "swim")) || Boolean(where.underwater);
@@ -6377,6 +6865,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const powerClip = !reducedMotion && !state.flying ? entry.power?.clip ?? null : null;
         if (powerClip && rig.clips[powerClip]) {
             want = powerClip;
+            mode = "time";
+            rate = 1;
+        }
+        // BROODS: a parent's drive-off (`live-broods.ts`): its species' Blender clip (`drive-clips.ts`) while the act names one.
+        const driveClip = !reducedMotion && !state.flying && entry.act?.state?.startsWith("drive_") ? entry.act.state : null;
+        if (driveClip && rig.clips[driveClip]) {
+            want = driveClip;
             mode = "time";
             rate = 1;
         }
@@ -6425,7 +6920,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const playing = rig.clips[want];
         if (!playing) return null;
         // Each animal's loops start at its own point (no herd stepping in time); a one-shot from its start.
-        rigSwitch(state, want, mode === "sync" ? sync : playing.loop ? entry.phase : 0);
+        // (BIG-CATS: from one baked gait into another, on at the point of the stride it is in: each starts its cycle as
+        // the same hind paw lands, so the paws carry on instead of jumping to the animal's own starting point.)
+        const strideOn = mode === "distance" && bakedGaitRig(rig.code) && BAKED_STRIDES.includes(want) && BAKED_STRIDES.includes(state.now.name) && state.weight > 0;
+        rigSwitch(state, want, mode === "sync" ? sync : strideOn ? state.now.phase : playing.loop ? entry.phase : 0);
         // By distance, up to 3.5 times the clip's own pace (a flee is capped at the gait's 2.5: the feet never slide).
         // ARK-ANIM (decision 447, the owner's blue-tongued skink "too shaky"): never more than GAIT_HZ_MAX cycles a second.
         // A short-legged clip played by the distance covered ran its legs at 20-30 cycles a second (the skink's 0.12 s
@@ -6464,6 +6962,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 pose: rig.loco?.live.texture ?? null,
                 lookChain: rig.look,
                 lookOff: rig.lookOff,
+                // BIG-CATS: a rig bound in a neutral stand blends in from the near model's own stance, a row of its own.
+                restRow: bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? null) : null,
                 level: "near",
                 look: speciesLook(model.slug, model.behaviour?.plan, model.facing, model.near?.geometry ?? rig.geometry),
                 bodyMotion: l2BodyUniforms(model.slug, model.behaviour),
@@ -6724,7 +7224,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const streaming = !streamer.allIn;
         oceanShadows?.begin(); // p2 (ocean)
         surfaceSigns?.begin(); // SEA-SURFACE
-        const pinnedNow = (entry: Entry) => entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id || Boolean(entry.visitor || entry.act || entry.moment || entry.held || cast?.pins.has(entry.animal.id));
+        const pinnedNow = (entry: Entry) => entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id || Boolean(entry.steered || entry.visitor || entry.act || entry.moment || entry.held || cast?.pins.has(entry.animal.id));
         // Past the render distance: drawn only from the map view, and only when big on screen (a whale, an elephant: true
         // scale); otherwise skipped (a marker in the map view).
         const streamedOut = (entry: Entry, at: {x: number; y: number; z: number}) => {
@@ -6742,6 +7242,50 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             streamSkipped++;
             if (streamStateAt(at.x, at.z) === STATE_MAP) streamDots.push({x: at.x, y: Math.max(at.y, 0) + 0.6, z: at.z, pixels: 5, alpha: mineOnly && !entry.animal.mine ? 0.35 : 0.85});
         };
+        /** Its schedule stepped now (its first step, a new trip or its every-frame step), timed into the frame's budgets. */
+        const stepNow = (entry: Entry, sched: Sched, tripDue: boolean) => {
+            const started = performance.now();
+            collideCallMs = 0;
+            stepSchedule(entry, epochNow, dt);
+            const spent = performance.now() - started;
+            perf.carve("schedule", spent - collideCallMs);
+            perf.carve("collide", collideCallMs);
+            behaviourFrameMs += spent;
+            if (!sched.warm || tripDue) warmFrameMs += spent;
+            if (tripDue && (!sched.trip || epochNow >= sched.trip.end || epochNow < sched.trip.start)) sched.offTripAt = epochNow;
+            sched.warm = true;
+            scheduledCount++;
+        };
+        // GLITCH-FIX A (interim; the full re-layout fix is DRAG-1): the frame's room for first steps and new trips
+        // (`WARM_MS`) goes to those in view nearest the camera first. Before, it went in roster order, so after a re-layout
+        // the ones in front of the camera could stand frozen for seconds, then snap on, while ones out of sight were worked
+        // out first. The rest wait as before (a trip-hold's time limit still releases them).
+        const warmedFirst = new Set<Entry>();
+        if (world && !options.recording && warmFrameMs <= WARM_MS) {
+            const waiting: Array<{entry: Entry; sched: Sched; due: boolean; rank: number}> = [];
+            for (const entry of entries) {
+                const sched = entry.sched;
+                if (!sched?.wired || !scheduled(entry) || entry.steered || entry.held || entry.act || entry.visitor || entry.moment) continue;
+                if (entry.animal.id === selectedId || entry.animal.id === followId) continue;
+                const tripOver = !sched.trip || epochNow >= sched.trip.end || epochNow < sched.trip.start;
+                const offTrip = sched.offTripAt !== undefined && epochNow >= sched.offTripAt && epochNow - sched.offTripAt < 2;
+                const due = sched.warm === true && sched.pose !== null && tripOver && !offTrip;
+                if (sched.warm && !due) continue;
+                if (streaming && entry.streamAt && !pinnedNow(entry) && now - entry.streamAt.t < STREAM_RECHECK_SECONDS + entry.phase && streamedOut(entry, entry.streamAt)) continue;
+                const at = entry.middle ?? sched.pose ?? entry.place;
+                position.set(at.x, "y" in at && typeof at.y === "number" ? at.y : 0, at.z);
+                sphere.center.copy(position);
+                sphere.radius = entry.length * 2 + 3;
+                const d = cameraPosition.distanceTo(position);
+                waiting.push({entry, sched, due, rank: frustum.intersectsSphere(sphere) ? d : d + 1e6});
+            }
+            if (waiting.length > 1) waiting.sort((a, b) => a.rank - b.rank);
+            for (const w of waiting) {
+                if (warmFrameMs > WARM_MS) break;
+                stepNow(w.entry, w.sched, w.due);
+                warmedFirst.add(w.entry);
+            }
+        }
         for (const entry of allEntries()) {
             if (reviving.size) stepRevive(entry);
             const slug = entry.animal.model_slug;
@@ -6770,7 +7314,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // second after arriving). Now one such frame's worth at most (`WARM_MS`), the rest held at the pose they
             // were last drawn at, for half a second at most close by and a second and a half further off, then worked
             // out whatever the frame: the same trips and poses, a few frames later. Never the animal being watched.)
-            const sched = scheduled(entry) ? entry.sched! : null;
+            const sched = scheduled(entry) && !entry.steered ? entry.sched! : null;
             // (One whose pose is not its trip's for now, a predator on a foray: stepping it renews no trip, so it is never
             // "due"; looked at again every two seconds.)
             const tripOver = sched !== null && (!sched.trip || epochNow >= sched.trip.end || epochNow < sched.trip.start);
@@ -6778,9 +7322,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const tripDue = sched !== null && sched.warm === true && sched.pose !== null && tripOver && !offTrip;
             // (The one chosen or followed never waits: the camera is flying to where it is, and a first step taken after
             // the flight had ended moved it out from in front of the camera, 1.9 m for a fish 8 cm long.)
-            if (sched && !sched.warm && warmFrameMs > WARM_MS && !options.recording && selectedId !== entry.animal.id && followId !== entry.animal.id) {
+            if (sched && warmedFirst.has(entry)) {
+                // (Stepped already this frame, near-first: GLITCH-FIX A below.)
+            } else if (sched && !sched.warm && warmFrameMs > WARM_MS && !options.recording && selectedId !== entry.animal.id && followId !== entry.animal.id) {
                 if (process.env.NODE_ENV !== "production") entry.posePath = "warm-wait";
                 if (!sched.pose) {
+                    // (DRAG-3: one made with no pose waits unseen for its first step, its entrance with it: `first-pose.ts`.)
+                    if (sched.fresh) waitForArrival(entry, now, false);
                     entry.middle = null;
                     continue;
                 }
@@ -6788,25 +7336,19 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 // (Held: drawn where it was this frame.)
                 tripsHeld++;
                 if (process.env.NODE_ENV !== "production") entry.posePath = "trip-hold";
-            } else if (sched) {
-                const started = performance.now();
-                collideCallMs = 0;
-                stepSchedule(entry, epochNow, dt);
-                const spent = performance.now() - started;
-                perf.carve("schedule", spent - collideCallMs);
-                perf.carve("collide", collideCallMs);
-                behaviourFrameMs += spent;
-                if (!sched.warm || tripDue) warmFrameMs += spent;
-                if (tripDue && (!sched.trip || epochNow >= sched.trip.end || epochNow < sched.trip.start)) sched.offTripAt = epochNow;
-                sched.warm = true;
-                scheduledCount++;
-            }
+            } else if (sched) stepNow(entry, sched, tripDue);
+            // (DRAG-3: one made with no pose, at the step that first posed it: its air and rest from there, as had it been
+            // made posed, not from its hour's state (an awake flyer's is in the air); first drawn in an act, as it is.)
+            const firstStep = sched !== null && sched.fresh === true && sched.warm === true;
+            if (entry.sched?.fresh && (firstStep || !sched)) entry.sched.fresh = false;
+            if (firstStep) entry.air = firstAir(sched!.pose, entry.air);
             // Its one state (its schedule, or the hour and its species, an act it is in) sets what it does: asleep eases in,
             // a flyer takes to the air or comes down to its roost. Selecting or following it never changes this.
             refreshState(entry);
             const targets = animationTargets(entry.state);
+            if (firstStep) entry.rest = targets.rest;
             // Grazing, drinking, pecking: the head goes down to bite (the material's droop), up again to look round.
-            const beat = scheduled(entry) ? entry.sched!.pose?.beat : null;
+            const beat = scheduled(entry) && !entry.steered ? entry.sched!.pose?.beat : null;
             const headDown = beat === "bite" || beat === "drink" || beat === "peck" ? 0.6 : beat === "chew" ? 0.3 : 0;
             // Woken here by the reactive layer (a threat, an alarm, the camera close: `reactive.ts`), it is up though the
             // shared layer has it asleep; then it lies down again (`sleep.ts`: the posture, the way down and up).
@@ -6817,7 +7359,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // (Its first frame with its schedule: as it is now, already lying if asleep; it never lies down on load.)
             entry.sleepNow = stepSleepNow(entry.sleepNow ?? null, {id: entry.animal.id, slug, length: entry.length, asleep: entry.state.asleep && !woke && !entry.act && !entry.visitor && !entry.moment, startled: Boolean(entry.reactive?.startled), epoch: epochNow, dt, reduced: reducedMotion || !entry.sleepStarted});
             entry.sleepStarted = true;
-            stepDen(entry, dt);
+            if (entry.steered) entry.denIn = 0;
+            else stepDen(entry, dt);
             // Loops (a swimmer's, a flyer's) slow almost to a stop asleep.
             const plan = model?.behaviour?.plan ?? "";
             // SEA-VISIBLE: the leap out of the water it is in now (its kind's own text; seeded by its id and the engine's
@@ -6891,7 +7434,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             const atSea = atSeaOf(entry) || entry.depth?.water === "salt";
             // The deep's are hidden from above while they are down there (an air-breather of the deep shows when it comes up).
             const down = entry.depth ? entry.depth.band === "deep" && where.base < -2.5 : entry.layer.layer === "deep";
-            if (!own && !entry.moment && ((underwater && !atSea) || (!underwater && down) || (entry.place.burrow && entry.buried && !cutawayOpen) || (entry.place.hamlet && !hamletOutside(entry)) || (entry.denIn ?? 0) >= 0.999)) {
+            if (!own && !entry.moment && ((underwater && !atSea) || (!underwater && down) || (entry.place.burrow && entry.buried && !cutawayOpen && !sharedPins.has(entry.animal.id)) || (entry.place.hamlet && !hamletOutside(entry)) || (entry.denIn ?? 0) >= 0.999)) {
                 entry.middle = null;
                 continue;
             }
@@ -6970,6 +7513,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             stepBirdMoves(candidates, epochNow);
             behaviourFrameMs += performance.now() - started;
         }
+        // CONTACT M4: a pose handed on faster than its kind goes is eased there, not jumped.
+        handOverGlide(candidates, now);
+        // CONTACT: none of the moves above carries a grounded body into anything solid.
+        const guardStarted = performance.now();
+        contactGuard(candidates, dt);
+        guardMs = guardMs * 0.95 + (performance.now() - guardStarted) * 0.05;
         // p2 (ground): the blades at bug scale bow away round the animals in the patch the camera is down at.
         if (bugGround.shown) {
             const clear: Array<{x: number; y: number; z: number; radius: number}> = bugClearPoints(candidates, (c, out) => ((out.x = c.pose.x), (out.y = c.pose.base), (out.z = c.pose.z), (out.length = c.entry.length), c.visible), controls.target, bugGround.reach);
@@ -6996,7 +7545,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             .filter((c) => c.visible && !c.skip && c.model?.near && (c.distance < NEAR_DISTANCE + (c.entry.level === "near" ? HYSTERESIS : 0) + ((c.entry.air > 0.5 || c.entry.rig?.flying) && rigs.mayFly(c.entry.animal.model_slug) ? FLIGHT_RIG_EXTRA : 0) || (movingRig(c) && (c.entry.level === "near" || c.distance < MOVING_RIG_WITHIN)) || nearBySize(c.entry.length, c.distance, height, FOV) || leaping(c.entry)))
             // (Largest on screen first at true size: a whale far off before a beetle near by. The one chosen or followed
             // before all: among forty birds in an aviary the near cap could pass it by, close up on its far model.)
-            .sort((a, b) => Number(chosen(b.entry)) - Number(chosen(a.entry)) || Number(leaping(b.entry)) - Number(leaping(a.entry)) || screenWeight(b.entry.length, b.distance) - screenWeight(a.entry.length, a.distance));
+            // (GLITCH-FIX C: the near last frame rank a share larger, so two at the cap's edge never swap each frame.)
+            .sort((a, b) => Number(chosen(b.entry)) - Number(chosen(a.entry)) || Number(leaping(b.entry)) - Number(leaping(a.entry)) || heldWeight(screenWeight(b.entry.length, b.distance), b.entry.level === "near") - heldWeight(screenWeight(a.entry.length, a.distance), a.entry.level === "near"));
         const nearIds = new Set<string>();
         const nearSpecies = new Set<string>();
         const cap = caps();
@@ -7008,8 +7558,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             nearIds.add(candidate.entry.animal.id);
         }
         runtime.usedNear(nearSpecies);
+        const modelHeld = (entry: Entry) => entry.level === "near" || entry.level === "far";
         // Models for the MODEL_CAP largest on screen (true scale: a whale far off before a beetle near by); past that, icons.
-        const modelled = new Set(candidates.filter((c) => c.visible && !c.skip && c.model?.far).sort((a, b) => Number(leaping(b.entry)) - Number(leaping(a.entry)) || screenWeight(b.entry.length, b.distance) - screenWeight(a.entry.length, a.distance)).slice(0, cap.models).map((c) => c.entry.animal.id));
+        const modelled = new Set(candidates.filter((c) => c.visible && !c.skip && c.model?.far).sort((a, b) => Number(leaping(b.entry)) - Number(leaping(a.entry)) || heldWeight(screenWeight(b.entry.length, b.distance), modelHeld(b.entry)) - heldWeight(screenWeight(a.entry.length, a.distance), modelHeld(a.entry))).slice(0, cap.models).map((c) => c.entry.animal.id));
 
         // Rigs: the viewer's own, the one looked at or followed, then the nearest, within the caps (none with reduced motion).
         rigs.caps = liteOn() ? RIG_CAPS_LITE : RIG_CAPS;
@@ -7018,7 +7569,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const rigWanted = rigCap
             ? candidates
                   .filter((c) => c.visible && !c.skip && c.model && nearIds.has(c.entry.animal.id) && !c.entry.visitor && (c.entry.air <= 0.001 || rigs.mayFly(c.entry.animal.model_slug)) && (c.distance < RIG_WITHIN + (c.entry.air > 0.5 || c.entry.rig?.flying ? FLIGHT_RIG_EXTRA : 0) || rigPriority(c.entry) < 2 || movingRig(c)) && rigs.available(c.entry.animal.model_slug))
-                  .sort((a, b) => rigPriority(a.entry) - rigPriority(b.entry) || a.distance - b.distance)
+                  // (GLITCH-FIX B: a walker before one standing still (a still one stiff is unseen, a mover gliding is
+                  // not), then the nearest, the rigged last frame held a share nearer: C's hysteresis.)
+                  .sort((a, b) => rigPriority(a.entry) - rigPriority(b.entry) || Number(gaitMoving(b.entry.gait, b.entry.length)) - Number(gaitMoving(a.entry.gait, a.entry.length)) || heldDistance(a.distance, Boolean(a.entry.rigOn)) - heldDistance(b.distance, Boolean(b.entry.rigOn)))
             : [];
         const rigSpecies = new Set<string>();
         let rigCount = 0;
@@ -7033,6 +7586,15 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // (The one looked at or followed, and the viewer's own, first: never left stiff by a full library. The
             // caps bound the rigs held, so the rest get theirs as rigs not drawn for a while are let go.)
             rigs.request(slug, rigPriority(candidate.entry) < 2);
+        }
+        // GLITCH-FIX C: one just out of the near cap with its rig still on keeps its near model while the rig eases out
+        // (RIG_FADE_SECONDS), then drops a level; before, its rig was zeroed: a snap from the rig to its far model.
+        for (const candidate of candidates) {
+            const {entry} = candidate;
+            entry.rigFading = false;
+            if (reducedMotion || nearIds.has(entry.animal.id) || !candidate.visible || candidate.skip || !candidate.model?.near || entry.level !== "near" || !entry.rig || entry.rig.weight <= 0.02) continue;
+            entry.rigFading = true;
+            nearIds.add(entry.animal.id);
         }
         let rigged = 0;
         for (const candidate of candidates) {
@@ -7053,6 +7615,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const used = new Set<InstancedMesh>();
         const tokenList: TokenInstance[] = [];
         const shadowList: Shadow[] = [];
+        const tongueList: TongueDraw[] = [];
         const ringList: Ring[] = [];
         const dotList: FindDot[] = [];
         counts = {near: 0, far: 0, token: 0, herdFigures: 0, herdSpecks: 0, rigged: 0, restingFigures: 0, restingSpecks: 0};
@@ -7292,6 +7855,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             if (sailShown) entry.middle.lerp(leapAimAt.set(sailShown.x, sailShown.y, sailShown.z), sailShown.k);
             // (ARK-SEAT: where it is drawn: its seat's offset on its middle too, for its label, its ring and the camera.)
             if (entry.seat && !seat.off) entry.middle.set(entry.middle.x + entry.seat.x, entry.middle.y + entry.seat.y, entry.middle.z + entry.seat.z);
+            if (teleports) {
+                const m = entry.middle;
+                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId, glitch: {yaw: where.yaw, distance: candidate.distance, clip: level === "near" && candidate.rig ? entry.rig?.now.name ?? null : null, rigWeight: level === "near" && candidate.rig ? entry.rig?.weight ?? 0 : 0, rigHeld: entry.rig?.weight ?? 0, reverse: Boolean(entry.rig?.reverse), gait: gaitMoving(entry.gait, entry.length), path: entry.posePath ?? null, pushX: entry.sched?.shown?.dx ?? 0, pushZ: entry.sched?.shown?.dz ?? 0, apartX: entry.apart?.x ?? 0, apartZ: entry.apart?.z ?? 0, moving: Boolean(entry.sched?.pose?.moving), rigOn: Boolean(entry.rigOn), react: entry.reactive?.action ?? null, reactX: entry.reactive?.dx ?? 0, reactZ: entry.reactive?.dz ?? 0, wanderX: entry.wander?.x ?? 0, wanderZ: entry.wander?.z ?? 0, wandering: Boolean(entry.wander?.walking), actState: entry.act ? `${entry.act.state ?? "-"}${entry.act.role ? ":" + entry.act.role : ""}${entry.act.with ? ":with" : ""}` : null, actYaw: entry.act?.yaw ?? null, actSpeed: entry.act?.speed ?? null, water: Boolean(where.water || where.afloat)}});
+            }
             // What it leaves behind, and (sound on) its calls (`liveliness-scene.ts`); the reactive layer's alarm when it has one.
             if (!candidate.skip && level !== "token") {
                 const reaction = (entry as {reactive?: {called?: boolean; alarmed?: number} | null}).reactive ?? null;
@@ -7444,6 +8011,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                         where.base += (where.water.floorY - where.base) * sleepStages(sn!.t).body - buriedSink(sn, false) * modelHeight;
                         sunkBy = was - where.base;
                     }
+                } else if (entry.place.water && !surface && where.base > heightAt(where.x, where.z) + 0.05) {
+                    // The owner, 2026-12-01 (a town pond at night): "ducks underwater completely submerged ... sleeping"; the
+                    // one followed drawn through the water, the others gone. A bird asleep on the water with no band of its
+                    // own (a town pond's float line, not a swimmer's column) was laid "onto the ground", the pond's bed.
+                    // Afloat over the bed, it sleeps where it floats: its tuck and closed eyes are its clip's and the shader's.
                 } else if (box && !surface && groundingRules() === "grounded" && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase))) {
                     const lyingGround = standGround(where.x, where.z, poseBase);
                     const lie = lieOnGround(where.x, where.z, where.yaw, s, lyingTorso(box, body.legs), where.pitch, where.roll, lyingGround, groundNormalAt(where.x, where.z, lyingGround), (x, z) => standGround(x, z, poseBase));
@@ -7707,10 +8279,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             }
             // (ARK-SEAT: whether a gait of the locomotion layer poses it this frame, not a clip of its own.)
             let seatGait = false;
+            // PETS-RIG stage 11: a near rigged snake's snout as posed (mesh space), for its tongue.
+            let snout: Float32Array | null = null;
             if (rig && state && level === "near") {
                 // The locomotion layer (`locomotion/`, lane L1): gaits with planted feet, foot IK, the body's motion and
                 // the tail's, posed on the CPU into the species' live pose row (the baked rows when it is off).
-                const act2 = act as {state?: string; speed?: number} | null;
+                const act2 = act as {state?: string; speed?: number; swallow?: {u: number; girth: number}} | null;
                 // (A behaviour recipe's state too: its attitude, a crouch or a rear, stays on the body.)
                 // (Powers you can see: an act's state, a catalogue recipe played on demand or a lane's clip, when nothing else plays.)
                 const recipeState = ((entry.sched?.pose ?? null) as RecipePose | null)?.act?.state ?? entry.recipeAct?.state ?? (reducedMotion ? null : entry.power?.state) ?? null;
@@ -7727,9 +8301,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 // and asked again, and again: horses' and pigeons' offsets ran away by metres with their bodies where they were.)
                 const seatLift = seated ? seated.y : 0;
                 const seatGround = seatFloor !== null ? () => ({height: seatFloor, nx: 0, ny: 1, nz: 0}) : seatLift !== 0 ? (x: number, z: number) => { const g = locoGround()(x, z); return {height: g.height + seatLift, nx: g.nx, ny: g.ny, nz: g.nz, water: g.water}; } : null;
-                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt)}, index);
+                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })()}, index);
                 if (perf.on) perf.carve("locomotion", performance.now() - locoAt);
                 seatGait = Boolean(live?.gait);
+                entry.snakeChain = live?.gait?.chain ?? null;
+                snout = live?.gait?.snout ?? null;
                 entry.seatGait = seatGait;
                 if (live) {
                     (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute).setXYZW(index, live.code, live.code, 0, state.weight);
@@ -7775,6 +8351,30 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 });
             }
             mesh.setMatrixAt(index, matrix);
+            if (snout) {
+                // PETS-RIG stage 11: its tongue flicked from the front of its mouth (`snake-tongue.ts`), within 15 m.
+                const m = matrix.elements;
+                const tx = m[0] * snout[0] + m[4] * snout[1] + m[8] * snout[2] + m[12];
+                const ty = m[1] * snout[0] + m[5] * snout[1] + m[9] * snout[2] + m[13];
+                const tz = m[2] * snout[0] + m[6] * snout[1] + m[10] * snout[2] + m[14];
+                // (Development: a recording's camera on the snout, `?snakecam=head`.)
+                const dev = globalThis as {__arkSnoutCam?: {x: number; y: number; z: number} | null};
+                if (dev.__arkSnoutCam !== undefined) dev.__arkSnoutCam = {x: tx, y: ty, z: tz};
+                if (snout[9] > 0 && !reducedMotion && Math.hypot(tx - camera.position.x, ty - camera.position.y, tz - camera.position.z) < TONGUE_DRAW_M) {
+                    const flick = tongueAt(epochNow, entry.phase, entry.length, snout[9]);
+                    if (flick.out > 0.001) {
+                        const fx = m[0] * snout[3] + m[4] * snout[4] + m[8] * snout[5];
+                        const fy = m[1] * snout[3] + m[5] * snout[4] + m[9] * snout[5];
+                        const fz = m[2] * snout[3] + m[6] * snout[4] + m[10] * snout[5];
+                        const ux = m[0] * snout[6] + m[4] * snout[7] + m[8] * snout[8];
+                        const uy = m[1] * snout[6] + m[5] * snout[7] + m[9] * snout[8];
+                        const uz = m[2] * snout[6] + m[6] * snout[7] + m[10] * snout[8];
+                        // (Its root a little under the snout's middle, where the tongue leaves the mouth: 0.3% of the length.)
+                        const k = 0.003 * entry.length / Math.max(Math.hypot(ux, uy, uz), 1e-6);
+                        tongueList.push({x: tx - ux * k, y: ty - uy * k, z: tz - uz * k, fx, fy, fz, ux, uy, uz, reach: tongueReach(entry.length), out: flick.out, swing: flick.swing, slug: animal.model_slug});
+                    }
+                }
+            }
             // 3.3 batch (A): its defence move (`defence-moves.ts`): stepped from the reactive layer's action, drawn by the
             // shader from `arkInstance.w` in place of its sleep (a negative pack), said in the log in its species' words.
             const defenceSpec = (entry.defenceSpec ??= defenceMoveOf(animal.model_slug) ?? false);
@@ -7807,7 +8407,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // outline), more at night.
             const shownDim = Math.min((act ? act.dim : dim) + entry.sexDim, 1);
             const lifted = selectedId === animal.id && shownDim <= 0.2 && where.water && entry.middle && entry.middle.y + modelHeight / 2 < waterSurfaceAt(entry.middle.x, entry.middle.z) - 0.05 && !swimFixOff();
-            (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).setXYZW(index, entry.phase, lifted ? -(0.15 + 0.6 * lighting.daylight.night) : shownDim, entry.rest, defended || (slept ? packSleep(eyesOpenForDev ? 0 : slept.eyes, level === "near" && !sleepsStanding ? slept.curl : 0, slept.flick, slept.breath) : packSleep(0, 0, 0, 0)));
+            // (PETS-RIG stage 11: a penguin standing about awake nods off for a few seconds at a time, its eyes shut:
+            // `microsleepEyes`, Libourel et al. 2023. Near, at its idle, not moving; never under reduced motion.)
+            const nodding = !slept && !defended && !reducedMotion && level === "near" && sleepStyle(animal.model_slug).micro && entry.rig?.now.name === "idle" && !entry.sched?.pose?.moving ? microsleepEyes(animal.id, epochNow) : 0;
+            (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).setXYZW(index, entry.phase, lifted ? -(0.15 + 0.6 * lighting.daylight.night) : shownDim, entry.rest, defended || (slept ? packSleep(eyesOpenForDev ? 0 : slept.eyes, level === "near" && !sleepsStanding ? slept.curl : 0, slept.flick, slept.breath) : packSleep(nodding, 0, 0, 0)));
             setVary(mesh.geometry, index, animal.id);
             setCoat(mesh.geometry, index, animal.model_slug, animal.coat);
             if (entry.power?.q) setVaryPower(mesh.geometry, mesh.material, index, entry.power.q, entry.power.look);
@@ -7906,6 +8509,26 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     // model's origin is not always there: a seal's is at its chest), turned with it.
                     // (Its middle at every level and with the pass off too: a level change never moves the shadow.)
                     const normal = look.on && level === "near" ? groundNormalAt(where.x, where.z) : null;
+                    const chain = level === "near" && rig && entry.snakeChain && entry.snakeChain.length >= 8 ? entry.snakeChain : null;
+                    if (chain) {
+                        // PETS-RIG stage 10: a snake's shadow along its body as it lies (its S, its coil), not one bar
+                        // across its box: a small shadow on every other point of its chain, about two bodies' width
+                        // across (one body's width is hidden under the body itself; the soft rim shows on both sides).
+                        const m = matrix.elements;
+                        const n = chain.length / 2;
+                        const across = Math.max(0.11 * entry.length, 0.004);
+                        for (let k = 0; k < n; k += 2) {
+                            const a = Math.max(k - 1, 0);
+                            const b = Math.min(k + 1, n - 1);
+                            const px = chain[2 * k], pz = chain[2 * k + 1];
+                            const wx = m[0] * px + m[8] * pz + m[12];
+                            const wz = m[2] * px + m[10] * pz + m[14];
+                            const dx = m[0] * (chain[2 * b] - chain[2 * a]) + m[8] * (chain[2 * b + 1] - chain[2 * a + 1]);
+                            const dz = m[2] * (chain[2 * b] - chain[2 * a]) + m[10] * (chain[2 * b + 1] - chain[2 * a + 1]);
+                            if (shadowList.length >= 900) break;
+                            shadowList.push({x: wx, y: seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, z: wz, width: across * (k === 0 ? 0.8 : 1), length: Math.max(Math.hypot(dx, dz) * 1.4, across), yaw: Math.atan2(dx, dz), strength: grow * contact.strength * unburied, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
+                        }
+                    } else {
                     const midX = foot.midX;
                     const midZ = foot.midZ;
                     shadowList.push({
@@ -7918,6 +8541,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                         strength: grow * contact.strength * unburied,
                         ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})
                     });
+                    }
                 }
             }
             if (marked === 3 && entry.length < 0.05) {
@@ -8053,6 +8677,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         streamMarkers = streamDots.length;
         dots.set(dotList);
         shadows.set(shadowList);
+        tongues.set(tongueList);
         rings.set(ringList);
         perf.lap("herds");
     };
@@ -8120,9 +8745,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** Kept over either island or the strait between (a capsule from the wild island to the town): the move back in, or null. */
     const keepInCapsule = (x: number, z: number): {dx: number; dz: number} | null => {
         // p2 (ocean): in islands mode from the start (the town's origin before it is in), out over the open ocean's loops too.
+        // (The owner's Magnificent Frigatebird "in the open ocean" could not be reached: its soaring circles lie up to
+        // SEA_FLIGHT_REACH beyond its place, past the open ocean's 200 m margin; the reach takes the larger.)
         // FOLLOW-REACH: a followed animal's own place is in reach too (`camera.ts` viewReachPull), within the world's edge.
         const origin = island?.origin ?? townWorldOrigin();
-        return viewReachPull(x, z, {origin, r0: WORLD_RADIUS, r1: island?.worldRadius ?? ARK_ISLANDS.town.half * 0.92, margin: arkWorld() === "v2" ? OCEAN_VIEW_MARGIN : 0, edge: worldEdge(arkWorld())}, followedPlace());
+        return viewReachPull(x, z, {origin, r0: WORLD_RADIUS, r1: island?.worldRadius ?? ARK_ISLANDS.town.half * 0.92, margin: arkWorld() === "v2" ? Math.max(OCEAN_VIEW_MARGIN, SEA_FLIGHT_REACH) : 0, edge: worldEdge(arkWorld())}, followedPlace());
     };
     /** FOLLOW-REACH: where the followed animal is now (its drawn middle), or null when none is followed. */
     const followedPlace = (): {x: number; z: number} | null => {
@@ -8261,7 +8888,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // SEA-SURFACE: the signs on the sea's surface (made the first time a real animal is at the sea's top near the camera).
     let surfaceSigns: SurfaceSignsView | null = null;
     const stepLayers = (elapsed: number) => {
-        const under = camera.position.y < -0.02 && heightAt(camera.position.x, camera.position.z) < -0.3;
+        const seaUnder = camera.position.y < -0.02 && heightAt(camera.position.x, camera.position.z) < -0.3;
+        // Under a lake, the river or a town pond (the owner, 2026-11-30: "underwater looks no better" in a pond: only the
+        // sea's surface switched the view): its own surface over the camera, the bed below it.
+        const freshSurface = seaUnder ? Number.NaN : waterLevelAt(camera.position.x, camera.position.z, ARK_ENVIRONMENT.seaLevel.value);
+        const freshUnder = !seaUnder && freshSurface > ARK_ENVIRONMENT.seaLevel.value + 0.05 && camera.position.y < freshSurface - 0.02 && heightAt(camera.position.x, camera.position.z) < camera.position.y;
+        const under = seaUnder || freshUnder;
         if (under !== underwater) {
             underwater = under;
             lighting.setUnderwater(under);
@@ -8277,7 +8909,15 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             if (townTrees) townTrees.visible = !under;
             ARK_CAUSTICS.value = under ? 0.9 : 0.3;
         }
-        if (under) {
+        if (freshUnder) {
+            // A pond or a river from inside: green-brown and murky, a few metres' view, darker with depth and at night.
+            const day = Math.min(Math.max(lighting.daylight.daylight, 0), 1);
+            const deep = Math.min(Math.max((freshSurface - camera.position.y) / 4, 0), 1);
+            const k = (0.25 + 0.75 * day) * (1 - 0.45 * deep);
+            underFog.color.setRGB(0.2 * k, 0.3 * k, 0.2 * k, "srgb");
+            underFog.density = 0.16 + 0.08 * deep;
+            scene.background = underFog.color;
+        } else if (under) {
             // 3.3 batch (E): bright and clear in the shallows, a dim thick blue far down (sea-look.ts), not one colour everywhere.
             underwaterLook(-camera.position.y, lighting.daylight.daylight, underLook, openWaterClarity(-heightAt(camera.position.x, camera.position.z))); // p2 (ocean): blue water clearer
             underFog.color.setRGB(underLook.r, underLook.g, underLook.b, "srgb");
@@ -8286,11 +8926,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         } else if (scene.background) {
             scene.background = null;
         }
-        layersScene.setUnderwater(under, camera.position, lighting.daylight.daylight);
+        // (The sea's own look: its light shafts, plankton and marine snow sit at the sea's depths, not a pond's.)
+        layersScene.setUnderwater(seaUnder, camera.position, lighting.daylight.daylight);
         // 3.3 batch (E): marine snow all round the camera under the sea; nothing is built until the first dive.
-        if (under && !seaLook) seaLook = new SeaLookView(scene);
+        if (seaUnder && !seaLook) seaLook = new SeaLookView(scene);
         seaLookNow = elapsed;
-        seaLook?.step(under, camera, lighting.daylight.daylight, underFog.density, seaClockSeconds(seaEpochSeconds()), elapsed, tier, renderer.domElement.height, reducedMotion);
+        seaLook?.step(seaUnder, camera, lighting.daylight.daylight, underFog.density, seaClockSeconds(seaEpochSeconds()), elapsed, tier, renderer.domElement.height, reducedMotion);
         // The cutaway: in front of what the camera looks at, rebuilt only when that moves on or the camera turns.
         const selected = selectedId ? findEntry(selectedId) : null;
         const want = cutawayWanted ?? Boolean(selected?.place.burrow && camera.position.distanceTo(controls.target) < 30);
@@ -8317,7 +8958,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      */
     const fitCloseUp = () => {
         const target = controls.target;
-        const selected = selectedId ? findEntry(selectedId) : null;
+        // (The owner, 2026-12-01: "for insects it's still not putting the camera closer for steering": the steered animal is
+        // the one looked at, chosen or not; a steered beetle was held at the usual 4 m, a hundred of its lengths off.)
+        const steeredNow = puppet ? findEntry(puppet.id) : null;
+        const selected = steeredNow ?? (selectedId ? findEntry(selectedId) : null);
         // Looking at a small animal (flying to it, too: at its microhabitat, or a crab on the seabed), or with one close in front.
         let close = Boolean(selected?.micro) || Boolean(selected && selected.trueLength < 0.3);
         // ARK-CONTACT (the owner's Cunner): or under a lake's, a pond's or the shallows' surface, framed close under it
@@ -8347,7 +8991,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (!close) for (const sceneModule of modules) moduleWant = Math.min(moduleWant, sceneModule.closeUp?.(target.x, target.y, target.z) ?? 4);
         if (!close && spiderWebs) moduleWant = Math.min(moduleWant, spiderWebs.closeUp(target.x, target.y, target.z)); // ARK-WEBS
         if (!close && ants) moduleWant = Math.min(moduleWant, ants.closeUp(target.x, target.z)); // ARK-ANTS
-        const want = Math.min(shotClosest ?? Infinity, castTiny ? Math.min(MICRO_MIN_DISTANCE, Math.max(castTiny.trueLength * 4, 0.008)) : close ? MICRO_MIN_DISTANCE : moduleWant);
+        if (!close && broods) moduleWant = broods.layer.closeUp(target.x, target.z, moduleWant); // BROODS: near enough to count a clutch
+        // (Lane CLIMB: a tiny one steered (a flea on its cat): as near as its chase stands, a few of its lengths.)
+        const steeredTiny = puppet && followId === puppet.id && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkClingOff?: boolean}).__arkClingOff) ? findEntry(puppet.id) : null;
+        const tinyWant = steeredTiny && steeredTiny.trueLength < TINY_BELOW ? Math.max(steeredTiny.length * PUPPET_TINY_BODIES * 0.5, 0.008) : Infinity;
+        const want = Math.min(shotClosest ?? Infinity, tinyWant, castTiny ? Math.min(MICRO_MIN_DISTANCE, Math.max(castTiny.trueLength * 4, 0.008)) : close ? MICRO_MIN_DISTANCE : moduleWant);
         // Down at once; back up gently (the camera eases out rather than jumping).
         controls.minDistance = want < controls.minDistance ? want : controls.minDistance + (want - controls.minDistance) * 0.05;
         let distance = camera.position.distanceTo(target);
@@ -9015,6 +9663,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         return {target, distance: distanceNow, polar, small: small || distanceNow < 1, under: true};
     };
     const select = (id: string | null, flyTo: boolean, close = false) => {
+        // BROODS: a tap on a brood's stand-in chooses the parent attending it (the brood's line is on its card).
+        if (id && broods && id.startsWith("brood:")) {
+            const parent = broods.layer.parentFor(id);
+            id = parent && aboard.has(parent) ? parent : null;
+        }
         heldHuman = null;
         if (id !== null) pendingHuman = null;
         const human = chosenHuman(id, humansAboard, townHumans.out, townHumans.nightNow);
@@ -9026,7 +9679,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const pin = id && ((!entryById.has(id) && aboard.has(id)) || id === selectionPin) ? id : null;
         if (pin !== selectionPin) {
             selectionPin = pin;
-            refreshLive();
+            refreshLiveNow();
         }
         if (id && selectedHerd) selectHerd(null, false);
         selectedId = id;
@@ -9323,6 +9976,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             }
             const x = o.x + d.x * hi, z = o.z + d.z * hi;
             if (heightAt(x, z) <= 0) return; // the sea
+            // (The owner, 2026-12-01: "Grass here: plenty" on houses and paving. The words are the wild island's grazing,
+            // by its zones; the town (its houses, roads, gardens, zoo) has no such record, so nothing is said there.)
+            if (island?.contains(x, z)) return;
             const zone = worldSampler().zoneAt(x, z);
             const level = grazing?.levels.get(`wild|${zone}`);
             const text = level === undefined ? undefined : grassWords?.[grassKey(level)];
@@ -9353,8 +10009,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
 
     let down: {x: number; y: number; time: number; id: number} | null = null;
     let pointers = 0;
+    /** PERF-WEB DRAG-2: the reader's own last input on the view (ms): a pointer down, up or cancelled, the wheel, a key. */
+    let inputAt = -Infinity;
     const onPointerDown = (event: PointerEvent) => {
         pointers++;
+        inputAt = performance.now();
         // Any touch stops the camera director at once (the viewer steers).
         stopWatch();
         // A tap wakes a sound context the system put to sleep (sound only ever starts from the page's toggle).
@@ -9371,6 +10030,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     };
     const onPointerUp = (event: PointerEvent) => {
         pointers = Math.max(pointers - 1, 0);
+        inputAt = performance.now();
         if (!down || down.id !== event.pointerId) return;
         const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
         const quick = performance.now() - down.time < 500;
@@ -9405,16 +10065,19 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     };
     const onPointerMove = (event: PointerEvent) => {
         // Any drag ends following.
+        if (followId && followId === puppet?.id) return;
         if (followId && down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 8) endFollow();
         else if (followId && pointers > 1) endFollow();
     };
     const onPointerCancel = () => {
         pointers = Math.max(pointers - 1, 0);
+        inputAt = performance.now();
         down = null;
     };
     const onWheel = () => {
         stopWatch();
         lastTouch = performance.now() / 1000;
+        inputAt = performance.now();
         if (opening) {
             opening = false;
             flight = null;
@@ -9431,6 +10094,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const onKey = (event: KeyboardEvent) => {
         stopWatch();
         lastTouch = performance.now() / 1000;
+        inputAt = performance.now();
         if (opening) {
             opening = false;
             flight = null;
@@ -9569,7 +10233,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 const sched = entryById.get(id)?.sched;
                 if (!sched || !world || !DEN_ROOSTS.has(sched.profile.roost)) return null;
                 return {...roostOf(world, sched.profile, sched.animal), kind: sched.profile.roost};
-            }
+            },
+            homeBurrows: () => homeBurrows
         }));
         if (options.props === false) for (const sceneModule of modules) sceneModule.setEnabled(false);
         for (const sceneModule of modules) {
@@ -9896,6 +10561,75 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         options.onFollowEnd?.();
     };
 
+    /**
+     * Practice (decision 534): the steered animal's third-person camera. The follow keeps it in the middle; this brings
+     * the view in close for the first seconds and, while it moves and the viewer has not dragged for a moment, swings it
+     * round behind it. A drag orbits round it (it never ends the follow).
+     */
+    /** Practice: how the scene has an animal now (drawn one by one this frame, on the town island, busy, how far off). */
+    const practiceStateOf = (animal: ArkAnimal) => {
+        const entry = entryById.get(animal.id);
+        const middle = entry?.middle ?? null;
+        return {id: animal.id, drawn: Boolean(middle), town: Boolean(island?.has(animal)), busy: Boolean(entry && (entry.visitor || entry.act || entry.held || entry.moment)), distance: middle ? camera.position.distanceTo(middle) : null};
+    };
+    const chasePuppet = (entry: Entry, dt: number) => {
+        const at = puppet?.at();
+        if (!at || dt <= 0) return;
+        const nowS = performance.now() / 1000;
+        if (at.moving) puppetMovedAt = nowS;
+        spherical.setFromVector3(offset.copy(camera.position).sub(controls.target));
+        const k = 1 - Math.exp(-dt / 0.45);
+        // (Close in at first; then held low behind it unless the viewer has just dragged: lower still on a phone.)
+        const phone = el.clientWidth < 640;
+        // (In the air: 1.5 × as far back, eased in over the first seconds of each flight and back after it lands.)
+        const aloft = Boolean(at.aloft);
+        if (aloft !== puppetAloft) {
+            puppetAloft = aloft;
+            puppetAirAt = nowS;
+        }
+        // (Lane CLIMB: a small one (a gecko up a wall) from as near as the scene meets it, a little further back for the
+        // chase, not 3.5 m off, where it was a speck; a tiny one (a flea on its cat) a few of its lengths off, framed close.)
+        // (Development: `__arkClingOff`, the chase as it was, for the before strips.)
+        const before = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkClingOff?: boolean}).__arkClingOff);
+        const small = before ? null : entry.trueLength < TINY_BELOW ? Math.max(entry.length * PUPPET_TINY_BODIES, 0.02, controls.minDistance) : entry.trueLength < 0.3 ? Math.max(meetDistance(entry.length, el.clientWidth / Math.max(el.clientHeight, 1)) * 1.3, controls.minDistance) : null;
+        const near = (small ?? Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30)) * (aloft ? 1.5 : 1);
+        if (nowS - puppetSince < 2.5 || nowS - puppetAirAt < 2.5) spherical.radius += (near - spherical.radius) * k;
+        if (!at.ride && (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2)) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
+        // (Lane CLIMB: a rider on its host (a flea on its cat): out from the host's coat where it is and behind its heading,
+        // a little over it, whichever side of the host it is on; eased, and the viewer's drag wins for a moment.)
+        if (!before && at.ride && at.surface && nowS - lastTouch > 1.2) {
+            // (Its coat as drawn: a host lying on its side has its flank up, whatever its trunk's shape says.)
+            const s = entry.ride?.drawnAt ?? at.surface;
+            let ox = s.nx * 0.75 - s.tx * 0.6;
+            let oy = s.ny * 0.75 - s.ty * 0.6;
+            let oz = s.nz * 0.75 - s.tz * 0.6;
+            const ol = Math.hypot(ox, oy, oz) || 1;
+            ox /= ol;
+            oy /= ol;
+            oz /= ol;
+            const phi = Math.acos(Math.min(Math.max(oy, -1), 1));
+            let turn = Math.atan2(ox, oz) - spherical.theta;
+            while (turn > Math.PI) turn -= Math.PI * 2;
+            while (turn < -Math.PI) turn += Math.PI * 2;
+            spherical.theta += turn * k;
+            spherical.phi += (phi - spherical.phi) * k;
+            spherical.makeSafe();
+            camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
+            return;
+        }
+        // (Lane CLIMB: on a wall's face, out from it even at rest: steered where it slept on a wall, the camera was left
+        // inside the house, looking out through the wall it was on.)
+        const onFace = !before && Boolean(at.surface && Math.abs(at.surface.ny) < 0.5);
+        if (nowS - lastTouch > 1.2 && (nowS - puppetMovedAt < 0.6 || onFace)) {
+            let turn = at.yaw + Math.PI - spherical.theta;
+            while (turn > Math.PI) turn -= Math.PI * 2;
+            while (turn < -Math.PI) turn += Math.PI * 2;
+            spherical.theta += turn * k * 0.6;
+        }
+        spherical.makeSafe();
+        camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
+    };
+
     const follow = (id: string | null) => {
         if (!id || !findEntry(id)) {
             followId = null;
@@ -10132,6 +10866,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         mine: false,
         origin: animal.origin ?? undefined,
         generation: animal.generation ?? undefined,
+        // BROODS: a brood member's stand-in is as old as its brood (drawn at young scale, `ark-age.ts`).
+        ...(typeof (animal as {born_ark_day?: unknown}).born_ark_day === "number" ? {born_ark_day: (animal as unknown as {born_ark_day: number}).born_ark_day} : {}),
         slot: animal.slot,
         slot_rank: animal.slot_rank,
         sociality: animal.sociality,
@@ -10905,6 +11641,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const out: ArkWatchCandidate[] = [];
         const here = (id: string) => Boolean(findEntry(id));
         for (const h of liveMeals.hunts(epoch)) if (here(h.predator)) out.push({id: h.predator, kind: "hunt", weight: 1, since: h.t0});
+        if (broods) for (const h of broods.layer.raids(epoch)) if (here(h.predator)) out.push({id: h.predator, kind: "hunt", weight: 1, since: h.t0}); // BROODS: a nest raid ranks as a hunt
         for (const h of watchHuntersNow(nowS, epoch)) if (here(h.id)) out.push({id: h.id, kind: "hunt", weight: h.chance * 0.9, since: h.since});
         for (const b of liveBirths.mothers()) if (here(b.id)) out.push({id: b.id, kind: "birth", weight: 1, since: b.t0});
         for (const c of liveEscapes.chases()) if (here(c.predator)) out.push({id: c.predator, kind: "chase", weight: 1, since: c.t0});
@@ -10916,6 +11653,21 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         }
         watchMoments = watchMoments.filter((m) => epoch - m.at < 25);
         for (const m of watchMoments) if (here(m.id)) out.push({id: m.id, kind: m.kind, weight: m.weight, since: m.at});
+        // A quiet Ark (owner 11-30: "sometimes i click 'watch' and nothing happens"): with no hunt, birth, chase, mating
+        // or moment going on, Watch had nothing to cut to and the view stayed put. Now it shows animals out and about:
+        // drawn ones on the move (walking, flying, swimming, a grazing step) nearest the camera, the biggest first, at
+        // the lowest rank, so any real moment takes over from them.
+        if (!out.length) {
+            const calm: Array<{id: string; rank: number}> = [];
+            for (const entry of entries) {
+                const pose = entry.sched?.pose;
+                if (!pose || !(pose.moving || pose.aloft) || entry.held || entry.act || entry.visitor || entry.ghost || entry.length < 0.15) continue;
+                const d = Math.hypot(camera.position.x - pose.x, camera.position.z - pose.z);
+                calm.push({id: entry.animal.id, rank: d / Math.max(entry.length, 0.3)});
+            }
+            calm.sort((a, b) => a.rank - b.rank);
+            for (const c of calm.slice(0, 8)) out.push({id: c.id, kind: "signature", weight: 0, since: epoch});
+        }
         return out;
     };
     const startWatch = () => {
@@ -11097,7 +11849,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // schedule's pose gets (`poseCore`), and the loop reaches three lengths out (a giraffe's 12 m in a 28 m paddock).
         bound: (entry, pose) => {
             if (island && townIds.has(entry.animal.id)) island.bound(entry.animal.id, pose, collisions.body(entry));
-        }
+        },
+        // CROWD: drawn by its walker (development: `window.__arkSeekFixOff = true` draws the loop's pose as it is, to compare).
+        walker: () => !(process.env.NODE_ENV !== "production" && (globalThis as {__arkSeekFixOff?: boolean}).__arkSeekFixOff)
     });
     /**
      * MATE-FINDING (decision 432): the record's trips to a far mate (`live-journeys.ts`): from its old home to its new one,
@@ -11190,6 +11944,157 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         },
         remove: (key) => nests.remove(key)
     });
+    /**
+     * BROODS (AnimalDex docs/ark/broods.md 7; owner 2026-11-27: "drawn on the world and not just a log"): the engine's
+     * broods drawn from its public read (`live-broods.ts`, `brood-draw.ts`). Both files are loaded the first time a read
+     * says `on: true`; until then nothing here runs and the scene is today's.
+     */
+    let broodsRead: ArkBroodsRead | null = null;
+    /**
+     * A brood's nest or stand-in at its parent's own place (the record copies the parent's home slot onto the brood, and
+     * that place is already worked out, off the main thread where the page prebuilds): set into `into` under `id`, the
+     * young a little apart on open ground. False: no parent aboard still lives at the nest's slot (placed from the record).
+     */
+    const broodHome = (id: string, into: Map<string, Placement>): boolean => {
+        const home = broods?.layer.homeOf(id);
+        if (!home || !current) return false;
+        for (const parentId of home.parents) {
+            const parent = entryById.get(parentId)?.animal ?? current.animals.find((animal) => animal.id === parentId);
+            const place = parent && parent.zone === home.zone && parent.slot === home.slot && (parent.slot_rank ?? 0) === home.rank ? placedAll.get(parentId) : null;
+            if (!place) continue;
+            const open = !place.micro && !place.canopy && !place.perch && !place.burrow && !place.hamlet;
+            const k = home.index;
+            const off = open && k >= 0 ? 0.35 + 0.12 * k : 0;
+            into.set(id, {x: place.x + Math.cos(k * 2.4) * off, z: place.z + Math.sin(k * 2.4) * off, ground: place.ground, yaw: place.yaw, water: place.water, ...(place.sea ? {sea: true} : {}), ...(place.micro ? {micro: place.micro} : {}), ...(place.canopy ? {canopy: place.canopy} : {}), ...(place.perch ? {perch: place.perch} : {})});
+            return true;
+        }
+        return false;
+    };
+    let broodsLoading = false;
+    /** Who the other live layers hold this frame (the brood layer leaves them alone). */
+    let broodsBusy: ReadonlySet<string> = new Set();
+    const BROOD_REACH: Record<QualityTier, number> = {high: 170, medium: 120, low: 80};
+    const setBroods = (read: ArkBroodsRead) => {
+        broodsRead = read;
+        if (broods) {
+            broods.layer.tier = tier;
+            broods.layer.set(read, worldMs() / 1000);
+            return;
+        }
+        if (!read.on || broodsLoading) return;
+        broodsLoading = true;
+        void Promise.all([import("@/ark-scene/live-broods"), import("@/ark-scene/brood-draw"), import("@/ark-scene/brood-sites"), import("@/ark-scene/drive-clips"), library.ready()])
+            .then(([layerModule, drawModule, sitesModule, driveModule]) => {
+                if (disposed) return;
+                // (A parent's drive-off clips ride on the v3 rigs, as the Power clips do: the list asked for at the first drive-off.)
+                const driveClips = driveModule.createArkDriveClips({
+                    base: rigBasesFrom(options.modelBase, options.rigBase).find((base) => rigSetVersion(base) === 3) ?? null,
+                    loaded: (slug) => {
+                        const rig = rigs.get(slug);
+                        return rig ? {set: rig.set, version: rig.version, bones: rig.bones, has: (name: string) => Boolean(rig.clips[name])} : null;
+                    },
+                    request: (slug) => rigs.request(slug, true),
+                    flight: (slug) => Boolean(rigs.get(slug)?.flight),
+                    add: (slug, rig, bin, clips) => rigs.addDriveClips(slug, rig, bin, clips)
+                });
+                const draw = new drawModule.BroodDraw(tier, (slug) => {
+                    const model = library.get(slug);
+                    return model?.far ? textureColour(model.far.map, model.placeholder ? "#b9a789" : "#8f7f66") : null;
+                });
+                scene.add(draw.root);
+                const layer = new layerModule.LiveBroods<Entry>({
+                    find: (id) => {
+                        const e = entryById.get(id);
+                        return e && !e.held && !e.visitor ? e : null;
+                    },
+                    out: (id) => entryById.has(id),
+                    plan: (slug) => library.get(slug)?.behaviour?.plan ?? null,
+                    place: (animals) => {
+                        const out = new Map<string, {x: number; z: number; y: number; top: number; yaw: number; water: boolean}>();
+                        // (The nest at its parent's own place where that still is the nest's slot; else placed from the record.)
+                        const placed = new Map<string, Placement>();
+                        const rest = animals.filter((animal) => !broodHome(animal.id, placed));
+                        if (rest.length) placeAll(rest, true).forEach((place, id) => placed.set(id, place));
+                        placed.forEach((place, id) => {
+                            // (A small bird's home is its perch, a point of its own: `map/place.ts` MapPerch.)
+                            const at = place.perch ? {x: place.perch.x, z: place.perch.z, y: place.perch.y} : {x: place.x, z: place.z, y: place.ground};
+                            const top = waterTopAt(at.x, at.z);
+                            out.set(id, {...at, top, yaw: place.yaw, water: !place.perch && !place.canopy && (place.water || top > heightAt(at.x, at.z) + 0.05)});
+                        });
+                        return out;
+                    },
+                    // (The nearest dry ground to a point in the water, a step inland: ring by ring outward.)
+                    shore: (x, z) => {
+                        for (let r = 1; r <= 45; r += 1) {
+                            for (let i = 0; i < 16; i++) {
+                                const a = (i / 16) * Math.PI * 2 + r * 0.37;
+                                const px = x + Math.sin(a) * (r + 0.7);
+                                const pz = z + Math.cos(a) * (r + 0.7);
+                                const ground = heightAt(px, pz);
+                                if (ground >= 0.03 && waterTopAt(px, pz) <= ground + 0.02 && heightAt(x + Math.sin(a) * r, z + Math.cos(a) * r) >= 0.02) return {x: px, z: pz};
+                            }
+                        }
+                        return null;
+                    },
+                    // (The nearest water to a point on land, a step in from its edge.)
+                    wet: (x, z) => {
+                        for (let r = 1; r <= 60; r += 1.5) {
+                            for (let i = 0; i < 16; i++) {
+                                const a = (i / 16) * Math.PI * 2 + r * 0.37;
+                                const px = x + Math.sin(a) * (r + 0.6);
+                                const pz = z + Math.cos(a) * (r + 0.6);
+                                if (waterTopAt(px, pz) > heightAt(px, pz) + 0.1 && waterTopAt(x + Math.sin(a) * r, z + Math.cos(a) * r) > heightAt(x + Math.sin(a) * r, z + Math.cos(a) * r) + 0.03) return {x: px, z: pz};
+                            }
+                        }
+                        return null;
+                    },
+                    adultLength: (brood) => {
+                        const parent = entryById.get(brood.carer ?? brood.parents[0] ?? "") ?? entryById.get(brood.parents[1] ?? "");
+                        return parent ? parent.full : arkBody({model_slug: brood.model_slug, species_profile_id: brood.species_profile_id} as ArkAnimal, library.get(brood.model_slug)?.behaviour?.plan).display;
+                    },
+                    // (Where it was drawn this frame when it was; else worked out.)
+                    body: (entry) => (entry.middle ? {x: entry.middle.x, z: entry.middle.z, base: entry.middle.y - entry.drawnHeight * 0.5, yaw: entry.yawNow ?? entry.place.yaw ?? 0, length: entry.length} : bodyOf(entry)),
+                    drawn: (entry) => entry.middle !== null,
+                    scheduleAt: (entry, epoch) => {
+                        if (!entry.sched || !world || reducedMotion) return null;
+                        const at = schedulePose(entry, epoch);
+                        return {x: at.x, z: at.z, y: at.y, yaw: at.yaw};
+                    },
+                    ground: heightAt,
+                    waterTop: waterTopAt,
+                    walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
+                    flies: (entry) => entry.sched?.profile.move === "fly",
+                    swims: (entry) => entry.sched?.profile.move === "swim" || Boolean(entry.sched?.profile.moves.includes("swim")),
+                    // (A nest on the town is sited on the town's own trees, eaves and ledges, a kept bird's in its keep box.)
+                    raisedSite: (brood, home, drawn) => {
+                        const isl = island;
+                        const town = isl ? {origin: isl.origin, contains: isl.contains, heightAt: isl.heightAt, zooOpen: () => isl.zooOpen?.() ?? [], points: (tag: AttachTag, near: {x: number; z: number; r: number}) => isl.sampler().attachPoints(tag, near), keep: (id: string) => isl.keep?.(id) ?? null} : null;
+                        return sitesModule.broodNestSite(brood, home, drawn, (id) => placedAll.get(id) ?? null, town);
+                    },
+                    driveClip: (entry, name) => (entry.rig ? driveClips.clipFor(entry.animal.model_slug, name) : null),
+                    awake: (entry) => entry.awake,
+                    setAct: (entry, pose) => {
+                        entry.act = pose;
+                    },
+                    busy: (entry) => Boolean(entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || broodsBusy.has(entry.animal.id)),
+                    addMeals: (acts) => liveMeals.add(acts, worldMs() / 1000),
+                    catchAt: (predator, prey) => {
+                        const meal = liveMeals.debug().find((m) => m.key.startsWith(`${predator}>${prey}@`));
+                        return meal && meal.plan ? meal.t0 + meal.catchAt : null;
+                    },
+                    dropMeal: (predator, prey) => liveMeals.forget(predator, prey),
+                    relayout: () => {
+                        if (current && animalsIn) setSnapshot(current, false);
+                    }
+                });
+                layer.tier = tier;
+                broods = {layer, draw, driveClips};
+                if (broodsRead) layer.set(broodsRead, worldMs() / 1000);
+            })
+            .catch(() => {
+                broodsLoading = false;
+            });
+    };
     let seekingRead = -Infinity;
     const readSeeking = (epoch: number) => {
         if (epoch - seekingRead < 2 && epoch >= seekingRead) return;
@@ -11210,7 +12115,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             reproFx.update([]); // REAL-REPRODUCTION
             reproNests = [];
         }
-        if ((!liveMeals.size && !liveMatings.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !mouthCarry.size && !liveClutches.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches
+        if (reducedMotion && broods?.layer.size) {
+            // BROODS, reduced motion: drawn as the record has them (the eggs, the parent on them, the young), nothing acted.
+            broods.draw.begin();
+            broods.layer.step(worldMs() / 1000, broods.draw, {x: camera.position.x, z: camera.position.z}, Math.max(BROOD_REACH[tier] - Math.max(camera.position.y - controls.target.y, 0) * 0.5, 0), true);
+            broods.draw.end();
+        }
+        if ((!liveMeals.size && !liveMatings.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !mouthCarry.size && !liveClutches.size && !broods?.layer.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches; BROODS
         const epoch = worldMs() / 1000;
         if (liveMeals.size) liveMeals.step(epoch, (id) => Boolean(replay && replayPins.has(id)));
         if (liveMatings.size) liveMatings.step(epoch);
@@ -11225,6 +12136,15 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // them off; the eggs are then in sight. `poseCore`'s tank branch reads it.)
         reproNests = reproNow.filter((e) => e.kind === "rock").map((e) => ({x: e.x, z: e.z, r: Math.max(0.45, (e.long ?? e.size) * 3), k: Math.min(e.t / 3, 1)}));
         const pins = new Set([...liveMeals.pins(), ...liveMatings.pins(), ...liveBirths.pins(), ...duckDrops.pins(), ...liveEscapes.pins(), ...mouthCarry.pins(), ...liveClutches.pins()]); // 3.3 batch (B, C, D); ARK-MATING-SHOWN
+        if (broods?.layer.size) {
+            // BROODS (after every other act: a parent or a hunter another layer holds is left to it): the takes' acts, the
+            // attending parents, and the eggs and instanced young drawn round the point looked at.
+            broodsBusy = pins.size ? new Set(pins) : pins;
+            broods.draw.begin();
+            broods.layer.step(epoch, broods.draw, {x: camera.position.x, z: camera.position.z}, Math.max(BROOD_REACH[tier] - Math.max(camera.position.y - controls.target.y, 0) * 0.5, 0));
+            broods.draw.end();
+            for (const id of broods.layer.pins(epoch)) pins.add(id);
+        }
         if (pins.size !== mealPins.size || Array.from(pins).some((id) => !mealPins.has(id))) {
             mealPins = pins;
             refreshLive();
@@ -11557,7 +12477,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (!acts.length) return {skip: () => undefined, done: Promise.resolve()};
         // Everyone the acts name is drawn one by one while it plays, a herd's members too (A14).
         replayPins = new Set(acts.flatMap((act) => (act.kind === "meal" ? [act.predator.id, act.prey.id] : act.kind === "birth" ? act.young.map((a) => a.id) : act.kind === "extinction" ? [] : [act.animal.id])));
-        refreshLive();
+        refreshLiveNow();
         // Who arrived or was born since: held back until their act.
         for (const act of acts) {
             const ids = act.kind === "arrival" ? [act.animal.id] : act.kind === "birth" ? act.young.map((a) => a.id) : [];
@@ -11632,14 +12552,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let readPending: ArkSnapshot | null = null;
     let readPlacing = false;
     let afterRead: Array<() => void> = [];
-    const layRead = (snapshot: ArkSnapshot) => {
-        // Runtime: the entrances play at the full frame rate.
-        runtime.busyFor(ENTRANCE_SECONDS + 1);
-        setSnapshot(snapshot, true);
-        const calls = afterRead;
-        afterRead = [];
-        for (const call of calls) call();
-    };
+    // (PERF-WEB DRAG-2: laid out, with its entrances' full frame rate and then `afterRead`, once the view is at rest:
+    // `relayouts`. A newer read waiting replaces it there too.)
+    const layRead = (snapshot: ArkSnapshot) => relayout(snapshot, true);
     const placeRead = () => {
         const snapshot = readPending;
         if (!snapshot || disposed) return;
@@ -11710,6 +12625,32 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         return settledYet;
     };
     const measured: number[] = [];
+    /** PERF-WEB FRAME-1: frames drawn before this (ms) are not judged by the tier checks (a relayout waited in them). */
+    let tierJudgedFrom = 0;
+    /**
+     * PERF-WEB FRAME-1 (`runtime/relayout-wait.ts`): whether the rotation's relayout for a new live budget (a tier drop,
+     * the lighter view) waits this frame, its resting answers for this step asked meanwhile. Only live and once the start
+     * is over, with both behaviour worlds built and the spacing applied (the wiring the answers are asked with is then the
+     * relayout's own), and never for a new step (the warm-up asked that step's answers ahead, for the budget now).
+     */
+    const relayoutHeld = (startedAt: number) => {
+        if (relayoutNow || options.recording || !settledYet || !world || townBuild || spacing || !scheduleOn || runtime.rotationStepDue()) return false;
+        const rotation = lastRotation && lastRotation.snapshot === current ? lastRotation : null;
+        const step = Math.floor(worldMs() / 1000 / REST_STEP);
+        const ask = rotation ? restingForStep(current, placedAll, step) : null;
+        if (!rotation || !ask) return false;
+        // (Nothing is asked while the reader steers, as the warm-up's spread: a held frame in a drag or a wheel's zoom.)
+        const steering = Boolean(flight) || pointers > 0 || startedAt / 1000 - lastTouch < RELAYOUT_INPUT_GRACE_S;
+        const frameS = lastDrawn ? Math.min((startedAt - lastDrawn) / 1000, 1) : 0;
+        const layout: QualityTier = liteOn() ? "low" : tier;
+        // (Rule E's questions first, then the budget's: exactly what the relayout will ask, `arkRestingAsks` zonesFirst. One
+        // asked and still not known has no place: `restingFor` answers it "not resting", so the next round takes it so.)
+        const known = (tried: ReadonlySet<string>) => (id: string) => restingMemo.get(`${id}|${step}`) ?? (tried.has(id) ? false : undefined);
+        const held = relayoutWait.step(`${step}|${layout}`, steering, frameS, {asks: (tried) => runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, liteOn(), step * REST_STEP, known(tried), true), ask}, () => performance.now());
+        // (Its frames draw the layout before, its answers being asked: neither tier check judges them.)
+        if (held) tierJudgedFrom = performance.now() + RELAYOUT_JUDGE_AFTER_MS;
+        return held;
+    };
 
     const frame = (stamp?: number) => {
         if (disposed) return;
@@ -11724,6 +12665,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         if (step === "skip" || !onScreen || document.hidden) return;
         const startedAt = performance.now();
         perf.begin(startedAt);
+        teleports?.beginFrame(startedAt / 1000, worldMs());
         const frameDt = lastDrawn ? Math.min((startedAt - lastDrawn) / 1000, 0.1) : 1 / 60;
         runtime.activity(Boolean(flight || followId || replay || opening || talking.target?.active || lastTracked), reducedMotion);
         const now = startedAt / 1000;
@@ -11839,8 +12781,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         stepMealTraces();
         // Runtime: the resting rotation moved on (every 5 minutes on the shared clock): who is outside, again.
         perf.lap("scenery");
-        if (!replay && runtime.rotationDue(liteOn())) setSnapshot(current, true);
+        // (PERF-WEB FRAME-1: a new budget's relayout within the step waits for its resting answers, `relayoutHeld`.)
+        if (!replay && runtime.rotationDue(liteOn()) && !relayoutHeld(startedAt)) relayout(null, true);
         else prewarmResting();
+        // PERF-WEB DRAG-2: a re-layout that waited for the view's rest, laid out now that it is (or 20 s on).
+        if (relayouts.queue.pending) relayouts.frame(performance.now(), viewAtRest());
         perf.lap("resting");
         updateInstances(elapsed);
         dust.step(now);
@@ -11863,6 +12808,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             camera.position.x += dx;
             camera.position.y += dy;
             camera.position.z += dz;
+            if (puppet && followId === puppet.id) chasePuppet(followed, reducedMotion ? 1 : frameDt);
         }
         // 3.3 fix (mating tap): a pair framed together: the view's middle and distance ease to the two as they move.
         const pairNow = selectedId && !followed && !flight && pointers === 0 ? pairAim(selectedId) : null;
@@ -11955,6 +12901,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             micro?.group && (micro.group.visible = false);
         }
         post.render();
+        teleports?.endFrame();
+        censusTick?.(startedAt);
         drawnOnce = true;
         perf.lap("render");
         placeLabels();
@@ -11989,7 +12937,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     resize();
                 }
             }
-            if (interval < 2000 && pacer) {
+            if (interval < 2000 && pacer && startedAt < tierJudgedFrom) {
+                // (PERF-WEB FRAME-1: a new budget's relayout waited in these frames, the layout before drawn and its
+                // answers asked: the pacing starts its measuring over after it.)
+                pacer.resume(startedAt / 1000);
+            } else if (interval < 2000 && pacer) {
                 // A touch device: the pacing (runtime/pace.ts) instead of the tier check. A tier pinned for measuring
                 // (`__arkQuality`) is never dropped; the start (the world being built, the first models) never judged for a drop.
                 const decision = pacer.step(startedAt / 1000, interval, spent, runtime.drawsFull(), !forced && paceSettled(startedAt / 1000));
@@ -12019,6 +12971,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                     measureFrom = performance.now() + 1500;
                     runtime.busyFor(4);
                 }
+                // (PERF-WEB FRAME-1: frames a new budget's relayout waited in say nothing of the new tier: measured again after.)
+                if (startedAt < tierJudgedFrom && measureFrom) {
+                    measureFrom = Math.max(measureFrom, tierJudgedFrom);
+                    measured.length = 0;
+                }
                 if (!forced && tier !== "low" && measureFrom && startedAt > measureFrom && runtime.uncapped()) {
                     measured.push(interval);
                     if (startedAt - measureFrom > 2000) {
@@ -12040,6 +12997,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             if (!forced && tier !== "low") {
                 tierTrialFailed("memory");
                 applyTier(lowerTier(tier));
+                relayoutNow = true;
             }
         }
         lastDrawn = startedAt;
@@ -12075,7 +13033,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), glitchLog: (on: boolean) => teleports?.glitchLog(on), glitchRows: () => teleports?.glitchRows() ?? [], watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
         // (A test of the director's camera rules on a real animal where it stands, e.g. in a rainforest's undergrowth:
         // the shot is pointed at it as if it were the best on. Nothing happens to the animal; the camera moves only.)
         watchShot: (id: string) => {
@@ -12086,7 +13044,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             watchHidden = {id: null, since: 0, pulled: 0, checkedAt: 0};
             cutTo(shot);
             watchAskedAt = nowS;
-        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), escapes: () => liveEscapes.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
+        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
         grounding: () => groundingCheck.report(), groundingReset: () => groundingCheck.reset(),
         clearView: () => ({...clearStats, rays: sight.tests, gathered: sight.gathered}),
         // (Lane TB: the resting kept town animals: each member's place and whether it is drawn this frame.)
@@ -12127,6 +13085,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         return looked?.middle ? blockers(camera.position.clone(), looked.middle, 0.35).map((hit) => ({kind: hit.mesh.userData.kind, distance: hit.distance})) : null;
     }};
     // 3.3 fix (breeding taps): the clutch a laid line's tap drew, for the harness
+    // Dev: the drawn animals the camera cannot reach (the owner: "some animals in the open ocean can't be clicked on").
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {outOfReach: () => entries.flatMap((e) => {
+        const at = e.middle ?? e.sched?.pose;
+        if (!at) return [];
+        const pull = keepInCapsule(at.x, at.z);
+        return pull && Math.hypot(pull.dx, pull.dz) > 1 ? [{slug: e.animal.model_slug, x: Math.round(at.x), z: Math.round(at.z), short: Math.round(Math.hypot(pull.dx, pull.dz)), ocean: Boolean(e.ocean)}] : [];
+    })});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {liveClutch: () => liveClutch && {...liveClutch, at: nests.where(liveClutch.key)}});
     // 3.3 batch (B): the birds' own moves, for the harness
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {deepWater: (x: number, z: number) => waterTopAt(x, z) - heightAt(x, z) > DEEP_WATER, mobbing: () => mobbing.debug(), mobStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && mobbing.begin(worldMs() / 1000, b, t, allEntries().filter((e) => e !== b && e !== t), new Set(), 1e9)); }, seenNow: () => seenActs.slice(), lures: () => brokenWing.debug(), drops: () => duckDrops.debug(), lureStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && brokenWing.begin(worldMs() / 1000, b, t)); }});
@@ -12346,7 +13311,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         ...runtime.handle,
         update: whenAnimals((snapshot: ArkSnapshot) => {
             // Mobile performance lane: a read that changes nothing laid out (the apps read every 45 s) is not laid out again.
-            if (sameArkRead(readPending ?? current, snapshot)) return;
+            // (PERF-WEB DRAG-2: nor one the same as the read waiting for the view's rest, `relayouts`.)
+            if (sameArkRead(readPending ?? relayouts.queue.read ?? current, snapshot)) return;
             readPending = snapshot;
             if (!readPlacing) placeRead();
         }),
@@ -12357,8 +13323,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             // (A selection from the page while watching is the viewer's: the director stops.)
             if (!directing) stopWatch();
             pairFramed = null; // 3.3 fix (mating tap): a plain selection frames the one
-            // (An animal a read just brought aboard, while that read is being placed: selected once it is laid out.)
-            if (id && readPlacing && !aboard.has(id)) {
+            // (An animal a read just brought aboard, while that read is being placed or waits for the view's rest:
+            // selected once it is laid out.)
+            if (id && (readPlacing || relayouts.queue.read) && !aboard.has(id)) {
                 afterRead.push(() => arrive(id, Boolean(closeUp)));
                 return;
             }
@@ -12387,8 +13354,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             else options.onTier?.(tier, liteOn());
             liveliness.setTier(tier, liteOn());
             motes.points.visible = !reducedMotion && !liteOn();
-            // Fewer (or more) of each herd drawn one by one.
-            if (herds.length) setSnapshot(current, false);
+            // Fewer (or more) of each herd drawn one by one (PERF-WEB DRAG-2: once the view is at rest).
+            if (herds.length) relayout(null, false);
         },
         setProps: (on) => {
             for (const sceneModule of modules) sceneModule.setEnabled(on);
@@ -12411,6 +13378,108 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             stopWatch();
             follow(id);
         }),
+        setPuppet: (next: ArkPuppet | null) => {
+            const was = puppet ? findEntry(puppet.id) : null;
+            const puppet0 = puppet;
+            puppet = null;
+            delete document.documentElement.dataset.arkSteering;
+            if (was) {
+                // (Where it was left: it stays there, then walks back, rather than jumping back: `Entry.left`.)
+                const at = puppet0?.at();
+                if (at && !at.ride && !at.surface) {
+                    let walk = 1.2;
+                    try {
+                        walk = Math.max(0.15, Math.min(teleportAbilities(was.animal.model_slug).walk || 1.2, 2.5));
+                    } catch {
+                        // (a kind with no abilities: a person's walk)
+                    }
+                    was.left = {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, wet: at.water === "surface" || at.water === "under", t: elapsedNow(), walk};
+                }
+                was.steered = false;
+                // (Lane CLIMB: a rider let go is back on its own spot.)
+                if (was.ride) was.ride.steer = null;
+                // (Back on its schedule: its next step is worked out afresh from where the schedule has it.)
+                if (was.sched) was.sched.warm = false;
+                refreshState(was);
+                if (followId === was.animal.id) endFollow();
+            }
+            if (!next) return true;
+            const entry = findEntry(next.id);
+            if (!entry || entry.visitor || entry.act || entry.held) return false;
+            entry.steered = true;
+            entry.recipeAct = null;
+            puppet = next;
+            // (While one is steered, ← → are its turns, never the card's paging: `ark-cycle.ts` arkCycleKey.)
+            document.documentElement.dataset.arkSteering = "1";
+            puppetSince = performance.now() / 1000;
+            refreshState(entry);
+            stopWatch();
+            follow(next.id);
+            return true;
+        },
+        puppetStart: (id: string) => {
+            const entry = findEntry(id);
+            if (!entry?.middle) return null;
+            // (Its height as drawn: a bird on a perch or in the air starts there, not on the ground under it.)
+            return {x: entry.middle.x, z: entry.middle.z, yaw: entry.rig?.yaw ?? 0, y: entry.middle.y - entry.drawnHeight * 0.5};
+        },
+        cameraYaw: () => Math.atan2(controls.target.x - camera.position.x, controls.target.z - camera.position.z),
+        // (Practice's buttons: only behaviours its rig can play. Null until its rig is in.)
+        puppetClips: (slug: string) => {
+            const rig = rigs.get(slug);
+            return rig ? (name: string) => Boolean(rig.clips[name]) : null;
+        },
+        practiceSampler: (id?: string) => {
+            // (The town's sampler is in the world frame round its centre across the strait: `islands/town/sampler.ts`.)
+            const entry = id ? findEntry(id) : null;
+            const isl = island;
+            if (entry && isl?.has(entry.animal)) {
+                const sampler: PracticeWorldSampler = isl.sampler();
+                // (The cars there now: solid to it as the buildings are, the owner 2026-12-01.)
+                const cars = isl.carColliders;
+                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null};
+            }
+            return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
+        },
+        practiceRide: (id: string) => {
+            const entry = findEntry(id);
+            const spec = entry ? riderOf(entry.animal.model_slug) : null;
+            const memo = entry?.ride;
+            if (!entry || !spec || !memo?.host) return null;
+            const hostId = memo.host;
+            // (The host's frame as posed for this frame, worked out once a frame however often it is asked.)
+            let cache: {t: number; frame: HostFrame} | null = null;
+            const frameNow = (): HostFrame | null => {
+                const host = findEntry(hostId);
+                if (!host) return null;
+                if (!cache || cache.t !== posedNow) cache = {t: posedNow, frame: hostFrameOf(host, posedNow).frame};
+                return cache.frame;
+            };
+            const at = (spot: {s: number; phi: number}) => {
+                const f = frameNow();
+                return f ? hostSurface(f, spot) : null;
+            };
+            // (Where a rider at a spot is drawn: where it was drawn last at its own spot; elsewhere, on the host's trunk now.)
+            const drawn = (spot: {s: number; phi: number}) => {
+                const steer = memo.steer;
+                if (steer && memo.drawnAt && Math.abs(spot.s - steer.s) < 1e-9 && Math.abs(spot.phi - steer.phi) < 1e-9) return memo.drawnAt;
+                return at(spot);
+            };
+            const on = memo.on && !memo.off && !memo.board;
+            const floor = () => frameNow()?.y ?? null;
+            return {host: {id: hostId, at, drawn, floor}, spot: on ? memo.steer ?? spotOf(id, spec.on, reducedMotion ? 0 : worldMs() / 1000) : null};
+        },
+        practiceRoster: () => current.animals.filter((animal) => animal.mine).map(practiceStateOf),
+        practiceNearby: (limit: number) =>
+            entries
+                .filter((entry) => !entry.animal.mine && !entry.ghost && entry.middle)
+                .map((entry) => practiceStateOf(entry.animal))
+                .sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
+                .slice(0, Math.max(limit, 0)),
+        practiceState: (id: string) => {
+            const entry = entryById.get(id);
+            return entry ? practiceStateOf(entry.animal) : null;
+        },
         watch: (on: boolean) => (on ? startWatch() : stopWatch()),
         watching: () => watchOn,
         setClockScale: (scale, atMs) => {
@@ -12478,6 +13547,22 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             liveClutches.most = tier === "low" ? 10 : 24;
             liveClutches.addLaid(layings);
         },
+        // BROODS: the engine's brood read (decoded, `ark-broods.ts`); off or never given: the scene is today's.
+        // (Once the animals are in: a nest is its parent's own place, already worked out, never a placement of its own.)
+        setBroods: whenAnimals(setBroods),
+        // BROODS: recruits (a `birth` with `recruit: true`): no birth is acted; they take over from their brood's stand-ins.
+        noteRecruits: (list) => {
+            for (const r of list) {
+                broods?.layer.recruited(r.brood, r.young);
+                // (One the read already brought: its entrance, begun a moment ago, is dropped.)
+                if (broods) for (const id of r.young) {
+                    const e = entryById.get(id);
+                    if (e) e.arrivedAt = null;
+                }
+            }
+            if (list.map((r) => lineage.note(r.young, r.parents)).some(Boolean)) liveliness.lineageChanged();
+        },
+        noteHeldOff: (list) => broods?.layer.heldOff(list, worldMs() / 1000), // BROODS: a drive-off at the brood's place
         addHatchings: (hatchings) => {
             // ARK-MATING-SHOWN: the young come out of their clutch, held as a birth is (`live-clutches.ts`).
             liveClutches.addHatched(hatchings.map((h) => ({key: h.key, parents: h.parents, young: h.young, t0: h.held ?? h.t0})));
@@ -12642,9 +13727,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             return {polar: phi, azimuth: clearBearing(focus, distance, phi, azimuth, (x, z, clearance) => Boolean((townWorld && island?.contains(x, z) ? townWorld : world)?.sampler.blocked(x, z, clearance)), undefined, places)};
         },
         // V2 replay (`replay/cast.ts`): the cast handed in (or taken away, null); the roster is laid out again with it.
+        // (PERF-WEB DRAG-2: the live log's casts come every few seconds: once the view is at rest. A replay's own
+        // `play` lays its pins out at once, the cast with them.)
         setCast: whenAnimals((layer: ArkCastLayer | null) => {
             cast = layer;
-            setSnapshot(current, false);
+            relayout(null, false);
         }),
         // Runtime (the visual CI): drop what earlier real-time frames carried, so a frame drawn at the frozen clock is a
         // function of that time only: the reactive layer, rig blends, glances, the gait, and how far each animal is into
@@ -12996,6 +14083,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             canvas.removeEventListener("pointercancel", onPointerCancel);
             canvas.removeEventListener("wheel", onWheel);
             canvas.removeEventListener("keydown", onKey);
+            teleports?.dispose();
             controls.stopListenToKeyEvents();
             herds.forEach((herd) => herd.badge.remove());
             specks.dispose();
@@ -13022,6 +14110,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             setFishSource(null);
             setFishChasers(null);
             nests.dispose();
+            broods?.draw.dispose(); // BROODS
+            broods?.driveClips.dispose();
             document.removeEventListener("visibilitychange", syncSound);
             liveliness.dispose();
             if (jetty) (jetty.userData.dispose as () => void)();

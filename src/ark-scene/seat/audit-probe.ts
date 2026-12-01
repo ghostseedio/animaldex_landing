@@ -13,6 +13,7 @@ import {Box3, DoubleSide, Matrix4, Ray, Vector3, BufferAttribute, type BufferGeo
 import {HARD, ROCK, SOFT, TREE, solidClass, solidLabel} from "@/ark-scene/seat/solids";
 import {posedHull, type Hull, type RigPose} from "@/ark-scene/seat/support";
 import {boxOf, groundMask} from "@/ark-scene/seat/trigrid";
+import {batchSlices, isBatched, type BatchSlice} from "@/ark-scene/seat/batched";
 import type {SeatKind} from "@/ark-scene/seat/seat";
 
 /** An animal as it was drawn in the last frame (kept by the pass in development). */
@@ -84,7 +85,9 @@ function fullHull(geometry: BufferGeometry): Hull {
     return hull;
 }
 
-type Target = {mesh: Mesh; cls: number; kind: string; closed: boolean};
+/** `geometry`/`instances`: one geometry of a batched mesh and the instances drawing it (`seat/batched.ts`). */
+type Target = {mesh: Mesh; cls: number; kind: string; closed: boolean; geometry?: BufferGeometry; instances?: BatchSlice};
+let probeStamp = 0;
 
 /**
  * How high a point under a rock's own top must go to be out of it and of any rock piled on it: the closed faces over
@@ -133,7 +136,10 @@ export class SeatProbe {
                 const material = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material | undefined;
                 if (cls > 0 && material && (!(mesh as InstancedMesh).isInstancedMesh || (mesh as InstancedMesh).count > 0)) {
                     // (Closed: a rock, whatever its material's sides; a built thing drawn one-sided. Leaves, cards and sheets are thin.)
-                    targets.push({mesh, cls, kind: label, closed: cls === ROCK || (cls === HARD && material.side !== DoubleSide)});
+                    const closed = cls === ROCK || (cls === HARD && material.side !== DoubleSide);
+                    const slices = isBatched(mesh) ? batchSlices(mesh, --probeStamp) : null;
+                    if (slices) for (const slice of slices) targets.push({mesh, cls, kind: label, closed, geometry: slice.geometry, instances: slice});
+                    else targets.push({mesh, cls, kind: label, closed});
                 }
             }
             for (const child of object.children) walk(child, visible);
@@ -158,7 +164,8 @@ export class SeatProbe {
         for (const target of this.targets) {
             if (!(target.cls & mask)) continue;
             const mesh = target.mesh as InstancedMesh;
-            const geometry = mesh.geometry;
+            const geometry = target.geometry ?? mesh.geometry;
+            const instances = target.instances ?? (mesh.isInstancedMesh ? mesh : null);
             const position = keptOf(geometry.getAttribute("position") as BufferAttribute);
             const index = geometry.index ? keptOf(geometry.index) : null;
             const first = Math.max(geometry.drawRange.start, 0);
@@ -166,9 +173,9 @@ export class SeatProbe {
             // (SIG4: ground drawn in a solid, a zoo ground-cover patch, is measured as ground (the probe's floor is the walk
             // surfaces), never as a closed solid: `trigrid.ts` groundMask.)
             const ground = groundMask(geometry, Math.ceil(count / 3));
-            for (let i = 0; i < (mesh.isInstancedMesh ? mesh.count : 1); i++) {
-                if (mesh.isInstancedMesh) {
-                    mesh.getMatrixAt(i, this.world);
+            for (let i = 0; i < (instances ? instances.count : 1); i++) {
+                if (instances) {
+                    instances.getMatrixAt(i, this.world);
                     this.world.premultiply(mesh.matrixWorld);
                 } else this.world.copy(mesh.matrixWorld);
                 // The box in the mesh's own space (its corners turned back): a triangle wholly outside it is passed over.
@@ -504,7 +511,7 @@ export class SeatProbe {
  * audit's page sets them aside instead (`__arkKeepArrays`, development only); the attribute itself stays empty, as live,
  * for the scene's seat pass. Read from the set-aside copy when there is one.
  */
-function keptOf(attribute: BufferAttribute): BufferAttribute {
+export function keptOf(attribute: BufferAttribute): BufferAttribute {
     const kept = (globalThis as {__arkKeptArrays?: WeakMap<object, ArrayLike<number>>}).__arkKeptArrays?.get(attribute);
     if (!kept || kept === attribute.array) return attribute;
     const own = attribute as BufferAttribute & {__kept?: BufferAttribute};
@@ -514,7 +521,7 @@ function keptOf(attribute: BufferAttribute): BufferAttribute {
 
 const keptBoxes = new WeakMap<BufferAttribute, ReturnType<typeof boxOf>>();
 /** A set-aside copy's own box (the geometry's, read from its emptied attribute, is no box). */
-function keptBox(position: BufferAttribute): ReturnType<typeof boxOf> {
+export function keptBox(position: BufferAttribute): ReturnType<typeof boxOf> {
     let box = keptBoxes.get(position);
     if (box === undefined) {
         box = {min: {x: Infinity, y: Infinity, z: Infinity}, max: {x: -Infinity, y: -Infinity, z: -Infinity}};

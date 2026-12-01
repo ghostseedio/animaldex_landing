@@ -1,0 +1,404 @@
+/**
+ * The page's mover for an animal under control, practice's and live's alike (lane PC-SCENE-MODULES).
+ *
+ * - **The world.** One per island, in that island's own frame, as the server reads it (`src/ark-control/islands.ts`): the
+ *   wild island round (0, 0), the town round its own middle. The scene draws the town across the strait at its origin
+ *   and hands its sampler in the world frame, so `localSampler` reads it back in the town's own frame; each island's
+ *   cells come from the core's one cell rule (`islandSource` + `LazyTerrain`: the island's water rule, its pens, a
+ *   most-recently-asked cache capped at `LAZY_CELLS`).
+ * - **The mover.** The core's `stepMover` on that terrain, with the species' caps from the locomotion data
+ *   (`species.ts`). Its state is in the island's frame (the wire's frame); `pose()` is in the world frame for the scene.
+ * - **Live.** The server's `CORRECTION` puts it back: under `SNAP_DISTANCE` the drawn body eases there over `BLEND_S`,
+ *   further (or into another mode) it snaps. An act the engine plays (a meal, a mating) holds it (`hold`), and it starts
+ *   again from where the act left it (`reseed`).
+ * - **Practice** (`selfCheck`): no server, so the wire's own check runs here at 10 Hz (`validatePose`; a refused pose
+ *   goes back to the last accepted one), and the meters are worked out locally (`localMeters`), as practice's room has
+ *   done since decision 534.
+ *
+ * No DOM and no three.js: the scene asks it for poses (`puppetOf`).
+ */
+
+import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
+import type {ColliderSet} from "@/ark-scene/collide/colliders";
+import {suitability, type AnimalHome} from "@/ark-control/habitat";
+import {drainKind, freshMeters, signals, stepMeters, type Meters, type Signals} from "@/ark-control/meters";
+import {NO_INPUT, restingY, startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
+import {surfaceY, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
+import {abilitiesOf, type Abilities} from "@/ark-control/species";
+import {LAZY_CELLS, LazyTerrain, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
+import type {Clip, CorrectionMessage, Mode, StartPose} from "@/ark-control/protocol";
+import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
+import type {ArkArea, ArkZone} from "@/ark-scene/types";
+
+/** Under this (m) a correction eases; over it, or into another mode, it snaps. */
+export const SNAP_DISTANCE = 1.5;
+/** How long a correction's ease takes (s). */
+export const BLEND_S = 0.15;
+/** Practice's own check of its poses, as the wire's (ms between poses). */
+export const SELF_CHECK_MS = 100;
+
+type Point = {x: number; z: number};
+
+// MARK: The islands' frames
+
+/**
+ * A world-frame sampler read in an island's own frame (the town's across the strait: `islands/town/sampler.ts`
+ * `townWorldSampler(open, origin)` is the scene's). Every point asked is moved by `origin`, and every place it answers
+ * moved back. The wild island's origin is (0, 0): that sampler is used as it is.
+ */
+export function localSampler(world: ArkWorldSampler, origin: Point): ArkWorldSampler {
+    if (origin.x === 0 && origin.z === 0) return world;
+    const ox = origin.x;
+    const oz = origin.z;
+    const opt = <T>(fn: ((x: number, z: number) => T) | undefined) => (fn ? (x: number, z: number) => fn.call(world, x + ox, z + oz) : undefined);
+    return {
+        version: `${world.version}|local`,
+        half: world.half,
+        centre: {x: 0, z: 0},
+        heightAt: (x, z) => world.heightAt(x + ox, z + oz),
+        isWater: (x, z) => world.isWater(x + ox, z + oz),
+        slope: (x, z) => world.slope(x + ox, z + oz),
+        zoneAt: (x, z) => world.zoneAt(x + ox, z + oz),
+        blocked: (x, z, clearance) => world.blocked(x + ox, z + oz, clearance),
+        attachPoints: (tag, near) => world.attachPoints(tag, near ? {x: near.x + ox, z: near.z + oz, r: near.r} : undefined).map((p) => ({...p, x: p.x - ox, z: p.z - oz})),
+        waterDepth: opt(world.waterDepth),
+        waterSurface: opt(world.waterSurface),
+        flightFloor: opt(world.flightFloor),
+        canopyTop: opt(world.canopyTop),
+        canopyBase: opt(world.canopyBase),
+        roadway: opt(world.roadway),
+        // (Its solids too, moved into the island's frame: the core's cells and body checks read them, lane
+        // PC-LIVE-TERRAIN. Only the list is read there.)
+        ...(world.colliders ? {colliders: {list: world.colliders.list.map((c) => shiftCollider(c, ox, oz))} as unknown as ColliderSet} : {})
+    };
+}
+
+/** A collider moved by (−ox, −oz): its centre and a segment's ends (a box keeps its turn). */
+function shiftCollider<C extends {cx: number; cz: number; ax?: number; az?: number; bx?: number; bz?: number}>(c: C, ox: number, oz: number): C {
+    const out = {...c, cx: c.cx - ox, cz: c.cz - oz};
+    if (c.ax !== undefined) out.ax = c.ax - ox;
+    if (c.az !== undefined) out.az = c.az - oz;
+    if (c.bx !== undefined) out.bx = c.bx - ox;
+    if (c.bz !== undefined) out.bz = c.bz - oz;
+    return out;
+}
+
+/** What the scene hands over for each island: its sampler in the world frame and where its origin is. */
+export type ControlIsland = {sampler: ArkWorldSampler; origin: Point; open?: readonly string[]};
+
+export type ControlWorldOptions = {
+    /** Cells kept an island (default `LAZY_CELLS`: 192 m square round its animal). */
+    cap?: number;
+    /** The code's version for the sources (only atlases care). */
+    code?: string;
+};
+
+/** The islands' terrains, each in its own frame, and the way between the world's frame and theirs. */
+export class ControlWorld {
+    private constructor(private readonly islands: Map<IslandId, {terrain: Terrain; origin: Point; half: number}>) {}
+
+    /** The terrains from the scene's samplers (an island left out has none: nothing there can be steered). */
+    static async open(given: Partial<Record<IslandId, ControlIsland | null>>, options: ControlWorldOptions = {}): Promise<ControlWorld> {
+        const out = new Map<IslandId, {terrain: Terrain; origin: Point; half: number}>();
+        for (const id of ["wild", "town"] as const) {
+            const island = given[id];
+            if (!island) continue;
+            const sampler = localSampler(island.sampler, island.origin);
+            const source = await islandSource(id, sampler, {open: island.open, code: options.code});
+            out.set(id, {terrain: new LazyTerrain(source, options.cap ?? LAZY_CELLS), origin: {x: island.origin.x, z: island.origin.z}, half: source.half});
+        }
+        return new ControlWorld(out);
+    }
+
+    /** A world from terrains already in their islands' frames (tests, an atlas). */
+    static of(terrains: Partial<Record<IslandId, {terrain: Terrain; origin?: Point}>>): ControlWorld {
+        const out = new Map<IslandId, {terrain: Terrain; origin: Point; half: number}>();
+        for (const id of ["wild", "town"] as const) {
+            const t = terrains[id];
+            if (t) out.set(id, {terrain: t.terrain, origin: t.origin ?? {x: 0, z: 0}, half: t.terrain.half});
+        }
+        return new ControlWorld(out);
+    }
+
+    has(island: IslandId): boolean {
+        return this.islands.has(island);
+    }
+
+    terrain(island: IslandId): Terrain | null {
+        return this.islands.get(island)?.terrain ?? null;
+    }
+
+    origin(island: IslandId): Point {
+        return this.islands.get(island)?.origin ?? {x: 0, z: 0};
+    }
+
+    /** The island whose square holds a world point (the town's first: it is the smaller), or null over the open sea. */
+    islandAt(x: number, z: number): IslandId | null {
+        for (const id of ["town", "wild"] as const) {
+            const i = this.islands.get(id);
+            if (i && Math.abs(x - i.origin.x) < i.half && Math.abs(z - i.origin.z) < i.half) return id;
+        }
+        return null;
+    }
+
+    toLocal(island: IslandId, x: number, z: number): Point {
+        const o = this.origin(island);
+        return {x: x - o.x, z: z - o.z};
+    }
+
+    toWorld(island: IslandId, x: number, z: number): Point {
+        const o = this.origin(island);
+        return {x: x + o.x, z: z + o.z};
+    }
+}
+
+// MARK: Where it starts
+
+/**
+ * The mode it starts in where it stands (the core's `waterModeFor`: on the ground, wading, paddling at the surface,
+ * swimming under it) and its height; null where it can't be (a fish not over water).
+ */
+export function startPoseFor(a: Abilities, cell: TerrainCell | null, ground: number): {mode: Mode; y: number} | null {
+    if (!cell) return a.land ? {mode: "ground", y: ground} : null;
+    const mode = waterModeFor(a, cell);
+    if (!mode) return null;
+    if (mode === "swim") return {mode, y: surfaceY(cell) - Math.min(cell.depth * 0.4, Math.max(0.3 * a.D, 0.3))};
+    return {mode, y: restingY(a, mode, cell, ground, surfaceY(cell))};
+}
+
+// MARK: The mover
+
+/** The animal under control: what the rules need of it. */
+export type ControlAnimal = {id: string; slug: string; zone: ArkZone; area: ArkArea | null; enclosure?: string | null};
+
+/** What the scene draws, in the world frame. */
+export type ControlPose = {
+    island: IslandId;
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    pitch: number;
+    roll: number;
+    mode: Mode;
+    clip: Clip;
+    speed: number;
+    moving: boolean;
+    /** On its feet (the ground, wading): the scene puts it on the ground it draws. */
+    grounded: boolean;
+    /** Why the last step was stopped short, for the HUD. */
+    blocked: MoverState["blocked"];
+};
+
+export type ControlMoverOptions = {
+    /** Practice: the wire's check runs here (no server). */
+    selfCheck?: boolean;
+    /** Practice: the meters worked out here (live: the server's `METER`). */
+    localMeters?: boolean;
+    /** The clock (ms), for the self check and the meters. */
+    now?: () => number;
+};
+
+export class ControlMover {
+    readonly a: Abilities;
+    readonly facts: AnimalFacts;
+    readonly island: IslandId;
+    private readonly terrain: Terrain;
+    private readonly home: AnimalHome;
+    private s: MoverState;
+    private blend: {dx: number; dy: number; dz: number; left: number} | null = null;
+    private held = false;
+    private readonly motion: Motion | null;
+    private seq = 0;
+    private lastCheck: number;
+    private meterState: Meters | null;
+    private habitatNow = 1;
+    private sig: Signals | null = null;
+    corrections = 0;
+
+    /**
+     * From where the scene draws it (the world frame). Throws where its kind can't be (a fish out of the water) or
+     * off every island the world has.
+     */
+    constructor(private readonly world: ControlWorld, animal: ControlAnimal, start: {x: number; z: number; yaw: number; y?: number; mode?: Mode}, private readonly options: ControlMoverOptions = {}) {
+        const island = world.islandAt(start.x, start.z);
+        const terrain = island ? world.terrain(island) : null;
+        if (!island || !terrain) throw new Error("control: not on an island this world has");
+        this.island = island;
+        this.terrain = terrain;
+        this.a = abilitiesOf(animal.slug);
+        const pen = animal.enclosure && terrain.penOf ? terrain.penOf(animal.enclosure) : null;
+        this.facts = {id: animal.id, slug: animal.slug, zone: animal.zone, area: animal.area, enclosure: animal.enclosure ?? null, pen};
+        this.home = {zone: animal.zone, area: animal.area};
+        const local = world.toLocal(island, start.x, start.z);
+        let mode = start.mode;
+        let y = start.y;
+        if (mode === undefined || y === undefined) {
+            const at = startPoseFor(this.a, terrain.cell(local.x, local.z), terrain.height(local.x, local.z));
+            if (!at) throw new Error("control: not where this kind can be (a fish out of the water)");
+            mode ??= at.mode;
+            y ??= at.y;
+        }
+        this.s = startMover({x: local.x, y, z: local.z, yaw: start.yaw, mode}, this.ctx());
+        const now = this.now();
+        this.motion = options.selfCheck ? newMotion(this.s, now) : null;
+        this.lastCheck = now;
+        this.meterState = options.localMeters ? freshMeters() : null;
+    }
+
+    private now(): number {
+        return this.options.now ? this.options.now() : Date.now();
+    }
+
+    private ctx() {
+        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: this.sig};
+    }
+
+    /** The live server's meters as the mover's signals (no run while exhausted, the stumble). */
+    setSignals(sig: Signals | null): void {
+        this.sig = sig;
+    }
+
+    /** The state in the island's frame (the wire's). */
+    state(): MoverState {
+        return this.s;
+    }
+
+    terrainNow(): Terrain {
+        return this.terrain;
+    }
+
+    /** The meters worked out here (practice), or null (live: the server's). */
+    meters(): {stamina: number; habitat: number} | null {
+        return this.meterState ? {stamina: this.meterState.stamina, habitat: this.habitatNow} : null;
+    }
+
+    /** One frame of input (`dt` s; at most 0.1 s a step). Nothing moves while an engine act holds it. */
+    step(input: ControlInput, dt: number): ControlPose {
+        const step = Math.min(Math.max(dt, 0), 0.1);
+        if (this.blend) {
+            this.blend.left -= step;
+            if (this.blend.left <= 0) this.blend = null;
+        }
+        if (this.held) return this.pose();
+        let next = stepMover(this.s, input ?? NO_INPUT, step, this.ctx());
+        const now = this.now();
+        if (this.motion && now - this.lastCheck >= SELF_CHECK_MS) {
+            this.lastCheck = now;
+            this.seq = (this.seq + 1) & 0xffff || 1;
+            const verdict = validatePose(this.motion, {...next, seq: this.seq, t: now, flags: 0}, now, this.ctx());
+            if (verdict.kind === "reject") {
+                this.corrections++;
+                const back = this.motion.last;
+                next = {...next, x: back.x, y: back.y, z: back.z, yaw: back.yaw, mode: back.mode, speed: 0};
+            }
+        }
+        this.s = next;
+        if (this.meterState) {
+            const suit = suitability(this.a, this.home, this.terrain.cell(next.x, next.z));
+            this.habitatNow = suit.s;
+            const kind = next.speed < 0.05 && next.mode !== "air" ? "idle" : drainKind(next.mode, next.clip, next.speed, this.a);
+            this.meterState = stepMeters(this.meterState, {kind, s: suit.s, dt: step, nowS: now / 1000});
+            this.sig = signals(this.meterState, now / 1000);
+        }
+        return this.pose();
+    }
+
+    /** Moved by something other than the mover (practice's back-off step), in the island's frame. */
+    place(next: Partial<Pick<MoverState, "x" | "y" | "z" | "yaw" | "speed">>): void {
+        this.s = {...this.s, ...next};
+    }
+
+    /** The server's correction (in the island's frame): eased under `SNAP_DISTANCE`, else snapped. */
+    correct(c: Pick<CorrectionMessage, "x" | "y" | "z" | "yaw" | "mode">): void {
+        const s = this.s;
+        const dx = s.x - c.x;
+        const dy = s.y - c.y;
+        const dz = s.z - c.z;
+        const far = Math.hypot(dx, dz) > SNAP_DISTANCE || c.mode !== s.mode;
+        this.s = {...s, x: c.x, y: c.y, z: c.z, yaw: c.yaw, mode: c.mode, speed: 0};
+        this.blend = far ? null : {dx, dy, dz, left: BLEND_S};
+        this.corrections++;
+    }
+
+    /** An engine act has the body (a meal, a mating): the mover waits. */
+    hold(on: boolean): void {
+        this.held = on;
+    }
+
+    holding(): boolean {
+        return this.held;
+    }
+
+    /** Start again from where an act left it (the world frame), its mode worked out there unless given. */
+    reseed(at: {x: number; z: number; yaw: number; y?: number; mode?: Mode}): void {
+        const local = this.world.toLocal(this.island, at.x, at.z);
+        const fit = startPoseFor(this.a, this.terrain.cell(local.x, local.z), this.terrain.height(local.x, local.z));
+        const mode = at.mode ?? fit?.mode ?? this.s.mode;
+        const y = at.y ?? fit?.y ?? this.terrain.height(local.x, local.z);
+        this.s = startMover({x: local.x, y, z: local.z, yaw: at.yaw, mode}, this.ctx());
+        this.blend = null;
+        if (this.motion) Object.assign(this.motion, newMotion(this.s, this.now()));
+    }
+
+    /** Where it is drawn now (the world frame), a correction's ease included. */
+    pose(): ControlPose {
+        const s = this.s;
+        const b = this.blend;
+        const k = b ? b.left / BLEND_S : 0;
+        const w = this.world.toWorld(this.island, s.x + (b ? b.dx * k : 0), s.z + (b ? b.dz * k : 0));
+        return {
+            island: this.island,
+            x: w.x,
+            y: s.y + (b ? b.dy * k : 0),
+            z: w.z,
+            yaw: s.yaw,
+            pitch: s.pitch,
+            roll: s.roll,
+            mode: s.mode,
+            clip: s.clip,
+            speed: s.speed,
+            moving: s.speed > 0.05,
+            grounded: s.mode === "ground" || s.mode === "wade",
+            blocked: s.blocked
+        };
+    }
+}
+
+// MARK: The puppet (what the scene draws)
+
+/** In the water: wading on the bed, at the surface, or under it (the scene's swim pose: it swims there, never walks). */
+export type PuppetWater = "wade" | "surface" | "under" | null;
+
+/**
+ * The scene's puppet (`types.ts` ArkPuppet on main since practice, decision 534): its pose each frame and the clips a
+ * behaviour asks for. Practice and live both hand the scene this, so the scene has one control path.
+ */
+export type ControlPuppet = {
+    id: string;
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: PuppetWater; moving: boolean} | null;
+    clips?: () => readonly string[] | null;
+};
+
+export function puppetWater(mode: Mode): PuppetWater {
+    return mode === "wade" ? "wade" : mode === "paddle" ? "surface" : mode === "swim" ? "under" : null;
+}
+
+/** A pose as the puppet gives it: grounded ones on the ground the scene draws; the rest at their own height. */
+export function puppetAt(p: Pick<ControlPose, "x" | "y" | "z" | "yaw" | "pitch" | "mode" | "moving" | "grounded">): NonNullable<ReturnType<ControlPuppet["at"]>> {
+    return {x: p.x, z: p.z, yaw: p.yaw, moving: p.moving, water: puppetWater(p.mode), ...(p.grounded ? {} : {base: p.y, pitch: p.pitch})};
+}
+
+/** The puppet for an animal whose pose comes from `pose` (the mover's, or a remote one's), with `clips` for behaviours. */
+export function puppetOf(id: string, pose: () => ControlPose | null, clips?: () => readonly string[] | null): ControlPuppet {
+    return {id, at: () => {
+        const p = pose();
+        return p ? puppetAt(p) : null;
+    }, clips};
+}
+
+/** An island's square for tests and the HUD (half-width, m). */
+export function islandHalf(island: IslandId): number {
+    return ISLANDS[island].half;
+}

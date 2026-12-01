@@ -23,7 +23,7 @@ import {sleepStyle} from "@/ark-scene/sleep";
 import {TOWN_CHUNK_COUNT, TOWN_GRID} from "@/ark-scene/islands/town/chunks";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import type {ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
-import type {ColliderSet} from "@/ark-scene/collide/colliders";
+import type {Collider, ColliderSet} from "@/ark-scene/collide/colliders";
 import type {KeepBox, ResolveBody} from "@/ark-scene/collide/resolve";
 import type {TownPrepared} from "@/ark-scene/islands/town/prebuild";
 import type {TownIsland} from "@/ark-scene/islands/town/render/index";
@@ -124,6 +124,8 @@ export type ArkIslandScene = {
      * the very box its bound holds it to, for the collisions (`CollideHooks.keep`); null when it has none.
      */
     keep?: (id: string) => KeepBox | null;
+    /** The zoo's open enclosures now (the brood sites' zoo trees: `brood-sites.ts`). */
+    zooOpen?: () => readonly string[];
     /**
      * Lane ZOOSLEEP: a zoo resident's own bed in its enclosure (world frame, and the way it lies), handed out with all
      * its enclosure's others (`islands/town/zoo-beds.ts`); null when it has none and picks its own.
@@ -144,6 +146,8 @@ export type ArkIslandScene = {
      * plan's list at all.
      */
     cameraObstacles: () => CameraObstacle[];
+    /** The cars standing and moving now near (x, z) (world frame), solid boxes for a steered animal (the owner, 2026-12-01). */
+    carColliders?: (x: number, z: number, reach: number) => Collider[];
     /** On the behaviour schedule (not one kept still at a window, behind the glass or in a tank or pool). */
     scheduled: (id: string) => boolean;
     /**
@@ -479,6 +483,12 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
         // (The town's boxes turn the other way round from the camera's: `geom.ts` toLocal against `camera.ts` penetration.)
         // Each building's footprint, and the parts of it that stick out (a bay, a porch, a step, the eaves: drawn by
         // `buildings.ts` and boxed from that drawing, `render/building-parts.ts`), so the eye stays out of a bay too.
+        carColliders: (x, z, reach) =>
+            town.vehicles.carsNear(x - origin.x, z - origin.z, reach).map((c, i): Collider => {
+                const g = town.heightAt(c.x, c.z);
+                // (A car's box: its heading is the box's turn, `collide/colliders.ts` local z = dx sin + dz cos.)
+                return {shape: "box", kind: "building", id: `car:${i}`, cx: c.x + origin.x, cz: c.z + origin.z, cos: Math.cos(c.heading), sin: Math.sin(c.heading), hx0: -c.halfWidth, hx1: c.halfWidth, hz0: -c.halfLength, hz1: c.halfLength, y0: g - 0.2, y1: g + 1.5, reach: Math.hypot(c.halfWidth, c.halfLength), gap: 0};
+            }),
         cameraObstacles: () => buildingCameraBoxes(origin, (x, z) => town.heightAt(x, z), prepared?.cameraParts ?? undefined),
         heightAt: (x, z) => town.heightAt(x - origin.x, z - origin.z),
         drawnHeight: (x, z, near) => townDrawnHeight(x - origin.x, z - origin.z, undefined, near),
@@ -643,6 +653,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             }
             return bedsMemo.beds.get(id) ?? null;
         },
+        zooOpen: () => (openKey ? openKey.split(",") : []),
         keep: (id) => {
             const info = towned.get(id);
             if (info?.pen) return penKeep(info.pen, info.penMargin ?? 0, origin.x, origin.z);

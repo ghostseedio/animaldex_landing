@@ -49,6 +49,7 @@ import {headLimits as headLimitsOf, lookAngles, stepHead, wrapAngle, type HeadLi
 import {animalPersonality, unit, type ArkPersonality} from "@/lib/ark-clock";
 import {alarmLevel} from "@/lib/ark-sound";
 import {GAIT_CADENCE} from "@/ark-scene/behaviour-profile";
+import {locoStyle} from "@/ark-scene/locomotion/styles";
 
 export type Vec3 = {x: number; y: number; z: number};
 
@@ -445,6 +446,8 @@ type Agent = {
     /** Where its body is turning to (radians off the shared heading), and until when it keeps a move's facing after the move eases off. */
     bodyGoal: number;
     moveHold: number;
+    /** GLITCH-FIX D: until when a back-off from the camera is still its first step back. */
+    backStepUntil: number;
 };
 
 function newAgent(id: string, now: number): Agent {
@@ -481,7 +484,8 @@ function newAgent(id: string, now: number): Agent {
         woke: null,
         dozing: null,
         bodyGoal: 0,
-        moveHold: -1e9
+        moveHold: -1e9,
+        backStepUntil: -1e9
     };
 }
 
@@ -502,6 +506,11 @@ const ALARM_FLIGHT = 1.3;
  */
 const BACK_STEPS = new Set<ReactiveAction>(["back_off_camera", "wait_turn"]);
 const BACK_STEP_SPEED = 0.28;
+/**
+ * GLITCH-FIX D (owner 11-30, "walks backwards"): backing off from the camera is one step back, this long (s), then it
+ * turns and walks away facing the way it goes. Before, it went the whole way backwards.
+ */
+export const BACK_OFF_STEP_SECONDS = 0.8;
 /** The actions in which it turns its body to keep what it watches in view (a threat, its prey, the camera it watches); in any other a look is the head's alone. */
 const BODY_WATCH = new Set<ReactiveAction>(["alert", "freeze", "threat_display", "shield_young", "hide_behind_parent", "play_dead", "recover", "sentinel", "stalk", "watch_prey", "watch_camera"]);
 /** How much further the one on sentinel watch sees: it is looking for exactly this. */
@@ -1055,7 +1064,11 @@ export class ReactiveLayer {
         }
         // It faces the way it goes (a full turn if need be), and turns on the spot before it sets off; only a deliberate
         // back-step goes backwards, slowly. (Before, a play hop or a flee whose way lay behind it ran it backwards.)
-        const backStep = BACK_STEPS.has(action);
+        if (action === "back_off_camera" && agent.mode !== "back_off_camera") agent.backStepUntil = world.now + BACK_OFF_STEP_SECONDS;
+        // PETS-RIG stage 11 (the ball python in the open): a snake never steps back. Every way it goes on land pushes it
+        // head first (Gray 1946; Gray & Lissmann 1950), and its body lies on the head's own trail: a back-step looped its
+        // head round on the spot and heaped the body up. It turns and crawls away.
+        const backStep = !locoStyle(me.slug, me.plan).legless && (action === "back_off_camera" ? world.now < agent.backStepUntil : BACK_STEPS.has(action));
         if (backStep) speed = Math.min(speed, BACK_STEP_SPEED);
         // (Not past its own clips' pace: an unhurried move at its walk's cap (1.2, as the schedule), a hurried one at
         // its run's. These speeds were in metres from a 0.3 m floor: a 9 cm clawed frog investigated the camera at 1.6

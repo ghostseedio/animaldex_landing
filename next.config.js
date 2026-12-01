@@ -497,7 +497,11 @@ module.exports = withNextIntl({
             }
         ];
     },
-    webpack: (config) => {
+    webpack: (config, {dev, isServer}) => {
+        // Localhost only: the Ark asks for ~230 files at once and the one dev server compiles and serves them in turn,
+        // so a code chunk could queue past webpack's 120 s and fail (ChunkLoadError; the practice panel never arrived).
+        // Wait up to 10 minutes instead. Production serves prebuilt files and keeps the default.
+        if (dev && !isServer) config.output.chunkLoadTimeout = 600000;
         config.resolve.alias = {
             ...config.resolve.alias,
             "react$": path.resolve(__dirname, "src/lib/react-with-cache.ts"),

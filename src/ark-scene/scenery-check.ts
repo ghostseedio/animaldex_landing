@@ -137,7 +137,12 @@ export function sceneSolids(): Solid[] {
     allMounds().forEach((mound, i) => {
         const r = moundFoot(mound);
         const base: Array<[number, number, number]> = [];
-        for (let k = 0; k < 10; k++) base.push([mound.x + Math.cos((k / 10) * Math.PI * 2) * r * 0.85, mound.y, mound.z + Math.sin((k / 10) * Math.PI * 2) * r * 0.85]);
+        // (Its foot follows the ground's fall under it: `mounds.ts` gx, gz, the shear its matrix carries.)
+        for (let k = 0; k < 10; k++) {
+            const dx = Math.cos((k / 10) * Math.PI * 2) * r * 0.85;
+            const dz = Math.sin((k / 10) * Math.PI * 2) * r * 0.85;
+            base.push([mound.x + dx, mound.y + mound.gx * dx + mound.gz * dz, mound.z + dz]);
+        }
         solids.push({kind: "mound", id: `mound${i}`, x: mound.x, z: mound.z, cos: 1, sin: 0, hx0: -r, hx1: r, hz0: -r, hz1: r, r, y0: mound.y, y1: mound.y + mound.h * mound.scale, base});
     });
     // The mountain's crags, boulders and scree (rock-layout.ts).

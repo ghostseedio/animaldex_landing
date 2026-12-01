@@ -15,7 +15,7 @@ import {BREAKWATER_TOP, CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_ARMS, HARBOUR_B
 import {zooSpotsOf, type ZooEnclosure, type ZooLayout} from "@/ark-scene/islands/town/areas";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
-import {buildingFrame} from "@/ark-scene/islands/town/render/buildings";
+import {buildingFrame, SURFACE} from "@/ark-scene/islands/town/render/buildings";
 import {clipStreets, keptPieces, onAnyStreet} from "@/ark-scene/islands/town/street-clip";
 import {streetSurfaces} from "@/ark-scene/islands/town/render/streets";
 import {treePits} from "@/ark-scene/islands/town/render/tree-pits";
@@ -28,7 +28,8 @@ import {cropRows, farmProp, fiveBarGate, flowerBed, hedgeAlong} from "@/ark-scen
 import {surfaceTag} from "@/ark-scene/islands/town/render/surface-tags";
 import {townFarmGates, townFarmProps, type FarmGate} from "@/ark-scene/islands/town/farm";
 import {strut, zooBarrier} from "@/ark-scene/islands/town/render/zoo-barriers";
-import {dressPaddock, zooFloor} from "@/ark-scene/islands/town/render/zoo-habitat";
+import {dressPaddock, FLOOR_LIFT, zooFloor} from "@/ark-scene/islands/town/render/zoo-habitat";
+import {keeperShed} from "@/ark-scene/islands/town/render/sheds";
 import {townFlowerBeds, zooScatter} from "@/ark-scene/islands/town/solids";
 import {townTrees} from "@/ark-scene/islands/town/trees";
 import {clearOfDoors, PATH_WIDTH, pathOpenings, townDoorWays} from "@/ark-scene/islands/town/doors";
@@ -40,12 +41,14 @@ import {RURAL_PENS} from "@/ark-scene/islands/town/rural";
 import {domeScenery} from "@/ark-scene/islands/town/render/dome";
 import {safariArea} from "@/ark-scene/islands/town/safari";
 import {RAISED_POOL_WATER} from "@/ark-scene/islands/town/raised-pool";
+import {isPenguinPool} from "@/ark-scene/islands/town/penguin-pool";
+import {drawPenguinPool} from "@/ark-scene/islands/town/render/penguin-pool";
 import {bridgeAt, bridgeHeight, canalBridges, PARAPET} from "@/ark-scene/islands/town/canal-bridges";
 import {drawCanalBridge} from "@/ark-scene/islands/town/render/canal-bridges";
 
 /** A chunk's merged geometry by material; `foliage`: hedges, flower beds and crops (lane GC, `render/nature.ts`). */
 export type SceneryChunk = {decal: Geo; solid: Geo; glass: Geo; net: Geo; foliage: Geo};
-export type SceneryOut = {chunks: Map<number, SceneryChunk>; fresh: Geo; /** p3 (zoofix): the zoo habitats' ground cover, walked on (`drawn-ground.ts` walk surfaces; drawn in `solid`). */ cover?: Geo; trees: Array<{x: number; z: number; kind: string; scale: number; seed: number}>; lamps: Array<{x: number; y: number; z: number}>; bridges: Array<{street: string; at: Box}>; /** The street furniture and lamps (`furniture.ts`, lane GA): its lights, lamp heads and lamp map. */ furniture?: FurnitureOut};
+export type SceneryOut = {chunks: Map<number, SceneryChunk>; fresh: Geo; /** Lane SEAT: the millpond's edge stones by chunk once more, for the seat pass (the chunks' solid batch lets its arrays go). */ stones?: Map<number, Geo>; /** p3 (zoofix): the zoo habitats' ground cover, walked on (`drawn-ground.ts` walk surfaces; drawn in `solid`). */ cover?: Geo; trees: Array<{x: number; z: number; kind: string; scale: number; seed: number}>; lamps: Array<{x: number; y: number; z: number}>; bridges: Array<{street: string; at: Box}>; /** The street furniture and lamps (`furniture.ts`, lane GA): its lights, lamp heads and lamp map. */ furniture?: FurnitureOut};
 
 const H = (x: number, z: number) => townHeight(x, z);
 
@@ -376,10 +379,13 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
             const seg = length / n;
             const c = chunkFor(out, x, z);
             const f: Frame = {x, y: H(x, z), z, rot};
+            // ZOO-GRAPHICS: each boundary drawn in its material (`surface-detail.ts`; restored after the switch).
+            const surfaceBefore = c.solid.surface;
+            c.solid.surface = h.kind === "wall" ? SURFACE.brick : h.kind === "fence" || h.kind === "paddock_rail" || h.kind === "picket" ? SURFACE.sawn : h.kind === "railing" || h.kind === "net" ? SURFACE.steel : 0;
             switch (h.kind) {
                 case "wall":
                     c.solid.box(f, 0, -0.3, 0, 0.3, h.height + 0.3, seg + 0.02, BRICK);
-                    c.solid.box(f, 0, h.height, 0, 0.38, 0.1, seg + 0.04, COPING);
+                    c.solid.as(SURFACE.plinth, () => c.solid.box(f, 0, h.height, 0, 0.38, 0.1, seg + 0.04, COPING));
                     break;
                 case "fence":
                     c.solid.box(f, 0, 0, 0, 0.05, h.height, seg, FENCE);
@@ -404,7 +410,8 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
                     c.solid.box(f, 0, h.height * 0.6, 0, 0.04, 0.08, seg, RAIL);
                     break;
                 case "zoo_fence":
-                    c.solid.box(f, 0, -0.2, 0, 0.35, 0.8, seg + 0.02, STONE);
+                    c.solid.as(SURFACE.plinth, () => c.solid.box(f, 0, -0.2, 0, 0.35, 0.8, seg + 0.02, STONE));
+                    c.solid.surface = SURFACE.steel;
                     c.solid.box(f, 0, 0, -seg / 2, 0.12, h.height, 0.12, ZOO_GREEN);
                     for (const yy of [1.1, h.height - 0.1]) c.solid.box(f, 0, yy, 0, 0.06, 0.08, seg, ZOO_GREEN);
                     break;
@@ -413,6 +420,7 @@ function boundary(out: SceneryOut, h: Hedge, gates: readonly FarmGate[] = []) {
                     c.solid.box(f, 0, 0, -seg / 2, 0.14, h.height, 0.14, ZOO_GREEN);
                     break;
             }
+            c.solid.surface = surfaceBefore;
         }
     }
 }
@@ -477,42 +485,8 @@ function fields(out: SceneryOut, plan: TownPlan) {
     }
 }
 
-/** An allotment bed: its box (the area's frame), what grows in it. */
-export type AllotmentBed = {box: Box; crop: "cabbage" | "beans" | "potatoes" | "salad" | "onions" | "dug"; base: number; top: number};
-
-const BED_CROPS: AllotmentBed["crop"][] = ["cabbage", "beans", "potatoes", "salad", "onions", "dug", "potatoes", "cabbage"];
-
-/**
- * The allotments' beds (p2, town2): columns of raised beds 1.2 m wide on 0.7 m grass paths, each column cut into beds
- * of 2.5-3.5 m, clear of the sheds' strip at the back. Each bed is a box from 10 cm under the drawn ground's lowest point
- * under it to 18 cm over its highest (`townTileHeight`), so the ground can never show through its soil.
- */
-export function allotmentBedsOf(area: Box, seed: number): AllotmentBed[] {
-    const r = rng(seed ^ 0x51ed);
-    const out: AllotmentBed[] = [];
-    const pitch = 1.9;
-    const columns = Math.floor((area.w - 1.2) / pitch);
-    const x0 = -((columns - 1) * pitch) / 2;
-    const z0 = -area.d / 2 + 3.0;
-    const z1 = area.d / 2 - 0.9;
-    for (let i = 0; i < columns; i++) {
-        let lz = z0;
-        while (z1 - lz > 1.6) {
-            const len = Math.min(2.5 + r() * 1.0, z1 - lz);
-            const b = sub(area, x0 + i * pitch, lz + len / 2, 1.2, len);
-            let lo = Infinity;
-            let hi = -Infinity;
-            for (const q of [...corners(b), {x: b.x, z: b.z}, local(b, 0, -len / 4), local(b, 0, len / 4)]) {
-                const t = townTileHeight(q.x, q.z);
-                lo = Math.min(lo, t, H(q.x, q.z));
-                hi = Math.max(hi, t, H(q.x, q.z));
-            }
-            out.push({box: b, crop: BED_CROPS[Math.floor(r() * BED_CROPS.length)], base: lo - 0.1, top: hi + 0.18});
-            lz += len + 0.6;
-        }
-    }
-    return out;
-}
+export {allotmentBedsOf, type AllotmentBed} from "@/ark-scene/islands/town/allotments";
+import {allotmentBedsOf} from "@/ark-scene/islands/town/allotments";
 
 const BED_TIMBER = tone("#6e5236");
 const BED_SOIL = tone("#4e3a28");
@@ -644,7 +618,7 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
     // (Lane GA: the 2 m cells' own shades were the "giant pixels"; the earth and sand textures carry the variety now.)
     // p4 (townfix): the floor's surface and colour from `zooFloor` (a waterhole's bank blends into it).
     const floor = zooFloor(e.type);
-    if (floor) tagged(c.decal, floor.surface, alongZ(s.rot), () => c.decal.drape({x: s.x, y: 0, z: s.z, rot: s.rot}, s.w - 0.4, s.d - 0.4, H, 0.06, () => tone(floor.colour), 2));
+    if (floor) tagged(c.decal, floor.surface, alongZ(s.rot), () => c.decal.drape({x: s.x, y: 0, z: s.z, rot: s.rot}, s.w - 0.4, s.d - 0.4, H, FLOOR_LIFT, () => tone(floor.colour), 2));
     // The barrier on the plot's boundary, each type as a real zoo builds it (lane GC, `render/zoo-barriers.ts`): the
     // boundary stays the hard collider; houses are their own bounds (lane TB's).
     if (spec.form !== "house") zooBarrier(c, e);
@@ -654,7 +628,10 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
         deadTree(c.solid, t, e.slot.seed);
     }
     if (spec.form === "house") zooHouse(out, e);
-    if (e.pool) {
+    // ZOO-PENGUINS: the penguin exhibit (`render/penguin-pool.ts`): its pool, beach, rockwork and enrichment.
+    const penguins = isPenguinPool(e);
+    if (penguins) drawPenguinPool(c, out.fresh, out.cover ?? null, e);
+    if (e.pool && !penguins) {
         const centre = centroid(e.pool);
         // A raised pool: its rim of rockwork stands on the ground, the water just under the rim.
         let ground = -Infinity;
@@ -673,7 +650,7 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
     // p2 (zoo): each outdoor enclosure dressed as its habitat (`zoo-habitat.ts` dressPaddock), clear of the residents'
     // spots; the old scatter (two rocks, a box log, a cone mound, a table) only where a type is not dressed.
     const dressed = spec.form === "paddock" || spec.form === "aviary" ? dressPaddock(e, zooSpotsOf(e), c.solid, out.fresh, H, out.cover ?? null, c.decal) !== null : false;
-    if ((spec.form === "paddock" || spec.form === "pool") && !dressed) {
+    if ((spec.form === "paddock" || spec.form === "pool") && !dressed && !penguins) {
         // (p3 (solid): where, from `zooScatter`, which the colliders read too.)
         const scatter = zooScatter(e);
         for (const q of scatter.rocks) c.solid.rock(q.x, q.low - 0.15, q.z, q.sx * 0.85, q.sy * 0.95, q.sz * 0.85, (q.seed % 628) / 100, tone(q.seed % 3 ? "#8f877a" : "#867d70"), q.seed);
@@ -685,8 +662,9 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
             const shelter = back(s.w / 2 - 4);
             const sf: Frame = {x: shelter.x, y: H(shelter.x, shelter.z), z: shelter.z, rot: s.rot};
             const sw = Math.min(6, s.w * 0.3);
-            c.solid.box(sf, 0, 0, 0, sw, 2.6, 3.0, tone(e.type === "childrens_farm" ? "#9b4b36" : "#7a6a52"));
-            c.solid.gable(sf, 0, 2.6, 0, sw, 3.0, 1.0, 0.3, tone("#4a4440"), tone("#7a6a52"));
+            // (ZOO-GRAPHICS: a boarded keeper's shed on a plinth, its door, window and sheet roof: `render/sheds.ts`.)
+            const farm = e.type === "childrens_farm";
+            keeperShed(c.solid, sf, sw, 3.0, 2.6, tone(farm ? "#9b4b36" : "#7a6a52"), tone("#55524e"), tone(farm ? "#ece4d4" : "#3f5446"), e.slot.seed);
         }
         if (e.type === "savanna_paddocks" && !dressed) {
             const m = local(s, -s.w / 4, s.d / 6);
@@ -850,6 +828,12 @@ function lamps(out: SceneryOut, plan: TownPlan, pits: readonly TreePit[]) {
             const z = MILLPOND.z + Math.sin(a + j * 0.035) * MILLPOND.rz * rr;
             const size = 0.35 + ((s >>> 6) % 50) / 100;
             chunkFor(out, x, z).solid.rock(x, H(x, z) - 0.12, z, size, size * 0.6, size * 0.8, (s % 628) / 100, tone(s % 2 ? "#7d7a6c" : "#6f7465"), s);
+            // (Lane SEAT, 2026-11-27: and again for the seat pass, which saw none of them: a yellow-legged gull resting at
+            // the pond's edge stood 27 cm deep in one, `render/solid-proxies.ts` triangleProxy.)
+            const stones = (out.stones ??= new Map<number, Geo>());
+            const key = townChunkOf(x, z);
+            if (!stones.has(key)) stones.set(key, new Geo());
+            stones.get(key)!.rock(x, H(x, z) - 0.12, z, size, size * 0.6, size * 0.8, (s % 628) / 100, tone("#7d7a6c"), s);
         }
     }
     // A bandstand in the park.

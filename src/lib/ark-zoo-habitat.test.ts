@@ -64,7 +64,14 @@ test("every paddock is dressed for its habitat, clear of its residents' spots, i
     }
 });
 
-function degenerate(geometry: BufferGeometry): number {
+function degenerate(given: BufferGeometry): number {
+    // (A mesh never drawn has no normals, the seat pass's plinth proxy, `zoo-houses.ts`: its triangles' own normals then,
+    // a degenerate triangle's none.)
+    let geometry = given;
+    if (!geometry.getAttribute("normal")) {
+        geometry = given.index ? given.toNonIndexed() : given.clone();
+        geometry.computeVertexNormals();
+    }
     const n = geometry.getAttribute("normal");
     const p = geometry.getAttribute("position");
     let bad = 0;

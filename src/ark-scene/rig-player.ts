@@ -62,7 +62,11 @@ import {
     type RigClip,
     type RigEntry,
     type RigIndex,
-    type RigSetIndex
+    type RigSetIndex,
+    bakedGaitRig,
+    BAKED_GAIT_CLIPS,
+    ownLyingRig,
+    lyingV3Rig
 } from "@/ark-scene/rig-clips";
 import {gripBones} from "@/ark-scene/map/grip";
 import {finalStatus, ModelFileError, retrySeconds, worthAskingAgain} from "@/ark-scene/model-files";
@@ -131,6 +135,8 @@ export type RigModel = {
     version?: string;
     /** Power clips appended (`addPowerClips`): their names, and the bytes they hold. */
     powerClips?: string[];
+    /** BROODS: a parent's drive-off clips appended (`addDriveClips`), as the Power clips are. */
+    driveClips?: string[];
     /** ARK-ANIM round 3: the posed lie's check (`locomotion/lie-pose.ts`), when the rig was a candidate; its clips are in `clips` when it passed. */
     posedLie?: {ok: boolean; reason: string | null; belly: number; sink: number} | null;
 };
@@ -672,7 +678,7 @@ export class RigLibrary {
         try {
             const locoRig = buildLocoRig(rawSkeletonOf(mesh, extras.bones, geometry, slug, entry));
             // The skin and the clips fixed, and the posed lie and sit appended, as the rig loads (`prepareRigPoses`).
-            const prepared = prepareRigPoses(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look);
+            const prepared = prepareRigPoses(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look, ownLyingRig(entry.code, slug), lyingV3Rig(entry.code, slug));
             rowsData = prepared.data;
             posedLie = prepared.posedLie;
             look = prepared.look;
@@ -723,8 +729,26 @@ export class RigLibrary {
     addPowerClips(slug: string, rig: string, bin: ArrayBuffer, clips: ReadonlyArray<RigClip & {name: string; row: number; rows: number}>): boolean {
         const model = this.models.get(slug);
         if (!model || model.set !== 3 || model.version !== rig || model.powerClips) return false;
+        const names = this.appendClips(model, bin, clips);
+        if (!names) return false;
+        model.powerClips = names;
+        return true;
+    }
+
+    /** BROODS: a species' drive-off clips (`drive-clips.json` beside the v3 set), appended as the Power clips are (`addPowerClips`). */
+    addDriveClips(slug: string, rig: string, bin: ArrayBuffer, clips: ReadonlyArray<RigClip & {name: string; row: number; rows: number}>): boolean {
+        const model = this.models.get(slug);
+        if (!model || model.set !== 3 || model.version !== rig || model.driveClips) return false;
+        const names = this.appendClips(model, bin, clips);
+        if (!names) return false;
+        model.driveClips = names;
+        return true;
+    }
+
+    /** Clips of a bin appended after the rows the rig holds now (its own, and any appended before): their names, or null. */
+    private appendClips(model: RigModel, bin: ArrayBuffer, clips: ReadonlyArray<RigClip & {name: string; row: number; rows: number}>): string[] | null {
         const rowHalves = model.bones * 12;
-        if (!bin.byteLength || bin.byteLength % (rowHalves * 2)) return false;
+        if (!bin.byteLength || bin.byteLength % (rowHalves * 2)) return null;
         const extra = new Uint16Array(bin);
         const binRows = extra.length / rowHalves;
         const ownRows = model.data.length / rowHalves;
@@ -738,17 +762,16 @@ export class RigLibrary {
             model.clips[clip.name] = withCycleSpeed({...clip, row: ownRows + clip.row}, model.entryVersion);
             names.push(clip.name);
         }
-        if (!names.length) return false;
+        if (!names.length) return null;
         // (The same texture object, grown: the materials keep their uniform; its GPU copy is made again at its new size.)
         model.texture.dispose();
         model.texture.image = {data, width: model.bones * 3, height: ownRows + binRows} as unknown as typeof model.texture.image;
         model.texture.needsUpdate = true;
         model.data = data;
         model.loco?.setBakedData(data);
-        model.powerClips = names;
         model.bytes += bin.byteLength;
         this.heldBytes += bin.byteLength;
-        return true;
+        return names;
     }
 
     dispose() {
@@ -769,7 +792,7 @@ export class RigLibrary {
  * (`posedLieRows`) and a primate's posed sit (`posedSitRows`), their rows appended and their clips put into `clips`.
  * `data` is fixed in place; the rows returned are `data` itself, or a longer copy when a posed clip was appended.
  */
-export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null, geometry: BufferGeometry, data: Uint16Array, bones: number, clips: Record<string, RigClipData>, look: RigLookChain | null = null): {data: Uint16Array; posedLie: RigModel["posedLie"]; fixes: SkinFixReport; look: RigLookChain | null; lying: LyingReport | null; neck: NeckReport | null; sit: SitCheck | null} {
+export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null, geometry: BufferGeometry, data: Uint16Array, bones: number, clips: Record<string, RigClipData>, look: RigLookChain | null = null, ownLie = false, madeLying = false): {data: Uint16Array; posedLie: RigModel["posedLie"]; fixes: SkinFixReport; look: RigLookChain | null; lying: LyingReport | null; neck: NeckReport | null; sit: SitCheck | null} {
     // ARK-ANIM (owner, batch 13): the skin and the lying clips fixed as the rig loads (`skinAndClipFixes`).
     const fixes = (globalThis as {__arkSkinFix?: boolean}).__arkSkinFix !== false ? skinAndClipFixes(rig, slug, plan, geometry, data, bones, clips) : {};
     let rowsData = data;
@@ -790,15 +813,19 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         const ground = geometry.boundingBox!.min.y;
         const ownClip = [clips.lie, clips.sleep].find((clip) => clip && clipBase(clip) === "lying") ?? null;
         const measured = gateOn && ownClip ? measureLyingClip(rig, skin, rowsData, bones, ownClip, ground) : null;
-        const own = measured && !measured.ok && OWN_LIE_BY_EYE.has(slug) ? {...measured, ok: true} : measured;
+        // (PETS-RIG lean stage 12: a v3 rig whose lying set `lying.py` re-made, `madeLying` (`rig-clips.ts` lyingV3Rig), was
+        // checked where it was made, every frame above the ground; it lies in its own clips, never the posed lie.)
+        const own = measured && !measured.ok && (OWN_LIE_BY_EYE.has(slug) || madeLying) ? {...measured, ok: true} : measured;
         let posedMeasure: LyingMeasure | null = null;
         let chose: LyingReport["chose"] = ownClip ? "own" : "stand";
-        if (posedOn && !POSED_LIE_HELD.has(slug) && (POSED_LIE_OVER_PILOT.has(slug) || !(clips.sleep || clips.lie) || own)) {
+        // (PETS-RIG: a baked rig that lies in clips of its own, `ownLyingRig`, is not a pilot: its lie is weighed as any rig's.)
+        const overPilot = POSED_LIE_OVER_PILOT.has(slug) && !ownLie;
+        if (posedOn && !madeLying && !POSED_LIE_HELD.has(slug) && (overPilot || !(clips.sleep || clips.lie) || own)) {
             const posed = posedLieRows(rig, geometry, rowsData, bones, gateOn);
             posedLie = posed.check;
             posedMeasure = posed.measure;
             const passes = Boolean(posed.rows);
-            const better = !own || POSED_LIE_OVER_PILOT.has(slug) || !own.ok || (posedMeasure !== null && posedMeasure.rump < own.rump - LOWER_BY);
+            const better = !own || overPilot || !own.ok || (posedMeasure !== null && posedMeasure.rump < own.rump - LOWER_BY);
             if (posed.rows && passes && better) {
                 rowsData = posed.rows.data;
                 // (A pilot's own lying clips all go: its way up and onto a side start from its own lying pose, not this one.)
@@ -889,8 +916,15 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
             neck = {fit, shares, clipYaw};
         }
     }
+    // (PETS-RIG lean stage 13: a made rig lying on its side (`madeLying`, its `lie` posture "side": the macropods) takes no
+    // head look while it lies down, lies or gets up: the look turns the neck and head about their standing pivots, and on a
+    // body rolled onto its flank that swung the head and chest round at whatever it watched.)
+    if (madeLying && clips.lie?.posture === "side") for (const name of SIDE_LYING_CLIPS) if (clips[name]) clips[name].lookShare = 0;
     return {data: rowsData, posedLie, fixes, look, lying, neck, sit};
 }
+
+/** The clips of a made side-lying rig that take no head look (`prepareRigPoses`). */
+export const SIDE_LYING_CLIPS = ["lie_down", "lie", "sleep_side", "get_up", "get_up_fast"] as const;
 
 /** ARK-POSE: a mammal rig's look as fitted, and the clips that take less than all of it (`RigClipData.lookShare`). */
 export type NeckReport = {fit: MammalLookFit; shares: Record<string, number>; clipYaw: {worstBefore: number; worstAfter: number; changed: number}};
@@ -914,8 +948,9 @@ export const POSED_LIE_HELD: ReadonlySet<string> = new Set(["addax", "walia-ibex
  * ARK-CLIPS-2: pilot rigs whose own lying clip the gate turns down but which lie right (each looked at, from its side,
  * lying and asleep, in Blender and in this scene). A rabbit's loaf and a ground squirrel's flat rest hold the rump
  * higher over the shoulder than the gate's four-legged measure allows; their bellies and folded legs are on the ground.
+ * (PETS-RIG lean stage 5: the European rabbit's baked loaf too, looked at in Blender close-ups; the gate stood it.)
  */
-export const OWN_LIE_BY_EYE: ReadonlySet<string> = new Set(["domestic-rabbit", "eastern-cottontail", "black-tailed-prairie-dog", "plantain-squirrel"]);
+export const OWN_LIE_BY_EYE: ReadonlySet<string> = new Set(["domestic-rabbit", "eastern-cottontail", "european-rabbit", "black-tailed-prairie-dog", "plantain-squirrel"]);
 /**
  * ARK-POSE (coordinator, batch 14d): primates whose posed sit is held; they sleep in the rig's own crouch until the
  * model is made again (`docs/ark/remake-list.json`). The toque macaque's model was made looking back over its right
@@ -1274,6 +1309,25 @@ export function paceClip(speed: number, clips: readonly RigClipData[], current?:
 }
 
 /**
+ * BIG-CATS: the ground clip for a pace on a rig that bakes its own gaits (`bakedGaitRig`), from its gaits slowest
+ * first (`BAKED_STRIDES`): the first whose own pace covers the speed within 1.35 times (1.5 while it plays), else
+ * its fastest. Each is baked at the pace it is for (the stroll half a trip's, the walk the trip's own, `walkPace`,
+ * the trot 1.2 times it, the gallop the run's), so a trip plays the walk at any pace walking goes (PACE_FLOOR to
+ * PACE_CAP of it, `behaviour-profile.ts`) and a run or a clash the gallop (2.1 times it and up); the trot shows
+ * only in between. While a clip still fades out (`fading`) it keeps the gait it is fading to: a third within a
+ * quarter of a second would cut the first off mid-blend.
+ */
+export function bakedPaceClip(speed: number, clips: readonly RigClipData[], current?: string | null, fading = false): RigClipData | null {
+    const usable = clips.filter((c) => (c.ground_speed ?? 0) > 0);
+    if (!usable.length) return null;
+    const playing = usable.find((c) => c.name === current);
+    if (fading && playing) return playing;
+    // (Slowest first by its own baked pace: a rabbit's hop and bound sit among the walk and run wherever their paces fall.)
+    const byPace = usable.slice().sort((a, b) => a.ground_speed! - b.ground_speed!);
+    return byPace.find((c) => speed <= c.ground_speed! * (c.name === current ? 1.5 : 1.35)) ?? byPace[byPace.length - 1];
+}
+
+/**
  * Every visible animal's gait, rigged or not: where it was drawn, how far through its step cycle (by the distance it
  * covers: a cycle, two steps, every 0.6 body lengths), and its pace (m/s, eased over about 0.3 s so a stepped path
  * reads as one pace). It picks which movers get a rig from the island view, and gives every mover without one a
@@ -1516,7 +1570,8 @@ export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
     // (Lane SIG5: a hen raking the ground back with its feet; SPECIES-ANIM-A2 kit36.)
     scratch: {clips: ["scratch", "graze"], play: "loop"},
     run: {clips: ["run", "walk"], play: "distance"},
-    stalk: {clips: ["walk"], play: "distance"},
+    // (BIG-CATS: a rig's own stalk, low and slow with the head under the shoulders, where it has one: the re-made big cats.)
+    stalk: {clips: ["stalk", "walk"], play: "distance"},
     crawl: {clips: ["walk", "slither"], play: "distance"},
     wade: {clips: ["walk", "paddle"], play: "distance"},
     carry: {clips: ["walk"], play: "distance"},
@@ -1627,26 +1682,27 @@ export function rigLookShare(model: Pick<RigModel, "clips">, state: Pick<RigStat
 }
 
 /** A rig's base pose (contract 8.3): standing (the rest pose), lying, on its side, or a sitting rig leaning forward. */
-export type RigBase = "stand" | "lying" | "side" | "leaning" | "sitting";
+export type RigBase = "stand" | "lying" | "side" | "leaning" | "sitting" | "tucked";
 
 /** The base pose a clip is held in: its `base`, else standing. */
 export function clipBase(clip: {base?: string} | null | undefined): RigBase {
     const base = clip?.base;
-    return base === "lying" || base === "side" || base === "leaning" || base === "sitting" ? base : "stand";
+    return base === "lying" || base === "side" || base === "leaning" || base === "sitting" || base === "tucked" ? base : "stand";
 }
 
 /**
  * The one-shot that takes a rig from its base pose toward another (contract 8.3): standing → lying (`lie_down`),
  * lying → standing (`get_up`, or `get_up_fast` when startled), lying → side (`side_down`), side → lying
  * (`side_up`), standing → leaning (`drop`), leaning → standing (`rise`); to go further it chains (side → standing is
- * side_up, then get_up). Null: it is there, or it has no way (then it stays as it is).
+ * side_up, then get_up); standing → tucked (`tuck_in`), tucked → standing (`tuck_out`). Null: it is there, or it has no
+ * way (then it stays as it is).
  */
 export function baseStep(from: RigBase, to: RigBase, has: (name: string) => boolean, urgent = false): {clip: string; ends: RigBase} | null {
     if (from === to) return null;
     const step = (clip: string, ends: RigBase) => (has(clip) ? {clip, ends} : null);
     switch (from) {
         case "stand":
-            return to === "leaning" ? step("drop", "leaning") : to === "sitting" ? step("sit_down", "sitting") : step("lie_down", "lying");
+            return to === "leaning" ? step("drop", "leaning") : to === "sitting" ? step("sit_down", "sitting") : to === "tucked" ? step("tuck_in", "tucked") : step("lie_down", "lying");
         case "sitting":
             // (A pilot rig's sit: back up to standing first, whatever comes next.)
             return step("sit_up", "stand");
@@ -1657,6 +1713,11 @@ export function baseStep(from: RigBase, to: RigBase, has: (name: string) => bool
             return step("side_up", "lying");
         case "leaning":
             return step("rise", "stand");
+        case "tucked":
+            // (PETS-RIG stage 11, the penguins: asleep standing with the head turned back and the bill behind the flipper.
+            // The turn is its own one-shot each way, `tuck_in` / `tuck_out`: a 0.25 s cross-fade would swing the head
+            // 165 degrees through the neck. Back to standing first, whatever comes next.)
+            return step("tuck_out", "stand");
         default:
             return null;
     }
@@ -1744,6 +1805,8 @@ export type RigLiveInput = {
     /** The act's state and speed (L7's chases), if any. */
     actState?: string | null;
     actSpeed?: number | null;
+    /** PETS-RIG stage 11: a snake swallowing (`ActPose.swallow`). */
+    swallow?: {u: number; girth: number} | null;
     /** Its air leg's stage on the schedule while it flies (MA1: the flight driver tucks its legs by it). */
     airStage?: string | null;
     /** Lane SIG-OTHER: its species' tail posture and how socially it signals now (`tail-posture.ts`), or null. */
@@ -1751,6 +1814,10 @@ export type RigLiveInput = {
     ground?: GroundQuery;
     /** ARK-CANOPY: on its canopy route, its arms' holds (`locomotion/brachiate.ts`). */
     canopy?: LocoCanopy | null;
+    /** PETS-RIG stage 10: at rest on a canopy limb, the limb's radius (m) (`locomotion/types.ts`). */
+    limb?: {radius: number} | null;
+    /** PETS-RIG stage 11: up a trunk, its bark's radius (m). */
+    trunk?: {radius: number} | null;
 };
 
 /**
@@ -1760,6 +1827,10 @@ export type RigLiveInput = {
  */
 export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInput, row: number): {code: number; gait: GaitState | null} | null {
     if (!model.loco || !locoOn() || state.weight <= 0) return null;
+    // BIG-CATS: a rig that bakes its own gaits plays them from its rows, as the shader blends them (null here): its
+    // paws are pinned in the clip. Only while another clip fades out does the layer still blend the two.
+    const ownGaits = bakedGaitRig(model.code);
+    if (ownGaits && BAKED_GAIT_CLIPS.has(state.now.name) && (!state.from || BAKED_GAIT_CLIPS.has(state.from.name))) return null;
     const now = model.clips[state.now.name];
     const from = state.from ? model.clips[state.from.name] : undefined;
     const a: ClipRows | null = now ? clipRows(now, state.now.phase) : null;
@@ -1783,10 +1854,14 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
             clipPhase: state.now.phase,
             actState: input.actState ?? null,
             actSpeed: input.actSpeed ?? null,
+            swallow: input.swallow ?? null,
             airStage: input.airStage ?? null,
             tail: input.tail ?? null,
             clipBake: clipBakeOf(model.code, now),
-            canopy: input.canopy ?? null
+            bakedGaits: ownGaits,
+            canopy: input.canopy ?? null,
+            limb: input.limb ?? null,
+            trunk: input.trunk ?? null
         },
         a,
         b,

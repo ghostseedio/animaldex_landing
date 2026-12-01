@@ -42,7 +42,7 @@ test("every species aboard has a sleep style, and every posture is one the scene
         for (const alt of style.alts) assert.ok((SLEEP_POSTURES as readonly string[]).includes(alt), `${slug} ${alt}`);
         assert.ok(!style.alts.includes(style.posture), `${slug}: its usual posture is not also an alternative`);
     }
-    assert.deepEqual(decodeSleepRow("curl|side|pile|em|1"), {posture: "curl", alts: ["side"], social: "pile", eyes: true, mammal: true, breath: 1});
+    assert.deepEqual(decodeSleepRow("curl|side|pile|em|1"), {posture: "curl", alts: ["side"], social: "pile", eyes: true, mammal: true, micro: false, breath: 1});
     assert.equal(sleepStyle("not-a-species").posture, "still");
 });
 

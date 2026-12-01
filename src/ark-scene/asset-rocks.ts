@@ -23,6 +23,7 @@ import {generatedRockFile, generatedShape, rockAssetFor, rockAssetInfo, rockFoot
 import {cachedRock} from "@/ark-scene/rock-shapes";
 import {stretchedFace, type StretchedRock} from "@/ark-scene/grounding/contact";
 import {floorAssetInfo, floorPlacements} from "@/ark-scene/floor-assets";
+import {logMaterial} from "@/ark-scene/log-material";
 import {worldDecor} from "@/ark-scene/decor";
 import {arkWorld} from "@/ark-scene/world";
 import {behindSheet} from "@/ark-scene/islands/wild/falls";
@@ -363,11 +364,17 @@ export class AssetInstances {
         void this.load(base.replace(/\/+$/, ""));
     }
 
+    /** The materials one asset draws with (the floor's logs have their own, `logMaterial`). */
+    protected materialsFor(_id: string): {front: MeshStandardMaterial; double: MeshStandardMaterial} {
+        return this.materials;
+    }
+
     private async load(base: string) {
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
         const jobs: Array<Promise<void>> = [];
-        this.byAsset.forEach((entry) => {
+        this.byAsset.forEach((entry, id) => {
+            const materials = this.materialsFor(id);
             for (const lod of entry.info.lods) {
                 const level = lod.level as Level;
                 if (!LEVELS.includes(level)) continue;
@@ -389,7 +396,7 @@ export class AssetInstances {
                     // The library's flowers and lily pads carry morph targets (their own sway) that this instancing does not
                     // draw (the bigger wild island's ground plants on the floor, P3): drawn at rest.
                     if (Object.keys(geometry.morphAttributes).length) geometry.morphAttributes = {};
-                    const mesh = new InstancedMesh(geometry, lod.doubleSided ? this.materials.double : this.materials.front, entry.instances.length);
+                    const mesh = new InstancedMesh(geometry, lod.doubleSided ? materials.double : materials.front, entry.instances.length);
                     mesh.count = 0;
                     // Culled against the view by the bounds of the instances drawn at this level (set in update).
                     mesh.frustumCulled = true;
@@ -544,6 +551,15 @@ function floorMaterial(doubleSided: boolean): MeshStandardMaterial {
 }
 
 export class AssetFloor extends AssetInstances {
+    // (Made on first use: the base constructor starts loading, and asks for it, before a field here is set.)
+    private logs?: MeshStandardMaterial;
+
+    protected override materialsFor(id: string): {front: MeshStandardMaterial; double: MeshStandardMaterial} {
+        if (!id.startsWith("log-")) return super.materialsFor(id);
+        this.logs ??= logMaterial();
+        return {front: this.logs, double: this.logs};
+    }
+
     constructor(base = ASSET_BASE) {
         const frac = (value: number) => value - Math.floor(value);
         const placements = floorPlacements().map((p) => ({...p, shade: 0.9 + 0.2 * frac(p.x * 3.7 + p.z * 1.9)}));

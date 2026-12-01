@@ -47,6 +47,8 @@ export function arkCycleStep(cycle: ArkCycle, step: 1 | -1): string {
 export function arkCycleKey(event: Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey" | "defaultPrevented" | "target">, rtl = false): 1 | -1 | null {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return null;
+    // (Steering an animal, practice: ← → turn it, never page to another animal. Owner 11-30.)
+    if (typeof document !== "undefined" && document.documentElement.dataset.arkSteering === "1") return null;
     const target = event.target as {tagName?: string; isContentEditable?: boolean; getAttribute?: (name: string) => string | null} | null;
     const tag = target?.tagName?.toUpperCase();
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return null;

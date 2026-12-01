@@ -223,7 +223,9 @@ const TOWN_DIGESTS = {
     // (Pass 2, lane LAND: the millpond's bank meets its water, its wetland spots and stones, pond life at the wetland; the
     // downtown headland: its streets, three towers, the plaza, billboards.)
     // (p4 (safari): the safari areas' spots, the car park's bays.)
-    areas: "c1563b1532eb2469",
+    // (ZOO-PENGUINS: the penguin exhibit's pool box and its land and water spots, `penguin-pool.ts`.)
+    // (ZOO-GRAPHICS m7: the barns' roof perches 5 cm up, onto the new steel ridge cap, `sheds.ts` sheetRoof; nothing else.)
+    areas: "835755cd62e57fe3",
     // (Lane GA: the ground's surface weights.)
     // (p4 (safari): the 12 × 12 grid, the safari's savanna, desert, mud, ditches and waterholes, the deeper strait.)
     // (p5 (zoospace): the dome's lobe of land west of the zoo, its lagoon cut into the ground.)
@@ -243,7 +245,11 @@ const TOWN_DIGESTS = {
     // (ark-world, decision 447: the safari truck's round wheels are not in this hash (an instanced mesh), but the gate arch square to its road, the hen houses' wheels, the smooth-shaded bushes (`Geo.bush`) and the new bush lumps changed the scenery's geometry; refreshed.)
     // (ark-world-2: the tree pits on the slabs; the street lamps wholly on a walkway and out of the pits; then every slab's edge face down to the verge, `slabEdge`.)
     // (ark-world round 2: the bushes' leaves tagged as their own surface, one colour a face; refreshed.)
-    sceneryAndBuildings: "9ca558432b9508eb",
+    // (Lane SEAT: the millpond's edge stones kept by chunk once more for the seat pass's proxies, `scenery.stones`; nothing drawn changed.)
+    // (ZOO-GRAPHICS: the town's boundaries (walls, rails, railings, dry stone) carry their materials' surface kinds in their colours.)
+    // (ZOO-GRAPHICS milestone 7: the barns and stables boarded with battens on a plinth, sheet roofs, braced doors; the
+    // farms' bales as straw.)
+    sceneryAndBuildings: "9ff704633df96c7f",
     // (Graphics pass 1, lane PROPS: the zoo plaza's and closed plots' benches.)
     // (p2 (zoo): the aviaries' barrel-vault frame, netting and porch; every outdoor enclosure dressed as its habitat.)
     // (p3 (zoofix): the habitats' ground cover kept for the walk surfaces; the zoo's boulders recorded for instancing.)
@@ -253,7 +259,18 @@ const TOWN_DIGESTS = {
     // (ark-world, decision 447: kopjes as piles of fourteen granite blocks, soft three-ring earth patches, the dome's waterfall curtain, smooth bushes; refreshed.)
     // (ark-world round 2: the earth patches in the paving, the dome's still waterfall strands out of the solids, leaf-tagged bushes; refreshed.)
     // (SIG4: the solids' ground-cover patches and grass tufts recorded as open sheets for the seat pass, `Geo.sheets`; nothing drawn changed.)
-    zoo: "83d3bcf9ea27d00e",
+    // (ZOO-GRAPHICS: the barriers' materials as surface kinds in their colours, post caps, the glazing shoe, the copings'
+    // crowns, the bears' sculpted rockwork.)
+    // (ZOO-PENGUINS: the penguin exhibit's sunk pool, rockwork, beach and enrichment, `penguin-pool.ts`; its stone wall with piers.)
+    // (ZOO-GRAPHICS milestone 5: a patch on a textured floor drawn in the floor's decal, shaded smooth, with its skirt
+    // into the floor.)
+    // (ZOO-GRAPHICS milestone 6: round barked poles, sawn decks on bearers.)
+    // (ZOO-GRAPHICS milestone 7: the keeper sheds and shelters boarded, sheet roofs, doors and windows; round bales.)
+    // (ZOO-GRAPHICS m8: the desert plants by region, `desert-plants.ts`: the posts' tops follow what is drawn.)
+    // (ZOO-GRAPHICS pass 2, m10: the savanna's ha-ha wall in mortared rubble under dressed coping stones; the small mammals'
+    // brick plinth drawn without the glazing's concrete one over it.)
+    // (ZOO-GRAPHICS pass 2, m11: round fence posts, morticed rails per bay, field gates on strap hinges, galvanised stock mesh.)
+    zoo: "0cd5269d9654c0b6",
     // (p4 (zoolive): outdoor zoo residents' spots keep their whole body clear of the fence, `enclosureMargin`.)
     // (p4 (safari): the herbivores, big cats, hyenas and crocodilians moved to the safari by the rule, `town/safari.ts`.)
     // (Pass 5 rural lane: pass 4 merged into the safari; these recomputed on that merge. Then p5 (rural): the countryside
@@ -268,7 +285,10 @@ const TOWN_DIGESTS = {
     // 0.5 x + 0.15) and out of the walls by 0.55 x its length: the coordinator's "no body through a rail or into the barn".)
     // (p3 (solid), the seat audit's squirrel: a walker out of its enclosure's raised pool by its drawn body, a swimmer's step
     // kept on its pool, `raised-pool.ts`.)
-    places: "3239ba73ba7a22e7"
+    // (Lane SEAT: a raised pool's swimmer kept inside its rim's inner faces by half its drawn length, not its middle alone,
+    // `placement.ts` raisedPoolWater: the sea lion's two metres across the seal pool's rim.)
+    // (ZOO-PENGUINS: a share of the penguins ashore on the exhibit's land spots, the seals on its water, `penguin-pool.ts`.)
+    places: "e5f83425edfc81e2"
 };
 
 test("the town's prebuild on the fixture: the same plan, areas, ground, scenery, buildings, zoo and places as before", async () => {

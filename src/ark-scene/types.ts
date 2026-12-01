@@ -1,4 +1,5 @@
 import type {ArkHunting} from "@/lib/ark-hunting";
+import type {RideHost, RideSpot} from "@/ark-practice/ride";
 import type {ArkActivity} from "@/lib/ark-daylight";
 import type {ArkAct, ArkEventAnimal} from "@/lib/ark-life";
 import type {ArkSeenNow} from "@/lib/ark-live-log";
@@ -483,6 +484,28 @@ export type ArkVisitor = {slug: string; name: string; /** Its label in the scene
 /** Who is talking: the animal's id (an aboard animal's, or the visitor's), its model slug, and whether it is talking now. */
 export type ArkTalking = {slug: string; animalId: string | null; active: boolean};
 
+/**
+ * Practice mode (decision 534): one of the viewer's own animals steered in this browser. The scene draws it where `at`
+ * says (its ground height when `base` is absent) and plays its gait by how fast it goes; `clips` holds a behaviour's clip
+ * (the first of the list its rig has). Nothing is sent anywhere.
+ */
+/** Practice: how the scene has an animal now. */
+export type ArkPracticeState = {id: string; drawn: boolean; town: boolean; busy: boolean; distance: number | null};
+
+export type ArkPracticeWorld =
+    | {island: "wild"; sampler: import("@/ark-scene/world-sampler").ArkWorldSampler}
+    | {island: "town"; sampler: import("@/ark-scene/world-sampler").ArkWorldSampler; half: number; centre: {x: number; z: number}; /** The cars there now, solid to a steered animal. */ movers?: ((x: number, z: number, reach: number) => import("@/ark-scene/collide/colliders").Collider[]) | null};
+
+export type ArkPuppet = {
+    id: string;
+    /** `water`: wading on the bed, at the surface, or under it (a swimmer's pose: it swims there, never walks). */
+    /** `aloft`: a flyer in the air (drawn at `base`, on its flight clips). */
+    /** `surface` (lane CLIMB): on a wall's face or a roof, its body's surface frame (drawn on it; `yaw` is the camera's). */
+    /** `ride` (lane CLIMB): on its host (a flea on its cat), the host and its spot there: drawn on the host as the host is drawn. */
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null; ride?: {host: string; s: number; phi: number} | null} | null;
+    clips?: () => readonly string[] | null;
+};
+
 export type ArkSceneHandle = ArkRuntimeHandle & {
     /** Part C: fly to an island's whole view (the switch, decision 141: a camera flight across the strait). */
     flyToIsland?: (island: ArkIsland) => void;
@@ -533,6 +556,34 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     focusRegion: (region: ArkRegion | null) => void;
     /** The camera follows this animal until any drag (or null to stop). */
     follow: (id: string | null) => void;
+    /** Practice (decision 534): steer this animal in the browser (null: back to its own life). False when it can't be. */
+    setPuppet?: (puppet: ArkPuppet | null) => boolean;
+    /** Practice: where an animal is drawn now, to start steering it from. */
+    puppetStart?: (id: string) => {x: number; z: number; yaw: number; y?: number} | null;
+    /** Practice: whether its kind's rig has a clip (null until the rig is in). */
+    puppetClips?: (slug: string) => ((name: string) => boolean) | null;
+    /** Practice: the camera's heading over the ground (the stick steers relative to it). */
+    cameraYaw?: () => number;
+    /**
+     * Practice: the behaviour world an animal is in (the terrain the steering checks): the town island's own, in the
+     * world frame round its centre, for a town animal; else the wild island's, once it is built.
+     */
+    practiceSampler?: (id?: string) => ArkPracticeWorld | null;
+    /**
+     * Lane CLIMB: a rider's host as the scene has it (a flea's cat): its trunk's surface at a spot now and where a rider at a
+     * spot is drawn; `spot` its spot while it is on its host (null: off it, hopping about). Null: no host (not a rider).
+     */
+    practiceRide?: (id: string) => {host: RideHost; spot: RideSpot | null} | null;
+    /**
+     * Practice: each of the reader's own animals in the read and how the scene has it now: drawn one by one this frame
+     * (else in its herd, past the render distance, before its first step, or with no place), on the town island, busy in a
+     * scene, and its distance from the camera.
+     */
+    practiceRoster?: () => ArkPracticeState[];
+    /** Practice: the `limit` animals not the reader's drawn nearest the camera (any owner: a local puppet nobody else sees). */
+    practiceNearby?: (limit: number) => ArkPracticeState[];
+    /** Practice: one animal's state now (the card's "Steer (practice)"), or null when it is not drawn one by one. */
+    practiceState?: (id: string) => ArkPracticeState | null;
     /** WATCH: the camera director on or off (off: the camera stays where it is). Any touch stops it too. */
     watch?: (on: boolean) => void;
     watching?: () => boolean;
@@ -625,6 +676,16 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     addHatchings?: (hatchings: Array<{key: string; parents: string[]; young: string[]; t0: number; /** ARK-MATING-SHOWN: the hatching's act start (s), held as a birth's (`ark-act-hold.ts`). */ held?: number}>) => void;
     /** ARK-MATING-SHOWN: the record's layings (`laid` rows): she lays where she is seen, the clutch stays until it hatches (`live-clutches.ts`). */
     addLayings?: (layings: Array<{key: string; parents: string[]; eggs: number | null; t0: number; hatchAt: number}>) => void;
+    /**
+     * BROODS (AnimalDex docs/ark/broods.md 7): the engine's public brood read, decoded (`src/lib/ark-broods.ts`): the
+     * scene draws each brood's eggs, young and losses from it. Never called, or given a read that says `on: false`:
+     * nothing of the broods is loaded and the scene is as it was.
+     */
+    setBroods?: (read: import("@/lib/ark-broods").ArkBroodsRead) => void;
+    /** BROODS: recruits of a brood (a `birth` with `recruit: true`): they take over from its stand-ins; their lineage is kept. */
+    noteRecruits?: (list: Array<{brood: string; young: string[]; parents: string[]}>) => void;
+    /** BROODS: raids a parent held off (an `escaped` with a `brood`): the hunter comes, the parent drives it off, it leaves. */
+    noteHeldOff?: (list: import("@/ark-scene/live/brood-lines").ArkBroodHeldOff[]) => void;
     /**
      * The record's escapes (`escaped` events, AnimalDex decision 373: the prey that got away, the predator, the time on
      * the shared clock, and the encounter's geometry as the server wrote it), acted out in the live world: the chase

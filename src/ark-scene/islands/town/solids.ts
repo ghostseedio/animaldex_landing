@@ -19,12 +19,14 @@ import {townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {townHouseholds, zooLayout, zooSpotsOf, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {townDeadwood} from "@/ark-scene/islands/town/deadwood";
+import {townAllotmentBeds} from "@/ark-scene/islands/town/allotments";
 import {clearOfDoors} from "@/ark-scene/islands/town/doors";
 import {homeSiteFootprints, ZOO_HOUSE_TYPES} from "@/ark-scene/islands/town/tanks";
 import {Geo} from "@/ark-scene/islands/town/render/kit";
 import {BUSH_GAP} from "@/ark-scene/collide/colliders";
 import {dressPaddock, type Plot} from "@/ark-scene/islands/town/render/zoo-habitat";
 import {hall} from "@/ark-scene/islands/town/render/zoo-houses";
+import {isPenguinPool, penguinPool, plotGround} from "@/ark-scene/islands/town/penguin-pool";
 
 export type SolidKind = "rock" | "log" | "stump" | "post" | "trunk" | "mound" | "pond" | "hay" | "trough" | "shelter" | "bush" | "bramble" | "bed" | "garden_room";
 
@@ -151,7 +153,11 @@ export function townSolids(open: readonly string[], plan: TownPlan = townPlan())
             if (plot) plotSolids(out, plot, `zoo:${e.id}`);
             else if (form === "paddock") scatterSolids(out, e);
         }
-        if (form === "pool") scatterSolids(out, e);
+        // ZOO-PENGUINS: the penguin exhibit's rockwork, burrows, nest boxes, tussock and posts (`penguin-pool.ts`).
+        if (form === "pool") {
+            if (isPenguinPool(e)) penguinSolids(out, e);
+            else scatterSolids(out, e);
+        }
         const pool = raisedPool(e);
         if (pool) out.push(pool);
         if (form === "paddock" || form === "pool") {
@@ -193,6 +199,12 @@ export function townSolids(open: readonly string[], plan: TownPlan = townPlan())
         const g = townHeight(b.x, b.z);
         out.push({id: `bed:${bed.seed}`, kind: "bed", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: g - 0.2, top: g + (bed.kind === "planter" ? 1.0 : 0.45), gap: bed.kind === "planter" ? 0 : BUSH_GAP});
     }
+    // The allotments' raised beds, timber-edged, crops on top (the owner, 2026-12-01: a cat walked through the cabbages):
+    // solid to a cat and anything bigger, a mouse or a lizard still goes in among the crops (BUSH_GAP).
+    townAllotmentBeds(plan).forEach((bed, k) => {
+        const b = bed.box;
+        out.push({id: `allotment-bed:${k}`, kind: "bed", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: bed.base - 0.1, top: bed.top + (bed.crop === "dug" ? 0 : 0.35), gap: BUSH_GAP});
+    });
     homeSiteFootprints(townHouseholds(plan), plan).forEach((b, k) => {
         const g = townHeight(b.x, b.z);
         out.push({id: `garden-room:${k}`, kind: "garden_room", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: g - 0.3, top: g + 2.6, gap: 0});
@@ -208,3 +220,60 @@ function scatterSolids(out: TownSolid[], e: ZooEnclosure): void {
     out.push({id: `zoo:${e.id}:log`, kind: "log", shape: "box", x: sc.log.x, z: sc.log.z, hw: 1.7, hd: 0.28, rot: sc.log.rot, base: g - 0.2, top: g + 0.85, gap: 0});
 }
 
+
+/**
+ * ZOO-PENGUINS: what the penguin exhibit stands on its ground (`penguin-pool.ts`): its bank and cliff crags and the beach's
+ * stones (circles a little inside their drawn half widths), its burrow mounds, its nest boxes, its tussock (a bush), the
+ * misting and shade-sail posts and the feeding platform's legs. Its rim, ledges and the floor's rocks are in the water
+ * and under its rim's box (`raised-pool.ts`): its swimmers float among them.
+ */
+function penguinSolids(out: TownSolid[], e: ZooEnclosure): void {
+    const p = penguinPool(e);
+    const s = p.box;
+    p.rocks.forEach((k, i) => {
+        if (!k.solid) return;
+        const c = local(s, k.lx, k.lz);
+        out.push({id: `zoo:${e.id}:rock-${i}`, kind: "rock", shape: "circle", x: c.x, z: c.z, r: Math.min(k.sx, k.sz) * 0.9, base: k.y - 0.2, top: k.y + k.sy, gap: 0});
+    });
+    p.burrows.forEach((b, i) => {
+        const c = local(s, b.lx, b.lz - 0.15);
+        const g = plotGround(s, b.lx, b.lz);
+        out.push({id: `zoo:${e.id}:burrow-${i}`, kind: "rock", shape: "circle", x: c.x, z: c.z, r: b.r, base: g - 0.2, top: g + b.h, gap: 0});
+    });
+    p.boxes.forEach((b, i) => {
+        const c = local(s, b.lx, b.lz);
+        const g = plotGround(s, b.lx, b.lz);
+        out.push({id: `zoo:${e.id}:nest-box-${i}`, kind: "shelter", shape: "box", x: c.x, z: c.z, hw: 0.4, hd: 0.3, rot: s.rot + b.turn, base: g - 0.2, top: g + b.h, gap: 0});
+    });
+    p.tussocks.forEach((t, i) => {
+        const c = local(s, t.lx, t.lz);
+        const g = plotGround(s, t.lx, t.lz);
+        out.push({id: `zoo:${e.id}:tussock-${i}`, kind: "bush", shape: "circle", x: c.x, z: c.z, r: t.r * 0.8, base: g - 0.2, top: g + t.h, gap: BUSH_GAP});
+    });
+    [...p.misters, ...p.shade].forEach((m, i) => {
+        const c = local(s, m.x, m.z);
+        const g = plotGround(s, m.x, m.z);
+        out.push({id: `zoo:${e.id}:post-${i}`, kind: "post", shape: "circle", x: c.x, z: c.z, r: 0.08, base: g - 0.2, top: g + 2.8, gap: 0});
+    });
+    // The rim's wall round the water, outside the water's box (its swimmers never meet it), from the water's top to a
+    // metre over the ground beside it: the plot's front stands over the water, where the pool's box (its top under the
+    // water) would let a walker step out over it.
+    const {x0, x1, z0, z1} = p.pool;
+    for (const [ax, az, bx, bz, ox, oz, name] of [[x0, z0, x1, z0, 0, -1, "back"], [x0, z0, x0, z1, -1, 0, "left"], [x1, z0, x1, z1, 1, 0, "right"], [x0, z1, x1, z1, 0, 1, "front"]] as const) {
+        const cx = (ax + bx) / 2 + ox * 0.17;
+        const cz = (az + bz) / 2 + oz * 0.17;
+        const c = local(s, cx, cz);
+        let high = -Infinity;
+        for (let t = 0; t <= 1.0001; t += 0.125) high = Math.max(high, plotGround(s, ax + (bx - ax) * t + ox * 0.17, az + (bz - az) * t + oz * 0.17));
+        const along = Math.hypot(bx - ax, bz - az) / 2 + 0.34;
+        out.push({id: `zoo:${e.id}:rim-${name}`, kind: "rock", shape: "box", x: c.x, z: c.z, hw: ox ? 0.17 : along, hd: ox ? along : 0.17, rot: s.rot, base: p.level - 0.05, top: Math.max(high, p.level) + 1.0, gap: 0});
+    }
+    const d = p.platform;
+    for (const [dx, dz] of [[d.w / 2 - 0.1, -d.d / 2 + 0.1], [d.w / 2 - 0.1, d.d / 2 - 0.1]] as const) {
+        const lx = d.lx + dx;
+        const lz = d.lz + dz;
+        const c = local(s, lx, lz);
+        const g = plotGround(s, lx, lz);
+        out.push({id: `zoo:${e.id}:deck-leg-${dz > 0 ? 1 : 0}`, kind: "post", shape: "circle", x: c.x, z: c.z, r: 0.1, base: g - 0.2, top: p.level + 0.15, gap: 0});
+    }
+}

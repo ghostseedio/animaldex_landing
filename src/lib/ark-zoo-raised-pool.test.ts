@@ -16,7 +16,7 @@ import {zooLayout} from "@/ark-scene/islands/town/areas";
 import {townPlan} from "@/ark-scene/islands/town/plan";
 import {townSolids} from "@/ark-scene/islands/town/solids";
 import {townColliderSet} from "@/ark-scene/islands/town/colliders";
-import {raisedPool, raisedPoolDistance, RAISED_POOL_WATER} from "@/ark-scene/islands/town/raised-pool";
+import {raisedPool, raisedPoolDistance, raisedPoolLevel} from "@/ark-scene/islands/town/raised-pool";
 import {placeTownAnimals} from "@/ark-scene/islands/town/placement";
 import {spansCollider} from "@/ark-scene/collide/colliders";
 import {townHeight} from "@/ark-scene/islands/town/ground";
@@ -43,9 +43,15 @@ test("every enclosure with a raised pool has it as a solid and a collider over i
         const ground = Math.max(...e.pool!.map((q) => townHeight(q.x, q.z)));
         const c = e.pool!.reduce((t, q) => ({x: t.x + q.x / 4, z: t.z + q.z / 4}), {x: 0, z: 0});
         assert.ok(set.blocked(c.x, c.z, 0.1), `${e.id}: a walker blocked in its middle`);
-        // A walker on the ground meets it; a swimmer floating on its water passes over it.
-        assert.ok(spansCollider(collider!, ground, 0.3), `${e.id}: a walker's body spans it`);
-        assert.ok(!spansCollider(collider!, ground + RAISED_POOL_WATER, 0.3), `${e.id}: a swimmer on its water does not`);
+        // A walker on the ground meets it; a swimmer floating on its water passes over it. (ZOO-PENGUINS: the penguins' water
+        // is sunk into its plot's slope, under the ground at its front: there a walker meets the rim's wall round it.)
+        if (e.type === "penguin_seal_pools") {
+            const rims = set.list.filter((k) => k.id.startsWith(`town:zoo:${e.id}:rim-`));
+            assert.equal(rims.length, 4, `${e.id}: a rim wall on each side`);
+            for (const rim of rims) assert.ok(rim.y0 >= raisedPoolLevel(e)! - 0.1, `${e.id}: its rim from its water up`);
+            assert.ok(rims.some((rim) => spansCollider(rim, ground, 0.3)), `${e.id}: a walker on its highest ground meets its rim`);
+        } else assert.ok(spansCollider(collider!, ground, 0.3), `${e.id}: a walker's body spans it`);
+        assert.ok(!spansCollider(collider!, raisedPoolLevel(e)!, 0.3), `${e.id}: a swimmer on its water does not`);
     }
 });
 
@@ -65,9 +71,8 @@ test("no walker placed in a raised pool (the seat audit's black giant squirrel a
         const d = raisedPoolDistance(pool, at.x, at.z);
         if (info.where === "pool") {
             swimmers++;
-            const ground = Math.max(...info.enclosure!.pool!.map((q) => townHeight(q.x, q.z)));
             if (d >= 0) dry.push(`${animal.model_slug} ${animal.id} in ${info.enclosure!.id}: ${d.toFixed(2)} m out`);
-            assert.ok(Math.abs(at.ground - (ground + RAISED_POOL_WATER)) < 1e-9, `${animal.model_slug} on its pool's water`);
+            assert.ok(Math.abs(at.ground - raisedPoolLevel(info.enclosure!)!) < 1e-9, `${animal.model_slug} on its pool's water`);
             continue;
         }
         walkers++;
@@ -86,4 +91,33 @@ test("no walker placed in a raised pool (the seat audit's black giant squirrel a
     assert.ok(walkers > 10, `${walkers} walkers measured`);
     assert.deepEqual(bad, []);
     assert.deepEqual(dry, [], "every swimmer in its pool");
+});
+
+test("lane SEAT: a raised pool's swimmer has its whole body on the water, inside the rim (the seat audit's sea lion)", () => {
+    // (A California sea lion's middle 18 cm inside the seal pool's edge left two metres of it across the rim, on nothing;
+    // the seat pass pushed it out through the fence into the snake house next door.)
+    const raw = JSON.parse(gunzipSync(readFileSync("tests/ark-seat/snapshot.json.gz")).toString());
+    const town = arkIslandSnapshot(decodeArkSnapshot(raw)!, "town");
+    const placed = placeTownAnimals(town.animals);
+    const across: string[] = [];
+    let swimmers = 0;
+    for (const animal of town.animals) {
+        const info = placed.town.get(animal.id);
+        const at = placed.places.get(animal.id);
+        const pool = info?.enclosure ? raisedPool(info.enclosure) : null;
+        if (!info || !at || !pool || info.tank || info.where !== "pool") continue;
+        swimmers++;
+        // (The water's own edge is the rim's inner face: 0.35 m in from the box's long ends, 0.175 m from its sides, and the
+        // walls' half thickness more.)
+        const c = Math.cos(pool.rot);
+        const n = Math.sin(pool.rot);
+        const lx = Math.abs((at.x - pool.x) * c + (at.z - pool.z) * n);
+        const lz = Math.abs(-(at.x - pool.x) * n + (at.z - pool.z) * c);
+        const half = Math.min(arkBody(animal, modelBase(animal.model_slug)?.plan ?? null).display, Math.min(pool.hw - 0.525, pool.hd - 0.35) * 2) / 2;
+        if (lx + half > pool.hw - 0.525 + 1e-6 || lz + half > pool.hd - 0.35 + 1e-6) across.push(`${animal.model_slug} ${animal.id} in ${info.enclosure!.id}: ${lx.toFixed(2)}, ${lz.toFixed(2)} (half ${half.toFixed(2)})`);
+    }
+    const seaLion = placed.town.get("10ebe727-4228-4760-91b0-7414f72b61af");
+    assert.equal(seaLion?.where, "pool", "the seat audit's sea lion is one of them");
+    assert.ok(swimmers > 3, `${swimmers} swimmers`);
+    assert.deepEqual(across, []);
 });

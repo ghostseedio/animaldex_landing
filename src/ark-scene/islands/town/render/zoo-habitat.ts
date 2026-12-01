@@ -15,14 +15,19 @@
  */
 
 import {hashText, rng, toLocal, type Box, type Pt} from "@/ark-scene/islands/town/geom";
-import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {at, BARK_SURFACE, Geo, isWoodSurface, SAWN_SURFACE, tone, woodTag, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {DETAIL_SURFACE} from "@/ark-scene/islands/town/render/surface-detail";
+import {desertPlant, type DesertFlora} from "@/ark-scene/islands/town/render/desert-plants";
+import {SURFACE} from "@/ark-scene/islands/town/render/buildings";
+import {shedPlinth} from "@/ark-scene/islands/town/render/sheds";
+import {roundBale} from "@/ark-scene/islands/town/render/farm-machines";
 import {strut} from "@/ark-scene/islands/town/render/zoo-barriers";
 import {dressSafari} from "@/ark-scene/islands/town/render/safari-habitat";
 import type {SafariHabitat} from "@/ark-scene/islands/town/safari";
 import type {ZooAnnexTheme} from "@/ark-scene/islands/town/zoo-homes";
 import {wetlandLagoon} from "@/ark-scene/islands/town/areas";
 import {DOME, DOME_CLIFF, DOME_FEEDERS, DOME_LAGOON, DOME_SNAGS, DOME_TREES, domePerches, lagoonNorm, onCliff, onDomeWay} from "@/ark-scene/islands/town/dome";
-import {SURF, surfaceTag, type SurfaceId} from "@/ark-scene/islands/town/render/surface-tags";
+import {alongZ, SURF, surfaceTag, type SurfaceId} from "@/ark-scene/islands/town/render/surface-tags";
 
 /**
  * An outdoor enclosure's floor (the textured ground under its dressing: `render/scenery.ts` draws it; a waterhole's bank
@@ -33,6 +38,9 @@ export function zooFloor(type: string): {surface: SurfaceId; colour: string} | n
     if (!colour) return null;
     return {surface: type === "savanna_paddocks" || type === "big_cats" ? SURF.sand : SURF.earth, colour};
 }
+
+/** An outdoor enclosure's floor's height over the ground (m: `render/scenery.ts` drapes it there). */
+export const FLOOR_LIFT = 0.06;
 
 /** Where a pool's bank is drawn in the textured ground (the zoo chunk's decal), and the floor it blends into. */
 export type PoolGround = {decal: Geo; surface: SurfaceId; floor: RGB};
@@ -179,7 +187,31 @@ export function ledge(geo: Geo, plot: Plot, lx: number, lz: number, size: number
  * specks of the same earth lie just outside it, so the edge is ragged, not a polygon. Single-sided (it is seen from above:
  * the winding faces up), about 50 triangles a patch where the old was 28 drawn both ways (the town's scenery is 635k triangles).
  */
-export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: number, colour: RGB, seed: number, lift = 0.012, walk = false) {
+/**
+ * ZOO-GRAPHICS (milestone 5; the owner, "patches in the ground in enclosures"): a patch that blends into its floor instead
+ * of standing on it as a cut-out: shaded smooth (each corner its own tone, the normals up, so no facet shows), and round
+ * its rim a ragged skirt that runs down from the rim to just under the floor, its colour fading into the floor's, so the
+ * floor itself draws the patch's last edge where the two meet. On a decal (the town's textured ground) the patch takes
+ * its own surface's texture and the skirt's outer half the floor's (`tag`, `floorTag`).
+ */
+export type PatchBlend = {
+    /** The floor's colour, and its height over the plot's ground (m). */
+    floor: RGB;
+    floorLift: number;
+    /** On a decal: the patch's tag and the floor's own (`surface-tags.ts`). */
+    tag?: number;
+    floorTag?: number;
+};
+
+const UP: V3 = [0, 1, 0];
+
+/** The decal surface a patch's colour reads as: green a sward, pale sand, otherwise earth. */
+export function patchSurface(colour: RGB): SurfaceId {
+    if (colour[1] - colour[0] > 0.015) return SURF.grass;
+    return colour[0] * 0.3 + colour[1] * 0.59 + colour[2] * 0.11 > 0.27 ? SURF.sand : SURF.earth;
+}
+
+export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: number, colour: RGB, seed: number, lift = 0.012, walk = false, blend: PatchBlend | null = null) {
     const r = rng(seed);
     // (SIG4: a patch drawn in a solid is ground, `Geo.sheets`: its triangles from here to the end.)
     const from = geo.triangles;
@@ -219,6 +251,11 @@ export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: numb
         return [q[0], middle + (rimFloor[i] - middle) * f + Math.max(lift * rings[ring][1], lift - 0.004), q[2]];
     };
     const centre = plot.p(lx, lz, lift);
+    if (blend) {
+        patchBlended(geo, plot, lx, lz, radius, colour, seed, lift, blend, n, reach, at2, centre);
+        if (geo.sheets && geo.triangles > from) geo.sheets.push(from, geo.triangles);
+        return;
+    }
     const shadeOf = (ring: number, i: number, j: number): RGB => {
         const g = rings[ring][2] * (0.95 + 0.1 * (((i * 7 + j * 13 + ring * 5) % 11) / 11));
         return [colour[0] * g, colour[1] * g, colour[2] * g * (ring === 3 ? 0.96 : 1)];
@@ -252,6 +289,68 @@ export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: numb
         geo.tri(corner(0), corner(2), corner(1), [colour[0] * g, colour[1] * g, colour[2] * g]);
     }
     if (geo.sheets && geo.triangles > from) geo.sheets.push(from, geo.triangles);
+}
+
+/** `patch` with a `PatchBlend`: the smooth patch and its skirt into the floor. */
+function patchBlended(geo: Geo, plot: Plot, lx: number, lz: number, radius: number, colour: RGB, seed: number, lift: number, blend: PatchBlend, n: number, reach: (a: number) => number, at2: (ring: number, i: number) => V3, centre: V3) {
+    const r = rng(seed + 7);
+    const mixed = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const scaled = (c: RGB, g: number): RGB => [c[0] * g, c[1] * g, c[2] * g];
+    // (Faces up whichever way round the corners come.)
+    const tri = (a: V3, b: V3, c: V3, ca: RGB, cb: RGB, cc: RGB) => {
+        const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+        if (ny >= 0) geo.triShaded(a, b, c, UP, UP, UP, ca, cb, cc);
+        else geo.triShaded(a, c, b, UP, UP, UP, ca, cc, cb);
+    };
+    // Each corner's tone: a slow wander round the patch, the middle a touch lighter, the rim already leaning to the floor.
+    const wander = Array.from({length: n}, () => 0.95 + 0.1 * r());
+    const toneAt = (ring: number, i: number): RGB => (ring === 2 ? scaled(mixed(colour, blend.floor, 0.18), 0.97 * wander[i]) : scaled(colour, (ring === 0 ? 1.03 : 1) * wander[i]));
+    const tagBefore = geo.tag;
+    if (blend.tag !== undefined) geo.tag = blend.tag;
+    const middle = scaled(colour, 1.03);
+    for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        tri(centre, at2(1, j), at2(1, i), middle, toneAt(1, j), toneAt(1, i));
+        tri(at2(1, i), at2(1, j), at2(2, j), toneAt(1, i), toneAt(1, j), toneAt(2, j));
+        tri(at2(1, i), at2(2, j), at2(2, i), toneAt(1, i), toneAt(2, j), toneAt(2, i));
+    }
+    // The skirt: a ragged ring out from the rim, its middle 35 % of the way from the floor to the rim, its outer edge
+    // 12 mm under the floor (so the floor cuts it, along a line that wanders with the ground's own unevenness).
+    const width = 0.3 + radius * 0.12;
+    const p0 = r() * 6.28;
+    const p1 = r() * 6.28;
+    const wob = (a: number) => 0.5 + 0.3 * Math.sin(7 * a + p0) + 0.2 * Math.sin(13 * a + p1);
+    const rimLift = Math.max(lift * 0.7, lift - 0.004);
+    const midLift = blend.floorLift + (rimLift - blend.floorLift) * 0.35;
+    const mid: V3[] = [];
+    const outer: V3[] = [];
+    for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const d = reach(a) + width * (0.32 + 0.16 * wob(a));
+        mid.push(plot.p(lx + Math.cos(a) * d, lz + Math.sin(a) * d, midLift));
+    }
+    for (let k = 0; k < n * 2; k++) {
+        const a = (k / (n * 2)) * Math.PI * 2;
+        const d = reach(a) + width * (0.75 + 0.5 * wob(a) + (r() - 0.5) * 0.3);
+        outer.push(plot.p(lx + Math.cos(a) * d, lz + Math.sin(a) * d, blend.floorLift - 0.012));
+    }
+    const midColour = Array.from({length: n}, (_, i) => scaled(mixed(colour, blend.floor, 0.6), 0.98 + 0.04 * (wander[i] - 0.95) * 10));
+    for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        tri(at2(2, i), at2(2, j), mid[j], toneAt(2, i), toneAt(2, j), midColour[j]);
+        tri(at2(2, i), mid[j], mid[i], toneAt(2, i), midColour[j], midColour[i]);
+    }
+    if (blend.floorTag !== undefined) geo.tag = blend.floorTag;
+    for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const o0 = outer[2 * i];
+        const o1 = outer[2 * i + 1];
+        const o2 = outer[(2 * i + 2) % (n * 2)];
+        tri(mid[i], o0, o1, midColour[i], blend.floor, blend.floor);
+        tri(mid[i], o1, mid[j], midColour[i], blend.floor, midColour[j]);
+        tri(mid[j], o1, o2, midColour[j], blend.floor, blend.floor);
+    }
+    geo.tag = tagBefore;
 }
 
 /** A clump of grass: thin blades fanned out from a point. */
@@ -302,15 +401,99 @@ export function fern(geo: Geo, plot: Plot, lx: number, lz: number, size: number,
     }
 }
 
-/** A rope hanging between two points with a sag (a chain of thin tubes). */
+/**
+ * A rope hanging between two points with a sag (a chain of tubes along a catenary's curve). ZOO-GRAPHICS (milestone 6):
+ * a rope is round, its fibres the straw's (`surface-detail.ts`); a strap (a fire hose, `size` over 10 cm) stays flat.
+ */
 export function rope(geo: Geo, a: V3, b: V3, sag: number, size = 0.05, colour: RGB = ROPE) {
-    const n = 6;
+    const n = size > 0.1 ? 6 : 8;
+    const at = (t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sagAt(t) * sag, a[2] + (b[2] - a[2]) * t];
     let prev = a;
     for (let i = 1; i <= n; i++) {
-        const t = i / n;
-        const p: V3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(Math.PI * t) * sag, a[2] + (b[2] - a[2]) * t];
-        strut(geo, prev, p, size, colour);
+        const p = at(i / n);
+        if (size > 0.1) strut(geo, prev, p, size, colour);
+        else roundTimber(geo, prev, p, size / 2, size / 2, colour, {sides: 6, surface: DETAIL_SURFACE.straw});
         prev = p;
+    }
+}
+
+/** A hanging rope's drop at `t` along it, 1 at the middle: a catenary's (cosh) shape, not a sine's. */
+export function sagAt(t: number): number {
+    const k = 2.2;
+    const c = Math.cosh(k * 0.5);
+    return (c - Math.cosh(k * (t - 0.5))) / (c - 1);
+}
+
+/**
+ * ZOO-GRAPHICS (milestone 6; the owner, "climbing frames for the lemurs"): a round timber from `a` to `b`, its radius `r0`
+ * at `a` and `r1` at `b`, `sides` faces shaded smooth (the normals out from its axis, so it reads round), its grain along
+ * it (`woodTag`: bark or sawn; or another kind as given), and a cap at each end where asked (end grain: the axis meets
+ * the cap square on). One colour over it all: a colour tag survives only a colour constant over a triangle.
+ */
+export function roundTimber(geo: Geo, a: V3, b: V3, r0: number, r1: number, colour: RGB, options: {sides?: number; surface?: number; caps?: [boolean, boolean]; end?: RGB} = {}) {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const dz = b[2] - a[2];
+    const l = Math.hypot(dx, dy, dz);
+    if (l < 1e-4) return;
+    const u: V3 = [dx / l, dy / l, dz / l];
+    // Across it: a level side, and the member's own up.
+    let sx = -u[2];
+    let sz = u[0];
+    const sl = Math.hypot(sx, sz);
+    if (sl < 1e-4) {
+        sx = 1;
+        sz = 0;
+    } else {
+        sx /= sl;
+        sz /= sl;
+    }
+    // (Its faces wound outward, their normals out from the axis: the materials draw both sides, and a face seen from behind
+    // has its normal turned, so an inward winding would light it from inside.)
+    const v: V3 = [-sz * u[1], sz * u[0] - sx * u[2], sx * u[1]];
+    const sides = options.sides ?? 8;
+    const surface = options.surface ?? BARK_SURFACE;
+    const before = geo.surface;
+    geo.surface = isWoodSurface(surface) ? woodTag(surface, u[0], u[1], u[2]) : surface;
+    const dir = (i: number): V3 => {
+        const t = (i / sides) * Math.PI * 2;
+        const c = Math.cos(t);
+        const n = Math.sin(t);
+        return [sx * c + v[0] * n, v[1] * n, sz * c + v[2] * n];
+    };
+    const dirs = Array.from({length: sides}, (_, i) => dir(i));
+    const ring = (p: V3, r: number) => dirs.map((d): V3 => [p[0] + d[0] * r, p[1] + d[1] * r, p[2] + d[2] * r]);
+    const q0 = ring(a, r0);
+    const q1 = ring(b, r1);
+    for (let i = 0; i < sides; i++) {
+        const j = (i + 1) % sides;
+        geo.triShaded(q0[i], q1[j], q0[j], dirs[i], dirs[j], dirs[j], colour, colour, colour);
+        geo.triShaded(q0[i], q1[i], q1[j], dirs[i], dirs[i], dirs[j], colour, colour, colour);
+    }
+    const [capA, capB] = options.caps ?? [false, false];
+    const end = options.end ?? colour;
+    const back: V3 = [-u[0], -u[1], -u[2]];
+    // (Each cap wound to face out along its own end, whichever way the ring runs.)
+    const cap = (q: V3[], n: V3) => {
+        for (let i = 1; i + 1 < sides; i++) {
+            const e1: V3 = [q[i][0] - q[0][0], q[i][1] - q[0][1], q[i][2] - q[0][2]];
+            const e2: V3 = [q[i + 1][0] - q[0][0], q[i + 1][1] - q[0][1], q[i + 1][2] - q[0][2]];
+            const along = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2];
+            if (along >= 0) geo.triShaded(q[0], q[i], q[i + 1], n, n, n, end, end, end);
+            else geo.triShaded(q[0], q[i + 1], q[i], n, n, n, end, end, end);
+        }
+    };
+    if (capA) cap(q0, back);
+    if (capB) cap(q1, u);
+    geo.surface = before;
+}
+
+/** ZOO-GRAPHICS: a rope lashing round a timber at `p` (its axis `axis`, its radius there `r`): three tight turns. */
+export function lashing(geo: Geo, p: V3, axis: V3, r: number, colour: RGB = ROPE) {
+    for (const k of [-1, 0, 1]) {
+        const c: V3 = [p[0] + axis[0] * k * 0.045, p[1] + axis[1] * k * 0.045, p[2] + axis[2] * k * 0.045];
+        const h = 0.019;
+        roundTimber(geo, [c[0] - axis[0] * h, c[1] - axis[1] * h, c[2] - axis[2] * h], [c[0] + axis[0] * h, c[1] + axis[1] * h, c[2] + axis[2] * h], r + 0.02, r + 0.02, k ? colour : [colour[0] * 0.85, colour[1] * 0.85, colour[2] * 0.85], {sides: 8, surface: DETAIL_SURFACE.straw});
     }
 }
 
@@ -359,7 +542,8 @@ export function pole(geo: Geo, plot: Plot, lx: number, lz: number, height: numbe
     const p = plot.p(lx, lz, -0.1);
     const lean = 0.1 + r() * 0.15;
     const a = r() * 6.28;
-    strut(geo, p, [p[0] + Math.cos(a) * lean, p[1] + height, p[2] + Math.sin(a) * lean], radius * 2, BARK);
+    // (ZOO-GRAPHICS: a round barked pole, tapering, its top sawn: `roundTimber`.)
+    roundTimber(geo, p, [p[0] + Math.cos(a) * lean, p[1] + height, p[2] + Math.sin(a) * lean], radius * 1.1, radius * 0.8, BARK, {sides: 9, caps: [false, true], end: tone("#a88a5e")});
     plot.solids.push({kind: "post", shape: "circle", x: p[0], z: p[2], r: radius + 0.04, base: p[1], top: p[1] + height});
     return [p[0] + Math.cos(a) * lean, p[1] + height, p[2] + Math.sin(a) * lean] as V3;
 }
@@ -378,7 +562,7 @@ export function climbingTree(geo: Geo, plot: Plot, lx: number, lz: number, heigh
 function logMesh(geo: Geo, plot: Plot, lx0: number, lz0: number, lx1: number, lz1: number, radius: number, colour: RGB = LOG) {
     const a = plot.p(lx0, lz0, radius * 0.85);
     const b = plot.p(lx1, lz1, radius * 0.85);
-    const sides = 7;
+    const sides = 10;
     const dx = b[0] - a[0];
     const dz = b[2] - a[2];
     const l = Math.hypot(dx, dz) || 1;
@@ -390,6 +574,9 @@ function logMesh(geo: Geo, plot: Plot, lx0: number, lz0: number, lx1: number, lz
     });
     const r0 = ring(a, 1);
     const r1 = ring(b, 0.85);
+    // (ZOO-GRAPHICS: bark along the log, its cut ends end grain: `surface-detail.ts`, the halls' patched material.)
+    const surfaceBefore = geo.surface;
+    geo.surface = woodTag(BARK_SURFACE, dx, b[1] - a[1], dz);
     for (let i = 0; i < sides; i++) {
         const j = (i + 1) % sides;
         const k = 0.8 + 0.25 * Math.max(0, Math.sin(((i + 0.5) / sides) * Math.PI * 2));
@@ -401,6 +588,7 @@ function logMesh(geo: Geo, plot: Plot, lx0: number, lz0: number, lx1: number, lz
         geo.tri(r0[0], r0[i], r0[i + 1], end);
         geo.tri(r1[0], r1[i + 1], r1[i], end);
     }
+    geo.surface = surfaceBefore;
 }
 
 /** A hall's climbing tree (`climbingTree` outdoors). */
@@ -408,19 +596,22 @@ function climbingTreeMesh(geo: Geo, plot: Plot, lx: number, lz: number, height: 
     const r = rng(seed);
     const base = plot.p(lx, lz, -0.1);
     const top: V3 = [base[0] + (r() - 0.5) * 0.4, base[1] + height, base[2] + (r() - 0.5) * 0.4];
-    strut(geo, base, [base[0], base[1] + height * 0.5, base[2]], 0.5, BARK);
-    strut(geo, [base[0], base[1] + height * 0.45, base[2]], top, 0.34, BARK);
+    // (ZOO-GRAPHICS: round barked limbs tapering to broken, sawn-looking tips, `roundTimber`.)
+    const mid: V3 = [base[0], base[1] + height * 0.5, base[2]];
+    roundTimber(geo, base, mid, 0.27, 0.22, BARK, {sides: 10});
+    roundTimber(geo, [base[0], base[1] + height * 0.45, base[2]], top, 0.22, 0.12, BARK, {sides: 10, caps: [false, true], end: tone("#8a7050")});
     // Root flares.
     for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + r();
-        strut(geo, [base[0], base[1] + 0.6, base[2]], [base[0] + Math.cos(a) * 0.75, base[1] + 0.05, base[2] + Math.sin(a) * 0.75], 0.22, BARK);
+        roundTimber(geo, [base[0], base[1] + 0.6, base[2]], [base[0] + Math.cos(a) * 0.75, base[1] + 0.05, base[2] + Math.sin(a) * 0.75], 0.14, 0.05, BARK, {sides: 7});
     }
     for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + r() * 0.8;
         const y = height * (0.45 + i * 0.13);
         const from: V3 = [base[0], base[1] + y, base[2]];
         const reach = height * (0.32 - i * 0.04);
-        strut(geo, from, [from[0] + Math.cos(a) * reach, from[1] + reach * 0.6, from[2] + Math.sin(a) * reach], 0.18 - i * 0.025, BARK);
+        const rr = 0.1 - i * 0.014;
+        roundTimber(geo, from, [from[0] + Math.cos(a) * reach, from[1] + reach * 0.6, from[2] + Math.sin(a) * reach], rr, rr * 0.45, BARK, {sides: 7, caps: [false, true], end: tone("#8a7050")});
     }
 }
 
@@ -439,46 +630,16 @@ export function deck(geo: Geo, plot: Plot, lx: number, lz: number, w: number, d:
     fr.x = p[0];
     fr.y = p[1];
     fr.z = p[2];
-    const planks = Math.max(3, Math.round(w / 0.25));
-    for (let i = 0; i < planks; i++) geo.box(fr, -w / 2 + (w * (i + 0.5)) / planks, 0, 0, (w / planks) * 0.9, 0.08, d, tone(i % 2 ? "#8a6a48" : "#7d5f40"));
-}
-
-/**
- * A climbing frame of logs and ropes along a line of posts (local points): each post a stripped log, beams at two
- * heights between neighbours, a deck between some, ropes hanging and swagged between the beams. Posts that would stand
- * on a resident's spot are dropped; the beams run only between posts that stand.
- */
-export function climbingFrame(geo: Geo, plot: Plot, posts: Pt[], height: number, seed: number) {
-    const r = rng(seed);
-    const stood: Array<{top: V3; at: Pt} | null> = posts.map((q, i) => (plot.take(q.x, q.z, 0.3, "post") ? {at: q, top: pole(geo, plot, q.x, q.z, height, 0.14, hashText(`${seed}p${i}`))} : null));
-    const lower = height * 0.55;
-    for (let i = 1; i < stood.length; i++) {
-        const a = stood[i - 1];
-        const b = stood[i];
-        if (!a || !b) continue;
-        const a1 = plot.p(a.at.x, a.at.z, lower);
-        const b1 = plot.p(b.at.x, b.at.z, lower);
-        strut(geo, a1, b1, 0.2, LOG);
-        strut(geo, [a.top[0], a.top[1] - 0.3, a.top[2]], [b.top[0], b.top[1] - 0.3, b.top[2]], 0.18, LOG);
-        plot.climbs.push({a: [a.top[0], a.top[1] - 0.3 - 0.18, a.top[2]], b: [b.top[0], b.top[1] - 0.3 - 0.18, b.top[2]], posts: [a.top, b.top], feet: [plot.p(a.at.x, a.at.z, 0), plot.p(b.at.x, b.at.z, 0)]});
-        // A diagonal log, a rope swag on the high beam, ropes hanging from it.
-        strut(geo, a1, [b.top[0], b.top[1] - 0.3, b.top[2]], 0.14, BARK);
-        rope(geo, [a.top[0], a.top[1] - 0.4, a.top[2]], [b.top[0], b.top[1] - 0.4, b.top[2]], 0.9, 0.06);
-        for (let k = 1; k <= 2; k++) {
-            const t = k / 3;
-            const hang: V3 = [a.top[0] + (b.top[0] - a.top[0]) * t, a.top[1] - 0.3 + (b.top[1] - a.top[1]) * t, a.top[2] + (b.top[2] - a.top[2]) * t];
-            const lo = HABITAT_HEADROOM - 0.3 + r() * 0.8;
-            const floor = plot.floorAt(a.at.x + (b.at.x - a.at.x) * t, a.at.z + (b.at.z - a.at.z) * t);
-            strut(geo, hang, [hang[0] + (r() - 0.5) * 0.2, floor + lo, hang[2] + (r() - 0.5) * 0.2], 0.05, ROPE);
+    const planks = Math.max(3, Math.round(w / 0.2));
+    // (ZOO-GRAPHICS: sawn planks, the grain along each, a finger's gap between, each its own weathering; on two bearers.)
+    const r = rng(hashText(`${lx.toFixed(2)}:${lz.toFixed(2)}:${y.toFixed(2)}`));
+    geo.as(SAWN_SURFACE, () => {
+        for (let i = 0; i < planks; i++) {
+            const g = 0.84 + 0.3 * r();
+            geo.box(fr, -w / 2 + (w * (i + 0.5)) / planks, 0, (r() - 0.5) * 0.04, (w / planks) * 0.88, 0.05, d - r() * 0.06, tone("#86684a", g));
         }
-        if (i % 2 === 1) {
-            // A deck on the lower beams, between the two posts and a hand deep.
-            const mx = (a.at.x + b.at.x) / 2;
-            const mz = (a.at.z + b.at.z) / 2;
-            const turn = Math.atan2(-(b.at.z - a.at.z), b.at.x - a.at.x);
-            deck(geo, plot, mx, mz, Math.hypot(b.at.x - a.at.x, b.at.z - a.at.z) * 0.9, 1.6, lower + 0.1, turn);
-        }
-    }
+        for (const side of [-1, 1]) geo.box(fr, 0, -0.11, side * d * 0.32, w + 0.1, 0.11, 0.09, tone("#6a5038"));
+    });
 }
 
 /**
@@ -640,36 +801,46 @@ export function shelter(geo: Geo, plot: Plot, lx: number, lz: number, w: number,
     const fr: Frame = {x: p[0], y: p[1], z: p[2], rot: plot.fr.rot + turn};
     // (Open at the front, but a body stands in its shade at the opening, not inside its walls: the whole box.)
     plot.solids.push({kind: "shelter", shape: "box", x: p[0], z: p[2], hw: w / 2, hd: d / 2, rot: fr.rot, base: p[1], top: p[1] + h});
-    geo.box(fr, 0, 0, -d / 2 + 0.08, w, h + 0.1, 0.16, wall);
-    for (const sx of [-1, 1]) geo.box(fr, sx * (w / 2 - 0.08), 0, 0, 0.16, h + 0.1, d, wall);
+    // (ZOO-GRAPHICS milestone 7: boarded back and sides on a plinth, a post at each front corner, the roof sheeted, or
+    // thatched where its colour is straw's (the big cats' African shade), with a fascia at its front.)
+    shedPlinth(geo, fr, w, d, 0.15, 0.2);
+    geo.as(SURFACE.timber, () => {
+        geo.box(fr, 0, 0.15, -d / 2 + 0.08, w, h - 0.05, 0.16, wall);
+        for (const sx of [-1, 1]) geo.box(fr, sx * (w / 2 - 0.08), 0.15, 0, 0.16, h - 0.05, d, wall);
+    });
+    for (const sx of [-1, 1]) roundTimber(geo, at(fr, sx * (w / 2 - 0.1), 0, d / 2 - 0.1), at(fr, sx * (w / 2 - 0.1), h + 0.45, d / 2 - 0.1), 0.09, 0.08, [wall[0] * 0.85, wall[1] * 0.85, wall[2] * 0.85], {surface: SAWN_SURFACE, sides: 8});
     // The roof: sloping down to the back, overhanging.
     const a = at(fr, -w / 2 - 0.3, h + 0.5, d / 2 + 0.4);
     const b = at(fr, w / 2 + 0.3, h + 0.5, d / 2 + 0.4);
     const c = at(fr, w / 2 + 0.3, h - 0.1, -d / 2 - 0.3);
     const e = at(fr, -w / 2 - 0.3, h - 0.1, -d / 2 - 0.3);
-    geo.quad(a, b, c, e, roof);
+    const thatch = roof[0] > roof[2] * 1.6 && roof[1] > roof[2] * 1.3;
+    geo.as(thatch ? SURFACE.straw : SURFACE.corrugated, () => {
+        geo.quad(a, b, c, e, roof);
+        // Its thickness: a thatch a hand and more, a sheet on its purlins a few centimetres.
+        const t = thatch ? 0.22 : 0.06;
+        const dn = (p: V3): V3 => [p[0], p[1] - t, p[2]];
+        geo.quad(dn(a), dn(b), b, a, [roof[0] * 0.8, roof[1] * 0.8, roof[2] * 0.8]);
+        geo.quad(dn(e), a, dn(a), e, [roof[0] * 0.75, roof[1] * 0.75, roof[2] * 0.75]);
+        geo.quad(dn(b), c, b, dn(c), [roof[0] * 0.75, roof[1] * 0.75, roof[2] * 0.75]);
+    });
     geo.quad(e, c, b, a, [roof[0] * 0.7, roof[1] * 0.7, roof[2] * 0.7]);
+    if (!thatch) geo.as(SAWN_SURFACE, () => geo.box(fr, 0, h + 0.3, d / 2 + 0.4, w + 0.62, 0.16, 0.04, [wall[0] * 0.8, wall[1] * 0.8, wall[2] * 0.8], 0));
     if (green) {
         const m = at(fr, 0, h + 0.3, 0);
         geo.bush(m[0], m[1] + 0.15, m[2], w * 0.42, 0.35, d * 0.42, tone("#4f7a3a"), hashText(`${lx}:${lz}:roof`));
     }
 }
 
-/** A columnar cactus with an arm or two (the reptile house's desert). */
-export function cactus(geo: Geo, plot: Plot, lx: number, lz: number, height: number, seed: number) {
-    const r = rng(seed);
-    const c = tone("#5a8a4a");
+/**
+ * A desert plant (ZOO-GRAPHICS milestone 8: `desert-plants.ts`): the species its exhibit's region grows (`flora`: the
+ * reptile house's Americas, the safari's Africa, the tortoise paddock's), about `height` tall. It stands as a post of
+ * its own height (a barrel cactus is squat).
+ */
+export function cactus(geo: Geo, plot: Plot, lx: number, lz: number, height: number, seed: number, flora: DesertFlora = "americas") {
     const base = plot.p(lx, lz, -0.05);
-    geo.cylinder({x: base[0], y: base[1], z: base[2], rot: 0}, 0, 0, 0, 0.16, 0.13, height, c, 8);
-    plot.solids.push({kind: "post", shape: "circle", x: base[0], z: base[2], r: 0.2, base: base[1], top: base[1] + height});
-    for (let i = 0; i < 2; i++) {
-        if (r() < 0.3) continue;
-        const a = r() * 6.28;
-        const y = base[1] + height * (0.35 + r() * 0.25);
-        const out: V3 = [base[0] + Math.cos(a) * 0.4, y + 0.1, base[2] + Math.sin(a) * 0.4];
-        strut(geo, [base[0], y, base[2]], out, 0.16, c);
-        geo.cylinder({x: out[0], y: out[1] - 0.08, z: out[2], rot: 0}, 0, 0, 0, 0.09, 0.08, height * 0.35, c, 6);
-    }
+    const {top, r} = desertPlant(geo, base, height, seed, flora);
+    plot.solids.push({kind: "post", shape: "circle", x: base[0], z: base[2], r, base: base[1], top: base[1] + top});
 }
 
 /** A flowering plant: a leafy crown and a few flower heads (the insect house's garden). */
@@ -795,10 +966,14 @@ export function hayRack(geo: Geo, plot: Plot, lx: number, lz: number, turn: numb
     const fr: Frame = {x: p[0], y: p[1], z: p[2], rot: plot.fr.rot + turn};
     plot.solids.push({kind: "hay", shape: "box", x: p[0], z: p[2], hw: 0.9, hd: 0.42, rot: fr.rot, base: p[1], top: p[1] + 2.1});
     const wood = tone("#7a5a3e");
-    for (const [x, z] of [[-0.8, -0.35], [0.8, -0.35], [0.8, 0.35], [-0.8, 0.35]] as const) geo.box(fr, x, -0.1, z, 0.1, 1.9, 0.1, wood);
-    geo.box(fr, 0, 0.7, 0, 1.7, 0.5, 0.75, tone("#c9b26a"));
-    for (const z of [-0.36, 0.36]) for (let x = -0.75; x <= 0.76; x += 0.25) geo.box(fr, x, 0.6, z, 0.04, 0.7, 0.04, wood);
-    geo.gable(fr, 0, 1.8, 0, 1.9, 1.0, 0.35, 0.12, tone("#5a4a3a"), wood);
+    // (ZOO-GRAPHICS: sawn posts and slats, the hay as straw, a little sheet roof.)
+    geo.as(SAWN_SURFACE, () => {
+        for (const [x, z] of [[-0.8, -0.35], [0.8, -0.35], [0.8, 0.35], [-0.8, 0.35]] as const) geo.box(fr, x, -0.1, z, 0.1, 1.9, 0.1, wood);
+        for (const z of [-0.36, 0.36]) for (let x = -0.75; x <= 0.76; x += 0.25) geo.box(fr, x, 0.6, z, 0.04, 0.7, 0.04, wood);
+        for (const z of [-0.38, 0.38]) geo.box(fr, 0, 0.55, z, 1.72, 0.08, 0.05, wood);
+    });
+    geo.as(SURFACE.straw, () => geo.box(fr, 0, 0.7, 0, 1.7, 0.5, 0.75, tone("#c9b26a")));
+    geo.as(SURFACE.corrugated, () => geo.gable(fr, 0, 1.8, 0, 1.9, 1.0, 0.35, 0.12, tone("#5a5652"), wood, 0, 0.05, SURFACE.timber));
 }
 
 /** p4 (townfix): the library's bushes for the planting, with their half widths (m) at scale 1. */
@@ -895,7 +1070,10 @@ export function dressPaddock(e: {id: string; type: string; slot: {at: Box; seed:
     // into `cover` too, the walk surfaces the residents stand on (`drawn-ground.ts`); the owner, 2026-11-17: "still seeing
     // camel and ostrich sunk into the ground in the zoo": their hooves and toes were 6 cm under the patches.
     const ground = (lx: number, lz: number, radius: number, colour: RGB, seed: number, lift: number) => {
-        patch(solid, plot, lx, lz, radius, colour, seed, lift);
+        // (ZOO-GRAPHICS: where the enclosure has a textured floor the patch is drawn in it, textured as what it is, and blends
+        // into it: `PatchBlend`. Its walk surface below is the same fan as before.)
+        if (decal && floor) patch(decal, plot, lx, lz, radius, colour, seed, lift, false, {floor: tone(floor.colour), floorLift: FLOOR_LIFT, tag: surfaceTag(patchSurface(colour), false, 1), floorTag: surfaceTag(floor.surface, alongZ(s.rot))});
+        else patch(solid, plot, lx, lz, radius, colour, seed, lift);
         if (cover) patch(cover, plot, lx, lz, radius, colour, seed, lift, true);
     };
     const logs = (n: number, colour = "#6f5236") => {
@@ -1319,7 +1497,7 @@ export function dressPaddock(e: {id: string; type: string; slot: {at: Box; seed:
             rocks(2, 0.8, "#a8987e", 0.6);
             for (let k = 0; k < 3; k++) {
                 const q = at2((r() - 0.5) * s.w * 0.6, (r() - 0.5) * s.d * 0.7, 0.25, "post", 3);
-                if (q) cactus(solid, plot, q.x, q.z, 0.9 + r() * 0.6, hashText(`${e.id}c${k}`));
+                if (q) cactus(solid, plot, q.x, q.z, 0.9 + r() * 0.6, hashText(`${e.id}c${k}`), "tortoises");
             }
             for (let k = 0; k < 4; k++) {
                 const q = at2((r() - 0.5) * s.w * 0.5, -D * 0.5 + r() * 2, 0.35, "hay", 2);
@@ -1424,12 +1602,15 @@ export function dressPaddock(e: {id: string; type: string; slot: {at: Box; seed:
                 const p = plot.p(tr.x, tr.z, 0);
                 const tf: Frame = {x: p[0], y: p[1], z: p[2], rot: s.rot};
                 plot.solids.push({kind: "trough", shape: "box", x: p[0], z: p[2], hw: 0.8, hd: 0.3, rot: s.rot, base: p[1], top: p[1] + 0.5});
-                solid.box(tf, 0, 0, 0, 1.6, 0.5, 0.6, tone("#6a6a66"));
+                // (ZOO-GRAPHICS: galvanised steel.)
+                solid.as(SURFACE.steel, () => solid.box(tf, 0, 0, 0, 1.6, 0.5, 0.6, tone("#8e9496")));
                 solid.box(tf, 0, 0.42, 0, 1.4, 0.06, 0.45, tone("#4f7f88"));
             }
             for (let k = 0; k < 4; k++) {
                 const b = at2((r() - 0.5) * s.w * 0.7, (r() - 0.5) * s.d * 0.6, 0.6, "hay", 3);
-                if (b) solid.cylinder({x: plot.p(b.x, b.z)[0], y: plot.p(b.x, b.z)[1], z: plot.p(b.x, b.z)[2], rot: r()}, 0, -0.02, 0, 0.5, 0.5, 0.7, tone("#c9b26a"), 10);
+                // (ZOO-GRAPHICS: a small round bale on its side, wound straw (`farm-machines.ts` roundBale), inside the same
+                // footprint and height as the old drum.)
+                if (b) roundBale(solid, {x: plot.p(b.x, b.z)[0], y: plot.p(b.x, b.z)[1], z: plot.p(b.x, b.z)[2], rot: r() * 6.28}, 0, 0.34, 0, 0.34, 0.9, false, hashText(`${e.id}bale${k}`));
                 if (b) plot.solids.push({kind: "hay", shape: "circle", x: plot.p(b.x, b.z)[0], z: plot.p(b.x, b.z)[2], r: 0.5, base: plot.p(b.x, b.z)[1], top: plot.p(b.x, b.z)[1] + 0.7});
             }
             grass(120, ["#6f9a44", "#86a84e"], 0.4);

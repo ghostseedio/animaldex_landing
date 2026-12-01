@@ -55,6 +55,8 @@ export type TraceWalker = {
     bird: boolean;
     /** From the camera (m). */
     distance: number;
+    /** The ground's height (owner 11-30: a flown duck "leaves footprints in the air"): a print only where the feet are on it. */
+    ground?: (x: number, z: number) => number;
 };
 
 /** How a surface takes a print: how long it lasts (s), how dark, and whether it is snow (prints show blue-grey). */
@@ -308,6 +310,12 @@ export class Traces {
             let surface: ReturnType<typeof surfaceAt> | null = null;
             while (memo.travelled >= stride) {
                 memo.travelled -= stride;
+                // (Feet off the ground, a flyer the schedule still counts as walking, a steered bird taking off: no print.)
+                const floor = w.ground ? w.ground(w.x, w.z) : w.y;
+                if (w.y - floor > Math.max(0.12, w.length * 0.25)) {
+                    memo.travelled = 0;
+                    break;
+                }
                 surface ??= surfaceAt(w.x, w.z, environment);
                 const kind = PRINT[surface.surface];
                 if (!kind || surface.waterDepth > 0.01 || w.y < environment.seaLevel) continue;
@@ -317,7 +325,7 @@ export class Traces {
                 const pz = w.z - Math.sin(w.yaw) * across;
                 const footprint = Math.min(Math.max(w.length * (w.bird ? 0.16 : 0.1), 0.025), 0.32);
                 // A little over the ground (the terrain mesh is coarser than its height function), the decal pulled forward too.
-                this.at.set(px, w.y + 0.035, pz);
+                this.at.set(px, Math.min(w.y, floor) + 0.035, pz);
                 this.quaternion.setFromAxisAngle(this.up, w.yaw);
                 this.size.set(footprint * (w.bird ? 1 : 0.75), 1, footprint);
                 this.matrix.compose(this.at, this.quaternion, this.size);

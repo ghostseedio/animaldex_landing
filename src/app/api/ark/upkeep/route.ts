@@ -1,0 +1,78 @@
+import {NextResponse} from "next/server";
+import {cookies} from "next/headers";
+import {ARK_UPKEEP_KEY, arkUpkeepProblem, decodeArkUpkeepRestore, decodeArkUpkeepStatus} from "@/lib/ark-upkeep";
+import {isMissingArkFunction} from "@/lib/ark-story";
+import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const PRIVATE = {"Cache-Control": "private, no-store"} as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Ark upkeep (owner, 2026-11-30; `lib/ark-upkeep.ts`), behind the server's `upkeep` switch.
+ *
+ * GET: the signed-in reader's own kept animals and their upkeep (`ark_upkeep_status_v1`): free until, kept until,
+ * renewing, exported; the price, Pro and their balance. `{status: null}` signed out, before the function is there, or
+ * when it fails; `on: false` while the switch is off (the page shows nothing new either way).
+ *
+ * POST `{action: "restore", animalId, clientKey}`: back on the Ark (`ark_upkeep_restore_v1`), as the signed-in owner.
+ * The body carries NO price and no user: the server prices it and charges the caller, once per `clientKey`.
+ * → `{ok: true, restore}` or `{ok: false, code}`; a refusal charges nothing.
+ *
+ * POST `{action: "renew", animalId, renew}`: renewal on or off (`ark_upkeep_renew_v1`). → `{ok: true, renew}` or `{ok: false, code}`.
+ */
+export async function GET() {
+    if (!requestHasSupabaseAuthCookie(cookies().getAll())) return NextResponse.json({status: null}, {headers: PRIVATE});
+    const supabase = createSupabaseServerClient();
+    if (!supabase) return NextResponse.json({status: null}, {headers: PRIVATE});
+    const {data: {user}} = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({status: null}, {headers: PRIVATE});
+    const {data, error} = await supabase.rpc("ark_upkeep_status_v1");
+    if (error) {
+        if (!isMissingArkFunction(error) && !/not_authenticated/.test(error.message ?? "")) console.warn("[ark] ark_upkeep_status_v1 failed", error.message?.slice(0, 200));
+        return NextResponse.json({status: null}, {headers: PRIVATE});
+    }
+    return NextResponse.json({status: decodeArkUpkeepStatus(data)}, {headers: PRIVATE});
+}
+
+export async function POST(request: Request) {
+    const supabase = createSupabaseServerClient();
+    if (!supabase) return NextResponse.json({ok: false, code: "upkeep_unavailable"}, {status: 503, headers: PRIVATE});
+    const {data: {user}} = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ok: false, code: "not_authenticated"}, {status: 401, headers: PRIVATE});
+
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const animalId = typeof body.animalId === "string" && UUID.test(body.animalId) ? body.animalId.toLowerCase() : null;
+    // (Anything else in the body is never read: a price or a user sent by a client changes nothing.)
+    if (!animalId) return NextResponse.json({ok: false, code: "failed"}, {status: 400, headers: PRIVATE});
+
+    if (body.action === "renew") {
+        if (typeof body.renew !== "boolean") return NextResponse.json({ok: false, code: "failed"}, {status: 400, headers: PRIVATE});
+        const {data, error} = await supabase.rpc("ark_upkeep_renew_v1", {p_animal_id: animalId, p_renew: body.renew});
+        if (error) return refused(error, "ark_upkeep_renew_v1");
+        const renew = (data as {renew?: unknown} | null)?.renew;
+        return NextResponse.json({ok: true, renew: renew === true}, {headers: PRIVATE});
+    }
+
+    if (body.action !== "restore") return NextResponse.json({ok: false, code: "failed"}, {status: 400, headers: PRIVATE});
+    const clientKey = typeof body.clientKey === "string" && ARK_UPKEEP_KEY.test(body.clientKey) ? body.clientKey : null;
+    if (!clientKey) return NextResponse.json({ok: false, code: "upkeep_key_invalid"}, {status: 400, headers: PRIVATE});
+    const {data, error} = await supabase.rpc("ark_upkeep_restore_v1", {p_animal_id: animalId, p_client_key: clientKey});
+    if (error) return refused(error, "ark_upkeep_restore_v1");
+    const restore = decodeArkUpkeepRestore(data);
+    if (!restore) {
+        console.warn("[ark] ark_upkeep_restore_v1 answered something else");
+        return NextResponse.json({ok: false, code: "failed"}, {status: 502, headers: PRIVATE});
+    }
+    return NextResponse.json({ok: true, restore}, {headers: PRIVATE});
+}
+
+function refused(error: {code?: string | null; message?: string | null}, fn: string) {
+    if (isMissingArkFunction(error)) return NextResponse.json({ok: false, code: "upkeep_unavailable"}, {status: 503, headers: PRIVATE});
+    const code = arkUpkeepProblem(error.message);
+    if (code === "failed") console.warn(`[ark] ${fn} failed`, error.message?.slice(0, 200));
+    return NextResponse.json({ok: false, code}, {status: code === "failed" ? 502 : code === "not_authenticated" ? 401 : 400, headers: PRIVATE});
+}

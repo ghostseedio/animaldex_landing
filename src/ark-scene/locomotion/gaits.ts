@@ -48,6 +48,16 @@ export type GaitSpec = {
     roll: number;
     /** Stride multiplier on Alexander's λ (a sprawling or a short-legged gait takes shorter strides). */
     stride: number;
+    /**
+     * PETS-RIG stage 15 (squirrels): a gathered landing. Each hind foot lands up to this many hip heights further
+     * forward than under its hip, toward the same side's fore print (never past it), so the hind prints fall beside
+     * the fore prints, as a squirrel's half-bound and gallop leave them. 0: under the hip (every other gait).
+     */
+    gather?: number;
+    /** The most a planted foot sweeps (hip heights; default 0.8, below). */
+    sweep?: number;
+    /** When in the cycle the spine is most flexed (share of the cycle after the left hind's touch-down; default 0.25). */
+    flexAt?: number;
 };
 
 const quadKey = (leg: LocoLeg) => `${leg.end === "fore" ? "F" : "H"}${leg.side > 0 ? "L" : "R"}`;
@@ -65,6 +75,11 @@ const QUAD: Record<string, Record<string, number>> = {
     rotary: {HL: 0, HR: 0.1, FR: 0.48, FL: 0.6},
     half_bound: {HL: 0, HR: 0.06, FL: 0.5, FR: 0.6},
     bound: {HL: 0, HR: 0, FL: 0.5, FR: 0.52},
+    // Squirrels (PETS-RIG stage 15): the hind feet nearly together (lead 0.05, under Hildebrand's 10% bound cut-off:
+    // Biewener 1983 "hind feet usually land together"; Schmidt & Fischer 2011 one after the other), the fore feet in a
+    // half-bound (lead 0.12: Biewener 1983 "forefeet usually in a half-bound"). With its duty (0.42 slow) the fores are
+    // still down as the hinds land: the gathered phase, hind prints beside the fore prints (`gather`).
+    sciurid_bound: {HL: 0, HR: 0.05, FL: 0.5, FR: 0.62},
     hop: {HL: 0, HR: 0, FL: 0.08, FR: 0.08},
     stand: {HL: 0, FL: 0, HR: 0, FR: 0}
 };
@@ -121,9 +136,24 @@ export const GAITS: Record<string, GaitSpec> = {
     rotary: SPEC("rotary", {duty: [0.32, 0.22], swing: 0.22, bob: -0.04, crouch: 0.05, pitch: 0.04, flex: 0.08, sway: 0.003, roll: 0.008, stride: 1.15}),
     half_bound: SPEC("half_bound", {duty: [0.36, 0.26], swing: 0.22, bob: -0.05, crouch: 0.06, pitch: 0.07, flex: 0.1, sway: 0.002, roll: 0.006, stride: 1.05}),
     bound: SPEC("bound", {duty: [0.34, 0.24], swing: 0.25, bob: -0.06, crouch: 0.07, pitch: 0.08, flex: 0.12, sway: 0, roll: 0, stride: 1.05}),
+    // PETS-RIG stage 15 (the owner, 2026-12-01: squirrels "seem to be hopping"): duty 0.42 at the slow end (Wolfer et al.
+    // 2021, Tamiops at 1.7 m/s, fore 0.418 hind 0.42; Biewener 1983, 0.41 at the trot-gallop switch for 10 g to 270 kg),
+    // 0.28 at the fast end (inside Wolfer's measured 0.19-0.71 to 3.4 m/s; no paper gives it against speed for a squirrel).
+    // Stride set so the chipmunk's cadence matches Heglund & Taylor 1988 (Table 4, Tamias 107 g: f = 5.32 + 0.606 v).
+    // The back flexes most as the hinds land (gathered) and extends in the flight after their push (flexAt 0); no
+    // side-to-side bend (Schmidt & Fischer 2011: ribcage and pelvis stay parallel). Numbers: docs/ark/pets/squirrels/REFERENCE.md.
+    sciurid_bound: SPEC("sciurid_bound", {duty: [0.42, 0.28], swing: 0.25, bob: -0.06, crouch: 0.08, pitch: 0.08, flex: 0.2, flexAt: 0, sway: 0, roll: 0, stride: 1.05, gather: 1, sweep: 1.2}),
     hop: SPEC("hop", {duty: [0.4, 0.3], swing: 0.35, bob: -0.18, crouch: 0.12, pitch: 0.08, flex: 0, sway: 0, roll: 0, stride: 0.7}),
     biped_walk: SPEC("biped_walk", {duty: [0.66, 0.58], swing: 0.12, bob: 0.03, crouch: 0.05, sway: 0.03, roll: 0.03, bend: 0.03}),
     biped_run: SPEC("biped_run", {duty: [0.42, 0.3], swing: 0.22, bob: -0.05, crouch: 0.1, pitch: 0.03, sway: 0.02, roll: 0.02, stride: 1.1}),
+    // PETS-RIG lean stage 8 (the owner, 2026-11-30: the grey crowned crane's walking and turning "extremely bad"): the
+    // long-legged birds' deliberate walk. Duty at the slow end from Lees et al. 2016 (Sci Rep 6:28825, birds at
+    // self-selected walking, DF = 0.67 Mb^0.03: 0.68 to 0.72 from 1.5 to 10 kg); the stride and cadence from the speed
+    // (Alexander, as every gait here). The foot lifted high and placed (swing 0.3 of the hip height, the tarsus folding
+    // back under the body) and a level body (little bob, sway or roll): shaped on side views, not from a paper
+    // (docs/ark/pets REFERENCE section 9). Their run (a take-off run, a flight on foot) keeps the body low and level.
+    wade_walk: SPEC("wade_walk", {duty: [0.7, 0.58], swing: 0.3, bob: 0.012, crouch: 0.01, sway: 0.006, roll: 0.008, bend: 0}),
+    wade_run: SPEC("wade_run", {duty: [0.45, 0.32], swing: 0.25, bob: -0.035, crouch: 0.04, pitch: 0.02, sway: 0.008, roll: 0.01, stride: 1.05}),
     waddle: SPEC("waddle", {duty: [0.75, 0.66], swing: 0.07, bob: 0.02, crouch: 0.05, sway: 0.045, roll: 0.1, stride: 0.6}),
     sprawl: SPEC("sprawl", {duty: [0.72, 0.6], swing: 0.12, bob: 0.008, crouch: 0.03, bend: 0.2, sway: 0.004, roll: 0.03, stride: 0.75}),
     sprawl_run: SPEC("sprawl_run", {duty: [0.5, 0.4], swing: 0.16, bob: -0.01, crouch: 0.0, bend: 0.28, sway: 0.004, roll: 0.03, stride: 0.85}),
@@ -145,13 +175,23 @@ const DOGS = /(dog|wolf|fox|jackal|coyote|dingo|dhole|hyena|aardwolf|raccoon)/;
 const HOOFED = /(deer|elk|moose|caribou|reindeer|horse|zebra|donkey|ass\b|pony|antelope|gazelle|impala|springbok|kudu|eland|oryx|addax|gnu|wildebeest|buffalo|bison|cattle|cow|ox\b|yak|goat|ibex|sheep|mouflon|chamois|takin|muskox|pig|boar|hog|warthog|peccary|tapir|rhino|hippo|bongo|nyala|duiker|dik-dik|klipspringer|pronghorn|saiga|chevrotain)/;
 
 /**
+ * The long-legged birds that walk deliberately, high-stepping, and turn by stepping round (PETS-RIG lean stage 8):
+ * cranes, herons, egrets, bitterns, storks, ibises, spoonbills, flamingos, the secretarybird, seriemas, the limpkin,
+ * the shoebill and hamerkop, stilts and avocets. Birds only (a crane fly is an insect).
+ */
+const WADERS = /(^|-)(crane|heron|egret|bittern|stork|jabiru|marabou|adjutant|ibis|spoonbill|flamingo|secretarybird|seriema|limpkin|shoebill|hamerkop|stilt|avocet)($|-)/;
+export function longLegged(slug: string, plan: BodyPlan | string): boolean {
+    return (plan === "flying_bird" || plan === "walking_bird") && WADERS.test(slug);
+}
+
+/**
  * How a seal, sea lion, walrus, frog, toad, newt or salamander moves on land, by family from the stored taxonomy
  * (`land-gaits.json`, `scripts/ark-land-gaits.mts`; movement audit MA4): `galumph` true seals (on the belly: the
  * galumph driver, `land-drivers.ts`), `flipper_gallop` sea lions and fur seals and `flipper_walk` the walrus (four
  * flippers: the legged gaits), `leap` and `hop` frogs and toads (the saltation driver; toads walk when slow), `walk`
  * frogs that walk, `crawl` newts and salamanders. Null for everyone else.
  */
-export type LandGait = "galumph" | "flipper_gallop" | "flipper_walk" | "leap" | "hop" | "walk" | "crawl";
+export type LandGait = "galumph" | "flipper_gallop" | "flipper_walk" | "leap" | "hop" | "walk" | "crawl" | "bound";
 const LAND = (landTable as {species: Record<string, LandGait>}).species;
 export function landGait(slug: string): LandGait | null {
     return LAND[slug] ?? null;
@@ -188,6 +228,7 @@ export function gaitLadder(rig: Pick<LocoRig, "plan" | "slug" | "legs">): GaitLa
         if (ground === "waddle" && plan === "flightless_bird") return [["waddle", 0]];
         if (ground === "hop" && plan === "flying_bird") return [["hop", 0]];
         if (ground === "waddle") return [["waddle", 0], ["biped_run", 0.5]];
+        if (longLegged(slug, plan)) return [["wade_walk", 0], ["wade_run", 0.55]];
         return [["biped_walk", 0], ["biped_run", 0.55]];
     }
     if (legs === 6) return [["wave", 0], ["tripod", 0.03]];
@@ -208,6 +249,9 @@ export function gaitLadder(rig: Pick<LocoRig, "plan" | "slug" | "legs">): GaitLa
     const flippers = landGait(slug);
     if (flippers === "flipper_gallop") return [["walk", 0], ["half_bound", 0.9]];
     if (flippers === "flipper_walk") return [["walk", 0]];
+    // Squirrels (Sciuridae, by family: `landGait` "bound"): a walk when slow, then the bound; no trot (chipmunks never
+    // trotted, Biewener 1983). The switch at Fr 0.5, the walk's end (Alexander and Jayes 1983, above).
+    if (flippers === "bound") return [["walk", 0], ["sciurid_bound", 0.5]];
     if (plan === "primate") return [["ds_walk", 0], ["half_bound", 0.8], ["bound", 2.2]];
     if (AMBLERS.test(slug)) return [["walk", 0], ["amble", 0.25]];
     if (PACERS.test(slug)) return [["walk", 0], ["pace", 0.4], ["rotary", 2.0]];
@@ -248,7 +292,7 @@ export function strideFor(speed: number, hip: number, gait: GaitSpec, maxCadence
     // A planted foot sweeps stride × duty: at most 0.8 hip heights (a horse's walk sweeps about 0.75, its trot about
     // 0.8): further, a nearly straight leg can't reach either end of it without the body sinking.
     // (And no more than the legs reach with the body barely lowered: short legs take quick little steps.)
-    const most = Math.min(0.8 * h, maxSweep) / Math.max(duty, 0.05);
+    const most = Math.min((gait.sweep ?? 0.8) * h, maxSweep * (gait.sweep ?? 0.8) / 0.8) / Math.max(duty, 0.05);
     stride = Math.min(Math.max(stride, 0.2 * h), most);
     // No faster than the frame rate can show (an ant's legs at 30 Hz would alias into a shimmer), and every swing at
     // least two frames long: past that, the stride grows.

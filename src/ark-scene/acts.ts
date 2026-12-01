@@ -67,12 +67,17 @@ export type ActPose = {
      *  (m/s): a gait engine picks a gallop or a bound from it. */
     state?: string;
     speed?: number;
+    /** PETS-RIG stage 11: a snake swallowing its catch whole: how far through (0-1) and the catch's girth over its own body's. */
+    swallow?: {u: number; girth: number};
     /** Its partner in the act (the prey, the predator), by id: the collision lane lets the two close to contact. */
     with?: string;
     /** Its side in a meal's chase: the hunter (nearby prey scatter from it, `reactive.ts` `chasing`) or its quarry. */
     role?: "hunter" | "quarry";
     /** Lying on its side after the catch (`meal-acts.ts`): the side (sign) and how far down (0–1), for the drawn roll. */
     lying?: number;
+    /** CROWD: a roaming act (a mate seeker's loop, `live-seeking.ts`), not one at a spot: its neighbours keep their usual
+     *  spacing from it, not an act's room (`keepApart`: a seeker's loop pushed a bow wave through its pen). */
+    roam?: boolean;
     /** What the card says it is doing while drawn so (`ark.activity.*`): a meal's eating, on its way to water, drinking, resting, a scavenger. */
     meal?: "hunting" | "eating" | "caching" | "toWater" | "drinking" | "resting" | "scavenging" | "birthing" | "sleeping" | "toMate";
     /** On a spider's web (`hunt-acts.ts` runWeb): its back's and head's ways, so it is drawn along the silk. */

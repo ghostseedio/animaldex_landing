@@ -28,6 +28,7 @@ import {buildTownNear} from "@/ark-scene/islands/town/render/near";
 // gfx (WATER): the boats' closed hulls, seated on their water with a bob (`render/boats.ts`).
 import {canalBerth, fishingBoatGeometry, floatingMaterial, narrowboatGeometry, NARROWBOAT_LENGTH, NARROWBOAT_LIVERIES} from "@/ark-scene/islands/town/render/boats";
 import {buildTownWater, seaDepthMap, type TownWater} from "@/ark-scene/islands/town/render/water";
+import {groundHeightMap, TOWN_GROUND} from "@/ark-scene/islands/town/render/surface-detail";
 import {Geo, tone} from "@/ark-scene/islands/town/render/kit";
 import {TOWN_ASSET_REACH, TownAssets, type TownAssetPlacement} from "@/ark-scene/islands/town/render/assets";
 import {zooHabitatPlantings} from "@/ark-scene/islands/town/render/zoo-plantings";
@@ -37,7 +38,9 @@ import {townGroundMaterial, townPavingMaterial} from "@/ark-scene/islands/town/r
 import {batchedVariant, disposeBatchedVariant, plainCopy, sidedCopy, TownBandParts, TownBatch, townBandOf, townBatchEnabled, type TownBatchPart} from "@/ark-scene/islands/town/render/batches";
 import {RockInstances, strataRock} from "@/ark-scene/islands/town/render/rock-instances";
 import {townWeather, TOWN_LIGHT} from "@/ark-scene/islands/town/render/materials";
+import {buildingProxy, triangleProxy} from "@/ark-scene/islands/town/render/solid-proxies";
 import {loadTownTextures} from "@/ark-scene/islands/town/render/textures";
+import {setZooPools} from "@/ark-scene/islands/town/render/penguin-pool";
 
 export type TownTier = "high" | "medium" | "low";
 
@@ -255,7 +258,7 @@ function glassMaterial(): MeshStandardMaterial {
  */
 function netMaterial(): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.55, metalness: 0.35, transparent: true, side: DoubleSide, depthWrite: false});
-    material.customProgramCacheKey = () => "town-net-3";
+    material.customProgramCacheKey = () => "town-net-4";
     material.onBeforeCompile = (shader) => {
         shader.vertexShader = shader.vertexShader
             .replace("#include <common>", "#include <common>\nattribute float aTag;\nvarying vec3 vNetWorld;\nvarying vec3 vNetNormal;\nvarying float vNetKind;")
@@ -265,7 +268,35 @@ function netMaterial(): MeshStandardMaterial {
             .replace(
                 "#include <alphatest_fragment>",
                 `{
-    if (vNetKind > 1.5) {
+    if (vNetKind > 2.5) {
+        // ZOO-GRAPHICS pass 2: galvanised stock (hinge-joint) mesh. The tag's fraction is the height up the mesh (m), so
+        // the line wires follow the panel as it sags: wires at 7.5 cm + 0.6 cm more each one up (closer at the foot),
+        // stays every 15 cm along, 2.5 mm wire shaded round, a wrapped knot at each crossing, white rust here and there.
+        vec3 n = normalize(vNetNormal);
+        vec3 t = normalize(cross(vec3(0.0, 1.0, 0.0), n) + vec3(1e-5, 0.0, 0.0));
+        float y = vNetKind - 3.0;
+        float k = (-0.075 + sqrt(0.075 * 0.075 + 0.024 * max(y, 0.0))) / 0.012;
+        float dk = abs(k - floor(k + 0.5)) * (0.075 + 0.012 * k);
+        float x = dot(vNetWorld, t);
+        float dx = abs(fract(x / 0.15 + 0.5) - 0.5) * 0.15;
+        float half_ = 0.00125;
+        vec2 w = vec2(fwidth(dk), fwidth(dx)) + 1e-5;
+        // (A wire under a pixel is drawn a pixel wide at its coverage, so it thins out with distance instead of vanishing.)
+        vec2 hw = max(vec2(half_), w * 0.6);
+        vec2 keep = vec2(half_) / hw;
+        float lineW = (1.0 - smoothstep(hw.x - w.x * 0.5, hw.x + w.x * 0.5, dk)) * keep.x;
+        float stayW = (1.0 - smoothstep(hw.y - w.y * 0.5, hw.y + w.y * 0.5, dx)) * keep.y;
+        float kr = max(0.004, max(w.x, w.y) * 0.8);
+        float knot = (1.0 - smoothstep(kr - max(w.x, w.y) * 0.5, kr + max(w.x, w.y) * 0.5, length(vec2(dk * 1.6, dx)))) * min(1.0, 0.004 / kr);
+        float cov = max(max(lineW, stayW), knot);
+        float far = smoothstep(4.0, 9.0, max(w.x, w.y) / 0.0025);
+        diffuseColor.a = mix(min(1.0, cov * 1.15), 0.1, far);
+        // (Round: brighter along each wire's middle, darker at its edges.)
+        float across = lineW >= stayW ? dk / hw.x : dx / hw.y;
+        float roundW = 1.0 - clamp(across, 0.0, 1.0);
+        float rustW = smoothstep(0.75, 0.95, fract(sin(dot(floor(vec2(x * 7.0, y * 9.0)), vec2(12.9898, 78.233))) * 43758.5453));
+        diffuseColor.rgb *= mix(1.0, (0.7 + 0.5 * roundW) * mix(1.0, 1.25, rustW * 0.5), 1.0 - far);
+    } else if (vNetKind > 1.5) {
         // Clear glass: a faint tint, brighter at a grazing angle.
         float facing = abs(dot(normalize(vNetNormal), normalize(cameraPosition - vNetWorld)));
         diffuseColor.a = mix(0.42, 0.1, facing);
@@ -439,10 +470,22 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     /** Each chunk's lit windows: where its panes (or its glass) are in their batch's `aLit`, and its windows. */
     const litOf: Array<{attribute: BufferAttribute; offset: number; windows: WindowRecord[]} | null> = new Array(TOWN_CHUNK_COUNT).fill(null);
     const litLayer = new Map<number, {layer: "glass" | "panes"; windows: WindowRecord[]}>();
+    // Lane SEAT: each building's walls and roof for the seat pass (the solid batch lets its arrays go), in its chunk.
+    const buildingsOf = new Map<number, number[]>();
+    plan.buildings.forEach((b, i) => {
+        const key = townChunkOf(b.at.x, b.at.z);
+        const list = buildingsOf.get(key);
+        if (list) list.push(i);
+        else buildingsOf.set(key, [i]);
+    });
     for (let key = 0; key < TOWN_CHUNK_COUNT; key++) {
         const group = new Group();
         group.name = `town:chunk:${key}`;
         const meshes: Mesh[] = [];
+        for (const i of buildingsOf.get(key) ?? []) group.add(buildingProxy(plan.buildings[i], i));
+        // (And the millpond's edge stones in it, `render/scenery.ts`.)
+        const stones = scenery.stones?.get(key);
+        if (stones?.triangles) group.add(triangleProxy(stones.pos, `town:solid-proxy:stones:${key}`));
         let has = false;
         const tile = groundTile(grid, key);
         let minY = 0;
@@ -540,6 +583,10 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     yield;
     // Water: the sea round the island and in the harbour, the fresh water.
     const depth = seaDepthMap(grid.heights, grid.size);
+    // ZOO-GRAPHICS: the ground's heights for the building surfaces' wall feet (`surface-detail.ts`).
+    const groundMap = groundHeightMap(grid.heights, grid.size, TOWN_HALF);
+    // (The low tier's phones keep the surfaces as they were: the close-up detail and relief off.)
+    TOWN_GROUND.detail.value = tier === "low" ? 0 : 1;
     const water: TownWater = buildTownWater(depth, scenery.fresh.triangles ? scenery.fresh.toGeometry() : null);
     root.add(water.sea);
     if (water.fresh) root.add(water.fresh);
@@ -571,6 +618,8 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         zooMeshes = [];
         zooRocks?.dispose();
         zooRocks = null;
+        // ZOO-PENGUINS: the penguin pools' cuts in the ground and their rocks' waterline (`render/penguin-pool.ts`).
+        setZooPools(zooLayout(open, plan).enclosures);
         // (The prebuild's zoo scenery when it was worked out for these very enclosures.)
         const fromBuilt = Boolean(built && built.zoo.chunks.size && built.zooOpen.join(",") === open.join(","));
         const zoo = fromBuilt ? built!.zoo : buildZooScenery(zooLayout(open, plan));
@@ -774,6 +823,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         detail.update(vehicles.eye, typeof performance !== "undefined" ? performance.now() : 0, drawn);
         // The town's frame in the world, for the paving and the lamps (`materials.ts` TOWN_LIGHT.origin).
         TOWN_LIGHT.origin.value.set(root.matrixWorld.elements[12], root.matrixWorld.elements[14]);
+        TOWN_GROUND.origin.value.set(root.matrixWorld.elements[12], root.matrixWorld.elements[13], root.matrixWorld.elements[14], 0);
         // The street lamps and the windows' night glow, warming up at dusk and fading before dawn (`people.ts` lampsLevel).
         const lamps = lampsLevel(clock);
         TOWN_LIGHT.lampOn.value = lamps;
@@ -889,6 +939,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         lastMinute = -1;
         vehicles.setTier(tier);
         detail.setTier(tier);
+        TOWN_GROUND.detail.value = tier === "low" ? 0 : 1;
         setShadows(TOWN_TIERS[tier].shadows > 0);
         if (seenRenderer) loadTownTextures(seenRenderer, {normals: TOWN_TIERS[tier].paveNormals, anisotropy: TOWN_TIERS[tier].anisotropy});
         near.setShare(NEAR_SHARE[tier]);
@@ -968,6 +1019,11 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
             vehicles.dispose();
             trucks.dispose();
             detail.dispose();
+            if (TOWN_GROUND.map.value === groundMap) {
+                TOWN_GROUND.map.value = null;
+                TOWN_GROUND.rect.value.w = 0;
+            }
+            groundMap.dispose();
             paneMat.dispose();
             root.traverse((o) => {
                 const mesh = o as Mesh;

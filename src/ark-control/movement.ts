@@ -23,10 +23,12 @@ import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {CELL, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
-import {burstBand, capFor, cellAllows, canSwitch, flightFloorY, paddleLimit, pathVerdict, restingY, stepLimits, surfaceY, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
-import type {Signals} from "@/ark-control/meters";
+import {arcVerdict, burstBand, capFor, cellAllows, canSwitch, flightFloorY, paddleLimit, pathVerdict, restingY, stepLimits, surfaceY, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
+import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
+import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
+import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 
-export {restingY};
+export {leapAllows, restingY} from "@/ark-control/rules";
 
 export type ControlInput = {
     /** The way the player wants to go, in world space (a unit vector, or zero), and how hard (0–1). */
@@ -46,6 +48,8 @@ export type ControlInput = {
     /** Held: flap (a flyer) rather than glide; dive (a raptor's stoop, a seabird's plunge). */
     flap: boolean;
     dive: boolean;
+    /** Edge: a jump (on foot: a ballistic arc by its kind, `jump.ts`). */
+    jump?: boolean;
 };
 
 export const NO_INPUT: ControlInput = {dirX: 0, dirZ: 0, amount: 0, run: false, sprint: false, stalk: false, vertical: 0, takeoff: false, land: false, dig: false, climb: false, flap: false, dive: false};
@@ -68,6 +72,14 @@ export type MoverState = WirePose & {
     trail?: Array<PathEnd & {t: number}>;
     /** The fastest gait it was in over the last `GAIT_HOLD_S`, and until when it holds (its label covers it). */
     gaitHold?: {clip: Clip; until: number} | null;
+    /** In a jump's arc (mode "ground", clip "leap", `vy` its climb), and when the next may start (s). A porpoising
+     * swimmer's leap is the same arc out of the water (mode "swim", clip "leap"). */
+    leaping?: boolean;
+    /** A porpoising run: the distance swum fast at the surface since its last leap (m). */
+    porpoiseRun?: number;
+    leapReady?: number;
+    /** How fast it is turning now (rad/s): a turn builds and eases off rather than snapping (`easedTurn`). */
+    yawRate?: number;
 };
 
 /** How long the mover remembers its own poses (s): longer than the gap between two poses the page sends (0.1 s). */
@@ -82,7 +94,31 @@ const BURST_START_S = 0.6;
 /** In the air it may be lifted at most this much a step over a rise (m), or the step is refused. */
 const AIR_LIFT_M = 0.02;
 
-export type MoveContext = {a: Abilities; facts: AnimalFacts; terrain: Terrain; sig: Signals | null};
+
+/**
+ * The owner, 2026-12-01: "they make too sharp turns". A turn toward where it is steered, as an animal makes one: its rate
+ * builds and eases off as it comes round (no snap to full rate, no stop dead), and at a run it turns wider than at a
+ * walk. Never faster than its kind's turn rate (the validator's bound).
+ */
+function easedTurn(a: Abilities, s: MoverState, want: number, dt: number, share = 1): {yaw: number; rate: number; dyaw: number} {
+    const turn = angleDelta(s.yaw, want);
+    const run = Math.min(Math.max((s.speed - a.walk) / Math.max(a.run - a.walk, 0.1), 0), 1);
+    const cap = a.turnRate * share * (1 - 0.4 * run);
+    const desired = Math.max(-cap, Math.min(cap, turn * 4));
+    const rate = approach(s.yawRate ?? 0, desired, a.turnRate * share * 6 * dt);
+    let dyaw = rate * dt;
+    if (Math.abs(dyaw) > Math.abs(turn) && Math.sign(dyaw) === Math.sign(turn)) dyaw = turn;
+    return {yaw: wrapAngle(s.yaw + dyaw), rate: dyaw / Math.max(dt, 1e-3), dyaw};
+}
+
+export type MoveContext = {
+    a: Abilities;
+    facts: AnimalFacts;
+    terrain: Terrain;
+    sig: Signals | null;
+    /** Eased turns, take-offs and landings (the practice room's steering, the owner 2026-12-01); the live mover as before without. */
+    smooth?: boolean;
+};
 
 export function startMover(start: StartPose, ctx: MoveContext): MoverState {
     return {
@@ -182,7 +218,7 @@ export function stepMover(s: MoverState, input: ControlInput, dt: number, ctx: M
     const n = Math.min(Math.ceil((fastest * dt) / MAX_STEP_M), 8);
     let state: MoverState = {...s, trail};
     // (Presses happen once: on the first step.)
-    const held = {...input, takeoff: false, land: false, dig: false, climb: false};
+    const held = {...input, takeoff: false, land: false, dig: false, climb: false, jump: false};
     for (let i = 0; i < Math.max(n, 1); i++) state = stepOnce(state, i === 0 ? input : held, dt / Math.max(n, 1), ctx);
     const kept = trail.slice(Math.max(0, trail.length + 1 - TRAIL_MAX));
     kept.push({x: state.x, y: state.y, z: state.z, mode: state.mode, t: state.t});
@@ -200,6 +236,27 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
         return next;
     }
     const switching = t < s.switchUntil;
+    // (A porpoising swimmer's leap is its own arc, in `finishSwim`.)
+    if (s.leaping && s.mode !== "swim") return finishLeap(next, s, dt, ctx);
+    // A jump: on foot, off the ground, when its kind jumps and the last has had its cooldown (exhausted: none).
+    if (input.jump && s.mode === "ground" && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun) {
+        const j = jumpOf(a);
+        if (j) {
+            const arc = jumpArc(j, s.speed, Math.max(a.run, a.walk));
+            const moving = input.amount > 0.05;
+            next.yaw = moving ? Math.atan2(input.dirX, input.dirZ) : s.yaw;
+            // (Facing a long way off where it was going: it turns as far as its turn rate allows in the take-off.)
+            const turn = angleDelta(s.yaw, next.yaw);
+            const most = a.turnRate * 0.1;
+            next.yaw = wrapAngle(s.yaw + Math.max(-most, Math.min(most, turn)));
+            next.leaping = true;
+            next.vy = arc.vy;
+            next.speed = arc.vh;
+            next.clip = "leap";
+            next.y = groundHere;
+            return finishLeap(next, next, dt, ctx);
+        }
+    }
 
     // Mode switches the player asks for (their clip plays for its length before it may go fast).
     if (!switching) {
@@ -207,8 +264,13 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
             next.mode = "air";
             next.clip = "takeoff";
             next.switchUntil = t + (SWITCH_SECONDS.air ?? 0.6);
-            next.vy = Math.max(a.fly * 0.4, 1);
-            return finishAir(next, s, input, dt, ctx);
+            // (From standing: its climb builds over the take-off, not a leap into the air: the owner, 2026-12-01.)
+            if (!ctx.smooth) {
+                next.vy = Math.max(a.fly * 0.4, 1);
+                return finishAir(next, s, input, dt, ctx);
+            }
+            next.vy = 0;
+            return finishAir(next, {...s, vy: 0}, input, dt, ctx);
         }
         if (input.dig && a.canBurrow && s.mode === "ground" && cellHere.flags & CELL.SOIL) {
             next.mode = "burrow";
@@ -258,14 +320,60 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
     }
 }
 
+/** In a jump's arc: forward at its speed, up then down under gravity; stopped by what it hits; down where it can stand. */
+function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContext): MoverState {
+    const {a, facts, terrain, sig} = ctx;
+    const vy = s.vy - GRAVITY * dt;
+    const y = s.y + ((s.vy + vy) / 2) * dt;
+    let nx = s.x + Math.sin(next.yaw) * next.speed * dt;
+    let nz = s.z + Math.cos(next.yaw) * next.speed * dt;
+    // (Where it comes down, a deck holds it up.)
+    let {cell, ground} = standingCell(terrain, nx, nz, "ground");
+    const hit = arcVerdict(a, facts, terrain, {x: s.x, y: s.y, z: s.z, mode: "ground"}, {x: nx, y, z: nz, mode: "ground"}, SOLID_PAD_M);
+    if (hit) {
+        // It hit something: it drops where it is.
+        next.blocked = hit === "enclosure" ? "pen" : "terrain";
+        next.speed = 0;
+        nx = s.x;
+        nz = s.z;
+        ({cell, ground} = standingCell(terrain, nx, nz, "ground"));
+    }
+    next.x = nx;
+    next.z = nz;
+    next.vy = vy;
+    next.pitch = -Math.atan2(vy, Math.max(next.speed, 0.5)) * 0.4;
+    next.roll = 0;
+    next.clip = "leap";
+    if (vy < 0 && cell && y <= Math.max(ground, surfaceY(cell))) {
+        // Down: on its feet, wading or in the water, as the cell has it (a non-swimmer that can't be there lands back).
+        const mode = waterModeFor(a, cell) ?? "ground";
+        next.mode = mode;
+        next.y = restingY(a, mode, cell, ground, Math.min(y, surfaceY(cell)));
+        next.vy = 0;
+        next.leaping = false;
+        next.leapReady = next.t + LEAP_COOLDOWN_S;
+        next.speed = Math.min(next.speed, capFor(a, mode, "run", sig));
+        next.pitch = 0;
+        next.clip = next.speed > 0.05 ? (mode === "ground" ? "run" : "walk") : "idle";
+        return next;
+    }
+    next.y = Math.max(y, ground);
+    return next;
+}
+
 /** On foot, wading, paddling at the surface, or digging along under it: the turn, the gait, and the step. */
 function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt: number, ctx: MoveContext, mode: Mode): MoverState {
     const {a, facts, terrain, sig} = ctx;
     const moving = input.amount > 0.05;
     const want = moving ? Math.atan2(input.dirX, input.dirZ) : s.yaw;
-    const turn = angleDelta(s.yaw, want);
-    const maxTurn = a.turnRate * dt;
-    next.yaw = wrapAngle(s.yaw + Math.max(-maxTurn, Math.min(maxTurn, turn)));
+    if (ctx.smooth) {
+        const eased = easedTurn(a, s, want, dt);
+        next.yaw = eased.yaw;
+        next.yawRate = eased.rate;
+    } else {
+        const maxTurn = a.turnRate * dt;
+        next.yaw = wrapAngle(s.yaw + Math.max(-maxTurn, Math.min(maxTurn, angleDelta(s.yaw, want))));
+    }
     const align = Math.cos(angleDelta(next.yaw, want));
     let clip: Clip = mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : gaitClip(a, input, sig, s.sprintTokens, s.speed);
     if (mode === "wade" && (clip === "run" || clip === "sprint")) clip = "walk";
@@ -298,6 +406,18 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
             next.mode = "swim";
             next.clip = "dive";
             next.vy = -Math.max(a.swim * 0.4, 0.4);
+            return next;
+        }
+    }
+    // A porpoiser hurrying at the surface slips just under it to swim fast and leap (`finishSwim`): a penguin is no
+    // paddler on top when it hurries.
+    if (next.mode === "paddle" && a.porpoise && (input.run || input.sprint) && input.amount > 0.05) {
+        const cell = terrain.cell(next.x, next.z);
+        if (cell && cell.depth > Math.max(a.D, 0.6)) {
+            next.mode = "swim";
+            next.clip = "swim";
+            next.y = surfaceY(cell) - 0.3 * a.D;
+            next.vy = 0;
             return next;
         }
     }
@@ -372,13 +492,20 @@ function tryStep(next: MoverState, s: MoverState, nx: number, nz: number, mode: 
 }
 
 function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: number, ctx: MoveContext): MoverState {
-    const {a, sig} = ctx;
+    const {a, terrain, sig} = ctx;
     const moving = input.amount > 0.05;
     const want = moving ? Math.atan2(input.dirX, input.dirZ) : next.yaw;
-    const turn = angleDelta(next.yaw, want);
-    const maxTurn = a.turnRate * 0.8 * dt;
-    const dyaw = Math.max(-maxTurn, Math.min(maxTurn, turn));
-    next.yaw = wrapAngle(next.yaw + dyaw);
+    let dyaw: number;
+    if (ctx.smooth) {
+        const eased = easedTurn(a, {...s, yaw: next.yaw}, want, dt, 0.8);
+        dyaw = eased.dyaw;
+        next.yaw = eased.yaw;
+        next.yawRate = eased.rate;
+    } else {
+        const maxTurn = a.turnRate * 0.8 * dt;
+        dyaw = Math.max(-maxTurn, Math.min(maxTurn, angleDelta(next.yaw, want)));
+        next.yaw = wrapAngle(next.yaw + dyaw);
+    }
     // Its cruise is what it keeps up (L2's cruise); a burst (sprint held) or a stoop (a diver's dive) is paid from the
     // bucket, as a sprint is on the ground (review finding 2).
     const noRun = sig?.noRun ?? false;
@@ -392,22 +519,34 @@ function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: num
     let target = moving ? Math.min((bursting ? cap : cruise * (flapping ? 1 : 0.85)) * Math.max(input.amount, 0.35), cap) : a.hover ? 0 : cruise * 0.45;
     if (diving) target = cap;
     if (next.t < next.switchUntil) target = Math.min(target, a.fly * 0.5);
+    if (ctx.smooth && input.land) target = Math.min(target, a.fly * 0.5 * Math.min(Math.max(above0(s, terrain) / 3, 0.3), 1));
     const brake = Math.max(a.fly, a.diver ? a.dive : 0, 1) / ACCEL_TIME_S;
     next.speed = approach(s.speed, target, (target < s.speed ? brake : Math.max(a.fly, 1) / 1.2) * dt);
     if (next.speed > a.flyCruise + 1e-6) next.sprintTokens = Math.max(0, s.sprintTokens - dt);
     else next.sprintTokens = Math.min(SPRINT_BURST_S, s.sprintTokens + SPRINT_REFILL_PER_S * dt);
     // Vertical: flaps climb (at most half its flight speed), a glide sinks, a stoop drops.
     let vy: number;
-    if (next.t < next.switchUntil && next.clip === "takeoff") vy = Math.max(a.fly * 0.35, 0.8);
+    // (Landing, asked: it comes down in a glide that flattens as the ground comes up, not a dive at its sink speed;
+    // a take-off's climb builds over a quarter of a second. The owner, 2026-12-01.)
+    const below = terrain.height(s.x, s.z);
+    const cellBelow = terrain.cell(s.x, s.z);
+    const above = s.y - Math.max(below, cellBelow ? surfaceY(cellBelow) : below);
+    const smooth = Boolean(ctx.smooth);
+    const landing = smooth && input.land && !(next.t < next.switchUntil);
+    if (!smooth && next.t < next.switchUntil && next.clip === "takeoff") vy = Math.max(a.fly * 0.35, 0.8);
+    else if (next.t < next.switchUntil && next.clip === "takeoff") vy = approach(s.vy, Math.min(Math.max(a.fly * 0.35, 0.8), 3), (Math.min(Math.max(a.fly * 0.35, 0.8), 3) / 0.25) * dt);
+    else if (landing) vy = -Math.min(Math.max(0.4, above * 0.8), 2.5, Math.max(a.fly * 0.4, 0.5));
     else if (diving) vy = -Math.min(a.fly * 1.2, 20);
     else if (climbing) vy = a.fly * 0.5 * Math.min(input.vertical, 1);
     else if (input.vertical < -0.2) vy = -a.fly * 0.6 * Math.min(-input.vertical, 1);
     else vy = flapping ? 0 : -0.15 * next.speed;
+    // (Steered: its climb and sink build at most 12 m/s each second and ease off at 30, so no frame jolts it up or down; a stoop is a stoop.)
+    if (smooth && !diving) vy = approach(s.vy, vy, (Math.abs(vy) < Math.abs(s.vy) || Math.sign(vy) !== Math.sign(s.vy) ? 30 : 12) * dt);
     next.vy = vy;
     const step = next.speed * dt;
     const nx = s.x + Math.sin(next.yaw) * step;
     const nz = s.z + Math.cos(next.yaw) * step;
-    const landed = airStep(next, s, nx, nz, vy, dt, input, diving, ctx);
+    const landed = airStep(next, s, nx, nz, vy, dt, input, diving, landing, ctx);
     if (landed === "landed") return next;
     if (landed === "blocked" || landed === "ceiling") {
         // Held where it is: only its height changes (under a lower ceiling ahead, it comes down to it).
@@ -415,7 +554,7 @@ function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: num
         next.blocked = "terrain";
         const sink = landed === "ceiling" ? -Math.max(a.fly * 0.6, 1) : vy;
         next.vy = sink;
-        if (airStep(next, s, s.x, s.z, sink, dt, input, diving, ctx) === "landed") return next;
+        if (airStep(next, s, s.x, s.z, sink, dt, input, diving, landing, ctx) === "landed") return next;
         next.clip = "hover";
         return next;
     }
@@ -437,7 +576,7 @@ function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: num
  * roof, a rock's top, a deck: M4) and under its ceiling, or touching down near what it flies over (never onto a roof or
  * a rock: `canSwitch`). Fills `next` and says how it went: "moved", "landed", or "blocked" (nothing changed).
  */
-function airStep(next: MoverState, s: MoverState, x: number, z: number, vy: number, dt: number, input: ControlInput, diving: boolean, ctx: MoveContext): "moved" | "landed" | "blocked" | "ceiling" {
+function airStep(next: MoverState, s: MoverState, x: number, z: number, vy: number, dt: number, input: ControlInput, diving: boolean, landing: boolean, ctx: MoveContext): "moved" | "landed" | "blocked" | "ceiling" {
     const {a, facts, terrain, sig} = ctx;
     const cell = terrain.cell(x, z);
     if (!cell) return "blocked";
@@ -451,8 +590,10 @@ function airStep(next: MoverState, s: MoverState, x: number, z: number, vy: numb
         // (Still over it: the server wants it coming down from every pose it may have been sent, at the sink.)
         if (y > ceiling + 0.5 && (x !== s.x || z !== s.z) && !(s.trail ?? []).every((p) => y <= p.y - OVER_CEILING_SINK * (next.t - p.t))) return "ceiling";
     }
-    // Touching down: near what it flies over and coming down, or asked to land.
-    if ((y - floor < 0.35 && (vy < 0 || input.land)) || (input.land && y - floor < 1.2)) {
+    // Touching down: near what it flies over and coming down, or asked to land (steered, `smooth`: an asked landing glides
+    // all the way down to it first).
+    const low = y - floor < 0.35;
+    if (ctx.smooth ? (landing ? y - floor < 0.012 : low && vy < 0) : (low && (vy < 0 || input.land)) || (input.land && y - floor < 1.2)) {
         const stand = standingCell(terrain, x, z, "ground");
         const mode = diving && cell.depth > 0.5 && a.canSwim ? "swim" : (stand.cell && waterModeFor(a, stand.cell)) ?? (a.canSwim && cell.depth > 0 ? "paddle" : null);
         const at = mode === "swim" || mode === "paddle" ? {cell, ground} : stand;
@@ -474,8 +615,18 @@ function airStep(next: MoverState, s: MoverState, x: number, z: number, vy: numb
         }
     }
     // Never under its floor there: lifted over a rise only a little a step (a take-off's first step may rise to it).
-    const lifted = Math.max(y, floor + 0.3);
-    if (lifted > Math.max(s.y, y) + AIR_LIFT_M && s.mode === "air" && (x !== s.x || z !== s.z)) return "blocked";
+    // Steered (`smooth`) it keeps 0.3 m over what is below eased up to, never popped: a take-off rises through it, a
+    // landing comes down through it; a rise ahead higher than it is still stops it.
+    const moved = x !== s.x || z !== s.z;
+    const top = floor + 0.3;
+    let lifted: number;
+    if (!ctx.smooth) {
+        lifted = Math.max(y, top);
+        if (lifted > Math.max(s.y, y) + AIR_LIFT_M && s.mode === "air" && moved) return "blocked";
+    } else {
+        if (floor > Math.max(s.y, y) + AIR_LIFT_M && s.mode === "air" && moved) return "blocked";
+        lifted = landing || y >= top ? Math.max(y, floor) : Math.max(y, Math.min(top, Math.max(s.y, floor) + 1.5 * dt));
+    }
     y = lifted;
     if (!cellAllows(a, facts, "air", cell, y, ground, y < s.y).ok) return "blocked";
     if (pathClear(s, {x, y, z, mode: "air"}, ctx)) return "blocked";
@@ -500,7 +651,7 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     next.speed = approach(s.speed, target, (target < s.speed ? Math.max(a.swim, 0.3) : Math.max(cap, 0.3)) / ACCEL_TIME_S * dt);
     if (next.speed > a.swimCruise + 1e-6) next.sprintTokens = Math.max(0, s.sprintTokens - dt);
     else next.sprintTokens = Math.min(SPRINT_BURST_S, s.sprintTokens + SPRINT_REFILL_PER_S * dt);
-    const vy = input.vertical * a.swim * 0.5;
+    let vy = input.vertical * a.swim * 0.5;
     const step = next.speed * dt;
     const nx = s.x + Math.sin(next.yaw) * step;
     const nz = s.z + Math.cos(next.yaw) * step;
@@ -512,8 +663,51 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     }
     const ground = terrain.height(nx, nz);
     const level = surfaceY(cell);
+    // Porpoising (a penguin's, where its data says so: `locomotion/wing-swim.ts`): hurrying along just under the
+    // surface near its top speed, it leaps clear once every so many metres (the leap 3.8% of a porpoising cycle at the
+    // speed it goes), a ballistic arc at the measured angle, and dives back in.
+    if (a.porpoise && cell.depth > Math.max(a.D, 0.6)) {
+        if (s.leaping) {
+            vy = s.vy - GRAVITY * dt;
+            const y = s.y + vy * dt;
+            next.x = nx;
+            next.z = nz;
+            if (y <= level - 0.25 * a.D && vy < 0) {
+                next.leaping = false;
+                next.porpoiseRun = 0;
+                next.y = y;
+                next.vy = vy;
+                next.clip = "swim";
+            } else {
+                next.leaping = true;
+                next.y = y;
+                next.vy = vy;
+                next.clip = "leap";
+            }
+            next.pitch = Math.atan2(vy, Math.max(next.speed, 0.3)) * 0.8;
+            return next;
+        }
+        const near = s.y >= level - 0.6 * a.D;
+        const fast = (input.run || input.sprint) && moving && next.speed >= 0.9 * cap && input.vertical >= 0;
+        const leap = porpoiseLeap(next.speed);
+        next.porpoiseRun = near && fast ? (s.porpoiseRun ?? 0) + step : 0;
+        if (near && fast && next.porpoiseRun >= leap.every - leap.length) {
+            // Out from the surface at the angle: its upward speed the arc's, its height (v sin a)^2 / 2g above it.
+            next.leaping = true;
+            next.porpoiseRun = 0;
+            next.vy = leap.vy;
+            next.x = nx;
+            next.z = nz;
+            next.y = Math.max(s.y, level) + next.vy * dt;
+            next.clip = "leap";
+            next.pitch = leap.angle * 0.8;
+            return next;
+        }
+    }
+    // (Its deepest dive, where its data has one: a penguin's.)
+    const floor = a.diveDepth !== null ? Math.max(ground + 0.1, level - a.diveDepth) : ground + 0.1;
     const top = a.gills ? level - Math.min(0.3 * a.D, cell.depth * 0.5) : level;
-    let y = Math.min(Math.max(s.y + vy * dt, ground + 0.1), top);
+    let y = Math.min(Math.max(s.y + vy * dt, floor), top);
     if (cell.depth <= 0 || (a.gills && cell.depth < 0.3 * a.D)) {
         // The shore: a fish turns back; an air-breather comes out at the surface.
         if (a.gills || !a.land) {
@@ -588,4 +782,11 @@ function finishClimb(next: MoverState, s: MoverState, input: ControlInput, dt: n
         next.switchUntil = next.t + (SWITCH_SECONDS.air ?? 0.6);
     }
     return next;
+}
+
+/** How high it is over what is below it (the ground or the water), m. */
+function above0(s: MoverState, terrain: Terrain): number {
+    const cell = terrain.cell(s.x, s.z);
+    const ground = terrain.height(s.x, s.z);
+    return s.y - Math.max(ground, cell ? surfaceY(cell) : ground);
 }

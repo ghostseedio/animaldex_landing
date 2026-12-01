@@ -219,6 +219,10 @@ uniform float motionMidZ;
 uniform float tailBaseX;
 uniform float tailBaseZ;
 uniform float tailLength;
+// PETS-RIG stage 6: for a bird whose head span is its own still_z (fallbackHeadSpan), the height the look and the sleep
+// droop start above (x from, y to: its head sits over its body, so z alone took in the breast and the feet) and the
+// look's pivot along the body (z: in its neck, not behind it). x far below the model: no change (everything else).
+uniform vec3 arkHeadFloor;
 // 3.3 batch (B): a bird's own tail habit (tail-habit.ts): (pump, cock, fan, rate), and the tail base's height.
 uniform vec4 arkTailHabit;
 uniform float arkTailBaseY;
@@ -240,7 +244,8 @@ uniform float motionAxisL2;
  * instance the clip now (A: its frame's row, the next row, how far between,
  * and the rig's weight against the rest pose) and the clip it is leaving
  * (B: the same three, and how much of it is left). At weight 0 the mesh is
- * in its rest pose, which is the near model's: the swap never pops.
+ * in its rest pose, which is the near model's: the swap never pops. (A rig
+ * bound in another stance carries the near model's as a row: `restRow`.)
  */
 const RIG_DECLARATIONS = `
 uniform highp sampler2D arkBones;
@@ -249,6 +254,8 @@ attribute vec4 arkJoints;
 attribute vec4 arkWeights;
 attribute vec4 arkRigA;
 attribute vec4 arkRigB;
+// BIG-CATS: the row of the near model's own stance in a rig bound in another (-1: its bind is the near model's).
+uniform float arkRigRest;
 // The look chain: the neck's and the head's texture index (-1: none), their joints in the rest pose, and the
 // limits (yaw, pitch up, pitch down; radians) with the neck's share of the turn.
 uniform vec2 arkLookBones;
@@ -309,7 +316,13 @@ if (arkLook.z > 0.001 && arkLookBones.y >= 0.0) {
 }
 mat4 arkSkin = arkSkinAt(arkRigA.xyz);
 if (arkRigB.w > 0.001) arkSkin = arkSkin * (1.0 - arkRigB.w) + arkSkinAt(arkRigB.xyz) * arkRigB.w;
-arkSkin = mat4(1.0) * (1.0 - arkRigA.w) + arkSkin * arkRigA.w;
+// The rig's weight blends from the near model's stance: the bind, or the rig's own row of it (arkRigRest).
+mat4 arkRest = mat4(1.0);
+if (arkRigRest >= 0.0 && arkRigA.w < 0.999) {
+    arkRest = arkBone(arkRigRest, arkJoints.x) * arkWeights.x + arkBone(arkRigRest, arkJoints.y) * arkWeights.y
+        + arkBone(arkRigRest, arkJoints.z) * arkWeights.z + arkBone(arkRigRest, arkJoints.w) * arkWeights.w;
+}
+arkSkin = arkRest * (1.0 - arkRigA.w) + arkSkin * arkRigA.w;
 objectNormal = normalize(mat3(arkSkin) * objectNormal);
 `;
 
@@ -335,7 +348,7 @@ transformed = (arkSkin * vec4(transformed, 1.0)).xyz;
 #endif
     if (arkDroopRest > 0.001 && arkDroop > 0.0) {
         float headFrom = motionStill - (motionStill - motionRear) * 0.14;
-        float into = smoothstep(headFrom, motionStill + 0.04, transformed.z);
+        float into = smoothstep(headFrom, motionStill + 0.04, transformed.z) * smoothstep(arkHeadFloor.x, arkHeadFloor.y, transformed.y);
         float droop = arkDroop * arkDroopRest * into;
         float py = mix(motionBottom, motionTop, 0.7);
         float dy = transformed.y - py;
@@ -349,8 +362,8 @@ transformed = (arkSkin * vec4(transformed, 1.0)).xyz;
     if (arkLook.z > 0.001) {
         float run = max(motionStill - motionRear, 0.001);
         float neckFrom = motionStill - run * 0.3;
-        float mask = smoothstep(neckFrom, motionStill - run * 0.12, transformed.z);
-        vec3 pivot = vec3(0.0, mix(motionBottom, motionTop, 0.62), neckFrom);
+        float mask = smoothstep(neckFrom, motionStill - run * 0.12, transformed.z) * smoothstep(arkHeadFloor.x, arkHeadFloor.y, transformed.y);
+        vec3 pivot = vec3(0.0, mix(motionBottom, motionTop, 0.62), arkHeadFloor.x > -1000.0 ? arkHeadFloor.z : neckFrom);
 #ifdef ARK_RIG
         // A rig with a look chain turns its bones (RIG_SKIN), as far as the rig is in: this takes the rest.
         // (-2: a rig with no look at all, a low-chained sitting one: no turn of the front of the body either.)
@@ -473,6 +486,11 @@ export type AnimalMaterialOptions = {
     lookChain?: RigLookChain | null;
     /** A rigged mesh with no look at all (`RigModel.lookOff`): the shader's turn stays off for it too. */
     lookOff?: boolean;
+    /**
+     * BIG-CATS: the bone-texture row of the near model's own stance, on a rig bound in another (`rig-clips.ts`
+     * NEAR_STANCE_CLIP): the rig's weight blends from it. Null or absent: the rig's bind is the near model's.
+     */
+    restRow?: number | null;
     /** The animal-look pass (`animal-look.ts`): the species' surface and eyes; null draws it as before. */
     look?: SpeciesLook | null;
     /** Which level this draws: the far level keeps the pass's cheapest form. */
@@ -495,16 +513,38 @@ export type AnimalMaterialOptions = {
 
 const POWER_LOOKS = new WeakMap<object, {value: Vector4}>();
 
+/**
+ * The head's span along the body (z) the shader's look and sleep droop use when the model has no body motion and no
+ * tail (`motionUniforms` null): from the body's rear to `still` (where the head and neck begin to turn as one).
+ * PETS-RIG stage 6 (the owner, 2026-11-30: "great white pelican's beak is bending"): this used the box's height (y)
+ * for both, so on a long-billed bird the look's ramp (from 0.3 to 0.12 of the body back from `still`) and the droop's
+ * fell across the middle of the bill and bent it whenever the rig was not fully in (beyond the rig distance, over the
+ * rig caps, during a rig's fade). A bird's own `still_z` (its model file's, as `motionUniforms` reads it) and its z
+ * extent put the ramps behind the head, so the bill turns and droops whole. Other plans keep the old values.
+ */
+export function fallbackHeadSpan(behaviour: TalkingBehaviour | null | undefined, minY: number, maxY: number): {still: number; rear: number; floor: [number, number, number]} {
+    const still = behaviour?.still_z;
+    if (!behaviour?.motion && !behaviour?.tail && behaviour?.plan === "bird" && typeof still === "number" && Number.isFinite(still)) {
+        const rear = behaviour.extent?.min?.[2];
+        // The neck rises from the body's top: the turn and droop fade in from 50% to 60% of the height (below a downturned bill's tip); the look turns
+        // the neck about its own line (still_z), so its base twists instead of shearing sideways.
+        const floor: [number, number, number] = [minY + (maxY - minY) * 0.5, minY + (maxY - minY) * 0.6, still];
+        return {still, rear: typeof rear === "number" && Number.isFinite(rear) && rear < still ? rear : -0.5, floor};
+    }
+    return {still: maxY, rear: minY, floor: [-1e4, -1e4 + 1, 0]};
+}
+
 export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMaterial {
     const material = new MeshStandardMaterial({map: options.map, roughness: 0.78, metalness: 0, envMapIntensity: 0.9});
+    const span = fallbackHeadSpan(options.behaviour, options.minY, options.maxY);
     const motion = motionUniforms(options.behaviour) ?? {
         motionKind: 0,
         motionAxis: 0,
         motionAmp: 0,
         motionOmega: 1,
         motionWaves: 0,
-        motionStill: options.maxY,
-        motionRear: options.minY,
+        motionStill: span.still,
+        motionRear: span.rear,
         motionSpan: 0.3,
         motionBottom: options.minY,
         motionTop: options.maxY,
@@ -519,6 +559,7 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
         arkRim: ARK_RIM,
         // How far the head goes down asleep: animals with a head and neck to lower.
         arkDroop: {value: droopOf(options.behaviour?.plan)},
+        arkHeadFloor: {value: new Vector3(...span.floor)},
         // 3.3 batch (B): the tail habit and the height of the tail's base (the model's own `tail.base`).
         arkTailHabit: {value: new Vector4(...tailHabitUniform(options.behaviour?.tail ? options.tailHabit : null))},
         arkTailBaseY: {value: options.behaviour?.tail?.base?.[1] ?? 0},
@@ -531,6 +572,7 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
     };
     if (options.rig) {
         uniforms.arkBones = {value: options.rig};
+        uniforms.arkRigRest = {value: options.restRow ?? -1};
         if (options.pose) uniforms.arkPoseBones = {value: options.pose};
         const chain = options.lookChain ?? null;
         uniforms.arkLookBones = {value: new Vector2(chain ? chain.neck : -1, chain ? chain.head : options.lookOff ? -2 : -1)};
