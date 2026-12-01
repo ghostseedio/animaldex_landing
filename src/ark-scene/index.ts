@@ -2723,6 +2723,8 @@ const walkOf = (slug: string): number => {
         const y = onGround ? Math.max(heightAt(at.x, at.z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
         return {...base, x: at.x, z: at.z, y};
     };
+    /** LOCATION M3: a shown dot follows its trip one frame in this many (staggered by its phase). */
+    const DOT_FOLLOW_EVERY = 6;
     /** LOCATION M4: a running trip kept across a re-layout (development A/B: `window.__arkPlanFixOff = true`). */
     const planFixOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkPlanFixOff?: boolean}).__arkPlanFixOff);
     /** LOCATION: a shown dot posed as a model (development A/B: `window.__arkLevelFixOff = true`). */
@@ -2790,7 +2792,9 @@ const walkOf = (slug: string): number => {
             // Close by, walkers lean to the slope; far away nobody can see it. (Grounding leans every level to the drawn
             // slope where it draws it: `groundedStand`.)
             own.pitch = onLand && entry.level !== "far" && groundingRules() === "legacy" ? slopePitch(at.x, at.z, at.yaw, entry.length) : 0;
-        } else if (modelled && own.pose && own.eased && epoch >= own.at) {
+        } else if (modelled && own.pose && own.eased && epoch >= own.at && (!dotShown || (rideFrame + Math.floor(entry.phase * DOT_FOLLOW_EVERY)) % DOT_FOLLOW_EVERY === 0)) {
+            // (LOCATION M3: a shown dot follows its trip every DOT_FOLLOW_EVERY-th frame, staggered: ~10 Hz for a speck far
+            // off, a sixth of the cost of every frame (1.8 ms a frame at the donkey pen), a few centimetres stale at a swap.)
             // (Whether or not it was moving at the last step: one that set off since was held where it stood until the
             // next, and drawn near again it was on its way, 1.3 m on in a frame: the owner's giraffes "jumping" as the
             // camera came in. ARK-CONTACT zoom-run, 2026-11-21.)
