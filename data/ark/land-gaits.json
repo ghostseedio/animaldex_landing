@@ -2,6 +2,7 @@
  "generated_from": "the catalogue's stored taxonomy (class, order, family)",
  "tally": {
   "hop": 26,
+  "bound": 19,
   "crawl": 21,
   "leap": 16,
   "flipper_gallop": 4,
@@ -17,6 +18,10 @@
   "african-clawed-frog": {
    "gait": "hop",
    "why": "Anura/Pipidae: clawed frogs and the Surinam toad: aquatic, lunging hops on land"
+  },
+  "alpine-marmot": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
   },
   "alpine-newt": {
    "gait": "crawl",
@@ -38,9 +43,17 @@
    "gait": "leap",
    "why": "Anura/Hylidae: tree frogs: jumpers"
   },
+  "american-red-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
   "american-toad": {
    "gait": "hop",
    "why": "Anura/Bufonidae: toads: walker-hoppers, short hops"
+  },
+  "arctic-ground-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
   },
   "asian-common-toad": {
    "gait": "hop",
@@ -62,6 +75,14 @@
    "gait": "galumph",
    "why": "Phocidae: true seal: humps along on its belly, hind flippers held up (they cannot turn forward)"
   },
+  "black-giant-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
+  "black-tailed-prairie-dog": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
   "blue-spotted-salamander": {
    "gait": "crawl",
    "why": "Caudata/Ambystomatidae: newts and salamanders walk and run with a bending body, never hop"
@@ -78,9 +99,17 @@
    "gait": "hop",
    "why": "Anura/Bufonidae: toads: walker-hoppers, short hops"
   },
+  "cape-ground-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
   "chinese-giant-salamander": {
    "gait": "crawl",
    "why": "Caudata/Cryptobranchidae: newts and salamanders walk and run with a bending body, never hop"
+  },
+  "cliff-chipmunk": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
   },
   "common-frog": {
    "gait": "leap",
@@ -110,6 +139,14 @@
    "gait": "leap",
    "why": "Anura/Ranidae: true frogs: long jumps"
   },
+  "eastern-chipmunk": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
+  "eastern-gray-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
   "eastern-newt": {
    "gait": "crawl",
    "why": "Caudata/Salamandridae: newts and salamanders walk and run with a bending body, never hop"
@@ -122,6 +159,10 @@
    "gait": "crawl",
    "why": "Caudata/Salamandridae: newts and salamanders walk and run with a bending body, never hop"
   },
+  "finlaysons-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
   "fire-salamander": {
    "gait": "crawl",
    "why": "Caudata/Salamandridae: newts and salamanders walk and run with a bending body, never hop"
@@ -130,9 +171,17 @@
    "gait": "hop",
    "why": "Anura/Bufonidae: toads: walker-hoppers, short hops"
   },
+  "fox-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
   "galapagos-sea-lion": {
    "gait": "flipper_gallop",
    "why": "Otariidae: eared seal: walks on four flippers, hind flippers turned forward; gallops when fast"
+  },
+  "giant-malabar-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
   },
   "giant-waxy-monkey-frog": {
    "gait": "walk",
@@ -162,6 +211,10 @@
    "gait": "galumph",
    "why": "Phocidae: true seal: humps along on its belly, hind flippers held up (they cannot turn forward)"
   },
+  "groundhog": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
   "hamiltons-frog": {
    "gait": "hop",
    "why": "Anura/Leiopelmatidae: New Zealand frogs: walker-hoppers, poor jumpers"
@@ -173,6 +226,10 @@
   "hellbender": {
    "gait": "crawl",
    "why": "Caudata/Cryptobranchidae: newts and salamanders walk and run with a bending body, never hop"
+  },
+  "hoary-marmot": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
   },
   "hooded-seal": {
    "gait": "galumph",
@@ -242,9 +299,17 @@
    "gait": "leap",
    "why": "Anura/Hylidae: tree frogs: jumpers"
   },
+  "plantain-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
   "pool-frog": {
    "gait": "leap",
    "why": "Anura/Ranidae: true frogs: long jumps"
+  },
+  "prevosts-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
   },
   "purple-frog": {
    "gait": "walk",
@@ -262,6 +327,10 @@
    "gait": "crawl",
    "why": "Caudata/Plethodontidae: newts and salamanders walk and run with a bending body, never hop"
   },
+  "red-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
+  },
   "ringed-seal": {
    "gait": "galumph",
    "why": "Phocidae: true seal: humps along on its belly, hind flippers held up (they cannot turn forward)"
@@ -277,6 +346,10 @@
   "southern-elephant-seal": {
    "gait": "galumph",
    "why": "Phocidae: true seal: humps along on its belly, hind flippers held up (they cannot turn forward)"
+  },
+  "southern-flying-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
   },
   "southern-toad": {
    "gait": "hop",
@@ -321,6 +394,10 @@
   "turtle-frog": {
    "gait": "walk",
    "why": "Anura/Myobatrachidae: the turtle frog: walks and burrows head first"
+  },
+  "uinta-ground-squirrel": {
+   "gait": "bound",
+   "why": "Sciuridae: squirrels: walk when slow, half-bound and gallop faster, the hind feet landing beside or ahead of the fore feet"
   },
   "wallaces-flying-frog": {
    "gait": "leap",

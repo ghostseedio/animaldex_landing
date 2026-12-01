@@ -485,42 +485,8 @@ function fields(out: SceneryOut, plan: TownPlan) {
     }
 }
 
-/** An allotment bed: its box (the area's frame), what grows in it. */
-export type AllotmentBed = {box: Box; crop: "cabbage" | "beans" | "potatoes" | "salad" | "onions" | "dug"; base: number; top: number};
-
-const BED_CROPS: AllotmentBed["crop"][] = ["cabbage", "beans", "potatoes", "salad", "onions", "dug", "potatoes", "cabbage"];
-
-/**
- * The allotments' beds (p2, town2): columns of raised beds 1.2 m wide on 0.7 m grass paths, each column cut into beds
- * of 2.5-3.5 m, clear of the sheds' strip at the back. Each bed is a box from 10 cm under the drawn ground's lowest point
- * under it to 18 cm over its highest (`townTileHeight`), so the ground can never show through its soil.
- */
-export function allotmentBedsOf(area: Box, seed: number): AllotmentBed[] {
-    const r = rng(seed ^ 0x51ed);
-    const out: AllotmentBed[] = [];
-    const pitch = 1.9;
-    const columns = Math.floor((area.w - 1.2) / pitch);
-    const x0 = -((columns - 1) * pitch) / 2;
-    const z0 = -area.d / 2 + 3.0;
-    const z1 = area.d / 2 - 0.9;
-    for (let i = 0; i < columns; i++) {
-        let lz = z0;
-        while (z1 - lz > 1.6) {
-            const len = Math.min(2.5 + r() * 1.0, z1 - lz);
-            const b = sub(area, x0 + i * pitch, lz + len / 2, 1.2, len);
-            let lo = Infinity;
-            let hi = -Infinity;
-            for (const q of [...corners(b), {x: b.x, z: b.z}, local(b, 0, -len / 4), local(b, 0, len / 4)]) {
-                const t = townTileHeight(q.x, q.z);
-                lo = Math.min(lo, t, H(q.x, q.z));
-                hi = Math.max(hi, t, H(q.x, q.z));
-            }
-            out.push({box: b, crop: BED_CROPS[Math.floor(r() * BED_CROPS.length)], base: lo - 0.1, top: hi + 0.18});
-            lz += len + 0.6;
-        }
-    }
-    return out;
-}
+export {allotmentBedsOf, type AllotmentBed} from "@/ark-scene/islands/town/allotments";
+import {allotmentBedsOf} from "@/ark-scene/islands/town/allotments";
 
 const BED_TIMBER = tone("#6e5236");
 const BED_SOIL = tone("#4e3a28");

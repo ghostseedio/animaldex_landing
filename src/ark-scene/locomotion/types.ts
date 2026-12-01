@@ -47,6 +47,7 @@ export type BodyPlan =
  */
 export type GaitName =
     | "stand"
+    | "sciurid_bound"
     | "walk"
     | "ds_walk"
     | "amble"
