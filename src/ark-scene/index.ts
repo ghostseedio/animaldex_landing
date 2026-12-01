@@ -77,7 +77,7 @@ import {
 } from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import {DEATH_SECONDS, ARRIVAL_SECONDS, BIRTH_SECONDS, EXTINCTION_SECONDS, REVIVE_SECONDS, chaseKind, clearBearing, deathPose, emergePose, encounterBodies, mealEncounter, mealStage, preyFleeStyle, setChasePaces, type ActBody, type ActPose, type MealStage} from "@/ark-scene/acts";
-import {animalMaterial, ARK_CLOCK, droopOf} from "@/ark-scene/animal-material";
+import {animalMaterial, ARK_CLOCK, castPosedShadow, droopOf} from "@/ark-scene/animal-material";
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
 import {headLimits} from "@/ark-scene/head-look";
 import {BURIED_SINK, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
@@ -97,7 +97,7 @@ import {IconTokens, type TokenInstance} from "@/ark-scene/icons";
 import {buildMotes} from "@/ark-scene/life";
 import {ArkLighting} from "@/ark-scene/lighting";
 import {SnakeTongues, tongueAt, tongueReach, TONGUE_DRAW_M, type TongueDraw} from "@/ark-scene/snake-tongue";
-import {ContactShadows, FindDots, GroundRings, type FindDot, type Ring, type Shadow} from "@/ark-scene/marks";
+import {ContactShadows, FindDots, footContacts, GroundRings, type FindDot, type Ring, type Shadow} from "@/ark-scene/marks";
 import {ModelLibrary, type SpeciesModel} from "@/ark-scene/models";
 import {skipEmptyDraws} from "@/ark-scene/runtime/empty-draws";
 import {microSpecies, nightLight, surfacePoint, viewFrom, type MicroSpecies, type SurfacePoint} from "@/ark-scene/micro";
@@ -315,6 +315,7 @@ import {easeToward, framePair} from "@/ark-scene/pair-frame"; // 3.3 fix (mating
 import {CLUTCH_FRAME_POLAR, CLUTCH_SHOWN_SECONDS, clutchFrame, clutchSize, kinFrameApart, seenAt} from "@/ark-scene/live/breed-focus"; // 3.3 fix (breeding taps)
 import {LiveBirths, newbornScale} from "@/ark-scene/live-births";
 import {LiveSeeking, seekLive, seekNear} from "@/ark-scene/live-seeking";
+import {pushPace, pushToward} from "@/ark-scene/push-pace";
 import {LiveJourneys} from "@/ark-scene/live-journeys"; // MATE-FINDING (decision 432)
 import {LiveClutches} from "@/ark-scene/live-clutches";
 import type {LiveBroods} from "@/ark-scene/live-broods"; // BROODS (types only: loaded for a read that says `on`)
@@ -494,6 +495,8 @@ const TIER_SETTINGS: Record<QualityTier, {shadows: number; grass: number; pixelR
     low: {shadows: 0, grass: 0, pixelRatio: 1, fill: 0.3}
 };
 const MAX_GRASS = TIER_SETTINGS.high.grass;
+/** SHADOWS lane: an animal this long or more (m, its footprint) is grounded by its own shadow in the sun's map, no oval (`marks.ts` keepUnder). */
+const SUN_SHADOW_FROM = 0.12;
 /** The low tier's pixel ratio at most, on a touch device whose frames have room for it (`runtime/pace.ts` rule 4). */
 const LOW_SHARP_RATIO = 1.5;
 /** Runtime (live budget): behaviour's resting-at-home test, looked up by name until it is in the release. */
@@ -1568,6 +1571,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         island?.setShadows(settings.shadows > 0);
         island?.setTier(tier);
         shadows.setStrength(look.contactStrength(settings.shadows > 0));
+        shadows.keepUnder = settings.shadows > 0 ? SUN_SHADOW_FROM : Infinity; // SHADOWS lane: no oval where the sun casts the body
         look.setTier(tier, liteOn());
         vegetation?.setGrassCount(settings.grass);
         vegetation?.setFill(settings.fill);
@@ -2684,6 +2688,8 @@ const fastestOf = (slug: string): number => {
         const y = onGround ? Math.max(heightAt(at.x, at.z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
         return {...base, x: at.x, z: at.z, y};
     };
+    /** CROWD: the near push's walk pace off (development A/B: `window.__arkPushFixOff = true`). */
+    const pushPaceOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkPushFixOff?: boolean}).__arkPushFixOff);
     /** GLITCH-FIX E: a drawn push offset eased toward the collisions' latest (a third of a second to settle). */
     const easeOffset = (shown: {dx: number; dz: number}, toward: {dx: number; dz: number}, dt: number) => {
         const k = 1 - Math.exp(-Math.max(dt, 0) / 0.3);
@@ -2717,6 +2723,8 @@ const fastestOf = (slug: string): number => {
             // still ease off its own pose, worked out exactly: `collide/layer.ts`.)
             const base = sharedBase(entry, epoch, pin);
             const collideAt = perf.on ? performance.now() : 0;
+            // (CROWD: where its own path had it at the last step, for its pace below.)
+            const lastBase = own.pose && own.shown ? {x: own.pose.x - own.shown.dx, z: own.pose.z - own.shown.dz} : null;
             const at = (own.pose = modelled ? withCollisions(entry, base, epoch) : base);
             const wasCollided = own.collided;
             own.collided = modelled;
@@ -2725,6 +2733,11 @@ const fastestOf = (slug: string): number => {
             if (every > 0 && modelled && wasCollided && own.shown && !reducedMotion) {
                 own.shown = easeOffset(own.shown, own.eased, dt);
                 own.pose = offsetPose(base, own.shown);
+            } else if (modelled && wasCollided && own.shown && lastBase && dt > 0 && !reducedMotion && !pushPaceOff()) {
+                // CROWD: close by, a neighbour's push moves it at most at a walk, or at its own path's pace (`push-pace.ts`);
+                // it was the cluster's answer as it came, a standing donkey shoved 1.9 m at 2.2 m/s on still legs.
+                own.shown = pushToward(own.shown, own.eased, dt, pushPace(entry.length), Math.hypot(base.x - lastBase.x, base.z - lastBase.z) / dt);
+                if (own.shown.dx !== own.eased.dx || own.shown.dz !== own.eased.dz) own.pose = offsetPose(base, own.shown);
             } else own.shown = {...own.eased};
             if (perf.on) collideCallMs += performance.now() - collideAt;
             own.at = epoch;
@@ -3962,6 +3975,7 @@ const fastestOf = (slug: string): number => {
         attachVary(source.geometry, capacity);
         mesh.frustumCulled = false;
         mesh.castShadow = TIER_SETTINGS[tier].shadows > 0;
+        castPosedShadow(mesh); // SHADOWS lane: its shadow from its body as posed
         mesh.receiveShadow = true;
         mesh.count = 0;
         scene.add(mesh);
@@ -4845,6 +4859,8 @@ const fastestOf = (slug: string): number => {
             p.base = Math.max(heightAt(out.x, out.z), 0) + lift;
         }
     };
+    /** CROWD: a roaming act given an act's room as before (development A/B: `window.__arkRoamFixOff = true`). */
+    const apartRoamOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkRoamFixOff?: boolean}).__arkRoamFixOff);
     const keepApart = (list: Array<{entry: Entry; distance: number; visible: boolean; pose: Pose}>, dt: number) => {
         // ARK-CONTACT (decision 447, "the giraffes in their enclosure glitch positions as I zoom in and out"): who is eased
         // apart is chosen by the distance from the point the view looks at, not from the camera: zooming moves the camera
@@ -4856,7 +4872,9 @@ const fastestOf = (slug: string): number => {
         // (In view or not: one just off the screen's edge still holds its neighbour where it was pushed.)
         const near = list.filter((c) => c.entry.sched && scheduled(c.entry) && focus(c) < 45 && !c.entry.sched.pose?.aloft && !c.entry.riding).sort((a, b) => focus(a) - focus(b)).slice(0, 80);
         // Animals in an act (a birth, a mating, a contest, a meal) stand where the act has them: the others give them room.
-        const acting = list.filter((c) => focus(c) < 45 && c.entry.act && !c.entry.act.hidden && !c.entry.act.role);
+        // (CROWD: not a roaming one, a mate seeker on its loop: a neighbour like any other, below; its act's room pushed a bow
+        // wave through its pen, the goat, the duck and the peafowl shoved a metre aside at a walk as it went by.)
+        const acting = list.filter((c) => focus(c) < 45 && c.entry.act && !c.entry.act.hidden && !c.entry.act.role && !(c.entry.act.roam && !apartRoamOff()));
         // ARK-CONTACT round 4 (the owner's giraffes "jumping", most under load): the push apart was put on in full each
         // frame. One giraffe running past another standing slid the standing one sideways at the runner's 5 m/s, its
         // schedule still, and a long frame made that slide one step of half a metre. Now each frame's push is what it
@@ -6975,6 +6993,7 @@ const fastestOf = (slug: string): number => {
         attachVary(rig.geometry, capacity);
         mesh.frustumCulled = false;
         mesh.castShadow = TIER_SETTINGS[tier].shadows > 0;
+        castPosedShadow(mesh); // SHADOWS lane: its shadow from its body as posed
         mesh.receiveShadow = true;
         mesh.count = 0;
         scene.add(mesh);
@@ -7601,6 +7620,20 @@ const fastestOf = (slug: string): number => {
         const used = new Set<InstancedMesh>();
         const tokenList: TokenInstance[] = [];
         const shadowList: Shadow[] = [];
+        // SHADOWS lane (far stand-ins, the owner: "silhouette-shaped, not a disc"): past the sun's map's box (a wide view's
+        // far ground) an animal casts no shadow in the map, so it gets one from its own size the way the sun throws it: its
+        // body across and along the sun's way, and its height laid out away from the sun; faded in where the map fades out.
+        const fall = shadows.keepUnder !== Infinity ? lighting.shadowFall() : null;
+        const standIn = (x: number, y: number, z: number, yaw: number, width: number, length: number, height: number, strength: number) => {
+            if (!fall || shadowList.length >= 900) return;
+            const cover = lighting.shadowCover(x, y, z);
+            if (cover >= 1) return;
+            const along = fall.perHeight * height;
+            const dot = Math.abs(Math.sin(yaw) * fall.x + Math.cos(yaw) * fall.z);
+            const reach = length * dot + width * (1 - dot) + along;
+            const across = length * (1 - dot) + width * dot;
+            shadowList.push({x: x + (fall.x * along) / 2, y, z: z + (fall.z * along) / 2, width: across * 0.8, length: reach * 0.9, yaw: Math.atan2(fall.x, fall.z), strength: strength * (1 - cover), contact: true});
+        };
         const tongueList: TongueDraw[] = [];
         const ringList: Ring[] = [];
         const dotList: FindDot[] = [];
@@ -7843,7 +7876,7 @@ const fastestOf = (slug: string): number => {
             if (entry.seat && !seat.off) entry.middle.set(entry.middle.x + entry.seat.x, entry.middle.y + entry.seat.y, entry.middle.z + entry.seat.z);
             if (teleports) {
                 const m = entry.middle;
-                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId});
+                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId, glitch: {yaw: where.yaw, distance: candidate.distance, clip: level === "near" && candidate.rig ? entry.rig?.now.name ?? null : null, rigWeight: level === "near" && candidate.rig ? entry.rig?.weight ?? 0 : 0, rigHeld: entry.rig?.weight ?? 0, reverse: Boolean(entry.rig?.reverse), gait: gaitMoving(entry.gait, entry.length), path: entry.posePath ?? null, pushX: entry.sched?.shown?.dx ?? 0, pushZ: entry.sched?.shown?.dz ?? 0, apartX: entry.apart?.x ?? 0, apartZ: entry.apart?.z ?? 0, moving: Boolean(entry.sched?.pose?.moving), rigOn: Boolean(entry.rigOn), react: entry.reactive?.action ?? null, reactX: entry.reactive?.dx ?? 0, reactZ: entry.reactive?.dz ?? 0, wanderX: entry.wander?.x ?? 0, wanderZ: entry.wander?.z ?? 0, wandering: Boolean(entry.wander?.walking), actState: entry.act ? `${entry.act.state ?? "-"}${entry.act.role ? ":" + entry.act.role : ""}${entry.act.with ? ":with" : ""}` : null, actYaw: entry.act?.yaw ?? null, actSpeed: entry.act?.speed ?? null, water: Boolean(where.water || where.afloat)}});
             }
             // What it leaves behind, and (sound on) its calls (`liveliness-scene.ts`); the reactive layer's alarm when it has one.
             if (!candidate.skip && level !== "token") {
@@ -8527,6 +8560,17 @@ const fastestOf = (slug: string): number => {
                         strength: grow * contact.strength * unburied,
                         ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})
                     });
+                    // SHADOWS lane: where the sun's map draws its body's shadow (no oval then, `marks.ts` keepUnder), a
+                    // close one's contact darkening is where it touches: under each foot standing, under its belly lying.
+                    if (level === "near" && shadows.keepUnder !== Infinity && shadowList.length < 890) {
+                        const c = Math.cos(where.yaw), s = Math.sin(where.yaw);
+                        const y = seatOn !== null ? Math.max(seatOn, contact.y) : contact.y;
+                        const strength = grow * contact.strength * unburied;
+                        const at = (x: number, z: number, width: number, length: number) => shadowList.push({x: where.x + seatX + x * c + z * s, y, z: where.z + seatZ - x * s + z * c, width, length, yaw: where.yaw, strength, contact: true, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
+                        if (lyingOn !== null) at(midX, midZ, width * 0.7, length * 0.8);
+                        else if (!entry.sched?.pose?.moving) for (const f of footContacts(modelBase(animal.model_slug), candidate.modelScale * sizeUp)) at(f.x, f.z, f.size, f.size * 1.15);
+                    }
+                    if (lyingOn === null) standIn(where.x + seatX, seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, where.z + seatZ, where.yaw, width, length, modelHeight, grow * contact.strength * unburied);
                     }
                 }
             }
@@ -8578,7 +8622,10 @@ const fastestOf = (slug: string): number => {
                     index++;
                     if ("resting" in herd.herd) counts.restingFigures++;
                     else counts.herdFigures++;
-                    if (!member.water && shadowList.length < 900) shadowList.push({x: member.x, y: Math.max(member.ground, 0), z: member.z, width: herd.width, length: herd.depth, yaw: member.yaw, strength: 1});
+                    if (!member.water && shadowList.length < 900) {
+                        shadowList.push({x: member.x, y: Math.max(member.ground, 0), z: member.z, width: herd.width, length: herd.depth, yaw: member.yaw, strength: 1});
+                        standIn(member.x, Math.max(member.ground, 0), member.z, member.yaw, herd.width, herd.depth, herd.depth * 0.7, 1);
+                    }
                 } else if (colour) {
                     specks.push(herd.shape, herd.speckMatrices, i * 16, dim ? DIM_SPECK : colour);
                     if ("resting" in herd.herd) counts.restingSpecks++;
@@ -11835,7 +11882,9 @@ const fastestOf = (slug: string): number => {
         // schedule's pose gets (`poseCore`), and the loop reaches three lengths out (a giraffe's 12 m in a 28 m paddock).
         bound: (entry, pose) => {
             if (island && townIds.has(entry.animal.id)) island.bound(entry.animal.id, pose, collisions.body(entry));
-        }
+        },
+        // CROWD: drawn by its walker (development: `window.__arkSeekFixOff = true` draws the loop's pose as it is, to compare).
+        walker: () => !(process.env.NODE_ENV !== "production" && (globalThis as {__arkSeekFixOff?: boolean}).__arkSeekFixOff)
     });
     /**
      * MATE-FINDING (decision 432): the record's trips to a far mate (`live-journeys.ts`): from its old home to its new one,
@@ -13017,7 +13066,7 @@ const fastestOf = (slug: string): number => {
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), glitchLog: (on: boolean) => teleports?.glitchLog(on), glitchRows: () => teleports?.glitchRows() ?? [], watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
         // (A test of the director's camera rules on a real animal where it stands, e.g. in a rainforest's undergrowth:
         // the shot is pointed at it as if it were the best on. Nothing happens to the animal; the camera moves only.)
         watchShot: (id: string) => {
@@ -13612,6 +13661,7 @@ const fastestOf = (slug: string): number => {
             if (pin && "islandMs" in pin) look.pinIsland(pin.islandMs ?? null);
             shadows.setContact(on);
             shadows.setStrength(look.contactStrength(TIER_SETTINGS[tier].shadows > 0));
+            shadows.keepUnder = TIER_SETTINGS[tier].shadows > 0 ? SUN_SHADOW_FROM : Infinity;
         },
         play,
         // V2 replay: every act of the live layers let go (their animals their own again, the stand-ins dropped, whoever a

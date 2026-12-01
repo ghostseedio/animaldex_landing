@@ -45,6 +45,7 @@ import {ARK_BUG_GROUND_GLSL} from "@/ark-scene/bug-ground-glsl";
 import {fieldsGlsl, HEADLAND} from "@/ark-scene/fields";
 import {noHamlet} from "@/ark-scene/no-hamlet";
 import {FRESH_LEVEL, freshFrom} from "@/ark-scene/water-level";
+import {ARK_SUN_SHADOW, SUN_SHADOW_GLSL} from "@/ark-scene/shadow-soft";
 import {GroundTiles} from "@/ark-scene/streaming/ground-tiles";
 import {chunkGridFor, type ChunkGrid} from "@/ark-scene/streaming/chunks";
 
@@ -1002,6 +1003,7 @@ void main() {
 const WATER_FRAGMENT = `
 #include <common>
 #include <fog_pars_fragment>
+${SUN_SHADOW_GLSL}
 uniform sampler2D depthMap;
 uniform float halfSize;
 // Part C, one sea for the one world (decision 143): another island's depth (its sea floor, r = depth / w m) over its
@@ -1112,6 +1114,9 @@ void main() {
     // p5 (crater): fresh water deeper than the lake's and the river's (the crater lake's middle, 9 m): a deep blue-green.
     body = mix(body, vec3(0.012, 0.085, 0.13), 0.82 * smoothstep(4.0, 8.5, depth) * fresh);
     body *= arkCloudShade(vWorld) * mix(0.1, 1.0, daylight * daylight);
+    // SHADOWS lane: out of the sun the water's own light is the sky's alone (a swimmer's shadow, a tree's shade on a pond).
+    float sunLit = arkSunLitAt(vWorld);
+    body *= 1.0 - arkSunShadowStrength * (1.0 - sunLit);
 
     // The sky in it (Fresnel), and the low sun's glint.
     float facing = max(dot(n, view), 0.0);
@@ -1128,7 +1133,7 @@ void main() {
     float sunOnWater = glint * 2.6 + sheen;
     float sunCeiling = mix(0.4, 30.0, 1.0 - smoothstep(60.0, 260.0, distanceToEye));
     sunOnWater = sunCeiling * (1.0 - exp(-sunOnWater / sunCeiling));
-    colour += sunColor * sunOnWater * arkCloudShade(vWorld);
+    colour += sunColor * sunOnWater * arkCloudShade(vWorld) * sunLit;
 
     // Foam: lines that run up the shore and fade, broken by noise; a lacy edge where water meets land.
     float shore = 1.0 - smoothstep(0.0, 1.5, depth);
@@ -1229,6 +1234,7 @@ function waterMesh(depth: DataTexture, fresh = false): {mesh: Mesh; material: Sh
     material.uniforms.daylight = ARK_DAYLIGHT;
     material.uniforms.seaLevel = fresh ? {value: FRESH_LEVEL} : ARK_ENV.seaLevel;
     material.uniforms.windStrength = WATER_WIND;
+    Object.assign(material.uniforms, ARK_SUN_SHADOW); // SHADOWS lane: the sun's shadow on the water (shared, live)
     // (The v2 world's whole views stand ~220 m up, so the frame's top meets the sea ~2.5 km out: its sea reaches 6 km.)
     const seaSize = arkWorld() === "v2" ? 12000 : 4000;
     const geometry = fresh ? new PlaneGeometry(FRESH_AREA.maxX - FRESH_AREA.minX, FRESH_AREA.maxZ - FRESH_AREA.minZ, 1, 1) : new PlaneGeometry(seaSize, seaSize, 1, 1);
