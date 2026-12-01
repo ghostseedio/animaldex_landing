@@ -249,6 +249,7 @@ import {drawnGround, drawnGroundHeight, setDrawnGroundStride} from "@/ark-scene/
 import {lowestPoints, restDrop, seatDrop, turnedLowestPoints} from "@/ark-scene/grounding/tips";
 import {feetCarryClip, modelBase, uprightBody} from "@/ark-scene/grounding/base";
 import {brachiates, canopyFrame} from "@/ark-scene/canopy-scene"; // p5 (monkeys)
+import {canopyRangeFrame, canopyRangeOn, canopyRangePlace} from "@/ark-scene/canopy-range-scene"; // lane ARBOREAL
 import {brachiateSync, type LocoCanopy} from "@/ark-scene/locomotion/brachiate"; // ARK-CANOPY, PRIMATES
 import {ledgeFrame} from "@/ark-scene/rock-ledge"; // ARK-JUNGLE
 import {keepCarriedWithMothers} from "@/ark-scene/carry-cull"; // ARK-JUNGLE
@@ -2384,6 +2385,15 @@ const walkOf = (slug: string): number => {
             const hunt = hunting.pose(entry.animal, epoch, entry.length, heightAt, fromSchedule);
             if (hunt) return hunt;
         }
+        // Lane ARBOREAL: with the canopy range on, a tree-dweller is where the shared rule has it for everything that
+        // reads its pose (its dot, picking, the camera, the draw budget), not only where it is drawn.
+        const ranged = !own.animal.kept && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangePlace(entry.animal, own.animal, epoch, entry.length, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal))) : null;
+        if (ranged) {
+            const base = fromSchedule();
+            const doing: ArkDoing = ranged.phase === "sleep" ? "sleep" : ranged.phase === "forage" ? "forage" : base.doing === "sleep" ? "rest" : base.doing;
+            const beat: TripPose["beat"] = ranged.phase === "sleep" ? "sleep" : ranged.phase === "walk" ? "walk" : ranged.phase === "hop" || ranged.phase === "down" || ranged.phase === "up" ? "climb" : "rest";
+            return {...base, x: ranged.x, y: ranged.y, z: ranged.z, yaw: ranged.moving ? ranged.yaw : base.yaw, moving: ranged.moving, aloft: false, nx: 0, ny: 1, nz: 0, beat, doing, act: null, ranged: true} as TripPose & {doing: ArkDoing};
+        }
         return fromSchedule();
     };
     /**
@@ -2630,7 +2640,7 @@ const walkOf = (slug: string): number => {
         partner: (pose.act as (RecipeAct & {with?: string | null}) | null | undefined)?.with ?? (pose as {nurse?: string}).nurse ?? null,
         attached: entry.sched?.trip ? attachedOn(entry.sched.trip, epoch) : null,
         // (Perched up on a surface: held there, never eased off its branch into the air.)
-        fixed: (pose as {onWall?: boolean}).onWall === true /* gfx (fauna): a cat on a wall */ || !pose.aloft && pose.y > Math.max(heightAt(pose.x, pose.z), 0) + 0.3 && Boolean(entry.sched?.trip && (tripPhase(entry.sched.trip, epoch) === "stay" || tripPhase(entry.sched.trip, epoch) === "pause") && attachedOn(entry.sched.trip, epoch))
+        fixed: (pose as {onWall?: boolean}).onWall === true /* gfx (fauna): a cat on a wall */ || (pose as {ranged?: boolean}).ranged === true /* lane ARBOREAL */ || !pose.aloft && pose.y > Math.max(heightAt(pose.x, pose.z), 0) + 0.3 && Boolean(entry.sched?.trip && (tripPhase(entry.sched.trip, epoch) === "stay" || tripPhase(entry.sched.trip, epoch) === "pause") && attachedOn(entry.sched.trip, epoch))
     });
     /** A hamlet resident out of doors (on its spot, or walking its door route), before the collisions; null indoors. */
     const residentBase = (entry: Entry): (ResolvePose & {yaw: number}) | null => {
@@ -5945,6 +5955,10 @@ const walkOf = (slug: string): number => {
         }
         // Grounding: held on a raised point (a branch, a limb, bark, a wall), drawn on it: its back along the surface's
         // normal, up a trunk, swaying with its tree (`scheduledPerch`).
+        // Lane ARBOREAL: with the server's canopy range on (`voyage_config.canopy_range`), a tree-dweller of the wild island
+        // is where the shared rule has it (`positions/canopy-range.ts`, the engine's too): tree to tree through its range.
+        const ranged = !own.animal.kept && !act && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangeFrame(entry.animal, own.animal, own.at, entry.length, entry.state.asleep, heightAt, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal))) : null;
+        if (ranged) return {x: ranged.x, z: ranged.z, base: ranged.y, yaw: Math.atan2(ranged.tx, ranged.tz), pitch: 0, roll: 0, afloat: false, surface: ranged};
         const trip = own.trip;
         const perch = groundingRules() === "grounded" ? scheduledPerch(at, trip?.to, Boolean(trip) && own.at >= trip!.arrive && !at.moving, ARK_TIME.value, ARK_WIND_VECTOR.value, standGround) : null;
         // p5 (monkeys): a primate staying up in its tree goes out through the crowns and back now and then: swinging arm
@@ -12083,7 +12097,8 @@ const walkOf = (slug: string): number => {
         setAct: (entry, pose) => {
             entry.act = pose;
         },
-        busy: (entry) => Boolean(entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveMatings.pins().includes(entry.animal.id) || liveBirths.pins().includes(entry.animal.id) || liveJourneys.pins().includes(entry.animal.id)),
+        // (Lane ARBOREAL: one on its canopy range is travelling its trees, the shared rule's; no scene-side seeking walk on the ground.)
+        busy: (entry) => Boolean((entry.sched?.pose as {ranged?: boolean} | null | undefined)?.ranged) || Boolean(entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveMatings.pins().includes(entry.animal.id) || liveBirths.pins().includes(entry.animal.id) || liveJourneys.pins().includes(entry.animal.id)),
         // ZOOGLITCH: a zoo resident's or a penned animal's loop inside its fence: an act's pose skips the bound its
         // schedule's pose gets (`poseCore`), and the loop reaches three lengths out (a giraffe's 12 m in a 28 m paddock).
         bound: (entry, pose) => {

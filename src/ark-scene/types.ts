@@ -261,6 +261,12 @@ export type ArkSnapshot = {
      * (`positions/release-path.ts`): it stays there, then walks back to its life. Absent: none (player control off).
      */
     player_rests?: ArkPlayerRest[];
+    /**
+     * Lane ARBOREAL (PROPOSED, not sent yet): the server's `voyage_config.canopy_range` switch, the canopy range rule's
+     * version (`positions/canopy-range.ts` CANOPY_RANGE_VERSION) while it is on: tree-dwellers travel tree to tree through
+     * their ranges, the engine and every viewer the same. Absent, 0 or false: off (today's look).
+     */
+    canopy_range?: number | boolean | null;
 };
 
 /** One rest (`player_rests`): the kept pose, its facing (null: unknown), its mode ("walk", "fly", "swim"…), when it was let go. */
