@@ -43,6 +43,7 @@ import {motionUniforms, type TalkingBehaviour} from "@/lib/talking-models/behavi
 import {SKY} from "@/ark-scene/palettes";
 import {ARK_RIM, ARK_SUN} from "@/ark-scene/glsl";
 import {lookCacheKey, lookDefines, lookUniforms, registerLookMaterial, type SpeciesLook} from "@/ark-scene/animal-look";
+import {FEATHER_LIGHT, SEX_COAT_FRAGMENT, type SexCoatUniforms} from "@/ark-scene/sex-coat";
 import {LOOK_ALBEDO, LOOK_FINISH, LOOK_FRAGMENT_DECLARATIONS, LOOK_LIGHT, LOOK_NORMAL, LOOK_ROUGHNESS, LOOK_VERTEX, LOOK_VERTEX_DECLARATIONS, SHELL_VERTEX} from "@/ark-scene/animal-look-shader";
 import {coatShader, type PetCoatUniforms} from "@/ark-scene/pet-coat";
 import {varyShader} from "@/ark-scene/ark-variation";
@@ -510,6 +511,10 @@ export type AnimalMaterialOptions = {
     reflect?: ReflectUniforms | null;
     /** Lane COATS: a coat kind's coat uniforms (`pet-coat.ts` petCoatUniforms); absent: no coats (every other kind). */
     petCoat?: PetCoatUniforms | null;
+    /** Lane BAKEOFF: the kind's female map (`sex-coat.ts` sexCoatUniforms); absent: one map for both sexes. */
+    sexCoat?: SexCoatUniforms | null;
+    /** Lane BAKEOFF: the kind's feather strip (`sex-coat.ts` featherUniform: top, sheen, light through, back); absent: none. */
+    feather?: Vector4 | null;
 };
 
 const POWER_LOOKS = new WeakMap<object, {value: Vector4}>();
@@ -601,11 +606,19 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
     material.userData.arkPower = power;
     material.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...lookDefines(material)};
     if (options.petCoat) material.defines.ARK_PET_COAT = "";
+    if (options.sexCoat) {
+        material.defines.ARK_SEX_COAT = "";
+        Object.assign(uniforms, options.sexCoat);
+    }
+    if (options.feather) {
+        material.defines.ARK_FEATHER = "";
+        uniforms.arkFeather = {value: options.feather};
+    }
     if (options.reflect) {
         material.defines.ARK_REFLECT = "";
         Object.assign(uniforms, options.reflect);
     }
-    const key = `${options.animated ? "ark-animal-near" : "ark-animal-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.reflect ? "-reflect" : ""}${options.petCoat ? "-coat" : ""}`;
+    const key = `${options.animated ? "ark-animal-near" : "ark-animal-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.reflect ? "-reflect" : ""}${options.petCoat ? "-coat" : ""}${options.sexCoat ? "-sex" : ""}${options.feather ? "-feather" : ""}`;
     material.customProgramCacheKey = () => key + lookCacheKey(material);
     if (options.look) registerLookMaterial(material);
     material.onBeforeCompile = (shader) => {
@@ -638,8 +651,11 @@ uniform vec3 arkDimTint;
 uniform vec3 arkRim;
 ${DEFENCE_FRAGMENT_DECLARATIONS}
 ${LOOK_FRAGMENT_DECLARATIONS}
+${options.sexCoat ? "uniform sampler2D arkSexMap;\nuniform float arkSexReady;" : ""}
+${options.feather ? "uniform vec4 arkFeather;" : ""}
 ${options.reflect ? REFLECT_FRAGMENT_DECLARATIONS : ""}`)
             .replace("#include <map_fragment>", `#include <map_fragment>
+${options.sexCoat ? SEX_COAT_FRAGMENT : ""}
 ${LOOK_ALBEDO}
 ${DEFENCE_FRAGMENT}`)
             .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
@@ -647,7 +663,8 @@ ${LOOK_ROUGHNESS}`)
             .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 ${LOOK_NORMAL}`)
             .replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
-${LOOK_LIGHT}`)
+${LOOK_LIGHT}
+${options.feather ? FEATHER_LIGHT : ""}`)
             .replace("#include <opaque_fragment>", `${LOOK_FINISH}
 #include <opaque_fragment>
 {
