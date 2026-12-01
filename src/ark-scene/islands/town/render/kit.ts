@@ -196,7 +196,7 @@ export class Geo {
      * A box in a frame: middle (lx, lz) on the frame's floor plus `ly0`, size w × h × d, its own turn `turn`. The
      * sides are shaded a little by facing, so flat colours still read as solid. `bottom`: draw the underside too.
      */
-    box(frame: Frame, lx: number, ly0: number, lz: number, w: number, h: number, d: number, colour: [number, number, number], turn = 0, options: {top?: [number, number, number]; bottom?: boolean} = {}) {
+    box(frame: Frame, lx: number, ly0: number, lz: number, w: number, h: number, d: number, colour: [number, number, number], turn = 0, options: {top?: [number, number, number]; bottom?: boolean; /** The top's own surface kind (a hall's floor). */ topSurface?: number} = {}) {
         const f: Frame = {x: 0, y: 0, z: 0, rot: 0};
         const p = at(frame, lx, ly0, lz);
         f.x = p[0];
@@ -218,7 +218,8 @@ export class Geo {
         this.quad(c[1], c[0], t[0], t[1], side(0.86));
         this.quad(c[2], c[1], t[1], t[2], side(0.93));
         this.quad(c[0], c[3], t[3], t[0], side(0.9));
-        this.quad(t[3], t[2], t[1], t[0], options.top ?? side(1.06));
+        if (options.topSurface !== undefined) this.as(options.topSurface, () => this.quad(t[3], t[2], t[1], t[0], options.top ?? side(1.06)));
+        else this.quad(t[3], t[2], t[1], t[0], options.top ?? side(1.06));
         if (options.bottom) this.quad(c[0], c[1], c[2], c[3], side(0.7));
         if (wood) this.surface = wood;
     }

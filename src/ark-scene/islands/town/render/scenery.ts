@@ -28,7 +28,7 @@ import {cropRows, farmProp, fiveBarGate, flowerBed, hedgeAlong} from "@/ark-scen
 import {surfaceTag} from "@/ark-scene/islands/town/render/surface-tags";
 import {townFarmGates, townFarmProps, type FarmGate} from "@/ark-scene/islands/town/farm";
 import {strut, zooBarrier} from "@/ark-scene/islands/town/render/zoo-barriers";
-import {dressPaddock, zooFloor} from "@/ark-scene/islands/town/render/zoo-habitat";
+import {dressPaddock, FLOOR_LIFT, zooFloor} from "@/ark-scene/islands/town/render/zoo-habitat";
 import {townFlowerBeds, zooScatter} from "@/ark-scene/islands/town/solids";
 import {townTrees} from "@/ark-scene/islands/town/trees";
 import {clearOfDoors, PATH_WIDTH, pathOpenings, townDoorWays} from "@/ark-scene/islands/town/doors";
@@ -651,7 +651,7 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
     // (Lane GA: the 2 m cells' own shades were the "giant pixels"; the earth and sand textures carry the variety now.)
     // p4 (townfix): the floor's surface and colour from `zooFloor` (a waterhole's bank blends into it).
     const floor = zooFloor(e.type);
-    if (floor) tagged(c.decal, floor.surface, alongZ(s.rot), () => c.decal.drape({x: s.x, y: 0, z: s.z, rot: s.rot}, s.w - 0.4, s.d - 0.4, H, 0.06, () => tone(floor.colour), 2));
+    if (floor) tagged(c.decal, floor.surface, alongZ(s.rot), () => c.decal.drape({x: s.x, y: 0, z: s.z, rot: s.rot}, s.w - 0.4, s.d - 0.4, H, FLOOR_LIFT, () => tone(floor.colour), 2));
     // The barrier on the plot's boundary, each type as a real zoo builds it (lane GC, `render/zoo-barriers.ts`): the
     // boundary stays the hard collider; houses are their own bounds (lane TB's).
     if (spec.form !== "house") zooBarrier(c, e);

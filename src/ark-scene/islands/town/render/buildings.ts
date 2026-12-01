@@ -81,7 +81,8 @@ export const SURFACE = {
     steel: DETAIL_SURFACE.steel,
     rockwork: DETAIL_SURFACE.rockwork,
     corrugated: DETAIL_SURFACE.corrugated,
-    straw: DETAIL_SURFACE.straw
+    straw: DETAIL_SURFACE.straw,
+    ground: DETAIL_SURFACE.ground
 } as const;
 
 /** The panes' kinds (the pane shader's frames and bars). */
@@ -1606,8 +1607,15 @@ const BUILDING_MAIN = `
     // (ZOO-GRAPHICS: four families, as the kit encodes them: green 0.5 or 0.25, blue 0.25 or 0.75.)
     bool bldGreenLow = abs(bldF.g - 0.25) < ${COLOUR_TAG_TOLERANCE};
     bool bldBlueHigh = abs(bldF.b - 0.75) < ${COLOUR_TAG_TOLERANCE};
+    // (ZOO-GRAPHICS: a mesh of one kind (BLD_KIND: a hall's ground patches) is that kind throughout, its colours free to
+    // vary corner to corner: an interpolated colour does not keep the tag.)
+#ifdef BLD_KIND
+    if (true) {
+        float bldKind = BLD_KIND;
+#else
     if ((abs(bldF.g - 0.5) < ${COLOUR_TAG_TOLERANCE} || bldGreenLow) && (abs(bldF.b - 0.25) < ${COLOUR_TAG_TOLERANCE} || bldBlueHigh) && abs(bldSlot - floor(bldSlot + 0.5)) / 16.0 < ${COLOUR_TAG_TOLERANCE}) {
         float bldKind = floor(bldSlot + 0.5) + (bldGreenLow ? 32.0 : 0.0) + (bldBlueHigh ? 16.0 : 0.0);
+#endif
         vec3 bldN = normalize(vBldNormal);
         vec3 bldW = vBldWorld;
         vec2 bldT = normalize(vec2(-bldN.z, bldN.x) + vec2(1e-5, 0.0));
@@ -1706,9 +1714,10 @@ const BUILDING_MAIN = `
  * Patches the town's solid material (lane GB) so its building faces draw their surfaces: chained onto the material's
  * own `onBeforeCompile` (lane GA's weather), its program cache key too. Untagged faces are untouched.
  */
-export function patchBuildingSurfaces<T extends MeshStandardMaterial>(material: T): T {
+export function patchBuildingSurfaces<T extends MeshStandardMaterial>(material: T, options: {/** Every face this kind (`SURFACE`), whatever its colour. */ kind?: number} = {}): T {
     const previous = material.onBeforeCompile;
     const previousKey = material.customProgramCacheKey;
+    if (options.kind !== undefined) material.defines = {...material.defines, BLD_KIND: options.kind.toFixed(1)};
     material.onBeforeCompile = (shader, renderer) => {
         previous.call(material, shader, renderer);
         shader.vertexShader = shader.vertexShader
@@ -1737,7 +1746,7 @@ export function patchBuildingSurfaces<T extends MeshStandardMaterial>(material: 
             .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nif (bldMetal >= 0.0) metalnessFactor = bldMetal;")
             .replace("#include <lights_fragment_begin>", `${DETAIL_RELIEF}\n#include <lights_fragment_begin>`);
     };
-    material.customProgramCacheKey = () => `${previousKey.call(material)}|town-buildings:3`;
+    material.customProgramCacheKey = () => `${previousKey.call(material)}|town-buildings:4${options.kind !== undefined ? `:k${options.kind}` : ""}`;
     material.needsUpdate = true;
     return material;
 }

@@ -34,7 +34,9 @@ export const DETAIL_SURFACE = {
     steel: 32,
     rockwork: 33,
     corrugated: 34,
-    straw: 35
+    straw: 35,
+    /** Loose ground on a hall's floor and its patches: grass sward, sand or soil with leaf litter, by its colour. */
+    ground: 36
 } as const;
 
 /** The ground's height map, shared by every material the building surfaces patch (`render/index.ts` sets it). */
@@ -275,6 +277,76 @@ export const DETAIL_MAIN = `
         bldOut = c;
         bldRelief = (stalk * 0.004 - hollow * 0.01) * near;
         bldRough = 0.95;
+    } else if (bldKind > 35.5 && bldKind < 36.5) {
+        // Loose ground (ZOO-GRAPHICS milestone 5: a hall's floor and its patches, which blend into it by colour): what it
+        // is made of follows its colour, so a patch fading into the floor changes material as it goes. Green: a sward,
+        // blades lying every way in clumps, bare soil between. Pale: sand, grains, wind ripples and pebbles. Otherwise
+        // soil under leaf litter, crumbs between the leaves.
+        // (Its own pixel size: level faces have no wall height to measure by.)
+        float gPx = length(fwidth(bldW.xz));
+        float gFine = (1.0 - smoothstep(0.002, 0.008, gPx)) * near;
+        float gMid = 1.0 - smoothstep(0.01, 0.04, gPx);
+        vec2 gp = bldW.xz;
+        float lum = dot(bldBase, vec3(0.3, 0.59, 0.11));
+        float green = smoothstep(0.005, 0.04, bldBase.g - bldBase.r * 1.02);
+        float sand = (1.0 - green) * smoothstep(0.16, 0.28, lum);
+        float soil = (1.0 - green) * (1.0 - sand);
+        float mott = bldFbm(gp * 0.8);
+        vec3 c = bldBase * (0.86 + 0.28 * mott);
+        float relief = (mott - 0.5) * 0.01;
+        // (Each material only where it has a share: a pixel is nearly always one of them.)
+        vec3 grass = vec3(0.0);
+        vec3 sandC = vec3(0.0);
+        vec3 soilC = vec3(0.0);
+        if (green > 0.001) {
+            // A sward: blades lying along a direction that turns slowly over the ground, clumps darker and lighter, bare soil
+            // showing through here and there.
+            float ang = bldNoise(gp * 0.45) * 6.2832;
+            vec2 bd = vec2(cos(ang), sin(ang));
+            float blade = bldNoise(vec2(dot(gp, bd) * 9.0, dot(gp, vec2(-bd.y, bd.x)) * 120.0));
+            float clump = bldFbm(gp * 2.3 + 2.0);
+            float bare = smoothstep(0.64, 0.82, bldFbm(gp * 1.7 + 4.0));
+            grass = bldBase * (0.78 + 0.4 * blade * gFine + 0.2 * (1.0 - gFine)) * (0.8 + 0.4 * clump);
+            grass = mix(grass, bldBase * vec3(1.15, 0.82, 0.62), bare * 0.55);
+            relief += green * (blade * 0.004 * gFine + clump * 0.006 - bare * 0.004);
+        }
+        if (sand > 0.001) {
+            // Sand: grains, wind ripples, a few pebbles.
+            float grainS = bldHash(floor(gp * 140.0));
+            float ripple = sin(dot(gp, vec2(0.8, 0.6)) * 11.0 + bldNoise(gp * 0.9) * 5.0);
+            vec3 peb = bldCells(gp * 6.0);
+            float pebble = (1.0 - smoothstep(0.08, 0.13, peb.x)) * step(0.92, peb.z) * gMid;
+            sandC = c * (0.94 + 0.12 * grainS * gFine + 0.04 * ripple * gMid);
+            sandC = mix(sandC, bldBase * mix(0.6, 1.1, bldHash(peb.xy + peb.z)), pebble);
+            relief += sand * (ripple * 0.002 * gMid + pebble * 0.004);
+        }
+        if (soil > 0.001) {
+            // Soil under leaf litter: where the litter lies, leaves scattered in two loose layers (each an oval at its own
+            // turn, the layers turned slowly over the ground), their hues a little off the floor's own (a dark floor has dark
+            // leaves), a thin shadow on the soil beside each.
+            float lang = bldNoise(gp * 0.6 + 2.0) * 6.2832;
+            mat2 lrot = mat2(cos(lang), sin(lang), -sin(lang), cos(lang));
+            vec2 lp = lrot * gp * 10.0;
+            vec3 l1 = bldCells(lp * vec2(1.0, 1.7));
+            vec3 l2 = bldCells(lp * vec2(1.7, 1.0) * 0.8 + 7.3);
+            float litter = smoothstep(0.4, 0.6, bldFbm(gp * 0.9 + 6.0)) * gMid;
+            float leaf1 = (1.0 - smoothstep(0.24, 0.3, l1.x)) * step(0.45, l1.z);
+            float leaf2 = (1.0 - smoothstep(0.22, 0.28, l2.x)) * step(0.55, l2.z) * (1.0 - leaf1);
+            float shade = (1.0 - smoothstep(0.3, 0.4, l1.x)) * step(0.45, l1.z) * (1.0 - leaf1);
+            float pick = bldHash(vec2(leaf1 > 0.5 ? l1.z : l2.z, 3.0));
+            vec3 hue = pick < 0.45 ? vec3(1.18, 1.0, 0.78) : pick < 0.75 ? vec3(1.05, 1.02, 0.9) : pick < 0.92 ? vec3(0.8, 0.74, 0.68) : vec3(1.3, 1.12, 0.72);
+            vec3 leafC = bldBase * hue * (0.9 + 0.2 * pick);
+            float leaf = (leaf1 + leaf2) * litter;
+            float crumb = bldHash(floor(gp * 90.0));
+            soilC = c * (0.88 + 0.2 * crumb * gFine);
+            soilC *= 1.0 - 0.25 * shade * litter;
+            soilC = mix(soilC, leafC, leaf);
+            relief += soil * leaf * 0.002;
+            bldRough = mix(0.95, 0.88, leaf * soil);
+        }
+        bldOut = grass * green + sandC * sand + soilC * soil;
+        bldRelief = relief * near;
+        if (bldRough < 0.0) bldRough = 0.95;
     }
 }
 `;

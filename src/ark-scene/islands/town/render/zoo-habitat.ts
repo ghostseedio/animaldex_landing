@@ -22,7 +22,7 @@ import type {SafariHabitat} from "@/ark-scene/islands/town/safari";
 import type {ZooAnnexTheme} from "@/ark-scene/islands/town/zoo-homes";
 import {wetlandLagoon} from "@/ark-scene/islands/town/areas";
 import {DOME, DOME_CLIFF, DOME_FEEDERS, DOME_LAGOON, DOME_SNAGS, DOME_TREES, domePerches, lagoonNorm, onCliff, onDomeWay} from "@/ark-scene/islands/town/dome";
-import {SURF, surfaceTag, type SurfaceId} from "@/ark-scene/islands/town/render/surface-tags";
+import {alongZ, SURF, surfaceTag, type SurfaceId} from "@/ark-scene/islands/town/render/surface-tags";
 
 /**
  * An outdoor enclosure's floor (the textured ground under its dressing: `render/scenery.ts` draws it; a waterhole's bank
@@ -33,6 +33,9 @@ export function zooFloor(type: string): {surface: SurfaceId; colour: string} | n
     if (!colour) return null;
     return {surface: type === "savanna_paddocks" || type === "big_cats" ? SURF.sand : SURF.earth, colour};
 }
+
+/** An outdoor enclosure's floor's height over the ground (m: `render/scenery.ts` drapes it there). */
+export const FLOOR_LIFT = 0.06;
 
 /** Where a pool's bank is drawn in the textured ground (the zoo chunk's decal), and the floor it blends into. */
 export type PoolGround = {decal: Geo; surface: SurfaceId; floor: RGB};
@@ -179,7 +182,31 @@ export function ledge(geo: Geo, plot: Plot, lx: number, lz: number, size: number
  * specks of the same earth lie just outside it, so the edge is ragged, not a polygon. Single-sided (it is seen from above:
  * the winding faces up), about 50 triangles a patch where the old was 28 drawn both ways (the town's scenery is 635k triangles).
  */
-export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: number, colour: RGB, seed: number, lift = 0.012, walk = false) {
+/**
+ * ZOO-GRAPHICS (milestone 5; the owner, "patches in the ground in enclosures"): a patch that blends into its floor instead
+ * of standing on it as a cut-out: shaded smooth (each corner its own tone, the normals up, so no facet shows), and round
+ * its rim a ragged skirt that runs down from the rim to just under the floor, its colour fading into the floor's, so the
+ * floor itself draws the patch's last edge where the two meet. On a decal (the town's textured ground) the patch takes
+ * its own surface's texture and the skirt's outer half the floor's (`tag`, `floorTag`).
+ */
+export type PatchBlend = {
+    /** The floor's colour, and its height over the plot's ground (m). */
+    floor: RGB;
+    floorLift: number;
+    /** On a decal: the patch's tag and the floor's own (`surface-tags.ts`). */
+    tag?: number;
+    floorTag?: number;
+};
+
+const UP: V3 = [0, 1, 0];
+
+/** The decal surface a patch's colour reads as: green a sward, pale sand, otherwise earth. */
+export function patchSurface(colour: RGB): SurfaceId {
+    if (colour[1] - colour[0] > 0.015) return SURF.grass;
+    return colour[0] * 0.3 + colour[1] * 0.59 + colour[2] * 0.11 > 0.27 ? SURF.sand : SURF.earth;
+}
+
+export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: number, colour: RGB, seed: number, lift = 0.012, walk = false, blend: PatchBlend | null = null) {
     const r = rng(seed);
     // (SIG4: a patch drawn in a solid is ground, `Geo.sheets`: its triangles from here to the end.)
     const from = geo.triangles;
@@ -219,6 +246,11 @@ export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: numb
         return [q[0], middle + (rimFloor[i] - middle) * f + Math.max(lift * rings[ring][1], lift - 0.004), q[2]];
     };
     const centre = plot.p(lx, lz, lift);
+    if (blend) {
+        patchBlended(geo, plot, lx, lz, radius, colour, seed, lift, blend, n, reach, at2, centre);
+        if (geo.sheets && geo.triangles > from) geo.sheets.push(from, geo.triangles);
+        return;
+    }
     const shadeOf = (ring: number, i: number, j: number): RGB => {
         const g = rings[ring][2] * (0.95 + 0.1 * (((i * 7 + j * 13 + ring * 5) % 11) / 11));
         return [colour[0] * g, colour[1] * g, colour[2] * g * (ring === 3 ? 0.96 : 1)];
@@ -252,6 +284,68 @@ export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: numb
         geo.tri(corner(0), corner(2), corner(1), [colour[0] * g, colour[1] * g, colour[2] * g]);
     }
     if (geo.sheets && geo.triangles > from) geo.sheets.push(from, geo.triangles);
+}
+
+/** `patch` with a `PatchBlend`: the smooth patch and its skirt into the floor. */
+function patchBlended(geo: Geo, plot: Plot, lx: number, lz: number, radius: number, colour: RGB, seed: number, lift: number, blend: PatchBlend, n: number, reach: (a: number) => number, at2: (ring: number, i: number) => V3, centre: V3) {
+    const r = rng(seed + 7);
+    const mixed = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const scaled = (c: RGB, g: number): RGB => [c[0] * g, c[1] * g, c[2] * g];
+    // (Faces up whichever way round the corners come.)
+    const tri = (a: V3, b: V3, c: V3, ca: RGB, cb: RGB, cc: RGB) => {
+        const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+        if (ny >= 0) geo.triShaded(a, b, c, UP, UP, UP, ca, cb, cc);
+        else geo.triShaded(a, c, b, UP, UP, UP, ca, cc, cb);
+    };
+    // Each corner's tone: a slow wander round the patch, the middle a touch lighter, the rim already leaning to the floor.
+    const wander = Array.from({length: n}, () => 0.95 + 0.1 * r());
+    const toneAt = (ring: number, i: number): RGB => (ring === 2 ? scaled(mixed(colour, blend.floor, 0.18), 0.97 * wander[i]) : scaled(colour, (ring === 0 ? 1.03 : 1) * wander[i]));
+    const tagBefore = geo.tag;
+    if (blend.tag !== undefined) geo.tag = blend.tag;
+    const middle = scaled(colour, 1.03);
+    for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        tri(centre, at2(1, j), at2(1, i), middle, toneAt(1, j), toneAt(1, i));
+        tri(at2(1, i), at2(1, j), at2(2, j), toneAt(1, i), toneAt(1, j), toneAt(2, j));
+        tri(at2(1, i), at2(2, j), at2(2, i), toneAt(1, i), toneAt(2, j), toneAt(2, i));
+    }
+    // The skirt: a ragged ring out from the rim, its middle 35 % of the way from the floor to the rim, its outer edge
+    // 12 mm under the floor (so the floor cuts it, along a line that wanders with the ground's own unevenness).
+    const width = 0.3 + radius * 0.12;
+    const p0 = r() * 6.28;
+    const p1 = r() * 6.28;
+    const wob = (a: number) => 0.5 + 0.3 * Math.sin(7 * a + p0) + 0.2 * Math.sin(13 * a + p1);
+    const rimLift = Math.max(lift * 0.7, lift - 0.004);
+    const midLift = blend.floorLift + (rimLift - blend.floorLift) * 0.35;
+    const mid: V3[] = [];
+    const outer: V3[] = [];
+    for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const d = reach(a) + width * (0.32 + 0.16 * wob(a));
+        mid.push(plot.p(lx + Math.cos(a) * d, lz + Math.sin(a) * d, midLift));
+    }
+    for (let k = 0; k < n * 2; k++) {
+        const a = (k / (n * 2)) * Math.PI * 2;
+        const d = reach(a) + width * (0.75 + 0.5 * wob(a) + (r() - 0.5) * 0.3);
+        outer.push(plot.p(lx + Math.cos(a) * d, lz + Math.sin(a) * d, blend.floorLift - 0.012));
+    }
+    const midColour = Array.from({length: n}, (_, i) => scaled(mixed(colour, blend.floor, 0.6), 0.98 + 0.04 * (wander[i] - 0.95) * 10));
+    for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        tri(at2(2, i), at2(2, j), mid[j], toneAt(2, i), toneAt(2, j), midColour[j]);
+        tri(at2(2, i), mid[j], mid[i], toneAt(2, i), midColour[j], midColour[i]);
+    }
+    if (blend.floorTag !== undefined) geo.tag = blend.floorTag;
+    for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const o0 = outer[2 * i];
+        const o1 = outer[2 * i + 1];
+        const o2 = outer[(2 * i + 2) % (n * 2)];
+        tri(mid[i], o0, o1, midColour[i], blend.floor, blend.floor);
+        tri(mid[i], o1, mid[j], midColour[i], blend.floor, midColour[j]);
+        tri(mid[j], o1, o2, midColour[j], blend.floor, blend.floor);
+    }
+    geo.tag = tagBefore;
 }
 
 /** A clump of grass: thin blades fanned out from a point. */
@@ -903,7 +997,10 @@ export function dressPaddock(e: {id: string; type: string; slot: {at: Box; seed:
     // into `cover` too, the walk surfaces the residents stand on (`drawn-ground.ts`); the owner, 2026-11-17: "still seeing
     // camel and ostrich sunk into the ground in the zoo": their hooves and toes were 6 cm under the patches.
     const ground = (lx: number, lz: number, radius: number, colour: RGB, seed: number, lift: number) => {
-        patch(solid, plot, lx, lz, radius, colour, seed, lift);
+        // (ZOO-GRAPHICS: where the enclosure has a textured floor the patch is drawn in it, textured as what it is, and blends
+        // into it: `PatchBlend`. Its walk surface below is the same fan as before.)
+        if (decal && floor) patch(decal, plot, lx, lz, radius, colour, seed, lift, false, {floor: tone(floor.colour), floorLift: FLOOR_LIFT, tag: surfaceTag(patchSurface(colour), false, 1), floorTag: surfaceTag(floor.surface, alongZ(s.rot))});
+        else patch(solid, plot, lx, lz, radius, colour, seed, lift);
         if (cover) patch(cover, plot, lx, lz, radius, colour, seed, lift, true);
     };
     const logs = (n: number, colour = "#6f5236") => {
