@@ -45,6 +45,47 @@ export type TeleportSeen = {
     pushed?: number;
     /** The animal selected now (a click), or null. */
     selected?: string | null;
+    /** CROWD (the glitch log, `glitchLog(true)`): what it is drawn doing this frame, for the offline count. */
+    glitch?: GlitchSeen;
+};
+
+/** CROWD: one drawn animal's frame for the glitch log (development only). */
+export type GlitchSeen = {
+    /** Its drawn heading (forward is sin/cos of it). */
+    yaw: number;
+    /** Metres from the camera. */
+    distance: number;
+    /** The rig's clip playing and its weight (none: null / 0). */
+    clip: string | null;
+    rigWeight: number;
+    /** The rig plays its walk backwards (`stepReverses`). */
+    reverse: boolean;
+    /** The cheap no-rig gait is stepping (`gaitMoving`). */
+    gait: boolean;
+    /** The pose path this frame (`posePath`: full, kept, follow, warm-wait, trip-hold). */
+    path: string | null;
+    /** The collisions' drawn push and keepApart's (m). */
+    pushX: number;
+    pushZ: number;
+    apartX: number;
+    apartZ: number;
+    /** Its schedule's pose says it is moving. */
+    moving: boolean;
+    /** Was given a rig slot this frame (`rigOn`), and its rig fading out. */
+    rigOn: boolean;
+    /** The reactive layer's action and its offset (m); the rig wander's offset (m) and whether it is walking. */
+    react: string | null;
+    reactX: number;
+    reactZ: number;
+    wanderX: number;
+    wanderZ: number;
+    wandering: boolean;
+    /** Its act's state (and role, partner), heading and speed. */
+    actState: string | null;
+    actYaw: number | null;
+    actSpeed: number | null;
+    /** In or on the water (a swimmer has no feet to step). */
+    water: boolean;
 };
 
 export type TeleportIncident = {at: number; id: string; slug: string; distance: number; speed: number; limit: number; cause: TeleportCause; dy?: number; level?: string; was?: string; aloft?: boolean; pushed?: number};
@@ -76,6 +117,11 @@ export class TeleportWatch {
     private panelAt = 0;
     private selectedWas: string | null = null;
     private selectChangedAt = -1;
+    /** CROWD: the raw glitch log (one row per drawn animal per frame, `glitchLog(true)`), drained by `glitchRows()`. */
+    private glitchOn = false;
+    private glitchRowsNow: Array<Array<number | string | null>> = [];
+    private readonly glitchIds = new WeakMap<object, number>();
+    private glitchNext = 1;
 
     constructor(showPanel: boolean) {
         this.channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("ark-teleport-watch");
@@ -101,8 +147,33 @@ export class TeleportWatch {
         this.frameMarks.add(cause);
     }
 
+    /** CROWD: an object's number for the log (a trip, an act), so a new one shows as a new number. */
+    private refOf(value: unknown): number {
+        if (!value || typeof value !== "object") return 0;
+        let n = this.glitchIds.get(value);
+        if (!n) this.glitchIds.set(value, (n = this.glitchNext++));
+        return n;
+    }
+
+    glitchLog(on: boolean) {
+        this.glitchOn = on;
+        this.glitchRowsNow = [];
+    }
+
+    /** The rows since the last call: [t, id, slug, x, y, z, onScreen, level, yaw, distance, clip, rigWeight, reverse, gait, path, pushX, pushZ, apartX, apartZ, moving, rigOn, warm, trip, act, aloft, selected, marks, fastest, react, reactX, reactZ, wanderX, wanderZ, wandering, actState, actYaw, actSpeed, water]. */
+    glitchRows() {
+        const rows = this.glitchRowsNow;
+        this.glitchRowsNow = [];
+        return rows;
+    }
+
     observe(s: TeleportSeen) {
         this.observed++;
+        const g = s.glitch;
+        if (this.glitchOn && g && s.onScreen && g.distance < 80 && this.glitchRowsNow.length < 400_000) {
+            const r = (v: number) => Math.round(v * 1000) / 1000;
+            this.glitchRowsNow.push([r(this.nowS), s.id, s.slug, r(s.x), r(s.y), r(s.z), 1, s.level ?? null, r(g.yaw), r(g.distance), g.clip, r(g.rigWeight), g.reverse ? 1 : 0, g.gait ? 1 : 0, g.path, r(g.pushX), r(g.pushZ), r(g.apartX), r(g.apartZ), g.moving ? 1 : 0, g.rigOn ? 1 : 0, s.warm ? 1 : 0, this.refOf(s.trip), this.refOf(s.act), s.aloft ? 1 : 0, s.selected ?? null, Array.from(this.frameMarks).join(",") || null, r(s.fastest), g.react, r(g.reactX), r(g.reactZ), r(g.wanderX), r(g.wanderZ), g.wandering ? 1 : 0, g.actState, g.actYaw === null ? null : r(g.actYaw), g.actSpeed === null ? null : r(g.actSpeed), g.water ? 1 : 0]);
+        }
         let t = this.tracks.get(s.id);
         if (!t) {
             t = {x: s.x, y: s.y, z: s.z, seenAt: this.nowS, onScreen: s.onScreen, act: s.act, recipe: s.recipe, steered: s.steered, visitor: s.visitor, held: s.held, aloft: s.aloft, trip: s.trip, warm: s.warm, history: new Float64Array(HISTORY * 4), head: 0, filled: 0};
