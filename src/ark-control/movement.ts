@@ -13,6 +13,7 @@ import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {capFor, cellAllows, canSwitch, paddleLimit, stepLimits, surfaceY, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
 import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
+import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 
 export type ControlInput = {
     /** The way the player wants to go, in world space (a unit vector, or zero), and how hard (0–1). */
@@ -52,8 +53,11 @@ export type MoverState = WirePose & {
     blocked: "cant_swim" | "cant_climb" | "terrain" | "steep" | "pen" | "paddle" | null;
     /** True when the last step went down a slope too steep to come back up (the HUD warns). */
     oneWayDrop: boolean;
-    /** In a jump's arc (mode "ground", clip "leap", `vy` its climb), and when the next may start (s). */
+    /** In a jump's arc (mode "ground", clip "leap", `vy` its climb), and when the next may start (s). A porpoising
+     * swimmer's leap is the same arc out of the water (mode "swim", clip "leap"). */
     leaping?: boolean;
+    /** A porpoising run: the distance swum fast at the surface since its last leap (m). */
+    porpoiseRun?: number;
     leapReady?: number;
     /** How fast it is turning now (rad/s): a turn builds and eases off rather than snapping (`easedTurn`). */
     yawRate?: number;
@@ -166,7 +170,8 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
     }
     const groundHere = terrain.height(s.x, s.z);
     const switching = t < s.switchUntil;
-    if (s.leaping) return finishLeap(next, s, dt, ctx);
+    // (A porpoising swimmer's leap is its own arc, in `finishSwim`.)
+    if (s.leaping && s.mode !== "swim") return finishLeap(next, s, dt, ctx);
     // A jump: on foot, off the ground, when its kind jumps and the last has had its cooldown (exhausted: none).
     if (input.jump && s.mode === "ground" && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun) {
         const j = jumpOf(a);
@@ -349,6 +354,18 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
             return next;
         }
     }
+    // A porpoiser hurrying at the surface slips just under it to swim fast and leap (`finishSwim`): a penguin is no
+    // paddler on top when it hurries.
+    if (next.mode === "paddle" && a.porpoise && (input.run || input.sprint) && input.amount > 0.05) {
+        const cell = terrain.cell(next.x, next.z);
+        if (cell && cell.depth > Math.max(a.D, 0.6)) {
+            next.mode = "swim";
+            next.clip = "swim";
+            next.y = surfaceY(cell) - 0.3 * a.D;
+            next.vy = 0;
+            return next;
+        }
+    }
     const gait = next.mode === "ground" && clip !== "paddle" && clip !== "burrow" ? gaitAtSpeed(a, next.speed, clip) : clip;
     next.clip = next.speed < 0.05 ? (next.mode === "paddle" ? "paddle" : next.mode === "burrow" ? "burrow" : "idle") : gait;
     void facts;
@@ -518,7 +535,7 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     next.speed = approach(s.speed, target, (Math.max(cap, 0.3) / ACCEL_TIME_S) * dt);
     if (dash && moving) next.sprintTokens = Math.max(0, s.sprintTokens - dt);
     else next.sprintTokens = Math.min(SPRINT_BURST_S, s.sprintTokens + SPRINT_REFILL_PER_S * dt);
-    const vy = input.vertical * a.swim * 0.5;
+    let vy = input.vertical * a.swim * 0.5;
     const step = next.speed * dt;
     const nx = s.x + Math.sin(next.yaw) * step;
     const nz = s.z + Math.cos(next.yaw) * step;
@@ -530,8 +547,51 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     }
     const ground = terrain.height(nx, nz);
     const level = surfaceY(cell);
+    // Porpoising (a penguin's, where its data says so: `locomotion/wing-swim.ts`): hurrying along just under the
+    // surface near its top speed, it leaps clear once every so many metres (the leap 3.8% of a porpoising cycle at the
+    // speed it goes), a ballistic arc at the measured angle, and dives back in.
+    if (a.porpoise && cell.depth > Math.max(a.D, 0.6)) {
+        if (s.leaping) {
+            vy = s.vy - GRAVITY * dt;
+            const y = s.y + vy * dt;
+            next.x = nx;
+            next.z = nz;
+            if (y <= level - 0.25 * a.D && vy < 0) {
+                next.leaping = false;
+                next.porpoiseRun = 0;
+                next.y = y;
+                next.vy = vy;
+                next.clip = "swim";
+            } else {
+                next.leaping = true;
+                next.y = y;
+                next.vy = vy;
+                next.clip = "leap";
+            }
+            next.pitch = Math.atan2(vy, Math.max(next.speed, 0.3)) * 0.8;
+            return next;
+        }
+        const near = s.y >= level - 0.6 * a.D;
+        const fast = (input.run || input.sprint) && moving && next.speed >= 0.9 * cap && input.vertical >= 0;
+        const leap = porpoiseLeap(next.speed);
+        next.porpoiseRun = near && fast ? (s.porpoiseRun ?? 0) + step : 0;
+        if (near && fast && next.porpoiseRun >= leap.every - leap.length) {
+            // Out from the surface at the angle: its upward speed the arc's, its height (v sin a)^2 / 2g above it.
+            next.leaping = true;
+            next.porpoiseRun = 0;
+            next.vy = leap.vy;
+            next.x = nx;
+            next.z = nz;
+            next.y = Math.max(s.y, level) + next.vy * dt;
+            next.clip = "leap";
+            next.pitch = leap.angle * 0.8;
+            return next;
+        }
+    }
+    // (Its deepest dive, where its data has one: a penguin's.)
+    const floor = a.diveDepth !== null ? Math.max(ground + 0.1, level - a.diveDepth) : ground + 0.1;
     const top = a.gills ? level - Math.min(0.3 * a.D, cell.depth * 0.5) : level;
-    let y = Math.min(Math.max(s.y + vy * dt, ground + 0.1), top);
+    let y = Math.min(Math.max(s.y + vy * dt, floor), top);
     if (cell.depth <= 0 || (a.gills && cell.depth < 0.3 * a.D)) {
         // The shore: a fish turns back; an air-breather comes out at the surface.
         if (a.gills || !a.land) {

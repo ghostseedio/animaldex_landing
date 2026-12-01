@@ -11,6 +11,7 @@ import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
 import {chasePace} from "@/ark-scene/acts";
 import behaviours from "@/ark-scene/behaviours.json";
+import {wingSwimOf} from "@/ark-scene/locomotion/wing-swim";
 
 /**
  * Lane PC-LIVE-TERRAIN: the speed caps are the scene's own paces for the same body, from the locomotion data, so a
@@ -32,11 +33,14 @@ function expected(slug: string) {
     const style = locoStyle(slug, plan).swim;
     // (The scene wires L2's burst into its chases only for a body-wave swimmer, `index.ts` setChasePaces.)
     const burst = style && !SWIM[style].body ? swimPaces(D, style).burst : chasePace({x: 0, z: 0, base: 0, yaw: 0, length: D, height: 0, speedStat, slug}, "burst");
-    const swim = Math.max(burst, swimSpeedOf(p, D) * PACE_CAP);
+    // (A penguin's measured cruise and burst, `locomotion/wing-swim.json`.)
+    const wing = wingSwimOf(slug);
+    const cruise = wing ? wing.cruise : swimSpeedOf(p, D) * PACE_CAP;
+    const swim = wing ? Math.max(wing.burst, cruise) : Math.max(burst, cruise);
     const spec = flightSpec(slug, D) ?? flightSpecOf({style: "continuous", kind: "bird", factor: 1, insectHz: null, stoops: false}, D)!;
     const fly = Math.max(spec.burst, spec.cruise);
     const dive = Math.max(flightSpec(slug, D, plan)?.dive ?? chasePace({x: 0, z: 0, base: 0, yaw: 0, length: D, height: 0, slug}, "dive"), fly);
-    return {D, plan, walk, run, sprint, swim, swimCruise: swimSpeedOf(p, D) * PACE_CAP, fly, flyCruise: spec.cruise, dive, accel: accelTime(D)};
+    return {D, plan, walk, run, sprint, swim, swimCruise: cruise, fly, flyCruise: spec.cruise, dive, accel: accelTime(D)};
 }
 
 const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${what}: ${a} vs ${b}`);
