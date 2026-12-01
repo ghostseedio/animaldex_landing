@@ -43,8 +43,8 @@ import {safariArea} from "@/ark-scene/islands/town/safari";
 import {RAISED_POOL_WATER} from "@/ark-scene/islands/town/raised-pool";
 import {isPenguinPool} from "@/ark-scene/islands/town/penguin-pool";
 import {drawPenguinPool} from "@/ark-scene/islands/town/render/penguin-pool";
-import {bridgeAt, bridgeHeight, canalBridges, PARAPET} from "@/ark-scene/islands/town/canal-bridges";
-import {drawCanalBridge} from "@/ark-scene/islands/town/render/canal-bridges";
+import {bridgeAt, bridgeHeight, canalBridges, canalCulverts, overCulvert, PARAPET} from "@/ark-scene/islands/town/canal-bridges";
+import {drawCanalBridge, drawCanalCulvert} from "@/ark-scene/islands/town/render/canal-bridges";
 
 /** A chunk's merged geometry by material; `foliage`: hedges, flower beds and crops (lane GC, `render/nature.ts`). */
 export type SceneryChunk = {decal: Geo; solid: Geo; glass: Geo; net: Geo; foliage: Geo};
@@ -132,11 +132,14 @@ function streets(out: SceneryOut, plan: TownPlan) {
             }
             // (Lane GC: the face 0.15 m inside the channel's edge, the coping 0.55 m wide to the towpath: the bank's ground,
             // sloping down into the bed between the 1.1 m grid's vertices, poked up through the water along the walls.)
-            wallAlong(c.solid, part, side * (CANAL_WIDTH / 2 - 0.15), CANAL_LEVEL - 1.8, TOWN_LEVEL + 0.18, 0.55, STONE, COPING);
+            // (The owner, 2026-12-02, "fix this broken bridge by the dock": a wall stops at a culvert's headwall, never across
+            // the street over it; `canal-bridges.ts` canalCulverts.)
+            for (const wall of canalWallLines(part, side as 1 | -1)) wallAlong(c.solid, wall, side * CANAL_WALL_FACE, CANAL_LEVEL - 1.8, CANAL_COPING_TOP, 0.55, STONE, COPING);
         }
     }
     // The fresh water: the canal, the millpond, the farm pond, the fountain.
-    out.fresh.ribbon(CANAL, CANAL_WIDTH + 0.2, () => CANAL_LEVEL, 0, tone("#000000"), 2);
+    // (Not under a culvert's street: the water ends at its headwall.)
+    for (const water of canalWaterLines()) out.fresh.ribbon(water, CANAL_WIDTH + 0.2, () => CANAL_LEVEL, 0, tone("#000000"), 2);
     for (const w of plan.waters) {
         if (w.kind === "harbour") continue;
         const centre = centroid(w.poly);
@@ -144,6 +147,20 @@ function streets(out: SceneryOut, plan: TownPlan) {
         const level = w.id === "rural_pond" ? H(centre.x, centre.z) + w.depth : w.kind === "farm_pond" ? Math.min(...w.poly.map((p) => H(p.x, p.z))) - 0.25 : w.level;
         fan(out.fresh, w.poly, centre, level);
     }
+}
+
+/** The canal walls' water face from the canal's line (m), and their coping's top. */
+export const CANAL_WALL_FACE = CANAL_WIDTH / 2 - 0.15;
+export const CANAL_COPING_TOP = TOWN_LEVEL + 0.18;
+
+/** The stretches of a piece of the canal's line along which its wall on `side` is drawn: not on a culvert's street. */
+export function canalWallLines(part: Poly = CANAL, side: 1 | -1 = 1): Poly[] {
+    return keptPieces(part, [side * CANAL_WALL_FACE, side * (CANAL_WIDTH / 2 + 0.4)], overCulvert);
+}
+
+/** The stretches of the canal's line its water is drawn along: it ends at a culvert's headwall. */
+export function canalWaterLines(): Poly[] {
+    return keptPieces(CANAL, [-(CANAL_WIDTH / 2 + 0.1), 0, CANAL_WIDTH / 2 + 0.1], overCulvert);
 }
 
 /** A vertical wall along a polyline at `offset` from it, from y0 to y1, with coping. */
@@ -196,23 +213,38 @@ function bridges(out: SceneryOut, plan: TownPlan) {
         drawCanalBridge(chunkFor(out, b.x, b.z).solid, b, H);
         out.bridges.push({street: b.street, at: {x: b.x, z: b.z, w: 2 * (b.band + PARAPET.thick), d: 2 * b.reach, rot: Math.atan2(-b.dx, b.dz)}});
     }
+    // The streets over the canal with no bridge of their own (the quay over the lock's tail): a culvert, its headwall and mouth.
+    for (const c of canalCulverts()) drawCanalCulvert(chunkFor(out, c.x, c.z).solid, c);
 }
 
 /**
  * The lock where the canal meets the harbour (lane GC): a pair of timber mitre gates at each end of the chamber, their
- * balance beams out over the towpath, a walkway on each gate.
+ * balance beams out over the towpath, a walkway on each gate. A pair whose leaves or beams would stand on a street is not
+ * drawn (the owner, 2026-12-02: the lower pair lay across the quay, its beams past both kerbs): the quay carries on over
+ * the lock's tail on a culvert, the upper pair holds the canal.
  */
-function lock(out: SceneryOut, plan: TownPlan) {
+/** The lock's gate pairs as drawn: each pair's middle, the canal's direction there and across it; on a street: none. */
+export function lockGatePairs(plan: TownPlan): Array<{end: -1 | 1; cx: number; cz: number; dir: Pt; nx: number; nz: number}> {
     const box = plan.lock;
-    const near = polylineNearest(CANAL, box.x, box.z);
-    const dir = near.dir;
+    const dir = polylineNearest(CANAL, box.x, box.z).dir;
     const nx = -dir.z;
     const nz = dir.x;
-    const timber = tone("#5a4632");
-    const beam = tone("#e8e4da");
-    for (const end of [-1, 1]) {
+    const out: Array<{end: -1 | 1; cx: number; cz: number; dir: Pt; nx: number; nz: number}> = [];
+    for (const end of [-1, 1] as const) {
         const cx = box.x + dir.x * end * 3;
         const cz = box.z + dir.z * end * 3;
+        if (!lockPairOnStreet(cx, cz, nx, nz)) out.push({end, cx, cz, dir, nx, nz});
+    }
+    return out;
+}
+
+/** The balance beams' outer tips reach this far from the canal's line (m): the wall's face, 2.3 m to the beam's middle, half its 4.6 m, and its cap. */
+export const LOCK_BEAM_REACH = CANAL_WIDTH / 2 - 0.15 + 2.3 + 2.3 + 0.25;
+
+function lock(out: SceneryOut, plan: TownPlan) {
+    const timber = tone("#5a4632");
+    const beam = tone("#e8e4da");
+    for (const {end, cx, cz, dir, nx, nz} of lockGatePairs(plan)) {
         const c = chunkFor(out, cx, cz);
         for (const side of [-1, 1]) {
             // A leaf from the wall to the middle, angled a little upstream (the mitre).
@@ -230,6 +262,16 @@ function lock(out: SceneryOut, plan: TownPlan) {
             c.solid.box({...bf, x: hx + nx * side * 4.4, z: hz + nz * side * 4.4}, 0, 0, 0, 0.32, 0.32, 0.5, beam);
         }
     }
+}
+
+/** Whether a lock gate pair at (cx, cz) (across the canal along (nx, nz)) has a leaf or a balance beam on a street or a bridge. */
+export function lockPairOnStreet(cx: number, cz: number, nx: number, nz: number): boolean {
+    for (const k of [-LOCK_BEAM_REACH, -CANAL_WIDTH / 2, 0, CANAL_WIDTH / 2, LOCK_BEAM_REACH]) {
+        const x = cx + nx * k;
+        const z = cz + nz * k;
+        if (overCulvert(x, z, 0.4) || bridgeAt(x, z)) return true;
+    }
+    return false;
 }
 
 function harbour(out: SceneryOut) {
