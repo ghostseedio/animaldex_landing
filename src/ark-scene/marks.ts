@@ -54,11 +54,46 @@ export type Shadow = {
     tx?: number;
     ty?: number;
     tz?: number;
+    /** SHADOWS lane: a foot's or a lying belly's contact darkening, drawn where the sun's map draws the body too. */
+    contact?: boolean;
 };
 
 /** The contact shadows still drawn when the sun's map draws animals' own shadows: those under `keepUnder` (m) long. */
 export function shadowsKept(all: Shadow[], keepUnder: number): Shadow[] {
-    return keepUnder === Infinity ? all : all.filter((shadow) => Math.max(shadow.width, shadow.length) < keepUnder);
+    return keepUnder === Infinity ? all : all.filter((shadow) => shadow.contact || Math.max(shadow.width, shadow.length) < keepUnder);
+}
+
+/** A model's measured contacts at its base (`grounding/base.ts` ModelBase, model units). */
+type Contacts = {footprint: {x0: number; x1: number; z0: number; z1: number}; clear: boolean; plan: string | null};
+
+/**
+ * SHADOWS lane (the owner, 2026-12-01: contact darkening "only where the body touches: small, tight, per foot ... never
+ * a disc or oval, and subtle"): where a standing animal's feet are, from its own measured footprint (its contacts at
+ * its base, `model-base.json`): a four-footed one's four corners, a bird's two feet across its middle; each spot a bit
+ * wider than the foot (the darkening round a hoof), in the model's frame (x across, z along), metres. None for a body
+ * that rests on its belly (a snake, a fish, a slug) or has no clear support, nor for one walking (its feet swing; the
+ * sun's map grounds them).
+ */
+export function footContacts(base: Contacts | null, scale: number): {x: number; z: number; size: number}[] {
+    if (!base || !base.clear) return [];
+    const {x0, x1, z0, z1} = base.footprint;
+    const across = (x1 - x0) * scale;
+    const along = (z1 - z0) * scale;
+    if (!(across > 0 && along > 0)) return [];
+    if (base.plan === "mammal" || base.plan === "reptile" || base.plan === "turtle") {
+        const size = Math.min(Math.max(Math.min(across, along) * 0.45, 0.012), 0.6);
+        const inX = Math.min(size * 0.35, across / 4);
+        const inZ = Math.min(size * 0.35, along / 4);
+        const xs = [x0 * scale + inX, x1 * scale - inX];
+        const zs = [z0 * scale + inZ, z1 * scale - inZ];
+        return xs.flatMap((x) => zs.map((z) => ({x, z, size})));
+    }
+    if (base.plan === "bird") {
+        const size = Math.min(Math.max(across * 0.4, 0.01), 0.3);
+        const z = ((z0 + z1) / 2) * scale;
+        return [{x: x0 * scale + size * 0.3, z, size}, {x: x1 * scale - size * 0.3, z, size}];
+    }
+    return [];
 }
 
 export class ContactShadows {

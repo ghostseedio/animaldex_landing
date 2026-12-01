@@ -71,14 +71,21 @@ What changed (all on the high and medium tiers; the low tier has no shadow map a
    12 cm); only what is smaller (a beetle, a frog's foot-sized body, a fly: under a few of the map's texels) keeps one
    sized to it. The low tier keeps every one.
 3. **Shade is a clear day's.** `CLEAR_SHADE` (`lighting.ts`): under a clear sky with the sun more than 14° up, the sky
-   light and the fill give way and the sun takes some of it up. Same-pixel ratios on the elephant's sand, before → after:
-   08:00 1.56 → 4.15, 12:00 1.36 → 3.75, 16:00 1.34 → 3.90 (linear); lit sand 154-180 sRGB, out of the tone curve's
-   shoulder. Cloud and dusk bring the soft light back. A tree's shade now reads as shade: a sheep under one is no longer as
-   sunlit as one in the open.
+   light and the fill give way, the sun takes some of it up, and the fill that is left leans to the clear sky's blue.
+   Same pixels, one sun-only mask, every balance in one task: an animal's shadow on the elephant's sand went from
+   1.0-1.6:1 to 1.9-3.6:1 (08:00-16:00, linear); a tree's shade on grass from 1.9-2.4:1 (hardly shade) to about 8:1
+   (three stops, as a photograph shows it), its mean a third of the sunlit grass's, its texture kept (sd 26 against 47 on
+   main). The first m2 balance (sky 0.88, fill 0.95, sun 1.3: 4:1 on open sand) crushed the woods' shade to 30-50:1,
+   near black and brown (`m2-canopy-shade-before-after-fix.jpg`, left; right as now); the ground there is lit by the
+   sky's term almost alone, so no one balance gives both 4:1 in the open and 4:1 under trees. Cloud and dusk bring the soft light back.
+5. **Contact where it touches** (`footContacts`, `marks.ts`): a close animal standing still gets a small, tight spot under
+   each foot from its own measured footprint (`model-base.json`: a four-footed one's four contacts, a bird's two), a lying
+   one a patch under its belly; none walking (its feet swing; the map grounds them). Drawn on the high and medium tiers.
 4. **Contact hardening** (high tier only: 2048 map): `shadow-soft.ts` patches three's PCFSoft branch with a blocker
    search and a penumbra from the sun's disc (0.93 cm a metre between caster and ground, 6 texels at most; 12 texels and
    haze blurred tree dapple into a wash). Hooves sharp, a giraffe's head softer. The shadow box's last 6% fades out
    instead of ending in a straight line. Medium keeps three's PCFSoft.
+
 
 Seen in the stills and not this lane's: the black, flat-cut patches round the elephants on the beach (`elephant` rows,
 before and after alike) are their wallow's wet mud (`behaviour-recipes.ts` "a wallow's is its patch of wet mud"), drawn

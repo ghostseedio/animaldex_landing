@@ -97,7 +97,7 @@ import {IconTokens, type TokenInstance} from "@/ark-scene/icons";
 import {buildMotes} from "@/ark-scene/life";
 import {ArkLighting} from "@/ark-scene/lighting";
 import {SnakeTongues, tongueAt, tongueReach, TONGUE_DRAW_M, type TongueDraw} from "@/ark-scene/snake-tongue";
-import {ContactShadows, FindDots, GroundRings, type FindDot, type Ring, type Shadow} from "@/ark-scene/marks";
+import {ContactShadows, FindDots, footContacts, GroundRings, type FindDot, type Ring, type Shadow} from "@/ark-scene/marks";
 import {ModelLibrary, type SpeciesModel} from "@/ark-scene/models";
 import {skipEmptyDraws} from "@/ark-scene/runtime/empty-draws";
 import {microSpecies, nightLight, surfacePoint, viewFrom, type MicroSpecies, type SurfacePoint} from "@/ark-scene/micro";
@@ -8532,6 +8532,16 @@ const fastestOf = (slug: string): number => {
                         strength: grow * contact.strength * unburied,
                         ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})
                     });
+                    // SHADOWS lane: where the sun's map draws its body's shadow (no oval then, `marks.ts` keepUnder), a
+                    // close one's contact darkening is where it touches: under each foot standing, under its belly lying.
+                    if (level === "near" && shadows.keepUnder !== Infinity && shadowList.length < 890) {
+                        const c = Math.cos(where.yaw), s = Math.sin(where.yaw);
+                        const y = seatOn !== null ? Math.max(seatOn, contact.y) : contact.y;
+                        const strength = grow * contact.strength * unburied;
+                        const at = (x: number, z: number, width: number, length: number) => shadowList.push({x: where.x + seatX + x * c + z * s, y, z: where.z + seatZ - x * s + z * c, width, length, yaw: where.yaw, strength, contact: true, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
+                        if (lyingOn !== null) at(midX, midZ, width * 0.7, length * 0.8);
+                        else if (!entry.sched?.pose?.moving) for (const f of footContacts(modelBase(animal.model_slug), candidate.modelScale * sizeUp)) at(f.x, f.z, f.size, f.size * 1.15);
+                    }
                     }
                 }
             }

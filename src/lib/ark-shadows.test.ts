@@ -39,3 +39,16 @@ test("where the sun's map draws them, animals lose the oval; tiny ones keep one 
     assert.equal(shadowsKept(all, Infinity).length, 4, "no map (the low tier): every animal keeps its contact shadow");
     assert.deepEqual(shadowsKept(all, 0.12), [all[1]], "only the beetle-sized one is left");
 });
+
+test("contact darkening is per foot from the model's own footprint: four for a horse, two for a bird, none for a snake", async () => {
+    const {footContacts} = await import("@/ark-scene/marks");
+    const horse = {footprint: {x0: -0.093, x1: 0.098, z0: -0.392, z1: 0.206}, clear: true, plan: "mammal"};
+    const feet = footContacts(horse, 2.4);
+    assert.equal(feet.length, 4);
+    for (const f of feet) assert.ok(f.size > 0.1 && f.size < 0.3, `a hoof's spot, not a body's: ${f.size}`);
+    assert.ok(Math.abs(feet[0].z - feet[1].z) > 1, "front and hind feet a body apart");
+    assert.equal(footContacts({...horse, plan: "bird"}, 0.5).length, 2);
+    assert.deepEqual(footContacts({...horse, plan: "snake"}, 1), []);
+    assert.deepEqual(footContacts({...horse, clear: false}, 1), []);
+    assert.deepEqual(footContacts(null, 1), []);
+});

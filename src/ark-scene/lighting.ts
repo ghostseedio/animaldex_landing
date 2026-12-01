@@ -56,15 +56,19 @@ const HANDOVER = {from: 9, to: 15};
 const DAY_SKY_GAIN = 1.29;
 /**
  * SHADOWS lane (2026-12-01): a clear day's shade. The sky's light and the hemisphere fill were most of the light on
- * open ground: an animal's shadow on sunlit sand was 1.3-1.6:1 against the sand beside it in linear light (the same
- * pixels with and without the sun's shadow), so every shadow read as a faint smudge and a sheep under a tree looked as
- * sunlit as one in the open. A clear day's shade is about two stops under the sun (4:1). Under a clear sky with the
- * sun well up the sky and fill give way and the sun takes some of it up: these give 3.75-4.15:1 at 08:00, 12:00 and
- * 16:00 with sunlit ground kept out of the tone curve's shoulder (lit sand 154-180 sRGB). Cloud brings the soft light
- * back (an overcast day has no hard shadows) and the sun's last 14 degrees hand it back too (dawn, dusk). Measured, not
- * guessed: `docs/ark/shadows/README.md` milestone 2.
+ * open ground: an animal's shadow on sunlit sand was 1.0-1.6:1 against the sand beside it in linear light (the same
+ * pixels with and without the sun's shadow), so every shadow read as a faint smudge, and a tree's shade 1.9-2.4:1. Under
+ * a clear sky with the sun more than 14 degrees up the sky and fill give way, the sun takes some of it up, and what fill
+ * is left leans to the clear sky's blue (shade is lit by the blue sky). Measured on the same pixels: an animal's shadow
+ * on sand 1.9-3.6:1, a tree's shade on grass about 8:1 (three stops, as a photograph shows it; its mean a third of the
+ * sunlit grass's, its texture kept). {sky 0.88, fill 0.95} took the open shadows to 4:1 but crushed the woods' shade to
+ * 30-50:1, near black (the ground there is lit by the sky term almost alone); the coordinator's eye caught it. Cloud
+ * brings the soft light back (an overcast day has no hard shadows) and the sun's last 14 degrees hand it back too
+ * (dawn, dusk). `docs/ark/shadows/README.md` milestone 2.
  */
-const CLEAR_SHADE = {sky: 0.88, fill: 0.95, sun: 1.3};
+const CLEAR_SHADE: {sky: number; fill: number; sun: number; blue?: number} = {sky: 0.65, fill: 0.8, sun: 1.4, blue: 1};
+/** A clear sky's own colour (the light in shade is the blue sky's): the fill's sky colour leans to it under a clear sky. */
+const CLEAR_SKY_BLUE = new Color("#6d9ae6");
 /** A sky that arrives late (the photographed sky's file, after the first frames) comes in over this long (s). */
 const ARRIVAL_SECONDS = 2.5;
 
@@ -375,13 +379,13 @@ export class ArkLighting {
 
         this.sun.color.set(day.light.color);
         const shade = this.clearShade(day);
-        const tune = (globalThis as {__arkShade?: typeof CLEAR_SHADE}).__arkShade ?? CLEAR_SHADE;
+        const tune: {sky: number; fill: number; sun: number; blue?: number} = (globalThis as {__arkShade?: typeof CLEAR_SHADE}).__arkShade ?? CLEAR_SHADE;
         this.sun.intensity = day.light.intensity * (1 - 0.35 * ARK_ENV.cloud.value) * (this.underwater ? 0.5 : 1) * (1 + tune.sun * shade);
         (this.cloudMaterial.uniforms.sunColour.value as Color).set(day.light.color).lerp(new Color("#ffffff"), 0.35);
         (this.cloudMaterial.uniforms.skyTint.value as Color).set(day.zenith).lerp(new Color(day.horizon), 0.5);
         // Moonlight casts softer, lighter shadows than the sun (batch 1: the night stays readable in the shade).
         this.sun.shadow.intensity = 1 - 0.5 * day.night;
-        this.fill.color.set(day.fill.sky);
+        this.fill.color.set(day.fill.sky).lerp(CLEAR_SKY_BLUE, (tune.blue ?? 0) * shade);
         this.fill.groundColor.set(day.fill.ground);
         this.fill.intensity = day.fill.intensity * this.lift * (1 - tune.fill * shade);
         this.horizon.set(day.fog);
