@@ -1,6 +1,6 @@
 /**
  * The page's side of ark-control (lane PC-SCENE-MODULES; contract §5–6, protocol v2): the socket, the shared clock's
- * offset, the controlled animals everyone sees (interpolated behind the server: `INTERP_DELAY_MS` by tier), the viewer's
+ * offset, the controlled animals everyone sees (interpolated behind the server: `interpDelayMs`, by tier and the rate it is sent), the viewer's
  * own session (its poses out at 10 Hz, 1 Hz when still; the server's corrections back), and the act channel.
  *
  * v1's `live-layer.ts`, renamed (the scene has `live/` and `live-*.ts` for other things) and moved onto the core's
@@ -18,7 +18,7 @@
  */
 
 import {ClockSync} from "@/ark-control/clock";
-import {RemoteTrack, INTERP_DELAY_MS, type Drawn} from "@/ark-control/interp";
+import {interpDelayMs, SmoothTrack, type Drawn} from "@/ark-control/interp";
 import {
     decodeBinary,
     encodePing,
@@ -131,7 +131,9 @@ export class ControlNet {
     private status: NetStatus = "connecting";
     private readonly byIdx = new Map<number, ControlledAnimal>();
     private readonly byId = new Map<string, ControlledAnimal>();
-    private readonly tracks = new Map<string, RemoteTrack>();
+    private readonly tracks = new Map<string, SmoothTrack>();
+    /** The snapshot rate the room's welcome said (Hz): the buffer is sized from it (`interpDelayMs`). */
+    private rate: number | null = null;
     private retry = 0;
     private retryTimer: unknown = null;
     private pingTimer: unknown = null;
@@ -295,7 +297,7 @@ export class ControlNet {
                     const who = this.byIdx.get(e.idx);
                     if (!who) continue;
                     let track = this.tracks.get(who.animalId);
-                    if (!track) this.tracks.set(who.animalId, (track = new RemoteTrack()));
+                    if (!track) this.tracks.set(who.animalId, (track = new SmoothTrack()));
                     track.push({t: tick, x: e.x, y: e.y, z: e.z, yaw: e.yaw, roll: e.roll, speed: e.speed, mode: e.mode, clip: e.clip, phase: e.phase, flags: e.flags});
                 }
                 return;
@@ -316,6 +318,7 @@ export class ControlNet {
             case "welcome":
                 this.epochBase = m.epochBase;
                 this.unit = m.unit;
+                this.rate = m.rate;
                 this.setStatus("open");
                 // A controller back from a drop resumes its session; a start asked before the socket opened goes now.
                 if (this.own) this.sendText({t: "resume", sessionId: this.own.sessionId, token: this.own.resumeToken});
@@ -476,12 +479,12 @@ export class ControlNet {
         return this.byId;
     }
 
-    /** A controlled animal's pose to draw now (the island's frame), interpolated behind the server; null with none. */
+    /** A controlled animal's pose to draw now (the island's frame), interpolated behind the server, any jump eased (`SmoothTrack`); null with none. */
     remotePose(animalId: string): (Drawn & {island: IslandId}) | null {
         const who = this.byId.get(animalId);
         const track = who ? this.tracks.get(animalId) : null;
         if (!who || !track) return null;
-        const at = track.at(this.serverNow() - INTERP_DELAY_MS[this.o.tier]);
+        const at = track.draw(this.serverNow() - interpDelayMs(this.o.tier, this.rate));
         return at ? {...at, island: who.island} : null;
     }
 

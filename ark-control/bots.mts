@@ -10,6 +10,12 @@
  *     ARK_CONTROL_STATS_TOKEN=t node ark-control/dist/server.mjs &
  *   npx tsx ark-control/bots.mts --controllers 10 --watchers 40 --seconds 60 --token t [--url ws://127.0.0.1:8787]
  *     [--tier high] [--origin https://animaldex.app] [--atlas ark-control/atlas] [--bake] [--out run.json] [--ramp 25]
+ *     [--loss 0.2] [--jitter 80] [--smooth 20]
+ *
+ * `--loss` drops that share of each watcher's snapshots and `--jitter` delays each by up to that many ms (a lossy phone
+ * link: over TCP, loss shows as late, bunched frames). The first `--smooth` watchers draw every animal they are sent as a
+ * page does (`SmoothTrack`: `INTERP_DELAY_MS` behind, extrapolating at most `EXTRAPOLATE_MS`, any jump eased) at 60 fps,
+ * and the report gives the largest move between two drawn frames against the animal's own speed: a jump on screen.
  *
  * `--bake` writes `atlas-wild.bin` (today's island, from the scene's sampler) into `--atlas` when it is missing, for a
  * development server; production atlases come from lane PC-LIVE-TERRAIN's bake.
@@ -22,6 +28,7 @@ import {Atlas, CELL, type Terrain} from "@/ark-control/terrain";
 import {ISLANDS} from "@/ark-control/islands";
 import {NO_INPUT, startMover, stepMover, type MoverState} from "@/ark-control/movement";
 import {decodeBinary, encodePing, encodePose, PROTOCOL_VERSION, type StartPose, type TextToClient} from "@/ark-control/protocol";
+import {interpDelayMs, SmoothTrack} from "@/ark-control/interp";
 import {worldSampler} from "@/ark-scene/world-sampler";
 import {defaultHomePlots} from "@/ark-scene/props/home-layout";
 import {ZONE_SITES} from "@/ark-scene/world";
@@ -49,6 +56,9 @@ const ATLAS_DIR = args.get("atlas") ?? join(process.cwd(), "ark-control", "atlas
 const OUT = args.get("out") ?? "";
 /** Sockets opened a second while ramping up (a real crowd arrives over time, not in one millisecond). */
 const RAMP = Number(args.get("ramp") ?? 25);
+const LOSS = Number(args.get("loss") ?? 0);
+const JITTER_MS = Number(args.get("jitter") ?? 0);
+const SMOOTH = Number(args.get("smooth") ?? 0);
 const ISLAND = "wild" as const;
 const OVERHEAD = 66;
 
@@ -193,8 +203,64 @@ async function controller(i: number, c: Counter, stopAt: number): Promise<void> 
     });
 }
 
+/** What the smoothing watchers saw on screen (60 fps): frames, and moves between two frames. */
+type Screen = {frames: number; maxStepM: number; maxStepOverSpeed: number; jumps: number; held: number; eased: number};
+const screen: Screen = {frames: 0, maxStepM: 0, maxStepOverSpeed: 0, jumps: 0, held: 0, eased: 0};
+/** A drawn move bigger than this many frames of the animal's own speed (plus 5 cm) is a jump on screen. */
+const JUMP_FRAMES = 4;
+
+/** A page's drawing of what one watcher is sent: each animal through `SmoothTrack` at 60 fps. */
+type Drawer = {
+    push: (tick: number, entities: Array<{idx: number; x: number; y: number; z: number; yaw: number; roll: number; speed: number; mode: never; clip: never; phase: number; flags: number}>) => void;
+    /** `left`: that idx is no longer this animal (the page drops its track, keyed by animal). */
+    drop: (idx: number) => void;
+    /** The welcome's rate (Hz): the buffer is sized from it, as the page's is. */
+    rate: (hz: number) => void;
+};
+
+function drawer(stopAt: number): Drawer {
+    const tracks = new Map<number, {track: SmoothTrack; prev: {x: number; z: number} | null}>();
+    // Server time from the snapshots' own ticks: the least-delayed one fixes the offset (as the page's clock sync would).
+    let offset = -Infinity;
+    let delay = interpDelayMs(TIER as never, null);
+    const frame = setInterval(() => {
+        if (Date.now() > stopAt) {
+            clearInterval(frame);
+            return;
+        }
+        if (offset === -Infinity) return;
+        const t = Date.now() + offset - delay;
+        for (const entry of Array.from(tracks.values())) {
+            const before = entry.track.eased;
+            const d = entry.track.draw(t);
+            if (!d) continue;
+            screen.frames++;
+            if (d.stale) screen.held++;
+            screen.eased += entry.track.eased - before;
+            if (entry.prev) {
+                const step = Math.hypot(d.x - entry.prev.x, d.z - entry.prev.z);
+                screen.maxStepM = Math.max(screen.maxStepM, step);
+                const frameMove = (Math.max(d.speed, 0.5) * (1000 / 60)) / 1000;
+                screen.maxStepOverSpeed = Math.max(screen.maxStepOverSpeed, step / frameMove);
+                if (step > frameMove * JUMP_FRAMES + 0.05) screen.jumps++;
+            }
+            entry.prev = {x: d.x, z: d.z};
+        }
+    }, 1000 / 60);
+    return {drop: (idx) => tracks.delete(idx), rate: (hz) => (delay = interpDelayMs(TIER as never, hz)), push: (tick, entities) => {
+        offset = Math.max(offset, tick - Date.now());
+        for (const e of entities) {
+            let entry = tracks.get(e.idx);
+            if (!entry) tracks.set(e.idx, (entry = {track: new SmoothTrack(), prev: null}));
+            entry.track.push({t: tick, x: e.x, y: e.y, z: e.z, yaw: e.yaw, roll: e.roll, speed: e.speed, mode: e.mode, clip: e.clip, phase: e.phase, flags: e.flags});
+        }
+    }};
+}
+
 async function watcher(i: number, c: Counter, stopAt: number): Promise<void> {
     const ws = open();
+    const draw = i < SMOOTH ? drawer(stopAt) : null;
+    let deliverAt = 0;
     // Watchers look where the bots play, as the page's camera would: each at one of the zones' sites.
     const site = ZONE_SITES[SPECIES[i % SPECIES.length].zone];
     let epochBase = 0;
@@ -215,9 +281,11 @@ async function watcher(i: number, c: Counter, stopAt: number): Promise<void> {
             count(c, data);
             if (typeof data === "string") {
                 const m = JSON.parse(data) as TextToClient;
+                if (m.t === "left") draw?.drop(m.idx);
                 if (m.t === "welcome") {
                     c.started++;
                     epochBase = m.epochBase;
+                    draw?.rate(m.rate);
                     ws.send(JSON.stringify({t: "view", x: site.x, z: site.z, r: 200}));
                 }
                 return;
@@ -226,6 +294,13 @@ async function watcher(i: number, c: Counter, stopAt: number): Promise<void> {
             if (d?.type === "snapshot") {
                 c.snapshots++;
                 c.entities += d.snapshot.entities.length;
+                if (!draw || Math.random() < LOSS) return;
+                const snap = d.snapshot;
+                // (TCP keeps order: a late frame holds back the ones behind it, never passes them.)
+                const late = JITTER_MS > 0 ? Math.max(Math.random() * JITTER_MS, deliverAt - Date.now()) : 0;
+                deliverAt = Date.now() + late;
+                if (late > 0) setTimeout(() => draw.push(snap.tick, snap.entities as never), late);
+                else draw.push(snap.tick, snap.entities as never);
             }
         };
     });
@@ -346,7 +421,9 @@ async function main(): Promise<void> {
         poses_accepted: r1.accepted - r0.accepted,
         corrections: r1.corrections - r0.corrections,
         // (Over the whole run, the ramp included: reason:species:mode change.)
-        corrections_by_reason: r1.corrections_by_reason ?? {}
+        corrections_by_reason: r1.corrections_by_reason ?? {},
+        // (What the first --smooth watchers drew at 60 fps, after --loss and --jitter.)
+        screen: SMOOTH ? {watchers: Math.min(SMOOTH, WATCHERS), loss: LOSS, jitter_ms: JITTER_MS, frames: screen.frames, held_frames: screen.held, eased_jumps: screen.eased, max_frame_step_m: round(screen.maxStepM, 3), max_step_over_own_speed: round(screen.maxStepOverSpeed, 2), jumps_on_screen: screen.jumps} : null
     };
     console.log(JSON.stringify(report, null, 2));
     if (OUT) writeFileSync(OUT, JSON.stringify({report, samples, warmS: warm / 1000}, null, 1));
