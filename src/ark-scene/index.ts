@@ -696,9 +696,9 @@ type Entry = {
     /** Development (ARK-CONTACT round 4): which path set its pose this frame. */
     posePath?: string;
     /** LOCATION: the continuity guard's state (`continuity.ts`): where it was drawn last frame and the gap it is closing. */
-    continuity?: (ContinuityState & {level?: unknown; trip?: unknown}) | null;
-    /** LOCATION: the guard on its height in the water, fitted after the pose (`continuity.ts`). */
-    continuityY?: ContinuityState | null;
+    continuity?: (ContinuityState & {level?: unknown; trip?: unknown; path?: string; wx?: number; wz?: number; px?: number; pz?: number; air?: number}) | null;
+    /** LOCATION: the guard on where it is drawn in the end, after the fits that follow the pose (`continuity.ts`). */
+    continuityLate?: ContinuityState | null;
     /** ZOOGLITCH: when the frame last worked out its pose (the scene's clock, s), in view or not: `live-seeking.ts` seekLive. */
     posedAt?: number;
     /** Powers you can see (decision 420, `power-show.ts`): its kind's mechanism (false: none) and what it shows now. */
@@ -2709,6 +2709,8 @@ const walkOf = (slug: string): number => {
         const y = onGround ? Math.max(heightAt(at.x, at.z), 0) + Math.max(base.y - Math.max(heightAt(base.x, base.z), 0), 0) : base.y;
         return {...base, x: at.x, z: at.z, y};
     };
+    /** LOCATION: a shown dot posed as a model (development A/B: `window.__arkLevelFixOff = true`). */
+    const levelFixOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkLevelFixOff?: boolean}).__arkLevelFixOff);
     /** CROWD: the near push's walk pace off (development A/B: `window.__arkPushFixOff = true`). */
     const pushPaceOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkPushFixOff?: boolean}).__arkPushFixOff);
     /** GLITCH-FIX E: a drawn push offset eased toward the collisions' latest (a third of a second to settle). */
@@ -2732,7 +2734,12 @@ const walkOf = (slug: string): number => {
         const pin = sharedPins.size ? sharedPins.get(entry.animal.id) : undefined;
         // Every frame close by (its near model, the one looked at, or a pinned one); twice a second as a far model; once a second as an icon.
         const every = entry.level === "near" || watched || pin ? 0 : entry.level === "far" ? 0.5 : 1;
-        const modelled = entry.level === "near" || entry.level === "far" || watched;
+        // LOCATION M3 (one pose at every level): a dot on screen is posed as its model would be, with the collisions (pure:
+        // `collide/layer.ts`, the same for every viewer) at its steps and its trip followed between them, so drawn as a
+        // model a frame later it is where its dot was (a pelican 2.6 m, a peafowl 8.9 m at the swap). Within the drawn set
+        // (the guard keeps a state for it); past the render distance a dot is stepped as before (nobody sees it).
+        const dotShown = entry.level === "token" && Boolean(entry.continuity) && !levelFixOff();
+        const modelled = entry.level === "near" || entry.level === "far" || watched || dotShown;
         // (Drawn as a model again after a while as a dot or out of sight: its pose with the collisions now, not up to half a
         // second later, so what it is drawn at is the shared pose from its first frame.)
         if (process.env.NODE_ENV !== "production") entry.posePath = "kept";
@@ -6271,12 +6278,19 @@ const walkOf = (slug: string): number => {
      * reader who asked for less motion gets the jump), a rider on its host (drawn on the host as drawn), dev `__arkContinuityOff`.
      */
     const continuity = new ContinuityCounter();
+    /** The guard's own time this frame (ms, perf on only: the `continuity` section). */
+    let continuityMs = 0;
     const continuityOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkContinuityOff?: boolean}).__arkContinuityOff);
     const continuityCause = (entry: Entry, state: Entry["continuity"] | undefined): string => {
         if (entry.steered) return "steered";
         if (entry.left) return "released";
         if (entry.act) return `act ${entry.act.state ?? "-"}`;
-        if (state && entry.level !== state.level) return `level ${state.level}>${entry.level}`;
+        if (state && entry.level !== state.level) {
+            // (Which part of its pose moved with the swap: the rig's wander, the collisions' drawn push, its height in the air.)
+            const w = entry.wander, sh = entry.sched?.shown;
+            const parts = [`wander ${Math.hypot((w?.x ?? 0) - (state.wx ?? 0), (w?.z ?? 0) - (state.wz ?? 0)).toFixed(2)}`, `push ${Math.hypot((sh?.dx ?? 0) - (state.px ?? 0), (sh?.dz ?? 0) - (state.pz ?? 0)).toFixed(2)}`, `air ${(entry.air - (state.air ?? 0)).toFixed(2)}`];
+            return `level ${state.level}>${entry.level} (${state.path ?? "-"}>${entry.posePath ?? "-"}; ${parts.join(", ")})`;
+        }
         if (entry.sched?.trip && state && entry.sched.trip !== state.trip) return selectedId === entry.animal.id ? "new trip (selected)" : "new trip";
         return entry.posePath ?? "schedule";
     };
@@ -6292,10 +6306,20 @@ const walkOf = (slug: string): number => {
         const slug = entry.animal.model_slug;
         const prev = entry.continuity ?? undefined;
         const cause = prev ? continuityCause(entry, prev) : "";
+        const timedAt = perf.on ? performance.now() : 0;
         const {state, step} = continuityStep(prev ?? null, rx, ry, rz, now, {top: fastestOf(slug), walk: walkOf(slug), length: entry.length});
-        const kept = state as ContinuityState & {level?: unknown; trip?: unknown};
+        if (perf.on) continuityMs += performance.now() - timedAt;
+        const kept = state as NonNullable<Entry["continuity"]>;
         kept.level = entry.level;
         kept.trip = entry.sched?.trip ?? null;
+        kept.path = entry.posePath;
+        if (process.env.NODE_ENV !== "production") {
+            kept.wx = entry.wander?.x ?? 0;
+            kept.wz = entry.wander?.z ?? 0;
+            kept.px = entry.sched?.shown?.dx ?? 0;
+            kept.pz = entry.sched?.shown?.dz ?? 0;
+            kept.air = entry.air;
+        }
         entry.continuity = kept;
         continuity.frames++;
         if (step.caught || step.closing) continuity.note(now, entry.animal.id, slug, step, cause, entry.length);
@@ -7304,6 +7328,7 @@ const walkOf = (slug: string): number => {
         };
         const skipStreamed = (entry: Entry, at: {x: number; y: number; z: number}) => {
             entry.middle = null;
+            entry.continuity = entry.continuityLate = null; // (LOCATION: out of the drawn set: no guard, a dot stepped as before)
             // (Not drawn as a model: its schedule at an icon's rate and without the collisions, as for one out of view.)
             entry.level = "token";
             // Back in range it is drawn as it is then (never lying down on arrival).
@@ -7820,16 +7845,6 @@ const walkOf = (slug: string): number => {
                 const fitted = tideFit(where.edge.spec, modelHeight, ARK_ENVIRONMENT.seaLevel.value, fitInWater).base;
                 where.base = edgeBase(where.edge.stand, fitted, where.edge.k, Math.max(heightAt(where.x, where.z), standGround(where.x, where.z, where.edge.stand)));
             }
-            // LOCATION: in the water its height is fitted here (the tide, its band at the height it is drawn at, a leap), after
-            // the continuity guard's pass: held to the same rule on its own (a band refit at a level swap rose a turtle 0.6 m
-            // in a frame).
-            if ((where.water || where.edge) && !continuityOff && !reducedMotion && !entry.riding) {
-                const {state, step} = continuityStep(entry.continuityY ?? null, 0, where.base, 0, now, {top: fastestOf(animal.model_slug), walk: walkOf(animal.model_slug), length: entry.length});
-                state.seen = candidate.visible && !candidate.skip;
-                entry.continuityY = state;
-                if (step.caught || step.closing) continuity.note(now, animal.id, animal.model_slug, step, "water height", entry.length);
-                where.base = step.y;
-            } else entry.continuityY = null;
             if (!candidate.visible) {
                 entry.middle = null;
                 continue;
@@ -7943,6 +7958,26 @@ const walkOf = (slug: string): number => {
                     if (where.surface) where.surface = entry.eaveFace = Object.assign(entry.eaveFace ?? {...where.surface}, where.surface, {x: eave.x, y: eave.y, z: eave.z});
                 }
             }
+            // LOCATION: the guard again on where it is drawn in the end: what was fitted after the pose (the water's height:
+            // tide, band, a leap; a rock's top, a flower, a limb, an eave) is held to the same rule (a kite taking off from an
+            // eave left the roof's edge 1.8 m in a frame; a band refit rose a turtle 0.6 m).
+            if (!continuityOff && !reducedMotion && !entry.riding) {
+                const face = where.surface;
+                const rx = face ? face.x : where.x, ry = face ? face.y : where.base, rz = face ? face.z : where.z;
+                const timedAt = perf.on ? performance.now() : 0;
+                const {state, step} = continuityStep(entry.continuityLate ?? null, rx, ry, rz, now, {top: fastestOf(animal.model_slug), walk: walkOf(animal.model_slug), length: entry.length});
+                if (perf.on) continuityMs += performance.now() - timedAt;
+                state.seen = !candidate.skip;
+                entry.continuityLate = state;
+                if (step.caught || step.closing) continuity.note(now, animal.id, animal.model_slug, step, `fitted ${where.water ? "water" : where.surface ? "surface" : "ground"}`, entry.length);
+                const dx = step.x - rx, dy = step.y - ry, dz = step.z - rz;
+                if (dx || dy || dz) {
+                    where.x += dx;
+                    where.base += dy;
+                    where.z += dz;
+                    if (face) where.surface = {...face, x: step.x, y: step.y, z: step.z};
+                }
+            } else entry.continuityLate = null;
             const surface = where.surface;
             if (surface) entry.middle = (entry.middle ?? new Vector3()).set(where.x + surface.nx * modelHeight / 2, where.base + surface.ny * modelHeight / 2, where.z + surface.nz * modelHeight / 2);
             else entry.middle = (entry.middle ?? new Vector3()).set(where.x, where.base + lift + modelHeight / 2, where.z);
@@ -8675,6 +8710,10 @@ const walkOf = (slug: string): number => {
         }
 
         if (perf.on) perf.carve("seat", seat.frameMs);
+        if (perf.on) {
+            perf.carve("continuity", continuityMs);
+            continuityMs = 0;
+        }
         perf.lap("instances");
         // The herds' figures after their species' representatives, in the same far mesh (one draw call); the specks in one mesh for all.
         specks.begin();

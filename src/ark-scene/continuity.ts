@@ -83,71 +83,105 @@ export function continuityLimit(top: number, dt: number): number {
     return Math.max(top * CONTINUITY_SLACK, CONTINUITY_FLOOR) * dt + CONTINUITY_GRACE;
 }
 
-const FREE: ContinuityStep = {x: 0, y: 0, z: 0, caught: 0, closing: null, yaw: null};
+/** (One answer object, reused: the guard runs for every posed animal every frame, so it allocates nothing.) */
+const OUT: {state: ContinuityState; step: ContinuityStep} = {state: null as unknown as ContinuityState, step: {x: 0, y: 0, z: 0, caught: 0, closing: null, yaw: null}};
+
+const answer = (state: ContinuityState, x: number, y: number, z: number, caught: number, closing: ContinuityStep["closing"], yaw: number | null) => {
+    OUT.state = state;
+    const step = OUT.step;
+    step.x = x;
+    step.y = y;
+    step.z = z;
+    step.caught = caught;
+    step.closing = closing;
+    step.yaw = yaw;
+    return OUT;
+};
 
 /**
  * One frame: the pose function's answer (rx, ry, rz) at t (s), the state from last frame (or null, the first). Returns
- * where to draw it and what was done; updates (or makes) the state.
+ * where to draw it and what was done (one reused object: read it before the next call); updates (or makes) the state.
  */
 export function continuityStep(state: ContinuityState | null, rx: number, ry: number, rz: number, t: number, limits: ContinuityLimits): {state: ContinuityState; step: ContinuityStep} {
-    const dt = state ? t - state.t : 0;
-    if (!state || !state.seen || !(dt > 0) || dt > RESET_AFTER_S) {
+    if (!state) return answer({x: rx, y: ry, z: rz, rx, ry, rz, t, ox: 0, oy: 0, oz: 0, vx: 0, vy: 0, vz: 0, walking: false, seen: false}, rx, ry, rz, 0, null, null);
+    const dt = t - state.t;
+    if (dt === 0) return answer(state, state.x, state.y, state.z, 0, state.walking ? "walk" : state.ox !== 0 || state.oy !== 0 || state.oz !== 0 ? "ease" : null, null);
+    if (!state.seen || !(dt > 0) || dt > RESET_AFTER_S) {
         // (Nobody saw it, or no motion to judge: where the pose says.)
-        const fresh: ContinuityState = state ?? {x: rx, y: ry, z: rz, rx, ry, rz, t, ox: 0, oy: 0, oz: 0, vx: 0, vy: 0, vz: 0, walking: false, seen: false};
-        if (state && dt === 0) return {state, step: {...FREE, x: state.x, y: state.y, z: state.z, caught: 0, closing: state.walking ? "walk" : state.ox || state.oz || state.oy ? "ease" : null}};
-        Object.assign(fresh, {x: rx, y: ry, z: rz, rx, ry, rz, t, ox: 0, oy: 0, oz: 0, vx: 0, vy: 0, vz: 0, walking: false});
-        return {state: fresh, step: {...FREE, x: rx, y: ry, z: rz}};
+        state.x = state.rx = rx;
+        state.y = state.ry = ry;
+        state.z = state.rz = rz;
+        state.t = t;
+        state.ox = state.oy = state.oz = state.vx = state.vy = state.vz = 0;
+        state.walking = false;
+        return answer(state, rx, ry, rz, 0, null, null);
     }
     const limit = continuityLimit(limits.top, dt);
-    let {ox, oy, oz, vx, vy, vz} = state;
+    let ox = state.ox, oy = state.oy, oz = state.oz, vx = state.vx, vy = state.vy, vz = state.vz;
     let caught = 0;
     // The pose's own move this frame, with last frame's offset carried: a leap if that is more than it can move.
     const mx = rx + ox - state.x, my = ry + oy - state.y, mz = rz + oz - state.z;
-    const moved = Math.hypot(mx, my, mz);
-    if (moved > limit) {
+    const moved2 = mx * mx + my * my + mz * mz;
+    if (moved2 > limit * limit) {
         // Held where it was drawn: the whole leap goes into the offset, and the gap's closing (below) moves it from there.
         ox -= mx;
         oy -= my;
         oz -= mz;
-        caught = moved;
+        caught = Math.sqrt(moved2);
     }
-    const gap = Math.hypot(ox, oy, oz);
-    const easeWithin = continuityEaseWithin(limits.length);
-    let walking = state.walking ? gap > 0.02 : gap > easeWithin;
-    let yaw: number | null = null;
+    const prevX = state.x, prevZ = state.z;
+    const gap = Math.sqrt(ox * ox + oy * oy + oz * oz);
+    let walking = state.walking ? gap > 0.02 : gap > continuityEaseWithin(limits.length);
+    const wasWalking = state.walking;
     if (gap < 1e-4) {
         ox = oy = oz = vx = vy = vz = 0;
         walking = false;
     } else if (walking) {
         // A long gap: walked, at a pace that gets there in about CATCH_SECONDS (a walk at least, its top speed at most).
         const pace = Math.min(Math.max(limits.walk, gap / CATCH_SECONDS, 0.3), Math.max(limits.top, limits.walk));
-        const step = Math.min(gap, pace * dt);
-        const k = (gap - step) / gap;
+        const go = Math.min(gap, pace * dt);
+        const k = (gap - go) / gap;
         ox *= k;
         oy *= k;
         oz *= k;
         vx = vy = vz = 0;
-        if (gap - step <= 0.02) walking = false;
+        if (gap - go <= 0.02) walking = false;
     } else {
-        // A small gap: a critically damped spring to zero (exact step: stable at any dt).
+        // A small gap: a critically damped spring to zero (the exact step: stable at any dt), from rest.
         const w = EASE_OMEGA;
         const e = Math.exp(-w * dt);
-        const spring = (o: number, v: number): [number, number] => {
-            const c = v + w * o;
-            return [(o + c * dt) * e, (v - w * c * dt) * e];
-        };
-        [ox, vx] = spring(ox, vx);
-        [oy, vy] = spring(oy, vy);
-        [oz, vz] = spring(oz, vz);
+        let c = vx + w * ox;
+        ox = (ox + c * dt) * e;
+        vx = (vx - w * c * dt) * e;
+        c = vy + w * oy;
+        oy = (oy + c * dt) * e;
+        vy = (vy - w * c * dt) * e;
+        c = vz + w * oz;
+        oz = (oz + c * dt) * e;
+        vz = (vz - w * c * dt) * e;
     }
     const x = rx + ox, y = ry + oy, z = rz + oz;
     // (Walking a gap: it faces where it is drawn going, the gap's closing and its own path together.)
-    if (walking || (state.walking && gap >= 1e-4)) {
-        const tx = x - state.x, tz = z - state.z;
-        if (Math.hypot(tx, tz) > 1e-4) yaw = Math.atan2(tx, tz);
+    let yaw: number | null = null;
+    if (gap >= 1e-4 && (walking || wasWalking)) {
+        const tx = x - prevX, tz = z - prevZ;
+        if (tx * tx + tz * tz > 1e-8) yaw = Math.atan2(tx, tz);
     }
-    Object.assign(state, {x, y, z, rx, ry, rz, t, ox, oy, oz, vx, vy, vz, walking});
-    return {state, step: {x, y, z, caught, closing: gap < 1e-4 ? null : walking || yaw !== null ? "walk" : "ease", yaw}};
+    state.x = x;
+    state.y = y;
+    state.z = z;
+    state.rx = rx;
+    state.ry = ry;
+    state.rz = rz;
+    state.t = t;
+    state.ox = ox;
+    state.oy = oy;
+    state.oz = oz;
+    state.vx = vx;
+    state.vy = vy;
+    state.vz = vz;
+    state.walking = walking;
+    return answer(state, x, y, z, caught, gap < 1e-4 ? null : walking || yaw !== null ? "walk" : "ease", yaw);
 }
 
 /** The guard's counts (dev: `__arkDebug.continuity()`): every leap caught, by size and by what the frame was doing. */

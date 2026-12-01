@@ -34,6 +34,7 @@ export const ARK_PERF_SECTIONS = [
     "rigs",
     "locomotion",
     "seat",
+    "continuity",
     "instances",
     "herds",
     "particles",
