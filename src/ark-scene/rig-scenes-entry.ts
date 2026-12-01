@@ -72,6 +72,8 @@ if (typeof location !== "undefined" && new URLSearchParams(location.search).get(
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snaketrail") === "0") (globalThis as {__arkSnakeTrail?: boolean}).__arkSnakeTrail = false;
 // `?snakecam=1`: the clips and snake scenes' camera on the snake's body as drawn (`l2-drivers.ts` laidOnTrail).
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snakecam") === "1") (globalThis as {__arkSnakeCam?: unknown}).__arkSnakeCam = null;
+// `?snakecam=head` (PETS-RIG stage 11): on the snout as drawn, for the tongue's close-ups.
+if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snakecam") === "head") (globalThis as {__arkSnoutCam?: unknown}).__arkSnoutCam = null;
 // `?posedlie=0`: no posed lie (ARK-ANIM round 3, `locomotion/lie-pose.ts`): the rigs as before it, for before/after recordings.
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("posedlie") === "0") (globalThis as {__arkPosedLie?: boolean}).__arkPosedLie = false;
 // `?posegate=0`: no lying gate, no neck caps, the sit's full bow (ARK-POSE, `rig-player.ts` prepareRigPoses), for before/after recordings.
@@ -632,7 +634,7 @@ async function mountScenes(el: HTMLElement) {
                     const fit = Number(q.get("camfit") ?? "0");
                     const drawn = fit > 0 ? debug().entries().find((e) => e.animal.id === id) : null;
                     const at = fit > 0 ? handle.locate(id) : null;
-                    const body = (globalThis as {__arkSnakeCam?: {x: number; y: number; z: number} | null}).__arkSnakeCam;
+                    const body = (globalThis as {__arkSnoutCam?: {x: number; y: number; z: number} | null}).__arkSnoutCam ?? (globalThis as {__arkSnakeCam?: {x: number; y: number; z: number} | null}).__arkSnakeCam;
                     if (body && drawn?.length) {
                         debug().controls.minDistance = 0.01;
                         handle.setView({target: body, distance: fit * drawn.length * away(), polar, azimuth: yaw + Math.PI / 2 + az});
@@ -756,7 +758,7 @@ async function mountScenes(el: HTMLElement) {
                     if (token !== tracking) return;
                     debug().controls.minDistance = 0.01;
                     const a = handle.locate(id);
-                    const body = (globalThis as {__arkSnakeCam?: {x: number; y: number; z: number} | null}).__arkSnakeCam;
+                    const body = (globalThis as {__arkSnoutCam?: {x: number; y: number; z: number} | null}).__arkSnoutCam ?? (globalThis as {__arkSnakeCam?: {x: number; y: number; z: number} | null}).__arkSnakeCam;
                     const target = body ?? (a ? {x: a.x, y: a.y, z: a.z} : null);
                     if (target) handle.setView({target, distance: fit * len(), polar, azimuth: yaw0 + Math.PI / 2 + Number(q.get("az") ?? "0")});
                     requestAnimationFrame(step);

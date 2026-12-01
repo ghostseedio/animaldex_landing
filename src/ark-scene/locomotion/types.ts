@@ -203,6 +203,11 @@ export type GaitState = {
     feet: FootTarget[];
     /** PETS-RIG stage 10: a snake's chain as posed (mesh-space x, z per point, head first), for its shadow along its body. */
     chain?: Float32Array | null;
+    /**
+     * PETS-RIG stage 11: a snake's snout as posed (mesh space): its tip (0-2), the head's forward (3-5) and up (6-8), and
+     * how often it flicks its tongue now (9: a bout every so many seconds, 0 none), for `snake-tongue.ts`.
+     */
+    snout?: Float32Array | null;
 };
 
 /**

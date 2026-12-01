@@ -117,3 +117,31 @@ test("snakes at rest: an awake coil holds its neck up; on a limb the coils drape
     assert.ok(Math.abs(lengthOf(draped) - flat) / flat < 0.03, `length ${lengthOf(draped)} vs ${flat}`);
     assert.ok(Math.min(...draped.map((p) => p.y)) < -0.02, "no coil hangs down the limb's side");
 });
+
+test("snakes: the tongue flick from the measured numbers (Ryerson & Schwenk 2022, 2014)", async () => {
+    const {tongueAt, tongueOscillations, tongueReach, TONGUE_PERIOD} = await import("@/ark-scene/snake-tongue");
+    // A full oscillation under 0.1 s; 7.2 oscillations a bout on a 0.8 m water snake, 10 on the smallest, 3-4 on the biggest.
+    assert.ok(TONGUE_PERIOD < 0.1);
+    assert.equal(tongueOscillations(0.8), 7);
+    assert.equal(tongueOscillations(0.3), 10);
+    assert.ok(tongueOscillations(1.2) <= 4 && tongueOscillations(4.4) === 3);
+    // Reach 3.3 cm at 0.8 m; relatively smaller on a big python.
+    assert.ok(Math.abs(tongueReach(0.8) - 0.033) < 1e-9);
+    assert.ok(tongueReach(4.4) / 4.4 < tongueReach(0.8) / 0.8);
+    // Over 60 s on the move: bouts about every 1.5 s, each out to full reach by the third oscillation, the tip swinging.
+    let bouts = 0;
+    let was = false;
+    let full = 0;
+    let swing = 0;
+    for (let t = 0; t < 60; t += 0.005) {
+        const f = tongueAt(t, 0.37, 0.8, 1.5);
+        if (f.out > 0.001 && !was) bouts++;
+        was = f.out > 0.001;
+        full = Math.max(full, f.out);
+        swing = Math.max(swing, Math.abs(f.swing));
+    }
+    assert.ok(bouts >= 38 && bouts <= 41, `bouts ${bouts}`);
+    assert.ok(full > 0.99 && swing > 0.4 && swing <= 0.48 + 1e-9);
+    // None when asleep or striking.
+    assert.equal(tongueAt(12.3, 0.37, 0.8, 0).out, 0);
+});
