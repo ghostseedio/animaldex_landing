@@ -651,6 +651,51 @@ export function laidOnCoil(rest: readonly Vector3[], front: number, thickness: n
     }
 }
 
+/**
+ * PETS-RIG stage 11: a terrestrial snake swimming at the surface, from Fosseries et al. 2025 (Zool. Res. 46:1339, Table 2,
+ * 287 snakes of 7 species filmed from above on 4-6 m tracks): the rat snake Zamenis longissimus (semi-arboreal, the
+ * nearest measured to the Ark's rat and corn snakes) at its best speed swam 0.67 SVL/s at 1.09 Hz, wavelength 0.82 SVL,
+ * lateral amplitude 0.108 SVL at the head, 0.120 at the centre of gravity, 0.204 at the tail. As shares of the whole
+ * length (SVL about 0.84 L for a rat snake, taken): wavelength 0.69 L, amplitude 0.091 / 0.10 / 0.17 L, a beat carrying it
+ * 0.52 L (0.67 / 1.09 SVL), so the wave runs back faster than the body goes forward (Jayne 2020: in swimming snakes "the
+ * speed of mechanical wave propagation exceeds the forward speed"; amplitude and wavelength grow toward the tail).
+ * Chosen: the head and front 8% held up out of the water (3.5% L at the snout), a slow 0.25 Hz drift wave when still.
+ */
+export const SNAKE_SWIM = {wavelength: 0.69, head: 0.091, mid: 0.1, tail: 0.17, stride: 0.52, speed: 0.56, hold: 0.25, lift: 0.035, liftLength: 0.08} as const;
+
+/** PETS-RIG stage 11: the swimming snake's side-to-side amplitude (share of its length) at `s` (0 head ... 1 tail). */
+export function snakeSwimAmplitude(s: number): number {
+    const c = clamp(s, 0, 1);
+    return c < 0.45 ? SNAKE_SWIM.head + (SNAKE_SWIM.mid - SNAKE_SWIM.head) * (c / 0.45) : SNAKE_SWIM.mid + (SNAKE_SWIM.tail - SNAKE_SWIM.mid) * ((c - 0.45) / 0.55);
+}
+
+/** PETS-RIG stage 11: chain targets (mesh space) for a surface swim at `cycles` beats, the wave's size `gain` (0-1). */
+export function surfaceSwim(targets: Vector3[], rest: readonly Vector3[], front: number, L: number, cycles: number, gain: number): void {
+    for (let k = 0; k < rest.length; k++) {
+        const s = clamp((front - rest[k].z) / L, 0, 1);
+        targets[k].x += gain * snakeSwimAmplitude(s) * L * Math.sin(2 * Math.PI * (cycles - s / SNAKE_SWIM.wavelength));
+        if (s < SNAKE_SWIM.liftLength) {
+            const u = 1 - s / SNAKE_SWIM.liftLength;
+            targets[k].y += SNAKE_SWIM.lift * L * u * Math.sqrt(u);
+        }
+    }
+}
+
+/**
+ * PETS-RIG stage 11: a legless rig off the ground over water deeper than a body's thickness, its instance at the surface or
+ * below it (the eastern rat snake's `pond_surface` band, `sea-depth.ts`).
+ */
+function snakeAfloat(input: LocoInput, rig: LocoRig): boolean {
+    if (input.grounded) return false;
+    const e = input.instance.elements;
+    const under = input.ground(e[12], e[14]);
+    // (As the swimmers' branch reads it: a lake's surface, else the sea's at 0 over ground below it.)
+    const surface = under.water ?? (under.height < 0 ? 0 : null);
+    if (surface === null) return false;
+    const thick = COIL_THICKNESS * Math.max(rig.length * input.scale, 0.01);
+    return under.height < surface - thick && e[13] < surface + thick;
+}
+
 export const chainDriver: LocoDriver = {
     name: "l2-chain",
     takes(rig, input) {
@@ -660,6 +705,8 @@ export const chainDriver: LocoDriver = {
         if (style.legless && coiledNow(input)) return true;
         // PETS-RIG stage 10: at rest on a canopy limb, its coils draped over it.
         if (style.legless && onLimbAtRest(input)) return true;
+        // PETS-RIG stage 11: a snake afloat swims at the surface (or lies on it, still), whatever clip it holds.
+        if (style.legless && !style.swim && snakeAfloat(input, rig)) return true;
         // PETS-RIG stage 9: a snake still on the ground keeps the shape it stopped in (its trail), not the idle's own.
         if (style.legless && (input.clipNow === "idle" || input.clipNow === "strike") && input.grounded && snakeTrailOn()) return true;
         if (!CHAIN_DRIVER_CLIPS.has(input.clipNow)) return false;
@@ -744,7 +791,21 @@ export const chainDriver: LocoDriver = {
         const under = input.ground(e[12], e[14]);
         const surface = under.water ?? (under.height < 0 ? 0 : null);
         const wet = surface !== null && e[13] < surface - 0.02;
-        if ((input.clipNow === "swim" || wet) && style.swim) {
+        if (style.legless && !style.swim && snakeAfloat(input, rig)) {
+            // PETS-RIG stage 11: swimming at the surface (`surfaceSwim`), head up.
+            const swim = (state.swim ??= newSwimMemory(input.seed));
+            const L1 = Math.max(length, 0.01);
+            const step = SNAKE_SWIM.stride * L1;
+            swim.cycles = (swim.cycles + Math.min(moved / step + SNAKE_SWIM.hold * input.dt, 8 * input.dt)) % 4096;
+            if (input.dt > 0) swim.speed += (moved / L1 / input.dt - swim.speed) * Math.min(input.dt * 3, 1);
+            const gain = 0.45 + 0.55 * clamp(swim.speed / SNAKE_SWIM.speed, 0, 1);
+            surfaceSwim(targets, state.rest, state.front, L, swim.cycles, gain);
+            state.coilW = 0;
+            gait = "swim";
+            phase = swim.cycles;
+            cadence = swim.speed / SNAKE_SWIM.stride;
+            stride = step;
+        } else if ((input.clipNow === "swim" || wet) && style.swim) {
             const swim = (state.swim ??= newSwimMemory(input.seed));
             swimCycles(swim, style.swim, moved, input.dt, length);
             const p = SWIM[style.swim];

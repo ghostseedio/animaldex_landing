@@ -145,3 +145,27 @@ test("snakes: the tongue flick from the measured numbers (Ryerson & Schwenk 2022
     // None when asleep or striking.
     assert.equal(tongueAt(12.3, 0.37, 0.8, 0).out, 0);
 });
+
+test("snakes: swimming at the surface from Fosseries et al. 2025 (rat snake), head up, the wave growing to the tail", () => {
+    const {SNAKE_SWIM, snakeSwimAmplitude, surfaceSwim} = require("@/ark-scene/locomotion/l2-drivers") as typeof import("@/ark-scene/locomotion/l2-drivers");
+    // Table 2, Zamenis longissimus, per SVL; SVL 0.84 L: wavelength 0.82 SVL, amplitudes 0.108 / 0.120 / 0.204 SVL.
+    assert.ok(Math.abs(SNAKE_SWIM.wavelength - 0.82 * 0.84) < 0.005);
+    assert.ok(Math.abs(snakeSwimAmplitude(0) - 0.108 * 0.84) < 0.002);
+    assert.ok(Math.abs(snakeSwimAmplitude(1) - 0.204 * 0.84) < 0.002);
+    // A beat carries it 0.67 / 1.09 SVL: the wave runs back faster than the body goes forward (slip).
+    assert.ok(Math.abs(SNAKE_SWIM.stride - (0.67 / 1.09) * 0.84) < 0.01);
+    assert.ok(SNAKE_SWIM.wavelength > SNAKE_SWIM.stride);
+    const rest = Array.from({length: 25}, (_, k) => new Vector3(0, 0, 1 - k / 24));
+    const out = rest.map((p) => p.clone());
+    surfaceSwim(out, rest, 1, 1, 0.3, 1);
+    assert.ok(out[0].y > 0.03 && out[24].y === 0, "head up, tail at the surface");
+    let tailMost = 0;
+    let headMost = 0;
+    for (let c = 0; c < 1; c += 0.01) {
+        const o = rest.map((p) => p.clone());
+        surfaceSwim(o, rest, 1, 1, c, 1);
+        tailMost = Math.max(tailMost, Math.abs(o[24].x));
+        headMost = Math.max(headMost, Math.abs(o[0].x));
+    }
+    assert.ok(tailMost > headMost * 1.7);
+});

@@ -247,9 +247,8 @@ async function mountScenes(el: HTMLElement) {
      * A duck's way into the lake and back out, as the schedule's legs make it (`behaviour-schedule.ts`: a walk to the
      * edge, an "enter" leg of 2.2 s, a swim, an "exit" leg of 2.4 s, then a shake off): the times in seconds from `start`.
      */
-    const waterTrip = (id: string, start: number) => {
+    const waterTrip = (id: string, start: number, slow = 1, a0 = 0.9) => {
         const dir = (a: number, r: number) => ({x: LAKE.x + Math.cos(a) * r, z: LAKE.z + Math.sin(a) * r});
-        const a0 = 0.9;
         const bank = dir(a0, LAKE.r + 2.6);
         const edge = dir(a0, LAKE.r + 0.2);
         const off = dir(a0, LAKE.r - 2.2);
@@ -269,6 +268,8 @@ async function mountScenes(el: HTMLElement) {
             {from: edge2, to: bank2, seconds: 2.2, beat: "walk", doing: "rest", water: null, moving: true},
             {from: bank2, to: bank2, seconds: 6, beat: "peck", doing: "forage", water: null, moving: false}
         ];
+        // (PETS-RIG stage 11: a snake's trip at its own pace, every leg `slow` times as long.)
+        for (const seg of segs) seg.seconds *= slow;
         debug().setHome(id, bank.x, bank.z);
         pinPose(id, (epoch: number) => {
             let k = Math.max(epoch - start, 0);
@@ -769,9 +770,29 @@ async function mountScenes(el: HTMLElement) {
         ])
     );
 
+    /**
+     * PETS-RIG stage 11: a course snake's way into the lake, a swim and back out (the duck's trip, each leg `?slow=` times
+     * as long, default 2: about 0.55 m/s in the water, Fosseries et al. 2025's rat snake at 0.67 SVL/s on a 1 m snake).
+     */
+    const snakeSwimScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
+        COURSE_CAST.map((c, i) => [
+            `snakeswim_${c.slug}`,
+            () => {
+                const q = new URLSearchParams(location.search);
+                const id = ids[`c${i}`][0];
+                const slow = Number(q.get("slow") ?? "2");
+                const a0 = Number(q.get("lakea") ?? "0.9");
+                waterTrip(id, nowS() + 1e6, slow, a0);
+                track(id, Number(q.get("camd") ?? "2.4"), Number(q.get("polar") ?? "1.15"), Number(q.get("az") ?? "2.2"));
+                return {note: `${c.slug}: bank, into the lake, a swim, out (the duck's trip x${slow})`, watch: [id], go: () => waterTrip(id, nowS(), slow, a0)};
+            }
+        ])
+    );
+
     const SCENES: Record<string, () => {note: string; watch: string[]; go?: () => void}> = {
         ...courseScenes,
         ...snakeScenes,
+        ...snakeSwimScenes,
         ...flyScenes,
         ...clipScenes,
         ...postureScenes,
