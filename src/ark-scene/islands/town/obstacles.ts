@@ -19,7 +19,7 @@
 import {DOME} from "@/ark-scene/islands/town/dome";
 import {corners, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
-import {CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_BASIN, townPlan, type Hedge, type TownPlan} from "@/ark-scene/islands/town/plan";
+import {CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_BASIN, TOWN_HALF, townPlan, type Hedge, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {launchEnclosures, zooLayout} from "@/ark-scene/islands/town/areas";
 import {townTrees, townZooTrees, type TownTree} from "@/ark-scene/islands/town/trees";
 import {townFarmProps, type FarmPropKind} from "@/ark-scene/islands/town/farm";
@@ -133,7 +133,7 @@ export function townObstaclesJSON(plan: TownPlan = townPlan()): string {
             return found.map((p) => ({street: s.id, x: p.x, z: p.z, width: s.width + s.pavement * 2}));
         });
     const gates = townGates(plan);
-    return JSON.stringify(round({island: "town", units: "m", frame: "town local (x east, z south, y up)", bounds: {half: 316.8}, obstacles: townObstacles(plan), bridges, gates}));
+    return JSON.stringify(round({island: "town", units: "m", frame: "town local (x east, z south, y up)", bounds: {half: TOWN_HALF}, obstacles: townObstacles(plan), bridges, gates}));
 }
 
 /** Each front garden's gate on the pavement (where a walker gets through its fence, wall or hedge). */

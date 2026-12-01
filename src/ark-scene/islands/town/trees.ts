@@ -23,7 +23,8 @@ import {DOME, DOME_TREES} from "@/ark-scene/islands/town/dome";
 import {ASSETS} from "@/ark-scene/tree-pick";
 import {assetAttachRows} from "@/ark-scene/tree-assets";
 import {footprintBody, TreeSpacing, type TreeBody} from "@/ark-scene/tree-spacing";
-import {boxDistance, centroid, hashText, inPoly, local, rng, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
+import {boxDistance, centroid, hashText, inBox, inPoly, local, polylineDistance, rng, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {clearOfDoors, spotBox} from "@/ark-scene/islands/town/doors";
 import {townPlan, type TownPlan, type TreeKind} from "@/ark-scene/islands/town/plan";
@@ -66,6 +67,15 @@ const MAX_SIZE = 1.2;
 const OVERHANG = 0.25;
 /** A trunk keeps this far off a building or a zoo plot (m). */
 const TRUNK_CLEAR = 0.3;
+/**
+ * WORLD-TOWN (v3, PLAN §3.2): a crown's drawn radius is its leaves' whole reach (the bands hold 85 % of it), and no
+ * crown reaches over a roof (a trunk at least that far from every building) or over a zoo plot's fence, net or roof;
+ * a garden tree's trunk 1.5 m from its garden's fences, hedges and walls, and no tree's trunk on a fence line.
+ */
+const DRAWN = 1 / 0.85;
+const GARDEN_FENCE_CLEAR = 1.5;
+/** v3: and a trunk never under 2 m from a wall, however small its crown. */
+const ROOF_TRUNK_CLEAR = 2;
 /** The decor's sink (`micro-decor.ts` DECOR_SINK), so the trunk's foot is in the ground. */
 const SINK = 0.08;
 
@@ -135,7 +145,7 @@ function drawn(id: string, kind: TreeKind, asset: string, x: number, y: number, 
  * Something a crown keeps out of up to its top (a building's roof, a zoo plot's net, house or fence). `own`: the zoo
  * plot's id, whose own trees stand inside it (only under a net: `net`, the top binds them).
  */
-type Blocker = {at: Box; top: number; own?: string; net?: boolean};
+type Blocker = {at: Box; top: number; own?: string; net?: boolean; roof?: boolean};
 
 function blockedBy(body: TreeBody, blockers: readonly Blocker[], own?: string): boolean {
     for (const b of blockers) {
@@ -148,6 +158,13 @@ function blockedBy(body: TreeBody, blockers: readonly Blocker[], own?: string): 
         }
         if (boxDistance(b.at, body.x, body.z) < body.trunk + TRUNK_CLEAR) return true;
         const d = boxDistance(b.at, body.cx, body.cz);
+        if (TOWN_V3) {
+            // (v3: the drawn crown, never over a roof at any height; never over a plot's fence below its top.)
+            const reach = Math.max(Math.max(...body.bands.map((band) => band[2])) * DRAWN, ROOF_TRUNK_CLEAR);
+            if (b.roof && (boxDistance(b.at, body.x, body.z) < reach || d < reach)) return true;
+            for (const [from, , r] of body.bands) if (from < b.top && d < r * DRAWN) return true;
+            continue;
+        }
         for (const [from, , r] of body.bands) {
             if (from >= b.top) continue;
             if (d < r * (1 - OVERHANG)) return true;
@@ -168,7 +185,7 @@ function plotTop(at: Box, type: string | null): number {
 
 function blockersOf(plan: TownPlan): Blocker[] {
     const out: Blocker[] = [];
-    for (const b of plan.buildings) out.push({at: b.at, top: townHeight(b.at.x, b.at.z) + b.top + 0.3});
+    for (const b of plan.buildings) out.push({at: b.at, top: townHeight(b.at.x, b.at.z) + b.top + 0.3, roof: true});
     // (p5 (zoospace): the free-flight dome's own trees stand under its shell, `dome.ts`: to its crown here, each tree's
     // height chosen for where it stands.)
     for (const s of plan.zoo.slots) out.push({at: s.at, top: s.annex === "dome" ? townHeight(s.at.x, s.at.z) + DOME.drum + DOME.rise : plotTop(s.at, s.type), own: s.id, net: ZOO_TYPES[s.type].form === "aviary"});
@@ -198,6 +215,25 @@ function settleOne(spacing: TreeSpacing, blockers: readonly Blocker[], id: strin
     return null;
 }
 
+/** v3: the fence lines a tree keeps off, and the gardens whose trees keep 1.5 m from them. */
+type FenceLines = {lines: Array<{line: Poly; hedgerow: boolean}>; gardens: Box[]};
+
+function fenceLines(plan: TownPlan): FenceLines {
+    const lines = plan.hedges.filter((h) => h.kind !== "net").map((h) => ({line: h.line, hedgerow: h.kind === "hedge" || h.kind === "drystone"}));
+    return {lines, gardens: plan.parcels.map((p) => p.at)};
+}
+
+/** v3: a trunk not on a fence line (a field's hedgerow may hold a tree), and a garden tree's 1.5 m from its fences. */
+function clearOfFences(f: FenceLines | null, tree: TownTree): boolean {
+    if (!f || tree.low) return true;
+    const garden = f.gardens.some((g) => inBox(g, tree.x, tree.z));
+    for (const l of f.lines) {
+        const d = polylineDistance(l.line, tree.x, tree.z);
+        if (garden ? d < GARDEN_FENCE_CLEAR + tree.trunk : !l.hedgerow && d < tree.trunk + TRUNK_CLEAR) return false;
+    }
+    return true;
+}
+
 type Settled = {trees: TownTree[]; spacing: () => TreeSpacing};
 const settled = new WeakMap<TownPlan, Settled>();
 
@@ -209,11 +245,13 @@ function settlePlan(plan: TownPlan): Settled {
     // `treePits`: its trunk and the tray's edging inside the pit), any other wholly off the carriageways, kerbs and slabs.
     const clip = clipStreets(plan.streets);
     const pitOf = new Map(plan.treePits.map((p) => [p.seed, p]));
+    const fences = TOWN_V3 ? fenceLines(plan) : null;
     plan.trees.forEach((t, i) => {
         // gfx (props): no tree or shrub on a home's door step or the path to its door (`doors.ts`).
         if (!clearOfDoors(spotBox(t, 0.8), 0, plan)) return;
         const pit = pitOf.get(t.seed);
-        const ok = (tree: TownTree) => (tree.low ? true : pit ? Math.hypot(tree.x - pit.x, tree.z - pit.z) < 0.05 && tree.trunk + PIT_EDGING <= pit.half : footOnPavement(clip, tree.x, tree.z, tree.trunk) === "off_pavement");
+        const placed = (tree: TownTree) => (tree.low ? true : pit ? Math.hypot(tree.x - pit.x, tree.z - pit.z) < 0.05 && tree.trunk + PIT_EDGING <= pit.half : footOnPavement(clip, tree.x, tree.z, tree.trunk) === "off_pavement");
+        const ok = TOWN_V3 ? (tree: TownTree) => placed(tree) && clearOfFences(fences, tree) : placed;
         const tree = settleOne(spacing, blockers, `town:${i}:${t.seed}`, t.kind, t.x, t.z, t.scale, t.seed, undefined, undefined, ok);
         if (tree) trees.push(tree);
     });

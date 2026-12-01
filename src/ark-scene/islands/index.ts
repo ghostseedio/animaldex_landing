@@ -11,6 +11,7 @@
 import type {Group} from "three";
 import {arkWorld} from "@/ark-scene/world";
 import {WILD_ISLAND, wildReachToward} from "@/ark-scene/islands/wild/index";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 
 export type ArkIslandId = "wild" | "town";
 
@@ -44,7 +45,11 @@ export const WILD_REACH = 90.25;
 export const TOWN_REACH = 210.25;
 const WILD_HALF = 132;
 // p4 (safari): 12 chunks of 52.8 m (was 9, 237.6), for the safari park north-west of the zoo (`town/safari.ts`).
-const TOWN_HALF_M = 316.8;
+// WORLD-TOWN (v3, PLAN §3.2): 14 chunks (369.6), about 21.8 ha of land; its reach back toward the wild island is the
+// same 210.25 m (measured the same way with the new town), so the strait does not move.
+const TOWN_HALF_M = TOWN_V3 ? 369.6 : 316.8;
+const TOWN_CHUNKS_N = TOWN_V3 ? 14 : 12;
+const TOWN_LAND_HA = TOWN_V3 ? 21.8 : 18;
 
 /**
  * The wild island's land toward the town in the world in use (P6, docs/ark/wild-island.md §6): today's `WILD_REACH`, or
@@ -56,7 +61,16 @@ export function wildReachNow(): number {
 
 /** The town's local origin in the world frame (the wild island's): reach + strait + reach along the angle. */
 export function townWorldOrigin(wildReach = wildReachNow(), townReach = TOWN_REACH, strait = ARCHIPELAGO_STRAIT): {x: number; z: number} {
-    const distance = wildReach + strait + townReach;
+    let distance = wildReach + strait + townReach;
+    // WORLD-TOWN (v3): the town's bigger square (369.6 m) would reach into the wild island's, and where two squares
+    // overlap the wild island's deep water is drawn over the town's shelf (a straight cut through the dome lobe's
+    // shallows). The town moves out until the squares only touch (+35 m beside the v2 wild island); WORLD-WILD's
+    // frame (stage 1) owns the final origin.
+    if (TOWN_V3) {
+        const wildHalf = arkWorld() === "v2" ? WILD_ISLAND.half : WILD_HALF;
+        const clear = (wildHalf + TOWN_HALF_M) / Math.max(Math.abs(Math.cos(ARCHIPELAGO_TOWN_ANGLE)), Math.abs(Math.sin(ARCHIPELAGO_TOWN_ANGLE)));
+        distance = Math.max(distance, Math.ceil(clear));
+    }
     return {x: Math.round(Math.cos(ARCHIPELAGO_TOWN_ANGLE) * distance * 10) / 10, z: Math.round(Math.sin(ARCHIPELAGO_TOWN_ANGLE) * distance * 10) / 10};
 }
 
@@ -80,7 +94,7 @@ export const ARK_ISLANDS: Record<ArkIslandId, ArkIslandDef> = {
     get town(): ArkIslandDef {
         const world = arkWorld();
         let def = townDefs.get(world);
-        if (!def) townDefs.set(world, (def = {id: "town", half: TOWN_HALF_M, chunks: 12, landHa: 18, archipelago: townWorldOrigin(), home: TOWN_HOME}));
+        if (!def) townDefs.set(world, (def = {id: "town", half: TOWN_HALF_M, chunks: TOWN_CHUNKS_N, landHa: TOWN_LAND_HA, archipelago: townWorldOrigin(), home: TOWN_HOME}));
         return def;
     }
 };

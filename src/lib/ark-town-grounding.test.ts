@@ -8,6 +8,7 @@
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
 import test from "node:test";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import type {ArkAnimal} from "@/ark-scene/types";
 import {TOWN_HALF, TOWN_SEGMENTS, townPlan} from "@/ark-scene/islands/town/plan";
 import {groundGrid} from "@/ark-scene/islands/town/render/index";
@@ -122,8 +123,9 @@ test("how a home's pet is kept: tanks, ponds, cages, vivaria, outdoors, livery",
 
 test("the aquarium: every resident has a tank that holds it, and swims inside it all day", () => {
     const tanks = aquariumTanks(zooLayout(launchEnclosures()).enclosures.find((e) => e.type === "aquarium")!);
-    // (p2 (aqua): both aquarium plots are one hall with six tanks: `ark-aquarium-hall.test.ts`.)
-    assert.equal(tanks.length, 6);
+    // (p2 (aqua): both aquarium plots are one hall with six tanks: `ark-aquarium-hall.test.ts`; WORLD-TOWN, v3: the hall
+    // of its own, eight: the cold-water tank and the touch pool besides.)
+    assert.equal(tanks.length, TOWN_V3 ? 8 : 6);
     for (const slug of ["largetooth-sawfish", "dugong", "moon-jellyfish", "ocellaris-clownfish", "koi", "arapaima", "chocolate-chip-sea-star", "common-octopus"]) {
         const a = animal(1, slug, "zoo", "coral_reef", "aquarium-1");
         const body = arkBody(a, modelBase(slug)?.plan);

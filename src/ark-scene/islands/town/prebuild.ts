@@ -10,6 +10,7 @@
  */
 
 import {arkCodeUrl} from "@/ark-scene/code-version";
+import {townLayoutQuery} from "@/ark-scene/islands/town/layout";
 import type {ArkAnimal} from "@/ark-scene/types";
 import type {Collider} from "@/ark-scene/collide";
 import type {TownPlan} from "@/ark-scene/islands/town/plan";
@@ -102,7 +103,9 @@ function ask(url: string, message: TownPrebuildRequest): {collect: (timeoutMs: n
         else if (early === undefined) early = data;
     };
     try {
-        worker = new Worker(arkCodeUrl(url));
+        // (WORLD-TOWN: the worker builds the same town as the page: `?town=v3` with the new layout.)
+        const town = townLayoutQuery();
+        worker = new Worker(arkCodeUrl(town ? `${url}${url.includes("?") ? "&" : "?"}${town}` : url));
         worker.onmessage = (event: MessageEvent<TownPrebuild | {error: string} | {type: "ready"}>) => {
             if ("type" in event.data && event.data.type === "ready") return isReady(true);
             finish("error" in event.data ? null : (event.data as TownPrebuild));

@@ -10,6 +10,7 @@ import {boxesOverlap, corners, inPoly, polylineNearest, type Box} from "@/ark-sc
 import {CANAL, CANAL_WIDTH, HARBOUR_BASIN, inland, landArea, MILLPOND, townPlan, townPlanMisses, TOWN_HALF, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {launchEnclosures, townAreas, zooLayout, type TownArea} from "@/ark-scene/islands/town/areas";
 import {ZOO_ENCLOSURE_TYPES, ZOO_LAUNCH_TOTAL, ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 
 /** Animals routed to the town island (islands plan §0–§1, 2026-11-12): today, 3× and a year. */
 export const TOWN_POPULATION = {
@@ -61,7 +62,9 @@ export function validateTown(plan: TownPlan = townPlan(), real?: {house?: number
     // p4 (safari): the safari park's land (about 2.5 ha) on top of the town's 8–14.
     // (p5 (rural): the countryside's lobe adds about 2.5 ha; p5 (zoospace): the dome's lobe about 0.75 ha. Both lobes on
     // the real plan measure 18.9 ha, so the ceiling is 20 ha: roomy enough for the coast's wobble, but a doubled lobe fails.)
-    if (land < 105000 || land > 200000) errors.push(`land: ${(land / 10000).toFixed(2)} ha, outside 10.5–20 ha`);
+    // (WORLD-TOWN, v3: the zoo's new ground and the shore lobe measure 21.8 ha; the ceiling 23, the plan's figure.)
+    const ceiling = TOWN_V3 ? 230000 : 200000;
+    if (land < 105000 || land > ceiling) errors.push(`land: ${(land / 10000).toFixed(2)} ha, outside 10.5–${ceiling / 10000} ha`);
 
     // Nothing overlaps.
     const solids: Array<{id: string; at: Box}> = [...plan.buildings.map((b) => ({id: b.id, at: b.at})), ...plan.zoo.slots.map((s) => ({id: `slot:${s.id}`, at: s.at}))];
@@ -95,7 +98,8 @@ export function validateTown(plan: TownPlan = townPlan(), real?: {house?: number
             }
         }
     }
-    if (Math.abs(TOWN_HALF - 316.8) > 1e-9) errors.push("grid: the town's square is not 12 chunks of 52.8 m");
+    // (WORLD-TOWN, v3: 14 chunks.)
+    if (Math.abs(TOWN_HALF - (TOWN_V3 ? 369.6 : 316.8)) > 1e-9) errors.push(`grid: the town's square is not ${TOWN_V3 ? 14 : 12} chunks of 52.8 m`);
 
     // The zoo: 13 types, slot counts as declared, launch openings, masks closed and disjoint, spots inside.
     for (const type of ZOO_ENCLOSURE_TYPES) {

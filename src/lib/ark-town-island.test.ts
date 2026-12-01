@@ -12,6 +12,10 @@ import {townObstacles, townObstaclesJSON} from "@/ark-scene/islands/town/obstacl
 import {validateTown} from "@/ark-scene/islands/town/validate";
 import {ARK_ISLANDS, islandOfAnimal, openingIsland, toArchipelago} from "@/ark-scene/islands";
 import {hashText, inPoly} from "@/ark-scene/islands/town/geom";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+
+/** WORLD-TOWN: the square in chunks (v3, the new layout: 14; `ARK_TOWN_LAYOUT=v3` runs this file on it). */
+const N = TOWN_V3 ? 14 : 12;
 
 /**
  * The town, countryside and zoo island (Part C, docs/ark/town-island.md): the plan is whole and the same every time,
@@ -71,7 +75,9 @@ test("the zoo: 13 enclosure types, the plan's launch openings, slots as declared
     const where = (id: string) => busy.enclosures.find((e) => e.id === id)!;
     assert.equal(where("penguin_seal_pools-2").place, "spare-1", "the lowest number first");
     assert.equal(where("small_mammals-4").place, "spare-2");
-    assert.equal(where("bears_wolves-4").shared, true, "past the spares: shares its type's last slot");
+    // (WORLD-TOWN, v3: four spares, each on its own ground; past them it shares, as today.)
+    if (TOWN_V3) assert.equal(where("bears_wolves-4").place, "spare-3", "the third spare");
+    else assert.equal(where("bears_wolves-4").shared, true, "past the spares: shares its type's last slot");
     // An enclosure keeps its plot as others open after it.
     const more = zooLayout([...launchEnclosures(), "penguin_seal_pools-2", "small_mammals-4", "big_cats-3"]);
     assert.equal(more.enclosures.find((e) => e.id === "penguin_seal_pools-2")!.place, "spare-1");
@@ -82,13 +88,13 @@ test("the zoo: 13 enclosure types, the plan's launch openings, slots as declared
 
 // p4 (safari): the square grew from 9 × 9 to 12 × 12 chunks (the safari park's land north-west of the zoo); the chunk itself is unchanged.
 test("on Part B's grid: 12 × 12 chunks of 48 segments of 1.1 m", () => {
-    assert.equal(TOWN_SEGMENTS, 576);
-    assert.ok(Math.abs(TOWN_HALF - 316.8) < 1e-9);
+    assert.equal(TOWN_SEGMENTS, 48 * N);
+    assert.ok(Math.abs(TOWN_HALF - 26.4 * N) < 1e-9);
     assert.ok(Math.abs(TOWN_GRID.size - 52.8) < 1e-9);
     assert.equal(TOWN_GRID.segments, 48);
-    assert.equal(TOWN_CHUNK_COUNT, 144);
+    assert.equal(TOWN_CHUNK_COUNT, N * N);
     assert.equal(townChunkOf(-TOWN_HALF + 1, -TOWN_HALF + 1), 0);
-    assert.equal(townChunkOf(TOWN_HALF - 1, TOWN_HALF - 1), 143);
+    assert.equal(townChunkOf(TOWN_HALF - 1, TOWN_HALF - 1), N * N - 1);
     assert.equal(townChunkOf(10_000, 0), townChunkOf(TOWN_HALF - 0.1, 0), "off the grid: the nearest edge chunk");
 });
 
@@ -96,7 +102,9 @@ test("on Part B's grid: 12 × 12 chunks of 48 segments of 1.1 m", () => {
 // p5 (zoospace): the dome's lobe about 0.75 ha more. Both lobes together measure 18.9 ha (188,956 m² on the 2 m grid).
 test("bounded land: about 19 ha, the sea all round inside the square", () => {
     const land = landArea(2);
-    assert.ok(land > 175_000 && land < 200_000, `${(land / 10000).toFixed(2)} ha`);
+    // (WORLD-TOWN, v3: the zoo's new ground, the bigger dome lobe and the shore lobe: about 21.8 ha.)
+    if (TOWN_V3) assert.ok(land > 205_000 && land < 230_000, `${(land / 10000).toFixed(2)} ha`);
+    else assert.ok(land > 175_000 && land < 200_000, `${(land / 10000).toFixed(2)} ha`);
     for (const [x, z] of [[-TOWN_HALF + 2, 0], [TOWN_HALF - 2, 0], [0, -TOWN_HALF + 2], [0, TOWN_HALF - 2]]) assert.ok(coastNorm(x, z) > 1, "the square's edge is sea");
     assert.ok(townHeight(TOWN_HALF - 2, 0) < -8, "deep water at the square's edge");
     assert.ok(Math.abs(townHeight(90, 20) - 2.6) < 0.4, "the town is flat at its level");
@@ -197,8 +205,10 @@ test("the islands: which island an animal lives on, where the page opens, the ar
     assert.equal(openingIsland([{area: "house"}, {area: "house"}, {area: null}]), "town");
     // Decision 141: one world, the town across a 250 m strait of sea between the coasts (it was 1.5 km off, decision 69).
     const t = toArchipelago("town", 0, 0);
-    assert.ok(Math.abs(Math.hypot(t.x, t.z) - (90.25 + 250 + 210.25)) < 0.2, "the town across the strait");
+    // (WORLD-TOWN, v3: the bigger square moves out until it only touches the wild island's: at least the strait.)
+    if (TOWN_V3) assert.ok(Math.hypot(t.x, t.z) >= 90.25 + 250 + 210.25 - 0.2, "the town across the strait, or further");
+    else assert.ok(Math.abs(Math.hypot(t.x, t.z) - (90.25 + 250 + 210.25)) < 0.2, "the town across the strait");
     assert.ok(t.x > 0 && t.z < 0, "east-north-east");
     // p4 (safari): 12 × 12 chunks (was 9), the safari park's land inside the square.
-    assert.equal(ARK_ISLANDS.town.chunks, 12);
+    assert.equal(ARK_ISLANDS.town.chunks, N);
 });

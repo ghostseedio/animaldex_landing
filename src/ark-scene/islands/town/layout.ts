@@ -22,8 +22,10 @@ function askedLayout(): TownLayoutId {
     const params = g.location?.search ? new URLSearchParams(g.location.search) : null;
     const town = g.__ARK_TOWN_LAYOUT__ ?? params?.get("town") ?? g.process?.env?.ARK_TOWN_LAYOUT;
     if (town === "v2" || town === "v3") return town;
-    const world = g.__ARK_WORLD__ ?? params?.get("world") ?? g.process?.env?.ARK_WORLD;
-    return world === "v3" ? "v3" : "v2";
+    // (Any of the world's asks: a measure page sets `__ARK_WORLD__` to the wild island's world, v1 or v2, and leaves
+    // its `?world=v3` in the URL.)
+    const worlds = [g.__ARK_WORLD__, params?.get("world"), g.process?.env?.ARK_WORLD];
+    return worlds.includes("v3") ? "v3" : "v2";
 }
 
 /** The town in use (fixed for the module's life: a switch across `world_layout_at` remounts the scene's code). */
