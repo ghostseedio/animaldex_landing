@@ -135,7 +135,7 @@ test("steered: a pheasant walks up the ramp and along the deck to its far end, h
     const set = townColliderSet(OPEN, {x: 0, z: 0});
     const sampler = townWorldSampler(OPEN, {x: 0, z: 0}, set);
     const terrain = new CentredTerrain("town", TOWN_HALF, sampler, {x: 0, z: 0});
-    const bird = {id: "00000000-0000-4000-8000-00000000b1d0", slug: "golden-pheasant", zone: "woodland" as const, area: "zoo"};
+    const bird = {id: "00000000-0000-4000-8000-00000000b1d0", slug: "golden-pheasant", zone: "woodland" as const, area: "zoo" as const};
     const room = (x: number, z: number, yaw: number) => new PracticeRoom({animal: bird, start: {x, z, yaw}, terrain, now: 0, colliders: sampler.colliders ?? null, walkTop: (px, pz) => sampler.walkTop!(px, pz)});
     const st = domeBoardwalkStations();
     let t = 0;
