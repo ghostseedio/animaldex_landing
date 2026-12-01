@@ -1,6 +1,6 @@
 {
  "about": "Which levels hold each attach point of tree-attach.json, as bits (1 lod0, 2 lod1, 4 lod2): scripts/ark-tree-perch-levels.mjs.",
- "source": "e93d37efc9d71fb049d001d70b04d5fc",
+ "source": "a96d7ffda9adc95de0d19847c7bc31d4",
  "assets": {
   "acacia-a": "3733753773377377777777773333317577317377773",
   "acacia-b": "77773737755773377777737715177573777377777333337773717773",

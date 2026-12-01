@@ -224,7 +224,14 @@ type ChainState = {
     coil: Vector3[];
     /** PETS-RIG stage 10: seconds it has stood still (idle), and whether the coil it lies in now is an awake one (neck up). */
     still: number;
+    /** PETS-RIG stage 11: where (world x, z) the stillness was first counted from (NaN: not counting). */
+    stillX: number;
+    stillZ: number;
     coilAwake: boolean;
+    /** PETS-RIG stage 11: the snout (the head bone's tail, `rig_ark.py`) and the world's up at rest, in the head bone's frame; the snout as posed. */
+    snoutLocal: Vector3 | null;
+    upLocal: Vector3 | null;
+    snout: Float32Array | null;
     /** The chain as posed (mesh x, z per point), handed back with the gait (`GaitState.chain`). */
     posed: Float32Array | null;
     /** Each chain point's rest distance from the front along the chain (mesh units), and the chain's mean x. */
@@ -335,7 +342,12 @@ function laidOnTrail(state: ChainState, rig: LocoRig, input: LocoInput, world: M
     vB.set(state.cx, state.rest[0].y, 0).applyMatrix4(input.instance);
     const frontM = Math.hypot(vA.x - vB.x, vA.z - vB.z);
     state.travelled += moved;
-    const weave = headWeave(state.travelled, shape.side * lengthM, lengthM / Math.max(shape.waves, 0.1));
+    // PETS-RIG stage 11 (the ball python in the open): the weave held while it has not moved. Stopped, a rectilinear
+    // snake's eased speed still passes through the rectilinear-lateral blend, so the weave's size and wavelength kept
+    // changing with the head still: each frame pushed the head sideways on the spot, laying a zig-zag trail over itself
+    // that heaped the body up.
+    const want = headWeave(state.travelled, shape.side * lengthM, lengthM / Math.max(shape.waves, 0.1));
+    const weave = first || dd > 1e-5 ? want : state.weave;
     const idealX = vB.x + fx * frontM + fz * weave;
     const idealZ = vB.z + fz * frontM - fx * weave;
     // (A real jump, a new spot or a cut: a length at once.)
@@ -644,6 +656,122 @@ export function laidOnCoil(rest: readonly Vector3[], front: number, thickness: n
     }
 }
 
+/**
+ * PETS-RIG stage 11: a terrestrial snake swimming at the surface, from Fosseries et al. 2025 (Zool. Res. 46:1339, Table 2,
+ * 287 snakes of 7 species filmed from above on 4-6 m tracks): the rat snake Zamenis longissimus (semi-arboreal, the
+ * nearest measured to the Ark's rat and corn snakes) at its best speed swam 0.67 SVL/s at 1.09 Hz, wavelength 0.82 SVL,
+ * lateral amplitude 0.108 SVL at the head, 0.120 at the centre of gravity, 0.204 at the tail. As shares of the whole
+ * length (SVL about 0.84 L for a rat snake, taken): wavelength 0.69 L, amplitude 0.091 / 0.10 / 0.17 L, a beat carrying it
+ * 0.52 L (0.67 / 1.09 SVL), so the wave runs back faster than the body goes forward (Jayne 2020: in swimming snakes "the
+ * speed of mechanical wave propagation exceeds the forward speed"; amplitude and wavelength grow toward the tail).
+ * Chosen: the head and front 8% held up out of the water (3.5% L at the snout), a slow 0.25 Hz drift wave when still.
+ */
+export const SNAKE_SWIM = {wavelength: 0.69, head: 0.091, mid: 0.1, tail: 0.17, stride: 0.52, speed: 0.56, hold: 0.25, lift: 0.035, liftLength: 0.08} as const;
+
+/** PETS-RIG stage 11: the swimming snake's side-to-side amplitude (share of its length) at `s` (0 head ... 1 tail). */
+export function snakeSwimAmplitude(s: number): number {
+    const c = clamp(s, 0, 1);
+    return c < 0.45 ? SNAKE_SWIM.head + (SNAKE_SWIM.mid - SNAKE_SWIM.head) * (c / 0.45) : SNAKE_SWIM.mid + (SNAKE_SWIM.tail - SNAKE_SWIM.mid) * ((c - 0.45) / 0.55);
+}
+
+/** PETS-RIG stage 11: chain targets (mesh space) for a surface swim at `cycles` beats, the wave's size `gain` (0-1). */
+export function surfaceSwim(targets: Vector3[], rest: readonly Vector3[], front: number, L: number, cycles: number, gain: number): void {
+    for (let k = 0; k < rest.length; k++) {
+        const s = clamp((front - rest[k].z) / L, 0, 1);
+        targets[k].x += gain * snakeSwimAmplitude(s) * L * Math.sin(2 * Math.PI * (cycles - s / SNAKE_SWIM.wavelength));
+        if (s < SNAKE_SWIM.liftLength) {
+            const u = 1 - s / SNAKE_SWIM.liftLength;
+            targets[k].y += SNAKE_SWIM.lift * L * u * Math.sqrt(u);
+        }
+    }
+}
+
+/**
+ * PETS-RIG stage 11: a legless rig off the ground over water deeper than a body's thickness, its instance at the surface or
+ * below it (the eastern rat snake's `pond_surface` band, `sea-depth.ts`).
+ */
+function snakeAfloat(input: LocoInput, rig: LocoRig): boolean {
+    if (input.grounded) return false;
+    const e = input.instance.elements;
+    const under = input.ground(e[12], e[14]);
+    // (As the swimmers' branch reads it: a lake's surface, else the sea's at 0 over ground below it.)
+    const surface = under.water ?? (under.height < 0 ? 0 : null);
+    if (surface === null) return false;
+    const thick = COIL_THICKNESS * Math.max(rig.length * input.scale, 0.01);
+    return under.height < surface - thick && e[13] < surface + thick;
+}
+
+/**
+ * PETS-RIG stage 11: a snake climbing a trunk lies on the bark, its sideways S wrapped round the trunk (mesh space: y out
+ * of the bark, the trunk's axis along z under the body's middle line `cx`, radius `r`): a point `d` to the side at height
+ * `h` over the bark goes `d / (r + h)` round, so the S keeps its length along the bark and no part stands off it.
+ * Lateral undulation on the bark, not concertina: on surfaces with protrusions of 1-10 mm (bark) corn snakes and brown
+ * tree snakes, which form ventrolateral keels, use lateral undulation even up a vertical cylinder (Jayne & Byrnes 2015;
+ * Astley & Jayne 2009); the gripping concertina is for smooth steep cylinders, where on wide ones corn snakes could not
+ * climb at all (Astley & Jayne 2007). The Ark's climbing snakes (corn, common and eastern rat, Asian vine snake) are such
+ * colubrids.
+ */
+export function wrappedOnTrunk(targets: Vector3[], cx: number, r: number): void {
+    const R0 = Math.max(r, 1e-4);
+    for (const t of targets) {
+        const h = Math.max(t.y, 0);
+        const R = R0 + h;
+        const phi = (t.x - cx) / R;
+        t.x = cx + R * Math.sin(phi);
+        t.y = -R0 + R * Math.cos(phi);
+    }
+}
+
+/**
+ * PETS-RIG stage 11: where along the body (share of the length from the snout) a swallowed catch's middle is, and how much
+ * of its girth shows, `u` through the meal. In `meal-acts.ts` the catch is held at the jaws to 0.35, then slides head first
+ * into them to 0.95 (k 0-1), its middle passing the jaws at k = 0.625. Nothing while it is held; the jaws spreading over
+ * it from k 0.3 (`show` rising, at the head: capped there); its middle then down the neck, 0.05 L behind the snout at
+ * k 0.6 to 0.35 L at the end, toward the stomach (in about the middle of a snake's body: anatomy, taken, not measured);
+ * fading over the last 5% (the scene does not keep it through the rest after the meal).
+ */
+export function swallowAt(u: number): {s: number; show: number} {
+    const k = clamp((u - 0.35) / 0.6, 0, 1);
+    const down = clamp((k - 0.6) / 0.4, 0, 1);
+    return {s: 0.05 + 0.3 * down * down * (3 - 2 * down), show: clamp((k - 0.3) / 0.3, 0, 1) * (1 - clamp((u - 0.95) / 0.05, 0, 1))};
+}
+
+/**
+ * PETS-RIG stage 11: the catch's bulge: the chain bones about its middle swollen across the body (not along it) up to the
+ * catch's girth over the body's there (a Gaussian a catch's length about 0.07 L wide), lifted so the belly stays on the ground.
+ */
+function swallowBulge(rig: LocoRig, world: Matrix4[], state: ChainState, swallow: {u: number; girth: number}): void {
+    const at = swallowAt(swallow.u);
+    if (at.show <= 0) return;
+    const n = rig.chain.length;
+    const L = Math.max(state.run, 1e-6);
+    for (let k = 0; k < n; k++) {
+        const s = (state.front - state.rest[k].z) / L;
+        const w = Math.exp(-(((s - at.s) / 0.07) ** 2)) * at.show;
+        if (w < 0.02) continue;
+        // (Against the body's own girth there: the front 30% thinner, 0.6 of the middle's behind the head (chosen), so a
+        // catch as thick as the body shows as it goes down the neck and fades into the body's thickness by its middle.)
+        const neck = 0.6 + 0.4 * smooth01((s - 0.05) / 0.3);
+        const girth = (globalThis as {__arkSwallowGirth?: number}).__arkSwallowGirth ?? swallow.girth;
+        // (The head itself only so far: its jaws spread round the catch, 1.35 at most; the body 1.8 at most, chosen.)
+        const f = Math.min(1 + Math.max(girth / neck - 1, 0) * w, s < 0.07 ? 1.35 : 1.8);
+        const a = pos(world[rig.chain[k]], vA);
+        const b = pos(world[rig.chain[Math.min(k + 1, n - 1)]], vB);
+        if (k === n - 1) pos(world[rig.chain[k - 1]], vB).sub(a).negate().add(a);
+        const d = vC.subVectors(b, a).normalize();
+        // S = I + (f - 1)(I - d dᵀ) on the bone's linear part; its origin raised by the swelling of its height over the belly.
+        const e = world[rig.chain[k]].elements;
+        for (let c = 0; c < 3; c++) {
+            const x = e[4 * c], y = e[4 * c + 1], z = e[4 * c + 2];
+            const along = d.x * x + d.y * y + d.z * z;
+            e[4 * c] = f * x - (f - 1) * d.x * along;
+            e[4 * c + 1] = f * y - (f - 1) * d.y * along;
+            e[4 * c + 2] = f * z - (f - 1) * d.z * along;
+        }
+        e[13] += (f - 1) * Math.max(state.rest[k].y, 0);
+    }
+}
+
 export const chainDriver: LocoDriver = {
     name: "l2-chain",
     takes(rig, input) {
@@ -653,6 +781,8 @@ export const chainDriver: LocoDriver = {
         if (style.legless && coiledNow(input)) return true;
         // PETS-RIG stage 10: at rest on a canopy limb, its coils draped over it.
         if (style.legless && onLimbAtRest(input)) return true;
+        // PETS-RIG stage 11: a snake afloat swims at the surface (or lies on it, still), whatever clip it holds.
+        if (style.legless && !style.swim && snakeAfloat(input, rig)) return true;
         // PETS-RIG stage 9: a snake still on the ground keeps the shape it stopped in (its trail), not the idle's own.
         if (style.legless && (input.clipNow === "idle" || input.clipNow === "strike") && input.grounded && snakeTrailOn()) return true;
         if (!CHAIN_DRIVER_CLIPS.has(input.clipNow)) return false;
@@ -668,7 +798,15 @@ export const chainDriver: LocoDriver = {
         const arc = [0];
         for (let k = 1; k < rest.length; k++) arc.push(arc[k - 1] + rest[k].distanceTo(rest[k - 1]));
         const cx = rest.reduce((sum, p) => sum + p.x, 0) / rest.length;
-        return {track: newTrack(), swim: null, legless: null, rest, targets: rest.map((p) => p.clone()), front, run, trail: null, travelled: 0, trailClock: -1, leadX: 0, leadZ: 0, wayX: 0, wayZ: 0, lastX: Number.NaN, lastZ: 0, weave: 0, hdX: 0, hdZ: 1, coilW: 0, coil: rest.map((p) => p.clone()), still: 0, coilAwake: false, posed: null, arc, cx, xs: [], zs: []};
+        // (The head bone runs from 7% of the length behind the snout to the snout, the chain's first joint: `rig_ark.py`.)
+        let snoutLocal: Vector3 | null = null;
+        let upLocal: Vector3 | null = null;
+        if (rig.head >= 0 && rig.chain.length > 0) {
+            const inv = new Matrix4().copy(rig.bones[rig.head].restWorld).invert();
+            snoutLocal = new Vector3().setFromMatrixPosition(rig.bones[rig.chain[0]].restWorld).applyMatrix4(inv);
+            upLocal = new Vector3(0, 1, 0).transformDirection(inv);
+        }
+        return {snoutLocal, upLocal, snout: null, track: newTrack(), swim: null, legless: null, rest, targets: rest.map((p) => p.clone()), front, run, trail: null, travelled: 0, trailClock: -1, leadX: 0, leadZ: 0, wayX: 0, wayZ: 0, lastX: Number.NaN, lastZ: 0, weave: 0, hdX: 0, hdZ: 1, coilW: 0, coil: rest.map((p) => p.clone()), still: 0, stillX: Number.NaN, stillZ: 0, coilAwake: false, posed: null, arc, cx, xs: [], zs: []};
     },
     pose(rig, input, world, raw): GaitState | null {
         const state = raw as ChainState;
@@ -685,12 +823,23 @@ export const chainDriver: LocoDriver = {
         let cadence = 0;
         let stride = 0;
         // PETS-RIG stage 10: still a while on the ground, awake, it settles into a coil with its neck up (`raisedFront`).
-        // (Under 0.01 L/s, its eased speed, is still: half the slowest rectilinear creep Marvi et al. 2013 measured,
-        // 0.02 L/s; the drawn position nudges by millimetres frame to frame, and a pinned one steps unevenly.)
-        state.still = state.track.speed > 0.01 * length || moved > 0.05 * length * Math.max(input.dt, 1e-3) || (input.clipNow !== "idle" && input.clipNow !== "slither") ? 0 : state.still + input.dt;
+        // PETS-RIG stage 11: still is "has not gone anywhere": within 3% of a length (on the ground) of where it stopped.
+        // (Stage 10 reset the count on any frame its eased speed passed 0.01 L/s: a pinned corn snake's one-frame
+        // millimetre nudge at 5.3 s reset it, so it never coiled; the tree boa's recording had no such nudge.) A creep at
+        // Marvi's 0.0275 L/s leaves that circle within about a second, so a creeping snake never counts as resting.
+        const ie = input.instance.elements;
+        const away = Number.isNaN(state.stillX) ? Infinity : Math.hypot(ie[12] - state.stillX, ie[14] - state.stillZ);
+        if (input.clipNow !== "idle" && input.clipNow !== "slither") {
+            state.still = 0;
+            state.stillX = Number.NaN;
+        } else if (away > 0.03 * length) {
+            state.still = 0;
+            state.stillX = ie[12];
+            state.stillZ = ie[14];
+        } else state.still += input.dt;
         // (A crawl clip still playing where it has stopped is a rest too; crawling along the limb is not.)
         const onLimb = Boolean(style.legless && onLimbAtRest(input) && (input.clipNow !== "slither" || state.still > 0.5));
-        const resting = Boolean(style.legless && !onLimb && (input.clipNow === "idle" || input.clipNow === "slither") && input.grounded && snakeTrailOn() && state.still > SNAKE_REST_AFTER);
+        const resting = Boolean(style.legless && !onLimb && !input.swallow && (input.clipNow === "idle" || input.clipNow === "slither") && input.grounded && snakeTrailOn() && state.still > SNAKE_REST_AFTER);
         if (style.legless && (coiledNow(input) || onLimb || resting)) {
             // Its body's own thickness, a share of its length, sets how tight the coils lie.
             laidOnCoil(state.rest, state.front, COIL_THICKNESS * L, targets);
@@ -709,14 +858,30 @@ export const chainDriver: LocoDriver = {
                 for (let k = 0; k < targets.length; k++) targets[k].lerp(state.coil[k], w);
             }
             bendChain(rig, world, rig.chain, targets);
-            return {gait: "coil", phase: 0, cadence: 0, stride: 0, duty: 1, speed: 0, accel: 0, turn: 0, froude: 0, feet: [], chain: posedChain(state, rig, world)};
+            // (Its tongue: none asleep; in the awake coil a bout every 3 s, every 9 s once a minute still.)
+            const every = coiledNow(input) ? 0 : state.still > 60 ? 9 : 3;
+            return {gait: "coil", phase: 0, cadence: 0, stride: 0, duty: 1, speed: 0, accel: 0, turn: 0, froude: 0, feet: [], chain: posedChain(state, rig, world), snout: posedSnout(state, rig, world, every)};
         }
         // In the water (below the surface over it): an eel or a sea snake playing its slither swims its eel's wave.
         const e = input.instance.elements;
         const under = input.ground(e[12], e[14]);
         const surface = under.water ?? (under.height < 0 ? 0 : null);
         const wet = surface !== null && e[13] < surface - 0.02;
-        if ((input.clipNow === "swim" || wet) && style.swim) {
+        if (style.legless && !style.swim && snakeAfloat(input, rig)) {
+            // PETS-RIG stage 11: swimming at the surface (`surfaceSwim`), head up.
+            const swim = (state.swim ??= newSwimMemory(input.seed));
+            const L1 = Math.max(length, 0.01);
+            const step = SNAKE_SWIM.stride * L1;
+            swim.cycles = (swim.cycles + Math.min(moved / step + SNAKE_SWIM.hold * input.dt, 8 * input.dt)) % 4096;
+            if (input.dt > 0) swim.speed += (moved / L1 / input.dt - swim.speed) * Math.min(input.dt * 3, 1);
+            const gain = 0.45 + 0.55 * clamp(swim.speed / SNAKE_SWIM.speed, 0, 1);
+            surfaceSwim(targets, state.rest, state.front, L, swim.cycles, gain);
+            state.coilW = 0;
+            gait = "swim";
+            phase = swim.cycles;
+            cadence = swim.speed / SNAKE_SWIM.stride;
+            stride = step;
+        } else if ((input.clipNow === "swim" || wet) && style.swim) {
             const swim = (state.swim ??= newSwimMemory(input.seed));
             swimCycles(swim, style.swim, moved, input.dt, length);
             const p = SWIM[style.swim];
@@ -778,8 +943,12 @@ export const chainDriver: LocoDriver = {
             cadence = (crawl.speed / Math.max(shape.advance, 1e-3));
             stride = shape.advance * length;
         } else return null;
+        // PETS-RIG stage 11: up a trunk, the body's sideways S wrapped round the bark (`wrappedOnTrunk`).
+        if (style.legless && input.trunk && !input.grounded) wrappedOnTrunk(targets, state.cx, input.trunk.radius / Math.max(input.scale, 1e-6));
         if (exact) placeChain(rig, world, rig.chain, targets);
         else bendChain(rig, world, rig.chain, targets);
+        // PETS-RIG stage 11: a catch going down, a bulge along the body (`swallowBulge`).
+        if (style.legless && input.swallow) swallowBulge(rig, world, state, input.swallow);
         // The head held along the way (a snake's head swings less than its neck), back toward the body's axis.
         if (rig.head >= 0 && rig.chain.length >= 2) {
             const a = pos(world[rig.chain[0]], vA);
@@ -791,9 +960,32 @@ export const chainDriver: LocoDriver = {
                 rotateSubtree(rig, world, rig.head, qTmp, pos(world[rig.head], vA));
             }
         }
-        return {gait, phase, cadence, stride, duty: 1, speed: state.track.speed, accel: 0, turn: state.track.turn, froude: 0, feet: [], chain: style.legless ? posedChain(state, rig, world) : null};
+        // (Its tongue: a bout every 1.5 s on the move, 2 s just stopped, none in a strike.)
+        const every = gait === "strike" ? 0 : state.track.speed > 0.05 * length ? 1.5 : 2;
+        return {gait, phase, cadence, stride, duty: 1, speed: state.track.speed, accel: 0, turn: state.track.turn, froude: 0, feet: [], chain: style.legless ? posedChain(state, rig, world) : null, snout: style.legless ? posedSnout(state, rig, world, every) : null};
     }
 };
+
+/** PETS-RIG stage 11: the snout as posed (mesh space: tip, forward, up) and the tongue's bout interval (`GaitState.snout`). */
+function posedSnout(state: ChainState, rig: LocoRig, world: Matrix4[], every: number): Float32Array | null {
+    if (!state.snoutLocal || !state.upLocal || rig.head < 0) return null;
+    const out = (state.snout ??= new Float32Array(10));
+    const m = world[rig.head];
+    const tip = vA.copy(state.snoutLocal).applyMatrix4(m);
+    const fwd = vB.copy(state.snoutLocal).transformDirection(m);
+    const up = vC.copy(state.upLocal).transformDirection(m);
+    out[0] = tip.x;
+    out[1] = tip.y;
+    out[2] = tip.z;
+    out[3] = fwd.x;
+    out[4] = fwd.y;
+    out[5] = fwd.z;
+    out[6] = up.x;
+    out[7] = up.y;
+    out[8] = up.z;
+    out[9] = every;
+    return out;
+}
 
 /** PETS-RIG stage 10: the chain's points as posed (mesh x, z), into the state's own array (no allocation per frame). */
 function posedChain(state: ChainState, rig: LocoRig, world: Matrix4[]): Float32Array {

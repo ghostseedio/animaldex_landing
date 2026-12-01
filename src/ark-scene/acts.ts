@@ -67,6 +67,8 @@ export type ActPose = {
      *  (m/s): a gait engine picks a gallop or a bound from it. */
     state?: string;
     speed?: number;
+    /** PETS-RIG stage 11: a snake swallowing its catch whole: how far through (0-1) and the catch's girth over its own body's. */
+    swallow?: {u: number; girth: number};
     /** Its partner in the act (the prey, the predator), by id: the collision lane lets the two close to contact. */
     with?: string;
     /** Its side in a meal's chase: the hunter (nearby prey scatter from it, `reactive.ts` `chasing`) or its quarry. */

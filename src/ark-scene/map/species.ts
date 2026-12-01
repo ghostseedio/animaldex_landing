@@ -101,6 +101,9 @@ export function mapSpecies(slug: string, zone: ArkZone): MapSpecies | null {
             fallback: flags.includes("z"),
             fish: flags.includes("f")
         };
+        // (Development: a recording's test placement out on the ground, `?open=1` in the rig scenes, PETS-RIG stage 11: a
+        // burrower placed as a slitherer on the ground, no burrow.)
+        if ((globalThis as {__arkOpenGround?: Set<string>}).__arkOpenGround?.has(slug)) out = {...out, move: "slither", attach: "ground"};
     } else {
         const tag = wildTag(fallbackTag(zone, slug));
         const layer = speciesLayer(slug);

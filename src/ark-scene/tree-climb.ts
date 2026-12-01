@@ -189,6 +189,8 @@ export type TreeClimbPose = {
     down: boolean;
     /** On the trunk, coming down it tail first (its body still heads up it). */
     backing: boolean;
+    /** PETS-RIG stage 11: on the trunk, its bark's radius there (m, skin included; 0 off it), for a body wrapped round it. */
+    trunkR: number;
 };
 
 const azimuthOf = (trunk: Trunk, p: Vec) => {
@@ -377,7 +379,8 @@ export function treeClimbAt(climb: TreeClimb, u: number, groundAt: (x: number, z
     }
     const flat = Math.hypot(here.f.x, here.f.z);
     const yaw = flat > 1e-3 ? Math.atan2(here.f.x * (backing ? -1 : 1), here.f.z * (backing ? -1 : 1)) : Math.atan2(-n.x, -n.z);
-    return {x: here.p.x, y: here.p.y, z: here.p.z, nx: n.x, ny: n.y, nz: n.z, fx, fy, fz, yaw, onTree: seg.kind !== "ground", down: descending && climb.headFirst, backing};
+    const trunkR = seg.kind === "trunk" && seg.trunk ? Math.max(seg.trunk.r0 + seg.trunk.taper * (here.p.y - seg.trunk.y), seg.trunk.r0 * 0.25, 0.02) + BARK_SKIN : 0;
+    return {x: here.p.x, y: here.p.y, z: here.p.z, nx: n.x, ny: n.y, nz: n.z, fx, fy, fz, yaw, onTree: seg.kind !== "ground", down: descending && climb.headFirst, backing, trunkR};
 }
 
 // MARK: - Who comes down head first
