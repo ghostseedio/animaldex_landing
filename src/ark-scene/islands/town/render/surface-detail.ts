@@ -190,6 +190,11 @@ export const DETAIL_MAIN = `
             vec2 ep = vec2(u, v) * 1.0;
             float ring = sin((length(fract(ep * 1.6) - 0.5) * 2.0 + bldNoise(ep * 9.0) * 0.08) * 120.0) * 0.5 + 0.5;
             vec3 endC = bldBase * (0.72 + 0.12 * ring);
+            // (ZOO-GRAPHICS pass 2: end checks, splits running out from the heart, dark and open.)
+            vec2 eq = fract(ep * 1.6) - 0.5;
+            float eang = atan(eq.y, eq.x);
+            float echeck = (1.0 - smoothstep(0.0, 0.09, abs(sin(eang * 1.5 + bldHash(floor(ep * 1.6)) * 6.0 + bldNoise(ep * 25.0) * 0.8)))) * smoothstep(0.02, 0.12, length(eq)) * coarseFade;
+            endC *= 1.0 - 0.65 * echeck;
             bldOut = mix(wood, endC, endFace);
             bldRelief = mix((fibre - 0.5) * 0.0006 - late * 0.0004 - check * 0.003 - knot * 0.0015, ring * 0.0005, endFace) * fineFade - split * 0.004 * coarseFade * near * (1.0 - endFace);
             bldRough = 0.86;

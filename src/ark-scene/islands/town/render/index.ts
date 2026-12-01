@@ -258,7 +258,7 @@ function glassMaterial(): MeshStandardMaterial {
  */
 function netMaterial(): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.55, metalness: 0.35, transparent: true, side: DoubleSide, depthWrite: false});
-    material.customProgramCacheKey = () => "town-net-3";
+    material.customProgramCacheKey = () => "town-net-4";
     material.onBeforeCompile = (shader) => {
         shader.vertexShader = shader.vertexShader
             .replace("#include <common>", "#include <common>\nattribute float aTag;\nvarying vec3 vNetWorld;\nvarying vec3 vNetNormal;\nvarying float vNetKind;")
@@ -268,7 +268,35 @@ function netMaterial(): MeshStandardMaterial {
             .replace(
                 "#include <alphatest_fragment>",
                 `{
-    if (vNetKind > 1.5) {
+    if (vNetKind > 2.5) {
+        // ZOO-GRAPHICS pass 2: galvanised stock (hinge-joint) mesh. The tag's fraction is the height up the mesh (m), so
+        // the line wires follow the panel as it sags: wires at 7.5 cm + 0.6 cm more each one up (closer at the foot),
+        // stays every 15 cm along, 2.5 mm wire shaded round, a wrapped knot at each crossing, white rust here and there.
+        vec3 n = normalize(vNetNormal);
+        vec3 t = normalize(cross(vec3(0.0, 1.0, 0.0), n) + vec3(1e-5, 0.0, 0.0));
+        float y = vNetKind - 3.0;
+        float k = (-0.075 + sqrt(0.075 * 0.075 + 0.024 * max(y, 0.0))) / 0.012;
+        float dk = abs(k - floor(k + 0.5)) * (0.075 + 0.012 * k);
+        float x = dot(vNetWorld, t);
+        float dx = abs(fract(x / 0.15 + 0.5) - 0.5) * 0.15;
+        float half_ = 0.00125;
+        vec2 w = vec2(fwidth(dk), fwidth(dx)) + 1e-5;
+        // (A wire under a pixel is drawn a pixel wide at its coverage, so it thins out with distance instead of vanishing.)
+        vec2 hw = max(vec2(half_), w * 0.6);
+        vec2 keep = vec2(half_) / hw;
+        float lineW = (1.0 - smoothstep(hw.x - w.x * 0.5, hw.x + w.x * 0.5, dk)) * keep.x;
+        float stayW = (1.0 - smoothstep(hw.y - w.y * 0.5, hw.y + w.y * 0.5, dx)) * keep.y;
+        float kr = max(0.004, max(w.x, w.y) * 0.8);
+        float knot = (1.0 - smoothstep(kr - max(w.x, w.y) * 0.5, kr + max(w.x, w.y) * 0.5, length(vec2(dk * 1.6, dx)))) * min(1.0, 0.004 / kr);
+        float cov = max(max(lineW, stayW), knot);
+        float far = smoothstep(4.0, 9.0, max(w.x, w.y) / 0.0025);
+        diffuseColor.a = mix(min(1.0, cov * 1.15), 0.1, far);
+        // (Round: brighter along each wire's middle, darker at its edges.)
+        float across = lineW >= stayW ? dk / hw.x : dx / hw.y;
+        float roundW = 1.0 - clamp(across, 0.0, 1.0);
+        float rustW = smoothstep(0.75, 0.95, fract(sin(dot(floor(vec2(x * 7.0, y * 9.0)), vec2(12.9898, 78.233))) * 43758.5453));
+        diffuseColor.rgb *= mix(1.0, (0.7 + 0.5 * roundW) * mix(1.0, 1.25, rustW * 0.5), 1.0 - far);
+    } else if (vNetKind > 1.5) {
         // Clear glass: a faint tint, brighter at a grazing angle.
         float facing = abs(dot(normalize(vNetNormal), normalize(cameraPosition - vNetWorld)));
         diffuseColor.a = mix(0.42, 0.1, facing);
