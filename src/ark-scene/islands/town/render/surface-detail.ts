@@ -42,7 +42,16 @@ export const DETAIL_SURFACE = {
     areoles: 38,
     pad: 39,
     /** Glazed ceramic tiles, 15 cm square with pale grout (the aquarium hall's foot bands). */
-    tiles: 40
+    tiles: 40,
+    /**
+     * Laid rope, three strands twisted (ZOO-GRAPHICS pass 2, the climbing frames): `rope` a thick one (4–6 cm, a 15 cm
+     * lay), `cord` a thin one (a cargo net's, 2–3 cm, a 7.5 cm lay). Drawn on a smooth tube: its axis read from how the
+     * normal turns across the pixel, so a rope needs no axis in its tag and bends as it likes.
+     */
+    rope: 41,
+    cord: 42,
+    /** Woven fire hose (a hammock's): a fabric jacket, a fine twill, a rubbery sheen, worn pale on its crowns. */
+    hose: 43
 } as const;
 
 /** The ground's height map, shared by every material the building surfaces patch (`render/index.ts` sets it). */
@@ -163,7 +172,9 @@ export const DETAIL_MAIN = `
             vec2 kf = fract(kq) - 0.5;
             float knot = step(0.88, bldHash(floor(kq) + 3.7)) * (1.0 - smoothstep(0.08, 0.26, length(kf * vec2(1.0, 0.55))));
             float tone = (0.86 + 0.2 * streak) * (1.0 - 0.12 * late * coarseFade) * mix(1.0, 0.9 + 0.2 * fibre, fineFade);
-            vec3 wood = bldBase * tone * (1.0 - 0.5 * check * fineFade) * (1.0 - 0.45 * knot * coarseFade);
+            // (ZOO-GRAPHICS pass 2: seasoning splits, a few mm wide and up to a metre long, that read from the path.)
+            float split = smoothstep(0.87, 0.96, bldNoise(vec2(u * 0.32, v * 20.0))) * smoothstep(0.38, 0.62, bldNoise(vec2(u * 0.22 + 3.0, v * 1.7)));
+            vec3 wood = bldBase * tone * (1.0 - 0.5 * check * fineFade) * (1.0 - 0.45 * knot * coarseFade) * (1.0 - 0.6 * split * coarseFade);
             // Weathered timber greys where the rain and sun reach (its upward faces most).
             float grey = smoothstep(0.2, 0.9, bldN.y) * 0.25 + 0.08 * bldNoise(vec2(u * 0.5, v * 3.0));
             wood = mix(wood, vec3(dot(wood, vec3(0.333))) * vec3(1.02, 1.0, 0.96), grey);
@@ -172,7 +183,7 @@ export const DETAIL_MAIN = `
             float ring = sin((length(fract(ep * 1.6) - 0.5) * 2.0 + bldNoise(ep * 9.0) * 0.08) * 120.0) * 0.5 + 0.5;
             vec3 endC = bldBase * (0.72 + 0.12 * ring);
             bldOut = mix(wood, endC, endFace);
-            bldRelief = mix((fibre - 0.5) * 0.0006 - late * 0.0004 - check * 0.003 - knot * 0.0015, ring * 0.0005, endFace) * fineFade;
+            bldRelief = mix((fibre - 0.5) * 0.0006 - late * 0.0004 - check * 0.003 - knot * 0.0015, ring * 0.0005, endFace) * fineFade - split * 0.004 * coarseFade * near * (1.0 - endFace);
             bldRough = 0.86;
         } else {
             // Bark: furrows along the grain with finer ones in them, cracks across, lichen flecks; worn smooth on a
@@ -395,6 +406,55 @@ export const DETAIL_MAIN = `
         bldOut = c;
         bldRelief = relief * near;
         bldRough = rough;
+    } else if (bldKind > 40.5 && bldKind < 42.5) {
+        // Laid rope (ZOO-GRAPHICS pass 2): three strands, each turning once round the rope every lay length, a dark groove
+        // between them, fibres along each strand, a fuzz of loose hairs. The rope's axis: across the normal's turn (on a
+        // tube the normal turns only round it), its sign fixed one way so the strands run on along a bent rope.
+        vec3 dnx = dFdx(bldN);
+        vec3 dny = dFdy(bldN);
+        vec3 dn = dot(dnx, dnx) > dot(dny, dny) ? dnx : dny;
+        vec3 ax = cross(bldN, dn);
+        float al = length(ax);
+        ax = al > 1e-6 ? ax / al : vec3(0.0, 1.0, 0.0);
+        ax *= dot(ax, vec3(0.83, 0.47, 0.31)) < 0.0 ? -1.0 : 1.0;
+        vec3 rr = abs(ax.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+        rr = normalize(rr - ax * dot(rr, ax));
+        float th = atan(dot(bldN, cross(ax, rr)), dot(bldN, rr)) / 6.2832;
+        float lay = bldKind < 41.5 ? 0.15 : 0.075;
+        float u = dot(bldW, ax);
+        float phase = (th - u / lay) * 3.0;
+        float f = fract(phase);
+        float strand = floor(phase);
+        float rPx = length(fwidth(bldW));
+        float rMid = 1.0 - smoothstep(lay * 0.06, lay * 0.2, rPx);
+        float rFine = (1.0 - smoothstep(0.002, 0.007, rPx)) * near;
+        float crown = sin(3.14159 * f);
+        float groove = 1.0 - smoothstep(0.0, 0.22, crown);
+        float fibre = bldNoise(vec2(f * 9.0 + strand * 3.7, (u + th * lay) * 140.0));
+        float fuzz = step(0.9, bldNoise(vec2(u * 90.0, th * 60.0)));
+        vec3 c = bldBase * mix(1.0, (0.7 + 0.42 * crown) * (1.0 - 0.45 * groove), rMid);
+        c *= mix(1.0, 0.86 + 0.26 * fibre, rFine);
+        c = mix(c, bldBase * 1.25 + 0.03, fuzz * rFine * 0.35);
+        // Grime where hands and feet hold it: darker on its upper side.
+        c *= 1.0 - 0.12 * smoothstep(0.2, 0.9, bldN.y) * bldNoise(vec2(u * 2.0, 3.0));
+        bldOut = c;
+        bldRelief = (crown * 0.004 * rMid + fibre * 0.0005 * rFine) * near;
+        bldRough = 0.96;
+    } else if (bldKind > 42.5 && bldKind < 43.5) {
+        // Fire hose: a woven jacket (a fine twill across the strip), worn smooth and paler on what stands proud, a
+        // rubbery sheen where the weave is worn through, scuffs and dirt.
+        float hPx = length(fwidth(bldW));
+        float hFine = (1.0 - smoothstep(0.0015, 0.006, hPx)) * near;
+        vec3 hp = bldW * 160.0;
+        float twill = abs(fract((hp.x + hp.y + hp.z) * 0.5 + 0.25 * sin((hp.x - hp.z) * 0.5)) - 0.5) * 2.0;
+        float wear = smoothstep(0.55, 0.85, bldNoise3(bldW * 6.0));
+        float dirt = smoothstep(0.5, 0.9, bldNoise3(bldW * 2.3 + 4.0));
+        vec3 c = bldBase * mix(1.0, 0.85 + 0.25 * twill, hFine);
+        c = mix(c, bldBase * 1.18 + 0.04, wear * 0.45);
+        c = mix(c, c * vec3(0.62, 0.55, 0.48), dirt * 0.35);
+        bldOut = c;
+        bldRelief = (twill * 0.0004 * hFine - dirt * 0.0005) * near;
+        bldRough = mix(0.78, 0.55, wear);
     } else if (bldKind > 39.5 && bldKind < 40.5) {
         // Glazed tiles (ZOO-GRAPHICS milestone 8, the aquarium hall): 15 cm squares, each a touch its own shade, a glossy
         // glaze with a faint wave in it, pale grout lines sunk between them.

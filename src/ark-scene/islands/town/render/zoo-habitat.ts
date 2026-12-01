@@ -418,7 +418,7 @@ export function rope(geo: Geo, a: V3, b: V3, sag: number, size = 0.05, colour: R
 }
 
 /** A hanging rope's drop at `t` along it, 1 at the middle: a catenary's (cosh) shape, not a sine's. */
-function sagAt(t: number): number {
+export function sagAt(t: number): number {
     const k = 2.2;
     const c = Math.cosh(k * 0.5);
     return (c - Math.cosh(k * (t - 0.5))) / (c - 1);
@@ -640,98 +640,6 @@ export function deck(geo: Geo, plot: Plot, lx: number, lz: number, w: number, d:
         }
         for (const side of [-1, 1]) geo.box(fr, 0, -0.11, side * d * 0.32, w + 0.1, 0.11, 0.09, tone("#6a5038"));
     });
-}
-
-/**
- * A climbing frame of logs and ropes along a line of posts (local points): each post a stripped log, beams at two
- * heights between neighbours, a deck between some, ropes hanging and swagged between the beams. Posts that would stand
- * on a resident's spot are dropped; the beams run only between posts that stand.
- */
-export function climbingFrame(geo: Geo, plot: Plot, posts: Pt[], height: number, seed: number) {
-    const r = rng(seed);
-    const stood: Array<{top: V3; at: Pt} | null> = posts.map((q, i) => (plot.take(q.x, q.z, 0.3, "post") ? {at: q, top: pole(geo, plot, q.x, q.z, height, 0.14, hashText(`${seed}p${i}`))} : null));
-    const lower = height * 0.55;
-    for (let i = 1; i < stood.length; i++) {
-        const a = stood[i - 1];
-        const b = stood[i];
-        if (!a || !b) continue;
-        const a1 = plot.p(a.at.x, a.at.z, lower);
-        const b1 = plot.p(b.at.x, b.at.z, lower);
-        // (ZOO-GRAPHICS: the beams and the diagonal round barked logs, lashed to the posts where they meet them.)
-        const a2: V3 = [a.top[0], a.top[1] - 0.3, a.top[2]];
-        const b2: V3 = [b.top[0], b.top[1] - 0.3, b.top[2]];
-        roundTimber(geo, a1, b1, 0.1, 0.095, LOG, {sides: 8});
-        roundTimber(geo, a2, b2, 0.09, 0.085, LOG, {sides: 8});
-        plot.climbs.push({a: [a.top[0], a.top[1] - 0.3 - 0.18, a.top[2]], b: [b.top[0], b.top[1] - 0.3 - 0.18, b.top[2]], posts: [a.top, b.top], feet: [plot.p(a.at.x, a.at.z, 0), plot.p(b.at.x, b.at.z, 0)]});
-        // A diagonal log; on a span with no deck a rope bridge under the high beam, on one with a deck ropes hanging.
-        roundTimber(geo, a1, b2, 0.07, 0.065, BARK, {sides: 7});
-        for (const [post, foot, y] of [[a, a.at, lower], [b, b.at, lower], [a, a.at, a2[1] - plot.floorAt(a.at.x, a.at.z)], [b, b.at, b2[1] - plot.floorAt(b.at.x, b.at.z)]] as const) {
-            const f = plot.p(foot.x, foot.z, -0.1);
-            const axis = normalised([post.top[0] - f[0], post.top[1] - f[1], post.top[2] - f[2]]);
-            const t = (y + 0.1) / (post.top[1] - f[1]);
-            lashing(geo, [f[0] + (post.top[0] - f[0]) * t, f[1] + (post.top[1] - f[1]) * t, f[2] + (post.top[2] - f[2]) * t], axis, 0.14 * (1.1 - 0.3 * t));
-        }
-        if (i % 2 === 0) {
-            ropeBridge(geo, a2, b2, height, r);
-            continue;
-        }
-        for (let k = 1; k <= 2; k++) {
-            const t = k / 3;
-            const hang: V3 = [a.top[0] + (b.top[0] - a.top[0]) * t, a.top[1] - 0.3 + (b.top[1] - a.top[1]) * t, a.top[2] + (b.top[2] - a.top[2]) * t];
-            const lo = HABITAT_HEADROOM - 0.3 + r() * 0.8;
-            const floor = plot.floorAt(a.at.x + (b.at.x - a.at.x) * t, a.at.z + (b.at.z - a.at.z) * t);
-            strut(geo, hang, [hang[0] + (r() - 0.5) * 0.2, floor + lo, hang[2] + (r() - 0.5) * 0.2], 0.05, ROPE);
-        }
-        if (i % 2 === 1) {
-            // A deck on the lower beams, between the two posts and a hand deep.
-            const mx = (a.at.x + b.at.x) / 2;
-            const mz = (a.at.z + b.at.z) / 2;
-            const turn = Math.atan2(-(b.at.z - a.at.z), b.at.x - a.at.x);
-            deck(geo, plot, mx, mz, Math.hypot(b.at.x - a.at.x, b.at.z - a.at.z) * 0.9, 1.6, lower + 0.1, turn);
-        }
-    }
-}
-
-/** A unit vector along `v`. */
-function normalised(v: V3): V3 {
-    const l = Math.hypot(v[0], v[1], v[2]) || 1;
-    return [v[0] / l, v[1] / l, v[2] / l];
-}
-
-/**
- * ZOO-GRAPHICS (milestone 6): a rope bridge under a frame's high beam (`a`, `b`: the beam's ends): two hand ropes and two
- * foot ropes sagging as ropes do, sawn slats across the foot ropes following their sag, a cord down from the hand rope
- * every 0.5 m. Above the residents' headroom (its lowest slat 1.6 m under the beam on the tallest frame).
- */
-function ropeBridge(geo: Geo, a: V3, b: V3, height: number, r: () => number) {
-    const span = Math.hypot(b[0] - a[0], b[2] - a[2]);
-    if (span < 1.5) return;
-    const along: V3 = [(b[0] - a[0]) / span, 0, (b[2] - a[2]) / span];
-    const across: V3 = [-along[2], 0, along[0]];
-    const handSag = 0.25 + span * 0.04;
-    const footSag = 0.35 + span * 0.06;
-    const footDrop = Math.min(1.0, height * 0.17);
-    const off = (p: V3, side: number, w: number, dy: number): V3 => [p[0] + across[0] * side * w, p[1] + dy, p[2] + across[2] * side * w];
-    const point = (t: number, side: number, w: number, dy: number, sag: number): V3 => {
-        const p: V3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sagAt(t) * sag, a[2] + (b[2] - a[2]) * t];
-        return off(p, side, w, dy);
-    };
-    for (const side of [-1, 1]) {
-        rope(geo, off(a, side, 0.32, -0.05), off(b, side, 0.32, -0.05), handSag, 0.035);
-        rope(geo, off(a, side, 0.22, -footDrop), off(b, side, 0.22, -footDrop), footSag, 0.04);
-    }
-    const slats = Math.floor(span / 0.28);
-    const sawn = (t: number) => {
-        const c = point(t, 0, 0, -footDrop + 0.03, footSag);
-        const fr: Frame = {x: c[0], y: c[1], z: c[2], rot: Math.atan2(-along[2], along[0])};
-        geo.as(SAWN_SURFACE, () => geo.box(fr, 0, 0, 0, 0.11, 0.03, 0.56 + (r() - 0.5) * 0.04, tone("#8a6c4c", 0.85 + 0.25 * r()), (r() - 0.5) * 0.08));
-    };
-    for (let k = 1; k < slats; k++) sawn(k / slats);
-    const cords = Math.max(2, Math.floor(span / 0.5));
-    for (let k = 1; k < cords; k++) {
-        const t = k / cords;
-        for (const side of [-1, 1]) roundTimber(geo, point(t, side, 0.32, -0.05, handSag), point(t, side, 0.22, -footDrop, footSag), 0.012, 0.012, ROPE, {sides: 5, surface: DETAIL_SURFACE.straw});
-    }
 }
 
 /**
