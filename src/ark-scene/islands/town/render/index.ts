@@ -39,6 +39,7 @@ import {RockInstances, strataRock} from "@/ark-scene/islands/town/render/rock-in
 import {townWeather, TOWN_LIGHT} from "@/ark-scene/islands/town/render/materials";
 import {buildingProxy, triangleProxy} from "@/ark-scene/islands/town/render/solid-proxies";
 import {loadTownTextures} from "@/ark-scene/islands/town/render/textures";
+import {setZooPools} from "@/ark-scene/islands/town/render/penguin-pool";
 
 export type TownTier = "high" | "medium" | "low";
 
@@ -584,6 +585,8 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         zooMeshes = [];
         zooRocks?.dispose();
         zooRocks = null;
+        // ZOO-PENGUINS: the penguin pools' cuts in the ground and their rocks' waterline (`render/penguin-pool.ts`).
+        setZooPools(zooLayout(open, plan).enclosures);
         // (The prebuild's zoo scenery when it was worked out for these very enclosures.)
         const fromBuilt = Boolean(built && built.zoo.chunks.size && built.zooOpen.join(",") === open.join(","));
         const zoo = fromBuilt ? built!.zoo : buildZooScenery(zooLayout(open, plan));

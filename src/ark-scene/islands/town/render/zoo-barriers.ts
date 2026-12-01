@@ -94,6 +94,23 @@ function wall(solid: Geo, a: Pt, b: Pt, height: number, thick: number, colour: R
     solid.box(f, 0, height, 0, thick + 0.08, 0.08, f.length + thick + 0.08, coping);
 }
 
+/**
+ * ZOO-PENGUINS: a dressed stone wall: a darker plinth course, piers every ~2.8 m standing proud of it and over it, a pale
+ * coping (boxes only: a few dozen triangles a side).
+ */
+function stoneWall(solid: Geo, a: Pt, b: Pt, height: number, thick: number, colour: RGB) {
+    const f = segFrame(a, b);
+    solid.box(f, 0, -0.3, 0, thick, height + 0.3, f.length + thick, colour);
+    solid.box(f, 0, -0.3, 0, thick + 0.06, 0.7, f.length + thick + 0.06, shade(colour, 0.78));
+    const n = Math.max(1, Math.round(f.length / 2.8));
+    for (let i = 0; i <= n; i++) {
+        const z = -f.length / 2 + (f.length * i) / n;
+        solid.box(f, 0, -0.3, z, thick + 0.14, height + 0.42, 0.42, shade(colour, 0.9 + ((i * 37) % 10) / 100));
+        solid.box(f, 0, height + 0.12, z, thick + 0.22, 0.08, 0.5, COPING);
+    }
+    solid.box(f, 0, height, 0, thick + 0.08, 0.07, f.length + thick + 0.08, shade(COPING, 0.92));
+}
+
 /** Rockwork: a wall of lumpy boulders along a segment. */
 function rockwork(solid: Geo, a: Pt, b: Pt, height: number, seed: number) {
     const f = segFrame(a, b);
@@ -236,6 +253,14 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
             sign(parts.solid, signAt(-s.w / 2 + 1.5), s.rot, tone("#8a6a3a"));
             break;
         case "penguin_seal_pools":
+            // ZOO-PENGUINS: frameless-looking glass on a low stone plinth at the front; round the rest a plain dark backing
+            // wall the exhibit's crag cliff stands against (`render/penguin-pool.ts`: the cliff, the sign at the deck). The
+            // egg-row rockwork (`rockwork`) is the bears' and wolves' only.
+            if (e.pool && e.pool.length === 4) {
+                glazing(parts, front[0], front[1], 0.3, 1.15, tone("#5d6468"));
+                for (const [a, b] of others) stoneWall(parts.solid, a, b, 1.35, 0.45, shade(ROCK, 0.66));
+                break;
+            }
             glazing(parts, front[0], front[1], 0.25, 1.25, STEEL_GREEN);
             for (const [a, b] of others) rockwork(parts.solid, a, b, 1.9, hashText(`${seed}:${a.x.toFixed(1)}`));
             sign(parts.solid, signAt(-s.w / 2 + 2), s.rot, tone("#2f6a8a"));

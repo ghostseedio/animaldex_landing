@@ -25,6 +25,7 @@ import {ARK_ENV} from "@/ark-scene/glsl";
 import {patchTownShader} from "@/ark-scene/islands/town/render/materials";
 import {TOWN_LAYER_MEANS, TOWN_LAYER_METRES, TOWN_TEXTURES} from "@/ark-scene/islands/town/render/textures";
 import {GRATE, MANHOLE} from "@/ark-scene/islands/town/render/streets";
+import {ZOO_HOLES_GLSL, ZOO_POOLS} from "@/ark-scene/islands/town/render/zoo-pools";
 
 const lin = (hex: string) => {
     const c = new Color(hex);
@@ -262,12 +263,17 @@ export function townGroundMaterial(): MeshStandardMaterial {
             .replace("#include <roughnessmap_fragment>", ROUGH_GLSL)
             .replace("#include <normal_fragment_begin>", NORMAL_GLSL("false"));
         patchTownShader(shader, {soak: 0, wetRoughness: 0.3, lamps: true, cloud: true, colour: false, roughness: false});
+        // ZOO-PENGUINS: the ground cut over a pool's basin (`render/penguin-pool.ts` ZOO_POOLS): its bed lies under it.
+        Object.assign(shader.uniforms, {zooHoles: ZOO_POOLS.zooHoles, zooHoleTurns: ZOO_POOLS.zooHoleTurns});
+        shader.fragmentShader = shader.fragmentShader
+            .replace("void main() {", `${ZOO_HOLES_GLSL}\nvoid main() {`)
+            .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\n    if (zooInHole(vTownWorld.xz - townOrigin)) discard;");
         // The cloud shade (the kit's colour step is off here: the ground does its own wetting).
         shader.fragmentShader = shader.fragmentShader.replace("    diffuseColor.rgb = col;\n}", "    diffuseColor.rgb = col * townCloudShade(vTownWorld);\n}");
         // (The paving's functions read the kit's noise: after it.)
         shader.fragmentShader = shader.fragmentShader.replace(/(float townCloudShade\(vec3 world\) \{[\s\S]*?\n\})/, `$1\n${PAVE_PARS}\n${ARK_BUG_GROUND_GLSL}`);
     };
-    material.customProgramCacheKey = () => "town-ground-3";
+    material.customProgramCacheKey = () => "town-ground-4";
     return material;
 }
 
