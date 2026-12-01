@@ -267,7 +267,9 @@ const TOWN_DIGESTS = {
     // (ZOO-GRAPHICS milestone 6: round barked poles, sawn decks on bearers.)
     // (ZOO-GRAPHICS milestone 7: the keeper sheds and shelters boarded, sheet roofs, doors and windows; round bales.)
     // (ZOO-GRAPHICS m8: the desert plants by region, `desert-plants.ts`: the posts' tops follow what is drawn.)
-    zoo: "0d57b6116e1ce40d",
+    // (ZOO-GRAPHICS pass 2, m10: the savanna's ha-ha wall in mortared rubble under dressed coping stones; the small mammals'
+    // brick plinth drawn without the glazing's concrete one over it.)
+    zoo: "8ac472b2056f191a",
     // (p4 (zoolive): outdoor zoo residents' spots keep their whole body clear of the fence, `enclosureMargin`.)
     // (p4 (safari): the herbivores, big cats, hyenas and crocodilians moved to the safari by the rule, `town/safari.ts`.)
     // (Pass 5 rural lane: pass 4 merged into the safari; these recomputed on that merge. Then p5 (rural): the countryside

@@ -45,6 +45,8 @@ const BRICK = tone("#8c5a48");
 const TIMBER = tone("#7a5a3e");
 const CABLE = tone("#3a3a3a");
 const COPING = tone("#c9c0ac");
+/** A coping's dressed stone: a pale buff sandstone. */
+const COPING_STONE = tone("#bcae92");
 
 /** The net channel's tags: welded mesh, fine aviary netting, clear glass. */
 export const NET_MESH = 0;
@@ -123,6 +125,56 @@ function wall(solid: Geo, a: Pt, b: Pt, height: number, thick: number, colour: R
 }
 
 /**
+ * ZOO-GRAPHICS pass 2 (the coordinator: "the savanna stone is oversized and cartoon-like ... use real scale (20–40 cm
+ * stones), mortar lines, irregular coursing, weathering/dirt at the foot, moss in the shade side, a proper coping
+ * stone"): a mortared rubble wall (`surface-detail.ts` masonry; the foot's dirt and algae as every wall's) under a
+ * saddleback coping of separate dressed stones, 45–75 cm long, 6 cm over each face with a weathered crown, bedded on mortar
+ * that shows in the joints between them. Its body and footprint are `wall()`'s.
+ */
+function rubbleWall(solid: Geo, a: Pt, b: Pt, height: number, thick: number, colour: RGB, seed: number) {
+    const f = segFrame(a, b);
+    solid.as(SURFACE.masonry, () => solid.box(f, 0, -0.3, 0, thick, height + 0.3, f.length + thick, colour));
+    const r = rng(seed);
+    const w = thick + 0.12;
+    const h = 0.1;
+    const rise = 0.06;
+    // The mortar bed under the coping (seen in the joints), a little inside its faces.
+    solid.as(SURFACE.plinth, () => solid.box(f, 0, height - 0.005, 0, w - 0.05, h - 0.01, f.length + thick, shade(COPING, 0.92)));
+    const len = f.length + thick + 0.06;
+    let z = -len / 2;
+    solid.as(SURFACE.dressed, () => {
+        while (z < len / 2 - 0.05) {
+            const l = Math.min(0.45 + r() * 0.3, len / 2 - z);
+            const k = 0.86 + r() * 0.2;
+            const c = shade(COPING_STONE, k);
+            copingStone(solid, f, z + 0.006, z + l - 0.006, w, h, rise, height, c, shade(c, 1.04));
+            z += l;
+        }
+    });
+}
+
+/** One saddleback coping stone along the wall's z from `z0` to `z1`: square sides `h` high, its top rising `rise` to a ridge. */
+function copingStone(solid: Geo, f: Frame, z0: number, z1: number, w: number, h: number, rise: number, y: number, colour: RGB, top: RGB) {
+    const P = (x: number, yy: number, zz: number) => at(f, x, y + yy, zz);
+    const hw = w / 2;
+    const side = (k: number): RGB => [colour[0] * k, colour[1] * k, colour[2] * k];
+    // Sides, ends, the two sloping tops (wound outward, as the kit's box).
+    solid.quad(P(hw, 0, z1), P(hw, 0, z0), P(hw, h, z0), P(hw, h, z1), side(0.93));
+    solid.quad(P(-hw, 0, z0), P(-hw, 0, z1), P(-hw, h, z1), P(-hw, h, z0), side(0.9));
+    solid.quad(P(hw, h, z1), P(hw, h, z0), P(0, h + rise, z0), P(0, h + rise, z1), top);
+    solid.quad(P(-hw, h, z0), P(-hw, h, z1), P(0, h + rise, z1), P(0, h + rise, z0), shade(top, 0.97));
+    for (const [z, flip] of [[z0, true], [z1, false]] as const) {
+        const pts = [P(-hw, 0, z), P(hw, 0, z), P(hw, h, z), P(0, h + rise, z), P(-hw, h, z)];
+        const o = flip ? [0, 4, 3, 2, 1] : [0, 1, 2, 3, 4];
+        solid.tri(pts[o[0]], pts[o[1]], pts[o[2]], side(0.86));
+        solid.tri(pts[o[0]], pts[o[2]], pts[o[3]], side(0.86));
+        solid.tri(pts[o[0]], pts[o[3]], pts[o[4]], side(0.86));
+    }
+    // Its drip: the underside of the overhang, darker.
+    solid.quad(P(hw, 0, z0), P(hw, 0, z1), P(-hw, 0, z1), P(-hw, 0, z0), side(0.6));
+}
+
+/**
  * ZOO-PENGUINS: a dressed stone wall: a darker plinth course, piers every ~2.8 m standing proud of it and over it, a pale
  * coping (boxes only: a few dozen triangles a side).
  */
@@ -179,7 +231,7 @@ function rockwork(solid: Geo, a: Pt, b: Pt, height: number, seed: number, sculpt
 }
 
 /** Glass viewing panels along a segment between slim frames, on a plinth `plinth` high, `height` tall over the ground. */
-function glazing(parts: Parts, a: Pt, b: Pt, plinth: number, height: number, frame: RGB) {
+function glazing(parts: Parts, a: Pt, b: Pt, plinth: number, height: number, frame: RGB, ownPlinth = true) {
     const length = Math.hypot(b.x - a.x, b.z - a.z);
     const n = Math.max(1, Math.round(length / 2.4));
     for (let k = 0; k < n; k++) {
@@ -191,7 +243,7 @@ function glazing(parts: Parts, a: Pt, b: Pt, plinth: number, height: number, fra
     rail(parts.solid, a, b, height - 0.06, 0.12, 0.12, frame);
     // The glazing shoe the panes stand in, on the plinth (ZOO-GRAPHICS).
     rail(parts.solid, a, b, plinth, 0.09, 0.07, shade(frame, 0.85), SURFACE.steel);
-    if (plinth > 0) wall(parts.solid, a, b, plinth, 0.4, STONE);
+    if (plinth > 0 && ownPlinth) wall(parts.solid, a, b, plinth, 0.4, STONE);
 }
 
 /** A welded-mesh fence: posts, top and bottom rails, the mesh; `crank`: the top bent `crank` m inwards at 45° (toward `inward`). */
@@ -270,7 +322,7 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
             break;
         case "savanna_paddocks": {
             // The path side: a dry-stone wall, a low rail on it; elsewhere timber posts and tensioned cables.
-            wall(parts.solid, front[0], front[1], 1.1, 0.6, shade(STONE, 0.95), COPING, SURFACE.rubble);
+            rubbleWall(parts.solid, front[0], front[1], 1.1, 0.6, tone("#a39a86"), hashText(`${seed}:ha-ha`));
             posts(parts.solid, front[0], front[1], 3, 1.6, 0.14, TIMBER);
             rail(parts.solid, front[0], front[1], 1.5, 0.1, 0.1, TIMBER);
             for (const [a, b] of others) {
@@ -296,8 +348,9 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
         }
         case "small_mammals":
             for (const [a, b] of [front, ...others]) {
-                wall(parts.solid, a, b, 0.6, 0.3, BRICK);
-                glazing(parts, a, b, 0.6, 1.5, STEEL_GREEN);
+                // (ZOO-GRAPHICS pass 2: the brick plinth shows; the glazing's own concrete one was drawn over it.)
+                wall(parts.solid, a, b, 0.6, 0.3, BRICK, COPING, SURFACE.brick);
+                glazing(parts, a, b, 0.6, 1.5, STEEL_GREEN, false);
                 // The inward lip on top of the glass.
                 const i = inwardOf(a, b);
                 rail(parts.solid, {x: a.x + i.x * 0.15, z: a.z + i.z * 0.15}, {x: b.x + i.x * 0.15, z: b.z + i.z * 0.15}, 1.5, 0.3, 0.04, STEEL_GREEN);
