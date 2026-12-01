@@ -26,7 +26,7 @@
 import {decodeArkEvents, planArkReplay, type ArkAct, type ArkEvent} from "@/lib/ark-life";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
-import {arkPinnedMs} from "@/ark-scene/shared-clock";
+import {arkNowMs} from "@/ark-scene/shared-clock";
 import type {ArkSeen, ArkSeenWords} from "@/ark-scene/seen";
 import {ArkLiveLog, ArkSeenMemory, arkLiveArrivalsFromSnapshot, arkLiveLineText, arkNowItems, arkSeenItems, ARK_LIVE_LOG_DEFAULTS, type ArkLiveItem, type ArkLiveLine, type ArkLiveText} from "@/lib/ark-live-log";
 import {HuntOutcomes, caughtText, withoutEndedHunts} from "@/ark-scene/live/hunt-outcome";
@@ -321,7 +321,7 @@ export class ArkLive {
      * `at`: the row's own time (ms) by the item's id.
      */
     private staying(items: ArkLiveItem[], at: (id: string) => number): ArkLiveItem[] {
-        const now = this.options.seenClock?.epochMs?.() ?? arkPinnedMs() ?? Date.now();
+        const now = this.options.seenClock?.epochMs?.() ?? arkNowMs();
         for (const item of items) {
             const t = at(String(item.id));
             if (!Number.isFinite(t) || item.source !== "server") continue;
