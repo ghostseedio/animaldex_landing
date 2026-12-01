@@ -438,7 +438,10 @@ export class ArkLighting {
         const texel = (half * 2) / Math.max(this.sun.shadow.mapSize.x, 1);
         const cx = Math.round(target.x / texel) * texel;
         const cz = Math.round(target.z / texel) * texel;
-        this.sun.target.position.set(cx, 0, cz);
+        // (The owner, 2026-12-01: a garden fence striped and flickering, its own shadow on it: the offset that keeps a
+        // surface out of its own shadow was 4 cm at every view while a texel of the map is up to 17 cm wide. It scales with
+        // the texel now (a texel and a bit), never under the 4 cm it was close in.)
+        this.sun.shadow.normalBias = Math.max(0.04, texel * 1.2);
         this.sun.position.set(cx, 0, cz).addScaledVector(this.direction, 400);
         if (camera.right !== half) {
             camera.left = -half;
