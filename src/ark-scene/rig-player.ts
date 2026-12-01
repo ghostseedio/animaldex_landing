@@ -1672,26 +1672,27 @@ export function rigLookShare(model: Pick<RigModel, "clips">, state: Pick<RigStat
 }
 
 /** A rig's base pose (contract 8.3): standing (the rest pose), lying, on its side, or a sitting rig leaning forward. */
-export type RigBase = "stand" | "lying" | "side" | "leaning" | "sitting";
+export type RigBase = "stand" | "lying" | "side" | "leaning" | "sitting" | "tucked";
 
 /** The base pose a clip is held in: its `base`, else standing. */
 export function clipBase(clip: {base?: string} | null | undefined): RigBase {
     const base = clip?.base;
-    return base === "lying" || base === "side" || base === "leaning" || base === "sitting" ? base : "stand";
+    return base === "lying" || base === "side" || base === "leaning" || base === "sitting" || base === "tucked" ? base : "stand";
 }
 
 /**
  * The one-shot that takes a rig from its base pose toward another (contract 8.3): standing → lying (`lie_down`),
  * lying → standing (`get_up`, or `get_up_fast` when startled), lying → side (`side_down`), side → lying
  * (`side_up`), standing → leaning (`drop`), leaning → standing (`rise`); to go further it chains (side → standing is
- * side_up, then get_up). Null: it is there, or it has no way (then it stays as it is).
+ * side_up, then get_up); standing → tucked (`tuck_in`), tucked → standing (`tuck_out`). Null: it is there, or it has no
+ * way (then it stays as it is).
  */
 export function baseStep(from: RigBase, to: RigBase, has: (name: string) => boolean, urgent = false): {clip: string; ends: RigBase} | null {
     if (from === to) return null;
     const step = (clip: string, ends: RigBase) => (has(clip) ? {clip, ends} : null);
     switch (from) {
         case "stand":
-            return to === "leaning" ? step("drop", "leaning") : to === "sitting" ? step("sit_down", "sitting") : step("lie_down", "lying");
+            return to === "leaning" ? step("drop", "leaning") : to === "sitting" ? step("sit_down", "sitting") : to === "tucked" ? step("tuck_in", "tucked") : step("lie_down", "lying");
         case "sitting":
             // (A pilot rig's sit: back up to standing first, whatever comes next.)
             return step("sit_up", "stand");
@@ -1702,6 +1703,11 @@ export function baseStep(from: RigBase, to: RigBase, has: (name: string) => bool
             return step("side_up", "lying");
         case "leaning":
             return step("rise", "stand");
+        case "tucked":
+            // (PETS-RIG stage 11, the penguins: asleep standing with the head turned back and the bill behind the flipper.
+            // The turn is its own one-shot each way, `tuck_in` / `tuck_out`: a 0.25 s cross-fade would swing the head
+            // 165 degrees through the neck. Back to standing first, whatever comes next.)
+            return step("tuck_out", "stand");
         default:
             return null;
     }
