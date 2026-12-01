@@ -26,10 +26,12 @@ import {microDecor} from "@/ark-scene/micro-decor";
 import {treeAttachPoints, type TreeAttach} from "@/ark-scene/tree-assets";
 import {assetTreePlacement} from "@/ark-scene/tree-pick";
 import {treeBody, TreeSpacing, type TreeBody} from "@/ark-scene/tree-spacing";
-import {arkWorld, sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
+import {arkWildWorld, sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 import type {ArkZone} from "@/ark-scene/types";
 import type {WildGroundSample} from "@/ark-scene/islands/wild/ground";
 import {gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
+import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
+import {habitatBandOf} from "@/ark-scene/islands/wild/habitat";
 
 type AssetInfo = {height: number; crown_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -39,7 +41,59 @@ const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).asse
  * at -160, 57, the capuchin at -167, 31, the chimpanzee at -134, 79, the squirrel monkeys at -142, 85, the toque macaques
  * at -194, 14), its edge feathered into the forest round it.
  */
-export const JUNGLE = {x: -160, z: 56, r: 34};
+export let JUNGLE = {x: -160, z: 56, r: 34};
+/** WORLD-LAYOUT v3: the primates' core in the middle of the lowland jungle (the wet south-west), about 72 m across. */
+const JUNGLE_V2 = JUNGLE;
+const JUNGLE_V3 = {x: -168, z: 84, r: 36};
+/**
+ * v3 (PLAN §3.1, 4 ha of lowland jungle): the stand is the whole jungle band (habitat.ts), not a circle: its gaps and
+ * its densest growth round the primates' core (`JUNGLE`), the rest of the band at a little more than the core's
+ * spacing, feathered over its last few metres into the rainforest round it.
+ */
+const BAND_CELL = 4;
+const BAND_FEATHER = 8;
+const OUTER_STEP = 3.1;
+type Stand = {minX: number; maxX: number; minZ: number; maxZ: number; cells: Set<string>; edge: Map<string, number>};
+let stand: Stand | null = null;
+function v3Stand(): Stand {
+    if (stand) return stand;
+    const cells = new Set<string>();
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let x = -320; x < 0; x += BAND_CELL) {
+        for (let z = -120; z < 320; z += BAND_CELL) {
+            const s = sampleGround(x + BAND_CELL / 2, z + BAND_CELL / 2) as unknown as WildGroundSample;
+            if (habitatBandOf(s, x + BAND_CELL / 2, z + BAND_CELL / 2) !== "jungle") continue;
+            cells.add(`${x / BAND_CELL},${z / BAND_CELL}`);
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x + BAND_CELL);
+            minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z + BAND_CELL);
+        }
+    }
+    // How far each band cell is from the band's edge (m, in cells' steps, up to the feather).
+    const edge = new Map<string, number>();
+    const reach = Math.ceil(BAND_FEATHER / BAND_CELL);
+    cells.forEach((key) => {
+        const [i, j] = key.split(",").map(Number);
+        let d = BAND_FEATHER;
+        for (let di = -reach; di <= reach; di++) for (let dj = -reach; dj <= reach; dj++) if (!cells.has(`${i + di},${j + dj}`)) d = Math.min(d, Math.hypot(di, dj) * BAND_CELL - BAND_CELL / 2);
+        edge.set(key, Math.max(d, 0));
+    });
+    return (stand = {minX, maxX, minZ, maxZ, cells, edge});
+}
+/** How far inside the stand a point is (m, up to the feather's width); null outside it. */
+function inside(x: number, z: number): number | null {
+    if (!wildV3()) {
+        const d = Math.hypot(x - JUNGLE.x, z - JUNGLE.z);
+        return d > JUNGLE.r ? null : JUNGLE.r - d;
+    }
+    const key = `${Math.floor(x / BAND_CELL)},${Math.floor(z / BAND_CELL)}`;
+    return v3Stand().edge.get(key) ?? null;
+}
+/** Whether a point is within `pad` m of the stand's box (the floor's keep-outs are gathered there). */
+function nearStand(x: number, z: number, pad: number): boolean {
+    if (!wildV3()) return Math.hypot(x - JUNGLE.x, z - JUNGLE.z) < JUNGLE.r + pad;
+    const b = v3Stand();
+    return x > b.minX - pad && x < b.maxX + pad && z > b.minZ - pad && z < b.maxZ + pad;
+}
 
 /** A treefall gap: open sky over it, crowns round its edge (m). */
 export type JungleGap = {x: number; z: number; r: number};
@@ -64,6 +118,15 @@ function unit(x: number, z: number, salt: number): number {
 
 /** What grows at a spot, by a roll: mostly young emergents (the lower canopy), palms between, a few taller emergents. */
 function offer(x: number, z: number, roll: number, size: number): {asset: string; kind: "rainforest" | "palm"; scale: number} {
+    if (wildV3()) {
+        // v3 (PLAN §3.1 trees per biome): the emergents with plank buttress roots (the kapoks, trees.py) standing over
+        // the canopy, the canopy layer of emergent-b and young emergent-a, palms only at the jungle's edges.
+        const edge = (inside(x, z) ?? 0) < 14;
+        if (roll < 0.2 && edge) return {asset: ["palm-a", "palm-b", "palm-c"][Math.floor(size * 3) % 3], kind: "palm", scale: 0.95 + 0.45 * size};
+        if (roll < 0.075 || (roll > 0.2 && roll < 0.235)) return {asset: size < 0.5 ? "kapok-b" : "kapok-a", kind: "rainforest", scale: 0.5 + 0.22 * size};
+        if (roll < 0.36) return {asset: "emergent-a", kind: "rainforest", scale: 0.42 + 0.22 * size};
+        return {asset: "emergent-b", kind: "rainforest", scale: 0.48 + 0.3 * size};
+    }
     if (roll < 0.22) return {asset: ["palm-a", "palm-b", "palm-c"][Math.floor(size * 3) % 3], kind: "palm", scale: 0.95 + 0.45 * size};
     if (roll < 0.34) return {asset: "emergent-a", kind: "rainforest", scale: 0.42 + 0.22 * size};
     return {asset: "emergent-b", kind: "rainforest", scale: 0.48 + 0.3 * size};
@@ -93,7 +156,7 @@ function floorKeepOut(): (x: number, z: number, r: number) => boolean {
         cells.set(key, list);
     };
     for (const p of floorPlacements()) {
-        if (Math.hypot(p.x - JUNGLE.x, p.z - JUNGLE.z) > JUNGLE.r + 8) continue;
+        if (!nearStand(p.x, p.z, 8)) continue;
         const b = ASSETS[p.id]?.bounds;
         if (p.id.startsWith("log-") && b) {
             // A log along its length: three discs.
@@ -101,7 +164,7 @@ function floorKeepOut(): (x: number, z: number, r: number) => boolean {
             for (const t of [-0.8, -0.4, 0, 0.4, 0.8]) add(p.x + Math.cos(p.yaw) * half * t, p.z - Math.sin(p.yaw) * half * t, 0.6 * p.scale + 0.3);
         } else add(p.x, p.z, 0.2);
     }
-    for (const item of microDecor()) if (Math.hypot(item.x - JUNGLE.x, item.z - JUNGLE.z) < JUNGLE.r + 8) add(item.x, item.z, item.kind === "canopy" ? 1.4 : 0.8);
+    for (const item of microDecor()) if (nearStand(item.x, item.z, 8)) add(item.x, item.z, item.kind === "canopy" ? 1.4 : 0.8);
     const cleared = clearings();
     return (x, z, r) => {
         for (const c of cleared) if (Math.hypot(x - c.x, z - c.z) < c.r + r) return true;
@@ -179,7 +242,7 @@ function findGaps(bodies: readonly TreeBody[]): JungleGap[] {
 /** The jungle: its trees (after the forest fill, in their own list) and its gaps. Empty off the v2 island. */
 export function wildJungle(): {trees: FillItem[]; gaps: JungleGap[]} {
     if (cached) return cached;
-    if (arkWorld() !== "v2") return {trees: [], gaps: []};
+    if (!arkWildWorld()) return {trees: [], gaps: []};
     const spacing = sceneSpacing();
     const gaps = findGaps(spacing.bodies);
     const blocked = floorKeepOut();
@@ -193,22 +256,44 @@ export function wildJungle(): {trees: FillItem[]; gaps: JungleGap[]} {
             offers.push({x: g.x + Math.cos(a) * d, z: g.z + Math.sin(a) * d, roll: 0.3 + 0.7 * unit(g.x, g.z + i, 12), size: unit(g.x + i, g.z, 13), yaw: unit(g.z, g.x + i, 14) * Math.PI * 2});
         }
     });
-    for (let x = JUNGLE.x - JUNGLE.r; x <= JUNGLE.x + JUNGLE.r; x += STEP) {
-        for (let z = JUNGLE.z - JUNGLE.r; z <= JUNGLE.z + JUNGLE.r; z += STEP) {
-            const jx = x + (unit(x, z, 1) - 0.5) * STEP * 0.8;
-            const jz = z + (unit(x, z, 2) - 0.5) * STEP * 0.8;
-            const d = Math.hypot(jx - JUNGLE.x, jz - JUNGLE.z);
-            // (Feathered: thinning out over the stand's outer fifth.)
-            if (d > JUNGLE.r || (d > JUNGLE.r * 0.8 && unit(jx, jz, 3) < (d - JUNGLE.r * 0.8) / (JUNGLE.r * 0.2))) continue;
-            offers.push({x: jx, z: jz, roll: unit(jx, jz, 4), size: unit(jx, jz, 7), yaw: unit(jz, jx, 8) * Math.PI * 2});
+    if (!wildV3()) {
+        for (let x = JUNGLE.x - JUNGLE.r; x <= JUNGLE.x + JUNGLE.r; x += STEP) {
+            for (let z = JUNGLE.z - JUNGLE.r; z <= JUNGLE.z + JUNGLE.r; z += STEP) {
+                const jx = x + (unit(x, z, 1) - 0.5) * STEP * 0.8;
+                const jz = z + (unit(x, z, 2) - 0.5) * STEP * 0.8;
+                const d = Math.hypot(jx - JUNGLE.x, jz - JUNGLE.z);
+                // (Feathered: thinning out over the stand's outer fifth.)
+                if (d > JUNGLE.r || (d > JUNGLE.r * 0.8 && unit(jx, jz, 3) < (d - JUNGLE.r * 0.8) / (JUNGLE.r * 0.2))) continue;
+                offers.push({x: jx, z: jz, roll: unit(jx, jz, 4), size: unit(jx, jz, 7), yaw: unit(jz, jx, 8) * Math.PI * 2});
+            }
+        }
+    } else {
+        // v3: the whole band; the core at the stand's spacing, the rest a little sparser; feathered at the band's edge.
+        const b = v3Stand();
+        for (let x = b.minX; x <= b.maxX; x += STEP) {
+            for (let z = b.minZ; z <= b.maxZ; z += STEP) {
+                const jx = x + (unit(x, z, 1) - 0.5) * STEP * 0.8;
+                const jz = z + (unit(x, z, 2) - 0.5) * STEP * 0.8;
+                const depth = inside(jx, jz);
+                if (depth === null) continue;
+                const core = Math.hypot(jx - JUNGLE.x, jz - JUNGLE.z) < JUNGLE.r;
+                if (!core && unit(jx, jz, 15) > (STEP / OUTER_STEP) ** 2) continue;
+                if (depth < BAND_FEATHER && unit(jx, jz, 3) > depth / BAND_FEATHER) continue;
+                offers.push({x: jx, z: jz, roll: unit(jx, jz, 4), size: unit(jx, jz, 7), yaw: unit(jz, jx, 8) * Math.PI * 2});
+            }
         }
     }
     const trees: FillItem[] = [];
     // Full size first, then younger in the gaps left (`decor.ts` settle's order: a sapling never takes a big tree's place).
     const done = new Set<number>();
-    for (const sizes of [[1, 0.85], [0.7, 0.55]]) {
+    // (v3: the buttressed emergents first, the tallest layer, then everything else round them; v2: one pass, as it was.)
+    const passes: Array<{sizes: number[]; only: "kapok" | "rest" | "all"}> = wildV3()
+        ? [{sizes: [1, 0.85], only: "kapok"}, {sizes: [1, 0.85], only: "rest"}, {sizes: [0.7, 0.55], only: "rest"}]
+        : [{sizes: [1, 0.85], only: "all"}, {sizes: [0.7, 0.55], only: "all"}];
+    for (const {sizes, only} of passes) {
         offers.forEach((o, i) => {
             if (done.has(i)) return;
+            if (only !== "all" && offer(o.x, o.z, o.roll, o.size).asset.startsWith("kapok-") !== (only === "kapok")) return;
             const s = ground(o.x, o.z);
             if (!s || blocked(o.x, o.z, FLOOR_CLEAR)) return;
             const pick = offer(o.x, o.z, o.roll, o.size);
@@ -252,3 +337,11 @@ export function jungleHolds(): JungleHold[] {
     });
     return (holds = out);
 }
+
+// WORLD-LAYOUT: made again for the layout in use.
+onWildLayout((layout) => {
+    JUNGLE = layout === "v3" ? JUNGLE_V3 : JUNGLE_V2;
+    stand = null;
+    cached = null;
+    holds = null;
+});

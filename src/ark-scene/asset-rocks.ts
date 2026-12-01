@@ -25,7 +25,8 @@ import {stretchedFace, type StretchedRock} from "@/ark-scene/grounding/contact";
 import {floorAssetInfo, floorPlacements} from "@/ark-scene/floor-assets";
 import {logMaterial} from "@/ark-scene/log-material";
 import {worldDecor} from "@/ark-scene/decor";
-import {arkWorld} from "@/ark-scene/world";
+import {arkWildWorld} from "@/ark-scene/world";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {behindSheet} from "@/ark-scene/islands/wild/falls";
 
 const LEVELS = ["lod0", "lod1", "lod2"] as const;
@@ -37,6 +38,8 @@ export const ROCK_DUST_FROM = 20;
 export const ROCK_DUST_FULL = 27;
 /** On the bigger wild island (P3) the snow line is 25 m higher (52 m, `snow.ts` SNOW_LINE_V2): so is the rocks' dusting. */
 const V2_DUST_RISE = 25;
+/** v3 (snow.ts SNOW_LINE_V3: 48 m north, 64 m south): the dusting from 50 m, between the two faces' lines. */
+const V3_DUST_RISE = 30;
 
 /**
  * The rocks' material, shared by the asset rocks and the island's own rocks (`rock-shapes.ts`): one material for every
@@ -46,7 +49,7 @@ const V2_DUST_RISE = 25;
 export function rockMaterial(): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.9, metalness: 0});
     const uniforms = {groundAlbedo: ARK_GROUND_TEXTURES.albedo, groundReady: ARK_GROUND_TEXTURES.ready, envSeaLevel: ARK_ENV.seaLevel, envWetness: ARK_ENV.wetness};
-    const rise = arkWorld() === "v2" ? V2_DUST_RISE : 0;
+    const rise = arkWildWorld() ? (wildV3() ? V3_DUST_RISE : V2_DUST_RISE) : 0;
     material.customProgramCacheKey = () => (rise ? `ark-asset-rock-2-dust${ROCK_DUST_FROM + rise}` : "ark-asset-rock-2");
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
@@ -529,11 +532,11 @@ export class AssetRocks extends AssetInstances {
             const placed = rockAssetFor(item);
             if (!placed) continue;
             // p4 (waterfall): a rock behind the falls' sheet is left undrawn (it poked through the water); its lists keep it.
-            if (arkWorld() === "v2" && behindSheet(placed.x, placed.y + 0.5 * placed.scale, placed.z, 0.8 * placed.scale)) continue;
+            if (arkWildWorld() && behindSheet(placed.x, placed.y + 0.5 * placed.scale, placed.z, 0.8 * placed.scale)) continue;
             // p4: a rock made here on a steep face, reached down to its ground (the bigger wild island's mountain).
-            const shape = arkWorld() === "v2" ? generatedShape(placed.id) : null;
+            const shape = arkWildWorld() ? generatedShape(placed.id) : null;
             // (ark-world: on a steep slope it is drawn set down into it, half buried at 50 degrees: `rock-assets.ts` steepSink.)
-            const sunk = arkWorld() === "v2" ? steepSink(placed.x, placed.z, placed.scale, rockAssetInfo(placed.id).bounds.max[1]) : 0;
+            const sunk = arkWildWorld() ? steepSink(placed.x, placed.z, placed.scale, rockAssetInfo(placed.id).bounds.max[1]) : 0;
             const drawn = sunk > 0.01 ? {...placed, y: placed.y - sunk} : placed;
             const foot = shape ? {k: rockFoot({...shape, x: drawn.x, y: drawn.y, z: drawn.z, yaw: drawn.yaw, up: drawn.up ?? [0, 1, 0], scale: drawn.scale}), top: rockAssetInfo(drawn.id).bounds.max[1]} : undefined;
             placements.push({...drawn, shade: 0.92 + 0.16 * frac(item.x * 5.17 + item.z * 2.93), foot});

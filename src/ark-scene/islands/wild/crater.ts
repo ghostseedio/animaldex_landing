@@ -18,12 +18,13 @@
  */
 
 import {fbm, smoothstep} from "@/ark-scene/world";
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
 
 /** The caldera: its middle, its lake's shore and rim crest radii before they wander (m), the lake's surface (m above the sea). */
-export const CRATER = {x: -84, z: -132, shore: 30.5, rim: 44, level: 53.6};
+export let CRATER = {x: -84, z: -132, shore: 30.5, rim: 44, level: 53.6};
 /** The rim's crest: its mean height (m above the sea) and how much higher its back (north-north-east) stands than its front. */
-const RIM_MEAN = 70;
-const RIM_BACK = 13;
+let RIM_MEAN = 70;
+let RIM_BACK = 13;
 /** The rim is never lower than this over the lake (m), but at the breach. */
 const RIM_LEAST = 6.5;
 /** The cone's outer flank: how far it runs out from the rim (m). */
@@ -32,7 +33,7 @@ const FLANK = 62;
 const WALL = 7.5;
 
 /** The lake's island and islets: middle, radius, how far its top stands over the water (m). */
-export const CRATER_ISLANDS: ReadonlyArray<{x: number; z: number; r: number; top: number}> = [
+export let CRATER_ISLANDS: ReadonlyArray<{x: number; z: number; r: number; top: number}> = [
     // (Broad and low, so their shores rise under 0.7 in 1: a turtle basks on them, not on a face.)
     {x: CRATER.x + 8, z: CRATER.z - 6, r: 9, top: 2.4},
     {x: CRATER.x - 13, z: CRATER.z + 7, r: 4.5, top: 0.7},
@@ -43,7 +44,7 @@ export const CRATER_ISLANDS: ReadonlyArray<{x: number; z: number; r: number; top
  * The outlet: from the lake's south-south-west shore, through the breach, widening over the sill to the falls' lip.
  * `width` is its half-width (as the river's is); the last point is the lip's line (the falls' sheet is 21 m across there).
  */
-export const OUTLET: ReadonlyArray<{x: number; z: number; level: number; width: number; depth: number}> = [
+export let OUTLET: ReadonlyArray<{x: number; z: number; level: number; width: number; depth: number}> = [
     {x: -94, z: -108, level: CRATER.level, width: 2.6, depth: 0.7},
     {x: -97.6, z: -102.2, level: 53.45, width: 3.4, depth: 0.55},
     {x: -101, z: -97, level: 53.2, width: 6.5, depth: 0.4},
@@ -55,8 +56,8 @@ export const OUTLET: ReadonlyArray<{x: number; z: number; level: number; width: 
  * home lay under it): a basin cut into the flat at the cliff's foot, its banks standing over it, a gap in them where it
  * spills to the river's spring.
  */
-export const PLUNGE_POOL = {x: -99.6, z: -82.4, rx: 10.5, rz: 3.2, level: 24.9};
-export const PLUNGE_SPILL = {x: -100.2, z: -79.3};
+export let PLUNGE_POOL = {x: -99.6, z: -82.4, rx: 10.5, rz: 3.2, level: 24.9};
+export let PLUNGE_SPILL = {x: -100.2, z: -79.3};
 
 const TAU = Math.PI * 2;
 
@@ -85,7 +86,9 @@ export function rimHeight(a: number): number {
 export type OutletHit = {d: number; level: number; width: number; depth: number; /** 0 at the lake … 1 at the lip. */ along: number; dx: number; dz: number; /** Past its ends (m along its line beyond the lake's end or the lip): 0 beside it. */ beyond: number};
 
 /** The outlet's segments, worked out once (each sample asks for its nearest point up to three times). */
-const OUTLET_SEGMENTS = (() => {
+let OUTLET_SEGMENTS = outletSegments();
+function outletSegments() {
+    return (() => {
     let total = 0;
     for (let i = 1; i < OUTLET.length; i++) total += Math.hypot(OUTLET[i].x - OUTLET[i - 1].x, OUTLET[i].z - OUTLET[i - 1].z);
     let before = 0;
@@ -100,14 +103,18 @@ const OUTLET_SEGMENTS = (() => {
         before += seg;
     }
     return {list: out, total};
-})();
+    })();
+}
 /** The box round the outlet's line: no point of the line is nearer than the box. */
-const OUTLET_BOX = {
-    x0: Math.min(...OUTLET.map((p) => p.x)),
-    x1: Math.max(...OUTLET.map((p) => p.x)),
-    z0: Math.min(...OUTLET.map((p) => p.z)),
-    z1: Math.max(...OUTLET.map((p) => p.z))
-};
+let OUTLET_BOX = outletBox();
+function outletBox() {
+    return {
+        x0: Math.min(...OUTLET.map((p) => p.x)),
+        x1: Math.max(...OUTLET.map((p) => p.x)),
+        z0: Math.min(...OUTLET.map((p) => p.z)),
+        z1: Math.max(...OUTLET.map((p) => p.z))
+    };
+}
 
 /** A lower bound of `outletAt(x, z).d`: the distance to the outlet's box (m). */
 export function outletFloor(x: number, z: number): number {
@@ -316,3 +323,30 @@ export function steamVents(height: (x: number, z: number) => number): Array<{x: 
         return {x, y: height(x, z) + 0.1, z};
     });
 }
+
+// MARK: - The layouts (WORLD-LAYOUT v3)
+
+/**
+ * v3 (docs/ark/world-layout/PLAN.md §3.1, coordinator ruling 3: the volcano on the spine): the same volcano moved whole
+ * onto the spine's middle, its highest summit, (−20, −172): every shape here is drawn from CRATER's middle, so the
+ * caldera, its lake and islets, the breach, the outlet, the falls (`falls.ts`) and the plunge pool move together and the
+ * water still runs from the crater lake over the falls to the river's spring. Its rim stands higher (a stratovolcano of
+ * about 100 m, its back the north face: the glacier's), the lake at the same 53.6 m.
+ */
+export const VOLCANO_SHIFT_V3 = {x: 64, z: -40};
+const V2_VOLCANO = {CRATER, RIM_MEAN, RIM_BACK, CRATER_ISLANDS, OUTLET, PLUNGE_POOL, PLUNGE_SPILL};
+const shift = <T extends {x: number; z: number}>(p: T): T => ({...p, x: p.x + VOLCANO_SHIFT_V3.x, z: p.z + VOLCANO_SHIFT_V3.z});
+const V3_VOLCANO: typeof V2_VOLCANO = {
+    CRATER: shift(V2_VOLCANO.CRATER),
+    RIM_MEAN: 77,
+    RIM_BACK: 17,
+    CRATER_ISLANDS: V2_VOLCANO.CRATER_ISLANDS.map(shift),
+    OUTLET: V2_VOLCANO.OUTLET.map(shift),
+    PLUNGE_POOL: shift(V2_VOLCANO.PLUNGE_POOL),
+    PLUNGE_SPILL: shift(V2_VOLCANO.PLUNGE_SPILL)
+};
+onWildLayout((layout) => {
+    ({CRATER, RIM_MEAN, RIM_BACK, CRATER_ISLANDS, OUTLET, PLUNGE_POOL, PLUNGE_SPILL} = layout === "v3" ? V3_VOLCANO : V2_VOLCANO);
+    OUTLET_SEGMENTS = outletSegments();
+    OUTLET_BOX = outletBox();
+});

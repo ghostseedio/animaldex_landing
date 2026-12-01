@@ -1722,6 +1722,18 @@ def apply_tweaks(spec, tweaks):
     return spec
 
 
+# WORLD-LAYOUT stage 3 (docs/ark/world-layout/PLAN.md §3.1): v3's lowland jungle giant, the kapok: the emergent's
+# umbrella crown on a taller, thicker clear trunk, standing on wide plank buttresses (7 fins running out about five
+# trunk radii and 4 m up), more lianas. (The Tripo kapok, PLAN §3.3, kept its buttresses at the tier budget but its
+# crown broke into shards when decimated; this is the library's own leaves, wind and attach points.)
+SPECIES["kapok"] = apply_tweaks(SPECIES["emergent"], {
+    "H": 30, "trunk.length": 23.0, "trunk.radius": 0.72, "levels.0.abs_length": 11.5, "levels.0.count": (7, 8),
+    "buttress": dict(fins=7, amount=5.2, height=4.2, offset=0.25, power=2.2), "lianas": 9, "bromeliads": 9,
+})
+VARIANTS["kapok"] = [(171, {}), (172, {"H": 26, "trunk.length": 19.5, "levels.0.abs_length": 9.5, "lianas": 11})]
+LEAF_TEX["kapok"] = LEAF_TEX["emergent"]
+
+
 def build_tree(kind, variant_index):
     seed, tweaks = VARIANTS[kind][variant_index]
     spec = apply_tweaks(SPECIES[kind], tweaks)

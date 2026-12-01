@@ -24,6 +24,7 @@ import {BIG_LAND_LENGTH, rangesOf, whaleCells, WHALE_CLEAR, WHALE_LENGTH, type R
 import {COVE, ICE_FRONT_Z} from "@/ark-scene/islands/wild/fields";
 import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
 import {wildScenery, type WildItem} from "@/ark-scene/islands/wild/scenery";
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
 
 export {BIG_LAND_LENGTH, WHALE_CLEAR, WHALE_LENGTH};
 
@@ -208,3 +209,10 @@ export function resetWildMapV2(): void {
     surfaceLattice = null;
     rangeLists.clear();
 }
+
+// WORLD-LAYOUT: made again for the layout in use.
+onWildLayout(() => {
+    surfaceLattice = null;
+    coral = null;
+    rangeLists.clear();
+});

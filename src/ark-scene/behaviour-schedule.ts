@@ -43,7 +43,7 @@ import {once, SlicedBuild, type BuildTask} from "@/ark-scene/behaviour-build";
 import {isAwake} from "@/lib/ark-daylight";
 import {arkAwakeAtHour, type Sleep} from "@/ark-scene/sleep-hours";
 import {animalPersonality} from "@/lib/ark-clock";
-import {arkWorld, hashString} from "@/ark-scene/world";
+import {arkWildWorld, hashString} from "@/ark-scene/world";
 import {craterAt} from "@/ark-scene/islands/wild/crater";
 import {boutPhase, rhythmChoice} from "@/ark-scene/sd-rhythm";
 import type {ArkCondition, ArkZone, ArkThrive} from "@/ark-scene/types";
@@ -680,7 +680,7 @@ const RIM_REACH = 20;
 function onCraterRim(world: ScheduleWorld, centre: {x: number; z: number}): boolean {
     // (The wild island's own frame: the town's sampler is centred across the strait.)
     const middle = world.sampler.centre;
-    if (arkWorld() !== "v2" || (middle && (middle.x !== 0 || middle.z !== 0))) return false;
+    if (!arkWildWorld() || (middle && (middle.x !== 0 || middle.z !== 0))) return false;
     return Math.abs(craterAt(centre.x, centre.z).rim) < RIM_REACH;
 }
 /**

@@ -14,6 +14,18 @@
 
 import {fbm, noise, smoothstep} from "@/ark-scene/world";
 import {volcanoElevation} from "@/ark-scene/islands/wild/crater";
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
+
+/**
+ * WORLD-LAYOUT v3 (docs/ark/world-layout/PLAN.md §3.1): the same fields on the v3 layout, 12 × 12 chunks. Every shape
+ * below that differs is a live binding (`export let`) set by `islands/wild/layout.ts`, and the few functions whose rule
+ * differs (the coast, the climate) answer from their `…V3` twin; on v2 every value and every sum is the one it was.
+ * v3: the land about 250 m from the middle (21 ha), the spine across the north with the volcano its highest summit in the
+ * middle (`crater.ts`), the cold side north of it (tundra, the polar cove), the wet west (the lowland jungle), the dry
+ * east (savanna, the desert in the south-east), temperature falling with latitude in two gentle steps (never faster than
+ * 0.06 in 10 m) so hot ground never lies within 120 m of cold.
+ */
+let V3 = false;
 
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
@@ -63,6 +75,7 @@ function segmentDistance(px: number, pz: number, ax: number, az: number, bx: num
 
 /** How far the land reaches from the middle at a bearing (m), before the coast's small noise and the cove. */
 export function coastRadius(b: number): number {
+    if (V3) return coastRadiusV3(b);
     return 199
         + 5.5 * Math.sin(3 * b + 0.9)
         + 3.5 * Math.sin(5 * b - 1.4)
@@ -82,10 +95,34 @@ export function coastRadius(b: number): number {
         - 8 * bump(b, 88, 0.3);
 }
 
+/**
+ * v3's coast: about 250 m out (the island 1.26 times v2's across), the same kind of shoreline. No volcano's bulge (the
+ * volcano is inland on the spine now); the north reaches out a little for the tundra and the cove's shoulder.
+ */
+function coastRadiusV3(b: number): number {
+    return 258
+        + 6.5 * Math.sin(3 * b + 0.9)
+        + 4.2 * Math.sin(5 * b - 1.4)
+        + 2.6 * Math.sin(9 * b + 2.6)
+        + 1.4 * Math.sin(14 * b + 0.3)
+        // The savanna's shoulder in the east-south-east, the jungle's headland in the west, the north-east's bluff.
+        + 12 * bump(b, 118, 0.4)
+        + 10 * bump(b, 268, 0.3)
+        + 7 * bump(b, 48, 0.28)
+        // The tundra's plateaus north-west and north-east of the volcano, the cove's shoulder between them.
+        + 22 * bump(b, 318, 0.32)
+        + 20 * bump(b, 36, 0.3)
+        + 8 * bump(b, 0, 0.4)
+        // The beach's bay in the south, the reef lagoon's in the south-west, the desert's straight south-east coast.
+        - 10 * bump(b, 178, 0.22)
+        - 14 * bump(b, 238, 0.2)
+        - 9 * bump(b, 140, 0.26);
+}
+
 /** The polar cove (decision of 2026-11-11: its ice reaches the sea): an inlet in the north shore between two massifs. */
-export const COVE = {x: 22, z: -204, rx: 40, rz: 58};
+export let COVE = {x: 22, z: -204, rx: 40, rz: 58};
 /** The ice shelf: the cove's inner reach (z past this), a little above the sea, its front ragged. */
-export const ICE_FRONT_Z = -168;
+export let ICE_FRONT_Z = -168;
 export const ICE_HEIGHT = 0.75;
 
 /** The cove's ellipse distance (1 on its rim). */
@@ -120,7 +157,8 @@ export const TOWN_SIDE_BEARING = 67.5 * DEG;
 
 /** How much of a cliff the coast is at a bearing (the north-west's rocky shore and the west's headland; none toward the town). */
 export function cliffAt(b: number, x: number, z: number): number {
-    const rocky = Math.min(1, 1.05 * bump(b, 312, 0.62) + 0.35 * bump(b, 262, 0.25));
+    // (v3: the rocky shore under the volcano's north-west flank, the jungle's headland in the west.)
+    const rocky = V3 ? Math.min(1, 1.05 * bump(b, 318, 0.55) + 0.35 * bump(b, 268, 0.25)) : Math.min(1, 1.05 * bump(b, 312, 0.62) + 0.35 * bump(b, 262, 0.25));
     const broken = smoothstep(0.32, 0.62, noise(b * 3.1 + 4, 0.5));
     const cove = smoothstep(1.7, 1.15, coveDistance(x, z));
     const townSide = smoothstep(0.55, 1.0, Math.abs(bearingDiff(b, TOWN_SIDE_BEARING)));
@@ -130,11 +168,11 @@ export function cliffAt(b: number, x: number, z: number): number {
 // MARK: - Mountains
 
 /** The mountain spine along the north, west to east (islands plan §2.3). */
-export const SPINE: ReadonlyArray<readonly [number, number]> = [[-176, -48], [-138, -80], [-96, -100], [-52, -112], [-12, -117], [30, -112], [72, -104], [114, -86], [150, -58]];
+export let SPINE: ReadonlyArray<readonly [number, number]> = [[-176, -48], [-138, -80], [-96, -100], [-52, -112], [-12, -117], [30, -112], [72, -104], [114, -86], [150, -58]];
 /** The crest's height between the summits (cols), at each spine vertex. */
-const CREST: readonly number[] = [10, 26, 34, 40, 36, 32, 40, 30, 12];
+let CREST: readonly number[] = [10, 26, 34, 40, 36, 32, 40, 30, 12];
 /** The summits: horns above the crest. */
-export const SUMMITS: ReadonlyArray<{x: number; z: number; h: number; r: number; name: string}> = [
+export let SUMMITS: ReadonlyArray<{x: number; z: number; h: number; r: number; name: string}> = [
     {x: -116, z: -104, h: 46, r: 44, name: "west"},
     // (p5, crater: the high summit that stood at −58, −126 is the old volcano now, `crater.ts`.)
     {x: -14, z: -134, h: 54, r: 36, name: "cove-west"},
@@ -165,7 +203,7 @@ function massifHeight(x: number, z: number, smooth = false): number {
     const crest = spineCrest;
     // Ridged noise: arêtes and gullies, stronger higher up (none for the regional height the biomes read).
     const rough = smooth ? 0.5 : 1 - Math.abs(2 * fbm(x * 0.03 + 3.1, z * 0.03 - 1.7) - 1);
-    const width = 76 + 16 * (fbm(x * 0.011 + 8, z * 0.011) - 0.5);
+    const width = (V3 ? 88 : 76) + 16 * (fbm(x * 0.011 + 8, z * 0.011) - 0.5);
     const ridge = crest * Math.pow(Math.max(0, 1 - d / width), 1.5) * (0.85 + 0.3 * rough);
     let horns = 0;
     for (const s of SUMMITS) {
@@ -182,12 +220,12 @@ function massifHeight(x: number, z: number, smooth = false): number {
 // MARK: - Fresh water
 
 /** The lake, in the woodland's valley below the spine; its surface (m above the sea). */
-export const LAKE = {x: -62, z: -14, r: 28, level: 6};
+export let LAKE = {x: -62, z: -14, r: 28, level: 6};
 
 export type RiverPoint = {x: number; z: number; level: number; width: number; depth: number};
 
 /** The upper river: from its spring below the snowline, down the woodland's valley, into the lake. */
-export const RIVER_UPPER: readonly RiverPoint[] = [
+export let RIVER_UPPER: readonly RiverPoint[] = [
     {x: -100, z: -76, level: 21, width: 1.1, depth: 0.4},
     {x: -94, z: -62, level: 17.5, width: 1.5, depth: 0.5},
     {x: -86, z: -48, level: 13.5, width: 1.8, depth: 0.55},
@@ -197,10 +235,10 @@ export const RIVER_UPPER: readonly RiverPoint[] = [
 ];
 
 /** The mouth: on the south-west coast between the rainforest and the beach. */
-export const MOUTH_BEARING = 204 * DEG;
+export let MOUTH_BEARING = 204 * DEG;
 
 /** The lower river: out of the lake, through the wetland and the floodplain, to a mangrove estuary. */
-export const RIVER_LOWER: readonly RiverPoint[] = (() => {
+export let RIVER_LOWER: readonly RiverPoint[] = (() => {
     const mouthR = coastRadius(MOUTH_BEARING) + 12;
     const mouth = {x: Math.sin(MOUTH_BEARING) * mouthR, z: -Math.cos(MOUTH_BEARING) * mouthR};
     return [
@@ -343,7 +381,7 @@ export function lakeEdge(x: number, z: number): number {
 }
 
 /** The wetland's basin: a low floodplain round the lower river (0…1, 1 deep inside), its edge warped. */
-export const WETLAND = {x: -30, z: 80, rx: 56, rz: 46, level: 0.95};
+export let WETLAND = {x: -30, z: 80, rx: 56, rz: 46, level: 0.95};
 export function wetlandBasin(x: number, z: number, outer = 1.08, inner = 0.62): number {
     const wx = x + 16 * (fbm(x * 0.02 + 11, z * 0.02) - 0.5);
     const wz = z + 16 * (fbm(x * 0.02, z * 0.02 + 11) - 0.5);
@@ -355,7 +393,7 @@ export function wetlandBasin(x: number, z: number, outer = 1.08, inner = 0.62): 
 
 /** The reef lagoon off the south-west coast: how much a bearing is the lagoon's. */
 export function lagoonOf(b: number): number {
-    return smoothstep(0.2, 0.75, bump(b, 226, 0.3));
+    return smoothstep(0.2, 0.75, bump(b, V3 ? 238 : 226, 0.3));
 }
 
 /** The east's drop-off (decision 53's room for whales, past the narrow shelf). */
@@ -365,7 +403,7 @@ export function dropOffOf(b: number): number {
 
 /** The kelp's cold rocky shore in the north-west. */
 export function kelpOf(b: number): number {
-    return bump(b, 302, 0.36);
+    return bump(b, V3 ? 312 : 302, 0.36);
 }
 
 /** Depth (m, positive down) of the sea floor `off` metres out from the coast. */
@@ -377,7 +415,7 @@ export function seaDepth(x: number, z: number, b: number, off: number): {depth: 
     const lagoon = lagoonOf(b);
     let reef = 0;
     if (lagoon > 0) {
-        const crestAt = 46 + 6 * (fbm(b * 9, 3.3) - 0.5) * 2;
+        const crestAt = (V3 ? 52 : 46) + 6 * (fbm(b * 9, 3.3) - 0.5) * 2;
         const inside = 1.1 + 2.9 * smoothstep(0, 18, off);
         const crest = 0.7 + 0.5 * fbm(x * 0.15, z * 0.15);
         const outside = 1.2 + 20 * smoothstep(crestAt + 4, crestAt + 22, off) + 0.002 * off * off;
@@ -402,6 +440,7 @@ export function seaDepth(x: number, z: number, b: number, off: number): {depth: 
  * west), the mountain spine, the wetland's flat basin, eased to the coast.
  */
 export function elevationOf(x: number, z: number, inland: number, regional = false): number {
+    if (V3) return elevationOfV3(x, z, inland, regional);
     const d = Math.max(inland, 0);
     const coastal = 0.9 + 3 * smoothstep(0, 40, d) + 3.6 * smoothstep(30, 150, d);
     const west = smoothstep(60, -130, x);
@@ -416,8 +455,26 @@ export function elevationOf(x: number, z: number, inland: number, regional = fal
     return e;
 }
 
+/**
+ * v3's elevation: v2's rule at v3's scale (the plain and the western hills a quarter wider, the features a quarter
+ * larger), the spine and the volcano from their v3 shapes.
+ */
+function elevationOfV3(x: number, z: number, inland: number, regional: boolean): number {
+    const d = Math.max(inland, 0);
+    const coastal = 0.9 + 3 * smoothstep(0, 46, d) + 4.2 * smoothstep(36, 185, d);
+    const west = smoothstep(75, -165, x);
+    const hillAmp = 2.5 + 9 * west * (1 - smoothstep(75, 175, z) * 0.5);
+    const hills = hillAmp * smoothstep(0.34, 0.8, fbm(x * 0.0096 + 40, z * 0.0096 - 12));
+    const massif = massifHeight(x, z, regional) * smoothstep(0, 34, d);
+    let e = volcanoElevation(x, z, coastal + hills + massif, inland, regional);
+    const basin = wetlandBasin(x, z);
+    if (basin > 0) e = lerp(e, 0.85 + 0.6 * fbm(x * 0.05, z * 0.05), basin * 0.95);
+    return e;
+}
+
 /** Temperature (about 0 icy, 1 tropical): cooler to the north and with height, coldest by the cove's ice. */
 export function temperatureOf(x: number, z: number, elevation: number): number {
+    if (V3) return temperatureOfV3(x, z, elevation);
     const north = smoothstep(200, -210, z);
     const cove = Math.exp(-((x - COVE.x) ** 2 + (z - (COVE.z + 44)) ** 2) / (100 * 100));
     return 1.02 - 0.4 * north - elevation / 95 - 0.45 * cove + 0.06 * (fbm(x * 0.018 + 5, z * 0.018 + 3) - 0.5);
@@ -428,6 +485,7 @@ export function temperatureOf(x: number, z: number, elevation: number): number {
  * river, the lake and the wetland.
  */
 export function moistureOf(x: number, z: number, river: RiverHit): number {
+    if (V3) return moistureOfV3(x, z, river);
     const westEast = 0.6 - 0.44 * Math.max(-1, Math.min(1, x / 175));
     const southWest = 0.1 * smoothstep(-20, -150, x) * smoothstep(-30, 120, z);
     const shadow = 0.2 * smoothstep(-20, 90, x) * smoothstep(30, -110, z) + 0.1 * smoothstep(95, 155, x);
@@ -436,3 +494,98 @@ export function moistureOf(x: number, z: number, river: RiverHit): number {
     const wet = 0.2 * wetlandBasin(x, z);
     return westEast + southWest - shadow + lakeNear + riverNear + wet + 0.08 * (fbm(x * 0.016 - 7, z * 0.016 + 2) - 0.5);
 }
+
+/**
+ * v3's temperature: by latitude in two gentle steps, the south warm to z ≈ 0, a temperate belt (about 0.68) across the
+ * middle from the lake to the spine's south face, the cold north past the spine (the tundra under about 0.36 north of
+ * z ≈ −200); the warm south reaches up to 84 m further north in the wet west (the jungle's room: the west range is below the
+ * snow). Its steepest
+ * fall on land is under 0.06 in 10 m: a hot zone (the jungle, the savanna, the desert: t over about 0.72) and a cold one
+ * (the tundra, the cove) are never nearer than the two steps' width, about 140 m.
+ */
+function temperatureOfV3(x: number, z: number, elevation: number): number {
+    // (The warm south reaches further north in the wet west, where the volcano's snow is furthest: the jungle's room.)
+    const west = -84 * smoothstep(-95, -205, x);
+    const south = smoothstep(78 + west, -32 + west, z);
+    // (And the cold edge further north there too, so the gap between them stays.)
+    const north = smoothstep(-90 + 0.5 * west, -235 + 0.5 * west, z);
+    const cove = Math.exp(-((x - COVE.x) ** 2 + (z - COVE.z) ** 2) / (70 * 70));
+    // (No height term: the cold of the heights is the mountains' zone and the snow line's; a height term made an edge
+    // wherever the ground is steep, the falls' headwall 0.08 in 10 m.)
+    void elevation;
+    return 0.98 - 0.3 * south - 0.36 * north - 0.05 * cove + 0.03 * (fbm(x * 0.012 + 5, z * 0.012 + 3) - 0.5);
+}
+
+/**
+ * v3's moisture: wet in the west and south-west (the jungle), the rain shadow in the east, driest in the south-east by
+ * the sea (the desert), wetter by the river, the lake and the wetland.
+ */
+function moistureOfV3(x: number, z: number, river: RiverHit): number {
+    const westEast = 0.62 - 0.36 * Math.max(-1, Math.min(1, x / 200));
+    const jungle = 0.12 * smoothstep(-40, -180, x) * smoothstep(-20, 120, z);
+    const desert = 0.36 * smoothstep(10, 150, x) * smoothstep(10, 160, z);
+    const lakeNear = 0.18 * Math.exp(-Math.max(Math.hypot(x - LAKE.x, z - LAKE.z) - LAKE.r, 0) / 36);
+    const riverNear = 0.2 * Math.exp(-river.d / 26) * (river.upper ? 0.6 : 1);
+    const wet = 0.2 * wetlandBasin(x, z);
+    return westEast + jungle - desert + lakeNear + riverNear + wet + 0.08 * (fbm(x * 0.013 - 7, z * 0.013 + 2) - 0.5);
+}
+
+// MARK: - The layouts
+
+const V2_SHAPES = {COVE, ICE_FRONT_Z, SPINE, CREST, SUMMITS, LAKE, RIVER_UPPER, MOUTH_BEARING, RIVER_LOWER, WETLAND};
+
+/** v3's lake, in the central valley below the volcano's falls; its river from the plunge pool (`crater.ts`). */
+const V3_LAKE = {x: -50, z: -10, r: 31, level: 6};
+const V3_SHAPES: typeof V2_SHAPES = {
+    COVE: {x: 72, z: -248, rx: 46, rz: 60},
+    ICE_FRONT_Z: -212,
+    // The spine, west to east across the north; its middle is the volcano (`crater.ts` CRATER at −20, −172).
+    SPINE: [[-236, -66], [-196, -104], [-146, -136], [-88, -160], [-20, -172], [46, -166], [106, -150], [162, -124], [214, -88]],
+    // (The west range below the snow line, ≤ 47 m: the jungle comes up to its foot.)
+    CREST: [8, 20, 28, 34, 52, 46, 42, 30, 12],
+    SUMMITS: [
+        // (The west summit below the snow: the jungle's side of the range is alpine meadow, not snow.)
+        {x: -150, z: -140, h: 20, r: 48, name: "west"},
+        {x: 112, z: -156, h: 58, r: 50, name: "east"},
+        {x: 176, z: -122, h: 34, r: 42, name: "far-east"}
+    ],
+    LAKE: V3_LAKE,
+    RIVER_UPPER: [
+        {x: -36, z: -116, level: 21, width: 1.2, depth: 0.4},
+        {x: -33.5, z: -102, level: 17.8, width: 1.6, depth: 0.5},
+        {x: -34, z: -88, level: 14.6, width: 1.9, depth: 0.55},
+        {x: -38, z: -74, level: 11.6, width: 2.2, depth: 0.6},
+        {x: -43, z: -61, level: 9, width: 2.4, depth: 0.62},
+        {x: -47, z: -49, level: 7.2, width: 2.6, depth: 0.66},
+        {x: -49, z: -38, level: V3_LAKE.level, width: 2.8, depth: 0.7}
+    ],
+    MOUTH_BEARING: 212 * DEG,
+    RIVER_LOWER: [],
+    WETLAND: {x: -80, z: 104, rx: 62, rz: 50, level: 0.95}
+};
+
+function lowerRiverV3(): RiverPoint[] {
+    const mouthR = coastRadiusV3(V3_SHAPES.MOUTH_BEARING) + 12;
+    const mouth = {x: Math.sin(V3_SHAPES.MOUTH_BEARING) * mouthR, z: -Math.cos(V3_SHAPES.MOUTH_BEARING) * mouthR};
+    return [
+        {x: -44, z: 24, level: V3_LAKE.level, width: 3, depth: 0.8},
+        {x: -48, z: 40, level: 4.4, width: 3.2, depth: 0.85},
+        {x: -52, z: 52, level: 2.8, width: 3.5, depth: 0.9},
+        {x: -60, z: 64, level: 1.35, width: 3.8, depth: 1},
+        {x: -72, z: 86, level: 1.0, width: 4, depth: 1},
+        {x: -84, z: 108, level: 0.85, width: 4.2, depth: 1.05},
+        {x: -96, z: 132, level: 0.62, width: 4.6, depth: 1.1},
+        {x: -108, z: 156, level: 0.4, width: 5.2, depth: 1.2},
+        {x: -118, z: 180, level: 0.2, width: 6.2, depth: 1.3},
+        {x: mouth.x * 0.94, z: mouth.z * 0.94, level: 0.05, width: 7.8, depth: 1.4},
+        {x: mouth.x, z: mouth.z, level: 0, width: 9.5, depth: 1.6}
+    ];
+}
+
+onWildLayout((layout) => {
+    V3 = layout === "v3";
+    if (V3 && !V3_SHAPES.RIVER_LOWER.length) V3_SHAPES.RIVER_LOWER = lowerRiverV3();
+    const shapes = V3 ? V3_SHAPES : V2_SHAPES;
+    ({COVE, ICE_FRONT_Z, SPINE, CREST, SUMMITS, LAKE, RIVER_UPPER, MOUTH_BEARING, RIVER_LOWER, WETLAND} = shapes);
+    upperMouth = null;
+});

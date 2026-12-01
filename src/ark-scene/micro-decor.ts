@@ -17,7 +17,7 @@
 
 import type {ArkZone} from "@/ark-scene/types";
 import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
-import {arkWorld, LAKE, onArkWorld, riverDistance, sampleGround, seeded, ZONE_SITES, zoneAt} from "@/ark-scene/world";
+import {arkWildWorld, LAKE, onArkWorld, riverDistance, sampleGround, seeded, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 
 /** The cottage: its middle on the ground, its size (m), turned to face +z (the default camera). */
 export const COTTAGE = (() => {
@@ -247,7 +247,7 @@ export function microDecor(): MicroDecorItem[] {
     cached = noHamlet() ? items.filter((item) => item.kind !== "cottage" && item.kind !== "pond" && item.kind !== "lamp") : items;
     // The bigger wild island (P3): no garden at all (its Home key is a placeholder no animal is routed to, `islands/
     // wild/zone-sites.ts`), so none of the cottage's garden: every other zone keeps its corner.
-    if (arkWorld() === "v2") cached = cached.filter((item) => item.zone !== "farm_garden");
+    if (arkWildWorld()) cached = cached.filter((item) => item.zone !== "farm_garden");
     return cached;
 }
 

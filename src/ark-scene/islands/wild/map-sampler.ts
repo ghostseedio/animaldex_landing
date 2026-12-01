@@ -11,7 +11,7 @@
 
 import manifest from "@/ark-scene/assets-manifest.json";
 import flowerHeads from "@/ark-scene/flower-heads.json";
-import {arkWorld, noise} from "@/ark-scene/world";
+import {arkWildWorld, noise} from "@/ark-scene/world";
 import {allAttachPoints} from "@/ark-scene/sampler";
 import {sceneryMapPoint} from "@/ark-scene/map/scenery-points";
 import {DECOR_SINK, FLOWER_SHAPE, LEAF_LIFT, microDecor} from "@/ark-scene/micro-decor";
@@ -33,6 +33,10 @@ import {WildObstacles, wildScenery, type WildItem} from "@/ark-scene/islands/wil
 import {LAKE, lakeEdge, WETLAND, ICE_FRONT_Z, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {CRATER_SNOW_LIFT} from "@/ark-scene/islands/wild/crater";
 import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
+import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
+
+/** WORLD-LAYOUT v3: sea colder than this (v3 `fields.ts` temperatureOf) within 48 m of the coast is the polar sea. */
+export const POLAR_SEA_T = 0.47;
 
 type AssetInfo = {height: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -63,7 +67,7 @@ class WildMapSampler implements ArkMapSampler {
      * v2 world, whose points are the scenery's (the island's own workbench keeps its own and pins nothing).
      */
     ledger(): MapLedger {
-        this.ledgerRows ??= arkWorld() === "v2" ? mapLedger() : {added: new Set(), gone: [], was: new Map(), cells: new Map()};
+        this.ledgerRows ??= arkWildWorld() ? mapLedger() : {added: new Set(), gone: [], was: new Map(), cells: new Map()};
         return this.ledgerRows;
     }
 
@@ -80,12 +84,12 @@ class WildMapSampler implements ArkMapSampler {
     }
 
     blocked(x: number, z: number, radius: number): boolean {
-        if (arkWorld() === "v2") return this.decor().blocked(x, z, radius) || inRock(x, z, radius);
+        if (arkWildWorld()) return this.decor().blocked(x, z, radius) || inRock(x, z, radius);
         return this.obs().blocked(x, z, radius);
     }
 
     covered(x: number, z: number): boolean {
-        if (arkWorld() === "v2") return this.decor().covers(x, z);
+        if (arkWildWorld()) return this.decor().covers(x, z);
         return this.obs().covers(x, z);
     }
 
@@ -98,7 +102,7 @@ class WildMapSampler implements ArkMapSampler {
     walkable(x: number, z: number, maxSlope: number): boolean {
         // v2: the behaviour lane's walk grid (`behaviour-nav.ts`, from its world over this island's square), as today's stub
         // asks it: its prebuilt mask (`map/walk-mask.ts`), else the grid itself.
-        if (arkWorld() === "v2") return maskWalkable(x, z, maxSlope) ?? navGrid(behaviourSampler()).walkable(x, z, maxSlope);
+        if (arkWildWorld()) return maskWalkable(x, z, maxSlope) ?? navGrid(behaviourSampler()).walkable(x, z, maxSlope);
         const s = sampleWildGround(x, z);
         if (underWater(s)) return false;
         return gridSlope(x, z) <= maxSlope && !this.blocked(x, z, 0.3);
@@ -108,7 +112,7 @@ class WildMapSampler implements ArkMapSampler {
 
     /** Beside a rock: within a couple of metres of its side (v2: the rocks as drawn, `map/rocks.ts`, a boulder and up). */
     private byRock(x: number, z: number): boolean {
-        if (arkWorld() === "v2") {
+        if (arkWildWorld()) {
             if (!this.drawnRockCells) {
                 this.drawnRockCells = new Map();
                 for (const rock of drawnRocks()) {
@@ -212,6 +216,10 @@ class WildMapSampler implements ArkMapSampler {
         if (water === "sea") {
             const depth = -s.height;
             zone = s.reef > 0.3 ? "coral_reef" : s.inland > -16 ? "seashore" : "open_ocean";
+            // WORLD-LAYOUT v3 (the owner, 2026-12-01: wild-caught cold kinds live free on the polar shore): the cold water
+            // off the north shore and in the cove is the polar zone's, so its seals, auks and penguins are housed there,
+            // not in the open ocean's far corner.
+            if (wildV3() && s.temperature < POLAR_SEA_T && s.inland > -48) zone = "polar";
             if (s.inland > -18 && depth < 5) add("coastal_shallows");
             if (depth > 0.6 && depth < 10) add("seabed");
             if (s.reef > 0.35 && depth > 0.5 && depth < 7) add("coral_reef");
@@ -323,7 +331,7 @@ class WildMapSampler implements ArkMapSampler {
         // them (`map/scenery-points.ts`): the trees' leaves, branches, bark, limbs (with their load) and hang points, the
         // rocks' faces and ledges, the litter, the holes. A point on the ground in a big animal's range is the range's.
         // Off v2 (the island's own workbench), its own points from its generator, below.
-        const v2 = arkWorld() === "v2";
+        const v2 = arkWildWorld();
         if (v2) {
             for (const scenery of allAttachPoints()) {
                 const point = sceneryMapPoint(scenery, zoneAt);
@@ -454,3 +462,8 @@ export function wildMapSampler(): ArkMapSampler {
     shared ??= new WildMapSampler();
     return shared;
 }
+
+// WORLD-LAYOUT: made again for the layout in use.
+onWildLayout(() => {
+    shared = null;
+});

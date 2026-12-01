@@ -683,6 +683,9 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
             const path = groundPath(COTTAGE.x - 0.6, COTTAGE.z + 4.6, COTTAGE.x + 0.7, COTTAGE.z + 6.8, 0.3, random);
             trails.push(strip(path, 0.016, "#ffffff"));
         }
+        // (No rock face near the snails' ground and no cottage (WORLD-LAYOUT v3's bigger island: the snails' corner is far
+        // from any rock face): no trails to draw. Merged from nothing, the geometry had no position.)
+        if (trails.length) {
         const geometry = merge(trails);
         // Glints along the trails (`effects.ts` draws them): a point every few centimetres.
         const position = geometry.getAttribute("position");
@@ -692,6 +695,7 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
         setGlint = (glint) => {
             slime.opacity = 0.12 + 0.35 * glint;
         };
+        }
     }
 
     return {

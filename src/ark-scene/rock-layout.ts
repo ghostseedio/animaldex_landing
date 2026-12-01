@@ -17,9 +17,10 @@ import {onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {forestFill, worldDecor} from "@/ark-scene/decor";
 import {cachedRock, orient, ROCK_DETAIL, ROCK_VARIANTS, tiltedBox, type RockStyle} from "@/ark-scene/rock-shapes";
 import {allMounds, moundFoot} from "@/ark-scene/mounds";
-import {snowCover} from "@/ark-scene/snow";
+import {northOf, snowCover} from "@/ark-scene/snow";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {treeBody} from "@/ark-scene/tree-spacing";
-import {arkWorld, fbm, heightAt, onArkWorld, riverDistance, sampleGround, seeded, smoothstep, TERRAIN_HALF, ZONE_SITES, zoneAt} from "@/ark-scene/world";
+import {arkWildWorld, fbm, heightAt, onArkWorld, riverDistance, sampleGround, seeded, smoothstep, TERRAIN_HALF, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 
 /** A rock as placed: its shape, where its base's middle is, its turn about up, its tilt (up vector) and size. */
 export type RockPiece = {
@@ -58,8 +59,11 @@ export const SOLID_ACROSS = 0.45;
  * so the crags' ceiling and the dusted tops rise with it; the grid covers its whole square.
  */
 const V2_SNOW_RISE = 25;
+/** v3 (snow.ts SNOW_LINE_V3, 48 m north to 64 m south): 30 m, the rocks' dusting from 50 m (asset-rocks.ts V3_DUST_RISE). */
+const V3_SNOW_RISE = 30;
 function layout(): {half: number; ceiling: number; dustFrom: number} {
-    return arkWorld() === "v2" ? {half: TERRAIN_HALF, ceiling: CRAG_CEILING + V2_SNOW_RISE, dustFrom: DUST_FROM + V2_SNOW_RISE} : {half: 132, ceiling: CRAG_CEILING, dustFrom: DUST_FROM};
+    const rise = wildV3() ? V3_SNOW_RISE : V2_SNOW_RISE;
+    return arkWildWorld() ? {half: TERRAIN_HALF, ceiling: CRAG_CEILING + rise, dustFrom: DUST_FROM + rise} : {half: 132, ceiling: CRAG_CEILING, dustFrom: DUST_FROM};
 }
 
 const STEP = 1.2;
@@ -195,7 +199,7 @@ export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scr
             const slope = 1 - n[1];
             if (n[1] > 0.92 || n[1] < 0.3) continue;
             // Through the snow only high up (dusted): never a bare crag in a snowfield low down.
-            if (sample.height < dustFrom && snowCover(sample.height, slope, 0, 0.35).sure > 0.02) continue;
+            if (sample.height < dustFrom && snowCover(sample.height, slope, 0, 0.35, northOf(n[0], n[1], n[2])).sure > 0.02) continue;
             // Bands along the contours (a wavering height), broken into reaches; more where the ground is steeper.
             const band = 0.5 + 0.5 * Math.sin(sample.height * 0.62 + 5 * fbm(x * 0.045 + 3, z * 0.045 - 8));
             const reach = smoothstep(0.3, 0.6, fbm(x * 0.07 - 11, z * 0.07 + 4));
@@ -219,7 +223,7 @@ export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scr
                 const l = Math.hypot(u[0], u[1], u[2]);
                 return [u[0] / l, u[1] / l, u[2] / l];
             })();
-            const dusted = sample.height > dustFrom && snowCover(sample.height, slope, 0, 0.35).mean > 0.1;
+            const dusted = sample.height > dustFrom && snowCover(sample.height, slope, 0, 0.35, northOf(n[0], n[1], n[2])).mean > 0.1;
             const crag = lay("crag", "crag", variant, x, z, yaw, up, scale, 0.18, 0.92 + 0.16 * shadeRoll, dusted);
             // On ground so steep that sinking its whole base buries it: no crag (the terrain's own rock shows there).
             if (shows(crag) < 0.4) continue;
@@ -244,7 +248,7 @@ export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scr
                 const g = sampleGround(px, pz);
                 if (g.land < 0.9 || g.height < 0.5 || g.height > ceiling) continue;
                 const gn = normalAt(px, pz);
-                if (gn[1] < 0.6 || snowCover(g.height, 1 - gn[1], 0, 0.35).sure > 0.02) continue;
+                if (gn[1] < 0.6 || snowCover(g.height, 1 - gn[1], 0, 0.35, northOf(gn[0], gn[1], gn[2])).sure > 0.02) continue;
                 // Mostly fine stuff, a few blocks; coarser toward the toe.
                 const size = (0.14 + 0.55 * sizeR * sizeR * sizeR) * (0.75 + 0.7 * t);
                 const big = size > 0.5;
@@ -277,7 +281,7 @@ export function mountainRocks(): {crags: RockPiece[]; boulders: RockPiece[]; scr
             if (sample.land < 0.92 || sample.height < 1.5 || sample.height > ceiling) continue;
             if (zoneAt(sample) !== "mountains") continue;
             const n = normalAt(x, z);
-            if (n[1] < 0.62 || snowCover(sample.height, 1 - n[1], 0, 0.35).sure > 0.02) continue;
+            if (n[1] < 0.62 || snowCover(sample.height, 1 - n[1], 0, 0.35, northOf(n[0], n[1], n[2])).sure > 0.02) continue;
             const want = 0.1 * smoothstep(0.45, 0.7, fbm(x * 0.06 + 21, z * 0.06 - 2));
             if (roll > want) continue;
             const scale = 0.35 + 0.65 * sizeRoll * sizeRoll;

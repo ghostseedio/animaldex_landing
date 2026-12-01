@@ -20,7 +20,7 @@
  * measured size was found for an Odontotermes mound a prop could be held to.
  */
 
-import {arkWorld, hashString, onArkWorld, sampleGround, seeded, ZONE_SITES} from "@/ark-scene/world";
+import {arkWildWorld, hashString, onArkWorld, sampleGround, seeded, ZONE_SITES} from "@/ark-scene/world";
 import {wildScenery} from "@/ark-scene/islands/wild/scenery";
 import type {ArkZone} from "@/ark-scene/types";
 import {MOUND_MEASURES, type MoundKind} from "@/ark-scene/mound-shapes";
@@ -173,7 +173,7 @@ export function primeSavannaMounds(mounds: Mound[]): void {
  * apart and more.
  */
 export function savannaMounds(): Mound[] {
-    if (arkWorld() === "v2") {
+    if (arkWildWorld()) {
         wildMounds ??= wildScenery()
             .filter((item) => item.kind === "mound")
             .map((item) => oldMound(site(item.x, item.z, item.yaw, item.scale, WILD_MOUND_H), unit(item.x, item.z, 61) < 0.5, unit(item.x, item.z, 62) < 0.5 ? 0 : 1));

@@ -7,33 +7,51 @@
  * land keeps 60–80 m of its own sea all round for the reef lagoon, the kelp and the drop-off.
  *
  * x east, z south, y up, metres; the opening camera looks north from the southern sea, as on today's island.
+ *
+ * WORLD-LAYOUT v3 (docs/ark/world-layout/PLAN.md §3.1): 12 × 12 chunks, 633.6 m (half 316.8, 576 segments), the same
+ * 1.1 m segment and 52.8 m chunk. The values below are live bindings: `islands/wild/layout.ts` sets them.
  */
 
-/** Half the terrain square (m). */
-export const WILD_HALF = 264;
-/** The ground's segments across (1.1 m each). */
-export const WILD_SEGMENTS = 480;
-/** The ground's spacing (m). */
-export const WILD_SEGMENT = (WILD_HALF * 2) / WILD_SEGMENTS;
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
+
 /** Part B: ground segments per chunk. */
 export const WILD_CHUNK_SEGMENTS = 48;
+/** Half the terrain square (m). */
+export let WILD_HALF = 264;
+/** The ground's segments across (1.1 m each). */
+export let WILD_SEGMENTS = 480;
+/** The ground's spacing (m). */
+export let WILD_SEGMENT = (WILD_HALF * 2) / WILD_SEGMENTS;
 /** Chunks across. */
-export const WILD_CHUNKS = WILD_SEGMENTS / WILD_CHUNK_SEGMENTS;
-export const WILD_CHUNK_COUNT = WILD_CHUNKS * WILD_CHUNKS;
+export let WILD_CHUNKS = WILD_SEGMENTS / WILD_CHUNK_SEGMENTS;
+export let WILD_CHUNK_COUNT = WILD_CHUNKS * WILD_CHUNKS;
 
 /** Structurally Part B's `ChunkGrid` (`streaming/chunks.ts` chunkGridFor(WILD_HALF, WILD_SEGMENTS)). */
 export type WildChunkGrid = {originX: number; originZ: number; size: number; columns: number; rows: number; segments: number};
 /** Structurally Part B's `ChunkSpan`. */
 export type WildChunkSpan = {minY: number; maxY: number};
 
-export const WILD_GRID: WildChunkGrid = {
-    originX: -WILD_HALF,
-    originZ: -WILD_HALF,
-    size: WILD_SEGMENT * WILD_CHUNK_SEGMENTS,
-    columns: WILD_CHUNKS,
-    rows: WILD_CHUNKS,
-    segments: WILD_CHUNK_SEGMENTS
-};
+export let WILD_GRID: WildChunkGrid = gridOf();
+
+function gridOf(): WildChunkGrid {
+    return {
+        originX: -WILD_HALF,
+        originZ: -WILD_HALF,
+        size: WILD_SEGMENT * WILD_CHUNK_SEGMENTS,
+        columns: WILD_CHUNKS,
+        rows: WILD_CHUNKS,
+        segments: WILD_CHUNK_SEGMENTS
+    };
+}
+
+onWildLayout((layout) => {
+    WILD_HALF = layout === "v3" ? 316.8 : 264;
+    WILD_SEGMENTS = layout === "v3" ? 576 : 480;
+    WILD_SEGMENT = (WILD_HALF * 2) / WILD_SEGMENTS;
+    WILD_CHUNKS = WILD_SEGMENTS / WILD_CHUNK_SEGMENTS;
+    WILD_CHUNK_COUNT = WILD_CHUNKS * WILD_CHUNKS;
+    WILD_GRID = gridOf();
+});
 
 /** The chunk a point falls in (off the grid: the nearest edge chunk), as Part B's `chunkOf`. */
 export function wildChunkOf(x: number, z: number): number {

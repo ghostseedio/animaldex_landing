@@ -575,12 +575,12 @@ export function viewReachPull(x: number, z: number, reach: {origin: {x: number; 
 export const FOLLOW_SLACK = 12;
 
 /** The sea plane's half width (m), per world: `terrain.ts` draws it this size round the world's centre. */
-export function seaHalf(world: "v1" | "v2"): number {
-    return world === "v2" ? 6000 : 2000;
+export function seaHalf(world: "v1" | "v2" | "v3"): number {
+    return world === "v1" ? 2000 : 6000;
 }
 
 /** The furthest the view's middle may be from the world's centre (m): the sea's edge less the camera's farthest reach and the fog beyond. */
-export function worldEdge(world: "v1" | "v2"): number {
+export function worldEdge(world: "v1" | "v2" | "v3"): number {
     return seaHalf(world) - CAMERA_RANGE.far * 3;
 }
 

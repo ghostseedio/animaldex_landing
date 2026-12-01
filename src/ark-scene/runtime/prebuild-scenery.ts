@@ -10,7 +10,7 @@ import {floorPlacements, type FloorPlacement} from "@/ark-scene/floor-assets";
 import {wheatStands} from "@/ark-scene/near-detail";
 import {mountainRocks, type RockPiece} from "@/ark-scene/rock-layout";
 import {savannaMounds, type Mound} from "@/ark-scene/mounds";
-import {arkWorld} from "@/ark-scene/world";
+import {arkWildWorld} from "@/ark-scene/world";
 import {rockAssetFor, type RockPlacement} from "@/ark-scene/rock-assets";
 import {assetTreePlacement, type TreePlacement} from "@/ark-scene/tree-pick";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
@@ -78,7 +78,7 @@ export function computeScenery(grass: number, tier: "high" | "medium" | "low" = 
     const scenery: ArkSceneryPrebuild = {decor: worldDecor(), fill: forestFill(), grass: packGrass(grassTufts(grass), grass), ground, reef: reefGrowth(), floor: floorPlacements(), wheat: wheatStands(), ms: 0};
     // The bigger wild island (P3): its mountain's rocks and its savanna's mounds are built here too, off the main thread;
     // and (P7) the generator's scenery itself, which the map's sampler reads.
-    if (arkWorld() === "v2") {
+    if (arkWildWorld()) {
         Object.assign(scenery, {
             mountain: mountainRocks(),
             mounds: savannaMounds(),

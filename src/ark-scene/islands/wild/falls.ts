@@ -25,13 +25,20 @@
 import {fbm, smoothstep} from "@/ark-scene/world";
 import {wildHeight as exactHeight} from "@/ark-scene/islands/wild/ground";
 import {WILD_HALF, WILD_SEGMENT} from "@/ark-scene/islands/wild/frame";
-import {OUTLET, PLUNGE_POOL, PLUNGE_SPILL} from "@/ark-scene/islands/wild/crater";
+import {OUTLET, PLUNGE_POOL, PLUNGE_SPILL, VOLCANO_SHIFT_V3} from "@/ark-scene/islands/wild/crater";
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
+
+/**
+ * WORLD-LAYOUT v3: the falls move with the volcano (`crater.ts` VOLCANO_SHIFT_V3), whole: every line below is drawn
+ * from FALLS_X, FACE_Z, the box and `FZ` (the shift's z: 0 on v2), so the cliff meets the moved cone's own slope.
+ */
+let FZ = 0;
 
 /** The falls' axis (x), and the cliff's width either side of it (m): the rock face, its sides sinking into the slope. */
-export const FALLS_X = -101;
+export let FALLS_X = -101;
 const HALF_WIDTH = 27;
 /** The vertical face's line at the axis (z): the foot of the steep slope, so the drop is the slope's whole height. */
-const FACE_Z = -85.3;
+let FACE_Z = -85.3;
 /** How far the face leans back as it rises (m a metre). */
 const LEAN = 0.1;
 /** The lip: where the water leaves the notch (m above the sea). */
@@ -44,9 +51,9 @@ const THROW = 2.5;
 const G = 9.81;
 
 /** The plunge pool at the cliff's foot: an ellipse on the flat, its water a hand above the ground's highest there. */
-export const POOL = PLUNGE_POOL;
+export let POOL = PLUNGE_POOL;
 /** Where the pool spills (its south-east rim) and the spring it feeds (the upper river's first point). */
-export const OUTFLOW: ReadonlyArray<{x: number; z: number}> = [
+export let OUTFLOW: ReadonlyArray<{x: number; z: number}> = [
     PLUNGE_SPILL,
     {x: -100.15, z: -78.1},
     {x: -100.1, z: -77},
@@ -60,7 +67,7 @@ const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
  * and read back bilinearly, so the cliff's skin meets the drawn slope (not the finer field between its vertices) and the
  * whole falls is laid out in a few milliseconds. Outside its box, the field itself.
  */
-const BOX = {x0: -134, x1: -68, z0: -120, z1: -70};
+let BOX = {x0: -134, x1: -68, z0: -120, z1: -70};
 let drawn: {i0: number; j0: number; ni: number; nj: number; h: Float32Array} | null = null;
 export function fallsGround(x: number, z: number): number {
     if (!drawn) {
@@ -116,9 +123,9 @@ export function shoulderAt(u: number): number {
 
 /** Where the slope reaches height `y` in the column at x, searching north from the flat (z), or null above its crest. */
 export function slopeZ(x: number, y: number): number | null {
-    let z = -78;
+    let z = FZ - 78;
     if (wildHeight(x, z) >= y) return z;
-    for (; z > -116; z -= 0.5) {
+    for (; z > FZ - 116; z -= 0.5) {
         if (wildHeight(x, z - 0.5) >= y) {
             let a = z;
             let b = z - 0.5;
@@ -136,7 +143,7 @@ export function slopeZ(x: number, y: number): number | null {
 /** The column's highest ground on the face (m), between the flat and the crest. */
 function crestOf(x: number): number {
     let top = -Infinity;
-    for (let z = -78; z > -116; z -= 0.5) top = Math.max(top, wildHeight(x, z));
+    for (let z = FZ - 78; z > FZ - 116; z -= 0.5) top = Math.max(top, wildHeight(x, z));
     return top;
 }
 
@@ -197,7 +204,7 @@ export function cliffSkin(step = 0.5, rowStep = 0.45): CliffSkin {
         // The column's ground every 0.25 m north from the flat, and its running highest (the slope met going up).
         const STEP = 0.25;
         const heights: number[] = [];
-        for (let z = -78; z > -116; z -= STEP) heights.push(Math.max(wildHeight(x, z), heights.length ? heights[heights.length - 1] : -Infinity));
+        for (let z = FZ - 78; z > FZ - 116; z -= STEP) heights.push(Math.max(wildHeight(x, z), heights.length ? heights[heights.length - 1] : -Infinity));
         const crest = heights[heights.length - 1] - 0.3;
         // (Its brow a little under the slope's crest behind it, so its top always rounds back onto the slope.)
         const shoulder = Math.min(shoulderAt(u), crest - 2.5);
@@ -208,14 +215,14 @@ export function cliffSkin(step = 0.5, rowStep = 0.45): CliffSkin {
             while (at < heights.length - 1 && heights[at + 1] < y) at++;
             const h0 = heights[at];
             const h1 = heights[Math.min(at + 1, heights.length - 1)];
-            const s = h0 >= y ? -78 - at * STEP : -78 - (at + clamp01((y - h0) / Math.max(h1 - h0, 1e-6))) * STEP;
+            const s = h0 >= y ? FZ - 78 - at * STEP : FZ - 78 - (at + clamp01((y - h0) / Math.max(h1 - h0, 1e-6))) * STEP;
             // The face's plane recedes over its top (a rounded shoulder back to the slope).
             // (It leans back as it rises, a tenth of a metre a metre, so its top is a narrow brow, not a table.)
             const plane = line - LEAN * Math.max(y - POOL.level, 0) - Math.max(y - shoulder, 0) * 5.5 - Math.max(y - shoulder + 0.8, 0) ** 2 * 0.6;
             raw.push([s + taper * Math.max(plane - s, 0), y]);
         }
         // (A column whose foot is over its crest: a point, sunk.)
-        while (raw.length < 2) raw.push([-78, foot - 1 + raw.length * 0.1]);
+        while (raw.length < 2) raw.push([FZ - 78, foot - 1 + raw.length * 0.1]);
         // Resampled by length along the profile.
         const length: number[] = [0];
         for (let i = 1; i < raw.length; i++) length.push(length[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
@@ -437,3 +444,20 @@ export function fallsBlocks(): Array<{x0: number; x1: number; z0: number; z1: nu
     }
     return out;
 }
+
+// MARK: - The layouts (WORLD-LAYOUT v3)
+
+const V2_FALLS = {FALLS_X, FACE_Z, OUTFLOW, BOX};
+const V3_FALLS: typeof V2_FALLS = {
+    FALLS_X: V2_FALLS.FALLS_X + VOLCANO_SHIFT_V3.x,
+    FACE_Z: V2_FALLS.FACE_Z + VOLCANO_SHIFT_V3.z,
+    OUTFLOW: V2_FALLS.OUTFLOW.map((p) => ({x: p.x + VOLCANO_SHIFT_V3.x, z: p.z + VOLCANO_SHIFT_V3.z})),
+    BOX: {x0: V2_FALLS.BOX.x0 + VOLCANO_SHIFT_V3.x, x1: V2_FALLS.BOX.x1 + VOLCANO_SHIFT_V3.x, z0: V2_FALLS.BOX.z0 + VOLCANO_SHIFT_V3.z, z1: V2_FALLS.BOX.z1 + VOLCANO_SHIFT_V3.z}
+};
+onWildLayout((layout) => {
+    const v3 = layout === "v3";
+    ({FALLS_X, FACE_Z, OUTFLOW, BOX} = v3 ? V3_FALLS : V2_FALLS);
+    FZ = v3 ? VOLCANO_SHIFT_V3.z : 0;
+    POOL = PLUNGE_POOL;
+    drawn = null;
+});

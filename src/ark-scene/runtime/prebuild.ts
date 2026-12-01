@@ -23,7 +23,7 @@ import {primeTreePlacements} from "@/ark-scene/tree-pick";
 import {primeWheatStands} from "@/ark-scene/near-detail";
 import {primeWildScenery} from "@/ark-scene/islands/wild/scenery";
 import type {ArkZone} from "@/ark-scene/types";
-import {arkWorld} from "@/ark-scene/world";
+import {arkWildWorld, arkWorld} from "@/ark-scene/world";
 import {arkCodeUrl} from "@/ark-scene/code-version";
 
 /**
@@ -34,7 +34,7 @@ import {arkCodeUrl} from "@/ark-scene/code-version";
  */
 export function forWorld(url: string): string {
     const versioned = arkCodeUrl(url);
-    const world = arkWorld() === "v2" ? `${versioned}${versioned.includes("?") ? "&" : "?"}world=v2` : versioned;
+    const world = arkWildWorld() ? `${versioned}${versioned.includes("?") ? "&" : "?"}world=${arkWorld()}` : versioned;
     // (WORLD-TOWN: and the town's layout, so a worker never places animals in another town than the page's.)
     const town = townLayoutQuery();
     return town ? `${world}${world.includes("?") ? "&" : "?"}${town}` : world;

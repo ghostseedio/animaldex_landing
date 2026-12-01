@@ -10,6 +10,7 @@ import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
 import {coastRadius as coastByBearing, LAKE as WILD_LAKE, MOUTH_BEARING, RIVER_LOWER, RIVER_UPPER, riverAt} from "@/ark-scene/islands/wild/fields";
 import {wildZoneSites, type WildZoneSite} from "@/ark-scene/islands/wild/zone-sites";
 import {WILD_HALF, WILD_SEGMENTS} from "@/ark-scene/islands/wild/frame";
+import {wildLayout, type WildLayoutId} from "@/ark-scene/islands/wild/layout";
 
 export type WorldV2 = {
     ZONE_SITES: Record<ArkZone, WildZoneSite>;
@@ -27,9 +28,15 @@ export type WorldV2 = {
     riverDistance: (x: number, z: number) => number;
 };
 
-let built: WorldV2 | null = null;
-
+/**
+ * The wild island's record for the layout in use (v2, or v3 after `setArkWorld("v3")`, WORLD-LAYOUT: the same generator
+ * on its v3 layout, `islands/wild/layout.ts`). One record per layout, on the global object: a loader holding two copies
+ * of the scene's modules (`world.ts`) may ask a copy of this module still loading (its own bindings not yet made), and
+ * the record the first copy made is the same island.
+ */
 export function wildWorldV2(): WorldV2 {
+    const builtBy = ((globalThis as Record<string, unknown>).__arkWildWorldRecords ??= new Map<WildLayoutId, WorldV2>()) as Map<WildLayoutId, WorldV2>;
+    let built = builtBy.get(wildLayout()) ?? null;
     if (built) return built;
     const coast = (theta: number) => coastByBearing(theta + Math.PI / 2);
     // The visitors' landing (islands plan §2.4: no jetty on the wild island): a land animal at the foot of the southern
@@ -45,12 +52,13 @@ export function wildWorldV2(): WorldV2 {
         VISITOR_LANDING: {theta, foot, end: at(7.5), deckFrom: foot, deckTo: foot},
         TERRAIN_HALF: WILD_HALF,
         TERRAIN_SEGMENTS: WILD_SEGMENTS,
-        // Far enough that the whole island fits from the widest camera distance (its land reaches ~217 m).
-        WORLD_RADIUS: 220,
+        // Far enough that the whole island fits from the widest camera distance (its land reaches ~217 m; v3 ~270 m).
+        WORLD_RADIUS: wildLayout() === "v3" ? 270 : 220,
         coastRadius: coast,
         riverDistance: (x, z) => riverAt(x, z).d
     };
     void MOUTH_BEARING;
+    builtBy.set(wildLayout(), built);
     return built;
 }
 

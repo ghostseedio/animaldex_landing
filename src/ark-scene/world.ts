@@ -18,6 +18,7 @@ import {noHamlet} from "@/ark-scene/no-hamlet";
 import type {ArkRegion, ArkZone} from "@/ark-scene/types";
 import {REGION_ZONES} from "@/ark-scene/types";
 import {sampleGroundV2, wildWorldV2} from "@/ark-scene/islands/wild/world-v2";
+import {setWildLayout} from "@/ark-scene/islands/wild/layout";
 import {setNoHamlet} from "@/ark-scene/no-hamlet";
 
 // MARK: - Which world (Part C, docs/ark/wild-island.md §Integration)
@@ -27,9 +28,11 @@ import {setNoHamlet} from "@/ark-scene/no-hamlet";
  * Chosen once, before anything builds from the world: `setArkWorld` reassigns this module's live bindings (ZONE_SITES,
  * LAKE, RIVER, RIVER_UPPER, VISITOR_LANDING, HAMLET_LANES, TERRAIN_HALF, TERRAIN_SEGMENTS, WORLD_RADIUS) and its
  * functions (sampleGround, heightAt, coastRadius, homeLobe, riverDistance, regionLabelAnchor) answer for the chosen world.
- * With nothing chosen it is `v1`, exactly as before.
+ * With nothing chosen it is `v1`, exactly as before. `v3` (WORLD-LAYOUT, docs/ark/world-layout/PLAN.md) is the wild island
+ * again on its v3 layout (12 × 12 chunks, the volcano on the spine, real biomes): the same generator modules, each
+ * answering for the layout `islands/wild/layout.ts` holds, which this switch sets with the world.
  */
-export type ArkWorldId = "v1" | "v2";
+export type ArkWorldId = "v1" | "v2" | "v3";
 // (On the global object, as the hamlet's switch (`no-hamlet.ts`): a script's loader may hold two copies of the scene's
 // modules, and every copy's bindings follow the one switch.)
 type WorldSwitch = {world: ArkWorldId; touched: boolean; listeners: Array<(world: ArkWorldId) => void>};
@@ -40,6 +43,11 @@ let ACTIVE: ArkWorldId = "v1";
 /** The world in use. */
 export function arkWorld(): ArkWorldId {
     return worldState.world;
+}
+
+/** The world is the bigger wild island's generator (v2, or v3 on its new layout): every "is this the wild island" check. */
+export function arkWildWorld(): boolean {
+    return worldState.world === "v2" || worldState.world === "v3";
 }
 
 /**
@@ -120,7 +128,7 @@ export function hashString(value: string): number {
 
 /** How far the land reaches from the middle, at this bearing (radians, 0 = +x). */
 export function coastRadius(theta: number): number {
-    if (ACTIVE === "v2") return wildWorldV2().coastRadius(theta);
+    if (ACTIVE !== "v1") return wildWorldV2().coastRadius(theta);
     return 78
         + 5.5 * Math.sin(3 * theta + 1.1)
         + 3.5 * Math.sin(5 * theta - 0.4)
@@ -138,7 +146,7 @@ export function coastRadius(theta: number): number {
  */
 const HOME_LOBE = {south: 32, southFrom: [16, 46], southTo: [97, 119], east: 30, eastFrom: [-44, -8], eastTo: [40, 60]} as const;
 export function homeLobe(theta: number): number {
-    if (ACTIVE === "v2") return 0;
+    if (ACTIVE !== "v1") return 0;
     const turned = ((((theta * 180) / Math.PI) % 360) + 360) % 360;
     const degrees = turned > 180 ? turned - 360 : turned;
     const L = HOME_LOBE;
@@ -261,16 +269,16 @@ export function regionLabelAnchor(region: ArkRegion): {x: number; z: number} {
             return coastPoint(theta, 9);
         }
         case "coast":
-            if (ACTIVE === "v2") return {x: ZONE_SITES.seashore.x, z: ZONE_SITES.seashore.z};
+            if (ACTIVE !== "v1") return {x: ZONE_SITES.seashore.x, z: ZONE_SITES.seashore.z};
             return coastPoint(SHORE_THETA, -BEACH_INSET);
         case "fresh_water":
             // Over the lake's open water, inside the ring of animals on its shore.
             return {x: LAKE.x, z: LAKE.z};
         case "home":
-            if (ACTIVE === "v2") return {x: ZONE_SITES.farm_garden.x, z: ZONE_SITES.farm_garden.z};
+            if (ACTIVE !== "v1") return {x: ZONE_SITES.farm_garden.x, z: ZONE_SITES.farm_garden.z};
             return {x: ZONE_CENTRES.farm_garden.x - 4, z: ZONE_CENTRES.farm_garden.z + 8};
         default: {
-            if (ACTIVE === "v2") {
+            if (ACTIVE !== "v1") {
                 const sites = REGION_ZONES[region].map((zone) => ZONE_SITES[zone]);
                 return {x: sites.reduce((sum, site) => sum + site.x, 0) / sites.length, z: sites.reduce((sum, site) => sum + site.z, 0) / sites.length};
             }
@@ -309,7 +317,7 @@ function distanceToSegment(px: number, pz: number, ax: number, az: number, bx: n
 }
 
 export function riverDistance(x: number, z: number): number {
-    if (ACTIVE === "v2") return wildWorldV2().riverDistance(x, z);
+    if (ACTIVE !== "v1") return wildWorldV2().riverDistance(x, z);
     let best = Infinity;
     for (let i = 1; i < RIVER.length; i++) {
         best = Math.min(best, distanceToSegment(x, z, RIVER[i - 1][0], RIVER[i - 1][1], RIVER[i][0], RIVER[i][1]));
@@ -438,7 +446,7 @@ function siteBase(zone: LandZone): number {
 
 export function sampleGround(x: number, z: number): GroundSample {
     worldState.touched = true;
-    if (ACTIVE === "v2") return sampleGroundV2(x, z) as unknown as GroundSample;
+    if (ACTIVE !== "v1") return sampleGroundV2(x, z) as unknown as GroundSample;
     const theta = Math.atan2(z, x);
     const r = Math.hypot(x, z);
     const inland = coastRadius(theta) - r + 3 * (fbm(x * 0.06, z * 0.06) - 0.5);
@@ -579,15 +587,18 @@ export function setArkWorld(world: ArkWorldId): void {
     if (world === worldState.world) return;
     if (worldState.touched && typeof console !== "undefined") console.warn(`setArkWorld(${world}) after the world was sampled: anything built from it that does not follow onArkWorld stays as built`);
     worldState.world = world;
-    // The v2 world is the islands mode's wild island: no hamlet on it (decision 148's switch, its resets with it).
-    if (world === "v2") setNoHamlet(true);
+    // (The wild island's layout first: the generator's own constants and caches follow it before anything reads them.)
+    setWildLayout(world === "v3" ? "v3" : "v2");
+    // The v2 world is the islands mode's wild island: no hamlet on it (decision 148's switch, its resets with it). v3 too.
+    if (world !== "v1") setNoHamlet(true);
     for (const listener of worldState.listeners) listener(world);
 }
 
 /** This copy of the module's bindings for a world. */
 function applyWorld(world: ArkWorldId): void {
     ACTIVE = world;
-    if (world === "v2") {
+    if (world !== "v1") {
+        // (The record of the layout in use: `wildWorldV2` answers for v2 or v3, `islands/wild/layout.ts`.)
         const v2 = wildWorldV2();
         ZONE_SITES = v2.ZONE_SITES;
         LAKE = v2.LAKE;
@@ -607,12 +618,15 @@ function applyWorld(world: ArkWorldId): void {
 worldState.listeners.unshift(applyWorld);
 if (worldState.world !== "v1") applyWorld(worldState.world);
 
-/** The world asked for by the process: `globalThis.__ARK_WORLD__`, a worker's or page's `?world=v2`, or `ARK_WORLD=v2`. */
+/** The world asked for by the process: `globalThis.__ARK_WORLD__`, a worker's or page's `?world=v2` (or v3), or `ARK_WORLD=v2`. */
 function askedWorld(): ArkWorldId {
     const g = globalThis as unknown as {__ARK_WORLD__?: string; location?: {search?: string}; process?: {env?: Record<string, string | undefined>}};
     let asked: string | null | undefined = g.__ARK_WORLD__;
     if (!asked && g.location?.search) asked = new URLSearchParams(g.location.search).get("world");
     if (!asked) asked = g.process?.env?.ARK_WORLD;
-    return asked === "v2" ? "v2" : "v1";
+    return asked === "v2" || asked === "v3" ? asked : "v1";
 }
-if (askedWorld() === "v2") setArkWorld("v2");
+{
+    const asked = askedWorld();
+    if (asked !== "v1") setArkWorld(asked);
+}

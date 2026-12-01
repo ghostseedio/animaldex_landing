@@ -9,7 +9,7 @@
  */
 
 import type {Group} from "three";
-import {arkWorld} from "@/ark-scene/world";
+import {arkWildWorld, arkWorld} from "@/ark-scene/world";
 import {WILD_ISLAND, wildReachToward} from "@/ark-scene/islands/wild/index";
 import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 
@@ -47,30 +47,31 @@ const WILD_HALF = 132;
 // p4 (safari): 12 chunks of 52.8 m (was 9, 237.6), for the safari park north-west of the zoo (`town/safari.ts`).
 // WORLD-TOWN (v3, PLAN §3.2): 14 chunks (369.6), about 21.8 ha of land; its reach back toward the wild island is the
 // same 210.25 m (measured the same way with the new town), so the strait does not move.
-const TOWN_HALF_M = TOWN_V3 ? 369.6 : 316.8;
+export const TOWN_HALF_M = TOWN_V3 ? 369.6 : 316.8;
 const TOWN_CHUNKS_N = TOWN_V3 ? 14 : 12;
 const TOWN_LAND_HA = TOWN_V3 ? 21.8 : 18;
 
 /**
  * The wild island's land toward the town in the world in use (P6, docs/ark/wild-island.md §6): today's `WILD_REACH`, or
- * the v2 island's measured reach (`islands/wild/index.ts` wildReachToward, about 190.5 m), so the strait stays 250 m.
+ * the v2 island's measured reach (`islands/wild/index.ts` wildReachToward, about 190.5 m), so the strait stays 250 m;
+ * on v3 its own (WORLD-LAYOUT: the town's origin moves out with the bigger island, the strait the same).
  */
 export function wildReachNow(): number {
-    return arkWorld() === "v2" ? wildReachToward(ARCHIPELAGO_TOWN_ANGLE) : WILD_REACH;
+    return arkWildWorld() ? wildReachToward(ARCHIPELAGO_TOWN_ANGLE) : WILD_REACH;
+}
+
+/** The distance along the strait's angle at which two axis-aligned squares (halves a, b) only touch. */
+export function squaresTouchAt(a: number, b: number): number {
+    return (a + b) / Math.max(Math.abs(Math.cos(ARCHIPELAGO_TOWN_ANGLE)), Math.abs(Math.sin(ARCHIPELAGO_TOWN_ANGLE)));
 }
 
 /** The town's local origin in the world frame (the wild island's): reach + strait + reach along the angle. */
 export function townWorldOrigin(wildReach = wildReachNow(), townReach = TOWN_REACH, strait = ARCHIPELAGO_STRAIT): {x: number; z: number} {
     let distance = wildReach + strait + townReach;
-    // WORLD-TOWN (v3): the town's bigger square (369.6 m) would reach into the wild island's, and where two squares
-    // overlap the wild island's deep water is drawn over the town's shelf (a straight cut through the dome lobe's
-    // shallows). The town moves out until the squares only touch (+35 m beside the v2 wild island); WORLD-WILD's
-    // frame (stage 1) owns the final origin.
-    if (TOWN_V3) {
-        const wildHalf = arkWorld() === "v2" ? WILD_ISLAND.half : WILD_HALF;
-        const clear = (wildHalf + TOWN_HALF_M) / Math.max(Math.abs(Math.cos(ARCHIPELAGO_TOWN_ANGLE)), Math.abs(Math.sin(ARCHIPELAGO_TOWN_ANGLE)));
-        distance = Math.max(distance, Math.ceil(clear));
-    }
+    // WORLD-LAYOUT v3 (agreed with WORLD-TOWN, 2026-12-02): the two terrain squares at most touch. Where they overlap,
+    // the wild island's deep water is drawn over the town's shelf. The town moves out until they only touch: on v3
+    // wild + the v3 town (369.6 m) that is 743 m, (686.4, −284.3), and the strait is 283.25 m. v1 and v2 do not move.
+    if (arkWorld() === "v3") distance = Math.max(distance, Math.ceil(squaresTouchAt(WILD_ISLAND.half, TOWN_HALF_M)));
     return {x: Math.round(Math.cos(ARCHIPELAGO_TOWN_ANGLE) * distance * 10) / 10, z: Math.round(Math.sin(ARCHIPELAGO_TOWN_ANGLE) * distance * 10) / 10};
 }
 
@@ -78,6 +79,11 @@ export function townWorldOrigin(wildReach = wildReachNow(), townReach = TOWN_REA
 const WILD_V1: ArkIslandDef = {id: "wild", half: WILD_HALF, chunks: 5, landHa: 2.38, archipelago: {x: 0, z: 0}, home: {target: [0, 0, 0], eye: [0, 160, 300]}};
 /** The bigger wild island (v2, `islands/wild/index.ts` WILD_ISLAND: 528 m, 10 × 10 chunks, 11.9 ha). */
 const WILD_V2: ArkIslandDef = {id: "wild", half: WILD_ISLAND.half, chunks: WILD_ISLAND.chunks, landHa: WILD_ISLAND.landHa, archipelago: {x: 0, z: 0}, home: WILD_ISLAND.home};
+/** WORLD-LAYOUT's v3 (PLAN §3.1: 633.6 m, 12 × 12 chunks, about 21 ha); made at first use, the layout on v3 by then. */
+let WILD_V3: ArkIslandDef | null = null;
+function wildV3Def(): ArkIslandDef {
+    return (WILD_V3 ??= {id: "wild", half: WILD_ISLAND.half, chunks: WILD_ISLAND.chunks, landHa: WILD_ISLAND.landHa, archipelago: {x: 0, z: 0}, home: {target: [0, 8, -36], eye: [0, 276, 672]}});
+}
 const TOWN_HOME: ArkIslandDef["home"] = {target: [10, 0, -10], eye: [40, 190, 430]};
 /** The town's record per world (its origin moves out with the bigger wild island). */
 const townDefs = new Map<string, ArkIslandDef>();
@@ -89,7 +95,8 @@ const townDefs = new Map<string, ArkIslandDef>();
  */
 export const ARK_ISLANDS: Record<ArkIslandId, ArkIslandDef> = {
     get wild(): ArkIslandDef {
-        return arkWorld() === "v2" ? WILD_V2 : WILD_V1;
+        const world = arkWorld();
+        return world === "v3" ? wildV3Def() : world === "v2" ? WILD_V2 : WILD_V1;
     },
     get town(): ArkIslandDef {
         const world = arkWorld();

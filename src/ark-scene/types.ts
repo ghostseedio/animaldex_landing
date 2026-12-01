@@ -1,4 +1,5 @@
 import type {ArkHunting} from "@/lib/ark-hunting";
+import type {ArkWorldLayout} from "@/ark-scene/islands/wild-default";
 import type {RideHost, RideSpot} from "@/ark-practice/ride";
 import type {ArkActivity} from "@/lib/ark-daylight";
 import type {ArkAct, ArkEventAnimal} from "@/lib/ark-life";
@@ -261,6 +262,12 @@ export type ArkSnapshot = {
      * (`positions/release-path.ts`): it stays there, then walks back to its life. Absent: none (player control off).
      */
     player_rests?: ArkPlayerRest[];
+    /**
+     * PROPOSED (not sent yet; WORLD-LAYOUT, docs/ark/world-layout/PLAN.md §2.3.3): the server's `voyage_config.world_layout`
+     * switch and `world_layout_at` (epoch ms): which wild island layout the engine's atlas and every viewer use. Absent or
+     * `v2`: today's island (`islands/wild-default.ts` arkWildIslandFor).
+     */
+    world_layout?: ArkWorldLayout | null;
 };
 
 /** One rest (`player_rests`): the kept pose, its facing (null: unknown), its mode ("walk", "fly", "swim"…), when it was let go. */

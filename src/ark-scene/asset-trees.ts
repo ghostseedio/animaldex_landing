@@ -28,7 +28,7 @@ import {LEAF_CELLS, LEAF_CUT, leafAtlasTexture, leafCellUniform, releaseLeafAtla
 import {WOODS_FILL} from "@/ark-scene/tree-pick";
 import {forestFill, worldDecor} from "@/ark-scene/decor";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
-import {arkWorld, sampleGround, zoneAt} from "@/ark-scene/world";
+import {arkWildWorld, sampleGround, zoneAt} from "@/ark-scene/world";
 import {inPool} from "@/ark-scene/islands/wild/falls";
 import {clearTreeDetailResolver, levelHolding, nearestTrees, perchLevelsAt, setTreeDetailResolver, TreeCells, treeDetailHeld, treeDetailMost, treeDetailVersion} from "@/ark-scene/tree-detail";
 
@@ -372,7 +372,7 @@ export class AssetTrees {
             if (!asset) return;
             // p4 (waterfall): the trees standing in the falls' plunge pool are left undrawn (the pine that hid it); the
             // scenery list, its attach points and colliders keep them, so nothing the map or the server reads changes.
-            if (arkWorld() === "v2" && inPool(item.x, item.z, 0.8)) return;
+            if (arkWildWorld() && inPool(item.x, item.z, 0.8)) return;
             let entry = this.byAsset.get(asset.id);
             if (!entry) {
                 const info = ASSETS[asset.id];
@@ -502,7 +502,7 @@ export class AssetTrees {
             // crossed cards took over from about 110 m, and from the island view the woods stood as bare trunks with small
             // tufts); the full levels keep the tier's reach.
             entry.distances[2] * Math.max(this.reach, CARD_REACH_MIN),
-            entry.holdCrown && this.reach >= 1 && arkWorld() === "v2" ? CROWN_HOLD_HEIGHTS : 0
+            entry.holdCrown && this.reach >= 1 && arkWildWorld() ? CROWN_HOLD_HEIGHTS : 0
         ];
     }
 

@@ -38,7 +38,7 @@ import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {ARK_ENV, ARK_TIME, ARK_WIND} from "@/ark-scene/glsl";
 import {drawnGroundHeight} from "@/ark-scene/grounding/drawn-ground";
 import {bareGroundVersion, bareKeep, bareRoundsIn} from "@/ark-scene/grass-clear";
-import {arkWorld, sampleGround, seeded, zoneAt} from "@/ark-scene/world";
+import {arkWildWorld, sampleGround, seeded, zoneAt} from "@/ark-scene/world";
 import {wildWaterSurface} from "@/ark-scene/islands/wild/map-v2";
 
 export type BugSurface = "meadow" | "lawn" | "woods" | "sand" | "soil" | "gravel";
@@ -248,7 +248,7 @@ export function bugCellItems(cx: number, cz: number, coverAt: BugCoverAt, share:
 export function wildBugCover(x: number, z: number): BugCover | null {
     const s = sampleGround(x, z);
     if (s.land < 0.08 || s.height < 0.05) return null;
-    if (arkWorld() === "v2") {
+    if (arkWildWorld()) {
         const water = wildWaterSurface(x, z);
         if (Number.isFinite(water) && water > s.height - 0.02) return null;
     } else if (s.river < 1.2) return null;

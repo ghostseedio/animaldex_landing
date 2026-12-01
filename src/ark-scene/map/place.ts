@@ -36,7 +36,7 @@ import {worldSampler} from "@/ark-scene/map/world-sampler";
 import {speciesDepth, waterHomeSpot} from "@/ark-scene/sea-depth";
 import {place as scenePlace} from "@/ark-scene/sampler";
 import {ARK_ZONES, type ArkAnimal, type ArkZone} from "@/ark-scene/types";
-import {arkWorld, hashString, onArkWorld, VISITOR_LANDING, ZONE_SITES} from "@/ark-scene/world";
+import {arkWildWorld, hashString, onArkWorld, VISITOR_LANDING, ZONE_SITES} from "@/ark-scene/world";
 import {rangeSpot, resetWildMapV2, takesRange, wildCoveCentre} from "@/ark-scene/islands/wild/map-v2";
 import {drawnRocks, inRock, type DrawnRock} from "@/ark-scene/map/rocks";
 
@@ -240,7 +240,7 @@ export function mapPlace(animal: ArkAnimal, zone: ArkZone, slot: number, rank: n
     if (placed) placed.map.who = {slug: animal.model_slug, length};
     // (A duck, a coot, a grebe or a swan placed out of reach of its water: on its water's bank. The bigger wild island's:
     // today's island keeps its places, where a duck moved to the river's bank moved its otter onto the cliffs above it.)
-    if (placed && arkWorld() === "v2" && !placed.water && !placed.map.held && !placed.map.shore) {
+    if (placed && arkWildWorld() && !placed.water && !placed.map.held && !placed.map.shore) {
         const banked = toTheWater(placed, animal.model_slug, zone, length);
         if (banked) {
             banked.map.who = placed.map.who;
@@ -501,13 +501,13 @@ function mapPlaceOn(animal: ArkAnimal, zone: ArkZone, slot: number, rank: number
             if (hanger && list.some((point) => point.tag === "canopy_hang")) list = list.filter((point) => point.tag === "canopy_hang");
             // (v2: a crevice or cave dweller on a point with a rock in its den's reach, where its zone's points have one: the
             // bigger island's forests have rocks far apart, and moving it to a rock's foot would put a frog on the ground.)
-            if (arkWorld() === "v2" && list.length && ROCK_DENS.has(denKindOf(animal.model_slug) ?? "") && !trueMicro(species, animal.model_slug, trueLength)) {
+            if (arkWildWorld() && list.length && ROCK_DENS.has(denKindOf(animal.model_slug) ?? "") && !trueMicro(species, animal.model_slug, trueLength)) {
                 const near = list.filter((point) => rockWithin(point.x, point.z));
                 if (near.length) list = near;
             }
             // (v2: a flyer comes in to a rock by air and rests on its top, a ledge, never hanging on its face, inside the
             // rock's bounds, where the collisions' layer and the audit find it in the rock.)
-            if (arkWorld() === "v2" && flyerOnRocks(species, animal.model_slug)) {
+            if (arkWildWorld() && flyerOnRocks(species, animal.model_slug)) {
                 const off = list.filter((point) => point.tag !== "rock_face");
                 if (off.length) list = off;
             }
@@ -521,7 +521,7 @@ function mapPlaceOn(animal: ArkAnimal, zone: ArkZone, slot: number, rank: number
             // (v2: a tree's thick limbs are the big climbers' and perchers' homes, `limbsFor`, hashed on their own list: a
             // small one homed on one too sat inside an eagle or a margay all day, 2026-11-17's overlaps. Where its list has
             // other points it takes those.)
-            if (arkWorld() === "v2") {
+            if (arkWildWorld()) {
                 const offLimbs = list.filter((point) => point.tag !== "limb");
                 if (offLimbs.length) list = offLimbs;
             }
@@ -604,7 +604,7 @@ function mapPlaceOn(animal: ArkAnimal, zone: ArkZone, slot: number, rank: number
     // v2 (the bigger wild island, which has no canopy trees of today's kind, below): a large tree climber or percher no limb
     // fits (a mamba, a crocodile monitor: longer than the trees' thickest limbs take) on a branch or the bark of its canopy
     // tags whose size fits it, as a small one sits (its perch, home and roost on the schedule).
-    if (arkWorld() === "v2" && arborealOf(species, animal.model_slug) && !species.small && !heavy && species.move !== "hang") {
+    if (arkWildWorld() && arborealOf(species, animal.model_slug) && !species.small && !heavy && species.move !== "hang") {
         for (const tag of tags.filter((t) => CANOPY_TAGS.has(t))) {
             const found = all.attachOf(tag, trueLength, zone, false);
             const list = found.list.filter((point) => (point.tag === "branch" || point.tag === "bark") && attachFits(point, trueLength));
@@ -628,7 +628,7 @@ function mapPlaceOn(animal: ArkAnimal, zone: ArkZone, slot: number, rank: number
     // climbers and perchers (`layers.json`) grip a real limb, never the ground under it; never one too heavy for the limb.
     // (v2, the bigger wild island: no canopy trees of today's island's kind; its tree animals are on its trees' own limbs,
     // hang points and branches, above.)
-    if (arborealOf(species, animal.model_slug) && !heavy && arkWorld() !== "v2") {
+    if (arborealOf(species, animal.model_slug) && !heavy && !arkWildWorld()) {
         const canopyTag = tags.find((tag) => CANOPY_TAGS.has(tag)) ?? (species.move === "hang" || species.move === "leap" ? "canopy" : undefined);
         if (canopyTag) {
             const hostZone = canopyTrees(zone)[0]?.zone ?? zone;
@@ -665,7 +665,7 @@ function mapPlaceOn(animal: ArkAnimal, zone: ArkZone, slot: number, rank: number
     const okFor = (tag: MapTag, wet: boolean) => okOn(wet, (tags) => tags.includes(tag));
     // v2 (decision 54): a big land walker's home is one of its zone's ranges on its own ground, kept clear of every smaller
     // animal's cell; its ground test is everyone's but the ranges' reservation, which is its own.
-    if (arkWorld() === "v2" && !species.small && takesRange(species.move, trueLength) && !wetOf(species, species.spawn)) {
+    if (arkWildWorld() && !species.small && takesRange(species.move, trueLength) && !wetOf(species, species.spawn)) {
         const fits = (x: number, z: number) => {
             const g = sampler.ground(x, z);
             return g.water === null && g.tags.some((t) => species.allowed.has(t)) && !sampler.blocked(x, z, radius) && (!sampler.walkable || sampler.walkable(x, z, maxSlope));
@@ -705,7 +705,7 @@ function mapPlaceOn(animal: ArkAnimal, zone: ArkZone, slot: number, rank: number
     let first: Choice | null = null;
     // (v2: when nothing settles on its own tags' cells, a borrowed list on another zone's steep ground, its roost's own
     // ground is its last choice before the search round its first pick, below. Today's island tries its tags alone.)
-    const roostTry = arkWorld() === "v2" && species.roost && species.allowed.has(species.roost) && !tags.includes(species.roost) ? [species.roost] : [];
+    const roostTry = arkWildWorld() && species.roost && species.allowed.has(species.roost) && !tags.includes(species.roost) ? [species.roost] : [];
     for (const tag of [...tags, ...roostTry]) {
         if (tag === species.roost && roostTry.length && (chosen || fallback)) break;
         const wet = wetOf(species, tag);
@@ -1058,11 +1058,11 @@ export function atRock(x: number, z: number, point: string | null): boolean {
  * in reach (its home was put by rocks when it had none: `mapPlace`).
  */
 function rockDen(map: MapPlace, perch: MapPerch | null, x: number, z: number): ScheduleSpot | null {
-    if (perch && ((perch.tag === "rock_face" && !(arkWorld() === "v2" && map.species && flyerOnRocks(map.species, map.who!.slug))) || perch.tag === "ledge") && denIsDry(perch.x, perch.z)) return {x: perch.x, y: perch.y, z: perch.z, nx: perch.nx, ny: perch.ny, nz: perch.nz, point: `map:${perch.id}`};
+    if (perch && ((perch.tag === "rock_face" && !(arkWildWorld() && map.species && flyerOnRocks(map.species, map.who!.slug))) || perch.tag === "ledge") && denIsDry(perch.x, perch.z)) return {x: perch.x, y: perch.y, z: perch.z, nx: perch.nx, ny: perch.ny, nz: perch.nz, point: `map:${perch.id}`};
     const who = map.who!;
     const roll = (hashString(`${who.slug}#rockden#${map.key}`) % 1000) / 1000;
     // (v2: a flyer's den on a rock is its top, a ledge: `flyerOnRocks`.)
-    const facesToo = !(arkWorld() === "v2" && map.species && flyerOnRocks(map.species, who.slug));
+    const facesToo = !(arkWildWorld() && map.species && flyerOnRocks(map.species, who.slug));
     const points = pointsNear(x, z, ROCK_DEN_REACH)
         .filter((point) => ((point.tag === "rock_face" && facesToo) || point.tag === "ledge") && Math.hypot(point.x - x, point.z - z) <= ROCK_DEN_REACH && who.length >= point.size.min * 0.5 && who.length <= point.size.max * 1.5 && denIsDry(point.x, point.z))
         .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -1315,7 +1315,7 @@ onArkWorld(dropBuilt);
 /** The cold cove's middle (the graphics lane's named place). */
 function coldCove(): {x: number; z: number} {
     // (v2: the bigger wild island's cove, its ice shelf's front in the north shore's inlet.)
-    if (arkWorld() === "v2") return wildCoveCentre();
+    if (arkWildWorld()) return wildCoveCentre();
     cove ??= (() => {
         const p = scenePlace("cold_cove");
         return {x: p.x, z: p.z};

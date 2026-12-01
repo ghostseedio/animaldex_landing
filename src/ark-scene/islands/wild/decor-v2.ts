@@ -56,6 +56,7 @@ const DECOR_KIND: Record<string, DecorKind> = {
     apple: "broadleaf",
     mangrove: "broadleaf",
     emergent: "rainforest",
+    kapok: "rainforest",
     pine: "conifer",
     spruce: "conifer",
     acacia: "acacia",

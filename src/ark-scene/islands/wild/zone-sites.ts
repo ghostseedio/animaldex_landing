@@ -9,6 +9,7 @@ import {sampleWildGround, underWater, wildZoneAt} from "@/ark-scene/islands/wild
 import {WILD_ZONES} from "@/ark-scene/islands/wild/biomes";
 import {LAKE, bearingOf, coastRadius, TOWN_SIDE_BEARING} from "@/ark-scene/islands/wild/fields";
 import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
+import {onWildLayout} from "@/ark-scene/islands/wild/layout";
 
 /** `world.ts` ZoneSite's shape. */
 export type WildZoneSite = {x: number; z: number; spacing: number; kind: "land" | "sea" | "ring" | "shore"; theta?: number; clearing: number};
@@ -85,3 +86,7 @@ export function wildZoneSites(): Record<ArkZone, WildZoneSite> {
     return out;
 }
 
+// WORLD-LAYOUT: made again for the layout in use.
+onWildLayout(() => {
+    sites = null;
+});

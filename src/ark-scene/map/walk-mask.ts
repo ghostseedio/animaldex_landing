@@ -20,7 +20,7 @@ import mask from "@/ark-scene/map/walk-mask.json";
 import maskNoHamlet from "@/ark-scene/map/walk-mask-no-hamlet.json";
 import maskV2 from "@/ark-scene/map/walk-mask-v2.json";
 import {noHamlet} from "@/ark-scene/no-hamlet";
-import {arkWorld, TERRAIN_HALF} from "@/ark-scene/world";
+import {arkWildWorld, arkWorld, TERRAIN_HALF} from "@/ark-scene/world";
 
 type MaskFile = {cell: number; size: number; half: number; version: string; slopes: Record<string, string>};
 /**
@@ -28,7 +28,7 @@ type MaskFile = {cell: number; size: number; half: number; version: string; slop
  * and the bigger wild island's (Part C, `world.ts` arkWorld() "v2": its 528 m square).
  */
 const FILES = {hamlet: mask as MaskFile, noHamlet: maskNoHamlet as MaskFile, v2: maskV2 as MaskFile};
-const fileKey = (): keyof typeof FILES => (arkWorld() === "v2" ? "v2" : noHamlet() ? "noHamlet" : "hamlet");
+const fileKey = (): keyof typeof FILES => (arkWildWorld() ? "v2" : noHamlet() ? "noHamlet" : "hamlet");
 const fileNow = (): MaskFile => FILES[fileKey()];
 
 const decoded = new Map<string, Uint8Array>();
