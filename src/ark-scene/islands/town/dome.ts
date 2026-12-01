@@ -12,14 +12,20 @@
  * (`render/dome.ts`) all read it.
  */
 import type {Box, Poly, Pt} from "@/ark-scene/islands/town/geom";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+import {ZOO_V3_Z} from "@/ark-scene/islands/town/zoo-grid-v3";
 
 export const DOME_ID = "zoo_dome-1";
 
 /** The dome: its middle, its radius at the ground, its drum wall's height and the cap's rise over it (m). */
-export const DOME = {x: -228, z: -88, r: 33, drum: 3.2, rise: 24};
+export const DOME = TOWN_V3 ? {x: -292, z: 58, r: 33, drum: 3.2, rise: 24} : {x: -228, z: -88, r: 33, drum: 3.2, rise: 24};
 
-/** The lobe of new land it stands on (as `plan.ts` SAFARI_LOBE): about 0.75 ha west of the zoo's west path. */
-export const DOME_LOBE = {x: -231, z: -88, a: 56, b: 52, power: 2.6};
+/**
+ * The lobe of new land it stands on (as `plan.ts` SAFARI_LOBE): about 0.75 ha west of the zoo's west path. WORLD-TOWN
+ * (v3): the zoo's grid takes the old lobe (the zoo grows west to x = -312), so the dome moves to a lobe of its own south
+ * of the zoo's west end, beside the wood, at the end of the zoo's south walk (`DOME_WALK`).
+ */
+export const DOME_LOBE = TOWN_V3 ? {x: -292, z: 54, a: 54, b: 52, power: 2.6} : {x: -231, z: -88, a: 56, b: 52, power: 2.6};
 
 /** Its whole footprint with its lobby and banks (quick rejection). */
 export const DOME_BOUNDS = {x0: DOME.x - DOME.r - 2, x1: DOME.x + DOME.r + 10, z0: DOME.z - DOME.r - 2, z1: DOME.z + DOME.r + 2};
@@ -44,7 +50,24 @@ export const DOME_PLOT: Box = {x: DOME.x, z: DOME.z, w: DOME.r * 2 - 1.6, d: DOM
 export const DOME_LOBBY: Box = {x: DOME.x + DOME.r + 2.6, z: DOME.z, w: 6.4, d: 5, rot: 0};
 
 /** The walk from the zoo's west path to the lobby's outer door. */
-export const DOME_WALK: Poly = [{x: -182, z: -88}, {x: DOME.x + DOME.r + 6, z: DOME.z}];
+export const DOME_WALK: Poly = TOWN_V3 ? domeWalkV3() : [{x: -182, z: -88}, {x: DOME.x + DOME.r + 6, z: DOME.z}];
+
+/**
+ * WORLD-TOWN (v3): from the zoo's south walk (`zoo-grid-v3.ts` zoo_d) south past the dome's east side, then
+ * round a 7 m bend west to the lobby's outer door.
+ */
+function domeWalkV3(): Poly {
+    const door = {x: DOME.x + DOME.r + 6, z: DOME.z};
+    const x = door.x + 9;
+    const r = 7;
+    const out: Pt[] = [{x, z: ZOO_V3_Z.zooD}, {x, z: door.z - r}];
+    for (let k = 1; k <= 6; k++) {
+        const a = (k / 6) * (Math.PI / 2);
+        out.push({x: x - r + r * Math.cos(a), z: door.z - r + r * Math.sin(a)});
+    }
+    out.push(door);
+    return out;
+}
 
 const at = (lx: number, lz: number): Pt => ({x: DOME.x + lx, z: DOME.z + lz});
 

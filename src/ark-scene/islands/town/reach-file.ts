@@ -15,6 +15,14 @@ import {behaviourProfile, hasBehaviourProfile} from "@/ark-scene/behaviour-profi
 import {arkBody} from "@/ark-scene/stats";
 import {BAR, CLIMB, DECK, SMALL, townReachMask, type TownReachMask} from "@/ark-scene/islands/town/reach-mask";
 import {decodeTownReach, townHome} from "@/ark-scene/positions/town-reach";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+
+/**
+ * The file this layout's town writes and reads (WORLD-LAYOUT stage 5): today's town keeps `town-reach.json` to the byte,
+ * the v3 town has its own beside it. The server picks one by `voyage_config.world_layout`, the same way it picks the
+ * positions atlas; `reach.ts` and `town-reach.ts` read either (the mask carries its own extent).
+ */
+export const TOWN_REACH_FILE = TOWN_V3 ? "town-reach-v3.json" : "town-reach.json";
 
 /** The part of the positions atlas this reads: the zones and each species' row (its zone is the row's second number). */
 export type ReachAtlasLike = {zones: string[]; islands: {wild: {species: Record<string, number[]>}}};

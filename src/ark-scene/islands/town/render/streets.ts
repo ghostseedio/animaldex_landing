@@ -8,11 +8,14 @@
  * tiled PBR material at true scale. Pure: built in the town's prebuild worker with the rest of the scenery.
  */
 
-import {polylineAt, polylineLength, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
+import {polylineAt, polylineDistance, polylineLength, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {type Street, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {tone, type Geo} from "@/ark-scene/islands/town/render/kit";
 import {SURF, surfaceTag, type SurfaceId} from "@/ark-scene/islands/town/render/surface-tags";
 import {clipStreets, cutAt, keptPieces, keptRanges, subLine, type ClipStreet} from "@/ark-scene/islands/town/street-clip";
+import {townCorners} from "@/ark-scene/islands/town/network";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+import {ZOO_SERVICE_GATE_V3} from "@/ark-scene/islands/town/plan";
 
 type Colour = [number, number, number];
 
@@ -354,8 +357,116 @@ export const GRATE = {along: 0.5, across: 0.36};
 
 export type StreetSurfacesOut = {chunkAt: (x: number, z: number) => {decal: Geo}; heightAt: (x: number, z: number) => number};
 
+/**
+ * WORLD-TOWN (v3): the outside of each corner where two streets end at one point at an angle (`network.ts` townCorners;
+ * Tower Row's ends, Farm Road's, Park Road into Bay Road), drawn round as a bend is: the carriageway's quarter from the
+ * corner's point out to each street's edge, the pavement round it, the kerb on its edge and the slab's edge face. Each
+ * street's strip is cut flat across its end at the point, so the fan's two straight sides lie on those cuts: no gap,
+ * no overlap. (Today's town leaves that quarter as grass: the owner's notch, 2026-12-01.)
+ */
+export function cornerFills(plan: TownPlan, out: StreetSurfacesOut) {
+    const {chunkAt, heightAt} = out;
+    for (const {a, sa, sb} of townCorners(plan)) {
+        const u = {x: a.ux, z: a.uz};
+        const other = townCornerOther(plan, a);
+        if (!other) continue;
+        const v = {x: other.ux, z: other.uz};
+        // The outside normals: across each street, away from the other.
+        const ns = {x: -u.z, z: u.x};
+        if (ns.x * v.x + ns.z * v.z > 0) {
+            ns.x = -ns.x;
+            ns.z = -ns.z;
+        }
+        const no = {x: -v.z, z: v.x};
+        if (no.x * u.x + no.z * u.z > 0) {
+            no.x = -no.x;
+            no.z = -no.z;
+        }
+        let a0 = Math.atan2(ns.z, ns.x);
+        let a1 = Math.atan2(no.z, no.x);
+        // The short way round (the outside quarter, under 180°).
+        while (a1 - a0 > Math.PI) a1 -= Math.PI * 2;
+        while (a0 - a1 > Math.PI) a1 += Math.PI * 2;
+        let [h0, h1, p0, p1] = [sa.width / 2, sb.width / 2, sa.pavement, sb.pavement];
+        // Clockwise (a falling angle), so each line's left (the stations' normal) looks out from the corner (`kerb`).
+        if (a1 > a0) {
+            [a0, a1] = [a1, a0];
+            [h0, h1, p0, p1] = [h1, h0, p1, p0];
+        }
+        const n = Math.max(6, Math.ceil((Math.abs(a1 - a0) * Math.max(h0, h1)) / 0.6));
+        const ring = (k: number, extra: number): V => {
+            const f = k / n;
+            const t = f * f * (3 - 2 * f);
+            const ang = a0 + (a1 - a0) * f;
+            const r = h0 + (h1 - h0) * t + extra * (p0 + (p1 - p0) * t);
+            const x = a.x + Math.cos(ang) * r;
+            const z = a.z + Math.sin(ang) * r;
+            return {x, y: 0, z};
+        };
+        const geo = chunkAt(a.x, a.z).decal;
+        const {surface, colour} = streetSurface(sa.width >= sb.width ? sa : sb);
+        const alongZ = Math.abs(u.z) > Math.abs(u.x);
+        const lift = ROAD_LIFT - GIVE_WAY_DROP;
+        const centre: V = {x: a.x, y: heightAt(a.x, a.z) + lift, z: a.z};
+        const tc = surfaceTag(surface, alongZ, 0);
+        const te = surfaceTag(surface, alongZ, 1);
+        const up = (q: V, l: number): V => ({x: q.x, y: heightAt(q.x, q.z) + l, z: q.z});
+        for (let k = 1; k <= n; k++) tri(geo, centre, up(ring(k, 0), lift), up(ring(k - 1, 0), lift), tc, te, te, colour);
+        // (A corner on a third street's surface (Park Road and Bay Road meet on the quay's corner): its carriageway only,
+        // no pavement laid on the quay.)
+        const onThird = plan.streets.some((s) => s !== sa && s !== sb && s.kind !== "towpath" && polylineDistance(s.line, a.x, a.z) < s.width / 2);
+        if ((p0 > 0 || p1 > 0) && !onThird) {
+            const ts0 = surfaceTag(SURF.slabs, alongZ, -1);
+            const ts1 = surfaceTag(SURF.slabs, alongZ, 1);
+            for (let k = 1; k <= n; k++) {
+                const i0 = up(ring(k - 1, 0), PAVEMENT_LIFT);
+                const i1 = up(ring(k, 0), PAVEMENT_LIFT);
+                const o0 = up(ring(k - 1, 1), PAVEMENT_LIFT);
+                const o1 = up(ring(k, 1), PAVEMENT_LIFT);
+                tri(geo, i0, i1, o1, ts0, ts0, ts1, PAVEMENT);
+                tri(geo, i0, o1, o0, ts0, ts1, ts1, PAVEMENT);
+            }
+            const inner: Poly = Array.from({length: n + 1}, (_, k) => ring(k, 0));
+            kerb(geo, inner, 0, heightAt);
+            const outer: Poly = Array.from({length: n + 1}, (_, k) => ring(k, 1));
+            slabEdge(geo, outer, 1e-4, heightAt, {inner: 0, capStart: false, capEnd: false});
+        }
+    }
+}
+
+/** The other end at a corner (the second street's). */
+function townCornerOther(plan: TownPlan, a: {street: string; x: number; z: number; with: string | null}): {ux: number; uz: number} | null {
+    const o = plan.streets.find((s) => s.id === a.with);
+    if (!o) return null;
+    for (const p of [o.line[0], o.line[o.line.length - 1]]) {
+        if (Math.hypot(p.x - a.x, p.z - a.z) > 6) continue;
+        const start = p === o.line[0];
+        const line = o.line;
+        let q = start ? line[1] : line[line.length - 2];
+        for (let i = 1; i < line.length; i++) {
+            const c = start ? line[i] : line[line.length - 1 - i];
+            q = c;
+            if (Math.hypot(c.x - p.x, c.z - p.z) >= 1) break;
+        }
+        const d = Math.hypot(q.x - p.x, q.z - p.z) || 1;
+        return {ux: (q.x - p.x) / d, uz: (q.z - p.z) / d};
+    }
+    return null;
+}
+
+/** WORLD-TOWN (v3): Country Lane's apron at the zoo's service gate (`plan.ts` ZOO_SERVICE_GATE_V3), in the lane's asphalt. */
+function serviceGateApron(out: StreetSurfacesOut) {
+    const b = ZOO_SERVICE_GATE_V3;
+    const geo = out.chunkAt(b.x, b.z).decal;
+    patch(geo, b.x, b.z, {x: Math.cos(b.rot), z: Math.sin(b.rot)}, b.w, b.d, out.heightAt, ROAD_LIFT - GIVE_WAY_DROP, LANE, SURF.asphalt, false);
+}
+
 /** Every street's surfaces into the chunks' decal meshes. */
 export function streetSurfaces(plan: TownPlan, out: StreetSurfacesOut) {
+    if (TOWN_V3) {
+        cornerFills(plan, out);
+        serviceGateApron(out);
+    }
     const {chunkAt, heightAt} = out;
     // Where streets meet, each surface is laid once (`street-clip.ts`): the cuts below.
     const clip = clipStreets(plan.streets);

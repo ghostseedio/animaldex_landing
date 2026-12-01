@@ -112,8 +112,10 @@ export function townDeadwood(plan: TownPlan = townPlan()): TownDeadwood {
             if (!ends.every((e) => clear(e.x, e.z, radius + 0.2))) continue;
             if (!ends.every((e) => flatEnough(e.x, e.z, radius + 0.3))) continue;
             const base = logBase(p.x, p.z, rot, length, radius);
-            // (Along a slope it is bedded at its lowest: the ground under it never rises past its middle.)
-            if (Math.max(...[-0.5, -0.25, 0, 0.25, 0.5].map((u) => townTileHeight(p.x + Math.cos(rot) * u * length, p.z + Math.sin(rot) * u * length))) > base + radius * 0.9) continue;
+            // (Along a slope it is bedded at its lowest: the ground under it never rises past its middle, nor (a thin log)
+            // within 20 cm of its top. WORLD-TOWN: the second rule is the deadwood test's "buried"; v3's wood, on a slope,
+            // was the first to find a thin log between the two. Today's logs all keep it, so none moves.)
+            if (Math.max(...[-0.5, -0.25, 0, 0.25, 0.5].map((u) => townTileHeight(p.x + Math.cos(rot) * u * length, p.z + Math.sin(rot) * u * length))) > base + Math.min(radius * 0.9, radius * 1.8 - Math.min(0.2, radius))) continue;
             const item: DeadwoodItem = {id, kind: "log", x: p.x, z: p.z, rot, length, r: radius, base, place, seed: hashText(id)};
             items.push(item);
             return item;

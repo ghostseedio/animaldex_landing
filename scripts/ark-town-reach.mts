@@ -5,6 +5,7 @@
  * the server's `reach.ts` / `town-reach.ts` read (shared byte for byte, like the positions atlas and the forest stands).
  *
  *   npx tsx scripts/ark-town-reach.mts [--out src/ark-scene/positions/town-reach.json] [--check] [--picture <png>] [--parts <png>]
+ *   ARK_TOWN_LAYOUT=v3 npx tsx scripts/ark-town-reach.mts      (the v3 town: town-reach-v3.json, WORLD-LAYOUT stage 5)
  *
  * The file is made by `src/ark-scene/islands/town/reach-file.ts` (the mask: `reach-mask.ts`: ground, canal, ponds, harbour,
  * buildings, hedges, walls, fences, zoo fences, gates, bridges, breakwaters). The generator FAILS if the file's pick of a wildlife
@@ -28,10 +29,11 @@ const arg = (name: string, fallback: string) => {
     const at = argv.indexOf(`--${name}`);
     return at >= 0 && argv[at + 1] ? argv[at + 1] : fallback;
 };
-const out = path.resolve(root, arg("out", "src/ark-scene/positions/town-reach.json"));
+// The atlas gives only the species list and their zones, the same in atlas v4 and v5 (no new zone ids, PLAN §2.3).
 const atlas = JSON.parse(readFileSync(path.join(root, "src/ark-scene/positions/atlas.json"), "utf8"));
 
-const {townReachFile} = await import("../src/ark-scene/islands/town/reach-file.ts");
+const {townReachFile, TOWN_REACH_FILE} = await import("../src/ark-scene/islands/town/reach-file.ts");
+const out = path.resolve(root, arg("out", `src/ark-scene/positions/${TOWN_REACH_FILE}`));
 const {BAR, SMALL, CLIMB, DECK} = await import("../src/ark-scene/islands/town/reach-mask.ts");
 const made = townReachFile(atlas);
 if (made.misses.length) {

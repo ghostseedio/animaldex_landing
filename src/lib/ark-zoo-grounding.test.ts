@@ -26,7 +26,7 @@ import {townSurfacesFor, townDayEpochs, validateTownAnimals} from "@/ark-scene/i
 import {townColliderList, townColliderSet} from "@/ark-scene/islands/town/colliders";
 import {bodyClear, pushOut} from "@/ark-scene/collide/resolve";
 import {colliderDistance} from "@/ark-scene/collide/colliders";
-import {inPoly, local, toLocal} from "@/ark-scene/islands/town/geom";
+import {inPoly, local, polyEdgeDistance, toLocal} from "@/ark-scene/islands/town/geom";
 import {zooTypeOfSlug} from "@/ark-scene/islands/routing";
 
 const open = launchEnclosures();
@@ -98,8 +98,9 @@ test("every outdoor enclosure's floor: the ground a resident stands on is never 
                 const p = local(s, lx, lz);
                 // (Inside an item's footprint a resident does not stand: they are colliders, below.)
                 if (items.some((it) => Math.hypot(it.x - p.x, it.z - p.z) < it.r)) continue;
-                // (Nor in its own pool: a raised one, swum in.)
-                if (e.pool && inPoly(e.pool, p.x, p.z)) continue;
+                // (Nor in its own pool: a raised one, swum in; on its very edge too (WORLD-TOWN: a 32 m plot puts this grid's
+                // row on a bear pool's rim, which `inPoly` reads as outside).)
+                if (e.pool && (inPoly(e.pool, p.x, p.z) || polyEdgeDistance(e.pool, p.x, p.z) < 0.01)) continue;
                 const cover = coverAt(tris, p.x, p.z);
                 points++;
                 if (cover === -Infinity) continue;

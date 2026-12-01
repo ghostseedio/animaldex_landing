@@ -34,8 +34,12 @@ import {arkCodeUrl} from "@/ark-scene/code-version";
  */
 export function forWorld(url: string): string {
     const versioned = arkCodeUrl(url);
-    return arkWildWorld() ? `${versioned}${versioned.includes("?") ? "&" : "?"}world=${arkWorld()}` : versioned;
+    const world = arkWildWorld() ? `${versioned}${versioned.includes("?") ? "&" : "?"}world=${arkWorld()}` : versioned;
+    // (WORLD-TOWN: and the town's layout, so a worker never places animals in another town than the page's.)
+    const town = townLayoutQuery();
+    return town ? `${world}${world.includes("?") ? "&" : "?"}${town}` : world;
 }
+import {townLayoutQuery} from "@/ark-scene/islands/town/layout";
 import {tierFor, type QualityTier} from "@/ark-scene/post";
 import {GRASS_BUILD} from "@/ark-scene/runtime/budgets";
 import {computeScenery, packGrass, primeGroundIfAble, unpackGrass, type ArkSceneryPrebuild} from "@/ark-scene/runtime/prebuild-scenery";

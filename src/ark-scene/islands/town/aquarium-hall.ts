@@ -28,11 +28,12 @@ import {corners, hashText, local, sub, toLocal, type Box} from "@/ark-scene/isla
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
 import type {Tank, TankCave, TankKind} from "@/ark-scene/islands/town/tanks";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 
 /** The two plots the hall stands on (the plan's own aquarium slots, side by side). */
 export const HALL_SLOTS: readonly string[] = ["aquarium-1", "aquarium-2"];
 /** The hall's walls' height (m over its floor); its glass vault rises over them. */
-export const HALL_HEIGHT = 12;
+export const HALL_HEIGHT = TOWN_V3 ? 14 : 12;
 const PORCH = 1.2;
 const WALL = 0.3;
 
@@ -95,9 +96,34 @@ export function aquariumHall(plan: TownPlan = townPlan()): AquariumHall | null {
  * tank's `w`/`d` are its glass's inside; its `swim` room is that less its rockwork's band.
  */
 function hallTanks(f: HallFrame): HallTank[] {
+    if (TOWN_V3) return hallTanksV3(f);
     const b = f.inner;
     const W = b.w / 2;
     const D = b.d / 2;
+    const {out, add} = tankAdder(f);
+    // The open ocean: the left of the hall, back wall to front glass, 7.5 m of water; rockwork, caves and arches along the back.
+    const oceanX1 = -W + 19.1;
+    add("ocean", "ocean", "salt", -W + 0.25, oceanX1, -D + 0.25, D - 0.35, 0.6, 0.6, 8.1, 8.35, [{side: "back", depth: 1.3}]);
+    // The river tunnel: down the right side, back to front, its water over a glass-roofed walkway between rock banks.
+    add("tunnel", "tunnel", "fresh", W - 5.35, W - 0.25, -D + 0.25, D - 0.35, 0.15, 2.95, 5.4, 5.6, []);
+    // Between them: the jellyfish cylinder at the back, the reef in front of it, two small tanks on stands at the front.
+    const cx0 = oceanX1 + 0.5;
+    const cx1 = W - 5.75;
+    const r = Math.min((cx1 - cx0) / 2, 3.2);
+    const cmid = (cx0 + cx1) / 2;
+    add("jelly", "jelly", "salt", cmid - r, cmid + r, -D + 0.6, -D + 0.6 + 2 * r, 0.5, 0.5, 10.2, 10.4, [], r);
+    const rz0 = -D + 0.6 + 2 * r + 1.0;
+    add("reef_wall", "reef_wall", "salt", cx0, cx1, rz0, rz0 + 5.4, 0.75, 0.75, 4.6, 4.8, [{side: "back", depth: 1.0}]);
+    const sz0 = rz0 + 6.6;
+    const half = (cx1 - cx0) / 2;
+    add("fresh", "fresh", "fresh", cx0, cx0 + half - 0.2, sz0, sz0 + 2.8, 0.85, 0.85, 2.7, 2.85, [{side: "back", depth: 0.5}]);
+    add("reef", "reef", "salt", cx0 + half + 0.2, cx1, sz0, sz0 + 2.8, 0.85, 0.85, 2.7, 2.85, [{side: "back", depth: 0.5}]);
+    return out;
+}
+
+/** The tank builder both halls share: a tank's glass box (hall-inner x0..x1, z0..z1), its waters and its rockwork. */
+function tankAdder(f: HallFrame) {
+    const b = f.inner;
     const out: HallTank[] = [];
     const add = (
         name: string,
@@ -136,23 +162,37 @@ function hallTanks(f: HallFrame): HallTank[] {
         tank.caves = cavesOf(tank, look, sand + f.floor, bands);
         out.push({tank, look, glass, radius, sand: f.floor + sand, glassTop: f.floor + glassTop, bands});
     };
-    // The open ocean: the left of the hall, back wall to front glass, 7.5 m of water; rockwork, caves and arches along the back.
-    const oceanX1 = -W + 19.1;
-    add("ocean", "ocean", "salt", -W + 0.25, oceanX1, -D + 0.25, D - 0.35, 0.6, 0.6, 8.1, 8.35, [{side: "back", depth: 1.3}]);
-    // The river tunnel: down the right side, back to front, its water over a glass-roofed walkway between rock banks.
-    add("tunnel", "tunnel", "fresh", W - 5.35, W - 0.25, -D + 0.25, D - 0.35, 0.15, 2.95, 5.4, 5.6, []);
-    // Between them: the jellyfish cylinder at the back, the reef in front of it, two small tanks on stands at the front.
-    const cx0 = oceanX1 + 0.5;
-    const cx1 = W - 5.75;
-    const r = Math.min((cx1 - cx0) / 2, 3.2);
+    return {out, add};
+}
+
+/**
+ * WORLD-TOWN (v3, PLAN §3.2): the hall of its own on the zoo's entrance plaza, about 56 × 36 m (its two plots, 28 × 36
+ * each, side by side), 8 m clear of every other enclosure and building: the open ocean 30 × 20 m with 8 m of water at
+ * the back, the river tunnel 33 m long and 8 m wide down the right, the reef wall 24 m along the front of the ocean,
+ * the jellyfish cylinder and four small tanks between (fresh, reef, cold water, a touch pool), room in front for the visitors.
+ */
+function hallTanksV3(f: HallFrame): HallTank[] {
+    const W = f.inner.w / 2;
+    const D = f.inner.d / 2;
+    const {out, add} = tankAdder(f);
+    const oceanX1 = -W + 0.25 + 30;
+    const oceanZ1 = -D + 0.25 + 20;
+    add("ocean", "ocean", "salt", -W + 0.25, oceanX1, -D + 0.25, oceanZ1, 0.6, 0.6, 8.6, 8.85, [{side: "back", depth: 1.6}, {side: "left", depth: 1.2}]);
+    add("tunnel", "tunnel", "fresh", W - 8.25, W - 0.25, -D + 0.25, D - 0.35, 0.15, 2.95, 5.6, 5.8, []);
+    add("reef_wall", "reef_wall", "salt", -W + 0.25, -W + 0.25 + 24, oceanZ1 + 0.8, oceanZ1 + 0.8 + 6.4, 0.75, 0.75, 4.6, 4.8, [{side: "back", depth: 1.2}]);
+    const cx0 = oceanX1 + 0.6;
+    const cx1 = W - 8.65;
+    const r = 3.2;
     const cmid = (cx0 + cx1) / 2;
     add("jelly", "jelly", "salt", cmid - r, cmid + r, -D + 0.6, -D + 0.6 + 2 * r, 0.5, 0.5, 10.2, 10.4, [], r);
-    const rz0 = -D + 0.6 + 2 * r + 1.0;
-    add("reef_wall", "reef_wall", "salt", cx0, cx1, rz0, rz0 + 5.4, 0.75, 0.75, 4.6, 4.8, [{side: "back", depth: 1.0}]);
-    const sz0 = rz0 + 6.6;
+    // The four small tanks on stands, two by two in front of the cylinder: fresh, reef, cold water, the touch pool
+    // (low glass, at hand height). Their residents go to the first of each form (`hallTankOf`).
     const half = (cx1 - cx0) / 2;
-    add("fresh", "fresh", "fresh", cx0, cx0 + half - 0.2, sz0, sz0 + 2.8, 0.85, 0.85, 2.7, 2.85, [{side: "back", depth: 0.5}]);
-    add("reef", "reef", "salt", cx0 + half + 0.2, cx1, sz0, sz0 + 2.8, 0.85, 0.85, 2.7, 2.85, [{side: "back", depth: 0.5}]);
+    const rows = [-D + 0.6 + 2 * r + 1.4, -D + 0.6 + 2 * r + 1.4 + 4.2 + 1.4];
+    add("fresh", "fresh", "fresh", cx0, cx0 + half - 0.4, rows[0], rows[0] + 4.2, 0.85, 0.85, 2.9, 3.05, [{side: "back", depth: 0.6}]);
+    add("reef", "reef", "salt", cx0 + half + 0.4, cx1, rows[0], rows[0] + 4.2, 0.85, 0.85, 2.9, 3.05, [{side: "back", depth: 0.6}]);
+    add("cold", "reef", "salt", cx0, cx0 + half - 0.4, rows[1], rows[1] + 4.2, 0.85, 0.85, 2.9, 3.05, [{side: "back", depth: 0.6}]);
+    add("touch", "reef", "salt", cx0 + half + 0.4, cx1, rows[1], rows[1] + 4.2, 0.6, 0.6, 1.0, 1.1, []);
     return out;
 }
 

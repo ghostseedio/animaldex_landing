@@ -11,6 +11,7 @@
 import type {Group} from "three";
 import {arkWildWorld, arkWorld} from "@/ark-scene/world";
 import {WILD_ISLAND, wildReachToward} from "@/ark-scene/islands/wild/index";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 
 export type ArkIslandId = "wild" | "town";
 
@@ -44,7 +45,11 @@ export const WILD_REACH = 90.25;
 export const TOWN_REACH = 210.25;
 const WILD_HALF = 132;
 // p4 (safari): 12 chunks of 52.8 m (was 9, 237.6), for the safari park north-west of the zoo (`town/safari.ts`).
-export const TOWN_HALF_M = 316.8;
+// WORLD-TOWN (v3, PLAN §3.2): 14 chunks (369.6), about 21.8 ha of land; its reach back toward the wild island is the
+// same 210.25 m. On the v3 world the town still moves out to where the squares touch (townWorldOrigin).
+export const TOWN_HALF_M = TOWN_V3 ? 369.6 : 316.8;
+const TOWN_CHUNKS_N = TOWN_V3 ? 14 : 12;
+const TOWN_LAND_HA = TOWN_V3 ? 21.8 : 18;
 
 /**
  * The wild island's land toward the town in the world in use (P6, docs/ark/wild-island.md §6): today's `WILD_REACH`, or
@@ -96,7 +101,7 @@ export const ARK_ISLANDS: Record<ArkIslandId, ArkIslandDef> = {
     get town(): ArkIslandDef {
         const world = arkWorld();
         let def = townDefs.get(world);
-        if (!def) townDefs.set(world, (def = {id: "town", half: TOWN_HALF_M, chunks: 12, landHa: 18, archipelago: townWorldOrigin(), home: TOWN_HOME}));
+        if (!def) townDefs.set(world, (def = {id: "town", half: TOWN_HALF_M, chunks: TOWN_CHUNKS_N, landHa: TOWN_LAND_HA, archipelago: townWorldOrigin(), home: TOWN_HOME}));
         return def;
     }
 };

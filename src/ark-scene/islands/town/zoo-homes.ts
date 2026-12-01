@@ -29,6 +29,7 @@
  * laid out all at once or a few at a time. Client only: the server's enclosure names are untouched.
  */
 
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {hashText, rng, sub, type Box} from "@/ark-scene/islands/town/geom";
 import {ZOO_TYPES, type ZooEnclosureType} from "@/ark-scene/islands/town/zoo-types";
 import {safariEnclosureOf} from "@/ark-scene/islands/town/safari";
@@ -87,8 +88,29 @@ export function zooAnnex(id: string | null | undefined): ZooAnnex | null {
     return (id && BY_ID.get(id)) || null;
 }
 
+/**
+ * WORLD-TOWN (v3, PLAN §3.2): the homes on one plot stand 4 m apart, fence to fence (every enclosure 4 m from the
+ * next), their widths their shares of what the plot has left after the gaps (the same order and shares as today's).
+ */
+export const ANNEX_GAP_V3 = 4.05;
+
+function annexBoxV3(annex: ZooAnnex, plot: Box): Box {
+    const row = ZOO_ANNEXES.filter((a) => a.plot === annex.plot);
+    const total = row.reduce((sum, a) => sum + a.width, 0);
+    const room = plot.w - ANNEX_GAP_V3 * (row.length - 1);
+    const k = room / total;
+    let from = 0;
+    for (const a of row) {
+        if (a === annex) break;
+        from += a.width * k + ANNEX_GAP_V3;
+    }
+    const width = annex.width * k;
+    return sub(plot, -plot.w / 2 + from + width / 2, 0, width, plot.d);
+}
+
 /** A home's ground on its plot's box: its part along the path, the plot's whole depth. */
 export function annexBox(annex: ZooAnnex, plot: Box): Box {
+    if (TOWN_V3) return annexBoxV3(annex, plot);
     // (Along the path from the plot's left end as seen from the path: local x from −w/2.)
     const width = Math.min(annex.width, plot.w - annex.from);
     return sub(plot, -plot.w / 2 + annex.from + width / 2, 0, width, plot.d);
