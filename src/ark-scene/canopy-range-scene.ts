@@ -38,13 +38,16 @@ export function canopyRangeData(graph: unknown, ways: unknown): void {
     owners.clear();
 }
 
-/** `?canopyRange=1` (development only), read once. */
+/** `?canopy=1` (or `?canopyRange=1`; development only: never in a production build), read once. */
 let asked: boolean | null = null;
 
-/** Whether the range is on: the server's switch (the snapshot's `canopy_range`), or `?canopyRange=1` in development. */
+/** Whether the range is on: the server's switch (the snapshot's `canopy_range`), or `?canopy=1` in development. */
 export function canopyRangeOn(snapshot: {canopy_range?: number | boolean | null} | null | undefined): boolean {
     if (process.env.NODE_ENV !== "production" && (globalThis as {__arkCanopyRangeOff?: boolean}).__arkCanopyRangeOff) return false;
-    if (asked === null) asked = typeof location !== "undefined" && process.env.NODE_ENV !== "production" && new URLSearchParams(location.search).get("canopyRange") === "1";
+    if (asked === null) {
+        const q = typeof location !== "undefined" && process.env.NODE_ENV !== "production" ? new URLSearchParams(location.search) : null;
+        asked = q !== null && (q.get("canopy") === "1" || q.get("canopyRange") === "1");
+    }
     // (On only for this rule: `true`, or the version this client runs; another version is a rule it does not have.)
     const sent = snapshot?.canopy_range;
     if (!asked && !(sent === true || sent === CANOPY_RANGE_VERSION)) return false;

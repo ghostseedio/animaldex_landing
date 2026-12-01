@@ -49,7 +49,8 @@ viewer run the same file, so everyone sees the same siamang on the same limb.
 | `scripts/ark-canopy-pin.mjs` | re-pins `PIN.json` `canopyRange` |
 
 Switch: the snapshot's `canopy_range` (`true` or `CANOPY_RANGE_VERSION` = 1; another version is off). In development,
-`?canopyRange=1`. Off is guarded by `!canopyRangeOn(current)` on every new path; the old round-trip table (`canopy-moves.json`
+`?canopy=1` (or `?canopyRange=1`; never in a production build): e.g.
+`http://localhost:3000/ark?canopy=1&focus=e0f26912-748d-4b2b-9cf9-ca6df91716a4&follow=1` (the siamang). Off is guarded by `!canopyRangeOn(current)` on every new path; the old round-trip table (`canopy-moves.json`
 `species`) is byte-identical.
 
 ## Numbers (real voyage, wild island v2, 24 h)
