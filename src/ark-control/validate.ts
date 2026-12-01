@@ -1,7 +1,12 @@
 /**
  * The server's check of every pose a controller proposes (design §4.5, §4.6). An accepted pose becomes the record and
  * is relayed to everyone; a rejected one gets a correction back to the last accepted pose. Three rejections in 5 s
- * hold the animal for a second (it "stumbles"); twenty in a minute end the session.
+ * hold the animal for a second (it "stumbles"); twenty in a minute end the session. Only a pose that MOVES wrongly
+ * counts toward those (too fast, a teleport, a snap turn, a climb or dive too steep, a jump out of its arc, moving while
+ * held: what a cheat sends); one that is somewhere it may not be (a wall, a shore, a pen's fence, the cliff, the paddle
+ * limit, the island's edge: an edge the page's mover stops at) is corrected, never counted (lane PC-EDGES). And a pose
+ * at most `CLAMP_M` past where the server's own path check stops it is at that edge: the server keeps its own clamp
+ * there and corrects nothing.
  *
  * What is checked, in order:
  *  1. order and time: newer sequence numbers only; the client's stamp clamped to [now − 1 s, now + 0.25 s];
@@ -27,6 +32,7 @@ import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
 import {angleDelta, type CorrectionReason, type Mode, type PoseMessage, type WirePose} from "@/ark-control/protocol";
 import {CELL_SIZE, standingCell, type Terrain} from "@/ark-control/terrain";
+import {ISLANDS} from "@/ark-control/islands";
 import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, topSpeed, waterModeFor, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
 import type {Signals} from "@/ark-control/meters";
 import {jumpBounds, jumpOf} from "@/ark-control/jump";
@@ -58,6 +64,12 @@ export const RESYNC_MS = 700;
  * run, the slower walk, a distressed stop) is held to the rested caps for this long (ms) after it starts (lane PC-EDGES).
  */
 export const SIGNAL_GRACE_MS = 900;
+/**
+ * A pose this close (m) to the server's own clamp (the furthest point of the straight step its path check allows) is
+ * taken as that clamp, uncorrected: the page's mover stops at the same edge from its own frames and its own (sampler-
+ * exact) cells, a hair either side of the server's (lane PC-EDGES).
+ */
+export const CLAMP_M = 0.08;
 
 export type Accepted = WirePose & {seq: number; t: number; received: number};
 
@@ -67,9 +79,14 @@ export type Motion = {
     window: Array<{at: number; d: number; cap: number}>;
     /** Receipt times of packets in the last second (the rate limit). */
     packets: number[];
+    /** When a pose that moved wrongly was rejected: the stumble's and the end's count (an edge's never counts). */
     rejections: number[];
-    /** Total rejections (the audit's count). */
+    /** Total rejections, edges' too (the audit's count). */
     rejected: number;
+    /** Of those, at an edge (somewhere the pose may not be: never toward a stumble or the end). */
+    edgeRejected: number;
+    /** Poses taken as the server's own clamp at an edge (within `CLAMP_M`), uncorrected. */
+    clampedAtEdge: number;
     /** The meters' signals were tiring at the last pose; and until when the rested caps still hold (server ms). */
     tired: boolean;
     restedUntil: number;
@@ -112,6 +129,8 @@ export function newMotion(start: WirePose, now: number): Motion {
         packets: [],
         rejections: [],
         rejected: 0,
+        edgeRejected: 0,
+        clampedAtEdge: 0,
         tired: false,
         restedUntil: 0,
         lastCap: 0,
@@ -156,17 +175,23 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     const dt = Math.min((t - m.last.t) / 1000, 0.5);
     const last = m.last;
 
-    const reject = (reason: CorrectionReason): Verdict => {
+    // (`edge`: the pose is somewhere it may not be, not moving wrongly: corrected, never counted toward a stumble or the
+    // session's end. Lane PC-EDGES: a player who keeps steering into a shore never loses control.)
+    const reject = (reason: CorrectionReason, edge = false): Verdict => {
         if (now < m.resyncUntil) {
             m.last = {...m.last, seq: p.seq};
             return {kind: "drop"};
         }
         m.resyncUntil = now + RESYNC_MS;
         m.rejections = m.rejections.filter((at) => now - at < END_WITHIN_MS);
-        m.rejections.push(now);
         m.rejected++;
         // A rejected step still advances the sequence: the client's later poses build on the correction.
         m.last = {...m.last, seq: p.seq};
+        if (edge) {
+            m.edgeRejected++;
+            return {kind: "reject", reason, stumble: false, end: false};
+        }
+        m.rejections.push(now);
         const recent = m.rejections.filter((at) => now - at < STUMBLE_WITHIN_MS).length;
         const stumble = recent >= STUMBLE_AFTER && m.heldUntil < now;
         if (stumble) m.heldUntil = now + STUMBLE_MS;
@@ -184,16 +209,16 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     const held = m.heldUntil > now || Boolean(sig?.held);
     if (held) m.heldSince ??= now;
     else m.heldSince = null;
-    const flatD = Math.hypot(p.x - last.x, p.z - last.z);
+    let flatD = Math.hypot(p.x - last.x, p.z - last.z);
     const heldGrace = m.heldUntil > now ? HELD_GRACE_MS : Math.max(HELD_GRACE_MS, SIGNAL_GRACE_MS);
     if (held && flatD > 0.15 && m.heldSince !== null && now - m.heldSince > heldGrace) return reject(m.heldUntil > now ? "held" : "exhausted");
 
     // 2. The mode graph (on a deck, a body on its feet stands on it: `standingCell`).
-    const {cell, ground} = standingCell(terrain, p.x, p.z, p.mode);
-    if (!cell) return reject("bounds");
+    let {cell, ground} = standingCell(terrain, p.x, p.z, p.mode);
+    if (!cell) return reject("bounds", true);
     const switching = p.mode !== last.mode;
     if (switching) {
-        if (!canSwitch(a, last.mode, p.mode, cell, p.y, ground)) return reject("mode");
+        if (!canSwitch(a, last.mode, p.mode, cell, p.y, ground)) return reject("mode", true);
         const into = SWITCH_SECONDS[p.mode] ?? 0;
         const outOf = LEAVE_SECONDS[last.mode] ?? 0;
         m.switchUntil = Math.max(m.switchUntil, t + Math.max(into, outOf) * 1000);
@@ -280,34 +305,54 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         // (Taking off from the water lifts it from under the surface to the flight floor in one step.)
         if (dy > up * dt + 0.1 + (switching ? 1 : 0) || -dy > down * dt + 0.15) return reject("altitude");
         // Over its ceiling (it flew off a roof or a rock it was flying over): only coming down, at least at its sink.
-        if (p.y > ceilingY(a, cell, ground) && dy > -OVER_CEILING_SINK * dt) return reject("altitude");
+        if (p.y > ceilingY(a, cell, ground) && dy > -OVER_CEILING_SINK * dt) return reject("altitude", true);
     }
     if (p.mode === "swim" && !switching && Math.abs(dy) > a.swim * 0.5 * 1.3 * dt + 0.15) return reject("depth");
     if (p.mode === "climb" && Math.abs(dy) > Math.max(a.climb, 0.2) * 1.3 * dt + 0.1) return reject("speed");
 
     // 4. The path, every metre of it, and the body against the solids: the mover's own check (`rules.ts` pathVerdict;
     // in a jump's arc, `arcVerdict`: over anything its arc clears, never through a wall or under the ground).
-    const pathFail = arc ? arcVerdict(a, facts, terrain, last, p) : pathVerdict(a, facts, terrain, last, p);
-    if (pathFail) return reject(pathFail);
+    const pathTo = (to: PoseMessage, minRun?: number) => (arc ? arcVerdict(a, facts, terrain, last, to) : pathVerdict(a, facts, terrain, last, to, 0, minRun));
+    const pathFail = pathTo(p);
+    let x = p.x;
+    let z = p.z;
+    let yIn = p.y;
+    if (pathFail) {
+        // At an edge: the server's own clamp (the furthest point of the straight step its check allows). A pose within
+        // `CLAMP_M` of it is the edge the page stopped at: kept as the clamp, uncorrected (lane PC-EDGES).
+        // (Its rise checked over every run, however short: a clamp is never a step up a cliff by a few centimetres.)
+        // (On the wire's grid: the pose it keeps is the one a correction sends back, never rounded into the cell it stopped
+        // short of.)
+        const clamp = clampAlong(last, p, (to) => pathTo(to, 0), ISLANDS[terrain.island]?.unit ?? 0.01);
+        if (!clamp || Math.hypot(p.x - clamp.x, p.z - clamp.z) > CLAMP_M) return reject(pathFail, true);
+        const at = standingCell(terrain, clamp.x, clamp.z, p.mode);
+        if (!at.cell) return reject("bounds", true);
+        ({x, z} = clamp);
+        yIn = clamp.y;
+        cell = at.cell;
+        ground = at.ground;
+        flatD = Math.hypot(x - last.x, z - last.z);
+        m.clampedAtEdge++;
+    }
 
     // A non-swimmer's paddle: so far across deep water, then only back toward the shallows. Its count starts again
     // wherever the step touches water it can stand in (the page's mover starts again at every frame there: lane PC-EDGES).
     let paddled = m.paddled;
     if (p.mode === "paddle" && !a.canSwim) {
-        const shallow = lastShallow(a, terrain, last, p);
+        const shallow = lastShallow(a, terrain, last, {x, z});
         paddled = shallow === null ? paddled + flatD : flatD * (1 - shallow);
         const before = terrain.cell(last.x, last.z);
-        if (paddled > paddleLimit(a) + 2 && before && cell.depth > before.depth + 0.05) return reject("depth");
+        if (paddled > paddleLimit(a) + 2 && before && cell.depth > before.depth + 0.05) return reject("depth", true);
     } else if (p.mode === "ground" || p.mode === "wade") {
         paddled = 0;
     }
 
     // 5. Accepted: the server sets the height of grounded modes.
-    let y = p.y;
-    if (leap) y = Math.max(p.y, ground);
+    let y = yIn;
+    if (leap) y = Math.max(yIn, ground);
     else if (p.mode === "ground" || p.mode === "wade" || p.mode === "paddle") y = restingY(a, p.mode, cell, ground, p.y);
     if (p.mode === "air") y = Math.max(y, ground - 0.05);
-    const pose: Accepted = {x: p.x, y, z: p.z, yaw: p.yaw, pitch: p.pitch, roll: p.roll, mode: p.mode, clip: p.clip, speed: dt > 0 ? Math.min(d / dt, 25) : 0, seq: p.seq, t, received: now};
+    const pose: Accepted = {x, y, z, yaw: p.yaw, pitch: p.pitch, roll: p.roll, mode: p.mode, clip: p.clip, speed: dt > 0 ? Math.min(d / dt, 25) : 0, seq: p.seq, t, received: now};
     m.window.push({at: now, d: flatD, cap});
     m.lastCap = cap;
     m.lastClaimed = Number.isFinite(p.speed) ? p.speed : 0;
@@ -373,4 +418,32 @@ export function lastShallow(a: Abilities, terrain: Terrain, from: {x: number; z:
         if (mode === "ground" || mode === "wade") found = leaves;
     }, -terrain.half);
     return found;
+}
+
+/**
+ * The furthest point of the straight step from `from` to `to` that the path check passes (`fails`: its reason, or
+ * null), to half a centimetre; null when not even that much of it does. Along a straight step from an allowed pose the
+ * check is monotone (a shorter step crosses a part of the same line), so halving finds it. With a wire `unit`, the clamp
+ * is the grid point around that one, the check passes, nearest `to` (null when none does): the pose a correction sends
+ * is the clamp itself.
+ */
+export function clampAlong<T extends {x: number; y: number; z: number}>(from: {x: number; y: number; z: number}, to: T, fails: (p: T) => unknown, unit = 0): T | null {
+    const d = Math.hypot(to.x - from.x, to.z - from.z);
+    if (d < 0.005) return null;
+    const at = (f: number): T => ({...to, x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, z: from.z + (to.z - from.z) * f});
+    let lo = 0;
+    let hi = 1;
+    while ((hi - lo) * d > 0.005) {
+        const mid = (lo + hi) / 2;
+        if (fails(at(mid))) hi = mid;
+        else lo = mid;
+    }
+    if (!(lo > 0)) return null;
+    const c = at(lo);
+    if (!(unit > 0)) return c;
+    const xs = [Math.floor(c.x / unit) * unit, Math.ceil(c.x / unit) * unit];
+    const zs = [Math.floor(c.z / unit) * unit, Math.ceil(c.z / unit) * unit];
+    const grid = xs.flatMap((x) => zs.map((z) => ({...c, x, z})));
+    grid.sort((u, v) => Math.hypot(u.x - to.x, u.z - to.z) - Math.hypot(v.x - to.x, v.z - to.z));
+    return grid.find((g) => !fails(g)) ?? null;
 }

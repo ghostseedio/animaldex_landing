@@ -338,9 +338,11 @@ function baseAt(a: Abilities, terrain: Terrain, mode: Mode, x: number, z: number
  * body (its radius and height, `species.ts`) swept along it must touch none of the island's solids (`solids.ts`: walls,
  * hedges, rails, trunks, rocks, buildings, raised pools' rims, the cliff), its feet where each mode keeps them. A solid
  * the body already touches where it starts doesn't stop it moving (it may walk out of a hedge it was placed in). On a
- * deck (`CELL.DECK`) a body on its feet is on the deck (`standingCell`); a swimmer under it.
+ * deck (`CELL.DECK`) a body on its feet is on the deck (`standingCell`); a swimmer under it. A rise is checked over runs
+ * longer than `minRun` (m). The validator's clamp at an edge passes 0, so every rise counts: a prefix of a few
+ * centimetres can't step up a cliff one clamp at a time (lane PC-EDGES).
  */
-export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, from: PathEnd, to: PathEnd, pad = 0): PathFail | null {
+export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, from: PathEnd, to: PathEnd, pad = 0, minRun = 0.05): PathFail | null {
     const switching = from.mode !== to.mode;
     const descending = to.y < from.y - 1e-6;
     const limits = stepLimits(a, facts.zone);
@@ -370,7 +372,7 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
         }
         if (mode === "ground" || mode === "wade") {
             const run = Math.hypot(x - prevX, z - prevZ);
-            if (run > 0.05 && (g - prevH) / run > limits.up * 1.1 + 0.05) {
+            if (run > minRun && (g - prevH) / run > limits.up * 1.1 + 0.05) {
                 fail = "terrain";
                 return false;
             }

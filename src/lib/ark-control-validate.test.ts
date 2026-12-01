@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {abilitiesOf, ACCEL_TIME_S} from "@/ark-control/species";
-import {crossedCells, lastShallow, newMotion, SIGNAL_GRACE_MS, surfaceModesAlong, validatePose, type Motion, type ValidateContext} from "@/ark-control/validate";
+import {CLAMP_M, crossedCells, lastShallow, newMotion, SIGNAL_GRACE_MS, surfaceModesAlong, validatePose, type Motion, type ValidateContext} from "@/ark-control/validate";
 import {METER_HZ} from "@/ark-control/session";
 import {edgeCases, pushEdge} from "@/lib/ark-control-agreement";
 import {NO_INPUT, startMover, stepMover, type ControlInput, type MoveContext} from "@/ark-control/movement";
@@ -126,7 +126,7 @@ test("validate: nothing passes through a wall, a trunk or a ridge", () => {
     const m2 = newMotion(start(9.8, -35, "ground", 0.5, Math.PI / 2), T0);
     const r2 = walk(m2, c, 6, 0.1, 0, 100);
     assert.ok(r2.includes("reject"));
-    assert.ok(m2.last.x < 10.2, "stopped at the foot of the cliff");
+    assert.ok(m2.last.x < 10.02, `stopped at the foot of the cliff (x ${m2.last.x.toFixed(3)}): the clamp never creeps up it`);
     // A mountain animal climbs it.
     const goat = ctx("domestic-goat", {zone: "mountains"});
     const m3 = newMotion(start(9.8, -35, "ground", 0.5, Math.PI / 2), T0);
@@ -137,9 +137,10 @@ test("validate: no fish out of water, no fox in the air, no fox swimming under",
     const fish = ctx("atlantic-salmon", {zone: "open_ocean"});
     const m = newMotion(start(40, 0, "swim", -2, -Math.PI / 2), T0);
     assert.equal(validatePose(m, pose(m, -0.1, 0, 100, {clip: "swim"}), T0 + 100, fish).kind, "accept");
-    // Swim up onto the beach: the step itself stays short, but the cell is land.
+    // Swim up onto the beach: the step itself stays short, but the cell is land. (Within `CLAMP_M` of where the water
+    // stops holding it, the server keeps it at that edge: lane PC-EDGES; past it, corrected.)
     const m2 = newMotion(start(30.4, 0, "swim", -0.2, -Math.PI / 2), T0);
-    const r2 = validatePose(m2, pose(m2, -0.3, 0, 100, {clip: "swim"}), T0 + 100, fish);
+    const r2 = validatePose(m2, pose(m2, -0.6, 0, 400, {clip: "swim"}), T0 + 400, fish);
     assert.equal(r2.kind, "reject");
     const fox = ctx("red-fox");
     const m3 = newMotion(start(-10, -30), T0);
@@ -348,6 +349,58 @@ test("validate: a non-swimmer's paddle count starts again where its step touches
     const v = validatePose(m, pose(m, 0.15, 0, 400, {mode: "paddle", clip: "paddle"}), T0 + 400, c);
     assert.equal(v.kind, "accept", JSON.stringify(v));
     assert.ok(m.paddled < 0.2, `counted from the shallows (${m.paddled.toFixed(2)} m)`);
+    // Past its limit, further out into deeper water: corrected each time, an edge, never toward a stumble.
+    const far = newMotion(start(31.95, 0, "paddle", -0.05, Math.PI / 2), T0);
+    for (let i = 0; i < 4; i++) {
+        far.paddled = 40;
+        far.resyncUntil = 0;
+        const r = validatePose(far, pose(far, 0.15, 0, 400, {mode: "paddle", clip: "paddle"}), far.last.t + 400, c);
+        assert.ok(r.kind === "reject" && r.reason === "depth" && !r.stumble, `push ${i}: ${JSON.stringify(r)}`);
+    }
+    assert.equal(far.rejections.length, 0, "the paddle limit is an edge");
+    assert.equal(far.edgeRejected, 4);
+});
+
+test("validate: an edge is corrected but never counts: thirty pushes into a wall stumble nothing and end nothing; a speeding cheat still does", () => {
+    const c = ctx("red-fox");
+    const m = newMotion(start(-0.5, 0, "ground", 0.5, Math.PI / 2), T0);
+    let now = T0;
+    for (let i = 0; i < 30; i++) {
+        now += 1000;
+        m.resyncUntil = 0;
+        const v = validatePose(m, {...pose(m, 0.6, 0, 1000), x: 0.3, yaw: Math.PI / 2, clip: "run"}, now, c);
+        assert.ok(v.kind === "reject" && v.reason === "terrain" && !v.stumble && !v.end, `push ${i}: ${JSON.stringify(v)}`);
+    }
+    assert.equal(m.edgeRejected, 30);
+    assert.equal(m.rejected, 30, "the audit still counts them");
+    assert.equal(m.heldUntil, 0, "never held");
+    // A cheat's speed: three stumble it, as before.
+    const kinds = [];
+    for (let i = 0; i < 3; i++) {
+        now += 800;
+        m.resyncUntil = 0;
+        kinds.push(validatePose(m, {...pose(m, 0, 1.4, 100), t: now}, now, c));
+    }
+    assert.ok(kinds[2].kind === "reject" && kinds[2].stumble, "speed still stumbles");
+});
+
+test("validate: a pose within CLAMP_M of where the server's own path check stops it is kept there, uncorrected; further in is corrected", () => {
+    const c = ctx("red-fox");
+    const m = newMotion(start(-0.3, 0, "ground", 0.5, Math.PI / 2), T0);
+    // (The wall's cells are x 0-1: 3 cm in.)
+    const v = validatePose(m, {...pose(m, 0.33, 0, 300), yaw: Math.PI / 2}, T0 + 300, c);
+    assert.equal(v.kind, "accept", JSON.stringify(v));
+    assert.ok(m.last.x <= 0 && m.last.x >= -0.01 - 1e-9, `kept at the server's clamp (x ${m.last.x.toFixed(4)})`);
+    assert.equal(m.clampedAtEdge, 1);
+    // On the wire's grid: the pose a correction would send is the clamp, and a page standing there is accepted.
+    const onCm = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
+    assert.ok(onCm(m.last.x) && onCm(m.last.z), `the clamp on the grid (${m.last.x}, ${m.last.z})`);
+    const back = {x: Math.round(m.last.x * 100) / 100, z: Math.round(m.last.z * 100) / 100};
+    const stand = validatePose(m, {...pose(m, 0, 0, 100), ...back, yaw: Math.PI / 2, speed: 0, clip: "idle"}, T0 + 400, c);
+    assert.equal(stand.kind, "accept", JSON.stringify(stand));
+    const far = validatePose(m, {...pose(m, 0.3, 0, 300), yaw: Math.PI / 2}, T0 + 600, c);
+    assert.ok(far.kind === "reject" && far.reason === "terrain", JSON.stringify(far));
+    assert.ok(CLAMP_M >= 0.02 && CLAMP_M <= 0.1, "a hair, not a step");
 });
 
 test("validate EDGES on the test island: the core mover leaning on its wall, cliff, lake, sea and pens sends nothing the server corrects", () => {
