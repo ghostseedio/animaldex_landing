@@ -58,6 +58,8 @@ export type GlitchSeen = {
     /** The rig's clip playing and its weight (none: null / 0). */
     clip: string | null;
     rigWeight: number;
+    /** Its rig state's weight whether or not this frame draws its rig. */
+    rigHeld: number;
     /** The rig plays its walk backwards (`stepReverses`). */
     reverse: boolean;
     /** The cheap no-rig gait is stepping (`gaitMoving`). */
@@ -160,7 +162,7 @@ export class TeleportWatch {
         this.glitchRowsNow = [];
     }
 
-    /** The rows since the last call: [t, id, slug, x, y, z, onScreen, level, yaw, distance, clip, rigWeight, reverse, gait, path, pushX, pushZ, apartX, apartZ, moving, rigOn, warm, trip, act, aloft, selected, marks, fastest, react, reactX, reactZ, wanderX, wanderZ, wandering, actState, actYaw, actSpeed, water]. */
+    /** The rows since the last call: [t, id, slug, x, y, z, onScreen, level, yaw, distance, clip, rigWeight, reverse, gait, path, pushX, pushZ, apartX, apartZ, moving, rigOn, warm, trip, act, aloft, selected, marks, fastest, react, reactX, reactZ, wanderX, wanderZ, wandering, actState, actYaw, actSpeed, water, rigHeld]. */
     glitchRows() {
         const rows = this.glitchRowsNow;
         this.glitchRowsNow = [];
@@ -172,7 +174,7 @@ export class TeleportWatch {
         const g = s.glitch;
         if (this.glitchOn && g && s.onScreen && g.distance < 80 && this.glitchRowsNow.length < 400_000) {
             const r = (v: number) => Math.round(v * 1000) / 1000;
-            this.glitchRowsNow.push([r(this.nowS), s.id, s.slug, r(s.x), r(s.y), r(s.z), 1, s.level ?? null, r(g.yaw), r(g.distance), g.clip, r(g.rigWeight), g.reverse ? 1 : 0, g.gait ? 1 : 0, g.path, r(g.pushX), r(g.pushZ), r(g.apartX), r(g.apartZ), g.moving ? 1 : 0, g.rigOn ? 1 : 0, s.warm ? 1 : 0, this.refOf(s.trip), this.refOf(s.act), s.aloft ? 1 : 0, s.selected ?? null, Array.from(this.frameMarks).join(",") || null, r(s.fastest), g.react, r(g.reactX), r(g.reactZ), r(g.wanderX), r(g.wanderZ), g.wandering ? 1 : 0, g.actState, g.actYaw === null ? null : r(g.actYaw), g.actSpeed === null ? null : r(g.actSpeed), g.water ? 1 : 0]);
+            this.glitchRowsNow.push([r(this.nowS), s.id, s.slug, r(s.x), r(s.y), r(s.z), 1, s.level ?? null, r(g.yaw), r(g.distance), g.clip, r(g.rigWeight), g.reverse ? 1 : 0, g.gait ? 1 : 0, g.path, r(g.pushX), r(g.pushZ), r(g.apartX), r(g.apartZ), g.moving ? 1 : 0, g.rigOn ? 1 : 0, s.warm ? 1 : 0, this.refOf(s.trip), this.refOf(s.act), s.aloft ? 1 : 0, s.selected ?? null, Array.from(this.frameMarks).join(",") || null, r(s.fastest), g.react, r(g.reactX), r(g.reactZ), r(g.wanderX), r(g.wanderZ), g.wandering ? 1 : 0, g.actState, g.actYaw === null ? null : r(g.actYaw), g.actSpeed === null ? null : r(g.actSpeed), g.water ? 1 : 0, r(g.rigHeld)]);
         }
         let t = this.tracks.get(s.id);
         if (!t) {
