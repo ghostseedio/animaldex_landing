@@ -17,6 +17,7 @@
  */
 
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
+import {DETAIL_SURFACE} from "@/ark-scene/islands/town/render/surface-detail";
 
 type RGB = [number, number, number];
 
@@ -248,13 +249,16 @@ export function roundBale(geo: Geo, f: Frame, lx: number, ly: number, lz: number
         }, turn);
         return;
     }
-    spinX(geo, f, lx, ly, lz, profile, 16, (band, side) => {
-        if (band === 5) return shade(STRAW, 0.82 + 0.3 * grain(side, band, seed));
-        if (band === 4 || band === 6) return shade(STRAW, 0.92 + 0.1 * grain(side, band, seed));
-        // The ends: rings of wound straw, alternately lighter and darker, the core darkest.
-        const ring = band < 5 ? band : 10 - band;
-        return shade(STRAW, [0.72, 1.0, 0.86, 1.06][Math.min(ring, 3)] * (0.95 + 0.08 * grain(side, band, seed)));
-    }, turn);
+    // (ZOO-GRAPHICS: the straw's stalks in the building shader, `surface-detail.ts`.)
+    geo.as(DETAIL_SURFACE.straw, () =>
+        spinX(geo, f, lx, ly, lz, profile, 16, (band, side) => {
+            if (band === 5) return shade(STRAW, 0.82 + 0.3 * grain(side, band, seed));
+            if (band === 4 || band === 6) return shade(STRAW, 0.92 + 0.1 * grain(side, band, seed));
+            // The ends: rings of wound straw, alternately lighter and darker, the core darkest.
+            const ring = band < 5 ? band : 10 - band;
+            return shade(STRAW, [0.72, 1.0, 0.86, 1.06][Math.min(ring, 3)] * (0.95 + 0.08 * grain(side, band, seed)));
+        }, turn)
+    );
 }
 
 /**
@@ -263,7 +267,7 @@ export function roundBale(geo: Geo, f: Frame, lx: number, ly: number, lz: number
  */
 export function squareBale(geo: Geo, f: Frame, lx: number, ly0: number, lz: number, w: number, h: number, d: number, seed: number) {
     const k = 0.9 + 0.15 * grain(seed, 1, 5);
-    geo.box(f, lx, ly0, lz, w, h, d, shade(STRAW, k), 0, {top: shade(STRAW, k * 1.1)});
+    geo.as(DETAIL_SURFACE.straw, () => geo.box(f, lx, ly0, lz, w, h, d, shade(STRAW, k), 0, {top: shade(STRAW, k * 1.1)}));
     const twine = tone("#7a5a30");
     for (const u of [-0.25, 0.25]) geo.box(f, lx, ly0 - 0.005, lz + u * d, w + 0.014, h + 0.012, 0.035, twine);
 }

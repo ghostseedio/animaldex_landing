@@ -224,7 +224,8 @@ const TOWN_DIGESTS = {
     // downtown headland: its streets, three towers, the plaza, billboards.)
     // (p4 (safari): the safari areas' spots, the car park's bays.)
     // (ZOO-PENGUINS: the penguin exhibit's pool box and its land and water spots, `penguin-pool.ts`.)
-    areas: "d4ced5a159e75efb",
+    // (ZOO-GRAPHICS m7: the barns' roof perches 5 cm up, onto the new steel ridge cap, `sheds.ts` sheetRoof; nothing else.)
+    areas: "835755cd62e57fe3",
     // (Lane GA: the ground's surface weights.)
     // (p4 (safari): the 12 × 12 grid, the safari's savanna, desert, mud, ditches and waterholes, the deeper strait.)
     // (p5 (zoospace): the dome's lobe of land west of the zoo, its lagoon cut into the ground.)
@@ -245,7 +246,10 @@ const TOWN_DIGESTS = {
     // (ark-world-2: the tree pits on the slabs; the street lamps wholly on a walkway and out of the pits; then every slab's edge face down to the verge, `slabEdge`.)
     // (ark-world round 2: the bushes' leaves tagged as their own surface, one colour a face; refreshed.)
     // (Lane SEAT: the millpond's edge stones kept by chunk once more for the seat pass's proxies, `scenery.stones`; nothing drawn changed.)
-    sceneryAndBuildings: "0ae11113575e09c0",
+    // (ZOO-GRAPHICS: the town's boundaries (walls, rails, railings, dry stone) carry their materials' surface kinds in their colours.)
+    // (ZOO-GRAPHICS milestone 7: the barns and stables boarded with battens on a plinth, sheet roofs, braced doors; the
+    // farms' bales as straw.)
+    sceneryAndBuildings: "9ff704633df96c7f",
     // (Graphics pass 1, lane PROPS: the zoo plaza's and closed plots' benches.)
     // (p2 (zoo): the aviaries' barrel-vault frame, netting and porch; every outdoor enclosure dressed as its habitat.)
     // (p3 (zoofix): the habitats' ground cover kept for the walk surfaces; the zoo's boulders recorded for instancing.)
@@ -255,8 +259,14 @@ const TOWN_DIGESTS = {
     // (ark-world, decision 447: kopjes as piles of fourteen granite blocks, soft three-ring earth patches, the dome's waterfall curtain, smooth bushes; refreshed.)
     // (ark-world round 2: the earth patches in the paving, the dome's still waterfall strands out of the solids, leaf-tagged bushes; refreshed.)
     // (SIG4: the solids' ground-cover patches and grass tufts recorded as open sheets for the seat pass, `Geo.sheets`; nothing drawn changed.)
+    // (ZOO-GRAPHICS: the barriers' materials as surface kinds in their colours, post caps, the glazing shoe, the copings'
+    // crowns, the bears' sculpted rockwork.)
     // (ZOO-PENGUINS: the penguin exhibit's sunk pool, rockwork, beach and enrichment, `penguin-pool.ts`; its stone wall with piers.)
-    zoo: "f505d635c3562986",
+    // (ZOO-GRAPHICS milestone 5: a patch on a textured floor drawn in the floor's decal, shaded smooth, with its skirt
+    // into the floor.)
+    // (ZOO-GRAPHICS milestone 6: round barked poles, sawn decks on bearers.)
+    // (ZOO-GRAPHICS milestone 7: the keeper sheds and shelters boarded, sheet roofs, doors and windows; round bales.)
+    zoo: "a3547bcd7456272b",
     // (p4 (zoolive): outdoor zoo residents' spots keep their whole body clear of the fence, `enclosureMargin`.)
     // (p4 (safari): the herbivores, big cats, hyenas and crocodilians moved to the safari by the rule, `town/safari.ts`.)
     // (Pass 5 rural lane: pass 4 merged into the safari; these recomputed on that merge. Then p5 (rural): the countryside

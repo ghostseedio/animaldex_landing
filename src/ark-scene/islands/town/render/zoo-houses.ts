@@ -22,9 +22,10 @@ import {at, Geo, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
 import {cactus, climbingFrame, climbingTree, fern, flowers, ledge, log, outcrop, patch, Plot, pool, rope, tuft} from "@/ark-scene/islands/town/render/zoo-habitat";
 import {cutAttribute, cutawayMaterial, cutEye, followEye, glassMaterial, glowMaterial, interiorMaterial, waterMaterial} from "@/ark-scene/islands/town/render/displays";
 import {aquariumHall, inAquariumHall} from "@/ark-scene/islands/town/aquarium-hall";
-import {RockInstances} from "@/ark-scene/islands/town/render/rock-instances";
+import {RockInstances, strataRock} from "@/ark-scene/islands/town/render/rock-instances";
 import {buildAquariumHall, hallRocks, hallWaterMaterial, underwaterMaterial, type HallRock} from "@/ark-scene/islands/town/render/aquarium-hall";
 import {triangleProxy} from "@/ark-scene/islands/town/render/solid-proxies";
+import {patchBuildingSurfaces, SURFACE} from "@/ark-scene/islands/town/render/buildings";
 
 type RGB = [number, number, number];
 
@@ -60,8 +61,13 @@ function shell(geo: Geo, e: ZooEnclosure, ranges: Array<{from: number; to: numbe
     const front = d / 2 - ZOO_HOUSE_PORCH;
     const inside = front + d / 2;
     // The back and the two sides (the front is glass), a coloured band at their foot.
-    geo.box(fr, 0, 0, -d / 2 + t / 2, w, h, t, wall);
-    for (const side of [-1, 1]) geo.box(fr, side * (w / 2 - t / 2), 0, -d / 2 + inside / 2, t, h, inside, wall);
+    // (ZOO-GRAPHICS: rendered walls, a cast concrete base band, steel mullions, `surface-detail.ts`.)
+    geo.as(SURFACE.render, () => {
+        geo.box(fr, 0, 0, -d / 2 + t / 2, w, h, t, wall);
+        for (const side of [-1, 1]) geo.box(fr, side * (w / 2 - t / 2), 0, -d / 2 + inside / 2, t, h, inside, wall);
+    });
+    const tagged = geo.surface;
+    geo.surface = SURFACE.plinth;
     // 3.3 fix: the band stands 3 cm proud of the wall outside and stops 3 cm short of its inside face. It was t + 6 cm
     // thick about a centre 3 cm out, so its inner face lay exactly on the wall's: the two colours fought in the depth
     // buffer and the cut-down walls flashed (the owner, 2026-11-16, the nocturnal house: "the roof and walls are flashing").
@@ -70,8 +76,11 @@ function shell(geo: Geo, e: ZooEnclosure, ranges: Array<{from: number; to: numbe
     // The front: a low base under the glass, mullions, a lintel, the canopy over the porch and the sign.
     // 3.3 fix: the base stands 1 cm proud of the side walls' ends and 1 cm inside their outer faces (it shared both planes).
     geo.box(fr, 0, 0, front - t / 2 + 0.01, w - 0.02, 0.3, t + 0.02, band);
+    geo.surface = SURFACE.steel;
     for (let u = -w / 2 + t; u <= w / 2 - t + 1e-6; u += (w - 2 * t) / Math.max(1, Math.round((w - 2 * t) / 2.4))) geo.box(fr, u, 0.3, front - t / 2, 0.12, h - 0.79, 0.14, tone("#2a2e30"));
+    geo.surface = SURFACE.render;
     geo.box(fr, 0, h - 0.5, front - t / 2, w, 0.5, t, wall);
+    geo.surface = tagged;
     // 3.3 fix: the mullions run 1 cm up into the lintel and the canopy's underside sits 1 cm over the lintel's, and the canopy
     // 3 cm past the side walls, so no two colours share a plane at the porch (the shell is drawn double-sided).
     geo.box(fr, 0, h - 0.49, front + ZOO_HOUSE_PORCH / 2, w + 0.06, 0.15, ZOO_HOUSE_PORCH + 0.4, roof);
@@ -86,7 +95,21 @@ function shell(geo: Geo, e: ZooEnclosure, ranges: Array<{from: number; to: numbe
 const PLINTH = 1.6;
 function plinth(geo: Geo, e: ZooEnclosure) {
     const f = zooHouseFrame(e);
-    geo.box(frameAt(f.box, f.floor), 0, -PLINTH, 0, f.box.w + 0.1, PLINTH, f.box.d + 0.1, tone("#8e877a"), 0, {top: tone(FLOOR[e.type] ?? "#6a6a64")});
+    // (ZOO-GRAPHICS: a hall's floor is loose ground, sand, soil or a sward by its colour, `surface-detail.ts`; the
+    // aquarium's is a floor.)
+    geo.box(frameAt(f.box, f.floor), 0, -PLINTH, 0, f.box.w + 0.1, PLINTH, f.box.d + 0.1, tone("#8e877a"), 0, {top: tone(FLOOR[e.type] ?? "#6a6a64"), topSurface: e.type === "aquarium" ? undefined : SURFACE.ground});
+}
+
+type HallParts = {inside: Geo; glow: Geo; glass: Geo; water?: Geo; /** ZOO-GRAPHICS: the ground patches (a mesh all loose ground). */ ground?: Geo};
+
+/**
+ * ZOO-GRAPHICS: a hall's patch of ground, blended into the hall's floor (`zoo-habitat.ts` PatchBlend), in the halls' ground
+ * mesh (drawn as loose ground throughout, `patchBuildingSurfaces` kind: its corners' colours differ, which a colour tag
+ * would not survive). Without one (the colliders' own build), in the hall's mesh.
+ */
+function hallPatch(parts: HallParts, plot: Plot, e: ZooEnclosure, lx: number, lz: number, radius: number, colour: RGB, seed: number, lift: number) {
+    const g = parts.ground ?? parts.inside;
+    patch(g, plot, lx, lz, radius, colour, seed, lift, false, {floor: tone(FLOOR[e.type] ?? "#6a6a64"), floorLift: 0});
 }
 
 function plinthAndFloor(geo: Geo, e: ZooEnclosure) {
@@ -188,7 +211,7 @@ export function hallClimbs(e: ZooEnclosure): Plot["climbs"] {
 }
 
 /** The hall of a house that is not the aquarium: its dressing in the corners and along the walls, the lights. */
-export function hall(e: ZooEnclosure, parts: {inside: Geo; glow: Geo; glass: Geo; water?: Geo}): Plot | null {
+export function hall(e: ZooEnclosure, parts: HallParts): Plot | null {
     const f = zooHouseFrame(e);
     const b = f.inner;
     const fr = frameAt(b, f.floor);
@@ -214,7 +237,7 @@ export function hall(e: ZooEnclosure, parts: {inside: Geo; glow: Geo; glass: Geo
  * dead tree; the insect house a garden of leaf litter, ferns, flowering plants and logs. Small residents: a smaller
  * clearance from their spots.
  */
-function themedHall(e: ZooEnclosure, parts: {inside: Geo; glow: Geo; glass: Geo; water?: Geo}): Plot {
+function themedHall(e: ZooEnclosure, parts: HallParts): Plot {
     const f = zooHouseFrame(e);
     const b = f.inner;
     const plot = new Plot(b, () => f.floor, zooSpotsOf(e), e.slot.seed, 0.45);
@@ -227,7 +250,7 @@ function themedHall(e: ZooEnclosure, parts: {inside: Geo; glow: Geo; glass: Geo;
     const night = e.type === "nocturnal_house";
     const ROCK: RGB = tone(desert ? "#b08a62" : night ? "#5a5248" : "#7c6c5a");
     const ground = desert ? ["#d2b07a", "#b89a70", "#a08a6a"] : night ? ["#3a3026", "#4a3a2a", "#2e3a26"] : ["#5a4430", "#4f6a2e", "#6a5236"];
-    for (let k = 0; k < 10; k++) patch(g, plot, (r() - 0.5) * b.w * 0.9, (r() - 0.5) * b.d * 0.9, 0.8 + r() * 1.3, tone(ground[k % 3]), hashText(`${e.id}g${k}`), 0.008 + (k % 3) * 0.003);
+    for (let k = 0; k < 10; k++) hallPatch(parts, plot, e, (r() - 0.5) * b.w * 0.9, (r() - 0.5) * b.d * 0.9, 0.8 + r() * 1.3, tone(ground[k % 3]), hashText(`${e.id}g${k}`), 0.008 + (k % 3) * 0.003);
     // Rockwork set into the back wall and the back corners.
     for (let lx = -W + 0.5; lx <= W - 0.5; lx += 1.5) {
         const size = 0.9 + r() * 0.7;
@@ -285,7 +308,7 @@ function themedHall(e: ZooEnclosure, parts: {inside: Geo; glow: Geo; glass: Geo;
  * a stream-fed pool with a stone rim, and broad-leaved planting in the corners and along the walls. Every ground item
  * keeps clear of the residents' spots (`zoo-habitat.ts` Plot), where each ape is held.
  */
-function primateHall(e: ZooEnclosure, parts: {inside: Geo; glow: Geo; glass: Geo; water?: Geo}): Plot {
+function primateHall(e: ZooEnclosure, parts: HallParts): Plot {
     const f = zooHouseFrame(e);
     const b = f.inner;
     const plot = new Plot(b, () => f.floor, zooSpotsOf(e), e.slot.seed);
@@ -297,7 +320,7 @@ function primateHall(e: ZooEnclosure, parts: {inside: Geo; glow: Geo; glass: Geo
     const ROCK: RGB = tone("#7c6c5a");
     // The ground: a grass floor with bark-chip and leaf-litter clearings and a sandy beach by the pool (flat, under
     // everything; the residents walk on them).
-    for (let k = 0; k < 14; k++) patch(g, plot, (r() - 0.5) * b.w * 0.9, (r() - 0.5) * b.d * 0.9, 1.3 + r() * 1.8, tone(["#7a5a3a", "#6a4e30", "#4f6a2e", "#6f8a42"][k % 4]), hashText(`${e.id}g${k}`), 0.008 + (k % 4) * 0.003);
+    for (let k = 0; k < 14; k++) hallPatch(parts, plot, e, (r() - 0.5) * b.w * 0.9, (r() - 0.5) * b.d * 0.9, 1.3 + r() * 1.8, tone(["#7a5a3a", "#6a4e30", "#4f6a2e", "#6f8a42"][k % 4]), hashText(`${e.id}g${k}`), 0.008 + (k % 4) * 0.003);
     // Rockwork along the back wall and the back halves of the sides, set into the walls.
     for (let lx = -W + 0.6; lx <= W - 0.6; lx += 1.9) {
         const size = 1.6 + r() * 1.0;
@@ -332,7 +355,7 @@ function primateHall(e: ZooEnclosure, parts: {inside: Geo; glow: Geo; glass: Geo
     if (parts.water) {
         const q = plot.near(W * 0.4, D * 0.35, 1.7, "pool", 3, 30);
         if (q) {
-            patch(g, plot, q.x, q.z, 2.3, tone("#c9b088"), hashText(`${e.id}beach`), 0.02);
+            hallPatch(parts, plot, e, q.x, q.z, 2.3, tone("#c9b088"), hashText(`${e.id}beach`), 0.02);
             pool(g, parts.water, plot, q.x, q.z, 1.45, hashText(`${e.id}pool`), ROCK, tone("#3f8a86"));
         }
     }
@@ -396,7 +419,7 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
     group.name = "town:zoo-houses";
     const shellGeo = new Geo();
     const ranges: Array<{from: number; to: number; x: number; y: number; z: number; h: number}> = [];
-    const parts = {inside: new Geo(), glow: new Geo(), glass: new Geo(), water: new Geo()};
+    const parts = {inside: new Geo(), glow: new Geo(), glass: new Geo(), water: new Geo(), ground: new Geo()};
     // p3 (zoofix): the halls' boulders (their rockwork, ledges, pools' rims) drawn as instances (`rock-instances.ts`).
     parts.inside.rocks = [];
     const tanks: Tank[] = [];
@@ -454,6 +477,8 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
         cutAttribute(geometry, ranges);
         const eye = cutEye();
         const {material, depth} = cutawayMaterial(eye);
+        // (ZOO-GRAPHICS: the shell's walls, base and frames draw their surfaces, `surface-detail.ts`.)
+        patchBuildingSurfaces(material);
         const mesh = add(geometry, material, "zoo-houses:shell", true);
         mesh.customDepthMaterial = depth;
         materials.push(depth);
@@ -470,11 +495,19 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
         // (Its page copy let go once on the GPU: nothing reads it back; the floors are `zooHouseFloors`'.)
         const geometry = parts.inside.toGeometry();
         for (const name of Object.keys(geometry.attributes)) (geometry.attributes[name] as BufferAttribute).onUpload(releaseArray);
-        const mesh = add(geometry, interiorMaterial(), "zoo-houses:inside", true);
+        const mesh = add(geometry, patchBuildingSurfaces(interiorMaterial()), "zoo-houses:inside", true);
         if (parts.inside.rocks?.length) {
-            boulders = new RockInstances(parts.inside.rocks, mesh.material as Material, "zoo-houses:rocks", {castShadow: true});
+            // (ZOO-GRAPHICS: the halls' boulders in the zoo's rock surface, `rock-instances.ts` strataRock, under the hall's light.)
+            const rockMaterial = strataRock(interiorMaterial());
+            materials.push(rockMaterial);
+            boulders = new RockInstances(parts.inside.rocks, rockMaterial, "zoo-houses:rocks", {castShadow: true});
             for (const m of boulders.meshes) group.add(m);
         }
+    }
+    if (parts.ground.triangles) {
+        const geometry = parts.ground.toGeometry();
+        for (const name of Object.keys(geometry.attributes)) (geometry.attributes[name] as BufferAttribute).onUpload(releaseArray);
+        add(geometry, patchBuildingSurfaces(interiorMaterial(), {kind: SURFACE.ground}), "zoo-houses:ground", false);
     }
     if (aquaHall && under.triangles) {
         const material = underwaterMaterial(aquaHall.frame.floor + 8.1);

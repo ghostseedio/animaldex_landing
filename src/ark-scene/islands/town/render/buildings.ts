@@ -28,7 +28,9 @@ import {boundaryChunks, boundaryDetail} from "@/ark-scene/islands/town/render/fe
 import {CHURCH, type Building, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {chance, darkness, windowLit, type TownClock} from "@/ark-scene/islands/town/people";
 import {TOWN_CHUNK_COUNT, townChunkDistance, townChunkOf, type TownChunkSpan} from "@/ark-scene/islands/town/chunks";
-import {at, COLOUR_TAG_TOLERANCE, Geo, LEAF_SURFACE, NullGeo, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
+import {at, BARK_SURFACE, COLOUR_TAG_TOLERANCE, Geo, LEAF_SURFACE, NullGeo, SAWN_SURFACE, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
+import {DETAIL_FOOT, DETAIL_GLSL, DETAIL_MAIN, DETAIL_RELIEF, DETAIL_SURFACE, DETAIL_UNIFORMS} from "@/ark-scene/islands/town/render/surface-detail";
+import {battens, boardedDoor, sheetRoof, shedPlinth} from "@/ark-scene/islands/town/render/sheds";
 import {TOWN_LIGHT, townWeather} from "@/ark-scene/islands/town/render/materials";
 import {roundWheel} from "@/ark-scene/islands/town/render/wheels";
 import {ARK_TIME} from "@/ark-scene/glsl";
@@ -59,7 +61,30 @@ export function newBuildingChunk(scenery?: {solid: Geo; glass: Geo} | null, deta
 }
 
 /** The building surfaces' kinds (in the colour: kit `encodeColourTag`); the building shader's patterns. */
-export const SURFACE = {brick: 1, render: 2, slate: 3, tile: 4, stone: 5, timber: 6, paint: 7, metal: 8, felt: 9, concrete: 10, leaf: LEAF_SURFACE} as const;
+export const SURFACE = {
+    brick: 1,
+    render: 2,
+    slate: 3,
+    tile: 4,
+    stone: 5,
+    timber: 6,
+    paint: 7,
+    metal: 8,
+    felt: 9,
+    concrete: 10,
+    leaf: LEAF_SURFACE,
+    // ZOO-GRAPHICS (`surface-detail.ts`): sawn and round timber (grain along each member, `kit.ts` woodTag), cast
+    // concrete, dry stone, painted steel, rockwork, corrugated sheet, straw.
+    sawn: SAWN_SURFACE,
+    plinth: DETAIL_SURFACE.plinth,
+    rubble: DETAIL_SURFACE.rubble,
+    bark: BARK_SURFACE,
+    steel: DETAIL_SURFACE.steel,
+    rockwork: DETAIL_SURFACE.rockwork,
+    corrugated: DETAIL_SURFACE.corrugated,
+    straw: DETAIL_SURFACE.straw,
+    ground: DETAIL_SURFACE.ground
+} as const;
 
 /** The panes' kinds (the pane shader's frames and bars). */
 export const PANE = {sash: 0, casement: 1, modern: 2, shop: 3, church: 4, civic: 5, works: 6, plain: 7} as const;
@@ -930,33 +955,31 @@ function farmBuilding(ctx: Ctx, b: Building) {
         return;
     }
     // Barns and stables: timber walls, a big door, a dark roof.
+    // (ZOO-GRAPHICS milestone 7: boarded walls with battens over the joints on a concrete plinth, corrugated sheet roofs
+    // with barge boards and a ridge, the doors ledged and braced on strap hinges, a stable's split across: `sheds.ts`.)
     const wall = tone(b.kind === "barn" ? pick(["#9b4b36", "#7a5a3e", "#5e4a3a", "#8a3e2e"], r) : "#7a5a3e");
-    solid.box(f, 0, -0.4, 0, w, b.eaves + 0.4, d, wall);
-    // Boarding: darker lines up the walls.
-    for (const side of sides(f, w, d)) {
-        for (let u = -side.length / 2 + 0.6; u < side.length / 2; u += 0.9) solid.quad(at(side.frame, u - 0.04, 0, 0.02), at(side.frame, u + 0.04, 0, 0.02), at(side.frame, u + 0.04, b.eaves, 0.02), at(side.frame, u - 0.04, b.eaves, 0.02), wall.map((c) => c * 0.78) as [number, number, number]);
-    }
+    const cream = tone("#efe6d6");
+    shedPlinth(solid, f, w, d, 0.25, 0.4);
+    solid.as(SURFACE.timber, () => solid.box(f, 0, 0.25, 0, w, b.eaves - 0.25, d, wall));
+    const front = sides(f, w, d)[0];
+    const bigDoor = w * 0.42;
+    sides(f, w, d).forEach((side, k) => battens(solid, side.frame, side.length, 0.25, b.eaves - 0.25, wall, 0.9, (u) => (k === 0 && b.roof !== "lean" ? Math.abs(u) < bigDoor / 2 + 0.2 : k === 0 && b.roof === "lean")));
     if (b.roof === "lean") {
         const a = at(f, -w / 2 - 0.3, b.eaves + 1.2, -d / 2 - 0.3);
         const bb = at(f, w / 2 + 0.3, b.eaves + 1.2, -d / 2 - 0.3);
         const c = at(f, w / 2 + 0.3, b.eaves, d / 2 + 0.4);
         const e = at(f, -w / 2 - 0.3, b.eaves, d / 2 + 0.4);
-        solid.quad(e, c, bb, a, tone("#4a4440"));
+        solid.as(SURFACE.corrugated, () => solid.quad(e, c, bb, a, tone("#55524e")));
         solid.quad(a, bb, c, e, tone("#3a3430"));
-        const front = sides(f, w, d)[0];
-        for (let k = 0; k < 3; k++) {
-            solid.box(front.frame, -w / 3 + (k * w) / 3, 0, 0.04, 1.6, 2.2, 0.08, tone("#5a4030"));
-            solid.box(front.frame, -w / 3 + (k * w) / 3, 1.1, 0.06, 1.6, 0.08, 0.08, tone("#2a2016"));
-        }
+        solid.as(SAWN_SURFACE, () => solid.box(f, 0, b.eaves - 0.18, d / 2 + 0.38, w + 0.62, 0.16, 0.04, wall.map((c) => c * 0.8) as [number, number, number]));
+        // A row of stable doors, each split across.
+        for (let k = 0; k < 3; k++) boardedDoor(solid, front.frame, -w / 3 + (k * w) / 3, 0.25, 1.4, 2.0, tone("#5a4030"), {trim: cream, brace: tone("#6a4c36"), stable: true});
         return;
     }
-    solid.gable(f, 0, b.eaves, 0, w, d, d * 0.45, 0.4, tone(pick(["#4d4440", "#5a5550", "#6a3a2e"], r)), wall);
-    const front = sides(f, w, d)[0];
-    solid.box(front.frame, 0, 0, 0.05, w * 0.42, b.eaves * 0.8, 0.1, wall.map((c) => c * 0.7) as [number, number, number]);
-    solid.box(front.frame, 0, 0, 0.1, 0.12, b.eaves * 0.8, 0.06, tone("#efe6d6"));
-    solid.box(front.frame, 0, b.eaves * 0.8, 0.1, w * 0.42 + 0.2, 0.14, 0.06, tone("#efe6d6"));
+    sheetRoof(solid, f, b.eaves, w, d, d * 0.45, 0.4, tone(pick(["#4d4440", "#5a5550", "#6a3a2e"], r)), wall, cream);
+    boardedDoor(solid, front.frame, 0, 0.25, bigDoor, b.eaves * 0.8 - 0.25, wall.map((c) => c * 0.85) as [number, number, number], {leaves: 2, trim: cream, brace: cream});
     // A hay loft door.
-    solid.box(front.frame, 0, b.eaves * 0.9, 0.06, 1.4, 1.2, 0.1, wall.map((c) => c * 0.7) as [number, number, number]);
+    boardedDoor(solid, front.frame, 0, b.eaves * 0.86, 1.3, 1.1, wall.map((c) => c * 0.85) as [number, number, number], {trim: cream, brace: cream});
 }
 
 // MARK: - p5 (rural): the countryside's own buildings
@@ -1580,8 +1603,18 @@ const BUILDING_MAIN = `
     // (Tagged only when all three agree, as the kit's decodeColourTag: green at 0.5, blue at 0.25, red on a kind's
     // centre; the kit keeps every plain colour off them, so no other lane's colour reads as a building surface.)
     float bldSlot = bldF.r * 16.0 - 0.5;
-    if (abs(bldF.g - 0.5) < ${COLOUR_TAG_TOLERANCE} && abs(bldF.b - 0.25) < ${COLOUR_TAG_TOLERANCE} && abs(bldSlot - floor(bldSlot + 0.5)) / 16.0 < ${COLOUR_TAG_TOLERANCE}) {
-        float bldKind = floor(bldSlot + 0.5);
+    // (ZOO-GRAPHICS: four families, as the kit encodes them: green 0.5 or 0.25, blue 0.25 or 0.75.)
+    bool bldGreenLow = abs(bldF.g - 0.25) < ${COLOUR_TAG_TOLERANCE};
+    bool bldBlueHigh = abs(bldF.b - 0.75) < ${COLOUR_TAG_TOLERANCE};
+    // (ZOO-GRAPHICS: a mesh of one kind (BLD_KIND: a hall's ground patches) is that kind throughout, its colours free to
+    // vary corner to corner: an interpolated colour does not keep the tag.)
+#ifdef BLD_KIND
+    if (true) {
+        float bldKind = BLD_KIND;
+#else
+    if ((abs(bldF.g - 0.5) < ${COLOUR_TAG_TOLERANCE} || bldGreenLow) && (abs(bldF.b - 0.25) < ${COLOUR_TAG_TOLERANCE} || bldBlueHigh) && abs(bldSlot - floor(bldSlot + 0.5)) / 16.0 < ${COLOUR_TAG_TOLERANCE}) {
+        float bldKind = floor(bldSlot + 0.5) + (bldGreenLow ? 32.0 : 0.0) + (bldBlueHigh ? 16.0 : 0.0);
+#endif
         vec3 bldN = normalize(vBldNormal);
         vec3 bldW = vBldWorld;
         vec2 bldT = normalize(vec2(-bldN.z, bldN.x) + vec2(1e-5, 0.0));
@@ -1591,7 +1624,16 @@ const BUILDING_MAIN = `
         bool bldWall = abs(bldN.y) < 0.5;
         vec3 bldBase = diffuseColor.rgb;
         vec3 bldOut = bldBase;
-        if (bldKind < 1.5) {
+        float bldViewD = length(vViewPosition);
+        float bldNear = 1.0 - smoothstep(12.0, 34.0, bldViewD);
+        if (bldKind > 11.5) {
+            // (Past 60 m the detail is below a pixel: the plain colour, a touch darker as its pattern averages.)
+            if (bldViewD < 60.0 && bldDetailOn > 0.5) {
+                ${DETAIL_MAIN}
+            } else {
+                bldOut = bldBase * 0.93;
+            }
+        } else if (bldKind < 1.5) {
             // Brick: stretcher bond, 65 mm courses with 10 mm joints, each brick its own shade, a few dark ones.
             float row = floor(bldW.y / 0.075);
             float bx = bldH / 0.225 + mod(row, 2.0) * 0.5;
@@ -1601,6 +1643,7 @@ const BUILDING_MAIN = `
             vec3 brick = bldBase * (0.84 + 0.3 * tint);
             brick = mix(brick, brick * vec3(0.62, 0.58, 0.58), step(0.94, tint));
             bldOut = mix(bldBase, mix(brick, vec3(0.32, 0.3, 0.27), mortar), bldFade);
+            bldRelief = -mortar * 0.006 * bldFade * bldNear;
         } else if (bldKind < 2.5) {
             bldOut = bldBase * (0.94 + 0.09 * bldNoise(bldW.xz * 0.6 + bldW.y * 1.1));
         } else if (bldKind < 4.5) {
@@ -1613,6 +1656,7 @@ const BUILDING_MAIN = `
             float tint = bldHash(vec2(floor(jx), row));
             vec3 tile = bldBase * (0.86 + 0.24 * tint) * (1.0 - 0.32 * edge);
             bldOut = mix(bldBase, tile, 1.0 - smoothstep(0.025, 0.09, bldPx));
+            bldRelief = (f.y * 0.012 - (1.0 - step(0.05, f.x)) * 0.004) * bldNear;
             float moss = smoothstep(0.6, 0.82, bldNoise(bldW.xz * 0.32 + 3.1)) * (1.0 - smoothstep(4.5, 9.5, bldW.y));
             bldOut = mix(bldOut, vec3(0.09, 0.12, 0.04), moss * 0.45);
         } else if (bldKind < 5.5) {
@@ -1623,9 +1667,14 @@ const BUILDING_MAIN = `
             float joint = max(1.0 - step(0.02, f.x), 1.0 - step(0.04, f.y));
             float tint = bldHash(vec2(floor(bx), row));
             bldOut = mix(bldBase, mix(bldBase * (0.9 + 0.16 * tint), bldBase * 1.12, joint), bldWall ? bldFade : 0.0);
+            bldRelief = bldWall ? -joint * 0.008 * bldFade * bldNear : 0.0;
         } else if (bldKind < 6.5) {
             float board = fract(bldH / 0.16);
             bldOut = bldBase * mix(1.0, 0.86 + 0.14 * step(0.08, board), bldFade) * (0.92 + 0.12 * bldNoise(vec2(bldH * 6.0, bldW.y * 0.4)));
+            // (ZOO-GRAPHICS: each board's grain and the shadow line between boards as relief.)
+            float bldGrain = bldNoise(vec2(bldH * 60.0, bldW.y * 1.2));
+            bldOut *= mix(1.0, 0.9 + 0.2 * bldGrain, bldNear);
+            bldRelief = (-(1.0 - smoothstep(0.0, 0.08, board)) * 0.006 + bldGrain * 0.0006) * bldFade * bldNear;
         } else if (bldKind > 8.5 && bldKind < 9.5) {
             bldOut = bldBase * (0.88 + 0.2 * bldNoise(bldW.xz * 1.3));
         } else if (bldKind > 10.5 && bldKind < 11.5) {
@@ -1645,11 +1694,15 @@ const BUILDING_MAIN = `
             bldOut = bldBase * (0.93 + 0.1 * bldNoise(bldW.xz * 0.5 + bldW.y)) * mix(1.0, 0.82, joint * bldFade);
         }
         // Weathering on walls: damp at the foot, rain streaks down from sills and copings.
+        // (ZOO-GRAPHICS: the foot measured from the ground under it, surface-detail.ts TOWN_GROUND, not a fixed 2.75 m.)
+        float bldAbove = bldViewD < 50.0 && bldDetailOn > 0.5 ? bldAboveGround(bldW) : 9.0;
         if (bldWall && (bldKind < 2.5 || (bldKind > 4.5 && bldKind < 6.5) || (bldKind > 9.5 && bldKind < 10.5))) {
-            float foot = 1.0 - smoothstep(0.0, 0.9, bldW.y - 2.75);
+            float foot = 1.0 - smoothstep(0.0, 0.9, bldAbove < 8.0 ? bldAbove : bldW.y - 2.75);
             float streak = smoothstep(0.58, 0.92, bldNoise(vec2(bldH * 2.4, bldW.y * 0.11))) * 0.13;
             bldOut *= (1.0 - 0.15 * foot) * (1.0 - streak);
         }
+        // (ZOO-GRAPHICS: dirt and algae at the foot of anything standing on the ground: not the leaves, not a roof.)
+        if (bldAbove < 0.9 && (bldKind > 11.5 || bldKind < 2.5 || (bldKind > 4.5 && bldKind < 6.5) || (bldKind > 9.5 && bldKind < 10.5))) ${DETAIL_FOOT}
         diffuseColor.rgb = bldOut;
     }
 }
@@ -1660,9 +1713,10 @@ const BUILDING_MAIN = `
  * Patches the town's solid material (lane GB) so its building faces draw their surfaces: chained onto the material's
  * own `onBeforeCompile` (lane GA's weather), its program cache key too. Untagged faces are untouched.
  */
-export function patchBuildingSurfaces<T extends MeshStandardMaterial>(material: T): T {
+export function patchBuildingSurfaces<T extends MeshStandardMaterial>(material: T, options: {/** Every face this kind (`SURFACE`), whatever its colour. */ kind?: number} = {}): T {
     const previous = material.onBeforeCompile;
     const previousKey = material.customProgramCacheKey;
+    if (options.kind !== undefined) material.defines = {...material.defines, BLD_KIND: options.kind.toFixed(1)};
     material.onBeforeCompile = (shader, renderer) => {
         previous.call(material, shader, renderer);
         shader.vertexShader = shader.vertexShader
@@ -1681,9 +1735,17 @@ export function patchBuildingSurfaces<T extends MeshStandardMaterial>(material: 
     vBldNormal = normalize(mat3(modelMatrix) * bldN);
 }`
             );
-        shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${BUILDING_GLSL}`).replace("#include <color_fragment>", `#include <color_fragment>\n${BUILDING_MAIN}`);
+        // ZOO-GRAPHICS: the new kinds' detail, the relief as a bump on the shading normal, their own roughness, and the
+        // ground's height map for a wall's foot (`surface-detail.ts`).
+        Object.assign(shader.uniforms, DETAIL_UNIFORMS);
+        shader.fragmentShader = shader.fragmentShader
+            .replace("#include <common>", `#include <common>\n${BUILDING_GLSL}\n${DETAIL_GLSL}`)
+            .replace("#include <color_fragment>", `#include <color_fragment>\n${BUILDING_MAIN}`)
+            .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nif (bldRough >= 0.0) roughnessFactor = bldRough;")
+            .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nif (bldMetal >= 0.0) metalnessFactor = bldMetal;")
+            .replace("#include <lights_fragment_begin>", `${DETAIL_RELIEF}\n#include <lights_fragment_begin>`);
     };
-    material.customProgramCacheKey = () => `${previousKey.call(material)}|town-buildings:2`;
+    material.customProgramCacheKey = () => `${previousKey.call(material)}|town-buildings:4${options.kind !== undefined ? `:k${options.kind}` : ""}`;
     material.needsUpdate = true;
     return material;
 }
