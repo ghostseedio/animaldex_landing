@@ -288,6 +288,8 @@ const WATER_PLAN = /^(fish|flatfish|eel|ray|shark|cetacean|jellyfish|cephalopod)
 const LEGGED_PLAN = /^(mammal)$/;
 /** Plans that lay on land whatever water their home is in (a turtle, a crocodile, a water snake). */
 const LAND_LAYER = /^(reptile|turtle|snake|crocodile|lizard|mammal)$/;
+/** Insects and the other small invertebrates on land: their eggs are hidden (in wood, soil, bark or on a leaf). */
+const INVERTEBRATE_PLAN = /^(arthropod|butterfly|slow_invertebrate|worm|insect|flying_insect)$/;
 const MODEL_PLAN = /^(mammal|cetacean|bird|reptile|turtle|snake|crocodile|lizard|fish|flatfish|eel|ray|shark)$/;
 
 /**
@@ -339,6 +341,11 @@ export function broodEggLook(brood: Pick<ArkBrood, "way" | "way_detail" | "care"
     if (plan === "frog" || /(frog|toad|newt|salamander|axolotl|caecilian)/.test(slug)) return {nest: null, egg: "spawn", cap: BROOD_SPAWN_DRAWN, layout: /toad/.test(slug) ? "string" : "clump"};
     if (WATER_PLAN.test(plan ?? "") || (water && !LAND_LAYER.test(plan ?? ""))) return {nest: null, egg: "spawn", cap: BROOD_SPAWN_DRAWN, layout: detail === "scatter" ? "clump" : "patch"};
     if (/(spider|tarantula)/.test(slug)) return {nest: null, egg: "sac", cap: 1, layout: "heap"};
+    // (The owner, 2026-12-01, a golden stag beetle beside a bare earth dish: "whats this round circle". An insect's or
+    // another small invertebrate's eggs are laid out of sight: a stag beetle's in rotting wood under the ground, a
+    // beetle's or a moth's in soil, under bark or on a leaf, a snail's in a hole it digs; never a vertebrate's scrape
+    // with shelled eggs in it. Its card still says it has eggs; nothing is drawn for them.)
+    if (INVERTEBRATE_PLAN.test(plan ?? "")) return null;
     return {nest: "scrape", egg: "shell", cap: BROOD_EGGS_DRAWN, layout: "heap"};
 }
 
