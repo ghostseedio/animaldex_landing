@@ -49,6 +49,7 @@ import {headLimits as headLimitsOf, lookAngles, stepHead, wrapAngle, type HeadLi
 import {animalPersonality, unit, type ArkPersonality} from "@/lib/ark-clock";
 import {alarmLevel} from "@/lib/ark-sound";
 import {GAIT_CADENCE} from "@/ark-scene/behaviour-profile";
+import {locoStyle} from "@/ark-scene/locomotion/styles";
 
 export type Vec3 = {x: number; y: number; z: number};
 
@@ -1064,7 +1065,10 @@ export class ReactiveLayer {
         // It faces the way it goes (a full turn if need be), and turns on the spot before it sets off; only a deliberate
         // back-step goes backwards, slowly. (Before, a play hop or a flee whose way lay behind it ran it backwards.)
         if (action === "back_off_camera" && agent.mode !== "back_off_camera") agent.backStepUntil = world.now + BACK_OFF_STEP_SECONDS;
-        const backStep = action === "back_off_camera" ? world.now < agent.backStepUntil : BACK_STEPS.has(action);
+        // PETS-RIG stage 11 (the ball python in the open): a snake never steps back. Every way it goes on land pushes it
+        // head first (Gray 1946; Gray & Lissmann 1950), and its body lies on the head's own trail: a back-step looped its
+        // head round on the spot and heaped the body up. It turns and crawls away.
+        const backStep = !locoStyle(me.slug, me.plan).legless && (action === "back_off_camera" ? world.now < agent.backStepUntil : BACK_STEPS.has(action));
         if (backStep) speed = Math.min(speed, BACK_STEP_SPEED);
         // (Not past its own clips' pace: an unhurried move at its walk's cap (1.2, as the schedule), a hurried one at
         // its run's. These speeds were in metres from a 0.3 m floor: a 9 cm clawed frog investigated the camera at 1.6

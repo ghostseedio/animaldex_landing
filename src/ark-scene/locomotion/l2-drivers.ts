@@ -342,7 +342,12 @@ function laidOnTrail(state: ChainState, rig: LocoRig, input: LocoInput, world: M
     vB.set(state.cx, state.rest[0].y, 0).applyMatrix4(input.instance);
     const frontM = Math.hypot(vA.x - vB.x, vA.z - vB.z);
     state.travelled += moved;
-    const weave = headWeave(state.travelled, shape.side * lengthM, lengthM / Math.max(shape.waves, 0.1));
+    // PETS-RIG stage 11 (the ball python in the open): the weave held while it has not moved. Stopped, a rectilinear
+    // snake's eased speed still passes through the rectilinear-lateral blend, so the weave's size and wavelength kept
+    // changing with the head still: each frame pushed the head sideways on the spot, laying a zig-zag trail over itself
+    // that heaped the body up.
+    const want = headWeave(state.travelled, shape.side * lengthM, lengthM / Math.max(shape.waves, 0.1));
+    const weave = first || dd > 1e-5 ? want : state.weave;
     const idealX = vB.x + fx * frontM + fz * weave;
     const idealZ = vB.z + fz * frontM - fx * weave;
     // (A real jump, a new spot or a cut: a length at once.)

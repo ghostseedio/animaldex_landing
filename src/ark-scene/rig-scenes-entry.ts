@@ -73,6 +73,8 @@ if (typeof location !== "undefined" && new URLSearchParams(location.search).get(
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snaketrail") === "0") (globalThis as {__arkSnakeTrail?: boolean}).__arkSnakeTrail = false;
 // `?snakecam=1`: the clips and snake scenes' camera on the snake's body as drawn (`l2-drivers.ts` laidOnTrail).
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snakecam") === "1") (globalThis as {__arkSnakeCam?: unknown}).__arkSnakeCam = null;
+// `?open=1` (PETS-RIG stage 11): the cast species placed on the ground (a ball python, otherwise underground in its burrow).
+if (typeof location !== "undefined" && new URLSearchParams(location.search).get("open") === "1") (globalThis as {__arkOpenGround?: Set<string>}).__arkOpenGround = new Set((new URLSearchParams(location.search).get("cast") ?? "").split(",").map((c) => c.split(":")[0]).filter(Boolean));
 // `?snakecam=head` (PETS-RIG stage 11): on the snout as drawn, for the tongue's close-ups.
 if (typeof location !== "undefined" && new URLSearchParams(location.search).get("snakecam") === "head") (globalThis as {__arkSnoutCam?: unknown}).__arkSnoutCam = null;
 // `?posedlie=0`: no posed lie (ARK-ANIM round 3, `locomotion/lie-pose.ts`): the rigs as before it, for before/after recordings.
