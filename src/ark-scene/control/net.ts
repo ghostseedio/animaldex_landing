@@ -9,8 +9,8 @@
  *   by every page at once; it closes while the page is hidden and opens again when it shows (a session resumes with its
  *   token within the server's grace);
  * - no NPC frames, crossing, talk or hunt messages (all dropped from v2);
- * - the act channel: `strike`, `court`, `consent`, `move`, `narrate` out, each with a rising `seq`; `threat`,
- *   `outcome`, `void`, `refusal`, `court` and `narrate` in, handed to the page as they come. **An outcome is shown
+ * - the act channel: `strike`, `court`, `consent`, `move`, `narrate`, `behaviour` out, each with a rising `seq`;
+ *   `threat`, `outcome`, `void`, `refusal`, `court`, `narrate` and `behaviour` in, handed to the page as they come. **An outcome is shown
  *   whenever it comes** (decision 544): after a `not_now` refusal for the same `seq`, or after a release.
  *
  * No DOM beyond the socket and the page's visibility (both injectable for tests). Positions on the wire are in the
@@ -24,6 +24,7 @@ import {
     encodePing,
     encodePose,
     encodeText,
+    isBehaviourId,
     parseServerText,
     POSE_FLAG,
     PROTOCOL_VERSION,
@@ -461,6 +462,11 @@ export class ControlNet {
 
     narrate(recipe: NarrateRecipe): number | null {
         return this.own ? this.act({t: "act", act: "narrate", seq: this.nextSeq(), recipe}) : null;
+    }
+
+    /** One of the steered kind's own behaviours (decision 550: an id from `behavioursOf(slug)`, the buttons' list). */
+    behaviour(id: string): number | null {
+        return this.own && isBehaviourId(id) ? this.act({t: "act", act: "behaviour", seq: this.nextSeq(), behaviour: id}) : null;
     }
 
     // MARK: What the scene draws

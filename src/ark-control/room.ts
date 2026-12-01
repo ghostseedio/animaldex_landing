@@ -10,6 +10,7 @@
  */
 
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
+import {behavioursOf} from "@/ark-control/behaviours";
 import {ISLANDS, type IslandId} from "@/ark-control/islands";
 import {
     CLOSE,
@@ -87,7 +88,11 @@ export type StartResult =
     | {ok: false; reason: ControlDeniedReason};
 
 /** One `ark_live_heartbeat_v1` beat: the session and its last accepted pose. */
-export type Beat = {session: string; x: number; z: number; y: number; mode: Mode};
+/**
+ * One heartbeat: the session and its last accepted pose. `yaw` is additive (LOCATION's release rule faces the kept
+ * heading; M1's lock has no pose_yaw column yet and ignores the key until M2 or a later migration keeps it).
+ */
+export type Beat = {session: string; x: number; z: number; y: number; mode: Mode; yaw: number};
 
 /**
  * `ark_live_heartbeat_v1`'s answer. `gone` lists the sessions that must end, with the reason to end them with (`ended`:
@@ -107,7 +112,7 @@ export type SessionStats = {distance_m: number; max_speed: number; rejections: n
 /** `ark_live_end_v1`'s reasons: every release reason but `lost`, which only the database sets (a lock past its expiry). */
 export type EndReason = Exclude<ReleaseReason, "lost">;
 
-/** M2's behaviour put's answer (`ark_live_behaviour_v1`): recorded, or why not (`cooling_down`: one of each kind a minute). */
+/** M2's behaviour put's answer (`ark_live_behaviour_v1`): recorded, or why not (its `code`: `cooling_down`, one of each id a minute; `not_now`). */
 export type BehaviourResult = {ok: true} | {ok: false; reason: string};
 
 /** M1's three calls (role `ark_live`), and M2's behaviour put. */
@@ -174,10 +179,14 @@ export const STRIKE_CLIP_MS = 2_000;
 export const NARRATE_COOLDOWN_MS = 3_000;
 /** `ark_live_heartbeat_v1` takes at most this many beats a call (M1 raises past it): more sessions go in more calls. */
 export const HEARTBEAT_BATCH = 200;
-/** M2's behaviour put records one act of each kind per session a real minute (rule book §10.3): the room asks no more often. */
+/** M2's behaviour put records one act of each id per session a real minute (rule book §10.3): the room asks no more often. */
 export const BEHAVIOUR_EVERY_MS = 60_000;
+/** And at most this many behaviour acts of one session a minute in all (M2's bound, as the ids are open text). */
+export const BEHAVIOUR_MOST = 20;
 /** After a behaviour put fails (M2 not applied yet, say), presses are answered `not_now` this long without asking again. */
 const BEHAVIOUR_RETRY_MS = 60_000;
+/** The room ends a session or day limit this long (s) before M1 would, so its closing beat still writes the pose. */
+export const LIMIT_MARGIN_S = 2;
 /** The session check's allowance (live-intents §3.3: at most `sessionMin`). */
 const CHECK_MINUTES = SESSION_LIMIT_S / 60;
 const ACT_CLIPS: ReadonlySet<Clip> = new Set<Clip>(["strike", "plunge"]);
@@ -261,7 +270,9 @@ export type Session = {
     /** Its kind for PvP's lock-on (the session check's `kind`, else M1's kind, else its species), or null. */
     kind: string | null;
     /** When each behaviour act was last put (M2 records one of each kind a minute). */
-    behaviourAt: Partial<Record<Behaviour, number>>;
+    behaviourAt: Record<string, number>;
+    /** When this session's last behaviour puts were made (M2 records at most `BEHAVIOUR_MOST` a minute). */
+    behaviourPuts: number[];
 };
 
 const randomToken = (): string => {
@@ -727,7 +738,7 @@ export class Room {
             motion: newMotion(startPose, now),
             meters: freshMeters(),
             check: engineCheck,
-            startedAt: now,
+            startedAt: calledAt,
             dayUsedAtStart: result.quota.day_used_s,
             dayLimit: result.quota.day_limit_s,
             sessionLimit: result.quota.session_limit_s,
@@ -744,7 +755,8 @@ export class Room {
             flags: 0,
             lastBeatOkAt: calledAt,
             kind: engineCheck.kind ?? animal.kind_species_profile_id ?? animal.species_profile_id ?? null,
-            behaviourAt: {}
+            behaviourAt: {},
+            behaviourPuts: []
         };
         this.sessions.set(s.id, s);
         this.byAnimal.set(s.animalId, s.id);
@@ -826,11 +838,25 @@ export class Room {
         this.holds.delete(s.id);
         this.askBuckets.delete(s.id);
         if (reason === "lost") return;
+        // The closing beat (decision 554): M2 keeps the lock's pose as the animal's rest when the session ends, and the
+        // heartbeat writes that pose only every 10 s. So the last accepted pose goes to the lock just before the end, and
+        // the kept rest is exactly where the player left it. (It cannot block the end: a failed beat is only logged.)
+        try {
+            await this.o.store.heartbeat([this.beatOf(s)]);
+        } catch (error) {
+            this.o.log?.(`closing beat failed for ${s.id}: ${(error as Error).message}`);
+        }
         try {
             await this.o.store.end(s.id, reason, this.statsOf(s));
         } catch (error) {
             this.o.log?.(`store.end failed for ${s.id}: ${(error as Error).message}`);
         }
+    }
+
+    /** A session's heartbeat: its last accepted pose (the server's own, after any correction). */
+    private beatOf(s: Session): Beat {
+        const p = s.motion.last;
+        return {session: s.id, x: round2(p.x), z: round2(p.z), y: round2(p.y), mode: p.mode, yaw: Math.round(p.yaw * 1000) / 1000};
     }
 
     private statsOf(s: Session): SessionStats {
@@ -1144,14 +1170,17 @@ export class Room {
     }
 
     /**
-     * A behaviour act (decision 538; rule book §10.3): `share`, `show_food` or `back_off`, narration that is also recorded
-     * for CULTURE. Relayed to the area like a narration-only move (sharing its one-per-3 s), and put through M2's
-     * `ark_live_behaviour_v1` (the actor, its kind and island come from the session's lock) with the RELEASE engine-live
-     * last reported, at most one of each kind a minute (M2's own limit; more are dropped, as M2 drops them). Nothing
-     * answers the press, unless nothing can be recorded: no put (M2 not applied), no RELEASE, or the put failing. Then
-     * `not_now`, and for a minute after a failure every press is answered so without asking again.
+     * A behaviour act (decision 550): one of the steered kind's own behaviours (`behavioursOf(slug)`, the list the page's
+     * buttons come from; never a fixed list), narration that is also recorded for CULTURE. An id its kind does not have is
+     * refused `not_now`, never relayed nor put. Relayed to the area like a narration-only move (sharing its one per 3 s),
+     * and put through M2's `ark_live_behaviour_v1` (the actor, its kind and island come from the session's lock) with the
+     * RELEASE engine-live last reported, within M2's own limits (one of each id a minute, `BEHAVIOUR_MOST` a minute in
+     * all; more are dropped, as M2 drops them). Nothing answers the press, unless nothing can be recorded: no put (M2 not
+     * applied), no RELEASE, M2 refusing it (`not_now`: this press only), or the call failing (then for a minute every
+     * press is answered `not_now` without asking again).
      */
     private behaviour(s: Session, seq: number, behaviour: Behaviour): void {
+        if (!behavioursOf(s.slug).some((b) => b.id === behaviour)) return this.refuse(s, seq, "not_now");
         const now = this.o.now();
         if (now - s.narrateAt >= NARRATE_COOLDOWN_MS) {
             s.narrateAt = now;
@@ -1162,17 +1191,21 @@ export class Room {
         if (!store.behaviour || !release || now < this.behaviourDownUntil) return this.refuse(s, seq, "not_now");
         const last = s.behaviourAt[behaviour];
         if (last !== undefined && now - last < BEHAVIOUR_EVERY_MS) return;
+        s.behaviourPuts = s.behaviourPuts.filter((at) => now - at < BEHAVIOUR_EVERY_MS);
+        if (s.behaviourPuts.length >= BEHAVIOUR_MOST) return;
         s.behaviourAt[behaviour] = now;
-        const failed = (why: string): void => {
-            this.behaviourDownUntil = this.o.now() + BEHAVIOUR_RETRY_MS;
-            this.o.log?.(`behaviour put: ${why.slice(0, 80)}`);
-            this.refuse(s, seq, "not_now");
-        };
+        s.behaviourPuts.push(now);
         store.behaviour(s.id, behaviour, release).then(
             (r) => {
-                if (!r.ok && r.reason !== "cooling_down") failed(r.reason);
+                if (r.ok || r.reason === "cooling_down") return;
+                this.o.log?.(`behaviour put refused: ${r.reason.slice(0, 40)}`);
+                this.refuse(s, seq, "not_now");
             },
-            (error: Error) => failed(error.message)
+            (error: Error) => {
+                this.behaviourDownUntil = this.o.now() + BEHAVIOUR_RETRY_MS;
+                this.o.log?.(`behaviour put: ${error.message.slice(0, 80)}`);
+                this.refuse(s, seq, "not_now");
+            }
         );
     }
 
@@ -1203,11 +1236,13 @@ export class Room {
             const sig = signals(s.meters, now / 1000);
             // Limits. (Exposure no longer ends control: M1 has no end reason for it. The HUD shows IN_DANGER.)
             const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
-            if (left.sessionLeft <= 0) {
+            // A limit ends here `LIMIT_MARGIN_S` before M1's own (counted from before the start call, so never after M1's):
+            // M1's heartbeat writes no pose once it answers a limit, so only then does the closing beat keep the exact pose.
+            if (left.sessionLeft <= LIMIT_MARGIN_S) {
                 void this.release(s, "session_limit");
                 continue;
             }
-            if (left.dayLeft <= 0) {
+            if (left.dayLeft <= LIMIT_MARGIN_S) {
                 void this.release(s, "daily_limit");
                 continue;
             }
@@ -1268,7 +1303,7 @@ export class Room {
                 const beats: Beat[] = [];
                 for (const id of ids.slice(i, i + HEARTBEAT_BATCH)) {
                     const s = this.sessions.get(id);
-                    if (s) beats.push({session: s.id, x: round2(s.motion.last.x), z: round2(s.motion.last.z), y: round2(s.motion.last.y), mode: s.motion.last.mode});
+                    if (s) beats.push(this.beatOf(s));
                 }
                 if (!beats.length) continue;
                 const sentAt = this.o.now();

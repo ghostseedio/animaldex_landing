@@ -198,6 +198,32 @@ test("net: a strike shows nothing until the engine's outcome; a not_now refusal 
     pc.stop();
 });
 
+test("net: a species button (decision 550) goes to the room as its kind's behaviour id and reaches a watcher near by; an id its kind lacks sends nothing", async () => {
+    const {clock, store, room, timers, socket, sockets} = setup();
+    const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
+    const events: ControlEvent[] = [];
+    const minted = await store.mint(USER_A, ANIMAL_FOX, "wild", TEST_KEY);
+    const driver = new LiveDriver(world, {id: ANIMAL_FOX, slug: "red-fox", zone: "grassland", area: null}, minted.ok ? minted.ticket : "", {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"}, {url: "wss://x/live/v1/live", island: "wild", tier: "high", socket, timers, now: clock.now}, {}, (e) => events.push(e));
+    const watcher = new FakeLink();
+    const wid = room.connect(watcher);
+    room.message(wid, JSON.stringify({t: "hello", proto: 2, island: "wild", tier: "high"}));
+    room.message(wid, JSON.stringify({t: "view", x: -10, z: -30, r: 50}));
+    sockets[0].open();
+    await until(() => events.some((e) => e.kind === "started"), "control-ok");
+    clock.advance(100);
+    room.tick();
+    const acts = () => sockets[0].sent.filter((d): d is string => typeof d === "string").map((d) => JSON.parse(d)).filter((m) => m.t === "act");
+    assert.equal(driver.behaviour("dig_burrow"), null, "the rabbit's, not the fox's: nothing sent");
+    assert.equal(driver.behaviour("share"), null, "538's fixed kinds are gone");
+    assert.equal(acts().length, 0);
+    const seq = driver.behaviour("pounce");
+    assert.ok(seq !== null);
+    await settle(3);
+    assert.deepEqual(acts(), [{t: "act", act: "behaviour", seq, behaviour: "pounce"}]);
+    assert.deepEqual(watcher.texts.filter((m) => m.t === "act").map((m) => m.behaviour), ["pounce"], "relayed to the area");
+    driver.stop();
+});
+
 test("net: reconnects after 1, 2, 4 … 30 s, each jittered; closes while the page is hidden and opens again when it shows", () => {
     const {clock, timers, socket, sockets} = setup();
     let hidden = false;
