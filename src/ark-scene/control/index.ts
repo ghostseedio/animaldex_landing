@@ -5,10 +5,11 @@
  *   and the HUD (`hud.ts`).
  *
  * - **`PracticeDriver`** (decision 534): no server. The mover checks its own poses at the wire's 10 Hz and works out its
- *   meters; the behaviour buttons play animations (decision 538's three), Hunt and Court say "shared mode only". It is
- *   practice's room (`src/ark-practice/room.ts`) on these modules: the same clips, timings and back-off step.
+ *   meters; the kind's own buttons (decision 550: `buttonsOf`, the list practice's panel shows) play its behaviours as
+ *   animation only, and Hunt and Court say "shared mode only", as practice's room (`src/ark-practice/room.ts`) does.
  * - **`LiveDriver`**: ark-control (`net.ts`). The mover predicts, the server corrects; meters come from the server; the
- *   act buttons send acts and the line says only what the engine answers (rule book §1.4; decision 544: an outcome
+ *   kind's behaviour buttons send the generic `behaviour` act (decision 550), Hunt and Court send strikes and courtships,
+ *   and the line says only what the engine answers (rule book §1.4; decision 544: an outcome
  *   shows whenever it comes, after a `not_now` too). v1's eaten → held path, Talk and the crossing are gone: an engine
  *   meal or mating takes the body through the scene (`hold`, then `reseed` from where the act left it).
  * - **`PlayerControl`**: one session's input, view, camera, HUD and puppet over either driver. While it runs it holds
@@ -21,13 +22,12 @@
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {signals} from "@/ark-control/meters";
 import type {Abilities} from "@/ark-control/species";
-import {CELL} from "@/ark-control/terrain";
 import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
-import {ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld} from "@/ark-scene/control/camera";
-import {ControlHud, HUD_WORDS, hudButtons, outcomeLine, type ActionState} from "@/ark-scene/control/hud";
-import {behavioursOf} from "@/ark-control/behaviours";
-import {ACTION_SLOTS, ControlInputs, type ActionSlot, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
+import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld, type ChaseFrame} from "@/ark-scene/control/camera";
+import {buttonId, buttonLabel, ControlHud, HUD_WORDS, hudButtons, outcomeLine, type ActionState} from "@/ark-scene/control/hud";
+import {behaviourClipsAt, behavioursOf, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
+import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
 import {ControlMover, puppetOf, type ControlAnimal, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
 import {ControlNet, type NetEvents, type NetOptions, type OwnSession} from "@/ark-scene/control/net";
 
@@ -48,9 +48,11 @@ export interface ControlDriver {
     readonly animalId: string;
     /** One frame; null before the body is there (live: until `control-ok`). */
     step(input: ControlInput, dt: number, nowMs: number): DriverFrame | null;
-    /** An action button or a species move (`moves`: the scene's signature moves for its kind). */
+    /** Its kind's own buttons, in key order (decision 550: `buttonsOf`, from its data only; never a fixed list). */
+    readonly buttons: readonly KindButton[];
+    /** A button or an engine move (`moves`: the scene's signature moves for its kind). */
     act(action: ControlAction, nowMs: number): void;
-    /** Each action's state for the HUD. */
+    /** Each button's state for the HUD. */
     actions(): ActionState[];
     /** Its kind's abilities, once the body is there (the camera's size, the HUD's buttons). */
     abilities(): Abilities | null;
@@ -62,82 +64,68 @@ export interface ControlDriver {
 
 // MARK: Practice
 
-/** The three behaviour acts of decision 538 (animation only in practice), and the two that need the shared Ark. */
-export const BEHAVIOURS = ["share", "show_food", "back_off"] as const;
-export type Behaviour = (typeof BEHAVIOURS)[number];
+/**
+ * The kind's buttons for a rig: its `buttonsOf` list, keeping only the behaviours the rig can play (any step with a
+ * clip it has), as practice's room does. Without `hasClip` every behaviour is kept.
+ */
+export function kindButtons(slug: string, hasClip?: ((clip: string) => boolean) | null): KindButton[] {
+    return buttonsOf(slug, hasClip ? (b) => b.steps.some((step) => step.clips.some(hasClip)) : undefined);
+}
 
-/** Each behaviour's clips, the first its rig has (`rig-player.ts` names), and how long it holds (practice's room). */
-export const BEHAVIOUR_CLIPS: Readonly<Record<Behaviour, readonly string[]>> = {
-    share: ["groom", "graze", "call"],
-    show_food: ["graze", "dig", "display"],
-    back_off: ["rear", "display", "scan", "call"]
+/** A playing behaviour: it stops at its end, or when the player moves (or jumps) after this long (s). */
+export const BEHAVIOUR_GRACE_S = 0.3;
+
+/** The behaviour playing now (practice room's `behaviourAt`): null once it is over or the player moves on. */
+function playing(active: {behaviour: KindBehaviour; since: number} | null, nowMs: number, input: ControlInput): {behaviour: KindBehaviour; since: number} | null {
+    if (!active) return null;
+    const age = (nowMs - active.since) / 1000;
+    if (age >= active.behaviour.seconds || ((input.amount > 0.1 || input.jump) && age > BEHAVIOUR_GRACE_S)) return null;
+    return active;
+}
+
+export type DriverOptions = {
+    /** The rig's clips (the kind's buttons keep only the behaviours it can play). */
+    hasClip?: ((clip: string) => boolean) | null;
 };
-export const BEHAVIOUR_SECONDS: Readonly<Record<Behaviour, number>> = {share: 3, show_food: 3, back_off: 2.4};
-/** Back off: it first steps back this long (s), slowly, facing the way it was. */
-export const BACK_OFF_STEP_S = 0.9;
-
-const isBehaviour = (slot: ActionSlot): slot is Behaviour => (BEHAVIOURS as readonly string[]).includes(slot);
 
 export class PracticeDriver implements ControlDriver {
     readonly kind = "practice" as const;
     readonly animalId: string;
     readonly mover: ControlMover;
-    private active: {behaviour: Behaviour; since: number; yaw: number} | null = null;
+    readonly buttons: readonly KindButton[];
+    private active: {behaviour: KindBehaviour; since: number} | null = null;
     private readonly log: (line: string) => void;
 
-    constructor(world: ControlWorld, animal: ControlAnimal, start: {x: number; z: number; yaw: number}, options: {now: () => number; log?: (line: string) => void}) {
+    constructor(world: ControlWorld, animal: ControlAnimal, start: {x: number; z: number; yaw: number}, options: {now: () => number; log?: (line: string) => void} & DriverOptions) {
         this.animalId = animal.id;
         this.mover = new ControlMover(world, animal, start, {selfCheck: true, localMeters: true, now: options.now});
         this.log = options.log ?? (() => undefined);
+        this.buttons = kindButtons(animal.slug, options.hasClip);
     }
 
+    /** A button: a behaviour plays (animation only); Hunt and Court need the shared Ark. */
     act(action: ControlAction, nowMs: number): void {
-        if (action.kind !== "action") return;
-        if (!isBehaviour(action.slot)) {
-            this.log(`[ark practice] ${action.slot}: shared mode only (nothing decided, nothing recorded)`);
+        if (action.kind !== "button") return;
+        const button = this.buttons[action.index];
+        if (!button) return;
+        if (button.kind !== "behaviour") {
+            this.log(`[ark practice] ${button.kind}: shared mode only (nothing decided, nothing recorded)`);
             return;
         }
-        this.active = {behaviour: action.slot, since: nowMs, yaw: this.mover.state().yaw};
-        this.log(`[ark practice] ${action.slot} (animation only, nothing recorded)`);
+        this.active = {behaviour: button.behaviour, since: nowMs};
+        this.log(`[ark practice] ${button.behaviour.id} (animation only, nothing recorded)`);
     }
 
     actions(): ActionState[] {
-        return ACTION_SLOTS.map((slot) => (isBehaviour(slot) ? {slot, enabled: true, why: null} : {slot, enabled: false, why: HUD_WORDS.sharedOnly}));
-    }
-
-    private behaviourAt(nowMs: number, input: ControlInput) {
-        const active = this.active;
-        if (!active) return null;
-        const age = (nowMs - active.since) / 1000;
-        if (age >= BEHAVIOUR_SECONDS[active.behaviour] || (input.amount > 0.1 && age > 0.3)) {
-            this.active = null;
-            return null;
-        }
-        return active;
+        return this.buttons.map((b, index) => ({index, id: buttonId(b), label: buttonLabel(b), enabled: b.kind === "behaviour", why: b.kind === "behaviour" ? null : HUD_WORDS.sharedOnly}));
     }
 
     step(input: ControlInput, dt: number, nowMs: number): DriverFrame {
-        const behaviour = this.behaviourAt(nowMs, input);
-        let pose = this.mover.step(behaviour ? NO_INPUT : input, dt);
-        let backing = 0;
-        if (behaviour?.behaviour === "back_off" && (nowMs - behaviour.since) / 1000 < BACK_OFF_STEP_S) {
-            // Backing away: slowly, the way it came, still facing what it backs from, onto ground it can walk on.
-            const step = Math.min(Math.max(dt, 0), 0.1);
-            const v = Math.min(this.mover.a.walk * 0.4, 1.5);
-            const s = this.mover.state();
-            const nx = s.x - Math.sin(behaviour.yaw) * v * step;
-            const nz = s.z - Math.cos(behaviour.yaw) * v * step;
-            const t = this.mover.terrainNow();
-            const cell = t.cell(nx, nz);
-            // (The mover's own speed stays at rest: its momentum would carry it forward again.)
-            if (cell && cell.flags & CELL.WALK && cell.slope < 1) {
-                this.mover.place({x: nx, z: nz, y: t.height(nx, nz), yaw: behaviour.yaw, speed: 0});
-                pose = {...this.mover.pose(), moving: true};
-                backing = v;
-            }
-        }
+        this.active = playing(this.active, nowMs, input);
+        const behaviour = this.active;
+        const pose = this.mover.step(behaviour ? NO_INPUT : input, dt);
         const meters = this.mover.meters() ?? {stamina: 1, habitat: 1};
-        return {pose: backing ? {...pose, speed: backing} : pose, stamina: meters.stamina, habitat: meters.habitat, clips: behaviour ? BEHAVIOUR_CLIPS[behaviour.behaviour] : null};
+        return {pose, stamina: meters.stamina, habitat: meters.habitat, clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (nowMs - behaviour.since) / 1000) : null};
     }
 
     abilities(): Abilities {
@@ -189,9 +177,13 @@ export class LiveDriver implements ControlDriver {
     readonly net: ControlNet;
     private mover: ControlMover | null = null;
     private meter: MeterMessage | null = null;
-    private readonly pending = new Map<number, ActionSlot | "move">();
+    private readonly pending = new Map<number, "hunt" | "court" | "move">();
     private lastInput: ControlInput | null = null;
     private readonly island: IslandId;
+    readonly buttons: readonly KindButton[];
+    /** Its own behaviour, playing at once on the actor's screen (the server relays it to the area). */
+    private active: {behaviour: KindBehaviour; since: number} | null = null;
+    private readonly now: () => number;
 
     constructor(
         private readonly world: ControlWorld,
@@ -201,9 +193,12 @@ export class LiveDriver implements ControlDriver {
         net: NetOptions,
         private readonly targets: LiveTargets,
         private readonly emit: (event: ControlEvent) => void,
-        events: Pick<NetEvents, "onStatus" | "onClock" | "onControlled"> = {}
+        events: Pick<NetEvents, "onStatus" | "onClock" | "onControlled"> = {},
+        options: DriverOptions & {now?: () => number} = {}
     ) {
         this.animalId = animal.id;
+        this.buttons = kindButtons(animal.slug, options.hasClip);
+        this.now = options.now ?? (() => performance.now());
         const island = world.islandAt(start.x, start.z);
         if (!island || island !== net.island) throw new Error("control: the room is for another island");
         this.island = island;
@@ -267,12 +262,16 @@ export class LiveDriver implements ControlDriver {
      * practice's buttons come from). The actor plays it at once; the server relays it to the area and records it. An id
      * its kind does not have sends nothing.
      */
-    behaviour(id: string): number | null {
-        if (!this.mover || !behavioursOf(this.animal.slug).some((b) => b.id === id)) return null;
-        return this.net.behaviour(id);
+    behaviour(id: string, nowMs: number = this.now()): number | null {
+        if (!this.mover) return null;
+        const behaviour = behavioursOf(this.animal.slug).find((b) => b.id === id);
+        if (!behaviour) return null;
+        const seq = this.net.behaviour(id);
+        if (seq !== null) this.active = {behaviour, since: nowMs};
+        return seq;
     }
 
-    act(action: ControlAction): void {
+    act(action: ControlAction, nowMs: number = this.now()): void {
         if (!this.mover) return;
         if (action.kind === "move") {
             const m = this.targets.moves?.[action.index];
@@ -281,25 +280,28 @@ export class LiveDriver implements ControlDriver {
             if (seq !== null && m.kind === "move") this.pending.set(seq, "move");
             return;
         }
-        if (action.slot === "hunt") {
+        const button = this.buttons[action.index];
+        if (!button) return;
+        if (button.kind === "behaviour") {
+            this.behaviour(button.behaviour.id, nowMs);
+        } else if (button.kind === "hunt") {
             const target = this.targets.strike?.() ?? null;
             const seq = target ? this.net.strike(target) : null;
             if (seq !== null) this.pending.set(seq, "hunt");
-        } else if (action.slot === "court") {
+        } else {
             const partner = this.targets.court?.() ?? null;
             const seq = partner ? this.net.court(partner) : null;
             if (seq !== null) this.pending.set(seq, "court");
         }
-        // (The fixed Share / Show food / Back off slots are 538's, replaced by decision 550: a species button goes through
-        // `behaviour(id)`. The HUD's slots become practice's `buttonsOf` panel in PC-SCENE-HOOKS: one path.)
     }
 
     actions(): ActionState[] {
         const waiting = this.pending.size > 0;
-        return ACTION_SLOTS.map((slot) => {
-            if (slot === "hunt") return {slot, enabled: !waiting && Boolean(this.targets.strike?.()), why: waiting ? HUD_WORDS.refusal.not_now : null};
-            if (slot === "court") return {slot, enabled: !waiting && Boolean(this.targets.court?.()), why: waiting ? HUD_WORDS.refusal.not_now : null};
-            return {slot, enabled: true, why: null};
+        return this.buttons.map((b, index) => {
+            const base = {index, id: buttonId(b), label: buttonLabel(b)};
+            if (b.kind === "hunt") return {...base, enabled: !waiting && Boolean(this.targets.strike?.()), why: waiting ? HUD_WORDS.refusal.not_now : null};
+            if (b.kind === "court") return {...base, enabled: !waiting && Boolean(this.targets.court?.()), why: waiting ? HUD_WORDS.refusal.not_now : null};
+            return {...base, enabled: true, why: null};
         });
     }
 
@@ -307,13 +309,16 @@ export class LiveDriver implements ControlDriver {
         return this.mover?.a ?? null;
     }
 
-    step(input: ControlInput, dt: number): DriverFrame | null {
+    step(input: ControlInput, dt: number, nowMs: number = this.now()): DriverFrame | null {
         const mover = this.mover;
         if (!mover) return null;
-        this.lastInput = input;
-        const pose = mover.step(input, dt);
-        this.net.sendOwn(mover.state(), this.lastInput);
-        return {pose, stamina: this.meter?.stamina ?? 1, habitat: this.meter?.habitat ?? 1, clips: null};
+        this.active = playing(this.active, nowMs, input);
+        const behaviour = this.active;
+        const steer = behaviour ? NO_INPUT : input;
+        this.lastInput = steer;
+        const pose = mover.step(steer, dt);
+        this.net.sendOwn(mover.state(), steer);
+        return {pose, stamina: this.meter?.stamina ?? 1, habitat: this.meter?.habitat ?? 1, clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (nowMs - behaviour.since) / 1000) : null};
     }
 
     /** The line for an outcome the actor gets (`HUD_WORDS`): only the engine's result. */
@@ -330,6 +335,7 @@ export class LiveDriver implements ControlDriver {
     }
 
     stop(): void {
+        this.active = null;
         this.net.release();
         this.mover = null;
         this.net.dispose();
@@ -343,6 +349,8 @@ export type PlayerControlOptions = {
     targets: InputTargets;
     /** The camera's world (ground, water, the runtime's cast). */
     camera: CameraWorld;
+    /** How the scene draws the animal and the view now (its true length, a phone, the aspect): the chase distance's. */
+    chase?: () => ChaseFrame;
     /** The HUD's host (null: the page draws its own from `hud()`). */
     hudHost?: HTMLElement | null;
     name: string;
@@ -381,7 +389,7 @@ export class PlayerControl {
                 name: o.name,
                 touch: o.touch,
                 onStop: () => this.requestStop(),
-                onAction: (slot) => this.act({kind: "action", slot}),
+                onAction: (index) => this.act({kind: "button", index}),
                 onButton: (button, down) => (down ? this.input.press(button) : button === "takeoff" || button === "land" || button === "dig" || button === "climb" ? undefined : this.input.releaseButton(button)),
                 onStick: (tilt) => this.input.setStick(tilt)
             });
@@ -397,7 +405,8 @@ export class PlayerControl {
 
     act(action: ControlAction): void {
         if (this.stopped) return;
-        if (this.driver.kind === "practice" && action.kind === "action" && (action.slot === "hunt" || action.slot === "court")) this.say(`${HUD_WORDS.actions[action.slot]}: ${HUD_WORDS.sharedOnly}`);
+        const button = action.kind === "button" ? this.driver.buttons[action.index] : undefined;
+        if (this.driver.kind === "practice" && button && button.kind !== "behaviour") this.say(`${HUD_WORDS.actions[button.kind]}: ${HUD_WORDS.sharedOnly}`);
         this.driver.act(action, this.now());
     }
 
@@ -422,6 +431,8 @@ export class PlayerControl {
         const a = this.driver.abilities();
         if (frame && a) {
             this.view.follow(frame.pose.yaw, frame.pose.moving, dt, now / 1000, this.o.touch ? REST_PITCH.phone : REST_PITCH.desktop);
+            const chase = {phone: this.o.touch, ...this.o.chase?.()};
+            this.view.ease(chaseDistance(a.D, frame.pose.mode, chase), dt);
             const wanted = thirdPerson(frame.pose, a, this.view, this.o.camera);
             this.cameraPose = easeCamera(this.cameraPose, wanted, dt);
         }
