@@ -103,6 +103,8 @@ function ruled(p: Profile, r: Row | undefined): {posture: Posture; alts: Posture
         case "bat":
             return {posture: "hang", alts: [], rule: "plan bat: hangs by its feet"};
         case "primate":
+            // (ZOO-FIX, the owner 2026-12-01, a ring-tailed lemur asleep curled in a ball: the lemurs curl up.)
+            if (fam === "Lemuridae" || fam === "Cheirogaleidae") return {posture: "curl", alts: ["sit"], rule: "family Lemuridae, Cheirogaleidae: curls up, the tail wrapped round, sits hunched on some nights"};
             return {posture: "sit", alts: [], rule: "plan primate: sits hunched, the head down"};
         case "flying_bird":
         case "walking_bird":

@@ -96,6 +96,11 @@ export class Plot {
      * the posts' feet and tops: where a primate climbs and swings (`zoo-swing.ts`). Drawing is unchanged.
      */
     readonly climbs: Array<{a: V3; b: V3; posts: [V3, V3]; feet: [V3, V3]}> = [];
+    /**
+     * ZOO-FIX: a hall's climbing tree's limbs (its trunk's foot, the fork a limb leaves the trunk at, the limb's tip, town
+     * frame): where a lemur climbs to sleep (`zoo-swing.ts` zooSleepFrame). Drawing is unchanged.
+     */
+    readonly limbs: Array<{foot: V3; fork: V3; tip: V3}> = [];
     constructor(readonly box: Box, readonly floorAt: (lx: number, lz: number) => number, worldSpots: readonly Pt[], readonly seed: number, readonly clearance = HABITAT_CLEARANCE) {
         this.spots = worldSpots.map((p) => toLocal(box, p.x, p.z));
         this.fr = {x: box.x, y: 0, z: box.z, rot: box.rot};
@@ -611,7 +616,9 @@ function climbingTreeMesh(geo: Geo, plot: Plot, lx: number, lz: number, height: 
         const from: V3 = [base[0], base[1] + y, base[2]];
         const reach = height * (0.32 - i * 0.04);
         const rr = 0.1 - i * 0.014;
-        roundTimber(geo, from, [from[0] + Math.cos(a) * reach, from[1] + reach * 0.6, from[2] + Math.sin(a) * reach], rr, rr * 0.45, BARK, {sides: 7, caps: [false, true], end: tone("#8a7050")});
+        const tip: V3 = [from[0] + Math.cos(a) * reach, from[1] + reach * 0.6, from[2] + Math.sin(a) * reach];
+        roundTimber(geo, from, tip, rr, rr * 0.45, BARK, {sides: 7, caps: [false, true], end: tone("#8a7050")});
+        plot.limbs.push({foot: base, fork: from, tip});
     }
 }
 
