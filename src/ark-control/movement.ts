@@ -963,9 +963,12 @@ function intoBody(ctx: MoveContext, s: MoverState, x: number, z: number, y: numb
     const {a} = ctx;
     const list = ctx.bodies(x, z, a.radius + 4);
     if (!list.length) return false;
+    // (On its feet, an animal's body reaches down to the ground under it, its legs: a capsule is level at its feet's height
+    // in its middle, so on ground falling away under its end a mouse ran under it, 4 in 96 on the wild island.)
+    const walking = s.mode !== "air" && s.mode !== "swim";
     const depth = (px: number, pz: number, base: number) => {
         let deepest = 0;
-        for (const b of list) if (spansSolid(b, base, Math.max(a.height, 0.02))) deepest = Math.max(deepest, a.radius - solidDistance(b, px, pz));
+        for (const b of list) if (spansSolid(b, walking ? Math.max(base, b.y0) : base, Math.max(a.height, 0.02))) deepest = Math.max(deepest, a.radius - solidDistance(b, px, pz));
         return deepest;
     };
     const after = depth(x, z, y);
