@@ -496,6 +496,12 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
                 const ez = Math.cos(p.yaw) * p.radius;
                 const r = p.height / 2;
                 out.push({shape: "segment", kind: "log", id, ax: p.x - ex, az: p.z - ez, bx: p.x + ex, bz: p.z + ez, r, cx: p.x, cz: p.z, reach: p.radius + r, y0: p.y - r, y1: p.y + r, gap: 0});
+            } else if (p.asset === "crater-ridge-a") {
+                // (A ridge laid along the rim's crest, its length on its local x, turned by its yaw: three circles along it.)
+                const ux = Math.cos(p.yaw);
+                const uz = -Math.sin(p.yaw);
+                const r = p.radius / 3;
+                for (const t of [-0.6, 0, 0.6]) out.push({shape: "circle", kind: "rock", id: `${id}:${t}`, cx: p.x + ux * t * p.radius, cz: p.z + uz * t * p.radius, r, reach: r, y0: p.y, y1: p.y + p.height, gap: 0});
             } else {
                 const r = p.radius * 0.85;
                 out.push({shape: "circle", kind: "rock", id, cx: p.x, cz: p.z, r, reach: r, y0: p.y, y1: p.y + p.height, gap: 0});
