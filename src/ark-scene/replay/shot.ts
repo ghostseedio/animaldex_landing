@@ -820,11 +820,23 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         return view;
     };
 
+    let leadWas: {x: number; z: number} | null = null;
+    let leadPace = 0;
+    let farLunge = false;
     const stepChase = (dt: number, kind: "meal" | "escaped") => {
         const s = since();
         const hunter = byRole("predator")[0];
         const quarry = byRole(kind === "meal" && replay.kind === "extinct" ? "last" : "prey")[0];
-        if (s < 0) return toward(frameOf([hunter], {widen: 1.3}), dt);
+        if (s < 0) {
+            // (SEE-IT: on its run to the stalk's start, from farther back and kept in the picture's middle: a wolf at a
+            // run outran the easing and the film was of the plants it had passed.)
+            const at = handle.locate(hunter);
+            const pace = at && leadWas && dt > 0 ? Math.hypot(at.x - leadWas.x, at.z - leadWas.z) / dt : 0;
+            leadWas = at ? {x: at.x, z: at.z} : null;
+            leadPace = leadPace + (pace - leadPace) * Math.min(dt * 3, 1);
+            const running = leadPace > Math.max((at?.length ?? 1) * 1.5, 2.5);
+            return running ? toward(frameOf([hunter], {widen: 2.4, polar: POLAR_CHASE}), dt, 2.4, 0.6, 10) : toward(frameOf([hunter], {widen: 1.3}), dt);
+        }
         const acts = handle.liveActs?.();
         // (Watching live there may be several meals under way: this one by its two animals, `live-meals.ts` keys.)
         const meal = kind === "meal" ? acts?.meals.find((m) => m.key.startsWith(`${hunter}>${quarry}@`)) ?? (live ? null : acts?.meals[0]) : null;
@@ -845,9 +857,12 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         // (Their distance through the air: a hawk straight over its quarry is not on it yet.)
         const gap = h && q ? Math.hypot(h.x - q.x, h.y - q.y, h.z - q.z) : null;
         if (kind === "meal") {
-            // (The catch, then the meal's first seconds: the feeding goes on for minutes.)
+            // (The catch, the STRUGGLE (its subdue: a pull-down, a throat hold) and then the meal's first seconds: the
+            // feeding goes on for minutes. A long subdue is cut from its first seconds to its last.)
+            const subdue = meal?.subdue?.to ?? 0;
             if (now > end + 1.2) tell();
-            if (now > end + 7) finish(true);
+            if (subdue > 14 && now > end + 8) cut(end + subdue - 4, "to the end of the struggle");
+            if (now > end + Math.max(7, subdue + 6)) finish(true);
         } else if (now > Math.min(escape?.seconds ?? end + 6, end + 8)) finish(true);
         if (sight && now < end - LUNGE_BEFORE) {
             // V1, the stalk: the hunter, the one that moves, alone and large while it is far from its quarry (from far
@@ -859,6 +874,14 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             // From the hunter to its quarry, where the chase comes: an edit (with the lines of sight, only when it is far).
             if (!sight) view = null;
             enter("chase");
+        }
+        // (SEE-IT: a meal's hunter still far off at the lunge's start: framed on the quarry alone it was a roe deer in a
+        // cave's mouth for three seconds, the wolf out of the picture. It is filmed as its run to the stalk was, the
+        // quarry coming into the picture as it closes, and the two together from there to the catch.)
+        if (kind === "meal" && sight && now < end + 0.4 && gap !== null && (farLunge || gap > STALK_TOGETHER * 1.5)) {
+            farLunge = true;
+            // (Inside the near models' reach: from farther back a stand-in drawn with no far model was not in the picture.)
+            return toward(gap > STALK_TOGETHER * 1.5 ? frameOf([hunter], {widen: 2.4, polar: POLAR_CHASE, max: 18}) : frameOf([hunter, quarry], {widen: 1.15, polar: POLAR_CHASE, max: 18}), dt, 2.4, 0.6, 10);
         }
         if (sight && now < end + (kind === "meal" ? 0.4 : LUNGE_AFTER)) {
             // V1, the lunge: the picture is on the quarry and stays on it, near (a few of its own lengths' room round

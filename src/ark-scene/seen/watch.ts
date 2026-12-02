@@ -95,6 +95,8 @@ export function startArkWatch(options: ArkWatchOptions): ArkWatch {
     // (Nothing chosen while it runs: the selection's own camera follows its animal.)
     handle.select(null);
     handle.follow(null);
+    // (SEE-IT: its card is the act's own animal, the hunter first; the director holds off until it ends.)
+    handle.seenWatch?.((replay.cast.find((member) => member.role === "predator") ?? replay.cast[0])?.record.id ?? null);
     shot.begin();
     // (A replay starts at its own moment at once: no unseen settling frames on the live page.)
     if (replayed) shot.settle();
@@ -103,6 +105,7 @@ export function startArkWatch(options: ArkWatchOptions): ArkWatch {
         running = false;
         const report = shot.report();
         shot.end();
+        handle.seenWatch?.(null);
         options.onEnd?.(why, report);
     };
     const step = () => {

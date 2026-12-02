@@ -662,6 +662,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** WATCH: the camera director on or off (off: the camera stays where it is). Any touch stops it too. */
     watch?: (on: boolean) => void;
     watching?: () => boolean;
+    /** SEE-IT: a seen act's watch began on this animal (its card shown, the director held off), or ended (null). */
+    seenWatch?: (id: string | null) => void;
     /** SEE-IT: Watch on, starting on this animal (a live log NOW line's tap): framed to its size, followed. False: not drawn. */
     watchAnimal?: (id: string) => boolean;
     /**
@@ -973,7 +975,7 @@ export type ArkReactiveStats = {tier: string; agents: number; inputs: number; pe
 
 /** `ArkSceneHandle.liveActs`: each live layer's acts as its `debug()` says them (times in seconds after the act's `t0`). */
 export type ArkLiveActs = {
-    meals: Array<{key: string; t0: number; catchAt: number; feedTo: number; carcassEnd: number; carcass: {x: number; z: number} | null; style: string}>;
+    meals: Array<{key: string; t0: number; catchAt: number; feedTo: number; carcassEnd: number; carcass: {x: number; z: number} | null; style: string; subdue?: {method: string; to: number; blood: boolean} | null}>;
     matings: Array<{key: string; t0: number; phase: string; meet?: number; courted?: number; mounted?: number; end?: number; contestEnd?: number; rival?: string; /** V1: `far`: he started nearer than his day had him; `housed`: acted in their enclosure; `brought`: he was brought beside her (two enclosures). ARK-MATING-SHOWN: `far` now walks the whole way; `free`: a small animal off any day went to her surface. */ how?: "far" | "housed" | "brought" | "free"; /** REAL-REPRODUCTION: acted its kind's own way (a spawning, amplexus, a seahorse pair), and when its telling part runs (s). */ repro?: string; telling?: [number, number]}>;
     births: Array<{key: string; t0: number; mother: string | null; end: number | null; phase: string; /** V1: how it is acted (`live-births.ts` BirthStyle), by when every shown young can be seen (s after `t0`), and whether it is in its mother's tank, cage or room (`housed`). */ style?: string; seenBy?: number; housed?: boolean}>;
     escapes: Array<{key: string; t0: number; phase: string; missAt: number | null; seconds: number | null}>;

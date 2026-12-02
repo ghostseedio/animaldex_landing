@@ -461,9 +461,13 @@ export class LiveMeals<E> {
         const k = (s + APPROACH_SECONDS) / APPROACH_SECONDS;
         const acting = new Set<E>();
         const p0 = b.stage.predator(0);
-        const walked = p0 && m.lead.predator ? approachPose(m.lead.predator, p0, k, h.walk(predator), h.ground) : null;
+        // (SEE-IT: a hunter closes on its quarry at up to a run (three times its walk), not a stroll: the wolf 110 m from the
+        // roe deer was "too far to walk" and was handed on to the chase's start at the chase, out of every picture.)
+        const walked = p0 && m.lead.predator ? approachPose(m.lead.predator, p0, k, h.walk(predator) * 3, h.ground) : null;
         if (walked) {
-            h.setAct(predator, {...walked, with: m.act.prey.id});
+            // (Faster than its walk it runs; and it is on its hunt already: drawn where the act has it, `mealActed`.)
+            const ran = walked.state === "walk" && (walked.speed ?? 0) > h.walk(predator) * 1.3;
+            h.setAct(predator, {...walked, state: ran ? "run" : walked.state, with: m.act.prey.id, meal: "hunting"});
             acting.add(predator);
         }
         if (m.ghost) {

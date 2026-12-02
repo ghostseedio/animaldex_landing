@@ -4973,6 +4973,8 @@ const walkOf = (slug: string): number => {
      * (fitted again where it is drawn); up on a surface or in the air it eases in height too. Off the screen, steered,
      * held or riding: afresh, nothing to ease from.
      */
+    /** SEE-IT: a meal's hunter or quarry (or its stand-in) on the act's own path: no glide, no catch-up guard. */
+    const mealActed = (e: Entry): boolean => Boolean(e.act && (e.act.role === "hunter" || e.act.role === "quarry" || e.act.meal || (e.ghost && e.act.with)));
     const handOverGlide = (list: Array<{entry: Entry; visible: boolean; skip: boolean; pose: Pose}>, now: number) => {
         const off = handOverGlideOff();
         glideEased = 0;
@@ -4983,7 +4985,9 @@ const walkOf = (slug: string): number => {
                 e.glide = null;
                 continue;
             }
-            const reset = !c.visible || c.skip || Boolean(e.steered || e.held || e.riding || e.ride?.on);
+            // (SEE-IT: never a meal's hunter or quarry: the act's own path is the chase, at the chase's paces; eased at its
+            // kind's pace it fell behind, a fleeing roe deer drawn 15 m short of where it was caught.)
+            const reset = !c.visible || c.skip || mealActed(e) || Boolean(e.steered || e.held || e.riding || e.ride?.on);
             const out = glideStep(e.glide ?? null, {x: p.x, y: p.base, z: p.z}, now, fastestOf(e.animal.model_slug), reset);
             e.glide = out.glide;
             const wet = p.afloat || Boolean(p.water || p.edge || p.underwater);
@@ -5026,7 +5030,9 @@ const walkOf = (slug: string): number => {
             }
             const body = collisions.body(entry);
             const rp: ResolvePose = {x: p.x, y: p.base, z: p.z, yaw: p.yaw, aloft: false, still: false, attached: entry.sched?.trip ? attachedOn(entry.sched.trip, epoch) : null, fixed: false};
-            const keep = island?.keep && townIds.has(entry.animal.id) && !entry.visitor ? island.keep(entry.animal.id) : null;
+            // (SEE-IT: not a meal's stand-in or hunter: the act has it out in the wild. A roe deer from the town's zoo, its
+            // stand-in chased by a wolf by the cave, was held in its pen 850 m away and was not in a picture of its chase.)
+            const keep = island?.keep && townIds.has(entry.animal.id) && !entry.visitor && !mealActed(entry) ? island.keep(entry.animal.id) : null;
             const out = guardStep(solid, body, rp, entry.guard ?? null, frame, dt, fastestOf(entry.animal.model_slug), keep);
             entry.guard = out.state;
             if (!out.clipped) continue;
@@ -6586,7 +6592,9 @@ const walkOf = (slug: string): number => {
         return entry.posePath ?? "schedule";
     };
     const guardContinuity = (entry: Entry, where: Pose, now: number): Pose => {
-        if (continuityOff || reducedMotion || entry.riding) {
+        // (SEE-IT: a meal's hunter and quarry are where the act has them: a roe deer's stand-in, first drawn mid-chase,
+        // was held 730 m off at the place it was set down and ran there, out of the picture, until the catch.)
+        if (continuityOff || reducedMotion || entry.riding || mealActed(entry)) {
             entry.continuity = null;
             return where;
         }
@@ -8334,7 +8342,7 @@ const walkOf = (slug: string): number => {
             // LOCATION: the guard again on where it is drawn in the end: what was fitted after the pose (the water's height:
             // tide, band, a leap; a rock's top, a flower, a limb, an eave) is held to the same rule (a kite taking off from an
             // eave left the roof's edge 1.8 m in a frame; a band refit rose a turtle 0.6 m).
-            if (!continuityOff && !reducedMotion && !entry.riding) {
+            if (!continuityOff && !reducedMotion && !entry.riding && !mealActed(entry)) {
                 const face = where.surface;
                 const rx = face ? face.x : where.x, ry = face ? face.y : where.base, rz = face ? face.z : where.z;
                 const timedAt = perf.on ? performance.now() : 0;
@@ -12452,6 +12460,8 @@ const walkOf = (slug: string): number => {
     let watchOn = false;
     let watchState = arkWatchStart();
     let watchAskedAt = 0;
+    /** SEE-IT: a seen act is being watched (`seen/watch.ts`): the director neither starts nor cuts. */
+    let seenOn = false;
     /** SEE-IT: the animal a NOW line asked Watch for, and until when (performance s). */
     let watchAsked: {id: string; until: number} | null = null;
     const watchCost = {calls: 0, ms: 0, most: 0, sightMs: 0, sightMost: 0, checks: 0, pulled: 0, givenUp: 0, plants: "clear" as string};
@@ -12636,7 +12646,8 @@ const walkOf = (slug: string): number => {
         }
     };
     const stepWatch = (nowS: number) => {
-        if (options.recording || reducedMotion) return;
+        // (SEE-IT: not while a seen act is watched: the idle start cut to other animals mid-act, their cards over it.)
+        if (options.recording || reducedMotion || seenOn) return;
         if (!watchOn) {
             // (By itself after a while untouched only where the host asks, /ark's page: never in the apps' embed, the
             // measurement pages or the audits, whose untouched views must stay as they were.)
@@ -14498,6 +14509,15 @@ const walkOf = (slug: string): number => {
             return entry ? practiceStateOf(entry.animal) : null;
         },
         watch: (on: boolean) => (on ? startWatch() : stopWatch()),
+        // SEE-IT: a seen act watched (or not, null): the director holds off, and the card shows the act's animal (told to
+        // the page only: a selection's own camera would pull away from the shot's).
+        seenWatch: (id: string | null) => {
+            seenOn = id !== null;
+            if (!id) return;
+            if (watchOn) stopWatch();
+            const entry = findEntry(id);
+            if (entry) options.onSelect?.(entry.animal);
+        },
         // SEE-IT: a NOW line's tap: Watch, starting on that animal, framed to its size (an insect close), followed.
         watchAnimal: (id: string) => {
             const entry = findEntry(id);
