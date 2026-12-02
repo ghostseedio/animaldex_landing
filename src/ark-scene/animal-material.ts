@@ -44,7 +44,7 @@ import {SKY} from "@/ark-scene/palettes";
 import {ARK_RIM, ARK_SUN} from "@/ark-scene/glsl";
 import {lookCacheKey, lookDefines, lookUniforms, registerLookMaterial, type SpeciesLook} from "@/ark-scene/animal-look";
 import {FEATHER_LIGHT, SEX_COAT_FRAGMENT, type SexCoatUniforms} from "@/ark-scene/sex-coat";
-import {LOOK_ALBEDO, LOOK_FINISH, LOOK_FRAGMENT_DECLARATIONS, LOOK_LIGHT, LOOK_NORMAL, LOOK_ROUGHNESS, LOOK_VERTEX, LOOK_VERTEX_DECLARATIONS, SHELL_VERTEX} from "@/ark-scene/animal-look-shader";
+import {ANTLER_FOLD, LOOK_ALBEDO, LOOK_FINISH, LOOK_FRAGMENT_DECLARATIONS, LOOK_LIGHT, LOOK_NORMAL, LOOK_ROUGHNESS, LOOK_VERTEX, LOOK_VERTEX_DECLARATIONS, SHELL_VERTEX} from "@/ark-scene/animal-look-shader";
 import {coatShader, type PetCoatUniforms} from "@/ark-scene/pet-coat";
 import {varyShader} from "@/ark-scene/ark-variation";
 import {L2_BODY_NONE, type L2BodyUniforms} from "@/ark-scene/locomotion/swim";
@@ -760,7 +760,8 @@ export const ARK_SHADOW_EYE = {value: new Vector3()};
  * shadow in its model's rest pose: the rig's bones, the gait, a sleeper lying down, a head turned, a defence move, the
  * shake were all in the picture and none of it in the shadow (a lion asleep on its side cast a standing lion's shadow,
  * a trotting dog's legs never moved in it). The same vertex code as the animal's own material, on its own uniforms.
- * (Not the look pass's antler fold and swell, nor colour: a shadow has none.)
+ * (Not the look pass's swell, nor colour: a shadow has none. Its antler fold, yes (lane STRUGGLE): a hind's or a
+ * shed stag's shadow has no antlers, a peahen's no train.)
  */
 export function animalDepthMaterial(material: MeshStandardMaterial): MeshDepthMaterial | null {
     const cached = material.userData.arkDepth as MeshDepthMaterial | undefined;
@@ -777,6 +778,8 @@ export function animalDepthMaterial(material: MeshStandardMaterial): MeshDepthMa
         shader.vertexShader = shader.vertexShader
             .replace("#include <common>", `#include <common>
 attribute vec4 arkInstance;
+attribute vec2 arkCoat;
+uniform vec4 arkAntler;
 uniform vec3 arkShadowEye;
 ${MOTION_DECLARATIONS}
 ${DEFENCE_VERTEX_DECLARATIONS}
@@ -784,6 +787,10 @@ ${options.rig ? RIG_DECLARATIONS : ""}`)
             .replace("#include <begin_vertex>", `vec3 objectNormal = vec3(normal);
 ${options.rig ? RIG_SKIN : ""}
 #include <begin_vertex>
+{
+    float arkAntlerCode = mod(floor(arkCoat.y / 32.0 + 0.00001), 16.0);
+${ANTLER_FOLD}
+}
 vec4 arkSleep = arkSleepOf(arkInstance.w);
 ${IDLE.replaceAll("cameraPosition", "arkShadowEye")}
 ${DEFENCE_VERTEX}
@@ -835,6 +842,8 @@ export function animalPlanarMaterial(material: MeshStandardMaterial, contact = f
             .replace("#include <common>", `#include <common>
 attribute vec4 arkInstance;
 attribute vec4 arkPlane;
+attribute vec2 arkCoat;
+uniform vec4 arkAntler;
 uniform vec3 arkSun;
 varying float vArkPlanar;
 #ifdef ARK_CONTACT
@@ -858,6 +867,10 @@ ${options.rig ? RIG_DECLARATIONS : ""}`)
             .replace("#include <begin_vertex>", `vec3 objectNormal = vec3(normal);
 ${options.rig ? RIG_SKIN : ""}
 #include <begin_vertex>
+{
+    float arkAntlerCode = mod(floor(arkCoat.y / 32.0 + 0.00001), 16.0);
+${ANTLER_FOLD}
+}
 vec4 arkSleep = arkSleepOf(arkInstance.w);
 ${IDLE}
 ${DEFENCE_VERTEX}

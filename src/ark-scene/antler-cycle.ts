@@ -52,11 +52,11 @@ const HINDS: Record<string, [number, number, number]> = {
     "white-tailed-deer": [0.33, -0.05, 0.32],
     "roe-deer": [0.39, -0.05, 0.3],
     "sambar-deer": [0.33, -0.05, 0.3],
+    "mule-deer": [0.32, -0.05, 0.3],
 };
 
 /** Antlered kinds whose hinds still draw the stag's antlers, and why. */
 export const ANTLERS_UNCUT: Record<string, string> = {
-    "mule-deer": "its cut (about 0.32) not yet checked on a still: its harness place is behind a rock"
 };
 
 /** Where a hind's antlers start on a kind with no antler cycle (null: none, or its own cycle in `antlerOf`). */
@@ -101,7 +101,14 @@ export function antlerState(spec: AntlerSpec, month: number, sex: ArkSex, id: st
 export type TrainSpec = {zMin: number; yBase: number; zBase: number};
 const TRAINS: Record<string, TrainSpec> = {
     "indian-peafowl": {zMin: -0.36, yBase: -0.06, zBase: -0.3},
-    "green-peafowl": {zMin: -0.36, yBase: -0.06, zBase: -0.3}
+    "green-peafowl": {zMin: -0.36, yBase: -0.06, zBase: -0.3},
+    // Lane STRUGGLE (coordinator 70, 2026-12-03): a cock's long tail folded off the hen at zMin (its near.glb: the
+    // tail's cross-section there, yBase), kept where her still reads right (common and silver pheasants: her tail about
+    // half his; red junglefowl: no sickle feathers). Not: Swinhoe's (the cock's white back and tail fold into a pale
+    // sheet), golden and Lady Amherst's (not yet seen on a still), the birds-of-paradise (their stills too far to read).
+    "common-pheasant": {zMin: -0.3, yBase: 0.159, zBase: -0.28},
+    "silver-pheasant": {zMin: -0.3, yBase: -0.061, zBase: -0.28},
+    "red-junglefowl": {zMin: -0.22, yBase: 0.042, zBase: -0.2}
 };
 
 export function trainOf(slug: string | null | undefined): TrainSpec | null {

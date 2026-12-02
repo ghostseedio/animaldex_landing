@@ -180,12 +180,13 @@ for (const pair of pairs) {
         const follow = own ? own : sexes ? (process.env.SEXES_FOLLOW === "male" ? "0000feed-0000-4000-8000-000000000000" : "0000feed-0000-4000-8000-000000000100") : courts ? "0000feed-0000-4000-8000-000000000000" : pair === "carrion" ? (/way|circling/.test(label) ? info.visits[0].id : undefined) : r ? (/met|strike|released/.test(label) ? undefined : "0000feed-0000-4000-8000-000000000100") : pair.startsWith("fox") && !label.includes("scavenger") ? "0000feed-0000-4000-8000-000000000000" : /water|resting|on its way|chase|waypoint|carrying|digging|covering/.test(label) ? (label.includes("scavenger") ? info.visits.find((v) => label.includes(v.id.slice(-2)))?.id : "0000feed-0000-4000-8000-000000000000") : undefined;
         // (The fox's pick-up, dig and cover from the side and close: nose to the ground, forepaws working.)
         const close = (pair.startsWith("fox") && /picking|digging|covering/.test(label)) || (Boolean(process.env.KILLS_CLOSE) && /meal/.test(label));
-        const polar = close ? 1.3 : undefined;
-        const note = await page.evaluate(async ([s, d, follow, label, close, polar]) => {
-            const text = await window.__kills.shot(s, d, follow, polar ?? undefined, close);
+        // (Sexes: square on to the followed one's flank, a little above it.)
+        const polar = close ? 1.3 : sexes ? 1.2 : undefined;
+        const note = await page.evaluate(async ([s, d, follow, label, close, polar, side]) => {
+            const text = await window.__kills.shot(s, d, follow, polar ?? undefined, close || side);
             document.getElementById("note").textContent = `${label}\n${text}`;
             return text;
-        }, [s, close ? DISTANCE[pair] : sexes ? Number(process.env.SEXES_DISTANCE ?? 4) : follow ? DISTANCE[pair] * 1.6 : DISTANCE[pair], follow, label, close, polar ?? null]);
+        }, [s, close ? DISTANCE[pair] : sexes ? Number(process.env.SEXES_DISTANCE ?? 4) : follow ? DISTANCE[pair] * 1.6 : DISTANCE[pair], follow, label, close, polar ?? null, sexes]);
         labels.push(`${String(i).padStart(2, "0")} ${label}: ${note.replace(/\n/g, " | ")}`);
         await page.screenshot({path: path.join(dir, `${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 85});
     }

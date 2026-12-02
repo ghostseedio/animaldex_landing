@@ -83,6 +83,18 @@ varying float vArkShellHere;
 #endif
 `;
 
+/**
+ * The antler cycle's fold (antler-cycle.ts foldAntler), on `arkAntlerCode`: the antlers' points (or a train's, w -1:
+ * the points behind zMin, folded off a hen) toward the skull, to nothing when shed or on a hind. Shared with the
+ * shadow pass (animal-material.ts animalDepthMaterial, lane STRUGGLE): a hind's shadow has no antlers either.
+ */
+export const ANTLER_FOLD = `
+    if (arkAntlerCode > 0.5 && (arkAntler.w < 0.0 ? position.z < arkAntler.y : position.y > arkAntler.x && position.z > arkAntler.y)) {
+        float arkAntlerK = arkAntlerCode > 14.5 ? 0.0 : 0.35 + 0.65 * (arkAntlerCode - 1.0) / 13.0;
+        transformed = vec3(position.x * arkAntlerK, arkAntler.x + (position.y - arkAntler.x) * arkAntlerK, arkAntler.z + (position.z - arkAntler.z) * arkAntlerK);
+    }
+`;
+
 /** In begin_vertex, before any motion: the rest pose's point, and the eyes' offsets in view space. */
 export const LOOK_VERTEX = `
 #ifdef ARK_LOOK
@@ -111,11 +123,7 @@ export const LOOK_VERTEX = `
     // 3.3 batch (C): the antler cycle (antler-cycle.ts foldAntler): its code rides above the young coat in arkCoat.y's
     // 32s (0 as drawn, 1-14 growing, 15 none); the antlers' points fold toward the skull, to nothing when shed.
     float arkAntlerCode = mod(floor(arkCoat.y / 32.0 + 0.00001), 16.0);
-    // (Lane BAKEOFF: w -1 is a peacock's train, the points behind zMin, folded off a hen: antler-cycle.ts trainOf.)
-    if (arkAntlerCode > 0.5 && (arkAntler.w < 0.0 ? position.z < arkAntler.y : position.y > arkAntler.x && position.z > arkAntler.y)) {
-        float arkAntlerK = arkAntlerCode > 14.5 ? 0.0 : 0.35 + 0.65 * (arkAntlerCode - 1.0) / 13.0;
-        transformed = vec3(position.x * arkAntlerK, arkAntler.x + (position.y - arkAntler.x) * arkAntlerK, arkAntler.z + (position.z - arkAntler.z) * arkAntlerK);
-    }
+${ANTLER_FOLD}
     // (Lane BAKEOFF: the same channel marks a female of a train-bearing kind (w -1) or of a kind with no antlers (w 0,
     // nothing to fold): her own map, sex-coat.ts. A deer's 15 (w 1) is shed antlers, not a sex.)
     vArkHen = arkAntler.w < 0.5 && arkAntlerCode > 14.5 ? 1.0 : 0.0;

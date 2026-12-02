@@ -83,3 +83,19 @@ test("STRUGGLE: among deer only Rangifer's females carry antlers; a hind of any 
     assert.equal(hindCutOf("reindeer"), null);
     assert.equal(hindCutOf("water-deer"), null);
 });
+
+test("STRUGGLE: mule deer hinds, the shadow's fold, and the cocks' long tails off the hens", async () => {
+    const {hindCutOf, trainOf, trainCode, ANTLER_NONE} = await import("@/ark-scene/antler-cycle");
+    const {ANTLER_FOLD, LOOK_VERTEX} = await import("@/ark-scene/animal-look-shader");
+    assert.ok(hindCutOf("mule-deer"));
+    // (The look pass and the shadow passes share one fold.)
+    assert.ok(LOOK_VERTEX.includes(ANTLER_FOLD.trim()));
+    const material = await import("fs").then((fs) => fs.readFileSync("src/ark-scene/animal-material.ts", "utf8"));
+    assert.equal(material.split("${ANTLER_FOLD}").length - 1, 2, "the depth and the planar shadow materials");
+    for (const slug of ["common-pheasant", "silver-pheasant", "red-junglefowl"]) {
+        assert.ok(trainOf(slug), slug);
+        assert.equal(trainCode(slug, "female"), ANTLER_NONE);
+        assert.equal(trainCode(slug, "male"), 0);
+    }
+    assert.equal(trainOf("swinhoes-pheasant"), null);
+});

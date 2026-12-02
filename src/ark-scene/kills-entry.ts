@@ -198,7 +198,7 @@ async function main() {
             const who = preyAct ? {x: Number(preyAct.x), z: Number(preyAct.z), y: Number(preyAct.base)} : followAct ? {x: Number(followAct.x), z: Number(followAct.z), y: Number(followAct.base)} : follow ? handle.locate(follow) : null;
             // (`side`: square on to the followed animal's flank, to read its head and legs.)
             const azimuth = side && followAct ? Number(followAct.yaw) - Math.PI / 2 : 0.7;
-            handle.setView(view(distance, polar ?? 1.12, azimuth, who ? {x: who.x, z: who.z} : centre, who ? Math.max(who.y - Math.max(ground, 0), 0) + 0.4 : 0.4));
+            handle.setView(view(distance, polar ?? 1.12, azimuth, who ? {x: who.x, z: who.z} : centre, who ? Math.max(who.y - Math.max(ground, 0), 0) + (sexes ? Math.min(0.4, distance * 0.12) : 0.4) : 0.4));
             await frames(3);
             const acts = debug
                 .entries()
