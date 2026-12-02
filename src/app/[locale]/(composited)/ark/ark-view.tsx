@@ -551,7 +551,14 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         }
         // Behind the poster (decision 246): the scene's code is fetched and run once the browser is idle after the first
         // paint, never in the page's first JavaScript.
-        const start = () => import("@/ark-scene/islands/archipelago")
+        // (WORLD-LAYOUT: the server's switch picks both islands, v3 or today's, before the scene's modules load: the town's
+        // layout is fixed as its module loads.)
+        const start = () => import("@/ark-scene/islands/wild-default")
+            .then(({arkChooseWorlds}) => {
+                const asked = snapshotRef.current ?? first;
+                if (arkTwoIslands(asked)) arkChooseWorlds(asked.world_layout, undefined, location.search);
+                return import("@/ark-scene/islands/archipelago");
+            })
             .then(async ({mountArchipelago}) => {
                 if (disposed) return;
                 stepLoad("code");
