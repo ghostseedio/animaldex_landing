@@ -35,6 +35,35 @@ export function antlerOf(slug: string | null | undefined): AntlerSpec | null {
     return (slug && SPECS[slug]) || null;
 }
 
+/**
+ * Lane STRUGGLE (coordinator 70, 2026-12-03): among deer only Rangifer's females grow antlers. The antlered kinds with no
+ * antler cycle of their own (no catalogue row for one, so no months) still draw a hind without them: the same fold as a
+ * shed antler takes them off her, her stag's as drawn. `cut` as `AntlerSpec.cut` (y, zMin, zBase; model units of its
+ * near.glb, the rig's rest space), measured where the antlers leave the skull (the forehead's top on the midline, a
+ * little over it), each checked on a still of a hind beside her stag. The fold is the look pass's: a shadow keeps the
+ * model's antlers. Models drawn with no antlers (fallow, hog, sika, the muntjacs, pudu, tufted deer; Bawean deer's are
+ * stubs: their stags are drawn as hinds) and kinds not yet checked (`ANTLERS_UNCUT`) are not here.
+ */
+const HINDS: Record<string, [number, number, number]> = {
+    "elk": [0.255, -0.05, 0.33],
+    "javan-rusa-deer": [0.35, -0.05, 0.376],
+    "marsh-deer": [0.35, -0.05, 0.33],
+    "pere-davids-deer": [0.34, -0.05, 0.31],
+    "white-tailed-deer": [0.33, -0.05, 0.32],
+    "roe-deer": [0.39, -0.05, 0.3],
+    "sambar-deer": [0.33, -0.05, 0.3],
+};
+
+/** Antlered kinds whose hinds still draw the stag's antlers, and why. */
+export const ANTLERS_UNCUT: Record<string, string> = {
+    "mule-deer": "its cut (about 0.32) not yet checked on a still: its harness place is behind a rock"
+};
+
+/** Where a hind's antlers start on a kind with no antler cycle (null: none, or its own cycle in `antlerOf`). */
+export function hindCutOf(slug: string | null | undefined): [number, number, number] | null {
+    return (slug && !SPECS[slug] && HINDS[slug]) || null;
+}
+
 export const ANTLER_NONE = 15;
 const VELVET_MOST = 14;
 
@@ -87,13 +116,15 @@ export function trainOf(slug: string | null | undefined): TrainSpec | null {
  */
 export function trainCode(slug: string | null | undefined, sex: ArkSex | null): number {
     if (sex !== "female") return 0;
-    return trainOf(slug) || (SEX_COATS.has(slug ?? "") && !antlerOf(slug)) ? ANTLER_NONE : 0;
+    return trainOf(slug) || hindCutOf(slug) || (SEX_COATS.has(slug ?? "") && !antlerOf(slug)) ? ANTLER_NONE : 0;
 }
 
 /** The look shader's `arkAntler` for a species: where its antlers start (y, zMin, zBase, 1), or its train (yBase, zMin, zBase, -1: the points behind); none: never above the model. */
 export function antlerUniform(slug: string | null | undefined): [number, number, number, number] {
     const spec = antlerOf(slug);
     if (spec) return [spec.cut[0], spec.cut[1], spec.cut[2], 1];
+    const hind = hindCutOf(slug);
+    if (hind) return [hind[0], hind[1], hind[2], 1];
     const train = trainOf(slug);
     return train ? [train.yBase, train.zMin, train.zBase, -1] : [1e4, 1e4, 0, 0];
 }

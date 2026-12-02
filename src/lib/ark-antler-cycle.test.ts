@@ -64,3 +64,22 @@ test("the code rides above the dust and the young coat, and the fold shrinks to 
     assert.match(LOOK_VERTEX, /arkCoat\.y \/ 32\.0/);
     assert.match(LOOK_ALBEDO, /mod\(arkYoungAll, 16\.0\)/);
 });
+
+test("STRUGGLE: among deer only Rangifer's females carry antlers; a hind of any other antlered kind is drawn without them", async () => {
+    const {antlerOf, antlerState, trainCode, antlerUniform, hindCutOf, ANTLER_NONE} = await import("@/ark-scene/antler-cycle");
+    for (const slug of ["red-deer", "eurasian-elk", "chital"]) {
+        const spec = antlerOf(slug)!;
+        for (let month = 1; month <= 12; month++) assert.equal(antlerState(spec, month, "female", "0000c0c0-0000-4000-8000-000000000009").code, ANTLER_NONE, `${slug} ${month}`);
+    }
+    // (Reindeer: the cows keep theirs.)
+    assert.equal(antlerState(antlerOf("reindeer")!, 1, "female", "0000c0c0-0000-4000-8000-000000000009").code, 0);
+    // The antlered kinds with no cycle of their own: a hind's taken off by the same fold, the stag's as drawn.
+    for (const slug of ["elk", "javan-rusa-deer", "marsh-deer", "pere-davids-deer", "white-tailed-deer", "roe-deer", "sambar-deer"]) {
+        assert.ok(hindCutOf(slug), slug);
+        assert.equal(trainCode(slug, "female"), ANTLER_NONE, slug);
+        assert.equal(trainCode(slug, "male"), 0, slug);
+        assert.equal(antlerUniform(slug)[3], 1, slug);
+    }
+    assert.equal(hindCutOf("reindeer"), null);
+    assert.equal(hindCutOf("water-deer"), null);
+});

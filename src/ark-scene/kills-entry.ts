@@ -79,7 +79,10 @@ const frames = (n: number) =>
 async function main() {
     const params = new URLSearchParams(location.search);
     const name = params.get("pair") ?? "lion";
-    const base = PAIRS[name];
+    // (Lane STRUGGLE, sexes: `<slug>-sexes`, a male and a female of the kind courting, for how each sex is drawn.)
+    // (`<slug>@<zone>-sexes`: in another zone, where the grassland's place is blocked for it.)
+    const [sexes, sexZone] = (/^(.+)-sexes$/.exec(name)?.[1] ?? "").split("@");
+    const base = sexes ? ({zone: sexZone || "grassland", hours: 9, date: Date.UTC(2026, 9, 1, 9) / 1000, mode: "court", accepted: true, predator: {slug: sexes, name: sexes, n: 1, activity: "any"}, prey: {slug: sexes, name: sexes, n: 1, activity: "any"}, others: []} as (typeof PAIRS)[string]) : PAIRS[name];
     // (PETS-RIG stage 11: `?pred=<slug>` puts another predator in the pair, a rigged snake on the python's rat.)
     const pred = params.get("pred");
     // (`?girth=`: the swallowed catch's girth over the snake's, for a close-up of the bulge itself: `l2-drivers.ts`.)
@@ -91,7 +94,7 @@ async function main() {
     const casts = [pair.predator, pair.prey, ...pair.others];
     const animals: Raw[] = [];
     casts.forEach((c, k) => {
-        for (let i = 0; i < c.n; i++) animals.push({...template, id: castId(k, i), species_profile_id: speciesId(pair.mode === "court" || pair.mode === "contest" ? 0 : k), name: c.name, scientific_name: c.name, model_slug: c.slug, zone: pair.zone, activity: c.activity ?? "diurnal", sociality: null, slot: pair.mode === "court" || pair.mode === "contest" ? 90 : 90 + k, slot_rank: pair.mode === "court" || pair.mode === "contest" ? k : i} as Raw);
+        for (let i = 0; i < c.n; i++) animals.push({...template, id: castId(k, i), species_profile_id: speciesId(pair.mode === "court" || pair.mode === "contest" ? 0 : k), name: c.name, scientific_name: c.name, model_slug: c.slug, zone: pair.zone, activity: c.activity ?? "diurnal", sociality: null, slot: pair.mode === "court" || pair.mode === "contest" ? 90 : 90 + k, slot_rank: pair.mode === "court" || pair.mode === "contest" ? k : i, ...(pair.mode === "court" ? {sex: k === 0 ? "m" : "f"} : pair.mode === "contest" ? {sex: "m"} : {})} as Raw);
     });
     const snapshot = decodeArkSnapshot({...fixture, animals});
     if (!snapshot) throw new Error("fixture did not decode");

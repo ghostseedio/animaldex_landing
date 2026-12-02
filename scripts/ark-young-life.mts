@@ -146,8 +146,10 @@ const ANTLERS: Antler[] = [
     {name: "Eurasian Elk", says: /grow antlers each summer, shed in early winter/, males: true, velvet: SUMMER, bare: [12, 1, 2, 3, 4, 5], say: "velvet", cut: [0.205, -0.05, 0.316], why: "bulls: summer growth, shed in early winter"},
     // "females usually keep theirs through winter after males have shed": both carry them; the males' are gone in winter.
     {name: "Reindeer", says: /females usually keep theirs through winter after males have shed/, males: false, bareMales: WINTER, say: "kept", cut: [0.22, -0.05, 0.308], why: "both sexes; males bare in winter"},
+    // (Only stags carry antlers: among deer only Rangifer's females grow them. Lane STRUGGLE 2026-12-03: was `males: false`,
+    // which drew hinds with antlers.)
     // "covered in velvet skin until they harden": hard by the rut (its stored mating months, when the stags clash), in velvet the three months before.
-    {name: "Red Deer", says: /covered in velvet skin until they harden/, males: false, velvet: [], say: "velvet", cut: [0.31, -0.05, 0.322], why: "velvet the three months before the stored rut"},
+    {name: "Red Deer", says: /covered in velvet skin until they harden/, males: true, velvet: [], say: "velvet", cut: [0.31, -0.05, 0.322], why: "velvet the three months before the stored rut"},
     // "Stags shed and regrow their antlers every year but not in step with one another": each stag on his own year.
     {name: "Chital", says: /not in step with one another, so some stags in hard antler can be seen in any month/, males: true, unsynced: {bare: 1, velvet: 3}, say: "hard", cut: [0.33, -0.05, 0.325], why: "stags, each on his own year"}
 ];

@@ -96,7 +96,8 @@ for (const pair of pairs) {
     }
     let [info] = await page.evaluate(() => window.__kills.info());
     // STRUGGLE: a carrion meal (a scavenger at a carcass) and a wounded strike have their own shots (`shotsOther`).
-    const courts = /-(court|rut|lek|contest)$/.test(pair);
+    const courts = /-(court|rut|lek|contest|sexes)$/.test(pair);
+    const sexes = /-sexes$/.test(pair);
     const other = pair === "carrion" || pair === "komodo" || pair === "viper" || pair === "carcasses" || courts;
     // (A carrion meal is held as a kill is (`ark-act-hold.ts`): run the world on to it; its times from the record's step.)
     for (let k = 0; other && k < 8 && !(info?.run || info?.visits?.length || info?.carcasses?.length || info?.seconds); k++) {
@@ -131,7 +132,8 @@ for (const pair of pairs) {
     const f = info.feedTo - m0;
     const v0 = info.visits?.[0];
     const r = info.run;
-    const shots = courts ? [0.02, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.97].map((k) => [Math.max(info.seconds * k, 0.3), `${info.kind} ${info.recipe ?? "plain"} ${Math.round(k * 100)}% of ${info.seconds.toFixed(1)} s`]) : pair === "carcasses" ? info.carcasses.map((c, i) => [5 + i * 0.5, `carcass ${["fresh", "bloated", "flattened", "bones"][Number(c.id.slice(-1))] ?? c.id.slice(-2)}${c.hidden ? " (its body gone: the bones)" : ""}`, c.id]) : pair === "carrion" ? [
+    // (Sexes: the two standing near each other once she has come to him, close up.)
+    const shots = sexes ? [0.3, 0.62, 0.72, 0.85].map((k) => [info.seconds * k, `${pair} ${Math.round(k * 100)}%`]) : courts ? [0.02, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.97].map((k) => [Math.max(info.seconds * k, 0.3), `${info.kind} ${info.recipe ?? "plain"} ${Math.round(k * 100)}% of ${info.seconds.toFixed(1)} s`]) : pair === "carcasses" ? info.carcasses.map((c, i) => [5 + i * 0.5, `carcass ${["fresh", "bloated", "flattened", "bones"][Number(c.id.slice(-1))] ?? c.id.slice(-2)}${c.hidden ? " (its body gone: the bones)" : ""}`, c.id]) : pair === "carrion" ? [
         [v0.arrive * 0.3, "the scavenger on its way, high"],
         ...[0.1, 0.4, 0.7, 0.92, 1].map((k) => [v0.arrive - (v0.arrive - (v0.arrive - 9)) * (1 - k), `circling down ${Math.round(k * 100)}%`]),
         [v0.arrive + 3, `feeding (stage ${info.stage?.stage ?? "-"})`],
@@ -175,7 +177,7 @@ for (const pair of pairs) {
     for (let i = 0; i < shots.length; i++) {
         const [s, label, own] = shots[i];
         // (The fox pairs keep the fox in frame in every shot: the cache is dug metres from the kill.)
-        const follow = own ? own : courts ? "0000feed-0000-4000-8000-000000000000" : pair === "carrion" ? (/way|circling/.test(label) ? info.visits[0].id : undefined) : r ? (/met|strike|released/.test(label) ? undefined : "0000feed-0000-4000-8000-000000000100") : pair.startsWith("fox") && !label.includes("scavenger") ? "0000feed-0000-4000-8000-000000000000" : /water|resting|on its way|chase|waypoint|carrying|digging|covering/.test(label) ? (label.includes("scavenger") ? info.visits.find((v) => label.includes(v.id.slice(-2)))?.id : "0000feed-0000-4000-8000-000000000000") : undefined;
+        const follow = own ? own : sexes ? (process.env.SEXES_FOLLOW === "male" ? "0000feed-0000-4000-8000-000000000000" : "0000feed-0000-4000-8000-000000000100") : courts ? "0000feed-0000-4000-8000-000000000000" : pair === "carrion" ? (/way|circling/.test(label) ? info.visits[0].id : undefined) : r ? (/met|strike|released/.test(label) ? undefined : "0000feed-0000-4000-8000-000000000100") : pair.startsWith("fox") && !label.includes("scavenger") ? "0000feed-0000-4000-8000-000000000000" : /water|resting|on its way|chase|waypoint|carrying|digging|covering/.test(label) ? (label.includes("scavenger") ? info.visits.find((v) => label.includes(v.id.slice(-2)))?.id : "0000feed-0000-4000-8000-000000000000") : undefined;
         // (The fox's pick-up, dig and cover from the side and close: nose to the ground, forepaws working.)
         const close = (pair.startsWith("fox") && /picking|digging|covering/.test(label)) || (Boolean(process.env.KILLS_CLOSE) && /meal/.test(label));
         const polar = close ? 1.3 : undefined;
@@ -183,7 +185,7 @@ for (const pair of pairs) {
             const text = await window.__kills.shot(s, d, follow, polar ?? undefined, close);
             document.getElementById("note").textContent = `${label}\n${text}`;
             return text;
-        }, [s, close ? DISTANCE[pair] : follow ? DISTANCE[pair] * 1.6 : DISTANCE[pair], follow, label, close, polar ?? null]);
+        }, [s, close ? DISTANCE[pair] : sexes ? Number(process.env.SEXES_DISTANCE ?? 4) : follow ? DISTANCE[pair] * 1.6 : DISTANCE[pair], follow, label, close, polar ?? null]);
         labels.push(`${String(i).padStart(2, "0")} ${label}: ${note.replace(/\n/g, " | ")}`);
         await page.screenshot({path: path.join(dir, `${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 85});
     }

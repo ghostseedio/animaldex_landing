@@ -717,7 +717,7 @@
    "id": "9e4c04ec-46ac-4019-b396-7b9e5afb2028",
    "quote": "Growing antlers are among the fastest-growing tissues of any mammal, covered in velvet skin until they harden.",
    "line": "{aAnimal} is growing new antlers covered in velvet skin",
-   "males": false,
+   "males": true,
    "velvet": [
     6,
     7,
@@ -725,9 +725,9 @@
    ],
    "say": "velvet",
    "cut": [
-    0.31,
+    0.27,
     -0.05,
-    0.322
+    0.3
    ],
    "why": "velvet the three months before the stored rut"
   },
