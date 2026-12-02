@@ -17,6 +17,7 @@
  * No DOM and no three.js: the scene asks it for poses (`puppetOf`).
  */
 
+import {hurdleAhead} from "@/ark-control/hurdle";
 import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
 import type {ColliderSet} from "@/ark-scene/collide/colliders";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
@@ -212,6 +213,11 @@ export type ControlMoverOptions = {
      * check (`movement.ts` MoveContext.bodies), never the server's.
      */
     bodies?: ((x: number, z: number, reach: number) => Solid[]) | null;
+    /**
+     * PC-FEEL item 6: steered into a log, a low rock or a fence it can clear, it jumps it without Space (`hurdle.ts`: its
+     * kind's own jump, tried ahead through the core; the server checks the arc as ever). Off: Space only.
+     */
+    autoJump?: boolean;
 };
 
 export class ControlMover {
@@ -236,6 +242,8 @@ export class ControlMover {
     /** Whether it flies there (a bird) or crawls over (a climber off the trunk). */
     private perchFlying = false;
     corrections = 0;
+    /** PC-FEEL item 6: the HUD's word on the hurdle ahead ("Over the log", "Too high to jump: going round the log"), or null. */
+    hurdleWord: string | null = null;
 
     /**
      * From where the scene draws it (the world frame). Throws where its kind can't be (a fish out of the water) or
@@ -312,8 +320,14 @@ export class ControlMover {
             if (this.blend.left <= 0) this.blend = null;
         }
         if (this.held) return this.pose();
-        const given = input ?? NO_INPUT;
+        let given = input ?? NO_INPUT;
         if (this.perchTo && this.perchFlying && (given.takeoff || given.vertical > 0.3)) this.perchTo = null;
+        // (PC-FEEL item 6: on its feet on the ground, a log it can clear it jumps without Space.)
+        if (this.options.autoJump && !this.perchTo && !this.canopy) {
+            const call = hurdleAhead(this.s, given, this.ctx());
+            given = call.input;
+            this.hurdleWord = call.say;
+        } else this.hurdleWord = null;
         let next = (this.perchTo ? this.perchStep(step) : null) ?? (this.canopy ? this.canopyStep(given, step) : null) ?? stepMover(this.s, given, step, this.ctx());
         // (Lane SURFACES: a flyer coming down onto a drawn branch perches; a climber up a trunk takes a branch in reach.)
         if (!this.canopy && !this.perchTo && this.terrain.trees) {

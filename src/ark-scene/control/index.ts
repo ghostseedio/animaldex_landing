@@ -56,6 +56,8 @@ export interface ControlDriver {
     actions(): ActionState[];
     /** Its kind's abilities, once the body is there (the camera's size, the HUD's buttons). */
     abilities(): Abilities | null;
+    /** PC-FEEL item 6: the HUD's word on the hurdle ahead (an auto-jump, or why not), or null. */
+    hurdleWord?(): string | null;
     /** An engine act has the body (live; practice never has one). */
     hold(on: boolean): void;
     reseed(at: {x: number; z: number; yaw: number}): void;
@@ -115,7 +117,7 @@ export class PracticeDriver implements ControlDriver {
 
     constructor(world: ControlWorld, animal: ControlAnimal, start: {x: number; z: number; yaw: number}, options: {now: () => number; log?: (line: string) => void} & DriverOptions) {
         this.animalId = animal.id;
-        this.mover = new ControlMover(world, animal, start, {selfCheck: true, localMeters: true, now: options.now, bodies: options.bodies});
+        this.mover = new ControlMover(world, animal, start, {selfCheck: true, localMeters: true, now: options.now, bodies: options.bodies, autoJump: true});
         this.log = options.log ?? (() => undefined);
         this.buttons = kindButtons(animal.slug, options.hasClip);
     }
@@ -147,6 +149,10 @@ export class PracticeDriver implements ControlDriver {
 
     abilities(): Abilities {
         return this.mover.a;
+    }
+
+    hurdleWord(): string | null {
+        return this.mover.hurdleWord;
     }
 
     hold(): void {
@@ -247,7 +253,7 @@ export class LiveDriver implements ControlDriver {
         if (session.animalId !== this.animal.id) return;
         const at = this.world.toWorld(this.island, session.start.x, session.start.z);
         // (A resume keeps the mover it had: the server's next correction puts it right.)
-        this.mover ??= new ControlMover(this.world, this.animal, {x: at.x, z: at.z, yaw: session.start.yaw, y: session.start.y, mode: session.start.mode}, {bodies: this.bodies});
+        this.mover ??= new ControlMover(this.world, this.animal, {x: at.x, z: at.z, yaw: session.start.yaw, y: session.start.y, mode: session.start.mode}, {bodies: this.bodies, autoJump: true});
         this.emit({kind: "started", session});
     }
 
@@ -329,6 +335,10 @@ export class LiveDriver implements ControlDriver {
 
     abilities(): Abilities | null {
         return this.mover?.a ?? null;
+    }
+
+    hurdleWord(): string | null {
+        return this.mover?.hurdleWord ?? null;
     }
 
     step(input: ControlInput, dt: number, nowMs: number = this.now()): DriverFrame | null {
@@ -461,7 +471,7 @@ export class PlayerControl {
         if (this.hudView && now - this.hudAt > 250) {
             this.hudAt = now;
             const line = this.line && this.line.until > now ? this.line.text : null;
-            const blocked = frame?.pose.blocked ? HUD_WORDS.blocked[frame.pose.blocked] : null;
+            const blocked = frame?.pose.blocked ? HUD_WORDS.blocked[frame.pose.blocked] : (this.driver.hurdleWord?.() ?? null);
             this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode) : [], actions: this.driver.actions()});
         }
         return {frame, camera: this.cameraPose};
