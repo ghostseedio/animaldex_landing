@@ -131,3 +131,25 @@ test("caps: the meters cut the run and hold the animal still", () => {
     assert.equal(capFor(fox, "ground", "walk", {walkFactor: 1, noRun: false, held: true}), 0);
     assert.equal(capFor(fox, "air", "flap", null), 0, "a fox never flies");
 });
+
+test("lane SURFACES trunks: a climber holds a drawn trunk at its bark and climbs to its top; under a branch with nothing to hold, no climb", async () => {
+    const {SolidIndex} = await import("@/ark-control/solids");
+    const {cellAtPoint} = await import("@/ark-control/terrain");
+    const {NO_INPUT, startMover, stepMover} = await import("@/ark-control/movement");
+    // (A 9 m trunk, r 0.3, at the origin; every cell climbable to 2 m, as a cell's middle might have it: the branches overhead.)
+    const solids = new SolidIndex([{kind: "trunk", id: "trunk:t", y0: -0.2, y1: 9, gap: 0, shape: "circle", x: 0, z: 0, r: 0.3}]);
+    const base: TerrainCell = {height: 0, slope: 0, depth: 0, water: WATER_KIND.NONE, flags: CELL.WALK | CELL.CLIMB, climbTop: 2, zone: "woodland", area: null, pen: null, surface: 0, floor: 0, canopy: 0} as unknown as TerrainCell;
+    const terrain = {half: 50, solids, height: () => 0, cell: (x: number, z: number) => cellAtPoint(solids, base, x, z)} as never;
+    const a = abilitiesOf("pine-marten");
+    const ctx = {a, facts: {id: "00000000-0000-4000-8000-00000000e001", slug: "pine-marten", zone: "woodland" as const, area: null, enclosure: null}, terrain, sig: null};
+    const climb = (x: number) => {
+        let s = startMover({x, y: 0, z: 0, yaw: 0, mode: "ground"} as never, ctx);
+        s = stepMover(s, {...NO_INPUT, climb: true}, 1 / 60, ctx);
+        for (let i = 0; i < 60 * 120 && s.mode === "climb"; i++) s = stepMover(s, {...NO_INPUT, vertical: 1}, 1 / 60, ctx);
+        return s;
+    };
+    const at = climb(0.3 + a.radius + 0.02);
+    assert.equal(at.mode, "climb");
+    assert.ok(Math.abs(at.y - 9) < 0.01, `up to the drawn top (${at.y.toFixed(2)} m)`);
+    assert.equal(climb(3).mode, "ground", "nothing to hold 3 m out");
+});

@@ -336,12 +336,34 @@ export function cellAtPoint(solids: SolidIndex | null | undefined, cell: Terrain
         const roof = roofs.top(x, z);
         if (roof !== null) cell = {...cell, roof, floor: Math.max(cell.height, roof + PART_CLEAR)};
     }
+    // (By a drawn trunk: climbable up to its top, at the point, not as the cell's middle has it: `trunkClimbTop`.)
+    if (solids && cell.depth <= 0) {
+        const top = trunkClimbTop(solids, x, z, cell.height);
+        if (top > 0.2 && (top > cell.climbTop || !(cell.flags & CELL.CLIMB))) cell = {...cell, climbTop: Math.max(top, cell.climbTop), flags: cell.flags | CELL.CLIMB};
+    }
     if (!solids || !(cell.flags & CELL.BLOCKED) || cell.depth > 0) return cell;
     for (const solid of solids.near(x, z, 0.01, pointScratch)) {
         if (solidDistance(solid, x, z) < 0) return cell;
     }
     return {...cell, flags: (cell.flags & ~CELL.BLOCKED) | CELL.WALK};
 }
+
+/**
+ * Lane SURFACES (the owner, 2026-12-02: "tree trunk ... detection and accuracy"): the top of the drawn trunk a climber at a
+ * point holds on to, over the ground there (m; 0: none within `TRUNK_CLIMB_REACH` of its bark). The cells' climb ceiling
+ * is measured at each 1 m cell's middle from the trees' attach points, so beside a trunk a climber was refused in 1 to 3
+ * of 25 trunks, and a red squirrel stopped 1.2 m under the drawn top (median; 7.4 m at p95).
+ */
+export function trunkClimbTop(solids: SolidIndex, x: number, z: number, ground: number): number {
+    let top = 0;
+    for (const s of solids.near(x, z, TRUNK_CLIMB_REACH, trunkScratch)) {
+        if (s.kind === "trunk" && solidDistance(s, x, z) <= TRUNK_CLIMB_REACH) top = Math.max(top, Math.min(s.y1 - ground, CLIMB_MAX));
+    }
+    return top;
+}
+/** How far from a trunk's bark a climber's middle may be and still hold on (m): a black bear's half width and more. */
+export const TRUNK_CLIMB_REACH = 0.6;
+const trunkScratch: Solid[] = [];
 
 /**
  * A town building's top at a point as the body check reads it (`SolidIndex.topAt`): its drawn roof over the nearest point

@@ -359,7 +359,7 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
             next.y = groundHere;
             return next;
         }
-        if (input.climb && a.canClimb && s.mode === "ground" && cellHere.flags & CELL.CLIMB) {
+        if (input.climb && a.canClimb && s.mode === "ground" && cellHere.flags & CELL.CLIMB && holdAt(ctx, s.x, s.z)) {
             next.mode = "climb";
             next.clip = "climb";
             next.switchUntil = t + (SWITCH_SECONDS.climb ?? 0.25);
@@ -934,6 +934,25 @@ function finishClimb(next: MoverState, s: MoverState, input: ControlInput, dt: n
     }
     return next;
 }
+
+/**
+ * Lane SURFACES: a climb from the ground starts at something drawn to hold on to, at its body (a trunk, a rock's or a
+ * cliff's face, a post, a log, a shrub), not under a branch with nothing there: 1,317 of 3,000 climbable cells on the
+ * wild island have nothing solid within 1 m (the cells take the branches and hanging places overhead). No solids known
+ * (a fixture's grid): the cell alone.
+ */
+function holdAt(ctx: MoveContext, x: number, z: number): boolean {
+    const solids = ctx.terrain.solids;
+    if (!solids) return true;
+    const reach = ctx.a.radius + CLIMB_HOLD_SLACK;
+    for (const s of solids.near(x, z, reach)) {
+        if (CLIMB_HOLDS.has(s.kind) && solidDistance(s, x, z) <= reach) return true;
+    }
+    return false;
+}
+const CLIMB_HOLDS: ReadonlySet<string> = new Set(["trunk", "rock", "cliff", "post", "log", "shrub"]);
+/** A climber's middle within this much more than its half width of what it holds (m): the pad and a little more. */
+const CLIMB_HOLD_SLACK = 0.15;
 
 /**
  * Whether a body moving from its pose to (x, y, z) goes deeper into another animal's body than it was (`MoveContext.bodies`):
