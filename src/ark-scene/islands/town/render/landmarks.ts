@@ -26,6 +26,7 @@ export function townLandmarks(plan: TownPlan): TownAssetPlacement[] {
         out.push({asset: "town-lighthouse", x: f.x, y: f.y - LIGHTHOUSE_SINK, z: f.z, rotation: lighthouse.at.rot, scale: 1, shade: 1});
     }
     const s = plan.square;
-    out.push({asset: "town-fountain", x: s.x, y: townHeight(s.x, s.z) + 0.12, z: s.z, rotation: s.rot, scale: FOUNTAIN_SCALE, shade: 1});
+    // (The Tripo limestone's colours are dark in the scene's light, as the rocks' are: lifted to the setts' pale stone.)
+    out.push({asset: "town-fountain", x: s.x, y: townHeight(s.x, s.z) + 0.12, z: s.z, rotation: s.rot, scale: FOUNTAIN_SCALE, shade: 1, tint: [2.3, 2.2, 2.05]});
     return out;
 }
