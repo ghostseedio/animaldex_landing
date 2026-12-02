@@ -13,6 +13,7 @@ import {CANOPY_RANGE_VERSION, canopyRange, canopyRangeAt, hopsEnd, rangeSeed, ty
 import {atHold, canopyKindOf, canopyPoseAt, FROM_HOLD, leadOf, type Anchor, type CanopyKind, type CanopyRoute, type Hop} from "@/ark-scene/canopy-travel";
 import {allAttachPoints, type AttachPoint} from "@/ark-scene/sampler";
 import {jungleHolds, jungleTrees} from "@/ark-scene/islands/wild/jungle";
+import {arkWorld} from "@/ark-scene/world";
 import type {SurfaceFrame} from "@/ark-scene/grounding/stand";
 import type {LocoCanopy} from "@/ark-scene/locomotion/brachiate";
 
@@ -20,21 +21,33 @@ type Vec = {x: number; y: number; z: number};
 type Ways = {modes: Record<string, CanopyMode & {radius: number}>; species: Record<string, [string, number, number]>};
 type Graph = {worlds: Record<string, CanopyWorld & {ids: string[]}>};
 
-let data: {world: CanopyWorld & {ids: string[]}; ways: Ways} | null = null;
+let data: {world: CanopyWorld & {ids: string[]}; ways: Ways; key: string} | null = null;
 let loading: Promise<void> | null = null;
 
-/** The graph and the ways, loaded once the switch is first seen on (341 kB: never in the page while it is off). */
+/** The canopy graph's world for the world in use: v3 (the grown wild island, its jungle and lianas), else v2. */
+function graphKey(): "v2" | "v3" {
+    return arkWorld() === "v3" ? "v3" : "v2";
+}
+
+/**
+ * The graph (the world's: v2 341 kB, v3 2.7 MB) and the ways, loaded once the switch is first seen on (never in the page
+ * while it is off); again, and every range rebuilt, when the world changes (the v3 switch's moment).
+ */
 export function canopyRangeLoad(): void {
-    if (data || loading) return;
-    loading = Promise.all([import("@/ark-scene/positions/canopy-graph.json"), import("@/ark-scene/positions/canopy-ways.json")]).then(([graph, ways]) => {
+    const key = graphKey();
+    if ((data && data.key === key) || loading) return;
+    const graph = key === "v3" ? import("@/ark-scene/positions/canopy-graph-v3.json") : import("@/ark-scene/positions/canopy-graph.json");
+    loading = Promise.all([graph, import("@/ark-scene/positions/canopy-ways.json")]).then(([graph, ways]) => {
         const g = ((graph as {default?: unknown}).default ?? graph) as Graph;
-        data = {world: g.worlds.v2, ways: ((ways as {default?: unknown}).default ?? ways) as Ways};
+        data = {world: g.worlds[key], ways: ((ways as {default?: unknown}).default ?? ways) as Ways, key};
+        owners.clear();
+        loading = null;
     });
 }
 
 /** For the tests and the probe: the data given directly (node has no dynamic JSON import of the bundle's kind). */
-export function canopyRangeData(graph: unknown, ways: unknown): void {
-    data = {world: (graph as Graph).worlds.v2, ways: ways as Ways};
+export function canopyRangeData(graph: unknown, ways: unknown, key: "v2" | "v3" = "v2"): void {
+    data = {world: (graph as Graph).worlds[key], ways: ways as Ways, key};
     owners.clear();
 }
 
@@ -51,8 +64,8 @@ export function canopyRangeOn(snapshot: {canopy_range?: number | boolean | null}
     // (On only for this rule: `true`, or the version this client runs; another version is a rule it does not have.)
     const sent = snapshot?.canopy_range;
     if (!asked && !(sent === true || sent === CANOPY_RANGE_VERSION)) return false;
-    if (!data) canopyRangeLoad();
-    return data !== null;
+    if (!data || data.key !== graphKey()) canopyRangeLoad();
+    return data !== null && data.key === graphKey();
 }
 
 /** A kind's way through its range (canopy-ways.json; else its genus's, canopy-travel.ts), or null (not a tree-dweller). */

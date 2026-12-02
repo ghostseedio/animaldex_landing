@@ -58,6 +58,8 @@ export interface CanopyWorld {
   ground: number[][][];
   /** Each walk's turns [x, z, x, z, ...], from the lower-numbered tree's foot to the other's. */
   walks: number[][];
+  /** v3: the lianas slung crown to crown, [hold, hold, sag (m)]: swung along (a swinger) or crossed as a bridge. */
+  lianas?: number[][];
 }
 
 /** A way of travelling the crowns (canopy-ways.json `modes.<mode>`). */
@@ -299,6 +301,10 @@ export function groundLegs(range: CanopyRange, a: number, b: number, w: number, 
   return [down, walk / 2, forage, walk / 2, up];
 }
 
+/** A range's most trees (the nearest), and most crown holds a tree (besides a liana's ends): a dense jungle stays quick. */
+export const RANGE_TREES_MAX = 24;
+export const RANGE_TREE_HOLDS_MAX = 8;
+
 /**
  * Its range round its home: the trees within `radius` of its home tree (the tree nearest `home` with a hold it uses),
  * their holds its kind uses, and the links its kind crosses: within one tree always (a climb along the wood); between
@@ -313,7 +319,11 @@ export function canopyRange(world: CanopyWorld, mode: CanopyMode, modeName: stri
   // Its home tree: the nearest with a hold it uses.
   const usable: boolean[] = [];
   for (let i = 0; i < world.trees.length; i++) usable.push(false);
-  for (let h = 0; h < world.holds.length; h++) if (suits(mode, world.holds[h][4])) usable[world.holds[h][0]] = true;
+  // (A liana's ends: any kind that goes by the vine takes hold there, whatever the hold.)
+  const vineEnd: boolean[] = [];
+  for (let h = 0; h < world.holds.length; h++) vineEnd.push(false);
+  if (mode.style !== "glide" && world.lianas) for (let v = 0; v < world.lianas.length; v++) vineEnd[world.lianas[v][0]] = vineEnd[world.lianas[v][1]] = true;
+  for (let h = 0; h < world.holds.length; h++) if (vineEnd[h] || suits(mode, world.holds[h][4])) usable[world.holds[h][0]] = true;
   let homeTree = -1;
   let best = 1e9;
   for (let i = 0; i < world.trees.length; i++) {
@@ -332,12 +342,19 @@ export function canopyRange(world: CanopyWorld, mode: CanopyMode, modeName: stri
   const local: number[] = [];
   for (let i = 0; i < world.trees.length; i++) local.push(-1);
   local[homeTree] = 0;
+  // (The nearest `RANGE_TREES_MAX` of them: a dense jungle's range stays as quick to build and travel as a wood's.)
+  const near: number[][] = [];
   for (let i = 0; i < world.trees.length; i++) {
     if (i === homeTree || !usable[i]) continue;
-    if (dist2(world.trees[i][0], world.trees[i][1], hx, hz) <= R) {
-      local[i] = trees.length;
-      trees.push(i);
-    }
+    const d = dist2(world.trees[i][0], world.trees[i][1], hx, hz);
+    if (d <= R) near.push([d, i]);
+  }
+  near.sort(function (a, b) {
+    return a[0] - b[0] || a[1] - b[1];
+  });
+  for (let k = 0; k < near.length && trees.length < RANGE_TREES_MAX; k++) {
+    local[near[k][1]] = trees.length;
+    trees.push(near[k][1]);
   }
   const trunks: number[] = [];
   for (let i = 0; i < world.trees.length; i++) if (dist2(world.trees[i][0], world.trees[i][1], hx, hz) <= R + mode.glideMax + 10) trunks.push(i);
@@ -348,9 +365,15 @@ export function canopyRange(world: CanopyWorld, mode: CanopyMode, modeName: stri
   const y: number[] = [];
   const z: number[] = [];
   const flags: number[] = [];
+  const kept: number[] = [];
+  for (let k = 0; k < trees.length; k++) kept.push(0);
   for (let h = 0; h < world.holds.length; h++) {
     const row = world.holds[h];
-    if (local[row[0]] < 0 || !suits(mode, row[4])) continue;
+    if (local[row[0]] < 0) continue;
+    // (At most `RANGE_TREE_HOLDS_MAX` in a tree's crown, besides a liana's ends; its trunk faces, a few, all.)
+    const face = (row[4] & 4) !== 0;
+    if (!vineEnd[h] && (!suits(mode, row[4]) || (!face && kept[local[row[0]]] >= RANGE_TREE_HOLDS_MAX))) continue;
+    if (!vineEnd[h] && !face) kept[local[row[0]]]++;
     const onWood = mode.style === "swing" && row.length >= 8;
     hold.push(h);
     tree.push(row[0]);
@@ -383,6 +406,24 @@ export function canopyRange(world: CanopyWorld, mode: CanopyMode, modeName: stri
       }
       const t = hopTime(style, mode, length, x[i], y[i], z[i], x[j], y[j], z[j]);
       links[i].push([j, t.seconds, styleCode(style), -1, 0]);
+    }
+  }
+  // Along a liana between two of its trees (v3): a swinger swings along it, a slow climber climbs it, the rest cross it as
+  // a bridge; whatever the gap, following the vine's sag (the link's sixth number), never through a trunk (the vine keeps
+  // clear: WORLD-ART's rule).
+  const lianas = world.lianas || [];
+  if (lianas.length && mode.style !== "glide") {
+    const node: number[] = [];
+    for (let h = 0; h < world.holds.length; h++) node.push(-1);
+    for (let i = 0; i < n; i++) node[hold[i]] = i;
+    const vine = mode.style === "swing" || mode.style === "slow" ? mode.style : "run";
+    for (let v = 0; v < lianas.length; v++) {
+      const a = node[lianas[v][0]];
+      const b = node[lianas[v][1]];
+      if (a < 0 || b < 0) continue;
+      const t = hopTime(vine, mode, length, x[a], y[a], z[a], x[b], y[b], z[b]);
+      setLink(links, a, [b, t.seconds, styleCode(vine), -1, 0, lianas[v][2]]);
+      setLink(links, b, [a, t.seconds, styleCode(vine), -1, 0, lianas[v][2]]);
     }
   }
   // On the ground between trees (a kind that goes there): from each tree's lowest hold, down, along the walk, up.
@@ -569,7 +610,11 @@ function compact(keep: number[], hold: number[], tree: number[], x: number[], y:
     out.z.push(z[i]);
     out.flags.push(flags[i]);
     const l: number[][] = [];
-    for (let m = 0; m < links[i].length; m++) if (index[links[i][m][0]] >= 0) l.push([index[links[i][m][0]], links[i][m][1], links[i][m][2], links[i][m][3], links[i][m][4]]);
+    for (let m = 0; m < links[i].length; m++) if (index[links[i][m][0]] >= 0) {
+      const re = [index[links[i][m][0]], links[i][m][1], links[i][m][2], links[i][m][3], links[i][m][4]];
+      if (links[i][m].length > 5) re.push(links[i][m][5]);
+      l.push(re);
+    }
     out.links.push(l);
   }
   return out;
@@ -654,6 +699,22 @@ function linkOf(range: CanopyRange, a: number, b: number): number[] | null {
   return null;
 }
 
+/** A link from `a`, in place of one it had to the same hold. */
+function setLink(links: number[][][], a: number, link: number[]): void {
+  for (let k = 0; k < links[a].length; k++) {
+    if (links[a][k][0] === link[0]) {
+      links[a][k] = link;
+      return;
+    }
+  }
+  links[a].push(link);
+}
+
+/** A link's arc: along a liana, its sag (down); else its style's. */
+function linkRise(range: CanopyRange, a: number, b: number, link: number[], style: string, flat: number): number {
+  return link.length > 5 ? -link[5] : hopRise(range, a, b, style, flat);
+}
+
 /** A crossing's arc over the straight line (m): a leap's and a cling-leap's by its length, a swing's dip, a bound's. */
 function hopRise(range: CanopyRange, a: number, b: number, style: string, flat: number): number {
   return style === "leap" ? 0.25 + 0.18 * flat : style === "cling" ? 0.2 + 0.15 * flat : style === "swing" ? 0.15 + 0.05 * dist3(range.x[a], range.y[a], range.z[a], range.x[b], range.y[b], range.z[b]) : style === "run" ? (flat > 1.2 ? 0.05 + 0.08 * flat : 0) : 0;
@@ -670,7 +731,7 @@ function timedHops(range: CanopyRange, path: number[], seed: number): RangeHop[]
     if (!link) break;
     const style = STYLES[link[2]];
     const flat = dist2(range.x[a], range.z[a], range.x[b], range.z[b]);
-    hops.push({a, b, style, start: t, seconds: link[1], rise: hopRise(range, a, b, style, flat), walk: link[3], back: link[4] === 1});
+    hops.push({a, b, style, start: t, seconds: link[1], rise: linkRise(range, a, b, link, style, flat), walk: link[3], back: link[4] === 1});
     t += link[1];
     // (A swinger keeps its momentum from hold to hold; the rest pause a moment at each.)
     if (i + 1 < path.length && style !== "swing") t += 0.6 + 1.2 * unit(seed, 300 + i);
@@ -877,7 +938,7 @@ export function rangeCrossesFrom(range: CanopyRange, a: number): RangeHop[] {
     const b = links[k][0];
     const style = STYLES[links[k][2]];
     if (style === "ground" || style === "climb" || range.tree[b] === range.tree[a]) continue;
-    out.push({a: a, b: b, style: style, start: 0, seconds: links[k][1], rise: hopRise(range, a, b, style, dist2(range.x[a], range.z[a], range.x[b], range.z[b])), walk: -1, back: false});
+    out.push({a: a, b: b, style: style, start: 0, seconds: links[k][1], rise: linkRise(range, a, b, links[k], style, dist2(range.x[a], range.z[a], range.x[b], range.z[b])), walk: -1, back: false});
   }
   return out;
 }

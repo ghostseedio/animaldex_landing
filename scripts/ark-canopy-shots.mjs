@@ -81,7 +81,7 @@ if (localSet) {
 }
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.stack ?? e.message).slice(0, 600)));
-await page.goto(`${base}?world=v2&island=${arg("island", "wild")}&quality=${arg("quality", "high")}&epoch=${plan[0]?.epoch ?? ""}${process.argv.includes("--range") ? "&canopyRange=1" : ""}${process.argv.includes("--perf") ? "&perf=1" : ""}`, {waitUntil: "domcontentloaded", timeout: 120000});
+await page.goto(`${base}?world=${arg("world", "v2")}&island=${arg("island", "wild")}&quality=${arg("quality", "high")}&epoch=${plan[0]?.epoch ?? ""}${process.argv.includes("--range") ? "&canopyRange=1" : ""}${process.argv.includes("--perf") ? "&perf=1" : ""}`, {waitUntil: "domcontentloaded", timeout: 120000});
 const started = Date.now();
 while (Date.now() - started < 240000) {
     const state = await page.evaluate(() => ({ok: Boolean(window.__canopy?.ready?.()), error: window.__canopyError ?? null}));

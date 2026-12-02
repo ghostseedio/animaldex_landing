@@ -44,7 +44,7 @@ function build(slug: string, x: number, z: number, length: number, w: CanopyWorl
 
 test("ARBOREAL: canopy-range.ts and its data are the engine's copies, byte for byte (PIN.json canopyRange)", () => {
     const pin = JSON.parse(readFileSync(`${DIR}/PIN.json`, "utf8")) as {canopyRange: {sha256: Record<string, string>}};
-    for (const file of ["canopy-range.ts", "canopy-graph.json", "canopy-ways.json"]) {
+    for (const file of ["canopy-range.ts", "canopy-graph.json", "canopy-graph-v3.json", "canopy-ways.json"]) {
         const sha = createHash("sha256").update(readFileSync(`${DIR}/${file}`)).digest("hex");
         assert.equal(sha, pin.canopyRange.sha256[file], file);
     }

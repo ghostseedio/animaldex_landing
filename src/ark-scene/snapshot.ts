@@ -189,7 +189,6 @@ function playerRest(raw: unknown): ArkPlayerRest | null {
     return {animal_id: id, island: row.island, x, z, yaw, mode: text(row.mode), released_at: at};
 }
 
-/** The canopy range switch as sent: true, or a positive whole version; else null (off). */
 /**
  * WORLD-LAYOUT: `voyage_config.world_layout` as the server sends it: "v2" | "v3" (with `world_layout_at`, epoch ms, the
  * flip's moment) or {layout, at}. Anything else: absent (today's islands).
@@ -203,6 +202,7 @@ function worldLayoutOf(v: unknown, at: unknown): {layout: "v2" | "v3"; at: numbe
     return null;
 }
 
+/** The canopy range switch as sent: true, or a positive whole version; else null (off). */
 function canopyRangeOf(v: unknown): number | true | null {
     if (v === true) return true;
     return typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null;
