@@ -18,7 +18,7 @@
  */
 
 import {fbm, smoothstep} from "@/ark-scene/world";
-import {onWildLayout} from "@/ark-scene/islands/wild/layout";
+import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 
 /** The caldera: its middle, its lake's shore and rim crest radii before they wander (m), the lake's surface (m above the sea). */
 export let CRATER = {x: -84, z: -132, shore: 30.5, rim: 44, level: 53.6};
@@ -222,6 +222,20 @@ export function craterWarmth(x: number, z: number): number {
 }
 export const CRATER_SNOW_LIFT = 16;
 
+/** v3: how far the massif's skirt reaches past the cone's (its spurs' longest, as a share of `FLANK`). */
+const MASSIF_REACH = 2.25;
+/** v3: a spur's strength at an angle round the cone (0 a gully … 1 a ridge's line), ridged noise round the circle. */
+function spurOf(a: number): number {
+    const r = 1 - Math.abs(2 * fbm(Math.cos(a) * 2.6 + 17, Math.sin(a) * 2.6 - 5) - 1);
+    return r * r * r;
+}
+/** v3: the shoulder peaks on the massif's flanks: angle (rad, from +x toward +z), metres out from the rim, height share of the crest, radii. */
+const SHOULDERS: ReadonlyArray<{a: number; out: number; h: number; r: number; w: number}> = [
+    {a: -2.4, out: 34, h: 0.72, r: 16, w: 0.28},
+    {a: -0.9, out: 28, h: 0.8, r: 14, w: 0.24},
+    {a: 0.5, out: 40, h: 0.58, r: 18, w: 0.3}
+];
+
 /** A smooth highest of two heights (k: how soft the join, m). */
 function smoothMax(a: number, b: number, k: number): number {
     const h = Math.min(Math.max(0.5 + (a - b) / (2 * k), 0), 1);
@@ -236,7 +250,8 @@ function smoothMax(a: number, b: number, k: number): number {
  */
 export function volcanoElevation(x: number, z: number, land: number, inland: number, smooth = false): number {
     const d = Math.hypot(x - CRATER.x, z - CRATER.z);
-    if (d > CRATER.rim + FLANK + 12) return land;
+    const v3 = wildV3();
+    if (d > CRATER.rim + FLANK * (v3 ? MASSIF_REACH : 1) + 12) return land;
     const a = angleOf(x, z);
     const rimR = rimRadius(a);
     const crest = smooth ? Math.max(RIM_MEAN + RIM_BACK * Math.cos(a + 1.07), CRATER.level + RIM_LEAST) : rimHeight(a);
@@ -247,9 +262,20 @@ export function volcanoElevation(x: number, z: number, land: number, inland: num
         // (Toward the falls the cone is cut back to a headwall: the valley's own steep face is its flank there.)
         // (Further than 36 m from it the cut is nothing: the outlet's box says so without its nearest point.)
         const cut = outletFloor(x, z) >= 36 ? 0 : smoothstep(36, 17, outletAt(x, z).d) * smoothstep(-8, 10, out);
-        const run = FLANK * (1 + 0.16 * Math.sin(3 * a + 0.4)) * (1 - 0.86 * cut);
+        // (v3, the coordinator 2026-12-02: "a real mountain massif, not a cylinder with a ring wall": spurs run out
+        // along ridges, longer and higher, gullies between; shoulder peaks stand on the flanks; the skirt is broad.)
+        const spur = v3 ? spurOf(a) : 0;
+        const run = FLANK * (1 + 0.16 * Math.sin(3 * a + 0.4)) * (1 - 0.86 * cut) * (v3 ? 1.25 + 0.95 * spur : 1);
         const t = Math.min(Math.max(out, 0) / run, 1);
-        flank = crest * Math.pow(1 - t, 1.55);
+        flank = crest * Math.pow(1 - t, v3 ? 2.1 - 0.75 * spur : 1.55);
+        if (v3 && !smooth) {
+            for (const p of SHOULDERS) {
+                const da = Math.abs(((a - p.a + Math.PI * 3) % TAU) - Math.PI);
+                flank = smoothMax(flank, crest * p.h * Math.exp(-((out - p.out) ** 2) / (p.r * p.r) - (da * da) / (p.w * p.w)), 4);
+            }
+            const rugged = 1 - Math.abs(2 * fbm(x * 0.045 + 5, z * 0.045 - 2) - 1);
+            flank += 5 * rugged * rugged * smoothstep(0, 0.15, t) * smoothstep(1, 0.6, t) * (1 - cut);
+        }
         if (!smooth) {
             const gully = 1 - Math.abs(2 * fbm(Math.cos(a) * 5.5 + 3, Math.sin(a) * 5.5 - 8) - 1);
             const lava = lavaFlow(x, z);

@@ -21,7 +21,7 @@ import {arkWildWorld, onArkWorld, sampleGround, seeded, smoothstep, TERRAIN_HALF
 import {wildFloorPlants} from "@/ark-scene/islands/wild/decor-v2";
 import type {ArkZone} from "@/ark-scene/types";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
-import {habitatBandOf} from "@/ark-scene/islands/wild/habitat";
+import {habitatBandOf, SNOW_BARE, wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
 import type {WildGroundSample} from "@/ark-scene/islands/wild/ground";
 import {BAND_RECIPES} from "@/ark-scene/islands/wild/art/jungle-recipe";
 
@@ -163,6 +163,8 @@ export function floorPlacements(): FloorPlacement[] {
                     const ids = (kind.ids ?? (jungle ? ["litter-tropical-a"] : litterFor(x, z))).filter(has);
                     if (!ids.length) continue;
                     if (onClearing(x, z, kind.log ? 4 : 0.5) || nearTrunk(x, z, kind.clear)) continue;
+                    // (v3: none on the snow, WORLD-ART 2026-12-02.)
+                    if (wildV3() && arkWildWorld() && wildGroundSnow(sampleGround(x, z) as unknown as WildGroundSample, x, z) > SNOW_BARE) continue;
                     const e = 0.5;
                     const hx = sampleGround(x - e, z).height - sampleGround(x + e, z).height;
                     const hz = sampleGround(x, z - e).height - sampleGround(x, z + e).height;
