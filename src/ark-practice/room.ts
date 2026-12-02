@@ -856,7 +856,8 @@ export class PracticeRoom {
 
     /**
      * Lane SURFACES, branches and leaves. A flyer coming down (or asked to land) with a drawn branch's top under its feet
-     * (within its body's reach across, up to 0.5 m under it) perches on it; an insect-sized one on a leaf too. A climber
+     * (within its body's reach across, up to 1 m under it: a branch inside the trunk's solid, a cylinder at its foot's
+     * radius all the way up, is reached from over the cylinder's top) perches on it; an insect-sized one on a leaf too. A climber
      * up a trunk (the core's climb) pushed on with a branch within its reach takes hold of it. Either then walks the
      * tree's leaves, branches and bark as a bug does (`canopy-walk.ts`: along a branch, over to the next, off its end).
      */
@@ -868,7 +869,7 @@ export class PracticeRoom {
         const reach = Math.max(this.a.radius + 0.15, 0.25);
         const points = this.o.canopy(next.x, next.z, reach + 1);
         const p = flyer
-            ? canopyCatch(points, next.x, next.y, next.z, {reach, below: 0.5, above: 0.05, leaves: this.a.D < 0.06, bark: false, up: 0.3})
+            ? canopyCatch(points, next.x, next.y, next.z, {reach, below: 1, above: 0.05, leaves: this.a.D < 0.06, bark: false, up: 0.3})
             : canopyCatch(points, next.x, next.y, next.z, {reach: reach + 0.2, below: 0.6, above: 0.6, leaves: this.a.D < 0.06, bark: false, up: -1});
         if (!p) return null;
         const hold = canopyAt([p], p.x, p.y + 0.01, p.z, next.yaw, Infinity);

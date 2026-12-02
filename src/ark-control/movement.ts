@@ -23,7 +23,7 @@ import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {CELL, roofPitchAt, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
-import {arcVerdict, burstBand, capFor, ceilingY, cellAllows, canSwitch, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockStepOnto, rockStepUp, stepLimits, surfaceY, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
+import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockStepOnto, rockStepUp, stepLimits, surfaceY, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
 import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
 import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
@@ -722,7 +722,7 @@ function airStep(next: MoverState, s: MoverState, fx: number, fz: number, vy: nu
     const ground = terrain.height(x, z);
     const floor = flightFloorY(cell, ground);
     let y = s.y + vy * dt;
-    const ceiling = floor + a.flightCeiling;
+    const ceiling = ceilingBase(cell, ground) + a.flightCeiling;
     if (y > ceiling) {
         // Over its ceiling here (off a roof or a rock it flew over): it comes down, at its own descent, never faster.
         y = Math.max(ceiling, Math.min(y, s.y - Math.max(a.fly * 0.6, 1) * dt));

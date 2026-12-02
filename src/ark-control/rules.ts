@@ -154,7 +154,18 @@ export const OVER_CEILING_SINK = 0.5;
 
 /** The highest a flyer may be over a cell before it must come down (m): its ceiling over what it flies over, with 0.5 m. */
 export function ceilingY(a: Abilities, cell: TerrainCell, ground: number): number {
-    return flightFloorY(cell, ground) + a.flightCeiling + 0.5;
+    return ceilingBase(cell, ground) + a.flightCeiling + 0.5;
+}
+
+/**
+ * What a flyer's ceiling counts from (m): what it flies over (`flightFloorY`), or over a tree the top of its crown (lane
+ * SURFACES: a sparrow's ceiling counted from the ground under a 22 m tree held it under the branches at 18 to 22 m it
+ * came down to perch on). It still flies down into the crown (the floor is the ground's).
+ */
+export function ceilingBase(cell: TerrainCell, ground: number): number {
+    const floor = flightFloorY(cell, ground);
+    const crown = cell.canopy ?? -Infinity;
+    return Number.isFinite(crown) ? Math.max(floor, crown) : floor;
 }
 
 /**
@@ -214,7 +225,7 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
             // Over what it flies over: its ceiling counts from a roof or a rock as from the ground, and it never flies
             // into either (the cell's flight floor, `world-sampler.ts` flightFloor).
             const floor = flightFloorY(cell, ground);
-            if (y > floor + a.flightCeiling + 0.5 && !descending) return {ok: false, reason: "altitude"};
+            if (y > ceilingBase(cell, ground) + a.flightCeiling + 0.5 && !descending) return {ok: false, reason: "altitude"};
             if (y < ground - 0.1 || y < floor - 0.25) return {ok: false, reason: "altitude"};
             return {ok: true};
         }
