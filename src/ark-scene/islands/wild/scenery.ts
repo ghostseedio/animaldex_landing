@@ -16,7 +16,7 @@ import {fbm, hashString} from "@/ark-scene/world";
 import {sampleWildGround, underWater, type WildGroundSample} from "@/ark-scene/islands/wild/ground";
 import {gridHeight, gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
 import {inRange, nearWhale} from "@/ark-scene/islands/wild/reserves";
-import {COVE, ICE_FRONT_Z, coveDistance} from "@/ark-scene/islands/wild/fields";
+import {COVE, ICE_FRONT_Z, RIVER_BARS, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {WILD_GRID, WILD_HALF, wildChunkOf} from "@/ark-scene/islands/wild/frame";
 import {SCENERY_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
@@ -30,6 +30,18 @@ const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).asse
 
 /** Real mean heights (m) by tree kind: the scenery lane's (decision 34). */
 export const REAL_HEIGHT: Record<string, number> = {oak: 18, beech: 22, birch: 16, willow: 12, apple: 5, pine: 22, spruce: 25, acacia: 8, palm: 15, mangrove: 8, emergent: 45, snag: 10, kapok: 34};
+
+/** On one of v3's gravel bars (`fields.ts` RIVER_BARS, none on v2), out to just past its rim: bare shingle, no reeds
+ *  (the owner, 2026-12-02: "remove the cattails from the gravel bars"; reeds root in the margins' silt, not on gravel). */
+function onRiverBar(x: number, z: number): boolean {
+    for (const bar of RIVER_BARS) {
+        const ox = x - bar.x;
+        const oz = z - bar.z;
+        if (Math.abs(ox) > bar.long * 1.1 || Math.abs(oz) > bar.long * 1.1) continue;
+        if (Math.hypot((ox * bar.dx + oz * bar.dz) / bar.long, (oz * bar.dx - ox * bar.dz) / bar.short) < 1.08) return true;
+    }
+    return false;
+}
 
 export type WildItemKind = "tree" | "shrub" | "plant" | "grass" | "rock" | "log" | "reed" | "lily" | "kelp" | "seagrass" | "coral" | "floe" | "mound" | "cave";
 
@@ -285,7 +297,7 @@ function groundItem(x: number, z: number, s: WildGroundSample, roll: number, r2:
     }
     if (water === "fresh") {
         if (s.freshLevel !== null && s.freshLevel - s.height < 1.4 && r < 0.12 && s.riverHit.d > s.riverHit.width * 0.6) return {...at("lily", variant("lily-pads", r2), 1.2, 0, s.freshLevel + 0.04)!};
-        if (s.freshLevel !== null && s.freshLevel - s.height < 0.5 && r < 0.4) return at("reed", r2 < 0.5 ? "reeds-phragmites-a" : "reeds-cattail-a", 0.9 + 0.5 * frac(r2 * 3), 0);
+        if (s.freshLevel !== null && s.freshLevel - s.height < 0.5 && r < 0.4 && !onRiverBar(x, z)) return at("reed", r2 < 0.5 ? "reeds-phragmites-a" : "reeds-cattail-a", 0.9 + 0.5 * frac(r2 * 3), 0);
         // Pond weed on the bed (the owner, 2026-11-30: "pond floor typically has pond weed"): ribbon-leaved weed (the
         // tape grass and pondweeds' look, the sea's seagrass shape) in patches from 35 cm to 2.8 m down, never through the top.
         const under = s.freshLevel === null ? 0 : s.freshLevel - s.height;
@@ -300,7 +312,7 @@ function groundItem(x: number, z: number, s: WildGroundSample, roll: number, r2:
     // The marsh: reeds thick on the wetland's low ground and along the lake's and the river's margins.
     // (p5: and round the crater lake's shore, `crater.ts`.)
     const marsh = s.weights.wetland * (s.height < 1.5 ? 1 : 0.2) + (s.freshLevel === null && s.riverHit.d < s.riverHit.width + 2.5 && !s.riverHit.upper ? 0.5 : 0) + (s.crater.shore < 2.2 ? 0.7 : 0);
-    if (r < 0.3 * marsh) return at("reed", r2 < 0.5 ? "reeds-phragmites-a" : "reeds-cattail-a", 0.8 + 0.5 * frac(r2 * 3), 0);
+    if (r < 0.3 * marsh) return onRiverBar(x, z) ? null : at("reed", r2 < 0.5 ? "reeds-phragmites-a" : "reeds-cattail-a", 0.8 + 0.5 * frac(r2 * 3), 0);
     r -= 0.3 * marsh;
     if (r < 0) return null;
     // Rocks: the mountains' boulders and scree, the coast's barnacled stones and tide pools, kopjes on the plains.
