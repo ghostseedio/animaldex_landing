@@ -204,6 +204,8 @@ type CardProps = {
     onFollow: () => void;
     /** Practice mode (decision 534, owner-only): steer this animal locally; only passed once the server said practice is on. */
     onPractice?: () => void;
+    /** Player control (contract §5): steer this animal on the shared Ark; passed only for the reader's own animal while offered. */
+    onControl?: () => void;
     storyOpen: boolean;
     onStory: () => void;
     onClose: () => void;
@@ -277,7 +279,7 @@ function ArkTalkLabel({full, short}: {full: string; short: string}) {
     );
 }
 
-export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onPractice, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false}: CardProps) {
+export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onPractice, onControl, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false}: CardProps) {
     arkPerfCountRender();
     const life = state?.life ?? null;
     const {headingRef, onKeyDown} = useCardFocus(animal.id, focusOnOpen, onClose);
@@ -372,6 +374,11 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         <path d="M10 1.8v3M10 15.2v3M1.8 10h3M15.2 10h3" />
                     </svg>
                 </button>
+                {onControl ? (
+                    <button type="button" onClick={onControl} className={`${pill} h-10 border border-primary-400 px-3 text-[12.5px] font-bold text-primary-100 hover:bg-primary-400/15`} data-testid="ark-card-control">
+                        Control
+                    </button>
+                ) : null}
                 {onPractice ? (
                     <button type="button" onClick={onPractice} className={`${pill} h-10 border border-amber-300/70 px-3 text-[12.5px] text-amber-100 hover:bg-amber-300/15`} data-testid="ark-card-practice">
                         Steer (practice)
