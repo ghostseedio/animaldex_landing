@@ -24,11 +24,11 @@ import {arkWildWorld} from "@/ark-scene/world";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
 import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
-import {jungleTrees, wildJungle} from "@/ark-scene/islands/wild/jungle";
+import {jungleStranglers, jungleTrees, wildJungle} from "@/ark-scene/islands/wild/jungle";
 import {BAND_RECIPES, JUNGLE_PLANT_KINDS, PLANT_CELL, plantsIn, type JunglePlantKind, type PlantPlacement} from "@/ark-scene/islands/wild/art/jungle-recipe";
 import {epiphyteGeometry, plantGeometry} from "@/ark-scene/islands/wild/art/jungle-plants";
 import {lianaLinks, treeHolds, vineCurtains} from "@/ark-scene/islands/wild/art/lianas";
-import {buttressGeometry, crownGeometry, jungleCrowns, jungleFeet, jungleFillers, mossSleeveGeometry, umbrellaGeometry, vineLeavesGeometry} from "@/ark-scene/islands/wild/art/canopy-kit";
+import {stranglerGeometry, buttressGeometry, crownGeometry, jungleCrowns, jungleFeet, jungleFillers, mossSleeveGeometry, umbrellaGeometry, vineLeavesGeometry} from "@/ark-scene/islands/wild/art/canopy-kit";
 import manifest from "@/ark-scene/assets-manifest.json";
 
 const ASSETS = (manifest as unknown as {assets: Record<string, {height: number; trunk_radius?: number}>}).assets;
@@ -332,6 +332,26 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
         }
     }
 
+    // The strangler figs (WORLD-WILD's `jungleStranglers`: the tall trees they grow on), the whole jungle's, built once.
+    const stranglerHosts = on ? jungleStranglers() : [];
+    const stranglers = new InstancedMesh(stranglerGeometry(), new MeshStandardMaterial({vertexColors: true, roughness: 0.9, metalness: 0}), Math.max(stranglerHosts.length, 1));
+    stranglers.name = "jungle-stranglers";
+    {
+        const trees = jungleTrees();
+        const mm = new Matrix4();
+        const qq = new Quaternion();
+        stranglerHosts.forEach((j, n) => {
+            const t = trees[j];
+            const a = ASSETS[t.asset ?? ""] ?? {height: 20, trunk_radius: 0.5};
+            const r = (a.trunk_radius ?? 0.5) * t.scale;
+            mm.compose(new Vector3(t.x, t.y, t.z), qq.setFromAxisAngle(new Vector3(0, 1, 0), hash(j) * 6.28), new Vector3(r * 1.5, a.height * t.scale * 0.6, r * 1.5));
+            stranglers.setMatrixAt(n, mm);
+        });
+        stranglers.count = stranglerHosts.length;
+        stranglers.computeBoundingSphere();
+        stranglers.receiveShadow = true;
+    }
+
     // Trunk feet near the camera: moss sleeves and buttress fins.
     const woodMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.92, metalness: 0, side: DoubleSide});
     woodMaterial.customProgramCacheKey = () => "ark-jungle-wood";
@@ -427,7 +447,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     };
 
     if (on) {
-        for (const m of [epiphytes, vines, shafts, mist, haze, dim, crownMesh, umbrellaMesh, poles, sleeves, buttresses, leafy]) {
+        for (const m of [epiphytes, vines, shafts, mist, haze, dim, crownMesh, umbrellaMesh, poles, sleeves, buttresses, leafy, stranglers]) {
             meshes.push(m);
             root.add(m);
         }
