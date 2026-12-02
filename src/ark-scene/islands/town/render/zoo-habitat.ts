@@ -38,10 +38,10 @@ export function zooFloor(type: string): {surface: SurfaceId; colour: string} | n
     const colour = type === "savanna_paddocks" ? "#cdb07a" : type === "hoofstock_paddocks" || type === "childrens_farm" ? "#a99268" : type === "big_cats" ? "#b7a374" : type === "bears_wolves" ? "#7d7a52" : type === "small_mammals" ? "#9a8a62" : null;
     if (!colour) return null;
     // WORLD-TOWN v3 (the coordinator: "grass cover matching the habitat (savanna tussock and mixed bare patches, not
-    // uniform sand)"): the grazed paddocks on grass, the dry ones on a tawny dry grass, their bare sand and earth the
-    // dressing's own patches; the bears' and wolves' forest floor stays.
+    // uniform sand)"): the grazed paddocks on grass, the dry ones on short golden dry grass (the grass texture, its
+    // colour olive-gold, so it reads as sward, not sand), their bare sand and earth the dressing's own patches; the bears' and wolves' forest floor stays.
     if (TOWN_V3) {
-        if (type === "savanna_paddocks" || type === "big_cats" || type === "small_mammals") return {surface: SURF.grass, colour: type === "small_mammals" ? "#a39a5e" : "#b3a560"};
+        if (type === "savanna_paddocks" || type === "big_cats" || type === "small_mammals") return {surface: SURF.grass, colour: type === "small_mammals" ? "#97904e" : "#a39a4e"};
         if (type === "hoofstock_paddocks" || type === "childrens_farm") return {surface: SURF.grass, colour: "#7f9446"};
     }
     return {surface: type === "savanna_paddocks" || type === "big_cats" ? SURF.sand : SURF.earth, colour};

@@ -22,17 +22,17 @@
      "level": "lod0",
      "file": "rocks/zoo-rockwork-ledges.lod0.glb",
      "tris": 2994,
-     "verts": 2119,
-     "bytes": 25468,
+     "verts": 1498,
+     "bytes": 19780,
      "doubleSided": true,
      "morph": false
     },
     {
      "level": "lod1",
      "file": "rocks/zoo-rockwork-ledges.lod1.glb",
-     "tris": 899,
-     "verts": 929,
-     "bytes": 12416,
+     "tris": 900,
+     "verts": 451,
+     "bytes": 7868,
      "doubleSided": true,
      "morph": false
     },
@@ -40,8 +40,8 @@
      "level": "lod2",
      "file": "rocks/zoo-rockwork-ledges.lod2.glb",
      "tris": 240,
-     "verts": 367,
-     "bytes": 5912,
+     "verts": 121,
+     "bytes": 3896,
      "doubleSided": true,
      "morph": false
     }
@@ -82,8 +82,8 @@
      "level": "lod0",
      "file": "rocks/zoo-rockwork-den.lod0.glb",
      "tris": 2994,
-     "verts": 2439,
-     "bytes": 29756,
+     "verts": 1481,
+     "bytes": 20860,
      "doubleSided": true,
      "morph": false
     },
@@ -91,8 +91,8 @@
      "level": "lod1",
      "file": "rocks/zoo-rockwork-den.lod1.glb",
      "tris": 900,
-     "verts": 1122,
-     "bytes": 14572,
+     "verts": 434,
+     "bytes": 8020,
      "doubleSided": true,
      "morph": false
     },
@@ -100,8 +100,8 @@
      "level": "lod2",
      "file": "rocks/zoo-rockwork-den.lod2.glb",
      "tris": 240,
-     "verts": 520,
-     "bytes": 6544,
+     "verts": 104,
+     "bytes": 3812,
      "doubleSided": true,
      "morph": false
     }
@@ -142,8 +142,8 @@
      "level": "lod0",
      "file": "rocks/zoo-rockwork-boulders.lod0.glb",
      "tris": 2994,
-     "verts": 2054,
-     "bytes": 25736,
+     "verts": 1499,
+     "bytes": 20372,
      "doubleSided": true,
      "morph": false
     },
@@ -151,8 +151,8 @@
      "level": "lod1",
      "file": "rocks/zoo-rockwork-boulders.lod1.glb",
      "tris": 900,
-     "verts": 923,
-     "bytes": 12816,
+     "verts": 452,
+     "bytes": 8008,
      "doubleSided": true,
      "morph": false
     },
@@ -160,8 +160,8 @@
      "level": "lod2",
      "file": "rocks/zoo-rockwork-boulders.lod2.glb",
      "tris": 240,
-     "verts": 336,
-     "bytes": 5844,
+     "verts": 122,
+     "bytes": 3928,
      "doubleSided": true,
      "morph": false
     }

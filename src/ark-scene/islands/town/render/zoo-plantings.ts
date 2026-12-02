@@ -55,7 +55,7 @@ export function zooHabitatPlantings(enclosures: readonly ZooEnclosure[]): TownAs
 /** The paddocks whose rockwork is warm sandstone ledges (the dry ones); the rest weathered granite boulders. */
 const SANDSTONE = new Set(["savanna_paddocks", "big_cats", "small_mammals", "vultures"]);
 /** Granite toned to the dry paddocks' buff ground (a multiplier over the Tripo boulders' own grey). */
-const BUFF: [number, number, number] = [1.06, 1.0, 0.86];
+const BUFF: [number, number, number] = [1.5, 1.32, 1.0];
 
 type Dressed = {spots: readonly {x: number; z: number}[]; footprints: readonly {x: number; z: number; r: number; what: string}[]};
 
@@ -142,8 +142,8 @@ const GRASS: Partial<Record<string, string[]>> = {
 
 /**
  * WORLD-TOWN v3 (the coordinator: "grass cover matching the habitat (savanna tussock and mixed bare patches, not
- * uniform sand)"): tussocks in drifts over each paddock, thick in some places and bare in others (a slow noise picks
- * where), clear of the residents' spots and the dressing's footprints.
+ * uniform sand)"): tussocks clumped in beds over each paddock (the coordinator: "tussocks clumped, not evenly spread"),
+ * clear of the residents' spots and the dressing's footprints.
  */
 function zooGrass(e: ZooEnclosure, plot: Dressed): TownAssetPlacement[] {
     const kinds = GRASS[e.type];
@@ -153,17 +153,21 @@ function zooGrass(e: ZooEnclosure, plot: Dressed): TownAssetPlacement[] {
     const r = rng(hashText(`${e.id}:grass`));
     const out: TownAssetPlacement[] = [];
     const W = s.w / 2 - 0.8, D = s.d / 2 - 0.8;
-    const n = Math.round((s.w * s.d) / 3.2);
-    const p0 = r() * 6.28, p1 = r() * 6.28;
-    for (let i = 0; i < n; i++) {
-        const lx = (r() * 2 - 1) * W, lz = (r() * 2 - 1) * D;
-        // (Drifts: a slow wave over the plot; under its middle, bare ground.)
-        const drift = Math.sin(lx * 0.23 + p0) + Math.sin(lz * 0.19 + p1) + Math.sin((lx + lz) * 0.11);
-        if (drift < -0.2 + r() * 0.6) continue;
-        if (plot.footprints.some((f) => Math.hypot(f.x - lx, f.z - lz) < f.r + 0.3)) continue;
-        if (plot.spots.some((p) => Math.hypot(p.x - lx, p.z - lz) < 0.8)) continue;
-        const [x, , z] = at(fr, lx, 0, lz);
-        out.push({asset: kinds[Math.floor(r() * kinds.length)], x, y: townHeight(x, z), z, rotation: r() * 6.28, scale: 0.9 + 0.8 * r(), shade: 0.9 + 0.2 * r(), cull: 90});
+    // Clumps: a tussock bed every 12 m² or so, five to twelve tussocks in it, close at its heart and thinning out.
+    const beds = Math.round((s.w * s.d) / 12);
+    for (let b = 0; b < beds; b++) {
+        const cx = (r() * 2 - 1) * W, cz = (r() * 2 - 1) * D;
+        const n = 5 + Math.floor(r() * 8);
+        const reach = 0.8 + r() * 1.4;
+        for (let i = 0; i < n; i++) {
+            const a = r() * 6.28, d = reach * Math.sqrt(r());
+            const lx = cx + Math.cos(a) * d, lz = cz + Math.sin(a) * d;
+            if (Math.abs(lx) > W || Math.abs(lz) > D) continue;
+            if (plot.footprints.some((f) => Math.hypot(f.x - lx, f.z - lz) < f.r + 0.3)) continue;
+            if (plot.spots.some((p) => Math.hypot(p.x - lx, p.z - lz) < 0.8)) continue;
+            const [x, , z] = at(fr, lx, 0, lz);
+            out.push({asset: kinds[Math.floor(r() * kinds.length)], x, y: townHeight(x, z), z, rotation: r() * 6.28, scale: (0.8 + 0.9 * r()) * (1 - 0.35 * (d / reach)), shade: 0.9 + 0.2 * r(), cull: 90});
+        }
     }
     return out;
 }
