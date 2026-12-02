@@ -6691,7 +6691,7 @@ const walkOf = (slug: string): number => {
             entry.riding = false;
             // (Lane CLIMB: on a wall's face or a roof, drawn on it, its body turned onto it.)
             if (at?.surface) return {x: at.surface.x, z: at.surface.z, base: at.surface.y, yaw: Math.atan2(at.surface.tx, at.surface.tz), pitch: 0, roll: 0, afloat: true, surface: {...at.surface}};
-            if (at) return {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, pitch: at.pitch ?? 0, roll: 0, afloat: wet, underwater: wet || undefined, wading: at.water === "wade" || undefined};
+            if (at) return {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, pitch: at.pitch ?? 0, roll: at.lying ? LYING_ROLL * Math.min(at.lying, 1) : 0, afloat: wet, underwater: wet || undefined, wading: at.water === "wade" || undefined};
         }
         const out = poseCore(entry, model, modelHeight, time);
         if (reducedMotion || entry.animal.origin !== "born") return out;
@@ -8707,7 +8707,7 @@ const walkOf = (slug: string): number => {
                 // (LOCATION: forgotten, but from the offset drawn now: thrown away, the body dropped by all of it in a frame.)
                 seat.forget(entry, "act");
             }
-            facts.lying = (Boolean(slept) && !sleepsStanding) || lyingOn !== null || Boolean(act?.lying);
+            facts.lying = (Boolean(slept) && !sleepsStanding) || lyingOn !== null || Boolean(act?.lying) || Boolean(entry.steered && puppet?.id === entry.animal.id && puppet.at()?.lying);
             let seatAs = seatKind(facts);
             // (Held where nothing is drawn, a trunk's side that is not there: upright, to come down onto what is under it.)
             const seatFell = Boolean(surface) && seat.fallen(entry, seatAs, where.x, where.z);
@@ -14642,6 +14642,7 @@ const walkOf = (slug: string): number => {
             if (!entry) return null;
             const base = selectedStatus?.id === id && (statusPending || performance.now() - statusAt < 1000) ? selectedStatus : warmStatus(entry) ? statusOf(entry) : lightStatus(entry);
             // (PC-FEEL: steered, it is doing what the player has it do, never its schedule's sleep: "Moving (steered)".)
+            if (base && puppet?.id === id && puppet.status) return {...base, line: puppet.status, goal: null};
             if (base && puppet?.id === id) {
                 const at = puppet.at();
                 const acting = Boolean(puppet.clips?.()?.length);

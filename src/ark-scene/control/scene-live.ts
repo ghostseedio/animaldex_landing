@@ -120,8 +120,13 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         const last = puppeted && control && HOLD_ON_END.has(reason) ? control.puppet.at() : null;
         control?.stop(page);
         if (puppeted && last) {
-            const still = {...last, moving: false, aloft: false};
-            const held = scene.setPuppet({id, at: () => still, clips: () => (reason === "dormant" ? null : ["lie", "rest", "idle"]), live: true});
+            // (Item 6, the coordinator: dead at once, not "Sleeping" and crouched like a living animal: its card says
+            // so and the body goes over onto its flank on the ground, the meal's carcass pose, over 0.6 s.)
+            const fell = performance.now();
+            const onGround = last.water === "surface" || last.water === "under" ? last.base : undefined;
+            const status = reason === "caught" ? "Caught" : reason === "died" ? "Died" : "Died · recovering";
+            const held = scene.setPuppet({id, at: () => ({...last, base: onGround, surface: null, ride: null, moving: false, aloft: false, lying: Math.min(1, (performance.now() - fell) / 600)}), clips: () => [], live: true, status});
+            window.dispatchEvent(new Event("ark:status-now"));
             endHold = window.setTimeout(() => {
                 endHold = 0;
                 scene.setPuppet(null);

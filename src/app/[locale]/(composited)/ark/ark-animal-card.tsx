@@ -153,6 +153,9 @@ function useSpeciesCard(animal: ArkAnimal, placeholder: boolean): ArkSpeciesCard
  * The selected animal's status from the scene (`animalStatus`), read again about once a second: the scene works it
  * out from the same schedule it animates, so the card never says something the animal isn't doing.
  */
+/** Read the selected animal's status again now (`scene-live.ts` on a session's end). */
+export const ARK_STATUS_NOW = "ark:status-now";
+
 function useAnimalStatus(scene: () => ArkSceneHandle | null, id: string): ArkAnimalStatus | null {
     const [status, setStatus] = useState<ArkAnimalStatus | null>(null);
     useEffect(() => {
@@ -171,7 +174,12 @@ function useAnimalStatus(scene: () => ArkSceneHandle | null, id: string): ArkAni
         };
         read();
         const timer = window.setInterval(read, 1000);
-        return () => window.clearInterval(timer);
+        // (PC-FEEL item 6: a steered session's end says so at once, "Died · recovering", not a second later.)
+        window.addEventListener(ARK_STATUS_NOW, read);
+        return () => {
+            window.clearInterval(timer);
+            window.removeEventListener(ARK_STATUS_NOW, read);
+        };
     }, [scene, id]);
     return status?.id === id ? status : null;
 }

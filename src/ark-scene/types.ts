@@ -533,10 +533,12 @@ export type ArkPuppet = {
     /** `aloft`: a flyer in the air (drawn at `base`, on its flight clips). */
     /** `surface` (lane CLIMB): on a wall's face or a roof, its body's surface frame (drawn on it; `yaw` is the camera's). */
     /** `ride` (lane CLIMB): on its host (a flea on its cat), the host and its spot there: drawn on the host as the host is drawn. */
-    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null; ride?: {host: string; s: number; phi: number} | null} | null;
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null; ride?: {host: string; s: number; phi: number} | null; /** PC-FEEL item 6: dead (0..1, how far over): lying on its flank like a meal's carcass (`LYING_ROLL`). */ lying?: number} | null;
     clips?: () => readonly string[] | null;
     /** PC-FEEL: steered live (the shared Ark's engine decides where animals are): reactions stay narration, flights short. */
     live?: boolean;
+    /** PC-FEEL item 6: its card's line while the camera holds on it after the session ended ("Died · recovering"), else absent. */
+    status?: string;
     /** PC-FEEL item 3: in a practice hunt's rush (prey near scatter from it, as from a meal's chase). */
     chasing?: () => boolean;
 };
