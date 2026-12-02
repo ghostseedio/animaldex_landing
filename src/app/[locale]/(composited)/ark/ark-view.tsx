@@ -1025,8 +1025,9 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         setAnnouncement(words.a11y.closed);
         const back = returnFocusRef.current;
         returnFocusRef.current = null;
-        if (back && document.contains(back)) back.focus();
-        else if (back) mountRef.current?.querySelector("canvas")?.focus();
+        // (SEE-IT: without moving the page: a log row's tap that closed a card scrolled the page to the panel's row.)
+        if (back && document.contains(back)) back.focus({preventScroll: true});
+        else if (back) mountRef.current?.querySelector("canvas")?.focus({preventScroll: true});
     }, [selected, herd, words]);
 
     // MARK: Hearts

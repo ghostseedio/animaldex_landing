@@ -317,7 +317,7 @@ import {warmShaders} from "@/ark-scene/runtime/load";
 import {arkOutside} from "@/ark-scene/live-budget";
 import {HuntingLayer, loadPositionsAtlas} from "@/ark-scene/hunting";
 import {arkCatchChance, arkEatSoon, arkEatSoonOn, arkEatSoonPercent, arkStalkCueOn} from "@/lib/ark-eat-soon";
-import {ARK_WATCH_HIDDEN, ARK_WATCH_IDLE, arkWatchGiveUp, arkWatchNext, arkWatchParam, arkWatchStart, type ArkWatchCandidate, type ArkWatchKind} from "@/lib/ark-watch";
+import {ARK_WATCH_HIDDEN, ARK_WATCH_IDLE, ARK_WATCH_MOST, arkWatchGiveUp, arkWatchNext, arkWatchParam, arkWatchStart, type ArkWatchCandidate, type ArkWatchKind} from "@/lib/ark-watch";
 import {LiveMeals, type MealAct} from "@/ark-scene/live-meals";
 import {CONTEST_MAX_APART, LiveMatings} from "@/ark-scene/live-matings";
 import {easeToward, framePair} from "@/ark-scene/pair-frame"; // 3.3 fix (mating tap)
@@ -12226,6 +12226,8 @@ const walkOf = (slug: string): number => {
     let watchOn = false;
     let watchState = arkWatchStart();
     let watchAskedAt = 0;
+    /** SEE-IT: the animal a NOW line asked Watch for, and until when (performance s). */
+    let watchAsked: {id: string; until: number} | null = null;
     const watchCost = {calls: 0, ms: 0, most: 0, sightMs: 0, sightMost: 0, checks: 0, pulled: 0, givenUp: 0, plants: "clear" as string};
     /** True while the director itself selects (a host selection while watching is the viewer's: it stops). */
     let directing = false;
@@ -12274,6 +12276,8 @@ const walkOf = (slug: string): number => {
             if (p.rival && here(p.rival)) out.push({id: p.a, other: p.rival, kind: "rivals", weight: 1, since: p.t0});
             else out.push({id: p.a, other: here(p.b) ? p.b : null, kind: "mate", weight: p.meeting ? 0.6 : 0.4, since: p.t0});
         }
+        // (SEE-IT: the animal a NOW line's tap asked for stays a candidate while its act is on: Watch stays on it.)
+        if (watchAsked && nowS < watchAsked.until && here(watchAsked.id)) out.push({id: watchAsked.id, kind: "signature", weight: 1, since: epoch});
         watchMoments = watchMoments.filter((m) => epoch - m.at < 25);
         for (const m of watchMoments) if (here(m.id)) out.push({id: m.id, kind: m.kind, weight: m.weight, since: m.at});
         // A quiet Ark (owner 11-30: "sometimes i click 'watch' and nothing happens"): with no hunt, birth, chase, mating
@@ -12304,6 +12308,7 @@ const walkOf = (slug: string): number => {
         if (!watchOn) return;
         watchOn = false;
         watchState = arkWatchStart();
+        watchAsked = null;
         watchHidden = {id: null, since: 0, pulled: 0, checkedAt: 0};
         if (followId) endFollow();
         options.onWatch?.(false, null);
@@ -12379,7 +12384,10 @@ const walkOf = (slug: string): number => {
             return;
         }
         if (!watchHidden.since) watchHidden.since = nowS;
-        if (nowS - watchHidden.since >= ARK_WATCH_HIDDEN) {
+        // (SEE-IT: not the animal a NOW line asked for: it is the one the reader wants, so the camera pulls back over
+        // the leaves and stays on it; the stilt in its reeds was given up after 3 s for the town's whole view.)
+        const asked = watchAsked !== null && watchAsked.id === shot.id && nowS < watchAsked.until;
+        if (!asked && nowS - watchHidden.since >= ARK_WATCH_HIDDEN) {
             watchCost.givenUp++;
             watchState = arkWatchGiveUp(watchState, nowS);
             watchHidden = {id: null, since: 0, pulled: 0, checkedAt: nowS};
@@ -14255,6 +14263,7 @@ const walkOf = (slug: string): number => {
             if (!watchOn) startWatch();
             const nowS = performance.now() / 1000;
             watchState = {shot: {id, other: null, kind: "signature", score: 0, from: nowS}, lostAt: null, recent: [], hidden: []};
+            watchAsked = {id, until: nowS + ARK_WATCH_MOST};
             watchAskedAt = nowS;
             options.onWatch?.(true, "signature");
             directing = true;
