@@ -341,7 +341,9 @@
             "hatchedCountOther": "ふ化{count}匹",
             "deathUnknown": "{animal}が死にました。原因は不明です",
             "deathsUnknownOne": "原因不明の死1件",
-            "deathsUnknownOther": "原因不明の死{count}件"
+            "deathsUnknownOther": "原因不明の死{count}件",
+            "extinctionLone": "{animal}が死にました。船内でその種で最後の一頭で、ここにいた唯一の個体でした。",
+            "lastGoneLone": "船内で最後の{animal}、ここにいた唯一の個体"
         },
         "capture": {
             "aboardOne": "Ark：{animal}が1匹乗船中",
@@ -744,7 +746,16 @@
             "notAboard": "{animal}は今は乗船していません。",
             "bringBack": "捕まえて連れ戻そう",
             "listLabel": "Arkから消えた種、新しい順",
-            "diedUnknown": "最後の一匹は原因不明で死にました"
+            "diedUnknown": "最後の一匹は原因不明で死にました",
+            "populationsOne": "1つの個体群が消滅",
+            "populationsOther": "{count}つの個体群が消滅",
+            "loneLivesOne": "1つの単独の命が終わった",
+            "loneLivesOther": "{count}つの単独の命が終わった",
+            "headlineShort": "消滅：{n} · その種で最後の一頭：{m}",
+            "loneTag": "単独の命",
+            "whenLone": "Ark {day}日目にその種で最後の一頭が死亡 · {date}",
+            "speciesLone": "船内でその種で最後の一頭：Ark {day}日目に死亡 · {date}。",
+            "speciesBackLone": "再び乗船中：ここにいた唯一の一頭はArk {day}日目に死亡していました · {date}。"
         },
         "endangered": {
             "title": "いま危機にある種",

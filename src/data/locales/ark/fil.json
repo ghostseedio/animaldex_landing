@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} napisa",
             "deathUnknown": "Namatay ang {animal}. Hindi alam ang sanhi",
             "deathsUnknownOne": "1 namatay, hindi alam ang sanhi",
-            "deathsUnknownOther": "{count} namatay, hindi alam ang sanhi"
+            "deathsUnknownOther": "{count} namatay, hindi alam ang sanhi",
+            "extinctionLone": "Namatay ang {animal}, ang huli sa kanyang uri na nakasakay. Ito ang nag-iisang naging narito.",
+            "lastGoneLone": "ang huling {animal} na nakasakay, ang nag-iisang naging narito"
         },
         "capture": {
             "aboardOne": "Sa Ark: 1 {animal} ang nakasakay",
@@ -744,7 +746,16 @@
             "notAboard": "Walang {animal} na nakasakay ngayon.",
             "bringBack": "Manghuli ng isa para ibalik ito",
             "listLabel": "Mga uring nawala sa Ark, pinakabago muna",
-            "diedUnknown": "Namatay ang huli, hindi alam ang sanhi"
+            "diedUnknown": "Namatay ang huli, hindi alam ang sanhi",
+            "populationsOne": "1 populasyon ang nawala",
+            "populationsOther": "{count} populasyon ang nawala",
+            "loneLivesOne": "1 nag-iisang buhay ang natapos",
+            "loneLivesOther": "{count} nag-iisang buhay ang natapos",
+            "headlineShort": "Nawala: {n} · Huli sa kanilang uri: {m}",
+            "loneTag": "Nag-iisang buhay",
+            "whenLone": "Namatay ang huli sa kanyang uri noong araw {day} ng Ark · {date}",
+            "speciesLone": "Huli sa kanyang uri na nakasakay: namatay noong araw {day} ng Ark · {date}.",
+            "speciesBackLone": "Nakasakay ulit: ang nag-iisang dumating dito ay namatay noong araw {day} ng Ark · {date}."
         },
         "endangered": {
             "title": "Nanganganib ngayon",

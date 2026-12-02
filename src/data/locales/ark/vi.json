@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} con nở",
             "deathUnknown": "Con {animal} đã chết. Chưa rõ nguyên nhân",
             "deathsUnknownOne": "1 con chết, chưa rõ nguyên nhân",
-            "deathsUnknownOther": "{count} con chết, chưa rõ nguyên nhân"
+            "deathsUnknownOther": "{count} con chết, chưa rõ nguyên nhân",
+            "extinctionLone": "Con {animal} đã chết, cá thể cuối cùng của loài trên tàu. Nó là con duy nhất từng ở đây.",
+            "lastGoneLone": "con {animal} cuối cùng trên tàu, con duy nhất từng ở đây"
         },
         "capture": {
             "aboardOne": "Trên Ark: có 1 con {animal}",
@@ -744,7 +746,16 @@
             "notAboard": "Hiện không có con {animal} nào trên tàu.",
             "bringBack": "Bắt một con để đưa nó trở lại",
             "listLabel": "Các loài đã mất khỏi Ark, mới nhất trước",
-            "diedUnknown": "Con cuối cùng chết, không rõ nguyên nhân"
+            "diedUnknown": "Con cuối cùng chết, không rõ nguyên nhân",
+            "populationsOne": "1 quần thể đã mất",
+            "populationsOther": "{count} quần thể đã mất",
+            "loneLivesOne": "1 cuộc đời đơn độc đã kết thúc",
+            "loneLivesOther": "{count} cuộc đời đơn độc đã kết thúc",
+            "headlineShort": "Đã mất: {n} · Cá thể cuối cùng của loài: {m}",
+            "loneTag": "Đời đơn độc",
+            "whenLone": "Cá thể cuối cùng của loài chết vào ngày {day} của Ark · {date}",
+            "speciesLone": "Cá thể cuối cùng của loài trên tàu: chết vào ngày {day} của Ark · {date}.",
+            "speciesBackLone": "Đã trở lại tàu: cá thể duy nhất từng ở đây đã chết vào ngày {day} của Ark · {date}."
         },
         "endangered": {
             "title": "Đang bị đe dọa",

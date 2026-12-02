@@ -494,7 +494,10 @@
       "huntsFirstIn": "Perburuan pertama dalam {duration}",
       "huntsNextOn": "Perburuan berikutnya mulai {date}",
       "huntsNextIn": "Perburuan berikutnya dalam {duration}",
-      "top": "Paling banyak: {list}. Bahtera berisi apa yang difoto orang."
+      "top": "Paling banyak: {list}. Bahtera berisi apa yang difoto orang.",
+      "populationsLost": "Populasi hilang",
+      "loneLivesOne": "1 kehidupan tunggal berakhir",
+      "loneLivesOther": "{count} kehidupan tunggal berakhir"
     },
     "steps": {
       "eyebrow": "Cara hewan naik ke Bahtera",
@@ -4748,7 +4751,9 @@
       "hatchedCountOther": "{count} menetas",
       "deathUnknown": "{animal} mati. Penyebabnya tidak diketahui",
       "deathsUnknownOne": "1 mati, penyebab tidak diketahui",
-      "deathsUnknownOther": "{count} mati, penyebab tidak diketahui"
+      "deathsUnknownOther": "{count} mati, penyebab tidak diketahui",
+      "extinctionLone": "{animal} telah mati, yang terakhir dari jenisnya di Ark. Ia satu-satunya yang pernah ada di sini.",
+      "lastGoneLone": "{animal} terakhir di Ark, satu-satunya yang pernah ada di sini"
     },
     "capture": {
       "aboardOne": "Di Ark: 1 {animal}",
@@ -5152,7 +5157,16 @@
       "notAboard": "Saat ini tidak ada {animal} di Ark.",
       "bringBack": "Tangkap satu untuk membawanya kembali",
       "listLabel": "Spesies yang hilang dari Ark, terbaru dulu",
-      "diedUnknown": "Yang terakhir mati, penyebab tidak diketahui"
+      "diedUnknown": "Yang terakhir mati, penyebab tidak diketahui",
+      "populationsOne": "1 populasi hilang",
+      "populationsOther": "{count} populasi hilang",
+      "loneLivesOne": "1 kehidupan tunggal berakhir",
+      "loneLivesOther": "{count} kehidupan tunggal berakhir",
+      "headlineShort": "Hilang: {n} · Terakhir dari jenisnya: {m}",
+      "loneTag": "Hidup tunggal",
+      "whenLone": "Yang terakhir dari jenisnya mati pada hari Ark {day} · {date}",
+      "speciesLone": "Yang terakhir dari jenisnya di Ark: mati pada hari Ark {day} · {date}.",
+      "speciesBackLone": "Kembali di Ark: satu-satunya yang pernah ada di sini mati pada hari Ark {day} · {date}."
     },
     "endangered": {
       "title": "Terancam saat ini",

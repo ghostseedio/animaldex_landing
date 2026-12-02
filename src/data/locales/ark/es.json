@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} eclosiones",
             "deathUnknown": "{animal} murió. No se sabe la causa",
             "deathsUnknownOne": "1 muerte, causa desconocida",
-            "deathsUnknownOther": "{count} muertes, causa desconocida"
+            "deathsUnknownOther": "{count} muertes, causa desconocida",
+            "extinctionLone": "El ejemplar de {animal} ha muerto, el último de su especie a bordo. Era el único que había estado aquí.",
+            "lastGoneLone": "el último ejemplar de {animal} a bordo, el único que había estado aquí"
         },
         "capture": {
             "aboardOne": "En el Ark: 1 {animal} a bordo",
@@ -744,7 +746,16 @@
             "notAboard": "Ahora no hay ningún ejemplar de {animal} a bordo.",
             "bringBack": "Captura uno para traerlo de vuelta",
             "listLabel": "Especies perdidas del Ark, las más recientes primero",
-            "diedUnknown": "El último murió, causa desconocida"
+            "diedUnknown": "El último murió, causa desconocida",
+            "populationsOne": "1 población perdida",
+            "populationsOther": "{count} poblaciones perdidas",
+            "loneLivesOne": "1 vida solitaria terminada",
+            "loneLivesOther": "{count} vidas solitarias terminadas",
+            "headlineShort": "Perdidas: {n} · Últimos de su especie: {m}",
+            "loneTag": "Vida solitaria",
+            "whenLone": "El último de su especie murió el día {day} del Ark · {date}",
+            "speciesLone": "El último de su especie a bordo: murió el día {day} del Ark · {date}.",
+            "speciesBackLone": "De nuevo a bordo: el único que estuvo aquí murió el día {day} del Ark · {date}."
         },
         "endangered": {
             "title": "En peligro ahora",

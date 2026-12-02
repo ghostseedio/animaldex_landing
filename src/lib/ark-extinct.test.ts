@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import {ARK_LOST_WORDS_EN, arkExtinctForHost, arkExtinctHow, arkExtinctionOf, arkExtinctWhen, arkLostThisWeek, arkLostWords, decodeArkExtinctions, fetchArkExtinct} from "./ark-extinct";
+import {ARK_LOST_WORDS_EN, arkExtinctForHost, arkExtinctHow, arkExtinctionOf, arkExtinctRowWhen, arkExtinctWhen, arkLostHeadline, arkLostHeadlineShort, arkLostThisWeek, arkLostWords, decodeArkExtinctCounts, decodeArkExtinctions, fetchArkExtinct} from "./ark-extinct";
+import {ARK_REPLAY_LONE_ENGLISH} from "./ark-words";
 
 // The two the live server logged (2026-11-15 rehearsal of voyage_extinctions_v1), as it answers them.
 const FLEA = {
@@ -108,4 +109,110 @@ test("words: every Ark language has every key, with the same placeholders as Eng
     }
     assert.equal(arkLostWords({title: "  "}).title, "Lost from the Ark");
     assert.equal(arkLostWords(null).back, "Back aboard");
+});
+
+// The server's split (AnimalDex migration 20270111170000): a row's `lone_life`, and `counts` beside the list.
+const COUNTS = {populations_lost: 8, lone_lives_ended: 59, week: {populations_lost: 4, lone_lives_ended: 24}};
+
+test("lone life: a row is one only when the read says lone_life true; an older server's rows are as before", () => {
+    const [lone] = decodeArkExtinctions([{...FLEA, lone_life: true}])!;
+    assert.equal(lone.loneLife, true);
+    assert.equal(decodeArkExtinctions([{...FLEA, lone_life: false}])![0].loneLife, undefined);
+    assert.equal(decodeArkExtinctions([FLEA])![0].loneLife, undefined, "never guessed: no field, no lone life");
+    assert.equal(decodeArkExtinctions([{...FLEA, lone_life: "true"}])![0].loneLife, undefined, "only the boolean true");
+    // (It does not change what else the row says: a lone life can be back aboard.)
+    assert.equal(decodeArkExtinctions([{...FLEA, lone_life: true, back_aboard: true, aboard: 1}])![0].backAboard, true);
+});
+
+test("counts: decoded whole, else none (an older server, junk, a number missing); the week alone may be missing", () => {
+    assert.deepEqual(decodeArkExtinctCounts({extinctions: [], counts: COUNTS}), {populationsLost: 8, loneLivesEnded: 59, week: {populationsLost: 4, loneLivesEnded: 24}});
+    assert.equal(decodeArkExtinctCounts({extinctions: []}), null);
+    assert.equal(decodeArkExtinctCounts(null), null);
+    assert.equal(decodeArkExtinctCounts({counts: null}), null);
+    assert.equal(decodeArkExtinctCounts({counts: [1, 2]}), null);
+    assert.equal(decodeArkExtinctCounts({counts: {populations_lost: 8}}), null);
+    assert.equal(decodeArkExtinctCounts({counts: {populations_lost: -1, lone_lives_ended: 3}}), null);
+    assert.equal(decodeArkExtinctCounts({counts: {populations_lost: "many", lone_lives_ended: 3}}), null);
+    assert.deepEqual(decodeArkExtinctCounts({counts: {populations_lost: 8, lone_lives_ended: 59}}), {populationsLost: 8, loneLivesEnded: 59, week: null});
+    assert.deepEqual(decodeArkExtinctCounts({counts: {populations_lost: 8.9, lone_lives_ended: 0, week: {populations_lost: 1}}}), {populationsLost: 8, loneLivesEnded: 0, week: null});
+});
+
+test("fetch and host: counts and lone_life pass through as the server sent them; absent stays absent", async () => {
+    const answer = (body: unknown) => async () => ({ok: true, json: async () => body}) as Response;
+    const got = await fetchArkExtinct("/x", answer({available: true, extinctions: [{...FLEA, lone_life: true}, APHID], counts: COUNTS}));
+    assert.equal(got.available, true);
+    assert.equal(got.counts?.populationsLost, 8);
+    assert.equal(got.counts?.loneLivesEnded, 59);
+    assert.equal(got.extinctions.find((one) => one.name === "Common Water Flea")?.loneLife, true);
+    const host = arkExtinctForHost(got);
+    assert.deepEqual(host.counts, COUNTS);
+    assert.equal(host.extinctions.find((one) => one.name === "Common Water Flea")?.lone_life, true);
+    assert.equal("lone_life" in host.extinctions.find((one) => one.name === "Green Peach Aphid")!, false, "only a lone life says it");
+    // The host's answer reads back the same.
+    assert.deepEqual(decodeArkExtinctions(host), got.extinctions);
+    assert.deepEqual(decodeArkExtinctCounts(host), got.counts);
+    // An older server: no counts in the answer, none made up.
+    const older = await fetchArkExtinct("/x", answer({available: true, extinctions: [FLEA]}));
+    assert.equal(older.available, true);
+    assert.equal("counts" in older, false);
+    assert.equal("counts" in arkExtinctForHost(older), false);
+    assert.equal("lone_life" in arkExtinctForHost(older).extinctions[0], false);
+    // Junk counts are dropped, the list stays.
+    assert.equal("counts" in (await fetchArkExtinct("/x", answer({available: true, extinctions: [FLEA], counts: {populations_lost: "x"}}))), false);
+});
+
+test("headline: the two phrases joined, each right at 1; the short form; nothing without the server's counts", () => {
+    const counts = decodeArkExtinctCounts({counts: COUNTS});
+    assert.equal(arkLostHeadline(ARK_LOST_WORDS_EN, counts, "en"), "8 populations lost · 59 lone lives ended");
+    assert.equal(arkLostHeadlineShort(ARK_LOST_WORDS_EN, counts, "en"), "Lost: 8 · Last of their kind: 59");
+    const one = decodeArkExtinctCounts({counts: {populations_lost: 1, lone_lives_ended: 1}});
+    assert.equal(arkLostHeadline(ARK_LOST_WORDS_EN, one, "en"), "1 population lost · 1 lone life ended");
+    const none = decodeArkExtinctCounts({counts: {populations_lost: 0, lone_lives_ended: 1200}});
+    assert.equal(arkLostHeadline(ARK_LOST_WORDS_EN, none, "en"), "0 populations lost · 1,200 lone lives ended");
+    assert.equal(arkLostHeadlineShort(ARK_LOST_WORDS_EN, none, "de"), "Lost: 0 · Last of their kind: 1.200");
+    assert.equal(arkLostHeadline(ARK_LOST_WORDS_EN, null, "en"), null);
+    assert.equal(arkLostHeadlineShort(ARK_LOST_WORDS_EN, undefined, "en"), null);
+    // An older words bundle (the apps) without the new keys: English fills.
+    const {populationsOne: _a, populationsOther: _b, loneLivesOne: _c, loneLivesOther: _d, headlineShort: _e, ...older} = ARK_LOST_WORDS_EN;
+    assert.equal(arkLostHeadline(older, counts, "en"), "8 populations lost · 59 lone lives ended");
+    assert.equal(arkLostHeadlineShort(older, counts, "en"), "Lost: 8 · Last of their kind: 59");
+});
+
+test("row date line: a lone life is not 'extinct'", () => {
+    const [flea] = decodeArkExtinctions([FLEA])!;
+    const [lone] = decodeArkExtinctions([{...FLEA, lone_life: true}])!;
+    assert.equal(arkExtinctRowWhen(ARK_LOST_WORDS_EN, flea, "en-GB"), "Extinct on Ark day 117 · 13 Nov");
+    assert.equal(arkExtinctRowWhen(ARK_LOST_WORDS_EN, lone, "en-GB"), "Last of its kind died on Ark day 117 · 13 Nov");
+    const {whenLone: _gone, ...older} = ARK_LOST_WORDS_EN;
+    assert.equal(arkExtinctRowWhen(older, lone, "en-GB"), "Last of its kind died on Ark day 117 · 13 Nov");
+});
+
+test("words: the lone-life words are in every language, the replay's and the home's too", () => {
+    const root = path.join(__dirname, "..", "data", "locales");
+    const holes = (value: string) => (value.match(/\{\w+\}/g) ?? []).sort().join();
+    const english = JSON.parse(readFileSync(path.join(root, "en.json"), "utf8"));
+    assert.deepEqual({extinctionLone: english.ark.replay.extinctionLone, lastGoneLone: english.ark.replay.lastGoneLone}, ARK_REPLAY_LONE_ENGLISH, "en.json is the code's English");
+    const files = [path.join(root, "en.json"), path.join(root, "id.json"), ...readdirSync(path.join(root, "ark")).filter((f) => f.endsWith(".json")).map((f) => path.join(root, "ark", f))];
+    assert.equal(files.length, 45);
+    for (const file of files) {
+        const ark = JSON.parse(readFileSync(file, "utf8")).ark;
+        for (const key of ["extinctionLone", "lastGoneLone"] as const) {
+            assert.ok(ark.replay[key]?.trim(), `${path.basename(file)}: ark.replay.${key}`);
+            assert.equal(holes(ark.replay[key]), holes(ARK_REPLAY_LONE_ENGLISH[key]), `${path.basename(file)}: ark.replay.${key} placeholders`);
+            if (path.basename(file) !== "en.json") assert.notEqual(ark.replay[key], ARK_REPLAY_LONE_ENGLISH[key], `${path.basename(file)}: ark.replay.${key} is not left in English`);
+        }
+        // The headline's phrases keep their counts; the short form keeps both numbers; the tag and the date lines are not English.
+        for (const key of ["populationsOther", "loneLivesOther"] as const) assert.match(ark.lost[key], /\{count\}/, `${path.basename(file)}: ark.lost.${key}`);
+        for (const key of ["populationsOne", "loneLivesOne"] as const) assert.doesNotMatch(ark.lost[key], /\{/, `${path.basename(file)}: ark.lost.${key}`);
+        if (path.basename(file) !== "en.json") for (const key of ["loneTag", "headlineShort", "whenLone", "speciesLone", "speciesBackLone", "populationsOther", "loneLivesOther"] as const) {
+            assert.notEqual(ark.lost[key], ARK_LOST_WORDS_EN[key], `${path.basename(file)}: ark.lost.${key} is not left in English`);
+        }
+    }
+    // The home page's cell (the site is English and Indonesian).
+    for (const name of ["en.json", "id.json"]) {
+        const numbers = JSON.parse(readFileSync(path.join(root, name), "utf8")).landing.numbers;
+        assert.ok(numbers.populationsLost?.trim() && numbers.loneLivesOne?.trim() && numbers.loneLivesOther?.includes("{count}"), `${name}: landing.numbers`);
+    }
+    assert.equal(english.landing.numbers.loneLivesOther, ARK_LOST_WORDS_EN.loneLivesOther);
+    assert.equal(english.landing.numbers.loneLivesOne, ARK_LOST_WORDS_EN.loneLivesOne);
 });

@@ -341,7 +341,9 @@
             "hatchedCountOther": "부화 {count}마리",
             "deathUnknown": "{animal}이(가) 죽었어요. 원인은 알 수 없어요",
             "deathsUnknownOne": "원인 불명 사망 1건",
-            "deathsUnknownOther": "원인 불명 사망 {count}건"
+            "deathsUnknownOther": "원인 불명 사망 {count}건",
+            "extinctionLone": "{animal}이(가) 죽었어요. 배에 있던 그 종의 마지막 개체였고, 여기 있었던 유일한 개체였어요.",
+            "lastGoneLone": "배에 있던 마지막 {animal}, 여기 있었던 유일한 개체"
         },
         "capture": {
             "aboardOne": "Ark: {animal} 1마리 탑승 중",
@@ -744,7 +746,16 @@
             "notAboard": "지금은 탑승한 {animal}이(가) 없어요.",
             "bringBack": "한 마리를 잡아 다시 데려오세요",
             "listLabel": "Ark에서 사라진 종, 최신순",
-            "diedUnknown": "마지막 개체는 죽었어요, 원인을 알 수 없어요"
+            "diedUnknown": "마지막 개체는 죽었어요, 원인을 알 수 없어요",
+            "populationsOne": "개체군 1개 소멸",
+            "populationsOther": "개체군 {count}개 소멸",
+            "loneLivesOne": "홀로 지낸 생명 1마리 생을 마침",
+            "loneLivesOther": "홀로 지낸 생명 {count}마리 생을 마침",
+            "headlineShort": "소멸: {n} · 종의 마지막 개체: {m}",
+            "loneTag": "홀로 지낸 생명",
+            "whenLone": "Ark {day}일째 그 종의 마지막 개체가 죽음 · {date}",
+            "speciesLone": "배에 남은 그 종의 마지막 개체: Ark {day}일째에 죽었어요 · {date}.",
+            "speciesBackLone": "다시 탑승: 여기 있었던 유일한 개체는 Ark {day}일째에 죽었어요 · {date}."
         },
         "endangered": {
             "title": "지금 위기에 처한 종",

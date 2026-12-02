@@ -33,7 +33,8 @@ import {arkJoinLabels, arkSinceWhen, decodeArkEvents, decodeArkLife, isQuietArkR
 import {fixtureArkStory} from "@/lib/ark-story";
 import {ARK_NO_FOUNDERS, decodeArkFounders, type ArkFounders} from "@/lib/ark-founders";
 import {ArkBringerNames, type ArkBringerEntry} from "@/components/ark/ark-founder-bits";
-import {fillArkWords, type ArkWords} from "@/lib/ark-words";
+import {ARK_REPLAY_LONE_ENGLISH, fillArkWords, type ArkWords} from "@/lib/ark-words";
+import {arkLostWords} from "@/lib/ark-extinct";
 import {arkSelectionExtras} from "@/lib/ark-selection-extras";
 import {arkAsksForPhoto, decodeArkCapturePhoto, type ArkCapturePhoto} from "@/lib/ark-capture-photo";
 import {postArkOpenProfile} from "@/lib/ark-profile-link";
@@ -173,7 +174,8 @@ function capitalised(text: string): string {
  */
 function actCaption(act: ArkAct, words: ArkWords, locale: string, animals: ArkAnimal[], founders: ArkFounders = ARK_NO_FOUNDERS): React.ReactNode {
     const w = words.replay;
-    const gone = (name: string, extinct: boolean) => (extinct ? ` · ${fillArkWords(w.lastGone, {animal: name})}` : "");
+    // (A lone life, the server's `lone_life`, is not a kind lost: "the last X aboard, the only one ever here".)
+    const gone = (name: string, extinct: boolean, lone?: boolean) => (extinct ? ` · ${fillArkWords(lone ? w.lastGoneLone ?? ARK_REPLAY_LONE_ENGLISH.lastGoneLone : w.lastGone, {animal: name})}` : "");
     switch (act.kind) {
         case "arrival":
             return fillArkWords(w.arrival, {aAnimal: capitalised(withArticle(act.animal.name, words))});
@@ -204,18 +206,19 @@ function actCaption(act: ArkAct, words: ArkWords, locale: string, animals: ArkAn
         case "meal":
             return fillArkWords(w.meal, {predator: act.predator.name, aPrey: withArticle(act.prey.name, words)})
                 + (act.phrase ? ` · ${fillArkWords(w.mealPhrase, {phrase: act.phrase})}` : "")
-                + gone(act.prey.name, act.extinct);
+                + gone(act.prey.name, act.extinct, act.loneLife);
         case "death":
             // (AGE-RISK: a clock death the Ark cannot call old age is said so, never "of old age".)
-            return fillArkWords(act.cause === "starved" ? w.starved : act.unknown ? w.deathUnknown ?? "The {animal} died. The cause is not known" : arkIsHuman(act.animal) ? w.deathPeaceful ?? "The {animal} died peacefully of old age" : w.death, {animal: act.animal.name}) + gone(act.animal.name, act.extinct);
+            return fillArkWords(act.cause === "starved" ? w.starved : act.unknown ? w.deathUnknown ?? "The {animal} died. The cause is not known" : arkIsHuman(act.animal) ? w.deathPeaceful ?? "The {animal} died peacefully of old age" : w.death, {animal: act.animal.name}) + gone(act.animal.name, act.extinct, act.loneLife);
         case "extinction":
-            return fillArkWords(w.extinction, {animal: act.species});
+            return fillArkWords(act.loneLife ? w.extinctionLone ?? ARK_REPLAY_LONE_ENGLISH.extinctionLone : w.extinction, {animal: act.species});
     }
 }
 
 /** "3 arrivals, 1 meal, 2 births since Tuesday". */
 function replaySummary(summary: ArkReplaySummary, since: Date, words: ArkWords, locale: string): string {
     const w = words.replay;
+    const lost = arkLostWords(words.lost);
     const part = (count: number, one: string, other: string) => (count ? counted(count, one, other, locale) : null);
     const parts = [
         part(summary.arrivals, w.arrivalsOne, w.arrivalsOther),
@@ -226,7 +229,9 @@ function replaySummary(summary: ArkReplaySummary, since: Date, words: ArkWords, 
         part(summary.deaths, w.deathsOne, w.deathsOther),
         part(summary.unknownDeaths ?? 0, w.deathsUnknownOne ?? "1 death, cause not known", w.deathsUnknownOther ?? "{count} deaths, cause not known"),
         part(summary.starved, w.starvedOne, w.starvedOther),
-        part(summary.extinctions, w.extinctionsOne, w.extinctionsOther)
+        part(summary.extinctions, w.extinctionsOne, w.extinctionsOther),
+        // Lone lives ended (the server's `lone_life`) are counted on their own, never among the kinds gone.
+        part(summary.loneLives ?? 0, lost.loneLivesOne, lost.loneLivesOther)
     ].filter((p): p is string => Boolean(p));
     const when = arkSinceWhen(since, new Date(), locale, {today: w.today, yesterday: w.yesterday, weekday: w.weekday, date: w.date});
     return capitalised(fillArkWords(w.summary, {parts: parts.join(", "), when}));

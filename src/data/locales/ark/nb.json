@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} klekket",
             "deathUnknown": "{animal} døde. Årsaken er ukjent",
             "deathsUnknownOne": "1 dødsfall, ukjent årsak",
-            "deathsUnknownOther": "{count} dødsfall, ukjent årsak"
+            "deathsUnknownOther": "{count} dødsfall, ukjent årsak",
+            "extinctionLone": "{animal} er død, den siste av sitt slag om bord. Den var den eneste som noen gang var her.",
+            "lastGoneLone": "den siste {animal} om bord, den eneste som noen gang var her"
         },
         "capture": {
             "aboardOne": "I Ark: 1 {animal} om bord",
@@ -744,7 +746,16 @@
             "notAboard": "Ingen {animal} er om bord nå.",
             "bringBack": "Fang en for å bringe den tilbake",
             "listLabel": "Arter borte fra Ark, nyeste først",
-            "diedUnknown": "Det siste døde, årsak ukjent"
+            "diedUnknown": "Det siste døde, årsak ukjent",
+            "populationsOne": "1 populasjon tapt",
+            "populationsOther": "{count} populasjoner tapt",
+            "loneLivesOne": "1 ensomt liv endt",
+            "loneLivesOther": "{count} ensomme liv endt",
+            "headlineShort": "Tapt: {n} · Siste av sitt slag: {m}",
+            "loneTag": "Ensomt liv",
+            "whenLone": "Den siste av sitt slag døde på Ark-dag {day} · {date}",
+            "speciesLone": "Den siste av sitt slag om bord: døde på Ark-dag {day} · {date}.",
+            "speciesBackLone": "Om bord igjen: den eneste som noen gang var her, døde på Ark-dag {day} · {date}."
         },
         "endangered": {
             "title": "Truet nå",

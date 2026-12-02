@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} از تخم درآمدند",
             "deathUnknown": "{animal} مرد. علتش معلوم نیست",
             "deathsUnknownOne": "یک مرگ، علت نامعلوم",
-            "deathsUnknownOther": "{count} مرگ، علت نامعلوم"
+            "deathsUnknownOther": "{count} مرگ، علت نامعلوم",
+            "extinctionLone": "{animal} مرد، آخرین فرد از نوع خود در Ark. آن تنها نمونه‌ای بود که تا به حال اینجا بود.",
+            "lastGoneLone": "آخرین {animal} سوار، تنها نمونه‌ای که تا به حال اینجا بود"
         },
         "capture": {
             "aboardOne": "در Ark: یک {animal} سوار است",
@@ -744,7 +746,16 @@
             "notAboard": "الان هیچ {animal} سوار نیست.",
             "bringBack": "یکی بگیر تا برگردد",
             "listLabel": "گونه‌های از دست رفته از Ark، تازه‌ترین اول",
-            "diedUnknown": "آخرینش مرد، علت نامعلوم"
+            "diedUnknown": "آخرینش مرد، علت نامعلوم",
+            "populationsOne": "یک جمعیت از میان رفت",
+            "populationsOther": "{count} جمعیت از میان رفت",
+            "loneLivesOne": "یک زندگی تنها به پایان رسید",
+            "loneLivesOther": "{count} زندگی تنها به پایان رسید",
+            "headlineShort": "از دست رفته: {n} · آخرین از نوع خود: {m}",
+            "loneTag": "زندگی تنها",
+            "whenLone": "آخرین فرد از نوع خود در روز {day} Ark مرد · {date}",
+            "speciesLone": "آخرین فرد از نوع خود در Ark: در روز {day} Ark مرد · {date}.",
+            "speciesBackLone": "دوباره سوار: تنها فردی که تا به حال اینجا بود در روز {day} Ark مرده بود · {date}."
         },
         "endangered": {
             "title": "اکنون در خطر",

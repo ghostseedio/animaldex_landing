@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} yumurtadan çıkış",
             "deathUnknown": "{animal} öldü. Nedeni bilinmiyor",
             "deathsUnknownOne": "1 ölüm, nedeni bilinmiyor",
-            "deathsUnknownOther": "{count} ölüm, nedeni bilinmiyor"
+            "deathsUnknownOther": "{count} ölüm, nedeni bilinmiyor",
+            "extinctionLone": "{animal} öldü, gemideki türünün son ferdiydi. Burada bulunmuş tek hayvandı.",
+            "lastGoneLone": "gemideki son {animal}, burada bulunmuş tek hayvan"
         },
         "capture": {
             "aboardOne": "Ark'ta: gemide 1 {animal}",
@@ -744,7 +746,16 @@
             "notAboard": "Şu an gemide hiç {animal} yok.",
             "bringBack": "Geri getirmek için birini yakala",
             "listLabel": "Ark'tan kaybolan türler, en yeni önce",
-            "diedUnknown": "Sonuncusu öldü, neden bilinmiyor"
+            "diedUnknown": "Sonuncusu öldü, neden bilinmiyor",
+            "populationsOne": "1 popülasyon kayboldu",
+            "populationsOther": "{count} popülasyon kayboldu",
+            "loneLivesOne": "1 yalnız yaşam sona erdi",
+            "loneLivesOther": "{count} yalnız yaşam sona erdi",
+            "headlineShort": "Kaybolan: {n} · Türünün son ferdi: {m}",
+            "loneTag": "Yalnız yaşam",
+            "whenLone": "Türünün son ferdi Ark'ın {day}. gününde öldü · {date}",
+            "speciesLone": "Gemideki türünün son ferdi: Ark'ın {day}. gününde öldü · {date}.",
+            "speciesBackLone": "Yeniden gemide: burada bulunmuş tek hayvan Ark'ın {day}. gününde ölmüştü · {date}."
         },
         "endangered": {
             "title": "Şu an tehlikede",

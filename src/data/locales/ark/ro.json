@@ -341,7 +341,9 @@
             "hatchedCountOther": "pui ieșiți din ou: {count}",
             "deathUnknown": "{animal} a murit. Cauza nu se știe",
             "deathsUnknownOne": "1 moarte, cauză necunoscută",
-            "deathsUnknownOther": "morți: {count}, cauză necunoscută"
+            "deathsUnknownOther": "morți: {count}, cauză necunoscută",
+            "extinctionLone": "Exemplarul de {animal} a murit, ultimul din specia lui aflat la bord. Era singurul care fusese vreodată aici.",
+            "lastGoneLone": "ultimul exemplar de {animal} aflat la bord, singurul care a fost vreodată aici"
         },
         "capture": {
             "aboardOne": "În Ark: 1 {animal} la bord",
@@ -744,7 +746,16 @@
             "notAboard": "{animal}: niciunul la bord acum.",
             "bringBack": "Prinde unul ca să-l aduci înapoi",
             "listLabel": "Specii pierdute din Ark, cele mai noi întâi",
-            "diedUnknown": "Ultimul a murit, cauză necunoscută"
+            "diedUnknown": "Ultimul a murit, cauză necunoscută",
+            "populationsOne": "1 populație pierdută",
+            "populationsOther": "populații pierdute: {count}",
+            "loneLivesOne": "1 viață solitară încheiată",
+            "loneLivesOther": "vieți solitare încheiate: {count}",
+            "headlineShort": "Pierdute: {n} · Ultimii din specia lor: {m}",
+            "loneTag": "Viață solitară",
+            "whenLone": "Ultimul din specia lui a murit în ziua Ark {day} · {date}",
+            "speciesLone": "Ultimul din specia lui aflat la bord: a murit în ziua Ark {day} · {date}.",
+            "speciesBackLone": "Din nou la bord: singurul care a fost vreodată aici a murit în ziua Ark {day} · {date}."
         },
         "endangered": {
             "title": "În pericol acum",

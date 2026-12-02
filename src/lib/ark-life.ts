@@ -150,6 +150,12 @@ export type ArkEvent = {
     unknown?: true;
     closeCall?: true;
     /**
+     * On an `extinction` row (AnimalDex migration 20270111170000): only one animal of its kind was ever aboard, a lone
+     * capture that lived out its life ("the last of its kind aboard"), so it was never a population. Set only when the
+     * server says so (`lone_life: true`); absent from an older server, and the row is then a kind lost as before.
+     */
+    lone_life?: true;
+    /**
      * REAL-REPRODUCTION (AnimalDex decision 440, behind the server's `real_reproduction`): a `mated` row's way of breeding
      * (`payload.way`: broadcast, brooding, spawn_pair, amplexus, male_pregnancy...), a birth's `alone` (a split or a bud
      * off one parent) or `pouch` (from a father's pouch). Absent with it off, or when the read sends no payload.
@@ -380,6 +386,7 @@ export function decodeArkEvents(raw: unknown, snapshot: ArkSnapshot | null): Ark
             ...(rescued ? {rescued: true as const} : {}),
             ...(unknownCause ? {unknown: true as const} : {}),
             ...(closeCall ? {closeCall: true as const} : {}),
+            ...(kind === "extinction" && (row.lone_life === true || payload.lone_life === true) ? {lone_life: true as const} : {}),
             ...(way && (kind === "mated" || kind === "birth") ? {way} : {}),
             ...(place ? {place} : {})
         });
@@ -403,12 +410,13 @@ export type ArkAct =
     /** An egg-layer laid a clutch (A9): a nest or clutch appears beside it. `eggs` when the server counts them. */
     | {kind: "laid"; at: string; animal: ArkEventAnimal; eggs: number | null; nest: string; parents: string[]}
     /** `encounter`: under encounter hunting, where the hunter found its prey (the chase runs between those places). */
-    | {kind: "meal"; at: string; predator: ArkEventAnimal; prey: ArkEventAnimal; phrase: string | null; extinct: boolean; encounter?: ArkMealEncounter; /** ARK-WEBS: caught in its web (`ArkEvent.web`). */ web?: true; /** Not a kill (`ArkEvent.when`): a scavenger at a carcass, or a wounded animal's biter where it fell. */ when?: "carrion" | "wound"; /** SIG-EVENTS: the engine saved this catch as a cache (`signature` food_cache by the predator just after it): carried off and buried, not eaten. */ cached?: boolean}
+    | {kind: "meal"; at: string; predator: ArkEventAnimal; prey: ArkEventAnimal; phrase: string | null; extinct: boolean; encounter?: ArkMealEncounter; /** ARK-WEBS: caught in its web (`ArkEvent.web`). */ web?: true; /** Not a kill (`ArkEvent.when`): a scavenger at a carcass, or a wounded animal's biter where it fell. */ when?: "carrion" | "wound"; /** SIG-EVENTS: the engine saved this catch as a cache (`signature` food_cache by the predator just after it): carried off and buried, not eaten. */ cached?: boolean; /** The `extinct` that rode on it was a lone life (`ArkEvent.lone_life`): the only one of its kind ever aboard. */ loneLife?: true}
     /** Old age, or (`starved`) long hunger: acted out quietly, it lies still and fades, never a chase. */
-    | {kind: "death"; at: string; animal: ArkEventAnimal; cause: "old" | "starved"; extinct: boolean; /** AGE-RISK: a clock death the Ark cannot call old age (`ArkEvent.unknown`): said "died, cause not known". */ unknown?: true}
-    | {kind: "extinction"; at: string; species: string};
+    | {kind: "death"; at: string; animal: ArkEventAnimal; cause: "old" | "starved"; extinct: boolean; /** AGE-RISK: a clock death the Ark cannot call old age (`ArkEvent.unknown`): said "died, cause not known". */ unknown?: true; /** The `extinct` that rode on it was a lone life (`ArkEvent.lone_life`): the only one of its kind ever aboard. */ loneLife?: true}
+    /** `loneLife`: the server says (`lone_life`) it was the only one of its kind ever aboard, so not a population lost. */
+    | {kind: "extinction"; at: string; species: string; loneLife?: true};
 
-export type ArkReplaySummary = {arrivals: number; births: number; meals: number; deaths: number; /** AGE-RISK: deaths whose cause is not known (not counted in `deaths`, which are of old age). */ unknownDeaths?: number; starved: number; extinctions: number; /** Clutches laid (A9). */ laid: number; /** Of the births, the young that hatched. */ hatched: number};
+export type ArkReplaySummary = {arrivals: number; births: number; meals: number; deaths: number; /** AGE-RISK: deaths whose cause is not known (not counted in `deaths`, which are of old age). */ unknownDeaths?: number; starved: number; /** Populations lost: extinctions the server does not call a lone life. */ extinctions: number; /** Lone lives ended: extinctions with `lone_life` (a lone capture that lived out its life, never a population). Absent from a hand-made summary. */ loneLives?: number; /** Clutches laid (A9). */ laid: number; /** Of the births, the young that hatched. */ hatched: number};
 
 export type ArkReplayPlan = {acts: ArkAct[]; summary: ArkReplaySummary; total: number};
 
@@ -487,11 +495,15 @@ export function planArkReplay(events: ArkEvent[], maxActs = ARK_REPLAY_MAX_ACTS)
                 break;
             }
             case "extinction": {
-                summary.extinctions++;
+                // A lone life (the server's `lone_life`) is counted and said on its own, never as a population lost.
+                if (event.lone_life) summary.loneLives = (summary.loneLives ?? 0) + 1;
+                else summary.extinctions++;
                 const key = event.species?.id || event.animal?.species_profile_id || event.animal?.model_slug || "";
                 const cause = key ? endedBy.get(key) : undefined;
-                if (cause) cause.extinct = true;
-                else acts.push({kind: "extinction", at: event.at, species: event.species?.name || event.animal?.name || ""});
+                if (cause) {
+                    cause.extinct = true;
+                    if (event.lone_life) cause.loneLife = true;
+                } else acts.push({kind: "extinction", at: event.at, species: event.species?.name || event.animal?.name || "", ...(event.lone_life ? {loneLife: true as const} : {})});
                 break;
             }
             default:
@@ -513,7 +525,7 @@ export function planArkReplay(events: ArkEvent[], maxActs = ARK_REPLAY_MAX_ACTS)
 
 /** Nothing worth a replay or a summary. */
 export function isQuietArkReplay(summary: ArkReplaySummary): boolean {
-    return summary.arrivals + summary.births + summary.meals + summary.deaths + (summary.unknownDeaths ?? 0) + summary.starved + summary.extinctions + summary.laid === 0;
+    return summary.arrivals + summary.births + summary.meals + summary.deaths + (summary.unknownDeaths ?? 0) + summary.starved + summary.extinctions + (summary.loneLives ?? 0) + summary.laid === 0;
 }
 
 /** The clutch a hatch came from, when it was laid in the same replay (the same parent's latest before it). */

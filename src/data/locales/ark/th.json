@@ -341,7 +341,9 @@
             "hatchedCountOther": "ฟัก {count} ตัว",
             "deathUnknown": "{animal} ตาย ไม่ทราบสาเหตุ",
             "deathsUnknownOne": "ตาย 1 ตัว ไม่ทราบสาเหตุ",
-            "deathsUnknownOther": "ตาย {count} ตัว ไม่ทราบสาเหตุ"
+            "deathsUnknownOther": "ตาย {count} ตัว ไม่ทราบสาเหตุ",
+            "extinctionLone": "{animal} ตายแล้ว เป็นตัวสุดท้ายของชนิดบนเรือ และเป็นตัวเดียวที่เคยอยู่ที่นี่",
+            "lastGoneLone": "{animal} ตัวสุดท้ายบนเรือ ตัวเดียวที่เคยอยู่ที่นี่"
         },
         "capture": {
             "aboardOne": "ใน Ark: {animal} 1 ตัวอยู่บนเรือ",
@@ -744,7 +746,16 @@
             "notAboard": "ตอนนี้ไม่มี {animal} บนเรือ",
             "bringBack": "จับหนึ่งตัวเพื่อพากลับมา",
             "listLabel": "สายพันธุ์ที่สูญหายจาก Ark ใหม่สุดก่อน",
-            "diedUnknown": "ตัวสุดท้ายตาย ไม่ทราบสาเหตุ"
+            "diedUnknown": "ตัวสุดท้ายตาย ไม่ทราบสาเหตุ",
+            "populationsOne": "ประชากรสูญหาย 1 กลุ่ม",
+            "populationsOther": "ประชากรสูญหาย {count} กลุ่ม",
+            "loneLivesOne": "ชีวิตโดดเดี่ยวสิ้นสุด 1 ชีวิต",
+            "loneLivesOther": "ชีวิตโดดเดี่ยวสิ้นสุด {count} ชีวิต",
+            "headlineShort": "สูญหาย: {n} · ตัวสุดท้ายของชนิด: {m}",
+            "loneTag": "ชีวิตโดดเดี่ยว",
+            "whenLone": "ตัวสุดท้ายของชนิดตายในวันที่ {day} ของ Ark · {date}",
+            "speciesLone": "ตัวสุดท้ายของชนิดบนเรือ: ตายในวันที่ {day} ของ Ark · {date}",
+            "speciesBackLone": "กลับขึ้นเรือแล้ว: ตัวเดียวที่เคยอยู่ที่นี่ตายในวันที่ {day} ของ Ark · {date}"
         },
         "endangered": {
             "title": "ใกล้สูญพันธุ์ตอนนี้",

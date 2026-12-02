@@ -341,7 +341,9 @@
             "hatchedCountOther": "فقس {count} من الصغار",
             "deathUnknown": "مات {animal}. السبب غير معروف",
             "deathsUnknownOne": "وفاة واحدة بسبب غير معروف",
-            "deathsUnknownOther": "{count} من الوفيات بسبب غير معروف"
+            "deathsUnknownOther": "{count} من الوفيات بسبب غير معروف",
+            "extinctionLone": "مات {animal}، آخر فرد من نوعه على المتن. كان الوحيد الذي وُجد هنا.",
+            "lastGoneLone": "آخر {animal} على المتن، وكان الوحيد الذي وُجد هنا"
         },
         "capture": {
             "aboardOne": "في Ark: {animal} واحد على المتن",
@@ -744,7 +746,16 @@
             "notAboard": "لا يوجد {animal} على المتن الآن.",
             "bringBack": "التقط واحدًا لتعيده",
             "listLabel": "الأنواع المفقودة من Ark، الأحدث أولًا",
-            "diedUnknown": "مات آخرها، السبب غير معروف"
+            "diedUnknown": "مات آخرها، السبب غير معروف",
+            "populationsOne": "مجموعة واحدة فُقدت",
+            "populationsOther": "{count} من المجموعات فُقدت",
+            "loneLivesOne": "حياة منفردة واحدة انتهت",
+            "loneLivesOther": "{count} من الحيوات المنفردة انتهت",
+            "headlineShort": "المفقود: {n} · آخر من نوعه: {m}",
+            "loneTag": "حياة منفردة",
+            "whenLone": "مات آخر فرد من نوعه في يوم Ark {day} · {date}",
+            "speciesLone": "آخر فرد من نوعه على المتن: مات في يوم Ark {day} · {date}.",
+            "speciesBackLone": "عادت إلى المتن: مات الوحيد الذي كان هنا في يوم Ark {day} · {date}."
         },
         "endangered": {
             "title": "مهددة بالانقراض الآن",

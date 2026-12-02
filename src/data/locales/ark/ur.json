@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} انڈوں سے نکلے",
             "deathUnknown": "{animal} مر گیا۔ وجہ معلوم نہیں",
             "deathsUnknownOne": "1 موت، وجہ معلوم نہیں",
-            "deathsUnknownOther": "{count} اموات، وجہ معلوم نہیں"
+            "deathsUnknownOther": "{count} اموات، وجہ معلوم نہیں",
+            "extinctionLone": "{animal} مر گیا، سوار اپنی قسم کا آخری۔ یہاں کبھی رہا وہ واحد تھا۔",
+            "lastGoneLone": "سوار آخری {animal}، یہاں کبھی رہا واحد"
         },
         "capture": {
             "aboardOne": "Ark میں: 1 {animal} سوار",
@@ -744,7 +746,16 @@
             "notAboard": "ابھی کوئی {animal} سوار نہیں۔",
             "bringBack": "واپس لانے کے لیے ایک پکڑیں",
             "listLabel": "Ark سے کھوئی انواع، نئی پہلے",
-            "diedUnknown": "آخری مرا، وجہ معلوم نہیں"
+            "diedUnknown": "آخری مرا، وجہ معلوم نہیں",
+            "populationsOne": "1 آبادی کھو گئی",
+            "populationsOther": "{count} آبادیاں کھو گئیں",
+            "loneLivesOne": "1 اکیلی زندگی ختم ہوئی",
+            "loneLivesOther": "{count} اکیلی زندگیاں ختم ہوئیں",
+            "headlineShort": "کھو گئیں: {n} · اپنی قسم کے آخری: {m}",
+            "loneTag": "اکیلی زندگی",
+            "whenLone": "اپنی قسم کا آخری Ark دن {day} کو مرا · {date}",
+            "speciesLone": "سوار اپنی قسم کا آخری: Ark دن {day} کو مرا · {date}۔",
+            "speciesBackLone": "دوبارہ سوار: یہاں رہا واحد Ark دن {day} کو مرا تھا · {date}۔"
         },
         "endangered": {
             "title": "اس وقت خطرے میں",

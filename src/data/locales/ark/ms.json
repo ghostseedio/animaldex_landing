@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} menetas",
             "deathUnknown": "{animal} mati. Puncanya tidak diketahui",
             "deathsUnknownOne": "1 mati, punca tidak diketahui",
-            "deathsUnknownOther": "{count} mati, punca tidak diketahui"
+            "deathsUnknownOther": "{count} mati, punca tidak diketahui",
+            "extinctionLone": "{animal} telah mati, yang terakhir daripada jenisnya di atas kapal. Ia satu-satunya yang pernah ada di sini.",
+            "lastGoneLone": "{animal} yang terakhir di atas kapal, satu-satunya yang pernah ada di sini"
         },
         "capture": {
             "aboardOne": "Di Ark: 1 {animal} di atas kapal",
@@ -744,7 +746,16 @@
             "notAboard": "Tiada {animal} di atas kapal sekarang.",
             "bringBack": "Tangkap satu untuk membawanya kembali",
             "listLabel": "Spesies yang hilang dari Ark, terbaharu dahulu",
-            "diedUnknown": "Yang terakhir mati, punca tidak diketahui"
+            "diedUnknown": "Yang terakhir mati, punca tidak diketahui",
+            "populationsOne": "1 populasi hilang",
+            "populationsOther": "{count} populasi hilang",
+            "loneLivesOne": "1 kehidupan bersendirian berakhir",
+            "loneLivesOther": "{count} kehidupan bersendirian berakhir",
+            "headlineShort": "Hilang: {n} · Terakhir daripada jenisnya: {m}",
+            "loneTag": "Hidup bersendirian",
+            "whenLone": "Yang terakhir daripada jenisnya mati pada hari Ark {day} · {date}",
+            "speciesLone": "Yang terakhir daripada jenisnya di atas kapal: mati pada hari Ark {day} · {date}.",
+            "speciesBackLone": "Kembali di atas kapal: satu-satunya yang pernah ada di sini mati pada hari Ark {day} · {date}."
         },
         "endangered": {
             "title": "Terancam sekarang",

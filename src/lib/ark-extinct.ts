@@ -33,6 +33,23 @@ export type ArkExtinction = {
     aboard: number;
     /** A capture brought it back: one is alive now. */
     backAboard: boolean;
+    /**
+     * The read's `lone_life` (AnimalDex migration 20270111170000): only one animal of its kind was ever aboard, a lone
+     * capture that lived out its life ("last of its kind aboard"), so it was never a population. Set only when the read
+     * says so; never guessed here. Absent from an older server (the row is then said as before).
+     */
+    loneLife?: true;
+};
+
+/**
+ * The read's `counts` (migration 20270111170000), over the kinds lost and NOT back aboard now: populations lost (more than
+ * one animal of the kind was ever aboard) and lone lives ended (a lone capture that lived out its life), all time and
+ * this week. Null from an older server: every surface then says what it said before.
+ */
+export type ArkExtinctCounts = {
+    populationsLost: number;
+    loneLivesEnded: number;
+    week: {populationsLost: number; loneLivesEnded: number} | null;
 };
 
 /** The section's words (`ark.lost` in the locale files). */
@@ -65,9 +82,29 @@ export type ArkLostWords = {
     bringBack: string;
     /** The list, for a screen reader. */
     listLabel: string;
+    /**
+     * Populations lost and lone lives ended (the read's `counts`, `lone_life`): the headline "8 populations lost · 59 lone
+     * lives ended" is these two phrases joined (so "1 population lost" and "1 lone life ended" read right), the short form
+     * for a tight place, the grey tag on a lone life's row, its row's date line and its species page's two lines. Optional:
+     * an older bundle lacks them and English fills (`arkLostWords`).
+     */
+    populationsOne?: string;
+    populationsOther?: string;
+    loneLivesOne?: string;
+    loneLivesOther?: string;
+    /** "Lost: {n} · Last of their kind: {m}" */
+    headlineShort?: string;
+    /** "Lone life" */
+    loneTag?: string;
+    /** "Last of its kind died on Ark day {day} · {date}" (in place of `when`, for a lone life) */
+    whenLone?: string;
+    /** The species page, for a lone life: "Last of its kind aboard: it died on Ark day {day} · {date}." */
+    speciesLone?: string;
+    /** The species page, a lone life's kind back aboard: "Back aboard: the only one ever here died on Ark day {day} · {date}." */
+    speciesBackLone?: string;
 };
 
-export const ARK_LOST_WORDS_EN: ArkLostWords = {
+export const ARK_LOST_WORDS_EN: Required<ArkLostWords> = {
     title: "Lost from the Ark",
     intro: "Species whose last animal is gone. Catching one brings it back.",
     when: "Extinct on Ark day {day} · {date}",
@@ -81,11 +118,20 @@ export const ARK_LOST_WORDS_EN: ArkLostWords = {
     speciesBack: "Back aboard: it died out on Ark day {day} · {date}.",
     notAboard: "No {animal} is aboard now.",
     bringBack: "Catch one to bring it back",
-    listLabel: "Species lost from the Ark, newest first"
+    listLabel: "Species lost from the Ark, newest first",
+    populationsOne: "1 population lost",
+    populationsOther: "{count} populations lost",
+    loneLivesOne: "1 lone life ended",
+    loneLivesOther: "{count} lone lives ended",
+    headlineShort: "Lost: {n} · Last of their kind: {m}",
+    loneTag: "Lone life",
+    whenLone: "Last of its kind died on Ark day {day} · {date}",
+    speciesLone: "Last of its kind aboard: it died on Ark day {day} · {date}.",
+    speciesBackLone: "Back aboard: the only one ever here died on Ark day {day} · {date}."
 };
 
 /** The words as a locale has them, English key by key where one is missing. */
-export function arkLostWords(raw: unknown): ArkLostWords {
+export function arkLostWords(raw: unknown): Required<ArkLostWords> {
     const given = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
     const out = {...ARK_LOST_WORDS_EN};
     for (const key of Object.keys(out) as (keyof ArkLostWords)[]) {
@@ -133,8 +179,32 @@ function decodeOne(raw: unknown): ArkExtinction | null {
         eatenBy: eaterId && UUID.test(eaterId) && eaterName ? {speciesProfileId: eaterId.toLowerCase(), name: eaterName, modelSlug: eater ? slug(eater.model_slug) : null} : null,
         aboard,
         // Only when the read says so and a living one is counted.
-        backAboard: row.back_aboard === true && aboard > 0
+        backAboard: row.back_aboard === true && aboard > 0,
+        // Only when the read says so (an older server sends none: the row is then a kind lost, as before).
+        ...(row.lone_life === true ? {loneLife: true as const} : {})
     };
+}
+
+function count(value: unknown): number | null {
+    const number = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+    return Number.isFinite(number) && number >= 0 ? Math.floor(number) : null;
+}
+
+/**
+ * The read's top-level `counts`, checked: both numbers must be there and whole, else null (an older server, or a read
+ * we do not trust: the surface says what it said before). `week` alone may be missing.
+ */
+export function decodeArkExtinctCounts(raw: unknown): ArkExtinctCounts | null {
+    const body = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as {counts?: unknown}).counts : null;
+    if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+    const row = body as Record<string, unknown>;
+    const populationsLost = count(row.populations_lost);
+    const loneLivesEnded = count(row.lone_lives_ended);
+    if (populationsLost === null || loneLivesEnded === null) return null;
+    const week = row.week && typeof row.week === "object" && !Array.isArray(row.week) ? (row.week as Record<string, unknown>) : null;
+    const weekPopulations = week ? count(week.populations_lost) : null;
+    const weekLone = week ? count(week.lone_lives_ended) : null;
+    return {populationsLost, loneLivesEnded, week: weekPopulations !== null && weekLone !== null ? {populationsLost: weekPopulations, loneLivesEnded: weekLone} : null};
 }
 
 /**
@@ -185,7 +255,7 @@ export function arkExtinctWhen(template: string, extinction: Pick<ArkExtinction,
 
 /** How the last one went, in a few words; null when the log did not say. */
 export function arkExtinctHow(words: ArkLostWords, extinction: Pick<ArkExtinction, "cause" | "eatenBy"> & Partial<Pick<ArkExtinction, "causeUnknown">>): string | null {
-    if (extinction.cause === null && extinction.causeUnknown) return words.diedUnknown ?? ARK_LOST_WORDS_EN.diedUnknown!;
+    if (extinction.cause === null && extinction.causeUnknown) return words.diedUnknown ?? ARK_LOST_WORDS_EN.diedUnknown;
     switch (extinction.cause) {
         case "died_old":
             return words.diedOld;
@@ -200,6 +270,42 @@ export function arkExtinctHow(words: ArkLostWords, extinction: Pick<ArkExtinctio
 
 const WEEK_MS = 7 * 86_400_000;
 
+/**
+ * "8 populations lost · 59 lone lives ended" (the two phrases of the words, joined: each reads right at 1), in the reader's
+ * digits; null without the read's counts (an older server: say nothing of a split).
+ */
+export function arkLostHeadline(words: ArkLostWords, counts: ArkExtinctCounts | null | undefined, locale: string): string | null {
+    if (!counts) return null;
+    return [
+        arkLostCounted(counts.populationsLost, words.populationsOne ?? ARK_LOST_WORDS_EN.populationsOne, words.populationsOther ?? ARK_LOST_WORDS_EN.populationsOther, locale),
+        arkLostCounted(counts.loneLivesEnded, words.loneLivesOne ?? ARK_LOST_WORDS_EN.loneLivesOne, words.loneLivesOther ?? ARK_LOST_WORDS_EN.loneLivesOther, locale)
+    ].join(" · ");
+}
+
+/** "Lost: 8 · Last of their kind: 59", for a tight place; null without the read's counts. */
+export function arkLostHeadlineShort(words: ArkLostWords, counts: ArkExtinctCounts | null | undefined, locale: string): string | null {
+    if (!counts) return null;
+    return fill(words.headlineShort ?? ARK_LOST_WORDS_EN.headlineShort, {n: number(counts.populationsLost, locale), m: number(counts.loneLivesEnded, locale)});
+}
+
+function number(value: number, locale: string): string {
+    try {
+        return value.toLocaleString(locale);
+    } catch {
+        return String(value);
+    }
+}
+
+/** "1 lone life ended" / "{count} lone lives ended": the one for 1, the other for any other number. */
+export function arkLostCounted(value: number, one: string, other: string, locale: string): string {
+    return value === 1 ? one : fill(other, {count: number(value, locale)});
+}
+
+/** The row's date line: "Extinct on Ark day 117 · 13 Nov", or for a lone life "Last of its kind died on Ark day 117 · 13 Nov". */
+export function arkExtinctRowWhen(words: ArkLostWords, extinction: Pick<ArkExtinction, "arkDay" | "at"> & Partial<Pick<ArkExtinction, "loneLife">>, locale: string): string {
+    return arkExtinctWhen(extinction.loneLife ? words.whenLone ?? ARK_LOST_WORDS_EN.whenLone : words.when, extinction, locale);
+}
+
 /** The newest species lost in the last week and still gone (the home line), or null. */
 export function arkLostThisWeek(list: readonly ArkExtinction[], now = Date.now()): ArkExtinction | null {
     return list.find((one) => !one.backAboard && now - Date.parse(one.at) <= WEEK_MS && Date.parse(one.at) <= now + 60_000) ?? null;
@@ -213,18 +319,23 @@ export function arkExtinctionOf(list: readonly ArkExtinction[] | null, species: 
     return list.find((one) => (id && one.speciesProfileId === id) || (!id && page && one.pageSlug === page)) ?? null;
 }
 
-/** What `/api/ark/extinct` answers: the list, or `available: false` (no read yet: hide the section). */
-export type ArkExtinctAnswer = {available: boolean; extinctions: ArkExtinction[]};
+/**
+ * What `/api/ark/extinct` answers: the list, or `available: false` (no read yet: hide the section); `counts` when the
+ * server sends them (the split of the headline), else absent.
+ */
+export type ArkExtinctAnswer = {available: boolean; extinctions: ArkExtinction[]; counts?: ArkExtinctCounts};
 
 /** `/api/ark/extinct`, decoded; `available: false` on any failure (the section hides, never an invented list). */
 export async function fetchArkExtinct(url = "/api/ark/extinct", fetcher: (url: string) => Promise<Response> = (asked) => fetch(asked)): Promise<ArkExtinctAnswer> {
     try {
         const response = await fetcher(url);
         if (!response.ok) return {available: false, extinctions: []};
-        const body = (await response.json()) as {available?: unknown; extinctions?: unknown} | null;
+        const body = (await response.json()) as {available?: unknown; extinctions?: unknown; counts?: unknown} | null;
         if (!body || body.available === false) return {available: false, extinctions: []};
         const list = decodeArkExtinctions(body.extinctions);
-        return list ? {available: true, extinctions: list} : {available: false, extinctions: []};
+        if (!list) return {available: false, extinctions: []};
+        const counts = decodeArkExtinctCounts(body);
+        return counts ? {available: true, extinctions: list, counts} : {available: true, extinctions: list};
     } catch {
         return {available: false, extinctions: []};
     }
@@ -246,7 +357,18 @@ export function arkExtinctForHost(answer: ArkExtinctAnswer) {
             ...(one.causeUnknown ? {cause_unknown: true} : {}),
             eaten_by: one.eatenBy ? {species_profile_id: one.eatenBy.speciesProfileId, name: one.eatenBy.name, model_slug: one.eatenBy.modelSlug} : null,
             aboard: one.aboard,
-            back_aboard: one.backAboard
-        }))
+            back_aboard: one.backAboard,
+            ...(one.loneLife ? {lone_life: true} : {})
+        })),
+        ...(answer.counts ? {counts: arkExtinctCountsForHost(answer.counts)} : {})
+    };
+}
+
+/** The read's own field names for `counts` (the week only when the read had it). */
+export function arkExtinctCountsForHost(counts: ArkExtinctCounts) {
+    return {
+        populations_lost: counts.populationsLost,
+        lone_lives_ended: counts.loneLivesEnded,
+        ...(counts.week ? {week: {populations_lost: counts.week.populationsLost, lone_lives_ended: counts.week.loneLivesEnded}} : {})
     };
 }

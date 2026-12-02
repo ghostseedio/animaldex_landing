@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} ಮೊಟ್ಟೆಯೊಡೆದ ಮರಿಗಳು",
             "deathUnknown": "{animal} ಸತ್ತಿತು. ಕಾರಣ ತಿಳಿದಿಲ್ಲ",
             "deathsUnknownOne": "1 ಸಾವು, ಕಾರಣ ತಿಳಿದಿಲ್ಲ",
-            "deathsUnknownOther": "{count} ಸಾವುಗಳು, ಕಾರಣ ತಿಳಿದಿಲ್ಲ"
+            "deathsUnknownOther": "{count} ಸಾವುಗಳು, ಕಾರಣ ತಿಳಿದಿಲ್ಲ",
+            "extinctionLone": "{animal} ಸತ್ತಿತು, ಹಡಗಿನಲ್ಲಿ ತನ್ನ ಬಗೆಯ ಕೊನೆಯದು. ಇಲ್ಲಿ ಇದ್ದ ಏಕೈಕ ಜೀವ ಅದೇ.",
+            "lastGoneLone": "ಹಡಗಿನ ಕೊನೆಯ {animal}, ಇಲ್ಲಿ ಇದ್ದ ಏಕೈಕ ಜೀವ"
         },
         "capture": {
             "aboardOne": "Ark ನಲ್ಲಿ: ಹಡಗಿನಲ್ಲಿ 1 {animal}",
@@ -744,7 +746,16 @@
             "notAboard": "ಈಗ ಯಾವುದೇ {animal} ಹಡಗಿನಲ್ಲಿ ಇಲ್ಲ.",
             "bringBack": "ಮರಳಿ ತರಲು ಒಂದನ್ನು ಹಿಡಿಯಿರಿ",
             "listLabel": "Ark ನಿಂದ ಕಳೆದುಹೋದ ಪ್ರಭೇದಗಳು, ಹೊಸವು ಮೊದಲು",
-            "diedUnknown": "ಕೊನೆಯದು ಸತ್ತಿತು, ಕಾರಣ ತಿಳಿದಿಲ್ಲ"
+            "diedUnknown": "ಕೊನೆಯದು ಸತ್ತಿತು, ಕಾರಣ ತಿಳಿದಿಲ್ಲ",
+            "populationsOne": "1 ಜನಸಂಖ್ಯೆ ಕಳೆದುಹೋಯಿತು",
+            "populationsOther": "{count} ಜನಸಂಖ್ಯೆಗಳು ಕಳೆದುಹೋದವು",
+            "loneLivesOne": "1 ಒಂಟಿ ಜೀವ ಮುಗಿಯಿತು",
+            "loneLivesOther": "{count} ಒಂಟಿ ಜೀವಗಳು ಮುಗಿದವು",
+            "headlineShort": "ಕಳೆದುಹೋದವು: {n} · ತಮ್ಮ ಬಗೆಯ ಕೊನೆಯವು: {m}",
+            "loneTag": "ಒಂಟಿ ಜೀವ",
+            "whenLone": "ತನ್ನ ಬಗೆಯ ಕೊನೆಯದು Ark ದಿನ {day} ರಂದು ಸತ್ತಿತು · {date}",
+            "speciesLone": "ಹಡಗಿನಲ್ಲಿ ತನ್ನ ಬಗೆಯ ಕೊನೆಯದು: Ark ದಿನ {day} ರಂದು ಸತ್ತಿತು · {date}.",
+            "speciesBackLone": "ಮತ್ತೆ ಹಡಗಿನಲ್ಲಿ: ಇಲ್ಲಿದ್ದ ಏಕೈಕ ಜೀವ Ark ದಿನ {day} ರಂದು ಸತ್ತಿತ್ತು · {date}."
         },
         "endangered": {
             "title": "ಈಗ ಅಪಾಯದಲ್ಲಿ",

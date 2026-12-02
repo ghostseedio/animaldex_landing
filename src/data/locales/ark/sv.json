@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} kläckta",
             "deathUnknown": "{animal} dog. Orsaken är okänd",
             "deathsUnknownOne": "1 dödsfall, okänd orsak",
-            "deathsUnknownOther": "{count} dödsfall, okänd orsak"
+            "deathsUnknownOther": "{count} dödsfall, okänd orsak",
+            "extinctionLone": "{animal} har dött, den sista av sin art ombord. Den var den enda som någonsin varit här.",
+            "lastGoneLone": "den sista {animal} ombord, den enda som någonsin varit här"
         },
         "capture": {
             "aboardOne": "I Ark: 1 {animal} ombord",
@@ -744,7 +746,16 @@
             "notAboard": "Ingen {animal} är ombord nu.",
             "bringBack": "Fånga en för att ta tillbaka den",
             "listLabel": "Arter förlorade från Ark, nyaste först",
-            "diedUnknown": "Den sista dog, orsak okänd"
+            "diedUnknown": "Den sista dog, orsak okänd",
+            "populationsOne": "1 population förlorad",
+            "populationsOther": "{count} populationer förlorade",
+            "loneLivesOne": "1 ensamt liv slut",
+            "loneLivesOther": "{count} ensamma liv slut",
+            "headlineShort": "Förlorade: {n} · Sista av sin art: {m}",
+            "loneTag": "Ensamt liv",
+            "whenLone": "Den sista av sin art dog på Ark-dag {day} · {date}",
+            "speciesLone": "Den sista av sin art ombord: dog på Ark-dag {day} · {date}.",
+            "speciesBackLone": "Ombord igen: den enda som någonsin varit här dog på Ark-dag {day} · {date}."
         },
         "endangered": {
             "title": "Hotade nu",

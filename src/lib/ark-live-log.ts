@@ -29,7 +29,7 @@ import type {ScheduleMomentKind} from "@/ark-scene/animal-status";
 import type {ArkEvent, ArkEventAnimal} from "@/lib/ark-life";
 import {ARK_ACTIVITY_ENGLISH, type ArkActivityKey, type ArkActivityWords} from "@/lib/ark-animal-status";
 import {pluralAnimalName} from "@/lib/ark-population";
-import {fillArkWords, type ArkWords} from "@/lib/ark-words";
+import {ARK_REPLAY_LONE_ENGLISH, fillArkWords, type ArkWords} from "@/lib/ark-words";
 import {ARK_LIVE_ENGLISH} from "@/lib/ark-live-words";
 
 // In its own module so the page's first JavaScript needn't carry the live log (docs/ark/lazy-loading.md).
@@ -88,6 +88,8 @@ export type ArkLiveItem = {
     unknown?: true;
     /** A human's old-age death (decision 442): said gently, "died peacefully of old age". */
     peaceful?: boolean;
+    /** An `extinction` the server says is a lone life (`lone_life`: the only one of its kind ever aboard), not a population lost. */
+    loneLife?: true;
     /** REAL-REPRODUCTION (decision 440): a breeding said its kind's own way (a spawning night, a pair's spawn, amplexus, a father's pouch, a split). */
     way?: ArkLiveWay;
     /** A meal that ends a hunt seen setting out (`src/ark-scene/live/hunt-outcome.ts`): said as "caught". */
@@ -194,7 +196,7 @@ export function arkLiveServerItems(events: readonly ArkEvent[]): ArkLiveItem[] {
                 break;
             case "extinction": {
                 const name = event.species?.name || animal?.name || "";
-                if (name) items.push({id: event.id, kind: "extinction", source: "server", key: `extinction:${event.species?.id || name}`, animal: name, other: null, count: 1, eggs: null, focus: {animalId: null, speciesId: null, zone: animal?.zone ?? null}});
+                if (name) items.push({id: event.id, kind: "extinction", source: "server", key: `extinction:${event.species?.id || name}`, animal: name, other: null, count: 1, eggs: null, ...(event.lone_life ? {loneLife: true as const} : {}), focus: {animalId: null, speciesId: null, zone: animal?.zone ?? null}});
                 break;
             }
             default:
@@ -461,7 +463,7 @@ function isEnglish(locale: string): boolean {
 }
 
 /** A line as the reader reads it. `locale`: the words' language (English names take their plural). */
-export function arkLiveLineText(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "count" | "eggs"> & Partial<Pick<ArkLiveItem, "source" | "group" | "activity" | "hearts" | "young" | "peaceful" | "way" | "unknown">>, words: ArkLiveText, locale: string): string {
+export function arkLiveLineText(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "count" | "eggs"> & Partial<Pick<ArkLiveItem, "source" | "group" | "activity" | "hearts" | "young" | "peaceful" | "way" | "unknown" | "loneLife">>, words: ArkLiveText, locale: string): string {
     const text = arkLiveLineBase(line, words, locale);
     const hearts = line.hearts;
     if (typeof hearts !== "number" || line.kind === "revived" || (line.kind !== "meal" && line.kind !== "death" && line.kind !== "starved")) return text;
@@ -500,7 +502,7 @@ export function arkHeartsLeftText(hearts: number, words: ArkLiveText, locale: st
     return n === 0 ? live.heartsLeftNone : n === 1 ? live.heartsLeftOne : fillArkWords(live.heartsLeftOther, {n: n.toLocaleString(locale)});
 }
 
-function arkLiveLineBase(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "count" | "eggs"> & Partial<Pick<ArkLiveItem, "source" | "group" | "activity" | "hearts" | "young" | "peaceful" | "way" | "unknown">>, words: ArkLiveText, locale: string): string {
+function arkLiveLineBase(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "count" | "eggs"> & Partial<Pick<ArkLiveItem, "source" | "group" | "activity" | "hearts" | "young" | "peaceful" | "way" | "unknown" | "loneLife">>, words: ArkLiveText, locale: string): string {
     const live = words.live;
     // REAL-REPRODUCTION (decision 440): its kind's own way, in its own words (no verb that agrees with a number).
     if (line.way && (line.kind === "mated" || line.kind === "birth" || line.kind === "hatched")) {
@@ -577,7 +579,7 @@ function arkLiveLineBase(line: Pick<ArkLiveItem, "kind" | "animal" | "other" | "
         case "starved":
             return times(fillArkWords(replay.starved, {animal: line.animal}));
         case "extinction":
-            return fillArkWords(replay.extinction, {animal: line.animal});
+            return fillArkWords(line.loneLife ? replay.extinctionLone ?? ARK_REPLAY_LONE_ENGLISH.extinctionLone : replay.extinction, {animal: line.animal});
         case "revived": {
             const hearts = {...ARK_LIVE_HEARTS_ENGLISH, ...live};
             // The contract (HEARTS-LIVES-DESIGN section 6): "Komodo dragon is back", no hearts count on a return.

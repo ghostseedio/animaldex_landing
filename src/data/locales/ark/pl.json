@@ -341,7 +341,9 @@
             "hatchedCountOther": "wyklutych: {count}",
             "deathUnknown": "{animal} umiera. Przyczyna jest nieznana",
             "deathsUnknownOne": "1 śmierć, przyczyna nieznana",
-            "deathsUnknownOther": "śmierci: {count}, przyczyna nieznana"
+            "deathsUnknownOther": "śmierci: {count}, przyczyna nieznana",
+            "extinctionLone": "Osobnik gatunku {animal} zmarł, ostatni swego gatunku na pokładzie. Był jedynym, który tu kiedykolwiek był.",
+            "lastGoneLone": "ostatni osobnik gatunku {animal} na pokładzie, jedyny, który tu kiedykolwiek był"
         },
         "capture": {
             "aboardOne": "W Ark: {animal} · na pokładzie: 1",
@@ -744,7 +746,16 @@
             "notAboard": "{animal}: teraz nie ma żadnego na pokładzie.",
             "bringBack": "Złap jednego, by go przywrócić",
             "listLabel": "Gatunki utracone z Ark, najnowsze najpierw",
-            "diedUnknown": "Ostatni umarł, przyczyna nieznana"
+            "diedUnknown": "Ostatni umarł, przyczyna nieznana",
+            "populationsOne": "1 utracona populacja",
+            "populationsOther": "utraconych populacji: {count}",
+            "loneLivesOne": "1 zakończone samotne życie",
+            "loneLivesOther": "zakończonych samotnych żyć: {count}",
+            "headlineShort": "Utracone: {n} · Ostatni swego gatunku: {m}",
+            "loneTag": "Samotne życie",
+            "whenLone": "Ostatni swego gatunku zmarł w dniu Ark {day} · {date}",
+            "speciesLone": "Ostatni swego gatunku na pokładzie: zmarł w dniu Ark {day} · {date}.",
+            "speciesBackLone": "Znów na pokładzie: jedyny, który tu kiedykolwiek był, zmarł w dniu Ark {day} · {date}."
         },
         "endangered": {
             "title": "Zagrożone teraz",

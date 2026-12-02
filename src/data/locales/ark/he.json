@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} בקעו",
             "deathUnknown": "{animal} מת. הסיבה לא ידועה",
             "deathsUnknownOne": "מוות אחד, הסיבה לא ידועה",
-            "deathsUnknownOther": "{count} מקרי מוות, הסיבה לא ידועה"
+            "deathsUnknownOther": "{count} מקרי מוות, הסיבה לא ידועה",
+            "extinctionLone": "{animal} מת, האחרון מסוגו על הסיפון. הוא היה היחיד שהיה כאן אי פעם.",
+            "lastGoneLone": "{animal} האחרון על הסיפון, היחיד שהיה כאן אי פעם"
         },
         "capture": {
             "aboardOne": "ב-Ark: {animal} אחד על הסיפון",
@@ -744,7 +746,16 @@
             "notAboard": "{animal}: אין אף אחד על הסיפון עכשיו.",
             "bringBack": "תפסו אחד כדי להחזיר אותו",
             "listLabel": "מינים שאבדו מה-Ark, החדשים קודם",
-            "diedUnknown": "האחרון מת, הסיבה לא ידועה"
+            "diedUnknown": "האחרון מת, הסיבה לא ידועה",
+            "populationsOne": "אוכלוסייה אחת אבדה",
+            "populationsOther": "{count} אוכלוסיות אבדו",
+            "loneLivesOne": "חיי יחיד אחד הסתיימו",
+            "loneLivesOther": "{count} חיי יחיד הסתיימו",
+            "headlineShort": "אבדו: {n} · האחרונים מסוגם: {m}",
+            "loneTag": "חיי יחיד",
+            "whenLone": "האחרון מסוגו מת ביום Ark {day} · {date}",
+            "speciesLone": "האחרון מסוגו על הסיפון: מת ביום Ark {day} · {date}.",
+            "speciesBackLone": "שוב על הסיפון: היחיד שהיה כאן אי פעם מת ביום Ark {day} · {date}."
         },
         "endangered": {
             "title": "בסכנה עכשיו",

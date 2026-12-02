@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} अंड्यांतून बाहेर आले",
             "deathUnknown": "{animal} मेला. कारण माहीत नाही",
             "deathsUnknownOne": "1 मृत्यू, कारण माहीत नाही",
-            "deathsUnknownOther": "{count} मृत्यू, कारण माहीत नाही"
+            "deathsUnknownOther": "{count} मृत्यू, कारण माहीत नाही",
+            "extinctionLone": "{animal} मेला, जहाजावर आपल्या प्रजातीतील शेवटचा. येथे कधी आलेला तो एकमेव होता.",
+            "lastGoneLone": "जहाजावरचा शेवटचा {animal}, येथे कधी आलेला एकमेव"
         },
         "capture": {
             "aboardOne": "Ark मध्ये: 1 {animal} जहाजावर",
@@ -744,7 +746,16 @@
             "notAboard": "आत्ता एकही {animal} जहाजावर नाही.",
             "bringBack": "परत आणण्यासाठी एक पकडा",
             "listLabel": "Ark मधून हरवलेल्या प्रजाती, नवीन आधी",
-            "diedUnknown": "शेवटचा मेला, कारण माहीत नाही"
+            "diedUnknown": "शेवटचा मेला, कारण माहीत नाही",
+            "populationsOne": "1 लोकसंख्या हरवली",
+            "populationsOther": "{count} लोकसंख्या हरवल्या",
+            "loneLivesOne": "1 एकाकी जीवन संपले",
+            "loneLivesOther": "{count} एकाकी जीवने संपली",
+            "headlineShort": "हरवले: {n} · आपल्या प्रजातीतील शेवटचे: {m}",
+            "loneTag": "एकाकी जीवन",
+            "whenLone": "आपल्या प्रजातीतील शेवटचा Ark दिवस {day} रोजी मेला · {date}",
+            "speciesLone": "जहाजावर आपल्या प्रजातीतील शेवटचा: Ark दिवस {day} रोजी मेला · {date}.",
+            "speciesBackLone": "पुन्हा जहाजावर: येथे कधी आलेला एकमेव Ark दिवस {day} रोजी मेला होता · {date}."
         },
         "endangered": {
             "title": "आता धोक्यात",

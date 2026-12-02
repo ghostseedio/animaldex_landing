@@ -254,3 +254,40 @@ test("chases: each kind for the animals it suits, a cut-away where a glide would
     assert.equal(kind("monarch-butterfly", "butterfly"), "cutaway");
     assert.equal(kind("polar-bear", "mammal", false, true), "cutaway");
 });
+
+test("lone life: an extinction row the server marks lone_life is counted and acted on its own, never as a population lost; absent, as before", () => {
+    const old = sent("s1", "house-sparrow", "farm_garden", {status: "died_old"});
+    const lone = sent("g1", "giant-panda", "forest", {status: "died_old"});
+    const events = decodeArkEvents([
+        // A kind lost (a population): the extinction rides on its death.
+        row(1, "death_old", "2026-11-09T09:00:00Z", {animal: old}),
+        row(2, "extinction", "2026-11-09T09:00:00Z", {species_profile_id: "sp-house-sparrow", species: "House Sparrow", lone_life: false}),
+        // A lone life: a lone capture that lived out its life, the extinction rides on its death.
+        row(3, "death_old", "2026-11-09T10:00:00Z", {animal: lone}),
+        row(4, "extinction", "2026-11-09T10:00:00Z", {species_profile_id: "sp-giant-panda", species: "Giant Panda", lone_life: true}),
+        // A lone life with no death in the window: its own act.
+        row(5, "extinction", "2026-11-09T11:00:00Z", {species_profile_id: "sp-ghost", species: "Ghost Bat", lone_life: true}),
+        // A population loss with no death in the window: its own act, as before.
+        row(6, "extinction", "2026-11-09T12:00:00Z", {species_profile_id: "sp-dodo", species: "Dodo"})
+    ], null);
+    assert.deepEqual(events.map((event) => event.lone_life ?? null), [null, null, null, true, true, null], "lone_life is kept only where the server said true");
+    const plan = planArkReplay(events);
+    assert.equal(plan.summary.extinctions, 2, "populations lost: the sparrow's and the dodo's");
+    assert.equal(plan.summary.loneLives, 2, "lone lives ended: the panda's and the ghost bat's");
+    assert.equal(isQuietArkReplay({arrivals: 0, births: 0, meals: 0, deaths: 0, starved: 0, extinctions: 0, loneLives: 1, laid: 0, hatched: 0}), false);
+    const [sparrow, panda, ghost, dodo] = plan.acts;
+    assert.ok(sparrow.kind === "death" && sparrow.extinct && !sparrow.loneLife);
+    assert.ok(panda.kind === "death" && panda.extinct && panda.loneLife === true);
+    assert.ok(ghost.kind === "extinction" && ghost.loneLife === true && ghost.species === "Ghost Bat");
+    assert.ok(dodo.kind === "extinction" && dodo.loneLife === undefined && dodo.species === "Dodo");
+    // An older server (no field at all): no lone life anywhere, the summary has none, every extinction a population lost.
+    const older = planArkReplay(decodeArkEvents([
+        row(1, "extinction", "2026-11-09T12:00:00Z", {species_profile_id: "sp-dodo", species: "Dodo"}),
+        row(2, "extinction", "2026-11-09T13:00:00Z", {species_profile_id: "sp-moa", species: "Moa"})
+    ], null));
+    assert.equal(older.summary.extinctions, 2);
+    assert.equal(older.summary.loneLives, undefined);
+    assert.ok(older.acts.every((act) => act.kind === "extinction" && act.loneLife === undefined));
+    // Only an extinction row carries it: a death row that says lone_life is not an extinction.
+    assert.equal(decodeArkEvents([row(9, "death_old", "2026-11-09T09:00:00Z", {animal: old, lone_life: true})], null)[0].lone_life, undefined);
+});

@@ -341,7 +341,9 @@
             "hatchedCountOther": "vylíhnutých: {count}",
             "deathUnknown": "{animal} umírá. Příčina není známa",
             "deathsUnknownOne": "1 úmrtí, příčina není známa",
-            "deathsUnknownOther": "{count} úmrtí, příčina není známa"
+            "deathsUnknownOther": "{count} úmrtí, příčina není známa",
+            "extinctionLone": "Zvíře druhu {animal} zemřelo jako poslední svého druhu na palubě. Bylo jediné, které tu kdy bylo.",
+            "lastGoneLone": "poslední zvíře druhu {animal} na palubě, jediné, které tu kdy bylo"
         },
         "capture": {
             "aboardOne": "V Ark: {animal} · na palubě: 1",
@@ -744,7 +746,16 @@
             "notAboard": "Druh {animal} teď na palubě není.",
             "bringBack": "Ulovte jedno a vraťte ho",
             "listLabel": "Druhy ztracené z Ark, nejnovější první",
-            "diedUnknown": "Poslední zemřel, příčina neznámá"
+            "diedUnknown": "Poslední zemřel, příčina neznámá",
+            "populationsOne": "1 ztracená populace",
+            "populationsOther": "ztracených populací: {count}",
+            "loneLivesOne": "1 osamělý život skončil",
+            "loneLivesOther": "osamělých životů skončilo: {count}",
+            "headlineShort": "Ztraceno: {n} · Poslední svého druhu: {m}",
+            "loneTag": "Osamělý život",
+            "whenLone": "Poslední svého druhu zemřel v den Ark {day} · {date}",
+            "speciesLone": "Poslední svého druhu na palubě: zemřel v den Ark {day} · {date}.",
+            "speciesBackLone": "Zpět na palubě: jediný, který tu kdy byl, zemřel v den Ark {day} · {date}."
         },
         "endangered": {
             "title": "Ohrožené teď",
