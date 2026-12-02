@@ -18,6 +18,7 @@ import {CRATER, lavaFlow} from "@/ark-scene/islands/wild/crater";
 import {WILD_HALF, WILD_SEGMENTS} from "@/ark-scene/islands/wild/frame";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {v3TreeCover} from "@/ark-scene/islands/wild/groves";
+import {wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
 
 function srgb(hex: string): Color {
     return new Color(hex).convertSRGBToLinear();
@@ -190,7 +191,8 @@ function shadeVertex(t: GroundTones, s: WildGroundSample, x: number, z: number, 
     colors[i * 3 + 2] = color.b;
     // The tundra holds snow in patches (and in the coldest hollows), the ice shelf is all snow.
     const patches = smoothstep(0.5, 0.7, fbm(x * 0.06 + 3, z * 0.06 - 9));
-    const snow = Math.max(w.polar * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
+    // (v3: the shared rule, `habitat.ts` wildGroundSnow, which the floor's lists read too.)
+    const snow = wildV3() ? wildGroundSnow(s, x, z) : Math.max(w.polar * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
     layers[i * 4] = Math.min(1, beach + w.desert * 1.1 + w.seashore * 0.6 * (1 - s.cliff) + (s.height < 0 ? s.reef : 0));
     layers[i * 4 + 1] = Math.min(1, w.wetland * smoothstep(0.2, 1, s.land) * (1 - beach) + s.estuary * (1 - smoothstep(0.4, 1.6, s.height)) * 0.8);
     layers[i * 4 + 2] = 0;

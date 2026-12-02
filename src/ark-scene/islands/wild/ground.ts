@@ -117,7 +117,9 @@ export function sampleWildGround(x: number, z: number): WildGroundSample {
         // The ice shelf: flat, a little above the sea, a sheer front into the cove.
         const shelf = ICE_HEIGHT + 0.12 * (fbm(x * 0.2, z * 0.2) - 0.5);
         const ground = inland > -1 ? seaFloor + (height - seaFloor) * smoothstep(-1, reach, inland) : seaFloor;
-        height = ground + (Math.max(shelf, inland > 3 ? ground : shelf) - ground) * smoothstep(0.1, 0.9, ice);
+        // (v3: the shelf rises into the land's slope over a few metres, not a step at 3 m in: the ragged shore drew terraces.)
+        const top = wildV3() ? shelf + (Math.max(shelf, ground) - shelf) * smoothstep(0, 9, inland) : Math.max(shelf, inland > 3 ? ground : shelf);
+        height = ground + (top - ground) * smoothstep(0.1, 0.9, ice);
     } else {
         // (The cliff's lift only along the coast: a whole sector raised would draw a star from the middle.)
         const lift = 3.2 * cliff * smoothstep(0, 4, inland) * smoothstep(40, 16, inland);

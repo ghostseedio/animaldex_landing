@@ -41,11 +41,11 @@ import type {ZooAnnexTheme} from "@/ark-scene/islands/town/zoo-homes";
 import {clipStreets} from "@/ark-scene/islands/town/street-clip";
 import {pitOnSlab, type TreePit} from "@/ark-scene/islands/town/pavement-overlap";
 import {DOME, DOME_ID, DOME_LOBBY, DOME_LOBE, DOME_LOBE_A, DOME_PLOT, DOME_WALK} from "@/ark-scene/islands/town/dome";
-import {SAFARI, SAFARI_AREAS, SAFARI_GATE_ROAD, SAFARI_LOOP, SAFARI_LOOP_STREET, SAFARI_ROAD_WIDTH, type SafariHabitat} from "@/ark-scene/islands/town/safari";
+import {SAFARI, SAFARI_AREAS, SAFARI_GATE_ROAD, SAFARI_LOOP, SAFARI_LOOP_STREET, SAFARI_NORTH, SAFARI_ROAD_WIDTH, type SafariHabitat} from "@/ark-scene/islands/town/safari";
 import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {S, TOWN_SPREAD, spreadArea, spreadAt, spreadLobe, spreadPoly, spreadPt, spreadThing} from "@/ark-scene/islands/town/spread";
 import type {TownDestination} from "@/ark-scene/islands/town/network";
-import {ZOO_V3_FRAME, ZOO_V3_GAP, ZOO_V3_PATH, ZOO_V3_Z} from "@/ark-scene/islands/town/zoo-grid-v3";
+import {ZOO_V3_BOW_MARGIN, ZOO_V3_FRAME, ZOO_V3_GAP, ZOO_V3_PATH, ZOO_V3_Z, zooWarp, zooWarpTurn} from "@/ark-scene/islands/town/zoo-grid-v3";
 
 // MARK: - The square of terrain and sea
 
@@ -97,7 +97,10 @@ export const DOWNTOWN_LOBE = spreadLobe(DOWNTOWN_LOBE_A);
  * detailed so it matches the rest": a broad lobe of land to the north-west, past the zoo and away from the downtown, for
  * the safari park (`safari.ts`): about 2.5 ha of new land, joined to the island's outline as the headland is.
  */
-const SAFARI_LOBE_A = {x: -160, z: -226, a: 128, b: 62, power: 3};
+// (WORLD-TOWN, v3: its land grown north by SAFARI_NORTH (the safari moved north for the zoo), its south edge kept: the
+// lobe's middle half that north, its depth half that more, in the authored frame the coast is read in.)
+const SAFARI_GROW_A = SAFARI_NORTH / TOWN_SPREAD;
+const SAFARI_LOBE_A = {x: -160, z: -226 - SAFARI_GROW_A / 2, a: 128, b: 62 + SAFARI_GROW_A / 2, power: 3};
 export const SAFARI_LOBE = spreadLobe(SAFARI_LOBE_A);
 
 function safariNorm(x: number, z: number): number {
@@ -1327,6 +1330,8 @@ export const ZOO_V3_ROWS: ReadonlyArray<{row: string; path: string; side: "south
 
 /** WORLD-TOWN (v3): the spare on the west path (its own ground on the zoo lobe's west strip, fronting the path). */
 const ZOO_V3_WEST_SPARE = {id: "spare-3", w: 40, d: 22} as const;
+/** WORLD-TOWN (v3): the glade in R3 (after its third plot, the walkabout's) widened for the zoo's pond and its lawn. */
+const ZOO_V3_POND_GAP = 2;
 
 /**
  * A visitor path that winds: its middle line `z` east to west, bowed `wind` m either way in long slow curves (about
@@ -1368,7 +1373,11 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
     // The north gate: a plaza at zoo_c's east end, on the car park's west edge (visitors in from the safari's side).
     const carParkWest = SAFARI.carPark.x - SAFARI.carPark.w / 2;
     const northGate = box(carParkWest - 7, Z.zooC, 12, 12, Math.PI / 2);
-    const visitor = (id: string, x0: number, x1: number, z: number, seed: string): Street => ({id, kind: "zoo_path", line: windingPath(id, x0, x1, z, P.wind, hashText(seed)), width: P.visitor, pavement: 0});
+    // (Every line and plot of the grid is laid out straight, then bowed: `zoo-grid-v3.ts` zooWarp.)
+    const bow = (line: Pt[]): Pt[] => line.map((q) => ({x: q.x, z: zooWarp(q.x, q.z)}));
+    const bowBox = (b: Box): Box => ({...b, z: zooWarp(b.x, b.z), rot: b.rot + zooWarpTurn(b.x, b.z)});
+    const straight = (z: number): Pt[] => Array.from({length: 61}, (_, i) => ({x: F.spine + ((F.west - F.spine) * i) / 60, z}));
+    const visitor = (id: string, x0: number, x1: number, z: number, seed: string): Street => ({id, kind: "zoo_path", line: bow(windingPath(id, x0, x1, z, 0, hashText(seed))), width: P.visitor, pavement: 0});
     // zoo_d: the south walk behind the first row, from the west path east, round a bend north at x = spine - 20 to zoo_a.
     const bendX = F.spine - 20;
     const southWalk: Pt[] = [{x: F.west, z: Z.zooD}, ...arcPoints(bendX - 6, Z.zooD - 6, 6, Math.PI / 2, 0, 6), {x: bendX, z: Z.zooA}];
@@ -1381,8 +1390,8 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
         // (Past the end paths' middles by their half width: their ends meet it square, its own ends inside theirs.)
         road("zoo_west", "zoo_path", [[F.west, Z.zooC - P.visitor / 2], [F.west, Z.zooD + P.visitor / 2]], 4, 0, undefined, 0),
         {id: "zoo_d", kind: "zoo_path", line: southWalk, width: P.visitor, pavement: 0},
-        road("zoo_keep_1", "zoo_path", [[F.spine, Z.keep1], [F.west, Z.keep1]], P.keeper, 0, undefined, 0),
-        road("zoo_keep_2", "zoo_path", [[F.spine, Z.keep2], [F.west, Z.keep2]], P.keeper, 0, undefined, 0)
+        {id: "zoo_keep_1", kind: "zoo_path", line: bow(straight(Z.keep1)), width: P.keeper, pavement: 0},
+        {id: "zoo_keep_2", kind: "zoo_path", line: bow(straight(Z.keep2)), width: P.keeper, pavement: 0}
     ];
     ctx.streets.push(...paths);
     const bands: Record<string, {front: number; back: number}> = {
@@ -1399,36 +1408,61 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
         const sign = row.side === "south" ? 1 : -1;
         const depth = Math.abs(band.back - band.front);
         // Each plot's turn (a few degrees, as its row's depth leaves room) and its setback within the band, by its own
-        // seed: no two alike, never a fence out of the band.
-        const shapes = row.plots.map((plot, k) => {
-            const r = rng(hashText(`${row.row}-${k}-lay`));
-            const room = depth - plot.d;
-            const most = plot.gap !== undefined && plot.gap < 1 ? 0 : Math.min(0.07, Math.asin(Math.min(1, (room * 0.8) / plot.w)));
-            const tilt = (k > 0 && row.plots[k - 1].gap !== undefined && row.plots[k - 1].gap! < 1) || (row.plots[k + 1]?.gap ?? 1) < 1 ? 0 : (r() * 2 - 1) * most;
-            const half = turnedHalf(plot.w, plot.d, tilt);
-            const setback = Math.max(0, depth - 2 * half.hz) * r();
-            return {tilt, half, setback};
-        });
-        // (Plots joined into one building, the aquarium's hall: one setback, the first's.)
-        row.plots.forEach((plot, k) => {
-            if (k > 0 && plot.gap !== undefined && plot.gap < 1) shapes[k].setback = shapes[k - 1].setback;
-        });
-        // The gaps: at least 12 m, the row's slack shared out unevenly (wider glades now and then).
-        const span = row.east - westEnd;
-        const used = shapes.reduce((sum, sh) => sum + 2 * sh.half.hx, 0);
-        const gaps = row.plots.slice(1).map((plot) => plot.gap ?? ZOO_V3_GAP);
-        const slack = span - used - gaps.reduce((a, b) => a + b, 0);
+        // seed: no two alike, never a fence out of the band. (`bend`: the bent row's own turn at the plot, its x-extent
+        // reckoned with it; a first layout finds where each plot is.)
+        const layout = (bend: readonly number[]) => {
+            const shapes = row.plots.map((plot, k) => {
+                const r = rng(hashText(`${row.row}-${k}-lay`));
+                const room = depth - plot.d;
+                const most = plot.gap !== undefined && plot.gap < 1 ? 0 : Math.min(0.16, Math.asin(Math.min(1, (room * 0.8) / plot.w)));
+                const tilt = (k > 0 && row.plots[k - 1].gap !== undefined && row.plots[k - 1].gap! < 1) || (row.plots[k + 1]?.gap ?? 1) < 1 ? 0 : (r() * 2 - 1) * most * tiltScale;
+                const half = turnedHalf(plot.w, plot.d, tilt);
+                const across = turnedHalf(plot.w, plot.d, tilt + bend[k]);
+                const setback = Math.max(0, depth - 2 * half.hz) * r();
+                return {tilt, half: {hx: across.hx, hz: half.hz}, setback};
+            });
+            // (Plots joined into one building, the aquarium's hall: one setback, the first's.)
+            row.plots.forEach((plot, k) => {
+                if (k > 0 && plot.gap !== undefined && plot.gap < 1) shapes[k].setback = shapes[k - 1].setback;
+            });
+            // The gaps: at least 12 m, the row's slack shared out very unevenly (12 m here, 20 there), and some of it
+            // before the row's first plot, so no two rows' plots stand in columns. (R3's middle glade the widest: the pond.)
+            const span = row.east - westEnd;
+            const used = shapes.reduce((sum, sh) => sum + 2 * sh.half.hx, 0);
+            const gaps = row.plots.slice(1).map((plot) => plot.gap ?? ZOO_V3_GAP);
+            const slack = span - used - gaps.reduce((a, b) => a + b, 0);
+            const weights = gaps.map((g, k) => (g < 1 ? 0 : 0.15 + 3 * Math.pow(rng(hashText(`${row.row}-gap-${k}`))(), 3)));
+            const pond = row.row === "R3" ? ZOO_V3_POND_GAP : -1;
+            const pondShare = pond >= 0 ? Math.min(Math.max(slack, 0), 18) : 0;
+            const lead = Math.max(slack - pondShare, 0) * 0.35 * rng(hashText(`${row.row}-lead`))();
+            const rest = Math.max(slack - pondShare - lead, 0);
+            const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+            const xs: number[] = [];
+            let x = row.east - lead;
+            row.plots.forEach((plot, k) => {
+                if (k > 0) x -= gaps[k - 1] + (rest * weights[k - 1]) / sumW + (k - 1 === pond ? pondShare : 0);
+                xs.push(x - shapes[k].half.hx);
+                x -= 2 * shapes[k].half.hx;
+            });
+            return {shapes, xs, slack};
+        };
+        // (A row with no slack (R1) turns its plots less, as far as it must to fit.)
+        let tiltScale = 1;
+        const fits = (bend: readonly number[]) => {
+            for (tiltScale = 1; tiltScale > 0.01; tiltScale *= 0.5) if (layout(bend).slack >= 0) return;
+            tiltScale = 0;
+        };
+        fits(row.plots.map(() => 0));
+        const first = layout(row.plots.map(() => 0));
+        const bends = first.xs.map((cx, k) => zooWarpTurn(cx, band.front + sign * (first.shapes[k].setback + first.shapes[k].half.hz)));
+        fits(bends);
+        const {shapes, xs, slack} = layout(bends);
         if (slack < 0) ctx.misses.push(`zoo v3 ${row.row}: ${(-slack).toFixed(1)} m too long`);
-        const weights = gaps.map((g, k) => (g < 1 ? 0 : 0.5 + rng(hashText(`${row.row}-gap-${k}`))()));
-        const sumW = weights.reduce((a, b) => a + b, 0) || 1;
-        let x = row.east;
         row.plots.forEach((plot, k) => {
             const sh = shapes[k];
-            if (k > 0) x -= gaps[k - 1] + (Math.max(slack, 0) * weights[k - 1]) / sumW;
             const cz = band.front + sign * (sh.setback + sh.half.hz);
             // (South of its path a plot looks north: turned half round, as `alongStreet` turns them.)
-            const at = box(x - sh.half.hx, cz, plot.w, plot.d, (row.side === "south" ? Math.PI : 0) + sh.tilt);
-            x -= 2 * sh.half.hx;
+            const at = bowBox(box(xs[k], cz, plot.w, plot.d, (row.side === "south" ? Math.PI : 0) + sh.tilt));
             if (!boxClear(ctx, at, {coastMargin: 5, ignoreStreets: paths.map((p) => p.id)})) ctx.misses.push(`zoo v3 ${row.row}:${plot.type} (${PLAN_DEBUG.why})`);
             if (plot.type === "spare") {
                 const id = `spare-${plot.spare}`;
@@ -1440,23 +1474,119 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
             }
         });
     }
-    // The spare on the west path: west of it, level with the middle rows, fronting the path (its front looks east).
+    // The west spare: north of zoo_c's west end, fronting it (its front looks south), the first clear place from the
+    // west (WORLD-TOWN: off the west strip, so the perimeter path there follows the coast). 12 m and more from the
+    // safari's habitats and clear of its loop (built after the zoo).
+    let spareAt: Box | null = null;
     {
         const s = ZOO_V3_WEST_SPARE;
-        const at = box(F.west - 2 - P.verge - s.d / 2, (Z.zooA + Z.zooB) / 2, s.w, s.d, -Math.PI / 2);
-        if (!boxClear(ctx, at, {coastMargin: 5})) ctx.misses.push(`zoo v3 ${s.id} (${PLAN_DEBUG.why})`);
-        ctx.spares.push({id: s.id, at, path: "zoo_west", seed: hashText(s.id)});
+        // (Square to the path, or a quarter turned where the coast and the safari leave a narrower strip.)
+        const tries: Box[] = [];
+        for (const [w, d, rot] of [[s.w, s.d, 0], [s.d, s.w, Math.PI / 2]] as const) {
+            for (let x = F.west + 6 + w / 2; x < F.west + 120; x += 3) tries.push(box(x, Z.zooC - P.visitor / 2 - P.verge - d / 2, s.w, s.d, rot));
+        }
+        for (const t of tries) {
+            if (spareAt) break;
+            const c = bowBox(t);
+            const safari = SAFARI_AREAS.some((a) => corners(c).some((q) => inBox(a.at, q.x, q.z, 12)) || corners(a.at).some((q) => inBox(c, q.x, q.z, 12)));
+            if (safari || SAFARI_LOOP.some((q) => inBox(c, q.x, q.z, 6))) continue;
+            if (boxClear(ctx, c, {coastMargin: 5, ignoreStreets: paths.map((p) => p.id)})) spareAt = c;
+        }
+        if (!spareAt) {
+            ctx.misses.push(`zoo v3 ${s.id}: no clear place north of zoo_c`);
+            spareAt = box(F.west - 2 - P.verge - s.d / 2, (Z.zooA + Z.zooB) / 2, s.w, s.d, -Math.PI / 2);
+        }
+        ctx.spares.push({id: s.id, at: spareAt, path: "zoo_c", seed: hashText(s.id)});
+    }
+    // The perimeter path (zoo_west): from zoo_c's west end to the south walk's, 12 m in from the coast where the coast
+    // swings in, never east of its straight line (the rows' west ends); the paths' west ends run on to it.
+    {
+        const z0 = Z.zooC;
+        const z1 = Z.zooD;
+        const n = Math.max(8, Math.round(Math.abs(z1 - z0) / 4));
+        let xs: number[] = [];
+        const zs: number[] = [];
+        for (let i = 0; i <= n; i++) {
+            const z = z0 + ((z1 - z0) * i) / n;
+            let x = F.west;
+            while (x > F.west - 45 && inland(x - 1, z) > 14) x -= 1;
+            xs.push(x);
+            zs.push(z);
+        }
+        for (let pass = 0; pass < 12; pass++) xs = xs.map((x, i) => Math.min(F.west, (xs[Math.max(i - 1, 0)] + x * 2 + xs[Math.min(i + 1, xs.length - 1)]) / 4));
+        const line = xs.map((x, i) => ({x, z: zs[i]}));
+        const westPath = paths.find((p) => p.id === "zoo_west")!;
+        westPath.line = smoothLine(line, 2);
+        const westAt = (z: number) => polylineNearest(westPath.line, F.west - 30, z).point.x;
+        for (const id of ["zoo_a", "zoo_b", "zoo_c"]) {
+            const st = paths.find((p) => p.id === id)!;
+            const end = st.line[st.line.length - 1];
+            st.line = [...st.line, {x: Math.min(end.x, westAt(end.z)) - P.visitor / 2 + 2, z: end.z}];
+        }
+        const d = paths.find((p) => p.id === "zoo_d")!;
+        d.line = [{x: Math.min(d.line[0].x, westAt(d.line[0].z)) - P.visitor / 2 + 2, z: d.line[0].z}, ...d.line];
     }
     // (The spares in their numbers' order: an enclosure past its type's slots takes the lowest free.)
     ctx.spares.sort((a, b) => Number(a.id.slice(6)) - Number(b.id.slice(6)));
     for (const type of ZOO_ENCLOSURE_TYPES) if ((rank[type] ?? 0) !== ZOO_TYPES[type].slots) ctx.misses.push(`zoo v3: ${type} has ${rank[type] ?? 0} of ${ZOO_TYPES[type].slots} slots`);
     const west = F.west - 8;
-    const north = Z.north - 3;
+    const north = Z.north - ZOO_V3_BOW_MARGIN - 3;
     const east = F.spine + 12;
     ctx.greens.push({id: "zoo_lawn", kind: "zoo_lawn", poly: [{x: west, z: north}, {x: east, z: north}, {x: east, z: F.south}, {x: west, z: F.south}]});
+    const plots = [...ctx.slots, ...ctx.spares].filter((p) => p.path.startsWith("zoo_"));
+    // WORLD-TOWN (the coordinator, 2026-12-02: "the zoo still reads as rows"): curved cross-walks through the glades,
+    // each from one visitor path to the next across a pair of rows (along the keepers' path between them for the jog
+    // from one row's glade to the other's), so the visitors' ways loop round blocks of plots, not along five lines.
+    // Two per pair of rows, one in each half of the zoo, through the glades nearest in line; the first row's to the
+    // south walk. 3 m, 3.2 m and more off every fence (every glade is 12 m and more).
+    const sideOf = (row: (typeof ZOO_V3_ROWS)[number]) => row.side === "south" ? 1 : -1;
+    const pathZ = (id: string) => (id === "zoo_a" ? Z.zooA : id === "zoo_b" ? Z.zooB : id === "zoo_c" ? Z.zooC : Z.zooD);
+    const gapsOf = (row: (typeof ZOO_V3_ROWS)[number]) => {
+        const mine = plots.filter((p) => p.path === row.path && Math.sign(p.at.z - pathZ(row.path)) === sideOf(row)).sort((a, b) => b.at.x - a.at.x);
+        const out: Array<{row: string; k: number; x: number; w: number}> = [];
+        for (let k = 0; k + 1 < mine.length; k++) {
+            const x1 = Math.min(...corners(mine[k].at).map((q) => q.x));
+            const x0 = Math.max(...corners(mine[k + 1].at).map((q) => q.x));
+            if (x1 - x0 >= 3 + 2 * 3.2 && !(row.row === "R3" && k === ZOO_V3_POND_GAP)) out.push({row: row.row, k, x: (x0 + x1) / 2, w: x1 - x0});
+        }
+        return out;
+    };
+    const rowBy = (id: string) => ZOO_V3_ROWS.find((r) => r.row === id)!;
+    const walked = new Set<string>();
+    const mid = (F.spine + F.west) / 2;
+    let walks = 0;
+    for (const [ra, rb, keep] of [
+        ["R2", "R3", Z.keep1],
+        ["R4", "R5", Z.keep2]
+    ] as const) {
+        const ga = gapsOf(rowBy(ra));
+        const gb = gapsOf(rowBy(rb));
+        for (const east of [true, false]) {
+            let best: {a: (typeof ga)[number]; b: (typeof gb)[number]} | null = null;
+            for (const a of ga) for (const b of gb) if ((a.x > mid) === east && (b.x > mid) === east && (!best || Math.abs(a.x - b.x) < Math.abs(best.a.x - best.b.x))) best = {a, b};
+            if (!best) continue;
+            const za = pathZ(rowBy(ra).path);
+            const zb = pathZ(rowBy(rb).path);
+            const fa = bands[ra].front;
+            const fb = bands[rb].front;
+            // (Into each path on a slant, 7 m along it towards the other glade, rounded: no square T.)
+            const lean = best.b.x >= best.a.x ? 1 : -1;
+            const line = smoothLine(bow([{x: best.a.x - lean * 7, z: za}, {x: best.a.x, z: fa}, {x: best.a.x, z: (fa + keep) / 2}, {x: best.a.x, z: keep}, {x: best.b.x, z: keep}, {x: best.b.x, z: (keep + fb) / 2}, {x: best.b.x, z: fb}, {x: best.b.x + lean * 7, z: zb}]), 3);
+            ctx.streets.push({id: `zoo_walk_${++walks}`, kind: "zoo_path", line, width: 3, pavement: 0});
+            walked.add(`${ra}-${best.a.k}`);
+            walked.add(`${rb}-${best.b.k}`);
+        }
+    }
+    // (The first row's: from zoo_a south to the south walk, through a glade in each half.)
+    for (const east of [true, false]) {
+        const g = gapsOf(rowBy("R1")).filter((q) => (q.x > mid) === east).sort((a, b) => b.w - a.w)[0];
+        if (!g) continue;
+        const lean = east ? 1 : -1;
+        ctx.streets.push({id: `zoo_walk_${++walks}`, kind: "zoo_path", line: smoothLine(bow([{x: g.x - lean * 7, z: Z.zooA}, {x: g.x, z: R.r1Front}, {x: g.x, z: R.r1Back}, {x: g.x + lean * 7, z: Z.zooD}]), 3), width: 3, pavement: 0});
+        walked.add(`R1-${g.k}`);
+    }
     // The planted islands: in each gap along a row, a bed of meadow and shrubs (`plant` sets its shrubs), 2.5 m in
     // from the fences either side and off the verges.
-    const plots = [...ctx.slots, ...ctx.spares].filter((p) => p.path.startsWith("zoo_"));
     for (const row of ZOO_V3_ROWS) {
         const band = bands[row.row];
         const mine = plots.filter((p) => p.path === row.path && Math.sign(p.at.z - (row.path === "zoo_a" ? Z.zooA : row.path === "zoo_b" ? Z.zooB : Z.zooC)) === (row.side === "south" ? 1 : -1)).sort((a, b) => b.at.x - a.at.x);
@@ -1466,16 +1596,37 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
             const x0 = Math.max(...b.map((p) => p.x)) + 2.5;
             const x1 = Math.min(...a.map((p) => p.x)) - 2.5;
             if (x1 - x0 < 4) continue;
+            // (A glade a cross-walk runs through: its verges, no bed.)
+            if (walked.has(`${row.row}-${k}`)) continue;
             const z0 = Math.min(band.front, band.back) + 1.5;
             const z1 = Math.max(band.front, band.back) - 1.5;
+            if (row.row === "R3" && k === ZOO_V3_POND_GAP) {
+                // WORLD-TOWN (the coordinator: "a small lake or pond with a viewing lawn in the middle of the zoo"): the
+                // widest glade's pond, its lawn round it to the fences' verges, open to zoo_b.
+                const cx = (x0 + x1) / 2;
+                const cz = (z0 + z1) / 2;
+                const rx = Math.max((x1 - x0) / 2 - 3, 3);
+                const rz = Math.max(Math.min((z1 - z0) / 2 - 5, rx * 1.6), 3);
+                const turn = zooWarpTurn(cx, cz);
+                ctx.waters.push({id: "zoo_pond", kind: "farm_pond", poly: ellipse(cx, zooWarp(cx, cz), rx, rz, 28, turn), level: 0, depth: 1.2});
+                ctx.greens.push({id: "zoo_pond_lawn", kind: "park", poly: corners(bowBox(box(cx, cz, x1 - x0, z1 - z0)))});
+                continue;
+            }
             const id = `zoo-island-${row.row}-${k}`;
-            ctx.greens.push({id, kind: "wild_corner", poly: corners(box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0))});
+            ctx.greens.push({id, kind: "wild_corner", poly: corners(bowBox(box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0)))});
         }
     }
     // The entrance plaza at Mill Lane's west end (the lane's destination), the spine and zoo_a out of it; its gate looks east.
     const millEnd = ctx.streets.find((st) => st.id === "mill_lane")!.line[0];
     const plaza = box(millEnd.x - 6.8, Z.zooA, 14, 13.6, Math.PI / 2);
     ctx.keepOut.push(plaza, northGate);
+    // The café (the safari lodge's build: a veranda with its tables) between the entrance plaza and the aquarium, facing
+    // zoo_a; its picnic lawn south of it, to the gardens' fences.
+    const cafe = box(F.spine - 7.5, R.r1Front + 6.5, 10, 6, Math.PI);
+    if (!boxClear(ctx, cafe, {coastMargin: 5, ignoreStreets: paths.map((p) => p.id)})) ctx.misses.push(`zoo v3 cafe (${PLAN_DEBUG.why})`);
+    addBuilding(ctx, {id: "zoo_cafe", kind: "safari_lodge", at: cafe, floors: 1, eaves: 3.4, roof: "hip", households: 0, top: 7.6});
+    ctx.keepOut.push({...cafe, w: cafe.w + 4, d: cafe.d + 8});
+    ctx.greens.push({id: "zoo_picnic", kind: "park", poly: corners(box(F.spine - 12, (R.r1Front + 12 + F.south - 3) / 2, 18, F.south - 3 - (R.r1Front + 12)))});
     return {paths, frame: {area: box((west + east) / 2, (north + F.south) / 2, east - west, F.south - north), plaza, yard: ZOO_SERVICE_GATE_V3, gates: [northGate]}};
 }
 
@@ -1678,15 +1829,63 @@ function plant(ctx: Full) {
                 const off = side * (path.width / 2 + 1.6);
                 const px = point.x - dir.z * off;
                 const pz = point.z + dir.x * off;
-                if (r() < 0.45 || !clear(px, pz, 0.9)) continue;
+                if (TOWN_V3 || r() < 0.45 || !clear(px, pz, 0.9)) continue;
                 add(px, pz, (["lime", "birch", "plane", "oak", "pine"] as TreeKind[])[Math.floor(r() * 5)], 0.6 + r() * 0.35, `zoo-p-${id}-${a}-${side}`);
             }
         }
     }
+    // WORLD-TOWN (v3, the coordinator: "dense tree and shrub belts along both sides of every path, so they read as
+    // garden walks"): every zoo path's verges planted thick, shrubs near the path and trees behind them, with a break
+    // where a plot's front looks onto the path (every 30 m or so), so the walks are green corridors.
+    if (TOWN_V3) {
+        const rb = rng(hashText("zoo-belts"));
+        for (const path of ctx.streets.filter((st) => st.kind === "zoo_path" && (st.id.startsWith("zoo_") || st.id === "dome_walk"))) {
+            const length = polylineLength(path.line);
+            for (let a = 3; a < length - 3; a += 2.6) {
+                // (A view gap: 6 m open in every 30.)
+                if (a % 30 < 6) continue;
+                const {point, dir} = polylineAt(path.line, a);
+                for (const side of [-1, 1]) {
+                    if (rb() < 0.2) continue;
+                    const tree = rb() < 0.35;
+                    const off = side * (path.width / 2 + (tree ? 3 + rb() * 1.2 : 1.1 + rb() * 0.8));
+                    const px = point.x - dir.z * off + (rb() - 0.5) * 0.8;
+                    const pz = point.z + dir.x * off + (rb() - 0.5) * 0.8;
+                    if (!clear(px, pz, tree ? 0.9 : 0.5) || ctx.trees.some((t) => Math.hypot(t.x - px, t.z - pz) < (tree ? 3.6 : 1.6))) continue;
+                    add(px, pz, tree ? (["lime", "birch", "cherry", "yew", "plane"] as TreeKind[])[Math.floor(rb() * 5)] : "hedge_shrub", tree ? 0.55 + rb() * 0.3 : 0.8 + rb() * 0.4, `zoo-belt-${path.id}-${Math.round(a * 10)}-${side}`);
+                }
+            }
+        }
+    }
     const zooX0 = TOWN_V3 ? ZOO_V3_FRAME.west - 8 : -196;
-    const zooZ0 = TOWN_V3 ? ZOO_V3_Z.north - 3 : -192;
+    const zooZ0 = TOWN_V3 ? ZOO_V3_Z.north - ZOO_V3_BOW_MARGIN - 3 : -192;
     const zooZ1 = TOWN_V3 ? ZOO_V3_FRAME.south : 16;
-    for (let x = zooX0; x < -54; x += 7) {
+    // WORLD-TOWN (v3, "the zoo still reads as rows"): the zoo's trees in clumps of three to six, one kind and a second
+    // in each, in the glades and verges, open lawn between; not an even scatter.
+    if (TOWN_V3) {
+        const kinds: TreeKind[] = ["oak", "pine", "birch", "lime", "plane"];
+        for (let x = zooX0; x < -54; x += 19) {
+            for (let z = zooZ0; z < zooZ1; z += 19) {
+                if (r() < 0.3) continue;
+                const cx = x + r() * 14;
+                const cz = z + r() * 14;
+                const main = kinds[Math.floor(r() * kinds.length)];
+                const other = kinds[Math.floor(r() * kinds.length)];
+                const want = 3 + Math.floor(r() * 4);
+                let got = 0;
+                for (let k = 0; k < want * 3 && got < want; k++) {
+                    const a = r() * Math.PI * 2;
+                    const d = 1.5 + r() * 5;
+                    const px = cx + Math.cos(a) * d;
+                    const pz = cz + Math.sin(a) * d;
+                    if (!clear(px, pz, 1.2) || ctx.trees.some((t) => Math.hypot(t.x - px, t.z - pz) < 3.4)) continue;
+                    add(px, pz, r() < 0.7 ? main : other, 0.65 + r() * 0.45, `zoo-c-${Math.round(x)}-${Math.round(z)}-${k}`);
+                    got++;
+                }
+            }
+        }
+    }
+    for (let x = zooX0; x < (TOWN_V3 ? zooX0 : -54); x += 7) {
         for (let z = zooZ0; z < zooZ1; z += 7) {
             const px = x + r() * 5;
             const pz = z + r() * 5;

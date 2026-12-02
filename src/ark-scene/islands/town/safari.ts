@@ -17,10 +17,25 @@
  */
 
 import {DOME_LAGOON, inDome} from "@/ark-scene/islands/town/dome";
-import {spreadArea, spreadAt, spreadPoly, spreadPt, spreadThing, S, TOWN_SPREAD} from "@/ark-scene/islands/town/spread";
+import {spreadArea as spreadAreaAt, spreadAt as spreadAtAt, spreadPoly as spreadPolyAt, spreadPt as spreadPtAt, spreadThing as spreadThingAt, S, TOWN_SPREAD} from "@/ark-scene/islands/town/spread";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {box, corners, ellipse, inBox, polylineAt, smoothLine, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import type {ZooEnclosureType} from "@/ark-scene/islands/town/zoo-types";
 import residents from "@/ark-scene/islands/town/safari-residents.json";
+
+/**
+ * WORLD-TOWN (the coordinator, 2026-12-02: "move the safari north ... give the zoo the ~25 m"): v3's safari, every
+ * place of it (the habitats, the loop, the entrance) this far north of its spread place (m); the lobe of land it stands
+ * on grows north as far (`plan.ts` SAFARI_LOBE). Not the car park, its drive off Farm Road or the zoo's walk's foot:
+ * they stay by the road.
+ */
+export const SAFARI_NORTH = TOWN_V3 ? 25 : 0;
+const north = <T extends {z: number}>(o: T): T => (SAFARI_NORTH ? {...o, z: o.z - SAFARI_NORTH} : o);
+const spreadArea = (b: Box): Box => north(spreadAreaAt(b));
+const spreadThing = (b: Box): Box => north(spreadThingAt(b));
+const spreadAt = <T extends {x: number; z: number}>(o: T): T => north(spreadAtAt(o));
+const spreadPt = (p: Pt): Pt => north(spreadPtAt(p));
+const spreadPoly = (p: Poly): Poly => spreadPolyAt(p).map(north);
 
 export type SafariHabitat = "plains" | "desert" | "forest" | "wetland" | "river" | "lions" | "tigers" | "hyenas";
 
@@ -152,7 +167,7 @@ const SAFARI_A = {
 export const SAFARI: typeof SAFARI_A = {
     ...SAFARI_A,
     plaza: spreadArea(SAFARI_A.plaza),
-    carPark: spreadArea(SAFARI_A.carPark),
+    carPark: spreadAreaAt(SAFARI_A.carPark),
     depot: spreadArea(SAFARI_A.depot),
     hub: spreadArea(SAFARI_A.hub),
     gatehouse: spreadThing(SAFARI_A.gatehouse),
@@ -161,8 +176,8 @@ export const SAFARI: typeof SAFARI_A = {
     lodge: spreadThing(SAFARI_A.lodge),
     toilets: spreadThing(SAFARI_A.toilets),
     tower: spreadThing(SAFARI_A.tower),
-    walk: spreadPoly(SAFARI_A.walk),
-    drive: spreadPoly(SAFARI_A.drive),
+    walk: [spreadPtAt(SAFARI_A.walk[0]), spreadPt(SAFARI_A.walk[1])],
+    drive: spreadPolyAt(SAFARI_A.drive),
     boardwalk: spreadPoly(SAFARI_A.boardwalk),
     decks: SAFARI_A.decks.map(spreadAt)
 };
@@ -190,7 +205,7 @@ export const SAFARI_TERMITES: Pt[] = (
 ).map(spreadPt);
 
 /** The safari's whole footprint (for quick rejection): the lobe north of the zoo. */
-export const SAFARI_BOUNDS = {x0: S(-272), x1: S(-46), z0: S(-284), z1: S(-150)};
+export const SAFARI_BOUNDS = {x0: S(-272), x1: S(-46), z0: S(-284) - SAFARI_NORTH, z1: S(-150)};
 
 /** (p5 (zoospace): and the free-flight dome's footprint, whose lagoon is cut into the ground as the waterholes are.) */
 export function inSafari(x: number, z: number): boolean {
