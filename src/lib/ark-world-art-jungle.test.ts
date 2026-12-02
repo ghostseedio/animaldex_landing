@@ -84,3 +84,20 @@ test("v2: no lianas, no hanging vines", async () => {
     assert.equal(vineCurtains().length, 0);
     setArkWorld("v3");
 });
+
+test("v3: every broadleaf tree wears a crown, kapoks an umbrella over the rest; the fillers keep out of the gaps", async () => {
+    setArkWorld("v3");
+    const {jungleTrees, wildJungle} = await import("@/ark-scene/islands/wild/jungle");
+    const {jungleCrowns, jungleFillers, jungleFeet} = await import("@/ark-scene/islands/wild/art/canopy-kit");
+    const broadleaf = jungleTrees().filter((t) => t.kind !== "palm");
+    const crowns = jungleCrowns();
+    assert.equal(crowns.length, broadleaf.length);
+    assert.equal(crowns.filter((c) => c.umbrella).length, broadleaf.filter((t) => (t.asset ?? "").startsWith("kapok")).length);
+    const fillers = jungleFillers();
+    assert.ok(fillers.length > 100, `${fillers.length} fillers`);
+    for (const f of fillers) {
+        assert.ok(f.y - f.foot >= 10 && f.y - f.foot <= 14);
+        for (const g of wildJungle().gaps) assert.ok(Math.hypot(f.x - g.x, f.z - g.z) >= g.r + 4);
+    }
+    assert.ok(jungleFeet().filter((f) => f.buttress).length > 50);
+});

@@ -45,6 +45,8 @@ import {wildLandBounds} from "@/ark-scene/islands/wild/index";
 import {DECOR_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {footprintSlope, V3_ROCK_MAX_SLOPE} from "@/ark-scene/islands/wild/steep";
+import {habitatBandOf} from "@/ark-scene/islands/wild/habitat";
+import {BAND_RECIPES} from "@/ark-scene/islands/wild/art/jungle-recipe";
 
 type AssetInfo = {height: number; crown_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -362,7 +364,8 @@ function grassPerChunk(count: number): GrassTuft[] {
             for (let a = 0; a < 8; a++) {
                 for (let b = 0; b < 8; b++) {
                     const s = wild(x0 + ((a + 0.5) / 8) * (x1 - x0), z0 + ((b + 0.5) / 8) * (z1 - z0));
-                    if (s.height >= 0.35 && s.land >= 0.85 && s.ice <= 0.3 && s.fresh < 0.5) ground++;
+                    // (The jungle's ground at the recipe's share of grass: its tufts are not made up elsewhere in the chunk.)
+                    if (s.height >= 0.35 && s.land >= 0.85 && s.ice <= 0.3 && s.fresh < 0.5) ground += habitatBandOf(s, x0 + ((a + 0.5) / 8) * (x1 - x0), z0 + ((b + 0.5) / 8) * (z1 - z0)) === "jungle" ? BAND_RECIPES.jungle!.floor.grass : 1;
                 }
             }
             const want = Math.round((count * (ground / 64) * (x1 - x0) * (z1 - z0)) / GRASS_GROUND_M2);
@@ -390,7 +393,9 @@ function grassTuft(x: number, z: number, roll: number, random: () => number, sit
     const zone = zoneAt(s) as ArkZone;
     // Fuller round the animals' own ground, where the camera comes close.
     const nearAnimals = sites.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 6) ? 1.8 : 1;
-    const want = (MEADOW[zone] ?? 0) * nearAnimals * smoothstep(0.15, 0.5, fbm(x * 0.06 - 7, z * 0.06 + 3) + (nearAnimals > 1 ? 0.2 : 0));
+    // (v3, the jungle band: the recipe's share of grass, almost none, `art/jungle-recipe.ts`.)
+    const jungle = wildV3() && habitatBandOf(s, x, z) === "jungle" ? BAND_RECIPES.jungle!.floor.grass : 1;
+    const want = jungle * (MEADOW[zone] ?? 0) * nearAnimals * smoothstep(0.15, 0.5, fbm(x * 0.06 - 7, z * 0.06 + 3) + (nearAnimals > 1 ? 0.2 : 0));
     if (roll > want) return null;
     // Off the river's water and its very edge, and off the steep faces.
     if (s.riverHit.d < s.riverHit.width + 1.5 || gridSlope(x, z) > 1) return null;

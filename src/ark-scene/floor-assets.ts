@@ -21,6 +21,9 @@ import {arkWildWorld, onArkWorld, sampleGround, seeded, smoothstep, TERRAIN_HALF
 import {wildFloorPlants} from "@/ark-scene/islands/wild/decor-v2";
 import type {ArkZone} from "@/ark-scene/types";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {habitatBandOf} from "@/ark-scene/islands/wild/habitat";
+import type {WildGroundSample} from "@/ark-scene/islands/wild/ground";
+import {BAND_RECIPES} from "@/ark-scene/islands/wild/art/jungle-recipe";
 
 type FloorInfo = {kind: string; bounds: {min: [number, number, number]; max: [number, number, number]}; lod_distances: [number, number, number]; lods: Array<{level: "lod0" | "lod1" | "lod2"; file: string; tris: number; doubleSided: boolean}>};
 const ASSETS = (manifest as unknown as {assets: Record<string, FloorInfo & {set?: string}>}).assets;
@@ -136,12 +139,17 @@ export function floorPlacements(): FloorPlacement[] {
             // hectare of land, the phone's heap budget, PLAN §3.5.)
             const area = CELL * CELL * smoothstep(0.35, 0.8, forest) * (wildV3() ? V3_FLOOR_SHARE : 1);
             const conifers = zone === "woodland" || zone === "mountains";
+            // (v3, the jungle band, WORLD-ART's recipe: the litter thicker, and of the logs only the mossy ones, at the
+            // recipe's count a hectare of the band, not thinned with the woods' floor: a rainforest's wood rots fast.)
+            const jungle = wildV3() && arkWildWorld() && habitatBandOf(centre as unknown as WildGroundSample, x0 + CELL / 2, z0 + CELL / 2) === "jungle" ? BAND_RECIPES.jungle!.floor : null;
             const kinds: Array<{ids: string[] | null; per: number; clear: number; log?: boolean}> = [
                 // null: chosen per patch by the tree over it.
-                {ids: null, per: DENSITY.litter, clear: 0.6},
+                {ids: null, per: DENSITY.litter * (jungle ? jungle.litter : 1), clear: 0.6},
                 {ids: ["twigs-a", "twigs-b"], per: DENSITY.twigs, clear: 0.5},
                 {ids: conifers ? ["pinecones-pine-a", "pinecones-spruce-a"] : [], per: DENSITY.cones, clear: 0.4},
-                {ids: ["log-fresh-a", "log-fresh-b", "log-mossy-a", "log-mossy-b", "log-rotten-a", "log-rotten-b"], per: DENSITY.log, clear: 1.6, log: true}
+                jungle
+                    ? {ids: ["log-mossy-a", "log-mossy-b"], per: jungle.mossyLogsPerHa / 10000 / (area / (CELL * CELL) || 1), clear: 1.6, log: true}
+                    : {ids: ["log-fresh-a", "log-fresh-b", "log-mossy-a", "log-mossy-b", "log-rotten-a", "log-rotten-b"], per: DENSITY.log, clear: 1.6, log: true}
             ];
             for (const kind of kinds) {
                 const expected = area * kind.per;
@@ -152,7 +160,7 @@ export function floorPlacements(): FloorPlacement[] {
                     const yaw = random() * Math.PI * 2;
                     const pick = random();
                     const size = random();
-                    const ids = (kind.ids ?? litterFor(x, z)).filter(has);
+                    const ids = (kind.ids ?? (jungle ? ["litter-tropical-a"] : litterFor(x, z))).filter(has);
                     if (!ids.length) continue;
                     if (onClearing(x, z, kind.log ? 4 : 0.5) || nearTrunk(x, z, kind.clear)) continue;
                     const e = 0.5;

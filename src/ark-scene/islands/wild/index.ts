@@ -16,7 +16,7 @@ import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 /** Structurally `islands/index.ts` ArkIslandDef (archipelago left to the frame's owner). */
 export const WILD_ISLAND = {
     id: "wild" as const,
-    /** (WORLD-LAYOUT: read at use, the layout's: v2 264 m, v3 316.8 m.) */
+    /** (WORLD-LAYOUT: read at use, the layout's: v2 264 m, v3 448.8 m.) */
     get half(): number {
         return WILD_HALF;
     },
@@ -99,7 +99,7 @@ export async function loadWildIsland(options: {tier: "high" | "medium" | "low"; 
 }
 
 /** v3's land (ha), measured at 1 m (`summary.ts` measureWild). */
-const LAND_HA_V3 = 21;
+const LAND_HA_V3 = 36;
 onWildLayout(() => {
     box = null;
 });

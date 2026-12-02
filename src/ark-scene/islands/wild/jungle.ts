@@ -33,6 +33,8 @@ import type {WildGroundSample} from "@/ark-scene/islands/wild/ground";
 import {gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 import {habitatBandOf} from "@/ark-scene/islands/wild/habitat";
+import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
+import {BAND_RECIPES} from "@/ark-scene/islands/wild/art/jungle-recipe";
 
 type AssetInfo = {height: number; crown_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -60,8 +62,10 @@ function v3Stand(): Stand {
     if (stand) return stand;
     const cells = new Set<string>();
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-    for (let x = -320; x < 0; x += BAND_CELL) {
-        for (let z = -120; z < 320; z += BAND_CELL) {
+    // (The west half of the island south of the spine; the band grows with the island.)
+    const half = Math.floor(WILD_HALF / BAND_CELL) * BAND_CELL;
+    for (let x = -half; x < 40; x += BAND_CELL) {
+        for (let z = -160; z < half; z += BAND_CELL) {
             const s = sampleGround(x + BAND_CELL / 2, z + BAND_CELL / 2) as unknown as WildGroundSample;
             if (habitatBandOf(s, x + BAND_CELL / 2, z + BAND_CELL / 2) !== "jungle") continue;
             cells.add(`${x / BAND_CELL},${z / BAND_CELL}`);
@@ -117,20 +121,51 @@ function unit(x: number, z: number, salt: number): number {
     return frac(Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453);
 }
 
+/**
+ * v3's layers (the coordinator, 2026-12-02, from WORLD-ART's recipe `art/jungle-recipe.ts`: "make the jungle trees TALL,
+ * the way real rainforest is"): the kapoks, emergents 30 m and more over everything; the canopy, emergent-b and grown
+ * emergent-a with their crowns' tops 18–25 m up; under them the young of the same trees (the sub-canopy, 9–15 m); and
+ * the recipe's palms, small, only under a crown. Rolls under `V3_KAPOK` offer a kapok, under `V3_PALM` a palm.
+ */
+const V3_KAPOK = 0.03;
+const V3_PALM = 0.112;
+/** The height (m) under which a crown is no canopy, for a palm to stand under (the sub-canopy's tops are lower). */
+const CANOPY_FLOOR = 16;
+type Pick = {asset: string; kind: "rainforest" | "palm"; scale: number};
+
 /** What grows at a spot, by a roll: mostly young emergents (the lower canopy), palms between, a few taller emergents. */
-function offer(x: number, z: number, roll: number, size: number): {asset: string; kind: "rainforest" | "palm"; scale: number} {
+function offer(x: number, z: number, roll: number, size: number): Pick {
     if (wildV3()) {
-        // v3 (PLAN §3.1 trees per biome): the emergents with plank buttress roots (the kapoks, trees.py) standing over
-        // the canopy, the canopy layer of emergent-b and young emergent-a, palms only at the jungle's edges.
-        const edge = (inside(x, z) ?? 0) < 14;
-        if (roll < 0.2 && edge) return {asset: ["palm-a", "palm-b", "palm-c"][Math.floor(size * 3) % 3], kind: "palm", scale: 0.95 + 0.45 * size};
-        if (roll < 0.075 || (roll > 0.2 && roll < 0.235)) return {asset: size < 0.5 ? "kapok-b" : "kapok-a", kind: "rainforest", scale: 0.5 + 0.22 * size};
-        if (roll < 0.36) return {asset: "emergent-a", kind: "rainforest", scale: 0.42 + 0.22 * size};
-        return {asset: "emergent-b", kind: "rainforest", scale: 0.48 + 0.3 * size};
+        // (Scales by the manifest's heights: kapok-a 36.9 m, kapok-b 30.9, emergent-a 28.0, emergent-b 21.8, palm-a 8.6,
+        // palm-c 6.7. The passes may grow a tree at 0.96 of this (kapoks) or 0.92 (canopy): still 30 m and 18 m.)
+        if (roll < V3_KAPOK) return size < 0.5 ? {asset: "kapok-b", kind: "rainforest", scale: 1.02 + 0.13 * (size * 2)} : {asset: "kapok-a", kind: "rainforest", scale: 0.85 + 0.15 * (size * 2 - 1)};
+        if (roll < V3_PALM) return frac(size * 7) < 0.4 ? {asset: "palm-a", kind: "palm", scale: 0.55 + 0.25 * size} : {asset: "palm-c", kind: "palm", scale: 0.5 + 0.25 * size};
+        return frac(roll * 13) < 0.72 ? {asset: "emergent-b", kind: "rainforest", scale: 0.9 + 0.25 * size} : {asset: "emergent-a", kind: "rainforest", scale: 0.7 + 0.2 * size};
     }
     if (roll < 0.22) return {asset: ["palm-a", "palm-b", "palm-c"][Math.floor(size * 3) % 3], kind: "palm", scale: 0.95 + 0.45 * size};
     if (roll < 0.34) return {asset: "emergent-a", kind: "rainforest", scale: 0.42 + 0.22 * size};
     return {asset: "emergent-b", kind: "rainforest", scale: 0.48 + 0.3 * size};
+}
+
+/** v3: which layer an offer is in (the passes' order: kapoks, canopy, sub-canopy, palms). */
+function layerOf(pick: Pick): "kapok" | "tree" | "palm" {
+    return pick.asset.startsWith("kapok-") ? "kapok" : pick.kind === "palm" ? "palm" : "tree";
+}
+
+/** The canopy's crowns (tops over `CANOPY_FLOOR`) by 8 m cell: a palm stands only under one. */
+class Crowns {
+    private readonly cells = new Map<string, TreeBody[]>();
+    add(body: TreeBody) {
+        const top = Math.max(...body.bands.map((b) => b[1])) - body.y;
+        if (body.low || top < CANOPY_FLOOR) return;
+        const key = `${Math.floor(body.cx / 8)},${Math.floor(body.cz / 8)}`;
+        (this.cells.get(key) ?? this.cells.set(key, []).get(key)!).push(body);
+    }
+    over(x: number, z: number): boolean {
+        for (let i = Math.floor(x / 8) - 2; i <= Math.floor(x / 8) + 2; i++)
+            for (let k = Math.floor(z / 8) - 2; k <= Math.floor(z / 8) + 2; k++) for (const b of this.cells.get(`${i},${k}`) ?? []) if (Math.hypot(x - b.cx, z - b.cz) < crownReach(b) * 0.8) return true;
+        return false;
+    }
 }
 
 /** Open ground for a trunk: land, not water nor its bank, not steep, in the rainforest, out of the zones' clearings. */
@@ -287,23 +322,29 @@ export function wildJungle(): {trees: FillItem[]; gaps: JungleGap[]} {
     const trees: FillItem[] = [];
     // Full size first, then younger in the gaps left (`decor.ts` settle's order: a sapling never takes a big tree's place).
     const done = new Set<number>();
-    // (v3: the buttressed emergents first, the tallest layer, then everything else round them; v2: one pass, as it was.)
-    const passes: Array<{sizes: number[]; only: "kapok" | "rest" | "all"}> = wildV3()
-        ? [{sizes: [1, 0.85], only: "kapok"}, {sizes: [1, 0.85], only: "rest"}, {sizes: [0.7, 0.55], only: "rest"}]
+    // (v3: the layers top down: the kapoks, the canopy at its full height, the sub-canopy (the canopy's young, under the
+    // crowns), then the palms under them; v2: one pass, as it was.)
+    const passes: Array<{sizes: number[]; only: "kapok" | "tree" | "palm" | "all"}> = wildV3()
+        ? [{sizes: [1, 0.96], only: "kapok"}, {sizes: [1, 0.92], only: "tree"}, {sizes: [0.62, 0.5], only: "tree"}, {sizes: [1, 0.85], only: "palm"}]
         : [{sizes: [1, 0.85], only: "all"}, {sizes: [0.7, 0.55], only: "all"}];
+    const crowns = new Crowns();
+    if (wildV3()) for (const body of spacing.bodies) crowns.add(body);
     for (const {sizes, only} of passes) {
         offers.forEach((o, i) => {
             if (done.has(i)) return;
-            if (only !== "all" && offer(o.x, o.z, o.roll, o.size).asset.startsWith("kapok-") !== (only === "kapok")) return;
+            const pick = offer(o.x, o.z, o.roll, o.size);
+            if (only !== "all" && layerOf(pick) !== only) return;
             const s = ground(o.x, o.z);
             if (!s || blocked(o.x, o.z, FLOOR_CLEAR)) return;
-            const pick = offer(o.x, o.z, o.roll, o.size);
+            // (A palm only under the canopy's crowns, never in the open or as the canopy: the recipe's understorey.)
+            if (only === "palm" && !crowns.over(o.x, o.z)) return;
             for (const f of sizes) {
                 const item: FillItem = {kind: pick.kind, variant: Math.max(0, "abc".indexOf(pick.asset.slice(-1))), x: o.x, y: s.height, z: o.z, scale: pick.scale * f, rotation: o.yaw, color: tone("rainforest", pick.kind, unit(o.x, o.z, 9)), asset: pick.asset, rank: RANK};
                 if (!assetTreePlacement(item)) break;
                 const body = treeBody(item);
                 if (!body || overGap(body, gaps) || !spacing.fits(body)) continue;
                 spacing.add(body);
+                if (wildV3()) crowns.add(body);
                 trees.push(item);
                 done.add(i);
                 break;
@@ -316,6 +357,21 @@ export function wildJungle(): {trees: FillItem[]; gaps: JungleGap[]} {
 /** The jungle's trees, as the forest fill's are listed (`decor.ts` jungleFill). */
 export function jungleTrees(): FillItem[] {
     return wildJungle().trees;
+}
+
+/**
+ * v3: the jungle trees a strangler fig grows on, by index in `jungleTrees()` (ascending): the recipe's share
+ * (`stranglerShare`) of the big trees (the kapoks and the canopy grown to 18 m and more), by a seed of each tree's place.
+ * WORLD-ART draws the figs round their trunks. Empty on v2.
+ */
+export function jungleStranglers(): number[] {
+    if (!wildV3()) return [];
+    const share = BAND_RECIPES.jungle!.stranglerShare;
+    const out: number[] = [];
+    jungleTrees().forEach((t, j) => {
+        if (t.kind === "rainforest" && (ASSETS[t.asset ?? ""]?.height ?? 0) * t.scale >= 18 && unit(t.x, t.z, 16) < share) out.push(j);
+    });
+    return out;
 }
 
 /** The canopy holds of the jungle's trees (limbs' tops, hang points under them, branches): for canopy travel only. */
