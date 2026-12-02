@@ -617,7 +617,7 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
         const colliders = colliderSetFor(plots);
         // (Islands mode, `no-hamlet.ts`: no garden pond to keep out of.)
         const pondStands = !noHamlet();
-        const added = new ColliderSet(colliders.list.filter((c) => c.id.startsWith("field-fence") || c.kind === "hay" || c.id.startsWith("lamp") || (c.kind === "building" && !c.id.startsWith("house:") && !c.id.startsWith("barn:"))), "cells");
+        const added = new ColliderSet(colliders.list.filter((c) => c.id.startsWith("field-fence") || c.id.startsWith("landform:") || c.kind === "hay" || c.id.startsWith("lamp") || (c.kind === "building" && !c.id.startsWith("house:") && !c.id.startsWith("barn:"))), "cells");
         const addedAt = (x: number, z: number, clearance: number) => {
             for (const c of added.near(x, z, ROCK_MARGIN + clearance + 0.1)) {
                 const margin = c.shape === "box" ? ROCK_MARGIN : 0.9 - (c.shape === "segment" ? c.r : 0);

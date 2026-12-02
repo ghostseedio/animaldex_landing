@@ -35,6 +35,7 @@ import {barnStyle, cottageStyle, defaultHomePlots, GARDEN, paddockFence, paddock
 import {arkWildWorld, onArkWorld, sampleGround} from "@/ark-scene/world";
 import {basaltBlocks, fallsBlocks} from "@/ark-scene/islands/wild/falls";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
+import {landformPieces} from "@/ark-scene/islands/wild/art/landforms";
 import {GARDEN_POND} from "@/ark-scene/micro-decor";
 import {POND_STONES} from "@/ark-scene/world-sampler";
 
@@ -483,6 +484,20 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
             const hx = (b.x1 - b.x0) / 2;
             const hz = (b.z1 - b.z0) / 2;
             out.push({shape: "box", kind: "rock", id: `rock:basalt:${n}`, cx: b.x0 + hx, cz: b.z0 + hz, cos: 1, sin: 0, hx0: -hx, hx1: hx, hz0: -hz, hz1: hz, y0: b.y0, y1: b.y1, reach: Math.hypot(hx, hz), gap: 0});
+        });
+        // WORLD-ART's Tripo landforms (`art/landforms.ts`, v3 only): a standing piece as its footprint's circle (a little
+        // inside its widest), a lying one (driftwood: laid along z, then turned by its yaw) as a thick line.
+        landformPieces().forEach((p, n) => {
+            const id = `landform:${p.asset}:${n}`;
+            if (p.lie) {
+                const ex = Math.sin(p.yaw) * p.radius;
+                const ez = Math.cos(p.yaw) * p.radius;
+                const r = p.height / 2;
+                out.push({shape: "segment", kind: "log", id, ax: p.x - ex, az: p.z - ez, bx: p.x + ex, bz: p.z + ez, r, cx: p.x, cz: p.z, reach: p.radius + r, y0: p.y - r, y1: p.y + r, gap: 0});
+            } else {
+                const r = p.radius * 0.85;
+                out.push({shape: "circle", kind: "rock", id, cx: p.x, cz: p.z, r, reach: r, y0: p.y, y1: p.y + p.height, gap: 0});
+            }
         });
     }
     plotColliders(out, plots ?? defaultHomePlots());
