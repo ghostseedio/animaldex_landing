@@ -30,7 +30,7 @@ test("v3: the jungle band grows tall, in layers, from the recipe's kinds only", 
     // The recipe's kinds only.
     const allowed = new Set([...recipe.trees.emergent.picks, ...recipe.trees.canopy.picks, ...recipe.trees.understorey.picks].map((p) => p.asset));
     const strays = all.filter((t) => !allowed.has(t.asset!) && !t.asset!.startsWith("palm-"));
-    assert.deepEqual([...new Set(strays.map((t) => t.asset))], []);
+    assert.deepEqual(Array.from(new Set(strays.map((t) => t.asset))), []);
     // Kapok emergents 30 m and more, about the recipe's count a hectare.
     const kapoks = all.filter((t) => t.asset!.startsWith("kapok-") && height(t) >= 30);
     assert.ok(kapoks.length / ha >= 8, `${(kapoks.length / ha).toFixed(1)} kapoks of 30 m+ a hectare`);

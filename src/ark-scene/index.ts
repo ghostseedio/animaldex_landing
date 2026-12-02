@@ -135,7 +135,8 @@ import {newHopState, stepHop, type HopState} from "@/ark-scene/hop-gait";
 import {arkBody, arkIdleBehaviour, bodyAxisExtent, arkStats, glance, loopPace, moveSpeed, type ArkStats} from "@/ark-scene/stats";
 import {ARK_GROUND_LITE, buildLandscape, GROUND_SEGMENTS} from "@/ark-scene/terrain";
 import {ArkStreamer, spansFromHeights, STATE_IN, STATE_MAP, STATE_OUT} from "@/ark-scene/streaming";
-import {CHUNK_HEADROOM, chunkCount, chunkGridFor} from "@/ark-scene/streaming/chunks";
+import {CHUNK_HEADROOM, chunkCount, chunkGridFor, chunkOf} from "@/ark-scene/streaming/chunks";
+import {ChunkViewCull} from "@/ark-scene/streaming/view-cull";
 import {hazeFog} from "@/ark-scene/streaming/haze";
 import {keepsModelBeyond} from "@/ark-scene/streaming/tiers";
 import {StreamCull} from "@/ark-scene/streaming/cull";
@@ -1534,6 +1535,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             memoryDropAsked = true;
         }
     });
+    // WORLD-LAYOUT streaming (d), v3: the scenery drawn only in the chunks in view (and all within 70 m), `view-cull.ts`.
+    const viewCull = arkWildWorld() && wildV3() ? new ChunkViewCull(chunkGrid, spansFromHeights(chunkGrid, groundHeights, groundSize, CHUNK_HEADROOM)) : null;
     // (The whole ground's heights were for the spans only: not held past the mount.)
     if (landscape) landscape.heights = null;
     let memoryDropAsked = false;
@@ -1547,15 +1550,31 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const drawnAny = (chunk: number) => streamer.stateOf(chunk) !== STATE_OUT;
     const atIn = (x: number, z: number) => streamer.stateAt(x, z) === STATE_IN;
     const atAny = (x: number, z: number) => streamer.stateAt(x, z) !== STATE_OUT;
+    let streamAll = true;
+    /** The scenery's owners told what is drawn: the streamer's chunks (all of them when `all`), and on v3 the view's. */
+    const applyDrawn = (all: boolean) => {
+        // The ground's plants and the trees as the map too; the grass and the forest floor only in full.
+        if (!viewCull) {
+            vegetation?.setDrawn(all ? null : drawnAny, all ? null : drawnIn);
+            assetTrees?.setDrawn(all ? null : atAny);
+            assetRocks?.setDrawn(all ? null : atAny);
+            assetFloor?.setDrawn(all ? null : atIn);
+            return;
+        }
+        const seen = (chunk: number) => viewCull.inView(chunk);
+        const seenAt = (x: number, z: number) => viewCull.inView(chunkOf(chunkGrid, x, z));
+        vegetation?.setDrawn((c) => (all || drawnAny(c)) && seen(c), (c) => (all || drawnIn(c)) && seen(c));
+        assetTrees?.setDrawn((x, z) => (all || atAny(x, z)) && seenAt(x, z));
+        assetRocks?.setDrawn((x, z) => (all || atAny(x, z)) && seenAt(x, z));
+        assetFloor?.setDrawn((x, z) => (all || atIn(x, z)) && seenAt(x, z));
+    };
     streamer.onChange((states, allHere) => {
         // (This island's own: with another island in the world, it is all in whenever its own chunks are.)
         const all = allHere;
+        streamAll = all;
         landscape?.tiles.apply(states, performance.now() / 1000);
-        // The ground's plants and the trees as the map too; the grass, the forest floor and the props only in full.
-        vegetation?.setDrawn(all ? null : drawnAny, all ? null : drawnIn);
-        assetTrees?.setDrawn(all ? null : atAny);
-        assetRocks?.setDrawn(all ? null : atAny);
-        assetFloor?.setDrawn(all ? null : atIn);
+        applyDrawn(all);
+        // The props only in full.
         streamCull.apply(all ? null : atIn);
     });
     // Part C: the town's chunks on Part B's streamer, on its own grid at its world origin (the multi-island streamer,
@@ -12973,6 +12992,7 @@ const walkOf = (slug: string): number => {
         perf.lap("camera");
         // Part B: which chunks are drawn from here, the edge haze, the memory check; the ground's hidden tiles let go.
         streamer.update(camera.position, camera.position.distanceTo(controls.target), FOV, width / Math.max(height, 1), now, controls.target);
+        if (viewCull?.update(camera)) applyDrawn(streamAll);
         landscape?.tiles.release(now, controls.target);
         streamCull.step(now);
         perf.lap("stream");
