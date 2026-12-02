@@ -12,6 +12,7 @@
 
 import type {CellSource, PenInfo, PenPart, WaterKindCode} from "@/ark-control/terrain";
 import type {ColliderLike, Solid} from "@/ark-control/solids";
+import type {RoofIndex} from "@/ark-control/roofs";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 
 export const ISLAND_IDS = ["wild", "town"] as const;
@@ -135,6 +136,7 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
     const pens = await townPens(open);
     const extra = await townMasonry(open);
     const solids = solidsFromColliders([...colliders.filter((c) => !extra.replaced.has(c.id)), ...extra.solids]);
+    const roofs = await townRoofs();
     return {
         island: id,
         half,
@@ -146,8 +148,25 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
         solids,
         deckAt: extra.deckAt,
         poolAt: extra.poolAt,
-        open
+        open,
+        roofs
     };
+}
+
+/**
+ * The town's roofs as drawn (lane SURFACES, `roofs.ts`): every building of the plan, its grid rasterised from the
+ * triangles the town draws it with (`roof-perch.ts` buildingSolid), each the first time something asks near it.
+ */
+async function townRoofs(): Promise<RoofIndex> {
+    const {RoofIndex, rasterRoof} = await import("@/ark-control/roofs");
+    const {townPlan} = await import("@/ark-scene/islands/town/plan");
+    const {buildingSolid} = await import("@/ark-scene/islands/town/roof-perch");
+    const buildings = new Map(townPlan().buildings.map((b) => [b.id, b]));
+    const outlines = Array.from(buildings.values()).map((b) => ({id: b.id, x: b.at.x, z: b.at.z, w: b.at.w, d: b.at.d, rot: b.at.rot}));
+    return new RoofIndex(outlines, (o) => {
+        const b = buildings.get(o.id);
+        return b ? rasterRoof(o, buildingSolid(b)) : null;
+    });
 }
 
 /** A short fingerprint of a solids list (its count and a hash of its numbers), for the source's version. */

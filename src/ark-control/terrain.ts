@@ -23,6 +23,7 @@ import type {ArkWorldSampler, AttachTag} from "@/ark-scene/world-sampler";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
 import type {IslandId} from "@/ark-control/islands";
 import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
+import {RoofIndex, ROOF_OVER, roofGridsOf, type RoofGrid, type RoofOutline, type StoredRoofGrid} from "@/ark-control/roofs";
 
 export const CELL_SIZE = 1;
 /**
@@ -133,6 +134,11 @@ export type TerrainCell = {
     penCeiling?: number;
     /** A deck's walking height over the cell (m: a bridge's, a breakwater's walkway), where `CELL.DECK` is set. */
     deck?: number;
+    /**
+     * The drawn roof's top at the point the cell was read at (m: `roofs.ts`, `cellAtPoint`), where a town building's roof
+     * is drawn there; its flight floor is then that roof's, `PART_CLEAR` over it. Never stored.
+     */
+    roof?: number;
     /** On a town roof (`standingCell` with a height, for a body on its feet there): only a flyer may be. Never stored. */
     onRoof?: boolean;
     /** On a rock's or a log's top on the wild island (`standingCell` with a height: `rockTopUnder`). Never stored. */
@@ -160,6 +166,8 @@ export interface Terrain {
     readonly solids?: SolidIndex | null;
     /** The town zoo's open enclosures the pens were built for (`zoo-pens.ts` resolves a resident's drawn home in them). */
     readonly open?: readonly string[];
+    /** The town's roofs as drawn (`roofs.ts`); absent or null: none known (a roof's top is its cell's flight floor). */
+    readonly roofs?: RoofIndex | null;
 }
 
 /**
@@ -185,6 +193,8 @@ export interface CellSource {
     poolAt?(x: number, z: number): {surface: number; floor: number} | null;
     /** The town zoo's open set (the pens'). */
     readonly open?: readonly string[];
+    /** The town's roofs as drawn, each building's grid made when first asked (`roofs.ts`); absent: none. */
+    readonly roofs?: RoofIndex;
 }
 
 /**
@@ -319,12 +329,34 @@ export function cellAt(first: CellSource | ArkWorldSampler, x: number, z: number
  * on the page and the server: both views read their cells through it (practice's town did so already:
  * `ark-practice/room.ts` drawnSolidTerrain).
  */
-export function cellAtPoint(solids: SolidIndex | null | undefined, cell: TerrainCell, x: number, z: number): TerrainCell {
+export function cellAtPoint(solids: SolidIndex | null | undefined, cell: TerrainCell, x: number, z: number, roofs?: RoofIndex | null): TerrainCell {
+    // (Under a town roof as drawn: its top there, and the flight floor `PART_CLEAR` over it, not the plan's ridge over the
+    // whole footprint: `roofs.ts`.)
+    if (roofs && cell.flags & CELL.ROOF && !(cell.flags & (CELL.DECK | CELL.WATER)) && cell.depth <= 0) {
+        const roof = roofs.top(x, z);
+        if (roof !== null) cell = {...cell, roof, floor: Math.max(cell.height, roof + PART_CLEAR)};
+    }
     if (!solids || !(cell.flags & CELL.BLOCKED) || cell.depth > 0) return cell;
     for (const solid of solids.near(x, z, 0.01, pointScratch)) {
         if (solidDistance(solid, x, z) < 0) return cell;
     }
     return {...cell, flags: (cell.flags & ~CELL.BLOCKED) | CELL.WALK};
+}
+
+/**
+ * A town building's top at a point as the body check reads it (`SolidIndex.topAt`): its drawn roof over the nearest point
+ * of its footprint (a pitched roof's eaves are lower than its ridge, the collider's flat top), else its collider's top.
+ */
+export function roofedTops(solids: SolidIndex | null, roofs: RoofIndex | null | undefined): void {
+    if (!solids || !roofs) return;
+    solids.topAt = (s, x, z) => (s.kind === "building" && s.id.startsWith(ROOF_SOLID) ? roofs.topOf(s.id.slice(ROOF_SOLID.length), x, z) ?? s.y1 : s.y1);
+}
+/** A town building's collider id: `town:<building id>` (`islands/town/colliders.ts`). */
+const ROOF_SOLID = "town:";
+
+/** The outline a stored grid is for (its building's box). */
+function outlineOf(g: RoofGrid): RoofOutline {
+    return {id: g.id, x: g.x, z: g.z, w: 2 * (g.hx - ROOF_OVER), d: 2 * (g.hz - ROOF_OVER), rot: Math.atan2(g.sin, g.cos)};
 }
 const pointScratch: Solid[] = [];
 
@@ -475,10 +507,26 @@ export const ROOF_STAND_BELOW = 0.25;
 export const ROOF_STAND_ABOVE = 1.5;
 export const ROOF_MIN_RISE = 1;
 
+/**
+ * How a body standing on a drawn town roof is pitched (rad, nose up positive: the pose's `pitch`) facing `yaw`: the roof's
+ * own slope under it, along its heading, over its length (`roofs.ts`); null when it is not on such a roof.
+ */
+export function roofPitchAt(terrain: Terrain, x: number, z: number, y: number, yaw: number, length: number): number | null {
+    if (!terrain.roofs || !standingCell(terrain, x, z, "ground", y).cell?.onRoof) return null;
+    const half = Math.min(Math.max(length / 2, 0.05), 0.5);
+    const fx = Math.sin(yaw) * half;
+    const fz = Math.cos(yaw) * half;
+    const ahead = terrain.roofs.top(x + fx, z + fz);
+    const behind = terrain.roofs.top(x - fx, z - fz);
+    if (ahead === null || behind === null) return null;
+    return Math.atan2(ahead - behind, 2 * half);
+}
+
 /** The top of the town roof over a cell (m), or null where there is none to stand on. */
 export function roofTopOf(terrain: Pick<Terrain, "island">, cell: TerrainCell): number | null {
     if (terrain.island !== "town" || !(cell.flags & CELL.ROOF) || cell.flags & (CELL.DECK | CELL.WATER) || cell.depth > 0 || cell.floor === undefined) return null;
-    const top = cell.floor - PART_CLEAR;
+    // (The drawn roof at the point where it is known, `cellAtPoint`; else the plan's top, its flight floor's.)
+    const top = cell.roof ?? cell.floor - PART_CLEAR;
     return top >= cell.height + ROOF_MIN_RISE ? top : null;
 }
 
@@ -531,6 +579,8 @@ export type AtlasHeader = {
     solids: Solid[];
     /** The town zoo's open enclosures its pens were built for (none on the wild island). */
     open: string[];
+    /** The town's roofs as drawn (`roofs.ts`), every building's grid; absent: none. */
+    roofs?: StoredRoofGrid[];
 };
 
 /**
@@ -579,6 +629,8 @@ export class Atlas implements Terrain {
     solids: SolidIndex | null = null;
     /** The town zoo's open set its pens were built for. */
     open: readonly string[] = [];
+    /** The town's roofs as drawn (every grid, from the bake or the header); null: none. */
+    roofs: RoofIndex | null = null;
     private pensList: PenInfo[] = [];
     private byPen = new Map<number, PenInfo>();
     private byKey = new Map<string, number>();
@@ -614,6 +666,7 @@ export class Atlas implements Terrain {
         atlas.setPens(source.pens);
         atlas.setSolids(source.solids ?? []);
         atlas.open = source.open ?? [];
+        if (source.roofs) atlas.setRoofs(source.roofs.all());
         for (let j = 0; j < atlas.n; j++) {
             for (let i = 0; i < atlas.n; i++) atlas.set(j * atlas.n + i, cellAt(source, atlas.middle(i), atlas.middle(j)));
             onRow?.(j, atlas.n);
@@ -638,6 +691,12 @@ export class Atlas implements Terrain {
 
     setSolids(solids: readonly Solid[]): void {
         this.solids = solids.length ? new SolidIndex(solids) : null;
+        roofedTops(this.solids, this.roofs);
+    }
+
+    setRoofs(grids: readonly RoofGrid[]): void {
+        this.roofs = grids.length ? new RoofIndex(grids.map(outlineOf), null, grids) : null;
+        roofedTops(this.solids, this.roofs);
     }
 
     private set(k: number, raw: TerrainCell): void {
@@ -674,7 +733,7 @@ export class Atlas implements Terrain {
     /** The cell at a point (`cellAtPoint`: blocked only inside a solid). */
     cell(x: number, z: number): TerrainCell | null {
         const k = this.index(x, z);
-        return k < 0 ? null : cellAtPoint(this.solids, this.cellAtIndex(k), x, z);
+        return k < 0 ? null : cellAtPoint(this.solids, this.cellAtIndex(k), x, z, this.roofs);
     }
 
     cellAtIndex(k: number): TerrainCell {
@@ -707,7 +766,7 @@ export class Atlas implements Terrain {
 
     /** The stored form: a header line (JSON), then the planes, little-endian, in `PLANES` order. */
     toBytes(): Uint8Array {
-        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice()};
+        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice(), ...(this.roofs ? {roofs: this.roofs.stored()} : {})};
         const head = new TextEncoder().encode(JSON.stringify(header) + "\n");
         const size = this.n * this.n;
         const out = new Uint8Array(head.length + size * BYTES_PER_CELL);
@@ -735,6 +794,7 @@ export class Atlas implements Terrain {
         atlas.setPens(meta.pens ?? []);
         atlas.setSolids(meta.solids ?? []);
         atlas.open = meta.open ?? [];
+        atlas.setRoofs(roofGridsOf(meta.roofs ?? []));
         let o = bytes.indexOf(10) + 1;
         const want = atlas.n * atlas.n * BYTES_PER_CELL;
         if (bytes.length - o !== want) throw new Error(`atlas: ${bytes.length - o} bytes of cells, want ${want}`);
@@ -872,6 +932,7 @@ export class LazyTerrain implements Terrain {
     readonly half: number;
     readonly solids: SolidIndex | null;
     readonly open: readonly string[];
+    readonly roofs: RoofIndex | null;
 
     constructor(source: CellSource, cap?: number);
     constructor(island: IslandId, half: number, sampler: ArkWorldSampler, pens?: unknown);
@@ -886,13 +947,15 @@ export class LazyTerrain implements Terrain {
         this.byKey = keyIndex(this.source.pens);
         this.solids = solidIndexOf(this.source);
         this.open = this.source.open ?? [];
+        this.roofs = this.source.roofs ?? null;
+        roofedTops(this.solids, this.roofs);
     }
 
     cell(x: number, z: number): TerrainCell | null {
         const i = Math.floor((x + this.half) / CELL_SIZE);
         const j = Math.floor((z + this.half) / CELL_SIZE);
         if (i < 0 || j < 0 || i >= this.n || j >= this.n) return null;
-        return cellAtPoint(this.solids, this.cellOf(i, j), x, z);
+        return cellAtPoint(this.solids, this.cellOf(i, j), x, z, this.roofs);
     }
 
     private cellOf(i: number, j: number): TerrainCell {

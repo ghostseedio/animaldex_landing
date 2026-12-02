@@ -122,9 +122,9 @@ export function bodyMeetsSolid(s: Solid, radius: number): boolean {
 }
 
 /** Whether a body's height span (base to base + height) reaches into the solid's (`spansCollider`, 2 cm spare at its top). */
-export function spansSolid(s: Solid, base: number, height: number): boolean {
+export function spansSolid(s: Solid, base: number, height: number, top = s.y1): boolean {
     if (!Number.isFinite(base)) return true;
-    return base + height > s.y0 && base < s.y1 - 0.02;
+    return base + height > s.y0 && base < top - 0.02;
 }
 
 /** A body: its radius (m), its height (m), and which solids it is exempt from (those it starts a path inside). */
@@ -138,6 +138,11 @@ export class SolidIndex {
     readonly list: readonly Solid[];
     private readonly buckets = new Map<number, Solid[]>();
     private readonly scratch: Solid[] = [];
+    /**
+     * A solid's top at a point where it is not flat (lane SURFACES: a town building's pitched roof as drawn, `roofs.ts`,
+     * under a bird standing on it or flying low over its eaves); null: every solid's `y1`.
+     */
+    topAt: ((s: Solid, x: number, z: number) => number) | null = null;
 
     constructor(list: readonly Solid[]) {
         this.list = list;
@@ -176,7 +181,7 @@ export class SolidIndex {
         let best: Solid | null = null;
         let depth = 0;
         for (const s of this.near(x, z, body.radius + 0.01, this.scratch)) {
-            if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height) || body.skip?.(s)) continue;
+            if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height, this.topAt ? this.topAt(s, x, z) : s.y1) || body.skip?.(s)) continue;
             const d = body.radius - solidDistance(s, x, z);
             if (d > depth) {
                 depth = d;
@@ -190,7 +195,7 @@ export class SolidIndex {
     touching(x: number, z: number, base: number, body: SolidBody): Solid[] {
         const out: Solid[] = [];
         for (const s of this.near(x, z, body.radius + 0.01, this.scratch)) {
-            if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height) || body.skip?.(s)) continue;
+            if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height, this.topAt ? this.topAt(s, x, z) : s.y1) || body.skip?.(s)) continue;
             if (solidDistance(s, x, z) < body.radius) out.push(s);
         }
         return out;
@@ -200,7 +205,7 @@ export class SolidIndex {
     clearance(x: number, z: number, base: number, body: SolidBody, cap: number): number {
         let best = cap;
         for (const s of this.near(x, z, cap + body.radius, this.scratch)) {
-            if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height) || body.skip?.(s)) continue;
+            if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height, this.topAt ? this.topAt(s, x, z) : s.y1) || body.skip?.(s)) continue;
             const d = solidDistance(s, x, z) - body.radius;
             if (d < best) best = d;
         }

@@ -122,7 +122,7 @@ export function parityReport(source: CellSource, view: Terrain, points: number, 
         const mx = -half + i + 0.5;
         const mz = -half + j + 0.5;
         const cell = view.cell(x, z)!;
-        const mid = cellAtPoint(view.solids, storedCell(cellAt(source, mx, mz)), x, z);
+        const mid = cellAtPoint(view.solids, storedCell(cellAt(source, mx, mz)), x, z, view.roofs);
         for (const key of FIELDS) {
             if (!Object.is(cell[key], mid[key])) {
                 storedMismatches++;
@@ -137,8 +137,10 @@ export function parityReport(source: CellSource, view: Terrain, points: number, 
             kindBoth++;
             if (cell.water === kind) kindAgree++;
         }
-        // (The grid against the exact floor at the point: its own error, the raises checked above.)
-        floors.push(Math.abs((cell.floor ?? cell.height) - gotFloor));
+        // (The grid against the exact floor at the point: its own error, the raises checked above. Both read at the point
+        // as a view reads them, `cellAtPoint`: over a drawn town roof, its own height there.)
+        const atPoint = cellAtPoint(view.solids, c, x, z, view.roofs);
+        floors.push(Math.abs((cell.floor ?? cell.height) - (atPoint.floor ?? atPoint.height)));
         const cellCanopy = cell.canopy ?? -Infinity;
         if (Number.isFinite(cellCanopy) === Number.isFinite(canopy)) canopyAgree++;
         if (Number.isFinite(cellCanopy) && Number.isFinite(canopy)) canopies.push(Math.abs(cellCanopy - canopy));

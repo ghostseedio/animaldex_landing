@@ -22,7 +22,7 @@
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
-import {CELL, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, roofPitchAt, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {arcVerdict, burstBand, capFor, ceilingY, cellAllows, canSwitch, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockStepOnto, rockStepUp, stepLimits, surfaceY, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
 import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
@@ -468,6 +468,11 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     }
     // (Off a roof's edge, in the air: its take-off's label.)
     if (next.mode === "air") return next;
+    // (On a drawn town roof: pitched as the roof is under it, along its heading.)
+    if (next.mode === "ground") {
+        const pitch = roofPitchAt(terrain, next.x, next.z, next.y, next.yaw, a.D);
+        if (pitch !== null) next.pitch = pitch;
+    }
     // The swimmer's dive from the surface.
     if (next.mode === "paddle" && a.canSwim && input.vertical < -0.3) {
         const cell = terrain.cell(next.x, next.z);
