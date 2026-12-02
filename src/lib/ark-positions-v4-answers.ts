@@ -10,6 +10,13 @@ import * as P from "@/ark-scene/positions/positions";
 const SLOTS = [0, 1, 2, 3, 5, 17, 60, 143, 294, 1209, 2999];
 const STEPS = [0, 1, 7, 96, 1001];
 
+/** The sheet as POSITIONS_VERSION 4 had it (5 adds `habitats`, empty for an atlas without bands). */
+function v4Sheet(sheet: P.Sheet): Omit<P.Sheet, "habitats"> {
+    const {habitats, ...v4} = sheet;
+    if (habitats.length) throw new Error("an atlas v4 sheet with habitat bands");
+    return v4;
+}
+
 export function v4AnswersDigest(atlasJson: unknown): {digest: string; cases: number} {
     const atlas = P.decodeAtlas(atlasJson);
     const hash = createHash("sha256");
@@ -33,7 +40,7 @@ export function v4AnswersDigest(atlasJson: unknown): {digest: string; cases: num
                             hash.update("nohome\n");
                             continue;
                         }
-                        hash.update(`${home.island},${f(home.x)},${f(home.z)},${f(home.r)},${JSON.stringify(home.sheet)}|`);
+                        hash.update(`${home.island},${f(home.x)},${f(home.z)},${f(home.r)},${JSON.stringify(v4Sheet(home.sheet))}|`);
                         const id = `a-${slug}-${slot}-${rank}`;
                         for (const step of STEPS) {
                             const p = P.forayAt(atlas, home, id, step);

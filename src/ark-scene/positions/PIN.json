@@ -6,9 +6,9 @@
     "commit": "8d8406e18",
     "path": "supabase/functions/_shared/ark-positions/"
   },
-  "positionsVersion": 4,
+  "positionsVersion": 5,
   "sha256": {
-    "positions.ts": "707e10154b0fcb9b3ecfd8324f476c6436ecd8da3f317b8a99e07106a6a935eb",
+    "positions.ts": "1ec985aa52ef3562d365965e97ca933ca38b6c16acaf05df1d887668209a5289",
     "atlas.json": "5bcb7e4ed16b1f111b9279ee2a2e73e399fbb8001004136de915ea324d281122",
     "contract.json": "f21964892788f2575a3ff4398b55e121032a799c50a070ebeabbbd7e16e16854",
     "sleep.json": "991567d5ecb27559af0b5e563c2b3ff79a2bce0770239439f03a62283cf06807",
