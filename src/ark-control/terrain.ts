@@ -308,6 +308,26 @@ export function cellAt(first: CellSource | ArkWorldSampler, x: number, z: number
     return {height, flags, zone, depth, water, slope, pen, climbTop, surface, floor, canopy, ...(deck !== null ? {deck} : {}), ...(legacy ? {} : {island: source.island})};
 }
 
+/**
+ * A cell read at a point (lane SURFACES, the owner 2026-12-02: "house walls detection and accuracy", "i need accurate as
+ * much as possible so i can walk on the very edge"). A cell is a metre: one a wall, a rock or a trunk covers the middle
+ * of, or one the scene's walk grid keeps clear round them (the town's raster, the wild island's rock margins), is blocked
+ * whole, so a steered animal stopped up to a metre short of the drawn wall (the town's houses: a fox a median 24 cm, p95
+ * 72 cm; the wild rocks 103 cm and 249 cm). Where the island's solids are known (every thing on those grids is one, as
+ * drawn: `solids.ts`), a blocked dry cell blocks only at a point inside a solid (any: a raised one, a hedge, as the
+ * whole cell did before); elsewhere in it the body against the solids decides, exactly (`rules.ts` pathVerdict). The same
+ * on the page and the server: both views read their cells through it (practice's town did so already:
+ * `ark-practice/room.ts` drawnSolidTerrain).
+ */
+export function cellAtPoint(solids: SolidIndex | null | undefined, cell: TerrainCell, x: number, z: number): TerrainCell {
+    if (!solids || !(cell.flags & CELL.BLOCKED) || cell.depth > 0) return cell;
+    for (const solid of solids.near(x, z, 0.01, pointScratch)) {
+        if (solidDistance(solid, x, z) < 0) return cell;
+    }
+    return {...cell, flags: (cell.flags & ~CELL.BLOCKED) | CELL.WALK};
+}
+const pointScratch: Solid[] = [];
+
 /** The older form's source: the sampler alone (no island, no pens). */
 function legacySource(sampler: ArkWorldSampler): CellSource {
     return samplerSource(undefined as unknown as IslandId, sampler.half ?? 0, sampler);
@@ -548,9 +568,10 @@ export class Atlas implements Terrain {
         return j * this.n + i;
     }
 
+    /** The cell at a point (`cellAtPoint`: blocked only inside a solid). */
     cell(x: number, z: number): TerrainCell | null {
         const k = this.index(x, z);
-        return k < 0 ? null : this.cellAtIndex(k);
+        return k < 0 ? null : cellAtPoint(this.solids, this.cellAtIndex(k), x, z);
     }
 
     cellAtIndex(k: number): TerrainCell {
@@ -768,7 +789,7 @@ export class LazyTerrain implements Terrain {
         const i = Math.floor((x + this.half) / CELL_SIZE);
         const j = Math.floor((z + this.half) / CELL_SIZE);
         if (i < 0 || j < 0 || i >= this.n || j >= this.n) return null;
-        return this.cellOf(i, j);
+        return cellAtPoint(this.solids, this.cellOf(i, j), x, z);
     }
 
     private cellOf(i: number, j: number): TerrainCell {

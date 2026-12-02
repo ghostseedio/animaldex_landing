@@ -112,7 +112,8 @@ function throughSolid(t: Terrain, slug: string, pick: (s: Solid) => boolean, rea
             nx = 1;
             nz = 0;
         }
-        const r = solid.shape === "circle" ? solid.r : solid.shape === "segment" ? solid.r : 0;
+        // (A box's half across the way it is crossed: its start and end outside it, not inside a long rock.)
+        const r = solid.shape === "circle" || solid.shape === "segment" ? solid.r : solid.hz1 - solid.hz0 <= solid.hx1 - solid.hx0 ? Math.max(-solid.hz0, solid.hz1) : Math.max(-solid.hx0, solid.hx1);
         const d = reach + r;
         const from = {x: x - nx * d, z: z - nz * d};
         const to = {x: x + nx * d, z: z + nz * d};
@@ -149,7 +150,7 @@ export function agreementCases(island: IslandId, t: Terrain): AgreementCase[] {
     const flat = (cells: TerrainCell[]) => Math.max(...cells.map((c) => c.height)) - Math.min(...cells.map((c) => c.height)) < 0.6;
 
     // Everywhere: open ground, and a wall, a trunk or a rock in the way.
-    ground("a fox trots across open ground", "walk on open ground", "red-fox", facts("red-fox"), findRun(t, 6, (c, r) => c.every((x) => walkable(x) && x.pen === 0) && flat(c) && clearOfSolids(t, "red-fox", r, {x: r.x + r.dx * 6, z: r.z + r.dz * 6})), 6, "accept");
+    ground("a fox trots across open ground", "walk on open ground", "red-fox", facts("red-fox"), findRun(t, 6, (c, p) => c.every((x) => walkable(x) && x.pen === 0) && flat(c) && clearOfSolids(t, "red-fox", p, at({cells: c, ...p}, 6))), 6, "accept");
     ground("a fox walks into something solid", "blocked cells (trunks, rocks, walls, buildings)", "red-fox", facts("red-fox"), findRun(t, 3, (c) => c.slice(0, 3).every((x) => walkable(x) && x.pen === 0) && flat(c.slice(0, 3)) && Boolean(c[3].flags & CELL.BLOCKED)), 3, "refuse");
     // A flyer into a roof or a drawn rock lower than its top (the flight floor).
     air("a sparrow flies into what stands higher than it", "the flight floor (roofs, rocks)", "house-sparrow", facts("house-sparrow"), findRun(t, 3, (c) => c.slice(0, 3).every((x) => walkable(x) && x.pen === 0 && (x.floor ?? x.height) <= x.height + 0.05) && flat(c.slice(0, 3)) && (c[3].floor ?? c[3].height) > Math.max(...c.slice(0, 3).map((x) => x.height)) + 1.6 && penKind(c[3].pen) !== "zoo"), 3, (c) => c.height + 0.7, "refuse");
@@ -416,8 +417,10 @@ export function edgeCases(island: IslandId, t: Terrain): EdgeCase[] {
     const runTo = (r: Run | null, k: number) => (r ? at(r, k) : null);
     const startOf = (r: Run | null) => (r ? onGround(t, at(r, 0)) : null);
 
-    // A wall: a blocked cell (a building's, a trunk's) three metres on.
-    const wall = findRun(t, 3, (c, p) => c.slice(0, 3).every(open) && flat(c.slice(0, 3)) && Boolean(c[3].flags & CELL.BLOCKED) && clearOfSolids(t, "red-fox", p, at({cells: c, ...p}, 2)));
+    // A wall: a blocked cell (a building's, a trunk's) three metres on, blocked across its width (a cell blocks only at a
+    // point inside a solid, `terrain.ts` cellAtPoint: a slant, a metre off at the wall, must still meet it).
+    const across = (q: {x: number; z: number}, dx: number, dz: number) => [-1.2, -0.6, 0, 0.6, 1.2].every((o) => Boolean((t.cell(q.x - dz * o, q.z + dx * o)?.flags ?? 0) & CELL.BLOCKED));
+    const wall = findRun(t, 3, (c, p) => c.slice(0, 3).every(open) && flat(c.slice(0, 3)) && Boolean(c[3].flags & CELL.BLOCKED) && across(at({cells: c, ...p}, 3), p.dx, p.dz) && clearOfSolids(t, "red-fox", p, at({cells: c, ...p}, 2)));
     add("a fox leans on a blocked cell", "wall", "blocked cells: stopped, never corrected", "red-fox", fox, "ground", startOf(wall), runTo(wall, 3));
     // The solids: a trunk, a rock, the falls' cliff (the body against the shape, not the cell).
     const solidAt = (pick: (s: Solid) => boolean) => throughSolid(t, "red-fox", pick);

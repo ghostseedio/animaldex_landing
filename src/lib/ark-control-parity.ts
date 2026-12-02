@@ -8,7 +8,7 @@
  * - at the point: how far the stored 1 m cells are from the samplers at the point itself (the grid's own error).
  */
 
-import {cellAt, storedCell, WATER_KIND, type CellSource, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {cellAt, cellAtPoint, storedCell, WATER_KIND, type CellSource, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {solidDistance} from "@/ark-control/solids";
 
 export type ParityReport = {
@@ -122,7 +122,7 @@ export function parityReport(source: CellSource, view: Terrain, points: number, 
         const mx = -half + i + 0.5;
         const mz = -half + j + 0.5;
         const cell = view.cell(x, z)!;
-        const mid = storedCell(cellAt(source, mx, mz));
+        const mid = cellAtPoint(view.solids, storedCell(cellAt(source, mx, mz)), x, z);
         for (const key of FIELDS) {
             if (!Object.is(cell[key], mid[key])) {
                 storedMismatches++;
