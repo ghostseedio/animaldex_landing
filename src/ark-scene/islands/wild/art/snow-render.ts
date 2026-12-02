@@ -25,7 +25,7 @@ import {arkWildWorld, fbm, smoothstep} from "@/ark-scene/world";
 import {SNOW_LINE_V3} from "@/ark-scene/snow";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
-import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
+import {habitatBandOf, type HabitatBand, wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
 import {COLD_CELL, COLD_RECIPES, coldPlantsIn, type ColdPlant} from "@/ark-scene/islands/wild/art/snow-recipe";
 import {corniceGeometry, driftGeometry, FLOE_VARIANTS, floeGeometry, SNOW_PLANT_KINDS, snowPlantGeometry, type SnowPlantKind} from "@/ark-scene/islands/wild/art/snow-plants";
 import {Builder, hash} from "@/ark-scene/islands/wild/art/jungle-plants";
@@ -135,8 +135,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
     const open = (x: number, z: number): boolean => {
         const s = sampleWildGround(x, z);
         if (s.height < 0.3 || s.fresh > 0.2 || s.riverHit.d < s.riverHit.width + 0.8 || s.height > SNOW_LINE_V3.north - 6) return false;
-        const patches = smoothstep(0.5, 0.7, fbm(x * 0.06 + 3, z * 0.06 - 9));
-        const snow = Math.max((s.weights.polar ?? 0) * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
+        const snow = wildGroundSnow(s, x, z);
         return smoothstep(0.22, 0.6, snow) < 0.3;
     };
 
@@ -256,8 +255,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
     const snowyAt = (x: number, z: number): number => {
         const s = sampleWildGround(x, z);
         if (s.height < 0.2) return 0;
-        const patches = smoothstep(0.5, 0.7, fbm(x * 0.06 + 3, z * 0.06 - 9));
-        const layer = Math.max((s.weights.polar ?? 0) * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
+        const layer = wildGroundSnow(s, x, z);
         return Math.max(smoothstep(0.22, 0.6, layer), smoothstep(SNOW_LINE_V3.north - 2, SNOW_LINE_V3.north + 8, s.height));
     };
     const drifts: Array<{x: number; y: number; z: number; len: number; yaw: number}> = [];
