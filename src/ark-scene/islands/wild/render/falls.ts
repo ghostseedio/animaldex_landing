@@ -412,7 +412,13 @@ function stoneGeometry(): BufferGeometry {
 /**
  * The lower river's gravel bars (`fields.ts` RIVER_BARS, none on v2): a drape of shingle over each bar's dry crest and
  * the shallows round it, a few centimetres over the ground, pale where it is dry, darker and browner where it is wet,
- * its pebbles in the shader's noise. One mesh for every bar.
+ * its stones in the shader. One mesh for every bar.
+ *
+ * (The owner, 2026-12-02: the bars read as paving, "flat grey surfaces with a diamond/chequer-plate texture" under the
+ * river. Their stones were square noise cells with a seam round each, a grid of 18 cm tiles laid along the world's axes,
+ * and the drape ran out to the whole ellipse with a hard rim. Now the stones are rounded, of mixed sizes and colours on
+ * a jittered (Voronoi) lattice with no axis to read, in patches of cobbles and finer gravel, and the drape's rim breaks
+ * up stone by stone into the riverbed under the water: `aBarEdge` is how far out each point is, 0 at the middle to 1.)
  */
 function barGeometry(): BufferGeometry | null {
     if (!RIVER_BARS.length) return null;
@@ -421,9 +427,11 @@ function barGeometry(): BufferGeometry | null {
     const index: number[] = [];
     const dry = new Color("#a59c8a");
     const wet = new Color("#5f584c");
+    const edges: number[] = [];
     const c = new Color();
-    const RINGS = 7;
-    const AROUND = 28;
+    // (Fine enough to lie on the ground under it: at 7 rings by 28 the riverbed came up through it in sharp patches.)
+    const RINGS = 14;
+    const AROUND = 56;
     for (const bar of RIVER_BARS) {
         const base = positions.length / 3;
         for (let r = 0; r <= RINGS; r++) {
@@ -435,9 +443,14 @@ function barGeometry(): BufferGeometry | null {
                 const v = Math.sin(a) * e * bar.short * (1 + 0.12 * Math.sin(a * 3 + bar.x));
                 const x = bar.x + u * bar.dx - v * bar.dz;
                 const z = bar.z + u * bar.dz + v * bar.dx;
-                positions.push(x, wildHeight(x, z) + 0.035, z);
+                const ground = wildHeight(x, z);
+                positions.push(x, ground + 0.035, z);
                 c.copy(wet).lerp(dry, smoothstepJs(0.85, 0.55, e)).multiplyScalar(0.9 + 0.2 * hash(base + r * 31 + k));
                 colours.push(c.r, c.g, c.b);
+                // (The ellipse runs up onto the inside bank, where the ground stands over the bar's own whaleback
+                // (`ground.ts`): no shingle there, the bank's own ground shows.)
+                const whaleback = bar.level - 0.3 + 0.48 * (1 - Math.min(e * e, 1));
+                edges.push(Math.max(e, smoothstepJs(0.03, 0.22, ground - whaleback)));
             }
         }
         for (let k = 0; k < AROUND; k++) index.push(base, base + 1 + ((k + 1) % AROUND), base + 1 + k);
@@ -452,6 +465,7 @@ function barGeometry(): BufferGeometry | null {
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
     geometry.setAttribute("color", new BufferAttribute(new Float32Array(colours), 3));
+    geometry.setAttribute("aBarEdge", new BufferAttribute(new Float32Array(edges), 1));
     geometry.setIndex(index);
     geometry.computeVertexNormals();
     return geometry;
@@ -464,22 +478,75 @@ function smoothstepJs(a: number, b: number, x: number): number {
 
 function barMaterial(): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
-    material.customProgramCacheKey = () => "ark-river-bar";
+    material.customProgramCacheKey = () => "ark-river-bar-v2";
     material.onBeforeCompile = (shader) => {
         shader.vertexShader = shader.vertexShader
-            .replace("#include <common>", "#include <common>\nvarying vec3 vBarWorld;")
-            .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvBarWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+            .replace("#include <common>", "#include <common>\nattribute float aBarEdge;\nvarying vec3 vBarWorld;\nvarying float vBarEdge;")
+            .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvBarWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvBarEdge = aBarEdge;");
         shader.fragmentShader = shader.fragmentShader
-            .replace("#include <common>", `#include <common>\nvarying vec3 vBarWorld;\n${NOISE_GLSL}`)
+            .replace(
+                "#include <common>",
+                `#include <common>
+                varying vec3 vBarWorld;
+                varying float vBarEdge;
+                ${NOISE_GLSL}
+                // Stones on a jittered lattice (Voronoi): x the distance to the nearest stone's middle, y how far inside
+                // its edge (the gap to the next), z the stone's own random number.
+                vec3 barStones(vec2 p) {
+                    vec2 i = floor(p);
+                    vec2 f = fract(p);
+                    float d1 = 9.0;
+                    float d2 = 9.0;
+                    float id = 0.0;
+                    for (int y = -1; y <= 1; y++) {
+                        for (int x = -1; x <= 1; x++) {
+                            vec2 g = vec2(float(x), float(y));
+                            vec2 o = 0.12 + 0.76 * vec2(arkHash(i + g), arkHash(i + g + vec2(41.3, 17.9)));
+                            vec2 r = g + o - f;
+                            float d = dot(r, r);
+                            if (d < d1) {
+                                d2 = d1;
+                                d1 = d;
+                                id = arkHash(i + g + vec2(7.1, 3.3));
+                            } else if (d < d2) {
+                                d2 = d;
+                            }
+                        }
+                    }
+                    return vec3(sqrt(d1), sqrt(d2) - sqrt(d1), id);
+                }`
+            )
+            .replace(
+                "#include <alphatest_fragment>",
+                `#include <alphatest_fragment>
+                // The rim: stones thin out into the riverbed under the water (each one kept or gone whole), no edge line.
+                vec2 rimP = mat2(0.81, -0.59, 0.59, 0.81) * vBarWorld.xz * 4.5;
+                vec3 rimStone = barStones(rimP);
+                float keep = smoothstep(1.0, 0.62, vBarEdge + 0.14 * (arkNoise(vBarWorld.xz * 0.9) - 0.5));
+                if (rimStone.z > keep || (keep < 0.999 && (rimStone.y < 0.06 || rimStone.x > 0.4))) discard;`
+            )
             .replace(
                 "#include <color_fragment>",
                 `#include <color_fragment>
-                // Pebbles: cells of noise, each its own shade, a dark seam between them; finer grit in the gaps.
-                vec2 p = vBarWorld.xz * 5.5;
-                float pebble = arkNoise(floor(p) + 0.5) ;
-                vec2 f = fract(p) - 0.5;
-                float seam = smoothstep(0.32, 0.5, max(abs(f.x), abs(f.y)) + 0.12 * arkNoise(p * 2.3));
-                diffuseColor.rgb *= (0.78 + 0.42 * pebble) * (1.0 - 0.35 * seam) * (0.9 + 0.2 * arkNoise(vBarWorld.xz * 23.0));`
+                {
+                    // Shingle: rounded pebbles (about 9 cm) with patches of cobbles (about 22 cm), sand and grit showing
+                    // between them; each stone its own shade and hue (grey, buff, now and then a rusty one), lit on its
+                    // crown and darker round its foot.
+                    vec2 w = mat2(0.81, -0.59, 0.59, 0.81) * vBarWorld.xz;
+                    vec3 big = barStones(w * 4.5);
+                    vec3 small = barStones(w * 11.0 + 31.7);
+                    float coarse = smoothstep(0.5, 0.68, arkFbm(vBarWorld.xz * 0.32 + 5.1));
+                    vec3 st = mix(small, big, coarse);
+                    float size = 0.38 + 0.16 * fract(st.z * 13.7);
+                    float body = smoothstep(0.03, 0.12, st.y) * (1.0 - smoothstep(size - 0.1, size, st.x));
+                    float crown = 1.0 - 0.55 * smoothstep(0.0, size, st.x);
+                    float shade = 0.7 + 0.45 * st.z;
+                    vec3 hue = mix(vec3(0.94, 0.97, 1.02), vec3(1.05, 1.0, 0.9), fract(st.z * 7.31));
+                    hue = mix(hue, vec3(1.07, 0.93, 0.83), step(0.94, fract(st.z * 3.77)));
+                    vec3 stone = hue * shade * crown * 1.12;
+                    vec3 grit = vec3(0.6, 0.57, 0.52) * (0.8 + 0.35 * arkNoise(vBarWorld.xz * 37.0));
+                    diffuseColor.rgb *= mix(grit, stone, body) * (0.92 + 0.16 * arkNoise(vBarWorld.xz * 1.7));
+                }`
             );
     };
     return material;
