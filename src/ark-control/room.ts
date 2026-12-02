@@ -141,7 +141,7 @@ export type RoomOptions = {
      * canopyRange from its schedule home and display length), else null: its crossings to the next tree are checked
      * against it (`validate.ts` crossVerdict). Absent: none (a crossing's poses get the usual climb checks).
      */
-    canopyRange?: ((s: Pick<Session, "animalId" | "slug" | "facts">) => CanopyRange | null) | null;
+    canopyRange?: ((s: Session) => CanopyRange | null) | null;
     island: IslandId;
     terrain: Terrain;
     ticketKey: string;
@@ -282,6 +282,8 @@ export type Session = {
      * session as live. Past `LOCK_TTL_S` the lock may have expired in the database, so control ends `lost` (`tick`).
      */
     lastBeatOkAt: number;
+    /** PC-FEEL item 6: where its canopy range is built round (its first start, `canopy-live.ts`); sent in `control-ok`. */
+    rangeAt?: {x: number; z: number};
     /** Its kind for PvP's lock-on (the session check's `kind`, else M1's kind, else its species), or null. */
     kind: string | null;
     /** When each behaviour act was last put (M2 records one of each kind a minute). */
@@ -614,7 +616,7 @@ export class Room {
                 client.sessionId = s.id;
                 const left = timeLeft(s.startedAt, this.o.now(), s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
                 const p = s.motion.last;
-                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina});
+                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, ...(s.rangeAt ? {rangeAt: s.rangeAt} : {})});
                 return;
             }
             case "release": {
@@ -757,6 +759,7 @@ export class Room {
             home: {zone: animal.zone, area: animal.area},
             a,
             motion: newMotion(startPose, now),
+            rangeAt: {x: startPose.x, z: startPose.z},
             meters: freshMeters(),
             check: engineCheck,
             startedAt: calledAt,
@@ -788,7 +791,7 @@ export class Room {
         client.sessionId = s.id;
         this.counters.starts++;
         const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
-        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina});
+        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, rangeAt: {x: startPose.x, z: startPose.z}});
         // Told `joined` only where its area of interest holds it (decision 531's label stays near the animal).
         this.refreshAreas();
     }

@@ -19,6 +19,7 @@
  * No three.js and no `index.ts` here: lane PC-SCENE-HOOKS wires this into the scene.
  */
 
+import {liveCanopyRange, type CanopyRangeSource} from "@/ark-control/canopy-live";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {signals} from "@/ark-control/meters";
 import type {Abilities} from "@/ark-control/species";
@@ -91,6 +92,11 @@ export type DriverOptions = {
     hasClip?: ((clip: string) => boolean) | null;
     /** The other animals as drawn now (world frame), solid to it (`ControlMoverOptions.bodies`). */
     bodies?: ControlMoverOptions["bodies"];
+    /**
+     * PC-FEEL item 6 (live): the canopy graph while the server's switch is on (`voyage_config.canopy_range`, the scene's
+     * `canopyRangeOn`), else null: its range is built from it round the session's `rangeAt`, as ark-control builds it.
+     */
+    canopy?: (() => CanopyRangeSource | null) | null;
 };
 
 /**
@@ -210,6 +216,9 @@ export class LiveDriver implements ControlDriver {
     /** Behaviour acts allowed (the own answer's `signatures`; no flags given: allowed). */
     private readonly signatures: boolean;
     private readonly bodies: ControlMoverOptions["bodies"] | null;
+    private readonly canopy: (() => CanopyRangeSource | null) | null;
+    /** PC-FEEL item 6: where its range is built round (the server's `rangeAt`), till it is built (the graph loads lazily). */
+    private rangeAt: {x: number; z: number} | null = null;
 
     constructor(
         private readonly world: ControlWorld,
@@ -227,6 +236,7 @@ export class LiveDriver implements ControlDriver {
         this.signatures = !options.acts || options.acts.signatures === true;
         this.now = options.now ?? (() => performance.now());
         this.bodies = options.bodies ?? null;
+        this.canopy = options.canopy ?? null;
         const island = world.islandAt(start.x, start.z);
         if (!island || island !== net.island) throw new Error("control: the room is for another island");
         this.island = island;
@@ -254,6 +264,8 @@ export class LiveDriver implements ControlDriver {
         const at = this.world.toWorld(this.island, session.start.x, session.start.z);
         // (A resume keeps the mover it had: the server's next correction puts it right.)
         this.mover ??= new ControlMover(this.world, this.animal, {x: at.x, z: at.z, yaw: session.start.yaw, y: session.start.y, mode: session.start.mode}, {bodies: this.bodies, autoJump: true, autoPerch: true});
+        // (Lane ARBOREAL's range on the wild island, round where the server builds it: an older server sends no `rangeAt`, so none.)
+        if (this.island === "wild" && session.rangeAt && this.canopy) this.rangeAt = session.rangeAt;
         this.emit({kind: "started", session});
     }
 
@@ -348,6 +360,13 @@ export class LiveDriver implements ControlDriver {
         const behaviour = this.active;
         const steer = behaviour ? NO_INPUT : input;
         this.lastInput = steer;
+        if (this.rangeAt) {
+            const source = this.canopy?.();
+            if (source) {
+                mover.setRange(liveCanopyRange(source, this.animal.slug, mover.a.D, this.rangeAt));
+                this.rangeAt = null;
+            }
+        }
         const pose = mover.step(steer, dt);
         this.net.sendOwn(mover.state(), steer);
         return {pose, stamina: this.meter?.stamina ?? 1, habitat: this.meter?.habitat ?? 1, clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (nowMs - behaviour.since) / 1000) : null};

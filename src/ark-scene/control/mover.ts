@@ -18,6 +18,8 @@
  */
 
 import {hurdleAhead} from "@/ark-control/hurdle";
+import {LiveCrossing} from "@/ark-scene/control/crossing";
+import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {PERCH_LOOK_M, perchSteer, perchTarget, type PerchTarget} from "@/ark-control/perch-steer";
 import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
 import type {ColliderSet} from "@/ark-scene/collide/colliders";
@@ -254,6 +256,8 @@ export class ControlMover {
     hurdleWord: string | null = null;
     /** PC-FEEL item 6: the branch F is taking it to (island frame), and till when it tries (mover time, s). */
     private perchAim: PerchTarget | null = null;
+    /** PC-FEEL item 6: crossings to the next tree on its canopy range, or null. */
+    private crossing: LiveCrossing | null = null;
     private perchAimUntil = 0;
 
     /**
@@ -293,7 +297,7 @@ export class ControlMover {
     }
 
     private ctx() {
-        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: this.sig, bodies: this.options.bodies ? (x: number, z: number, reach: number) => this.localBodies(x, z, reach) : null};
+        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: this.sig, range: this.crossing?.range ?? null, bodies: this.options.bodies ? (x: number, z: number, reach: number) => this.localBodies(x, z, reach) : null};
     }
 
     /** The drawn animals' bodies in this island's frame (the mover's), from the scene's world-frame ones. */
@@ -341,9 +345,17 @@ export class ControlMover {
             given = call.input;
             this.hurdleWord = call.say;
         } else if (!this.perchAim) this.hurdleWord = null;
-        let next = (this.perchTo ? this.perchStep(step) : null) ?? (this.canopy ? this.canopyStep(given, step) : null) ?? stepMover(this.s, given, step, this.ctx());
+        // (PC-FEEL item 6: crossing to the next tree on its range, or holding on at a hold after one: `crossing.ts`.)
+        const cross = this.crossing;
+        const onWood = this.canopy !== null;
+        let next = (cross?.busy() ? this.crossStep(given, step) : null) ?? (this.perchTo ? this.perchStep(step) : null) ?? (this.canopy ? this.canopyStep(given, step) : null) ?? stepMover(this.s, given, step, this.ctx());
+        // (PC-FEEL item 6: on the wood, pushed on where it goes no further (or off its end), or Space: across.)
+        if (cross && onWood && !cross.busy() && cross.fromWood(this.s, given, Math.hypot(next.x - this.s.x, next.z - this.s.z), next.mode !== "climb", step, Math.max(Math.min(this.a.walk, this.a.climb > 0 ? this.a.climb : this.a.walk), 0.02))) {
+            this.canopy = null;
+            next = this.crossStep(given, step);
+        }
         // (Lane SURFACES: a flyer coming down onto a drawn branch perches; a climber up a trunk takes a branch in reach.)
-        if (!this.canopy && !this.perchTo && this.terrain.trees) {
+        if (!this.canopy && !this.perchTo && this.terrain.trees && !this.crossing?.busy()) {
             const took = takeHold((x, z, r) => this.places(x, z, r), this.a, this.s, next, given, this.terrain.height(next.x, next.z));
             if (took) {
                 this.perchTo = took.hold;
@@ -374,6 +386,27 @@ export class ControlMover {
     }
 
     /** The drawn trees' places near a point, in the island's frame (the terrain's: the atlas's on the server). */
+    /**
+     * PC-FEEL item 6: its canopy range (`canopy-live.ts`, built round the session's start as the server builds it), or
+     * null: no crossings (the switch off, not a tree-dweller, the town).
+     */
+    setRange(range: CanopyRange | null): void {
+        this.crossing = range ? new LiveCrossing(range) : null;
+    }
+
+    /** PC-FEEL item 6: a crossing's step; at its end on the next tree's drawn places (the hold), else at its hold. */
+    private crossStep(given: ControlInput, step: number): MoverState {
+        let took: CanopyHold | null = null;
+        const r = this.crossing!.step(this.s, given, step, (x, y, z, yaw, reach) => {
+            took = canopyAt(this.places(x, z, CANOPY_REACH_M + 1), x, y, z, yaw, reach);
+            if (!took) return null;
+            const f = canopyFrame(took);
+            return {x: f.x, y: f.y, z: f.z, yaw: Math.atan2(f.tx, f.tz)};
+        });
+        if (r.onWood && took) this.canopy = took;
+        return r.next;
+    }
+
     /** PC-FEEL item 6: F in the air (`perch-steer.ts`); the steering toward the branch until SURFACES' perch takes it. */
     private aimPerch(given: ControlInput): ControlInput {
         const s = this.s;
@@ -481,6 +514,7 @@ export class ControlMover {
         const dy = s.y + (b ? b.dy * k : 0) - c.y;
         const dz = s.z + (b ? b.dz * k : 0) - c.z;
         this.s = {...s, x: c.x, y: c.y, z: c.z, yaw: c.yaw, mode: c.mode, speed: 0};
+        this.crossing?.reset();
         // (Put back on a place of its tree, it holds on there; elsewhere it lets go.)
         this.canopy = c.mode === "climb" ? canopyAt(this.places(c.x, c.z, 1.5), c.x, c.y, c.z, c.yaw) : null;
         const total = blendSeconds(Math.hypot(dx, dz));
@@ -506,6 +540,7 @@ export class ControlMover {
         this.s = startMover({x: local.x, y, z: local.z, yaw: at.yaw, mode}, this.ctx());
         this.canopy = this.s.mode === "climb" ? canopyAt(this.places(local.x, local.z, 1.5), local.x, this.s.y, local.z, at.yaw) : null;
         this.blend = null;
+        this.crossing?.reset();
         if (this.motion) Object.assign(this.motion, newMotion(this.s, this.now()));
     }
 

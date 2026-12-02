@@ -499,7 +499,7 @@ function crossVerdict(m: Motion, p: PoseMessage, t: number, now: number, ctx: Va
     // narrows as it goes, down to the one it is taking.)
     let cross = m.cross ?? null;
     if (!cross) {
-        if (last.mode !== "climb") return "reject";
+        if (last.mode !== "climb") return null;
         const a = rangeHoldNear(range, last.x, last.y, last.z, CROSS_START_M);
         cross = {hops: rangeCrossesFrom(range, a), from: [last.x, last.y, last.z], t: last.t};
     }
@@ -512,7 +512,9 @@ function crossVerdict(m: Motion, p: PoseMessage, t: number, now: number, ctx: Va
         hops.push(hop);
         u = Math.max(u, fit);
     }
-    if (!hops.length) return "reject";
+    // (PC-FEEL item 6: none started and none fits: not a crossing at all (a climber still on the wood plays "hang"),
+    // the usual climb checks, as with no range. Off a crossing's arc once it has started: refused.)
+    if (!hops.length) return m.cross ? "reject" : null;
     cross = {...cross, hops};
     m.cross = u >= 1 ? null : cross;
     m.crossEnd = u >= 1 ? {x: p.x, y: p.y, z: p.z, t} : null;

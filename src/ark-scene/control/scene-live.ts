@@ -59,6 +59,8 @@ export type SceneForControl = {
     holdInteraction?: (reason: string) => () => void;
     /** The other animals as drawn now (`types.ts` animalBodies), solid to the steered one. */
     animalBodies?: (exceptId: string) => (x: number, z: number, reach: number) => import("@/ark-control/solids").Solid[];
+    /** PC-FEEL item 6: the canopy graph while the server's canopy range switch is on, else null (`canopy-live.ts`). */
+    liveCanopy?: () => import("@/ark-control/canopy-live").CanopyRangeSource | null;
 };
 
 export type SceneLiveOptions = {url: string; tier: Tier; appVersion?: string; onNote: (note: ArkControlNote) => void};
@@ -165,7 +167,7 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         {},
         emit,
         {onStatus: (status) => o.onNote({kind: "status", animalId: id, status})},
-        {hasClip: scene.puppetClips(ask.slug), acts: ask.acts ?? {}, bodies: scene.animalBodies?.(ask.animalId) ?? null}
+        {hasClip: scene.puppetClips(ask.slug), acts: ask.acts ?? {}, bodies: scene.animalBodies?.(ask.animalId) ?? null, canopy: scene.liveCanopy ?? null}
     );
     control = new PlayerControl(driver, {
         targets: {keys: window, pointer: scene.el},

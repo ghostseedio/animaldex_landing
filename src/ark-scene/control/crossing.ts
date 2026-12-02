@@ -1,0 +1,121 @@
+/**
+ * PC-FEEL item 6 (the owner, 2026-12-02: "monkeys automatically swing trees when using arrow keys or something in
+ * trees"), live: up in a tree with its canopy range (`ark-control/canopy-live.ts`, the same range the server builds),
+ * pushed on where the wood goes no further, it crosses to the next tree the way it is pushed, as its kind does (a gibbon
+ * swings, a monkey leaps, a squirrel bounds, a glider glides, a sloth climbs across). The crossing is the range's own arc
+ * (`rangeCrossAt`), the one the server's check fits each pose to (`validate.ts` crossVerdict); practice's room does the
+ * same (`ark-practice/room.ts` startCrossing). After it: on the next tree's drawn places, else holding on at its hold
+ * till the arrows cross on or climb onto the wood.
+ *
+ * No DOM, no three.js: the mover (`mover.ts`) hands it its state and asks for the next.
+ */
+
+import type {ControlInput, MoverState} from "@/ark-control/movement";
+import {CROSS_START_M} from "@/ark-control/validate";
+import {rangeCrossAt, rangeCrossTo, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
+
+/** Pushed this long (s) where the wood goes no further, it crosses (a moment: not every nudge at a branch's end). */
+export const CROSS_PUSH_S = 0.35;
+
+export function crossClip(style: string): "hang" | "glide" | "leap" {
+    return style === "swing" ? "hang" : style === "glide" ? "glide" : "leap";
+}
+
+/** Where a crossing put it: on the next tree's drawn places (the mover's hold), or null (it holds on at the range's hold). */
+export type HoldAt = (x: number, y: number, z: number, yaw: number, reach: number) => {x: number; y: number; z: number; yaw: number} | null;
+
+export class LiveCrossing {
+    private c: {hop: RangeHop; from: number[]; t0: number} | null = null;
+    /** Holding on at a range hold after a crossing with no drawn place there (its index), else -1. */
+    private rest = -1;
+    private pushedFor = 0;
+
+    constructor(readonly range: CanopyRange) {}
+
+    /** Put back by the server (a correction, a reseed): no crossing. */
+    reset(): void {
+        this.c = null;
+        this.rest = -1;
+        this.pushedFor = 0;
+    }
+
+    /** Crossing, or holding on at a hold after one: the mover steps here, not on the wood. */
+    busy(): boolean {
+        return this.c !== null || this.rest >= 0;
+    }
+
+    /** The hop it is on (tests, the HUD), or null. */
+    hop(): RangeHop | null {
+        return this.c?.hop ?? null;
+    }
+
+    /**
+     * On the wood this step: whether it crosses now. Space, or the arrows pushed for `CROSS_PUSH_S` where it hardly
+     * moved (the wood goes no further that way), or pushed off its end.
+     */
+    fromWood(s: MoverState, input: ControlInput, moved: number, off: boolean, dt: number, pace: number): boolean {
+        const pushed = input.amount > 0.5;
+        const stalled = off || moved < pace * dt * 0.25;
+        this.pushedFor = pushed && stalled ? this.pushedFor + dt : 0;
+        if (!input.jump && !(pushed && (off || this.pushedFor > CROSS_PUSH_S))) return false;
+        this.pushedFor = 0;
+        return this.start(s, input, rangeHoldNear(this.range, s.x, s.y, s.z, CROSS_START_M));
+    }
+
+    /** The crossing from hold `at` the way it is pushed (else the way it faces); false: none that way. */
+    private start(s: MoverState, input: ControlInput, at: number): boolean {
+        if (at < 0) return false;
+        const pushed = input.amount > 0.05 && Math.hypot(input.dirX, input.dirZ) > 1e-6;
+        const hop = rangeCrossTo(this.range, at, pushed ? input.dirX : Math.sin(s.yaw), pushed ? input.dirZ : Math.cos(s.yaw));
+        if (!hop) return false;
+        this.c = {hop, from: [s.x, s.y, s.z], t0: s.t};
+        this.rest = -1;
+        return true;
+    }
+
+    /**
+     * A step while busy: along the crossing's arc (its time the range's), or still at its hold. `onWood` is the hold on
+     * the drawn places it took at the end (else null): the mover holds on there from now.
+     */
+    step(s: MoverState, input: ControlInput, dt: number, holdAt: HoldAt): {next: MoverState; onWood: boolean} {
+        const range = this.range;
+        const t = s.t + dt;
+        let p: number[];
+        let clip: MoverState["clip"];
+        let yaw = s.yaw;
+        let onWood = false;
+        const c = this.c;
+        if (c) {
+            const u = Math.min((t - c.t0) / Math.max(c.hop.seconds, 0.2), 1);
+            p = rangeCrossAt(range, c.hop, u, c.from);
+            clip = crossClip(c.hop.style);
+            yaw = Math.atan2(range.x[c.hop.b] - range.x[c.hop.a], range.z[c.hop.b] - range.z[c.hop.a]);
+            if (u >= 1) {
+                this.c = null;
+                const hold = holdAt(p[0], p[1], p[2], yaw, Math.max(1, range.reach + 0.5));
+                if (hold) {
+                    p = [hold.x, hold.y, hold.z];
+                    onWood = true;
+                } else this.rest = c.hop.b;
+                clip = "idle";
+            }
+        } else {
+            // (At a hold: still till the arrows cross on; none that way, onto the wood there.)
+            const n = this.rest;
+            const dip = range.style === "swing" ? range.reach : 0;
+            p = [range.x[n], range.y[n] - dip, range.z[n]];
+            clip = range.style === "swing" ? "hang" : "idle";
+            if (input.amount > 0.5 && this.start({...s, x: p[0], y: p[1], z: p[2]}, input, n)) return this.step(s, input, dt, holdAt);
+            if (input.amount > 0.05) {
+                const hold = holdAt(p[0], p[1], p[2], yaw, Math.max(1.5, range.reach + 1));
+                if (hold) {
+                    this.rest = -1;
+                    p = [hold.x, hold.y, hold.z];
+                    onWood = true;
+                }
+            }
+        }
+        const speed = Math.hypot(p[0] - s.x, p[1] - s.y, p[2] - s.z) / Math.max(dt, 1e-6);
+        return {next: {...s, x: p[0], y: p[1], z: p[2], yaw, speed, mode: "climb", clip, vy: 0, t, blocked: null}, onWood};
+    }
+}

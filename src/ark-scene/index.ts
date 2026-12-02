@@ -252,7 +252,7 @@ import {drawnGround, drawnGroundHeight, setDrawnGroundStride} from "@/ark-scene/
 import {lowestPoints, restDrop, seatDrop, turnedLowestPoints} from "@/ark-scene/grounding/tips";
 import {feetCarryClip, modelBase, uprightBody} from "@/ark-scene/grounding/base";
 import {brachiates, canopyFrame} from "@/ark-scene/canopy-scene"; // p5 (monkeys)
-import {canopyRangeFrame, canopyRangeOfAnimal, canopyRangeOn, canopyRangePlace} from "@/ark-scene/canopy-range-scene"; // lane ARBOREAL
+import {canopyRangeFrame, canopyRangeOfAnimal, canopyRangeOn, canopyRangePlace, canopyRangeSourceNow} from "@/ark-scene/canopy-range-scene"; // lane ARBOREAL
 import {brachiateSync, type LocoCanopy} from "@/ark-scene/locomotion/brachiate"; // ARK-CANOPY, PRIMATES
 import {ledgeFrame} from "@/ark-scene/rock-ledge"; // ARK-JUNGLE
 import {keepCarriedWithMothers} from "@/ark-scene/carry-cull"; // ARK-JUNGLE
@@ -14124,7 +14124,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );

@@ -51,6 +51,11 @@ export function canopyRangeData(graph: unknown, ways: unknown, key: "v2" | "v3" 
     owners.clear();
 }
 
+/** PC-FEEL item 6: the graph and the ways as loaded (live control builds the steered one's range from them), or null. */
+export function canopyRangeSourceNow(): {world: CanopyWorld; ways: Ways} | null {
+    return data && data.key === graphKey() ? {world: data.world, ways: data.ways} : null;
+}
+
 /** `?canopy=1` (or `?canopyRange=1`; development only: never in a production build), read once. */
 let asked: boolean | null = null;
 
