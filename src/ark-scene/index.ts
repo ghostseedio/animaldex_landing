@@ -1827,6 +1827,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let puppetPace = 0;
     let puppetWas: {x: number; z: number} | null = null;
     let puppetBlockedAt = -Infinity;
+    /** PC-FEEL item 6: the steered one up a tree: a clear view of it found round it (the wood and leaves out of the way), where it was found, and when last checked. */
+    let puppetView: {distance: number; polar: number; azimuth: number; x: number; z: number} | null = null;
+    let puppetViewAt = -Infinity;
+    let puppetUp = false;
     let chaseSet: {wild: ScheduleWorld; town: ScheduleWorld | null; set: ColliderSet | null} | null = null;
     /** Tiny animals seen (`tiny-lift.ts`): the eased lift of the one chosen or followed, and when it was last stepped. */
     const tinyLifts = new Map<string, {value: number; at: number}>();
@@ -9760,14 +9764,14 @@ const walkOf = (slug: string): number => {
      * nearer. Else the mode's own (the leaves in the way fade while it is
      * looked at: `foldTrees`).
      */
-    const clearCanopyView = (target: Vector3, distance: number, polar: number, azimuth: number, length: number) => {
-        const slack = Math.max(length * 0.6, 0.35);
+    const clearCanopyView = (target: Vector3, distance: number, polar: number, azimuth: number, length: number, also?: (from: Vector3, to: Vector3, slack: number) => boolean, slackOf?: number) => {
+        const slack = slackOf ?? Math.max(length * 0.6, 0.35);
         for (const near of [1, 0.75, 0.55]) {
             for (const turn of [0, 0.6, -0.6, 1.2, -1.2, Math.PI / 2 + 0.4, -Math.PI / 2 - 0.4, Math.PI]) {
                 for (const tilt of [polar, 2.45, 1.55, 1.0]) {
                     const from = cameraAt(target, distance * near, tilt, azimuth + turn);
                     if (from.y < Math.max(heightAt(from.x, from.z), 0) + 0.3) continue;
-                    if (!blockers(from, target, slack).length) return {distance: distance * near, polar: tilt, azimuth: azimuth + turn};
+                    if (!blockers(from, target, slack).length && !also?.(from, target, slack)) return {distance: distance * near, polar: tilt, azimuth: azimuth + turn};
                 }
             }
         }
@@ -9809,7 +9813,9 @@ const walkOf = (slug: string): number => {
         // (Powers you can see: one looked at while its Power's act shows, on the ground too: its duck into cover, its
         // scramble up, a hunter's pass over it are not hidden behind a bush.)
         const acting = !looked?.place.canopy && (looked?.power?.react ?? 0) > 0.02;
-        if ((looked?.place.canopy || acting) && looked?.middle && !flight) {
+        // (PC-FEEL item 6: and the steered one up a tree, `chaseCanopy`.)
+        const steeredUp = Boolean(looked && puppet?.id === looked.animal.id && puppetUp);
+        if ((looked?.place.canopy || acting || steeredUp) && looked?.middle && !flight) {
             // Shrunk ones are not hit again: keep what is folded while it is still in the way (tested at full size).
             const hits = blockers(rayFrom.copy(camera.position), looked.middle, Math.max(looked.length * 0.6, 0.35));
             for (const hit of hits) {
@@ -11154,10 +11160,11 @@ const walkOf = (slug: string): number => {
             if (puppetWas) puppetPace += (Math.hypot(at.x - puppetWas.x, at.z - puppetWas.z) / dt - puppetPace) * (1 - Math.exp(-dt / 0.6));
             const brisk = Math.min(Math.max(puppetPace, 0) / (entry.length * 6 + 2), 1);
             const want = near * (1 + 0.5 * brisk);
-            if (nowS - puppetBlockedAt > 1) spherical.radius += (want - spherical.radius) * k * 0.35;
+            if (nowS - puppetBlockedAt > 1 && !puppetView) spherical.radius += (want - spherical.radius) * k * 0.35;
         }
         puppetWas = {x: at.x, z: at.z};
-        if (!at.ride && (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2)) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
+        // (PC-FEEL item 6: a clear view of it up a tree (`chaseCanopy`) holds its own angle meanwhile.)
+        if (!at.ride && !puppetView && (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2)) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
         // (Lane CLIMB: a rider on its host (a flea on its cat): out from the host's coat where it is and behind its heading,
         // a little over it, whichever side of the host it is on; eased, and the viewer's drag wins for a moment.)
         if (!before && at.ride && at.surface && nowS - lastTouch > 1.2) {
@@ -11183,13 +11190,14 @@ const walkOf = (slug: string): number => {
         // (Lane CLIMB: on a wall's face, out from it even at rest: steered where it slept on a wall, the camera was left
         // inside the house, looking out through the wall it was on.)
         const onFace = !before && Boolean(at.surface && Math.abs(at.surface.ny) < 0.5);
-        if (nowS - lastTouch > 1.2 && (nowS - puppetMovedAt < 0.6 || onFace)) {
+        if (nowS - lastTouch > 1.2 && !puppetView && (nowS - puppetMovedAt < 0.6 || onFace)) {
             let turn = at.yaw + Math.PI - spherical.theta;
             while (turn > Math.PI) turn -= Math.PI * 2;
             while (turn < -Math.PI) turn += Math.PI * 2;
             spherical.theta += turn * k * 0.6;
         }
         if (!before && !at.ride) chaseClear(entry, dt, nowS);
+        if (!before && !at.ride) chaseCanopy(entry, at, dt, nowS);
         spherical.makeSafe();
         camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
     };
@@ -11223,6 +11231,75 @@ const walkOf = (slug: string): number => {
         puppetBlockedAt = nowS;
         const clear = Math.max(hit - 0.35, controls.minDistance, entry.length * 0.8);
         if (clear < spherical.radius) spherical.radius += (clear - spherical.radius) * (1 - Math.exp(-dt / 0.08));
+    };
+
+    /**
+     * PC-FEEL item 6 (coordinator 70: "the chase camera clears the tree's own wood and leaves"): up a tree, or flying
+     * among them, the steered one is checked against the drawn trees a few times a second (`blockers`, as a canopy
+     * animal's close-up is); hidden, the camera goes round to the nearest clear view (`clearCanopyView`: turned, higher or
+     * lower, nearer) and keeps it till it has moved on 2 m; other trees still in the way fold (`foldTrees`). The viewer's
+     * own drag wins for 3 s.
+     */
+    /** PC-FEEL item 6: the decor asset trees' drawn wood and leaves between `from` and `to` (short of `slack` at the animal's end). */
+    const assetRays = new Raycaster();
+    let assetMeshes: Object3D[] = [];
+    let assetMeshesAt = -Infinity;
+    const assetDir = new Vector3();
+    const assetBlocked = (from: Vector3, to: Vector3, slack: number): boolean => {
+        // (The instanced far ones and the near detail models, plain meshes, wherever the scene keeps them: found again each second.)
+        const nowS = performance.now() / 1000;
+        if (nowS - assetMeshesAt > 1) {
+            assetMeshesAt = nowS;
+            assetMeshes = [];
+            scene.traverseVisible((o) => {
+                if ((o as Mesh).isMesh && o.userData.kind === "asset-tree" && (!(o as InstancedMesh).isInstancedMesh || (o as InstancedMesh).count > 0)) assetMeshes.push(o);
+            });
+        }
+        const meshes = assetMeshes;
+        if (!meshes.length) return false;
+        const span = from.distanceTo(to);
+        assetRays.set(from, assetDir.copy(to).sub(from).normalize());
+        assetRays.near = 0;
+        assetRays.far = Math.max(span - slack, 0.01);
+        if (assetRays.intersectObjects(meshes, false).length) return true;
+        // (Leaves are single-sided: back from the animal too.)
+        assetRays.set(to, assetDir.copy(from).sub(to).normalize());
+        assetRays.near = slack;
+        assetRays.far = span;
+        return assetRays.intersectObjects(meshes, false).length > 0;
+    };
+    const chaseCanopy = (entry: Entry, at: NonNullable<ReturnType<ArkPuppet["at"]>>, dt: number, nowS: number) => {
+        const ground = Math.max(heightAt(at.x, at.z), 0);
+        puppetUp = Boolean(at.surface) || (at.base ?? ground) - ground > 0.8;
+        if (!puppetUp || !entry.middle || flight) {
+            puppetView = null;
+            return;
+        }
+        if (nowS - lastTouch < 3) {
+            puppetView = null;
+            return;
+        }
+        if (puppetView && Math.hypot(at.x - puppetView.x, at.z - puppetView.z) > 2) puppetView = null;
+        if (nowS - puppetViewAt > 0.3) {
+            puppetViewAt = nowS;
+            // (Only its own body is let off: a small bird on a trunk is hidden by wood a hand's width in front of it.)
+            const slack = Math.max(entry.length * 0.5, 0.1);
+            if (blockers(rayFrom.copy(camera.position), entry.middle, slack).length || assetBlocked(camera.position, entry.middle, slack)) {
+                const was = {radius: spherical.radius, phi: spherical.phi, theta: spherical.theta};
+                const view = clearCanopyView(entry.middle, Math.max(was.radius, 2), was.phi, was.theta, entry.length, assetBlocked, slack);
+                spherical.set(was.radius, was.phi, was.theta);
+                if (view.distance !== was.radius || view.polar !== was.phi || view.azimuth !== was.theta) puppetView = {...view, x: at.x, z: at.z};
+            }
+        }
+        if (!puppetView) return;
+        const k = 1 - Math.exp(-dt / 0.2);
+        let turn = puppetView.azimuth - spherical.theta;
+        while (turn > Math.PI) turn -= Math.PI * 2;
+        while (turn < -Math.PI) turn += Math.PI * 2;
+        spherical.theta += turn * k;
+        spherical.phi += (puppetView.polar - spherical.phi) * k;
+        // (Out or in to the very distance the view was found clear at: nearer along it the wood may still be in the way.)
+        spherical.radius += (puppetView.distance - spherical.radius) * k;
     };
 
     const follow = (id: string | null) => {
@@ -13853,7 +13930,17 @@ const walkOf = (slug: string): number => {
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), glitchLog: (on: boolean) => teleports?.glitchLog(on), glitchRows: () => teleports?.glitchRows() ?? [], clock: () => ({...arkServerClock.state(), nowMs: arkNowMs(), worldMs: worldMs()}), continuity: () => continuity.report(), continuityReset: () => continuity.reset(), watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch}),
+        whatBlocks: () => {
+            const e = puppet ? findEntry(puppet.id) : null;
+            if (!e?.middle) return null;
+            const r = new Raycaster(camera.position.clone(), e.middle.clone().sub(camera.position).normalize(), 0, camera.position.distanceTo(e.middle));
+            return r.intersectObjects(scene.children, true).slice(0, 8).map((h) => {
+                let shown = true;
+                for (let o: Object3D | null = h.object; o; o = o.parent) if (!o.visible) shown = false;
+                return {d: +h.distance.toFixed(2), kind: h.object.userData.kind ?? null, inst: Boolean((h.object as InstancedMesh).isInstancedMesh), count: (h.object as InstancedMesh).count ?? null, instance: h.instanceId ?? null, shown, listed: assetMeshes.includes(h.object), chase: {view: puppetView, up: puppetUp}};
+            });
+        }, library, rigs, liveliness, visitor: () => visitor, drag1: () => ({on: drag1On, kept: relayoutKept, restarted: relayoutRestarted}), teleports: () => teleports?.report() ?? null, teleportsReset: () => teleports?.reset(), glitchLog: (on: boolean) => teleports?.glitchLog(on), glitchRows: () => teleports?.glitchRows() ?? [], clock: () => ({...arkServerClock.state(), nowMs: arkNowMs(), worldMs: worldMs()}), continuity: () => continuity.report(), continuityReset: () => continuity.reset(), watch: () => ({on: watchOn, shot: watchState.shot, cost: {...watchCost}, hidden: {...watchHidden}, candidates: watchOn ? watchCandidates(performance.now() / 1000) : []}),
         // (A test of the director's camera rules on a real animal where it stands, e.g. in a rainforest's undergrowth:
         // the shot is pointed at it as if it were the best on. Nothing happens to the animal; the camera moves only.)
         watchShot: (id: string) => {
