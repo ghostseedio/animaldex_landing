@@ -26,6 +26,7 @@ import {surfaceY, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
 import {abilitiesOf, type Abilities} from "@/ark-control/species";
 import {LAZY_CELLS, LazyTerrain, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {Solid} from "@/ark-control/solids";
+import {canopyAt, canopyFrame, canopyStep, takeHold, CANOPY_HOLD_ENDS_D, CANOPY_REACH_M, type CanopyHold, type CanopyPoint} from "@/ark-practice/canopy-walk";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import type {Clip, CorrectionMessage, Mode, StartPose} from "@/ark-control/protocol";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
@@ -228,6 +229,12 @@ export class ControlMover {
     private meterState: Meters | null;
     private habitatNow = 1;
     private sig: Signals | null = null;
+    /** Lane SURFACES: up in a tree on its drawn places (`canopy-walk.ts`, the terrain's `trees`), or null. */
+    private canopy: CanopyHold | null = null;
+    /** A flyer gliding onto the branch it is perching on (never a snap: the server checks every step), or null. */
+    private perchTo: CanopyHold | null = null;
+    /** Whether it flies there (a bird) or crawls over (a climber off the trunk). */
+    private perchFlying = false;
     corrections = 0;
 
     /**
@@ -254,6 +261,8 @@ export class ControlMover {
             y ??= at.y;
         }
         this.s = startMover({x: local.x, y, z: local.z, yaw: start.yaw, mode}, this.ctx());
+        // (Drawn up in a tree, on one of its places: it starts holding on there.)
+        if (this.s.mode === "climb") this.canopy = canopyAt(this.places(local.x, local.z, 1.5), local.x, this.s.y, local.z, start.yaw);
         const now = this.now();
         this.motion = options.selfCheck ? newMotion(this.s, now) : null;
         this.lastCheck = now;
@@ -303,7 +312,17 @@ export class ControlMover {
             if (this.blend.left <= 0) this.blend = null;
         }
         if (this.held) return this.pose();
-        let next = stepMover(this.s, input ?? NO_INPUT, step, this.ctx());
+        const given = input ?? NO_INPUT;
+        if (this.perchTo && this.perchFlying && (given.takeoff || given.vertical > 0.3)) this.perchTo = null;
+        let next = (this.perchTo ? this.perchStep(step) : null) ?? (this.canopy ? this.canopyStep(given, step) : null) ?? stepMover(this.s, given, step, this.ctx());
+        // (Lane SURFACES: a flyer coming down onto a drawn branch perches; a climber up a trunk takes a branch in reach.)
+        if (!this.canopy && !this.perchTo && this.terrain.trees) {
+            const took = takeHold((x, z, r) => this.places(x, z, r), this.a, this.s, next, given, this.terrain.height(next.x, next.z));
+            if (took) {
+                this.perchTo = took.hold;
+                this.perchFlying = took.perched;
+            }
+        }
         const now = this.now();
         if (this.motion && now - this.lastCheck >= SELF_CHECK_MS) {
             this.lastCheck = now;
@@ -313,6 +332,7 @@ export class ControlMover {
                 this.corrections++;
                 const back = this.motion.last;
                 next = {...next, x: back.x, y: back.y, z: back.z, yaw: back.yaw, mode: back.mode, speed: 0};
+                this.canopy = back.mode === "climb" ? canopyAt(this.places(back.x, back.z, 1.5), back.x, back.y, back.z, back.yaw) : null;
             }
         }
         this.s = next;
@@ -324,6 +344,74 @@ export class ControlMover {
             this.sig = signals(this.meterState, now / 1000);
         }
         return this.pose();
+    }
+
+    /** The drawn trees' places near a point, in the island's frame (the terrain's: the atlas's on the server). */
+    private places(x: number, z: number, r: number): CanopyPoint[] {
+        return (this.terrain.trees?.near(x, z, r) ?? []) as CanopyPoint[];
+    }
+
+    /**
+     * The glide onto a perch: straight at it, slowing as it comes (at most half its flight speed, at least 0.3 m/s), in
+     * the air till it is there, then holding on (the server sees a flight and then a perch, never a jump between them).
+     */
+    private perchStep(dt: number): MoverState {
+        const to = this.perchTo!;
+        const s = this.s;
+        const dx = to.x - s.x;
+        const dy = to.y - s.y;
+        const dz = to.z - s.z;
+        const d = Math.hypot(dx, dy, dz);
+        const flying = this.perchFlying;
+        // (A climber crawls over at its climbing pace, up or down no faster than it climbs: the server's caps.)
+        const v = flying ? Math.min(Math.max(this.a.fly * 0.5, 0.3), Math.max(d * 4, 0.3)) : Math.max(Math.min(this.a.walk, this.a.climb > 0 ? this.a.climb : this.a.walk), 0.05);
+        const rise = Math.max(this.a.climb, 0.2);
+        let k = d > 1e-6 ? Math.min(1, (v * dt) / d) : 1;
+        if (!flying && Math.abs(dy) > 1e-6) k = Math.min(k, (rise * dt) / Math.abs(dy));
+        const t = s.t + dt;
+        if (k >= 1 || d < 0.02) {
+            this.perchTo = null;
+            this.canopy = to;
+            return {...s, x: to.x, y: to.y, z: to.z, mode: "climb", clip: "hang", vy: 0, speed: d / Math.max(dt, 1e-6), t, blocked: null};
+        }
+        return {...s, x: s.x + dx * k, y: s.y + dy * k, z: s.z + dz * k, yaw: this.turnToward(Math.atan2(dx, dz), dt, flying), mode: flying ? "air" : "climb", clip: flying ? "land" : "climb", vy: (dy * k) / Math.max(dt, 1e-6), speed: (Math.hypot(dx, dz) * k) / Math.max(dt, 1e-6), t, blocked: null};
+    }
+
+    /** Its heading turned toward `want` at its own turn rate (the server's turn check), in the air at its flying rate. */
+    private turnToward(want: number, dt: number, flying: boolean): number {
+        const most = this.a.turnRate * (flying ? 0.8 : 1) * dt;
+        const d = Math.atan2(Math.sin(want - this.s.yaw), Math.cos(want - this.s.yaw));
+        return this.s.yaw + Math.max(-most, Math.min(most, d));
+    }
+
+    /**
+     * A step up in a tree on its places (`canopy-walk.ts`), the way practice walks them: at most its climbing pace across
+     * and up (the server's caps for its mode); Takeoff from it for a flyer; null when it got off (the mover takes over).
+     */
+    private canopyStep(input: ControlInput, dt: number): MoverState | null {
+        const was = this.canopy!;
+        const s = this.s;
+        if (input.takeoff && this.a.canFly) {
+            this.canopy = null;
+            return {...s, mode: "air", clip: "takeoff", vy: 1.5, y: s.y + 0.02, t: s.t + dt, switchUntil: s.t + dt + 0.6, blocked: null};
+        }
+        const pace = Math.max(Math.min(this.a.walk, this.a.climb > 0 ? this.a.climb : this.a.walk), 0.02);
+        const rise = Math.max(this.a.climb, 0.2);
+        const ground = (x: number, z: number) => this.terrain.height(x, z);
+        const points = this.places(was.x, was.z, CANOPY_REACH_M + 0.5);
+        let res = canopyStep(points, was, input, pace, dt, ground, this.a.D >= CANOPY_HOLD_ENDS_D);
+        // (Up or down its places no faster than it climbs: the server's check of a climb's rate.)
+        if (res.hold && Math.abs(res.hold.y - was.y) > rise * dt) res = canopyStep(points, was, input, (pace * rise * dt) / Math.abs(res.hold.y - was.y), dt, ground, this.a.D >= CANOPY_HOLD_ENDS_D);
+        if (!res.hold) {
+            this.canopy = null;
+            const off = res.off ?? {x: was.x, y: was.y, z: was.z, fall: true};
+            // (A bird lets go into the air; anything else to the ground under it, the core's mover from there.)
+            return this.a.canFly ? {...s, x: off.x, y: off.y, z: off.z, mode: "air", clip: "takeoff", vy: 0.5, t: s.t + dt, blocked: null} : {...s, x: off.x, y: ground(off.x, off.z), z: off.z, mode: "ground", clip: "idle", vy: 0, t: s.t + dt, blocked: null};
+        }
+        this.canopy = res.hold;
+        const f = canopyFrame(res.hold);
+        const speed = Math.hypot(f.x - was.x, f.z - was.z) / Math.max(dt, 1e-6);
+        return {...s, x: f.x, y: f.y, z: f.z, yaw: Math.atan2(f.tx, f.tz), speed, mode: "climb", clip: speed > 0.02 || Math.abs(f.y - was.y) > 1e-3 ? "climb" : "hang", vy: (f.y - was.y) / Math.max(dt, 1e-6), t: s.t + dt, blocked: null};
     }
 
     /** Moved by something other than the mover (practice's back-off step), in the island's frame. */
@@ -344,6 +432,8 @@ export class ControlMover {
         const dy = s.y + (b ? b.dy * k : 0) - c.y;
         const dz = s.z + (b ? b.dz * k : 0) - c.z;
         this.s = {...s, x: c.x, y: c.y, z: c.z, yaw: c.yaw, mode: c.mode, speed: 0};
+        // (Put back on a place of its tree, it holds on there; elsewhere it lets go.)
+        this.canopy = c.mode === "climb" ? canopyAt(this.places(c.x, c.z, 1.5), c.x, c.y, c.z, c.yaw) : null;
         const total = blendSeconds(Math.hypot(dx, dz));
         this.blend = Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1e-6 ? {dx, dy, dz, left: total, total} : null;
         this.corrections++;
@@ -365,6 +455,7 @@ export class ControlMover {
         const mode = at.mode ?? fit?.mode ?? this.s.mode;
         const y = at.y ?? fit?.y ?? this.terrain.height(local.x, local.z);
         this.s = startMover({x: local.x, y, z: local.z, yaw: at.yaw, mode}, this.ctx());
+        this.canopy = this.s.mode === "climb" ? canopyAt(this.places(local.x, local.z, 1.5), local.x, this.s.y, local.z, at.yaw) : null;
         this.blend = null;
         if (this.motion) Object.assign(this.motion, newMotion(this.s, this.now()));
     }

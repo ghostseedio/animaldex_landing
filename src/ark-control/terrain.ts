@@ -24,6 +24,7 @@ import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
 import type {IslandId} from "@/ark-control/islands";
 import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
 import {RoofIndex, ROOF_OVER, roofGridsOf, type RoofGrid, type RoofOutline, type StoredRoofGrid} from "@/ark-control/roofs";
+import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
 
 export const CELL_SIZE = 1;
 /**
@@ -139,6 +140,11 @@ export type TerrainCell = {
      * is drawn there; its flight floor is then that roof's, `PART_CLEAR` over it. Never stored.
      */
     roof?: number;
+    /**
+     * Lane SURFACES: the highest of the drawn trees' places within `PLACE_REACH` of the point, over the ground there (m:
+     * `trees.ts`, `cellAtPoint`): a climber holds on up to it, a flyer perches there. Never stored.
+     */
+    perch?: number;
     /** On a town roof (`standingCell` with a height, for a body on its feet there): only a flyer may be. Never stored. */
     onRoof?: boolean;
     /** On a rock's or a log's top on the wild island (`standingCell` with a height: `rockTopUnder`). Never stored. */
@@ -168,6 +174,8 @@ export interface Terrain {
     readonly open?: readonly string[];
     /** The town's roofs as drawn (`roofs.ts`); absent or null: none known (a roof's top is its cell's flight floor). */
     readonly roofs?: RoofIndex | null;
+    /** The drawn trees' places (`trees.ts`: leaves, branches, bark); absent or null: none known. */
+    readonly trees?: TreeIndex | null;
 }
 
 /**
@@ -195,6 +203,8 @@ export interface CellSource {
     readonly open?: readonly string[];
     /** The town's roofs as drawn, each building's grid made when first asked (`roofs.ts`); absent: none. */
     readonly roofs?: RoofIndex;
+    /** The drawn trees' places (`trees.ts`), as the atlas keeps them; absent: none. */
+    readonly trees?: TreeIndex;
 }
 
 /**
@@ -329,12 +339,17 @@ export function cellAt(first: CellSource | ArkWorldSampler, x: number, z: number
  * on the page and the server: both views read their cells through it (practice's town did so already:
  * `ark-practice/room.ts` drawnSolidTerrain).
  */
-export function cellAtPoint(solids: SolidIndex | null | undefined, cell: TerrainCell, x: number, z: number, roofs?: RoofIndex | null): TerrainCell {
+export function cellAtPoint(solids: SolidIndex | null | undefined, cell: TerrainCell, x: number, z: number, roofs?: RoofIndex | null, trees?: TreeIndex | null): TerrainCell {
     // (Under a town roof as drawn: its top there, and the flight floor `PART_CLEAR` over it, not the plan's ridge over the
     // whole footprint: `roofs.ts`.)
     if (roofs && cell.flags & CELL.ROOF && !(cell.flags & (CELL.DECK | CELL.WATER)) && cell.depth <= 0) {
         const roof = roofs.top(x, z);
         if (roof !== null) cell = {...cell, roof, floor: Math.max(cell.height, roof + PART_CLEAR)};
+    }
+    // (By a drawn tree's places, its branches, leaves and bark: held on to and perched on up to the highest, `trees.ts`.)
+    if (trees && cell.depth <= 0) {
+        const top = trees.top(x, z) - cell.height;
+        if (top > 0.2) cell = {...cell, perch: top, climbTop: Math.max(cell.climbTop, top), flags: cell.flags | CELL.CLIMB};
     }
     // (By a drawn trunk: climbable up to its top, at the point, not as the cell's middle has it: `trunkClimbTop`.)
     if (solids && cell.depth <= 0) {
@@ -603,6 +618,8 @@ export type AtlasHeader = {
     open: string[];
     /** The town's roofs as drawn (`roofs.ts`), every building's grid; absent: none. */
     roofs?: StoredRoofGrid[];
+    /** The drawn trees' places (`trees.ts`); absent: none. */
+    trees?: StoredTrees;
 };
 
 /**
@@ -653,6 +670,8 @@ export class Atlas implements Terrain {
     open: readonly string[] = [];
     /** The town's roofs as drawn (every grid, from the bake or the header); null: none. */
     roofs: RoofIndex | null = null;
+    /** The drawn trees' places (from the bake or the header); null: none. */
+    trees: TreeIndex | null = null;
     private pensList: PenInfo[] = [];
     private byPen = new Map<number, PenInfo>();
     private byKey = new Map<string, number>();
@@ -689,6 +708,7 @@ export class Atlas implements Terrain {
         atlas.setSolids(source.solids ?? []);
         atlas.open = source.open ?? [];
         if (source.roofs) atlas.setRoofs(source.roofs.all());
+        atlas.trees = source.trees ?? null;
         for (let j = 0; j < atlas.n; j++) {
             for (let i = 0; i < atlas.n; i++) atlas.set(j * atlas.n + i, cellAt(source, atlas.middle(i), atlas.middle(j)));
             onRow?.(j, atlas.n);
@@ -755,7 +775,7 @@ export class Atlas implements Terrain {
     /** The cell at a point (`cellAtPoint`: blocked only inside a solid). */
     cell(x: number, z: number): TerrainCell | null {
         const k = this.index(x, z);
-        return k < 0 ? null : cellAtPoint(this.solids, this.cellAtIndex(k), x, z, this.roofs);
+        return k < 0 ? null : cellAtPoint(this.solids, this.cellAtIndex(k), x, z, this.roofs, this.trees);
     }
 
     cellAtIndex(k: number): TerrainCell {
@@ -788,7 +808,7 @@ export class Atlas implements Terrain {
 
     /** The stored form: a header line (JSON), then the planes, little-endian, in `PLANES` order. */
     toBytes(): Uint8Array {
-        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice(), ...(this.roofs ? {roofs: this.roofs.stored()} : {})};
+        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice(), ...(this.roofs ? {roofs: this.roofs.stored()} : {}), ...(this.trees ? {trees: this.trees.stored()} : {})};
         const head = new TextEncoder().encode(JSON.stringify(header) + "\n");
         const size = this.n * this.n;
         const out = new Uint8Array(head.length + size * BYTES_PER_CELL);
@@ -817,6 +837,7 @@ export class Atlas implements Terrain {
         atlas.setSolids(meta.solids ?? []);
         atlas.open = meta.open ?? [];
         atlas.setRoofs(roofGridsOf(meta.roofs ?? []));
+        atlas.trees = meta.trees ? TreeIndex.fromStored(meta.trees) : null;
         let o = bytes.indexOf(10) + 1;
         const want = atlas.n * atlas.n * BYTES_PER_CELL;
         if (bytes.length - o !== want) throw new Error(`atlas: ${bytes.length - o} bytes of cells, want ${want}`);
@@ -955,6 +976,7 @@ export class LazyTerrain implements Terrain {
     readonly solids: SolidIndex | null;
     readonly open: readonly string[];
     readonly roofs: RoofIndex | null;
+    readonly trees: TreeIndex | null;
 
     constructor(source: CellSource, cap?: number);
     constructor(island: IslandId, half: number, sampler: ArkWorldSampler, pens?: unknown);
@@ -970,6 +992,7 @@ export class LazyTerrain implements Terrain {
         this.solids = solidIndexOf(this.source);
         this.open = this.source.open ?? [];
         this.roofs = this.source.roofs ?? null;
+        this.trees = this.source.trees ?? null;
         roofedTops(this.solids, this.roofs);
     }
 
@@ -977,7 +1000,7 @@ export class LazyTerrain implements Terrain {
         const i = Math.floor((x + this.half) / CELL_SIZE);
         const j = Math.floor((z + this.half) / CELL_SIZE);
         if (i < 0 || j < 0 || i >= this.n || j >= this.n) return null;
-        return cellAtPoint(this.solids, this.cellOf(i, j), x, z, this.roofs);
+        return cellAtPoint(this.solids, this.cellOf(i, j), x, z, this.roofs, this.trees);
     }
 
     private cellOf(i: number, j: number): TerrainCell {

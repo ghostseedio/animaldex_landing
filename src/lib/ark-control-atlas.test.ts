@@ -108,7 +108,7 @@ test("atlas: the older sampler-only forms still work (no pens; fresh water by it
 
 test("atlas: the reader is pure (no Node, no DOM, nothing of the scene but types and the zone list)", () => {
     // (terrain.ts may read solids.ts, the shapes' own pure module, which may read nothing but types.)
-    for (const [file, allowed] of [["terrain.ts", ["@/ark-scene/types", "@/ark-control/solids", "@/ark-control/roofs"]], ["solids.ts", []], ["roofs.ts", []]] as const) {
+    for (const [file, allowed] of [["terrain.ts", ["@/ark-scene/types", "@/ark-control/solids", "@/ark-control/roofs", "@/ark-control/trees"]], ["solids.ts", []], ["roofs.ts", []], ["trees.ts", []]] as const) {
         const text = readFileSync(join(process.cwd(), "src/ark-control", file), "utf8");
         const imports = Array.from(text.matchAll(/^import\s+(type\s+)?[^;]*from\s+"([^"]+)";/gm)).map((m) => ({type: Boolean(m[1]), from: m[2]}));
         for (const i of imports) assert.ok(i.type || (allowed as readonly string[]).includes(i.from), `${file} imports ${i.from}`);

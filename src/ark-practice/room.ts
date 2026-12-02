@@ -28,7 +28,7 @@ import {bodyRadius, bodyShape} from "@/ark-scene/collide/bodies";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {SurfacePoint} from "@/ark-scene/micro";
 import {clingAt, clingFrame, clingStart, clingStep, clingTarget, type Cling} from "@/ark-practice/cling";
-import {canopyAt, canopyCatch, canopyFrame, canopyStep, CANOPY_REACH_M, type CanopyHold, type CanopyPoint} from "@/ark-practice/canopy-walk";
+import {canopyAt, canopyFrame, canopyStep, takeHold, CANOPY_HOLD_ENDS_D, CANOPY_REACH_M, type CanopyHold, type CanopyPoint} from "@/ark-practice/canopy-walk";
 import {rangeCrossAt, rangeCrossTo, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import {airStep, boardJump, hop, jumpOff, rideBasis, rideFrame, rideStep, tiltOnHost, SPOT_END, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
 import {solidDistance} from "@/ark-control/solids";
@@ -259,8 +259,6 @@ function walkwayTerrain(base: Terrain, top: (x: number, z: number) => number | n
 }
 
 
-/** A climber this long or longer (m) holds on at a branch's end rather than falling off it (a bug lets go). */
-const CANOPY_HOLD_ENDS_D = 0.06;
 /** A flyer comes down onto an animal's back from at most this far over its body's top (m). */
 const BACK_LAND_ABOVE = 0.6;
 
@@ -863,17 +861,9 @@ export class PracticeRoom {
      */
     private takeBranch(next: MoverState, input: ControlInput, now: number): PracticeFrame | null {
         if (!this.o.canopy || this.canopy) return null;
-        const flyer = next.mode === "air" && this.a.canFly && (input.land || next.vy < 0 || input.vertical < -0.3);
-        const climber = next.mode === "climb" && this.mover.mode === "climb" && this.a.canClimb && input.amount > 0.3 && next.y - this.terrain.height(next.x, next.z) > 0.5;
-        if (!flyer && !climber) return null;
-        const reach = Math.max(this.a.radius + 0.15, 0.25);
-        const points = this.o.canopy(next.x, next.z, reach + 1);
-        const p = flyer
-            ? canopyCatch(points, next.x, next.y, next.z, {reach, below: 1, above: 0.05, leaves: this.a.D < 0.06, bark: false, up: 0.3})
-            : canopyCatch(points, next.x, next.y, next.z, {reach: reach + 0.2, below: 0.6, above: 0.6, leaves: this.a.D < 0.06, bark: false, up: -1});
-        if (!p) return null;
-        const hold = canopyAt([p], p.x, p.y + 0.01, p.z, next.yaw, Infinity);
-        if (!hold) return null;
+        const took = takeHold(this.o.canopy, this.a, this.mover, next, input, this.terrain.height(next.x, next.z));
+        if (!took) return null;
+        const {hold, perched: flyer, on: p} = took;
         this.canopy = hold;
         this.mover = {...this.mover, x: hold.x, y: hold.y, z: hold.z, mode: "climb", vy: 0, speed: 0};
         this.motion = newMotion(this.mover, now);

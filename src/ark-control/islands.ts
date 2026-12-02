@@ -13,6 +13,7 @@
 import type {CellSource, PenInfo, PenPart, WaterKindCode} from "@/ark-control/terrain";
 import type {ColliderLike, Solid} from "@/ark-control/solids";
 import type {RoofIndex} from "@/ark-control/roofs";
+import type {TreeIndex} from "@/ark-control/trees";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 
 export const ISLAND_IDS = ["wild", "town"] as const;
@@ -119,16 +120,18 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
     if (id === "wild") {
         const {freshWaterAt} = await import("@/ark-scene/water-level");
         const solids = solidsFromColliders(colliders);
+        const trees = await treePlacesOf(sampler, half);
         return {
             island: id,
             half,
-            version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|solids:${solidsKey(solids)}`,
+            version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}`,
             sampler,
             waterKind: (x, z): WaterKindCode => (freshWaterAt(x, z) >= 0.5 ? WATER_KIND.FRESH : WATER_KIND.SALT),
             penAt: () => 0,
             pens: [],
             solids,
-            open: []
+            open: [],
+            ...(trees ? {trees} : {})
         };
     }
     const open = await openSet(options.open);
@@ -137,10 +140,11 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
     const extra = await townMasonry(open);
     const solids = solidsFromColliders([...colliders.filter((c) => !extra.replaced.has(c.id)), ...extra.solids]);
     const roofs = await townRoofs();
+    const trees = await treePlacesOf(sampler, half);
     return {
         island: id,
         half,
-        version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|open:${open.join(",")}|solids:${solidsKey(solids)}`,
+        version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|open:${open.join(",")}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}`,
         sampler,
         waterKind: (x, z): WaterKindCode => (townWaterSurface(x, z) !== null ? WATER_KIND.FRESH : WATER_KIND.SALT),
         penAt: pens.penAt,
@@ -149,8 +153,20 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
         deckAt: extra.deckAt,
         poolAt: extra.poolAt,
         open,
-        roofs
+        roofs,
+        ...(trees ? {trees} : {})
     };
+}
+
+/**
+ * The drawn trees' places on an island (lane SURFACES, `trees.ts`): every leaf, branch and bark attach point of a tree
+ * (as `canopy-points.ts` reads them for practice: a leaf's patch about its size, wood round its point, bark a hand's
+ * reach), in the island's frame, as the atlas keeps them. Null: the sampler has none.
+ */
+async function treePlacesOf(sampler: ArkWorldSampler, half: number): Promise<TreeIndex | null> {
+    const {treeIndexOf} = await import("@/ark-control/trees");
+    const {treeHostOf} = await import("@/ark-scene/tree-climb");
+    return treeIndexOf(sampler as never, half, treeHostOf);
 }
 
 /**

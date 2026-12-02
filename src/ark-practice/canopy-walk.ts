@@ -236,3 +236,34 @@ export function canopyCatch(points: readonly CanopyPoint[], x: number, y: number
     }
     return best;
 }
+
+/** A climber this long or longer (m) holds on at a branch's end rather than falling off it (a bug lets go). */
+export const CANOPY_HOLD_ENDS_D = 0.06;
+
+/**
+ * Lane SURFACES: whether a steered animal takes hold of a tree's place this step, practice and live alike: a flyer coming
+ * down (or asked to land) onto a branch's top under it, up to 1 m (a branch inside the trunk's solid, a cylinder at its
+ * foot's radius all the way up, is reached from over the cylinder's top); a climber up a trunk pushed on with a branch
+ * in reach. Its hold there, and whether it perched; null: neither.
+ */
+export function takeHold(
+    points: (x: number, z: number, r: number) => readonly CanopyPoint[],
+    who: {canFly: boolean; canClimb: boolean; radius: number; D: number},
+    was: {mode: string},
+    next: {x: number; y: number; z: number; yaw: number; mode: string; vy: number},
+    input: Pick<ControlInput, "land" | "vertical" | "amount">,
+    ground: number
+): {hold: CanopyHold; perched: boolean; on: CanopyPoint} | null {
+    const flyer = next.mode === "air" && who.canFly && (input.land || next.vy < 0 || input.vertical < -0.3);
+    const climber = next.mode === "climb" && was.mode === "climb" && who.canClimb && input.amount > 0.3 && next.y - ground > 0.5;
+    if (!flyer && !climber) return null;
+    const reach = Math.max(who.radius + 0.15, 0.25);
+    const near = points(next.x, next.z, reach + 1);
+    const leaves = who.D < CANOPY_HOLD_ENDS_D;
+    const p = flyer
+        ? canopyCatch(near, next.x, next.y, next.z, {reach, below: 1, above: 0.05, leaves, bark: false, up: 0.3})
+        : canopyCatch(near, next.x, next.y, next.z, {reach: reach + 0.2, below: 0.6, above: 0.6, leaves, bark: false, up: -1});
+    if (!p) return null;
+    const hold = canopyAt([p], p.x, p.y + 0.01, p.z, next.yaw, Infinity);
+    return hold ? {hold, perched: flyer, on: p} : null;
+}

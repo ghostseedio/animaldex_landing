@@ -82,7 +82,8 @@ export function capFor(a: Abilities, mode: Mode, clip: Clip, sig: Pick<Signals, 
             if (clip === "plunge") return a.diver ? Math.max(a.dive, a.fly) : a.fly;
             return a.fly * (noRun ? 0.8 : 1);
         case "climb":
-            return a.climb * wf;
+            // (A bird perched on a tree's places hops along them at its walk: lane SURFACES, `perch`.)
+            return (a.climb > 0 ? a.climb : a.canFly ? a.walk : 0) * wf;
         case "burrow":
             return a.burrow * wf;
         case "strait":
@@ -230,7 +231,8 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
             return {ok: true};
         }
         case "climb":
-            if (!a.canClimb) return {ok: false, reason: "mode"};
+            // (A flyer is in this mode only perched where a drawn tree's places are: `TerrainCell.perch`, lane SURFACES.)
+            if (!a.canClimb && !(a.canFly && cell.perch !== undefined)) return {ok: false, reason: "mode"};
             if (!(cell.flags & CELL.CLIMB) && !(cell.flags & CELL.WALK)) return {ok: false, reason: "terrain"};
             if (y > ground + Math.max(cell.climbTop, 0) + 0.3 || y < ground - 0.2) return {ok: false, reason: "altitude"};
             if (!(cell.flags & CELL.CLIMB) && y > ground + 0.5) return {ok: false, reason: "altitude"};
@@ -252,7 +254,9 @@ export function canSwitch(a: Abilities, from: Mode, to: Mode, cell: TerrainCell 
     if (from === to) return true;
     if (!cell) return false;
     const modes = modesFor(a);
-    if (!modes.has(to)) return false;
+    // (A flyer perches, `climb`, where a drawn tree's places are: lane SURFACES, `TerrainCell.perch`.)
+    const perches = to === "climb" && a.canFly && cell.perch !== undefined;
+    if (!modes.has(to) && !perches) return false;
     const pair = `${from}>${to}`;
     switch (pair) {
         // Into and out of water happen where the water is (the cell decides which).
@@ -283,6 +287,8 @@ export function canSwitch(a: Abilities, from: Mode, to: Mode, cell: TerrainCell 
             // lands on is its standing cell, `terrain.ts` standingCell with its height: no longer a ROOF there.)
             // (Beside a rock at the ground's height, in the metre its top raises the floor over, it lands on the ground.)
             if (cell.flags & CELL.ROOF && y - ground > 0.5) return false;
+            // (Onto a drawn tree's places, up to the highest within reach: perched in the crown, lane SURFACES.)
+            if (pair === "air>climb" && cell.perch !== undefined && y <= ground + cell.perch + 0.3) return true;
             return y - Math.max(ground, surfaceY(cell)) < 1.2;
         case "air>swim":
             // A plunge into the sea (seabirds) or a dabbler's landing.
@@ -458,8 +464,12 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     // (On its feet it also climbs onto one no higher than `rockStepUp`: against its side, it is not stopped.)
     const onFeet = (m: Mode) => m === "ground" || m === "wade";
     const feet = GROUNDED.has(from.mode) && GROUNDED.has(to.mode) ? Math.max(from.y, to.y) + Math.max(ROCK_STAND_BELOW, onFeet(from.mode) && onFeet(to.mode) ? rockStepUp(a) : 0) : -Infinity;
-    const skip = (s: Solid) => inside.has(s) || ((s.kind === "rock" || s.kind === "log") && s.y1 <= feet);
-    const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f), inside.size || feet > -Infinity ? {...body, skip} : body);
+    // (Lane SURFACES: holding on in a crown, on a drawn tree's places (`TerrainCell.perch`), its trunk is what it holds,
+    // not a wall: the trunk's solid is a cylinder at its foot's radius all the way up, wider there than the drawn trunk,
+    // and a cat on a branch by it was refused 208 times in 15 climbs.)
+    const crown = from.mode === "climb" && to.mode === "climb" && terrain.cell(to.x, to.z)?.perch !== undefined;
+    const skip = (s: Solid) => inside.has(s) || ((s.kind === "rock" || s.kind === "log") && s.y1 <= feet) || (crown && s.kind === "trunk");
+    const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f), inside.size || feet > -Infinity || crown ? {...body, skip} : body);
     return hit ? "terrain" : null;
 }
 
