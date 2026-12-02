@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} poikasta elää nyt omillaan",
             "logUnsettled": "{animal}: {count} poikasta ei asettunut aloilleen",
             "logUnguarded": "{animal}: poikue jatkaa ilman emoa"
+        },
+        "alone": {
+            "fold": "Yksin ({n})",
+            "help": "Jokaisesta näistä lajeista on kyydissä vain yksi yksilö. Kuva toisesta oikeassa paikassa tuo sille kumppanin.",
+            "line": "Lajinsa viimeinen yksilö kyydissä",
+            "lifeLeft": "Elinaikaa jäljellä noin {n} päivää",
+            "needsWild": "tarvitsee luonnossa otetun kuvan",
+            "needsZoo": "tarvitsee eläintarhassa tai akvaariossa otetun kuvan",
+            "captureInApp": "Ota kuva yksilöstä sovelluksessa"
         }
     },
     "talkPage": {

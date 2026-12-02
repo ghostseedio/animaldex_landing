@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: pui acum pe cont propriu: {count}",
             "logUnsettled": "{animal}: pui care nu s-au stabilit: {count}",
             "logUnguarded": "{animal}: puii merg mai departe fără părinte"
+        },
+        "alone": {
+            "fold": "Fără pereche ({n})",
+            "help": "La bord se află un singur individ din fiecare dintre aceste specii. O fotografie a altuia, în locul potrivit, îi aduce o pereche.",
+            "line": "Ultimul individ al speciei la bord",
+            "lifeLeft": "Zile de viață rămase: aproximativ {n}",
+            "needsWild": "are nevoie de o captură în sălbăticie",
+            "needsZoo": "are nevoie de o captură la zoo sau la un acvariu",
+            "captureInApp": "Fotografiază un individ în aplicație"
         }
     },
     "talkPage": {

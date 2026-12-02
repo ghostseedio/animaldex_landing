@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} piccoli ora indipendenti",
             "logUnsettled": "{animal}: {count} piccoli non si sono insediati",
             "logUnguarded": "{animal}: i piccoli vanno avanti senza un genitore"
+        },
+        "alone": {
+            "fold": "Senza compagnia ({n})",
+            "help": "A bordo c'è un solo esemplare di ciascuna di queste specie. Una foto di un altro esemplare, nel posto giusto, porta un partner.",
+            "line": "Ultimo esemplare della specie a bordo",
+            "lifeLeft": "Restano circa {n} giorni di vita",
+            "needsWild": "serve una cattura in natura",
+            "needsZoo": "serve una cattura in uno zoo o in un acquario",
+            "captureInApp": "Fotografa un esemplare nell'app"
         }
     },
     "talkPage": {

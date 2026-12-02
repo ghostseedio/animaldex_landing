@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} yavru artık kendi başına",
             "logUnsettled": "{animal}: {count} yavru yerleşemedi",
             "logUnguarded": "{animal}: yavrular ebeveynsiz yollarına devam ediyor"
+        },
+        "alone": {
+            "fold": "Yalnız ({n})",
+            "help": "Bu türlerin her birinden gemide yalnızca bir birey var. Doğru yerde bir birey daha fotoğraflamak ona bir eş getirir.",
+            "line": "Gemide türünün son bireyi",
+            "lifeLeft": "Yaklaşık {n} günlük ömür kaldı",
+            "needsWild": "doğada çekilmiş bir fotoğraf gerekiyor",
+            "needsZoo": "hayvanat bahçesi veya akvaryumda çekilmiş bir fotoğraf gerekiyor",
+            "captureInApp": "Uygulamada bir birey fotoğrafla"
         }
     },
     "talkPage": {

@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: już samodzielne młode: {count}",
             "logUnsettled": "{animal}: młode, które się nie osiedliły: {count}",
             "logUnguarded": "{animal}: młode radzą sobie dalej bez rodzica"
+        },
+        "alone": {
+            "fold": "Bez pary ({n})",
+            "help": "Na pokładzie jest tylko po jednym osobniku każdego z tych gatunków. Zdjęcie kolejnego osobnika w odpowiednim miejscu przynosi partnera.",
+            "line": "Ostatni osobnik swojego gatunku na pokładzie",
+            "lifeLeft": "Pozostało dni życia: około {n}",
+            "needsWild": "potrzebne zdjęcie na wolności",
+            "needsZoo": "potrzebne zdjęcie w zoo lub akwarium",
+            "captureInApp": "Sfotografuj osobnika w aplikacji"
         }
     },
     "talkPage": {

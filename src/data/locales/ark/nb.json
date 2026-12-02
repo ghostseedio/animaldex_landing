@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} unger klarer seg nå selv",
             "logUnsettled": "{animal}: {count} unger fant ikke noe sted å slå seg ned",
             "logUnguarded": "{animal}: kullet klarer seg videre uten en forelder"
+        },
+        "alone": {
+            "fold": "Alene ({n})",
+            "help": "Det er bare ett dyr av hver av disse artene om bord. Et bilde av ett til, på riktig sted, gir det en partner.",
+            "line": "Det siste dyret av sin art om bord",
+            "lifeLeft": "Omtrent {n} dagers liv igjen",
+            "needsWild": "trenger et bilde fra naturen",
+            "needsZoo": "trenger et bilde fra en zoo eller et akvarium",
+            "captureInApp": "Fotografer et dyr i appen"
         }
     },
     "talkPage": {

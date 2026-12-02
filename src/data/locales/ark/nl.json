@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} jongen nu zelfstandig",
             "logUnsettled": "{animal}: {count} jongen vonden geen eigen plek",
             "logUnguarded": "{animal}: de jongen gaan verder zonder ouder"
+        },
+        "alone": {
+            "fold": "Alleen ({n})",
+            "help": "Van elk van deze soorten is maar één dier aan boord. Een foto van nog een, op de juiste plek, zorgt voor een partner.",
+            "line": "De laatste van deze soort aan boord",
+            "lifeLeft": "Nog ongeveer {n} dagen leven",
+            "needsWild": "heeft een foto uit het wild nodig",
+            "needsZoo": "heeft een foto uit een dierentuin of aquarium nodig",
+            "captureInApp": "Fotografeer er een in de app"
         }
     },
     "talkPage": {

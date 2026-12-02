@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} filhotes agora vivem por conta própria",
             "logUnsettled": "{animal}: {count} filhotes não se estabeleceram",
             "logUnguarded": "{animal}: a ninhada segue sem um progenitor"
+        },
+        "alone": {
+            "fold": "Sem companhia ({n})",
+            "help": "Só há um exemplar de cada uma destas espécies a bordo. Uma foto de outro exemplar, no lugar certo, traz um par para ele.",
+            "line": "Último exemplar da espécie a bordo",
+            "lifeLeft": "Restam cerca de {n} dias de vida",
+            "needsWild": "precisa de uma captura na natureza",
+            "needsZoo": "precisa de uma captura em zoológico ou aquário",
+            "captureInApp": "Fotografe um exemplar no app"
         }
     },
     "talkPage": {

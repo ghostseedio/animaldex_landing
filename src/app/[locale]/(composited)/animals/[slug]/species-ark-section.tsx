@@ -2,10 +2,12 @@ import Link from "@/app/[locale]/_components/link";
 import SpeciesArkCount from "@/app/[locale]/(composited)/animals/[slug]/species-ark-count";
 import {readArkFoodChainAboard, readArkFoodChainEntry} from "@/data/ark-food-chain";
 import SpeciesArkLost from "@/app/[locale]/(composited)/animals/[slug]/species-ark-lost";
+import SpeciesArkAlone from "@/app/[locale]/(composited)/animals/[slug]/species-ark-alone";
 import {readArkCanBoard, readArkExtinctions, readArkFoodLinks, readPublicArk, type ArkFoodLink} from "@/data/ark-public";
 import {readArkSpeciesTrends} from "@/data/ark-species-trends";
 import {arkFoodChainKind, arkFoodChainLooks, type ArkFoodChainEntry, type ArkFoodChainSpecies} from "@/lib/ark-food-chain";
 import {arkExtinctionOf, arkLostWords, type ArkExtinction, type ArkLostWords} from "@/lib/ark-extinct";
+import {arkAloneWords} from "@/lib/ark-mate-wanted";
 import {arkSpeciesAboard} from "@/lib/ark-population";
 import {arkSpeciesTrendLine, arkSpeciesTrendOf} from "@/lib/ark-species-trend";
 import {fillArkWords, type ArkWords} from "@/lib/ark-words";
@@ -173,6 +175,8 @@ export default function SpeciesArkSection({slug, speciesProfileId, name, ark}: P
             />
             {/* Lost from the Ark: only when the server logged its extinction (checked again in the browser). */}
             {ark.lostWords ? <SpeciesArkLost speciesProfileId={speciesProfileId} slug={slug} initial={ark.lost ?? null} words={ark.lostWords} /> : null}
+            {/* Mate wanted (DECISIONS 573): the last of its kind aboard, while a mate can still save it (read in the browser). */}
+            {lostNow ? null : <SpeciesArkAlone speciesProfileId={speciesProfileId} slug={slug} words={arkAloneWords(words.alone)} locale="en" />}
             {ark.trend ? <p className="mt-1 text-base text-ink-200">{ark.trend}</p> : null}
             <p className="mt-2 max-w-3xl text-base leading-7 text-ink-200">{copy.body}</p>
             {eats.length || eatenBy.length ? (

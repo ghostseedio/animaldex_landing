@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: watoto {count} sasa wanajitegemea",
             "logUnsettled": "{animal}: watoto {count} hawakupata makazi",
             "logUnguarded": "{animal}: watoto wanaendelea bila mzazi"
+        },
+        "alone": {
+            "fold": "Peke yao ({n})",
+            "help": "Mnyama mmoja tu wa kila aina hizi yuko ndani ya Ark. Picha ya mwingine, mahali panapofaa, humletea mwenza.",
+            "line": "Mnyama wa mwisho wa aina yake ndani ya Ark",
+            "lifeLeft": "Siku za maisha zilizobaki: takriban {n}",
+            "needsWild": "inahitaji picha ya porini",
+            "needsZoo": "inahitaji picha ya zuu au hifadhi ya samaki",
+            "captureInApp": "Piga picha ya mmoja kwenye programu"
         }
     },
     "talkPage": {

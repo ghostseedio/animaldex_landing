@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}：{count} 只幼崽已独立生活",
             "logUnsettled": "{animal}：{count} 只幼崽未能安家",
             "logUnguarded": "{animal}：这窝幼崽在没有亲代的情况下继续生存"
+        },
+        "alone": {
+            "fold": "孤身（{n}）",
+            "help": "这些物种在船上各只有一只。在合适的地点再拍一只，就能为它带来伴侣。",
+            "line": "船上同类中的最后一只",
+            "lifeLeft": "大约还剩 {n} 天生命",
+            "needsWild": "需要一次野外拍摄",
+            "needsZoo": "需要一次动物园或水族馆的拍摄",
+            "captureInApp": "在 App 里拍一只"
         }
     },
     "talkPage": {

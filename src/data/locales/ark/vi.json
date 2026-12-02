@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} con non đã sống tự lập",
             "logUnsettled": "{animal}: {count} con non không tìm được nơi ở",
             "logUnguarded": "{animal}: đàn con tiếp tục sống mà không có bố mẹ"
+        },
+        "alone": {
+            "fold": "Đơn độc ({n})",
+            "help": "Mỗi loài này chỉ có một cá thể trên tàu. Một bức ảnh chụp cá thể khác, đúng nơi, sẽ mang đến cho nó một bạn đời.",
+            "line": "Cá thể cuối cùng của loài trên tàu",
+            "lifeLeft": "Còn khoảng {n} ngày sống",
+            "needsWild": "cần một lần chụp ngoài tự nhiên",
+            "needsZoo": "cần một lần chụp ở sở thú hoặc thủy cung",
+            "captureInApp": "Chụp một cá thể trong ứng dụng"
         }
     },
     "talkPage": {

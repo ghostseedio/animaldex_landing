@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: nyní samostatná mláďata: {count}",
             "logUnsettled": "{animal}: neusazená mláďata: {count}",
             "logUnguarded": "{animal}: mláďata pokračují bez rodiče"
+        },
+        "alone": {
+            "fold": "Bez páru ({n})",
+            "help": "Na palubě je z každého z těchto druhů jen jeden jedinec. Snímek dalšího, na správném místě, mu přinese partnera.",
+            "line": "Poslední jedinec svého druhu na palubě",
+            "lifeLeft": "Zbývá dní života: asi {n}",
+            "needsWild": "potřebuje snímek z volné přírody",
+            "needsZoo": "potřebuje snímek ze zoo nebo akvária",
+            "captureInApp": "Vyfoťte jedince v aplikaci"
         }
     },
     "talkPage": {

@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} Junge jetzt selbstständig",
             "logUnsettled": "{animal}: {count} Junge konnten sich nicht ansiedeln",
             "logUnguarded": "{animal}: Die Jungen leben ohne Elterntier weiter"
+        },
+        "alone": {
+            "fold": "Allein ({n})",
+            "help": "Von jeder dieser Arten ist nur ein Tier an Bord. Ein Foto von einem weiteren Tier, am passenden Ort, bringt ihm ein Partnertier.",
+            "line": "Letztes Tier dieser Art an Bord",
+            "lifeLeft": "Noch etwa {n} Tage Leben",
+            "needsWild": "braucht eine Aufnahme aus der Wildnis",
+            "needsZoo": "braucht eine Aufnahme aus einem Zoo oder Aquarium",
+            "captureInApp": "Ein Tier in der App fotografieren"
         }
     },
     "talkPage": {
