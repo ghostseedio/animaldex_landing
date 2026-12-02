@@ -286,9 +286,9 @@ export function canSwitch(a: Abilities, from: Mode, to: Mode, cell: TerrainCell 
     }
 }
 
-/** How steep a step may climb (rise over run) and drop (m), on foot. */
+/** How steep a step may climb (rise over run: its own kind's, or its home zone's if more) and drop (m), on foot. */
 export function stepLimits(a: Abilities, zone: ArkZone): {up: number; drop: number} {
-    return {up: maxSlopeFor(zone), drop: Math.max(1, 1.5 * a.D)};
+    return {up: Math.max(maxSlopeFor(zone), a.maxSlope ?? 0), drop: Math.max(1, 1.5 * a.D)};
 }
 
 /** The paddle limit for a non-swimmer (m of deep water per crossing). */

@@ -79,6 +79,9 @@ export const FLIGHT_ABSOLUTE_CAP = 60;
 /** The scene's walk slope limits (`behaviour-nav.ts`). */
 export const MAX_SLOPE = 0.9;
 export const MOUNTAIN_SLOPE = 2.4;
+/** A clinger walks up any drawn face short of sheer (rise over run: 85 degrees); a climber scrambles up 56 degrees. */
+export const CLING_SLOPE = 11.4;
+export const CLIMBER_SLOPE = 1.5;
 
 const OWL = /(?:^|-)owl(?:et)?(?:-|$)/;
 const SEABIRD = /(?:^|-)(?:gull|tern|gannet|booby|pelican|puffin|cormorant|shag|shearwater|petrel|albatross|frigatebird|skua|osprey|fish-eagle|kingfisher|noddy|tropicbird|murre|guillemot|razorbill|auk|prion|fulmar)(?:-|$)/;
@@ -145,6 +148,14 @@ export type Abilities = {
     /** Breathes air: must surface (design §4.1, `breathAt`). */
     breathes: boolean;
     canClimb: boolean;
+    /**
+     * The steepest drawn ground it walks up on its own feet (rise over run), from its data (lane SURFACES, the owner
+     * 2026-12-02: banks "refused only where the drawn slope is too steep for that species"): a clinger (its surface "any"
+     * or "upside": a gecko, a spider, a snail) or any invertebrate on foot (a centipede, a crab, a beetle) any face short of sheer, `CLING_SLOPE`; a climber (its moves'
+     * climb) a scramble, `CLIMBER_SLOPE`; any other the scene's walk limit, `MAX_SLOPE`. Its home's zone may allow more
+     * (`rules.ts` stepLimits: a mountain animal's `MOUNTAIN_SLOPE`).
+     */
+    maxSlope: number;
     canBurrow: boolean;
     /** A raptor's stoop, a seabird's plunge: steep dives allowed. */
     diver: boolean;
@@ -295,6 +306,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         gills,
         breathes,
         canClimb,
+        maxSlope: sessile ? 0 : profile.surface !== null || body === "i" ? CLING_SLOPE : hasMove(profile, "climb") ? CLIMBER_SLOPE : MAX_SLOPE,
         canBurrow,
         diver,
         seabird: canFly && SEABIRD.test(slug),
