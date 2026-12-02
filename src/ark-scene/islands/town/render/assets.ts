@@ -24,9 +24,13 @@ import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js"
 import {treeShadowMaterial, windMaterial} from "@/ark-scene/asset-trees";
 import {logMaterial} from "@/ark-scene/log-material";
 import {ASSETS, ASSET_BASE} from "@/ark-scene/tree-pick";
+import zooRockwork from "@/ark-scene/islands/town/zoo-rockwork-assets.json";
 import {NEAR_FADE_MAX} from "@/ark-scene/near-fade";
 import {townChunkOf} from "@/ark-scene/islands/town/chunks";
 import {townWeather} from "@/ark-scene/islands/town/render/materials";
+
+/** The library and, beside it, WORLD-TOWN v3's Tripo zoo rockwork (`zoo-rockwork-assets.json`: placed by `render/zoo-plantings.ts` only). */
+const LIBRARY: typeof ASSETS = {...ASSETS, ...(zooRockwork.assets as unknown as typeof ASSETS)};
 
 const LEVELS = ["lod0", "lod1", "lod2", "card"] as const;
 type Level = (typeof LEVELS)[number];
@@ -91,11 +95,11 @@ export class TownAssets {
             entry.instances = [];
         });
         for (const p of placements) {
-            const info = ASSETS[p.asset];
+            const info = LIBRARY[p.asset];
             if (!info) continue;
             let entry = this.byAsset.get(p.asset);
             if (!entry) {
-                entry = {instances: [], meshes: {}, distances: info.lod_distances, crown: info.crown_radius, height: info.height, conifer: info.kind === "pine" || info.kind === "spruce" || info.kind === "yew", floor: (info as {set?: string}).set === "floor", doubleSided: Object.fromEntries(info.lods.map((l) => [l.level, l.doubleSided]))};
+                entry = {instances: [], meshes: {}, distances: info.lod_distances, crown: info.crown_radius, height: info.height, conifer: info.kind === "pine" || info.kind === "spruce" || info.kind === "yew", floor: (info as {set?: string}).set === "floor" || (info as {set?: string}).set === "rocks", doubleSided: Object.fromEntries(info.lods.map((l) => [l.level, l.doubleSided]))};
                 this.byAsset.set(p.asset, entry);
                 if (this.loaded) void this.loadOne(p.asset, entry);
             }
@@ -136,7 +140,7 @@ export class TownAssets {
 
     /** An asset's farthest level, read at once (the rest as the camera comes near: `ask`). */
     private async loadOne(id: string, entry: Entry) {
-        const info = ASSETS[id];
+        const info = LIBRARY[id];
         if (!info || !this.loader) return;
         const far = info.lods[info.lods.length - 1];
         if (far) await this.loadLevel(id, entry, far.level as Level);
@@ -146,7 +150,7 @@ export class TownAssets {
     private ask(id: string, entry: Entry, level: Level) {
         const key = `${id}:${level}`;
         if (this.asked.has(key) || !this.loader) return;
-        if (!ASSETS[id]?.lods.some((lod) => lod.level === level)) return;
+        if (!LIBRARY[id]?.lods.some((lod) => lod.level === level)) return;
         this.reading++;
         void this.loadLevel(id, entry, level).finally(() => {
             this.reading--;
@@ -176,7 +180,7 @@ export class TownAssets {
     }
 
     private async loadLevel(id: string, entry: Entry, level: Level) {
-        const info = ASSETS[id];
+        const info = LIBRARY[id];
         const key = `${id}:${level}`;
         if (!info || !this.loader || this.asked.has(key)) return;
         this.asked.add(key);
