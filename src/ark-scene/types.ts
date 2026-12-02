@@ -603,6 +603,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     puppetStart?: (id: string) => {x: number; z: number; yaw: number; y?: number} | null;
     /** Practice: whether its kind's rig has a clip (null until the rig is in). */
     puppetClips?: (slug: string) => ((name: string) => boolean) | null;
+    /** Practice (PC-FEEL): its kind's rig is in, still loading, or none is listed (drawn without moves). */
+    puppetRig?: (slug: string) => "ready" | "loading" | "none";
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */
     cameraYaw?: () => number;
     /**

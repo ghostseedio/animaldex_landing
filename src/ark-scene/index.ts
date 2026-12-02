@@ -7085,7 +7085,8 @@ const walkOf = (slug: string): number => {
         if (beat && (!want || want === "idle")) want = beat;
         // Practice: a behaviour button's clip, the first of its list this rig has (moving keeps its gait).
         if (entry.steered && puppet?.id === entry.animal.id && (!want || want === "idle")) {
-            const held = puppet.clips?.()?.find((name) => Boolean(clip(name))) ?? null;
+            // (PC-FEEL: a recipe state by the rig's own clip for it, `recipeClip`, as the scene's recipes play it.)
+            const held = puppet.clips?.()?.map((name) => (clip(name) ? name : recipeClip(name, (n) => Boolean(clip(n)))?.name ?? null)).find(Boolean) ?? null;
             if (held) {
                 want = held;
                 mode = "time";
@@ -13884,8 +13885,11 @@ const walkOf = (slug: string): number => {
         // (Practice's buttons: only behaviours its rig can play. Null until its rig is in.)
         puppetClips: (slug: string) => {
             const rig = rigs.get(slug);
-            return rig ? (name: string) => Boolean(rig.clips[name]) : null;
+            // (PC-FEEL: a recipe state its rig plays by another name counts: `recipeClip`, as the puppet plays it.)
+            return rig ? (name: string) => Boolean(rig.clips[name]) || Boolean(recipeClip(name, (n) => Boolean(rig.clips[n]))) : null;
         },
+        // (PC-FEEL: its rig in, still loading, or none listed for its kind: the buttons say which.)
+        puppetRig: (slug: string) => (rigs.get(slug) ? "ready" : rigs.available(slug) ? "loading" : "none"),
         practiceSampler: (id?: string) => {
             // (The town's sampler is in the world frame round its centre across the strait: `islands/town/sampler.ts`.)
             const entry = id ? findEntry(id) : null;

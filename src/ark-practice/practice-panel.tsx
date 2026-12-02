@@ -15,7 +15,7 @@ import {abilitiesOf} from "@/ark-control/species";
 import {CentredTerrain, practiceWildSource, type IslandPens} from "@/ark-practice/terrain";
 import {flightInput, keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
 import {canopyPointsOf} from "@/ark-practice/canopy-points";
-import {penBefore, PracticeRoom, practiceRefusal, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
+import {penBefore, PracticeRoom, practiceRefusal, SHARED_ONLY_WHY, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import {jumpOf} from "@/ark-control/jump";
 import type {ArkPracticeWorld} from "@/ark-scene/types";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
@@ -167,6 +167,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const [knob, setKnob] = useState<{x: number; y: number} | null>(null);
     /** The steered kind's own buttons (keys 1–6), and whether it jumps. */
     const [buttons, setButtons] = useState<readonly PracticeButton[]>([]);
+    /** PC-FEEL item 1: why each button can't play here and now (null: it plays), refreshed with the HUD. */
+    const [refusals, setRefusals] = useState<ReadonlyArray<string | null>>([]);
     const [jumps, setJumps] = useState(false);
     /** Space on land, or the touch Jump button, since the last frame. */
     const jumpPressed = useRef(false);
@@ -368,10 +370,11 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         (button: PracticeButton) => {
             const run = running.current;
             if (!run) return;
-            const result = run.room.press(button, performance.now());
-            if (result.kind === "shared_only") say(`${buttonLabel(button)}: shared mode only`);
+            const result = run.room.press(button, performance.now(), touch);
+            if (result.kind === "shared_only") say(SHARED_ONLY_WHY[result.button]);
+            else if (result.kind === "refused") say(result.why);
         },
-        [say]
+        [say, touch]
     );
 
     // The chooser: what the scene draws now, again each second while it is open.
@@ -418,6 +421,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         let raf = 0;
         let last = performance.now();
         let hudAt = 0;
+        const touchNow = window.matchMedia?.("(pointer: coarse)").matches ?? false;
         const frame = () => {
             raf = requestAnimationFrame(frame);
             const run = running.current;
@@ -455,6 +459,17 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 hudAt = now;
                 const f = run.frame;
                 setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null, water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight});
+                // (PC-FEEL item 1: its rig came in after it was steered: its buttons are the ones it can play.)
+                if (run.room.rig === false) {
+                    const handle = scene();
+                    const state = handle?.puppetRig?.(run.animal.model_slug) ?? "ready";
+                    const has = state === "ready" ? handle?.puppetClips?.(run.animal.model_slug) ?? null : null;
+                    if (has || state === "none") {
+                        run.room.setClips(has);
+                        setButtons(run.room.buttons);
+                    }
+                }
+                setRefusals(run.room.buttons.map((b) => run.room.refusal(b, touchNow)));
             }
         };
         raf = requestAnimationFrame(frame);
@@ -544,7 +559,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                                 Stop
                             </button>
                         </div>
-                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run{jumps && !hud?.aloft && !hud?.water ? " · Space to jump" : ""} · in the water E/Space up, Q/C down{hud?.canFly ? " · F to fly or land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-5 the buttons · drag to look round · Esc to stop</p>}
+                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run{jumps && !hud?.aloft && !hud?.water ? " · Space to jump" : ""} · in the water E/Space up, Q/C down{hud?.canFly ? " · F to fly or land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-6 the buttons · drag to look round · Esc to stop</p>}
                     </div>
                     <div className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
                         <span className="font-semibold">{steering.name}</span>
@@ -554,11 +569,15 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                         {hud?.notice ? <span className="text-amber-200">{hud.notice}</span> : null}
                     </div>
                     <div className={`absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${touch ? "bottom-40" : "bottom-4"}`}>
-                        {buttons.map((b, i) => (
-                            <button key={b.kind === "behaviour" ? b.behaviour.id : b.kind} type="button" className={`${chip} ${b.kind !== "behaviour" ? "opacity-60" : ""}`} onClick={() => press(b)} title={b.kind === "behaviour" ? `${b.behaviour.about}${touch ? "" : ` · Key ${i + 1}`}` : touch ? undefined : `Key ${i + 1}`}>
-                                {buttonLabel(b)}
-                            </button>
-                        ))}
+                        {buttons.map((b, i) => {
+                            // (PC-FEEL item 1: greyed only with its reason, said again on a tap; never a button that does nothing.)
+                            const why = refusals[i] ?? null;
+                            return (
+                                <button key={b.kind === "behaviour" ? b.behaviour.id : b.kind} type="button" className={`${chip} ${why ? "opacity-50" : ""}`} aria-disabled={why ? true : undefined} onClick={() => press(b)} title={why ?? (b.kind === "behaviour" ? `${b.behaviour.about}${touch ? "" : ` · Key ${i + 1}`}` : touch ? undefined : `Key ${i + 1}`)}>
+                                    {buttonLabel(b)}
+                                </button>
+                            );
+                        })}
                         {touch && jumps && !hud?.aloft && !hud?.water ? (
                             <button type="button" className={`${chip} bg-white/25`} onClick={() => (jumpPressed.current = true)}>
                                 Jump

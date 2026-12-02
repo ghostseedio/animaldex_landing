@@ -33,6 +33,7 @@ import {airStep, boardJump, hop, jumpOff, rideFrame, rideStep, tiltOnHost, TURN_
 import {hopFlight, hops} from "@/ark-scene/riders";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
+import {actRefusal, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
 
 /**
  * Clings to a sheer face (a house's wall, a rock's side): its data's clinging surface (`behaviour-profile.ts` surface
@@ -132,7 +133,13 @@ export function flightWord(clip: string, was: FlightWord | null): FlightWord {
 /** A flyer drawn this far over the ground or the water (a perch, a flight in a scene) starts in the air there. */
 export const START_ALOFT_M = 0.5;
 
-export type PressResult = {kind: "played"; behaviour: KindBehaviour} | {kind: "shared_only"; button: SharedOnly};
+export type PressResult = {kind: "played"; behaviour: KindBehaviour} | {kind: "shared_only"; button: SharedOnly} | {kind: "refused"; why: string};
+
+/** PC-FEEL: why Hunt or Court does nothing in practice, and what would (item 1's words; Hunt plays from item 3). */
+export const SHARED_ONLY_WHY: Record<SharedOnly, string> = {
+    hunt: "Hunt: on the shared Ark only for now (practice hunts are coming)",
+    court: "Court: needs a partner who answers (on the shared Ark only)"
+};
 
 export type PracticeOptions = {
     animal: PracticeAnimal;
@@ -423,11 +430,18 @@ export class PracticeRoom {
     private corrections = 0;
     /** Seconds the player has pushed on with the animal held where it is (the trap guard, `unstick`). */
     private stuckFor = 0;
-    private active: {behaviour: KindBehaviour; since: number} | null = null;
+    /** `held`: the stick was already pushed when it was pressed (only a new push ends it: PC-FEEL item 1). */
+    private active: {behaviour: KindBehaviour; since: number; held: boolean} | null = null;
     /** Its buttons, in order (keys 1–6): its kind's behaviours its rig can play, then Hunt and Court where it has them. */
-    readonly buttons: readonly KindButton[];
+    buttons: readonly KindButton[];
+    /** PC-FEEL: its rig is in (true), still loading (false), or none is listed (null): the buttons say which. */
+    rig: boolean | null;
+    /** Indoors on a room's floor (not soft ground). */
+    private readonly indoors: boolean;
     private word: FlightWord | null = null;
     private readonly log: (line: string) => void;
+    /** The stick pushed in the last step (an act pressed while it is keeps playing till a new push). */
+    private pushed = false;
 
     constructor(private readonly o: PracticeOptions) {
         this.a = abilitiesOf(o.animal.slug);
@@ -507,8 +521,59 @@ export class PracticeRoom {
         this.motion = newMotion(this.mover, o.now);
         this.lastCheck = o.now;
         this.log = o.log ?? (() => undefined);
-        const has = o.hasClip;
-        this.buttons = buttonsOf(o.animal.slug, has ? (b) => b.steps.some((step) => step.clips.some(has)) : undefined);
+        this.indoors = Boolean(container);
+        this.rig = o.hasClip ? true : false;
+        this.buttons = buttonsOf(o.animal.slug);
+        if (o.hasClip) this.setClips(o.hasClip);
+    }
+
+    /**
+     * PC-FEEL item 1: its rig's clips are known (now, or once it has loaded): the buttons are the behaviours it can play,
+     * each with only the steps it plays (a step whose clip it lacks played nothing for its seconds). `null`: it has no rig.
+     */
+    setClips(has: ((name: string) => boolean) | null): void {
+        const all = buttonsOf(this.o.animal.slug);
+        if (!has) {
+            this.rig = null;
+            this.buttons = all;
+            return;
+        }
+        this.rig = true;
+        const out: KindButton[] = [];
+        for (const b of buttonsOf(this.o.animal.slug, (x) => playableBehaviour(x, has) !== null)) {
+            if (b.kind !== "behaviour") out.push(b);
+            else {
+                const kept = playableBehaviour(b.behaviour, has);
+                if (kept) out.push({kind: "behaviour", behaviour: kept});
+            }
+        }
+        this.buttons = out;
+    }
+
+    /** PC-FEEL item 1: where it is, for the act gate. */
+    private place(touch: boolean): ActPlace {
+        const m = this.mover;
+        const cell = this.terrain.cell(m.x, m.z);
+        const held = Boolean(this.cling || this.canopy || this.ride || this.crossing || this.rangeRest >= 0);
+        const wet = !held && (m.mode === "wade" || m.mode === "paddle" || m.mode === "swim");
+        const raised = this.kept || this.indoors ? false : m.y - this.o.terrain.height(m.x, m.z) > 0.2;
+        const soft = this.indoors ? false : this.kept ? !this.kept.water : Boolean(cell && cell.flags & CELL.SOIL);
+        return {
+            mode: held ? "climb" : m.mode,
+            wet,
+            soft,
+            onGround: !held && (m.mode === "ground" || m.mode === "wade") && !raised,
+            inMotion: Boolean(this.crossing) || this.ride?.on === "air" || Boolean(m.leaping) || this.fallV > 0,
+            canFly: this.a.canFly,
+            rig: this.rig,
+            touch
+        };
+    }
+
+    /** PC-FEEL item 1: why a button can't play here and now (what would make it work), or null when it plays. */
+    refusal(button: PracticeButton, touch = false): string | null {
+        if (button.kind !== "behaviour") return SHARED_ONLY_WHY[button.kind];
+        return actRefusal(button.behaviour, this.place(touch));
     }
 
     private ctx() {
@@ -520,13 +585,18 @@ export class PracticeRoom {
         return (this.lastCheck ?? this.o.now) / 1000;
     }
 
-    /** A button: a behaviour plays (animation only); Hunt and Court need the shared Ark. */
-    press(button: PracticeButton, now: number): PressResult {
+    /** A button: a behaviour plays (animation only), or says why not; Hunt and Court need the shared Ark. */
+    press(button: PracticeButton, now: number, touch = false): PressResult {
         if (button.kind !== "behaviour") {
             this.log(`[ark practice] ${button.kind}: shared mode only (nothing decided, nothing recorded)`);
             return {kind: "shared_only", button: button.kind};
         }
-        this.active = {behaviour: button.behaviour, since: now};
+        const why = this.refusal(button, touch);
+        if (why) {
+            this.log(`[ark practice] ${button.behaviour.id}: ${why}`);
+            return {kind: "refused", why};
+        }
+        this.active = {behaviour: button.behaviour, since: now, held: this.pushed};
         this.log(`[ark practice] ${button.behaviour.id} (animation only, nothing recorded)`);
         return {kind: "played", behaviour: button.behaviour};
     }
@@ -549,7 +619,7 @@ export class PracticeRoom {
         }
         // (Lane ARBOREAL: up in a tree on its range, Space crosses to the next tree the way it is pushed.)
         if (!this.crossing && !behaviour && input.jump) this.startCrossing(input, now);
-        if (this.crossing || this.rangeRest >= 0) return this.crossFrameStep(input, step, now);
+        if (this.crossing || this.rangeRest >= 0) return this.crossFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
         if (this.canopy) {
             const frame = this.canopyFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
             if (frame) return frame;
@@ -811,7 +881,7 @@ export class PracticeRoom {
     }
 
     /** A crossing's step (the shared arc), or holding on at a range node after one; then on the tree's drawn places again. */
-    private crossFrameStep(input: ControlInput, dt: number, now: number): PracticeFrame {
+    private crossFrameStep(input: ControlInput, dt: number, now: number, behaviour: {behaviour: KindBehaviour; since: number} | null = null): PracticeFrame {
         const range = this.o.range!;
         const c = this.crossing;
         let p: number[];
@@ -877,8 +947,8 @@ export class PracticeRoom {
             pitch: 0,
             moving,
             grounded: false,
-            clips: c ? [clip] : null,
-            behaviour: null,
+            clips: c ? [clip] : behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : null,
+            behaviour: c ? null : behaviour?.behaviour.id ?? null,
             stamina: this.meters.stamina,
             habitat: suit.s,
             notice: null,
@@ -1137,12 +1207,18 @@ export class PracticeRoom {
         return {...next, x: from.x, z: from.z, y: from.y, yaw: from.yaw, speed: 0, blocked: "terrain"};
     }
 
-    /** The behaviour playing now: it ends on its own, or when the player steers. */
+    /**
+     * The behaviour playing now: it ends on its own, or when the player steers. (PC-FEEL item 1: a key held when it was
+     * pressed does not end it; it stops to do it, as an animal does, and walks on after. A new push or a jump ends it.)
+     */
     private behaviourAt(now: number, input: ControlInput) {
         const active = this.active;
+        const pushing = input.amount > 0.1;
+        this.pushed = pushing;
         if (!active) return null;
+        if (!pushing) active.held = false;
         const age = (now - active.since) / 1000;
-        if (age >= active.behaviour.seconds || ((input.amount > 0.1 || input.jump) && age > 0.3)) {
+        if (age >= active.behaviour.seconds || (((pushing && !active.held) || input.jump) && age > 0.3)) {
             this.active = null;
             return null;
         }
