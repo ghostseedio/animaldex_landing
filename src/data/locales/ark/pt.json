@@ -1255,6 +1255,7 @@
             "eggs": "{start} ovos · restam {left}",
             "eggsAll": "{start} ovos",
             "eggOne": "1 ovo",
+            "expecting": "À espera de ovos",
             "young": "{start} filhotes · restam {left}",
             "youngAll": "{start} filhotes",
             "carried": "Gestando {start} filhotes",

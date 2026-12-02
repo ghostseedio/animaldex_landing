@@ -1255,6 +1255,7 @@
             "eggs": "{start} αυγά · απομένουν {left}",
             "eggsAll": "{start} αυγά",
             "eggOne": "1 αυγό",
+            "expecting": "Περιμένει αυγά",
             "young": "{start} μικρά · απομένουν {left}",
             "youngAll": "{start} μικρά",
             "carried": "Κυοφορεί {start} μικρά",

@@ -1255,6 +1255,7 @@
             "eggs": "{start} yumurta · {left} kaldı",
             "eggsAll": "{start} yumurta",
             "eggOne": "1 yumurta",
+            "expecting": "Yumurta bekliyor",
             "young": "{start} yavru · {left} kaldı",
             "youngAll": "{start} yavru",
             "carried": "{start} yavru taşıyor",

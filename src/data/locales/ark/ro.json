@@ -1255,6 +1255,7 @@
             "eggs": "Ouă: {start} · rămase: {left}",
             "eggsAll": "Ouă: {start}",
             "eggOne": "1 ou",
+            "expecting": "Așteaptă ouă",
             "young": "Pui: {start} · rămași: {left}",
             "youngAll": "Pui: {start}",
             "carried": "Așteaptă pui: {start}",

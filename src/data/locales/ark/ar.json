@@ -1255,6 +1255,7 @@
             "eggs": "البيض: {start} · المتبقي: {left}",
             "eggsAll": "البيض: {start}",
             "eggOne": "بيضة واحدة",
+            "expecting": "تنتظر البيض",
             "young": "الصغار: {start} · المتبقي: {left}",
             "youngAll": "الصغار: {start}",
             "carried": "تحمل {start} من الصغار",

@@ -1255,6 +1255,7 @@
             "eggs": "{start} tojás · {left} maradt",
             "eggsAll": "{start} tojás",
             "eggOne": "1 tojás",
+            "expecting": "Tojásokat vár",
             "young": "{start} utód · {left} maradt",
             "youngAll": "{start} utód",
             "carried": "{start} utódot vár",

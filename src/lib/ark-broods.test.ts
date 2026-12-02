@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import {readdirSync, readFileSync} from "node:fs";
 import path from "node:path";
 import {test} from "node:test";
-import {ARK_BROODS_OFF, ARK_BROOD_ENGLISH, ARK_BROOD_MEMBER_PREFIX, arkBroodCardLine, arkBroodLossStage, arkBroodMemberId, arkBroodOfMember, arkBroodsByParent, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
-import {rawBrood, rawBroodsRead, rawLoss, type RawBrood} from "@/ark-scene/fixtures/broods";
-import {BROOD_EGGS_DRAWN, BROOD_FEEDS, BROOD_MODELS, BROOD_MODELS_MOST, DRIVE_SECONDS, FEED_CYCLE, HATCH_ROCK, LiveBroods, RAID_WALK, broodCareSex, broodDrawn, broodEggLook, broodFlees, broodModels, broodNestlings, broodSpeck, carerPose, driveGuardPose, driveHunterPose, driveStyle, eggSpot, feedCycleStart, feedPhase, feederOf, hatchPose, nestlingLength, raidPose, type BroodPlace, type BroodSink, type LiveBroodsHost} from "@/ark-scene/live-broods";
+import {ARK_BROODS_OFF, ARK_BROOD_ENGLISH, ARK_BROOD_MEMBER_PREFIX, arkBroodCardLine, arkBroodLossStage, arkBroodUnlaid, arkBroodsDayAt, arkBroodMemberId, arkBroodOfMember, arkBroodsByParent, decodeArkBroods, type ArkBroodsRead} from "@/lib/ark-broods";
+import {FIXTURE_ARK_DAY_SECONDS, rawBrood, rawBroodsRead, rawLoss, type RawBrood} from "@/ark-scene/fixtures/broods";
+import {BROOD_EGGS_DRAWN, BROOD_FEEDS, BROOD_MODELS, BROOD_MODELS_MOST, DRIVE_SECONDS, FEED_CYCLE, HATCH_ROCK, LiveBroods, RAID_WALK, broodCareSex, broodDrawn, broodEggLook, broodFlees, broodModels, broodNestlings, broodSpeck, carerPose, driveGuardPose, driveHunterPose, driveStyle, eggSpot, feedCycleStart, feedPhase, feederOf, hatchPose, nestlingLength, preLayRecipe, raidPose, type BroodPlace, type BroodSink, type LiveBroodsHost} from "@/ark-scene/live-broods";
 import {broodHeldOff, broodItems, broodRecruitIds, broodRecruits, broodText, isBroodActedRow, isBroodRow} from "@/ark-scene/live/brood-lines";
 import {decodeDriveClips} from "@/ark-scene/drive-clips";
 import {arkLiteFeedBroods, arkLiteFeedFromEvents} from "@/lib/ark-lite-feed";
@@ -411,6 +411,71 @@ test("eggs: the record's count where it was laid, the parent on them; a clutch s
     w.layer.set(read(T0 + 86400, []), T0 + 86400);
     w.step(T0 + 86401);
     assert.equal(w.entries.get(A)!.act, null);
+});
+
+test("LAYING-DELAY: a brood made at the mating, its laying day 7 days ahead: no eggs, no sitter, 'Expecting eggs'; on the day, egg by egg", () => {
+    // (The engine's `laying_delay`, app repo docs/ark/laying-delay.md: a bird's eggs come about 7 Ark days after the mating.)
+    const LAY = T0 + 7 * FIXTURE_ARK_DAY_SECONDS;
+    const brood = mallard({laid_ark_day: DAY + 7, stage_ark_day: DAY, next_ark_day: DAY + 7 + 28});
+    const w = world();
+    const got = read(T0, [brood]);
+    w.layer.set(got, T0);
+    w.layout();
+    for (const t of [0.1, 30, 3600, 7 * FIXTURE_ARK_DAY_SECONDS - 1]) {
+        assert.deepEqual(w.step(T0 + t), {nests: 0, eggs: 0, specks: 0}, `nothing laid at +${t} s: no eggs, no clutch`);
+        assert.equal(w.entries.get(A)!.act, null, "nobody sits: the duck goes about her day");
+        assert.equal(w.entries.get(B)!.act, null);
+    }
+    assert.deepEqual(w.layer.debug(T0 + 60).map((b) => [b.unlaid, b.eggs]), [[true, 0]]);
+    assert.equal(w.layer.closeUp(10, 20, 30), 30, "no clutch to come close to");
+    // (A Mallard's recipes have no nest-building: nothing extra is acted.)
+    assert.equal(w.layer.preLayCue(A, T0 + 60), null);
+    // The card: "Expecting eggs" until the day, the clutch's count after it.
+    const card = got.broods[0];
+    assert.equal(arkBroodUnlaid(card, arkBroodsDayAt(got, T0 * 1000)), true);
+    assert.equal(arkBroodCardLine(card, null, "en", an, arkBroodsDayAt(got, T0 * 1000)).head, "Expecting eggs");
+    assert.equal(arkBroodCardLine(card, null, "en", an, arkBroodsDayAt(got, (LAY + 1) * 1000)).head, "9 eggs");
+    assert.equal(arkBroodCardLine(card, null, "en", an).head, "9 eggs", "no clock given: as before");
+    // The day comes: the clutch is laid egg by egg (the `layAt` path) and the duck walks onto it.
+    const first = w.step(LAY + 0.1).eggs;
+    assert.ok(first > 0 && first < 9, `the first moment: some laid, not all (${first})`);
+    const later = w.step(LAY + 30);
+    assert.deepEqual({nests: later.nests, eggs: later.eggs}, {nests: 1, eggs: 9});
+    assert.equal(w.entries.get(A)!.act?.state, "rest", "on her eggs");
+    assert.deepEqual(w.layer.debug(LAY + 30).map((b) => [b.unlaid, b.eggs]), [[false, 9]]);
+    // A clutch laid before the page opened is unchanged: all there at once, the parent on it.
+    const old = world();
+    old.layer.set(read(T0, [mallard({laid_ark_day: DAY - 2, stage_ark_day: DAY - 2})]), T0);
+    old.layout();
+    assert.equal(old.step(T0 + 0.1).eggs, 9);
+});
+
+test("LAYING-DELAY: before the laying day a nest-builder builds the brood's own nest (its kind's recipe); a sea turtle walks up the beach", () => {
+    assert.equal(preLayRecipe("african-fish-eagle"), "nest_build", "a bird that builds");
+    assert.equal(preLayRecipe("american-alligator"), "nest_build", "an alligator's mound");
+    assert.equal(preLayRecipe("green-sea-turtle"), "beach_nest", "the nesting walk up the beach");
+    assert.equal(preLayRecipe("leopard-tortoise"), "dig_burrow~nest");
+    assert.equal(preLayRecipe("mallard"), null, "none in its recipes: nothing extra");
+    const LAY = T0 + 7 * FIXTURE_ARK_DAY_SECONDS;
+    const w = world("high", true, {"african-fish-eagle": "bird", "grey-heron": "bird"});
+    w.layer.set(read(T0, [mallard({name: "African Fish Eagle", model_slug: "african-fish-eagle", care: "nest", hold: "sit", laid_ark_day: DAY + 7, stage_ark_day: DAY})]), T0);
+    w.layout();
+    // Its parents play the nest-building from the mating to the laying day, at the brood's own nest, which grows.
+    assert.equal(w.layer.preLayCue(A, T0 + 60), "nest_build");
+    assert.equal(w.layer.preLayCue(B, T0 + 60), "nest_build");
+    assert.equal(w.layer.preLayCue(A, T0 - 60), null, "not before the mating");
+    assert.equal(w.layer.preLayCue(A, LAY + 1), null, "laid: done");
+    assert.equal(w.layer.preLayCue(HUNTER.id, T0 + 60), null, "nobody else's");
+    w.step(T0 + 1);
+    const early = w.layer.buildSite(A, T0 + 60)!;
+    const late = w.layer.buildSite(A, LAY - 60)!;
+    const place = w.layer.debug(T0 + 60)[0].place!;
+    assert.deepEqual([early.x, early.y, early.z, early.eggs, early.chicks], [place.x, place.y, place.z, 0, 0], "the brood's own nest, empty");
+    assert.ok(early.stage < late.stage && late.stage < 1, "built up over the days, never finished before the eggs");
+    assert.equal(w.layer.buildSite(A, LAY + 1), null);
+    assert.deepEqual(w.step(T0 + 3600), {nests: 1, eggs: 0, specks: 0}, "the cup being built, no eggs in it");
+    assert.equal(w.entries.get(A)!.act, null, "nobody sits on it");
+    assert.equal(w.step(LAY + 30).eggs, 9, "laid on the day");
 });
 
 test("the engine's carer is the drake: the duck of the pair sits; a pair with no duck out has no sitter drawn", () => {

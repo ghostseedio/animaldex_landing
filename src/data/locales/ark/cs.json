@@ -1255,6 +1255,7 @@
             "eggs": "Vejce: {start} · zbývá: {left}",
             "eggsAll": "Vejce: {start}",
             "eggOne": "1 vejce",
+            "expecting": "Očekává vejce",
             "young": "Mláďata: {start} · zbývá: {left}",
             "youngAll": "Mláďata: {start}",
             "carried": "Čeká mláďata: {start}",

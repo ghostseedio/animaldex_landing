@@ -5661,6 +5661,7 @@
       "eggs": "{start} eggs · {left} left",
       "eggsAll": "{start} eggs",
       "eggOne": "1 egg",
+      "expecting": "Expecting eggs",
       "young": "{start} young · {left} left",
       "youngAll": "{start} young",
       "carried": "Carrying {start} young",

@@ -1,7 +1,7 @@
 "use client";
 
 import {useMemo, useSyncExternalStore} from "react";
-import {ARK_BROODS_OFF, arkBroodCardLine, arkBroodsByParent, type ArkBroodWords} from "@/lib/ark-broods";
+import {ARK_BROODS_OFF, arkBroodCardLine, arkBroodsByParent, arkBroodsDayAt, type ArkBroodWords} from "@/lib/ark-broods";
 import {arkBroodsStore} from "@/lib/ark-broods-store";
 
 /**
@@ -15,8 +15,10 @@ export default function ArkCardBrood({animalId, words, locale, article}: {animal
     const read = useSyncExternalStore(arkBroodsStore.subscribe, arkBroodsStore.get, () => ARK_BROODS_OFF);
     const lines = useMemo(() => {
         if (!read.on) return [];
-        // (Its live brood, and one that ended in the last day; the newest two.)
-        return (arkBroodsByParent(read).get(animalId) ?? []).slice(0, 2).map((brood) => ({id: brood.id, ended: brood.outcome !== null, ...arkBroodCardLine(brood, words, locale, article)}));
+        // (Its live brood, and one that ended in the last day; the newest two. A clutch whose laying day is still ahead is
+        // "Expecting eggs": LAYING-DELAY, the eggs inside the mother. The read comes again every two minutes.)
+        const day = arkBroodsDayAt(read, Date.now());
+        return (arkBroodsByParent(read).get(animalId) ?? []).slice(0, 2).map((brood) => ({id: brood.id, ended: brood.outcome !== null, ...arkBroodCardLine(brood, words, locale, article, day)}));
     }, [read, animalId, words, locale, article]);
     if (!lines.length) return null;
     return (

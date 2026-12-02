@@ -1255,6 +1255,7 @@
             "eggs": "Яйця: {start} · залишилося: {left}",
             "eggsAll": "Яйця: {start}",
             "eggOne": "1 яйце",
+            "expecting": "Очікує яйця",
             "young": "Дитинчата: {start} · залишилося: {left}",
             "youngAll": "Дитинчата: {start}",
             "carried": "Виношує дитинчат: {start}",

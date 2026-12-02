@@ -1255,6 +1255,7 @@
             "eggs": "{start}টি ডিম · {left}টি বাকি",
             "eggsAll": "{start}টি ডিম",
             "eggOne": "একটি ডিম",
+            "expecting": "ডিমের অপেক্ষায়",
             "young": "{start}টি বাচ্চা · {left}টি বাকি",
             "youngAll": "{start}টি বাচ্চা",
             "carried": "গর্ভে {start}টি বাচ্চা",

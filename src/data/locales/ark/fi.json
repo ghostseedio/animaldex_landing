@@ -1255,6 +1255,7 @@
             "eggs": "{start} munaa · {left} jäljellä",
             "eggsAll": "{start} munaa",
             "eggOne": "1 muna",
+            "expecting": "Odottaa munia",
             "young": "{start} poikasta · {left} jäljellä",
             "youngAll": "{start} poikasta",
             "carried": "Odottaa {start} poikasta",

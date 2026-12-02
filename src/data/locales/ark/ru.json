@@ -1255,6 +1255,7 @@
             "eggs": "Яйца: {start} · осталось: {left}",
             "eggsAll": "Яйца: {start}",
             "eggOne": "1 яйцо",
+            "expecting": "Ожидает яйца",
             "young": "Детёныши: {start} · осталось: {left}",
             "youngAll": "Детёныши: {start}",
             "carried": "Вынашивает детёнышей: {start}",

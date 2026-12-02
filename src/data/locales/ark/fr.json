@@ -1255,6 +1255,7 @@
             "eggs": "{start} œufs · {left} restants",
             "eggsAll": "{start} œufs",
             "eggOne": "1 œuf",
+            "expecting": "Attend des œufs",
             "young": "{start} petits · {left} restants",
             "youngAll": "{start} petits",
             "carried": "Porte {start} petits",

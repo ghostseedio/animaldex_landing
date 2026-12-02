@@ -1255,6 +1255,7 @@
             "eggs": "{start} 顆卵 · 剩餘 {left} 顆",
             "eggsAll": "{start} 顆卵",
             "eggOne": "1 顆卵",
+            "expecting": "即將產卵",
             "young": "{start} 隻幼體 · 剩餘 {left} 隻",
             "youngAll": "{start} 隻幼體",
             "carried": "懷有 {start} 隻幼體",

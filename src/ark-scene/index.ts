@@ -10771,8 +10771,11 @@ const walkOf = (slug: string): number => {
     // (`props/nest-growth.ts`, on the Ark day), and a hunter's chase or plunge goes to the reef's nearest school.
     // The map lane's per-zone visible capacity (rule E, `map/capacity.ts`) for the runtime's live budget (`setArkZoneCapacity`).
     wireZoneCapacity(liveBudget);
-    setSignatureCues((id, start) => signatureCues.get(id)?.find((c) => start >= c.from && start < c.to)?.recipe ?? null); // SIG-EVENTS
-    setNestSource(options.props === false ? null : nestSourceFromProps({sites: nestSites, stage: nestStage, arkDayAt: (epoch) => arkDayNow(current, epoch * 1000) ?? 0}));
+    // (LAYING-DELAY: a parent whose brood's eggs are not laid yet plays its kind's nesting recipe until the laying day: a
+    // bird builds the brood's own nest, a sea turtle hauls out up the beach. `live-broods.ts` preLayCue, buildSite.)
+    setSignatureCues((id, start) => signatureCues.get(id)?.find((c) => start >= c.from && start < c.to)?.recipe ?? broods?.layer.preLayCue(id, start) ?? null); // SIG-EVENTS
+    const propsNests = options.props === false ? null : nestSourceFromProps({sites: nestSites, stage: nestStage, arkDayAt: (epoch) => arkDayNow(current, epoch * 1000) ?? 0});
+    setNestSource(propsNests ? (id, epoch) => propsNests(id, epoch) ?? broods?.layer.buildSite(id, epoch) ?? null : null);
     // And the recipes' seasons on the Ark's year, from the same Ark day (lane ark-activities: not the calendar month).
     setRecipeArkDay((epoch) => arkDayNow(current, epoch * 1000));
     setFishSource((pos, radius, epoch) => fishSchoolsNear(pos, radius, epoch));

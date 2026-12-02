@@ -1255,6 +1255,7 @@
             "eggs": "ไข่ {start} ฟอง · เหลือ {left} ฟอง",
             "eggsAll": "ไข่ {start} ฟอง",
             "eggOne": "ไข่ 1 ฟอง",
+            "expecting": "รอวางไข่",
             "young": "ลูก {start} ตัว · เหลือ {left} ตัว",
             "youngAll": "ลูก {start} ตัว",
             "carried": "ตั้งท้องลูก {start} ตัว",

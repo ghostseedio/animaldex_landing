@@ -1255,6 +1255,7 @@
             "eggs": "{start} अंडे · {left} बचे",
             "eggsAll": "{start} अंडे",
             "eggOne": "1 अंडा",
+            "expecting": "अंडों की प्रतीक्षा",
             "young": "{start} बच्चे · {left} बचे",
             "youngAll": "{start} बच्चे",
             "carried": "गर्भ में {start} बच्चे",

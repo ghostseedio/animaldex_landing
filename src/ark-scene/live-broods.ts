@@ -214,6 +214,13 @@ type Live = {
     hatchAt: number | null;
     /** Its eggs come one by one from here (s), when its laying was seen; else -Infinity. */
     layAt: number;
+    /**
+     * LAYING-DELAY (app repo docs/ark/laying-delay.md): its laying day is still ahead of the clock, so its eggs are inside
+     * the mother: no eggs, no clutch, no sitter. As the clock reaches the day its eggs come one by one (`layAt`).
+     */
+    awaiting?: boolean;
+    /** Its kind's own nesting recipe its parents act until the laying day (`preLayRecipe`), worked out once; null: none fits. */
+    preLay?: string | null;
     place: BroodPlace | null;
     placed: boolean;
     size: number;
@@ -347,6 +354,19 @@ export function broodEggLook(brood: Pick<ArkBrood, "way" | "way_detail" | "care"
     // with shelled eggs in it. Its card still says it has eggs; nothing is drawn for them.)
     if (INVERTEBRATE_PLAN.test(plan ?? "")) return null;
     return {nest: "scrape", egg: "shell", cap: BROOD_EGGS_DRAWN, layout: "heap"};
+}
+
+/** LAYING-DELAY: a kind's recipes that are its nesting before the laying, in the order looked for. */
+const PRE_LAY_RECIPES = ["nest_build", "beach_nest", "beach_nest~bank", "dig_burrow~nest"];
+
+/**
+ * LAYING-DELAY: the recipe a kind's parents act from the mating to the laying day, from its own recipes
+ * (`behaviour-recipes.ts`): a bird's or an alligator's nest-building (`nest_build`), a sea turtle's haul-out up the beach
+ * (`beach_nest`), a crocodile's bank hole, a tortoise's pit. Null: its recipes have none (nothing extra is acted).
+ */
+export function preLayRecipe(slug: string): string | null {
+    const own = speciesRecipes(slug).recipes;
+    return PRE_LAY_RECIPES.find((id) => own.some((r) => r.id === id)) ?? null;
 }
 
 /**
@@ -779,6 +799,8 @@ export function hatchPose(s: number, k: number, n: number, nest: BroodPlace, siz
 
 export class LiveBroods<E> {
     private broods = new Map<string, Live>();
+    /** LAYING-DELAY: the broods whose eggs are not laid yet, by each parent's id (`preLayCue`, `buildSite`). */
+    private unlaidBy = new Map<string, Live>();
     private read: ArkBroodsRead | null = null;
     private version = 0;
     private made = new WeakMap<ArkSnapshot, {version: number; roster: ArkSnapshot}>();
@@ -870,7 +892,9 @@ export class LiveBroods<E> {
                 } else {
                     // (Seen for the first time: a clutch laid in the last minutes comes egg by egg; one already ended has stood empty since it ended.)
                     const laid = this.epochOf(brood.laid_ark_day);
-                    if (brood.stage === "egg" && !ended && Number.isFinite(laid) && epoch - laid < 300) live.layAt = epoch;
+                    // (LAYING-DELAY: one made at the mating, its laying day ahead: nothing laid yet; `step` lays it on the day.)
+                    if (brood.stage === "egg" && !ended && Number.isFinite(laid) && laid > epoch) live.awaiting = true;
+                    else if (brood.stage === "egg" && !ended && Number.isFinite(laid) && epoch - laid < 300) live.layAt = epoch;
                     if (ended) live.endedAt = Number.isFinite(this.epochOf(brood.ended_ark_day)) ? Math.min(this.epochOf(brood.ended_ark_day), epoch) : epoch;
                 }
                 live.brood = brood;
@@ -884,8 +908,70 @@ export class LiveBroods<E> {
             if (!next.has(id)) this.release(gone);
         });
         this.broods = next;
+        this.unlaidBy = new Map();
+        next.forEach((live) => {
+            if (live.ended || live.brood.stage !== "egg" || !Number.isFinite(this.epochOf(live.brood.laid_ark_day))) return;
+            for (const id of live.brood.parents) this.unlaidBy.set(id, live);
+        });
         this.placeAll();
         this.rebuild(epoch, true);
+    }
+
+    /** The shared-clock moment (s) a brood's eggs are laid: its `laid_ark_day` on the read's own clock; NaN: not known. */
+    private layEpoch(brood: ArkBrood): number {
+        return this.epochOf(brood.laid_ark_day);
+    }
+
+    /** LAYING-DELAY: whether a live brood's eggs are still inside the mother at `epoch` (its laying day ahead). */
+    private unlaid(live: Live, epoch: number): boolean {
+        if (live.ended || live.brood.stage !== "egg") return false;
+        const laid = this.layEpoch(live.brood);
+        return Number.isFinite(laid) && epoch < laid;
+    }
+
+    /** When its parents started on it: the mating (its stage's day, where that is before the laying); NaN: not known. */
+    private matedEpoch(live: Live): number {
+        const brood = live.brood;
+        return brood.stage_ark_day !== null && brood.laid_ark_day !== null && brood.stage_ark_day < brood.laid_ark_day ? this.epochOf(brood.stage_ark_day) : NaN;
+    }
+
+    /** How far its parents are from the mating to the laying (0 … 1) at `epoch`; 0.5 where the mating is not known. */
+    private preLayShare(live: Live, epoch: number): number {
+        const from = this.matedEpoch(live);
+        const to = this.layEpoch(live.brood);
+        return Number.isFinite(from) && to > from ? clamp((epoch - from) / (to - from), 0, 1) : 0.5;
+    }
+
+    /** The kind's own nesting recipe acted before its laying (`preLayRecipe`), worked out once a brood. */
+    private preLayOf(live: Live): string | null {
+        if (live.preLay === undefined) live.preLay = preLayRecipe(live.brood.model_slug);
+        return live.preLay;
+    }
+
+    /**
+     * LAYING-DELAY: the recipe a parent of a brood not laid yet plays in a slot starting at `start` (s): its kind's own
+     * nest-building (a bird's, an alligator's mound) or nesting walk (a sea turtle's haul-out, a tortoise's pit), from the
+     * mating to the laying day. Null for any other animal or slot, and for a kind with no such recipe: nothing extra. Pure
+     * in (id, start) and the read: the same for every viewer.
+     */
+    preLayCue(id: string, start: number): string | null {
+        const live = this.unlaidBy.get(id);
+        if (!live || !this.unlaid(live, start)) return null;
+        const from = this.matedEpoch(live);
+        if (Number.isFinite(from) && start < from) return null;
+        return this.preLayOf(live);
+    }
+
+    /**
+     * LAYING-DELAY: the nest a bird of a brood not laid yet builds, for the recipes' `nest_build` (its trips carry the
+     * material there): the brood's own nest, where its eggs will be drawn, growing from the mating to the laying day. Null
+     * for any other animal, a brood not placed, out of sight (a hole) or in the props' own nest, or a kind that builds none.
+     */
+    buildSite(id: string, epoch: number): {x: number; y: number; z: number; stage: number; eggs: number; chicks: number} | null {
+        const live = this.unlaidBy.get(id);
+        const place = live?.place;
+        if (!live || !place || place.water || live.hidden || !this.unlaid(live, epoch) || this.preLayOf(live) !== "nest_build") return null;
+        return {x: place.x, y: place.y, z: place.z, stage: Math.min(this.preLayShare(live, epoch), 0.95), eggs: 0, chicks: 0};
     }
 
     /** The read's losses this page has not met: each becomes an act (or, long over, nothing). */
@@ -963,6 +1049,8 @@ export class LiveBroods<E> {
         let best = far;
         this.broods.forEach((live) => {
             const p = live.place;
+            // (Nothing laid yet: nothing to count.)
+            if (live.awaiting) return;
             if (p && Math.abs(p.x - x) < 3 && Math.abs(p.z - z) < 3 && Math.hypot(p.x - x, p.z - z) < Math.max(live.size * 3, 0.6)) best = Math.min(best, Math.max(live.size * 2.2, 0.3));
         });
         return best;
@@ -1057,6 +1145,8 @@ export class LiveBroods<E> {
         const brood = live.brood;
         // (A hatched brood's eggs are there only while they split: as many as hatched.)
         if (brood.stage !== stage) return stage === "egg" && brood.stage === "young" && !live.ended && live.hatchAt !== null && epoch < live.hatchAt + HATCH_GONE ? brood.stage_count : 0;
+        // (LAYING-DELAY: inside the mother until the laying day.)
+        if (stage === "egg" && this.unlaid(live, epoch)) return 0;
         let n = brood.count;
         live.acts.forEach((act) => {
             if (act.stage === stage && act.effectAt > epoch && act.kind !== "none") n += act.loss.count;
@@ -1317,6 +1407,15 @@ export class LiveBroods<E> {
         this.broods.forEach((live) => {
             const brood = live.brood;
             const nest = live.place;
+            // LAYING-DELAY: its eggs inside the mother until the laying day; on the day they come one by one, as a clutch
+            // seen laid does (`layAt`), and its parent walks onto them.
+            const unlaid = this.unlaid(live, epoch);
+            if (unlaid) live.awaiting = true;
+            else if (live.awaiting) {
+                live.awaiting = false;
+                // (From the laying moment itself, on the shared clock: a page that comes back to it late sees it as far on.)
+                if (!live.ended && brood.stage === "egg" && epoch - this.layEpoch(brood) < 300) live.layAt = this.layEpoch(brood);
+            }
             if (!nest) return;
             const plan = h.plan(brood.model_slug);
             const near = !view || Math.hypot(nest.x - view.x, nest.z - view.z) < reach;
@@ -1411,9 +1510,10 @@ export class LiveBroods<E> {
             const look = live.look ?? null;
             // (A nest is there under its eggs, and under nestlings; an ended one stands empty a while.)
             const wasEgg = brood.stage === "egg" || (brood.stage === "young" && brood.laid_ark_day !== null && brood.stage_ark_day !== null && brood.laid_ark_day < brood.stage_ark_day);
-            const nested = brood.stage === "egg" || (wasEgg && (brood.care === "nest" || (live.hatchAt !== null && epoch < live.hatchAt + HATCH_STAY)));
-            // (In a hole or a burrow it sits inside, out of sight: its day goes on as drawn.)
-            const carer = !live.ended && brood.stage === "egg" && brood.hold && look && !live.hidden ? this.attendant(live) : null;
+            const nested = !unlaid && (brood.stage === "egg" || (wasEgg && (brood.care === "nest" || (live.hatchAt !== null && epoch < live.hatchAt + HATCH_STAY))));
+            // (In a hole or a burrow it sits inside, out of sight: its day goes on as drawn. Not laid yet: nobody sits; its
+            // parents go about their day, a nest-builder carrying material here (`preLayCue`, `buildSite`).)
+            const carer = !unlaid && !live.ended && brood.stage === "egg" && brood.hold && look && !live.hidden ? this.attendant(live) : null;
             // (Only where it can be seen: an act keeps its animal drawn one by one with its model in, and a parent on a nest
             // across the island is a speck. Beyond the camera's reach it goes about its day; coming into reach it is on its
             // eggs at once, and it walks back onto them only after something nearer had it, or as the clutch is laid.)
@@ -1466,6 +1566,8 @@ export class LiveBroods<E> {
                 }
             } else if (live.sitter) this.release(live);
             if (nested && look && near && !live.hidden) this.drawEggs(live, look, epoch, sink);
+            // (Not laid yet, a nest-builder's: the cup it is building there, rising from the mating to the laying day.)
+            else if (unlaid && look?.nest === "nest" && near && !live.hidden && !live.propsNest && this.preLayOf(live) === "nest_build") sink.nest("nest", nest.x, nest.y, nest.z, live.size, Math.max(this.preLayShare(live, epoch), 0.05));
             // The young: the hatchlings' first seconds, the fades, the hand-over, and the specks.
             if (brood.stage !== "young") return;
             const hatch = live.hatchAt !== null ? epoch - live.hatchAt : Infinity;
@@ -1944,10 +2046,11 @@ export class LiveBroods<E> {
     }
 
     /** Development (the broods harness): each brood as it is drawn now. */
-    debug(epoch = this.now): Array<{id: string; stage: string; ended: boolean; count: number; eggs: number; young: number; models: number; place: BroodPlace | null; size: number; sitter: string | null; acts: Array<{id: string; kind: string; stage: string; t0: number; effectAt: number; acted: boolean; over: boolean; prey: string | null}>}> {
+    debug(epoch = this.now): Array<{id: string; stage: string; unlaid: boolean; ended: boolean; count: number; eggs: number; young: number; models: number; place: BroodPlace | null; size: number; sitter: string | null; acts: Array<{id: string; kind: string; stage: string; t0: number; effectAt: number; acted: boolean; over: boolean; prey: string | null}>}> {
         return Array.from(this.broods.values()).map((live) => ({
             id: live.brood.id,
             stage: live.brood.stage,
+            unlaid: this.unlaid(live, epoch),
             ended: live.ended,
             count: live.brood.count,
             eggs: Math.max(this.shown(live, epoch, "egg") - this.going(live, epoch, "egg"), 0),

@@ -1255,6 +1255,7 @@
             "eggs": "{start} ägg · {left} kvar",
             "eggsAll": "{start} ägg",
             "eggOne": "1 ägg",
+            "expecting": "Väntar ägg",
             "young": "{start} ungar · {left} kvar",
             "youngAll": "{start} ungar",
             "carried": "Väntar {start} ungar",

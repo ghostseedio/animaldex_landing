@@ -1255,6 +1255,7 @@
             "eggs": "{start} முட்டைகள் · {left} மீதம்",
             "eggsAll": "{start} முட்டைகள்",
             "eggOne": "1 முட்டை",
+            "expecting": "முட்டைகளை எதிர்பார்க்கிறது",
             "young": "{start} குட்டிகள் · {left} மீதம்",
             "youngAll": "{start} குட்டிகள்",
             "carried": "வயிற்றில் {start} குட்டிகள்",

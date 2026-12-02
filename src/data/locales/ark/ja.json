@@ -1255,6 +1255,7 @@
             "eggs": "卵{start}個 · 残り{left}個",
             "eggsAll": "卵{start}個",
             "eggOne": "卵1個",
+            "expecting": "産卵待ち",
             "young": "子ども{start}匹 · 残り{left}匹",
             "youngAll": "子ども{start}匹",
             "carried": "おなかに子ども{start}匹",

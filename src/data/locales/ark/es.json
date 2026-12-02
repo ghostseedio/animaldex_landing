@@ -1255,6 +1255,7 @@
             "eggs": "{start} huevos · quedan {left}",
             "eggsAll": "{start} huevos",
             "eggOne": "1 huevo",
+            "expecting": "Esperando huevos",
             "young": "{start} crías · quedan {left}",
             "youngAll": "{start} crías",
             "carried": "Gestando {start} crías",

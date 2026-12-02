@@ -16,6 +16,8 @@
  * Pure: no three.js, no DOM.
  */
 
+import {ARK_DAY_MS} from "@/lib/ark-clock";
+
 export type ArkBroodStage = "carried" | "egg" | "young";
 export type ArkBroodCare = "nest" | "follow" | "carry" | "guard" | "none";
 export type ArkBroodHold = "sit" | "guard";
@@ -263,6 +265,22 @@ export function arkBroodsByParent(read: ArkBroodsRead): Map<string, ArkBrood[]> 
     return out;
 }
 
+/**
+ * LAYING-DELAY (app repo docs/ark/laying-delay.md, DECISIONS 566): the engine makes an egg-layer's brood at the mating,
+ * its `laid_ark_day` days ahead (a bird's about 7, a reptile's 30, an insect's 2). Until that day its eggs are inside the
+ * mother: nothing is laid, nothing to draw or count. `arkDay`: the Ark day now (null: not known, then never unlaid).
+ */
+export function arkBroodUnlaid(brood: Pick<ArkBrood, "stage" | "laid_ark_day" | "outcome">, arkDay: number | null): boolean {
+    return brood.stage === "egg" && brood.outcome === null && brood.laid_ark_day !== null && arkDay !== null && Number.isFinite(arkDay) && brood.laid_ark_day > arkDay;
+}
+
+/** The Ark day at `nowMs` from a read's own pair (its `ark_day` as of its `as_of`); null when it has none. */
+export function arkBroodsDayAt(read: Pick<ArkBroodsRead, "ark_day" | "as_of">, nowMs: number): number | null {
+    const asOf = read.as_of ? Date.parse(read.as_of) : NaN;
+    if (read.ark_day === null || !Number.isFinite(asOf)) return null;
+    return read.ark_day + (nowMs - asOf) / ARK_DAY_MS;
+}
+
 // MARK: Words (a parent's card)
 
 /**
@@ -274,6 +292,7 @@ export const ARK_BROOD_ENGLISH = {
     eggs: "{start} eggs · {left} left",
     eggsAll: "{start} eggs",
     eggOne: "1 egg",
+    expecting: "Expecting eggs",
     young: "{start} young · {left} left",
     youngAll: "{start} young",
     carried: "Carrying {start} young",
@@ -323,10 +342,12 @@ export type ArkBroodCardLine = {
  * became of the others (who took them; the losses with no cause said as the engine records them, never a cause made
  * up). `article`: "a Grey Heron" in the reader's language.
  */
-export function arkBroodCardLine(brood: ArkBrood, words: ArkBroodWords | null | undefined, locale: string, article: (name: string) => string): ArkBroodCardLine {
+export function arkBroodCardLine(brood: ArkBrood, words: ArkBroodWords | null | undefined, locale: string, article: (name: string) => string, arkDay: number | null = null): ArkBroodCardLine {
     const w = arkBroodWords(words);
     const n = (v: number) => v.toLocaleString(locale);
     const egg = brood.stage === "egg";
+    // (LAYING-DELAY: its eggs are still inside the mother until the laying day: none to count yet.)
+    const unlaid = arkBroodUnlaid(brood, arkDay);
     // (On its own now: the read's count of a brood that became animals is 0 as each recruit leaves it; its recruits are what is left of it.)
     const independent = brood.outcome === "independent" ? brood.recruited ?? brood.count : null;
     const left = independent ?? brood.count;
@@ -334,7 +355,9 @@ export function arkBroodCardLine(brood: ArkBrood, words: ArkBroodWords | null | 
     const head =
         brood.stage === "carried"
             ? fill(w.carried, {start: n(brood.start)})
-            : egg
+            : unlaid
+              ? w.expecting
+              : egg
               ? brood.start === 1 && whole
                   ? w.eggOne
                   : fill(whole ? w.eggsAll : w.eggs, {start: n(brood.start), left: n(left)})

@@ -1255,6 +1255,7 @@
             "eggs": "{start} egg · {left} igjen",
             "eggsAll": "{start} egg",
             "eggOne": "1 egg",
+            "expecting": "Venter egg",
             "young": "{start} unger · {left} igjen",
             "youngAll": "{start} unger",
             "carried": "Venter {start} unger",

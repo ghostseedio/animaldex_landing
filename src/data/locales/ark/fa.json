@@ -1255,6 +1255,7 @@
             "eggs": "{start} تخم · {left} باقی‌مانده",
             "eggsAll": "{start} تخم",
             "eggOne": "یک تخم",
+            "expecting": "در انتظار تخم",
             "young": "{start} بچه · {left} باقی‌مانده",
             "youngAll": "{start} بچه",
             "carried": "{start} بچه در شکم دارد",

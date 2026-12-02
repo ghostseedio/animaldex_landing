@@ -1255,6 +1255,7 @@
             "eggs": "알 {start}개 · {left}개 남음",
             "eggsAll": "알 {start}개",
             "eggOne": "알 1개",
+            "expecting": "산란 예정",
             "young": "새끼 {start}마리 · {left}마리 남음",
             "youngAll": "새끼 {start}마리",
             "carried": "새끼 {start}마리 임신 중",
