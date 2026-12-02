@@ -33,7 +33,7 @@ import {airStep, boardJump, hop, jumpOff, rideFrame, rideStep, tiltOnHost, TURN_
 import {hopFlight, hops} from "@/ark-scene/riders";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
-import {actRefusal, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
+import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
 
 /**
  * Clings to a sheer face (a house's wall, a rock's side): its data's clinging surface (`behaviour-profile.ts` surface
@@ -133,12 +133,12 @@ export function flightWord(clip: string, was: FlightWord | null): FlightWord {
 /** A flyer drawn this far over the ground or the water (a perch, a flight in a scene) starts in the air there. */
 export const START_ALOFT_M = 0.5;
 
-export type PressResult = {kind: "played"; behaviour: KindBehaviour} | {kind: "shared_only"; button: SharedOnly} | {kind: "refused"; why: string};
+export type PressResult = {kind: "played"; behaviour: KindBehaviour} | {kind: "shared_only"; button: SharedOnly} | {kind: "refused"; why: string} | {kind: "court"; behaviour: KindBehaviour; partner: string};
 
 /** PC-FEEL: why Hunt or Court does nothing in practice, and what would (item 1's words; Hunt plays from item 3). */
 export const SHARED_ONLY_WHY: Record<SharedOnly, string> = {
     hunt: "Hunt: on the shared Ark only for now (practice hunts are coming)",
-    court: "Court: needs a partner who answers (on the shared Ark only)"
+    court: "Court: no partner nearby"
 };
 
 export type PracticeOptions = {
@@ -443,6 +443,9 @@ export class PracticeRoom {
     rig: boolean | null;
     /** Indoors on a room's floor (not soft ground). */
     private readonly indoors: boolean;
+    /** PC-FEEL rule C: its courtship display as its rig plays it (null: none drawn), and whether it may court now (the scene's word). */
+    private courtShow: KindBehaviour | null = null;
+    private courtNow: {partner: string; name: string} | {why: string} = {why: "Court: no partner nearby"};
     private word: FlightWord | null = null;
     private readonly log: (line: string) => void;
     /** The stick pushed in the last step (an act pressed while it is keeps playing till a new push). */
@@ -551,6 +554,8 @@ export class PracticeRoom {
             return;
         }
         this.rig = true;
+        const display = courtBehaviour(this.o.animal.slug);
+        this.courtShow = display ? playableBehaviour(display, has) : null;
         const out: KindButton[] = [];
         for (const b of buttonsOf(this.o.animal.slug, (x) => playableBehaviour(x, has) !== null)) {
             if (b.kind !== "behaviour") out.push(b);
@@ -584,8 +589,19 @@ export class PracticeRoom {
 
     /** PC-FEEL item 1: why a button can't play here and now (what would make it work), or null when it plays. */
     refusal(button: PracticeButton, touch = false): string | null {
+        if (button.kind === "court") {
+            if ("why" in this.courtNow) return this.courtNow.why;
+            if (this.rig === false) return "Court: its moves are still loading";
+            if (!this.courtShow) return "Court: no display drawn for it yet";
+            return actRefusal(this.courtShow, this.place(touch));
+        }
         if (button.kind !== "behaviour") return SHARED_ONLY_WHY[button.kind];
         return actRefusal(button.behaviour, this.place(touch));
+    }
+
+    /** PC-FEEL rule C: the scene's word on courting now (a partner in range, or why not). */
+    setCourt(court: {partner: string; name: string} | {why: string}): void {
+        this.courtNow = court;
     }
 
     private ctx() {
@@ -599,6 +615,13 @@ export class PracticeRoom {
 
     /** A button: a behaviour plays (animation only), or says why not; Hunt and Court need the shared Ark. */
     press(button: PracticeButton, now: number, touch = false): PressResult {
+        if (button.kind === "court") {
+            const why = this.refusal(button, touch);
+            if (why || !this.courtShow || "why" in this.courtNow) return {kind: "refused", why: why ?? "Court: no partner nearby"};
+            this.active = {behaviour: this.courtShow, since: now, held: this.pushed};
+            this.log(`[ark practice] court: displays to ${this.courtNow.name} (practice: nothing recorded)`);
+            return {kind: "court", behaviour: this.courtShow, partner: this.courtNow.partner};
+        }
         if (button.kind !== "behaviour") {
             this.log(`[ark practice] ${button.kind}: shared mode only (nothing decided, nothing recorded)`);
             return {kind: "shared_only", button: button.kind};

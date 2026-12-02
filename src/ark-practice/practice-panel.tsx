@@ -161,7 +161,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const [choices, setChoices] = useState<Choice[]>([]);
     const [nearby, setNearby] = useState<Choice[]>([]);
     const [steering, setSteering] = useState<ArkAnimal | null>(null);
-    const [hud, setHud] = useState<{stamina: number; habitat: number; notice: string | null; water?: boolean; canFly?: boolean; aloft?: boolean; flight?: string | null} | null>(null);
+    const [hud, setHud] = useState<{stamina: number; habitat: number; notice: string | null; water?: boolean; canFly?: boolean; aloft?: boolean; flight?: string | null; encounter?: string | null} | null>(null);
     const [toast, setToast] = useState<string | null>(null);
     const [touch, setTouch] = useState(false);
     const [knob, setKnob] = useState<{x: number; y: number} | null>(null);
@@ -373,8 +373,13 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const result = run.room.press(button, performance.now(), touch);
             if (result.kind === "shared_only") say(SHARED_ONLY_WHY[result.button]);
             else if (result.kind === "refused") say(result.why);
+            else if (result.kind === "court") {
+                // (PC-FEEL rule C: its partner answers, or not; a rival may square up. Practice: nothing recorded.)
+                const answer = scene()?.practiceCourt?.(run.animal.id, result.behaviour.clips);
+                if (answer) say(answer.line);
+            }
         },
-        [say, touch]
+        [say, touch, scene]
     );
 
     // The chooser: what the scene draws now, again each second while it is open.
@@ -434,7 +439,10 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const moved = tiltInput(tilt, yaw, runHeld.current || keys.current.has("ShiftLeft") || keys.current.has("ShiftRight"));
             // (Up and down: a swimmer's depth, from the keys or the touch buttons.)
             const vertical = depthHeld.current || keysVertical(keys.current);
-            const plain = vertical ? {...moved, vertical} : moved;
+            // (Development: `__arkPracticeSteerTo = {x, z}` walks it there, for the encounter stills.)
+            const to = process.env.NODE_ENV !== "production" ? (window as unknown as {__arkPracticeSteerTo?: {x: number; z: number; run?: boolean} | null}).__arkPracticeSteerTo : null;
+            const toward = to && run.frame && Math.hypot(to.x - run.frame.x, to.z - run.frame.z) > 0.3 ? {...moved, dirX: (to.x - run.frame.x) / Math.hypot(to.x - run.frame.x, to.z - run.frame.z), dirZ: (to.z - run.frame.z) / Math.hypot(to.x - run.frame.x, to.z - run.frame.z), amount: 1, run: Boolean(to.run)} : moved;
+            const plain = vertical ? {...toward, vertical} : toward;
             let input = plain;
             if (run.room.a.canFly) {
                 // A flyer: F (or Fly) takes off and lands; Space or E flaps and climbs, Q or C sinks, Shift stoops.
@@ -458,7 +466,10 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             if (now - hudAt > 250) {
                 hudAt = now;
                 const f = run.frame;
-                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null, water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight});
+                // (PC-FEEL item 2: what the animals near it are doing about it, and whether it may court.)
+                const met = scene()?.practiceEncounter?.(run.animal.id) ?? null;
+                if (met) run.room.setCourt(met.court);
+                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null, water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: met?.line ?? null});
                 // (PC-FEEL item 1: its rig came in after it was steered: its buttons are the ones it can play.)
                 if (run.room.rig === false) {
                     const handle = scene();
@@ -567,6 +578,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                         <Meter label="Habitat" value={hud?.habitat ?? 1} />
                         {hud?.flight ? <span className="font-semibold text-sky-200">{hud.flight}</span> : null}
                         {hud?.notice ? <span className="text-amber-200">{hud.notice}</span> : null}
+                        {hud?.encounter ? <span className="max-w-[14rem] font-semibold text-sky-100">{hud.encounter}</span> : null}
                     </div>
                     <div className={`absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${touch ? "bottom-40" : "bottom-4"}`}>
                         {buttons.map((b, i) => {

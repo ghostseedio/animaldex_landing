@@ -276,6 +276,7 @@ import type {ArkWorldSampler as PracticeWorldSampler} from "@/ark-scene/world-sa
 import type {AttachTag} from "@/ark-scene/world-sampler";
 import {ISLANDS as CONTROL_ISLANDS} from "@/ark-control/islands";
 import {ReactiveLayer, offsetShare, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
+import {wrapAngle as encounterWrap} from "@/ark-scene/head-look";
 import {reactiveWorldQueries, type ReactiveWorldQueries} from "@/ark-scene/reactive-world";
 import {canEat, intelProfile} from "@/ark-scene/intelligence-profile";
 import {wildGroundStream} from "@/ark-scene/islands/wild/render/ground-stream";
@@ -5338,17 +5339,28 @@ const walkOf = (slug: string): number => {
         const reach = budget.radius + budget.reach;
         const inputs: ReactiveInput[] = [];
         const byId = new Map<string, (typeof list)[number]>();
+        // PC-FEEL (encounters): with an animal steered, each one near knows its sex, whether it is grown and in season
+        // (a rival, a partner), and in practice (local only) a flight from the steered one runs its real length.
+        const steering = puppet;
+        const epochNow = worldMs() / 1000;
+        encounterNear = [];
         for (const c of list) {
             const e = c.entry;
             e.reactive = null;
+            const steeredHere = Boolean(steering && e.steered && steering.id === e.animal.id);
             // p2 (ocean): not one out on its open-ocean loop (its way is the loop's: a body turn would swim it backwards).
             // (ARK-CONTACT: past the reach only while it still holds a step of the layer's, to ease back from it: zooming
             // out past the reach snapped it back to its schedule's place, a jump the owner saw on the giraffes.)
-            if (!e.sched || e.steered || e.micro || e.visitor || e.place.burrow || e.ocean || (c.distance > reach && !reactive.holding(e.animal.id))) continue;
+            // (PC-FEEL: the steered one is in, as what the others perceive where it is drawn; it is never stepped.)
+            if (!e.sched || (e.steered && !steeredHere) || e.micro || e.visitor || e.place.burrow || e.ocean || (c.distance > reach && !reactive.holding(e.animal.id) && !steeredHere)) continue;
+            if (steering && !steeredHere) encounterNear.push(c.entry);
             const intel = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
             const sp = e.sched.pose;
             const young = youngFor(e);
-            byId.set(e.animal.id, c);
+            if (!steeredHere) byId.set(e.animal.id, c);
+            const steeredAt = steeredHere ? steering!.at() : null;
+            const court = courtedBy.get(e.animal.id);
+            const grown = steering ? (liveliness.ageOf(e)?.stage ?? "adult") === "adult" : undefined;
             inputs.push({
                 id: e.animal.id,
                 slug: e.animal.model_slug,
@@ -5366,9 +5378,20 @@ const walkOf = (slug: string): number => {
                 asleep: e.state.asleep,
                 // (SIG3: a recipe's act too: it holds the animal to the place its recipe chose, an edge, an anvil, a
                 // burrow; a shy tortoise wallowing at the water's edge backed off the camera down the bank, onto the bed.)
-                acting: Boolean(e.act || e.moment || e.visitor || (sp as RecipePose | null | undefined)?.act) || !scheduled(e),
+                acting: steeredHere || Boolean(e.act || e.moment || e.visitor || (sp as RecipePose | null | undefined)?.act) || !scheduled(e),
                 // A predator running down its prey in a meal's chase (`acts.ts`): nearby prey scatter from it.
-                chasing: Boolean(e.act?.role === "hunter" && (e.act.speed ?? 0) > Math.max(e.length, 0.3) * 1.2),
+                // (PC-FEEL: the steered one in a practice hunt's rush, too.)
+                chasing: steeredHere ? Boolean(steering!.chasing?.()) : Boolean(e.act?.role === "hunter" && (e.act.speed ?? 0) > Math.max(e.length, 0.3) * 1.2),
+                ...(steering
+                    ? {
+                          steered: steeredHere,
+                          roomy: !steering.live,
+                          sex: sexLook(e.animal.id, e.animal.model_slug).sex,
+                          adult: grown,
+                          inSeason: seasonFactor(speciesRecipes(e.animal.model_slug), "mating", epochNow) > 0.5,
+                          courted: court && court.until > epochNow ? {by: court.by, answer: court.answer} : null
+                      }
+                    : {}),
                 parentId: young.parent,
                 youngPlay: young.play,
                 headHeight: c.modelHeight * 0.8,
@@ -5380,7 +5403,9 @@ const walkOf = (slug: string): number => {
                 // (SIG-DEFENCE: a thumper while its thumps last; a rearer only when cornered: `holdsNow`.)
                 holds: holdsNow(e.animal.model_slug, e.defence),
                 escapes: escapesRunning(e.animal.model_slug),
-                shared: {x: c.pose.x, y: c.pose.base, z: c.pose.z, yaw: c.pose.yaw, moving: Boolean(sp?.moving) || (e.act?.speed ?? 0) > 0.3, aloft: Boolean(sp?.aloft) || e.air > 0.5, doing: sp?.doing ?? "rest", spot: e.sched.trip?.to.point ?? null}
+                shared: steeredHere
+                    ? {x: c.pose.x, y: c.pose.base, z: c.pose.z, yaw: c.pose.yaw, moving: Boolean(steeredAt?.moving), aloft: Boolean(steeredAt?.aloft), doing: steeredAt?.moving ? "walk" : "rest", spot: null}
+                    : {x: c.pose.x, y: c.pose.base, z: c.pose.z, yaw: c.pose.yaw, moving: Boolean(sp?.moving) || (e.act?.speed ?? 0) > 0.3, aloft: Boolean(sp?.aloft) || e.air > 0.5, doing: sp?.doing ?? "rest", spot: e.sched.trip?.to.point ?? null}
             });
         }
         reactiveInputs = inputs.length;
@@ -5448,7 +5473,96 @@ const walkOf = (slug: string): number => {
             pose.yaw += led ? led.bodyYaw : o.bodyYaw;
             pose.base -= o.crouch * c.modelHeight * 0.08;
         });
+        if (steering) stepEncounter(steering.id, list);
         reactiveMs = performance.now() - t0;
+    };
+
+    // MARK: Encounters with the steered animal (PC-FEEL item 2; the reactions are the reactive layer's)
+    /** The animals near the steered one this frame (the reactive layer's), for Court's partner and the HUD's line. */
+    let encounterNear: Entry[] = [];
+    /** Who noticed the steered animal, and when (s): a flight counts as from it for a while after its look. */
+    const noticedSteered = new Map<string, number>();
+    /** PC-FEEL: one the steered animal displayed to, how it answers, till when (world s); the clips it displays back with. */
+    const courtedBy = new Map<string, {by: string; answer: "receptive" | "refuse" | "rival"; until: number; clips: readonly string[]}>();
+    /** The HUD's line now (what the animals near are doing about it), and the one it turns its head to. */
+    let steeredEncounter: {line: string | null; from: string | null} = {line: null, from: null};
+    const ENCOUNTER_LINES: Partial<Record<ReactiveOut["action"], [number, (name: string) => string]>> = {
+        stalk: [10, (n) => `A ${n} is stalking you`],
+        watch_prey: [9, (n) => `A ${n} is watching you`],
+        threat_display: [8, (n) => `The ${n} is warning you off`],
+        shield_young: [8, (n) => `The ${n} is shielding its young`],
+        court_answer: [8, (n) => `The ${n} answers your display`],
+        flee: [7, (n) => `The ${n} is running from you`],
+        play_dead: [6, (n) => `The ${n} is playing dead`],
+        withdraw: [6, (n) => `The ${n} has pulled in`],
+        freeze: [5, (n) => `The ${n} has frozen`],
+        alert: [5, (n) => `The ${n} has seen you`],
+        make_way: [3, (n) => `The ${n} steps out of your way`]
+    };
+    const encounterName = (e: Entry) => (e.animal.kind_name ?? e.animal.name).toLowerCase();
+    const stepEncounter = (steeredId: string, list: Array<{entry: Entry; distance: number; pose: Pose; modelHeight: number}>) => {
+        const now = worldMs() / 1000;
+        const me = list.find((c) => c.entry.animal.id === steeredId);
+        let best: {rank: number; line: string; entry: Entry} | null = null;
+        for (const c of list) {
+            const o = c.entry.reactive;
+            if (!o || c.entry.animal.id === steeredId) continue;
+            if (o.looking === steeredId) noticedSteered.set(c.entry.animal.id, now);
+            const noticed = now - (noticedSteered.get(c.entry.animal.id) ?? -Infinity) < 4;
+            const rule = ENCOUNTER_LINES[o.action];
+            if (!rule || !noticed) continue;
+            const court = courtedBy.get(c.entry.animal.id);
+            const answer = court && court.until > now ? court.answer : null;
+            const name = encounterName(c.entry);
+            const line = answer === "rival" ? `A rival ${name} is squaring up` : answer === "refuse" ? `The ${name} isn't interested` : o.called ? `The ${name} calls the alarm` : rule[1](name);
+            const rank = rule[0] + (o.called ? 0.5 : 0) - (me ? Math.hypot(c.pose.x - me.pose.x, c.pose.z - me.pose.z) * 0.01 : 0);
+            if (!best || rank > best.rank) best = {rank, line, entry: c.entry};
+        }
+        steeredEncounter = {line: best?.line ?? null, from: best?.entry.animal.id ?? null};
+        // (Its head turns to the one that matters, a predator watching it most of all: the reactive layer's look, never its move.)
+        if (me && best) {
+            const them = list.find((c) => c.entry === best!.entry);
+            if (them) {
+                const yaw = encounterWrap(Math.atan2(them.pose.x - me.pose.x, them.pose.z - me.pose.z) - me.pose.yaw);
+                me.entry.reactive = {dx: 0, dz: 0, bodyYaw: 0, headYaw: Math.max(-1.1, Math.min(1.1, yaw)), headPitch: 0.08, headWeight: Math.abs(yaw) < 2.2 ? 0.85 : 0, crouch: 0, action: "off", called: false, alarmed: 0, looking: them.entry.animal.id};
+            }
+        }
+        courtedBy.forEach((v, k) => {
+            if (v.until < now - 1) courtedBy.delete(k);
+        });
+    };
+    /** PC-FEEL rule C: whether the steered animal may court now, and with whom (or why not). */
+    const courtOf = (steeredId: string): {partner: Entry; rival: Entry | null} | {why: string} => {
+        const me = findEntry(steeredId);
+        if (!me) return {why: "Court: no partner nearby"};
+        const slug = me.animal.model_slug;
+        const now = worldMs() / 1000;
+        if ((liveliness.ageOf(me)?.stage ?? "adult") !== "adult") return {why: "Court: too young"};
+        if (seasonFactor(speciesRecipes(slug), "mating", now) <= 0.5) return {why: "Court: out of breeding season"};
+        const sex = sexLook(me.animal.id, slug).sex;
+        const at = me.middle ?? null;
+        if (!at) return {why: "Court: no partner nearby"};
+        const range = Math.max(8, me.length * 8);
+        let partner: Entry | null = null;
+        let rival: Entry | null = null;
+        let pd = Infinity;
+        let rd = Infinity;
+        for (const e of encounterNear) {
+            if (e.animal.model_slug !== slug || !e.middle || (liveliness.ageOf(e)?.stage ?? "adult") !== "adult") continue;
+            const d = Math.hypot(e.middle.x - at.x, e.middle.z - at.z);
+            if (d > range) continue;
+            const other = sexLook(e.animal.id, slug).sex;
+            // (A partner sitting on eggs or young is not one: the brood comes first.)
+            const brooding = /brood|nest|incubat|egg/.test(e.animal.state?.kind ?? "") || Boolean(e.act);
+            if ((sex === null || other === null || other !== sex) && !brooding && d < pd) {
+                partner = e;
+                pd = d;
+            } else if (sex && other === sex && d < rd) {
+                rival = e;
+                rd = d;
+            }
+        }
+        return partner ? {partner, rival} : {why: "Court: no partner nearby"};
     };
 
     // MARK: Powers you can see (decision 420; `power-show.ts`, loaded lazily)
@@ -7083,6 +7197,15 @@ const walkOf = (slug: string): number => {
         let beat = !state.flying && !byRecipe && !reacted && own?.pose ? beatClip(own.pose.beat, own.pose.doing, (name) => Boolean(clip(name))) : null;
         if (watching && headDown(beat)) beat = null;
         if (beat && (!want || want === "idle")) want = beat;
+        // PC-FEEL rule C: answering the steered one's display, it displays back (its own clip for the display's states).
+        const courting = entry.reactive?.action === "court_answer" ? courtedBy.get(entry.animal.id) : undefined;
+        if (courting && (!want || want === "idle")) {
+            const back = courting.clips.map((name) => (clip(name) ? name : recipeClip(name, (n) => Boolean(clip(n)))?.name ?? null)).find(Boolean) ?? null;
+            if (back) {
+                want = back;
+                mode = "time";
+            }
+        }
         // Practice: a behaviour button's clip, the first of its list this rig has (moving keeps its gait).
         if (entry.steered && puppet?.id === entry.animal.id && (!want || want === "idle")) {
             // (PC-FEEL: a recipe state by the rig's own clip for it, `recipeClip`, as the scene's recipes play it.)
@@ -13887,6 +14010,25 @@ const walkOf = (slug: string): number => {
             const rig = rigs.get(slug);
             // (PC-FEEL: a recipe state its rig plays by another name counts: `recipeClip`, as the puppet plays it.)
             return rig ? (name: string) => Boolean(rig.clips[name]) || Boolean(recipeClip(name, (n) => Boolean(rig.clips[n]))) : null;
+        },
+        // (PC-FEEL item 2: what the animals near the steered one are doing about it (the HUD's line), and whether it may court.)
+        practiceEncounter: (id: string) => {
+            const court = courtOf(id);
+            return {line: puppet?.id === id ? steeredEncounter.line : null, court: "why" in court ? {why: court.why} : {partner: court.partner.animal.id, name: encounterName(court.partner)}};
+        },
+        // (PC-FEEL rule C: the steered one displays; its partner answers by realism (in season and not brooding, most do;
+        // seeded per partner and Ark day), and a same-sex grown one near squares up. Practice only: nothing is recorded.)
+        practiceCourt: (id: string, clips: readonly string[]) => {
+            if (!puppet || puppet.id !== id || puppet.live) return null;
+            const court = courtOf(id);
+            if ("why" in court) return {line: court.why};
+            const now = worldMs() / 1000;
+            const day = Math.floor(now / 86400);
+            const receptive = unit(court.partner.animal.id, "court", day) < 0.65;
+            courtedBy.set(court.partner.animal.id, {by: id, answer: receptive ? "receptive" : "refuse", until: now + 8, clips});
+            if (court.rival) courtedBy.set(court.rival.animal.id, {by: id, answer: "rival", until: now + 8, clips: []});
+            const name = encounterName(court.partner);
+            return {line: receptive ? `The ${name} answers your display` : `The ${name} isn't interested`};
         },
         // (PC-FEEL: its rig in, still loading, or none listed for its kind: the buttons say which.)
         puppetRig: (slug: string) => (rigs.get(slug) ? "ready" : rigs.available(slug) ? "loading" : "none"),

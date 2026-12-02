@@ -395,6 +395,8 @@ export type ControlPuppet = {
     id: string;
     at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: PuppetWater; moving: boolean} | null;
     clips?: () => readonly string[] | null;
+    /** PC-FEEL: steered live: the scene's reactions to it are narration only (short flights that ease back). */
+    live?: boolean;
 };
 
 export function puppetWater(mode: Mode): PuppetWater {
@@ -411,7 +413,7 @@ export function puppetOf(id: string, pose: () => ControlPose | null, clips?: () 
     return {id, at: () => {
         const p = pose();
         return p ? puppetAt(p) : null;
-    }, clips};
+    }, clips, live: true};
 }
 
 /** An island's square for tests and the HUD (half-width, m). */

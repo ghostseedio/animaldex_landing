@@ -115,6 +115,20 @@ export type ReactiveInput = {
     holds?: boolean | "cornered";
     /** SIG-DEFENCE: its species' own move is made running (a gecko's tail dropped as it escapes, a cottontail's flagged tail): it never pulls in for an "armour" its generated defence list may also name. */
     escapes?: boolean;
+    /**
+     * PC-FEEL (encounters): the animal this viewer steers (practice or live). The others perceive it where it is drawn
+     * (a threat to what it eats, prey to what eats it, kin, a rival); it is never stepped itself (`acting` too).
+     */
+    steered?: boolean;
+    /** PC-FEEL: practice is on (local only): a flight from the steered animal runs its real length, not a few body lengths. */
+    roomy?: boolean;
+    /** PC-FEEL: its sex and whether it is grown (a rival, a partner). */
+    sex?: "male" | "female" | null;
+    adult?: boolean;
+    /** PC-FEEL: its kind's breeding season is on now (stored months; none stored: all year). */
+    inSeason?: boolean;
+    /** PC-FEEL: the steered animal displayed to it: it answers (`court_answer`), moves off (`refuse`), or squares up (`rival`). */
+    courted?: {by: string; answer: "receptive" | "refuse" | "rival"} | null;
 };
 
 export type ReactiveWeather = {rain: number; wind: number; windDirection: number; fog: number; storm: number; lightning?: number};
@@ -178,7 +192,11 @@ export type ReactiveAction =
     | "watch_prey"
     | "recover"
     | "startle"
-    | "withdraw";
+    | "withdraw"
+    /** PC-FEEL: steps out of a bigger steered animal's way (other kinds, no food link). */
+    | "make_way"
+    /** PC-FEEL: answers the steered animal's courtship display (faces it, comes closer, displays back). */
+    | "court_answer";
 
 export type ReactiveOut = {
     /** The offset from the shared position (m, world x and z). */
@@ -261,8 +279,23 @@ export const reactiveEnvelope: EnvelopeFn = (input, fleeing) => {
     if (input.acting || input.shared.aloft || input.sessile) return 0;
     const base = Math.min(Math.max(0.8 * input.length + 0.4, 0.5), 2.5);
     if (!fleeing) return base;
-    return Math.min(Math.max(3.5 * input.length + 1.5, 2), 9);
+    const flee = Math.min(Math.max(3.5 * input.length + 1.5, 2), 9);
+    // PC-FEEL: in practice (local only) a flight runs on past its flight distance, as far again and a little more (a
+    // gazelle bolts 20-30 m, then turns to look: Walther 1969), never more than 30 m; it eases back once calm.
+    return input.roomy ? Math.max(flee, Math.min(2.5 * Math.max(input.intel.flight, 1) + 2, 30)) : flee;
 };
+
+/** PC-FEEL: how close another kind may come before it steps aside (m): about a body length of the bigger plus a little. */
+export function personalSpace(me: ReactiveInput, other: ReactiveInput): number {
+    return Math.max(me.length, other.length) * 1.2 + 0.4;
+}
+
+/** PC-FEEL: a same-sex grown one of its kind it squares up to: territorial kinds (solitary, pairs) always, the rest in season. */
+export function rivalOf(me: ReactiveInput, other: ReactiveInput): boolean {
+    if (other.slug !== me.slug || !me.adult || !other.adult || !me.sex || me.sex !== other.sex) return false;
+    const territorial = me.social === "solitary" || me.social === "pair";
+    return territorial || (me.sex === "male" && Boolean(me.inSeason));
+}
 
 /**
  * How fast it runs from a threat (m/s): its speed stat in body lengths a second (1.5 for the slowest … 5.5 for the
@@ -520,6 +553,8 @@ const FEEDING = new Set(["forage", "graze", "visit_flowers", "drink"]);
 const RESTING = new Set(["rest", "idle", "groom", "bask", "perch", "hide"]);
 /** The actions of an animal reacting to a threat (it counts its alarm from the first of them). */
 const REACTING = new Set<ReactiveAction>(["alert", "freeze", "flee", "shield_young", "threat_display", "hide_behind_parent", "play_dead", "withdraw"]);
+/** PC-FEEL: the steered animal is this near: it may make way, square up or answer a display. */
+const ENCOUNTER_REACH = 12;
 /**
  * Prey near a chase scatter (the motion pass's chases): each bolts off at its own seeded angle either side of straight
  * away, up to this far (rad), so a herd splits and fans out instead of running as one block.
@@ -545,6 +580,8 @@ export class ReactiveLayer {
     private now = 0;
     budget: ReactiveBudget;
     private envelope: EnvelopeFn;
+    /** PC-FEEL: the steered animal among this frame's inputs, or null. */
+    private steeredNow: ReactiveInput | null = null;
     stats: ReactiveStats = {agents: 0, perceptions: 0, sightChecks: 0, ms: 0, alarms: 0};
 
     constructor(options: ReactiveOptions = {}) {
@@ -617,6 +654,7 @@ export class ReactiveLayer {
         }
         this.camPrev = cam ? {...cam} : null;
         const byId = new Map(inputs.map((i) => [i.id, i]));
+        this.steeredNow = inputs.find((i) => i.steered) ?? null;
         const near = cam
             ? inputs
                   .map((i) => ({i, d: Math.hypot(i.shared.x - cam.x, i.shared.z - cam.z)}))
@@ -1021,8 +1059,55 @@ export class ReactiveLayer {
             }
         }
 
+        // MARK: The steered animal (PC-FEEL encounters: rules C, D, E; A and B are the danger and hunting above)
+        let encounter = false;
+        if (!dangerous && action !== "stalk" && action !== "watch_prey" && this.steeredNow && this.steeredNow.id !== me.id) {
+            const o = this.steeredNow;
+            const ux = o.shared.x - me.shared.x;
+            const uz = o.shared.z - me.shared.z;
+            const ud = Math.hypot(ux, uz) || 1e-3;
+            const toward = Math.atan2(ux, uz);
+            const court = me.courted && me.courted.by === o.id ? me.courted.answer : null;
+            if (court === "receptive" || court === "rival") {
+                // C: it answers the display (faces it, comes to about a body length and a half, displays back), or a
+                // rival squares up to it, head on.
+                encounter = true;
+                action = court === "receptive" ? "court_answer" : "threat_display";
+                const keep = (me.length + o.length) * 0.75 + 0.2;
+                const k = court === "receptive" ? Math.max(ud - keep, 0) / ud : 0;
+                target = {x: agent.offset.x + ux * k, z: agent.offset.z + uz * k};
+                speed = 0.8 * Math.max(me.length, 0.3);
+                faceYaw = toward;
+                look = {x: o.shared.x, y: o.shared.y + o.length * 0.4, z: o.shared.z};
+                lookLabel = o.id;
+            } else if (court === "refuse" || ud < ENCOUNTER_REACH) {
+                const rival = rivalOf(me, o) && ud < Math.max(3 * me.length + 1, 2.5);
+                const space = personalSpace(me, o) * (me.intel.mixed && o.intel.mixed ? 0.6 : 1);
+                // E: another kind (no food link either way: those are danger or hunting) comes into its space: it steps
+                // aside unless it is much the bigger (an elephant walks on, a bird hops aside). Mixed herds stand closer.
+                const otherKind = o.slug !== me.slug && me.length < o.length * 1.5 && ud < space;
+                if (court === "refuse" || otherKind) {
+                    encounter = true;
+                    action = "make_way";
+                    const reach = this.envelope(me, false);
+                    target = {x: agent.offset.x - (ux / ud) * reach, z: agent.offset.z - (uz / ud) * reach};
+                    speed = 1.2 * Math.max(me.length, 0.3);
+                    look = {x: o.shared.x, y: o.shared.y + o.length * 0.4, z: o.shared.z};
+                    lookLabel = o.id;
+                } else if (rival) {
+                    // D: a territorial one (or a male in season) squares up to a same-sex grown one of its kind.
+                    encounter = true;
+                    action = "threat_display";
+                    target = {...agent.offset};
+                    faceYaw = toward;
+                    look = {x: o.shared.x, y: o.shared.y + o.length * 0.4, z: o.shared.z};
+                    lookLabel = o.id;
+                }
+            }
+        }
+
         // MARK: Calm choices (utility)
-        if (!dangerous && action !== "stalk" && action !== "watch_prey") {
+        if (!encounter && !dangerous && action !== "stalk" && action !== "watch_prey") {
             if (world.now >= agent.choiceUntil) {
                 const choice = this.choose(me, agent, world, kin, byId);
                 agent.choice = choice;

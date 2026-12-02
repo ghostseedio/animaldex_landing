@@ -535,6 +535,10 @@ export type ArkPuppet = {
     /** `ride` (lane CLIMB): on its host (a flea on its cat), the host and its spot there: drawn on the host as the host is drawn. */
     at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; water?: "wade" | "surface" | "under" | null; aloft?: boolean; moving: boolean; surface?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null; ride?: {host: string; s: number; phi: number} | null} | null;
     clips?: () => readonly string[] | null;
+    /** PC-FEEL: steered live (the shared Ark's engine decides where animals are): reactions stay narration, flights short. */
+    live?: boolean;
+    /** PC-FEEL item 3: in a practice hunt's rush (prey near scatter from it, as from a meal's chase). */
+    chasing?: () => boolean;
 };
 
 export type ArkSceneHandle = ArkRuntimeHandle & {
@@ -605,6 +609,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     puppetClips?: (slug: string) => ((name: string) => boolean) | null;
     /** Practice (PC-FEEL): its kind's rig is in, still loading, or none is listed (drawn without moves). */
     puppetRig?: (slug: string) => "ready" | "loading" | "none";
+    /** Practice (PC-FEEL item 2): what the animals near the steered one do about it (the HUD's line), and Court's partner or why not. */
+    practiceEncounter?: (id: string) => {line: string | null; court: {partner: string; name: string} | {why: string}};
+    /** Practice (PC-FEEL rule C): the steered one displays (`clips`: its display's states): its partner answers; the line to show. */
+    practiceCourt?: (id: string, clips: readonly string[]) => {line: string} | null;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */
     cameraYaw?: () => number;
     /**

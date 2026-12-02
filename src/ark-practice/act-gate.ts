@@ -17,7 +17,7 @@
 
 import {TEMPLATES} from "@/ark-scene/recipe-templates";
 import {BLOCKS} from "@/ark-scene/behaviour-blocks";
-import type {KindBehaviour} from "@/ark-control/behaviours";
+import {signatureIds, type KindBehaviour} from "@/ark-control/behaviours";
 
 /** What an act needs where the animal is. */
 export type ActNeeds = {water: boolean; soil: boolean; air: boolean; wetOrSoil: boolean};
@@ -92,4 +92,25 @@ export function playableBehaviour(b: KindBehaviour, has: (name: string) => boole
     if (!steps.length) return null;
     if (steps.length === b.steps.length && steps.every((s, i) => s.clips.length === b.steps[i].clips.length)) return b;
     return {...b, steps, clips: Array.from(new Set(steps.flatMap((s) => s.clips))), seconds: steps.reduce((sum, s) => sum + s.seconds, 0)};
+}
+
+/**
+ * PC-FEEL rule C: its courtship display, from its own mating-season (or male-and-female pair) template: the blocks it
+ * holds or leaps in, in order (a pair's walk to the other is the player's to steer). None: its data has no display.
+ */
+export function courtBehaviour(slug: string): KindBehaviour | null {
+    for (const {id} of signatureIds(slug)) {
+        const t = TEMPLATES[id];
+        if (!t || !(t.season === "mating" || (t.kind === "pair" && t.sex === "mixed"))) continue;
+        const steps: Array<{clips: readonly string[]; seconds: number}> = [];
+        for (const step of [...t.steps, ...(t.tail ?? [])]) {
+            const block = BLOCKS[step.b];
+            if (!block || (block.motion !== "hold" && block.curve !== "leap") || step.if === "caught") continue;
+            steps.push({clips: block.states, seconds: step.s ? (step.s[0] + step.s[1]) / 2 : block.curve === "leap" ? 0.7 : 1.5});
+        }
+        if (!steps.length) continue;
+        const seconds = Math.min(steps.reduce((sum, s) => sum + s.seconds, 0), 8);
+        return {id: "court", label: "Court", about: t.label, source: "signature", clips: Array.from(new Set(steps.flatMap((s) => s.clips))), steps, seconds};
+    }
+    return null;
 }
