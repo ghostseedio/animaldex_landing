@@ -37,12 +37,15 @@ export const ZOO_V3_FRAME = {spine: S(-66), west: S(-322), south: S(11)} as cons
  * Row depths (m), south to north. (The coordinator, 2026-12-02, "grow the zoo frame": 3 m deeper than the plots
  * need, for their setbacks and turns within the band; the safari moved 25 m north for it, `safari.ts` SAFARI_NORTH.)
  */
-export const ZOO_V3_DEPTHS = [50, 35, 33, 29, 25] as const;
+export const ZOO_V3_DEPTHS = [48, 33, 31, 27, 23] as const;
 
-/** keep_2's verges this much wider each side (m): the rows either side of it bow apart by 4 m less (`zooWarp`). */
-const KEEP2_EXTRA = 2;
+/**
+ * Each corridor's verges this much wider each side (m) than the paths' own (`ZOO_V3_PATH`): what the rows either side
+ * of it may bow towards each other (`zooWarp`), with the 12 m between plots and a path's 3.2 m off a fence kept.
+ */
+const EXTRA = {zooA: 1, keep1: 2, zooB: 1, keep2: 2} as const;
 /** North of zoo_c, the margin its bow takes back to the straight edge (m). */
-export const ZOO_V3_BOW_MARGIN = 6;
+export const ZOO_V3_BOW_MARGIN = 8;
 
 function stack() {
     const P = ZOO_V3_PATH;
@@ -50,17 +53,17 @@ function stack() {
     const zooD = ZOO_V3_FRAME.south - P.visitor / 2 - 0.5;
     const r1Back = zooD - P.visitor / 2 - P.back;
     const r1Front = r1Back - d1;
-    const zooA = r1Front - P.verge - P.visitor / 2;
-    const r2Front = zooA - P.visitor / 2 - P.verge;
+    const zooA = r1Front - P.verge - EXTRA.zooA - P.visitor / 2;
+    const r2Front = zooA - P.visitor / 2 - P.verge - EXTRA.zooA;
     const r2Back = r2Front - d2;
-    const keep1 = r2Back - P.keeperVerge - P.keeper / 2;
-    const r3Back = keep1 - P.keeper / 2 - P.keeperVerge;
+    const keep1 = r2Back - P.keeperVerge - EXTRA.keep1 - P.keeper / 2;
+    const r3Back = keep1 - P.keeper / 2 - P.keeperVerge - EXTRA.keep1;
     const r3Front = r3Back - d3;
-    const zooB = r3Front - P.verge - P.visitor / 2;
-    const r4Front = zooB - P.visitor / 2 - P.verge;
+    const zooB = r3Front - P.verge - EXTRA.zooB - P.visitor / 2;
+    const r4Front = zooB - P.visitor / 2 - P.verge - EXTRA.zooB;
     const r4Back = r4Front - d4;
-    const keep2 = r4Back - P.keeperVerge - KEEP2_EXTRA - P.keeper / 2;
-    const r5Back = keep2 - P.keeper / 2 - P.keeperVerge - KEEP2_EXTRA;
+    const keep2 = r4Back - P.keeperVerge - EXTRA.keep2 - P.keeper / 2;
+    const r5Back = keep2 - P.keeper / 2 - P.keeperVerge - EXTRA.keep2;
     const r5Front = r5Back - d5;
     const zooC = r5Front - P.verge - P.visitor / 2;
     return {zooD, zooA, keep1, zooB, keep2, zooC, north: zooC - P.visitor / 2, rows: {r1Back, r1Front, r2Front, r2Back, r3Back, r3Front, r4Front, r4Back, r5Back, r5Front}};
@@ -70,55 +73,75 @@ function stack() {
 export const ZOO_V3_Z = stack();
 
 /**
- * WORLD-TOWN (the coordinator, 2026-12-02: "bow the rows ±10 m into real curving paths"): the zoo's grid bowed north
- * in one long arch, none at the west path and the spine (the paths there straight, their junctions square). Each row
- * bows as a whole by its own amount (`BOW` m at the arch's crown), so its plots are moved and turned with it, never
- * sheared; the amount changes only across the paths' corridors, each corridor wider by what it gives up (keep_2's
- * verges, the north margin) or wider still: zoo_a 3, keep_1 8, zoo_b 10, keep_2 8, zoo_c 6.
+ * WORLD-TOWN (the coordinator, 2026-12-02: "S-curves, not one gentle arch: alternate the bow per row, up to ±15 m"):
+ * the zoo's grid bent, none at the west path and the spine (their junctions square). Each row moves north by its own
+ * curve, an arch and an S across the zoo (`ROW_BOW`: the arch's crown, the S's swing, m), as a whole: its plots moved
+ * and turned with it, never sheared. Between two rows the bend changes across the corridor only, and two rows come
+ * nearer than their straight places by at most their corridor's extra verges (`EXTRA`) and the paths' own slack:
+ * every plot still 12 m from the next, every path 3.2 m and more off a fence. The south walk and the north margin's
+ * edge stay straight; only northwards from the gardens (the first row stays straight).
  */
-const BOW: ReadonlyArray<[number, number]> = (() => {
-    const R = ZOO_V3_Z.rows;
-    const out: Array<[number, number]> = [
-        [R.r1Back, 0],
-        [R.r1Front, 0],
-        [R.r2Front, 6],
-        [R.r2Back, 6],
-        [R.r3Back, 10],
-        [R.r3Front, 10],
-        [R.r4Front, 10],
-        [R.r4Back, 10],
-        [R.r5Back, 6],
-        [R.r5Front, 6],
-        [ZOO_V3_Z.north, 6],
-        [ZOO_V3_Z.north - ZOO_V3_BOW_MARGIN, 0]
-    ];
-    return out.sort((a, b) => a[0] - b[0]);
-})();
-
-/** The bow's amount at `z` (m, the grid's own frame): constant across a row, linear across a corridor. */
-function bowAmount(z: number): number {
-    if (z <= BOW[0][0]) return BOW[0][1];
-    for (let i = 1; i < BOW.length; i++) {
-        if (z <= BOW[i][0]) {
-            const [z0, a0] = BOW[i - 1];
-            const [z1, a1] = BOW[i];
-            return z1 === z0 ? a1 : a0 + ((a1 - a0) * (z - z0)) / (z1 - z0);
-        }
-    }
-    return BOW[BOW.length - 1][1];
-}
+const ROW_BOW: ReadonlyArray<{arch: number; swing: number}> = [
+    {arch: 0, swing: 0},
+    {arch: 8, swing: 5},
+    {arch: 12, swing: -1},
+    {arch: 14, swing: 4},
+    {arch: 12, swing: 2}
+];
 
 const SPAN = ZOO_V3_FRAME.spine - ZOO_V3_FRAME.west;
 const along = (x: number) => Math.min(Math.max((x - ZOO_V3_FRAME.west) / SPAN, 0), 1);
-
-/** A point of the grid's frame where the bowed zoo puts it (z; x stays). */
-export function zooWarp(x: number, z: number): number {
-    return z - bowAmount(z) * Math.sin(Math.PI * along(x));
+/** A row's move north at `x` (m). */
+function rowBow(row: number, x: number): number {
+    // (Both flat at the ends, so the plots at a row's ends stand square to the spine and the west path: the arch
+    // sin²(πt), the S sin(2πt)·sin(πt) scaled to a swing of 1.)
+    const t = along(x);
+    const s = Math.sin(Math.PI * t);
+    return ROW_BOW[row].arch * s * s + (ROW_BOW[row].swing * Math.sin(2 * Math.PI * t) * s) / 0.7698;
 }
 
-/** The bowed rows' heading at a point (rad, added to a plot's turn): their slope there. */
+/** The bend's anchors, south to north: each row's front and back (its own curve), the straight south walk and north edge. */
+const ANCHORS: ReadonlyArray<{z: number; row: number}> = (() => {
+    const R = ZOO_V3_Z.rows;
+    return [
+        {z: ZOO_V3_Z.zooD, row: -1},
+        {z: R.r1Back, row: 0},
+        {z: R.r1Front, row: 0},
+        {z: R.r2Front, row: 1},
+        {z: R.r2Back, row: 1},
+        {z: R.r3Back, row: 2},
+        {z: R.r3Front, row: 2},
+        {z: R.r4Front, row: 3},
+        {z: R.r4Back, row: 3},
+        {z: R.r5Back, row: 4},
+        {z: R.r5Front, row: 4},
+        {z: ZOO_V3_Z.north, row: 4},
+        {z: ZOO_V3_Z.north - ZOO_V3_BOW_MARGIN, row: -1}
+    ];
+})();
+
+/** The bend at a point of the grid's frame (m north): its row's own, or between two rows' across a corridor. */
+function bend(x: number, z: number): number {
+    const at = (a: {row: number}) => (a.row < 0 ? 0 : rowBow(a.row, x));
+    if (z >= ANCHORS[0].z) return 0;
+    for (let i = 1; i < ANCHORS.length; i++) {
+        const a = ANCHORS[i - 1];
+        const b = ANCHORS[i];
+        if (z >= b.z) {
+            const t = a.z === b.z ? 1 : (z - a.z) / (b.z - a.z);
+            return at(a) + (at(b) - at(a)) * t;
+        }
+    }
+    return 0;
+}
+
+/** A point of the grid's frame where the bent zoo puts it (z; x stays). */
+export function zooWarp(x: number, z: number): number {
+    return z - bend(x, z);
+}
+
+/** The bent rows' heading at a point (rad, added to a plot's turn). */
 export function zooWarpTurn(x: number, z: number): number {
-    const t = along(x);
-    if (t <= 0 || t >= 1) return 0;
-    return Math.atan(-bowAmount(z) * (Math.PI / SPAN) * Math.cos(Math.PI * t));
+    const h = 0.5;
+    return Math.atan((zooWarp(x + h, z) - zooWarp(x - h, z)) / (2 * h));
 }
