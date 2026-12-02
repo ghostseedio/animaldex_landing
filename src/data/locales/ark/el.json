@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} εκκολάψεις",
             "deathUnknown": "{animal} πέθανε. Η αιτία είναι άγνωστη",
             "deathsUnknownOne": "1 θάνατος, άγνωστη αιτία",
-            "deathsUnknownOther": "{count} θάνατοι, άγνωστη αιτία"
+            "deathsUnknownOther": "{count} θάνατοι, άγνωστη αιτία",
+            "extinctionLone": "Το ζώο του είδους {animal} πέθανε, το τελευταίο του είδους του στο σκάφος. Ήταν το μοναδικό που υπήρξε ποτέ εδώ.",
+            "lastGoneLone": "το τελευταίο ζώο του είδους {animal} στο σκάφος, το μοναδικό που υπήρξε ποτέ εδώ"
         },
         "capture": {
             "aboardOne": "Στην Ark: 1 {animal} στο σκάφος",
@@ -744,7 +746,16 @@
             "notAboard": "Δεν υπάρχει τώρα {animal} στο σκάφος.",
             "bringBack": "Πιάσε ένα για να το φέρεις πίσω",
             "listLabel": "Είδη που χάθηκαν από την Ark, τα νεότερα πρώτα",
-            "diedUnknown": "Το τελευταίο πέθανε, άγνωστη αιτία"
+            "diedUnknown": "Το τελευταίο πέθανε, άγνωστη αιτία",
+            "populationsOne": "1 πληθυσμός χάθηκε",
+            "populationsOther": "{count} πληθυσμοί χάθηκαν",
+            "loneLivesOne": "1 μοναχική ζωή τελείωσε",
+            "loneLivesOther": "{count} μοναχικές ζωές τελείωσαν",
+            "headlineShort": "Χάθηκαν: {n} · Τελευταία του είδους τους: {m}",
+            "loneTag": "Μοναχική ζωή",
+            "whenLone": "Το τελευταίο του είδους του πέθανε την ημέρα Ark {day} · {date}",
+            "speciesLone": "Το τελευταίο του είδους του στο σκάφος: πέθανε την ημέρα Ark {day} · {date}.",
+            "speciesBackLone": "Ξανά στο σκάφος: το μοναδικό που ήταν ποτέ εδώ πέθανε την ημέρα Ark {day} · {date}."
         },
         "endangered": {
             "title": "Σε κίνδυνο τώρα",

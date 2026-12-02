@@ -341,7 +341,9 @@
             "hatchedCountOther": "izlegnutih: {count}",
             "deathUnknown": "{animal} ugiba. Uzrok nije poznat",
             "deathsUnknownOne": "1 smrt, uzrok nepoznat",
-            "deathsUnknownOther": "smrti: {count}, uzrok nepoznat"
+            "deathsUnknownOther": "smrti: {count}, uzrok nepoznat",
+            "extinctionLone": "Životinja vrste {animal} uginula je, posljednja svoje vrste na brodu. Bila je jedina koja je ikad bila ovdje.",
+            "lastGoneLone": "posljednja životinja vrste {animal} na brodu, jedina koja je ikad bila ovdje"
         },
         "capture": {
             "aboardOne": "U Arku: {animal} · na brodu: 1",
@@ -744,7 +746,16 @@
             "notAboard": "{animal}: trenutačno nijedna na brodu.",
             "bringBack": "Ulovite jednu da je vratite",
             "listLabel": "Vrste nestale s Arka, najnovije prve",
-            "diedUnknown": "Posljednja je uginula, uzrok nepoznat"
+            "diedUnknown": "Posljednja je uginula, uzrok nepoznat",
+            "populationsOne": "1 izgubljena populacija",
+            "populationsOther": "izgubljenih populacija: {count}",
+            "loneLivesOne": "1 završen usamljeni život",
+            "loneLivesOther": "završenih usamljenih života: {count}",
+            "headlineShort": "Izgubljeno: {n} · Posljednji svoje vrste: {m}",
+            "loneTag": "Usamljeni život",
+            "whenLone": "Posljednja životinja svoje vrste uginula je na Ark dan {day} · {date}",
+            "speciesLone": "Posljednja svoje vrste na brodu: uginula je na Ark dan {day} · {date}.",
+            "speciesBackLone": "Ponovno na brodu: jedina koja je ikad bila ovdje uginula je na Ark dan {day} · {date}."
         },
         "endangered": {
             "title": "Ugroženo sada",

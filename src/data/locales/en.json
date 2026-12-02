@@ -494,7 +494,10 @@
       "huntsFirstIn": "First hunt in {duration}",
       "huntsNextOn": "Next hunts from {date}",
       "huntsNextIn": "Next hunt in {duration}",
-      "top": "Most aboard: {list}. The Ark holds what people photograph."
+      "top": "Most aboard: {list}. The Ark holds what people photograph.",
+      "populationsLost": "Populations lost",
+      "loneLivesOne": "1 lone life ended",
+      "loneLivesOther": "{count} lone lives ended"
     },
     "steps": {
       "eyebrow": "How an animal comes aboard",
@@ -4746,7 +4749,9 @@
       "hatchedCountOther": "{count} hatched",
       "deathUnknown": "The {animal} died. The cause is not known",
       "deathsUnknownOne": "1 death, cause not known",
-      "deathsUnknownOther": "{count} deaths, cause not known"
+      "deathsUnknownOther": "{count} deaths, cause not known",
+      "extinctionLone": "The {animal} has died, the last of its kind aboard. It was the only one ever here.",
+      "lastGoneLone": "the last {animal} aboard, the only one ever here"
     },
     "capture": {
       "aboardOne": "In the Ark: 1 {animal} aboard",
@@ -5150,7 +5155,16 @@
       "notAboard": "No {animal} is aboard now.",
       "bringBack": "Catch one to bring it back",
       "listLabel": "Species lost from the Ark, newest first",
-      "diedUnknown": "Last one died, cause not known"
+      "diedUnknown": "Last one died, cause not known",
+      "populationsOne": "1 population lost",
+      "populationsOther": "{count} populations lost",
+      "loneLivesOne": "1 lone life ended",
+      "loneLivesOther": "{count} lone lives ended",
+      "headlineShort": "Lost: {n} · Last of their kind: {m}",
+      "loneTag": "Lone life",
+      "whenLone": "Last of its kind died on Ark day {day} · {date}",
+      "speciesLone": "Last of its kind aboard: it died on Ark day {day} · {date}.",
+      "speciesBackLone": "Back aboard: the only one ever here died on Ark day {day} · {date}."
     },
     "endangered": {
       "title": "Endangered now",

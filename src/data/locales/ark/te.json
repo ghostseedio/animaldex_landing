@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} పొదిగిన పిల్లలు",
             "deathUnknown": "{animal} చనిపోయింది. కారణం తెలియదు",
             "deathsUnknownOne": "1 మరణం, కారణం తెలియదు",
-            "deathsUnknownOther": "{count} మరణాలు, కారణం తెలియదు"
+            "deathsUnknownOther": "{count} మరణాలు, కారణం తెలియదు",
+            "extinctionLone": "{animal} చనిపోయింది, Ark లో తన రకంలో చివరిది. ఇక్కడ ఇప్పటివరకు ఉన్న ఒకే ఒక్కటి అదే.",
+            "lastGoneLone": "Ark లో చివరి {animal}, ఇక్కడ ఇప్పటివరకు ఉన్న ఒకే ఒక్కటి"
         },
         "capture": {
             "aboardOne": "Ark లో: 1 {animal} ఉంది",
@@ -744,7 +746,16 @@
             "notAboard": "ఇప్పుడు ఏ {animal} కూడా Ark లో లేదు.",
             "bringBack": "తిరిగి తీసుకురావడానికి ఒకదాన్ని పట్టుకోండి",
             "listLabel": "Ark నుండి కోల్పోయిన జాతులు, కొత్తవి ముందు",
-            "diedUnknown": "చివరిది చనిపోయింది, కారణం తెలియదు"
+            "diedUnknown": "చివరిది చనిపోయింది, కారణం తెలియదు",
+            "populationsOne": "1 జనాభా మాయమైంది",
+            "populationsOther": "{count} జనాభాలు మాయమయ్యాయి",
+            "loneLivesOne": "1 ఒంటరి జీవితం ముగిసింది",
+            "loneLivesOther": "{count} ఒంటరి జీవితాలు ముగిశాయి",
+            "headlineShort": "కోల్పోయినవి: {n} · తమ రకంలో చివరివి: {m}",
+            "loneTag": "ఒంటరి జీవితం",
+            "whenLone": "తన రకంలో చివరిది Ark రోజు {day} న చనిపోయింది · {date}",
+            "speciesLone": "Ark లో తన రకంలో చివరిది: Ark రోజు {day} న చనిపోయింది · {date}.",
+            "speciesBackLone": "మళ్లీ Ark లో: ఇక్కడ ఉన్న ఒకే ఒక్కటి Ark రోజు {day} న చనిపోయింది · {date}."
         },
         "endangered": {
             "title": "ఇప్పుడు ప్రమాదంలో",

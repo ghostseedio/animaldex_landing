@@ -98,3 +98,23 @@ catalogs rather than re-translating.
   return shows "Back aboard" without waiting for the daily rebuild. The count line says "No {animal} is aboard now."
   instead of "…yet" for a lost species.
 - Home Ark band: skipped (the band is picture-first with no paragraph by design, CC 3; a line would be clutter).
+
+## 5. Populations lost vs lone lives ended (AnimalDex migration 20270111170000)
+
+The server splits the headline. Per row in `extinctions[]`: `lone_life: boolean` (true: only one animal of its kind was ever
+aboard, a lone capture that lived out its life, so it was never a population). Top level: `counts: {populations_lost,
+lone_lives_ended, week: {populations_lost, lone_lives_ended}}` over the kinds lost and not back aboard now.
+`voyage_events_since_v1` rows of kind `extinction` carry `lone_life` too. All of it is decoded defensively: from an older
+server (no field, no `counts`) every surface says exactly what it said before. Nothing is guessed client-side.
+
+- `/api/ark/extinct` and `arkExtinctForHost` (the apps' `ark:extinct`) pass `lone_life` (only when true) and `counts` on.
+- Headline: "8 populations lost · 59 lone lives ended" (the two phrases `ark.lost.populationsOne/Other` and
+  `loneLivesOne/Other` joined, so 1 reads right); short form `ark.lost.headlineShort` "Lost: 8 · Last of their kind: 59".
+- Home "Aboard right now": the cell is "Populations lost" with `counts.populations_lost`, and the lone lives are their own
+  line under it (`landing.numbers.loneLivesOne/Other`); without `counts` it is "Extinct species" as before.
+- `/ark` Lost list (and the embed's bars): folded line shows the short form; open shows the long form; a lone life's row
+  carries a grey `ark.lost.loneTag` beside "Back aboard" and says `whenLone` instead of "Extinct on Ark day…".
+- Species page: `speciesLone` / `speciesBackLone` in place of `speciesLine` / `speciesBack`.
+- Replay ("while you were away") and the live log: an extinction with `lone_life` says `ark.replay.extinctionLone`
+  ("The {animal} has died, the last of its kind aboard. It was the only one ever here."), and on the death or meal it rode
+  on `lastGoneLone`; the summary counts populations (`extinctionsOne/Other`) and lone lives (`ark.lost.loneLivesOne/Other`) apart.

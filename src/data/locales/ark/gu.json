@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} ઈંડાંમાંથી નીકળ્યાં",
             "deathUnknown": "{animal} મૃત્યુ પામ્યું. કારણ જાણીતું નથી",
             "deathsUnknownOne": "1 મૃત્યુ, કારણ જાણીતું નથી",
-            "deathsUnknownOther": "{count} મૃત્યુ, કારણ જાણીતું નથી"
+            "deathsUnknownOther": "{count} મૃત્યુ, કારણ જાણીતું નથી",
+            "extinctionLone": "{animal} મર્યું, સવાર પોતાની જાતનું છેલ્લું. અહીં ક્યારેય રહેલું તે એકમાત્ર હતું.",
+            "lastGoneLone": "સવાર છેલ્લું {animal}, અહીં ક્યારેય રહેલું એકમાત્ર"
         },
         "capture": {
             "aboardOne": "Ark માં: 1 {animal} સવાર",
@@ -744,7 +746,16 @@
             "notAboard": "હમણાં કોઈ {animal} સવાર નથી.",
             "bringBack": "તેને પાછું લાવવા એક પકડો",
             "listLabel": "Ark માંથી ખોવાયેલી પ્રજાતિઓ, નવી પહેલાં",
-            "diedUnknown": "છેલ્લું મર્યું, કારણ જાણીતું નથી"
+            "diedUnknown": "છેલ્લું મર્યું, કારણ જાણીતું નથી",
+            "populationsOne": "1 વસ્તી ગુમાવાઈ",
+            "populationsOther": "{count} વસ્તી ગુમાવાઈ",
+            "loneLivesOne": "1 એકલું જીવન પૂરું થયું",
+            "loneLivesOther": "{count} એકલાં જીવન પૂરાં થયાં",
+            "headlineShort": "ગુમાવ્યાં: {n} · પોતાની જાતનું છેલ્લું: {m}",
+            "loneTag": "એકલું જીવન",
+            "whenLone": "પોતાની જાતનું છેલ્લું Ark દિવસ {day} એ મર્યું · {date}",
+            "speciesLone": "સવાર પોતાની જાતનું છેલ્લું: Ark દિવસ {day} એ મર્યું · {date}.",
+            "speciesBackLone": "ફરી સવાર: અહીં રહેલું એકમાત્ર Ark દિવસ {day} એ મર્યું હતું · {date}."
         },
         "endangered": {
             "title": "હમણાં જોખમમાં",

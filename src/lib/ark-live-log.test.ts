@@ -215,3 +215,17 @@ test("the fixture feed with a pool (?fixture=grow): arrivals come from the pool 
     assert.equal(step.beat, "pair");
     assert.ok(step.snapshot.animals.slice(6).every((a) => snapshot.animals.some((b) => b.id === a.id)), "the newcomers are the fixture's next animals");
 });
+
+test("an extinction the server calls a lone life is said as one (its own line); without the field it is the last of the kind gone, as before", () => {
+    const rows = (lone: boolean | undefined) => [{id: 1, kind: "extinction", at: "2026-11-11T10:00:00Z", species: "Giant Panda", species_profile_id: "sp-giant-panda", ...(lone === undefined ? {} : {lone_life: lone})}];
+    const said = (lone: boolean | undefined) => {
+        const [one] = arkLiveServerItems(decodeArkEvents(rows(lone), null));
+        return {one, text: arkLiveLineText(one, english, "en")};
+    };
+    assert.equal(said(true).one.loneLife, true);
+    assert.equal(said(true).text, "The Giant Panda has died, the last of its kind aboard. It was the only one ever here.");
+    assert.equal(said(false).one.loneLife, undefined);
+    assert.equal(said(false).text, "The last Giant Panda is gone");
+    assert.equal(said(undefined).one.loneLife, undefined);
+    assert.equal(said(undefined).text, "The last Giant Panda is gone");
+});

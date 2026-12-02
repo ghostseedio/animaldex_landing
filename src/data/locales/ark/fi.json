@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} kuoriutui",
             "deathUnknown": "{animal} kuoli. Syy ei ole tiedossa",
             "deathsUnknownOne": "1 kuolemantapaus, syy ei tiedossa",
-            "deathsUnknownOther": "{count} kuolemantapausta, syy ei tiedossa"
+            "deathsUnknownOther": "{count} kuolemantapausta, syy ei tiedossa",
+            "extinctionLone": "{animal} on kuollut, lajinsa viimeinen kyydissä. Se oli ainoa, joka täällä on koskaan ollut.",
+            "lastGoneLone": "viimeinen {animal} kyydissä, ainoa joka täällä on koskaan ollut"
         },
         "capture": {
             "aboardOne": "Arkissa: {animal}, 1 kyydissä",
@@ -744,7 +746,16 @@
             "notAboard": "{animal} ei ole nyt kyydissä.",
             "bringBack": "Nappaa yksi ja tuo se takaisin",
             "listLabel": "Arkista kadonneet lajit, uusimmat ensin",
-            "diedUnknown": "Viimeinen kuoli, syy tuntematon"
+            "diedUnknown": "Viimeinen kuoli, syy tuntematon",
+            "populationsOne": "1 populaatio kadonnut",
+            "populationsOther": "{count} populaatiota kadonnut",
+            "loneLivesOne": "1 yksinäinen elämä päättynyt",
+            "loneLivesOther": "{count} yksinäistä elämää päättynyt",
+            "headlineShort": "Kadonnut: {n} · Lajinsa viimeinen: {m}",
+            "loneTag": "Yksinäinen elämä",
+            "whenLone": "Lajinsa viimeinen kuoli Ark-päivänä {day} · {date}",
+            "speciesLone": "Lajinsa viimeinen kyydissä: kuoli Ark-päivänä {day} · {date}.",
+            "speciesBackLone": "Taas kyydissä: ainoa täällä koskaan ollut kuoli Ark-päivänä {day} · {date}."
         },
         "endangered": {
             "title": "Uhanalaiset nyt",

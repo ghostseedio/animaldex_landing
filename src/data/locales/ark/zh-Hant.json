@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} 隻孵化",
             "deathUnknown": "{animal}死了。原因不明",
             "deathsUnknownOne": "1 隻死亡，原因不明",
-            "deathsUnknownOther": "{count} 隻死亡，原因不明"
+            "deathsUnknownOther": "{count} 隻死亡，原因不明",
+            "extinctionLone": "{animal}去世了，是船上同類中的最後一個，也是這裡唯一出現過的一個。",
+            "lastGoneLone": "船上最後一隻{animal}，也是這裡唯一出現過的一隻"
         },
         "capture": {
             "aboardOne": "Ark 中：船上有 1 隻{animal}",
@@ -744,7 +746,16 @@
             "notAboard": "船上現在沒有{animal}。",
             "bringBack": "捉一隻把牠帶回來",
             "listLabel": "從 Ark 消失的物種，最新的在前",
-            "diedUnknown": "最後一隻死了，原因不明"
+            "diedUnknown": "最後一隻死了，原因不明",
+            "populationsOne": "1 個族群消失",
+            "populationsOther": "{count} 個族群消失",
+            "loneLivesOne": "1 個孤獨的生命結束",
+            "loneLivesOther": "{count} 個孤獨的生命結束",
+            "headlineShort": "消失：{n} · 同類中的最後一個：{m}",
+            "loneTag": "孤獨的生命",
+            "whenLone": "於 Ark 第 {day} 天，同類中的最後一個離世 · {date}",
+            "speciesLone": "船上同類中的最後一個：於 Ark 第 {day} 天離世 · {date}。",
+            "speciesBackLone": "重新登船：這裡唯一的一個曾於 Ark 第 {day} 天離世 · {date}。"
         },
         "endangered": {
             "title": "目前瀕危",

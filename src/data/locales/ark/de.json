@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} geschlüpft",
             "deathUnknown": "{animal} ist gestorben. Die Ursache ist unbekannt",
             "deathsUnknownOne": "1 Todesfall, Ursache unbekannt",
-            "deathsUnknownOther": "{count} Todesfälle, Ursache unbekannt"
+            "deathsUnknownOther": "{count} Todesfälle, Ursache unbekannt",
+            "extinctionLone": "Das Tier der Art {animal} ist gestorben, das letzte seiner Art an Bord. Es war das einzige, das je hier war.",
+            "lastGoneLone": "das letzte Tier der Art {animal} an Bord, das einzige, das je hier war"
         },
         "capture": {
             "aboardOne": "In der Ark: 1 {animal} an Bord",
@@ -744,7 +746,16 @@
             "notAboard": "Gerade ist kein Tier der Art {animal} an Bord.",
             "bringBack": "Fang eins, um es zurückzuholen",
             "listLabel": "Aus der Ark verschwundene Arten, neueste zuerst",
-            "diedUnknown": "Das letzte starb, Ursache unbekannt"
+            "diedUnknown": "Das letzte starb, Ursache unbekannt",
+            "populationsOne": "1 Population verloren",
+            "populationsOther": "{count} Populationen verloren",
+            "loneLivesOne": "1 Einzelleben beendet",
+            "loneLivesOther": "{count} Einzelleben beendet",
+            "headlineShort": "Verloren: {n} · Letzte ihrer Art: {m}",
+            "loneTag": "Einzelleben",
+            "whenLone": "Das letzte seiner Art starb an Ark-Tag {day} · {date}",
+            "speciesLone": "Das letzte seiner Art an Bord: starb an Ark-Tag {day} · {date}.",
+            "speciesBackLone": "Wieder an Bord: das einzige je hier gewesene Tier starb an Ark-Tag {day} · {date}."
         },
         "endangered": {
             "title": "Jetzt gefährdet",

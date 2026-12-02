@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} eclosions",
             "deathUnknown": "{animal} ha mort. No se sap la causa",
             "deathsUnknownOne": "1 mort, causa desconeguda",
-            "deathsUnknownOther": "{count} morts, causa desconeguda"
+            "deathsUnknownOther": "{count} morts, causa desconeguda",
+            "extinctionLone": "{animal} ha mort, l'últim de la seva espècie a bord. Era l'únic que hi havia estat mai.",
+            "lastGoneLone": "l'últim {animal} a bord, l'únic que hi havia estat mai"
         },
         "capture": {
             "aboardOne": "A l'Ark: 1 {animal} a bord",
@@ -744,7 +746,16 @@
             "notAboard": "Ara no hi ha cap exemplar de {animal} a bord.",
             "bringBack": "Captura'n un per fer-lo tornar",
             "listLabel": "Espècies perdudes de l'Ark, les més recents primer",
-            "diedUnknown": "L'últim va morir, causa desconeguda"
+            "diedUnknown": "L'últim va morir, causa desconeguda",
+            "populationsOne": "1 població perduda",
+            "populationsOther": "{count} poblacions perdudes",
+            "loneLivesOne": "1 vida solitària acabada",
+            "loneLivesOther": "{count} vides solitàries acabades",
+            "headlineShort": "Perdudes: {n} · Últim de la seva espècie: {m}",
+            "loneTag": "Vida solitària",
+            "whenLone": "L'últim de la seva espècie va morir el dia {day} de l'Ark · {date}",
+            "speciesLone": "L'últim de la seva espècie a bord: va morir el dia {day} de l'Ark · {date}.",
+            "speciesBackLone": "De nou a bord: l'únic que hi havia estat va morir el dia {day} de l'Ark · {date}."
         },
         "endangered": {
             "title": "En perill ara",

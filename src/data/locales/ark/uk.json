@@ -341,7 +341,9 @@
             "hatchedCountOther": "вилуплень: {count}",
             "deathUnknown": "{animal} помирає. Причина невідома",
             "deathsUnknownOne": "1 смерть, причина невідома",
-            "deathsUnknownOther": "смертей: {count}, причина невідома"
+            "deathsUnknownOther": "смертей: {count}, причина невідома",
+            "extinctionLone": "Помер останній представник виду {animal} на борту. Він був єдиним, хто коли-небудь тут був.",
+            "lastGoneLone": "останній представник виду {animal} на борту, єдиний, хто тут коли-небудь був"
         },
         "capture": {
             "aboardOne": "В Ark: {animal}, на борту — 1",
@@ -744,7 +746,16 @@
             "notAboard": "{animal}: зараз на борту немає жодної тварини.",
             "bringBack": "Спіймайте одну, щоб повернути",
             "listLabel": "Види, зниклі з Ark, спершу нові",
-            "diedUnknown": "Остання померла, причина невідома"
+            "diedUnknown": "Остання померла, причина невідома",
+            "populationsOne": "1 популяцію втрачено",
+            "populationsOther": "втрачено популяцій: {count}",
+            "loneLivesOne": "1 одиноке життя завершилося",
+            "loneLivesOther": "завершилося одиноких життів: {count}",
+            "headlineShort": "Втрачено: {n} · Останні свого виду: {m}",
+            "loneTag": "Одиноке життя",
+            "whenLone": "Останній свого виду помер у день Ark {day} · {date}",
+            "speciesLone": "Останній свого виду на борту: помер у день Ark {day} · {date}.",
+            "speciesBackLone": "Знову на борту: єдиний, хто коли-небудь тут був, помер у день Ark {day} · {date}."
         },
         "endangered": {
             "title": "Під загрозою зараз",

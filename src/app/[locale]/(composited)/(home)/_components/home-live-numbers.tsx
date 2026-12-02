@@ -3,6 +3,7 @@
 import {useEffect, useState} from "react";
 import {arkMealsWait, fetchArkLanding, type ArkLandingSummary, type ArkMealsWaitWords} from "@/lib/ark-landing";
 import {arkAnimalsBefore, arkChange, type ArkChange} from "@/lib/ark-landing-changes";
+import {ARK_LOST_WORDS_EN, arkLostCounted, decodeArkExtinctCounts} from "@/lib/ark-extinct";
 
 export type HomeLiveNumbersWords = {
     title: string;
@@ -13,6 +14,14 @@ export type HomeLiveNumbersWords = {
     meals: string;
     /** "Extinct species": species lost from the Ark and not back aboard (owner 2026-11-15). */
     extinct: string;
+    /**
+     * The server's split of it (`counts` of `/api/ark/extinct`): "Populations lost" is the cell's label and "1 lone life ended" /
+     * "{count} lone lives ended" its own figure under it (a lone capture that lived out its life was never a population). Said
+     * only when the server sends the counts; without them the cell is "Extinct species" as before. Optional: older bundles.
+     */
+    populationsLost?: string;
+    loneLivesOne?: string;
+    loneLivesOther?: string;
     /** The change line's windows: "24 h" (against 24 hours before), "this week" (new this week). */
     changeDay: string;
     changeWeek: string;
@@ -40,19 +49,27 @@ export function useArkLanding(): ArkLandingSummary | null | undefined {
     return summary;
 }
 
-/** Species extinct on the Ark now (`/api/ark/extinct`), not counting any back aboard; null until the read exists. */
-function useArkExtinctCount(): {count: number; week: number} | null | undefined {
-    const [count, setCount] = useState<{count: number; week: number} | null | undefined>(undefined);
+/**
+ * Species extinct on the Ark now (`/api/ark/extinct`), not counting any back aboard; null until the read exists. With the
+ * server's `counts` (populations lost, lone lives ended, all time and this week) the figures are theirs and `lone` is set;
+ * without them (an older server) it is the rows not back aboard, as before, and `lone` is null.
+ */
+type ExtinctNumbers = {count: number; week: number | null; lone: number | null};
+function useArkExtinctCount(): ExtinctNumbers | null | undefined {
+    const [count, setCount] = useState<ExtinctNumbers | null | undefined>(undefined);
     useEffect(() => {
         let live = true;
         fetch("/api/ark/extinct")
             .then((response) => (response.ok ? response.json() : null))
-            .then((answer: {available?: boolean; extinctions?: Array<{back_aboard?: boolean; at?: string}>} | null) => {
+            .then((answer: {available?: boolean; extinctions?: Array<{back_aboard?: boolean; at?: string}>; counts?: unknown} | null) => {
                 if (!live) return;
                 if (answer?.available !== true || !Array.isArray(answer.extinctions)) return setCount(null);
+                // The server's own figures when it sends them (populations lost, lone lives ended; checked, else ignored).
+                const counts = decodeArkExtinctCounts(answer);
+                if (counts) return setCount({count: counts.populationsLost, week: counts.week?.populationsLost ?? null, lone: counts.loneLivesEnded});
                 const lost = answer.extinctions.filter((one) => one.back_aboard !== true);
                 const weekAgo = Date.now() - 7 * 86_400_000;
-                setCount({count: lost.length, week: lost.filter((one) => Date.parse(one.at ?? "") >= weekAgo).length});
+                setCount({count: lost.length, week: lost.filter((one) => Date.parse(one.at ?? "") >= weekAgo).length, lone: null});
             })
             .catch(() => {
                 if (live) setCount(null);
@@ -83,14 +100,23 @@ export default function HomeLiveNumbers({locale, words}: {locale: string; words:
     // have no earlier value in the read, so no arrow.
     const today = summary?.today;
     const yesterday = summary?.yesterday;
-    const cells: Array<{key: string; label: string; value: number | null | undefined; line?: string | null; change?: ArkChange | null; window?: string}> = [
+    const cells: Array<{key: string; label: string; value: number | null | undefined; line?: string | null; change?: ArkChange | null; window?: string; sub?: string | null}> = [
         {key: "animals", label: words.animals, value: summary?.counts.animals, change: arkChange(summary?.counts.animals, arkAnimalsBefore(summary?.counts.animals, today), "good"), window: words.changeDay},
         {key: "species", label: words.species, value: summary?.counts.species},
         {key: "founders", label: words.founders, value: summary?.counts.founders},
         {key: "births", label: words.births, value: today?.births, change: arkChange(today?.births, yesterday?.births, "good"), window: words.changeDay},
         {key: "meals", label: words.meals, value: mealsValue, line: huntLine, change: huntLine ? null : arkChange(today?.meals, yesterday?.meals, "neutral"), window: words.changeDay},
         // (Only once the read exists: never a 0 that only means "not known yet".)
-        ...(extinct === null ? [] : [{key: "extinct", label: words.extinct, value: extinct?.count, change: extinct && extinct.week > 0 ? arkChange(extinct.count, extinct.count - extinct.week, "bad") : null, window: words.changeWeek}])
+        // With the server's split (populations lost, lone lives ended) the cell says "Populations lost" and the lone lives are their
+        // own figure under it; without it (an older server) it is "Extinct species" with the rows' count, as before.
+        ...(extinct === null ? [] : [{
+            key: "extinct",
+            label: extinct?.lone != null ? words.populationsLost ?? words.extinct : words.extinct,
+            value: extinct?.count,
+            change: extinct && extinct.week != null && extinct.week > 0 ? arkChange(extinct.count, extinct.count - extinct.week, "bad") : null,
+            window: words.changeWeek,
+            sub: extinct?.lone != null ? arkLostCounted(extinct.lone, words.loneLivesOne ?? ARK_LOST_WORDS_EN.loneLivesOne, words.loneLivesOther ?? ARK_LOST_WORDS_EN.loneLivesOther, locale) : null
+        }])
     ];
     const changeLine = (change: ArkChange | null | undefined, window: string | undefined) => {
         if (!change) return null;
@@ -127,6 +153,7 @@ export default function HomeLiveNumbers({locale, words}: {locale: string; words:
                             </dd>
                         )}
                         {changeLine(cell.change, cell.window)}
+                        {cell.sub ? <dd className="order-4 text-sm font-semibold leading-snug text-ink-200 [font-variant-numeric:tabular-nums]">{cell.sub}</dd> : null}
                     </div>
                 ))}
             </dl>

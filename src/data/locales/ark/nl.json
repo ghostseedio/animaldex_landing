@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} uitgekomen",
             "deathUnknown": "{animal} is gestorven. De oorzaak is onbekend",
             "deathsUnknownOne": "1 sterfgeval, oorzaak onbekend",
-            "deathsUnknownOther": "{count} sterfgevallen, oorzaak onbekend"
+            "deathsUnknownOther": "{count} sterfgevallen, oorzaak onbekend",
+            "extinctionLone": "{animal} is gestorven, de laatste van zijn soort aan boord. Het was de enige die hier ooit was.",
+            "lastGoneLone": "de laatste {animal} aan boord, de enige die hier ooit was"
         },
         "capture": {
             "aboardOne": "In de Ark: 1 {animal} aan boord",
@@ -744,7 +746,16 @@
             "notAboard": "Er is nu geen {animal} aan boord.",
             "bringBack": "Vang er één om hem terug te brengen",
             "listLabel": "Soorten verdwenen uit de Ark, nieuwste eerst",
-            "diedUnknown": "De laatste stierf, oorzaak onbekend"
+            "diedUnknown": "De laatste stierf, oorzaak onbekend",
+            "populationsOne": "1 populatie verloren",
+            "populationsOther": "{count} populaties verloren",
+            "loneLivesOne": "1 eenzaam leven beëindigd",
+            "loneLivesOther": "{count} eenzame levens beëindigd",
+            "headlineShort": "Verloren: {n} · Laatste van hun soort: {m}",
+            "loneTag": "Eenzaam leven",
+            "whenLone": "De laatste van zijn soort stierf op Ark-dag {day} · {date}",
+            "speciesLone": "De laatste van zijn soort aan boord: stierf op Ark-dag {day} · {date}.",
+            "speciesBackLone": "Weer aan boord: de enige die hier ooit was, stierf op Ark-dag {day} · {date}."
         },
         "endangered": {
             "title": "Nu bedreigd",

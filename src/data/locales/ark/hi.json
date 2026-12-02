@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} अंडों से निकले",
             "deathUnknown": "{animal} मर गया। कारण पता नहीं है",
             "deathsUnknownOne": "1 मौत, कारण पता नहीं",
-            "deathsUnknownOther": "{count} मौतें, कारण पता नहीं"
+            "deathsUnknownOther": "{count} मौतें, कारण पता नहीं",
+            "extinctionLone": "{animal} मर गया, सवार अपनी जाति का आखिरी। यहाँ कभी रहा वह अकेला ही था।",
+            "lastGoneLone": "सवार आखिरी {animal}, यहाँ कभी रहा अकेला"
         },
         "capture": {
             "aboardOne": "Ark में: 1 {animal} सवार",
@@ -744,7 +746,16 @@
             "notAboard": "अभी कोई {animal} सवार नहीं है।",
             "bringBack": "वापस लाने के लिए एक पकड़ें",
             "listLabel": "Ark से खोई प्रजातियाँ, नई पहले",
-            "diedUnknown": "आखिरी मरा, कारण पता नहीं"
+            "diedUnknown": "आखिरी मरा, कारण पता नहीं",
+            "populationsOne": "1 आबादी खो गई",
+            "populationsOther": "{count} आबादियाँ खो गईं",
+            "loneLivesOne": "1 अकेला जीवन समाप्त",
+            "loneLivesOther": "{count} अकेले जीवन समाप्त",
+            "headlineShort": "खोए: {n} · अपनी जाति के आखिरी: {m}",
+            "loneTag": "अकेला जीवन",
+            "whenLone": "अपनी जाति का आखिरी Ark दिन {day} को मरा · {date}",
+            "speciesLone": "सवार अपनी जाति का आखिरी: Ark दिन {day} को मरा · {date}।",
+            "speciesBackLone": "फिर से सवार: यहाँ कभी रहा अकेला Ark दिन {day} को मरा था · {date}।"
         },
         "endangered": {
             "title": "अभी खतरे में",

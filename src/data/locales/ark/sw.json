@@ -341,7 +341,9 @@
             "hatchedCountOther": "walioanguliwa {count}",
             "deathUnknown": "{animal} alikufa. Sababu haijulikani",
             "deathsUnknownOne": "kifo 1, sababu haijulikani",
-            "deathsUnknownOther": "vifo {count}, sababu haijulikani"
+            "deathsUnknownOther": "vifo {count}, sababu haijulikani",
+            "extinctionLone": "{animal} amekufa, wa mwisho wa aina yake ndani. Alikuwa pekee aliyewahi kuwa hapa.",
+            "lastGoneLone": "{animal} wa mwisho ndani, pekee aliyewahi kuwa hapa"
         },
         "capture": {
             "aboardOne": "Ndani ya Ark: {animal} 1",
@@ -744,7 +746,16 @@
             "notAboard": "Hakuna {animal} ndani sasa.",
             "bringBack": "Mkamate mmoja umrudishe",
             "listLabel": "Spishi zilizopotea kutoka Ark, mpya kwanza",
-            "diedUnknown": "Wa mwisho alikufa, sababu haijulikani"
+            "diedUnknown": "Wa mwisho alikufa, sababu haijulikani",
+            "populationsOne": "kundi 1 la wanyama limepotea",
+            "populationsOther": "makundi {count} ya wanyama yamepotea",
+            "loneLivesOne": "maisha 1 ya upweke yamekwisha",
+            "loneLivesOther": "maisha {count} ya upweke yamekwisha",
+            "headlineShort": "Waliopotea: {n} · Wa mwisho wa aina yao: {m}",
+            "loneTag": "Maisha ya upweke",
+            "whenLone": "Wa mwisho wa aina yake alikufa siku ya Ark {day} · {date}",
+            "speciesLone": "Wa mwisho wa aina yake ndani: alikufa siku ya Ark {day} · {date}.",
+            "speciesBackLone": "Ndani tena: pekee aliyewahi kuwa hapa alikufa siku ya Ark {day} · {date}."
         },
         "endangered": {
             "title": "Zilizo hatarini sasa",

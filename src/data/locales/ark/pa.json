@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} ਆਂਡਿਆਂ ਵਿੱਚੋਂ ਨਿਕਲੇ",
             "deathUnknown": "{animal} ਮਰ ਗਿਆ। ਕਾਰਨ ਪਤਾ ਨਹੀਂ ਹੈ",
             "deathsUnknownOne": "1 ਮੌਤ, ਕਾਰਨ ਪਤਾ ਨਹੀਂ",
-            "deathsUnknownOther": "{count} ਮੌਤਾਂ, ਕਾਰਨ ਪਤਾ ਨਹੀਂ"
+            "deathsUnknownOther": "{count} ਮੌਤਾਂ, ਕਾਰਨ ਪਤਾ ਨਹੀਂ",
+            "extinctionLone": "{animal} ਮਰ ਗਿਆ, ਸਵਾਰ ਆਪਣੀ ਕਿਸਮ ਦਾ ਆਖ਼ਰੀ। ਇੱਥੇ ਕਦੇ ਰਿਹਾ ਉਹ ਇੱਕੋ-ਇੱਕ ਸੀ।",
+            "lastGoneLone": "ਸਵਾਰ ਆਖ਼ਰੀ {animal}, ਇੱਥੇ ਕਦੇ ਰਿਹਾ ਇੱਕੋ-ਇੱਕ"
         },
         "capture": {
             "aboardOne": "Ark ਵਿੱਚ: 1 {animal} ਸਵਾਰ",
@@ -744,7 +746,16 @@
             "notAboard": "ਹੁਣ ਕੋਈ {animal} ਸਵਾਰ ਨਹੀਂ।",
             "bringBack": "ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਇੱਕ ਫੜੋ",
             "listLabel": "Ark ਤੋਂ ਗੁਆਚੀਆਂ ਪ੍ਰਜਾਤੀਆਂ, ਨਵੀਆਂ ਪਹਿਲਾਂ",
-            "diedUnknown": "ਆਖਰੀ ਮਰਿਆ, ਕਾਰਨ ਪਤਾ ਨਹੀਂ"
+            "diedUnknown": "ਆਖਰੀ ਮਰਿਆ, ਕਾਰਨ ਪਤਾ ਨਹੀਂ",
+            "populationsOne": "1 ਆਬਾਦੀ ਗੁਆਚ ਗਈ",
+            "populationsOther": "{count} ਆਬਾਦੀਆਂ ਗੁਆਚ ਗਈਆਂ",
+            "loneLivesOne": "1 ਇਕੱਲੀ ਜ਼ਿੰਦਗੀ ਮੁੱਕੀ",
+            "loneLivesOther": "{count} ਇਕੱਲੀਆਂ ਜ਼ਿੰਦਗੀਆਂ ਮੁੱਕੀਆਂ",
+            "headlineShort": "ਗੁਆਚੇ: {n} · ਆਪਣੀ ਕਿਸਮ ਦੇ ਆਖ਼ਰੀ: {m}",
+            "loneTag": "ਇਕੱਲੀ ਜ਼ਿੰਦਗੀ",
+            "whenLone": "ਆਪਣੀ ਕਿਸਮ ਦਾ ਆਖ਼ਰੀ Ark ਦਿਨ {day} ਨੂੰ ਮਰਿਆ · {date}",
+            "speciesLone": "ਸਵਾਰ ਆਪਣੀ ਕਿਸਮ ਦਾ ਆਖ਼ਰੀ: Ark ਦਿਨ {day} ਨੂੰ ਮਰਿਆ · {date}।",
+            "speciesBackLone": "ਮੁੜ ਸਵਾਰ: ਇੱਥੇ ਰਿਹਾ ਇੱਕੋ-ਇੱਕ Ark ਦਿਨ {day} ਨੂੰ ਮਰਿਆ ਸੀ · {date}।"
         },
         "endangered": {
             "title": "ਹੁਣ ਖ਼ਤਰੇ ਵਿੱਚ",

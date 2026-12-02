@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} kikelt",
             "deathUnknown": "{animal} elpusztult. Az ok ismeretlen",
             "deathsUnknownOne": "1 elhullás, az ok ismeretlen",
-            "deathsUnknownOther": "{count} elhullás, az ok ismeretlen"
+            "deathsUnknownOther": "{count} elhullás, az ok ismeretlen",
+            "extinctionLone": "Meghalt egy {animal}, fajának utolsó példánya a fedélzeten. Ő volt az egyetlen, aki valaha itt volt.",
+            "lastGoneLone": "az utolsó {animal} a fedélzeten, az egyetlen, aki valaha itt volt"
         },
         "capture": {
             "aboardOne": "Az Arkon: 1 {animal} a fedélzeten",
@@ -744,7 +746,16 @@
             "notAboard": "{animal}: most egy sincs a fedélzeten.",
             "bringBack": "Fogj egyet, hogy visszahozd",
             "listLabel": "Az Arkról eltűnt fajok, a legújabb elöl",
-            "diedUnknown": "Az utolsó elpusztult, az ok ismeretlen"
+            "diedUnknown": "Az utolsó elpusztult, az ok ismeretlen",
+            "populationsOne": "1 populáció veszett el",
+            "populationsOther": "{count} populáció veszett el",
+            "loneLivesOne": "1 magányos élet ért véget",
+            "loneLivesOther": "{count} magányos élet ért véget",
+            "headlineShort": "Elveszett: {n} · Fajuk utolsói: {m}",
+            "loneTag": "Magányos élet",
+            "whenLone": "Fajának utolsó példánya meghalt az Ark {day}. napján · {date}",
+            "speciesLone": "Fajának utolsó példánya a fedélzeten: meghalt az Ark {day}. napján · {date}.",
+            "speciesBackLone": "Újra a fedélzeten: az egyetlen, aki valaha itt volt, meghalt az Ark {day}. napján · {date}."
         },
         "endangered": {
             "title": "Most veszélyben",

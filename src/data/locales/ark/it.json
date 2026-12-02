@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} schiuse",
             "deathUnknown": "{animal} è morto. La causa è sconosciuta",
             "deathsUnknownOne": "1 morte, causa sconosciuta",
-            "deathsUnknownOther": "{count} morti, causa sconosciuta"
+            "deathsUnknownOther": "{count} morti, causa sconosciuta",
+            "extinctionLone": "L'esemplare di {animal} è morto, l'ultimo della sua specie a bordo. Era l'unico che fosse mai stato qui.",
+            "lastGoneLone": "l'ultimo esemplare di {animal} a bordo, l'unico che fosse mai stato qui"
         },
         "capture": {
             "aboardOne": "Nell'Ark: 1 {animal} a bordo",
@@ -744,7 +746,16 @@
             "notAboard": "{animal}: nessuno a bordo adesso.",
             "bringBack": "Catturane uno per riportarlo",
             "listLabel": "Specie perse dall'Ark, le più recenti prima",
-            "diedUnknown": "L'ultimo è morto, causa sconosciuta"
+            "diedUnknown": "L'ultimo è morto, causa sconosciuta",
+            "populationsOne": "1 popolazione persa",
+            "populationsOther": "{count} popolazioni perse",
+            "loneLivesOne": "1 vita solitaria conclusa",
+            "loneLivesOther": "{count} vite solitarie concluse",
+            "headlineShort": "Perse: {n} · Ultimi della loro specie: {m}",
+            "loneTag": "Vita solitaria",
+            "whenLone": "L'ultimo della sua specie è morto il giorno {day} dell'Ark · {date}",
+            "speciesLone": "L'ultimo della sua specie a bordo: è morto il giorno {day} dell'Ark · {date}.",
+            "speciesBackLone": "Di nuovo a bordo: l'unico che sia mai stato qui è morto il giorno {day} dell'Ark · {date}."
         },
         "endangered": {
             "title": "In pericolo ora",

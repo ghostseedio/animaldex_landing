@@ -341,7 +341,9 @@
             "hatchedCountOther": "{count} വിരിഞ്ഞു",
             "deathUnknown": "{animal} ചത്തു. കാരണം അറിയില്ല",
             "deathsUnknownOne": "1 മരണം, കാരണം അറിയില്ല",
-            "deathsUnknownOther": "{count} മരണങ്ങൾ, കാരണം അറിയില്ല"
+            "deathsUnknownOther": "{count} മരണങ്ങൾ, കാരണം അറിയില്ല",
+            "extinctionLone": "{animal} ചത്തു, കപ്പലിൽ തന്റെ ഇനത്തിലെ അവസാനത്തേത്. ഇവിടെ ഉണ്ടായിരുന്ന ഏക ജീവി അതായിരുന്നു.",
+            "lastGoneLone": "കപ്പലിലെ അവസാനത്തെ {animal}, ഇവിടെ ഉണ്ടായിരുന്ന ഏക ജീവി"
         },
         "capture": {
             "aboardOne": "Ark-ൽ: കപ്പലിൽ 1 {animal}",
@@ -744,7 +746,16 @@
             "notAboard": "ഇപ്പോൾ ഒരു {animal}-ഉം കപ്പലിൽ ഇല്ല.",
             "bringBack": "തിരികെ കൊണ്ടുവരാൻ ഒന്നിനെ പിടിക്കൂ",
             "listLabel": "Ark-ൽ നിന്ന് നഷ്ടമായ ഇനങ്ങൾ, പുതിയത് ആദ്യം",
-            "diedUnknown": "അവസാനത്തേത് ചത്തു, കാരണം അറിയില്ല"
+            "diedUnknown": "അവസാനത്തേത് ചത്തു, കാരണം അറിയില്ല",
+            "populationsOne": "1 ജനസംഖ്യ നഷ്ടമായി",
+            "populationsOther": "{count} ജനസംഖ്യകൾ നഷ്ടമായി",
+            "loneLivesOne": "1 ഒറ്റപ്പെട്ട ജീവിതം അവസാനിച്ചു",
+            "loneLivesOther": "{count} ഒറ്റപ്പെട്ട ജീവിതങ്ങൾ അവസാനിച്ചു",
+            "headlineShort": "നഷ്ടമായത്: {n} · തങ്ങളുടെ ഇനത്തിലെ അവസാനത്തേത്: {m}",
+            "loneTag": "ഒറ്റപ്പെട്ട ജീവിതം",
+            "whenLone": "തന്റെ ഇനത്തിലെ അവസാനത്തേത് Ark ദിവസം {day}-ന് ചത്തു · {date}",
+            "speciesLone": "കപ്പലിൽ തന്റെ ഇനത്തിലെ അവസാനത്തേത്: Ark ദിവസം {day}-ന് ചത്തു · {date}.",
+            "speciesBackLone": "വീണ്ടും കപ്പലിൽ: ഇവിടെ ഉണ്ടായിരുന്ന ഏക ജീവി Ark ദിവസം {day}-ന് ചത്തിരുന്നു · {date}."
         },
         "endangered": {
             "title": "ഇപ്പോൾ വംശനാശ ഭീഷണിയിൽ",

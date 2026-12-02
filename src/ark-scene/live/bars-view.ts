@@ -16,7 +16,7 @@ import {arkChangeOf, arkChangeText, arkRankedSpecies, arkTotalChange, readArkPop
 import {arkPickAnimal, arkSpeciesKey, type ArkSpeciesRow} from "@/lib/ark-population";
 import {fillArkWords} from "@/lib/ark-words";
 import {arkSexView, type ArkSexWords} from "@/lib/ark-sex";
-import {ARK_LOST_WORDS_EN, arkExtinctHow, arkExtinctWhen, fetchArkExtinct, type ArkExtinction, type ArkLostWords} from "@/lib/ark-extinct";
+import {ARK_LOST_WORDS_EN, arkExtinctHow, arkExtinctRowWhen, arkLostHeadline, arkLostHeadlineShort, fetchArkExtinct, type ArkExtinctCounts, type ArkExtinction, type ArkLostWords} from "@/lib/ark-extinct";
 import type {ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 // popgraph: population over time (owner, 2026-11-17), from the server's record.
 import type {ArkGraphWords} from "@/lib/ark-graph-words";
@@ -119,6 +119,8 @@ export class ArkBarsView {
     private readonly lostCount: HTMLSpanElement;
     private readonly lostBody: HTMLDivElement;
     private lostList: ArkExtinction[] = [];
+    /** The read's counts (populations lost, lone lives ended); null from an older server: the folded line then shows the row count. */
+    private lostCounts: ArkExtinctCounts | null = null;
     private lostOpen = false;
     private lostAsked = false;
     private readonly rows = new Map<string, Row>();
@@ -274,8 +276,9 @@ export class ArkBarsView {
     }
 
     /** The read's answer (from this view's own read, or the embed's). */
-    setLost(list: ArkExtinction[]) {
+    setLost(list: ArkExtinction[], counts: ArkExtinctCounts | null = null) {
         this.lostList = list.slice();
+        this.lostCounts = counts;
         this.drawLost();
     }
 
@@ -291,8 +294,27 @@ export class ArkBarsView {
         this.lost.dataset.arkLost = String(list.length);
         this.lost.style.display = list.length ? "flex" : "none";
         if (!list.length) return;
-        this.lostTitle.textContent = words.title;
-        this.lostCount.textContent = list.length.toLocaleString(locale);
+        // The split (the server's counts) on a second line under the title; without it the row count, as before.
+        const short = arkLostHeadlineShort(words, this.lostCounts, locale);
+        const headline = arkLostHeadline(words, this.lostCounts, locale);
+        if (short) {
+            const head = document.createElement("span");
+            head.style.display = "block";
+            head.textContent = words.title;
+            const sub = document.createElement("span");
+            Object.assign(sub.style, {display: "block", marginTop: "1px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", font: `500 11px/1.2 ${FONT}`, opacity: "0.55", fontVariantNumeric: "tabular-nums"});
+            sub.textContent = short;
+            this.lostTitle.style.minWidth = "0";
+            this.lostTitle.replaceChildren(head, sub);
+            this.lostCount.style.display = "none";
+            this.lostToggle.setAttribute("aria-label", `${words.title}, ${headline ?? short}`);
+        } else {
+            this.lostTitle.style.minWidth = "";
+            this.lostTitle.textContent = words.title;
+            this.lostCount.style.display = "";
+            this.lostCount.textContent = list.length.toLocaleString(locale);
+            this.lostToggle.removeAttribute("aria-label");
+        }
         this.lostToggle.setAttribute("aria-expanded", this.lostOpen ? "true" : "false");
         const turn = this.lostToggle.lastElementChild as HTMLElement | null;
         if (turn) turn.style.transform = this.lostOpen ? "rotate(180deg)" : "none";
@@ -302,6 +324,11 @@ export class ArkBarsView {
         const intro = document.createElement("p");
         Object.assign(intro.style, {margin: "0", padding: "0 14px 4px", font: `500 11px/1.35 ${FONT}`, opacity: "0.5"});
         intro.textContent = words.intro;
+        const total = headline ? document.createElement("p") : null;
+        if (total) {
+            Object.assign(total.style, {margin: "0", padding: "0 14px 2px", font: `600 11px/1.35 ${FONT}`, opacity: "0.6", fontVariantNumeric: "tabular-nums"});
+            total.textContent = headline;
+        }
         const ul = document.createElement("ul");
         ul.setAttribute("aria-label", words.listLabel);
         Object.assign(ul.style, {listStyle: "none", margin: "0", padding: "0"});
@@ -335,13 +362,19 @@ export class ArkBarsView {
             Object.assign(name.style, {minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", font: `600 13px/1.2 ${FONT}`, opacity: one.backAboard ? "1" : "0.75"});
             name.textContent = one.name;
             top.appendChild(name);
+            if (one.loneLife) {
+                const lone = document.createElement("span");
+                Object.assign(lone.style, {flex: "0 0 auto", padding: "1px 6px", borderRadius: "999px", background: "rgba(255, 255, 255, 0.1)", color: "rgba(255, 252, 244, 0.6)", font: `700 10px/1.2 ${FONT}`});
+                lone.textContent = words.loneTag ?? ARK_LOST_WORDS_EN.loneTag;
+                top.appendChild(lone);
+            }
             if (one.backAboard) {
                 const back = document.createElement("span");
                 Object.assign(back.style, {flex: "0 0 auto", padding: "1px 6px", borderRadius: "999px", background: "rgba(200, 250, 99, 0.15)", color: LIME, font: `700 10px/1.2 ${FONT}`});
                 back.textContent = words.back;
                 top.appendChild(back);
             }
-            const when = arkExtinctWhen(words.when, one, locale);
+            const when = arkExtinctRowWhen(words, one, locale);
             const how = arkExtinctHow(words, one);
             const line = (value: string, alpha: string) => {
                 const span = document.createElement("span");
@@ -351,12 +384,12 @@ export class ArkBarsView {
             };
             middle.append(top, line(when, "0.55"));
             if (how) middle.appendChild(line(how, "0.45"));
-            row.setAttribute("aria-label", [one.name, when, how, one.backAboard ? words.back : null].filter(Boolean).join(", "));
+            row.setAttribute("aria-label", [one.name, one.loneLife ? words.loneTag ?? ARK_LOST_WORDS_EN.loneTag : null, when, how, one.backAboard ? words.back : null].filter(Boolean).join(", "));
             row.append(badge, middle);
             li.appendChild(row);
             ul.appendChild(li);
         }
-        this.lostBody.append(intro, ul);
+        this.lostBody.append(...(total ? [total] : []), intro, ul);
     }
 
     /** Its own read of Lost from the Ark, once, a moment after the first snapshot (never competing with the scene). */
@@ -367,7 +400,7 @@ export class ArkBarsView {
         setTimeout(() => {
             if (this.disposed) return;
             void fetchArkExtinct(url).then((answer) => {
-                if (!this.disposed && answer.available) this.setLost(answer.extinctions);
+                if (!this.disposed && answer.available) this.setLost(answer.extinctions, answer.counts ?? null);
             });
         }, CHANGE_READ_AFTER_MS);
     }
