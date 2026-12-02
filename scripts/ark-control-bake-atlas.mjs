@@ -36,10 +36,10 @@ const ISLAND_IDS = ["wild", "town"];
 const island = arg("island", "all");
 const out = path.resolve(arg("out", process.env.ARK_CONTROL_ATLAS_DIR ?? path.join(root, "ark-control", "atlas")));
 const points = Number(arg("points", "2000"));
-/** The wild island's world: v2 (today's, `atlas-wild.*`) or WORLD-LAYOUT's v3 (`atlas-wild-v3.*`, beside it). */
+/** The world: v2 (today's, `atlas-<island>.*`) or WORLD-LAYOUT's v3, both islands (`atlas-<island>-v3.*`, beside them). */
 const WILD = arg("world", "v2");
 if (WILD !== "v2" && WILD !== "v3") throw new Error(`--world v2|v3, not ${WILD}`);
-const stem = (id) => (id === "wild" && WILD !== "v2" ? `atlas-${id}-${WILD}` : `atlas-${id}`);
+const stem = (id) => (WILD !== "v2" ? `atlas-${id}-${WILD}` : `atlas-${id}`);
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 /** The bake's code: everything the cells come from, bundled once, so its hash is the code's version. */
@@ -88,6 +88,11 @@ async function bakeOne(id, bakeFile, loadFile, code) {
     // The world first (docs/ark/wild-island.md §10): world.ts reads it when it loads, before any island module.
     globalThis.__ARK_WORLD__ = id === "wild" ? WILD : "v2";
     process.env.ARK_WORLD = id === "wild" ? WILD : "v2";
+    // (v3: the town on its new layout too, `islands/town/layout.ts`, read as its module loads.)
+    if (WILD === "v3") {
+        globalThis.__ARK_TOWN_LAYOUT__ = "v3";
+        process.env.ARK_TOWN_LAYOUT = "v3";
+    }
     const m = await import(pathToFileURL(bakeFile).href);
     const requested = openSetArg();
     const t0 = performance.now();
