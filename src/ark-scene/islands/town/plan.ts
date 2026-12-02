@@ -14,17 +14,20 @@ import {
     area,
     box,
     boxesOverlap,
+    convexOverlap,
     corners,
     ellipse,
     hashText,
     inBox,
     inPoly,
     local,
+    toLocal,
     polylineAt,
     polylineLength,
     polylineNearest,
     polylineWithin,
     rng,
+    segmentDistance,
     smoothLine,
     sub,
     unitOf,
@@ -33,13 +36,14 @@ import {
     type Pt
 } from "@/ark-scene/islands/town/geom";
 import {ZOO_ENCLOSURE_TYPES, ZOO_TYPES, type ZooEnclosureType} from "@/ark-scene/islands/town/zoo-types";
-import {RURAL_BUILDINGS, RURAL_LANE, RURAL_LANE_WIDTH, RURAL_PENS, RURAL_POND_POLY, RURAL_TRACKS, ruralOrchardTrees} from "@/ark-scene/islands/town/rural";
+import {RURAL_BUILDINGS, RURAL_LANE, RURAL_LANE_WIDTH, RURAL_PENS, RURAL_POND, RURAL_POND_POLY, RURAL_TRACKS, ruralOrchardTrees} from "@/ark-scene/islands/town/rural";
 import type {ZooAnnexTheme} from "@/ark-scene/islands/town/zoo-homes";
 import {clipStreets} from "@/ark-scene/islands/town/street-clip";
 import {pitOnSlab, type TreePit} from "@/ark-scene/islands/town/pavement-overlap";
-import {DOME, DOME_ID, DOME_LOBBY, DOME_LOBE, DOME_PLOT, DOME_WALK} from "@/ark-scene/islands/town/dome";
+import {DOME, DOME_ID, DOME_LOBBY, DOME_LOBE, DOME_LOBE_A, DOME_PLOT, DOME_WALK} from "@/ark-scene/islands/town/dome";
 import {SAFARI, SAFARI_AREAS, SAFARI_GATE_ROAD, SAFARI_LOOP, SAFARI_LOOP_STREET, SAFARI_ROAD_WIDTH, type SafariHabitat} from "@/ark-scene/islands/town/safari";
 import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+import {S, TOWN_SPREAD, spreadArea, spreadAt, spreadLobe, spreadPoly, spreadPt, spreadThing} from "@/ark-scene/islands/town/spread";
 import type {TownDestination} from "@/ark-scene/islands/town/network";
 import {ZOO_V3_FRAME, ZOO_V3_GAP, ZOO_V3_PATH, ZOO_V3_Z} from "@/ark-scene/islands/town/zoo-grid-v3";
 
@@ -53,7 +57,7 @@ export const TOWN_CHUNK_SEGMENTS = 48;
  * commercial safari" needs land past the old square's north-west corner (`SAFARI_LOBE`). The outer ring is deep sea
  * (no tile is built for a chunk all under 11 m of water: `render/index.ts` groundTile), so only the safari's chunks cost.
  */
-export const TOWN_CHUNKS = TOWN_V3 ? 14 : 12;
+export const TOWN_CHUNKS = TOWN_V3 ? 17 : 12;
 export const TOWN_SEGMENTS = TOWN_CHUNK_SEGMENTS * TOWN_CHUNKS;
 /** Half the terrain square (m): 12 chunks of 52.8 m, 633.6 m across (v3, WORLD-TOWN: 14 chunks, 739.2 m). */
 export const TOWN_HALF = (TOWN_SEGMENTS * TOWN_SEGMENT) / 2;
@@ -72,7 +76,9 @@ export const TOWPATH = 3;
  * The land's outline: a rounded square (superellipse) wider to the west, where the zoo is, with a wobble so the
  * coast never reads as drawn. `coastNorm` < 1 is land.
  */
-export const COAST = {west: 200, east: 192, north: 202, south: 160, power: 3.2};
+const COAST_A = {west: 200, east: 192, north: 202, south: 160, power: 3.2};
+/** (v3: in the spread frame, `spread.ts`; the outline's own functions read the authored numbers at x / TOWN_SPREAD.) */
+export const COAST = TOWN_V3 ? {...COAST_A, west: S(COAST_A.west), east: S(COAST_A.east), north: S(COAST_A.north), south: S(COAST_A.south)} : COAST_A;
 
 export function coastWobble(theta: number): number {
     return 0.028 * Math.sin(3 * theta + 1.3) + 0.02 * Math.sin(7 * theta - 0.4) + 0.012 * Math.sin(13 * theta + 2.1) + 0.006 * Math.sin(23 * theta + 0.7);
@@ -83,17 +89,19 @@ export function coastWobble(theta: number): number {
  * the downtown's headland, a rounded spur of land out to the south-west beyond Sea View and West Street (its own
  * wobble), joined to the island's outline. The town's square (237.6 m) keeps sea round it.
  */
-export const DOWNTOWN_LOBE = {x: -104, z: 170, a: 66, b: 44, power: 2.6};
+const DOWNTOWN_LOBE_A = {x: -104, z: 170, a: 66, b: 44, power: 2.6};
+export const DOWNTOWN_LOBE = spreadLobe(DOWNTOWN_LOBE_A);
 
 /**
  * p4 (safari), the owner: "just add a massive section to the zoo island for a commercial safari ... make it nice and
  * detailed so it matches the rest": a broad lobe of land to the north-west, past the zoo and away from the downtown, for
  * the safari park (`safari.ts`): about 2.5 ha of new land, joined to the island's outline as the headland is.
  */
-export const SAFARI_LOBE = {x: -160, z: -226, a: 128, b: 62, power: 3};
+const SAFARI_LOBE_A = {x: -160, z: -226, a: 128, b: 62, power: 3};
+export const SAFARI_LOBE = spreadLobe(SAFARI_LOBE_A);
 
 function safariNorm(x: number, z: number): number {
-    const L = SAFARI_LOBE;
+    const L = SAFARI_LOBE_A;
     const dx = x - L.x;
     const dz = z - L.z;
     const n = Math.pow(Math.pow(Math.abs(dx / L.a), L.power) + Math.pow(Math.abs(dz / L.b), L.power), 1 / L.power);
@@ -105,10 +113,11 @@ function safariNorm(x: number, z: number): number {
  * rural area with lots of fields": a long lobe of land to the east, past East Road's homes and the country lane's
  * farms (`rural.ts`): about 2 ha of fields, joined to the island's outline as the safari's lobe is.
  */
-export const RURAL_LOBE = {x: 236, z: -40, a: 58, b: 132, power: 3};
+const RURAL_LOBE_A = {x: 236, z: -40, a: 58, b: 132, power: 3};
+export const RURAL_LOBE = spreadLobe(RURAL_LOBE_A);
 
 function ruralNorm(x: number, z: number): number {
-    const L = RURAL_LOBE;
+    const L = RURAL_LOBE_A;
     const dx = x - L.x;
     const dz = z - L.z;
     const n = Math.pow(Math.pow(Math.abs(dx / L.a), L.power) + Math.pow(Math.abs(dz / L.b), L.power), 1 / L.power);
@@ -116,15 +125,15 @@ function ruralNorm(x: number, z: number): number {
 }
 
 function mainNorm(x: number, z: number): number {
-    const a = x < 0 ? COAST.west : COAST.east;
-    const b = z < 0 ? COAST.north : COAST.south;
-    const p = COAST.power;
+    const a = x < 0 ? COAST_A.west : COAST_A.east;
+    const b = z < 0 ? COAST_A.north : COAST_A.south;
+    const p = COAST_A.power;
     const n = Math.pow(Math.pow(Math.abs(x / a), p) + Math.pow(Math.abs(z / b), p), 1 / p);
     return n - coastWobble(Math.atan2(z, x));
 }
 
 function lobeNorm(x: number, z: number): number {
-    const L = DOWNTOWN_LOBE;
+    const L = DOWNTOWN_LOBE_A;
     const dx = x - L.x;
     const dz = z - L.z;
     const n = Math.pow(Math.pow(Math.abs(dx / L.a), L.power) + Math.pow(Math.abs(dz / L.b), L.power), 1 / L.power);
@@ -137,7 +146,7 @@ function lobeNorm(x: number, z: number): number {
  * to the island's outline as the headland and the safari's lobe are.
  */
 function domeNorm(x: number, z: number): number {
-    const L = DOME_LOBE;
+    const L = DOME_LOBE_A;
     const dx = x - L.x;
     const dz = z - L.z;
     const n = Math.pow(Math.pow(Math.abs(dx / L.a), L.power) + Math.pow(Math.abs(dz / L.b), L.power), 1 / L.power);
@@ -150,11 +159,13 @@ function domeNorm(x: number, z: number): number {
  * the bay between the town and the countryside in the south-east, for the shore road. (The dome's lobe moves with the
  * dome to the south-west: `dome.ts`.)
  */
-export const ZOO_LOBE_V3 = {x: -236, z: -84, a: 101, b: 114, power: 4};
-export const SHORE_LOBE_V3 = {x: 192, z: 86, a: 38, b: 30, power: 2.6};
+const ZOO_LOBE_V3_A = {x: -236, z: -84, a: 116, b: 114, power: 4};
+export const ZOO_LOBE_V3 = spreadLobe(ZOO_LOBE_V3_A);
+const SHORE_LOBE_V3_A = {x: 192, z: 86, a: 38, b: 30, power: 2.6};
+export const SHORE_LOBE_V3 = spreadLobe(SHORE_LOBE_V3_A);
 
 function zooNormV3(x: number, z: number): number {
-    const L = ZOO_LOBE_V3;
+    const L = ZOO_LOBE_V3_A;
     const dx = x - L.x;
     const dz = z - L.z;
     const n = Math.pow(Math.pow(Math.abs(dx / L.a), L.power) + Math.pow(Math.abs(dz / L.b), L.power), 1 / L.power);
@@ -162,25 +173,55 @@ function zooNormV3(x: number, z: number): number {
 }
 
 function shoreNormV3(x: number, z: number): number {
-    const L = SHORE_LOBE_V3;
+    const L = SHORE_LOBE_V3_A;
     const dx = x - L.x;
     const dz = z - L.z;
     const n = Math.pow(Math.pow(Math.abs(dx / L.a), L.power) + Math.pow(Math.abs(dz / L.b), L.power), 1 / L.power);
     return n - 0.4 * coastWobble(Math.atan2(dz, dx) - 0.9);
 }
 
-export function coastNorm(x: number, z: number): number {
+function coastNormA(x: number, z: number): number {
     const v2 = Math.min(mainNorm(x, z), lobeNorm(x, z), safariNorm(x, z), ruralNorm(x, z), domeNorm(x, z));
     return TOWN_V3 ? Math.min(v2, zooNormV3(x, z), shoreNormV3(x, z)) : v2;
 }
 
+/**
+ * WORLD-TOWN (v3, the +50 %): the coast's fine grain at the authored scale (coves and points tens of metres along, a
+ * rock's bulge a few): spreading the outline made its wobble half as long again, so these put back the small bays in
+ * metres (`inland`), and in the outline's measure (`coastNorm`) over the authored radius there.
+ */
+function coastGrain(x: number, z: number): number {
+    return (
+        1.6 * Math.sin(x * 0.105 - z * 0.061 + 2.1) +
+        1.1 * Math.sin(x * 0.161 + z * 0.093 + 0.7) +
+        0.8 * Math.sin(x * -0.072 + z * 0.208 + 2.3) +
+        0.55 * Math.sin(x * 0.297 - z * 0.214 + 4.1) +
+        0.35 * Math.sin(x * 0.52 + z * 0.41 + 1.2)
+    );
+}
+
+/** Where the coast is: < 1 on land (v3: the authored outline spread, with its fine grain put back). */
+export function coastNorm(x: number, z: number): number {
+    if (!TOWN_V3) return coastNormA(x, z);
+    const ax = x / TOWN_SPREAD;
+    const az = z / TOWN_SPREAD;
+    const n = coastNormA(ax, az);
+    // (The grain as a change in the outline's measure: metres over the outline's radius there, in the spread frame.)
+    const radius = Math.max((Math.hypot(ax, az) / Math.max(n, 0.05)) * TOWN_SPREAD, 40);
+    return n - coastGrain(x, z) / radius;
+}
+
 /** Metres inland (positive on land, negative at sea), near enough within ~40 m of the coast. */
 export function inland(x: number, z: number): number {
+    return TOWN_V3 ? inlandA(x / TOWN_SPREAD, z / TOWN_SPREAD) * TOWN_SPREAD + coastGrain(x, z) : inlandA(x, z);
+}
+
+function inlandA(x: number, z: number): number {
     const r = Math.hypot(x, z) || 1;
     const n = mainNorm(x, z);
     const main = (1 - n) * (r / Math.max(n, 0.05));
     // (The headland in its own measure: from its own centre, so its shore is as wide as the island's.)
-    const L = DOWNTOWN_LOBE;
+    const L = DOWNTOWN_LOBE_A;
     const rl = Math.hypot(x - L.x, z - L.z) || 1;
     const nl = lobeNorm(x, z);
     const lobe = (1 - nl) * (rl / Math.max(nl, 0.05));
@@ -189,22 +230,22 @@ export function inland(x: number, z: number): number {
     const h = Math.max(k - Math.abs(main - lobe), 0) / k;
     const both = Math.max(main, lobe) + h * h * k * 0.25;
     // p4 (safari): the safari's lobe the same way, in its own measure.
-    const S = SAFARI_LOBE;
-    const rs = Math.hypot(x - S.x, z - S.z) || 1;
+    const SL = SAFARI_LOBE_A;
+    const rs = Math.hypot(x - SL.x, z - SL.z) || 1;
     const ns = safariNorm(x, z);
     const safari = (1 - ns) * (rs / Math.max(ns, 0.05));
     const k2 = 16;
     const h2 = Math.max(k2 - Math.abs(both - safari), 0) / k2;
     const three = Math.max(both, safari) + h2 * h2 * k2 * 0.25;
     // p5 (rural): the countryside's lobe the same way.
-    const R = RURAL_LOBE;
+    const R = RURAL_LOBE_A;
     const rr = Math.hypot(x - R.x, z - R.z) || 1;
     const nr = ruralNorm(x, z);
     const rural = (1 - nr) * (rr / Math.max(nr, 0.05));
     const h3 = Math.max(k2 - Math.abs(three - rural), 0) / k2;
     const four = Math.max(three, rural) + h3 * h3 * k2 * 0.25;
     // p5 (zoospace): the dome's lobe the same way, in its own measure.
-    const D = DOME_LOBE;
+    const D = DOME_LOBE_A;
     const rd = Math.hypot(x - D.x, z - D.z) || 1;
     const nd = domeNorm(x, z);
     const dome = (1 - nd) * (rd / Math.max(nd, 0.05));
@@ -213,14 +254,14 @@ export function inland(x: number, z: number): number {
     const five = Math.max(four, dome) + h4 * h4 * k3 * 0.25;
     if (!TOWN_V3) return five;
     // WORLD-TOWN (v3): the zoo's lobe and the shore road's, the same way, each in its own measure.
-    const Z = ZOO_LOBE_V3;
+    const Z = ZOO_LOBE_V3_A;
     const rz = Math.hypot(x - Z.x, z - Z.z) || 1;
     const nz = zooNormV3(x, z);
     const zoo = (1 - nz) * (rz / Math.max(nz, 0.05));
     const k4 = 16;
     const h5 = Math.max(k4 - Math.abs(five - zoo), 0) / k4;
     const six = Math.max(five, zoo) + h5 * h5 * k4 * 0.25;
-    const E = SHORE_LOBE_V3;
+    const E = SHORE_LOBE_V3_A;
     const rs2 = Math.hypot(x - E.x, z - E.z) || 1;
     const ns2 = shoreNormV3(x, z);
     const shore = (1 - ns2) * (rs2 / Math.max(ns2, 0.05));
@@ -352,7 +393,16 @@ export type TownPlan = {
     waters: Water[];
     farms: FarmPlot[];
     /** The zoo: each type's own slots, and the spares that take an enclosure a type opens past its own (`areas.ts` zooLayout). */
-    zoo: {area: Box; slots: ZooSlot[]; spares: ZooSpare[]; plaza: Box; yard: Box; paths: string[]};
+    zoo: {
+        area: Box;
+        slots: ZooSlot[];
+        spares: ZooSpare[];
+        plaza: Box;
+        yard: Box;
+        paths: string[];
+        /** WORLD-TOWN (v3): the zoo's other gates' plazas (the north gate on the safari's car park); absent in today's town. */
+        gates?: Box[];
+    };
     hedges: Hedge[];
     canal: Poly;
     bridges: Array<{id: string; street: string; at: Box}>;
@@ -390,7 +440,7 @@ export type TreeKind = "oak" | "lime" | "plane" | "birch" | "willow" | "poplar" 
 // MARK: - The canal, the millpond and the harbour
 
 /** The canal: from the millpond, south through the old town, to the lock at the harbour. */
-export const CANAL: Poly = smoothLine([
+export const CANAL: Poly = smoothLine(spreadPoly([
     {x: 2, z: -60},
     {x: 4, z: -38},
     {x: 2, z: -6},
@@ -398,18 +448,19 @@ export const CANAL: Poly = smoothLine([
     {x: 9, z: 62},
     {x: 12, z: 88},
     {x: 14, z: 102}
-], 3);
+]), 3);
 
-export const MILLPOND = {x: -14, z: -72, rx: 24, rz: 13};
+/** (v3: its middle and radii spread: the park's water grows with the park.) */
+export const MILLPOND = TOWN_V3 ? {x: S(-14), z: S(-72), rx: S(24), rz: S(13)} : {x: -14, z: -72, rx: 24, rz: 13};
 /** The harbour's basin (sea water, tidal): the canal's lock opens into its north side. */
-export const HARBOUR_BASIN = box(16, 131, 66, 52);
+export const HARBOUR_BASIN = spreadArea(box(16, 131, 66, 52));
 /**
  * The breakwaters: two stone arms out from the basin's mouth (a walkway 4.2 m wide on top), the lighthouse on the east one's end
  * (`render/scenery.ts` draws them from these; the reach mask (`reach-mask.ts`) lets a body walk along them).
  */
 export const HARBOUR_ARMS: ReadonlyArray<readonly [Pt, Pt]> = [
-    [local(HARBOUR_BASIN, -HARBOUR_BASIN.w / 2, HARBOUR_BASIN.d / 2), {x: 6, z: 168}],
-    [local(HARBOUR_BASIN, HARBOUR_BASIN.w / 2, HARBOUR_BASIN.d / 2), {x: 36, z: 166}]
+    [local(HARBOUR_BASIN, -HARBOUR_BASIN.w / 2, HARBOUR_BASIN.d / 2), spreadPt({x: 6, z: 168})],
+    [local(HARBOUR_BASIN, HARBOUR_BASIN.w / 2, HARBOUR_BASIN.d / 2), spreadPt({x: 36, z: 166})]
 ];
 export const BREAKWATER_TOP = 4.2;
 
@@ -437,6 +488,37 @@ const TERRACE_HOME = {w: 5.1, d: 8.8, setback: 2.4, eaves: 5.4};
 const FLATS = {w: 17, d: 10.5, eaves: 11.6};
 /** p2 (land): an office tower's storey (m). */
 export const TOWER_FLOOR = 3.5;
+
+/**
+ * WORLD-TOWN (v3, the owner's spacing, 2026-12-02): the least room between neighbours (m, wall to wall or fence to
+ * fence): detached houses and each semi-detached pair; rows of terraces back to back and blocks of flats; farms (with a
+ * field between); zoo enclosures. Each generator keeps to its own (`town-spacing` measures them all).
+ */
+export const MIN_APART = {homes: 8, farms: 15, zoo: 12} as const;
+
+/** A gap along a street: v3 spreads the authored step (the item and its gap) and keeps at least `least`; v2 as it was. */
+function spreadGap(w: number, gap: number, least: number): number {
+    return TOWN_V3 ? Math.max(S(w + gap) - w, least) : gap;
+}
+
+/** The least distance between two boxes' outlines (0 when they overlap). */
+function boxGap(a: Box, b: Box): number {
+    const pa = corners(a);
+    const pb = corners(b);
+    if (convexOverlap(pa, pb)) return 0;
+    let best = Infinity;
+    for (const [p, q] of [
+        [pa, pb],
+        [pb, pa]
+    ]) {
+        for (let i = 0; i < p.length; i++) {
+            const u = p[i];
+            const v = p[(i + 1) % p.length];
+            for (const w of q) best = Math.min(best, segmentDistance(w.x, w.z, u.x, u.z, v.x, v.z));
+        }
+    }
+    return best;
+}
 
 function addBuilding(ctx: Ctx, building: Omit<Building, "seed">): Building {
     const full = {...building, seed: hashText(building.id)};
@@ -499,8 +581,10 @@ function houseRow(ctx: Ctx, id: string, block: Box, side: 1 | -1, street: string
 }
 
 /** A row of terraces (4 homes each) along one side of a block, back yards to the middle. */
-function terraceRow(ctx: Ctx, id: string, block: Box, side: 1 | -1, street: string, count: number) {
+function terraceRow(ctx: Ctx, id: string, block: Box, side: 1 | -1, street: string, wanted: number) {
     ctx.keepOut.push(block);
+    // (WORLD-TOWN, v3: as many terraces as stand 8 m apart, MIN_APART.homes.)
+    const count = TOWN_V3 ? Math.max(1, Math.min(wanted, Math.floor(block.w / (TERRACE_HOME.w * 4 + MIN_APART.homes)))) : wanted;
     const depth = block.d / 2;
     const pitch = block.w / count;
     for (let i = 0; i < count; i++) {
@@ -534,6 +618,7 @@ function terraceRow(ctx: Ctx, id: string, block: Box, side: 1 | -1, street: stri
 function flatsCourt(ctx: Ctx, id: string, block: Box, streets: string[], sides: Array<"n" | "s" | "e" | "w" | "nn" | "ss" | "ee" | "ww">) {
     ctx.keepOut.push(block);
     const r = rng(hashText(id));
+    const blocks: Array<{k: number; bid: string; at: Box; floors: number; eaves: number; roof: RoofKind}> = [];
     sides.forEach((s, k) => {
         const n = ctx.counts.flats++;
         const bid = `flats-${n}`;
@@ -553,9 +638,69 @@ function flatsCourt(ctx: Ctx, id: string, block: Box, streets: string[], sides: 
             : sub(block, -block.w / 2 + 2 + FLATS.d / 2, shift, w, FLATS.d, -Math.PI / 2);
         const floors = r() < 0.5 ? 4 : 3;
         const eaves = floors * 2.9;
-        addBuilding(ctx, {id: bid, kind: "flats", at, floors, eaves, roof: r() < 0.6 ? "flat" : "hip", households: 8, top: eaves + 1.2, parcel: `${id}-f${k}`, street: streets[k % streets.length]});
-        ctx.parcels.push({id: `${id}-f${k}`, kind: "flats", at: block, front: null, back: sub(block, 0, 0, block.w - 2 * (FLATS.d + 3), block.d - 2 * (FLATS.d + 3)), building: bid, households: 8, street: streets[k % streets.length], drive: null, seed: hashText(`${id}-f${k}`)});
+        blocks.push({k, bid, at, floors, eaves, roof: r() < 0.6 ? "flat" : "hip"});
     });
+    // WORLD-TOWN (v3): every block 8 m+ from the next and from the buildings already there (MIN_APART.homes): where two
+    // corners come closer, both are made shorter along their fronts (each kept on its side's middle line), to 9 m at
+    // the least.
+    if (TOWN_V3) {
+        const before = [...ctx.buildings];
+        for (let round = 0; round < 60; round++) {
+            let moved = false;
+            for (const b of blocks) {
+                if (b.at.w <= 9 || !before.some((o) => boxGap(o.at, b.at) < MIN_APART.homes)) continue;
+                b.at = {...b.at, w: Math.max(9, b.at.w - 0.5)};
+                moved = true;
+            }
+            for (let i = 0; i < blocks.length; i++) {
+                for (let j = i + 1; j < blocks.length; j++) {
+                    if (boxGap(blocks[i].at, blocks[j].at) >= MIN_APART.homes) continue;
+                    for (const b of [blocks[i], blocks[j]]) {
+                        if (b.at.w <= 9) continue;
+                        b.at = {...b.at, w: Math.max(9, b.at.w - 0.5)};
+                        moved = true;
+                    }
+                }
+            }
+            if (!moved) break;
+        }
+    }
+    for (const {k, bid, at, floors, eaves, roof} of blocks) {
+        addBuilding(ctx, {id: bid, kind: "flats", at, floors, eaves, roof, households: 8, top: eaves + 1.2, parcel: `${id}-f${k}`, street: streets[k % streets.length]});
+        ctx.parcels.push({id: `${id}-f${k}`, kind: "flats", at: block, front: null, back: sub(block, 0, 0, block.w - 2 * (FLATS.d + 3), block.d - 2 * (FLATS.d + 3)), building: bid, households: 8, street: streets[k % streets.length], drive: null, seed: hashText(`${id}-f${k}`)});
+    }
+    // WORLD-TOWN (v3): with 8 m between the blocks the courtyard opened at its corners (today's blocks all but touch
+    // there); a wall across each gap, from a block's court-side corner to its neighbour's nearest, keeps it walled.
+    if (TOWN_V3) {
+        // (A block's court side: its face whose middle is nearest the courtyard's middle; its two corners.)
+        const inner = blocks.map((b) => {
+            const c = corners(b.at);
+            const faces = c.map((p, k) => [p, c[(k + 1) % c.length]] as [Pt, Pt]);
+            const mid = (f: [Pt, Pt]) => Math.hypot((f[0].x + f[1].x) / 2 - block.x, (f[0].z + f[1].z) / 2 - block.z);
+            return faces.sort((f, g) => mid(f) - mid(g))[0];
+        });
+        // (Each court-side corner to the nearest court-side corner of another block: the neighbour round the corner,
+        // never the block across the courtyard.)
+        const done = new Set<string>();
+        inner.forEach((pair, i) =>
+            pair.forEach((p, a) => {
+                let best: {j: number; b: number; d: number} | null = null;
+                inner.forEach((other, j) => {
+                    if (j === i) return;
+                    other.forEach((q, b) => {
+                        const d = Math.hypot(p.x - q.x, p.z - q.z);
+                        if (!best || d < best.d) best = {j, b, d};
+                    });
+                });
+                if (!best) return;
+                const {j, b, d} = best as {j: number; b: number; d: number};
+                const key = i < j ? `${i}.${a}-${j}.${b}` : `${j}.${b}-${i}.${a}`;
+                if (d < 0.5 || d > 30 || done.has(key)) return;
+                done.add(key);
+                ctx.hedges.push({id: `${id}-court-wall-${key}`, line: [p, inner[j][b]], height: 1.8, kind: "wall"});
+            })
+        );
+    }
     ctx.greens.push({id: `${id}-court`, kind: "green", poly: corners(sub(block, 0, 0, block.w - 6, block.d - 6))});
     ctx.trees.push(...[0, 1].map((k) => {
         const t = local(block, (k - 0.5) * block.w * 0.22, (r() - 0.5) * 6);
@@ -569,12 +714,12 @@ type Full = Ctx & {waters: Water[]; farms: FarmPlot[]; slots: ZooSlot[]; spares:
 
 /** Whether a box is clear: on land (`coastMargin` m in), off every street and path, off the canal and the water, off every building and slot. */
 export const PLAN_DEBUG: {why: string | null} = {why: null};
-function boxClear(ctx: Full, b: Box, options: {coastMargin?: number; streetMargin?: number; ignoreStreets?: string[]; allowGreens?: boolean} = {}): boolean {
+function boxClear(ctx: Full, b: Box, options: {coastMargin?: number; streetMargin?: number; ignoreStreets?: string[]; allowGreens?: boolean; apart?: number; farmsApart?: number} = {}): boolean {
     const ok = boxClearWhy(ctx, b, options);
     PLAN_DEBUG.why = ok;
     return ok === null;
 }
-function boxClearWhy(ctx: Full, b: Box, options: {coastMargin?: number; streetMargin?: number; ignoreStreets?: string[]; allowGreens?: boolean} = {}): string | null {
+function boxClearWhy(ctx: Full, b: Box, options: {coastMargin?: number; streetMargin?: number; ignoreStreets?: string[]; allowGreens?: boolean; apart?: number; farmsApart?: number} = {}): string | null {
     const coastMargin = options.coastMargin ?? 4;
     const streetMargin = options.streetMargin ?? 0.4;
     const pts: Pt[] = [];
@@ -596,6 +741,10 @@ function boxClearWhy(ctx: Full, b: Box, options: {coastMargin?: number; streetMa
         for (const w of ctx.waters) if (inPoly(w.poly, p.x, p.z)) return `water ${w.id}`;
     }
     for (const other of ctx.buildings) if (boxesOverlap(other.at, b, -0.3)) return `building ${other.id}`;
+    // (WORLD-TOWN, v3: a home's whole plot `apart` m and more from every other building, a farm's `farmsApart` from every
+    // other farm: MIN_APART.)
+    if (options.apart) for (const other of ctx.buildings) if (boxGap(other.at, b) < options.apart) return `${options.apart} m from ${other.id}`;
+    if (options.farmsApart) for (const farm of ctx.farms) if (boxGap(farm.at, b) < options.farmsApart) return `${options.farmsApart} m from ${farm.id}`;
     for (const slot of ctx.slots) if (boxesOverlap(slot.at, b, -0.3)) return `slot ${slot.id}`;
     for (const spare of ctx.spares) if (boxesOverlap(spare.at, b, -0.3)) return `spare ${spare.id}`;
     for (const farm of ctx.farms) if (boxesOverlap(farm.at, b, -0.3)) return `farm ${farm.id}`;
@@ -616,11 +765,12 @@ type AlongItem = {w: number; d: number; setback?: number; gap?: number; key: str
  */
 function alongStreet(ctx: Full, street: Street, side: 1 | -1, from: number, to: number, items: AlongItem[], options: Parameters<typeof boxClear>[2] = {}): Array<{item: AlongItem; at: Box}> {
     const placed: Array<{item: AlongItem; at: Box}> = [];
-    let at = from;
+    // (v3: `from` and `to` are authored distances along the street, spread with it.)
+    let at = S(from);
     let index = 0;
     let lastWhy: string | null = null;
     let lastIndex = -1;
-    const end = Math.min(to, polylineLength(street.line));
+    const end = Math.min(S(to), polylineLength(street.line));
     while (index < items.length && at < end) {
         const item = items[index];
         if (at + item.w > end) break;
@@ -629,7 +779,10 @@ function alongStreet(ctx: Full, street: Street, side: 1 | -1, from: number, to: 
         const nz = dir.x * side;
         const reach = street.width / 2 + street.pavement + (item.setback ?? 0.2) + item.d / 2;
         const b = box(point.x + nx * reach, point.z + nz * reach, item.w, item.d, facing(dir, side));
-        if (boxClear(ctx, b, options)) {
+        // (v3: the boxes this walk has placed are not in the plan yet: kept `apart` / `farmsApart` from them too.)
+        const least = options.farmsApart ?? options.apart ?? 0;
+        const crowded = least > 0 && placed.some((p) => boxGap(p.at, b) < least);
+        if (!crowded && boxClear(ctx, b, options)) {
             placed.push({item, at: b});
             at += item.w + (item.gap ?? 0);
             index++;
@@ -720,7 +873,8 @@ function townStreetsV3(): Street[] {
     // into Harbour Road's west end (each end in line with the street it continues).
     const westRoad: Pt[] = [{x: -166, z: 34}, ...arcPoints(-176, 34 + R, R, -Math.PI / 2, -Math.PI), ...arcPoints(-176, 86 - R, R, Math.PI, Math.PI / 2)];
     // Shore Road: off Rural Lane at x = 191, south down the east coast, round into Bay Road's east end.
-    const lane = polylineNearest(RURAL_LANE, 191, -110.7).point;
+    // (Rural Lane is in the spread frame already: its point back in the authored one.)
+    const lane = {z: polylineNearest(RURAL_LANE, S(191), S(-110.7)).point.z / TOWN_SPREAD};
     const shore: Pt[] = [{x: 191, z: lane.z}, ...arcPoints(191 - 12, 104 - 12, 12, 0, Math.PI / 2, 24), {x: 167, z: 104}];
     return [
         road("high_street", "high", [[-166, 34], [-120, 33], [-76, 30], [-40, 31], [-4, 30], [24, 28], [52, 24]], 7, 2.2, "High Street"),
@@ -737,14 +891,23 @@ function townStreetsV3(): Street[] {
         road("bay_road", "road", [[52, 104], [118, 104], [167, 104]], 6, 1.8, "Bay Road", 0),
         road("square_walk", "path", [[-57, 25.4], [-57, -33.6]], 3, 0, "Market Walk", 0),
         road("church_walk", "path", [[-19, 0.8], [-10, -10], [30, -12]], 3, 0, "Church Walk", 0),
-        road("country_lane", "lane", [[-62, -114], [-20, -116], [24, -114], [52, -111], [182, -111]], 5, 0, "Country Lane", 1),
-        road("farm_road", "lane", [[-56, -153], [0, -154], [60, -153], [124, -153]], 4.5, 0, "Farm Road", 1),
+        // (WORLD-TOWN, v3, the owner's "roads widened where tight": the lanes 5.5 m, two cars pass.)
+        road("country_lane", "lane", [[-62, -114], [-20, -116], [24, -114], [52, -111], [182, -111]], 5.5, 0, "Country Lane", 1),
+        road("farm_road", "lane", [[-56, -153], [0, -154], [60, -153], [124, -153]], 5.5, 0, "Farm Road", 1),
         road("farm_track_w", "track", [[-6, -116], [-6, -154]], 3.2, 0, undefined, 0),
         road("farm_track_e", "track", [[124, -111], [124, -153]], 3.2, 0, undefined, 0),
         road("quay", "quay", [[-21, 158], [-21, 101.5], [53, 101.5], [53, 158]], 4.5, 0, "The Quay", 0),
         {id: "shore_road", kind: "road", line: shore, width: 6, pavement: 1.8, name: "Shore Road"},
         {id: "west_road", kind: "road", line: westRoad, width: 6, pavement: 1.8, name: "West Road"}
-    ];
+    ]
+        .map((st): Street => ({...st, kind: st.kind as StreetKind, line: spreadPoly(st.line)}))
+        .map((st) => {
+            // (Market Walk's ends on the pavements it leads to: the spread draws the street lines apart by a quarter, the
+            // pavements not, so the walk is carried on to 0.4 m inside each pavement's outer edge.)
+            if (st.id !== "square_walk") return st;
+            const [a, b] = st.line;
+            return {...st, line: [{x: a.x, z: S(30.5) - 3.5 - 2.2 + 0.4}, {x: b.x, z: S(-38) + 3 + 1.8 - 0.4}]};
+        });
 }
 
 function buildPlan(): TownPlan {
@@ -755,37 +918,37 @@ function buildPlan(): TownPlan {
     // MARK: Water: the millpond, the harbour basin, the farm pond (the canal is a line, `CANAL`).
     ctx.waters.push({id: "millpond", kind: "millpond", poly: ellipse(MILLPOND.x, MILLPOND.z, MILLPOND.rx, MILLPOND.rz, 40), level: CANAL_LEVEL, depth: 1.6});
     ctx.waters.push({id: "harbour", kind: "harbour", poly: corners(HARBOUR_BASIN), level: 0, depth: 3.5});
-    ctx.waters.push({id: "farm_pond", kind: "farm_pond", poly: ellipse(161, -144, 5.5, 4, 24, 0.3), level: 0, depth: 1.1});
+    ctx.waters.push({id: "farm_pond", kind: "farm_pond", poly: ellipse(S(161), S(-144), 5.5, 4, 24, 0.3), level: 0, depth: 1.1});
 
     // MARK: The market square and the civic buildings (kept clear of everything else).
-    const square = box(-36, 12, 38, 25, 0.02);
+    const square = spreadArea(box(-36, 12, 38, 25, 0.02));
     ctx.keepOut.push(square);
     ctx.greens.push({id: "square", kind: "verge", poly: corners(square)});
     ctx.waters.push({id: "fountain", kind: "fountain", poly: ellipse(square.x, square.z, 2.6, 2.6, 16), level: TOWN_LEVEL + 0.55, depth: 0.5});
-    addBuilding(ctx, {id: "town_hall", kind: "hall", at: box(-36, -8, 20, 12, Math.PI + 0.02), floors: 2, eaves: 8, roof: "hip", households: 0, top: 13, tall: {x: -36, z: -8, y: 16}});
+    addBuilding(ctx, {id: "town_hall", kind: "hall", at: spreadThing(box(-36, -8, 20, 12, Math.PI + 0.02)), floors: 2, eaves: 8, roof: "hip", households: 0, top: 13, tall: {x: S(-36), z: S(-8), y: 16}});
     // The church: the nave east–west, the tower at the west end by the canal. The footprint holds the tower too (its
     // front, local +z, is the west end): the tower used to be drawn 3.6 m past the footprint's other end, on Park
     // Road (the owner, 2026-11-17: "fix the church, it's rendering on the road"). The belfry stays at `tall`.
-    addBuilding(ctx, {id: "church", kind: "church", at: box(30.5, -20, 11, CHURCH.nave + CHURCH.tower, Math.PI / 2 + 0.05), floors: 1, eaves: 9, roof: "gable", households: 0, top: 15, tall: {x: 19, z: -20.6, y: 31}});
-    const churchyard: Poly = [{x: 13, z: -34}, {x: 46, z: -38}, {x: 46, z: 14}, {x: 14, z: 16}];
+    addBuilding(ctx, {id: "church", kind: "church", at: spreadThing(box(30.5, -20, 11, CHURCH.nave + CHURCH.tower, Math.PI / 2 + 0.05)), floors: 1, eaves: 9, roof: "gable", households: 0, top: 15, tall: {x: S(30.5) - 11.5, z: S(-20) - 0.6, y: 31}});
+    const churchyard: Poly = spreadPoly([{x: 13, z: -34}, {x: 46, z: -38}, {x: 46, z: 14}, {x: 14, z: 16}]);
     ctx.greens.push({id: "churchyard", kind: "churchyard", poly: churchyard});
-    ctx.keepOut.push(box(30, -11, 32, 48));
+    ctx.keepOut.push(spreadArea(box(30, -11, 32, 48)));
     for (let i = 0; i < 10; i++) {
         const r = rng(hashText(`churchyard-${i}`));
         const x = 16 + r() * 28;
         const z = -32 + r() * 44;
         if (Math.abs(z + 20) < 8 && x > 13) continue;
         // (Off Church Walk: a yew stood on the path.)
-        if (polylineWithin(street("church_walk").line, x, z, 3)) continue;
-        ctx.trees.push({x, z, kind: i % 3 === 0 ? "yew" : i % 3 === 1 ? "lime" : "oak", scale: 0.9 + r() * 0.5, seed: hashText(`churchyard-${i}`)});
+        if (polylineWithin(street("church_walk").line, S(x), S(z), 3)) continue;
+        ctx.trees.push({x: S(x), z: S(z), kind: i % 3 === 0 ? "yew" : i % 3 === 1 ? "lime" : "oak", scale: 0.9 + r() * 0.5, seed: hashText(`churchyard-${i}`)});
     }
     // The mill on the canal by the millpond (its chimney: the town's other tall perch).
-    addBuilding(ctx, {id: "mill", kind: "mill", at: box(17, -64, 20, 12, -Math.PI / 2), floors: 4, eaves: 12, roof: "gable", households: 0, top: 16, tall: {x: 17, z: -76, y: 30}});
+    addBuilding(ctx, {id: "mill", kind: "mill", at: spreadThing(box(17, -64, 20, 12, -Math.PI / 2)), floors: 4, eaves: 12, roof: "gable", households: 0, top: 16, tall: {x: S(17), z: S(-64) - 12, y: 30}});
     // The harbour: the office, the fish shed, the lighthouse on the breakwater, the lock keeper's house.
-    addBuilding(ctx, {id: "harbour_office", kind: "harbour_office", at: box(-30, 116, 9, 7, Math.PI / 2), floors: 2, eaves: 6, roof: "hip", households: 0, top: 9});
-    addBuilding(ctx, {id: "fish_shed", kind: "fish_shed", at: box(62, 128, 18, 9, -Math.PI / 2), floors: 1, eaves: 4.5, roof: "gable", households: 0, top: 7});
-    addBuilding(ctx, {id: "lighthouse", kind: "lighthouse", at: box(36, 166, 5, 5), floors: 5, eaves: 16, roof: "none", households: 0, top: 19, tall: {x: 36, z: 166, y: 18}});
-    addBuilding(ctx, {id: "lock_house", kind: "lock_house", at: box(28, 96, 5.8, 5.4, Math.PI / 2), floors: 2, eaves: 5.4, roof: "gable", households: 0, top: 8});
+    addBuilding(ctx, {id: "harbour_office", kind: "harbour_office", at: TOWN_V3 ? box(S(-30) + 1, S(116), 9, 7, Math.PI / 2) : box(-30, 116, 9, 7, Math.PI / 2), floors: 2, eaves: 6, roof: "hip", households: 0, top: 9});
+    addBuilding(ctx, {id: "fish_shed", kind: "fish_shed", at: spreadThing(box(62, 128, 18, 9, -Math.PI / 2)), floors: 1, eaves: 4.5, roof: "gable", households: 0, top: 7});
+    addBuilding(ctx, {id: "lighthouse", kind: "lighthouse", at: spreadThing(box(36, 166, 5, 5)), floors: 5, eaves: 16, roof: "none", households: 0, top: 19, tall: {x: S(36), z: S(166), y: 18}});
+    addBuilding(ctx, {id: "lock_house", kind: "lock_house", at: spreadThing(box(28, 96, 5.8, 5.4, Math.PI / 2)), floors: 2, eaves: 5.4, roof: "gable", households: 0, top: 8});
 
     // MARK: Homes east of Park Road: two columns of blocks between the straight streets, four rows.
     const colA = {x0: 57, x1: 113};
@@ -796,7 +959,7 @@ function buildPlan(): TownPlan {
         {z0: 4, z1: 46.25, north: "high_street_east", south: "harbour_road_east"},
         {z0: 56.25, z1: 99, north: "harbour_road_east", south: "bay_road"}
     ];
-    const blockOf = (col: {x0: number; x1: number}, row: {z0: number; z1: number}) => box((col.x0 + col.x1) / 2, (row.z0 + row.z1) / 2, col.x1 - col.x0, row.z1 - row.z0);
+    const blockOf = (col: {x0: number; x1: number}, row: {z0: number; z1: number}) => spreadArea(box((col.x0 + col.x1) / 2, (row.z0 + row.z1) / 2, col.x1 - col.x0, row.z1 - row.z0));
     for (let r = 0; r < rowsEast.length; r++) {
         const row = rowsEast[r];
         for (let c = 0; c < 2; c++) {
@@ -834,20 +997,20 @@ function buildPlan(): TownPlan {
 
     // Homes along streets: `t` a terrace of four, `f` a block of eight flats with its garden behind.
     const homesAlong = (id: string, side: 1 | -1, from: number, to: number, kinds: string, yard = 8.5) => {
-        const items: AlongItem[] = kinds.split("").map((k, i) => (k === "t" ? {key: `${id}${side}-t${i}`, w: TERRACE_HOME.w * 4 + 0.6, d: TERRACE_HOME.d + yard, setback: 0.4, gap: 1.6} : {key: `${id}${side}-f${i}`, w: FLATS.w + 1, d: FLATS.d + 9, setback: 1.2, gap: 2.4}));
-        for (const {item, at} of alongStreet(ctx, street(id), side, from, to, items)) {
+        const items: AlongItem[] = kinds.split("").map((k, i) => (k === "t" ? {key: `${id}${side}-t${i}`, w: TERRACE_HOME.w * 4 + 0.6, d: TERRACE_HOME.d + yard, setback: 0.4, gap: spreadGap(TERRACE_HOME.w * 4 + 0.6, 1.6, MIN_APART.homes)} : {key: `${id}${side}-f${i}`, w: FLATS.w + 1, d: FLATS.d + 9, setback: 1.2, gap: spreadGap(FLATS.w + 1, 2.4, MIN_APART.homes)}));
+        for (const {item, at} of alongStreet(ctx, street(id), side, from, to, items, TOWN_V3 ? {apart: MIN_APART.homes} : {})) {
             if (item.key.includes("-t")) terraceParcel(ctx, item.key, at, id);
             else flatsParcel(ctx, item.key, at, id);
         }
     };
     // Back-to-back terraces between the high street and Harbour Road, west of the canal.
-    terraceRow(ctx, "ot1", box(-39.5, 57.5, 66, 42, 0.02), -1, "high_street", 3);
-    terraceRow(ctx, "ot1", box(-39.5, 57.5, 66, 42, 0.02), 1, "harbour_road", 3);
+    terraceRow(ctx, "ot1", spreadArea(box(-39.5, 57.5, 66, 42, 0.02)), -1, "high_street", 3);
+    terraceRow(ctx, "ot1", spreadArea(box(-39.5, 57.5, 66, 42, 0.02)), 1, "harbour_road", 3);
     // The south-west: flats round courtyards either side of Sea View, homes along Harbour Road, West Street and Sea View.
-    flatsCourt(ctx, "sw1", box(-151.5, 59, 41, 40), ["high_street", "sea_view", "harbour_road", "high_street"], ["n", "e", "s", "w"]);
-    flatsCourt(ctx, "sw2", box(-102, 58.5, 40, 40), ["high_street", "west_street", "harbour_road", "sea_view"], ["n", "e", "s", "w"]);
+    flatsCourt(ctx, "sw1", spreadArea(box(-151.5, 59, 41, 40)), ["high_street", "sea_view", "harbour_road", "high_street"], ["n", "e", "s", "w"]);
+    flatsCourt(ctx, "sw2", spreadArea(box(-102, 58.5, 40, 40)), ["high_street", "west_street", "harbour_road", "sea_view"], ["n", "e", "s", "w"]);
     homesAlong("harbour_road", 1, 0, 92, "tt");
-    flatsCourt(ctx, "sh1", box(-55, 112, 36, 40, 0.03), ["harbour_road", "west_street", "harbour_road", "harbour_road"], ["n", "w", "s", "e"]);
+    flatsCourt(ctx, "sh1", spreadArea(box(-55, 112, 36, 40, 0.03)), ["harbour_road", "west_street", "harbour_road", "harbour_road"], ["n", "w", "s", "e"]);
     homesAlong("west_street", 1, 58, 125, "t");
     homesAlong("sea_view", -1, 58, 125, "t");
     homesAlong("sea_view", 1, 58, 100, "t");
@@ -855,13 +1018,13 @@ function buildPlan(): TownPlan {
     homesAlong("square_walk", -1, 1, 54, "tt");
     // Along the high street west of the old town, backing onto the zoo's savanna (shallower yards).
     homesAlong("high_street", -1, 2, 84, "ttt", 6.8);
-    homesAlong("park_road", 1, 4, 64, "tt");
+    homesAlong("park_road", 1, 4, 64, TOWN_V3 ? "t" : "tt");
     // East of the canal: flats by the church and along the seafront on Bay Road.
-    flatsCourt(ctx, "os1", box(30, 58, 34, 40, -0.02), ["high_street", "park_road", "harbour_road", "park_road"], ["n", "e", "s", "w"]);
+    flatsCourt(ctx, "os1", spreadArea(box(30, 58, 34, 40, -0.02)), ["high_street", "park_road", "harbour_road", "park_road"], ["n", "e", "s", "w"]);
     homesAlong("bay_road", 1, 2, 150, "fff");
 
     // MARK: The town park and the millpond, allotments, a small wood and a wild corner.
-    const park: Poly = [{x: -50, z: -108}, {x: -4, z: -110}, {x: 6, z: -108}, {x: 8, z: -48}, {x: -20, z: -46}, {x: -50, z: -46}];
+    const park: Poly = spreadPoly([{x: -50, z: -108}, {x: -4, z: -110}, {x: 6, z: -108}, {x: 8, z: -48}, {x: -20, z: -46}, {x: -50, z: -46}]);
     ctx.greens.push({id: "park", kind: "park", poly: park});
     for (let i = 0; i < 30; i++) {
         const r = rng(hashText(`park-${i}`));
@@ -869,19 +1032,19 @@ function buildPlan(): TownPlan {
         const rr = 1.3 + r() * 0.8;
         const x = MILLPOND.x + Math.cos(a) * MILLPOND.rx * rr;
         const z = MILLPOND.z + Math.sin(a) * MILLPOND.rz * rr * 1.7;
-        if (x < -46 || x > 0 || z < -104 || z > -52) continue;
+        if (x < S(-46) || x > 0 || z < S(-104) || z > S(-52)) continue;
         ctx.trees.push({x, z, kind: i % 5 === 0 ? "willow" : i % 5 === 1 ? "plane" : i % 5 === 2 ? "oak" : i % 5 === 3 ? "lime" : "birch", scale: 0.9 + r() * 0.5, seed: hashText(`park-${i}`)});
     }
-    ctx.greens.push({id: "allotments", kind: "allotments", poly: corners(box(17, -97, 16, 20))});
-    ctx.greens.push({id: "wild_corner", kind: "wild_corner", poly: corners(box(-44, -96, 22, 14, 0.1))});
-    ctx.greens.push({id: "beach", kind: "beach", poly: [{x: 58, z: 132}, {x: 120, z: 132}, {x: 186, z: 120}, {x: 190, z: 160}, {x: 58, z: 160}]});
+    ctx.greens.push({id: "allotments", kind: "allotments", poly: corners(spreadArea(box(17, -97, 16, 20)))});
+    ctx.greens.push({id: "wild_corner", kind: "wild_corner", poly: corners(spreadArea(box(-44, -96, 22, 14, 0.1)))});
+    ctx.greens.push({id: "beach", kind: "beach", poly: spreadPoly([{x: 58, z: 132}, {x: 120, z: 132}, {x: 186, z: 120}, {x: 190, z: 160}, {x: 58, z: 160}])});
     // (WORLD-TOWN, v3: the wood 18 m west, on the zoo lobe's ground, for West Road beside it.)
     const woodShift = TOWN_V3 ? -18 : 0;
-    ctx.greens.push({id: "wood", kind: "wood", poly: [{x: -198 + woodShift, z: 22}, {x: -176 + woodShift, z: 22}, {x: -174 + woodShift, z: 84}, {x: -194 + woodShift, z: 84}]});
+    ctx.greens.push({id: "wood", kind: "wood", poly: spreadPoly([{x: -198 + woodShift, z: 22}, {x: -176 + woodShift, z: 22}, {x: -174 + woodShift, z: 84}, {x: -194 + woodShift, z: 84}])});
     for (let i = 0; i < 18; i++) {
         const r = rng(hashText(`wood-${i}`));
-        const x = -192 + woodShift + r() * 14;
-        const z = 24 + r() * 56;
+        const x = S(-192 + woodShift + r() * 14);
+        const z = S(24 + r() * 56);
         if (inland(x, z) < 5) continue;
         ctx.trees.push({x, z, kind: i % 4 === 0 ? "pine" : i % 4 === 1 ? "birch" : "oak", scale: 0.85 + r() * 0.5, seed: hashText(`wood-${i}`)});
     }
@@ -890,7 +1053,7 @@ function buildPlan(): TownPlan {
     for (let i = 0; i < 8; i++) {
         const r = rng(hashText(`mooring-h${i}`));
         const east = i % 2 === 1;
-        ctx.moorings.push({x: east ? 46.5 : -14.5, z: 112 + Math.floor(i / 2) * 10, turn: (r() - 0.5) * 0.08, length: 6 + r() * 4, harbour: true, seed: hashText(`mooring-h${i}`)});
+        ctx.moorings.push({x: east ? S(49) - 2.5 : S(-17) + 2.5, z: S(112 + Math.floor(i / 2) * 10), turn: (r() - 0.5) * 0.08, length: 6 + r() * 4, harbour: true, seed: hashText(`mooring-h${i}`)});
     }
     // p4 (townfix): never moored under a bridge (four of six were: their cabins and poles stood through the deck).
     const bridged = TOWN_STREETS.filter((s) => s.kind === "high" || s.kind === "road" || s.kind === "path");
@@ -923,8 +1086,11 @@ function buildPlan(): TownPlan {
 
     // MARK: The farmland: ten farms in two rows (along the country lane, along the farm road), fields and an orchard.
     const farmAlong = (id: string, side: 1 | -1, from: number, keys: string[]) => {
-        const items: AlongItem[] = keys.map((key) => (key.startsWith("farmstead") ? {key, w: 40, d: 30, setback: 0.6, gap: 5} : {key, w: 25, d: 25, setback: 0.6, gap: 5}));
-        for (const {item, at} of alongStreet(ctx, street(id), side, from, 400, items, {coastMargin: 6})) addFarm(ctx, item.key, at);
+        // (v3: 15 m+ of field between neighbours, at the lane's bends too: `farmFields`.)
+        const items: AlongItem[] = keys.map((key) => (key.startsWith("farmstead") ? {key, w: 40, d: 30, setback: 0.6, gap: TOWN_V3 ? MIN_APART.farms : 5} : {key, w: 25, d: 25, setback: 0.6, gap: TOWN_V3 ? MIN_APART.farms : 5}));
+        const placed = alongStreet(ctx, street(id), side, from, 400, items, {coastMargin: 6, ...(TOWN_V3 ? {farmsApart: MIN_APART.farms} : {})});
+        for (const {item, at} of placed) addFarm(ctx, item.key, at);
+        if (TOWN_V3) farmFields(ctx, placed.map((p) => p.at));
     };
     farmAlong("country_lane", -1, 1, ["farmstead-0", "smallholding-0", "smallholding-1", "smallholding-2", "smallholding-3", "smallholding-7"]);
     farmAlong("farm_road", -1, 2, ["smallholding-4", "smallholding-5", "farmstead-1", "smallholding-6"]);
@@ -954,11 +1120,11 @@ function buildPlan(): TownPlan {
         }
     };
     // The north-east corner between the farm track, the lane and the coast: two fields and the orchard.
-    field(box(160.5, -124, 15, 17, 0.02), "pasture");
-    field(box(134, -152, 14, 14, 0.02), "orchard");
+    field(spreadArea(box(160.5, -124, 15, 17, 0.02)), "pasture");
+    field(spreadArea(box(134, -152, 14, 14, 0.02)), "orchard");
 
     let zooPaths: Street[];
-    let zooFrame: {area: Box; plaza: Box; yard: Box};
+    let zooFrame: {area: Box; plaza: Box; yard: Box; gates?: Box[]};
     if (TOWN_V3) {
         ({paths: zooPaths, frame: zooFrame} = buildZooV3(ctx));
     } else {
@@ -1016,6 +1182,12 @@ function buildPlan(): TownPlan {
 
     // p2 (land): the downtown, on its headland past Sea View and West Street.
     const downtown = buildDowntown(ctx);
+    // WORLD-TOWN (v3): the terraces the spacing moved (two from the old town's back-to-back rows, one from Park Road), on
+    // the headland's streets south of the old town.
+    if (TOWN_V3) {
+        homesAlong("sea_view_south", 1, 4, 200, "tt");
+        homesAlong("west_street_south", -1, 4, 200, "t");
+    }
 
     // p4 (safari): the safari park on the north-west lobe.
     buildSafari(ctx);
@@ -1034,6 +1206,7 @@ function buildPlan(): TownPlan {
               {id: "harbour_mouth_e", what: "the quay's end at the east breakwater", at: box(HARBOUR_ARMS[1][0].x + 3, HARBOUR_ARMS[1][0].z + 1, 9, 6)},
               {id: "zoo_plaza", what: "the zoo's entrance plaza", at: zooFrame.plaza},
               {id: "zoo_service_gate", what: "the zoo's service gate", at: ZOO_SERVICE_GATE_V3},
+              ...(zooFrame.gates ?? []).map((at, k) => ({id: `zoo_gate_${k + 1}`, what: "a zoo gate's plaza", at})),
               {id: "safari_plaza", what: "the safari's plaza", at: SAFARI.plaza},
               {id: "safari_car_park", what: "the safari's car park", at: SAFARI.carPark},
               {id: "market_square", what: "the market square", at: square},
@@ -1050,14 +1223,14 @@ function buildPlan(): TownPlan {
         greens: ctx.greens,
         waters: ctx.waters,
         farms: ctx.farms,
-        zoo: {area: zooFrame.area, slots: ctx.slots, spares: ctx.spares, plaza: zooFrame.plaza, yard: zooFrame.yard, paths: zooPaths.map((p) => p.id)},
+        zoo: {area: zooFrame.area, slots: ctx.slots, spares: ctx.spares, plaza: zooFrame.plaza, yard: zooFrame.yard, paths: zooPaths.map((p) => p.id), ...(zooFrame.gates ? {gates: zooFrame.gates} : {})},
         hedges: ctx.hedges,
         canal: CANAL,
         bridges: [],
         square,
         trees: ctx.trees,
         treePits: ctx.treePits,
-        lock: box(14, 100, 10, 6),
+        lock: spreadThing(box(14, 100, 10, 6)),
         moorings: ctx.moorings,
         lamps: [],
         drains: [],
@@ -1067,35 +1240,37 @@ function buildPlan(): TownPlan {
 }
 
 /** WORLD-TOWN (v3): Country Lane's west end where it meets the zoo's spine: a paved apron (the keepers' and deliveries' way in; no gate is drawn yet). */
-export const ZOO_SERVICE_GATE_V3: Box = box(-62.6, -114.4, 3.4, 6.4);
+export const ZOO_SERVICE_GATE_V3: Box = spreadThing(box(-62.6, -114.4, 3.4, 6.4));
 
 /**
- * WORLD-TOWN (v3, PLAN §3.2; the grid's lines in `zoo-grid-v3.ts`): the zoo's plots in five rows, east to west from the
- * spine, each `w` along its path and `d` back from it, sized for its type's residents at a year (`zoo-types.ts`; the
- * plan's table): 4 m between plots along a row, the aquarium's hall (its two plots side by side, one building) 8 m
- * clear of everything, set back from its path so the plots across the path are 8 m off too. The ids and the order of
- * each type's slots are the server's (`<type>-<n>`, n from 1 nearest the entrance); the spares on their own ground.
+ * WORLD-TOWN (v3, PLAN §3.2; the grid's lines in `zoo-grid-v3.ts`; the owner's spacing, 2026-12-02): the zoo's plots in
+ * five rows, east to west from the spine, each `w` along its path and `d` back from it, sized for its type's residents
+ * at a year (`zoo-types.ts`; the plan's table): 12 m and more between plots along a row (MIN_APART.zoo), the aquarium's
+ * hall (its two plots side by side, one building) among them. The ids and the order of each type's slots are the
+ * server's (`<type>-<n>`, n from 1 nearest the entrance); the spares on their own ground (spare-3 by the west path).
+ * `east` is the row's east end (x, the spread frame).
  */
-export const ZOO_V3_ROWS: ReadonlyArray<{row: string; path: string; side: "south" | "north"; east: number; plots: ReadonlyArray<{type: ZooEnclosureType | "spare"; w: number; d: number; gap?: number; setback?: number; spare?: number}>}> = [
+export const ZOO_V3_ROWS: ReadonlyArray<{row: string; path: string; side: "south" | "north"; east: number; plots: ReadonlyArray<{type: ZooEnclosureType | "spare"; w: number; d: number; gap?: number; spare?: number}>}> = [
     {
         row: "R1",
         path: "zoo_a",
         side: "south",
-        east: -87,
+        east: -106.5,
         plots: [
-            {type: "aquarium", w: 28, d: 36, setback: 2.2},
-            {type: "aquarium", w: 28, d: 36, gap: 0.4, setback: 2.2},
-            {type: "savanna_paddocks", w: 36, d: 47, gap: 8},
+            {type: "aquarium", w: 28, d: 36},
+            {type: "aquarium", w: 28, d: 36, gap: 0.4},
             {type: "savanna_paddocks", w: 36, d: 47},
             {type: "savanna_paddocks", w: 36, d: 47},
-            {type: "spare", w: 32, d: 36}
+            {type: "savanna_paddocks", w: 36, d: 47},
+            {type: "spare", w: 32, d: 36, spare: 1},
+            {type: "spare", w: 22, d: 26, spare: 4}
         ]
     },
     {
         row: "R2",
         path: "zoo_a",
         side: "north",
-        east: -78,
+        east: -95.5,
         plots: [
             {type: "bears_wolves", w: 36, d: 32},
             {type: "bears_wolves", w: 36, d: 32},
@@ -1104,14 +1279,14 @@ export const ZOO_V3_ROWS: ReadonlyArray<{row: string; path: string; side: "south
             // apart, are each 5 m wide and more: a night's forage walk fits a 4 m one only by luck.)
             {type: "big_cats", w: 34, d: 32},
             {type: "big_cats", w: 34, d: 32},
-            {type: "spare", w: 32, d: 32}
+            {type: "spare", w: 32, d: 32, spare: 2}
         ]
     },
     {
         row: "R3",
         path: "zoo_b",
         side: "south",
-        east: -71,
+        east: -87,
         plots: [
             {type: "hoofstock_paddocks", w: 36, d: 30},
             {type: "hoofstock_paddocks", w: 36, d: 30},
@@ -1127,7 +1302,7 @@ export const ZOO_V3_ROWS: ReadonlyArray<{row: string; path: string; side: "south
         row: "R4",
         path: "zoo_b",
         side: "north",
-        east: -71,
+        east: -87,
         plots: [
             {type: "reptile_house", w: 16, d: 24},
             {type: "reptile_house", w: 16, d: 24},
@@ -1137,37 +1312,72 @@ export const ZOO_V3_ROWS: ReadonlyArray<{row: string; path: string; side: "south
             {type: "nocturnal_house", w: 16, d: 20},
             {type: "insect_house", w: 16, d: 18},
             {type: "childrens_farm", w: 30, d: 18},
-            {type: "childrens_farm", w: 30, d: 18},
-            {type: "spare", w: 22, d: 26, spare: 4}
+            {type: "childrens_farm", w: 30, d: 18}
         ]
     },
     {
         row: "R5",
         path: "zoo_c",
         side: "south",
-        east: -80,
-        plots: [
-            ...Array.from({length: 6}, () => ({type: "aviaries" as const, w: 16, d: 22})),
-            ...Array.from({length: 3}, () => ({type: "small_mammals" as const, w: 16, d: 16})),
-            // (Spares on their own ground, never on a type's plot: the real voyage opens three past their types' slots.)
-            {type: "spare" as const, w: 40, d: 22, spare: 3}
-        ]
+        // (Short of the north gate's plaza at zoo_c's east end.)
+        east: -112,
+        plots: [...Array.from({length: 6}, () => ({type: "aviaries" as const, w: 16, d: 22})), ...Array.from({length: 3}, () => ({type: "small_mammals" as const, w: 16, d: 16}))]
     }
 ];
 
-function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box; yard: Box}} {
+/** WORLD-TOWN (v3): the spare on the west path (its own ground on the zoo lobe's west strip, fronting the path). */
+const ZOO_V3_WEST_SPARE = {id: "spare-3", w: 40, d: 22} as const;
+
+/**
+ * A visitor path that winds: its middle line `z` east to west, bowed `wind` m either way in long slow curves (about
+ * 70–110 m from bend to bend), straight for its last 12 m at each end so it meets its junctions square.
+ */
+function windingPath(id: string, x0: number, x1: number, z: number, wind: number, seed: number): Pt[] {
+    const r = rng(seed);
+    const length = Math.abs(x1 - x0);
+    const waves = [
+        {k: (2 * Math.PI) / (150 + r() * 70), p: r() * Math.PI * 2, a: 0.65},
+        {k: (2 * Math.PI) / (70 + r() * 30), p: r() * Math.PI * 2, a: 0.35}
+    ];
+    const out: Pt[] = [];
+    const steps = Math.max(8, Math.round(length / 6));
+    for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = x0 + (x1 - x0) * t;
+        const along = length * t;
+        // (An envelope: none at the ends, the whole bow from 12 m in.)
+        const ease = Math.min(1, along / 12, (length - along) / 12);
+        const bow = waves.reduce((sum, w) => sum + w.a * Math.sin(w.k * along + w.p), 0);
+        out.push({x, z: z + wind * ease * Math.max(-1, Math.min(1, bow))});
+    }
+    return out;
+}
+
+/** A plot's half extents in x and z once turned by `rot` (its axis-aligned box). */
+function turnedHalf(w: number, d: number, rot: number): {hx: number; hz: number} {
+    const c = Math.abs(Math.cos(rot));
+    const s = Math.abs(Math.sin(rot));
+    return {hx: (w / 2) * c + (d / 2) * s, hz: (w / 2) * s + (d / 2) * c};
+}
+
+function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box; yard: Box; gates: Box[]}} {
     const Z = ZOO_V3_Z;
     const F = ZOO_V3_FRAME;
     const P = ZOO_V3_PATH;
-    const visitor = (id: string, line: Array<[number, number]>) => road(id, "zoo_path", line, P.visitor, 0, undefined, 0);
-    // zoo_d: the south walk behind the first row, from the west path east, round a bend north at x = -80 to zoo_a.
-    const southWalk: Pt[] = [{x: F.west, z: Z.zooD}, ...arcPoints(-86, Z.zooD - 6, 6, Math.PI / 2, 0, 6), {x: -80, z: Z.zooA}];
+    const R = Z.rows;
+    // The north gate: a plaza at zoo_c's east end, on the car park's west edge (visitors in from the safari's side).
+    const carParkWest = SAFARI.carPark.x - SAFARI.carPark.w / 2;
+    const northGate = box(carParkWest - 7, Z.zooC, 12, 12, Math.PI / 2);
+    const visitor = (id: string, x0: number, x1: number, z: number, seed: string): Street => ({id, kind: "zoo_path", line: windingPath(id, x0, x1, z, P.wind, hashText(seed)), width: P.visitor, pavement: 0});
+    // zoo_d: the south walk behind the first row, from the west path east, round a bend north at x = spine - 20 to zoo_a.
+    const bendX = F.spine - 20;
+    const southWalk: Pt[] = [{x: F.west, z: Z.zooD}, ...arcPoints(bendX - 6, Z.zooD - 6, 6, Math.PI / 2, 0, 6), {x: bendX, z: Z.zooA}];
     const paths: Street[] = [
-        visitor("zoo_a", [[F.spine, Z.zooA], [F.west, Z.zooA]]),
-        visitor("zoo_b", [[F.spine, Z.zooB], [F.west, Z.zooB]]),
-        // (Its east end at the safari car park's west edge: visitors in from the safari's side.)
-        visitor("zoo_c", [[SAFARI.carPark.x - SAFARI.carPark.w / 2 - 0.5, Z.zooC], [F.west, Z.zooC]]),
-        visitor("zoo_spine", [[F.spine, Z.zooA], [F.spine, SAFARI.walk[0].z]]),
+        visitor("zoo_a", F.spine, F.west, Z.zooA, "zoo_a-wind"),
+        visitor("zoo_b", F.spine, F.west, Z.zooB, "zoo_b-wind"),
+        // (Its east end in the north gate's plaza.)
+        visitor("zoo_c", northGate.x, F.west, Z.zooC, "zoo_c-wind"),
+        road("zoo_spine", "zoo_path", [[F.spine, Z.zooA], [F.spine, SAFARI.walk[0].z]], P.visitor, 0, undefined, 0),
         // (Past the end paths' middles by their half width: their ends meet it square, its own ends inside theirs.)
         road("zoo_west", "zoo_path", [[F.west, Z.zooC - P.visitor / 2], [F.west, Z.zooD + P.visitor / 2]], 4, 0, undefined, 0),
         {id: "zoo_d", kind: "zoo_path", line: southWalk, width: P.visitor, pavement: 0},
@@ -1175,21 +1385,53 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
         road("zoo_keep_2", "zoo_path", [[F.spine, Z.keep2], [F.west, Z.keep2]], P.keeper, 0, undefined, 0)
     ];
     ctx.streets.push(...paths);
+    const bands: Record<string, {front: number; back: number}> = {
+        R1: {front: R.r1Front, back: R.r1Back},
+        R2: {front: R.r2Front, back: R.r2Back},
+        R3: {front: R.r3Front, back: R.r3Back},
+        R4: {front: R.r4Front, back: R.r4Back},
+        R5: {front: R.r5Front, back: R.r5Back}
+    };
+    const westEnd = F.west + 2 + 4;
     const rank: Record<string, number> = {};
-    let spares = 0;
     for (const row of ZOO_V3_ROWS) {
-        const pathZ = row.path === "zoo_a" ? Z.zooA : row.path === "zoo_b" ? Z.zooB : Z.zooC;
+        const band = bands[row.row];
         const sign = row.side === "south" ? 1 : -1;
+        const depth = Math.abs(band.back - band.front);
+        // Each plot's turn (a few degrees, as its row's depth leaves room) and its setback within the band, by its own
+        // seed: no two alike, never a fence out of the band.
+        const shapes = row.plots.map((plot, k) => {
+            const r = rng(hashText(`${row.row}-${k}-lay`));
+            const room = depth - plot.d;
+            const most = plot.gap !== undefined && plot.gap < 1 ? 0 : Math.min(0.07, Math.asin(Math.min(1, (room * 0.8) / plot.w)));
+            const tilt = (k > 0 && row.plots[k - 1].gap !== undefined && row.plots[k - 1].gap! < 1) || (row.plots[k + 1]?.gap ?? 1) < 1 ? 0 : (r() * 2 - 1) * most;
+            const half = turnedHalf(plot.w, plot.d, tilt);
+            const setback = Math.max(0, depth - 2 * half.hz) * r();
+            return {tilt, half, setback};
+        });
+        // (Plots joined into one building, the aquarium's hall: one setback, the first's.)
+        row.plots.forEach((plot, k) => {
+            if (k > 0 && plot.gap !== undefined && plot.gap < 1) shapes[k].setback = shapes[k - 1].setback;
+        });
+        // The gaps: at least 12 m, the row's slack shared out unevenly (wider glades now and then).
+        const span = row.east - westEnd;
+        const used = shapes.reduce((sum, sh) => sum + 2 * sh.half.hx, 0);
+        const gaps = row.plots.slice(1).map((plot) => plot.gap ?? ZOO_V3_GAP);
+        const slack = span - used - gaps.reduce((a, b) => a + b, 0);
+        if (slack < 0) ctx.misses.push(`zoo v3 ${row.row}: ${(-slack).toFixed(1)} m too long`);
+        const weights = gaps.map((g, k) => (g < 1 ? 0 : 0.5 + rng(hashText(`${row.row}-gap-${k}`))()));
+        const sumW = weights.reduce((a, b) => a + b, 0) || 1;
         let x = row.east;
         row.plots.forEach((plot, k) => {
-            if (k > 0) x -= plot.gap ?? ZOO_V3_GAP;
-            const front = pathZ + sign * (P.visitor / 2 + P.front + (plot.setback ?? 0));
+            const sh = shapes[k];
+            if (k > 0) x -= gaps[k - 1] + (Math.max(slack, 0) * weights[k - 1]) / sumW;
+            const cz = band.front + sign * (sh.setback + sh.half.hz);
             // (South of its path a plot looks north: turned half round, as `alongStreet` turns them.)
-            const at = box(x - plot.w / 2, front + (sign * plot.d) / 2, plot.w, plot.d, row.side === "south" ? Math.PI : 0);
-            x -= plot.w;
+            const at = box(x - sh.half.hx, cz, plot.w, plot.d, (row.side === "south" ? Math.PI : 0) + sh.tilt);
+            x -= 2 * sh.half.hx;
             if (!boxClear(ctx, at, {coastMargin: 5, ignoreStreets: paths.map((p) => p.id)})) ctx.misses.push(`zoo v3 ${row.row}:${plot.type} (${PLAN_DEBUG.why})`);
             if (plot.type === "spare") {
-                const id = `spare-${plot.spare ?? ++spares}`;
+                const id = `spare-${plot.spare}`;
                 ctx.spares.push({id, at, path: row.path, seed: hashText(id)});
             } else {
                 const n = (rank[plot.type] = (rank[plot.type] ?? 0) + 1);
@@ -1198,16 +1440,43 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
             }
         });
     }
+    // The spare on the west path: west of it, level with the middle rows, fronting the path (its front looks east).
+    {
+        const s = ZOO_V3_WEST_SPARE;
+        const at = box(F.west - 2 - P.verge - s.d / 2, (Z.zooA + Z.zooB) / 2, s.w, s.d, -Math.PI / 2);
+        if (!boxClear(ctx, at, {coastMargin: 5})) ctx.misses.push(`zoo v3 ${s.id} (${PLAN_DEBUG.why})`);
+        ctx.spares.push({id: s.id, at, path: "zoo_west", seed: hashText(s.id)});
+    }
     // (The spares in their numbers' order: an enclosure past its type's slots takes the lowest free.)
     ctx.spares.sort((a, b) => Number(a.id.slice(6)) - Number(b.id.slice(6)));
     for (const type of ZOO_ENCLOSURE_TYPES) if ((rank[type] ?? 0) !== ZOO_TYPES[type].slots) ctx.misses.push(`zoo v3: ${type} has ${rank[type] ?? 0} of ${ZOO_TYPES[type].slots} slots`);
     const west = F.west - 8;
     const north = Z.north - 3;
-    ctx.greens.push({id: "zoo_lawn", kind: "zoo_lawn", poly: [{x: west, z: north}, {x: -54, z: north}, {x: -54, z: F.south}, {x: west, z: F.south}]});
+    const east = F.spine + 12;
+    ctx.greens.push({id: "zoo_lawn", kind: "zoo_lawn", poly: [{x: west, z: north}, {x: east, z: north}, {x: east, z: F.south}, {x: west, z: F.south}]});
+    // The planted islands: in each gap along a row, a bed of meadow and shrubs (`plant` sets its shrubs), 2.5 m in
+    // from the fences either side and off the verges.
+    const plots = [...ctx.slots, ...ctx.spares].filter((p) => p.path.startsWith("zoo_"));
+    for (const row of ZOO_V3_ROWS) {
+        const band = bands[row.row];
+        const mine = plots.filter((p) => p.path === row.path && Math.sign(p.at.z - (row.path === "zoo_a" ? Z.zooA : row.path === "zoo_b" ? Z.zooB : Z.zooC)) === (row.side === "south" ? 1 : -1)).sort((a, b) => b.at.x - a.at.x);
+        for (let k = 0; k + 1 < mine.length; k++) {
+            const a = corners(mine[k].at);
+            const b = corners(mine[k + 1].at);
+            const x0 = Math.max(...b.map((p) => p.x)) + 2.5;
+            const x1 = Math.min(...a.map((p) => p.x)) - 2.5;
+            if (x1 - x0 < 4) continue;
+            const z0 = Math.min(band.front, band.back) + 1.5;
+            const z1 = Math.max(band.front, band.back) - 1.5;
+            const id = `zoo-island-${row.row}-${k}`;
+            ctx.greens.push({id, kind: "wild_corner", poly: corners(box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0))});
+        }
+    }
     // The entrance plaza at Mill Lane's west end (the lane's destination), the spine and zoo_a out of it; its gate looks east.
-    const plaza = box(-69.2, Z.zooA, 14, 13.6, Math.PI / 2);
-    ctx.keepOut.push(plaza);
-    return {paths, frame: {area: box((west - 54) / 2, (north + F.south) / 2, -54 - west, F.south - north), plaza, yard: ZOO_SERVICE_GATE_V3}};
+    const millEnd = ctx.streets.find((st) => st.id === "mill_lane")!.line[0];
+    const plaza = box(millEnd.x - 6.8, Z.zooA, 14, 13.6, Math.PI / 2);
+    ctx.keepOut.push(plaza, northGate);
+    return {paths, frame: {area: box((west + east) / 2, (north + F.south) / 2, east - west, F.south - north), plaza, yard: ZOO_SERVICE_GATE_V3, gates: [northGate]}};
 }
 
 /**
@@ -1219,8 +1488,8 @@ function buildRural(ctx: Full) {
     ctx.streets.push({id: "rural_lane", kind: "lane", line: RURAL_LANE, width: RURAL_LANE_WIDTH, pavement: 0, name: "Rural Lane"});
     // WORLD-TOWN (v3): the farm tracks run on west to Shore Road, and the lane on from its south end round the duck
     // pond to Shore Road (its end in line with the lane's).
-    for (const t of RURAL_TRACKS) ctx.streets.push({id: t.id, kind: "track", line: TOWN_V3 ? [...t.line, {x: 191, z: t.line[t.line.length - 1].z}] : t.line, width: 3.2, pavement: 0});
-    if (TOWN_V3) ctx.streets.push({id: "rural_lane_south", kind: "lane", line: smoothLine([RURAL_LANE[RURAL_LANE.length - 1], {x: 229.6, z: 73}, {x: 214, z: 81.5}, {x: 191, z: 83}], 2), width: RURAL_LANE_WIDTH, pavement: 0, name: "Rural Lane"});
+    for (const t of RURAL_TRACKS) ctx.streets.push({id: t.id, kind: "track", line: TOWN_V3 ? [...t.line, {x: S(191), z: t.line[t.line.length - 1].z}] : t.line, width: 3.2, pavement: 0});
+    if (TOWN_V3) ctx.streets.push({id: "rural_lane_south", kind: "lane", line: smoothLine([RURAL_LANE[RURAL_LANE.length - 1], ...spreadPoly([{x: 229.6, z: 73}, {x: 214, z: 81.5}, {x: 191, z: 83}])], 2), width: RURAL_LANE_WIDTH, pavement: 0, name: "Rural Lane"});
     for (const p of RURAL_PENS) {
         const c = corners(p.at);
         const kind: GreenKind = p.ground === "arena" ? "arena" : p.ground === "pig" ? "pig_field" : p.ground === "yard" ? "farmyard" : p.ground === "orchard" ? "orchard" : "field";
@@ -1240,13 +1509,13 @@ function buildRural(ctx: Full) {
     const used = (x: number, z: number, m: number) => RURAL_PENS.some((p) => inBox(p.at, x, z, m)) || RURAL_BUILDINGS.some((b) => inBox(b.at, x, z, m + 1));
     const onWay = (x: number, z: number) => ctx.streets.some((st) => (st.id.startsWith("rural") || st.id === "country_lane") && polylineWithin(st.line, x, z, st.width / 2 + 2.5));
     for (let i = 0; i < 90; i++) {
-        const x = 186 + r() * 106;
-        const z = -160 + r() * 240;
+        const x = S(186 + r() * 106);
+        const z = S(-160 + r() * 240);
         if (inland(x, z) < 6 || used(x, z, 1.2) || onWay(x, z)) continue;
         if (ctx.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 7)) continue;
         ctx.trees.push({x, z, kind: r() < 0.6 ? "oak" : r() < 0.5 ? "lime" : "poplar", scale: 0.75 + r() * 0.4, seed: hashText(`rural-tree-${i}`)});
     }
-    ctx.trees.push({x: 207.5, z: 36, kind: "willow", scale: 0.85, seed: hashText("rural-willow")});
+    ctx.trees.push({x: RURAL_POND.x - 8.5, z: RURAL_POND.z - 7, kind: "willow", scale: 0.85, seed: hashText("rural-willow")});
 }
 
 /**
@@ -1312,8 +1581,8 @@ function buildSafari(ctx: Full) {
         ctx.trees.push({x, z, kind, scale, seed: hashText(id)});
     };
     for (let i = 0; i < 70; i++) {
-        const x = -272 + r() * 222;
-        const z = -284 + r() * 112;
+        const x = S(-272 + r() * 222);
+        const z = S(-284 + r() * 112);
         const near = Math.hypot(x - SAFARI.hub.x, z - SAFARI.hub.z) < 22 || Math.hypot(x - SAFARI.plaza.x, z - SAFARI.plaza.z) < 22;
         const kind: TreeKind = near ? (r() < 0.5 ? "palm" : "acacia") : r() < 0.8 ? "acacia" : "hedge_shrub";
         plantAt(x, z, kind, kind === "hedge_shrub" ? 1 : 0.8 + r() * 0.35, `safari-tree-${i}`);
@@ -1330,14 +1599,16 @@ function buildSafari(ctx: Full) {
  */
 function buildDowntown(ctx: Full): Downtown {
     ctx.streets.push(
-        road("sea_view_south", "road", [[-128, 124], [-128, 194]], 6, 1.8, "Sea View", 0),
-        road("west_street_south", "road", [[-80, 132], [-80, 194]], 6, 1.8, "West Street", 0),
-        road("tower_row", "road", [[-128, 194], [-80, 194]], 6, 1.8, "Tower Row", 0)
+        ...[
+            road("sea_view_south", "road", [[-128, 124], [-128, 194]], 6, 1.8, "Sea View", 0),
+            road("west_street_south", "road", [[-80, 132], [-80, 194]], 6, 1.8, "West Street", 0),
+            road("tower_row", "road", [[-128, 194], [-80, 194]], 6, 1.8, "Tower Row", 0)
+        ].map((st) => ({...st, line: spreadPoly(st.line)}))
     );
     const towers: Array<{id: string; at: Box; floors: number}> = [
-        {id: "tower-1", at: box(-113.5, 147.5, 17, 17), floors: 24},
-        {id: "tower-2", at: box(-94.5, 145.5, 15, 15), floors: 16},
-        {id: "tower-3", at: box(-61.5, 160, 18, 22), floors: 12}
+        {id: "tower-1", at: spreadThing(box(-113.5, 147.5, 17, 17)), floors: 24},
+        {id: "tower-2", at: spreadThing(box(-94.5, 145.5, 15, 15)), floors: 16},
+        {id: "tower-3", at: spreadThing(box(-61.5, 160, 18, 22)), floors: 12}
     ];
     for (const t of towers) {
         const eaves = t.floors * TOWER_FLOOR;
@@ -1347,14 +1618,14 @@ function buildDowntown(ctx: Full): Downtown {
         ctx.keepOut.push(box(t.at.x, t.at.z, t.at.w + 3, t.at.d + 3, t.at.rot));
     }
     // The plaza and the towers' forecourts: one paved block between the streets.
-    const plaza = box(-104, 175.5, 36, 25);
+    const plaza = spreadArea(box(-104, 175.5, 36, 25));
     ctx.keepOut.push(plaza);
-    ctx.greens.push({id: "downtown", kind: "verge", poly: corners(box(-104, 160.5, 38.4, 57))});
-    ctx.greens.push({id: "tower_3_forecourt", kind: "verge", poly: corners(box(-63, 160, 24, 28))});
+    ctx.greens.push({id: "downtown", kind: "verge", poly: corners(spreadArea(box(-104, 160.5, 38.4, 57)))});
+    ctx.greens.push({id: "tower_3_forecourt", kind: "verge", poly: corners(spreadArea(box(-63, 160, 24, 28)))});
     const billboards: Billboard[] = [
-        {id: "billboard-plaza-w", x: -121, z: 166, y: 5.2, w: 7.2, h: 3.2, turn: -Math.PI / 2, design: 0},
-        {id: "billboard-plaza-s", x: -90, z: 186.5, y: 5.2, w: 7.2, h: 3.2, turn: 0, design: 1},
-        {id: "billboard-tower-3", x: -67, z: 160, y: 3.2, w: 12, h: 4.4, turn: -Math.PI / 2, design: 2, on: "tower-3"}
+        {id: "billboard-plaza-w", x: S(-121), z: S(166), y: 5.2, w: 7.2, h: 3.2, turn: -Math.PI / 2, design: 0},
+        {id: "billboard-plaza-s", x: S(-90), z: S(186.5), y: 5.2, w: 7.2, h: 3.2, turn: 0, design: 1},
+        {id: "billboard-tower-3", x: S(-61.5) - 5.5, z: S(160), y: 3.2, w: 12, h: 4.4, turn: -Math.PI / 2, design: 2, on: "tower-3"}
     ];
     return {plaza, tree: {x: plaza.x, z: plaza.z}, billboards};
 }
@@ -1373,8 +1644,8 @@ function plant(ctx: Full) {
         const r = rng(hashText("park-planting"));
         for (let x = -48; x < 6; x += 8) {
             for (let z = -106; z < -48; z += 8) {
-                const px = x + r() * 6;
-                const pz = z + r() * 6;
+                const px = S(x + r() * 6);
+                const pz = S(z + r() * 6);
                 if (r() > 0.42 || !inPoly(park.poly, px, pz) || !clear(px, pz, 1.5)) continue;
                 if (ctx.trees.some((t) => Math.hypot(t.x - px, t.z - pz) < 6)) continue;
                 add(px, pz, (["oak", "lime", "plane", "birch", "willow"] as TreeKind[])[Math.floor(r() * 5)], 0.85 + r() * 0.4, `park-p-${x}-${z}`);
@@ -1387,8 +1658,8 @@ function plant(ctx: Full) {
         const r = rng(hashText("wood-planting"));
         for (let x = -198 + (TOWN_V3 ? -18 : 0); x < -170 + (TOWN_V3 ? -18 : 0); x += 4.5) {
             for (let z = 20; z < 86; z += 4.5) {
-                const px = x + r() * 3;
-                const pz = z + r() * 3;
+                const px = S(x + r() * 3);
+                const pz = S(z + r() * 3);
                 if (!inPoly(wood.poly, px, pz) || inland(px, pz) < 3 || r() < 0.2) continue;
                 if (ctx.trees.some((t) => Math.hypot(t.x - px, t.z - pz) < 3.6)) continue;
                 add(px, pz, (["oak", "birch", "pine", "oak", "lime"] as TreeKind[])[Math.floor(r() * 5)], 0.75 + r() * 0.45, `wood-p-${Math.round(x)}-${Math.round(z)}`);
@@ -1437,7 +1708,7 @@ function plant(ctx: Full) {
     // The grassy shore: a fringe of pines, oaks and shrubs, where nothing else stands.
     for (let k = 0; k < 360; k++) {
         const theta = (k / 360) * Math.PI * 2;
-        const rr = 150;
+        const rr = S(150);
         let px = Math.cos(theta) * rr;
         let pz = Math.sin(theta) * rr;
         // Walk in from far out to 9 m inland.
@@ -1446,7 +1717,7 @@ function plant(ctx: Full) {
             px *= 0.985;
             pz *= 0.985;
         }
-        if (r() < 0.62 || (px > 52 && pz > 100) || !clear(px, pz, 1.2, {coastMargin: 5})) continue;
+        if (r() < 0.62 || (px > S(52) && pz > S(100)) || !clear(px, pz, 1.2, {coastMargin: 5})) continue;
         if (ctx.trees.some((t) => Math.hypot(t.x - px, t.z - pz) < 7)) continue;
         add(px, pz, r() < 0.5 ? "pine" : r() < 0.5 ? "hedge_shrub" : "oak", 0.7 + r() * 0.4, `shore-${k}`);
     }
@@ -1492,6 +1763,32 @@ function plant(ctx: Full) {
             const t = local(p.front, (q() < 0.5 ? -1 : 1) * (p.front.w / 2 - 1.1), 0);
             add(t.x, t.z, "hedge_shrub", 0.55 + q() * 0.25, `front-${p.id}`);
         }
+    }
+}
+
+/**
+ * WORLD-TOWN (v3): the fields between neighbouring farms along a lane: each gap (15 m+) a field of its own, hedged, so a
+ * farm stands among fields rather than yard to yard.
+ */
+function farmFields(ctx: Full, farms: Box[]) {
+    for (let i = 0; i + 1 < farms.length; i++) {
+        const a = farms[i];
+        const b = farms[i + 1];
+        // In a's frame: the strip between its side and b's nearer side, as deep as the shallower plot.
+        const pb = toLocal(a, b.x, b.z);
+        const dir = Math.sign(pb.x) || 1;
+        const inner = a.w / 2 + 1;
+        const outer = Math.abs(pb.x) - b.w / 2 - 1;
+        const depth = Math.min(a.d, b.d) - 2;
+        if (outer - inner < 6 || Math.abs(pb.z) > 6) continue;
+        const id = `farm-field-${ctx.greens.filter((g) => g.id.startsWith("farm-field-")).length}`;
+        // (Where the lane bends the two plots' corners close in: the strip 1.5 m narrower each side then.)
+        const f = [0, 1.5].map((inset) => sub(a, (dir * (inner + outer)) / 2, pb.z / 2 - 0.5, outer - inner - 2 * inset, depth - inset)).find((b) => boxClear(ctx, b, {coastMargin: 4}));
+        if (!f) continue;
+        ctx.greens.push({id, kind: "field", poly: corners(f), crop: ["pasture", "cereal", "tilled", "maize"][hashText(id) % 4]});
+        ctx.keepOut.push(f);
+        const c = corners(f);
+        ctx.hedges.push({id: `${id}-hedge`, line: [c[0], c[1], c[2], c[3], c[0]], height: 1.6, kind: "hedge"});
     }
 }
 

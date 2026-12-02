@@ -166,7 +166,7 @@ const unitOf = (key: string) => {
 };
 const headingTo = (x0: number, z0: number, x1: number, z1: number) => Math.atan2(x1 - x0, z1 - z0);
 
-/** Whether the straight ground leg from a to b is clear (every 0.2 m, its feet on the ground) and on dry land. */
+/** Whether the straight ground leg from a to b is clear (all along it, read every 0.2 m, its feet on the ground) and on dry land. */
 export function clearLeg(set: ColliderSet, groundAt: (x: number, z: number) => number, dry: (x: number, z: number) => boolean, ax: number, az: number, bx: number, bz: number): boolean {
     const d = Math.hypot(bx - ax, bz - az);
     const n = Math.max(1, Math.ceil(d / 0.2));
@@ -174,7 +174,10 @@ export function clearLeg(set: ColliderSet, groundAt: (x: number, z: number) => n
         const x = ax + ((bx - ax) * i) / n;
         const z = az + ((bz - az) * i) / n;
         if (!dry(x, z)) return false;
-        if (!clearAt(set, x, z, groundAt(x, z) + 0.05)) return false;
+        // (WORLD-TOWN: its body's room and half a step more at each sample, so every point between two samples is clear
+        // too (a distance moves no faster than the point: a cat walked 0.15 m by a garden room's wall, between two
+        // samples 0.17 m from it).)
+        if (!clearAt(set, x, z, groundAt(x, z) + 0.05, CAT_HEIGHT, CAT_RADIUS + 0.1)) return false;
     }
     return true;
 }

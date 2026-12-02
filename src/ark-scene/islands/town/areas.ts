@@ -16,6 +16,8 @@
  */
 
 // 3.3 fix: perches on the drawn roofs.
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+import {S} from "@/ark-scene/islands/town/spread";
 import {buildingSolid, perchOnSurface} from "@/ark-scene/islands/town/roof-perch";
 import {corners, ellipse, hashText, hashTextOn, hashTextPrefix, inBox, inPoly, local, polylineAt, polylineLength, rng, sub, toLocal, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround, townBuildingFloor, townHeight} from "@/ark-scene/islands/town/ground";
@@ -221,7 +223,9 @@ function wildlifeSpots(plan: TownPlan): TownSpot[] {
     // Back gardens: the hedges and borders at their edges (shared with the pets, who are protected).
     for (const p of plan.parcels) {
         if (p.kind !== "house" || !p.back) continue;
-        const s = local(p.back, p.back.w / 2 - 0.5, -p.back.d / 2 + 0.6);
+        // (WORLD-TOWN, v3: the spread gardens are half as deep again (13–16 m): its spot on the side border as far from
+        // the house as today's far corner (8.5 m), not 16 m out, past a wall gecko's reach of the house's walls.)
+        const s = TOWN_V3 ? local(p.back, p.back.w / 2 - 0.5, p.back.d / 2 - Math.min(p.back.d - 0.6, 8.5)) : local(p.back, p.back.w / 2 - 0.5, -p.back.d / 2 + 0.6);
         out.push({...s, y: y(s.x, s.z), area: "garden_wildlife", where: "garden", place: p.id, sizes: SMALL, protected: false});
     }
     // Hedgerows and field margins.
@@ -421,7 +425,7 @@ export function drainSpots(plan: TownPlan = townPlan()): Pt[] {
  * about z 93) and the quay (from z 99), east of the shed at x 25 to 30. Its rows were at z 108 and 115, inside the
  * harbour basin (z 105 to 157): the cars stood in the water by the lighthouse.
  */
-export const HARBOUR_BAYS: ReadonlyArray<{x: number; z: number; turn: number}> = Array.from({length: 8}, (_, i) => ({x: 32 + i * 2.7, z: 97, turn: 0}));
+export const HARBOUR_BAYS: ReadonlyArray<{x: number; z: number; turn: number}> = Array.from({length: 8}, (_, i) => ({x: S(32) + i * 2.7, z: S(101.5) - 4.5, turn: 0}));
 
 /** Car spots: every house's drive, kerbs along the residential streets, the farms' yards, the harbour. */
 export function carSpots(plan: TownPlan = townPlan()): CarSpot[] {

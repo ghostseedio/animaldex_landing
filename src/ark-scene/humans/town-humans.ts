@@ -19,6 +19,7 @@
  * Everything here is in the town's frame (x east, z south), except the boats' helms, which are the world's.
  */
 
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {humanLook, humanUnit, sitRootY, BASE_HEIGHT, COVER_PAST_FEET, COVER_REACH, SLEEP_HEIGHT_MAX, SLEEP_REACH, SLEEP_REACH_MAX, SLEEP_SINK, WALK_PACE, type HumanInstance, type HumanLook, type HumanPoseKind} from "@/ark-scene/humans/figures";
 import {darkness, townClockAt, weekday, type TownClock} from "@/ark-scene/islands/town/people";
 import {sampleTownGround, townHeight} from "@/ark-scene/islands/town/ground";
@@ -187,8 +188,16 @@ export function townHumanSites(plan: TownPlan = townPlan()): TownHumanSites {
     const solids = townSolids([], plan);
     const clear = (x: number, z: number, margin: number) => plan.buildings.every((b) => !inBox(b.at, x, z, margin)) && solids.every((sd) => solidDistance(sd, x, z) > margin);
     if (beachArea) {
-        for (let z = 110; z < 170; z += 2.5) {
-            for (let x = 50; x < 200; x += 2.5) {
+        // (On today's 2.5 m grid from (50, 110), over the beach's own extent: WORLD-TOWN, v3's spread beach lies past
+        // today's window, x 50–200, z 110–170, which held all of today's.)
+        const bx = beachArea.poly.map((p) => p.x);
+        const bz = beachArea.poly.map((p) => p.z);
+        const z0 = TOWN_V3 ? 110 + Math.floor((Math.min(...bz) - 110) / 2.5) * 2.5 : 110;
+        const z1 = TOWN_V3 ? Math.max(...bz) + 2.5 : 170;
+        const x0 = TOWN_V3 ? 50 + Math.floor((Math.min(...bx) - 50) / 2.5) * 2.5 : 50;
+        const x1 = TOWN_V3 ? Math.max(...bx) + 2.5 : 200;
+        for (let z = z0; z < z1; z += 2.5) {
+            for (let x = x0; x < x1; x += 2.5) {
                 if (!inPoly(beachArea.poly, x, z)) continue;
                 const g = sampleTownGround(x, z);
                 if (g.surface !== "sand" || g.inland < 6 || g.height < 0.9 || !clear(x, z, 1.6)) continue;
@@ -224,7 +233,11 @@ export function townHumanSites(plan: TownPlan = townPlan()): TownHumanSites {
     const shallows: Pt[] = [];
     if (beach.length) {
         const xs = beach.map((p) => p.x);
-        for (let z = 130; z < 200; z += 2.5) {
+        // (The shallows' rows: today's, z 130–200; v3's, past its beach's sand rows by as much.)
+        const zs = beach.map((p) => p.z);
+        const s0 = TOWN_V3 ? Math.min(...zs) + 10 : 130;
+        const s1 = TOWN_V3 ? Math.max(...zs) + 40 : 200;
+        for (let z = s0; z < s1; z += 2.5) {
             for (let x = Math.min(...xs) - 10; x <= Math.max(...xs) + 10; x += 2.5) {
                 const g = sampleTownGround(x, z);
                 if (g.inland > -2 || g.inland < -10 || g.height > -0.15 || g.height < -0.6 || !clear(x, z, 3)) continue;

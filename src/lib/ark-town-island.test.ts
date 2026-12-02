@@ -14,8 +14,8 @@ import {ARK_ISLANDS, islandOfAnimal, openingIsland, toArchipelago} from "@/ark-s
 import {hashText, inPoly} from "@/ark-scene/islands/town/geom";
 import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 
-/** WORLD-TOWN: the square in chunks (v3, the new layout: 14; `ARK_TOWN_LAYOUT=v3` runs this file on it). */
-const N = TOWN_V3 ? 14 : 12;
+/** WORLD-TOWN: the square in chunks (v3, the new layout half as big again: 17; `ARK_TOWN_LAYOUT=v3` runs this file on it). */
+const N = TOWN_V3 ? 17 : 12;
 
 /**
  * The town, countryside and zoo island (Part C, docs/ark/town-island.md): the plan is whole and the same every time,
@@ -102,8 +102,9 @@ test("on Part B's grid: 12 × 12 chunks of 48 segments of 1.1 m", () => {
 // p5 (zoospace): the dome's lobe about 0.75 ha more. Both lobes together measure 18.9 ha (188,956 m² on the 2 m grid).
 test("bounded land: about 19 ha, the sea all round inside the square", () => {
     const land = landArea(2);
-    // (WORLD-TOWN, v3: the zoo's new ground, the bigger dome lobe and the shore lobe: about 21.8 ha.)
-    if (TOWN_V3) assert.ok(land > 205_000 && land < 230_000, `${(land / 10000).toFixed(2)} ha`);
+    // (WORLD-TOWN, v3: the zoo's new ground, the bigger dome lobe and the shore lobe, 21.8 ha, half as big again
+    // (`spread.ts`): about 33.2 ha.)
+    if (TOWN_V3) assert.ok(land > 320_000 && land < 345_000, `${(land / 10000).toFixed(2)} ha`);
     else assert.ok(land > 175_000 && land < 200_000, `${(land / 10000).toFixed(2)} ha`);
     for (const [x, z] of [[-TOWN_HALF + 2, 0], [TOWN_HALF - 2, 0], [0, -TOWN_HALF + 2], [0, TOWN_HALF - 2]]) assert.ok(coastNorm(x, z) > 1, "the square's edge is sea");
     assert.ok(townHeight(TOWN_HALF - 2, 0) < -8, "deep water at the square's edge");

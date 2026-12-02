@@ -4,6 +4,8 @@ import {BUG_CELL, BUG_DENSITY, BUG_TIERS, bugCellItems, bugClearPoints, wildBugC
 import {setArkWorld, sampleGround} from "@/ark-scene/world";
 import {townBugCover} from "@/ark-scene/islands/town/bug-cover";
 import {sampleTownGround, streetEdgeDistance} from "@/ark-scene/islands/town/ground";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+import {townPlan} from "@/ark-scene/islands/town/plan";
 
 const flat = (surface: BugCover["surface"], dry = 0.2): BugCoverAt => () => ({surface, height: 1, dry});
 
@@ -70,8 +72,10 @@ test("ark-bug-ground: the wild island's and the town's covers follow their groun
         setArkWorld("v1");
     }
     // The town: a lawn grows a lawn; a street grows nothing.
-    assert.equal(sampleTownGround(18.6, 46.4).surface, "lawn");
-    assert.equal(townBugCover(18.6, 46.4)?.surface, "lawn");
+    // (A back garden's lawn: today's at (18.6, 46.4); v3's the first house's back garden, its middle.)
+    const garden = TOWN_V3 ? townPlan().parcels.find((p) => p.kind === "house" && p.back)!.back! : {x: 18.6, z: 46.4};
+    assert.equal(sampleTownGround(garden.x, garden.z).surface, "lawn");
+    assert.equal(townBugCover(garden.x, garden.z)?.surface, "lawn");
     let street: [number, number] | null = null;
     for (let x = -60; x < 60 && !street; x += 1.5) for (let z = -60; z < 60 && !street; z += 1.5) if (streetEdgeDistance(x, z) < -1) street = [x, z];
     assert.ok(street);

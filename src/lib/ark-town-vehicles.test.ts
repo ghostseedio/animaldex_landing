@@ -3,6 +3,7 @@ import {existsSync, readFileSync} from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import {townPlan} from "@/ark-scene/islands/town/plan";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {townColliderSet} from "@/ark-scene/islands/town/colliders";
 import {launchEnclosures} from "@/ark-scene/islands/town/areas";
 import {townHeight} from "@/ark-scene/islands/town/ground";
@@ -221,9 +222,12 @@ test("moving cars are the same for every viewer: one stepped all along and one j
 test("moving cars never pass through an animal: they stop short of one in the lane and drive on when it has gone", () => {
     // A cat sitting in the old town loop's lane for two minutes, then walking off; a fox crossing the road slowly.
     const p = traffic.paths[0];
-    const sit = pathAt(p, 120);
-    const crossAt = pathAt(p, 330);
     const t0 = 1_763_000_000;
+    // (WORLD-TOWN, v3: the loop a fifth longer, its first car reached 120 m at 99 s, where its lane had room to pass the
+    // cat at the kerb, which it did (`freeAhead`): the cat sits 8 m ahead of where that car is at the start, as today's.)
+    const first = TOWN_V3 ? new TrafficSim(traffic, () => []).at_(t0)!.find((c) => c.loop === 0 && c.active) : null;
+    const sit = pathAt(p, first ? (first.s % p.length) + 8 : 120);
+    const crossAt = pathAt(p, 330);
     const animals: TrafficAnimals = (x, z, radius, epoch) => {
         const out: TrafficAnimal[] = [];
         if (epoch - t0 < 120) out.push({x: sit.x, z: sit.z, r: 0.25});

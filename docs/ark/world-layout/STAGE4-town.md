@@ -45,6 +45,73 @@ modules load, so a switch across `world_layout_at` must reload the scene's code 
 - The dome moves to the south-west lobe (not 60 m west as the plan said: the zoo's grid takes the west). The wood
   moves 18 m west for West Road.
 
+## The spread (+50 %, the owner 2026-12-02: "everything feels much more spacious")
+
+`islands/town/spread.ts`: every v3 place (a street's line, a block, a field, a lobe of the coast, the middle of a
+building or an enclosure) is its authored place × `TOWN_SPREAD` (√1.5); what is built there keeps its size. v2's
+spread is 1, so every helper returns its input (the v2 pin passes). The coast's outline is read in the authored frame
+with a grain in metres added (`coastGrain`: coves, and rocks along the open shore in stretches, `render/scenery.ts`
+shoreRocks). The square is 17 × 17 chunks (448.8 m half), the land 33.2 ha (21.8 before). The origin is WORLD-WILD's
+rule (`ceil(squaresTouchAt(WILD_ISLAND.half, TOWN_HALF_M))`), pinned as the rule, not as a number.
+
+Each generator enforces its own minimum (`plan.ts` MIN_APART):
+
+- **The zoo** (`zoo-grid-v3.ts`): visitor paths 5 m with 5 m verges each side, meandering ±1.8 m (`windingPath`);
+  keepers' paths 3 m with 4.5 m verges; 12 m between plots along a row, each gap a planted island; each plot turned and
+  set back a little within its row's band (the hall's two plots share theirs); a gate plaza at the north gate. Each zoo
+  house has 12 m clear round it (its forecourt), the aquarium hall 12.5 m in open lawn.
+- **Homes**: houses 8 m from any building (a semi pair keeps its shared wall); terraces 8 m apart (a row's count
+  falls to fit); each block of flats 8 m from the next (`flatsCourt` narrows its blocks, 0.5 m at a time, down to 9 m).
+  The households stay 360: three terraces more on the headland streets.
+- **Farms** 15 m apart, with hedged field strips between neighbours (`farmFields`).
+- **Street trees** evenly spaced (15 m and more); benches, lamps and bins 3 m apart (they were already).
+- **The park and green**: the park, millpond, churchyard, allotments, wild corner and wood spread with the town.
+- **Roads**: the country lanes and farm road 5.5 m (4.5 / 5 before), two cars pass (the safari's one-way drive keeps 5 m). The roads keep 6 m with 1.8 m pavements.
+
+| v3 (`town-spacing.mts`) | min | before: closest | pairs under | after: closest | pairs under |
+|---|---:|---:|---:|---:|---:|
+| zoo plots (slots, spares, dome) | 12 | 4 m | 61 | 12 m | 0 |
+| aquarium hall to anything | 12 | 8.2 m | 3 | 12.5 m | 0 |
+| houses (a semi pair as one) | 8 | 5.8 m | 48 | 9.6 m | 0 |
+| terraces | 8 | 1.3 m | 27 | 8.6 m | 0 |
+| flats | 8 | 1 m | 50 | 8 m | 0 |
+| farms | 15 | 2.6 m | 11 | 15 m | 0 |
+| street trees | 8 | 19.7 m | 0 | 15.3 m | 0 |
+| benches, lamps, bins | 3 | 3.4 m | 0 | 3.3 m | 0 |
+| buildings / households per ha | | 8.7 / 16.5 | | 5.8 / 10.8 | |
+
+(The homes sharing a zoo plot keep 4 m within it by design; the safari's habitats are one drive-through between
+ha-has.) Maps: `maps/spacing-problems-v3-before.jpg`, `maps/spacing-problems-v3-after.jpg`.
+
+Engine fixes v3 found (both layouts; the v2 suite as before):
+
+- `behaviour-schedule.ts` stepOut: a flight up to a high roof from the foot of its wall, steeper than a bird climbs,
+  goes out from the wall first and in over the top (a kestrel 2.4 m from a 57 m tower flew up through its wall).
+- `behaviour-schedule.ts` onItsGround: a walker's water goal only from an edge on its own ground (a goose in a
+  terrace's fenced back gardens set off for the canal through the terrace).
+- `deadwood.ts`: a log whose bark sat in a side slope is not placed (v3's wood).
+- `behaviour-schedule.ts` walkPath: a kept flyer's walk keeps inside its flight room, as its flights do (a palm
+  cockatoo's way round a trunk by the dome's drum ran 0.6 m past it and the bound pinned it).
+
+What the spread changed besides the distances:
+
+- **Flats courts**: 8 m between the blocks opened each court; each court is closed again by a 1.8 m wall from each
+  block's court-facing corner to the next block's (22 walls, 8 to 13 m), so a court's animals stay in their court.
+- **Gardens**: v3's garden spots (the wall-dwellers', the bugs') stand 8.5 m out from the house, not against its back
+  wall; the cat's garden legs keep 10 cm more off a wall.
+- **Trees**: v3 doubles the town's trees (348 to 687, 20.7 a hectare). A plot carrying other homes keeps crowns under the tallest of them
+  (`trees.ts` plotTop: the owls' nets on a big-cat plot, not its 5 m fence; a verge oak's crown over zoo_owls-2 was an
+  owl's roost 13 m up, through the net).
+- **Penguin pool**: at least three haul-out ledges (the spread pool's rim kept two).
+- **Shore rocks**: 124 rocks in stretches along the open shore (35.5 k triangles, drawn with the stones).
+- **The beach crowd** (`humans/town-humans.ts`): the beach scan spans v3's beach (106 on the sand, 64 in the shallows;
+  v2 unchanged).
+- **Heap**: the zoo houses' geometry builders are released once drawn (`render/kit.ts` Geo.release): the zoo houses'
+  retained JS heap v2 22.4 to 0.5 MB, v3 33.5 to 0.7 MB (typed arrays 11.9 / 17.6 MB, as before).
+
+Known, not fixed here: from above the zoo still reads as rows (its paths wind only ±1.8 m); the practice gecko's cling
+test on the flats (`ark-practice-cling`) stops 0.8 m short of the wall on v3 (the practice terrain's metre cells).
+
 ## Numbers (phase 1's measure, the real voyage's open enclosures)
 
 | | v2 (today) | v3 |

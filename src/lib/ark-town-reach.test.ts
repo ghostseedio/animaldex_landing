@@ -5,6 +5,7 @@
  * gates, the bridges and the breakwaters), the server's pick of a wildlife cluster's spot (`positions/town-reach.ts`) is the
  * scene's, and the pinned copies (`reach.ts`, `town-reach.ts`, `town-reach.json`) are the server's byte for byte.
  */
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
@@ -297,7 +298,9 @@ test("a wildlife home is a spot of the scene: every species' home is in a niche 
     const crow = townHome(town, "american-crow", "woodland", 7)!;
     assert.ok(["roof", "tall", "park"].includes(crow.where), crow.where);
     const worm = townHome(town, "indian-earthworm", "farm_garden", 539)!;
-    assert.equal(worm.place, "sw1-court");
+    // (v3: the same seeded pick, among the spread town's spots: a courtyard's soil still, another court's.)
+    if (TOWN_V3) assert.match(worm.place, /-court$/);
+    else assert.equal(worm.place, "sw1-court");
     // Fish live in the water itself.
     const fish = Object.keys(town.kinds).find((s) => town.kinds[s].wet === 2)!;
     assert.ok(fish);

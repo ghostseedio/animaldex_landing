@@ -5,13 +5,16 @@
  * and aviary nets), the fields and allotments, the zoo's enclosures, the farms' yards, the street furniture.
  */
 
+import {spreadPt} from "@/ark-scene/islands/town/spread";
 import {centroid, corners, hashText, inBox, local, toLocal, polylineAt, polylineLength, polylineNearest, polylineWithin, rng, sub, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
-import {townHeight} from "@/ark-scene/islands/town/ground";
+import {sampleTownGround, townHeight} from "@/ark-scene/islands/town/ground";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+import {inTownSolid} from "@/ark-scene/islands/town/tanks";
 import {townTileHeight} from "@/ark-scene/islands/town/drawn-ground";
 import {tractor} from "@/ark-scene/islands/town/render/farm-machines";
 import {townDeadwood} from "@/ark-scene/islands/town/deadwood";
 import {drawDeadwood, drawLeafPatch} from "@/ark-scene/islands/town/render/deadwood";
-import {BREAKWATER_TOP, CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_ARMS, HARBOUR_BASIN, MILLPOND, TOWN_LEVEL, TOWPATH, townPlan, type Hedge, type Street, type TownPlan} from "@/ark-scene/islands/town/plan";
+import {BREAKWATER_TOP, CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_ARMS, HARBOUR_BASIN, inland, MILLPOND, TOWN_HALF, TOWN_LEVEL, TOWPATH, townPlan, type Hedge, type Street, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {zooSpotsOf, type ZooEnclosure, type ZooLayout} from "@/ark-scene/islands/town/areas";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
@@ -627,8 +630,11 @@ export function buildZooScenery(layout: ZooLayout): SceneryOut {
 }
 
 function zooPlaza(out: SceneryOut, plan: TownPlan) {
-    // The entrance plaza: an arch gate, a ticket kiosk, a sign.
-    const p = plan.zoo.plaza;
+    // The entrance plaza: an arch gate, a ticket kiosk, a sign. (WORLD-TOWN, v3: each other gate's plaza the same.)
+    for (const p of [plan.zoo.plaza, ...(plan.zoo.gates ?? [])]) gatePlaza(out, p);
+}
+
+function gatePlaza(out: SceneryOut, p: Box) {
     const c = chunkFor(out, p.x, p.z);
     const f: Frame = {x: p.x, y: H(p.x, p.z) + 0.1, z: p.z, rot: p.rot};
     tagged(c.decal, SURF.blocks, alongZ(p.rot), () => c.decal.drape({x: p.x, y: 0, z: p.z, rot: p.rot}, p.w, p.d, H, 0.1, () => tone("#c9b48a"), 1));
@@ -879,7 +885,7 @@ function lamps(out: SceneryOut, plan: TownPlan, pits: readonly TreePit[]) {
         }
     }
     // A bandstand in the park.
-    const bs = {x: -36, z: -56};
+    const bs = spreadPt({x: -36, z: -56});
     const c = chunkFor(out, bs.x, bs.z);
     const f: Frame = {x: bs.x, y: H(bs.x, bs.z), z: bs.z, rot: 0};
     c.solid.cylinder(f, 0, 0, 0, 4, 4, 0.7, STONE, 8);
@@ -903,6 +909,62 @@ function beds(out: SceneryOut, plan: TownPlan) {
 }
 
 // MARK: - All of it
+
+/**
+ * WORLD-TOWN (v3, the coordinator's note on the spread coast, 2026-12-02: "coves, rocks"): rocks along the open shore, in
+ * stretches (a slow wave along the coast, so a rocky point and then grass to the water), each a run of one to three
+ * boulders half in the sea at the waterline: never on the sand, in the harbour, on a street, by a building or in a plot.
+ * Drawn solid, and again for the seat pass (as the millpond's stones: `stones`), so a gull stands on one, never in it.
+ */
+function shoreRocks(out: SceneryOut, plan: TownPlan) {
+    const STEP = 2;
+    const APART = 5;
+    const kept: Pt[] = [];
+    const cell = new Map<number, Pt[]>();
+    const keyOf = (x: number, z: number) => Math.floor((x + TOWN_HALF) / APART) * 4096 + Math.floor((z + TOWN_HALF) / APART);
+    const near = (x: number, z: number) => {
+        const i = Math.floor((x + TOWN_HALF) / APART);
+        const j = Math.floor((z + TOWN_HALF) / APART);
+        for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const p of cell.get((i + di) * 4096 + j + dj) ?? []) if (Math.hypot(p.x - x, p.z - z) < APART) return true;
+        return false;
+    };
+    const harbour = {...HARBOUR_BASIN, w: HARBOUR_BASIN.w + 40, d: HARBOUR_BASIN.d + 40};
+    const plots = [...plan.parcels.map((p) => p.at), ...plan.buildings.map((b) => b.at)];
+    for (let x = -TOWN_HALF + STEP / 2; x < TOWN_HALF; x += STEP) {
+        for (let z = -TOWN_HALF + STEP / 2; z < TOWN_HALF; z += STEP) {
+            const inl = inland(x, z);
+            if (inl < 0.2 || inl > 1.4) continue;
+            // (In stretches: a slow wave along the shore, about a third of it rocky.)
+            if (Math.sin(x * 0.021 + 1.3) + Math.sin(z * 0.027 - 0.7) + Math.sin((x + z) * 0.013 + 2.4) < 0.9) continue;
+            if (near(x, z) || inBox(harbour, x, z)) continue;
+            const g = sampleTownGround(x, z);
+            if (g.surface !== "shore") continue;
+            if (plan.streets.some((st) => polylineWithin(st.line, x, z, st.width / 2 + st.pavement + 3)) || inTownSolid(x, z, 3) || plots.some((b) => inBox(b, x, z, 3))) continue;
+            const p = {x, z};
+            kept.push(p);
+            const k = keyOf(x, z);
+            if (!cell.has(k)) cell.set(k, []);
+            cell.get(k)!.push(p);
+        }
+    }
+    for (const p of kept) {
+        const seed = hashText(`shore-rock|${p.x.toFixed(1)}|${p.z.toFixed(1)}`);
+        const r = rng(seed);
+        for (let j = 0; j < 1 + (seed % 3); j++) {
+            const x = p.x + (r() - 0.5) * 2.4;
+            const z = p.z + (r() - 0.5) * 2.4;
+            const size = 0.5 + r() * 0.9;
+            const s = seed + j * 977;
+            const y = H(x, z) - 0.25 * size;
+            const colour = tone(s % 3 ? "#7b766b" : "#6c6a62");
+            chunkFor(out, x, z).solid.rock(x, y, z, size, size * 0.65, size * 0.85, (s % 628) / 100, colour, s);
+            const stones = (out.stones ??= new Map<number, Geo>());
+            const key = townChunkOf(x, z);
+            if (!stones.has(key)) stones.set(key, new Geo());
+            stones.get(key)!.rock(x, y, z, size, size * 0.65, size * 0.85, (s % 628) / 100, colour, s);
+        }
+    }
+}
 
 export function buildScenery(plan: TownPlan = townPlan()): SceneryOut {
     // (`trees`: the trees as drawn, `trees.ts` townTrees (lane GC), their crowns' reach as `scale` × 5.5 m for the fallen
@@ -931,6 +993,8 @@ export function buildScenery(plan: TownPlan = townPlan()): SceneryOut {
     lamps(out, plan, pits);
     treePits(pits, planted, (x, z) => chunkFor(out, x, z), streetHeight);
     beds(out, plan);
+    // WORLD-TOWN (v3): rocks along the open shore.
+    if (TOWN_V3) shoreRocks(out, plan);
     // The lamps' and the street furniture's bodies into the chunks; their lights and the lamp map (lane GA).
     out.furniture = streetFurniture(plan, out.lamps, {chunkAt: (x, z) => chunkFor(out, x, z), heightAt: streetHeight});
     // p2 (land): the downtown's billboards and the towers' aviation lights (their lights with the street lamps'), the tree's ring.
