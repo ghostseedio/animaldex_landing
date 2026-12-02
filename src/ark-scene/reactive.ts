@@ -120,6 +120,8 @@ export type ReactiveInput = {
      * (a threat to what it eats, prey to what eats it, kin, a rival); it is never stepped itself (`acting` too).
      */
     steered?: boolean;
+    /** PC-FEEL: `acting` only for a recipe of its own (a roost, a dabble: local, not a server event): a predator still breaks it off. */
+    recipeOnly?: boolean;
     /** PC-FEEL: practice is on (local only): a flight from the steered animal runs its real length, not a few body lengths. */
     roomy?: boolean;
     /** PC-FEEL: its sex and whether it is grown (a rival, a partner). */
@@ -767,7 +769,7 @@ export class ReactiveLayer {
         const dt = Math.min(Math.max(world.dt, 0), 0.1);
         const limits = headLimits(me.plan, me.slug);
         // The shared layer first: acting is left alone (zero), asleep only eases back, aloft is the flight's.
-        if (me.acting) {
+        if (me.acting && !(me.recipeOnly && this.predatorNear(me))) {
             this.reset(agent);
             return ZERO_OUT;
         }
@@ -1237,7 +1239,9 @@ export class ReactiveLayer {
             const d = Math.hypot(other.shared.x - me.shared.x, other.shared.z - me.shared.z);
             if (d > flight * 1.2 * (other.chasing ? 1.5 : 1)) continue;
             const how = perceive(dozing, other, world, 1, this.budget.sightSamples, world.sight);
-            if (how) {
+            // (PC-FEEL, coordinator 12-02: a predator this close wakes it whatever its dulled senses: its footfalls, its
+            // smell at a few metres; at 0.4 of its flight distance, the middle of the 0.3-0.5 a sleeper keeps.)
+            if (how || d < flight * 0.4) {
                 const seen = {x: other.shared.x, z: other.shared.z};
                 agent.threat = {id: other.id, slug: other.slug, x: seen.x, z: seen.z, seen: world.now, noticed: world.now};
                 return wake("threat");
@@ -1274,6 +1278,16 @@ export class ReactiveLayer {
     /** How far a curious animal comes to look at the camera: two and a half times its calm reach, within its flee reach. */
     private investigateReach(me: ReactiveInput): number {
         return Math.min(this.envelope(me, false) * 2.5, this.envelope(me, true));
+    }
+
+    /**
+     * PC-FEEL: a predator that could eat it, awake and on the ground (or a swooper), within three times its flight distance:
+     * one busy with a recipe of its own breaks off for it (the layer's own perception then decides what it does).
+     */
+    private predatorNear(me: ReactiveInput): boolean {
+        if (!this.around) return false;
+        const r = Math.max(me.intel.flight * 3, 6);
+        return this.around(me.shared.x, me.shared.z, r).some((o) => o.id !== me.id && !o.asleep && this.eats(o, me) && !(o.shared.aloft && !o.intel.hunt.includes("aerial_swoop")));
     }
 
     /** A chase close by frightens an animal not much bigger than the chaser (it bolts though it is not the prey). */

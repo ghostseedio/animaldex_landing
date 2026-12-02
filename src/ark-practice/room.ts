@@ -5,8 +5,8 @@
  * and the meters (stamina, the habitat's fit).
  *
  * Nothing here reaches the network or the shared Ark. The buttons are the kind's own behaviours (`behaviours.ts`, from its
- * data): they play animations and log to the console;
- * Hunt and Court answer "shared mode only" with no outcome, meal or event (the BRIEF's owner test path).
+ * data): they play animations and log to the console. Hunt is a practice chase (`hunt.ts`: a catch plays its moment,
+ * nothing is eaten) and Court a display its partner answers (lane PC-FEEL); neither has an outcome, meal or event.
  *
  * Pure: no DOM, no three, no fetch.
  */
@@ -34,6 +34,10 @@ import {hopFlight, hops} from "@/ark-scene/riders";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
 import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
+import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
+import {intelProfile} from "@/ark-scene/intelligence-profile";
+import {jumpOf} from "@/ark-control/jump";
+import huntActs from "@/ark-scene/hunt-acts.json";
 
 /**
  * Clings to a sheer face (a house's wall, a rock's side): its data's clinging surface (`behaviour-profile.ts` surface
@@ -133,11 +137,11 @@ export function flightWord(clip: string, was: FlightWord | null): FlightWord {
 /** A flyer drawn this far over the ground or the water (a perch, a flight in a scene) starts in the air there. */
 export const START_ALOFT_M = 0.5;
 
-export type PressResult = {kind: "played"; behaviour: KindBehaviour} | {kind: "shared_only"; button: SharedOnly} | {kind: "refused"; why: string} | {kind: "court"; behaviour: KindBehaviour; partner: string};
+export type PressResult = {kind: "played"; behaviour: KindBehaviour} | {kind: "shared_only"; button: SharedOnly} | {kind: "refused"; why: string} | {kind: "court"; behaviour: KindBehaviour; partner: string} | {kind: "hunt"; target: HuntTarget; line: string} | {kind: "hunt_off"; line: string};
 
 /** PC-FEEL: why Hunt or Court does nothing in practice, and what would (item 1's words; Hunt plays from item 3). */
 export const SHARED_ONLY_WHY: Record<SharedOnly, string> = {
-    hunt: "Hunt: on the shared Ark only for now (practice hunts are coming)",
+    hunt: "Hunt: nothing it eats within 80 m",
     court: "Court: no partner nearby"
 };
 
@@ -446,6 +450,15 @@ export class PracticeRoom {
     /** PC-FEEL rule C: its courtship display as its rig plays it (null: none drawn), and whether it may court now (the scene's word). */
     private courtShow: KindBehaviour | null = null;
     private courtNow: {partner: string; name: string} | {why: string} = {why: "Court: no partner nearby"};
+    /** PC-FEEL item 3: the nearest prey its kind eats (the scene's word), the hunt on, and where its prey is drawn now. */
+    private preyNow: HuntTarget | null = null;
+    private hunt: Hunt | null = null;
+    private preyAt: ((id: string) => {x: number; z: number} | null) | null = null;
+    /** The hunt's line for the HUD (its phase, or how it ended), and till when an ending stays up (ms). */
+    huntLine: string | null = null;
+    private huntLineUntil = 0;
+    /** A catch moment's clips (its hunt act's, then a strike or a bite its rig has). */
+    private catchShow: KindBehaviour | null = null;
     private word: FlightWord | null = null;
     private readonly log: (line: string) => void;
     /** The stick pushed in the last step (an act pressed while it is keeps playing till a new push). */
@@ -554,6 +567,8 @@ export class PracticeRoom {
             return;
         }
         this.rig = true;
+        const act = (huntActs as {species: Record<string, string>}).species[this.o.animal.slug];
+        this.catchShow = playableBehaviour({id: "catch", label: "Catch", about: "the catch", source: "signature", clips: [], steps: [{clips: [act ?? "pounce", "pounce", "attack", "strike", "lunge", "bite", "eat"], seconds: 1.4}], seconds: 1.4}, has);
         const display = courtBehaviour(this.o.animal.slug);
         this.courtShow = display ? playableBehaviour(display, has) : null;
         const out: KindButton[] = [];
@@ -589,14 +604,48 @@ export class PracticeRoom {
 
     /** PC-FEEL item 1: why a button can't play here and now (what would make it work), or null when it plays. */
     refusal(button: PracticeButton, touch = false): string | null {
+        if (button.kind === "hunt") {
+            if (this.hunt) return null;
+            if (!this.preyNow) return SHARED_ONLY_WHY.hunt;
+            const at = this.place(touch);
+            if (at.inMotion) return "Hunt: wait till it lands";
+            return null;
+        }
         if (button.kind === "court") {
             if ("why" in this.courtNow) return this.courtNow.why;
             if (this.rig === false) return "Court: its moves are still loading";
             if (!this.courtShow) return "Court: no display drawn for it yet";
             return actRefusal(this.courtShow, this.place(touch));
         }
-        if (button.kind !== "behaviour") return SHARED_ONLY_WHY[button.kind];
         return actRefusal(button.behaviour, this.place(touch));
+    }
+
+    /**
+     * PC-FEEL item 3: the scene's nearest prey its kind eats now (null: none near), and where a prey is drawn (by id).
+     */
+    setPrey(prey: HuntTarget | null, at: (id: string) => {x: number; z: number} | null): void {
+        this.preyNow = prey;
+        this.preyAt = at;
+    }
+
+    /** In a hunt's rush (the scene's prey scatter from it as from a chase). */
+    get chasing(): boolean {
+        return this.hunt?.phase === "rush";
+    }
+
+    /** The hunt on now (its prey's id), or null. */
+    get hunting(): string | null {
+        return this.hunt?.target.id ?? null;
+    }
+
+    private startHunt(target: HuntTarget, now: number): string {
+        const intel = intelProfile(this.o.animal.slug);
+        const length = Math.max(this.a.D, 0.03);
+        const style = huntStyleOf(intel.hunt, {length, canFly: this.a.canFly, plan: intel.plan});
+        this.hunt = {target, style, phase: "approach", since: now / 1000, rushAt: null, rushFrom: rushDistance(style, length, target), takenOver: false, jumped: false};
+        this.active = null;
+        this.log(`[ark practice] hunt (${style}): the ${target.name}, rush from ${this.hunt.rushFrom.toFixed(1)} m (practice: nothing is eaten or recorded)`);
+        return `Hunting the ${target.name}: steer to take over`;
     }
 
     /** PC-FEEL rule C: the scene's word on courting now (a partner in range, or why not). */
@@ -615,16 +664,23 @@ export class PracticeRoom {
 
     /** A button: a behaviour plays (animation only), or says why not; Hunt and Court need the shared Ark. */
     press(button: PracticeButton, now: number, touch = false): PressResult {
+        if (button.kind === "hunt") {
+            if (this.hunt) {
+                const name = this.hunt.target.name;
+                this.hunt = null;
+                this.log("[ark practice] hunt called off");
+                return {kind: "hunt_off", line: `Left the ${name} alone`};
+            }
+            const why = this.refusal(button, touch);
+            if (why || !this.preyNow) return {kind: "refused", why: why ?? SHARED_ONLY_WHY.hunt};
+            return {kind: "hunt", target: this.preyNow, line: this.startHunt(this.preyNow, now)};
+        }
         if (button.kind === "court") {
             const why = this.refusal(button, touch);
             if (why || !this.courtShow || "why" in this.courtNow) return {kind: "refused", why: why ?? "Court: no partner nearby"};
             this.active = {behaviour: this.courtShow, since: now, held: this.pushed};
             this.log(`[ark practice] court: displays to ${this.courtNow.name} (practice: nothing recorded)`);
             return {kind: "court", behaviour: this.courtShow, partner: this.courtNow.partner};
-        }
-        if (button.kind !== "behaviour") {
-            this.log(`[ark practice] ${button.kind}: shared mode only (nothing decided, nothing recorded)`);
-            return {kind: "shared_only", button: button.kind};
         }
         const why = this.refusal(button, touch);
         if (why) {
@@ -638,6 +694,8 @@ export class PracticeRoom {
 
     /** One frame: the player's input (world-space direction), `dt` in seconds, `now` in ms. */
     step(input: ControlInput, dt: number, now: number, look?: PracticeLook | null): PracticeFrame {
+        if (this.hunt) input = this.huntInput(input, now);
+        else if (this.huntLine && now > this.huntLineUntil) this.huntLine = null;
         const behaviour = this.behaviourAt(now, input);
         const ctx = this.ctx();
         const step = Math.min(dt, 0.1);
@@ -714,6 +772,25 @@ export class PracticeRoom {
             surface: null,
             ride: null
         };
+    }
+
+    /**
+     * PC-FEEL item 3: the hunt's autopilot (its input toward its prey, by its kind's style), till the player steers; then
+     * the player's input, the chase still on. A catch plays its catch moment and ends it.
+     */
+    private huntInput(player: ControlInput, now: number): ControlInput {
+        const h = this.hunt!;
+        const m = this.mover;
+        const prey = this.preyAt?.(h.target.id) ?? null;
+        const res = huntStep(h, {x: m.x, z: m.z, y: m.y, length: Math.max(this.a.D, 0.03), mode: m.mode, canJump: jumpOf(this.a) !== null, stamina: this.meters.stamina}, prey, player, now / 1000);
+        this.hunt = res.hunt;
+        this.huntLine = res.line;
+        if (res.outcome) {
+            this.huntLineUntil = now + 3500;
+            this.log(`[ark practice] hunt: ${res.outcome}`);
+            if (res.outcome === "caught" && this.catchShow) this.active = {behaviour: this.catchShow, since: now, held: true};
+        }
+        return res.input;
     }
 
     /** A hopper's jump from the ground: onto its host if it is within a jump (`mayBoard`: Space, not the stick), else a hop ahead. */

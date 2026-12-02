@@ -234,7 +234,9 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     const water = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
                     return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, surface: f.surface, ride: f.ride, ...(f.grounded ? {} : {base: f.y, pitch: f.pitch})};
                 },
-                clips: () => run.frame?.clips ?? null
+                clips: () => run.frame?.clips ?? null,
+                // (PC-FEEL item 3: in a hunt's rush, prey near scatter from it as from a chase.)
+                chasing: () => run.room.chasing
             });
             if (!ok) {
                 say("It can't be steered just now (it's busy in a scene)");
@@ -373,6 +375,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const result = run.room.press(button, performance.now(), touch);
             if (result.kind === "shared_only") say(SHARED_ONLY_WHY[result.button]);
             else if (result.kind === "refused") say(result.why);
+            else if (result.kind === "hunt" || result.kind === "hunt_off") say(result.line);
             else if (result.kind === "court") {
                 // (PC-FEEL rule C: its partner answers, or not; a rival may square up. Practice: nothing recorded.)
                 const answer = scene()?.practiceCourt?.(run.animal.id, result.behaviour.clips);
@@ -467,9 +470,12 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 hudAt = now;
                 const f = run.frame;
                 // (PC-FEEL item 2: what the animals near it are doing about it, and whether it may court.)
-                const met = scene()?.practiceEncounter?.(run.animal.id) ?? null;
+                const handle = scene();
+                const met = handle?.practiceEncounter?.(run.animal.id) ?? null;
                 if (met) run.room.setCourt(met.court);
-                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null, water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: met?.line ?? null});
+                // (PC-FEEL item 3: the nearest prey its kind eats, and where a prey is drawn, for Hunt's autopilot.)
+                if (handle?.practicePrey) run.room.setPrey(handle.practicePrey(run.animal.id), (id) => handle.practicePreyAt?.(id) ?? null);
+                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null, water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
                 // (PC-FEEL item 1: its rig came in after it was steered: its buttons are the ones it can play.)
                 if (run.room.rig === false) {
                     const handle = scene();

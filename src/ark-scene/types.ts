@@ -613,6 +613,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     practiceEncounter?: (id: string) => {line: string | null; court: {partner: string; name: string} | {why: string}};
     /** Practice (PC-FEEL rule C): the steered one displays (`clips`: its display's states): its partner answers; the line to show. */
     practiceCourt?: (id: string, clips: readonly string[]) => {line: string} | null;
+    /** Practice (PC-FEEL item 3): the nearest prey the steered one's kind eats (food links and size), or null: none near. */
+    practicePrey?: (id: string) => {id: string; name: string; length: number; flight: number} | null;
+    /** Practice (PC-FEEL item 3): where an animal is drawn now (its prey's), or null: not drawn. */
+    practicePreyAt?: (id: string) => {x: number; z: number} | null;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */
     cameraYaw?: () => number;
     /**

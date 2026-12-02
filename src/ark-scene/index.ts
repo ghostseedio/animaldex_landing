@@ -5379,6 +5379,8 @@ const walkOf = (slug: string): number => {
                 // (SIG3: a recipe's act too: it holds the animal to the place its recipe chose, an edge, an anvil, a
                 // burrow; a shy tortoise wallowing at the water's edge backed off the camera down the bank, onto the bed.)
                 acting: steeredHere || Boolean(e.act || e.moment || e.visitor || (sp as RecipePose | null | undefined)?.act) || !scheduled(e),
+                // (PC-FEEL, coordinator 12-02: busy with a recipe of its own (a duck at its roost), it still breaks off for a predator.)
+                recipeOnly: !steeredHere && !(e.act || e.moment || e.visitor) && scheduled(e) && Boolean((sp as RecipePose | null | undefined)?.act),
                 // A predator running down its prey in a meal's chase (`acts.ts`): nearby prey scatter from it.
                 // (PC-FEEL: the steered one in a practice hunt's rush, too.)
                 chasing: steeredHere ? Boolean(steering!.chasing?.()) : Boolean(e.act?.role === "hunter" && (e.act.speed ?? 0) > Math.max(e.length, 0.3) * 1.2),
@@ -14023,12 +14025,40 @@ const walkOf = (slug: string): number => {
             const court = courtOf(id);
             if ("why" in court) return {line: court.why};
             const now = worldMs() / 1000;
-            const day = Math.floor(now / 86400);
-            const receptive = unit(court.partner.animal.id, "court", day) < 0.65;
+            // (Receptive from the engine's own state, never invented odds: in season, grown and not brooding is the
+            // partner `courtOf` found; one the record has already paired (a mate found, moved to its mate) moves off.)
+            const receptive = !/mate|pair/.test(court.partner.animal.state?.kind ?? "");
             courtedBy.set(court.partner.animal.id, {by: id, answer: receptive ? "receptive" : "refuse", until: now + 8, clips});
             if (court.rival) courtedBy.set(court.rival.animal.id, {by: id, answer: "rival", until: now + 8, clips: []});
             const name = encounterName(court.partner);
             return {line: receptive ? `The ${name} answers your display` : `The ${name} isn't interested`};
+        },
+        // (PC-FEEL item 3: the nearest prey its kind really eats, `canEat` (its food groups and species, in its size range),
+        // drawn within 80 m and on the ground or in the water (a flyer's prey in the air too); and where one is drawn.)
+        practicePrey: (id: string) => {
+            const me = findEntry(id);
+            if (!me?.middle) return null;
+            const mine = intelProfile(me.animal.model_slug, null, me.stats.intelligence);
+            const rig = rigs.get(me.animal.model_slug);
+            const flies = (rig ? rigFlies(rig) : false) || mine.plan === "flying_bird";
+            let best: Entry | null = null;
+            let bd = 80;
+            for (const e of allEntries()) {
+                if (e === me || !e.middle || e.visitor || e.place.burrow) continue;
+                const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
+                if (d >= bd || (e.air > 0.5 && !flies)) continue;
+                const theirs = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
+                if (!canEat(mine, theirs, me.sched?.profile.size ?? null, e.sched?.profile.size ?? null)) continue;
+                best = e;
+                bd = d;
+            }
+            if (!best) return null;
+            const prey = intelProfile(best.animal.model_slug, null, best.stats.intelligence);
+            return {id: best.animal.id, name: encounterName(best), length: best.length, flight: prey.flight};
+        },
+        practicePreyAt: (id: string) => {
+            const e = findEntry(id);
+            return e?.middle ? {x: e.middle.x, z: e.middle.z} : null;
         },
         // (PC-FEEL: its rig in, still loading, or none listed for its kind: the buttons say which.)
         puppetRig: (slug: string) => (rigs.get(slug) ? "ready" : rigs.available(slug) ? "loading" : "none"),
@@ -14461,9 +14491,15 @@ const walkOf = (slug: string): number => {
         animalStatus: (id) => {
             const entry = findEntry(id);
             if (!entry) return null;
-            if (selectedStatus?.id === id && (statusPending || performance.now() - statusAt < 1000)) return selectedStatus;
-            // (Asked at the tap itself, by the page's card: its plans are not worked out in the tap, `warmStatus`.)
-            return warmStatus(entry) ? statusOf(entry) : lightStatus(entry);
+            const base = selectedStatus?.id === id && (statusPending || performance.now() - statusAt < 1000) ? selectedStatus : warmStatus(entry) ? statusOf(entry) : lightStatus(entry);
+            // (PC-FEEL: steered, it is doing what the player has it do, never its schedule's sleep: "Moving (steered)".)
+            if (base && puppet?.id === id) {
+                const at = puppet.at();
+                const acting = Boolean(puppet.clips?.()?.length);
+                const doing = acting ? "Acting" : at?.aloft ? "Flying" : at?.water === "surface" || at?.water === "under" ? "Swimming" : at?.moving ? "Moving" : "Standing";
+                return {...base, line: `${doing} (steered)`, goal: null};
+            }
+            return base;
         },
         animalRhythm: (id, asked = {}) => {
             const entry = findEntry(id);
