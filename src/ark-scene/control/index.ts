@@ -22,7 +22,7 @@
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {signals} from "@/ark-control/meters";
 import type {Abilities} from "@/ark-control/species";
-import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
+import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
 import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld, type ChaseFrame} from "@/ark-scene/control/camera";
 import {buttonId, buttonLabel, ControlHud, HUD_WORDS, hudButtons, outcomeLine, type ActionState} from "@/ark-scene/control/hud";
@@ -59,7 +59,8 @@ export interface ControlDriver {
     /** An engine act has the body (live; practice never has one). */
     hold(on: boolean): void;
     reseed(at: {x: number; z: number; yaw: number}): void;
-    stop(): void;
+    /** Let go (live: the page's release reason, decision 540; absent = `player`). */
+    stop(reason?: PageReleaseReason): void;
 }
 
 // MARK: Practice
@@ -87,6 +88,20 @@ export type DriverOptions = {
     /** The rig's clips (the kind's buttons keep only the behaviours it can play). */
     hasClip?: ((clip: string) => boolean) | null;
 };
+
+/**
+ * Live: which of the kind's buttons this reader may press now, from their own answer's act flags
+ * (`voyage_control_allowed_v1`, contract §3.1): behaviours with `signatures`, Hunt with `hunting`, Court with `mating`.
+ * A flag false or absent hides that kind of button; no flags at all (tests, the bots) keeps every button. Stage 1
+ * (walking, decisions 535–537) has every flag off: no buttons, and no act can be sent.
+ */
+export type ActFlags = {hunting?: boolean; signatures?: boolean; mating?: boolean};
+
+/** The kind's buttons the act flags allow (its own data's list, `buttonsOf`, never a fixed one: decision 550). */
+export function allowedButtons(buttons: readonly KindButton[], acts: ActFlags | null | undefined): KindButton[] {
+    if (!acts) return [...buttons];
+    return buttons.filter((b) => (b.kind === "behaviour" ? acts?.signatures : b.kind === "hunt" ? acts?.hunting : acts?.mating) === true);
+}
 
 export class PracticeDriver implements ControlDriver {
     readonly kind = "practice" as const;
@@ -184,6 +199,8 @@ export class LiveDriver implements ControlDriver {
     /** Its own behaviour, playing at once on the actor's screen (the server relays it to the area). */
     private active: {behaviour: KindBehaviour; since: number} | null = null;
     private readonly now: () => number;
+    /** Behaviour acts allowed (the own answer's `signatures`; no flags given: allowed). */
+    private readonly signatures: boolean;
 
     constructor(
         private readonly world: ControlWorld,
@@ -194,10 +211,11 @@ export class LiveDriver implements ControlDriver {
         private readonly targets: LiveTargets,
         private readonly emit: (event: ControlEvent) => void,
         events: Pick<NetEvents, "onStatus" | "onClock" | "onControlled"> = {},
-        options: DriverOptions & {now?: () => number} = {}
+        options: DriverOptions & {now?: () => number; acts?: ActFlags | null} = {}
     ) {
         this.animalId = animal.id;
-        this.buttons = kindButtons(animal.slug, options.hasClip);
+        this.buttons = allowedButtons(kindButtons(animal.slug, options.hasClip), options.acts);
+        this.signatures = !options.acts || options.acts.signatures === true;
         this.now = options.now ?? (() => performance.now());
         const island = world.islandAt(start.x, start.z);
         if (!island || island !== net.island) throw new Error("control: the room is for another island");
@@ -263,7 +281,7 @@ export class LiveDriver implements ControlDriver {
      * its kind does not have sends nothing.
      */
     behaviour(id: string, nowMs: number = this.now()): number | null {
-        if (!this.mover) return null;
+        if (!this.mover || !this.signatures) return null;
         const behaviour = behavioursOf(this.animal.slug).find((b) => b.id === id);
         if (!behaviour) return null;
         const seq = this.net.behaviour(id);
@@ -334,9 +352,9 @@ export class LiveDriver implements ControlDriver {
         this.mover?.reseed(at);
     }
 
-    stop(): void {
+    stop(reason?: PageReleaseReason): void {
         this.active = null;
-        this.net.release();
+        this.net.release(reason);
         this.mover = null;
         this.net.dispose();
     }
@@ -462,11 +480,11 @@ export class PlayerControl {
         return this.stopped;
     }
 
-    /** Ends the session: the driver lets go, the input and the HUD go, the view in hand is let go. */
-    stop(): void {
+    /** Ends the session: the driver lets go (live: with the page's reason), the input and the HUD go, the view in hand is let go. */
+    stop(reason?: PageReleaseReason): void {
         if (this.stopped) return;
         this.stopped = true;
-        this.driver.stop();
+        this.driver.stop(reason);
         this.input.dispose();
         this.hudView?.dispose();
         this.hudView = null;
