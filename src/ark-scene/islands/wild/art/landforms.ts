@@ -28,7 +28,7 @@ type KitAsset = {height: number; radius: number};
 export const LANDFORM_ASSETS = (kit as unknown as {assets: Record<string, KitAsset>}).assets;
 
 /** Where each piece grows: by band, how many a hectare, its size range (a factor on the made size), how deep it sinks. */
-type Rule = {asset: string; bands: readonly HabitatBand[]; perHa: number; size: readonly [number, number]; sink: number; test?: (s: ReturnType<typeof sampleWildGround>) => boolean};
+type Rule = {asset: string; bands: readonly HabitatBand[]; perHa: number; size: readonly [number, number]; sink: number; /** Made standing, laid on its side. */ lie?: boolean; test?: (s: ReturnType<typeof sampleWildGround>) => boolean};
 const RULES: readonly Rule[] = [
     {asset: "outcrop-a", bands: ["snowfield", "glacier", "scree", "alpine", "tundra"], perHa: 2.5, size: [0.8, 1.6], sink: 0.25},
     {asset: "outcrop-b", bands: ["snowfield", "scree", "alpine", "polar_shore"], perHa: 2, size: [0.8, 1.5], sink: 0.25},
@@ -36,13 +36,13 @@ const RULES: readonly Rule[] = [
     {asset: "glacier-block-a", bands: ["glacier", "ice"], perHa: 8, size: [0.7, 1.3], sink: 0.15},
     {asset: "glacier-block-b", bands: ["glacier"], perHa: 4, size: [0.7, 1.2], sink: 0.15},
     // (Sea stacks stand in the shallows off the coast: sea 1–7 m deep, within 40 m of the land.)
-    {asset: "sea-stack-a", bands: ["sea"], perHa: 0.5, size: [0.6, 1.1], sink: 0.12, test: (s) => s.height < -1 && s.height > -7 && s.inland > -40},
+    {asset: "sea-stack-a", bands: ["sea"], perHa: 0.5, size: [1, 1.6], sink: 0.12, test: (s) => s.height < -1 && s.height > -7 && s.inland > -40},
     {asset: "mesa-arch-a", bands: ["desert"], perHa: 0.5, size: [0.7, 1.1], sink: 0.08},
     {asset: "lava-rock-a", bands: ["volcanic", "caldera"], perHa: 8, size: [0.6, 1.6], sink: 0.2},
-    {asset: "driftwood-a", bands: ["seashore", "polar_shore"], perHa: 3, size: [0.8, 1.3], sink: 0.1, test: (s) => s.height > 0.25 && s.height < 1.6}
+    {asset: "driftwood-a", bands: ["seashore", "polar_shore"], perHa: 3, size: [1.6, 2.6], sink: 0.1, lie: true, test: (s) => s.height > 0.25 && s.height < 1.6}
 ];
 
-export type LandformPiece = {asset: string; x: number; y: number; z: number; yaw: number; scale: number; radius: number; height: number};
+export type LandformPiece = {asset: string; x: number; y: number; z: number; yaw: number; scale: number; radius: number; height: number; lie: boolean};
 
 let pieces: LandformPiece[] | null = null;
 
@@ -71,14 +71,15 @@ export function landformPieces(): LandformPiece[] {
                     if (habitatBandOf(s, x, z) !== band0 || (rule.test && !rule.test(s))) continue;
                     if (rule.bands[0] !== "sea" && (s.fresh > 0.2 || s.height < 0.2)) continue;
                     const scale = rule.size[0] + (rule.size[1] - rule.size[0]) * hash(i * 1.9 + k * 8.3 + r * 0.7 + c);
-                    const radius = asset.radius * scale;
+                    // (Laid down, its length is its footprint and its girth its height.)
+                    const radius = (rule.lie ? asset.height / 2 : asset.radius) * scale;
                     // (Seated on the lowest ground under its footprint, sunk a share of its height: never floating.)
                     let low = s.height;
                     for (let q = 0; q < 6; q++) low = Math.min(low, sampleWildGround(x + Math.cos(q * 1.047) * radius * 0.8, z + Math.sin(q * 1.047) * radius * 0.8).height);
-                    const height = asset.height * scale;
+                    const height = (rule.lie ? asset.radius * 2 : asset.height) * scale;
                     // (Nothing overlapping a piece already placed.)
                     if (out.some((p) => Math.hypot(p.x - x, p.z - z) < (p.radius + radius) * 0.9)) continue;
-                    out.push({asset: rule.asset, x, y: low - rule.sink * height, z, yaw: hash(i + k * 0.37 + r * 1.3 + c) * Math.PI * 2, scale, radius, height});
+                    out.push({asset: rule.asset, x, y: low - rule.sink * height + (rule.lie ? asset.radius * scale : 0), z, yaw: hash(i + k * 0.37 + r * 1.3 + c) * Math.PI * 2, scale, radius, height, lie: Boolean(rule.lie)});
                 }
             });
         }
@@ -91,6 +92,7 @@ onWildLayout(() => {
 });
 
 const NEAR = 70;
+const lieTurn = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
 
 /** The landforms' scene module: one instanced mesh a kind and LOD, the lod0 ones round the camera. */
 export function createLandformModule(context: ArkSceneModuleContext): ArkSceneModule {
@@ -113,7 +115,10 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             let n = 0;
             let f = 0;
             for (const p of kind.pieces) {
-                m.compose(new Vector3(p.x, p.y, p.z), q.setFromAxisAngle(up, p.yaw), new Vector3(p.scale, p.scale, p.scale));
+                q.setFromAxisAngle(up, p.yaw);
+                // (A piece laid down: tipped over about x, its foot at its place.)
+                if (p.lie) q.multiply(lieTurn);
+                m.compose(new Vector3(p.x, p.y, p.z), q, new Vector3(p.scale, p.scale, p.scale));
                 if ((p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 < (NEAR + p.radius) ** 2) kind.near.setMatrixAt(n++, m);
                 else kind.far.setMatrixAt(f++, m);
             }

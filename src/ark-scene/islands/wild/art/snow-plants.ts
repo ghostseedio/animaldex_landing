@@ -262,7 +262,7 @@ export function floeGeometry(variant: number): BufferGeometry {
 export function driftGeometry(): BufferGeometry {
     const b = new Builder();
     const white = C("#f4f7f9");
-    const lee = C("#bcd0e4");
+    const lee = C("#dde7f0");
     const ROWS = 8;
     const SIDES = 8;
     const at = (row: number, k: number): V3 => {

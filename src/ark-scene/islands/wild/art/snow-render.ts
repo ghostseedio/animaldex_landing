@@ -83,19 +83,26 @@ void main() {
 /** A frozen pond's disc: radius 1, 14 ragged corners, clear grey-blue ice in the middle, a white snow rim. */
 function pondGeometry(): BufferGeometry {
     const b = new Builder();
-    const ice = new Color("#9fbccb");
-    const clear = new Color("#6f95a8");
-    const rim = new Color("#eef3f6");
-    const n = 14;
-    const corner = (k: number, r: number): [number, number, number] => {
+    const clear = new Color("#4f7184");
+    const ice = new Color("#7c9aab");
+    const crack = new Color("#3c5868");
+    const shard = new Color("#c4d3dc");
+    const n = 18;
+    const corner = (k: number, r: number, jag = 0): [number, number, number] => {
         const a = (k / n) * Math.PI * 2;
-        const rr = r * (0.8 + 0.3 * hash(k * 3.7 + 1));
+        const rr = r * (0.82 + 0.26 * hash(k * 3.7 + 1)) * (1 + jag * (hash(k * 9.1 + r * 5) - 0.5));
         return [Math.cos(a) * rr, 0, Math.sin(a) * rr];
     };
     for (let k = 0; k < n; k++) {
-        b.tri([0, 0, 0], corner(k + 1, 0.82), corner(k, 0.82), clear, ice, ice, 0, 0, 0);
-        b.tri(corner(k, 0.82), corner(k + 1, 0.82), corner(k + 1, 1.05), ice, ice, rim, 0, 0, 0);
-        b.tri(corner(k, 0.82), corner(k + 1, 1.05), corner(k, 1.05), ice, rim, rim, 0, 0, 0);
+        // (Dark clear ice in the middle, a crack in one wedge of three.)
+        const c = k % 3 === 0 ? crack : ice;
+        b.tri([0, 0, 0], corner(k + 1, 0.8), corner(k, 0.8), clear, c, ice, 0, 0, 0);
+        // The cracked edge: broken pale shards, jagged, a little proud.
+        const o0 = corner(k, 1.08, 0.5);
+        const o1 = corner(k + 1, 1.08, 0.5);
+        o0[1] = o1[1] = 0.02;
+        b.tri(corner(k, 0.8), corner(k + 1, 0.8), o1, ice, ice, shard, 0, 0, 0);
+        b.tri(corner(k, 0.8), o1, o0, ice, shard, k % 2 ? shard : crack, 0, 0, 0);
     }
     return b.geometry();
 }
@@ -206,6 +213,8 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
                 if (keep > Math.min(2.2 * shore * lead, 1)) continue;
                 const u = hash(i * 4.4 + k * 0.7);
                 const r = 0.45 + 0.9 * u + 4.2 * u ** 9;
+                // (The kit's small brash and pancakes only a few, in the bands with the slush.)
+                if (r < TRIPO_FLOE_FROM && (hash(i * 2.7 + k * 3.1) > 0.3 || lead < 0.8)) continue;
                 cand.push({x, z, r, yaw: hash(i + k * 0.13) * 6.28, v: r > 1.6 ? 2 + Math.floor(hash(i * 0.7 + k) * (FLOE_VARIANTS - 2)) : Math.floor(hash(i * 0.9 + k * 1.7) * FLOE_VARIANTS)});
             }
         }
@@ -262,7 +271,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
                 if (hash(i * 0.37 + k * 5.3) > 0.55) continue;
                 const s = sampleWildGround(x, z);
                 if (s.height < 0.5 || (s.temperature > 0.3 && s.height < SNOW_LINE_V3.north - 4)) continue;
-                if (snowyAt(x, z) < 0.6) continue;
+                if (snowyAt(x, z) < 0.9 || snowyAt(x + 4, z + 4) < 0.9 || snowyAt(x - 4, z - 4) < 0.9) continue;
                 const len = 3 + 9 * hash(i * 2.2 + k * 1.1) ** 2;
                 // (Laid along the wind, from the north: its tail to the south, a little wandering.)
                 const yaw = (hash(i + k * 0.71) - 0.5) * 0.5;
@@ -288,7 +297,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
         const qq = new Quaternion();
         const yAxis = new Vector3(0, 1, 0);
         drifts.forEach((d, n) => {
-            mm.compose(new Vector3(d.x, d.y, d.z), qq.setFromAxisAngle(yAxis, d.yaw), new Vector3(d.len, d.len * (0.4 + 0.3 * hash(n)), d.len));
+            mm.compose(new Vector3(d.x, d.y, d.z), qq.setFromAxisAngle(yAxis, d.yaw), new Vector3(d.len, d.len * (0.7 + 0.4 * hash(n)), d.len));
             driftMesh.setMatrixAt(n, mm);
         });
         cornices.forEach((c, n) => {
@@ -379,7 +388,8 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
     }
     meshes.push(slushMesh);
 
-    const pondMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.12, metalness: 0.05});
+    // (Not a mirror: glossy ice under a white sky read as a white oval.)
+    const pondMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.45, metalness: 0, envMapIntensity: 0.25});
     pondMaterial.customProgramCacheKey = () => "ark-snow-pond";
     const pondMesh = new InstancedMesh(pondGeometry(), pondMaterial, Math.max(ponds.length, 1));
     pondMesh.name = "snow-ponds";
@@ -412,7 +422,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
     meshes.push(snow);
 
     // The cold air.
-    const hazeUniforms = {uDaylight: ARK_DAYLIGHT, uStrength: {value: 0}, uEyeHeight: {value: 1.6}, uAlpha: {value: 0.05}, uDay: {value: new Vector3(0.78, 0.85, 0.93)}, uNight: {value: new Vector3(0.03, 0.04, 0.07)}};
+    const hazeUniforms = {uDaylight: ARK_DAYLIGHT, uStrength: {value: 0}, uEyeHeight: {value: 1.6}, uAlpha: {value: 0.05}, uDay: {value: new Vector3(0.78, 0.85, 0.93)}, uNight: {value: new Vector3(0.03, 0.04, 0.07)}, uSky: {value: 1}};
     const shell = new SphereGeometry(1, 20, 12);
     const haze = new InstancedMesh(shell, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: HAZE_FRAGMENT, uniforms: hazeUniforms, transparent: true, depthWrite: false, side: BackSide, blending: NormalBlending}), TIERS.high.haze.length);
     haze.name = "snow-air";
@@ -420,7 +430,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
     haze.frustumCulled = false;
     haze.renderOrder = 4;
     haze.userData.gtaoSkip = true;
-    const tint = new Mesh(shell, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: DIM_FRAGMENT, uniforms: {uStrength: hazeUniforms.uStrength, uEyeHeight: hazeUniforms.uEyeHeight, uTint: {value: new Vector3(0.86, 0.92, 1.0)}}, transparent: true, depthWrite: false, side: BackSide, blending: MultiplyBlending}));
+    const tint = new Mesh(shell, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: DIM_FRAGMENT, uniforms: {uStrength: hazeUniforms.uStrength, uEyeHeight: hazeUniforms.uEyeHeight, uTint: {value: new Vector3(0.94, 0.97, 1.0)}}, transparent: true, depthWrite: false, side: BackSide, blending: MultiplyBlending}));
     tint.name = "snow-tint";
     tint.frustumCulled = false;
     tint.renderOrder = 4;
@@ -539,7 +549,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
             if (cold < 0.01 && want.air < 0.01) cold = 0;
             hazeUniforms.uStrength.value = cold;
             hazeUniforms.uEyeHeight.value = Math.max(eye.y - foot, 0.3);
-            hazeUniforms.uAlpha.value = 1 - Math.pow(1 - 0.45, 1 / tier.haze.length);
+            hazeUniforms.uAlpha.value = 1 - Math.pow(1 - 0.22, 1 / tier.haze.length);
             const shells = cold > 0 ? tier.haze : [];
             shells.forEach((r, k) => {
                 m.compose(eye, q.identity(), scl.setScalar(r));
