@@ -488,6 +488,8 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
         // WORLD-ART's Tripo landforms (`art/landforms.ts`, v3 only): a standing piece as its footprint's circle (a little
         // inside its widest), a lying one (driftwood: laid along z, then turned by its yaw) as a thick line.
         landformPieces().forEach((p, n) => {
+            // (Bergy bits float in the sea: nothing walks into them.)
+            if (p.float) return;
             const id = `landform:${p.asset}:${n}`;
             if (p.lie) {
                 const ex = Math.sin(p.yaw) * p.radius;

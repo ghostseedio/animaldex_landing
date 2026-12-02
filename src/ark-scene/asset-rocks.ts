@@ -25,7 +25,7 @@ import {stretchedFace, type StretchedRock} from "@/ark-scene/grounding/contact";
 import {floorAssetInfo, floorPlacements} from "@/ark-scene/floor-assets";
 import {logMaterial} from "@/ark-scene/log-material";
 import {worldDecor} from "@/ark-scene/decor";
-import {arkWildWorld} from "@/ark-scene/world";
+import {arkWildWorld, sampleGround} from "@/ark-scene/world";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {behindSheet} from "@/ark-scene/islands/wild/falls";
 
@@ -123,7 +123,7 @@ export function rockGeometry(mesh: RockMesh): BufferGeometry {
 }
 
 type AssetInfo = {lod_distances: [number, number, number]; lods: Array<{level: string; file: string; doubleSided: boolean}>; /** A rock's (`rockAssetInfo`); a plant's may have none. */ bounds?: {min: number[]; max: number[]}};
-export type AssetPlacement = {id: string; x: number; y: number; z: number; yaw: number; scale: number; up?: [number, number, number]; shade?: number; /** Drawn reached down to its ground (`rock-assets.ts` rockFoot): the stretch k and the shape's top (its own units). */ foot?: {k: number; top: number}};
+export type AssetPlacement = {id: string; x: number; y: number; z: number; yaw: number; scale: number; up?: [number, number, number]; shade?: number; /** A colour over the asset's own (sRGB hex), times `shade`. */ tint?: string; /** Drawn reached down to its ground (`rock-assets.ts` rockFoot): the stretch k and the shape's top (its own units). */ foot?: {k: number; top: number}};
 
 /**
  * Library assets placed many times: instanced per asset and detail level (lod0, lod1, lod2), re-sorted as the camera
@@ -362,7 +362,7 @@ export class AssetInstances {
                 if (list) list.push(at);
                 else this.cells.set(key, [at]);
             }
-            entry.instances.push({x: placed.x, y: placed.y, z: placed.z, matrix, tint: new Color(shade, shade, shade)});
+            entry.instances.push({x: placed.x, y: placed.y, z: placed.z, matrix, tint: placed.tint ? new Color(placed.tint).multiplyScalar(shade) : new Color(shade, shade, shade)});
         }
         void this.load(base.replace(/\/+$/, ""));
     }
@@ -523,6 +523,9 @@ const castTangent = new Vector3();
 const stretchKey = (cx: number, cz: number) => (cx + 4096) * 8192 + (cz + 4096);
 const stretchCell = (x: number, z: number) => stretchKey(Math.floor(x / 8), Math.floor(z / 8));
 
+/** v3's desert boulders: sandstone over the rock's grey (brightened by the shade: the grey multiplies it). */
+const SANDSTONE = ["#c89a5e", "#b07a48"] as const;
+
 /** Every decor rock as its asset rock (batch 5). */
 export class AssetRocks extends AssetInstances {
     constructor(base = ASSET_BASE) {
@@ -539,7 +542,10 @@ export class AssetRocks extends AssetInstances {
             const sunk = arkWildWorld() ? steepSink(placed.x, placed.z, placed.scale, rockAssetInfo(placed.id).bounds.max[1]) : 0;
             const drawn = sunk > 0.01 ? {...placed, y: placed.y - sunk} : placed;
             const foot = shape ? {k: rockFoot({...shape, x: drawn.x, y: drawn.y, z: drawn.z, yaw: drawn.yaw, up: drawn.up ?? [0, 1, 0], scale: drawn.scale}), top: rockAssetInfo(drawn.id).bounds.max[1]} : undefined;
-            placements.push({...drawn, shade: 0.92 + 0.16 * frac(item.x * 5.17 + item.z * 2.93), foot});
+            // (WORLD-LAYOUT v3, the coordinator 2026-12-02: the desert's boulders sandstone, not grey.)
+            const sand = wildV3() && ((sampleGround(item.x, item.z) as {weights?: Record<string, number>}).weights?.desert ?? 0) > 0.5;
+            const tint = sand ? (frac(item.x * 1.37 + item.z * 0.71) < 0.5 ? SANDSTONE[0] : SANDSTONE[1]) : undefined;
+            placements.push({...drawn, shade: (sand ? 1.45 : 1) * (0.92 + 0.16 * frac(item.x * 5.17 + item.z * 2.93)), foot, ...(tint ? {tint} : {})});
         }
         const material = rockMaterial();
         super(placements, rockAssetInfo, {front: material, double: material}, base, "asset-rock");

@@ -513,6 +513,8 @@ export function wildScenery(): WildItem[] {
             if (!item) continue;
             // (v3, the coordinator 2026-12-02: the tundra's and the polar land's boulders a fifth as many, gathered into
             // outcrops by a broad noise, not strewn evenly.)
+            // (v3, the coordinator 2026-12-02: the desert's boulders cut by 70%, the rest drawn sandstone, `asset-rocks.ts`.)
+            if (wildV3() && item.kind === "rock" && s.weights.desert > 0.5 && unit(x, z, 97) < 0.7) continue;
             if (wildV3() && item.kind === "rock" && s.weights.polar > 0.4 && s.inland >= 8 && fbm(x * 0.035 + 41, z * 0.035 - 23) < 0.66) continue;
             // (v3: no ground plant or grass on the snow, WORLD-ART 2026-12-02.)
             if (wildV3() && (item.kind === "plant" || item.kind === "grass") && wildGroundSnow(s, x, z) > SNOW_BARE) continue;
