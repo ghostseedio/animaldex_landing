@@ -41,11 +41,11 @@ import type {ZooAnnexTheme} from "@/ark-scene/islands/town/zoo-homes";
 import {clipStreets} from "@/ark-scene/islands/town/street-clip";
 import {pitOnSlab, type TreePit} from "@/ark-scene/islands/town/pavement-overlap";
 import {DOME, DOME_ID, DOME_LOBBY, DOME_LOBE, DOME_LOBE_A, DOME_PLOT, DOME_WALK} from "@/ark-scene/islands/town/dome";
-import {SAFARI, SAFARI_AREAS, SAFARI_GATE_ROAD, SAFARI_LOOP, SAFARI_LOOP_STREET, SAFARI_ROAD_WIDTH, type SafariHabitat} from "@/ark-scene/islands/town/safari";
+import {SAFARI, SAFARI_AREAS, SAFARI_GATE_ROAD, SAFARI_LOOP, SAFARI_LOOP_STREET, SAFARI_NORTH, SAFARI_ROAD_WIDTH, type SafariHabitat} from "@/ark-scene/islands/town/safari";
 import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {S, TOWN_SPREAD, spreadArea, spreadAt, spreadLobe, spreadPoly, spreadPt, spreadThing} from "@/ark-scene/islands/town/spread";
 import type {TownDestination} from "@/ark-scene/islands/town/network";
-import {ZOO_V3_FRAME, ZOO_V3_GAP, ZOO_V3_PATH, ZOO_V3_Z} from "@/ark-scene/islands/town/zoo-grid-v3";
+import {ZOO_V3_BOW_MARGIN, ZOO_V3_FRAME, ZOO_V3_GAP, ZOO_V3_PATH, ZOO_V3_Z, zooWarp, zooWarpTurn} from "@/ark-scene/islands/town/zoo-grid-v3";
 
 // MARK: - The square of terrain and sea
 
@@ -97,7 +97,10 @@ export const DOWNTOWN_LOBE = spreadLobe(DOWNTOWN_LOBE_A);
  * detailed so it matches the rest": a broad lobe of land to the north-west, past the zoo and away from the downtown, for
  * the safari park (`safari.ts`): about 2.5 ha of new land, joined to the island's outline as the headland is.
  */
-const SAFARI_LOBE_A = {x: -160, z: -226, a: 128, b: 62, power: 3};
+// (WORLD-TOWN, v3: its land grown north by SAFARI_NORTH (the safari moved north for the zoo), its south edge kept: the
+// lobe's middle half that north, its depth half that more, in the authored frame the coast is read in.)
+const SAFARI_GROW_A = SAFARI_NORTH / TOWN_SPREAD;
+const SAFARI_LOBE_A = {x: -160, z: -226 - SAFARI_GROW_A / 2, a: 128, b: 62 + SAFARI_GROW_A / 2, power: 3};
 export const SAFARI_LOBE = spreadLobe(SAFARI_LOBE_A);
 
 function safariNorm(x: number, z: number): number {
@@ -1368,7 +1371,11 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
     // The north gate: a plaza at zoo_c's east end, on the car park's west edge (visitors in from the safari's side).
     const carParkWest = SAFARI.carPark.x - SAFARI.carPark.w / 2;
     const northGate = box(carParkWest - 7, Z.zooC, 12, 12, Math.PI / 2);
-    const visitor = (id: string, x0: number, x1: number, z: number, seed: string): Street => ({id, kind: "zoo_path", line: windingPath(id, x0, x1, z, P.wind, hashText(seed)), width: P.visitor, pavement: 0});
+    // (Every line and plot of the grid is laid out straight, then bowed: `zoo-grid-v3.ts` zooWarp.)
+    const bow = (line: Pt[]): Pt[] => line.map((q) => ({x: q.x, z: zooWarp(q.x, q.z)}));
+    const bowBox = (b: Box): Box => ({...b, z: zooWarp(b.x, b.z), rot: b.rot + zooWarpTurn(b.x, b.z)});
+    const straight = (z: number): Pt[] => Array.from({length: 61}, (_, i) => ({x: F.spine + ((F.west - F.spine) * i) / 60, z}));
+    const visitor = (id: string, x0: number, x1: number, z: number, seed: string): Street => ({id, kind: "zoo_path", line: bow(windingPath(id, x0, x1, z, P.wind, hashText(seed))), width: P.visitor, pavement: 0});
     // zoo_d: the south walk behind the first row, from the west path east, round a bend north at x = spine - 20 to zoo_a.
     const bendX = F.spine - 20;
     const southWalk: Pt[] = [{x: F.west, z: Z.zooD}, ...arcPoints(bendX - 6, Z.zooD - 6, 6, Math.PI / 2, 0, 6), {x: bendX, z: Z.zooA}];
@@ -1381,8 +1388,8 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
         // (Past the end paths' middles by their half width: their ends meet it square, its own ends inside theirs.)
         road("zoo_west", "zoo_path", [[F.west, Z.zooC - P.visitor / 2], [F.west, Z.zooD + P.visitor / 2]], 4, 0, undefined, 0),
         {id: "zoo_d", kind: "zoo_path", line: southWalk, width: P.visitor, pavement: 0},
-        road("zoo_keep_1", "zoo_path", [[F.spine, Z.keep1], [F.west, Z.keep1]], P.keeper, 0, undefined, 0),
-        road("zoo_keep_2", "zoo_path", [[F.spine, Z.keep2], [F.west, Z.keep2]], P.keeper, 0, undefined, 0)
+        {id: "zoo_keep_1", kind: "zoo_path", line: bow(straight(Z.keep1)), width: P.keeper, pavement: 0},
+        {id: "zoo_keep_2", kind: "zoo_path", line: bow(straight(Z.keep2)), width: P.keeper, pavement: 0}
     ];
     ctx.streets.push(...paths);
     const bands: Record<string, {front: number; back: number}> = {
@@ -1427,7 +1434,7 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
             if (k > 0) x -= gaps[k - 1] + (Math.max(slack, 0) * weights[k - 1]) / sumW;
             const cz = band.front + sign * (sh.setback + sh.half.hz);
             // (South of its path a plot looks north: turned half round, as `alongStreet` turns them.)
-            const at = box(x - sh.half.hx, cz, plot.w, plot.d, (row.side === "south" ? Math.PI : 0) + sh.tilt);
+            const at = bowBox(box(x - sh.half.hx, cz, plot.w, plot.d, (row.side === "south" ? Math.PI : 0) + sh.tilt));
             x -= 2 * sh.half.hx;
             if (!boxClear(ctx, at, {coastMargin: 5, ignoreStreets: paths.map((p) => p.id)})) ctx.misses.push(`zoo v3 ${row.row}:${plot.type} (${PLAN_DEBUG.why})`);
             if (plot.type === "spare") {
@@ -1451,7 +1458,7 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
     ctx.spares.sort((a, b) => Number(a.id.slice(6)) - Number(b.id.slice(6)));
     for (const type of ZOO_ENCLOSURE_TYPES) if ((rank[type] ?? 0) !== ZOO_TYPES[type].slots) ctx.misses.push(`zoo v3: ${type} has ${rank[type] ?? 0} of ${ZOO_TYPES[type].slots} slots`);
     const west = F.west - 8;
-    const north = Z.north - 3;
+    const north = Z.north - ZOO_V3_BOW_MARGIN - 3;
     const east = F.spine + 12;
     ctx.greens.push({id: "zoo_lawn", kind: "zoo_lawn", poly: [{x: west, z: north}, {x: east, z: north}, {x: east, z: F.south}, {x: west, z: F.south}]});
     const plots = [...ctx.slots, ...ctx.spares].filter((p) => p.path.startsWith("zoo_"));
@@ -1488,7 +1495,7 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
             if (!best) continue;
             const za = pathZ(rowBy(ra).path);
             const zb = pathZ(rowBy(rb).path);
-            const line = smoothLine([{x: best.a.x, z: za}, {x: best.a.x, z: (za + keep) / 2}, {x: best.a.x, z: keep}, {x: best.b.x, z: keep}, {x: best.b.x, z: (keep + zb) / 2}, {x: best.b.x, z: zb}], 3);
+            const line = smoothLine(bow([{x: best.a.x, z: za}, {x: best.a.x, z: (za + keep) / 2}, {x: best.a.x, z: keep}, {x: best.b.x, z: keep}, {x: best.b.x, z: (keep + zb) / 2}, {x: best.b.x, z: zb}]), 3);
             ctx.streets.push({id: `zoo_walk_${++walks}`, kind: "zoo_path", line, width: 3, pavement: 0});
             walked.add(`${ra}-${best.a.k}`);
             walked.add(`${rb}-${best.b.k}`);
@@ -1498,7 +1505,7 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
     for (const east of [true, false]) {
         const g = gapsOf(rowBy("R1")).filter((q) => (q.x > mid) === east).sort((a, b) => b.w - a.w)[0];
         if (!g) continue;
-        ctx.streets.push({id: `zoo_walk_${++walks}`, kind: "zoo_path", line: [{x: g.x, z: Z.zooA}, {x: g.x, z: Z.zooD}], width: 3, pavement: 0});
+        ctx.streets.push({id: `zoo_walk_${++walks}`, kind: "zoo_path", line: bow([{x: g.x, z: Z.zooA}, {x: g.x, z: (Z.zooA + Z.zooD) / 2}, {x: g.x, z: Z.zooD}]), width: 3, pavement: 0});
         walked.add(`R1-${g.k}`);
     }
     // The planted islands: in each gap along a row, a bed of meadow and shrubs (`plant` sets its shrubs), 2.5 m in
@@ -1517,7 +1524,7 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
             const z0 = Math.min(band.front, band.back) + 1.5;
             const z1 = Math.max(band.front, band.back) - 1.5;
             const id = `zoo-island-${row.row}-${k}`;
-            ctx.greens.push({id, kind: "wild_corner", poly: corners(box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0))});
+            ctx.greens.push({id, kind: "wild_corner", poly: corners(bowBox(box((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0)))});
         }
     }
     // The entrance plaza at Mill Lane's west end (the lane's destination), the spine and zoo_a out of it; its gate looks east.
@@ -1740,7 +1747,7 @@ function plant(ctx: Full) {
         }
     }
     const zooX0 = TOWN_V3 ? ZOO_V3_FRAME.west - 8 : -196;
-    const zooZ0 = TOWN_V3 ? ZOO_V3_Z.north - 3 : -192;
+    const zooZ0 = TOWN_V3 ? ZOO_V3_Z.north - ZOO_V3_BOW_MARGIN - 3 : -192;
     const zooZ1 = TOWN_V3 ? ZOO_V3_FRAME.south : 16;
     // WORLD-TOWN (v3, "the zoo still reads as rows"): the zoo's trees in clumps of three to six, one kind and a second
     // in each, in the glades and verges, open lawn between; not an even scatter.

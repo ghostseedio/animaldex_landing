@@ -24,7 +24,7 @@ import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/rende
 import {roundWheel} from "@/ark-scene/islands/town/render/wheels";
 import {alongZ, SURF, tagged} from "@/ark-scene/islands/town/render/surface-tags";
 import {strut, zooBarrier} from "@/ark-scene/islands/town/render/zoo-barriers";
-import {SAFARI, SAFARI_AREAS, SAFARI_LOOP, safariGateArch, safariWaterPoly, type SafariArea} from "@/ark-scene/islands/town/safari";
+import {SAFARI, SAFARI_AREAS, SAFARI_LOOP, SAFARI_NORTH, safariGateArch, safariWaterPoly, type SafariArea} from "@/ark-scene/islands/town/safari";
 import type {ZooEnclosure} from "@/ark-scene/islands/town/areas";
 
 type RGB = [number, number, number];
@@ -84,7 +84,7 @@ export function safariScenery(chunkAt: Chunks, fresh: Geo) {
     carParkLines(chunkAt);
     paveBox(chunkAt, SAFARI.depot, SURF.gravel, tone("#b5a382"));
     // (The hub's gravel and the lodge's terrace: v3 with the lodge where it stands, `spread.ts`.)
-    paveBox(chunkAt, spreadArea({x: -74, z: -233, w: 30, d: 12, rot: 0}), SURF.gravel, tone("#c2ae86"));
+    paveBox(chunkAt, {...spreadArea({x: -74, z: -233, w: 30, d: 12, rot: 0}), z: spreadArea({x: -74, z: -233, w: 30, d: 12, rot: 0}).z - SAFARI_NORTH}, SURF.gravel, tone("#c2ae86"));
     paveBox(chunkAt, {x: SAFARI.lodge.x + 2, z: SAFARI.lodge.z - 5.5, w: 22, d: 3.4, rot: 0}, SURF.blocks, tone("#b9a582"));
     gateArch(chunkAt);
     // The waters' sheets.
