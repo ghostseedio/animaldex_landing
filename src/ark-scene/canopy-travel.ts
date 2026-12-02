@@ -256,7 +256,7 @@ function hanging(pivot: Vec, h: Vec, phi: number, reach: number): {centre: Vec; 
 }
 
 /** Sitting on (or hanging at) a hold: its pose there. */
-function atHold(a: Anchor, h: Vec, route: CanopyRoute, tail: boolean, phi = -SWING): {centre: Vec; up: Vec; forward: Vec; hand: Vec | null} {
+export function atHold(a: Anchor, h: Vec, route: CanopyRoute, tail: boolean, phi = -SWING): {centre: Vec; up: Vec; forward: Vec; hand: Vec | null} {
     if (route.kind.mode === "brachiate" || (tail && !a.under)) {
         // Hanging under it (a swinger by its arm; a prehensile tail by its tail, upside down, feeding).
         const p = pivotOf(a);

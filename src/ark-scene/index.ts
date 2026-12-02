@@ -78,6 +78,7 @@ import {
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import {DEATH_SECONDS, ARRIVAL_SECONDS, BIRTH_SECONDS, EXTINCTION_SECONDS, REVIVE_SECONDS, chaseKind, clearBearing, deathPose, emergePose, encounterBodies, mealEncounter, mealStage, preyFleeStyle, setChasePaces, type ActBody, type ActPose, type MealStage} from "@/ark-scene/acts";
 import {animalMaterial, ARK_CLOCK, castPosedShadow, droopOf} from "@/ark-scene/animal-material";
+import {beginPlanarFrame, planarConfig, setPlanar} from "@/ark-scene/planar-shadows";
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
 import {headLimits} from "@/ark-scene/head-look";
 import {BURIED_SINK, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
@@ -131,7 +132,7 @@ import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
 import {Sight} from "@/ark-scene/runtime/sight";
 import {PlantBoxes} from "@/ark-scene/runtime/plant-boxes";
 import {flightHeading, newFlightHeading, type FlightHeadingState} from "@/ark-scene/flight-heading";
-import {newHopState, stepHop, type HopState} from "@/ark-scene/hop-gait";
+import {newHopState, SIDEWAYS_HOPPERS, stepHop, stepSideways, type HopState} from "@/ark-scene/hop-gait";
 import {arkBody, arkIdleBehaviour, bodyAxisExtent, arkStats, glance, loopPace, moveSpeed, type ArkStats} from "@/ark-scene/stats";
 import {ARK_GROUND_LITE, buildLandscape, GROUND_SEGMENTS} from "@/ark-scene/terrain";
 import {ArkStreamer, spansFromHeights, STATE_IN, STATE_MAP, STATE_OUT} from "@/ark-scene/streaming";
@@ -249,7 +250,8 @@ import {drawnGround, drawnGroundHeight, setDrawnGroundStride} from "@/ark-scene/
 import {lowestPoints, restDrop, seatDrop, turnedLowestPoints} from "@/ark-scene/grounding/tips";
 import {feetCarryClip, modelBase, uprightBody} from "@/ark-scene/grounding/base";
 import {brachiates, canopyFrame} from "@/ark-scene/canopy-scene"; // p5 (monkeys)
-import type {LocoCanopy} from "@/ark-scene/locomotion/brachiate"; // ARK-CANOPY
+import {canopyRangeFrame, canopyRangeOfAnimal, canopyRangeOn, canopyRangePlace} from "@/ark-scene/canopy-range-scene"; // lane ARBOREAL
+import {brachiateSync, type LocoCanopy} from "@/ark-scene/locomotion/brachiate"; // ARK-CANOPY, PRIMATES
 import {ledgeFrame} from "@/ark-scene/rock-ledge"; // ARK-JUNGLE
 import {keepCarriedWithMothers} from "@/ark-scene/carry-cull"; // ARK-JUNGLE
 import {locoGround, setLocoGround} from "@/ark-scene/locomotion/ground";
@@ -344,6 +346,9 @@ import {BrokenWing} from "@/ark-scene/broken-wing";
 import {waysOf} from "@/ark-scene/young-ways";
 /** How deep the water is to swim in, where a young one's ride is on the water only (m). */
 const DEEP_WATER = 0.3;
+/** LOCATION (round 2): a middle's half height eases to a new level's over this (s), at most this fast (m/s). */
+const HALF_EASE_S = 0.2;
+const HALF_MOST_SPEED = 2;
 /** How long a young one takes to get down from its parent's back, or up (ms). */
 const RIDE_BLEND_MS = 1400;
 import {LiveDuckDrops, type Hollow} from "@/ark-scene/duckling-drop";
@@ -361,7 +366,9 @@ import {speciesCare} from "@/lib/ark-age";
 import {Lineage, nurseTurn} from "@/ark-scene/young-care";
 import {applyYoungCoat, youngCoatOf, youngCoatStrength, youngSteps} from "@/ark-scene/young-coat";
 // 3.3 batch (C): the antler cycle.
-import {antlerOf, antlerState, applyAntler, type AntlerState} from "@/ark-scene/antler-cycle";
+import {antlerOf, antlerState, applyAntler, trainCode, type AntlerState} from "@/ark-scene/antler-cycle";
+import {featherUniform, sexCoatUniforms} from "@/ark-scene/sex-coat";
+import {DISPLAY_CHECK, displayPoseAt, displayStart, displaysOnTheSpot, type DisplayBody, type DisplayRun} from "@/ark-scene/spontaneous-display";
 // Lane SIG-OTHER: tail postures (a dog's wag, a coati's flag).
 import {socialTarget, stepSocial, tailPostureOf, type TailPostureSpec} from "@/ark-scene/tail-posture";
 import {atHaulOut, haulOutLineOf} from "@/ark-scene/haul-out";
@@ -378,6 +385,7 @@ import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/s
 import {ContinuityCounter, continuityStep, type ContinuityState} from "@/ark-scene/continuity";
 import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-scene/positions/release-path";
 import {planRunning} from "@/ark-scene/plan-hold";
+import {dotBetween, dotFollowed, type DotTrack} from "@/ark-scene/dot-follow";
 import {sheetOf, type Atlas} from "@/ark-scene/positions/positions";
 import {wireZoneCapacity} from "@/ark-scene/map/capacity";
 import {arkSeenKind, type ArkSeenAct} from "@/lib/ark-live-log";
@@ -503,8 +511,6 @@ const TIER_SETTINGS: Record<QualityTier, {shadows: number; grass: number; pixelR
     low: {shadows: 0, grass: 0, pixelRatio: 1, fill: 0.3}
 };
 const MAX_GRASS = TIER_SETTINGS.high.grass;
-/** SHADOWS lane: an animal this long or more (m, its footprint) is grounded by its own shadow in the sun's map, no oval (`marks.ts` keepUnder). */
-const SUN_SHADOW_FROM = 0.12;
 /** The low tier's pixel ratio at most, on a touch device whose frames have room for it (`runtime/pace.ts` rule 4). */
 const LOW_SHARP_RATIO = 1.5;
 /** Runtime (live budget): behaviour's resting-at-home test, looked up by name until it is in the release. */
@@ -558,6 +564,8 @@ type Sched = {
     eased?: {dx: number; dz: number};
     /** GLITCH-FIX E: the offset drawn, eased toward `eased` between a far model's steps (it jumped at each step). */
     shown?: {dx: number; dz: number};
+    /** LOCATION: a shown dot's last follow and its velocity, carried on between follows (`dot-follow.ts`). */
+    dot?: DotTrack;
     /** When (epoch s) a step last left its trip over (its pose came from elsewhere, a foray): not held as "due a new trip" meanwhile. */
     offTripAt?: number;
     /** PERF-WEB DRAG-3: made with no pose after the mount (`first-pose.ts`): unseen until its first step, which sets its air and rest. */
@@ -707,6 +715,10 @@ type Entry = {
     continuity?: (ContinuityState & {level?: unknown; trip?: unknown; path?: string; wx?: number; wz?: number; px?: number; pz?: number; air?: number}) | null;
     /** LOCATION: the guard on where it is drawn in the end, after the fits that follow the pose (`continuity.ts`). */
     continuityLate?: ContinuityState | null;
+    /** LOCATION (round 2): half its drawn height as its middle has it now (eased across a level's swap). */
+    halfShown?: number;
+    /** LOCATION (round 2): when its gait last had it drawn near as a walker (the scene's clock, s). */
+    movedRigAt?: number;
     /** ZOOGLITCH: when the frame last worked out its pose (the scene's clock, s), in view or not: `live-seeking.ts` seekLive. */
     posedAt?: number;
     /** Powers you can see (decision 420, `power-show.ts`): its kind's mechanism (false: none) and what it shows now. */
@@ -1049,7 +1061,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     applyLocoGround();
     const forced = forcedTier();
     let tier: QualityTier = forced ?? tierFor(options.deviceMemoryGB);
-    const renderer = new WebGLRenderer({antialias: tier === "low", powerPreference: "high-performance"});
+    // (SHADOWS lane round 2: a stencil, so an animal's planar shadow is laid on the ground once, `planar-shadows.ts`.)
+    const renderer = new WebGLRenderer({antialias: tier === "low", powerPreference: "high-performance", stencil: true});
     // (No draw call with nothing to draw: `runtime/empty-draws.ts`.)
     skipEmptyDraws(renderer);
     // One frame is several passes: count them all (reset at the frame's start).
@@ -1606,8 +1619,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         micro?.setShadows(settings.shadows > 0);
         island?.setShadows(settings.shadows > 0);
         island?.setTier(tier);
-        shadows.setStrength(look.contactStrength(settings.shadows > 0));
-        shadows.keepUnder = settings.shadows > 0 ? SUN_SHADOW_FROM : Infinity; // SHADOWS lane: no oval where the sun casts the body
+        // SHADOWS lane round 2: never an oval: every animal's shadow is its posed body, in the sun's map or flattened onto its
+        // ground where the map does not draw it (none on the low tier; under 12 cm and past its box on the others).
+        shadows.setStrength(look.contactStrength(true));
+        planarConfig(settings.shadows === 0, (x, y, z) => lighting.shadowCover(x, y, z));
         look.setTier(tier, liteOn());
         vegetation?.setGrassCount(settings.grass);
         vegetation?.setFill(settings.fill);
@@ -2406,6 +2421,15 @@ const walkOf = (slug: string): number => {
             const hunt = hunting.pose(entry.animal, epoch, entry.length, heightAt, fromSchedule);
             if (hunt) return hunt;
         }
+        // Lane ARBOREAL: with the canopy range on, a tree-dweller is where the shared rule has it for everything that
+        // reads its pose (its dot, picking, the camera, the draw budget), not only where it is drawn.
+        const ranged = !own.animal.kept && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangePlace(entry.animal, own.animal, epoch, entry.length, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal))) : null;
+        if (ranged) {
+            const base = fromSchedule();
+            const doing: ArkDoing = ranged.phase === "sleep" ? "sleep" : ranged.phase === "forage" ? "forage" : base.doing === "sleep" ? "rest" : base.doing;
+            const beat: TripPose["beat"] = ranged.phase === "sleep" ? "sleep" : ranged.phase === "walk" ? "walk" : ranged.phase === "hop" || ranged.phase === "down" || ranged.phase === "up" ? "climb" : "rest";
+            return {...base, x: ranged.x, y: ranged.y, z: ranged.z, yaw: ranged.moving ? ranged.yaw : base.yaw, moving: ranged.moving, aloft: false, nx: 0, ny: 1, nz: 0, beat, doing, act: null, ranged: true} as TripPose & {doing: ArkDoing};
+        }
         return fromSchedule();
     };
     /**
@@ -2652,7 +2676,7 @@ const walkOf = (slug: string): number => {
         partner: (pose.act as (RecipeAct & {with?: string | null}) | null | undefined)?.with ?? (pose as {nurse?: string}).nurse ?? null,
         attached: entry.sched?.trip ? attachedOn(entry.sched.trip, epoch) : null,
         // (Perched up on a surface: held there, never eased off its branch into the air.)
-        fixed: (pose as {onWall?: boolean}).onWall === true /* gfx (fauna): a cat on a wall */ || !pose.aloft && pose.y > Math.max(heightAt(pose.x, pose.z), 0) + 0.3 && Boolean(entry.sched?.trip && (tripPhase(entry.sched.trip, epoch) === "stay" || tripPhase(entry.sched.trip, epoch) === "pause") && attachedOn(entry.sched.trip, epoch))
+        fixed: (pose as {onWall?: boolean}).onWall === true /* gfx (fauna): a cat on a wall */ || (pose as {ranged?: boolean}).ranged === true /* lane ARBOREAL */ || !pose.aloft && pose.y > Math.max(heightAt(pose.x, pose.z), 0) + 0.3 && Boolean(entry.sched?.trip && (tripPhase(entry.sched.trip, epoch) === "stay" || tripPhase(entry.sched.trip, epoch) === "pause") && attachedOn(entry.sched.trip, epoch))
     });
     /** A hamlet resident out of doors (on its spot, or walking its door route), before the collisions; null indoors. */
     const residentBase = (entry: Entry): (ResolvePose & {yaw: number}) | null => {
@@ -2751,6 +2775,9 @@ const walkOf = (slug: string): number => {
     const DOT_FOLLOW_EVERY = 6;
     /** LOCATION M4: a running trip kept across a re-layout (development A/B: `window.__arkPlanFixOff = true`). */
     const planFixOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkPlanFixOff?: boolean}).__arkPlanFixOff);
+    /** LOCATION: a shown dot held still between its follows (development A/B: `window.__arkDotGlideOff = true`). */
+    const dotGlideOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkDotGlideOff?: boolean}).__arkDotGlideOff);
+    const dotAt = {x: 0, y: 0, z: 0};
     /** LOCATION: a shown dot posed as a model (development A/B: `window.__arkLevelFixOff = true`). */
     const levelFixOff = () => process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkLevelFixOff?: boolean}).__arkLevelFixOff);
     /** CROWD: the near push's walk pace off (development A/B: `window.__arkPushFixOff = true`). */
@@ -2785,7 +2812,9 @@ const walkOf = (slug: string): number => {
         // (Drawn as a model again after a while as a dot or out of sight: its pose with the collisions now, not up to half a
         // second later, so what it is drawn at is the shared pose from its first frame.)
         if (process.env.NODE_ENV !== "production") entry.posePath = "kept";
+        let posed = false;
         if (!own.pose || epoch - own.at >= every || epoch < own.at || (modelled && !own.collided)) {
+            posed = true;
             if (process.env.NODE_ENV !== "production") entry.posePath = "full";
             // On top of the schedule: young at heel, shelter from rain, off the tide (`liveliness-scene.ts`; shared); then
             // the collisions: out of anything solid, eased off its neighbours (`collide/`; shared).
@@ -2827,11 +2856,22 @@ const walkOf = (slug: string): number => {
             // held; it was held still for half a second and then jumped on (a walking giraffe 60 cm at a time), only
             // from as far off as it is drawn far, so zooming out set it stuttering. The collisions still run twice a second.
             if (process.env.NODE_ENV !== "production") entry.posePath = "follow";
+            posed = true;
             const base = sharedBase(entry, epoch, pin);
             own.shown = reducedMotion || !own.shown ? {...own.eased} : easeOffset(own.shown, own.eased, dt);
             own.pose = offsetPose(base, own.shown);
             own.ground = heightAt(own.pose.x, own.pose.z);
         }
+        // LOCATION (the owner after the 21:28 deploy: birds "glide very slowly ... almost hovering"): a shown dot goes on at
+        // its last follows' velocity between them (`dot-follow.ts`); held still, its flight came in six-frame steps the guard
+        // took for leaps and walked, 10-30 m behind, at half its speed or less.
+        if (dotShown && own.pose && !dotGlideOff()) {
+            if (posed) own.dot = dotFollowed(own.dot, own.pose.x, own.pose.y, own.pose.z, epoch, fastestOf(entry.animal.model_slug) * 1.5 + 3);
+            else if (own.dot) {
+                dotBetween(own.dot, epoch, dotAt);
+                own.pose = {...own.pose, x: dotAt.x, y: dotAt.y, z: dotAt.z};
+            }
+        } else if (own.dot) own.dot = undefined;
         const target = own.pose.aloft ? 1 : 0;
         entry.air += (target - entry.air) * Math.min(dt * 6, 1);
         if (Math.abs(target - entry.air) < 0.002) entry.air = target;
@@ -4017,7 +4057,10 @@ const walkOf = (slug: string): number => {
                 bodyMotion: level === "near" && !model.placeholder ? l2BodyUniforms(model.slug, model.behaviour) : null,
                 tailHabit: tailHabitOf(model.slug), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: a plain cat's or dog's own coat (those two kinds only).
-                petCoat: model.placeholder ? null : petCoatUniforms(model.slug, level, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE)
+                petCoat: model.placeholder ? null : petCoatUniforms(model.slug, level, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
+                // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`), on the near level (the far model has its own layout).
+                sexCoat: level === "near" && !model.placeholder ? sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase) : null,
+                feather: level === "near" && !model.placeholder ? featherUniform(model.slug) : null
             });
             if (level === "near" && !model.placeholder) look.track(model.slug, material);
             // The placeholder figure (A13): warm clay from its own vertex colours, a little softer.
@@ -5967,6 +6010,10 @@ const walkOf = (slug: string): number => {
         }
         // Grounding: held on a raised point (a branch, a limb, bark, a wall), drawn on it: its back along the surface's
         // normal, up a trunk, swaying with its tree (`scheduledPerch`).
+        // Lane ARBOREAL: with the server's canopy range on (`voyage_config.canopy_range`), a tree-dweller of the wild island
+        // is where the shared rule has it (`positions/canopy-range.ts`, the engine's too): tree to tree through its range.
+        const ranged = !own.animal.kept && !act && !reducedMotion && groundingRules() === "grounded" && canopyRangeOn(current) ? canopyRangeFrame(entry.animal, own.animal, own.at, entry.length, entry.state.asleep, heightAt, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal))) : null;
+        if (ranged) return {x: ranged.x, z: ranged.z, base: ranged.y, yaw: Math.atan2(ranged.tx, ranged.tz), pitch: 0, roll: 0, afloat: false, surface: ranged};
         const trip = own.trip;
         const perch = groundingRules() === "grounded" ? scheduledPerch(at, trip?.to, Boolean(trip) && own.at >= trip!.arrive && !at.moving, ARK_TIME.value, ARK_WIND_VECTOR.value, standGround) : null;
         // p5 (monkeys): a primate staying up in its tree goes out through the crowns and back now and then: swinging arm
@@ -6325,6 +6372,10 @@ const walkOf = (slug: string): number => {
     /** The guard's own time this frame (ms, perf on only: the `continuity` section). */
     let continuityMs = 0;
     const continuityOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkContinuityOff?: boolean}).__arkContinuityOff);
+    /** LOCATION (round 2, development): `__arkHalfEaseOff` takes a level's half height at once, to compare. */
+    const halfEaseOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkHalfEaseOff?: boolean}).__arkHalfEaseOff);
+    /** LOCATION (round 2, development): `__arkLevelHoldOff` drops the near model's hold on its size and its gait, to compare. */
+    const levelHoldOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkLevelHoldOff?: boolean}).__arkLevelHoldOff);
     const continuityCause = (entry: Entry, state: Entry["continuity"] | undefined): string => {
         if (entry.steered) return "steered";
         if (entry.left || playerRestOf(entry.animal.id)) return "released";
@@ -6335,7 +6386,14 @@ const walkOf = (slug: string): number => {
             const parts = [`wander ${Math.hypot((w?.x ?? 0) - (state.wx ?? 0), (w?.z ?? 0) - (state.wz ?? 0)).toFixed(2)}`, `push ${Math.hypot((sh?.dx ?? 0) - (state.px ?? 0), (sh?.dz ?? 0) - (state.pz ?? 0)).toFixed(2)}`, `air ${(entry.air - (state.air ?? 0)).toFixed(2)}`];
             return `level ${state.level}>${entry.level} (${state.path ?? "-"}>${entry.posePath ?? "-"}; ${parts.join(", ")})`;
         }
-        if (entry.sched?.trip && state && entry.sched.trip !== state.trip) return selectedId === entry.animal.id ? "new trip (selected)" : "new trip";
+        if (entry.sched?.trip && state && entry.sched.trip !== state.trip) {
+            const label = selectedId === entry.animal.id ? "new trip (selected)" : "new trip";
+            if (process.env.NODE_ENV === "production") return label;
+            // (Development: which hand-over: the old trip's slot and end, the new one's, and its start against the old finish.)
+            const was = state.trip as Trip | null, now = entry.sched.trip;
+            const t = worldMs() / 1000;
+            return `${label} [${was ? `slot ${was.slot} ended ${(t - was.end).toFixed(1)}s ago` : "none"} > slot ${now.slot} ${(t - now.start).toFixed(1)}s in; from-finish ${was ? Math.hypot(now.from.x - was.finish.x, now.from.z - was.finish.z).toFixed(2) : "-"} m; ${state.path ?? "-"}>${entry.posePath ?? "-"}]`;
+        }
         return entry.posePath ?? "schedule";
     };
     const guardContinuity = (entry: Entry, where: Pose, now: number): Pose => {
@@ -6679,7 +6737,11 @@ const walkOf = (slug: string): number => {
             where.x -= Math.sin(where.yaw) * hop.back * w;
             where.z -= Math.cos(where.yaw) * hop.back * w;
             where.base += hop.lift * w;
-            where.pitch += hop.pitch * w;
+            // (PETS-RIG stage 17: a sifaka gallops side-on, leaning into the hop instead of pitching: `stepSideways`.)
+            const side = SIDEWAYS_HOPPERS.test(slug) ? stepSideways(entry.hop!, hop.air || hop.back > 0.02 * entry.length, dt) : 0;
+            where.yaw += side * w * Math.PI / 2;
+            where.pitch += hop.pitch * w * (1 - side);
+            where.roll += hop.pitch * w * side;
         };
         if (state.weight <= 0) {
             // Out of its rig: back on its feet (the near model's rest pose) for when it comes back.
@@ -6714,6 +6776,7 @@ const walkOf = (slug: string): number => {
         const own = entry.sched && scheduled(entry) && !entry.steered ? entry.sched : null;
         // (ARK-CANOPY: how far through a leap on its canopy route it is, or null: `canopy-scene.ts`.)
         const canopyLeap = (where.surface as {leap?: number | null} | undefined)?.leap ?? null;
+        const canopyArms = (where.surface as {arms?: LocoCanopy | null} | undefined)?.arms ?? null;
         // A behaviour recipe's act (`behaviour-recipes.ts`): on its schedule pose, or a house starling's own.
         const recipeAct = ((own?.pose ?? null) as RecipePose | null)?.act ?? entry.recipeAct ?? null;
         // In the air: on its schedule, from the moment an air leg starts (the pose counts as aloft only a little way up,
@@ -6924,6 +6987,17 @@ const walkOf = (slug: string): number => {
             if (swim) {
                 want = "swim";
                 mode = swim.ground_speed ? "distance" : "time";
+            }
+        } else if (!entry.visitor && canopyArms?.brachiate && canopyArms.phase !== "walk" && clip(canopyArms.phase === "hold" && clip("hang") ? "hang" : "brachiate")) {
+            // PRIMATES (the siamang, 2026-12-01): arm over arm on its canopy route, its own baked brachiation (one stride
+            // is two holds, the left hand then the right, each half a pendulum period: `pets/gibbon.py`) locked to the
+            // route's swing, so its body, legs and the hand it hangs from match the hold it is on; the brachiation driver
+            // still puts the hands on the wood. Hanging still at a hold, its hang.
+            if (canopyArms.phase === "hold" && clip("hang")) want = "hang";
+            else {
+                want = "brachiate";
+                mode = "sync";
+                sync = brachiateSync(canopyArms.lead, canopyArms.u);
             }
         } else if (!entry.visitor && typeof canopyLeap === "number" && clip("leap")) {
             // ARK-CANOPY: a leap from crown to crown on its canopy route (`canopy-travel.ts`): its own leap clip through the
@@ -7136,6 +7210,7 @@ const walkOf = (slug: string): number => {
                 maxY: box.max.y,
                 animated: true,
                 rig: rig.texture,
+                dq: rig.dq === true,
                 pose: rig.loco?.live.texture ?? null,
                 lookChain: rig.look,
                 lookOff: rig.lookOff,
@@ -7146,7 +7221,10 @@ const walkOf = (slug: string): number => {
                 bodyMotion: l2BodyUniforms(model.slug, model.behaviour),
                 tailHabit: tailHabitOf(model.slug), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: the rig shares the near model's layout, so its coat map.
-                petCoat: petCoatUniforms(model.slug, "near", library.versionOf(model.slug), options.assetBase ?? ASSET_BASE)
+                petCoat: petCoatUniforms(model.slug, "near", library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
+                // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`).
+                sexCoat: sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase),
+                feather: featherUniform(model.slug)
             });
             look.track(model.slug, material);
             meshes.rigMaterial = material;
@@ -7467,6 +7545,7 @@ const walkOf = (slug: string): number => {
         }
         for (const entry of allEntries()) {
             if (reviving.size) stepRevive(entry);
+            if (displaysOnTheSpot(entry.animal.model_slug)) stepDisplay(entry);
             const slug = entry.animal.model_slug;
             const model = library.get(slug);
             if (entry.held || entry.act?.hidden) {
@@ -7722,8 +7801,14 @@ const walkOf = (slug: string): number => {
         // (SPECIES-ANIM-B2: a whale's sail or a flyingfish's glide under way is drawn on its full model, at its true size,
         // first after the one chosen: ranked by size on screen, the moment fell to a token or an icon from the overview.)
         const leaping = (entry: Entry) => entry.leapStep?.style === "sail" || entry.leapStep?.style === "glide";
+        // LOCATION (round 2): every rule for the near model held once it has it (the size on screen and the walker's gait had
+        // none: a goose or a penguin at the edge of either swapped near/far every frame or two, the camera still); a walker
+        // keeps it a second after its gait stops (a gait at its threshold flips on and off).
+        const levelHold = !levelHoldOff;
+        for (const c of candidates) if (c.visible && !c.skip && movingRig(c)) c.entry.movedRigAt = now;
+        const walkerNear = (c: Candidate) => (movingRig(c) || (levelHold && c.entry.level === "near" && now - (c.entry.movedRigAt ?? -Infinity) < 1 && now >= (c.entry.movedRigAt ?? Infinity))) && (c.entry.level === "near" || c.distance < MOVING_RIG_WITHIN);
         const nearWanted = candidates
-            .filter((c) => c.visible && !c.skip && c.model?.near && (c.distance < NEAR_DISTANCE + (c.entry.level === "near" ? HYSTERESIS : 0) + ((c.entry.air > 0.5 || c.entry.rig?.flying) && rigs.mayFly(c.entry.animal.model_slug) ? FLIGHT_RIG_EXTRA : 0) || (movingRig(c) && (c.entry.level === "near" || c.distance < MOVING_RIG_WITHIN)) || nearBySize(c.entry.length, c.distance, height, FOV) || leaping(c.entry)))
+            .filter((c) => c.visible && !c.skip && c.model?.near && (c.distance < NEAR_DISTANCE + (c.entry.level === "near" ? HYSTERESIS : 0) + ((c.entry.air > 0.5 || c.entry.rig?.flying) && rigs.mayFly(c.entry.animal.model_slug) ? FLIGHT_RIG_EXTRA : 0) || walkerNear(c) || nearBySize(c.entry.length, c.distance, height, FOV, levelHold && c.entry.level === "near") || leaping(c.entry)))
             // (Largest on screen first at true size: a whale far off before a beetle near by. The one chosen or followed
             // before all: among forty birds in an aviary the near cap could pass it by, close up on its far model.)
             // (GLITCH-FIX C: the near last frame rank a share larger, so two at the cap's edge never swap each frame.)
@@ -7799,7 +7884,9 @@ const walkOf = (slug: string): number => {
         // SHADOWS lane (far stand-ins, the owner: "silhouette-shaped, not a disc"): past the sun's map's box (a wide view's
         // far ground) an animal casts no shadow in the map, so it gets one from its own size the way the sun throws it: its
         // body across and along the sun's way, and its height laid out away from the sun; faded in where the map fades out.
-        const fall = shadows.keepUnder !== Infinity ? lighting.shadowFall() : null;
+        // (Round 2: drawn only for a development before still, `marks.ts` retired: the planar shadow replaces them.)
+        const fall = shadows.retired && TIER_SETTINGS[tier].shadows > 0 ? lighting.shadowFall() : null;
+        beginPlanarFrame();
         const standIn = (x: number, y: number, z: number, yaw: number, width: number, length: number, height: number, strength: number) => {
             if (!fall || shadowList.length >= 900) return;
             const cover = lighting.shadowCover(x, y, z);
@@ -7808,7 +7895,7 @@ const walkOf = (slug: string): number => {
             const dot = Math.abs(Math.sin(yaw) * fall.x + Math.cos(yaw) * fall.z);
             const reach = length * dot + width * (1 - dot) + along;
             const across = length * (1 - dot) + width * dot;
-            shadowList.push({x: x + (fall.x * along) / 2, y, z: z + (fall.z * along) / 2, width: across * 0.8, length: reach * 0.9, yaw: Math.atan2(fall.x, fall.z), strength: strength * (1 - cover), contact: true});
+            shadowList.push({x: x + (fall.x * along) / 2, y, z: z + (fall.z * along) / 2, width: across * 0.8, length: reach * 0.9, yaw: Math.atan2(fall.x, fall.z), strength: strength * (1 - cover), contact: true, retired: true});
         };
         const tongueList: TongueDraw[] = [];
         const ringList: Ring[] = [];
@@ -8064,15 +8151,28 @@ const walkOf = (slug: string): number => {
                 }
             } else entry.continuityLate = null;
             const surface = where.surface;
-            if (surface) entry.middle = (entry.middle ?? new Vector3()).set(where.x + surface.nx * modelHeight / 2, where.base + surface.ny * modelHeight / 2, where.z + surface.nz * modelHeight / 2);
-            else entry.middle = (entry.middle ?? new Vector3()).set(where.x, where.base + lift + modelHeight / 2, where.z);
+            // LOCATION (round 2): half its drawn height, eased across a level's swap (the token's height is not the far
+            // model's): the middle is where its token, its label, its ring and the follow camera are, and a water animal's
+            // rose or fell 0.1 to 0.4 m in a frame at a token>far swap, after the guards. Taken as it is when it was not
+            // drawn last frame (nobody saw it), and with the guard off.
+            const halfWant = modelHeight / 2;
+            let half = halfWant;
+            if (entry.middle && entry.halfShown !== undefined && !continuityOff && !reducedMotion && !halfEaseOff) {
+                const gap = halfWant - entry.halfShown;
+                const most = HALF_MOST_SPEED * Math.min(Math.max(dt, 1 / 120), 0.1);
+                const eased = gap * (1 - Math.exp(-Math.min(Math.max(dt, 0), 0.1) / HALF_EASE_S));
+                half = Math.abs(gap) < 0.001 ? halfWant : entry.halfShown + Math.max(-most, Math.min(most, eased));
+            }
+            entry.halfShown = half;
+            if (surface) entry.middle = (entry.middle ?? new Vector3()).set(where.x + surface.nx * half, where.base + surface.ny * half, where.z + surface.nz * half);
+            else entry.middle = (entry.middle ?? new Vector3()).set(where.x, where.base + lift + half, where.z);
             // (SEA-VISIBLE: a sailing whale's middle is what shows of it, its flukes over the water, as the hold comes in.)
             if (sailShown) entry.middle.lerp(leapAimAt.set(sailShown.x, sailShown.y, sailShown.z), sailShown.k);
             // (ARK-SEAT: where it is drawn: its seat's offset on its middle too, for its label, its ring and the camera.)
             if (entry.seat && !seat.off) entry.middle.set(entry.middle.x + entry.seat.x, entry.middle.y + entry.seat.y, entry.middle.z + entry.seat.z);
             if (teleports) {
                 const m = entry.middle;
-                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId, glitch: {yaw: where.yaw, distance: candidate.distance, clip: level === "near" && candidate.rig ? entry.rig?.now.name ?? null : null, rigWeight: level === "near" && candidate.rig ? entry.rig?.weight ?? 0 : 0, rigHeld: entry.rig?.weight ?? 0, reverse: Boolean(entry.rig?.reverse), gait: gaitMoving(entry.gait, entry.length), path: entry.posePath ?? null, pushX: entry.sched?.shown?.dx ?? 0, pushZ: entry.sched?.shown?.dz ?? 0, apartX: entry.apart?.x ?? 0, apartZ: entry.apart?.z ?? 0, moving: Boolean(entry.sched?.pose?.moving), rigOn: Boolean(entry.rigOn), react: entry.reactive?.action ?? null, reactX: entry.reactive?.dx ?? 0, reactZ: entry.reactive?.dz ?? 0, wanderX: entry.wander?.x ?? 0, wanderZ: entry.wander?.z ?? 0, wandering: Boolean(entry.wander?.walking), actState: entry.act ? `${entry.act.state ?? "-"}${entry.act.role ? ":" + entry.act.role : ""}${entry.act.with ? ":with" : ""}` : null, actYaw: entry.act?.yaw ?? null, actSpeed: entry.act?.speed ?? null, water: Boolean(where.water || where.afloat)}});
+                teleports.observe({id: entry.animal.id, slug: entry.animal.model_slug, x: m.x, y: m.y, z: m.z, onScreen: candidate.visible && !candidate.skip, fastest: fastestOf(entry.animal.model_slug), act: entry.act, recipe: entry.recipeAct, steered: Boolean(entry.steered), visitor: Boolean(entry.visitor), held: Boolean(entry.held), aloft: entry.air > 0.5, trip: entry.sched?.trip ?? null, warm: Boolean(entry.sched?.warm), level: String(entry.level), pushed: Math.hypot(entry.sched?.shown?.dx ?? entry.sched?.eased?.dx ?? 0, entry.sched?.shown?.dz ?? entry.sched?.eased?.dz ?? 0), selected: selectedId, glitch: {yaw: where.yaw, distance: candidate.distance, clip: level === "near" && candidate.rig ? entry.rig?.now.name ?? null : null, rigWeight: level === "near" && candidate.rig ? entry.rig?.weight ?? 0 : 0, rigHeld: entry.rig?.weight ?? 0, reverse: Boolean(entry.rig?.reverse), gait: gaitMoving(entry.gait, entry.length), path: entry.posePath ?? null, pushX: entry.sched?.shown?.dx ?? 0, pushZ: entry.sched?.shown?.dz ?? 0, apartX: entry.apart?.x ?? 0, apartZ: entry.apart?.z ?? 0, moving: Boolean(entry.sched?.pose?.moving), rigOn: Boolean(entry.rigOn), react: entry.reactive?.action ?? null, reactX: entry.reactive?.dx ?? 0, reactZ: entry.reactive?.dz ?? 0, wanderX: entry.wander?.x ?? 0, wanderZ: entry.wander?.z ?? 0, wandering: Boolean(entry.wander?.walking), actState: entry.act ? `${entry.act.state ?? "-"}${entry.act.role ? ":" + entry.act.role : ""}${entry.act.with ? ":with" : ""}` : null, actYaw: entry.act?.yaw ?? null, actSpeed: entry.act?.speed ?? null, water: Boolean(where.water || where.afloat), seatX: entry.seat && !seat.off ? entry.seat.x : 0, seatY: entry.seat && !seat.off ? entry.seat.y : 0, seatZ: entry.seat && !seat.off ? entry.seat.z : 0, half}});
             }
             // What it leaves behind, and (sound on) its calls (`liveliness-scene.ts`); the reactive layer's alarm when it has one.
             if (!candidate.skip && level !== "token") {
@@ -8419,7 +8519,8 @@ const walkOf = (slug: string): number => {
             // from its roll was put 1.6 m into the ground by its old seat's solve. It is seated afresh on its feet.)
             if (rolledNow) {
                 facts.acting = true;
-                entry.seat = undefined;
+                // (LOCATION: forgotten, but from the offset drawn now: thrown away, the body dropped by all of it in a frame.)
+                seat.forget(entry, "act");
             }
             facts.lying = (Boolean(slept) && !sleepsStanding) || lyingOn !== null || Boolean(act?.lying);
             let seatAs = seatKind(facts);
@@ -8672,7 +8773,8 @@ const walkOf = (slug: string): number => {
             // 3.3 batch (C): a young one's own coat (a striped piglet, a banded hatchling: `young-coat.ts`), by its age.
             if (animal.origin === "born") applyYoungCoat(mesh.geometry, index, youngCoatSteps(entry));
             // 3.3 batch (C): its antlers this month (growing in velvet, shed): `antler-cycle.ts`.
-            applyAntler(mesh.geometry, index, antlerNow(entry)?.code ?? 0);
+            // (Lane BAKEOFF: a peahen has no train: the same fold takes the male's off her, `antler-cycle.ts` trainCode.)
+            applyAntler(mesh.geometry, index, antlerNow(entry)?.code ?? trainCode(animal.model_slug, sexLook(animal.id, animal.model_slug).sex));
             // Lane SIG-OTHER: its look state (a season's colour, a display's swell: `look-state.ts`): after the bits below it in `arkCoat.y`.
             const lookSpec = lookStateOf(animal.model_slug)?.state;
             if (lookSpec && !reducedMotion) {
@@ -8718,12 +8820,15 @@ const walkOf = (slug: string): number => {
                 if (broadSurface && surface) {
                     // On a wall, a leaf, a flower or a stone: under its body (not its splayed legs), on that surface where it
                     // touches it, long the way it crawls.
+                    setPlanar(mesh, index, surface.nx, surface.ny, surface.nz, where.x + seatX, where.base + seatY, where.z + seatZ, grow * unburied, entry.length * sizeUp, level === "near");
                     shadowList.push({x: where.x + seatX, y: where.base + seatY, z: where.z + seatZ, width: width * 0.8, length: length * 0.9, yaw: where.yaw, strength: grow * unburied, nx: surface.nx, ny: surface.ny, nz: surface.nz, tx: surface.tx, ty: surface.ty, tz: surface.tz});
                 } else if (contact) {
                     // On the ground under it: on its slope (near ones, with the pass on), under the body's middle (a
                     // model's origin is not always there: a seal's is at its chest), turned with it.
                     // (Its middle at every level and with the pass off too: a level change never moves the shadow.)
                     const normal = look.on && level === "near" ? groundNormalAt(where.x, where.z) : null;
+                    // SHADOWS lane round 2: its posed body's shadow on this ground (`planar-shadows.ts`), tilted to the slope close in.
+                    setPlanar(mesh, index, normal?.x ?? 0, normal?.y ?? 1, normal?.z ?? 0, where.x + seatX, seatOn !== null ? Math.max(seatOn, contact.y) : contact.y, where.z + seatZ, grow * contact.strength * unburied, entry.length * sizeUp, level === "near");
                     const chain = level === "near" && rig && entry.snakeChain && entry.snakeChain.length >= 8 ? entry.snakeChain : null;
                     if (chain) {
                         // PETS-RIG stage 10: a snake's shadow along its body as it lies (its S, its coil), not one bar
@@ -8756,13 +8861,13 @@ const walkOf = (slug: string): number => {
                         strength: grow * contact.strength * unburied,
                         ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})
                     });
-                    // SHADOWS lane: where the sun's map draws its body's shadow (no oval then, `marks.ts` keepUnder), a
-                    // close one's contact darkening is where it touches: under each foot standing, under its belly lying.
-                    if (level === "near" && shadows.keepUnder !== Infinity && shadowList.length < 890) {
+                    // SHADOWS lane (round 1's spots, drawn now only for a development before still: `marks.ts` retired; the
+                    // contact darkening is the body's own lowest centimetres, `planar-shadows.ts`).
+                    if (shadows.retired && level === "near" && shadowList.length < 890) {
                         const c = Math.cos(where.yaw), s = Math.sin(where.yaw);
                         const y = seatOn !== null ? Math.max(seatOn, contact.y) : contact.y;
                         const strength = grow * contact.strength * unburied;
-                        const at = (x: number, z: number, width: number, length: number) => shadowList.push({x: where.x + seatX + x * c + z * s, y, z: where.z + seatZ - x * s + z * c, width, length, yaw: where.yaw, strength, contact: true, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
+                        const at = (x: number, z: number, width: number, length: number) => shadowList.push({x: where.x + seatX + x * c + z * s, y, z: where.z + seatZ - x * s + z * c, width, length, yaw: where.yaw, strength, contact: true, retired: true, ...(normal ? {nx: normal.x, ny: normal.y, nz: normal.z} : {})});
                         if (lyingOn !== null) at(midX, midZ, width * 0.7, length * 0.8);
                         else if (!entry.sched?.pose?.moving) for (const f of footContacts(modelBase(animal.model_slug), candidate.modelScale * sizeUp)) at(f.x, f.z, f.size, f.size * 1.15);
                     }
@@ -8817,6 +8922,7 @@ const walkOf = (slug: string): number => {
                     const at = index * 16;
                     for (let j = 0; j < 16; j++) target[at + j] = herd.figureMatrices[i * 16 + j];
                     instance.setXYZW(index, member.phase, dim, member.awake ? 0 : 1, packSleep(member.awake ? 0 : 1, 0, 0, 0));
+                    if (!member.water) setPlanar(mesh, index, 0, 1, 0, member.x, Math.max(member.ground, 0), member.z, 1, herd.depth, false);
                     look.figure(mesh, index);
                     setVary(mesh.geometry, index, member.id);
                     index++;
@@ -10963,6 +11069,48 @@ const walkOf = (slug: string): number => {
         entry.act = back.pose;
     };
 
+    /**
+     * Lane BAKEOFF: a male's display on the spot when a female of his kind is near in his mating season
+     * (`spontaneous-display.ts`): a peacock stops, turns to the peahen and fans his train. By world time, so every viewer
+     * sees the same; any other act that takes him ends it.
+     */
+    const displaying = new Map<string, DisplayRun>();
+    const displayEnded = new Map<string, number>();
+    const displayChecked = new Map<string, number>();
+    const stepDisplay = (entry: Entry) => {
+        const id = entry.animal.id;
+        const nowS = worldMs() / 1000;
+        const run = displaying.get(id);
+        if (run) {
+            if (!displayPoseAt(run, nowS) || (entry.act && entry.act !== run.pose) || entry.steered || entry.held || replay) {
+                displaying.delete(id);
+                displayEnded.set(id, nowS);
+                if (entry.act === run.pose) entry.act = null;
+            } else entry.act = run.pose;
+            return;
+        }
+        if (replay || reducedMotion || entry.act || entry.steered || entry.held || entry.visitor || entry.moment || entry.sleepNow?.down) return;
+        if (nowS - (displayChecked.get(id) ?? -1e9) < DISPLAY_CHECK) return;
+        displayChecked.set(id, nowS);
+        const slug = entry.animal.model_slug;
+        const hours = hoursNow();
+        if (hours < 6.3 || hours > 18.2 || sexLook(id, slug).sex !== "male") return;
+        if (seasonFactor(speciesRecipes(slug), "mating", nowS) < 1) return;
+        const females: DisplayBody[] = [];
+        for (const other of allEntries()) {
+            if (other === entry || other.animal.model_slug !== slug || sexLook(other.animal.id, slug).sex !== "female") continue;
+            const at = other.middle ?? other.place;
+            females.push({id: other.animal.id, x: at.x, z: at.z, base: 0, yaw: 0});
+        }
+        if (!females.length) return;
+        const body = bodyOf(entry);
+        const started = displayStart({now: nowS, male: {id, x: body.x, z: body.z, base: body.base, yaw: body.yaw}, females, inSeason: true, free: true, lastEnd: displayEnded.get(id)});
+        if (started) {
+            displaying.set(id, started);
+            entry.act = started.pose;
+        }
+    };
+
     const entryFor = (animal: ArkEventAnimal): Entry | null => findEntry(animal.id) ?? ghosts.find((ghost) => ghost.animal.id === animal.id) ?? null;
 
     // MARK: Meals (lane ark-kills-real: the catch, the meal, traces, scavengers)
@@ -12070,11 +12218,26 @@ const walkOf = (slug: string): number => {
         find: (id) => {
             const e = entryById.get(id);
             // (And near the camera, by its day's place: `seekNear`; a seeker far off walks for nobody.)
-            return e && seekLive(e, posedNow) && seekNear(Math.hypot(e.place.x - camera.position.x, e.place.z - camera.position.z), liveSeeking.has(e)) ? e : null;
+            // (LOCATION round 2: never one not on its day's ground: a small animal on its wall, flower or leaf (`place.micro`),
+            // one in a tree, a burrow or the water. Its loop is about its schedule's place on the ground, metres from where it
+            // is drawn: the mealworm beetles' walk at ~15 m/s, a wall lizard's, a kiskadee's, an oscar fish's leaps.)
+            if (e && (e.place.micro || e.place.canopy || e.place.burrow || e.place.water)) return null;
+            // (LOCATION: or one rebuilt by a new read, not posed yet, that was acting a moment ago: it carries on.)
+            return e && (seekLive(e, posedNow) || (e.posedAt === undefined && liveSeeking.wasActing(id, worldMs() / 1000))) && seekNear(Math.hypot(e.place.x - camera.position.x, e.place.z - camera.position.z), liveSeeking.has(e) || liveSeeking.wasActing(id, worldMs() / 1000)) ? e : null;
         },
+        // LOCATION: where it was drawn last frame (taken up from there); null when it was not drawn.
+        drawn: (entry) => (entry.middle ? {x: entry.middle.x - (entry.seat && !seat.off ? entry.seat.x : 0), z: entry.middle.z - (entry.seat && !seat.off ? entry.seat.z : 0), yaw: entry.yawNow ?? entry.place.yaw ?? 0} : null),
         scheduleAt: (entry, epoch) => {
             if (!entry.sched || !world || reducedMotion) return null;
+            // (LOCATION: asked for other times than the frame's (the walker's grid, a few seconds back when it starts): its
+            // kept trips are left as they were. `tripFor` keeps the trip it answers with, and a past time put the slot
+            // before back on the animal; the trips themselves are remembered per slot, the same whoever asks.)
+            const own = entry.sched;
+            const trip = own.trip;
+            const lead = own.lead;
             const at = schedulePose(entry, epoch);
+            own.trip = trip;
+            own.lead = lead;
             return {x: at.x, z: at.z, yaw: at.yaw, doing: at.doing, aloft: at.aloft};
         },
         ground: (x, z) => Math.max(heightAt(x, z), -0.3),
@@ -12083,7 +12246,8 @@ const walkOf = (slug: string): number => {
         setAct: (entry, pose) => {
             entry.act = pose;
         },
-        busy: (entry) => Boolean(entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveMatings.pins().includes(entry.animal.id) || liveBirths.pins().includes(entry.animal.id) || liveJourneys.pins().includes(entry.animal.id)),
+        // (Lane ARBOREAL: one on its canopy range is travelling its trees, the shared rule's; no scene-side seeking walk on the ground.)
+        busy: (entry) => Boolean((entry.sched?.pose as {ranged?: boolean} | null | undefined)?.ranged) || Boolean(entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveMatings.pins().includes(entry.animal.id) || liveBirths.pins().includes(entry.animal.id) || liveJourneys.pins().includes(entry.animal.id)),
         // ZOOGLITCH: a zoo resident's or a penned animal's loop inside its fence: an act's pose skips the bound its
         // schedule's pose gets (`poseCore`), and the loop reaches three lengths out (a giraffe's 12 m in a 28 m paddock).
         bound: (entry, pose) => {
@@ -12335,11 +12499,29 @@ const walkOf = (slug: string): number => {
             });
     };
     let seekingRead = -Infinity;
+    /** LOCATION: seekers missing from the entries (a read rebuilding them), since when: kept looking for a while. */
+    const seekingAbsent = new Map<string, number>();
     const readSeeking = (epoch: number) => {
         if (epoch - seekingRead < 2 && epoch >= seekingRead) return;
         seekingRead = epoch;
         const ids: string[] = [];
-        for (const e of allEntries()) if (e.animal.state?.kind === "mate_seeking" && !e.sched?.animal.young) ids.push(e.animal.id);
+        const present = new Set<string>();
+        for (const e of allEntries()) {
+            present.add(e.animal.id);
+            if (e.animal.state?.kind === "mate_seeking" && !e.sched?.animal.young) ids.push(e.animal.id);
+        }
+        // (LOCATION: one whose entry is missing from a read is not let go at once: it may be being rebuilt. Only once its
+        // entry is there and no longer seeking, or it has been missing 10 s. Let go and taken up again, it went back to its
+        // day's place and out again on one page and not another.)
+        for (const id of liveSeeking.known()) {
+            if (present.has(id)) continue;
+            const since = seekingAbsent.get(id) ?? epoch;
+            seekingAbsent.set(id, since);
+            if (epoch - since < 10 && epoch >= since) ids.push(id);
+        }
+        seekingAbsent.forEach((_, id) => {
+            if (present.has(id)) seekingAbsent.delete(id);
+        });
         if (ids.length || liveSeeking.size) liveSeeking.set(ids, epoch);
     };
     /** The live world's meals, a frame (after the replay's acts): poses, and their pins for the herds. */
@@ -13285,7 +13467,7 @@ const walkOf = (slug: string): number => {
             watchHidden = {id: null, since: 0, pulled: 0, checkedAt: 0};
             cutTo(shot);
             watchAskedAt = nowS;
-        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
+        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), seeking: (id: string, epoch?: number) => { const e = findEntry(id); if (!e) return null; const t = epoch ?? worldMs() / 1000; const at = e.sched && world ? schedulePose(e, t) : null; return {t, act: e.act ? {x: e.act.x, z: e.act.z, state: e.act.state, roam: Boolean(e.act.roam)} : null, at: at ? {x: at.x, z: at.z, doing: at.doing} : null, trip: e.sched?.trip ? {slot: e.sched.trip.slot, start: e.sched.trip.start, end: e.sched.trip.end, from: e.sched.trip.from, to: e.sched.trip.to} : null, home: {x: e.place.x, z: e.place.z}, walker: liveSeeking.debug(e, id)}; }, births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
         grounding: () => groundingCheck.report(), groundingReset: () => groundingCheck.reset(),
         clearView: () => ({...clearStats, rays: sight.tests, gathered: sight.gathered}),
         // (Lane TB: the resting kept town animals: each member's place and whether it is drawn this frame.)
@@ -13678,9 +13860,16 @@ const walkOf = (slug: string): number => {
                 const sampler: PracticeWorldSampler = isl.sampler();
                 // (The cars there now: solid to it as the buildings are, the owner 2026-12-01.)
                 const cars = isl.carColliders;
-                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null};
+                // (Its zoo's open set: practice's pens are the core's for it, `islands.ts` islandSource.)
+                return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, open: isl.zooOpen?.() ?? [], movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null, kept: isl.keptPlace?.(entry.animal.id) ?? null};
             }
             return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
+        },
+        practiceRange: (id: string) => {
+            const entry = findEntry(id);
+            const own = entry?.sched;
+            if (!entry || !own || own.animal.kept || !canopyRangeOn(current)) return null;
+            return canopyRangeOfAnimal(entry.animal, own.animal, entry.length, (t) => scheduleAwakeAt(own.profile, entry.animal.activity, scheduleHours(t), arkSleepOf(entry.animal)));
         },
         practiceRide: (id: string) => {
             const entry = findEntry(id);
@@ -13868,8 +14057,7 @@ const walkOf = (slug: string): number => {
             look.setEnabled(on);
             if (pin && "islandMs" in pin) look.pinIsland(pin.islandMs ?? null);
             shadows.setContact(on);
-            shadows.setStrength(look.contactStrength(TIER_SETTINGS[tier].shadows > 0));
-            shadows.keepUnder = TIER_SETTINGS[tier].shadows > 0 ? SUN_SHADOW_FROM : Infinity;
+            shadows.setStrength(look.contactStrength(true));
         },
         play,
         // V2 replay: every act of the live layers let go (their animals their own again, the stand-ins dropped, whoever a

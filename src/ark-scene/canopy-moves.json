@@ -66,5 +66,1184 @@
    0,
    "White-faced Sakis move through the forest canopy primarily by powerful bounds and leaps between branches, covering significant distances in the air."
   ]
+ },
+ "rangeAbout": "Lane ARBOREAL: range: {slug: [mode (brachiate | clamber | leap | cling | run | glide | slow), share of waking time up in the trees (0-1), 1 when a prehensile tail grips branches, the mode's quote, the share's quote]}, from the signature behaviours and the catalogue's stored text (each quote an exact span of it, or 'family <Family>: <prior>' where the text says nothing). Read by positions/canopy-ways.json (scripts/ark-canopy-graph.mts) for the canopy range trip, behind voyage_config.canopy_range.",
+ "range": {
+  "african-palm-civet": [
+   "run",
+   0.75,
+   0,
+   "African Palm Civets are nocturnal, resting by day in trees or cover and moving after dark.",
+   "African Palm Civets are nocturnal, resting by day in trees or cover and moving after dark."
+  ],
+  "amazon-milk-frog": [
+   "run",
+   0.85,
+   0,
+   "Amazon rainforest canopy, tree holes, bromeliads, humid trunks, and water-filled cavities.",
+   "Amazon rainforest canopy, tree holes, bromeliads, humid trunks, and water-filled cavities."
+  ],
+  "american-red-squirrel": [
+   "run",
+   0.7,
+   0,
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground",
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground"
+  ],
+  "asian-palm-civet": [
+   "run",
+   0.7,
+   0,
+   "family Viverridae: palm civets and binturongs climb and run along branches",
+   "family Viverridae: palm civets and binturongs climb and run along branches"
+  ],
+  "asian-water-monitor": [
+   "run",
+   0.75,
+   0,
+   "They are excellent swimmers, climb trees, and move effectively on land, often escaping into water when threatened.",
+   "They are excellent swimmers, climb trees, and move effectively on land, often escaping into water when threatened."
+  ],
+  "aye-aye": [
+   "run",
+   0.75,
+   0,
+   "Madagascar forest, tree cavities, and night canopy fit because finger percussion needs hollow wood and listening darkness.",
+   "Madagascar forest, tree cavities, and night canopy fit because finger percussion needs hollow wood and listening darkness."
+  ],
+  "bald-uakari": [
+   "leap",
+   0.95,
+   0,
+   "genus Cacajao: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "family Pitheciidae: sakis, uakaris and titis leap through the middle and upper canopy"
+  ],
+  "banded-linsang": [
+   "run",
+   0.7,
+   0,
+   "family Viverridae: palm civets and binturongs climb and run along branches",
+   "family Viverridae: palm civets and binturongs climb and run along branches"
+  ],
+  "barbary-macaque": [
+   "run",
+   0.5,
+   0,
+   "genus Macaca: runs and bounds along the limbs",
+   "Day-active, sleeping in trees or cliffs and huddling in cold weather, making warmth something the group builds together."
+  ],
+  "binturong": [
+   "run",
+   0.85,
+   1,
+   "Prehensile tail that works like a fifth limb in the canopy",
+   "Binturong usually lives in Southeast Asian rainforest canopy, fruiting trees, and dense forest edges."
+  ],
+  "black-and-white-ruffed-lemur": [
+   "run",
+   0.9,
+   0,
+   "genus Varecia: runs and bounds along the limbs",
+   "family Lemuridae: true lemurs run and leap through the canopy (the ring-tail more on the ground)"
+  ],
+  "black-giant-squirrel": [
+   "leap",
+   0.97,
+   0,
+   "It crosses gaps between trees in long, agile leaps.",
+   "Tall evergreen and semi-evergreen forest, lowland and hill forest in mainland South-East Asia, Sumatra and Java, keeping to the upper canopy and avoiding cleared or heavily logged land."
+  ],
+  "black-howler-monkey": [
+   "run",
+   0.95,
+   1,
+   "genus Alouatta: runs and bounds along the limbs",
+   "family Atelidae: spider, woolly and howler monkeys keep to the canopy, prehensile tails gripping"
+  ],
+  "black-rat": [
+   "run",
+   0.75,
+   0,
+   "By day it rests in nests of shredded material in roof spaces, wall cavities, dense vines or tree hollows, and on islands sometimes in ball-shaped tree nests.",
+   "By day it rests in nests of shredded material in roof spaces, wall cavities, dense vines or tree hollows, and on islands sometimes in ball-shaped tree nests."
+  ],
+  "black-spiny-tailed-iguana": [
+   "run",
+   0.75,
+   0,
+   "It shelters in burrows, tree hollows and rock crevices and basks on walls and trunks.",
+   "It shelters in burrows, tree hollows and rock crevices and basks on walls and trunks."
+  ],
+  "blue-tree-monitor": [
+   "run",
+   0.85,
+   0,
+   "Island rainforest canopy, tree trunks, branches, and hollows.",
+   "Island rainforest canopy, tree trunks, branches, and hollows."
+  ],
+  "bolivian-squirrel-monkey": [
+   "run",
+   0.85,
+   0,
+   "genus Saimiri: runs and bounds along the limbs",
+   "family Cebidae: capuchins and squirrel monkeys run and bound through the canopy, at times on the ground"
+  ],
+  "boomslang": [
+   "run",
+   0.75,
+   0,
+   "Boomslang usually lives in trees, shrubs, savanna woodland, and forest edges in sub-Saharan Africa.",
+   "Boomslang usually lives in trees, shrubs, savanna woodland, and forest edges in sub-Saharan Africa."
+  ],
+  "bornean-orangutan": [
+   "clamber",
+   0.9,
+   0,
+   "Long arms and strong hands for canopy movement",
+   "genus Pongo: the orangutans are the most arboreal of the great apes, the Bornean's adult males coming down most"
+  ],
+  "bornean-slow-loris": [
+   "slow",
+   0.97,
+   0,
+   "family Lorisidae: lorises and pottos climb slowly, never leaping",
+   "family Lorisidae: lorises and pottos climb slowly, never leaping"
+  ],
+  "brown-greater-galago": [
+   "cling",
+   0.95,
+   0,
+   "Greater Galago expresses Nightjudge through large eyes, strong hearing, vertical clinging, and powerful night leaping make the Nightjudge principle specific rather than generic; body, habitat, and pressure all point back to the same lesson.",
+   "family Galagidae: galagos cling and leap"
+  ],
+  "brown-throated-sloth": [
+   "slow",
+   0.99,
+   0,
+   "family Bradypodidae: three-toed sloths hang and climb slowly, coming down about once a week",
+   "family Bradypodidae: three-toed sloths hang and climb slowly, coming down about once a week"
+  ],
+  "caiman-lizard": [
+   "slow",
+   0.75,
+   0,
+   "It rarely strays far from standing or slow-moving water.",
+   "At night it is reported to shelter in burrows, tree hollows or dense bankside vegetation."
+  ],
+  "cape-dwarf-chameleon": [
+   "slow",
+   0.95,
+   0,
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail",
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail"
+  ],
+  "capuchin-monkey": [
+   "run",
+   0.85,
+   0,
+   "family Cebidae: capuchins and squirrel monkeys run and bound through the canopy, at times on the ground",
+   "family Cebidae: capuchins and squirrel monkeys run and bound through the canopy, at times on the ground"
+  ],
+  "carpet-chameleon": [
+   "slow",
+   0.95,
+   0,
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail",
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail"
+  ],
+  "celebes-crested-macaque": [
+   "run",
+   0.6,
+   0,
+   "genus Macaca: runs and bounds along the limbs",
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)"
+  ],
+  "chinese-water-dragon": [
+   "run",
+   0.75,
+   0,
+   "Arboreal perches, long tail balance, water dives, swimming, and submerged hiding make refuge a timed decision.",
+   "Arboreal perches, long tail balance, water dives, swimming, and submerged hiding make refuge a timed decision."
+  ],
+  "clouded-leopard": [
+   "run",
+   0.75,
+   0,
+   "Clouded Leopards live in tropical and subtropical forests, including dense canopy, hill forest, and forest edges.",
+   "Clouded Leopards live in tropical and subtropical forests, including dense canopy, hill forest, and forest edges."
+  ],
+  "common-marmoset": [
+   "run",
+   0.95,
+   0,
+   "genus Callithrix: runs and bounds along the limbs",
+   "family Callitrichidae: marmosets and tamarins move through the understorey and lower canopy"
+  ],
+  "common-opossum": [
+   "run",
+   0.75,
+   0,
+   "In South America it occurs from Colombia and Venezuela south to Bolivia, and it dens in tree hollows, burrows and roof spaces.",
+   "In South America it occurs from Colombia and Venezuela south to Bolivia, and it dens in tree hollows, burrows and roof spaces."
+  ],
+  "common-treeshrew": [
+   "run",
+   0.75,
+   0,
+   "It is quick and restless, spending most of its time on the forest floor and low branches rather than high in the canopy.",
+   "It is quick and restless, spending most of its time on the forest floor and low branches rather than high in the canopy."
+  ],
+  "coppery-titi-monkey": [
+   "leap",
+   0.95,
+   0,
+   "genus Plecturocebus: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "family Pitheciidae: sakis, uakaris and titis leap through the middle and upper canopy"
+  ],
+  "coquerels-sifaka": [
+   "leap",
+   0.97,
+   0,
+   "Madagascar dry forest and canopy gaps fit because sideways grace needs vertical trunks and awkward ground crossings.",
+   "family Indriidae: sifakas and the indri cling upright to trunks and leap between them"
+  ],
+  "cotton-top-tamarin": [
+   "run",
+   0.95,
+   0,
+   "genus Saguinus: runs and bounds along the limbs",
+   "family Callitrichidae: marmosets and tamarins move through the understorey and lower canopy"
+  ],
+  "cozumel-raccoon": [
+   "run",
+   0.4,
+   0,
+   "family Procyonidae: coatis and raccoons forage on the ground and climb to rest",
+   "family Procyonidae: coatis and raccoons forage on the ground and climb to rest"
+  ],
+  "crested-gecko": [
+   "run",
+   0.85,
+   0,
+   "It lives mainly in shrubs, small trees and the lower forest canopy.",
+   "It lives mainly in shrubs, small trees and the lower forest canopy."
+  ],
+  "crocodile-monitor": [
+   "run",
+   0.75,
+   0,
+   "Crocodile Monitor usually lives in New Guinea rainforest trees, trunks, canopy, and forest edges.",
+   "Crocodile Monitor usually lives in New Guinea rainforest trees, trunks, canopy, and forest edges."
+  ],
+  "cuban-hutia": [
+   "run",
+   0.5,
+   0,
+   "Hutia rests in tree hollows, rock crevices, caves, and dense island cover.",
+   "Unlike many hutias of the Caribbean, which are rare or already gone, it remains widespread and locally common, climbing trees and scrambling over rocks with strong, curved claws."
+  ],
+  "de-brazzas-monkey": [
+   "run",
+   0.6,
+   0,
+   "genus Cercopithecus: runs and bounds along the limbs",
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)"
+  ],
+  "diana-monkey": [
+   "run",
+   0.97,
+   0,
+   "genus Cercopithecus: runs and bounds along the limbs",
+   "It spends most of its time high in the canopy and seldom comes down to the ground."
+  ],
+  "dusky-leaf-monkey": [
+   "leap",
+   0.97,
+   0,
+   "Travelling groups move by running along branches and leaping between tree crowns, and they rarely come down to the ground.",
+   "Travelling groups move by running along branches and leaping between tree crowns, and they rarely come down to the ground."
+  ],
+  "eastern-green-mamba": [
+   "run",
+   0.75,
+   0,
+   "Green Mamba teaches Green Velocity through a slim arboreal body, leaf-colored cover, and fast movement through vertical vegetation.",
+   "Green Mamba teaches Green Velocity through a slim arboreal body, leaf-colored cover, and fast movement through vertical vegetation."
+  ],
+  "eastern-lesser-bamboo-lemur": [
+   "run",
+   0.9,
+   0,
+   "genus Hapalemur: runs and bounds along the limbs",
+   "family Lemuridae: true lemurs run and leap through the canopy (the ring-tail more on the ground)"
+  ],
+  "eastern-rat-snake": [
+   "run",
+   0.75,
+   0,
+   "It rests in tree hollows, under boards or in buildings, and in colder areas winters in rock crevices or burrows, sometimes sharing them with other snakes.",
+   "It rests in tree hollows, under boards or in buildings, and in colder areas winters in rock crevices or burrows, sometimes sharing them with other snakes."
+  ],
+  "emerald-tree-skink": [
+   "run",
+   0.75,
+   0,
+   "Emerald Tree Skinks are active arboreal lizards that spend most of their time on tree trunks and branches.",
+   "Emerald Tree Skinks are active arboreal lizards that spend most of their time on tree trunks and branches."
+  ],
+  "emperor-tamarin": [
+   "run",
+   0.95,
+   0,
+   "genus Saguinus: runs and bounds along the limbs",
+   "family Callitrichidae: marmosets and tamarins move through the understorey and lower canopy"
+  ],
+  "fat-tailed-dwarf-lemur": [
+   "run",
+   0.95,
+   0,
+   "family Cheirogaleidae: mouse and dwarf lemurs run along branches",
+   "family Cheirogaleidae: mouse and dwarf lemurs run along branches"
+  ],
+  "feathertail-glider": [
+   "glide",
+   0.97,
+   0,
+   "Feathertail Glider expresses Feathersteer through minute body, feather-like tail, gliding membrane, and fine steering control make the Feathersteer principle specific rather than generic; body, habitat, and pressure all point back to the same lesson.",
+   "family Acrobatidae: feathertail gliders glide between trees"
+  ],
+  "fiji-banded-iguana": [
+   "run",
+   0.75,
+   0,
+   "It lives mainly in the leafy mid-storey and canopy rather than near the ground.",
+   "It lives mainly in the leafy mid-storey and canopy rather than near the ground."
+  ],
+  "finlaysons-squirrel": [
+   "run",
+   0.7,
+   0,
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground",
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground"
+  ],
+  "fisher": [
+   "run",
+   0.5,
+   0,
+   "family Mustelidae: martens hunt in the trees and on the ground",
+   "family Mustelidae: martens hunt in the trees and on the ground"
+  ],
+  "flying-dragon": [
+   "run",
+   0.75,
+   0,
+   "Tropical forests, tree trunks, plantations, and connected canopy.",
+   "Tropical forests, tree trunks, plantations, and connected canopy."
+  ],
+  "fossa": [
+   "run",
+   0.75,
+   0,
+   "Madagascar rainforests, dry forests, canopy paths, forest floor routes, and edge habitats.",
+   "Madagascar rainforests, dry forests, canopy paths, forest floor routes, and edge habitats."
+  ],
+  "fox-squirrel": [
+   "run",
+   0.7,
+   0,
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground",
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground"
+  ],
+  "francois-langur": [
+   "leap",
+   0.5,
+   0,
+   "genus Trachypithecus: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "Day-active, they feed and travel in groups, then rest on cliffs, caves, or trees."
+  ],
+  "gargoyle-gecko": [
+   "run",
+   0.75,
+   0,
+   "Look in New Caledonian forests, focusing on tree trunks and branches at night.",
+   "Look in New Caledonian forests, focusing on tree trunks and branches at night."
+  ],
+  "gau-banded-iguana": [
+   "run",
+   0.75,
+   0,
+   "Search intact forest on Gau Island in Fiji, and look up into the sunlit canopy for a green banded iguana.",
+   "Search intact forest on Gau Island in Fiji, and look up into the sunlit canopy for a green banded iguana."
+  ],
+  "gees-golden-langur": [
+   "leap",
+   0.9,
+   0,
+   "genus Trachypithecus: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "genus Trachypithecus: leaf monkeys keep to the canopy, coming down to cross or to feed"
+  ],
+  "giant-chameleon": [
+   "slow",
+   0.95,
+   0,
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail",
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail"
+  ],
+  "giant-day-gecko": [
+   "run",
+   0.75,
+   0,
+   "At night it sleeps in tree hollows, leaf axils, bark crevices or gaps in buildings.",
+   "At night it sleeps in tree hollows, leaf axils, bark crevices or gaps in buildings."
+  ],
+  "giant-leaf-tailed-gecko": [
+   "run",
+   0.75,
+   0,
+   "Search Madagascar rainforests, focusing on tree trunks and lichen-covered surfaces.",
+   "Search Madagascar rainforests, focusing on tree trunks and lichen-covered surfaces."
+  ],
+  "giant-malabar-squirrel": [
+   "leap",
+   0.7,
+   0,
+   "Long balancing tail used during high canopy leaps",
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground"
+  ],
+  "giant-waxy-monkey-frog": [
+   "slow",
+   0.75,
+   0,
+   "slow climbing",
+   "A big tree frog of the Amazon basin, about 9 to 12 centimetres long, it climbs hand over hand along branches with grasping fingers and toes and seldom leaps."
+  ],
+  "golden-headed-lion-tamarin": [
+   "run",
+   0.95,
+   0,
+   "genus Leontopithecus: runs and bounds along the limbs",
+   "family Callitrichidae: marmosets and tamarins move through the understorey and lower canopy"
+  ],
+  "golden-lion-tamarin": [
+   "run",
+   0.95,
+   0,
+   "genus Leontopithecus: runs and bounds along the limbs",
+   "family Callitrichidae: marmosets and tamarins move through the understorey and lower canopy"
+  ],
+  "goodfellows-tree-kangaroo": [
+   "run",
+   0.85,
+   0,
+   "Montane rainforest, cloud forest, high canopy, mossy branches, and New Guinea mountain slopes.",
+   "Long tail for balance in mountain forest canopy."
+  ],
+  "gray-fox": [
+   "run",
+   0.75,
+   0,
+   "Few members of the dog family climb trees, and this fox does so regularly.",
+   "Few members of the dog family climb trees, and this fox does so regularly."
+  ],
+  "greater-bamboo-lemur": [
+   "cling",
+   0.9,
+   0,
+   "Clings upright to bamboo stems and leaps between them",
+   "family Lemuridae: true lemurs run and leap through the canopy (the ring-tail more on the ground)"
+  ],
+  "greater-glider": [
+   "glide",
+   0.75,
+   0,
+   "Large gliding membrane stretched between limbs",
+   "Tall eucalyptus forests, mature woodland, hollow-bearing trees, and connected canopy."
+  ],
+  "green-anole": [
+   "run",
+   0.75,
+   0,
+   "Look in southeastern gardens, shrubs, and on tree trunks and fences.",
+   "Look in southeastern gardens, shrubs, and on tree trunks and fences."
+  ],
+  "green-iguana": [
+   "run",
+   0.85,
+   0,
+   "Tropical forests, riverbanks, mangroves, gardens, canopy edges, and trees over water fit Green Iguanas because sun, shade, leaves, and escape routes must stay close.",
+   "Green Iguana teaches Recharge through a tree-dwelling lizard that receives strength before spending it."
+  ],
+  "green-tree-python": [
+   "run",
+   0.85,
+   0,
+   "Rainforest canopy, shrubs, branch tangles, and humid arboreal habitat.",
+   "Rainforest canopy, shrubs, branch tangles, and humid arboreal habitat."
+  ],
+  "groundhog": [
+   "run",
+   0.7,
+   0,
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground",
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground"
+  ],
+  "hazel-dormouse": [
+   "run",
+   0.75,
+   0,
+   "Nocturnal, climbing through shrubs and canopy after dark.",
+   "Nocturnal, climbing through shrubs and canopy after dark."
+  ],
+  "helmeted-chameleon": [
+   "slow",
+   0.95,
+   0,
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail",
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail"
+  ],
+  "hoolock-gibbon": [
+   "brachiate",
+   0.97,
+   0,
+   "genus Hoolock: gibbons and spider monkeys brachiate",
+   "family Hylobatidae: gibbons travel and feed in the canopy and rarely come to the ground"
+  ],
+  "indri": [
+   "leap",
+   0.97,
+   0,
+   "genus Indri: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "family Indriidae: sifakas and the indri cling upright to trunks and leap between them"
+  ],
+  "jacksons-chameleon": [
+   "slow",
+   0.95,
+   0,
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail",
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail"
+  ],
+  "japanese-marten": [
+   "run",
+   0.5,
+   0,
+   "family Mustelidae: martens hunt in the trees and on the ground",
+   "Japanese forests, wooded slopes, forest edges, and den sites in trees or rocks suit Japanese Marten because Edgecraft depends on the setting that makes its behavior useful rather than random."
+  ],
+  "javan-slow-loris": [
+   "slow",
+   0.97,
+   0,
+   "family Lorisidae: lorises and pottos climb slowly, never leaping",
+   "family Lorisidae: lorises and pottos climb slowly, never leaping"
+  ],
+  "javan-surili": [
+   "leap",
+   0.97,
+   0,
+   "Search the upper canopy along forest trails in the protected mountain forests of western Java, watching for shaking branches and grey shapes leaping between tree crowns.",
+   "Javan Surilis spend nearly their entire lives in the forest canopy, rarely descending to the ground."
+  ],
+  "kinkajou": [
+   "run",
+   0.85,
+   1,
+   "family Procyonidae: coatis and raccoons forage on the ground and climb to rest",
+   "Tropical rainforest canopy, fruiting trees, forest edges, vines, and flowering night trees."
+  ],
+  "koala": [
+   "slow",
+   0.9,
+   0,
+   "family Phascolarctidae: koalas climb slowly and come down only to change trees",
+   "family Phascolarctidae: koalas climb slowly and come down only to change trees"
+  ],
+  "korean-rat-snake": [
+   "run",
+   0.5,
+   0,
+   "Semi-arboreal movement",
+   "Grasslands, dry scrub, rocky areas, forest edges, and river or lake margins in Korea and nearby regions."
+  ],
+  "lace-monitor": [
+   "run",
+   0.75,
+   0,
+   "They climb trees well despite their size, often escaping up trunks when disturbed and raiding bird nests.",
+   "They climb trees well despite their size, often escaping up trunks when disturbed and raiding bird nests."
+  ],
+  "lar-gibbon": [
+   "brachiate",
+   0.97,
+   0,
+   "Travelling through the canopy, it swings arm over arm and at speed lets go with both hands, flying briefly across gaps between trees before catching the next branch.",
+   "It seldom comes down to the ground."
+  ],
+  "lion-tailed-macaque": [
+   "run",
+   0.85,
+   0,
+   "genus Macaca: runs and bounds along the limbs",
+   "They spend much time in the forest canopy compared with many macaques."
+  ],
+  "long-tailed-macaque": [
+   "run",
+   0.6,
+   0,
+   "genus Macaca: runs and bounds along the limbs",
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)"
+  ],
+  "maned-sloth": [
+   "slow",
+   0.99,
+   0,
+   "family Bradypodidae: three-toed sloths hang and climb slowly, coming down about once a week",
+   "family Bradypodidae: three-toed sloths hang and climb slowly, coming down about once a week"
+  ],
+  "mangrove-monitor": [
+   "run",
+   0.75,
+   0,
+   "They climb trees and move through mangrove roots as well as ground.",
+   "They climb trees and move through mangrove roots as well as ground."
+  ],
+  "mangrove-snake": [
+   "run",
+   0.75,
+   0,
+   "Mangrove Snakes are often active at night in trees and wet forest edges.",
+   "Mangrove Snakes are often active at night in trees and wet forest edges."
+  ],
+  "mantled-guereza": [
+   "leap",
+   0.9,
+   0,
+   "Colobus monkeys make long, striking leaps between branches in the forest canopy, using their long limbs and flowing tails for balance and propulsion.",
+   "genus Colobus: leaf monkeys keep to the canopy, coming down to cross or to feed"
+  ],
+  "mantled-howler-monkey": [
+   "run",
+   0.95,
+   1,
+   "Mantled Howler Monkeys use a prehensile tail like a fifth limb in the canopy.",
+   "family Atelidae: spider, woolly and howler monkeys keep to the canopy, prehensile tails gripping"
+  ],
+  "marbled-cat": [
+   "run",
+   0.75,
+   0,
+   "In the eastern Himalaya it has been recorded up to about 2,500 metres, but most records come from lower forest with a closed canopy.",
+   "In the eastern Himalaya it has been recorded up to about 2,500 metres, but most records come from lower forest with a closed canopy."
+  ],
+  "margay": [
+   "run",
+   0.75,
+   0,
+   "Margays live in tropical and subtropical forests with dense canopy.",
+   "Margays live in tropical and subtropical forests with dense canopy."
+  ],
+  "matschies-tree-kangaroo": [
+   "run",
+   0.85,
+   0,
+   "New Guinea cloud forest canopy fits because body reimagined needs branches that reward climbing rather than open hopping.",
+   "New Guinea cloud forest canopy fits because body reimagined needs branches that reward climbing rather than open hopping."
+  ],
+  "mohol-bushbaby": [
+   "leap",
+   0.95,
+   0,
+   "genus Galago: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "family Galagidae: galagos cling and leap"
+  ],
+  "monito-del-monte": [
+   "run",
+   0.75,
+   0,
+   "Active at night, mostly in trees and shrubs.",
+   "Active at night, mostly in trees and shrubs."
+  ],
+  "monkey-tailed-skink": [
+   "run",
+   0.85,
+   0,
+   "Solomon Islands forest canopy fits because grasp turns height from danger into home.",
+   "Solomon Islands forest canopy fits because grasp turns height from danger into home."
+  ],
+  "mossy-leaf-tailed-gecko": [
+   "run",
+   0.75,
+   0,
+   "Humid rainforest in eastern Madagascar, from lowland to mid-elevation montane forest, clinging to tree trunks and branches crusted with bark, lichen and moss.",
+   "Humid rainforest in eastern Madagascar, from lowland to mid-elevation montane forest, clinging to tree trunks and branches crusted with bark, lichen and moss."
+  ],
+  "northern-luzon-giant-cloud-rat": [
+   "run",
+   0.75,
+   0,
+   "The canopy and mid-storey of tropical forest in northern Luzon, in both lowland and montane forest.",
+   "The canopy and mid-storey of tropical forest in northern Luzon, in both lowland and montane forest."
+  ],
+  "northern-pig-tailed-macaque": [
+   "run",
+   0.55,
+   0,
+   "genus Macaca: runs and bounds along the limbs",
+   "They spend time both in trees and on the ground, which lets them use layered forest habitat."
+  ],
+  "northern-tamandua": [
+   "run",
+   0.75,
+   0,
+   "They are often nocturnal or crepuscular, resting in tree hollows or sheltered spots between foraging rounds.",
+   "They are often nocturnal or crepuscular, resting in tree hollows or sheltered spots between foraging rounds."
+  ],
+  "northern-white-cheeked-gibbon": [
+   "brachiate",
+   0.97,
+   0,
+   "genus Nomascus: gibbons and spider monkeys brachiate",
+   "family Hylobatidae: gibbons travel and feed in the canopy and rarely come to the ground"
+  ],
+  "olingo": [
+   "run",
+   0.97,
+   0,
+   "family Procyonidae: coatis and raccoons forage on the ground and climb to rest",
+   "They are mostly nocturnal and arboreal, rarely coming down to the forest floor."
+  ],
+  "olinguito": [
+   "run",
+   0.4,
+   0,
+   "family Procyonidae: coatis and raccoons forage on the ground and climb to rest",
+   "family Procyonidae: coatis and raccoons forage on the ground and climb to rest"
+  ],
+  "olive-baboon": [
+   "run",
+   0.5,
+   0,
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)",
+   "Savanna woodland, forest edges, cliffs, farms, and riverine areas."
+  ],
+  "panther-chameleon": [
+   "slow",
+   0.95,
+   0,
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail",
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail"
+  ],
+  "paradise-flying-snake": [
+   "glide",
+   0.75,
+   0,
+   "Filmed glides show that it undulates from side to side as it goes, a movement that keeps the body steady instead of tumbling.",
+   "It lives mostly in trees, including coconut palms, and enters plantations, wooded gardens and buildings near forest."
+  ],
+  "patas-monkey": [
+   "run",
+   0.35,
+   0,
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)",
+   "They spend more time on the ground than many monkeys."
+  ],
+  "philippine-tarsier": [
+   "cling",
+   0.95,
+   0,
+   "Immense eyes, rotating head, vertical clinging, and insect strikes show that small bodies can aim deeply.",
+   "family Tarsiidae: tarsiers cling to stems and leap"
+  ],
+  "pine-marten": [
+   "run",
+   0.55,
+   0,
+   "The Pine Marten uses a long quick body to race through branches and tree trunks like living silk.",
+   "Flexible foraging between canopy, ground, dens, and rocky cover."
+  ],
+  "plantain-squirrel": [
+   "run",
+   0.7,
+   0,
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground",
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground"
+  ],
+  "potto": [
+   "slow",
+   0.97,
+   0,
+   "They move slowly compared with many other small primates.",
+   "family Lorisidae: lorises and pottos climb slowly, never leaping"
+  ],
+  "prevosts-squirrel": [
+   "run",
+   0.7,
+   0,
+   "Listen for rustling branches and fruit fragments dropping from feeding trees; a flash of chestnut underparts often betrays one running along a limb.",
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground"
+  ],
+  "proboscis-monkey": [
+   "leap",
+   0.9,
+   0,
+   "genus Nasalis: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "genus Nasalis: leaf monkeys keep to the canopy, coming down to cross or to feed"
+  ],
+  "pygmy-marmoset": [
+   "cling",
+   0.95,
+   0,
+   "Vertical clinging and quick movements through river-edge forest.",
+   "family Callitrichidae: marmosets and tamarins move through the understorey and lower canopy"
+  ],
+  "pygmy-slow-loris": [
+   "slow",
+   0.97,
+   0,
+   "Walk slowly along forest edges, bamboo and scrubby secondary growth after dark, scanning branches a few metres up with a torch for bright orange eyeshine that moves slowly or not at all.",
+   "family Lorisidae: lorises and pottos climb slowly, never leaping"
+  ],
+  "pygmy-three-toed-sloth": [
+   "slow",
+   0.99,
+   0,
+   "It rests for long periods in the mangrove canopy, moving slowly through day and night when feeding, safety, and branch access allow.",
+   "family Bradypodidae: three-toed sloths hang and climb slowly, coming down about once a week"
+  ],
+  "red-bellied-titi": [
+   "leap",
+   0.95,
+   0,
+   "genus Plecturocebus: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "family Pitheciidae: sakis, uakaris and titis leap through the middle and upper canopy"
+  ],
+  "red-panda": [
+   "run",
+   0.75,
+   0,
+   "Often crepuscular or nocturnal, resting in trees and becoming active in cooler hours.",
+   "Often crepuscular or nocturnal, resting in trees and becoming active in cooler hours."
+  ],
+  "red-shanked-douc": [
+   "leap",
+   0.9,
+   0,
+   "genus Pygathrix: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "genus Pygathrix: leaf monkeys keep to the canopy, coming down to cross or to feed"
+  ],
+  "red-slender-loris": [
+   "slow",
+   0.97,
+   0,
+   "Red Slender Lorises are nocturnal primates that rely on deliberate climbing, sharp vision, and careful reach.",
+   "family Lorisidae: lorises and pottos climb slowly, never leaping"
+  ],
+  "red-squirrel": [
+   "run",
+   0.7,
+   0,
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground",
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground"
+  ],
+  "rhinoceros-rat-snake": [
+   "run",
+   0.75,
+   0,
+   "Arboreal movement",
+   "Arboreal movement"
+  ],
+  "ring-tailed-lemur": [
+   "run",
+   0.35,
+   0,
+   "genus Lemur: runs and bounds along the limbs",
+   "Search the ground beneath gallery forest trees and around rocky outcrops, and listen for the cat-like mewing calls troop members use to keep in contact."
+  ],
+  "ring-tailed-vontsira": [
+   "run",
+   0.75,
+   0,
+   "It belongs to a family of carnivores found only on the island, and it is as much at home climbing trees and swimming as running along the forest floor.",
+   "It belongs to a family of carnivores found only on the island, and it is as much at home climbing trees and swimming as running along the forest floor."
+  ],
+  "ringtail": [
+   "run",
+   0.4,
+   0,
+   "family Procyonidae: coatis and raccoons forage on the ground and climb to rest",
+   "family Procyonidae: coatis and raccoons forage on the ground and climb to rest"
+  ],
+  "roloway-monkey": [
+   "run",
+   0.6,
+   0,
+   "genus Cercopithecus: runs and bounds along the limbs",
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)"
+  ],
+  "satanic-leaf-tailed-gecko": [
+   "run",
+   0.75,
+   0,
+   "Look in Madagascar's rainforest leaf litter, on tree trunks, and low branches.",
+   "Look in Madagascar's rainforest leaf litter, on tree trunks, and low branches."
+  ],
+  "senegal-bushbaby": [
+   "leap",
+   0.95,
+   0,
+   "Senegal Bushbabies are nocturnal, sleeping in tree holes or nests by day and leaping through branches at night.",
+   "family Galagidae: galagos cling and leap"
+  ],
+  "siamang": [
+   "brachiate",
+   0.97,
+   0,
+   "The Throat-Sac Canopy Duet Singer, carrying Union through swinging movement, bonded calls, and a voice that makes family presence travel through rainforest.",
+   "family Hylobatidae: gibbons travel and feed in the canopy and rarely come to the ground"
+  ],
+  "silky-anteater": [
+   "run",
+   0.75,
+   0,
+   "Silky Anteaters usually live in tropical forest canopies, mangroves, and vine tangles.",
+   "Silky Anteaters usually live in tropical forest canopies, mangroves, and vine tangles."
+  ],
+  "silvery-gibbon": [
+   "brachiate",
+   0.97,
+   0,
+   "genus Hylobates: gibbons and spider monkeys brachiate",
+   "family Hylobatidae: gibbons travel and feed in the canopy and rarely come to the ground"
+  ],
+  "silvery-lutung": [
+   "leap",
+   0.9,
+   0,
+   "genus Trachypithecus: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "genus Trachypithecus: leaf monkeys keep to the canopy, coming down to cross or to feed"
+  ],
+  "southern-flying-squirrel": [
+   "glide",
+   0.7,
+   0,
+   "A small squirrel of eastern North American forests that glides between trees on a furred membrane stretched from wrist to ankle.",
+   "family Sciuridae: tree squirrels run and bound through the branches and forage on the ground"
+  ],
+  "southern-tree-hyrax": [
+   "run",
+   0.85,
+   0,
+   "A stocky, short-legged mammal about the size of a rabbit, with no visible tail, that lives in the trees of eastern and southern African forests.",
+   "Tree-dwelling habits"
+  ],
+  "spectacled-bear": [
+   "run",
+   0.75,
+   0,
+   "The bear climbs well and constructs platforms of broken branches in trees, using them both to reach fruit and to rest on.",
+   "The bear climbs well and constructs platforms of broken branches in trees, using them both to reach fruit and to rest on."
+  ],
+  "spectral-tarsier": [
+   "cling",
+   0.95,
+   0,
+   "vertical clinging",
+   "family Tarsiidae: tarsiers cling to stems and leap"
+  ],
+  "spider-monkey": [
+   "run",
+   0.95,
+   1,
+   "family Atelidae: spider, woolly and howler monkeys keep to the canopy, prehensile tails gripping",
+   "family Atelidae: spider, woolly and howler monkeys keep to the canopy, prehensile tails gripping"
+  ],
+  "spotted-cuscus": [
+   "run",
+   0.9,
+   1,
+   "The prehensile tail has a bare roughened underside and grips branches like an additional limb, keeping the animal anchored while it moves.",
+   "family Phalangeridae: cuscuses climb slowly through the canopy"
+  ],
+  "spotted-linsang": [
+   "run",
+   0.7,
+   0,
+   "family Viverridae: palm civets and binturongs climb and run along branches",
+   "family Viverridae: palm civets and binturongs climb and run along branches"
+  ],
+  "spotted-tailed-quoll": [
+   "run",
+   0.75,
+   0,
+   "They can climb well and hunt both on the ground and in trees.",
+   "They can climb well and hunt both on the ground and in trees."
+  ],
+  "squirrel-monkey": [
+   "run",
+   0.85,
+   0,
+   "It runs along branches on all fours and does not swing.",
+   "family Cebidae: capuchins and squirrel monkeys run and bound through the canopy, at times on the ground"
+  ],
+  "stump-tailed-macaque": [
+   "run",
+   0.6,
+   0,
+   "genus Macaca: runs and bounds along the limbs",
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)"
+  ],
+  "sugar-glider": [
+   "glide",
+   0.97,
+   0,
+   "Launching from high in a tree with its limbs spread, it steers with its legs and tail and swings upright to land on a trunk with all four feet; glides of about 50 metres have been reported.",
+   "family Petauridae: gliders and striped possums keep to the trees"
+  ],
+  "sumatran-orangutan": [
+   "clamber",
+   0.9,
+   0,
+   "genus Pongo: the orangutans clamber slowly, arm over arm",
+   "genus Pongo: the orangutans are the most arboreal of the great apes, the Bornean's adult males coming down most"
+  ],
+  "sun-bear": [
+   "run",
+   0.75,
+   0,
+   "They are excellent climbers and often forage in trees.",
+   "They are excellent climbers and often forage in trees."
+  ],
+  "sunda-clouded-leopard": [
+   "run",
+   0.75,
+   0,
+   "It probably rests by day in trees or dense cover.",
+   "It probably rests by day in trees or dense cover."
+  ],
+  "sunda-colugo": [
+   "glide",
+   0.99,
+   0,
+   "Sunda Colugos are nocturnal gliding mammals with one of the broadest gliding membranes of any mammal.",
+   "family Cynocephalidae: colugos glide between trunks and are nearly helpless on the ground"
+  ],
+  "sunda-pangolin": [
+   "run",
+   0.85,
+   1,
+   "Tropical forest, plantations, burrows, tree hollows, and termite-rich ground.",
+   "It is a capable climber and spends much of its time in trees."
+  ],
+  "sunda-slow-loris": [
+   "slow",
+   0.97,
+   0,
+   "family Lorisidae: lorises and pottos climb slowly, never leaping",
+   "family Lorisidae: lorises and pottos climb slowly, never leaping"
+  ],
+  "tapanuli-orangutan": [
+   "clamber",
+   0.9,
+   0,
+   "genus Pongo: the orangutans clamber slowly, arm over arm",
+   "genus Pongo: the orangutans are the most arboreal of the great apes, the Bornean's adult males coming down most"
+  ],
+  "tayra": [
+   "leap",
+   0.5,
+   0,
+   "Strong claws and a long balancing tail let it run along branches and leap from one tree to the next.",
+   "family Mustelidae: martens hunt in the trees and on the ground"
+  ],
+  "tenkile": [
+   "run",
+   0.75,
+   0,
+   "Their rhythm is not speed but careful placement in trees.",
+   "Their rhythm is not speed but careful placement in trees."
+  ],
+  "toque-macaque": [
+   "run",
+   0.6,
+   0,
+   "genus Macaca: runs and bounds along the limbs",
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)"
+  ],
+  "tree-pangolin": [
+   "run",
+   0.55,
+   0,
+   "Tree Pangolin belongs in African rainforest, secondary forest, plantations, hollow trees, and canopy routes.",
+   "Mainly nocturnal, it leaves its daytime shelter after dark to forage both in trees and on the ground."
+  ],
+  "tufted-capuchin": [
+   "run",
+   0.8,
+   1,
+   "Thick, furred tail curled around branches as a grip",
+   "It uses all levels of the canopy and sometimes comes down to the ground."
+  ],
+  "tufted-gray-langur": [
+   "leap",
+   0.55,
+   0,
+   "genus Semnopithecus: leaf monkeys, sakis, titis and the indriids leap between crowns",
+   "Open woodland with clearings suits a monkey that feeds both in the canopy and on the ground, which is where the deer find it."
+  ],
+  "veiled-chameleon": [
+   "slow",
+   0.95,
+   0,
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail",
+   "family Chamaeleonidae: chameleons climb slowly with grasping feet and tail"
+  ],
+  "verreauxs-sifaka": [
+   "cling",
+   0.97,
+   0,
+   "A large lemur of dry southern and south-western Madagascar that clings upright to trunks and leaps between them.",
+   "family Indriidae: sifakas and the indri cling upright to trunks and leap between them"
+  ],
+  "vervet-monkey": [
+   "run",
+   0.6,
+   0,
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)",
+   "family Cercopithecidae: macaques and guenons travel in the trees and on the ground (the leaf monkeys leap: their genus)"
+  ],
+  "wallaces-flying-frog": [
+   "run",
+   0.85,
+   0,
+   "Wallace's Flying Frog usually lives in Southeast Asian rainforest canopy near ponds and breeding sites.",
+   "Wallace's Flying Frog usually lives in Southeast Asian rainforest canopy near ponds and breeding sites."
+  ],
+  "white-faced-capuchin": [
+   "run",
+   0.85,
+   0,
+   "genus Cebus: runs and bounds along the limbs",
+   "family Cebidae: capuchins and squirrel monkeys run and bound through the canopy, at times on the ground"
+  ],
+  "white-faced-saki": [
+   "leap",
+   0.95,
+   0,
+   "White-faced Sakis move through the forest canopy primarily by powerful bounds and leaps between branches, covering significant distances in the air.",
+   "family Pitheciidae: sakis, uakaris and titis leap through the middle and upper canopy"
+  ],
+  "woolly-monkey": [
+   "run",
+   0.95,
+   1,
+   "genus Lagothrix: runs and bounds along the limbs",
+   "family Atelidae: spider, woolly and howler monkeys keep to the canopy, prehensile tails gripping"
+  ],
+  "yellow-throated-marten": [
+   "run",
+   0.55,
+   0,
+   "family Mustelidae: martens hunt in the trees and on the ground",
+   "They move well in trees and on the ground."
+  ]
  }
 }

@@ -1,14 +1,17 @@
 /**
  * The movement rules both sides share (design §4.3–4.5): which modes a species has, how fast it may go in each, where
  * each mode is allowed, and how long the switches between them take. The page's controller (`movement.ts`) moves by
- * them; the server's validator (`validate.ts`) checks every pose against them with a small tolerance.
+ * them; the server's validator (`validate.ts`) checks every pose against them with a small tolerance, and the path
+ * between two poses by one function both run (`pathVerdict`: the cells every metre and the body against the island's
+ * solids), so a pose the mover makes is never refused for its path (lane PC-LIVE-TERRAIN, review findings 1 and 11).
  *
  * Pure.
  */
 
 import type {Abilities} from "@/ark-control/species";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
-import {CELL, penKind, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import type {Solid} from "@/ark-control/solids";
 import type {Clip, Mode} from "@/ark-control/protocol";
 import type {Signals} from "@/ark-control/meters";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
@@ -22,8 +25,10 @@ export type AnimalFacts = {
     /** A zoo animal's enclosure key (Part C: `voyage_animals.enclosure`, `<type>-<n>`), or null. */
     enclosure: string | null;
     /**
-     * Its pen in the island's terrain (`Terrain.penOf`): a zoo animal's enclosure's (null when the terrain doesn't know
-     * it: it can't move); a farm animal's own farm's, by its container, when known (else it may go on any farm's land).
+     * Its pen in the island's terrain: a zoo animal's is the pen of the enclosure the town draws it in (`zoo-pens.ts`
+     * zooPenOf: its safari area, a new home or its type's spread, for the atlas's open set), which is not always its
+     * stored `enclosure`'s (null when the terrain doesn't know it: it can't move); a farm animal's own farm's, by its
+     * container, when known (else it may go on any farm's land).
      */
     pen?: number | null;
 };
@@ -87,6 +92,35 @@ export function capFor(a: Abilities, mode: Mode, clip: Clip, sig: Pick<Signals, 
     }
 }
 
+/**
+ * The burst a mode's speed is paid for over (review finding 2): from `base` (what it keeps up as long as it likes: its
+ * run, its cruise in the air, its swimming pace) to `top` (its cap), the time over `base` is paid from the one 3 s bucket
+ * (`SPRINT_BURST_S`, a second back every five). Null where nothing is (a walk, a wade, a paddle, a climb).
+ */
+export function burstBand(a: Abilities, mode: Mode, clip: Clip): {base: number; top: number} | null {
+    const band = (base: number, top: number) => (top > base + 1e-6 && base > 0 ? {base, top} : null);
+    switch (mode) {
+        case "ground":
+            return band(a.run, a.sprint);
+        case "air":
+            return band(a.flyCruise, clip === "plunge" && a.diver ? Math.max(a.dive, a.fly) : a.fly);
+        case "swim":
+            return band(a.swimCruise, a.swim);
+        default:
+            return null;
+    }
+}
+
+/**
+ * The bucket's time a step costs (s): the least time over its band's base that covers its distance in `dt` going no
+ * faster than its top, `dt × (v − base) / (top − base)` (0 at or under the base, all of `dt` at the top). The mover pays
+ * every moment it is over its base (never less than this), so its bucket runs dry first.
+ */
+export function burstCost(band: {base: number; top: number} | null, speed: number, dt: number): number {
+    if (!band || dt <= 0 || speed <= band.base) return 0;
+    return dt * Math.min((speed - band.base) / (band.top - band.base), 1);
+}
+
 /** The fastest it can go in any mode it has (for the 1 s window and the teleport check). */
 export function topSpeed(a: Abilities): number {
     return Math.max(a.sprint, a.run, a.walk, a.swim, a.fly, a.diver ? a.dive : 0, a.climb, a.paddle, 0.3);
@@ -102,16 +136,32 @@ export function flightFloorY(cell: TerrainCell, ground: number): number {
     return Math.max(ground, surfaceY(cell), cell.floor ?? -Infinity);
 }
 
-/** A flyer over another pen than its own clears a fence this far over its top (m): over a net or a roof, never. */
+/**
+ * A flyer over another pen than its own clears its barrier this far over its top (m): an open enclosure's fence, an
+ * aviary's net, a zoo house's roof, the dome's shell (review finding 8: a wild bird crosses over a roofed pen as over an
+ * open one, a metre clear of what closes it).
+ */
 export const FENCE_CLEAR_M = 1;
 
 export type CellVerdict = {ok: true} | {ok: false; reason: "terrain" | "depth" | "altitude" | "mode" | "enclosure" | "bounds"};
 
 /**
- * Whether the animal may be at this cell in this mode at height y (the server checks every cell a step crosses).
- * `ground` is the ground's height at the point.
+ * Over its ceiling a flyer only comes down, at least this fast (m/s): its ceiling counts from what it flies over (a
+ * roof, a rock's top, the ground), so it drops where it flies off a roof or a rock, and a flyer at its ceiling there may
+ * fly on, coming down (the validator holds it to this sink; the mover sinks at its own descent).
  */
-export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: TerrainCell | null, y: number, ground: number): CellVerdict {
+export const OVER_CEILING_SINK = 0.5;
+
+/** The highest a flyer may be over a cell before it must come down (m): its ceiling over what it flies over, with 0.5 m. */
+export function ceilingY(a: Abilities, cell: TerrainCell, ground: number): number {
+    return flightFloorY(cell, ground) + a.flightCeiling + 0.5;
+}
+
+/**
+ * Whether the animal may be at this cell in this mode at height y (the server checks every cell a step crosses).
+ * `ground` is the ground's height at the point. `descending`: a flyer coming down (over its ceiling, it may only).
+ */
+export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: TerrainCell | null, y: number, ground: number, descending = false): CellVerdict {
     if (!cell) return {ok: false, reason: "bounds"};
     // Pens (D4; DECISIONS #9, #10): a zoo animal only in its enclosure, under its net or roof or no higher than its fence;
     // a farm animal only on its farm's land (its own farm's when its container is known); no one else into a zoo
@@ -126,7 +176,7 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
         const own = facts.pen !== null && facts.pen !== undefined && penKind(facts.pen) === "farm" ? facts.pen : null;
         if (own !== null ? cell.pen !== own : kind !== "farm") return {ok: false, reason: "enclosure"};
     } else if (kind === "zoo") {
-        const over = mode === "air" && !cell.penRoofed && cell.penCeiling !== undefined && y > cell.penCeiling + FENCE_CLEAR_M;
+        const over = mode === "air" && cell.penCeiling !== undefined && y > cell.penCeiling + FENCE_CLEAR_M;
         if (!over) return {ok: false, reason: "enclosure"};
     }
     const water = cell.depth;
@@ -136,6 +186,9 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
             if (!a.land) return {ok: false, reason: "mode"};
             if (cell.flags & CELL.BLOCKED) return {ok: false, reason: "terrain"};
             if (water > 0.05) return {ok: false, reason: "depth"};
+            // (On a town roof only a flyer, which came down onto it; under its pen's net or roof, as in the air.)
+            if (cell.onRoof && !a.canFly) return {ok: false, reason: "terrain"};
+            if (cell.onRoof && cell.penCeiling !== undefined && y > cell.penCeiling - 0.3) return {ok: false, reason: "enclosure"};
             return {ok: true};
         case "wade":
             if (!a.land) return {ok: false, reason: "mode"};
@@ -161,7 +214,7 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
             // Over what it flies over: its ceiling counts from a roof or a rock as from the ground, and it never flies
             // into either (the cell's flight floor, `world-sampler.ts` flightFloor).
             const floor = flightFloorY(cell, ground);
-            if (y > floor + a.flightCeiling + 0.5) return {ok: false, reason: "altitude"};
+            if (y > floor + a.flightCeiling + 0.5 && !descending) return {ok: false, reason: "altitude"};
             if (y < ground - 0.1 || y < floor - 0.25) return {ok: false, reason: "altitude"};
             return {ok: true};
         }
@@ -170,6 +223,8 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
             if (!(cell.flags & CELL.CLIMB) && !(cell.flags & CELL.WALK)) return {ok: false, reason: "terrain"};
             if (y > ground + Math.max(cell.climbTop, 0) + 0.3 || y < ground - 0.2) return {ok: false, reason: "altitude"};
             if (!(cell.flags & CELL.CLIMB) && y > ground + 0.5) return {ok: false, reason: "altitude"};
+            // (Review finding 7: a building's roof posts make its cells climbable, but only on the roof, never inside it.)
+            if (cell.flags & CELL.BLOCKED && cell.flags & CELL.ROOF && y < (cell.floor ?? ground) - 0.3) return {ok: false, reason: "terrain"};
             return {ok: true};
         case "burrow":
             if (!a.canBurrow) return {ok: false, reason: "mode"};
@@ -213,6 +268,9 @@ export function canSwitch(a: Abilities, from: Mode, to: Mode, cell: TerrainCell 
         case "air>wade":
         case "air>climb":
         case "air>paddle":
+            // (Never onto what stands over the ground there: a rock's top, the cliff; it lands beside it. A town roof it
+            // lands on is its standing cell, `terrain.ts` standingCell with its height: no longer a ROOF there.)
+            if (cell.flags & CELL.ROOF) return false;
             return y - Math.max(ground, surfaceY(cell)) < 1.2;
         case "air>swim":
             // A plunge into the sea (seabirds) or a dabbler's landing.
@@ -245,6 +303,136 @@ export function waterModeFor(a: Abilities, cell: TerrainCell): Mode | null {
     if (a.canSwim && a.gills) return "swim";
     if ((a.canSwim && !a.gills) || a.paddles) return "paddle";
     return null;
+}
+
+/** Where it sits in this mode over this cell (the server sets the same for grounded modes). */
+export function restingY(a: Abilities, mode: Mode, cell: TerrainCell, ground: number, y: number): number {
+    switch (mode) {
+        case "ground":
+        case "wade":
+            return ground;
+        case "paddle":
+            return surfaceY(cell) - Math.min(0.35 * a.D, Math.max(cell.depth - 0.05, 0));
+        case "burrow":
+            return Math.max(Math.min(y, ground), ground - BURROW_DEPTH_M);
+        default:
+            return y;
+    }
+}
+
+/** One end of a path: where it is, at what height, in what mode. */
+export type PathEnd = {x: number; y: number; z: number; mode: Mode};
+
+/** Why a path is refused (the validator's correction reasons for it). */
+export type PathFail = "terrain" | "depth" | "altitude" | "mode" | "enclosure" | "bounds";
+
+const GROUNDED = new Set<Mode>(["ground", "wade", "paddle", "burrow"]);
+
+/** Its feet's height at a point of a path in this mode (the server's own for grounded modes). */
+function baseAt(a: Abilities, terrain: Terrain, mode: Mode, x: number, z: number, y: number): number {
+    if (!GROUNDED.has(mode)) return y;
+    const {cell, ground} = standingCell(terrain, x, z, mode, y);
+    return cell ? restingY(a, mode, cell, ground, y) : y;
+}
+
+/**
+ * The path from one pose to the next (design §4.5 step 3), the one check the server and the mover share: every metre of
+ * the straight line between them must allow its mode (no walking through blocked cells or up a ridge, no fish out of the
+ * water, no non-flyer in the air, pens and enclosures as walls; a switch's first half in the mode it leaves), and the
+ * body (its radius and height, `species.ts`) swept along it must touch none of the island's solids (`solids.ts`: walls,
+ * hedges, rails, trunks, rocks, buildings, raised pools' rims, the cliff), its feet where each mode keeps them. A solid
+ * the body already touches where it starts doesn't stop it moving (it may walk out of a hedge it was placed in). On a
+ * deck (`CELL.DECK`) a body on its feet is on the deck (`standingCell`); a swimmer under it. A rise is checked over runs
+ * longer than `minRun` (m). The validator's clamp at an edge passes 0, so every rise counts: a prefix of a few
+ * centimetres can't step up a cliff one clamp at a time (lane PC-EDGES).
+ */
+export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, from: PathEnd, to: PathEnd, pad = 0, minRun = 0.05): PathFail | null {
+    const switching = from.mode !== to.mode;
+    const descending = to.y < from.y - 1e-6;
+    const limits = stepLimits(a, facts.zone);
+    const modeAt = (f: number): Mode => (f < 0.5 && switching ? from.mode : to.mode);
+    let fail: PathFail | null = null;
+    // (From the air, a rise counts from its height: a landing comes down onto a roof, it never steps up to it.)
+    let prevH = from.mode === "air" ? from.y : standingCell(terrain, from.x, from.z, from.mode, from.y).ground;
+    let prevX = from.x;
+    let prevZ = from.z;
+    walkLine(from.x, from.z, to.x, to.z, (x, z, f) => {
+        const mode = modeAt(f);
+        const y = from.y + (to.y - from.y) * f;
+        const {cell: c, ground: g} = standingCell(terrain, x, z, mode, y);
+        const yHere = GROUNDED.has(mode) && mode !== "burrow" && c ? restingY(a, mode, c, g, y) : y;
+        const verdict = cellAllows(a, facts, mode, c, yHere, g, descending);
+        if (!verdict.ok) {
+            // (The switch's other end may be the one the cell allows: at a shore, either.)
+            let other: CellVerdict = verdict;
+            if (switching) {
+                const om = mode === to.mode ? from.mode : to.mode;
+                const o = standingCell(terrain, x, z, om, y);
+                other = cellAllows(a, facts, om, o.cell, GROUNDED.has(om) && om !== "burrow" && o.cell ? restingY(a, om, o.cell, o.ground, y) : y, o.ground, descending);
+            }
+            if (!other.ok) {
+                fail = verdict.reason;
+                return false;
+            }
+        }
+        if (mode === "ground" || mode === "wade") {
+            const run = Math.hypot(x - prevX, z - prevZ);
+            if (run > minRun && (g - prevH) / run > limits.up * 1.1 + 0.05) {
+                fail = "terrain";
+                return false;
+            }
+        }
+        prevH = mode === "air" ? y : g;
+        prevX = x;
+        prevZ = z;
+        return true;
+    });
+    if (fail) return fail;
+    const solids = terrain.solids;
+    if (!solids || a.radius <= 0) return null;
+    // (`pad`: the mover keeps this much further off every solid than the server asks, so its poses pass after the
+    // wire's centimetre rounding.)
+    const body = {radius: a.radius + pad, height: a.height};
+    const inside = new Set<Solid>(solids.touching(from.x, from.z, baseAt(a, terrain, from.mode, from.x, from.z, from.y), body));
+    const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f), inside.size ? {...body, skip: (s: Solid) => inside.has(s)} : body);
+    return hit ? "terrain" : null;
+}
+
+/**
+ * Whether a jump's arc may be at this point (`jump.ts`): never through a blocked cell or a pen's fence, never under the
+ * ground; over water or a steep bank it may be (it lands only where it can stand).
+ */
+export function leapAllows(a: Abilities, facts: AnimalFacts, cell: TerrainCell | null, y: number, ground: number): "bounds" | "terrain" | "enclosure" | null {
+    if (!cell) return "bounds";
+    if (cell.flags & CELL.BLOCKED) return "terrain";
+    if (y < ground - 0.05) return "terrain";
+    const verdict = cellAllows(a, facts, "ground", cell, Math.max(y, ground), ground);
+    if (!verdict.ok && (verdict.reason === "enclosure" || verdict.reason === "bounds")) return verdict.reason;
+    return null;
+}
+
+/**
+ * A jump's step from one point of its arc to the next, the one check the mover and the server share: every metre allowed
+ * by `leapAllows`, and the body, its feet at the arc's height, touching none of the island's solids (it clears a hedge
+ * only by jumping higher than it).
+ */
+export function arcVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, from: PathEnd, to: PathEnd, pad = 0): PathFail | null {
+    let fail: PathFail | null = null;
+    walkLine(from.x, from.z, to.x, to.z, (x, z, f) => {
+        const hit = leapAllows(a, facts, terrain.cell(x, z), from.y + (to.y - from.y) * f, terrain.height(x, z));
+        if (hit) {
+            fail = hit;
+            return false;
+        }
+        return true;
+    });
+    if (fail) return fail;
+    const solids = terrain.solids;
+    if (!solids || a.radius <= 0) return null;
+    const body = {radius: a.radius + pad, height: a.height};
+    const inside = new Set<Solid>(solids.touching(from.x, from.z, from.y, body));
+    const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => from.y + (to.y - from.y) * f, inside.size ? {...body, skip: (s: Solid) => inside.has(s)} : body);
+    return hit ? "terrain" : null;
 }
 
 /** Sample a straight step every metre (and its end), calling `visit` with each point; false stops. */

@@ -1,34 +1,44 @@
 /**
  * The terrain as movement sees it (design §4.4): one cell a metre, each with its ground height, what may be done on it
- * (walk, blocked, soil, climbable up to a height, shore), its zone, the water over it (depth, surface and kind), its
- * slope, what a flight keeps above there (the ground, a drawn rock's top, a roof) and the crowns' top, and the pen it
- * belongs to (a zoo enclosure, a farm's farmland, a household's ground: D4, DECISIONS.md #9 and #10).
+ * (walk, blocked, soil, climbable up to a height, shore, a deck over it), its zone, the water over it (depth, surface and
+ * kind), its slope, what a flight keeps above there (the ground, a drawn rock's top, a roof or a building's part, a
+ * deck) and the crowns' top, and the pen it belongs to (a zoo enclosure, a farm's farmland, a household's ground: D4,
+ * DECISIONS.md #9 and #10). Beside the cells, the island's solid things as drawn (`solids.ts`: walls, hedges, rails,
+ * trunks, rocks, building parts, raised pools, the falls' cliff), checked exactly for a body (review finding 1).
  *
  * Each island in its own local frame (`islands.ts`), from the scene's own samplers for that island (`world-sampler.ts`:
- * `waterDepth`, `waterSurface`, `flightFloor`, `canopyTop`; the water's kind by the scene's own rule) through one
- * function (`cellAt`), so the views agree exactly:
+ * `waterDepth`, `waterSurface`, `flightFloor`, `canopyTop`; the water's kind by the scene's own rule) and the island's
+ * own data for what the samplers don't carry (the town's bridge decks and breakwater walkways, its zoo's raised pools,
+ * every collider), through one function (`cellAt`), so the views agree exactly:
  * - `Atlas`: every cell of an island, baked once (`scripts/ark-control-bake-atlas.mjs`, one island per process) and read
  *   by the server, and by the page's practice mode through a lazy chunk (the same bytes: `Atlas.fromBytes`, `fetchAtlas`).
  * - `LazyTerrain`: cells worked out as they are asked for, the most recently asked kept (an LRU cap: the page asks only
  *   near its own animal).
  *
- * Pure: no Node, no DOM, nothing from the scene but types and the zone list (an island's samplers, water rule and pens
- * come in a `CellSource`, `islands.ts` openIsland and islandSource).
+ * Pure: no Node, no DOM, nothing from the scene but types and the zone list (an island's samplers, water rule, decks,
+ * pools, solids and pens come in a `CellSource`, `islands.ts` openIsland and islandSource).
  */
 
 import type {ArkWorldSampler, AttachTag} from "@/ark-scene/world-sampler";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
 import type {IslandId} from "@/ark-control/islands";
+import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
 
 export const CELL_SIZE = 1;
-/** The stored form's version (`Atlas.toBytes`): 2 adds the water's surface, the flight floor, the crowns, 16-bit pens. */
-export const ATLAS_FORMAT = 2;
+/**
+ * The stored form's version (`Atlas.toBytes`): 2 added the water's surface, the flight floor, the crowns and 16-bit
+ * pens; 3 adds the decks (a plane and a flag), the solids and the zoo's open set in the header (no format-2 file has
+ * shipped: review finding 1, 4).
+ */
+export const ATLAS_FORMAT = 3;
 
 /**
  * What may be done on a cell. `ROOF`: what a flight keeps above stands over the ground here (a roof, a tower, a drawn
- * rock's top: the cell's `floor`).
+ * rock's top, a building's bay or porch, the falls' cliff: the cell's `floor`). `DECK`: a bridge's deck or a
+ * breakwater's walkway spans the cell (`deck`, its walking height): a body on its feet walks on it, a swimmer swims under
+ * it (the town's reach mask's DECK, `islands/town/reach-mask.ts`).
  */
-export const CELL = {WALK: 1, BLOCKED: 2, SOIL: 4, CLIMB: 8, SHORE: 16, WATER: 32, ROOF: 64} as const;
+export const CELL = {WALK: 1, BLOCKED: 2, SOIL: 4, CLIMB: 8, SHORE: 16, WATER: 32, ROOF: 64, DECK: 128} as const;
 export const WATER_KIND = {NONE: 0, SALT: 1, FRESH: 2, BRACKISH: 3} as const;
 export type WaterKindCode = (typeof WATER_KIND)[keyof typeof WATER_KIND];
 
@@ -47,6 +57,9 @@ export function penKind(pen: number): PenKind | null {
     return "house";
 }
 
+/** A farm plot's parts (`plan.ts` FarmPlot: the paddock, the yard, the run), as the scene keeps its animals in them. */
+export type PenPart = {part: "paddock" | "yard" | "run"; x: number; z: number; w: number; d: number; rot: number};
+
 /** A pen as the atlas keeps it: its number, kind, the container ids it answers to, and its barrier. */
 export type PenInfo = {
     pen: number;
@@ -63,6 +76,13 @@ export type PenInfo = {
     roofed: boolean;
     /** A dome's shell (its middle, radius at the ground, drum, rise and floor level, m): its roof (`dome.ts` domeShell). */
     cap?: {x: number; z: number; r: number; drum: number; rise: number; floor: number};
+    /**
+     * Its raised pool's water (design §12.6, "water: {surface, floor}"): the surface its swimmers float at (`RAISED_POOL_WATER`
+     * over the highest ground at the rim) and its bed (m). The cells inside the pool are that water.
+     */
+    water?: {surface: number; floor: number};
+    /** A farm plot's paddock, yard and run (a field's whole: none), for the farm raid's contact (`inPenOf`). */
+    parts?: PenPart[];
 };
 
 /**
@@ -111,6 +131,10 @@ export type TerrainCell = {
     penTop?: number;
     penRoofed?: boolean;
     penCeiling?: number;
+    /** A deck's walking height over the cell (m: a bridge's, a breakwater's walkway), where `CELL.DECK` is set. */
+    deck?: number;
+    /** On a town roof (`standingCell` with a height, for a body on its feet there): only a flyer may be. Never stored. */
+    onRoof?: boolean;
     island?: IslandId;
 };
 
@@ -130,6 +154,10 @@ export interface Terrain {
     penInfo?(pen: number): PenInfo | null;
     /** Every pen the island has, in pen order. */
     readonly pens?: readonly PenInfo[];
+    /** The island's solid things (`solids.ts`), checked exactly for a body; absent or null: none known (as before). */
+    readonly solids?: SolidIndex | null;
+    /** The town zoo's open enclosures the pens were built for (`zoo-pens.ts` resolves a resident's drawn home in them). */
+    readonly open?: readonly string[];
 }
 
 /**
@@ -147,6 +175,14 @@ export interface CellSource {
     /** The pen a point lies in (0: none). */
     penAt(x: number, z: number): number;
     readonly pens: readonly PenInfo[];
+    /** The island's solid things as drawn (`solids.ts`), in its frame; absent: none. */
+    readonly solids?: readonly Solid[];
+    /** A deck's walking height over a point (m), or null: the town's bridges and breakwaters. */
+    deckAt?(x: number, z: number): number | null;
+    /** A raised pool's water over a point (its surface and bed, m), or null: the town zoo's pools. */
+    poolAt?(x: number, z: number): {surface: number; floor: number} | null;
+    /** The town zoo's open set (the pens'). */
+    readonly open?: readonly string[];
 }
 
 /**
@@ -176,20 +212,73 @@ const SOIL_ZONES = new Set<ArkZone>(["grassland", "woodland", "rainforest", "far
 /** A shore: shallow water, or dry ground less than this over the sea's level (m). */
 const SHORE_M = 0.6;
 
-/** One cell from the island's samplers: the one rule every view uses. */
-export function cellAt(source: CellSource, x: number, z: number): TerrainCell {
+/** Over a raised pool, its water's kind: fresh. */
+const POOL_WATER = 2 satisfies WaterKindCode;
+/** A building's part or the cliff raises the flight floor this far over its top, this far round it (the town's roofs'). */
+const PART_CLEAR = 0.3;
+const PART_REACH = 0.15;
+/**
+ * A hard solid standing on the ground (its foot at most this over the cell's ground, no gap a body slips through) and at
+ * least this tall blocks the cell its footprint covers the middle of: the cells' own coarse view (the exact check is a
+ * body's against the solids themselves, `solids.ts`). Rails (their foot over the ground), hedges, pickets and bushes
+ * (their gaps) never block a cell: the body decides.
+ */
+const STANDS_FOOT = 0.05;
+const STANDS_TALL = 0.3;
+
+/** A source's solids, indexed once (the same index for every cell of a source). */
+const solidIndexes = new WeakMap<object, SolidIndex>();
+function solidIndexOf(source: CellSource): SolidIndex | null {
+    if (!source.solids?.length) return null;
+    let index = solidIndexes.get(source.solids);
+    if (!index) solidIndexes.set(source.solids, (index = new SolidIndex(source.solids)));
+    return index;
+}
+
+/**
+ * One cell from the island's samplers and data: the one rule every view uses. The older form (a sampler alone, then
+ * anything: `cellAt(sampler, x, z, null)`, which practice's town terrain calls) reads the sampler alone (`samplerSource`).
+ */
+export function cellAt(source: CellSource, x: number, z: number): TerrainCell;
+export function cellAt(sampler: ArkWorldSampler, x: number, z: number, pens?: unknown): TerrainCell;
+export function cellAt(first: CellSource | ArkWorldSampler, x: number, z: number): TerrainCell {
+    const legacy = !("sampler" in first);
+    const source = legacy ? legacySource(first as ArkWorldSampler) : (first as CellSource);
     const s = source.sampler;
     // (Each number through a float, as stored: the same from a cold sampler and a warm one, `f` below.)
-    const height = Math.fround(s.heightAt(x, z));
+    let height = Math.fround(s.heightAt(x, z));
     // The island's own water over its bed, at its own surface (v2's lake and river, the town's canal and ponds); a
     // sampler without them has only the sea's, below 0.
-    const depth = Math.fround(s.waterDepth ? Math.max(s.waterDepth(x, z), 0) : s.isWater(x, z) ? Math.max(-height, 0) : 0);
-    const water: WaterKindCode = depth > 0 ? source.waterKind(x, z) : WATER_KIND.NONE;
-    const surface = depth > 0 ? Math.fround(s.waterSurface ? s.waterSurface(x, z) : height + depth) : height;
-    const floor = s.flightFloor ? Math.max(height, Math.fround(s.flightFloor(x, z))) : height;
+    let depth = Math.fround(s.waterDepth ? Math.max(s.waterDepth(x, z), 0) : s.isWater(x, z) ? Math.max(-height, 0) : 0);
+    let water: WaterKindCode = depth > 0 ? source.waterKind(x, z) : WATER_KIND.NONE;
+    let surface = depth > 0 ? Math.fround(s.waterSurface ? s.waterSurface(x, z) : height + depth) : height;
+    let slope = Math.fround(s.slope(x, z));
+    // A raised pool (the town zoo's: `raised-pool.ts`) stands on the ground: its water over its bed, at its own level.
+    const pool = source.poolAt?.(x, z) ?? null;
+    if (pool) {
+        height = Math.fround(pool.floor);
+        depth = Math.fround(Math.max(pool.surface - pool.floor, 0));
+        surface = Math.fround(pool.surface);
+        water = POOL_WATER;
+        slope = 0;
+    }
+    let floor = s.flightFloor ? Math.max(height, Math.fround(s.flightFloor(x, z))) : height;
     const canopy = s.canopyTop ? Math.fround(s.canopyTop(x, z)) : -Infinity;
-    const blocked = s.blocked(x, z, 0);
-    const slope = Math.fround(s.slope(x, z));
+    let blocked = !pool && s.blocked(x, z, 0);
+    // The solids as drawn: one that stands on the ground over the cell's middle blocks it (whatever body: its middle is
+    // in it); a building's part or the falls' cliff is what a flight keeps above (the town's roofs' rule).
+    const solids = solidIndexOf(source);
+    if (solids) {
+        for (const solid of solids.near(x, z, PART_REACH + 0.01)) {
+            const d = solidDistance(solid, x, z);
+            if ((solid.kind === "building" || solid.kind === "cliff") && d < PART_REACH) floor = Math.max(floor, Math.fround(solid.y1 + PART_CLEAR));
+            if (!pool && d < 0 && solid.gap === 0 && solid.y0 <= height + STANDS_FOOT && solid.y1 >= height + STANDS_TALL) blocked = true;
+        }
+    }
+    // A deck (the town's bridges and breakwaters): walked on at its own height, the water under it a swimmer's.
+    const deckAt = pool ? null : source.deckAt?.(x, z) ?? null;
+    const deck = deckAt === null ? null : Math.fround(Math.max(deckAt, height));
+    if (deck !== null) floor = Math.max(floor, deck);
     const zone = s.zoneAt(x, z);
     let flags = 0;
     if (depth > 0) flags |= CELL.WATER;
@@ -198,6 +287,7 @@ export function cellAt(source: CellSource, x: number, z: number): TerrainCell {
     if (!blocked && depth <= 0 && SOIL_ZONES.has(zone) && slope < 1) flags |= CELL.SOIL;
     if ((depth > 0 && depth < SHORE_M) || (depth <= 0 && height < SHORE_M)) flags |= CELL.SHORE;
     if (floor > height + 0.05) flags |= CELL.ROOF;
+    if (deck !== null) flags |= CELL.DECK;
     let climbTop = 0;
     for (const tag of CLIMB_TAGS) {
         for (const p of s.attachPoints(tag, {x, z, r: CLIMB_REACH})) climbTop = Math.max(climbTop, Math.min(p.y - height, CLIMB_MAX));
@@ -205,7 +295,58 @@ export function cellAt(source: CellSource, x: number, z: number): TerrainCell {
     if (climbTop > 0.2) flags |= CELL.CLIMB;
     else climbTop = 0;
     const pen = source.penAt(x, z);
-    return {height, flags, zone, depth, water, slope, pen, climbTop, surface, floor, canopy, island: source.island};
+    return {height, flags, zone, depth, water, slope, pen, climbTop, surface, floor, canopy, ...(deck !== null ? {deck} : {}), ...(legacy ? {} : {island: source.island})};
+}
+
+/** The older form's source: the sampler alone (no island, no pens). */
+function legacySource(sampler: ArkWorldSampler): CellSource {
+    return samplerSource(undefined as unknown as IslandId, sampler.half ?? 0, sampler);
+}
+
+/**
+ * The cell a body in this mode stands in at a point, and its ground there (m): on a deck, a walker's, a wader's, a
+ * climber's or a digger's is the deck (dry, walkable, at the deck's height); a swimmer's and a flyer's is the cell as it
+ * is (the water under the deck; the deck is in the flight floor). Both sides read every cell through it.
+ */
+export function standingCell(terrain: Terrain, x: number, z: number, mode: string, y?: number): {cell: TerrainCell | null; ground: number} {
+    const cell = terrain.cell(x, z);
+    if (cell && y !== undefined && mode === "ground") {
+        const roof = roofTopOf(terrain, cell);
+        if (roof !== null && y >= roof - ROOF_STAND_BELOW && y <= roof + ROOF_STAND_ABOVE) {
+            const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED)) | CELL.WALK;
+            return {cell: {...cell, height: roof, depth: 0, water: WATER_KIND.NONE, surface: roof, floor: roof, flags, slope: 0, climbTop: 0, onRoof: true}, ground: roof};
+        }
+    }
+    if (!cell || !(cell.flags & CELL.DECK) || cell.deck === undefined || !STANDS_ON_DECK.has(mode)) return {cell, ground: terrain.height(x, z)};
+    const deck = cell.deck;
+    const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.WALK)) | (cell.flags & CELL.BLOCKED ? 0 : CELL.WALK);
+    return {cell: {...cell, height: deck, depth: 0, water: WATER_KIND.NONE, surface: deck, floor: Math.max(cell.floor ?? deck, deck), flags, slope: 0}, ground: deck};
+}
+
+/** The modes a body is on its feet in (a deck holds them up); a swimmer, a paddler and a flyer are under or over it. */
+const STANDS_ON_DECK = new Set(["ground", "wade", "climb", "burrow"]);
+
+/**
+ * A town building's roof (the owner, 2026-12-02: "when im a bird flying, i'm unable to land on rooves of houses"). A
+ * flyer comes down onto it, stands and walks there on its feet, and takes off again; a body on its feet (`ground`) is
+ * on the roof when it is at the roof's height (from `ROOF_STAND_BELOW` under it to `ROOF_STAND_ABOVE` over it: a step
+ * down onto a lower roof), else on the ground under it (inside the building: blocked, as before). Only flyers may be
+ * there (`rules.ts` cellAllows: `onRoof`), so a walker, a climber or a jumper never gets onto a roof this way.
+ *
+ * The roof's top is the cell's flight floor less the clearance a flight keeps over a building's part (`PART_CLEAR`, the
+ * town sampler's own `ROOF_CLEAR`): the plan's top of the building, which its solids stand to. Only the town's, and only
+ * a roof at least `ROOF_MIN_RISE` over the ground (not a porch's step, not a deck, not over water): the wild island's
+ * rocks keep their flight floor as before.
+ */
+export const ROOF_STAND_BELOW = 0.25;
+export const ROOF_STAND_ABOVE = 1.5;
+export const ROOF_MIN_RISE = 1;
+
+/** The top of the town roof over a cell (m), or null where there is none to stand on. */
+export function roofTopOf(terrain: Pick<Terrain, "island">, cell: TerrainCell): number | null {
+    if (terrain.island !== "town" || !(cell.flags & CELL.ROOF) || cell.flags & (CELL.DECK | CELL.WATER) || cell.depth > 0 || cell.floor === undefined) return null;
+    const top = cell.floor - PART_CLEAR;
+    return top >= cell.height + ROOF_MIN_RISE ? top : null;
 }
 
 // MARK: Storage
@@ -236,7 +377,8 @@ const PLANES = [
     ["climbTop", 1],
     ["surface", 2],
     ["floor", 2],
-    ["canopy", 2]
+    ["canopy", 2],
+    ["deck", 2]
 ] as const;
 /** Bytes a cell takes when stored. */
 export const BYTES_PER_CELL = PLANES.reduce((sum, [, size]) => sum + size, 0);
@@ -252,6 +394,10 @@ export type AtlasHeader = {
     /** The planes in stored order (`name:bytes`). */
     planes: string[];
     pens: PenInfo[];
+    /** The island's solid things (`solids.ts`), as stored (to the centimetre). */
+    solids: Solid[];
+    /** The town zoo's open enclosures its pens were built for (none on the wild island). */
+    open: string[];
 };
 
 /**
@@ -274,6 +420,7 @@ export function storedCell(c: TerrainCell): TerrainCell {
         surface: depth > 0 ? i16(f(c.surface ?? c.height + c.depth) * 100) / 100 : height,
         floor: height + u16((f(c.floor ?? c.height) - height) * 100) / 100,
         canopy,
+        ...(c.flags & CELL.DECK && c.deck !== undefined ? {deck: height + u16((f(c.deck) - height) * 100) / 100} : {}),
         ...(c.island ? {island: c.island} : {})
     };
 }
@@ -293,6 +440,12 @@ export class Atlas implements Terrain {
     readonly surfaceCm: Int16Array;
     readonly floorCm: Uint16Array;
     readonly canopyCm: Int16Array;
+    /** A deck's walking height over the ground (cm) where `CELL.DECK` is set, else 0. */
+    readonly deckCm: Uint16Array;
+    /** The island's solid things (`solids.ts`), indexed; null: none. */
+    solids: SolidIndex | null = null;
+    /** The town zoo's open set its pens were built for. */
+    open: readonly string[] = [];
     private pensList: PenInfo[] = [];
     private byPen = new Map<number, PenInfo>();
     private byKey = new Map<string, number>();
@@ -311,6 +464,7 @@ export class Atlas implements Terrain {
         this.surfaceCm = new Int16Array(size);
         this.floorCm = new Uint16Array(size);
         this.canopyCm = new Int16Array(size);
+        this.deckCm = new Uint16Array(size);
     }
 
     /**
@@ -325,6 +479,8 @@ export class Atlas implements Terrain {
         const onRow = (legacy ? rest[3] : rest[0]) as ((row: number, of: number) => void) | undefined;
         const atlas = new Atlas(source.island, source.half, source.version);
         atlas.setPens(source.pens);
+        atlas.setSolids(source.solids ?? []);
+        atlas.open = source.open ?? [];
         for (let j = 0; j < atlas.n; j++) {
             for (let i = 0; i < atlas.n; i++) atlas.set(j * atlas.n + i, cellAt(source, atlas.middle(i), atlas.middle(j)));
             onRow?.(j, atlas.n);
@@ -347,6 +503,10 @@ export class Atlas implements Terrain {
         this.byKey = keyIndex(this.pensList);
     }
 
+    setSolids(solids: readonly Solid[]): void {
+        this.solids = solids.length ? new SolidIndex(solids) : null;
+    }
+
     private set(k: number, raw: TerrainCell): void {
         const c = storedCell(raw);
         this.height_[k] = c.height;
@@ -360,6 +520,7 @@ export class Atlas implements Terrain {
         this.surfaceCm[k] = c.depth > 0 ? i16(c.surface! * 100) : 0;
         this.floorCm[k] = u16((c.floor! - c.height) * 100);
         this.canopyCm[k] = Number.isFinite(c.canopy!) ? i16(c.canopy! * 100) : NO_CANOPY;
+        this.deckCm[k] = c.deck !== undefined ? u16((c.deck - c.height) * 100) : 0;
     }
 
     penOf(key: string): number | null {
@@ -399,6 +560,7 @@ export class Atlas implements Terrain {
             surface: depth > 0 ? this.surfaceCm[k] / 100 : height,
             floor: height + this.floorCm[k] / 100,
             canopy: canopy === NO_CANOPY ? -Infinity : canopy / 100,
+            ...(this.flags[k] & CELL.DECK ? {deck: height + this.deckCm[k] / 100} : {}),
             island: this.island
         };
         return withPen(cell, pen ? this.byPen.get(pen) : undefined, this.middle(k % this.n), this.middle(Math.floor(k / this.n)));
@@ -411,7 +573,7 @@ export class Atlas implements Terrain {
 
     /** The stored form: a header line (JSON), then the planes, little-endian, in `PLANES` order. */
     toBytes(): Uint8Array {
-        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList};
+        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice()};
         const head = new TextEncoder().encode(JSON.stringify(header) + "\n");
         const size = this.n * this.n;
         const out = new Uint8Array(head.length + size * BYTES_PER_CELL);
@@ -437,6 +599,8 @@ export class Atlas implements Terrain {
         const atlas = new Atlas(meta.island, meta.half, meta.version);
         if (atlas.n !== meta.n) throw new Error(`atlas: ${meta.n} cells a side, its half gives ${atlas.n}`);
         atlas.setPens(meta.pens ?? []);
+        atlas.setSolids(meta.solids ?? []);
+        atlas.open = meta.open ?? [];
         let o = bytes.indexOf(10) + 1;
         const want = atlas.n * atlas.n * BYTES_PER_CELL;
         if (bytes.length - o !== want) throw new Error(`atlas: ${bytes.length - o} bytes of cells, want ${want}`);
@@ -449,18 +613,57 @@ export class Atlas implements Terrain {
     }
 
     private planes(): Array<Float32Array | Uint8Array | Int16Array | Uint16Array> {
-        return [this.height_, this.flags, this.zone, this.depthCm, this.water, this.slope, this.pen, this.climbTop, this.surfaceCm, this.floorCm, this.canopyCm];
+        return [this.height_, this.flags, this.zone, this.depthCm, this.water, this.slope, this.pen, this.climbTop, this.surfaceCm, this.floorCm, this.canopyCm, this.deckCm];
     }
 }
 
+/** Where in a pen a pose must be for `inPenOf` (review finding 9). */
+export type InPenOptions = {
+    /** The pose's height (m): it must be on or just over the pen's ground, from 0.2 under it to `max(2 m, height)` over it. */
+    y?: number;
+    /** The body's height (m) for that band. */
+    height?: number;
+    /** Its mode: under the ground (`burrow`) is never in a pen. */
+    mode?: string;
+    /**
+     * A farm plot's part the raided kind lives in (the scene's own rule, `placement.ts`: poultry the run, grazers and the
+     * large the paddock, the rest the yard): the pose must be inside it. A field has no parts: its whole.
+     */
+    part?: PenPart["part"];
+};
+
 /**
- * Whether a point lies in the pen a container answers to (`Terrain.penOf`): the farm raid's attestation (rule book §7:
- * "the hunter's pose lies inside that farm's pen", in the town's atlas). False when the island has no such pen.
+ * Whether a pose lies in the pen a container answers to (`Terrain.penOf`): the farm raid's attestation (rule book §7:
+ * "the hunter's pose lies inside that farm's pen", in the town's atlas). False when the island has no such pen. With a
+ * height, only on or just over the pen's ground (a flyer high over a farm is not in it); with a part, only in that part
+ * of a farm plot (a fox in the farmyard is not in the hens' run).
  */
-export function inPenOf(terrain: Terrain, key: string, x: number, z: number): boolean {
+export function inPenOf(terrain: Terrain, key: string, x: number, z: number, options: InPenOptions = {}): boolean {
     const pen = terrain.penOf?.(key) ?? null;
     if (pen === null || pen <= 0) return false;
-    return terrain.cell(x, z)?.pen === pen;
+    if (terrain.cell(x, z)?.pen !== pen) return false;
+    if (options.mode === "burrow") return false;
+    if (options.y !== undefined) {
+        const {ground} = standingCell(terrain, x, z, "ground");
+        if (options.y < ground - 0.2 || options.y > ground + Math.max(2, options.height ?? 0)) return false;
+    }
+    if (options.part) {
+        const parts = terrain.penInfo?.(pen)?.parts;
+        if (parts?.length) {
+            const box = parts.find((p) => p.part === options.part);
+            if (!box || !inPart(box, x, z)) return false;
+        }
+    }
+    return true;
+}
+
+/** Whether a point is inside a farm plot's part (its box, turned about its middle: `geom.ts` inBox). */
+function inPart(b: PenPart, x: number, z: number): boolean {
+    const c = Math.cos(b.rot);
+    const s = Math.sin(b.rot);
+    const dx = x - b.x;
+    const dz = z - b.z;
+    return Math.abs(dx * c + dz * s) <= b.w / 2 && Math.abs(-dx * s + dz * c) <= b.d / 2;
 }
 
 /** An atlas from a URL (the page's practice mode, the server's local file served over HTTP): fetch, then read. */
@@ -496,20 +699,21 @@ function bilinear(n: number, half: number, x: number, z: number, h: (i: number, 
 /** Half a cell's diagonal (m): a cell's far edge from a point beside it. */
 const HALF_DIAGONAL = (CELL_SIZE * Math.SQRT2) / 2;
 
-function withPen(cell: TerrainCell, info: PenInfo | undefined, x: number, z: number): TerrainCell {
+/** A cell with its pen's barrier (`TerrainCell.penTop` etc.; x, z in the pen's own frame). */
+export function withPen(cell: TerrainCell, info: PenInfo | undefined, x: number, z: number): TerrainCell {
     if (!info) return cell;
     const ceiling = penCeiling(info, x, z, cell.height, HALF_DIAGONAL);
     return {...cell, penTop: info.top, penRoofed: info.roofed, ...(Number.isFinite(ceiling) ? {penCeiling: ceiling} : {})};
 }
 
-function keyIndex(pens: readonly PenInfo[]): Map<string, number> {
+export function keyIndex(pens: readonly PenInfo[]): Map<string, number> {
     const out = new Map<string, number>();
     for (const p of pens) for (const key of p.keys) if (!out.has(key)) out.set(key, p.pen);
     return out;
 }
 
 /** A container's pen: its own key, else (a household's display or room: `<home>:tank`, `<home>~room`) its home's. */
-function penOfKey(byKey: Map<string, number>, key: string): number | null {
+export function penOfKey(byKey: Map<string, number>, key: string): number | null {
     const own = byKey.get(key);
     if (own !== undefined) return own;
     const home = /^([^:~]+#\d+)[:~]/.exec(key);
@@ -532,6 +736,8 @@ export class LazyTerrain implements Terrain {
     readonly n: number;
     readonly island: IslandId;
     readonly half: number;
+    readonly solids: SolidIndex | null;
+    readonly open: readonly string[];
 
     constructor(source: CellSource, cap?: number);
     constructor(island: IslandId, half: number, sampler: ArkWorldSampler, pens?: unknown);
@@ -544,6 +750,8 @@ export class LazyTerrain implements Terrain {
         this.n = Math.round((this.half * 2) / CELL_SIZE);
         this.byPen = new Map(this.source.pens.map((p) => [p.pen, p]));
         this.byKey = keyIndex(this.source.pens);
+        this.solids = solidIndexOf(this.source);
+        this.open = this.source.open ?? [];
     }
 
     cell(x: number, z: number): TerrainCell | null {

@@ -28,7 +28,7 @@ import {displayLength} from "@/ark-scene/sizes";
 export type SolidAudit = {before: boolean; items: number; samples: number; props: number; kinds: string[]; byKind: Record<string, number>; byArea: Record<string, number>; pairs: Record<string, number>; examples: string[]; ms: number};
 
 /** `trace`: each walker's drawn pose at each sample (world frame), for the frames (`scripts/ark-solid-frames.mts`). */
-export function townSolidAudit(options: {hours: number; step: number; before?: boolean; trace?: (id: string, slug: string, x: number, z: number, radius: number) => void; snapshot?: unknown; from?: number; hits?: (t: number, id: string, slug: string, prop: string, depth: number) => void}): SolidAudit {
+export function townSolidAudit(options: {hours: number; step: number; before?: boolean; trunks?: boolean; trace?: (id: string, slug: string, x: number, z: number, radius: number) => void; snapshot?: unknown; from?: number; hits?: (t: number, id: string, slug: string, prop: string, depth: number) => void}): SolidAudit {
     const before = options.before === true;
     const hoursArg = options.hours;
     const stepArg = options.step;
@@ -53,6 +53,9 @@ export function townSolidAudit(options: {hours: number; step: number; before?: b
     // The props to check: the solids, and the shrubs (`obstacles.ts` low trees).
     type Prop = {id: string; kind: string; d: (x: number, z: number) => number; gap: number; cx: number; cz: number; reach: number; top: number; base: number};
     const props: Prop[] = solids.map((s) => ({id: s.id, kind: s.kind, gap: s.gap, top: s.top, base: s.base, d: (x: number, z: number) => solidDistance(s, x - origin.x, z - origin.z), cx: (s.shape === "segment" ? (s.ax + s.bx) / 2 : s.x) + origin.x, cz: (s.shape === "segment" ? (s.az + s.bz) / 2 : s.z) + origin.z, reach: s.shape === "circle" ? s.r : s.shape === "box" ? Math.hypot(s.hw, s.hd) : Math.hypot(s.bx - s.ax, s.bz - s.az) / 2 + s.r}));
+    // (`trunks`: the trees' hard trunks too, `obstacles.ts` trees as drawn; PRACTICE-PEN, the owner 2026-12-01: "tree trunks
+    // can be walked through too".)
+    if (options.trunks) for (const o of townObstacles(undefined, placed.open)) if (o.kind === "tree" && !o.soft) props.push({id: o.id, kind: "trunk", gap: 0, top: Infinity, base: -Infinity, d: (x, z) => Math.hypot(x - origin.x - o.x, z - origin.z - o.z) - o.r, cx: o.x + origin.x, cz: o.z + origin.z, reach: o.r});
     for (const o of townObstacles(undefined, placed.open)) if (o.kind === "tree" && o.soft) props.push({id: o.id, kind: "shrub", gap: 0.16, top: Infinity, base: -Infinity, d: (x, z) => Math.hypot(x - origin.x - o.x, z - origin.z - o.z) - o.r, cx: o.x + origin.x, cz: o.z + origin.z, reach: o.r});
     // (A 4 m grid of props for the look-ups.)
     const grid = new Map<string, Prop[]>();

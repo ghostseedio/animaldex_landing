@@ -40,6 +40,7 @@ import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_RIM, ARK_SKY_HORIZON, ARK_SKY_ZENI
 import {daylightAt, type ArkDaylight} from "@/lib/ark-daylight";
 import {equirectSkyLight, generatedSkyLight, type Rgb} from "@/ark-scene/sky-light";
 import {ARK_SUN_SHADOW, sunSpread} from "@/ark-scene/shadow-soft";
+import {ARK_PLANAR} from "@/ark-scene/planar-shadows";
 
 const SKY_SETTINGS = {turbidity: 3.2, rayleigh: 1.8, mieCoefficient: 0.003, mieDirectionalG: 0.82};
 /**
@@ -66,6 +67,8 @@ const DAY_SKY_GAIN = 1.29;
  * brings the soft light back (an overcast day has no hard shadows) and the sun's last 14 degrees hand it back too
  * (dawn, dusk). `docs/ark/shadows/README.md` milestone 2.
  */
+/** SHADOWS lane round 2: how much a planar shadow darkens the ground on a clear day (`planar-shadows.ts`, multiplied). */
+const PLANAR_DEPTH = 0.55;
 const CLEAR_SHADE: {sky: number; fill: number; sun: number; blue?: number} = {sky: 0.65, fill: 0.8, sun: 1.4, blue: 1};
 /** SHADOWS lane: of the light scattered in clear water under a clear sky, the sun's share (the rest the sky's). */
 const WATER_SUN_SHARE = 0.6;
@@ -381,6 +384,9 @@ export class ArkLighting {
 
         this.sun.color.set(day.light.color);
         const shade = this.clearShade(day);
+        // SHADOWS lane round 2: the planar shadows' depth (`planar-shadows.ts`): the sun's share of the light on the ground,
+        // a clear day's with the sun up, none at night, under water or under a full overcast.
+        ARK_PLANAR.arkPlanarShade.value = this.underwater || day.night > 0.5 ? 0 : PLANAR_DEPTH * MathUtils.smoothstep(day.elevation, 2, 14) * (1 - MathUtils.smoothstep(ARK_ENV.cloud.value, 0.15, 0.8));
         // SHADOWS lane: how much of clear water's own light is the sun's (scattered in it), so how dark a shadow on it is.
         this.waterSun = WATER_SUN_SHARE * shade;
         const tune: {sky: number; fill: number; sun: number; blue?: number} = (globalThis as {__arkShade?: typeof CLEAR_SHADE}).__arkShade ?? CLEAR_SHADE;
