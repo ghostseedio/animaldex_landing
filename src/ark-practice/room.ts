@@ -23,13 +23,15 @@ import {boundFacts, homePen} from "@/ark-practice/home-pen";
 import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 import {colliderDistance, ColliderSet, type Collider, type ColliderKind} from "@/ark-scene/collide/colliders";
+import type {Solid} from "@/ark-control/solids";
 import {bodyRadius, bodyShape} from "@/ark-scene/collide/bodies";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {SurfacePoint} from "@/ark-scene/micro";
 import {clingAt, clingFrame, clingStart, clingStep, clingTarget, type Cling} from "@/ark-practice/cling";
 import {canopyAt, canopyFrame, canopyStep, CANOPY_REACH_M, type CanopyHold, type CanopyPoint} from "@/ark-practice/canopy-walk";
 import {rangeCrossAt, rangeCrossTo, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
-import {airStep, boardJump, hop, jumpOff, rideFrame, rideStep, tiltOnHost, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
+import {airStep, boardJump, hop, jumpOff, rideBasis, rideFrame, rideStep, tiltOnHost, SPOT_END, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
+import {solidDistance} from "@/ark-control/solids";
 import {hopFlight, hops} from "@/ark-scene/riders";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
@@ -171,6 +173,13 @@ export type PracticeOptions = {
      * to move through cars as an animal"): solid as the colliders are, asked each step.
      */
     movers?: ((x: number, z: number, reach: number) => Collider[]) | null;
+    /** The island's other animals near a point as drawn now, their bodies' capsules (`types.ts` animalBodies): solid to it. */
+    bodies?: ((x: number, z: number, reach: number) => Solid[]) | null;
+    /**
+     * Any animal as a host, by its id (`types.ts` practiceHost: its trunk's surface as the scene draws riders on it, at its
+     * pose now): a flyer that comes down onto one's back stands on it, walks over it and rides it (`landOnBack`).
+     */
+    hostOf?: ((id: string) => RideHost | null) | null;
     /** A tree's leaves, branches and bark near (x, z) (the drawn trees' attach points): a small climber up in a tree walks them (`canopy-walk.ts`). */
     canopy?: ((x: number, z: number, r: number) => CanopyPoint[]) | null;
     /**
@@ -247,6 +256,17 @@ function walkwayTerrain(base: Terrain, top: (x: number, z: number) => number | n
     });
 }
 
+
+/** A flyer comes down onto an animal's back from at most this far over its body's top (m). */
+const BACK_LAND_ABOVE = 0.6;
+
+/** An animal's body (a capsule, `types.ts` animalBodies) as a collider for the room's own capsule check. */
+function bodyCollider(b: Solid): Collider {
+    const base = {kind: "post" as const, id: b.id, y0: b.y0, y1: b.y1, gap: 0};
+    if (b.shape === "segment") return {...base, shape: "segment", cx: (b.ax + b.bx) / 2, cz: (b.az + b.bz) / 2, ax: b.ax, az: b.az, bx: b.bx, bz: b.bz, r: b.r, reach: Math.hypot(b.bx - b.ax, b.bz - b.az) / 2 + b.r} as Collider;
+    const r = b.shape === "circle" ? b.r : Math.max(-b.hx0, b.hx1, -b.hz0, b.hz1);
+    return {...base, shape: "circle", cx: b.x, cz: b.z, r, reach: r} as Collider;
+}
 
 /**
  * Lane CLIMB (the owner, 2026-12-01: "when i try to steer the gecko it doesn't get near to house walls"). The core's
@@ -431,6 +451,8 @@ export class PracticeRoom {
     private fallV = 0;
     /** On its host or in a jump (a rider, a hopper: `ride.ts`), or null. */
     private ride: Ride | null = null;
+    /** The host it rides or would board: its own (a flea's cat), or the animal whose back it came down onto. */
+    private host: RideHost | null = null;
     /** It moves by jumps (a flea: `riders.ts` HOPPERS): Space is its jump. */
     readonly hopper: boolean;
     private meters: Meters = freshMeters();
@@ -505,6 +527,7 @@ export class PracticeRoom {
             const kept = o.colliders.list.filter((c) => !climbable(c as Collider)) as Collider[];
             if (kept.length < o.colliders.list.length) this.climbSet = new ColliderSet(kept, `${o.colliders.version}:climb:${stepUp}`, [...o.colliders.gates]);
         }
+        this.host = o.rideHost ?? null;
         if (o.rideHost && o.rideOn && !climbOff()) this.ride = {on: "host", s: o.rideOn.s, phi: o.rideOn.phi, ang: 0};
         this.facts = {id: o.animal.id, slug: o.animal.slug, zone: o.animal.zone, area: o.animal.area, enclosure: null, pen: null};
         this.home = {zone: o.animal.zone, area: o.animal.area};
@@ -655,7 +678,7 @@ export class PracticeRoom {
 
     private ctx() {
         // (No wire here: its x and z stay floats.)
-        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS()), smooth: true, wire: false as const, range: this.o.range ?? null};
+        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: signals(this.meters, this.lastCheckS()), smooth: true, wire: false as const, range: this.o.range ?? null, bodies: this.o.bodies ?? null};
     }
 
     private lastCheckS(): number {
@@ -718,6 +741,9 @@ export class PracticeRoom {
             if (frame) return frame;
         }
         let next = stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
+        // (A flyer coming down onto another animal's back: it stands there, `landOnBack`.)
+        const onBack = !behaviour && next.mode === "air" ? this.landOnBack(next, input, now, behaviour) : null;
+        if (onBack) return onBack;
         next = this.solid(this.mover, next);
         if (!behaviour) next = this.unstick(this.mover, next, input, step);
         // Off an edge (a rock's top, a ledge: more than a slope's 25 cm in a frame), it falls under gravity, never appearing
@@ -793,11 +819,51 @@ export class PracticeRoom {
         return res.input;
     }
 
+    /**
+     * The owner, 2026-12-02: "a bird should be able to land on an elephant". A flyer coming down (or asked to land) over
+     * another animal's drawn body, within `BACK_LAND_ABOVE` over its top, stands on its back: it boards it as a rider
+     * (`ride.ts`: the spot on its trunk's surface under it, the way the scene draws riders on a coat), walks over it, goes
+     * with it as it walks, and takes off from it (Takeoff) or jumps down. Null: not here.
+     */
+    private landOnBack(next: MoverState, input: ControlInput, now: number, behaviour: {behaviour: KindBehaviour; since: number} | null): PracticeFrame | null {
+        if (!this.o.bodies || !this.o.hostOf || !(input.land || next.vy < 0 || input.vertical < -0.3)) return null;
+        for (const b of this.o.bodies(next.x, next.z, this.a.radius)) {
+            if (solidDistance(b, next.x, next.z) > 0 || next.y > b.y1 + BACK_LAND_ABOVE || next.y < b.y1 - 0.3) continue;
+            const host = this.o.hostOf(b.id.replace(/^animal:/, ""));
+            if (!host) continue;
+            // (The spot on its back nearest under it: across its trunk's top half, `s` along, `phi` round from the spine.)
+            let best: {s: number; phi: number; d: number} | null = null;
+            for (let s = -SPOT_END; s <= SPOT_END + 1e-9; s += 0.05) {
+                for (let phi = -1.2; phi <= 1.2 + 1e-9; phi += 0.1) {
+                    const p = host.drawn?.({s, phi}) ?? host.at({s, phi});
+                    if (!p) continue;
+                    const d = Math.hypot(p.x - next.x, p.z - next.z) + Math.max(0, p.y - next.y - 0.3);
+                    if (!best || d < best.d) best = {s, phi, d};
+                }
+            }
+            if (!best || best.d > Math.max(this.a.radius, 0.1) + 0.25) continue;
+            const basis = rideBasis(host, best);
+            const way = {x: Math.sin(next.yaw), y: 0, z: Math.cos(next.yaw)};
+            const ang = basis ? Math.atan2(way.x * basis.ePhi.x + way.z * basis.ePhi.z, way.x * basis.eS.x + way.z * basis.eS.z) : 0;
+            this.host = host;
+            this.ride = {on: "host", s: best.s, phi: best.phi, ang};
+            const f = rideFrame(host, this.ride);
+            if (!f) {
+                this.ride = null;
+                this.host = this.o.rideHost ?? null;
+                continue;
+            }
+            this.log(`[ark practice] lands on ${host.id}'s back`);
+            return this.surfaceFrame(f, {x: this.mover.x, y: this.mover.y, z: this.mover.z}, 1 / 60, now, behaviour, {host: host.id, s: best.s, phi: best.phi}, "climb", "land");
+        }
+        return null;
+    }
+
     /** A hopper's jump from the ground: onto its host if it is within a jump (`mayBoard`: Space, not the stick), else a hop ahead. */
     private startHop(from?: {x: number; y: number; z: number}, way?: {x: number; z: number}, mayBoard = true): void {
         const m = this.mover;
         const at = from ?? {x: m.x, y: m.y, z: m.z};
-        const host = this.o.rideHost;
+        const host = this.host;
         const board = host && mayBoard ? boardJump(host, at) : null;
         this.ride = board ?? this.clampHop(hop(at, way ?? {x: Math.sin(m.yaw), z: Math.cos(m.yaw)}, this.a.D, this.floorAt(at.y)));
         this.log(board ? "[ark practice] jump onto its host" : "[ark practice] hop");
@@ -859,12 +925,23 @@ export class PracticeRoom {
      * surface; Space jumps off.
      */
     private rideFrameStep(input: ControlInput, dt: number, now: number, behaviour: {behaviour: KindBehaviour; since: number} | null, look: PracticeLook | null): PracticeFrame | null {
-        const host = this.o.rideHost ?? null;
+        const host = this.host;
         let ride = this.ride!;
         const was = {x: this.mover.x, y: this.mover.y, z: this.mover.z};
         if (ride.on === "host") {
             if (!host) {
                 this.toGround(was, this.mover.yaw, now);
+                return null;
+            }
+            // (A flyer on another animal's back takes off from it.)
+            if (input.takeoff && this.a.canFly) {
+                const from = host.drawn?.(ride) ?? host.at(ride) ?? was;
+                this.ride = null;
+                this.host = this.o.rideHost ?? null;
+                this.mover = {...startMover({x: from.x, y: from.y + 0.02, z: from.z, yaw: this.mover.yaw, mode: "air"}, this.ctx()), clip: "takeoff", vy: 1.5, switchUntil: now / 1000};
+                this.motion = newMotion(this.mover, now);
+                this.lastCheck = now;
+                this.log("[ark practice] takes off from its host's back");
                 return null;
             }
             if (input.jump) {
@@ -1268,7 +1345,8 @@ export class PracticeRoom {
         // depth was read as a negative clearance, could then do nothing: the sweep of a point already touching is 0.)
         const SLACK = 0.01;
         // (The cars near it now, with the fixed things: `movers`.)
-        const moving = this.o.movers?.(next.x, next.z, half + r + 8) ?? [];
+        // (And the other animals as drawn now, their capsules: the owner, 2026-12-02, "bird through elephant".)
+        const moving = [...(this.o.movers?.(next.x, next.z, half + r + 8) ?? []), ...(this.o.bodies?.(next.x, next.z, half + r + 4) ?? []).map(bodyCollider)];
         const cars = moving.length ? new ColliderSet(moving, "movers") : null;
         const clearance = (x: number, z: number) => Math.min(set.clearance(x, z, r, r + 1, base, height), cars ? cars.clearance(x, z, r, r + 1, base, height) : Infinity);
         const overlap = (p: {x: number; z: number}) => Math.max(0, r - SLACK - clearance(p.x, p.z));

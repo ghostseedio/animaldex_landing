@@ -629,11 +629,20 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * spot is drawn; `spot` its spot while it is on its host (null: off it, hopping about). Null: no host (not a rider).
      */
     practiceRide?: (id: string) => {host: RideHost; spot: RideSpot | null} | null;
+    /** Lane SURFACES: any animal as a host (its trunk's surface as posed now): a flyer that comes down on its back rides it. */
+    practiceHost?: (id: string) => RideHost | null;
     /**
      * Lane ARBOREAL: a tree-dweller's canopy range while the server's switch is on (Space up in a tree crosses to the next
      * tree on it: `canopy-range.ts` rangeCrossTo), else null.
      */
     practiceRange?: (id: string) => CanopyRange | null;
+    /**
+     * Lane SURFACES (the owner, 2026-12-02: "animals are able to walk through each other e.g. bird through elephant"): the
+     * island's other animals near a point as drawn now, each its body's capsule (`collide/bodies.ts` bodyShape at its drawn
+     * size: a segment along its spine, its half width round it, from its feet to its height), world frame, all but the
+     * steered one (`exceptId`). A steered animal never goes deeper into one (`movement.ts` MoveContext.bodies).
+     */
+    animalBodies?: (exceptId: string) => (x: number, z: number, reach: number) => import("@/ark-control/solids").Solid[];
     /**
      * Practice: each of the reader's own animals in the read and how the scene has it now: drawn one by one this frame
      * (else in its herd, past the render distance, before its first step, or with no place), on the town island, busy in a

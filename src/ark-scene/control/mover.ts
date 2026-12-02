@@ -25,6 +25,7 @@ import {NO_INPUT, restingY, startMover, stepMover, type ControlInput, type Mover
 import {surfaceY, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
 import {abilitiesOf, type Abilities} from "@/ark-control/species";
 import {LAZY_CELLS, LazyTerrain, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import type {Solid} from "@/ark-control/solids";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import type {Clip, CorrectionMessage, Mode, StartPose} from "@/ark-control/protocol";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
@@ -205,6 +206,11 @@ export type ControlMoverOptions = {
     localMeters?: boolean;
     /** The clock (ms), for the self check and the meters. */
     now?: () => number;
+    /**
+     * The other animals near a point as drawn now (world frame: the scene's `animalBodies`), solid to it: the page's own
+     * check (`movement.ts` MoveContext.bodies), never the server's.
+     */
+    bodies?: ((x: number, z: number, reach: number) => Solid[]) | null;
 };
 
 export class ControlMover {
@@ -259,7 +265,15 @@ export class ControlMover {
     }
 
     private ctx() {
-        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: this.sig};
+        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: this.sig, bodies: this.options.bodies ? (x: number, z: number, reach: number) => this.localBodies(x, z, reach) : null};
+    }
+
+    /** The drawn animals' bodies in this island's frame (the mover's), from the scene's world-frame ones. */
+    private localBodies(x: number, z: number, reach: number): Solid[] {
+        const w = this.world.toWorld(this.island, x, z);
+        const dx = w.x - x;
+        const dz = w.z - z;
+        return (this.options.bodies?.(w.x, w.z, reach) ?? []).map((b) => (b.shape === "segment" ? {...b, ax: b.ax - dx, az: b.az - dz, bx: b.bx - dx, bz: b.bz - dz} : {...b, x: b.x - dx, z: b.z - dz}));
     }
 
     /** The live server's meters as the mover's signals (no run while exhausted, the stumble). */

@@ -25,6 +25,7 @@ import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePo
 import {CELL, roofPitchAt, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {arcVerdict, burstBand, capFor, ceilingY, cellAllows, canSwitch, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockStepOnto, rockStepUp, stepLimits, surfaceY, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
+import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
 import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
 import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 import {ISLANDS} from "@/ark-control/islands";
@@ -127,6 +128,15 @@ export type MoveContext = {
     sig: Signals | null;
     /** Eased turns, take-offs and landings (the practice room's steering, the owner 2026-12-01); the live mover as before without. */
     smooth?: boolean;
+    /**
+     * The other animals' bodies near a point now, as the page draws them (lane SURFACES, the owner 2026-12-02: "animals
+     * are able to walk through each other e.g. bird through elephant"): each its capsule (`collide/bodies.ts` bodyShape:
+     * a segment along its spine, its half width round it) from its feet to its height, in this terrain's frame. A step
+     * that takes its body deeper into one is refused (`intoBody`); one that walked into it may always walk out. The
+     * page's alone: the server does not run the scene's schedules, so it never knows where the island's other animals
+     * are drawn, and this only ever shortens a step, so the server never corrects a pose for it. Absent: none.
+     */
+    bodies?: ((x: number, z: number, reach: number) => readonly Solid[]) | null;
     /**
      * False: no wire (practice's room, which nothing checks over a wire): its x and z stay floats. By default they are on
      * the island's wire grid, as the server reads them (lane PC-EDGES).
@@ -575,6 +585,11 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
         next.blocked = blockedBy(path);
         return false;
     }
+    // (Into another animal's drawn body: the page's own check, `MoveContext.bodies`.)
+    if (intoBody(ctx, s, nx, nz, y)) {
+        next.blocked = "terrain";
+        return false;
+    }
     placeOnGrid(next, fx, fz, unit);
     next.y = y;
     next.mode = nextMode;
@@ -758,6 +773,7 @@ function airStep(next: MoverState, s: MoverState, fx: number, fz: number, vy: nu
     y = lifted;
     if (!cellAllows(a, facts, "air", cell, y, ground, y < s.y).ok) return "blocked";
     if (pathClear(s, {x, y, z, mode: "air"}, ctx)) return "blocked";
+    if (intoBody(ctx, s, x, z, y)) return "blocked";
     placeOnGrid(next, fx, fz, unit);
     next.y = y;
     return "moved";
@@ -917,6 +933,24 @@ function finishClimb(next: MoverState, s: MoverState, input: ControlInput, dt: n
         next.switchUntil = next.t + (SWITCH_SECONDS.air ?? 0.6);
     }
     return next;
+}
+
+/**
+ * Whether a body moving from its pose to (x, y, z) goes deeper into another animal's body than it was (`MoveContext.bodies`):
+ * its disc of its radius against each capsule its height span reaches into, the deepest overlap before and after.
+ */
+function intoBody(ctx: MoveContext, s: MoverState, x: number, z: number, y: number): boolean {
+    if (!ctx.bodies) return false;
+    const {a} = ctx;
+    const list = ctx.bodies(x, z, a.radius + 4);
+    if (!list.length) return false;
+    const depth = (px: number, pz: number, base: number) => {
+        let deepest = 0;
+        for (const b of list) if (spansSolid(b, base, Math.max(a.height, 0.02))) deepest = Math.max(deepest, a.radius - solidDistance(b, px, pz));
+        return deepest;
+    };
+    const after = depth(x, z, y);
+    return after > 1e-4 && after > depth(s.x, s.z, s.y) + 1e-4;
 }
 
 /** How high it is over what is below it (the ground or the water), m. */

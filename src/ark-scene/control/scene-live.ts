@@ -56,6 +56,8 @@ export type SceneForControl = {
     practiceSampler: (id?: string) => ArkPracticeWorld | null;
     cameraYaw: () => number;
     holdInteraction?: (reason: string) => () => void;
+    /** The other animals as drawn now (`types.ts` animalBodies), solid to the steered one. */
+    animalBodies?: (exceptId: string) => (x: number, z: number, reach: number) => import("@/ark-control/solids").Solid[];
 };
 
 export type SceneLiveOptions = {url: string; tier: Tier; appVersion?: string; onNote: (note: ArkControlNote) => void};
@@ -137,7 +139,7 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         {},
         emit,
         {onStatus: (status) => o.onNote({kind: "status", animalId: id, status})},
-        {hasClip: scene.puppetClips(ask.slug), acts: ask.acts ?? {}}
+        {hasClip: scene.puppetClips(ask.slug), acts: ask.acts ?? {}, bodies: scene.animalBodies?.(ask.animalId) ?? null}
     );
     control = new PlayerControl(driver, {
         targets: {keys: window, pointer: scene.el},

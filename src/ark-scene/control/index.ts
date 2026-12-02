@@ -28,7 +28,7 @@ import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type Came
 import {buttonId, buttonLabel, ControlHud, HUD_WORDS, hudButtons, outcomeLine, type ActionState} from "@/ark-scene/control/hud";
 import {behaviourClipsAt, behavioursOf, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
-import {ControlMover, puppetOf, type ControlAnimal, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
+import {ControlMover, puppetOf, type ControlAnimal, type ControlMoverOptions, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
 import {ControlNet, type NetEvents, type NetOptions, type OwnSession} from "@/ark-scene/control/net";
 
 export {ControlWorld, ControlMover, localSampler, puppetOf, startPoseFor} from "@/ark-scene/control/mover";
@@ -87,6 +87,8 @@ function playing(active: {behaviour: KindBehaviour; since: number} | null, nowMs
 export type DriverOptions = {
     /** The rig's clips (the kind's buttons keep only the behaviours it can play). */
     hasClip?: ((clip: string) => boolean) | null;
+    /** The other animals as drawn now (world frame), solid to it (`ControlMoverOptions.bodies`). */
+    bodies?: ControlMoverOptions["bodies"];
 };
 
 /**
@@ -113,7 +115,7 @@ export class PracticeDriver implements ControlDriver {
 
     constructor(world: ControlWorld, animal: ControlAnimal, start: {x: number; z: number; yaw: number}, options: {now: () => number; log?: (line: string) => void} & DriverOptions) {
         this.animalId = animal.id;
-        this.mover = new ControlMover(world, animal, start, {selfCheck: true, localMeters: true, now: options.now});
+        this.mover = new ControlMover(world, animal, start, {selfCheck: true, localMeters: true, now: options.now, bodies: options.bodies});
         this.log = options.log ?? (() => undefined);
         this.buttons = kindButtons(animal.slug, options.hasClip);
     }
@@ -201,6 +203,7 @@ export class LiveDriver implements ControlDriver {
     private readonly now: () => number;
     /** Behaviour acts allowed (the own answer's `signatures`; no flags given: allowed). */
     private readonly signatures: boolean;
+    private readonly bodies: ControlMoverOptions["bodies"] | null;
 
     constructor(
         private readonly world: ControlWorld,
@@ -217,6 +220,7 @@ export class LiveDriver implements ControlDriver {
         this.buttons = allowedButtons(kindButtons(animal.slug, options.hasClip), options.acts);
         this.signatures = !options.acts || options.acts.signatures === true;
         this.now = options.now ?? (() => performance.now());
+        this.bodies = options.bodies ?? null;
         const island = world.islandAt(start.x, start.z);
         if (!island || island !== net.island) throw new Error("control: the room is for another island");
         this.island = island;
@@ -243,7 +247,7 @@ export class LiveDriver implements ControlDriver {
         if (session.animalId !== this.animal.id) return;
         const at = this.world.toWorld(this.island, session.start.x, session.start.z);
         // (A resume keeps the mover it had: the server's next correction puts it right.)
-        this.mover ??= new ControlMover(this.world, this.animal, {x: at.x, z: at.z, yaw: session.start.yaw, y: session.start.y, mode: session.start.mode});
+        this.mover ??= new ControlMover(this.world, this.animal, {x: at.x, z: at.z, yaw: session.start.yaw, y: session.start.y, mode: session.start.mode}, {bodies: this.bodies});
         this.emit({kind: "started", session});
     }
 

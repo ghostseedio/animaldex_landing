@@ -12,6 +12,9 @@ import {BOARD_REACH, JUMP_BODIES, TURN_RATE, type RideHost} from "@/ark-practice
 import {PracticeRoom} from "@/ark-practice/room";
 import {CELL, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {NO_INPUT} from "@/ark-control/movement";
+import {abilitiesOf} from "@/ark-control/species";
+import {solidDistance, type Solid} from "@/ark-control/solids";
+import {bodyShape} from "@/ark-scene/collide/bodies";
 
 const flat: Terrain = {
     height: () => 0,
@@ -157,4 +160,50 @@ test("indoors (a cat on a room's floor, inside its house's collider): off onto t
         assert.ok(colliderDistance(house, f.x, f.z) < 0, `never out through the wall (${f.x.toFixed(3)}, ${f.z.toFixed(3)})`);
         assert.ok(f.y >= 0.5 - 1e-9, "never under the floor");
     }
+});
+
+/** Lane SURFACES: an elephant walking a 20 m circle at `pace` m/s, and its body's capsule as `types.ts` animalBodies has it. */
+function elephant(t: number, pace: number) {
+    const L = abilitiesOf("african-bush-elephant").D;
+    const shape = bodyShape("african-bush-elephant", L);
+    const a = (pace * t) / 20;
+    const frame: HostFrame = {x: 20 * Math.sin(a), y: 0, z: 20 * (1 - Math.cos(a)), nx: 0, ny: 1, nz: 0, tx: Math.cos(a), ty: 0, tz: Math.sin(a), length: L, height: shape.height, radius: shape.radius, body: "m", rest: 0};
+    const body: Solid = {kind: "post", id: "animal:ele", y0: 0, y1: shape.height, gap: 0, shape: "segment", ax: frame.x - frame.tx * shape.half, az: frame.z - frame.tz * shape.half, bx: frame.x + frame.tx * shape.half, bz: frame.z + frame.tz * shape.half, r: shape.radius};
+    return {frame, body};
+}
+
+test("animals are solid to each other: a steered fox stops at an elephant's drawn body, within 3 cm", () => {
+    const {body} = elephant(0, 0);
+    const fox = abilitiesOf("red-fox");
+    const room = new PracticeRoom({animal: {id: "fox", slug: "red-fox", zone: "farm_garden", area: null}, start: {x: 0, z: 6, yaw: Math.PI}, terrain: flat, now: 0, colliders: null, bodies: () => [body]});
+    let now = 0;
+    let f = room.step(NO_INPUT, 1 / 60, now);
+    for (let k = 0; k < 60 * 10; k++) f = room.step({...NO_INPUT, dirX: 0, dirZ: -1, amount: 1}, 1 / 60, (now += 1000 / 60));
+    const gap = solidDistance(body, f.x, f.z) - fox.radius;
+    assert.ok(gap > -0.01 && gap < 0.03, `stopped ${(gap * 100).toFixed(1)} cm from its body`);
+});
+
+test("a sparrow lands on a walking elephant's back, rides it on its drawn back (within 3 mm) and takes off", () => {
+    let t = 0;
+    const host: RideHost = {id: "ele", at: (spot) => hostSurface(elephant(t, 1).frame, spot)};
+    const room = new PracticeRoom({animal: {id: "b", slug: "house-sparrow", zone: "farm_garden", area: null}, start: {x: 0, z: 6, y: 5, yaw: Math.PI}, terrain: flat, now: 0, colliders: null, bodies: () => [elephant(t, 1).body], hostOf: (id) => (id === "ele" ? host : null)});
+    let now = 0;
+    let rode = 0;
+    let worst = 0;
+    let off = false;
+    let at = room.step(NO_INPUT, 1 / 60, now);
+    for (let k = 0; k < 60 * 25 && !off; k++) {
+        t += 1 / 60;
+        const {frame} = elephant(t, 1);
+        const dx = frame.x - at.x, dz = frame.z - at.z, d = Math.hypot(dx, dz) || 1;
+        const input = rode > 0 ? (t > 20 ? {...NO_INPUT, takeoff: true} : NO_INPUT) : {...NO_INPUT, dirX: dx / d, dirZ: dz / d, amount: d > 0.3 ? 1 : 0, flap: true, vertical: d < 1.5 ? -1 : 0, land: d < 1.5};
+        const f = (at = room.step(input, 1 / 60, (now += 1000 / 60)));
+        if (f.ride) {
+            rode++;
+            worst = Math.max(worst, offSurface(frame, f));
+        } else if (rode > 0) off = true;
+    }
+    assert.ok(rode > 60 * 5, `rode it ${(rode / 60).toFixed(1)} s`);
+    assert.ok(worst < 0.003, `on its back (${(worst * 1000).toFixed(2)} mm off at worst)`);
+    assert.ok(off, "took off from it");
 });

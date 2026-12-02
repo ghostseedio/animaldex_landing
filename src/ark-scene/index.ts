@@ -1757,6 +1757,43 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // 3.3 fix (log): who left the roster lately (a death of the record): where it was, for where its body lies (`live-deaths.ts`).
     const departed = new Map<string, Entry>();
     const allEntries = () => (visitor || ghosts.length || mealGhosts.length ? [...entries, ...ghosts, ...mealGhosts, ...(visitor ? [visitor] : [])] : entries);
+    // Lane SURFACES: every drawn animal's body now, in 8 m cells, laid again 20 times a second (a steered animal asks
+    // each step: `movement.ts` MoveContext.bodies). Its drawn place, feet and heading, its body's capsule at its drawn size.
+    const drawnBodies = {at: -Infinity, cells: new Map<number, import("@/ark-control/solids").Solid[]>()};
+    const bodyCell = (i: number, j: number) => (i + 32768) * 65536 + (j + 32768);
+    const drawnBodiesNear = (x: number, z: number, reach: number, exceptId: string): import("@/ark-control/solids").Solid[] => {
+        const now = performance.now();
+        if (now - drawnBodies.at > 50) {
+            drawnBodies.at = now;
+            drawnBodies.cells.clear();
+            for (const entry of entries) {
+                const m = entry.middle;
+                if (!m) continue;
+                const shape = bodyShape(entry.animal.model_slug, entry.full);
+                const yaw = entry.rig?.yaw ?? entry.yawNow ?? entry.place.yaw ?? 0;
+                const base = m.y - entry.drawnHeight * 0.5;
+                const sx = Math.sin(yaw) * shape.half;
+                const sz = Math.cos(yaw) * shape.half;
+                const body: import("@/ark-control/solids").Solid = {kind: "post", id: `animal:${entry.animal.id}`, y0: base, y1: base + shape.height, gap: 0, shape: "segment", ax: m.x - sx, az: m.z - sz, bx: m.x + sx, bz: m.z + sz, r: shape.radius};
+                const k = bodyCell(Math.floor(m.x / 8), Math.floor(m.z / 8));
+                const list = drawnBodies.cells.get(k);
+                if (list) list.push(body);
+                else drawnBodies.cells.set(k, [body]);
+            }
+        }
+        const out: import("@/ark-control/solids").Solid[] = [];
+        const r = reach + 8;
+        const skip = `animal:${exceptId}`;
+        for (let i = Math.floor((x - r) / 8); i <= Math.floor((x + r) / 8); i++) {
+            for (let j = Math.floor((z - r) / 8); j <= Math.floor((z + r) / 8); j++) {
+                for (const b of drawnBodies.cells.get(bodyCell(i, j)) ?? []) {
+                    if (b.id === skip || b.shape !== "segment") continue;
+                    if (Math.hypot((b.ax + b.bx) / 2 - x, (b.az + b.bz) / 2 - z) < reach + Math.hypot(b.bx - b.ax, b.bz - b.az) / 2 + b.r) out.push(b);
+                }
+            }
+        }
+        return out;
+    };
     const findEntry = (id: string | null) => (id ? entryById.get(id) ?? (visitor?.animal.id === id ? visitor : null) : null);
     /** The animal the camera follows (until any drag). */
     let followId: string | null = null;
@@ -13871,7 +13908,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );
@@ -14074,6 +14111,23 @@ const walkOf = (slug: string): number => {
                 return {island: "town" as const, sampler, half: sampler.half ?? CONTROL_ISLANDS.town.half, centre: sampler.centre ?? isl.origin, open: isl.zooOpen?.() ?? [], movers: cars ? (x: number, z: number, reach: number) => cars(x, z, reach) : null, kept: isl.keptPlace?.(entry.animal.id) ?? null};
             }
             return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
+        },
+        animalBodies: (exceptId: string) => (x: number, z: number, reach: number) => drawnBodiesNear(x, z, reach, exceptId),
+        practiceHost: (id: string) => {
+            // (Lane SURFACES: any animal as a host, its trunk's surface as posed this frame: a flyer stands on its back.)
+            if (!findEntry(id)) return null;
+            let cache: {t: number; frame: HostFrame} | null = null;
+            const at = (spot: {s: number; phi: number}) => {
+                const host = findEntry(id);
+                if (!host) return null;
+                if (!cache || cache.t !== posedNow) cache = {t: posedNow, frame: hostFrameOf(host, posedNow).frame};
+                return hostSurface(cache.frame, spot);
+            };
+            const floor = () => {
+                const host = findEntry(id);
+                return host ? hostFrameOf(host, posedNow).frame.y : null;
+            };
+            return {id, at, floor};
         },
         practiceRange: (id: string) => {
             const entry = findEntry(id);
