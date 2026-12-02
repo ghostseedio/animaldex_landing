@@ -28,6 +28,7 @@ import {jungleTrees, wildJungle} from "@/ark-scene/islands/wild/jungle";
 import {BAND_RECIPES, JUNGLE_PLANT_KINDS, PLANT_CELL, plantsIn, type JunglePlantKind, type PlantPlacement} from "@/ark-scene/islands/wild/art/jungle-recipe";
 import {epiphyteGeometry, plantGeometry} from "@/ark-scene/islands/wild/art/jungle-plants";
 import {lianaLinks, treeHolds, vineCurtains} from "@/ark-scene/islands/wild/art/lianas";
+import {buttressGeometry, crownGeometry, jungleCrowns, jungleFeet, jungleFillers, mossSleeveGeometry, umbrellaGeometry, vineLeavesGeometry} from "@/ark-scene/islands/wild/art/canopy-kit";
 import manifest from "@/ark-scene/assets-manifest.json";
 
 const ASSETS = (manifest as unknown as {assets: Record<string, {height: number; trunk_radius?: number}>}).assets;
@@ -42,13 +43,16 @@ const VINE_DRAWN = 2.2;
 
 type TierSpec = {reach: number; keep: number; kinds: readonly JunglePlantKind[]; epiphytes: boolean; mist: number; vines: number; shafts: number; haze: readonly number[]};
 const TIERS: Record<QualityTier, TierSpec> = {
-    high: {reach: 72, keep: 1, kinds: JUNGLE_PLANT_KINDS, epiphytes: true, mist: 90, vines: 60, shafts: 26, haze: [5, 9, 14, 21, 30, 44]},
-    medium: {reach: 52, keep: 0.75, kinds: JUNGLE_PLANT_KINDS, epiphytes: true, mist: 50, vines: 45, shafts: 18, haze: [6, 12, 21, 34]},
-    low: {reach: 34, keep: 0.55, kinds: ["alocasia", "fern", "tree-fern", "banana"], epiphytes: false, mist: 0, vines: 32, shafts: 10, haze: [8, 20]}
+    high: {reach: 72, keep: 1, kinds: JUNGLE_PLANT_KINDS, epiphytes: true, mist: 90, vines: 60, shafts: 26, haze: [4, 6, 8.5, 11.5, 15, 19.5, 25, 32, 41, 52]},
+    medium: {reach: 52, keep: 0.75, kinds: JUNGLE_PLANT_KINDS, epiphytes: true, mist: 50, vines: 45, shafts: 18, haze: [5, 8, 12, 18, 26, 38]},
+    low: {reach: 34, keep: 0.55, kinds: ["alocasia", "fern", "tree-fern", "banana"], epiphytes: false, mist: 0, vines: 32, shafts: 10, haze: [7, 14, 26]}
 };
 /** Instances a kind may draw at most (the high tier's reach, its densest stretch, with room). */
-const CAP: Record<JunglePlantKind, number> = {alocasia: 2600, monstera: 1500, fern: 6000, "tree-fern": 400, banana: 600, heliconia: 700, palmlet: 700};
+const CAP: Record<JunglePlantKind, number> = {alocasia: 3400, monstera: 2400, fern: 6000, "tree-fern": 1000, banana: 1300, heliconia: 1300, palmlet: 1600};
 const EPIPHYTE_CAP = 1400;
+/** Leafy vine metres drawn at most, and trunk feet (moss sleeves, buttresses). */
+const LEAF_CAP = 7000;
+const FOOT_CAP = 600;
 const SEGMENT_CAP = 9000;
 
 function hash(n: number): number {
@@ -196,25 +200,53 @@ void main() {
  * follows how deep in the jungle and how far under its canopy the camera is: nothing over the treetops or outside.
  */
 const HAZE_VERTEX = /* glsl */ `
+uniform float uEyeHeight;
+varying float vUp;
+varying float vLine;
 void main() {
-    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    #ifdef USE_INSTANCING
+    float radius = length(instanceMatrix[0].xyz);
+    // (Each shell's radius wanders ±25 % with the direction, its own way: where it meets the ground is a soft wavy
+    // seam among the others', not a ring.)
+    vec3 p = position * (1.0 + 0.25 * sin(dot(position, vec3(3.1, 2.3, 2.7)) + radius * 1.7) * sin(dot(position, vec3(-1.9, 3.7, 1.3)) + radius * 0.9));
+    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
+    #else
+    float radius = length(modelMatrix[0].xyz);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    #endif
+    // (A unit sphere round the eye: its position is the view's direction. Where the shell meets level ground, at
+    // the angle the eye's height over its radius makes, the shell fades in instead of starting at a line.)
+    vUp = position.y;
+    vLine = -uEyeHeight / radius;
+}
+`;
+const HAZE_RAMP = /* glsl */ `
+float hazeRamp() {
+    return smoothstep(vLine, vLine * 0.4, vUp);
 }
 `;
 const HAZE_FRAGMENT = /* glsl */ `
 uniform float uDaylight;
 uniform float uStrength;
+uniform float uAlpha;
+varying float vUp;
+varying float vLine;
+${HAZE_RAMP}
 void main() {
     vec3 day = vec3(0.30, 0.38, 0.29);
     vec3 night = vec3(0.012, 0.018, 0.016);
-    gl_FragColor = vec4(mix(night, day, uDaylight), 0.12 * uStrength);
+    gl_FragColor = vec4(mix(night, day, uDaylight), uAlpha * uStrength * hazeRamp());
     #include <colorspace_fragment>
 }
 `;
 const DIM_FRAGMENT = /* glsl */ `
 uniform float uStrength;
+varying float vUp;
+varying float vLine;
+${HAZE_RAMP}
 void main() {
     // (Multiplied over what is drawn: green kept a little more than red and blue.)
-    gl_FragColor = vec4(mix(vec3(1.0), vec3(0.7, 0.78, 0.7), uStrength), 1.0);
+    gl_FragColor = vec4(mix(vec3(1.0), vec3(0.7, 0.78, 0.7), uStrength * hazeRamp()), 1.0);
 }
 `;
 
@@ -251,6 +283,73 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     vines.frustumCulled = false;
     vines.receiveShadow = true;
 
+    // The canopy: every broadleaf crown and the sub-canopy's fillers (the whole jungle, not a reach: it is the jungle
+    // seen from the air), their poles, the kapoks' umbrellas; built once.
+    const crownMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.78, metalness: 0});
+    crownMaterial.customProgramCacheKey = () => "ark-jungle-crown";
+    const crownList = on ? jungleCrowns() : [];
+    const fillerList = on ? jungleFillers() : [];
+    const roundCount = crownList.filter((c) => !c.umbrella).length + fillerList.length;
+    const crownsNear = crownGeometry(5, 9);
+    const crownsFar = crownGeometry(3, 6);
+    const crownMesh = new InstancedMesh(context.tier === "low" ? crownsFar : crownsNear, crownMaterial, Math.max(roundCount, 1));
+    crownMesh.name = "jungle-crowns";
+    const umbrellaMesh = new InstancedMesh(umbrellaGeometry(context.tier === "low" ? 6 : 9), crownMaterial, Math.max(crownList.length - roundCount + fillerList.length, 1));
+    umbrellaMesh.name = "jungle-umbrellas";
+    const poleMaterial = new MeshStandardMaterial({color: new Color("#8a8070"), roughness: 0.9, metalness: 0});
+    const poles = new InstancedMesh(segmentGeometry(), poleMaterial, Math.max(fillerList.length, 1));
+    poles.name = "jungle-poles";
+    {
+        const colour = new Color();
+        const mm = new Matrix4();
+        const qq = new Quaternion();
+        const at = new Vector3();
+        const sc = new Vector3();
+        const yAxis = new Vector3(0, 1, 0);
+        let r = 0;
+        let u = 0;
+        for (const c of crownList) {
+            const mesh = c.umbrella ? umbrellaMesh : crownMesh;
+            const n = c.umbrella ? u++ : r++;
+            mm.compose(at.set(c.x, c.y, c.z), qq.setFromAxisAngle(yAxis, c.yaw), sc.set(c.rx, c.ry, c.rx));
+            mesh.setMatrixAt(n, mm);
+            mesh.setColorAt(n, colour.setHex(c.colour));
+        }
+        fillerList.forEach((f, k) => {
+            mm.compose(at.set(f.x, f.y, f.z), qq.setFromAxisAngle(yAxis, f.yaw), sc.set(f.r, f.r * 0.8, f.r));
+            crownMesh.setMatrixAt(r, mm);
+            crownMesh.setColorAt(r++, colour.setHex(f.colour));
+            mm.compose(at.set(f.x, f.foot - 0.3, f.z), qq.identity(), sc.set(0.16 + 0.06 * hash(k), f.y - f.foot + 0.8, 0.16 + 0.06 * hash(k)));
+            poles.setMatrixAt(k, mm);
+        });
+        crownMesh.count = r;
+        umbrellaMesh.count = u;
+        poles.count = fillerList.length;
+        for (const mesh of [crownMesh, umbrellaMesh, poles]) {
+            mesh.computeBoundingSphere();
+            mesh.receiveShadow = true;
+        }
+    }
+
+    // Trunk feet near the camera: moss sleeves and buttress fins.
+    const woodMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.92, metalness: 0, side: DoubleSide});
+    woodMaterial.customProgramCacheKey = () => "ark-jungle-wood";
+    const sleeves = new InstancedMesh(mossSleeveGeometry(), woodMaterial, FOOT_CAP);
+    sleeves.name = "jungle-moss";
+    sleeves.count = 0;
+    sleeves.frustumCulled = false;
+    sleeves.receiveShadow = true;
+    const buttresses = new InstancedMesh(buttressGeometry(5), woodMaterial, FOOT_CAP);
+    buttresses.name = "jungle-buttresses";
+    buttresses.count = 0;
+    buttresses.frustumCulled = false;
+    buttresses.receiveShadow = true;
+    // The curtains' leafy metres (the plants' material: they sway).
+    const leafy = new InstancedMesh(vineLeavesGeometry(), material, LEAF_CAP);
+    leafy.name = "jungle-vine-leaves";
+    leafy.count = 0;
+    leafy.frustumCulled = false;
+
     // Shafts: open cones, a unit tall (0 floor … 1 canopy), leaning toward the sun.
     const shaftGeometry = new CylinderGeometry(0.5, 0.75, 1, 10, 1, true);
     shaftGeometry.translate(0, 0.5, 0);
@@ -278,7 +377,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     mist.renderOrder = 5;
     mist.userData.gtaoSkip = true;
 
-    const hazeUniforms = {uDaylight: ARK_DAYLIGHT, uStrength: {value: 0}};
+    const hazeUniforms = {uDaylight: ARK_DAYLIGHT, uStrength: {value: 0}, uEyeHeight: {value: 1.6}, uAlpha: {value: 0.06}};
     const hazeGeometry = new SphereGeometry(1, 20, 12);
     const haze = new InstancedMesh(hazeGeometry, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: HAZE_FRAGMENT, uniforms: hazeUniforms, transparent: true, depthWrite: false, side: BackSide, blending: NormalBlending}), TIERS.high.haze.length);
     haze.count = 0;
@@ -286,7 +385,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     haze.frustumCulled = false;
     haze.renderOrder = 4;
     haze.userData.gtaoSkip = true;
-    const dim = new Mesh(hazeGeometry, new ShaderMaterial({vertexShader: HAZE_VERTEX.replace(" * instanceMatrix", ""), fragmentShader: DIM_FRAGMENT, uniforms: {uStrength: hazeUniforms.uStrength}, transparent: true, depthWrite: false, side: BackSide, blending: MultiplyBlending}));
+    const dim = new Mesh(hazeGeometry, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: DIM_FRAGMENT, uniforms: {uStrength: hazeUniforms.uStrength, uEyeHeight: hazeUniforms.uEyeHeight}, transparent: true, depthWrite: false, side: BackSide, blending: MultiplyBlending}));
     dim.name = "jungle-dim";
     dim.frustumCulled = false;
     dim.renderOrder = 4;
@@ -306,11 +405,15 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
         return (n / 5) * (1 - Math.min(Math.max((over - 12) / 18, 0), 1));
     };
     const updateAir = (eye: Vector3, dt: number) => {
-        const target = insideAt(eye, sampleWildGround(eye.x, eye.z).height);
+        const foot = sampleWildGround(eye.x, eye.z).height;
+        hazeUniforms.uEyeHeight.value = Math.max(eye.y - foot, 0.3);
+        const target = insideAt(eye, foot);
         inside += (target - inside) * Math.min(dt * 1.5, 1);
         if (inside < 0.01) inside = target < 0.01 ? 0 : inside;
         hazeUniforms.uStrength.value = inside;
         const shells = inside > 0 ? tier.haze : [];
+        // (The same haze at the far end whatever the shell count: each one's share of it.)
+        hazeUniforms.uAlpha.value = 1 - Math.pow(1 - 0.5, 1 / Math.max(tier.haze.length, 1));
         shells.forEach((r, k) => {
             m.compose(eye, q.identity(), scl.setScalar(r));
             haze.setMatrixAt(k, m);
@@ -323,7 +426,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     };
 
     if (on) {
-        for (const m of [epiphytes, vines, shafts, mist, haze, dim]) {
+        for (const m of [epiphytes, vines, shafts, mist, haze, dim, crownMesh, umbrellaMesh, poles, sleeves, buttresses, leafy]) {
             meshes.push(m);
             root.add(m);
         }
@@ -386,6 +489,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     // The vines' segments (static: built once), and the shafts' places (the gaps, then thin canopy by a seeded scatter).
     type Segment = {x: number; y: number; z: number; m: Matrix4};
     let segments: Segment[] | null = null;
+    let leafSegments: Segment[] = [];
     const up = new Vector3(0, 1, 0);
     const buildSegments = (): Segment[] => {
         const out: Segment[] = [];
@@ -403,21 +507,28 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
             const n = link.points.length - 1;
             if (n % 2) add(link.points[n - 1].x, link.points[n - 1].y, link.points[n - 1].z, link.points[n].x, link.points[n].y, link.points[n].z, link.girth * VINE_DRAWN);
         }
+        const leaves: Segment[] = [];
         curtainLoop: for (const c of vineCurtains()) {
             let y = c.y;
             let x = c.x;
             let z = c.z;
+            // (Its leaves: a leafy metre at each metre down it, turned by a die; the last one shortened.)
+            for (let d = 0; d < c.length && leaves.length < LEAF_CAP * 4; d += 1) {
+                const len = Math.min(1, c.length - d);
+                leaves.push({x: c.x, y: c.y - d, z: c.z, m: new Matrix4().compose(new Vector3(c.x, c.y - d, c.z), new Quaternion().setFromAxisAngle(up, hash(c.x * 3 + d) * 6.28), new Vector3(1, len, 1))});
+            }
             for (let s = 0; s < 6; s++) {
                 const step = c.length / 6;
                 const nx = x + (hash(c.x + s) - 0.5) * 0.25;
                 const nz = z + (hash(c.z + s) - 0.5) * 0.25;
-                add(x, y, z, nx, y - step, nz, c.girth * VINE_DRAWN);
+                add(x, y, z, nx, y - step, nz, c.girth * VINE_DRAWN * 1.6);
                 x = nx;
                 z = nz;
                 y -= step;
                 if (out.length >= SEGMENT_CAP * 4) break curtainLoop;
             }
         }
+        leafSegments = leaves;
         return out;
     };
     const shaftSpots = (): Array<{x: number; z: number; r: number}> => {
@@ -514,6 +625,33 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
         }
         vines.count = v;
         vines.instanceMatrix.needsUpdate = true;
+        let lf = 0;
+        for (const s of leafSegments) {
+            if (lf >= LEAF_CAP) break;
+            if ((s.x - eye.x) ** 2 + (s.z - eye.z) ** 2 > VR * VR) continue;
+            leafy.setMatrixAt(lf++, s.m);
+        }
+        leafy.count = lf;
+        leafy.instanceMatrix.needsUpdate = true;
+        // Trunk feet within the vines' reach.
+        let ms = 0;
+        let bt = 0;
+        for (const f of jungleFeet()) {
+            if ((f.x - eye.x) ** 2 + (f.z - eye.z) ** 2 > VR * VR) continue;
+            q.setFromAxisAngle(up, f.yaw);
+            if (ms < FOOT_CAP) {
+                m.compose(pos.set(f.x, f.y - 0.2, f.z), q, scl.set(f.r, f.moss, f.r));
+                sleeves.setMatrixAt(ms++, m);
+            }
+            if (f.buttress && bt < FOOT_CAP) {
+                m.compose(pos.set(f.x, f.y, f.z), q, scl.setScalar(f.r));
+                buttresses.setMatrixAt(bt++, m);
+            }
+        }
+        sleeves.count = ms;
+        sleeves.instanceMatrix.needsUpdate = true;
+        buttresses.count = bt;
+        buttresses.instanceMatrix.needsUpdate = true;
         // Shafts: the nearest spots, each a cone from the canopy's height to the floor, leaning to the sun.
         shaftList ??= shaftSpots();
         const near = shaftList.filter((s) => (s.x - eye.x) ** 2 + (s.z - eye.z) ** 2 < (R * 1.2) ** 2).slice(0, tier.shafts);
@@ -548,11 +686,14 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
         root,
         setTier: (next, lite) => {
             tier = TIERS[lite ? "low" : next];
+            crownMesh.geometry = lite || next === "low" ? crownsFar : crownsNear;
             last.set(Infinity, 0, Infinity);
         },
         setShadows: (shadows) => {
             plants.forEach((mesh) => (mesh.castShadow = false));
             vines.castShadow = shadows;
+            crownMesh.castShadow = shadows;
+            umbrellaMesh.castShadow = shadows;
         },
         setSnapshot: () => {},
         setHours: () => {
@@ -578,6 +719,8 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
             refresh(eye);
         },
         dispose: () => {
+            crownsNear.dispose();
+            crownsFar.dispose();
             for (const mesh of meshes) {
                 mesh.geometry.dispose();
                 (mesh.material as MeshStandardMaterial).dispose();
