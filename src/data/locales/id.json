@@ -5049,6 +5049,7 @@
     "hunt": {
       "hunting": "Perburuan sedang berlangsung · {animal}",
       "eating": "Sedang menyantap buruan · {animal}",
+      "searching": "Sedang mengintai · {animal}",
       "label": "{line}. Tunjukkan"
     },
     "sound": {

@@ -14,16 +14,25 @@ export const ARK_EVENT_LOG_DAYS = 30;
 /** Reads at most (a 30-day log is about 15 of them at the launch's pace). */
 const MAX_READS = 40;
 
-export async function readArkEventLog(base: string, options: {sinceMs?: number; stopAt?: (rows: readonly Row[]) => boolean; log?: (line: string) => void; fetcher?: typeof fetch} = {}): Promise<{events: unknown[]; whole: boolean; skipped: string[]}> {
+export async function readArkEventLog(base: string, options: {sinceMs?: number; stopAt?: (rows: readonly Row[]) => boolean; log?: (line: string) => void; fetcher?: typeof fetch; /** SEE-IT: reads at most (default `MAX_READS`). */ maxReads?: number} = {}): Promise<{events: unknown[]; whole: boolean; skipped: string[]}> {
     const get = options.fetcher ?? fetch;
     const byId = new Map<string, Row>();
     const skipped: string[] = [];
     let since = new Date(options.sinceMs ?? Date.now() - ARK_EVENT_LOG_DAYS * 86_400_000).toISOString();
     let whole = false;
-    for (let read = 0; read < MAX_READS; read++) {
+    let retries = 0;
+    for (let read = 0; read < (options.maxReads ?? MAX_READS); read++) {
         const response = await get(`${base}/api/ark/events?since=${encodeURIComponent(since)}`, {cache: "no-store"});
         if (!response.ok) break;
-        const body = await response.json() as {events?: unknown; more?: unknown};
+        const body = await response.json() as {events?: unknown; more?: unknown; available?: unknown};
+        // (SEE-IT: a read the server could not answer this time (`available: false`, its query timed out) is not the
+        // log's end: it is asked again, up to 10 times (the read timed out about two times in three on 2 Dec). It had ended a replay's log on 13 Nov, its kill not in it.)
+        if (body.available === false && retries < 10) {
+            retries++;
+            options.log?.(`event log: no answer from ${since}; asking again`);
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+            continue;
+        }
         const rows: Row[] = Array.isArray(body.events) ? body.events.filter((row): row is Row => Boolean(row) && typeof row === "object") : [];
         const before = byId.size;
         for (const row of rows) byId.set(String(row.id), row);
