@@ -113,6 +113,8 @@ export type RigEntry = {
     look?: RigLook | null;
     /** v6: a clip this species was meant to have that failed, and the clip that stands in for it (`{"sleep": "sleep_stand"}`). */
     alias?: Record<string, string> | null;
+    /** Lane BAKEOFF (the skin pass): "dq" skins with dual quaternions (the shader's ARK_DQ); absent: matrices (linear). */
+    skin?: "dq" | "linear";
 };
 
 /** A rig set's manifest as the rules read it: `flight` is the set-wide switch (v2; absent or false: no flight anywhere). */
@@ -217,7 +219,10 @@ export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "
     // PETS-RIG (lean stage 4): the baked domestic horse (sternal lying, the forelegs folded under the chest)
     "domestic-horse",
     // PETS-RIG (lean stage 5): the baked rabbits (a loaf: sternal, the legs tucked; the sit-up is their `sitting` set)
-    "domestic-rabbit", "eastern-cottontail", "european-rabbit"]);
+    "domestic-rabbit", "eastern-cottontail", "european-rabbit",
+    // PETS-RIG (lean stage 17): the baked ring-tailed lemur sleeps sitting, in its own huddle (`sleep`, base "sitting"),
+    // and rests sunning (`bask`); never the posed lie, which laid it flat.
+    "ring-tailed-lemur"]);
 /**
  * PETS-RIG lean stage 12 (the owner, 2026-12-01: "capybara's do not sleep standing up - we need sleeping positions for
  * it"; "same for kangaroos - they sleep lying down"): live v3 rigs whose lying set was made again (app repo

@@ -323,7 +323,9 @@ export class ControlApp {
                 watcherBytesOut: wat.reduce((s, c) => s + c.out, 0),
                 // Why poses were corrected (reason:species:mode change), the 20 commonest: what an operator asks when
                 // players say their animal jumps back. A species and a reason, never who.
-                corrections_by_reason: topCounts(room.correctionReasons, 20)
+                corrections_by_reason: topCounts(room.correctionReasons, 20),
+                // Why sessions ended (released, limits, `rejections`...).
+                ends: {...room.endReasons}
             };
         }
         return {

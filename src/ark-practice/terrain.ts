@@ -3,9 +3,16 @@
  * uses) over the town's own sampler (`islands/town/sampler.ts`), in the world frame round the town's centre across the
  * strait. The core's `LazyTerrain` assumes an island centred on (0, 0); the town is not, and its water level is read in
  * world coordinates (`water-level.ts`), so this keeps world coordinates and only offsets the square. Pure; no DOM.
+ *
+ * Its pens are the core's (`islands.ts` islandSource: the zoo's plots, the farms' and the fields' land, the homes'
+ * gardens), in the town's own frame round (0, 0): each point is read there. Without them every cell was pen 0, so a farm
+ * animal found no farm land anywhere and was refused every step ("That's another pen", the owner 2026-12-01).
  */
 
-import {CELL_SIZE, cellAt, samplerSource, type CellSource, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+/** An island's pens in its own frame (a `CellSource`'s `penAt` and `pens`). */
+export type IslandPens = {penAt(x: number, z: number): number; readonly pens: readonly PenInfo[]};
+
+import {CELL_SIZE, cellAt, keyIndex, penOfKey, samplerSource, withPen, type CellSource, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {IslandId} from "@/ark-control/islands";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 
@@ -15,9 +22,32 @@ export class CentredTerrain implements Terrain {
     /** The core's cell rule reads a source (the sampler, the water's kind, the pens), not the bare sampler. */
     private readonly source: CellSource;
 
-    constructor(readonly island: IslandId, readonly half: number, sampler: ArkWorldSampler, readonly centre: {x: number; z: number}) {
+    private readonly byPen: Map<number, PenInfo>;
+    private readonly byKey: Map<string, number>;
+
+    constructor(readonly island: IslandId, readonly half: number, sampler: ArkWorldSampler, readonly centre: {x: number; z: number}, islandPens: IslandPens | null = null) {
         this.n = Math.round((half * 2) / CELL_SIZE);
-        this.source = samplerSource(island, half, sampler);
+        const bare = samplerSource(island, half, sampler);
+        this.source = islandPens ? {...bare, penAt: (x, z) => islandPens.penAt(x - centre.x, z - centre.z), pens: islandPens.pens} : bare;
+        this.byPen = new Map(this.source.pens.map((p) => [p.pen, p]));
+        this.byKey = keyIndex(this.source.pens);
+    }
+
+    /** The pen a world point lies in (0: none): its polygon at the point itself, not its cell's middle. */
+    penAt(x: number, z: number): number {
+        return this.source.penAt(x, z);
+    }
+
+    penOf(key: string): number | null {
+        return penOfKey(this.byKey, key);
+    }
+
+    penInfo(pen: number): PenInfo | null {
+        return this.byPen.get(pen) ?? null;
+    }
+
+    get pens(): readonly PenInfo[] {
+        return this.source.pens;
     }
 
     private ij(x: number, z: number): [number, number] {
@@ -38,6 +68,8 @@ export class CentredTerrain implements Terrain {
             c = cellAt(this.source, mx, mz);
             // (Rounded as the core's atlas stores it.)
             c = {...c, depth: Math.round(c.depth * 100) / 100, slope: Math.min(255, Math.round(c.slope * 40)) / 40, climbTop: Math.min(255, Math.round(c.climbTop * 10)) / 10, height: Math.fround(c.height)};
+            // (Its pen's fence, net or dome over it, read in the pens' own frame.)
+            if (c.pen) c = withPen(c, this.byPen.get(c.pen), mx - this.centre.x, mz - this.centre.z);
             this.cells.set(k, c);
         }
         return c;

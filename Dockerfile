@@ -107,6 +107,37 @@ RUN --mount=type=cache,id=next-cache,target=/app/.next/cache,sharing=locked \
   && find .next/standalone -name '.env*' -type f -delete
 
 # -----------------------------------------------------------------------------
+# ark-control: the Ark's live server for player control (docs/ark/live-server.md)
+# -----------------------------------------------------------------------------
+# The same image runs it with a second command (`node ark-control/dist/server.mjs`); it is built here, beside the Next
+# build (BuildKit runs the two stages at once), from the same sources:
+#   - the scene bundle, only for its code version (public/ark/ark-version.txt): ark-control's /health stamp is that
+#     version, so the server and the pages it serves are one build's (the runner refuses an image where they differ);
+#   - the server bundle (ark-control/build.mjs: one file, nothing but Node 22 needed at run time);
+#   - the walkability atlases of both islands (lane PC-LIVE-TERRAIN's bake: wild = world v2, town = the launch set);
+#   - ark-control/BUILD: the first 12 hex of the sha256 over the server bundle and the atlases. deploy-ark-control.sh
+#     restarts the live server (which ends every session) only when it changed.
+FROM builder-base AS ark-control-build
+ENV NODE_ENV=production \
+    NODE_OPTIONS=--max-old-space-size=2048
+COPY package.json package-lock.json tsconfig.json tailwind.config.js postcss.config.js globals.d.ts ./
+# (public/ark: embed.html, and the asset tables the scene imports as JSON, e.g. assets/v1/rocks/attach.json.)
+COPY public/ark ./public/ark
+COPY src ./src
+COPY scripts ./scripts
+COPY ark-control ./ark-control
+COPY data/ark/signature-holds.json ./data/ark/signature-holds.json
+RUN node scripts/build-ark-bundle.mjs \
+  && tr -d '[:space:]' < public/ark/ark-version.txt > ark-control/STAMP \
+  && test -s ark-control/STAMP \
+  && ARK_CONTROL_STAMP="$(cat ark-control/STAMP)" node ark-control/build.mjs \
+  && node scripts/ark-control-bake-atlas.mjs --out ark-control/atlas \
+  && test -s ark-control/atlas/atlas-wild.bin && test -s ark-control/atlas/atlas-town.bin \
+  && cat ark-control/dist/server.mjs ark-control/atlas/atlas-wild.bin ark-control/atlas/atlas-town.bin \
+     | sha256sum | cut -c1-12 > ark-control/BUILD \
+  && echo "ark-control stamp $(cat ark-control/STAMP) build $(cat ark-control/BUILD)"
+
+# -----------------------------------------------------------------------------
 # Runner (minimal standalone)
 # -----------------------------------------------------------------------------
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime-base
@@ -132,6 +163,16 @@ RUN apt-get update \
   && groupadd --system --gid 1001 nodejs \
   && useradd --system --uid 1001 --gid nodejs nextjs
 
+# A local proof of the live server alone (`docker build --target ark-control-check`): runtime-base plus exactly the
+# runner's ark-control files, the same user and the same command, without the Next build (which needs more memory than a
+# laptop's Docker has). Never deployed; the runner below is the image. It must not be the last stage (the default target).
+FROM runtime-base AS ark-control-check
+COPY --from=ark-control-build --chown=nextjs:nodejs /app/ark-control/dist ./ark-control/dist
+COPY --from=ark-control-build --chown=nextjs:nodejs /app/ark-control/atlas ./ark-control/atlas
+COPY --from=ark-control-build --chown=nextjs:nodejs /app/ark-control/STAMP /app/ark-control/BUILD ./ark-control/
+USER nextjs
+CMD ["node", "ark-control/dist/server.mjs"]
+
 # runtime-base (above) is cached on its own in CI (target: runtime-base).
 FROM runtime-base AS runner
 
@@ -146,6 +187,12 @@ RUN node -e "const sharp=require('sharp'); console.log('runtime sharp', sharp.ve
 # Static assets and public files required beside standalone
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+# ark-control (second command: node ark-control/dist/server.mjs). Its stamp must be the web's Ark code version.
+COPY --from=ark-control-build --chown=nextjs:nodejs /app/ark-control/dist ./ark-control/dist
+COPY --from=ark-control-build --chown=nextjs:nodejs /app/ark-control/atlas ./ark-control/atlas
+COPY --from=ark-control-build --chown=nextjs:nodejs /app/ark-control/STAMP /app/ark-control/BUILD ./ark-control/
+RUN test "$(cat ark-control/STAMP)" = "$(tr -d '[:space:]' < public/ark/ark-version.txt)" \
+  || { echo "ark-control's stamp $(cat ark-control/STAMP) is not the web's Ark version $(cat public/ark/ark-version.txt)"; exit 1; }
 
 # Belt-and-suspenders: never ship dotenv files into the final image
 RUN rm -f .env .env.local .env.production .env.development \

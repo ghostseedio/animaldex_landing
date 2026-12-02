@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {matingPose, matingScript, meetingSpot, type MatingBody} from "@/ark-scene/live-matings";
-import {LiveSeeking, seekLive, seekNear, seekPose, seekWalk, seekWalkMost, wrapAngle, SEEK_FAR, SEEK_LOOK, SEEK_NEAR, SEEK_WALK} from "@/ark-scene/live-seeking";
+import {LiveSeeking, seekAnchor, seekLive, seekNear, seekPose, seekWalk, seekWalkMost, wrapAngle, SEEK_FAR, SEEK_GRID, SEEK_LOOK, SEEK_NEAR, SEEK_WALK} from "@/ark-scene/live-seeking";
 import type {ActPose} from "@/ark-scene/acts";
 
 const body = (x: number, z: number, o: Partial<MatingBody> = {}): MatingBody => ({x, z, pace: 1, length: 1, height: 0.5, plan: "mammal", courtship: null, male: null, ...o});
@@ -512,4 +512,116 @@ test("CROWD: a mate seeker's pose is a roaming act (its neighbours keep their us
     layer.set(["a"], 0);
     for (let t = 0; t < 2; t += 1 / 60) layer.step(t);
     assert.equal(e.act?.roam, true, "drawn by its walker: still roaming");
+});
+
+// LOCATION (round 2): the walker was each page's own, stepped by its frames from whenever it first drew the seeker, so two
+// viewers of the farm's pen saw the horse, the donkey, the alpaca and the sheep 0.5 to 1.2 m apart. Two pages of the pen
+// scene: one at 60 fps from T0, one at an uneven ~47 fps joining 37 s later, page A's entry rebuilt at 70 s (a new
+// read); compared at the same instants.
+function twoPages(gridOff: boolean) {
+    const g = globalThis as {__arkSeekGridOff?: boolean};
+    g.__arkSeekGridOff = gridOff;
+    try {
+        type E = {act: ActPose | null};
+        const page = () => {
+            const me = {e: {act: null} as E};
+            const layer = new LiveSeeking<E>({
+                find: () => me.e,
+                drawn: (x) => (x.act ? {x: x.act.x, z: x.act.z, yaw: x.act.yaw} : {x: 4 * Math.sin(now * 0.12), z: 1.5 * Math.cos(now * 0.07), yaw: 0.3}),
+                scheduleAt: (_, t) => ({x: 4 * Math.sin(t * 0.12), z: 1.5 * Math.cos(t * 0.07), yaw: 0.3, doing: "wander", aloft: false}),
+                ground: flat,
+                walk: () => 1.4,
+                length: () => 2.2,
+                setAct: (x, pose) => (x.act = pose),
+                busy: () => false,
+                // (The farm's pen: its rails, and a hay bale in the middle it is put out of by the nearer side.)
+                bound: (_, pose) => {
+                    pose.x = Math.min(Math.max(pose.x, -6), 6);
+                    pose.z = Math.min(Math.max(pose.z, -4), 4);
+                    const d = Math.hypot(pose.x - 1, pose.z);
+                    if (d < 1) {
+                        const side = pose.x >= 1 ? 1 : -1;
+                        pose.x = 1 + side * Math.sqrt(Math.max(1 - pose.z * pose.z, 0)) + side * 0.01;
+                    }
+                }
+            });
+            return {me, layer, get e() {
+                return me.e;
+            }};
+        };
+        let now = 0;
+        const T0 = 1_780_000_000;
+        const a = page();
+        const b = page();
+        a.layer.set(["donkey"], T0 - 100);
+        b.layer.set(["donkey"], T0 + 37);
+        const gaps: number[] = [];
+        let tb = T0 + 37;
+        let i = 0;
+        for (let t = T0; t < T0 + 120; t += 1 / 60) {
+            now = t;
+            // (Page A's entry rebuilt by a new read at 70 s: a new object, drawn where the old one was.)
+            if (Math.abs(t - T0 - 70) < 1 / 120) a.me.e = {act: a.me.e.act ? {...a.me.e.act} : null};
+            a.layer.step(t);
+            // (Page B: its own uneven frames up to this instant, then this instant itself.)
+            if (t >= T0 + 37) {
+                while (tb + 0.021 < t) {
+                    b.layer.step(tb);
+                    tb += 0.018 + ((i++ * 7919) % 13) * 0.001;
+                    // (And a hitch now and then: a tab in the background, a heavy frame.)
+                    if (i % 900 === 0) tb += 1.3;
+                }
+                b.layer.step(t);
+                tb = t;
+            }
+            if (t > T0 + 60 && a.e.act && b.e.act) gaps.push(Math.hypot(a.e.act.x - b.e.act.x, a.e.act.z - b.e.act.z));
+        }
+        gaps.sort((p, q) => p - q);
+        const r = (v: number) => Math.round(v * 1000) / 1000;
+        return {n: gaps.length, p50: r(gaps[Math.floor(gaps.length / 2)]), p90: r(gaps[Math.floor(gaps.length * 0.9)]), max: r(gaps[gaps.length - 1])};
+    } finally {
+        delete g.__arkSeekGridOff;
+    }
+}
+
+test("LOCATION: two pages draw a mate seeker at the same place (its walker is pure in the shared clock), however late one joined", () => {
+    const before = twoPages(true);
+    const after = twoPages(false);
+    if (process.env.CROWD_PRINT) console.log("two pages before", JSON.stringify(before), "after", JSON.stringify(after));
+    assert.ok(after.n > 3000, "both drawing it");
+    assert.ok(after.max < 0.05, `within 5 cm on both pages: ${JSON.stringify(after)} (before ${JSON.stringify(before)})`);
+});
+
+test("LOCATION: the seeker's canonical start is the beginning of a finished look about, on the grid, 5 to 19 s back", () => {
+    for (const t of [1_780_000_000, 1_780_000_003.7, 1_780_000_011.2]) {
+        const a = seekAnchor("x", t);
+        assert.ok(t - a >= SEEK_LOOK - SEEK_GRID && t - a <= SEEK_WALK + 2 * SEEK_LOOK + SEEK_GRID, `${t - a}`);
+        assert.ok(Math.abs(a / SEEK_GRID - Math.round(a / SEEK_GRID)) < 1e-6, "on the grid");
+        assert.equal(seekAnchor("x", t + 0.05), a, "the same a moment later");
+    }
+});
+
+test("LOCATION: a seeker taken up far from its loop's pose walks there from where it was drawn (the farm's donkey was put 8.7 m on)", () => {
+    type E = {act: ActPose | null};
+    const e: E = {act: null};
+    let found = false;
+    const T0 = 1_780_000_000;
+    // (A long body: its loop reaches 3 lengths out, so its loop's pose can be 20 m from its day's place.)
+    const layer = new LiveSeeking<E>({find: () => (found ? e : null), drawn: () => ({x: 5, z: 5, yaw: 0}), scheduleAt: () => ({x: 5, z: 5, yaw: 0, doing: "wander", aloft: false}), ground: flat, walk: () => 1, length: () => 3.5, setAct: (x, pose) => (x.act = pose), busy: () => false});
+    layer.set(["donkey"], T0 - 500);
+    let most = 0;
+    let last: {x: number; z: number} | null = null;
+    let farthest = 0;
+    for (let t = T0; t < T0 + 40; t += 1 / 60) {
+        found = t > T0 + 3;
+        layer.step(t);
+        if (!e.act) continue;
+        if (!last) assert.deepEqual([e.act.x, e.act.z], [5, 5], "first drawn where it was");
+        else most = Math.max(most, Math.hypot(e.act.x - last.x, e.act.z - last.z));
+        last = {x: e.act.x, z: e.act.z};
+        farthest = Math.max(farthest, Math.hypot(e.act.x - 5, e.act.z - 5));
+    }
+    assert.ok(farthest > 8, `out on its loop (${farthest.toFixed(1)} m)`);
+    // (Its own walker at a brisk walk; blending onto the shared walker over a second adds a little: never a jump.)
+    assert.ok(most <= (2 * seekWalkMost(1)) / 60, `walked, never put there (${most.toFixed(3)} m a frame)`);
 });

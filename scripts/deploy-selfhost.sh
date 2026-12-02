@@ -86,12 +86,34 @@ CMD_ARGS=()
 while IFS= read -r word; do
     [ -n "$word" ] && CMD_ARGS+=("$word")
 done < <(docker inspect "$CONTAINER" --format '{{range .Config.Cmd}}{{println .}}{{end}}')
+# Memory cap (PC-HOSTING fix 12; docs/ark/live-server.md "Memory"): WEB_MEMORY (and optionally WEB_MEMORY_SWAP) in
+# /opt/animaldex/shared/app-limits.env sets it, e.g. WEB_MEMORY=2560m; without that file the running container's own
+# cap is carried over (none until one is set: then nothing changes). The side container gets the same cap.
+LIMIT_ARGS=()
+LIMITS_FILE="/opt/animaldex/shared/app-limits.env"
+web_memory=""
+web_swap=""
+if [ -r "$LIMITS_FILE" ]; then
+    web_memory="$(sed -n 's/^WEB_MEMORY=\([0-9]\{1,9\}[kmg]\{0,1\}\)$/\1/p' "$LIMITS_FILE" | tail -n 1)"
+    web_swap="$(sed -n 's/^WEB_MEMORY_SWAP=\([0-9]\{1,9\}[kmg]\{0,1\}\)$/\1/p' "$LIMITS_FILE" | tail -n 1)"
+else
+    cur_mem="$(docker inspect "$CONTAINER" --format '{{.HostConfig.Memory}}')"
+    cur_swap="$(docker inspect "$CONTAINER" --format '{{.HostConfig.MemorySwap}}')"
+    if [ "${cur_mem:-0}" != 0 ]; then
+        web_memory="$cur_mem"
+        [ "${cur_swap:-0}" != 0 ] && web_swap="$cur_swap"
+    fi
+fi
+if [ -n "$web_memory" ]; then
+    LIMIT_ARGS=(--memory "$web_memory" --memory-swap "${web_swap:-$web_memory}")
+fi
 echo "old image : $OLD_IMAGE"
 echo "new image : $NEW_IMAGE"
 echo "restart   : $RESTART"
 echo "binds     : ${BIND_ARGS[*]:-none}"
 echo "entrypoint: ${entrypoint:-image default}"
 echo "command   : ${CMD_ARGS[*]:-image default}"
+echo "memory    : ${LIMIT_ARGS[*]:-no cap}"
 
 docker pull "$NEW_IMAGE"
 
@@ -115,7 +137,7 @@ fi
 
 echo "== booting new image on 127.0.0.1:${SIDE_PORT} for a health check"
 docker rm -f animaldex-next >/dev/null 2>&1 || true
-docker run -d --name animaldex-next --env-file "$ENV_FILE" "${BIND_ARGS[@]}" "${ENTRYPOINT_ARGS[@]}" \
+docker run -d --name animaldex-next --env-file "$ENV_FILE" "${BIND_ARGS[@]}" "${ENTRYPOINT_ARGS[@]}" "${LIMIT_ARGS[@]}" \
     -p "127.0.0.1:${SIDE_PORT}:3000" "$NEW_IMAGE" "${CMD_ARGS[@]}" >/dev/null
 wait_healthy "$SIDE_PORT" 45 || true
 echo "new image / -> $code"
@@ -148,7 +170,7 @@ done ) &
 probe_pid=$!
 
 run_prod() {
-    docker run -d --name "$CONTAINER" --restart "$RESTART" --env-file "$ENV_FILE" "${BIND_ARGS[@]}" "${ENTRYPOINT_ARGS[@]}" \
+    docker run -d --name "$CONTAINER" --restart "$RESTART" --env-file "$ENV_FILE" "${BIND_ARGS[@]}" "${ENTRYPOINT_ARGS[@]}" "${LIMIT_ARGS[@]}" \
         -p "$PROD_BIND" "$1" "${CMD_ARGS[@]}" >/dev/null
 }
 docker stop -t 10 "$CONTAINER" >/dev/null 2>&1 || true

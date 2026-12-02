@@ -28,6 +28,7 @@ import {arkLiteKindAnimals, arkLiteModel, arkLiteWords, type ArkLiteKind, type A
 import {arkAgoText} from "@/lib/ark-loading";
 import {arkSelectionExtras} from "@/lib/ark-selection-extras";
 import {fillArkWords} from "@/lib/ark-words";
+import {arkNowMs, arkSyncClock} from "@/ark-scene/shared-clock";
 
 type Loose = Record<string, unknown> | null | undefined;
 
@@ -229,7 +230,10 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
     const drawn = new Set<string>();
     let feedLong = false;
     let feedOk = true;
-    let cursor = Date.now() - ARK_LITE_FEED_BACK_MS;
+    // (LOCATION round 2: from the shared clock, the server's: the feed's times are the server's, not this device's. Set at
+    // the first read, after the clock's first sync has had its moment; the lite view syncs it too, the scene may not run.)
+    let cursor = null as number | null;
+    if (!(globalThis as {__arkClockSyncOff?: boolean}).__arkClockSyncOff) void arkSyncClock().catch(() => undefined);
     let reading = false;
     /** Regions with all their kinds shown; the kind whose animals are listed ("region|key"). */
     const allKinds = new Set<string>();
@@ -300,7 +304,8 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
         const url = options.eventsUrl;
         if (!url || reading || disposed) return;
         reading = true;
-        const since = new Date(cursor).toISOString();
+        const from = (cursor ??= arkNowMs() - ARK_LITE_FEED_BACK_MS);
+        const since = new Date(from).toISOString();
         let more = false;
         fetch(`${url}?since=${encodeURIComponent(since)}`, {cache: "no-store"})
             .then((response) => (response.ok ? response.json() : null))
@@ -309,9 +314,9 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                 feedOk = Boolean(body && body.available !== false);
                 if (!body || !feedOk) return;
                 const events = decodeArkEvents(body.events ?? [], snapshot);
-                let newest = cursor;
+                let newest = from;
                 for (const event of events) newest = Math.max(newest, Date.parse(event.at) || 0);
-                more = body.more === true && newest > cursor;
+                more = body.more === true && newest > from;
                 cursor = newest;
                 feed = arkLiteFeedMerge(feed, arkLiteFeedFromEvents(events, body.events ?? []));
                 // BROODS: the record's brood rows, in the 3D log's words (`brood-lines.ts`): words only, as the escapes below.
@@ -325,7 +330,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                     return row && typeof row.at === "string" ? [{id: String(item.id), at: row.at, item, slug: typeof row.animal?.model_slug === "string" ? row.animal.model_slug : null}] : [];
                 });
                 if (escapes.length) {
-                    for (const entry of escapes) cursor = Math.max(cursor, Date.parse(entry.at) || 0);
+                    for (const entry of escapes) cursor = Math.max(cursor ?? from, Date.parse(entry.at) || 0);
                     feed = arkLiteFeedMerge(feed, escapes);
                 }
                 // A heart a survived attack (`hearts-lines.ts`, behind the server's `hearts_escape`): an animal found starving and
@@ -335,7 +340,7 @@ export function mountArkLite(host: HTMLElement, options: ArkLiteOptions): ArkLit
                     return row && typeof row.at === "string" ? [{id: String(item.id), at: row.at, item, slug: typeof row.animal?.model_slug === "string" ? row.animal.model_slug : null}] : [];
                 });
                 if (rescues.length) {
-                    for (const entry of rescues) cursor = Math.max(cursor, Date.parse(entry.at) || 0);
+                    for (const entry of rescues) cursor = Math.max(cursor ?? from, Date.parse(entry.at) || 0);
                     feed = arkLiteFeedMerge(feed, rescues);
                 }
             })

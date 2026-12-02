@@ -4,6 +4,11 @@ name: Build self-host Docker image
 
 on:
   workflow_dispatch:
+    inputs:
+      push:
+        description: "Push the image to GHCR (false: build, load and smoke-test it on the runner only; nothing is published)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -39,6 +44,7 @@ jobs:
           cleanup: false
 
       - name: Log in to GitHub Container Registry
+        if: ${{ inputs.push != false }}
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
@@ -53,7 +59,7 @@ jobs:
           FULL_SHA_TAG="${REGISTRY}/${IMAGE_NAME}:sha-${GITHUB_SHA}"
           # The moving selfhost-staging tag only follows main; a branch run pushes its own
           # commit's sha tags and nothing else (deploy-selfhost.sh pulls sha-<sha> by name).
-          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+          if [ "${GITHUB_REF}" = "refs/heads/main" ] && [ "${{ inputs.push }}" != "false" ]; then
             STAGING_TAG="${REGISTRY}/${IMAGE_NAME}:selfhost-staging"
           else
             STAGING_TAG=""
@@ -169,7 +175,8 @@ jobs:
           context: .
           file: ./Dockerfile
           platforms: linux/amd64
-          push: true
+          push: ${{ inputs.push != false }}
+          load: ${{ inputs.push == false }}
           tags: |
             ${{ steps.meta.outputs.sha_tag }}
             ${{ steps.meta.outputs.full_sha_tag }}
@@ -198,7 +205,7 @@ jobs:
         run: |
           set -euo pipefail
           IMAGE="${{ steps.meta.outputs.sha_tag }}"
-          docker pull "$IMAGE"
+          if [ "${{ inputs.push }}" != "false" ]; then docker pull "$IMAGE"; fi
           OS="$(docker image inspect --format '{{.Os}}' "$IMAGE")"
           ARCH="$(docker image inspect --format '{{.Architecture}}' "$IMAGE")"
           echo "Image OS/Arch: ${OS}/${ARCH}"
@@ -335,3 +342,73 @@ jobs:
           fi
 
           echo "Smoke tests passed"
+
+      # The same image's second command: the Ark's live server (docs/ark/live-server.md), booted with a production
+      # configuration (no development mode: the config refuses to start without every secret and setting) and the deploy
+      # script's limits. Nothing it would reach exists here (the pooler and engine-live are unreachable addresses), so it
+      # must answer /health ok with available false; its stamp must be the web's Ark code version.
+      - name: Smoke-test ark-control (second command, /health stamp = /ark/ark-version.txt)
+        run: |
+          set -euo pipefail
+          IMAGE="${{ steps.meta.outputs.sha_tag }}"
+          NAME="ark-control-smoke"
+          docker context use default >/dev/null 2>&1 || true
+          WORK="$(mktemp -d)"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$WORK/key.pem" -out "$WORK/ca.pem" -days 1 -subj "/CN=smoke" 2>/dev/null
+          mkdir -p "$WORK/state" && sudo chown 1001:1001 "$WORK/state"
+          TOKEN="$(openssl rand -hex 16)"
+          {
+            echo "ARK_LIVE_TICKET_KEY=$(openssl rand -base64 32)"
+            echo "ARK_CONTROL_DATABASE_URL=postgres://ark_live.smoke:none@127.0.0.1:9/postgres"
+            echo "ARK_CONTROL_DATABASE_CA=/run/ark-control/ca.pem"
+            echo "ARK_ENGINE_LIVE_URL=http://127.0.0.1:9"
+            echo "ARK_ENGINE_LIVE_KEY=$(openssl rand -base64 32)"
+            echo "ARK_CONTROL_TRUST_REAL_IP=1"
+            echo "ARK_CONTROL_STATS_TOKEN=${TOKEN}"
+          } > "$WORK/env" && chmod 600 "$WORK/env"
+          docker rm -f "$NAME" >/dev/null 2>&1 || true
+          docker run -d --name "$NAME" --network host \
+            --memory 512m --memory-swap 512m --cpus 0.5 --cpu-shares 256 --oom-score-adj 500 \
+            --read-only --tmpfs "/tmp:rw,noexec,nosuid,size=16m" --cap-drop ALL --security-opt no-new-privileges \
+            --env-file "$WORK/env" -e ARK_CONTROL_HOST=127.0.0.1 -e ARK_CONTROL_PORT=8787 \
+            -e ARK_CONTROL_METER_FILE=/var/lib/ark-control/meter.json \
+            -e "NODE_OPTIONS=--dns-result-order=ipv4first --max-old-space-size=384" \
+            -v "$WORK/state:/var/lib/ark-control" -v "$WORK/ca.pem:/run/ark-control/ca.pem:ro" \
+            "$IMAGE" node ark-control/dist/server.mjs
+          cleanup() {
+            local ec=$?
+            if [ "$ec" -ne 0 ]; then docker logs "$NAME" || true; fi
+            docker rm -f "$NAME" >/dev/null 2>&1 || true
+            rm -rf "$WORK"
+          }
+          trap cleanup EXIT
+          body=""
+          for _ in $(seq 1 30); do
+            body="$(curl -sS --max-time 3 http://127.0.0.1:8787/health || true)"
+            [ -n "$body" ] && break
+            sleep 1
+          done
+          code="$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/health)"
+          echo "/health -> ${code} ${body}"
+          [ "$code" = 200 ] || { echo "::error::ark-control /health answered ${code}"; exit 1; }
+          stamp="$(sed -n 's/.*"stamp":"\([^"]*\)".*/\1/p' <<<"$body")"
+          ark_v="$(docker run --rm --network none --entrypoint cat "$IMAGE" /app/public/ark/ark-version.txt | tr -d '[:space:]')"
+          build="$(docker run --rm --network none --entrypoint cat "$IMAGE" /app/ark-control/BUILD | tr -d '[:space:]')"
+          echo "ark-control stamp=${stamp} /ark/ark-version.txt=${ark_v} build=${build}"
+          if [ -z "$ark_v" ] || [ "$stamp" != "$ark_v" ]; then
+            echo "::error::ark-control's stamp (${stamp:-none}) is not the web's Ark code version (${ark_v:-none})"
+            exit 1
+          fi
+          grep -q '"ok":true' <<<"$body" || { echo "::error::/health is not ok"; exit 1; }
+          grep -q '"islands":\["wild","town"\]' <<<"$body" || { echo "::error::/health does not serve both islands"; exit 1; }
+          # /stats only behind its token; the WebSocket door: the site's Origin upgrades, a foreign one is refused.
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/stats)" = 404 ] || { echo "::error::/stats answered without its token"; exit 1; }
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${TOKEN}" http://127.0.0.1:8787/stats)" = 200 ] || { echo "::error::/stats refused its token"; exit 1; }
+          upgrade() {
+            curl -s -o /dev/null -w '%{http_code}' --max-time 3 --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+              -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' -H "Origin: $1" -H 'X-Real-IP: 203.0.113.9' \
+              'http://127.0.0.1:8787/v1/live?island=wild' || true
+          }
+          [ "$(upgrade https://animaldex.app)" = 101 ] || { echo "::error::the site's Origin was not upgraded"; exit 1; }
+          [ "$(upgrade https://evil.example)" = 403 ] || { echo "::error::a foreign Origin was not refused"; exit 1; }
+          echo "ark-control smoke passed"

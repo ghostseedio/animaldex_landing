@@ -12,6 +12,7 @@
 import table from "@/ark-scene/young-life.json";
 import type {ArkSex} from "@/ark-scene/behaviour-recipes";
 import {unit} from "@/lib/ark-clock";
+import {SEX_COATS} from "@/ark-scene/sex-coat";
 
 export type AntlerSpec = {
     name: string;
@@ -61,10 +62,40 @@ export function antlerState(spec: AntlerSpec, month: number, sex: ArkSex, id: st
     return {code: 0, phase: "hard", say: spec.say === "hard" || kept};
 }
 
-/** The look shader's `arkAntler` for a species: where its antlers start (y, zMin, zBase); none: never above the model. */
+/**
+ * A peacock's train (lane BAKEOFF, coordinator 70, 2026-12-01): only the males carry one; a peahen's tail is short. The
+ * models carry the male's train in the mesh, so the same fold as the antlers' takes it off a hen: the points behind
+ * `zMin` (the model's rest space, z forward) fold to (0, yBase, zBase) inside the rump, leaving her short tail. Measured on
+ * the standing-route rig (`pets/bakeoff/standing/peafowl/rig28u`: the train's base at z -0.22, the rump's back at -0.33);
+ * measure again on the published model. No antlered kind has a train, so the two share the uniform (w -1: behind).
+ */
+export type TrainSpec = {zMin: number; yBase: number; zBase: number};
+const TRAINS: Record<string, TrainSpec> = {
+    "indian-peafowl": {zMin: -0.36, yBase: -0.06, zBase: -0.3},
+    "green-peafowl": {zMin: -0.36, yBase: -0.06, zBase: -0.3}
+};
+
+export function trainOf(slug: string | null | undefined): TrainSpec | null {
+    return (slug && TRAINS[slug]) || null;
+}
+
+/**
+ * A kind with a train: none on a female (folded away, the antlers' "none" code); a male's or an unknown's as drawn.
+ * Lane BAKEOFF (2026-12-02): a kind with a female map (sex-coat.ts SEX_COATS, e.g. the red kangaroo's blue-grey
+ * females) and no antlers is marked the same way: on a kind with no antlers or train the code folds nothing (its cut is
+ * out of reach), and the shader reads it as "her own map".
+ */
+export function trainCode(slug: string | null | undefined, sex: ArkSex | null): number {
+    if (sex !== "female") return 0;
+    return trainOf(slug) || (SEX_COATS.has(slug ?? "") && !antlerOf(slug)) ? ANTLER_NONE : 0;
+}
+
+/** The look shader's `arkAntler` for a species: where its antlers start (y, zMin, zBase, 1), or its train (yBase, zMin, zBase, -1: the points behind); none: never above the model. */
 export function antlerUniform(slug: string | null | undefined): [number, number, number, number] {
     const spec = antlerOf(slug);
-    return spec ? [spec.cut[0], spec.cut[1], spec.cut[2], 1] : [1e4, 1e4, 0, 0];
+    if (spec) return [spec.cut[0], spec.cut[1], spec.cut[2], 1];
+    const train = trainOf(slug);
+    return train ? [train.yBase, train.zMin, train.zBase, -1] : [1e4, 1e4, 0, 0];
 }
 
 /** `arkCoat.y` with the antler code above the dust and young coat (which keep their 0-32). */
@@ -83,8 +114,8 @@ export function applyAntler(geometry: {getAttribute(name: string): unknown}, ind
 }
 
 /** The same fold as the shader (for the tests): a rest point of the model with the antler code. */
-export function foldAntler(p: [number, number, number], cut: [number, number, number], code: number): [number, number, number] {
-    if (code <= 0 || p[1] <= cut[0] || p[2] <= cut[1]) return p;
+export function foldAntler(p: [number, number, number], cut: [number, number, number], code: number, behind = false): [number, number, number] {
+    if (code <= 0 || (behind ? p[2] >= cut[1] : p[1] <= cut[0] || p[2] <= cut[1])) return p;
     const k = code >= ANTLER_NONE ? 0 : 0.35 + (0.65 * (code - 1)) / (VELVET_MOST - 1);
     return [p[0] * k, cut[0] + (p[1] - cut[0]) * k, cut[2] + (p[2] - cut[2]) * k];
 }

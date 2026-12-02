@@ -8,9 +8,8 @@
  *   most-recently-asked cache capped at `LAZY_CELLS`).
  * - **The mover.** The core's `stepMover` on that terrain, with the species' caps from the locomotion data
  *   (`species.ts`). Its state is in the island's frame (the wire's frame); `pose()` is in the world frame for the scene.
- * - **Live.** The server's `CORRECTION` puts it back: under `SNAP_DISTANCE` the drawn body eases there over `BLEND_S`,
- *   further (or into another mode) it snaps. An act the engine plays (a meal, a mating) holds it (`hold`), and it starts
- *   again from where the act left it (`reseed`).
+ * - **Live.** The server's `CORRECTION` puts it back: the drawn body eases there (`blendSeconds`; never a snap). An
+ *   act the engine plays (a meal, a mating) holds it (`hold`), and it starts again from where the act left it (`reseed`).
  * - **Practice** (`selfCheck`): no server, so the wire's own check runs here at 10 Hz (`validatePose`; a refused pose
  *   goes back to the last accepted one), and the meters are worked out locally (`localMeters`), as practice's room has
  *   done since decision 534.
@@ -19,21 +18,30 @@
  */
 
 import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
+import type {ColliderSet} from "@/ark-scene/collide/colliders";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {drainKind, freshMeters, signals, stepMeters, type Meters, type Signals} from "@/ark-control/meters";
 import {NO_INPUT, restingY, startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {surfaceY, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
 import {abilitiesOf, type Abilities} from "@/ark-control/species";
-import {LAZY_CELLS, LazyTerrain, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {LAZY_CELLS, LazyTerrain, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import type {Clip, CorrectionMessage, Mode, StartPose} from "@/ark-control/protocol";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
-/** Under this (m) a correction eases; over it, or into another mode, it snaps. */
+/** Up to this (m) a correction eases over `BLEND_S`; further ones ease longer (never a snap: the owner, 2026-12-01). */
 export const SNAP_DISTANCE = 1.5;
-/** How long a correction's ease takes (s). */
+/** How long a small correction's ease takes (s). */
 export const BLEND_S = 0.15;
+/** A bigger one's: `BLEND_S` plus this per metre past `SNAP_DISTANCE`, at most `BLEND_MOST_S`. */
+export const BLEND_PER_M_S = 0.04;
+export const BLEND_MOST_S = 0.6;
+
+/** How long a correction of `distance` m eases (s). */
+export function blendSeconds(distance: number): number {
+    return Math.min(BLEND_MOST_S, BLEND_S + Math.max(0, distance - SNAP_DISTANCE) * BLEND_PER_M_S);
+}
 /** Practice's own check of its poses, as the wire's (ms between poses). */
 export const SELF_CHECK_MS = 100;
 
@@ -66,8 +74,21 @@ export function localSampler(world: ArkWorldSampler, origin: Point): ArkWorldSam
         flightFloor: opt(world.flightFloor),
         canopyTop: opt(world.canopyTop),
         canopyBase: opt(world.canopyBase),
-        roadway: opt(world.roadway)
+        roadway: opt(world.roadway),
+        // (Its solids too, moved into the island's frame: the core's cells and body checks read them, lane
+        // PC-LIVE-TERRAIN. Only the list is read there.)
+        ...(world.colliders ? {colliders: {list: world.colliders.list.map((c) => shiftCollider(c, ox, oz))} as unknown as ColliderSet} : {})
     };
+}
+
+/** A collider moved by (−ox, −oz): its centre and a segment's ends (a box keeps its turn). */
+function shiftCollider<C extends {cx: number; cz: number; ax?: number; az?: number; bx?: number; bz?: number}>(c: C, ox: number, oz: number): C {
+    const out = {...c, cx: c.cx - ox, cz: c.cz - oz};
+    if (c.ax !== undefined) out.ax = c.ax - ox;
+    if (c.az !== undefined) out.az = c.az - oz;
+    if (c.bx !== undefined) out.bx = c.bx - ox;
+    if (c.bz !== undefined) out.bz = c.bz - oz;
+    return out;
 }
 
 /** What the scene hands over for each island: its sampler in the world frame and where its origin is. */
@@ -193,7 +214,7 @@ export class ControlMover {
     private readonly terrain: Terrain;
     private readonly home: AnimalHome;
     private s: MoverState;
-    private blend: {dx: number; dy: number; dz: number; left: number} | null = null;
+    private blend: {dx: number; dy: number; dz: number; left: number; total: number} | null = null;
     private held = false;
     private readonly motion: Motion | null;
     private seq = 0;
@@ -296,15 +317,21 @@ export class ControlMover {
         this.s = {...this.s, ...next};
     }
 
-    /** The server's correction (in the island's frame): eased under `SNAP_DISTANCE`, else snapped. */
+    /**
+     * The server's correction (in the island's frame). The mover (the prediction) goes there at once, and the drawn body
+     * eases from where it was drawn (`blendSeconds`: 0.15 s under `SNAP_DISTANCE`, longer for bigger ones, a change of
+     * mode too): it is never seen to snap. A correction during an ease starts from where the body is drawn then.
+     */
     correct(c: Pick<CorrectionMessage, "x" | "y" | "z" | "yaw" | "mode">): void {
         const s = this.s;
-        const dx = s.x - c.x;
-        const dy = s.y - c.y;
-        const dz = s.z - c.z;
-        const far = Math.hypot(dx, dz) > SNAP_DISTANCE || c.mode !== s.mode;
+        const b = this.blend;
+        const k = b ? b.left / b.total : 0;
+        const dx = s.x + (b ? b.dx * k : 0) - c.x;
+        const dy = s.y + (b ? b.dy * k : 0) - c.y;
+        const dz = s.z + (b ? b.dz * k : 0) - c.z;
         this.s = {...s, x: c.x, y: c.y, z: c.z, yaw: c.yaw, mode: c.mode, speed: 0};
-        this.blend = far ? null : {dx, dy, dz, left: BLEND_S};
+        const total = blendSeconds(Math.hypot(dx, dz));
+        this.blend = Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1e-6 ? {dx, dy, dz, left: total, total} : null;
         this.corrections++;
     }
 
@@ -332,7 +359,9 @@ export class ControlMover {
     pose(): ControlPose {
         const s = this.s;
         const b = this.blend;
-        const k = b ? b.left / BLEND_S : 0;
+        // (Eased out: fast at first, settling onto the server's pose.)
+        const u = b ? b.left / b.total : 0;
+        const k = u * u * (3 - 2 * u);
         const w = this.world.toWorld(this.island, s.x + (b ? b.dx * k : 0), s.z + (b ? b.dz * k : 0));
         return {
             island: this.island,
@@ -346,7 +375,8 @@ export class ControlMover {
             clip: s.clip,
             speed: s.speed,
             moving: s.speed > 0.05,
-            grounded: s.mode === "ground" || s.mode === "wade",
+            // (On a town roof it stands at its own height, over the ground the scene draws under the building.)
+            grounded: (s.mode === "ground" && !standingCell(this.terrain, s.x, s.z, "ground", s.y).cell?.onRoof) || s.mode === "wade",
             blocked: s.blocked
         };
     }

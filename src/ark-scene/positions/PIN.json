@@ -40,5 +40,13 @@
     "sha256": {
       "town-reach-v3.json": "7e4be85a9a1508469d3d736ec624aa0028cd6c0d7de393f944663b6ca9ab170a"
     }
+  },
+  "canopyRange": {
+    "about": "Lane ARBOREAL (canopy range, behind voyage_config.canopy_range, off): canopy-range.ts is the pure trip both sides run; canopy-graph.json (scripts/ark-canopy-graph.mts, from the drawn trees and attach points) and canopy-ways.json (the modes, from field data, and each kind's row from canopy-moves.json) are generated here and copied byte-for-byte to AnimalDex supabase/functions/_shared/ark-positions/. src/lib/ark-canopy-range.test.ts checks these hashes. Change all three together, in both repos.",
+    "sha256": {
+      "canopy-range.ts": "843d885880002754fc6b08d4345a77dd8f9bdde296eea73fd8dd3143e004a29b",
+      "canopy-graph.json": "f57da0535c9fbe1620a484d390f17c354e94bcc4ed55a08b7d8ad8f0ae99f71d",
+      "canopy-ways.json": "0d045e9b66e3618b867da7cb33e94c4a4ec671a8a297e423649e181047976164"
+    }
   }
 }

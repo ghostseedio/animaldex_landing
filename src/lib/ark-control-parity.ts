@@ -9,6 +9,7 @@
  */
 
 import {cellAt, storedCell, WATER_KIND, type CellSource, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {solidDistance} from "@/ark-control/solids";
 
 export type ParityReport = {
     points: number;
@@ -21,6 +22,9 @@ export type ParityReport = {
     waterAgree: number;
     waterKindAgree: number;
     floorAbsP95: number;
+    floorAbsP99: number;
+    /** Points whose flight floor a deck, a building's part or the cliff raised over the sampler's (each checked). */
+    raised: number;
     canopyPresenceAgree: number;
     canopyAbsP95: number;
     /** The sampler's own `isWater` against a depth over 0 at the point. */
@@ -54,6 +58,7 @@ export function parityReport(source: CellSource, view: Terrain, points: number, 
     const random = seededRandom(seed);
     const half = source.half;
     let exactMismatches = 0;
+    let raised = 0;
     let storedMismatches = 0;
     let firstMismatch: string | null = null;
     const heights: number[] = [];
@@ -79,7 +84,27 @@ export function parityReport(source: CellSource, view: Terrain, points: number, 
         const floor = s.flightFloor ? Math.max(h, s.flightFloor(x, z)) : h;
         const canopy = s.canopyTop ? s.canopyTop(x, z) : -Infinity;
         const surface = d > 0 ? (s.waterSurface ? s.waterSurface(x, z) : h + d) : h;
-        const want: Partial<TerrainCell> = {height: h, depth: d, water: kind, floor, canopy, surface, zone: s.zoneAt(x, z), slope: s.slope(x, z), pen: source.penAt(x, z)};
+        const want: Partial<TerrainCell> = {height: h, depth: d, water: kind, canopy, surface, zone: s.zoneAt(x, z), slope: s.slope(x, z), pen: source.penAt(x, z)};
+        // A raised pool stands on the ground: its own water over its bed (`raised-pool.ts`), fresh.
+        const pool = source.poolAt?.(x, z) ?? null;
+        if (pool) Object.assign(want, {height: pool.floor, depth: Math.max(pool.surface - pool.floor, 0), surface: pool.surface, water: WATER_KIND.FRESH, slope: 0});
+        // The flight floor: the sampler's, or higher only where a deck, a building's part or the cliff stands (0.3 m
+        // over its top, within 0.15 m of it), checked against those things themselves.
+        const gotFloor = c.floor ?? c.height;
+        const baseFloor = Math.max(want.height as number, floor);
+        if (gotFloor < baseFloor - 1e-4) {
+            exactMismatches++;
+            miss(`exact floor at ${x.toFixed(2)},${z.toFixed(2)}: ${gotFloor} under ${baseFloor}`);
+        } else if (gotFloor > baseFloor + 1e-4) {
+            raised++;
+            const deck = pool ? null : (source.deckAt?.(x, z) ?? null);
+            const parts = (source.solids ?? []).filter((o) => (o.kind === "building" || o.kind === "cliff") && solidDistance(o, x, z) < 0.15).map((o) => o.y1 + 0.3);
+            const explained = [deck, ...parts].some((v) => v !== null && Math.abs(Math.fround(v as number) - gotFloor) < 1e-3);
+            if (!explained) {
+                exactMismatches++;
+                miss(`exact floor at ${x.toFixed(2)},${z.toFixed(2)}: ${gotFloor} raised over ${baseFloor} by nothing there`);
+            }
+        }
         for (const [key, value] of Object.entries(want)) {
             const got = c[key as keyof TerrainCell];
             // (Numbers to a millionth: v2's water lattice answers a point's first ask in doubles and later ones from its
@@ -112,7 +137,8 @@ export function parityReport(source: CellSource, view: Terrain, points: number, 
             kindBoth++;
             if (cell.water === kind) kindAgree++;
         }
-        floors.push(Math.abs((cell.floor ?? cell.height) - floor));
+        // (The grid against the exact floor at the point: its own error, the raises checked above.)
+        floors.push(Math.abs((cell.floor ?? cell.height) - gotFloor));
         const cellCanopy = cell.canopy ?? -Infinity;
         if (Number.isFinite(cellCanopy) === Number.isFinite(canopy)) canopyAgree++;
         if (Number.isFinite(cellCanopy) && Number.isFinite(canopy)) canopies.push(Math.abs(cellCanopy - canopy));
@@ -130,6 +156,8 @@ export function parityReport(source: CellSource, view: Terrain, points: number, 
         waterAgree: waterAgree / points,
         waterKindAgree: kindBoth ? kindAgree / kindBoth : 1,
         floorAbsP95: pct(floors, 0.95),
+        floorAbsP99: pct(floors, 0.99),
+        raised,
         canopyPresenceAgree: canopyAgree / points,
         canopyAbsP95: pct(canopies, 0.95),
         isWaterAgree: isWaterAgree / points,

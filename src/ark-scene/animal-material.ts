@@ -35,13 +35,15 @@
  * the chosen animal under the sea (ARK-CONTACT, the owner's Cunner at night).
  */
 
-import {Color, DoubleSide, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, Vector2, Vector3, Vector4, type Camera, type Mesh, type Texture} from "three";
+import {Color, CustomBlending, DoubleSide, InstancedMesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NotEqualStencilFunc, ReplaceStencilOp, RGBADepthPacking, SrcColorFactor, Vector2, Vector3, Vector4, ZeroFactor, type Camera, type Mesh, type Texture} from "three";
+import {ARK_PLANAR, planarAttribute, planarDrawn} from "@/ark-scene/planar-shadows";
 import type {RigLookChain} from "@/ark-scene/rig-player";
 import {LIVE_DECLARATIONS, LIVE_FETCH} from "@/ark-scene/locomotion/pose-texture";
 import {motionUniforms, type TalkingBehaviour} from "@/lib/talking-models/behaviour";
 import {SKY} from "@/ark-scene/palettes";
-import {ARK_RIM} from "@/ark-scene/glsl";
+import {ARK_RIM, ARK_SUN} from "@/ark-scene/glsl";
 import {lookCacheKey, lookDefines, lookUniforms, registerLookMaterial, type SpeciesLook} from "@/ark-scene/animal-look";
+import {FEATHER_LIGHT, SEX_COAT_FRAGMENT, type SexCoatUniforms} from "@/ark-scene/sex-coat";
 import {LOOK_ALBEDO, LOOK_FINISH, LOOK_FRAGMENT_DECLARATIONS, LOOK_LIGHT, LOOK_NORMAL, LOOK_ROUGHNESS, LOOK_VERTEX, LOOK_VERTEX_DECLARATIONS, SHELL_VERTEX} from "@/ark-scene/animal-look-shader";
 import {coatShader, type PetCoatUniforms} from "@/ark-scene/pet-coat";
 import {varyShader} from "@/ark-scene/ark-variation";
@@ -296,10 +298,69 @@ mat4 arkBoneAt(vec3 at, float bone) {
     }
     return m;
 }
+#ifdef ARK_DQ
+// Lane BAKEOFF (the skin pass): a rig skinned with dual quaternions (its rig.json "skin": "dq"). The four bones' turns
+// and moves are blended as dual quaternions, not as matrices: a joint that bends deep or twists keeps its volume (no
+// pinched knee, no candy-wrapper), from the same bone texture. Each bone's matrix becomes a unit quaternion and a dual
+// part, each flipped onto the first bone's hemisphere, blended, normalised and made a matrix again (so the normal, the
+// look turn and the clip blends below are unchanged).
+vec4 arkQuat(mat3 m) {
+    float t = m[0][0] + m[1][1] + m[2][2];
+    vec4 q;
+    if (t > 0.0) {
+        float s = sqrt(t + 1.0) * 2.0;
+        q = vec4((m[1][2] - m[2][1]) / s, (m[2][0] - m[0][2]) / s, (m[0][1] - m[1][0]) / s, 0.25 * s);
+    } else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) {
+        float s = sqrt(1.0 + m[0][0] - m[1][1] - m[2][2]) * 2.0;
+        q = vec4(0.25 * s, (m[1][0] + m[0][1]) / s, (m[2][0] + m[0][2]) / s, (m[1][2] - m[2][1]) / s);
+    } else if (m[1][1] > m[2][2]) {
+        float s = sqrt(1.0 + m[1][1] - m[0][0] - m[2][2]) * 2.0;
+        q = vec4((m[1][0] + m[0][1]) / s, 0.25 * s, (m[2][1] + m[1][2]) / s, (m[2][0] - m[0][2]) / s);
+    } else {
+        float s = sqrt(1.0 + m[2][2] - m[0][0] - m[1][1]) * 2.0;
+        q = vec4((m[2][0] + m[0][2]) / s, (m[2][1] + m[1][2]) / s, 0.25 * s, (m[0][1] - m[1][0]) / s);
+    }
+    return normalize(q);
+}
+void arkDqAdd(mat4 m, float w, vec4 pivot, inout vec4 real, inout vec4 dual) {
+    if (w <= 0.0) return;
+    vec4 q = arkQuat(mat3(m));
+    if (dot(q, pivot) < 0.0) q = -q;
+    vec3 t = m[3].xyz;
+    // the dual part: (t, 0) * q / 2
+    vec4 d = 0.5 * vec4(q.w * t + cross(t, q.xyz), -dot(t, q.xyz));
+    real += q * w;
+    dual += d * w;
+}
+mat4 arkSkinAt(vec3 at) {
+    mat4 m0 = arkBoneAt(at, arkJoints.x);
+    vec4 pivot = arkQuat(mat3(m0));
+    vec4 real = vec4(0.0);
+    vec4 dual = vec4(0.0);
+    arkDqAdd(m0, arkWeights.x, pivot, real, dual);
+    if (arkWeights.y > 0.0) arkDqAdd(arkBoneAt(at, arkJoints.y), arkWeights.y, pivot, real, dual);
+    if (arkWeights.z > 0.0) arkDqAdd(arkBoneAt(at, arkJoints.z), arkWeights.z, pivot, real, dual);
+    if (arkWeights.w > 0.0) arkDqAdd(arkBoneAt(at, arkJoints.w), arkWeights.w, pivot, real, dual);
+    float n = length(real);
+    if (n < 1e-6) return m0;
+    real /= n;
+    dual /= n;
+    vec3 v = real.xyz;
+    float w = real.w;
+    vec3 t = 2.0 * (w * dual.xyz - dual.w * v + cross(v, dual.xyz));
+    float x2 = v.x * v.x, y2 = v.y * v.y, z2 = v.z * v.z;
+    float xy = v.x * v.y, xz = v.x * v.z, yz = v.y * v.z, wx = w * v.x, wy = w * v.y, wz = w * v.z;
+    return mat4(1.0 - 2.0 * (y2 + z2), 2.0 * (xy + wz), 2.0 * (xz - wy), 0.0,
+        2.0 * (xy - wz), 1.0 - 2.0 * (x2 + z2), 2.0 * (yz + wx), 0.0,
+        2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (x2 + y2), 0.0,
+        t, 1.0);
+}
+#else
 mat4 arkSkinAt(vec3 at) {
     return arkBoneAt(at, arkJoints.x) * arkWeights.x + arkBoneAt(at, arkJoints.y) * arkWeights.y
         + arkBoneAt(at, arkJoints.z) * arkWeights.z + arkBoneAt(at, arkJoints.w) * arkWeights.w;
 }
+#endif
 `;
 
 /** The skin matrix this frame (before the normals), then applied to the position. */
@@ -477,6 +538,8 @@ export type AnimalMaterialOptions = {
     animated: boolean;
     /** A rigged mesh: its bone texture (`rig-player.ts`). */
     rig?: Texture | null;
+    /** Lane BAKEOFF: a rig skinned with dual quaternions (its rig.json `"skin": "dq"`; the shader's ARK_DQ). */
+    dq?: boolean;
     /** A rigged mesh's live pose texture (the locomotion layer, `locomotion/pose-texture.ts`): rows the CPU poses. */
     pose?: Texture | null;
     /**
@@ -509,6 +572,10 @@ export type AnimalMaterialOptions = {
     reflect?: ReflectUniforms | null;
     /** Lane COATS: a coat kind's coat uniforms (`pet-coat.ts` petCoatUniforms); absent: no coats (every other kind). */
     petCoat?: PetCoatUniforms | null;
+    /** Lane BAKEOFF: the kind's female map (`sex-coat.ts` sexCoatUniforms); absent: one map for both sexes. */
+    sexCoat?: SexCoatUniforms | null;
+    /** Lane BAKEOFF: the kind's feather strip (`sex-coat.ts` featherUniform: top, sheen, light through, back); absent: none. */
+    feather?: Vector4 | null;
 };
 
 const POWER_LOOKS = new WeakMap<object, {value: Vector4}>();
@@ -598,13 +665,21 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
         if (options.map) POWER_LOOKS.set(options.map, power);
     }
     material.userData.arkPower = power;
-    material.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...lookDefines(material)};
+    material.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...(options.rig && options.dq ? {ARK_DQ: ""} : {}), ...lookDefines(material)};
     if (options.petCoat) material.defines.ARK_PET_COAT = "";
+    if (options.sexCoat) {
+        material.defines.ARK_SEX_COAT = "";
+        Object.assign(uniforms, options.sexCoat);
+    }
+    if (options.feather) {
+        material.defines.ARK_FEATHER = "";
+        uniforms.arkFeather = {value: options.feather};
+    }
     if (options.reflect) {
         material.defines.ARK_REFLECT = "";
         Object.assign(uniforms, options.reflect);
     }
-    const key = `${options.animated ? "ark-animal-near" : "ark-animal-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.reflect ? "-reflect" : ""}${options.petCoat ? "-coat" : ""}`;
+    const key = `${options.animated ? "ark-animal-near" : "ark-animal-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.rig && options.dq ? "-dq" : ""}${options.reflect ? "-reflect" : ""}${options.petCoat ? "-coat" : ""}${options.sexCoat ? "-sex" : ""}${options.feather ? "-feather" : ""}`;
     material.customProgramCacheKey = () => key + lookCacheKey(material);
     if (options.look) registerLookMaterial(material);
     material.onBeforeCompile = (shader) => {
@@ -637,8 +712,11 @@ uniform vec3 arkDimTint;
 uniform vec3 arkRim;
 ${DEFENCE_FRAGMENT_DECLARATIONS}
 ${LOOK_FRAGMENT_DECLARATIONS}
+${options.sexCoat ? "uniform sampler2D arkSexMap;\nuniform float arkSexReady;" : ""}
+${options.feather ? "uniform vec4 arkFeather;" : ""}
 ${options.reflect ? REFLECT_FRAGMENT_DECLARATIONS : ""}`)
             .replace("#include <map_fragment>", `#include <map_fragment>
+${options.sexCoat ? SEX_COAT_FRAGMENT : ""}
 ${LOOK_ALBEDO}
 ${DEFENCE_FRAGMENT}`)
             .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
@@ -646,7 +724,8 @@ ${LOOK_ROUGHNESS}`)
             .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 ${LOOK_NORMAL}`)
             .replace("#include <lights_fragment_begin>", `#include <lights_fragment_begin>
-${LOOK_LIGHT}`)
+${LOOK_LIGHT}
+${options.feather ? FEATHER_LIGHT : ""}`)
             .replace("#include <opaque_fragment>", `${LOOK_FINISH}
 #include <opaque_fragment>
 {
@@ -690,8 +769,8 @@ export function animalDepthMaterial(material: MeshStandardMaterial): MeshDepthMa
     const uniforms = material.userData.arkUniforms as Record<string, {value: unknown}> | undefined;
     if (!options || !uniforms) return null;
     const depth = new MeshDepthMaterial({depthPacking: RGBADepthPacking});
-    depth.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {})};
-    const key = `ark-animal-depth${options.animated ? "-near" : "-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}`;
+    depth.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...(options.rig && options.dq ? {ARK_DQ: ""} : {})};
+    const key = `ark-animal-depth${options.animated ? "-near" : "-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.rig && options.dq ? "-dq" : ""}`;
     depth.customProgramCacheKey = () => key;
     depth.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms, {arkShadowEye: ARK_SHADOW_EYE});
@@ -715,8 +794,186 @@ ${SHAKE_VERTEX}`);
     return depth;
 }
 
-/** SHADOWS lane: an animal mesh casts its posed body (`animalDepthMaterial`), its motion measured from the view's camera. */
+/**
+ * SHADOWS lane, round 2 (`planar-shadows.ts`): the animal's body as posed this frame, through the same vertex code as
+ * its material (as `animalDepthMaterial`, the idle measured from the view's own camera here), slid along the sun's rays
+ * onto its instance's plane (`arkPlane`) and multiplied into the picture once (the stencil's first bit: legs over body,
+ * one animal's shadow over another's, never twice as dark). `contact`: the same body straight down onto its plane, only
+ * what is within a few centimetres of it (a hoof, a paw, a lying belly), darker the closer (the stencil's second bit).
+ * An instance with nothing to draw this frame is dropped before any of its vertex code runs. Fog takes it as it takes
+ * the ground under it.
+ */
+export function animalPlanarMaterial(material: MeshStandardMaterial, contact = false): MeshBasicMaterial | null {
+    const cacheKey = contact ? "arkContact" : "arkPlanar";
+    const cached = material.userData[cacheKey] as MeshBasicMaterial | undefined;
+    if (cached) return cached;
+    const options = material.userData.arkOptions as AnimalMaterialOptions | undefined;
+    const uniforms = material.userData.arkUniforms as Record<string, {value: unknown}> | undefined;
+    if (!options || !uniforms) return null;
+    // (Not transparent: drawn last of the opaque world (`attachPlanarShadow` renderOrder), so the see-through grass and
+    // leaves in front of it, drawn after it, are not darkened by a shadow on the ground behind them.)
+    const planar = new MeshBasicMaterial({transparent: false, depthWrite: false, fog: true, toneMapped: false});
+    planar.blending = CustomBlending;
+    planar.blendSrc = ZeroFactor;
+    planar.blendDst = SrcColorFactor;
+    planar.polygonOffset = true;
+    planar.polygonOffsetFactor = -2;
+    planar.polygonOffsetUnits = -2;
+    const bit = contact ? 2 : 1;
+    planar.stencilWrite = true;
+    planar.stencilRef = bit;
+    planar.stencilFuncMask = bit;
+    planar.stencilWriteMask = bit;
+    planar.stencilFunc = NotEqualStencilFunc;
+    planar.stencilZPass = ReplaceStencilOp;
+    planar.defines = {...(options.animated ? {ARK_MOTION: ""} : {}), ...(options.rig ? {ARK_RIG: ""} : {}), ...(options.rig && options.pose ? {ARK_RIG_LIVE: ""} : {}), ...(options.rig && options.dq ? {ARK_DQ: ""} : {}), ...(contact ? {ARK_CONTACT: ""} : {})};
+    const key = `ark-${contact ? "contact" : "planar"}${options.animated ? "-near" : "-far"}${options.rig ? (options.pose ? "-rig-live" : "-rig") : ""}${options.rig && options.dq ? "-dq" : ""}`;
+    planar.customProgramCacheKey = () => key;
+    planar.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, uniforms, ARK_PLANAR, {arkSun: ARK_SUN});
+        shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", `#include <common>
+attribute vec4 arkInstance;
+attribute vec4 arkPlane;
+uniform vec3 arkSun;
+varying float vArkPlanar;
+#ifdef ARK_CONTACT
+varying float vArkOver;
+varying float vArkReach;
+#endif
+${MOTION_DECLARATIONS}
+${DEFENCE_VERTEX_DECLARATIONS}
+${options.rig ? RIG_DECLARATIONS : ""}`)
+            .replace("void main() {", `void main() {
+    // (arkPlane.w: the shadow's strength in 255ths, whole, and the contact's, the fraction: planar-shadows.ts packStrengths.)
+    #ifdef ARK_CONTACT
+    float arkStrength = fract(arkPlane.w);
+    #else
+    float arkStrength = floor(arkPlane.w) / 255.0;
+    #endif
+    if (arkStrength < 0.004) {
+        gl_Position = vec4(0.0, 0.0, -2.0, 1.0);
+        return;
+    }`)
+            .replace("#include <begin_vertex>", `vec3 objectNormal = vec3(normal);
+${options.rig ? RIG_SKIN : ""}
+#include <begin_vertex>
+vec4 arkSleep = arkSleepOf(arkInstance.w);
+${IDLE}
+${DEFENCE_VERTEX}
+${SHAKE_VERTEX}`)
+            .replace("#include <project_vertex>", `vec4 arkWorld = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+arkWorld = instanceMatrix * arkWorld;
+#endif
+arkWorld = modelMatrix * arkWorld;
+vec3 arkPlaneN = vec3(arkPlane.x, sqrt(max(1.0 - arkPlane.x * arkPlane.x - arkPlane.y * arkPlane.y, 0.0)), arkPlane.y);
+// Its height over its plane (a foot sunk a little in it stays where it is).
+float arkOver = max(dot(arkPlaneN, arkWorld.xyz) - arkPlane.z, 0.0);
+#ifdef ARK_CONTACT
+// Straight down onto it; what touches it is the body's lowest few centimetres (6% of its height, 2 mm to 12 cm).
+#ifdef USE_INSTANCING
+vArkReach = clamp(0.06 * length(instanceMatrix[1].xyz) * (arkDefBox.w - arkDefBox.z), 0.002, 0.12);
+#else
+vArkReach = 0.06;
+#endif
+vec3 arkOnPlane = arkWorld.xyz - arkPlaneN * (arkOver - min(0.25 * vArkReach, 0.01));
+vArkOver = arkOver;
+vArkPlanar = min(arkStrength, 1.0);
+#else
+// Slid that far along the sun's rays down to it, the rays no flatter than about 9 degrees (a long evening shadow is
+// capped, as the map's box would cut it); none on a wall or a leaf the sun is behind (that side is in its own shade).
+// (Lifted off it by a little of the animal's size, a centimetre at most: a beetle's shadow floated a body over its ground.)
+#ifdef USE_INSTANCING
+float arkLift = clamp(0.03 * length(instanceMatrix[1].xyz) * (arkDefBox.w - arkDefBox.z), 0.001, 0.01);
+#else
+float arkLift = 0.01;
+#endif
+vec3 arkOnPlane = arkWorld.xyz - arkSun * (arkOver / max(dot(arkPlaneN, arkSun), 0.16)) + arkPlaneN * arkLift;
+vArkPlanar = min(arkStrength, 1.0) * smoothstep(0.02, 0.15, dot(arkPlaneN, arkSun));
+#endif
+vec4 mvPosition = viewMatrix * vec4(arkOnPlane, 1.0);
+gl_Position = projectionMatrix * mvPosition;`);
+        shader.fragmentShader = `
+uniform float arkPlanarShade;
+uniform float arkContactShade;
+uniform vec3 arkPlanarTint;
+varying float vArkPlanar;
+#ifdef ARK_CONTACT
+varying float vArkOver;
+varying float vArkReach;
+#endif
+#include <common>
+#include <fog_pars_fragment>
+void main() {
+    #ifdef ARK_CONTACT
+    float near = 1.0 - smoothstep(0.0, vArkReach, vArkOver);
+    if (near < 0.02) discard;
+    float k = vArkPlanar * arkContactShade * near * near;
+    vec3 tint = vec3(0.0);
+    #else
+    float k = vArkPlanar * arkPlanarShade;
+    vec3 tint = arkPlanarTint;
+    #endif
+    #ifdef USE_FOG
+    #ifdef FOG_EXP2
+    k *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+    #else
+    k *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+    #endif
+    #endif
+    gl_FragColor = vec4(mix(vec3(1.0), tint, k), 1.0);
+}`;
+    };
+    material.userData[cacheKey] = planar;
+    material.addEventListener("dispose", () => planar.dispose());
+    return planar;
+}
+
+/**
+ * SHADOWS lane, round 2: the mesh's planar shadow (`animalPlanarMaterial`) and, near, its contact, children drawing the
+ * same instances (their matrices, attributes and count) after the opaque world, each only when one of the instances
+ * has one this frame (`planarDrawn`) and the mesh itself is shown (not held back for its shader). Never in the sun's
+ * map, the ambient occlusion or a tap.
+ */
+const PLANAR_ORDER = 50;
+function attachPlanarShadow(mesh: InstancedMesh) {
+    for (const key of ["arkPlanarTwin", "arkContactTwin"]) {
+        const old = mesh.userData[key] as InstancedMesh | undefined;
+        if (old) mesh.remove(old);
+    }
+    planarAttribute(mesh);
+    const options = (mesh.material as MeshStandardMaterial).userData.arkOptions as AnimalMaterialOptions | undefined;
+    for (const contact of options?.animated ? [false, true] : [false]) {
+        const material = animalPlanarMaterial(mesh.material as MeshStandardMaterial, contact);
+        if (!material) return;
+        const twin = new InstancedMesh(mesh.geometry, material, 0);
+        twin.name = contact ? "ark-contact-shadow" : "ark-planar-shadow";
+        twin.instanceMatrix = mesh.instanceMatrix;
+        twin.frustumCulled = false;
+        twin.castShadow = false;
+        twin.receiveShadow = false;
+        twin.renderOrder = PLANAR_ORDER;
+        twin.userData.gtaoSkip = true;
+        twin.raycast = () => {};
+        twin.onBeforeRender = () => {
+            twin.instanceMatrix = mesh.instanceMatrix;
+            twin.count = (mesh.layers.mask & 1) !== 0 && planarDrawn(mesh, contact) ? mesh.count : 0;
+            // (A material swapped since, the look pass's: its own from the next frame.)
+            const next = animalPlanarMaterial(mesh.material as MeshStandardMaterial, contact);
+            if (next && twin.material !== next) twin.material = next;
+        };
+        mesh.add(twin);
+        mesh.userData[contact ? "arkContactTwin" : "arkPlanarTwin"] = twin;
+    }
+}
+
+/**
+ * SHADOWS lane: an animal mesh casts its posed body (`animalDepthMaterial`), its motion measured from the view's camera;
+ * and, where the map does not draw it, its planar shadow (`attachPlanarShadow`).
+ */
 export function castPosedShadow(mesh: Mesh) {
+    if ((mesh as InstancedMesh).isInstancedMesh) attachPlanarShadow(mesh as InstancedMesh);
     const depth = animalDepthMaterial(mesh.material as MeshStandardMaterial);
     if (depth) mesh.customDepthMaterial = depth;
     mesh.onBeforeShadow = (_renderer, _scene, camera: Camera) => {
