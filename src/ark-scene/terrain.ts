@@ -782,6 +782,11 @@ float arkWet = 0.0;`)
         float drift = arkFbm(p * 0.16 + 5.0);
         vec3 snowCol = snowTone * snowNight * (0.93 + 0.1 * ridge + 0.05 * drift);
         snowCol = mix(snowCol, snowCol * vec3(0.7, 0.82, 1.0), clamp((1.0 - ridge) * 0.65 * near + (1.0 - drift) * 0.3, 0.0, 0.75));
+        // Each ridge lit on its windward face and shadowed in its lee (as the low polar sun draws them), and broad drift
+        // bands, 25 m apart, that read from the air.
+        snowCol *= 1.0 + 0.14 * cos(along) * near;
+        float bandsBig = 0.5 + 0.5 * sin(dot(p, vec2(0.28, 0.96)) * 0.25 + arkFbm(p * 0.02 + 7.0) * 5.0);
+        snowCol = mix(snowCol, snowCol * vec3(0.8, 0.88, 1.0), (1.0 - bandsBig) * 0.28);
         // Sparkle: a crystal here and there catching the light, twinkling as the eye moves.
         float glint = step(0.994, fract(sin(dot(floor(p * 24.0) + floor(cameraPosition.xz * 1.5), vec2(12.9898, 78.233))) * 43758.5453));
         snowCol += glint * near * smoothstep(0.3, 0.8, arkDaylight) * 0.9;

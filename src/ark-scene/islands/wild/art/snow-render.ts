@@ -15,6 +15,10 @@
 
 import {BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, MultiplyBlending, NormalBlending, BackSide, type PerspectiveCamera, Points, Quaternion, ShaderMaterial, SphereGeometry, Vector3} from "three";
 import type {ArkSceneModule, ArkSceneModuleContext} from "@/ark-scene/scene-modules";
+import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
+import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import {ASSET_BASE} from "@/ark-scene/tree-pick";
+import {LANDFORM_ASSETS} from "@/ark-scene/islands/wild/art/landforms";
 import type {QualityTier} from "@/ark-scene/post";
 import {ARK_DAYLIGHT, ARK_TIME} from "@/ark-scene/glsl";
 import {arkWildWorld, fbm, smoothstep} from "@/ark-scene/world";
@@ -23,7 +27,7 @@ import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
 import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
 import {COLD_CELL, COLD_RECIPES, coldPlantsIn, type ColdPlant} from "@/ark-scene/islands/wild/art/snow-recipe";
-import {FLOE_VARIANTS, floeGeometry, SNOW_PLANT_KINDS, snowPlantGeometry, type SnowPlantKind} from "@/ark-scene/islands/wild/art/snow-plants";
+import {corniceGeometry, driftGeometry, FLOE_VARIANTS, floeGeometry, SNOW_PLANT_KINDS, snowPlantGeometry, type SnowPlantKind} from "@/ark-scene/islands/wild/art/snow-plants";
 import {Builder, hash} from "@/ark-scene/islands/wild/art/jungle-plants";
 import {DIM_FRAGMENT, HAZE_FRAGMENT, HAZE_VERTEX, plantMaterial} from "@/ark-scene/islands/wild/art/jungle-render";
 
@@ -35,8 +39,11 @@ const TIERS: Record<QualityTier, TierSpec> = {
     medium: {reach: 48, keep: 0.75, snow: 1800, haze: [8, 15, 26, 42]},
     low: {reach: 30, keep: 0.5, snow: 700, haze: [10, 28]}
 };
-const CAP: Record<SnowPlantKind, number> = {moss: 3000, lichen: 4200, shrub: 2200, cotton: 2200, krummholz: 900};
+const CAP: Record<SnowPlantKind, number> = {moss: 4200, lichen: 5200, shrub: 3200, cotton: 2200, krummholz: 900, tussock: 4000, heather: 3200};
 const SNOW_BOX = 40;
+/** Floes this wide (m, radius) and over are Tripo's plates; under it the kit's own brash and pancakes. */
+const TRIPO_FLOE_FROM = 1.0;
+const TRIPO_FLOES = ["floe-a", "floe-b", "floe-c"] as const;
 
 // MARK: - Falling snow
 
@@ -158,6 +165,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
         );
     };
     const floes: Array<{x: number; z: number; r: number; yaw: number; v: number}> = [];
+    const slush: Array<{x: number; z: number; r: number; yaw: number}> = [];
     const ponds: Array<{x: number; y: number; z: number; r: number; yaw: number}> = [];
     if (on) {
         // Pack ice: candidates on a 3 m lattice, each a size drawn mostly small (brash, pancakes) and now and then big,
@@ -188,14 +196,14 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
                 const x = (i + 0.1 + 0.8 * hash(i * 7.1 + k * 3.3)) * STEP;
                 const z = (k + 0.1 + 0.8 * hash(i * 2.9 + k * 8.7)) * STEP;
                 const keep = hash(i * 1.3 + k * 9.1);
-                if (keep > 0.6) continue;
                 const s = sampleWildGround(x, z);
                 if (s.height > -0.4 || s.temperature > 0.55) continue;
                 const band = habitatBandOf(s, x, z);
                 if (!band || !COLD_RECIPES[band]?.floesPerHa) continue;
-                const shore = Math.min(Math.max(1 + s.inland / 70, 0.15), 1);
-                const lead = smoothstep(0.38, 0.52, fbm(x * 0.022 + 4.1, z * 0.05 - 2.7));
-                if (keep > 0.6 * shore * shore * lead) continue;
+                // (Jammed in bands: inside a band every candidate tries and the overlap pass packs them; the leads open.)
+                const shore = Math.min(Math.max(1 + s.inland / 90, 0.1), 1);
+                const lead = smoothstep(0.36, 0.46, fbm(x * 0.022 + 4.1, z * 0.05 - 2.7));
+                if (keep > Math.min(2.2 * shore * lead, 1)) continue;
                 const u = hash(i * 4.4 + k * 0.7);
                 const r = 0.45 + 0.9 * u + 4.2 * u ** 9;
                 cand.push({x, z, r, yaw: hash(i + k * 0.13) * 6.28, v: r > 1.6 ? 2 + Math.floor(hash(i * 0.7 + k) * (FLOE_VARIANTS - 2)) : Math.floor(hash(i * 0.9 + k * 1.7) * FLOE_VARIANTS)});
@@ -208,7 +216,11 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
             const ck = Math.floor(f.z / 10);
             let clash = false;
             for (let a = ci - 1; a <= ci + 1 && !clash; a++) for (let c = ck - 1; c <= ck + 1 && !clash; c++) for (const o of taken.get(`${a},${c}`) ?? []) if (Math.hypot(o.x - f.x, o.z - f.z) < (o.r + f.r) * 1.02) clash = true;
-            if (clash) continue;
+            if (clash) {
+                // (A jammed band's gaps fill with slush and brash.)
+                if (hash(f.x * 0.7 + f.z * 1.3) < 0.45) slush.push({x: f.x, z: f.z, r: f.r * 1.4, yaw: f.yaw});
+                continue;
+            }
             if (f.r > 1.2 && [0, 1, 2, 3].some((q) => sampleWildGround(f.x + Math.cos(q * 1.57) * f.r * 1.1, f.z + Math.sin(q * 1.57) * f.r * 1.1).height > -0.3)) continue;
             (taken.get(`${ci},${ck}`) ?? taken.set(`${ci},${ck}`, []).get(`${ci},${ck}`)!).push(f);
             floes.push(f);
@@ -226,11 +238,73 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
                 const r = 2 + 3 * hash(i * 0.3 + k * 4.9);
                 const rim = Array.from({length: 8}, (_, q) => sampleWildGround(x + Math.cos(q * 0.785) * r, z + Math.sin(q * 0.785) * r).height);
                 // (Only on flat ground: a pond lies level.)
-                if (Math.max(...rim, s.height) - Math.min(...rim, s.height) > 0.3) continue;
+                if (Math.max(...rim, s.height) - Math.min(...rim, s.height) > 0.5) continue;
                 ponds.push({x, y: Math.min(...rim, s.height) + 0.06, z, r, yaw: hash(i + k) * 6.28});
             }
         }
     }
+    // Drifts and cornices on the snow (the ground's snow layer, or over the snow line on gentle ground), whole island.
+    const snowyAt = (x: number, z: number): number => {
+        const s = sampleWildGround(x, z);
+        if (s.height < 0.2) return 0;
+        const patches = smoothstep(0.5, 0.7, fbm(x * 0.06 + 3, z * 0.06 - 9));
+        const layer = Math.max((s.weights.polar ?? 0) * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
+        return Math.max(smoothstep(0.22, 0.6, layer), smoothstep(SNOW_LINE_V3.north - 2, SNOW_LINE_V3.north + 8, s.height));
+    };
+    const drifts: Array<{x: number; y: number; z: number; len: number; yaw: number}> = [];
+    const cornices: Array<{x: number; y: number; z: number; len: number; yaw: number}> = [];
+    if (on) {
+        const DSTEP = 7;
+        for (let i = -120; i < 120; i++) {
+            for (let k = -120; k < 120; k++) {
+                const x = (i + 0.2 + 0.6 * hash(i * 3.9 + k * 7.7)) * DSTEP;
+                const z = (k + 0.2 + 0.6 * hash(i * 6.1 + k * 2.3)) * DSTEP;
+                if (hash(i * 0.37 + k * 5.3) > 0.55) continue;
+                const s = sampleWildGround(x, z);
+                if (s.height < 0.5 || (s.temperature > 0.3 && s.height < SNOW_LINE_V3.north - 4)) continue;
+                if (snowyAt(x, z) < 0.6) continue;
+                const len = 3 + 9 * hash(i * 2.2 + k * 1.1) ** 2;
+                // (Laid along the wind, from the north: its tail to the south, a little wandering.)
+                const yaw = (hash(i + k * 0.71) - 0.5) * 0.5;
+                const tail = sampleWildGround(x + Math.sin(yaw) * len * 0.7, z + Math.cos(yaw) * len * 0.7).height;
+                const head = sampleWildGround(x - Math.sin(yaw) * len * 0.3, z - Math.cos(yaw) * len * 0.3).height;
+                if (Math.abs(tail - head) > len * 0.35) continue;
+                drifts.push({x, y: Math.min(s.height, tail, head) - 0.02, z, len, yaw});
+                // A cornice where the ground drops away steeply to the south (the lee) from a snowy crest.
+                const lee = sampleWildGround(x, z + 4).height;
+                const back = sampleWildGround(x, z - 3).height;
+                if (s.height - lee > 2.4 && Math.abs(s.height - back) < 1.2) cornices.push({x, y: s.height - 0.1, z: z + 0.2, len: 4 + 4 * hash(i * 9.1 + k), yaw: (hash(i * 1.7 + k) - 0.5) * 0.3});
+            }
+        }
+    }
+    const snowMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.7, metalness: 0});
+    snowMaterial.customProgramCacheKey = () => "ark-snow-drift";
+    const driftMesh = new InstancedMesh(driftGeometry(), snowMaterial, Math.max(drifts.length, 1));
+    driftMesh.name = "snow-drifts";
+    const corniceMesh = new InstancedMesh(corniceGeometry(), snowMaterial, Math.max(cornices.length, 1));
+    corniceMesh.name = "snow-cornices";
+    {
+        const mm = new Matrix4();
+        const qq = new Quaternion();
+        const yAxis = new Vector3(0, 1, 0);
+        drifts.forEach((d, n) => {
+            mm.compose(new Vector3(d.x, d.y, d.z), qq.setFromAxisAngle(yAxis, d.yaw), new Vector3(d.len, d.len * (0.4 + 0.3 * hash(n)), d.len));
+            driftMesh.setMatrixAt(n, mm);
+        });
+        cornices.forEach((c, n) => {
+            mm.compose(new Vector3(c.x, c.y, c.z), qq.setFromAxisAngle(yAxis, c.yaw), new Vector3(c.len, 2.2, 2.2));
+            corniceMesh.setMatrixAt(n, mm);
+        });
+        driftMesh.count = drifts.length;
+        corniceMesh.count = cornices.length;
+        for (const mesh of [driftMesh, corniceMesh]) {
+            mesh.computeBoundingSphere();
+            mesh.receiveShadow = true;
+            mesh.castShadow = true;
+            meshes.push(mesh);
+        }
+    }
+
     const floeMeshes = Array.from({length: FLOE_VARIANTS}, (_, v) => v).map((v) => {
         const mesh = new InstancedMesh(floeGeometry(v), floeMaterial, Math.max(floes.filter((f) => f.v === v).length, 1));
         mesh.name = `snow-floes-${v}`;
@@ -244,6 +318,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
         const up = new Vector3(0, 1, 0);
         const counts = new Array(FLOE_VARIANTS).fill(0);
         for (const f of floes) {
+            if (f.r >= TRIPO_FLOE_FROM) continue;
             // (Thickness by size: brash rides low, a big floe stands higher.)
             m.compose(new Vector3(f.x, 0, f.z), q.setFromAxisAngle(up, f.yaw), new Vector3(f.r, 0.6 + 0.25 * Math.min(f.r, 3), f.r));
             floeMeshes[f.v].setMatrixAt(counts[f.v]++, m);
@@ -253,6 +328,57 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
             mesh.computeBoundingSphere();
         });
     }
+    // The big floes: Tripo's broken plates (the rock library's floe-a/b/c), flat tops and real thickness, a quarter of it
+    // over the water; built when their files are in.
+    const big = floes.filter((f) => f.r >= TRIPO_FLOE_FROM);
+    if (on && big.length) {
+        const loader = new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
+        TRIPO_FLOES.forEach((asset, v) => {
+            const made = LANDFORM_ASSETS[asset];
+            const mine = big.filter((f) => (f.v + Math.floor(f.r * 3)) % TRIPO_FLOES.length === v);
+            if (!made || !mine.length) return;
+            void loader.loadAsync(`${ASSET_BASE}/rocks/${asset}.lod1.glb`).then((gltf) => {
+                let geometry: BufferGeometry | null = null;
+                gltf.scene.traverse((o) => {
+                    if (!geometry && (o as Mesh).isMesh) geometry = (o as Mesh).geometry as BufferGeometry;
+                });
+                if (!geometry) return;
+                const mesh = new InstancedMesh(geometry, floeMaterial, mine.length);
+                const mm = new Matrix4();
+                const qq = new Quaternion();
+                mine.forEach((f, n) => {
+                    const sxz = f.r / made.radius;
+                    const sy = Math.min(sxz, 0.9 + 0.3 * hash(f.x));
+                    mm.compose(new Vector3(f.x, -0.75 * made.height * sy, f.z), qq.setFromAxisAngle(new Vector3(0, 1, 0), f.yaw), new Vector3(sxz, sy, sxz));
+                    mesh.setMatrixAt(n, mm);
+                });
+                mesh.name = `snow-floes:${asset}`;
+                mesh.receiveShadow = true;
+                mesh.computeBoundingSphere();
+                root.add(mesh);
+                meshes.push(mesh);
+            }).catch(() => undefined);
+        });
+    }
+    // Slush between the jammed floes: flat grey-white patches lying on the water.
+    const slushMaterial = new MeshStandardMaterial({color: new Color("#cfd9de"), roughness: 0.6, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false});
+    slushMaterial.customProgramCacheKey = () => "ark-snow-slush";
+    const slushMesh = new InstancedMesh(pondGeometry(), slushMaterial, Math.max(slush.length, 1));
+    slushMesh.name = "snow-slush";
+    {
+        const mm = new Matrix4();
+        const qq = new Quaternion();
+        slush.forEach((f, n) => {
+            mm.compose(new Vector3(f.x, 0.03, f.z), qq.setFromAxisAngle(new Vector3(0, 1, 0), f.yaw), new Vector3(f.r, 1, f.r));
+            slushMesh.setMatrixAt(n, mm);
+        });
+        slushMesh.count = slush.length;
+        slushMesh.computeBoundingSphere();
+        slushMesh.renderOrder = 2;
+    }
+    meshes.push(slushMesh);
+
     const pondMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.12, metalness: 0.05});
     pondMaterial.customProgramCacheKey = () => "ark-snow-pond";
     const pondMesh = new InstancedMesh(pondGeometry(), pondMaterial, Math.max(ponds.length, 1));

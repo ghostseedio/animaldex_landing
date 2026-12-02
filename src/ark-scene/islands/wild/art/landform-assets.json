@@ -1,0 +1,50 @@
+{
+ "about": "WORLD-ART hero landforms: Tripo text-to-model meshes made into the rock library by scripts/ark-assets/tripo_rock.py (files in public/ark/assets/v1/rocks/). height: as made (m); radius: footprint half-width (m). Read by art/landforms.ts and art/snow-render.ts.",
+ "assets": {
+  "floe-a": {
+   "height": 0.716,
+   "radius": 1.47,
+   "tris": [
+    900,
+    260,
+    70
+   ]
+  },
+  "floe-b": {
+   "height": 1.003,
+   "radius": 1.72,
+   "tris": [
+    1399,
+    360,
+    90
+   ]
+  },
+  "floe-c": {
+   "height": 0.603,
+   "radius": 1.566,
+   "tris": [
+    1400,
+    360,
+    90
+   ]
+  },
+  "outcrop-a": {
+   "height": 2.6,
+   "radius": 2.69,
+   "tris": [
+    1600,
+    419,
+    110
+   ]
+  },
+  "outcrop-b": {
+   "height": 3.388,
+   "radius": 1.777,
+   "tris": [
+    1600,
+    420,
+    110
+   ]
+  }
+ }
+}

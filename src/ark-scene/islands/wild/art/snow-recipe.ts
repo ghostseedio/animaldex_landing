@@ -31,10 +31,10 @@ export type ColdRecipe = {
 
 export const COLD_RECIPES: Partial<Record<HabitatBand, ColdRecipe>> = {
     polar_sea: {plants: {}, floesPerHa: 70, snowfall: 0.8, air: 0.7},
-    polar_shore: {plants: {lichen: {perHa: 900, scale: [0.7, 1.4], clump: 3}, moss: {perHa: 300, scale: [0.7, 1.2], clump: 2}, cotton: {perHa: 150, scale: [0.8, 1.2], clump: 4}, shrub: {perHa: 80, scale: [0.6, 1], clump: 2}}, snowfall: 0.8, air: 0.7},
-    tundra: {plants: {moss: {perHa: 900, scale: [0.7, 1.5], clump: 3}, lichen: {perHa: 1400, scale: [0.7, 1.6], clump: 3}, shrub: {perHa: 500, scale: [0.7, 1.3], clump: 4}, cotton: {perHa: 600, scale: [0.8, 1.3], clump: 5}}, pondsPerHa: 6, snowfall: 0.7, air: 0.6},
+    polar_shore: {plants: {lichen: {perHa: 1100, scale: [0.8, 1.6], clump: 3}, moss: {perHa: 500, scale: [0.8, 1.4], clump: 3}, cotton: {perHa: 200, scale: [0.8, 1.2], clump: 4}, shrub: {perHa: 200, scale: [0.7, 1.2], clump: 3}, tussock: {perHa: 500, scale: [0.8, 1.3], clump: 4}}, snowfall: 0.8, air: 0.7},
+    tundra: {plants: {moss: {perHa: 1500, scale: [0.9, 1.9], clump: 4}, lichen: {perHa: 1900, scale: [0.9, 2], clump: 3}, shrub: {perHa: 900, scale: [0.9, 1.7], clump: 5}, cotton: {perHa: 500, scale: [0.9, 1.4], clump: 6}, tussock: {perHa: 1300, scale: [0.8, 1.5], clump: 6}, heather: {perHa: 1000, scale: [0.9, 1.8], clump: 5}}, pondsPerHa: 16, snowfall: 0.7, air: 0.6},
     scree: {plants: {lichen: {perHa: 1600, scale: [0.6, 1.3], clump: 2}, moss: {perHa: 120, scale: [0.6, 1], clump: 2}}, snowfall: 0.8, air: 0.6},
-    alpine: {plants: {krummholz: {perHa: 220, scale: [0.7, 1.4], clump: 3}, shrub: {perHa: 400, scale: [0.7, 1.2], clump: 3}, moss: {perHa: 500, scale: [0.7, 1.3], clump: 3}, lichen: {perHa: 800, scale: [0.7, 1.4], clump: 3}, cotton: {perHa: 150, scale: [0.8, 1.2], clump: 4}}, snowfall: 0.6, air: 0.5},
+    alpine: {plants: {krummholz: {perHa: 220, scale: [0.7, 1.4], clump: 3}, shrub: {perHa: 400, scale: [0.7, 1.2], clump: 3}, heather: {perHa: 700, scale: [0.8, 1.5], clump: 4}, moss: {perHa: 500, scale: [0.7, 1.3], clump: 3}, lichen: {perHa: 800, scale: [0.7, 1.4], clump: 3}, cotton: {perHa: 150, scale: [0.8, 1.2], clump: 4}}, snowfall: 0.6, air: 0.5},
     snowfield: {plants: {lichen: {perHa: 60, scale: [0.6, 1], clump: 1}}, snowfall: 1, air: 0.8},
     glacier: {plants: {}, snowfall: 1, air: 0.85},
     ice: {plants: {}, snowfall: 1, air: 0.85}
