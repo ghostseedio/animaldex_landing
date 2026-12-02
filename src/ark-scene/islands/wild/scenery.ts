@@ -22,6 +22,7 @@ import {SCENERY_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
 import {footprintSlope, V3_ROCK_MAX_SLOPE} from "@/ark-scene/islands/wild/steep";
+import {BAND_RECIPES} from "@/ark-scene/islands/wild/art/jungle-recipe";
 
 type AssetInfo = {kind: string; height: number; crown_radius?: number; trunk_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -119,7 +120,9 @@ function treeKind(s: WildGroundSample, r: number, r2: number): {kind: string; si
         case "rainforest":
             if (s.inland < 25 && s.temperature > 0.8 && r2 < 0.18) return {kind: "palm", size: 0.9 + 0.3 * r2};
             // (v3, PLAN §3.1: the giants over the canopy are the kapoks with plank buttress roots, trees.py `kapok`.)
-            if (r2 < 0.16 && wildV3()) return {kind: "kapok", size: 0.85 + 0.25 * frac(r2 * 7)};
+            // (The coordinator, 2026-12-02, WORLD-ART's recipe: about 14 kapoks a hectare over the jungle band, which on
+            // v3 is the rainforest zone: four in ten of its canopy picks, most of them left out by the spacing.)
+            if (r2 < 0.4 && wildV3()) return {kind: "kapok", size: 0.85 + 0.25 * frac(r2 * 7)};
             return r2 < 0.16 ? {kind: "emergent", size: 0.9 + 0.25 * frac(r2 * 7)} : {kind: "emergent", size: 0.55 + 0.22 * frac(r2 * 5)};
         case "woodland":
             if (montane > frac(r2 * 3)) return {kind: r2 < 0.5 ? "pine" : "spruce", size: 0.8 + 0.4 * frac(r2 * 9)};
@@ -177,7 +180,9 @@ function treeCandidate(i: number, j: number): Candidate {
     const info = ASSETS[id];
     if (!info) return out;
     const real = (REAL_HEIGHT[t.kind] ?? info.height) / meanHeight(t.kind);
-    const scale = Math.min(Math.max(real * t.size, 0.3), 3.2);
+    // (v3: a kapok stands 36 m or more at its full size, still 30 m when the spacing grows it at 0.85, `decor.ts` settle:
+    // the coordinator, 2026-12-02, "kapok emergents 30 m+".)
+    const scale = Math.max(Math.min(Math.max(real * t.size, 0.3), 3.2), t.kind === "kapok" && wildV3() ? 36 / info.height : 0);
     const crown = (info.crown_radius ?? 2) * scale;
     out.item = {kind: "tree", asset: id, x, y: s.height - 0.15, z, yaw: unit(x, z, 4) * Math.PI * 2, scale, height: info.height * scale, solid: (info.trunk_radius ?? 0.3) * scale, crown, chunk: wildChunkOf(x, z), shade: 0.88 + 0.24 * unit(x, z, 5), storey: "canopy", rank: 1 - prio};
     return out;
@@ -434,6 +439,23 @@ function landmarksPerChunk(nearTrunk: (x: number, z: number, r: number) => boole
     return [...apart(mounds, MOUND_APART), ...apart(caves, CAVE_APART)].map((c) => c.item);
 }
 
+/**
+ * WORLD-LAYOUT v3, the jungle band (the coordinator, 2026-12-02, from WORLD-ART's recipe `art/jungle-recipe.ts`): the
+ * scenery's trees there are the recipe's emergents only, the kapoks (no birch, oak, beech, willow or conifer, the "like
+ * a forest" look); `jungle.ts` grows the rest top down round them: the canopy, the sub-canopy, the recipe's palms.
+ */
+const JUNGLE_TREES = new Set(BAND_RECIPES.jungle!.trees.emergent.picks.map((p) => p.asset));
+function inJungle(x: number, z: number, s: WildGroundSample = sampleWildGround(x, z)): boolean {
+    return wildV3() && habitatBandOf(s, x, z) === "jungle";
+}
+function jungleRefuses(item: WildItem): boolean {
+    // (Nor the understorey: `jungle.ts` grows the band's layers top down, the sub-canopy under the canopy's crowns; the
+    // scenery's young trees, placed first, stood with their crowns where the canopy's go.)
+    return item.kind === "tree" && !!item.asset && (item.storey === "under" || !JUNGLE_TREES.has(item.asset)) && inJungle(item.x, item.z);
+}
+/** v3, the jungle band's floor against the temperate wood's (the recipe's): almost no grass, more ferns, its own logs. */
+const JUNGLE_FLOOR = BAND_RECIPES.jungle!.floor;
+
 export function wildScenery(): WildItem[] {
     if (items) return items;
     const out: WildItem[] = [];
@@ -442,7 +464,7 @@ export function wildScenery(): WildItem[] {
     for (let j = -n; j <= n; j++) {
         for (let i = -n; i <= n; i++) {
             const c = treeAt(i, j);
-            if (c.item && treeStands(i, j) && (!wildV3() || v3Keeps(c.item.x, c.item.z))) out.push(c.item);
+            if (c.item && treeStands(i, j) && (!wildV3() || (v3Keeps(c.item.x, c.item.z) && !jungleRefuses(c.item)))) out.push(c.item);
         }
     }
     // The understorey, clear of the canopy's trunks by a few metres.
@@ -455,7 +477,7 @@ export function wildScenery(): WildItem[] {
     for (let j = -u; j <= u; j++) {
         for (let i = -u; i <= u; i++) {
             const t = understorey(i, j);
-            if (!t || (wildV3() && t.kind === "tree" && !v3Keeps(t.x, t.z))) continue;
+            if (!t || (wildV3() && t.kind === "tree" && (!v3Keeps(t.x, t.z) || jungleRefuses(t)))) continue;
             const cx = Math.floor(t.x / 8);
             const cz = Math.floor(t.z / 8);
             let clear = true;
@@ -488,6 +510,17 @@ export function wildScenery(): WildItem[] {
             if (slope > 1.4) continue;
             const item = groundItem(x, z, s, unit(x, z, 21), unit(x, z, 22), slope);
             if (!item) continue;
+            // (v3, the jungle band: grass at the recipe's share, no scenery log (the floor's mossy logs, `floor-assets.ts`),
+            // and the ferns half as many again, a second fern where this spot's roll falls in the recipe's extra.)
+            if (wildV3() && (item.kind === "grass" || item.kind === "log" || item.kind === "plant") && inJungle(x, z, s)) {
+                if (item.kind === "log" || (item.kind === "grass" && unit(x, z, 24) >= JUNGLE_FLOOR.grass)) continue;
+                if (item.kind === "plant" && item.asset?.startsWith("fern-") && unit(x, z, 25) < JUNGLE_FLOOR.ferns - 1) {
+                    const a = unit(x, z, 26) * Math.PI * 2;
+                    const fx = x + Math.cos(a) * 0.9;
+                    const fz = z + Math.sin(a) * 0.9;
+                    if (inJungle(fx, fz)) out.push({...item, x: fx, y: gridHeight(fx, fz) - 0.03, z: fz, yaw: unit(x, z, 27) * Math.PI * 2, chunk: wildChunkOf(fx, fz), shade: 0.88 + 0.24 * unit(fx, fz, 23)});
+                }
+            }
             if (item.kind === "rock" && item.solid > 0 && (inRange(x, z, item.solid + 0.5) || nearTrunk(x, z, item.solid + 0.4))) continue;
             // (v3: no loose rock on ground steeper than 35° over its footprint: it read as stuck on the cliff, `steep.ts`.)
             if (item.kind === "rock" && wildV3() && footprintSlope(gridHeight, x, z, Math.max(item.solid, 0.45 * item.scale)) > V3_ROCK_MAX_SLOPE) continue;
