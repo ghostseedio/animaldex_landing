@@ -20,6 +20,7 @@
  * painted render, slate and clay tiles, sash windows, shopfronts with awnings on the high street.
  */
 
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, type Material, type Vector3} from "three";
 import {corners, rng, type Box} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
@@ -874,6 +875,8 @@ function harbourBuilding(ctx: Ctx, b: Building) {
     const r = rng(b.seed);
     const f = buildingFrame(b.at);
     const {solid} = ctx.chunk;
+    // WORLD-TOWN v3: the lighthouse is the Tripo mesh (`render/landmarks.ts`); its box and perch are the plan's.
+    if (b.kind === "lighthouse" && TOWN_V3) return;
     if (b.kind === "lighthouse") {
         const white = tone("#f2efe8");
         const red = tone("#b8352e");

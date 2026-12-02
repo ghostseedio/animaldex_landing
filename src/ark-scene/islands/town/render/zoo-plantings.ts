@@ -62,7 +62,7 @@ type Dressed = {spots: readonly {x: number; z: number}[]; footprints: readonly {
 /**
  * WORLD-TOWN v3 (the coordinator: "Tripo town assets where they lift the look most: zoo rockwork and enclosure features
  * first"; then "a real kopje of stacked rounded boulders, sunk in with a scree and grass skirt, a shade tree beside it"):
- * the Tripo rocks (`zoo-rockwork-assets.json`) over each paddock's rockwork. A big kopje or cliff: a stack of rounded
+ * the Tripo rocks (`tripo-assets.json`) over each paddock's rockwork. A big kopje or cliff: a stack of rounded
  * granite boulders two to three times the old outcrop's size (smaller where the residents' spots are near), a scree
  * of small ones and dry grass round its foot, and a shade tree beside it toward the plot's middle; the scattered rocks
  * a boulder group each; the bears' and wolves' den a rock cave over their shelter. Drawing only: the dressing's own

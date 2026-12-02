@@ -325,11 +325,14 @@ function square(out: SceneryOut, plan: TownPlan) {
     // Setts: a draped patch, the granite setts' texture laid at true size (lane GA; flat-coloured cells drew giant pixels).
     tagged(c.decal, SURF.setts, alongZ(s.rot), () => c.decal.drape(f, s.w, s.d, H, 0.12, () => tone("#a39a8b"), 1.6));
     // The fountain: a stone basin with a column.
+    // (WORLD-TOWN v3: the Tripo fountain instead, `render/landmarks.ts`; its water the same.)
     const ff: Frame = {x: s.x, y: H(s.x, s.z) + 0.12, z: s.z, rot: 0};
-    c.solid.cylinder(ff, 0, 0, 0, 3.0, 3.0, 0.55, STONE, 16, false);
-    c.solid.cylinder(ff, 0, 0, 0, 2.7, 2.7, 0.56, tone("#7d766a"), 16);
-    c.solid.cylinder(ff, 0, 0.5, 0, 0.45, 0.35, 1.8, COPING, 8);
-    c.solid.cylinder(ff, 0, 2.3, 0, 1.0, 0.2, 0.3, COPING, 10);
+    if (!TOWN_V3) {
+        c.solid.cylinder(ff, 0, 0, 0, 3.0, 3.0, 0.55, STONE, 16, false);
+        c.solid.cylinder(ff, 0, 0, 0, 2.7, 2.7, 0.56, tone("#7d766a"), 16);
+        c.solid.cylinder(ff, 0, 0.5, 0, 0.45, 0.35, 1.8, COPING, 8);
+        c.solid.cylinder(ff, 0, 2.3, 0, 1.0, 0.2, 0.3, COPING, 10);
+    }
     // A war memorial at the square's east end, benches, a red phone box and a post box.
     const memorial = local(s, s.w / 2 - 4, -2);
     const m: Frame = {x: memorial.x, y: H(memorial.x, memorial.z) + 0.12, z: memorial.z, rot: s.rot};

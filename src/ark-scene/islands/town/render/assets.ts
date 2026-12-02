@@ -24,13 +24,13 @@ import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js"
 import {treeShadowMaterial, windMaterial} from "@/ark-scene/asset-trees";
 import {logMaterial} from "@/ark-scene/log-material";
 import {ASSETS, ASSET_BASE} from "@/ark-scene/tree-pick";
-import zooRockwork from "@/ark-scene/islands/town/zoo-rockwork-assets.json";
+import townTripo from "@/ark-scene/islands/town/tripo-assets.json";
 import {NEAR_FADE_MAX} from "@/ark-scene/near-fade";
 import {townChunkOf} from "@/ark-scene/islands/town/chunks";
 import {townWeather} from "@/ark-scene/islands/town/render/materials";
 
-/** The library and, beside it, WORLD-TOWN v3's Tripo zoo rockwork (`zoo-rockwork-assets.json`: placed by `render/zoo-plantings.ts` only). */
-const LIBRARY: typeof ASSETS = {...ASSETS, ...(zooRockwork.assets as unknown as typeof ASSETS)};
+/** The library and, beside it, WORLD-TOWN v3's Tripo meshes (`tripo-assets.json`: the zoo's rockwork and the landmarks). */
+const LIBRARY: typeof ASSETS = {...ASSETS, ...(townTripo.assets as unknown as typeof ASSETS)};
 
 const LEVELS = ["lod0", "lod1", "lod2", "card"] as const;
 type Level = (typeof LEVELS)[number];
