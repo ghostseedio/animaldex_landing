@@ -19,7 +19,7 @@
 import {BufferGeometry, Color} from "three";
 import {blade, Builder, hash, tube, type V3} from "@/ark-scene/islands/wild/art/jungle-plants";
 
-export const SNOW_PLANT_KINDS = ["moss", "lichen", "shrub", "cotton", "krummholz"] as const;
+export const SNOW_PLANT_KINDS = ["moss", "lichen", "shrub", "cotton", "krummholz", "tussock", "heather"] as const;
 export type SnowPlantKind = (typeof SNOW_PLANT_KINDS)[number];
 
 const C = (hex: string) => new Color(hex);
@@ -154,8 +154,45 @@ function krummholz(): BufferGeometry {
     return b.geometry();
 }
 
+/** A tussock: a dense clump of fine arching grass, straw and olive, a hand's span to knee-high. */
+function tussock(): BufferGeometry {
+    const b = new Builder();
+    const straw = C("#a99a5e");
+    const olive = C("#6f7136");
+    const pale = C("#cdbf8a");
+    for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + hash(i + 400) * 0.4;
+        const c = hash(i + 410) < 0.5 ? straw : olive;
+        blade(b, [Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05], a, 0.9 + 0.35 * hash(i + 420), 0.38 + 0.12 * hash(i + 430), 0.02, 0.12, (t) => 1 - t, {base: olive, tip: pale, rib: c}, 3, 0);
+    }
+    dome(b, [0, -0.02, 0], 0.13, 0.12, 7, 2, 401, () => olive, 0.2);
+    return b.geometry();
+}
+
+/** Heather and crowberry: a low lumpy mat, purple-brown with dark green, a little bloom. */
+function heather(): BufferGeometry {
+    const b = new Builder();
+    const purple = C("#6e3f5a");
+    const brown = C("#5a4430");
+    const green = C("#3c4a2a");
+    const bloom = C("#a46b9a");
+    for (let i = 0; i < 4; i++) {
+        const a = i * 1.9;
+        const d = i ? 0.22 : 0;
+        dome(b, [Math.cos(a) * d, -0.02, Math.sin(a) * d], i ? 0.2 : 0.28, i ? 0.13 : 0.17, 9, 2, i + 500, (t, k) => {
+            const u = hash(i * 31 + k * 1.7 + t * 5);
+            return u < 0.15 ? bloom : u < 0.5 ? purple : u < 0.75 ? brown : green;
+        }, 0.35);
+    }
+    return b.geometry();
+}
+
 export function snowPlantGeometry(kind: SnowPlantKind): BufferGeometry {
     switch (kind) {
+        case "tussock":
+            return tussock();
+        case "heather":
+            return heather();
         case "moss":
             return moss();
         case "lichen":
@@ -169,31 +206,121 @@ export function snowPlantGeometry(kind: SnowPlantKind): BufferGeometry {
     }
 }
 
+/** How many floe shapes there are (`floeGeometry(variant)`). */
+export const FLOE_VARIANTS = 6;
+
 /**
- * An ice floe: a ragged slab of `sides` corners (radius 1 at scale 1, each corner seeded), its top white and lightly
- * domed, a thin snow edge, its sides glacier blue going dark under the water. `variant` picks the seed (four shapes).
+ * An ice floe, radius about 1 at scale 1: a rounded-angular outline (corners seeded, some edges broken straight, some
+ * rounded), a snow top lying unevenly on it with a band of bare blue-white ice at its edge, and a pale blue skirt
+ * going down under the water to y −0.6 (the water at 0, the top at 0.1–0.16). Variant 0 and 1 are pancakes: round,
+ * their rims pushed up by bumping into each other.
  */
 export function floeGeometry(variant: number): BufferGeometry {
     const b = new Builder();
-    const sides = 9;
-    const top = C("#eef3f6");
-    const crust = C("#d6e2ea");
-    const side = C("#7fb9cf");
-    const deep = C("#1f5a72");
-    const corner = (k: number): [number, number] => {
-        const a = (k / sides) * Math.PI * 2 + (hash(variant * 31 + k) - 0.5) * 0.5;
-        const r = 0.65 + 0.4 * hash(variant * 17 + k);
-        return [Math.cos(a) * r, Math.sin(a) * r * (0.7 + 0.3 * hash(variant + 5))];
+    const pancake = variant < 2;
+    const n = pancake ? 14 : 11 + (variant % 3);
+    const snow = C("#f3f6f8");
+    const crust = C("#dfe9ef");
+    const edgeIce = C("#bcd7e3");
+    const deep = C("#5fa7c2");
+    const skirtTop = C("#a9d6e4");
+    const radius: number[] = [];
+    for (let k = 0; k < n; k++) {
+        const r = pancake ? 0.92 + 0.1 * hash(variant * 13 + k) : 0.55 + 0.5 * hash(variant * 17 + k * 1.3);
+        radius.push(r);
+    }
+    // (Smoothed once round the ring: rounded-angular, not a star.)
+    const rr = radius.map((r, k) => (pancake ? r : 0.5 * r + 0.25 * (radius[(k + n - 1) % n] + radius[(k + 1) % n])));
+    const at = (k: number, scale: number, y: number): V3 => {
+        const a = (k / n) * Math.PI * 2 + (pancake ? 0 : (hash(variant * 5 + k) - 0.5) * 0.35);
+        const r = rr[k % n] * scale;
+        return [Math.cos(a) * r, y, Math.sin(a) * r * (pancake ? 1 : 0.75 + 0.25 * hash(variant + 9))];
     };
-    const up = 0.12;
-    const down = -0.5;
-    const centre: V3 = [0, up + 0.05, 0];
-    for (let k = 0; k < sides; k++) {
-        const [x0, z0] = corner(k);
-        const [x1, z1] = corner((k + 1) % sides);
-        b.tri(centre, [x1, up, z1], [x0, up, z0], top, crust, crust, 0, 0, 0);
-        b.tri([x0, up, z0], [x1, up, z1], [x1 * 1.04, down, z1 * 1.04], side, side, deep, 0, 0, 0);
-        b.tri([x0, up, z0], [x1 * 1.04, down, z1 * 1.04], [x0 * 1.04, down, z0 * 1.04], side, deep, deep, 0, 0, 0);
+    const top = pancake ? 0.1 : 0.12 + 0.04 * hash(variant + 3);
+    const centre: V3 = [0, top + 0.05, 0];
+    for (let k = 0; k < n; k++) {
+        const j = k + 1;
+        // The snow top (its edge uneven: each corner's snow line at its own share of the radius).
+        const sk = 0.72 + 0.18 * hash(variant * 7 + k);
+        const sj = 0.72 + 0.18 * hash(variant * 7 + (j % n));
+        b.tri(centre, at(j, sj, top + 0.04), at(k, sk, top + 0.04), snow, crust, crust, 0, 0, 0);
+        // The bare ice band (a pancake's rim raised).
+        const rim = pancake ? top + 0.06 : top;
+        b.tri(at(k, sk, top + 0.04), at(j, sj, top + 0.04), at(j, 1, rim), crust, crust, edgeIce, 0, 0, 0);
+        b.tri(at(k, sk, top + 0.04), at(j, 1, rim), at(k, 1, rim), crust, edgeIce, edgeIce, 0, 0, 0);
+        // The skirt, a little wider under the water.
+        b.tri(at(k, 1, rim), at(j, 1, rim), at(j, 1.06, -0.6), skirtTop, skirtTop, deep, 0, 0, 0);
+        b.tri(at(k, 1, rim), at(j, 1.06, -0.6), at(k, 1.06, -0.6), skirtTop, deep, deep, 0, 0, 0);
+    }
+    return b.geometry();
+}
+
+/**
+ * A wind drift: a long mound of snow, 1 long (+z, downwind) at scale 1, 0.4 wide and 0.18 high, its head blunt into the
+ * wind, its tail thinning away; white on its windward back, blue in the lee.
+ */
+export function driftGeometry(): BufferGeometry {
+    const b = new Builder();
+    const white = C("#f4f7f9");
+    const lee = C("#dde7f0");
+    const ROWS = 8;
+    const SIDES = 8;
+    const at = (row: number, k: number): V3 => {
+        const t = row / ROWS;
+        // (Blunt head at t 0, long tail to t 1.)
+        const w = 0.2 * Math.sin(Math.PI * Math.min(Math.pow(t, 0.55) * 1.0, 1)) + 0.0001;
+        const h = 0.18 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.6)), 0.8);
+        const a = (k / SIDES) * Math.PI;
+        return [Math.cos(a) * w, Math.sin(a) * h - 0.04, t - 0.3];
+    };
+    for (let row = 0; row < ROWS; row++) {
+        for (let k = 0; k < SIDES; k++) {
+            const t = row / ROWS;
+            const c0 = white.clone().lerp(lee, Math.min(t * 1.2, 1) * 0.7);
+            const c1 = white.clone().lerp(lee, Math.min((t + 1 / ROWS) * 1.2, 1) * 0.7);
+            b.tri(at(row, k), at(row + 1, k), at(row, k + 1), c0, c1, c0, 0, 0, 0);
+            b.tri(at(row, k + 1), at(row + 1, k), at(row + 1, k + 1), c0, c1, c1, 0, 0, 0);
+        }
+    }
+    return b.geometry();
+}
+
+/**
+ * A cornice: the lip of snow the wind builds out over a lee edge, 1 long (x) at scale 1, curling 0.7 out over +z from
+ * its foot on the crest, 0.35 thick; white on top, blue-shadowed under its curl.
+ */
+export function corniceGeometry(): BufferGeometry {
+    const b = new Builder();
+    const white = C("#f5f8fa");
+    const under = C("#9fb9d3");
+    const STEPS = 6;
+    const SEG = 6;
+    // The profile (z, y) from the windward foot over the crest and out to the curled tip, and back under.
+    const top: Array<[number, number]> = [];
+    for (let s = 0; s <= STEPS; s++) {
+        const t = s / STEPS;
+        top.push([-0.4 + 1.1 * t, 0.05 + 0.3 * Math.sin(Math.PI * Math.min(t * 0.8, 1)) - 0.25 * Math.pow(Math.max(t - 0.7, 0) / 0.3, 2)]);
+    }
+    const bottom = top.map(([z, y], s) => [Math.min(z, 0.05 + 0.5 * (s / STEPS)), y - 0.12 - 0.25 * (s / STEPS) * (1 - s / STEPS)] as [number, number]);
+    for (let g = 0; g < SEG; g++) {
+        const x0 = -0.5 + g / SEG;
+        const x1 = x0 + 1 / SEG;
+        const wob = (x: number) => 0.06 * Math.sin(x * 9 + 1.3);
+        for (let s = 0; s < STEPS; s++) {
+            const [za, ya] = top[s];
+            const [zb, yb] = top[s + 1];
+            b.tri([x0, ya, za + wob(x0)], [x1, ya, za + wob(x1)], [x0, yb, zb + wob(x0)], white, white, white, 0, 0, 0);
+            b.tri([x1, ya, za + wob(x1)], [x1, yb, zb + wob(x1)], [x0, yb, zb + wob(x0)], white, white, white, 0, 0, 0);
+            const [ua, va] = bottom[s];
+            const [ub, vb] = bottom[s + 1];
+            b.tri([x0, va, ua + wob(x0)], [x0, vb, ub + wob(x0)], [x1, va, ua + wob(x1)], under, under, under, 0, 0, 0);
+            b.tri([x1, va, ua + wob(x1)], [x0, vb, ub + wob(x0)], [x1, vb, ub + wob(x1)], under, under, under, 0, 0, 0);
+        }
+        // The tip's face, joining the curl's top and underside.
+        const [zt, yt] = top[STEPS];
+        const [zu, yu] = bottom[STEPS];
+        b.tri([x0, yt, zt + wob(x0)], [x1, yt, zt + wob(x1)], [x0, yu, zu + wob(x0)], white, white, under, 0, 0, 0);
+        b.tri([x1, yt, zt + wob(x1)], [x1, yu, zu + wob(x1)], [x0, yu, zu + wob(x0)], white, under, under, 0, 0, 0);
     }
     return b.geometry();
 }
@@ -211,7 +338,7 @@ export function snowcapGeometry(): BufferGeometry {
 export function snowTriangles(): Record<string, number> {
     const out: Record<string, number> = {};
     for (const kind of SNOW_PLANT_KINDS) out[kind] = snowPlantGeometry(kind).getAttribute("position").count / 3;
-    out.floe = floeGeometry(0).getAttribute("position").count / 3;
+    out.floe = floeGeometry(2).getAttribute("position").count / 3;
     out.snowcap = snowcapGeometry().getAttribute("position").count / 3;
     return out;
 }

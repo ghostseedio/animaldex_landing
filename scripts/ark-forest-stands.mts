@@ -7,6 +7,7 @@
  * logging over these; the server kills by the same discs. Pure of the terrain: run again only when the island changes.
  *
  *   ARK_WORLD=v2 npx tsx scripts/ark-forest-stands.mts --out src/ark-scene/positions/forest-stands.json
+ *   ARK_WORLD=v3 npx tsx scripts/ark-forest-stands.mts --out src/ark-scene/positions/forest-stands-v3.json
  */
 import {writeFileSync} from "node:fs";
 const {sampleGround, zoneAt, ZONE_SITES} = await import("../src/ark-scene/world.ts");
@@ -25,6 +26,9 @@ const isTree = (kind: string) => TREE_KINDS.has(kind);
 const trees: Array<{x: number; z: number}> = [];
 for (const d of worldDecor()) if (isTree(String(d.kind))) trees.push({x: d.x, z: d.z});
 for (const f of forestFill()) trees.push({x: f.x, z: f.z});
+// (WORLD-LAYOUT v3: the jungle's own trees too, its canopy is the band's, `islands/wild/jungle.ts`.)
+const {wildV3} = await import("../src/ark-scene/islands/wild/layout.ts");
+if (wildV3()) for (const t of (await import("../src/ark-scene/islands/wild/jungle.ts")).jungleTrees()) trees.push({x: t.x, z: t.z});
 
 // The forest's land area (4 m cells whose zone is rainforest or woodland, on land).
 let forestCells = 0;
@@ -66,6 +70,6 @@ for (const c of cands) {
     stands.push({id: stands.length, x: c.x, z: c.z, r: R, zone: c.zone, trees: c.n});
     if (stands.length >= 40) break;
 }
-const out = {v: 1, world: "v2", radius: R, forestM2, trees: trees.length, stands};
+const out = {v: 1, world: wildV3() ? "v3" : "v2", radius: R, forestM2, trees: trees.length, stands};
 console.log(JSON.stringify({forestM2, trees: trees.length, candidates: cands.length, stands: stands.length, top: stands.slice(0, 5), last: stands.slice(-3)}));
 if (args.get("out")) writeFileSync(args.get("out")!, JSON.stringify(out) + "\n");

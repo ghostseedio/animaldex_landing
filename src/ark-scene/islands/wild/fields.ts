@@ -100,32 +100,69 @@ export function coastRadius(b: number): number {
  * volcano is inland on the spine now); the north reaches out a little for the tundra and the cove's shoulder.
  */
 /**
- * WORLD-LAYOUT growth (the coordinator, 2026-12-02): v3's land half as much again for its biomes (the coast √1.5 times
- * further out all round: every band reaches on into the new ring by the same climate), and about 15 % more as new polar
- * land, a lobe on the north coast past the tundra, its shore as ragged as the rest. 21.8 ha → 36 ha.
+ * WORLD-LAYOUT growth and shape (the coordinator, 2026-12-02: the size right, "a near-perfect round blob" wrong): v3's
+ * coast as a real island's. An outline about 1.5 times as long as it is wide, its long axis north-north-west to
+ * south-south-east (the polar land the north end, the desert's shore the south-east), asymmetric; headlands and bays at
+ * three scales (the jungle's big headland in the south-west, the desert's deep bay in the south-east, the north-east's
+ * rocky point, the beach's bay in the south, the lagoon's in the west), two narrow peninsulas (a spit in the
+ * south-south-west, the kelp's rocky point in the north-west), and a fractal ragged edge (three octaves round the
+ * coast). Scaled to `V3_LAND_M2` of land within the coast line. Tabulated by bearing once (`V3_COAST_N` steps).
  */
-const V3_GROW = Math.sqrt(1.5);
-function coastRadiusV3(b: number): number {
-    return V3_GROW * coastRadiusV3Base(b) + bump(b, 350, 1.2) * (44 + 7 * Math.sin(11 * b + 0.7) + 4 * Math.sin(19 * b - 1.2));
+const V3_LAND_M2 = 350000;
+const V3_AXIS = 135 * DEG;
+const V3_ASPECT = 1.75;
+const V3_COAST_N = 2048;
+let v3Coast: Float32Array | null = null;
+
+/** The outline before its scale (m, about 250 across the short axis). */
+function coastShapeV3(b: number): number {
+    const phi = b - V3_AXIS;
+    const ellipse = V3_ASPECT / Math.hypot(Math.cos(phi), V3_ASPECT * Math.sin(phi));
+    // (Asymmetric: the south end broad, the north end narrower, a polar peninsula.)
+    let r = 250 * ellipse * (1 + 0.05 * Math.cos(b - 220 * DEG));
+    // Headlands (+) and bays (−), big to small.
+    r += 58 * bump(b, 252, 0.24) // the jungle's headland, south-west
+        - 92 * bump(b, 118, 0.11) - 30 * bump(b, 118, 0.3) // the desert's deep bay, south-east
+        + 46 * bump(b, 42, 0.16) // the rocky point north-east
+        - 30 * bump(b, 182, 0.18) // the beach's bay, south
+        - 34 * bump(b, 228, 0.1) // the lagoon's bay, west-south-west
+        + 22 * bump(b, 84, 0.14) // the town-facing shoulder (shore, never cliff)
+        - 36 * bump(b, 290, 0.16) // the kelp's bight, west-north-west, behind its point
+        + 30 * bump(b, 148, 0.12) // the desert's cape, past its bay
+        // The peninsulas: a sandy spit south-south-west, a rocky point north-west.
+        + 70 * bump(b, 203, 0.045)
+        + 58 * bump(b, 318, 0.05);
+    // The fractal edge: three octaves round the coast (a circle through the noise, so the ends meet).
+    const c = Math.cos(b);
+    const s = Math.sin(b);
+    r += 52 * (fbm(c * 1.6 + 11, s * 1.6 - 4) - 0.5) + 26 * (fbm(c * 4.2 - 7, s * 4.2 + 2) - 0.5) + 10 * (fbm(c * 11 + 3, s * 11 + 9) - 0.5);
+    // (The east coast as broken as the rest, 2026-12-02: small coves and points, and a finer ragged edge there.)
+    const east = bump(b, 82, 0.5);
+    r += east * (80 * (fbm(c * 7 + 23, s * 7 - 31) - 0.5) + 14 * (fbm(c * 15 - 5, s * 15 + 7) - 0.5))
+        - 26 * bump(b, 60, 0.09) + 24 * bump(b, 97, 0.1) - 20 * bump(b, 110, 0.07);
+    return r;
 }
-function coastRadiusV3Base(b: number): number {
-    return 258
-        + 6.5 * Math.sin(3 * b + 0.9)
-        + 4.2 * Math.sin(5 * b - 1.4)
-        + 2.6 * Math.sin(9 * b + 2.6)
-        + 1.4 * Math.sin(14 * b + 0.3)
-        // The savanna's shoulder in the east-south-east, the jungle's headland in the west, the north-east's bluff.
-        + 12 * bump(b, 118, 0.4)
-        + 10 * bump(b, 268, 0.3)
-        + 7 * bump(b, 48, 0.28)
-        // The tundra's plateaus north-west and north-east of the volcano, the cove's shoulder between them.
-        + 22 * bump(b, 318, 0.32)
-        + 20 * bump(b, 36, 0.3)
-        + 8 * bump(b, 0, 0.4)
-        // The beach's bay in the south, the reef lagoon's in the south-west, the desert's straight south-east coast.
-        - 10 * bump(b, 178, 0.22)
-        - 14 * bump(b, 238, 0.2)
-        - 9 * bump(b, 140, 0.26);
+
+function v3CoastTable(): Float32Array {
+    if (v3Coast) return v3Coast;
+    const t = new Float32Array(V3_COAST_N);
+    let area = 0;
+    for (let i = 0; i < V3_COAST_N; i++) {
+        t[i] = coastShapeV3((i / V3_COAST_N) * TAU);
+        area += 0.5 * t[i] * t[i] * (TAU / V3_COAST_N);
+    }
+    const k = Math.sqrt(V3_LAND_M2 / area);
+    for (let i = 0; i < V3_COAST_N; i++) t[i] *= k;
+    return (v3Coast = t);
+}
+
+function coastRadiusV3(b: number): number {
+    const t = v3CoastTable();
+    const f = (b / TAU) * V3_COAST_N;
+    const i = Math.floor(f);
+    const a = t[((i % V3_COAST_N) + V3_COAST_N) % V3_COAST_N];
+    const c = t[(((i + 1) % V3_COAST_N) + V3_COAST_N) % V3_COAST_N];
+    return a + (c - a) * (f - i);
 }
 
 /** The polar cove (decision of 2026-11-11: its ice reaches the sea): an inlet in the north shore between two massifs. */
@@ -136,7 +173,9 @@ export const ICE_HEIGHT = 0.75;
 
 /** The cove's ellipse distance (1 on its rim). */
 export function coveDistance(x: number, z: number): number {
-    return Math.hypot((x - COVE.x) / COVE.rx, (z - COVE.z) / COVE.rz);
+    // (v3: the frozen inlet bends as it runs into the land, a fjord's dog-leg, not a straight slot.)
+    const bend = V3 ? 16 * Math.sin((z - COVE.z) * 0.04 + 0.6) : 0;
+    return Math.hypot((x - bend - COVE.x) / COVE.rx, (z - COVE.z) / COVE.rz);
 }
 
 /**
@@ -147,13 +186,21 @@ export function inlandOf(x: number, z: number): {inland: number; radial: number;
     const b = bearingOf(x, z);
     const radial = coastRadius(b) - Math.hypot(x, z) + 3 * (fbm(x * 0.05, z * 0.05) - 0.5);
     const c = coveDistance(x, z);
-    const cove = (c - 1) * 36 + 2 * (fbm(x * 0.09 + 3, z * 0.09) - 0.5);
+    // (v3: the frozen inlet's shore as ragged as the coast's.)
+    const cove = (c - 1) * 36 + 2 * (fbm(x * 0.09 + 3, z * 0.09) - 0.5) + (V3 ? coveRagged(x, z) : 0);
     return {inland: Math.min(radial, cove), radial, cove};
+}
+
+/** v3: the frozen inlet's ragged shore (m added to the cove's own distance, `inlandOf`). */
+function coveRagged(x: number, z: number): number {
+    return 9 * (fbm(x * 0.05 - 5, z * 0.05 + 8) - 0.5) + 4 * (fbm(x * 0.16, z * 0.16 - 3) - 0.5);
 }
 
 /** How much of the ice shelf a point in the cove is (0…1). */
 export function iceShelf(x: number, z: number): number {
-    const front = ICE_FRONT_Z - 5 * (fbm(x * 0.08 + 7, 1.3) - 0.5) - 3 * Math.sin(x * 0.21);
+    const front = ICE_FRONT_Z - 5 * (fbm(x * 0.08 + 7, 1.3) - 0.5) - 3 * Math.sin(x * 0.21) - (V3 ? 7 * (fbm(x * 0.05 + 2, 4.1) - 0.5) : 0);
+    // (v3: the shelf fills the inlet to its ragged shore, not to the ellipse's smooth round.)
+    if (V3) return smoothstep(front - 1.2, front + 1.2, z) * smoothstep(1.12, 0.98, coveDistance(x, z) + coveRagged(x, z) / 36);
     return smoothstep(front - 1.2, front + 1.2, z) * (coveDistance(x, z) < 1.05 ? 1 : 0);
 }
 
@@ -502,7 +549,14 @@ function elevationOfV3(x: number, z: number, inland: number, regional: boolean):
     const hillAmp = 2.5 + 9 * west * (1 - smoothstep(75, 175, z) * 0.5);
     const hills = hillAmp * smoothstep(0.34, 0.8, fbm(x * 0.0096 + 40, z * 0.0096 - 12));
     const massif = massifHeight(x, z, regional) * smoothstep(0, 34, d);
-    let e = volcanoElevation(x, z, coastal + hills + massif, inland, regional);
+    // The polar north's relief (2026-12-02): rocky ridges and knolls between snowfields, eased to the coast and the inlet.
+    const north = smoothstep(-225, -275, z);
+    let polar = 0;
+    if (north > 0) {
+        const ridge = 1 - Math.abs(2 * fbm(x * 0.017 + 13, z * 0.017 - 6) - 1);
+        polar = north * smoothstep(0, 40, d) * (13 * ridge * ridge * ridge + 5 * fbm(x * 0.05 - 2, z * 0.05 + 4));
+    }
+    let e = volcanoElevation(x, z, coastal + hills + massif + polar, inland, regional);
     const basin = wetlandBasin(x, z);
     if (basin > 0) e = lerp(e, 0.85 + 0.6 * fbm(x * 0.05, z * 0.05), basin * 0.95);
     return e;
@@ -549,7 +603,9 @@ function temperatureOfV3(x: number, z: number, elevation: number): number {
     // (No height term: the cold of the heights is the mountains' zone and the snow line's; a height term made an edge
     // wherever the ground is steep, the falls' headwall 0.08 in 10 m.)
     void elevation;
-    return 0.98 - 0.3 * south - 0.36 * north - 0.05 * cove + 0.03 * (fbm(x * 0.012 + 5, z * 0.012 + 3) - 0.5);
+    // (The polar north past the tundra colder still, gradually over 70 m: snow lies there, `render/ground.ts`, 2026-12-02.)
+    const polar = smoothstep(-250 + 0.5 * west, -320 + 0.5 * west, z + 18 * (fbm(x * 0.02 - 3, z * 0.02 + 5) - 0.5));
+    return 0.98 - 0.3 * south - 0.36 * north - 0.05 * cove - 0.27 * polar + 0.03 * (fbm(x * 0.012 + 5, z * 0.012 + 3) - 0.5);
 }
 
 /**
@@ -563,7 +619,8 @@ function moistureOfV3(x: number, z: number, river: RiverHit): number {
     const lakeNear = 0.18 * Math.exp(-Math.max(Math.hypot(x - LAKE.x, z - LAKE.z) - LAKE.r, 0) / 36);
     const riverNear = 0.2 * Math.exp(-river.d / 26) * (river.upper ? 0.6 : 1);
     const wet = 0.2 * wetlandBasin(x, z);
-    return westEast + jungle - desert + lakeNear + riverNear + wet + 0.08 * (fbm(x * 0.013 - 7, z * 0.013 + 2) - 0.5);
+    // (Broad wandering noise at two scales: the biomes' borders irregular, never a straight diagonal, 2026-12-02.)
+    return westEast + jungle - desert + lakeNear + riverNear + wet + 0.08 * (fbm(x * 0.013 - 7, z * 0.013 + 2) - 0.5) + 0.2 * (fbm(x * 0.0065 + 21, z * 0.0065 - 13) - 0.5) + 0.08 * (fbm(x * 0.03 - 2, z * 0.03 + 17) - 0.5);
 }
 
 // MARK: - The layouts
@@ -573,9 +630,10 @@ const V2_SHAPES = {COVE, ICE_FRONT_Z, SPINE, CREST, SUMMITS, LAKE, RIVER_UPPER, 
 /** v3's lake, in the central valley below the volcano's falls; its river from the plunge pool (`crater.ts`). */
 const V3_LAKE = {x: -50, z: -10, r: 31, level: 6};
 const V3_SHAPES: typeof V2_SHAPES = {
-    // (The growth: out with the north coast, 1.34 times as far from the middle.)
-    COVE: {x: 97, z: -332, rx: 50, rz: 66},
-    ICE_FRONT_Z: -292,
+    // (The shape, 2026-12-02: a frozen inlet in the polar north-west, a long narrow arm of the sea running south into
+    // the land, its inner half the ice shelf.)
+    COVE: {x: -84, z: -300, rx: 26, rz: 64},
+    ICE_FRONT_Z: -298,
     // The spine, west to east across the north; its middle is the volcano (`crater.ts` CRATER at −20, −172).
     SPINE: [[-236, -66], [-196, -104], [-146, -136], [-88, -160], [-20, -172], [46, -166], [106, -150], [162, -124], [214, -88]],
     // (The west range below the snow line, ≤ 47 m: the jungle comes up to its foot.)

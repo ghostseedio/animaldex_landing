@@ -45,6 +45,8 @@ import {cachedRock, ROCK_DETAIL} from "@/ark-scene/rock-shapes";
 import {arkWildWorld, riverDistance, sampleGround, ZONE_SITES, zoneAt} from "@/ark-scene/world";
 import {rockFoot, steepSink} from "@/ark-scene/rock-assets";
 import {behindSheet} from "@/ark-scene/islands/wild/falls";
+import {wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 
 export type Areas = {
     group: Group;
@@ -484,6 +486,11 @@ function* mountain(): Generator<void, {rocks: RockPiece[]; drifts: PropInstance[
     for (const face of propsPoints("rock_face", undefined, "polar")) {
         if (face.normal.y > 0.5) continue;
         for (let k = 0; k < 4; k++) icicles.push({x: face.x + (random() - 0.5) * 0.4, y: face.y + 0.1, z: face.z + (random() - 0.5) * 0.4, turn: 0, scale: 0.5 + random() * 0.9});
+    }
+    // WORLD-LAYOUT v3: drifts only on the lying snow, never a white oval on the tundra (WORLD-ART 2026-12-02).
+    if (wildV3()) {
+        const onSnow = (d: PropInstance) => wildGroundSnow(sampleGround(d.x, d.z) as never, d.x, d.z) > 0.5;
+        return {rocks, drifts, polarDrifts: polarDrifts.filter(onSnow), icicles};
     }
     return {rocks, drifts, polarDrifts, icicles};
 }

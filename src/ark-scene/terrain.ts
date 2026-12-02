@@ -768,8 +768,33 @@ float arkWet = 0.0;`)
     float snow = snowW * (1.0 - steep * 0.5 * (1.0 - high));
     float snowNight = mix(0.58, 1.0, smoothstep(0.2, 0.65, arkDaylight));
     // Batch 5: whiter, with a crisper edge, so it reads as snow in daylight and not as a grey wash.
-    float snowCover = smoothstep(0.22, 0.6, snow);
-    ground = mix(ground, snowTone * snowNight * (0.98 + 0.04 * arkNoise(p * 0.7) + 0.02 * streak), snowCover);
+    float snowCover = smoothstep(0.22, 0.6, snow);${v3Snow ? `
+    {
+        // WORLD-ART (v3 only; the owner: "i asked for a whole snow biome"): snow that reads as snow, not white paper.
+        // Windows of dark rock and scree where the wind scours it bare.
+        float scour = smoothstep(0.64, 0.74, arkFbm(p * 0.045 + 21.0) + 0.12 * (arkNoise(p * 0.5) - 0.5));
+        vec3 bare = mix(rockDark * 0.78, rockLight * 0.9, smoothstep(0.4, 0.8, arkNoise(p * 2.3))) * (0.85 + 0.3 * arkNoise(p * 9.0));
+        ground = mix(ground, bare, scour * snowCover);
+        float cover = snowCover * (1.0 - 0.92 * scour);
+        // Sastrugi: ridges across the wind (from the north), wandering, sharp crests, blue in the troughs; broad drifts.
+        float along = dot(p, vec2(0.28, 0.96)) * 1.3 + arkFbm(p * 0.07) * 7.0;
+        float ridge = pow(0.5 + 0.5 * sin(along), 3.0);
+        float drift = arkFbm(p * 0.16 + 5.0);
+        vec3 snowCol = snowTone * snowNight * (0.93 + 0.1 * ridge + 0.05 * drift);
+        snowCol = mix(snowCol, snowCol * vec3(0.7, 0.82, 1.0), clamp((1.0 - ridge) * 0.65 * near + (1.0 - drift) * 0.3, 0.0, 0.75));
+        // Each ridge lit on its windward face and shadowed in its lee (as the low polar sun draws them), and broad drift
+        // bands, 25 m apart, that read from the air.
+        snowCol *= 1.0 + 0.14 * cos(along) * near;
+        float bandsBig = 0.5 + 0.5 * sin(dot(p, vec2(0.28, 0.96)) * 0.25 + arkFbm(p * 0.02 + 7.0) * 5.0);
+        snowCol = mix(snowCol, snowCol * vec3(0.8, 0.88, 1.0), (1.0 - bandsBig) * 0.28);
+        // Sparkle: a crystal here and there catching the light, twinkling as the eye moves.
+        float glint = step(0.994, fract(sin(dot(floor(p * 24.0) + floor(cameraPosition.xz * 1.5), vec2(12.9898, 78.233))) * 43758.5453));
+        snowCol += glint * near * smoothstep(0.3, 0.8, arkDaylight) * 0.9;
+        arkBend += vec3(0.28, 0.0, 0.96) * cos(along) * ridge * 0.25 * near * cover;
+        ground = mix(ground, snowCol, cover);
+        snowCover = cover;
+    }` : `
+    ground = mix(ground, snowTone * snowNight * (0.98 + 0.04 * arkNoise(p * 0.7) + 0.02 * streak), snowCover);`}
     arkSnowy = snowCover;
 
     // The waterline: wet, darker sand just above the water.

@@ -1,0 +1,122 @@
+{
+ "about": "WORLD-ART hero landforms: Tripo text-to-model meshes made into the rock library by scripts/ark-assets/tripo_rock.py (files in public/ark/assets/v1/rocks/). height: as made (m); radius: footprint half-width (m). Read by art/landforms.ts and art/snow-render.ts.",
+ "assets": {
+  "floe-a": {
+   "height": 0.716,
+   "radius": 1.47,
+   "tris": [
+    900,
+    260,
+    70
+   ]
+  },
+  "floe-b": {
+   "height": 1.003,
+   "radius": 1.72,
+   "tris": [
+    1399,
+    360,
+    90
+   ]
+  },
+  "floe-c": {
+   "height": 0.603,
+   "radius": 1.566,
+   "tris": [
+    1400,
+    360,
+    90
+   ]
+  },
+  "outcrop-a": {
+   "height": 2.6,
+   "radius": 2.69,
+   "tris": [
+    1600,
+    419,
+    110
+   ]
+  },
+  "outcrop-b": {
+   "height": 3.388,
+   "radius": 1.777,
+   "tris": [
+    1600,
+    420,
+    110
+   ]
+  },
+  "glacier-block-a": {
+   "height": 6.027,
+   "radius": 4.673,
+   "tris": [
+    1800,
+    480,
+    120
+   ]
+  },
+  "snow-boulder-a": {
+   "height": 2.2,
+   "radius": 1.368,
+   "tris": [
+    1199,
+    320,
+    90
+   ]
+  },
+  "sea-stack-a": {
+   "height": 22.007,
+   "radius": 5.901,
+   "tris": [
+    2599,
+    700,
+    180
+   ]
+  },
+  "mesa-arch-a": {
+   "height": 13.992,
+   "radius": 7.092,
+   "tris": [
+    2599,
+    700,
+    180
+   ]
+  },
+  "termite-mound-a": {
+   "height": 3.498,
+   "radius": 1.537,
+   "tris": [
+    1399,
+    360,
+    90
+   ]
+  },
+  "glacier-block-b": {
+   "height": 7.998,
+   "radius": 4.176,
+   "tris": [
+    2200,
+    560,
+    140
+   ]
+  },
+  "driftwood-a": {
+   "height": 0.804,
+   "radius": 0.456,
+   "tris": [
+    900,
+    260,
+    70
+   ]
+  },
+  "lava-rock-a": {
+   "height": 1.601,
+   "radius": 0.838,
+   "tris": [
+    999,
+    280,
+    80
+   ]
+  }
+ }
+}

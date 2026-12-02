@@ -16,6 +16,9 @@ import {sampleWildGround, type WildGroundSample} from "@/ark-scene/islands/wild/
 import {LAKE, lakeEdge} from "@/ark-scene/islands/wild/fields";
 import {CRATER, lavaFlow} from "@/ark-scene/islands/wild/crater";
 import {WILD_HALF, WILD_SEGMENTS} from "@/ark-scene/islands/wild/frame";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {v3TreeCover} from "@/ark-scene/islands/wild/groves";
+import {wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
 
 function srgb(hex: string): Color {
     return new Color(hex).convertSRGBToLinear();
@@ -86,13 +89,21 @@ function groundTones() {
     const palettes = Object.fromEntries(Object.entries(ZONE_PALETTES).map(([zone, p]) => [zone, [srgb(p.ground[0]), srgb(p.ground[1])]])) as Record<string, [Color, Color]>;
     const sand = srgb(ZONE_PALETTES.seashore.ground[0]);
     const warmSand = srgb("#d0a868");
-    const reefFloor = srgb(ZONE_PALETTES.coral_reef.ground[0]);
+    // (v3: the lagoon's reef flats pale coral sand with warm coral heads, not the grey-brown that read as blobs from the
+    // air, the coordinator 2026-12-02.)
+    const reefFloor = wildV3() ? srgb("#d6c79a") : srgb(ZONE_PALETTES.coral_reef.ground[0]);
+    const coralHeads = srgb("#c0907a");
     const seaFloor = srgb(ZONE_PALETTES.open_ocean.ground[0]);
     const alpine = srgb("#8a8f62");
     const tundra = srgb("#9d9c78");
     const savannaGreen = srgb("#8f9a50");
     const straw = srgb("#b9aa68");
     const duneSand = srgb("#e2c48e");
+    const meadowA = srgb("#7f9548");
+    const meadowB = srgb("#9aa458");
+    const scrub = srgb("#a59a5c");
+    const lichen = [srgb("#7d7d4a"), srgb("#8f6a45"), srgb("#a68f55"), srgb("#7f8a72")];
+    const bog = srgb("#5a5a3c");
     const basalt = srgb("#3a393c");
     const basaltPale = srgb("#5d5853");
     const scoria = srgb("#70453a");
@@ -102,7 +113,7 @@ function groundTones() {
     const color = new Color();
     const mix = new Color();
     const tone = new Color();
-    return {palettes, sand, warmSand, reefFloor, seaFloor, alpine, tundra, savannaGreen, straw, duneSand, basalt, basaltPale, scoria, lavaDark, shelfBed, deepBed, color, mix, tone};
+    return {coralHeads, lichen, bog, meadowA, meadowB, scrub, palettes, sand, warmSand, reefFloor, seaFloor, alpine, tundra, savannaGreen, straw, duneSand, basalt, basaltPale, scoria, lavaDark, shelfBed, deepBed, color, mix, tone};
 }
 type GroundTones = ReturnType<typeof groundTones>;
 
@@ -114,7 +125,7 @@ type ShadeOut = {colors: Float32Array; layers: Float32Array; layers2: Float32Arr
  * the one rule both builds share, so a tile built on its own is the whole island's to the bit.
  */
 function shadeVertex(t: GroundTones, s: WildGroundSample, x: number, z: number, i: number, out: ShadeOut): void {
-    const {palettes, sand, warmSand, reefFloor, seaFloor, alpine, tundra, savannaGreen, straw, duneSand, basalt, basaltPale, scoria, lavaDark, shelfBed, deepBed, color, mix, tone} = t;
+    const {coralHeads, lichen, bog, meadowA, meadowB, scrub, palettes, sand, warmSand, reefFloor, seaFloor, alpine, tundra, savannaGreen, straw, duneSand, basalt, basaltPale, scoria, lavaDark, shelfBed, deepBed, color, mix, tone} = t;
     const {colors, layers, layers2, rock, depth} = out;
     const w = s.weights;
     color.setRGB(0, 0, 0);
@@ -130,6 +141,25 @@ function shadeVertex(t: GroundTones, s: WildGroundSample, x: number, z: number, 
     color.lerp(straw, w.grassland * 0.6);
     color.lerp(savannaGreen, w.grassland * smoothstep(0.28, 0.58, s.moisture) * 0.6);
     color.lerp(duneSand, w.desert * 0.65);
+    // WORLD-LAYOUT v3 (the coordinator, 2026-12-02: "open land means grassland and meadow, not bare dirt"): where the woods'
+    // trees were thinned to open country (`scenery.ts` v3Keeps' groves), meadow, not forest floor; the desert and the
+    // savanna's dry ground broken by scrubby, tufted patches, not one flat colour.
+    let open = 0;
+    if (wildV3()) {
+        open = w.woodland * (1 - v3TreeCover(x, z));
+        color.lerp(mix.copy(meadowA).lerp(meadowB, fbm(x * 0.05 - 4, z * 0.05 + 6)), open * 0.85);
+        const tufts = smoothstep(0.45, 0.7, fbm(x * 0.09 + 2, z * 0.09 - 8)) * 0.55 + smoothstep(0.5, 0.75, fbm(x * 0.025 - 9, z * 0.025 + 1)) * 0.3;
+        color.lerp(scrub, (w.desert * 0.8 + w.grassland * 0.4) * tufts);
+        // The tundra (WORLD-ART's ask): moss and lichen in olive, rust, ochre and grey-green patches, darker in the wet lows.
+        const tundraShare = w.polar * (1 - s.ice);
+        if (tundraShare > 0.01) {
+            const n = fbm(x * 0.03 + 31, z * 0.03 - 17) * 3.99;
+            const k = Math.floor(n);
+            tone.copy(lichen[k]).lerp(lichen[(k + 1) % 4], smoothstep(0.3, 0.7, n - k));
+            tone.lerp(bog, smoothstep(0.55, 0.8, s.moisture) * smoothstep(3, 0.5, s.height) * 0.6 + 0.25 * smoothstep(0.55, 0.75, fbm(x * 0.08 - 5, z * 0.08 + 9)));
+            color.lerp(tone, tundraShare * 0.7);
+        }
+    }
     // The mountains' alpine meadows green above the tree line, the cove's tundra olive.
     color.lerp(alpine, w.mountains * smoothstep(26, 40, s.height) * (1 - smoothstep(44, 52, s.height)) * 0.45);
     color.lerp(tundra, w.polar * (1 - s.ice) * 0.4);
@@ -149,7 +179,11 @@ function shadeVertex(t: GroundTones, s: WildGroundSample, x: number, z: number, 
     const beach = (1 - smoothstep(0.45, 1, s.land)) * (1 - w.polar) * (1 - s.cliff);
     tone.copy(sand).lerp(warmSand, Math.min(w.grassland + w.desert + s.temperature * 0.3, 1) * 0.8);
     color.lerp(tone, beach * 0.85);
-    if (s.height < 0) color.lerp(mix.copy(seaFloor).lerp(reefFloor, s.reef), smoothstep(0.2, 3, -s.height));
+    if (s.height < 0) {
+        mix.copy(seaFloor).lerp(reefFloor, s.reef);
+        if (wildV3()) mix.lerp(coralHeads, s.reef * 0.45 * smoothstep(0.55, 0.75, fbm(x * 0.12 + 6, z * 0.12 - 2)));
+        color.lerp(mix, smoothstep(0.2, 3, -s.height));
+    }
     // p5: the crater lake's bed: pale shelves (turquoise through the shallow water), dark in its deep middle.
     if (s.crater.shore < 0 && s.height < CRATER.level) color.copy(shelfBed).lerp(deepBed, smoothstep(1.2, 5, CRATER.level - s.height));
     colors[i * 3] = color.r;
@@ -157,7 +191,8 @@ function shadeVertex(t: GroundTones, s: WildGroundSample, x: number, z: number, 
     colors[i * 3 + 2] = color.b;
     // The tundra holds snow in patches (and in the coldest hollows), the ice shelf is all snow.
     const patches = smoothstep(0.5, 0.7, fbm(x * 0.06 + 3, z * 0.06 - 9));
-    const snow = Math.max(w.polar * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
+    // (v3: the shared rule, `habitat.ts` wildGroundSnow, which the floor's lists read too.)
+    const snow = wildV3() ? wildGroundSnow(s, x, z) : Math.max(w.polar * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
     layers[i * 4] = Math.min(1, beach + w.desert * 1.1 + w.seashore * 0.6 * (1 - s.cliff) + (s.height < 0 ? s.reef : 0));
     layers[i * 4 + 1] = Math.min(1, w.wetland * smoothstep(0.2, 1, s.land) * (1 - beach) + s.estuary * (1 - smoothstep(0.4, 1.6, s.height)) * 0.8);
     layers[i * 4 + 2] = 0;
@@ -165,6 +200,10 @@ function shadeVertex(t: GroundTones, s: WildGroundSample, x: number, z: number, 
     const land = smoothstep(0.3, 1, s.land);
     layers2[i * 4] = (w.rainforest + w.woodland + w.mountains * 0.35 * (1 - smoothstep(34, 44, s.height))) * land * (1 - snow);
     layers2[i * 4 + 1] = (w.grassland + w.desert * 0.2 + w.mountains * 0.3) * land;
+    if (open > 0) {
+        layers2[i * 4] *= 1 - open;
+        layers2[i * 4 + 1] = Math.min(1, layers2[i * 4 + 1] + open * land);
+    }
     const lakeBank = smoothstep(lakeEdge(x, z) + 5, lakeEdge(x, z) + 0.5, Math.hypot(x - LAKE.x, z - LAKE.z));
     const craterBank = Math.max(smoothstep(4.5, 0.5, s.crater.shore), s.outlet && s.outlet.beyond < 0.5 ? smoothstep(s.outlet.width + 3.5, s.outlet.width + 0.5, s.outlet.d) : 0);
     layers2[i * 4 + 2] = Math.max(lakeBank, craterBank, smoothstep(s.riverHit.width + 4, s.riverHit.width + 0.5, s.river) * (s.inland > 3 ? 1 : 0), w.wetland * 0.6) * (1 - snow);
