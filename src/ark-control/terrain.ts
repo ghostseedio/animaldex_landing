@@ -135,6 +135,8 @@ export type TerrainCell = {
     deck?: number;
     /** On a town roof (`standingCell` with a height, for a body on its feet there): only a flyer may be. Never stored. */
     onRoof?: boolean;
+    /** On a rock's or a log's top on the wild island (`standingCell` with a height: `rockTopUnder`). Never stored. */
+    onRock?: boolean;
     island?: IslandId;
 };
 
@@ -269,7 +271,7 @@ export function cellAt(first: CellSource | ArkWorldSampler, x: number, z: number
     // grid's (its 2 m cells keep walkers ROCK_MARGIN, 1.25 m, off every rock's box, and out of every bush), nor by any
     // solid over a cell's middle (a v3 landform's collider is its footprint's circle, its scree apron inside it). A stone
     // centipede on open sand in such a band was in a blocked cell and every step was refused ("It can't go there", the
-    // owner 2026-12-02). Only where a rock's top raises the flight floor is a wild cell blocked (below).
+    // owner 2026-12-02). A rock is its solid as drawn: a body is kept out of it, or stands on its top (`standingCell`).
     // The town keeps its cells as before (its buildings' insides are blocked cells under their roofs).
     const exact = source.island === "wild" && Boolean(source.solids?.length);
     let blocked = !pool && !exact && s.blocked(x, z, 0);
@@ -283,8 +285,6 @@ export function cellAt(first: CellSource | ArkWorldSampler, x: number, z: number
             if (!pool && !exact && d < 0 && solid.gap === 0 && solid.y0 <= height + STANDS_FOOT && solid.y1 >= height + STANDS_TALL) blocked = true;
         }
     }
-    // (Wild, exact: a rock's top or the cliff over the cell, as its raised flight floor says; a body in one may leave it.)
-    if (exact && !pool && floor > height + 0.05) blocked = true;
     // A deck (the town's bridges and breakwaters): walked on at its own height, the water under it a swimmer's.
     const deckAt = pool ? null : source.deckAt?.(x, z) ?? null;
     const deck = deckAt === null ? null : Math.fround(Math.max(deckAt, height));
@@ -346,11 +346,114 @@ export function standingCell(terrain: Terrain, x: number, z: number, mode: strin
             const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED)) | CELL.WALK;
             return {cell: {...cell, height: roof, depth: 0, water: WATER_KIND.NONE, surface: roof, floor: roof, flags, slope: 0, climbTop: 0, onRoof: true}, ground: roof};
         }
+        // On a rock's top (the wild island's solids, exactly: its outline and its height), at the rock's height.
+        const rock = rockTopUnder(terrain, x, z, y, cell.height);
+        if (rock !== null) {
+            const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.BLOCKED)) | CELL.WALK;
+            return {cell: {...cell, height: rock, depth: 0, water: WATER_KIND.NONE, surface: rock, floor: Math.max(cell.floor ?? rock, rock), flags, slope: 0, onRock: true}, ground: rock};
+        }
+    }
+    // (On its feet at the water's edge, wild: the water where it is drawn, not a whole metre at a time: `waterEdgeCell`.)
+    if (cell && (mode === "ground" || mode === "wade") && !(cell.flags & CELL.DECK) && terrain.island === "wild" && terrain.solids) {
+        const edge = waterEdgeCell(terrain, x, z, cell);
+        if (edge) return {cell: edge, ground: edge.height};
     }
     if (!cell || !(cell.flags & CELL.DECK) || cell.deck === undefined || !STANDS_ON_DECK.has(mode)) return {cell, ground: terrain.height(x, z)};
     const deck = cell.deck;
     const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.WALK)) | (cell.flags & CELL.BLOCKED ? 0 : CELL.WALK);
     return {cell: {...cell, height: deck, depth: 0, water: WATER_KIND.NONE, surface: deck, floor: Math.max(cell.floor ?? deck, deck), flags, slope: 0}, ground: deck};
+}
+
+/**
+ * A wet cell's water surface (m): its stored surface, or its ground and depth where the surface is under them (a v3
+ * wetland pool's surface stored at the sea's 0 under its 0.96 m water).
+ */
+const surfaceOf = (cell: TerrainCell) => {
+    const top = cell.height + cell.depth;
+    return cell.surface !== undefined && cell.surface >= top - 0.05 ? cell.surface : top;
+};
+/** The water at a point this deep (m) or less is its edge: dry land to a body on its feet (`waterEdgeCell`). */
+export const SHORE_DRY_M = 0.005;
+
+/**
+ * The water's edge at a point (the owner, 2026-12-02: "banks or slopes ... so i can walk on the very edge"). A cell is wet
+ * or dry by its middle, so the shore moved in metre steps, up to half a metre either side of the water as drawn. At a
+ * point near the edge the water is the highest surface of the wet cells round it (the four whose middles the ground's
+ * bilinear height reads) over the ground there: dry where the ground stands over it, wet (that deep) where it is under.
+ * Null where the cell is already right (inside the water, or dry land away from it).
+ */
+export function waterEdgeCell(terrain: Terrain, x: number, z: number, cell: TerrainCell): TerrainCell | null {
+    const fx = (x + terrain.half) / CELL_SIZE - 0.5;
+    const fz = (z + terrain.half) / CELL_SIZE - 0.5;
+    const i0 = Math.floor(fx);
+    const j0 = Math.floor(fz);
+    let wet: TerrainCell | null = null;
+    let level = -Infinity;
+    let dry = false;
+    for (let dj = 0; dj <= 1; dj++) {
+        for (let di = 0; di <= 1; di++) {
+            const c = terrain.cell(-terrain.half + (i0 + di + 0.5) * CELL_SIZE, -terrain.half + (j0 + dj + 0.5) * CELL_SIZE);
+            if (!c || c.flags & CELL.DECK) continue;
+            if (c.depth > 0) {
+                if (surfaceOf(c) > level) {
+                    level = surfaceOf(c);
+                    wet = c;
+                }
+            } else dry = true;
+        }
+    }
+    // (Dry land away from the water, or open water: as the cell has it.)
+    if (!wet) return null;
+    // (In the water, its own surface (a river's slopes); at its edge, the water's beside it.)
+    if (cell.depth > 0) level = surfaceOf(cell);
+    else if (!dry) return null;
+    const ground = terrain.height(x, z);
+    const depth = level - ground;
+    if (depth <= SHORE_DRY_M) {
+        if (cell.depth <= 0) return null;
+        const flags = (cell.flags & ~CELL.WATER) | (cell.flags & CELL.BLOCKED ? 0 : CELL.WALK);
+        return {...cell, height: ground, depth: 0, water: WATER_KIND.NONE, surface: ground, flags};
+    }
+    // (Shallow where the ground rises inside a wet cell, deeper where it falls: the point's own depth, wading.)
+    const d = Math.round(depth * 100) / 100;
+    // (Only where the cell's own water is a film a walker's feet are in, at most 5 cm: deeper, it wades or swims as before.)
+    if (cell.depth > 0) return d <= cell.depth || cell.depth > 0.05 ? null : {...cell, height: ground, depth: d};
+    // (A dry cell's point under the water beside it: wet there only as a film, at most 5 cm, that a small walker keeps
+    // out of; deeper, a wader or a swimmer goes on by the cells as before, its paddle and swim the cells' own.)
+    if (d > 0.05) return null;
+    const flags = (cell.flags & ~(CELL.WALK | CELL.SOIL)) | CELL.WATER | CELL.SHORE;
+    return {...cell, height: ground, depth: d, water: wet.water, surface: level, flags};
+}
+
+/**
+ * The precise surface (the owner, 2026-12-02: "we need better rock collision and angled ground ... i need accurate as
+ * much as possible so i can walk on the very edge"). On the wild island a rock is a solid as drawn (`collide/rock-parts.ts`:
+ * the circles covering what stands out of its ground, each to the top of what it covers; a landform's footprint; a log),
+ * and a body on its feet stands on its top: anywhere over its outline, at its height, to its very edge. Feet down to
+ * `ROCK_STAND_BELOW` under a top stand on it (a step along a rock from one part to the next); a body climbs onto one
+ * only by `rockStepUp` (`rules.ts`).
+ */
+export const ROCK_STAND_BELOW = 0.25;
+/** The solids a body stands on the top of. */
+const STAND_ON_KINDS = new Set<Solid["kind"]>(["rock", "log"]);
+
+/**
+ * The top (m) of the highest rock or log at a point whose top is at most `ROCK_STAND_BELOW` over feet at `y`, standing
+ * over the ground there; null where there is none (the wild island's solids only: the town keeps its roofs).
+ */
+export function rockTopUnder(terrain: Pick<Terrain, "island" | "solids">, x: number, z: number, y: number, ground: number): number | null {
+    return rockTopAt(terrain, x, z, ground, y + ROCK_STAND_BELOW)?.y1 ?? null;
+}
+
+/** The highest rock or log over a point whose top is over the ground there and at most `most`; null where none. */
+export function rockTopAt(terrain: Pick<Terrain, "island" | "solids">, x: number, z: number, ground: number, most = Infinity): Solid | null {
+    if (terrain.island !== "wild" || !terrain.solids) return null;
+    let best: Solid | null = null;
+    for (const solid of terrain.solids.near(x, z, 0.01)) {
+        if (!STAND_ON_KINDS.has(solid.kind) || solid.gap > 0 || solid.y1 <= ground + 0.05 || solid.y1 > most || solidDistance(solid, x, z) >= 0) continue;
+        if (!best || solid.y1 > best.y1) best = solid;
+    }
+    return best;
 }
 
 /** The modes a body is on its feet in (a deck holds them up); a swimmer, a paddler and a flyer are under or over it. */

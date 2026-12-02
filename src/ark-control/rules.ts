@@ -10,7 +10,7 @@
 
 import type {Abilities} from "@/ark-control/species";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
-import {CELL, penKind, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, rockTopAt, standingCell, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {Solid} from "@/ark-control/solids";
 import type {Clip, Mode} from "@/ark-control/protocol";
 import type {Signals} from "@/ark-control/meters";
@@ -270,7 +270,8 @@ export function canSwitch(a: Abilities, from: Mode, to: Mode, cell: TerrainCell 
         case "air>paddle":
             // (Never onto what stands over the ground there: a rock's top, the cliff; it lands beside it. A town roof it
             // lands on is its standing cell, `terrain.ts` standingCell with its height: no longer a ROOF there.)
-            if (cell.flags & CELL.ROOF) return false;
+            // (Beside a rock at the ground's height, in the metre its top raises the floor over, it lands on the ground.)
+            if (cell.flags & CELL.ROOF && y - ground > 0.5) return false;
             return y - Math.max(ground, surfaceY(cell)) < 1.2;
         case "air>swim":
             // A plunge into the sea (seabirds) or a dabbler's landing.
@@ -291,6 +292,26 @@ export function stepLimits(a: Abilities, zone: ArkZone): {up: number; drop: numb
     return {up: Math.max(maxSlopeFor(zone), a.maxSlope ?? 0), drop: Math.max(1, 1.5 * a.D)};
 }
 
+/**
+ * How high a rock's or a log's top a body on its feet climbs onto in a step (m). A climber, or a small animal (up to the
+ * scene's 0.8 m that climbs onto a log: `world-sampler.ts`), climbs onto a boulder (a crab, a centipede, a lizard, a
+ * mouse); a bigger one steps onto one no higher than half its height. Higher than that a rock is a wall to it.
+ */
+export const SMALL_CLIMBER_D = 0.8;
+export const ROCK_CLIMB_M = 1.5;
+export function rockStepUp(a: Abilities): number {
+    if (!a.land) return 0;
+    return a.canClimb || a.D <= SMALL_CLIMBER_D ? ROCK_CLIMB_M : Math.max(0.1, 0.5 * a.height);
+}
+
+/** The top of the rock a body on its feet at `y` climbs onto at (x, z) (`rockStepUp`), or null (none, or too high). */
+export function rockStepOnto(a: Abilities, terrain: Terrain, x: number, z: number, y: number): number | null {
+    const up = rockStepUp(a);
+    if (up <= 0) return null;
+    const rock = rockTopAt(terrain, x, z, terrain.height(x, z), y + up);
+    return rock && rock.y1 > y + ROCK_STAND_BELOW ? rock.y1 : null;
+}
+
 /** The paddle limit for a non-swimmer (m of deep water per crossing). */
 export function paddleLimit(a: Abilities): number {
     return a.canSwim ? Infinity : a.paddles ? PADDLE_LIMIT_M : 0;
@@ -298,7 +319,8 @@ export function paddleLimit(a: Abilities): number {
 
 /** The mode a point's cell calls for, for a walker coming onto it (ground, wade, or the water's surface). */
 export function waterModeFor(a: Abilities, cell: TerrainCell): Mode | null {
-    if (cell.depth <= 0.05) return a.land ? "ground" : null;
+    // (On its feet in water up to 5 cm, or its own wading depth if less: a centipede wades 1 cm, never 5.)
+    if (cell.depth <= Math.min(0.05, Math.max(a.wadeDepth, SHORE_DRY_M))) return a.land ? "ground" : null;
     if (a.land && cell.depth <= a.wadeDepth) return "wade";
     if (a.canSwim && a.gills) return "swim";
     if ((a.canSwim && !a.gills) || a.paddles) return "paddle";
@@ -401,7 +423,9 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
         }
         if (mode === "ground" || mode === "wade") {
             const run = Math.hypot(x - prevX, z - prevZ);
-            if (run > minRun && (g - prevH) / run > limits.up * 1.1 + 0.05) {
+            // (Up onto a rock's top: a climb, by `rockStepUp`, not a slope.)
+            const climb = Boolean(c?.onRock) && g - prevH <= rockStepUp(a) + 0.01;
+            if (!climb && run > minRun && (g - prevH) / run > limits.up * 1.1 + 0.05) {
                 fail = "terrain";
                 return false;
             }
@@ -418,7 +442,13 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     // wire's centimetre rounding.)
     const body = {radius: a.radius + pad, height: a.height};
     const inside = new Set<Solid>(solids.touching(from.x, from.z, baseAt(a, terrain, from.mode, from.x, from.z, from.y), body));
-    const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f), inside.size ? {...body, skip: (s: Solid) => inside.has(s)} : body);
+    // (On its feet, the rocks and logs whose tops are under its feet at either end are its floor, not walls: it is on
+    // one, steps onto one or off one, `standingCell`.)
+    // (On its feet it also climbs onto one no higher than `rockStepUp`: against its side, it is not stopped.)
+    const onFeet = (m: Mode) => m === "ground" || m === "wade";
+    const feet = GROUNDED.has(from.mode) && GROUNDED.has(to.mode) ? Math.max(from.y, to.y) + Math.max(ROCK_STAND_BELOW, onFeet(from.mode) && onFeet(to.mode) ? rockStepUp(a) : 0) : -Infinity;
+    const skip = (s: Solid) => inside.has(s) || ((s.kind === "rock" || s.kind === "log") && s.y1 <= feet);
+    const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f), inside.size || feet > -Infinity ? {...body, skip} : body);
     return hit ? "terrain" : null;
 }
 

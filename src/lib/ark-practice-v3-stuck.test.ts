@@ -16,8 +16,8 @@ import {practiceWildSource} from "@/ark-practice/terrain";
  * by the walk grid's margins (1.25 m round every rock's box) and by any solid over a cell's middle; v3's landforms (a
  * butte's or a mesa's collider is its footprint's circle, wider at the foot than the drawn piece, its scree apron inside
  * it) and its boulders stand where the scene draws small animals. The wild island's solids are judged exactly (the body
- * against the shapes), on the page (practice) and the server (the atlas); a cell is blocked only under a rock's top, and
- * a body in a blocked cell may leave it (`rules.ts` leavesBlocked).
+ * against the shapes), on the page (practice) and the server (the atlas); no wild cell is blocked whole, and a body in a
+ * blocked cell (the town's) may leave it (`rules.ts` leavesBlocked).
  */
 
 let sampler: ArkWorldSampler;
@@ -45,7 +45,7 @@ function push(room: PracticeRoom, dir: [number, number], seconds: number, t0 = 0
     return {frame: frame!, notices, t};
 }
 
-test("v3: the page's wild cells are the server's (its solids, its water); only a rock's top blocks a cell", () => {
+test("v3: the page's wild cells are the server's (its solids, its water); none blocked whole", () => {
     assert.equal(arkWorld(), "v3");
     const serverCells = new LazyTerrain(server, 1 << 16);
     let blocked = 0;
@@ -55,12 +55,9 @@ test("v3: the page's wild cells are the server's (its solids, its water); only a
         const a = page.cell(x, z)!;
         const b = serverCells.cell(x, z)!;
         assert.deepEqual({...a, island: undefined}, {...b, island: undefined}, `cell at ${x.toFixed(1)}, ${z.toFixed(1)}`);
-        if (a.flags & CELL.BLOCKED) {
-            blocked++;
-            assert.ok(a.flags & CELL.ROOF, `a blocked cell is under a rock's top (${x.toFixed(1)}, ${z.toFixed(1)})`);
-        }
+        if (a.flags & CELL.BLOCKED) blocked++;
     }
-    assert.ok(blocked < 40, `few cells blocked: ${blocked} of 400`);
+    assert.equal(blocked, 0, "no wild cell is blocked whole: its solids are judged exactly");
     assert.ok(page.solids && page.solids.list.length === server.solids!.length, "the page has the island's solids");
 });
 
@@ -94,10 +91,11 @@ test("a mangrove crab drawn on a boulder at the shore is never refused: it climb
     const x = rock.cx;
     const z = rock.cz;
     const ground = sampler.heightAt(x, z);
-    const room = new PracticeRoom({animal: {id: "00000000-0000-4000-8000-0000000000c2", slug: "mangrove-crab", zone: "seashore", area: null}, start: {x, z, yaw: 0, y: ground + (rock.y1 - ground) * 0.6}, terrain: page, now: 0, log: () => undefined, colliders: sampler.colliders ?? null});
+    const lines: string[] = [];
+    const room = new PracticeRoom({animal: {id: "00000000-0000-4000-8000-0000000000c2", slug: "mangrove-crab", zone: "seashore", area: null}, start: {x, z, yaw: 0, y: ground + (rock.y1 - ground) * 0.6}, terrain: page, now: 0, log: (l) => lines.push(l), colliders: sampler.colliders ?? null});
     const down = push(room, [0, -1], 60);
     assert.ok(!down.notices.has("terrain"), `no "It can't go there" (${Array.from(down.notices)})`);
-    assert.equal(down.frame.corrections, 0, "nothing refused by the pose check");
+    assert.equal(down.frame.corrections, 0, `nothing refused by the pose check: ${lines.join("; ")} (${rock.id} top ${rock.y1.toFixed(2)} ground ${ground.toFixed(2)}, at y ${down.frame.y.toFixed(2)} ${down.frame.mode})`);
     assert.equal(down.frame.mode, "ground", "down on the ground");
     const off = push(room, [0, -1], 10, down.t);
     assert.ok(Math.hypot(off.frame.x - x, off.frame.z - z) > 0.3, "it walks off");

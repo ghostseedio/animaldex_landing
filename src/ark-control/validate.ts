@@ -256,7 +256,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         if (!bounds) return reject("mode");
         if (!leapFrom) {
             if (last.mode !== "ground" || t < m.leapReady) return reject("mode");
-            leapFrom = {y: terrain.height(last.x, last.z), t: last.t};
+            leapFrom = {y: standingCell(terrain, last.x, last.z, "ground", last.y).ground, t: last.t};
         }
         if (p.y > leapFrom.y + bounds.height + LEAP_HEIGHT_PAD_M) return reject("altitude");
         if ((t - leapFrom.t) / 1000 > bounds.time * LEAP_TIME_SLACK + LEAP_TIME_PAD_S) return reject("altitude");

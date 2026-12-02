@@ -13,7 +13,7 @@
 
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {restingY, startMover, stepMover, NO_INPUT, type ControlInput, type MoverState} from "@/ark-control/movement";
-import {cellAllows, surfaceY, waterModeFor} from "@/ark-control/rules";
+import {cellAllows, rockStepUp, surfaceY, waterModeFor} from "@/ark-control/rules";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
@@ -418,6 +418,11 @@ export class PracticeRoom {
     private readonly kept: KeptPlace | null;
     /** The solid thing it started on top of (`standingOn`), and the colliders without it, for while it is still up there. */
     private readonly top: {under: Collider; without: ColliderSet} | null = null;
+    /**
+     * On the wild island, the colliders without the rocks and logs it climbs onto from the ground (`rules.ts`
+     * rockStepUp): their tops are its floor (`standingCell`), not walls on its feet; null: every collider is solid.
+     */
+    private climbSet: ColliderSet | null = null;
     /** Falling off an edge: its speed down (m/s), 0 on the ground. */
     private fallV = 0;
     /** On its host or in a jump (a rider, a hopper: `ride.ts`), or null. */
@@ -477,6 +482,13 @@ export class PracticeRoom {
         // (Development: `__arkClingOff` steers as before lane CLIMB, for the before/after strips.)
         this.clinger = wallClinger(o.animal.slug) && !climbOff();
         this.hopper = hops(o.animal.slug) && !climbOff();
+        const stepUp = rockStepUp(this.a);
+        // (Only where the core knows the solids, so it stands on their tops: `standingCell`.)
+        if (o.colliders && o.terrain.island === "wild" && o.terrain.solids && stepUp > 0) {
+            const climbable = (c: Collider) => (c.kind === "rock" || c.kind === "log") && !c.soft && c.y1 - o.terrain.height(c.cx, c.cz) <= stepUp;
+            const kept = o.colliders.list.filter((c) => !climbable(c as Collider)) as Collider[];
+            if (kept.length < o.colliders.list.length) this.climbSet = new ColliderSet(kept, `${o.colliders.version}:climb:${stepUp}`, [...o.colliders.gates]);
+        }
         if (o.rideHost && o.rideOn && !climbOff()) this.ride = {on: "host", s: o.rideOn.s, phi: o.rideOn.phi, ang: 0};
         this.facts = {id: o.animal.id, slug: o.animal.slug, zone: o.animal.zone, area: o.animal.area, enclosure: null, pen: null};
         this.home = {zone: o.animal.zone, area: o.animal.area};
@@ -1097,15 +1109,17 @@ export class PracticeRoom {
         this.stuckFor = pushing ? this.stuckFor + dt : 0;
         if (this.stuckFor < 0.8) return next;
         this.stuckFor = 0;
-        const cell = this.terrain.cell(from.x, from.z);
-        const ground = this.terrain.height(from.x, from.z);
+        // (Where it stands as the core has it, `standingCell`: a rock's top, the dry edge of a wet cell.)
+        const {cell, ground} = standingCell(this.terrain, from.x, from.z, next.mode === "climb" ? "ground" : next.mode, from.y);
         if (next.mode === "climb" && cell && (!(cell.flags & CELL.CLIMB) || cell.climbTop <= 0.3)) {
             this.log(`[ark practice] unstuck: climbing with nothing to climb (y ${from.y.toFixed(2)} over ground ${ground.toFixed(2)}); back on its feet`);
             return {...next, mode: "ground", y: ground, clip: "idle", speed: 0, blocked: null};
         }
         if (next.mode !== "ground" && next.mode !== "wade") return next;
         // (On a town roof: held at its edge, left there; it flies off or takes off.)
-        if (next.mode === "ground" && standingCell(this.terrain, from.x, from.z, "ground", from.y).cell?.onRoof) return next;
+        // (On a rock's top, `standingCell`: its own floor, not a collider it is inside; held at its edge, left there.)
+        const standing = next.mode === "ground" ? standingCell(this.terrain, from.x, from.z, "ground", from.y).cell : null;
+        if (standing?.onRoof || standing?.onRock) return next;
         const here = cellAllows(this.a, this.facts, next.mode, cell, from.y, ground);
         const inside = this.o.colliders ? this.o.colliders.blocked(from.x, from.z, 0.02) : false;
         if (here.ok && !inside) {
@@ -1128,8 +1142,8 @@ export class PracticeRoom {
     private solid(from: MoverState, next: MoverState): MoverState {
         // (Still up on what it started on: that one is its floor, not a wall; once down off it, solid again: `standingOn`.)
         const up = this.top && from.y > this.o.terrain.height(from.x, from.z) + 0.15 && colliderDistance(this.top.under, from.x, from.z) < 0.5;
-        const set = up ? this.top!.without : this.o.colliders;
         const air = next.mode === "air";
+        const set = up ? this.top!.without : !air && this.climbSet ? this.climbSet : this.o.colliders;
         if (!set || (next.mode !== "ground" && next.mode !== "wade" && !air)) return next;
         if (next.x === from.x && next.z === from.z && next.yaw === from.yaw) return next;
         // (The owner, 2026-12-01: a leopard tortoise turned its back end into a house wall, a lemur walked half into a
@@ -1143,7 +1157,9 @@ export class PracticeRoom {
         // log, not through it: the owner, 2026-12-01, flew through back-yard walls, and a chimpanzee's jump stopped dead
         // in the air at a log it was clearing).
         // (On a town roof, as in the air: the building under it is its floor, not a wall: `standingCell`.)
-        const aloft = air || Boolean(next.leaping) || (next.mode === "ground" && Boolean(standingCell(this.terrain, next.x, next.z, "ground", next.y).cell?.onRoof));
+        // (And on a rock's top: what it stands on is under its feet, `standingCell`.)
+        const onTop = next.mode === "ground" ? standingCell(this.terrain, next.x, next.z, "ground", next.y).cell : null;
+        const aloft = air || Boolean(next.leaping) || Boolean(onTop?.onRoof || onTop?.onRock);
         // (A jump tucks its legs over what it clears: the lower third of its height may pass over the top.)
         const base = aloft ? next.y + (next.leaping && !air ? shape.height / 3 : 0) : -Infinity;
         const height = aloft ? Math.max(shape.height, 0.05) : Infinity;

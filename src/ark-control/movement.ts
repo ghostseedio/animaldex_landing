@@ -23,7 +23,7 @@ import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {CELL, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
-import {arcVerdict, burstBand, capFor, ceilingY, cellAllows, canSwitch, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, stepLimits, surfaceY, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
+import {arcVerdict, burstBand, capFor, ceilingY, cellAllows, canSwitch, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockStepOnto, rockStepUp, stepLimits, surfaceY, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
 import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
 import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
@@ -320,7 +320,8 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
 
     // Mode switches the player asks for (their clip plays for its length before it may go fast).
     if (!switching) {
-        if (input.takeoff && a.canFly && s.mode !== "air" && canSwitch(a, s.mode, "air", cellHere, s.y, groundHere)) {
+        // (Not from under a rock's raised flight floor beside it: it would pop onto the top, `airStep`.)
+        if (input.takeoff && a.canFly && s.mode !== "air" && canSwitch(a, s.mode, "air", cellHere, s.y, groundHere) && flightFloorY(cellHere, groundHere) <= s.y + 0.3) {
             next.mode = "air";
             next.clip = "takeoff";
             next.switchUntil = t + (SWITCH_SECONDS.air ?? 0.6);
@@ -512,7 +513,9 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
         return true;
     }
     // (On its feet a deck holds it up, and a roof a flyer stands on at its height; a paddler keeps to the water under it.)
-    const stand = standingCell(terrain, nx, nz, mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : "ground", s.y);
+    // (Up onto a rock's top it climbs: `rules.ts` rockStepUp; on it, it stands at its height, `standingCell`.)
+    const onto = mode === "ground" || mode === "wade" ? rockStepOnto(a, terrain, nx, nz, s.y) : null;
+    const stand = standingCell(terrain, nx, nz, mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : "ground", onto ?? s.y);
     const ground = stand.ground;
     // (From a blocked cell (a crab drawn on a boulder), the cells it crosses are not walls to it: `rules.ts` leavesBlocked.)
     const cell = leavesBlocked(terrain, s) ? unblocked(stand.cell) : stand.cell;
@@ -542,7 +545,8 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
         const here = standingCell(terrain, s.x, s.z, s.mode, s.y).ground;
         const run = Math.hypot(nx - s.x, nz - s.z);
         const limits = stepLimits(a, facts.zone);
-        if (run > 1e-4 && (ground - here) / run > limits.up) {
+        const climb = Boolean(cell.onRock) && ground - here <= rockStepUp(a) + 0.01;
+        if (!climb && run > 1e-4 && (ground - here) / run > limits.up) {
             next.blocked = "steep";
             return false;
         }

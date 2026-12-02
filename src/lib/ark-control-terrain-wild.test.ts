@@ -50,7 +50,7 @@ test("wild PARITY: cellAt is the scene's samplers at 2,500 random points; the st
     assert.ok(r.isWaterAgree > 0.999, `the sampler's isWater is its depth over 0: ${r.isWaterAgree}`);
 });
 
-test("wild: the lake and river are fresh, the sea salt; rocks raise the flight floor; trunks block", async () => {
+test("wild: the lake and river are fresh, the sea salt; rocks raise the flight floor; solids, not cells, block", async () => {
     const {ZONE_SITES} = await import("@/ark-scene/world");
     const {freshWaterAt} = await import("@/ark-scene/water-level");
     const lakeSite = ZONE_SITES.river_lake;
@@ -75,7 +75,8 @@ test("wild: the lake and river are fresh, the sea salt; rocks raise the flight f
     }
     assert.ok(fresh > 50, `fresh water cells: ${fresh}`);
     assert.ok(freshAbove / fresh > 0.8, `most fresh water stands at its own level, over the sea's: ${freshAbove}/${fresh}`);
-    assert.ok(rock > 20 && blocked > 50, `rocks ${rock}, blocked ${blocked}`);
+    // (The wild island judges its solids exactly, trunks and rocks as drawn: no cell is blocked whole, owner 2026-12-02.)
+    assert.ok(rock > 20 && blocked === 0, `rocks ${rock}, blocked ${blocked}`);
 });
 
 test("wild AGREEMENT: the server's validator and the core mover both accept or both refuse each fixture", () => {
@@ -90,6 +91,7 @@ test("wild EDGES: the core mover leaning on each edge (shores, walls, solids, st
     const cases = edgeCases("wild", lazy);
     console.log(`wild edge cases: ${cases.map((c) => c.name).join("; ")}`);
     assert.ok(cases.length >= 16, `${cases.length} edge cases`);
-    for (const edge of ["wall", "solid", "steep", "shore", "paddle", "fish", "air"]) assert.ok(cases.some((c) => c.edge === edge), `an edge case for ${edge}`);
+    // (No wall of blocked cells on the wild island: its solids are its walls.)
+    for (const edge of ["solid", "steep", "shore", "paddle", "fish", "air"]) assert.ok(cases.some((c) => c.edge === edge), `an edge case for ${edge}`);
     assert.deepEqual(runEdges(cases, lazy), []);
 });
