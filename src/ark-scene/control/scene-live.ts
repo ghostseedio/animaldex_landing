@@ -16,6 +16,7 @@
  * has them all off, so none show and none can be sent.
  */
 
+import {END_HOLD_MS} from "@/lib/ark-control-end";
 import {abilitiesOf, controllable} from "@/ark-control/species";
 import type {IslandId} from "@/ark-control/islands";
 import type {ControlDeniedReason, PageReleaseReason, ReleaseReason, Tier} from "@/ark-control/protocol";
@@ -65,6 +66,11 @@ export type SceneLiveOptions = {url: string; tier: Tier; appVersion?: string; on
 /** A running session: `stop` lets go with the page's reason (decision 540). */
 export type SceneLive = {animalId: string; stop: (reason?: PageReleaseReason) => void; running: () => boolean};
 
+/** The ends the camera holds on the spot for, `END_HOLD_MS` (`ark-control-end.ts`): what happened to the animal. */
+const HOLD_ON_END = new Set<ReleaseReason>(["died", "lying_up", "caught"]);
+/** The pending let-go of a held end; a new session's start cancels it (its own puppet replaces the held one). */
+let endHold = 0;
+
 /** How long a start waits for its animal to be drawn one by one (ms). */
 export const DRAWN_WAIT_MS = 6000;
 
@@ -73,6 +79,11 @@ const touchDevice = () => typeof window !== "undefined" && (window.matchMedia?.(
 /** Starts a session; resolves null (with a `denied` note) when it can't start here. */
 export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk, o: SceneLiveOptions): Promise<SceneLive | null> {
     const id = ask.animalId;
+    if (endHold) {
+        window.clearTimeout(endHold);
+        endHold = 0;
+        scene.setPuppet(null);
+    }
     const deny = (reason: Extract<ArkControlNote, {kind: "denied"}>["reason"], why?: string) => {
         if (why) console.info(`[ark control] can't start here: ${why}`);
         o.onNote({kind: "denied", animalId: id, reason});
@@ -104,8 +115,18 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         if (ended) return;
         ended = true;
         cancelAnimationFrame(raf);
+        // (PC-FEEL item 5: a death, a heart spent or a catch: the camera stays on the spot for a beat, the body still
+        // where it fell, before it lets go.)
+        const last = puppeted && control && HOLD_ON_END.has(reason) ? control.puppet.at() : null;
         control?.stop(page);
-        if (puppeted) scene.setPuppet(null);
+        if (puppeted && last) {
+            const still = {...last, moving: false, aloft: false};
+            const held = scene.setPuppet({id, at: () => still, clips: () => (reason === "dormant" ? null : ["lie", "rest", "idle"]), live: true});
+            endHold = window.setTimeout(() => {
+                endHold = 0;
+                scene.setPuppet(null);
+            }, held ? END_HOLD_MS : 0);
+        } else if (puppeted) scene.setPuppet(null);
         o.onNote({kind: "ended", animalId: id, reason});
     };
     const emit = (event: ControlEvent) => {

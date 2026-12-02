@@ -41,6 +41,8 @@
  * circle the porch light at night.
  */
 
+import {practiceCaughtLine} from "@/lib/ark-control-end";
+import {catchDistance as practiceCatchDistance} from "@/ark-practice/hunt";
 import {recipeBase} from "@/ark-scene/recipe-templates-reptiles";
 import {flowActivity, flowsOn, flowStatus, setFlowWords} from "@/ark-scene/flows/scene-adapter";
 import {
@@ -5549,6 +5551,7 @@ const walkOf = (slug: string): number => {
         make_way: [3, (n) => `The ${n} steps out of your way`]
     };
     const encounterName = (e: Entry) => (e.animal.kind_name ?? e.animal.name).toLowerCase();
+    let practiceCaughtAt: {at: number; line: string} | null = null;
     const stepEncounter = (steeredId: string, list: Array<{entry: Entry; distance: number; pose: Pose; modelHeight: number}>) => {
         const now = worldMs() / 1000;
         const me = list.find((c) => c.entry.animal.id === steeredId);
@@ -5566,7 +5569,16 @@ const walkOf = (slug: string): number => {
             const line = answer === "rival" ? `A rival ${name} is squaring up` : answer === "refuse" ? `The ${name} isn't interested` : o.called ? `The ${name} calls the alarm` : rule[1](name);
             const rank = rule[0] + (o.called ? 0.5 : 0) - (me ? Math.hypot(c.pose.x - me.pose.x, c.pose.z - me.pose.z) * 0.01 : 0);
             if (!best || rank > best.rank) best = {rank, line, entry: c.entry};
+            // (PC-FEEL item 5: a predator after it that reaches it "catches" it, and practice says nothing is lost: no heart,
+            // no death, nothing sent. The line holds 4 s.)
+            if (me && (o.action === "stalk" || o.action === "watch_prey") && Math.hypot(c.pose.x - me.pose.x, c.pose.z - me.pose.z) <= practiceCatchDistance(c.entry.length, me.entry.length)) {
+                if (!practiceCaughtAt || now - practiceCaughtAt.at > 4) {
+                    practiceCaughtAt = {at: now, line: practiceCaughtLine(name, `your ${encounterName(me.entry)}`)};
+                    console.info(`[ark practice] ${practiceCaughtAt.line}`);
+                }
+            }
         }
+        if (practiceCaughtAt && now - practiceCaughtAt.at < 4 && list.length) best = {rank: Infinity, line: practiceCaughtAt.line, entry: best?.entry ?? list[0].entry};
         steeredEncounter = {line: best?.line ?? null, from: best?.entry.animal.id ?? null};
         // (Its head turns to the one that matters, a predator watching it most of all: the reactive layer's look, never its move.)
         if (me && best) {

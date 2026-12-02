@@ -47,6 +47,7 @@ import {noteArkArrivalsSeen, startArkSession, trackArk} from "@/lib/ark-measure-
 import {arkPerfCountRender} from "@/ark-scene/runtime/perf";
 import {ArkRecoveringCard} from "@/app/[locale]/(composited)/ark/ark-lives";
 import {arkAgeRisk, decodeArkHeartsRules} from "@/lib/ark-hearts-rules";
+import {controlEndMoment, ANIMAL_END_REASONS, END_HOLD_MS, type ControlEndMoment} from "@/lib/ark-control-end";
 import {arkHeartsForScene, arkHeartsWords, arkRecoveringAnimals, arkTrueArrivals, arkWithHearts, decodeArkOwnerHearts, type ArkOwnerHearts} from "@/lib/ark-hearts";
 
 export type {ArkWords} from "@/lib/ark-words";
@@ -253,6 +254,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     // the life bar's help says so. Off, or until the rule is read, the words are the page's own, untouched.
     const [ageRisk, setAgeRisk] = useState(false);
     const words = useMemo(() => (ageRisk && wordsGiven.lifeHelp?.endRisk ? {...wordsGiven, lifeHelp: {...wordsGiven.lifeHelp, end: wordsGiven.lifeHelp.endRisk}} : wordsGiven), [wordsGiven, ageRisk]);
+    const wordsRef = useRef(words);
+    wordsRef.current = words;
     useEffect(() => {
         if (fixture || local) return;
         let stopped = false;
@@ -291,6 +294,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const [mineOnly, setMineOnly] = useState(false);
     // Hearts are lives (behind the server's `ark_hearts`): the reader's own animals' hearts, null while off or unread.
     const [ownerHearts, setOwnerHearts] = useState<ArkOwnerHearts | null>(fixtureHearts);
+    const ownerHeartsRef = useRef(ownerHearts);
+    ownerHeartsRef.current = ownerHearts;
     const [recoveringOpen, setRecoveringOpen] = useState(false);
     // (A heart a survived attack, `hearts_escape`: the hearts' words follow the rule the server reads out with them.)
     const heartsRules = ownerHearts?.rules ?? null;
@@ -481,6 +486,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const [controlling, setControlling] = useState<string | null>(null);
     const [controlNote, setControlNote] = useState<string | null>(null);
     const controlNoteTimer = useRef<number | undefined>(undefined);
+    // PC-FEEL item 5: the moment an ended session's animal died, spent a heart or was caught (`ark-control-end.ts`).
+    const [controlEnd, setControlEnd] = useState<ControlEndMoment | null>(null);
     const sayControl = useCallback((line: string | null, seconds = 4) => {
         window.clearTimeout(controlNoteTimer.current);
         setControlNote(line);
@@ -513,13 +520,66 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             sayControl(controlLine("refused", note.reason));
         } else if (note.kind === "ended") {
             setControlling(null);
-            sayControl(controlLine("ended", note.reason));
+            if (ANIMAL_END_REASONS.has(note.reason)) {
+                sayControl(null);
+                void showControlEndRef.current(note.animalId, note.reason);
+            } else sayControl(controlLine("ended", note.reason));
         } else if (note.kind === "line") {
             sayControl(note.text, 3);
         } else if (note.kind === "status" && note.status === "closed") {
             sayControl("Reconnecting to the Ark…", 3);
         }
     }, [sayControl]);
+    // (Its hearts read again at once, past the 30 s refresh: the moment says what the server did with its life.)
+    const showControlEnd = useCallback(async (animalId: string, reason: string, given?: ArkOwnerHearts | null) => {
+        const id = animalId.toLowerCase();
+        const animal = snapshotRef.current?.animals.find((a) => a.id.toLowerCase() === id) ?? null;
+        let hearts = given !== undefined ? given : ownerHeartsRef.current;
+        if (given === undefined && !fixture && !local) {
+            const body = await fetch("/api/ark/hearts", {cache: "no-store"})
+                .then((response) => (response.ok ? (response.json() as Promise<{hearts?: unknown; rules?: unknown}>) : null))
+                .catch(() => null);
+            if (body) {
+                hearts = decodeArkOwnerHearts(body.hearts, body.rules);
+                heartsReadAt.current = Date.now();
+                setOwnerHearts(hearts);
+            }
+        } else if (given !== undefined) setOwnerHearts(given);
+        const species = animal?.name ?? hearts?.animals[id]?.name ?? "animal";
+        const moment = controlEndMoment(reason, {
+            name: `Your ${species}`,
+            species,
+            hearts: hearts?.animals[id] ?? null,
+            rules: hearts?.rules ?? null,
+            heartsWords: arkHeartsWords(wordsRef.current.hearts, hearts?.rules ?? null),
+            now: Date.now(),
+            locale
+        });
+        if (!moment) return;
+        setControlEnd(moment);
+        // (A heart spent: after the camera's beat on the spot, its recovering card, as the card shows it from now on.)
+        if (moment.tone === "loss") {
+            window.setTimeout(() => {
+                sceneRef.current?.select(null);
+                setRecoveringOpen(true);
+            }, END_HOLD_MS);
+        }
+    }, [fixture, local, locale]);
+    // (Development: `__arkControlEnd(reason, hearts?)` ends as the server would for the selected (or first own) animal,
+    // with a hearts read of its own (`{hearts, status, cause, returnsAt}` for it), for the stills of each state.)
+    useEffect(() => {
+        if (process.env.NODE_ENV === "production") return;
+        (window as unknown as {__arkControlEnd?: unknown}).__arkControlEnd = (reason: string, fake?: {hearts?: number; status?: "present" | "recovering"; cause?: string; returnsAt?: string; escape?: boolean} | null, animalId?: string) => {
+            const id = animalId ?? snapshotRef.current?.animals.find((a) => a.mine)?.id ?? snapshotRef.current?.animals[0]?.id;
+            if (!id) return false;
+            const given = fake === undefined ? undefined : fake === null ? null : decodeArkOwnerHearts({healCost: 5, animals: {[id]: {captureId: "00000000-0000-4000-8000-00000000c0de", hearts: fake.hearts ?? 2, status: fake.status ?? "recovering", cause: fake.cause ?? null, returnsAt: fake.returnsAt ?? new Date(Date.now() + 26 * 3_600_000).toISOString(), revives: 0}}}, fake.escape ? {hearts: true, escape: true} : undefined);
+            setControlling(null);
+            void showControlEnd(id, reason, given);
+            return id;
+        };
+    }, [showControlEnd]);
+    const showControlEndRef = useRef(showControlEnd);
+    showControlEndRef.current = showControlEnd;
     const onControlNoteRef = useRef(onControlNote);
     onControlNoteRef.current = onControlNote;
     const startControl = useCallback(async (animal: ArkAnimal) => {
@@ -1513,6 +1573,40 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             {controlNote ? (
                                 <ArkToast role="status" aria-live="polite" className="!w-auto" data-testid="ark-control-note">
                                     <p className="min-w-0 text-[13px] font-semibold">{controlNote}</p>
+                                </ArkToast>
+                            ) : null}
+
+                            {controlEnd ? (
+                                <ArkToast role="status" aria-live="polite" className="!flex-col !items-stretch !gap-2 !py-3 !pr-3" data-testid="ark-control-end" data-tone={controlEnd.tone}>
+                                    <div className="flex items-start gap-2">
+                                        <p className={`min-w-0 flex-1 text-[14px] font-semibold leading-snug ${controlEnd.tone === "final" ? "text-[#ffb4a8]" : controlEnd.tone === "loss" ? "text-[#ffd9a0]" : ""}`}>{controlEnd.line}</p>
+                                        <button type="button" onClick={() => setControlEnd(null)} aria-label={words.close} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[16px] text-white/70 hover:text-white">
+                                            ×
+                                        </button>
+                                    </div>
+                                    {/* (Right-aligned: the practice launcher sits over this column's left edge.) */}
+                                    <div className="flex flex-wrap justify-end gap-2">
+                                        {controlEnd.moves.map((move) =>
+                                            move.kind === "get_hearts" || move.kind === "capture" ? (
+                                                <Link key={move.kind} href={move.href} className="inline-flex h-9 items-center rounded-full bg-[#c8fa63] px-3.5 text-[13px] font-bold text-[#0e140e] hover:bg-[#dcff9a]">
+                                                    {move.label}
+                                                </Link>
+                                            ) : (
+                                                <button
+                                                    key={move.kind}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setControlEnd(null);
+                                                        // (Another of theirs: the panel shows only the reader's own, each with its Control.)
+                                                        if (move.kind === "steer_other") setMineOnly(true);
+                                                    }}
+                                                    className={`inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-bold ${move.kind === "steer_other" ? "bg-[#c8fa63] text-[#0e140e] hover:bg-[#dcff9a]" : "bg-white/10 text-white hover:bg-white/20"}`}
+                                                >
+                                                    {move.label}
+                                                </button>
+                                            )
+                                        )}
+                                    </div>
                                 </ArkToast>
                             ) : null}
 
