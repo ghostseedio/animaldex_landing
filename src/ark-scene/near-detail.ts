@@ -33,7 +33,10 @@ import {
     Vector3
 } from "three";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import {sampleGround, seeded, smoothstep, zoneAt, ZONE_SITES} from "@/ark-scene/world";
+import {arkWildWorld, sampleGround, seeded, smoothstep, zoneAt, ZONE_SITES} from "@/ark-scene/world";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {SNOW_BARE, wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
+import type {WildGroundSample} from "@/ark-scene/islands/wild/ground";
 import {bareGroundVersion, bareKeep, bareRoundsIn} from "@/ark-scene/grass-clear";
 import {fieldRipe, snapToRow, type Crop} from "@/ark-scene/fields";
 import {setNearFade} from "@/ark-scene/near-fade";
@@ -518,6 +521,11 @@ function densities(x: number, z: number): {height: number; per: Partial<Record<D
         per.leaf = (per.leaf ?? 0) + 0.15;
     }
     if (zone === "desert" || zone === "mountains" || zone === "polar") per.pebble = (per.pebble ?? 0) + 0.8;
+    // (WORLD-LAYOUT v3, WORLD-ART's ask 2026-12-02: none of the warm ground's litter on the snow, a tenth of the pebbles.)
+    if (arkWildWorld() && wildV3() && wildGroundSnow(s as unknown as WildGroundSample, x, z) > SNOW_BARE) {
+        for (const kind of ["leaf", "twig", "pinecone", "litter", "needles", "fern", "sapling", "mushroom", "clover", "sprout"] as const) delete per[kind];
+        if (per.pebble) per.pebble *= 0.1;
+    }
     return {height: h, per};
 }
 

@@ -13,6 +13,8 @@ import {wildZoneAt, type WildGroundSample} from "@/ark-scene/islands/wild/ground
 import {gridHeight} from "@/ark-scene/islands/wild/terrain-cache";
 import {CRATER_SNOW_LIFT} from "@/ark-scene/islands/wild/crater";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {coveDistance} from "@/ark-scene/islands/wild/fields";
+import {fbm, smoothstep} from "@/ark-scene/world";
 import {SNOW_LINE_V3} from "@/ark-scene/snow";
 
 export const HABITAT_BANDS = [
@@ -43,7 +45,9 @@ export function snowLineV3At(x: number, z: number, warm: number): number {
 
 /** The band a ground point is in. */
 export function habitatBandOf(s: WildGroundSample, x: number, z: number): HabitatBand {
-    if (s.height < 0 && s.ice < 0.5) return wildV3() && s.temperature < 0.47 && s.inland > -48 ? "polar_sea" : "sea";
+    // (v3: the polar sea is the frozen inlet and its mouth, and patches off the cold shore by a broad noise, ragged and
+    // banded, never an even strip all along it: the coordinator, 2026-12-02.)
+    if (s.height < 0 && s.ice < 0.5) return wildV3() && s.temperature < 0.47 && (coveDistance(x, z) < 1.8 || s.inland > -48 * smoothstep(0.42, 0.62, fbm(x * 0.018 + 4, z * 0.018 - 9))) ? "polar_sea" : "sea";
     if (s.ice > 0.5) return "ice";
     if (s.fresh >= 0.5) return s.crater.inside > 0.5 ? "caldera" : "river_lake";
     const zone = wildZoneAt(s);
@@ -82,3 +86,15 @@ export function habitatBandOf(s: WildGroundSample, x: number, z: number): Habita
 function gridSlope2(x: number, z: number): number {
     return Math.hypot(gridHeight(x + 2, z) - gridHeight(x - 2, z), gridHeight(x, z + 2) - gridHeight(x, z - 2)) / 4;
 }
+
+/**
+ * How much snow lies on the ground at a point (0…1), the rule the ground's shader lays it by (`render/ground.ts`): the
+ * polar ground's patches where it is cold, and all of the ice. WORLD-ART (2026-12-02): no floor litter, grass or warm
+ * ground's decals over about 0.3 of it, pebbles cut to a tenth (`floor-assets.ts`, `near-detail.ts`, the grass).
+ */
+export function wildGroundSnow(s: WildGroundSample, x: number, z: number): number {
+    const patches = smoothstep(0.5, 0.7, fbm(x * 0.06 + 3, z * 0.06 - 9));
+    return Math.max(s.weights.polar * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
+}
+/** The snow over which the floor's litter, grass and warm decals are left out. */
+export const SNOW_BARE = 0.3;

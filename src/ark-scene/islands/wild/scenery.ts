@@ -20,9 +20,10 @@ import {COVE, ICE_FRONT_Z, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {WILD_GRID, WILD_HALF, wildChunkOf} from "@/ark-scene/islands/wild/frame";
 import {SCENERY_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
-import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
+import {habitatBandOf, SNOW_BARE, wildGroundSnow, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
 import {footprintSlope, V3_ROCK_MAX_SLOPE} from "@/ark-scene/islands/wild/steep";
 import {BAND_RECIPES} from "@/ark-scene/islands/wild/art/jungle-recipe";
+import {groveOf} from "@/ark-scene/islands/wild/groves";
 
 type AssetInfo = {kind: string; height: number; crown_radius?: number; trunk_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -320,7 +321,7 @@ function groundItem(x: number, z: number, s: WildGroundSample, roll: number, r2:
     if (forest > 0.5 && roll < 0.012) return at("log", variant(r2 < 0.4 ? "log-mossy" : r2 < 0.7 ? "log-rotten" : "log-fresh", frac(r2 * 7)), 1.6 + 1.2 * frac(r2 * 5), 0);
     roll -= 0.012;
     // Shrubs: the understorey, the savanna's and the steppe's bushes.
-    const shrubby = forest * 0.07 + w.grassland * 0.025 + w.desert * 0.03 + w.mountains * 0.03 * (s.height < 42 ? 1 : 0) + w.river_lake * 0.05 + w.seashore * 0.015 * (s.cliff > 0.3 ? 0 : 1);
+    const shrubby = forest * 0.07 + w.grassland * (wildV3() ? 0.04 : 0.025) + w.desert * (wildV3() ? 0.06 : 0.03) + w.mountains * 0.03 * (s.height < 42 ? 1 : 0) + w.river_lake * 0.05 + w.seashore * 0.015 * (s.cliff > 0.3 ? 0 : 1);
     if (roll < shrubby) {
         const id = w.desert + w.grassland > 0.5 ? (r2 < 0.6 ? "bush-bramble-b" : "bush-holly-b") : w.mountains > 0.4 ? "bush-blueberry-a" : pick(["bush-hazel-a", "bush-holly-a", "bush-bramble-a", "bush-holly-b"], r2);
         return at("shrub", id, (w.desert + w.grassland > 0.5 ? 0.9 : 1.2) * (0.8 + 0.6 * frac(r2 * 5)), 0.15);
@@ -339,7 +340,7 @@ function groundItem(x: number, z: number, s: WildGroundSample, roll: number, r2:
         return at("plant", pick(list, r2), 1 + 0.4 * frac(r2 * 5));
     }
     roll -= 0.05 * meadow;
-    const grassy = w.grassland * 0.34 + w.desert * 0.06 + w.mountains * 0.12 * (s.height < 46 ? 1 : 0) + w.seashore * 0.06 + w.wetland * 0.12 + w.river_lake * 0.1 + w.polar * 0.05 + forest * 0.03;
+    const grassy = w.grassland * 0.34 + w.desert * (wildV3() ? 0.18 : 0.06) + w.mountains * 0.12 * (s.height < 46 ? 1 : 0) + w.seashore * 0.06 + w.wetland * 0.12 + w.river_lake * 0.1 + w.polar * 0.05 + forest * 0.03;
     if (roll < grassy) {
         const dry = w.desert + w.grassland * Math.max(0, 1 - s.moisture * 1.6);
         const id = dry > 0.45 ? variant("grass-dry", r2) : w.seashore > 0.4 || w.polar > 0.3 ? variant("grass-broad", r2) : variant("grass-meadow", r2);
@@ -384,8 +385,8 @@ const V3_KEEP: Partial<Record<HabitatBand, number>> = {
 function v3Keeps(x: number, z: number): boolean {
     const share = V3_KEEP[habitatBandOf(sampleWildGround(x, z), x, z)] ?? 1;
     if (share >= 1) return true;
-    const grove = Math.min(Math.max((fbm(x * 0.022 + 7.1, z * 0.022 - 3.3) - 0.5) / 0.28 + 0.5, 0), 1);
-    return grove * 0.75 + 0.25 * unit(x, z, 91) < share;
+    // (And a lone tree here and there in the open country between the groves, 2026-12-02.)
+    return groveOf(x, z) * 0.75 + 0.25 * unit(x, z, 91) < share || unit(x, z, 92) < 0.045;
 }
 
 /** v3: tries per chunk for a termite mound and a cave mouth, and the least distance between two of a kind (m). */
@@ -510,6 +511,11 @@ export function wildScenery(): WildItem[] {
             if (slope > 1.4) continue;
             const item = groundItem(x, z, s, unit(x, z, 21), unit(x, z, 22), slope);
             if (!item) continue;
+            // (v3, the coordinator 2026-12-02: the tundra's and the polar land's boulders a fifth as many, gathered into
+            // outcrops by a broad noise, not strewn evenly.)
+            if (wildV3() && item.kind === "rock" && s.weights.polar > 0.4 && s.inland >= 8 && fbm(x * 0.035 + 41, z * 0.035 - 23) < 0.66) continue;
+            // (v3: no ground plant or grass on the snow, WORLD-ART 2026-12-02.)
+            if (wildV3() && (item.kind === "plant" || item.kind === "grass") && wildGroundSnow(s, x, z) > SNOW_BARE) continue;
             // (v3, the jungle band: grass at the recipe's share, no scenery log (the floor's mossy logs, `floor-assets.ts`),
             // and the ferns half as many again, a second fern where this spot's roll falls in the recipe's extra.)
             if (wildV3() && (item.kind === "grass" || item.kind === "log" || item.kind === "plant") && inJungle(x, z, s)) {
