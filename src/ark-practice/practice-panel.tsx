@@ -217,7 +217,9 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             // (The town's pens: worked out once, then at once.)
             if (world.island === "town" && !townPensReady.has([...(world.open ?? [])].sort().join(","))) say("Getting its pen ready…");
             const pens = world.island === "town" ? await townPensFor(world) : null;
-            const at = handle.puppetStart?.(animal.id) ?? drawn;
+            // (Development: `__arkPracticeStartAt = {x, z, yaw, y?}` starts it there instead, for set routes and stills.)
+            const override = process.env.NODE_ENV !== "production" ? (window as unknown as {__arkPracticeStartAt?: {x: number; z: number; yaw: number; y?: number} | null}).__arkPracticeStartAt : null;
+            const at = override ?? handle.puppetStart?.(animal.id) ?? drawn;
             let room: PracticeRoom;
             try {
                 room = practiceRoom(handle, animal, world, practiceTerrain(world, pens), at, (line) => console.info(line));
@@ -228,6 +230,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 say(/out of the water/.test(String(error)) ? "It can't be steered from where it is (out of the water)" : "It can't be steered just now");
                 return;
             }
+            if (process.env.NODE_ENV !== "production") (window as unknown as {__arkPracticeCanopy?: unknown}).__arkPracticeCanopy = (x: number, z: number, r: number) => canopyPointsOf(world.sampler, x, z, r);
             const run: Running = {room, animal, frame: null};
             const ok = handle.setPuppet({
                 id: animal.id,

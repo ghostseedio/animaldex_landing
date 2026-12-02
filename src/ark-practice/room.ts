@@ -1039,7 +1039,7 @@ export class PracticeRoom {
             let best: CanopyPoint | null = null;
             let bd = Infinity;
             for (const p of points) {
-                if ((p.blade && size >= 0.06) || p.ny < 0.55 || p.y > m.y + 1.5 || p.y - this.terrain.height(p.x, p.z) < 0.6) continue;
+                if (p.tag === "bark" || (p.blade && size >= 0.06) || p.ny < 0.55 || p.y > m.y + 1.5 || p.y - this.terrain.height(p.x, p.z) < 0.6) continue;
                 // (Wood thick enough for its feet: a sparrow on a twig, a heron on a limb.)
                 if (!p.blade && p.r < Math.min(size * 0.06, 0.2)) continue;
                 const d = Math.hypot(p.x - m.x, (p.y - m.y) * 0.6, p.z - m.z);

@@ -14597,7 +14597,10 @@ const walkOf = (slug: string): number => {
             if (base && puppet?.id === id) {
                 const at = puppet.at();
                 const acting = Boolean(puppet.clips?.()?.length);
-                const doing = acting ? "Acting" : at?.aloft ? "Flying" : at?.water === "surface" || at?.water === "under" ? "Swimming" : at?.moving ? "Moving" : "Standing";
+                // (Up a tree or on a branch: on the drawn wood (`surface`) off the ground; a bird there is perched.)
+                const upTree = Boolean(at && !at.aloft && !at.ride && at.surface && at.base !== undefined && Math.abs(at.surface.ny) >= 0.5);
+                const flyer = Boolean(teleportAbilities(entry.animal.model_slug)?.canFly);
+                const doing = acting ? "Acting" : at?.aloft ? "Flying" : at?.water === "surface" || at?.water === "under" ? "Swimming" : upTree ? (flyer && !at?.moving ? "Perched" : "Climbing") : at?.moving ? "Moving" : "Standing";
                 return {...base, line: `${doing} (steered)`, goal: null};
             }
             return base;
