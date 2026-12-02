@@ -170,3 +170,47 @@ export function jumpBounds(j: Jump): {height: number; vh: number; time: number} 
     const standing = jumpArc(j, 0, 1);
     return {height: full.height, vh: Math.max(full.vh, standing.vh), time: full.time};
 }
+
+/**
+ * Out of the water in a leap (lane SURFACES water, coordinator 70 for the owner, 2026-12-03: "a penguin hopping out onto
+ * a floe or rock"): how high above the water's surface (m) a swimmer or a paddler gets out onto a bank, a rock or an ice
+ * edge in one leap. A penguin launches from its swimming speed; the measured figures, each cited:
+ *  - Adélie: "momentum can carry Adelie penguins up to two or three metres out of the water" (International Antarctic
+ *    Centre, "Depth charge: how penguins fly", https://www.iceberg.co.nz/depth-charge-how-penguins-fly/; SeaWorld
+ *    "Penguin adaptations": up to 3 m onto a floe). The lower figure: 2 m.
+ *  - Emperor: about 45 cm (the same International Antarctic Centre page; heavy, it barely clears an ice edge).
+ *  - Rockhoppers: leap up to 1.5 m out of the water onto rocky shores (ASOC, "Rockhopper penguins",
+ *    https://www.asoc.org/learn/rockhopper-penguins/).
+ *  - Any other penguin (a gentoo, a king, a chinstrap...): no reliable figure was found (one blog's 3 m for a gentoo);
+ *    the least measured, the emperor's 45 cm.
+ * Anyone else that swims or paddles and jumps on land scrambles out from the water standing, no higher than half its
+ * height (the rule a big body steps onto a rock by, `rules.ts` rockStepUp): a duck 17 cm, an otter 17 cm, a fox 24 cm.
+ * Null: it gets out only where the bank is a walk.
+ */
+export const EXIT_LEAPS: Readonly<Record<string, {height: number; source: string}>> = {
+    "adelie-penguin": {height: 2, source: "International Antarctic Centre: 2-3 m out of the water (SeaWorld: up to 3 m)"},
+    "emperor-penguin": {height: 0.45, source: "International Antarctic Centre: about 45 cm"},
+    "southern-rockhopper-penguin": {height: 1.5, source: "ASOC: up to 1.5 m onto rocky shores"},
+    "northern-rockhopper-penguin": {height: 1.5, source: "ASOC: up to 1.5 m onto rocky shores"}
+};
+const PENGUIN = /(^|-)penguin($|-)/;
+const exitCache = new Map<string, Jump | null>();
+
+export function exitJumpOf(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills" | "land" | "canSwim" | "paddles" | "height">): Jump | null {
+    const hit = exitCache.get(a.slug);
+    if (hit !== undefined) return hit;
+    let out: Jump | null = null;
+    if (!a.sessile && !a.gills && a.land && (a.canSwim || a.paddles)) {
+        const record = EXIT_LEAPS[a.slug] ?? (PENGUIN.test(a.slug) ? EXIT_LEAPS["emperor-penguin"] : null);
+        if (record) out = {kind: "bird", height: record.height, length: Math.max(1.5 * record.height, 0.6)};
+        else {
+            const j = jumpOf(a);
+            if (j) {
+                const height = Math.min(j.height * STANDING.height, 0.5 * a.height);
+                out = {kind: j.kind, height, length: Math.max(Math.min(j.length * STANDING.length, 4 * height), 2 * height)};
+            }
+        }
+    }
+    exitCache.set(a.slug, out);
+    return out;
+}

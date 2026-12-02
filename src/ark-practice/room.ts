@@ -13,7 +13,7 @@
 
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {restingY, startMover, stepMover, NO_INPUT, type ControlInput, type MoverState} from "@/ark-control/movement";
-import {cellAllows, rockStepUp, surfaceY, waterModeFor} from "@/ark-control/rules";
+import {cellAllows, rockStepUp, surfaceY, swimBand, waterModeFor} from "@/ark-control/rules";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
@@ -80,10 +80,9 @@ export function practiceStart(a: Abilities, cell: TerrainCell | null, ground: nu
         // (At its drawn depth (a kept tank's: `drawnY`), held to the band the mover swims in: over its bed by 0.1 m (or its
         // deepest dive), under its top. A koi drawn 4 cm over its pond's bed was lifted to that band in its first step,
         // faster than a swimmer may rise, and refused there for good: lane PC-EDGES's climb rate.)
-        const top = a.gills ? level - Math.min(0.3 * a.D, cell.depth * 0.5) : level;
-        const bed = a.diveDepth !== null ? Math.max(ground + 0.1, level - a.diveDepth) : ground + 0.1;
-        if (drawnY !== undefined && bed <= top) return {mode, y: Math.min(Math.max(drawnY, bed), top)};
-        return {mode, y: level - Math.min(cell.depth * 0.4, Math.max(0.3 * a.D, 0.3))};
+        const {floor: bed, top} = swimBand(a, level, cell.depth, ground);
+        if (drawnY !== undefined) return {mode, y: Math.min(Math.max(drawnY, bed), top)};
+        return {mode, y: Math.min(Math.max(level - Math.min(cell.depth * 0.4, Math.max(0.3 * a.D, 0.3)), bed), top)};
     }
     return {mode, y: restingY(a, mode, cell, ground, surfaceY(cell))};
 }
@@ -549,8 +548,8 @@ export class PracticeRoom {
         // (ZOO-FIX: on a walkway's deck, the deck is its ground from the start. PRACTICE-PEN: in its kept place, that place's
         // floor or water, all of it its own pen; a tank's water is water to a swimmer, its bed the floor to a crawler.)
         const startTerrain = kept ? keptTerrain(o.terrain, kept, keptR, {pen: this.facts.pen ?? null, wet: Boolean(kept.water) && (this.a.canSwim || this.a.paddles)}) : o.walkTop ? walkwayTerrain(o.terrain, o.walkTop) : o.terrain;
-        const ground = startTerrain.height(o.start.x, o.start.z);
-        const cell = startTerrain.cell(o.start.x, o.start.z);
+        // (Its water at its point, as the core reads it: `terrain.ts` waterAtPoint.)
+        const {cell, ground} = standingCell(startTerrain, o.start.x, o.start.z, "swim");
         (o.log ?? (() => undefined))(`[ark practice] its pen ${home.pen ?? "none"} (${home.how}${home.pen ? `, ${penKind(home.pen)}` : ""}; the cell under it ${cell?.pen ?? "-"}); area ${this.facts.area ?? "-"}, enclosure ${this.facts.enclosure ?? "-"}`);
         if (kept) (o.log ?? (() => undefined))(`[ark practice] kept in its ${kept.form} ${kept.id} (floor ${kept.floor.toFixed(2)}, top ${kept.top.toFixed(2)}${kept.water ? `, ${kept.water} water` : ""}; drawn at y ${o.start.y?.toFixed(2) ?? "-"})`);
         const drawnY = o.start.y;
@@ -572,7 +571,9 @@ export class PracticeRoom {
         const raised = floorY - ground > 0.2;
         const baseTerrain = container ? indoorTerrain(o.terrain, container, floorY, raised ? {x: o.start.x, z: o.start.z, reach: Math.max(0.35, this.a.D * 2.5)} : null) : o.terrain;
         const solidWalk = o.colliders ? drawnSolidTerrain(baseTerrain, o.colliders) : baseTerrain;
-        const watered = o.waterSurface ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
+        // (The wild island's water is the core's own at each point, `terrain.ts` waterAtPoint, as live and the server
+        // read it; elsewhere the drawn level over its wet cells.)
+        const watered = o.waterSurface && !(solidWalk.island === "wild" && solidWalk.solids) ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
         const walk = o.walkTop && !container ? walkwayTerrain(watered, o.walkTop) : watered;
         this.terrain = kept ? startTerrain : perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : under && drawnY !== undefined ? topTerrain(walk, under, drawnY) : walk;
         const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling || canopyHold) && drawnY !== undefined ? {mode: "climb" as const, y: canopyHold ? canopyHold.y : drawnY} : under && drawnY !== undefined ? {mode: "ground" as const, y: drawnY} : kept ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), kept.floor, drawnY) : container ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), floorY) : practiceStart(this.a, cell, ground);

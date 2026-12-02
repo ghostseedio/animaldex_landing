@@ -366,7 +366,8 @@ test("validate: a tiring the server has just begun holds the rested caps for SIG
 });
 
 test("validate: a non-swimmer's paddle count starts again where its step touches water it wades in", () => {
-    const c = ctx("red-fox");
+    // (A grey wolf: it wades to its belly, 27 cm, the scene's own depth; the cell at 30.5 is 25 cm.)
+    const c = ctx("gray-wolf");
     assert.ok(lastShallow(c.a, terrain, {x: 30.5, z: 0}, {x: 31.5, z: 0})! > 0.2, "the wading cell is on the way");
     assert.equal(lastShallow(c.a, terrain, {x: 31.5, z: 0}, {x: 32.5, z: 0}), null, "all deep");
     // Far over its limit, from the wading cell's edge out to a deeper one: its count is the step past the shallows.
@@ -485,7 +486,7 @@ test("validate: a walker breaking into a run as it reaches the water is capped b
 });
 
 test("validate: after a page's hitch (its pose's time covers more than its 0.1 s frame moved) a sprint braking into the water is still carried from the speed its pose said; a claim over its last cap counts for nothing", () => {
-    const c = ctx("red-fox");
+    const c = ctx("gray-wolf"); // (wades to 27 cm, the scene's own depth: the fixture's shallows are 25 cm)
     // At a sprint on its feet, east toward the fixture's sea (x > 30: wading, then paddling).
     const m = newMotion({...start(24.5, 0, "ground", 0.5, Math.PI / 2), clip: "sprint"}, T0);
     let now = T0;
@@ -510,7 +511,7 @@ test("validate: after a page's hitch (its pose's time covers more than its 0.1 s
 });
 
 test("validate: a sprint carried into the shallows is braked there as on land: skating on across the water at a sprint is too fast", () => {
-    const c = ctx("red-fox");
+    const c = ctx("gray-wolf"); // (wades to 27 cm, the scene's own depth: the fixture's shallows are 25 cm)
     // Wading along the fixture's shallow edge (x 30-31) at a sprint's speed, its last pose saying 14 m/s.
     const m = newMotion({...start(30.5, -20, "wade", 0.25, 0), clip: "sprint", speed: 14}, T0);
     m.lastCap = 14;

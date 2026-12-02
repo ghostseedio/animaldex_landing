@@ -39,7 +39,8 @@ import {behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP
 import {arkBody, arkStats, type ArkStatsSource} from "@/ark-scene/stats";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
-import {speciesDepth, type DepthBand, type WaterKind} from "@/ark-scene/sea-depth";
+import {floatLine, speciesDepth, type DepthBand, type WaterKind} from "@/ark-scene/sea-depth";
+import {wadeDepth as drawnWadeDepth} from "@/ark-scene/grounding/contact";
 import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
 import {flightSpec, flightSpecOf, type FlightSpec} from "@/ark-scene/locomotion/flight";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
@@ -170,8 +171,17 @@ export type Abilities = {
     hover: boolean;
     /** Non-swimmers that may paddle a short way (quadruped mammals). */
     paddles: boolean;
-    /** The deepest it may wade (m): 0.4 × D. */
+    /**
+     * The deepest it may wade (m): the scene's own (`grounding/contact.ts` wadeDepth, lane SURFACES water): a wader (a
+     * heron, a flamingo) to half its drawn height, its legs; anything else to its belly, 0.28 of it.
+     */
     wadeDepth: number;
+    /**
+     * How far under the surface its base rides when it is on the water (m, paddling): its kind's float line times its
+     * drawn height, as the scene floats it (`sea-depth.ts` floatLine, `contact.ts` wadeBase: a duck 0.36, a swan 0.24,
+     * an otter 0.72; a bird or a mammal with no water kind as either).
+     */
+    floatSink: number;
     altitude: "low" | "mid" | "high" | null;
     /** Flight floor above the ground and ceiling above the ground (m). */
     flightFloor: number;
@@ -321,7 +331,8 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         seabird: canFly && SEABIRD.test(slug),
         hover: canFly && (/hummingbird|kestrel|hoverfly|sunbird|hawk-moth|hawkmoth/.test(slug) || body === "i"),
         paddles,
-        wadeDepth: 0.4 * D,
+        wadeDepth: drawnWadeDepth(shape.height, profile.water),
+        floatSink: floatLine(profile.water ?? (body === "b" ? "bird" : "mammal")) * shape.height,
         altitude,
         flightFloor: 0.3,
         flightCeiling,

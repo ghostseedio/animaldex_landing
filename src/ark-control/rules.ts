@@ -10,7 +10,7 @@
 
 import type {Abilities} from "@/ark-control/species";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
-import {CELL, penKind, rockTopAt, standingCell, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, rockTopAt, standingCell, surfaceOf, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {Solid} from "@/ark-control/solids";
 import type {Clip, Mode} from "@/ark-control/protocol";
 import type {Signals} from "@/ark-control/meters";
@@ -127,9 +127,31 @@ export function topSpeed(a: Abilities): number {
     return Math.max(a.sprint, a.run, a.walk, a.swim, a.fly, a.diver ? a.dive : 0, a.climb, a.paddle, 0.3);
 }
 
-/** The world surface over a cell (the water's own surface, else the ground). */
+/** The world surface over a cell (the water's own surface, else the ground; `terrain.ts` surfaceOf). */
 export function surfaceY(cell: TerrainCell): number {
-    return cell.depth > 0 ? cell.surface ?? cell.height + cell.depth : cell.height;
+    return cell.depth > 0 ? surfaceOf(cell) : cell.height;
+}
+
+/** How far over the bed a swimmer's base is kept (m): the scene's own (`sea-depth.ts` FLOOR_CLEAR). */
+export const SWIM_FLOOR_CLEAR = 0.05;
+/** How far under the surface a fish's back is kept (m): the scene's own (`sea-depth.ts` SURFACE_CLEAR). */
+export const SWIM_SURFACE_CLEAR = 0.08;
+
+/** The shallowest water a fish swims in (m): its drawn height, and the bed's clearance under it. */
+export function fishWater(a: Abilities): number {
+    return a.height + SWIM_FLOOR_CLEAR;
+}
+
+/**
+ * Where a swimmer's base may be in water `water` deep with its surface at `level` over `ground` (m), as the scene draws a
+ * swimmer (`sea-depth.ts` fitInWater, lane SURFACES water): never lower than `SWIM_FLOOR_CLEAR` over the bed (nor than its
+ * deepest dive, where its data has one: a penguin's); a fish's whole body under the surface, its back `SWIM_SURFACE_CLEAR`
+ * under it where the water is deep enough (less where it is not); an air-breather up to the surface.
+ */
+export function swimBand(a: Abilities, level: number, water: number, ground: number): {floor: number; top: number} {
+    const floor = a.diveDepth !== null ? Math.max(ground + SWIM_FLOOR_CLEAR, level - a.diveDepth) : ground + SWIM_FLOOR_CLEAR;
+    const top = a.gills ? level - a.height - Math.min(SWIM_SURFACE_CLEAR, Math.max(water - a.height - SWIM_FLOOR_CLEAR, 0)) : level;
+    return {floor, top: Math.max(top, floor)};
 }
 
 /** What a flight keeps above over a cell (the ground, a drawn rock's top or a roof), at least the water's surface. */
@@ -210,14 +232,14 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
         case "paddle":
             if (!(a.canSwim && !a.gills) && !a.paddles) return {ok: false, reason: "mode"};
             if (water <= 0) return {ok: false, reason: "depth"};
-            if (y < level - Math.max(0.6 * a.D, 0.3) - 0.1 || y > level + 0.3) return {ok: false, reason: "depth"};
+            if (y < level - Math.max(0.6 * a.D, 0.3, a.floatSink + 0.1) - 0.1 || y > level + 0.3) return {ok: false, reason: "depth"};
             return {ok: true};
         case "swim": {
             if (!a.canSwim) return {ok: false, reason: "mode"};
             if (water <= 0) return {ok: false, reason: "depth"};
             // Fish are never out of water: deep enough to cover them, and their middle under the surface.
-            if (a.gills && water < 0.6 * a.D * 0.5) return {ok: false, reason: "depth"};
-            const top = a.gills ? level - Math.min(0.3 * a.D, water * 0.5) : level + 0.2;
+            if (a.gills && water < fishWater(a)) return {ok: false, reason: "depth"};
+            const top = a.gills ? swimBand(a, level, water, ground).top : level + 0.2;
             if (y > top + 0.1 || y < ground - 0.15) return {ok: false, reason: "depth"};
             return {ok: true};
         }
@@ -351,7 +373,7 @@ export function restingY(a: Abilities, mode: Mode, cell: TerrainCell, ground: nu
         case "wade":
             return ground;
         case "paddle":
-            return surfaceY(cell) - Math.min(0.35 * a.D, Math.max(cell.depth - 0.05, 0));
+            return surfaceY(cell) - Math.min(a.floatSink, Math.max(cell.depth - 0.05, 0));
         case "burrow":
             return Math.max(Math.min(y, ground), ground - BURROW_DEPTH_M);
         default:

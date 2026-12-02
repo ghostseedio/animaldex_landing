@@ -34,9 +34,9 @@ import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/s
 import {angleDelta, type CorrectionReason, type Mode, type PoseMessage, type WirePose} from "@/ark-control/protocol";
 import {CELL_SIZE, standingCell, type Terrain} from "@/ark-control/terrain";
 import {ISLANDS} from "@/ark-control/islands";
-import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, topSpeed, waterModeFor, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
+import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, surfaceY, topSpeed, waterModeFor, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
 import type {Signals} from "@/ark-control/meters";
-import {jumpBounds, jumpOf} from "@/ark-control/jump";
+import {exitJumpOf, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {LEAP_COOLDOWN_S} from "@/ark-control/meters";
 
 /** A jump's bounds' slack: its height (m) and time in the air (× and + s); the next may start at this share of the cooldown. */
@@ -114,7 +114,7 @@ export type Motion = {
      */
     resyncUntil: number;
     /** A jump under way: the ground it left from and when (server ms); null on foot. */
-    leapFrom: {y: number; t: number} | null;
+    leapFrom: {y: number; t: number; exit?: boolean} | null;
     /** The next jump may start from (server ms). */
     leapReady: number;
     /** Lane ARBOREAL: a crossing to the next tree under way (its hop, where it set off, when: server ms), or null. */
@@ -246,17 +246,24 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
 
     // A jump (`jump.ts`): only a kind that jumps, from the ground, after its cooldown; never higher or longer in the air
     // than its arc; forward no faster than its arc goes.
+    // (Lane SURFACES water: a swimmer or a paddler leaps out of the water onto a bank, a rock or an ice edge, its exit
+    // leap's arc from the water's surface: `jump.ts` exitJumpOf.)
     const leap = p.mode === "ground" && p.clip === "leap";
     const arc = leap || last.clip === "leap";
-    const jump = leap ? jumpOf(a) : null;
+    const exit = leap && (m.leapFrom ? Boolean(m.leapFrom.exit) : last.mode === "swim" || last.mode === "paddle");
+    const jump = leap ? (exit ? exitJumpOf(a) : jumpOf(a)) : null;
     const bounds = jump ? jumpBounds(jump) : null;
     let leapFrom = m.leapFrom;
     let leapReady = m.leapReady;
     if (leap) {
         if (!bounds) return reject("mode");
         if (!leapFrom) {
-            if (last.mode !== "ground" || t < m.leapReady) return reject("mode");
-            leapFrom = {y: standingCell(terrain, last.x, last.z, "ground", last.y).ground, t: last.t};
+            if ((last.mode !== "ground" && !exit) || t < m.leapReady) return reject("mode");
+            if (exit) {
+                const water = standingCell(terrain, last.x, last.z, "swim").cell;
+                if (!water || water.depth <= 0) return reject("mode");
+                leapFrom = {y: surfaceY(water), t: last.t, exit: true};
+            } else leapFrom = {y: standingCell(terrain, last.x, last.z, "ground", last.y).ground, t: last.t};
         }
         if (p.y > leapFrom.y + bounds.height + LEAP_HEIGHT_PAD_M) return reject("altitude");
         if ((t - leapFrom.t) / 1000 > bounds.time * LEAP_TIME_SLACK + LEAP_TIME_PAD_S) return reject("altitude");
@@ -276,7 +283,8 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         for (const mode of Array.from(surfaceModesAlong(a, terrain, last, p))) cap = Math.max(cap, capFor(a, mode, p.clip, capSig), capFor(a, mode, last.clip, capSig));
     }
     if (bounds) cap = Math.max(cap, bounds.vh);
-    if (inSwitch) cap = Math.min(cap, Math.max(a.walk * SWITCH_SPEED_SHARE, 0.4, last.speed * 1.1, p.mode === "air" ? a.fly * 0.5 : 0));
+    // (Out of the water in a leap: its arc's own speed, `bounds`, not a switch's crawl.)
+    if (inSwitch && !(leap && leapFrom?.exit)) cap = Math.min(cap, Math.max(a.walk * SWITCH_SPEED_SHARE, 0.4, last.speed * 1.1, p.mode === "air" ? a.fly * 0.5 : 0));
     // Slowing down takes time: what it carried from its last step may fade at its deceleration (a run eased to a walk,
     // a landing's glide, an exhausted animal coming to its new cap) without counting as speeding. The last speed is
     // its last step's mean, half a step behind: a step braking all the way averages half a step's deceleration less (M1).
@@ -364,7 +372,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     if (p.mode === "paddle" && !a.canSwim) {
         const shallow = lastShallow(a, terrain, last, {x, z});
         paddled = shallow === null ? paddled + flatD : flatD * (1 - shallow);
-        const before = terrain.cell(last.x, last.z);
+        const before = standingCell(terrain, last.x, last.z, "paddle").cell;
         if (paddled > paddleLimit(a) + 2 && before && cell.depth > before.depth + 0.05) return reject("depth", true);
     } else if (p.mode === "ground" || p.mode === "wade") {
         paddled = 0;

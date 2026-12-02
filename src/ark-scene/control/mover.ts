@@ -26,7 +26,7 @@ import type {ColliderSet} from "@/ark-scene/collide/colliders";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {drainKind, freshMeters, signals, stepMeters, type Meters, type Signals} from "@/ark-control/meters";
 import {NO_INPUT, restingY, startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
-import {surfaceY, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
+import {surfaceY, swimBand, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
 import {abilitiesOf, type Abilities} from "@/ark-control/species";
 import {LAZY_CELLS, LazyTerrain, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {Solid} from "@/ark-control/solids";
@@ -178,7 +178,11 @@ export function startPoseFor(a: Abilities, cell: TerrainCell | null, ground: num
     if (!cell) return a.land ? {mode: "ground", y: ground} : null;
     const mode = waterModeFor(a, cell);
     if (!mode) return null;
-    if (mode === "swim") return {mode, y: surfaceY(cell) - Math.min(cell.depth * 0.4, Math.max(0.3 * a.D, 0.3))};
+    if (mode === "swim") {
+        // (In its band: over the bed, a fish under the surface, `rules.ts` swimBand.)
+        const {floor, top} = swimBand(a, surfaceY(cell), cell.depth, ground);
+        return {mode, y: Math.min(Math.max(surfaceY(cell) - Math.min(cell.depth * 0.4, Math.max(0.3 * a.D, 0.3)), floor), top)};
+    }
     return {mode, y: restingY(a, mode, cell, ground, surfaceY(cell))};
 }
 
@@ -278,7 +282,8 @@ export class ControlMover {
         let mode = start.mode;
         let y = start.y;
         if (mode === undefined || y === undefined) {
-            const at = startPoseFor(this.a, terrain.cell(local.x, local.z), terrain.height(local.x, local.z));
+            const stand = standingCell(terrain, local.x, local.z, "swim");
+            const at = startPoseFor(this.a, stand.cell, stand.ground);
             if (!at) throw new Error("control: not where this kind can be (a fish out of the water)");
             mode ??= at.mode;
             y ??= at.y;
@@ -534,7 +539,8 @@ export class ControlMover {
     /** Start again from where an act left it (the world frame), its mode worked out there unless given. */
     reseed(at: {x: number; z: number; yaw: number; y?: number; mode?: Mode}): void {
         const local = this.world.toLocal(this.island, at.x, at.z);
-        const fit = startPoseFor(this.a, this.terrain.cell(local.x, local.z), this.terrain.height(local.x, local.z));
+        const stand = standingCell(this.terrain, local.x, local.z, "swim");
+        const fit = startPoseFor(this.a, stand.cell, stand.ground);
         const mode = at.mode ?? fit?.mode ?? this.s.mode;
         const y = at.y ?? fit?.y ?? this.terrain.height(local.x, local.z);
         this.s = startMover({x: local.x, y, z: local.z, yaw: at.yaw, mode}, this.ctx());

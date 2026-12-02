@@ -23,10 +23,10 @@ import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {CELL, roofPitchAt, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
-import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockStepOnto, rockStepUp, stepLimits, surfaceY, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
+import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
 import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
-import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
+import {GRAVITY, exitJumpOf, jumpArc, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 import {ISLANDS} from "@/ark-control/islands";
 
@@ -401,7 +401,8 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
     let nx = onGrid(end.x, unit);
     let nz = onGrid(end.z, unit);
     // (Where it comes down, a deck holds it up.)
-    let {cell, ground} = standingCell(terrain, nx, nz, "ground");
+    // (Where it comes down, a deck holds it up, and a rock's or a log's top under its feet: `standingCell`.)
+    let {cell, ground} = standingCell(terrain, nx, nz, "ground", y);
     const hit = arcVerdict(a, facts, terrain, onWire({x: s.x, y: s.y, z: s.z, mode: "ground"}, unit), onWire({x: nx, y, z: nz, mode: "ground"}, unit), SOLID_PAD_M);
     if (hit) {
         // It hit something: it drops where it is.
@@ -409,7 +410,7 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
         next.speed = 0;
         nx = s.x;
         nz = s.z;
-        ({cell, ground} = standingCell(terrain, nx, nz, "ground"));
+        ({cell, ground} = standingCell(terrain, nx, nz, "ground", y));
     }
     if (hit) {
         next.x = nx;
@@ -432,7 +433,8 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
         next.clip = next.speed > 0.05 ? (mode === "ground" ? "run" : "walk") : "idle";
         return next;
     }
-    next.y = Math.max(y, ground);
+    // (Still in the air: over the ground or a deck, never lifted onto a top it was checked under: the arc's own height.)
+    next.y = Math.max(y, standingCell(terrain, next.x, next.z, "ground").ground);
     return next;
 }
 
@@ -467,6 +469,11 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     const {x: nx, z: nz} = stepEnd(s, Math.sin(next.yaw) * step, Math.cos(next.yaw) * step);
     const moved = tryStep(next, s, nx, nz, mode, ctx);
     if (!moved) {
+        // (Paddling into a bank too steep to walk up, a rock or an ice edge: out in a leap, `hopOut`.)
+        if (mode === "paddle" && (next.blocked === "steep" || next.blocked === "terrain")) {
+            const hop = hopOut(next, s, input, dt, ctx);
+            if (hop) return hop;
+        }
         // Slide along whatever stopped it, one axis at a time.
         if (!tryStep(next, s, nx, s.z, mode, ctx) && !tryStep(next, s, s.x, nz, mode, ctx)) {
             next.speed = 0;
@@ -485,7 +492,7 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     }
     // The swimmer's dive from the surface.
     if (next.mode === "paddle" && a.canSwim && input.vertical < -0.3) {
-        const cell = terrain.cell(next.x, next.z);
+        const cell = standingCell(terrain, next.x, next.z, "swim").cell;
         if (cell && cell.depth > Math.max(a.D, 0.6)) {
             next.mode = "swim";
             next.clip = "dive";
@@ -496,7 +503,7 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     // A porpoiser hurrying at the surface slips just under it to swim fast and leap (`finishSwim`): a penguin is no
     // paddler on top when it hurries.
     if (next.mode === "paddle" && a.porpoise && (input.run || input.sprint) && input.amount > 0.05) {
-        const cell = terrain.cell(next.x, next.z);
+        const cell = standingCell(terrain, next.x, next.z, "swim").cell;
         if (cell && cell.depth > Math.max(a.D, 0.6)) {
             next.mode = "swim";
             next.clip = "swim";
@@ -570,7 +577,7 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
     // A non-swimmer's paddle across deep water: only so far, then only back toward the shallows.
     let paddled = s.paddled;
     if (nextMode === "paddle" && !a.canSwim) {
-        const here = terrain.cell(s.x, s.z);
+        const here = standingCell(terrain, s.x, s.z, "paddle").cell;
         paddled += Math.hypot(nx - s.x, nz - s.z);
         if (paddled > paddleLimit(a) && here && cell.depth > here.depth) {
             next.blocked = "paddle";
@@ -736,7 +743,7 @@ function airStep(next: MoverState, s: MoverState, fx: number, fz: number, vy: nu
         // (Onto a town roof under it, at its height: `standingCell`.)
         const stand = standingCell(terrain, x, z, "ground", y);
         const mode = diving && cell.depth > 0.5 && a.canSwim ? "swim" : (stand.cell && waterModeFor(a, stand.cell)) ?? (a.canSwim && cell.depth > 0 ? "paddle" : null);
-        const at = mode === "swim" || mode === "paddle" ? {cell, ground} : stand;
+        const at = mode === "swim" || mode === "paddle" ? standingCell(terrain, x, z, mode) : stand;
         if (mode && at.cell && canSwitch(a, "air", mode, at.cell, y, at.ground)) {
             const ly = restingY(a, mode, at.cell, at.ground, Math.min(y, surfaceY(at.cell)));
             if (cellAllows(a, facts, mode, at.cell, ly, at.ground).ok && !pathClear(s, {x, y: ly, z, mode}, ctx)) {
@@ -779,6 +786,65 @@ function airStep(next: MoverState, s: MoverState, fx: number, fz: number, vy: nu
     return "moved";
 }
 
+/**
+ * Out of the water in a leap (lane SURFACES water, coordinator 70 for the owner, 2026-12-03: "getting out onto banks,
+ * rocks and ice edges at the drawn edge (a penguin hopping out onto a floe or rock)"). Stopped at the water's edge by a
+ * bank too steep to walk up, a rock or an ice edge, a swimmer or a paddler at the surface heading out leaps onto the
+ * first place it can stand ahead (dry ground, a rock's or a log's top) that is within its exit leap (`jump.ts`
+ * exitJumpOf: an Adélie 2 m over the water, an emperor 45 cm, a duck 17 cm), on a ballistic arc over the edge. The
+ * server checks the arc as any jump's (`validate.ts`: from the water's surface, within the exit leap's bounds). Null:
+ * nowhere to leap to, so it stays stopped.
+ */
+function hopOut(next: MoverState, s: MoverState, input: ControlInput, dt: number, ctx: MoveContext): MoverState | null {
+    const {a, facts, terrain, sig} = ctx;
+    if (input.amount <= 0.05 || sig?.noRun || next.t < (s.leapReady ?? 0)) return null;
+    const j = exitJumpOf(a);
+    if (!j) return null;
+    const water = standingCell(terrain, s.x, s.z, "swim").cell;
+    if (!water || water.depth <= 0) return null;
+    const level = surfaceY(water);
+    // (At the surface: paddling, or swimming just under it.)
+    if (s.y < level - Math.max(a.floatSink, 0.1) - 0.1) return null;
+    const yaw = Math.atan2(input.dirX, input.dirZ);
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    const bounds = jumpBounds(j);
+    const up = stepLimits(a, facts.zone).up;
+    const groundAt = (d: number) => standingCell(terrain, s.x + sin * d, s.z + cos * d, "ground", level + j.height);
+    for (let d = 0.05; d <= j.length + 1e-9; d += 0.05) {
+        const at = groundAt(d);
+        if (!at.cell) return null;
+        if (waterModeFor(a, at.cell) !== "ground") continue;
+        const rise = at.ground - level;
+        // (Its edge stands higher than it can leap: no way out here.)
+        if (rise > j.height - 0.05) return null;
+        // (Onto the bank's top, where it can walk on: not half way up a face too steep for it.)
+        if ((groundAt(d + 0.1).ground - at.ground) / 0.1 > up) continue;
+        // Onto it far enough for its body (its half width past the edge, within the leap).
+        const far = Math.min(d + Math.min(a.radius, 0.2), j.length);
+        const land = standingCell(terrain, s.x + sin * far, s.z + cos * far, "ground", level + j.height);
+        if (!land.cell || waterModeFor(a, land.cell) !== "ground" || land.ground - level > j.height - 0.05 || !cellAllows(a, facts, "ground", land.cell, land.ground, land.ground).ok) return null;
+        // The arc: up from where it is to clear the edge by a little (within its leap over the surface), down onto it.
+        const apex = level + Math.min(j.height, Math.max(rise, land.ground - level, 0) + 0.12);
+        const vy = Math.sqrt(2 * GRAVITY * Math.max(apex - s.y, 0.01));
+        const time = vy / GRAVITY + Math.sqrt((2 * Math.max(apex - Math.max(land.ground, level), 0)) / GRAVITY);
+        const vh = far / Math.max(time, 1e-3);
+        if (vh > bounds.vh) return null;
+        next.yaw = yaw;
+        next.leaping = true;
+        next.vy = vy;
+        next.speed = vh;
+        next.mode = "ground";
+        next.clip = "leap";
+        next.blocked = null;
+        next.y = s.y;
+        next.x = s.x;
+        next.z = s.z;
+        return finishLeap(next, next, dt, ctx);
+    }
+    return null;
+}
+
 function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: number, ctx: MoveContext): MoverState {
     const {a, facts, terrain, sig} = ctx;
     const moving = input.amount > 0.05;
@@ -802,13 +868,13 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     const nx = onGrid(end.x, unit);
     const nz = onGrid(end.z, unit);
     const place = () => placeOnGrid(next, end.x, end.z, unit);
-    const cell = terrain.cell(nx, nz);
+    // (The water at its point, as drawn: its surface and its depth there, `terrain.ts` waterAtPoint.)
+    const {cell, ground} = standingCell(terrain, nx, nz, "swim");
     if (!cell) {
         next.speed = 0;
         next.blocked = "terrain";
         return next;
     }
-    const ground = terrain.height(nx, nz);
     const level = surfaceY(cell);
     // Porpoising (a penguin's, where its data says so: `locomotion/wing-swim.ts`): hurrying along just under the
     // surface near its top speed, it leaps clear once every so many metres (the leap 3.8% of a porpoising cycle at the
@@ -849,19 +915,20 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
             return next;
         }
     }
-    // (Its deepest dive, where its data has one: a penguin's.)
-    const floor = a.diveDepth !== null ? Math.max(ground + 0.1, level - a.diveDepth) : ground + 0.1;
-    const top = a.gills ? level - Math.min(0.3 * a.D, cell.depth * 0.5) : level;
+    // (Over the bed, down to its deepest dive where its data has one, a penguin's; a fish under the surface: `swimBand`.)
+    const {floor, top} = swimBand(a, level, cell.depth, ground);
     let y = Math.min(Math.max(s.y + vy * dt, floor), top);
     // A bottom rising ahead faster than it may climb (a bank inside one deep cell, its ground bilinear up to the shore):
     // it is stopped there as at the shore, not lifted up it (the server holds a swimmer to its climb rate: lane PC-EDGES).
     if (y - s.y > (Math.max(vy, 0) + Math.max(a.swim * 0.25, SWIM_LIFT_M_S)) * dt + 1e-6) {
+        const hop = hopOut(next, s, input, dt, ctx);
+        if (hop) return hop;
         next.speed = 0;
         next.blocked = "terrain";
         next.clip = "swim";
         return next;
     }
-    if (cell.depth <= 0 || (a.gills && cell.depth < 0.3 * a.D)) {
+    if (cell.depth <= 0 || (a.gills && cell.depth < fishWater(a))) {
         // The shore: a fish turns back; an air-breather comes out at the surface.
         if (a.gills || !a.land) {
             next.speed = 0;
@@ -873,6 +940,8 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
         const mode = stand.cell ? waterModeFor(a, stand.cell) : null;
         const ly = mode && stand.cell ? restingY(a, mode, stand.cell, stand.ground, y) : y;
         if (!mode || !stand.cell || !cellAllows(a, facts, mode, stand.cell, ly, stand.ground).ok || pathClear(s, {x: nx, y: ly, z: nz, mode}, ctx)) {
+            const hop = hopOut(next, s, input, dt, ctx);
+            if (hop) return hop;
             next.speed = 0;
             next.blocked = "terrain";
             return next;
@@ -885,6 +954,8 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     }
     const fail = cellAllows(a, facts, "swim", cell, y, ground).ok ? pathClear(s, {x: nx, y, z: nz, mode: "swim"}, ctx) : "depth";
     if (fail) {
+        const hop = fail === "terrain" ? hopOut(next, s, input, dt, ctx) : null;
+        if (hop) return hop;
         next.speed = 0;
         next.blocked = fail === "enclosure" ? "pen" : "terrain";
         next.clip = "swim";

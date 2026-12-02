@@ -73,7 +73,10 @@ test("mover: a swimmer starts in the water's mode, a fish never leaves the water
     const otter = new ControlMover(world, OTTER, {x: 34, z: 0, yaw: -Math.PI / 2});
     assert.equal(otter.pose().mode, "paddle");
     run(otter, {...NO_INPUT, dirX: -1, amount: 0.7}, 10);
-    assert.equal(otter.pose().mode, "wade", "up onto the bed in the shallows (the fixture's bank is a 0.5 m step)");
+    // (It wades only to its belly, the scene's own depth (`contact.ts` wadeDepth: 9.5 cm): over the fixture's 25 cm
+    // shallows it paddles, then out onto its feet on the bank.)
+    assert.ok(abilitiesOf("european-otter").wadeDepth < 0.25);
+    assert.equal(otter.pose().mode, "ground", "out onto its feet on the bank (the fixture's bank is a 0.5 m step)");
     assert.throws(() => new ControlMover(world, SALMON, {x: -10, z: -30, yaw: 0}), /fish out of the water/);
 });
 

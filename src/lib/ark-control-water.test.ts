@@ -1,0 +1,109 @@
+/**
+ * Lane SURFACES, water (coordinator 70 for the owner, 2026-12-03): the water at a point as drawn (`terrain.ts`
+ * waterAtPoint: its surface blended from the wet cells round it, its depth over the ground there), swimmers in it as the
+ * scene draws them (`species.ts` floatSink and wadeDepth, `rules.ts` swimBand), and out of it in a leap where the bank is
+ * too steep to walk (`movement.ts` hopOut, `jump.ts` exitJumpOf), every pose through the server's own check.
+ */
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import {CELL, CELL_SIZE, WATER_KIND, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {SolidIndex} from "@/ark-control/solids";
+import {abilitiesOf} from "@/ark-control/species";
+import {fishWater, surfaceY, swimBand, SWIM_FLOOR_CLEAR, SWIM_SURFACE_CLEAR} from "@/ark-control/rules";
+import {exitJumpOf, EXIT_LEAPS} from "@/ark-control/jump";
+import {NO_INPUT} from "@/ark-control/movement";
+import {ControlMover, ControlWorld} from "@/ark-scene/control/mover";
+import {floatLine} from "@/ark-scene/sea-depth";
+import {wadeDepth} from "@/ark-scene/grounding/contact";
+
+const HALF = 50;
+/** A shore along x = 0: water (its bed `bed`, its surface `surface` m, stored as `stored`) to the west, land `bank` m high to the east. */
+function shore(opts: {bed?: number; surface?: number; stored?: number; bank?: number; slope?: number} = {}): Terrain {
+    const bed = opts.bed ?? -1;
+    const surface = opts.surface ?? 0;
+    const bank = opts.bank ?? 0.6;
+    const middle = (i: number) => -HALF + (i + 0.5) * CELL_SIZE;
+    const heightOf = (x: number) => (x < 0 ? bed + (opts.slope ?? 0) * x : bank);
+    const cellOf = (i: number): TerrainCell => {
+        const h = heightOf(middle(i));
+        const depth = Math.max(surface - h, 0);
+        return {height: h, slope: 0, depth, water: depth > 0 ? WATER_KIND.FRESH : WATER_KIND.NONE, flags: depth > 0 ? CELL.WATER : CELL.WALK, climbTop: 0, zone: "polar", area: null, pen: null, surface: depth > 0 ? opts.stored ?? surface : h, floor: h, canopy: -Infinity} as unknown as TerrainCell;
+    };
+    const index = (x: number) => Math.floor((x + HALF) / CELL_SIZE);
+    const height = (x: number) => {
+        const f = (x + HALF) / CELL_SIZE - 0.5;
+        const i = Math.floor(f);
+        const k = f - i;
+        return cellOf(i).height * (1 - k) + cellOf(i + 1).height * k;
+    };
+    return {island: "wild", half: HALF, solids: new SolidIndex([]), trees: null, height: (x: number) => height(x), cell: (x: number) => cellOf(index(x))} as unknown as Terrain;
+}
+
+test("the water at a point: the drawn level over the ground there, dry where the bank stands over it", () => {
+    const t = shore({surface: 0.2, bed: -0.8});
+    // In open water: its own level, its depth to the bed there.
+    const open = standingCell(t, -5.3, 0, "swim").cell!;
+    assert.ok(Math.abs(surfaceY(open) - 0.2) < 1e-6 && Math.abs(open.depth - 1) < 0.011, `${surfaceY(open)} ${open.depth}`);
+    // Between the last wet middle (-0.5) and the bank's (0.5) the ground rises 1.4 m: wet up to where it passes 0.2 m.
+    const edge = -0.5 + (0.2 - -0.8) / 1.4;
+    assert.ok(standingCell(t, edge - 0.05, 0, "ground").cell!.depth > 0, "wet just short of the drawn edge");
+    assert.equal(standingCell(t, edge + 0.05, 0, "ground").cell!.depth, 0, "dry just past it");
+    // A wet cell whose stored level is the sea's 0 under its own water reads its own (its ground and depth).
+    const low = shore({surface: 5, bed: 4, stored: 0});
+    assert.ok(Math.abs(surfaceY(standingCell(low, -5.3, 0, "swim").cell!) - 5) < 1e-6);
+});
+
+test("swimmers ride as the scene draws them: a float line, a wader's legs, a fish's back under, a diver over the bed", () => {
+    const duck = abilitiesOf("mallard");
+    assert.ok(Math.abs(duck.floatSink - floatLine("dabbler") * duck.height) < 1e-9);
+    const heron = abilitiesOf("grey-heron");
+    assert.ok(Math.abs(heron.wadeDepth - wadeDepth(heron.height, "wader")) < 1e-9 && Math.abs(heron.wadeDepth - 0.5 * heron.height) < 1e-9);
+    const fox = abilitiesOf("red-fox");
+    assert.ok(Math.abs(fox.wadeDepth - 0.28 * fox.height) < 1e-9, "anything else to its belly");
+    const salmon = abilitiesOf("atlantic-salmon");
+    const band = swimBand(salmon, 0, 2, -2);
+    assert.ok(Math.abs(band.top + salmon.height - -SWIM_SURFACE_CLEAR) < 1e-9, "its back 8 cm under");
+    assert.ok(Math.abs(band.floor - (-2 + SWIM_FLOOR_CLEAR)) < 1e-9, "5 cm over the bed");
+    const shallow = swimBand(salmon, 0, fishWater(salmon), -fishWater(salmon));
+    assert.ok(shallow.top >= shallow.floor && Math.abs(shallow.top + salmon.height) < 1e-9, "just fits: its back at the surface");
+});
+
+function paddleInto(slug: string, t: Terrain): {pose: ReturnType<ControlMover["pose"]>; corrections: number; leapt: boolean} {
+    const world = ControlWorld.of({wild: {terrain: t}});
+    let clock = 0;
+    const m = new ControlMover(world, {id: "00000000-0000-4000-8000-0000000000e1", slug, zone: "polar", area: null}, {x: -4, z: 0.3, yaw: Math.PI / 2}, {selfCheck: true, now: () => clock});
+    assert.equal(m.pose().mode, "paddle");
+    let pose = m.pose();
+    let leapt = false;
+    for (let i = 0; i < 60 * 8 && pose.mode !== "ground"; i++) {
+        clock += 1000 / 60;
+        pose = m.step({...NO_INPUT, dirX: 1, dirZ: 0, amount: 1}, 1 / 60);
+        leapt ||= pose.clip === "leap";
+    }
+    for (let i = 0; i < 60; i++) {
+        clock += 1000 / 60;
+        pose = m.step(NO_INPUT, 1 / 60);
+        leapt ||= pose.clip === "leap";
+    }
+    return {pose, corrections: (m as unknown as {corrections: number}).corrections, leapt};
+}
+
+test("live: an Adélie penguin leaps out onto a 0.6 m ice edge; an emperor (45 cm) can't; the server checks every pose", () => {
+    assert.equal(exitJumpOf(abilitiesOf("adelie-penguin"))?.height, EXIT_LEAPS["adelie-penguin"].height);
+    assert.equal(exitJumpOf(abilitiesOf("gentoo-penguin"))?.height, EXIT_LEAPS["emperor-penguin"].height, "unmeasured: the least measured");
+    assert.equal(exitJumpOf(abilitiesOf("atlantic-salmon")), null);
+    const t = shore({bank: 0.6});
+    const adelie = paddleInto("adelie-penguin", t);
+    assert.ok(adelie.leapt, "in a leap");
+    assert.equal(adelie.pose.mode, "ground");
+    assert.ok(adelie.pose.x >= 0.45 && Math.abs(adelie.pose.y - t.height(adelie.pose.x, adelie.pose.z)) < 0.01, `on the bank's top (${adelie.pose.x.toFixed(2)}, ${adelie.pose.y.toFixed(2)})`);
+    assert.equal(adelie.corrections, 0);
+    const emperor = paddleInto("emperor-penguin", t);
+    assert.notEqual(emperor.pose.mode, "ground", "stays in the water");
+    assert.equal(emperor.corrections, 0);
+    // A rockhopper (1.5 m, `EXIT_LEAPS`): out onto it too.
+    const hopper = paddleInto("southern-rockhopper-penguin", t);
+    assert.ok(hopper.leapt && hopper.pose.mode === "ground" && hopper.pose.x >= 0.45, `${hopper.pose.mode} at ${hopper.pose.x.toFixed(2)}`);
+    assert.equal(hopper.corrections, 0);
+});

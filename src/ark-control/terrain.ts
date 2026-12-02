@@ -422,9 +422,10 @@ export function standingCell(terrain: Terrain, x: number, z: number, mode: strin
             return {cell: {...cell, height: rock, depth: 0, water: WATER_KIND.NONE, surface: rock, floor: Math.max(cell.floor ?? rock, rock), flags, slope: 0, onRock: true}, ground: rock};
         }
     }
-    // (On its feet at the water's edge, wild: the water where it is drawn, not a whole metre at a time: `waterEdgeCell`.)
-    if (cell && (mode === "ground" || mode === "wade") && !(cell.flags & CELL.DECK) && terrain.island === "wild" && terrain.solids) {
-        const edge = waterEdgeCell(terrain, x, z, cell);
+    // (On its feet, wading, paddling or swimming, wild: the water where it is drawn, its surface and its depth at the
+    // point, not a whole metre at a time: `waterAtPoint`.)
+    if (cell && WATER_POINT_MODES.has(mode) && !(cell.flags & CELL.DECK) && terrain.island === "wild" && terrain.solids) {
+        const edge = waterAtPoint(terrain, x, z, cell);
         if (edge) return {cell: edge, ground: edge.height};
     }
     if (!cell || !(cell.flags & CELL.DECK) || cell.deck === undefined || !STANDS_ON_DECK.has(mode)) return {cell, ground: terrain.height(x, z)};
@@ -433,49 +434,62 @@ export function standingCell(terrain: Terrain, x: number, z: number, mode: strin
     return {cell: {...cell, height: deck, depth: 0, water: WATER_KIND.NONE, surface: deck, floor: Math.max(cell.floor ?? deck, deck), flags, slope: 0}, ground: deck};
 }
 
+/** The modes whose cell is read with the water at its point (`waterAtPoint`). */
+const WATER_POINT_MODES: ReadonlySet<string> = new Set(["ground", "wade", "paddle", "swim"]);
+
 /**
  * A wet cell's water surface (m): its stored surface, or its ground and depth where the surface is under them (a v3
- * wetland pool's surface stored at the sea's 0 under its 0.96 m water).
+ * wetland pool's surface stored at the sea's 0 under its 0.96 m water; a river's or a lake's shallows where the drawn
+ * level's nearest lattice corner is dry: 186 of 3,000 points in the wild island's fresh water, up to 5.7 m off).
  */
-const surfaceOf = (cell: TerrainCell) => {
+export const surfaceOf = (cell: TerrainCell) => {
     const top = cell.height + cell.depth;
     return cell.surface !== undefined && cell.surface >= top - 0.05 ? cell.surface : top;
 };
-/** The water at a point this deep (m) or less is its edge: dry land to a body on its feet (`waterEdgeCell`). */
+/** The water at a point this deep (m) or less is its edge: dry land to a body on its feet (`waterAtPoint`). */
 export const SHORE_DRY_M = 0.005;
 
 /**
- * The water's edge at a point (the owner, 2026-12-02: "banks or slopes ... so i can walk on the very edge"). A cell is wet
- * or dry by its middle, so the shore moved in metre steps, up to half a metre either side of the water as drawn. At a
- * point near the edge the water is the highest surface of the wet cells round it (the four whose middles the ground's
- * bilinear height reads) over the ground there: dry where the ground stands over it, wet (that deep) where it is under.
- * Null where the cell is already right (inside the water, or dry land away from it).
+ * The water at a point (the owner, 2026-12-02: "banks or slopes ... so i can walk on the very edge"; coordinator 70,
+ * 2026-12-03: "the surface line exactly at the drawn water ... getting out onto banks ... at the drawn edge ... waders
+ * stand to their leg depth ... fish stay ... inside the drawn water"). A cell is wet or dry by its middle and holds one
+ * level, so the shore moved in metre steps (up to half a metre either side of the water as drawn) and a river's surface
+ * in stairs. At a point the water's level is the wet cells round it (the four whose middles the ground's bilinear height
+ * reads) blended as the ground is, each by its bilinear weight, the dry ones left out; its depth that level over the
+ * ground there: dry where the ground stands over it, wet (that deep) where it is under. Null where the cell is already
+ * right (dry land away from the water).
  */
-export function waterEdgeCell(terrain: Terrain, x: number, z: number, cell: TerrainCell): TerrainCell | null {
+export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: TerrainCell): TerrainCell | null {
     const fx = (x + terrain.half) / CELL_SIZE - 0.5;
     const fz = (z + terrain.half) / CELL_SIZE - 0.5;
     const i0 = Math.floor(fx);
     const j0 = Math.floor(fz);
+    const tx = fx - i0;
+    const tz = fz - j0;
     let wet: TerrainCell | null = null;
-    let level = -Infinity;
+    let top = -Infinity;
+    let sum = 0;
+    let weight = 0;
     let dry = false;
     for (let dj = 0; dj <= 1; dj++) {
         for (let di = 0; di <= 1; di++) {
             const c = terrain.cell(-terrain.half + (i0 + di + 0.5) * CELL_SIZE, -terrain.half + (j0 + dj + 0.5) * CELL_SIZE);
             if (!c || c.flags & CELL.DECK) continue;
             if (c.depth > 0) {
-                if (surfaceOf(c) > level) {
-                    level = surfaceOf(c);
+                const level = surfaceOf(c);
+                const w = (di ? tx : 1 - tx) * (dj ? tz : 1 - tz);
+                sum += w * level;
+                weight += w;
+                if (level > top) {
+                    top = level;
                     wet = c;
                 }
             } else dry = true;
         }
     }
-    // (Dry land away from the water, or open water: as the cell has it.)
-    if (!wet) return null;
-    // (In the water, its own surface (a river's slopes); at its edge, the water's beside it.)
-    if (cell.depth > 0) level = surfaceOf(cell);
-    else if (!dry) return null;
+    // (Dry land away from the water: as the cell has it.)
+    if (!wet || (cell.depth <= 0 && !dry)) return null;
+    const level = weight > 1e-9 ? sum / weight : top;
     const ground = terrain.height(x, z);
     const depth = level - ground;
     if (depth <= SHORE_DRY_M) {
@@ -483,14 +497,11 @@ export function waterEdgeCell(terrain: Terrain, x: number, z: number, cell: Terr
         const flags = (cell.flags & ~CELL.WATER) | (cell.flags & CELL.BLOCKED ? 0 : CELL.WALK);
         return {...cell, height: ground, depth: 0, water: WATER_KIND.NONE, surface: ground, flags};
     }
-    // (Shallow where the ground rises inside a wet cell, deeper where it falls: the point's own depth, wading.)
-    const d = Math.round(depth * 100) / 100;
-    // (Only where the cell's own water is a film a walker's feet are in, at most 5 cm: deeper, it wades or swims as before.)
-    if (cell.depth > 0) return d <= cell.depth || cell.depth > 0.05 ? null : {...cell, height: ground, depth: d};
-    // (A dry cell's point under the water beside it: wet there only as a film, at most 5 cm, that a small walker keeps
-    // out of; deeper, a wader or a swimmer goes on by the cells as before, its paddle and swim the cells' own.)
-    if (d > 0.05) return null;
-    const flags = (cell.flags & ~(CELL.WALK | CELL.SOIL)) | CELL.WATER | CELL.SHORE;
+    // (Shallow where the ground rises inside a wet cell, deeper where it falls: the point's own depth.)
+    const d = Math.max(Math.round(depth * 100) / 100, 0.01);
+    if (cell.depth > 0) return {...cell, height: ground, depth: d, surface: level};
+    // (A dry cell's point under the water beside it: wet there, that deep.)
+    const flags = (cell.flags & ~(CELL.WALK | CELL.SOIL)) | CELL.WATER | (d < SHORE_M ? CELL.SHORE : 0);
     return {...cell, height: ground, depth: d, water: wet.water, surface: level, flags};
 }
 
