@@ -258,6 +258,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
         const layer = wildGroundSnow(s, x, z);
         return Math.max(smoothstep(0.22, 0.6, layer), smoothstep(SNOW_LINE_V3.north - 2, SNOW_LINE_V3.north + 8, s.height));
     };
+    const DRIFTS = false;
     const drifts: Array<{x: number; y: number; z: number; len: number; yaw: number}> = [];
     const cornices: Array<{x: number; y: number; z: number; len: number; yaw: number}> = [];
     if (on) {
@@ -276,7 +277,8 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
                 const tail = sampleWildGround(x + Math.sin(yaw) * len * 0.7, z + Math.cos(yaw) * len * 0.7).height;
                 const head = sampleWildGround(x - Math.sin(yaw) * len * 0.3, z - Math.cos(yaw) * len * 0.3).height;
                 if (Math.abs(tail - head) > len * 0.35) continue;
-                drifts.push({x, y: Math.min(s.height, tail, head) - 0.02, z, len, yaw});
+                // (The drifts are off: from above their lee read as dark swooshes on the snow; the coordinator, 2026-12-02: remove them. The ground's sastrugi carry the wind.)
+                if (DRIFTS) drifts.push({x, y: Math.min(s.height, tail, head) - 0.02, z, len, yaw});
                 // A cornice where the ground drops away steeply to the south (the lee) from a snowy crest.
                 const lee = sampleWildGround(x, z + 4).height;
                 const back = sampleWildGround(x, z - 3).height;
