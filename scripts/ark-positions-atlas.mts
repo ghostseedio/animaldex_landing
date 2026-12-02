@@ -253,9 +253,20 @@ function partOf(id: string, slug: string, zone: ArkZone): Part {
     if (first.route === "tag") recipe = tagRecipe(id, slug, zone);
     else if (first.route === "attach" && first.list) recipe = ["I", listOf(first.list), first.own ? 1 : 0];
     else if (first.route === "water") recipe = waterRecipe(slug, zone);
-    const sheet = sheets[sheetRow(slug, zone)];
+    let sheet = sheets[sheetRow(slug, zone)];
     const slots = Array.from({length: need}, (_, s) => s);
     const truth = sceneSpots(id, slug, zone, slots);
+    // POSITIONS_VERSION 5, world v3: the sheet's tenth entry, the bands its homes stand in (each band holding 3% or more
+    // of the scene's own spots for every slot the zone needs), in HABITAT_BANDS order.
+    if (wildV3()) {
+        const count = new Map<string, number>();
+        for (const p of truth) {
+            const band = habitatBandOf(sampleWildGround(p.x, p.z), p.x, p.z);
+            count.set(band, (count.get(band) ?? 0) + 1);
+        }
+        const bands = HABITAT_BANDS.filter((band) => (count.get(band) ?? 0) >= Math.max(1, 0.03 * truth.length));
+        sheet = sheets[sheetOf([...sheet.slice(0, 9), bands])];
+    }
     if (recipe) {
         const atlas = decodeAtlas({v: 1, zones: [...ARK_ZONES], islands: {wild: {mask: {x0: 0, z0: 0, cell: 1, nx: 0, nz: 0, data: ""}, lists, recipes: [recipe], species: {[slug]: [0, ARK_ZONES.indexOf(zone), 0, -1]}, sheets: [sheet], overrides: []}}});
         const missSlots: number[] = [];
