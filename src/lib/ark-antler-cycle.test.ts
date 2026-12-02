@@ -99,3 +99,25 @@ test("STRUGGLE: mule deer hinds, the shadow's fold, and the cocks' long tails of
     }
     assert.equal(trainOf("swinhoes-pheasant"), null);
 });
+
+test("STRUGGLE: the hens with their own maps (both levels), the folds that go with them, and no dim on top", async () => {
+    const {SEX_COATS} = await import("@/ark-scene/sex-coat");
+    const {trainCode, trainOf, ANTLER_NONE} = await import("@/ark-scene/antler-cycle");
+    const {sexDim, sexLook} = await import("@/ark-scene/behaviour-recipes");
+    const fs = await import("fs");
+    for (const slug of ["mallard", "king-eider", "wood-duck", "mandarin-duck", "harlequin-duck", "common-pheasant", "golden-pheasant", "red-junglefowl", "northern-cardinal", "great-frigatebird", "superb-bird-of-paradise"]) {
+        assert.ok(SEX_COATS.has(slug), slug);
+        assert.equal(trainCode(slug, "female"), ANTLER_NONE, `${slug}: her map's mark`);
+        assert.equal(trainCode(slug, "male"), 0, slug);
+    }
+    for (const slug of ["golden-pheasant", "wilsons-bird-of-paradise", "raggiana-bird-of-paradise"]) assert.ok(trainOf(slug), slug);
+    for (const slug of ["twelve-wired-bird-of-paradise", "red-bird-of-paradise", "magnificent-bird-of-paradise"]) {
+        assert.equal(trainOf(slug), null, slug);
+        assert.ok(!SEX_COATS.has(slug), slug);
+    }
+    const hen = Array.from({length: 50}, (_, i) => `h${i}`).find((id) => sexLook(id, "northern-cardinal").sex === "female")!;
+    assert.equal(sexDim(hen, "northern-cardinal"), 0);
+    // (The far level's material takes the map too: no `level === "near"` gate on it.)
+    const index = fs.readFileSync("src/ark-scene/index.ts", "utf8");
+    assert.ok(index.includes(`sexCoat: !model.placeholder ? sexCoatUniforms(`));
+});

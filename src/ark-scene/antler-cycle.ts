@@ -108,7 +108,17 @@ const TRAINS: Record<string, TrainSpec> = {
     // sheet), golden and Lady Amherst's (not yet seen on a still), the birds-of-paradise (their stills too far to read).
     "common-pheasant": {zMin: -0.3, yBase: 0.159, zBase: -0.28},
     "silver-pheasant": {zMin: -0.3, yBase: -0.061, zBase: -0.28},
-    "red-junglefowl": {zMin: -0.22, yBase: 0.042, zBase: -0.2}
+    "red-junglefowl": {zMin: -0.22, yBase: 0.042, zBase: -0.2},
+    // (2026-12-03, with their hens' own maps, judged on renders of the folded model wearing it: the golden pheasant's
+    // tail to a hen's length; the birds-of-paradise's wires and flank plumes off, yBase the cross-section at zMin. Not:
+    // twelve-wired and red (wires and plumes hang below the cut), magnificent, standardwing, king of Saxony.)
+    "golden-pheasant": {zMin: -0.3, yBase: -0.147, zBase: -0.28},
+    "wilsons-bird-of-paradise": {zMin: -0.27, yBase: -0.203, zBase: -0.25},
+    "king-bird-of-paradise": {zMin: -0.25, yBase: -0.154, zBase: -0.23},
+    "blue-bird-of-paradise": {zMin: -0.18, yBase: -0.092, zBase: -0.16},
+    "greater-bird-of-paradise": {zMin: -0.12, yBase: -0.042, zBase: -0.1},
+    "lesser-bird-of-paradise": {zMin: -0.15, yBase: -0.105, zBase: -0.13},
+    "raggiana-bird-of-paradise": {zMin: -0.08, yBase: -0.168, zBase: -0.06}
 };
 
 export function trainOf(slug: string | null | undefined): TrainSpec | null {

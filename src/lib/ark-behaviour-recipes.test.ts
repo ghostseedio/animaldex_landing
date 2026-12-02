@@ -649,12 +649,14 @@ test("mixed flocks: a blue tit joins another species' flock for a while, at its 
 test("the duller sex is drawn a little greyer (additive dim), the brighter not", () => {
     const ids = Array.from({length: 400}, (_, i) => `duck-${i}`);
     for (const id of ids) {
-        const sex = sexLook(id, "mallard").sex;
-        const dim = sexDim(id, "mallard");
+        const sex = sexLook(id, "andean-cock-of-the-rock").sex;
+        const dim = sexDim(id, "andean-cock-of-the-rock");
         if (sex === "female") assert.ok(dim > 0.2 && dim <= 0.4, `${id} ${dim}`);
         else assert.equal(dim, 0);
     }
     assert.equal(sexDim("x", "acorn-barnacle"), 0);
+    // (Lane STRUGGLE: a kind whose hen has her own map is not dimmed: the map carries her colours.)
+    for (const id of ids) assert.equal(sexDim(id, "mallard"), 0);
 });
 
 test("SIG9: a swimmer that walks goes ashore for a land act (a muscovy feeding on the grass); one that only swims never", () => {

@@ -79,6 +79,14 @@ for (const pair of pairs) {
     const context = await browser.newContext({viewport: {width, height}});
     const page = await context.newPage();
     const errors = [];
+    // (Lane STRUGGLE: `FEMALE_MAPS=<dir>`: a kind's female map from <dir>/<slug>/female.jpg, before it is published.)
+    if (process.env.FEMALE_MAPS) {
+        await page.route(/\.female\.jpg$/, (route) => {
+            const slug = decodeURIComponent(new URL(route.request().url()).pathname.split("/").slice(-2)[0]);
+            const file = path.join(process.env.FEMALE_MAPS, slug, "female.jpg");
+            return existsSync(file) ? route.fulfill({status: 200, contentType: "image/jpeg", headers: {"access-control-allow-origin": "*"}, body: readFileSync(file)}) : route.continue();
+        });
+    }
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
         if (m.type() === "error") errors.push(m.text().slice(0, 300));

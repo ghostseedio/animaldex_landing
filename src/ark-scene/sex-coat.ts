@@ -6,7 +6,9 @@
  * bakeoff/birdcoat.py), and the near and rig materials of a kind listed in `SEX_COATS` sample it for the instances that
  * are female. Which instances: the train's fold already marks a hen (antler-cycle.ts `trainCode`: the antler channel's
  * "none" on a train), so the shader reads her from that channel: no new attribute, no second mesh, no extra draw. Until
- * the map arrives (or with none published) she wears the male's map, as before. The far level keeps one map.
+ * the map arrives (or with none published) she wears the male's map, as before. The far level takes it too (lane
+ * STRUGGLE, 2026-12-03): export_ark's far model is reprojected onto the near model's own UV layout and embeds the same
+ * texture, so the same female map fits it.
  * A kind with no train or antlers (the red kangaroo: rusty-red males, blue-grey "blue flier" females, bakeoff/roocoat.py)
  * is marked through the same channel: `trainCode` gives her the "none" code, which on such a kind folds nothing.
  *
@@ -19,7 +21,32 @@
 import {SRGBColorSpace, Texture, TextureLoader, Vector4} from "three";
 
 /** The kinds whose model has a female map beside its near model. */
-export const SEX_COATS: ReadonlySet<string> = new Set(["indian-peafowl", "red-kangaroo"]);
+export const SEX_COATS: ReadonlySet<string> = new Set([
+    "indian-peafowl",
+    "red-kangaroo",
+    // Lane STRUGGLE (coordinator 70, 2026-12-03): hens painted on each live model's own mesh and UVs (the lane's
+    // hencoat.py, ~/AnimalDex-work/struggle/coats), each judged on a still beside its male. (Not the green peahen:
+    // she is near his colours, and the train's fold already shows her; a map changed little.)
+    "mallard",
+    "king-eider",
+    "wood-duck",
+    "mandarin-duck",
+    "harlequin-duck",
+    "common-pheasant",
+    "silver-pheasant",
+    "golden-pheasant",
+    "red-junglefowl",
+    "northern-cardinal",
+    "great-frigatebird",
+    "magnificent-frigatebird",
+    "wilsons-bird-of-paradise",
+    "king-bird-of-paradise",
+    "blue-bird-of-paradise",
+    "greater-bird-of-paradise",
+    "lesser-bird-of-paradise",
+    "raggiana-bird-of-paradise",
+    "superb-bird-of-paradise"
+]);
 
 /** The feather strip of a kind's texture: v from `top` (fronts) and `back` (backs), the sheen and the light through. */
 export type FeatherStrip = {top: number; back: number; sheen: number; through: number};

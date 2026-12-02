@@ -4122,8 +4122,9 @@ const walkOf = (slug: string): number => {
                 tailHabit: tailHabitOf(model.slug), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: a plain cat's or dog's own coat (those two kinds only).
                 petCoat: model.placeholder ? null : petCoatUniforms(model.slug, level, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
-                // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`), on the near level (the far model has its own layout).
-                sexCoat: level === "near" && !model.placeholder ? sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase) : null,
+                // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`). (Lane STRUGGLE: on the far level too: its
+                // model shares the near model's UV layout and texture.)
+                sexCoat: !model.placeholder ? sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase) : null,
                 feather: level === "near" && !model.placeholder ? featherUniform(model.slug) : null
             });
             if (level === "near" && !model.placeholder) look.track(model.slug, material);

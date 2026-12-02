@@ -30,6 +30,7 @@ import {behaviourProfile, bodyLengthsPerSecond, hasBehaviourProfile, freeBodyLen
 import type {ArkBeat, HoursAt, ScheduleAnimal, ScheduleWorld, Spot, Trip, TripMode, TripPose} from "@/ark-scene/behaviour-schedule";
 import type {AttachPoint, AttachTag} from "@/ark-scene/world-sampler";
 import {hashString} from "@/ark-scene/world";
+import {SEX_COATS} from "@/ark-scene/sex-coat";
 import {arkRecipeActivity} from "@/lib/ark-animal-status";
 import {recipeBase} from "@/ark-scene/recipe-templates-reptiles";
 import {dipDepth} from "@/ark-scene/egg-dip";
@@ -2990,8 +2991,12 @@ export function applyRecipeCoat(geometry: {getAttribute(name: string): unknown},
     attribute.needsUpdate = true;
 }
 
-/** The duller sex's dim (the material's grey-ward mix, `arkInstance.y`): its saturation drop, additive to `arkVary`. */
+/**
+ * The duller sex's dim (the material's grey-ward mix, `arkInstance.y`): its saturation drop, additive to `arkVary`. None
+ * for a kind whose female has her own map (sex-coat.ts SEX_COATS): her map carries her colours.
+ */
 export function sexDim(id: string, slug: string): number {
+    if (SEX_COATS.has(slug)) return 0;
     const look = sexLook(id, slug);
     return look.saturation < 1 ? Math.min((1 - look.saturation) * 1.1, 0.4) : 0;
 }
