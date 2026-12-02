@@ -169,31 +169,51 @@ export function snowPlantGeometry(kind: SnowPlantKind): BufferGeometry {
     }
 }
 
+/** How many floe shapes there are (`floeGeometry(variant)`). */
+export const FLOE_VARIANTS = 6;
+
 /**
- * An ice floe: a ragged slab of `sides` corners (radius 1 at scale 1, each corner seeded), its top white and lightly
- * domed, a thin snow edge, its sides glacier blue going dark under the water. `variant` picks the seed (four shapes).
+ * An ice floe, radius about 1 at scale 1: a rounded-angular outline (corners seeded, some edges broken straight, some
+ * rounded), a snow top lying unevenly on it with a band of bare blue-white ice at its edge, and a pale blue skirt
+ * going down under the water to y −0.6 (the water at 0, the top at 0.1–0.16). Variant 0 and 1 are pancakes: round,
+ * their rims pushed up by bumping into each other.
  */
 export function floeGeometry(variant: number): BufferGeometry {
     const b = new Builder();
-    const sides = 9;
-    const top = C("#eef3f6");
-    const crust = C("#d6e2ea");
-    const side = C("#7fb9cf");
-    const deep = C("#1f5a72");
-    const corner = (k: number): [number, number] => {
-        const a = (k / sides) * Math.PI * 2 + (hash(variant * 31 + k) - 0.5) * 0.5;
-        const r = 0.65 + 0.4 * hash(variant * 17 + k);
-        return [Math.cos(a) * r, Math.sin(a) * r * (0.7 + 0.3 * hash(variant + 5))];
+    const pancake = variant < 2;
+    const n = pancake ? 14 : 11 + (variant % 3);
+    const snow = C("#f3f6f8");
+    const crust = C("#dfe9ef");
+    const edgeIce = C("#bcd7e3");
+    const deep = C("#5fa7c2");
+    const skirtTop = C("#a9d6e4");
+    const radius: number[] = [];
+    for (let k = 0; k < n; k++) {
+        const r = pancake ? 0.92 + 0.1 * hash(variant * 13 + k) : 0.55 + 0.5 * hash(variant * 17 + k * 1.3);
+        radius.push(r);
+    }
+    // (Smoothed once round the ring: rounded-angular, not a star.)
+    const rr = radius.map((r, k) => (pancake ? r : 0.5 * r + 0.25 * (radius[(k + n - 1) % n] + radius[(k + 1) % n])));
+    const at = (k: number, scale: number, y: number): V3 => {
+        const a = (k / n) * Math.PI * 2 + (pancake ? 0 : (hash(variant * 5 + k) - 0.5) * 0.35);
+        const r = rr[k % n] * scale;
+        return [Math.cos(a) * r, y, Math.sin(a) * r * (pancake ? 1 : 0.75 + 0.25 * hash(variant + 9))];
     };
-    const up = 0.12;
-    const down = -0.5;
-    const centre: V3 = [0, up + 0.05, 0];
-    for (let k = 0; k < sides; k++) {
-        const [x0, z0] = corner(k);
-        const [x1, z1] = corner((k + 1) % sides);
-        b.tri(centre, [x1, up, z1], [x0, up, z0], top, crust, crust, 0, 0, 0);
-        b.tri([x0, up, z0], [x1, up, z1], [x1 * 1.04, down, z1 * 1.04], side, side, deep, 0, 0, 0);
-        b.tri([x0, up, z0], [x1 * 1.04, down, z1 * 1.04], [x0 * 1.04, down, z0 * 1.04], side, deep, deep, 0, 0, 0);
+    const top = pancake ? 0.1 : 0.12 + 0.04 * hash(variant + 3);
+    const centre: V3 = [0, top + 0.05, 0];
+    for (let k = 0; k < n; k++) {
+        const j = k + 1;
+        // The snow top (its edge uneven: each corner's snow line at its own share of the radius).
+        const sk = 0.72 + 0.18 * hash(variant * 7 + k);
+        const sj = 0.72 + 0.18 * hash(variant * 7 + (j % n));
+        b.tri(centre, at(j, sj, top + 0.04), at(k, sk, top + 0.04), snow, crust, crust, 0, 0, 0);
+        // The bare ice band (a pancake's rim raised).
+        const rim = pancake ? top + 0.06 : top;
+        b.tri(at(k, sk, top + 0.04), at(j, sj, top + 0.04), at(j, 1, rim), crust, crust, edgeIce, 0, 0, 0);
+        b.tri(at(k, sk, top + 0.04), at(j, 1, rim), at(k, 1, rim), crust, edgeIce, edgeIce, 0, 0, 0);
+        // The skirt, a little wider under the water.
+        b.tri(at(k, 1, rim), at(j, 1, rim), at(j, 1.06, -0.6), skirtTop, skirtTop, deep, 0, 0, 0);
+        b.tri(at(k, 1, rim), at(j, 1.06, -0.6), at(k, 1.06, -0.6), skirtTop, deep, deep, 0, 0, 0);
     }
     return b.geometry();
 }
@@ -211,7 +231,7 @@ export function snowcapGeometry(): BufferGeometry {
 export function snowTriangles(): Record<string, number> {
     const out: Record<string, number> = {};
     for (const kind of SNOW_PLANT_KINDS) out[kind] = snowPlantGeometry(kind).getAttribute("position").count / 3;
-    out.floe = floeGeometry(0).getAttribute("position").count / 3;
+    out.floe = floeGeometry(2).getAttribute("position").count / 3;
     out.snowcap = snowcapGeometry().getAttribute("position").count / 3;
     return out;
 }
