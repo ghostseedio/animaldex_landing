@@ -153,6 +153,33 @@
     800,
     200
    ]
+  },
+  "jungle-log-a": {
+   "height": 2.192,
+   "radius": 1.493,
+   "tris": [
+    2399,
+    640,
+    160
+   ]
+  },
+  "jungle-roots-a": {
+   "height": 9.964,
+   "radius": 3.481,
+   "tris": [
+    3000,
+    800,
+    200
+   ]
+  },
+  "travellers-palm-a": {
+   "height": 7.0,
+   "radius": 4.047,
+   "tris": [
+    2400,
+    640,
+    160
+   ]
   }
  }
 }
