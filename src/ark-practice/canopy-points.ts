@@ -16,7 +16,7 @@ export function canopyPointsOf(sampler: Pick<ArkWorldSampler, "attachPoints">, x
             if (!host) continue;
             // (A leaf's patch about its size, with an underside; wood round its point along the limb; bark a hand's reach.)
             const reach = tag === "leaf" ? clamp(p.size[1], 0.05, 0.15) : tag === "bark" ? 0.2 : clamp(Math.max(p.radius ?? 0, p.size[1]), 0.06, 0.25);
-            out.push({id: p.id, host, x: p.x, y: p.y, z: p.z, nx: p.nx, ny: p.ny, nz: p.nz, r: reach, blade: tag === "leaf"});
+            out.push({id: p.id, host, x: p.x, y: p.y, z: p.z, nx: p.nx, ny: p.ny, nz: p.nz, r: reach, blade: tag === "leaf", tag});
         }
     }
     return out;

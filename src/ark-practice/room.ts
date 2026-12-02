@@ -28,7 +28,7 @@ import {bodyRadius, bodyShape} from "@/ark-scene/collide/bodies";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {SurfacePoint} from "@/ark-scene/micro";
 import {clingAt, clingFrame, clingStart, clingStep, clingTarget, type Cling} from "@/ark-practice/cling";
-import {canopyAt, canopyFrame, canopyStep, CANOPY_REACH_M, type CanopyHold, type CanopyPoint} from "@/ark-practice/canopy-walk";
+import {canopyAt, canopyCatch, canopyFrame, canopyStep, CANOPY_REACH_M, type CanopyHold, type CanopyPoint} from "@/ark-practice/canopy-walk";
 import {rangeCrossAt, rangeCrossTo, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import {airStep, boardJump, hop, jumpOff, rideBasis, rideFrame, rideStep, tiltOnHost, SPOT_END, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
 import {solidDistance} from "@/ark-control/solids";
@@ -257,6 +257,8 @@ function walkwayTerrain(base: Terrain, top: (x: number, z: number) => number | n
 }
 
 
+/** A climber this long or longer (m) holds on at a branch's end rather than falling off it (a bug lets go). */
+const CANOPY_HOLD_ENDS_D = 0.06;
 /** A flyer comes down onto an animal's back from at most this far over its body's top (m). */
 const BACK_LAND_ABOVE = 0.6;
 
@@ -746,6 +748,10 @@ export class PracticeRoom {
         // (A flyer coming down onto another animal's back: it stands there, `landOnBack`.)
         const onBack = !behaviour && next.mode === "air" ? this.landOnBack(next, input, now, behaviour) : null;
         if (onBack) return onBack;
+        // (Lane SURFACES: a flyer coming down onto a drawn branch perches on it; a climber up a trunk reaching a branch
+        // takes it: both then walk the tree's places, `canopy-walk.ts`.)
+        const onTree = !behaviour ? this.takeBranch(next, input, now) : null;
+        if (onTree) return onTree;
         next = this.solid(this.mover, next);
         if (!behaviour) next = this.unstick(this.mover, next, input, step);
         // Off an edge (a rock's top, a ledge: more than a slope's 25 cm in a frame), it falls under gravity, never appearing
@@ -822,6 +828,33 @@ export class PracticeRoom {
             if (res.outcome === "caught" && this.catchShow) this.active = {behaviour: this.catchShow, since: now, held: true};
         }
         return res.input;
+    }
+
+    /**
+     * Lane SURFACES, branches and leaves. A flyer coming down (or asked to land) with a drawn branch's top under its feet
+     * (within its body's reach across, up to 0.5 m under it) perches on it; an insect-sized one on a leaf too. A climber
+     * up a trunk (the core's climb) pushed on with a branch within its reach takes hold of it. Either then walks the
+     * tree's leaves, branches and bark as a bug does (`canopy-walk.ts`: along a branch, over to the next, off its end).
+     */
+    private takeBranch(next: MoverState, input: ControlInput, now: number): PracticeFrame | null {
+        if (!this.o.canopy || this.canopy) return null;
+        const flyer = next.mode === "air" && this.a.canFly && (input.land || next.vy < 0 || input.vertical < -0.3);
+        const climber = next.mode === "climb" && this.mover.mode === "climb" && this.a.canClimb && input.amount > 0.3 && next.y - this.terrain.height(next.x, next.z) > 0.5;
+        if (!flyer && !climber) return null;
+        const reach = Math.max(this.a.radius + 0.15, 0.25);
+        const points = this.o.canopy(next.x, next.z, reach + 1);
+        const p = flyer
+            ? canopyCatch(points, next.x, next.y, next.z, {reach, below: 0.5, above: 0.05, leaves: this.a.D < 0.06, bark: false, up: 0.3})
+            : canopyCatch(points, next.x, next.y, next.z, {reach: reach + 0.2, below: 0.6, above: 0.6, leaves: this.a.D < 0.06, bark: false, up: -1});
+        if (!p) return null;
+        const hold = canopyAt([p], p.x, p.y + 0.01, p.z, next.yaw, Infinity);
+        if (!hold) return null;
+        this.canopy = hold;
+        this.mover = {...this.mover, x: hold.x, y: hold.y, z: hold.z, mode: "climb", vy: 0, speed: 0};
+        this.motion = newMotion(this.mover, now);
+        this.lastCheck = now;
+        this.log(`[ark practice] ${flyer ? "perches on" : "takes hold of"} ${p.id}`);
+        return this.canopyFrameStep(NO_INPUT, 1 / 60, now, null);
     }
 
     /**
@@ -1161,9 +1194,19 @@ export class PracticeRoom {
      */
     private canopyFrameStep(input: ControlInput, dt: number, now: number, behaviour: {behaviour: KindBehaviour; since: number} | null): PracticeFrame | null {
         const was = this.canopy!;
+        // (A bird on a branch takes off from it.)
+        if (input.takeoff && this.a.canFly) {
+            this.canopy = null;
+            this.mover = {...startMover({x: was.x, y: was.y + 0.02, z: was.z, yaw: Math.atan2(was.tx, was.tz), mode: "air"}, this.ctx()), clip: "takeoff", vy: 1.5, switchUntil: now / 1000};
+            this.motion = newMotion(this.mover, now);
+            this.lastCheck = now;
+            this.log("[ark practice] takes off from the branch");
+            return null;
+        }
         const pace = Math.max(input.run ? Math.max(this.a.run, this.a.walk) : this.a.walk, 0.02);
         const points = this.o.canopy ? this.o.canopy(was.x, was.z, CANOPY_REACH_M + 0.5) : [];
-        const res = canopyStep(points, was, input, pace, dt, (x, z) => this.terrain.height(x, z));
+        // (A bug lets go at a branch's end, as the owner asked for bugs, 2026-11-30; a bigger climber holds on there.)
+        const res = canopyStep(points, was, input, pace, dt, (x, z) => this.terrain.height(x, z), this.a.D >= CANOPY_HOLD_ENDS_D);
         if (res.note) this.log(`[ark practice] ${res.note}`);
         if (!res.hold) {
             const off = res.off ?? {x: was.x, y: was.y, z: was.z, fall: true};

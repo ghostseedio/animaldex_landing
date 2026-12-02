@@ -33,6 +33,8 @@ export type CanopyPoint = {
     r: number;
     /** A single leaf (a blade): it has an underside to go round onto. */
     blade: boolean;
+    /** Which of the tree's places it is (the drawn attach point's tag), where known. */
+    tag?: "leaf" | "branch" | "bark";
 };
 
 export type CanopyHold = {
@@ -133,7 +135,7 @@ export function canopyFrame(h: CanopyHold): SurfacePoint {
  * One step. `points` are the tree's places near it (any tree's: only its own host's are used), `ground` the ground's
  * height, `pace` its walking speed (m/s).
  */
-export function canopyStep(points: readonly CanopyPoint[], h: CanopyHold, input: ControlInput, pace: number, dt: number, ground: (x: number, z: number) => number): CanopyStep {
+export function canopyStep(points: readonly CanopyPoint[], h: CanopyHold, input: ControlInput, pace: number, dt: number, ground: (x: number, z: number) => number, holdEnds = false): CanopyStep {
     if (input.jump) return {hold: null, off: {x: h.x, y: h.y, z: h.z, fall: true}, note: "let go"};
     const amount = Math.min(Math.max(input.amount, 0), 1);
     const push = Math.hypot(input.dirX, input.dirZ) > 1e-6 && amount > 0.05 ? {x: input.dirX, y: 0, z: input.dirZ} : null;
@@ -203,6 +205,34 @@ export function canopyStep(points: readonly CanopyPoint[], h: CanopyHold, input:
         const t = headingOn(nn, {x: -dir.x, y: -dir.y, z: -dir.z});
         return {hold: {...h, ...at, under: true, tx: t.x, ty: t.y, tz: t.z, rim: 0}, off: null, note: "round onto the leaf's underside"};
     }
+    // (A climber with hands and claws, `holdEnds`, a squirrel, a marten: at wood's end with nothing ahead it holds on there,
+    // turned the way it is pushed; Jump lets go. Lane SURFACES: steered out along a branch, 18 of 19 martens fell.)
+    if (holdEnds && !h.under) return {hold: {...h, tx: dir.x, ty: dir.y, tz: dir.z, rim: Math.min(rim, RIM_FALL_S)}, off: null, note: null};
     // The underside's rim or wood's end with nothing ahead: it loses its hold.
     return {hold: null, off: {x: next.x, y: next.y, z: next.z, fall: true}, note: h.under ? "off the leaf's underside: fell" : "off the end: fell"};
+}
+
+/**
+ * Lane SURFACES (the owner, 2026-12-02: "tree branches and leaves detection and accuracy"): the tree's place an animal
+ * coming down or reaching out at (x, y, z) takes hold of: the nearest within `reach` across and from `below` under its
+ * feet to `above` over them. A bird perches on wood that faces up (a branch's top; a leaf only bears an insect-sized
+ * flyer, `leaves`); a climber reaching out from the trunk takes a branch. Null: none there.
+ */
+export function canopyCatch(points: readonly CanopyPoint[], x: number, y: number, z: number, o: {reach: number; below: number; above: number; leaves: boolean; bark: boolean; up: number}): CanopyPoint | null {
+    let best: CanopyPoint | null = null;
+    let bestD = Infinity;
+    for (const p of points) {
+        if (p.blade && !o.leaves) continue;
+        if (p.tag === "bark" && !o.bark) continue;
+        if (p.ny < o.up) continue;
+        const across = Math.hypot(p.x - x, p.z - z);
+        const dy = y - p.y;
+        if (across > o.reach + p.r || dy > o.below || dy < -o.above) continue;
+        const d = Math.hypot(Math.max(across - p.r, 0), dy);
+        if (d < bestD) {
+            bestD = d;
+            best = p;
+        }
+    }
+    return best;
 }

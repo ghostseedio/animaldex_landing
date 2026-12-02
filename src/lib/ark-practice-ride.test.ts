@@ -207,3 +207,25 @@ test("a sparrow lands on a walking elephant's back, rides it on its drawn back (
     assert.ok(worst < 0.003, `on its back (${(worst * 1000).toFixed(2)} mm off at worst)`);
     assert.ok(off, "took off from it");
 });
+
+test("lane SURFACES branches: a sparrow coming down perches on a drawn branch's top; a squirrel at a branch's end holds on", () => {
+    // (A branch 4 m up along +x: places every 0.4 m, facing up.)
+    const branch = Array.from({length: 6}, (_, i) => ({id: `tree:t:branch:${i}`, host: "tree:t", x: i * 0.4, y: 4, z: 0, nx: 0, ny: 1, nz: 0, r: 0.15, blade: false, tag: "branch" as const}));
+    const canopy = (x: number, z: number, r: number) => branch.filter((p) => Math.hypot(p.x - x, p.z - z) <= r);
+    const bird = new PracticeRoom({animal: {id: "b", slug: "house-sparrow", zone: "farm_garden", area: null}, start: {x: 0.8, z: 1.5, y: 5, yaw: Math.PI}, terrain: flat, now: 0, colliders: null, canopy});
+    let now = 0;
+    let f = bird.step(NO_INPUT, 1 / 60, now);
+    for (let k = 0; k < 60 * 8 && f.mode !== "climb"; k++) {
+        const dx = 0.8 - f.x, dz = -f.z, d = Math.hypot(dx, dz) || 1;
+        f = bird.step({...NO_INPUT, dirX: dx / d, dirZ: dz / d, amount: Math.min(1, d), flap: true, vertical: d < 0.3 ? -1 : 0.5 * (4.6 - f.y), land: d < 0.3}, 1 / 60, (now += 1000 / 60));
+    }
+    assert.equal(f.mode, "climb", "perched");
+    assert.ok(Math.abs(f.y - 4) < 0.01, `on the branch's top (${((f.y - 4) * 100).toFixed(1)} cm)`);
+    // A squirrel on its last place, pushed on off the end for 3 s: it holds on.
+    const sq = new PracticeRoom({animal: {id: "s", slug: "red-squirrel", zone: "farm_garden", area: null}, start: {x: 2, z: 0, y: 4.004, yaw: Math.PI / 2}, terrain: flat, now: 0, colliders: null, canopy});
+    now = 0;
+    let g = sq.step(NO_INPUT, 1 / 60, now);
+    for (let k = 0; k < 180; k++) g = sq.step({...NO_INPUT, dirX: 1, dirZ: 0, amount: 1}, 1 / 60, (now += 1000 / 60));
+    assert.equal(g.mode, "climb", "held on at the branch's end");
+    assert.ok(g.y > 3.9, `still up on the branch (${g.y.toFixed(2)} m)`);
+});
