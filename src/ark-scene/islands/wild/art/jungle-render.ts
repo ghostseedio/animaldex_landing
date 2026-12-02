@@ -63,7 +63,7 @@ function hash(n: number): number {
 // MARK: - Materials
 
 /** The plants' material: vertex colours, glossy, two-sided, its leaves bending by `aBend`, shaded by the canopy. */
-function plantMaterial(): MeshStandardMaterial {
+export function plantMaterial(): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.42, metalness: 0, side: DoubleSide});
     material.customProgramCacheKey = () => "ark-jungle-plant";
     material.onBeforeCompile = (shader) => {
@@ -199,7 +199,7 @@ void main() {
  * green-grey), and one close shell that dims everything (the floor's light under a closed canopy). Their strength
  * follows how deep in the jungle and how far under its canopy the camera is: nothing over the treetops or outside.
  */
-const HAZE_VERTEX = /* glsl */ `
+export const HAZE_VERTEX = /* glsl */ `
 uniform float uEyeHeight;
 varying float vUp;
 varying float vLine;
@@ -225,7 +225,9 @@ float hazeRamp() {
     return smoothstep(vLine, vLine * 0.4, vUp);
 }
 `;
-const HAZE_FRAGMENT = /* glsl */ `
+export const HAZE_FRAGMENT = /* glsl */ `
+uniform vec3 uDay;
+uniform vec3 uNight;
 uniform float uDaylight;
 uniform float uStrength;
 uniform float uAlpha;
@@ -233,20 +235,19 @@ varying float vUp;
 varying float vLine;
 ${HAZE_RAMP}
 void main() {
-    vec3 day = vec3(0.30, 0.38, 0.29);
-    vec3 night = vec3(0.012, 0.018, 0.016);
-    gl_FragColor = vec4(mix(night, day, uDaylight), uAlpha * uStrength * hazeRamp());
+    gl_FragColor = vec4(mix(uNight, uDay, uDaylight), uAlpha * uStrength * hazeRamp());
     #include <colorspace_fragment>
 }
 `;
-const DIM_FRAGMENT = /* glsl */ `
+export const DIM_FRAGMENT = /* glsl */ `
+uniform vec3 uTint;
 uniform float uStrength;
 varying float vUp;
 varying float vLine;
 ${HAZE_RAMP}
 void main() {
     // (Multiplied over what is drawn: green kept a little more than red and blue.)
-    gl_FragColor = vec4(mix(vec3(1.0), vec3(0.7, 0.78, 0.7), uStrength * hazeRamp()), 1.0);
+    gl_FragColor = vec4(mix(vec3(1.0), uTint, uStrength * hazeRamp()), 1.0);
 }
 `;
 
@@ -377,7 +378,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     mist.renderOrder = 5;
     mist.userData.gtaoSkip = true;
 
-    const hazeUniforms = {uDaylight: ARK_DAYLIGHT, uStrength: {value: 0}, uEyeHeight: {value: 1.6}, uAlpha: {value: 0.06}};
+    const hazeUniforms = {uDaylight: ARK_DAYLIGHT, uStrength: {value: 0}, uEyeHeight: {value: 1.6}, uAlpha: {value: 0.06}, uDay: {value: new Vector3(0.3, 0.38, 0.29)}, uNight: {value: new Vector3(0.012, 0.018, 0.016)}};
     const hazeGeometry = new SphereGeometry(1, 20, 12);
     const haze = new InstancedMesh(hazeGeometry, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: HAZE_FRAGMENT, uniforms: hazeUniforms, transparent: true, depthWrite: false, side: BackSide, blending: NormalBlending}), TIERS.high.haze.length);
     haze.count = 0;
@@ -385,7 +386,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     haze.frustumCulled = false;
     haze.renderOrder = 4;
     haze.userData.gtaoSkip = true;
-    const dim = new Mesh(hazeGeometry, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: DIM_FRAGMENT, uniforms: {uStrength: hazeUniforms.uStrength, uEyeHeight: hazeUniforms.uEyeHeight}, transparent: true, depthWrite: false, side: BackSide, blending: MultiplyBlending}));
+    const dim = new Mesh(hazeGeometry, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: DIM_FRAGMENT, uniforms: {uStrength: hazeUniforms.uStrength, uEyeHeight: hazeUniforms.uEyeHeight, uTint: {value: new Vector3(0.7, 0.78, 0.7)}}, transparent: true, depthWrite: false, side: BackSide, blending: MultiplyBlending}));
     dim.name = "jungle-dim";
     dim.frustumCulled = false;
     dim.renderOrder = 4;
