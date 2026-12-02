@@ -773,6 +773,9 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     addEscapes?: (escapes: Array<{key: string; prey: string; predator: string; t0: number; encounter?: unknown}>) => void;
     /** WOUNDED STRIKE (lane STRUGGLE): `wounded` records with a strike, acted from their step (`wounded-strike.ts`). */
     addWoundedStrikes?: (strikes: import("@/ark-scene/wounded-strike").WoundedStrike[]) => void;
+    /** COURTSHIP and CONTESTS (lane STRUGGLE): the record's `courting` and `contest` rows, acted (`live-courts.ts`). */
+    addCourts?: (courts: import("@/ark-scene/live/court-lines").CourtRecord[]) => void;
+    addContests?: (contests: import("@/ark-scene/live/court-lines").ContestRecord[]) => void;
     /** CARCASSES (lane STRUGGLE): the engine's lying dead (`voyage_carcasses_v1`), each at its home at its decay stage; null: none. */
     setCarcasses?: (read: import("@/lib/ark-carcasses").ArkCarcasses | null) => void;
     /** SIG-EVENTS: saved signature moves; each animal plays its recipe in its fitting slots from `from` to `to` (epoch s). */

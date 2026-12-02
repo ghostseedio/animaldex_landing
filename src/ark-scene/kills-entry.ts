@@ -18,7 +18,7 @@ const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public
 
 type Raw = (typeof fixture)["animals"][number];
 type Cast = {slug: string; name: string; n: number; activity?: string | null};
-type Pair = {zone: string; hours: number; predator: Cast; prey: Cast; others: Cast[]; date: number; mode?: "carrion" | "strike" | "carcasses"; strike?: {style: "strike_release" | "bite_and_wait"; pair: string; trailM: {mean: number; max: number} | null}};
+type Pair = {zone: string; hours: number; predator: Cast; prey: Cast; others: Cast[]; date: number; mode?: "carrion" | "strike" | "carcasses" | "court" | "contest"; accepted?: boolean; system?: "contest" | "rut" | "lek" | "harem"; strike?: {style: "strike_release" | "bite_and_wait"; pair: string; trailM: {mean: number; max: number} | null}};
 
 const PAIRS: Record<string, Pair> = {
     // A big cat on an antelope, two vultures and a hyena about (scavengers by diet), a little after sunrise.
@@ -40,6 +40,15 @@ const PAIRS: Record<string, Pair> = {
     carrion: {zone: "grassland", hours: 9, date: Date.UTC(2026, 10, 20, 9) / 1000, mode: "carrion", predator: {slug: "white-backed-vulture", name: "White-backed Vulture", n: 1, activity: "any"}, prey: {slug: "impala", name: "Impala", n: 0}, others: []},
     // CARCASSES (lane STRUGGLE): `voyage_carcasses_v1`'s lying dead, one impala at each stage, each at its home.
     carcasses: {zone: "grassland", hours: 10, date: Date.UTC(2026, 10, 20, 10) / 1000, mode: "carcasses", predator: {slug: "white-backed-vulture", name: "White-backed Vulture", n: 1, activity: "any"}, prey: {slug: "impala", name: "Impala", n: 0}, others: []},
+    // COURTSHIP and CONTESTS (lane STRUGGLE): a `courting` row (the male, the female, accepted or not) and a `contest`
+    // row (the winner, a rival, its system), acted in each kind's own recipe. The two share a place (one slot).
+    "deer-court": {zone: "grassland", hours: 8, date: Date.UTC(2026, 9, 1, 8) / 1000, mode: "court", accepted: true, predator: {slug: "red-deer", name: "Red Deer", n: 1, activity: "any"}, prey: {slug: "red-deer", name: "Red Deer", n: 1, activity: "any"}, others: []},
+    "peafowl-court": {zone: "grassland", hours: 9, date: Date.UTC(2026, 3, 1, 9) / 1000, mode: "court", accepted: false, predator: {slug: "indian-peafowl", name: "Indian Peafowl", n: 1, activity: "any"}, prey: {slug: "indian-peafowl", name: "Indian Peafowl", n: 1, activity: "any"}, others: []},
+    "crane-court": {zone: "wetland", hours: 15, date: Date.UTC(2026, 2, 1, 15) / 1000, mode: "court", accepted: true, predator: {slug: "red-crowned-crane", name: "Red-crowned Crane", n: 1, activity: "any"}, prey: {slug: "red-crowned-crane", name: "Red-crowned Crane", n: 1, activity: "any"}, others: []},
+    "deer-rut": {zone: "grassland", hours: 8, date: Date.UTC(2026, 9, 1, 8) / 1000, mode: "contest", system: "rut", predator: {slug: "red-deer", name: "Red Deer", n: 1, activity: "any"}, prey: {slug: "red-deer", name: "Red Deer", n: 1, activity: "any"}, others: []},
+    "sheep-rut": {zone: "grassland", hours: 8, date: Date.UTC(2026, 9, 1, 8) / 1000, mode: "contest", system: "rut", predator: {slug: "bighorn-sheep", name: "Bighorn Sheep", n: 1, activity: "any"}, prey: {slug: "bighorn-sheep", name: "Bighorn Sheep", n: 1, activity: "any"}, others: []},
+    "grouse-lek": {zone: "grassland", hours: 7, date: Date.UTC(2026, 3, 1, 7) / 1000, mode: "contest", system: "lek", predator: {slug: "greater-sage-grouse", name: "Greater Sage-Grouse", n: 1, activity: "any"}, prey: {slug: "greater-sage-grouse", name: "Greater Sage-Grouse", n: 1, activity: "any"}, others: []},
+    "beetle-contest": {zone: "grassland", hours: 11, date: Date.UTC(2026, 6, 1, 11) / 1000, mode: "contest", system: "contest", predator: {slug: "golden-stag-beetle", name: "Golden Stag Beetle", n: 1, activity: "any"}, prey: {slug: "golden-stag-beetle", name: "Golden Stag Beetle", n: 1, activity: "any"}, others: []},
     // WOUNDED STRIKE (lane STRUGGLE): the engine's `wounded` record (`wounded-strike.ts`), its payload as the engine writes it.
     komodo: {zone: "grassland", hours: 9, date: Date.UTC(2026, 10, 20, 9) / 1000, mode: "strike", strike: {style: "bite_and_wait", pair: "komodo_large", trailM: null}, predator: {slug: "komodo-dragon", name: "Komodo Dragon", n: 1, activity: "any"}, prey: {slug: "javan-rusa-deer", name: "Javan Rusa Deer", n: 1}, others: []},
     viper: {zone: "grassland", hours: 11, date: Date.UTC(2026, 10, 20, 11) / 1000, mode: "strike", strike: {style: "strike_release", pair: "viper_mammal", trailM: {mean: 1.856, max: 6.765}}, predator: {slug: "western-diamondback-rattlesnake", name: "Western Diamondback Rattlesnake", n: 1, activity: "any"}, prey: {slug: "house-mouse", name: "House Mouse", n: 1}, others: []},
@@ -82,7 +91,7 @@ async function main() {
     const casts = [pair.predator, pair.prey, ...pair.others];
     const animals: Raw[] = [];
     casts.forEach((c, k) => {
-        for (let i = 0; i < c.n; i++) animals.push({...template, id: castId(k, i), species_profile_id: speciesId(k), name: c.name, scientific_name: c.name, model_slug: c.slug, zone: pair.zone, activity: c.activity ?? "diurnal", sociality: null, slot: 90 + k, slot_rank: i} as Raw);
+        for (let i = 0; i < c.n; i++) animals.push({...template, id: castId(k, i), species_profile_id: speciesId(pair.mode === "court" || pair.mode === "contest" ? 0 : k), name: c.name, scientific_name: c.name, model_slug: c.slug, zone: pair.zone, activity: c.activity ?? "diurnal", sociality: null, slot: pair.mode === "court" || pair.mode === "contest" ? 90 : 90 + k, slot_rank: pair.mode === "court" || pair.mode === "contest" ? k : i} as Raw);
     });
     const snapshot = decodeArkSnapshot({...fixture, animals});
     if (!snapshot) throw new Error("fixture did not decode");
@@ -131,6 +140,10 @@ async function main() {
         const span = 4;
         const carrion: Extract<ArkAct, {kind: "meal"}> = {...act, when: "carrion", encounter: {t: t0, predator: {x: hunter.x, z: hunter.z}, prey: {x: quarry.x, z: quarry.z, r: 2}, carcass: {died: day - k * span, until: day - k * span + span}}};
         handle.setMeals?.([carrion]);
+    } else if (pair.mode === "court") {
+        handle.addCourts?.([{key: "courting:fixture", male: predatorId, female: preyId, t0, accepted: pair.accepted ?? true, attempt: 1, rebond: false, until: null}]);
+    } else if (pair.mode === "contest") {
+        handle.addContests?.([{key: "contest:fixture", winner: predatorId, rivals: [preyId], system: pair.system ?? "contest", t0}]);
     } else if (pair.mode === "carcasses") {
         const stages = [["fresh", 0.05], ["bloated", 0.2], ["flattened", 0.5], ["bones", 0.9]] as const;
         handle.setCarcasses?.({arkDay: 30, carcasses: stages.map(([stage, k], i) => ({id: castId(1, i), species: speciesId(1), modelSlug: pair.prey.slug, island: "wild" as const, zone: pair.zone, slot: 91, slotRank: i * 3, died: 30 - k * 4, until: 34 - k * 4, kg: 30, left: 30 * (1 - k), k, stage}))});
@@ -159,7 +172,7 @@ async function main() {
     };
     const view = (distance: number, polar = 1.12, azimuth = 0.7, at: {x: number; z: number} = centre, lift = 0.4): ArkCameraView => ({target: {x: at.x, y: Math.max(ground, 0) + lift, z: at.z}, distance, polar, azimuth});
     const api = {
-        info: () => (pair.mode === "strike" ? (debugAny.strikes?.() ?? []) : pair.mode === "carcasses" ? [{carcasses: debug.entries().filter((e) => e.animal.id.startsWith("0000feed-0000-4000-8000-0000000001") && e.act).map((e) => ({id: e.animal.id, x: Number(e.act!.x), z: Number(e.act!.z), hidden: Boolean(e.act!.hidden)}))}] : debug.meals()),
+        info: () => (pair.mode === "court" || pair.mode === "contest" ? ((debugAny as unknown as {courts?: () => Array<Record<string, unknown>>}).courts?.() ?? []) : pair.mode === "strike" ? (debugAny.strikes?.() ?? []) : pair.mode === "carcasses" ? [{carcasses: debug.entries().filter((e) => e.animal.id.startsWith("0000feed-0000-4000-8000-0000000001") && e.act).map((e) => ({id: e.animal.id, x: Number(e.act!.x), z: Number(e.act!.z), hidden: Boolean(e.act!.hidden)}))}] : debug.meals()),
         /** The world at `s` seconds after the meal's step, from `distance` (or following an animal: `follow`). */
         shot: async (s: number, distance: number, follow?: string, polar?: number, side?: boolean) => {
             // (Up to the moment in small steps, so the rigs' one-shots, lying down and getting up, play as they would.)

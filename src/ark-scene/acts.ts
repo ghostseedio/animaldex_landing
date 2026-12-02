@@ -73,6 +73,8 @@ export type ActPose = {
     with?: string;
     /** Its side in a meal's chase: the hunter (nearby prey scatter from it, `reactive.ts` `chasing`) or its quarry. */
     role?: "hunter" | "quarry";
+    /** COURTSHIP and CONTESTS (`live-courts.ts`): its state is a recipe's (a display, a clash), played on the rig's own clip. */
+    court?: true;
     /** Lying on its side after the catch (`meal-acts.ts`): the side (sign) and how far down (0–1), for the drawn roll. */
     lying?: number;
     /** CROWD: a roaming act (a mate seeker's loop, `live-seeking.ts`), not one at a spot: its neighbours keep their usual

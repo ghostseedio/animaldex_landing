@@ -24,6 +24,7 @@
  */
 
 import {woundedStrikesFrom} from "@/ark-scene/wounded-strike";
+import {contestActs, courtActs, courtItems, courtText} from "@/ark-scene/live/court-lines";
 import {decodeArkEvents, planArkReplay, type ArkAct, type ArkEvent} from "@/lib/ark-life";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
@@ -242,7 +243,7 @@ export class ArkLive {
             })();
             if (stored === "1" || stored === "0") collapsed = stored === "1";
         }
-        this.lineText = (line) => broodText(line) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
+        this.lineText = (line) => broodText(line) ?? courtText(line, this.text, this.locale) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
         this.crisesAt = performance.now();
         this.broodsDue = performance.now() + BROODS_FIRST_MS;
         this.view = new ArkLiveLogView(options.host, {
@@ -337,9 +338,9 @@ export class ArkLive {
         for (const item of items) {
             const t = at(String(item.id));
             if (!Number.isFinite(t) || item.source !== "server") continue;
-            const held = item.kind === "meal" || item.kind === "death" || item.kind === "starved" || item.kind === "extinction" || item.say === "escaped";
+            const held = item.kind === "meal" || item.kind === "death" || item.kind === "starved" || item.kind === "extinction" || item.say === "escaped" || item.say === "courting" || item.say === "contest";
             // (SEE-IT: a meal's line stays through its chase and the first of its eating; a mating's through its act and after.)
-            const until = held || item.kind === "birth" ? (arkActStart(t / 1000) + (item.kind === "meal" ? 120 : 20)) * 1000 : item.kind === "mated" ? t + MATED_STAY_MS : item.kind === "hatched" ? t + 50_000 : NaN;
+            const until = held || item.kind === "birth" ? (arkActStart(t / 1000) + (item.kind === "meal" ? 120 : item.say === "courting" || item.say === "contest" ? 60 : 20)) * 1000 : item.kind === "mated" ? t + MATED_STAY_MS : item.kind === "hatched" ? t + 50_000 : NaN;
             if (until > now) item.stay = until - now;
         }
         return items;
@@ -673,6 +674,21 @@ export class ArkLive {
         if (acts.length) {
             try {
                 this.options.scene()?.addEscapes?.(acts);
+            } catch {
+                // (A scene without it: the log says it all the same.)
+            }
+        }
+        // COURTSHIP and CONTESTS (lane STRUGGLE, `court-lines.ts`): said, and acted in the live world (`live-courts.ts`).
+        const courts = this.staying(courtItems(raw, from, (key) => this.said.has(key)), (id) => Date.parse(String(rowsIn.find((row) => row && `event:${String(row.id)}` === id)?.at ?? "")));
+        for (const item of courts) this.remember(item.id);
+        if (courts.length) this.push(courts);
+        const courting = courtActs(raw, from);
+        const contests = contestActs(raw, from);
+        if (courting.length || contests.length) {
+            try {
+                const scene = this.options.scene();
+                if (courting.length) scene?.addCourts?.(courting);
+                if (contests.length) scene?.addContests?.(contests);
             } catch {
                 // (A scene without it: the log says it all the same.)
             }
@@ -1043,7 +1059,8 @@ export class ArkLive {
         }
         this.seen?.stop();
         // SEE-IT: a NOW line (its act happening now: courting, hunting, fishing...) starts Watch on its animal, not its card.
-        if ((line as Partial<ArkLiveLine>).source === "now" && animalId && scene.locate(animalId) && scene.watchAnimal?.(animalId)) return done();
+        // (Lane STRUGGLE: a courtship's or a contest's record line too: its act is on that animal.)
+        if (((line as Partial<ArkLiveLine>).source === "now" || (line as Partial<ArkLiveLine>).say === "courting" || (line as Partial<ArkLiveLine>).say === "contest") && animalId && scene.locate(animalId) && scene.watchAnimal?.(animalId)) return done();
         // 3.3 fix (breeding taps): a pair, a clutch, a young: chosen when aboard, drawn now or not (`breed-focus.ts`).
         if (isBreedKind(line.kind)) {
             const aboard = new Set((this.current?.animals ?? []).map((animal) => animal.id));

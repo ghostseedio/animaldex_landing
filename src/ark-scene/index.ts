@@ -384,6 +384,7 @@ import {MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
 import type {ArkCarcass} from "@/lib/ark-carcasses";
 import {carcassLook} from "@/ark-scene/carcass";
 import {mealRandom} from "@/ark-scene/meals";
+import {LiveCourts} from "@/ark-scene/live-courts";
 import {LiveStrikes} from "@/ark-scene/wounded-strike";
 import {BloodMarks} from "@/ark-scene/blood-marks";
 import {arkBloodOn, setArkBlood} from "@/ark-scene/blood-setting";
@@ -7237,7 +7238,9 @@ const walkOf = (slug: string): number => {
         const mealState = !recipeAct && entry.act?.meal && entry.act.state && MEAL_CLIP_STATES.has(entry.act.state) ? entry.act.state : null;
         // (A cache dug where the rig has no dig clip: its graze, head down, the act's pitch putting the nose to the ground.)
         const mealClip = mealState === "dig" && !recipeClip("dig", (name) => Boolean(clip(name))) ? "eat" : mealState;
-        const recipeRaw = !state.flying && !reacted && (recipeAct || mealClip) ? recipeClip(sleepState(recipeAct?.state ?? mealClip), (name) => Boolean(clip(name))) : null;
+        // (Lane STRUGGLE: a courtship's or a contest's act (`live-courts.ts`): its recipe state on the rig's own clip, its walks on the gait.)
+        const courtState = entry.act?.court && entry.act.state && entry.act.state !== "walk" && entry.act.state !== "run" ? entry.act.state : null;
+        const recipeRaw = !state.flying && !reacted && (courtState || recipeAct || mealClip) ? recipeClip(sleepState(courtState ?? recipeAct?.state ?? mealClip), (name) => Boolean(clip(name))) : null;
         // A rig with a sit (a pilot cat's or dog's) rests sitting up rather than lying, about half of them (by its own phase).
         // (Lane SIG5: never a bask: basking is lying broadside to the sun, a cat's loaf.)
         const fromRecipe = recipeRaw?.name === "lie" && recipeAct?.state !== "bask" && clip("sit") && entry.phase < 0.5 ? {...recipeRaw, name: "sit"} : recipeRaw;
@@ -12080,6 +12083,30 @@ const walkOf = (slug: string): number => {
      * `wounded_strike`): the bite, the release, the prey off slowed, its biter after it at a distance. Never its collapse
      * (that is the later `meal` record's, `when: 'wound'`).
      */
+    /**
+     * COURTSHIP and CONTESTS (lane STRUGGLE, `live-courts.ts`): the record's `courting` and `contest` rows, acted in the
+     * species' own display or contest recipe: the display, then her acceptance or walk-away; the clash, then the loser
+     * leaving. A meal, an escape or a strike under way has the animal first.
+     */
+    const liveCourts = new LiveCourts<Entry>({
+        find: (id) => {
+            const e = entryById.get(id);
+            return e && !e.held && !e.visitor && !reducedMotion ? e : null;
+        },
+        at: (entry, epoch) => {
+            if (!entry.sched || !world) return null;
+            const p = schedulePose(entry, epoch);
+            return {x: p.x, z: p.z, base: p.y, yaw: p.yaw, length: entry.length, aloft: Boolean(p.aloft) || Boolean(inWater(entry))};
+        },
+        slug: (entry) => entry.animal.model_slug,
+        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.4, 0.25),
+        run: (entry) => Math.max(moveSpeed(entry.animal, entry.length), 0.6),
+        setAct: (entry, pose) => {
+            entry.act = pose;
+        },
+        busy: (entry) => Boolean(entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveEscapes.pins().includes(entry.animal.id))
+    });
     const liveStrikes = new LiveStrikes<Entry>({
         find: (id) => {
             const e = entryById.get(id);
@@ -12890,7 +12917,7 @@ const walkOf = (slug: string): number => {
             broods.layer.step(worldMs() / 1000, broods.draw, {x: camera.position.x, z: camera.position.z}, Math.max(BROOD_REACH[tier] - Math.max(camera.position.y - controls.target.y, 0) * 0.5, 0), true);
             broods.draw.end();
         }
-        if ((!liveMeals.size && !liveMatings.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !liveStrikes.size && !mouthCarry.size && !liveClutches.size && !broods?.layer.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches; BROODS
+        if ((!liveMeals.size && !liveMatings.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !liveStrikes.size && !liveCourts.size && !mouthCarry.size && !liveClutches.size && !broods?.layer.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches; BROODS
         const epoch = worldMs() / 1000;
         if (liveMeals.size) liveMeals.step(epoch, (id) => Boolean(replay && replayPins.has(id)));
         if (liveMatings.size) liveMatings.step(epoch);
@@ -12898,6 +12925,7 @@ const walkOf = (slug: string): number => {
         if (duckDrops.size) duckDrops.step(epoch); // 3.3 batch (B)
         if (liveEscapes.size) liveEscapes.step(epoch); // 3.3 batch (D)
         if (liveStrikes.size) liveStrikes.step(epoch); // WOUNDED STRIKE
+        if (liveCourts.size) liveCourts.step(epoch); // COURTSHIP and CONTESTS
         if (mouthCarry.size) mouthCarry.step(epoch); // 3.3 batch (C)
         if (liveClutches.size) liveClutches.step(epoch); // ARK-MATING-SHOWN (after the matings: her laying follows the mount)
         const reproNow = liveMatings.size || liveBirths.size ? [...liveMatings.fx(epoch), ...liveBirths.fx(epoch)] : [];
@@ -12905,7 +12933,7 @@ const walkOf = (slug: string): number => {
         // (A clownfish pair's rock: the tank's others keep off it while they lay and he guards, as a guarding male drives
         // them off; the eggs are then in sight. `poseCore`'s tank branch reads it.)
         reproNests = reproNow.filter((e) => e.kind === "rock").map((e) => ({x: e.x, z: e.z, r: Math.max(0.45, (e.long ?? e.size) * 3), k: Math.min(e.t / 3, 1)}));
-        const pins = new Set([...liveMeals.pins(), ...liveMatings.pins(), ...liveBirths.pins(), ...duckDrops.pins(), ...liveEscapes.pins(), ...liveStrikes.pins(), ...mouthCarry.pins(), ...liveClutches.pins()]); // 3.3 batch (B, C, D); ARK-MATING-SHOWN
+        const pins = new Set([...liveMeals.pins(), ...liveMatings.pins(), ...liveBirths.pins(), ...duckDrops.pins(), ...liveEscapes.pins(), ...liveStrikes.pins(), ...liveCourts.pins(), ...mouthCarry.pins(), ...liveClutches.pins()]); // 3.3 batch (B, C, D); ARK-MATING-SHOWN
         if (broods?.layer.size) {
             // BROODS (after every other act: a parent or a hunter another layer holds is left to it): the takes' acts, the
             // attending parents, and the eggs and instanced young drawn round the point looked at.
@@ -13818,7 +13846,7 @@ const walkOf = (slug: string): number => {
             watchHidden = {id: null, since: 0, pulled: 0, checkedAt: 0};
             cutTo(shot);
             watchAskedAt = nowS;
-        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), seeking: (id: string, epoch?: number) => { const e = findEntry(id); if (!e) return null; const t = epoch ?? worldMs() / 1000; const at = e.sched && world ? schedulePose(e, t) : null; return {t, act: e.act ? {x: e.act.x, z: e.act.z, state: e.act.state, roam: Boolean(e.act.roam)} : null, at: at ? {x: at.x, z: at.z, doing: at.doing} : null, trip: e.sched?.trip ? {slot: e.sched.trip.slot, start: e.sched.trip.start, end: e.sched.trip.end, from: e.sched.trip.from, to: e.sched.trip.to} : null, home: {x: e.place.x, z: e.place.z}, walker: liveSeeking.debug(e, id)}; }, births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), strikes: () => liveStrikes.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
+        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), seeking: (id: string, epoch?: number) => { const e = findEntry(id); if (!e) return null; const t = epoch ?? worldMs() / 1000; const at = e.sched && world ? schedulePose(e, t) : null; return {t, act: e.act ? {x: e.act.x, z: e.act.z, state: e.act.state, roam: Boolean(e.act.roam)} : null, at: at ? {x: at.x, z: at.z, doing: at.doing} : null, trip: e.sched?.trip ? {slot: e.sched.trip.slot, start: e.sched.trip.start, end: e.sched.trip.end, from: e.sched.trip.from, to: e.sched.trip.to} : null, home: {x: e.place.x, z: e.place.z}, walker: liveSeeking.debug(e, id)}; }, births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), strikes: () => liveStrikes.debug(), courts: () => liveCourts.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
         grounding: () => groundingCheck.report(), groundingReset: () => groundingCheck.reset(),
         clearView: () => ({...clearStats, rays: sight.tests, gathered: sight.gathered}),
         // (Lane TB: the resting kept town animals: each member's place and whether it is drawn this frame.)
@@ -14501,6 +14529,8 @@ const walkOf = (slug: string): number => {
             }), worldMs() / 1000);
         },
         addWoundedStrikes: (strikes) => liveStrikes.add(strikes), // WOUNDED STRIKE
+        addCourts: (courts) => liveCourts.addCourts(courts), // COURTSHIP
+        addContests: (contests) => liveCourts.addContests(contests), // CONTESTS
         setCarcasses: (read) => setCarcassRows(read?.carcasses ?? []), // CARCASSES
         setForestry: (record) => forest.setRecord(record), // p5 (humans)
         setCarers: (record) => {
@@ -14544,6 +14574,7 @@ const walkOf = (slug: string): number => {
         clearLiveActs: () => {
             liveMeals.clear();
             liveStrikes.clear();
+            liveCourts.clear();
             liveMatings.clear();
             liveBirths.clear();
             liveSeeking.clear();
