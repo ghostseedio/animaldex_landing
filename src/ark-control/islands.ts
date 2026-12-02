@@ -81,6 +81,8 @@ export async function openIsland(id: IslandId, options: IslandOptions = {}): Pro
         const world = await import("@/ark-scene/world");
         // (Already loaded as today's island: switched now, which warns if anything sampled it first.)
         if (!world.arkWildWorld()) world.setArkWorld("v2");
+        // WORLD-LAYOUT's v3 (asked for before the world loaded): its bigger square.
+        if (world.arkWorld() === "v3") configureIsland("wild", {half: (await import("@/ark-scene/islands/wild/frame")).WILD_HALF});
         const {worldSampler} = await import("@/ark-scene/world-sampler");
         return islandSource("wild", worldSampler(), options);
     }
