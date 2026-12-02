@@ -16,7 +16,8 @@
  * - fly: L2's flight paces for its size and style (`locomotion/flight.ts` flightPaces through flightSpec, the schedule's
  *   continuous flapper where a species has no style, as `behaviour-schedule.ts` airPaces): the cap its burst, the cruise
  *   its cruise; a raptor's or seabird's dive the chase's stoop (`flightSpec(slug, L, plan).dive`, else its provisional);
- * - climb: the schedule's climbing legs, 0.6 of its walking pace (a creeper's walk is its own creep);
+ * - climb: its measured climbing speed where one was found (`climb-speeds.json`, cited), else the schedule's climbing
+ *   legs, 0.6 of its walking pace (a creeper's walk is its own creep);
  * - the bursts' stamina: one 3 s bucket that refills a second every five (the scene's chased prey tires after 3.5 s,
  *   docs/ark/chases.md), paid for every burst over the cruise the scene shows a species keeping (review finding 2): a
  *   sprint over its run, a flight over L2's cruise, a swim over its schedule's swimming pace (`rules.ts` burstBand);
@@ -33,6 +34,7 @@
  * The same numbers on the server (the validator's caps) and the page (the controller's own caps and its prediction).
  */
 
+import climbSpeeds from "@/ark-control/climb-speeds.json";
 import {behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
 import {arkBody, arkStats, type ArkStatsSource} from "@/ark-scene/stats";
 import {bodyShape} from "@/ark-scene/collide/bodies";
@@ -94,6 +96,8 @@ const RAPTOR = /(?:^|-)(?:eagle|hawk|falcon|kestrel|kite|buzzard|harrier|osprey|
 const FOSSORIAL = /(?:^|-)(?:mole|mole-rat|wombat|armadillo|gopher|caecilian|worm-lizard|amphisbaena|blind-snake|aardvark|badger|prairie-dog|marmot|ground-squirrel|meerkat|jerboa|kangaroo-rat|tuco-tuco|pangolin|echidna|bilby|ferret|naked-mole-rat|sand-boa|skink)(?:-|$)/;
 /** Species whose data lists a move they must not have under control (design §4.1, "data quirks"). */
 const MOVE_QUIRKS: Record<string, ArkMove[]> = {"african-bush-elephant": ["burrow"]};
+/** Measured top climbing speeds (m/s) with their sources (`climb-speeds.json`); the rest climb at `CLIMB_SHARE`. */
+const CLIMB_SPEEDS = (climbSpeeds as unknown as {species: Record<string, [number, string]>}).species;
 /** The schedule's climbing legs go at this share of its walking pace (`behaviour-schedule.ts` surface legs). */
 export const CLIMB_SHARE = 0.6;
 /** Wading and digging along, est. (design §4.3): no scene data drives them. */
@@ -245,7 +249,8 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     // (A diver's stoop or plunge: the chase's, its plan's spec where its styles row is missing, as `index.ts` wires the
     // dive, else the provisional stoop; anyone else's steepest descent is its burst.)
     const dive = flight ? (diver ? Math.max(flightSpec(slug, D, plan)?.dive ?? provisionalDive(D), fly) : fly) : 0;
-    const climb = canClimb ? CLIMB_SHARE * walk : 0;
+    // (Its measured climbing speed where one was found, `climb-speeds.json`, cited per row; else the schedule's share.)
+    const climb = canClimb ? CLIMB_SPEEDS[slug]?.[0] ?? CLIMB_SHARE * walk : 0;
     const burrow = canBurrow ? walk * BURROW_SHARE : 0;
     const wade = walks ? walk * WADE_SHARE : 0;
     // (Most land mammals swim short distances, est.: quadruped mammals without a swim of their own paddle 15 m.)
