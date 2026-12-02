@@ -44,7 +44,7 @@ export type LianaLink = {
 };
 
 /** ARBOREAL's limits (2026-12-02). */
-export const LIANA_RULES = {lowEnd: 7, highEnd: 25, maxSpan: 12, minSpan: 3.5, maxSlopeDeg: 35, maxSagShare: 0.3, minGirth: 0.06, clear: 0.35} as const;
+export const LIANA_RULES = {lowEnd: 12, highEnd: 25, maxSpan: 12, minSpan: 3.5, maxSlopeDeg: 35, maxSagShare: 0.3, minGirth: 0.06, clear: 0.35} as const;
 
 const frac = (v: number) => v - Math.floor(v);
 const unit = (a: number, b: number, salt: number) => frac(Math.sin(a * 12.9898 + b * 78.233 + salt * 37.719) * 43758.5453);
@@ -132,16 +132,16 @@ export function lianaLinks(): LianaLink[] {
     };
     const index = new Map(grid.all.map((t, j) => [t.host, j]));
     for (let i = 0; i < trees.length && out.length < budget; i++) {
-        // (About two trees in five carry a liana; each tree ends at most three.)
-        if (unit(trees[i].x, trees[i].z, 1) > 0.42 || (ends.get(grid.all[i].host) ?? 0) >= 3) continue;
+        // (Every tree tries; each tree ends at most four.)
+        if ((ends.get(grid.all[i].host) ?? 0) >= 4) continue;
         const a = holds(i);
         if (!a.length) continue;
         // Its neighbours, nearest first, past i in the list (each pair tried once).
         const next = grid.near(trees[i].x, trees[i].z)
             .map((t) => ({t, j: index.get(t.host)!, d: Math.hypot(t.x - trees[i].x, t.z - trees[i].z)}))
-            .filter((n) => n.j > i && n.d > 4 && n.d < LIANA_RULES.maxSpan + 6 && (ends.get(n.t.host) ?? 0) < 3)
+            .filter((n) => n.j > i && n.d > 3 && n.d < LIANA_RULES.maxSpan + 8 && (ends.get(n.t.host) ?? 0) < 4)
             .sort((p, q) => p.d - q.d);
-        for (const n of next.slice(0, 3)) {
+        for (const n of next.slice(0, 6)) {
             const b = holds(n.j);
             let best: {p: JungleHold; q: JungleHold; span: number; score: number} | null = null;
             for (const p of a) {
@@ -167,7 +167,7 @@ export function lianaLinks(): LianaLink[] {
             out.push({id: `liana:${best.p.host}:${best.q.host}`, from: end(best.p), to: end(best.q), fromId: best.p.id, toId: best.q.id, span: best.span, sag, girth: 0.07 + 0.05 * unit(n.j, i, 3), points});
             ends.set(best.p.host, (ends.get(best.p.host) ?? 0) + 1);
             ends.set(best.q.host, (ends.get(best.q.host) ?? 0) + 1);
-            if (out.length >= budget || (ends.get(grid.all[i].host) ?? 0) >= 2) break;
+            if (out.length >= budget || (ends.get(grid.all[i].host) ?? 0) >= 3) break;
         }
     }
     return (cached = out);

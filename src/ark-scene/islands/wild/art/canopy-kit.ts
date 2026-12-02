@@ -188,6 +188,45 @@ export function vineLeavesGeometry(): BufferGeometry {
     return b.geometry();
 }
 
+/**
+ * A strangler fig's roots round a host trunk of radius 1 and height 1 at scale (r, h, r): six roots spiralling down
+ * from its crown to the ground, crossing and fusing (a lattice), thickening and flaring out at the foot.
+ */
+export function stranglerGeometry(): BufferGeometry {
+    const b = new Builder();
+    const root = C("#7b725f");
+    const dark = C("#5a5244");
+    const ROOTS = 6;
+    const STEPS = 14;
+    for (let n = 0; n < ROOTS; n++) {
+        const a0 = (n / ROOTS) * Math.PI * 2;
+        const turn = (n % 2 ? 1 : -1) * (0.9 + 0.4 * hash(n + 81));
+        let prev: V3 | null = null;
+        for (let s = 0; s <= STEPS; s++) {
+            const t = s / STEPS;
+            const y = 1 - t;
+            const a = a0 + turn * t * Math.PI;
+            // (Out from the bark a little, flaring at the foot.)
+            const r = 1.06 + 0.9 * Math.pow(Math.max(t - 0.82, 0) / 0.18, 2);
+            const p: V3 = [Math.cos(a) * r, y - (s === STEPS ? 0.02 : 0), Math.sin(a) * r];
+            if (prev) tube(b, prev, p, 0.07 + 0.08 * t, 0.07 + 0.08 * t, 4, s % 2 ? root : dark, 0, 0, 0.8);
+            prev = p;
+        }
+    }
+    // Cross ties where the roots fuse: short hoops round the trunk at a few heights.
+    for (let k = 1; k <= 3; k++) {
+        const y = 0.2 + 0.22 * k;
+        let prev: V3 | null = null;
+        for (let s = 0; s <= 12; s++) {
+            const a = (s / 12) * Math.PI * 2 + k;
+            const p: V3 = [Math.cos(a) * 1.05, y + 0.03 * Math.sin(a * 3), Math.sin(a) * 1.05];
+            if (prev) tube(b, prev, p, 0.05, 0.05, 3, root, 0, 0, 0.8);
+            prev = p;
+        }
+    }
+    return b.geometry();
+}
+
 // MARK: - Placements
 
 export type CrownPlacement = {x: number; y: number; z: number; rx: number; ry: number; yaw: number; colour: number; umbrella: boolean};
