@@ -87,6 +87,38 @@ for (const pair of pairs) {
             return existsSync(file) ? route.fulfill({status: 200, contentType: "image/jpeg", headers: {"access-control-allow-origin": "*"}, body: readFileSync(file)}) : route.continue();
         });
     }
+    // (Lane STRUGGLE: `STAGE_MODELS=<stage_publish.py STAGE>` and `STAGE_RIGS=<publish_rig.py build>/rig/publish-v3`: staged
+    // models and rigs (a female's own model, `sex-models.ts`) drawn from the local files before they are published; the
+    // live manifests with the staged slugs added.)
+    if (process.env.STAGE_MODELS) {
+        const stage = process.env.STAGE_MODELS;
+        const staged = JSON.parse(readFileSync(path.join(stage, "versions.json"), "utf8"));
+        const json = (body) => ({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(body)});
+        await page.route(/\/v1\/ark\/manifest\.json/, async (route) => {
+            const live = await (await route.fetch()).json();
+            return route.fulfill(json({...live, models: {...live.models, ...staged}}));
+        });
+        await page.route(/\/v1\/ark\/[^/]+\/[^/]+\.(near\.glb|far\.glb|ark\.json)$/, (route) => {
+            const [slug, file] = new URL(route.request().url()).pathname.split("/").slice(-2).map(decodeURIComponent);
+            const [version, ...rest] = file.split(".");
+            if (staged[slug] !== version) return route.continue();
+            const local = path.join(stage, "ark", slug, rest.join("."));
+            return route.fulfill({status: 200, contentType: local.endsWith(".json") ? "application/json" : "model/gltf-binary", headers: {"access-control-allow-origin": "*"}, body: readFileSync(local)});
+        });
+        if (process.env.STAGE_RIGS) {
+            const rigs = process.env.STAGE_RIGS;
+            const rigged = JSON.parse(readFileSync(path.join(rigs, "manifest.json"), "utf8")).species;
+            await page.route(/\/ark-rig\/v3\/manifest\.json/, async (route) => {
+                const live = await (await route.fetch()).json();
+                return route.fulfill(json({...live, species: {...live.species, ...rigged}}));
+            });
+            await page.route(/\/ark-rig\/v3\/[^/]+\/[^/]+\.rig\.glb$/, (route) => {
+                const [slug, file] = new URL(route.request().url()).pathname.split("/").slice(-2).map(decodeURIComponent);
+                if (`${rigged[slug]}.rig.glb` !== file) return route.continue();
+                return route.fulfill({status: 200, contentType: "model/gltf-binary", headers: {"access-control-allow-origin": "*"}, body: readFileSync(path.join(rigs, slug, file))});
+            });
+        }
+    }
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
         if (m.type() === "error") errors.push(m.text().slice(0, 300));

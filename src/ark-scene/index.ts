@@ -102,6 +102,7 @@ import {ArkLighting} from "@/ark-scene/lighting";
 import {SnakeTongues, tongueAt, tongueReach, TONGUE_DRAW_M, type TongueDraw} from "@/ark-scene/snake-tongue";
 import {ContactShadows, FindDots, footContacts, GroundRings, type FindDot, type Ring, type Shadow} from "@/ark-scene/marks";
 import {ModelLibrary, type SpeciesModel} from "@/ark-scene/models";
+import {drawnSlug, kindOfModel} from "@/ark-scene/sex-models";
 import {skipEmptyDraws} from "@/ark-scene/runtime/empty-draws";
 import {microSpecies, nightLight, surfacePoint, viewFrom, type MicroSpecies, type SurfacePoint} from "@/ark-scene/micro";
 import {buildMicroScene} from "@/ark-scene/micro-scene";
@@ -1683,6 +1684,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     };
 
     const library = new ModelLibrary(options.modelBase, 4);
+    /** Lane STRUGGLE: the model slug an animal is drawn with (`sex-models.ts`: a female's own, once the model set lists it). */
+    const drawSlug = (entry: Entry): string => drawnSlug(entry.animal.id, entry.animal.model_slug, (slug) => library.versionOf(slug) !== null);
     // L7's chases (docs/ark/chases.md, "Wiring for the integrator"): recipe legs against L5's colliders, chase paces from
     // L1's sprint and flee and L2's swim burst and stoop.
     setRecipeColliders({segmentClear: collideSegmentClear, blocked: (x, z, r) => collideBlocked(x, z, r)});
@@ -4117,9 +4120,10 @@ const walkOf = (slug: string): number => {
                 maxY: box.max.y,
                 animated: level === "near" && !reducedMotion && !model.placeholder,
                 level,
-                look: model.placeholder ? null : speciesLook(model.slug, model.behaviour?.plan, model.facing, source.geometry),
-                bodyMotion: level === "near" && !model.placeholder ? l2BodyUniforms(model.slug, model.behaviour) : null,
-                tailHabit: tailHabitOf(model.slug), // 3.3 batch (B): tail pump, cock and fan
+                // (Lane STRUGGLE: a female's own model (`sex-models.ts`) reads her kind's look tables.)
+                look: model.placeholder ? null : speciesLook(kindOfModel(model.slug), model.behaviour?.plan, model.facing, source.geometry),
+                bodyMotion: level === "near" && !model.placeholder ? l2BodyUniforms(kindOfModel(model.slug), model.behaviour) : null,
+                tailHabit: tailHabitOf(kindOfModel(model.slug)), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: a plain cat's or dog's own coat (those two kinds only).
                 petCoat: model.placeholder ? null : petCoatUniforms(model.slug, level, library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
                 // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`). (Lane STRUGGLE: on the far level too: its
@@ -4127,7 +4131,7 @@ const walkOf = (slug: string): number => {
                 sexCoat: !model.placeholder ? sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase) : null,
                 feather: level === "near" && !model.placeholder ? featherUniform(model.slug) : null
             });
-            if (level === "near" && !model.placeholder) look.track(model.slug, material);
+            if (level === "near" && !model.placeholder) look.track(kindOfModel(model.slug), material);
             // The placeholder figure (A13): warm clay from its own vertex colours, a little softer.
             if (model.placeholder) {
                 material.vertexColors = true;
@@ -4508,7 +4512,7 @@ const walkOf = (slug: string): number => {
      * rig going again never makes it jump). Null: the procedural crawl.
      */
     const crawlStep = (entry: Entry, reach: number, along: number, turn: number): {along: number; turn: number} | null => {
-        const slug = entry.animal.model_slug;
+        const slug = drawSlug(entry);
         const model = library.get(slug);
         const clip = rigs.clip(slug, "walk") ?? rigs.clip(slug, "climb");
         const rigIn = Boolean(entry.rigOn) && (entry.rig?.weight ?? 0) >= 0.999 && clip?.ground_speed && model;
@@ -4872,7 +4876,7 @@ const walkOf = (slug: string): number => {
         const outward = u >= 0.45 && u < 0.75;
         const yaw = Math.atan2((ahead.x - at.x) * (outward ? -1 : 1), (ahead.z - at.z) * (outward ? -1 : 1));
         entry.buried = !peeking;
-        if (peeking && entry.rig && entry.rig.weight > 0 && rigs.clip(entry.animal.model_slug, "emerge") && rigs.clip(entry.animal.model_slug, "burrow")) {
+        if (peeking && entry.rig && entry.rig.weight > 0 && rigs.clip(drawSlug(entry), "emerge") && rigs.clip(drawSlug(entry), "burrow")) {
             // Its rig's emerge and burrow carry it up out of the ground and back down: at the mouth, at ground level.
             return {x: burrow.x, z: burrow.z, base: burrow.ground, yaw, pitch: 0, roll: 0, afloat: true};
         }
@@ -6095,7 +6099,7 @@ const walkOf = (slug: string): number => {
         // In the water: where it goes is the schedule's; how deep, its own place in its species' band (`sea-depth.ts`,
         // each animal its own depth, so a school is spread up and down), up to the surface on its breath, fitted at its drawn size.
         const act = (at as RecipePose).act;
-        const carried = Boolean(act && act.episode !== "sleep" && entry.rig && entry.rig.weight > 0.5 && act.state && !TILT_OVER_CLIP.has(act.state) && CARRIED_PLAYS.has(recipeClip(sleepState(act.state), (name) => Boolean(rigs.clip(entry.animal.model_slug, name)))?.play ?? ""));
+        const carried = Boolean(act && act.episode !== "sleep" && entry.rig && entry.rig.weight > 0.5 && act.state && !TILT_OVER_CLIP.has(act.state) && CARRIED_PLAYS.has(recipeClip(sleepState(act.state), (name) => Boolean(rigs.clip(drawSlug(entry), name)))?.play ?? ""));
         // (`schedule-water.ts`: in the water, the band wins over the schedule's own height; a recipe act of its own, a dive, keeps its height.)
         // (Part C: the water's surface there, the sea's 0 or the bigger wild island's lake and river at their own level.)
         // (Lane MA3: the higher of the drawn lattice's surface and the schedule's own water level, `waterLevelAt`: the
@@ -6859,7 +6863,8 @@ const walkOf = (slug: string): number => {
         return bellyOfGeometry(geometry) >= LEGLESS_BELLY;
     };
     const rigFor = (entry: Entry, model: SpeciesModel, where: Pose, modelScale: number, dt: number): RigModel | null => {
-        const slug = entry.animal.model_slug;
+        // (Lane STRUGGLE: the rig of the model it is drawn with: a female's own (`sex-models.ts`), else its kind's.)
+        const slug = model.slug;
         entry.sleepClipped = false;
         entry.rigTarget = undefined;
         const rig = rigs.get(slug);
@@ -7427,16 +7432,16 @@ const walkOf = (slug: string): number => {
                 // BIG-CATS: a rig bound in a neutral stand blends in from the near model's own stance, a row of its own.
                 restRow: bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? null) : null,
                 level: "near",
-                look: speciesLook(model.slug, model.behaviour?.plan, model.facing, model.near?.geometry ?? rig.geometry),
-                bodyMotion: l2BodyUniforms(model.slug, model.behaviour),
-                tailHabit: tailHabitOf(model.slug), // 3.3 batch (B): tail pump, cock and fan
+                look: speciesLook(kindOfModel(model.slug), model.behaviour?.plan, model.facing, model.near?.geometry ?? rig.geometry),
+                bodyMotion: l2BodyUniforms(kindOfModel(model.slug), model.behaviour),
+                tailHabit: tailHabitOf(kindOfModel(model.slug)), // 3.3 batch (B): tail pump, cock and fan
                 // Lane COATS: the rig shares the near model's layout, so its coat map.
                 petCoat: petCoatUniforms(model.slug, "near", library.versionOf(model.slug), options.assetBase ?? ASSET_BASE),
                 // Lane BAKEOFF: a hen's own map and a train's sheen (`sex-coat.ts`).
                 sexCoat: sexCoatUniforms(model.slug, library.versionOf(model.slug), options.modelBase),
                 feather: featherUniform(model.slug)
             });
-            look.track(model.slug, material);
+            look.track(kindOfModel(model.slug), material);
             meshes.rigMaterial = material;
         }
         if (mesh) {
@@ -7757,7 +7762,9 @@ const walkOf = (slug: string): number => {
             if (reviving.size) stepRevive(entry);
             if (displaysOnTheSpot(entry.animal.model_slug)) stepDisplay(entry);
             const slug = entry.animal.model_slug;
-            const model = library.get(slug);
+            // Lane STRUGGLE: the model it is drawn with (a female's own, `sex-models.ts`); its behaviour reads `slug`.
+            const drawn = drawSlug(entry);
+            const model = library.get(drawn);
             if (entry.held || entry.act?.hidden) {
                 entry.middle = null;
                 continue;
@@ -7858,7 +7865,7 @@ const walkOf = (slug: string): number => {
                 entry.length = entry.full;
                 const own = entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id;
                 skip = near > MICRO_DRAW_WITHIN && !own && !entry.recipeAct;
-                if (!skip && library.has(slug) && !model) library.request(slug, "far");
+                if (!skip && library.has(drawn) && !model) library.request(drawn, "far");
             }
             const modelScale = model ? entry.length / model.bodyLength : 1;
             const modelHeight = model ? model.height * modelScale : entry.length * 0.6;
@@ -7921,13 +7928,13 @@ const walkOf = (slug: string): number => {
             // 3.3 batch (E): bubbles from an air-breather's dive and a fast swimmer's wake, near the camera under the sea.
             if (underwater && seaLook && where.water && distance < 28) seaLook.swimmer(entry.animal.id, where.x, where.base + modelHeight * 0.7, where.z, where.water.breath, entry.length, seaLookNow);
             // (Or large on screen at true size: a whale or an elephant across the bay, motion pass §3.)
-            if ((distance < LOAD_NEAR_WITHIN || nearBySize(entry.length, distance, height, FOV)) && library.has(slug)) library.request(slug, "near");
+            if ((distance < LOAD_NEAR_WITHIN || nearBySize(entry.length, distance, height, FOV)) && library.has(drawn)) library.request(drawn, "near");
             // A walker on the move with a rig: its near model too, from the island view (it is drawn rigged, near).
-            else if (moverGait && distance < MOVING_RIG_WITHIN && !reducedMotion && entry.air <= 0.001 && gaitMoving(entry.gait, entry.length) && rigs.available(slug) && library.has(slug)) library.request(slug, "near");
+            else if (moverGait && distance < MOVING_RIG_WITHIN && !reducedMotion && entry.air <= 0.001 && gaitMoving(entry.gait, entry.length) && rigs.available(drawn) && library.has(drawn)) library.request(drawn, "near");
             sphere.center.copy(position);
             sphere.radius = entry.length * 2 + 3;
             candidates.push({entry, distance, model, visible: frustum.intersectsSphere(sphere), pose: where, modelHeight, modelScale, skip, rig: null});
-            runtime.see(slug, distance, candidates[candidates.length - 1].visible);
+            runtime.see(drawn, distance, candidates[candidates.length - 1].visible);
         }
 
         oceanShadows?.end(underwater); // p2 (ocean)
@@ -8006,7 +8013,7 @@ const walkOf = (slug: string): number => {
         const movingRig = (c: Candidate) =>
             moverGait &&
             !reducedMotion &&
-            rigs.walks(c.entry.animal.model_slug) && c.entry.air <= 0.001 && !c.entry.visitor && !c.pose.afloat && gaitMoving(c.entry.gait, c.entry.length) && rigs.available(c.entry.animal.model_slug);
+            rigs.walks(drawSlug(c.entry)) && c.entry.air <= 0.001 && !c.entry.visitor && !c.pose.afloat && gaitMoving(c.entry.gait, c.entry.length) && rigs.available(drawSlug(c.entry));
         const chosen = (entry: Entry) => entry.animal.id === selectedId || entry.animal.id === followId;
         // (SPECIES-ANIM-B2: a whale's sail or a flyingfish's glide under way is drawn on its full model, at its true size,
         // first after the one chosen: ranked by size on screen, the moment fell to a token or an icon from the overview.)
@@ -8028,7 +8035,7 @@ const walkOf = (slug: string): number => {
         const cap = caps();
         for (const candidate of nearWanted) {
             if (nearIds.size >= cap.near) break;
-            const slug = candidate.entry.animal.model_slug;
+            const slug = drawSlug(candidate.entry);
             if (!nearSpecies.has(slug) && nearSpecies.size >= cap.nearSpecies) continue;
             nearSpecies.add(slug);
             nearIds.add(candidate.entry.animal.id);
@@ -8044,7 +8051,7 @@ const walkOf = (slug: string): number => {
         const rigPriority = (entry: Entry) => (entry.animal.id === selectedId || entry.animal.id === followId ? 0 : entry.animal.mine ? 1 : 2);
         const rigWanted = rigCap
             ? candidates
-                  .filter((c) => c.visible && !c.skip && c.model && nearIds.has(c.entry.animal.id) && !c.entry.visitor && (c.entry.air <= 0.001 || rigs.mayFly(c.entry.animal.model_slug)) && (c.distance < RIG_WITHIN + (c.entry.air > 0.5 || c.entry.rig?.flying ? FLIGHT_RIG_EXTRA : 0) || rigPriority(c.entry) < 2 || movingRig(c)) && rigs.available(c.entry.animal.model_slug))
+                  .filter((c) => c.visible && !c.skip && c.model && nearIds.has(c.entry.animal.id) && !c.entry.visitor && (c.entry.air <= 0.001 || rigs.mayFly(c.entry.animal.model_slug)) && (c.distance < RIG_WITHIN + (c.entry.air > 0.5 || c.entry.rig?.flying ? FLIGHT_RIG_EXTRA : 0) || rigPriority(c.entry) < 2 || movingRig(c)) && rigs.available(drawSlug(c.entry)))
                   // (GLITCH-FIX B: a walker before one standing still (a still one stiff is unseen, a mover gliding is
                   // not), then the nearest, the rigged last frame held a share nearer: C's hysteresis.)
                   .sort((a, b) => rigPriority(a.entry) - rigPriority(b.entry) || Number(gaitMoving(b.entry.gait, b.entry.length)) - Number(gaitMoving(a.entry.gait, a.entry.length)) || heldDistance(a.distance, Boolean(a.entry.rigOn)) - heldDistance(b.distance, Boolean(b.entry.rigOn)))
@@ -8054,7 +8061,7 @@ const walkOf = (slug: string): number => {
         for (const candidate of candidates) candidate.entry.rigOn = false;
         for (const candidate of rigWanted) {
             if (!rigCap || rigCount >= rigCap.animals) break;
-            const slug = candidate.entry.animal.model_slug;
+            const slug = drawSlug(candidate.entry);
             if (!rigSpecies.has(slug) && rigSpecies.size >= rigCap.species) continue;
             rigSpecies.add(slug);
             rigCount++;
@@ -8124,7 +8131,7 @@ const walkOf = (slug: string): number => {
             // drawn the animal stays one level down, as it was (the rig as its near model, the near model as its far
             // one); before, it was not drawn at all for those frames, a blink at each first far to near to rig step.
             if (level === "near" && candidate.visible && !candidate.skip && candidate.model) {
-                const meshes = speciesMeshes(entry.animal.model_slug);
+                const meshes = speciesMeshes(candidate.model.slug);
                 if (candidate.rig && !drawable(meshes.rig)) {
                     instancedRigFor(candidate.model, candidate.rig, 1);
                     if (!drawable(meshes.rig)) {
@@ -8140,10 +8147,11 @@ const walkOf = (slug: string): number => {
             }
             entry.level = level;
             if (!candidate.visible || level === "token" || candidate.skip) continue;
-            const need = needs.get(entry.animal.model_slug) ?? {near: 0, far: 0, rig: 0};
+            const drawnAs = candidate.model?.slug ?? entry.animal.model_slug;
+            const need = needs.get(drawnAs) ?? {near: 0, far: 0, rig: 0};
             if (level === "near" && candidate.rig) need.rig++;
             else need[level]++;
-            needs.set(entry.animal.model_slug, need);
+            needs.set(drawnAs, need);
         }
         // The herds' members (A14): how many as the far model this frame, the rest as specks.
         roostFigures(); // p5 (rural)
@@ -8410,7 +8418,7 @@ const walkOf = (slug: string): number => {
             // no ring on the empty ground (`arrival-wait.ts`). Drawn: its marker, its icon, the talking model or its mesh.
             let grow = 1;
             if (entry.arrivedAt !== null) {
-                const meshesNow = species.get(animal.model_slug);
+                const meshesNow = species.get(model?.slug ?? animal.model_slug);
                 const talkingNow = Boolean(talking.actor?.ready && talking.weight > 0 && talking.target?.animalId === animal.id && talking.actor.slug === animal.model_slug);
                 // (An icon counts only when it is the icon because of the model cap, never while its model is loading:
                 // close by, the icon is a speck in the middle of the ring and the model pops in after it.)
@@ -8475,7 +8483,7 @@ const walkOf = (slug: string): number => {
                     where.roll += g.roll;
                 }
             }
-            const meshes = species.get(animal.model_slug);
+            const meshes = species.get(model?.slug ?? animal.model_slug);
             const mesh = (level === "near" ? (rig ? meshes?.rig : meshes?.near) : meshes?.far) ?? null;
             if (!mesh || !model) continue;
             const index = perMesh.get(mesh) ?? 0;
@@ -8546,7 +8554,7 @@ const walkOf = (slug: string): number => {
                     const lie = lieOnGround(where.x, where.z, where.yaw, s, lyingTorso(box, body.legs), where.pitch, where.roll, lyingGround, groundNormalAt(where.x, where.z, lyingGround), (x, z) => standGround(x, z, poseBase));
                     where.pitch += lie.pitch;
                     where.roll += lie.roll;
-                    where.base = lie.rootY + groundedLevelBase(animal.model_slug, rig ? "rig" : level, model.minY) * s;
+                    where.base = lie.rootY + groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s;
                     lyingOn = lie.ground;
                 } else if (box) where.base -= lyingDrop({minX: box.min.x, maxX: box.max.x, minY: box.min.y, maxY: box.max.y}, body.legs, body.roll) * s;
                 // (Lane SIG10: a buried sleeper sunk part of its height into the litter or sand, `sleep.ts` buriedSink: its back
@@ -8578,7 +8586,7 @@ const walkOf = (slug: string): number => {
                 basisZ.addScaledVector(basisY, -basisZ.dot(basisY)).normalize();
                 basisX.crossVectors(basisY, basisZ);
                 rotation.setFromRotationMatrix(basisMatrix.makeBasis(basisX, basisY, basisZ));
-                const along = -groundedLevelBase(animal.model_slug, rig ? "rig" : level, model.minY) * s;
+                const along = -groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s;
                 const out = uprightOn.front * s;
                 position.set(where.x + surface.nx * out + basisY.x * along, where.base + surface.ny * out + basisY.y * along, where.z + surface.nz * out + basisY.z * along);
             } else if (surface) {
@@ -8601,13 +8609,13 @@ const walkOf = (slug: string): number => {
                         down = Math.max(gap, 0) * (buriedNow / BURIED_SINK) + buriedNow * modelHeight;
                     }
                 }
-                const up = -groundedLevelBase(animal.model_slug, rig ? "rig" : level, model.minY) * s + (1 - Math.min(grow, 1)) * -modelHeight * 0.3 - down;
+                const up = -groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s + (1 - Math.min(grow, 1)) * -modelHeight * 0.3 - down;
                 if (down > 0 && entry.middle) entry.middle.set(entry.middle.x - surface.nx * down, entry.middle.y - surface.ny * down, entry.middle.z - surface.nz * down);
                 position.set(where.x + surface.nx * up, where.base + surface.ny * up, where.z + surface.nz * up);
             } else {
                 // Grounding: its true base on the drawn ground, leaning to the slope (the pose's own offsets carried over).
                 stand = !act && (!slept || sleepsStanding) && groundingRules() === "grounded" && standsOnGround({...where, base: poseBase}, heightAt(where.x, where.z), standGround(where.x, where.z, poseBase))
-                    ? groundedStand({slug: animal.model_slug, level: rig ? "rig" : level === "far" ? "far" : "near", x: where.x, z: where.z, yaw: where.yaw, pitch: 0, roll: 0, scale: s, minY: model.minY, clip: rig ? entry.rig?.now.name : null, clipWeight: entry.rig?.weight, ground: island ? (x, z) => standGround(x, z, poseBase) : standGround})
+                    ? groundedStand({slug: model.slug, level: rig ? "rig" : level === "far" ? "far" : "near", x: where.x, z: where.z, yaw: where.yaw, pitch: 0, roll: 0, scale: s, minY: model.minY, clip: rig ? entry.rig?.now.name : null, clipWeight: entry.rig?.weight, ground: island ? (x, z) => standGround(x, z, poseBase) : standGround})
                     : null;
                 if (stand) {
                     where.pitch += stand.pitch;
@@ -8620,7 +8628,7 @@ const walkOf = (slug: string): number => {
                 // on the bank, level as it walks: the pose's own sink is not carried over a stand.)
                 const wallowAct = stand ? (entry.sched?.pose as RecipePose | null | undefined)?.act : null;
                 const wallowSink = wallowAct && wallowAct.block === "bury" && recipeBase(wallowAct.recipe) === "wallow" ? WALLOW_SINK * modelHeight * Math.max(Math.min(wallowAct.u * 6, 1, (1 - wallowAct.u) * 14), 0) : 0;
-                const standY = (stand ? stand.rootY + where.base - poseBase : where.base - groundedLevelBase(animal.model_slug, rig ? "rig" : level, model.minY) * s) - wallowSink;
+                const standY = (stand ? stand.rootY + where.base - poseBase : where.base - groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s) - wallowSink;
                 position.set(where.x, standY + lift - (1 - Math.min(grow, 1)) * modelHeight * 0.3, where.z);
                 // 3.3 batch (D): the limp after an escape: an uneven dip and roll onto the leg it favours, on its feet only.
                 // (On the drawn body alone: the pose itself, which a still clock hands back again, is left as it is.)
@@ -8633,7 +8641,7 @@ const walkOf = (slug: string): number => {
             if (surface && rig && state && state.weight > 0.5 && rig.clips[state.now.name] && gripPoint(rig, clipRows(rig.clips[state.now.name], state.now.phase), rigGrip)) {
                 // On a branch, a trunk, a ledge or a wall: its grip (the rig's feet, hands, claws) on the surface, not its underside (`map/grip.ts`).
                 // (Grounding: the soles, not the grip bones' pivots: a percher's toes on the branch, not its ankles in it.)
-                if (groundingRules() === "grounded") rigGrip.y -= gripSoleDrop(animal.model_slug);
+                if (groundingRules() === "grounded") rigGrip.y -= gripSoleDrop(model.slug);
                 rigGrip.multiplyScalar(s).applyQuaternion(rotation);
                 position.set(where.x - rigGrip.x, where.base - rigGrip.y, where.z - rigGrip.z);
             }
@@ -8739,7 +8747,7 @@ const walkOf = (slug: string): number => {
             if (seatFell) {
                 seatAs = "perch";
                 rotation.setFromEuler(euler.set(0, where.yaw, 0));
-                position.set(where.x, where.base - groundedLevelBase(animal.model_slug, rig ? "rig" : level, model.minY) * s, where.z);
+                position.set(where.x, where.base - groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s, where.z);
             }
             const seated = seat.offset(entry, seatAs, dt, Boolean(entry.sched?.pose?.moving), position.x, position.y, position.z);
             // (Where its own motion has it, before its seat's offset: which floor is its where floors are stacked, a flat 70 m
@@ -8792,7 +8800,7 @@ const walkOf = (slug: string): number => {
             if (process.env.NODE_ENV !== "production") {
                 const drawn = ((entry as {drawn?: {x: number; y: number; z: number; level: string; root?: number; ground?: number; lying?: number | null; slept?: boolean; scale?: number}}).drawn ??= {x: 0, y: 0, z: 0, level: ""});
                 drawn.x = position.x;
-                drawn.y = position.y + groundedLevelBase(animal.model_slug, rig ? "rig" : level, model.minY) * s;
+                drawn.y = position.y + groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s;
                 drawn.z = position.z;
                 drawn.level = rig ? "rig" : level;
                 drawn.root = position.y;
@@ -8934,7 +8942,8 @@ const walkOf = (slug: string): number => {
             if (!defended && !slept && !reducedMotion && entry.power?.pack) defended = entry.power.pack;
             if (!defended && !slept && !reducedMotion) defended = shakePackOf(((entry.sched?.pose ?? null) as RecipePose | null)?.act, animal.model_slug, entry.length, entry.rig?.now.name === "shake_off" && entry.rig.weight > 0.5);
             // (The duller sex a little greyer: `sexDim`, beside the per-instance variation `arkVary`.)
-            entry.sexDim ??= sexDim(entry.animal.id, entry.animal.model_slug);
+            // (Lane STRUGGLE: none on a female drawn with her own model: it carries her coat.)
+            entry.sexDim ??= drawSlug(entry) !== entry.animal.model_slug ? 0 : sexDim(entry.animal.id, entry.animal.model_slug);
             // Its sleep for the shader in w (`packSleep`): eyes shut, the curl (near only), a tail flick, its breaths a second.
             // ARK-CONTACT (the owner's Cunner, 2026-11-21: chosen under the sea at night, 28 px and near black): the chosen
             // animal under the sea's surface is lifted a little (a negative dim: its own colour lit and a soft rim, no
@@ -10257,7 +10266,7 @@ const walkOf = (slug: string): number => {
             // Its rig is asked for now too, first in its queue (its models are, above: `library.urgent`): it comes in
             // while the camera flies there. It was asked for only once the near model was in and the camera within
             // 20 m, a file's fetch and bake after the flight had ended.
-            if (!reducedMotion) rigs.request(entry.animal.model_slug, true);
+            if (!reducedMotion) rigs.request(drawSlug(entry), true);
             // A selection from the page (the HUD, `?focus=`) ends the opening, as a touch does.
             opening = false;
             controls.autoRotate = false;
@@ -10509,7 +10518,7 @@ const walkOf = (slug: string): number => {
         const entry = findEntry(id);
         if (!entry) return;
         tokens.ensure(entry.animal.model_slug);
-        if (!entry.visitor) rigs.request(entry.animal.model_slug, true);
+        if (!entry.visitor) rigs.request(drawSlug(entry), true);
         // (The frame loop's clock: seconds, `performance.now()`.)
         arriving = {id, close, since: performance.now() / 1000, seen: null};
         stepArrival(performance.now() / 1000);

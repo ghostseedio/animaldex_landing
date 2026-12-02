@@ -74,7 +74,7 @@ test("big-cat rigs: gaits from their own rows, lying clips for the five species 
     assert.deepEqual(Array.from(BAKED_GAIT_CLIPS).sort(), ["bound", "canter", "hop", "idle", "run", "stalk", "stroll", "trot", "walk"]);
     assert.deepEqual(BAKED_STRIDES, ["stroll", "walk", "hop", "trot", "canter", "run", "bound"]);
     for (const name of BAKED_STRIDES) assert.ok(BAKED_GAIT_CLIPS.has(name), `${name} plays from its own rows`);
-    assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "bengal-tiger", "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby",
+    assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "african-lion-female", "bengal-tiger", "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby",
         "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell", "domestic-dog", "domestic-horse", "domestic-rabbit", "eastern-cottontail", "european-rabbit",
         "indochinese-tiger", "malayan-tiger", "ring-tailed-lemur", "sumatran-tiger"]);
     assert.ok(ownLyingRig("baked1", "domestic-dog") && ownLyingRig("bigcat1", "african-lion"));
