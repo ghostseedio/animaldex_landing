@@ -264,6 +264,53 @@ test("practice on the town: the town's own pens, read round its centre; a farm h
     assert.ok(moved > 2, `the zoo horse walks its paddock (${moved.toFixed(2)} m)`);
 });
 
+test("practice on the town: the Sambar Deer kept at farmstead-1, drawn by its barn and the paddock's back rail, is never in 'another pen' (owner 2026-12-02)", async () => {
+    const {townWorldSampler} = await import("@/ark-scene/islands/town/sampler");
+    const {townColliderSet} = await import("@/ark-scene/islands/town/colliders");
+    const {launchEnclosures} = await import("@/ark-scene/islands/town/areas");
+    const {townPlan} = await import("@/ark-scene/islands/town/plan");
+    const {local} = await import("@/ark-scene/islands/town/geom");
+    const {islandSource} = await import("@/ark-control/islands");
+    const centre = {x: 620, z: -380};
+    const open = launchEnclosures().sort();
+    const sampler = townWorldSampler(open, centre, townColliderSet(open, centre));
+    const source = await islandSource("town", sampler, {open});
+    const withPens = new CentredTerrain("town", sampler.half ?? 300, sampler, centre, {penAt: source.penAt, pens: source.pens});
+    const bare = new CentredTerrain("town", sampler.half ?? 300, sampler, centre);
+    // (The owner's deer, `container` farmstead-1, area farm: placed in its paddock 1.5 m inside the back rail, 1 m off the
+    // barn's east wall, round bales behind the rail, the stable to the east.)
+    const farm = townPlan().farms.find((f) => f.id === "farmstead-1")!;
+    const p = local(farm.at, -3.4, -5.8);
+    const at = {x: p.x + centre.x, z: p.z + centre.z, yaw: 0};
+    const pen = source.penAt(farm.at.x, farm.at.z);
+    const deer = {id: "d40964f2-51e3-4488-81ac-f77e44bd1c6d", slug: "sambar-deer", zone: "woodland" as const, area: "farm" as const, enclosure: null};
+    const sweep = (terrain: CentredTerrain) => {
+        let pens = 0;
+        let best = 0;
+        for (let k = 0; k < 8; k++) {
+            const r = new PracticeRoom({animal: deer, start: at, terrain, now: 0, colliders: sampler.colliders ?? null});
+            if (terrain === withPens) assert.equal(r.facts.pen, pen, "bound to its own farm");
+            let t = 0;
+            for (let i = 0; i < 240; i++) {
+                t += 1000 / 60;
+                const f = r.step({...NO_INPUT, dirX: Math.sin((k * Math.PI) / 4), dirZ: Math.cos((k * Math.PI) / 4), amount: 1, jump: i === 60}, 1 / 60, t);
+                if (f.notice === "pen") pens++;
+                best = Math.max(best, Math.hypot(f.x - at.x, f.z - at.z));
+                if (terrain === withPens) assert.equal(withPens.penAt(f.x, f.z), pen, "it never leaves its farm");
+            }
+        }
+        return {pens, best};
+    };
+    // (Before PRACTICE-PEN, as the lanes' dev servers forked before it still steer: no pens, nothing bound, frozen.)
+    (globalThis as {__arkPracticePenBefore?: boolean}).__arkPracticePenBefore = true;
+    const before = sweep(bare);
+    (globalThis as {__arkPracticePenBefore?: boolean}).__arkPracticePenBefore = false;
+    assert.ok(before.pens > 0 && before.best < 1, `before: "another pen" every way (${JSON.stringify(before)})`);
+    const after = sweep(withPens);
+    assert.equal(after.pens, 0, "never 'another pen' on its own farm");
+    assert.ok(after.best > 3, `it walks its paddock (${after.best.toFixed(2)} m)`);
+});
+
 test("practice sends nothing: no network or storage calls in its code, and the page loads it lazily only", () => {
     const dir = join(process.cwd(), "src/ark-practice");
     for (const file of readdirSync(dir)) {
