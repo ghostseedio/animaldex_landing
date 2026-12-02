@@ -24,7 +24,7 @@ import {drainKind, freshMeters, signals, stepMeters, type Meters, type Signals} 
 import {NO_INPUT, restingY, startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {surfaceY, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
 import {abilitiesOf, type Abilities} from "@/ark-control/species";
-import {LAZY_CELLS, LazyTerrain, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {LAZY_CELLS, LazyTerrain, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import type {Clip, CorrectionMessage, Mode, StartPose} from "@/ark-control/protocol";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
@@ -375,7 +375,8 @@ export class ControlMover {
             clip: s.clip,
             speed: s.speed,
             moving: s.speed > 0.05,
-            grounded: s.mode === "ground" || s.mode === "wade",
+            // (On a town roof it stands at its own height, over the ground the scene draws under the building.)
+            grounded: (s.mode === "ground" && !standingCell(this.terrain, s.x, s.z, "ground", s.y).cell?.onRoof) || s.mode === "wade",
             blocked: s.blocked
         };
     }

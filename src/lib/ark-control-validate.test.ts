@@ -537,3 +537,73 @@ test("validate: the shore scans visit every cell a step crosses, a corner clippe
     crossedCells({x: 5.2, z: 5.2}, {x: 5.3, z: 5.4}, (x, z, leaves) => one.push(`${Math.floor(x)},${Math.floor(z)},${leaves}`));
     assert.deepEqual(one, ["5,5,1"]);
 });
+
+/**
+ * The owner, 2026-12-02: "when im a bird flying, i'm unable to land on rooves of houses". A sparrow flown over a town
+ * house and asked to land comes down onto its roof (on its feet, at the roof's top), walks on it, and takes off again,
+ * every pose (10 Hz) accepted by the server's validator, with the house's solid in place. A fox is never allowed up
+ * there, and a rock's top on the wild island is still landed beside, never on.
+ */
+test("roofs: a flyer lands on a town house's roof, walks on it and takes off, every pose validated; never a walker", async () => {
+    const {CELL, WATER_KIND, SolidIndex, standingCell} = await import("@/ark-control/terrain").then(async (t) => ({...t, SolidIndex: (await import("@/ark-control/solids")).SolidIndex}));
+    const {canSwitch, cellAllows} = await import("@/ark-control/rules");
+    type Cell = import("@/ark-control/terrain").TerrainCell;
+    type Ter = import("@/ark-control/terrain").Terrain;
+    // A house 10 × 10 m, its roof's top 6 m over flat ground (its flight floor 0.3 m over it, as the town bakes it).
+    const inHouse = (x: number, z: number) => Math.abs(x) < 5 && z > 0 && z < 10;
+    const street: Cell = {height: 0, flags: CELL.WALK, zone: "farm_garden", depth: 0, water: WATER_KIND.NONE, slope: 0, pen: 0, climbTop: 0, surface: 0, floor: 0};
+    const house: Cell = {...street, flags: CELL.BLOCKED | CELL.ROOF, floor: 6.3};
+    const solid = {kind: "building" as const, id: "house", y0: 0, y1: 6, gap: 0, shape: "box" as const, x: 0, z: 5, cos: 1, sin: 0, hx0: -5, hx1: 5, hz0: -5, hz1: 5};
+    const town: Ter = {island: "town", half: 300, cell: (x, z) => (Math.abs(x) < 300 && Math.abs(z) < 300 ? (inHouse(x, z) ? house : street) : null), height: () => 0, solids: new SolidIndex([solid])};
+    const sparrow = abilitiesOf("house-sparrow");
+    const fox = abilitiesOf("red-fox");
+    const f = facts("house-sparrow", {zone: "farm_garden"});
+    for (const smooth of [false, true]) {
+        const c = {a: sparrow, facts: f, terrain: town, sig: null, smooth};
+        let s = startMover({x: 0, y: 8, z: -6, yaw: 0, mode: "air"}, c);
+        const m = newMotion({x: 0, y: 8, z: -6, yaw: 0, pitch: 0, roll: 0, mode: "air", clip: "flap", speed: 0}, T0);
+        const rejected: string[] = [];
+        let i = 0;
+        const run = (seconds: number, input: (t: number) => ControlInput) => {
+            for (let k = 0; k < seconds * 60; k++) {
+                i++;
+                s = stepMover(s, input(i / 60), 1 / 60, c);
+                if (i % 6 !== 0) continue;
+                const now = T0 + Math.round((i / 60) * 1000);
+                const v = validatePose(m, {seq: (m.last.seq + 1) & 0xffff, t: now, x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: s.pitch, roll: s.roll, mode: s.mode, clip: s.clip, speed: s.speed, flags: 0}, now, c);
+                if (v.kind === "reject") {
+                    rejected.push(`${(i / 60).toFixed(2)} ${v.reason} ${s.mode} ${s.clip} y ${s.y.toFixed(2)} z ${s.z.toFixed(2)}`);
+                    s = {...s, x: m.last.x, y: m.last.y, z: m.last.z, mode: m.last.mode, speed: 0};
+                }
+            }
+        };
+        // Over the roof (flapping, level), then asked to land there.
+        run(2, () => ({...NO_INPUT, dirZ: 1, amount: 0.5, flap: true}));
+        assert.ok(inHouse(s.x, s.z) && String(s.mode) === "air", `${smooth}: over the house (${s.x.toFixed(1)}, ${s.z.toFixed(1)}) ${s.mode}`);
+        run(3, () => ({...NO_INPUT, land: true}));
+        assert.equal(s.mode, "ground", `${smooth}: landed (${rejected.join("; ")})`);
+        assert.ok(inHouse(s.x, s.z) && Math.abs(s.y - 6) < 0.01 && Math.abs(m.last.y - 6) < 0.01, `${smooth}: on the roof's top: y ${s.y}, the server's ${m.last.y}`);
+        // A short walk along the roof: on its feet at the roof's height.
+        const z0 = s.z;
+        run(1.5, () => ({...NO_INPUT, dirZ: 1, amount: 0.5}));
+        assert.ok(s.mode === "ground" && s.z > z0 + 0.1 && inHouse(s.x, s.z) && Math.abs(s.y - 6) < 0.01, `${smooth}: walked on the roof to z ${s.z.toFixed(2)}, y ${s.y.toFixed(2)}`);
+        // Take-off from the roof.
+        const t0 = i / 60;
+        run(1.5, (t) => ({...NO_INPUT, takeoff: t < t0 + 0.02, flap: true, vertical: 0.6}));
+        assert.ok(String(s.mode) === "air" && s.y > 6.3, `${smooth}: took off: ${s.mode} y ${s.y.toFixed(2)}`);
+        assert.deepEqual(rejected, [], `${smooth}: no pose of it corrected`);
+    }
+    // Never a walker on the roof; not a rock's top on the wild island (no ROOF landing there, as before).
+    const roof = standingCell(town, 0, 5, "ground", 6);
+    assert.ok(roof.cell?.onRoof && roof.ground === 6, "a body on its feet at the roof's height stands on it");
+    assert.equal(standingCell(town, 0, 5, "ground", 0).cell?.onRoof, undefined, "at the ground's height it is in the building (blocked)");
+    assert.ok(cellAllows(sparrow, f, "ground", roof.cell, 6, 6).ok, "a sparrow may stand there");
+    assert.equal(cellAllows(fox, facts("red-fox"), "ground", roof.cell, 6, 6).ok, false, "a fox may not");
+    const m = newMotion({x: 0, y: 0, z: -0.05, yaw: 0, pitch: 0, roll: 0, mode: "ground", clip: "idle", speed: 0}, T0);
+    const v = validatePose(m, {seq: 1, t: T0 + 100, x: 0, y: 6, z: 0.05, yaw: 0, pitch: 0, roll: 0, mode: "ground", clip: "walk", speed: 0.5, flags: 0}, T0 + 100, {a: fox, facts: facts("red-fox"), terrain: town, sig: null});
+    // (Refused, or kept at the house's wall on the ground: the server's clamp.)
+    assert.ok(v.kind === "reject" || (m.last.y < 0.01 && !inHouse(m.last.x, m.last.z)), `a fox's pose up on the roof is never kept there: ${JSON.stringify(v)}`);
+    const wild: Ter = {...town, island: "wild"};
+    assert.equal(standingCell(wild, 0, 5, "ground", 6).cell?.onRoof, undefined, "the wild island's rocks: no standing on their tops");
+    assert.equal(canSwitch(sparrow, "air", "ground", standingCell(wild, 0, 5, "ground", 6).cell, 6.3, 0), false, "it lands beside a rock, as before");
+});

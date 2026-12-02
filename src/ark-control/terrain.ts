@@ -133,6 +133,8 @@ export type TerrainCell = {
     penCeiling?: number;
     /** A deck's walking height over the cell (m: a bridge's, a breakwater's walkway), where `CELL.DECK` is set. */
     deck?: number;
+    /** On a town roof (`standingCell` with a height, for a body on its feet there): only a flyer may be. Never stored. */
+    onRoof?: boolean;
     island?: IslandId;
 };
 
@@ -306,8 +308,15 @@ function legacySource(sampler: ArkWorldSampler): CellSource {
  * climber's or a digger's is the deck (dry, walkable, at the deck's height); a swimmer's and a flyer's is the cell as it
  * is (the water under the deck; the deck is in the flight floor). Both sides read every cell through it.
  */
-export function standingCell(terrain: Terrain, x: number, z: number, mode: string): {cell: TerrainCell | null; ground: number} {
+export function standingCell(terrain: Terrain, x: number, z: number, mode: string, y?: number): {cell: TerrainCell | null; ground: number} {
     const cell = terrain.cell(x, z);
+    if (cell && y !== undefined && mode === "ground") {
+        const roof = roofTopOf(terrain, cell);
+        if (roof !== null && y >= roof - ROOF_STAND_BELOW && y <= roof + ROOF_STAND_ABOVE) {
+            const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED)) | CELL.WALK;
+            return {cell: {...cell, height: roof, depth: 0, water: WATER_KIND.NONE, surface: roof, floor: roof, flags, slope: 0, climbTop: 0, onRoof: true}, ground: roof};
+        }
+    }
     if (!cell || !(cell.flags & CELL.DECK) || cell.deck === undefined || !STANDS_ON_DECK.has(mode)) return {cell, ground: terrain.height(x, z)};
     const deck = cell.deck;
     const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.WALK)) | (cell.flags & CELL.BLOCKED ? 0 : CELL.WALK);
@@ -316,6 +325,29 @@ export function standingCell(terrain: Terrain, x: number, z: number, mode: strin
 
 /** The modes a body is on its feet in (a deck holds them up); a swimmer, a paddler and a flyer are under or over it. */
 const STANDS_ON_DECK = new Set(["ground", "wade", "climb", "burrow"]);
+
+/**
+ * A town building's roof (the owner, 2026-12-02: "when im a bird flying, i'm unable to land on rooves of houses"). A
+ * flyer comes down onto it, stands and walks there on its feet, and takes off again; a body on its feet (`ground`) is
+ * on the roof when it is at the roof's height (from `ROOF_STAND_BELOW` under it to `ROOF_STAND_ABOVE` over it: a step
+ * down onto a lower roof), else on the ground under it (inside the building: blocked, as before). Only flyers may be
+ * there (`rules.ts` cellAllows: `onRoof`), so a walker, a climber or a jumper never gets onto a roof this way.
+ *
+ * The roof's top is the cell's flight floor less the clearance a flight keeps over a building's part (`PART_CLEAR`, the
+ * town sampler's own `ROOF_CLEAR`): the plan's top of the building, which its solids stand to. Only the town's, and only
+ * a roof at least `ROOF_MIN_RISE` over the ground (not a porch's step, not a deck, not over water): the wild island's
+ * rocks keep their flight floor as before.
+ */
+export const ROOF_STAND_BELOW = 0.25;
+export const ROOF_STAND_ABOVE = 1.5;
+export const ROOF_MIN_RISE = 1;
+
+/** The top of the town roof over a cell (m), or null where there is none to stand on. */
+export function roofTopOf(terrain: Pick<Terrain, "island">, cell: TerrainCell): number | null {
+    if (terrain.island !== "town" || !(cell.flags & CELL.ROOF) || cell.flags & (CELL.DECK | CELL.WATER) || cell.depth > 0 || cell.floor === undefined) return null;
+    const top = cell.floor - PART_CLEAR;
+    return top >= cell.height + ROOF_MIN_RISE ? top : null;
+}
 
 // MARK: Storage
 

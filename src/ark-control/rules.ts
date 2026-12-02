@@ -186,6 +186,9 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
             if (!a.land) return {ok: false, reason: "mode"};
             if (cell.flags & CELL.BLOCKED) return {ok: false, reason: "terrain"};
             if (water > 0.05) return {ok: false, reason: "depth"};
+            // (On a town roof only a flyer, which came down onto it; under its pen's net or roof, as in the air.)
+            if (cell.onRoof && !a.canFly) return {ok: false, reason: "terrain"};
+            if (cell.onRoof && cell.penCeiling !== undefined && y > cell.penCeiling - 0.3) return {ok: false, reason: "enclosure"};
             return {ok: true};
         case "wade":
             if (!a.land) return {ok: false, reason: "mode"};
@@ -265,7 +268,8 @@ export function canSwitch(a: Abilities, from: Mode, to: Mode, cell: TerrainCell 
         case "air>wade":
         case "air>climb":
         case "air>paddle":
-            // (Never onto what stands over the ground there: a roof, a rock's top, the cliff; it lands beside it.)
+            // (Never onto what stands over the ground there: a rock's top, the cliff; it lands beside it. A town roof it
+            // lands on is its standing cell, `terrain.ts` standingCell with its height: no longer a ROOF there.)
             if (cell.flags & CELL.ROOF) return false;
             return y - Math.max(ground, surfaceY(cell)) < 1.2;
         case "air>swim":
@@ -327,7 +331,7 @@ const GROUNDED = new Set<Mode>(["ground", "wade", "paddle", "burrow"]);
 /** Its feet's height at a point of a path in this mode (the server's own for grounded modes). */
 function baseAt(a: Abilities, terrain: Terrain, mode: Mode, x: number, z: number, y: number): number {
     if (!GROUNDED.has(mode)) return y;
-    const {cell, ground} = standingCell(terrain, x, z, mode);
+    const {cell, ground} = standingCell(terrain, x, z, mode, y);
     return cell ? restingY(a, mode, cell, ground, y) : y;
 }
 
@@ -348,13 +352,14 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     const limits = stepLimits(a, facts.zone);
     const modeAt = (f: number): Mode => (f < 0.5 && switching ? from.mode : to.mode);
     let fail: PathFail | null = null;
-    let prevH = standingCell(terrain, from.x, from.z, from.mode).ground;
+    // (From the air, a rise counts from its height: a landing comes down onto a roof, it never steps up to it.)
+    let prevH = from.mode === "air" ? from.y : standingCell(terrain, from.x, from.z, from.mode, from.y).ground;
     let prevX = from.x;
     let prevZ = from.z;
     walkLine(from.x, from.z, to.x, to.z, (x, z, f) => {
         const mode = modeAt(f);
-        const {cell: c, ground: g} = standingCell(terrain, x, z, mode);
         const y = from.y + (to.y - from.y) * f;
+        const {cell: c, ground: g} = standingCell(terrain, x, z, mode, y);
         const yHere = GROUNDED.has(mode) && mode !== "burrow" && c ? restingY(a, mode, c, g, y) : y;
         const verdict = cellAllows(a, facts, mode, c, yHere, g, descending);
         if (!verdict.ok) {
@@ -362,7 +367,7 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
             let other: CellVerdict = verdict;
             if (switching) {
                 const om = mode === to.mode ? from.mode : to.mode;
-                const o = standingCell(terrain, x, z, om);
+                const o = standingCell(terrain, x, z, om, y);
                 other = cellAllows(a, facts, om, o.cell, GROUNDED.has(om) && om !== "burrow" && o.cell ? restingY(a, om, o.cell, o.ground, y) : y, o.ground, descending);
             }
             if (!other.ok) {
@@ -377,7 +382,7 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
                 return false;
             }
         }
-        prevH = g;
+        prevH = mode === "air" ? y : g;
         prevX = x;
         prevZ = z;
         return true;

@@ -23,7 +23,7 @@ import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {CELL, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
-import {arcVerdict, burstBand, capFor, cellAllows, canSwitch, flightFloorY, paddleLimit, pathVerdict, restingY, stepLimits, surfaceY, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
+import {arcVerdict, burstBand, capFor, ceilingY, cellAllows, canSwitch, flightFloorY, paddleLimit, pathVerdict, restingY, stepLimits, surfaceY, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
 import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
 import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
@@ -288,7 +288,7 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
     const {a, sig} = ctx;
     const t = s.t + dt;
     const next: MoverState = {...s, t, blocked: null, oneWayDrop: false, carry: null};
-    const {cell: cellHere, ground: groundHere} = standingCell(ctx.terrain, s.x, s.z, s.mode);
+    const {cell: cellHere, ground: groundHere} = standingCell(ctx.terrain, s.x, s.z, s.mode, s.y);
     if (!cellHere || sig?.held) {
         next.speed = approach(s.speed, 0, brakeRate(a, s.mode) * dt);
         next.clip = sig?.lying ? "lie" : "idle";
@@ -298,7 +298,8 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
     // (A porpoising swimmer's leap is its own arc, in `finishSwim`.)
     if (s.leaping && s.mode !== "swim") return finishLeap(next, s, dt, ctx);
     // A jump: on foot, off the ground, when its kind jumps and the last has had its cooldown (exhausted: none).
-    if (input.jump && s.mode === "ground" && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun) {
+    // (Not from a roof: it takes off from there, `standingCell`.)
+    if (input.jump && s.mode === "ground" && !cellHere.onRoof && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun) {
         const j = jumpOf(a);
         if (j) {
             const arc = jumpArc(j, s.speed, Math.max(a.run, a.walk));
@@ -460,10 +461,12 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
             next.speed = 0;
             next.x = s.x;
             next.z = s.z;
-            const here = standingCell(terrain, s.x, s.z, next.mode);
+            const here = standingCell(terrain, s.x, s.z, next.mode, s.y);
             next.y = restingY(a, next.mode, here.cell!, here.ground, s.y);
         }
     }
+    // (Off a roof's edge, in the air: its take-off's label.)
+    if (next.mode === "air") return next;
     // The swimmer's dive from the surface.
     if (next.mode === "paddle" && a.canSwim && input.vertical < -0.3) {
         const cell = terrain.cell(next.x, next.z);
@@ -508,12 +511,14 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
         next.carry = {x: fx - s.x, z: fz - s.z};
         return true;
     }
-    // (On its feet a deck holds it up; a paddler keeps to the water under it.)
-    const {cell, ground} = standingCell(terrain, nx, nz, mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : "ground");
+    // (On its feet a deck holds it up, and a roof a flyer stands on at its height; a paddler keeps to the water under it.)
+    const {cell, ground} = standingCell(terrain, nx, nz, mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : "ground", s.y);
     if (!cell) {
         next.blocked = "terrain";
         return false;
     }
+    // Off a roof's edge (onto the street, a roof far lower, a wall it can't step up), a flyer flies off it.
+    if (mode === "ground" && a.canFly && !cell.onRoof && standingCell(terrain, s.x, s.z, "ground", s.y).cell?.onRoof) return flyOff(next, s, fx, fz, ctx);
     // What the new cell asks for: on foot, wading, or at the water's surface (a burrower stays under).
     let nextMode: Mode | null = mode === "burrow" ? "burrow" : waterModeFor(a, cell);
     if (!nextMode) {
@@ -531,7 +536,7 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
         return false;
     }
     if (nextMode === "ground" || nextMode === "wade") {
-        const here = standingCell(terrain, s.x, s.z, s.mode).ground;
+        const here = standingCell(terrain, s.x, s.z, s.mode, s.y).ground;
         const run = Math.hypot(nx - s.x, nz - s.z);
         const limits = stepLimits(a, facts.zone);
         if (run > 1e-4 && (ground - here) / run > limits.up) {
@@ -562,6 +567,34 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
     next.y = y;
     next.mode = nextMode;
     next.paddled = paddled;
+    next.pitch = 0;
+    next.roll = 0;
+    return true;
+}
+
+/**
+ * Walked off a roof's edge: a flyer goes on in the air from the roof's height (its take-off, then a glide down), as it
+ * would take off there; on success fill `next` and return true.
+ */
+function flyOff(next: MoverState, s: MoverState, fx: number, fz: number, ctx: MoveContext): boolean {
+    const {a, facts, terrain} = ctx;
+    const unit = gridOf(ctx);
+    const x = onGrid(fx, unit);
+    const z = onGrid(fz, unit);
+    const cell = terrain.cell(x, z);
+    const ground = terrain.height(x, z);
+    if (!cell || !canSwitch(a, "ground", "air", cell, s.y, ground)) return false;
+    // (Over its ceiling off this roof it takes off with its take-off instead: it stops at the edge.)
+    if (s.y > ceilingY(a, cell, ground) || !cellAllows(a, facts, "air", cell, s.y, ground).ok || pathClear(s, {x, y: s.y, z, mode: "air"}, ctx)) {
+        next.blocked = "terrain";
+        return false;
+    }
+    placeOnGrid(next, fx, fz, unit);
+    next.y = s.y;
+    next.mode = "air";
+    next.clip = "takeoff";
+    next.switchUntil = next.t + (SWITCH_SECONDS.air ?? 0.6);
+    next.vy = 0;
     next.pitch = 0;
     next.roll = 0;
     return true;
@@ -673,7 +706,8 @@ function airStep(next: MoverState, s: MoverState, fx: number, fz: number, vy: nu
     // all the way down to it first).
     const low = y - floor < 0.35;
     if (ctx.smooth ? (landing ? y - floor < 0.012 : low && vy < 0) : (low && (vy < 0 || input.land)) || (input.land && y - floor < 1.2)) {
-        const stand = standingCell(terrain, x, z, "ground");
+        // (Onto a town roof under it, at its height: `standingCell`.)
+        const stand = standingCell(terrain, x, z, "ground", y);
         const mode = diving && cell.depth > 0.5 && a.canSwim ? "swim" : (stand.cell && waterModeFor(a, stand.cell)) ?? (a.canSwim && cell.depth > 0 ? "paddle" : null);
         const at = mode === "swim" || mode === "paddle" ? {cell, ground} : stand;
         if (mode && at.cell && canSwitch(a, "air", mode, at.cell, y, at.ground)) {

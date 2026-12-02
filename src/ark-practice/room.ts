@@ -18,7 +18,7 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
-import {CELL, penKind, withPen, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, standingCell, withPen, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {boundFacts, homePen} from "@/ark-practice/home-pen";
 import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
@@ -1034,6 +1034,8 @@ export class PracticeRoom {
             return {...next, mode: "ground", y: ground, clip: "idle", speed: 0, blocked: null};
         }
         if (next.mode !== "ground" && next.mode !== "wade") return next;
+        // (On a town roof: held at its edge, left there; it flies off or takes off.)
+        if (next.mode === "ground" && standingCell(this.terrain, from.x, from.z, "ground", from.y).cell?.onRoof) return next;
         const here = cellAllows(this.a, this.facts, next.mode, cell, from.y, ground);
         const inside = this.o.colliders ? this.o.colliders.blocked(from.x, from.z, 0.02) : false;
         if (here.ok && !inside) {
@@ -1070,7 +1072,8 @@ export class PracticeRoom {
         // In the air, and in a jump's arc, only what its height span reaches into counts (over a garden wall or a fallen
         // log, not through it: the owner, 2026-12-01, flew through back-yard walls, and a chimpanzee's jump stopped dead
         // in the air at a log it was clearing).
-        const aloft = air || Boolean(next.leaping);
+        // (On a town roof, as in the air: the building under it is its floor, not a wall: `standingCell`.)
+        const aloft = air || Boolean(next.leaping) || (next.mode === "ground" && Boolean(standingCell(this.terrain, next.x, next.z, "ground", next.y).cell?.onRoof));
         // (A jump tucks its legs over what it clears: the lower third of its height may pass over the top.)
         const base = aloft ? next.y + (next.leaping && !air ? shape.height / 3 : 0) : -Infinity;
         const height = aloft ? Math.max(shape.height, 0.05) : Infinity;

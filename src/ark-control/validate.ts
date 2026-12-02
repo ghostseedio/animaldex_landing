@@ -231,8 +231,10 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     if (crossed === "reject") return reject("mode");
     if (crossed) return crossed;
 
-    // 2. The mode graph (on a deck, a body on its feet stands on it: `standingCell`).
-    let {cell, ground} = standingCell(terrain, p.x, p.z, p.mode);
+    // 2. The mode graph (on a deck, a body on its feet stands on it; on a town roof, a flyer on its feet at the roof's
+    // height, never in a jump's arc: `standingCell`).
+    const onFeetY = p.mode === "ground" && p.clip !== "leap" ? p.y : undefined;
+    let {cell, ground} = standingCell(terrain, p.x, p.z, p.mode, onFeetY);
     if (!cell) return reject("bounds", true);
     const switching = p.mode !== last.mode;
     if (switching) {
@@ -346,7 +348,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         // short of.)
         const clamp = clampAlong(last, p, (to) => pathTo(to, 0), ISLANDS[terrain.island]?.unit ?? 0.01);
         if (!clamp || Math.hypot(p.x - clamp.x, p.z - clamp.z) > CLAMP_M) return reject(pathFail, true);
-        const at = standingCell(terrain, clamp.x, clamp.z, p.mode);
+        const at = standingCell(terrain, clamp.x, clamp.z, p.mode, onFeetY === undefined ? undefined : clamp.y);
         if (!at.cell) return reject("bounds", true);
         ({x, z} = clamp);
         yIn = clamp.y;
