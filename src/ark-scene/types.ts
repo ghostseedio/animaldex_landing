@@ -281,7 +281,7 @@ export type ArkSnapshot = {
 export type ArkPlayerRest = {animal_id: string; island: "wild" | "town"; x: number; z: number; yaw: number | null; mode: string | null; released_at: number};
 
 /** A real hunt under way (`liveHunt`): the hunter, its species, and whether it is still hunting or eating its catch. */
-export type ArkLiveHunt = {id: string; name: string; slug: string; phase: "hunting" | "eating"; since: number};
+export type ArkLiveHunt = {id: string; name: string; slug: string; /** SEE-IT: `searching`, a hunter out on its foray with no chase yet. */ phase: "hunting" | "eating" | "searching"; since: number};
 
 export type ArkSceneStats = {
     /** Powers you can see (decision 420, `power-show.ts`): animals showing a Power now, hunters passing one over, the read's hunters; null until loaded. */
@@ -656,6 +656,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** WATCH: the camera director on or off (off: the camera stays where it is). Any touch stops it too. */
     watch?: (on: boolean) => void;
     watching?: () => boolean;
+    /** SEE-IT: Watch on, starting on this animal (a live log NOW line's tap): framed to its size, followed. False: not drawn. */
+    watchAnimal?: (id: string) => boolean;
     /**
      * Pin the weather and tide (sea level in m; wetness, snow, wind, storm 0–1; windDirection radians), or follow the
      * island clock with null. Any field left out keeps following the clock. `rain` (0–1, falling now): coats soak in it

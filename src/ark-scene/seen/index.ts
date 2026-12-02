@@ -31,6 +31,8 @@ const STATES_LOW = 12;
 const STATES = 40;
 /** How long after its start each kind can still be watched (s): while the layer has something to show. */
 const WATCH_FOR: Record<string, number> = {mated: 20 * 60, birth: 4 * 60, death: 18 * 60, extinct: 18 * 60, meal: 12 * 60, escaped: 45};
+/** SEE-IT: an act's usual length (s) when its layer no longer says (long over, or never taken up): over after this. */
+const ACT_USUAL: Record<string, number> = {mated: 150, meal: 300, escaped: 40};
 
 export type ArkSeenOptions = {
     handle: ArkSceneHandle;
@@ -194,6 +196,30 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
         handle.setWounded?.(list.filter((state) => state.kind === "wounded").map((state) => ({id: state.id, since: state.since ?? epochMs() / 1000})));
     };
 
+    /**
+     * SEE-IT: whether the act is over in the live world now (s, the shared clock), by the layer's own times: a mating's
+     * end (they have rested together), a meal's last bite, a chase's miss and limp. One the layer no longer holds (long
+     * over, or never taken up) is over once its kind's usual length has passed.
+     */
+    const actOver = (plan: ArkEventReplay, nowS: number): boolean => {
+        const acts = handle.liveActs?.();
+        const since = nowS - plan.t0;
+        if (plan.kind === "mated") {
+            const m = acts?.matings.find((x) => x.key === plan.feed.matings?.[0]?.key);
+            return typeof m?.end === "number" ? since > m.end : m ? m.phase === "over" : since > ACT_USUAL.mated;
+        }
+        if (plan.kind === "meal") {
+            const meal = plan.feed.meals?.[0];
+            const m = meal ? acts?.meals.find((x) => x.key.startsWith(`${meal.predator.id}>${meal.prey.id}@`)) : null;
+            return m && m.catchAt > 0 ? since > m.feedTo : since > ACT_USUAL.meal;
+        }
+        if (plan.kind === "escaped") {
+            const e = acts?.escapes.find((x) => x.key === plan.feed.escapes?.[0]?.key);
+            return typeof e?.seconds === "number" ? since > e.seconds : since > ACT_USUAL.escaped;
+        }
+        return false;
+    };
+
     return {
         note: (incoming, snapshot) => {
             if (snapshot) read = snapshot;
@@ -259,6 +285,8 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
             const since = now / 1000 - plan.t0;
             if (since < -ARK_SEEN_WATCH_BEFORE || since > (WATCH_FOR[plan.kind] ?? 0)) return false;
             if (!plan.cast.length) return false;
+            // SEE-IT: over in the live world (the layer's own end of it), it is replayed at its own time, said so.
+            const replayed = actOver(plan, now / 1000);
             stopWatch("replaced");
             // (Everyone it names in the scene: its group is brought again if its time had let it go.)
             const group = seen.note(eventId, rows, read, now);
@@ -271,8 +299,10 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
                 caption.dataset.arkWatch = plan.kind;
                 caption.style.cssText = STYLE;
                 caption.dir = "auto";
-                caption.textContent = text;
-                caption.setAttribute("aria-label", text);
+                const said = replayed ? words.replay.replace("{line}", text) : text;
+                caption.textContent = said;
+                caption.setAttribute("aria-label", said);
+                if (replayed) caption.dataset.arkReplay = "1";
                 caption.addEventListener("click", () => stopWatch("touched"));
                 options.host.appendChild(caption);
             }
@@ -280,6 +310,7 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
                 handle,
                 cast,
                 replay: plan,
+                replayed,
                 aspect: options.aspect,
                 now: options.now,
                 frame: options.frame,

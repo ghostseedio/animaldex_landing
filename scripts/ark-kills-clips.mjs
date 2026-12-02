@@ -100,9 +100,11 @@ for (const pair of pairs) {
         await page.evaluate((s) => window.__kills.shot(s, 6), 20 * (k + 1));
         [info] = await page.evaluate(() => window.__kills.info());
     }
+    // (When the held meal begins after its record, `ark-act-hold.ts`: the chase's shots are from then.)
+    let lead = 0;
     if (info?.plan) {
         // (Times relative to the harness's own clock: the meal's start and its catch.)
-        const lead = info.t0 - Number(info.key.split("@")[1]);
+        lead = info.t0 - Number(info.key.split("@")[1]);
         const shift = (v) => v + lead;
         info = {...info, catchAt: shift(info.catchAt), feedTo: shift(info.feedTo), rest: info.rest.map(shift), carcassEnd: shift(info.carcassEnd), drink: info.drink?.map(shift) ?? null, cache: info.cache?.map(shift) ?? null, visits: info.visits.map((v) => ({...v, start: shift(v.start), arrive: shift(v.arrive), leave: shift(v.leave)}))};
     }
@@ -110,8 +112,8 @@ for (const pair of pairs) {
     const c = info.catchAt;
     const f = info.feedTo - c;
     const shots = [
-        [0.3, "the hunter at its waypoint (the chase begins)"],
-        [c * 0.5, "the chase"],
+        [lead + 0.3, "the hunter at its waypoint (the chase begins)"],
+        [(lead + c) * 0.5, "the chase"],
         [Math.max(c - 0.15, 0), "the catch"],
         [c + 0.6, "down: lying on its side (no fade)"],
         [c + 2, "the meal begins"],

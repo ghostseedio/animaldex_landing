@@ -18,6 +18,8 @@ export type ArkHuntWords = {
     hunting: string;
     /** "A {animal} is eating its catch" style: "A meal is under way · {animal}" */
     eating: string;
+    /** SEE-IT: a hunter out on its foray, no chase yet: "On the prowl · {animal}" (absent from a locale: English). */
+    searching?: string;
     /** The chip's accessible name: "{line}. Show me" */
     label: string;
 };
@@ -26,13 +28,14 @@ export type ArkHuntWords = {
 export const ARK_HUNT_ENGLISH: ArkHuntWords = {
     hunting: "A hunt is under way · {animal}",
     eating: "A meal is under way · {animal}",
+    searching: "On the prowl · {animal}",
     label: "{line}. Show me"
 };
 
 /** The chip's words: its line, or its accessible name. */
 export function arkHuntLine(words: Pick<ArkWords, "hunt">, hunt: Pick<ArkLiveHunt, "name" | "phase">, what: "line" | "label"): string {
     const w = {...ARK_HUNT_ENGLISH, ...(words.hunt ?? {})};
-    const line = fillArkWords(hunt.phase === "eating" ? w.eating : w.hunting, {animal: hunt.name});
+    const line = fillArkWords(hunt.phase === "eating" ? w.eating : hunt.phase === "searching" ? w.searching ?? ARK_HUNT_ENGLISH.searching! : w.hunting, {animal: hunt.name});
     return what === "line" ? line : fillArkWords(w.label, {line});
 }
 

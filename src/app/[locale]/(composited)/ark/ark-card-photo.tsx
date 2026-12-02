@@ -21,7 +21,8 @@ import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 function ArkPhotoFromLine({photo, words}: {photo: ArkCapturePhoto; words: ArkWords}) {
     const template = arkPhotoFromTemplate(words, photo.relation);
     if (!template || !photo.brought_by) return null;
-    const [before, after] = arkTemplateParts(template, "name");
+    // (An ancestor's line names how many generations back: `{n}` filled before the bringer's link is set in. SEE-IT.)
+    const [before, after] = arkTemplateParts(fillArkWords(template, {n: photo.generation}), "name");
     return (
         <p dir="auto" data-testid="ark-card-photo-from" data-photo-relation={photo.relation} className="mt-1.5 text-[12px] leading-snug text-ink-300 md:pl-[3.75rem]">
             <span className="font-semibold text-ink-200">{words.life.bornAboard}</span>

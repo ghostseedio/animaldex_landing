@@ -1136,8 +1136,12 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let clockScale = 1;
     let clockAnchor = arkNowMs();
     let clockAnchorReal = clockAnchor;
+    // (Development: `setClockScale(1, atMs)` runs the world from `atMs` at the clock's own pace: the harnesses' clips are
+    // set on their own dates. Lane SEE-IT: since LOCATION M1 a scale of 1 read the server's time whatever the anchor, so
+    // every harness's made-up meal and mating lay days in the past and nothing was acted.)
+    let clockSet = false;
     // (A pinned shared clock, `pinArkClock`: a recorded event replayed at its own time, `replay/README.md`.)
-    const worldMs = () => arkPinnedMs() ?? (clockScale === 1 ? arkNowMs() : clockAnchor + (arkNowMs() - clockAnchorReal) * clockScale);
+    const worldMs = () => arkPinnedMs() ?? (clockScale === 1 && !clockSet ? arkNowMs() : clockAnchor + (arkNowMs() - clockAnchorReal) * clockScale);
     const hoursNow = () => pinnedHours ?? islandHours(worldMs(), ISLAND_OFFSET_HOURS);
     // The weather and tide, from the same clock unless pinned (`setEnvironment`).
     let pinnedEnvironment: LivePin | null = null;
@@ -3398,7 +3402,8 @@ const walkOf = (slug: string): number => {
         if (!selectionBars) return;
         const entry = selectedId ? findEntry(selectedId) : null;
         const middle = entry?.middle;
-        if (!entry || !middle || entry.held || selectedStatus?.id !== entry.animal.id) return selectionBars.hide();
+        // (SEE-IT: not while Watching: the camera is close on it, and the name tag covered its head.)
+        if (!entry || !middle || entry.held || selectedStatus?.id !== entry.animal.id || watchOn) return selectionBars.hide();
         // (Just over its back: 10 cm over a big animal, a fifth of its height over a small one. A cunner 8 cm tall,
         // framed from a metre, had its bars 150 px over it: ARK-CONTACT, the owner's Cunner.)
         barsPoint.copy(middle).setY(middle.y + entry.drawnHeight * 0.55 + (swimFixOff() ? 0.1 : Math.min(0.1, entry.drawnHeight * 0.2))).project(camera);
@@ -12175,6 +12180,11 @@ const walkOf = (slug: string): number => {
         };
         const meal = liveMeals.newest(epoch);
         let hunt = meal ? said(meal.predator, meal.phase, meal.t0) : null;
+        // SEE-IT: else a real chase acted now (the record's escape, before the miss), before a hunter only out searching.
+        if (!hunt && liveEscapes.size) {
+            const chase = liveEscapes.debug().filter((e) => e.phase === "acting" && e.missAt !== null && epoch >= e.t0 && epoch - e.t0 < e.missAt).sort((a, b) => b.t0 - a.t0)[0];
+            if (chase) hunt = said(chase.predator, "hunting", chase.t0);
+        }
         if (!hunt && hunting.active) {
             let best: {id: string; since: number} | null = null;
             for (const id of hunting.predators()) {
@@ -12183,7 +12193,8 @@ const walkOf = (slug: string): number => {
                 const since = hunting.since(entry.animal, epoch);
                 if (since !== null && (!best || since > best.since || (since === best.since && id > best.id))) best = {id, since};
             }
-            hunt = best ? said(best.id, "hunting", best.since) : null;
+            // (SEE-IT: out on its foray, no chase yet: searching, never "a hunt is under way".)
+            hunt = best ? said(best.id, "searching", best.since) : null;
         }
         huntAsked = {at: now, hunt};
         return hunt;
@@ -14222,6 +14233,27 @@ const walkOf = (slug: string): number => {
             return entry ? practiceStateOf(entry.animal) : null;
         },
         watch: (on: boolean) => (on ? startWatch() : stopWatch()),
+        // SEE-IT: a NOW line's tap: Watch, starting on that animal, framed to its size (an insect close), followed.
+        watchAnimal: (id: string) => {
+            const entry = findEntry(id);
+            if (!entry || reducedMotion || options.recording) return false;
+            if (!watchOn) startWatch();
+            const nowS = performance.now() / 1000;
+            watchState = {shot: {id, other: null, kind: "signature", score: 0, from: nowS}, lostAt: null, recent: [], hidden: []};
+            watchAskedAt = nowS;
+            options.onWatch?.(true, "signature");
+            directing = true;
+            try {
+                pairFramed = null;
+                // (Face to face, except where the selection's own view is the one that sees it: up a tree, underground, in the air.)
+                const close = !entry.place.canopy && !entry.place.burrow && !(entry.state.airborne && entry.air > 0.5);
+                arrive(id, close);
+                follow(id);
+            } finally {
+                directing = false;
+            }
+            return true;
+        },
         watching: () => watchOn,
         setClockScale: (scale, atMs) => {
             // Development: the world's time runs `scale` times faster from now, or from `atMs` (a day-night recording); 1 is the clock again.
@@ -14229,6 +14261,7 @@ const walkOf = (slug: string): number => {
             clockAnchor = now;
             clockAnchorReal = arkNowMs();
             clockScale = Math.max(Number.isFinite(scale) ? scale : 1, 1);
+            clockSet = clockScale !== 1 || atMs !== undefined;
             if (clockScale === 1 && atMs === undefined) clockAnchor = clockAnchorReal = arkNowMs();
             setLight();
         },

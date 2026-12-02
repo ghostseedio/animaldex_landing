@@ -31,6 +31,12 @@ export type ArkWatchOptions = {
     /** The picture's width over its height. */
     aspect: () => number;
     onEnd?: (why: ArkWatchEnd, report: ArkReplayShotReport) => void;
+    /**
+     * SEE-IT: the act is over in the live world (tapped late): it is REPLAYED at its own time instead (the recorder's shot,
+     * `replay/shot.ts` not live: the Ark's clock pinned to the event, the record fed to the layers again, then let go).
+     * The caller says so in its caption: a replay, never passed off as live.
+     */
+    replayed?: boolean;
     /** The frame clock: `performance.now()` in seconds (a test's, the harness's). */
     now?: () => number;
     /** The next frame (`requestAnimationFrame`; the harness steps it itself). */
@@ -80,7 +86,8 @@ export function startArkWatch(options: ArkWatchOptions): ArkWatch {
     const {handle, replay} = options;
     const now = options.now ?? (() => performance.now() / 1000);
     const frame = options.frame ?? ((step: () => void) => void requestAnimationFrame(step));
-    const shot: ArkReplayShot = createArkReplayShot({handle: forTier(handle), replay, aspect: options.aspect, lead: 0.5, live: true, cast: options.cast});
+    const replayed = Boolean(options.replayed);
+    const shot: ArkReplayShot = createArkReplayShot({handle: forTier(handle), replay, aspect: options.aspect, lead: replayed ? 2 : 0.5, live: !replayed, cast: options.cast});
     const from = handle.view();
     const began = now();
     let last = began;
@@ -89,6 +96,8 @@ export function startArkWatch(options: ArkWatchOptions): ArkWatch {
     handle.select(null);
     handle.follow(null);
     shot.begin();
+    // (A replay starts at its own moment at once: no unseen settling frames on the live page.)
+    if (replayed) shot.settle();
     const stop = (why: ArkWatchEnd) => {
         if (!running) return;
         running = false;

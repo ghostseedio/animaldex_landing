@@ -299,6 +299,25 @@ export type RecipeIntentInput = {
 /** The recipes the card calls social (`ark-animal-status.ts` arkRecipeActivity): what an SD social mode is. */
 const SOCIAL_RECIPE = new Set(["courting", "sparring", "playing", "calling", "nest", "eggs"]);
 
+/**
+ * Lane SEE-IT (owner 2026-12-02: "if the ostrich is the last one it wouldn't be courting would it"): who has someone to
+ * court, by animal id, from the last wiring of its island (`wireRecipes`): a grown one of its kind of the other sex (any
+ * other grown one for a kind without sexes) on the same island. A courtship display alone (`strut_display`, `pushup`)
+ * is played only by one that has; a lone one keeps to its other recipes (its advertisement call, `call_bout`, where its
+ * kind has one), so neither the log nor the card ever says a lone animal is courting.
+ */
+const courtable = new Map<string, boolean>();
+
+/** Whether it has a partner to court (false: wired, none on its island; true: wired with one, or never wired: tests, scripts). */
+export function arkHasCourtPartner(id: string): boolean {
+    return courtable.get(id) ?? true;
+}
+
+/** A courtship recipe (its activity "courting"): played only by one with a partner to court. */
+function courtshipRecipe(id: string): boolean {
+    return arkRecipeActivity(recipeBase(id)) === "courting";
+}
+
 /** How often a bird whose drawn nest is finished still takes a slot to it with material, against one building it. */
 export const NEST_TEND = 0.4;
 /** sig2 (mammals): how often an own-nest species with no stored nesting months builds, against one in its season (a rat's day nest stands all year). */
@@ -332,6 +351,7 @@ export function recipeIntent(input: RecipeIntentInput): RecipeIntent | null {
         if (!hourOk(template, input.hours) && !(id === "nest_build" && species.ownNest && input.profile.activity === "nocturnal")) continue;
         if (template.sex === "male" && sex === "female") continue;
         if (template.sex === "female" && sex !== "female") continue; // 3.3 batch (D): a female's alone (egg-laying)
+        if (courtshipRecipe(id) && !arkHasCourtPartner(input.animal.id)) continue; // (SEE-IT: no one to court)
         // With the props' nests wired, it builds while its nest is growing (their stage), whatever the months say; once
         // its nest stands (the props draw it only in its breeding season, or with eggs or chicks, whose sitter sits),
         // it keeps coming back to it with material now and then, tending it (`NEST_TEND`): the drawn nest is there
@@ -1965,6 +1985,7 @@ function stayEpisode(world: ScheduleWorld, trip: Trip, owner: TripOwner, kit: Sc
             if (!template.replaces.includes(trip.doing) || !hourOk(template, hours)) continue;
             // (Lane SIG-OTHER: a stay where it is may be a sex's own, a male's low patrol; none of the older ones names a sex.)
             if (template.sex && template.sex !== "any" && template.sex !== sexLook(owner.animal.id, owner.slug).sex) continue;
+            if (courtshipRecipe(id) && !arkHasCourtPartner(owner.animal.id)) continue; // (SEE-IT: no one to court)
             if (random() >= weight * 0.6 * seasonFactor(species, template.season, trip.arrive)) continue;
             const start = trip.arrive + Math.max(1 + random() * Math.max(trip.end - trip.arrive - 40, 0), shakeOnArrival(trip, waterShakeOf(owner.slug), Math.max(owner.animal.length, 0.05)));
             episode = buildEpisode({world, kit, owner, species, template, anchor, t0: start, t1: Math.min(trip.end - 3, start + 60), seed: `${owner.animal.id}#here#${trip.slot}#${id}`, hours, yaw0: kit.basePose(world, trip, start).yaw});
@@ -2000,6 +2021,15 @@ export function wireRecipes(animals: WireInput[]) {
         bySpecies.set(a.slug, list);
     }
     pairEpisodes.clear();
+    // (SEE-IT: who has someone to court on this island: a grown one of its kind of the other sex, or any for a kind without sexes.)
+    for (const [slug, list] of Array.from(bySpecies)) {
+        const grown = list.filter((a) => !a.animal.young);
+        const sexes = grown.map((a) => sexLook(a.animal.id, slug).sex);
+        for (const a of list) {
+            const own = sexLook(a.animal.id, slug).sex;
+            courtable.set(a.animal.id, !a.animal.young && grown.some((b, k) => b !== a && (own === null || sexes[k] === null || sexes[k] !== own)));
+        }
+    }
     const link = (a: WireInput, b: WireInput, template: string) => {
         const key = a.animal.id < b.animal.id ? `${template}#${a.animal.id}#${b.animal.id}` : `${template}#${b.animal.id}#${a.animal.id}`;
         // Role "a": the male in a courtship; the dominant (then the id) in a contest.

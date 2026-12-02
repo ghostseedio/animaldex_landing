@@ -109,9 +109,17 @@ async function main() {
     await setAt(t0 + 0.05);
     await frames(4);
     const debug = (window as unknown as {__arkDebug: {meals: () => Array<Record<string, unknown> & {carcass: {x: number; z: number} | null; catchAt: number}>; entries: () => Array<{animal: {id: string; model_slug: string}; act: Record<string, unknown> | null}>; traces: () => unknown[]}}).__arkDebug;
-    const info = debug.meals()[0];
-    const centre = info?.carcass ?? {x: quarry.x, z: quarry.z};
-    const ground = handle.heightAt(centre.x, centre.z);
+    // (The meal is built when it begins, a minute after its record (`ark-act-hold.ts`): its carcass is asked for then,
+    // the prey's place until it is. Lane SEE-IT: read once here, before the build, the camera looked at empty ground.)
+    let centre = debug.meals()[0]?.carcass ?? {x: quarry.x, z: quarry.z};
+    let ground = handle.heightAt(centre.x, centre.z);
+    const carcassNow = () => {
+        const at = debug.meals()[0]?.carcass;
+        if (at && (at.x !== centre.x || at.z !== centre.z)) {
+            centre = at;
+            ground = handle.heightAt(at.x, at.z);
+        }
+    };
     const view = (distance: number, polar = 1.12, azimuth = 0.7, at: {x: number; z: number} = centre, lift = 0.4): ArkCameraView => ({target: {x: at.x, y: Math.max(ground, 0) + lift, z: at.z}, distance, polar, azimuth});
     const api = {
         info: () => debug.meals(),
@@ -119,11 +127,17 @@ async function main() {
         shot: async (s: number, distance: number, follow?: string, polar?: number, side?: boolean) => {
             // (Up to the moment in small steps, so the rigs' one-shots, lying down and getting up, play as they would.)
             await setAt(t0 + s - 2.5);
+            carcassNow();
+            // (The view near the moment first, so what is drawn there (its chunks streamed in, its models' levels) is
+            // settled by the moment; set exactly below. Lane SEE-IT: set only at the end, the catch was empty ground.)
+            const early = follow ? handle.locate(follow) : null;
+            handle.setView(view(distance, polar ?? 1.12, 0.7, early ? {x: early.x, z: early.z} : centre));
             for (let i = 1; i <= 25; i++) {
                 fake!.perf += 100;
                 fake!.date += 100;
                 await frames(1);
             }
+            carcassNow();
             // (`?jaw=1`: on the prey itself, wherever it is drawn: the swallow's view.)
             const preyAct = params.has("jaw") ? debug.entries().find((e) => e.animal.id === preyId && e.act && !e.act.hidden)?.act ?? null : null;
             // (Following an animal in an act: where the act draws it, not where its schedule last put it.)

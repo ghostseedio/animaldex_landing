@@ -4999,6 +4999,7 @@
     "hunt": {
       "hunting": "A hunt is under way · {animal}",
       "eating": "A meal is under way · {animal}",
+      "searching": "On the prowl · {animal}",
       "label": "{line}. Show me"
     },
     "sound": {

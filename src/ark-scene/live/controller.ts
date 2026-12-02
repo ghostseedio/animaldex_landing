@@ -54,6 +54,9 @@ import {hashString} from "@/ark-scene/world";
 import {ZONE_REGION, type ArkSceneHandle, type ArkSnapshot, type GrassKey} from "@/ark-scene/types";
 import {ArkLiveLogView} from "@/ark-scene/live/log-view";
 import {breedFocus, isBreedKind, youngStillWanted, YOUNG_WAIT_MS} from "@/ark-scene/live/breed-focus";
+import {arkCourtPartners} from "@/lib/ark-court-partner";
+import {arkTwoIslands} from "@/lib/ark-islands";
+import {sexLook} from "@/ark-scene/behaviour-recipes";
 
 /** The words the log needs (the Ark's `live` and `replay`, and "Show me"), as the page or `/api/ark/words` has them. */
 export type ArkLiveWordsIn = {live?: Partial<ArkLiveText["live"]> | null; replay?: Partial<ArkLiveText["replay"]> | null; showMe?: string | null; /** The schedule's moments' words (`ark.activity`). */ activity?: Partial<ArkActivityWords> | null; /** V1: the marks' words (`ark.endangered`'s "Last one" and "Critical", `ark.life.lone`) and the states' (`ark.seen`). */ endangered?: {last?: string | null; critical?: string | null} | null; life?: ({lone?: string | null} & Partial<Record<GrassKey, string | null>>) | null; seen?: Partial<Record<string, string | null>> | null; /** ARK-MATING-SHOWN: a clutch's countdown's (`ark.eggs`). */ eggs?: Partial<Record<string, string | null>> | null; /** MATE-FINDING: the far mate's lines (`ark.mate`). */ mate?: Partial<Record<string, string | null>> | null; /** BROODS: the broods' lines (`ark.broods`). */ broods?: Partial<Record<string, string>> | null} | null;
@@ -151,6 +154,14 @@ export function arkLiveTextOf(input: ArkLiveWordsIn): ArkLiveText {
     return words(input).text;
 }
 
+/**
+ * SEE-IT: the event log is also read this often (ms) while the page is in front, whatever the snapshot says. It was
+ * read only when a 45 s snapshot changed who was aboard, so a mating (nobody comes or goes) waited for the next change:
+ * its line came ~97 s after the act, with ~12 s of it left to watch.
+ */
+const EVENTS_POLL_MS = 12_000;
+/** SEE-IT: a mating's line stays this long (ms) after its row: a tap while it is acted watches it, after that replays it. */
+const MATED_STAY_MS = 4 * 60_000;
 /** Pages of the event log read in a row at most when the server says there are more (`more`). */
 const MORE_PAGES = 4;
 /** How long a moment's animal and kind keep the same act seen near the camera from being said again (ms). */
@@ -326,7 +337,8 @@ export class ArkLive {
             const t = at(String(item.id));
             if (!Number.isFinite(t) || item.source !== "server") continue;
             const held = item.kind === "meal" || item.kind === "death" || item.kind === "starved" || item.kind === "extinction" || item.say === "escaped";
-            const until = held || item.kind === "birth" ? (arkActStart(t / 1000) + 20) * 1000 : item.kind === "mated" ? t + 100_000 : item.kind === "hatched" ? t + 50_000 : NaN;
+            // (SEE-IT: a meal's line stays through its chase and the first of its eating; a mating's through its act and after.)
+            const until = held || item.kind === "birth" ? (arkActStart(t / 1000) + (item.kind === "meal" ? 120 : 20)) * 1000 : item.kind === "mated" ? t + MATED_STAY_MS : item.kind === "hatched" ? t + 50_000 : NaN;
             if (until > now) item.stay = until - now;
         }
         return items;
@@ -628,7 +640,7 @@ export class ArkLive {
             // (A scene without animal logs: the log says them all the same.)
         }
         // Saved signature moves (SIG-EVENTS, `signature-events.ts`): said for everyone, and the animal plays its recipe in view.
-        const moves = signatureEventItems(raw, from, (key) => this.said.has(key)).concat(cacheEventItems(raw, from, (key) => this.said.has(key)));
+        const moves = this.loneNotCourting(signatureEventItems(raw, from, (key) => this.said.has(key))).concat(cacheEventItems(raw, from, (key) => this.said.has(key)));
         for (const item of moves) this.remember(item.id);
         if (moves.length) this.push(moves);
         const cues = signatureCues(raw, from);
@@ -668,6 +680,22 @@ export class ArkLive {
         if (!items.length) return;
         this.push(items);
         this.readDormant();
+    }
+
+    /**
+     * SEE-IT (owner 2026-12-02): a saved courtship of an animal with no one of its kind to court on its island (the last
+     * ostrich) is said as its call, never as courting (`ark-court-partner.ts`).
+     */
+    private loneNotCourting(items: ArkLiveItem[]): ArkLiveItem[] {
+        const read = this.current;
+        if (!read || !items.some((item) => item.activity === "courting")) return items;
+        const partners = arkCourtPartners(read.animals, arkTwoIslands(read), (animal) => sexLook(animal.id, animal.model_slug).sex);
+        for (const item of items) {
+            if (item.activity !== "courting" || !item.focus.animalId || partners.has(item.focus.animalId) || !read.animals.some((animal) => animal.id === item.focus.animalId)) continue;
+            item.activity = "calling";
+            delete item.line;
+        }
+        return items;
     }
 
     /** The kinds dormant now (`/api/ark/dormant`, beside the events' URL), handed to the scene; again every ten minutes. */
@@ -863,7 +891,11 @@ export class ArkLive {
         this.push(arkLiveArrivalsFromSnapshot(fresh));
     }
 
+    /** SEE-IT: when the event log was last asked (the frame clock, ms). */
+    private eventsAskedAt = -Infinity;
+
     private readEvents(before: ArkSnapshot, next: ArkSnapshot, page = 0) {
+        this.eventsAskedAt = performance.now();
         if (this.reading) {
             // One read at a time: the next covers whatever changed meanwhile.
             this.pendingRead = {before: this.pendingRead?.before ?? before, next};
@@ -931,6 +963,8 @@ export class ArkLive {
         if (now - this.dormantAt > 600_000) this.readDormant();
         if (now - this.crisesAt > this.crisesEvery) this.readCrises(); // V1
         if (now > this.broodsDue) this.readBroods(); // BROODS
+        // SEE-IT: the record's acts (a mating, a catch, an escape) read within seconds, not at the next change of who is aboard.
+        if (this.options.eventsUrl && this.current && !this.reading && now - this.eventsAskedAt > EVENTS_POLL_MS) this.readEvents(this.current, this.current);
         this.seen?.tick(); // V1: the casts whose act is over let go
         // Seen and now: only while the log is open (above the card too, when one is up: a line said late is no longer happening).
         const open = !this.view.isCollapsed && !this.options.reducedMotion;
@@ -998,6 +1032,8 @@ export class ArkLive {
             })) return done();
         }
         this.seen?.stop();
+        // SEE-IT: a NOW line (its act happening now: courting, hunting, fishing...) starts Watch on its animal, not its card.
+        if ((line as Partial<ArkLiveLine>).source === "now" && animalId && scene.locate(animalId) && scene.watchAnimal?.(animalId)) return done();
         // 3.3 fix (breeding taps): a pair, a clutch, a young: chosen when aboard, drawn now or not (`breed-focus.ts`).
         if (isBreedKind(line.kind)) {
             const aboard = new Set((this.current?.animals ?? []).map((animal) => animal.id));

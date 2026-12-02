@@ -17,6 +17,7 @@ import table from "@/ark-scene/flows/flow-params.json";
 import type {ArkActivityKey} from "@/lib/ark-animal-status";
 import {flowStepAt, flowSteps, forgetFlows, stepCardIn, stepCard, stepLine, stepLineIn, type FlowServer, type FlowStep, type FlowSubject, type FlowWords} from "@/ark-scene/flows/flows";
 import type {FlowParams} from "@/ark-scene/flows/params";
+import {arkHasCourtPartner} from "@/ark-scene/behaviour-recipes";
 
 type Beat = "walk" | "run" | "fly" | "glide" | "swim" | "enter_water" | "exit_water" | "climb" | "pause" | "shake" | "bite" | "chew" | "step" | "scan" | "peck" | "drink" | "preen" | "rest" | "sleep" | "play" | "stalk";
 type StayBeat = {at: number; beat: Beat; x: number; z: number; yaw: number; dur?: number};
@@ -146,7 +147,8 @@ export function flowActivity(id: string, epoch: number): ArkActivityKey | null {
         case "drink": return "drinking";
         case "wary": return "wary";
         case "keptEat": return "feeding";
-        case "display": case "court": case "mate": case "dance": return "courting";
+        // (SEE-IT: a display with no one of its kind to court on its island is its advertisement, never courting.)
+        case "display": case "court": case "mate": case "dance": return arkHasCourtPartner(id) ? "courting" : "calling";
         case "build": return "nest";
     }
     return null;

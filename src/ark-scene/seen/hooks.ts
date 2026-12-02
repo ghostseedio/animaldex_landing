@@ -77,7 +77,9 @@ export const ARK_SEEN_ENGLISH = {
     ifAllGoesWell: "if all goes well",
     minutes: "{n} min",
     hours: "{n} h",
-    days: "{n} days"
+    days: "{n} days",
+    // SEE-IT: a watched act already over in the live world is replayed at its own time, and its caption says so.
+    replay: "Replay · {line}"
 } as const;
 export type ArkSeenWords = Partial<Record<keyof typeof ARK_SEEN_ENGLISH, string>>;
 
