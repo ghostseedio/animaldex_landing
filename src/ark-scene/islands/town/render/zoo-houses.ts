@@ -551,6 +551,10 @@ export function buildZooHouses(enclosures: readonly ZooEnclosure[]): ZooHouses {
     if (parts.glow.triangles) add(parts.glow.toGeometry(), glowMaterial(), "zoo-houses:glow", false);
     if (parts.water.triangles) add(parts.water.toGeometry(), waterMaterial(), "zoo-houses:water", false, 3);
     if (parts.glass.triangles) add(parts.glass.toGeometry(), glassMaterial(), "zoo-houses:glass", false, 4);
+    // (WORLD-TOWN, heap: every Geo's plain arrays let go now their geometry is made, `Geo.release`. The halls' plots,
+    // returned below, held the parts through a closure's context: 22 MB of the JS heap on v2, 33 MB on v3, the desert
+    // plants' fluted stems the most of it, WORLD-WILD's heap measure.)
+    for (const geo of [shellGeo, plinths, under, hallWater, ...Object.values(parts)]) geo.release();
     return {
         group,
         floors: zooHouseFloors(houses),
