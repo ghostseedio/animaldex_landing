@@ -12,7 +12,7 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
 import {abilitiesOf} from "@/ark-control/species";
-import {CentredTerrain, type IslandPens} from "@/ark-practice/terrain";
+import {CentredTerrain, practiceWildSource, type IslandPens} from "@/ark-practice/terrain";
 import {flightInput, keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
 import {canopyPointsOf} from "@/ark-practice/canopy-points";
 import {penBefore, PracticeRoom, practiceRefusal, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
@@ -108,7 +108,7 @@ function townPensFor(world: Extract<ArkPracticeWorld, {island: "town"}>): Promis
 /** Practice's terrain for an island (the town's with its pens). */
 function practiceTerrain(world: ArkPracticeWorld, pens: IslandPens | null): CentredTerrain | LazyTerrain {
     // (The town island in its own square across the strait, with its pens; the wild island round the middle.)
-    return world.island === "town" ? new CentredTerrain("town", world.half, world.sampler, world.centre, penBefore() ? null : pens) : new LazyTerrain("wild", TERRAIN_HALF, world.sampler, null);
+    return world.island === "town" ? new CentredTerrain("town", world.half, world.sampler, world.centre, penBefore() ? null : pens) : new LazyTerrain(practiceWildSource(world.sampler.half ?? TERRAIN_HALF, world.sampler));
 }
 
 /** A practice room for an animal where the scene draws it (the panel's start and the development sweep). */

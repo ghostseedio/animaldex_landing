@@ -15,6 +15,31 @@ export type IslandPens = {penAt(x: number, z: number): number; readonly pens: re
 import {CELL_SIZE, cellAt, keyIndex, penOfKey, samplerSource, withPen, type CellSource, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {IslandId} from "@/ark-control/islands";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
+import {solidsFromColliders, type ColliderLike} from "@/ark-control/solids";
+import {freshWaterAt} from "@/ark-scene/water-level";
+import {WATER_KIND, type WaterKindCode} from "@/ark-control/terrain";
+
+/**
+ * Practice on the wild island: the cells the live server's atlas has (`islands.ts` islandSource for "wild": the lake's
+ * and the river's fresh water by `freshWaterAt`, no pens, and the island's solids from the scene's colliders, judged
+ * exactly), built at once from the scene's own sampler. The bare sampler (`samplerSource`) had no solids, so practice's
+ * cells were blocked by the walk grid's margins round every rock where the server's are not (the owner, 2026-12-02: a
+ * stone centipede on open sand, "It can't go there").
+ */
+export function practiceWildSource(half: number, sampler: ArkWorldSampler): CellSource {
+    const solids = solidsFromColliders((sampler.colliders?.list ?? []) as unknown as ColliderLike[]);
+    return {
+        island: "wild",
+        half,
+        version: `practice|wild|${sampler.version}`,
+        sampler,
+        waterKind: (x, z): WaterKindCode => (freshWaterAt(x, z) >= 0.5 ? WATER_KIND.FRESH : WATER_KIND.SALT),
+        penAt: () => 0,
+        pens: [],
+        solids,
+        open: []
+    };
+}
 
 export class CentredTerrain implements Terrain {
     private readonly cells = new Map<number, TerrainCell>();

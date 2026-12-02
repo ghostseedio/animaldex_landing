@@ -149,7 +149,7 @@ export function agreementCases(island: IslandId, t: Terrain): AgreementCase[] {
     const flat = (cells: TerrainCell[]) => Math.max(...cells.map((c) => c.height)) - Math.min(...cells.map((c) => c.height)) < 0.6;
 
     // Everywhere: open ground, and a wall, a trunk or a rock in the way.
-    ground("a fox trots across open ground", "walk on open ground", "red-fox", facts("red-fox"), findRun(t, 6, (c) => c.every((x) => walkable(x) && x.pen === 0) && flat(c)), 6, "accept");
+    ground("a fox trots across open ground", "walk on open ground", "red-fox", facts("red-fox"), findRun(t, 6, (c, r) => c.every((x) => walkable(x) && x.pen === 0) && flat(c) && clearOfSolids(t, "red-fox", r, {x: r.x + r.dx * 6, z: r.z + r.dz * 6})), 6, "accept");
     ground("a fox walks into something solid", "blocked cells (trunks, rocks, walls, buildings)", "red-fox", facts("red-fox"), findRun(t, 3, (c) => c.slice(0, 3).every((x) => walkable(x) && x.pen === 0) && flat(c.slice(0, 3)) && Boolean(c[3].flags & CELL.BLOCKED)), 3, "refuse");
     // A flyer into a roof or a drawn rock lower than its top (the flight floor).
     air("a sparrow flies into what stands higher than it", "the flight floor (roofs, rocks)", "house-sparrow", facts("house-sparrow"), findRun(t, 3, (c) => c.slice(0, 3).every((x) => walkable(x) && x.pen === 0 && (x.floor ?? x.height) <= x.height + 0.05) && flat(c.slice(0, 3)) && (c[3].floor ?? c[3].height) > Math.max(...c.slice(0, 3).map((x) => x.height)) + 1.6 && penKind(c[3].pen) !== "zoo"), 3, (c) => c.height + 0.7, "refuse");

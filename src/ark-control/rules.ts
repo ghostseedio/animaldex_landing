@@ -320,6 +320,25 @@ export function restingY(a: Abilities, mode: Mode, cell: TerrainCell, ground: nu
     }
 }
 
+/**
+ * A body that is in a blocked cell may move (the owner, 2026-12-02, practice on the v3 wild island: a mangrove crab drawn
+ * on a boulder at the shore, "It can't go there" whichever way it was pushed). A cell is blocked whole where a rock or a
+ * building stands over it, a metre at a time; the scene draws a small animal on a rock's top or flank, in a landform's
+ * apron, so it can be in one, and every step it took was into a blocked cell. A step that starts in a blocked cell is
+ * not refused for the blocked cells it crosses (it climbs down, walks off, never back in from outside); the island's
+ * solids are still judged exactly, the body against the shapes (`solids.ts`: it may leave one it starts in).
+ */
+export function leavesBlocked(terrain: Terrain, from: {x: number; y: number; z: number; mode: Mode}): boolean {
+    const cell = standingCell(terrain, from.x, from.z, from.mode, from.y).cell;
+    return Boolean(cell && cell.flags & CELL.BLOCKED);
+}
+
+/** The cell as a body leaving a blocked one sees it: not blocked, walkable where it is dry. */
+export function unblocked(cell: TerrainCell | null): TerrainCell | null {
+    if (!cell || !(cell.flags & CELL.BLOCKED)) return cell;
+    return {...cell, flags: (cell.flags & ~CELL.BLOCKED) | (cell.depth <= 0 ? CELL.WALK : 0)};
+}
+
 /** One end of a path: where it is, at what height, in what mode. */
 export type PathEnd = {x: number; y: number; z: number; mode: Mode};
 
@@ -348,6 +367,8 @@ function baseAt(a: Abilities, terrain: Terrain, mode: Mode, x: number, z: number
  */
 export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, from: PathEnd, to: PathEnd, pad = 0, minRun = 0.05): PathFail | null {
     const switching = from.mode !== to.mode;
+    // (Where it starts in a blocked cell, the cells it crosses are not walls to it: `leavesBlocked`.)
+    const free = leavesBlocked(terrain, from);
     const descending = to.y < from.y - 1e-6;
     const limits = stepLimits(a, facts.zone);
     const modeAt = (f: number): Mode => (f < 0.5 && switching ? from.mode : to.mode);
@@ -359,7 +380,9 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     walkLine(from.x, from.z, to.x, to.z, (x, z, f) => {
         const mode = modeAt(f);
         const y = from.y + (to.y - from.y) * f;
-        const {cell: c, ground: g} = standingCell(terrain, x, z, mode, y);
+        const stand = standingCell(terrain, x, z, mode, y);
+        const g = stand.ground;
+        const c = free ? unblocked(stand.cell) : stand.cell;
         const yHere = GROUNDED.has(mode) && mode !== "burrow" && c ? restingY(a, mode, c, g, y) : y;
         const verdict = cellAllows(a, facts, mode, c, yHere, g, descending);
         if (!verdict.ok) {
@@ -368,7 +391,8 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
             if (switching) {
                 const om = mode === to.mode ? from.mode : to.mode;
                 const o = standingCell(terrain, x, z, om, y);
-                other = cellAllows(a, facts, om, o.cell, GROUNDED.has(om) && om !== "burrow" && o.cell ? restingY(a, om, o.cell, o.ground, y) : y, o.ground, descending);
+                const oc = free ? unblocked(o.cell) : o.cell;
+                other = cellAllows(a, facts, om, oc, GROUNDED.has(om) && om !== "burrow" && oc ? restingY(a, om, oc, o.ground, y) : y, o.ground, descending);
             }
             if (!other.ok) {
                 fail = verdict.reason;

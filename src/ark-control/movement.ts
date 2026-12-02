@@ -23,7 +23,7 @@ import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {CELL, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
-import {arcVerdict, burstBand, capFor, ceilingY, cellAllows, canSwitch, flightFloorY, paddleLimit, pathVerdict, restingY, stepLimits, surfaceY, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
+import {arcVerdict, burstBand, capFor, ceilingY, cellAllows, canSwitch, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, stepLimits, surfaceY, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
 import {GRAVITY, jumpArc, jumpOf} from "@/ark-control/jump";
 import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
@@ -512,7 +512,10 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
         return true;
     }
     // (On its feet a deck holds it up, and a roof a flyer stands on at its height; a paddler keeps to the water under it.)
-    const {cell, ground} = standingCell(terrain, nx, nz, mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : "ground", s.y);
+    const stand = standingCell(terrain, nx, nz, mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : "ground", s.y);
+    const ground = stand.ground;
+    // (From a blocked cell (a crab drawn on a boulder), the cells it crosses are not walls to it: `rules.ts` leavesBlocked.)
+    const cell = leavesBlocked(terrain, s) ? unblocked(stand.cell) : stand.cell;
     if (!cell) {
         next.blocked = "terrain";
         return false;
@@ -730,13 +733,17 @@ function airStep(next: MoverState, s: MoverState, fx: number, fz: number, vy: nu
     // Steered (`smooth`) it keeps 0.3 m over what is below eased up to, never popped: a take-off rises through it, a
     // landing comes down through it; a rise ahead higher than it is still stops it.
     const moved = x !== s.x || z !== s.z;
+    // (A take-off's first step rises to its own floor, never up onto a rock beside it: with the walk grid's margins gone
+    // from the wild island's cells (`terrain.ts` cellAt) a flyer may stand at a boulder's foot, and its take-off popped it
+    // onto the top, 5 m in a frame.)
+    const wasAir = s.mode === "air" || floor > flightFloorY(terrain.cell(s.x, s.z) ?? cell, terrain.height(s.x, s.z)) + AIR_LIFT_M;
     const top = floor + 0.3;
     let lifted: number;
     if (!ctx.smooth) {
         lifted = Math.max(y, top);
-        if (lifted > Math.max(s.y, y) + AIR_LIFT_M && s.mode === "air" && moved) return "blocked";
+        if (lifted > Math.max(s.y, y) + AIR_LIFT_M && wasAir && moved) return "blocked";
     } else {
-        if (floor > Math.max(s.y, y) + AIR_LIFT_M && s.mode === "air" && moved) return "blocked";
+        if (floor > Math.max(s.y, y) + AIR_LIFT_M && wasAir && moved) return "blocked";
         lifted = landing || y >= top ? Math.max(y, floor) : Math.max(y, Math.min(top, Math.max(s.y, floor) + 1.5 * dt));
     }
     y = lifted;

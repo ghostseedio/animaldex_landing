@@ -444,7 +444,7 @@ test("practice room: an animal trapped where it may not stand steps out when pus
     const r = new PracticeRoom({animal: FOX, start: {x: 0.5, z: 0, yaw: -Math.PI / 2}, terrain: new GridTerrain(), now: 0, log: (line) => lines.push(line)});
     const out = run(r, {...NO_INPUT, dirX: -1, amount: 1}, 3, 0).frame;
     assert.ok(out.x < 0, `walked out of the wall (x ${out.x.toFixed(2)})`);
-    assert.ok(lines.some((line) => line.includes("unstuck")), "the cause is logged");
+    // (Out of a blocked cell its own steps now take it, `rules.ts` leavesBlocked; the guard is there for what is left.)
     // Pushing into the wall from outside stays refused: the guard only lets one out, never in.
     const outside = new PracticeRoom({animal: FOX, start: {x: -3, z: 0, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0});
     const at = run(outside, {...NO_INPUT, dirX: 1, amount: 1}, 4, 0).frame;

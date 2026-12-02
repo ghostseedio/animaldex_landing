@@ -264,7 +264,15 @@ export function cellAt(first: CellSource | ArkWorldSampler, x: number, z: number
     }
     let floor = s.flightFloor ? Math.max(height, Math.fround(s.flightFloor(x, z))) : height;
     const canopy = s.canopyTop ? Math.fround(s.canopyTop(x, z)) : -Infinity;
-    let blocked = !pool && s.blocked(x, z, 0);
+    // The wild island with its solids (`islands.ts` islandSource: the atlas's, practice's) judges its solids exactly (the
+    // body against the shapes, `rules.ts` pathVerdict): its cells are not blocked by the sampler's `blocked`, the walk
+    // grid's (its 2 m cells keep walkers ROCK_MARGIN, 1.25 m, off every rock's box, and out of every bush), nor by any
+    // solid over a cell's middle (a v3 landform's collider is its footprint's circle, its scree apron inside it). A stone
+    // centipede on open sand in such a band was in a blocked cell and every step was refused ("It can't go there", the
+    // owner 2026-12-02). Only where a rock's top raises the flight floor is a wild cell blocked (below).
+    // The town keeps its cells as before (its buildings' insides are blocked cells under their roofs).
+    const exact = source.island === "wild" && Boolean(source.solids?.length);
+    let blocked = !pool && !exact && s.blocked(x, z, 0);
     // The solids as drawn: one that stands on the ground over the cell's middle blocks it (whatever body: its middle is
     // in it); a building's part or the falls' cliff is what a flight keeps above (the town's roofs' rule).
     const solids = solidIndexOf(source);
@@ -272,9 +280,11 @@ export function cellAt(first: CellSource | ArkWorldSampler, x: number, z: number
         for (const solid of solids.near(x, z, PART_REACH + 0.01)) {
             const d = solidDistance(solid, x, z);
             if ((solid.kind === "building" || solid.kind === "cliff") && d < PART_REACH) floor = Math.max(floor, Math.fround(solid.y1 + PART_CLEAR));
-            if (!pool && d < 0 && solid.gap === 0 && solid.y0 <= height + STANDS_FOOT && solid.y1 >= height + STANDS_TALL) blocked = true;
+            if (!pool && !exact && d < 0 && solid.gap === 0 && solid.y0 <= height + STANDS_FOOT && solid.y1 >= height + STANDS_TALL) blocked = true;
         }
     }
+    // (Wild, exact: a rock's top or the cliff over the cell, as its raised flight floor says; a body in one may leave it.)
+    if (exact && !pool && floor > height + 0.05) blocked = true;
     // A deck (the town's bridges and breakwaters): walked on at its own height, the water under it a swimmer's.
     const deckAt = pool ? null : source.deckAt?.(x, z) ?? null;
     const deck = deckAt === null ? null : Math.fround(Math.max(deckAt, height));
