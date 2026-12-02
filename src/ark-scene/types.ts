@@ -1,6 +1,7 @@
 import type {ArkHunting} from "@/lib/ark-hunting";
 import type {ArkWorldLayout} from "@/ark-scene/islands/wild-default";
 import type {RideHost, RideSpot} from "@/ark-practice/ride";
+import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import type {ArkActivity} from "@/lib/ark-daylight";
 import type {ArkAct, ArkEventAnimal} from "@/lib/ark-life";
 import type {ArkSeenNow} from "@/lib/ark-live-log";
@@ -268,6 +269,12 @@ export type ArkSnapshot = {
      * `v2`: today's island (`islands/wild-default.ts` arkWildIslandFor).
      */
     world_layout?: ArkWorldLayout | null;
+    /**
+     * Lane ARBOREAL (PROPOSED, not sent yet): the server's `voyage_config.canopy_range` switch, the canopy range rule's
+     * version (`positions/canopy-range.ts` CANOPY_RANGE_VERSION) while it is on: tree-dwellers travel tree to tree through
+     * their ranges, the engine and every viewer the same. Absent, 0 or false: off (today's look).
+     */
+    canopy_range?: number | boolean | null;
 };
 
 /** One rest (`player_rests`): the kept pose, its facing (null: unknown), its mode ("walk", "fly", "swim"…), when it was let go. */
@@ -510,7 +517,7 @@ export type ArkPracticeState = {id: string; drawn: boolean; town: boolean; busy:
 
 export type ArkPracticeWorld =
     | {island: "wild"; sampler: import("@/ark-scene/world-sampler").ArkWorldSampler}
-    | {island: "town"; sampler: import("@/ark-scene/world-sampler").ArkWorldSampler; half: number; centre: {x: number; z: number}; /** The cars there now, solid to a steered animal. */ movers?: ((x: number, z: number, reach: number) => import("@/ark-scene/collide/colliders").Collider[]) | null};
+    | {island: "town"; sampler: import("@/ark-scene/world-sampler").ArkWorldSampler; half: number; centre: {x: number; z: number}; /** The zoo's open enclosures (its pens' layout). */ open?: readonly string[]; /** The cars there now, solid to a steered animal. */ movers?: ((x: number, z: number, reach: number) => import("@/ark-scene/collide/colliders").Collider[]) | null; /** PRACTICE-PEN: where the animal asked about is kept (its tank, cage, room or zoo house), or null. */ kept?: import("@/ark-scene/islands/town/kept-place").KeptPlace | null};
 
 export type ArkPuppet = {
     id: string;
@@ -590,6 +597,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * spot is drawn; `spot` its spot while it is on its host (null: off it, hopping about). Null: no host (not a rider).
      */
     practiceRide?: (id: string) => {host: RideHost; spot: RideSpot | null} | null;
+    /**
+     * Lane ARBOREAL: a tree-dweller's canopy range while the server's switch is on (Space up in a tree crosses to the next
+     * tree on it: `canopy-range.ts` rangeCrossTo), else null.
+     */
+    practiceRange?: (id: string) => CanopyRange | null;
     /**
      * Practice: each of the reader's own animals in the read and how the scene has it now: drawn one by one this frame
      * (else in its herd, past the render distance, before its first step, or with no place), on the town island, busy in a

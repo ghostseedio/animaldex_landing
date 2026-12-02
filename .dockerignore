@@ -51,3 +51,7 @@ SEO-IDENTIFICATION-AUDIT-TABLE.md
 **/*.test.tsx
 **/*.spec.ts
 **/*.spec.tsx
+
+# ark-control's local build outputs: the image builds and bakes its own (Dockerfile, ark-control-build)
+ark-control/dist
+ark-control/atlas

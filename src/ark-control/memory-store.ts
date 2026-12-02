@@ -48,8 +48,10 @@ export class MemoryStore implements Store {
     on = true;
     /** Fail every call (the store-down tests). */
     down = false;
-    /** M2's behaviour acts as recorded (`voyage_player_acts` rows of kind share, show_food or back_off). */
+    /** M2's behaviour acts as recorded (`voyage_player_acts` rows of kind `behaviour`; `kind` is the behaviour id). */
     readonly behaviours: Array<{sessionId: string; animalId: string; island: IslandId; kind: Behaviour; release: string; at: number}> = [];
+    /** M2's `voyage_player_rests` (decision 554): each animal's lock pose when its lock went, overwritten by the next. */
+    readonly rests = new Map<string, {x: number; z: number; y: number; mode: string; yaw?: number}>();
 
     constructor(private readonly now: () => number) {}
 
@@ -122,7 +124,11 @@ export class MemoryStore implements Store {
     private close(sessionId: string, reason: ReleaseReason, at: number, stats: SessionStats | null): boolean {
         const s = this.sessions.get(sessionId);
         const entry = Array.from(this.locks).find(([, l]) => l.sessionId === sessionId);
-        if (entry) this.locks.delete(entry[0]);
+        if (entry) {
+            this.locks.delete(entry[0]);
+            // (M2's AFTER DELETE trigger on the lock: its last heartbeat pose becomes the animal's rest.)
+            if (entry[1].pose) this.rests.set(entry[0], {...entry[1].pose});
+        }
         if (!s || s.endedAt !== null) return false;
         s.endedAt = Math.max(Math.min(at, entry ? entry[1].expiresAt : at), s.startedAt);
         s.reason = reason;
@@ -196,7 +202,7 @@ export class MemoryStore implements Store {
                 continue;
             }
             const poseOk = Math.abs(beat.x) <= 5000 && Math.abs(beat.z) <= 5000;
-            this.locks.set(animalId, {...lock, expiresAt: now + LOCK_TTL_S * 1000, pose: poseOk ? {x: beat.x, z: beat.z, y: beat.y, mode: beat.mode} : lock.pose});
+            this.locks.set(animalId, {...lock, expiresAt: now + LOCK_TTL_S * 1000, pose: poseOk ? {x: beat.x, z: beat.z, y: beat.y, mode: beat.mode, yaw: beat.yaw} : lock.pose});
             extended++;
             live.push({session: beat.session, ...this.presenceOf(lock.userId)});
         }
@@ -222,13 +228,15 @@ export class MemoryStore implements Store {
         this.close(sessionId, reason, this.now(), stats);
     }
 
-    /** M2's `ark_live_behaviour_v1`: a live session holding its lock; at most one of each kind per session a real minute. */
+    /** M2's `ark_live_behaviour_v1`: a live session holding its lock; at most one of each id per session a real minute, 20 in all. */
     async behaviour(sessionId: string, kind: Behaviour, release: string): Promise<BehaviourResult> {
         if (this.down) throw new Error("store down");
         const now = this.now();
         const entry = Array.from(this.locks).find(([, l]) => l.sessionId === sessionId && l.expiresAt > now);
         if (!entry) return {ok: false, reason: "not_live"};
-        if (this.behaviours.some((b) => b.sessionId === sessionId && b.kind === kind && now - b.at < 60_000)) return {ok: false, reason: "cooling_down"};
+        if (!/^[a-z0-9_:.-]{1,64}$/.test(kind)) return {ok: false, reason: "not_now"};
+        const recent = this.behaviours.filter((b) => b.sessionId === sessionId && now - b.at < 60_000);
+        if (recent.some((b) => b.kind === kind) || recent.length >= 20) return {ok: false, reason: "cooling_down"};
         this.behaviours.push({sessionId, animalId: entry[0], island: entry[1].island, kind, release, at: now});
         return {ok: true};
     }

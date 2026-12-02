@@ -189,6 +189,12 @@ function playerRest(raw: unknown): ArkPlayerRest | null {
     return {animal_id: id, island: row.island, x, z, yaw, mode: text(row.mode), released_at: at};
 }
 
+/** The canopy range switch as sent: true, or a positive whole version; else null (off). */
+function canopyRangeOf(v: unknown): number | true | null {
+    if (v === true) return true;
+    return typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null;
+}
+
 export function decodeArkSnapshot(raw: unknown): ArkSnapshot | null {
     if (!raw || typeof raw !== "object") return null;
     const row = raw as Record<string, unknown>;
@@ -220,6 +226,8 @@ export function decodeArkSnapshot(raw: unknown): ArkSnapshot | null {
         // Part C: one island's read (`voyage_public_v3`): which island, and both islands' counts.
         ...(["wild", "town"].includes(row.island as string) ? {island: row.island as "wild" | "town"} : {}),
         ...(islandCounts(row.islands) ? {islands: islandCounts(row.islands)!} : {}),
+        // Lane ARBOREAL (PROPOSED, not sent yet): `voyage_config.canopy_range`, the canopy range rule's version while it is on.
+        ...(canopyRangeOf(voyage.canopy_range ?? row.canopy_range) !== null ? {canopy_range: canopyRangeOf(voyage.canopy_range ?? row.canopy_range)} : {}),
         // PROPOSED (not sent yet): the hunting protection of the launch grace.
         ...(huntGrace(voyage.hunt_grace ?? row.hunt_grace) ? {hunt_grace: huntGrace(voyage.hunt_grace ?? row.hunt_grace)!} : {})
     };

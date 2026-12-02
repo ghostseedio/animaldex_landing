@@ -4,7 +4,9 @@
  * serves it with the scene's art and the real snapshot (read in place from `--snapshot`, served as `real.json`, never
  * copied), and frames the shots of a plan on the page's controlled clock: the same moments before and after a change.
  *
- *   node scripts/ark-canopy-shots.mjs --snapshot <real.json> --plan <shots.json> --out <dir> [--quality high]
+ *   node scripts/ark-canopy-shots.mjs --snapshot <real.json> --plan <shots.json> --out <dir> [--quality high] [--range]
+ *   (--range: the page with `?canopyRange=1`, lane ARBOREAL's range trip on; a shot's `find: {pattern, range: style}`
+ *   finds an animal starting a crossing of that style)
  *
  * A plan is `[{name, epoch, id?, target?: {x, y, z}, distance, azimuth?, polar?, lift?, hours?}]`.
  */
@@ -79,7 +81,7 @@ if (localSet) {
 }
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.stack ?? e.message).slice(0, 600)));
-await page.goto(`${base}?world=v2&island=${arg("island", "wild")}&quality=${arg("quality", "high")}&epoch=${plan[0]?.epoch ?? ""}`, {waitUntil: "domcontentloaded", timeout: 120000});
+await page.goto(`${base}?world=v2&island=${arg("island", "wild")}&quality=${arg("quality", "high")}&epoch=${plan[0]?.epoch ?? ""}${process.argv.includes("--range") ? "&canopyRange=1" : ""}${process.argv.includes("--perf") ? "&perf=1" : ""}`, {waitUntil: "domcontentloaded", timeout: 120000});
 const started = Date.now();
 while (Date.now() - started < 240000) {
     const state = await page.evaluate(() => ({ok: Boolean(window.__canopy?.ready?.()), error: window.__canopyError ?? null}));
@@ -100,7 +102,7 @@ for (const shot of plan) {
     if (shot.find) {
         // (A moment found on the page's own schedule: the first climb of these kinds from `from`, `after` seconds into it.)
         // (Or, with `phases`, the first moment one of them is swinging, leaping or in flight on its canopy route.)
-        const found = await page.evaluate(async (f) => (f.ledge || f.zoo ? window.__canopy.findLedge(f.pattern, f.ledge ?? f.zoo, f.from, f.seconds ?? 1800, f.step ?? 1, Boolean(f.zoo)) : f.phases ? window.__canopy.findCanopy(f.pattern, f.phases, f.from, f.seconds ?? 1800, f.step ?? 1, f.skip ?? []) : window.__canopy.findClimb(f.pattern, f.from, f.seconds ?? 1800, f.step ?? 2, f.skip ?? [], f.beat ?? "climb")), shot.find);
+        const found = await page.evaluate(async (f) => (f.range ? window.__canopy.findRange(f.pattern, f.range, f.from, f.seconds ?? 1800, f.step ?? 0.5) : f.ledge || f.zoo ? window.__canopy.findLedge(f.pattern, f.ledge ?? f.zoo, f.from, f.seconds ?? 1800, f.step ?? 1, Boolean(f.zoo)) : f.phases ? window.__canopy.findCanopy(f.pattern, f.phases, f.from, f.seconds ?? 1800, f.step ?? 1, f.skip ?? []) : window.__canopy.findClimb(f.pattern, f.from, f.seconds ?? 1800, f.step ?? 2, f.skip ?? [], f.beat ?? "climb")), shot.find);
         console.log(shot.name, "found", JSON.stringify(found));
         if (!found) continue;
         shot.epoch = found.epoch + (shot.find.after ?? 1);
@@ -128,6 +130,40 @@ for (const shot of plan) {
         }, shot);
         notes.push(`${shot.name}: ${JSON.stringify(at)}`);
         console.log(shot.name, JSON.stringify(at));
+        continue;
+    }
+    if (shot.rigs) {
+        // (Lane ARBOREAL's list for BAKEOFF: each kind's rig and the clips it carries, loaded one by one.)
+        const res = await page.evaluate(async (slugs) => {
+            const rigs = window.__arkDebug.rigs;
+            const out = {};
+            for (const slug of slugs) {
+                if (!rigs.available(slug)) {
+                    out[slug] = null;
+                    continue;
+                }
+                rigs.request(slug, true);
+                const end = performance.now() + 20000;
+                while (!rigs.get(slug) && performance.now() < end) await new Promise((r) => setTimeout(r, 150));
+                const rig = rigs.get(slug);
+                out[slug] = rig ? Object.keys(rig.clips).sort() : "not loaded";
+            }
+            return out;
+        }, shot.rigs);
+        writeFileSync(path.join(out, `${shot.name}.json`), JSON.stringify(res, null, 1));
+        console.log(shot.name, Object.keys(res).length, "kinds");
+        continue;
+    }
+    if (shot.bench) {
+        // (Lane ARBOREAL's perf gate: the range off and on in turn at one view, the profiler's numbers for each: `--perf`.)
+        const res = await page.evaluate(async (s) => {
+            await window.__canopy.at(s.epoch, s.run ?? 2);
+            await window.__canopy.look(s.target, s.distance, s.azimuth ?? 0.7, s.polar ?? 1.2);
+            await window.__canopy.step(3);
+            return window.__canopy.bench(s.bench.rounds ?? 4, s.bench.ms ?? 5000);
+        }, shot);
+        writeFileSync(path.join(out, `${shot.name}.json`), JSON.stringify(res, null, 1));
+        console.log(shot.name, JSON.stringify(res.map((r) => ({on: r.on, cpu: r.report?.cpu, fps: r.report?.fps, drawn: r.report?.drawn, schedule: r.report?.sections?.schedule}))));
         continue;
     }
     if (shot.climbs) {
@@ -158,6 +194,10 @@ for (const shot of plan) {
             // (`cone`: [tan, end] the replay's see-through cone, leaves on the line of sight dissolved, never wood)
             if (s.cone) window.__canopy.cone(s.cone[0], s.cone[1]);
             // (`lead`: begun this many seconds early and played up to the moment, so its rig is posing when the clip starts)
+            // (A clip's animal followed, as a viewer's chosen one is: posed every frame, not twice a second as a far model.)
+            if (s.id) window.__canopy.pin(s.id);
+            // (`light`: the light alone pinned to that hour, as a still's; the schedule keeps the world's hour: a night glider seen.)
+            window.__canopy.light(s.light ?? null);
             await window.__canopy.at(s.epoch - (s.lead ?? 0), s.run ?? 2);
             if (s.id && s.clear) {
                 const v = await window.__canopy.clearFrame(s.id, s.distance, s.polar ?? 1.2, s.lift ?? 0);
@@ -215,7 +255,11 @@ for (const shot of plan) {
                 }
                 const live = id ? window.__canopy.who(id)?.canopy ?? null : null;
                 const phase = live ? {...live, holds: live.holds?.map((h) => window.__canopy.holdInfo(h))} : null;
-                return {phase, miss};
+                const range = id ? window.__canopy.rangePhase?.(id) ?? null : null;
+                const where = id ? window.__canopy.locate?.(id) ?? null : null;
+                const e = id ? window.__arkDebug?.entries?.().find((x) => x.animal.id === id) : null;
+                const state = e ? {act: e.act ? e.act.state ?? e.act.kind ?? "act" : null, moment: e.moment ? e.moment.kind ?? "moment" : null, level: e.level, path: e.posePath ?? null, held: Boolean(e.held), steered: Boolean(e.steered), doing: e.sched?.pose?.doing ?? null, ranged: Boolean(e.sched?.pose?.ranged)} : null;
+                return {phase, miss, range, at: where && [where.x, where.y, where.z], cam: cam && [cam.position.x, cam.position.y, cam.position.z], state};
             }, shot.id ?? null);
             appendFileSync(path.join(dir, "probe.jsonl"), JSON.stringify({k, ...probe}) + "\n");
         }
@@ -225,6 +269,7 @@ for (const shot of plan) {
         } catch (e) {
             console.log(shot.name, "no mp4:", String(e).slice(0, 120));
         }
+        if (shot.id) await page.evaluate(() => window.__canopy.pin(null));
         notes.push(`${shot.name}: clip ${count} frames from ${shot.epoch} id ${shot.id ?? "-"}`);
         console.log(shot.name, "clip", count);
         continue;

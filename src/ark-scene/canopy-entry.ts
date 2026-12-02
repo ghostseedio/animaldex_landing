@@ -12,6 +12,8 @@
 import {decodeArkSnapshot, mountArk} from "@/ark-scene";
 import type {ArkSceneHandle} from "@/ark-scene/types";
 import {canopyPhases} from "@/ark-scene/canopy-scene";
+import {rangeFind, rangePhases} from "@/ark-scene/canopy-range-scene";
+import {arkWorld, heightAt} from "@/ark-scene/world";
 import {allAttachPoints, type AttachPoint} from "@/ark-scene/sampler";
 import {jungleHolds} from "@/ark-scene/islands/wild/jungle";
 import {handMiss, handsReady} from "@/ark-scene/locomotion/brachiate";
@@ -24,9 +26,10 @@ const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public
 
 const realDateNow = Date.now.bind(Date);
 const realPerfNow = performance.now.bind(performance);
-let fake: {date: number; perf: number} | null = null;
-Date.now = () => (fake ? fake.date : realDateNow());
-performance.now = () => (fake ? fake.perf : realPerfNow());
+let fake: {date: number; perf: number; live?: number} | null = null;
+// (`live`: from that real moment on the faked clock runs in real time, so the profiler's frame times are real: `bench`.)
+Date.now = () => (fake ? fake.date + (fake.live !== undefined ? realPerfNow() - fake.live : 0) : realDateNow());
+performance.now = () => (fake ? fake.perf + (fake.live !== undefined ? realPerfNow() - fake.live : 0) : realPerfNow());
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const frames = (n: number) =>
     new Promise<void>((resolve) => {
@@ -197,6 +200,46 @@ async function main() {
             }
             return out;
         },
+        /**
+         * Lane ARBOREAL (`?canopyRange=1`): the first moment an animal of these kinds is starting a crossing of this style
+         * on its range (each brought into view once, so its range is built), from the shared rule itself.
+         */
+        findRange: async (pattern: string, style: string, from: number, seconds: number, step = 0.5) => {
+            const re = new RegExp(pattern);
+            const ids = (window as unknown as {__arkDebug: {entries: () => Array<{animal: {id: string; model_slug: string}}>}}).__arkDebug.entries().filter((e) => re.test(e.animal.model_slug)).map((e) => e.animal.id);
+            // (Never back in time: the scene's own episodes begun later would never end. From the page's clock on.)
+            from = Math.max(from, fake!.date / 1000 + 5);
+            await setAt(from);
+            for (const id of ids) {
+                const at = handle.locate(id);
+                if (!at) continue;
+                handle.setView({target: {x: at.x, y: at.y, z: at.z}, distance: 12, polar: 1.2, azimuth: 0.7});
+                // (Its range is built the first time it is drawn on it: near the camera, a few frames.)
+                for (let k = 0; k < 20 && !rangePhases.has(id); k++) await frames(2);
+                const hit = rangeFind(id, style, from, seconds, step);
+                if (hit) return {id, ...hit};
+            }
+            return null;
+        },
+        rangePhase: (id: string) => rangePhases.get(id) ?? null,
+        /**
+         * Lane ARBOREAL's perf gate: the clock run in real time from now, then `rounds` of the canopy range off and on in
+         * turn (`__arkCanopyRangeOff`, development only), each held `ms` and read off the profiler (`?perf=1`).
+         */
+        bench: async (rounds: number, ms: number) => {
+            fake!.live = realPerfNow();
+            const out: Array<{on: boolean; report: unknown}> = [];
+            const g = globalThis as {__arkCanopyRangeOff?: boolean; __arkPerfReport?: () => unknown};
+            for (let r = 0; r < rounds; r++) {
+                for (const on of [false, true]) {
+                    g.__arkCanopyRangeOff = !on;
+                    await wait(ms);
+                    out.push({on, report: g.__arkPerfReport?.() ?? null});
+                }
+            }
+            g.__arkCanopyRangeOff = false;
+            return out;
+        },
         /** Scan forward from `from` (s) for the first moment an animal of these kinds is in this canopy phase. */
         findCanopy: async (pattern: string, phases: string[], from: number, seconds: number, step = 1, skip: string[] = []) => {
             const re = new RegExp(pattern);
@@ -321,7 +364,7 @@ async function main() {
         where: (pattern: string) => {
             const re = new RegExp(pattern);
             const all = (window as unknown as {__arkDebug: {entries: () => Array<{animal: {id: string; model_slug: string}; sched?: {trip?: {to: {point: string | null}} | null; pose?: {beat?: string}} | null}>}}).__arkDebug.entries();
-            return all.filter((e) => re.test(e.animal.model_slug)).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, at: handle.locate(e.animal.id), beat: e.sched?.pose?.beat ?? null, point: e.sched?.trip?.to.point ?? null}));
+            return all.filter((e) => re.test(e.animal.model_slug)).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, at: handle.locate(e.animal.id), beat: e.sched?.pose?.beat ?? null, point: e.sched?.trip?.to.point ?? null, range: rangePhases.get(e.animal.id) ?? null, world: arkWorld(), h: ((l) => (l ? heightAt(l.x, l.z) : null))(handle.locate(e.animal.id))}));
         },
         /** A hold's own record (its tag, tree asset, limb radius, where), from the scenery's points and the jungle's. */
         holdInfo: (id: string) => {

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ControlMover, ControlWorld, localSampler, puppetAt, puppetOf, SNAP_DISTANCE, startPoseFor} from "@/ark-scene/control/mover";
-import {BEHAVIOUR_CLIPS, PracticeDriver, PlayerControl} from "@/ark-scene/control/index";
+import {BLEND_MOST_S, blendSeconds, ControlMover, ControlWorld, localSampler, puppetAt, puppetOf, SNAP_DISTANCE, startPoseFor} from "@/ark-scene/control/mover";
+import {BEHAVIOUR_GRACE_S, kindButtons, PracticeDriver, PlayerControl} from "@/ark-scene/control/index";
+import {behaviourClipsAt, buttonsOf} from "@/ark-control/behaviours";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {abilitiesOf} from "@/ark-control/species";
 import {CELL} from "@/ark-control/terrain";
@@ -76,7 +77,7 @@ test("mover: a swimmer starts in the water's mode, a fish never leaves the water
     assert.throws(() => new ControlMover(world, SALMON, {x: -10, z: -30, yaw: 0}), /fish out of the water/);
 });
 
-test("mover: the server's correction eases under 1.5 m and snaps over it; an act holds it; it starts again where the act left it", () => {
+test("mover: the server's correction eases (0.15 s under 1.5 m, longer over it, never a snap); an act holds it; it starts again where the act left it", () => {
     const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
     const m = new ControlMover(world, FOX, {x: -10, z: -30, yaw: 0});
     m.correct({x: -10.5, y: 0.5, z: -30, yaw: 0, mode: "ground"});
@@ -85,8 +86,23 @@ test("mover: the server's correction eases under 1.5 m and snaps over it; an act
     assert.ok(m.pose().x < -10.1 && m.pose().x > -10.5, `half way there: ${m.pose().x.toFixed(3)}`);
     m.step(NO_INPUT, 0.1);
     assert.ok(Math.abs(m.pose().x - -10.5) < 1e-6, "there");
-    m.correct({x: -10.5 + SNAP_DISTANCE + 1, y: 0.5, z: -30, yaw: 0, mode: "ground"});
-    assert.ok(Math.abs(m.pose().x - (-10.5 + SNAP_DISTANCE + 1)) < 1e-6, "far: snapped");
+    const far = -10.5 + SNAP_DISTANCE + 1;
+    m.correct({x: far, y: 0.5, z: -30, yaw: 0, mode: "ground"});
+    assert.ok(Math.abs(m.pose().x - -10.5) < 1e-6, "far: still drawn where it was (no snap)");
+    assert.ok(Math.abs(blendSeconds(SNAP_DISTANCE + 1) - 0.19) < 1e-9 && blendSeconds(100) === BLEND_MOST_S);
+    let prev = m.pose().x;
+    for (let i = 0; i < 12; i++) {
+        m.step(NO_INPUT, 1 / 60);
+        const x = m.pose().x;
+        assert.ok(x >= prev - 1e-9 && x - prev < 0.6, `eases there frame by frame (${prev.toFixed(3)} → ${x.toFixed(3)})`);
+        prev = x;
+    }
+    assert.ok(Math.abs(m.pose().x - far) < 1e-6, "there after its 0.19 s");
+    // A correction into another mode (out of the water, say) eases too, from where the body is drawn.
+    m.correct({x: far, y: 0.2, z: -30.5, yaw: 0, mode: "wade"});
+    assert.ok(Math.abs(m.pose().z - -30) < 1e-6 && Math.abs(m.pose().y - 0.5) < 1e-6, "a new mode: no snap either");
+    m.step(NO_INPUT, 0.1);
+    m.step(NO_INPUT, 0.1);
     m.hold(true);
     const before = m.pose();
     run(m, {...NO_INPUT, dirZ: 1, amount: 1}, 1);
@@ -94,7 +110,7 @@ test("mover: the server's correction eases under 1.5 m and snaps over it; an act
     m.hold(false);
     m.reseed({x: -20, z: -32, yaw: 1});
     assert.deepEqual([m.pose().x, m.pose().z, m.pose().yaw], [-20, -32, 1]);
-    assert.equal(m.corrections, 2);
+    assert.equal(m.corrections, 3);
 });
 
 test("mover: practice checks its own poses at 10 Hz (a refused step goes back), and works out its meters", () => {
@@ -125,27 +141,49 @@ test("puppet: grounded on the scene's ground, in the water at its own height wit
     assert.equal(puppetOf("a", () => null).at(), null);
 });
 
-test("practice driver: practice's room on these modules (behaviours' clips, back off steps back, Hunt and Court shared only)", () => {
+test("practice driver: the kind's own buttons from its data (decision 550), as practice's room: behaviours play, Hunt and Court shared only", () => {
     let now = 0;
     const lines: string[] = [];
     const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
     const d = new PracticeDriver(world, FOX, {x: -10, z: -30, yaw: 0}, {now: () => now, log: (l) => lines.push(l)});
-    d.act({kind: "action", slot: "share"}, now);
+    // Its buttons are practice's (`buttonsOf`), never a fixed Share / Show food / Back off list.
+    assert.deepEqual(d.buttons, buttonsOf("red-fox"));
+    assert.ok(d.buttons.length > 0 && d.buttons.every((b) => b.kind !== "behaviour" || !["share", "show_food", "back_off"].includes(b.behaviour.id)));
+    assert.deepEqual(d.actions().map((a) => a.label), d.buttons.map((b) => (b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : "Court")));
+    const first = d.buttons[0];
+    assert.equal(first.kind, "behaviour");
+    if (first.kind !== "behaviour") return;
+    d.act({kind: "button", index: 0}, now);
     now += 16;
-    assert.deepEqual(d.step(NO_INPUT, 1 / 60, now).clips, BEHAVIOUR_CLIPS.share);
-    now += 3100;
-    assert.equal(d.step(NO_INPUT, 1 / 60, now).clips, null, "over after 3 s");
+    assert.deepEqual(d.step(NO_INPUT, 1 / 60, now).clips, behaviourClipsAt(first.behaviour, 0.016));
+    assert.ok(lines.some((l) => l.includes(`${first.behaviour.id} (animation only`)));
+    // Still while it plays (the steer waits), over at its own length.
     const z0 = d.mover.state().z;
-    d.act({kind: "action", slot: "back_off"}, now);
-    for (let i = 0; i < 30; i++) {
-        now += 1000 / 60;
-        d.step(NO_INPUT, 1 / 60, now);
-    }
-    assert.ok(d.mover.state().z < z0 - 0.1, `stepped back: ${(z0 - d.mover.state().z).toFixed(2)} m`);
-    d.act({kind: "action", slot: "hunt"}, now);
+    now += 100;
+    d.step({...NO_INPUT, dirZ: 1, amount: 1}, 1 / 60, now);
+    assert.equal(d.mover.state().z, z0, "the steer waits during the grace");
+    now = first.behaviour.seconds * 1000 + 50;
+    assert.equal(d.step(NO_INPUT, 1 / 60, now).clips, null, "over at its own length");
+    // Moving on after the grace ends it.
+    d.act({kind: "button", index: 0}, now);
+    now += (BEHAVIOUR_GRACE_S + 0.1) * 1000;
+    assert.equal(d.step({...NO_INPUT, dirZ: 1, amount: 1}, 1 / 60, now).clips, null, "the player moved on");
+    // Hunt (a fox hunts): shared mode only; past the list, nothing.
+    const hunt = d.buttons.findIndex((b) => b.kind === "hunt");
+    assert.ok(hunt >= 0, "a fox has Hunt (its food links)");
+    d.act({kind: "button", index: hunt}, now);
     assert.ok(lines.some((l) => /hunt: shared mode only/.test(l)));
-    assert.deepEqual(d.actions().filter((a) => !a.enabled).map((a) => a.slot), ["hunt", "court"]);
+    assert.deepEqual(d.actions().filter((a) => !a.enabled).map((a) => a.id), ["hunt"]);
+    d.act({kind: "button", index: 99}, now);
     assert.ok(d.mover.terrainNow().cell(-10, -30)!.flags & CELL.WALK);
+});
+
+test("buttons: only what the rig can play (practice's filter); a kind whose data has none gets none", () => {
+    const groomOnly = kindButtons("red-fox", (clip) => clip === "groom");
+    assert.deepEqual(groomOnly.map((b) => (b.kind === "behaviour" ? b.behaviour.id : b.kind)), buttonsOf("red-fox", (b) => b.steps.some((s) => s.clips.includes("groom"))).map((b) => (b.kind === "behaviour" ? b.behaviour.id : b.kind)));
+    assert.ok(groomOnly.every((b) => b.kind !== "behaviour" || b.behaviour.clips.includes("groom")));
+    assert.ok(groomOnly.some((b) => b.kind === "hunt"), "Hunt and Court are not clips: kept");
+    assert.deepEqual(kindButtons("no-such-kind"), []);
 });
 
 test("player control: holds the view in hand while it runs, steers by the view, Esc stops and lets go", () => {
@@ -173,6 +211,7 @@ test("player control: holds the view in hand while it runs, steers by the view, 
     assert.ok(out.camera && out.camera.eye.z < out.frame!.pose.z, "the camera behind it");
     assert.equal(pc.puppet.at()!.moving, true);
     key("keydown", "Digit4", "4");
+    assert.ok(pc.step(1 / 60).frame!.clips, "key 4: its fourth button plays");
     key("keyup", "KeyW");
     key("keydown", "Escape", "Escape");
     assert.equal(stopped, 1);

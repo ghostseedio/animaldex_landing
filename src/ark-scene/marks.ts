@@ -56,11 +56,17 @@ export type Shadow = {
     tz?: number;
     /** SHADOWS lane: a foot's or a lying belly's contact darkening, drawn where the sun's map draws the body too. */
     contact?: boolean;
+    /** SHADOWS lane: round 1's far streaks and foot spots, made and drawn only for a development before still (`retired`). */
+    retired?: boolean;
 };
 
-/** The contact shadows still drawn when the sun's map draws animals' own shadows: those under `keepUnder` (m) long. */
-export function shadowsKept(all: Shadow[], keepUnder: number): Shadow[] {
-    return keepUnder === Infinity ? all : all.filter((shadow) => shadow.contact || Math.max(shadow.width, shadow.length) < keepUnder);
+/**
+ * The contact shadows still drawn: a contact's (`contact`), and an oval only under `keepUnder` (m) long (0 since round 2:
+ * every animal's shadow is its posed body, `planar-shadows.ts`); round 1's marks only if `retired` (a before still).
+ */
+export function shadowsKept(all: Shadow[], keepUnder: number, retired = false): Shadow[] {
+    if (keepUnder === Infinity && retired) return all;
+    return all.filter((shadow) => (shadow.retired ? retired : shadow.contact || Math.max(shadow.width, shadow.length) < keepUnder));
 }
 
 /** A model's measured contacts at its base (`grounding/base.ts` ModelBase, model units). */
@@ -147,15 +153,21 @@ export class ContactShadows {
      * animal's shadow is its own posed body in it (`animalDepthMaterial`), and the oval under it is not drawn at all; only
      * what is smaller than this (m, its footprint's longer side: a beetle, a frog, a fly, under a few of the map's texels)
      * keeps one, sized to it. Infinity (no shadow map, the low tier): every animal keeps its contact shadow as before.
+     * Round 2 (the owner again, the same night: "still looking like fucking ovals wtf"): 0 on every tier; an animal's
+     * shadow where the map does not draw it is its posed body flattened on its ground (`planar-shadows.ts`). (The old
+     * values only for a development before still.)
      */
-    keepUnder = Infinity;
+    keepUnder = 0;
+
+    /** Round 1's far streaks and foot spots (`Shadow.retired`): made and drawn only while a development before still asks. */
+    retired = false;
 
     /** The last frame's list as it was handed in (development before/after stills). */
     last: Shadow[] = [];
 
     set(all: Shadow[]) {
         this.last = all;
-        const shadows = shadowsKept(all, this.keepUnder);
+        const shadows = shadowsKept(all, this.keepUnder, this.retired);
         if (shadows.length > this.capacity) this.grow(Math.max(shadows.length, this.capacity * 2));
         shadows.forEach((shadow, i) => {
             const width = shadow.width * shadow.strength;
