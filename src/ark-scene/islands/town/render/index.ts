@@ -10,7 +10,7 @@
 
 import {BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Uint32BufferAttribute, type Material, type WebGLRenderer} from "three";
 import {hashText, local, rng} from "@/ark-scene/islands/town/geom";
-import {sampleTownGround, TOWN_SURFACES, townSurfaceWeights, type TownSurface} from "@/ark-scene/islands/town/ground";
+import {sampleTownGround, TOWN_SURFACES, townSurfaceWeightsIn, type TownSurface} from "@/ark-scene/islands/town/ground";
 import {CANAL_LEVEL, TOWN_HALF, TOWN_SEGMENTS, townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {TOWN_CHUNK_COUNT, TOWN_GRID, townChunkOf, type TownChunkSpan} from "@/ark-scene/islands/town/chunks";
 import {binSpots, launchEnclosures, zooLayout} from "@/ark-scene/islands/town/areas";
@@ -123,23 +123,54 @@ const SURFACE_COLOUR: Record<TownSurface, string> = {
     mud: "#6b5a40"
 };
 
-export type GroundGrid = {size: number; heights: Float32Array; colours: Float32Array; /** 8 bytes a vertex: what the ground shows of its texture layers (`ground.ts` townSurfaceWeights). */ surfaces: Uint8Array};
+export type GroundGrid = {
+    size: number;
+    heights: Float32Array;
+    colours: Float32Array;
+    /** 8 bytes a vertex: what the ground shows of its texture layers (`ground.ts` townSurfaceWeights). */
+    surfaces: Uint8Array;
+    /** WORLD-TOWN streaming (a block, `townGroundBlock`): its first column and row in the whole grid, and its columns a row. */
+    col0?: number;
+    row0?: number;
+    columns?: number;
+};
+
+/** A block of the town ground's vertices: columns `col0…col1` and rows `row0…row1` of the whole grid, both ends in. */
+export type TownGroundRange = {col0: number; col1: number; row0: number; row1: number};
 
 /** The ground's heights and colours at every vertex of the 1.1 m grid (433 × 433). */
 export function groundGrid(): GroundGrid {
     const size = TOWN_SEGMENTS + 1;
+    return {...groundRegion(0, size - 1, 0, size - 1), size};
+}
+
+/**
+ * WORLD-TOWN streaming: one block of the ground on its own, to the bit what `groundGrid` gives its vertices (and so
+ * `groundTile` cuts the same tile from it). Its border rule: the block and 1 vertex round it (the normals read one
+ * neighbour each way; the surfaces' blur a 3 × 3 box), clamped to the grid's edge as the whole grid's neighbours are.
+ * Pure in the plan: a worker can build it.
+ */
+export function townGroundBlock(range: TownGroundRange): GroundGrid {
+    const last = TOWN_SEGMENTS;
+    return groundRegion(Math.max(range.col0 - 1, 0), Math.min(range.col1 + 1, last), Math.max(range.row0 - 1, 0), Math.min(range.row1 + 1, last));
+}
+
+/** The ground's vertices in columns `c0…c1`, rows `r0…r1` (both ends in), sampled as the whole grid samples them. */
+function groundRegion(c0: number, c1: number, r0: number, r1: number): GroundGrid {
+    const columns = c1 - c0 + 1;
+    const rows = r1 - r0 + 1;
     const step = (TOWN_HALF * 2) / TOWN_SEGMENTS;
-    const heights = new Float32Array(size * size);
-    const colours = new Float32Array(size * size * 3);
-    const surfaceIndex = new Uint8Array(size * size);
+    const heights = new Float32Array(columns * rows);
+    const colours = new Float32Array(columns * rows * 3);
+    const surfaceIndex = new Uint8Array(columns * rows);
     // (Each surface's colour parsed once, not at every vertex: the same numbers.)
     const parsed = new Map<TownSurface, Color>();
-    for (let row = 0; row < size; row++) {
+    for (let row = r0; row <= r1; row++) {
         const z = -TOWN_HALF + row * step;
-        for (let column = 0; column < size; column++) {
+        for (let column = c0; column <= c1; column++) {
             const x = -TOWN_HALF + column * step;
             const g = sampleTownGround(x, z);
-            const i = row * size + column;
+            const i = (row - r0) * columns + (column - c0);
             heights[i] = g.height;
             let c = parsed.get(g.surface);
             if (!c) parsed.set(g.surface, (c = new Color().set(SURFACE_COLOUR[g.surface])));
@@ -153,11 +184,11 @@ export function groundGrid(): GroundGrid {
             colours[i * 3 + 2] = c.b * n * deep;
         }
     }
-    return {size, heights, colours, surfaces: townSurfaceWeights(size, surfaceIndex)};
+    return {size: columns, heights, colours, surfaces: townSurfaceWeightsIn(columns, rows, surfaceIndex), col0: c0, row0: r0, columns};
 }
 
 /** One chunk's ground tile: the grid's vertices inside the chunk (shared edges), indexed, with normals from the whole grid. */
-function groundTile(grid: GroundGrid, key: number): BufferGeometry | null {
+export function groundTile(grid: GroundGrid, key: number): BufferGeometry | null {
     const per = TOWN_GRID.segments;
     const col0 = (key % TOWN_GRID.columns) * per;
     const row0 = Math.floor(key / TOWN_GRID.columns) * per;
@@ -168,22 +199,27 @@ function groundTile(grid: GroundGrid, key: number): BufferGeometry | null {
     const colours = new Float32Array(n * n * 3);
     const surf = new Uint8Array(n * n * 4);
     const surf2 = new Uint8Array(n * n * 4);
+    // (The whole grid, or a block of it (`townGroundBlock`): the same vertex by its place in the whole grid.)
+    const across = grid.columns ?? grid.size;
+    const gc0 = grid.col0 ?? 0;
+    const gr0 = grid.row0 ?? 0;
+    const at = (row: number, column: number) => (row - gr0) * across + (column - gc0);
     let highest = -Infinity;
     for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
             const row = row0 + r;
             const column = col0 + c;
-            const i = row * grid.size + column;
+            const i = at(row, column);
             const j = r * n + c;
             const h = grid.heights[i];
             highest = Math.max(highest, h);
             positions[j * 3] = -TOWN_HALF + column * step;
             positions[j * 3 + 1] = h;
             positions[j * 3 + 2] = -TOWN_HALF + row * step;
-            const left = grid.heights[row * grid.size + Math.max(column - 1, 0)];
-            const right = grid.heights[row * grid.size + Math.min(column + 1, grid.size - 1)];
-            const up = grid.heights[Math.max(row - 1, 0) * grid.size + column];
-            const down = grid.heights[Math.min(row + 1, grid.size - 1) * grid.size + column];
+            const left = grid.heights[at(row, Math.max(column - 1, 0))];
+            const right = grid.heights[at(row, Math.min(column + 1, TOWN_SEGMENTS))];
+            const up = grid.heights[at(Math.max(row - 1, 0), column)];
+            const down = grid.heights[at(Math.min(row + 1, TOWN_SEGMENTS), column)];
             const nx = left - right;
             const nz = up - down;
             const ny = 2 * step;

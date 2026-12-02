@@ -453,36 +453,44 @@ export function surfaceWeights(surface: TownSurface): [number, number, number, n
  * a ragged natural line, never as the grid's 1.1 m steps.
  */
 export function townSurfaceWeights(size: number, surfaceIndex: Uint8Array): Uint8Array {
+    return townSurfaceWeightsIn(size, size, surfaceIndex);
+}
+
+/**
+ * WORLD-TOWN streaming: the same blur over a block of `columns` × `rows` vertices (`render/index.ts` townGroundBlock),
+ * the same sums in the same order: a vertex with all its neighbours in the block has the whole grid's weights.
+ */
+export function townSurfaceWeightsIn(columns: number, rows: number, surfaceIndex: Uint8Array): Uint8Array {
     const table = TOWN_SURFACES.map((s) => surfaceWeights(s));
-    const out = new Uint8Array(size * size * 8);
+    const out = new Uint8Array(columns * rows * 8);
     // A separable box, one channel at a time (two size² scratch rows, not a float copy of the whole grid ×8).
-    const across = new Float32Array(size * size);
+    const across = new Float32Array(columns * rows);
     const fallback = table[3];
     for (let k = 0; k < 8; k++) {
-        for (let row = 0; row < size; row++) {
-            for (let column = 0; column < size; column++) {
+        for (let row = 0; row < rows; row++) {
+            for (let column = 0; column < columns; column++) {
                 let sum = 0;
                 let n = 0;
                 for (let dc = -1; dc <= 1; dc++) {
                     const c = column + dc;
-                    if (c < 0 || c >= size) continue;
-                    sum += (table[surfaceIndex[row * size + c]] ?? fallback)[k];
+                    if (c < 0 || c >= columns) continue;
+                    sum += (table[surfaceIndex[row * columns + c]] ?? fallback)[k];
                     n++;
                 }
-                across[row * size + column] = sum / n;
+                across[row * columns + column] = sum / n;
             }
         }
-        for (let row = 0; row < size; row++) {
-            for (let column = 0; column < size; column++) {
+        for (let row = 0; row < rows; row++) {
+            for (let column = 0; column < columns; column++) {
                 let sum = 0;
                 let n = 0;
                 for (let dr = -1; dr <= 1; dr++) {
                     const r = row + dr;
-                    if (r < 0 || r >= size) continue;
-                    sum += across[r * size + column];
+                    if (r < 0 || r >= rows) continue;
+                    sum += across[r * columns + column];
                     n++;
                 }
-                out[(row * size + column) * 8 + k] = Math.round((sum / n) * 255);
+                out[(row * columns + column) * 8 + k] = Math.round((sum / n) * 255);
             }
         }
     }
