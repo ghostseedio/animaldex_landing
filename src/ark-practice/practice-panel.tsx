@@ -478,7 +478,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 if (met) run.room.setCourt(met.court);
                 // (PC-FEEL item 3: the nearest prey its kind eats, and where a prey is drawn, for Hunt's autopilot.)
                 if (handle?.practicePrey) run.room.setPrey(handle.practicePrey(run.animal.id), (id) => handle.practicePreyAt?.(id) ?? null);
-                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.notice ? NOTICES[f.notice] : null, water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
+                setHud({stamina: f.stamina, habitat: f.habitat, notice: f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
                 // (PC-FEEL item 1: its rig came in after it was steered: its buttons are the ones it can play.)
                 if (run.room.rig === false) {
                     const handle = scene();

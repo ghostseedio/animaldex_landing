@@ -260,7 +260,7 @@ import {flightSpec} from "@/ark-scene/locomotion/flight";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
 import {collideBlocked, collideSegmentClear, setIslandColliders, unionColliders, type ColliderSet} from "@/ark-scene/collide";
-import type {Collider} from "@/ark-scene/collide/colliders";
+import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
 import type {Stand} from "@/ark-scene/grounding/stand";
 import {lieOnGround} from "@/ark-scene/grounding/stand"; // p2 (contact): a sleeper lying on the drawn ground
 import {setBehaviourHomePlots} from "@/ark-scene/world-sampler";
@@ -1807,6 +1807,11 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** Practice: the steered flyer is in the air, and since when (s): the chase camera goes 1.5 × as far back. */
     let puppetAloft = false;
     let puppetAirAt = -Infinity;
+    /** PC-FEEL item 4: the steered animal's eased speed (m/s, from where it is drawn) and where it was; when a trunk or a wall last came between it and the camera. */
+    let puppetPace = 0;
+    let puppetWas: {x: number; z: number} | null = null;
+    let puppetBlockedAt = -Infinity;
+    let chaseSet: {wild: ScheduleWorld; town: ScheduleWorld | null; set: ColliderSet | null} | null = null;
     /** Tiny animals seen (`tiny-lift.ts`): the eased lift of the one chosen or followed, and when it was last stepped. */
     const tinyLifts = new Map<string, {value: number; at: number}>();
     const liftTiny = (entry: Entry, distance: number, at: number): number => {
@@ -11102,6 +11107,16 @@ const walkOf = (slug: string): number => {
         const small = before ? null : entry.trueLength < TINY_BELOW ? Math.max(entry.length * PUPPET_TINY_BODIES, 0.02, controls.minDistance) : entry.trueLength < 0.3 ? Math.max(meetDistance(entry.length, el.clientWidth / Math.max(el.clientHeight, 1)) * 1.3, controls.minDistance) : null;
         const near = (small ?? Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30)) * (aloft ? 1.5 : 1);
         if (nowS - puppetSince < 2.5 || nowS - puppetAirAt < 2.5) spherical.radius += (near - spherical.radius) * k;
+        else if (!before && !at.ride && nowS - lastTouch > 3) {
+            // (PC-FEEL item 4: framed for it all along, not only at first: a beetle close, an elephant wide, and further
+            // back the faster it goes (up to 1.5 × at its run), eased slowly so the view never jumps. A zoom of the viewer's
+            // own holds for 3 s.)
+            if (puppetWas) puppetPace += (Math.hypot(at.x - puppetWas.x, at.z - puppetWas.z) / dt - puppetPace) * (1 - Math.exp(-dt / 0.6));
+            const brisk = Math.min(Math.max(puppetPace, 0) / (entry.length * 6 + 2), 1);
+            const want = near * (1 + 0.5 * brisk);
+            if (nowS - puppetBlockedAt > 1) spherical.radius += (want - spherical.radius) * k * 0.35;
+        }
+        puppetWas = {x: at.x, z: at.z};
         if (!at.ride && (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2)) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
         // (Lane CLIMB: a rider on its host (a flea on its cat): out from the host's coat where it is and behind its heading,
         // a little over it, whichever side of the host it is on; eased, and the viewer's drag wins for a moment.)
@@ -11134,8 +11149,40 @@ const walkOf = (slug: string): number => {
             while (turn < -Math.PI) turn += Math.PI * 2;
             spherical.theta += turn * k * 0.6;
         }
+        if (!before && !at.ride) chaseClear(entry, dt, nowS);
         spherical.makeSafe();
         camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
+    };
+    /**
+     * PC-FEEL item 4: never through a trunk or a wall. Along the line from it out to the camera, the first solid thing
+     * (a trunk, a house's wall, a rock, at that height; leaves and bushes are seen through) brings the camera in quickly
+     * to just short of it; clear again, it eases back out over a second or two (the framing above).
+     */
+    const chaseClear = (entry: Entry, dt: number, nowS: number) => {
+        if (!world || !collisionsOn) return;
+        if (!chaseSet || chaseSet.wild !== world || chaseSet.town !== townWorld) chaseSet = {wild: world, town: townWorld, set: sceneColliders(world, townWorld)};
+        const set = chaseSet.set;
+        if (!set) return;
+        offset.setFromSpherical(spherical);
+        const tx = controls.target.x, ty = controls.target.y, tz = controls.target.z;
+        const len = spherical.radius;
+        const from = Math.min(entry.length * 0.6 + 0.3, len);
+        const steps = 14;
+        let hit = Infinity;
+        for (let i = 1; i <= steps && hit === Infinity; i++) {
+            const d = from + ((len - from) * i) / steps;
+            const u = d / Math.max(len, 1e-6);
+            const px = tx + offset.x * u, py = ty + offset.y * u, pz = tz + offset.z * u;
+            for (const c of set.near(px, pz, 0.25)) {
+                if (c.soft || py < c.y0 - 0.05 || py > c.y1 + 0.05 || colliderDistance(c, px, pz) > 0.15) continue;
+                hit = d;
+                break;
+            }
+        }
+        if (hit === Infinity) return;
+        puppetBlockedAt = nowS;
+        const clear = Math.max(hit - 0.35, controls.minDistance, entry.length * 0.8);
+        if (clear < spherical.radius) spherical.radius += (clear - spherical.radius) * (1 - Math.exp(-dt / 0.08));
     };
 
     const follow = (id: string | null) => {

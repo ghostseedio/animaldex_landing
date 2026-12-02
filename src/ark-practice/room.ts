@@ -20,9 +20,9 @@ import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
 import {CELL, penKind, standingCell, withPen, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {boundFacts, homePen} from "@/ark-practice/home-pen";
-import {behaviourClipsAt, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
+import {behaviourClipsAt, buttonsOf, BUTTONS_MOST, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
-import {colliderDistance, ColliderSet, type Collider, type ColliderKind} from "@/ark-scene/collide/colliders";
+import {bodyMeets, colliderDistance, ColliderSet, type Collider, type ColliderKind} from "@/ark-scene/collide/colliders";
 import type {Solid} from "@/ark-control/solids";
 import {bodyRadius, bodyShape} from "@/ark-scene/collide/bodies";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
@@ -38,7 +38,7 @@ import {WATER_KIND} from "@/ark-control/terrain";
 import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
 import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
-import {jumpOf} from "@/ark-control/jump";
+import {jumpArc, jumpOf} from "@/ark-control/jump";
 import huntActs from "@/ark-scene/hunt-acts.json";
 
 /**
@@ -120,6 +120,8 @@ export type PracticeFrame = {
     surface: SurfacePoint | null;
     /** On its host (a flea on its cat, `ride.ts`): the host and its spot there (the scene draws it on the host as drawn); null otherwise. */
     ride: {host: string; s: number; phi: number} | null;
+    /** PC-FEEL item 4: what the automation is doing or why it can't (the HUD's word): "Too high to jump", "Perched". */
+    hint?: string | null;
 };
 
 /** The stick's own tilt (x right, y up, length 0–1), before the camera's heading: steering on a host is in its own frame. */
@@ -482,6 +484,12 @@ export class PracticeRoom {
     /** The hunt's line for the HUD (its phase, or how it ended), and till when an ending stays up (ms). */
     huntLine: string | null = null;
     private huntLineUntil = 0;
+    /** PC-FEEL item 4: why it did not jump what is in its way (the HUD's hint, briefly), and until when (ms). */
+    private hint: {text: string; until: number} | null = null;
+    /** Up in a tree and pushing with no way on along the wood: for how long (s), for the crossing the arrows make. */
+    private canopyPushed = 0;
+    /** PC-FEEL item 4: the branch F is taking a flyer down onto. */
+    private perchTo: {x: number; y: number; z: number; from?: {x: number; y: number; z: number; at: number}} | null = null;
     /** A catch moment's clips (its hunt act's, then a strike or a bite its rig has). */
     private catchShow: KindBehaviour | null = null;
     private word: FlightWord | null = null;
@@ -577,7 +585,7 @@ export class PracticeRoom {
         this.log = o.log ?? (() => undefined);
         this.indoors = Boolean(container);
         this.rig = o.hasClip ? true : false;
-        this.buttons = buttonsOf(o.animal.slug);
+        this.buttons = withPracticeHunt(o.animal.slug, buttonsOf(o.animal.slug));
         if (o.hasClip) this.setClips(o.hasClip);
     }
 
@@ -589,7 +597,7 @@ export class PracticeRoom {
         const all = buttonsOf(this.o.animal.slug);
         if (!has) {
             this.rig = null;
-            this.buttons = all;
+            this.buttons = withPracticeHunt(this.o.animal.slug, all);
             return;
         }
         this.rig = true;
@@ -605,7 +613,7 @@ export class PracticeRoom {
                 if (kept) out.push({kind: "behaviour", behaviour: kept});
             }
         }
-        this.buttons = out;
+        this.buttons = withPracticeHunt(this.o.animal.slug, out);
     }
 
     /** PC-FEEL item 1: where it is, for the act gate. */
@@ -723,6 +731,20 @@ export class PracticeRoom {
     step(input: ControlInput, dt: number, now: number, look?: PracticeLook | null): PracticeFrame {
         if (this.hunt) input = this.huntInput(input, now);
         else if (this.huntLine && now > this.huntLineUntil) this.huntLine = null;
+        // (PC-FEEL item 4: F in the air flies it to the nearest branch in reach and down onto it; SURFACES' `takeBranch`
+        // perches it there.)
+        if (this.perchTo?.from) {
+            const frame = this.flareFrame(input, now);
+            if (frame) return frame;
+        }
+        if (this.a.canFly && this.mover.mode === "air" && !this.ride && !this.canopy) input = this.perchInput(input, now);
+        else this.perchTo = null;
+        if (this.perchTo?.from) {
+            const frame = this.flareFrame(input, now);
+            if (frame) return frame;
+        }
+        // (PC-FEEL item 4: a hurdle it can clear, a log, a low rock, a fence, is jumped without Space.)
+        if (!this.ride && !this.cling && !this.canopy && !this.crossing && this.rangeRest < 0 && !this.hopper) input = this.hurdle(input, now);
         const behaviour = this.behaviourAt(now, input);
         const ctx = this.ctx();
         const step = Math.min(dt, 0.1);
@@ -738,7 +760,8 @@ export class PracticeRoom {
             if (frame) return frame;
         }
         // (Lane ARBOREAL: up in a tree on its range, Space crosses to the next tree the way it is pushed.)
-        if (!this.crossing && !behaviour && input.jump) this.startCrossing(input, now);
+        // (PC-FEEL item 4: holding on at a range node, the arrows alone cross on the way pushed; none that way, it climbs down.)
+        if (!this.crossing && !behaviour && (input.jump || (this.rangeRest >= 0 && input.amount > 0.5))) this.startCrossing(input, now);
         if (this.crossing || this.rangeRest >= 0) return this.crossFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
         if (this.canopy) {
             const frame = this.canopyFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
@@ -804,7 +827,8 @@ export class PracticeRoom {
             flight: this.word,
             clip: next.clip,
             surface: null,
-            ride: null
+            ride: null,
+            hint: this.hint?.text ?? null
         };
     }
 
@@ -895,6 +919,179 @@ export class PracticeRoom {
             return this.surfaceFrame(f, {x: this.mover.x, y: this.mover.y, z: this.mover.z}, 1 / 60, now, behaviour, {host: host.id, s: best.s, phi: best.phi}, "climb", "land");
         }
         return null;
+    }
+
+    /**
+     * PC-FEEL item 4: a hurdle ahead. Walking into a log, a low rock, a fence or a hay bale it can clear (its kind's own
+     * jump, `jump.ts`, at its speed now: over the top with its legs tucked, long enough to land beyond and clear there),
+     * it jumps without Space: the same jump Space makes, the one the server's validator knows. One it can't clear it does
+     * not try: it slides along it as before (round it), and the HUD says why. Ditches are the terrain's slopes, not here.
+     */
+    private hurdle(input: ControlInput, now: number): ControlInput {
+        const m = this.mover;
+        // (What it walks into on the ground: not the rocks and logs it steps up onto (`climbSet`), as `solid` has it.)
+        const set = this.climbSet ?? this.o.colliders;
+        if (this.hint && now > this.hint.until) this.hint = null;
+        if (!set || input.jump || m.mode !== "ground" || m.leaping || input.amount < 0.3 || this.kept) return input;
+        const len = Math.hypot(input.dirX, input.dirZ);
+        if (len < 1e-6) return input;
+        const ux = input.dirX / len;
+        const uz = input.dirZ / len;
+        const shape = bodyShape(this.o.animal.slug, this.a.D);
+        const r = Math.max(0.02, Math.min(shape.radius, 1.5));
+        const half = Math.min(shape.half, 3);
+        const ground = this.terrain.height(m.x, m.z);
+        const j = jumpOf(this.a);
+        const arc = j ? jumpArc(j, m.speed, Math.max(this.a.run, this.a.walk)) : null;
+        // (Near: what it is about to walk into; for a jump it looks as far as the best take-off, half its leap ahead.)
+        const near = Math.max(0.12, m.speed * 0.3) + r * 0.5;
+        const look = near + (arc ? arc.length * 0.5 : 0);
+        const stride = Math.max(r * 0.5, 0.02);
+        // The first solid thing in its way just ahead of its nose, standing proud of the ground under it.
+        let hit: Collider | null = null;
+        let at = 0;
+        for (let t = 0; t <= look && !hit; t += stride) {
+            const px = m.x + ux * (half + t);
+            const pz = m.z + uz * (half + t);
+            for (const c of set.near(px, pz, r)) {
+                // (A fence's gaps it slips through, a bush it goes into, a pond it wades: not hurdles.)
+                if (c.soft || c.kind === "pond" || !bodyMeets(c, r) || colliderDistance(c, px, pz) >= r || c.y1 - ground < 0.04 || c.y0 > ground + shape.height) continue;
+                hit = c;
+                at = half + t;
+                break;
+            }
+        }
+        if (!hit) return input;
+        const name = hit.kind === "log" ? "log" : hit.kind === "fence" ? "fence" : hit.kind === "rock" ? "rock" : hit.kind === "trunk" ? "tree" : hit.kind === "building" ? "wall" : hit.kind === "shrub" ? "bush" : hit.kind === "hay" ? "hay bale" : hit.kind === "post" ? "post" : hit.kind === "cliff" ? "cliff" : "obstacle";
+        const top = hit.y1 - ground;
+        const say = (text: string) => {
+            if (at - half > near) return input;
+            if (this.hint?.text !== text) this.log(`[ark practice] ${text} (${hit!.id}, ${top.toFixed(2)} m)`);
+            this.hint = {text, until: now + 1500};
+            return input;
+        };
+        if (hit.kind === "building" || hit.kind === "trunk" || hit.kind === "cliff") return say(`Going round the ${name}`);
+        if (!arc) return say(`It can't jump: going round the ${name}`);
+        if (now / 1000 < (m.leapReady ?? 0)) return input;
+        // Where its footprint starts and ends the way it goes (from its middle now, m).
+        let e0 = -1;
+        let e1 = -1;
+        for (let t = 0; t < half + look + r + arc.length + 1; t += Math.min(stride, 0.05)) {
+            const inside = colliderDistance(hit, m.x + ux * t, m.z + uz * t) < 0;
+            if (inside && e0 < 0) e0 = t;
+            if (inside) e1 = t;
+            else if (e0 >= 0) break;
+        }
+        // (It passes by the side of it, only grazing it: the slide's.)
+        if (e0 < 0) return input;
+        if (top > arc.height + shape.height / 3 + 0.05) return say(`Too high to jump: going round the ${name}`);
+        // The jump itself, tried ahead: the mover's own leap from here, through the room's own body check (`solid`), as
+        // Space would make it now. Only one that comes down beyond it, its whole body clear, is taken.
+        const tried = this.tryLeap(input, ux, uz, e1 + r + half * 0.5);
+        if (tried === "clears") {
+            this.hint = {text: `Over the ${name}`, until: now + 900};
+            this.log(`[ark practice] auto-jump over ${hit.id} (${top.toFixed(2)} m high, ${(e1 - e0).toFixed(2)} m deep, ${Math.max(e0 - half - r, 0).toFixed(2)} m off; its jump ${arc.height.toFixed(2)} m by ${arc.length.toFixed(2)} m)`);
+            return {...input, jump: true};
+        }
+        // (Not from here: nearer it may (a jump's best take-off is close in); at it, it can't.)
+        if (e0 - half - r > 0.08) return input;
+        return say(tried === "short" ? `Too wide to jump: going round the ${name}` : `Too high to jump: going round the ${name}`);
+    }
+
+    /**
+     * The leap Space would start now, stepped ahead through the mover and the room's body check (nothing is changed):
+     * "clears" when it comes down with its middle `past` m on along (ux, uz); "short" when it comes down before that;
+     * "stopped" when its body was held in the air by what it was jumping.
+     */
+    private tryLeap(input: ControlInput, ux: number, uz: number, past: number): "clears" | "short" | "stopped" {
+        const ctx = this.ctx();
+        const from = this.mover;
+        let s = from;
+        const dt = 1 / 60;
+        for (let i = 0; i < 240; i++) {
+            let next = stepMover(s, i === 0 ? {...input, jump: true} : input, dt, ctx);
+            next = this.solid(s, next);
+            if (i === 0 && !next.leaping) return "stopped";
+            if (next.blocked && next.leaping) return "stopped";
+            s = next;
+            if (!s.leaping && i > 0) break;
+        }
+        return (s.x - from.x) * ux + (s.z - from.z) * uz >= past ? "clears" : "short";
+    }
+
+    /**
+     * PC-FEEL item 4 (the owner: "birds can automatically land on branches when player presses f near a branch, if no
+     * branch then just floor as normal"). F in the air: the nearest branch top in reach (the drawn trees' wood facing up,
+     * within 6 m round, no higher than 1.5 m over it, thick enough for its feet, not a leaf unless it is insect-sized) is
+     * where it lands: it flies over it and comes down onto it, where SURFACES' `takeBranch` perches it. None: the landing
+     * goes on as before (a roof, a rock's top, an animal's back, the ground).
+     */
+    private perchInput(input: ControlInput, now: number): ControlInput {
+        const m = this.mover;
+        if (!input.land) {
+            this.perchTo = null;
+            return input;
+        }
+        if (!this.perchTo) {
+            const points = this.o.canopy ? this.o.canopy(m.x, m.z, 6) : [];
+            const size = Math.max(this.a.D, 0.01);
+            let best: CanopyPoint | null = null;
+            let bd = Infinity;
+            for (const p of points) {
+                if ((p.blade && size >= 0.06) || p.ny < 0.55 || p.y > m.y + 1.5 || p.y - this.terrain.height(p.x, p.z) < 0.6) continue;
+                // (Wood thick enough for its feet: a sparrow on a twig, a heron on a limb.)
+                if (!p.blade && p.r < Math.min(size * 0.06, 0.2)) continue;
+                const d = Math.hypot(p.x - m.x, (p.y - m.y) * 0.6, p.z - m.z);
+                if (d < bd) {
+                    bd = d;
+                    best = p;
+                }
+            }
+            if (!best) return input;
+            this.perchTo = {x: best.x, y: best.y, z: best.z};
+            this.log(`[ark practice] landing on a branch ${bd.toFixed(1)} m off (${best.id})`);
+        }
+        const t = this.perchTo;
+        const hd = Math.hypot(t.x - m.x, t.z - m.z);
+        // (Near it: the flare, a short braking glide onto it, `flareFrame`.)
+        if (hd < Math.max(1.5, m.speed * 0.35) && t.y - m.y < 0.5 && m.y - t.y < 2) {
+            t.from = {x: m.x, y: m.y, z: m.z, at: now};
+            return input;
+        }
+        // (Not yet: to just over it, slowing as it comes.)
+        const dy = t.y + 0.35 - m.y;
+        return {...input, land: false, dirX: (t.x - m.x) / (hd || 1), dirZ: (t.z - m.z) / (hd || 1), amount: Math.min(1, 0.15 + hd / 4), vertical: Math.max(-1, Math.min(1, dy / 1.2)), flap: dy > 0.1, dive: false};
+    }
+
+    /**
+     * The flare onto the branch: a braking glide of at most 0.45 s from where it was to its feet on the wood, then
+     * SURFACES' `takeBranch` perches it (the tree's places, its take-off). Null: a push or a climb called it off, or the
+     * branch did not take it (then it flies on as before).
+     */
+    private flareFrame(input: ControlInput, now: number): PracticeFrame | null {
+        const t = this.perchTo!;
+        const f = t.from!;
+        if (input.takeoff || input.vertical > 0.3) {
+            this.perchTo = null;
+            return null;
+        }
+        const dist = Math.hypot(t.x - f.x, t.y - f.y, t.z - f.z);
+        const u = Math.min((now - f.at) / Math.min(450, 150 + dist * 150), 1);
+        const e = u * (2 - u);
+        const x = f.x + (t.x - f.x) * e;
+        const y = f.y + (t.y + 0.01 - f.y) * e;
+        const z = f.z + (t.z - f.z) * e;
+        const yaw = Math.hypot(t.x - f.x, t.z - f.z) > 0.05 ? Math.atan2(t.x - f.x, t.z - f.z) : this.mover.yaw;
+        const was = this.mover;
+        const speed = Math.hypot(x - was.x, y - was.y, z - was.z) / (1 / 60);
+        this.mover = {...was, x, y, z, yaw, speed, vy: -0.3, mode: "air", clip: "land", blocked: null};
+        if (u >= 1) {
+            this.perchTo = null;
+            const on = this.takeBranch(this.mover, {...NO_INPUT, land: true}, now);
+            if (!on) this.log("[ark practice] the branch did not take it: flying on");
+            return on;
+        }
+        return {x, z, y, yaw, speed, mode: "air", pitch: 0, moving: true, grounded: false, clips: null, behaviour: null, stamina: this.meters.stamina, habitat: 1, notice: null, corrections: this.corrections, aloft: true, flight: "Gliding", clip: "land", surface: null, ride: null, hint: "Landing on a branch"};
     }
 
     /** A hopper's jump from the ground: onto its host if it is within a jump (`mayBoard`: Space, not the stick), else a hop ahead. */
@@ -1207,6 +1404,17 @@ export class PracticeRoom {
         const points = this.o.canopy ? this.o.canopy(was.x, was.z, CANOPY_REACH_M + 0.5) : [];
         // (A bug lets go at a branch's end, as the owner asked for bugs, 2026-11-30; a bigger climber holds on there.)
         const res = canopyStep(points, was, input, pace, dt, (x, z) => this.terrain.height(x, z), this.a.D >= CANOPY_HOLD_ENDS_D);
+        // (PC-FEEL item 4: pushed on past the wood's end, or held a moment where the wood goes no further that way: it
+        // crosses to the next tree the way it is pushed, as its kind does (a gibbon swings, a monkey leaps, a squirrel
+        // runs and jumps, a glider glides). No Space needed; no crossing that way, it climbs off as before.)
+        const pushed = input.amount > 0.5 && !input.jump && !behaviour;
+        const stalled = res.hold ? Math.hypot(res.hold.x - was.x, res.hold.z - was.z) < pace * dt * 0.25 : true;
+        this.canopyPushed = pushed && stalled ? this.canopyPushed + dt : 0;
+        if (pushed && this.o.range && (!res.hold || this.canopyPushed > 0.35)) {
+            this.canopyPushed = 0;
+            this.startCrossing(input, now);
+            if (this.crossing) return this.crossFrameStep(input, dt, now);
+        }
         if (res.note) this.log(`[ark practice] ${res.note}`);
         if (!res.hold) {
             const off = res.off ?? {x: was.x, y: was.y, z: was.z, fall: true};
@@ -1481,4 +1689,21 @@ function smoothWater(terrain: Terrain, level: (x: number, z: number) => number):
         return Number.isFinite(at) && at > cell.height ? {...cell, surface: at} : cell;
     };
     return out;
+}
+
+/**
+ * PC-FEEL (coordinator, 2026-12-02): in practice, Hunt for every kind whose own data has it hunt (an ambush, a strike, a
+ * stalk: a toad, a frog, a lizard, a shrew, an insect-eating bird), not only the server's list (`huntsOf`: hunt acts and
+ * food links), which stays as it is till live hunting stage 2. Its prey is still only what it eats (canEat). Hunt goes
+ * before Court; at most `BUTTONS_MOST` buttons, the last behaviour making room.
+ */
+export function withPracticeHunt(slug: string, buttons: readonly KindButton[]): KindButton[] {
+    if (buttons.some((b) => b.kind === "hunt")) return [...buttons];
+    // (It eats animals (its food links: `canEat`'s groups and species), and does not only strain or scavenge them.)
+    const p = intelProfile(slug);
+    const onlyNot = p.hunt.length > 0 && p.hunt.every((h) => h === "filter" || h === "scavenge");
+    if (onlyNot || (p.eats.size === 0 && p.eatsSpecies.size === 0 && !p.hunt.some((h) => h !== "filter" && h !== "scavenge"))) return [...buttons];
+    const court = buttons.filter((b) => b.kind === "court");
+    const rest = buttons.filter((b) => b.kind !== "court").slice(0, BUTTONS_MOST - 1 - court.length);
+    return [...rest, {kind: "hunt"}, ...court];
 }

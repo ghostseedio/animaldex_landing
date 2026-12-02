@@ -485,7 +485,15 @@ test("practice room: a jump clears a fallen log (its arc is checked by its heigh
         return f;
     };
     assert.ok(go(40).x > -9, "jumped over the log");
-    assert.ok(go(null).x < -10, "walking, it stops at the log");
+    // (PC-FEEL item 4: walking into a log it can clear, it jumps it without Space, the same leap; one too high it does
+    // not try, and the HUD says why.)
+    assert.ok(go(null).x > -9, "walking, it jumps the log on its own");
+    const high = {...log, id: "log:high", y1: 2.0};
+    const r = new PracticeRoom({animal: {id: "t-chimp", slug: "chimpanzee", zone: "grassland", area: null}, start: {x: -12.5, z: -30, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0, colliders: new ColliderSet([high], "test")});
+    const held = run(r, {...NO_INPUT, dirX: 1, amount: 1, run: true}, 4, 0).frame;
+    assert.ok(held.x < -10, "a 1.5 m log it can't jump stops it");
+    assert.equal(held.hint, "Too high to jump: going round the log");
+    assert.equal(held.corrections, 0);
 });
 
 test("practice in the water: a duck swimming up a sloping river rises with it smoothly, not a stair of metre cells (owner 2026-12-01)", () => {
@@ -667,4 +675,43 @@ test("practice up in a tree: a ladybird on a leaf walks it, crawls over to the n
     const room = make();
     run(room, {...NO_INPUT, dirX: 1, amount: 1}, 0.2);
     assert.notEqual(run(room, {...NO_INPUT, jump: true}, 0.1)[0].mode, "climb");
+});
+
+test("PC-FEEL item 4: F in the air lands a bird on the nearest branch in reach (not a leaf); F again takes off; no branch, the ground as before", () => {
+    const VULTURE = {id: "00000000-0000-4000-8000-0000000000b1", slug: "hooded-vulture", zone: "grassland" as const, area: null};
+    const pts = [
+        {id: "leaf:decor9:0", host: "decor9", x: -10.5, y: 5.6, z: -30, nx: 0, ny: 1, nz: 0, r: 0.05, blade: true},
+        {id: "branch:decor9:1", host: "decor9", x: -12, y: 4.5, z: -29, nx: 0, ny: 1, nz: 0, r: 0.12, blade: false},
+        {id: "branch:decor9:2", host: "decor9", x: -15, y: 4.5, z: -33, nx: 0, ny: 1, nz: 0, r: 0.12, blade: false}
+    ];
+    const make = (canopy: boolean) => new PracticeRoom({animal: VULTURE, start: {x: -10, z: -30, yaw: 0, y: 6}, terrain: new GridTerrain(), now: 0, canopy: canopy ? (x, z, r) => pts.filter((p) => Math.hypot(p.x - x, p.z - z) <= r) : null});
+    let t = 0;
+    const fly = (r: PracticeRoom, start: {mode: string; landing: boolean}, fPressed: boolean, seconds: number) => {
+        let f!: PracticeFrame;
+        let held = fPressed;
+        for (let i = 0; i < Math.round(seconds * 60); i++) {
+            const out = flightInput(NO_INPUT, start.mode, {flyPressed: held, up: false, down: false, dive: false}, start.landing);
+            held = false;
+            start.landing = out.landing;
+            f = r.step(out.input, 1 / 60, (t += 1000 / 60));
+            start.mode = f.mode;
+        }
+        return f;
+    };
+    const r = make(true);
+    const s = {mode: "air", landing: false};
+    fly(r, s, false, 1 / 60);
+    const on = fly(r, s, true, 8);
+    assert.equal(on.mode, "climb", "perched, not on the ground");
+    assert.ok(Math.hypot(on.x - -12, on.z - -29) < 0.3 && Math.abs(on.y - 4.5) < 0.1, `on the nearest branch: ${on.x.toFixed(2)}, ${on.y.toFixed(2)}, ${on.z.toFixed(2)}`);
+    assert.equal(on.aloft, false);
+    assert.equal(on.corrections, 0);
+    const off = fly(r, s, true, 1);
+    assert.equal(off.mode, "air", "F again takes off from the branch");
+    assert.ok(off.y > 4.5, "up off it");
+    // No branch in reach: down to the ground, as before.
+    const bare = make(false);
+    const b = {mode: "air", landing: false};
+    fly(bare, b, false, 1 / 60);
+    assert.equal(fly(bare, b, true, 8).mode, "ground");
 });

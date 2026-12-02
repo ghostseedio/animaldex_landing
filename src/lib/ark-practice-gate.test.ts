@@ -48,3 +48,19 @@ test("practice gate: the service read asks for the one key, and any error or mis
     assert.equal(await readPracticeAllowed(fake({data: {value: [ME]}, error: {message: "denied"}}), ME), false);
     assert.equal(await readPracticeAllowed(fake("throw"), ME), false);
 });
+
+test("PC-FEEL: practice Hunt comes from what it eats (a toad, a gecko, a wren), the server's list unchanged; a filter feeder gets none", async () => {
+    const {withPracticeHunt} = await import("@/ark-practice/room");
+    const {buttonsOf, huntsOf} = await import("@/ark-control/behaviours");
+    const {huntStyleOf} = await import("@/ark-practice/hunt");
+    const {intelProfile} = await import("@/ark-scene/intelligence-profile");
+    for (const slug of ["cane-toad", "tokay-gecko", "house-wren"]) {
+        assert.equal(huntsOf(slug), false, `${slug}: the server's huntsOf stays as it is till live hunting stage 2`);
+        const b = withPracticeHunt(slug, buttonsOf(slug));
+        assert.ok(b.some((x) => x.kind === "hunt"), `${slug}: Hunt in practice`);
+        assert.ok(b.length <= 6);
+    }
+    assert.equal(withPracticeHunt("blue-whale", buttonsOf("blue-whale")).some((x) => x.kind === "hunt"), false);
+    assert.equal(huntStyleOf(intelProfile("cane-toad").hunt, {length: 0.15, canFly: false, plan: "frog"}), "ambush");
+    assert.equal(huntStyleOf([], {length: 0.12, canFly: false, plan: "lizard"}), "ambush", "no hunt data, small: creeps up and strikes");
+});

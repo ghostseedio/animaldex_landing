@@ -212,3 +212,31 @@ test("ARBOREAL steering in practice: a siamang up in its tree swings to the next
     off.step(NO_INPUT, 1 / 60, 16);
     assert.notEqual(off.step({...NO_INPUT, ...dir, amount: 1, jump: true}, 1 / 60, 32).clip, "hang", "switch off: no swing");
 });
+
+test("PC-FEEL item 4: up in its tree, the arrows alone take a siamang tree to tree (no Space), on the validator's arc, with no corrections", () => {
+    const real = build("siamang", -160.4, 56.9, 0.89);
+    const range = moved(real, {x: -160.4, z: 56.9}, -20, 0);
+    const h = crossingOf(range, "swing");
+    const pts: CanopyPoint[] = range.hold.map((_, i) => ({id: `branch:tree${range.tree[i]}:${i}`, host: `tree${range.tree[i]}`, x: range.x[i], y: range.y[i], z: range.z[i], nx: 0, ny: 1, nz: 0, r: 0.2, blade: false}));
+    const lines: string[] = [];
+    const room = new PracticeRoom({
+        animal: {id: "00000000-0000-4000-8000-0000000000c2", slug: "siamang", zone: "rainforest", area: null},
+        start: {x: range.x[h.a], z: range.z[h.a], yaw: 0, y: range.y[h.a] + 0.01},
+        terrain: new OpenTerrain(),
+        now: 0,
+        log: (l) => lines.push(l),
+        canopy: (x, z, r) => pts.filter((p) => Math.hypot(p.x - x, p.z - z) <= r),
+        range
+    });
+    let t = 0;
+    const frames: PracticeFrame[] = [];
+    const dir = {dirX: range.x[h.b] - range.x[h.a], dirZ: range.z[h.b] - range.z[h.a]};
+    const l = Math.hypot(dir.dirX, dir.dirZ);
+    for (let i = 0; i < Math.round((h.seconds + 2) * 60); i++) frames.push(room.step({...NO_INPUT, dirX: dir.dirX / l, dirZ: dir.dirZ / l, amount: 1}, 1 / 60, (t += 1000 / 60)));
+    assert.ok(lines.some((x) => x.includes("swing to the next tree")), lines.join("\n"));
+    const trees = new Set(frames.map((f) => rangeHoldNear(range, f.x, f.y, f.z, 1.5)).filter((n) => n >= 0).map((n) => range.tree[n]));
+    assert.ok(trees.size >= 2, "reached another tree");
+    assert.ok(frames.every((f) => f.mode === "climb"), "never dropped");
+    for (let i = 1; i < frames.length; i++) assert.ok(Math.hypot(frames[i].x - frames[i - 1].x, frames[i].z - frames[i - 1].z) < 1.2, "no jumps between frames");
+    assert.equal(frames[frames.length - 1].corrections, 0, "the validator accepted every pose of it");
+});

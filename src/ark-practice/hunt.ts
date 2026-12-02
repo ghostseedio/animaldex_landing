@@ -27,7 +27,10 @@ export function huntStyleOf(hunt: readonly ArkHunt[], o: {length: number; canFly
     if (hunt.includes("stalk")) return o.length < 1.3 && o.plan === "quadruped" ? "pounce" : "stalk";
     if (hunt.includes("pursuit") || hunt.includes("pack")) return "pursuit";
     if (hunt.includes("ambush") || hunt.includes("perch_wait") || hunt.includes("probe_strike")) return "ambush";
-    return o.canFly ? "stoop" : "pursuit";
+    // (No hunt in its data, only food links (practice Hunt from `canEat`): a flyer drops on it; a small one (a toad, a
+    // lizard, a shrew) creeps up and strikes from close, as an ambusher; a large one runs it down.)
+    if (o.canFly) return "stoop";
+    return o.length < 0.5 ? "ambush" : "pursuit";
 }
 
 export type HuntTarget = {id: string; name: string; length: number; /** Its flight distance (m): a stalker rushes from about there. */ flight: number};
