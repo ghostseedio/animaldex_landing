@@ -46,6 +46,7 @@ def args():
     p.add_argument("--height", type=float, required=True)
     p.add_argument("--tris", default="1200,320,90")
     p.add_argument("--tone", type=float, default=0.9, help="the texture's brightness into the scene's (the rocks' palette)")
+    p.add_argument("--smooth", action="store_true", help="shared corners: shaded smooth, coloured per corner (the zoo's rockwork)")
     return p.parse_args(argv)
 
 
@@ -115,9 +116,25 @@ def frame_of(obj, height):
     return height / (z1 - z0), cx, cy, z0
 
 
-def level(obj, img, target, frame, tone):
+def level(obj, img, target, frame, tone, smooth=False):
     P, F, L, UV = decimated(obj, target)
     s, cx, cy, z0 = frame
+    if smooth:
+        # WORLD-TOWN (the owner: "big rocks and boulders shouldn't have any sharp polygons"): the corners shared, each
+        # shaded by its faces' area-weighted normal and coloured by the mean of its corners' texels.
+        Q = np.stack([(P[:, 0] - cx) * s, (P[:, 2] - z0) * s, -(P[:, 1] - cy) * s], axis=1)
+        geo = np.cross(Q[F[:, 1]] - Q[F[:, 0]], Q[F[:, 2]] - Q[F[:, 0]])
+        N = np.zeros_like(Q)
+        for k in range(3):
+            np.add.at(N, F[:, k], geo)
+        N = arkgeo.norm(N + 1e-12)
+        C = np.zeros_like(Q)
+        n = np.zeros(len(Q))
+        np.add.at(C, F.ravel(), sample(img, UV[L.ravel()]))
+        np.add.at(n, F.ravel(), 1)
+        C = np.clip(C / np.maximum(n, 1)[:, None] * tone, 0, 1)
+        RGBA = np.concatenate([C, np.ones((len(Q), 1))], axis=1)
+        return arkgeo.Mesh().add(Q, F, N=N, C=RGBA), Q
     Pc = P[F.ravel()]
     Q = np.stack([(Pc[:, 0] - cx) * s, (Pc[:, 2] - z0) * s, -(Pc[:, 1] - cy) * s], axis=1)
     Fc = np.arange(len(Q), dtype=np.int64).reshape(-1, 3)
@@ -139,7 +156,7 @@ def main():
     work = tempfile.mkdtemp(prefix="tripo-rock-")
     lods, bounds = [], None
     for name, target in zip(["lod0", "lod1", "lod2"], [int(t) for t in a.tris.split(",")]):
-        mesh, Q = level(obj, img, target, frame, a.tone)
+        mesh, Q = level(obj, img, target, frame, a.tone, a.smooth)
         if name == "lod0":
             lo, hi = Q.min(axis=0), Q.max(axis=0)
             bounds = {"min": [round(float(v), 3) for v in lo], "max": [round(float(v), 3) for v in hi]}
