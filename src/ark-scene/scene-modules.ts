@@ -18,6 +18,7 @@ import {createPropsModule} from "@/ark-scene/props";
 import {createFallsModule} from "@/ark-scene/islands/wild/render/falls-module";
 import {createJungleModule} from "@/ark-scene/islands/wild/art/jungle-render";
 import {createSnowModule} from "@/ark-scene/islands/wild/art/snow-render";
+import {createLandformModule} from "@/ark-scene/islands/wild/art/landforms";
 
 export type ArkSceneModuleContext = {
     scene: Scene;
@@ -66,4 +67,4 @@ export interface ArkSceneModule {
 export type ArkSceneModuleFactory = (context: ArkSceneModuleContext) => ArkSceneModule;
 
 /** The modules the scene builds, in order. */
-export const ARK_SCENE_MODULES: ArkSceneModuleFactory[] = [createPropsModule, createFallsModule, createJungleModule, createSnowModule];
+export const ARK_SCENE_MODULES: ArkSceneModuleFactory[] = [createPropsModule, createFallsModule, createJungleModule, createSnowModule, createLandformModule];

@@ -226,6 +226,7 @@ float hazeRamp() {
 }
 `;
 export const HAZE_FRAGMENT = /* glsl */ `
+uniform float uSky;
 uniform vec3 uDay;
 uniform vec3 uNight;
 uniform float uDaylight;
@@ -235,7 +236,7 @@ varying float vUp;
 varying float vLine;
 ${HAZE_RAMP}
 void main() {
-    gl_FragColor = vec4(mix(uNight, uDay, uDaylight), uAlpha * uStrength * hazeRamp());
+    gl_FragColor = vec4(mix(uNight, uDay, uDaylight), uAlpha * uStrength * hazeRamp() * (1.0 - uSky * smoothstep(0.02, 0.25, vUp)));
     #include <colorspace_fragment>
 }
 `;
@@ -398,7 +399,7 @@ export function createJungleModule(context: ArkSceneModuleContext): ArkSceneModu
     mist.renderOrder = 5;
     mist.userData.gtaoSkip = true;
 
-    const hazeUniforms = {uDaylight: ARK_DAYLIGHT, uStrength: {value: 0}, uEyeHeight: {value: 1.6}, uAlpha: {value: 0.06}, uDay: {value: new Vector3(0.3, 0.38, 0.29)}, uNight: {value: new Vector3(0.012, 0.018, 0.016)}};
+    const hazeUniforms = {uDaylight: ARK_DAYLIGHT, uStrength: {value: 0}, uEyeHeight: {value: 1.6}, uAlpha: {value: 0.06}, uDay: {value: new Vector3(0.3, 0.38, 0.29)}, uNight: {value: new Vector3(0.012, 0.018, 0.016)}, uSky: {value: 0}};
     const hazeGeometry = new SphereGeometry(1, 20, 12);
     const haze = new InstancedMesh(hazeGeometry, new ShaderMaterial({vertexShader: HAZE_VERTEX, fragmentShader: HAZE_FRAGMENT, uniforms: hazeUniforms, transparent: true, depthWrite: false, side: BackSide, blending: NormalBlending}), TIERS.high.haze.length);
     haze.count = 0;
