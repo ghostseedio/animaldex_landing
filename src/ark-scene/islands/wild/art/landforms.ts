@@ -32,7 +32,7 @@ import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
 import {habitatBandOf, type HabitatBand, wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
 import {hash} from "@/ark-scene/islands/wild/art/jungle-plants";
 import kit from "@/ark-scene/islands/wild/art/landform-assets.json";
-import {COVE} from "@/ark-scene/islands/wild/fields";
+import {COVE, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {CRATER, outletAt} from "@/ark-scene/islands/wild/crater";
 
 /** A library piece: its file id, its height as made (m), its footprint's half-width at that height (m). */
@@ -42,28 +42,39 @@ export const LANDFORM_ASSETS = (kit as unknown as {assets: Record<string, KitAss
 type Sample = ReturnType<typeof sampleWildGround>;
 
 /** Scattered pieces: by band, how many a hectare, size range (a factor on the made size), sink, stretch (y) range. */
-type Rule = {asset: string; bands: readonly HabitatBand[]; perHa: number; size: readonly [number, number]; sink: number; stretch?: readonly [number, number]; lie?: boolean; test?: (s: Sample, x: number, z: number) => boolean};
+type Rule = {asset: string; bands: readonly HabitatBand[]; perHa: number; size: readonly [number, number]; sink: number; stretch?: readonly [number, number]; lie?: boolean; /** No scree apron (plants, logs). */ bare?: boolean; test?: (s: Sample, x: number, z: number) => boolean};
 const RULES: readonly Rule[] = [
     {asset: "outcrop-a", bands: ["snowfield", "scree", "alpine", "tundra"], perHa: 2.5, size: [0.8, 1.6], sink: 0.25},
     {asset: "outcrop-b", bands: ["snowfield", "scree", "alpine", "polar_shore"], perHa: 2, size: [0.8, 1.5], sink: 0.25},
     {asset: "snow-boulder-a", bands: ["snowfield", "tundra", "polar_shore", "alpine"], perHa: 4, size: [0.6, 1.4], sink: 0.12},
     {asset: "lava-rock-a", bands: ["volcanic", "caldera"], perHa: 8, size: [0.6, 1.6], sink: 0.2},
     {asset: "termite-mound-a", bands: ["savanna"], perHa: 0.5, size: [1.2, 1.9], sink: 0.06, stretch: [1, 1.4]},
+    // The jungle's hero plants (a few a hectare among WORLD-WILD's trees and this lane's understorey).
+    {asset: "jungle-log-a", bands: ["jungle", "rainforest", "cloud_forest"], perHa: 0.8, size: [0.8, 1.25], sink: 0.2, bare: true},
+    {asset: "jungle-roots-a", bands: ["jungle", "rainforest"], perHa: 0.3, size: [0.8, 1.2], sink: 0.05, bare: true},
+    {asset: "travellers-palm-a", bands: ["jungle", "rainforest"], perHa: 1.4, size: [0.7, 1.1], sink: 0.02, bare: true},
     {asset: "driftwood-a", bands: ["seashore", "polar_shore"], perHa: 3, size: [1.6, 2.6], sink: 0.1, lie: true, test: (s) => s.height > 0.25 && s.height < 1.6}
 ];
 
 /** The ground's colour under a piece by band (the foot and its apron take it): sRGB. */
 const GROUND: Partial<Record<HabitatBand, string>> = {
-    desert: "#c89a5e", savanna: "#a7854f", grassland: "#8e8a58", dry_forest: "#8a7650", seashore: "#d4c29a", polar_shore: "#b4b8b0",
+    jungle: "#4b5a2e", rainforest: "#465a2c", cloud_forest: "#4f5f3a", desert: "#c89a5e", savanna: "#a7854f", grassland: "#8e8a58", dry_forest: "#8a7650", seashore: "#d4c29a", polar_shore: "#b4b8b0",
     tundra: "#8d9472", alpine: "#7f8768", scree: "#8b8681", volcanic: "#3e3835", caldera: "#4a443e", snowfield: "#e8eef4", glacier: "#e4ecf3",
     ice: "#e4ecf3", sea: "#3c3935", polar_sea: "#cfdbe6"
 };
 const SNOW = "#e8eef4";
 
 /** How each kind is painted: its own vertex colours, sandstone strata, or one earth colour; how far up the foot blends. */
-type Paint = {mode: 0 | 1 | 2; foot: number; body?: string; band?: string; cap?: string};
+type Paint = {mode: 0 | 1 | 2; foot: number; body?: string; band?: string; cap?: string; /** Snow dusting its upward faces (0…1). */ snow?: number};
 const PAINT: Record<string, Paint> = {
     "mesa-arch-a": {mode: 1, foot: 0.12, body: "#c88a4e", band: "#a2552f", cap: "#e3c592"},
+    "fjord-wall-a": {mode: 0, foot: 0.05, snow: 0.8},
+    "jungle-log-a": {mode: 0, foot: 0.12},
+    "jungle-roots-a": {mode: 0, foot: 0.05},
+    "travellers-palm-a": {mode: 0, foot: 0},
+    // (The crater rim's rock: dark grey-brown, snow dusting its tops; the coordinator, 2026-12-02.)
+    "crater-crag-a": {mode: 2, foot: 0.2, body: "#6b6158", snow: 0.85},
+    "crater-ridge-a": {mode: 2, foot: 0.25, body: "#6b6158", snow: 0.85},
     "butte-a": {mode: 1, foot: 0.08, body: "#c88a4e", band: "#a2552f", cap: "#e3c592"},
     "termite-mound-a": {mode: 2, foot: 0.1, body: "#a4532f"},
     "sea-stack-a": {mode: 0, foot: 0.06},
@@ -84,6 +95,7 @@ function groundOf(s: Sample, x: number, z: number, band: HabitatBand | null): st
     return (band && GROUND[band]) ?? "#8b8681";
 }
 
+const FJORD_WALLS = false;
 let pieces: LandformPiece[] | null = null;
 
 /** Every hero piece on the island (v3; none on v2). */
@@ -178,9 +190,9 @@ export function landformPieces(): LandformPiece[] {
     // The crater's rim: crags on its towers and saw-toothed ridges along its saddles, on the crest the ground makes
     // (found by walking out across it), none in the outlet's notch.
     if (LANDFORM_ASSETS["crater-crag-a"] && LANDFORM_ASSETS["crater-ridge-a"]) {
-        const N = 44;
+        const N = 30;
         for (let c = 0; c < N; c++) {
-            if (hash(c * 3.3 + 700) > 0.6) continue;
+            if (hash(c * 3.3 + 700) > 0.5) continue;
             const a = ((c + 0.6 * hash(c * 1.7 + 701)) / N) * Math.PI * 2;
             let best = -Infinity;
             let bx = 0;
@@ -202,10 +214,35 @@ export function landformPieces(): LandformPiece[] {
             const side = (d: number) => sampleWildGround(CRATER.x + Math.cos(a + d) * (CRATER.rim), CRATER.z + Math.sin(a + d) * (CRATER.rim)).height;
             const tower = best > Math.max(side(0.12), side(-0.12)) - 0.5;
             const seed = c * 7.9 + 702;
-            if (tower) put("crater-crag-a", bx, bz, 0.7 + 0.6 * hash(seed), 0.8 + 0.5 * hash(seed + 1), 0.3, seed, {s: bs, crest: true});
+            if (tower) put("crater-crag-a", bx, bz, 1.2 + 0.6 * hash(seed), 0.8 + 0.4 * hash(seed + 1), 0.45, seed, {s: bs, crest: true});
             else {
                 // (Its length, the mesh's x, along the crest: its yaw the rim's tangent, give or take.)
-                if (put("crater-ridge-a", bx, bz, 0.6 + 0.5 * hash(seed), 0.9 + 0.5 * hash(seed + 1), 0.35, seed, {s: bs, crest: true})) out[out.length - 1].yaw = -a - Math.PI / 2 + (hash(seed + 2) - 0.5) * 0.5;
+                if (put("crater-ridge-a", bx, bz, 0.9 + 0.5 * hash(seed), 0.9 + 0.4 * hash(seed + 1), 0.5, seed, {s: bs, crest: true})) out[out.length - 1].yaw = -a - Math.PI / 2 + (hash(seed + 2) - 0.5) * 0.5;
+            }
+        }
+    }
+
+    // The frozen inlet's side walls: sheer cliff faces on its steep slopes, each turned to look down its slope at the ice.
+    // (Off: the inlet's slopes are too gentle for a sheer face; the slabs stood out from them like hanging curtains. The
+    // asset is in the library for when the ground has the walls.)
+    if (FJORD_WALLS && LANDFORM_ASSETS["fjord-wall-a"]) {
+        const G = 7;
+        const h = (x: number, z: number) => sampleWildGround(x, z).height;
+        for (let i = Math.floor((COVE.x - COVE.rx * 1.8) / G); i < Math.ceil((COVE.x + COVE.rx * 1.8) / G); i++) {
+            for (let k = Math.floor((COVE.z - COVE.rz * 1.5) / G); k < Math.ceil((COVE.z + COVE.rz * 1.5) / G); k++) {
+                const x = (i + hash(i * 3.9 + k * 1.1 + 800)) * G;
+                const z = (k + hash(i * 0.7 + k * 5.3 + 801)) * G;
+                const c = coveDistance(x, z);
+                if (c < 0.85 || c > 1.45) continue;
+                const s = sampleWildGround(x, z);
+                if (s.inland < 1 || s.inland > 18 || s.height < 2) continue;
+                const dx = h(x + 4, z) - h(x - 4, z);
+                const dz = h(x, z + 4) - h(x, z - 4);
+                const fall = Math.hypot(dx, dz) / 8;
+                if (fall < 0.45) continue;
+                // (Its face, the mesh's +z, down the slope.)
+                const seed = i * 17.3 + k * 2.1 + 802;
+                if (put("fjord-wall-a", x, z, 0.7 + 0.5 * hash(seed), 0.8 + 0.5 * hash(seed + 1), 0.25, seed, {s})) out[out.length - 1].yaw = Math.atan2(-dx, -dz) + (hash(seed + 2) - 0.5) * 0.3;
             }
         }
     }
@@ -250,7 +287,7 @@ export function landformPieces(): LandformPiece[] {
                     if (s.fresh > 0.2 || s.height < 0.2) continue;
                     const scale = rule.size[0] + (rule.size[1] - rule.size[0]) * hash(i * 1.9 + k * 8.3 + r * 0.7 + c);
                     const stretch = rule.stretch ? rule.stretch[0] + (rule.stretch[1] - rule.stretch[0]) * hash(i * 4.1 + k * 0.3 + r + c) : 1;
-                    put(rule.asset, x, z, scale, stretch, rule.sink, i + k * 0.37 + r * 1.3 + c, {lie: rule.lie, s});
+                    put(rule.asset, x, z, scale, stretch, rule.sink, i + k * 0.37 + r * 1.3 + c, {lie: rule.lie, s, apron: rule.bare ? null : undefined});
                 }
             });
         }
@@ -317,17 +354,17 @@ function landformMaterial(paint: Paint, made: number, luma: number): MeshStandar
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.88, metalness: 0});
     const uniforms = {
         uMode: {value: paint.mode}, uFootH: {value: paint.foot}, uMade: {value: made}, uLuma: {value: luma},
-        uBody: {value: new Color(paint.body ?? "#888888")}, uBand: {value: new Color(paint.band ?? paint.body ?? "#888888")}, uCap: {value: new Color(paint.cap ?? paint.body ?? "#888888")}
+        uSnow: {value: paint.snow ?? 0}, uBody: {value: new Color(paint.body ?? "#888888")}, uBand: {value: new Color(paint.band ?? paint.body ?? "#888888")}, uCap: {value: new Color(paint.cap ?? paint.body ?? "#888888")}
     };
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = shader.vertexShader
-            .replace("#include <common>", "#include <common>\nattribute vec4 aFoot;\nuniform float uMade;\nvarying vec4 vFoot;\nvarying float vH;")
-            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFoot = aFoot;\nvH = position.y / uMade;");
+            .replace("#include <common>", "#include <common>\nattribute vec4 aFoot;\nuniform float uMade;\nvarying vec4 vFoot;\nvarying float vH;\nvarying float vUp;")
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFoot = aFoot;\nvH = position.y / uMade;\nvUp = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal).y;");
         shader.fragmentShader = shader.fragmentShader
             .replace(
                 "#include <common>",
-                "#include <common>\nuniform float uMode, uFootH, uMade, uLuma;\nuniform vec3 uBody, uBand, uCap;\nvarying vec4 vFoot;\nvarying float vH;"
+                "#include <common>\nuniform float uMode, uFootH, uMade, uLuma, uSnow;\nuniform vec3 uBody, uBand, uCap;\nvarying vec4 vFoot;\nvarying float vH;\nvarying float vUp;"
             )
             .replace(
                 "#include <color_fragment>",
@@ -347,6 +384,7 @@ function landformMaterial(paint: Paint, made: number, luma: number): MeshStandar
                         body = uBody * detail;
                     }
                     float f = (1.0 - smoothstep(0.0, max(uFootH, 0.001), vH)) * step(0.0005, uFootH) * vFoot.a;
+                    body = mix(body, vec3(0.88, 0.91, 0.94), uSnow * smoothstep(0.5, 0.78, vUp));
                     diffuseColor.rgb = mix(body, vFoot.rgb, f * 0.85);
                 }`
             );
