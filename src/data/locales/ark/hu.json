@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} utód már önálló",
             "logUnsettled": "{animal}: {count} utód nem telepedett meg",
             "logUnguarded": "{animal}: az utódok szülő nélkül élnek tovább"
+        },
+        "alone": {
+            "fold": "Egyedül ({n})",
+            "help": "Ezek közül a fajok közül mindegyikből csak egy példány van a fedélzeten. Egy másikról készült fotó a megfelelő helyen párt hoz neki.",
+            "line": "Fajának utolsó példánya a fedélzeten",
+            "lifeLeft": "Körülbelül {n} nap van hátra az életéből",
+            "needsWild": "vadonban készült felvétel kell hozzá",
+            "needsZoo": "állatkertben vagy akváriumban készült felvétel kell hozzá",
+            "captureInApp": "Fotózz le egy példányt az appban"
         }
     },
     "talkPage": {

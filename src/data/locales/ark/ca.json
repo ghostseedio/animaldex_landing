@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} cries ja viuen pel seu compte",
             "logUnsettled": "{animal}: {count} cries no s'han establert",
             "logUnguarded": "{animal}: les cries continuen sense cap progenitor"
+        },
+        "alone": {
+            "fold": "Sense parella ({n})",
+            "help": "A bord hi ha un sol exemplar de cada una d'aquestes espècies. Una foto d'un altre exemplar, al lloc adequat, li porta una parella.",
+            "line": "Últim exemplar de l'espècie a bord",
+            "lifeLeft": "Queden uns {n} dies de vida",
+            "needsWild": "cal una captura en llibertat",
+            "needsZoo": "cal una captura en un zoo o un aquari",
+            "captureInApp": "Fotografia un exemplar a l'app"
         }
     },
     "talkPage": {

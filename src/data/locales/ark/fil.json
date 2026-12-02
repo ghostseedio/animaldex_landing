@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} anak ang nagsasarili na ngayon",
             "logUnsettled": "{animal}: {count} anak ang hindi nakahanap ng matitirhan",
             "logUnguarded": "{animal}: nagpapatuloy ang mga anak nang walang magulang"
+        },
+        "alone": {
+            "fold": "Nag-iisa ({n})",
+            "help": "Isang hayop lang sa bawat uri na ito ang nakasakay. Ang larawan ng isa pa, sa tamang lugar, ay magbibigay dito ng kapareha.",
+            "line": "Huli sa uri nito na nakasakay",
+            "lifeLeft": "Mga {n} araw na lang ng buhay ang natitira",
+            "needsWild": "kailangan ng kuha sa kalikasan",
+            "needsZoo": "kailangan ng kuha sa zoo o akwaryum",
+            "captureInApp": "Kunan ng larawan ang isa sa app"
         }
     },
     "talkPage": {

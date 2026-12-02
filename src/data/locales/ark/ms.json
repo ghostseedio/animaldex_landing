@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} anak kini berdikari",
             "logUnsettled": "{animal}: {count} anak tidak menemui tempat menetap",
             "logUnguarded": "{animal}: anak-anaknya meneruskan hidup tanpa induk"
+        },
+        "alone": {
+            "fold": "Bersendirian ({n})",
+            "help": "Hanya satu haiwan bagi setiap jenis ini berada di atas kapal. Foto satu lagi, di tempat yang betul, membawa pasangan untuknya.",
+            "line": "Yang terakhir daripada jenisnya di atas kapal",
+            "lifeLeft": "Baki hayat kira-kira {n} hari",
+            "needsWild": "memerlukan tangkapan liar",
+            "needsZoo": "memerlukan tangkapan di zoo atau akuarium",
+            "captureInApp": "Ambil foto satu dalam aplikasi"
         }
     },
     "talkPage": {

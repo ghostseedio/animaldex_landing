@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal} : {count} petits désormais autonomes",
             "logUnsettled": "{animal} : {count} petits ne se sont pas établis",
             "logUnguarded": "{animal} : les petits continuent sans parent"
+        },
+        "alone": {
+            "fold": "En solitaire ({n})",
+            "help": "Un seul individu de chacune de ces espèces est à bord. Une photo d'un autre individu, au bon endroit, lui apporte un partenaire.",
+            "line": "Dernier individu de son espèce à bord",
+            "lifeLeft": "Il reste environ {n} jours de vie",
+            "needsWild": "nécessite une capture à l'état sauvage",
+            "needsZoo": "nécessite une capture dans un zoo ou un aquarium",
+            "captureInApp": "Photographiez un individu dans l'app"
         }
     },
     "talkPage": {

@@ -5703,6 +5703,15 @@
       "logRecruited": "{animal}: {count} young now on their own",
       "logUnsettled": "{animal}: {count} young did not settle",
       "logUnguarded": "{animal}: the brood goes on without a parent"
+    },
+    "alone": {
+      "fold": "Alone ({n})",
+      "help": "Only one animal of each of these kinds is aboard. A photo of another one, in the right place, brings it a mate.",
+      "line": "Last of its kind aboard",
+      "lifeLeft": "About {n} days of life left",
+      "needsWild": "needs a wild capture",
+      "needsZoo": "needs a zoo or aquarium capture",
+      "captureInApp": "Photograph one in the app"
     }
   },
   "seo": {

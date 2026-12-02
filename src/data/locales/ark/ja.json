@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}：子ども{count}匹が独り立ち",
             "logUnsettled": "{animal}：子ども{count}匹は定着できなかった",
             "logUnguarded": "{animal}：子どもたちは親がいないまま生きていく"
+        },
+        "alone": {
+            "fold": "1体だけ（{n}）",
+            "help": "これらの種は、どれも乗船しているのが1体だけです。ふさわしい場所でもう1体撮影すると、つがいの相手が加わります。",
+            "line": "同じ種で乗船している最後の1体",
+            "lifeLeft": "残りの命は約{n}日",
+            "needsWild": "野生での撮影が必要です",
+            "needsZoo": "動物園または水族館での撮影が必要です",
+            "captureInApp": "アプリでもう1体撮影する"
         }
     },
     "talkPage": {

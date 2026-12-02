@@ -10,6 +10,7 @@ import type {ArkLiveWords} from "@/lib/ark-live-words";
 import type {ArkActivityWords, ArkCardWords} from "@/lib/ark-animal-status";
 import type {ArkLoaderWords} from "@/lib/ark-loading";
 import type {ArkLostWords} from "@/lib/ark-extinct";
+import type {ArkAloneWords} from "@/lib/ark-mate-wanted";
 import type {ArkEndangeredWords} from "@/lib/ark-crises";
 import type {ArkHuntWords} from "@/lib/ark-live-hunt";
 import type {ArkHeartsWords} from "@/lib/ark-hearts";
@@ -503,6 +504,8 @@ export type ArkWords = {
     age: ArkAgeAskWords;
     /** Lost from the Ark (`lib/ark-extinct.ts`, read through `arkLostWords`). Optional: an older bundle lacks them. */
     lost?: Partial<ArkLostWords>;
+    /** Mate wanted (`lib/ark-mate-wanted.ts`, read through `arkAloneWords`). Optional: an older bundle lacks them. */
+    alone?: Partial<ArkAloneWords>;
     /** Endangered now (`lib/ark-crises.ts`, `/ark/endangered`; read through `arkEndangeredWords`). Optional: an older bundle lacks them. */
     endangered?: Partial<ArkEndangeredWords>;
     /**

@@ -5705,6 +5705,15 @@
       "logRecruited": "{animal}: {count} anak kini mandiri",
       "logUnsettled": "{animal}: {count} anak tidak menemukan tempat menetap",
       "logUnguarded": "{animal}: anak-anaknya bertahan tanpa induk"
+    },
+    "alone": {
+      "fold": "Sendirian ({n})",
+      "help": "Hanya satu hewan dari tiap jenis ini yang ada di kapal. Foto satu lagi, di tempat yang tepat, memberinya pasangan.",
+      "line": "Yang terakhir dari jenisnya di kapal",
+      "lifeLeft": "Sisa hidup sekitar {n} hari",
+      "needsWild": "butuh tangkapan liar",
+      "needsZoo": "butuh tangkapan di kebun binatang atau akuarium",
+      "captureInApp": "Foto satu di aplikasi"
     }
   },
   "seo": {

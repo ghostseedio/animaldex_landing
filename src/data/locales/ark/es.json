@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: {count} crías ya viven por su cuenta",
             "logUnsettled": "{animal}: {count} crías no lograron establecerse",
             "logUnguarded": "{animal}: las crías siguen adelante sin un progenitor"
+        },
+        "alone": {
+            "fold": "En solitario ({n})",
+            "help": "A bordo hay un solo animal de cada una de estas especies. Una foto de otro ejemplar, en el lugar adecuado, le trae una pareja.",
+            "line": "Último ejemplar de su especie a bordo",
+            "lifeLeft": "Quedan unos {n} días de vida",
+            "needsWild": "necesita una captura en libertad",
+            "needsZoo": "necesita una captura en un zoo o acuario",
+            "captureInApp": "Fotografía un ejemplar en la app"
         }
     },
     "talkPage": {

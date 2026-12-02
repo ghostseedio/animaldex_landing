@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: 새끼 {count}마리 이제 독립함",
             "logUnsettled": "{animal}: 새끼 {count}마리 정착하지 못함",
             "logUnguarded": "{animal}: 새끼들이 부모 없이 살아감"
+        },
+        "alone": {
+            "fold": "혼자 ({n})",
+            "help": "이 종류들은 각각 한 마리만 탑승해 있어요. 알맞은 곳에서 다른 한 마리를 촬영하면 짝이 생겨요.",
+            "line": "탑승한 같은 종의 마지막 한 마리",
+            "lifeLeft": "남은 수명 약 {n}일",
+            "needsWild": "야생 촬영이 필요해요",
+            "needsZoo": "동물원 또는 아쿠아리움 촬영이 필요해요",
+            "captureInApp": "앱에서 한 마리 촬영하기"
         }
     },
     "talkPage": {

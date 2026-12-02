@@ -1294,6 +1294,15 @@
             "logRecruited": "{animal}: sada samostalnih mladih: {count}",
             "logUnsettled": "{animal}: mladih koji se nisu nastanili: {count}",
             "logUnguarded": "{animal}: mladi nastavljaju bez roditelja"
+        },
+        "alone": {
+            "fold": "Bez para ({n})",
+            "help": "Na brodu je samo po jedna jedinka svake od ovih vrsta. Fotografija još jedne, na pravom mjestu, donosi joj par.",
+            "line": "Posljednja jedinka svoje vrste na brodu",
+            "lifeLeft": "Preostalo dana života: oko {n}",
+            "needsWild": "potrebna je fotografija iz divljine",
+            "needsZoo": "potrebna je fotografija iz zoološkog vrta ili akvarija",
+            "captureInApp": "Fotografiraj jedinku u aplikaciji"
         }
     },
     "talkPage": {

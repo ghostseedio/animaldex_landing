@@ -6,6 +6,7 @@ import Link from "@/app/[locale]/_components/link";
 import ArkShareButton from "@/app/[locale]/(composited)/ark/ark-share";
 import {ArkGraphWordsContext} from "@/app/[locale]/(composited)/ark/ark-graph-context";
 import ArkLostList from "@/app/[locale]/(composited)/ark/ark-lost-list";
+import ArkAloneList from "@/app/[locale]/(composited)/ark/ark-alone-list";
 import ArkSpeciesIcon from "@/app/[locale]/(composited)/ark/ark-species-icon";
 import type {ArkSnapshot} from "@/ark-scene/types";
 import {arkIconUrl} from "@/ark-scene/placeholder-icon";
@@ -13,6 +14,7 @@ import {arkBarCeiling, arkBarShare} from "@/lib/ark-live-bars";
 import {arkChangeOf, arkChangeText, arkRankedSpecies, arkTotalChange, type ArkChange, type ArkChangeScope, type ArkPopulationThen} from "@/lib/ark-population-change";
 import type {ArkSpeciesRow} from "@/lib/ark-population";
 import {arkLostWords} from "@/lib/ark-extinct";
+import {arkAloneWords} from "@/lib/ark-mate-wanted";
 import {ARK_SIMPLE_ENGLISH, fillArkWords, type ArkWords} from "@/lib/ark-words";
 
 /** The intro band's slot the ticker is drawn into (`ark-intro.tsx`). */
@@ -126,6 +128,7 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
     arkPerfCountRender();
     const hud = words.hud;
     const lostWords = useMemo(() => arkLostWords(words.lost), [words.lost]);
+    const aloneWords = useMemo(() => arkAloneWords(words.alone), [words.alone]);
     const panelId = useId();
     const listRef = useRef<HTMLUListElement | null>(null);
     const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -406,6 +409,8 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                     </ul>
                     {/* After the living: the species the server logged as gone (hidden until its read answers). */}
                     <ArkLostList words={lostWords} locale={locale} />
+                    {/* Mate wanted (DECISIONS 573): the kinds with one animal aboard that a mate can still save (hidden while off). */}
+                    <ArkAloneList words={aloneWords} locale={locale} />
                     {/* Endangered now: its own lazily loaded route (a plain link; no code of its own in this page). */}
                     <Link
                         href="/ark/endangered"
