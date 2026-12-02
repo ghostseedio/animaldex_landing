@@ -67,7 +67,7 @@ const SNOW = "#e8eef4";
 /** How each kind is painted: its own vertex colours, sandstone strata, or one earth colour; how far up the foot blends. */
 type Paint = {mode: 0 | 1 | 2; foot: number; body?: string; band?: string; cap?: string; /** Snow dusting its upward faces (0…1). */ snow?: number};
 const PAINT: Record<string, Paint> = {
-    "mesa-arch-a": {mode: 1, foot: 0.12, body: "#c88a4e", band: "#a2552f", cap: "#e3c592"},
+    "mesa-arch-a": {mode: 1, foot: 0.12, body: "#c88a4e", band: "#a2552f", cap: "#c9a36e"},
     "fjord-wall-a": {mode: 0, foot: 0.05, snow: 0.8},
     "jungle-log-a": {mode: 0, foot: 0.12},
     "jungle-roots-a": {mode: 0, foot: 0.05},
@@ -349,22 +349,143 @@ function meanLuma(geometry: BufferGeometry): number {
     return Math.max(0.05, sum / color.count);
 }
 
+/**
+ * The procedural columns (the owner, 2026-12-02, of the Tripo sea stacks on the live Ark: "the stacks look hideous" —
+ * decimated, Tripo's stacked-boulder meshes fell apart into loose chunks with gaps): ONE continuous closed surface,
+ * ring over ring, so no LOD can show a pile. Horizontal strata (each bed its own radius: ledges and small overhangs),
+ * the outline wandering a little bed to bed, a green cap (stacks) or a wide caprock on a neck (hoodoos). Metres, foot
+ * at y 0; the wave-cut notch and the wet foot are the shader's (by the world's sea level, per instance).
+ */
+export const COLUMN_KINDS = {
+    "sea-stack-a": {kind: "stack" as const, height: 24, radius: 6},
+    "mesa-arch-a": {kind: "hoodoo" as const, height: 12, radius: 2.6},
+    "butte-a": {kind: "butte" as const, height: 26, radius: 19}
+};
+export const COLUMN_VARIANTS = 3;
+// (The pieces' sizes, and so WORLD-WILD's colliders, follow the columns, not the Tripo files they replace.)
+for (const [id, c] of Object.entries(COLUMN_KINDS)) LANDFORM_ASSETS[id] = {height: c.height, radius: c.radius};
+
+export function columnGeometry(kind: "stack" | "hoodoo" | "butte", variant: number): BufferGeometry {
+    const H = kind === "stack" ? 24 : kind === "butte" ? 26 : 12;
+    const R = kind === "stack" ? 6 : kind === "butte" ? 19 : 2.6;
+    const N = kind === "stack" ? 22 : kind === "butte" ? 30 : 16;
+    const h = (n: number) => hash(variant * 97.1 + n * 1.618 + (kind === "stack" ? 0 : 50));
+    const ph2 = h(1) * 6.28;
+    const ph3 = h(2) * 6.28;
+    const ph5 = h(3) * 6.28;
+    // (The column's own outline: a lumpy round, two or three lobes, the same all the way up but wandering bed to bed.)
+    const shape = (k: number, drift: number) => {
+        const a = (k / N) * Math.PI * 2;
+        // (Vertical gullies, the same down the whole face: the weather's, not a pile's.)
+        const gully = 0.06 * Math.pow(Math.abs(Math.sin(7 * a + ph5 * 1.7)), 3);
+        return 1 + 0.16 * Math.sin(2 * a + ph2 + drift) + 0.1 * Math.sin(3 * a + ph3 - drift * 0.7) + 0.05 * Math.sin(5 * a + ph5) + 0.04 * (hash(variant * 13 + k * 3.7) - 0.5) - gully;
+    };
+    const profile = (t: number): number => {
+        if (kind === "stack") return 1 - 0.22 * t + 0.06 * Math.sin(t * 9 + h(4) * 6);
+        // (A butte: a talus apron, then near-vertical cliff beds to a flat top.)
+        if (kind === "butte") return t < 0.22 ? 1.3 - 1.25 * t : 1.02 - 0.1 * t;
+        // (A hoodoo: a broad foot, narrowing to a neck under its caprock.)
+        if (t < 0.12) return 1 - 1.6 * t;
+        if (t < 0.78) return 0.8 - 0.45 * ((t - 0.12) / 0.66);
+        return 0.35;
+    };
+    const rock = [new Color("#82786b"), new Color("#7a7064"), new Color("#887e71"), new Color("#776d62")];
+    const green = new Color("#6d8a3a");
+    const moss = new Color("#7b8f4c");
+    const pale = new Color("#e2d2b0");
+    type Ring = {y: number; r: number; drift: number; colour: Color; lip?: boolean};
+    const rings: Ring[] = [];
+    // (Buried a little below its foot: the seat's sink never shows an open bottom.)
+    rings.push({y: -3, r: profile(0) * 1.05, drift: 0, colour: rock[0]});
+    let y = 0;
+    let bed = 0;
+    const capAt = kind === "stack" ? H - 0.6 : kind === "butte" ? H - 1.2 : H * 0.8;
+    while (y < capAt - 0.3) {
+        const thick = Math.min(kind === "stack" ? 1.4 + 2.4 * h(10 + bed) : kind === "butte" ? 1.6 + 2.6 * h(10 + bed) : 0.8 + 1.2 * h(10 + bed), capAt - y);
+        const t0 = y / H;
+        const t1 = (y + thick) / H;
+        const jitter = 1 + 0.1 * (h(30 + bed) - 0.5);
+        const drift = 0.35 * Math.sin(bed * 1.3 + h(5) * 6);
+        const colour = rock[(bed + variant) % rock.length];
+        // (Each bed: its foot a touch in from the one below, its top: a ledge or an overhang where the next starts.)
+        rings.push({y: y + 0.12, r: profile(t0) * jitter * 0.96, drift, colour});
+        // (A bed bulges a little at its middle: weathered, not turned.)
+        rings.push({y: y + thick * 0.5, r: profile((t0 + t1) / 2) * jitter * 1.02, drift: drift + 0.15, colour});
+        rings.push({y: y + thick - 0.08, r: profile(t1) * jitter, drift, colour, lip: true});
+        y += thick;
+        bed++;
+    }
+    if (kind === "stack") {
+        // The cap: grass and moss over the top, a shallow dome.
+        const top = rings[rings.length - 1];
+        rings.push({y: H - 0.3, r: top.r * 0.97, drift: top.drift, colour: moss});
+        rings.push({y: H + 0.35, r: top.r * 0.72, drift: top.drift, colour: green});
+        rings.push({y: H + 0.7, r: top.r * 0.35, drift: top.drift, colour: green});
+    } else if (kind === "butte") {
+        // The caprock: a pale rim a touch proud, a flat top.
+        const top = rings[rings.length - 1];
+        rings.push({y: H - 1.0, r: top.r * 1.02, drift: top.drift, colour: pale});
+        rings.push({y: H, r: top.r * 1.0, drift: top.drift, colour: pale});
+        rings.push({y: H + 0.1, r: top.r * 0.8, drift: top.drift, colour: pale});
+    } else {
+        // The caprock: a wide pale slab over the neck.
+        rings.push({y: H * 0.8 + 0.05, r: 0.6, drift: 0.2, colour: pale});
+        rings.push({y: H * 0.86, r: 0.92, drift: 0.2, colour: pale});
+        rings.push({y: H * 0.93, r: 0.88, drift: 0.25, colour: pale});
+        rings.push({y: H * 0.95, r: 0.6, drift: 0.25, colour: pale});
+    }
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const indices: number[] = [];
+    const c = new Color();
+    rings.forEach((ring) => {
+        for (let k = 0; k < N; k++) {
+            const a = (k / N) * Math.PI * 2;
+            const r = R * ring.r * shape(k, ring.drift);
+            positions.push(Math.cos(a) * r, ring.y, Math.sin(a) * r);
+            c.copy(ring.colour).multiplyScalar(0.9 + 0.2 * hash(variant * 7 + k * 1.9 + ring.y * 0.37));
+            // (A bed's top lip a little lighter: the ledges read.)
+            if (ring.lip) c.multiplyScalar(1.04);
+            colors.push(c.r, c.g, c.b);
+        }
+    });
+    for (let j = 0; j < rings.length - 1; j++) {
+        for (let k = 0; k < N; k++) {
+            const a = j * N + k;
+            const b = j * N + ((k + 1) % N);
+            indices.push(a, b + N, b, a, a + N, b + N);
+        }
+    }
+    // (Closed on top: a fan to the middle.)
+    const last = rings[rings.length - 1];
+    const centre = positions.length / 3;
+    positions.push(0, last.y + (kind === "stack" ? 0.15 : 0.02), 0);
+    colors.push(last.colour.r, last.colour.g, last.colour.b);
+    for (let k = 0; k < N; k++) indices.push((rings.length - 1) * N + k, centre, (rings.length - 1) * N + ((k + 1) % N));
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
 /** A kind's material: its paint, its foot blending into the ground colour carried by each instance (`aFoot`). */
-function landformMaterial(paint: Paint, made: number, luma: number): MeshStandardMaterial {
+function landformMaterial(paint: Paint, made: number, luma: number, notch = 0): MeshStandardMaterial {
     const material = new MeshStandardMaterial({vertexColors: true, roughness: 0.88, metalness: 0});
     const uniforms = {
-        uMode: {value: paint.mode}, uFootH: {value: paint.foot}, uMade: {value: made}, uLuma: {value: luma},
+        uNotch: {value: notch}, uMode: {value: paint.mode}, uFootH: {value: paint.foot}, uMade: {value: made}, uLuma: {value: luma},
         uSnow: {value: paint.snow ?? 0}, uBody: {value: new Color(paint.body ?? "#888888")}, uBand: {value: new Color(paint.band ?? paint.body ?? "#888888")}, uCap: {value: new Color(paint.cap ?? paint.body ?? "#888888")}
     };
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = shader.vertexShader
-            .replace("#include <common>", "#include <common>\nattribute vec4 aFoot;\nuniform float uMade;\nvarying vec4 vFoot;\nvarying float vH;\nvarying float vUp;")
-            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFoot = aFoot;\nvH = position.y / uMade;\nvUp = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal).y;");
+            .replace("#include <common>", "#include <common>\nattribute vec4 aFoot;\nuniform float uMade, uNotch;\nvarying vec4 vFoot;\nvarying float vH;\nvarying float vUp;\nvarying float vWorldY;")
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFoot = aFoot;\nvH = position.y / uMade;\nvUp = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal).y;\nvWorldY = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y;\n/* (The wave-cut notch at the sea's level, on the stacks.) */\ntransformed.xz *= 1.0 - uNotch * 0.26 * smoothstep(-0.8, 0.2, vWorldY) * (1.0 - smoothstep(0.9, 2.4, vWorldY));");
         shader.fragmentShader = shader.fragmentShader
             .replace(
                 "#include <common>",
-                "#include <common>\nuniform float uMode, uFootH, uMade, uLuma, uSnow;\nuniform vec3 uBody, uBand, uCap;\nvarying vec4 vFoot;\nvarying float vH;\nvarying float vUp;"
+                "#include <common>\nuniform float uMode, uFootH, uMade, uLuma, uSnow, uNotch;\nuniform vec3 uBody, uBand, uCap;\nvarying vec4 vFoot;\nvarying float vH;\nvarying float vUp;\nvarying float vWorldY;"
             )
             .replace(
                 "#include <color_fragment>",
@@ -385,11 +506,13 @@ function landformMaterial(paint: Paint, made: number, luma: number): MeshStandar
                     }
                     float f = (1.0 - smoothstep(0.0, max(uFootH, 0.001), vH)) * step(0.0005, uFootH) * vFoot.a;
                     body = mix(body, vec3(0.88, 0.91, 0.94), uSnow * smoothstep(0.5, 0.78, vUp));
+                    // (The wet foot: dark below the spray line.)
+                    body *= mix(1.0, 0.58, uNotch * (1.0 - smoothstep(0.3, 2.6, vWorldY)));
                     diffuseColor.rgb = mix(body, vFoot.rgb, f * 0.85);
                 }`
             );
     };
-    material.customProgramCacheKey = () => "ark-landform-v2";
+    material.customProgramCacheKey = () => "ark-landform-v3";
     return material;
 }
 
@@ -560,7 +683,12 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
     const list = on ? landformPieces() : [];
     type Kind = {near: InstancedMesh | null; far: InstancedMesh | null; material: MeshStandardMaterial | null; pieces: LandformPiece[]};
     const kinds = new Map<string, Kind>();
-    for (const p of list) (kinds.get(p.asset) ?? kinds.set(p.asset, {near: null, far: null, material: null, pieces: []}).get(p.asset)!).pieces.push(p);
+    // (A column kind in its variants: each piece's by its place.)
+    const keyOf = (p: LandformPiece) => (p.asset in COLUMN_KINDS ? `${p.asset}#${Math.floor(hash(p.x * 0.131 + p.z * 0.717) * COLUMN_VARIANTS)}` : p.asset);
+    for (const p of list) {
+        const key = keyOf(p);
+        (kinds.get(key) ?? kinds.set(key, {near: null, far: null, material: null, pieces: []}).get(key)!).pieces.push(p);
+    }
     const m = new Matrix4();
     const q = new Quaternion();
     const up = new Vector3(0, 1, 0);
@@ -612,7 +740,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
                 float surge = 0.5 + 0.5 * sin(uTime * 0.9 - vFoam.y * 5.0 + sin(a6 * 3.0) * 1.5);
                 float lace = 0.5 + 0.5 * sin(a6 * 23.0 + sin(a6 * 7.0 + uTime * 0.6) * 2.0 + vFoam.y * 9.0);
                 float edge = smoothstep(0.0, 0.12, vFoam.y) * (1.0 - smoothstep(0.35 + 0.35 * surge, 1.0, vFoam.y));
-                diffuseColor.a *= edge * (0.35 + 0.5 * lace) * (0.55 + 0.45 * surge);
+                diffuseColor.a *= 0.55 * edge * (0.2 + 0.8 * lace * lace) * (0.5 + 0.5 * surge);
                 #include <alphatest_fragment>`
             );
     };
@@ -631,7 +759,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             // (Its rim on the lowest ground round it, its middle up the piece's foot: draped, not floating.)
             let low = platform ? -0.6 : Infinity;
             if (!platform) for (let k = 0; k < 8; k++) low = Math.min(low, sampleWildGround(p.x + Math.cos(k * 0.785) * r, p.z + Math.sin(k * 0.785) * r).height);
-            const top = platform ? 0.18 : p.y + Math.min(0.14 * p.height, 2.2) + (p.lie ? 0 : 0.1);
+            const top = platform ? 0.04 : p.y + Math.min(0.14 * p.height, 2.2) + (p.lie ? 0 : 0.1);
             m.compose(at.set(p.x, low - 0.1, p.z), q.setFromAxisAngle(up, p.yaw * 1.7), size.set(r, Math.max(0.2, top - low + 0.1), r));
             aprons!.setMatrixAt(i, m);
             aprons!.setColorAt(i, tint.set(platform ? "#4a4540" : p.ground).multiplyScalar(platform ? 1 : 0.92));
@@ -671,16 +799,22 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             });
             return geometry;
         };
-        kinds.forEach((kind, asset) => {
-            void Promise.all([geometryOf(`${ASSET_BASE}/rocks/${asset}.lod0.glb`), geometryOf(`${ASSET_BASE}/rocks/${asset}.lod1.glb`)])
+        kinds.forEach((kind, key) => {
+            const [asset, variant] = key.split("#");
+            const column = COLUMN_KINDS[asset as keyof typeof COLUMN_KINDS];
+            // (The columns are built here, one geometry near and far; the rest are the library's files, lod0 and lod1.)
+            const geometries: Promise<[BufferGeometry | null, BufferGeometry | null]> = column
+                ? Promise.resolve(((g: BufferGeometry): [BufferGeometry, BufferGeometry] => [g, g.clone()])(columnGeometry(column.kind, Number(variant))))
+                : Promise.all([geometryOf(`${ASSET_BASE}/rocks/${asset}.lod0.glb`), geometryOf(`${ASSET_BASE}/rocks/${asset}.lod1.glb`)]);
+            void geometries
                 .then(([near, far]) => {
                     if (!near || !far) return;
                     const count = kind.pieces.length;
                     for (const g of [near, far]) {
-                        smoothNormals(g);
+                        if (!column) smoothNormals(g);
                         g.setAttribute("aFoot", new InstancedBufferAttribute(new Float32Array(count * 4), 4));
                     }
-                    kind.material = landformMaterial(paintOf(asset), LANDFORM_ASSETS[asset]?.height ?? 1, meanLuma(near));
+                    kind.material = landformMaterial(paintOf(asset), LANDFORM_ASSETS[asset]?.height ?? 1, meanLuma(near), column?.kind === "stack" ? 1 : 0);
                     kind.near = new InstancedMesh(near, kind.material, count);
                     kind.far = new InstancedMesh(far, kind.material, count);
                     for (const mesh of [kind.near, kind.far]) {
