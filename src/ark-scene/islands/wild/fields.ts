@@ -170,6 +170,8 @@ export let COVE = {x: 22, z: -204, rx: 40, rz: 58};
 /** The ice shelf: the cove's inner reach (z past this), a little above the sea, its front ragged. */
 export let ICE_FRONT_Z = -168;
 export const ICE_HEIGHT = 0.75;
+/** v3: the shelf stands 3–4 m over the sea, a sheer front into the cove (WORLD-ART draws the front's face). */
+export const ICE_HEIGHT_V3 = 3.5;
 
 /** The cove's ellipse distance (1 on its rim). */
 export function coveDistance(x: number, z: number): number {
@@ -198,7 +200,10 @@ function coveRagged(x: number, z: number): number {
 
 /** How much of the ice shelf a point in the cove is (0…1). */
 export function iceShelf(x: number, z: number): number {
-    const front = ICE_FRONT_Z - 5 * (fbm(x * 0.08 + 7, 1.3) - 0.5) - 3 * Math.sin(x * 0.21) - (V3 ? 7 * (fbm(x * 0.05 + 2, 4.1) - 0.5) : 0);
+    // (v3: tongues and bays 15–25 m deep along the front, not a wobble on a line.)
+    const front = V3
+        ? ICE_FRONT_Z - 9 * Math.sin(x * 0.22 + 1.3) - 24 * (fbm(x * 0.08 + 2, 4.1) - 0.5) - 4 * (fbm(x * 0.3 + 7, 1.3) - 0.5)
+        : ICE_FRONT_Z - 5 * (fbm(x * 0.08 + 7, 1.3) - 0.5) - 3 * Math.sin(x * 0.21);
     // (v3: the shelf fills the inlet to its ragged shore, not to the ellipse's smooth round.)
     if (V3) return smoothstep(front - 1.2, front + 1.2, z) * smoothstep(1.12, 0.98, coveDistance(x, z) + coveRagged(x, z) / 36);
     return smoothstep(front - 1.2, front + 1.2, z) * (coveDistance(x, z) < 1.05 ? 1 : 0);
