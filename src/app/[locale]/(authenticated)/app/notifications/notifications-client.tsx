@@ -22,14 +22,17 @@ import {
     type NotificationFilter
 } from "@/lib/notification-presentation";
 import type {NotificationWords} from "@/lib/notification-words";
+import {ArkUpkeepNotice} from "@/app/[locale]/(composited)/ark/ark-upkeep";
+import {arkUpkeepNoticeKind} from "@/lib/ark-upkeep";
 
 const NEON = "#A7F432";
 /** iOS `AnimalDexTheme.violet`: messages from AnimalDex stand apart from the social rows. */
 const VIOLET = "#9454FA";
 
-type Glyph = "heart" | "thumbsUp" | "gift" | "swap" | "bolt" | "personPlus" | "people" | "camera" | "sparkles" | "debate" | "flag" | "play" | "star" | "binoculars";
+type Glyph = "ark" | "heart" | "thumbsUp" | "gift" | "swap" | "bolt" | "personPlus" | "people" | "camera" | "sparkles" | "debate" | "flag" | "play" | "star" | "binoculars";
 
 const GLYPHS: Record<Glyph, ReactNode> = {
+    ark: <><path d="M3 14h18l-2.2 4.2a2 2 0 0 1-1.8 1.1H7a2 2 0 0 1-1.8-1.1L3 14Z" /><path d="M7 14V9.5h10V14M12 9.5V5.5M10 5.5h4" /></>,
     heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" fill="currentColor" />,
     thumbsUp: <><path d="M7 11v9H4v-9Z" fill="currentColor" /><path d="M7 11l4-7a2 2 0 0 1 2.7 2.4L13 10h5.5a2 2 0 0 1 2 2.3l-1.1 6A2 2 0 0 1 17.4 20H7" /></>,
     gift: <><rect x="4" y="9" width="16" height="11" rx="1" /><path d="M3 9h18M12 9v11M12 9S10.5 4 8 4.5 7 9 12 9Zm0 0s1.5-5 4-4.5S17 9 12 9Z" /></>,
@@ -49,6 +52,7 @@ const GLYPHS: Record<Glyph, ReactNode> = {
 /** iOS `UserNotification.iconSystemName`, as SVG. */
 function glyphFor(item: AppNotification): Glyph {
     if (item.sourceKey?.startsWith("guide-seller-approved:")) return "binoculars";
+    if (item.sourceKey?.startsWith("ark-upkeep-") || item.sourceKey?.startsWith("ark-heart-")) return "ark";
     switch (item.eventType) {
         case "first_like_on_capture": case "like_milestone_5": case "like_milestone_10": case "like_milestone_25": return "heart";
         case "capture_endorsed": return "thumbsUp";
@@ -323,6 +327,9 @@ export default function NotificationsClient({initialPage, currentUserId, locale,
                             {body}
                         </button>
                     )}
+                    {arkUpkeepNoticeKind(item.sourceKey) ? (
+                        <ArkUpkeepNotice notificationId={item.id} sourceKey={item.sourceKey} createdAt={item.createdAt} locale={locale} Link={Link} onAct={() => setReadState(item, true)} />
+                    ) : null}
                     {actor && showsFollowBack(item, currentUserId, following)
                         ? capsule(words.followBack, "personPlus", followingBack.has(actor.userId), {onClick: () => void followBack(item)})
                         : actor && showsSayThanks(item, currentUserId)

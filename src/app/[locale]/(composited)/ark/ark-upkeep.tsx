@@ -6,9 +6,12 @@ import type SiteLink from "@/app/[locale]/_components/link";
 import type {ArkAnimal} from "@/ark-scene/types";
 import {
     arkUpkeepDate,
+    arkUpkeepEnd,
     arkUpkeepEntry,
     arkUpkeepKey,
     arkUpkeepLine,
+    arkUpkeepNoticeAnimals,
+    arkUpkeepNoticeKind,
     arkUpkeepProblemText,
     arkUpkeepWords,
     decodeArkUpkeepRestore,
@@ -30,6 +33,10 @@ import {fillArkWords, type ArkWords} from "@/lib/ark-words";
  *   A zoo animal's Release to the Wild sits right under it (`ark-release.tsx`), the other way off the Ark.
  * - On the capture's card (`components/animal-detail/ark-capture-band.tsx`), for an animal exported from the Ark: why it
  *   left, that the card is still theirs, and "Restore to the Ark · 8 Credits/month" with the sheet that confirms it.
+ *
+ * - In the reader's notifications (`app/notifications`), under an upkeep notice (20270111100000): a warning's animals
+ *   with Keep it / Let it go (renewal on or off, the card's own switch), a "left the Ark" notice's animals with the
+ *   restore button and its sheet (`ArkUpkeepNotice`).
  *
  * The price shown is the server's and the restore sends only the animal and a retry key (`/api/ark/upkeep`): nothing
  * here can set what is charged. Out of Credits: a link to the site's Credits page.
@@ -104,6 +111,21 @@ function noteRenew(animalId: string, renew: boolean) {
     latest = {...latest, animals: latest.animals.map((a) => (a.animalId === animalId ? {...a, renew} : a))};
     const next = latest;
     listeners.forEach((listen) => listen(next));
+}
+
+/** Renewal on or off for one animal, as the card's switch does: the page's copy at once, the server beside it. */
+export async function setArkUpkeepRenew(animalId: string, renew: boolean, before: boolean): Promise<boolean> {
+    noteRenew(animalId, renew);
+    try {
+        const response = await fetch("/api/ark/upkeep", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "renew", animalId, renew})});
+        const body = await response.json().catch(() => null) as {ok?: boolean; renew?: unknown} | null;
+        if (body?.ok !== true) throw new Error("refused");
+        noteRenew(animalId, body.renew === true);
+        return true;
+    } catch {
+        noteRenew(animalId, before);
+        return false;
+    }
 }
 
 // MARK: Status and renewal (a kept animal aboard)
@@ -380,5 +402,144 @@ function RestoreSheet({entry, status, name, words, locale, Link, anchor, busy, p
             </div>
         </div>,
         document.body
+    );
+}
+
+// MARK: Under an upkeep notice (the reader's notifications)
+
+let sharedNotices: Promise<Record<string, string[]>> | null = null;
+
+/** Each upkeep notice's animals, by notification id (one read for the page). */
+function readUpkeepNotices(): Promise<Record<string, string[]>> {
+    sharedNotices ??= fetch("/api/ark/upkeep?notices=1", {credentials: "same-origin", cache: "no-store"})
+        .then((response) => (response.ok ? response.json() : null))
+        .then((body: {notices?: unknown} | null) => (body?.notices && typeof body.notices === "object" && !Array.isArray(body.notices) ? body.notices as Record<string, string[]> : {}))
+        .catch(() => ({}));
+    return sharedNotices;
+}
+
+/** DEV galleries only (`/dev/ark/upkeep-notice`): answers in place of the reads, for a page with no session. */
+export function seedArkUpkeepForGallery(status: ArkUpkeepStatus, notices: Record<string, string[]>) {
+    latest = status;
+    shared = Promise.resolve(status);
+    sharedNotices = Promise.resolve(notices);
+}
+
+const NOTICE_PRIMARY = "inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#A7F432] px-3 py-1.5 text-left text-xs font-black text-black/90 transition hover:bg-[#b8f65a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A7F432] disabled:opacity-60";
+const NOTICE_QUIET = "inline-flex items-center rounded-full border border-white/15 px-3 py-1.5 text-xs font-bold text-white/75 transition hover:border-white/35 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A7F432] disabled:opacity-60";
+
+/**
+ * The actions under an upkeep notice: nothing for any other row, while the switch is off, or for an animal the reader
+ * no longer has. `onAct` marks the row read.
+ */
+export function ArkUpkeepNotice({notificationId, sourceKey, createdAt, locale, Link, onAct}: {
+    notificationId: string;
+    sourceKey: string | null;
+    createdAt: string;
+    locale: string;
+    Link: ArkLink;
+    onAct?: () => void;
+}) {
+    const kind = arkUpkeepNoticeKind(sourceKey);
+    const status = useArkUpkeep(Boolean(kind));
+    const [ids, setIds] = useState<string[] | null | undefined>(undefined);
+    const [all, setAll] = useState(false);
+    // English until `ark.upkeep` is in the locale bundles (ARK_UPKEEP_ENGLISH).
+    const words = useMemo(() => arkUpkeepWords(undefined), []);
+    useEffect(() => {
+        if (!kind) return;
+        let live = true;
+        void readUpkeepNotices().then((notices) => {
+            if (live) setIds(notices[notificationId.toLowerCase()] ?? null);
+        });
+        return () => {
+            live = false;
+        };
+    }, [kind, notificationId]);
+    if (!kind || !status || ids === undefined) return null;
+    const animals = arkUpkeepNoticeAnimals(status, kind, ids, createdAt);
+    if (!animals.length) return null;
+    const shown = all ? animals : animals.slice(0, 3);
+    return (
+        <div data-testid="ark-upkeep-notice" data-kind={kind} className="space-y-2.5">
+            {shown.map((entry) => (
+                <NoticeAnimal key={entry.animalId} entry={entry} status={status} words={words} locale={locale} Link={Link} named={animals.length > 1} onAct={onAct} />
+            ))}
+            {animals.length > shown.length ? (
+                <button type="button" onClick={() => setAll(true)} className="text-xs font-bold text-white/60 underline-offset-4 hover:text-white hover:underline">
+                    {fillArkWords(words.showAll, {count: animals.length})}
+                </button>
+            ) : null}
+        </div>
+    );
+}
+
+function NoticeAnimal({entry, status, words, locale, Link, named, onAct}: {
+    entry: ArkUpkeepAnimal;
+    status: ArkUpkeepStatus;
+    words: ArkUpkeepWords;
+    locale: string;
+    Link: ArkLink;
+    named: boolean;
+    onAct?: () => void;
+}) {
+    const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [letGo, setLetGo] = useState(false);
+    const name = entry.species ?? "";
+    const credits = status.credits;
+    const label = named && name ? <span className="block text-[13px] font-semibold text-white/85">{name}</span> : null;
+    if (entry.state === "exported") {
+        return (
+            <div data-testid="ark-upkeep-notice-animal" data-state="exported" className="space-y-1.5">
+                {label}
+                <div className="flex flex-wrap items-center gap-2" onClickCapture={onAct}>
+                    <ArkUpkeepRestore entry={entry} status={status} name={name} words={words} locale={locale} Link={Link} buttonClassName={NOTICE_PRIMARY} onRestored={() => void refreshArkUpkeep()} />
+                </div>
+            </div>
+        );
+    }
+    if (status.pro) {
+        return <div data-testid="ark-upkeep-notice-animal" data-state="pro">{label}<p className="text-[13px] leading-5 text-white/60">{words.pro}</p></div>;
+    }
+    const date = arkUpkeepDate(arkUpkeepEnd(entry), locale);
+    const set = (renew: boolean) => {
+        if (busy) return;
+        onAct?.();
+        setBusy(true);
+        setFailed(false);
+        void setArkUpkeepRenew(entry.animalId, renew, entry.renew).then((ok) => {
+            setBusy(false);
+            if (!ok) return setFailed(true);
+            setLetGo(!renew);
+        });
+    };
+    const short = entry.renew && status.balance < credits;
+    return (
+        <div data-testid="ark-upkeep-notice-animal" data-state={entry.state} data-renew={entry.renew ? "on" : "off"} className="space-y-1.5">
+            {label}
+            {entry.renew ? (
+                <p className="text-[13px] leading-5 text-white/70">{fillArkWords(words.kept, {credits, date})}</p>
+            ) : letGo ? (
+                <p className="text-[13px] leading-5 text-white/60">{fillArkWords(words.letGone, {date})}</p>
+            ) : null}
+            {short ? (
+                <p className="text-[13px] leading-5 text-[#ffc9b8]">
+                    {fillArkWords(words.renewShort, {credits: status.balance.toLocaleString(locale)})}{" "}
+                    <Link href="/app/credits#credits" className="font-bold text-primary-300 underline-offset-2 hover:underline">{words.getCredits}</Link>
+                </p>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+                {!entry.renew ? (
+                    <button type="button" onClick={() => set(true)} disabled={busy} data-testid="ark-upkeep-keep" className={NOTICE_PRIMARY}>
+                        {fillArkWords(words.keepIt, {credits})}
+                    </button>
+                ) : null}
+                {entry.renew || !letGo ? (
+                    <button type="button" onClick={() => set(false)} disabled={busy} data-testid="ark-upkeep-let-go" className={NOTICE_QUIET}>{words.letGo}</button>
+                ) : null}
+            </div>
+            {failed ? <p role="alert" className="text-[13px] leading-5 text-[#ffc9b8]">{words.renewFailed}</p> : null}
+        </div>
     );
 }

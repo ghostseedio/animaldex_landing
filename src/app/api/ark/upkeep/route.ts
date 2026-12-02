@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
-import {ARK_UPKEEP_KEY, arkUpkeepProblem, decodeArkUpkeepRestore, decodeArkUpkeepStatus} from "@/lib/ark-upkeep";
+import {ARK_UPKEEP_KEY, arkUpkeepProblem, decodeArkUpkeepNotices, decodeArkUpkeepRestore, decodeArkUpkeepStatus} from "@/lib/ark-upkeep";
 import {isMissingArkFunction} from "@/lib/ark-story";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -17,6 +17,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * GET: the signed-in reader's own kept animals and their upkeep (`ark_upkeep_status_v1`): free until, kept until,
  * renewing, exported; the price, Pro and their balance. `{status: null}` signed out, before the function is there, or
  * when it fails; `on: false` while the switch is off (the page shows nothing new either way).
+ * With `?notices=1` also `notices`: each of the reader's upkeep notices (by notification id) and the animals it is
+ * about (`ark_upkeep_notices_v1`, 20270111100000); `{}` before that function is there.
  *
  * POST `{action: "restore", animalId, clientKey}`: back on the Ark (`ark_upkeep_restore_v1`), as the signed-in owner.
  * The body carries NO price and no user: the server prices it and charges the caller, once per `clientKey`.
@@ -24,18 +26,26 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  *
  * POST `{action: "renew", animalId, renew}`: renewal on or off (`ark_upkeep_renew_v1`). → `{ok: true, renew}` or `{ok: false, code}`.
  */
-export async function GET() {
+export async function GET(request: Request) {
+    const wantsNotices = new URL(request.url).searchParams.get("notices") === "1";
     if (!requestHasSupabaseAuthCookie(cookies().getAll())) return NextResponse.json({status: null}, {headers: PRIVATE});
     const supabase = createSupabaseServerClient();
     if (!supabase) return NextResponse.json({status: null}, {headers: PRIVATE});
     const {data: {user}} = await supabase.auth.getUser();
     if (!user) return NextResponse.json({status: null}, {headers: PRIVATE});
-    const {data, error} = await supabase.rpc("ark_upkeep_status_v1");
+    const [{data, error}, notices] = await Promise.all([
+        supabase.rpc("ark_upkeep_status_v1"),
+        wantsNotices ? supabase.rpc("ark_upkeep_notices_v1") : Promise.resolve(null)
+    ]);
     if (error) {
         if (!isMissingArkFunction(error) && !/not_authenticated/.test(error.message ?? "")) console.warn("[ark] ark_upkeep_status_v1 failed", error.message?.slice(0, 200));
         return NextResponse.json({status: null}, {headers: PRIVATE});
     }
-    return NextResponse.json({status: decodeArkUpkeepStatus(data)}, {headers: PRIVATE});
+    if (notices?.error && !isMissingArkFunction(notices.error)) console.warn("[ark] ark_upkeep_notices_v1 failed", notices.error.message?.slice(0, 200));
+    return NextResponse.json({
+        status: decodeArkUpkeepStatus(data),
+        ...(wantsNotices ? {notices: notices && !notices.error ? decodeArkUpkeepNotices(notices.data) : {}} : {})
+    }, {headers: PRIVATE});
 }
 
 export async function POST(request: Request) {

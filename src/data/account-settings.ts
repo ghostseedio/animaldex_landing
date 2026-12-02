@@ -117,7 +117,8 @@ export async function getSettingsOverview(): Promise<SettingsOverview | null> {
             socialActivity: profile[PUSH_PREFERENCE_COLUMNS.socialActivity] !== false,
             directMessages: profile[PUSH_PREFERENCE_COLUMNS.directMessages] !== false,
             animalMessages: profile[PUSH_PREFERENCE_COLUMNS.animalMessages] !== false,
-            creditBonuses: profile[PUSH_PREFERENCE_COLUMNS.creditBonuses] !== false
+            creditBonuses: profile[PUSH_PREFERENCE_COLUMNS.creditBonuses] !== false,
+            arkUpkeep: profile[PUSH_PREFERENCE_COLUMNS.arkUpkeep] !== false
         },
         isNewAccount: !hasCaptures && !hasTrades,
         showsEarnings,

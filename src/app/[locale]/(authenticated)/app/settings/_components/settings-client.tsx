@@ -435,7 +435,8 @@ export function PushPreferencesList({initial}: {initial: PushPreferences}) {
         socialActivity: SettingsIcons.people,
         directMessages: SettingsIcons.message,
         animalMessages: SettingsIcons.message,
-        creditBonuses: SettingsIcons.credits
+        creditBonuses: SettingsIcons.credits,
+        arkUpkeep: SettingsIcons.credits
     };
 
     async function toggle(key: keyof PushPreferences, enabled: boolean) {

@@ -21,6 +21,8 @@ export type ArkUpkeepAnimal = {
     kindSpeciesProfileId: string | null;
     /** The capture that brought it aboard (its card), when the server knows it. */
     captureId: string | null;
+    /** Its name ("Golden Retriever"), from the server (20270111100000); null from an older server. */
+    species: string | null;
     state: ArkUpkeepState;
     /** ISO: the end of its free week. */
     freeUntil: string | null;
@@ -75,6 +77,7 @@ export function decodeArkUpkeepStatus(raw: unknown): ArkUpkeepStatus | null {
             speciesProfileId: id(a.species_profile_id ?? a.speciesProfileId),
             kindSpeciesProfileId: id(a.kind_species_profile_id ?? a.kindSpeciesProfileId),
             captureId: id(a.capture_id ?? a.captureId),
+            species: typeof a.species === "string" && a.species.trim() ? a.species.trim().slice(0, 80) : null,
             state,
             freeUntil: when(a.free_until ?? a.freeUntil),
             paidUntil: when(a.paid_until ?? a.paidUntil),
@@ -152,6 +155,60 @@ export function arkUpkeepDate(iso: string | null, locale: string): string {
     }
 }
 
+// MARK: Notices (20270111100000)
+
+/**
+ * The upkeep notices in a person's notifications (user_notifications system rows, written by the server's
+ * `ark_upkeep_notices_run_v1`, pushed through the Ark's push policy):
+ * - `ark-upkeep-warn:<day>`: a free week (or a month that will not renew) ends in 2 days: Keep it / Let it go;
+ * - `ark-upkeep-left:<day>`: kept animals left the Ark that day: Restore;
+ * - `ark-upkeep-catchup:1`: once, the animals that left before there were notices: Restore (never pushed).
+ * The words of the row are the server's; the actions are the page's.
+ */
+export type ArkUpkeepNoticeKind = "warn" | "left";
+
+export function arkUpkeepNoticeKind(sourceKey: string | null | undefined): ArkUpkeepNoticeKind | null {
+    const key = sourceKey?.trim() ?? "";
+    if (key.startsWith("ark-upkeep-warn:")) return "warn";
+    if (key.startsWith("ark-upkeep-left:") || key.startsWith("ark-upkeep-catchup:")) return "left";
+    return null;
+}
+
+/** `ark_upkeep_notices_v1`'s answer: each notice's animals, by the notification's id. */
+export function decodeArkUpkeepNotices(raw: unknown): Record<string, string[]> {
+    const out: Record<string, string[]> = {};
+    for (const item of Array.isArray(raw) ? raw : []) {
+        const row = record(item);
+        const notice = id(row?.notification_id ?? row?.notificationId);
+        if (!row || !notice) continue;
+        out[notice] = (Array.isArray(row.animal_ids ?? row.animalIds) ? (row.animal_ids ?? row.animalIds) as unknown[] : [])
+            .map(id).filter((value): value is string => Boolean(value));
+    }
+    return out;
+}
+
+/**
+ * The animals a notice is about, as they stand now. The notice's own list when the server has it; otherwise (an older
+ * server) a warning's animals still aboard whose time ends within 3 days of it, or the animals off the Ark.
+ */
+export function arkUpkeepNoticeAnimals(status: ArkUpkeepStatus, kind: ArkUpkeepNoticeKind, ids: string[] | null | undefined, createdAt: string): ArkUpkeepAnimal[] {
+    if (ids?.length) {
+        return ids.map((animalId) => status.animals.find((a) => a.animalId === animalId)).filter((a): a is ArkUpkeepAnimal => Boolean(a));
+    }
+    if (kind === "left") return status.animals.filter((a) => a.state === "exported");
+    const from = Date.parse(createdAt);
+    return status.animals.filter((a) => {
+        if (a.state === "exported") return false;
+        const end = Date.parse((a.state === "kept" ? a.paidUntil : a.freeUntil) ?? "");
+        return Number.isFinite(end) && Number.isFinite(from) && end > from && end <= from + 3 * 24 * 3600 * 1000;
+    });
+}
+
+/** When an aboard animal's free week (or month paid) ends. */
+export function arkUpkeepEnd(entry: ArkUpkeepAnimal): string | null {
+    return entry.state === "kept" ? entry.paidUntil : entry.freeUntil;
+}
+
 // MARK: Words
 
 /** The card's, the capture page's and the sheet's words (`ark.upkeep` in a locale bundle, once there; English fills any key a bundle lacks). */
@@ -188,6 +245,11 @@ export type ArkUpkeepWords = {
     renewLabel: string;
     renewShort: string;
     renewFailed: string;
+    keepIt: string;
+    letGo: string;
+    kept: string;
+    letGone: string;
+    showAll: string;
 };
 
 /**
@@ -227,7 +289,12 @@ export const ARK_UPKEEP_ENGLISH: ArkUpkeepWords = {
     keepAfter: "Keep it on after its free week · {credits} Credits a month",
     renewLabel: "Renew every month · {credits} Credits",
     renewShort: "You have {credits} Credits. Without enough at renewal it leaves the Ark; its card stays yours.",
-    renewFailed: "We couldn't change that. Try again."
+    renewFailed: "We couldn't change that. Try again.",
+    keepIt: "Keep it · {credits} Credits a month",
+    letGo: "Let it go",
+    kept: "Staying aboard: {credits} Credits a month from {date}.",
+    letGone: "It leaves the Ark on {date}. Its card stays in your collection.",
+    showAll: "Show all {count}"
 };
 
 /** The reader's `ark.upkeep` over English, key by key. */

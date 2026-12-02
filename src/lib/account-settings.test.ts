@@ -59,7 +59,7 @@ test("record privacy reads one audience as itself and a mix as Custom (iOS playR
 });
 
 test("alert types are iOS's four, Animal messages after Messages, no Credits", () => {
-    assert.deepEqual(PUSH_PREFERENCE_ROWS.map((row) => row.title), ["Your captures", "Activity", "Messages", "Animal messages"]);
+    assert.deepEqual(PUSH_PREFERENCE_ROWS.map((row) => row.title), ["Your captures", "Activity", "Messages", "Animal messages", "Your animals on the Ark"]);
 });
 
 test("account standing says what iOS says, and keeps removed strikes apart", () => {
