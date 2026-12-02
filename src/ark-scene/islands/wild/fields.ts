@@ -200,7 +200,8 @@ function coveRagged(x: number, z: number): number {
 export function iceShelf(x: number, z: number): number {
     const front = ICE_FRONT_Z - 5 * (fbm(x * 0.08 + 7, 1.3) - 0.5) - 3 * Math.sin(x * 0.21) - (V3 ? 7 * (fbm(x * 0.05 + 2, 4.1) - 0.5) : 0);
     // (v3: the shelf fills the inlet to its ragged shore, not to the ellipse's smooth round.)
-    return smoothstep(front - 1.2, front + 1.2, z) * ((V3 ? coveDistance(x, z) - coveRagged(x, z) / 36 : coveDistance(x, z)) < 1.05 ? 1 : 0);
+    if (V3) return smoothstep(front - 1.2, front + 1.2, z) * smoothstep(1.12, 0.98, coveDistance(x, z) + coveRagged(x, z) / 36);
+    return smoothstep(front - 1.2, front + 1.2, z) * (coveDistance(x, z) < 1.05 ? 1 : 0);
 }
 
 /**
