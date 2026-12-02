@@ -14,8 +14,9 @@ import {rangeCrossesFrom, rangeHoldNear, type CanopyRange, type RangeHop} from "
 import {TreeIndex, type TreePlace} from "@/ark-control/trees";
 import {CELL, WATER_KIND, cellAtPoint, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {abilitiesOf} from "@/ark-control/species";
-import {NO_INPUT} from "@/ark-control/movement";
+import {NO_INPUT, type MoverState} from "@/ark-control/movement";
 import {ControlMover, ControlWorld} from "@/ark-scene/control/mover";
+import {LiveCrossing} from "@/ark-scene/control/crossing";
 
 const DIR = "src/ark-scene/positions";
 const ways = JSON.parse(readFileSync(`${DIR}/canopy-ways.json`, "utf8"));
@@ -27,7 +28,7 @@ const base: TerrainCell = {height: 0, slope: 0, depth: 0, water: WATER_KIND.NONE
 const gapOf = (r: CanopyRange, h: RangeHop) => r.tree[h.b] !== r.tree[h.a] && Math.hypot(r.x[h.b] - r.x[h.a], r.z[h.b] - r.z[h.a]) >= 1.5;
 
 /** A hold of a range with a crossing on to another tree, from a sweep of the island's woods (the first that has one). */
-function startFor(src: CanopyRangeSource, slug: string): {range: CanopyRange; hop: RangeHop} | null {
+function startFor(src: CanopyRangeSource, slug: string, onward = false): {range: CanopyRange; hop: RangeHop} | null {
     const D = abilitiesOf(slug).D;
     for (let x = -240; x <= 240; x += 20) {
         for (let z = -240; z <= 240; z += 20) {
@@ -39,7 +40,8 @@ function startFor(src: CanopyRangeSource, slug: string): {range: CanopyRange; ho
                 const range = liveCanopyRange(src, slug, D, {x: seed.x[a], z: seed.z[a]});
                 if (!range) continue;
                 const at = rangeHoldNear(range, seed.x[a], seed.y[a], seed.z[a], 0.01);
-                const hop = at >= 0 ? rangeCrossesFrom(range, at).find((h) => gapOf(range, h)) : undefined;
+                // (`onward`: one with a crossing on from where it ends, so it is never stranded there.)
+                const hop = at >= 0 ? rangeCrossesFrom(range, at).find((h) => gapOf(range, h) && (!onward || onwardFrom(range, h.b, range.tree[at]))) : undefined;
                 if (hop) return {range, hop};
             }
         }
@@ -47,12 +49,19 @@ function startFor(src: CanopyRangeSource, slug: string): {range: CanopyRange; ho
     return null;
 }
 
-function crossLive(key: "v2" | "v3", slug: string) {
+/** A crossing on from hold `b` that does not strand it (to `home`'s tree, or to a hold it can cross on from). */
+function onwardFrom(r: CanopyRange, b: number, home: number): RangeHop | undefined {
+    return rangeCrossesFrom(r, b).find((h) => r.tree[h.b] === home || rangeCrossesFrom(r, h.b).length > 0);
+}
+
+function crossLive(key: "v2" | "v3", slug: string, bare = false) {
     const src = source(key);
-    const found = startFor(src, slug);
+    const found = startFor(src, slug, bare);
     assert.ok(found, `${key} ${slug}: a hold with a crossing somewhere on the island`);
     const {range, hop} = found;
-    const places: Omit<TreePlace, "id">[] = range.hold.map((_, i) => ({host: `tree${range.tree[i]}`, x: range.x[i], y: range.y[i], z: range.z[i], nx: 0, ny: 1, nz: 0, r: 0.2, blade: false, tag: "branch" as const}));
+    // (`bare`: the next tree has no drawn place in reach (the page's v2 jungle trees, crowns drawn far over the graph's
+    // holds): it holds on at the range's hold there.)
+    const places: Omit<TreePlace, "id">[] = range.hold.flatMap((_, i) => (bare && range.tree[i] !== range.tree[hop.a] ? [] : [i])).map((i) => ({host: `tree${range.tree[i]}`, x: range.x[i], y: range.y[i], z: range.z[i], nx: 0, ny: 1, nz: 0, r: 0.2, blade: false, tag: "branch" as const}));
     const trees = new TreeIndex(places).canonical();
     const terrain = {island: "wild", half: 400, solids: null, trees, height: () => 0, cell: (x: number, z: number) => cellAtPoint(null, base, x, z, null, trees)} as unknown as Terrain;
     let clock = 0;
@@ -67,13 +76,39 @@ function crossLive(key: "v2" | "v3", slug: string) {
     const dz = range.z[hop.b] - range.z[hop.a];
     const l = Math.hypot(dx, dz) || 1;
     const poses: {x: number; y: number; z: number; mode: string}[] = [];
+    let crossed = false;
+    let restEnd = Infinity;
+    let on: [number, number] = [0, 0];
     for (let i = 0; i < Math.round((hop.seconds + 3) * 60); i++) {
         clock += 1000 / 60;
-        const p = m.step({...NO_INPUT, dirX: dx / l, dirZ: dz / l, amount: 1}, 1 / 60);
+        // (Bare: pushed till the crossing is over, then let go: it holds on there.)
+        const push = !(bare && crossed);
+        // (Bare: Space crosses at once, the arrows' way (the arrows alone are the tests above; a long branch walks first).)
+        const p = m.step(push ? {...NO_INPUT, dirX: dx / l, dirZ: dz / l, amount: 1, jump: bare && i === 1} : NO_INPUT, 1 / 60);
+        if ((p.clip === "idle" || p.clip === "hang") && Math.hypot(p.x - start.x, p.z - start.z) >= l * 0.8) crossed = true;
         poses.push(p);
     }
+    // (Bare: still holding on 3 s later, then on across on the arrows.)
+    if (bare) {
+        for (let i = 0; i < 180; i++) {
+            clock += 1000 / 60;
+            poses.push(m.step(NO_INPUT, 1 / 60));
+        }
+        restEnd = poses.length;
+        // (On from there on the arrows: the way of a crossing from the hold it holds on at.)
+        const next = onwardFrom(range, hop.b, range.tree[hop.a]);
+        assert.ok(next, `${key} ${slug}: a crossing on from where it holds on`);
+        const ol = Math.hypot(range.x[next.b] - range.x[hop.b], range.z[next.b] - range.z[hop.b]) || 1;
+        on = [(range.x[next.b] - range.x[hop.b]) / ol, (range.z[next.b] - range.z[hop.b]) / ol];
+        for (let i = 0; i < Math.round((hop.seconds + 3) * 60); i++) {
+            clock += 1000 / 60;
+            poses.push(m.step({...NO_INPUT, dirX: on[0], dirZ: on[1], amount: 1}, 1 / 60));
+        }
+    }
     const treesVisited = new Set(poses.map((p) => rangeHoldNear(range, p.x, p.y, p.z, 1.5)).filter((n) => n >= 0).map((n) => range.tree[n]));
-    return {poses, treesVisited, corrections: m.corrections, style: hop.style, way: liveCanopyWay(ways, slug)?.name};
+    // (Bare: after holding on, it crossed on, off the tree it held on in.)
+    const back = poses.slice(restEnd).some((p) => { const n = rangeHoldNear(range, p.x, p.y, p.z, 1.5); return n >= 0 && range.tree[n] !== range.tree[hop.b]; });
+    return {poses, treesVisited, corrections: m.corrections, style: hop.style, way: liveCanopyWay(ways, slug)?.name, back};
 }
 
 // (The v2 island's sloth range has no gap of 1.5 m or more: its trees touch there, and it crawls across on the wood.)
@@ -88,3 +123,40 @@ for (const [label, slug, worlds] of [["a monkey", "tufted-capuchin", ["v3", "v2"
         }
     });
 }
+
+// (Found on the page, 2026-12-03: a capuchin's leap ended at a hold with no drawn place; holding on there with "idle",
+// the server's check took it for an ordinary climb pose after 1 s and dropped it to the ground.)
+for (const [label, slug, key] of [["a monkey", "tufted-capuchin", "v2"], ["a squirrel", "red-squirrel", "v2"], ["a sloth", "brown-throated-sloth", "v3"]] as const) {
+    test(`PC-FEEL item 6 live: ${label} (${slug}) holds on where a crossing ends with no drawn place, then crosses on, all accepted`, () => {
+        const r = crossLive(key, slug, true);
+        assert.ok(r.treesVisited.size >= 2, `${key}: reached another tree (${r.way}, ${r.style})`);
+        assert.ok(r.back, `${key}: crossed on from where it held on`);
+        assert.ok(r.poses.every((p) => p.mode === "climb"), `${key}: never dropped`);
+        assert.equal(r.corrections, 0, `${key}: 0 corrections`);
+    });
+}
+
+test("PC-FEEL item 6 live: a crossing that would strand it (no drawn wood where it ends, no crossing on) is never taken", () => {
+    let tried = 0;
+    for (const [key, slug] of [["v2", "tufted-capuchin"], ["v2", "red-squirrel"], ["v3", "brown-throated-sloth"]] as const) {
+        const src = source(key);
+        const found = startFor(src, slug);
+        assert.ok(found);
+        const r = found.range;
+        const dead = (b: number) => rangeCrossesFrom(r, b).length === 0;
+        // (No drawn wood anywhere: every hold with no crossing on strands it.)
+        const c = new LiveCrossing(r, () => false);
+        for (let a = 0; a < r.hold.length; a++) {
+            for (const h of rangeCrossesFrom(r, a)) {
+                if (!dead(h.b)) continue;
+                tried++;
+                c.reset();
+                const dx = r.x[h.b] - r.x[a];
+                const dz = r.z[h.b] - r.z[a];
+                const s = {x: r.x[a], y: r.y[a], z: r.z[a], yaw: 0, pitch: 0, roll: 0, mode: "climb", clip: "hang", speed: 0, t: 1, vy: 0, switchUntil: 0, sprintTokens: 0, paddled: 0, blocked: null, oneWayDrop: false} as MoverState;
+                if (c.fromWood(s, {...NO_INPUT, dirX: dx, dirZ: dz, amount: 1, jump: true}, 0, false, 1 / 60, 1)) assert.ok(!dead(c.hop()!.b), `${key} ${slug}: hold ${a} crossed to ${c.hop()!.b}, a dead end`);
+            }
+        }
+    }
+    assert.ok(tried > 0, "some crossings end at a dead end");
+});

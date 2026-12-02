@@ -12,7 +12,7 @@
 
 import type {ControlInput, MoverState} from "@/ark-control/movement";
 import {CROSS_START_M} from "@/ark-control/validate";
-import {rangeCrossAt, rangeCrossTo, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
+import {rangeCrossAt, rangeCrossesFrom, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 
 /** Pushed this long (s) where the wood goes no further, it crosses (a moment: not every nudge at a branch's end). */
 export const CROSS_PUSH_S = 0.35;
@@ -24,13 +24,56 @@ export function crossClip(style: string): "hang" | "glide" | "leap" {
 /** Where a crossing put it: on the next tree's drawn places (the mover's hold), or null (it holds on at the range's hold). */
 export type HoldAt = (x: number, y: number, z: number, yaw: number, reach: number) => {x: number; y: number; z: number; yaw: number} | null;
 
+/** Whether there is drawn wood to take within `reach` of (x, y, z) (the mover's places). */
+export type LandsAt = (x: number, y: number, z: number, reach: number) => boolean;
+
 export class LiveCrossing {
     private c: {hop: RangeHop; from: number[]; t0: number} | null = null;
     /** Holding on at a range hold after a crossing with no drawn place there (its index), else -1. */
     private rest = -1;
     private pushedFor = 0;
 
-    constructor(readonly range: CanopyRange) {}
+    /** `landsAt` absent: every hold counts as one it can land at. */
+    constructor(readonly range: CanopyRange, private readonly landsAt: LandsAt | null = null) {}
+
+    /** How far from where a crossing ends it takes the drawn wood there (m; no further than the server's landing). */
+    private endReach(): number {
+        return Math.min(Math.max(1, this.range.reach + 0.5), CROSS_START_M);
+    }
+
+    /**
+     * Whether a crossing to hold `b` would leave it stranded: no drawn wood to take there and no crossing on from it
+     * (found on the page, 2026-12-03: a squirrel's crossing ended at such a hold and it could go nowhere after).
+     */
+    private strands(b: number): boolean {
+        if (!this.landsAt || rangeCrossesFrom(this.range, b).length) return false;
+        const r = this.range;
+        return !this.landsAt(r.x[b], r.y[b] - (r.style === "swing" ? r.reach : 0), r.z[b], this.endReach());
+    }
+
+    /**
+     * The crossing from hold `from` the way (dx, dz) (`canopy-range.ts` rangeCrossTo's choice, the same score), leaving
+     * out one that would strand it; null: none that way.
+     */
+    private crossTo(from: number, dx: number, dz: number): RangeHop | null {
+        const r = this.range;
+        const l = Math.hypot(dx, dz);
+        if (l < 1e-6) return null;
+        let best: RangeHop | null = null;
+        let bestScore = -1e9;
+        for (const hop of rangeCrossesFrom(r, from)) {
+            const d = Math.hypot(r.x[hop.b] - r.x[from], r.z[hop.b] - r.z[from]);
+            if (d < 0.3) continue;
+            const cos = ((r.x[hop.b] - r.x[from]) * dx + (r.z[hop.b] - r.z[from]) * dz) / (d * l);
+            if (cos < 0.5) continue;
+            const score = cos - 0.02 * d;
+            if (score > bestScore && !this.strands(hop.b)) {
+                bestScore = score;
+                best = hop;
+            }
+        }
+        return best;
+    }
 
     /** Put back by the server (a correction, a reseed): no crossing. */
     reset(): void {
@@ -66,7 +109,7 @@ export class LiveCrossing {
     private start(s: MoverState, input: ControlInput, at: number): boolean {
         if (at < 0) return false;
         const pushed = input.amount > 0.05 && Math.hypot(input.dirX, input.dirZ) > 1e-6;
-        const hop = rangeCrossTo(this.range, at, pushed ? input.dirX : Math.sin(s.yaw), pushed ? input.dirZ : Math.cos(s.yaw));
+        const hop = this.crossTo(at, pushed ? input.dirX : Math.sin(s.yaw), pushed ? input.dirZ : Math.cos(s.yaw));
         if (!hop) return false;
         this.c = {hop, from: [s.x, s.y, s.z], t0: s.t};
         this.rest = -1;
@@ -92,7 +135,7 @@ export class LiveCrossing {
             yaw = Math.atan2(range.x[c.hop.b] - range.x[c.hop.a], range.z[c.hop.b] - range.z[c.hop.a]);
             if (u >= 1) {
                 this.c = null;
-                const hold = holdAt(p[0], p[1], p[2], yaw, Math.max(1, range.reach + 0.5));
+                const hold = holdAt(p[0], p[1], p[2], yaw, this.endReach());
                 if (hold) {
                     p = [hold.x, hold.y, hold.z];
                     onWood = true;
@@ -100,14 +143,15 @@ export class LiveCrossing {
                 clip = "idle";
             }
         } else {
-            // (At a hold: still till the arrows cross on; none that way, onto the wood there.)
+            // (At a hold: still till the arrows cross on; none that way, onto the wood there (no further than the server
+            // takes a landing from: `validate.ts` crossVerdict).)
             const n = this.rest;
             const dip = range.style === "swing" ? range.reach : 0;
             p = [range.x[n], range.y[n] - dip, range.z[n]];
             clip = range.style === "swing" ? "hang" : "idle";
             if (input.amount > 0.5 && this.start({...s, x: p[0], y: p[1], z: p[2]}, input, n)) return this.step(s, input, dt, holdAt);
             if (input.amount > 0.05) {
-                const hold = holdAt(p[0], p[1], p[2], yaw, Math.max(1.5, range.reach + 1));
+                const hold = holdAt(p[0], p[1], p[2], yaw, CROSS_START_M);
                 if (hold) {
                     this.rest = -1;
                     p = [hold.x, hold.y, hold.z];

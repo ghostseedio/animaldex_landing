@@ -396,7 +396,7 @@ export class ControlMover {
      * null: no crossings (the switch off, not a tree-dweller, the town).
      */
     setRange(range: CanopyRange | null): void {
-        this.crossing = range ? new LiveCrossing(range) : null;
+        this.crossing = range ? new LiveCrossing(range, (x, y, z, reach) => canopyAt(this.places(x, z, CANOPY_REACH_M + 1), x, y, z, 0, reach) !== null) : null;
     }
 
     /** PC-FEEL item 6: a crossing's step; at its end on the next tree's drawn places (the hold), else at its hold. */

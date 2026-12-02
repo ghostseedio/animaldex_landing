@@ -483,6 +483,8 @@ export function clampAlong<T extends {x: number; y: number; z: number}>(from: {x
 export const CROSS_START_M = 1.5;
 /** Off the crossing's arc by at most this (m), and ahead of its time by at most this share (+ a pad). */
 export const CROSS_SLACK_M = 0.5;
+/** Holding on where a crossing ended (no drawn place there): still within this of where it ended (m). */
+export const CROSS_REST_M = 0.05;
 export const CROSS_TIME_SLACK = 1.3;
 export const CROSS_TIME_PAD = 0.12;
 const CROSS_CLIPS = new Set(["hang", "glide", "leap"]);
@@ -496,11 +498,21 @@ function crossVerdict(m: Motion, p: PoseMessage, t: number, now: number, ctx: Va
     const last = m.last;
     if (!range || p.mode !== "climb" || !CROSS_CLIPS.has(p.clip)) {
         // (Landed: the first pose after a crossing takes hold of the tree's drawn place there, as near its hold as a
-        // crossing may set off from.)
-        const end = m.crossEnd;
+        // crossing may set off from. With no drawn place in reach it holds on at the range's hold (`crossing.ts` rest),
+        // still, for as long as it likes: each still pose there keeps the landing open, so the step onto the wood or the
+        // next crossing later is judged from it. PC-FEEL, found on the page 2026-12-03: after 1 s the usual climb checks
+        // took the still one for an ordinary climb pose and dropped it to the ground.)
+        const end = m.crossEnd ?? (range && p.mode === "climb" ? crossLanding(range, m.cross ?? null, p, t) : null);
         m.cross = null;
         m.crossEnd = null;
-        if (range && end && p.mode === "climb" && t - end.t < 1000 && Math.hypot(p.x - end.x, p.y - end.y, p.z - end.z) <= CROSS_START_M) return accepted(m, p, t, now);
+        if (range && end && p.mode === "climb") {
+            const off = Math.hypot(p.x - end.x, p.y - end.y, p.z - end.z);
+            if (off <= CROSS_REST_M) {
+                m.crossEnd = {...end, t};
+                return accepted(m, p, t, now);
+            }
+            if (t - end.t < 1000 && off <= CROSS_START_M) return accepted(m, p, t, now);
+        }
         return null;
     }
     // (Every crossing from the hold it set off from that its poses still fit: near the start they all do, so the set
@@ -527,6 +539,22 @@ function crossVerdict(m: Motion, p: PoseMessage, t: number, now: number, ctx: Va
     m.cross = u >= 1 ? null : cross;
     m.crossEnd = u >= 1 ? {x: p.x, y: p.y, z: p.z, t} : null;
     return accepted(m, p, t, now);
+}
+
+/**
+ * The landing of the crossing under way, or null: its last pose comes with the clip it lands with ("idle", not a
+ * crossing's), at the hold it crossed to (as the range draws it: a swinger hangs its reach under it) or on the drawn
+ * wood within `CROSS_START_M` of it, and no sooner than the crossing takes.
+ */
+function crossLanding(range: CanopyRange, cross: Motion["cross"], p: PoseMessage, t: number): {x: number; y: number; z: number; t: number} | null {
+    if (!cross) return null;
+    const elapsed = (t - cross.t) / 1000;
+    const dip = range.style === "swing" ? range.reach : 0;
+    for (const hop of cross.hops) {
+        if ((elapsed / Math.max(hop.seconds, 0.2)) * CROSS_TIME_SLACK + CROSS_TIME_PAD < 1) continue;
+        if (Math.hypot(p.x - range.x[hop.b], p.y - (range.y[hop.b] - dip), p.z - range.z[hop.b]) <= CROSS_START_M) return {x: p.x, y: p.y, z: p.z, t};
+    }
+    return null;
 }
 
 /** Take a pose as it came (a crossing's, checked against its arc). */
