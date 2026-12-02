@@ -25,7 +25,9 @@ import type {ArkAnimal} from "@/ark-scene/types";
 import {arkSleepOf} from "@/ark-scene/sleep-hours";
 import type {ArkHunting} from "@/lib/ark-hunting";
 import pin from "@/ark-scene/positions/PIN.json";
-import {searchLeg, searchStyleOf} from "@/ark-scene/hunt-search";
+import {searchLeg, searchStyleOf, type SearchStyle} from "@/ark-scene/hunt-search";
+import {airSearchAt, airSearchOf, type AirSearch} from "@/ark-scene/hunt-flight";
+import {huntActOf} from "@/ark-scene/hunt-acts";
 import {ARK_STALK_CUE, arkStalkCouldCue, arkStalkCue, type ArkHuntOdds, type ArkHuntWindow} from "@/lib/ark-eat-soon";
 
 export type HuntPose = TripPose & {doing: ArkDoing};
@@ -62,6 +64,20 @@ const WINDOW_AHEAD_DAYS = 16;
 type Leg = {k: number; a: {x: number; z: number}; b: {x: number; z: number}; on0: boolean; on1: boolean};
 
 const ease = (u: number) => u * u * (3 - 2 * u);
+const smooth = (u: number) => ease(Math.min(Math.max(u, 0), 1));
+
+/** Real seconds one step lasts (15 Ark minutes). */
+const STEP_SECONDS = ARK_DAY_MS / STEPS_PER_ARK_DAY / 1000;
+/** The ways of searching done on foot (`hunt-search.ts`): a flyer that searches so is on the ground, not in the air. */
+const FOOT_STYLES: ReadonlySet<SearchStyle> = new Set<SearchStyle>(["creep", "watch", "wade", "glean"]);
+/** The deepest water a flyer searching on foot stands in, as a share of its length (a heron's legs). */
+const WADE_SHARE = 0.3;
+/** Share of a leg (or a flight) it takes to climb off its feet or come down onto them. */
+const LIFT_SHARE = 0.15;
+/** A way into or out of a hunt shorter than this (m), ground to ground, is walked. */
+const WALK_MOST = 6;
+/** The shortest flight into or out of a hunt (s): never a zero-length one. */
+const MIN_FLIGHT_SECONDS = 0.25;
 
 export class HuntingLayer {
     private state: State | null = null;
@@ -69,6 +85,8 @@ export class HuntingLayer {
     private legs = new Map<string, Leg>();
     /** EATSOON: the last due window worked out, per animal, by the step it was worked out at (the selected few only). */
     private windows = new Map<string, {k: number; window: ArkHuntWindow}>();
+    /** A flyer's search on the wing, by animal (`hunt-flight.ts`). */
+    private airs = new Map<string, {key: string; air: AirSearch}>();
 
     /** On while the server hunts by encounter and the atlas is in. */
     get active(): boolean {
@@ -95,6 +113,7 @@ export class HuntingLayer {
         this.homes.delete(id);
         this.windows.delete(id);
         this.legs.delete(id);
+        this.airs.delete(id);
     }
 
     private home(animal: ArkAnimal): Home | null {
@@ -234,6 +253,7 @@ export class HuntingLayer {
         if (!leg.on0 && !leg.on1) return null;
         const u = Math.min(Math.max(day * STEPS_PER_ARK_DAY - k, 0), 1);
         const flyer = home.sheet.flies;
+        if (flyer) return this.flyerPose(animal, leg, u, length, heightAt, schedule);
         const swimmer = home.sheet.aquatic && !home.sheet.amphibious;
         const at = (p: {x: number; z: number}, toward: {x: number; z: number}): HuntPose => {
             const ground = heightAt(p.x, p.z);
@@ -241,20 +261,28 @@ export class HuntingLayer {
             return {
                 x: p.x,
                 z: p.z,
-                y: flyer ? Math.max(ground, 0) + 2.5 + 1.5 * length : swimmer ? Math.min(-0.2, Math.max(ground + 0.6 * length, ground * 0.5)) : ground,
+                y: swimmer ? Math.min(-0.2, Math.max(ground + 0.6 * length, ground * 0.5)) : ground,
                 yaw: Math.atan2(dx, dz),
                 moving: dx * dx + dz * dz > 1e-6,
-                aloft: flyer,
+                aloft: false,
                 nx: 0,
                 ny: 1,
                 nz: 0,
-                beat: flyer ? "fly" : swimmer ? "swim" : "walk",
-                doing: flyer ? "fly" : swimmer ? "swim" : "stalk"
+                beat: swimmer ? "swim" : "walk",
+                doing: swimmer ? "swim" : "stalk"
             };
         };
         // Its species' way of searching (`hunt-search.ts`): the same waypoints, reached on the step, walked in its own way.
         const style = leg.on0 && leg.on1 ? searchStyleOf(animal.model_slug) : null;
-        const shaped = style ? searchLeg(style, u, `${animal.id}:${k}`, length, flyer) : null;
+        if (leg.on0 && leg.on1) return this.walked(animal, leg, u, length, at, style);
+        // Into a hunt (to its first waypoint) or out of one (back to where its schedule has it), over this one step.
+        return blendWalk(leg, u, at, schedule());
+    }
+
+    /** A leg walked (swum) in its species' way between two waypoints. */
+    private walked(animal: ArkAnimal, leg: Leg, u: number, length: number, at: (p: {x: number; z: number}, toward: {x: number; z: number}) => HuntPose, style: SearchStyle | null): HuntPose {
+        const k = leg.k;
+        const shaped = style ? searchLeg(style, u, `${animal.id}:${k}`, length, false) : null;
         const along = shaped ? shaped.u : u;
         const walk = at({x: leg.a.x + (leg.b.x - leg.a.x) * along, z: leg.a.z + (leg.b.z - leg.a.z) * along}, leg.b);
         if (shaped) {
@@ -270,16 +298,118 @@ export class HuntingLayer {
             if (!shaped.moving || shaped.beat !== "walk") walk.beat = shaped.beat;
             // (Its card keeps saying what it said: `doing` is the foray's own.)
         }
-        if (leg.on0 && leg.on1) return walk;
-        // Into a hunt (to its first waypoint) or out of one (back to where its schedule has it), over this one step.
-        const sched = schedule();
-        const into = leg.on1;
-        const w = into ? ease(u) : 1 - ease(u);
-        const hunt = into ? at(leg.b, leg.b) : at(leg.a, leg.b);
-        const x = sched.x + (hunt.x - sched.x) * w;
-        const z = sched.z + (hunt.z - sched.z) * w;
-        const dest = into ? hunt : sched;
-        const dx = dest.x - x, dz = dest.z - z;
-        return {...(w >= 0.5 ? hunt : sched), x, z, y: sched.y + (hunt.y - sched.y) * w, yaw: dx * dx + dz * dz > 1e-4 ? Math.atan2(dx, dz) : dest.yaw, moving: true};
+        return walk;
     }
+
+    /**
+     * A flyer on its forays (`hunt-flight.ts`). One that searches on foot (a heron or an egret wades, a blackbird gleans,
+     * an owl or a shrike watches, a cormorant swims) walks the leg on the ground or the shallows, in its species' way, and
+     * flies only where it cannot stand (water deeper than it wades): it takes off and lands there, never hangs. One that
+     * searches on the wing (a kite, a buzzard, a swallow, a dragonfly, any flyer with no way of its own) loiters between
+     * the waypoints at its loiter speed, never under its floor. Into or out of a hunt it keeps its schedule's pose until
+     * it must go, then flies straight there at its loiter speed (or walks a short way on the ground).
+     */
+    private flyerPose(animal: ArkAnimal, leg: Leg, u: number, length: number, heightAt: (x: number, z: number) => number, schedule: () => HuntPose): HuntPose {
+        const slug = animal.model_slug;
+        const style = searchStyleOf(slug);
+        const foot = style !== null && FOOT_STYLES.has(style);
+        const surface = !foot && huntActOf(slug) === "dive";
+        const onFoot = foot || surface;
+        const airY = (x: number, z: number) => Math.max(heightAt(x, z), 0) + 2.5 + 1.5 * length;
+        // (Where it can stand: dry ground or water no deeper than about a third of its length; a swimmer anywhere.)
+        const stands = (p: {x: number; z: number}) => surface || heightAt(p.x, p.z) >= -WADE_SHARE * length;
+        const footY = (x: number, z: number) => (surface ? Math.max(heightAt(x, z), 0) : heightAt(x, z));
+        const footAt = (p: {x: number; z: number}, toward: {x: number; z: number}): HuntPose => {
+            const y = footY(p.x, p.z);
+            const dx = toward.x - p.x, dz = toward.z - p.z;
+            const afloat = surface && heightAt(p.x, p.z) < 0;
+            return {x: p.x, z: p.z, y, yaw: Math.atan2(dx, dz), moving: dx * dx + dz * dz > 1e-6, aloft: false, nx: 0, ny: 1, nz: 0, beat: afloat ? "swim" : "walk", doing: afloat ? "swim" : "stalk"};
+        };
+        const mid = {x: (leg.a.x + leg.b.x) / 2, z: (leg.a.z + leg.b.z) / 2};
+        const legOnFoot = onFoot && stands(leg.a) && stands(mid) && stands(leg.b);
+        const air = this.air(animal, length, style);
+        const T = STEP_SECONDS;
+        if (leg.on0 && leg.on1) {
+            if (legOnFoot) return this.walked(animal, leg, u, length, footAt, style);
+            // On the wing: down to its feet at a waypoint it searches on foot from, else aloft through it.
+            const lift = (from: boolean, to: boolean) => Math.min(from ? smooth(u / LIFT_SHARE) : 1, to ? smooth((1 - u) / LIFT_SHARE) : 1);
+            const w = lift(onFoot && stands(leg.a), onFoot && stands(leg.b));
+            const p = airSearchAt(air, leg.a, leg.b, u, T);
+            const ground = heightAt(p.x, p.z);
+            const low = onFoot ? footY(p.x, p.z) : Math.max(ground, 0);
+            const y = low + (airY(p.x, p.z) - low) * w;
+            const aloft = w > 0;
+            return {x: p.x, y, z: p.z, yaw: p.yaw, moving: true, aloft, nx: 0, ny: 1, nz: 0, beat: aloft ? (air.soars ? "glide" : "fly") : "walk", doing: aloft ? "fly" : "stalk", ...(aloft ? {air: {stage: w < 1 ? (u < 0.5 ? "climb" : "descend") : "cruise", speed: p.speed, from: low, to: low}} : {})} as HuntPose;
+        }
+        // Into a hunt or out of one: where it searches from at that waypoint.
+        const into = leg.on1;
+        const end = into ? leg.b : leg.a;
+        const endOnFoot = onFoot && stands(end);
+        const sched = schedule();
+        if (!endOnFoot) {
+            // In the air at that waypoint: its rounds over the whole step, their centre drifting from where its schedule
+            // has it to the waypoint (or back), climbing off it at the start (coming down onto it at the end), at speed
+            // all the way; it meets its first leg's rounds on the same round at the same speed, so there is no turn on the spot.
+            const from = into ? sched : end;
+            const to = into ? end : sched;
+            const p = airSearchAt(air, from, to, u, T);
+            const w = into ? (sched.aloft ? 1 : smooth(u / LIFT_SHARE)) : sched.aloft ? 1 : smooth((1 - u) / LIFT_SHARE);
+            const high = airY(p.x, p.z);
+            const low = sched.aloft ? high : sched.y;
+            const y = low + (high - low) * w;
+            const aloft = w > 0;
+            if (!aloft) return sched;
+            return {x: p.x, y, z: p.z, yaw: p.yaw, moving: true, aloft, nx: 0, ny: 1, nz: 0, beat: air.soars && w >= 1 ? "glide" : "fly", doing: "fly", air: {stage: w < 1 ? (into ? "climb" : "descend") : "cruise", speed: p.speed, from: sched.aloft ? Math.max(heightAt(p.x, p.z), 0) : sched.y, to: sched.aloft ? Math.max(heightAt(p.x, p.z), 0) : sched.y}} as HuntPose;
+        }
+        const huntEnd = footAt(end, into ? end : leg.b);
+        const dist = Math.hypot(huntEnd.x - sched.x, huntEnd.z - sched.z);
+        // A short way between two spots on the ground: walked as a walker's.
+        if (endOnFoot && !sched.aloft && dist < WALK_MOST) {
+            const at = (p: {x: number; z: number}, toward: {x: number; z: number}) => footAt(p, toward);
+            return blendWalk(leg, u, at, sched);
+        }
+        // Flown: straight, at its loiter speed (faster when the way is longer than a step at it), in the step's last
+        // seconds into a hunt and its first out of one; its schedule's pose before (after) that.
+        const span = Math.min(Math.max(dist / air.loiter, MIN_FLIGHT_SECONDS), T);
+        const s = into ? (u * T - (T - span)) / span : (u * T) / span;
+        // (Not yet off (into) or already there (out of): its schedule's; at the waypoint itself: the hunt's.)
+        if (into ? s <= 0 : s >= 1) return sched;
+        if (into ? s >= 1 : s <= 0) return huntEnd;
+        const from = into ? sched : huntEnd;
+        const to = into ? huntEnd : sched;
+        const x = from.x + (to.x - from.x) * s;
+        const z = from.z + (to.z - from.z) * s;
+        // (Up off the ground and down again in one arc, no higher than a fifth of the way, so it climbs and comes down at
+        // under its speed; from or to its schedule's own flight, a straight line.)
+        const hop = from.aloft || to.aloft ? 0 : Math.min(Math.max(airY(x, z) - Math.max(from.y, to.y), 0), 0.2 * dist);
+        const y = from.y + (to.y - from.y) * s + hop * Math.sin(Math.PI * s);
+        const yaw = dist > 1e-3 ? Math.atan2(to.x - from.x, to.z - from.z) : to.yaw;
+        const speed = dist / span;
+        // (The surfaces it leaves and comes down on: the ground under one already in the air.)
+        const surfaceOf = (p: HuntPose) => (p.aloft ? Math.max(heightAt(p.x, p.z), 0) : p.y);
+        return {...to, x, y, z, yaw, moving: true, aloft: true, nx: 0, ny: 1, nz: 0, beat: "fly", doing: "fly", air: {stage: s < 0.5 && !from.aloft ? "climb" : !to.aloft && s >= 0.5 ? "descend" : "cruise", speed, from: surfaceOf(from), to: surfaceOf(to)}} as HuntPose;
+    }
+
+    /** Its search on the wing (cached per animal). */
+    private air(animal: ArkAnimal, length: number, style: SearchStyle | null): AirSearch {
+        const key = `${animal.model_slug}:${length}`;
+        let a = this.airs.get(animal.id);
+        if (!a || a.key !== key) {
+            a = {key, air: airSearchOf(animal.model_slug, length, animal.id, style === "weave" ? "eight" : "circle", STEP_SECONDS)};
+            this.airs.set(animal.id, a);
+        }
+        return a.air;
+    }
+}
+
+/** Into a hunt (to its first waypoint) or out of one (back to where its schedule has it), over this one step, walking. */
+function blendWalk(leg: Leg, u: number, at: (p: {x: number; z: number}, toward: {x: number; z: number}) => HuntPose, sched: HuntPose): HuntPose {
+    const into = leg.on1;
+    const w = into ? ease(u) : 1 - ease(u);
+    const hunt = into ? at(leg.b, leg.b) : at(leg.a, leg.b);
+    const x = sched.x + (hunt.x - sched.x) * w;
+    const z = sched.z + (hunt.z - sched.z) * w;
+    const dest = into ? hunt : sched;
+    const dx = dest.x - x, dz = dest.z - z;
+    return {...(w >= 0.5 ? hunt : sched), x, z, y: sched.y + (hunt.y - sched.y) * w, yaw: dx * dx + dz * dz > 1e-4 ? Math.atan2(dx, dz) : dest.yaw, moving: true};
 }
