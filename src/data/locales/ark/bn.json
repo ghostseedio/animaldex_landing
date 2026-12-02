@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "একটি শিকার চলছে · {animal}",
             "eating": "শিকার খাওয়া চলছে · {animal}",
+            "searching": "শিকারের খোঁজে · {animal}",
             "label": "{line}. আমাকে দেখান"
         },
         "sound": {

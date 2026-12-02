@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "صيد يجري الآن · {animal}",
             "eating": "وجبة تجري الآن · {animal}",
+            "searching": "يبحث عن فريسة · {animal}",
             "label": "{line}. أرني"
         },
         "sound": {

@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "ഒരു വേട്ട നടക്കുന്നു · {animal}",
             "eating": "ഇരയെ തിന്നുന്നു · {animal}",
+            "searching": "ഇരയെ തേടുന്നു · {animal}",
             "label": "{line}. കാണിക്കുക"
         },
         "sound": {

@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Vadászat zajlik · {animal}",
             "eating": "Lakoma zajlik · {animal}",
+            "searching": "Zsákmányt keres · {animal}",
             "label": "{line}. Mutasd"
         },
         "sound": {

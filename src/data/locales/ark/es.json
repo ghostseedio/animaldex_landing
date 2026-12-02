@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Hay una caza en marcha · {animal}",
             "eating": "Se está comiendo una presa · {animal}",
+            "searching": "Al acecho · {animal}",
             "label": "{line}. Muéstramelo"
         },
         "sound": {

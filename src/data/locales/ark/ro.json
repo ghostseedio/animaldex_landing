@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "O vânătoare e în desfășurare · {animal}",
             "eating": "O masă e în desfășurare · {animal}",
+            "searching": "În căutare de pradă · {animal}",
             "label": "{line}. Arată-mi"
         },
         "sound": {

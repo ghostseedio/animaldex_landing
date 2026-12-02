@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "May pangangaso ngayon · {animal}",
             "eating": "May kumakain ng nahuli ngayon · {animal}",
+            "searching": "Naghahanap ng mabibiktima · {animal}",
             "label": "{line}. Ipakita"
         },
         "sound": {

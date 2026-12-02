@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "사냥이 진행 중이에요 · {animal}",
             "eating": "사냥감을 먹고 있어요 · {animal}",
+            "searching": "먹잇감을 찾는 중이에요 · {animal}",
             "label": "{line}. 보기"
         },
         "sound": {

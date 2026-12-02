@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Идёт охота · {animal}",
             "eating": "Идёт трапеза · {animal}",
+            "searching": "В поисках добычи · {animal}",
             "label": "{line}. Показать"
         },
         "sound": {

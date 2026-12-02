@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "ציד מתרחש עכשיו · {animal}",
             "eating": "ארוחה מתרחשת עכשיו · {animal}",
+            "searching": "מחפש טרף · {animal}",
             "label": "{line}. הראה לי"
         },
         "sound": {

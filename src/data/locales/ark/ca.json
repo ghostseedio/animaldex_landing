@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Hi ha una cacera en marxa · {animal}",
             "eating": "S'està menjant una presa · {animal}",
+            "searching": "A l'aguait · {animal}",
             "label": "{line}. Mostra-m'ho"
         },
         "sound": {

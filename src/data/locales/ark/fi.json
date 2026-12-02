@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Saalistus on käynnissä · {animal}",
             "eating": "Ateria on käynnissä · {animal}",
+            "searching": "Saaliin etsinnässä · {animal}",
             "label": "{line}. Näytä"
         },
         "sound": {

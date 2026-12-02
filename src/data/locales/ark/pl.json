@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Trwa polowanie · {animal}",
             "eating": "Trwa posiłek · {animal}",
+            "searching": "W poszukiwaniu zdobyczy · {animal}",
             "label": "{line}. Pokaż"
         },
         "sound": {

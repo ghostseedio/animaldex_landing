@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Uwindaji unaendelea · {animal}",
             "eating": "Mlo unaendelea · {animal}",
+            "searching": "Inatafuta mawindo · {animal}",
             "label": "{line}. Nionyeshe"
         },
         "sound": {

@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Ένα κυνήγι είναι σε εξέλιξη · {animal}",
             "eating": "Ένα γεύμα είναι σε εξέλιξη · {animal}",
+            "searching": "Σε αναζήτηση λείας · {animal}",
             "label": "{line}. Δείξ' το μου"
         },
         "sound": {

@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "狩りが行われています · {animal}",
             "eating": "獲物を食べています · {animal}",
+            "searching": "獲物を探しています · {animal}",
             "label": "{line}. 見てみる"
         },
         "sound": {

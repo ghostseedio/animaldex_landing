@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Một cuộc săn đang diễn ra · {animal}",
             "eating": "Một bữa ăn đang diễn ra · {animal}",
+            "searching": "Đang rình mồi · {animal}",
             "label": "{line}. Cho tôi xem"
         },
         "sound": {

@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Lov je u tijeku · {animal}",
             "eating": "Obrok je u tijeku · {animal}",
+            "searching": "U potrazi za plijenom · {animal}",
             "label": "{line}. Pokaži"
         },
         "sound": {

@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "En jakt pågår · {animal}",
             "eating": "En måltid pågår · {animal}",
+            "searching": "På jakt efter byte · {animal}",
             "label": "{line}. Visa mig"
         },
         "sound": {

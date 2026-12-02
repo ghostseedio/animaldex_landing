@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "正在捕猎 · {animal}",
             "eating": "正在进食猎物 · {animal}",
+            "searching": "正在寻找猎物 · {animal}",
             "label": "{line}. 带我去看"
         },
         "sound": {

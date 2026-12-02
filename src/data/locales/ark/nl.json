@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Er is een jacht bezig · {animal}",
             "eating": "Er wordt een prooi gegeten · {animal}",
+            "searching": "Op zoek naar prooi · {animal}",
             "label": "{line}. Laat zien"
         },
         "sound": {

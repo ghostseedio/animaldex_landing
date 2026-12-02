@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Probíhá lov · {animal}",
             "eating": "Probíhá hostina · {animal}",
+            "searching": "Na lovu · {animal}",
             "label": "{line}. Ukázat"
         },
         "sound": {

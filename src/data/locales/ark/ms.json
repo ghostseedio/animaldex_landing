@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Perburuan sedang berlaku · {animal}",
             "eating": "Sedang menjamah mangsa · {animal}",
+            "searching": "Sedang mencari mangsa · {animal}",
             "label": "{line}. Tunjukkan"
         },
         "sound": {

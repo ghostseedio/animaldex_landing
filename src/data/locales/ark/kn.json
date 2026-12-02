@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "ಬೇಟೆ ನಡೆಯುತ್ತಿದೆ · {animal}",
             "eating": "ಬೇಟೆಯ ಊಟ ನಡೆಯುತ್ತಿದೆ · {animal}",
+            "searching": "ಬೇಟೆಯ ಹುಡುಕಾಟದಲ್ಲಿ · {animal}",
             "label": "{line}. ತೋರಿಸಿ"
         },
         "sound": {

@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Eine Jagd läuft · {animal}",
             "eating": "Eine Mahlzeit läuft · {animal}",
+            "searching": "Auf Beutezug · {animal}",
             "label": "{line}. Zeig es mir"
         },
         "sound": {

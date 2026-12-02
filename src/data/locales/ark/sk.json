@@ -602,6 +602,7 @@
         "hunt": {
             "hunting": "Prebieha lov · {animal}",
             "eating": "Prebieha hostina · {animal}",
+            "searching": "Na love · {animal}",
             "label": "{line}. Ukázať"
         },
         "sound": {
