@@ -93,7 +93,8 @@ async function bakeOne(id, bakeFile, loadFile, code) {
     const t0 = performance.now();
     const source = await m.openIsland(id, {code, ...(requested ? {open: requested} : {})});
     const samplerMs = performance.now() - t0;
-    const open = id === "town" ? [...(source.open ?? [])] : [];
+    // (main: the source's own open list; else, as before, read off its version string.)
+    const open = id === "town" ? [...(source.open ?? source.version.replace(/^.*\|open:/, "").split(",").filter(Boolean))] : [];
     const key = `${id}|${code}|${id === "town" ? `open:${open.join(",")}` : WILD}`;
     const bin = path.join(out, `${stem(id)}.bin`);
     const json = path.join(out, `${stem(id)}.json`);

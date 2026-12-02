@@ -349,6 +349,7 @@ export function townZooTrees(layout: ZooLayout, plan: TownPlan = townPlan()): To
                 : e.type === "bears_wolves" ? [{kind: "pine", height: 13, n: TOWN_V3 ? 6 : 2, margin: 4}]
                     : e.type === "hoofstock_paddocks" ? [{kind: "oak", height: 14, n: TOWN_V3 ? 4 : 1, margin: 6}]
                         : e.type === "childrens_farm" && TOWN_V3 ? [{kind: "apple", height: 5, n: 3, margin: 3}]
+                            : e.type === "big_cats" && TOWN_V3 ? [{kind: "acacia", height: 8, n: 3, margin: 4}]
                             : ZOO_TYPES[e.type].form === "aviary" ? [{kind: "birch", height: 6, n: 1, margin: 3}] : [];
         // p5 (zoospace): the dome's trees are its own list (`dome.ts` DOME_TREES: planes, oaks, a lime, palms, a willow).
         if (e.slot.annex === "dome") {
