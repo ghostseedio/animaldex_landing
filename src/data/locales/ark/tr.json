@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} açlıktan ölmek üzereyken bulundu ve bakıma alındı",
             "lostHome": "{aAnimal} evini kaybetti: ormanı kesildi",
             "deathUnknownOther": "{count} {animals} öldü, nedeni bilinmiyor",
-            "closeCall": "{aAnimal} ölümün eşiğine geldi. Nedeni bilinmiyor. Kurtuldu"
+            "closeCall": "{aAnimal} ölümün eşiğine geldi. Nedeni bilinmiyor. Kurtuldu",
+            "courtingAgain": "{aAnimal} eşine yeniden kur yapıyor",
+            "contestWon": "{aAnimal} bir rakiple mücadeleyi kazandı",
+            "contestRut": "{aAnimal} bir kızgınlık dövüşünü kazandı",
+            "contestLek": "{aAnimal} kur alanında kazandı",
+            "contestHarem": "{aAnimal} bir harem için dövüşü kazandı",
+            "contestRivals": "{line} ({n} rakibe karşı)"
         },
         "card": {
             "now": "Şimdi: {activity}",

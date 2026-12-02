@@ -86,6 +86,17 @@ export function contestActs(raw: unknown, from: number): ContestRecord[] {
     return out.filter((c) => c.rivals.length > 0);
 }
 
+/** Every `courting` row's time (world s), acted or not, of any age: the record says courtships are flowing. */
+export function courtTimes(raw: unknown): number[] {
+    const out: number[] = [];
+    for (const row of rowsOf(raw)) {
+        if (!row || typeof row !== "object" || row.kind !== "courting") continue;
+        const at = typeof row.at === "string" ? Date.parse(row.at) : NaN;
+        if (Number.isFinite(at)) out.push(at / 1000);
+    }
+    return out;
+}
+
 /** The rows' courtships and contests as log items, oldest first. `from` (ms): none older; `said`: ids already said. */
 export function courtItems(raw: unknown, from: number, said: (key: string) => boolean): ArkLiveItem[] {
     const items: ArkLiveItem[] = [];

@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} βρέθηκε να λιμοκτονεί και τέθηκε υπό φροντίδα",
             "lostHome": "{aAnimal} έχασε το σπίτι του: το δάσος του κόπηκε",
             "deathUnknownOther": "{animals}: {count} πέθαναν, άγνωστη αιτία",
-            "closeCall": "{aAnimal} παραλίγο να πεθάνει. Η αιτία είναι άγνωστη. Τα κατάφερε"
+            "closeCall": "{aAnimal} παραλίγο να πεθάνει. Η αιτία είναι άγνωστη. Τα κατάφερε",
+            "courtingAgain": "{aAnimal} φλερτάρει ξανά το ταίρι του",
+            "contestWon": "{aAnimal} κέρδισε μια αναμέτρηση με έναν αντίπαλο",
+            "contestRut": "{aAnimal} κέρδισε μια αναμέτρηση οργασμού",
+            "contestLek": "{aAnimal} κέρδισε στο πεδίο επίδειξης",
+            "contestHarem": "{aAnimal} κέρδισε μια μάχη για χαρέμι",
+            "contestRivals": "{line} απέναντι σε {n} αντιπάλους"
         },
         "card": {
             "now": "Τώρα: {activity}",

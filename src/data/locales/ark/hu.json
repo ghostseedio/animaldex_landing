@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} éhezve került elő, és gondozásba vették",
             "lostHome": "{aAnimal} elvesztette az otthonát: kivágták az erdejét",
             "deathUnknownOther": "{animals}: {count} elpusztult, az ok ismeretlen",
-            "closeCall": "{aAnimal} közel járt a halálhoz. Az ok ismeretlen. Túlélte"
+            "closeCall": "{aAnimal} közel járt a halálhoz. Az ok ismeretlen. Túlélte",
+            "courtingAgain": "{aAnimal} újra udvarol a párjának",
+            "contestWon": "{aAnimal} megnyert egy küzdelmet egy riválissal",
+            "contestRut": "{aAnimal} megnyert egy párzási küzdelmet",
+            "contestLek": "{aAnimal} győzött a dürgőhelyen",
+            "contestHarem": "{aAnimal} megnyert egy háremért vívott harcot",
+            "contestRivals": "{line} {n} rivális ellen"
         },
         "card": {
             "now": "Most: {activity}",

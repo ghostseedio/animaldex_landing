@@ -7,7 +7,7 @@
  */
 import type {CarcassStage} from "@/ark-scene/carcass";
 
-export type ArkCarcass = {id: string; species: string; modelSlug: string; island: "wild" | "town"; zone: string; slot: number; slotRank: number; died: number; until: number; kg: number; left: number; k: number; stage: CarcassStage};
+export type ArkCarcass = {/** Where it lies (engine 3631bcff: the dead animal's home spot and its disc, a kill's `encounter.prey`), when the read says. */ at?: {x: number; z: number; r: number}; id: string; species: string; modelSlug: string; island: "wild" | "town"; zone: string; slot: number; slotRank: number; died: number; until: number; kg: number; left: number; k: number; stage: CarcassStage};
 export type ArkCarcasses = {arkDay: number | null; carcasses: ArkCarcass[]};
 
 const ID = /^[0-9a-f-]{8,64}$/i;
@@ -33,7 +33,13 @@ export function decodeArkCarcasses(raw: unknown): ArkCarcasses | null {
         const rank = num(c.slot_rank);
         const stage = STAGES.includes(c.stage as CarcassStage) ? (c.stage as CarcassStage) : null;
         if (typeof id !== "string" || !ID.test(id) || typeof species !== "string" || !ID.test(species) || typeof slug !== "string" || !SLUG.test(slug) || typeof c.zone !== "string" || died === null || until === null || until <= died || k === null || k < 0 || k > 1 || slot === null || rank === null || !stage) continue;
-        out.push({id, species, modelSlug: slug, island: c.island === "town" ? "town" : "wild", zone: c.zone, slot, slotRank: rank, died, until, kg: Math.max(num(c.kg) ?? 0, 0), left: Math.max(num(c.left) ?? 0, 0), k, stage});
+        // (Its spot: `carcass {x, z, r}`, or `x`, `z`, `r` on the entry itself.)
+        const spot = c.carcass && typeof c.carcass === "object" && !Array.isArray(c.carcass) ? (c.carcass as Record<string, unknown>) : c;
+        const sx = num(spot.x);
+        const sz = num(spot.z);
+        const sr = num(spot.r);
+        const at = sx !== null && sz !== null && Math.abs(sx) < 1e5 && Math.abs(sz) < 1e5 ? {x: sx, z: sz, r: sr !== null && sr >= 0 ? Math.min(sr, 200) : 0} : null;
+        out.push({...(at ? {at} : {}), id, species, modelSlug: slug, island: c.island === "town" ? "town" : "wild", zone: c.zone, slot, slotRank: rank, died, until, kg: Math.max(num(c.kg) ?? 0, 0), left: Math.max(num(c.left) ?? 0, 0), k, stage});
     }
     return {arkDay: num(row.arkDay), carcasses: out};
 }

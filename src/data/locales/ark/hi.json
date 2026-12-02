@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} को भुखमरी की हालत में पाया गया और देखभाल में ले लिया गया",
             "lostHome": "{aAnimal} का घर छिन गया: उसका जंगल काट दिया गया",
             "deathUnknownOther": "{count} {animals} मर गए, कारण पता नहीं",
-            "closeCall": "{aAnimal} की जान पर बन आई थी। कारण पता नहीं है। पर जान बच गई"
+            "closeCall": "{aAnimal} की जान पर बन आई थी। कारण पता नहीं है। पर जान बच गई",
+            "courtingAgain": "{aAnimal} फिर से अपने साथी को रिझा रहा है",
+            "contestWon": "{aAnimal} ने एक प्रतिद्वंद्वी से मुकाबला जीता",
+            "contestRut": "{aAnimal} ने प्रजनन-काल का मुकाबला जीता",
+            "contestLek": "{aAnimal} ने प्रदर्शन-मैदान में जीत हासिल की",
+            "contestHarem": "{aAnimal} ने हरम के लिए लड़ाई जीती",
+            "contestRivals": "{n} प्रतिद्वंद्वियों के विरुद्ध {line}"
         },
         "card": {
             "now": "अभी: {activity}",

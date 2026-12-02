@@ -462,7 +462,13 @@
             "rescued": "وُجد {aAnimal} يتضور جوعًا وأُخذ إلى الرعاية",
             "lostHome": "فقد {aAnimal} بيته: قُطعت غابته",
             "deathUnknownOther": "مات {count} من {animals} بسبب غير معروف",
-            "closeCall": "{aAnimal} أوشك على الموت. السبب غير معروف. لكنه نجا"
+            "closeCall": "{aAnimal} أوشك على الموت. السبب غير معروف. لكنه نجا",
+            "courtingAgain": "{aAnimal} يتودد إلى شريكه مجددًا",
+            "contestWon": "فاز {aAnimal} في منافسة مع منافس",
+            "contestRut": "فاز {aAnimal} في منافسة موسم التزاوج",
+            "contestLek": "فاز {aAnimal} في ساحة الاستعراض",
+            "contestHarem": "فاز {aAnimal} في قتال على حريم",
+            "contestRivals": "{line} ضد {n} منافسين"
         },
         "card": {
             "now": "الآن: {activity}",

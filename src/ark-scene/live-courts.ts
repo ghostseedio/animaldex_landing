@@ -12,6 +12,10 @@
  *
  * Pure in the record and the time (seeded by the row): the same for every viewer. The two start where their days have
  * them at the record's step and are handed back to their days at the end, walked to where those have them.
+ *
+ * A courtship's window (`court.until`, an Ark day): while it is open his display is played again every few minutes
+ * (`COURT_REPEAT`) while both are in view, with no outcome; her answer (`accepted`) is played once, when it closes.
+ * A window that closes within `COURT_SHORT` of the record, or none given: all in one, at the record.
  */
 
 import {signatureIds} from "@/ark-control/behaviours";
@@ -30,6 +34,14 @@ export const COURT_RECIPES = ["court_dance", "court_display", "strut_display"] a
 export const CONTEST_RECIPES = ["antler_clash", "horn_clash", "jaw_spar", "box_spar", "wrestle", "lizard_contest"] as const;
 /** The walk back to its day after the act (s, at most). */
 export const COURT_RETURN = 12;
+/** An open courtship's display again, this long (s) after the last one ended, while both are in view. */
+export const COURT_REPEAT = 240;
+/** A window closing sooner than this after the record (s): the display and her answer in one, at the record. */
+export const COURT_SHORT = 180;
+/** At most this long (s) a window is held open (four Ark days): a bad `until` never holds one for ever. */
+export const COURT_LONGEST = 4 * ((14 * 86_400) / 365);
+/** Not in view when a repeat is due: looked at again this much later (s). */
+const COURT_LOOK = 20;
 
 /** The kind's own recipe for it (its row's, the heaviest first), or null (then a plain display, a plain spar). */
 export function courtRecipeOf(slug: string, kind: "court" | "contest", system?: ContestSystem): string | null {
@@ -61,7 +73,7 @@ const PLAIN: Record<"court" | "contest", TemplateStep[]> = {
 
 /**
  * The plan (pure): the recipe's steps on the two, from where they are (`a` the male or the winner, `b` the female or
- * the rival), then the courtship's outcome as the record says. `walkA`, `walkB`: their walks (m/s); `runB`: the rival's run.
+ * the rival), then the courtship's outcome as the record says (`accepted` absent: none, his display only). `walkA`, `walkB`: their walks (m/s); `runB`: the rival's run.
  */
 export function courtPlan(input: {kind: "court" | "contest"; recipe: string | null; accepted?: boolean; system?: ContestSystem; a: CourtBody; b: CourtBody; walkA: number; walkB: number; runB: number; seed: string}): CourtPlan {
     const {a, b} = input;
@@ -125,7 +137,7 @@ export function courtPlan(input: {kind: "court" | "contest"; recipe: string | nu
         const state = SOLO_STATES.has(step.b) ? step.b : "scan";
         push(seconds, actsA ? hold(pa, state) : hold(pa, "scan"), actsB ? hold(pb, state) : hold(pb, "scan"));
     }
-    if (input.kind === "court") {
+    if (input.kind === "court" && input.accepted !== undefined) {
         if (input.accepted) {
             // She comes to him; they stay together a while (the mating is its own record).
             const to = {x: pa.x + (pb.x - pa.x) * (touch / Math.max(Math.hypot(pb.x - pa.x, pb.z - pa.z), 1e-6)), z: pa.z + (pb.z - pa.z) * (touch / Math.max(Math.hypot(pb.x - pa.x, pb.z - pa.z), 1e-6))};
@@ -176,9 +188,14 @@ export type CourtHost<E> = {
     run: (entry: E) => number;
     setAct: (entry: E, pose: ActPose | null) => void;
     busy: (entry: E) => boolean;
+    /** Whether it is in the viewer's view now (an open courtship's repeats are played only then). Absent: always. */
+    inView?: (entry: E) => boolean;
+    /** The world time (s) an Ark day starts (`court.until`), or null (the voyage's start not known). */
+    dayEpoch?: (day: number) => number | null;
 };
 
-type Live<E> = {key: string; t0: number; kind: "court" | "contest"; ids: string[]; rec: CourtRecord | ContestRecord; plan: CourtPlan | null; start: {a: CourtBody; b: CourtBody} | null; ends: Map<string, CourtPose>; acting: Set<E>; over: boolean};
+/** One record's act: `round` 0 at the record, then an open courtship's repeats and (`final`) her answer at `until`. */
+type Live<E> = {key: string; t0: number; kind: "court" | "contest"; ids: string[]; rec: CourtRecord | ContestRecord; plan: CourtPlan | null; start: {a: CourtBody; b: CourtBody} | null; ends: Map<string, CourtPose>; acting: Set<E>; over: boolean; round: number; at: number; final: boolean; until: number | null};
 
 /** The courtships and contests acted from their records (one at a time per animal: the newest record wins). */
 export class LiveCourts<E> {
@@ -188,16 +205,24 @@ export class LiveCourts<E> {
         return this.acts.length;
     }
     addCourts(list: CourtRecord[]): void {
-        for (const r of list) if (!this.acts.some((x) => x.key === r.key)) this.acts.push({key: r.key, t0: r.t0, kind: "court", ids: [r.male, r.female], rec: r, plan: null, start: null, ends: new Map(), acting: new Set(), over: false});
+        for (const r of [...list].sort((m, n) => m.t0 - n.t0)) {
+            if (this.acts.some((x) => x.key === r.key)) continue;
+            // (The pair's newer window ends the older one's repeats: its own record says what is open now.)
+            for (const x of this.acts) if (x.kind === "court" && x.ids[0] === r.male && x.ids[1] === r.female && x.t0 < r.t0 && !x.acting.size) x.over = true;
+            const day = r.until !== null && this.host.dayEpoch ? this.host.dayEpoch(r.until) : null;
+            const until = day !== null && Number.isFinite(day) && day > r.t0 ? Math.min(day, r.t0 + COURT_LONGEST) : null;
+            const final = until === null || until - r.t0 < COURT_SHORT;
+            this.acts.push({key: r.key, t0: r.t0, kind: "court", ids: [r.male, r.female], rec: r, plan: null, start: null, ends: new Map(), acting: new Set(), over: false, round: 0, at: r.t0, final, until: final ? null : until});
+        }
     }
     addContests(list: ContestRecord[]): void {
-        for (const r of list) if (!this.acts.some((x) => x.key === r.key)) this.acts.push({key: r.key, t0: r.t0, kind: "contest", ids: [r.winner, ...r.rivals], rec: r, plan: null, start: null, ends: new Map(), acting: new Set(), over: false});
+        for (const r of list) if (!this.acts.some((x) => x.key === r.key)) this.acts.push({key: r.key, t0: r.t0, kind: "contest", ids: [r.winner, ...r.rivals], rec: r, plan: null, start: null, ends: new Map(), acting: new Set(), over: false, round: 0, at: r.t0, final: true, until: null});
     }
     pins(): string[] {
         return this.acts.filter((x) => x.acting.size).flatMap((x) => x.ids);
     }
-    debug(): Array<{key: string; t0: number; kind: string; recipe: string | null; seconds: number | null; ids: string[]}> {
-        return this.acts.map((x) => ({key: x.key, t0: x.t0, kind: x.kind, recipe: x.plan?.recipe ?? null, seconds: x.plan ? x.plan.seconds : null, ids: x.ids}));
+    debug(): Array<{key: string; t0: number; kind: string; recipe: string | null; seconds: number | null; ids: string[]; round: number; at: number; final: boolean; until: number | null}> {
+        return this.acts.map((x) => ({key: x.key, t0: x.t0, kind: x.kind, recipe: x.plan?.recipe ?? null, seconds: x.plan ? x.plan.seconds : null, ids: x.ids, round: x.round, at: x.at, final: x.final, until: x.until}));
     }
     clear(): void {
         for (const x of this.acts) x.acting.forEach((e) => this.host.setAct(e, null));
@@ -205,27 +230,54 @@ export class LiveCourts<E> {
     }
     private build(x: Live<E>, a: E, b: E): boolean {
         const h = this.host;
-        const pa = h.at(a, x.t0);
-        const pb = h.at(b, x.t0);
+        const pa = h.at(a, x.at);
+        const pb = h.at(b, x.at);
         // (One on the wing, or the two far apart on their days (another island): nothing acted, the line says it.)
         if (!pa || !pb || pa.aloft || pb.aloft || Math.hypot(pa.x - pb.x, pa.z - pb.z) > 120) return false;
         const slug = h.slug(a);
         const system = x.kind === "contest" ? (x.rec as ContestRecord).system : undefined;
         const recipe = courtRecipeOf(slug, x.kind, system);
         x.start = {a: pa, b: pb};
-        x.plan = courtPlan({kind: x.kind, recipe, accepted: x.kind === "court" ? (x.rec as CourtRecord).accepted : undefined, system, a: pa, b: pb, walkA: h.walk(a), walkB: h.walk(b), runB: h.run(b), seed: x.key});
+        x.plan = courtPlan({kind: x.kind, recipe, accepted: x.kind === "court" && x.final ? (x.rec as CourtRecord).accepted : undefined, system, a: pa, b: pb, walkA: h.walk(a), walkB: h.walk(b), runB: h.run(b), seed: x.round ? `${x.key}#${x.round}` : x.key});
         return true;
+    }
+    /** An open courtship's next round after one ends (or could not be played): a repeat, or her answer at the window's close. */
+    private next(x: Live<E>, epoch: number, after: number, again = true): void {
+        x.plan = null;
+        x.start = null;
+        x.ends = new Map();
+        // (Her answer is played at the window's close, never long after it: a page opened later keeps to the record's line.)
+        if (x.final || x.until === null || epoch > x.until + 60) {
+            x.over = true;
+            return;
+        }
+        if (again) x.round++;
+        x.at = epoch + after;
+        if (x.at + COURT_SHORT >= x.until) {
+            x.at = Math.max(x.until, epoch);
+            x.final = true;
+        }
     }
     step(epoch: number): void {
         const h = this.host;
         for (const x of this.acts) {
-            const t = epoch - x.t0;
+            const t = epoch - x.at;
             if (t < 0 || x.over) continue;
             const a = h.find(x.ids[0]);
             const b = h.find(x.ids[1]);
-            if (!x.plan && (!a || !b || !this.build(x, a, b))) {
-                x.over = true;
-                continue;
+            if (!x.plan) {
+                // (A repeat only while the two are both in view; her answer, and the record's own first act, always.)
+                const repeat = x.round > 0 && !x.final;
+                if (repeat && (!a || !b || (h.inView && !(h.inView(a) && h.inView(b))))) {
+                    this.next(x, epoch, COURT_LOOK, false);
+                    continue;
+                }
+                if (!a || !b || !this.build(x, a, b)) {
+                    // (Not to be acted now (one on the wing, the two far apart): an open window tries again later.)
+                    if (!x.final) this.next(x, epoch, x.round === 0 ? COURT_REPEAT : COURT_LOOK, x.round === 0);
+                    else x.over = true;
+                    continue;
+                }
             }
             const plan = x.plan!;
             const acting = new Set<E>();
@@ -265,7 +317,7 @@ export class LiveCourts<E> {
                     h.setAct(entry, {x: px, z: pz, base: h.ground(px, pz), yaw: moving ? Math.atan2(now.x - end.x, now.z - end.z) : end.yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: moving ? "walk" : "scan", speed: moving ? Math.hypot(now.x - end.x, now.z - end.z) / COURT_RETURN : 0});
                     acting.add(entry);
                 });
-            } else x.over = true;
+            } else this.next(x, epoch, COURT_REPEAT);
             x.acting.forEach((e) => {
                 if (!acting.has(e)) h.setAct(e, null);
             });

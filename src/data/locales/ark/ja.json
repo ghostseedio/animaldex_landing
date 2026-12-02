@@ -462,7 +462,13 @@
             "rescued": "{aAnimal}が飢えているところを見つかり、保護されました",
             "lostHome": "{aAnimal}がすみかを失いました: 森が切り倒されました",
             "deathUnknownOther": "{animals}が{count}匹死にました。原因は不明です",
-            "closeCall": "{aAnimal}は死にかけました。原因は不明です。なんとか持ちこたえました"
+            "closeCall": "{aAnimal}は死にかけました。原因は不明です。なんとか持ちこたえました",
+            "courtingAgain": "{aAnimal}が再びつがいの相手に求愛しています",
+            "contestWon": "{aAnimal}がライバルとの争いに勝ちました",
+            "contestRut": "{aAnimal}が繁殖期の争いに勝ちました",
+            "contestLek": "{aAnimal}がレックで勝ちました",
+            "contestHarem": "{aAnimal}がハーレムをめぐる争いに勝ちました",
+            "contestRivals": "{line}（ライバル{n}匹）"
         },
         "card": {
             "now": "いま：{activity}",

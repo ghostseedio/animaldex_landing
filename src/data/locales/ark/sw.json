@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} alipatikana akiwa na njaa kali, akapelekwa kutunzwa",
             "lostHome": "{aAnimal} alipoteza makazi yake: miti ya msitu wake ilikatwa",
             "deathUnknownOther": "{animals} {count} walikufa, sababu haijulikani",
-            "closeCall": "{aAnimal} alikaribia kufa. Sababu haijulikani. Hata hivyo, alinusurika"
+            "closeCall": "{aAnimal} alikaribia kufa. Sababu haijulikani. Hata hivyo, alinusurika",
+            "courtingAgain": "{aAnimal} anamchumbia tena mwenzi wake",
+            "contestWon": "{aAnimal} ameshinda pambano na mpinzani",
+            "contestRut": "{aAnimal} ameshinda pambano la msimu wa kujamiiana",
+            "contestLek": "{aAnimal} ameshinda uwanjani pa maonyesho",
+            "contestHarem": "{aAnimal} ameshinda pigano la kuwania kundi la majike",
+            "contestRivals": "{line} dhidi ya wapinzani {n}"
         },
         "card": {
             "now": "Sasa: {activity}",

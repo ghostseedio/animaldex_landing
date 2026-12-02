@@ -318,6 +318,32 @@ function courtshipRecipe(id: string): boolean {
     return arkRecipeActivity(recipeBase(id)) === "courting";
 }
 
+/**
+ * Lane STRUGGLE (coordinator 70, 2026-12-03): once the record says who courts (the engine's `courting` rows,
+ * `courtship_choice`), the scene's own courtships and mating-season contests give way to the recorded ones
+ * (`live-courts.ts`): at any time with a `courting` row in the Ark day before it, none of them starts. With none (the
+ * switch off), they play as before. By world time and the rows' times: the same for every viewer that has the rows.
+ */
+let courtTimes: number[] = [];
+const ARK_DAY_S = (14 * 86_400) / 365;
+
+/** The record's `courting` rows' times (world s). */
+export function setArkCourtTimes(times: readonly number[]): void {
+    courtTimes = Array.from(new Set(times.filter((t) => Number.isFinite(t)))).sort((a, b) => a - b).slice(-400);
+}
+
+/** Whether courtships come from the record at `t` (a `courting` row in the Ark day up to it). */
+export function arkCourtsRecorded(t: number): boolean {
+    for (let i = courtTimes.length - 1; i >= 0; i--) if (courtTimes[i] <= t) return t - courtTimes[i] < ARK_DAY_S;
+    return false;
+}
+
+/** A recipe the record's courtships replace: a courtship, or a pair's contest in the mating season. */
+function recordedRecipe(id: string): boolean {
+    const template = TEMPLATES[recipeBase(id)];
+    return courtshipRecipe(id) || Boolean(template && template.kind === "pair" && template.season === "mating");
+}
+
 /** How often a bird whose drawn nest is finished still takes a slot to it with material, against one building it. */
 export const NEST_TEND = 0.4;
 /** sig2 (mammals): how often an own-nest species with no stored nesting months builds, against one in its season (a rat's day nest stands all year). */
@@ -352,6 +378,7 @@ export function recipeIntent(input: RecipeIntentInput): RecipeIntent | null {
         if (template.sex === "male" && sex === "female") continue;
         if (template.sex === "female" && sex !== "female") continue; // 3.3 batch (D): a female's alone (egg-laying)
         if (courtshipRecipe(id) && !arkHasCourtPartner(input.animal.id)) continue; // (SEE-IT: no one to court)
+        if (recordedRecipe(id) && arkCourtsRecorded(input.start)) continue; // (STRUGGLE: the record's courtships instead)
         // With the props' nests wired, it builds while its nest is growing (their stage), whatever the months say; once
         // its nest stands (the props draw it only in its breeding season, or with eggs or chicks, whose sitter sits),
         // it keeps coming back to it with material now and then, tending it (`NEST_TEND`): the drawn nest is there
@@ -1986,6 +2013,7 @@ function stayEpisode(world: ScheduleWorld, trip: Trip, owner: TripOwner, kit: Sc
             // (Lane SIG-OTHER: a stay where it is may be a sex's own, a male's low patrol; none of the older ones names a sex.)
             if (template.sex && template.sex !== "any" && template.sex !== sexLook(owner.animal.id, owner.slug).sex) continue;
             if (courtshipRecipe(id) && !arkHasCourtPartner(owner.animal.id)) continue; // (SEE-IT: no one to court)
+            if (recordedRecipe(id) && arkCourtsRecorded(trip.arrive)) continue; // (STRUGGLE: the record's courtships instead)
             if (random() >= weight * 0.6 * seasonFactor(species, template.season, trip.arrive)) continue;
             const start = trip.arrive + Math.max(1 + random() * Math.max(trip.end - trip.arrive - 40, 0), shakeOnArrival(trip, waterShakeOf(owner.slug), Math.max(owner.animal.length, 0.05)));
             episode = buildEpisode({world, kit, owner, species, template, anchor, t0: start, t1: Math.min(trip.end - 3, start + 60), seed: `${owner.animal.id}#here#${trip.slot}#${id}`, hours, yaw0: kit.basePose(world, trip, start).yaw});
@@ -2186,6 +2214,7 @@ export function pairEpisode(world: ScheduleWorld, owner: TripOwner, kit: Schedul
         const period = Math.floor(epoch / PAIR_PERIOD);
         const start = pairWindowStart(species, l, period);
         if (start === null || epoch < start || epoch >= start + PAIR_MAX) continue;
+        if (recordedRecipe(l.template) && arkCourtsRecorded(start)) continue; // (STRUGGLE: the record's courtships instead)
         const episode = pairMeeting(world, owner, kit, l, period, start);
         if (episode && epoch < episode.t1) return episode;
     }
@@ -2212,6 +2241,7 @@ export function pairMeetings(world: ScheduleWorld, owner: TripOwner, kit: Schedu
         for (let period = Math.floor((from - PAIR_MAX) / PAIR_PERIOD); period * PAIR_PERIOD < to; period++) {
             const start = pairWindowStart(species, l, period);
             if (start === null || start < from || start >= to) continue;
+            if (recordedRecipe(l.template) && arkCourtsRecorded(start)) continue;
             const episode = pairMeeting(world, owner, kit, l, period, start);
             if (!episode || asleep(episode.t0)) continue;
             // (A pair before it in the list takes the window it shares: only the first is played.)

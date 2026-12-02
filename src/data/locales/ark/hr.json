@@ -462,7 +462,13 @@
             "rescued": "Našli su {aAnimal} kako gladuje i zbrinuli ga",
             "lostHome": "{aAnimal} gubi dom: posječena je šuma u kojoj živi",
             "deathUnknownOther": "{animals}: ugiba {count}, uzrok nepoznat",
-            "closeCall": "{aAnimal}: smrt je bila blizu. Uzrok nije poznat. Sve je dobro prošlo"
+            "closeCall": "{aAnimal}: smrt je bila blizu. Uzrok nije poznat. Sve je dobro prošlo",
+            "courtingAgain": "{aAnimal} se ponovno udvara svom partneru",
+            "contestWon": "{aAnimal} je pobijedio u borbi sa suparnikom",
+            "contestRut": "{aAnimal} je pobijedio u borbi za vrijeme parenja",
+            "contestLek": "{aAnimal} je pobijedio na pjevalištu",
+            "contestHarem": "{aAnimal} je pobijedio u borbi za harem",
+            "contestRivals": "{line} protiv {n} suparnika"
         },
         "card": {
             "now": "Sada: {activity}",

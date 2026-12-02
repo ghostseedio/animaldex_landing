@@ -105,3 +105,60 @@ test("LiveCourts: acts the two from the record's step, hands them back to their 
     assert.equal(m.act, null);
     assert.equal(live.size, 0);
 });
+
+test("LiveCourts: an open window's display again while both are in view, her answer once at its close", () => {
+    type E = {id: string; act: unknown};
+    const m: E = {id: MALE, act: null};
+    const f: E = {id: FEMALE, act: null};
+    let seen = true;
+    const T0 = 1_800_000_000;
+    const live = new LiveCourts<E>({
+        find: (id) => (id === MALE ? m : id === FEMALE ? f : null),
+        at: (e) => (e === m ? a : b),
+        slug: () => "red-deer",
+        ground: () => 0,
+        walk: () => 1,
+        run: () => 4,
+        setAct: (e, pose) => {
+            e.act = pose;
+        },
+        busy: () => false,
+        inView: () => seen,
+        // (Ark day d starts d × 1000 s after T0 here: the window closes 2,000 s after the record.)
+        dayEpoch: (day) => T0 + day * 1000
+    });
+    live.addCourts([{key: "courting:1", male: MALE, female: FEMALE, t0: T0, accepted: false, attempt: 1, rebond: false, until: 2}]);
+    const rounds: Array<{round: number; final: boolean}> = [];
+    let last = -1;
+    for (let t = 0; t <= 2400; t++) {
+        if (t === 700) seen = false;
+        if (t === 1300) seen = true;
+        live.step(T0 + t);
+        const d = live.debug()[0];
+        if (d && d.seconds !== null && d.round !== last) {
+            rounds.push({round: d.round, final: d.final});
+            last = d.round;
+        }
+    }
+    // The record's own display, repeats every COURT_REPEAT after (none while out of view), the answer at the close.
+    assert.ok(rounds.length >= 3, JSON.stringify(rounds));
+    assert.equal(rounds[0].final, false);
+    assert.equal(rounds[rounds.length - 1].final, true);
+    assert.equal(rounds.filter((r) => r.final).length, 1);
+    assert.equal(live.size, 0, "over after the answer");
+    // A window too short to repeat in: all in one at the record.
+    const once = new LiveCourts<E>({find: (id) => (id === MALE ? m : f), at: (e) => (e === m ? a : b), slug: () => "red-deer", ground: () => 0, walk: () => 1, run: () => 4, setAct: () => {}, busy: () => false, dayEpoch: (day) => T0 + day * 1000});
+    once.addCourts([{key: "courting:2", male: MALE, female: FEMALE, t0: T0, accepted: true, attempt: 1, rebond: false, until: 0.1}]);
+    assert.equal(once.debug()[0].final, true);
+});
+
+test("arkCourtsRecorded: the scene's own courtships give way within an Ark day of a courting row, and only then", async () => {
+    const {arkCourtsRecorded, setArkCourtTimes} = await import("@/ark-scene/behaviour-recipes");
+    setArkCourtTimes([]);
+    assert.equal(arkCourtsRecorded(1000), false);
+    setArkCourtTimes([1000]);
+    assert.equal(arkCourtsRecorded(999), false);
+    assert.equal(arkCourtsRecorded(1000 + 3000), true);
+    assert.equal(arkCourtsRecorded(1000 + 3400), false);
+    setArkCourtTimes([]);
+});

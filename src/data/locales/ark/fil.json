@@ -462,7 +462,13 @@
             "rescued": "Natagpuan ang {aAnimal} na gutom na gutom at kinupkop para alagaan",
             "lostHome": "Nawalan ng tahanan ang {aAnimal}: pinutol ang kagubatan nito",
             "deathUnknownOther": "{count} {animals} ang namatay, hindi alam ang sanhi",
-            "closeCall": "{aAnimal} ay muntik nang mamatay. Hindi alam ang sanhi. Nakaligtas ito"
+            "closeCall": "{aAnimal} ay muntik nang mamatay. Hindi alam ang sanhi. Nakaligtas ito",
+            "courtingAgain": "{aAnimal} ang muling nanliligaw sa kapareha nito",
+            "contestWon": "{aAnimal} ang nanalo sa labanan sa isang karibal",
+            "contestRut": "{aAnimal} ang nanalo sa labanan sa panahon ng pagpaparami",
+            "contestLek": "{aAnimal} ang nanalo sa lek",
+            "contestHarem": "{aAnimal} ang nanalo sa away para sa isang harem",
+            "contestRivals": "{line} laban sa {n} karibal"
         },
         "card": {
             "now": "Ngayon: {activity}",

@@ -24,7 +24,7 @@
  */
 
 import {woundedStrikesFrom} from "@/ark-scene/wounded-strike";
-import {contestActs, courtActs, courtItems, courtText} from "@/ark-scene/live/court-lines";
+import {contestActs, courtActs, courtItems, courtText, courtTimes} from "@/ark-scene/live/court-lines";
 import {decodeArkEvents, planArkReplay, type ArkAct, type ArkEvent} from "@/lib/ark-life";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
@@ -188,6 +188,9 @@ export class ArkLive {
     private readonly outcomes = new HuntOutcomes();
     private readonly memory = new ArkSeenMemory();
     private readonly said = new Set<string>();
+    /** The record's `courting` rows' times (world s), and the scene last told them. */
+    private readonly courtTimes = new Set<number>();
+    private courtScene: unknown = null;
     /** A mating line's animal (its focus: the record's first parent) to its partner, for the tap to frame both. */
     private readonly mates = new Map<string, string>();
     /** 3.3 fix (breeding taps): a young's parents, and a clutch's egg count by its first parent, from the record. */
@@ -684,6 +687,18 @@ export class ArkLive {
         if (courts.length) this.push(courts);
         const courting = courtActs(raw, from);
         const contests = contestActs(raw, from);
+        // (Courtships flowing in the record: the scene's own give way, `arkCourtsRecorded`.)
+        const times = courtTimes(raw);
+        const courtScene = this.options.scene();
+        if (times.some((t) => !this.courtTimes.has(t)) || (courtScene && courtScene !== this.courtScene && this.courtTimes.size)) {
+            for (const t of times) this.courtTimes.add(t);
+            try {
+                this.courtScene = courtScene;
+                courtScene?.setCourtTimes?.(Array.from(this.courtTimes));
+            } catch {
+                // (A scene without it: its own courtships play on.)
+            }
+        }
         if (courting.length || contests.length) {
             try {
                 const scene = this.options.scene();

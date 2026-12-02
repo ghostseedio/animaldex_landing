@@ -776,6 +776,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** COURTSHIP and CONTESTS (lane STRUGGLE): the record's `courting` and `contest` rows, acted (`live-courts.ts`). */
     addCourts?: (courts: import("@/ark-scene/live/court-lines").CourtRecord[]) => void;
     addContests?: (contests: import("@/ark-scene/live/court-lines").ContestRecord[]) => void;
+    /** The record's `courting` rows' times (world s): with one in the last Ark day, the scene's own courtships give way. */
+    setCourtTimes?: (times: number[]) => void;
     /** CARCASSES (lane STRUGGLE): the engine's lying dead (`voyage_carcasses_v1`), each at its home at its decay stage; null: none. */
     setCarcasses?: (read: import("@/lib/ark-carcasses").ArkCarcasses | null) => void;
     /** SIG-EVENTS: saved signature moves; each animal plays its recipe in its fitting slots from `from` to `to` (epoch s). */

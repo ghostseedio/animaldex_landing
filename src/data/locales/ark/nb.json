@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} ble funnet sultende og tatt i omsorg",
             "lostHome": "{aAnimal} mistet hjemmet sitt: skogen ble hugget ned",
             "deathUnknownOther": "{animals}: {count} døde, ukjent årsak",
-            "closeCall": "{aAnimal} var nær ved å dø. Årsaken er ukjent. Men det gikk bra"
+            "closeCall": "{aAnimal} var nær ved å dø. Årsaken er ukjent. Men det gikk bra",
+            "courtingAgain": "{aAnimal} kurtiserer maken sin igjen",
+            "contestWon": "{aAnimal} vant en kamp mot en rival",
+            "contestRut": "{aAnimal} vant en brunstkamp",
+            "contestLek": "{aAnimal} vant på leikplassen",
+            "contestHarem": "{aAnimal} vant en kamp om et harem",
+            "contestRivals": "{line} mot {n} rivaler"
         },
         "card": {
             "now": "Nå: {activity}",

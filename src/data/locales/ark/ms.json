@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} ditemui kelaparan dan dibawa untuk dijaga",
             "lostHome": "{aAnimal} kehilangan rumahnya: hutannya ditebang",
             "deathUnknownOther": "{count} {animals} mati, puncanya tidak diketahui",
-            "closeCall": "{aAnimal} hampir mati. Puncanya tidak diketahui. Ia berjaya bertahan"
+            "closeCall": "{aAnimal} hampir mati. Puncanya tidak diketahui. Ia berjaya bertahan",
+            "courtingAgain": "{aAnimal} sedang memikat pasangannya semula",
+            "contestWon": "{aAnimal} memenangi pertarungan dengan pesaing",
+            "contestRut": "{aAnimal} memenangi pertarungan musim mengawan",
+            "contestLek": "{aAnimal} memenangi arena pameran",
+            "contestHarem": "{aAnimal} memenangi pertarungan merebut harem",
+            "contestRivals": "{line} menentang {n} pesaing"
         },
         "card": {
             "now": "Sekarang: {activity}",

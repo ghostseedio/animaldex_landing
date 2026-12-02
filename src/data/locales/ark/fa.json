@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} در حال گرسنگی کشیدن پیدا شد و تحت مراقبت قرار گرفت",
             "lostHome": "{aAnimal} خانه‌اش را از دست داد: جنگلش قطع شد",
             "deathUnknownOther": "{count} {animals} مردند، علتش معلوم نیست",
-            "closeCall": "{aAnimal} نزدیک بود بمیرد. علتش معلوم نیست. اما جان به در برد"
+            "closeCall": "{aAnimal} نزدیک بود بمیرد. علتش معلوم نیست. اما جان به در برد",
+            "courtingAgain": "{aAnimal} دوباره به جفتش ابراز علاقه می‌کند",
+            "contestWon": "{aAnimal} در رقابت با یک رقیب پیروز شد",
+            "contestRut": "{aAnimal} در نبرد فصل جفت‌گیری پیروز شد",
+            "contestLek": "{aAnimal} در میدان نمایش پیروز شد",
+            "contestHarem": "{aAnimal} در نبرد بر سر حرمسرا پیروز شد",
+            "contestRivals": "{line} در برابر {n} رقیب"
         },
         "card": {
             "now": "اکنون: {activity}",

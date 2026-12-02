@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} löydettiin nääntymäisillään ja otettiin hoitoon",
             "lostHome": "{aAnimal} menetti kotinsa: sen metsä kaadettiin",
             "deathUnknownOther": "{animals}: {count} kuoli, syy ei tiedossa",
-            "closeCall": "{aAnimal} oli lähellä kuolemaa. Syy ei ole tiedossa. Selvisi kuitenkin"
+            "closeCall": "{aAnimal} oli lähellä kuolemaa. Syy ei ole tiedossa. Selvisi kuitenkin",
+            "courtingAgain": "{aAnimal} kosiskelee taas kumppaniaan",
+            "contestWon": "{aAnimal} voitti kamppailun kilpailijaa vastaan",
+            "contestRut": "{aAnimal} voitti kiima-ajan kamppailun",
+            "contestLek": "{aAnimal} voitti soidinpaikalla",
+            "contestHarem": "{aAnimal} voitti taistelun haaremista",
+            "contestRivals": "{line} {n} kilpailijaa vastaan"
         },
         "card": {
             "now": "Nyt: {activity}",

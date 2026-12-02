@@ -462,7 +462,13 @@
             "rescued": "{aAnimal}: našli, ako hladuje, a vzali do opatery",
             "lostHome": "{aAnimal} stráca domov: vyrúbali les, v ktorom žije",
             "deathUnknownOther": "{animals}: umiera {count}, príčina nie je známa",
-            "closeCall": "{aAnimal}: smrť bola na dosah. Príčina nie je známa. Všetko dobre dopadlo"
+            "closeCall": "{aAnimal}: smrť bola na dosah. Príčina nie je známa. Všetko dobre dopadlo",
+            "courtingAgain": "{aAnimal} sa znovu dvorí svojej partnerke",
+            "contestWon": "{aAnimal} vyhráva súboj so sokom",
+            "contestRut": "{aAnimal} vyhráva súboj v ruji",
+            "contestLek": "{aAnimal} vyhráva tokanie",
+            "contestHarem": "{aAnimal} vyhráva boj o hárem",
+            "contestRivals": "{line} proti {n} sokom"
         },
         "card": {
             "now": "Teraz: {activity}",

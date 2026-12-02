@@ -462,7 +462,13 @@
             "rescued": "{aAnimal}: znaleziono w skrajnym głodzie i wzięto pod opiekę",
             "lostHome": "{aAnimal} traci dom: wycięto las, w którym mieszka",
             "deathUnknownOther": "{animals}: umiera {count}, przyczyna nieznana",
-            "closeCall": "{aAnimal}: śmierć była blisko. Przyczyna jest nieznana. Skończyło się dobrze"
+            "closeCall": "{aAnimal}: śmierć była blisko. Przyczyna jest nieznana. Skończyło się dobrze",
+            "courtingAgain": "{aAnimal} znów zaleca się do partnera",
+            "contestWon": "{aAnimal} wygrywa starcie z rywalem",
+            "contestRut": "{aAnimal} wygrywa walkę w rui",
+            "contestLek": "{aAnimal} wygrywa na tokowisku",
+            "contestHarem": "{aAnimal} wygrywa walkę o harem",
+            "contestRivals": "{line} z {n} rywalami"
         },
         "card": {
             "now": "Teraz: {activity}",

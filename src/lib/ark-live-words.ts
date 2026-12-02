@@ -63,6 +63,13 @@ export type ArkLiveWords = {
      */
     deathUnknownOther?: string;
     closeCall?: string;
+    /** STRUGGLE (`court-lines.ts`): a pair bred before courting again; a contest's winner by its system; several rivals. */
+    courtingAgain?: string;
+    contestWon?: string;
+    contestRut?: string;
+    contestLek?: string;
+    contestHarem?: string;
+    contestRivals?: string;
     /** SIG-EVENTS signature_caches: a corvid moved the cache it was watched making; another found and took a cache. */
     cacheRehidden?: string;
     cacheStolen?: string;
@@ -169,6 +176,12 @@ export const ARK_LIVE_ENGLISH: ArkLiveWords = {
     lostHome: "{aAnimal} lost its home: its forest was cut down",
     deathUnknownOther: "{count} {animals} died, cause not known",
     closeCall: "{aAnimal} came close to dying. The cause is not known. It pulled through",
+    courtingAgain: "{aAnimal} is courting its mate again",
+    contestWon: "{aAnimal} won a contest with a rival",
+    contestRut: "{aAnimal} won a rut contest",
+    contestLek: "{aAnimal} won the lek",
+    contestHarem: "{aAnimal} won a fight over a harem",
+    contestRivals: "{line} against {n} rivals",
     cacheRehidden: "{aAnimal} is re-hiding its food after being watched",
     cacheStolen: "{aThief} dug up food that {aOwner} had hidden",
     revived: "{animal} is back",

@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} được tìm thấy trong tình trạng đói lả và được đưa đi chăm sóc",
             "lostHome": "{aAnimal} mất nơi ở: khu rừng của nó bị chặt phá",
             "deathUnknownOther": "{count} con {animals} đã chết, chưa rõ nguyên nhân",
-            "closeCall": "{aAnimal} suýt chết. Chưa rõ nguyên nhân. Nó đã qua khỏi"
+            "closeCall": "{aAnimal} suýt chết. Chưa rõ nguyên nhân. Nó đã qua khỏi",
+            "courtingAgain": "{aAnimal} lại đang tán tỉnh bạn đời",
+            "contestWon": "{aAnimal} đã thắng một trận với đối thủ",
+            "contestRut": "{aAnimal} đã thắng một trận mùa động dục",
+            "contestLek": "{aAnimal} đã thắng ở bãi khoe mẽ",
+            "contestHarem": "{aAnimal} đã thắng một trận tranh bầy cái",
+            "contestRivals": "{line} trước {n} đối thủ"
         },
         "card": {
             "now": "Lúc này: đang {activity}",

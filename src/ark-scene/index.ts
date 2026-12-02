@@ -87,7 +87,7 @@ import {BURIED_SINK, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost,
 import {AnimalLook, attachLook, groundContact, SHADOW_SURFACE_TAGS, speciesLook, type LookWeather} from "@/ark-scene/animal-look";
 import {DustPuffs} from "@/ark-scene/dust";
 import {RecipeScene, type RecipeActor, type RecipeNest} from "@/ark-scene/recipe-scene";
-import {applyRecipeCoat, seasonMonthAt, setRecipeArkDay, fallbackNests, microMurmuration, microRoost, molehillsOf, nestSourceFromProps, nestSourceOf, nestStageAt, setFishSource, setNestSource, setSignatureCues, setRecipeColliders, seasonFactor, setRecordedSexes, sexDim, sexLook, speciesRecipes, swarmFlock, wireRecipes, type Flock, type RecipeAct, type RecipeCoat, type RecipeMark, type RecipePose} from "@/ark-scene/behaviour-recipes";
+import {arkCourtsRecorded, setArkCourtTimes, applyRecipeCoat, seasonMonthAt, setRecipeArkDay, fallbackNests, microMurmuration, microRoost, molehillsOf, nestSourceFromProps, nestSourceOf, nestStageAt, setFishSource, setNestSource, setSignatureCues, setRecipeColliders, seasonFactor, setRecordedSexes, sexDim, sexLook, speciesRecipes, swarmFlock, wireRecipes, type Flock, type RecipeAct, type RecipeCoat, type RecipeMark, type RecipePose} from "@/ark-scene/behaviour-recipes";
 import {nestSites, nestStage} from "@/ark-scene/props/nest-growth";
 import {fishSchoolsNear} from "@/ark-scene/fish-schools";
 import {setFishChasers} from "@/ark-scene/fish-render";
@@ -11345,6 +11345,8 @@ const walkOf = (slug: string): number => {
         const slug = entry.animal.model_slug;
         const hours = hoursNow();
         if (hours < 6.3 || hours > 18.2 || sexLook(id, slug).sex !== "male") return;
+        // (Lane STRUGGLE: once the record says who courts, only its courtships are played: `live-courts.ts`.)
+        if (arkCourtsRecorded(nowS)) return;
         if (seasonFactor(speciesRecipes(slug), "mating", nowS) < 1) return;
         const females: DisplayBody[] = [];
         for (const other of allEntries()) {
@@ -11526,6 +11528,8 @@ const walkOf = (slug: string): number => {
      * One a meal is acting (its own stand-in) gives way to it; a kept animal never has one (the read lists the free dead).
      */
     const carcassGhosts = new Map<string, {ghost: Entry; row: ArkCarcass}>();
+    /** Where a meal's stand-in was last drawn, by the eaten one's id: its carcass stays there, inside the record's disc. */
+    const fellAt = new Map<string, {x: number; z: number}>();
     const setCarcassRows = (rows: ArkCarcass[]) => {
         const keep = new Set<string>();
         for (const row of rows) {
@@ -11538,8 +11542,13 @@ const walkOf = (slug: string): number => {
             let had = carcassGhosts.get(row.id);
             if (!had) {
                 const animal: ArkAnimal = {id: row.id, species_profile_id: row.species, name: "", scientific_name: null, model_slug: row.modelSlug, zone: row.zone as ArkAnimal["zone"], arrived_at: "", brought_by: {label: "", named: false}, mine: false, slot: row.slot, slot_rank: row.slotRank, sociality: null, activity: "any" as ArkAnimal["activity"], island: row.island};
-                const place = placeAll([animal], true).get(animal.id);
-                if (!place) continue;
+                const placed = placeAll([animal], true).get(animal.id);
+                if (!placed) continue;
+                // (The record's spot (engine 3631bcff, `carcass {x, z, r}`): where a kill drawn here fell when inside its
+                // disc, else its centre; without it, its home as every viewer places it.)
+                const fell = fellAt.get(row.id);
+                const spot = row.at ? (fell && Math.hypot(fell.x - row.at.x, fell.z - row.at.z) <= Math.max(row.at.r, 0.5) ? fell : {x: row.at.x, z: row.at.z}) : null;
+                const place = spot ? {...placed, x: spot.x, z: spot.z} : placed;
                 const ghost = Object.assign(newEntry(animal, place, null), {ghost: true});
                 ghost.leader = null;
                 mealGhosts = [...mealGhosts, ghost];
@@ -11597,6 +11606,10 @@ const walkOf = (slug: string): number => {
             return ghost;
         },
         drop: (ghost) => {
+            if (ghost.act && !ghost.act.hidden) {
+                fellAt.set(ghost.animal.id, {x: ghost.act.x, z: ghost.act.z});
+                if (fellAt.size > 300) fellAt.delete(fellAt.keys().next().value as string);
+            }
             mealGhosts = mealGhosts.filter((g) => g !== ghost);
         },
         stage: (act, predator, prey) => {
@@ -12094,7 +12107,9 @@ const walkOf = (slug: string): number => {
             return e && !e.held && !e.visitor && !reducedMotion ? e : null;
         },
         at: (entry, epoch) => {
-            if (!entry.sched || !world) return null;
+            // (A micro-habitat animal (a beetle on its log, a moth on its bark), one up a tree or in its burrow: its contest
+            // is said, not acted: its body is not on the ground the walks and clashes are worked out on.)
+            if (!entry.sched || !world || entry.place.micro || entry.place.canopy || entry.place.burrow) return null;
             const p = schedulePose(entry, epoch);
             return {x: p.x, z: p.z, base: p.y, yaw: p.yaw, length: entry.length, aloft: Boolean(p.aloft) || Boolean(inWater(entry))};
         },
@@ -12105,7 +12120,10 @@ const walkOf = (slug: string): number => {
         setAct: (entry, pose) => {
             entry.act = pose;
         },
-        busy: (entry) => Boolean(entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveEscapes.pins().includes(entry.animal.id))
+        busy: (entry) => Boolean(entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveEscapes.pins().includes(entry.animal.id)),
+        // (An open courtship's repeats: both drawn in the camera's view, near enough to see.)
+        inView: (entry) => Boolean(entry.middle && frustum.containsPoint(entry.middle) && camera.position.distanceTo(entry.middle) < 160),
+        dayEpoch: (day) => (voyageStart ? (voyageStart + day * ARK_DAY_MS) / 1000 : null)
     });
     const liveStrikes = new LiveStrikes<Entry>({
         find: (id) => {
@@ -14530,6 +14548,7 @@ const walkOf = (slug: string): number => {
         },
         addWoundedStrikes: (strikes) => liveStrikes.add(strikes), // WOUNDED STRIKE
         addCourts: (courts) => liveCourts.addCourts(courts), // COURTSHIP
+        setCourtTimes: (times) => setArkCourtTimes(times), // (the scene's own courtships give way to the record's)
         addContests: (contests) => liveCourts.addContests(contests), // CONTESTS
         setCarcasses: (read) => setCarcassRows(read?.carcasses ?? []), // CARCASSES
         setForestry: (record) => forest.setRecord(record), // p5 (humans)

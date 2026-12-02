@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} hittades svältande och togs om hand",
             "lostHome": "{aAnimal} förlorade sitt hem: dess skog höggs ned",
             "deathUnknownOther": "{animals}: {count} dog, okänd orsak",
-            "closeCall": "{aAnimal} var nära att dö. Orsaken är okänd. Det gick bra till slut"
+            "closeCall": "{aAnimal} var nära att dö. Orsaken är okänd. Det gick bra till slut",
+            "courtingAgain": "{aAnimal} uppvaktar sin partner igen",
+            "contestWon": "{aAnimal} vann en kamp mot en rival",
+            "contestRut": "{aAnimal} vann en brunstkamp",
+            "contestLek": "{aAnimal} vann på spelplatsen",
+            "contestHarem": "{aAnimal} vann en kamp om ett harem",
+            "contestRivals": "{line} mot {n} rivaler"
         },
         "card": {
             "now": "Nu: {activity}",

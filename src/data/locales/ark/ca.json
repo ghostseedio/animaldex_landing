@@ -462,7 +462,13 @@
             "rescued": "Han trobat {aAnimal} morint-se de fam i se n'han fet càrrec",
             "lostHome": "{aAnimal} ha perdut la llar: li han talat el bosc",
             "deathUnknownOther": "{animals}: {count} han mort, causa desconeguda",
-            "closeCall": "{aAnimal} ha estat a punt de morir. No se sap la causa. Se n'ha sortit"
+            "closeCall": "{aAnimal} ha estat a punt de morir. No se sap la causa. Se n'ha sortit",
+            "courtingAgain": "{aAnimal} torna a festejar la seva parella",
+            "contestWon": "{aAnimal} ha guanyat una lluita amb un rival",
+            "contestRut": "{aAnimal} ha guanyat una lluita de zel",
+            "contestLek": "{aAnimal} ha guanyat el lek",
+            "contestHarem": "{aAnimal} ha guanyat una lluita per un harem",
+            "contestRivals": "{line} contra {n} rivals"
         },
         "card": {
             "now": "Ara: {activity}",

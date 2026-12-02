@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} a fost găsit murind de foame și luat în grijă",
             "lostHome": "{aAnimal} și-a pierdut casa: pădurea în care trăia a fost tăiată",
             "deathUnknownOther": "{animals}: {count} au murit, cauză necunoscută",
-            "closeCall": "{aAnimal} a fost la un pas de moarte. Cauza nu se știe. A supraviețuit"
+            "closeCall": "{aAnimal} a fost la un pas de moarte. Cauza nu se știe. A supraviețuit",
+            "courtingAgain": "{aAnimal} își curtează din nou partenerul",
+            "contestWon": "{aAnimal} a câștigat o luptă cu un rival",
+            "contestRut": "{aAnimal} a câștigat o luptă din perioada de împerechere",
+            "contestLek": "{aAnimal} a câștigat pe arena de paradă",
+            "contestHarem": "{aAnimal} a câștigat o luptă pentru un harem",
+            "contestRivals": "{line} împotriva a {n} rivali"
         },
         "card": {
             "now": "Acum: {activity}",

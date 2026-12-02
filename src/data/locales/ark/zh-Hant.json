@@ -462,7 +462,13 @@
             "rescued": "{aAnimal}被發現正在挨餓，已被接去照料",
             "lostHome": "{aAnimal}失去了家：牠的森林被砍伐了",
             "deathUnknownOther": "{count} 隻{animals}死了，原因不明",
-            "closeCall": "{aAnimal}差點死掉。原因不明。最後撐過來了"
+            "closeCall": "{aAnimal}差點死掉。原因不明。最後撐過來了",
+            "courtingAgain": "{aAnimal}又在向伴侶求偶",
+            "contestWon": "{aAnimal}在與對手的爭鬥中獲勝",
+            "contestRut": "{aAnimal}在發情期爭鬥中獲勝",
+            "contestLek": "{aAnimal}在求偶場中勝出",
+            "contestHarem": "{aAnimal}在爭奪妻妾群的打鬥中獲勝",
+            "contestRivals": "{line}，對手 {n} 隻"
         },
         "card": {
             "now": "現在：{activity}",

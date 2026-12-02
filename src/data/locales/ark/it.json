@@ -462,7 +462,13 @@
             "rescued": "Hanno trovato {aAnimal} che soffriva la fame e se ne sono presi cura",
             "lostHome": "{aAnimal} ha perso la sua casa: la sua foresta è stata abbattuta",
             "deathUnknownOther": "{animals}: {count} morti, causa sconosciuta",
-            "closeCall": "{aAnimal} ha rischiato di morire. La causa è sconosciuta. Se l'è cavata"
+            "closeCall": "{aAnimal} ha rischiato di morire. La causa è sconosciuta. Se l'è cavata",
+            "courtingAgain": "{aAnimal} sta di nuovo corteggiando il suo partner",
+            "contestWon": "{aAnimal} ha vinto uno scontro con un rivale",
+            "contestRut": "{aAnimal} ha vinto uno scontro in calore",
+            "contestLek": "{aAnimal} ha vinto all'arena di parata",
+            "contestHarem": "{aAnimal} ha vinto una lotta per un harem",
+            "contestRivals": "{line} contro {n} rivali"
         },
         "card": {
             "now": "Ora: {activity}",

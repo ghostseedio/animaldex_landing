@@ -462,7 +462,13 @@
             "rescued": "{aAnimal}: нашли без сил от голода и взяли под опеку",
             "lostHome": "{aAnimal} лишается дома: лес вырубили",
             "deathUnknownOther": "{animals}: умерли ({count}), причина неизвестна",
-            "closeCall": "{aAnimal}: смерть была совсем рядом. Причина неизвестна. Всё обошлось"
+            "closeCall": "{aAnimal}: смерть была совсем рядом. Причина неизвестна. Всё обошлось",
+            "courtingAgain": "{aAnimal} снова ухаживает за партнёром",
+            "contestWon": "{aAnimal}: победа в схватке с соперником",
+            "contestRut": "{aAnimal}: победа в брачном поединке",
+            "contestLek": "{aAnimal}: победа на току",
+            "contestHarem": "{aAnimal}: победа в бою за гарем",
+            "contestRivals": "{line} (соперников: {n})"
         },
         "card": {
             "now": "Сейчас: {activity}",

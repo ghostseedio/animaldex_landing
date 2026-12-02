@@ -462,7 +462,13 @@
             "rescued": "{aAnimal} is uitgehongerd gevonden en in de zorg genomen",
             "lostHome": "{aAnimal} is zijn thuis kwijt: zijn bos is gekapt",
             "deathUnknownOther": "{animals}: {count} stierven, oorzaak onbekend",
-            "closeCall": "{aAnimal} was bijna dood. De oorzaak is onbekend. Het liep goed af"
+            "closeCall": "{aAnimal} was bijna dood. De oorzaak is onbekend. Het liep goed af",
+            "courtingAgain": "{aAnimal} baltst weer voor zijn partner",
+            "contestWon": "{aAnimal} won een gevecht met een rivaal",
+            "contestRut": "{aAnimal} won een bronstgevecht",
+            "contestLek": "{aAnimal} won op de baltsplaats",
+            "contestHarem": "{aAnimal} won een gevecht om een harem",
+            "contestRivals": "{line} tegen {n} rivalen"
         },
         "card": {
             "now": "Nu: {activity}",

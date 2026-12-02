@@ -167,6 +167,13 @@ test("voyage_carcasses_v1: decoded as the engine sends it; a malformed entry is 
     assert.equal(read?.carcasses.length, 1);
     assert.deepEqual(read?.carcasses[0], {id: PREY, species: "5bec1e50-0000-4000-8000-000000000001", modelSlug: "impala", island: "wild", zone: "grassland", slot: 12, slotRank: 3, died: 629.9, until: 633.1, kg: 24.5, left: 11.2, k: 0.406, stage: "flattened"});
     assert.equal(decodeArkCarcasses({arkDay: 1}), null);
+    // (Engine 3631bcff: its spot and disc, `carcass {x, z, r}`, as a kill's `encounter.prey`.)
+    const placed = decodeArkCarcasses({arkDay: 1, carcasses: [{id: PREY, species: "5bec1e50-0000-4000-8000-000000000001", model_slug: "impala", zone: "grassland", slot: 12, slot_rank: 3, died: 0.5, until: 4, k: 0.1, stage: "fresh", carcass: {x: 12.5, z: -40.25, r: 3}}]});
+    assert.deepEqual(placed?.carcasses[0].at, {x: 12.5, z: -40.25, r: 3});
+    // (And a carrion meal sent with `prey` (not `carcass_of`) and `when: 'carrion'`.)
+    const {decodeArkHunting} = await import("@/lib/ark-hunting");
+    const carrion = decodeArkHunting({hunting: "encounter", meals: [{at: "2026-12-03T10:00:00Z", predator: HUNTER, prey: PREY, when: "carrion", encounter: {t: 1, predator: {x: 1, z: 2}, prey: {x: 3, z: 4, r: 2}}}]});
+    assert.deepEqual([carrion?.meals[0].prey, carrion?.meals[0].when], [PREY, "carrion"]);
 });
 
 test("the struggle records: a caught meal's subdue and a carrion meal's carcass clock (with what is left) decode from the event", async () => {
