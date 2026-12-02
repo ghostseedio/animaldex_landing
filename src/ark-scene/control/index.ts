@@ -117,7 +117,7 @@ export class PracticeDriver implements ControlDriver {
 
     constructor(world: ControlWorld, animal: ControlAnimal, start: {x: number; z: number; yaw: number}, options: {now: () => number; log?: (line: string) => void} & DriverOptions) {
         this.animalId = animal.id;
-        this.mover = new ControlMover(world, animal, start, {selfCheck: true, localMeters: true, now: options.now, bodies: options.bodies, autoJump: true});
+        this.mover = new ControlMover(world, animal, start, {selfCheck: true, localMeters: true, now: options.now, bodies: options.bodies, autoJump: true, autoPerch: true});
         this.log = options.log ?? (() => undefined);
         this.buttons = kindButtons(animal.slug, options.hasClip);
     }
@@ -253,7 +253,7 @@ export class LiveDriver implements ControlDriver {
         if (session.animalId !== this.animal.id) return;
         const at = this.world.toWorld(this.island, session.start.x, session.start.z);
         // (A resume keeps the mover it had: the server's next correction puts it right.)
-        this.mover ??= new ControlMover(this.world, this.animal, {x: at.x, z: at.z, yaw: session.start.yaw, y: session.start.y, mode: session.start.mode}, {bodies: this.bodies, autoJump: true});
+        this.mover ??= new ControlMover(this.world, this.animal, {x: at.x, z: at.z, yaw: session.start.yaw, y: session.start.y, mode: session.start.mode}, {bodies: this.bodies, autoJump: true, autoPerch: true});
         this.emit({kind: "started", session});
     }
 

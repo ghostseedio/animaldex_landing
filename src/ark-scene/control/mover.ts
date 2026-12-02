@@ -18,6 +18,7 @@
  */
 
 import {hurdleAhead} from "@/ark-control/hurdle";
+import {PERCH_LOOK_M, perchSteer, perchTarget, type PerchTarget} from "@/ark-control/perch-steer";
 import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
 import type {ColliderSet} from "@/ark-scene/collide/colliders";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
@@ -47,6 +48,8 @@ export function blendSeconds(distance: number): number {
 }
 /** Practice's own check of its poses, as the wire's (ms between poses). */
 export const SELF_CHECK_MS = 100;
+/** PC-FEEL item 6: how long F tries for its branch before it lets the bird fly on (s). */
+const PERCH_TRY_S = 6;
 
 type Point = {x: number; z: number};
 
@@ -218,6 +221,11 @@ export type ControlMoverOptions = {
      * kind's own jump, tried ahead through the core; the server checks the arc as ever). Off: Space only.
      */
     autoJump?: boolean;
+    /**
+     * PC-FEEL item 6: F (`climb`) in the air flies a bird to the nearest branch it can stand on and down onto it
+     * (`perch-steer.ts`, input only: the perch is lane SURFACES' `takeHold`); no branch there: it lands as L does.
+     */
+    autoPerch?: boolean;
 };
 
 export class ControlMover {
@@ -244,6 +252,9 @@ export class ControlMover {
     corrections = 0;
     /** PC-FEEL item 6: the HUD's word on the hurdle ahead ("Over the log", "Too high to jump: going round the log"), or null. */
     hurdleWord: string | null = null;
+    /** PC-FEEL item 6: the branch F is taking it to (island frame), and till when it tries (mover time, s). */
+    private perchAim: PerchTarget | null = null;
+    private perchAimUntil = 0;
 
     /**
      * From where the scene draws it (the world frame). Throws where its kind can't be (a fish out of the water) or
@@ -322,12 +333,14 @@ export class ControlMover {
         if (this.held) return this.pose();
         let given = input ?? NO_INPUT;
         if (this.perchTo && this.perchFlying && (given.takeoff || given.vertical > 0.3)) this.perchTo = null;
+        // (PC-FEEL item 6: F in the air: to the nearest branch and down onto it, else a landing.)
+        if (this.options.autoPerch) given = this.aimPerch(given);
         // (PC-FEEL item 6: on its feet on the ground, a log it can clear it jumps without Space.)
-        if (this.options.autoJump && !this.perchTo && !this.canopy) {
+        if (this.options.autoJump && !this.perchTo && !this.canopy && this.s.mode === "ground") {
             const call = hurdleAhead(this.s, given, this.ctx());
             given = call.input;
             this.hurdleWord = call.say;
-        } else this.hurdleWord = null;
+        } else if (!this.perchAim) this.hurdleWord = null;
         let next = (this.perchTo ? this.perchStep(step) : null) ?? (this.canopy ? this.canopyStep(given, step) : null) ?? stepMover(this.s, given, step, this.ctx());
         // (Lane SURFACES: a flyer coming down onto a drawn branch perches; a climber up a trunk takes a branch in reach.)
         if (!this.canopy && !this.perchTo && this.terrain.trees) {
@@ -361,6 +374,28 @@ export class ControlMover {
     }
 
     /** The drawn trees' places near a point, in the island's frame (the terrain's: the atlas's on the server). */
+    /** PC-FEEL item 6: F in the air (`perch-steer.ts`); the steering toward the branch until SURFACES' perch takes it. */
+    private aimPerch(given: ControlInput): ControlInput {
+        const s = this.s;
+        if (s.mode !== "air" || this.perchTo || this.canopy || !this.a.canFly) {
+            this.perchAim = null;
+            return given;
+        }
+        if (given.climb) {
+            this.perchAim = this.terrain.trees ? perchTarget(this.places(s.x, s.z, PERCH_LOOK_M), s, this.a.D, (x, z) => this.terrain.height(x, z)) : null;
+            this.perchAimUntil = s.t + PERCH_TRY_S;
+            // (No branch in reach: down to the ground, a roof or a rock, as L.)
+            if (!this.perchAim) return {...given, climb: false, land: true};
+        }
+        if (!this.perchAim) return given;
+        if (given.takeoff || given.vertical > 0.3 || given.dive || s.t > this.perchAimUntil) {
+            this.perchAim = null;
+            return given;
+        }
+        this.hurdleWord = "Landing on a branch";
+        return perchSteer(s, {...given, climb: false}, this.perchAim, Math.max(this.a.radius + 0.15, 0.25));
+    }
+
     private places(x: number, z: number, r: number): CanopyPoint[] {
         return (this.terrain.trees?.near(x, z, r) ?? []) as CanopyPoint[];
     }
