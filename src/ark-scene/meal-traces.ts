@@ -1,18 +1,22 @@
 /**
  * What a meal leaves on the ground (`meals.ts` traceOf, `live-meals.ts` traces): a few feathers, a tuft or two of fur,
- * a scatter of scales, and the grass pressed flat where a bigger animal fed. Small and quiet (never blood): flat bits
- * lying on the ground, lit like the ground, laid out by the meal's seed so every viewer sees the same scatter, fading
- * by rule. Two draw calls.
+ * a scatter of scales, and the grass pressed flat where a bigger animal fed. Small and quiet: flat bits lying on the
+ * ground, lit like the ground, laid out by the meal's seed so every viewer sees the same scatter, fading by rule.
+ * STRUGGLE: a small dark stain on the ground where a carcass was fed on (`stain`, behind `arkBlood`), fading with it.
+ * Three draw calls.
  */
 
 import {CanvasTexture, Color, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion, Vector3} from "three";
 import {mealRandom, type TraceKind} from "@/ark-scene/meals";
+import {arkBloodOn} from "@/ark-scene/blood-setting";
 
 /** `dung`: a land mammal's droppings (`dung.ts`): a few small dark pellets, drawn with the meals' traces. */
-export type TraceDraw = {key: string; x: number; y: number; z: number; kind: TraceKind | "dung"; flattened: boolean; size: number; amount: number; alpha: number; seed: string};
+export type TraceDraw = {key: string; x: number; y: number; z: number; kind: TraceKind | "dung" | "bones"; flattened: boolean; size: number; amount: number; alpha: number; seed: string; /** STRUGGLE: a blood stain where it was fed on (0–1 as it builds), behind `arkBlood`. */ stain?: number};
 
 /** Each kind's bits: how many (at full), their size (m, length by width, of the trace's spread), their colours. */
-const BITS: Record<Exclude<TraceKind, "none"> | "dung", {count: number; length: number; width: number; colors: number[]}> = {
+const BITS: Record<Exclude<TraceKind, "none"> | "dung" | "bones", {count: number; length: number; width: number; colors: number[]}> = {
+    // CARCASSES: what is left at the last stage (dry remains): pale bones, a few long ones.
+    bones: {count: 9, length: 0.16, width: 0.03, colors: [0xe8e0cc, 0xd8cdb4, 0xc9bc9f]},
     dung: {count: 7, length: 0.1, width: 0.085, colors: [0x3b2f22, 0x4a3a28, 0x33291e]},
     feathers: {count: 14, length: 0.09, width: 0.026, colors: [0xe9e4d8, 0xc9c1b1, 0x8f877a, 0x6d665c]},
     fur: {count: 12, length: 0.07, width: 0.05, colors: [0xa07e5a, 0x8a6c4c, 0xb89a74, 0x7a6048]},
@@ -36,6 +40,9 @@ function softTexture(): CanvasTexture {
 export class MealTraces {
     readonly bits: InstancedMesh;
     readonly patches: InstancedMesh;
+    readonly stains: InstancedMesh;
+    private readonly stainMaterial: MeshBasicMaterial;
+    private stainCapacity = 0;
     private readonly bitMaterial: MeshLambertMaterial;
     private readonly patchMaterial: MeshBasicMaterial;
     private readonly texture = softTexture();
@@ -67,8 +74,25 @@ export class MealTraces {
         this.patches.renderOrder = 1;
         this.patches.count = 0;
         this.patches.visible = false;
+        // The stain: a soft, dark, dried red-brown, darker in the middle (never bright).
+        const stain = new PlaneGeometry(1, 1);
+        stain.rotateX(-Math.PI / 2);
+        this.stainMaterial = new MeshBasicMaterial({color: 0x3a0d0a, alphaMap: this.texture, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2.5, polygonOffsetUnits: -2.5});
+        this.stains = new InstancedMesh(stain, this.stainMaterial, 1);
+        this.stains.frustumCulled = false;
+        this.stains.renderOrder = 1;
+        this.stains.count = 0;
+        this.stains.visible = false;
         this.grow(64);
         this.growPatches(8);
+        this.growStains(8);
+    }
+
+    private growStains(capacity: number) {
+        this.stainCapacity = capacity;
+        const m = new InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
+        m.setUsage(DynamicDrawUsage);
+        this.stains.instanceMatrix = m;
     }
 
     private grow(capacity: number) {
@@ -96,9 +120,24 @@ export class MealTraces {
         const want = traces.reduce((sum, t) => sum + (t.kind === "none" ? 0 : BITS[t.kind].count), 0);
         if (want > this.capacity) this.grow(Math.max(want, this.capacity * 2));
         if (traces.length > this.patchCapacity) this.growPatches(Math.max(traces.length, this.patchCapacity * 2));
+        if (traces.length > this.stainCapacity) this.growStains(Math.max(traces.length, this.stainCapacity * 2));
+        const blood = arkBloodOn();
+        let ns = 0;
+        let stainAlpha = 0;
         for (const t of traces) {
             if (t.alpha <= 0.01) continue;
             alpha = Math.max(alpha, t.alpha);
+            if (blood && t.stain && t.stain > 0.01) {
+                // Under where it lay: smaller than the carcass, uneven (two seeded axes), growing as it is fed on.
+                const r = mealRandom(`${t.seed}#stain`);
+                const k = Math.min(t.stain, 1);
+                this.q.setFromAxisAngle(this.up, r() * Math.PI);
+                this.s.set(t.size * (0.45 + 0.2 * r()) * (0.4 + 0.6 * k), 1, t.size * (0.3 + 0.15 * r()) * (0.4 + 0.6 * k));
+                this.p.set(t.x, ground(t.x, t.z) + 0.022, t.z);
+                this.matrix.compose(this.p, this.q, this.s);
+                this.stains.setMatrixAt(ns++, this.matrix);
+                stainAlpha = Math.max(stainAlpha, t.alpha * k);
+            }
             if (t.flattened) {
                 // Flattened ground: an oval a little bigger than the prey, along a seeded heading.
                 const r = mealRandom(`${t.seed}#patch`);
@@ -138,6 +177,10 @@ export class MealTraces {
         this.bits.visible = n > 0;
         this.patches.count = np;
         this.patches.visible = np > 0;
+        this.stains.count = ns;
+        this.stains.visible = ns > 0;
+        this.stainMaterial.opacity = 0.55 * Math.min(stainAlpha * 1.2, 1);
+        this.stains.instanceMatrix.needsUpdate = true;
         this.bitMaterial.opacity = Math.min(alpha * 1.2, 1);
         this.patchMaterial.opacity = 0.2 * Math.min(alpha * 1.2, 1);
         this.bits.instanceMatrix.needsUpdate = true;
@@ -148,6 +191,8 @@ export class MealTraces {
     dispose() {
         this.bits.geometry.dispose();
         this.patches.geometry.dispose();
+        this.stains.geometry.dispose();
+        this.stainMaterial.dispose();
         this.bitMaterial.dispose();
         this.patchMaterial.dispose();
         this.texture.dispose();

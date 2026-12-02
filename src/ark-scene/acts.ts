@@ -84,6 +84,10 @@ export type ActPose = {
     surface?: {nx: number; ny: number; nz: number; tx: number; ty: number; tz: number};
     /** A web's catch (the hunter's pose only): the run and the seconds into it, for the web's shake and the silk bundle. */
     webCatch?: {run: import("@/ark-scene/hunt-acts").WebRun; t: number};
+    /** STRUGGLE (`subdue.ts`): a darkened mark at the bite on its coat, how far come (0–1) and where; drawn behind `arkBlood`. */
+    blood?: {amount: number; bite: import("@/ark-scene/subdue").BiteSpot};
+    /** STRUGGLE: a constrictor's coils round its catch (0–1), drawn by the defence shader's flat coil (`defence-moves.ts`). */
+    coil?: number;
 };
 
 export type ActBody = {

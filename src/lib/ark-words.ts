@@ -485,6 +485,8 @@ export type ArkWords = {
     /** WATCH, the camera director's toggle (`ark.watch`); optional: an older bundle lacks it, and English is said. */
     watch?: {start?: string; stop?: string};
     sound: ArkSoundWords;
+    /** STRUGGLE: the "Show blood" switch (`ark.blood`); optional: an older bundle lacks it, and English is said. */
+    blood?: {label?: string; hint?: string};
     a11y: ArkA11yWords;
     person: ArkPersonWords;
     share: ArkShareWords;

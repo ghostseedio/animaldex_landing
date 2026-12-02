@@ -35,7 +35,7 @@ export type ArkHunting = {
     meals: ArkHuntingMeal[];
 };
 
-export type ArkHuntingMeal = {id: string; arkDay: number | null; predator: string; prey: string; encounter: ArkMealEncounter};
+export type ArkHuntingMeal = {id: string; arkDay: number | null; predator: string; prey: string; encounter: ArkMealEncounter; /** Not a kill: a scavenger's carrion (its `prey` the carcass's dead animal: `carcass_of`), or a biter's meal where its wounded prey fell. */ when?: "carrion" | "wound"};
 
 const ID = /^[0-9a-f-]{8,64}$/i;
 
@@ -81,9 +81,12 @@ export function decodeArkHunting(raw: unknown): ArkHunting | null {
         for (const item of row.meals) {
             const m = item && typeof item === "object" && !Array.isArray(item) ? item as Record<string, unknown> : null;
             const encounter = decodeArkMealEncounter(m?.encounter);
-            if (!m || !encounter || typeof m.predator !== "string" || typeof m.prey !== "string" || !ID.test(m.predator) || !ID.test(m.prey)) continue;
+            // (A carrion meal has no `prey` (no kill): its carcass's dead animal is `carcass_of`, when the read sends it.)
+            const prey = typeof m?.prey === "string" ? m.prey : typeof m?.carcass_of === "string" ? m.carcass_of : null;
+            if (!m || !encounter || typeof m.predator !== "string" || !prey || !ID.test(m.predator) || !ID.test(prey)) continue;
             const id = finite(m.id);
-            meals.push({id: id !== null ? String(id) : `${m.predator}-${m.prey}`, arkDay: finite(m.ark_day), predator: m.predator, prey: m.prey, encounter});
+            const when = m.when === "carrion" ? "carrion" : m.when === "wound" ? "wound" : null;
+            meals.push({id: id !== null ? String(id) : `${m.predator}-${prey}`, arkDay: finite(m.ark_day), predator: m.predator, prey, encounter, ...(when ? {when} : {})});
         }
     }
     return {

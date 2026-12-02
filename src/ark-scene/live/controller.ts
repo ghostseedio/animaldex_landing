@@ -23,6 +23,7 @@
  * Nothing here decides anything about the Ark: it says what the server wrote and what the shared layers draw.
  */
 
+import {woundedStrikesFrom} from "@/ark-scene/wounded-strike";
 import {decodeArkEvents, planArkReplay, type ArkAct, type ArkEvent} from "@/lib/ark-life";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
@@ -674,6 +675,15 @@ export class ArkLive {
                 this.options.scene()?.addEscapes?.(acts);
             } catch {
                 // (A scene without it: the log says it all the same.)
+            }
+        }
+        // WOUNDED STRIKE (lane STRUGGLE): a `wounded` record with a strike, acted (`wounded-strike.ts`); none without one.
+        const strikes = woundedStrikesFrom(raw, from, arkActStart);
+        if (strikes.length) {
+            try {
+                this.options.scene()?.addWoundedStrikes?.(strikes);
+            } catch {
+                // (A scene without it: the limp is the seen layer's all the same.)
             }
         }
         if (escapes.length) this.push(escapes);

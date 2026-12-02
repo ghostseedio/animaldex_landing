@@ -359,7 +359,7 @@ import birdMoves from "@/ark-scene/bird-moves.json";
 import {tailHabitOf} from "@/ark-scene/tail-habit";
 import {signatureLineOf} from "@/ark-scene/live/signature-lines";
 // 3.3 batch (A): defence moves.
-import {defenceMoveOf, defencePack, defenceSaid, disturbedNow, escapesRunning, holdsNow, newDefenceState, predatorBeside, stepDefence, type DefenceSpec, type DefenceState} from "@/ark-scene/defence-moves";
+import {DEFENCE_KIND, defenceMoveOf, defencePack, defenceSaid, disturbedNow, escapesRunning, holdsNow, newDefenceState, packDefence, predatorBeside, stepDefence, type DefenceSpec, type DefenceState} from "@/ark-scene/defence-moves";
 // p3 (shake): shaking off the water after a swim.
 import {SHAKE_LINE, shakePackOf, shakeStartOf} from "@/ark-scene/water-shake";
 import {DUNG_PAUSE_SECONDS, DUNG_SNIFF_SECONDS, DUNG_VISIT_CROWD, DUNG_VISIT_METRES, dungAlpha, dungDiet, dungDrops, dungMarkAt, dungPose, dungVisitPose, eatsDung, leavesDung} from "@/ark-scene/dung";
@@ -381,6 +381,12 @@ import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
+import type {ArkCarcass} from "@/lib/ark-carcasses";
+import {carcassLook} from "@/ark-scene/carcass";
+import {mealRandom} from "@/ark-scene/meals";
+import {LiveStrikes} from "@/ark-scene/wounded-strike";
+import {BloodMarks} from "@/ark-scene/blood-marks";
+import {arkBloodOn, setArkBlood} from "@/ark-scene/blood-setting";
 import {bodyMassKg, isScavenger, mealPlan, type MealPlan, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
 import * as liveBudget from "@/ark-scene/live-budget";
 import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection";
@@ -1240,7 +1246,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let reproNests: Array<{x: number; z: number; r: number; k: number}> = [];
     /** What meals leave on the ground (`meal-traces.ts`): feathers, fur, scales, pressed grass. */
     const mealTraces = new MealTraces();
-    scene.add(mealTraces.patches, mealTraces.bits);
+    scene.add(mealTraces.patches, mealTraces.bits, mealTraces.stains);
+    /** STRUGGLE: the marks at a bite on a caught animal's coat (`blood-marks.ts`), behind `arkBlood`. */
+    const bloodMarks = new BloodMarks();
+    scene.add(bloodMarks.mesh);
     // The behaviour recipes' near detail: catches and nest material carried, splashes, dirt, holes and mounds, nests,
     // ambient fish and flockmates (`recipe-scene.ts`); the poses are the schedule's.
     const recipeScene = new RecipeScene();
@@ -8756,6 +8765,12 @@ const walkOf = (slug: string): number => {
                     }
                 }
             }
+            // STRUGGLE: the darkened mark at the bite (`blood-marks.ts`), on the body as drawn now; behind `arkBlood`.
+            if (act?.blood && act.blood.amount > 0.01 && !act.hidden && !where.water && arkBloodOn()) {
+                // (The body as drawn: a rig's own (skinned) geometry, its origin not the static model's.)
+                const geometry = rig ? rig.geometry : (level === "near" ? model.near ?? model.far : model.far ?? model.near)?.geometry ?? null;
+                if (geometry && !model.facing) bloodMarks.add(matrix, geometry, s, act.blood, entry.seed >>> 0);
+            }
             // Development (ARK-CONTACT's zoom probe, `scripts/ark-contact-shots.mjs`): where it is drawn, its base by
             // the level it is drawn at, to measure any jump as the camera crosses a level's distance.
             if (process.env.NODE_ENV !== "production") {
@@ -8898,6 +8913,8 @@ const walkOf = (slug: string): number => {
             }
             // p3 (shake): shaking off the water (`water-shake.ts`), drawn from w as the moves are (a move or sleep wins).
             // Powers you can see: an armoured one's shape (a move of its own, or its sleep, wins).
+            // STRUGGLE: a constrictor's coils round its catch (`meal-acts.ts` subdueAt), the defence shader's flat coil.
+            if (!defended && act?.coil && act.coil > 0.001 && !reducedMotion) defended = packDefence(DEFENCE_KIND.coil, act.coil, 0);
             if (!defended && !slept && !reducedMotion && entry.power?.pack) defended = entry.power.pack;
             if (!defended && !slept && !reducedMotion) defended = shakePackOf(((entry.sched?.pose ?? null) as RecipePose | null)?.act, animal.model_slug, entry.length, entry.rig?.now.name === "shake_off" && entry.rig.weight > 0.5);
             // (The duller sex a little greyer: `sexDim`, beside the per-instance variation `arkVary`.)
@@ -11419,7 +11436,8 @@ const walkOf = (slug: string): number => {
             predatorFlies: FLYERS.has(predator.animal.model_slug) && ZONE_SITES[predator.animal.zone]?.kind !== "sea"
         });
         // The hunter's own way of hunting (`hunt-acts.ts`), where its species has one that fits the pair.
-        const fleeGeneric = preyFleeStyle({preySlug: prey.animal.model_slug, preyPlan: library.get(prey.animal.model_slug)?.behaviour?.plan ?? null, preyWater, preyFlies: FLYERS.has(prey.animal.model_slug) && ZONE_SITES[prey.animal.zone]?.kind !== "sea", speedStat: prey.stats.speed});
+        // (WOUNDED STRIKE: a biter's meal where its wounded prey fell (`when: 'wound'`): it lies still, no flight.)
+        const fleeGeneric = act.when === "wound" ? "still" : preyFleeStyle({preySlug: prey.animal.model_slug, preyPlan: library.get(prey.animal.model_slug)?.behaviour?.plan ?? null, preyWater, preyFlies: FLYERS.has(prey.animal.model_slug) && ZONE_SITES[prey.animal.zone]?.kind !== "sea", speedStat: prey.stats.speed});
         // (A stand-in has no schedule: its species' profile says whether it flies. Where the record gives the places, the water is where they are.)
         const aerial = (e: Entry) => ((e.sched?.profile ?? behaviourProfile(e.animal.model_slug, library.get(e.animal.model_slug)?.behaviour?.plan ?? null)).move === "fly" || FLYERS.has(e.animal.model_slug)) && ZONE_SITES[e.animal.zone]?.kind !== "sea";
         const placed = mealEncounter(act);
@@ -11430,7 +11448,7 @@ const walkOf = (slug: string): number => {
         // (Any web spider's, with its web hung: an orb's, a tangle's, a funnel weaver's sheet: its own act is replaced.)
         const webFit = act.web || act.encounter?.web ? spiderWebs?.catchGeometry(predator.animal.id, `${act.prey.id}#${act.at}`) ?? null : null;
         const webAt = webFit ? {...webFit, preyLength: prey.length} : null;
-        const hunt: typeof chosen = webAt ? {act: "web", kind: "glide"} : chosen?.act === "web" ? null : chosen;
+        const hunt: typeof chosen = webAt ? {act: "web", kind: "glide"} : chosen?.act === "web" || act.when === "wound" ? null : chosen;
         const kind = hunt?.kind ?? generic;
         // The chase (L7, `acts.ts`): with both sides' speeds, the prey's way of fleeing, the ground or water each may cross.
         const chaser = (entry: Entry): ActBody => ({...bodyOf(entry), speedStat: entry.stats.speed, gait: entry.sched?.profile.gait ?? null, slug: entry.animal.model_slug});
@@ -11448,11 +11466,16 @@ const walkOf = (slug: string): number => {
         const chaseGround = (x: number, z: number) => !world || (world.nav.walkable(x, z) && !world.sampler.blocked(x, z, 0.3) && !collideBlocked(x, z, 0.3));
         const seed = `${act.prey.id}#${act.at}`;
         const withMeal = kind !== "cutaway";
-        const stage = mealStage(kind, bodies.predator, bodies.prey, {seed, flee, clear: chaseGround, water: (x, z) => heightAt(x, z) < -0.05, exact: Boolean(encounter), meal: withMeal, hunt: hunt?.act ?? null, web: webAt});
+        const staged = mealStage(kind, bodies.predator, bodies.prey, {seed, flee, clear: chaseGround, water: (x, z) => heightAt(x, z) < -0.05, exact: Boolean(encounter), meal: withMeal, hunt: hunt?.act ?? null, web: webAt});
+        // (WOUNDED STRIKE: it has collapsed where it fell (the record's place): down on its side as its biter comes, no subdue.)
+        const fell = act.when === "wound" ? staged.prey(staged.catchAt ?? staged.seconds) : null;
+        const stage: MealStage = fell ? {...staged, prey: (t) => ({...fell, state: "lie", speed: 0, lying: Math.min(t / 1.2, 1)})} : staged;
         if (!withMeal) return {kind, stage, bodies, script: null, plan: null, catchInfo: null};
-        const plan0 = mealPlan(mealSideOf(predator, predatorWater), mealSideOf(prey, preyWater), seed);
+        // (STRUGGLE: the record's subdue when the engine sends one, `encounter.subdue`; else the cited table's.)
+        const plan0 = mealPlan(mealSideOf(predator, predatorWater), mealSideOf(prey, preyWater), seed, act.when === "wound" ? {m: "none", s: 0} : act.encounter?.subdue ?? null);
         // (SIG-EVENTS: a catch the engine saved as a cache is carried off and buried, on land, not eaten: `meal-acts.ts`.)
-        const plan = act.cached && !predatorWater && kind !== "swoop" && kind !== "slither" && kind !== "dart" ? {...plan0, cache: true, scavengers: 0, drinkSeconds: 0} : plan0;
+        const plan1 = act.cached && !predatorWater && kind !== "swoop" && kind !== "slither" && kind !== "dart" ? {...plan0, cache: true, scavengers: 0, drinkSeconds: 0} : plan0;
+        const plan = act.when === "wound" ? {...plan1, fallen: true} : plan1;
         const at = stage.catchAt ?? stage.seconds;
         const p = stage.predator(at)!;
         const q = stage.prey(at);
@@ -11492,6 +11515,61 @@ const walkOf = (slug: string): number => {
         // ARK-LOG-FOOD: the island it was on at the event (the record's place), so its stand-in is drawn there.
         ...(animal.island ? {island: animal.island} : {})
     });
+    /**
+     * CARCASSES (lane STRUGGLE; AnimalDex `voyage_carcasses_v1`, `src/lib/ark-carcasses.ts`): the engine's lying dead,
+     * each where the engine keeps it (its animal's home: `placeAll` of its slot, as every viewer places it), on its side
+     * at its stage on the engine's clock (`carcass.ts` carcassLook): its body until the bones, then the bones' trace. None
+     * while the read is missing or its switch off (the record first: no carcass is drawn that the engine does not keep).
+     * One a meal is acting (its own stand-in) gives way to it; a kept animal never has one (the read lists the free dead).
+     */
+    const carcassGhosts = new Map<string, {ghost: Entry; row: ArkCarcass}>();
+    const setCarcassRows = (rows: ArkCarcass[]) => {
+        const keep = new Set<string>();
+        for (const row of rows) {
+            // (Still on this view's roster (an older snapshot) or acted by a meal now: not drawn twice.)
+            const alive = entryById.get(row.id);
+            // (And one whose death or meal is being acted now: that act's stand-in has it.)
+            const mine = carcassGhosts.get(row.id)?.ghost;
+            if ((alive && !alive.held) || liveDeaths.has(row.id, worldMs() / 1000) || mealGhosts.some((g) => g.animal.id === row.id && g !== mine)) continue;
+            keep.add(row.id);
+            let had = carcassGhosts.get(row.id);
+            if (!had) {
+                const animal: ArkAnimal = {id: row.id, species_profile_id: row.species, name: "", scientific_name: null, model_slug: row.modelSlug, zone: row.zone as ArkAnimal["zone"], arrived_at: "", brought_by: {label: "", named: false}, mine: false, slot: row.slot, slot_rank: row.slotRank, sociality: null, activity: "any" as ArkAnimal["activity"], island: row.island};
+                const place = placeAll([animal], true).get(animal.id);
+                if (!place) continue;
+                const ghost = Object.assign(newEntry(animal, place, null), {ghost: true});
+                ghost.leader = null;
+                mealGhosts = [...mealGhosts, ghost];
+                had = {ghost, row};
+                carcassGhosts.set(row.id, had);
+                void library.ready().then(() => {
+                    if (!library.has(row.modelSlug)) return;
+                    library.request(row.modelSlug, "far");
+                    library.request(row.modelSlug, "near");
+                });
+            }
+            had.row = row;
+            const g = had.ghost;
+            const look = carcassLook({stage: row.stage, k: row.k});
+            const random = mealRandom(`${row.id}#carcass`);
+            const ground = Math.max(heightAt(g.place.x, g.place.z), -0.3);
+            g.act = {x: g.place.x, z: g.place.z, base: ground - g.drawnHeight * look.sink, yaw: random() * Math.PI * 2 - Math.PI, pitch: 0, roll: 0, scale: look.scale * (look.flatten < 1 ? 0.6 + 0.4 * look.flatten : 1), dim: look.dim, hidden: look.bones, state: "lie", speed: 0, lying: random() < 0.5 ? -1 : 1};
+        }
+        carcassGhosts.forEach((had, id) => {
+            if (keep.has(id)) return;
+            mealGhosts = mealGhosts.filter((g) => g !== had.ghost);
+            carcassGhosts.delete(id);
+        });
+    };
+    /** The carcasses' traces: the bones where only bones are left, a small stain under a fresh one (behind `arkBlood`). */
+    const carcassTraces = (): TraceDraw[] => {
+        const out: TraceDraw[] = [];
+        carcassGhosts.forEach(({ghost, row}, id) => {
+            if (row.stage !== "bones" && row.stage !== "fresh") return;
+            out.push({key: `carcass:${id}`, x: ghost.place.x, y: Math.max(heightAt(ghost.place.x, ghost.place.z), 0), z: ghost.place.z, kind: row.stage === "bones" ? "bones" : "none", flattened: false, size: Math.max(ghost.length * 0.9, 0.25), amount: 1, alpha: 1, seed: id, ...(row.stage === "fresh" && ghost.length >= 0.12 ? {stain: 1} : {})});
+        });
+        return out;
+    };
     const liveMeals = new LiveMeals<Entry>({
         find: (id) => entryById.get(id) ?? null,
         ghost: (act) => {
@@ -11554,7 +11632,10 @@ const walkOf = (slug: string): number => {
         busy: (entry) => Boolean(entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id))),
         hold: (ghost, held) => {
             ghost.held = held;
-        }
+        },
+        // CARCASSES: a carrion meal's scavenger and carcass as drawn, and the Ark day for its decay stage.
+        body: (entry) => ({length: entry.length, height: entry.drawnHeight > 0 ? entry.drawnHeight : entry.length * 0.5, flies: (entry.sched?.profile.move === "fly" || FLYERS.has(entry.animal.model_slug)) && ZONE_SITES[entry.animal.zone]?.kind !== "sea"}),
+        arkDayAt: (epoch) => (voyageStart ? (epoch * 1000 - voyageStart) / ARK_DAY_MS : null)
     });
     // 3.3 fix (log): the record's deaths (owner 2026-11-16: "i should see its corpse"): where it died, its body there.
     const deathEntryOf = (death: DeathRecord): Entry | null => {
@@ -11995,6 +12076,29 @@ const walkOf = (slug: string): number => {
     });
     escapeLimp = (id, epoch, moving, length, out) => liveEscapes.size > 0 && liveEscapes.limp(id, epoch, moving, length, out);
     /**
+     * WOUNDED STRIKE (lane STRUGGLE, `wounded-strike.ts`): a `wounded` record with a strike (the engine's
+     * `wounded_strike`): the bite, the release, the prey off slowed, its biter after it at a distance. Never its collapse
+     * (that is the later `meal` record's, `when: 'wound'`).
+     */
+    const liveStrikes = new LiveStrikes<Entry>({
+        find: (id) => {
+            const e = entryById.get(id);
+            return e && !e.held && !e.visitor && !reducedMotion ? e : null;
+        },
+        at: (entry, epoch) => {
+            if (!entry.sched || !world) return null;
+            const p = schedulePose(entry, epoch);
+            return {x: p.x, z: p.z, base: p.y, yaw: p.yaw, length: entry.length, height: entry.drawnHeight};
+        },
+        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        pace: (entry) => moveSpeed(entry.animal, entry.length),
+        walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
+        setAct: (entry, pose) => {
+            entry.act = pose;
+        },
+        busy: (entry) => Boolean(entry.moment || entry.visitor || (replay && replayPins.has(entry.animal.id)) || liveMeals.pins().includes(entry.animal.id) || liveEscapes.pins().includes(entry.animal.id))
+    });
+    /**
      * 3.3 batch (C): young carried in the mouth after a hatching of the record (`mouth-carry.ts`): a crocodilian mother
      * takes her hatchlings from the nest to the water at her jaw; a mouthbrooding fish's fry come and go at its mouth.
      */
@@ -12167,7 +12271,7 @@ const walkOf = (slug: string): number => {
     const stepMealTraces = () => {
         stepDormant();
         stepDung();
-        const next = (liveMeals.size ? (liveMeals.traces(worldMs() / 1000) as TraceDraw[]) : []).concat(dungMarks);
+        const next = (liveMeals.size ? (liveMeals.traces(worldMs() / 1000) as TraceDraw[]) : []).concat(dungMarks, carcassGhosts.size ? carcassTraces() : []);
         if (!next.length && !tracesNow.length) return;
         tracesNow = next;
         mealTraces.set(next, (x, z) => Math.max(heightAt(x, z), 0));
@@ -12786,13 +12890,14 @@ const walkOf = (slug: string): number => {
             broods.layer.step(worldMs() / 1000, broods.draw, {x: camera.position.x, z: camera.position.z}, Math.max(BROOD_REACH[tier] - Math.max(camera.position.y - controls.target.y, 0) * 0.5, 0), true);
             broods.draw.end();
         }
-        if ((!liveMeals.size && !liveMatings.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !mouthCarry.size && !liveClutches.size && !broods?.layer.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches; BROODS
+        if ((!liveMeals.size && !liveMatings.size && !liveBirths.size && !duckDrops.size && !liveEscapes.size && !liveStrikes.size && !mouthCarry.size && !liveClutches.size && !broods?.layer.size) || reducedMotion) return; // 3.3 batch (B, C, D): + duckDrops, mouthCarry, liveEscapes; ARK-MATING-SHOWN: + liveClutches; BROODS
         const epoch = worldMs() / 1000;
         if (liveMeals.size) liveMeals.step(epoch, (id) => Boolean(replay && replayPins.has(id)));
         if (liveMatings.size) liveMatings.step(epoch);
         if (liveBirths.size) liveBirths.step(epoch);
         if (duckDrops.size) duckDrops.step(epoch); // 3.3 batch (B)
         if (liveEscapes.size) liveEscapes.step(epoch); // 3.3 batch (D)
+        if (liveStrikes.size) liveStrikes.step(epoch); // WOUNDED STRIKE
         if (mouthCarry.size) mouthCarry.step(epoch); // 3.3 batch (C)
         if (liveClutches.size) liveClutches.step(epoch); // ARK-MATING-SHOWN (after the matings: her laying follows the mount)
         const reproNow = liveMatings.size || liveBirths.size ? [...liveMatings.fx(epoch), ...liveBirths.fx(epoch)] : [];
@@ -12800,7 +12905,7 @@ const walkOf = (slug: string): number => {
         // (A clownfish pair's rock: the tank's others keep off it while they lay and he guards, as a guarding male drives
         // them off; the eggs are then in sight. `poseCore`'s tank branch reads it.)
         reproNests = reproNow.filter((e) => e.kind === "rock").map((e) => ({x: e.x, z: e.z, r: Math.max(0.45, (e.long ?? e.size) * 3), k: Math.min(e.t / 3, 1)}));
-        const pins = new Set([...liveMeals.pins(), ...liveMatings.pins(), ...liveBirths.pins(), ...duckDrops.pins(), ...liveEscapes.pins(), ...mouthCarry.pins(), ...liveClutches.pins()]); // 3.3 batch (B, C, D); ARK-MATING-SHOWN
+        const pins = new Set([...liveMeals.pins(), ...liveMatings.pins(), ...liveBirths.pins(), ...duckDrops.pins(), ...liveEscapes.pins(), ...liveStrikes.pins(), ...mouthCarry.pins(), ...liveClutches.pins()]); // 3.3 batch (B, C, D); ARK-MATING-SHOWN
         if (broods?.layer.size) {
             // BROODS (after every other act: a parent or a hunter another layer holds is left to it): the takes' acts, the
             // attending parents, and the eggs and instanced young drawn round the point looked at.
@@ -13454,7 +13559,9 @@ const walkOf = (slug: string): number => {
         // PERF-WEB DRAG-2: a re-layout that waited for the view's rest, laid out now that it is (or 20 s on).
         if (relayouts.queue.pending) relayouts.frame(performance.now(), viewAtRest());
         perf.lap("resting");
+        bloodMarks.begin();
         updateInstances(elapsed);
+        bloodMarks.end();
         dust.step(now);
         liveliness.step(elapsed, worldMs(), camera, controls.target, scene.fog === fog ? fog : null, lighting.horizon, width, height, hoursNow(), () => (world ? entries.filter((e) => Boolean(e.sched)) : []), routeOf);
         perf.lap("particles");
@@ -13711,7 +13818,7 @@ const walkOf = (slug: string): number => {
             watchHidden = {id: null, since: 0, pulled: 0, checkedAt: 0};
             cutTo(shot);
             watchAskedAt = nowS;
-        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), seeking: (id: string, epoch?: number) => { const e = findEntry(id); if (!e) return null; const t = epoch ?? worldMs() / 1000; const at = e.sched && world ? schedulePose(e, t) : null; return {t, act: e.act ? {x: e.act.x, z: e.act.z, state: e.act.state, roam: Boolean(e.act.roam)} : null, at: at ? {x: at.x, z: at.z, doing: at.doing} : null, trip: e.sched?.trip ? {slot: e.sched.trip.slot, start: e.sched.trip.start, end: e.sched.trip.end, from: e.sched.trip.from, to: e.sched.trip.to} : null, home: {x: e.place.x, z: e.place.z}, walker: liveSeeking.debug(e, id)}; }, births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
+        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), seeking: (id: string, epoch?: number) => { const e = findEntry(id); if (!e) return null; const t = epoch ?? worldMs() / 1000; const at = e.sched && world ? schedulePose(e, t) : null; return {t, act: e.act ? {x: e.act.x, z: e.act.z, state: e.act.state, roam: Boolean(e.act.roam)} : null, at: at ? {x: at.x, z: at.z, doing: at.doing} : null, trip: e.sched?.trip ? {slot: e.sched.trip.slot, start: e.sched.trip.start, end: e.sched.trip.end, from: e.sched.trip.from, to: e.sched.trip.to} : null, home: {x: e.place.x, z: e.place.z}, walker: liveSeeking.debug(e, id)}; }, births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), strikes: () => liveStrikes.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
         grounding: () => groundingCheck.report(), groundingReset: () => groundingCheck.reset(),
         clearView: () => ({...clearStats, rays: sight.tests, gathered: sight.gathered}),
         // (Lane TB: the resting kept town animals: each member's place and whether it is drawn this frame.)
@@ -14048,6 +14155,8 @@ const walkOf = (slug: string): number => {
         },
         // (Before the animals are in, a herd is not known yet: false, as for any unknown key.)
         selectHerd: (key) => (animalsIn ? selectHerd(key, true) : false),
+        setBlood: (on) => setArkBlood(on),
+        blood: () => arkBloodOn(),
         setLite: (lite) => {
             liteChoice = lite;
             const want: QualityTier = lite === true ? "low" : lite === false && tier === "low" ? (forced ?? (autoTier === "low" ? "medium" : autoTier)) : lite === null ? (forced ?? autoTier) : tier;
@@ -14391,6 +14500,8 @@ const walkOf = (slug: string): number => {
                 return {key: e.key, prey: e.prey, predator: e.predator, t0: Math.max(encounter?.t ?? -Infinity, e.t0), encounter};
             }), worldMs() / 1000);
         },
+        addWoundedStrikes: (strikes) => liveStrikes.add(strikes), // WOUNDED STRIKE
+        setCarcasses: (read) => setCarcassRows(read?.carcasses ?? []), // CARCASSES
         setForestry: (record) => forest.setRecord(record), // p5 (humans)
         setCarers: (record) => {
             carersOn = record !== null || (globalThis as {__arkCarers?: boolean}).__arkCarers === true; // decision 418
@@ -14432,6 +14543,7 @@ const walkOf = (slug: string): number => {
         // stand-in hid shown again): before a replay and after it. The live page's log feeds the layers again as it reads.
         clearLiveActs: () => {
             liveMeals.clear();
+            liveStrikes.clear();
             liveMatings.clear();
             liveBirths.clear();
             liveSeeking.clear();
@@ -14913,6 +15025,7 @@ const walkOf = (slug: string): number => {
             replay = null;
             dust.dispose();
             mealTraces.dispose();
+            bloodMarks.dispose();
             recipeScene.dispose();
             setNestSource(null);
             setSignatureCues(null);

@@ -1,6 +1,7 @@
 /**
  * After the catch (owner, 2026-11-15: "as realistic as possible"): how a meal the server recorded is acted out, as a
- * nature documentary would show it and never gory (no blood, no wounds).
+ * nature documentary would show it and never gory (STRUGGLE, owner 2026-12-02: a restrained mark at the bite and a small
+ * stain where it is fed on, behind the `arkBlood` setting, `subdue.ts`; no spray, no wounds opened).
  *
  * - **The meal.** The prey lies down where it was caught (on its side, never fading at the catch). A small one is
  *   swallowed whole: picked up, lifted, and it goes down into the mouth (a heron's fish in seconds; a snake's rodent
@@ -21,6 +22,7 @@
  */
 
 import {ARK_DAY_MS} from "@/ark-scene/positions/positions";
+import {subdueOf, type RecordSubdue, type Subdue} from "@/ark-scene/subdue";
 
 /** Ark seconds per real second (about 26.1). */
 export const ARK_TIME_SCALE = 86_400_000 / ARK_DAY_MS;
@@ -73,6 +75,10 @@ export type MealPlan = {
     posture: MealPosture;
     /** SIG-EVENTS: the catch is cached (the engine saved it): carried off in the mouth and buried, not eaten here. */
     cache?: boolean;
+    /** WOUNDED STRIKE: it collapsed before its biter came (a `meal` with `when: 'wound'`): already down, no subdue. */
+    fallen?: boolean;
+    /** STRUGGLE: how the catch is subdued before the meal (`subdue.ts`): the method, its scene seconds, blood or none. */
+    subdue: Subdue;
     seed: string;
 };
 
@@ -175,7 +181,7 @@ const GORGE: Record<Kind, number> = {mammal: 0.18, bird: 0.12, snake: 1, swimmer
  * time; none for a mouthful under 2% of its weight. A drink after a feed of 5% of its weight or more (not a bird or a
  * snake), when water is near (the scene looks).
  */
-export function mealPlan(predator: MealSide, prey: MealSide, seed: string): MealPlan {
+export function mealPlan(predator: MealSide, prey: MealSide, seed: string, record?: RecordSubdue | null): MealPlan {
     const kind = mealKind(predator);
     const M = Math.max(predator.massKg, 1e-4);
     const m = Math.max(prey.massKg, 1e-5);
@@ -199,7 +205,7 @@ export function mealPlan(predator: MealSide, prey: MealSide, seed: string): Meal
     const trace = traceOf(predator, prey, style);
     // Something worth coming for: a feed on land of a prey of a kilogram or more (two scavengers from ten).
     const scavengers = style === "feed" && !prey.water && !predator.water && m >= 1 ? (m >= 10 ? 2 : 1) : 0;
-    return {style, feedSeconds, naturalMinutes: natural, eatenKg: eaten, restSeconds, drinkSeconds, trace, scavengers, posture: mealPosture(predator), seed};
+    return {style, feedSeconds, naturalMinutes: natural, eatenKg: eaten, restSeconds, drinkSeconds, trace, scavengers, posture: mealPosture(predator), subdue: subdueOf(predator, prey, style, record), seed};
 }
 
 /**

@@ -585,6 +585,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     selectHerd: (key: string | null) => boolean;
     /** The lighter view: true on, false off, null decided by the device. */
     setLite: (lite: boolean | null) => void;
+    /** STRUGGLE: "Show blood" (`blood-setting.ts`): the marks at a bite and the stains where a carcass is fed on; kept in this browser. */
+    setBlood?: (on: boolean) => void;
+    /** Whether blood is shown now (the viewer's choice, else the default: on). */
+    blood?: () => boolean;
     /** The scenery's extra detail (`ArkSceneOptions.props`) on or off. */
     setProps: (on: boolean) => void;
     /** Reduced motion turned on or off (prefers-reduced-motion changed): no flights, no idles, everything still. */
@@ -767,6 +771,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * that ends in a miss, then the prey's limp for a while (`live-escapes.ts`).
      */
     addEscapes?: (escapes: Array<{key: string; prey: string; predator: string; t0: number; encounter?: unknown}>) => void;
+    /** WOUNDED STRIKE (lane STRUGGLE): `wounded` records with a strike, acted from their step (`wounded-strike.ts`). */
+    addWoundedStrikes?: (strikes: import("@/ark-scene/wounded-strike").WoundedStrike[]) => void;
+    /** CARCASSES (lane STRUGGLE): the engine's lying dead (`voyage_carcasses_v1`), each at its home at its decay stage; null: none. */
+    setCarcasses?: (read: import("@/lib/ark-carcasses").ArkCarcasses | null) => void;
     /** SIG-EVENTS: saved signature moves; each animal plays its recipe in its fitting slots from `from` to `to` (epoch s). */
     addSignatureCues?: (cues: Array<{animalId: string; recipe: string; from: number; to: number}>) => void;
     /**

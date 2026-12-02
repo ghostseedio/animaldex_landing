@@ -18,7 +18,8 @@
 
 import type {ActPose, ChaseKind, MealStage} from "@/ark-scene/acts";
 import {mealScript, predatorAt, preyAt, scavengeVisit, scavengerAt, type MealCatch, type MealScript, type ScavengeVisit} from "@/ark-scene/meal-acts";
-import {pickScavengers, scavengeSeconds, type MealPlan, type ScavengerCandidate, type TraceKind} from "@/ark-scene/meals";
+import {feedBeatAt, feedBouts, mealRandom, pickScavengers, scavengeSeconds, type MealPlan, type ScavengerCandidate, type TraceKind} from "@/ark-scene/meals";
+import {carcassLook, carcassStage, carrionApproachAt, carrionVisit, type CarcassStage, type CarrionVisit} from "@/ark-scene/carcass";
 import type {ArkAct} from "@/lib/ark-life";
 import {arkActStartOf} from "@/lib/ark-act-hold";
 import {addFlowKill, flowsOn} from "@/ark-scene/flows/scene-adapter";
@@ -49,7 +50,21 @@ export type LiveMealsHost<E> = {
     busy: (entry: E) => boolean;
     /** The stand-in shown or not (held back while a replay acts the same meal). */
     hold: (ghost: E, held: boolean) => void;
+    /** CARCASSES: an entry's drawn body (m) and whether it flies, for a carrion meal's scavenger and its carcass. */
+    body?: (entry: E) => {length: number; height: number; flies: boolean};
+    /** CARCASSES: the Ark day at an epoch (s), for a carcass's decay stage on the engine's clock; null unknown. */
+    arkDayAt?: (epoch: number) => number | null;
 };
+
+/**
+ * Scavengers come only by the record (coordinator 70, 2026-12-02: "who scavenges" is the engine's): a carrion `meal`
+ * (`when: 'carrion'`) is each scavenger's own visit. The scene's own picks of nearby carrion eaters (`pickScavengers`,
+ * ark-kills-real) were made up, so they stay off; true brings them back (rollback only).
+ */
+export const SCENE_PICKS_SCAVENGERS = false;
+
+/** A carrion meal acted (CARCASSES, `carcass.ts`): the scavenger's visit, the carcass where the record says it lies. */
+type Carrion = {visit: CarrionVisit; bouts: ReturnType<typeof feedBouts>; spot: {x: number; z: number; base: number}; yaw: number; side: 1 | -1; length: number; height: number; stage: {stage: CarcassStage; k: number} | null; seed: string};
 
 type Built = {
     stage: MealStage;
@@ -80,9 +95,11 @@ type Live<E> = {
     lead?: {predator: From | null; prey: From | null};
     /** V1: added from the event log (`add`), kept whatever the hunting read lists. */
     logged?: boolean;
+    /** CARCASSES: a carrion meal's visit (no chase, no kill). */
+    carrion?: Carrion | null;
 };
 
-export type LiveTrace = {key: string; x: number; y: number; z: number; kind: TraceKind; flattened: boolean; size: number; amount: number; alpha: number; seed: string};
+export type LiveTrace = {key: string; x: number; y: number; z: number; kind: TraceKind | "bones"; flattened: boolean; size: number; amount: number; alpha: number; seed: string; /** STRUGGLE: blood on the ground where it was fed on (0–1). */ stain?: number};
 
 export type LiveHunt = {predator: string; prey: string; phase: "hunting" | "eating"; t0: number};
 
@@ -244,7 +261,7 @@ export class LiveMeals<E> {
         // The scavengers: who is near and awake when the predator leaves what is left (their schedules' places then).
         const leftAt = m.t0 + catchAt + script.leaves;
         const visits: Built["visits"] = [];
-        if (made.plan.scavengers > 0) {
+        if (SCENE_PICKS_SCAVENGERS && made.plan.scavengers > 0) {
             const spot = script.carcass;
             const list = h.candidates(spot, leftAt);
             const picks = pickScavengers(list, spot, {seed: made.plan.seed, count: made.plan.scavengers, predatorId: m.act.predator.id, preyId: m.act.prey.id, eatenBy: (slug) => h.eats(m.act.predator.model_slug, slug)});
@@ -274,6 +291,11 @@ export class LiveMeals<E> {
         for (const m of this.meals) {
             const s = epoch - m.t0;
             if (m.failed) continue;
+            // CARCASSES: a scavenger at a carcass (no chase: the record's carrion meal).
+            if (m.act.when === "carrion") {
+                this.stepCarrion(m, s, epoch, replaying);
+                continue;
+            }
             if (s < 0) {
                 if (s >= -APPROACH_SECONDS && !replaying(m.act.predator.id) && !replaying(m.act.prey.id)) this.approach(m, s, epoch);
                 continue;
@@ -344,6 +366,78 @@ export class LiveMeals<E> {
         }
     }
 
+    /** CARCASSES: the carrion meal's visit, built once from the record (null: nothing to act here). */
+    private buildCarrion(m: Live<E>): Carrion | null {
+        const h = this.host;
+        const enc = m.act.encounter;
+        const scav = h.find(m.act.predator.id);
+        if (!enc || !scav) return null;
+        m.ghost ??= h.ghost(m.act);
+        if (!m.ghost) return null;
+        const me = h.body?.(scav) ?? {length: 1, height: 0.5, flies: false};
+        const dead = h.body?.(m.ghost) ?? {length: 1, height: 0.5, flies: false};
+        const seed = `${m.act.prey.id}#${m.act.at}`;
+        const spot = {x: enc.prey.x, z: enc.prey.z, base: h.ground(enc.prey.x, enc.prey.z)};
+        const was = h.scheduleAt(scav, m.t0);
+        const from = {x: enc.predator.x, z: enc.predator.z, base: was && me.flies ? Math.max(was.y, h.ground(enc.predator.x, enc.predator.z)) : h.ground(enc.predator.x, enc.predator.z)};
+        const visit = carrionVisit({id: m.act.predator.id, flies: me.flies, length: me.length, walk: h.walk(scav), from, spot, carcassLength: dead.length, feedSeconds: scavengeSeconds(seed, m.act.predator.id), ground: h.ground});
+        const random = mealRandom(`${seed}#carcass`);
+        const day = h.arkDayAt?.(m.t0) ?? null;
+        return {visit, bouts: feedBouts(`${seed}:${m.act.predator.id}`, visit.leave - visit.arrive), spot, yaw: random() * Math.PI * 2 - Math.PI, side: random() < 0.5 ? -1 : 1, length: dead.length, height: dead.height, stage: day === null ? null : carcassStage(enc.carcass, day), seed};
+    }
+
+    /** CARCASSES: one frame of a carrion meal: the carcass lying where the record says, the scavenger coming, feeding, going. */
+    private stepCarrion(m: Live<E>, s: number, epoch: number, replaying: (id: string) => boolean): void {
+        const h = this.host;
+        if (s < 0 || m.over) return;
+        if (m.carrion === undefined) m.carrion = this.buildCarrion(m);
+        const c = m.carrion;
+        if (!c) {
+            m.failed = !h.find(m.act.predator.id);
+            return;
+        }
+        const v = c.visit;
+        if (s > v.leave + RETURN_MAX + 3) {
+            if (m.acting.size || m.ghost) this.stop(m);
+            m.over = true;
+            return;
+        }
+        const acting = new Set<E>();
+        const pose = (entry: E | null, act: ActPose | null) => {
+            if (!entry || h.busy(entry)) return;
+            h.setAct(entry, act);
+            if (act) acting.add(entry);
+        };
+        if (replaying(m.act.predator.id) || replaying(m.act.prey.id)) {
+            if (m.ghost) h.hold(m.ghost, true);
+            m.acting = acting;
+            return;
+        }
+        if (m.ghost) {
+            h.hold(m.ghost, false);
+            // The carcass: on its side where the record says, at its stage on the engine's clock (none on the record: as it lies).
+            const look = carcassLook(c.stage);
+            const gone = s >= v.leave + 3;
+            pose(m.ghost, {x: c.spot.x, z: c.spot.z, base: c.spot.base - c.height * look.sink, yaw: c.yaw, pitch: 0, roll: 0, scale: look.scale * (look.flatten < 1 ? 0.6 + 0.4 * look.flatten : 1), dim: look.dim, hidden: gone || look.bones, state: "lie", speed: 0, lying: c.side, with: m.act.predator.id});
+        }
+        const scav = h.find(m.act.predator.id);
+        if (scav) {
+            if (s < v.arrive) {
+                const a = carrionApproachAt(v, s);
+                pose(scav, {x: a.x, z: a.z, base: a.base, yaw: a.yaw, pitch: a.pitch, roll: 0, scale: 1, dim: 0, hidden: false, state: a.state, speed: a.speed, meal: "scavenging", with: m.act.prey.id});
+            } else if (s < v.leave) {
+                const beat = feedBeatAt(c.bouts, s - v.arrive);
+                pose(scav, {x: v.at.x, z: v.at.z, base: v.at.base, yaw: v.at.yaw + beat.look, pitch: beat.pitch, roll: 0, scale: 1, dim: 0, hidden: false, state: beat.state, speed: 0, meal: "scavenging", with: m.act.prey.id});
+            } else {
+                pose(scav, this.back(scav, {x: v.at.x, z: v.at.z, base: v.at.base, yaw: v.at.yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: "eat", speed: 0}, m.t0 + v.leave, epoch, v.flies));
+            }
+        }
+        m.acting.forEach((e) => {
+            if (!acting.has(e)) h.setAct(e, null);
+        });
+        m.acting = acting;
+    }
+
     /**
      * The last seconds before the chase: each of the two on its way from where its day had it to where the record's
      * encounter starts them (the eaten one's stand-in takes over from the one in the roster here, where that one stood).
@@ -399,9 +493,11 @@ export class LiveMeals<E> {
     }
 
     /** Development (the kills harness): each meal's times (s after its step) and who comes to it. */
-    debug(): Array<{key: string; t0: number; catchAt: number; hunt: string | null; style: string; feedTo: number; drink: [number, number] | null; rest: [number, number]; carcassEnd: number; visits: Array<{id: string; start: number; arrive: number; leave: number}>; carcass: {x: number; z: number} | null; plan: MealPlan | null; cache: [number, number, number, number] | null}> {
+    debug(): Array<{key: string; t0: number; catchAt: number; hunt: string | null; style: string; feedTo: number; drink: [number, number] | null; rest: [number, number]; carcassEnd: number; visits: Array<{id: string; start: number; arrive: number; leave: number}>; carcass: {x: number; z: number} | null; plan: MealPlan | null; cache: [number, number, number, number] | null; subdue: {method: string; to: number; blood: boolean} | null; stage?: {stage: CarcassStage; k: number} | null}> {
         return this.meals.map((m) => {
             const b = m.built;
+            const cv = m.carrion?.visit;
+            if (cv) return {key: m.key, t0: m.t0, catchAt: 0, hunt: "carrion", style: "carrion", feedTo: cv.leave, drink: null, rest: [cv.leave, cv.leave] as [number, number], carcassEnd: cv.leave + 3, visits: [{id: cv.id, start: 0, arrive: cv.arrive, leave: cv.leave}], carcass: {x: cv.spot.x, z: cv.spot.z}, plan: null, cache: null, subdue: null, stage: m.carrion?.stage ?? null};
             const at = b?.catchAt ?? 0;
             return {
                 key: m.key,
@@ -416,7 +512,8 @@ export class LiveMeals<E> {
                 visits: b?.visits.map((v) => ({id: v.id, start: at + v.start, arrive: at + v.arrive, leave: at + v.leave})) ?? [],
                 carcass: b ? {x: b.script.carcass.x, z: b.script.carcass.z} : null,
                 plan: b?.script.plan ?? null,
-                cache: b?.script.cache ? [at + b.script.cache.pickTo, at + b.script.cache.walkTo, at + b.script.cache.digTo, at + b.script.cache.coverTo] : null
+                cache: b?.script.cache ? [at + b.script.cache.pickTo, at + b.script.cache.walkTo, at + b.script.cache.digTo, at + b.script.cache.coverTo] : null,
+                subdue: b ? {method: b.script.subdue.method, to: at + b.script.subdue.to, blood: b.script.subdue.blood} : null
             };
         });
     }
@@ -425,18 +522,32 @@ export class LiveMeals<E> {
     traces(epoch: number): LiveTrace[] {
         const out: LiveTrace[] = [];
         for (const m of this.meals) {
+            const cr = m.carrion;
+            if (cr) {
+                // CARCASSES: a small stain where it is fed on (none once only bones are left), the bones at that stage.
+                const u = epoch - m.t0;
+                if (u < cr.visit.arrive || u > cr.visit.leave + 600) continue;
+                const fade = u <= cr.visit.leave ? 1 : 1 - (u - cr.visit.leave) / 600;
+                const bones = cr.stage?.stage === "bones";
+                out.push({key: m.key, x: cr.spot.x, y: cr.spot.base, z: cr.spot.z, kind: bones ? "bones" : "none", flattened: false, size: Math.max(cr.length * 0.9, 0.25), amount: 1, alpha: Math.max(fade, 0), seed: cr.seed, ...(bones || cr.length < 0.12 ? {} : {stain: Math.min((u - cr.visit.arrive) / 20, 1)})});
+                continue;
+            }
             const b = m.built;
             if (!b) continue;
             const u = epoch - m.t0 - b.catchAt;
             const t = b.script.plan.trace;
-            if (u < 0 || (t.kind === "none" && !t.flattened)) continue;
+            // (STRUGGLE: a fed-on carcass that bled leaves a stain, from the bite on, built up as it is fed on.)
+            const bled = b.script.subdue.blood && b.script.plan.style === "feed" && !b.script.plan.cache;
+            if (u < 0 || (t.kind === "none" && !t.flattened && !bled)) continue;
             const left = b.carcassEnd;
             const life = u - left;
-            if (life > t.seconds) continue;
+            const seconds = Math.max(t.seconds, bled ? 600 : 0);
+            if (life > seconds) continue;
             // Builds up while it feeds (plucking, tearing), then stays; fades over its last third.
             const amount = Math.min(u / Math.max(b.script.plan.feedSeconds, 1), 1);
-            const alpha = life <= t.seconds * (2 / 3) ? 1 : 1 - (life - t.seconds * (2 / 3)) / (t.seconds / 3);
-            out.push({key: m.key, x: b.script.carcass.x, y: b.script.carcass.base, z: b.script.carcass.z, kind: t.kind, flattened: t.flattened, size: t.size, amount, alpha: Math.max(alpha, 0), seed: b.script.plan.seed});
+            const alpha = life <= seconds * (2 / 3) ? 1 : 1 - (life - seconds * (2 / 3)) / (seconds / 3);
+            const stain = bled ? Math.min(u / Math.max(b.script.subdue.to + b.script.plan.feedSeconds * 0.5, 1), 1) : 0;
+            out.push({key: m.key, x: b.script.carcass.x, y: b.script.carcass.base, z: b.script.carcass.z, kind: t.kind, flattened: t.flattened, size: t.size, amount: t.kind === "none" && !t.flattened ? 0 : amount, alpha: Math.max(alpha, 0), seed: b.script.plan.seed, ...(stain > 0 ? {stain} : {})});
         }
         return out;
     }
@@ -481,6 +592,6 @@ export class LiveMeals<E> {
 
     /** Whether a meal still needs the layer at `epoch` (acting, or a trace showing). */
     live(epoch: number, traceSeconds = 0): boolean {
-        return this.meals.some((m) => epoch >= m.t0 && (!m.built || epoch - m.t0 < m.built.catchAt + Math.max(m.built.carcassEnd + Math.max(m.built.script.plan.trace.seconds, traceSeconds), m.built.predatorBack, ...m.built.visits.map((v) => v.leave + RETURN_MAX))));
+        return this.meals.some((m) => epoch >= m.t0 && (m.carrion ? epoch - m.t0 < m.carrion.visit.leave + 600 : m.carrion === null ? false : !m.built || epoch - m.t0 < m.built.catchAt + Math.max(m.built.carcassEnd + Math.max(m.built.script.plan.trace.seconds, traceSeconds), m.built.predatorBack, ...m.built.visits.map((v) => v.leave + RETURN_MAX))));
     }
 }

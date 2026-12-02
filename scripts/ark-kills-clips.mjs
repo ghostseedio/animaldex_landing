@@ -71,7 +71,7 @@ try {
 }
 
 /** How close each pair is framed (m). */
-const DISTANCE = {lion: 7.5, heron: 5, hawk: 4, python: 2.6, fox: 2.8, "fox-cache": 2.8};
+const DISTANCE = {lion: 7.5, heron: 5, hawk: 4, python: 2.6, fox: 2.8, "fox-cache": 2.8, wolf: 6.5, hyena: 7, bear: 7, croc: 8, cobra: 2.4, carrion: 6, komodo: 7, viper: 1.6, carcasses: 4.5};
 // (PETS-RIG stage 11: `KILLS_DIST=<m>` for every pair, a close look at a snake's swallow.)
 if (process.env.KILLS_DIST) for (const k of Object.keys(DISTANCE)) DISTANCE[k] = Number(process.env.KILLS_DIST);
 const summary = {};
@@ -95,8 +95,19 @@ for (const pair of pairs) {
         continue;
     }
     let [info] = await page.evaluate(() => window.__kills.info());
+    // STRUGGLE: a carrion meal (a scavenger at a carcass) and a wounded strike have their own shots (`shotsOther`).
+    const other = pair === "carrion" || pair === "komodo" || pair === "viper" || pair === "carcasses";
+    // (A carrion meal is held as a kill is (`ark-act-hold.ts`): run the world on to it; its times from the record's step.)
+    for (let k = 0; other && k < 8 && !(info?.run || info?.visits?.length || info?.carcasses?.length); k++) {
+        await page.evaluate((s) => window.__kills.shot(s, 6), k === 0 ? 2 : 20 * k);
+        [info] = await page.evaluate(() => window.__kills.info());
+    }
+    if (pair === "carrion" && info?.visits?.length) {
+        const lead0 = info.t0 - Number(info.key.split("@")[1]);
+        info = {...info, visits: info.visits.map((v) => ({...v, start: v.start + lead0, arrive: v.arrive + lead0, leave: v.leave + lead0}))};
+    }
     // (The live meal starts a moment after the event's step now: until then it is not built. Run the world on to it.)
-    for (let k = 0; k < 6 && info && !info.plan; k++) {
+    for (let k = 0; k < 6 && info && !info.plan && !other; k++) {
         await page.evaluate((s) => window.__kills.shot(s, 6), 20 * (k + 1));
         [info] = await page.evaluate(() => window.__kills.info());
     }
@@ -106,18 +117,42 @@ for (const pair of pairs) {
         // (Times relative to the harness's own clock: the meal's start and its catch.)
         lead = info.t0 - Number(info.key.split("@")[1]);
         const shift = (v) => v + lead;
-        info = {...info, catchAt: shift(info.catchAt), feedTo: shift(info.feedTo), rest: info.rest.map(shift), carcassEnd: shift(info.carcassEnd), drink: info.drink?.map(shift) ?? null, cache: info.cache?.map(shift) ?? null, visits: info.visits.map((v) => ({...v, start: shift(v.start), arrive: shift(v.arrive), leave: shift(v.leave)}))};
+        info = {...info, catchAt: shift(info.catchAt), feedTo: shift(info.feedTo), subdue: info.subdue ? {...info.subdue, to: shift(info.subdue.to)} : null, rest: info.rest.map(shift), carcassEnd: shift(info.carcassEnd), drink: info.drink?.map(shift) ?? null, cache: info.cache?.map(shift) ?? null, visits: info.visits.map((v) => ({...v, start: shift(v.start), arrive: shift(v.arrive), leave: shift(v.leave)}))};
     }
     console.log(pair, JSON.stringify({...info, plan: info?.plan ? {style: info.plan.style, feedSeconds: +info.plan.feedSeconds.toFixed(1), naturalMinutes: +info.plan.naturalMinutes.toFixed(1), restSeconds: +info.plan.restSeconds.toFixed(0), drinkSeconds: info.plan.drinkSeconds, trace: info.plan.trace, scavengers: info.plan.scavengers} : null}));
-    const c = info.catchAt;
-    const f = info.feedTo - c;
-    const shots = [
+    if (!info || (pair === "carcasses" && !info.carcasses?.length) || (pair === "carrion" && !info.visits?.length) || ((pair === "komodo" || pair === "viper") && !info.run)) {
+        console.log(pair, "nothing acted", JSON.stringify(info)?.slice(0, 300), errors.slice(0, 5));
+        await context.close();
+        continue;
+    }
+    const c = info.catchAt ?? 0;
+    const m0 = Math.max(info.subdue?.to ?? c, c);
+    const f = info.feedTo - m0;
+    const v0 = info.visits?.[0];
+    const r = info.run;
+    const shots = pair === "carcasses" ? info.carcasses.map((c, i) => [5 + i * 0.5, `carcass ${["fresh", "bloated", "flattened", "bones"][Number(c.id.slice(-1))] ?? c.id.slice(-2)}${c.hidden ? " (its body gone: the bones)" : ""}`, c.id]) : pair === "carrion" ? [
+        [v0.arrive * 0.3, "the scavenger on its way, high"],
+        ...[0.1, 0.4, 0.7, 0.92, 1].map((k) => [v0.arrive - (v0.arrive - (v0.arrive - 9)) * (1 - k), `circling down ${Math.round(k * 100)}%`]),
+        [v0.arrive + 3, `feeding (stage ${info.stage?.stage ?? "-"})`],
+        [(v0.arrive + v0.leave) / 2, "feeding, later"],
+        [v0.leave - 1, "feeding, last"],
+        [v0.leave + 2, "gone (the carcass faded with the visit)"]
+    ] : r ? [
+        [Math.max(r.bite - 0.6, 0.05), "the two met (the record's encounter)"],
+        [r.bite, `the strike (${info.style})`],
+        [r.release + 0.15, "released"],
+        [(r.release + r.stops) / 2, "the prey off, slowed"],
+        [r.stops + 1, "it stops, unsteady"],
+        [(r.stops + r.seconds) / 2, "the biter following at a distance"],
+        [r.seconds - 0.5, "the act's end (on its feet: its collapse is the meal record's)"]
+    ] : [
         [lead + 0.3, "the hunter at its waypoint (the chase begins)"],
         [(lead + c) * 0.5, "the chase"],
         [Math.max(c - 0.15, 0), "the catch"],
-        [c + 0.6, "down: lying on its side (no fade)"],
-        [c + 2, "the meal begins"],
-        ...(info.cache ? [[(c + info.cache[0]) / 2, "picking up its catch"], [(info.cache[0] + info.cache[1]) / 2, "carrying it off in its mouth"], [info.cache[1] + (info.cache[2] - info.cache[1]) * 0.3, "digging the cache"], [info.cache[1] + (info.cache[2] - info.cache[1]) * 0.75, "digging the cache, deeper"], [(info.cache[2] + info.cache[3]) / 2, "covering it over"]] : [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((k) => [c + f * k, `the meal ${Math.round(k * 100)}%`])),
+        // (STRUGGLE: the subdue, by its method, when there is one; else down at once.)
+        ...(info.subdue && info.subdue.to > c + 0.5 ? [0.08, 0.25, 0.45, 0.65, 0.85, 0.99].map((k) => [c + (info.subdue.to - c) * k, `${info.subdue.method} ${Math.round(k * 100)}% (${(info.subdue.to - c).toFixed(1)} s)${info.subdue.blood ? " blood" : ""}`]) : [[c + 0.6, "down: lying on its side (no fade)"]]),
+        [(info.subdue?.to ?? c) + 2, "the meal begins"],
+        ...(info.cache ? [[(c + info.cache[0]) / 2, "picking up its catch"], [(info.cache[0] + info.cache[1]) / 2, "carrying it off in its mouth"], [info.cache[1] + (info.cache[2] - info.cache[1]) * 0.3, "digging the cache"], [info.cache[1] + (info.cache[2] - info.cache[1]) * 0.75, "digging the cache, deeper"], [(info.cache[2] + info.cache[3]) / 2, "covering it over"]] : [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((k) => [m0 + f * k, `the meal ${Math.round(k * 100)}%`])),
         [info.feedTo + 0.5, "the meal over"],
         ...(info.drink ? [[(info.drink[0] + info.drink[1]) / 2, "a drink at the water"]] : []),
         [info.rest[0] + 3, "resting nearby"],
@@ -125,15 +160,21 @@ for (const pair of pairs) {
         [info.carcassEnd + 1, "the carcass left: fading"],
         [info.carcassEnd + 4, "gone: the trace"],
         [info.carcassEnd + 900, "the trace later (15 min)"]
-    ].sort((a, b) => a[0] - b[0]);
+    ];
+    // (STRUGGLE: `KILLS_CLIP=1`: the catch through the subdue to the meal's start, every 0.25 s, for a clip at 8 fps.)
+    if (process.env.KILLS_CLIP && info.subdue) {
+        shots.length = 0;
+        for (let t = c - 1.5; t <= info.subdue.to + 3; t += 0.25) shots.push([t, `${info.subdue.method} (${(info.subdue.to - c).toFixed(1)} s)`]);
+    }
+    shots.sort((a, b) => a[0] - b[0]);
     const dir = path.join(out, pair);
     rmSync(dir, {recursive: true, force: true});
     mkdirSync(dir, {recursive: true});
     const labels = [];
     for (let i = 0; i < shots.length; i++) {
-        const [s, label] = shots[i];
+        const [s, label, own] = shots[i];
         // (The fox pairs keep the fox in frame in every shot: the cache is dug metres from the kill.)
-        const follow = pair.startsWith("fox") && !label.includes("scavenger") ? "0000feed-0000-4000-8000-000000000000" : /water|resting|on its way|chase|waypoint|carrying|digging|covering/.test(label) ? (label.includes("scavenger") ? info.visits.find((v) => label.includes(v.id.slice(-2)))?.id : "0000feed-0000-4000-8000-000000000000") : undefined;
+        const follow = own ? own : pair === "carrion" ? (/way|circling/.test(label) ? info.visits[0].id : undefined) : r ? (/met|strike|released/.test(label) ? undefined : "0000feed-0000-4000-8000-000000000100") : pair.startsWith("fox") && !label.includes("scavenger") ? "0000feed-0000-4000-8000-000000000000" : /water|resting|on its way|chase|waypoint|carrying|digging|covering/.test(label) ? (label.includes("scavenger") ? info.visits.find((v) => label.includes(v.id.slice(-2)))?.id : "0000feed-0000-4000-8000-000000000000") : undefined;
         // (The fox's pick-up, dig and cover from the side and close: nose to the ground, forepaws working.)
         const close = (pair.startsWith("fox") && /picking|digging|covering/.test(label)) || (Boolean(process.env.KILLS_CLOSE) && /meal/.test(label));
         const note = await page.evaluate(async ([s, d, follow, label, close]) => {
@@ -145,6 +186,7 @@ for (const pair of pairs) {
         await page.screenshot({path: path.join(dir, `${String(i).padStart(2, "0")}.jpg`), type: "jpeg", quality: 85});
     }
     writeFileSync(path.join(dir, "labels.txt"), labels.join("\n") + "\n");
+    if (process.env.KILLS_CLIP) execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "8", "-i", path.join(dir, "%02d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-vf", "scale=1280:-2", path.join(out, `${pair}-clip.mp4`)]);
     const n = shots.length;
     const cols = 4;
     const rows = Math.ceil(n / cols);

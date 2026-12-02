@@ -13,6 +13,7 @@ import {readArkPopulationThen, type ArkPopulationThen} from "@/lib/ark-populatio
 import type {ArkPageSummary} from "@/lib/ark-page-summary";
 import {arkNewArrivals} from "@/lib/ark-new-arrivals";
 import {fetchArkHunting} from "@/lib/ark-hunting";
+import {fetchArkCarcasses} from "@/lib/ark-carcasses";
 import {arkHuntLine} from "@/lib/ark-live-hunt";
 import {arkSyncMeals} from "@/ark-scene/live-hunt-feed";
 import {arkReloadForRestoredContext} from "@/lib/ark-context-restore";
@@ -360,6 +361,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const [herd, setHerd] = useState<ArkHerdInfo | null>(null);
     // The lighter view (A18): the reader's choice (null: the device decides) and whether it is on now.
     const [liteChoice, setLiteChoice] = useState<boolean | null>(null);
+    /** STRUGGLE: "Show blood" (the scene's `arkBlood`: on unless this browser chose off). */
+    const [bloodOn, setBloodOn] = useState(true);
     const [liteOn, setLiteOn] = useState(false);
     const [reducedMotion, setReducedMotion] = useState(false);
     // Sound (liveliness): always off until a tap. A remembered "on" only means the first tap on the world turns it on.
@@ -771,6 +774,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         }
                     });
                     sceneRef.current = handle;
+                    if (handle.blood) setBloodOn(handle.blood());
                     // The island's seeded work done in its worker and the scene made (before its first frame).
                     // (A Galaxy A02s, 2026-11-15: an error while the island was made, three's "Error creating WebGL
                     // context" or the mount's own, was swallowed and the card waited for good. Now: the list, as without WebGL.)
@@ -1340,6 +1344,10 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                 sceneRef.current?.setHunting?.(read);
                 arkSyncMeals(sceneRef.current, read, {snapshot: snapshotRef.current});
             });
+            // CARCASSES (lane STRUGGLE): the engine's lying dead, at the same pace (none while the read is off).
+            void fetchArkCarcasses().then((read) => {
+                if (!stopped) sceneRef.current?.setCarcasses?.(read);
+            });
         };
         run();
         const timer = setInterval(run, REFRESH_MS);
@@ -1494,6 +1502,13 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             islands={twoIslands && islandCounts ? {island, counts: islandCounts, crossing, names: islandWords, onCross: crossTo} : null}
                             lite={{on: liteChoice ?? liteOn, auto: liteChoice === null && liteOn, onToggle: toggleLite}}
                             sound={{on: soundOn, onToggle: () => setSound(!soundOn)}}
+                            blood={{
+                                on: bloodOn,
+                                onToggle: () => {
+                                    sceneRef.current?.setBlood?.(!bloodOn);
+                                    setBloodOn(!bloodOn);
+                                }
+                            }}
                             lines={selected ? {on: linesOn, onToggle: () => arkSetRelationLinesOn(!linesOn), label: `${words.relations?.title ?? "Around it"}: ${words.relations?.lines ?? "Lines"}`, hint: words.relations?.note ?? "Shows who could, never who will."} : null}
                         />
 

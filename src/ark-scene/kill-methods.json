@@ -1,0 +1,96 @@
+{
+  "about": "How each kind of hunter subdues what it caught (lane STRUGGLE, 2026-12-02; src/ark-scene/subdue.ts). Nature's minutes from the catch to the prey still, for a small prey (prey/predator mass 0.02 or less) and a large one (0.5 or more), interpolated on the log of the mass ratio between. The scene compresses them on the Ark's clock (about 26 to 1) and holds them to screen.min..screen.max seconds. The engine's own record wins where it carries encounter.subdue {m, s}. 'reading' marks a number no source gives directly.",
+  "screen": {"min": 1.2, "max": 40},
+  "ratio": {"small": 0.02, "large": 0.5},
+  "methods": {
+    "throat_hold": {
+      "look": "a big cat clamps the throat (or the muzzle) of large prey; the prey kicks and tries to rise, then sinks. Small prey: a nape bite, over in moments.",
+      "minutes": {"small": 0.2, "large": 8},
+      "blood": true,
+      "bite": "throat",
+      "sources": [
+        "Schaller 1972, The Serengeti Lion (Univ. Chicago Press): throat or muzzle hold, strangulation; large prey held up to about 10 minutes (as cited by San Diego Zoo Wildlife Alliance, Lion fact sheet: Diet)",
+        "Cheetah throat hold: prey dead in about 5 to 15 minutes, up to 25 (Kruger National Park guide; San Diego Zoo Wildlife Alliance)",
+        "Leyhausen 1979, Cat Behavior (Garland): the killing bite to the nape of small prey"
+      ]
+    },
+    "pull_down": {
+      "look": "a dog, wolf or hyena seizes the rump, flank or nose and pulls the prey down; it staggers, goes down and kicks.",
+      "minutes": {"small": 0.3, "large": 8},
+      "blood": true,
+      "bite": "rump",
+      "sources": [
+        "Mech, Smith & MacNulty 2015, Wolves on the Hunt (Univ. Chicago Press): seized at the rump, flank or nose; large prey may take many minutes to succumb",
+        "Kruuk 1972, The Spotted Hyena (Univ. Chicago Press): prey pulled down and torn while still standing, dead within minutes",
+        "National Park Service (Murie 1944, The Wolves of Mount McKinley): a moose forced to run and killed within about 10 minutes"
+      ]
+    },
+    "constrict": {
+      "look": "a boa or python coils round its catch and squeezes, tightening as the prey breathes out, until it is still; then lets go and swallows it head first. No blood.",
+      "minutes": {"small": 4, "large": 8},
+      "blood": false,
+      "bite": "head",
+      "sources": [
+        "Boback et al. 2015, J. Exp. Biol. 218:2279 (doi:10.1242/jeb.121384): boas constricting rats, mean constriction 6.5 +/- 1 min, circulatory arrest",
+        "Moon 2000, J. Zool. 252:83: constriction tightens as the prey exhales",
+        "Greene & Burghardt 1978, Science 200:74: constriction across the snakes"
+      ]
+    },
+    "venom_hold": {
+      "look": "an elapid (a cobra, mamba, krait) bites and holds a small catch until the venom stills it, then swallows it head first. No blood.",
+      "minutes": {"small": 1, "large": 3},
+      "blood": false,
+      "bite": "head",
+      "sources": [
+        "Kardong 1982, Copeia 1982:337: elapids hold their prey after the strike; vipers strike and release (the wounded strike, its own act)",
+        "(reading: a held small catch still in 1 to 3 minutes; no measured mean found)"
+      ]
+    },
+    "drag_roll": {
+      "look": "a crocodilian grips and drags its catch towards the water, rolls with it, and holds it under until it is still.",
+      "minutes": {"small": 0.5, "large": 10},
+      "blood": true,
+      "bite": "neck",
+      "sources": [
+        "Fish et al. 2007, J. Exp. Biol. 210:2811: the death roll, to subdue and dismember large prey",
+        "Drumheller, Darlington & Vliet 2019, Ethology Ecology & Evolution 31:329: the death roll in all but one living crocodylian",
+        "Grigg & Kirshner 2015, Biology and Evolution of Crocodylians (CSIRO): large prey drowned at the water's edge (reading for the minutes)"
+      ]
+    },
+    "mantle_pin": {
+      "look": "a raptor pins its catch under its talons, wings spread over it (mantling), and holds on while it struggles; a falcon or a kite bites the neck.",
+      "minutes": {"small": 0.5, "large": 4},
+      "blood": true,
+      "bite": "neck",
+      "sources": [
+        "Fowler, Freedman & Scannella 2009, PLoS ONE 4:e7999: hawks and eagles restrain struggling prey with the talons of digits I and II, small prey held in the foot; falcons kill with a bite to the neck (the tomial tooth)"
+      ]
+    },
+    "maul": {
+      "look": "a bear knocks its catch down and bites the neck or back, holding it with its forepaws.",
+      "minutes": {"small": 0.3, "large": 3},
+      "blood": true,
+      "bite": "neck",
+      "sources": [
+        "Gunther & Renkin 1990, Int. Conf. Bear Res. & Manage. 8:329: grizzly bears killing elk calves in Yellowstone (reading for the minutes)"
+      ]
+    },
+    "bite_shake": {
+      "look": "a quick bite and a shake of the head (a fox, a weasel, a dog, a monitor), the small catch limp in moments.",
+      "minutes": {"small": 0.1, "large": 1},
+      "blood": true,
+      "bite": "neck",
+      "sources": [
+        "Ewer 1973, The Carnivores (Cornell): the killing bite and the shake of small prey",
+        "Auffenberg 1981, The Behavioral Ecology of the Komodo Monitor (Univ. Florida): monitors seize and shake small prey"
+      ]
+    },
+    "none": {
+      "look": "taken and swallowed alive or at once (a frog's fly, a heron's fish, a fish's catch, an insect): no subdue drawn.",
+      "minutes": {"small": 0, "large": 0},
+      "blood": false,
+      "bite": "none",
+      "sources": []
+    }
+  }
+}

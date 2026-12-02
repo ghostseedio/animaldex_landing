@@ -162,6 +162,12 @@ export type ArkEvent = {
      * town catch, AnimalDex 20261229130000), or its encounter's `web` (a wild one).
      */
     web?: true;
+    /**
+     * A `meal` that was not a kill (`payload.when`): `carrion`, a scavenger eating from a carcass (AnimalDex
+     * docs/ark/ark-food-only.md 3.4: `other` the dead animal, `encounter.prey` where its carcass lies); `wound`, a
+     * wounded animal's biter eating it where it fell (the wounded strike). Absent: a kill.
+     */
+    when?: "carrion" | "wound";
 };
 
 export type ArkEventLives = {heartsLeft: number; returnsDay: number | null; final: boolean; ageReset: boolean; cause: "eaten" | "starved" | "died_old" | "deforested" | null};
@@ -190,6 +196,17 @@ export type ArkMealEncounter = {
     d?: number;
     /** ARK-WEBS: caught in the hunter's web (the engine's web traps, behind `web_traps`), not run down. */
     web?: boolean;
+    /**
+     * STRUGGLE (requested of the engine, not sent yet): how the catch was subdued, the method (`kill-methods.json`) and
+     * its scene seconds, so every viewer draws the record's own. Absent: the scene's cited table (`subdue.ts`).
+     */
+    subdue?: {m: string; s: number};
+    /**
+     * CARCASSES (AnimalDex `struggle_records`, docs/ark/struggle-records.md): on a carrion meal, the carcass's death and
+     * its end on the Ark's clock (Ark days; `ark-food-only.ts` carcassDays), so its decay stage is the engine's own; and
+     * `left`, its meat (kg) after this meal.
+     */
+    carcass?: {died: number; until: number; left?: number};
 };
 
 /** `encounter` as the server writes it, checked: finite numbers only, else nothing (the scene falls back to its places). */
@@ -212,6 +229,14 @@ export function decodeArkMealEncounter(value: unknown): ArkMealEncounter | undef
     const d = finite(row.d);
     if (d !== undefined && d >= 0) out.d = d;
     if (row.web === true) out.web = true;
+    const subdue = row.subdue && typeof row.subdue === "object" && !Array.isArray(row.subdue) ? row.subdue as Record<string, unknown> : null;
+    const subdueS = finite(subdue?.s);
+    if (subdue && typeof subdue.m === "string" && /^[a-z_]{1,24}$/.test(subdue.m) && subdueS !== undefined && subdueS >= 0 && subdueS <= 600) out.subdue = {m: subdue.m, s: subdueS};
+    const carcass = row.carcass && typeof row.carcass === "object" && !Array.isArray(row.carcass) ? row.carcass as Record<string, unknown> : null;
+    const died = finite(carcass?.died);
+    const until = finite(carcass?.until);
+    const left = finite(carcass?.left);
+    if (died !== undefined && until !== undefined && until > died) out.carcass = {died, until, ...(left !== undefined && left >= 0 ? {left} : {})};
     return out;
 }
 
@@ -350,6 +375,7 @@ export function decodeArkEvents(raw: unknown, snapshot: ArkSnapshot | null): Ark
             source: kind === "arrival" || kind === "fed" ? arkArrivalSource(row.source ?? payload.source) : null,
             ...(encounter ? {encounter} : {}),
             ...(kind === "meal" && (encounter?.web || row.trap === "web" || payload.trap === "web") ? {web: true as const} : {}),
+            ...(kind === "meal" && (row.when === "carrion" || payload.when === "carrion") ? {when: "carrion" as const} : kind === "meal" && (row.when === "wound" || payload.when === "wound") ? {when: "wound" as const} : {}),
             ...(lives ? {lives} : {}),
             ...(rescued ? {rescued: true as const} : {}),
             ...(unknownCause ? {unknown: true as const} : {}),
@@ -377,7 +403,7 @@ export type ArkAct =
     /** An egg-layer laid a clutch (A9): a nest or clutch appears beside it. `eggs` when the server counts them. */
     | {kind: "laid"; at: string; animal: ArkEventAnimal; eggs: number | null; nest: string; parents: string[]}
     /** `encounter`: under encounter hunting, where the hunter found its prey (the chase runs between those places). */
-    | {kind: "meal"; at: string; predator: ArkEventAnimal; prey: ArkEventAnimal; phrase: string | null; extinct: boolean; encounter?: ArkMealEncounter; /** ARK-WEBS: caught in its web (`ArkEvent.web`). */ web?: true; /** SIG-EVENTS: the engine saved this catch as a cache (`signature` food_cache by the predator just after it): carried off and buried, not eaten. */ cached?: boolean}
+    | {kind: "meal"; at: string; predator: ArkEventAnimal; prey: ArkEventAnimal; phrase: string | null; extinct: boolean; encounter?: ArkMealEncounter; /** ARK-WEBS: caught in its web (`ArkEvent.web`). */ web?: true; /** Not a kill (`ArkEvent.when`): a scavenger at a carcass, or a wounded animal's biter where it fell. */ when?: "carrion" | "wound"; /** SIG-EVENTS: the engine saved this catch as a cache (`signature` food_cache by the predator just after it): carried off and buried, not eaten. */ cached?: boolean}
     /** Old age, or (`starved`) long hunger: acted out quietly, it lies still and fades, never a chase. */
     | {kind: "death"; at: string; animal: ArkEventAnimal; cause: "old" | "starved"; extinct: boolean; /** AGE-RISK: a clock death the Ark cannot call old age (`ArkEvent.unknown`): said "died, cause not known". */ unknown?: true}
     | {kind: "extinction"; at: string; species: string};
@@ -442,7 +468,7 @@ export function planArkReplay(events: ArkEvent[], maxActs = ARK_REPLAY_MAX_ACTS)
             case "meal": {
                 summary.meals++;
                 if (!event.animal || !event.other) break;
-                const act = {kind: "meal" as const, at: event.at, predator: event.animal, prey: event.other, phrase: event.phrase, extinct: false, ...(event.encounter ? {encounter: event.encounter} : {}), ...(event.web ? {web: true as const} : {})};
+                const act = {kind: "meal" as const, at: event.at, predator: event.animal, prey: event.other, phrase: event.phrase, extinct: false, ...(event.encounter ? {encounter: event.encounter} : {}), ...(event.web ? {web: true as const} : {}), ...(event.when ? {when: event.when} : {})};
                 endedBy.set(event.other.species_profile_id || event.other.model_slug, act);
                 acts.push(act);
                 break;

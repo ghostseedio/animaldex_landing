@@ -11,13 +11,14 @@ import type {ArkCameraView, ArkSceneHandle} from "@/ark-scene/types";
 import type {ArkAct, ArkEventAnimal} from "@/lib/ark-life";
 import fixture from "@/ark-scene/fixtures/snapshot-v2.json";
 import {flowNow} from "@/ark-scene/flows/scene-adapter";
+import {ARK_DAY_MS} from "@/lib/ark-clock";
 
 const MODELS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/talking-models/v1/ark";
 const ICONS = "https://wwhsdzpczekgdlobwaej.supabase.co/storage/v1/object/public/animals/";
 
 type Raw = (typeof fixture)["animals"][number];
 type Cast = {slug: string; name: string; n: number; activity?: string | null};
-type Pair = {zone: string; hours: number; predator: Cast; prey: Cast; others: Cast[]; date: number};
+type Pair = {zone: string; hours: number; predator: Cast; prey: Cast; others: Cast[]; date: number; mode?: "carrion" | "strike" | "carcasses"; strike?: {style: "strike_release" | "bite_and_wait"; pair: string; trailM: {mean: number; max: number} | null}};
 
 const PAIRS: Record<string, Pair> = {
     // A big cat on an antelope, two vultures and a hyena about (scavengers by diet), a little after sunrise.
@@ -28,6 +29,20 @@ const PAIRS: Record<string, Pair> = {
     hawk: {zone: "grassland", hours: 10, date: Date.UTC(2026, 10, 20, 10) / 1000, predator: {slug: "red-tailed-hawk", name: "Red-tailed Hawk", n: 1, activity: "any"}, prey: {slug: "european-rabbit", name: "European Rabbit", n: 1}, others: [{slug: "common-raven", name: "Common Raven", n: 1, activity: "diurnal"}]},
     // Behaviour flows (docs/ark/behaviour-flows.md): a fox on a rabbit, eaten (`?pair=fox`) or cached (`&cache=1`, SIG-EVENTS food_cache).
     fox: {zone: "grassland", hours: 16, date: Date.UTC(2026, 10, 20, 16) / 1000, predator: {slug: "red-fox", name: "Red Fox", n: 1, activity: "any"}, prey: {slug: "european-rabbit", name: "European Rabbit", n: 1}, others: []},
+    // STRUGGLE (lane STRUGGLE): one pair per way of killing (`kill-methods.json`).
+    wolf: {zone: "grassland", hours: 9, date: Date.UTC(2026, 10, 20, 9) / 1000, predator: {slug: "gray-wolf", name: "Gray Wolf", n: 1, activity: "any"}, prey: {slug: "red-deer", name: "Red Deer", n: 1}, others: []},
+    hyena: {zone: "grassland", hours: 9, date: Date.UTC(2026, 10, 20, 9) / 1000, predator: {slug: "spotted-hyena", name: "Spotted Hyena", n: 1, activity: "any"}, prey: {slug: "blue-wildebeest", name: "Blue Wildebeest", n: 1}, others: []},
+    bear: {zone: "grassland", hours: 10, date: Date.UTC(2026, 10, 20, 10) / 1000, predator: {slug: "brown-bear", name: "Brown Bear", n: 1, activity: "any"}, prey: {slug: "red-deer", name: "Red Deer", n: 1}, others: []},
+    croc: {zone: "river_lake", hours: 10, date: Date.UTC(2026, 10, 20, 10) / 1000, predator: {slug: "saltwater-crocodile", name: "Saltwater Crocodile", n: 1, activity: "any"}, prey: {slug: "impala", name: "Impala", n: 1}, others: []},
+    cobra: {zone: "grassland", hours: 11, date: Date.UTC(2026, 10, 20, 11) / 1000, predator: {slug: "king-cobra", name: "King Cobra", n: 1, activity: "any"}, prey: {slug: "brown-rat", name: "Brown Rat", n: 1}, others: []},
+    // CARCASSES (lane STRUGGLE): a vulture's carrion meal on an impala's carcass (no kill: the carcass the record's,
+    // `?stage=` its share of its life gone, 0.25 by default: bloated). The impala is a record only (it is dead).
+    carrion: {zone: "grassland", hours: 9, date: Date.UTC(2026, 10, 20, 9) / 1000, mode: "carrion", predator: {slug: "white-backed-vulture", name: "White-backed Vulture", n: 1, activity: "any"}, prey: {slug: "impala", name: "Impala", n: 0}, others: []},
+    // CARCASSES (lane STRUGGLE): `voyage_carcasses_v1`'s lying dead, one impala at each stage, each at its home.
+    carcasses: {zone: "grassland", hours: 10, date: Date.UTC(2026, 10, 20, 10) / 1000, mode: "carcasses", predator: {slug: "white-backed-vulture", name: "White-backed Vulture", n: 1, activity: "any"}, prey: {slug: "impala", name: "Impala", n: 0}, others: []},
+    // WOUNDED STRIKE (lane STRUGGLE): the engine's `wounded` record (`wounded-strike.ts`), its payload as the engine writes it.
+    komodo: {zone: "grassland", hours: 9, date: Date.UTC(2026, 10, 20, 9) / 1000, mode: "strike", strike: {style: "bite_and_wait", pair: "komodo_large", trailM: null}, predator: {slug: "komodo-dragon", name: "Komodo Dragon", n: 1, activity: "any"}, prey: {slug: "javan-rusa-deer", name: "Javan Rusa Deer", n: 1}, others: []},
+    viper: {zone: "grassland", hours: 11, date: Date.UTC(2026, 10, 20, 11) / 1000, mode: "strike", strike: {style: "strike_release", pair: "viper_mammal", trailM: {mean: 1.856, max: 6.765}}, predator: {slug: "western-diamondback-rattlesnake", name: "Western Diamondback Rattlesnake", n: 1, activity: "any"}, prey: {slug: "house-mouse", name: "House Mouse", n: 1}, others: []},
     // A snake on a rodent.
     python: {zone: "grassland", hours: 11, date: Date.UTC(2026, 10, 20, 11) / 1000, predator: {slug: "african-rock-python", name: "African Rock Python", n: 1, activity: "any"}, prey: {slug: "brown-rat", name: "Brown Rat", n: 1}, others: []}
 };
@@ -95,7 +110,10 @@ async function main() {
     const predatorId = castId(0, 0);
     const preyId = castId(1, 0);
     const hunter = handle.locate(predatorId);
-    const quarry = handle.locate(preyId);
+    // (A carrion pair's dead animal is not on the Ark: its carcass lies 18 m from the scavenger, on the ground.)
+    const dry = (x: number, z: number) => handle.heightAt(x, z) > 0.4 && handle.heightAt(x + 2, z) > 0.3 && handle.heightAt(x - 2, z) > 0.3 && handle.heightAt(x, z + 2) > 0.3 && handle.heightAt(x, z - 2) > 0.3;
+    const spots = hunter ? Array.from({length: 48}, (_, i) => ({x: hunter.x + Math.sin(i * 2.4) * (12 + (i % 6) * 3), z: hunter.z + Math.cos(i * 2.4) * (12 + (i % 6) * 3)})) : [];
+    const quarry = (pair.mode === "carrion" || pair.mode === "carcasses") && hunter ? spots.find((p) => dry(p.x, p.z)) ?? null : handle.locate(preyId);
     if (!hunter || !quarry) throw new Error("cast not placed");
     // The encounter: the hunter where it is, the prey where it is (brought within 22 m of it, a foray's reach).
     const d = Math.hypot(quarry.x - hunter.x, quarry.z - hunter.z);
@@ -104,8 +122,27 @@ async function main() {
     const hz = quarry.z + (hunter.z - quarry.z) * k;
     const record = (c: Cast, id: string, k2: number): ArkEventAnimal => ({id, species_profile_id: speciesId(k2), name: c.name, model_slug: c.slug, zone: pair.zone as ArkEventAnimal["zone"], arrived_at: "2026-11-12T00:00:00Z", origin: "arrived", generation: 0, slot: 90 + k2, slot_rank: 0, activity: (c.activity ?? "diurnal") as ArkEventAnimal["activity"], sociality: null, status: null});
     const act: Extract<ArkAct, {kind: "meal"}> = {kind: "meal", at: new Date(t0 * 1000).toISOString(), predator: record(pair.predator, predatorId, 0), prey: record(pair.prey, preyId, 1), phrase: null, extinct: false, encounter: {t: t0, predator: {x: hx, z: hz}, prey: {x: quarry.x, z: quarry.z, r: 0.5}}, ...(params.get("cache") === "1" ? {cached: true} : {})};
+    const debugAny = (window as unknown as {__arkDebug: {strikes?: () => Array<Record<string, unknown>>}}).__arkDebug;
+    if (pair.mode === "carrion") {
+        // The carcass's clock as the record gives it (Ark days): `?stage=` of its life gone at the step.
+        const started = Date.parse(String((fixture as {voyage?: {started_at?: string}}).voyage?.started_at ?? ""));
+        const day = (t0 * 1000 - started) / ARK_DAY_MS;
+        const k = Number(params.get("stage") ?? 0.25);
+        const span = 4;
+        const carrion: Extract<ArkAct, {kind: "meal"}> = {...act, when: "carrion", encounter: {t: t0, predator: {x: hunter.x, z: hunter.z}, prey: {x: quarry.x, z: quarry.z, r: 2}, carcass: {died: day - k * span, until: day - k * span + span}}};
+        handle.setMeals?.([carrion]);
+    } else if (pair.mode === "carcasses") {
+        const stages = [["fresh", 0.05], ["bloated", 0.2], ["flattened", 0.5], ["bones", 0.9]] as const;
+        handle.setCarcasses?.({arkDay: 30, carcasses: stages.map(([stage, k], i) => ({id: castId(1, i), species: speciesId(1), modelSlug: pair.prey.slug, island: "wild" as const, zone: pair.zone, slot: 91, slotRank: i * 3, died: 30 - k * 4, until: 34 - k * 4, kg: 30, left: 30 * (1 - k), k, stage}))});
+    } else if (pair.mode === "strike" && pair.strike) {
+        // (The encounter: the biter a strike's reach from its prey: a Komodo's lunge, a viper's third of its length.)
+        const reach = pair.strike.pair === "komodo_large" ? 2.2 : 0.45;
+        const dd = Math.max(Math.hypot(hunter.x - quarry.x, hunter.z - quarry.z), 1e-6);
+        const from = {x: quarry.x + ((hunter.x - quarry.x) / dd) * reach, z: quarry.z + ((hunter.z - quarry.z) / dd) * reach};
+        handle.addWoundedStrikes?.([{key: "wounded:fixture", prey: preyId, predator: predatorId, t0, style: pair.strike.style, pair: pair.strike.pair, trailM: pair.strike.trailM, speedFactor: 0.5, encounter: {predator: from, prey: {x: quarry.x, z: quarry.z}}}]);
+    }
     // (The flow narrates the same kill when the scene builds its act: `live-meals.ts` addFlowKill.)
-    handle.setMeals?.([act]);
+    else handle.setMeals?.([act]);
     await setAt(t0 + 0.05);
     await frames(4);
     const debug = (window as unknown as {__arkDebug: {meals: () => Array<Record<string, unknown> & {carcass: {x: number; z: number} | null; catchAt: number}>; entries: () => Array<{animal: {id: string; model_slug: string}; act: Record<string, unknown> | null}>; traces: () => unknown[]}}).__arkDebug;
@@ -122,7 +159,7 @@ async function main() {
     };
     const view = (distance: number, polar = 1.12, azimuth = 0.7, at: {x: number; z: number} = centre, lift = 0.4): ArkCameraView => ({target: {x: at.x, y: Math.max(ground, 0) + lift, z: at.z}, distance, polar, azimuth});
     const api = {
-        info: () => debug.meals(),
+        info: () => (pair.mode === "strike" ? (debugAny.strikes?.() ?? []) : pair.mode === "carcasses" ? [{carcasses: debug.entries().filter((e) => e.animal.id.startsWith("0000feed-0000-4000-8000-0000000001") && e.act).map((e) => ({id: e.animal.id, x: Number(e.act!.x), z: Number(e.act!.z), hidden: Boolean(e.act!.hidden)}))}] : debug.meals()),
         /** The world at `s` seconds after the meal's step, from `distance` (or following an animal: `follow`). */
         shot: async (s: number, distance: number, follow?: string, polar?: number, side?: boolean) => {
             // (Up to the moment in small steps, so the rigs' one-shots, lying down and getting up, play as they would.)
