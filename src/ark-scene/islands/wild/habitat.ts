@@ -94,6 +94,13 @@ function gridSlope2(x: number, z: number): number {
  */
 export function wildGroundSnow(s: WildGroundSample, x: number, z: number): number {
     const patches = smoothstep(0.5, 0.7, fbm(x * 0.06 + 3, z * 0.06 - 9));
+    if (wildV3()) {
+        // (v3, the coordinator 2026-12-02: the polar north snowy from the air: lying snow on its ridges and its north
+        // shore, patchy where it meets the tundra lower down.)
+        const cold = smoothstep(0.26, 0.1, s.temperature);
+        const ridges = smoothstep(5, 12, s.height) * smoothstep(0.32, 0.14, s.temperature);
+        return Math.max(Math.min(1, s.weights.polar * smoothstep(0.3, 1, s.land) * (cold * (0.6 + 0.4 * patches) + 0.9 * ridges)), s.ice);
+    }
     return Math.max(s.weights.polar * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
 }
 /** The snow over which the floor's litter, grass and warm decals are left out. */

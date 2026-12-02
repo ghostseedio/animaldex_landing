@@ -136,6 +136,10 @@ function coastShapeV3(b: number): number {
     const c = Math.cos(b);
     const s = Math.sin(b);
     r += 52 * (fbm(c * 1.6 + 11, s * 1.6 - 4) - 0.5) + 26 * (fbm(c * 4.2 - 7, s * 4.2 + 2) - 0.5) + 10 * (fbm(c * 11 + 3, s * 11 + 9) - 0.5);
+    // (The east coast as broken as the rest, 2026-12-02: small coves and points, and a finer ragged edge there.)
+    const east = bump(b, 82, 0.5);
+    r += east * (80 * (fbm(c * 7 + 23, s * 7 - 31) - 0.5) + 14 * (fbm(c * 15 - 5, s * 15 + 7) - 0.5))
+        - 26 * bump(b, 60, 0.09) + 24 * bump(b, 97, 0.1) - 20 * bump(b, 110, 0.07);
     return r;
 }
 
@@ -169,7 +173,9 @@ export const ICE_HEIGHT = 0.75;
 
 /** The cove's ellipse distance (1 on its rim). */
 export function coveDistance(x: number, z: number): number {
-    return Math.hypot((x - COVE.x) / COVE.rx, (z - COVE.z) / COVE.rz);
+    // (v3: the frozen inlet bends as it runs into the land, a fjord's dog-leg, not a straight slot.)
+    const bend = V3 ? 16 * Math.sin((z - COVE.z) * 0.04 + 0.6) : 0;
+    return Math.hypot((x - bend - COVE.x) / COVE.rx, (z - COVE.z) / COVE.rz);
 }
 
 /**
@@ -598,7 +604,7 @@ function temperatureOfV3(x: number, z: number, elevation: number): number {
     void elevation;
     // (The polar north past the tundra colder still, gradually over 70 m: snow lies there, `render/ground.ts`, 2026-12-02.)
     const polar = smoothstep(-250 + 0.5 * west, -320 + 0.5 * west, z + 18 * (fbm(x * 0.02 - 3, z * 0.02 + 5) - 0.5));
-    return 0.98 - 0.3 * south - 0.36 * north - 0.05 * cove - 0.17 * polar + 0.03 * (fbm(x * 0.012 + 5, z * 0.012 + 3) - 0.5);
+    return 0.98 - 0.3 * south - 0.36 * north - 0.05 * cove - 0.27 * polar + 0.03 * (fbm(x * 0.012 + 5, z * 0.012 + 3) - 0.5);
 }
 
 /**
