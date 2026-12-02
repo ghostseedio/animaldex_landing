@@ -8,7 +8,7 @@
  */
 
 import {fbm, smoothstep} from "@/ark-scene/world";
-import {RIVER_BARS, bearingOf, cliffAt, dropOffOf, elevationOf, iceShelf, ICE_HEIGHT, inlandOf, kelpOf, LAKE, lakeEdge, lagoonOf, moistureOf, riverAlong, riverAt, seaDepth, temperatureOf, wetlandBasin, WETLAND, MOUTH_BEARING, bearingDiff, type RiverHit} from "@/ark-scene/islands/wild/fields";
+import {RIVER_BARS, bearingOf, cliffAt, dropOffOf, elevationOf, iceShelf, ICE_HEIGHT, ICE_HEIGHT_V3, inlandOf, kelpOf, LAKE, lakeEdge, lagoonOf, moistureOf, riverAlong, riverAt, seaDepth, temperatureOf, wetlandBasin, WETLAND, MOUTH_BEARING, bearingDiff, type RiverHit} from "@/ark-scene/islands/wild/fields";
 import {topZone, zoneWeights, type WildLandZone, type ZoneWeights} from "@/ark-scene/islands/wild/biomes";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {CRATER, craterAt, craterWarmth, outletAt, PLUNGE_POOL, PLUNGE_SPILL, type CraterShape, type OutletHit} from "@/ark-scene/islands/wild/crater";
@@ -115,7 +115,7 @@ export function sampleWildGround(x: number, z: number): WildGroundSample {
     const reach = 9 - 7 * cliff;
     if (ice > 0.02) {
         // The ice shelf: flat, a little above the sea, a sheer front into the cove.
-        const shelf = ICE_HEIGHT + 0.12 * (fbm(x * 0.2, z * 0.2) - 0.5);
+        const shelf = (wildV3() ? ICE_HEIGHT_V3 : ICE_HEIGHT) + 0.12 * (fbm(x * 0.2, z * 0.2) - 0.5);
         const ground = inland > -1 ? seaFloor + (height - seaFloor) * smoothstep(-1, reach, inland) : seaFloor;
         // (v3: the shelf rises into the land's slope over a few metres, not a step at 3 m in: the ragged shore drew terraces.)
         const top = wildV3() ? shelf + (Math.max(shelf, ground) - shelf) * smoothstep(0, 9, inland) : Math.max(shelf, inland > 3 ? ground : shelf);

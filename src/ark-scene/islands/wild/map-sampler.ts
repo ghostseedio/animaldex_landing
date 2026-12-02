@@ -30,7 +30,7 @@ import {sampleWildGround, underWater, wildZoneAt, type WildGroundSample} from "@
 import {gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
 import {inRange} from "@/ark-scene/islands/wild/reserves";
 import {WildObstacles, wildScenery, type WildItem} from "@/ark-scene/islands/wild/scenery";
-import {LAKE, lakeEdge, WETLAND, ICE_FRONT_Z, coveDistance} from "@/ark-scene/islands/wild/fields";
+import {LAKE, lakeEdge, WETLAND, ICE_FRONT_Z, coveDistance, iceShelf} from "@/ark-scene/islands/wild/fields";
 import {CRATER_SNOW_LIFT} from "@/ark-scene/islands/wild/crater";
 import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
@@ -232,7 +232,7 @@ class WildMapSampler implements ArkMapSampler {
             if (depth > 7.5) add("deep_water");
             if (estuary && depth < 2) add("estuary", "mudflat");
             if (depth < 1 && s.inland > -3 && s.cliff > 0.25) add("rocky_shore");
-            if (this.near(x, z, "floe") || (coveDistance(x, z) < 1 && z > ICE_FRONT_Z - 5)) add("sea_ice");
+            if (this.near(x, z, "floe") || (coveDistance(x, z) < 1 && (wildV3() ? iceShelf(x, z + 6) > 0.5 || iceShelf(x + 6, z) > 0.5 || iceShelf(x - 6, z) > 0.5 : z > ICE_FRONT_Z - 5))) add("sea_ice");
             if (this.near(x, z, "anemone")) add("anemone");
             if (this.near(x, z, "cleaning_station")) add("cleaner_station");
             return {height: s.height, water: "sea", depth, zone, tags};
