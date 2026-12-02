@@ -52,7 +52,8 @@ const RULES: readonly Rule[] = [
     // The jungle's hero plants (a few a hectare among WORLD-WILD's trees and this lane's understorey).
     {asset: "jungle-log-a", bands: ["jungle", "rainforest", "cloud_forest"], perHa: 0.8, size: [0.8, 1.25], sink: 0.2, bare: true},
     {asset: "jungle-roots-a", bands: ["jungle", "rainforest"], perHa: 0.3, size: [0.8, 1.2], sink: 0.05, bare: true},
-    {asset: "travellers-palm-a", bands: ["jungle", "rainforest"], perHa: 1.4, size: [0.7, 1.1], sink: 0.02, bare: true},
+    // (Off for the switch: not yet seen clearly in a still; its leaves may have come out grey.)
+    {asset: "travellers-palm-a", bands: ["jungle", "rainforest"], perHa: 0, size: [0.7, 1.1], sink: 0.02, bare: true},
     {asset: "driftwood-a", bands: ["seashore", "polar_shore"], perHa: 3, size: [1.6, 2.6], sink: 0.1, lie: true, test: (s) => s.height > 0.25 && s.height < 1.6}
 ];
 
