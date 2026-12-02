@@ -33,6 +33,7 @@ import type {WildGroundSample} from "@/ark-scene/islands/wild/ground";
 import {gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
 import {habitatBandOf} from "@/ark-scene/islands/wild/habitat";
+import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
 import {BAND_RECIPES} from "@/ark-scene/islands/wild/art/jungle-recipe";
 
 type AssetInfo = {height: number; crown_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
@@ -61,8 +62,10 @@ function v3Stand(): Stand {
     if (stand) return stand;
     const cells = new Set<string>();
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-    for (let x = -320; x < 0; x += BAND_CELL) {
-        for (let z = -120; z < 320; z += BAND_CELL) {
+    // (The west half of the island south of the spine; the band grows with the island.)
+    const half = Math.floor(WILD_HALF / BAND_CELL) * BAND_CELL;
+    for (let x = -half; x < 40; x += BAND_CELL) {
+        for (let z = -160; z < half; z += BAND_CELL) {
             const s = sampleGround(x + BAND_CELL / 2, z + BAND_CELL / 2) as unknown as WildGroundSample;
             if (habitatBandOf(s, x + BAND_CELL / 2, z + BAND_CELL / 2) !== "jungle") continue;
             cells.add(`${x / BAND_CELL},${z / BAND_CELL}`);

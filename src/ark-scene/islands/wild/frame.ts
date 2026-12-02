@@ -45,8 +45,9 @@ function gridOf(): WildChunkGrid {
 }
 
 onWildLayout((layout) => {
-    WILD_HALF = layout === "v3" ? 316.8 : 264;
-    WILD_SEGMENTS = layout === "v3" ? 576 : 480;
+    // (v3 grown, 2026-12-02: 17 × 17 chunks, 897.6 m, for the land 391 m out at most and 58 m of sea past it.)
+    WILD_HALF = layout === "v3" ? 448.8 : 264;
+    WILD_SEGMENTS = layout === "v3" ? 816 : 480;
     WILD_SEGMENT = (WILD_HALF * 2) / WILD_SEGMENTS;
     WILD_CHUNKS = WILD_SEGMENTS / WILD_CHUNK_SEGMENTS;
     WILD_CHUNK_COUNT = WILD_CHUNKS * WILD_CHUNKS;

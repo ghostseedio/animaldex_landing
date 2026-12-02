@@ -99,7 +99,16 @@ export function coastRadius(b: number): number {
  * v3's coast: about 250 m out (the island 1.26 times v2's across), the same kind of shoreline. No volcano's bulge (the
  * volcano is inland on the spine now); the north reaches out a little for the tundra and the cove's shoulder.
  */
+/**
+ * WORLD-LAYOUT growth (the coordinator, 2026-12-02): v3's land half as much again for its biomes (the coast √1.5 times
+ * further out all round: every band reaches on into the new ring by the same climate), and about 15 % more as new polar
+ * land, a lobe on the north coast past the tundra, its shore as ragged as the rest. 21.8 ha → 36 ha.
+ */
+const V3_GROW = Math.sqrt(1.5);
 function coastRadiusV3(b: number): number {
+    return V3_GROW * coastRadiusV3Base(b) + bump(b, 350, 1.2) * (44 + 7 * Math.sin(11 * b + 0.7) + 4 * Math.sin(19 * b - 1.2));
+}
+function coastRadiusV3Base(b: number): number {
     return 258
         + 6.5 * Math.sin(3 * b + 0.9)
         + 4.2 * Math.sin(5 * b - 1.4)
@@ -564,8 +573,9 @@ const V2_SHAPES = {COVE, ICE_FRONT_Z, SPINE, CREST, SUMMITS, LAKE, RIVER_UPPER, 
 /** v3's lake, in the central valley below the volcano's falls; its river from the plunge pool (`crater.ts`). */
 const V3_LAKE = {x: -50, z: -10, r: 31, level: 6};
 const V3_SHAPES: typeof V2_SHAPES = {
-    COVE: {x: 72, z: -248, rx: 46, rz: 60},
-    ICE_FRONT_Z: -212,
+    // (The growth: out with the north coast, 1.34 times as far from the middle.)
+    COVE: {x: 97, z: -332, rx: 50, rz: 66},
+    ICE_FRONT_Z: -292,
     // The spine, west to east across the north; its middle is the volcano (`crater.ts` CRATER at −20, −172).
     SPINE: [[-236, -66], [-196, -104], [-146, -136], [-88, -160], [-20, -172], [46, -166], [106, -150], [162, -124], [214, -88]],
     // (The west range below the snow line, ≤ 47 m: the jungle comes up to its foot.)
@@ -622,6 +632,8 @@ function lowerCourseV3(): CoursePoint[] {
         {x: -96, z: 132, width: 4.6, depth: 1.1, swing: 15, wave: 88, cut: 0.4},
         {x: -108, z: 156, width: 5.2, depth: 1.2, swing: 9, wave: 80, cut: 0.35},
         {x: -118, z: 180, width: 6.2, depth: 1.3, swing: 3, wave: 80, cut: 0.25},
+        // (The growth: on through the new coastal ring, swinging still.)
+        {x: (-118 + mouth.x * 0.94) / 2, z: (180 + mouth.z * 0.94) / 2, width: 6.8, depth: 1.35, swing: 8, wave: 84, cut: 0.2},
         {x: mouth.x * 0.94, z: mouth.z * 0.94, width: 7.8, depth: 1.4, swing: 0, wave: 80, cut: 0.1},
         {x: mouth.x, z: mouth.z, width: 9.5, depth: 1.6, swing: 0, wave: 80, cut: 0}
     ];
