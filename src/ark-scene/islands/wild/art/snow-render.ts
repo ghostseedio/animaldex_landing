@@ -42,7 +42,7 @@ const TIERS: Record<QualityTier, TierSpec> = {
 const CAP: Record<SnowPlantKind, number> = {moss: 4200, lichen: 5200, shrub: 3200, cotton: 2200, krummholz: 900, tussock: 4000, heather: 3200};
 const SNOW_BOX = 40;
 /** Floes this wide (m, radius) and over are Tripo's plates; under it the kit's own brash and pancakes. */
-const TRIPO_FLOE_FROM = 1.0;
+const TRIPO_FLOE_FROM = 1.9;
 const TRIPO_FLOES = ["floe-a", "floe-b", "floe-c"] as const;
 
 // MARK: - Falling snow
@@ -213,8 +213,8 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
                 const u = hash(i * 4.4 + k * 0.7);
                 const r = 0.45 + 0.9 * u + 4.2 * u ** 9;
                 // (The kit's small brash and pancakes only a few, in the bands with the slush.)
-                if (r < TRIPO_FLOE_FROM && (hash(i * 2.7 + k * 3.1) > 0.3 || lead < 0.8)) continue;
-                cand.push({x, z, r, yaw: hash(i + k * 0.13) * 6.28, v: r > 1.6 ? 2 + Math.floor(hash(i * 0.7 + k) * (FLOE_VARIANTS - 2)) : Math.floor(hash(i * 0.9 + k * 1.7) * FLOE_VARIANTS)});
+                if (r < 1 && (hash(i * 2.7 + k * 3.1) > 0.3 || lead < 0.8)) continue;
+                cand.push({x, z, r, yaw: hash(i + k * 0.13) * 6.28, v: r > 1 ? 2 + Math.floor(hash(i * 0.7 + k) * (FLOE_VARIANTS - 2)) : Math.floor(hash(i * 0.9 + k * 1.7) * FLOE_VARIANTS)});
             }
         }
         cand.sort((a, b) => b.r - a.r);
@@ -359,7 +359,8 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
                 mine.forEach((f, n) => {
                     const sxz = f.r / made.radius;
                     const sy = Math.min(sxz, 0.9 + 0.3 * hash(f.x));
-                    mm.compose(new Vector3(f.x, -0.75 * made.height * sy, f.z), qq.setFromAxisAngle(new Vector3(0, 1, 0), f.yaw), new Vector3(sxz, sy, sxz));
+                    // (Stretched one way or the other: the plates' square outlines read as tiles otherwise.)
+                    mm.compose(new Vector3(f.x, -0.75 * made.height * sy, f.z), qq.setFromAxisAngle(new Vector3(0, 1, 0), f.yaw), new Vector3(sxz * (0.6 + 0.6 * hash(f.z * 1.3)), sy, sxz * (0.6 + 0.6 * hash(f.x * 0.7 + 2))));
                     mesh.setMatrixAt(n, mm);
                 });
                 mesh.name = `snow-floes:${asset}`;
@@ -547,9 +548,10 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
             cold += (want.air - cold) * Math.min(dt * 1.5, 1);
             snowShare += (want.snow - snowShare) * Math.min(dt * 1.5, 1);
             if (cold < 0.01 && want.air < 0.01) cold = 0;
-            hazeUniforms.uStrength.value = cold;
+            // (Thin, and only near the ground: from the air the cold country stays clear and blue, the coordinator, 2026-12-02.)
+            hazeUniforms.uStrength.value = cold * smoothstep(60, 15, eye.y - foot);
             hazeUniforms.uEyeHeight.value = Math.max(eye.y - foot, 0.3);
-            hazeUniforms.uAlpha.value = 1 - Math.pow(1 - 0.22, 1 / tier.haze.length);
+            hazeUniforms.uAlpha.value = 1 - Math.pow(1 - 0.1, 1 / tier.haze.length);
             const shells = cold > 0 ? tier.haze : [];
             shells.forEach((r, k) => {
                 m.compose(eye, q.identity(), scl.setScalar(r));

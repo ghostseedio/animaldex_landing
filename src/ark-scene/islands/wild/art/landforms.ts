@@ -32,6 +32,8 @@ import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
 import {habitatBandOf, type HabitatBand, wildGroundSnow} from "@/ark-scene/islands/wild/habitat";
 import {hash} from "@/ark-scene/islands/wild/art/jungle-plants";
 import kit from "@/ark-scene/islands/wild/art/landform-assets.json";
+import {COVE} from "@/ark-scene/islands/wild/fields";
+import {CRATER, outletAt} from "@/ark-scene/islands/wild/crater";
 
 /** A library piece: its file id, its height as made (m), its footprint's half-width at that height (m). */
 type KitAsset = {height: number; radius: number};
@@ -45,9 +47,6 @@ const RULES: readonly Rule[] = [
     {asset: "outcrop-a", bands: ["snowfield", "scree", "alpine", "tundra"], perHa: 2.5, size: [0.8, 1.6], sink: 0.25},
     {asset: "outcrop-b", bands: ["snowfield", "scree", "alpine", "polar_shore"], perHa: 2, size: [0.8, 1.5], sink: 0.25},
     {asset: "snow-boulder-a", bands: ["snowfield", "tundra", "polar_shore", "alpine"], perHa: 4, size: [0.6, 1.4], sink: 0.12},
-    // (The ice shelf's calving front: the shelf's own edge, open water within 10 m.)
-    {asset: "glacier-block-a", bands: ["ice", "glacier"], perHa: 40, size: [0.6, 1.2], sink: 0.12, test: (_s, x, z) => openWaterNear(x, z, 14)},
-    {asset: "glacier-block-b", bands: ["ice", "glacier"], perHa: 20, size: [0.6, 1.1], sink: 0.12, test: (_s, x, z) => openWaterNear(x, z, 14)},
     {asset: "lava-rock-a", bands: ["volcanic", "caldera"], perHa: 8, size: [0.6, 1.6], sink: 0.2},
     {asset: "termite-mound-a", bands: ["savanna"], perHa: 0.5, size: [1.2, 1.9], sink: 0.06, stretch: [1, 1.4]},
     {asset: "driftwood-a", bands: ["seashore", "polar_shore"], perHa: 3, size: [1.6, 2.6], sink: 0.1, lie: true, test: (s) => s.height > 0.25 && s.height < 1.6}
@@ -80,14 +79,6 @@ export type LandformPiece = {
     /** The ground's colour at its foot (sRGB hex) and its apron ("scree", "platform" in the sea, or none). */ ground: string; apron: "scree" | "platform" | null;
 };
 
-function openWaterNear(x: number, z: number, d: number): boolean {
-    for (let q = 0; q < 8; q++) {
-        const s = sampleWildGround(x + Math.cos(q * 0.785) * d, z + Math.sin(q * 0.785) * d);
-        if (s.height < -0.3 && s.ice < 0.3) return true;
-    }
-    return false;
-}
-
 function groundOf(s: Sample, x: number, z: number, band: HabitatBand | null): string {
     if (band && band !== "sea" && band !== "polar_sea" && wildGroundSnow(s, x, z) > 0.4) return SNOW;
     return (band && GROUND[band]) ?? "#8b8681";
@@ -107,7 +98,7 @@ export function landformPieces(): LandformPiece[] {
         for (let q = 0; q < 6; q++) low = Math.min(low, sampleWildGround(x + Math.cos(q * 1.047) * r, z + Math.sin(q * 1.047) * r).height);
         return low;
     };
-    const put = (asset: string, x: number, z: number, scale: number, stretch: number, sink: number, seed: number, opts: {lie?: boolean; float?: boolean; apron?: LandformPiece["apron"]; s?: Sample} = {}) => {
+    const put = (asset: string, x: number, z: number, scale: number, stretch: number, sink: number, seed: number, opts: {lie?: boolean; float?: boolean; crest?: boolean; apron?: LandformPiece["apron"]; s?: Sample} = {}) => {
         const made = LANDFORM_ASSETS[asset];
         if (!made) return false;
         const lie = Boolean(opts.lie);
@@ -118,6 +109,8 @@ export function landformPieces(): LandformPiece[] {
         const band = habitatBandOf(s, x, z);
         let y: number;
         if (opts.float) y = -0.62 * height;
+        // (On a crest the footprint's lowest ground is down the slopes: seated on the crest itself.)
+        else if (opts.crest) y = s.height - sink * height;
         else y = lowest(x, z, radius * 0.8, s.height) - sink * height + (lie ? made.radius * scale : 0);
         out.push({asset, x, y, z, yaw: hash(seed) * Math.PI * 2, scale, stretch, radius, height, lie, float: Boolean(opts.float), ground: groundOf(s, x, z, band), apron: opts.apron === undefined ? (lie || opts.float ? null : "scree") : opts.apron});
         return true;
@@ -182,18 +175,53 @@ export function landformPieces(): LandformPiece[] {
         }
     }
 
-    // Bergy bits: glacier blocks floating in the sea off the ice shelf.
+    // The crater's rim: crags on its towers and saw-toothed ridges along its saddles, on the crest the ground makes
+    // (found by walking out across it), none in the outlet's notch.
+    if (LANDFORM_ASSETS["crater-crag-a"] && LANDFORM_ASSETS["crater-ridge-a"]) {
+        const N = 44;
+        for (let c = 0; c < N; c++) {
+            if (hash(c * 3.3 + 700) > 0.6) continue;
+            const a = ((c + 0.6 * hash(c * 1.7 + 701)) / N) * Math.PI * 2;
+            let best = -Infinity;
+            let bx = 0;
+            let bz = 0;
+            let bs: Sample | null = null;
+            for (let r = CRATER.rim - 14; r <= CRATER.rim + 12; r += 1) {
+                const x = CRATER.x + Math.cos(a) * r;
+                const z = CRATER.z + Math.sin(a) * r;
+                const s = sampleWildGround(x, z);
+                if (s.height > best) {
+                    best = s.height;
+                    bx = x;
+                    bz = z;
+                    bs = s;
+                }
+            }
+            if (!bs || outletAt(bx, bz).d < 12 || bs.fresh > 0.2) continue;
+            // (A tower where the crest stands above its neighbours; a ridge laid along it in the saddles.)
+            const side = (d: number) => sampleWildGround(CRATER.x + Math.cos(a + d) * (CRATER.rim), CRATER.z + Math.sin(a + d) * (CRATER.rim)).height;
+            const tower = best > Math.max(side(0.12), side(-0.12)) - 0.5;
+            const seed = c * 7.9 + 702;
+            if (tower) put("crater-crag-a", bx, bz, 0.7 + 0.6 * hash(seed), 0.8 + 0.5 * hash(seed + 1), 0.3, seed, {s: bs, crest: true});
+            else {
+                // (Its length, the mesh's x, along the crest: its yaw the rim's tangent, give or take.)
+                if (put("crater-ridge-a", bx, bz, 0.6 + 0.5 * hash(seed), 0.9 + 0.5 * hash(seed + 1), 0.35, seed, {s: bs, crest: true})) out[out.length - 1].yaw = -a - Math.PI / 2 + (hash(seed + 2) - 0.5) * 0.5;
+            }
+        }
+    }
+
+    // Bergy bits: glacier blocks floating in the water at the ice shelf's front (only there: never on the shelf or the land).
     if (LANDFORM_ASSETS["glacier-block-a"]) {
-        const STEP = 14;
-        for (let i = -60; i < 60; i++) {
-            for (let k = -60; k < 0; k++) {
-                if (hash(i * 2.7 + k * 9.7 + 600) > 0.35) continue;
+        const STEP = 10;
+        for (let i = -84; i < 84; i++) {
+            for (let k = -84; k < 0; k++) {
+                if (hash(i * 2.7 + k * 9.7 + 600) > 0.5) continue;
                 const x = (i + hash(i * 1.1 + k * 4.3 + 601)) * STEP;
                 const z = (k + hash(i * 6.7 + k * 0.9 + 602)) * STEP;
                 const s = sampleWildGround(x, z);
                 if (s.height > -0.5 || s.ice > 0.2) continue;
                 let near = false;
-                for (let q = 0; q < 8 && !near; q++) near = sampleWildGround(x + Math.cos(q * 0.785) * 40, z + Math.sin(q * 0.785) * 40).ice > 0.3;
+                for (let q = 0; q < 8 && !near; q++) near = sampleWildGround(x + Math.cos(q * 0.785) * 18, z + Math.sin(q * 0.785) * 18).ice > 0.5;
                 if (!near) continue;
                 put(hash(i + k + 603) < 0.6 ? "glacier-block-a" : "glacier-block-b", x, z, 0.3 + 0.5 * hash(i * 3 + k + 604), 0.7 + 0.4 * hash(i + k * 3 + 605), 0, i * 5.1 + k * 1.3, {float: true, s});
             }
@@ -390,6 +418,99 @@ function foamGeometry(): BufferGeometry {
     return geometry;
 }
 
+/**
+ * The ice shelf's front: a sheer wall along the shelf's edge where it meets open water (the ground's `ice` at 0.5,
+ * traced by marching squares over the cove), a white snow lip over blue-banded ice going down under the water. The
+ * ground's own shelf is WORLD-WILD's; this is its face.
+ */
+export function iceFrontGeometry(): BufferGeometry | null {
+    if (!wildV3()) return null;
+    const G = 1.5;
+    const x0 = COVE.x - COVE.rx * 2;
+    const z0 = COVE.z - COVE.rz * 1.6;
+    const nx = Math.ceil((COVE.rx * 4) / G);
+    const nz = Math.ceil((COVE.rz * 3.2) / G);
+    const ice: number[] = [];
+    for (let k = 0; k <= nz; k++) for (let i = 0; i <= nx; i++) ice.push(sampleWildGround(x0 + i * G, z0 + k * G).ice - 0.5);
+    const v = (i: number, k: number) => ice[k * (nx + 1) + i];
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const lip = new Color("#f2f6f9");
+    const pale = new Color("#a9d8ea");
+    const deep = new Color("#3d8db6");
+    const c = new Color();
+    const ROWS = 9;
+    const wallSeg = (ax: number, az: number, bx: number, bz: number) => {
+        // (The water side: across the segment, toward the lower ice.)
+        let nxv = bz - az;
+        let nzv = -(bx - ax);
+        const len = Math.hypot(nxv, nzv) || 1;
+        nxv /= len;
+        nzv /= len;
+        const mx = (ax + bx) / 2;
+        const mz = (az + bz) / 2;
+        if (sampleWildGround(mx + nxv * 2, mz + nzv * 2).ice > sampleWildGround(mx - nxv * 2, mz - nzv * 2).ice) {
+            nxv = -nxv;
+            nzv = -nzv;
+        }
+        const water = sampleWildGround(mx + nxv * 3.5, mz + nzv * 3.5);
+        if (water.height > -0.2) return;
+        const top = sampleWildGround(mx - nxv * 1.4, mz - nzv * 1.4).height + 0.03;
+        if (top < 0.3) return;
+        const bottom = -3;
+        const out = 0.1;
+        const seg = hash(mx * 0.37 + mz * 1.3);
+        for (let r = 0; r < ROWS; r++) {
+            const y0 = top - ((top - bottom) * r) / ROWS;
+            const y1 = top - ((top - bottom) * (r + 1)) / ROWS;
+            const colour = (y: number, u: number) => {
+                const d = top - y;
+                if (d < 0.3) return c.copy(lip);
+                // (Blue bands, deeper blue below, a vertical streak a segment.)
+                const band = 0.5 + 0.5 * Math.sin(y * 3.1 + 0.8 * Math.sin(u * 0.4));
+                c.copy(pale).lerp(deep, Math.min(1, 0.3 + 0.4 * band + 0.3 * Math.max(0, -y) / 3 + 0.05 * seg));
+                return c;
+            };
+            const ua = ax * 0.7 + az * 0.3;
+            const ub = bx * 0.7 + bz * 0.3;
+            // (Leaning out a little at the top: the front overhangs where it calves.)
+            const lean = (y: number) => out + 0.05 * Math.max(0, y);
+            const pa0 = [ax + nxv * lean(y0), y0, az + nzv * lean(y0)];
+            const pb0 = [bx + nxv * lean(y0), y0, bz + nzv * lean(y0)];
+            const pa1 = [ax + nxv * lean(y1), y1, az + nzv * lean(y1)];
+            const pb1 = [bx + nxv * lean(y1), y1, bz + nzv * lean(y1)];
+            const ca0 = colour(y0, ua).toArray();
+            const cb0 = colour(y0, ub).toArray();
+            const ca1 = colour(y1, ua).toArray();
+            const cb1 = colour(y1, ub).toArray();
+            positions.push(...pa0, ...pb1, ...pb0, ...pa0, ...pa1, ...pb1);
+            colors.push(...ca0, ...cb1, ...cb0, ...ca0, ...ca1, ...cb1);
+        }
+    };
+    const lerp = (a: number, b: number) => a / (a - b);
+    for (let k = 0; k < nz; k++) {
+        for (let i = 0; i < nx; i++) {
+            const a = v(i, k);
+            const b = v(i + 1, k);
+            const d = v(i + 1, k + 1);
+            const e = v(i, k + 1);
+            const pts: Array<[number, number]> = [];
+            if (a > 0 !== b > 0) pts.push([x0 + (i + lerp(a, b)) * G, z0 + k * G]);
+            if (b > 0 !== d > 0) pts.push([x0 + (i + 1) * G, z0 + (k + lerp(b, d)) * G]);
+            if (d > 0 !== e > 0) pts.push([x0 + (i + 1 - lerp(d, e)) * G, z0 + (k + 1) * G]);
+            if (e > 0 !== a > 0) pts.push([x0 + i * G, z0 + (k + 1 - lerp(e, a)) * G]);
+            if (pts.length >= 2) wallSeg(pts[0][0], pts[0][1], pts[1][0], pts[1][1]);
+            if (pts.length === 4) wallSeg(pts[2][0], pts[2][1], pts[3][0], pts[3][1]);
+        }
+    }
+    if (!positions.length) return null;
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
 const NEAR = 70;
 const lieTurn = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
 
@@ -490,6 +611,17 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
         root.add(foam);
     }
 
+    const frontGeometry = on ? iceFrontGeometry() : null;
+    const frontMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.35, metalness: 0, side: DoubleSide});
+    if (frontGeometry) {
+        const front = new Mesh(frontGeometry, frontMaterial);
+        front.name = "landform:ice-front";
+        front.receiveShadow = true;
+        front.castShadow = true;
+        root.add(front);
+        context.scene.add(root);
+    }
+
     if (on && list.length) {
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
@@ -556,6 +688,8 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
                 kind.material?.dispose();
             });
             aprons?.geometry.dispose();
+            frontGeometry?.dispose();
+            frontMaterial.dispose();
             foam?.geometry.dispose();
             apronMaterial.dispose();
             foamMaterial.dispose();

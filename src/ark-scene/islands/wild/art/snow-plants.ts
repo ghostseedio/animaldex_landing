@@ -218,7 +218,7 @@ export const FLOE_VARIANTS = 6;
 export function floeGeometry(variant: number): BufferGeometry {
     const b = new Builder();
     const pancake = variant < 2;
-    const n = pancake ? 14 : 11 + (variant % 3);
+    const n = pancake ? 14 : 8 + (variant % 4);
     const snow = C("#f3f6f8");
     const crust = C("#dfe9ef");
     const edgeIce = C("#bcd7e3");
@@ -226,13 +226,13 @@ export function floeGeometry(variant: number): BufferGeometry {
     const skirtTop = C("#a9d6e4");
     const radius: number[] = [];
     for (let k = 0; k < n; k++) {
-        const r = pancake ? 0.92 + 0.1 * hash(variant * 13 + k) : 0.55 + 0.5 * hash(variant * 17 + k * 1.3);
+        // (Broken floes: angular, a notch or two where a piece broke away.)
+        const r = pancake ? 0.92 + 0.1 * hash(variant * 13 + k) : (hash(variant * 23 + k * 2.1) < 0.18 ? 0.45 : 0.68 + 0.36 * hash(variant * 17 + k * 1.3));
         radius.push(r);
     }
-    // (Smoothed once round the ring: rounded-angular, not a star.)
-    const rr = radius.map((r, k) => (pancake ? r : 0.5 * r + 0.25 * (radius[(k + n - 1) % n] + radius[(k + 1) % n])));
+    const rr = radius;
     const at = (k: number, scale: number, y: number): V3 => {
-        const a = (k / n) * Math.PI * 2 + (pancake ? 0 : (hash(variant * 5 + k) - 0.5) * 0.35);
+        const a = (k / n) * Math.PI * 2 + (pancake ? 0 : (hash(variant * 5 + k) - 0.5) * 0.55);
         const r = rr[k % n] * scale;
         return [Math.cos(a) * r, y, Math.sin(a) * r * (pancake ? 1 : 0.75 + 0.25 * hash(variant + 9))];
     };
