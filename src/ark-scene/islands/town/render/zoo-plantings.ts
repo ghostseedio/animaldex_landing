@@ -56,6 +56,8 @@ export function zooHabitatPlantings(enclosures: readonly ZooEnclosure[]): TownAs
 const SANDSTONE = new Set(["savanna_paddocks", "big_cats", "small_mammals", "vultures"]);
 /** Granite toned to the dry paddocks' buff ground (a multiplier over the Tripo boulders' own grey). */
 const BUFF: [number, number, number] = [1.5, 1.32, 1.0];
+/** The forest and meadow paddocks' granite (and the bears' den): the Tripo grey lifted to a weathered mid grey. */
+const GRANITE: [number, number, number] = [1.6, 1.58, 1.5];
 
 type Dressed = {spots: readonly {x: number; z: number}[]; footprints: readonly {x: number; z: number; r: number; what: string}[]};
 
@@ -87,11 +89,11 @@ function zooRockwork(e: ZooEnclosure, plot: Dressed): TownAssetPlacement[] {
             out.push({asset, x, y: townHeight(x, z) - sink * scale, z, rotation: turn, scale, shade, cull: asset.startsWith("grass") ? 90 : 240, ...(t ? {tint: t} : {})});
         };
         if (f.what === "shelter" && e.type === "bears_wolves") {
-            put("zoo-rockwork-den", f.x, f.z, f.r * 1.25, 0.1, undefined, -s.rot);
+            put("zoo-rockwork-den", f.x, f.z, f.r * 1.25, 0.1, GRANITE, -s.rot);
             return;
         }
         if (f.what !== "rockwork" || f.r < 0.7) return;
-        const tint = dry ? BUFF : undefined;
+        const tint = dry ? BUFF : GRANITE;
         if (f.r < 1.5) {
             put("zoo-rockwork-boulders", f.x, f.z, f.r * 1.25, 0.2, tint);
             return;

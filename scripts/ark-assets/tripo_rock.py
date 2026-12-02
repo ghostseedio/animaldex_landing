@@ -75,6 +75,8 @@ def weld(obj):
     bm = bmesh.new()
     bm.from_mesh(me)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=size * 1e-4)
+    # (Tripo's faces are not always wound alike: a bowl's inside came out facing in, drawn black. Made consistent, outward.)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(me)
     bm.free()
     me.update()
