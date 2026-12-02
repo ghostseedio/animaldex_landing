@@ -32,6 +32,7 @@ import {groundHeightMap, TOWN_GROUND} from "@/ark-scene/islands/town/render/surf
 import {Geo, tone} from "@/ark-scene/islands/town/render/kit";
 import {TOWN_ASSET_REACH, TownAssets, type TownAssetPlacement} from "@/ark-scene/islands/town/render/assets";
 import {zooHabitatPlantings} from "@/ark-scene/islands/town/render/zoo-plantings";
+import {townLandmarks} from "@/ark-scene/islands/town/render/landmarks";
 import {foliageMaterial, townPlantings} from "@/ark-scene/islands/town/render/nature";
 import {primeTownTrees, townTrees, townZooTrees, type TownTree} from "@/ark-scene/islands/town/trees";
 import {townGroundMaterial, townPavingMaterial} from "@/ark-scene/islands/town/render/surfaces";
@@ -733,7 +734,7 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
     // of detail (`render/assets.ts`); the zoo's own with its enclosures. Until they load, the procedural stand-ins.
     const placementOf = (t: TownTree): TownAssetPlacement => ({asset: t.asset, x: t.x, y: t.y, z: t.z, rotation: t.rotation, scale: t.scale, shade: 0.9 + 0.2 * (((t.seed >>> 5) % 1000) / 1000)});
     // (With them, the millpond's and the farm pond's reeds and lily pads, `render/nature.ts`.)
-    const planTrees = [...townTrees(plan).map(placementOf), ...townPlantings(plan)];
+    const planTrees = [...townTrees(plan).map(placementOf), ...townPlantings(plan), ...townLandmarks(plan)];
     // p4 (townfix): with the enclosures' library logs, dead trees, bushes, ferns and reeds (`render/zoo-plantings.ts`).
     const zooTreesFor = (open: readonly string[]) => {
         const layout = zooLayout(open, plan);

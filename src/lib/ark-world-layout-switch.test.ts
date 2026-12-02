@@ -1,7 +1,7 @@
 import "@/lib/ark-world-v2-first";
 import assert from "node:assert/strict";
 import test from "node:test";
-import {arkWildIslandFor, ARK_LIVE_WILD_ISLAND} from "@/ark-scene/islands/wild-default";
+import {arkChooseWorlds, arkWildIslandFor, ARK_LIVE_WILD_ISLAND} from "@/ark-scene/islands/wild-default";
 import {arkMeasureWorld} from "@/ark-scene/runtime/measure-world";
 import {arkWildWorld, arkWorld, setArkWorld, TERRAIN_HALF, TERRAIN_SEGMENTS, WORLD_RADIUS, ZONE_SITES, LAKE} from "@/ark-scene/world";
 import {WILD_CHUNK_COUNT, WILD_CHUNKS, WILD_GRID, WILD_HALF, WILD_SEGMENTS} from "@/ark-scene/islands/wild/frame";
@@ -29,6 +29,18 @@ test("the switch off: absent or v2 is today's island; v3 once its moment has com
     assert.equal(arkWildIslandFor({layout: "v3"}, "v1"), "v1", "the page's setting");
     assert.equal(arkWildIslandFor({layout: "v2"}, undefined, "?wild=v3"), "v3", "review");
     assert.equal(arkWildIslandFor({layout: "v3"}, "v2", "?wild=v1"), "v1");
+    // (The server's plain string form, and the town riding on it: only a v3 answer sets the town's layout.)
+    assert.equal(arkWildIslandFor("v3"), "v3");
+    assert.equal(arkWildIslandFor("v2"), "v2");
+    const g = globalThis as {__ARK_TOWN_LAYOUT__?: string};
+    const was = g.__ARK_TOWN_LAYOUT__;
+    delete g.__ARK_TOWN_LAYOUT__;
+    assert.equal(arkChooseWorlds(undefined), "v2");
+    assert.equal(g.__ARK_TOWN_LAYOUT__, undefined, "switch off: nothing set");
+    assert.equal(arkChooseWorlds("v3"), "v3");
+    assert.equal(g.__ARK_TOWN_LAYOUT__, "v3");
+    if (was === undefined) delete g.__ARK_TOWN_LAYOUT__;
+    else g.__ARK_TOWN_LAYOUT__ = was;
     assert.equal(arkWildIslandFor(undefined, undefined, "?foo=1"), "v2");
 });
 
@@ -47,17 +59,17 @@ test("setArkWorld(v3): the v3 world record, 12 × 12 chunks of Part B's grid; ba
         assert.ok(arkWildWorld());
         assert.equal(wildLayout(), "v3");
         assert.equal(WILD_HALF, 448.8);
-        assert.equal(WILD_SEGMENTS, 576);
-        assert.equal(WILD_CHUNKS, 12);
-        assert.equal(WILD_CHUNK_COUNT, 144);
+        assert.equal(WILD_SEGMENTS, 816);
+        assert.equal(WILD_CHUNKS, 17);
+        assert.equal(WILD_CHUNK_COUNT, 289);
         assert.deepEqual(WILD_GRID, chunkGridFor(WILD_HALF, WILD_SEGMENTS));
         assert.ok(Math.abs(WILD_GRID.size - 52.8) < 1e-9);
         assert.equal(TERRAIN_HALF, 448.8);
-        assert.equal(TERRAIN_SEGMENTS, 576);
+        assert.equal(TERRAIN_SEGMENTS, 816);
         assert.equal(WORLD_RADIUS, 270);
         assert.equal(ARK_ISLANDS.wild.half, 448.8);
-        assert.equal(ARK_ISLANDS.wild.chunks, 12);
-        assert.ok(ARK_ISLANDS.wild.landHa > 19 && ARK_ISLANDS.wild.landHa < 23);
+        assert.equal(ARK_ISLANDS.wild.chunks, 17);
+        assert.ok(ARK_ISLANDS.wild.landHa > 33 && ARK_ISLANDS.wild.landHa < 38);
         assert.notDeepEqual(LAKE, v2.lake);
         assert.equal(seaHalf("v3"), seaHalf("v2"));
         assert.match(forWorld("/ark/ark-prebuild-worker.js"), /world=v3/);

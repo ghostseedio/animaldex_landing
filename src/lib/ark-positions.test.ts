@@ -44,6 +44,21 @@ test("positions: the pinned copy (positions.ts, atlas.json, contract.json) and t
     assert.equal(P.POSITIONS_VERSION, pin.positionsVersion);
 });
 
+test("positions: the v3 world's atlas (atlas-v3.json, WORLD-LAYOUT) is the pinned one and answers every v3 case as on the server", () => {
+    assert.equal(sha("atlas-v3.json"), pin.sha256["atlas-v3.json"], "atlas-v3.json is not the pinned one: copy it and re-pin");
+    assert.equal(contract.atlasV3Sha256, pin.sha256["atlas-v3.json"]);
+    const v3 = P.decodeAtlas(JSON.parse(read("atlas-v3.json").toString("utf8")) as never);
+    for (const [ref, want] of contract.cases.v3home) {
+        const home = P.homeOf(v3, ref);
+        const band = home ? P.habitatAt(v3, "wild", home.x, home.z) : null;
+        near(home ? {x: home.x, z: home.z, r: home.r, island: home.island, band, livesIn: P.livesIn(home.sheet, band), habitats: home.sheet.habitats} : null, want, `v3home ${ref.slug}`);
+    }
+    for (const [x, z, band, medium] of contract.cases.v3habitat) {
+        assert.equal(P.habitatAt(v3, "wild", x, z), band);
+        assert.equal(P.mediumAt(v3, "wild", x, z), medium);
+    }
+});
+
 test("positions: every contract case answers as on the server", () => {
     const c = contract.cases;
     for (const [s, h] of c.hash) assert.equal(P.hashString(s), h);

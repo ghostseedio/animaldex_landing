@@ -28,6 +28,7 @@ import {townHeight} from "@/ark-scene/islands/town/ground";
 import type {ZooEnclosure} from "@/ark-scene/islands/town/areas";
 import {at, Geo, isWoodSurface, tone, woodTag, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {SURFACE} from "@/ark-scene/islands/town/render/buildings";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 
 type RGB = [number, number, number];
 type Parts = {solid: Geo; net: Geo};
@@ -529,6 +530,19 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
     };
     switch (e.type) {
         case "big_cats":
+            if (TOWN_V3) {
+                // WORLD-TOWN v3 (the coordinator: "the black mesh fence dominates every eye-level view ... keep mesh only
+                // for aviaries and primates"): glass at the path, and round the rest a ha-ha: a dry-stone wall with
+                // round posts and taut cables on it, seen over. (The room and its colliders are unchanged.)
+                glazing(parts, front[0], front[1], 0.5, 2.8, STEEL_GREEN);
+                others.forEach(([a, b], i) => {
+                    rubbleWall(parts.solid, a, b, 1.3, 0.7, tone("#a39a86"), hashText(`${seed}:ha-ha${i}`));
+                    postAndRail(parts.solid, a, b, 3, 2.6, 0.08, [2.5], 0.1, 0.1, hashText(`${seed}:cats${i}`));
+                    for (const y of [1.7, 2.1]) rail(parts.solid, a, b, y, 0.02, 0.02, CABLE);
+                });
+                sign(parts.solid, signAt(-s.w / 2 + 2), s.rot, tone("#c8862a"));
+                break;
+            }
             glazing(parts, front[0], front[1], 0.5, 3.0, STEEL_GREEN);
             meshFence(parts, front[0], front[1], 3.0, 4.5, inwardOf(front[0], front[1]), 1.4, STEEL_GREEN, false);
             for (const [a, b] of others) meshFence(parts, a, b, 0, 4.5, inwardOf(a, b), 1.4);
@@ -538,7 +552,8 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
             glazing(parts, front[0], front[1], 0.6, 2.6, STEEL_GREEN);
             for (const [a, b] of others) {
                 rockwork(parts.solid, a, b, 1.8, hashText(`${seed}:${a.x.toFixed(1)}`), true);
-                meshFence(parts, a, b, 1.6, 3.2, inwardOf(a, b), 0.8);
+                // (WORLD-TOWN v3: no mesh over the rockwork, the hot wires alone.)
+                if (!TOWN_V3) meshFence(parts, a, b, 1.6, 3.2, inwardOf(a, b), 0.8);
                 // Hot wires on stand-offs, a hand inside the mesh.
                 const i = inwardOf(a, b);
                 for (const y of [2.1, 2.7]) rail(parts.solid, {x: a.x + i.x * 0.2, z: a.z + i.z * 0.2}, {x: b.x + i.x * 0.2, z: b.z + i.z * 0.2}, y, 0.02, 0.02, CABLE);
@@ -554,7 +569,8 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
             others.forEach(([a, b], i) => {
                 const pts = postAndRail(parts.solid, a, b, 3, 2.4, 0.085, [2.3], 0.12, 0.14, hashText(`${seed}:side${i}`));
                 for (const y of [0.9, 1.35, 1.8]) rail(parts.solid, a, b, y, 0.025, 0.025, CABLE);
-                stockMesh(parts.net, pts, 0.02, 0.85);
+                // (WORLD-TOWN v3: post and wire, no stock mesh.)
+                if (!TOWN_V3) stockMesh(parts.net, pts, 0.02, 0.85);
             });
             sign(parts.solid, signAt(-s.w / 2 + 3), s.rot, tone("#b8862e"));
             break;
@@ -571,7 +587,7 @@ export function zooBarrier(parts: Parts, e: ZooEnclosure) {
                 const bays = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.z - a.z) / 2.4));
                 const gate = side === (e.type === "childrens_farm" ? 0 : 1) && bays >= 3 ? Math.floor(bays / 2) : -1;
                 const pts = postAndRail(parts.solid, a, b, 2.4, tall, 0.07, railYs, 0.05, 0.11, hashText(`${seed}:pr${side}`), gate);
-                stockMesh(parts.net, pts, 0.03, tall * 0.55, 0.035, gate);
+                if (!TOWN_V3) stockMesh(parts.net, pts, 0.03, tall * 0.55, 0.035, gate);
             });
             sign(parts.solid, signAt(-s.w / 2 + 2), s.rot, tone(e.type === "childrens_farm" ? "#3a7a4a" : "#5a6a3a"));
             break;

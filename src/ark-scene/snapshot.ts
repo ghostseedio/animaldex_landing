@@ -189,6 +189,19 @@ function playerRest(raw: unknown): ArkPlayerRest | null {
     return {animal_id: id, island: row.island, x, z, yaw, mode: text(row.mode), released_at: at};
 }
 
+/**
+ * WORLD-LAYOUT: `voyage_config.world_layout` as the server sends it: "v2" | "v3" (with `world_layout_at`, epoch ms, the
+ * flip's moment) or {layout, at}. Anything else: absent (today's islands).
+ */
+function worldLayoutOf(v: unknown, at: unknown): {layout: "v2" | "v3"; at: number | null} | null {
+    if (v === "v2" || v === "v3") return {layout: v, at: finite(at)};
+    if (v && typeof v === "object") {
+        const o = v as Record<string, unknown>;
+        if (o.layout === "v2" || o.layout === "v3") return {layout: o.layout, at: finite(o.at ?? at)};
+    }
+    return null;
+}
+
 /** The canopy range switch as sent: true, or a positive whole version; else null (off). */
 function canopyRangeOf(v: unknown): number | true | null {
     if (v === true) return true;
@@ -228,6 +241,8 @@ export function decodeArkSnapshot(raw: unknown): ArkSnapshot | null {
         ...(islandCounts(row.islands) ? {islands: islandCounts(row.islands)!} : {}),
         // Lane ARBOREAL (PROPOSED, not sent yet): `voyage_config.canopy_range`, the canopy range rule's version while it is on.
         ...(canopyRangeOf(voyage.canopy_range ?? row.canopy_range) !== null ? {canopy_range: canopyRangeOf(voyage.canopy_range ?? row.canopy_range)} : {}),
+        // WORLD-LAYOUT: the server's world switch (both islands' layout; absent: today's).
+        ...(worldLayoutOf(voyage.world_layout ?? row.world_layout, voyage.world_layout_at ?? row.world_layout_at) ? {world_layout: worldLayoutOf(voyage.world_layout ?? row.world_layout, voyage.world_layout_at ?? row.world_layout_at)!} : {}),
         // PROPOSED (not sent yet): the hunting protection of the launch grace.
         ...(huntGrace(voyage.hunt_grace ?? row.hunt_grace) ? {hunt_grace: huntGrace(voyage.hunt_grace ?? row.hunt_grace)!} : {})
     };

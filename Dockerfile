@@ -133,7 +133,10 @@ RUN node scripts/build-ark-bundle.mjs \
   && ARK_CONTROL_STAMP="$(cat ark-control/STAMP)" node ark-control/build.mjs \
   && node scripts/ark-control-bake-atlas.mjs --out ark-control/atlas \
   && test -s ark-control/atlas/atlas-wild.bin && test -s ark-control/atlas/atlas-town.bin \
+  && node scripts/ark-control-bake-atlas.mjs --world v3 --out ark-control/atlas \
+  && test -s ark-control/atlas/atlas-wild-v3.bin && test -s ark-control/atlas/atlas-town-v3.bin \
   && cat ark-control/dist/server.mjs ark-control/atlas/atlas-wild.bin ark-control/atlas/atlas-town.bin \
+     ark-control/atlas/atlas-wild-v3.bin ark-control/atlas/atlas-town-v3.bin \
      | sha256sum | cut -c1-12 > ark-control/BUILD \
   && echo "ark-control stamp $(cat ark-control/STAMP) build $(cat ark-control/BUILD)"
 

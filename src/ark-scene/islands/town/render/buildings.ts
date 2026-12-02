@@ -20,6 +20,7 @@
  * painted render, slate and clay tiles, sash windows, shopfronts with awnings on the high street.
  */
 
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, type Material, type Vector3} from "three";
 import {corners, rng, type Box} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
@@ -874,6 +875,23 @@ function harbourBuilding(ctx: Ctx, b: Building) {
     const r = rng(b.seed);
     const f = buildingFrame(b.at);
     const {solid} = ctx.chunk;
+    // WORLD-TOWN v3: the lighthouse is the Tripo mesh (`render/landmarks.ts`); its box and perch are the plan's. Only
+    // its lantern's lit panes are drawn here, round the Tripo lantern's glass (1.0 m out, 15 to 16.5 m up, the mesh's
+    // foot 0.4 m under the floor), so it still shines all night.
+    if (b.kind === "lighthouse" && TOWN_V3) {
+        const panes = ctx.chunk.panes;
+        const start = panes.pos.length / 3;
+        const sidesN = 12;
+        const ring = 1.06;
+        const width = 2 * ring * Math.tan(Math.PI / sidesN);
+        for (let i = 0; i < sidesN; i++) {
+            const a = ((i + 0.5) / sidesN) * Math.PI * 2;
+            const face: Frame = {x: f.x + Math.sin(a) * ring, y: f.y, z: f.z + Math.cos(a) * ring, rot: -a};
+            pane(panes, face, 0, 15.75, width, 1.4, paneStyle(PANE.plain, 0, false), 0);
+        }
+        ctx.chunk.windows.push({building: b.id, owner: "harbour", household: 0, start, count: panes.pos.length / 3 - start, floor: 4, seed: b.seed});
+        return;
+    }
     if (b.kind === "lighthouse") {
         const white = tone("#f2efe8");
         const red = tone("#b8352e");

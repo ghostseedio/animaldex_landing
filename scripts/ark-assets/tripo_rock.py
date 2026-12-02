@@ -65,6 +65,23 @@ def load(src):
     return obj
 
 
+def weld(obj):
+    """The import's corners split at every UV seam welded again, so decimation keeps the surface closed (no cracks) and
+    the smooth normals run across the seams (`--smooth`)."""
+    import bmesh
+    me = obj.data
+    P = np.array([v.co[:] for v in me.vertices], float)
+    size = float(np.max(P.max(axis=0) - P.min(axis=0)))
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=size * 1e-4)
+    # (Tripo's faces are not always wound alike: a bowl's inside came out facing in, drawn black. Made consistent, outward.)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+
+
 def image_of(obj):
     for slot in obj.material_slots:
         mat = slot.material
@@ -150,6 +167,8 @@ def level(obj, img, target, frame, tone, smooth=False):
 def main():
     a = args()
     obj = load(os.path.abspath(a.src))
+    if a.smooth:
+        weld(obj)
     img = image_of(obj)
     frame = frame_of(obj, a.height)
     os.makedirs(OUT, exist_ok=True)

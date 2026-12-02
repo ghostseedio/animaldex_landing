@@ -1,0 +1,166 @@
+/**
+ * One live control session in the scene (lane PC-SCENE-HOOKS, stage 1: walking; contract §5–6).
+ *
+ * The scene's `startControl` (behind its `live` option) loads this as its own chunk. It is the glue between pieces that
+ * already exist, and adds no mover of its own:
+ * - the world: `ControlWorld` over the scene's own sampler for the animal's island (practice's `practiceSampler`: the
+ *   town's in the world frame round its centre), so the page predicts on the core's cells as the server checks them;
+ * - the driver: `LiveDriver` (ark-control's client wire, `net.ts`, and the core mover, `mover.ts`): poses out at 10 Hz,
+ *   the server's corrections back, meters from the server;
+ * - the session: `PlayerControl` (the keys, the stick, the HUD with its Stop, Esc), with `look: false` so the scene's
+ *   own chase camera (practice's `chasePuppet`) frames it, and the stick steers relative to that camera;
+ * - the body: the scene's puppet (`setPuppet`, practice's one control path), handed over only once the server said
+ *   `control-ok`, and taken back on any release, where the scene leaves it at the pose it was let go at (`Entry.left`).
+ *
+ * The act buttons are the kind's own (decision 550, `buttonsOf`), kept by the reader's own answer's act flags; stage 1
+ * has them all off, so none show and none can be sent.
+ */
+
+import {abilitiesOf, controllable} from "@/ark-control/species";
+import type {IslandId} from "@/ark-control/islands";
+import type {ControlDeniedReason, PageReleaseReason, ReleaseReason, Tier} from "@/ark-control/protocol";
+import {cameraWorldOf} from "@/ark-scene/control/camera";
+import {ControlWorld, LiveDriver, PlayerControl, startPoseFor, type ActFlags, type ControlAnimal, type ControlEvent} from "@/ark-scene/control/index";
+import type {NetStatus} from "@/ark-scene/control/net";
+import type {ArkPracticeWorld, ArkPuppet} from "@/ark-scene/types";
+
+/** What the page asks for: its animal, the ticket it minted (`/api/ark/control-ticket`), and its own answer's act flags. */
+export type ArkControlAsk = {
+    animalId: string;
+    slug: string;
+    name: string;
+    zone: ControlAnimal["zone"];
+    area: ControlAnimal["area"];
+    enclosure?: string | null;
+    /** The island its ticket was minted for (`ark:control-ticket` / the route's `island`). */
+    island: IslandId;
+    ticket: string;
+    acts?: ActFlags | null;
+};
+
+/** What the page hears of a session (`ArkSceneOptions.onControl`). */
+export type ArkControlNote =
+    | {kind: "connecting"; animalId: string}
+    | {kind: "started"; animalId: string; sessionLeft: number; dayLeft: number}
+    | {kind: "denied"; animalId: string; reason: ControlDeniedReason | "not_here" | "sessile" | "busy"}
+    | {kind: "ended"; animalId: string; reason: ReleaseReason}
+    | {kind: "status"; animalId: string; status: NetStatus}
+    | {kind: "line"; animalId: string; text: string};
+
+/** The parts of the scene a session uses (all practice's handle methods, plus the view in hand). */
+export type SceneForControl = {
+    el: HTMLElement;
+    setPuppet: (puppet: ArkPuppet | null) => boolean;
+    puppetStart: (id: string) => {x: number; z: number; yaw: number; y?: number} | null;
+    puppetClips: (slug: string) => ((name: string) => boolean) | null;
+    practiceSampler: (id?: string) => ArkPracticeWorld | null;
+    cameraYaw: () => number;
+    holdInteraction?: (reason: string) => () => void;
+};
+
+export type SceneLiveOptions = {url: string; tier: Tier; appVersion?: string; onNote: (note: ArkControlNote) => void};
+
+/** A running session: `stop` lets go with the page's reason (decision 540). */
+export type SceneLive = {animalId: string; stop: (reason?: PageReleaseReason) => void; running: () => boolean};
+
+/** How long a start waits for its animal to be drawn one by one (ms). */
+export const DRAWN_WAIT_MS = 6000;
+
+const touchDevice = () => typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
+
+/** Starts a session; resolves null (with a `denied` note) when it can't start here. */
+export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk, o: SceneLiveOptions): Promise<SceneLive | null> {
+    const id = ask.animalId;
+    const deny = (reason: Extract<ArkControlNote, {kind: "denied"}>["reason"], why?: string) => {
+        if (why) console.info(`[ark control] can't start here: ${why}`);
+        o.onNote({kind: "denied", animalId: id, reason});
+        return null;
+    };
+    if (!controllable(ask.slug)) return deny("sessile");
+    // (Pressed from its card, the camera is often still flying to it: it is drawn one by one within a few seconds.)
+    let drawn = scene.puppetStart(id);
+    for (let waited = 0; !drawn && waited < DRAWN_WAIT_MS; waited += 250) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        drawn = scene.puppetStart(id);
+    }
+    const world = scene.practiceSampler(id);
+    if (!world || !drawn || world.island !== ask.island) return deny("not_here", !world ? "no world yet" : !drawn ? "not drawn one by one now" : `on the ${world.island} island, its ticket is the ${ask.island}'s`);
+    const origin = world.island === "town" ? world.centre : {x: 0, z: 0};
+    const controlWorld = await ControlWorld.open({[world.island]: {sampler: world.sampler, origin, open: world.island === "town" ? world.open : undefined}});
+    const terrain = controlWorld.terrain(world.island);
+    if (!terrain) return deny("not_here", "no terrain");
+    const local = controlWorld.toLocal(world.island, drawn.x, drawn.z);
+    const fit = startPoseFor(abilitiesOf(ask.slug), terrain.cell(local.x, local.z), terrain.height(local.x, local.z));
+    if (!fit) return deny("not_here", "its kind can't be where it stands");
+    const animal: ControlAnimal = {id, slug: ask.slug, zone: ask.zone, area: ask.area, enclosure: ask.enclosure ?? null};
+
+    let control: PlayerControl | null = null;
+    let raf = 0;
+    let ended = false;
+    let puppeted = false;
+    const finish = (reason: ReleaseReason, page?: PageReleaseReason) => {
+        if (ended) return;
+        ended = true;
+        cancelAnimationFrame(raf);
+        control?.stop(page);
+        if (puppeted) scene.setPuppet(null);
+        o.onNote({kind: "ended", animalId: id, reason});
+    };
+    const emit = (event: ControlEvent) => {
+        control?.heard(event);
+        if (event.kind === "started") {
+            // (The body is the session's from the server's yes: the scene draws it from the mover from now on.)
+            puppeted = Boolean(control && scene.setPuppet(control.puppet));
+            if (!puppeted) {
+                finish("player", "player");
+                return;
+            }
+            o.onNote({kind: "started", animalId: id, sessionLeft: event.session.sessionLeft, dayLeft: event.session.dayLeft});
+        } else if (event.kind === "denied") {
+            if (ended) return;
+            ended = true;
+            cancelAnimationFrame(raf);
+            control?.stop();
+            o.onNote({kind: "denied", animalId: id, reason: event.reason});
+        } else if (event.kind === "released") {
+            finish(event.reason);
+        } else if (event.kind === "refused" || event.kind === "void") {
+            o.onNote({kind: "line", animalId: id, text: event.line});
+        }
+    };
+    const driver = new LiveDriver(
+        controlWorld,
+        animal,
+        ask.ticket,
+        {x: drawn.x, z: drawn.z, yaw: drawn.yaw, y: fit.y, mode: fit.mode},
+        {url: o.url, island: world.island, tier: o.tier, client: "web", appVersion: o.appVersion, visibility: typeof document === "undefined" ? null : document},
+        {},
+        emit,
+        {onStatus: (status) => o.onNote({kind: "status", animalId: id, status})},
+        {hasClip: scene.puppetClips(ask.slug), acts: ask.acts ?? {}}
+    );
+    control = new PlayerControl(driver, {
+        targets: {keys: window, pointer: scene.el},
+        camera: cameraWorldOf(world.sampler),
+        hudHost: scene.el,
+        name: ask.name,
+        touch: touchDevice(),
+        look: false,
+        holdInteraction: scene.holdInteraction,
+        onStop: () => finish("player", "player")
+    });
+    o.onNote({kind: "connecting", animalId: id});
+    let last = performance.now();
+    const frame = () => {
+        if (ended || !control) return;
+        const now = performance.now();
+        const dt = Math.min((now - last) / 1000, 0.1);
+        last = now;
+        // (The stick steers relative to the scene's chase camera, as practice does.)
+        control.view.yaw = scene.cameraYaw();
+        control.step(dt);
+        raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return {animalId: id, stop: (reason) => finish(reason ?? "player", reason ?? "player"), running: () => !ended};
+}

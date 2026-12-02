@@ -346,6 +346,14 @@ export type ArkHerdInfo = {key: string; slug: string; name: string; count: numbe
 export type ArkSceneOptions = ArkRuntimeOptions & {
     snapshot: ArkSnapshot;
     /**
+     * Player control, stage 1 (lane PC-SCENE-HOOKS; contract §5): ark-control's room (`wss://<origin>/live/v1/live`)
+     * once the page's live-config read says it is reachable and the reader's own answer allows control. Absent: no
+     * control at all, and the scene is exactly as before (`startControl` answers false).
+     */
+    live?: {url: string; appVersion?: string} | null;
+    /** A live control session's notes (connecting, started, denied, ended, the socket's status, an answer's line). */
+    onControl?: (note: import("@/ark-scene/control/scene-live").ArkControlNote) => void;
+    /**
      * Part C, one world (decisions 141-142): the town island beside the wild island across the strait
      * (`islands/scene.ts` `loadTownScene`), both islands' animals in the snapshot, through the same pipeline. Absent: the
      * wild island alone, exactly as before.
@@ -579,6 +587,16 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     focusRegion: (region: ArkRegion | null) => void;
     /** The camera follows this animal until any drag (or null to stop). */
     follow: (id: string | null) => void;
+    /**
+     * Player control (lane PC-SCENE-HOOKS, behind `ArkSceneOptions.live`): steer one of the reader's own animals on the
+     * shared Ark with a ticket the page minted. True once the session is asked for (its outcome comes through
+     * `onControl`); false without the live option, while another session runs, or where it can't start.
+     */
+    startControl?: (ask: import("@/ark-scene/control/scene-live").ArkControlAsk) => Promise<boolean>;
+    /** Let go of the session (decision 540's page reasons: `player`, `cover`, `sign_out`; absent = `player`). */
+    stopControl?: (reason?: "player" | "cover" | "sign_out") => void;
+    /** The animal under live control now, or null. */
+    controlling?: () => string | null;
     /** Practice (decision 534): steer this animal in the browser (null: back to its own life). False when it can't be. */
     setPuppet?: (puppet: ArkPuppet | null) => boolean;
     /** Practice: where an animal is drawn now, to start steering it from. */

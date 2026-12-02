@@ -38,6 +38,7 @@ import {
     type MeterMessage,
     type NarrateRecipe,
     type NoticeKey,
+    type PageReleaseReason,
     type ReleaseReason,
     type ServerAct,
     type StartPose,
@@ -402,9 +403,10 @@ export class ControlNet {
         this.sendText({t: "control", ticket, start});
     }
 
-    release(): void {
+    /** Let go (decision 540: `reason` is the page's, absent = `player`). */
+    release(reason?: PageReleaseReason): void {
         this.pendingStart = null;
-        this.sendText({t: "release"});
+        this.sendText(reason && reason !== "player" ? {t: "release", reason} : {t: "release"});
     }
 
     ownSession(): OwnSession | null {

@@ -14,7 +14,7 @@ import {arkIslandOf, arkIslandSnapshot, arkTwoIslands} from "@/lib/ark-islands";
 import type {ArkIslandScene} from "@/ark-scene/islands/scene";
 import type {TownPrepared, TownStart} from "@/ark-scene/islands/town/prebuild";
 import {setArkWorld} from "@/ark-scene/world";
-import {arkWildIslandFor} from "@/ark-scene/islands/wild-default";
+import {arkChooseWorlds} from "@/ark-scene/islands/wild-default";
 
 export type ArkArchipelagoOptions = ArkSceneOptions & {
     /**
@@ -61,7 +61,7 @@ const TOWN_IDLE_TIMEOUT_MS = 34;
  * island, exactly as it was.
  */
 function wildIslandAsked(setting: "v1" | "v2" | "v3" | undefined, snapshot: ArkSnapshot): "v1" | "v2" | "v3" {
-    return arkWildIslandFor(snapshot.world_layout, setting, typeof location !== "undefined" ? location.search : undefined);
+    return arkChooseWorlds(snapshot.world_layout, setting, typeof location !== "undefined" ? location.search : undefined);
 }
 
 /** A flight across the strait takes about this long (`flyToIsland`). */

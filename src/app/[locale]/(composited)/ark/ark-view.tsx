@@ -19,7 +19,9 @@ import {arkReloadForRestoredContext} from "@/lib/ark-context-restore";
 import {ArkFilled, useCardFocus} from "@/app/[locale]/(composited)/ark/ark-card-focus";
 import type {ArkAnimal, ArkHerdInfo, ArkIsland, ArkLiveHunt, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import type {ArkArchipelagoHandle} from "@/ark-scene/islands/archipelago";
-import {arkIslandCounts, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
+import {arkIslandCounts, arkIslandOf, arkIslandSnapshot, arkLooksLikeAnimalId, arkOpeningIsland, arkTwoIslands} from "@/lib/ark-islands";
+import {controlLine, offersControl, type ArkLiveConfig} from "@/lib/ark-live-config";
+import type {ArkControlNote} from "@/ark-scene/control/scene-live";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import {arkIconFallback, arkIconUrl, isArkPlaceholderSlug, noteArkIconless} from "@/ark-scene/placeholder-icon";
 import {arkFocusAnimals, arkLookKey, arkPairStatus, arkPickAnimal, arkSpeciesKey, type ArkSpeciesRow} from "@/lib/ark-population";
@@ -472,6 +474,87 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     // (Every one of the reader's own in the read, both islands: the chooser says which the scene can steer now, and why not.)
     const practiceAnimals = useMemo(() => (Practice && snapshot ? snapshot.animals.filter((animal) => animal.mine) : []), [Practice, snapshot]);
     const practiceScene = useCallback(() => sceneRef.current, []);
+    // Player control, stage 1 (lane PC-WEB-UI; contract §5): the live-config read once the Ark is up, for a signed-in
+    // reader only (signed out is never offered Control). Control shows on the reader's own animal's card while ark-control
+    // is reachable and their own answer allows it (or asks the age first); with player_control off, never.
+    const [liveConfig, setLiveConfig] = useState<ArkLiveConfig | null>(null);
+    const [controlling, setControlling] = useState<string | null>(null);
+    const [controlNote, setControlNote] = useState<string | null>(null);
+    const controlNoteTimer = useRef<number | undefined>(undefined);
+    const sayControl = useCallback((line: string | null, seconds = 4) => {
+        window.clearTimeout(controlNoteTimer.current);
+        setControlNote(line);
+        if (line) controlNoteTimer.current = window.setTimeout(() => setControlNote(null), seconds * 1000);
+    }, []);
+    // (Localhost: asked signed out too, the dev server's ARK_LIVE_DEV answering; production builds drop the clause.)
+    const controlSignedIn = signedIn || Boolean(session.user) || process.env.NODE_ENV === "development";
+    useEffect(() => {
+        if (!ready || !controlSignedIn || liveConfig) return;
+        let cancelled = false;
+        void fetch("/api/ark/live-config", {cache: "no-store"})
+            .then((response) => (response.ok ? (response.json() as Promise<ArkLiveConfig>) : null))
+            .then((config) => {
+                if (config && !cancelled) setLiveConfig(config);
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+    }, [ready, controlSignedIn, liveConfig]);
+    const controlOffered = offersControl(liveConfig);
+    // (The scene's notes: the HUD has the session itself; the page says only a refusal or an end.)
+    const onControlNote = useCallback((note: ArkControlNote) => {
+        if (note.kind === "started") {
+            setControlling(note.animalId);
+            sayControl(null);
+        } else if (note.kind === "denied") {
+            console.info(`[ark control] refused: ${note.reason}`);
+            setControlling(null);
+            sayControl(controlLine("refused", note.reason));
+        } else if (note.kind === "ended") {
+            setControlling(null);
+            sayControl(controlLine("ended", note.reason));
+        } else if (note.kind === "line") {
+            sayControl(note.text, 3);
+        } else if (note.kind === "status" && note.status === "closed") {
+            sayControl("Reconnecting to the Ark…", 3);
+        }
+    }, [sayControl]);
+    const onControlNoteRef = useRef(onControlNote);
+    onControlNoteRef.current = onControlNote;
+    const startControl = useCallback(async (animal: ArkAnimal) => {
+        const config = liveConfig;
+        if (!offersControl(config) || controlling) return;
+        sayControl("Starting control…", 10);
+        const two = snapshotRef.current ? arkTwoIslands(snapshotRef.current) : false;
+        const asked = arkIslandOf(animal, two);
+        type TicketAnswer = {ok?: boolean; ticket?: string; island?: string; reason?: string};
+        const answer: TicketAnswer = await fetch("/api/ark/control-ticket", {
+            method: "POST",
+            headers: {"content-type": "application/json"},
+            body: JSON.stringify({animalId: animal.id, slug: animal.model_slug, zone: animal.zone, island: asked})
+        })
+            .then((response) => response.json() as Promise<TicketAnswer>)
+            .catch((): TicketAnswer => ({ok: false, reason: "network"}));
+        if (!answer.ok || !answer.ticket || (answer.island !== "wild" && answer.island !== "town")) {
+            sayControl(controlLine("refused", answer.reason));
+            return;
+        }
+        const scene = sceneRef.current;
+        const asking = await scene?.startControl?.({
+            animalId: animal.id,
+            slug: animal.model_slug,
+            name: animal.name,
+            zone: animal.zone,
+            area: animal.area ?? null,
+            enclosure: animal.enclosure ?? null,
+            island: answer.island,
+            ticket: answer.ticket,
+            // (Stage 1, walking: every act flag is off, so no act button shows. They come from the reader's own answer.)
+            acts: {hunting: config?.allowed ? config.hunting : false, signatures: config?.allowed ? config.signatures : false, mating: config?.allowed ? config.mating : false}
+        });
+        if (!asking) sayControl(controlLine("refused", "not_here"));
+    }, [liveConfig, controlling, sayControl]);
     // Part C: two islands once the server's switch is on; the panel shows the island loaded (its own slice of the read).
     // (Before the Ark is read, the page's summary says: decision 246.)
     const twoIslands = snapshot ? arkTwoIslands(snapshot) : Boolean(pageSummary?.islands);
@@ -551,7 +634,14 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         }
         // Behind the poster (decision 246): the scene's code is fetched and run once the browser is idle after the first
         // paint, never in the page's first JavaScript.
-        const start = () => import("@/ark-scene/islands/archipelago")
+        // (WORLD-LAYOUT: the server's switch picks both islands, v3 or today's, before the scene's modules load: the town's
+        // layout is fixed as its module loads.)
+        const start = () => import("@/ark-scene/islands/wild-default")
+            .then(({arkChooseWorlds}) => {
+                const asked = snapshotRef.current ?? first;
+                if (arkTwoIslands(asked)) arkChooseWorlds(asked.world_layout, undefined, location.search);
+                return import("@/ark-scene/islands/archipelago");
+            })
             .then(async ({mountArchipelago}) => {
                 if (disposed) return;
                 stepLoad("code");
@@ -567,6 +657,10 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             setCrossing(moving);
                         },
                         snapshot: snapshotRef.current ?? first,
+                        // Player control (contract §5): the room on the site's own origin. Inert until the page's Control
+                        // (shown only by the live-config read) asks for a session.
+                        live: {url: arkLiveUrl()},
+                        onControl: (note) => onControlNoteRef.current(note),
                         modelBase,
                         ...(rigBase !== undefined ? {rigBase} : {}),
                         // Development: `?behaviour=0` turns the behaviour schedule off (the placed spots, as before).
@@ -1416,6 +1510,12 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                 </ArkToast>
                             ) : null}
 
+                            {controlNote ? (
+                                <ArkToast role="status" aria-live="polite" className="!w-auto" data-testid="ark-control-note">
+                                    <p className="min-w-0 text-[13px] font-semibold">{controlNote}</p>
+                                </ArkToast>
+                            ) : null}
+
                             {/* "Name now, ask age after": once, for someone signed in whose @username shows and whose year isn't stored. */}
                             <div className="pointer-events-auto w-full max-w-[26rem] overflow-hidden rounded-2xl bg-[rgba(14,20,14,0.9)] backdrop-blur-xl">
                                 {signedIn || Boolean(session.user) ? <ArkAgeAsk words={words.age} className="rounded-2xl" /> : <ArkAgeAskDev words={words.age} />}
@@ -1506,6 +1606,11 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             rest={selectedRest?.id === selected.id ? selectedRest.rest : sceneRef.current?.rest(selected.id) ?? null}
                             following={following}
                             onFollow={toggleFollow}
+                            onControl={controlOffered && selected.mine && !controlling ? () => {
+                                const animal = selected;
+                                closeCard();
+                                void startControl(animal);
+                            } : undefined}
                             onPractice={
                                 Practice
                                     ? () => {
@@ -1639,4 +1744,17 @@ function ArkHerdBand({bandRef, herd, zone, words, locale, talk, onMeet, onClose,
 function ArkAgeAskDev({words}: {words: ArkWords["age"]}) {
     if (process.env.NODE_ENV !== "development") return null;
     return <ArkAgeAsk words={words} className="rounded-2xl" />;
+}
+
+/**
+ * Player control's room (contract §5): `wss://<the page's own origin>/live/v1/live`. A development build takes
+ * `?live=ws://…` (a local ark-control), else `ws://<host>:8787/v1/live`; production ignores any `?live=`.
+ */
+function arkLiveUrl(): string {
+    if (process.env.NODE_ENV !== "production") {
+        const asked = new URLSearchParams(window.location.search).get("live");
+        if (asked && /^wss?:\/\/[^\s]+$/.test(asked)) return asked;
+        return `ws://${window.location.hostname}:8787/v1/live`;
+    }
+    return `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/live/v1/live`;
 }

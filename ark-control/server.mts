@@ -126,7 +126,9 @@ if (config.meterFile && !config.dev && !meter.canKeep()) fail(`the byte meter ca
 // MARK: Rooms
 
 function loadTerrain(island: IslandId): Terrain {
-    const file = join(resolve(config.atlasDir), `atlas-${island}.bin`);
+    // (WORLD-LAYOUT: with ARK_WORLD=v3, and ARK_TOWN_LAYOUT=v3 for the town's modules, the v3 atlases baked beside
+    // today's: `node scripts/ark-control-bake-atlas.mjs --world v3` writes atlas-<island>-v3.bin.)
+    const file = join(resolve(config.atlasDir), `atlas-${island}${process.env.ARK_WORLD === "v3" ? "-v3" : ""}.bin`);
     if (!existsSync(file)) return fail(`no atlas for ${island} (${file}); bake it with lane PC-LIVE-TERRAIN's script`);
     const atlas = Atlas.fromBytes(new Uint8Array(readFileSync(file)));
     if (atlas.island !== island) return fail(`${file} is the ${atlas.island} island's atlas`);

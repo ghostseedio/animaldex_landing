@@ -1,5 +1,5 @@
 {
- "about": "WORLD-TOWN v3: the zoo's rockwork (Tripo text-to-model meshes made into the rock library's format by scripts/ark-assets/tripo_rock.py; files in public/ark/assets/v1/rocks/). Not in assets-manifest.json: only the zoo's paddocks place them (render/zoo-plantings.ts, v3), drawn by render/assets.ts with the logs' own-colour material.",
+ "about": "WORLD-TOWN v3: the town's Tripo meshes (text-to-model, made into the rock library's format by scripts/ark-assets/tripo_rock.py --smooth; files in public/ark/assets/v1/rocks/): the zoo's rockwork (render/zoo-plantings.ts) and the landmarks (render/landmarks.ts: the lighthouse, the square's fountain). Not in assets-manifest.json; drawn by render/assets.ts with its own-colour material. v3 only.",
  "assets": {
   "zoo-rockwork-ledges": {
    "set": "rocks",
@@ -22,17 +22,17 @@
      "level": "lod0",
      "file": "rocks/zoo-rockwork-ledges.lod0.glb",
      "tris": 2994,
-     "verts": 2119,
-     "bytes": 25468,
+     "verts": 1498,
+     "bytes": 19780,
      "doubleSided": true,
      "morph": false
     },
     {
      "level": "lod1",
      "file": "rocks/zoo-rockwork-ledges.lod1.glb",
-     "tris": 899,
-     "verts": 929,
-     "bytes": 12416,
+     "tris": 900,
+     "verts": 451,
+     "bytes": 7868,
      "doubleSided": true,
      "morph": false
     },
@@ -40,8 +40,8 @@
      "level": "lod2",
      "file": "rocks/zoo-rockwork-ledges.lod2.glb",
      "tris": 240,
-     "verts": 367,
-     "bytes": 5912,
+     "verts": 121,
+     "bytes": 3896,
      "doubleSided": true,
      "morph": false
     }
@@ -82,8 +82,8 @@
      "level": "lod0",
      "file": "rocks/zoo-rockwork-den.lod0.glb",
      "tris": 2994,
-     "verts": 2439,
-     "bytes": 29756,
+     "verts": 1481,
+     "bytes": 20860,
      "doubleSided": true,
      "morph": false
     },
@@ -91,8 +91,8 @@
      "level": "lod1",
      "file": "rocks/zoo-rockwork-den.lod1.glb",
      "tris": 900,
-     "verts": 1122,
-     "bytes": 14572,
+     "verts": 434,
+     "bytes": 8020,
      "doubleSided": true,
      "morph": false
     },
@@ -100,8 +100,8 @@
      "level": "lod2",
      "file": "rocks/zoo-rockwork-den.lod2.glb",
      "tris": 240,
-     "verts": 520,
-     "bytes": 6544,
+     "verts": 104,
+     "bytes": 3812,
      "doubleSided": true,
      "morph": false
     }
@@ -142,8 +142,8 @@
      "level": "lod0",
      "file": "rocks/zoo-rockwork-boulders.lod0.glb",
      "tris": 2994,
-     "verts": 2054,
-     "bytes": 25736,
+     "verts": 1499,
+     "bytes": 20372,
      "doubleSided": true,
      "morph": false
     },
@@ -151,8 +151,8 @@
      "level": "lod1",
      "file": "rocks/zoo-rockwork-boulders.lod1.glb",
      "tris": 900,
-     "verts": 923,
-     "bytes": 12816,
+     "verts": 452,
+     "bytes": 8008,
      "doubleSided": true,
      "morph": false
     },
@@ -160,8 +160,8 @@
      "level": "lod2",
      "file": "rocks/zoo-rockwork-boulders.lod2.glb",
      "tris": 240,
-     "verts": 336,
-     "bytes": 5844,
+     "verts": 122,
+     "bytes": 3928,
      "doubleSided": true,
      "morph": false
     }
@@ -180,6 +180,90 @@
     "made_by": "scripts/ark-assets/tripo_rock.py"
    },
    "crown_radius": 1.7
+  },
+  "town-lighthouse": {
+   "set": "rocks",
+   "kind": "town",
+   "variant": "lighthouse",
+   "bounds": {
+    "min": [
+     -3.758,
+     0.0,
+     -3.944
+    ],
+    "max": [
+     3.758,
+     19.0,
+     3.944
+    ]
+   },
+   "lods": [
+    {
+     "level": "lod0",
+     "file": "rocks/town-lighthouse.lod0.glb",
+     "tris": 5990,
+     "verts": 2875,
+     "bytes": 35476,
+     "doubleSided": true,
+     "morph": false
+    }
+   ],
+   "attach": 0,
+   "height": 19.0,
+   "group": "rock",
+   "lod_distances": [
+    100000,
+    100000,
+    100000
+   ],
+   "source": {
+    "vendor": "tripo",
+    "file": "town-lighthouse_model.glb",
+    "made_by": "scripts/ark-assets/tripo_rock.py"
+   },
+   "crown_radius": 3.944
+  },
+  "town-fountain": {
+   "set": "rocks",
+   "kind": "town",
+   "variant": "fountain",
+   "bounds": {
+    "min": [
+     -2.659,
+     0.0,
+     -2.657
+    ],
+    "max": [
+     2.659,
+     4.6,
+     2.657
+    ]
+   },
+   "lods": [
+    {
+     "level": "lod0",
+     "file": "rocks/town-fountain.lod0.glb",
+     "tris": 5000,
+     "verts": 2502,
+     "bytes": 31732,
+     "doubleSided": true,
+     "morph": false
+    }
+   ],
+   "attach": 0,
+   "height": 4.6,
+   "group": "rock",
+   "lod_distances": [
+    100000,
+    100000,
+    100000
+   ],
+   "source": {
+    "vendor": "tripo",
+    "file": "town-fountain_model.glb",
+    "made_by": "scripts/ark-assets/tripo_rock.py"
+   },
+   "crown_radius": 2.659
   }
  }
 }

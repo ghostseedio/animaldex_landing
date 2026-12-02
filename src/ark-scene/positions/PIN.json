@@ -10,9 +10,10 @@
   "sha256": {
     "positions.ts": "1ec985aa52ef3562d365965e97ca933ca38b6c16acaf05df1d887668209a5289",
     "atlas.json": "5bcb7e4ed16b1f111b9279ee2a2e73e399fbb8001004136de915ea324d281122",
-    "contract.json": "f21964892788f2575a3ff4398b55e121032a799c50a070ebeabbbd7e16e16854",
+    "contract.json": "358213c37be01a8b99fff0a11fcf120663b97889c9439aaa9eca135fc91e12f9",
     "sleep.json": "991567d5ecb27559af0b5e563c2b3ff79a2bce0770239439f03a62283cf06807",
-    "hunt-geometry.json": "d79f00861acc7df694e6005c5237fda02e627d9df5384922d0620157c870f96f"
+    "hunt-geometry.json": "d79f00861acc7df694e6005c5237fda02e627d9df5384922d0620157c870f96f",
+    "atlas-v3.json": "cb3f2fac95e3c7664e2afd2f6375899e9b260b50634a13ef243a2e86a17cc027"
   },
   "forestry": {
     "about": "p5 humans (AnimalDex decision 379): forestry.ts and forest-stands.json are byte-identical to AnimalDex supabase/functions/_shared/ark-positions/ (branch ark-humans-decisions 543f6c02f). forest-stands.json is generated here (scripts/ark-forest-stands.mts) and copied there. Change both together, in both repos.",
@@ -44,9 +45,10 @@
   "canopyRange": {
     "about": "Lane ARBOREAL (canopy range, behind voyage_config.canopy_range, off): canopy-range.ts is the pure trip both sides run; canopy-graph.json (scripts/ark-canopy-graph.mts, from the drawn trees and attach points) and canopy-ways.json (the modes, from field data, and each kind's row from canopy-moves.json) are generated here and copied byte-for-byte to AnimalDex supabase/functions/_shared/ark-positions/. src/lib/ark-canopy-range.test.ts checks these hashes. Change all three together, in both repos.",
     "sha256": {
-      "canopy-range.ts": "843d885880002754fc6b08d4345a77dd8f9bdde296eea73fd8dd3143e004a29b",
+      "canopy-range.ts": "8a4102304365c808a97ab040237cd9d3e0673a2dddc3743baf7fa9393e3bfcb7",
       "canopy-graph.json": "f57da0535c9fbe1620a484d390f17c354e94bcc4ed55a08b7d8ad8f0ae99f71d",
-      "canopy-ways.json": "0d045e9b66e3618b867da7cb33e94c4a4ec671a8a297e423649e181047976164"
+      "canopy-ways.json": "0d045e9b66e3618b867da7cb33e94c4a4ec671a8a297e423649e181047976164",
+      "canopy-graph-v3.json": "b1abfc1255b579ff97d11d024040270e7a3185f3216c22519fc6cfa01911bbc2"
     }
   }
 }

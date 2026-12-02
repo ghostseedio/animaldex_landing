@@ -13730,8 +13730,39 @@ const walkOf = (slug: string): number => {
     }
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {waterOuts: (id: string, from: number, slots: number) => { const e = entryById.get(id); const own = e?.sched; if (!e || !own) return []; const out: Array<{arrive: number; x: number; z: number}> = []; let previous: Trip | null = null; for (let k = 0; k < slots && out.length < 6; k++) { const trip: Trip = tripAt(worldOf(own.animal), own.profile, own.animal, from + k * SLOT_SECONDS + 1, scheduleHours, e.animal.activity, previous); previous = trip; const at = shakeStartOf(trip); if (at !== null) out.push({arrive: at, x: trip.to.x, z: trip.to.z}); } return out; }});
 
-    return {
+    // Player control (lane PC-SCENE-HOOKS, stage 1): one live session at a time, only with the `live` option. Its own
+    // chunk (`control/scene-live.ts`), loaded at the first Control; it steers through practice's puppet below.
+    let liveControl: import("@/ark-scene/control/scene-live").SceneLive | null = null;
+    let liveStarting = false;
+    const sceneHandle = {
         ...runtime.handle,
+        startControl: async (ask: import("@/ark-scene/control/scene-live").ArkControlAsk): Promise<boolean> => {
+            const live = options.live;
+            if (!live || disposed || liveStarting || liveControl?.running()) return false;
+            liveStarting = true;
+            try {
+                const {startSceneLive} = await import("@/ark-scene/control/scene-live");
+                if (disposed) return false;
+                const h = sceneHandle;
+                liveControl = await startSceneLive(
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction},
+                    ask,
+                    {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
+                );
+                return Boolean(liveControl);
+            } catch (error) {
+                console.error("[ark control] start", error);
+                options.onControl?.({kind: "denied", animalId: ask.animalId, reason: "not_here"});
+                return false;
+            } finally {
+                liveStarting = false;
+            }
+        },
+        stopControl: (reason?: "player" | "cover" | "sign_out") => {
+            liveControl?.stop(reason);
+            liveControl = null;
+        },
+        controlling: () => (liveControl?.running() ? liveControl.animalId : null),
         setPlayerRests: (rests: readonly ArkPlayerRest[] | null) => {
             playerRestsSet = rests;
         },
@@ -13825,6 +13856,9 @@ const walkOf = (slug: string): number => {
                 if (was.sched) was.sched.warm = false;
                 refreshState(was);
                 if (followId === was.animal.id) endFollow();
+                // (PC-SCENE-HOOKS: steering was the viewer's hand on the view, so the idle Watch waits its full time from
+                // the let-go, and the animal is seen where it was left; keys never touch the view's own clock.)
+                lastTouch = performance.now() / 1000;
             }
             if (!next) return true;
             const entry = findEntry(next.id);
@@ -14490,6 +14524,9 @@ const walkOf = (slug: string): number => {
             })()
         }),
         dispose: () => {
+            // (A live session lets go first: the page is going.)
+            liveControl?.stop("player");
+            liveControl = null;
             window.clearTimeout(groundChipTimer);
             groundChip?.remove();
             disposed = true;
@@ -14586,7 +14623,8 @@ const walkOf = (slug: string): number => {
             selectionBars?.dispose();
             labelLayer.remove();
         }
-    };
+    } satisfies ArkSceneHandle;
+    return sceneHandle;
 }
 
 /** ARK-ANIM: the hanging posture's act state (`behaviour-recipes.ts` postureOf: `sleep_hang`, a bat roosting head down)
