@@ -120,7 +120,7 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
     if (id === "wild") {
         const {freshWaterAt} = await import("@/ark-scene/water-level");
         const solids = solidsFromColliders(colliders);
-        const trees = await treePlacesOf(sampler, half);
+        const trees = await treePlacesOf(sampler, half, true);
         return {
             island: id,
             half,
@@ -140,7 +140,7 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
     const extra = await townMasonry(open);
     const solids = solidsFromColliders([...colliders.filter((c) => !extra.replaced.has(c.id)), ...extra.solids]);
     const roofs = await townRoofs();
-    const trees = await treePlacesOf(sampler, half);
+    const trees = await treePlacesOf(sampler, half, false);
     return {
         island: id,
         half,
@@ -163,10 +163,11 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
  * (as `canopy-points.ts` reads them for practice: a leaf's patch about its size, wood round its point, bark a hand's
  * reach), in the island's frame, as the atlas keeps them. Null: the sampler has none.
  */
-async function treePlacesOf(sampler: ArkWorldSampler, half: number): Promise<TreeIndex | null> {
+async function treePlacesOf(sampler: ArkWorldSampler, half: number, wild: boolean): Promise<TreeIndex | null> {
     const {treeIndexOf} = await import("@/ark-control/trees");
     const {treeHostOf} = await import("@/ark-scene/tree-climb");
-    return treeIndexOf(sampler as never, half, treeHostOf);
+    const {drawnTrunkOf} = await import("@/ark-scene/collide/colliders");
+    return treeIndexOf(sampler as never, half, treeHostOf, drawnTrunkOf(sampler, wild));
 }
 
 /**

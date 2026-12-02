@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import {TreeIndex, type TreePlace} from "@/ark-control/trees";
+import {inTrunkWood, TreeIndex, treeIndexOf, type DrawnTrunk, type TreePlace} from "@/ark-control/trees";
 import {CELL, WATER_KIND, cellAtPoint, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {abilitiesOf} from "@/ark-control/species";
 import {canSwitch, cellAllows} from "@/ark-control/rules";
@@ -71,4 +71,24 @@ test("live: a sparrow comes down onto the branch, perches, hops along it and tak
     }
     assert.equal(pose.mode, "air", "took off");
     assert.equal((m as unknown as {corrections: number}).corrections, 0);
+});
+
+test("a limb's or a leaf's place inside its own trunk's drawn wood is never one of the tree's places; the bark and the rest are", () => {
+    // A trunk 0.5 m round at its foot, tapering 5 cm a metre and leaning a little, 8 m up.
+    const trunk: DrawnTrunk = {x: 0, y: 0, z: 0, lx: 0.02, lz: 0, r0: 0.5, taper: -0.05, height: 8};
+    assert.ok(inTrunkWood(trunk, 0.1 + 0.02 * 6, 6, 0), "6 m up, 0.1 m off its axis: in the wood (0.2 m round there)");
+    assert.ok(!inTrunkWood(trunk, 0.3 + 0.02 * 6, 6, 0), "0.3 m off: outside it");
+    assert.ok(!inTrunkWood(trunk, 0, 9, 0), "over its top: the crown");
+    const at = (id: string, x: number, y: number) => ({id, x, y, z: 0, nx: 0, ny: 1, nz: 0, size: [0.2, 0.1, 0.2], radius: 0.1});
+    const rows: Record<string, ReturnType<typeof at>[]> = {
+        branch: [at("limb:decor1:0", 0.12, 6), at("limb:decor1:1", 1.5, 6)],
+        leaf: [at("leaf:decor1:0", 0, 4)],
+        bark: [at("bark:decor1:0", 0.45, 1)]
+    };
+    const seen = new Set<string>();
+    const sampler = {attachPoints: (tag: string, near: {x: number; z: number; r: number}) => (rows[tag] ?? []).filter((p) => Math.hypot(p.x - near.x, p.z - near.z) <= near.r && !seen.has(`${tag}${p.id}${near.x}${near.z}`))};
+    const index = treeIndexOf(sampler, 16, (id) => id.split(":")[1] ?? null, (host) => (host === "decor1" ? trunk : null))!;
+    assert.deepEqual(index.list.map((p) => `${p.tag}@${p.x.toFixed(2)}`).sort(), ["bark@0.45", "branch@1.50"]);
+    const all = treeIndexOf(sampler, 16, (id) => id.split(":")[1] ?? null)!;
+    assert.equal(all.list.length, 4, "without the trunk: all four, as before");
 });

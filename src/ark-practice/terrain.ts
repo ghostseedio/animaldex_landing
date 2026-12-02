@@ -13,6 +13,7 @@
 export type IslandPens = {penAt(x: number, z: number): number; readonly pens: readonly PenInfo[]};
 
 import {treeIndexOf} from "@/ark-control/trees";
+import {drawnTrunkOf} from "@/ark-scene/collide/colliders";
 import {treeHostOf} from "@/ark-scene/tree-climb";
 import {CELL_SIZE, cellAt, keyIndex, penOfKey, samplerSource, withPen, type CellSource, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {IslandId} from "@/ark-control/islands";
@@ -30,7 +31,7 @@ import {WATER_KIND, type WaterKindCode} from "@/ark-control/terrain";
  */
 export function practiceWildSource(half: number, sampler: ArkWorldSampler): CellSource {
     const solids = solidsFromColliders((sampler.colliders?.list ?? []) as unknown as ColliderLike[]);
-    const trees = treeIndexOf(sampler as never, half, treeHostOf);
+    const trees = treeIndexOf(sampler as never, half, treeHostOf, drawnTrunkOf(sampler, true));
     return {
         island: "wild",
         half,

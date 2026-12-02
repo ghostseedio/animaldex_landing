@@ -25,7 +25,8 @@
 import {hostNames} from "@/ark-scene/host-ids";
 import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {forestFill, worldDecor, type DecorItem} from "@/ark-scene/decor";
-import {assetTrunk} from "@/ark-scene/tree-assets";
+import {assetTreePlacement, assetTrunk} from "@/ark-scene/tree-assets";
+import {placedTrunk, type Trunk} from "@/ark-scene/tree-climb";
 import {trunkOf} from "@/ark-scene/vegetation";
 import {canopyTree, COTTAGE, DECOR_SINK} from "@/ark-scene/micro-decor";
 import {drawnRocks} from "@/ark-scene/map/rocks";
@@ -401,6 +402,47 @@ export function buildGates(plots: HomePlot[] | null): Gate[] {
         }
     }
     return out;
+}
+
+/**
+ * The wild island's asset trees' trunks as drawn, by host (lane SURFACES, PC-FEEL's case 2026-12-03: a woodpecker perched
+ * on a limb place 0.57 m from its trunk's axis, above the trunk collider's top and inside the drawn near-detail trunk):
+ * each tree's axis, its lean and its taper fitted from its asset's own bark (`tree-climb.ts` placedTrunk), placed as the
+ * renderer places it (`assetTreePlacement`). The collider stays the plain cylinder it was; this is for the places on it.
+ * Hosts named as `buildColliders` names them; a tree drawn in its own shape (no asset) has none.
+ */
+export function drawnTrunks(): Map<string, Trunk> {
+    if (trunksKept) return trunksKept;
+    const out = new Map<string, Trunk>();
+    const decor = worldDecor();
+    const fill = forestFill();
+    const jungle = jungleTrees();
+    const hosts = [hostNames("decor", decor), hostNames("fill", fill), hostNames("jungle", jungle)];
+    [decor, fill as DecorItem[], jungle as DecorItem[]].forEach((items, k) => {
+        items.forEach((item, i) => {
+            if (!TREE_KINDS.has(item.kind)) return;
+            const placed = assetTreePlacement(item);
+            if (!placed) return;
+            const trunk = placedTrunk(placed.id, {root: {x: placed.x, y: placed.y, z: placed.z}, rotation: placed.rotation, scale: placed.scale});
+            if (trunk) out.set(hosts[k][i], trunk);
+        });
+    });
+    trunksKept = out;
+    return out;
+}
+let trunksKept: Map<string, Trunk> | null = null;
+onArkWorld(() => {
+    trunksKept = null;
+});
+
+/**
+ * A tree host's drawn trunk for this sampler, in its frame: the town's own (`treeTrunk`), else on the wild island its
+ * asset tree's (`drawnTrunks`); null: none known (its places are kept as they are).
+ */
+export function drawnTrunkOf(sampler: {treeTrunk?(host: string): Trunk | null}, wild: boolean): (host: string) => Trunk | null {
+    const own = sampler.treeTrunk ? (host: string) => sampler.treeTrunk!(host) : null;
+    const trunks = wild ? drawnTrunks() : null;
+    return (host) => own?.(host) ?? trunks?.get(host) ?? null;
 }
 
 /** Every collider in the world for these plots (the hamlet's: `map/hamlet.ts` hamletPlotsFor; today's by default). */

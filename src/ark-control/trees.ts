@@ -132,15 +132,31 @@ export class TreeIndex {
 }
 const scratch: TreePlace[] = [];
 
+/** A tree's trunk as drawn (`tree-climb.ts` Trunk): its axis from its foot (x, y, z) leaning (lx, lz) a metre up, its radius r0 there tapering by `taper` a metre, up to `height`. */
+export type DrawnTrunk = {x: number; y: number; z: number; lx: number; lz: number; r0: number; taper: number; height: number};
+
+/**
+ * Inside a drawn trunk's wood at a point, by more than `margin` (m) (lane SURFACES, PC-FEEL's case 2026-12-03: a limb
+ * place 0.57 m from a trunk's axis, over the collider's top and inside the drawn near-detail trunk, where a perched bird
+ * was hidden in the wood from every side). Of the wild island's 28,883 branch and leaf places 1,345 were (a median 10 cm
+ * in, 28 cm at p95); the trunk fitted to each asset's own bark meets the bark places to 1.8 cm (p95).
+ */
+export function inTrunkWood(t: DrawnTrunk, x: number, y: number, z: number, margin = 0.02): boolean {
+    const h = y - t.y;
+    if (h < 0 || h > t.height) return false;
+    const r = t.r0 + t.taper * h;
+    return r > margin && Math.hypot(x - (t.x + t.lx * h), z - (t.z + t.lz * h)) < r - margin;
+}
+
 /** What `treeIndexOf` reads of a sampler: its attach points by tag (`world-sampler.ts` attachPoints). */
 type AttachSource = {attachPoints?(tag: string, near: {x: number; z: number; r: number}): readonly {id: string; x: number; y: number; z: number; nx: number; ny: number; nz: number; size: readonly number[]; radius?: number}[]};
 
 /**
  * The drawn trees' places on an island: every leaf, branch and bark attach point of a tree (`hostOf`: its tree, null for
  * anything else), as `canopy-points.ts` reads them for practice (a leaf's patch about its size, wood round its point,
- * bark a hand's reach), as the atlas keeps them (`canonical`). Null: none.
+ * bark a hand's reach), as the atlas keeps them (`canonical`), none inside its trunk's wood (`trunkOf`). Null: none.
  */
-export function treeIndexOf(sampler: AttachSource, half: number, hostOf: (id: string) => string | null): TreeIndex | null {
+export function treeIndexOf(sampler: AttachSource, half: number, hostOf: (id: string) => string | null, trunkOf?: ((host: string) => DrawnTrunk | null) | null): TreeIndex | null {
     if (!sampler.attachPoints) return null;
     const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
     const seen = new Set<string>();
@@ -154,6 +170,9 @@ export function treeIndexOf(sampler: AttachSource, half: number, hostOf: (id: st
                     seen.add(p.id);
                     const host = hostOf(p.id);
                     if (!host) continue;
+                    // (Never a leaf's or a limb's place inside its own trunk's wood, as drawn: `inTrunkWood`.)
+                    const trunk = tag === "bark" ? null : trunkOf?.(host) ?? null;
+                    if (trunk && inTrunkWood(trunk, p.x, p.y, p.z)) continue;
                     const r = tag === "leaf" ? clamp(p.size[1], 0.05, 0.15) : tag === "bark" ? 0.2 : clamp(Math.max(p.radius ?? 0, p.size[1]), 0.06, 0.25);
                     places.push({host, x: p.x, y: p.y, z: p.z, nx: p.nx, ny: p.ny, nz: p.nz, r, blade: tag === "leaf", tag});
                 }
