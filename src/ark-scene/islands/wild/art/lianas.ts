@@ -173,19 +173,31 @@ export function lianaLinks(): LianaLink[] {
     return (cached = out);
 }
 
-/** The hanging vines: from limbs of one tree in three, two to four strands each, down most of the way to the floor. */
+/**
+ * The hanging vines: from one broadleaf tree in two, on its holds higher than 5 m, single strands and curtains (a
+ * row of three to six strands a few tens of centimetres apart along one branch), most of the way to the floor.
+ */
 export function vineCurtains(): Array<{x: number; y: number; z: number; length: number; girth: number; host: string}> {
     if (curtains) return curtains;
     if (!wildV3()) return [];
     const out: Array<{x: number; y: number; z: number; length: number; girth: number; host: string}> = [];
     jungleTrees().forEach((t, j) => {
-        if (unit(t.x, t.z, 7) > 0.34) return;
-        const list = treeHolds(j).filter((h) => (h.tag === "canopy_hang" || h.tag === "branch") && h.position.y - t.y > 7);
-        const n = Math.min(list.length, 2 + Math.floor(unit(t.z, t.x, 8) * 3));
+        if (t.kind === "palm" || unit(t.x, t.z, 7) > 0.5) return;
+        const list = treeHolds(j).filter((h) => (h.tag === "canopy_hang" || h.tag === "branch" || h.tag === "limb") && h.position.y - t.y > 5);
+        if (!list.length) return;
+        const n = Math.min(list.length, 2 + Math.floor(unit(t.z, t.x, 8) * 4));
         for (let k = 0; k < n; k++) {
             const h = list[Math.floor(unit(j, k, 9) * list.length)];
-            const drop = (h.position.y - t.y) * (0.45 + 0.4 * unit(j, k, 10));
-            out.push({x: h.position.x, y: h.position.y, z: h.position.z, length: drop, girth: 0.025 + 0.02 * unit(k, j, 11), host: h.host});
+            const over = h.position.y - t.y;
+            // (One hold in three a curtain: strands in a row across the branch's run, each its own length.)
+            const strands = unit(j, k, 12) < 0.34 ? 3 + Math.floor(unit(k, j, 13) * 4) : 1;
+            const ax = Math.cos(unit(j, k, 14) * Math.PI * 2);
+            const az = Math.sin(unit(j, k, 14) * Math.PI * 2);
+            for (let s = 0; s < strands; s++) {
+                const off = (s - (strands - 1) / 2) * (0.25 + 0.2 * unit(j, s, 15));
+                const drop = over * (0.7 + 0.27 * unit(j * 7 + s, k, 10));
+                out.push({x: h.position.x + ax * off, y: h.position.y, z: h.position.z + az * off, length: drop, girth: 0.025 + 0.02 * unit(k + s, j, 11), host: h.host});
+            }
         }
     });
     return (curtains = out);

@@ -64,13 +64,13 @@ export const BAND_RECIPES: Partial<Record<HabitatBand, BandRecipe>> = {
         plants: {
             // (Denser and bigger than a real floor's: the stills, 2026-12-02, at a real floor's counts read as the
             // temperate wood with a few more ferns. The near ring is drawn whole, the far thinned: `jungle-render.ts`.)
-            alocasia: {perHa: 1100, scale: [1, 1.9], clump: 3},
-            monstera: {perHa: 650, scale: [1, 1.7], clump: 3},
+            alocasia: {perHa: 1300, scale: [1, 1.9], clump: 3},
+            monstera: {perHa: 800, scale: [1, 1.7], clump: 3},
             fern: {perHa: 2600, scale: [0.9, 1.7], clump: 6},
-            "tree-fern": {perHa: 150, scale: [0.9, 1.5], clump: 2},
-            banana: {perHa: 220, scale: [1, 1.5], clump: 4},
-            heliconia: {perHa: 260, scale: [0.9, 1.4], clump: 5},
-            palmlet: {perHa: 300, scale: [0.85, 1.35], clump: 3}
+            "tree-fern": {perHa: 330, scale: [0.9, 1.5], clump: 2},
+            banana: {perHa: 380, scale: [1, 1.5], clump: 4},
+            heliconia: {perHa: 380, scale: [0.9, 1.4], clump: 5},
+            palmlet: {perHa: 560, scale: [0.85, 1.35], clump: 3}
         },
         floor: {grass: 0.05, litter: 1.6, mossyLogsPerHa: 14, ferns: 1.5},
         epiphytesPerTree: 3,
