@@ -475,6 +475,7 @@ export class PracticeRoom {
     /** PC-FEEL item 3: the nearest prey its kind eats (the scene's word), the hunt on, and where its prey is drawn now. */
     private preyNow: HuntTarget | null = null;
     private hunt: Hunt | null = null;
+    private preySeen: {x: number; z: number; at: number} | null = null;
     private preyAt: ((id: string) => {x: number; z: number} | null) | null = null;
     /** The hunt's line for the HUD (its phase, or how it ended), and till when an ending stays up (ms). */
     huntLine: string | null = null;
@@ -665,6 +666,7 @@ export class PracticeRoom {
         const intel = intelProfile(this.o.animal.slug);
         const length = Math.max(this.a.D, 0.03);
         const style = huntStyleOf(intel.hunt, {length, canFly: this.a.canFly, plan: intel.plan});
+        this.preySeen = null;
         this.hunt = {target, style, phase: "approach", since: now / 1000, rushAt: null, rushFrom: rushDistance(style, length, target), takenOver: false, jumped: false};
         this.active = null;
         this.log(`[ark practice] hunt (${style}): the ${target.name}, rush from ${this.hunt.rushFrom.toFixed(1)} m (practice: nothing is eaten or recorded)`);
@@ -807,7 +809,10 @@ export class PracticeRoom {
     private huntInput(player: ControlInput, now: number): ControlInput {
         const h = this.hunt!;
         const m = this.mover;
-        const prey = this.preyAt?.(h.target.id) ?? null;
+        // (Where it was last seen, for up to 2 s: a prey drawn one frame and not the next is not lost.)
+        const seen = this.preyAt?.(h.target.id) ?? null;
+        if (seen) this.preySeen = {x: seen.x, z: seen.z, at: now};
+        const prey = seen ?? (this.preySeen && now - this.preySeen.at < 2000 ? this.preySeen : null);
         const res = huntStep(h, {x: m.x, z: m.z, y: m.y, length: Math.max(this.a.D, 0.03), mode: m.mode, canJump: jumpOf(this.a) !== null, stamina: this.meters.stamina}, prey, player, now / 1000);
         this.hunt = res.hunt;
         this.huntLine = res.line;

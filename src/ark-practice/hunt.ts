@@ -65,11 +65,11 @@ export function catchDistance(myLength: number, preyLength: number): number {
 
 /**
  * How hard it presses on in the approach (0–1 of its walk): far off, every style walks openly toward it (a cat crossing a
- * field to the hedge its prey is by); inside three rush distances a stalker goes low and slow, an ambusher creeps, a wader
- * wades step by step; a courser keeps its steady walk.
+ * field to the hedge its prey is by); inside two rush distances a stalker slows, an ambusher creeps, a wader wades step by
+ * step, and only just outside its rush does a stalker drop into its crouch; a courser keeps its steady walk.
  */
 function approachAmount(style: HuntStyle, d: number, rushFrom: number): number {
-    if (style === "pursuit" || style === "stoop" || d > rushFrom * 3 + 4) return 1;
+    if (style === "pursuit" || style === "stoop" || d > rushFrom * 2 + 3) return 1;
     return style === "stalk" || style === "pounce" ? 0.55 : 0.6;
 }
 
@@ -98,7 +98,10 @@ export function huntStep(h: Hunt, me: {x: number; z: number; y: number; length: 
     const ux = dx / (d || 1);
     const uz = dz / (d || 1);
     const rush = hunt.phase === "rush";
-    let input: ControlInput = {...NO_INPUT, dirX: ux, dirZ: uz, amount: rush ? 1 : approachAmount(hunt.style, d, hunt.rushFrom), run: rush, sprint: rush && hunt.style === "pursuit", stalk: !rush && (hunt.style === "stalk" || hunt.style === "pounce") && d <= hunt.rushFrom * 3 + 4};
+    // (Far off, it travels at its trot or run, as a predator crossing open ground to where its prey is does; it slows
+    // to its walk and its stalk only nearer.)
+    const far = !rush && d > hunt.rushFrom * 3 + 10;
+    let input: ControlInput = {...NO_INPUT, dirX: ux, dirZ: uz, amount: rush ? 1 : approachAmount(hunt.style, d, hunt.rushFrom), run: rush || far, sprint: rush && hunt.style === "pursuit", stalk: !rush && (hunt.style === "stalk" || hunt.style === "pounce") && d <= hunt.rushFrom * 1.6 + 1};
     if (hunt.style === "stoop") {
         // A flyer: up off the ground, over it, then down on it.
         if (me.mode !== "air") input = {...input, takeoff: true, flap: true, run: false, sprint: false};
