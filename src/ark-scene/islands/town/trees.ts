@@ -343,10 +343,13 @@ export function townZooTrees(layout: ZooLayout, plan: TownPlan = townPlan()): To
         const r = rng(hashText(`${e.slot.id}:trees`));
         const wanted: Array<{kind: TreeKind; height: number; n: number; margin: number}> =
             e.slot.safari ? SAFARI_TREES[e.slot.safari]
-            : e.type === "savanna_paddocks" ? [{kind: "acacia", height: 8, n: 2, margin: 5}]
-                : e.type === "bears_wolves" ? [{kind: "pine", height: 13, n: 2, margin: 4}]
-                    : e.type === "hoofstock_paddocks" ? [{kind: "oak", height: 14, n: 1, margin: 6}]
-                        : ZOO_TYPES[e.type].form === "aviary" ? [{kind: "birch", height: 6, n: 1, margin: 3}] : [];
+            : // (WORLD-TOWN, v3, the coordinator: "each enclosure's interior dressed for its habitat ... instead of plain
+            // dirt squares": groups of its trees, not one or two.)
+            e.type === "savanna_paddocks" ? [{kind: "acacia", height: 8, n: TOWN_V3 ? 5 : 2, margin: 5}]
+                : e.type === "bears_wolves" ? [{kind: "pine", height: 13, n: TOWN_V3 ? 6 : 2, margin: 4}]
+                    : e.type === "hoofstock_paddocks" ? [{kind: "oak", height: 14, n: TOWN_V3 ? 4 : 1, margin: 6}]
+                        : e.type === "childrens_farm" && TOWN_V3 ? [{kind: "apple", height: 5, n: 3, margin: 3}]
+                            : ZOO_TYPES[e.type].form === "aviary" ? [{kind: "birch", height: 6, n: 1, margin: 3}] : [];
         // p5 (zoospace): the dome's trees are its own list (`dome.ts` DOME_TREES: planes, oaks, a lime, palms, a willow).
         if (e.slot.annex === "dome") {
             DOME_TREES.forEach((t, i) => {
@@ -357,12 +360,13 @@ export function townZooTrees(layout: ZooLayout, plan: TownPlan = townPlan()): To
         }
         for (const w of wanted) {
             let placed = 0;
-            const spots = e.slot.safari ? zooSpotsOf(e) : [];
-            for (let attempt = 0; attempt < (e.slot.safari ? w.n * 6 : 12) && placed < w.n; attempt++) {
+            const spots = e.slot.safari || TOWN_V3 ? zooSpotsOf(e) : [];
+            for (let attempt = 0; attempt < (e.slot.safari || TOWN_V3 ? w.n * 6 : 12) && placed < w.n; attempt++) {
                 const p = local(s, (r() - 0.5) * Math.max(s.w - w.margin * 2, 1), (r() - 0.5) * Math.max(s.d - w.margin * 2, 1));
                 if (inPool(e.pool, p.x, p.z)) continue;
-                // p4 (safari): clear of the residents' spots, the waters, the kopjes and the mounds.
-                if (e.slot.safari && !safariTreeClear(p.x, p.z, spots)) continue;
+                // p4 (safari): clear of the residents' spots, the waters, the kopjes and the mounds. (v3: every
+                // enclosure's trees clear of its residents' spots.)
+                if ((e.slot.safari || TOWN_V3) && !safariTreeClear(p.x, p.z, spots)) continue;
                 const seed = hashText(`${e.slot.id}:tree:${attempt}`);
                 const height = w.height * (0.9 + r() * 0.25);
                 const tree = settleOne(spacing, blockers, `zoo:${e.slot.id}:${attempt}`, w.kind, p.x, p.z, 1, seed, e.slot.id, Math.min(height, ZOO_TYPES[e.type].form === "aviary" ? 6.5 : height));

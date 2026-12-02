@@ -1829,9 +1829,31 @@ function plant(ctx: Full) {
                 const off = side * (path.width / 2 + 1.6);
                 const px = point.x - dir.z * off;
                 const pz = point.z + dir.x * off;
-                // (v3: fewer, so the paths are not avenues; the clumps below do the planting.)
-                if (r() < (TOWN_V3 ? 0.8 : 0.45) || !clear(px, pz, 0.9)) continue;
+                if (TOWN_V3 || r() < 0.45 || !clear(px, pz, 0.9)) continue;
                 add(px, pz, (["lime", "birch", "plane", "oak", "pine"] as TreeKind[])[Math.floor(r() * 5)], 0.6 + r() * 0.35, `zoo-p-${id}-${a}-${side}`);
+            }
+        }
+    }
+    // WORLD-TOWN (v3, the coordinator: "dense tree and shrub belts along both sides of every path, so they read as
+    // garden walks"): every zoo path's verges planted thick, shrubs near the path and trees behind them, with a break
+    // where a plot's front looks onto the path (every 30 m or so), so the walks are green corridors.
+    if (TOWN_V3) {
+        const rb = rng(hashText("zoo-belts"));
+        for (const path of ctx.streets.filter((st) => st.kind === "zoo_path" && (st.id.startsWith("zoo_") || st.id === "dome_walk"))) {
+            const length = polylineLength(path.line);
+            for (let a = 3; a < length - 3; a += 2.6) {
+                // (A view gap: 6 m open in every 30.)
+                if (a % 30 < 6) continue;
+                const {point, dir} = polylineAt(path.line, a);
+                for (const side of [-1, 1]) {
+                    if (rb() < 0.2) continue;
+                    const tree = rb() < 0.35;
+                    const off = side * (path.width / 2 + (tree ? 3 + rb() * 1.2 : 1.1 + rb() * 0.8));
+                    const px = point.x - dir.z * off + (rb() - 0.5) * 0.8;
+                    const pz = point.z + dir.x * off + (rb() - 0.5) * 0.8;
+                    if (!clear(px, pz, tree ? 0.9 : 0.5) || ctx.trees.some((t) => Math.hypot(t.x - px, t.z - pz) < (tree ? 3.6 : 1.6))) continue;
+                    add(px, pz, tree ? (["lime", "birch", "cherry", "yew", "plane"] as TreeKind[])[Math.floor(rb() * 5)] : "hedge_shrub", tree ? 0.55 + rb() * 0.3 : 0.8 + rb() * 0.4, `zoo-belt-${path.id}-${Math.round(a * 10)}-${side}`);
+                }
             }
         }
     }
