@@ -17,6 +17,7 @@
  */
 
 import {DOME_LAGOON, inDome} from "@/ark-scene/islands/town/dome";
+import {spreadArea, spreadAt, spreadPoly, spreadPt, spreadThing, S, TOWN_SPREAD} from "@/ark-scene/islands/town/spread";
 import {box, corners, ellipse, inBox, polylineAt, smoothLine, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import type {ZooEnclosureType} from "@/ark-scene/islands/town/zoo-types";
 import residents from "@/ark-scene/islands/town/safari-residents.json";
@@ -41,7 +42,8 @@ export type SafariArea = {
 };
 
 /** The lobe's habitats (local frame; z negative is north). Each box clear of the loop road by 2 m or more. */
-export const SAFARI_AREAS: SafariArea[] = [
+export const SAFARI_AREAS: SafariArea[] = (
+    [
     {id: "safari_plains-1", habitat: "plains", type: "savanna_paddocks", capacity: 40, at: box(-152, -233.5, 86, 27), predator: false, waters: [{x: -133, z: -237, rx: 7.5, rz: 4.6, rot: 0.2, depth: 0.9}], label: "Savanna plains"},
     {id: "safari_desert-1", habitat: "desert", type: "savanna_paddocks", capacity: 12, at: box(-226, -233.5, 50, 25), predator: false, waters: [{x: -214, z: -228, rx: 3, rz: 2, rot: 0.5, depth: 0.5}], label: "Desert and scrub"},
     {id: "safari_forest-1", habitat: "forest", type: "savanna_paddocks", capacity: 16, at: box(-216, -267, 58, 18), predator: false, waters: [{x: -201, z: -269, rx: 5.5, rz: 3.2, rot: -0.3, depth: 1.1}], label: "Asian forest edge"},
@@ -50,11 +52,12 @@ export const SAFARI_AREAS: SafariArea[] = [
     {id: "safari_tigers-1", habitat: "tigers", type: "big_cats", capacity: 8, at: box(-226, -196, 54, 24), predator: true, waters: [{x: -240, z: -192, rx: 4, rz: 2.8, rot: 0.3, depth: 0.8}], label: "Tiger forest"},
     {id: "safari_hyenas-1", habitat: "hyenas", type: "bears_wolves", capacity: 8, at: box(-180, -201, 24, 15), predator: true, waters: [], label: "Hyena kopje"},
     {id: "safari_lions-1", habitat: "lions", type: "big_cats", capacity: 8, at: box(-139, -201, 48, 15), predator: true, waters: [{x: -122, z: -199, rx: 3, rz: 2, rot: 0, depth: 0.6}], label: "Lion pride"}
-];
+    ] as SafariArea[]
+).map((a) => ({...a, at: spreadArea(a.at), waters: a.waters.map(spreadAt)}));
 
 /** The visitor loop (a gravel track 5 m wide), closed: south leg west, round the west end, north leg east, round the east end. */
 export const SAFARI_LOOP: Poly = smoothLine(
-    [
+    spreadPoly([
         {x: -100, z: -215},
         {x: -150, z: -213.6},
         {x: -200, z: -215},
@@ -70,19 +73,24 @@ export const SAFARI_LOOP: Poly = smoothLine(
         {x: -95, z: -236},
         {x: -96, z: -224},
         {x: -100, z: -215}
-    ],
+    ]),
     2
 );
 export const SAFARI_ROAD_WIDTH = 5;
 
 /** From the gatehouse to the loop's south-east corner. */
-export const SAFARI_GATE_ROAD: Poly = [
-    {x: -66, z: -206},
-    {x: -68, z: -212},
-    {x: -78, z: -215.5},
-    {x: -100, z: -215},
-    {x: -105, z: -214.85}
-];
+export const SAFARI_GATE_ROAD: Poly = (() => {
+    const road = spreadPoly([
+        {x: -66, z: -206},
+        {x: -68, z: -212},
+        {x: -78, z: -215.5},
+        {x: -100, z: -215},
+        {x: -105, z: -214.85}
+    ]);
+    // (v3: its last stretch, on over the loop's start, kept 5 m as authored: the two cut each other cleanly then.)
+    if (TOWN_SPREAD !== 1) road[road.length - 1] = {x: road[road.length - 2].x - 5, z: road[road.length - 2].z + 0.15};
+    return road;
+})();
 
 /**
  * The gate arch's place (ark-world, decision 447: "gate arch slightly off the road"): across the gate road, `GATE_ARCH_ALONG` m
@@ -114,7 +122,7 @@ export const SAFARI_LOOP_STREET: Poly = (() => {
 })();
 
 /** The entrance: plaza, car park (off Farm Road's west end), depot, the zoo's walk, the hub. */
-export const SAFARI = {
+const SAFARI_A = {
     plaza: box(-66, -197, 28, 18),
     carPark: box(-66.5, -172, 19, 28),
     depot: box(-91, -200, 20, 13),
@@ -140,27 +148,49 @@ export const SAFARI = {
     ],
     towerHeight: 14
 };
+/** (v3: the grounds spread, the buildings and decks moved with their middles, `spread.ts`.) */
+export const SAFARI: typeof SAFARI_A = {
+    ...SAFARI_A,
+    plaza: spreadArea(SAFARI_A.plaza),
+    carPark: spreadArea(SAFARI_A.carPark),
+    depot: spreadArea(SAFARI_A.depot),
+    hub: spreadArea(SAFARI_A.hub),
+    gatehouse: spreadThing(SAFARI_A.gatehouse),
+    kiosks: SAFARI_A.kiosks.map(spreadThing),
+    depotShed: spreadThing(SAFARI_A.depotShed),
+    lodge: spreadThing(SAFARI_A.lodge),
+    toilets: spreadThing(SAFARI_A.toilets),
+    tower: spreadThing(SAFARI_A.tower),
+    walk: spreadPoly(SAFARI_A.walk),
+    drive: spreadPoly(SAFARI_A.drive),
+    boardwalk: spreadPoly(SAFARI_A.boardwalk),
+    decks: SAFARI_A.decks.map(spreadAt)
+};
 
 /** Rock outcrops (kopjes): granite boulders piled in the plains, the hyenas' and the lions' areas. */
-export const SAFARI_KOPJES: Array<{x: number; z: number; r: number; h: number; seed: number}> = [
+export const SAFARI_KOPJES: Array<{x: number; z: number; r: number; h: number; seed: number}> = (
+    [
     {x: -176, z: -229, r: 5.5, h: 3.6, seed: 11},
     {x: -117, z: -228, r: 4, h: 2.6, seed: 23},
     {x: -183, z: -203, r: 4, h: 2.8, seed: 37},
     {x: -153, z: -203, r: 3.6, h: 2.4, seed: 41},
     {x: -238, z: -226, r: 3.2, h: 2.2, seed: 53}
-];
+    ] as Array<{x: number; z: number; r: number; h: number; seed: number}>
+).map(spreadAt);
 
 /** Termite mounds on the plains and the lions' grass. */
-export const SAFARI_TERMITES: Pt[] = [
+export const SAFARI_TERMITES: Pt[] = (
+    [
     {x: -160, z: -243},
     {x: -118, z: -243},
     {x: -190, z: -222},
     {x: -146, z: -224},
     {x: -128, z: -205}
-];
+    ] as Pt[]
+).map(spreadPt);
 
 /** The safari's whole footprint (for quick rejection): the lobe north of the zoo. */
-export const SAFARI_BOUNDS = {x0: -272, x1: -46, z0: -284, z1: -150};
+export const SAFARI_BOUNDS = {x0: S(-272), x1: S(-46), z0: S(-284), z1: S(-150)};
 
 /** (p5 (zoospace): and the free-flight dome's footprint, whose lagoon is cut into the ground as the waterholes are.) */
 export function inSafari(x: number, z: number): boolean {

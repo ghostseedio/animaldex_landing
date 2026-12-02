@@ -12,6 +12,7 @@ import {townTrees} from "@/ark-scene/islands/town/trees";
 import {townBikeSpots} from "@/ark-scene/islands/town/render/vehicles";
 import {boxesOverlap, clearOfDoors, homeDoors, houseDoorU, spotBox, townDoorWays} from "@/ark-scene/islands/town/doors";
 import {inBox, toLocal} from "@/ark-scene/islands/town/geom";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 
 const plan = townPlan();
 const ways = townDoorWays(plan);
@@ -141,7 +142,8 @@ test("each boundary's far body and near detail are drawn, the near only on top (
         near += b.triangles;
     }
     // The budget (graphics pass 1): the always-drawn bodies stay cheap; the near detail is built per chunk near the camera.
-    assert.ok(far < 70_000, `far ${far}`);
+    // (WORLD-TOWN, v3: the half-as-big-again town's hedges and fences, the farms' new fields among them: 80,000.)
+    assert.ok(far < (TOWN_V3 ? 80_000 : 70_000), `far ${far}`);
     assert.ok(near < 90_000, `near ${near}`);
 });
 

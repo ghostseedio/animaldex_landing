@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {townPlan} from "@/ark-scene/islands/town/plan";
+import {local} from "@/ark-scene/islands/town/geom";
 import {townColliderSet} from "@/ark-scene/islands/town/colliders";
 import {partsOf, townBuildingParts} from "@/ark-scene/islands/town/building-parts";
 import {buildBuilding, newBuildingChunk} from "@/ark-scene/islands/town/render/buildings";
@@ -18,9 +19,9 @@ const plan = townPlan();
 const set = townColliderSet([], {x: 0, z: 0});
 
 test("the brown tabby's bed in house-66's bay is inside a collider now (it was clear of every one)", () => {
-    // (Its bed in the town's frame, from the seat audit's row; a cat lying there, 0.15 m round, from the ground up.)
-    const x = 61.97;
-    const z = 95.53;
+    // (Its bed in the town's frame, from the seat audit's row; a cat lying there, 0.15 m round, from the ground up. In the
+    // house's own frame, so the v3 town, where the house stands elsewhere, asks the same place: (61.97, 95.53) today.)
+    const {x, z} = local(plan.buildings.find((b) => b.id === "house-66")!.at, 61.97 - 63.16806774384653, 95.53 - 90.52543160167988);
     const g = townHeight(x, z);
     const footprintOnly = set.list.filter((c) => !c.id.includes(":part:"));
     assert.ok(!footprintOnly.some((c) => c.shape === "box" && c.id === "town:house-66" && Math.abs((x - c.cx) * c.cos - (z - c.cz) * c.sin) <= c.hx1 && Math.abs((x - c.cx) * c.sin + (z - c.cz) * c.cos) <= c.hz1), "the bed is outside the house's footprint");

@@ -24,6 +24,9 @@
  * `--world v2` alone the bigger wild island by itself (`world.ts` reads the world before anything builds:
  * `runtime/measure-world.ts`). Every row says which world it measured (`world`).
  *
+ * `--heap-snapshot <s>`: a full heap snapshot at that second, `<device>-<run>.heapsnapshot`.
+ * `--retained <s>`: a sampling heap profile of what is still held at that second (after two forced collections), by
+ * allocation site, in `<device>-<run>-retained.txt` (`--alloc <s>` counts the garbage too).
  * Decision 292's heap budget: `--gc-points` forces a collection (DevTools `HeapProfiler.collectGarbage`, twice) at the
  * first frame and in steady play (`--gc-steady <s>` from the navigation, default 80) and reports the JS heap just before
  * and after each (`gc`). Each forced collection is a long frame in the frame numbers. `--production` builds the page as
@@ -496,6 +499,57 @@ for (const deviceName of devices) {
         // `--alloc 26`: a sampling allocation profile from navigation to that second, garbage included (what a load's
         // transient peak is made of), top allocators written to `<device>-<run>-alloc.txt`.
         const allocUntil = Number(arg("alloc", "0"));
+        // `--retained 70`: the same sampling profile without the garbage, stopped after two forced collections at that
+        // second: what the heap still holds, by allocation site, written to `<device>-<run>-retained.txt`.
+        const retainedAt = Number(arg("retained", "0"));
+        if (retainedAt > 0) {
+            await cdp.send("HeapProfiler.enable");
+            await cdp.send("HeapProfiler.startSampling", {samplingInterval: 32768});
+            setTimeout(async () => {
+                const file = path.join(out, `${deviceName}-${run}-retained.txt`);
+                try {
+                    await cdp.send("HeapProfiler.collectGarbage");
+                    await cdp.send("HeapProfiler.collectGarbage");
+                    const {profile} = await cdp.send("HeapProfiler.stopSampling");
+                    const self = new Map();
+                    const visit = (node, stack) => {
+                        const key = `${node.callFrame.functionName || "(anonymous)"} ${node.callFrame.url.split("/").pop()}:${node.callFrame.lineNumber + 1}`;
+                        const chain = [key, ...stack].slice(0, 4).join(" < ");
+                        if (node.selfSize) self.set(chain, (self.get(chain) ?? 0) + node.selfSize);
+                        for (const child of node.children ?? []) visit(child, [key, ...stack]);
+                    };
+                    visit(profile.head, []);
+                    const total = [...self.values()].reduce((a, b) => a + b, 0);
+                    const top = [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 120).map(([key, bytes]) => `${(bytes / 2 ** 20).toFixed(2)} MB  ${key}`);
+                    writeFileSync(file, `retained at ${retainedAt} s after two collections (sampled): ${(total / 2 ** 20).toFixed(1)} MB\n${top.join("\n")}\n`);
+                } catch (error) {
+                    writeFileSync(file, `failed: ${error}\n`);
+                }
+            }, retainedAt * 1000);
+        }
+        // `--heap-snapshot 75`: a full heap snapshot at that second (after two forced collections), streamed to
+        // `<device>-<run>.heapsnapshot` (a few hundred MB: for finding what holds the heap, not for every run).
+        const snapshotAt = Number(arg("heap-snapshot", "0"));
+        if (snapshotAt > 0) {
+            setTimeout(async () => {
+                const file = path.join(out, `${deviceName}-${run}.heapsnapshot`);
+                try {
+                    const {createWriteStream} = await import("node:fs");
+                    const stream = createWriteStream(file);
+                    const onChunk = (event) => stream.write(event.chunk);
+                    cdp.on("HeapProfiler.addHeapSnapshotChunk", onChunk);
+                    await cdp.send("HeapProfiler.enable");
+                    await cdp.send("HeapProfiler.collectGarbage");
+                    await cdp.send("HeapProfiler.collectGarbage");
+                    await cdp.send("HeapProfiler.takeHeapSnapshot", {reportProgress: false, captureNumericValue: false});
+                    cdp.off("HeapProfiler.addHeapSnapshotChunk", onChunk);
+                    await new Promise((resolve) => stream.end(resolve));
+                    log(deviceName, `heap snapshot written: ${file}`);
+                } catch (error) {
+                    writeFileSync(`${file}.failed.txt`, `failed: ${error}\n`);
+                }
+            }, snapshotAt * 1000);
+        }
         if (allocUntil > 0) {
             await cdp.send("HeapProfiler.enable");
             await cdp.send("HeapProfiler.startSampling", {samplingInterval: 65536, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true});

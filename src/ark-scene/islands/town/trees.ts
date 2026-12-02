@@ -33,6 +33,7 @@ import {clipStreets} from "@/ark-scene/islands/town/street-clip";
 import {footOnPavement, PIT_EDGING} from "@/ark-scene/islands/town/pavement-overlap";
 import {SAFARI_KOPJES, SAFARI_TERMITES, SAFARI_WATERS, safariWaterNorm, type SafariHabitat} from "@/ark-scene/islands/town/safari";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
+import {ZOO_ANNEXES} from "@/ark-scene/islands/town/zoo-homes";
 
 type Species = {assets: string[]; /** Real mean height at the plan's size 1 (m). */ height: number; low?: boolean};
 
@@ -174,11 +175,18 @@ function blockedBy(body: TreeBody, blockers: readonly Blocker[], own?: string): 
 }
 
 /** The zoo plot's top a crown keeps under (m over the sea's level): the net, the house's roof, the fence. */
-function plotTop(at: Box, type: string | null): number {
+function plotTop(at: Box, type: string | null, plotId: string | null = null): number {
     const ground = townHeight(at.x, at.z);
     const spec = type ? ZOO_TYPES[type as keyof typeof ZOO_TYPES] : null;
     if (!spec) return ground + 2.6;
     if (spec.form === "aviary") return ground + 8.5;
+    // (WORLD-TOWN v3, the spread: a plot carrying other homes (`zoo-homes.ts` ZOO_ANNEXES) keeps crowns under the
+    // tallest of them: the owls' flights on a big-cat plot are nets, 8.3 m to their vaults' tops, not a 5 m fence. A
+    // verge oak 4 m off zoo_owls-2 spread its crown over the net and its owl roosted in it, 13 m up.)
+    if (TOWN_V3 && plotId) {
+        const annexTops = ZOO_ANNEXES.filter((a) => a.plot === plotId).map((a) => plotTop(at, a.type) - ground);
+        if (annexTops.length) return ground + Math.max(plotTop(at, type, null) - ground, ...annexTops);
+    }
     if (spec.form === "house") return ground + (type === "primate_house" ? 9 : 7);
     return ground + (type === "big_cats" ? 5 : type === "childrens_farm" || type === "small_mammals" ? 1.6 : 2.8);
 }
@@ -188,7 +196,7 @@ function blockersOf(plan: TownPlan): Blocker[] {
     for (const b of plan.buildings) out.push({at: b.at, top: townHeight(b.at.x, b.at.z) + b.top + 0.3, roof: true});
     // (p5 (zoospace): the free-flight dome's own trees stand under its shell, `dome.ts`: to its crown here, each tree's
     // height chosen for where it stands.)
-    for (const s of plan.zoo.slots) out.push({at: s.at, top: s.annex === "dome" ? townHeight(s.at.x, s.at.z) + DOME.drum + DOME.rise : plotTop(s.at, s.type), own: s.id, net: ZOO_TYPES[s.type].form === "aviary"});
+    for (const s of plan.zoo.slots) out.push({at: s.at, top: s.annex === "dome" ? townHeight(s.at.x, s.at.z) + DOME.drum + DOME.rise : plotTop(s.at, s.type, s.id), own: s.id, net: ZOO_TYPES[s.type].form === "aviary"});
     // (A spare may take an aviary: kept clear to a net's height.)
     for (const s of plan.zoo.spares) out.push({at: s.at, top: townHeight(s.at.x, s.at.z) + 8.5, own: s.id, net: true});
     return out;

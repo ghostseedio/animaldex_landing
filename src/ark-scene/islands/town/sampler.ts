@@ -461,6 +461,7 @@ export function townWorldSampler(open: readonly string[], origin: {x: number; z:
         },
         // (Lane town birds: a flight keeps over the roofs, the towers and the chimneys in its way: `townRoofTop`.)
         flightFloor: (x, z) => townRoofTop(x - ox, z - oz),
+        roofTop: (x, z) => townRoofTop(x - ox, z - oz),
         // (Lane TB: the canal's, the millpond's and the farm pond's own level, held by the lock; the sea's 0 elsewhere,
         // under every bit of the town's dry land. A swimmer floats on the water that is drawn, never 1 m under it.)
         waterSurface: (x, z) => townWaterSurface(x - ox, z - oz) ?? 0,

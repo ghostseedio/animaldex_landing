@@ -6,6 +6,7 @@
  * colliders). A cat, which climbs trees but not sheer walls, stays blocked. Which kinds cling comes from their data.
  */
 
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {ColliderSet, colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
@@ -184,7 +185,8 @@ test("the town as built: from the lawn into the flats' wall, up the face to the 
     const terrain = new CentredTerrain("town", sampler.half, sampler, sampler.centre);
     const flats = town.list.find((c) => c.id === "town:flats-1")!;
     // 2 m out from its south wall, on the lawn (the core's metre cells stopped a walk 0.45 m short of this wall).
-    const start = {x: 760.99, z: -178.25, yaw: Math.PI};
+    // (v3: the same place by the same block, where the spread town stands it: `flats-1` is turned the same way.)
+    const start = TOWN_V3 && flats.shape === "box" ? {x: flats.cx - 2.46, z: flats.cz + 7.25, yaw: Math.PI} : {x: 760.99, z: -178.25, yaw: Math.PI};
     const run = (slug: string) => {
         const room = new PracticeRoom({animal: {id: `t-${slug}`, slug, zone: "farm_garden", area: null}, start, terrain, now: 0, colliders: town, climbTop: sampler.climbTop});
         const frames = [];

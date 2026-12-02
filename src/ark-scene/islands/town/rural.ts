@@ -15,8 +15,10 @@
  * untouched: placement stays client-side.
  */
 
-import {box, corners, ellipse, hashText, inBox, smoothLine, unitOf, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
+import {box, corners, ellipse, hashText, inBox, local, smoothLine, toLocal, unitOf, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import residents from "@/ark-scene/islands/town/rural-residents.json";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+import {S, TOWN_SPREAD, spreadArea, spreadAt, spreadPoly, spreadThing} from "@/ark-scene/islands/town/spread";
 
 /** What a field holds, by the residents' kind (`RuralKind`). */
 export type RuralKind = "cattle" | "horses" | "donkeys" | "sheep" | "camelids" | "goats" | "pigs" | "poultry" | "waterfowl";
@@ -46,7 +48,7 @@ export type RuralPen = {
 
 /** The lane: on from the country lane's east end, round the dairy and down the lobe to the duck pond. */
 export const RURAL_LANE: Poly = smoothLine(
-    [
+    spreadPoly([
         {x: 182, z: -111},
         {x: 200, z: -110.5},
         {x: 222, z: -107},
@@ -56,23 +58,24 @@ export const RURAL_LANE: Poly = smoothLine(
         {x: 238.5, z: 10},
         {x: 237, z: 40},
         {x: 233, z: 58}
-    ],
+    ]),
     2
 );
-export const RURAL_LANE_WIDTH = 4.5;
+/** (WORLD-TOWN, v3: 5.5 m, the owner's "roads widened where tight".) */
+export const RURAL_LANE_WIDTH = TOWN_V3 ? 5.5 : 4.5;
 
 /** Farm tracks (gravel, 3.2 m) off the lane: to the stable yard and the arena; to the farmhouse and the orchard. */
 export const RURAL_TRACKS: Array<{id: string; line: Poly}> = [
     {id: "rural_track_stables", line: [{x: 236.6, z: -80}, {x: 222, z: -80}, {x: 204, z: -80}]},
     {id: "rural_track_farmhouse", line: [{x: 236.6, z: -38}, {x: 222, z: -38}, {x: 205, z: -38}]}
-];
+].map((t) => ({id: t.id, line: TOWN_SPREAD === 1 ? t.line : spreadPoly(t.line).map((p, i) => (i === 0 ? {x: S(239) - 2.4, z: p.z} : p))}));
 
 /**
  * The fields (local frame: x east, z south). West of the lane (x 199-235): the dairy's yard, the stable yard and arena,
  * the farmhouse's yard, the orchard, the goats, the duck pond. East (x 243-288): the cows' pasture, two horse paddocks,
  * the sheep fold, the free-range poultry farm, the pig unit, the hay meadow.
  */
-export const RURAL_PENS: RuralPen[] = [
+const RURAL_PENS_A: RuralPen[] = [
     {id: "rural-dairy-pasture", label: "Dairy pasture", at: box(255, -128, 30, 25), edge: "hedge", ground: "pasture", kinds: ["cattle"], weight: 1, crop: "pasture", gate: "w"},
     {id: "rural-dairy-yard", label: "Dairy collecting yard", at: box(214, -122, 26, 9), edge: "paddock_rail", ground: "yard", kinds: [], weight: 0, gate: "s"},
     {id: "rural-paddock-1", label: "Horse paddock", at: box(262, -94, 36, 24), edge: "paddock_rail", ground: "pasture", kinds: ["horses"], weight: 1, crop: "pasture", gate: "w"},
@@ -87,35 +90,39 @@ export const RURAL_PENS: RuralPen[] = [
     {id: "rural-duck-pond", label: "Duck pond", at: box(217, 40, 24, 22), edge: "paddock_rail", ground: "pasture", kinds: ["waterfowl"], weight: 1, crop: "pasture", gate: "e"},
     {id: "rural-hay", label: "Hay meadow", at: box(258, 58, 26, 11), edge: "hedge", ground: "crop", kinds: [], weight: 0, crop: "stubble", gate: "w"}
 ];
+export const RURAL_PENS: RuralPen[] = RURAL_PENS_A.map((p) => ({...p, at: spreadArea(p.at)}));
 
 /** The duck pond: still water in the duck pond's field, a farm pond (`ground.ts` cuts it, pass 3's reflections apply). */
-export const RURAL_POND = {x: 216, z: 43, rx: 7, rz: 5, rot: 0.2};
+export const RURAL_POND = spreadAt({x: 216, z: 43, rx: 7, rz: 5, rot: 0.2});
 export const RURAL_POND_POLY: Poly = ellipse(RURAL_POND.x, RURAL_POND.z, RURAL_POND.rx, RURAL_POND.rz, 24, RURAL_POND.rot);
 
 /** A building of the countryside (`render/rural.ts` draws the new kinds; the farmhouse, barns and stable as the farms'). */
 export type RuralBuildingKind = "farmhouse" | "barn" | "stable" | "coop" | "shed" | "milking_parlour" | "field_shelter" | "pig_ark" | "hen_house";
 export type RuralBuilding = {id: string; kind: RuralBuildingKind; at: Box; eaves: number; top: number; roof: "gable" | "lean" | "none"};
 
-const PIG_ARKS: RuralBuilding[] = [0, 1, 2, 3].map((i) => ({id: `rural-pig-ark-${i}`, kind: "pig_ark", at: box(250 + i * 8, 27, 2.4, 2.8, 0.1 * (i % 2)), eaves: 1.2, top: 1.25, roof: "none"}));
-const HEN_HOUSES: RuralBuilding[] = [0, 1, 2].map((i) => ({id: `rural-hen-house-${i}`, kind: "hen_house", at: box(252 + i * 12, -6 + (i % 2) * 15, 3.2, 2.2, 0.15 - i * 0.12), eaves: 1.9, top: 2.5, roof: "gable"}));
+/** A building or a fitting: its middle in the spread frame, its size kept (`spread.ts`). */
+const thing = (x: number, z: number, w: number, d: number, rot = 0): Box => spreadThing(box(x, z, w, d, rot));
+
+const PIG_ARKS: RuralBuilding[] = [0, 1, 2, 3].map((i) => ({id: `rural-pig-ark-${i}`, kind: "pig_ark", at: thing(250 + i * 8, 27, 2.4, 2.8, 0.1 * (i % 2)), eaves: 1.2, top: 1.25, roof: "none"}));
+const HEN_HOUSES: RuralBuilding[] = [0, 1, 2].map((i) => ({id: `rural-hen-house-${i}`, kind: "hen_house", at: thing(252 + i * 12, -6 + (i % 2) * 15, 3.2, 2.2, 0.15 - i * 0.12), eaves: 1.9, top: 2.5, roof: "gable"}));
 
 export const RURAL_BUILDINGS: RuralBuilding[] = [
     // The dairy: the cubicle barn (the cows' winter housing), the milking parlour by the collecting yard, a hay barn.
-    {id: "rural-cow-barn", kind: "barn", at: box(209, -138, 20, 12), eaves: 4.6, top: 8.2, roof: "gable"},
-    {id: "rural-milking-parlour", kind: "milking_parlour", at: box(226.5, -138, 9, 8), eaves: 3.2, top: 5.4, roof: "gable"},
+    {id: "rural-cow-barn", kind: "barn", at: thing(209, -138, 20, 12), eaves: 4.6, top: 8.2, roof: "gable"},
+    {id: "rural-milking-parlour", kind: "milking_parlour", at: thing(226.5, -138, 9, 8), eaves: 3.2, top: 5.4, roof: "gable"},
     // The stable yard: a block of loose boxes facing the yard, the tack room's end.
-    {id: "rural-stables", kind: "stable", at: box(214, -90, 22, 5.5), eaves: 3, top: 4.5, roof: "lean"},
+    {id: "rural-stables", kind: "stable", at: thing(214, -90, 22, 5.5), eaves: 3, top: 4.5, roof: "lean"},
     // The farmhouse and its hay barn.
-    {id: "rural-farmhouse", kind: "farmhouse", at: box(211, -31, 10, 8), eaves: 5.2, top: 8, roof: "gable"},
-    {id: "rural-hay-barn", kind: "barn", at: box(212, -46, 14, 8), eaves: 4.2, top: 7.2, roof: "gable"},
+    {id: "rural-farmhouse", kind: "farmhouse", at: thing(211, -31, 10, 8), eaves: 5.2, top: 8, roof: "gable"},
+    {id: "rural-hay-barn", kind: "barn", at: thing(212, -46, 14, 8), eaves: 4.2, top: 7.2, roof: "gable"},
     // The farmyard's coop in its run, the orchard's hen house.
-    {id: "rural-farmyard-coop", kind: "coop", at: box(229.5, -31.5, 2.6, 2), eaves: 1.4, top: 2.1, roof: "gable"},
-    {id: "rural-orchard-hen-house", kind: "hen_house", at: box(207, -20, 3.2, 2.2), eaves: 1.9, top: 2.5, roof: "gable"},
+    {id: "rural-farmyard-coop", kind: "coop", at: thing(229.5, -31.5, 2.6, 2), eaves: 1.4, top: 2.1, roof: "gable"},
+    {id: "rural-orchard-hen-house", kind: "hen_house", at: thing(207, -20, 3.2, 2.2), eaves: 1.9, top: 2.5, roof: "gable"},
     // Field shelters (open-fronted) in the paddocks, the cows' pasture and the sheep fold.
-    {id: "rural-shelter-paddock-1", kind: "field_shelter", at: box(276, -102.5, 6, 3.4), eaves: 2.4, top: 3.2, roof: "lean"},
-    {id: "rural-shelter-paddock-2", kind: "field_shelter", at: box(279, -71.5, 6, 3.4), eaves: 2.4, top: 3.2, roof: "lean"},
-    {id: "rural-shelter-sheep", kind: "field_shelter", at: box(279, -40.5, 5, 3), eaves: 2.2, top: 3, roof: "lean"},
-    {id: "rural-shelter-goats", kind: "field_shelter", at: box(208, 19.5, 5, 3), eaves: 2.2, top: 3, roof: "lean"},
+    {id: "rural-shelter-paddock-1", kind: "field_shelter", at: thing(276, -102.5, 6, 3.4), eaves: 2.4, top: 3.2, roof: "lean"},
+    {id: "rural-shelter-paddock-2", kind: "field_shelter", at: thing(279, -71.5, 6, 3.4), eaves: 2.4, top: 3.2, roof: "lean"},
+    {id: "rural-shelter-sheep", kind: "field_shelter", at: thing(279, -40.5, 5, 3), eaves: 2.2, top: 3, roof: "lean"},
+    {id: "rural-shelter-goats", kind: "field_shelter", at: thing(208, 19.5, 5, 3), eaves: 2.2, top: 3, roof: "lean"},
     ...PIG_ARKS,
     ...HEN_HOUSES
 ];
@@ -128,7 +135,7 @@ export function ruralOrchardTrees(): Pt[] {
         for (let k = 0; k < 4; k++) {
             const x = o.x - o.w / 2 + 3 + i * ((o.w - 6) / 4);
             const z = o.z - o.d / 2 + 3 + k * ((o.d - 6) / 3);
-            if (Math.hypot(x - 207, z + 20) < 4) continue;
+            if (Math.hypot(x - S(207), z - S(-20)) < 4) continue;
             out.push({x, z});
         }
     }
@@ -137,17 +144,29 @@ export function ruralOrchardTrees(): Pt[] {
 
 /** Round bales in rows on the hay meadow, a stack by the dairy (`farm.ts` props: colliders, drawn as the farms'). */
 export const RURAL_BALES: Array<{id: string; at: Box; kind: "round_bales" | "square_bales"; top: number}> = [
-    {id: "rural:round_bales:0", at: box(252, 56, 3.9, 1.3, 0.1), kind: "round_bales", top: 1.2},
-    {id: "rural:round_bales:1", at: box(263, 60, 3.9, 1.3, -0.05), kind: "round_bales", top: 1.2},
-    {id: "rural:square_bales:0", at: box(198.5, -124, 2.4, 1.2, Math.PI / 2), kind: "square_bales", top: 1.4},
-    {id: "rural:round_bales:2", at: box(221, -45.5, 3.9, 1.3, Math.PI / 2), kind: "round_bales", top: 2.3}
+    {id: "rural:round_bales:0", at: thing(252, 56, 3.9, 1.3, 0.1), kind: "round_bales", top: 1.2},
+    {id: "rural:round_bales:1", at: thing(263, 60, 3.9, 1.3, -0.05), kind: "round_bales", top: 1.2},
+    {id: "rural:square_bales:0", at: thing(198.5, -124, 2.4, 1.2, Math.PI / 2), kind: "square_bales", top: 1.4},
+    {id: "rural:round_bales:2", at: thing(221, -45.5, 3.9, 1.3, Math.PI / 2), kind: "round_bales", top: 2.3}
 ];
 
 /** Water troughs in the grazing fields (inside, by the gate side). */
-export const RURAL_TROUGHS: Box[] = [box(243, -128, 2.2, 0.65, Math.PI / 2), box(247, -100, 2.2, 0.65, Math.PI / 2), box(247, -55, 2.2, 0.65, Math.PI / 2), box(248, -24, 2.2, 0.65, Math.PI / 2), box(230, 16, 2.2, 0.65, Math.PI / 2)];
+/**
+ * (v3: a trough keeps its place by its pen's rails, as far in from the nearest side as authored, so a horse at the rails
+ * still reaches it: `spread.ts` spreads the pen, not the trough's offset from its fence.)
+ */
+export const RURAL_TROUGHS: Box[] = [box(243, -128, 2.2, 0.65, Math.PI / 2), box(247, -100, 2.2, 0.65, Math.PI / 2), box(247, -55, 2.2, 0.65, Math.PI / 2), box(248, -24, 2.2, 0.65, Math.PI / 2), box(230, 16, 2.2, 0.65, Math.PI / 2)].map((t) => {
+    const pen = RURAL_PENS_A.find((p) => inBox(p.at, t.x, t.z, 0.01));
+    if (TOWN_SPREAD === 1 || !pen) return spreadThing(t);
+    const spread = spreadArea(pen.at);
+    const l = toLocal(pen.at, t.x, t.z);
+    const keep = (v: number, half: number, wide: number) => (v < 0 ? -wide + (half + v) : wide - (half - v));
+    const p = local(spread, keep(l.x, pen.at.w / 2, spread.w / 2), l.z * TOWN_SPREAD);
+    return {...t, x: p.x, z: p.z};
+});
 
 /** The lobe's whole footprint (quick rejection). */
-export const RURAL_BOUNDS = {x0: 180, x1: 300, z0: -172, z1: 92};
+export const RURAL_BOUNDS = {x0: S(180), x1: S(300), z0: S(-172), z1: S(92)};
 
 export function inRural(x: number, z: number): boolean {
     return x >= RURAL_BOUNDS.x0 && x <= RURAL_BOUNDS.x1 && z >= RURAL_BOUNDS.z0 && z <= RURAL_BOUNDS.z1;

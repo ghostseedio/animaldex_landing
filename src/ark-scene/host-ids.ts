@@ -15,7 +15,8 @@ import {arkWildWorld} from "@/ark-scene/world";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {WILD_GRID} from "@/ark-scene/islands/wild/frame";
 
-export type HostList = "decor" | "fill" | "jungle";
+/** (`floor`: the forest floor's placements, `floor-assets.ts`, whose logs carry points.) */
+export type HostList = "decor" | "fill" | "jungle" | "floor";
 /** v3: a chunk's ranks are below this. */
 export const HOST_CHUNK_STRIDE = 100000;
 
@@ -71,7 +72,7 @@ export function hostIndex(list: readonly {x: number; z: number}[], number: numbe
 }
 
 /** A host id parsed: its list and its number (null: not a scenery host). */
-export function parseHost(host: string): {prefix: HostList; number: number} | null {
+export function parseHost(host: string): {prefix: Exclude<HostList, "floor">; number: number} | null {
     const m = /^(decor|fill|jungle)(\d+)$/.exec(host);
-    return m ? {prefix: m[1] as HostList, number: Number(m[2])} : null;
+    return m ? {prefix: m[1] as Exclude<HostList, "floor">, number: Number(m[2])} : null;
 }

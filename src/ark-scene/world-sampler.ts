@@ -134,6 +134,11 @@ export interface ArkWorldSampler {
      * walkable). Absent: no roads (the wild islands).
      */
     roadway?(x: number, z: number): boolean;
+    /**
+     * WORLD-TOWN (the town): its buildings' roofs alone (no rocks), where a flight up to a high roof from the foot of
+     * its wall goes out from the wall first (`behaviour-schedule.ts` stepOut). Absent: the wild islands' flights as before.
+     */
+    roofTop?(x: number, z: number): number;
     heightAt(x: number, z: number): number;
     /**
      * ARK-CANOPY (the town): a tree host's drawn trunk (`town:tree:<i>`): its asset's bark fitted, leaning and tapering,

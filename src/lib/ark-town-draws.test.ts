@@ -118,9 +118,10 @@ test("streaming and the join: a chunk not drawn is a hidden instance; the batche
     assert.ok(batches.every((b) => b.visible), "all once the town is whole");
     // (At most one batch's first upload a frame: the reveal shows three chunks a frame.)
     let before = 0;
-    for (let shown = 0; shown <= TOWN_CHUNK_COUNT; shown += 3) {
+    // (To the last chunk: 17 × 17 is not a multiple of three.)
+    for (let shown = 0; shown < TOWN_CHUNK_COUNT + 3; shown += 3) {
         let on = 0;
-        for (let band = 0; band < TOWN_BANDS; band++) for (let order = 0; order < 6; order++) if (townBatchEnabled(band, order, shown)) on++;
+        for (let band = 0; band < TOWN_BANDS; band++) for (let order = 0; order < 6; order++) if (townBatchEnabled(band, order, Math.min(shown, TOWN_CHUNK_COUNT))) on++;
         assert.ok(on - before <= 1, `${on - before} let in at ${shown}`);
         before = on;
     }

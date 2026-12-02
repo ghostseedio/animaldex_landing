@@ -15,6 +15,7 @@
  *   time, the same for every viewer), parked in the depot at night.
  */
 
+import {spreadArea} from "@/ark-scene/islands/town/spread";
 import {BufferGeometry, Group, InstancedMesh, Matrix4, Quaternion, Vector3, type Material} from "three";
 import {corners, hashText, local, polylineAt, polylineLength, rng, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {safariWaterLevel, townHeight} from "@/ark-scene/islands/town/ground";
@@ -82,8 +83,9 @@ export function safariScenery(chunkAt: Chunks, fresh: Geo) {
     paveBox(chunkAt, SAFARI.carPark, SURF.asphalt, tone("#4c4c4a"));
     carParkLines(chunkAt);
     paveBox(chunkAt, SAFARI.depot, SURF.gravel, tone("#b5a382"));
-    paveBox(chunkAt, {x: -74, z: -233, w: 30, d: 12, rot: 0}, SURF.gravel, tone("#c2ae86"));
-    paveBox(chunkAt, {x: -70, z: -251.5, w: 22, d: 3.4, rot: 0}, SURF.blocks, tone("#b9a582"));
+    // (The hub's gravel and the lodge's terrace: v3 with the lodge where it stands, `spread.ts`.)
+    paveBox(chunkAt, spreadArea({x: -74, z: -233, w: 30, d: 12, rot: 0}), SURF.gravel, tone("#c2ae86"));
+    paveBox(chunkAt, {x: SAFARI.lodge.x + 2, z: SAFARI.lodge.z - 5.5, w: 22, d: 3.4, rot: 0}, SURF.blocks, tone("#b9a582"));
     gateArch(chunkAt);
     // The waters' sheets.
     for (const a of SAFARI_AREAS) {

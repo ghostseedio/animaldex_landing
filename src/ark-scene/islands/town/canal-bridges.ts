@@ -169,3 +169,78 @@ export function parapetFoot(b: CanalBridge, v: number, ground: (x: number, z: nu
     const base = hold >= 1 ? TOWN_LEVEL : TOWN_LEVEL * hold + ground(x, z) * (1 - hold);
     return base + humpLift(b, v) + SURFACE_TOP;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Culverts (the owner, 2026-12-02: "fix this broken bridge by the dock"): a street that crosses the canal and is not one
+// of the bridges above (the quay over the lock's tail) carries on at its own level over a culvert. The canal's walls,
+// coping, towpaths and water stop at the street's edge (`render/scenery.ts`), a stone headwall with a straight parapet
+// closes the open water's end along the street's edge, coping to coping, and the culvert opens in the harbour's quay wall.
+// Before, the quay ran flat across the lock: its lower gates and balance beams lay on the road (a V with white-capped
+// beams past both kerbs) and the canal's coping stood through the road surface.
+
+export type CanalCulvert = {
+    street: string;
+    /** Where the street's line crosses the canal's, the street's direction (unit) and the canal's (unit, downstream). */
+    x: number;
+    z: number;
+    dx: number;
+    dz: number;
+    cx: number;
+    cz: number;
+    /** The street's band from its line (half its width plus its pavement, m). */
+    band: number;
+    /** The headwalls: for each side the canal's open water meets the street, its parapet's ends (on the band's edge). */
+    heads: Array<{side: 1 | -1; ax: number; az: number; bx: number; bz: number}>;
+};
+
+/** The parapet's reach past each canal wall's coping, into the bank (m): its end stands on the abutment. */
+const HEAD_END = 0.4;
+
+let culverts: CanalCulvert[] | null = null;
+
+/** Every street over the canal with no bridge of its own (today: the quay over the lock's tail). */
+export function canalCulverts(streets: readonly Street[] = TOWN_STREETS): CanalCulvert[] {
+    if (culverts && streets === TOWN_STREETS) return culverts;
+    const bridged = new Set(canalBridges(streets).map((b) => b.street));
+    const out: CanalCulvert[] = [];
+    for (const s of streets) {
+        if (bridged.has(s.id) || s.kind === "towpath") continue;
+        for (const c of crossings(s, CANAL)) {
+            const band = s.width / 2 + s.pavement;
+            const sin = Math.max(0.35, Math.abs(c.dx * c.cz - c.dz * c.cx));
+            const heads: CanalCulvert["heads"] = [];
+            for (const side of [1, -1] as const) {
+                // (Left of the street is u > 0: (−dz, dx). The canal's open water lies on this side if the canal runs on past
+                // the band's edge there: upstream or downstream of the crossing.)
+                const nx = -c.dz * side;
+                const nz = c.dx * side;
+                const along = c.cx * nx + c.cz * nz;
+                // (The canal's own line past the band's edge and its parapet on this side: within 30 m of the crossing.)
+                const past = CANAL.some((p) => Math.hypot(p.x - c.x, p.z - c.z) < 30 && (p.x - c.x) * nx + (p.z - c.z) * nz > band + PARAPET.thick);
+                if (!past) continue;
+                // The parapet along the band's edge, centred where the canal's line meets it, wall to wall plus the coping.
+                const t = (band + PARAPET.thick / 2) / along;
+                const mx = c.x + c.cx * t;
+                const mz = c.z + c.cz * t;
+                const half = (CANAL_WIDTH / 2 + 0.55) / sin + HEAD_END;
+                heads.push({side, ax: mx - c.dx * half, az: mz - c.dz * half, bx: mx + c.dx * half, bz: mz + c.dz * half});
+            }
+            out.push({street: s.id, x: c.x, z: c.z, dx: c.dx, dz: c.dz, cx: c.cx, cz: c.cz, band, heads});
+        }
+    }
+    if (streets === TOWN_STREETS) culverts = out;
+    return out;
+}
+
+/** Whether a point is on a culvert's street, its headwalls included: the canal's walls, coping and water are not drawn there. */
+export function overCulvert(x: number, z: number, margin = PARAPET.thick + 0.05): boolean {
+    for (const c of canalCulverts()) {
+        const ox = x - c.x;
+        const oz = z - c.z;
+        if (Math.abs(ox) > 30 || Math.abs(oz) > 30) continue;
+        const u = -ox * c.dz + oz * c.dx;
+        const v = ox * c.dx + oz * c.dz;
+        if (Math.abs(u) < c.band + margin && Math.abs(v) < CANAL_WIDTH + 6) return true;
+    }
+    return false;
+}

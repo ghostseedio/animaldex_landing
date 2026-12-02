@@ -1880,8 +1880,14 @@ function onItsGround(world: ScheduleWorld, profile: ArkBehaviourProfile, animal:
         const land = world.nav.nearest(homeSpot.x, homeSpot.z, "walk", 0.5, 40, slope, r);
         if (land) mine = world.nav.region(land.x, land.z, slope, r);
     }
-    // (A goal in the water it swims to, wherever it is.)
-    if (mine < 0 || wet(world, to)) return true;
+    // (A goal in the water it swims to, wherever it is; one that walks in, from an edge on its own ground (WORLD-TOWN, v3:
+    // a goose in a terrace's fenced back gardens set off for the canal through the terrace).)
+    if (mine < 0) return true;
+    if (wet(world, to)) {
+        if (!amphibious(profile)) return true;
+        const into = waterEdgeNear(world, profile, animal, to);
+        return !into || world.nav.region(into.x, into.z, slope, r) === mine;
+    }
     if (world.nav.region(to.x, to.z, slope, r) !== mine) return false;
     // (And its path can end there: a cell round the goal its body fits in, by a clear run.)
     if (!world.nav.attachable(to.x, to.z, r, slope, onSurface(to.point))) return false;
@@ -2818,9 +2824,17 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
     // and the collisions' way out of the solid swapped sides as it turned: 3.3 m in a frame.)
     const box = animal.keep ?? null;
     // (Only a way that starts and ends in the box: one that leaves it on purpose, an alligator's into its river, is its own.)
+    // (WORLD-TOWN: and a kept flyer's walk inside its flight room, as its flights are: a palm cockatoo's way round a
+    // trunk by the dome's drum ran 0.6 m past its room, and the dome's bound pinned it there.)
+    const walkRoom = animal.room ?? null;
     const kept = (path: NavPoint[]): NavPoint[] => {
-        if (!box || path.length < 2 || !inKeep(box, path[0].x, path[0].z) || !inKeep(box, path[path.length - 1].x, path[path.length - 1].z)) return path;
-        return path.map((p) => (inKeep(box, p.x, p.z) ? p : {...p, ...intoKeep(box, p.x, p.z)}));
+        if (path.length < 2) return path;
+        const first = path[0];
+        const last = path[path.length - 1];
+        let out = path;
+        if (box && inKeep(box, first.x, first.z) && inKeep(box, last.x, last.z)) out = out.map((p) => (inKeep(box, p.x, p.z) ? p : {...p, ...intoKeep(box, p.x, p.z)}));
+        if (walkRoom && walkRoom.inside(first.x, first.z) && walkRoom.inside(last.x, last.z)) out = out.map((p) => (walkRoom.inside(p.x, p.z) ? p : {...p, ...walkRoom.into(p.x, p.z)}));
+        return out;
     };
     const walkPath = (a: Spot, b: Spot, nodes: number): NavPoint[] => {
         const slope = maxSlopeOf(animal);
@@ -2951,7 +2965,7 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
                 // all: at its true speed its flights are short in time, so a bow's turn counted three times over.)
                 const side = (random() - 0.5) * 0.1 * flat;
                 const mid = {x: (from.x + to.x) / 2 + ((to.z - from.z) / (flat || 1)) * side, z: (from.z + to.z) / 2 - ((to.x - from.x) / (flat || 1)) * side};
-                legs.push(airLeg(world, paces, from, to, [from, mid, to], high, "fly", {pace: insect, run, ski}, bodyR));
+                legs.push(airLeg(world, paces, from, to, flightRoom ? [from, mid, to] : (stepOut(world, from, to) ?? [from, mid, to]), high, "fly", {pace: insect, run, ski}, bodyR));
             }
             break;
         }
@@ -3308,6 +3322,36 @@ function roomCruise(world: ScheduleWorld, room: FlightRoom, from: Spot, to: Spot
  * An air leg along a route (MA1): planned at its paces (`planAirLeg`), its run dropped when the run would cross something
  * solid or leave the surface it starts on (it springs off instead), then cleared over what it would cross low.
  */
+/**
+ * WORLD-TOWN (v3, 2026-12-02): a flight up to a high roof from the foot of its wall (or down from one to it) steeper than
+ * a bird climbs (`overFloor`'s 50°) whose straight line runs through what stands between (a kestrel off the verge
+ * 2.4 m from a 57 m tower, up to its roost on the roof): out from the wall first, as far as the climb is high, and in
+ * over the top. Null for any other flight (its route as before), and on the wild islands (no roofs: a puffin up its cliff
+ * keeps its line).
+ */
+function stepOut(world: ScheduleWorld, from: Spot, to: Spot): NavPoint[] | null {
+    const floorAt = world.sampler.roofTop;
+    if (!floorAt) return null;
+    const rise = Math.abs(to.y - from.y);
+    const flat = Math.hypot(to.x - from.x, to.z - from.z);
+    if (rise < 6 || flat >= rise * 0.8) return null;
+    // (Is the straight line in something? Its floor over its line anywhere between its ends.)
+    let blocked = false;
+    for (let i = 1; i < 12 && !blocked; i++) {
+        const u = i / 12;
+        const x = from.x + (to.x - from.x) * u;
+        const z = from.z + (to.z - from.z) * u;
+        if (Math.max(topAt(world, x, z), floorAt(x, z)) > from.y + (to.y - from.y) * u + 0.3) blocked = true;
+    }
+    if (!blocked) return null;
+    const up = to.y > from.y;
+    const high = up ? to : from;
+    const low = up ? from : to;
+    const away = flat > 0.05 ? {x: (low.x - high.x) / flat, z: (low.z - high.z) / flat} : {x: 1, z: 0};
+    const out = {x: high.x + away.x * rise, z: high.z + away.z * rise};
+    return [from, out, to];
+}
+
 function airLeg(world: ScheduleWorld, paces: AirPaces, from: Spot, to: Spot, route: NavPoint[], height: number, beat: ArkBeat, opts: {pace?: number; run: number; ski: number}, bodyR: number): Leg {
     const flat = Math.max(routeLength(route), 0.01);
     let run = opts.run;
