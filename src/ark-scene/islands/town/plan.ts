@@ -1403,7 +1403,7 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
         const shapes = row.plots.map((plot, k) => {
             const r = rng(hashText(`${row.row}-${k}-lay`));
             const room = depth - plot.d;
-            const most = plot.gap !== undefined && plot.gap < 1 ? 0 : Math.min(0.07, Math.asin(Math.min(1, (room * 0.8) / plot.w)));
+            const most = plot.gap !== undefined && plot.gap < 1 ? 0 : Math.min(0.16, Math.asin(Math.min(1, (room * 0.8) / plot.w)));
             const tilt = (k > 0 && row.plots[k - 1].gap !== undefined && row.plots[k - 1].gap! < 1) || (row.plots[k + 1]?.gap ?? 1) < 1 ? 0 : (r() * 2 - 1) * most;
             const half = turnedHalf(plot.w, plot.d, tilt);
             const setback = Math.max(0, depth - 2 * half.hz) * r();
@@ -1454,9 +1454,55 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
     const north = Z.north - 3;
     const east = F.spine + 12;
     ctx.greens.push({id: "zoo_lawn", kind: "zoo_lawn", poly: [{x: west, z: north}, {x: east, z: north}, {x: east, z: F.south}, {x: west, z: F.south}]});
+    const plots = [...ctx.slots, ...ctx.spares].filter((p) => p.path.startsWith("zoo_"));
+    // WORLD-TOWN (the coordinator, 2026-12-02: "the zoo still reads as rows"): curved cross-walks through the glades,
+    // each from one visitor path to the next across a pair of rows (along the keepers' path between them for the jog
+    // from one row's glade to the other's), so the visitors' ways loop round blocks of plots, not along five lines.
+    // Two per pair of rows, one in each half of the zoo, through the glades nearest in line; the first row's to the
+    // south walk. 3 m, 3.2 m and more off every fence (every glade is 12 m and more).
+    const sideOf = (row: (typeof ZOO_V3_ROWS)[number]) => row.side === "south" ? 1 : -1;
+    const pathZ = (id: string) => (id === "zoo_a" ? Z.zooA : id === "zoo_b" ? Z.zooB : id === "zoo_c" ? Z.zooC : Z.zooD);
+    const gapsOf = (row: (typeof ZOO_V3_ROWS)[number]) => {
+        const mine = plots.filter((p) => p.path === row.path && Math.sign(p.at.z - pathZ(row.path)) === sideOf(row)).sort((a, b) => b.at.x - a.at.x);
+        const out: Array<{row: string; k: number; x: number; w: number}> = [];
+        for (let k = 0; k + 1 < mine.length; k++) {
+            const x1 = Math.min(...corners(mine[k].at).map((q) => q.x));
+            const x0 = Math.max(...corners(mine[k + 1].at).map((q) => q.x));
+            if (x1 - x0 >= 3 + 2 * 3.2) out.push({row: row.row, k, x: (x0 + x1) / 2, w: x1 - x0});
+        }
+        return out;
+    };
+    const rowBy = (id: string) => ZOO_V3_ROWS.find((r) => r.row === id)!;
+    const walked = new Set<string>();
+    const mid = (F.spine + F.west) / 2;
+    let walks = 0;
+    for (const [ra, rb, keep] of [
+        ["R2", "R3", Z.keep1],
+        ["R4", "R5", Z.keep2]
+    ] as const) {
+        const ga = gapsOf(rowBy(ra));
+        const gb = gapsOf(rowBy(rb));
+        for (const east of [true, false]) {
+            let best: {a: (typeof ga)[number]; b: (typeof gb)[number]} | null = null;
+            for (const a of ga) for (const b of gb) if ((a.x > mid) === east && (b.x > mid) === east && (!best || Math.abs(a.x - b.x) < Math.abs(best.a.x - best.b.x))) best = {a, b};
+            if (!best) continue;
+            const za = pathZ(rowBy(ra).path);
+            const zb = pathZ(rowBy(rb).path);
+            const line = smoothLine([{x: best.a.x, z: za}, {x: best.a.x, z: (za + keep) / 2}, {x: best.a.x, z: keep}, {x: best.b.x, z: keep}, {x: best.b.x, z: (keep + zb) / 2}, {x: best.b.x, z: zb}], 3);
+            ctx.streets.push({id: `zoo_walk_${++walks}`, kind: "zoo_path", line, width: 3, pavement: 0});
+            walked.add(`${ra}-${best.a.k}`);
+            walked.add(`${rb}-${best.b.k}`);
+        }
+    }
+    // (The first row's: from zoo_a south to the south walk, through a glade in each half.)
+    for (const east of [true, false]) {
+        const g = gapsOf(rowBy("R1")).filter((q) => (q.x > mid) === east).sort((a, b) => b.w - a.w)[0];
+        if (!g) continue;
+        ctx.streets.push({id: `zoo_walk_${++walks}`, kind: "zoo_path", line: [{x: g.x, z: Z.zooA}, {x: g.x, z: Z.zooD}], width: 3, pavement: 0});
+        walked.add(`R1-${g.k}`);
+    }
     // The planted islands: in each gap along a row, a bed of meadow and shrubs (`plant` sets its shrubs), 2.5 m in
     // from the fences either side and off the verges.
-    const plots = [...ctx.slots, ...ctx.spares].filter((p) => p.path.startsWith("zoo_"));
     for (const row of ZOO_V3_ROWS) {
         const band = bands[row.row];
         const mine = plots.filter((p) => p.path === row.path && Math.sign(p.at.z - (row.path === "zoo_a" ? Z.zooA : row.path === "zoo_b" ? Z.zooB : Z.zooC)) === (row.side === "south" ? 1 : -1)).sort((a, b) => b.at.x - a.at.x);
@@ -1466,6 +1512,8 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
             const x0 = Math.max(...b.map((p) => p.x)) + 2.5;
             const x1 = Math.min(...a.map((p) => p.x)) - 2.5;
             if (x1 - x0 < 4) continue;
+            // (A glade a cross-walk runs through: its verges, no bed.)
+            if (walked.has(`${row.row}-${k}`)) continue;
             const z0 = Math.min(band.front, band.back) + 1.5;
             const z1 = Math.max(band.front, band.back) - 1.5;
             const id = `zoo-island-${row.row}-${k}`;
@@ -1476,6 +1524,13 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
     const millEnd = ctx.streets.find((st) => st.id === "mill_lane")!.line[0];
     const plaza = box(millEnd.x - 6.8, Z.zooA, 14, 13.6, Math.PI / 2);
     ctx.keepOut.push(plaza, northGate);
+    // The café (the safari lodge's build: a veranda with its tables) between the entrance plaza and the aquarium, facing
+    // zoo_a; its picnic lawn south of it, to the gardens' fences.
+    const cafe = box(F.spine - 7.5, R.r1Front + 6.5, 10, 6, Math.PI);
+    if (!boxClear(ctx, cafe, {coastMargin: 5, ignoreStreets: paths.map((p) => p.id)})) ctx.misses.push(`zoo v3 cafe (${PLAN_DEBUG.why})`);
+    addBuilding(ctx, {id: "zoo_cafe", kind: "safari_lodge", at: cafe, floors: 1, eaves: 3.4, roof: "hip", households: 0, top: 7.6});
+    ctx.keepOut.push({...cafe, w: cafe.w + 4, d: cafe.d + 8});
+    ctx.greens.push({id: "zoo_picnic", kind: "park", poly: corners(box(F.spine - 12, (R.r1Front + 12 + F.south - 3) / 2, 18, F.south - 3 - (R.r1Front + 12)))});
     return {paths, frame: {area: box((west + east) / 2, (north + F.south) / 2, east - west, F.south - north), plaza, yard: ZOO_SERVICE_GATE_V3, gates: [northGate]}};
 }
 
@@ -1678,7 +1733,8 @@ function plant(ctx: Full) {
                 const off = side * (path.width / 2 + 1.6);
                 const px = point.x - dir.z * off;
                 const pz = point.z + dir.x * off;
-                if (r() < 0.45 || !clear(px, pz, 0.9)) continue;
+                // (v3: fewer, so the paths are not avenues; the clumps below do the planting.)
+                if (r() < (TOWN_V3 ? 0.8 : 0.45) || !clear(px, pz, 0.9)) continue;
                 add(px, pz, (["lime", "birch", "plane", "oak", "pine"] as TreeKind[])[Math.floor(r() * 5)], 0.6 + r() * 0.35, `zoo-p-${id}-${a}-${side}`);
             }
         }
@@ -1686,7 +1742,32 @@ function plant(ctx: Full) {
     const zooX0 = TOWN_V3 ? ZOO_V3_FRAME.west - 8 : -196;
     const zooZ0 = TOWN_V3 ? ZOO_V3_Z.north - 3 : -192;
     const zooZ1 = TOWN_V3 ? ZOO_V3_FRAME.south : 16;
-    for (let x = zooX0; x < -54; x += 7) {
+    // WORLD-TOWN (v3, "the zoo still reads as rows"): the zoo's trees in clumps of three to six, one kind and a second
+    // in each, in the glades and verges, open lawn between; not an even scatter.
+    if (TOWN_V3) {
+        const kinds: TreeKind[] = ["oak", "pine", "birch", "lime", "plane"];
+        for (let x = zooX0; x < -54; x += 19) {
+            for (let z = zooZ0; z < zooZ1; z += 19) {
+                if (r() < 0.3) continue;
+                const cx = x + r() * 14;
+                const cz = z + r() * 14;
+                const main = kinds[Math.floor(r() * kinds.length)];
+                const other = kinds[Math.floor(r() * kinds.length)];
+                const want = 3 + Math.floor(r() * 4);
+                let got = 0;
+                for (let k = 0; k < want * 3 && got < want; k++) {
+                    const a = r() * Math.PI * 2;
+                    const d = 1.5 + r() * 5;
+                    const px = cx + Math.cos(a) * d;
+                    const pz = cz + Math.sin(a) * d;
+                    if (!clear(px, pz, 1.2) || ctx.trees.some((t) => Math.hypot(t.x - px, t.z - pz) < 3.4)) continue;
+                    add(px, pz, r() < 0.7 ? main : other, 0.65 + r() * 0.45, `zoo-c-${Math.round(x)}-${Math.round(z)}-${k}`);
+                    got++;
+                }
+            }
+        }
+    }
+    for (let x = zooX0; x < (TOWN_V3 ? zooX0 : -54); x += 7) {
         for (let z = zooZ0; z < zooZ1; z += 7) {
             const px = x + r() * 5;
             const pz = z + r() * 5;
