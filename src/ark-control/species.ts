@@ -98,6 +98,8 @@ const FOSSORIAL = /(?:^|-)(?:mole|mole-rat|wombat|armadillo|gopher|caecilian|wor
 const MOVE_QUIRKS: Record<string, ArkMove[]> = {"african-bush-elephant": ["burrow"]};
 /** Measured top climbing speeds (m/s) with their sources (`climb-speeds.json`); the rest climb at `CLIMB_SHARE`. */
 const CLIMB_SPEEDS = (climbSpeeds as unknown as {species: Record<string, [number, string]>}).species;
+/** Climbers the behaviour data has no climb move for, each with its source and a measured speed or null (the rule). */
+const CLIMBS = (climbSpeeds as unknown as {climbs: Record<string, [number | null, string]>}).climbs;
 /** The schedule's climbing legs go at this share of its walking pace (`behaviour-schedule.ts` surface legs). */
 export const CLIMB_SHARE = 0.6;
 /** Wading and digging along, est. (design §4.3): no scene data drives them. */
@@ -221,7 +223,9 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     const canSwim = !sessile && (hasMove(profile, "swim") || (Boolean(depth) && profile.move === "swim"));
     const gills = canSwim && !walks && !canFly && (body === "f" || (Boolean(depth) && !(depth?.breathes ?? false) && !profile.breathes));
     const breathes = canSwim && !gills;
-    const canClimb = !sessile && (hasMove(profile, "climb") || profile.surface !== null);
+    // (Lane SURFACES: a climber the behaviour data leaves without its climb move, a cat, a raccoon: `climb-speeds.json` climbs.)
+    const climbs = hasMove(profile, "climb") || slug in CLIMBS;
+    const canClimb = !sessile && (climbs || profile.surface !== null);
     const canBurrow = !sessile && (profile.move === "burrow" || (hasMove(profile, "burrow") && FOSSORIAL.test(slug)));
 
     // Walking and running: the clips' own paces (body lengths a second), within the pace cap the scene plays them at.
@@ -250,7 +254,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     // dive, else the provisional stoop; anyone else's steepest descent is its burst.)
     const dive = flight ? (diver ? Math.max(flightSpec(slug, D, plan)?.dive ?? provisionalDive(D), fly) : fly) : 0;
     // (Its measured climbing speed where one was found, `climb-speeds.json`, cited per row; else the schedule's share.)
-    const climb = canClimb ? CLIMB_SPEEDS[slug]?.[0] ?? CLIMB_SHARE * walk : 0;
+    const climb = canClimb ? CLIMB_SPEEDS[slug]?.[0] ?? CLIMBS[slug]?.[0] ?? CLIMB_SHARE * walk : 0;
     const burrow = canBurrow ? walk * BURROW_SHARE : 0;
     const wade = walks ? walk * WADE_SHARE : 0;
     // (Most land mammals swim short distances, est.: quadruped mammals without a swim of their own paddle 15 m.)
@@ -311,7 +315,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         gills,
         breathes,
         canClimb,
-        maxSlope: sessile ? 0 : profile.surface !== null || body === "i" ? CLING_SLOPE : hasMove(profile, "climb") ? CLIMBER_SLOPE : MAX_SLOPE,
+        maxSlope: sessile ? 0 : profile.surface !== null || body === "i" ? CLING_SLOPE : climbs ? CLIMBER_SLOPE : MAX_SLOPE,
         canBurrow,
         diver,
         seabird: canFly && SEABIRD.test(slug),
