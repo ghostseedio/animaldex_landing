@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {buttonsOf, courtsOf} from "@/ark-control/behaviours";
 import {ANTLER_NONE, antlerUniform, foldAntler, trainCode, trainOf} from "@/ark-scene/antler-cycle";
+import {SEX_COATS} from "@/ark-scene/sex-coat";
 import {LOOK_VERTEX} from "@/ark-scene/animal-look-shader";
 import {DISPLAY_CHECK, DISPLAY_NEAR_M, DISPLAY_REST, DISPLAY_SECONDS, displayPoseAt, displayStart, displaysOnTheSpot} from "@/ark-scene/spontaneous-display";
 
@@ -79,10 +80,22 @@ test("a peahen wears her own map on the same mesh, and the train's strip has its
     assert.ok(u && u.arkSexReady.value === 0 && u.arkSexMap.value === null, "until it arrives she wears the male's");
     assert.equal(sexCoatUrl("https://x/ark/", "indian-peafowl", "0123456789ab"), "https://x/ark/indian-peafowl/0123456789ab.female.jpg");
     assert.ok(SEX_COAT_FRAGMENT.includes("vArkHen > 0.5 && arkSexReady > 0.5"));
-    assert.ok(LOOK_VERTEX.includes("vArkHen = arkAntler.w < 0.0 && arkAntlerCode > 14.5"), "a hen is the fold's none on a train");
+    assert.ok(LOOK_VERTEX.includes("vArkHen = arkAntler.w < 0.5 && arkAntlerCode > 14.5"), "a female is the fold's none on a train or a kind with nothing to fold");
     assert.equal(ANTLER_NONE, 15);
     const f = featherUniform("indian-peafowl");
     assert.ok(f && f.x === FEATHER_STRIPS["indian-peafowl"].top && f.w > f.x);
     assert.equal(featherUniform("african-lion"), null);
     assert.ok(FEATHER_LIGHT.includes("saturate(-arkFnl)"), "light through the vanes when the sun is behind");
 });
+
+test("a red kangaroo female wears her own map: the none code on a kind with nothing to fold", () => {
+    assert.ok(SEX_COATS.has("red-kangaroo"));
+    assert.equal(trainCode("red-kangaroo", "female"), ANTLER_NONE);
+    assert.equal(trainCode("red-kangaroo", "male"), 0);
+    assert.equal(trainCode("red-kangaroo", null), 0);
+    const u = antlerUniform("red-kangaroo");
+    assert.equal(u[3], 0, "no antlers, no train: w 0 (the shader's female test is w < 0.5)");
+    const cut: [number, number, number] = [u[0], u[1], u[2]];
+    for (const p of [[0, 0.45, 0.3], [0.05, 0.1, -0.4], [0, 0.0, 0.0]] as [number, number, number][]) assert.deepEqual(foldAntler(p, cut, ANTLER_NONE), p, "nothing folds");
+});
+

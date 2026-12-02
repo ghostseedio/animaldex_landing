@@ -12,6 +12,7 @@
 import table from "@/ark-scene/young-life.json";
 import type {ArkSex} from "@/ark-scene/behaviour-recipes";
 import {unit} from "@/lib/ark-clock";
+import {SEX_COATS} from "@/ark-scene/sex-coat";
 
 export type AntlerSpec = {
     name: string;
@@ -78,9 +79,15 @@ export function trainOf(slug: string | null | undefined): TrainSpec | null {
     return (slug && TRAINS[slug]) || null;
 }
 
-/** A kind with a train: none on a female (folded away, the antlers' "none" code); a male's or an unknown's as drawn. */
+/**
+ * A kind with a train: none on a female (folded away, the antlers' "none" code); a male's or an unknown's as drawn.
+ * Lane BAKEOFF (2026-12-02): a kind with a female map (sex-coat.ts SEX_COATS, e.g. the red kangaroo's blue-grey
+ * females) and no antlers is marked the same way: on a kind with no antlers or train the code folds nothing (its cut is
+ * out of reach), and the shader reads it as "her own map".
+ */
 export function trainCode(slug: string | null | undefined, sex: ArkSex | null): number {
-    return trainOf(slug) && sex === "female" ? ANTLER_NONE : 0;
+    if (sex !== "female") return 0;
+    return trainOf(slug) || (SEX_COATS.has(slug ?? "") && !antlerOf(slug)) ? ANTLER_NONE : 0;
 }
 
 /** The look shader's `arkAntler` for a species: where its antlers start (y, zMin, zBase, 1), or its train (yBase, zMin, zBase, -1: the points behind); none: never above the model. */

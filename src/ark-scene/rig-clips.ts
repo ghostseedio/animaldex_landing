@@ -113,6 +113,8 @@ export type RigEntry = {
     look?: RigLook | null;
     /** v6: a clip this species was meant to have that failed, and the clip that stands in for it (`{"sleep": "sleep_stand"}`). */
     alias?: Record<string, string> | null;
+    /** Lane BAKEOFF (the skin pass): "dq" skins with dual quaternions (the shader's ARK_DQ); absent: matrices (linear). */
+    skin?: "dq" | "linear";
 };
 
 /** A rig set's manifest as the rules read it: `flight` is the set-wide switch (v2; absent or false: no flight anywhere). */

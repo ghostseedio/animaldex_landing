@@ -7,6 +7,8 @@
  * are female. Which instances: the train's fold already marks a hen (antler-cycle.ts `trainCode`: the antler channel's
  * "none" on a train), so the shader reads her from that channel: no new attribute, no second mesh, no extra draw. Until
  * the map arrives (or with none published) she wears the male's map, as before. The far level keeps one map.
+ * A kind with no train or antlers (the red kangaroo: rusty-red males, blue-grey "blue flier" females, bakeoff/roocoat.py)
+ * is marked through the same channel: `trainCode` gives her the "none" code, which on such a kind folds nothing.
  *
  * A displayed train's cards have their own strip at the bottom of the texture (bakeoff/trainpaint.py): from `top` to
  * `back` the fronts, below `back` the backs. Fragments in that strip get a view-angle iridescent sheen (green to gold to
@@ -17,7 +19,7 @@
 import {SRGBColorSpace, Texture, TextureLoader, Vector4} from "three";
 
 /** The kinds whose model has a female map beside its near model. */
-export const SEX_COATS: ReadonlySet<string> = new Set(["indian-peafowl"]);
+export const SEX_COATS: ReadonlySet<string> = new Set(["indian-peafowl", "red-kangaroo"]);
 
 /** The feather strip of a kind's texture: v from `top` (fronts) and `back` (backs), the sheen and the light through. */
 export type FeatherStrip = {top: number; back: number; sheen: number; through: number};

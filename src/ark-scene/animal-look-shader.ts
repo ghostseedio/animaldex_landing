@@ -116,8 +116,9 @@ export const LOOK_VERTEX = `
         float arkAntlerK = arkAntlerCode > 14.5 ? 0.0 : 0.35 + 0.65 * (arkAntlerCode - 1.0) / 13.0;
         transformed = vec3(position.x * arkAntlerK, arkAntler.x + (position.y - arkAntler.x) * arkAntlerK, arkAntler.z + (position.z - arkAntler.z) * arkAntlerK);
     }
-    // (Lane BAKEOFF: the same channel marks a hen of a train-bearing kind: her own map, sex-coat.ts.)
-    vArkHen = arkAntler.w < 0.0 && arkAntlerCode > 14.5 ? 1.0 : 0.0;
+    // (Lane BAKEOFF: the same channel marks a female of a train-bearing kind (w -1) or of a kind with no antlers (w 0,
+    // nothing to fold): her own map, sex-coat.ts. A deer's 15 (w 1) is shed antlers, not a sex.)
+    vArkHen = arkAntler.w < 0.5 && arkAntlerCode > 14.5 ? 1.0 : 0.0;
     // Lane SIG-OTHER: a display's swell (look-state.ts): its strength rides above the antlers in arkCoat.y's 512s (0-15).
     float arkSwellCode = mod(floor(arkCoat.y / 512.0 + 0.00001), 16.0);
     if (arkSwellCode > 0.5 && arkSwellA.w > 0.0) {
