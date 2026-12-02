@@ -30,6 +30,8 @@ import {chunked, once, SlicedBuild, type BuildTask} from "@/ark-scene/behaviour-
 import {arkWildWorld, hashString, heightAt as groundHeight, LAKE, onArkWorld, RIVER, RIVER_UPPER, TERRAIN_HALF} from "@/ark-scene/world";
 import {wildWaterDepth, wildWaterSurface, wildWaterSurfaceSmooth} from "@/ark-scene/islands/wild/map-v2";
 import {WETLAND} from "@/ark-scene/islands/wild/fields";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {colliderDistance, ColliderSet, colliderSetFor} from "@/ark-scene/collide/colliders";
 
 /** The behaviour system's place tags. */
@@ -377,7 +379,8 @@ export function sceneSamplerTasks(): {tasks: BuildTask[]; finish: () => ArkWorld
     let rocks: DrawnRock[] = [];
     const rockOf = new Map<string, DrawnRock>();
     tasks.push(once(() => {
-        items = [...worldDecor(), ...forestFill()];
+        // (WORLD-LAYOUT stage 5, v3: and the jungle band's own tall trees: their shade, trunks and crowns.)
+        items = [...worldDecor(), ...forestFill(), ...(arkWildWorld() && wildV3() ? jungleTrees() : [])];
         rocks = drawnRocks();
         for (const rock of rocks) rockOf.set(`${rock.x},${rock.z}`, rock);
         // The mountain's crags and boulders (scenery lane, rock-layout.ts): their tops too, to bask and perch on.

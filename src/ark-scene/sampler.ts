@@ -37,6 +37,7 @@ import {perchHidden, perchSize} from "@/ark-scene/grounding/perch";
 const OPEN_MEASURED = ((treeAttachFile as unknown as {generator?: number}).generator ?? 0) >= 7;
 import {FRESH_LEVEL, freshFrom} from "@/ark-scene/water-level";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
+import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {arkWildWorld, BEACH_INSET, LAKE, RIVER, TERRAIN_HALF, VISITOR_LANDING, ZONE_SITES, coastRadius, fbm, hashString, onArkWorld, regionCentre, sampleGround, seeded, smoothstep, zoneAt, type GroundSample} from "@/ark-scene/world";
 import type {ArkZone} from "@/ark-scene/types";
 import {GROUND_WAS, type GroundFind} from "@/ark-scene/islands/wild/ledger";
@@ -624,13 +625,19 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
     const fillHosts = hostNames("fill", fill);
     decor.forEach((item, i) => kinds.set(decorHosts[i], item.kind));
     fill.forEach((item, i) => kinds.set(fillHosts[i], item.kind));
+    // (WORLD-LAYOUT stage 5, v3: the jungle band's own tall trees, `islands/wild/jungle.ts`, carry their points too: the
+    // band's whole canopy, where the scenery's few kapoks gave its perchers too few.)
+    const jungle: FillItem[] = arkWildWorld() && wildV3() ? jungleTrees() : [];
+    const jungleHosts = hostNames("jungle", jungle);
+    jungle.forEach((item, i) => kinds.set(jungleHosts[i], item.kind));
     yield;
 
     // Trees: on the drawn asset trees' own leaves, bark and branches (tree-assets.ts, from attach.json moved onto the
     // lod0 surface), where the renderer stands each tree. Only trees drawn on every tier carry points.
     const trees = [
         ...decor.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: decorHosts[i]})),
-        ...fill.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: fillHosts[i]}))
+        ...fill.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: fillHosts[i]})),
+        ...jungle.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: jungleHosts[i]}))
     ].filter(({item}) => TREES.has(item.kind) || item.kind === "palm");
     const drawnTrees: Array<{item: DecorItem & Partial<FillItem>; host: string; real: TreeAttach[]}> = [];
     const cap = arkWildWorld() && wildV3() ? V3_TREE_CAP : TREE_CAP;
