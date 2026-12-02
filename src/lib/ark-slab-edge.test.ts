@@ -10,6 +10,7 @@ import {Geo} from "@/ark-scene/islands/town/render/kit";
 import {EDGE_SINK, PAVEMENT_LIFT, slabEdge} from "@/ark-scene/islands/town/render/streets";
 import {readTag, SURF} from "@/ark-scene/islands/town/render/surface-tags";
 import {townPlan} from "@/ark-scene/islands/town/plan";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {buildScenery, streetHeight} from "@/ark-scene/islands/town/render/scenery";
 
 const LINE = [{x: 0, z: 0}, {x: 10, z: 0}, {x: 20, z: 0}];
@@ -74,6 +75,7 @@ test("over the whole town every slab's edge face is true to the ground: its top 
             }
         }
     }
-    // About 3.7 km of slab edge before the junctions cut it, two triangles a metre.
-    assert.ok(faces > 4000 && faces < 9000, `${faces} edge triangles`);
+    // About 3.7 km of slab edge before the junctions cut it, two triangles a metre. (WORLD-TOWN, v3: the streets a
+    // fifth longer, the headland's and the downtown's among them: about 5.3 km.)
+    assert.ok(faces > 4000 && faces < (TOWN_V3 ? 12000 : 9000), `${faces} edge triangles`);
 });

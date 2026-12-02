@@ -557,6 +557,18 @@ export class Geo {
         return {x: p[0], y: frame.y + y, z: p[2], rot: frame.rot + turn};
     }
 
+    /**
+     * WORLD-TOWN (heap, 2026-12-02): lets its arrays go once its geometry is made (`toGeometry` copies them): a Geo still
+     * held after (a hall's parts, kept in a closure's context by its plots) held its plain number arrays, 8 bytes a
+     * number, as much again as the geometry's own. Drawn into after, it starts empty.
+     */
+    release(): void {
+        this.pos.length = 0;
+        this.nor.length = 0;
+        this.col.length = 0;
+        this.extra.length = 0;
+    }
+
     toGeometry(withExtra = false): BufferGeometry {
         const geometry = new BufferGeometry();
         geometry.setAttribute("position", new BufferAttribute(new Float32Array(this.pos), 3));

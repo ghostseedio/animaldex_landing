@@ -5,13 +5,16 @@
  * and aviary nets), the fields and allotments, the zoo's enclosures, the farms' yards, the street furniture.
  */
 
+import {spreadPt} from "@/ark-scene/islands/town/spread";
 import {centroid, corners, hashText, inBox, local, toLocal, polylineAt, polylineLength, polylineNearest, polylineWithin, rng, sub, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
-import {townHeight} from "@/ark-scene/islands/town/ground";
+import {sampleTownGround, townHeight} from "@/ark-scene/islands/town/ground";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
+import {inTownSolid} from "@/ark-scene/islands/town/tanks";
 import {townTileHeight} from "@/ark-scene/islands/town/drawn-ground";
 import {tractor} from "@/ark-scene/islands/town/render/farm-machines";
 import {townDeadwood} from "@/ark-scene/islands/town/deadwood";
 import {drawDeadwood, drawLeafPatch} from "@/ark-scene/islands/town/render/deadwood";
-import {BREAKWATER_TOP, CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_ARMS, HARBOUR_BASIN, MILLPOND, TOWN_LEVEL, TOWPATH, townPlan, type Hedge, type Street, type TownPlan} from "@/ark-scene/islands/town/plan";
+import {BREAKWATER_TOP, CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_ARMS, HARBOUR_BASIN, inland, MILLPOND, TOWN_HALF, TOWN_LEVEL, TOWPATH, townPlan, type Hedge, type Street, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {zooSpotsOf, type ZooEnclosure, type ZooLayout} from "@/ark-scene/islands/town/areas";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
@@ -43,8 +46,8 @@ import {safariArea} from "@/ark-scene/islands/town/safari";
 import {RAISED_POOL_WATER} from "@/ark-scene/islands/town/raised-pool";
 import {isPenguinPool} from "@/ark-scene/islands/town/penguin-pool";
 import {drawPenguinPool} from "@/ark-scene/islands/town/render/penguin-pool";
-import {bridgeAt, bridgeHeight, canalBridges, PARAPET} from "@/ark-scene/islands/town/canal-bridges";
-import {drawCanalBridge} from "@/ark-scene/islands/town/render/canal-bridges";
+import {bridgeAt, bridgeHeight, canalBridges, canalCulverts, overCulvert, PARAPET} from "@/ark-scene/islands/town/canal-bridges";
+import {drawCanalBridge, drawCanalCulvert} from "@/ark-scene/islands/town/render/canal-bridges";
 
 /** A chunk's merged geometry by material; `foliage`: hedges, flower beds and crops (lane GC, `render/nature.ts`). */
 export type SceneryChunk = {decal: Geo; solid: Geo; glass: Geo; net: Geo; foliage: Geo};
@@ -132,11 +135,14 @@ function streets(out: SceneryOut, plan: TownPlan) {
             }
             // (Lane GC: the face 0.15 m inside the channel's edge, the coping 0.55 m wide to the towpath: the bank's ground,
             // sloping down into the bed between the 1.1 m grid's vertices, poked up through the water along the walls.)
-            wallAlong(c.solid, part, side * (CANAL_WIDTH / 2 - 0.15), CANAL_LEVEL - 1.8, TOWN_LEVEL + 0.18, 0.55, STONE, COPING);
+            // (The owner, 2026-12-02, "fix this broken bridge by the dock": a wall stops at a culvert's headwall, never across
+            // the street over it; `canal-bridges.ts` canalCulverts.)
+            for (const wall of canalWallLines(part, side as 1 | -1)) wallAlong(c.solid, wall, side * CANAL_WALL_FACE, CANAL_LEVEL - 1.8, CANAL_COPING_TOP, 0.55, STONE, COPING);
         }
     }
     // The fresh water: the canal, the millpond, the farm pond, the fountain.
-    out.fresh.ribbon(CANAL, CANAL_WIDTH + 0.2, () => CANAL_LEVEL, 0, tone("#000000"), 2);
+    // (Not under a culvert's street: the water ends at its headwall.)
+    for (const water of canalWaterLines()) out.fresh.ribbon(water, CANAL_WIDTH + 0.2, () => CANAL_LEVEL, 0, tone("#000000"), 2);
     for (const w of plan.waters) {
         if (w.kind === "harbour") continue;
         const centre = centroid(w.poly);
@@ -144,6 +150,20 @@ function streets(out: SceneryOut, plan: TownPlan) {
         const level = w.id === "rural_pond" ? H(centre.x, centre.z) + w.depth : w.kind === "farm_pond" ? Math.min(...w.poly.map((p) => H(p.x, p.z))) - 0.25 : w.level;
         fan(out.fresh, w.poly, centre, level);
     }
+}
+
+/** The canal walls' water face from the canal's line (m), and their coping's top. */
+export const CANAL_WALL_FACE = CANAL_WIDTH / 2 - 0.15;
+export const CANAL_COPING_TOP = TOWN_LEVEL + 0.18;
+
+/** The stretches of a piece of the canal's line along which its wall on `side` is drawn: not on a culvert's street. */
+export function canalWallLines(part: Poly = CANAL, side: 1 | -1 = 1): Poly[] {
+    return keptPieces(part, [side * CANAL_WALL_FACE, side * (CANAL_WIDTH / 2 + 0.4)], overCulvert);
+}
+
+/** The stretches of the canal's line its water is drawn along: it ends at a culvert's headwall. */
+export function canalWaterLines(): Poly[] {
+    return keptPieces(CANAL, [-(CANAL_WIDTH / 2 + 0.1), 0, CANAL_WIDTH / 2 + 0.1], overCulvert);
 }
 
 /** A vertical wall along a polyline at `offset` from it, from y0 to y1, with coping. */
@@ -196,23 +216,38 @@ function bridges(out: SceneryOut, plan: TownPlan) {
         drawCanalBridge(chunkFor(out, b.x, b.z).solid, b, H);
         out.bridges.push({street: b.street, at: {x: b.x, z: b.z, w: 2 * (b.band + PARAPET.thick), d: 2 * b.reach, rot: Math.atan2(-b.dx, b.dz)}});
     }
+    // The streets over the canal with no bridge of their own (the quay over the lock's tail): a culvert, its headwall and mouth.
+    for (const c of canalCulverts()) drawCanalCulvert(chunkFor(out, c.x, c.z).solid, c);
 }
 
 /**
  * The lock where the canal meets the harbour (lane GC): a pair of timber mitre gates at each end of the chamber, their
- * balance beams out over the towpath, a walkway on each gate.
+ * balance beams out over the towpath, a walkway on each gate. A pair whose leaves or beams would stand on a street is not
+ * drawn (the owner, 2026-12-02: the lower pair lay across the quay, its beams past both kerbs): the quay carries on over
+ * the lock's tail on a culvert, the upper pair holds the canal.
  */
-function lock(out: SceneryOut, plan: TownPlan) {
+/** The lock's gate pairs as drawn: each pair's middle, the canal's direction there and across it; on a street: none. */
+export function lockGatePairs(plan: TownPlan): Array<{end: -1 | 1; cx: number; cz: number; dir: Pt; nx: number; nz: number}> {
     const box = plan.lock;
-    const near = polylineNearest(CANAL, box.x, box.z);
-    const dir = near.dir;
+    const dir = polylineNearest(CANAL, box.x, box.z).dir;
     const nx = -dir.z;
     const nz = dir.x;
-    const timber = tone("#5a4632");
-    const beam = tone("#e8e4da");
-    for (const end of [-1, 1]) {
+    const out: Array<{end: -1 | 1; cx: number; cz: number; dir: Pt; nx: number; nz: number}> = [];
+    for (const end of [-1, 1] as const) {
         const cx = box.x + dir.x * end * 3;
         const cz = box.z + dir.z * end * 3;
+        if (!lockPairOnStreet(cx, cz, nx, nz)) out.push({end, cx, cz, dir, nx, nz});
+    }
+    return out;
+}
+
+/** The balance beams' outer tips reach this far from the canal's line (m): the wall's face, 2.3 m to the beam's middle, half its 4.6 m, and its cap. */
+export const LOCK_BEAM_REACH = CANAL_WIDTH / 2 - 0.15 + 2.3 + 2.3 + 0.25;
+
+function lock(out: SceneryOut, plan: TownPlan) {
+    const timber = tone("#5a4632");
+    const beam = tone("#e8e4da");
+    for (const {end, cx, cz, dir, nx, nz} of lockGatePairs(plan)) {
         const c = chunkFor(out, cx, cz);
         for (const side of [-1, 1]) {
             // A leaf from the wall to the middle, angled a little upstream (the mitre).
@@ -230,6 +265,16 @@ function lock(out: SceneryOut, plan: TownPlan) {
             c.solid.box({...bf, x: hx + nx * side * 4.4, z: hz + nz * side * 4.4}, 0, 0, 0, 0.32, 0.32, 0.5, beam);
         }
     }
+}
+
+/** Whether a lock gate pair at (cx, cz) (across the canal along (nx, nz)) has a leaf or a balance beam on a street or a bridge. */
+export function lockPairOnStreet(cx: number, cz: number, nx: number, nz: number): boolean {
+    for (const k of [-LOCK_BEAM_REACH, -CANAL_WIDTH / 2, 0, CANAL_WIDTH / 2, LOCK_BEAM_REACH]) {
+        const x = cx + nx * k;
+        const z = cz + nz * k;
+        if (overCulvert(x, z, 0.4) || bridgeAt(x, z)) return true;
+    }
+    return false;
 }
 
 function harbour(out: SceneryOut) {
@@ -585,8 +630,11 @@ export function buildZooScenery(layout: ZooLayout): SceneryOut {
 }
 
 function zooPlaza(out: SceneryOut, plan: TownPlan) {
-    // The entrance plaza: an arch gate, a ticket kiosk, a sign.
-    const p = plan.zoo.plaza;
+    // The entrance plaza: an arch gate, a ticket kiosk, a sign. (WORLD-TOWN, v3: each other gate's plaza the same.)
+    for (const p of [plan.zoo.plaza, ...(plan.zoo.gates ?? [])]) gatePlaza(out, p);
+}
+
+function gatePlaza(out: SceneryOut, p: Box) {
     const c = chunkFor(out, p.x, p.z);
     const f: Frame = {x: p.x, y: H(p.x, p.z) + 0.1, z: p.z, rot: p.rot};
     tagged(c.decal, SURF.blocks, alongZ(p.rot), () => c.decal.drape({x: p.x, y: 0, z: p.z, rot: p.rot}, p.w, p.d, H, 0.1, () => tone("#c9b48a"), 1));
@@ -837,7 +885,7 @@ function lamps(out: SceneryOut, plan: TownPlan, pits: readonly TreePit[]) {
         }
     }
     // A bandstand in the park.
-    const bs = {x: -36, z: -56};
+    const bs = spreadPt({x: -36, z: -56});
     const c = chunkFor(out, bs.x, bs.z);
     const f: Frame = {x: bs.x, y: H(bs.x, bs.z), z: bs.z, rot: 0};
     c.solid.cylinder(f, 0, 0, 0, 4, 4, 0.7, STONE, 8);
@@ -861,6 +909,62 @@ function beds(out: SceneryOut, plan: TownPlan) {
 }
 
 // MARK: - All of it
+
+/**
+ * WORLD-TOWN (v3, the coordinator's note on the spread coast, 2026-12-02: "coves, rocks"): rocks along the open shore, in
+ * stretches (a slow wave along the coast, so a rocky point and then grass to the water), each a run of one to three
+ * boulders half in the sea at the waterline: never on the sand, in the harbour, on a street, by a building or in a plot.
+ * Drawn solid, and again for the seat pass (as the millpond's stones: `stones`), so a gull stands on one, never in it.
+ */
+function shoreRocks(out: SceneryOut, plan: TownPlan) {
+    const STEP = 2;
+    const APART = 5;
+    const kept: Pt[] = [];
+    const cell = new Map<number, Pt[]>();
+    const keyOf = (x: number, z: number) => Math.floor((x + TOWN_HALF) / APART) * 4096 + Math.floor((z + TOWN_HALF) / APART);
+    const near = (x: number, z: number) => {
+        const i = Math.floor((x + TOWN_HALF) / APART);
+        const j = Math.floor((z + TOWN_HALF) / APART);
+        for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const p of cell.get((i + di) * 4096 + j + dj) ?? []) if (Math.hypot(p.x - x, p.z - z) < APART) return true;
+        return false;
+    };
+    const harbour = {...HARBOUR_BASIN, w: HARBOUR_BASIN.w + 40, d: HARBOUR_BASIN.d + 40};
+    const plots = [...plan.parcels.map((p) => p.at), ...plan.buildings.map((b) => b.at)];
+    for (let x = -TOWN_HALF + STEP / 2; x < TOWN_HALF; x += STEP) {
+        for (let z = -TOWN_HALF + STEP / 2; z < TOWN_HALF; z += STEP) {
+            const inl = inland(x, z);
+            if (inl < 0.2 || inl > 1.4) continue;
+            // (In stretches: a slow wave along the shore, about a third of it rocky.)
+            if (Math.sin(x * 0.021 + 1.3) + Math.sin(z * 0.027 - 0.7) + Math.sin((x + z) * 0.013 + 2.4) < 0.9) continue;
+            if (near(x, z) || inBox(harbour, x, z)) continue;
+            const g = sampleTownGround(x, z);
+            if (g.surface !== "shore") continue;
+            if (plan.streets.some((st) => polylineWithin(st.line, x, z, st.width / 2 + st.pavement + 3)) || inTownSolid(x, z, 3) || plots.some((b) => inBox(b, x, z, 3))) continue;
+            const p = {x, z};
+            kept.push(p);
+            const k = keyOf(x, z);
+            if (!cell.has(k)) cell.set(k, []);
+            cell.get(k)!.push(p);
+        }
+    }
+    for (const p of kept) {
+        const seed = hashText(`shore-rock|${p.x.toFixed(1)}|${p.z.toFixed(1)}`);
+        const r = rng(seed);
+        for (let j = 0; j < 1 + (seed % 3); j++) {
+            const x = p.x + (r() - 0.5) * 2.4;
+            const z = p.z + (r() - 0.5) * 2.4;
+            const size = 0.5 + r() * 0.9;
+            const s = seed + j * 977;
+            const y = H(x, z) - 0.25 * size;
+            const colour = tone(s % 3 ? "#7b766b" : "#6c6a62");
+            chunkFor(out, x, z).solid.rock(x, y, z, size, size * 0.65, size * 0.85, (s % 628) / 100, colour, s);
+            const stones = (out.stones ??= new Map<number, Geo>());
+            const key = townChunkOf(x, z);
+            if (!stones.has(key)) stones.set(key, new Geo());
+            stones.get(key)!.rock(x, y, z, size, size * 0.65, size * 0.85, (s % 628) / 100, colour, s);
+        }
+    }
+}
 
 export function buildScenery(plan: TownPlan = townPlan()): SceneryOut {
     // (`trees`: the trees as drawn, `trees.ts` townTrees (lane GC), their crowns' reach as `scale` × 5.5 m for the fallen
@@ -889,6 +993,8 @@ export function buildScenery(plan: TownPlan = townPlan()): SceneryOut {
     lamps(out, plan, pits);
     treePits(pits, planted, (x, z) => chunkFor(out, x, z), streetHeight);
     beds(out, plan);
+    // WORLD-TOWN (v3): rocks along the open shore.
+    if (TOWN_V3) shoreRocks(out, plan);
     // The lamps' and the street furniture's bodies into the chunks; their lights and the lamp map (lane GA).
     out.furniture = streetFurniture(plan, out.lamps, {chunkAt: (x, z) => chunkFor(out, x, z), heightAt: streetHeight});
     // p2 (land): the downtown's billboards and the towers' aviation lights (their lights with the street lamps'), the tree's ring.

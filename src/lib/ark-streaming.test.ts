@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {TOWN_CHUNKS} from "@/ark-scene/islands/town/plan";
 import test from "node:test";
 import {Fog, InstancedBufferAttribute, InstancedMesh, BoxGeometry, MeshBasicMaterial, Matrix4} from "three";
 import {
@@ -377,7 +378,8 @@ test("streaming islands: from the wild island's home view the wild island is who
             assert.equal(stats.active, "wild");
             assert.deepEqual(stats.islands.wild, {in: 25, map: 0, out: 0}, `${tier} wild`);
             // (p4 (safari): 144 chunks since the square grew to 12 × 12; it was 81.)
-            assert.deepEqual(stats.islands.town, {in: 0, map: 144, out: 0}, `${tier} town`);
+            // (WORLD-TOWN, v3: 17 × 17, the town half as big again.)
+            assert.deepEqual(stats.islands.town, {in: 0, map: TOWN_CHUNKS * TOWN_CHUNKS, out: 0}, `${tier} town`);
             assert.equal(stats.haze, 0);
         }
     }

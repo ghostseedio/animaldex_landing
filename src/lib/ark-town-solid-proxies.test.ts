@@ -5,6 +5,8 @@
  * colliders' ids are matched by prefix, so a new kind of solid id is caught here), be read as built solids, closed and
  * wound outward, and never be drawn.
  */
+import {S, spreadPt} from "@/ark-scene/islands/town/spread";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {Camera, Scene} from "three";
@@ -100,8 +102,9 @@ test("the proxies are never drawn and are read as built solids", () => {
         assert.equal(mesh.userData.solidProxy, true);
         assert.equal(solidClass(solidLabel(mesh)), HARD);
     }
-    // Under 10k triangles for the launch zoo and the town: about 100 KB.
-    assert.ok(proxies.triangles < 10000, `${proxies.triangles} triangles`);
+    // Under 10k triangles for the launch zoo and the town: about 100 KB. (WORLD-TOWN, v3: the town half as big again,
+    // its zoo's planted islands and its farms' fields among it: 15k.)
+    assert.ok(proxies.triangles < (TOWN_V3 ? 15000 : 10000), `${proxies.triangles} triangles`);
     proxies.dispose();
 });
 
@@ -178,7 +181,20 @@ test("lane SEAT: the millpond's edge stones are proxied in their chunks; the sea
     const stones = scenery.stones!;
     assert.ok(stones && stones.size >= 1);
     // (The yellow-legged gull of the seat audit, town 11 h: resting 27 cm deep in a stone at the pond's edge, town frame.)
-    const gull = {x: -38.1, z: -73.47};
+    // (v3: the pond spread with the town, `spread.ts`: the stone nearest the spot spread with it, its top's highest corner.)
+    const spot = spreadPt({x: -38.1, z: -73.47});
+    let gull = spot;
+    if (TOWN_V3) {
+        const near = stones.get(townChunkOf(spot.x, spot.z))!.pos;
+        let best = Infinity;
+        for (let i = 0; i < near.length; i += 3) {
+            const d = Math.hypot(near[i] - spot.x, near[i + 2] - spot.z) - near[i + 1] * 0.01;
+            if (d < best) [best, gull] = [d, {x: near[i], z: near[i + 2]}];
+        }
+        // (A hand's width in from that corner, over the stone, towards the pond's middle.)
+        const k = 0.15 / Math.hypot(gull.x - S(-14), gull.z - S(-72));
+        gull = {x: gull.x + (S(-14) - gull.x) * k, z: gull.z + (S(-72) - gull.z) * k};
+    }
     const geo = stones.get(townChunkOf(gull.x, gull.z));
     assert.ok(geo && geo.triangles > 0, "the gull's chunk has its stones");
     const mesh = triangleProxy(geo!.pos, "town:solid-proxy:stones:test");

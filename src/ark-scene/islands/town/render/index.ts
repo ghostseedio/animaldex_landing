@@ -558,22 +558,26 @@ export function* townIslandSteps(options: TownIslandOptions = {}): Generator<voi
         if (key + 1 < TOWN_CHUNK_COUNT && townBandOf(key + 1) === band) continue;
         for (let order = 0; order < layers.length; order++) {
             const layer = layers[order];
-            const parts = bandParts.take(layer.name);
-            if (!parts.length) continue;
-            // (Named as each chunk's mesh of the layer was: the walk surfaces read the paving's triangles, "decal".)
-            const batch = new TownBatch(parts, layer.material, layer.name, {castShadow: layer.castShadow, receiveShadow: layer.receiveShadow, release: layer.release});
-            batch.mesh.userData.band = band;
-            if (layer.name === "ground") batch.chainBeforeRender(askTextures);
-            if (layer.name === "glass" || layer.name === "panes") {
-                const attribute = batch.mesh.geometry.getAttribute("aLit") as BufferAttribute;
-                batch.chunks.forEach((chunk, i) => {
-                    const lit = litLayer.get(chunk);
-                    if (lit && lit.layer === layer.name) litOf[chunk] = {attribute, offset: batch.vertexStart[i], windows: lit.windows};
-                });
+            const all = bandParts.take(layer.name);
+            if (!all.length) continue;
+            // (WORLD-TOWN, v3: a band of 17 columns can hold more ground tiles than 16-bit indices reach: its ground in
+            // as few batches as keep each under 65,536 vertices. Every other layer is one batch a band.)
+            for (const parts of layer.name === "ground" ? underVertices(all, 65_536) : [all]) {
+                // (Named as each chunk's mesh of the layer was: the walk surfaces read the paving's triangles, "decal".)
+                const batch = new TownBatch(parts, layer.material, layer.name, {castShadow: layer.castShadow, receiveShadow: layer.receiveShadow, release: layer.release});
+                batch.mesh.userData.band = band;
+                if (layer.name === "ground") batch.chainBeforeRender(askTextures);
+                if (layer.name === "glass" || layer.name === "panes") {
+                    const attribute = batch.mesh.geometry.getAttribute("aLit") as BufferAttribute;
+                    batch.chunks.forEach((chunk, i) => {
+                        const lit = litLayer.get(chunk);
+                        if (lit && lit.layer === layer.name) litOf[chunk] = {attribute, offset: batch.vertexStart[i], windows: lit.windows};
+                    });
+                }
+                batches.push({batch, band, order});
+                batchRoot.add(batch.mesh);
+                yield;
             }
-            batches.push({batch, band, order});
-            batchRoot.add(batch.mesh);
-            yield;
         }
     }
 
@@ -1075,4 +1079,20 @@ export function townBoxDistance(x: number, y: number, z: number): number {
 /** The procedural stand-ins' height at scale 1 (`instanced.ts` treeGeometry), for drawing them at a settled tree's height. */
 function standInHeight(kind: string): number {
     return kind === "pine" ? 13 : kind === "poplar" ? 16.5 : kind === "yew" ? 7 : kind === "willow" ? 9.8 : kind === "birch" ? 12.3 : kind === "apple" || kind === "cherry" ? 5.3 : kind === "acacia" ? 7.2 : kind === "palm" ? 8.3 : kind === "hedge_shrub" ? 2 : 12;
+}
+
+/** Parts in runs (their order kept) of at most `most` vertices together: one run when they fit. */
+function underVertices<T extends {geometry: BufferGeometry}>(parts: readonly T[], most: number): T[][] {
+    const runs: T[][] = [[]];
+    let count = 0;
+    for (const part of parts) {
+        const n = part.geometry.getAttribute("position").count;
+        if (count + n > most && runs[runs.length - 1].length) {
+            runs.push([]);
+            count = 0;
+        }
+        runs[runs.length - 1].push(part);
+        count += n;
+    }
+    return runs;
 }

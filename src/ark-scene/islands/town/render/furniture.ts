@@ -13,6 +13,7 @@
  *   the ground and every town material at night (`materials.ts`), and the glow round each lit lamp (`lampGlow`).
  */
 
+import {spreadArea} from "@/ark-scene/islands/town/spread";
 import {AdditiveBlending, BufferAttribute, Color, DataTexture, InstancedBufferAttribute, InstancedMesh, Matrix4, NearestFilter, MeshStandardMaterial, PlaneGeometry, RGBAFormat, ShaderMaterial, UnsignedByteType, type WebGLProgramParametersWithUniforms} from "three";
 import {hashText, inBox, polylineAt, polylineLength, polylineNearest, rng, type Box, type Pt} from "@/ark-scene/islands/town/geom";
 import {TOWN_HALF, type TownPlan} from "@/ark-scene/islands/town/plan";
@@ -37,6 +38,8 @@ export type FurnitureOut = {
     heads: Float32Array;
     /** What was placed (for the tests and the stats). */
     counts: Record<string, number>;
+    /** Where each thing stands (lamps, bins, benches, planters, signs ...), for the spacing measure. */
+    spots: ReadonlyArray<{x: number; z: number; kind: string}>;
     /** The lamp map's texels (`lampMapData`), worked out here in the worker. */
     lampMap: Uint8Array;
 };
@@ -65,7 +68,7 @@ export const BUS_STOPS: Array<{street: string; at: number; side: number}> = [
 ];
 
 /** The old town (heritage lanterns there; steel columns elsewhere). */
-const OLD_TOWN: Box = {x: -60, z: 25, w: 240, d: 150, rot: 0};
+const OLD_TOWN: Box = spreadArea({x: -60, z: 25, w: 240, d: 150, rot: 0});
 
 function frame(x: number, y: number, z: number, rot: number): Frame {
     return {x, y, z, rot};
@@ -249,7 +252,8 @@ export function streetFurniture(plan: TownPlan, lamps: ReadonlyArray<{x: number;
     const lights = new Geo();
     const heads: number[] = [];
     const counts: Record<string, number> = {};
-    const placed: Pt[] = [];
+    // (Each placed thing's kind too: `spots`, for the spacing measure.)
+    const placed: Array<Pt & {kind: string}> = [];
     const count = (kind: string) => (counts[kind] = (counts[kind] ?? 0) + 1);
     const clear = (x: number, z: number, room: number) => placed.every((p) => Math.hypot(p.x - x, p.z - z) >= room);
     const driveAt = (x: number, z: number) => plan.parcels.some((p) => p.drive && inBox(p.drive, x, z, 0.6));
@@ -270,7 +274,7 @@ export function streetFurniture(plan: TownPlan, lamps: ReadonlyArray<{x: number;
             const head = atF(f, 0, 5.83, 1.22);
             heads.push(head[0], head[1], head[2], 1);
         }
-        placed.push({x: l.x, z: l.z});
+        placed.push({x: l.x, z: l.z, kind: heritage ? "lamp_heritage" : "lamp_column"});
         count(heritage ? "lamp_heritage" : "lamp_column");
     }
 
@@ -284,7 +288,7 @@ export function streetFurniture(plan: TownPlan, lamps: ReadonlyArray<{x: number;
         const z = point.z + dir.x * off;
         const f = frame(x, at.heightAt(x, z) + PAVEMENT_LIFT, z, facing({x, z}, point));
         busStop(at.chunkAt(x, z), f, lights);
-        placed.push({x, z});
+        placed.push({x, z, kind: "bus_stop"});
         count("bus_stop");
     }
 
@@ -298,7 +302,7 @@ export function streetFurniture(plan: TownPlan, lamps: ReadonlyArray<{x: number;
             const x = point.x - dir.z * off;
             const z = point.z + dir.x * off;
             beacon(at.chunkAt(x, z), frame(x, at.heightAt(x, z) + PAVEMENT_LIFT, z, 0), lights);
-            placed.push({x, z});
+            placed.push({x, z, kind: "beacon"});
             count("beacon");
         }
     }
@@ -314,7 +318,7 @@ export function streetFurniture(plan: TownPlan, lamps: ReadonlyArray<{x: number;
             const z = end.z + sz * (highStreet.width / 2 + 0.5);
             const f = frame(x, at.heightAt(x, z) + PAVEMENT_LIFT, z, phase ? facing({x, z}, {x, z: z - sz * 10}) : facing({x, z}, {x: x - sx * 10, z}));
             signal(at.chunkAt(x, z), f, lights, phase);
-            placed.push({x, z});
+            placed.push({x, z, kind: "signal"});
             count("signal");
         }
     }
@@ -335,7 +339,7 @@ export function streetFurniture(plan: TownPlan, lamps: ReadonlyArray<{x: number;
             if (!clear(x, z, room) || driveAt(x, z)) return false;
             const turn = faceRoad ? facing({x, z}, {x: point.x, z: point.z}) : Math.atan2(-dir.x, dir.z);
             place(at.chunkAt(x, z), frame(x, at.heightAt(x, z) + PAVEMENT_LIFT, z, turn));
-            placed.push({x, z});
+            placed.push({x, z, kind});
             count(kind);
             return true;
         };
@@ -365,7 +369,7 @@ export function streetFurniture(plan: TownPlan, lamps: ReadonlyArray<{x: number;
         const z = sq.z + lx * sn + (sq.d / 2 + 0.4) * c;
         if (!clear(x, z, 1.2)) continue;
         bollard(at.chunkAt(x, z), frame(x, at.heightAt(x, z) + 0.12, z, 0));
-        placed.push({x, z});
+        placed.push({x, z, kind: "bollard"});
         count("bollard");
     }
     for (let k = 0; k < 4; k++) {
@@ -381,7 +385,7 @@ export function streetFurniture(plan: TownPlan, lamps: ReadonlyArray<{x: number;
             bike(c, {...f, x: f.x + Math.cos(sq.rot) * 0.12, z: f.z + Math.sin(sq.rot) * 0.12}, hashText(`bike${k}`));
             count("bike");
         }
-        placed.push({x, z});
+        placed.push({x, z, kind: "bike_stand"});
     }
     {
         const x = sq.x - sq.w / 2 - 2.2;
@@ -390,7 +394,7 @@ export function streetFurniture(plan: TownPlan, lamps: ReadonlyArray<{x: number;
         count("no_vehicles");
     }
     const headArray = Float32Array.from(heads);
-    return {lights, heads: headArray, counts, lampMap: lampMapData(plan, headArray)};
+    return {lights, heads: headArray, counts, lampMap: lampMapData(plan, headArray), spots: placed};
 }
 
 // MARK: - The lamp map (main thread)

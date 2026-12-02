@@ -6,6 +6,7 @@
  * are cut into it (their walls and quays are meshes, `render/water.ts`).
  */
 
+import {S, TOWN_SPREAD} from "@/ark-scene/islands/town/spread";
 import {ruralPondNorm} from "@/ark-scene/islands/town/rural";
 import {bounds, corners, inBox, inPoly, polylineDistance, polylineWithin, type Box, type Poly} from "@/ark-scene/islands/town/geom";
 import {CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_BASIN, inland, MILLPOND, TOWN_LEVEL, townPlan, type GreenKind, type TownPlan} from "@/ark-scene/islands/town/plan";
@@ -186,16 +187,20 @@ export function streetGrade(x: number, z: number): number {
  * patch in the road". Each edge now eases over a few metres, and the streets are graded.)
  */
 export function roughness(x: number, z: number, grade = streetGrade(x, z)): number {
-    const zoo = smoothstep(-52, -60, x) * smoothstep(22, 14, z);
-    const park = 0.8 * smoothstep(1.0, 0.9, Math.hypot((x - MILLPOND.x) / 52, (z - MILLPOND.z) / 34));
-    const farm = smoothstep(-108, -122, z);
-    const west = 0.6 * smoothstep(-166, -174, x);
+    // (WORLD-TOWN, v3: where the zoo, the farmland and the west are, read in the authored frame: `spread.ts`.)
+    const ax = x / TOWN_SPREAD;
+    const az = z / TOWN_SPREAD;
+    const zoo = smoothstep(-52, -60, ax) * smoothstep(22, 14, az);
+    const park = 0.8 * smoothstep(1.0, 0.9, Math.hypot((x - MILLPOND.x) / S(52), (z - MILLPOND.z) / S(34)));
+    const farm = smoothstep(-108, -122, az);
+    const west = 0.6 * smoothstep(-166, -174, ax);
     return Math.max(zoo, park, farm, west) * (1 - grade);
 }
 
 /** The base land height before the cuts (m). */
 function landHeight(x: number, z: number, rough: number): number {
-    const hill = smoothstep(-112, -182, z) * 5.5 * (1 - smoothstep(-40, -110, x) * 0.4);
+    // (v3: the farmland's rise where it is, in the authored frame.)
+    const hill = smoothstep(-112, -182, z / TOWN_SPREAD) * 5.5 * (1 - smoothstep(-40, -110, x / TOWN_SPREAD) * 0.4);
     const roll = (fbm(x * 0.022 + 7.3, z * 0.022 - 3.1) - 0.5) * 2.2 * rough;
     return TOWN_LEVEL + hill + roll;
 }
@@ -224,7 +229,7 @@ export function sampleTownGround(x: number, z: number): TownGroundSample {
     const grade = streetGrade(x, z);
     const rough = roughness(x, z, grade);
     // The shore: a beach in the south-east, a grassy bank elsewhere; the sea floor shelving out.
-    const beach = smoothstep(40, 72, x) * smoothstep(92, 118, z);
+    const beach = smoothstep(40, 72, x / TOWN_SPREAD) * smoothstep(92, 118, z / TOWN_SPREAD);
     const land = landHeight(x, z, rough);
     const shoreWidth = 9 + 17 * beach;
     let height: number;

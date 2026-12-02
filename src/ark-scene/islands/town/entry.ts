@@ -14,6 +14,7 @@
  *                              off the beach (the open sea's boats are the world's, not this page's)
  */
 
+import {spreadPt} from "@/ark-scene/islands/town/spread";
 import {ACESFilmicToneMapping, Fog, PCFSoftShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer} from "three";
 import {ArkLighting} from "@/ark-scene/lighting";
 import {ArkPost} from "@/ark-scene/post";
@@ -201,7 +202,7 @@ export function mountTown(el: HTMLElement) {
         (window as unknown as {__arkHumans?: () => unknown}).__arkHumans = () => humans.out.map((h) => ({id: h.id, what: h.what, pose: h.pose, x: h.x, y: h.y, z: h.z, yaw: h.yaw}));
         scene.add(figures.group);
     }
-    const boat = params.get("boat") === "1" ? {x: 120, z: 176, yaw: Math.PI / 2 + 0.3} : null;
+    const boat = params.get("boat") === "1" ? {...spreadPt({x: 120, z: 176}), yaw: Math.PI / 2 + 0.3} : null;
     if (boat) {
         const hull = new Mesh(speedboatGeometry(), floatingMaterial(propMaterial(), true));
         hull.position.set(boat.x, 0.12, boat.z);

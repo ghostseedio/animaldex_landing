@@ -164,6 +164,18 @@ export function penguinPool(e: Pick<ZooEnclosure, "id" | "pool" | "slot" | "capa
             else rock("rim", lx, lz, level - 0.45, 0.7 + r() * 0.45, 0.6 + r() * 0.35, 0.55 + r() * 0.3, false);
         }
     }
+    // (WORLD-TOWN: three haul-out ledges at the least: where the plot's ground left few rim rocks (v3's plot, on other
+    // ground) its draw gave two; rim rocks evenly along the rim made ledges, just over the water. Today's pools all have
+    // three and more, so none changes.)
+    const ledgesNow = p.rocks.filter((k) => k.kind === "ledge").length;
+    if (ledgesNow < 3) {
+        const rims = p.rocks.filter((k) => k.kind === "rim");
+        const need = Math.min(3 - ledgesNow, rims.length);
+        for (let k = 0; k < need; k++) {
+            const q = rims[Math.floor(((k + 0.5) * rims.length) / need)];
+            Object.assign(q, {kind: "ledge", y: level - 0.3, sy: 0.38, sx: Math.max(q.sx, 1.0)});
+        }
+    }
     // The bank: where the ground outside the rim lies under the water, rows of crags stepping down from it (the back, the
     // land side behind the beach, the narrow left strip).
     for (const edge of edges) {

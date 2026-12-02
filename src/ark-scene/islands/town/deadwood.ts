@@ -117,6 +117,9 @@ export function townDeadwood(plan: TownPlan = townPlan()): TownDeadwood {
             // was the first to find a thin log between the two. Today's logs all keep it, so none moves.)
             if (Math.max(...[-0.5, -0.25, 0, 0.25, 0.5].map((u) => townTileHeight(p.x + Math.cos(rot) * u * length, p.z + Math.sin(rot) * u * length))) > base + Math.min(radius * 0.9, radius * 1.8 - Math.min(0.2, radius))) continue;
             const item: DeadwoodItem = {id, kind: "log", x: p.x, z: p.z, rot, length, r: radius, base, place, seed: hashText(id)};
+            // (WORLD-TOWN: and across it: on a side slope the uphill bark sat in the bank (v3's wood). Today's logs all
+            // keep it, so none moves.)
+            if (deadwoodPlaces(item).some((q) => q.y < townTileHeight(q.x, q.z) - 0.05)) continue;
             items.push(item);
             return item;
         }

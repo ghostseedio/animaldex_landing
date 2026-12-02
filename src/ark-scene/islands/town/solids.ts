@@ -12,6 +12,7 @@
  * and the open enclosures: the same for every viewer.
  */
 
+import {spreadPt} from "@/ark-scene/islands/town/spread";
 import {corners, hashText, inBox, inPoly, local, rng, type Box} from "@/ark-scene/islands/town/geom";
 import {raisedPool} from "@/ark-scene/islands/town/raised-pool";
 import {townHeight} from "@/ark-scene/islands/town/ground";
@@ -89,7 +90,7 @@ export function zooScatter(e: ZooEnclosure): {rocks: Array<{x: number; z: number
 /** The flower beds: round beds round the park's bandstand, a bed either side of most front doors, planters at the zoo's gate. */
 export function townFlowerBeds(plan: TownPlan = townPlan()): Array<{kind: "round" | "house" | "planter"; box: Box; seed: string}> {
     const out: Array<{kind: "round" | "house" | "planter"; box: Box; seed: string}> = [];
-    const bandstand = {x: -36, z: -56};
+    const bandstand = spreadPt({x: -36, z: -56});
     for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
         out.push({kind: "round", box: {x: bandstand.x + Math.cos(a) * 7.5, z: bandstand.z + Math.sin(a) * 7.5, w: 3.2, d: 3.2, rot: 0}, seed: `park-bed-${k}`});
@@ -113,11 +114,13 @@ export function townFlowerBeds(plan: TownPlan = townPlan()): Array<{kind: "round
             out.push({kind: "house", box: bed, seed: `${p.id}-bed${side}`});
         }
     }
-    const plaza = plan.zoo.plaza;
-    for (const side of [-1, 1]) {
-        const q = local(plaza, side * 5.2, -plaza.d / 2 + 2.4);
-        out.push({kind: "planter", box: {x: q.x, z: q.z, w: 2.0, d: 0.9, rot: plaza.rot}, seed: `zoo-planter-${side}`});
-    }
+    // (WORLD-TOWN, v3: each other gate's plaza has its planters too.)
+    [plan.zoo.plaza, ...(plan.zoo.gates ?? [])].forEach((plaza, k) => {
+        for (const side of [-1, 1]) {
+            const q = local(plaza, side * 5.2, -plaza.d / 2 + 2.4);
+            out.push({kind: "planter", box: {x: q.x, z: q.z, w: 2.0, d: 0.9, rot: plaza.rot}, seed: k ? `zoo-gate${k}-planter-${side}` : `zoo-planter-${side}`});
+        }
+    });
     return out;
 }
 

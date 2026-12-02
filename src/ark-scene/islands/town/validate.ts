@@ -62,8 +62,9 @@ export function validateTown(plan: TownPlan = townPlan(), real?: {house?: number
     // p4 (safari): the safari park's land (about 2.5 ha) on top of the town's 8–14.
     // (p5 (rural): the countryside's lobe adds about 2.5 ha; p5 (zoospace): the dome's lobe about 0.75 ha. Both lobes on
     // the real plan measure 18.9 ha, so the ceiling is 20 ha: roomy enough for the coast's wobble, but a doubled lobe fails.)
-    // (WORLD-TOWN, v3: the zoo's new ground and the shore lobe measure 21.8 ha; the ceiling 23, the plan's figure.)
-    const ceiling = TOWN_V3 ? 230000 : 200000;
+    // (WORLD-TOWN, v3: the zoo's new ground and the shore lobe measured 21.8 ha; the owner's +50 % (`spread.ts`) makes it
+    // 33.2; the ceiling 34.5, roomy enough for the coast's grain, but a doubled lobe fails.)
+    const ceiling = TOWN_V3 ? 345000 : 200000;
     if (land < 105000 || land > ceiling) errors.push(`land: ${(land / 10000).toFixed(2)} ha, outside 10.5–${ceiling / 10000} ha`);
 
     // Nothing overlaps.
@@ -98,8 +99,8 @@ export function validateTown(plan: TownPlan = townPlan(), real?: {house?: number
             }
         }
     }
-    // (WORLD-TOWN, v3: 14 chunks.)
-    if (Math.abs(TOWN_HALF - (TOWN_V3 ? 369.6 : 316.8)) > 1e-9) errors.push(`grid: the town's square is not ${TOWN_V3 ? 14 : 12} chunks of 52.8 m`);
+    // (WORLD-TOWN, v3: 17 chunks, for the +50 %.)
+    if (Math.abs(TOWN_HALF - (TOWN_V3 ? 448.8 : 316.8)) > 1e-9) errors.push(`grid: the town's square is not ${TOWN_V3 ? 17 : 12} chunks of 52.8 m`);
 
     // The zoo: 13 types, slot counts as declared, launch openings, masks closed and disjoint, spots inside.
     for (const type of ZOO_ENCLOSURE_TYPES) {

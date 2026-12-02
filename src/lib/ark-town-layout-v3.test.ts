@@ -1,7 +1,7 @@
 /**
- * WORLD-TOWN (docs/ark/world-layout/PLAN.md §3.2, stage 4): the town's new layout, behind the world switch. The 14 × 14
- * square; the zoo's grid at 4 m (every enclosure 4 m from the next, fence to fence, the homes on one plot too, the
- * spares on their own ground), each type's plots the plan's size, the ids today's (the bake-off's aviary plots, the
+ * WORLD-TOWN (docs/ark/world-layout/PLAN.md §3.2, stage 4; the owner's +50 % and spacing, 2026-12-02): the town's new
+ * layout, behind the world switch. The 17 × 17 square; the zoo's grid at 12 m (every plot 12 m from the next, fence to
+ * fence; the homes sharing one plot 4 m apart within it, a block of flights or pens; the spares on their own ground), each type's plots the plan's size, the ids today's (the bake-off's aviary plots, the
  * ZOO-FIX homes'); the aquarium's hall of its own, 8 m clear, with the plan's tanks; no drawn crown over a roof and no
  * garden tree within 1.5 m of its fences.
  */
@@ -41,23 +41,23 @@ function gap(a: Box, b: Box): number {
 }
 
 /** Every enclosure's ground in the zoo's grid: the slots (each home on its plot in its plot's place), the spares. */
-function grounds(): Array<{id: string; at: Box; hall: boolean}> {
+function grounds(): Array<{id: string; at: Box; hall: boolean; plot: string}> {
     const plan = townPlan();
     const zoo = plan.zoo.slots.filter((s) => !s.safari && !s.annex);
-    const out: Array<{id: string; at: Box; hall: boolean}> = [];
+    const out: Array<{id: string; at: Box; hall: boolean; plot: string}> = [];
     for (const s of zoo) {
         const homes = ZOO_ANNEXES.filter((a) => a.plot === s.id);
-        if (homes.length) for (const h of homes) out.push({id: h.id, at: annexBox(h, s.at), hall: false});
-        else out.push({id: s.id, at: s.at, hall: HALL_SLOTS.includes(s.id)});
+        if (homes.length) for (const h of homes) out.push({id: h.id, at: annexBox(h, s.at), hall: false, plot: s.id});
+        else out.push({id: s.id, at: s.at, hall: HALL_SLOTS.includes(s.id), plot: s.id});
     }
-    for (const s of plan.zoo.spares) out.push({id: s.id, at: s.at, hall: false});
+    for (const s of plan.zoo.spares) out.push({id: s.id, at: s.at, hall: false, plot: s.id});
     return out;
 }
 
-test("the new layout: the 14 × 14 square, nothing the plan could not place", () => {
+test("the new layout: the 17 × 17 square, nothing the plan could not place", () => {
     assert.ok(TOWN_V3);
-    assert.equal(TOWN_CHUNKS, 14);
-    assert.ok(Math.abs(TOWN_HALF - 369.6) < 1e-9);
+    assert.equal(TOWN_CHUNKS, 17);
+    assert.ok(Math.abs(TOWN_HALF - 448.8) < 1e-9);
     assert.deepEqual(townPlanMisses(), []);
 });
 
@@ -68,14 +68,15 @@ test("the new layout: today's enclosure ids, the spares besides", () => {
     for (const n of [1, 2, 3, 4, 5, 6]) assert.ok(plan.zoo.slots.some((s) => s.id === `aviaries-${n}` && s.type === "aviaries"), `aviaries-${n} (the bake-off's plots)`);
 });
 
-test("the new layout: every two enclosures at least 4 m apart, fence to fence (the hall's two plots one building)", () => {
+test("the new layout: every two plots at least 12 m apart, fence to fence (the hall's two plots one building; homes sharing a plot 4 m)", () => {
     const all = grounds();
     const close: string[] = [];
     for (let i = 0; i < all.length; i++)
         for (let j = i + 1; j < all.length; j++) {
             if (all[i].hall && all[j].hall) continue;
             const g = gap(all[i].at, all[j].at);
-            if (g < 4) close.push(`${all[i].id}/${all[j].id} ${g.toFixed(2)} m`);
+            const least = all[i].plot === all[j].plot ? 4 : 12;
+            if (g < least - 1e-6) close.push(`${all[i].id}/${all[j].id} ${g.toFixed(2)} m`);
         }
     assert.deepEqual(close, []);
 });
@@ -88,15 +89,15 @@ test("the new layout: each type's plots the plan's size", () => {
     }
 });
 
-test("the new layout: the aquarium's hall of its own, 8 m clear, its tanks the plan's", () => {
+test("the new layout: the aquarium's hall of its own, 12 m clear, its tanks the plan's", () => {
     const plan = townPlan();
     const hall = aquariumHall(plan);
     assert.ok(hall, "the hall stands on its two plots");
     const {box} = hall.frame;
     assert.ok(box.w >= 55 && box.d >= 35, `${box.w.toFixed(1)} × ${box.d.toFixed(1)} m`);
     assert.equal(HALL_HEIGHT, 14);
-    for (const g of grounds()) if (!g.hall) assert.ok(gap(box, g.at) >= 8, `${g.id} ${gap(box, g.at).toFixed(2)} m from the hall`);
-    for (const b of plan.buildings) assert.ok(gap(box, b.at) >= 8, `${b.id} ${gap(box, b.at).toFixed(2)} m from the hall`);
+    for (const g of grounds()) if (!g.hall) assert.ok(gap(box, g.at) >= 12, `${g.id} ${gap(box, g.at).toFixed(2)} m from the hall`);
+    for (const b of plan.buildings) assert.ok(gap(box, b.at) >= 12, `${b.id} ${gap(box, b.at).toFixed(2)} m from the hall`);
     const tank = (name: string) => hall.tanks.find((t) => t.tank.id === `aquarium-hall:${name}`);
     const ocean = tank("ocean")!;
     assert.ok(ocean.glass.w >= 30 - 1e-6 && ocean.glass.d >= 20 - 1e-6 && ocean.tank.top - hall.frame.floor >= 8, "the ocean 30 × 20 m, 8 m deep");
