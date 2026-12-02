@@ -20,8 +20,14 @@
  * | mammal hopper             | 4 D      | 1.5 D   | 9 m, 3 m    | hares and kangaroos bound several body lengths           |
  * | bird (on foot)            | 0.8 D    | 0.4 D   | 0.6, 0.3 m  | a hop; it flies for anything more                        |
  * | lizard                    | 1.5 D    | 0.4 D   | 1 m, 0.3 m  | a short scramble-jump                                    |
- * | other mammal              | 2 D      | 0.6 D   | 3 m, 1.2 m  | any quadruped can hop a log (deer clear more: no data yet) |
+ * | other mammal              | 2 D      | 0.6 D   | 3 m, 1.2 m  | any quadruped can hop a log (measured deer: `JUMP_RECORDS`) |
  * | none                      |          |         |             | D ≥ 3 m mammals (elephants, hippos, rhinos, giraffes can't jump), sessile kinds, fish, snakes, turtles, crocodiles, bats on foot, invertebrates that aren't leapers (snails, worms) |
+ *
+ * Measured jumps (`JUMP_RECORDS`, PC-FEEL item 6, 2026-12-03) replace the rule for the kinds there is real data for, each
+ * cited there: the deer from the exclusion-fence heights that stop them, the impala, the domestic cat and the kangaroos.
+ * Where only the height is known, the length is 3 × the height: a ballistic arc's range is 4H / tan(launch angle), and
+ * a fence-jumping deer leaves the ground steeply (~53°), not at 45°. Macropods (kangaroos, wallabies, wallaroos,
+ * pademelons) hop: the hopper rule, whatever their behaviour profile says (the eastern grey kangaroo had no jump at all).
  *
  * Standing still it reaches `STANDING` of each; a run-up adds the rest by its speed over its run.
  * The cooldown and the stamina cost are the meters' (`meters.ts` LEAP_COOLDOWN_S, DRAIN_PER_S.leap).
@@ -53,6 +59,32 @@ const RULES: Record<JumpKind, {l: number; h: number; maxL: number; maxH: number}
     mammal: {l: 2, h: 0.6, maxL: 3, maxH: 1.2}
 };
 const SMALL_LEAPER = {l: 10, h: 4, maxL: 0.6, maxH: 0.25};
+
+/**
+ * Measured running jumps (m), by slug: height first, length where measured (else 3 × height, above). Each figure's
+ * source in its row. A fence that stops a kind is a little over what it clears, so its height is the bound here.
+ */
+export const JUMP_RECORDS: Readonly<Record<string, {height: number; length?: number; source: string}>> = {
+    // Forestry Commission, deer fencing (Countryside Stewardship FG9 / woodland capital grants FG9): minimum fence 1.5 m for
+    // roe, 1.8 m for red, sika and fallow (https://www.gov.uk/countryside-stewardship-grants/deer-fencing-fg9).
+    "roe-deer": {height: 1.5, source: "FC deer fencing FG9: roe 1.5 m"},
+    "red-deer": {height: 1.8, source: "FC deer fencing FG9: red 1.8 m"},
+    "sika-deer": {height: 1.8, source: "FC deer fencing FG9: sika 1.8 m"},
+    "fallow-deer": {height: 1.8, source: "FC deer fencing FG9: fallow 1.8 m"},
+    // VerCauteren et al. 2010, Assessment of abilities of white-tailed deer to jump fences, J. Wildl. Manage. 74(6):
+    // a 2.4 m fence stopped every test deer (doi 10.2193/2008-463).
+    "white-tailed-deer": {height: 2.3, source: "VerCauteren et al. 2010: 2.4 m fence stopped all"},
+    // San Diego Zoo Wildlife Alliance, "Unbe-leap-able wildlife": an impala leaps up to 3 m high and 10 m forward.
+    "impala": {height: 3, length: 10, source: "SDZWA: impala 3 m high, 10 m long"},
+    // Domestic cats jump about 5-6 times their body length, ~1.5 m up for a 0.3 m-bodied cat (Chewy, "How high can cats jump").
+    "domestic-cat": {height: 1.5, length: 3, source: "cats ~5-6 body lengths up (Chewy)"},
+    // WWF, red kangaroo: 9 m in one bound; Guinness World Records: a red kangaroo cleared a 3.1 m stack of timber.
+    "red-kangaroo": {height: 3, length: 9, source: "WWF 9 m bound; Guinness 3.1 m"},
+    // Guinness World Records, highest jump by a kangaroo: a captive eastern grey cleared a 2.44 m fence.
+    "eastern-grey-kangaroo": {height: 2.4, source: "Guinness: eastern grey over a 2.44 m fence"}
+};
+/** Macropods hop (Australian Museum: kangaroos and wallabies move by bounding on the hind legs). */
+const MACROPOD = /(^|-)(kangaroo|wallaby|wallaroo|pademelon|quokka|tree-kangaroo)$/;
 
 const HUNT = (huntActs as {species: Record<string, string>}).species;
 const RECIPES = (recipeTable as {species: Record<string, string>}).species;
@@ -91,6 +123,13 @@ export function jumpOf(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills" | "
 
 function jumpFor(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills" | "land">): Jump | null {
     if (a.sessile || a.gills || !a.land) return null;
+    const rule = ruleJump(a);
+    const record = JUMP_RECORDS[a.slug];
+    if (!record) return rule;
+    return {kind: rule?.kind ?? (MACROPOD.test(a.slug) ? "hopper" : "mammal"), height: record.height, length: record.length ?? record.height * 3};
+}
+
+function ruleJump(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills" | "land">): Jump | null {
     const body = bodyClassOf(a.slug);
     const profile = behaviourProfile(a.slug);
     const hops = profile.move === "hop" || profile.moves.includes("hop");
@@ -109,7 +148,7 @@ function jumpFor(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills" | "land">
     if (body === "m" || body === "?") {
         if (a.D >= NO_JUMP_FROM_D) return null;
         if (leaps(a.slug)) return sized("leaper");
-        if (hops) return sized("hopper");
+        if (hops || MACROPOD.test(a.slug)) return sized("hopper");
         return body === "m" ? sized("mammal") : null;
     }
     return null;

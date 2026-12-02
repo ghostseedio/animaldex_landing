@@ -123,3 +123,17 @@ test("jump: nothing jumps through a wall, and the server refuses an arc through 
     assert.deepEqual(twice.rejected, [], "held-down jump: each after its cooldown, all accepted");
     assert.ok(LEAP_COOLDOWN_S > 0);
 });
+
+test("jump records (PC-FEEL item 6): measured kinds jump what they really clear; macropods hop; the rest keep the rule", async () => {
+    const {JUMP_RECORDS} = await import("@/ark-control/jump");
+    const j = (slug: string) => jumpOf(abilitiesOf(slug)!);
+    assert.equal(j("roe-deer")!.height, 1.5, "roe deer: the 1.5 m roe fence");
+    assert.equal(j("red-deer")!.height, 1.8);
+    assert.deepEqual([j("impala")!.height, j("impala")!.length], [3, 10]);
+    assert.equal(j("eastern-grey-kangaroo")!.kind, "hopper", "it had no jump at all");
+    assert.ok(j("red-necked-wallaby")!.height > 1, "a wallaby jumps well over 1 m");
+    for (const [slug, r] of Object.entries(JUMP_RECORDS)) assert.ok(r.source.length > 8 && r.height > 0, slug);
+    // The validator's bound follows: a roe deer's 1.4 m arc is accepted, as the page's mover makes it.
+    assert.ok(jumpBounds(j("roe-deer")!).height >= 1.4);
+    assert.deepEqual(j("red-fox"), {kind: "leaper", length: Math.min(4 * abilitiesOf("red-fox")!.D, 8), height: Math.min(1.5 * abilitiesOf("red-fox")!.D, 2.5)});
+});
