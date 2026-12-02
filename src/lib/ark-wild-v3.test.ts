@@ -38,7 +38,7 @@ async function measured(): Promise<Report> {
 
 test("v3: 12 × 12 chunks, about 21 ha of land, every biome with its share", async () => {
     assert.equal(arkWorld(), "v3");
-    assert.equal(WILD_HALF, 316.8);
+    assert.equal(WILD_HALF, 448.8);
     const r = await measured();
     assert.ok(r.landHa > 19.5 && r.landHa < 23, `land ${r.landHa} ha`);
     const bands = r.bandsHa;

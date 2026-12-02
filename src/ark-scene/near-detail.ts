@@ -526,6 +526,8 @@ function densities(x: number, z: number): {height: number; per: Partial<Record<D
         for (const kind of ["leaf", "twig", "pinecone", "litter", "needles", "fern", "sapling", "mushroom", "clover", "sprout"] as const) delete per[kind];
         if (per.pebble) per.pebble *= 0.1;
     }
+    // (WORLD-LAYOUT v3, the coordinator 2026-12-02: the desert's grey pebbles cut by 70%.)
+    if (arkWildWorld() && wildV3() && zone === "desert" && per.pebble) per.pebble *= 0.3;
     return {height: h, per};
 }
 

@@ -1,0 +1,185 @@
+{
+ "about": "WORLD-TOWN v3: the zoo's rockwork (Tripo text-to-model meshes made into the rock library's format by scripts/ark-assets/tripo_rock.py; files in public/ark/assets/v1/rocks/). Not in assets-manifest.json: only the zoo's paddocks place them (render/zoo-plantings.ts, v3), drawn by render/assets.ts with the logs' own-colour material.",
+ "assets": {
+  "zoo-rockwork-ledges": {
+   "set": "rocks",
+   "kind": "zoo-rockwork",
+   "variant": "ledges",
+   "bounds": {
+    "min": [
+     -2.733,
+     0.0,
+     -2.158
+    ],
+    "max": [
+     2.733,
+     4.0,
+     2.158
+    ]
+   },
+   "lods": [
+    {
+     "level": "lod0",
+     "file": "rocks/zoo-rockwork-ledges.lod0.glb",
+     "tris": 2994,
+     "verts": 2119,
+     "bytes": 25468,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod1",
+     "file": "rocks/zoo-rockwork-ledges.lod1.glb",
+     "tris": 899,
+     "verts": 929,
+     "bytes": 12416,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod2",
+     "file": "rocks/zoo-rockwork-ledges.lod2.glb",
+     "tris": 240,
+     "verts": 367,
+     "bytes": 5912,
+     "doubleSided": true,
+     "morph": false
+    }
+   ],
+   "attach": 0,
+   "height": 4.0,
+   "group": "rock",
+   "lod_distances": [
+    28.4,
+    60.8,
+    138.3
+   ],
+   "source": {
+    "vendor": "tripo",
+    "file": "zoo-rockwork-ledges_model.glb",
+    "made_by": "scripts/ark-assets/tripo_rock.py"
+   },
+   "crown_radius": 2.733
+  },
+  "zoo-rockwork-den": {
+   "set": "rocks",
+   "kind": "zoo-rockwork",
+   "variant": "den",
+   "bounds": {
+    "min": [
+     -1.651,
+     0.0,
+     -2.093
+    ],
+    "max": [
+     1.651,
+     3.5,
+     2.093
+    ]
+   },
+   "lods": [
+    {
+     "level": "lod0",
+     "file": "rocks/zoo-rockwork-den.lod0.glb",
+     "tris": 2994,
+     "verts": 2439,
+     "bytes": 29756,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod1",
+     "file": "rocks/zoo-rockwork-den.lod1.glb",
+     "tris": 900,
+     "verts": 1122,
+     "bytes": 14572,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod2",
+     "file": "rocks/zoo-rockwork-den.lod2.glb",
+     "tris": 240,
+     "verts": 520,
+     "bytes": 6544,
+     "doubleSided": true,
+     "morph": false
+    }
+   ],
+   "attach": 0,
+   "height": 3.5,
+   "group": "rock",
+   "lod_distances": [
+    24.6,
+    53.1,
+    122.3
+   ],
+   "source": {
+    "vendor": "tripo",
+    "file": "zoo-rockwork-den_model.glb",
+    "made_by": "scripts/ark-assets/tripo_rock.py"
+   },
+   "crown_radius": 2.093
+  },
+  "zoo-rockwork-boulders": {
+   "set": "rocks",
+   "kind": "zoo-rockwork",
+   "variant": "boulders",
+   "bounds": {
+    "min": [
+     -1.7,
+     0.0,
+     -1.57
+    ],
+    "max": [
+     1.7,
+     2.5,
+     1.57
+    ]
+   },
+   "lods": [
+    {
+     "level": "lod0",
+     "file": "rocks/zoo-rockwork-boulders.lod0.glb",
+     "tris": 2994,
+     "verts": 2054,
+     "bytes": 25736,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod1",
+     "file": "rocks/zoo-rockwork-boulders.lod1.glb",
+     "tris": 900,
+     "verts": 923,
+     "bytes": 12816,
+     "doubleSided": true,
+     "morph": false
+    },
+    {
+     "level": "lod2",
+     "file": "rocks/zoo-rockwork-boulders.lod2.glb",
+     "tris": 240,
+     "verts": 336,
+     "bytes": 5844,
+     "doubleSided": true,
+     "morph": false
+    }
+   ],
+   "attach": 0,
+   "height": 2.5,
+   "group": "rock",
+   "lod_distances": [
+    22.2,
+    48.4,
+    112.5
+   ],
+   "source": {
+    "vendor": "tripo",
+    "file": "zoo-rockwork-boulders_model.glb",
+    "made_by": "scripts/ark-assets/tripo_rock.py"
+   },
+   "crown_radius": 1.7
+  }
+ }
+}

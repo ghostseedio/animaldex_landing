@@ -23,6 +23,7 @@ import {shedPlinth} from "@/ark-scene/islands/town/render/sheds";
 import {roundBale} from "@/ark-scene/islands/town/render/farm-machines";
 import {strut} from "@/ark-scene/islands/town/render/zoo-barriers";
 import {dressSafari} from "@/ark-scene/islands/town/render/safari-habitat";
+import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import type {SafariHabitat} from "@/ark-scene/islands/town/safari";
 import type {ZooAnnexTheme} from "@/ark-scene/islands/town/zoo-homes";
 import {wetlandLagoon} from "@/ark-scene/islands/town/areas";
@@ -1644,7 +1645,8 @@ export function dressPaddock(e: {id: string; type: string; slot: {at: Box; seed:
             const den = at2(-W * 0.4, -D * 0.6, 1.8, "shelter", 3);
             if (den) {
                 outcrop(solid, plot, den.x, den.z - 0.6, 2.0, tone("#857a6a"), hashText(`${e.id}den`));
-                shelter(solid, plot, den.x, den.z + 0.6, 2.4, 1.8, 1.5, tone("#5e4632"), tone("#4a4440"), 0, true);
+                // (WORLD-TOWN v3: the Tripo rock den stands over it, `render/zoo-plantings.ts`: its collider kept, not drawn.)
+                shelter(TOWN_V3 ? new SinkGeo() : solid, plot, den.x, den.z + 0.6, 2.4, 1.8, 1.5, tone("#5e4632"), tone("#4a4440"), 0, true);
             }
             logs(3);
             for (let k = 0; k < 6; k++) {
