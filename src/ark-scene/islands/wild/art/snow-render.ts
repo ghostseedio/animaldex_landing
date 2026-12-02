@@ -17,12 +17,13 @@ import {BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, M
 import type {ArkSceneModule, ArkSceneModuleContext} from "@/ark-scene/scene-modules";
 import type {QualityTier} from "@/ark-scene/post";
 import {ARK_DAYLIGHT, ARK_TIME} from "@/ark-scene/glsl";
-import {arkWildWorld} from "@/ark-scene/world";
+import {arkWildWorld, fbm, smoothstep} from "@/ark-scene/world";
+import {SNOW_LINE_V3} from "@/ark-scene/snow";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {sampleWildGround} from "@/ark-scene/islands/wild/ground";
 import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
 import {COLD_CELL, COLD_RECIPES, coldPlantsIn, type ColdPlant} from "@/ark-scene/islands/wild/art/snow-recipe";
-import {floeGeometry, SNOW_PLANT_KINDS, snowPlantGeometry, type SnowPlantKind} from "@/ark-scene/islands/wild/art/snow-plants";
+import {FLOE_VARIANTS, floeGeometry, SNOW_PLANT_KINDS, snowPlantGeometry, type SnowPlantKind} from "@/ark-scene/islands/wild/art/snow-plants";
 import {Builder, hash} from "@/ark-scene/islands/wild/art/jungle-plants";
 import {DIM_FRAGMENT, HAZE_FRAGMENT, HAZE_VERTEX, plantMaterial} from "@/ark-scene/islands/wild/art/jungle-render";
 
@@ -115,9 +116,14 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
         }
         return band;
     };
+    // (Plants only where the ground is bare: the tundra's snow lies in patches, the ground shader's own rule,
+    // `render/ground.ts`; nothing over the mountains' snow line.)
     const open = (x: number, z: number): boolean => {
         const s = sampleWildGround(x, z);
-        return s.height > 0.3 && s.fresh < 0.2 && s.riverHit.d > s.riverHit.width + 0.8;
+        if (s.height < 0.3 || s.fresh > 0.2 || s.riverHit.d < s.riverHit.width + 0.8 || s.height > SNOW_LINE_V3.north - 6) return false;
+        const patches = smoothstep(0.5, 0.7, fbm(x * 0.06 + 3, z * 0.06 - 9));
+        const snow = Math.max((s.weights.polar ?? 0) * smoothstep(0.3, 1, s.land) * smoothstep(0.24, 0.08, s.temperature) * (0.4 + 0.6 * patches), s.ice);
+        return smoothstep(0.22, 0.6, snow) < 0.3;
     };
 
     // The plants.
@@ -144,6 +150,9 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
             #ifdef USE_INSTANCING
             float ph = instanceMatrix[3].x * 0.21 + instanceMatrix[3].z * 0.17;
             // (A floe rides the swell: up and down and a slight roll, a whole number of times a window.)
+            // (And drifts slowly round a little loop of its own, a metre or so.)
+            vec3 driftBy = vec3(0.9 * sin(uSnowTime * ${((2 * Math.PI * 3) / WINDOW).toFixed(6)} + ph), 0.0, 0.7 * cos(uSnowTime * ${((2 * Math.PI * 2) / WINDOW).toFixed(6)} + ph * 0.7));
+            transformed += inverse(mat3(instanceMatrix)) * driftBy;
             transformed.y += 0.05 * sin(uSnowTime * ${((2 * Math.PI * 70) / WINDOW).toFixed(6)} + ph) + 0.03 * transformed.x * sin(uSnowTime * ${((2 * Math.PI * 55) / WINDOW).toFixed(6)} + ph * 1.3);
             #endif`
         );
@@ -151,24 +160,58 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
     const floes: Array<{x: number; z: number; r: number; yaw: number; v: number}> = [];
     const ponds: Array<{x: number; y: number; z: number; r: number; yaw: number}> = [];
     if (on) {
-        const STEP = 8;
-        for (let i = -100; i < 100; i++) {
-            for (let k = -100; k < 100; k++) {
-                const x = (i + 0.15 + 0.7 * hash(i * 7.1 + k * 3.3)) * STEP;
-                const z = (k + 0.15 + 0.7 * hash(i * 2.9 + k * 8.7)) * STEP;
-                const s = sampleWildGround(x, z);
-                if (s.height > 0.5 || s.temperature > 0.55) continue;
-                const band = habitatBandOf(s, x, z);
-                const recipe = band ? COLD_RECIPES[band] : undefined;
-                if (!recipe?.floesPerHa) continue;
-                // (Pack ice at the shore, a quarter of it 60 m out.)
-                const near = Math.min(Math.max(1 + s.inland / 60, 0.25), 1);
-                if (hash(i * 1.3 + k * 9.1) > recipe.floesPerHa * (STEP * STEP / 10000) * near * 3.2) continue;
-                const r = 1.2 + 3.3 * hash(i * 4.4 + k * 0.7) ** 2;
-                // (Clear of the land all round.)
-                if ([0, 1, 2, 3].some((q) => sampleWildGround(x + Math.cos(q * 1.57) * r * 1.1, z + Math.sin(q * 1.57) * r * 1.1).height > -0.3)) continue;
-                floes.push({x, z, r, yaw: hash(i + k * 0.13) * 6.28, v: Math.floor(hash(i * 0.7 + k) * 4)});
+        // Pack ice: candidates on a 3 m lattice, each a size drawn mostly small (brash, pancakes) and now and then big,
+        // kept by a density that is thickest at the shore, thinning seaward, and broken into bands by open leads (a
+        // low-frequency field across the shore); then laid biggest first, none overlapping.
+        const STEP = 3;
+        const cand: Array<{x: number; z: number; r: number; yaw: number; v: number}> = [];
+        // (A 12 m pre-pass: only the cells with cold sea round them are sampled finely.)
+        const coarse = new Map<number, boolean>();
+        const coldSea = (ci: number, ck: number): boolean => {
+            const key = cellKey(ci, ck);
+            let ok = coarse.get(key);
+            if (ok === undefined) {
+                const cx = (ci + 0.5) * 12;
+                const cz = (ck + 0.5) * 12;
+                const s = sampleWildGround(cx, cz);
+                const band = s.height < 2 && s.temperature < 0.6 ? habitatBandOf(s, cx, cz) : null;
+                ok = Boolean(band && (COLD_RECIPES[band]?.floesPerHa || band === "polar_shore"));
+                coarse.set(key, ok);
             }
+            return ok;
+        };
+        for (let i = -270; i < 270; i++) {
+            for (let k = -270; k < 270; k++) {
+                const ci = Math.floor((i * STEP) / 12);
+                const ck = Math.floor((k * STEP) / 12);
+                if (!coldSea(ci, ck) && !coldSea(ci + 1, ck) && !coldSea(ci, ck + 1) && !coldSea(ci - 1, ck) && !coldSea(ci, ck - 1)) continue;
+                const x = (i + 0.1 + 0.8 * hash(i * 7.1 + k * 3.3)) * STEP;
+                const z = (k + 0.1 + 0.8 * hash(i * 2.9 + k * 8.7)) * STEP;
+                const keep = hash(i * 1.3 + k * 9.1);
+                if (keep > 0.6) continue;
+                const s = sampleWildGround(x, z);
+                if (s.height > -0.4 || s.temperature > 0.55) continue;
+                const band = habitatBandOf(s, x, z);
+                if (!band || !COLD_RECIPES[band]?.floesPerHa) continue;
+                const shore = Math.min(Math.max(1 + s.inland / 70, 0.15), 1);
+                const lead = smoothstep(0.38, 0.52, fbm(x * 0.022 + 4.1, z * 0.05 - 2.7));
+                if (keep > 0.6 * shore * shore * lead) continue;
+                const u = hash(i * 4.4 + k * 0.7);
+                const r = 0.45 + 0.9 * u + 4.2 * u ** 9;
+                cand.push({x, z, r, yaw: hash(i + k * 0.13) * 6.28, v: r > 1.6 ? 2 + Math.floor(hash(i * 0.7 + k) * (FLOE_VARIANTS - 2)) : Math.floor(hash(i * 0.9 + k * 1.7) * FLOE_VARIANTS)});
+            }
+        }
+        cand.sort((a, b) => b.r - a.r);
+        const taken = new Map<string, Array<{x: number; z: number; r: number}>>();
+        for (const f of cand) {
+            const ci = Math.floor(f.x / 10);
+            const ck = Math.floor(f.z / 10);
+            let clash = false;
+            for (let a = ci - 1; a <= ci + 1 && !clash; a++) for (let c = ck - 1; c <= ck + 1 && !clash; c++) for (const o of taken.get(`${a},${c}`) ?? []) if (Math.hypot(o.x - f.x, o.z - f.z) < (o.r + f.r) * 1.02) clash = true;
+            if (clash) continue;
+            if (f.r > 1.2 && [0, 1, 2, 3].some((q) => sampleWildGround(f.x + Math.cos(q * 1.57) * f.r * 1.1, f.z + Math.sin(q * 1.57) * f.r * 1.1).height > -0.3)) continue;
+            (taken.get(`${ci},${ck}`) ?? taken.set(`${ci},${ck}`, []).get(`${ci},${ck}`)!).push(f);
+            floes.push(f);
         }
         const PSTEP = 16;
         for (let i = -50; i < 50; i++) {
@@ -188,7 +231,7 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
             }
         }
     }
-    const floeMeshes = [0, 1, 2, 3].map((v) => {
+    const floeMeshes = Array.from({length: FLOE_VARIANTS}, (_, v) => v).map((v) => {
         const mesh = new InstancedMesh(floeGeometry(v), floeMaterial, Math.max(floes.filter((f) => f.v === v).length, 1));
         mesh.name = `snow-floes-${v}`;
         mesh.receiveShadow = true;
@@ -199,9 +242,10 @@ export function createSnowModule(context: ArkSceneModuleContext): ArkSceneModule
         const m = new Matrix4();
         const q = new Quaternion();
         const up = new Vector3(0, 1, 0);
-        const counts = [0, 0, 0, 0];
+        const counts = new Array(FLOE_VARIANTS).fill(0);
         for (const f of floes) {
-            m.compose(new Vector3(f.x, 0, f.z), q.setFromAxisAngle(up, f.yaw), new Vector3(f.r, Math.min(f.r, 2.2) * 0.8, f.r));
+            // (Thickness by size: brash rides low, a big floe stands higher.)
+            m.compose(new Vector3(f.x, 0, f.z), q.setFromAxisAngle(up, f.yaw), new Vector3(f.r, 0.6 + 0.25 * Math.min(f.r, 3), f.r));
             floeMeshes[f.v].setMatrixAt(counts[f.v]++, m);
         }
         floeMeshes.forEach((mesh, v) => {
