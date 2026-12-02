@@ -40,6 +40,7 @@ export function forWorld(url: string): string {
     return town ? `${world}${world.includes("?") ? "&" : "?"}${town}` : world;
 }
 import {townLayoutQuery} from "@/ark-scene/islands/town/layout";
+import {setGroundWorkerUrl} from "@/ark-scene/islands/wild/render/ground-stream";
 import {tierFor, type QualityTier} from "@/ark-scene/post";
 import {GRASS_BUILD} from "@/ark-scene/runtime/budgets";
 import {computeScenery, packGrass, primeGroundIfAble, unpackGrass, type ArkSceneryPrebuild} from "@/ark-scene/runtime/prebuild-scenery";
@@ -127,6 +128,8 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     const wild = noHamletFor(arkTwoIslands(options.snapshot));
     setNoHamlet(wild);
     if (typeof Worker === "undefined") return {where: "skipped", ms: 0, error: "no workers"};
+    // WORLD-LAYOUT streaming (a): the ground worker beside the scenery's (the v3 ground's tiles by view).
+    setGroundWorkerUrl(forWorld((options.workerUrl ?? "/ark/ark-prebuild-worker.js").replace(/ark-prebuild-worker\.js/, "ark-ground-worker.js")));
     const animals = options.snapshot?.animals ?? null;
     const timeout = options.timeoutMs ?? 60_000;
     const scenery = ask<ArkSceneryPrebuild>(() => new Worker(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js")), {grass: GRASS_BUILD[arkStartTier()], tier: arkStartTier(), noHamlet: wild}, timeout);

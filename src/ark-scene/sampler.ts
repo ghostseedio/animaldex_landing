@@ -16,6 +16,8 @@
  * changes is underneath (the terrain, the trees, the house).
  */
 
+import {WILD_GRID} from "@/ark-scene/islands/wild/frame";
+import {HOST_CHUNK_STRIDE, hostNames, hostsByChunk, worldCell} from "@/ark-scene/host-ids";
 import {CRATER_SNOW_LIFT} from "@/ark-scene/islands/wild/crater";
 import {COTTAGE, DECOR_SINK, FLOWER_SHAPE, GARDEN_POND, canopyTree, limbAt, microCorner, zoneLamp, LAMP} from "@/ark-scene/micro-decor";
 import {IcosahedronGeometry, Quaternion, Vector3, type BufferGeometry} from "three";
@@ -34,6 +36,7 @@ import {perchHidden, perchSize} from "@/ark-scene/grounding/perch";
 /** Every tree point's openness is measured (tree-attach generator 7, grounding lane L3): hidden ones keep to small bodies. */
 const OPEN_MEASURED = ((treeAttachFile as unknown as {generator?: number}).generator ?? 0) >= 7;
 import {FRESH_LEVEL, freshFrom} from "@/ark-scene/water-level";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {arkWildWorld, BEACH_INSET, LAKE, RIVER, TERRAIN_HALF, VISITOR_LANDING, ZONE_SITES, coastRadius, fbm, hashString, onArkWorld, regionCentre, sampleGround, seeded, smoothstep, zoneAt, type GroundSample} from "@/ark-scene/world";
 import type {ArkZone} from "@/ark-scene/types";
 import {GROUND_WAS, type GroundFind} from "@/ark-scene/islands/wild/ledger";
@@ -413,6 +416,11 @@ export const EVERY_TIER_FILL = 0.3;
 
 /** At most this many points of each kind on one tree (the asset has up to 12 leaves, 8 bark, 24 branch points). */
 const TREE_CAP: Record<TreeAttachTag, number> = {leaf: 12, bark: 6, branch: 8, tree_hollow: 4, limb: 10, canopy_hang: 4};
+/**
+ * WORLD-LAYOUT v3 (the heap pass, coordinator 70's ruling 1): v3 has 2.5 times v2's trees, so each keeps half v2's leaf,
+ * bark and branch points (the limbs, hang points and hollows all). The world's points, the same on every device.
+ */
+const V3_TREE_CAP: Record<TreeAttachTag, number> = {leaf: 6, bark: 3, branch: 4, tree_hollow: 4, limb: 10, canopy_hang: 4};
 /** A leaf bends away under anything heavier than this, however big the leaf (body length, m). */
 const LEAF_MAX = 0.12;
 
@@ -563,6 +571,38 @@ export function attachBuildSlices(): number[] {
     return [...slices];
 }
 
+/**
+ * v3 (streaming (c)): the world's chunks a square search of half `reach` covers, in order, each with its part of the
+ * square and that part's share of the 1× island's square (its fixed density: a bigger island's search grows with it).
+ */
+function searchCells(reach: number): Array<{cell: number; x0: number; x1: number; z0: number; z1: number; share: number}> {
+    const size = WILD_GRID.size;
+    const whole = (2 * V3_SEARCH_REACH) ** 2;
+    const out: Array<{cell: number; x0: number; x1: number; z0: number; z1: number; share: number}> = [];
+    for (let cz = Math.floor(-reach / size); cz * size < reach; cz++) {
+        for (let cx = Math.floor(-reach / size); cx * size < reach; cx++) {
+            const x0 = Math.max(cx * size, -reach);
+            const x1 = Math.min((cx + 1) * size, reach);
+            const z0 = Math.max(cz * size, -reach);
+            const z1 = Math.min((cz + 1) * size, reach);
+            if (x1 <= x0 || z1 <= z0) continue;
+            out.push({cell: worldCell((x0 + x1) / 2, (z0 + z1) / 2), x0, x1, z0, z1, share: ((x1 - x0) * (z1 - z0)) / whole});
+        }
+    }
+    return out;
+}
+/** v3's 1× search square's half (m): TERRAIN_HALF 316.8 × 0.85, the density the counts were set for. */
+const V3_SEARCH_REACH = 316.8 * 0.85;
+/**
+ * v3: the 8 × 8 looks per chunk that could hold each ground find, and a ledge, over the whole 1× island (measured
+ * 2026-12-02): a chunk takes the 1× island's counts by its share of these, so the 1× island keeps its counts and a
+ * bigger one grows at the same density. (`v3GroundEligible` / `v3LedgeEligible`: the last build's own, for that measure.)
+ */
+const V3_GROUND_ELIGIBLE = {leaf_litter: 2227, worm_hole: 688, burrow: 475};
+const V3_LEDGE_ELIGIBLE = 425;
+export const v3GroundEligible = {leaf_litter: 0, worm_hole: 0, burrow: 0};
+export const v3LedgeEligible = {count: 0};
+
 /** Every attach point on the island, built step by step (`yield` between steps, so it can be sliced). */
 function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
     // Each host draws from its own seeded stream (2026-11-11): a change to one part of the scenery (a rock added, the
@@ -579,24 +619,29 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
     const zoneOf = (x: number, z: number) => zoneAt(sampleGround(x, z)) as ArkZone;
     const decor: DecorItem[] = worldDecor();
     const fill = forestFill();
-    decor.forEach((item, i) => kinds.set(`decor${i}`, item.kind));
-    fill.forEach((item, i) => kinds.set(`fill${i}`, item.kind));
+    // (WORLD-LAYOUT streaming (b): v3 names its hosts by chunk, `host-ids.ts`; v1 and v2 by index, as before.)
+    const decorHosts = hostNames("decor", decor);
+    const fillHosts = hostNames("fill", fill);
+    decor.forEach((item, i) => kinds.set(decorHosts[i], item.kind));
+    fill.forEach((item, i) => kinds.set(fillHosts[i], item.kind));
     yield;
 
     // Trees: on the drawn asset trees' own leaves, bark and branches (tree-assets.ts, from attach.json moved onto the
     // lod0 surface), where the renderer stands each tree. Only trees drawn on every tier carry points.
     const trees = [
-        ...decor.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: `decor${i}`})),
-        ...fill.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: `fill${i}`}))
+        ...decor.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: decorHosts[i]})),
+        ...fill.map((item, i) => ({item: item as DecorItem & Partial<FillItem>, host: fillHosts[i]}))
     ].filter(({item}) => TREES.has(item.kind) || item.kind === "palm");
     const drawnTrees: Array<{item: DecorItem & Partial<FillItem>; host: string; real: TreeAttach[]}> = [];
+    const cap = arkWildWorld() && wildV3() ? V3_TREE_CAP : TREE_CAP;
     for (const {item, host} of trees) {
         yield;
         // Fill every tier draws: the low tier's share, and the woods' WOODS_FILL (decision 33, tree-pick.ts).
         if (!fillDrawnOnEveryTier(item, EVERY_TIER_FILL)) continue;
         const real = treeAttachPoints(item);
         if (!real.length) continue;
-        drawnTrees.push({item, host, real});
+        // (Only its limbs and hang points are read again, below: the rest is let go now, not held through the sliced build.)
+        drawnTrees.push({item, host, real: real.filter((point) => point.tag === "limb" || point.tag === "canopy_hang")});
         const zone = zoneOf(item.x, item.z);
         // Which of the asset's points this tree keeps (seeded by the tree, so two trees of one asset differ). The
         // hollows (added later) come after, outside the draw, so the leaves, bark and branches kept stay the same.
@@ -608,7 +653,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         ];
         const kept: Record<TreeAttachTag, number> = {leaf: 0, bark: 0, branch: 0, tree_hollow: 0, limb: 0, canopy_hang: 0};
         for (const {point} of order) {
-            if (kept[point.tag]++ >= TREE_CAP[point.tag]) continue;
+            if (kept[point.tag]++ >= cap[point.tag]) continue;
             const size: [number, number] = point.tag === "leaf" ? [point.size[0], Math.min(point.size[1], LEAF_MAX)] : perchSize(point.tag, point.open, OPEN_MEASURED, point.size);
             const hostKind = kinds.get(host) ?? item.kind;
             points.push({
@@ -649,19 +694,19 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
             const position = {x: item.x + p.x, y: foot + at.y * item.scale, z: item.z + p.z};
             const heading = item.rotation + limb.angle;
             const radius = at.radius * item.scale;
-            add("canopy_perch", `decor${i}`, k, {...position, y: position.y + radius + 0.002}, {x: 0, y: 1, z: 0}, zone, heading);
+            add("canopy_perch", decorHosts[i], k, {...position, y: position.y + radius + 0.002}, {x: 0, y: 1, z: 0}, zone, heading);
             points[points.length - 1].radius = radius;
             const under = position.y - radius - 0.002;
-            add("canopy_hang", `decor${i}`, k, {...position, y: under}, {x: 0, y: -1, z: 0}, zone, heading);
+            add("canopy_hang", decorHosts[i], k, {...position, y: under}, {x: 0, y: -1, z: 0}, zone, heading);
             points[points.length - 1].radius = radius;
             points[points.length - 1].clearBelow = under - sampleGround(position.x, position.z).height;
         });
-        const climb = streamOf(`decor${i}`, 1);
+        const climb = streamOf(decorHosts[i], 1);
         for (let k = 0; k < 2; k++) {
             const a = climb() * Math.PI * 2;
             const h = 1.5 * item.scale;
             const r = (tree.base + (tree.top - tree.base) * 1.5 / tree.height) * item.scale + 0.002;
-            add("canopy_climb", `decor${i}`, k, {x: item.x + Math.sin(a) * r, y: foot + h, z: item.z + Math.cos(a) * r}, {x: Math.sin(a), y: 0, z: Math.cos(a)}, zone, 0);
+            add("canopy_climb", decorHosts[i], k, {x: item.x + Math.sin(a) * r, y: foot + h, z: item.z + Math.cos(a) * r}, {x: Math.sin(a), y: 0, z: Math.cos(a)}, zone, 0);
         }
     }
 
@@ -671,7 +716,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         if (item.kind !== "flower") return;
         const v = item.variant % 3;
         const top = (FLOWER_SHAPE.stem[v] + FLOWER_SHAPE.head * FLOWER_SHAPE.squash * FLOWER_SHAPE.top[v]) * item.scale;
-        add("flower_head", `decor${i}`, 0, {x: item.x, y: item.y + top - 0.08, z: item.z}, {x: 0, y: 1, z: 0}, zoneOf(item.x, item.z));
+        add("flower_head", decorHosts[i], 0, {x: item.x, y: item.y + top - 0.08, z: item.z}, {x: 0, y: 1, z: 0}, zoneOf(item.x, item.z));
     });
 
     // Rocks: faces round each rock (the rock shape: an ellipsoid about 0.94 × 0.53 × 0.81 of its scale, lifted 0.18);
@@ -687,7 +732,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         // Same ids and the same random draws either way.
         const asset = rockAssetFor(item);
         const used = new Set<number>();
-        const random = streamOf(`decor${i}`, 2);
+        const random = streamOf(decorHosts[i], 2);
         for (let k = 0; k < 4; k++) {
             const a = random() * Math.PI * 2;
             const up = 0.1 + random() * 0.75;
@@ -695,18 +740,18 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
             if (face) {
                 used.add(face.index);
                 const {position, normal} = face.point;
-                add("rock_face", `decor${i}`, k, {x: position.x + normal.x * 0.004, y: position.y + normal.y * 0.004, z: position.z + normal.z * 0.004}, normal, zone);
+                add("rock_face", decorHosts[i], k, {x: position.x + normal.x * 0.004, y: position.y + normal.y * 0.004, z: position.z + normal.z * 0.004}, normal, zone);
                 continue;
             }
             const point = drawnRockPoint(item, Math.sin(a) * (1 - up), up, Math.cos(a) * (1 - up));
-            add("rock_face", `decor${i}`, k, {x: point.x + point.nx * 0.002, y: point.y + point.ny * 0.002, z: point.z + point.nz * 0.002}, {x: point.nx, y: point.ny, z: point.nz}, zone);
+            add("rock_face", decorHosts[i], k, {x: point.x + point.nx * 0.002, y: point.y + point.ny * 0.002, z: point.z + point.nz * 0.002}, {x: point.nx, y: point.ny, z: point.nz}, zone);
         }
         if (item.y < 0.4 && item.y > -0.7) {
             const a = random() * Math.PI * 2;
             const r = s * 1.1;
             const x = item.x + Math.sin(a) * r;
             const z = item.z + Math.cos(a) * r;
-            add("tide_pool", `decor${i}`, 0, {x, y: Math.max(sampleGround(x, z).height, -0.3) + 0.02, z}, {x: 0, y: 1, z: 0}, zone);
+            add("tide_pool", decorHosts[i], 0, {x, y: Math.max(sampleGround(x, z).height, -0.3) + 0.02, z}, {x: 0, y: 1, z: 0}, zone);
         }
     }
     yield;
@@ -800,7 +845,40 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
     // there), and what it finds now goes at the end.
     const was = new Map<number, GroundFind>(arkWildWorld() ? GROUND_WAS : []);
     const late: Find[] = [];
-    while (tries++ < 40000 * wide.more && (found.leaf_litter < most.leaf_litter || found.worm_hole < most.worm_hole || found.burrow < most.burrow)) {
+    // WORLD-LAYOUT streaming (c), v3: the ground's finds and the ledges searched chunk by chunk, each chunk (its place in
+    // the world) from its own seed with its share at a fixed density, numbered `<cell × 100000 + rank>`: a bigger island
+    // or a change in one chunk renumbers nothing in another (`host-ids.ts`). v1 and v2: one search, as before.
+    const perCell = hostsByChunk();
+    if (perCell) {
+        for (const {cell, x0, x1, z0, z1} of searchCells(wide.reach)) {
+            yield;
+            // Its share of each kind by its own ground that could hold one (8 × 8 looks, no quota), at the 1× island's
+            // density (`V3_GROUND_ELIGIBLE`: those looks over the whole 1× island).
+            const seen = {leaf_litter: 0, worm_hole: 0, burrow: 0};
+            found.leaf_litter = found.worm_hole = found.burrow = 0;
+            for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) {
+                const look = findAt(x0 + ((a + 0.5) / 8) * (x1 - x0), z0 + ((b + 0.5) / 8) * (z1 - z0));
+                if (look) seen[look.tag]++;
+            }
+            v3GroundEligible.leaf_litter += seen.leaf_litter;
+            v3GroundEligible.worm_hole += seen.worm_hole;
+            v3GroundEligible.burrow += seen.burrow;
+            const random = seeded(((cell * 2654435761) ^ 0x6f0d) >>> 0);
+            const quota = {leaf_litter: Math.round((most.leaf_litter * seen.leaf_litter) / V3_GROUND_ELIGIBLE.leaf_litter), worm_hole: Math.round((most.worm_hole * seen.worm_hole) / V3_GROUND_ELIGIBLE.worm_hole), burrow: Math.round((most.burrow * seen.burrow) / V3_GROUND_ELIGIBLE.burrow)};
+            const own = {leaf_litter: 0, worm_hole: 0, burrow: 0};
+            found.leaf_litter = most.leaf_litter - quota.leaf_litter;
+            found.worm_hole = most.worm_hole - quota.worm_hole;
+            found.burrow = most.burrow - quota.burrow;
+            const budget = 40 * (quota.leaf_litter + quota.worm_hole + quota.burrow);
+            for (let t = 0; t < budget && (own.leaf_litter < quota.leaf_litter || own.worm_hole < quota.worm_hole || own.burrow < quota.burrow); t++) {
+                const find = findAt(x0 + random() * (x1 - x0), z0 + random() * (z1 - z0));
+                if (!find) continue;
+                found[find.tag]++;
+                add(find.tag, "ground", cell * HOST_CHUNK_STRIDE + own[find.tag]++, find.ground, find.normal, find.zone, find.yaw);
+            }
+        }
+    }
+    while (!perCell && tries++ < 40000 * wide.more && (found.leaf_litter < most.leaf_litter || found.worm_hole < most.worm_hole || found.burrow < most.burrow)) {
         if (tries % 16 === 0) yield;
         const x = (search() * 2 - 1) * wide.reach;
         const z = (search() * 2 - 1) * wide.reach;
@@ -820,23 +898,46 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
     const ledgeRandom = seeded(880011);
     let ledges = 0;
     const shelves = arkWildWorld() ? {reach: TERRAIN_HALF * 0.85, more: 3} : {reach: 110, more: 1};
-    for (let i = 0; i < 2600 * shelves.more * shelves.more && ledges < 90 * shelves.more; i++) {
-        if (i % 16 === 0) yield;
-        const x = (ledgeRandom() * 2 - 1) * shelves.reach;
-        const z = (ledgeRandom() * 2 - 1) * shelves.reach;
+    // A ledge at a point, or none: steep ground facing out on a sea cliff, the mountain or the ice.
+    const ledgeAt = (x: number, z: number): {position: Vec3; zone: ArkZone; forward: Vec3} | null => {
         const sample = sampleGround(x, z);
-        if (sample.height < 1.2) continue;
+        if (sample.height < 1.2) return null;
         const zone = zoneAt(sample) as ArkZone;
         const cliffy = sample.cliff > 0.45 && sample.inland < 12;
         // Only a cliff, the mountain or the ice can hold one: no normal needed elsewhere.
-        if (!cliffy && zone !== "mountains" && zone !== "polar") continue;
+        if (!cliffy && zone !== "mountains" && zone !== "polar") return null;
         const surface = surfaceFrom(sample, x, z, CALM);
         const steep = 1 - surface.normal.y;
-        if (!(cliffy || (zone === "mountains" && steep > 0.18) || (zone === "polar" && steep > 0.1))) continue;
+        if (!(cliffy || (zone === "mountains" && steep > 0.18) || (zone === "polar" && steep > 0.1))) return null;
         const flat = Math.hypot(surface.normal.x, surface.normal.z) || 1;
-        const forward = {x: surface.normal.x / flat, y: 0, z: surface.normal.z / flat};
-        add("ledge", "ground", ledges++, {x, y: sample.height, z}, {x: 0, y: 1, z: 0}, cliffy ? (zone === "polar" ? "polar" : "seashore") : zone, Math.atan2(forward.x, forward.z));
-        points[points.length - 1].forward = forward;
+        return {position: {x, y: sample.height, z}, zone: cliffy ? (zone === "polar" ? "polar" : "seashore") : zone, forward: {x: surface.normal.x / flat, y: 0, z: surface.normal.z / flat}};
+    };
+    const addLedge = (n: number, ledge: {position: Vec3; zone: ArkZone; forward: Vec3}) => {
+        add("ledge", "ground", n, ledge.position, {x: 0, y: 1, z: 0}, ledge.zone, Math.atan2(ledge.forward.x, ledge.forward.z));
+        points[points.length - 1].forward = ledge.forward;
+    };
+    if (perCell) {
+        // (v3: chunk by chunk, as the ground's finds above: its share by its own cliffs, `V3_LEDGE_ELIGIBLE`.)
+        for (const {cell, x0, x1, z0, z1} of searchCells(shelves.reach)) {
+            yield;
+            let seen = 0;
+            for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) if (ledgeAt(x0 + ((a + 0.5) / 8) * (x1 - x0), z0 + ((b + 0.5) / 8) * (z1 - z0))) seen++;
+            v3LedgeEligible.count += seen;
+            const quota = Math.round((90 * shelves.more * seen) / V3_LEDGE_ELIGIBLE);
+            const random = seeded(((cell * 2654435761) ^ 0x1ed6e) >>> 0);
+            let own = 0;
+            for (let t = 0; t < 60 * quota && own < quota; t++) {
+                const ledge = ledgeAt(x0 + random() * (x1 - x0), z0 + random() * (z1 - z0));
+                if (ledge) addLedge(cell * HOST_CHUNK_STRIDE + own++, ledge);
+            }
+        }
+    }
+    for (let i = 0; !perCell && i < 2600 * shelves.more * shelves.more && ledges < 90 * shelves.more; i++) {
+        if (i % 16 === 0) yield;
+        const x = (ledgeRandom() * 2 - 1) * shelves.reach;
+        const z = (ledgeRandom() * 2 - 1) * shelves.reach;
+        const ledge = ledgeAt(x, z);
+        if (ledge) addLedge(ledges++, ledge);
     }
     // And rock shelves: the flat tops of the big rocks on the shore, the mountain and the ice (on their drawn faces).
     decor.forEach((item, i) => {
@@ -857,7 +958,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         const away = {x: Math.sin(Math.atan2(item.x, item.z)), y: 0, z: Math.cos(Math.atan2(item.x, item.z))};
         const dot = away.x * normal.x + away.z * normal.z;
         const forward = normalise({x: away.x - normal.x * dot, y: -normal.y * dot, z: away.z - normal.z * dot});
-        add("ledge", `decor${i}`, 0, shelf ? {x: top.x, y: top.y, z: top.z} : {x: top.x + top.nx * 0.002, y: top.y + top.ny * 0.002, z: top.z + top.nz * 0.002}, normal, zone, yawFor(normal, forward));
+        add("ledge", decorHosts[i], 0, shelf ? {x: top.x, y: top.y, z: top.z} : {x: top.x + top.nx * 0.002, y: top.y + top.ny * 0.002, z: top.z + top.nz * 0.002}, normal, zone, yawFor(normal, forward));
         points[points.length - 1].forward = forward;
     });
     yield;
@@ -872,7 +973,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
         fencePostTops(item).forEach((top, k) => {
             if (posts.some((other) => Math.hypot(other.x - top.x, other.z - top.z) < 0.06)) return;
             posts.push(top);
-            add("fence_post", `decor${i}`, k, top, {x: 0, y: 1, z: 0}, zoneOf(top.x, top.z), Math.atan2(forward.x, forward.z));
+            add("fence_post", decorHosts[i], k, top, {x: 0, y: 1, z: 0}, zoneOf(top.x, top.z), Math.atan2(forward.x, forward.z));
             points[points.length - 1].forward = forward;
         });
     });
@@ -905,9 +1006,9 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
             return {x: item.x + p.x, y: item.y - DECOR_SINK + ly * item.scale + 0.002, z: item.z + p.z};
         };
         const along = {x: Math.cos(item.rotation), y: 0, z: -Math.sin(item.rotation)};
-        [-2.6, -0.9, 0.9, 2.6].forEach((x, k) => roof(`decor${i}`, k, turn(x, BARN_ROOF.top + BARN_ROOF.rise, 0), along));
+        [-2.6, -0.9, 0.9, 2.6].forEach((x, k) => roof(decorHosts[i], k, turn(x, BARN_ROOF.top + BARN_ROOF.rise, 0), along));
         for (const [side, base] of [[1, 10], [-1, 20]] as const) {
-            [-2.4, 0, 2.4].forEach((x, k) => roof(`decor${i}`, base + k, turn(x, BARN_ROOF.top, side * BARN_ROOF.half), along));
+            [-2.4, 0, 2.4].forEach((x, k) => roof(decorHosts[i], base + k, turn(x, BARN_ROOF.top, side * BARN_ROOF.half), along));
         }
     });
     yield;
@@ -918,6 +1019,8 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
     // basking lizards, a wren. `log:floor<k>:<n>`, forward along the log.
     const yAxis = new Vector3(0, 1, 0);
     const placements = floorPlacements();
+    // (v3: each log named by its chunk, `host-ids.ts`.)
+    const floorHosts = hostNames("floor", placements);
     for (let k = 0; k < placements.length; k++) {
         const placed = placements[k];
         if (!placed.id.startsWith("log-")) continue;
@@ -931,7 +1034,7 @@ function* buildAttachPoints(): Generator<void, AttachPoint[], void> {
             const forward = new Vector3(row[6], row[7], row[8]).applyQuaternion(turn).normalize();
             const at = {x: placed.x + p.x, y: placed.y + p.y, z: placed.z + p.z};
             const f = {x: forward.x, y: forward.y, z: forward.z};
-            add("log", `floor${k}`, n, at, {x: normal.x, y: normal.y, z: normal.z}, zone, yawFor(normal, f));
+            add("log", floorHosts[k], n, at, {x: normal.x, y: normal.y, z: normal.z}, zone, yawFor(normal, f));
             const point = points[points.length - 1];
             point.forward = f;
             point.hostKind = "log";
@@ -1095,6 +1198,42 @@ export function drawnRockPoint(item: DecorItem, dx: number, dy: number, dz: numb
     ny /= nl;
     nz /= nl;
     return {x: item.x + lx * c + lz * sn, y: item.y - DECOR_SINK + ly, z: item.z - lx * sn + lz * c, nx: nx * c + nz * sn, ny, nz: -nx * sn + nz * c};
+}
+
+/**
+ * WORLD-LAYOUT streaming (c): the built points by the world's chunk they stand in (`host-ids.ts` worldCell), each
+ * chunk's as indices into `allAttachPoints()`.
+ */
+let byCell: {of: AttachPoint[]; cells: Map<number, number[]>} | null = null;
+export function attachPointsByCell(): Map<number, number[]> {
+    const all = allAttachPoints();
+    if (byCell?.of === all) return byCell.cells;
+    const cells = new Map<number, number[]>();
+    all.forEach((point, i) => {
+        const cell = worldCell(point.position.x, point.position.z);
+        const list = cells.get(cell);
+        if (list) list.push(i);
+        else cells.set(cell, [i]);
+    });
+    byCell = {of: all, cells};
+    return cells;
+}
+
+/**
+ * The points within the square of half `reach` (m) round a point, in `allAttachPoints()`'s order (what a filter of it
+ * gives): only the chunks that reach the square are looked in.
+ */
+export function attachPointsNear(x: number, z: number, reach: number): AttachPoint[] {
+    const all = allAttachPoints();
+    const cells = attachPointsByCell();
+    const size = WILD_GRID.size;
+    const found: number[] = [];
+    for (let cz = Math.floor((z - reach) / size); cz <= Math.floor((z + reach) / size); cz++) {
+        for (let cx = Math.floor((x - reach) / size); cx <= Math.floor((x + reach) / size); cx++) {
+            for (const i of cells.get((cz + 64) * 128 + (cx + 64)) ?? []) if (Math.abs(all[i].position.x - x) < reach && Math.abs(all[i].position.z - z) < reach) found.push(i);
+        }
+    }
+    return found.sort((a, b) => a - b).map((i) => all[i]);
 }
 
 export type AttachQuery = {tag?: AttachTag | AttachTag[]; spot?: AttachSpot; near?: {x: number; z: number; radius: number}; size?: number; zone?: ArkZone};

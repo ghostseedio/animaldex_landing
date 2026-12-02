@@ -48,7 +48,7 @@ import {fieldsGlsl, HEADLAND} from "@/ark-scene/fields";
 import {noHamlet} from "@/ark-scene/no-hamlet";
 import {FRESH_LEVEL, freshFrom} from "@/ark-scene/water-level";
 import {ARK_SUN_SHADOW, SUN_SHADOW_GLSL} from "@/ark-scene/shadow-soft";
-import {GroundTiles} from "@/ark-scene/streaming/ground-tiles";
+import {DEEP_TILE_BELOW, GroundTiles, type GroundStream} from "@/ark-scene/streaming/ground-tiles";
 import {chunkGridFor, type ChunkGrid} from "@/ark-scene/streaming/chunks";
 
 /** How rough the sea is: 1 in the usual breeze, more in wind and storms (set with the environment). */
@@ -1262,18 +1262,26 @@ export type Landscape = {
     /** The tiles' one material (the cutaway clips it). */
     groundMaterial: MeshStandardMaterial;
     tiles: GroundTiles;
-    /** The arrays the tiles are cut from (the chunks' heights). */
-    arrays: GroundArrays;
+    /**
+     * The whole ground's heights (the chunks' spans), at the mount. (WORLD-LAYOUT streaming: no longer the arrays
+     * themselves, which a v3 landscape lets go once its opening is drawn.)
+     */
+    heights: {size: number; heights: Float32Array} | null;
     water: Mesh;
     dispose: () => void;
 };
 
-export function buildLandscape(grid: ChunkGrid = chunkGridFor(TERRAIN_HALF, SEGMENTS)): Landscape {
+export function buildLandscape(grid: ChunkGrid = chunkGridFor(TERRAIN_HALF, SEGMENTS), stream: GroundStream | null = null): Landscape {
     const arrays = primedGround ?? groundArrays();
+    // (Streaming: the tiles let the whole arrays go in time, so the primed copy is not kept here either.)
+    if (stream) primedGround = null;
     const {depth} = groundDepth(arrays);
     const material = groundMaterial();
     // Part B: the ground in tiles along the chunk grid, from the same arrays (the same vertices, normals and triangles).
-    const tiles = new GroundTiles(arrays, grid, material, SEGMENTS);
+    // (v3: its outer ring of open sea drawn as the map always, WORLD-LAYOUT's heap pass.)
+    // (WORLD-LAYOUT streaming (a), v3: the ground by view, `stream`.)
+    const tiles = new GroundTiles(arrays, grid, material, SEGMENTS, arkWildWorld() && wildV3() ? DEEP_TILE_BELOW : null, stream);
+    const heights = tiles.heights()!;
     const ground = tiles.group;
     const water = waterMesh(depth);
     // The lake and the river (batch 5): their own water at a fixed level, riding with the (static) ground.
@@ -1296,7 +1304,7 @@ export function buildLandscape(grid: ChunkGrid = chunkGridFor(TERRAIN_HALF, SEGM
         ground,
         groundMaterial: material,
         tiles,
-        arrays,
+        heights,
         water: water.mesh,
         dispose: () => {
             tiles.dispose();

@@ -11,6 +11,7 @@
  * Deterministic: the same sites for every viewer.
  */
 
+import {hostIndex, parseHost} from "@/ark-scene/host-ids";
 import {onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {allAttachPoints, surfaceAt, type AttachPoint} from "@/ark-scene/sampler";
 import {worldDecor} from "@/ark-scene/decor";
@@ -47,9 +48,11 @@ const zoneCorner = (zone: ArkZone) => {
 
 /** The decor tree under a host id (`decor12`, `fill40`), for its trunk's position. */
 function hostTree(host: string): {x: number; z: number; y: number} | null {
-    const match = /^decor(\d+)$/.exec(host);
-    if (!match) return null;
-    const item = worldDecor()[Number(match[1])];
+    const match = parseHost(host);
+    if (!match || match.prefix !== "decor") return null;
+    const decor = worldDecor();
+    const index = hostIndex(decor, match.number);
+    const item = index === null ? undefined : decor[index];
     return item ? {x: item.x, z: item.z, y: item.y} : null;
 }
 

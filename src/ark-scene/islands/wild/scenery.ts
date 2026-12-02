@@ -17,9 +17,11 @@ import {sampleWildGround, underWater, type WildGroundSample} from "@/ark-scene/i
 import {gridHeight, gridSlope} from "@/ark-scene/islands/wild/terrain-cache";
 import {inRange, nearWhale} from "@/ark-scene/islands/wild/reserves";
 import {COVE, ICE_FRONT_Z, coveDistance} from "@/ark-scene/islands/wild/fields";
-import {WILD_HALF, wildChunkOf} from "@/ark-scene/islands/wild/frame";
+import {WILD_GRID, WILD_HALF, wildChunkOf} from "@/ark-scene/islands/wild/frame";
 import {SCENERY_APPENDED, appendLast, ledgerKey} from "@/ark-scene/islands/wild/ledger";
 import {onWildLayout, wildV3} from "@/ark-scene/islands/wild/layout";
+import {habitatBandOf, type HabitatBand} from "@/ark-scene/islands/wild/habitat";
+import {footprintSlope, V3_ROCK_MAX_SLOPE} from "@/ark-scene/islands/wild/steep";
 
 type AssetInfo = {kind: string; height: number; crown_radius?: number; trunk_radius?: number; bounds?: {min: [number, number, number]; max: [number, number, number]}};
 const ASSETS = (manifest as unknown as {assets: Record<string, AssetInfo>}).assets;
@@ -353,6 +355,85 @@ export function primeWildScenery(list: WildItem[]): void {
 }
 
 /** The island's whole scenery, in a fixed order (by kind, then by grid cell). */
+/**
+ * WORLD-LAYOUT v3 (the owner, 2026-12-02: "reduce trees i.e. expand open land"): the share of each band's trees kept,
+ * so open country (grassland, savanna, meadows, tundra, desert) is the island's largest cover and the forests are its
+ * forest bands. The jungle keeps all of its own. What is kept is clumped by a broad noise (about 45 m across), so the
+ * trees left stand in groves with meadows between, never an even sprinkle. v1 and v2: every tree.
+ */
+const V3_KEEP: Partial<Record<HabitatBand, number>> = {
+    temperate: 0.42,
+    cloud_forest: 0.58,
+    montane: 0.42,
+    dry_forest: 0.3,
+    river_lake: 0.3,
+    wetland: 0.28,
+    seashore: 0.28,
+    savanna: 0.3,
+    grassland: 0.22,
+    tundra: 0.18,
+    alpine: 0.22,
+    polar_shore: 0.2,
+    volcanic: 0.3
+};
+function v3Keeps(x: number, z: number): boolean {
+    const share = V3_KEEP[habitatBandOf(sampleWildGround(x, z), x, z)] ?? 1;
+    if (share >= 1) return true;
+    const grove = Math.min(Math.max((fbm(x * 0.022 + 7.1, z * 0.022 - 3.3) - 0.5) / 0.28 + 0.5, 0), 1);
+    return grove * 0.75 + 0.25 * unit(x, z, 91) < share;
+}
+
+/** v3: tries per chunk for a termite mound and a cave mouth, and the least distance between two of a kind (m). */
+const MOUND_TRIES = 12;
+const CAVE_TRIES = 24;
+const MOUND_APART = 14;
+const CAVE_APART = 40;
+
+/**
+ * v3 (streaming (b)): the termite mounds and the cave mouths, each chunk's candidates drawn from its own seed (its place
+ * in the world), on the same ground rules as before; of two too close together the one with the higher priority (its
+ * own hash) stays, whichever chunk is built first. So a chunk's landmarks depend only on that chunk and its neighbours.
+ */
+function landmarksPerChunk(nearTrunk: (x: number, z: number, r: number) => boolean): WildItem[] {
+    const size = WILD_GRID.size;
+    const n = Math.ceil(WILD_HALF / size);
+    type Candidate = {item: WildItem; priority: number};
+    const mounds: Candidate[] = [];
+    const caves: Candidate[] = [];
+    for (let cz = -n; cz < n; cz++) {
+        for (let cx = -n; cx < n; cx++) {
+            const x0 = cx * size;
+            const z0 = cz * size;
+            for (let k = 0; k < MOUND_TRIES; k++) {
+                const x = x0 + unit(cx * 8 + k, cz, 41) * size;
+                const z = z0 + unit(cx, cz * 8 + k, 42) * size;
+                if (Math.abs(x) > WILD_HALF - 1 || Math.abs(z) > WILD_HALF - 1) continue;
+                const s = sampleWildGround(x, z);
+                if (s.weights.grassland + s.weights.desert * 0.5 < 0.6 || s.height < 0.6 || s.inland < 10 || gridSlope(x, z) > 0.2 || inRange(x, z, 2) || nearTrunk(x, z, 2)) continue;
+                // (About as many as the old search's 18 on v3's savanna.)
+                if (unit(x, z, 40) > 0.6) continue;
+                mounds.push({item: {kind: "mound", asset: null, x, y: s.height - 0.1, z, yaw: unit(x, z, 43) * 6.28, scale: 0.7 + 0.8 * unit(x, z, 44), height: 2, solid: 0.6, crown: 0, chunk: wildChunkOf(x, z), shade: 1}, priority: unit(x, z, 45)});
+            }
+            for (let k = 0; k < CAVE_TRIES; k++) {
+                const x = x0 + unit(cx * 8 + k, cz, 51) * size;
+                const z = z0 + unit(cx, cz * 8 + k, 52) * size;
+                if (Math.abs(x) > WILD_HALF - 1 || Math.abs(z) > WILD_HALF - 1) continue;
+                const s = sampleWildGround(x, z);
+                const slope = gridSlope(x, z);
+                if (s.weights.mountains < 0.6 || s.height < 14 || s.height > 46 || slope < 0.55 || slope > 1.1) continue;
+                // Facing down the slope.
+                const e = 2;
+                const gx = sampleWildGround(x + e, z).height - sampleWildGround(x - e, z).height;
+                const gz = sampleWildGround(x, z + e).height - sampleWildGround(x, z - e).height;
+                caves.push({item: {kind: "cave", asset: unit(x, z, 53) < 0.5 ? "cave-mouth-a" : "cave-mouth-b", x, y: s.height - 0.6, z, yaw: Math.atan2(-gx, -gz), scale: 1.3, height: 6, solid: 2.5, crown: 0, chunk: wildChunkOf(x, z), shade: 1}, priority: unit(x, z, 55)});
+            }
+        }
+    }
+    // Of two too close, the higher priority stays (a local rule: the same answer whatever order the chunks come in).
+    const apart = (list: Candidate[], gap: number) => list.filter((a) => !list.some((b) => b !== a && b.priority > a.priority && Math.hypot(a.item.x - b.item.x, a.item.z - b.item.z) < gap));
+    return [...apart(mounds, MOUND_APART), ...apart(caves, CAVE_APART)].map((c) => c.item);
+}
+
 export function wildScenery(): WildItem[] {
     if (items) return items;
     const out: WildItem[] = [];
@@ -361,7 +442,7 @@ export function wildScenery(): WildItem[] {
     for (let j = -n; j <= n; j++) {
         for (let i = -n; i <= n; i++) {
             const c = treeAt(i, j);
-            if (c.item && treeStands(i, j)) out.push(c.item);
+            if (c.item && treeStands(i, j) && (!wildV3() || v3Keeps(c.item.x, c.item.z))) out.push(c.item);
         }
     }
     // The understorey, clear of the canopy's trunks by a few metres.
@@ -374,7 +455,7 @@ export function wildScenery(): WildItem[] {
     for (let j = -u; j <= u; j++) {
         for (let i = -u; i <= u; i++) {
             const t = understorey(i, j);
-            if (!t) continue;
+            if (!t || (wildV3() && t.kind === "tree" && !v3Keeps(t.x, t.z))) continue;
             const cx = Math.floor(t.x / 8);
             const cz = Math.floor(t.z / 8);
             let clear = true;
@@ -408,6 +489,8 @@ export function wildScenery(): WildItem[] {
             const item = groundItem(x, z, s, unit(x, z, 21), unit(x, z, 22), slope);
             if (!item) continue;
             if (item.kind === "rock" && item.solid > 0 && (inRange(x, z, item.solid + 0.5) || nearTrunk(x, z, item.solid + 0.4))) continue;
+            // (v3: no loose rock on ground steeper than 35° over its footprint: it read as stuck on the cliff, `steep.ts`.)
+            if (item.kind === "rock" && wildV3() && footprintSlope(gridHeight, x, z, Math.max(item.solid, 0.45 * item.scale)) > V3_ROCK_MAX_SLOPE) continue;
             if (item.kind === "kelp" && nearWhale(x, z)) continue;
             if ((item.kind === "shrub" || item.kind === "log") && (inRange(x, z, 1) || nearTrunk(x, z, 0.8))) continue;
             if (item.kind === "plant" || item.kind === "grass" || item.kind === "shrub") item.y -= 0.03;
@@ -437,6 +520,13 @@ export function wildScenery(): WildItem[] {
         const s = sampleWildGround(x, z);
         if (s.height > -1.2 || coveDistance(x, z) > 1.1) continue;
         out.push({kind: "floe", asset: null, x, y: 0.12, z, yaw: unit(k, 5, 33) * Math.PI * 2, scale: 2 + 3 * unit(k, 6, 34), height: 0.3, solid: 0, crown: 0, chunk: wildChunkOf(x, z), shade: 1});
+    }
+    // WORLD-LAYOUT streaming (b), v3: the mounds and the caves seeded per chunk (`landmarksPerChunk`), not by a search
+    // over the whole island (which a bigger island reshuffles).
+    if (wildV3()) {
+        for (const item of landmarksPerChunk(nearTrunk)) out.push(item);
+        items = appendLast(out, (item) => ledgerKey(item.kind, item.x, item.z), SCENERY_APPENDED);
+        return items;
     }
     // Termite mounds on the savanna, a few in the desert's edge.
     let mounds = 0;

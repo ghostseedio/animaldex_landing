@@ -8,8 +8,9 @@
  */
 
 import {fbm, smoothstep} from "@/ark-scene/world";
-import {bearingOf, cliffAt, dropOffOf, elevationOf, iceShelf, ICE_HEIGHT, inlandOf, kelpOf, LAKE, lakeEdge, lagoonOf, moistureOf, riverAlong, riverAt, seaDepth, temperatureOf, wetlandBasin, WETLAND, MOUTH_BEARING, bearingDiff, type RiverHit} from "@/ark-scene/islands/wild/fields";
+import {RIVER_BARS, bearingOf, cliffAt, dropOffOf, elevationOf, iceShelf, ICE_HEIGHT, inlandOf, kelpOf, LAKE, lakeEdge, lagoonOf, moistureOf, riverAlong, riverAt, seaDepth, temperatureOf, wetlandBasin, WETLAND, MOUTH_BEARING, bearingDiff, type RiverHit} from "@/ark-scene/islands/wild/fields";
 import {topZone, zoneWeights, type WildLandZone, type ZoneWeights} from "@/ark-scene/islands/wild/biomes";
+import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {CRATER, craterAt, craterWarmth, outletAt, PLUNGE_POOL, PLUNGE_SPILL, type CraterShape, type OutletHit} from "@/ark-scene/islands/wild/crater";
 
 export type WildGroundSample = {
@@ -150,7 +151,9 @@ export function sampleWildGround(x: number, z: number): WildGroundSample {
         // (The upper river's banks stand clear of it by its fall too, across a cell of the drawn water's 1.1 m grid and a
         // half: its water is drawn at a cell's highest corner, and on its steep reach a bank only 35 cm over the water
         // beside it had the water drawn over its grass. Lane MA3, the river mouth.)
-        const bank = river.level + 0.35 + 0.07 * Math.max(river.d - w, 0) + (river.upper ? 1.6 * river.fall : 0);
+        // (WORLD-ART v3: on the steep head below the falls' pool that rule stood the banks 2 m over the water, walls either
+        // side of the rapid; the rapid's white water is drawn over the river there, so its banks need only a hand.)
+        const bank = river.level + 0.35 + 0.07 * Math.max(river.d - w, 0) + (river.upper ? (wildV3() ? Math.min(0.6 * river.fall, 0.4) : 1.6 * river.fall) : 0);
         const coastFade = smoothstep(-2, 5, inland);
         // (Not inside the lake: its own shore is the bank there, and a river's bank across it would wall it off.)
         const outOfLake = smoothstep(edge - 1, edge + 4, lakeD);
@@ -163,6 +166,16 @@ export function sampleWildGround(x: number, z: number): WildGroundSample {
             freshLevel = Math.max(freshLevel ?? -Infinity, river.level);
             fresh = Math.max(fresh, smoothstep(w + 0.5, w - 0.5, river.d) * smoothstep(1.5, 4, inland));
         }
+    }
+    // WORLD-ART (v3): gravel bars on the inside of the lower river's bends (`fields.ts` RIVER_BARS; none on v2): a low
+    // whaleback of shingle in the bed, dry along its crest, its edges shelving under the water.
+    for (let k = 0; k < RIVER_BARS.length; k++) {
+        const bar = RIVER_BARS[k];
+        const ox = x - bar.x;
+        const oz = z - bar.z;
+        if (Math.abs(ox) > bar.long || Math.abs(oz) > bar.long) continue;
+        const e = Math.hypot((ox * bar.dx + oz * bar.dz) / bar.long, (oz * bar.dx - ox * bar.dz) / bar.short);
+        if (e < 1) height = Math.max(height, bar.level - 0.3 + 0.48 * (1 - e * e));
     }
     // p5 (crater): the outlet stream through the breach in the rim and over the sill to the falls' lip, then the lake.
     if (outlet && outlet.d < outlet.width + 30) {
@@ -190,10 +203,13 @@ export function sampleWildGround(x: number, z: number): WildGroundSample {
     // The falls' plunge pool: a basin under its level, banks over it but where it spills to the spring.
     if (plunge < 1.8) {
         // (At the spill its bank is a notch a hand under the water: the pool runs over it to the spring.)
-        const notch = smoothstep(1.8, 1.0, Math.hypot((x - PLUNGE_SPILL.x) / 0.9, (z - PLUNGE_SPILL.z - 1.1) / 1.6));
+        const notch = smoothstep(1.8, 1.0, Math.hypot((x - PLUNGE_SPILL.x) / PLUNGE_SPILL.w, (z - PLUNGE_SPILL.z - 1.1) / 1.6));
         const bank = PLUNGE_POOL.level + 0.35 - 0.47 * notch;
         // (Full for a cell and a half round the water, so no drawn water's corner is dry ground under it.)
-        if (plunge >= 1 && height < bank) height += (bank - height) * smoothstep(1.75, 1.45, plunge);
+        // (WORLD-ART, v3: the bank gives way to the river where it leaves the pool, as wide as it is: on v3 the pool's
+        // bank stood across the river's head, a 4 m wall it fell off.)
+        const head = river.upper && wildV3() ? smoothstep(river.width + 3, river.width + 0.5, river.d) : 0;
+        if (plunge >= 1 && height < bank) height += (bank - height) * smoothstep(1.75, 1.45, plunge) * (1 - head);
         if (plunge < 1.06) {
             const bed = PLUNGE_POOL.level - 0.3 - 2.3 * (1 - Math.min(plunge, 1) ** 2);
             height = Math.min(height, height + (bed - height) * smoothstep(1.06, 0.92, plunge));

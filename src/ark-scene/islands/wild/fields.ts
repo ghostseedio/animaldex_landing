@@ -13,7 +13,7 @@
  */
 
 import {fbm, noise, smoothstep} from "@/ark-scene/world";
-import {volcanoElevation} from "@/ark-scene/islands/wild/crater";
+import {PLUNGE_POOL_LEVEL_V3, volcanoElevation} from "@/ark-scene/islands/wild/crater";
 import {onWildLayout} from "@/ark-scene/islands/wild/layout";
 
 /**
@@ -266,34 +266,61 @@ export type RiverHit = {d: number; level: number; width: number; depth: number; 
 type Nearest = {d: number; i: number; t: number; before: number; seg: number; length: number};
 const upperNearest: Nearest = {d: Infinity, i: 0, t: 0, before: 0, seg: 0, length: 0};
 const lowerNearest: Nearest = {d: Infinity, i: 0, t: 0, before: 0, seg: 0, length: 0};
-/** Each reach's whole length (the sum of its segments, in order), once. */
-const reachLengths = new WeakMap<readonly RiverPoint[], number>();
+/**
+ * Each reach's segments, once: their ends, lengths, the length before each (summed in order, as the walk below did) and
+ * their boxes. A segment whose box is no nearer than the best so far cannot be the nearest (the choice is by a strict
+ * `<`), so it is skipped: the same answer to the bit, at a fraction of the cost on v3's meandering reaches (WORLD-ART).
+ */
+type ReachTable = {length: number; n: number; seg: Float64Array; before: Float64Array; box: Float64Array};
+const reachTables = new WeakMap<readonly RiverPoint[], ReachTable>();
+function reachTable(list: readonly RiverPoint[]): ReachTable {
+    let table = reachTables.get(list);
+    if (table) return table;
+    const n = Math.max(list.length - 1, 0);
+    const seg = new Float64Array(n);
+    const before = new Float64Array(n);
+    const box = new Float64Array(n * 4);
+    let length = 0;
+    for (let i = 1; i < list.length; i++) length += Math.hypot(list[i].x - list[i - 1].x, list[i].z - list[i - 1].z);
+    let sum = 0;
+    for (let i = 1; i < list.length; i++) {
+        const a = list[i - 1];
+        const b = list[i];
+        seg[i - 1] = Math.hypot(b.x - a.x, b.z - a.z);
+        before[i - 1] = sum;
+        sum += seg[i - 1];
+        box[(i - 1) * 4] = Math.min(a.x, b.x);
+        box[(i - 1) * 4 + 1] = Math.max(a.x, b.x);
+        box[(i - 1) * 4 + 2] = Math.min(a.z, b.z);
+        box[(i - 1) * 4 + 3] = Math.max(a.z, b.z);
+    }
+    table = {length, n, seg, before, box};
+    reachTables.set(list, table);
+    return table;
+}
 
 function nearestOn(list: readonly RiverPoint[], x: number, z: number, total: {length: number}, out: Nearest): Nearest {
-    let length = reachLengths.get(list);
-    if (length === undefined) {
-        length = 0;
-        for (let i = 1; i < list.length; i++) length += Math.hypot(list[i].x - list[i - 1].x, list[i].z - list[i - 1].z);
-        reachLengths.set(list, length);
-    }
+    const {length, n, seg, before, box} = reachTable(list);
     total.length = length;
     out.d = Infinity;
     out.i = 0;
     out.length = length;
-    let before = 0;
-    for (let i = 1; i < list.length; i++) {
-        const a = list[i - 1];
-        const b = list[i];
-        const seg = Math.hypot(b.x - a.x, b.z - a.z);
+    for (let k = 0; k < n; k++) {
+        const ox = Math.max(box[k * 4] - x, 0, x - box[k * 4 + 1]);
+        const oz = Math.max(box[k * 4 + 2] - z, 0, z - box[k * 4 + 3]);
+        // (A millimetre's margin: rounding never skips the true nearest.)
+        const reach = out.d + 1e-3;
+        if (ox > reach || oz > reach || ox * ox + oz * oz > reach * reach) continue;
+        const a = list[k];
+        const b = list[k + 1];
         const d = segmentDistance(x, z, a.x, a.z, b.x, b.z);
         if (d < out.d) {
             out.d = d;
-            out.i = i;
+            out.i = k + 1;
             out.t = segmentT;
-            out.before = before;
-            out.seg = seg;
+            out.before = before[k];
+            out.seg = seg[k];
         }
-        before += seg;
     }
     return out;
 }
@@ -550,42 +577,150 @@ const V3_SHAPES: typeof V2_SHAPES = {
         {x: 176, z: -122, h: 34, r: 42, name: "far-east"}
     ],
     LAKE: V3_LAKE,
-    RIVER_UPPER: [
-        {x: -36, z: -116, level: 21, width: 1.2, depth: 0.4},
-        {x: -33.5, z: -102, level: 17.8, width: 1.6, depth: 0.5},
-        {x: -34, z: -88, level: 14.6, width: 1.9, depth: 0.55},
-        {x: -38, z: -74, level: 11.6, width: 2.2, depth: 0.6},
-        {x: -43, z: -61, level: 9, width: 2.4, depth: 0.62},
-        {x: -47, z: -49, level: 7.2, width: 2.6, depth: 0.66},
-        {x: -49, z: -38, level: V3_LAKE.level, width: 2.8, depth: 0.7}
-    ],
+    // (Made by `meanderV3` from `UPPER_COURSE_V3` as the layout is chosen: it needs v3's ground.)
+    RIVER_UPPER: [],
     MOUTH_BEARING: 212 * DEG,
     RIVER_LOWER: [],
     WETLAND: {x: -80, z: 104, rx: 62, rz: 50, level: 0.95}
 };
 
-function lowerRiverV3(): RiverPoint[] {
+/**
+ * WORLD-ART (the owner, 2026-12-02: "bottom of waterfall looks real bad"; WORLD-WILD: "the river from the lake to the
+ * south-west coast is a dead-straight line"). v3's river is drawn from a course (its line through the valley, its
+ * half-width, its depth, how far it may swing and how long its bends are) by `meanderV3`: the line is bent into
+ * meanders (none at the ends, so it leaves the pool and enters the lake and the sea where the course says), and every
+ * point's water stands a little under the ground's own height there, falling all the way: the channel is cut into the
+ * valley floor, never carried on banks over it (v3 first drew the upper river 3–6 m over its valley, on walls).
+ *
+ * The upper river leaves the plunge pool as wide as the stream that comes over the lip at the breach (about 12 m), runs
+ * a short rapid where it narrows, then swings down the valley to the lake. The lower river swings wider through the
+ * floodplain, with a wide slow reach before the wetland and gravel bars on the inside of two bends (`RIVER_BARS`).
+ */
+type CoursePoint = {x: number; z: number; width: number; depth: number; /** Its bends' swing either side (m). */ swing: number; /** A bend's length, crest to crest (m). */ wave: number; /** m under the ground. */ cut: number};
+
+const UPPER_COURSE_V3: readonly CoursePoint[] = [
+    {x: -36.6, z: -115.6, width: 6, depth: 0.7, swing: 0, wave: 50, cut: 0.6},
+    {x: -35.2, z: -106, width: 4, depth: 0.6, swing: 2, wave: 50, cut: 0.9},
+    {x: -34, z: -94, width: 3.4, depth: 0.6, swing: 5, wave: 52, cut: 1.1},
+    {x: -36, z: -80, width: 3.4, depth: 0.62, swing: 7, wave: 56, cut: 1.1},
+    {x: -42, z: -64, width: 3.6, depth: 0.65, swing: 7, wave: 56, cut: 1},
+    {x: -47, z: -50, width: 4.2, depth: 0.7, swing: 3, wave: 56, cut: 0.9},
+    {x: -49, z: -38, width: 4.4, depth: 0.72, swing: 0, wave: 56, cut: 0.8}
+];
+
+function lowerCourseV3(): CoursePoint[] {
     const mouthR = coastRadiusV3(V3_SHAPES.MOUTH_BEARING) + 12;
     const mouth = {x: Math.sin(V3_SHAPES.MOUTH_BEARING) * mouthR, z: -Math.cos(V3_SHAPES.MOUTH_BEARING) * mouthR};
     return [
-        {x: -44, z: 24, level: V3_LAKE.level, width: 3, depth: 0.8},
-        {x: -48, z: 40, level: 4.4, width: 3.2, depth: 0.85},
-        {x: -52, z: 52, level: 2.8, width: 3.5, depth: 0.9},
-        {x: -60, z: 64, level: 1.35, width: 3.8, depth: 1},
-        {x: -72, z: 86, level: 1.0, width: 4, depth: 1},
-        {x: -84, z: 108, level: 0.85, width: 4.2, depth: 1.05},
-        {x: -96, z: 132, level: 0.62, width: 4.6, depth: 1.1},
-        {x: -108, z: 156, level: 0.4, width: 5.2, depth: 1.2},
-        {x: -118, z: 180, level: 0.2, width: 6.2, depth: 1.3},
-        {x: mouth.x * 0.94, z: mouth.z * 0.94, level: 0.05, width: 7.8, depth: 1.4},
-        {x: mouth.x, z: mouth.z, level: 0, width: 9.5, depth: 1.6}
+        {x: -44, z: 24, width: 3.4, depth: 0.8, swing: 0, wave: 70, cut: 0.6},
+        {x: -48, z: 40, width: 3.4, depth: 0.85, swing: 6, wave: 70, cut: 0.8},
+        // The wide slow reach: a long straight pool before the floodplain.
+        {x: -54, z: 54, width: 6.5, depth: 1.25, swing: 2, wave: 90, cut: 0.7},
+        {x: -61, z: 66, width: 6.5, depth: 1.25, swing: 2, wave: 90, cut: 0.7},
+        {x: -72, z: 86, width: 4, depth: 1, swing: 14, wave: 84, cut: 0.6},
+        {x: -84, z: 108, width: 4.2, depth: 1.05, swing: 17, wave: 88, cut: 0.5},
+        {x: -96, z: 132, width: 4.6, depth: 1.1, swing: 15, wave: 88, cut: 0.4},
+        {x: -108, z: 156, width: 5.2, depth: 1.2, swing: 9, wave: 80, cut: 0.35},
+        {x: -118, z: 180, width: 6.2, depth: 1.3, swing: 3, wave: 80, cut: 0.25},
+        {x: mouth.x * 0.94, z: mouth.z * 0.94, width: 7.8, depth: 1.4, swing: 0, wave: 80, cut: 0.1},
+        {x: mouth.x, z: mouth.z, width: 9.5, depth: 1.6, swing: 0, wave: 80, cut: 0}
     ];
 }
 
+/** A gravel bar: an ellipse of shingle a hand over the water, on the inside of a bend (m; `along` its long axis). */
+export type RiverBar = {x: number; z: number; long: number; short: number; dx: number; dz: number; level: number};
+/** v3's gravel bars (none on v2), and which reach's bends hold one (index of the bend's crest, counted from the source). */
+export let RIVER_BARS: readonly RiverBar[] = [];
+
+/**
+ * A course bent into meanders and levelled to its ground: points every 4 m, each swung off the course's line by a sine
+ * of its swing and wave (eased to nothing at both ends), its level the ground's height there less the course's cut,
+ * never rising downstream, from `top` at the source to `bottom` at the end. Returns the bends' crests too (for bars).
+ */
+function meanderV3(course: readonly CoursePoint[], top: number, bottom: number, phase: number, maxFall: number): {points: RiverPoint[]; crests: Array<{i: number; side: number}>} {
+    // The course's line resampled every 4 m (its fields lerped).
+    const line: Array<CoursePoint & {s: number; nx: number; nz: number}> = [];
+    let total = 0;
+    const lengths: number[] = [0];
+    for (let i = 1; i < course.length; i++) lengths.push((total += Math.hypot(course[i].x - course[i - 1].x, course[i].z - course[i - 1].z)));
+    const steps = Math.max(2, Math.round(total / 4));
+    let seg = 1;
+    for (let k = 0; k <= steps; k++) {
+        const s = (k / steps) * total;
+        while (seg < course.length - 1 && lengths[seg] < s) seg++;
+        const a = course[seg - 1];
+        const b = course[seg];
+        const t = Math.min(Math.max((s - lengths[seg - 1]) / Math.max(lengths[seg] - lengths[seg - 1], 1e-6), 0), 1);
+        const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        line.push({x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), width: lerp(a.width, b.width, t), depth: lerp(a.depth, b.depth, t), swing: lerp(a.swing, b.swing, t), wave: lerp(a.wave, b.wave, t), cut: lerp(a.cut, b.cut, t), s, nx: -(b.z - a.z) / l, nz: (b.x - a.x) / l});
+    }
+    // The bends: the phase advances by the local wave, so a bend's length follows the course's.
+    const points: RiverPoint[] = [];
+    const crests: Array<{i: number; side: number}> = [];
+    let angle = phase;
+    let last = 0;
+    for (let k = 0; k < line.length; k++) {
+        const p = line[k];
+        if (k) angle += ((p.s - line[k - 1].s) / p.wave) * Math.PI * 2;
+        const ease = smoothstep(0, 14, p.s) * smoothstep(total, total - 14, p.s);
+        const off = p.swing * ease * Math.sin(angle);
+        const x = p.x + p.nx * off;
+        const z = p.z + p.nz * off;
+        const ground = elevationOfV3(x, z, inlandOf(x, z).inland, false);
+        const level = k === 0 ? top : k === line.length - 1 ? bottom : Math.max(Math.min(ground - p.cut, points[k - 1].level), bottom);
+        points.push({x, z, level, width: p.width, depth: p.depth});
+        // A crest: where the swing turns back (the sine's peak), on a reach that swings far enough to hold a bar.
+        const s = Math.sin(angle);
+        if (Math.abs(s) > 0.98 && p.swing * ease > 8 && k - last > 4) {
+            crests.push({i: k, side: Math.sign(s)});
+            last = k;
+        }
+    }
+    // No step steeper than `maxFall` (m a metre): where the ground drops faster (the wetland basin's rim, the pool's
+    // bank) the river cuts back into the ground above it, a gully easing down to the step, not a cliff in its bed.
+    for (let k = points.length - 2; k > 0; k--) {
+        const run = Math.hypot(points[k + 1].x - points[k].x, points[k + 1].z - points[k].z);
+        points[k] = {...points[k], level: Math.min(points[k].level, points[k + 1].level + maxFall * run)};
+    }
+    return {points, crests};
+}
+
+function riverV3(): void {
+    const upper = meanderV3(UPPER_COURSE_V3, PLUNGE_POOL_LEVEL_V3 - 0.2, V3_LAKE.level, 0.6, 0.4);
+    const lower = meanderV3(lowerCourseV3(), V3_LAKE.level, 0, 2.1, 0.09);
+    V3_SHAPES.RIVER_UPPER = upper.points;
+    V3_SHAPES.RIVER_LOWER = lower.points;
+    // Bars on the inside of the lower river's first two big bends: the side the line swings away from. The river is
+    // widened there (the bar takes the inside of its bed; the water keeps the outside, the deep pool of the bend).
+    const bars: RiverBar[] = [];
+    for (const {i, side} of lower.crests.slice(0, 2)) {
+        const p = lower.points[i];
+        const a = lower.points[i - 1];
+        const b = lower.points[i + 1];
+        const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const dx = (b.x - a.x) / l;
+        const dz = (b.z - a.z) / l;
+        // (The line's normal, toward the side it swung to; the inside of the bend is the other side.)
+        const inside = -side;
+        const nx = -dz * inside;
+        const nz = dx * inside;
+        for (let k = i - 3; k <= i + 3; k++) {
+            const q = lower.points[k];
+            if (q) lower.points[k] = {...q, width: q.width * (1 + 0.7 * (1 - Math.abs(k - i) / 4))};
+        }
+        bars.push({x: p.x + nx * p.width * 0.85, z: p.z + nz * p.width * 0.85, long: p.width * 3.2, short: p.width * 0.95, dx, dz, level: p.level});
+    }
+    V3_BARS = bars;
+}
+let V3_BARS: readonly RiverBar[] = [];
+
 onWildLayout((layout) => {
     V3 = layout === "v3";
-    if (V3 && !V3_SHAPES.RIVER_LOWER.length) V3_SHAPES.RIVER_LOWER = lowerRiverV3();
     const shapes = V3 ? V3_SHAPES : V2_SHAPES;
-    ({COVE, ICE_FRONT_Z, SPINE, CREST, SUMMITS, LAKE, RIVER_UPPER, MOUTH_BEARING, RIVER_LOWER, WETLAND} = shapes);
+    // (v3's river is levelled to v3's ground: worked out once the rest of v3's shapes are in place.)
+    ({COVE, ICE_FRONT_Z, SPINE, CREST, SUMMITS, LAKE, MOUTH_BEARING, WETLAND} = shapes);
+    if (V3 && !V3_SHAPES.RIVER_LOWER.length) riverV3();
+    ({RIVER_UPPER, RIVER_LOWER} = shapes);
+    RIVER_BARS = V3 ? V3_BARS : [];
     upperMouth = null;
 });

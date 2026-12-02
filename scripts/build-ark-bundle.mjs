@@ -33,6 +33,8 @@ const bundles = [
     {entry: "runtime/prebuild-worker.ts", out: "ark-prebuild-worker.js"},
     {entry: "runtime/prebuild-places-worker.ts", out: "ark-prebuild-places-worker.js"},
     {entry: "islands/town/prebuild-worker.ts", out: "ark-town-worker.js"},
+    // WORLD-LAYOUT streaming (a): the v3 ground's tiles by view (src/ark-scene/islands/wild/render/ground-stream.ts).
+    {entry: "islands/wild/render/ground-worker.ts", out: "ark-ground-worker.js"},
     // The apps' panel and card (lane ARK-SIMPLE): /ark's own components, loaded by embed.html once the world is up.
     {entry: "embed-ui/embed-ui-entry.tsx", out: "ark-ui.js", ui: true}
 ];
