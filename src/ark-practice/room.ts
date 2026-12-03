@@ -11,6 +11,7 @@
  * Pure: no DOM, no three, no fetch.
  */
 
+import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {restingY, startMover, stepMover, NO_INPUT, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {cellAllows, rockStepUp, surfaceY, swimBand, waterModeFor} from "@/ark-control/rules";
@@ -552,7 +553,7 @@ export class PracticeRoom {
             // (A drawn rock's parts: the core judges them by the rock as drawn, `rock-surfaces.ts`; their one flat top is the
             // highest of what they cover, and a lizard on a boulder's flank was inside them. Lane SURFACES.)
             const drawn = o.terrain.rocks;
-            const climbable = (c: Collider) => (standsOnTop(o.terrain, c) && !c.soft && c.y1 - under(c) <= stepUp) || Boolean(drawn && c.kind === "rock" && drawn.has(c.id));
+            const climbable = (c: Collider) => (standsOnTop(o.terrain, c) && !c.soft && c.y1 - under(c) <= stepUp) || isDrawnPart(drawn, c);
             const kept = o.colliders.list.filter((c) => !climbable(c as Collider)) as Collider[];
             if (kept.length < o.colliders.list.length) this.climbSet = new ColliderSet(kept, `${o.colliders.version}:climb:${stepUp}`, [...o.colliders.gates]);
         }

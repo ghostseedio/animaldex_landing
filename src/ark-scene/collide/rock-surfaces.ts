@@ -7,7 +7,8 @@
  *   or one made in code (`rock-shapes.ts` cachedRock, worn, its finest detail, as `asset-rocks.ts` loads it), set by
  *   `asset-rocks.ts` drawnDecorRock and placementMatrix (set down on a steep slope, a made one reached down);
  * - a mountain piece: its made shape as drawn, by `props/areas.ts` mountainPieceMatrix.
- * One the renderer leaves undrawn (behind the falls' sheet) keeps its colliders' flat top.
+ * One the renderer leaves undrawn (behind the falls' sheet) keeps its colliders' flat top. The fallen logs too
+ * (`drawnLogPlaces`).
  */
 
 import meshes from "@/ark-scene/collide/rock-meshes.json";
@@ -16,6 +17,7 @@ import type {RockPlace, RockShape} from "@/ark-control/rock-surfaces";
 import {RockSurfaces} from "@/ark-control/rock-surfaces";
 import {drawnRockIds} from "@/ark-scene/collide/colliders";
 import {worldDecor} from "@/ark-scene/decor";
+import {floorPlacements} from "@/ark-scene/floor-assets";
 import {behindSheet} from "@/ark-scene/islands/wild/falls";
 import {drawnDecorRock, generatedShape, mountainPieceMatrix, placementMatrix, rockAssetFor} from "@/ark-scene/rock-assets";
 import {allMountainRocks, SOLID_ACROSS} from "@/ark-scene/rock-layout";
@@ -68,7 +70,20 @@ export function drawnRockPlaces(): RockPlace[] {
         if (wild && behindSheet(piece.x, piece.y, piece.z, piece.across * 0.6)) continue;
         out.push({id, shape: madeKey(piece.style, piece.variant), m: elements(mountainPieceMatrix(piece))});
     }
+    out.push(...drawnLogPlaces());
     return out;
+}
+
+/**
+ * The forest floor's fallen logs (the owner 2026-12-03, steering a bearded dragon: "just walked through a fallen log"):
+ * each as its asset's near detail, set as `asset-rocks.ts` AssetFloor draws it (placementMatrix: its yaw, its scale, laid
+ * along the ground's slope), `log:<k>` in the floor's order of logs (`colliders.ts`: its circles are `log:<k>:<n>`).
+ */
+export function drawnLogPlaces(): RockPlace[] {
+    return floorPlacements()
+        .filter((p) => p.id.startsWith("log-"))
+        .map((p, k) => ({id: `log:${k}`, shape: `asset:${p.id}`, m: elements(placementMatrix(p))}))
+        .filter((p) => ASSET[p.shape.slice(6)]);
 }
 
 /** The walkers' drawn rocks (`ark-control/rock-surfaces.ts`): every solid drawn rock's triangles where it is drawn. */

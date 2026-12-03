@@ -555,7 +555,8 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
         const g = sampleGround(log.x, log.z).height;
         // (floorObstacles' radius is the log's own plus 0.1 m: the drawn log is about that less.)
         const r = Math.max(log.radius - 0.1, 0.05);
-        out.push({shape: "circle", kind: "log", id: `log:${n}`, cx: log.x, cz: log.z, r, reach: r, y0: g - 0.2, y1: g + r * 1.6, gap: 0});
+        // (v3: three along each log, `log:<k>:<n>`, its drawn log `log:<k>`, `rock-surfaces.ts` drawnLogPlaces. v2 as it was.)
+        out.push({shape: "circle", kind: "log", id: arkWorld() === "v3" ? `log:${Math.floor(n / 3)}:${n % 3}` : `log:${n}`, cx: log.x, cz: log.z, r, reach: r, y0: g - 0.2, y1: g + r * 1.6, gap: 0});
     });
     // p4 (waterfall): the bigger wild island's falls (`islands/wild/falls.ts`): the cliff's mass is solid, slice by
     // slice. (Its plunge pool is real water since p5, `islands/wild/crater.ts` PLUNGE_POOL: the map keeps walkers out of it

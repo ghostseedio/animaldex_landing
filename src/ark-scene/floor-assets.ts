@@ -28,6 +28,9 @@ import {BAND_RECIPES} from "@/ark-scene/islands/wild/art/jungle-recipe";
 type FloorInfo = {kind: string; bounds: {min: [number, number, number]; max: [number, number, number]}; lod_distances: [number, number, number]; lods: Array<{level: "lod0" | "lod1" | "lod2"; file: string; tris: number; doubleSided: boolean}>};
 const ASSETS = (manifest as unknown as {assets: Record<string, FloorInfo & {set?: string}>}).assets;
 
+/** The fallen logs' assets (`log-*`): drawn as they are, and stood on and walked round as drawn (lane SURFACES). */
+export const FLOOR_LOG_IDS: readonly string[] = Object.keys(ASSETS).filter((id) => id.startsWith("log-")).sort();
+
 export function floorAssetInfo(id: string): FloorInfo {
     return ASSETS[id];
 }

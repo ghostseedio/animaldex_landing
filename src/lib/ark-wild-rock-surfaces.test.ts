@@ -11,9 +11,12 @@ import {RockSurfaces, tiltOnto} from "@/ark-control/rock-surfaces";
 import {abilitiesOf} from "@/ark-control/species";
 import {pathVerdict, rockStepOnto, type AnimalFacts} from "@/ark-control/rules";
 import {FACE_STEP, NO_INPUT, startMover, stepMover} from "@/ark-control/movement";
+import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import {newMotion, validatePose} from "@/ark-control/validate";
 import {practiceWildSource} from "@/ark-practice/terrain";
-import {drawnRockPlaces, drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
+import {drawnLogPlaces, drawnRockPlaces, drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
+import {floorAssetInfo, floorPlacements, FLOOR_LOG_IDS} from "@/ark-scene/floor-assets";
+import {buildColliders} from "@/ark-scene/collide/colliders";
 import {drawnRocks} from "@/ark-scene/map/rocks";
 import {worldDecor} from "@/ark-scene/decor";
 import {generatedShape, rockAssetFor, rockAssetInfo, rockAttachPoints, ROCK_ASSET_IDS, steepSink} from "@/ark-scene/rock-assets";
@@ -56,10 +59,10 @@ before(async () => {
     server = new LazyTerrain(island, 1 << 21);
 });
 
-test("the asset rocks' drawn triangles are their GLBs' (run scripts/ark-rock-meshes.mts when a rock asset changes)", () => {
+test("the asset rocks' and fallen logs' drawn triangles are their GLBs' (run scripts/ark-rock-meshes.mts when a rock asset changes)", () => {
     const stored = meshes as unknown as Record<string, {file: string; sha: string}>;
-    for (const id of ROCK_ASSET_IDS) {
-        const file = rockAssetInfo(id).lods.find((l) => l.level === "lod0")?.file;
+    for (const id of [...ROCK_ASSET_IDS, ...FLOOR_LOG_IDS]) {
+        const file = (ROCK_ASSET_IDS.includes(id) ? rockAssetInfo(id) : floorAssetInfo(id)).lods.find((l) => l.level === "lod0")?.file;
         if (!file || file.startsWith("gen:")) continue;
         assert.ok(stored[id], `${id}: no drawn triangles`);
         assert.equal(stored[id].file, file, `${id}: triangles of another file`);
@@ -68,7 +71,7 @@ test("the asset rocks' drawn triangles are their GLBs' (run scripts/ark-rock-mes
 });
 
 test("every solid drawn rock is placed as drawn: its colliders' id, and its asset's attach points on its surface", () => {
-    const places = drawnRockPlaces();
+    const places = drawnRockPlaces().filter((p) => !p.id.startsWith("log:"));
     const ids = new Set(drawnRockIds());
     assert.ok(places.length > 950 && places.length <= drawnRocks().length, `places: ${places.length} of ${drawnRocks().length}`);
     for (const p of places) assert.ok(ids.has(p.id), `${p.id}: not a collider's rock`);
@@ -272,4 +275,55 @@ test("the atlas stores the drawn rocks to the bit; practice's wild terrain stand
         }
     }
     assert.ok(checked > 10_000, `points: ${checked}`);
+});
+
+test("a bearded dragon walked over the fallen logs climbs onto the drawn bark or stops at it, never through a log, never in mid air", () => {
+    // (The owner 2026-12-03, steering a bearded dragon: "just walked through a fallen log". Before: three circles along each
+    // log with gaps between, standing it on their flat tops; 5.7 % of its steps across a log were inside it, 21.5 % in mid air.)
+    const rocks = server.rocks!;
+    const logs = drawnLogPlaces();
+    assert.equal(logs.length, floorPlacements().filter((p) => p.id.startsWith("log-")).length, "every fallen log drawn");
+    // (Every log's circles are its drawn log's parts: walked round and stood on as drawn, never as circles.)
+    const circles = buildColliders(null).filter((c) => c.kind === "log" && c.id.startsWith("log:"));
+    assert.ok(circles.length >= logs.length * 3 - 3 && circles.every((c) => isDrawnPart(rocks, c)), "the logs' circles are their drawn logs'");
+    const dragon = abilitiesOf("central-bearded-dragon");
+    const df: AnimalFacts = {...facts, slug: "central-bearded-dragon"};
+    let steps = 0;
+    let onLog = 0;
+    const bad: string[] = [];
+    for (const p of logs.filter((_, i) => i % 11 === 0)) {
+        const cx = p.m[12];
+        const cz = p.m[14];
+        // (Across it: square to its length, its local x.)
+        const along = Math.atan2(p.m[0], p.m[2]);
+        for (const h of [along + Math.PI / 2, along + Math.PI / 2 + 0.4]) {
+            const dx = Math.sin(h);
+            const dz = Math.cos(h);
+            const L = 2.5;
+            let x = cx - dx * L;
+            let z = cz - dz * L;
+            let y = standingCell(server, x, z, "ground", server.height(x, z)).ground;
+            for (let s = 0.02; s <= 2 * L; s += 0.02) {
+                const nx = cx - dx * L + dx * s;
+                const nz = cz - dz * L + dz * s;
+                const st = standingCell(server, nx, nz, "ground", rockStepOnto(dragon, server, nx, nz, y) ?? y);
+                if (pathVerdict(dragon, df, server, {x, y, z, mode: "ground"}, {x: nx, y: st.ground, z: nz, mode: "ground"})) break;
+                x = nx;
+                z = nz;
+                y = st.ground;
+                if (st.cell?.onRock && !st.cell.rockNormal) continue;
+                steps++;
+                const under = rocks.top(x, z, y + 0.05);
+                const g = server.height(x, z);
+                const drawn = under && under.y > g ? under.y : g;
+                if (under?.id.startsWith("log:") && under.y > g + 0.01) onLog++;
+                if (Math.abs(y - drawn) > 0.01) bad.push(`${p.id} at ${x.toFixed(2)},${z.toFixed(2)}: ${(100 * (y - drawn)).toFixed(1)} cm off`);
+                rocks.spans(x, z, (id, lo, hi) => {
+                    if (y < hi - 0.02 && y + dragon.height > lo + 0.02) bad.push(`${id} at ${x.toFixed(2)},${z.toFixed(2)}: in it`);
+                });
+            }
+        }
+    }
+    assert.ok(steps > 5000 && onLog > 300, `steps ${steps}, on a log ${onLog}`);
+    assert.deepEqual(bad.slice(0, 5), [], `${bad.length} steps off the drawn bark or in a log`);
 });

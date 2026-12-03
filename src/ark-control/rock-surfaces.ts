@@ -336,9 +336,10 @@ export class RockSurfaces {
      * The highest drawn surface facing up over a point that a body with its feet at `from` gets onto there, at most `most`
      * and over `least` (m); null where there is none. Only a stretch of rock rising from under its feet (`spans`: from no
      * more than `REACH_OVER_FEET` over them), or from the top of one that does (a rock on a rock): the top of an overhang or
-     * a ledge over its head is not under its feet, however near.
+     * a ledge over its head is not under its feet, however near. With the ground there given, a stretch starting less
+     * than `LIP_FILL` over it rises from the ground (`spans`).
      */
-    reach(x: number, z: number, from: number, most = Infinity, least = -Infinity): RockHit | null {
+    reach(x: number, z: number, from: number, most = Infinity, least = -Infinity, ground?: number): RockHit | null {
         const stretches: Array<{lo: number; hit: RockHit}> = [];
         for (const p of this.near(x, z, 0).slice()) {
             if (p.y0 > most || x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
@@ -357,7 +358,8 @@ export class RockSurfaces {
                     inside = true;
                 } else {
                     // (A face up with none down under it since the last: a second skin over the first, from there.)
-                    stretches.push({lo: inside ? lo : last, hit: {y: h.y, nx: h.nx, ny: h.ny, nz: h.nz, id: p.id}});
+                    const from0 = inside ? lo : last;
+                    stretches.push({lo: ground !== undefined && from0 < ground + LIP_FILL ? -Infinity : from0, hit: {y: h.y, nx: h.nx, ny: h.ny, nz: h.nz, id: p.id}});
                     inside = false;
                 }
                 last = h.y;
@@ -390,9 +392,10 @@ export class RockSurfaces {
      * What of each placed rock the vertical line through (x, z) is inside: `visit(id, lo, hi)` for each stretch of it,
      * from where the line enters it (a face facing down) to where it leaves (one facing up); under a rock's lowest face
      * facing up with none facing down below it, from -Infinity (its foot is buried, its mesh open there). A ledge under
-     * an overhang is two stretches with the room between them.
+     * an overhang is two stretches with the room between them. With the ground there given, one starting less than
+     * `LIP_FILL` over it is solid down to it: the round underside of a lying log, a boulder's low lip.
      */
-    spans(x: number, z: number, visit: (id: string, lo: number, hi: number) => void): void {
+    spans(x: number, z: number, visit: (id: string, lo: number, hi: number) => void, ground?: number): void {
         for (const p of this.near(x, z, 0).slice()) {
             if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
             const hits: Array<{y: number; up: boolean}> = [];
@@ -410,7 +413,7 @@ export class RockSurfaces {
                     if (!inside) lo = h.y;
                     inside = true;
                 } else if (inside) {
-                    visit(p.id, lo, h.y);
+                    visit(p.id, ground !== undefined && lo < ground + LIP_FILL ? -Infinity : lo, h.y);
                     inside = false;
                 }
             }
@@ -446,8 +449,22 @@ export class RockSurfaces {
     }
 }
 const crossStack = new Int32Array(256);
+/**
+ * A gap under a rock or a log lower than this over the ground (m) is solid down to it (lane SURFACES: the owner's bearded
+ * dragon and a fallen log): the round underside of a lying log, a boulder's low lip. Nothing standing goes in under it,
+ * and its side is a face from the ground up, to step or climb, not an overhang to stop under.
+ */
+export const LIP_FILL = 0.45;
 /** How far over a body's feet a stretch of rock may begin and still rise from under them (m): the walls' own (`rules.ts` drawnRockWall). */
 export const REACH_OVER_FEET = 0.02;
+
+/**
+ * Whether a solid (or a collider) is a part of a drawn rock or a drawn fallen log (`log:<k>:<n>`): stood on and walked
+ * round as drawn, never by its own shape.
+ */
+export function isDrawnPart(rocks: RockSurfaces | null | undefined, s: {kind: string; id: string}): boolean {
+    return Boolean(rocks && (s.kind === "rock" || s.kind === "log") && rocks.has(s.id));
+}
 
 /** A rock's id from its part's (`rock:decor12:3` → `rock:decor12`). */
 export function rockOfPart(id: string): string {

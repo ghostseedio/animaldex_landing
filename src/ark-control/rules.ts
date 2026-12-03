@@ -8,6 +8,7 @@
  * Pure.
  */
 
+import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import type {Abilities} from "@/ark-control/species";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
 import {CELL, penKind, rockStandAt, standingCell, standsOnTop, surfaceOf, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
@@ -508,7 +509,7 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     const crown = from.mode === "climb" && to.mode === "climb" && terrain.cell(to.x, to.z)?.perch !== undefined;
     // (A drawn rock's parts are left to the rock as drawn, `drawnRockWall`.)
     const drawn = drawnRocksOf(terrain);
-    const skip = (s: Solid) => inside.has(s) || (standsOnTop(terrain, s) && s.y1 <= feet) || (crown && s.kind === "trunk") || Boolean(drawn?.has(s.id) && s.kind === "rock");
+    const skip = (s: Solid) => inside.has(s) || (standsOnTop(terrain, s) && s.y1 <= feet) || (crown && s.kind === "trunk") || isDrawnPart(drawn, s);
     const baseAtF = (f: number) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f);
     const hit = solids.sweep(from.x, from.z, to.x, to.z, baseAtF, inside.size || feet > -Infinity || crown || drawn ? {...body, skip} : body);
     if (hit) return "terrain";
@@ -541,13 +542,15 @@ export function drawnRockWall(terrain: Terrain, from: {x: number; z: number}, to
     const base0 = baseAt(0);
     rocks.spans(from.x, from.z, (id, lo, hi) => {
         if (base0 < hi - 0.02 && base0 + h > lo + 0.02) inside.set(id, Math.max(inside.get(id) ?? -Infinity, hi));
-    });
+    }, terrain.height(from.x, from.z));
     const here: Array<{id: string; lo: number; hi: number}> = [];
     const n = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / ROCK_WALL_STEP));
     for (let i = 1; i <= n; i++) {
         const f = i / n;
         here.length = 0;
-        rocks.spans(from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, (id, lo, hi) => here.push({id, lo, hi}));
+        const px = from.x + (to.x - from.x) * f;
+        const pz = from.z + (to.z - from.z) * f;
+        rocks.spans(px, pz, (id, lo, hi) => here.push({id, lo, hi}), terrain.height(px, pz));
         if (!here.length) continue;
         here.sort((u, v) => u.lo - v.lo);
         let b = baseAt(f);
@@ -609,7 +612,7 @@ export function arcVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, f
     const body = {radius: a.radius + pad, height: a.height};
     const inside = new Set<Solid>(solids.touching(from.x, from.z, from.y, body));
     const drawn = drawnRocksOf(terrain);
-    const skip = inside.size || lip || drawn ? (s: Solid) => inside.has(s) || Boolean(lip?.(s)) || Boolean(drawn?.has(s.id) && s.kind === "rock") : null;
+    const skip = inside.size || lip || drawn ? (s: Solid) => inside.has(s) || Boolean(lip?.(s)) || isDrawnPart(drawn, s) : null;
     const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => from.y + (to.y - from.y) * f, skip ? {...body, skip} : body);
     if (hit) return "terrain";
     // (The drawn rocks as drawn, `drawnRockWall`: a lip it scrambles onto is its floor.)

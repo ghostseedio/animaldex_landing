@@ -26,7 +26,7 @@ import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
 import {RoofIndex, ROOF_OVER, roofMeshesOf, type RoofMesh, type RoofOutline, type StoredRoofMesh} from "@/ark-control/roofs";
 import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
 import {PoolIndex, type StoredPool} from "@/ark-control/pools";
-import {RockSurfaces, tiltOnto, type StoredRocks} from "@/ark-control/rock-surfaces";
+import {isDrawnPart, RockSurfaces, tiltOnto, type StoredRocks} from "@/ark-control/rock-surfaces";
 
 export const CELL_SIZE = 1;
 /**
@@ -450,7 +450,7 @@ export function roofedTops(solids: SolidIndex | null, roofs: RoofIndex | null | 
     solids.topAt = (s, x, z) => {
         if (roofs && s.kind === "building" && s.id.startsWith(ROOF_SOLID)) return roofs.topOf(s.id.slice(ROOF_SOLID.length), x, z) ?? s.y1;
         // (A drawn rock's part: the rock's drawn top over the point, none past its drawn outline: lane SURFACES, `rockTopAt`.)
-        if (rocks && s.kind === "rock" && rocks.has(s.id)) return rocks.highest(s.id, x, z);
+        if (isDrawnPart(rocks, s)) return rocks!.highest(s.id, x, z);
         return s.y1;
     };
 }
@@ -690,7 +690,7 @@ export function rockTopAt(terrain: Pick<Terrain, "island" | "solids" | "rocks">,
     let best: Solid | null = null;
     for (const solid of terrain.solids.near(x, z, 0.01)) {
         if (!standsOnTop(terrain, solid) || solid.gap > 0 || solid.y1 <= ground + 0.05 || solid.y1 > most || solidDistance(solid, x, z) >= 0) continue;
-        if (terrain.rocks && solid.kind === "rock" && terrain.rocks.has(solid.id)) continue;
+        if (isDrawnPart(terrain.rocks, solid)) continue;
         if (!best || solid.y1 > best.y1) best = solid;
     }
     return best;
@@ -705,7 +705,7 @@ export function rockTopAt(terrain: Pick<Terrain, "island" | "solids" | "rocks">,
 export function rockStandAt(terrain: Pick<Terrain, "island" | "solids" | "rocks">, x: number, z: number, ground: number, most = Infinity, feet?: number): {y: number; normal: {x: number; y: number; z: number} | null} | null {
     const flat = rockTopAt(terrain, x, z, ground, most);
     // (With its feet known, only what rises from under them: never up through an overhang onto its top.)
-    const drawn = terrain.rocks && terrain.island === "wild" ? (feet === undefined ? terrain.rocks.top(x, z, most, ground + ROCK_PROUD) : terrain.rocks.reach(x, z, Math.max(feet, ground), most, ground + ROCK_PROUD)) : null;
+    const drawn = terrain.rocks && terrain.island === "wild" ? (feet === undefined ? terrain.rocks.top(x, z, most, ground + ROCK_PROUD) : terrain.rocks.reach(x, z, Math.max(feet, ground), most, ground + ROCK_PROUD, ground)) : null;
     if (drawn && (!flat || drawn.y >= flat.y1)) return {y: drawn.y, normal: {x: drawn.nx, y: drawn.ny, z: drawn.nz}};
     return flat ? {y: flat.y1, normal: null} : null;
 }
@@ -725,11 +725,13 @@ export const FACE_OVER = 0.005;
  * the rock, level (its body turned onto the face, `rockTiltAt`). Null where there is none: on the wild island's drawn
  * rocks only, and for a climber only (`rules.ts` cellAllows never sees it: the mover and the validator ask for it).
  */
-export function rockFaceAt(terrain: Pick<Terrain, "island" | "rocks">, x: number, z: number, y: number): {x: number; y: number; z: number} | null {
+export function rockFaceAt(terrain: Pick<Terrain, "island" | "rocks" | "height">, x: number, z: number, y: number): {x: number; y: number; z: number} | null {
     const rocks = terrain.rocks;
     if (!rocks || terrain.island !== "wild") return null;
+    // (Each point's own ground, so a log's round underside is solid to it: `rock-surfaces.ts` LIP_FILL.)
+    const groundAt = (px: number, pz: number) => terrain.height(px, pz);
     let inside = false;
-    rocks.spans(x, z, (_id, lo, hi) => (inside ||= y > lo + 0.01 && y < hi - 0.01));
+    rocks.spans(x, z, (_id, lo, hi) => (inside ||= y > lo + 0.01 && y < hi - 0.01), groundAt(x, z));
     if (inside) return null;
     let sx = 0;
     let sz = 0;
@@ -738,7 +740,7 @@ export function rockFaceAt(terrain: Pick<Terrain, "island" | "rocks">, x: number
             const dx = Math.sin((k * Math.PI) / 4);
             const dz = Math.cos((k * Math.PI) / 4);
             let held = false;
-            rocks.spans(x + dx * r, z + dz * r, (_id, lo, hi) => (held ||= lo <= y + 0.02 && hi >= y - FACE_OVER));
+            rocks.spans(x + dx * r, z + dz * r, (_id, lo, hi) => (held ||= lo <= y + 0.02 && hi >= y - FACE_OVER), groundAt(x + dx * r, z + dz * r));
             if (held) {
                 sx -= dx;
                 sz -= dz;
@@ -754,7 +756,7 @@ export function rockFaceAt(terrain: Pick<Terrain, "island" | "rocks">, x: number
     const into = (h: number): number | null => {
         for (let r = 0; r <= FACE_LEAN.reach + 1e-9; r += FACE_LEAN.step) {
             let solid = false;
-            rocks.spans(x - nx * r, z - nz * r, (_id, lo, hi) => (solid ||= lo <= h && hi >= h));
+            rocks.spans(x - nx * r, z - nz * r, (_id, lo, hi) => (solid ||= lo <= h && hi >= h), groundAt(x - nx * r, z - nz * r));
             if (solid) return r;
         }
         return null;

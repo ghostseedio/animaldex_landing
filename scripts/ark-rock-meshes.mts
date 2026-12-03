@@ -1,6 +1,6 @@
 #!/usr/bin/env -S npx tsx
 /**
- * The asset rocks' drawn triangles (lane SURFACES, the owner 2026-12-03: "rocks need better collision ... it should be
+ * The asset rocks' and the fallen logs' drawn triangles (lane SURFACES, the owner 2026-12-03: "rocks need better collision ... it should be
  * able to stick to all its sides and roundedness"): each rock asset's near level of detail
  * (`public/ark/assets/v1/rocks/<id>.lod0.glb`, what is drawn close by) as the renderer takes it (`asset-rocks.ts` load:
  * the file's first mesh's geometry, its own numbers), its corners made one where they are the very same point, written
@@ -16,6 +16,7 @@ import type {BufferGeometry, Mesh} from "three";
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import {ROCK_ASSET_IDS, rockAssetInfo} from "../src/ark-scene/rock-assets";
+import {FLOOR_LOG_IDS, floorAssetInfo} from "../src/ark-scene/floor-assets";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const assets = path.join(root, "public/ark/assets/v1");
@@ -24,8 +25,9 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 
 const out: Record<string, {file: string; sha: string; positions: string; index: string}> = {};
-for (const id of ROCK_ASSET_IDS) {
-    const file = rockAssetInfo(id).lods.find((l) => l.level === "lod0")?.file;
+// (And the forest floor's fallen logs, `floor-assets.ts`: the same, from their own manifest entries.)
+for (const id of [...ROCK_ASSET_IDS, ...FLOOR_LOG_IDS]) {
+    const file = (ROCK_ASSET_IDS.includes(id) ? rockAssetInfo(id) : floorAssetInfo(id)).lods.find((l) => l.level === "lod0")?.file;
     if (!file || file.startsWith("gen:")) continue;
     const bytes = readFileSync(path.join(assets, file));
     const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, "");

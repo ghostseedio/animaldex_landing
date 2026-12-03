@@ -19,6 +19,7 @@
  * Deterministic for the same inputs. Pure.
  */
 
+import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
@@ -658,7 +659,7 @@ export const FACE_STEP = 0.06;
  */
 function faceStep(next: MoverState, s: MoverState, nx: number, nz: number, ground: number, pace: number, ctx: MoveContext): boolean | null {
     const {a, terrain} = ctx;
-    const top = terrain.rocks!.reach(nx, nz, s.y, Infinity, terrain.height(nx, nz) + ROCK_PROUD);
+    const top = terrain.rocks!.reach(nx, nz, s.y, Infinity, terrain.height(nx, nz) + ROCK_PROUD, terrain.height(nx, nz));
     const there = top && top.y > ground ? top.y : ground;
     const dy = there - s.y;
     if (Math.abs(dy) <= FACE_STEP || pace <= 0) return null;
@@ -667,7 +668,7 @@ function faceStep(next: MoverState, s: MoverState, nx: number, nz: number, groun
     // (Nothing of a rock where its body goes: a face climbed under an overhang stops under it.)
     const clear = (x: number, z: number, y: number): boolean => {
         let into = false;
-        terrain.rocks!.spans(x, z, (_id, lo, hi) => (into ||= lo < y + a.height && hi > y + 0.01));
+        terrain.rocks!.spans(x, z, (_id, lo, hi) => (into ||= lo < y + a.height && hi > y + 0.01), terrain.height(x, z));
         return !into && !(x !== s.x || z !== s.z ? pathClear(s, {x, y, z, mode: "ground"}, ctx) : null);
     };
     const hold = (x: number, z: number, y: number): boolean => {
@@ -1151,7 +1152,7 @@ const CLIMB_HOLDS: ReadonlySet<string> = new Set(["trunk", "rock", "cliff", "pos
  * rock's own triangles and clings to its faces on its feet (`faceStep`), where the part's circle reaches past the rock.
  */
 function holdsOn(ctx: MoveContext, s: Solid): boolean {
-    return CLIMB_HOLDS.has(s.kind) && !(s.kind === "rock" && ctx.terrain.rocks?.has(s.id));
+    return CLIMB_HOLDS.has(s.kind) && !isDrawnPart(ctx.terrain.rocks, s);
 }
 
 /**
