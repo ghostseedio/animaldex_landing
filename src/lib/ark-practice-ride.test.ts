@@ -113,12 +113,14 @@ test("steered on its host in its own frame: a turn right is towards the host's r
     // A quarter turn right, then ahead: down its right flank (phi from 0 towards +π/2: the side t × n).
     for (let k = 0; k < Math.round((60 * Math.PI) / 2 / TURN_RATE); k++) room.step({...NO_INPUT, amount: 1}, 1 / 60, (now += 1000 / 60), {tilt: {x: 1, y: 0}});
     let f = room.step({...NO_INPUT, amount: 1}, 1 / 60, (now += 1000 / 60), {tilt: {x: 0, y: 1}});
-    for (let k = 0; k < 120; k++) f = room.step({...NO_INPUT, amount: 1}, 1 / 60, (now += 1000 / 60), {tilt: {x: 0, y: 1}});
+    // (PC-FEEL, 2026-12-04: at its measured walk, 4 body lengths a second for an insect, a flea goes about a centimetre a
+    // second: 6 s down the flank, 60 s round under the belly.)
+    for (let k = 0; k < 360; k++) f = room.step({...NO_INPUT, amount: 1}, 1 / 60, (now += 1000 / 60), {tilt: {x: 0, y: 1}});
     const side = {x: h.ty * h.nz - h.tz * h.ny, z: h.tx * h.ny - h.ty * h.nx};
     assert.ok(f.ride!.phi > 0.3 && f.x * side.x + f.z * side.z > 0, `down its right flank (phi ${f.ride!.phi.toFixed(2)})`);
     // On round under the belly and up the other side: phi goes all the way round.
     let under = false;
-    for (let k = 0; k < 60 * 12; k++) {
+    for (let k = 0; k < 60 * 60; k++) {
         f = room.step({...NO_INPUT, amount: 1}, 1 / 60, (now += 1000 / 60), {tilt: {x: 0, y: 1}});
         if (Math.abs(Math.abs(f.ride!.phi) - Math.PI) < 0.2) under = true;
     }

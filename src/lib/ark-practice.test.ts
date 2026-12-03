@@ -668,12 +668,14 @@ test("practice up in a tree: a ladybird on a leaf walks it, crawls over to the n
         return out;
     };
     // East: across leaf A, along the twig to the branch, on to leaf B (it moves the whole way, never stuck, never dropped).
-    const east = run(make(), {...NO_INPUT, dirX: 1, amount: 1}, 6);
+    // (PC-FEEL, 2026-12-04: at its measured pace, 4 body lengths a second walking for a beetle, 1.8 cm a second up the
+    // tree's places, its 0.9 m takes it some 50 s: the budget is 75 s; to the leaf's rim and round under it, 40 s.)
+    const east = run(make(), {...NO_INPUT, dirX: 1, amount: 1}, 75);
     const atB = east.findIndex((f) => f.x > -9.1);
     assert.ok(atB > 0, "reached leaf B");
     assert.ok(east.slice(0, atB + 1).every((f) => f.mode === "climb" && f.y > 2.9), "held on all the way there");
     // North (nothing of its tree that way): to the rim, round onto the underside, then it lets go and falls under gravity.
-    const north = run(make(), {...NO_INPUT, dirZ: 1, amount: 1}, 4);
+    const north = run(make(), {...NO_INPUT, dirZ: 1, amount: 1}, 40);
     const under = north.findIndex((f) => (f.surface?.ny ?? 1) < 0);
     assert.ok(under > 0, "went round onto the leaf's underside");
     const fell = north.findIndex((f) => f.mode !== "climb");

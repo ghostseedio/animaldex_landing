@@ -93,7 +93,9 @@ test("a mangrove crab drawn on a boulder at the shore is never refused: it climb
     const ground = sampler.heightAt(x, z);
     const lines: string[] = [];
     const room = new PracticeRoom({animal: {id: "00000000-0000-4000-8000-0000000000c2", slug: "mangrove-crab", zone: "seashore", area: null}, start: {x, z, yaw: 0, y: ground + (rock.y1 - ground) * 0.6}, terrain: page, now: 0, log: (l) => lines.push(l), colliders: sampler.colliders ?? null});
-    const down = push(room, [0, -1], 60);
+    // (PC-FEEL, 2026-12-04: down at its measured climb, 4.8 cm a second (`arthropod-paces.json`, crabs), the 4.8 m boulder
+    // takes it 61 s: the budget is 90 s.)
+    const down = push(room, [0, -1], 90);
     assert.ok(!down.notices.has("terrain"), `no "It can't go there" (${Array.from(down.notices)})`);
     assert.equal(down.frame.corrections, 0, `nothing refused by the pose check: ${lines.join("; ")} (${rock.id} top ${rock.y1.toFixed(2)} ground ${ground.toFixed(2)}, at y ${down.frame.y.toFixed(2)} ${down.frame.mode})`);
     assert.equal(down.frame.mode, "ground", "down on the ground");
