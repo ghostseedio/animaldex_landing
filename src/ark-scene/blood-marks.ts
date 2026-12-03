@@ -51,7 +51,7 @@ function measureSlice(geometry: BufferGeometry, bite: BiteSpot): Slice | null {
 }
 
 /** Dark, dried red (a documentary's, never bright). */
-const TINTS = [0x4a0c0a, 0x3d0a08, 0x521210];
+const TINTS = [0x5e0d0a, 0x4f0b09, 0x661410];
 
 export class BloodMarks {
     readonly mesh: InstancedMesh;
@@ -107,7 +107,7 @@ export class BloodMarks {
                 this.world.copy(this.local);
             }
         }
-        const r = Math.min(slice.wide, slice.high) * s * 0.3 * (0.45 + 0.55 * Math.min(blood.amount, 1));
+        const r = Math.min(slice.wide, slice.high) * s * 0.42 * (0.45 + 0.55 * Math.min(blood.amount, 1));
         this.q.setFromAxisAngle(new Vector3(0, 1, 0), (seed % 628) / 100);
         this.s.set(r * 1.2, r * 0.45, r);
         this.m.compose(this.world, this.q, this.s);

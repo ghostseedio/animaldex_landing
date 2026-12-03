@@ -37,10 +37,12 @@ export function planArkReplayShot(eventId: string | number, input: ArkReplayShot
         {kind: "caption", label: "From the Ark’s record", text: text.when, from: at("start", 3.8), to: at("start", 9.4)}
     ];
     let from = 9.8;
-    for (const line of text.lines.slice(0, 2)) {
-        cues.push({kind: "caption", text: line, from: at("start", from), to: at("start", from + 5)});
+    text.lines.slice(0, 2).forEach((line, i) => {
+        // (SEE-IT: a meal's "no longer aboard" once its prey is still, the act's last seconds, not over the chase.)
+        if (replay.kind === "meal" && i === 0) cues.push({kind: "caption", text: line, from: at("actEnd", -5.4), to: at("actEnd", 2)});
+        else cues.push({kind: "caption", text: line, from: at("start", from), to: at("start", from + 5)});
         from += 5.4;
-    }
+    });
     cues.push({kind: "end", text: "THE ARK", from: at("end", 0), to: at("end", END_SECONDS)});
     const first = replay.cast[0]?.record ?? null;
     const sample = input.fixture || replay.provisional;

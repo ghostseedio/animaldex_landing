@@ -37,6 +37,10 @@ export type LiveMealsHost<E> = {
     stage: (act: MealAct, predator: E, prey: E) => {stage: MealStage; kind: ChaseKind; plan: MealPlan; catch: Omit<MealCatch, "predator" | "prey" | "kind">; predatorHeight: number; preyHeight: number; predatorLength: number; preyLength: number} | null;
     /** Its schedule's place at a time (pure in the time), with its doing; null off the schedule. */
     scheduleAt: (entry: E, epoch: number) => {x: number; z: number; y: number; yaw: number; doing: string; aloft: boolean} | null;
+    /** SEE-IT: its own travel pace (m/s: its run, no faster than its run clip's feet cover; or its flight), for a hunter's run in to the chase's start; else 3 walks. */
+    travel?: (entry: E) => number;
+    /** Its zone now (the roster's row), to tell an animal moved since the act (a wild one rehomed to the zoo). */
+    zoneOf?: (entry: E) => string;
     /** The scavengers that might come: carrion eaters (`isScavenger`) round a spot, with their places then. */
     candidates: (spot: {x: number; z: number}, epoch: number) => Array<ScavengerCandidate & {entry: E; height: number; walk: number}>;
     /** Whether the predator hunts that kind (its prey keep clear of it). */
@@ -93,6 +97,8 @@ type Live<E> = {
     acting: Set<E>;
     /** Where each one's day had it when its walk to the chase's start began (`approachPose`); null: not walked. */
     lead?: {predator: From | null; prey: From | null};
+    /** SEE-IT: how long its run in takes (s, `APPROACH_SECONDS` up to `APPROACH_MOST`): its own pace over the way. */
+    leadSeconds?: number;
     /** V1: added from the event log (`add`), kept whatever the hunting read lists. */
     logged?: boolean;
     /** CARCASSES: a carrion meal's visit (no chase, no kill). */
@@ -124,6 +130,8 @@ const RETURN_MIN = 3;
 const RETURN_MAX = 25;
 /** The walk to where the chase starts: this long before it (s), only from within this many times its walk over that time. */
 export const APPROACH_SECONDS = 14;
+/** SEE-IT: the longest a far hunter's run in may take (s): at its own travel pace, so its feet keep up with the ground. */
+export const APPROACH_MOST = 75;
 /** A meal the log added is kept this long after its start (s): the hunting read's own window. */
 const LOGGED_SECONDS = 7200;
 const APPROACH_REACH = 2.5;
@@ -135,19 +143,22 @@ type From = {x: number; z: number; y: number; yaw: number};
  * walk over the ground (or straight through the air or the water for one that is off it), turned to the start's own
  * heading as it gets there. Null when the start is too far to walk in the time.
  */
-export function approachPose(from: From, to: ActPose, k: number, walk: number, ground: (x: number, z: number) => number): ActPose | null {
+export function approachPose(from: From, to: ActPose, k: number, walk: number, ground: (x: number, z: number) => number, seconds = APPROACH_SECONDS): ActPose | null {
     const d = Math.hypot(to.x - from.x, to.z - from.z);
-    if (d > Math.max(walk, 0.3) * APPROACH_SECONDS * APPROACH_REACH) return null;
+    if (d > Math.max(walk, 0.3) * seconds * APPROACH_REACH) return null;
     const e = ease(k);
     const x = from.x + (to.x - from.x) * e;
     const z = from.z + (to.z - from.z) * e;
     const onGround = Math.abs(from.y - ground(from.x, from.z)) < 0.3 && Math.abs(to.base - ground(to.x, to.z)) < 0.3;
-    const base = onGround ? ground(x, z) : from.y + (to.base - from.y) * e;
+    // (SEE-IT: a flyer's way in arcs up over what stands between, a town's roofs: straight across, a kestrel flew
+    // through a house wall. Up to 25 m over the straight line, a fifth of the way.)
+    const over = !onGround && to.base >= -0.02 && from.y >= -0.02 ? Math.min(d * 0.2, 25) * Math.sin(Math.PI * Math.min(Math.max(e, 0), 1)) : 0;
+    const base = onGround ? ground(x, z) : from.y + (to.base - from.y) * e + over;
     const along = d > 0.05 ? Math.atan2(to.x - from.x, to.z - from.z) : to.yaw;
     const turn = ease((k - 0.8) / 0.2);
     const yaw = along + Math.atan2(Math.sin(to.yaw - along), Math.cos(to.yaw - along)) * turn;
     // (Its pace eases in and out with the way: the derivative of the ease.)
-    const speed = (d / APPROACH_SECONDS) * 6 * Math.min(Math.max(k, 0), 1) * (1 - Math.min(Math.max(k, 0), 1));
+    const speed = (d / seconds) * 6 * Math.min(Math.max(k, 0), 1) * (1 - Math.min(Math.max(k, 0), 1));
     return {x, z, base, yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: onGround ? (d < 0.05 ? "scan" : "walk") : to.base < -0.02 ? "swim" : "fly", speed};
 }
 
@@ -297,7 +308,7 @@ export class LiveMeals<E> {
                 continue;
             }
             if (s < 0) {
-                if (s >= -APPROACH_SECONDS && !replaying(m.act.predator.id) && !replaying(m.act.prey.id)) this.approach(m, s, epoch);
+                if (s >= -(m.leadSeconds ?? APPROACH_MOST) && !replaying(m.act.predator.id) && !replaying(m.act.prey.id)) this.approach(m, s, epoch);
                 continue;
             }
             if (!m.built) {
@@ -446,24 +457,38 @@ export class LiveMeals<E> {
         const h = this.host;
         const predator = h.find(m.act.predator.id);
         if (!predator || h.busy(predator)) return;
+        // (SEE-IT, the owner on WOLF v2 "the wolf slides": its run in at its own travel pace, no faster than its run
+        // clip's feet cover, taking as long as that takes (up to `APPROACH_MOST`): a wolf 130 m off crossed it in 14 s
+        // at up to 26 m/s on a run clip whose feet cover 6.3, sliding; a kestrel 220 m off was put at the chase's start.)
+        const pace = Math.max(h.travel?.(predator) ?? h.walk(predator) * 3, 0.3);
         if (!m.lead) {
             // (Where the prey's day has it, asked before its stand-in hides the one in the roster.)
             const living = h.find(m.act.prey.id);
-            const start = m.t0 - APPROACH_SECONDS;
-            const preyFrom = living ? h.scheduleAt(living, start) : null;
-            const predatorFrom = h.scheduleAt(predator, start);
+            // (SEE-IT, the engine lane on 30092: a past act's animals are where the event had them, never where their row
+            // has them now: a roe deer caught in the wild and rehomed to the zoo since walked in from its pen. Moved since
+            // (its zone now not the event's), it walks in from nowhere: at the chase's start, as one too far to walk.)
+            const stayed = (entry: E, zone: string) => !h.zoneOf || h.zoneOf(entry) === zone;
             m.built ??= this.build(m);
             if (!m.built) return;
+            const p0 = m.built.stage.predator(0);
+            const from = (seconds: number) => (stayed(predator, m.act.predator.zone) ? h.scheduleAt(predator, m.t0 - seconds) : null);
+            let predatorFrom = from(APPROACH_SECONDS);
+            // (The way at its pace, its eased run's top 1.5 times its mean: no faster than it goes.)
+            const way = predatorFrom && p0 ? Math.hypot(p0.x - predatorFrom.x, p0.z - predatorFrom.z) : 0;
+            const seconds = Math.min(Math.max((1.5 * way) / pace, APPROACH_SECONDS), APPROACH_MOST);
+            if (seconds > APPROACH_SECONDS) predatorFrom = from(seconds);
+            m.leadSeconds = seconds;
+            const preyFrom = living && stayed(living, m.act.prey.zone) ? h.scheduleAt(living, m.t0 - APPROACH_SECONDS) : null;
             m.lead = {predator: predatorFrom, prey: preyFrom};
         }
         const b = m.built;
         if (!b) return;
-        const k = (s + APPROACH_SECONDS) / APPROACH_SECONDS;
+        const T = m.leadSeconds ?? APPROACH_SECONDS;
+        if (s < -T) return;
+        const k = (s + T) / T;
         const acting = new Set<E>();
         const p0 = b.stage.predator(0);
-        // (SEE-IT: a hunter closes on its quarry at up to a run (three times its walk), not a stroll: the wolf 110 m from the
-        // roe deer was "too far to walk" and was handed on to the chase's start at the chase, out of every picture.)
-        const walked = p0 && m.lead.predator ? approachPose(m.lead.predator, p0, k, h.walk(predator) * 3, h.ground) : null;
+        const walked = p0 && m.lead.predator ? approachPose(m.lead.predator, p0, k, pace, h.ground, T) : null;
         if (walked) {
             // (Faster than its walk it runs; and it is on its hunt already: drawn where the act has it, `mealActed`.)
             const ran = walked.state === "walk" && (walked.speed ?? 0) > h.walk(predator) * 1.3;
@@ -473,7 +498,8 @@ export class LiveMeals<E> {
         if (m.ghost) {
             h.hold(m.ghost, false);
             const q0 = b.stage.prey(0);
-            const own = m.lead.prey ? approachPose(m.lead.prey, q0, k, h.walk(m.ghost), h.ground) : null;
+            // (Its own walk in over the last `APPROACH_SECONDS`, as before: only the hunter's run in is longer.)
+            const own = m.lead.prey && s >= -APPROACH_SECONDS ? approachPose(m.lead.prey, q0, (s + APPROACH_SECONDS) / APPROACH_SECONDS, h.walk(m.ghost), h.ground) : null;
             // (Too far to walk, or its day unknown: it is at the start, as it always was.)
             h.setAct(m.ghost, own ?? {...q0, with: m.act.predator.id});
             acting.add(m.ghost);

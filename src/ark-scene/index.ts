@@ -4981,7 +4981,7 @@ const walkOf = (slug: string): number => {
      * held or riding: afresh, nothing to ease from.
      */
     /** SEE-IT: a meal's hunter or quarry (or its stand-in) on the act's own path: no glide, no catch-up guard. */
-    const mealActed = (e: Entry): boolean => Boolean(e.act && (e.act.role === "hunter" || e.act.role === "quarry" || e.act.meal || (e.ghost && e.act.with)));
+    const mealActed = (e: Entry): boolean => Boolean(e.act && (e.act.role === "hunter" || e.act.role === "quarry" || e.act.meal || e.act.dead || (e.ghost && e.act.with)));
     const handOverGlide = (list: Array<{entry: Entry; visible: boolean; skip: boolean; pose: Pose}>, now: number) => {
         const off = handOverGlideOff();
         glideEased = 0;
@@ -5030,6 +5030,11 @@ const walkOf = (slug: string): number => {
             const entry = c.entry;
             const p = c.pose;
             // (Up on something, a wall's top, a log, a rock: what it stands on is its own, not something it walks into.)
+            // (SEE-IT: a dead body is where its act lays it: the guard's pushes and a zoo animal's pen walked a carcass along.)
+            if (entry.act?.dead) {
+                entry.guard = null;
+                continue;
+            }
             const grounded = !c.skip && p.base <= Math.max(heightAt(p.x, p.z), 0) + 0.25 && !p.afloat && !p.water && !p.surface && !p.edge && !p.underwater && entry.air <= 0.001 && !entry.riding && !entry.ride?.on && !entry.steered && !entry.held && entry.level !== "token" && !(entry.act && entry.act.hidden) && !(entry.place.host && !entry.visitor);
             if (!grounded) {
                 entry.guard = null;
@@ -7409,14 +7414,19 @@ const walkOf = (slug: string): number => {
         // A short-legged clip played by the distance covered ran its legs at 20-30 cycles a second (the skink's 0.12 s
         // run at 3.5 times its pace), a blur of shaking at 60 frames a second; above that the feet slide a little instead.
         // SPECIES-ANIM-A: the cap by body size (`gaitHzMax`): 6 at half a metre and up, to 10 for the smallest, which stride faster.
-        if (mode === "distance") state.now.phase += Math.min(cyclesFor(playing, moved), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1);
-        else if (mode === "sync") state.now.phase = sync;
+        // (SEE-IT: dead, its clips held where they are (a dead cottontail's mouth chewed on in its idle); a held pose, the
+        // limp side pose (STRUGGLE), at its own frame.)
+        const dead = Boolean(entry.act?.dead);
+        if (mode === "sync") state.now.phase = sync;
+        else if (dead) {
+            // (held)
+        } else if (mode === "distance") state.now.phase += Math.min(cyclesFor(playing, moved), (dt / playing.seconds) * 3.5, dt * gaitHzMax(entry.trueLength)) * (state.reverse ? -1 : 1);
         else state.now.phase += (dt / playing.seconds) * (want === "idle" ? 1 - 0.65 * entry.rest : rate);
         state.ratio = mode === "distance" && playing.ground_speed && dt > 0 ? moved / dt / playing.ground_speed : 0;
         if (state.from) {
             state.fade += dt / RIG_FADE_SECONDS;
             const from = rig.clips[state.from.name];
-            if (from && from.loop) state.from.phase += dt / from.seconds;
+            if (from && from.loop && !dead) state.from.phase += dt / from.seconds;
             if (state.fade >= 1 || !from) state.from = null;
         }
         rig.usedAt = lastUpdate;
@@ -8967,7 +8977,7 @@ const walkOf = (slug: string): number => {
             // (PETS-RIG stage 11: a penguin standing about awake nods off for a few seconds at a time, its eyes shut:
             // `microsleepEyes`, Libourel et al. 2023. Near, at its idle, not moving; never under reduced motion.)
             const nodding = !slept && !defended && !reducedMotion && level === "near" && sleepStyle(animal.model_slug).micro && entry.rig?.now.name === "idle" && !entry.sched?.pose?.moving ? microsleepEyes(animal.id, epochNow) : 0;
-            (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).setXYZW(index, entry.phase, lifted ? -(0.15 + 0.6 * lighting.daylight.night) : shownDim, entry.rest, defended || (slept ? packSleep(eyesOpenForDev ? 0 : slept.eyes, level === "near" && !sleepsStanding ? slept.curl : 0, slept.flick, slept.breath) : packSleep(nodding, 0, 0, 0)));
+            (mesh.geometry.getAttribute("arkInstance") as InstancedBufferAttribute).setXYZW(index, entry.phase, lifted ? -(0.15 + 0.6 * lighting.daylight.night) : shownDim, act?.dead ? 2 : entry.rest, defended || (slept ? packSleep(eyesOpenForDev ? 0 : slept.eyes, level === "near" && !sleepsStanding ? slept.curl : 0, slept.flick, slept.breath) : packSleep(nodding, 0, 0, 0)));
             setVary(mesh.geometry, index, animal.id);
             setCoat(mesh.geometry, index, animal.model_slug, animal.coat);
             if (entry.power?.q) setVaryPower(mesh.geometry, mesh.material, index, entry.power.q, entry.power.look);
@@ -11613,6 +11623,18 @@ const walkOf = (slug: string): number => {
      * at its waypoint, the prey at its disc's middle), so a replay and the live world act the same meal the same way for
      * every viewer; without one (the pool) from where the scene has them, as before.
      */
+    /**
+     * SEE-IT: the fastest its run clip's feet keep up with the ground (m/s as drawn): a stride a cycle at the most cycles
+     * a second it plays (`gaitHzMax`, and 3.5 times its own pace); null: no run clip loaded. Faster, its feet slide.
+     */
+    const runCovers = (entry: Entry): number | null => {
+        const slug = entry.animal.model_slug;
+        const model = library.get(slug);
+        const run = rigs.clip(slug, "run");
+        if (!model || !run || !((run.ground_speed ?? 0) > 0) || !(run.seconds > 0)) return null;
+        const scale = (entry.full ?? entry.length) / model.bodyLength;
+        return (run.ground_speed ?? 0) * run.seconds * scale * Math.min(3.5 / run.seconds, gaitHzMax(entry.trueLength));
+    };
     const buildMealStage = (act: MealAct, predator: Entry, prey: Entry): {kind: ReturnType<typeof chaseKind>; stage: MealStage; bodies: {predator: ActBody; prey: ActBody}; script: ReturnType<typeof mealScript> | null; plan: MealPlan | null; catchInfo: Omit<MealCatch, "predator" | "prey" | "kind"> | null} => {
         const model = library.get(predator.animal.model_slug);
         const predatorWater = inWater(predator);
@@ -11749,7 +11771,7 @@ const walkOf = (slug: string): number => {
             const look = carcassLook({stage: row.stage, k: row.k});
             const random = mealRandom(`${row.id}#carcass`);
             const ground = Math.max(heightAt(g.place.x, g.place.z), -0.3);
-            g.act = {x: g.place.x, z: g.place.z, base: ground - g.drawnHeight * look.sink, yaw: random() * Math.PI * 2 - Math.PI, pitch: 0, roll: 0, scale: look.scale * (look.flatten < 1 ? 0.6 + 0.4 * look.flatten : 1), dim: look.dim, hidden: look.bones, state: "lie", speed: 0, lying: random() < 0.5 ? -1 : 1};
+            g.act = {x: g.place.x, z: g.place.z, base: ground - g.drawnHeight * look.sink, yaw: random() * Math.PI * 2 - Math.PI, pitch: 0, roll: 0, scale: look.scale * (look.flatten < 1 ? 0.6 + 0.4 * look.flatten : 1), dim: look.dim, hidden: look.bones, state: "lie", speed: 0, lying: random() < 0.5 ? -1 : 1, dead: true};
         }
         carcassGhosts.forEach((had, id) => {
             if (keep.has(id)) return;
@@ -11800,6 +11822,22 @@ const walkOf = (slug: string): number => {
             const built = buildMealStage(act, predator, prey);
             if (!built.script || !built.plan || !built.catchInfo) return null;
             return {stage: built.stage, kind: built.kind, plan: built.plan, catch: built.catchInfo, predatorHeight: built.bodies.predator.height, preyHeight: built.bodies.prey.height, predatorLength: built.bodies.predator.length, preyLength: built.bodies.prey.length};
+        },
+        zoneOf: (entry) => entry.animal.zone,
+        // (SEE-IT: its run in at its run (`ark-control` abilities) no faster than its run clip's feet cover at their
+        // fastest (`runCovers`), or for a flyer most of its flight; never past 12 m/s.)
+        travel: (entry) => {
+            const walk = Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3);
+            let v = walk * 3;
+            try {
+                const a = teleportAbilities(entry.animal.model_slug);
+                if (a.fly > a.run) return Math.min(Math.max(a.fly * 0.7, walk), 12);
+                if (a.run > 0) v = a.run;
+            } catch {
+                // (No abilities: three walks.)
+            }
+            const covers = runCovers(entry);
+            return Math.min(Math.max(covers !== null ? Math.min(v, covers) : Math.min(v, walk * 3), walk), 12);
         },
         scheduleAt: (entry, epoch) => {
             if (!entry.sched || !world || reducedMotion) return null;

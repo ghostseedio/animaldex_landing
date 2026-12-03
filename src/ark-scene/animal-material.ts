@@ -400,8 +400,11 @@ transformed = (arkSkin * vec4(transformed, 1.0)).xyz;
     motionGain *= 1.0 - arkRigA.w;
 #endif
     // Asleep (the hour and the species' activity): still, the head down, breathing slow.
-    float arkRest = arkInstance.z;
-    float arkDroopRest = arkRest;
+    // (SEE-IT: a rest of 2 is a dead body: none of the living motion below, no breath, no tail, no sway.)
+    float arkDead = step(1.5, arkInstance.z);
+    motionGain *= 1.0 - arkDead;
+    float arkRest = min(arkInstance.z, 1.0);
+    float arkDroopRest = arkRest * (1.0 - arkDead);
 #ifdef ARK_RIG
     // (A rig's own lying and sleeping clips carry its head: the droop on top bent a horse's muzzle and a bird's beak
     // down like rubber. ARK-ANIM, the owner on batch 13.)

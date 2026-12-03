@@ -835,7 +835,13 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             leadWas = at ? {x: at.x, z: at.z} : null;
             leadPace = leadPace + (pace - leadPace) * Math.min(dt * 3, 1);
             const running = leadPace > Math.max((at?.length ?? 1) * 1.5, 2.5);
-            return running ? toward(frameOf([hunter], {widen: 2.4, polar: POLAR_CHASE}), dt, 2.4, 0.6, 10) : toward(frameOf([hunter], {widen: 1.3}), dt);
+            // (SEE-IT, the owner on KESTREL v1 "glitchy, the fast move over the road, the white frame": a flyer on its way
+            // in, filmed close as it crossed the town, had the road streaming under it and a house's pale roof and wall
+            // filling the picture. Up over its quarry it is filmed from five times farther back, the ground moving slowly
+            // under it; never its quarry while that is not drawn (the picture went to it under the town's lawn: white).)
+            const prey = running ? handle.locate(quarry) : null;
+            const aloft = Boolean(at && prey && at.y - prey.y > Math.max(at.length * 3, 2.5));
+            return running ? toward(frameOf([hunter], {widen: aloft ? 5 : 2.4, polar: POLAR_CHASE}), dt, 2.4, 0.6, 10) : toward(frameOf([hunter], {widen: 1.3}), dt);
         }
         const acts = handle.liveActs?.();
         // (Watching live there may be several meals under way: this one by its two animals, `live-meals.ts` keys.)
@@ -868,7 +874,10 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             // V1, the stalk: the hunter, the one that moves, alone and large while it is far from its quarry (from far
             // enough back for both, neither reads); the two in one picture once it is near.
             enter("stalk");
-            return toward(gap !== null && gap <= STALK_TOGETHER ? frameOf([hunter, quarry], {widen: 1.15, polar: POLAR_CHASE, max: 60}) : frameOf([hunter], {widen: 1.3}), dt, 4);
+            // (SEE-IT, the owner on KESTREL v1: a kestrel at 5 m/s 9 m up, filmed 1.3 m off, had the road streaming under it.
+            // Up over its quarry it is filmed from five times farther back, the ground moving slowly under it.)
+            const aloft = Boolean(h && q && h.y - q.y > Math.max(h.length * 3, 2.5));
+            return toward(gap !== null && gap <= STALK_TOGETHER ? frameOf([hunter, quarry], {widen: 1.15, polar: POLAR_CHASE, max: 60}) : frameOf([hunter], {widen: aloft ? 5 : 1.3, polar: aloft ? POLAR_CHASE : undefined}), dt, 4);
         }
         if (state !== "chase") {
             // From the hunter to its quarry, where the chase comes: an edit (with the lines of sight, only when it is far).
@@ -881,7 +890,9 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         if (kind === "meal" && sight && now < end + 0.4 && gap !== null && (farLunge || gap > STALK_TOGETHER * 1.5)) {
             farLunge = true;
             // (Inside the near models' reach: from farther back a stand-in drawn with no far model was not in the picture.)
-            return toward(gap > STALK_TOGETHER * 1.5 ? frameOf([hunter], {widen: 2.4, polar: POLAR_CHASE, max: 18}) : frameOf([hunter, quarry], {widen: 1.15, polar: POLAR_CHASE, max: 18}), dt, 2.4, 0.6, 10);
+            // (A flyer up over its quarry: from farther back, as in its stalk.)
+            const aloft = Boolean(h && q && h.y - q.y > Math.max(h.length * 3, 2.5));
+            return toward(gap > STALK_TOGETHER * 1.5 ? frameOf([hunter], {widen: aloft ? 5 : 2.4, polar: POLAR_CHASE, max: 18}) : frameOf([hunter, quarry], {widen: 1.15, polar: POLAR_CHASE, max: 18}), dt, 2.4, 0.6, 10);
         }
         if (sight && now < end + (kind === "meal" ? 0.4 : LUNGE_AFTER)) {
             // V1, the lunge: the picture is on the quarry and stays on it, near (a few of its own lengths' room round
@@ -910,6 +921,12 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             const on = frameOf([quarry], {polar: POLAR_LUNGE, also: there});
             // (Its aim is all but at once: the quarry is at a run, and a picture that trails it has the two at its edge.)
             return toward(on && !there.length ? held(on, Math.max(on.distance * LUNGE_ROOM, LUNGE_LEAST), POLAR_LUNGE) : on, dt, 6, 3, 40);
+        }
+        if (kind === "meal" && now > end + 0.6 && now < end + (meal?.subdue?.to ?? 0) + 0.5 && h && q && h.shown !== false && q.shown !== false) {
+            // (SEE-IT: the STRUGGLE close, low and side on, 6 to 9 m: from the chase's height it read as two animals
+            // standing together.)
+            const close = frameOf([hunter, quarry], {polar: 1.02});
+            return toward(close ? held(close, Math.min(Math.max(close.distance, 6), 8.5), 1.02) : null, dt, 1.6);
         }
         if (kind === "meal") {
             // (The quarry, and the hunter once it is on it: the catch, then the meal where the prey fell.)

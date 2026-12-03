@@ -150,6 +150,9 @@ export function resistAt(method: KillMethod, k: number): number {
             return 1 - smooth((k - 0.1) / 0.75);
         case "bite_shake":
             return 1 - smooth(k / 0.75);
+        case "pull_down":
+            // (In stages once it is down: three bouts of kicking, each weaker, then still.)
+            return 1 - (0.35 * smooth((k - 0.5) / 0.08) + 0.35 * smooth((k - 0.68) / 0.08) + 0.3 * smooth((k - 0.84) / 0.1));
         default:
             return 1 - smooth((k - 0.3) / 0.62);
     }
@@ -160,8 +163,11 @@ export function downAt(method: KillMethod, large: boolean, k: number): number {
     switch (method) {
         case "throat_hold":
             return large ? smooth((k - 0.08) / 0.45) : smooth(k / 0.3);
-        case "pull_down":
-            return smooth((k - 0.3) / 0.22);
+        case "pull_down": {
+            // (Two stumbles to its knees under the pull before it goes down.)
+            const stumble = (c: number, w: number, depth: number) => (Math.abs(k - c) < w ? depth * Math.sin((Math.PI * (k - c + w)) / (2 * w)) : 0);
+            return Math.max(smooth((k - 0.3) / 0.22), stumble(0.12, 0.05, 0.4), stumble(0.22, 0.05, 0.5));
+        }
         case "maul":
             return smooth(k / 0.25);
         case "mantle_pin":

@@ -280,16 +280,27 @@ export function subdueAt(s: MealScript, u: number): {predator: MealPose; prey: A
             pPitch = 0.2 + 0.05 * E * kick;
             pyaw += 0.08 * E * Math.sin(u * 3.7);
             break;
-        case "pull_down":
-            // Braced and pulling back in tugs; the prey staggers until it goes down.
-            pPitch = 0.3;
-            {
-                const tug = E * Math.max(Math.sin(u * 3.2), 0) * p.length * 0.07;
-                px -= Math.sin(pyaw) * tug;
-                pz -= Math.cos(pyaw) * tug;
-            }
-            if (down < 0.3) qYaw += 0.12 * Math.sin(u * 2.3);
+        case "pull_down": {
+            // (SEE-IT, coordinator 70: "real pull-downs look violent".) Braced, its weight back, pulling in tugs and
+            // shaking its head in bouts at the rump hold; the prey lunges against the pull, twists, tosses its head and
+            // stumbles to its knees and up again, then goes down kicking, its head up and dropping in stages.
+            const up = 1 - down;
+            const bout = Math.sin(u * 1.9 + 0.7) > 0.3 ? 1 : 0;
+            const shake = E * bout * Math.sin(u * 17);
+            const pull = Math.max(Math.sin(u * 3.2), 0);
+            pPitch = 0.3 + 0.1 * E * pull;
+            pyaw += 0.2 * shake;
+            pRoll = 0.07 * shake;
+            // (Its feet planted: the pull is its weight thrown back, not its body sliding back and forth on a standing clip.)
+            const lunge = E * up * Math.sin(u * 3.2 + Math.PI) * q.length * 0.08;
+            qx += Math.sin(q.yaw) * lunge;
+            qz += Math.cos(q.yaw) * lunge;
+            qYaw += (0.32 * up + 0.1 * down) * E * Math.sin(u * 2.3 + kick);
+            qRoll += 0.14 * E * Math.sin(u * 5.3) * (0.4 + 0.6 * up);
+            // (Standing: rearing and tossing its head; down: lifting it in bouts, lower at each stage.)
+            qPitch -= E * (up * 0.16 * Math.max(Math.sin(u * 2.9), 0) + down * 0.12 * Math.max(Math.sin(u * 1.1), 0));
             break;
+        }
         case "maul": {
             // Blows and bites in bursts while it still fights; then holding it down, head low.
             const burst = E > 0.25 && Math.sin(u * 2.6) > 0.55;
@@ -491,6 +502,12 @@ export function limpSide(act: {lying?: number} | null | undefined, hasSide: bool
  * `atCatch` is its pose at the catch (from the chase).
  */
 export function preyAt(s: MealScript, u: number, atCatch: ActPose, carcassEnd: number): ActPose {
+    const pose = preyPose(s, u, atCatch, carcassEnd);
+    // (SEE-IT: dead once its subdue is over, or from the catch when there is none.)
+    return u >= s.subdue.to ? {...pose, dead: true} : pose;
+}
+
+function preyPose(s: MealScript, u: number, atCatch: ActPose, carcassEnd: number): ActPose {
     const q = s.c.prey;
     // (On a web: wrapped in silk, the bundle the webs draw; the prey itself is not seen again.)
     if (s.c.web) return {...atCatch, hidden: s.c.web.wrapped !== false || u >= s.ends - 2, dim: 0, scale: 1, state: "lie", speed: 0};

@@ -90,6 +90,9 @@ export type ActPose = {
     blood?: {amount: number; bite: import("@/ark-scene/subdue").BiteSpot};
     /** STRUGGLE: a constrictor's coils round its catch (0–1), drawn by the defence shader's flat coil (`defence-moves.ts`). */
     coil?: number;
+    /** SEE-IT (the owner, 2026-12-03): dead (a meal's prey once its subdue is over, a carcass): no living clip or idle
+     *  (no chewing, breathing, blinking, tail), and never moved by anything but its act (no glide, guard or pen). */
+    dead?: boolean;
 };
 
 export type ActBody = {
