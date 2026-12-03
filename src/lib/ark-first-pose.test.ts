@@ -81,11 +81,14 @@ test("a flock's feeding patch is remembered only once the wiring has made it a l
 const scene = readFileSync("src/ark-scene/index.ts", "utf8");
 
 test("the scene skips the cold trip only for a lay-out after the mount, outside a recording, and keeps it for ghosts", () => {
-    assert.ok(scene.includes("newEntry(animal, place, entrances ? now : null, posedAtStep(Boolean(options.recording), animalsIn))"));
-    // Every other entry made (a departure's, a meal's or a death's ghost, a replay's) is posed when it is made, as before.
+    // (The entrance is `entrances && !broods?.layer.isRecruit(animal.id) ? now : null` since BROODS 7ea511e5, merged with this
+    // lane in fc307ddb: a recruit takes over from its stand-in with no entrance. The skip is the last argument, unchanged.)
+    assert.ok(scene.includes("newEntry(animal, place, entrances && !broods?.layer.isRecruit(animal.id) ? now : null, posedAtStep(Boolean(options.recording), animalsIn))"));
+    // Every other entry made (a departure's, a meal's or a death's ghost, a replay's, a carcass's ghost) is posed when it is made, as before.
+    // (Seven calls since STRUGGLE 3f269287 added the carcass ghost, `setCarcassRows`; it takes no entrance and no skip like the rest.)
     const calls = Array.from(scene.matchAll(/newEntry\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g), (m) => m[0]);
-    assert.equal(calls.length, 6, `newEntry calls: ${calls.join(" | ")}`);
-    assert.deepEqual(calls.filter((call) => !call.includes("posedAtStep(")).map((call) => call.split(",").length), [3, 3, 3, 3, 3]);
+    assert.equal(calls.length, 7, `newEntry calls: ${calls.join(" | ")}`);
+    assert.deepEqual(calls.filter((call) => !call.includes("posedAtStep(")).map((call) => call.split(",").length), [3, 3, 3, 3, 3, 3]);
     assert.ok(/if \(atStep && !remembers\(\)\) sched\.fresh = true;\n\s+else \{\n\s+const trip = \(sched\.trip = tripAt\(/.test(scene));
     assert.ok(scene.includes('flies: sched.profile.move === "fly" || sched.profile.moves.includes("fly")'));
 });

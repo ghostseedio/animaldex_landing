@@ -1767,11 +1767,17 @@ function keyPose(world: ScheduleWorld, key: Key, epoch: number, length: number, 
             let over = flightClearance.get(key);
             if (over === undefined) {
                 const margin = Math.max(length * 0.6, 0.5);
+                // (The crowns count only when neither end is under or in a wood, as the schedule's `overFloor` has it: a
+                // flight from a perch under a tree, or to one, goes through its leaves. Counted there, a kingfisher's
+                // take-off and dive rose 28 m over the crown above its perch and back down in under a second, 300 m/s.)
+                const crowns = world.sampler.canopyTop;
+                const inWood = (e: {x: number; y: number; z: number}) => (crowns ? crowns(e.x, e.z) > e.y + 0.5 : false);
+                const crownsOver = crowns && !inWood(from) && !inWood(to) ? crowns : null;
                 over = 0;
                 for (let j = 1; j < 16; j++) {
                     const s = j / 16;
                     const q = legAt(from, key.c, c2, to, s);
-                    const floor = Math.max(topOf(world.sampler, q.x, q.z), world.sampler.flightFloor?.(q.x, q.z) ?? -Infinity, world.sampler.canopyTop?.(q.x, q.z) ?? -Infinity);
+                    const floor = Math.max(topOf(world.sampler, q.x, q.z), world.sampler.flightFloor?.(q.x, q.z) ?? -Infinity, crownsOver?.(q.x, q.z) ?? -Infinity);
                     over = Math.max(over, floor + margin - (from.y + (to.y - from.y) * s));
                 }
                 flightClearance.set(key, over);

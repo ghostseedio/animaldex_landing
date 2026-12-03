@@ -230,7 +230,10 @@ const TOWN_DIGESTS = {
     // (p4 (safari): the 12 × 12 grid, the safari's savanna, desert, mud, ditches and waterholes, the deeper strait.)
     // (p5 (zoospace): the dome's lobe of land west of the zoo, its lagoon cut into the ground.)
     // (p6 (zoo merge): the countryside's lobe east and the dome's lobe west, both in the one coast.)
-    ground: "0f189f45a6738ae7",
+    // (WORLD-TOWN streaming (a), a227261b: the grid now carries its block's `col0`, `row0` and `columns` (0, 0, the grid's size
+    // for the whole grid), which the digest sees; every vertex's height, colour and surface weights are unchanged: the
+    // digest of `{size, heights, colours, surfaces}` alone is still "0f189f45a6738ae7", checked when this was re-pinned.)
+    ground: "80b7591591ea501c",
     // (Lane GA's street surfaces; lane TB: the zoo houses drawn with the zoo's day, `render/zoo-houses.ts`; the pets
     // kept at home in their displays, the aquarium's in its tanks, the ground animals clear of buildings. Lane GC: the
     // leafy hedges, flower beds, crops, farm things and gates, the canal's walls and lock, the zoo's barriers and
@@ -249,7 +252,11 @@ const TOWN_DIGESTS = {
     // (ZOO-GRAPHICS: the town's boundaries (walls, rails, railings, dry stone) carry their materials' surface kinds in their colours.)
     // (ZOO-GRAPHICS milestone 7: the barns and stables boarded with battens on a plinth, sheet roofs, braced doors; the
     // farms' bales as straw.)
-    sceneryAndBuildings: "9ff704633df96c7f",
+    // (ZOO-FIX, c12352ef: the dome's boardwalk drawn in timber, `render/dome.ts` + `dome-boardwalk.ts` (66d0f40f236874a7). Then the quay
+    // over the lock's tail a culvert, its headwalls and no gates on the road, 668f02e1 (6cc91b51c4ccec5e). Then WORLD-TOWN, cfb91dd3:
+    // the street furniture's output also lists where each thing stands (`spots`, for the spacing measure); nothing drawn moved:
+    // the scenery digest without `furniture.spots` is still "6cc91b51c4ccec5e", checked when this was re-pinned.)
+    sceneryAndBuildings: "74a94bb8b18c5d6b",
     // (Graphics pass 1, lane PROPS: the zoo plaza's and closed plots' benches.)
     // (p2 (zoo): the aviaries' barrel-vault frame, netting and porch; every outdoor enclosure dressed as its habitat.)
     // (p3 (zoofix): the habitats' ground cover kept for the walk surfaces; the zoo's boulders recorded for instancing.)

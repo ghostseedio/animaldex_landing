@@ -12,11 +12,12 @@ import {wildCapacities, wildZoneSites} from "@/ark-scene/islands/wild/sites";
 import {WILD_HALF} from "@/ark-scene/islands/wild/frame";
 
 /**
- * WORLD-LAYOUT stage 2 (docs/ark/world-layout/PLAN.md §3.1): the v3 wild island's generator. Bigger (12 × 12 chunks, about
- * 21 ha of land), the volcano the spine's highest summit in the middle of the north, its crater lake draining over the
- * falls on its south face to the island's one river, the cold side north of the spine, the lowland jungle in the wet
- * west, the desert in the dry south-east, hot ground never within 120 m of cold, the temperature never falling faster
- * than 0.06 in 10 m, every ecotone between climate zones 40–80 m and more, and the spawn validator at 0 failures.
+ * WORLD-LAYOUT stage 2 (docs/ark/world-layout/PLAN.md §3.1): the v3 wild island's generator. Bigger (17 × 17 chunks since
+ * the growth 31274bef, about 35 ha of land; 12 × 12 and 21 ha when first built), the volcano the spine's highest summit
+ * in the middle of the north, its crater lake draining over the falls on its south face to the island's one river, the
+ * cold side north of the spine, the lowland jungle in the wet west, the desert in the dry south-east, hot ground never
+ * within 120 m of cold, the temperature never falling faster than 0.06 in 10 m, every ecotone between climate zones
+ * 40–80 m and more, and the spawn validator at 0 failures.
  */
 
 type Report = {
@@ -36,11 +37,13 @@ async function measured(): Promise<Report> {
     return report;
 }
 
-test("v3: 12 × 12 chunks, about 21 ha of land, every biome with its share", async () => {
+test("v3: 17 × 17 chunks, about 35 ha of land, every biome with its share", async () => {
     assert.equal(arkWorld(), "v3");
     assert.equal(WILD_HALF, 448.8);
     const r = await measured();
-    assert.ok(r.landHa > 19.5 && r.landHa < 23, `land ${r.landHa} ha`);
+    // (31274bef grew v3's land 21.8 → 34.9 ha, and e24cf075/6271528c reshaped the outline to a natural island, 35 ha
+    // targeted, 33.85 measured; LAND_HA_V3 is 36 and the switch test pins 33–38.)
+    assert.ok(r.landHa > 33 && r.landHa < 38, `land ${r.landHa} ha`);
     const bands = r.bandsHa;
     // (PLAN §3.1's list, at what the layout gives: the jungle, the savanna, the desert, the woodlands, the cold.)
     assert.ok(bands.jungle >= 3, `jungle ${bands.jungle} ha`);

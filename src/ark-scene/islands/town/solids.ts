@@ -211,7 +211,9 @@ export function townSolids(open: readonly string[], plan: TownPlan = townPlan())
     });
     // ZOO-FIX: the free-flight dome's boardwalk, its deck, balustrade and posts (the owner, 2026-12-01: "birds are walking
     // through it"; `dome-boardwalk.ts`). Drawn with the town's scenery whatever is open, so solid whatever is open.
-    if (plan === townPlan()) out.push(...domeBoardwalkSolids());
+    // (Whenever the plan has the dome, not only when it is the one cached object: a copy of the plan is the same town, and
+    // `townSolids` is a pure function of the plan, `ark-solid-props.test.ts`.)
+    if (plan.zoo.slots.some((s) => s.annex === "dome")) out.push(...domeBoardwalkSolids());
     homeSiteFootprints(townHouseholds(plan), plan).forEach((b, k) => {
         const g = townHeight(b.x, b.z);
         out.push({id: `garden-room:${k}`, kind: "garden_room", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: g - 0.3, top: g + 2.6, gap: 0});

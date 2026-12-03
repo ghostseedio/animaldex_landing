@@ -44,5 +44,7 @@ test("the new layout: the east and west ends join the shore and west roads; the 
     assert.equal(kind("harbour_road", "start")?.with, "west_road");
     assert.equal(kind("mill_lane", "start")?.kind, "destination");
     assert.equal(kind("country_lane", "start")?.with, "zoo_service_gate");
-    for (const e of ends.filter((x) => x.street.startsWith("zoo_"))) assert.ok(e.kind === "junction" || e.kind === "destination" || e.kind === "continuation", `${e.street}:${e.end} is ${e.kind}`);
+    // (0dca8ad7: the perimeter path now starts at zoo_c's west end and ends at the south walk's, each pair meeting end to end at
+    // a right angle: a corner, drawn round, which the test above holds filled; a zoo path's end at another zoo path's end.)
+    for (const e of ends.filter((x) => x.street.startsWith("zoo_"))) assert.ok(e.kind === "junction" || e.kind === "destination" || e.kind === "continuation" || (e.kind === "corner" && e.with?.startsWith("zoo_")), `${e.street}:${e.end} is ${e.kind}`);
 });

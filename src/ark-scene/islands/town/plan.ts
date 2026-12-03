@@ -1517,8 +1517,17 @@ function buildZooV3(ctx: Full): {paths: Street[]; frame: {area: Box; plaza: Box;
         const line = xs.map((x, i) => ({x, z: zs[i]}));
         const westPath = paths.find((p) => p.id === "zoo_west")!;
         westPath.line = smoothLine(line, 2);
-        const westAt = (z: number) => polylineNearest(westPath.line, F.west - 30, z).point.x;
-        for (const id of ["zoo_a", "zoo_b", "zoo_c"]) {
+        // (The perimeter's x at a z: its line runs south, each z on it once. `polylineNearest` from a point 30 m west found a bend
+        // of the line instead at its south end, where the coast swings it back east, and zoo_d ran 6 m on past it into grass.)
+        const westAt = (z: number): number => {
+            const l = westPath.line;
+            for (let i = 1; i < l.length; i++) {
+                if ((z - l[i - 1].z) * (z - l[i].z) <= 0 && l[i].z !== l[i - 1].z) return l[i - 1].x + ((l[i].x - l[i - 1].x) * (z - l[i - 1].z)) / (l[i].z - l[i - 1].z);
+            }
+            return polylineNearest(l, F.west - 30, z).point.x;
+        };
+        // (The keepers' paths too: they ended at the straight line the perimeter followed before the coast pulled it west.)
+        for (const id of ["zoo_a", "zoo_b", "zoo_c", "zoo_keep_1", "zoo_keep_2"]) {
             const st = paths.find((p) => p.id === id)!;
             const end = st.line[st.line.length - 1];
             st.line = [...st.line, {x: Math.min(end.x, westAt(end.z)) - P.visitor / 2 + 2, z: end.z}];

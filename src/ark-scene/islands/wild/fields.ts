@@ -608,8 +608,10 @@ function temperatureOfV3(x: number, z: number, elevation: number): number {
     // (No height term: the cold of the heights is the mountains' zone and the snow line's; a height term made an edge
     // wherever the ground is steep, the falls' headwall 0.08 in 10 m.)
     void elevation;
-    // (The polar north past the tundra colder still, gradually over 70 m: snow lies there, `render/ground.ts`, 2026-12-02.)
-    const polar = smoothstep(-250 + 0.5 * west, -320 + 0.5 * west, z + 18 * (fbm(x * 0.02 - 3, z * 0.02 + 5) - 0.5));
+    // (The polar north past the tundra colder still: snow lies there, `render/ground.ts`, 2026-12-02. 6271528c deepened it
+    // 0.17 → 0.27 over the same 70 m and the ragged edge steepened to 0.086 per 10 m; the same fall now over 110 m keeps
+    // the rule above, under 0.06.)
+    const polar = smoothstep(-250 + 0.5 * west, -360 + 0.5 * west, z + 18 * (fbm(x * 0.02 - 3, z * 0.02 + 5) - 0.5));
     return 0.98 - 0.3 * south - 0.36 * north - 0.05 * cove - 0.27 * polar + 0.03 * (fbm(x * 0.012 + 5, z * 0.012 + 3) - 0.5);
 }
 

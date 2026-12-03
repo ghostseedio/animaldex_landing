@@ -94,10 +94,39 @@ test("v3: every broadleaf tree wears a crown, kapoks an umbrella over the rest; 
     assert.equal(crowns.length, broadleaf.length);
     assert.equal(crowns.filter((c) => c.umbrella).length, broadleaf.filter((t) => (t.asset ?? "").startsWith("kapok")).length);
     const fillers = jungleFillers();
-    assert.ok(fillers.length > 100, `${fillers.length} fillers`);
+    // (Fillers close only what the crowns leave open. WORLD-ART 2c (2ced94b2) wrote "> 100" against the old, sparser
+    // jungle; WORLD-LAYOUT's 67781bf5 (tall, layered: kapoks 30 m+, canopy crowns 18–25 m, cover 87 %) merged in 081e7b94
+    // and the grown band (31274bef) put crowns over 98 % of it, so 31 fillers close the rest. The rule is the closed
+    // roof, checked below, not a count: some holes are filled, and nothing stands in a crown's shade.)
+    assert.ok(fillers.length > 10, `${fillers.length} fillers`);
+    const gaps = wildJungle().gaps;
+    const underCrown = (x: number, z: number) => crowns.some((c) => Math.hypot(x - c.x, z - c.z) < c.rx * 0.85 + 1.5);
     for (const f of fillers) {
         assert.ok(f.y - f.foot >= 10 && f.y - f.foot <= 14);
-        for (const g of wildJungle().gaps) assert.ok(Math.hypot(f.x - g.x, f.z - g.z) >= g.r + 4);
+        for (const g of gaps) assert.ok(Math.hypot(f.x - g.x, f.z - g.z) >= g.r + 4);
+        assert.ok(!underCrown(f.x, f.z), `a filler at ${f.x.toFixed(1)}, ${f.z.toFixed(1)} under a crown`);
     }
+    // The roof is closed: of the jungle band's ground (a 4 m lattice) off the gaps and water, 99 % lies under a crown or a
+    // filler (99.2 % measured; the crowns alone 98 %, so the fillers count).
+    const {sampleWildGround} = await import("@/ark-scene/islands/wild/ground");
+    const {habitatBandOf} = await import("@/ark-scene/islands/wild/habitat");
+    const trees = jungleTrees();
+    const x0 = Math.min(...trees.map((t) => t.x));
+    const x1 = Math.max(...trees.map((t) => t.x));
+    const z0 = Math.min(...trees.map((t) => t.z));
+    const z1 = Math.max(...trees.map((t) => t.z));
+    let eligible = 0;
+    let closed = 0;
+    for (let x = x0; x <= x1; x += 4) {
+        for (let z = z0; z <= z1; z += 4) {
+            const ground = sampleWildGround(x, z);
+            if (habitatBandOf(ground, x, z) !== "jungle" || ground.height < 0.6 || ground.fresh > 0.2 || ground.riverHit.d < ground.riverHit.width + 3) continue;
+            if (gaps.some((g) => Math.hypot(x - g.x, z - g.z) < g.r + 4)) continue;
+            eligible++;
+            if (underCrown(x, z) || fillers.some((f) => Math.hypot(x - f.x, z - f.z) < f.r + 1.5)) closed++;
+        }
+    }
+    assert.ok(eligible > 2000, `${eligible} lattice points in the jungle`);
+    assert.ok(closed / eligible >= 0.99, `the roof closed over ${((100 * closed) / eligible).toFixed(1)} % of the jungle`);
     assert.ok(jungleFeet().filter((f) => f.buttress).length > 50);
 });

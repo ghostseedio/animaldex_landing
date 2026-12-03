@@ -33,9 +33,12 @@ export function primeTownDrawnGrid(grid: Float32Array | null): void {
 function vertex(column: number, row: number): number {
     heights ??= new Float32Array(SIZE * SIZE).fill(Number.NaN);
     const k = row * SIZE + column;
-    let h = heights[k];
-    if (Number.isNaN(h)) h = heights[k] = sampleTownGround(-TOWN_HALF + column * STEP, -TOWN_HALF + row * STEP).height;
-    return h;
+    if (Number.isNaN(heights[k])) heights[k] = sampleTownGround(-TOWN_HALF + column * STEP, -TOWN_HALF + row * STEP).height;
+    // (Read back from the Float32Array: `h = heights[k] = value` returned the unrounded float64 the first time and the rounded
+    // float32 every time after, ~1e-8 m apart, so the allotment beds' solids (ce2a6646: `townTileHeight` under each bed) came
+    // out different on a first build than on the next. Now the lazily sampled grid and a primed one (`groundGrid`'s own
+    // Float32Array) answer the same, every call.)
+    return heights[k];
 }
 
 function outside(x: number, z: number): boolean {
