@@ -10839,7 +10839,6 @@ const walkOf = (slug: string): number => {
         // on the view while steering (to give the page the keys, a middle click) was a tap on nothing: `select(null)`
         // ended the follow and the steered one walked off the screen. As a drag never does, a tap never takes the view
         // off the one steered.)
-        if (puppet && followId === puppet.id) return;
         const hit = pick(event.clientX, event.clientY);
         // 3.3 fix: a resting figure under the tap comes out to be met, as `?focus=` brings one (`tap-pick.ts`).
         const chosen = preferTap(hit ? {hit, score: lastPickScore} : null, pickRestingFigure(event.clientX, event.clientY));
@@ -10864,6 +10863,9 @@ const walkOf = (slug: string): number => {
             if (selectedHerd) selectHerd(null, false);
             // Vegetation on: bare ground tapped says how grazed the grass is there.
             if (grazing && grassWords) groundTap(event.clientX, event.clientY);
+            // (Owner 12-03: "unable to click on a baboon whilst in control of a wolf": only a tap on NOTHING leaves the
+            // steered one's view alone; an animal, a person or a herd tapped while steering opens as ever.)
+            if (puppet && followId === puppet.id) return;
         }
         select(hit ? hit.animal.id : null, Boolean(hit));
     };
