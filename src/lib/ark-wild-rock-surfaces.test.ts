@@ -385,7 +385,7 @@ test("a macaque walked in toward a buttressed jungle tree goes onto a fin or sto
     assert.deepEqual(bad.slice(0, 5), [], `${bad.length} steps in a fin or off the drawn surface`);
 });
 
-test("an ibis walked in toward the buttes, hoodoos and sea stacks goes up their skirts or stops at them, never into them; a landing on a top is on the drawn top", () => {
+test("an ibis walked in toward the buttes, hoodoos and sea stacks and the blocks fallen round them goes up their skirts or stops at them, never into them; a landing on a top is on the drawn top", () => {
     // (The owner 2026-12-03, an ibis half inside a butte's foot: the columns were circles a little inside their widest
     // with one flat top; 17 % of an ibis's walks in toward one went into it, and a landing over a hoodoo's caprock came
     // down 13 m off it.)
@@ -408,13 +408,16 @@ test("an ibis walked in toward the buttes, hoodoos and sea stacks goes up their 
     for (const p of columns) {
         const cx = p.m[12];
         const cz = p.m[14];
+        const talus = p.shape.startsWith("talus:");
         const r = Math.hypot(p.m[0], p.m[1], p.m[2]) * (p.shape.includes("butte") ? 19 : p.shape.includes("stack") ? 6 : 2.6) * 1.35;
-        // (Down onto its top from over it.)
+        // (Down onto its top from over it: a column's middle; a fallen block's, inside its narrower side.)
+        const over = talus ? 0.3 * Math.min(Math.hypot(p.m[0], p.m[1], p.m[2]), Math.hypot(p.m[8], p.m[9], p.m[10])) : 0.1 * r;
         for (let k = 0; k < 6; k++) {
-            const x = cx + Math.cos(k) * 0.1 * r;
-            const z = cz + Math.sin(k) * 0.1 * r;
+            const x = cx + Math.cos(k) * over;
+            const z = cz + Math.sin(k) * over;
             const top = rocks.top(x, z);
-            if (!top) continue;
+            // (A top under the ground, a column's buried skirt or a block's sunk corner, is not landed on.)
+            if (!top || top.y < server.height(x, z) + 0.05) continue;
             landings++;
             const at = standingCell(server, x, z, "ground", top.y + 0.3).ground;
             if (Math.abs(at - top.y) > 0.01) bad.push(`${p.id}: a landing at ${at.toFixed(2)} over its top at ${top.y.toFixed(2)}`);

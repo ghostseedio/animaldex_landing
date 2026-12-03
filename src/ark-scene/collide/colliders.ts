@@ -36,7 +36,7 @@ import {barnStyle, cottageStyle, defaultHomePlots, GARDEN, paddockFence, paddock
 import {arkWildWorld, arkWorld, onArkWorld, sampleGround} from "@/ark-scene/world";
 import {basaltBlocks, fallsBlocks} from "@/ark-scene/islands/wild/falls";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
-import {landformPieces} from "@/ark-scene/islands/wild/art/landforms";
+import {columnTalus, landformPieces} from "@/ark-scene/islands/wild/art/landforms";
 import {GARDEN_POND} from "@/ark-scene/micro-decor";
 import {POND_STONES} from "@/ark-scene/world-sampler";
 import {coneDistance, CONE_MIN_R, type TrunkCone} from "@/ark-control/solids";
@@ -595,6 +595,11 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
                 out.push({shape: "circle", kind: "rock", id, cx: p.x, cz: p.z, r, reach: r, y0: p.y, y1: p.y + p.height, gap: 0});
             }
         });
+        // The blocks fallen onto the sandstone columns' talus (`art/sandstone.ts`): each a circle inside its footprint.
+        for (const {id, block: b} of columnTalus()) {
+            const r = 0.42 * Math.min(b.sx, b.sz);
+            out.push({shape: "circle", kind: "rock", id, cx: b.x, cz: b.z, r, reach: r, y0: b.y, y1: b.y + b.sy, gap: 0});
+        }
     }
     plotColliders(out, plots ?? defaultHomePlots());
     return out;

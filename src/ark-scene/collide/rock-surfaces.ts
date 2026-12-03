@@ -15,7 +15,8 @@
 import meshes from "@/ark-scene/collide/rock-meshes.json";
 import {Matrix4, Quaternion, Vector3} from "three";
 import {buttressGeometry, jungleFeet} from "@/ark-scene/islands/wild/art/canopy-kit";
-import {COLUMN_KINDS, columnGeometry, columnVariantOf, landformPieces} from "@/ark-scene/islands/wild/art/landforms";
+import {COLUMN_KINDS, columnGeometry, columnTalus, columnVariantOf, landformPieces} from "@/ark-scene/islands/wild/art/landforms";
+import {talusGeometry, talusMatrix} from "@/ark-scene/islands/wild/art/sandstone";
 import {DRAWN_LANDFORMS, landformMeshKey} from "@/ark-scene/islands/wild/art/landform-meshes";
 import type {RockPlace, RockShape} from "@/ark-control/rock-surfaces";
 import {RockSurfaces} from "@/ark-control/rock-surfaces";
@@ -41,6 +42,13 @@ export function drawnRockShape(name: string): RockShape | null {
         const index = new Uint16Array(p.length / 3);
         for (let i = 0; i < index.length; i++) index[i] = i;
         return {positions: Float32Array.from(p), index};
+    }
+    if (name.startsWith(TALUS)) {
+        // (`talus:<variant>`: a fallen block under a butte or a hoodoo, `sandstone.ts` talusGeometry.)
+        const g = talusGeometry(Number(name.slice(TALUS.length)));
+        const out = {positions: Float32Array.from(g.getAttribute("position").array as Float32Array), index: Uint16Array.from(g.getIndex()!.array)};
+        g.dispose();
+        return out;
     }
     if (name.startsWith(COLUMN)) {
         // (`column:<kind>:<variant>`: a butte, a hoodoo or a sea stack as `landforms.ts` builds it.)
@@ -119,12 +127,14 @@ export function drawnButtressPlaces(): RockPlace[] {
 
 type ColumnKind = (typeof COLUMN_KINDS)[keyof typeof COLUMN_KINDS]["kind"];
 const COLUMN = "column:";
+const TALUS = "talus:";
 
 /**
  * The desert's buttes and hoodoos and the sea stacks (the owner 2026-12-03, an ibis walking into a butte's foot: the giant
  * canyon stacks "have NO collision"): each as `landforms.ts` draws it (columnGeometry, its variant by its place, at its
  * seat, turned by its yaw, scaled and stretched), `landform:<asset>:<n>` by its index in landformPieces, the id of its
- * collider (`colliders.ts`: a circle a little inside its widest, from its seat to its top), which the drawn shape replaces.
+ * collider (`colliders.ts`: a circle a little inside its widest, from its seat to its top), which the drawn shape replaces;
+ * and the blocks fallen onto a butte's or a hoodoo's talus (`landforms.ts` columnTalus, `landform:talus:<n>:<k>`).
  */
 export function drawnColumnPlaces(): RockPlace[] {
     const m = new Matrix4();
@@ -137,6 +147,8 @@ export function drawnColumnPlaces(): RockPlace[] {
         const shape = `${COLUMN}${column.kind}:${columnVariantOf(p)}`;
         out.push({id: `landform:${p.asset}:${n}`, shape, m: elements(m.compose(new Vector3(p.x, p.y, p.z), q.setFromAxisAngle(up, p.yaw), new Vector3(p.scale, p.scale * p.stretch, p.scale)))});
     });
+    // (And the blocks fallen onto the sandstone columns' talus, as drawn.)
+    for (const t of columnTalus()) out.push({id: t.id, shape: `${TALUS}${t.block.variant}`, m: elements(talusMatrix(t.block, m))});
     return out;
 }
 

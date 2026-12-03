@@ -34,6 +34,7 @@ import {hash} from "@/ark-scene/islands/wild/art/jungle-plants";
 import kit from "@/ark-scene/islands/wild/art/landform-assets.json";
 import {COVE, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {CRATER, outletAt} from "@/ark-scene/islands/wild/crater";
+import {sandstoneColumnGeometry, sandstoneMaterial, scrubGeometry, scrubOf, type Scrub, skirtClearance, talusGeometry, talusMatrix, talusOf, type TalusBlock, TALUS_VARIANTS} from "@/ark-scene/islands/wild/art/sandstone";
 
 /** A library piece: its file id, its height as made (m), its footprint's half-width at that height (m). */
 type KitAsset = {height: number; radius: number};
@@ -97,6 +98,7 @@ function groundOf(s: Sample, x: number, z: number, band: HabitatBand | null): st
 
 const FJORD_WALLS = false;
 let pieces: LandformPiece[] | null = null;
+let talus: Array<{id: string; block: TalusBlock}> | null = null;
 
 /** Every hero piece on the island (v3; none on v2). */
 export function landformPieces(): LandformPiece[] {
@@ -302,6 +304,7 @@ function smoothstep01(t: number): number {
 
 onWildLayout(() => {
     pieces = null;
+    talus = null;
 });
 
 /** Smooth normals that keep the meshes' per-triangle colours: each corner takes the mean of the faces at its point. */
@@ -362,6 +365,35 @@ export const COLUMN_KINDS = {
     "butte-a": {kind: "butte" as const, height: 26, radius: 19}
 };
 export const COLUMN_VARIANTS = 3;
+/** A sandstone column's fallen blocks, each by its id (`landform:talus:<piece>:<k>`, the walkers' rock and its collider). */
+export function columnTalus(): Array<{id: string; block: TalusBlock}> {
+    if (talus) return talus;
+    const out: Array<{id: string; block: TalusBlock}> = [];
+    const sandstone = landformPieces()
+        .map((p, n) => ({p, n, column: COLUMN_KINDS[p.asset as keyof typeof COLUMN_KINDS]}))
+        .filter(({p, column}) => column && column.kind !== "stack" && !p.float) as Array<{p: LandformPiece; n: number; column: {kind: "butte" | "hoodoo"}}>;
+    const clear = sandstone.map(({p, column}) => ({p, reach: (column.kind === "butte" ? 19 * 1.9 : 2.6 * 1.9) * p.scale, out: skirtClearance(column.kind, columnVariantOf(p), p)}));
+    for (const {p, n, column} of sandstone) {
+        talusOf(column.kind, columnVariantOf(p), p, (x, z) => sampleWildGround(x, z).height).forEach((block, k) => {
+            // (Never under a column's skirt, its own or a neighbour's: a hoodoo stands in its butte's.)
+            const half = Math.hypot(block.sx, block.sz) * 0.5;
+            if (clear.some((c) => Math.hypot(block.x - c.p.x, block.z - c.p.z) < c.reach + half && c.out(block.x, block.z) < half)) return;
+            out.push({id: `landform:talus:${n}:${k}`, block});
+        });
+    }
+    return (talus = out);
+}
+
+/** The scrub on the sandstone columns' ledges and tops (drawn only: nothing to collide with). */
+function columnScrub(): Scrub[] {
+    const out: Scrub[] = [];
+    for (const p of landformPieces()) {
+        const column = COLUMN_KINDS[p.asset as keyof typeof COLUMN_KINDS];
+        if (column && column.kind !== "stack" && !p.float) out.push(...scrubOf(column.kind, columnVariantOf(p), p));
+    }
+    return out;
+}
+
 /** Which of its kind's variants a column piece is drawn as (by its place). */
 export function columnVariantOf(p: Pick<LandformPiece, "x" | "z">): number {
     return Math.floor(hash(p.x * 0.131 + p.z * 0.717) * COLUMN_VARIANTS);
@@ -369,7 +401,12 @@ export function columnVariantOf(p: Pick<LandformPiece, "x" | "z">): number {
 // (The pieces' sizes, and so WORLD-WILD's colliders, follow the columns, not the Tripo files they replace.)
 for (const [id, c] of Object.entries(COLUMN_KINDS)) LANDFORM_ASSETS[id] = {height: c.height, radius: c.radius};
 
-export function columnGeometry(kind: "stack" | "hoodoo" | "butte", variant: number): BufferGeometry {
+/**
+ * A column's geometry, `lod` 0 its finest (drawn near, and the walkers' surface: `collide/rock-surfaces.ts`), 1 its far
+ * level. The buttes and hoodoos are banded sandstone (`sandstone.ts`, the owner 2026-12-03); the sea stacks as below.
+ */
+export function columnGeometry(kind: "stack" | "hoodoo" | "butte", variant: number, lod: 0 | 1 = 0): BufferGeometry {
+    if (kind !== "stack") return sandstoneColumnGeometry(kind, variant, lod);
     const H = kind === "stack" ? 24 : kind === "butte" ? 26 : 12;
     const R = kind === "stack" ? 6 : kind === "butte" ? 19 : 2.6;
     const N = kind === "stack" ? 22 : kind === "butte" ? 30 : 16;
@@ -677,6 +714,8 @@ export function iceFrontGeometry(): BufferGeometry | null {
 }
 
 const NEAR = 70;
+/** The sandstone's colours (Monument Valley's): ochre, rust, a pale buff cap. */
+const SANDSTONE = {body: "#c27440", band: "#963f22", cap: "#e0bf8a"};
 const lieTurn = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
 
 /** The landforms' scene module: one instanced mesh a kind and LOD, the lod0 ones round the camera; aprons and surf. */
@@ -781,6 +820,47 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
         root.add(foam);
     }
 
+    // The sandstone columns' fallen blocks (solid: `columnTalus`) and the scrub on their ledges and tops.
+    const talusMeshes: InstancedMesh[] = [];
+    let talusMaterial: MeshStandardMaterial | null = null;
+    let scrub: InstancedMesh | null = null;
+    const scrubMaterial = new MeshStandardMaterial({roughness: 1, metalness: 0, flatShading: true});
+    if (on) {
+        const blocks = columnTalus();
+        if (blocks.length) {
+            talusMaterial = sandstoneMaterial(SANDSTONE, 1, 0);
+            for (let v = 0; v < TALUS_VARIANTS; v++) {
+                const mine = blocks.filter((b) => b.block.variant === v);
+                if (!mine.length) continue;
+                const geometry = talusGeometry(v);
+                // (No foot blend: a block lies on the scree, it does not grow from it.)
+                geometry.setAttribute("aFoot", new InstancedBufferAttribute(new Float32Array(mine.length * 4), 4));
+                const mesh = new InstancedMesh(geometry, talusMaterial, mine.length);
+                mesh.name = "landform:talus";
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                mine.forEach((b, i) => mesh.setMatrixAt(i, talusMatrix(b.block, m)));
+                mesh.computeBoundingSphere();
+                talusMeshes.push(mesh);
+                root.add(mesh);
+            }
+        }
+        const bushes = columnScrub();
+        if (bushes.length) {
+            scrub = new InstancedMesh(scrubGeometry(), scrubMaterial, bushes.length);
+            scrub.name = "canyon-scrub";
+            scrub.castShadow = false;
+            scrub.receiveShadow = true;
+            bushes.forEach((b, i) => {
+                m.compose(at.set(b.x, b.y, b.z), q.setFromAxisAngle(up, b.tint * 6.28), size.set(b.s, b.s * (0.6 + 0.5 * b.tint), b.s));
+                scrub!.setMatrixAt(i, m);
+                scrub!.setColorAt(i, tint.set("#454b26").lerp(new Color("#6e6638"), b.tint));
+            });
+            scrub.computeBoundingSphere();
+            root.add(scrub);
+        }
+    }
+
     const frontGeometry = on ? iceFrontGeometry() : null;
     const frontMaterial = new MeshStandardMaterial({vertexColors: true, roughness: 0.35, metalness: 0, side: DoubleSide});
     if (frontGeometry) {
@@ -808,7 +888,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             const column = COLUMN_KINDS[asset as keyof typeof COLUMN_KINDS];
             // (The columns are built here, one geometry near and far; the rest are the library's files, lod0 and lod1.)
             const geometries: Promise<[BufferGeometry | null, BufferGeometry | null]> = column
-                ? Promise.resolve(((g: BufferGeometry): [BufferGeometry, BufferGeometry] => [g, g.clone()])(columnGeometry(column.kind, Number(variant))))
+                ? Promise.resolve([columnGeometry(column.kind, Number(variant), 0), columnGeometry(column.kind, Number(variant), column.kind === "stack" ? 0 : 1)] as [BufferGeometry, BufferGeometry])
                 : Promise.all([geometryOf(`${ASSET_BASE}/rocks/${asset}.lod0.glb`), geometryOf(`${ASSET_BASE}/rocks/${asset}.lod1.glb`)]);
             void geometries
                 .then(([near, far]) => {
@@ -818,7 +898,11 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
                         if (!column) smoothNormals(g);
                         g.setAttribute("aFoot", new InstancedBufferAttribute(new Float32Array(count * 4), 4));
                     }
-                    kind.material = landformMaterial(paintOf(asset), LANDFORM_ASSETS[asset]?.height ?? 1, meanLuma(near), column?.kind === "stack" ? 1 : 0);
+                    const paint = paintOf(asset);
+                    kind.material =
+                        column && column.kind !== "stack"
+                            ? sandstoneMaterial(SANDSTONE, column.height, paint.foot)
+                            : landformMaterial(paint, LANDFORM_ASSETS[asset]?.height ?? 1, meanLuma(near), column?.kind === "stack" ? 1 : 0);
                     kind.near = new InstancedMesh(near, kind.material, count);
                     kind.far = new InstancedMesh(far, kind.material, count);
                     for (const mesh of [kind.near, kind.far]) {
@@ -838,6 +922,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
         root,
         setTier: () => {},
         setShadows: (shadows) => {
+            for (const mesh of talusMeshes) mesh.castShadow = shadows;
             kinds.forEach((kind) => {
                 if (kind.near) kind.near.castShadow = shadows;
                 if (kind.far) kind.far.castShadow = shadows;
@@ -864,6 +949,10 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
                 kind.material?.dispose();
             });
             aprons?.geometry.dispose();
+            for (const mesh of talusMeshes) mesh.geometry.dispose();
+            talusMaterial?.dispose();
+            scrub?.geometry.dispose();
+            scrubMaterial.dispose();
             frontGeometry?.dispose();
             frontMaterial.dispose();
             foam?.geometry.dispose();
