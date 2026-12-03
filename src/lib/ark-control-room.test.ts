@@ -468,6 +468,38 @@ test("room: a start far from home and out of its zone is refused; a zoo animal c
     assert.deepEqual(Array.from(store.tickets.values(), (t) => t.redeemed), [false, false], "both tickets unredeemed");
 });
 
+test("room: a start a few metres over its zone's edge is its zone's (a shore seal at the river's mouth); deeper in, refused", async () => {
+    const {store, room} = world();
+    // (28, 32): in the snow, 73 m from the fox's home (past 60 m + its home radius), 12 m from the grassland's edge.
+    const edge = await control(room, store, USER_A, ANIMAL_FOX, {x: 28, y: 0.5, z: 32, yaw: 0, mode: "ground"});
+    assert.ok(edge.link.last("control-ok"), JSON.stringify(edge.link.texts.slice(-2)));
+    // (0, 45): 25 m into it, refused as before (the test above).
+});
+
+test("room: just released far from home, it starts again where it was left, not once the world has walked it home", async () => {
+    // PC-FEEL (coordinator 70: a harbor seal driven up the river, let go, and refused "no start after 3 tries"): every
+    // viewer draws a released animal where the player left it for RELEASE_HOLD_S, then walks it home.
+    const {clock, store, room} = world();
+    const first = await control(room, store, USER_A, ANIMAL_FOX);
+    const s = room.sessionFor(ANIMAL_FOX)!;
+    s.motion.last = {...s.motion.last, x: 0, z: 45};
+    room.message(first.id, JSON.stringify({t: "release"}));
+    await settle(10);
+    assert.equal(first.link.last("released")?.reason, "player");
+    clock.advance(60_000);
+    const again = await control(room, store, USER_A, ANIMAL_FOX, {x: 0, y: 0.5, z: 45, yaw: 0, mode: "ground"});
+    assert.ok(again.link.last("control-ok"), JSON.stringify(again.link.texts.slice(-2)));
+    room.message(again.id, JSON.stringify({t: "release"}));
+    await settle(10);
+    // A quarter of an hour on, the world has it home: a start out there is refused as before.
+    clock.advance(16 * 60_000);
+    const late = await control(room, store, USER_A, ANIMAL_FOX, {x: 0, y: 0.5, z: 45, yaw: 0, mode: "ground"});
+    assert.equal(late.link.last("control-denied")?.reason, "start_pose");
+    // Nor does another animal's rest open a start for this one.
+    const other = await control(room, store, USER_A, ANIMAL_FOX2, {x: 0, y: 0.5, z: 45, yaw: 0, mode: "ground"});
+    assert.equal(other.link.last("control-denied")?.reason, "start_pose");
+});
+
 // MARK: Starts (decisions 544, 546 and 548)
 
 const BARNACLE = "00000000-0000-4000-8000-0000000000b1";

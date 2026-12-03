@@ -11328,7 +11328,7 @@ const walkOf = (slug: string): number => {
     const practiceStateOf = (animal: ArkAnimal) => {
         const entry = entryById.get(animal.id);
         const middle = entry?.middle ?? null;
-        return {id: animal.id, drawn: Boolean(middle), town: Boolean(island?.has(animal)), busy: Boolean(entry && (entry.visitor || entry.act || entry.held || entry.moment)), distance: middle ? camera.position.distanceTo(middle) : null};
+        return {id: animal.id, drawn: Boolean(middle), town: Boolean(island?.has(animal)), busy: Boolean(entry && (entry.visitor || (entry.act && !entry.act.roam) || entry.held || entry.moment)), distance: middle ? camera.position.distanceTo(middle) : null};
     };
     const chasePuppet = (entry: Entry, dt: number) => {
         const at = puppet?.at();
@@ -13130,6 +13130,8 @@ const walkOf = (slug: string): number => {
             // one in a tree, a burrow or the water. Its loop is about its schedule's place on the ground, metres from where it
             // is drawn: the mealworm beetles' walk at ~15 m/s, a wall lizard's, a kiskadee's, an oscar fish's leaps.)
             if (e && (e.place.micro || e.place.canopy || e.place.burrow || e.place.water)) return null;
+            // (PC-FEEL: nor one a player steers: its body is the mover's.)
+            if (e?.steered) return null;
             // (LOCATION: or one rebuilt by a new read, not posed yet, that was acting a moment ago: it carries on.)
             return e && (seekLive(e, posedNow) || (e.posedAt === undefined && liveSeeking.wasActing(id, worldMs() / 1000))) && seekNear(Math.hypot(e.place.x - camera.position.x, e.place.z - camera.position.z), liveSeeking.has(e) || liveSeeking.wasActing(id, worldMs() / 1000)) ? e : null;
         },
@@ -14848,7 +14850,11 @@ const walkOf = (slug: string): number => {
             }
             if (!next) return true;
             const entry = findEntry(next.id);
-            if (!entry || entry.visitor || entry.act || entry.held) return false;
+            // (PC-FEEL, coordinator 70's "no start after 3 tries": a mate seeker's roam (`live-seeking.ts`) is its day's walk
+            // about, not a scene it plays with others, so it yields to the player like its schedule does; refused here, the
+            // server's yes was let go at once and the start tried again, a harbor seal three times over.)
+            if (!entry || entry.visitor || (entry.act && !entry.act.roam) || entry.held) return false;
+            if (entry.act) entry.act = null;
             entry.steered = true;
             entry.recipeAct = null;
             // (PC-FEEL gap 3: its body is the mover's from now on, which puts it on its branch itself; a seat's offset kept

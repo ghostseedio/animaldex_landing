@@ -59,6 +59,7 @@ import type {CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, H
 import {AreaTracker, chooseArea, type Spot} from "@/ark-control/aoi";
 import {CONTACT_HOLD_MS, inContact, penAttested, PoseTrail} from "@/ark-control/contact";
 import {ZONE_SITES} from "@/ark-scene/world";
+import {RELEASE_HOLD_S, RELEASE_WALK_MAX_S} from "@/ark-scene/positions/release-path";
 import {ZONE_REGION, type ArkArea, type ArkZone} from "@/ark-scene/types";
 
 export interface ClientLink {
@@ -307,6 +308,18 @@ const uuid = (): string => {
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
+/** A start this close (m) to a cell of its own zone or region counts as in it (`plausibleStart`). */
+export const ZONE_EDGE_M = 15;
+
+/** The distance from p to the segment a-b (metres, x/z). */
+function segmentDistance(p: {x: number; z: number}, a: {x: number; z: number}, b: {x: number; z: number}): number {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const len2 = dx * dx + dz * dz;
+    const t = len2 > 0 ? Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len2)) : 0;
+    return Math.hypot(p.x - (a.x + dx * t), p.z - (a.z + dz * t));
+}
+
 /** A home disc's radius for the start check (v1's `homeRadius`): wider for flyers and swimmers, wider for bigger bodies. */
 export function homeRadius(a: Abilities): number {
     const base = a.canFly ? 18 : a.gills || (a.canSwim && !a.land) ? 14 : 6;
@@ -343,6 +356,13 @@ export class Room {
     /** The act channel's own state, by session id: each animal's last second of poses, PvP holds, engine request buckets. */
     private readonly trails = new Map<string, PoseTrail>();
     private readonly holds = new Map<string, Hold>();
+    /**
+     * PC-FEEL (coordinator 70: a harbor seal's start refused "no start after 3 tries"): where each animal's last session
+     * here left it (its last accepted pose) and when (ms). Every viewer draws a released animal exactly there for
+     * RELEASE_HOLD_S, then walks it back over at most RELEASE_WALK_MAX_S (`positions/release-path.ts`), so a start from
+     * it, or from its way back, is where the world shows the animal (`plausibleStart`), however far from its zone's site.
+     */
+    private readonly rests = new Map<string, {x: number; z: number; at: number}>();
     private readonly askBuckets = new Map<string, {tokens: number; at: number}>();
     /** A released session whose engine request is still out: the sockets that knew it, for that request's outcome. */
     private readonly lateAudience = new Map<string, number[]>();
@@ -712,7 +732,7 @@ export class Room {
         if (engineCheck.move === "sessile" || !controllable(engineCheck.slug)) return this.deny(client, "sessile");
         const a = abilitiesOf(engineCheck.slug);
         const facts = this.factsOf(ticket.animal, engineCheck);
-        const startPose = this.plausibleStart(start, a, facts, (this.o.homeOf ?? defaultHomeOf)(facts, a));
+        const startPose = this.plausibleStart(start, a, facts, (this.o.homeOf ?? defaultHomeOf)(facts, a), this.keptRest(ticket.animal));
         if (!startPose) return this.deny(client, "start_pose");
         // A socket gone meanwhile starts nothing (its ticket stays unspent). The cap again, after the awaits (the holds keep
         // it, so this only guards a path that forgets one).
@@ -798,9 +818,30 @@ export class Room {
 
     /**
      * The pose control starts from, or null (old row 64, loose): on ground its mode allows, and within its home disc
-     * plus max(homing range, 60 m), or anywhere in its own zone or region.
+     * plus max(homing range, 60 m), or anywhere in its own zone or region (or within ZONE_EDGE_M of it); or, just released, as near to where its last
+     * session left it or its way home from there (PC-FEEL).
      */
-    private plausibleStart(start: StartPose, a: Abilities, facts: AnimalFacts, home: HomeDisc): WirePose | null {
+    /** Where this animal's last session left it, while the world still draws it there or on its way back (else null). */
+    private keptRest(animalId: string): {x: number; z: number} | null {
+        const kept = this.rests.get(animalId);
+        if (!kept) return null;
+        if (this.o.now() - kept.at > (RELEASE_HOLD_S + RELEASE_WALK_MAX_S) * 1000) {
+            this.rests.delete(animalId);
+            return null;
+        }
+        return kept;
+    }
+
+    private keepRest(animalId: string, p: {x: number; z: number}): void {
+        const now = this.o.now();
+        // (Bounded: the stale ones go whenever there are many; each is a few numbers.)
+        if (this.rests.size >= 4096) this.rests.forEach((kept, id) => {
+            if (now - kept.at > (RELEASE_HOLD_S + RELEASE_WALK_MAX_S) * 1000) this.rests.delete(id);
+        });
+        this.rests.set(animalId, {x: p.x, z: p.z, at: now});
+    }
+
+    private plausibleStart(start: StartPose, a: Abilities, facts: AnimalFacts, home: HomeDisc, kept: {x: number; z: number} | null = null): WirePose | null {
         const terrain = this.o.terrain;
         const cell = terrain.cell(start.x, start.z);
         if (!cell) return null;
@@ -818,9 +859,22 @@ export class Room {
             mode = found;
             y = yFor(found);
         }
-        const near = Math.hypot(start.x - home.x, start.z - home.z) <= home.r + Math.max(a.homingRange, 60);
-        const inZone = facts.area ? cell.zone === "farm_garden" : cell.zone === facts.zone || ZONE_REGION[cell.zone] === ZONE_REGION[facts.zone];
-        if (!near && !inZone) return null;
+        const slack = Math.max(a.homingRange, 60);
+        // Its home disc, or (just released) where the player left it and its way back home from there (`keptRest`).
+        const near = Math.hypot(start.x - home.x, start.z - home.z) <= home.r + slack || (kept !== null && segmentDistance(start, kept, home) <= home.r + slack);
+        const ownZone = (zone: ArkZone) => (facts.area ? zone === "farm_garden" : zone === facts.zone || ZONE_REGION[zone] === ZONE_REGION[facts.zone]);
+        // (PC-FEEL: or at its zone's edge: a harbor seal of the shore whose day has it at the river's mouth roams a few
+        // metres up into the river's cells, 120 m from the shore's site, and was refused there.)
+        const atEdge = () => {
+            for (const r of [ZONE_EDGE_M / 3, (ZONE_EDGE_M * 2) / 3, ZONE_EDGE_M]) {
+                for (let k = 0; k < 8; k++) {
+                    const c = terrain.cell(start.x + Math.cos((k * Math.PI) / 4) * r, start.z + Math.sin((k * Math.PI) / 4) * r);
+                    if (c && ownZone(c.zone)) return true;
+                }
+            }
+            return false;
+        };
+        if (!near && !ownZone(cell.zone) && !atEdge()) return null;
         return {x: start.x, y, z: start.z, yaw: start.yaw, pitch: 0, roll: 0, mode, clip: "idle", speed: 0};
     }
 
@@ -847,6 +901,7 @@ export class Room {
         if (!s.inflight) this.freeIdx.push(s.idx);
         this.counters.releases++;
         this.endReasons[reason] = (this.endReasons[reason] ?? 0) + 1;
+        this.keepRest(s.animalId, s.motion.last);
         const client = this.clientOf(s);
         if (client) {
             client.sessionId = null;
