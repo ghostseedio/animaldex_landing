@@ -35,6 +35,7 @@
  */
 
 import climbSpeeds from "@/ark-control/climb-speeds.json";
+import swimSpeeds from "@/ark-control/swim-speeds.json";
 import {behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
 import {arkBody, arkStats, type ArkStatsSource} from "@/ark-scene/stats";
 import {bodyShape} from "@/ark-scene/collide/bodies";
@@ -99,6 +100,8 @@ const FOSSORIAL = /(?:^|-)(?:mole|mole-rat|wombat|armadillo|gopher|caecilian|wor
 const MOVE_QUIRKS: Record<string, ArkMove[]> = {"african-bush-elephant": ["burrow"]};
 /** Measured top climbing speeds (m/s) with their sources (`climb-speeds.json`); the rest climb at `CLIMB_SHARE`. */
 const CLIMB_SPEEDS = (climbSpeeds as unknown as {species: Record<string, [number, string]>}).species;
+/** PC-FEEL: a swimmer's cruise under control from measurements, cited per row (`swim-speeds.json`); else the schedule's pace. */
+const SWIM_SPEEDS = (swimSpeeds as unknown as {species: Record<string, [number, string]>}).species;
 /** Climbers the behaviour data has no climb move for, each with its source and a measured speed or null (the rule). */
 const CLIMBS = (climbSpeeds as unknown as {climbs: Record<string, [number | null, string]>}).climbs;
 /** The schedule's climbing legs go at this share of its walking pace (`behaviour-schedule.ts` surface legs). */
@@ -252,7 +255,9 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     const l2Swim = swimStyle && !SWIM[swimStyle].body ? swimPaces(D, swimStyle) : null;
     // (A wing-propelled swimmer, a penguin: its measured cruise and burst, `locomotion/wing-swim.json`.)
     const wing = canSwim ? wingSwimOf(slug) : null;
-    const swimCruise = wing ? wing.cruise : canSwim ? swimSpeedOf(profile, D) * PACE_CAP : 0;
+    // (PC-FEEL: its measured cruise where one was found, `swim-speeds.json`: a seal's schedule pace came from its land
+    // clips, 0.19 m/s for a harbor seal that cruises at about 1.1; a walrus's was 4.8 for its 1.9.)
+    const swimCruise = wing ? wing.cruise : canSwim ? SWIM_SPEEDS[slug]?.[0] ?? swimSpeedOf(profile, D) * PACE_CAP : 0;
     const swimBurst = wing ? wing.burst : l2Swim ? l2Swim.burst : provisionalBurst(D, speedStat);
     const swim = canSwim ? Math.max(swimBurst, swimCruise) : 0;
     // Flight: L2's paces as the schedule flies it (a species with no styles row: a continuous flapper for its size).
@@ -270,7 +275,9 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     // (Most land mammals swim short distances, est.: quadruped mammals without a swim of their own paddle 15 m.)
     const paddles = walks && !canSwim && body === "m";
     // At the surface a swimmer goes at its own swimming pace; a paddler at half its walk (est., design §4.3).
-    const paddle = canSwim && walks ? Math.max(swimCruise, walk * WADE_SHARE) : paddles ? walk * WADE_SHARE : 0;
+    // (PC-FEEL: a swimmer with a measured cruise paddles at it: half a swan's walk had it paddling at 1.03 m/s, its
+    // typical 0.7.)
+    const paddle = canSwim && walks ? (wing || !SWIM_SPEEDS[slug] ? Math.max(swimCruise, walk * WADE_SHARE) : swimCruise) : paddles ? walk * WADE_SHARE : 0;
 
     const altitude = canFly ? profile.altitude ?? "mid" : null;
     const cruise = altitude ? CRUISE[altitude] : 0;

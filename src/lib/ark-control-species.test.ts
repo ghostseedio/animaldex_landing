@@ -12,6 +12,7 @@ import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
 import {chasePace} from "@/ark-scene/acts";
 import behaviours from "@/ark-scene/behaviours.json";
 import {wingSwimOf} from "@/ark-scene/locomotion/wing-swim";
+import swimSpeeds from "@/ark-control/swim-speeds.json";
 
 /**
  * Lane PC-LIVE-TERRAIN: the speed caps are the scene's own paces for the same body, from the locomotion data, so a
@@ -35,7 +36,9 @@ function expected(slug: string) {
     const burst = style && !SWIM[style].body ? swimPaces(D, style).burst : chasePace({x: 0, z: 0, base: 0, yaw: 0, length: D, height: 0, speedStat, slug}, "burst");
     // (A penguin's measured cruise and burst, `locomotion/wing-swim.json`.)
     const wing = wingSwimOf(slug);
-    const cruise = wing ? wing.cruise : swimSpeedOf(p, D) * PACE_CAP;
+    // (PC-FEEL: a swimmer's measured cruise, cited per row, `swim-speeds.json`.)
+    const measured = (swimSpeeds as unknown as {species: Record<string, [number, string]>}).species[slug]?.[0];
+    const cruise = wing ? wing.cruise : measured ?? swimSpeedOf(p, D) * PACE_CAP;
     const swim = wing ? Math.max(wing.burst, cruise) : Math.max(burst, cruise);
     const spec = flightSpec(slug, D) ?? flightSpecOf({style: "continuous", kind: "bird", factor: 1, insectHz: null, stoops: false}, D)!;
     const fly = Math.max(spec.burst, spec.cruise);
@@ -113,4 +116,18 @@ test("the validator's caps follow: the stoop is L2's dive, the 3 s sprint bucket
     assert.equal(capFor(fox, "ground", "sprint", null), fox.sprint);
     assert.equal(capFor(fox, "ground", "sprint", {walkFactor: 1, noRun: true, held: false}), fox.walk, "exhausted: no sprint");
     assert.equal(SPRINT_BURST_S, 3, "a sprint burst: the chased prey tires after 3.5 s (docs/ark/chases.md)");
+});
+
+test("swimmers cruise at their measured speeds, each row cited (PC-FEEL, coordinator 70)", () => {
+    const rows = (swimSpeeds as unknown as {species: Record<string, [number, string]>}).species;
+    for (const [slug, [v, source]] of Object.entries(rows)) {
+        assert.ok(abilitiesOf(slug).canSwim, `${slug} swims`);
+        assert.ok(v > 0.2 && v < 2.5 && source.length > 20, `${slug}: ${v} m/s, "${source}"`);
+        assert.equal(abilitiesOf(slug).swimCruise, v, slug);
+    }
+    const seal = abilitiesOf("harbor-seal");
+    assert.ok(seal.swimCruise >= 1 && seal.swimCruise <= 1.5 && seal.paddle === seal.swimCruise, `a harbor seal cruises and paddles at about 1-1.5 m/s: ${seal.swimCruise}, ${seal.paddle}`);
+    assert.equal(abilitiesOf("mute-swan").paddle, abilitiesOf("mute-swan").swimCruise, "a swan paddles at its cruise, not half its walk");
+    assert.ok(abilitiesOf("walrus").swimCruise < 2.5, "a walrus cruises at about 7 km/h");
+    assert.equal(abilitiesOf("emperor-penguin").swimCruise, wingSwimOf("emperor-penguin")!.cruise, "penguins keep wing-swim.json");
 });

@@ -1,0 +1,301 @@
+{
+ "about": "PC-FEEL (coordinator 70 for the owner, 2026-12-03: 'swimmer cruise speeds from real data; cite a source per family'). A swimmer's cruise under control (m/s): at the surface its paddle cap, and its cruise for the stamina drain (meters.ts `cruise`). Measured where found, cited per row; est. rows say so. Penguins keep wing-swim.json (Sato et al. 2007). Anything not here keeps the schedule's own pace (species.ts swimSpeedOf × PACE_CAP).",
+ "species": {
+  "ancona-duck": [
+   0.46,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "andean-goose": [
+   0.55,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "asian-small-clawed-otter": [
+   1.0,
+   "Borgwardt & Culik 1999 (Asian small-clawed otters, Neumuenster Zoo): preferred 0.7-1.2 m/s, cost of transport least at 1.0 m/s"
+  ],
+  "australian-sea-lion": [
+   1.8,
+   "Steller sea lions trained to swim with a boat in transit at 3.5 and 4.5 kn (1.8, 2.3 m/s): Hindle, Horning, Mellish & Lawson 2010, Aquatic Biology 10:139; est. the slower for the family's routine cruise; within Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed)'s 1-2 m/s"
+  ],
+  "australian-wood-duck": [
+   0.44,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "bar-headed-goose": [
+   0.55,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "barnacle-goose": [
+   0.53,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "bearded-seal": [
+   1.4,
+   "est.: the true seals measured by Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed) (1.1-1.8 m/s), their mean 1.4; 1-2 m/s whatever the size"
+  ],
+  "black-bellied-whistling-duck": [
+   0.43,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "black-necked-swan": [
+   0.66,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "black-swan": [
+   0.69,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "buff-orpington-duck": [
+   0.45,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "bufflehead": [
+   0.36,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "california-sea-lion": [
+   1.8,
+   "Steller sea lions trained to swim with a boat in transit at 3.5 and 4.5 kn (1.8, 2.3 m/s): Hindle, Horning, Mellish & Lawson 2010, Aquatic Biology 10:139; est. the slower for the family's routine cruise; within Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed)'s 1-2 m/s"
+  ],
+  "call-duck": [
+   0.38,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "canada-goose": [
+   0.6,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "cape-teal": [
+   0.4,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "cayuga-duck": [
+   0.48,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "coscoroba-swan": [
+   0.61,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "cotton-pygmy-goose": [
+   0.34,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "domestic-duck": [
+   0.46,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "domestic-goose": [
+   0.58,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "egyptian-goose": [
+   0.53,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "emperor-goose": [
+   0.52,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "european-otter": [
+   1.0,
+   "Borgwardt & Culik 1999 (Asian small-clawed otters, Neumuenster Zoo): preferred 0.7-1.2 m/s, cost of transport least at 1.0 m/s; est. the same for this otter (no measurement found)"
+  ],
+  "galapagos-sea-lion": [
+   1.8,
+   "Steller sea lions trained to swim with a boat in transit at 3.5 and 4.5 kn (1.8, 2.3 m/s): Hindle, Horning, Mellish & Lawson 2010, Aquatic Biology 10:139; est. the slower for the family's routine cruise; within Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed)'s 1-2 m/s"
+  ],
+  "giant-otter": [
+   1.0,
+   "Borgwardt & Culik 1999 (Asian small-clawed otters, Neumuenster Zoo): preferred 0.7-1.2 m/s, cost of transport least at 1.0 m/s; est. the same for this otter (no measurement found)"
+  ],
+  "grey-seal": [
+   1.4,
+   "est.: the true seals measured by Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed) (1.1-1.8 m/s), their mean 1.4; 1-2 m/s whatever the size"
+  ],
+  "greylag-goose": [
+   0.6,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "harbor-seal": [
+   1.1,
+   "Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed): Baikal seal (Pusa sibirica, 70 kg) 1.1 m/s, the nearest measured true seal; harbor seals' median swim speed about 1 m/s (Lesage, Hammill & Kovacs 1999, Can J Zool 77:74)"
+  ],
+  "harlequin-duck": [
+   0.42,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "hooded-seal": [
+   1.4,
+   "est.: the true seals measured by Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed) (1.1-1.8 m/s), their mean 1.4; 1-2 m/s whatever the size"
+  ],
+  "hottentot-teal": [
+   0.37,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "indian-runner-duck": [
+   0.5,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "khaki-campbell-duck": [
+   0.48,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "king-eider": [
+   0.48,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "leopard-seal": [
+   1.4,
+   "est.: the true seals measured by Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed) (1.1-1.8 m/s), their mean 1.4; 1-2 m/s whatever the size"
+  ],
+  "lesser-whistling-duck": [
+   0.4,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "madagascar-pochard": [
+   0.43,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "magpie-duck": [
+   0.51,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "magpie-goose": [
+   0.58,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "mallard": [
+   0.5,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "mandarin-duck": [
+   0.43,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "mottled-duck": [
+   0.47,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "muscovy-duck": [
+   0.53,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "mute-swan": [
+   0.73,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "new-zealand-fur-seal": [
+   1.8,
+   "Steller sea lions trained to swim with a boat in transit at 3.5 and 4.5 kn (1.8, 2.3 m/s): Hindle, Horning, Mellish & Lawson 2010, Aquatic Biology 10:139; est. the slower for the family's routine cruise; within Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed)'s 1-2 m/s"
+  ],
+  "north-american-river-otter": [
+   1.0,
+   "Borgwardt & Culik 1999 (Asian small-clawed otters, Neumuenster Zoo): preferred 0.7-1.2 m/s, cost of transport least at 1.0 m/s; est. the same for this otter (no measurement found)"
+  ],
+  "northern-elephant-seal": [
+   1.8,
+   "Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed): northern elephant seal 1.8 m/s"
+  ],
+  "northern-shoveler": [
+   0.44,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "pacific-black-duck": [
+   0.49,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "red-breasted-goose": [
+   0.46,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "red-crested-pochard": [
+   0.45,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "ringed-seal": [
+   1.1,
+   "Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed): Baikal seal (Pusa sibirica, 70 kg) 1.1 m/s, the nearest measured true seal; harbor seals' median swim speed about 1 m/s (Lesage, Hammill & Kovacs 1999, Can J Zool 77:74)"
+  ],
+  "rouen-duck": [
+   0.52,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "ruddy-shelduck": [
+   0.5,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "saimaa-ringed-seal": [
+   1.1,
+   "Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed): Baikal seal (Pusa sibirica, 70 kg) 1.1 m/s, the nearest measured true seal; harbor seals' median swim speed about 1 m/s (Lesage, Hammill & Kovacs 1999, Can J Zool 77:74)"
+  ],
+  "saxony-duck": [
+   0.5,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "sea-otter": [
+   0.7,
+   "Williams 1989, J Comp Physiol A 164:815: sustained surface swimming below 0.80 m/s (submerged 0.6-1.39)"
+  ],
+  "silver-appleyard-duck": [
+   0.51,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "smew": [
+   0.41,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "smooth-coated-otter": [
+   1.0,
+   "Borgwardt & Culik 1999 (Asian small-clawed otters, Neumuenster Zoo): preferred 0.7-1.2 m/s, cost of transport least at 1.0 m/s; est. the same for this otter (no measurement found)"
+  ],
+  "snow-goose": [
+   0.55,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "southern-elephant-seal": [
+   1.3,
+   "Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed): southern elephant seal 1.3 m/s"
+  ],
+  "swedish-blue-duck": [
+   0.5,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "trumpeter-swan": [
+   0.75,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "upland-goose": [
+   0.53,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "walrus": [
+   1.9,
+   "routine travel about 7 km/h, bursts to 35 km/h (SeaWorld Parks 'Walrus: adaptations'); no telemetry speed found"
+  ],
+  "wandering-whistling-duck": [
+   0.48,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "weddell-seal": [
+   1.5,
+   "Sato et al. 2007, Proc R Soc B 274:471, Table 1 (free-ranging, typical swim speed): Weddell seal adult 1.5 m/s"
+  ],
+  "welsh-harlequin-duck": [
+   0.45,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "white-faced-whistling-duck": [
+   0.43,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "whooper-swan": [
+   0.76,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ],
+  "wood-duck": [
+   0.43,
+   "0.5 m/s x sqrt(L / 0.57 m): mallards swimming freely on a pond cruise at 0.50 m/s, their least cost of transport, and cannot sustain over 0.70 (Prange & Schmidt-Nielsen 1970, J Exp Biol 53:763); a surface swimmer's pace grows with the root of its length (hull speed); a mute swan by it 0.73, as its typical 0.7 m/s (Wildfowl & Wetlands Trust, in National Geographic 2016 'Swans found to windsurf')"
+  ]
+ }
+}
