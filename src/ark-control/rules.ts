@@ -513,7 +513,7 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     const baseAtF = (f: number) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f);
     const hit = solids.sweep(from.x, from.z, to.x, to.z, baseAtF, inside.size || feet > -Infinity || crown || drawn ? {...body, skip} : body);
     if (hit) return "terrain";
-    return drawnRockWall(terrain, from, to, baseAtF, a.height, feet) ? "terrain" : null;
+    return drawnRockWall(terrain, from, to, baseAtF, a.height, feet, body.radius) ? "terrain" : null;
 }
 
 /** The terrain's drawn rocks, walls as drawn (the wild island's; the town zoo's, lane SURFACES 2026-12-04), else null. */
@@ -526,48 +526,67 @@ const ROCK_WALL_STEP = 0.02;
 
 /**
  * Whether a body going straight from one pose to the next meets a drawn rock (lane SURFACES, the owner 2026-12-03:
- * "rocks need better collision"): at every 2 cm of the way, its middle against the rocks as drawn over that point
- * (`rock-surfaces.ts` spans: each stretch of rock the vertical line is inside), its feet at `baseAt(f)` and its height.
- * Going up from its feet, a stretch rising from under them whose top is no higher than `feet` is a step it stands on
- * (on its feet it steps onto it, `standingCell`); one over its feet it reaches into (an overhang it does not fit
- * under), or one higher than its step, is a wall; one it is already in where it starts it may leave. The colliders'
- * circles reached past the drawn rock or fell short of a crag's face, and their one top was the highest they covered.
+ * "rocks need better collision"): at every 2 cm of the way, its middle and the rim of its body ahead and to its sides
+ * (`radius`: straight ahead, 45° and 90° either side; CI 2026-12-04: by its middle alone a roe deer stood with a quarter
+ * of a metre of itself in a boulder) against the rocks as drawn over each point (`rock-surfaces.ts` spans: each stretch
+ * of rock the vertical line is inside), its feet at `baseAt(f)` and its height. Going up from its feet, a stretch rising
+ * from under them whose top is no higher than `feet` is a step it stands on (on its feet it steps onto it,
+ * `standingCell`); one over its feet it reaches into (an overhang it does not fit under), or one higher than its step, is
+ * a wall; one a point of it is already in where it starts it may leave. The colliders' circles reached past the drawn
+ * rock or fell short of a crag's face, and their one top was the highest they covered.
  */
-export function drawnRockWall(terrain: Terrain, from: {x: number; z: number}, to: {x: number; z: number}, baseAt: (f: number) => number, height: number, feet: number): boolean {
+export function drawnRockWall(terrain: Terrain, from: {x: number; z: number}, to: {x: number; z: number}, baseAt: (f: number) => number, height: number, feet: number, radius = 0): boolean {
     const rocks = drawnRocksOf(terrain);
     if (!rocks) return false;
     const h = Math.max(height, 0.02);
-    // (What it starts in, it may leave: that stretch of the rock, not an overhang over it, each rock's by its top there.)
-    const inside = new Map<string, number>();
+    const len = Math.hypot(to.x - from.x, to.z - from.z);
     const base0 = baseAt(0);
-    rocks.spans(from.x, from.z, (id, lo, hi) => {
-        if (base0 < hi - 0.02 && base0 + h > lo + 0.02) inside.set(id, Math.max(inside.get(id) ?? -Infinity, hi));
-    }, terrain.height(from.x, from.z));
+    // (The points of the body checked: its middle, and its rim where it goes, by the way it goes.)
+    const offsets: Array<[number, number]> = [[0, 0]];
+    if (radius > 0 && len > 1e-9) {
+        const dx = (to.x - from.x) / len;
+        const dz = (to.z - from.z) / len;
+        for (const t of RIM_TURNS) {
+            const c = Math.cos(t);
+            const sn = Math.sin(t);
+            offsets.push([(dx * c - dz * sn) * radius, (dx * sn + dz * c) * radius]);
+        }
+    }
+    const n = Math.max(1, Math.ceil(len / ROCK_WALL_STEP));
     const here: Array<{id: string; lo: number; hi: number}> = [];
-    const n = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / ROCK_WALL_STEP));
-    for (let i = 1; i <= n; i++) {
-        const f = i / n;
-        here.length = 0;
-        const px = from.x + (to.x - from.x) * f;
-        const pz = from.z + (to.z - from.z) * f;
-        rocks.spans(px, pz, (id, lo, hi) => here.push({id, lo, hi}), terrain.height(px, pz));
-        if (!here.length) continue;
-        here.sort((u, v) => u.lo - v.lo);
-        let b = baseAt(f);
-        for (const s of here) {
-            if (s.hi <= b + 0.02) continue;
-            if (s.lo >= b + h - 0.02) break;
-            const was = inside.get(s.id);
-            if (was !== undefined && s.lo < was + 0.05) continue;
-            if (s.lo <= b + 0.02 && s.hi <= feet) {
-                b = s.hi;
-                continue;
+    for (const [ox, oz] of offsets) {
+        // (What it starts in, it may leave: that stretch of the rock, not an overhang over it, each rock's by its top there.)
+        const inside = new Map<string, number>();
+        rocks.spans(from.x + ox, from.z + oz, (id, lo, hi) => {
+            if (base0 < hi - 0.02 && base0 + h > lo + 0.02) inside.set(id, Math.max(inside.get(id) ?? -Infinity, hi));
+        }, terrain.height(from.x + ox, from.z + oz));
+        for (let i = 1; i <= n; i++) {
+            const f = i / n;
+            here.length = 0;
+            const px = from.x + (to.x - from.x) * f + ox;
+            const pz = from.z + (to.z - from.z) * f + oz;
+            rocks.spans(px, pz, (id, lo, hi) => here.push({id, lo, hi}), terrain.height(px, pz));
+            if (!here.length) continue;
+            here.sort((u, v) => u.lo - v.lo);
+            let b = baseAt(f);
+            for (const s of here) {
+                if (s.hi <= b + 0.02) continue;
+                if (s.lo >= b + h - 0.02) break;
+                const was = inside.get(s.id);
+                if (was !== undefined && s.lo < was + 0.05) continue;
+                if (s.lo <= b + 0.02 && s.hi <= feet) {
+                    b = s.hi;
+                    continue;
+                }
+                return true;
             }
-            return true;
         }
     }
     return false;
 }
+
+/** The turns (rad) from the way a body goes to the points of its rim checked against the drawn rocks. */
+const RIM_TURNS = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2];
 
 /**
  * Whether a jump's arc may be at this point (`jump.ts`): never through a blocked cell or a pen's fence, never under the
@@ -616,7 +635,7 @@ export function arcVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, f
     const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => from.y + (to.y - from.y) * f, skip ? {...body, skip} : body);
     if (hit) return "terrain";
     // (The drawn rocks as drawn, `drawnRockWall`: a lip it scrambles onto is its floor.)
-    return drawnRockWall(terrain, from, to, (f) => from.y + (to.y - from.y) * f, a.height, scramble ?? -Infinity) ? "terrain" : null;
+    return drawnRockWall(terrain, from, to, (f) => from.y + (to.y - from.y) * f, a.height, scramble ?? -Infinity, body.radius) ? "terrain" : null;
 }
 
 /** Sample a straight step every metre (and its end), calling `visit` with each point; false stops. */
