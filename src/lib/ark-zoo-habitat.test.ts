@@ -13,6 +13,7 @@ import {buildZooHouses} from "@/ark-scene/islands/town/render/zoo-houses";
 import {dressPaddock, POND_BED, POND_SPOKES} from "@/ark-scene/islands/town/render/zoo-habitat";
 import {Geo} from "@/ark-scene/islands/town/render/kit";
 import {townHeight} from "@/ark-scene/islands/town/ground";
+import {toLocal} from "@/ark-scene/islands/town/geom";
 import {buildZooScenery} from "@/ark-scene/islands/town/render/scenery";
 
 const enclosures = zooEnclosures();
@@ -146,6 +147,38 @@ test("a waterhole shows its own bed under its water: no ground patch is drawn ov
                     }
                 }
             }
+        }
+    }
+    assert.ok(ponds >= 4, `${ponds} waterholes`);
+});
+
+test("no grass tuft stands in a waterhole's water (lane SURFACES)", () => {
+    // (Coordinator 70, 2026-12-03: "take the grass tufts out of drawn water ... dry-land grass blades in water are not"
+    // fine. Reeds at the margins are, where they are drawn: none is rooted in the water in this layout.)
+    let ponds = 0;
+    for (const e of enclosures) {
+        if (e.shared || e.indoor) continue;
+        const solid = new Geo(), water = new Geo(), cover = new Geo(), decal = new Geo();
+        const plot = dressPaddock(e, zooSpotsOf(e), solid, water, townHeight, cover, decal);
+        if (!plot?.waters.length) continue;
+        ponds++;
+        const inWater = (x: number, z: number) => {
+            const q = toLocal(plot.box, x, z);
+            return plot.waters.some((w) => {
+                const dx = q.x - w.lx, dz = q.z - w.lz;
+                const f = ((((Math.atan2(dz, dx) / (Math.PI * 2)) % 1) + 1) % 1) * POND_SPOKES;
+                const i = Math.floor(f) % POND_SPOKES;
+                return Math.hypot(dx, dz) < w.edges[i] + (w.edges[(i + 1) % POND_SPOKES] - w.edges[i]) * (f - Math.floor(f));
+            });
+        };
+        for (let t = 0; t < solid.pos.length; t += 9) {
+            if (Math.abs(solid.nor[t + 1]) > 0.5) continue;
+            const ys = [solid.pos[t + 1], solid.pos[t + 4], solid.pos[t + 7]];
+            const k = ys.indexOf(Math.min(...ys));
+            const x = solid.pos[t + k * 3], z = solid.pos[t + k * 3 + 2];
+            // (A blade: upright, its foot on the floor, at least 15 cm tall.)
+            if (ys[k] - townHeight(x, z) > 0.03 || Math.max(...ys) - ys[k] < 0.15) continue;
+            assert.ok(!inWater(x, z), `${e.id}: a blade rooted in the water at ${x.toFixed(2)}, ${z.toFixed(2)}`);
         }
     }
     assert.ok(ponds >= 4, `${ponds} waterholes`);

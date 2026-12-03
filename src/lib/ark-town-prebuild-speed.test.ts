@@ -277,8 +277,8 @@ const TOWN_DIGESTS = {
     // (ZOO-GRAPHICS pass 2, m10: the savanna's ha-ha wall in mortared rubble under dressed coping stones; the small mammals'
     // brick plinth drawn without the glazing's concrete one over it.)
     // (ZOO-GRAPHICS pass 2, m11: round fence posts, morticed rails per bay, field gates on strap hinges, galvanised stock mesh.)
-    // (Lane SURFACES: the ground patches and the enclosures' floor cut out of the waterholes, `waterKeep`.)
-    zoo: "e38e7688e23f2307",
+    // (Lane SURFACES: the ground patches, the grass tufts and the enclosures' floor cut out of the waterholes, `waterKeep`.)
+    zoo: "6367194c6e923da8",
     // (p4 (zoolive): outdoor zoo residents' spots keep their whole body clear of the fence, `enclosureMargin`.)
     // (p4 (safari): the herbivores, big cats, hyenas and crocodilians moved to the safari by the rule, `town/safari.ts`.)
     // (Pass 5 rural lane: pass 4 merged into the safari; these recomputed on that merge. Then p5 (rural): the countryside

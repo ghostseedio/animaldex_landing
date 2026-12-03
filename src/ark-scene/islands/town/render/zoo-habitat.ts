@@ -121,6 +121,12 @@ export class Plot {
      * waterhole laid after them is not yet known when they are placed. `draw` draws one, cut to where `keep` holds.
      */
     readonly patches: Array<{lx: number; lz: number; radius: number; draw: (keep: Keep | null) => void}> = [];
+    /**
+     * Lane SURFACES (coordinator 70, 2026-12-03: "take the grass tufts out of drawn water ... dry-land grass blades in
+     * water are not" fine): the grass tufts, drawn once the plot is dressed, none standing in a waterhole (the reeds at its
+     * margin are drawn as they were).
+     */
+    readonly tufts: Array<{lx: number; lz: number; draw: () => void}> = [];
     constructor(readonly box: Box, readonly floorAt: (lx: number, lz: number) => number, worldSpots: readonly Pt[], readonly seed: number, readonly clearance = HABITAT_CLEARANCE) {
         this.spots = worldSpots.map((p) => toLocal(box, p.x, p.z));
         this.fr = {x: box.x, y: 0, z: box.z, rot: box.rot};
@@ -1121,6 +1127,12 @@ const PATCH_CUT = (POND_BANK[0][0] - 1) * POND_BANK_SPAN + 0.02;
  */
 function keepPatchesOutOfWater(plot: Plot) {
     for (const p of plot.patches) p.draw(waterKeep(plot.box, plot.waters, p));
+    // (A grass tuft only where a patch may lie: out of the water and its wet bank.)
+    const dry = waterKeep(plot.box, plot.waters);
+    for (const t of plot.tufts) {
+        const at = plot.p(t.lx, t.lz, 0);
+        if (!dry || dry(at[0], at[2])) t.draw();
+    }
 }
 
 /**
@@ -1200,12 +1212,16 @@ function dressPlot(e: {id: string; type: string; slot: {at: Box; seed: number; s
         if (best && plot.take(best.x, best.z, rad, what, 0.5)) return best;
         return null;
     };
+    // (A grass tuft, drawn once the plot is dressed and never in its water: `keepPatchesOutOfWater`.)
+    const grassTuft = (lx: number, lz: number, height: number, colour: RGB, seed: number, blades: number) => {
+        plot.tufts.push({lx, lz, draw: () => tuft(solid, plot, lx, lz, height, colour, seed, blades)});
+    };
     const grass = (n: number, colours: string[], height: number) => {
         for (let k = 0; k < n; k++) {
             const lx = (r() - 0.5) * (s.w - 1.2);
             const lz = (r() - 0.5) * (s.d - 1.2);
             if (!clearOfPool(lx, lz, 0.2)) continue;
-            tuft(solid, plot, lx, lz, height * (0.6 + r() * 0.6), tone(colours[k % colours.length]), hashText(`${e.id}u${k}`), 9);
+            grassTuft(lx, lz, height * (0.6 + r() * 0.6), tone(colours[k % colours.length]), hashText(`${e.id}u${k}`), 9);
         }
     };
     const patches = (n: number, colours: string[], size: number) => {
@@ -1538,7 +1554,7 @@ function dressPlot(e: {id: string; type: string; slot: {at: Box; seed: number; s
             for (let k = 0; k < 360; k++) {
                 const [lx, lz] = disc();
                 if (!okAt(lx, lz, 0.2)) continue;
-                tuft(solid, plot, lx, lz, 0.3 + r() * 0.45, tone(["#5f8a3a", "#6f9a44", "#4f7a34"][k % 3]), hashText(`${e.id}g${k}`), 8);
+                grassTuft(lx, lz, 0.3 + r() * 0.45, tone(["#5f8a3a", "#6f9a44", "#4f7a34"][k % 3]), hashText(`${e.id}g${k}`), 8);
             }
             return plot;
         }
