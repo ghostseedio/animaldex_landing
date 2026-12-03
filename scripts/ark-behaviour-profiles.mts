@@ -43,6 +43,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import {ALL, BEHAVIOUR_TEXT, clause, FIELD_OF, find, HOP_PLANS, hopOf, insectFlyOf, LARVA_SLUG, NOT_ITS_OWN, YOUNG, type Field, type Source, type TextField} from "./ark-profile-text.mts";
 
 type Row = {
     id: string;
@@ -102,94 +103,7 @@ const layers: Record<string, [string, string, string, string?]> = JSON.parse(fs.
 const micro: Record<string, [string, string, string?]> = JSON.parse(fs.readFileSync(path.join(root, "src/ark-scene/microhabitats.json"), "utf8")).species;
 
 // MARK: Phrases
-
-type Field = "sleep" | "time" | "habitat" | "look" | "diet" | "traits" | "facts" | "spotlight" | "activity" | "sociality" | "ambient" | "b1";
-/** A stored field and the verbatim phrase that decided it; a rule from the body plan or taxonomy (stored, not text); or a default where data is missing (flagged). */
-type Source = {field: Field; phrase: string} | {rule: string} | {default: string};
-/** The adult is what the Ark shows: sentences about larvae, caterpillars, nymphs or tadpoles are left out. */
-const YOUNG = /\b(larva|larvae|larval|caterpillars?|nymphs?|naiads?|tadpoles?|grubs|maggots|hellgrammites?)\b/i;
-function adult(text: string | null | undefined): string | null {
-    if (!text) return null;
-    const kept = text.split(/(?<=[.;])\s+/).filter((sentence) => !YOUNG.test(sentence)).join(" ");
-    return kept || null;
-}
-const FIELD_OF: Record<Exclude<Field, "activity" | "sociality" | "ambient" | "b1">, (r: Row) => string | null> = {
-    sleep: (r) => adult(r.sleep_pattern),
-    time: (r) => r.best_time_of_day,
-    habitat: (r) => adult(r.typical_habitat ? r.typical_habitat.replace(/^Native range keys:[^.]*\.\s*/, "") : null),
-    look: (r) => adult(r.where_to_look),
-    diet: (r) => adult(r.diet_summary),
-    traits: (r) => adult((r.signature_traits ?? []).join(" ")),
-    facts: (r) => adult((r.interesting_facts ?? []).join(" ")),
-    spotlight: (r) => adult(r.species_spotlight)
-};
-type TextField = keyof typeof FIELD_OF;
-
-/**
- * The clause (between sentence or comma breaks, at most ~90 characters) round a match: a verbatim substring of the
- * text, always whole words. (It used to drop a field's first letter, "nsects": a break not found is index -1, and
- * -1 + 2 is 1. Fixed 2026-11-11.)
- */
-export function clause(text: string, index: number, length: number): string {
-    // Just after the last break before the match (the field's start when there is none).
-    const after = (stop: string) => {
-        const at = index > 0 ? text.lastIndexOf(stop, index - 1) : -1;
-        return at < 0 ? 0 : at + stop.length;
-    };
-    const sentenceStart = Math.max(after(". "), after("; "));
-    let sentenceEnd = text.length;
-    for (const stop of [". ", "; "]) {
-        const at = text.indexOf(stop, index + length);
-        if (at >= 0) sentenceEnd = Math.min(sentenceEnd, at + 1);
-    }
-    let start = sentenceStart;
-    let end = sentenceEnd;
-    if (end - start > 90) {
-        const comma = after(", ");
-        if (comma > start && index - comma < 60) start = comma;
-        const next = text.indexOf(", ", index + length);
-        if (next >= 0 && next < end) end = next;
-        if (end - start > 110) {
-            // A window round the match, widened to whole words.
-            let from = Math.max(start, index - 40);
-            while (from > start && /\w/.test(text[from - 1])) from--;
-            let to = Math.min(end, index + length + 50);
-            while (to < end && /\w/.test(text[to])) to++;
-            start = from;
-            end = to;
-        }
-    }
-    return text.slice(start, end).trim().replace(/[.;,]$/, "");
-}
-
-/** The first field (in order) whose text matches, with its phrase. */
-/**
- * The words before a match that make it about something else: a prey's colony, an insect's nest, three pairs of eyes,
- * a negation ("little gliding"), new colonies started by people.
- */
-const NOT_ITS_OWN = /\b(weaver|weavers'?|ant|ants'?|termite|termites'?|bee|bees'?|wasp|wasps'?|insect|insects'?|bird|birds'?|seabird|prey|new|introduced|three|four|two|eight|six|little|no|rarely|seldom|without|not|never|cannot|can't|unable to|too heavy to|follow\w*|hunt\w*|target\w*|raid\w*|attack\w*|chas\w*|stalk\w*|ambush\w*|feral|escaped|established)\s+(\w+\s+)?$/i;
-/** What follows a match that makes it about something else: "schooling fish", "swarms of krill", "colonies inside trunks". */
-const NOT_ITS_OWN_AFTER = /^\s+(of\s+|inside\s+|within\s+)?(\w+\s+)?(ants?|termites?|bees?|wasps?|krill|fish|baitfish|prey|plankton|copepods|insects?|trunks|logs|wood|sardines|anchov\w*|squid|locusts?)\b/i;
-
-/** The first field (in order) whose text matches, with its phrase (a match about something else is passed over). */
-function find(row: Row, fields: TextField[], pattern: RegExp, veto?: (before: string) => boolean): {field: TextField; phrase: string; match: string} | null {
-    const global = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g");
-    for (const field of fields) {
-        const text = FIELD_OF[field](row);
-        if (!text) continue;
-        global.lastIndex = 0;
-        for (let m = global.exec(text); m; m = global.exec(text)) {
-            if (NOT_ITS_OWN.test(text.slice(Math.max(0, m.index - 32), m.index))) continue;
-            if (NOT_ITS_OWN_AFTER.test(text.slice(m.index + m[0].length, m.index + m[0].length + 40))) continue;
-            if (veto?.(text.slice(Math.max(0, m.index - 32), m.index))) continue;
-            return {field, phrase: clause(text, m.index, m[0].length), match: m[0].toLowerCase()};
-        }
-    }
-    return null;
-}
-
-const ALL: TextField[] = ["sleep", "habitat", "look", "traits", "facts", "spotlight", "diet"];
-const BEHAVIOUR_TEXT: TextField[] = ["sleep", "traits", "facts", "look", "habitat", "spotlight"];
+// (The reading of stored text: `ark-profile-text.mts`, shared with `ark-move-text.mts`.)
 
 // MARK: The plan and the layer
 
@@ -551,6 +465,22 @@ function movesOf(row: Row, plan: string, layer: string, mode: string, zone: stri
         src.burrow = {field: dig.field, phrase: dig.phrase};
     }
     if (plan === "amphibian" && clips.has("leap")) also.add("hop");
+    // PC-FEEL (2026-12-04): a hopper by its own words, and an insect of the walking plan that flies by its own words
+    // (`ark-profile-text.mts` hopOf, insectFlyOf; a larva's model neither: `LARVA_SLUG`).
+    if (HOP_PLANS.has(plan) && !["fly", "swim", "sessile", "slither", "crawl"].includes(primary) && !also.has("hop") && !LARVA_SLUG.test(slug)) {
+        const hop = hopOf(row);
+        if (hop) {
+            also.add("hop");
+            src["move.hop"] = {field: hop.field, phrase: hop.phrase};
+        }
+    }
+    if (plan === "insect" && /Insecta/.test(row.class_name ?? "") && primary !== "fly" && !also.has("fly") && !LARVA_SLUG.test(slug)) {
+        const fly = insectFlyOf(row);
+        if (fly) {
+            also.add("fly");
+            src["move.fly"] = {field: fly.field, phrase: fly.phrase};
+        }
+    }
     // A walking bird (a dove, a pigeon, a tinamou, a secretarybird) still flies: up to its roost, away from danger.
     if (plan === "walking_bird" && /Aves/.test(row.class_name ?? "") && !also.has("fly") && primary !== "fly") {
         const grounded = find(row, ALL, FLIGHTLESS);

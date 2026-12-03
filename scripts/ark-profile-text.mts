@@ -1,0 +1,168 @@
+/**
+ * The behaviour generator's reading of stored text (`scripts/ark-behaviour-profiles.mts`), shared with
+ * `scripts/ark-move-text.mts` (lane PC-FEEL 2026-12-04, coordinator 70: "hop and fly data from the behaviour text, with
+ * quotes"): the stored fields it reads, the clause it quotes, the match that is about something else, and the moves the
+ * text adds (a hopper, an insect that flies).
+ */
+
+/** The text fields the rules read (a catalogue export row: `species_field_guide` and the taxonomy). */
+export type TextRow = {
+    sleep_pattern: string | null;
+    best_time_of_day: string | null;
+    typical_habitat: string | null;
+    where_to_look: string | null;
+    diet_summary: string | null;
+    signature_traits: string[] | null;
+    interesting_facts: string[] | null;
+    species_spotlight: string | null;
+    class_name: string | null;
+    order_name: string | null;
+    family_name: string | null;
+};
+type Row = TextRow;
+
+export type Field = "sleep" | "time" | "habitat" | "look" | "diet" | "traits" | "facts" | "spotlight" | "activity" | "sociality" | "ambient" | "b1";
+/** A stored field and the verbatim phrase that decided it; a rule from the body plan or taxonomy (stored, not text); or a default where data is missing (flagged). */
+export type Source = {field: Field; phrase: string} | {rule: string} | {default: string};
+/** The adult is what the Ark shows: sentences about larvae, caterpillars, nymphs or tadpoles are left out. */
+export const YOUNG = /\b(larva|larvae|larval|caterpillars?|nymphs?|naiads?|tadpoles?|grubs|maggots|hellgrammites?)\b/i;
+function adult(text: string | null | undefined): string | null {
+    if (!text) return null;
+    const kept = text.split(/(?<=[.;])\s+/).filter((sentence) => !YOUNG.test(sentence)).join(" ");
+    return kept || null;
+}
+export const FIELD_OF: Record<Exclude<Field, "activity" | "sociality" | "ambient" | "b1">, (r: Row) => string | null> = {
+    sleep: (r) => adult(r.sleep_pattern),
+    time: (r) => r.best_time_of_day,
+    habitat: (r) => adult(r.typical_habitat ? r.typical_habitat.replace(/^Native range keys:[^.]*\.\s*/, "") : null),
+    look: (r) => adult(r.where_to_look),
+    diet: (r) => adult(r.diet_summary),
+    traits: (r) => adult((r.signature_traits ?? []).join(" ")),
+    facts: (r) => adult((r.interesting_facts ?? []).join(" ")),
+    spotlight: (r) => adult(r.species_spotlight)
+};
+export type TextField = keyof typeof FIELD_OF;
+
+/**
+ * The clause (between sentence or comma breaks, at most ~90 characters) round a match: a verbatim substring of the
+ * text, always whole words. (It used to drop a field's first letter, "nsects": a break not found is index -1, and
+ * -1 + 2 is 1. Fixed 2026-11-11.)
+ */
+export function clause(text: string, index: number, length: number): string {
+    // Just after the last break before the match (the field's start when there is none).
+    const after = (stop: string) => {
+        const at = index > 0 ? text.lastIndexOf(stop, index - 1) : -1;
+        return at < 0 ? 0 : at + stop.length;
+    };
+    const sentenceStart = Math.max(after(". "), after("; "));
+    let sentenceEnd = text.length;
+    for (const stop of [". ", "; "]) {
+        const at = text.indexOf(stop, index + length);
+        if (at >= 0) sentenceEnd = Math.min(sentenceEnd, at + 1);
+    }
+    let start = sentenceStart;
+    let end = sentenceEnd;
+    if (end - start > 90) {
+        const comma = after(", ");
+        if (comma > start && index - comma < 60) start = comma;
+        const next = text.indexOf(", ", index + length);
+        if (next >= 0 && next < end) end = next;
+        if (end - start > 110) {
+            // A window round the match, widened to whole words.
+            let from = Math.max(start, index - 40);
+            while (from > start && /\w/.test(text[from - 1])) from--;
+            let to = Math.min(end, index + length + 50);
+            while (to < end && /\w/.test(text[to])) to++;
+            start = from;
+            end = to;
+        }
+    }
+    return text.slice(start, end).trim().replace(/[.;,]$/, "");
+}
+
+/** The first field (in order) whose text matches, with its phrase. */
+/**
+ * The words before a match that make it about something else: a prey's colony, an insect's nest, three pairs of eyes,
+ * a negation ("little gliding"), new colonies started by people.
+ */
+export const NOT_ITS_OWN = /\b(weaver|weavers'?|ant|ants'?|termite|termites'?|bee|bees'?|wasp|wasps'?|insect|insects'?|bird|birds'?|seabird|prey|new|introduced|three|four|two|eight|six|little|no|rarely|seldom|without|not|never|cannot|can't|unable to|too heavy to|follow\w*|hunt\w*|target\w*|raid\w*|attack\w*|chas\w*|stalk\w*|ambush\w*|feral|escaped|established)\s+(\w+\s+)?$/i;
+/** What follows a match that makes it about something else: "schooling fish", "swarms of krill", "colonies inside trunks". */
+const NOT_ITS_OWN_AFTER = /^\s+(of\s+|inside\s+|within\s+)?(\w+\s+)?(ants?|termites?|bees?|wasps?|krill|fish|baitfish|prey|plankton|copepods|insects?|trunks|logs|wood|sardines|anchov\w*|squid|locusts?)\b/i;
+
+/** The first field (in order) whose text matches, with its phrase (a match about something else is passed over). */
+export function find(row: Row, fields: TextField[], pattern: RegExp, veto?: (before: string) => boolean, vetoAfter?: (after: string) => boolean): {field: TextField; phrase: string; match: string} | null {
+    const global = new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g");
+    for (const field of fields) {
+        const text = FIELD_OF[field](row);
+        if (!text) continue;
+        global.lastIndex = 0;
+        for (let m = global.exec(text); m; m = global.exec(text)) {
+            if (NOT_ITS_OWN.test(text.slice(Math.max(0, m.index - 32), m.index))) continue;
+            if (NOT_ITS_OWN_AFTER.test(text.slice(m.index + m[0].length, m.index + m[0].length + 40))) continue;
+            if (veto?.(text.slice(Math.max(0, m.index - 32), m.index))) continue;
+            if (vetoAfter?.(text.slice(m.index + m[0].length, m.index + m[0].length + 40))) continue;
+            return {field, phrase: clause(text, m.index, m[0].length), match: m[0].toLowerCase()};
+        }
+    }
+    return null;
+}
+
+export const ALL: TextField[] = ["sleep", "habitat", "look", "traits", "facts", "spotlight", "diet"];
+export const BEHAVIOUR_TEXT: TextField[] = ["sleep", "traits", "facts", "look", "habitat", "spotlight"];
+
+// MARK: Moves the text adds (lane PC-FEEL)
+
+/**
+ * PC-FEEL (coordinator 70, 2026-12-04, "hop and fly data from the behaviour text, with quotes"): a hopper by its own
+ * words. A frog's hop, a kangaroo's or a rabbit's bound, a grasshopper's or a flea's jump, a jumping spider's leap.
+ * Before this only birds with a hop clip and frogs with a leap clip hopped. Read on legged land plans only: a fish's
+ * "leaps from the water" is a swimmer's.
+ */
+export const HOP = /\b(hops?|hopping|jumps?|jumping|jumper|leaps?|leaping|bounds|bounding|springs (?:away|off|up|into|from))\b/i;
+/** A larva's model (a caterpillar, a grub, a maggot): neither hops nor flies, whatever its adult's text says. */
+export const LARVA_SLUG = /caterpillar|larva|grub|maggot|inchworm|silkworm|hornworm/;
+/** Plans whose legs can throw it into the air (birds hop by their clips already). */
+export const HOP_PLANS = new Set(["quadruped", "primate", "amphibian", "lizard", "insect", "arachnid", "crustacean", "walking_bird"]);
+/** A jump that is not its own: a "jump" in a name or a figure of speech, a pounce on prey from where it sits. */
+const NOT_A_HOP_AFTER = /^\s*(?:-?\s*start|-yip|to conclusions|ship|the queue|in (?:numbers|population)|run\b|along\b|up\b)/i;
+/**
+ * Words before it that make the hop not its own: one it does not make ("rather than leaping", "a poor jumper", "seldom jumps", "rarely
+ * move like typical hopping frogs", "too wide to swing or leap across"), other kinds' ("unlike ... most jumping spiders"),
+ * a climb or a swim in hops (a colugo up a trunk, a water flea), a running bound ("a bounding run", "bounds along": the
+ * after-words), and a power's name ("Giant Leap").
+ */
+const NOT_A_HOP_BEFORE = /(?:\b(?:rather than|instead of|poor|rarely|seldom|not|never|most|unlike)\s*(?:\w+\s+)?|\blike(?:\s+\w+)?\s*|\btoo wide to\b.*|\bclimbs?\b.*|\bswims?\b.*)$/i;
+/** Its text says it does not ("it seldom jumps and usually runs"). */
+const HOP_NEVER = /\b(?:seldom|rarely|never|does not|doesn't|cannot|can't|unable to) (?:hops?|jumps?|leaps?|bounds?)\b/i;
+const POWER_NAME_BEFORE = /\bGiant\s*$/;
+
+/** Its own words for a hop, or null. */
+export function hopOf(row: TextRow): {field: TextField; phrase: string; match: string} | null {
+    if (find(row, ALL, HOP_NEVER)) return null;
+    return find(row, BEHAVIOUR_TEXT, HOP, (before) => NOT_A_HOP_BEFORE.test(before) || POWER_NAME_BEFORE.test(before), (after) => NOT_A_HOP_AFTER.test(after));
+}
+
+/**
+ * PC-FEEL: an insect that flies, by its own words (a beetle's flight, a cricket taking wing). The body plan "insect"
+ * (the walkers: beetles, bugs, crickets, cockroaches, ants) gave no flight at all: a jewel beetle, which flies between
+ * its host trees, could not.
+ */
+export const INSECT_FLY = /\b(fl(?:y|ies|ying|ew|own)|flights?|takes? (?:to )?(?:the )?wing|on the wing|airborne|in the air)\b/i;
+/** Its text says it cannot (no wings, or wings that do not work). */
+export const INSECT_FLIGHTLESS = /\b(flightless|wingless|cannot fly|can't fly|unable to fly|does not fly|do not fly|never fl(?:y|ies)|wings? (?:are )?(?:fused|reduced|vestigial|absent)|lacks? (?:functional )?wings|no (?:functional )?wings)\b/i;
+/** "Fly" as a noun before it: what it eats, a fly it looks like, a fly's name. */
+const NOT_ITS_FLIGHT = /\b(eat|eats|eating|catch|catches|catching|hunt|hunts|hunting|prey|preys|feeds?|like|as|a|an|the|by|for|of|spanish|sausage|pollinators|fruit|house|crane|horse|deer|sand|black|bot|blow|flesh|dragon|damsel|butter|fire|may|stone|caddis|saw|scorpion|robber|hover|bee|tsetse|warble)\s*(?:\w+\s+)?$/i;
+const NOT_ITS_FLIGHT_AFTER = /^\s*(larvae|maggots|eggs|paper|trap|swatter)/i;
+
+/**
+ * Ants and termites: the Ark's is a worker, and only the winged queens and males fly (their nuptial flights), so their
+ * text's flights are not its own.
+ */
+const WORKER_CASTE = /^(Formicidae|Termitidae|Rhinotermitidae|Kalotermitidae|Mastotermitidae|Hodotermitidae|Archotermopsidae|Stolotermitidae|Serritermitidae)$/;
+
+/** Its own words for its flight, or null: also when its text says it cannot fly, and for a worker ant or termite. */
+export function insectFlyOf(row: TextRow): {field: TextField; phrase: string; match: string} | null {
+    if (find(row, ALL, INSECT_FLIGHTLESS)) return null;
+    if (WORKER_CASTE.test(row.family_name ?? "")) return null;
+    return find(row, BEHAVIOUR_TEXT, INSECT_FLY, (before) => NOT_ITS_FLIGHT.test(before), (after) => NOT_ITS_FLIGHT_AFTER.test(after));
+}
