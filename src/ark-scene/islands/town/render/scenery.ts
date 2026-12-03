@@ -31,7 +31,7 @@ import {cropRows, farmProp, fiveBarGate, flowerBed, hedgeAlong} from "@/ark-scen
 import {surfaceTag} from "@/ark-scene/islands/town/render/surface-tags";
 import {townFarmGates, townFarmProps, type FarmGate} from "@/ark-scene/islands/town/farm";
 import {strut, zooBarrier} from "@/ark-scene/islands/town/render/zoo-barriers";
-import {dressPaddock, FLOOR_LIFT, zooFloor} from "@/ark-scene/islands/town/render/zoo-habitat";
+import {clipSheet, dressPaddock, FLOOR_LIFT, paddockWaters, waterKeep, zooFloor} from "@/ark-scene/islands/town/render/zoo-habitat";
 import {keeperShed} from "@/ark-scene/islands/town/render/sheds";
 import {townFlowerBeds, zooScatter} from "@/ark-scene/islands/town/solids";
 import {townTrees} from "@/ark-scene/islands/town/trees";
@@ -669,7 +669,14 @@ function enclosure(out: SceneryOut, e: ZooEnclosure) {
     // (Lane GA: the 2 m cells' own shades were the "giant pixels"; the earth and sand textures carry the variety now.)
     // p4 (townfix): the floor's surface and colour from `zooFloor` (a waterhole's bank blends into it).
     const floor = zooFloor(e.type);
-    if (floor) tagged(c.decal, floor.surface, alongZ(s.rot), () => c.decal.drape({x: s.x, y: 0, z: s.z, rot: s.rot}, s.w - 0.4, s.d - 0.4, H, FLOOR_LIFT, () => tone(floor.colour), 2));
+    if (floor) {
+        const from = c.decal.triangles;
+        tagged(c.decal, floor.surface, alongZ(s.rot), () => c.decal.drape({x: s.x, y: 0, z: s.z, rot: s.rot}, s.w - 0.4, s.d - 0.4, H, FLOOR_LIFT, () => tone(floor.colour), 2));
+        // (Lane SURFACES: never through a waterhole: its bed lies 2 to 4 cm over the ground in the middle, so a floor 6 cm up
+        // hid it under the water; its edge is under the pond's bank, `waterKeep`.)
+        const keep = waterKeep(s, paddockWaters(e, zooSpotsOf(e)));
+        if (keep) clipSheet(c.decal, from, keep);
+    }
     // The barrier on the plot's boundary, each type as a real zoo builds it (lane GC, `render/zoo-barriers.ts`): the
     // boundary stays the hard collider; houses are their own bounds (lane TB's).
     if (spec.form !== "house") zooBarrier(c, e);

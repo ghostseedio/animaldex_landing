@@ -10,7 +10,7 @@ import test from "node:test";
 import type {BufferGeometry, Mesh} from "three";
 import {launchEnclosures, zooEnclosures, zooLayout, zooSpotsOf} from "@/ark-scene/islands/town/areas";
 import {buildZooHouses} from "@/ark-scene/islands/town/render/zoo-houses";
-import {dressPaddock} from "@/ark-scene/islands/town/render/zoo-habitat";
+import {dressPaddock, POND_BED, POND_SPOKES} from "@/ark-scene/islands/town/render/zoo-habitat";
 import {Geo} from "@/ark-scene/islands/town/render/kit";
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {buildZooScenery} from "@/ark-scene/islands/town/render/scenery";
@@ -106,3 +106,48 @@ test("no degenerate or non-finite triangle in the zoo's outdoor scenery", () => 
     });
     assert.ok(checked > 0);
 });
+
+test("a waterhole shows its own bed under its water: no ground patch is drawn over it (lane SURFACES)", () => {
+    // (Coordinator 70, 2026-12-03: "cut the enclosure ground patches out of the ponds so the drawn water shows its real bed
+    // and depth": a patch lies 12 cm up, so one over a pond stood in for its bed, 2 to 12 cm deeper.)
+    const yAt = (pos: number[], t: number, x: number, z: number): number | null => {
+        const [ax, ay, az, bx, by, bz, cx, cy, cz] = pos.slice(t, t + 9);
+        const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+        if (Math.abs(d) < 1e-12) return null;
+        const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+        const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+        return u < -1e-9 || v < -1e-9 || 1 - u - v < -1e-9 ? null : u * ay + v * by + (1 - u - v) * cy;
+    };
+    let ponds = 0;
+    for (const e of enclosures) {
+        if (e.shared || e.indoor) continue;
+        const solid = new Geo(), water = new Geo(), cover = new Geo(), decal = new Geo();
+        const plot = dressPaddock(e, zooSpotsOf(e), solid, water, townHeight, cover, decal);
+        for (const w of plot?.waters ?? []) {
+            ponds++;
+            for (let i = 0; i < POND_SPOKES; i++) {
+                for (const f of [0.3, 0.8]) {
+                    const a = (i / POND_SPOKES) * Math.PI * 2;
+                    const [x, floor, z] = plot!.p(w.lx + Math.cos(a) * w.edges[i] * f, w.lz + Math.sin(a) * w.edges[i] * f, 0);
+                    let level = -Infinity;
+                    for (let t = 0; t < water.pos.length; t += 9) level = Math.max(level, yAt(water.pos, t, x, z) ?? -Infinity);
+                    assert.ok(level > floor, `${e.id}: water over spoke ${i}`);
+                    // (The bed's lift there, `POND_BED`, the rings' straight line between.)
+                    const k = POND_BED.findIndex((r) => r[0] >= f);
+                    const [f0, l0] = POND_BED[k - 1], [f1, l1] = POND_BED[k];
+                    const bed = floor + l0 + ((f - f0) / (f1 - f0)) * (l1 - l0);
+                    for (const g of [solid, decal, cover]) {
+                        for (let t = 0; t < g.pos.length; t += 9) {
+                            const y = yAt(g.pos, t, x, z);
+                            // (A grass blade standing in the water or a half-sunk stone at its edge is not ground: only faces lying flat count.)
+                            if (y === null || y >= level - 0.002 || Math.abs(g.nor[t + 1]) < 0.97) continue;
+                            assert.ok(y <= bed + 0.01, `${e.id}: ground ${((y - floor) * 100).toFixed(1)} cm up over the bed (${((bed - floor) * 100).toFixed(1)} cm) under the water at spoke ${i}, ${f} of the way out`);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert.ok(ponds >= 4, `${ponds} waterholes`);
+});
+

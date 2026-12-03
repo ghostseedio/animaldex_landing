@@ -115,6 +115,12 @@ export class Plot {
      * at angle `i / n` of a turn from local +x), and the index in `solids` of its collider. Drawing is unchanged.
      */
     readonly waters: Array<{lx: number; lz: number; edges: number[]; solid: number}> = [];
+    /**
+     * Lane SURFACES (coordinator 70, 2026-12-03: "cut the enclosure ground patches out of the ponds so the drawn water shows
+     * its real bed and depth"): the ground patches, drawn once the plot is dressed (`keepPatchesOutOfWater`), as a
+     * waterhole laid after them is not yet known when they are placed. `draw` draws one, cut to where `keep` holds.
+     */
+    readonly patches: Array<{lx: number; lz: number; radius: number; draw: (keep: Keep | null) => void}> = [];
     constructor(readonly box: Box, readonly floorAt: (lx: number, lz: number) => number, worldSpots: readonly Pt[], readonly seed: number, readonly clearance = HABITAT_CLEARANCE) {
         this.spots = worldSpots.map((p) => toLocal(box, p.x, p.z));
         this.fr = {x: box.x, y: 0, z: box.z, rot: box.rot};
@@ -230,7 +236,7 @@ export function patchSurface(colour: RGB): SurfaceId {
     return colour[0] * 0.3 + colour[1] * 0.59 + colour[2] * 0.11 > 0.27 ? SURF.sand : SURF.earth;
 }
 
-export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: number, colour: RGB, seed: number, lift = 0.012, walk = false, blend: PatchBlend | null = null) {
+export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: number, colour: RGB, seed: number, lift = 0.012, walk = false, blend: PatchBlend | null = null, keep: Keep | null = null) {
     const r = rng(seed);
     // (SIG4: a patch drawn in a solid is ground, `Geo.sheets`: its triangles from here to the end.)
     const from = geo.triangles;
@@ -249,6 +255,7 @@ export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: numb
             return plot.p(lx + Math.cos(a) * k, lz + Math.sin(a) * k, lift);
         };
         for (let i = 0; i < n; i++) geo.tri(top, rim((i + 1) % n), rim(i), colour);
+        if (keep) clipSheet(geo, from, keep);
         return;
     }
     // Rings: the share of the reach, the lift (share of `lift`) and the colour's factor there.
@@ -272,6 +279,7 @@ export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: numb
     const centre = plot.p(lx, lz, lift);
     if (blend) {
         patchBlended(geo, plot, lx, lz, radius, colour, seed, lift, blend, n, reach, at2, centre);
+        if (keep) clipSheet(geo, from, keep);
         if (geo.sheets && geo.triangles > from) geo.sheets.push(from, geo.triangles);
         return;
     }
@@ -307,7 +315,58 @@ export function patch(geo: Geo, plot: Plot, lx: number, lz: number, radius: numb
         const g = 0.86 + 0.14 * r();
         geo.tri(corner(0), corner(2), corner(1), [colour[0] * g, colour[1] * g, colour[2] * g]);
     }
+    if (keep) clipSheet(geo, from, keep);
     if (geo.sheets && geo.triangles > from) geo.sheets.push(from, geo.triangles);
+}
+
+/** Where a sheet of ground may be drawn (town x, z): `clipSheet`. */
+export type Keep = (x: number, z: number) => boolean;
+
+/**
+ * The longest side (m) `clipSheet` splits a triangle down to along the line it cuts: the ragged edge lies within this
+ * past the cut line, so under a waterhole's bank (it stands over a patch to about 0.7 m out from the water).
+ */
+const CLIP_STEP = 0.3;
+
+/**
+ * Cuts a sheet's triangles, `from` on, to where `keep` holds: a triangle wholly kept stays as drawn, one the line
+ * crosses is split in four (its corners' colours blended) down to `CLIP_STEP`, and there drawn only if all its
+ * corners are kept. (A sheet laid over a waterhole's bank: the bank over the cut line stands higher than the sheet,
+ * so the ragged edge is under it: `keepPatchesOutOfWater`.)
+ */
+export function clipSheet(geo: Geo, from: number, keep: Keep) {
+    const pos = geo.pos.slice(from * 9), nor = geo.nor.slice(from * 9), col = geo.col.slice(from * 9), extra = geo.extra.slice(from * 3);
+    geo.pos.length = geo.nor.length = geo.col.length = from * 9;
+    geo.extra.length = from * 3;
+    type C = [number, number, number, number, number, number];
+    const mid = (a: C, b: C): C => a.map((v, k) => (v + b[k]) / 2) as C;
+    const out = (a: C, b: C, c: C, t: number, n: number) => {
+        geo.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        geo.nor.push(nor[t], nor[t + 1], nor[t + 2], nor[t], nor[t + 1], nor[t + 2], nor[t], nor[t + 1], nor[t + 2]);
+        geo.col.push(a[3], a[4], a[5], b[3], b[4], b[5], c[3], c[4], c[5]);
+        geo.extra.push(extra[n], extra[n], extra[n]);
+    };
+    const cut = (a: C, b: C, c: C, t: number, n: number) => {
+        const corners = [a, b, c].map((q) => keep(q[0], q[2]));
+        const side = Math.max(Math.hypot(a[0] - b[0], a[2] - b[2]), Math.hypot(b[0] - c[0], b[2] - c[2]), Math.hypot(c[0] - a[0], c[2] - a[2]));
+        if (side <= CLIP_STEP) {
+            if (corners.every(Boolean)) out(a, b, c, t, n);
+            return;
+        }
+        const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+        // (Its corners, the sides' middles and its middle: all kept, or none on a small triangle, and it is not crossed.)
+        const inner = [ab, bc, ca, [(a[0] + b[0] + c[0]) / 3, 0, (a[2] + b[2] + c[2]) / 3]].map((q) => keep(q[0], q[2]));
+        if (corners.every(Boolean) && inner.every(Boolean)) return out(a, b, c, t, n);
+        if (!corners.some(Boolean) && !inner.some(Boolean) && side < 1) return;
+        cut(a, ab, ca, t, n);
+        cut(ab, b, bc, t, n);
+        cut(ca, bc, c, t, n);
+        cut(ab, bc, ca, t, n);
+    };
+    for (let i = 0, n = 0; i < pos.length; i += 9, n += 3) {
+        const corner = (k: number): C => [pos[i + k * 3], pos[i + k * 3 + 1], pos[i + k * 3 + 2], col[i + k * 3], col[i + k * 3 + 1], col[i + k * 3 + 2]];
+        cut(corner(0), corner(1), corner(2), i, n);
+    }
 }
 
 /** `patch` with a `PatchBlend`: the smooth patch and its skirt into the floor. */
@@ -1043,6 +1102,51 @@ function groundFern(plot: Plot, lx: number, lz: number, size: number, seed: numb
  * the residents' spots. Returns the plot (its footprints), or null for a type it does not dress.
  */
 export function dressPaddock(e: {id: string; type: string; slot: {at: Box; seed: number; safari?: SafariHabitat; annex?: ZooAnnexTheme}; pool: Pt[] | null}, spots: readonly Pt[], solid: Geo, water: Geo, heightAt: (x: number, z: number) => number, cover: Geo | null = null, decal: Geo | null = null): Plot | null {
+    const plot = dressPlot(e, spots, solid, water, heightAt, cover, decal);
+    if (plot) keepPatchesOutOfWater(plot);
+    return plot;
+}
+
+/**
+ * How far past a waterhole's water (m, out from its outline) a ground patch is cut back to: its bank's first ring
+ * (`POND_BANK`, 0.29 m out at 16.5 cm) stands over any patch (12 to 14 cm), so the cut edge is under the bank.
+ */
+const PATCH_CUT = (POND_BANK[0][0] - 1) * POND_BANK_SPAN + 0.02;
+
+/**
+ * Draws the plot's ground patches, each cut out of every waterhole's water and its bank's inner ring: a patch lies 12 cm
+ * over the floor, so one over a pond hid its bed under the water (873 of 1,199 drawn water points showed a patch for a
+ * bed: the wetland's and the waders' mud and shallows are laid round their pools, and a meadow's patches fell in its
+ * pond). Past the cut the patch is as drawn before.
+ */
+function keepPatchesOutOfWater(plot: Plot) {
+    for (const p of plot.patches) p.draw(waterKeep(plot.box, plot.waters, p));
+}
+
+/**
+ * Where a sheet of ground (a patch, the enclosure's floor) may be drawn round the plot's waterholes (`Keep`, town x, z):
+ * `PATCH_CUT` or more out from every water's outline. Null where no waterhole is near the sheet (`near`: its middle,
+ * local, and its radius; none: the whole plot).
+ */
+export function waterKeep(box: Box, waters: Plot["waters"], near: {lx: number; lz: number; radius: number} | null = null): Keep | null {
+    const reach = (POND_BANK[POND_BANK.length - 1][0] - 1) * POND_BANK_SPAN;
+    const n = POND_SPOKES;
+    // (Only the waterholes the sheet, its outline and a blend's skirt, can reach.)
+    const these = near ? waters.filter((w) => Math.hypot(near.lx - w.lx, near.lz - w.lz) < Math.max(...w.edges) + reach + near.radius * 1.5 + 1) : waters;
+    if (!these.length) return null;
+    return (x, z) => {
+        const q = toLocal(box, x, z);
+        return these.every((w) => {
+            const dx = q.x - w.lx, dz = q.z - w.lz;
+            const f = ((((Math.atan2(dz, dx) / (Math.PI * 2)) % 1) + 1) % 1) * n;
+            const i = Math.floor(f) % n;
+            const edge = w.edges[i] + (w.edges[(i + 1) % n] - w.edges[i]) * (f - Math.floor(f));
+            return Math.hypot(dx, dz) - edge >= PATCH_CUT;
+        });
+    };
+}
+
+function dressPlot(e: {id: string; type: string; slot: {at: Box; seed: number; safari?: SafariHabitat; annex?: ZooAnnexTheme}; pool: Pt[] | null}, spots: readonly Pt[], solid: Geo, water: Geo, heightAt: (x: number, z: number) => number, cover: Geo | null, decal: Geo | null): Plot | null {
     // p4 (safari): a safari area is dressed as its habitat (`safari-habitat.ts`).
     if (e.slot.safari) return dressSafari(e, spots, solid, heightAt, cover, decal);
     const s = e.slot.at;
@@ -1116,12 +1220,15 @@ export function dressPaddock(e: {id: string; type: string; slot: {at: Box; seed:
     // p3 (zoofix): a patch of ground cover is ground: drawn 12 cm up (over the enclosure's paving, 6 cm), its triangles go
     // into `cover` too, the walk surfaces the residents stand on (`drawn-ground.ts`); the owner, 2026-11-17: "still seeing
     // camel and ostrich sunk into the ground in the zoo": their hooves and toes were 6 cm under the patches.
-    const ground = (lx: number, lz: number, radius: number, colour: RGB, seed: number, lift: number) => {
-        // (ZOO-GRAPHICS: where the enclosure has a textured floor the patch is drawn in it, textured as what it is, and blends
-        // into it: `PatchBlend`. Its walk surface below is the same fan as before.)
-        if (decal && floor) patch(decal, plot, lx, lz, radius, colour, seed, lift, false, {floor: tone(floor.colour), floorLift: FLOOR_LIFT, tag: surfaceTag(patchSurface(colour), false, 1), floorTag: surfaceTag(floor.surface, alongZ(s.rot))});
-        else patch(solid, plot, lx, lz, radius, colour, seed, lift);
-        if (cover) patch(cover, plot, lx, lz, radius, colour, seed, lift, true);
+    // (Drawn once the plot is dressed, clear of its waterholes: `keepPatchesOutOfWater`.)
+    const ground = (lx: number, lz: number, size: number, colour: RGB, seed: number, lift: number) => {
+        plot.patches.push({lx, lz, radius: size, draw: (keep) => {
+            // (ZOO-GRAPHICS: where the enclosure has a textured floor the patch is drawn in it, textured as what it is, and blends
+            // into it: `PatchBlend`. Its walk surface below is the same fan as before.)
+            if (decal && floor) patch(decal, plot, lx, lz, size, colour, seed, lift, false, {floor: tone(floor.colour), floorLift: FLOOR_LIFT, tag: surfaceTag(patchSurface(colour), false, 1), floorTag: surfaceTag(floor.surface, alongZ(s.rot))}, keep);
+            else patch(solid, plot, lx, lz, size, colour, seed, lift, false, null, keep);
+            if (cover) patch(cover, plot, lx, lz, size, colour, seed, lift, true, null, keep);
+        }});
     };
     const logs = (n: number, colour = "#6f5236") => {
         for (let k = 0; k < n; k++) {
@@ -1742,6 +1849,11 @@ export const HABITAT_ITEMS: Readonly<Record<string, {kind: "rock" | "log" | "hay
 };
 
 export type HabitatItem = {id: string; what: string; x: number; z: number; r: number};
+
+/** An outdoor enclosure's waterholes (`Plot.waters`), as `dressPaddock` lays them (the same run, drawing nothing). */
+export function paddockWaters(e: {id: string; type: string; slot: {at: Box; seed: number; safari?: SafariHabitat; annex?: ZooAnnexTheme}; pool: Pt[] | null}, spots: readonly Pt[]): Plot["waters"] {
+    return dressPaddock(e, spots, new SinkGeo(), new SinkGeo(), () => 0)?.waters ?? [];
+}
 
 /**
  * The ground items an outdoor enclosure's dressing puts down (town frame), exactly where `dressPaddock` draws them (the
