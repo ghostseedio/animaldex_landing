@@ -94,7 +94,7 @@ function townPensFor(world: Extract<ArkPracticeWorld, {island: "town"}>): Promis
             .then((source): IslandPens => {
                 townPensReady.add(key);
                 console.info(`[ark practice] the town's pens: ${source.pens.length} in ${Math.round(performance.now() - t0)} ms`);
-                return {penAt: source.penAt, pens: source.pens};
+                return {penAt: source.penAt, pens: source.pens, pools: source.pools ?? null};
             })
             .catch((error) => {
                 console.error("[ark practice] the town's pens", error);

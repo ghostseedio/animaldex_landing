@@ -14,6 +14,7 @@ import type {CellSource, PenInfo, PenPart, WaterKindCode} from "@/ark-control/te
 import type {ColliderLike, Solid} from "@/ark-control/solids";
 import type {RoofIndex} from "@/ark-control/roofs";
 import type {TreeIndex} from "@/ark-control/trees";
+import type {PoolIndex, StoredPool} from "@/ark-control/pools";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 
 export const ISLAND_IDS = ["wild", "town"] as const;
@@ -144,7 +145,7 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
     return {
         island: id,
         half,
-        version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|open:${open.join(",")}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}`,
+        version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|open:${open.join(",")}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}|pools:${poolsKey(extra.pools)}`,
         sampler,
         waterKind: (x, z): WaterKindCode => (townWaterSurface(x, z) !== null ? WATER_KIND.FRESH : WATER_KIND.SALT),
         penAt: pens.penAt,
@@ -152,6 +153,7 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
         solids,
         deckAt: extra.deckAt,
         poolAt: extra.poolAt,
+        pools: extra.pools,
         open,
         roofs,
         ...(trees ? {trees} : {})
@@ -216,21 +218,33 @@ async function townMasonry(open: readonly string[]): Promise<{
     replaced: Set<string>;
     deckAt: (x: number, z: number) => number | null;
     poolAt: (x: number, z: number) => {surface: number; floor: number} | null;
+    pools: PoolIndex;
 }> {
     const {zooLayout} = await import("@/ark-scene/islands/town/areas");
     const {raisedPool, RAISED_POOL_WATER} = await import("@/ark-scene/islands/town/raised-pool");
     const {canalBridges, bridgeAt, bridgeHeight, PARAPET} = await import("@/ark-scene/islands/town/canal-bridges");
     const {HARBOUR_ARMS, BREAKWATER_TOP, TOWN_LEVEL, townPlan} = await import("@/ark-scene/islands/town/plan");
     const {townHeight} = await import("@/ark-scene/islands/town/ground");
-    const {inPoly} = await import("@/ark-scene/islands/town/geom");
+    const {toLocal} = await import("@/ark-scene/islands/town/geom");
+    const {isPenguinPool, penguinPool, penguinFloorAt} = await import("@/ark-scene/islands/town/penguin-pool");
+    const {PoolIndex, poolOf} = await import("@/ark-control/pools");
     const solids: ColliderLike[] = [];
     const replaced = new Set<string>();
-    type Pool = {poly: {x: number; z: number}[]; x0: number; x1: number; z0: number; z1: number; surface: number; floor: number};
-    const pools: Pool[] = [];
+    const pools: StoredPool[] = [];
     for (const e of zooLayout(open, townPlan()).enclosures) {
         const box = raisedPool(e);
         if (!box || !e.pool) continue;
         replaced.add(`town:${box.id}`);
+        // ZOO-PENGUINS' exhibit as drawn (`penguin-pool.ts`): its water's box at its own level (sunk into the plot's slope),
+        // its basin's bed on the drawing's own grid, its rim's walls outside the water (the colliders': `solids.ts`
+        // penguinSolids). It was this raised pool's flat box, 0.93 m over the drawn water and 1.25 m off its bed.
+        if (isPenguinPool(e)) {
+            const p = penguinPool(e);
+            const nx = Math.max(2, Math.ceil((p.pool.x1 - p.pool.x0) / 0.55));
+            const nz = Math.max(2, Math.ceil((p.pool.z1 - p.pool.z0) / 0.55));
+            pools.push(poolOf(p.box, p.pool, p.level, nx, nz, (lx, lz) => penguinFloorAt(p, lx, lz)));
+            continue;
+        }
         let ground = -Infinity;
         for (const q of e.pool) ground = Math.max(ground, townHeight(q.x, q.z));
         const [p0, p1, , p3] = e.pool;
@@ -246,10 +260,12 @@ async function townMasonry(open: readonly string[]): Promise<{
             const z = box.z + lx * Math.sin(rot) + lz * Math.cos(rot);
             solids.push({kind: "pond", id: `${box.id}:rim:${i}`, shape: "box", cx: x, cz: z, cos, sin, hx0: -w / 2, hx1: w / 2, hz0: -d / 2, hz1: d / 2, y0: box.base, y1: box.top, gap: 0});
         });
-        const xs = e.pool.map((q) => q.x);
-        const zs = e.pool.map((q) => q.z);
-        pools.push({poly: e.pool, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), surface: ground + RAISED_POOL_WATER, floor: ground + 0.1});
+        // (Its water's box in its plot's frame, over its flat bed: `render/scenery.ts` enclosure's floor box, 0.1 m up.)
+        const q = e.pool.map((c) => toLocal(e.slot.at, c.x, c.z));
+        const frame = {x0: Math.min(...q.map((c) => c.x)), x1: Math.max(...q.map((c) => c.x)), z0: Math.min(...q.map((c) => c.z)), z1: Math.max(...q.map((c) => c.z))};
+        pools.push(poolOf(e.slot.at, frame, ground + RAISED_POOL_WATER, 1, 1, () => ground + 0.1));
     }
+    const poolIndex = new PoolIndex(pools);
     for (const b of canalBridges()) {
         const pieces = 6;
         for (const side of [-1, 1] as const) {
@@ -291,10 +307,18 @@ async function townMasonry(open: readonly string[]): Promise<{
             return null;
         },
         poolAt: (x, z) => {
-            for (const p of pools) if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1 && inPoly(p.poly, x, z)) return {surface: p.surface, floor: p.floor};
-            return null;
-        }
+            const w = poolIndex.at(x, z);
+            return w ? {surface: w.level, floor: w.bed} : null;
+        },
+        pools: poolIndex
     };
+}
+
+/** The pools' key in the atlas's version (their levels and beds to the centimetre). */
+function poolsKey(pools: PoolIndex): string {
+    let h = 0;
+    for (const p of pools.list) for (const v of [p.x, p.z, p.level, ...p.bed]) h = (Math.imul(h, 31) + Math.round(v * 100)) | 0;
+    return `${pools.list.length}:${(h >>> 0).toString(36)}`;
 }
 
 /** The zoo's open set, in name order (the scene's `enclosuresIn` order), the launch set by default. */

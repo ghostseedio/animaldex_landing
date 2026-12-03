@@ -25,6 +25,7 @@ import type {IslandId} from "@/ark-control/islands";
 import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
 import {RoofIndex, ROOF_OVER, roofGridsOf, type RoofGrid, type RoofOutline, type StoredRoofGrid} from "@/ark-control/roofs";
 import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
+import {PoolIndex, type StoredPool} from "@/ark-control/pools";
 
 export const CELL_SIZE = 1;
 /**
@@ -176,6 +177,15 @@ export interface Terrain {
     readonly roofs?: RoofIndex | null;
     /** The drawn trees' places (`trees.ts`: leaves, branches, bark); absent or null: none known. */
     readonly trees?: TreeIndex | null;
+    /** The town zoo's pools as drawn (`pools.ts`): their water read at a point; absent or null: none known. */
+    readonly pools?: PoolIndex | null;
+    /** The square's middle where it is not (0, 0) (practice's town across the strait); absent: (0, 0). */
+    readonly centre?: {x: number; z: number};
+    /**
+     * Its cells already have the water as it is at the point asked (practice's tanks and rooms, `room.ts` keptTerrain and
+     * indoorTerrain: water inside the glass, none past it): read as they are, never blended with the cells round them.
+     */
+    readonly exactWater?: boolean;
 }
 
 /**
@@ -205,6 +215,8 @@ export interface CellSource {
     readonly roofs?: RoofIndex;
     /** The drawn trees' places (`trees.ts`), as the atlas keeps them; absent: none. */
     readonly trees?: TreeIndex;
+    /** The town zoo's pools as drawn (`pools.ts`; `poolAt` reads them); absent: none. */
+    readonly pools?: PoolIndex;
 }
 
 /**
@@ -422,10 +434,10 @@ export function standingCell(terrain: Terrain, x: number, z: number, mode: strin
             return {cell: {...cell, height: rock, depth: 0, water: WATER_KIND.NONE, surface: rock, floor: Math.max(cell.floor ?? rock, rock), flags, slope: 0, onRock: true}, ground: rock};
         }
     }
-    // (On its feet, wading, paddling or swimming, wild: the water where it is drawn, its surface and its depth at the
-    // point, not a whole metre at a time: `waterAtPoint`.)
-    if (cell && WATER_POINT_MODES.has(mode) && !(cell.flags & CELL.DECK) && terrain.island === "wild" && terrain.solids) {
-        const edge = waterAtPoint(terrain, x, z, cell);
+    // (On its feet, wading, paddling or swimming: the water where it is drawn, its surface and its depth at the point,
+    // not a whole metre at a time: a town zoo pool's (`poolAtPoint`), else the island's own (`waterAtPoint`).)
+    if (cell && WATER_POINT_MODES.has(mode) && !(cell.flags & CELL.DECK) && !terrain.exactWater && ((terrain.island === "wild" && terrain.solids) || terrain.island === "town")) {
+        const edge = (terrain.pools ? poolAtPoint(terrain, x, z, cell) : null) ?? waterAtPoint(terrain, x, z, cell);
         if (edge) return {cell: edge, ground: edge.height};
     }
     if (!cell || !(cell.flags & CELL.DECK) || cell.deck === undefined || !STANDS_ON_DECK.has(mode)) return {cell, ground: terrain.height(x, z)};
@@ -460,8 +472,11 @@ export const SHORE_DRY_M = 0.005;
  * right (dry land away from the water).
  */
 export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: TerrainCell): TerrainCell | null {
-    const fx = (x + terrain.half) / CELL_SIZE - 0.5;
-    const fz = (z + terrain.half) / CELL_SIZE - 0.5;
+    const o = terrain.centre ?? ORIGIN;
+    // (A town zoo pool's water is its own, `poolAtPoint`: never blended with the ground or the water beside its rim.)
+    if (poolCell(terrain, x, z)) return null;
+    const fx = (x - o.x + terrain.half) / CELL_SIZE - 0.5;
+    const fz = (z - o.z + terrain.half) / CELL_SIZE - 0.5;
     const i0 = Math.floor(fx);
     const j0 = Math.floor(fz);
     const tx = fx - i0;
@@ -473,8 +488,10 @@ export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: Terra
     let dry = false;
     for (let dj = 0; dj <= 1; dj++) {
         for (let di = 0; di <= 1; di++) {
-            const c = terrain.cell(-terrain.half + (i0 + di + 0.5) * CELL_SIZE, -terrain.half + (j0 + dj + 0.5) * CELL_SIZE);
-            if (!c || c.flags & CELL.DECK) continue;
+            const mx = o.x - terrain.half + (i0 + di + 0.5) * CELL_SIZE;
+            const mz = o.z - terrain.half + (j0 + dj + 0.5) * CELL_SIZE;
+            const c = terrain.cell(mx, mz);
+            if (!c || c.flags & CELL.DECK || poolCell(terrain, mx, mz)) continue;
             if (c.depth > 0) {
                 const level = surfaceOf(c);
                 const w = (di ? tx : 1 - tx) * (dj ? tz : 1 - tz);
@@ -503,6 +520,54 @@ export function waterAtPoint(terrain: Terrain, x: number, z: number, cell: Terra
     // (A dry cell's point under the water beside it: wet there, that deep.)
     const flags = (cell.flags & ~(CELL.WALK | CELL.SOIL)) | CELL.WATER | (d < SHORE_M ? CELL.SHORE : 0);
     return {...cell, height: ground, depth: d, water: wet.water, surface: level, flags};
+}
+
+const ORIGIN = {x: 0, z: 0};
+
+/** Whether the cell holding a point is a town zoo pool's (its middle in a pool's drawn box: `cellAt` reads `poolAt` there). */
+function poolCell(terrain: Terrain, x: number, z: number): boolean {
+    if (!terrain.pools) return false;
+    const o = terrain.centre ?? ORIGIN;
+    const mx = o.x - terrain.half + (Math.floor((x - o.x + terrain.half) / CELL_SIZE) + 0.5) * CELL_SIZE;
+    const mz = o.z - terrain.half + (Math.floor((z - o.z + terrain.half) / CELL_SIZE) + 0.5) * CELL_SIZE;
+    return terrain.pools.at(mx, mz) !== null;
+}
+
+/**
+ * A town zoo pool's water at a point (lane SURFACES, coordinator 70, 2026-12-03: "point water on TOWN too (the zoo pools:
+ * penguins, sea lions, otters, ducks, flamingos)"): inside a pool's drawn box its water, at its level over its drawn bed
+ * there (`pools.ts`), whatever the cell's middle has; in a pool's cell outside its box the ground beside the pool (the
+ * cells round the point that are not a pool's, blended as the ground is). Null where no pool is concerned.
+ */
+export function poolAtPoint(terrain: Terrain, x: number, z: number, cell: TerrainCell): TerrainCell | null {
+    const pool = terrain.pools?.at(x, z) ?? null;
+    if (pool) {
+        const d = Math.max(Math.round((pool.level - pool.bed) * 100) / 100, 0.01);
+        const flags = (cell.flags & ~(CELL.WALK | CELL.SOIL | CELL.SHORE | CELL.BLOCKED | CELL.CLIMB)) | CELL.WATER | (d < SHORE_M ? CELL.SHORE : 0);
+        return {...cell, height: pool.bed, depth: d, water: POOL_WATER, surface: pool.level, slope: 0, flags};
+    }
+    if (!(cell.depth > 0) || !poolCell(terrain, x, z)) return null;
+    const o = terrain.centre ?? ORIGIN;
+    const fx = (x - o.x + terrain.half) / CELL_SIZE - 0.5;
+    const fz = (z - o.z + terrain.half) / CELL_SIZE - 0.5;
+    const i0 = Math.floor(fx);
+    const j0 = Math.floor(fz);
+    let sum = 0;
+    let weight = 0;
+    for (let dj = 0; dj <= 1; dj++) {
+        for (let di = 0; di <= 1; di++) {
+            const mx = o.x - terrain.half + (i0 + di + 0.5) * CELL_SIZE;
+            const mz = o.z - terrain.half + (j0 + dj + 0.5) * CELL_SIZE;
+            const c = terrain.cell(mx, mz);
+            if (!c || c.flags & CELL.DECK || poolCell(terrain, mx, mz)) continue;
+            const w = (di ? fx - i0 : 1 - (fx - i0)) * (dj ? fz - j0 : 1 - (fz - j0));
+            sum += w * c.height;
+            weight += w;
+        }
+    }
+    const ground = weight > 1e-9 ? sum / weight : terrain.height(x, z);
+    const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE)) | (cell.flags & CELL.BLOCKED ? 0 : CELL.WALK);
+    return {...cell, height: ground, depth: 0, water: WATER_KIND.NONE, surface: ground, slope: 0, flags};
 }
 
 /**
@@ -631,6 +696,8 @@ export type AtlasHeader = {
     roofs?: StoredRoofGrid[];
     /** The drawn trees' places (`trees.ts`); absent: none. */
     trees?: StoredTrees;
+    /** The town zoo's pools as drawn (`pools.ts`); absent: none. */
+    pools?: StoredPool[];
 };
 
 /**
@@ -683,6 +750,8 @@ export class Atlas implements Terrain {
     roofs: RoofIndex | null = null;
     /** The drawn trees' places (from the bake or the header); null: none. */
     trees: TreeIndex | null = null;
+    /** The town zoo's pools as drawn (from the bake or the header); null: none. */
+    pools: PoolIndex | null = null;
     private pensList: PenInfo[] = [];
     private byPen = new Map<number, PenInfo>();
     private byKey = new Map<string, number>();
@@ -720,6 +789,7 @@ export class Atlas implements Terrain {
         atlas.open = source.open ?? [];
         if (source.roofs) atlas.setRoofs(source.roofs.all());
         atlas.trees = source.trees ?? null;
+        atlas.pools = source.pools ?? null;
         for (let j = 0; j < atlas.n; j++) {
             for (let i = 0; i < atlas.n; i++) atlas.set(j * atlas.n + i, cellAt(source, atlas.middle(i), atlas.middle(j)));
             onRow?.(j, atlas.n);
@@ -819,7 +889,7 @@ export class Atlas implements Terrain {
 
     /** The stored form: a header line (JSON), then the planes, little-endian, in `PLANES` order. */
     toBytes(): Uint8Array {
-        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice(), ...(this.roofs ? {roofs: this.roofs.stored()} : {}), ...(this.trees ? {trees: this.trees.stored()} : {})};
+        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice(), ...(this.roofs ? {roofs: this.roofs.stored()} : {}), ...(this.trees ? {trees: this.trees.stored()} : {}), ...(this.pools ? {pools: this.pools.stored()} : {})};
         const head = new TextEncoder().encode(JSON.stringify(header) + "\n");
         const size = this.n * this.n;
         const out = new Uint8Array(head.length + size * BYTES_PER_CELL);
@@ -849,6 +919,7 @@ export class Atlas implements Terrain {
         atlas.open = meta.open ?? [];
         atlas.setRoofs(roofGridsOf(meta.roofs ?? []));
         atlas.trees = meta.trees ? TreeIndex.fromStored(meta.trees) : null;
+        atlas.pools = meta.pools?.length ? new PoolIndex(meta.pools) : null;
         let o = bytes.indexOf(10) + 1;
         const want = atlas.n * atlas.n * BYTES_PER_CELL;
         if (bytes.length - o !== want) throw new Error(`atlas: ${bytes.length - o} bytes of cells, want ${want}`);
@@ -988,6 +1059,7 @@ export class LazyTerrain implements Terrain {
     readonly open: readonly string[];
     readonly roofs: RoofIndex | null;
     readonly trees: TreeIndex | null;
+    readonly pools: PoolIndex | null;
 
     constructor(source: CellSource, cap?: number);
     constructor(island: IslandId, half: number, sampler: ArkWorldSampler, pens?: unknown);
@@ -1004,6 +1076,7 @@ export class LazyTerrain implements Terrain {
         this.open = this.source.open ?? [];
         this.roofs = this.source.roofs ?? null;
         this.trees = this.source.trees ?? null;
+        this.pools = this.source.pools ?? null;
         roofedTops(this.solids, this.roofs);
     }
 

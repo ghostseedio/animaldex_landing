@@ -9,10 +9,14 @@
  * animal found no farm land anywhere and was refused every step ("That's another pen", the owner 2026-12-01).
  */
 
-/** An island's pens in its own frame (a `CellSource`'s `penAt` and `pens`). */
-export type IslandPens = {penAt(x: number, z: number): number; readonly pens: readonly PenInfo[]};
+/**
+ * An island's pens in its own frame (a `CellSource`'s `penAt` and `pens`), and its zoo's pools as drawn (`pools.ts`: the
+ * source's, the server's; lane SURFACES: practice's town had none, a penguin's pool was dry ground).
+ */
+export type IslandPens = {penAt(x: number, z: number): number; readonly pens: readonly PenInfo[]; readonly pools?: PoolIndex | null};
 
 import {treeIndexOf} from "@/ark-control/trees";
+import type {PoolIndex} from "@/ark-control/pools";
 import {drawnTrunkOf} from "@/ark-scene/collide/colliders";
 import {treeHostOf} from "@/ark-scene/tree-climb";
 import {CELL_SIZE, cellAt, keyIndex, penOfKey, samplerSource, withPen, type CellSource, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
@@ -55,11 +59,21 @@ export class CentredTerrain implements Terrain {
 
     private readonly byPen: Map<number, PenInfo>;
     private readonly byKey: Map<string, number>;
+    /** The zoo's pools as drawn, read in this square's frame (the server's: `pools.ts`); null: none known. */
+    readonly pools: PoolIndex | null;
 
     constructor(readonly island: IslandId, readonly half: number, sampler: ArkWorldSampler, readonly centre: {x: number; z: number}, islandPens: IslandPens | null = null) {
         this.n = Math.round((half * 2) / CELL_SIZE);
         const bare = samplerSource(island, half, sampler);
-        this.source = islandPens ? {...bare, penAt: (x, z) => islandPens.penAt(x - centre.x, z - centre.z), pens: islandPens.pens} : bare;
+        const pools = islandPens?.pools ? islandPens.pools.centred(centre) : null;
+        this.pools = pools;
+        const poolAt = pools
+            ? (x: number, z: number) => {
+                  const w = pools.at(x, z);
+                  return w ? {surface: w.level, floor: w.bed} : null;
+              }
+            : undefined;
+        this.source = islandPens ? {...bare, penAt: (x, z) => islandPens.penAt(x - centre.x, z - centre.z), pens: islandPens.pens, ...(poolAt ? {poolAt} : {})} : bare;
         this.byPen = new Map(this.source.pens.map((p) => [p.pen, p]));
         this.byKey = keyIndex(this.source.pens);
     }

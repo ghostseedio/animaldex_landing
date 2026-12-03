@@ -107,3 +107,55 @@ test("live: an Adélie penguin leaps out onto a 0.6 m ice edge; an emperor (45 c
     assert.ok(hopper.leapt && hopper.pose.mode === "ground" && hopper.pose.x >= 0.45, `${hopper.pose.mode} at ${hopper.pose.x.toFixed(2)}`);
     assert.equal(hopper.corrections, 0);
 });
+
+test("town: the zoo's pools as drawn at the point, live and practice; the penguins' basin; the atlas keeps them", async () => {
+    const {islandSource} = await import("@/ark-control/islands");
+    const {LazyTerrain, Atlas} = await import("@/ark-control/terrain");
+    const {PoolIndex} = await import("@/ark-control/pools");
+    const {CentredTerrain} = await import("@/ark-practice/terrain");
+    const {townWorldSampler} = await import("@/ark-scene/islands/town/sampler");
+    const {townColliderSet} = await import("@/ark-scene/islands/town/colliders");
+    const {zooLayout} = await import("@/ark-scene/islands/town/areas");
+    const {townPlan} = await import("@/ark-scene/islands/town/plan");
+    const {raisedPoolLevel} = await import("@/ark-scene/islands/town/raised-pool");
+    const {isPenguinPool, penguinPool, penguinFloorAt} = await import("@/ark-scene/islands/town/penguin-pool");
+    const {local, toLocal} = await import("@/ark-scene/islands/town/geom");
+    const open = ["penguin_seal_pools-1", "small_mammals-1"];
+    const centre = {x: 601.2, z: -249};
+    const source = await islandSource("town", townWorldSampler(open, {x: 0, z: 0}, townColliderSet(open, {x: 0, z: 0})), {open});
+    const live = new LazyTerrain(source, 1 << 16);
+    const sampler = townWorldSampler(open, centre, townColliderSet(open, centre));
+    const page = await islandSource("town", sampler, {open});
+    const practice = new CentredTerrain("town", sampler.half ?? 300, sampler, centre, {penAt: page.penAt, pens: page.pens, pools: page.pools ?? null});
+    const enclosures = zooLayout(open, townPlan()).enclosures;
+    const penguins = penguinPool(enclosures.find(isPenguinPool)!);
+    const otters = enclosures.find((e) => e.id === "small_mammals-1")!;
+    // (Points of the basin, its shallows by the beach and its deep end; and the otters' raised pool, by its rim.)
+    const {x0, x1, z0, z1} = penguins.pool;
+    for (const [fx, fz] of [[0.5, 0.5], [0.97, 0.5], [0.03, 0.1], [0.3, 0.98]]) {
+        const lx = x0 + (x1 - x0) * fx;
+        const lz = z0 + (z1 - z0) * fz;
+        const p = local(penguins.box, lx, lz);
+        for (const [t, o] of [[live, {x: 0, z: 0}], [practice, centre]] as const) {
+            const cell = standingCell(t as Terrain, p.x + o.x, p.z + o.z, "swim").cell!;
+            assert.ok(Math.abs(cell.surface! - penguins.level) < 0.005, `the penguins' water at its drawn level (${cell.surface} vs ${penguins.level})`);
+            assert.ok(Math.abs(cell.height - penguinFloorAt(penguins, lx, lz)) < 0.03, `on its drawn bed at (${fx}, ${fz}): ${cell.height} vs ${penguinFloorAt(penguins, lx, lz)}`);
+        }
+    }
+    const q = otters.pool!.map((c) => toLocal(otters.slot.at, c.x, c.z));
+    const ox1 = Math.max(...q.map((c) => c.x));
+    const oz = (Math.min(...q.map((c) => c.z)) + Math.max(...q.map((c) => c.z))) / 2;
+    const level = raisedPoolLevel(otters)!;
+    for (const [d, wet] of [[-0.05, true], [0.05, false]] as const) {
+        const p = local(otters.slot.at, ox1 + d, oz);
+        for (const [t, o] of [[live, {x: 0, z: 0}], [practice, centre]] as const) {
+            const cell = standingCell(t as Terrain, p.x + o.x, p.z + o.z, "swim").cell!;
+            assert.equal(cell.depth > 0, wet, `${wet ? "in" : "out of"} the otters' pool 5 cm from its edge`);
+            if (wet) assert.ok(Math.abs(cell.surface! - level) < 0.005);
+        }
+    }
+    // (The atlas's header keeps them: the server reads the same pools.)
+    const atlas = new Atlas("town", 2, "t");
+    atlas.pools = new PoolIndex(source.pools!.stored());
+    assert.deepEqual(Atlas.fromBytes(atlas.toBytes()).pools?.stored(), JSON.parse(JSON.stringify(source.pools!.stored())));
+});

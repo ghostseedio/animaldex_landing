@@ -337,6 +337,7 @@ export function keptTerrain(base: Terrain, k: KeptPlace, margin: number, own: {p
     const depth = k.water && own.wet ? Math.max(k.top - k.floor, 0) : 0;
     const water = k.water === "salt" ? WATER_KIND.SALT : k.water === "fresh" ? WATER_KIND.FRESH : WATER_KIND.NONE;
     return Object.assign(Object.create(base) as Terrain, {
+        exactWater: true,
         height(x: number, z: number): number {
             return inside(x, z) ? k.floor : base.height(x, z);
         },
@@ -375,6 +376,7 @@ function indoorContainer(set: ColliderSet, x: number, z: number, y?: number): Co
 function indoorTerrain(base: Terrain, house: Collider, floor: number, tank: {x: number; z: number; reach: number} | null): Terrain {
     const inside = (x: number, z: number) => colliderDistance(house, x, z) < -0.05 && (!tank || Math.hypot(x - tank.x, z - tank.z) <= tank.reach);
     return Object.assign(Object.create(base) as Terrain, {
+        exactWater: true,
         height(x: number, z: number): number {
             return inside(x, z) ? floor : base.height(x, z);
         },
@@ -571,9 +573,9 @@ export class PracticeRoom {
         const raised = floorY - ground > 0.2;
         const baseTerrain = container ? indoorTerrain(o.terrain, container, floorY, raised ? {x: o.start.x, z: o.start.z, reach: Math.max(0.35, this.a.D * 2.5)} : null) : o.terrain;
         const solidWalk = o.colliders ? drawnSolidTerrain(baseTerrain, o.colliders) : baseTerrain;
-        // (The wild island's water is the core's own at each point, `terrain.ts` waterAtPoint, as live and the server
-        // read it; elsewhere the drawn level over its wet cells.)
-        const watered = o.waterSurface && !(solidWalk.island === "wild" && solidWalk.solids) ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
+        // (The wild island's and the town's water is the core's own at each point, `terrain.ts` waterAtPoint and
+        // poolAtPoint, as live and the server read it; elsewhere the drawn level over its wet cells.)
+        const watered = o.waterSurface && !(solidWalk.island === "wild" && solidWalk.solids) && solidWalk.island !== "town" ? smoothWater(solidWalk, o.waterSurface) : solidWalk;
         const walk = o.walkTop && !container ? walkwayTerrain(watered, o.walkTop) : watered;
         this.terrain = kept ? startTerrain : perched ? perchTerrain(walk, o.start.x, o.start.z, drawnY, Math.max(0.6, this.a.D * 3)) : under && drawnY !== undefined ? topTerrain(walk, under, drawnY) : walk;
         const at = aloft ? {mode: "air" as const, y: Math.min(drawnY, over + this.a.flightCeiling)} : (perched || this.cling || canopyHold) && drawnY !== undefined ? {mode: "climb" as const, y: canopyHold ? canopyHold.y : drawnY} : under && drawnY !== undefined ? {mode: "ground" as const, y: drawnY} : kept ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), kept.floor, drawnY) : container ? practiceStart(this.a, this.terrain.cell(o.start.x, o.start.z), floorY) : practiceStart(this.a, cell, ground);

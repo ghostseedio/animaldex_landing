@@ -91,7 +91,8 @@ export function parityReport(source: CellSource, view: Terrain, points: number, 
         // The flight floor: the sampler's, or higher only where a deck, a building's part or the cliff stands (0.3 m
         // over its top, within 0.15 m of it), checked against those things themselves.
         const gotFloor = c.floor ?? c.height;
-        const baseFloor = Math.max(want.height as number, floor);
+        // (Over a zoo pool its bed, not the sampler's ground: the penguins' basin is cut through the drawn ground, `pools.ts`.)
+        const baseFloor = Math.max(want.height as number, pool ? (s.flightFloor ? s.flightFloor(x, z) : -Infinity) : floor);
         if (gotFloor < baseFloor - 1e-4) {
             exactMismatches++;
             miss(`exact floor at ${x.toFixed(2)},${z.toFixed(2)}: ${gotFloor} under ${baseFloor}`);
