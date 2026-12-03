@@ -128,7 +128,7 @@ function backTo(from: ActPose, to: {x: number; z: number; y: number; yaw: number
         return {x: from.x + (to.x - from.x) * f, z: from.z + (to.z - from.z) * f, y: from.base + (to.y - from.base) * f + Math.sin(Math.PI * k) * Math.min(Math.max(d * 0.25, 2), 10)};
     };
     // (Over the roofs and out of the walls on its way back too: `air-clear.ts`.)
-    const y = air ? arc(k).y + lineLift(arc, Math.min(Math.max(k, 0), 1), d, 0.2, ground) : flies ? from.base + (to.y - from.base) * e : ground(x, z);
+    const y = air ? arc(k).y + lineLift(arc, Math.min(Math.max(k, 0), 1), d, APPROACH_RADIUS, ground) : flies ? from.base + (to.y - from.base) * e : ground(x, z);
     return {x, z, base: y, yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: air ? (k < 0.15 ? "takeoff" : "fly") : "walk", speed: d / Math.max(seconds, 0.5)};
 }
 
@@ -136,6 +136,8 @@ const RETURN_MIN = 3;
 const RETURN_MAX = 25;
 /** The walk to where the chase starts: this long before it (s), only from within this many times its walk over that time. */
 export const APPROACH_SECONDS = 14;
+/** SEE-IT v6: the body a flyer's way in and back is kept clear with (m across from its middle: a kestrel's half-span folded). */
+export const APPROACH_RADIUS = 0.2;
 /** SEE-IT: the longest a far hunter's run in may take (s): at its own travel pace, so its feet keep up with the ground. */
 export const APPROACH_MOST = 75;
 /** A meal the log added is kept this long after its start (s): the hunting read's own window. */
@@ -166,7 +168,7 @@ export function approachPose(from: From, to: ActPose, k: number, walk: number, g
     };
     // (The owner, 2026-12-03: "the kestrel flies THROUGH a roof": the arc alone cleared a garden wall, not a house. It
     // keeps over the floor the mover's flyers keep to, `air-clear.ts`.)
-    const base = onGround ? ground(x, z) : from.y + (to.base - from.y) * e + over + (to.base >= -0.02 && from.y >= -0.02 ? lineLift(drawn, Math.min(Math.max(k, 0), 1), d, 0.2, ground) : 0);
+    const base = onGround ? ground(x, z) : from.y + (to.base - from.y) * e + over + (to.base >= -0.02 && from.y >= -0.02 ? lineLift(drawn, Math.min(Math.max(k, 0), 1), d, APPROACH_RADIUS, ground) : 0);
     const along = d > 0.05 ? Math.atan2(to.x - from.x, to.z - from.z) : to.yaw;
     const turn = ease((k - 0.8) / 0.2);
     const yaw = along + Math.atan2(Math.sin(to.yaw - along), Math.cos(to.yaw - along)) * turn;

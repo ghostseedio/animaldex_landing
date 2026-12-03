@@ -182,15 +182,8 @@ async function treePlacesOf(sampler: ArkWorldSampler, half: number, wild: boolea
  * triangles the town draws it with (`roof-perch.ts` buildingSolid), each the first time something asks near it.
  */
 async function townRoofs(): Promise<RoofIndex> {
-    const {RoofIndex, rasterRoof} = await import("@/ark-control/roofs");
-    const {townPlan} = await import("@/ark-scene/islands/town/plan");
-    const {buildingSolid} = await import("@/ark-scene/islands/town/roof-perch");
-    const buildings = new Map(townPlan().buildings.map((b) => [b.id, b]));
-    const outlines = Array.from(buildings.values()).map((b) => ({id: b.id, x: b.at.x, z: b.at.z, w: b.at.w, d: b.at.d, rot: b.at.rot}));
-    return new RoofIndex(outlines, (o) => {
-        const b = buildings.get(o.id);
-        return b ? rasterRoof(o, buildingSolid(b)) : null;
-    });
+    const {townDrawnRoofs} = await import("@/ark-scene/islands/town/roof-perch");
+    return townDrawnRoofs();
 }
 
 /** A short fingerprint of a solids list (its count and a hash of its numbers), for the source's version. */

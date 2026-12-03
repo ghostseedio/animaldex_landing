@@ -12,8 +12,9 @@
  * town draws). Pure in the plan.
  */
 
-import type {Building} from "@/ark-scene/islands/town/plan";
+import {townPlan, type Building} from "@/ark-scene/islands/town/plan";
 import {buildBuilding, newBuildingChunk} from "@/ark-scene/islands/town/render/buildings";
+import {RoofIndex, rasterRoof, type RoofOutline} from "@/ark-control/roofs";
 
 /** How far above a planned perch a drawn surface is looked for (m): the roof's thickness and ridge, not a tower over it. */
 export const ROOF_REACH = 0.6;
@@ -75,4 +76,73 @@ export function buildingSolid(b: Building): number[] {
     const chunk = newBuildingChunk(null);
     buildBuilding(chunk, b);
     return chunk.solid.pos;
+}
+
+/**
+ * The town's roofs as drawn (lane SURFACES, `ark-control/roofs.ts`): every building of the plan, its grid rasterised from
+ * the triangles the town draws it with (`buildingSolid`: walls, roofs, ridges, chimneys and their pots), each the first
+ * time something asks near it. In the town's own frame. The steering mover's (`ark-control/islands.ts`) and the acts'
+ * flight floor (`air-clear.ts`, SEE-IT v6: a kestrel's wing went through a chimney stack the plan's roof tops leave out).
+ */
+export function townDrawnRoofs(): RoofIndex {
+    const buildings = new Map(townPlan().buildings.map((b) => [b.id, b]));
+    const outlines = Array.from(buildings.values()).map((b) => ({id: b.id, x: b.at.x, z: b.at.z, w: b.at.w, d: b.at.d, rot: b.at.rot}));
+    return new RoofIndex(outlines, (o) => {
+        const b = buildings.get(o.id);
+        return b ? rasterRoof(o, buildingSolid(b)) : null;
+    });
+}
+
+/**
+ * Each building's highest drawn point (its ridge, a chimney pot, a tower's top) and how far a point is from its
+ * footprint, for the buildings within `reach` (m) of it: what a flight eased over the roofs climbs toward
+ * (`air-clear.ts` easedFloorAt, SEE-IT v6: the search on the wing stepped up at a chimney). In the roofs' frame.
+ */
+export function roofPeaks(roofs: RoofIndex): (x: number, z: number, reach: number) => Array<{distance: number; top: number}> {
+    const CELL = 16;
+    const cells = new Map<number, RoofOutline[]>();
+    const key = (i: number, j: number) => (i + 32768) * 65536 + (j + 32768);
+    for (const o of roofs.outlines) {
+        const r = Math.hypot(o.w, o.d) / 2 + 1;
+        for (let i = Math.floor((o.x - r) / CELL); i <= Math.floor((o.x + r) / CELL); i++) {
+            for (let j = Math.floor((o.z - r) / CELL); j <= Math.floor((o.z + r) / CELL); j++) {
+                const list = cells.get(key(i, j));
+                if (list) list.push(o);
+                else cells.set(key(i, j), [o]);
+            }
+        }
+    }
+    const peaks = new Map<string, number | null>();
+    const peak = (id: string) => {
+        if (peaks.has(id)) return peaks.get(id)!;
+        const g = roofs.grid(id);
+        let top = -32768;
+        if (g) for (let k = 0; k < g.cm.length; k++) if (g.cm[k] > top) top = g.cm[k];
+        const out = top > -32768 ? top / 100 : null;
+        peaks.set(id, out);
+        return out;
+    };
+    return (x, z, reach) => {
+        const out: Array<{distance: number; top: number}> = [];
+        const seen = new Set<string>();
+        for (let i = Math.floor((x - reach) / CELL); i <= Math.floor((x + reach) / CELL); i++) {
+            for (let j = Math.floor((z - reach) / CELL); j <= Math.floor((z + reach) / CELL); j++) {
+                for (const o of cells.get(key(i, j)) ?? []) {
+                    if (seen.has(o.id)) continue;
+                    seen.add(o.id);
+                    const c = Math.cos(o.rot);
+                    const s = Math.sin(o.rot);
+                    const dx = x - o.x;
+                    const dz = z - o.z;
+                    const lx = dx * c + dz * s;
+                    const lz = -dx * s + dz * c;
+                    const distance = Math.hypot(Math.max(Math.abs(lx) - o.w / 2, 0), Math.max(Math.abs(lz) - o.d / 2, 0));
+                    if (distance > reach) continue;
+                    const top = peak(o.id);
+                    if (top !== null) out.push({distance, top});
+                }
+            }
+        }
+        return out;
+    };
 }

@@ -1,15 +1,16 @@
 import "@/lib/ark-control-world-v2";
 import assert from "node:assert/strict";
 import test from "node:test";
-import {airFloorOf, clearOfSolids, lineLift, setAirFloor, type AirFloor} from "@/ark-scene/air-clear";
+import {airFloorOf, clearOfSolids, easedFloorAt, lineLift, setAirFloor, type AirFloor} from "@/ark-scene/air-clear";
 import {chaseKind, flyerRadius, mealStage, setActGround, type ActBody} from "@/ark-scene/acts";
-import {approachPose} from "@/ark-scene/live-meals";
+import {APPROACH_RADIUS, approachPose} from "@/ark-scene/live-meals";
 import {huntActOf} from "@/ark-scene/hunt-acts";
 import {colliderDistance} from "@/ark-scene/collide/colliders";
 import {townColliderSet} from "@/ark-scene/islands/town/colliders";
 import {townWorldSampler} from "@/ark-scene/islands/town/sampler";
 import {townDrawnHeight} from "@/ark-scene/islands/town/drawn-ground";
 import {townPlan} from "@/ark-scene/islands/town/plan";
+import {roofPeaks, townDrawnRoofs} from "@/ark-scene/islands/town/roof-perch";
 
 /**
  * The owner, 2026-12-03 (attack-kestrel-43030-v4): "the kestrel flies THROUGH a roof". Every act's and replay's flight
@@ -23,7 +24,8 @@ import {townPlan} from "@/ark-scene/islands/town/plan";
 const open: string[] = [];
 const sampler = townWorldSampler(open, {x: 0, z: 0}, townColliderSet(open, {x: 0, z: 0}));
 const colliders = townColliderSet(open, {x: 0, z: 0});
-const floor: AirFloor = airFloorOf(() => sampler, () => colliders, colliderDistance);
+const roofs = townDrawnRoofs();
+const floor: AirFloor = airFloorOf(() => sampler, () => colliders, colliderDistance, (x, z) => roofs.top(x, z), roofPeaks(roofs));
 const ground = (x: number, z: number) => townDrawnHeight(x, z);
 
 /** The replay's town origin in the world frame (`islands/index.ts` townWorldOrigin on world v3), logged from the page. */
@@ -98,6 +100,7 @@ test("no flyer frame inside a solid: the kestrel replay and three town flyer hun
         // (Walked at its flight's pace: the page's far hunter takes up to 75 s, `APPROACH_MOST`.)
         // (Its way in from its day's place, `live-meals.ts` approachPose, the 14 s before the chase.)
         let way = 0;
+        const before = poses.length;
         if (start) {
             for (let k = 0; k <= 1; k += 1 / 240) {
                 const p = approachPose({...h.from, yaw: h.predator.yaw}, start, k, 6, ground, 75);
@@ -106,7 +109,8 @@ test("no flyer frame inside a solid: the kestrel replay and three town flyer hun
             }
         }
         assert.ok(way > 200, `${h.name}: its way in drawn`);
-        const bad = inside(poses, radius);
+        const way2 = poses.length - before;
+        const bad = [...inside(poses.slice(0, poses.length - way2), radius), ...inside(poses.slice(poses.length - way2), APPROACH_RADIUS)];
         assert.deepEqual(bad.slice(0, 5), [], `${h.name}: ${bad.length} of ${poses.length} frames inside a solid`);
         checked += poses.length;
     }
@@ -131,4 +135,23 @@ test("a flight across a house is lifted over its roof, eased; a sample on the gr
         if (p.x > 10 && p.x < 14) assert.ok(y >= 6.3 - 1e-9, `share ${e}: ${y}`);
     }
     assert.equal(lineLift(at, 1, 24, 0.2, () => 0, wall), 0);
+});
+
+test("the search on the wing rises over a roof's edge as a slope, never a step", () => {
+    // (Across every house of the hunts above, front to back, 10 cm apart: no rise steeper than the ease's.)
+    for (const h of HUNTS.slice(1)) {
+        const a = h.from;
+        const b = h.prey;
+        let last: number | null = null;
+        const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.1);
+        for (let i = 0; i <= n; i++) {
+            const x = a.x + ((b.x - a.x) * i) / n;
+            const z = a.z + ((b.z - a.z) * i) / n;
+            // (The height it searches at: over the ground by its own margin, or over the eased floor: `hunting.ts` airY.)
+            const y = Math.max(easedFloorAt(x, z, 0.15, floor) + 0.3, ground(x, z) + 2.5 + 1.5 * h.predator.length);
+            assert.ok(y >= floor(x, z, 0.15) + 0.3 - 1e-9, `${h.name}: under the floor at ${i}`);
+            if (last !== null && Number.isFinite(y) && Number.isFinite(last)) assert.ok(Math.abs(y - last) <= 0.25, `${h.name}: a step of ${(y - last).toFixed(2)} m at ${x.toFixed(1)},${z.toFixed(1)}`);
+            last = y;
+        }
+    }
 });

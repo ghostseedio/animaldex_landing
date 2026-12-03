@@ -118,8 +118,13 @@ export function mealScript(plan: MealPlan, c: MealCatch): MealScript {
     let feed = {x: p.x, z: p.z, base: p.base, yaw: p.yaw};
     let carry = 0;
     const struckAloft = p.base > c.ground(p.x, p.z) + 0.3;
-    if (c.kind === "swoop" && (plan.style === "swallow" || c.preyInWater || !c.clear(q.x, q.z))) {
-        const land = c.clear(q.x, q.z) && !c.preyInWater ? {x: q.x, z: q.z} : clearSpot(q, p.yaw, Math.max(p.length * 6, 5), c.clear);
+    // (SEE-IT v6, coordinator 70: "the cottontail sitting up alive after the feeding": a kestrel lifted a rabbit
+    // heavier than itself off the lawn after the subdue and set it down where it was, the rabbit hanging upright under
+    // it. A raptor lifts only what is smaller than itself, as the chase's carry (`acts.ts` swoopChase); and a carry that
+    // would end where it began is no carry: it mantles where it struck.)
+    const lifts = c.preyInWater || q.length < p.length * 0.75;
+    const land = c.kind === "swoop" && lifts && (plan.style === "swallow" || c.preyInWater || !c.clear(q.x, q.z)) ? (c.clear(q.x, q.z) && !c.preyInWater ? {x: q.x, z: q.z} : clearSpot(q, p.yaw, Math.max(p.length * 6, 5), c.clear)) : null;
+    if (land && (c.preyInWater || Math.hypot(land.x - p.x, land.z - p.z) > Math.max(p.length, 0.5))) {
         const yaw = Math.hypot(land.x - p.x, land.z - p.z) > 0.2 ? heading(land.x - p.x, land.z - p.z) : p.yaw;
         feed = {x: land.x, z: land.z, base: c.ground(land.x, land.z), yaw};
         carry = Math.min(Math.max(Math.hypot(land.x - p.x, land.z - p.z) / 6, 1.2), 3);

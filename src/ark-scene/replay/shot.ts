@@ -112,6 +112,9 @@ const LUNGE_BEFORE = 2.2;
 const LUNGE_AFTER = 1.0;
 /** SEE-IT: a meal's last seconds (s), the camera pulling back off the hunter feeding. */
 const FEED_PULL_BACK = 2.8;
+/** How fast a replay's eye rises over a rock in its way, and settles again past it (rad/s). */
+const EYE_RISE = 1.6;
+const EYE_SETTLE = 0.35;
 /** The lunge's picture: this many times the quarry's own close-up distance back, never nearer than this (m), from this height (the angle from straight above). */
 const LUNGE_ROOM = 2.6;
 const LUNGE_LEAST = 3.2;
@@ -233,6 +236,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
     let clip = 0;
     /** The camera as last set (eased from). */
     let view: ArkCameraView | null = null;
+    /** SEE-IT v6: how much higher (rad off the polar) the eye stands now to keep out of a rock in its way (`clearEye`). */
+    let eyeLifted = 0;
     /** The bearing the camera keeps (chosen clear of the trees, kept until something comes between), and for how many frames it has been blocked. */
     let bearing: number | null = null;
     let blocked = 0;
@@ -1031,7 +1036,7 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
                 handle.setExposure?.(Math.max(gain, 1), Math.max(1 + (NIGHT_FILL * scale - 1) * dark, 1));
                 report.gain = Math.max(report.gain, Math.round(gain * 100) / 100);
             }
-            const next = stepKind(dt);
+            const next = clearEye(stepKind(dt), dt);
             cone(next ?? handle.view());
             return next;
         },
@@ -1096,6 +1101,19 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         handle.setNearCone?.(held && end > 0.05 ? {tan: wide, end} : null);
         handle.setNearCut?.(held && cut > 0 && Number.isFinite(cut) ? cut : null, held ? at.distance * 0.9 : null);
         handle.setGroundClear?.(spots.length ? spots : null);
+    }
+
+    /**
+     * SEE-IT v6 (coordinator 70: "the camera passing behind the white rock" in the wolf chase): the eye kept out of the
+     * rocks, trunks and walls on its way (`eyeLift`, a margin round it): it rises over one as it comes, at most
+     * `EYE_RISE` rad/s (at once on a cut), and comes back down slowly once past.
+     */
+    function clearEye(next: ArkCameraView | null, dt: number): ArkCameraView | null {
+        if (!next || !handle.eyeLift) return next;
+        const need = handle.eyeLift(next.target, next);
+        if (need > eyeLifted) eyeLifted = need - eyeLifted > 0.5 ? need : Math.min(need, eyeLifted + EYE_RISE * dt);
+        else eyeLifted = Math.max(need, eyeLifted - EYE_SETTLE * dt);
+        return eyeLifted > 1e-3 ? {...next, polar: Math.max(next.polar - eyeLifted, 0.05)} : next;
     }
 
     function stepKind(dt: number): ArkCameraView | null {

@@ -16,11 +16,18 @@
  */
 
 /** The lowest a flyer of this radius may have its feet at (x, z) (m): a roof's top and its clearance, the top of a wall, a trunk or a rock it is over; -Infinity in the open. */
-export type AirFloor = (x: number, z: number, radius: number) => number;
+export type AirFloor = ((x: number, z: number, radius: number) => number) & {
+    /** The floor eased over its edges (`easedFloorAt`), where its maker can say. */
+    eased?: (x: number, z: number, radius: number) => number;
+};
 
 /** How fast a lift eases in and out (m/s up), and how fast it may come down onto a sample on the ground (m/s). */
 export const CLIMB = 6;
 export const DROP = 14;
+/** How far a drawn roof's eaves reach out past its footprint (m: `ark-control/roofs.ts` ROOF_OVER). */
+const ROOF_OVER = 1;
+/** How far over a drawn roof (or chimney pot) a flyer's feet keep (m). */
+const ROOF_ROOM = 0.1;
 /** A sample this close over the drawn ground (m) is on it. */
 const ON_GROUND = 0.15;
 
@@ -45,19 +52,63 @@ type FloorColliders<C extends FloorCollider> = {near(x: number, z: number, r: nu
  * The floor the mover's flyers keep to, from the same sources: the sampler's `flightFloor` where the point is (the
  * town's roofs, towers and chimneys with their clearance; the wild island's drawn rocks) and the top of every collider
  * whose footprint the body is over (a wall, a trunk, a rock, a fence: `distance` is `collide/colliders.ts`
- * colliderDistance, a narrower body than its gap slipping through as there), 5 cm over it.
+ * colliderDistance, a narrower body than its gap slipping through as there), 5 cm over it; and, given `roofTop`, the
+ * roofs as drawn (the mover's grids: chimney stacks and pots), `ROOF_ROOM` over them.
  */
-export function airFloorOf<C extends FloorCollider>(samplerAt: (x: number, z: number) => FloorSampler | null, colliders: () => FloorColliders<C>, distance: (c: C, x: number, z: number) => number): AirFloor {
+export function airFloorOf<C extends FloorCollider>(samplerAt: (x: number, z: number) => FloorSampler | null, colliders: () => FloorColliders<C>, distance: (c: C, x: number, z: number) => number, roofTop?: (x: number, z: number) => number | null, peaksNear?: (x: number, z: number, reach: number) => ReadonlyArray<{distance: number; top: number}>): AirFloor {
     const scratch: C[] = [];
-    return (x, z, radius) => {
+    const around: C[] = [];
+    const floor: AirFloor = (x, z, radius) => {
         const sampler = samplerAt(x, z);
         let top = sampler?.flightFloor ? sampler.flightFloor(x, z) : Number.NEGATIVE_INFINITY;
+        // (The roofs as drawn, the mover's `roofs.ts` grids: a chimney stack and its pots too, under the body's middle and
+        // its edge each way.)
+        if (roofTop) {
+            for (const [dx, dz] of [[0, 0], [radius, 0], [-radius, 0], [0, radius], [0, -radius]]) {
+                const h = roofTop(x + dx, z + dz);
+                if (h !== null && h + ROOF_ROOM > top) top = h + ROOF_ROOM;
+            }
+        }
         for (const c of colliders().near(x, z, radius + 0.01, scratch)) {
             if (c.y1 + 0.05 <= top || (c.gap > 0 && radius * 2 < c.gap) || distance(c, x, z) >= radius) continue;
             top = c.y1 + 0.05;
         }
         return top;
     };
+    floor.eased = (x, z, radius) => {
+        let top = floor(x, z, radius);
+        for (const c of colliders().near(x, z, EASE_REACH, around)) {
+            if (c.gap > 0 && radius * 2 < c.gap) continue;
+            const h = c.y1 + EASE_ROOM - EASE_SLOPE * Math.max(distance(c, x, z) - radius, 0);
+            if (h > top) top = h;
+        }
+        // (And the roofs as drawn, each to its highest point: a chimney stack is climbed toward, not met.)
+        if (peaksNear) {
+            for (const p of peaksNear(x, z, EASE_REACH)) {
+                const h = p.top + Math.max(EASE_ROOM, ROOF_ROOM) - EASE_SLOPE * Math.max(p.distance - radius - ROOF_OVER, 0);
+                if (h > top) top = h;
+            }
+        }
+        return top;
+    };
+    return floor;
+}
+
+/** How far round a point an eased floor looks (m), and how much it lets a solid's top fall a metre out from it (m per m). */
+const EASE_REACH = 16;
+const EASE_SLOPE = 0.8;
+/** Over a solid's top, eased (m): at least the floor's own clearance over a roof (the sampler's 0.3 m). */
+const EASE_ROOM = 0.35;
+
+/**
+ * The floor at a point eased over its edges, for a flight drawn by the point alone (a search on the wing,
+ * `hunting.ts`): the floor itself, and every solid within `EASE_REACH`, its top less `EASE_SLOPE` a metre out from its
+ * footprint, so a flight rises over a roof's edge as a slope of about 40 degrees instead of stepping up at it
+ * (coordinator 70, v6). Never under the floor itself. Without an eased form, the floor as it is.
+ */
+export function easedFloorAt(x: number, z: number, radius: number, floor: AirFloor | null = wired): number {
+    if (!floor) return Number.NEGATIVE_INFINITY;
+    return floor.eased ? floor.eased(x, z, radius) : floor(x, z, radius);
 }
 
 export type AirSample = {x: number; y: number; z: number};

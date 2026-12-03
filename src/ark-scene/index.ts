@@ -264,6 +264,7 @@ import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
 import {collideBlocked, collideSegmentClear, setIslandColliders, unionColliders, worldColliders, type ColliderSet} from "@/ark-scene/collide";
 import {airFloorOf, setAirFloor} from "@/ark-scene/air-clear";
+import {roofPeaks, townDrawnRoofs} from "@/ark-scene/islands/town/roof-perch";
 import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
 import type {Stand} from "@/ark-scene/grounding/stand";
 import {lieOnGround} from "@/ark-scene/grounding/stand"; // p2 (contact): a sleeper lying on the drawn ground
@@ -1072,10 +1073,23 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // The owner, 2026-12-03 ("the kestrel flies THROUGH a roof"): an act's and a replay's flights keep over the floor the
     // mover's flyers keep to: the island sampler's `flightFloor` (the town's roofs, towers and chimneys; the wild
     // island's drawn rocks) and the top of every collider (a wall, a trunk, a rock, a fence) under the flyer's body.
+    let drawnRoofs: ReturnType<typeof townDrawnRoofs> | null = null;
+    let roofPeaksNear: ReturnType<typeof roofPeaks> | null = null;
     setAirFloor(airFloorOf((x, z) => {
         const isl = island;
         return isl && isl.contains(x, z) ? isl.sampler() : worldSamplerReady() ? worldSampler() : null;
-    }, worldColliders, colliderDistance));
+    }, worldColliders, colliderDistance, (x, z) => {
+        const isl = island;
+        if (!isl || !isl.contains(x, z)) return null;
+        drawnRoofs ??= townDrawnRoofs();
+        return drawnRoofs.top(x - isl.origin.x, z - isl.origin.z);
+    }, (x, z, reach) => {
+        const isl = island;
+        if (!isl || !isl.contains(x, z)) return [];
+        drawnRoofs ??= townDrawnRoofs();
+        roofPeaksNear ??= roofPeaks(drawnRoofs);
+        return roofPeaksNear(x - isl.origin.x, z - isl.origin.z, reach);
+    }));
     /** The ground and water under an animal for its contact shadow and ring, on its own island. */
     // p2 (contact): `near`, the body's height, picks the floor it is on where floors are stacked (the town's perches, decks).
     const groundUnderAt = (x: number, z: number, seaLevel: number, exact: boolean, near?: number) => {
@@ -10095,6 +10109,8 @@ const walkOf = (slug: string): number => {
      * Nothing here moves an animal or the scenery.
      */
     const sight = new Sight(scene);
+    /** SEE-IT v6: the eye's margin round it (m) when a replay's camera is kept out of the rocks and trunks (`eyeLift`). */
+    const EYE_MARGIN: ReadonlyArray<readonly [number, number]> = [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]];
     /** V2 replay: the cast's own lines (`sightOf`), made at a shot's first asking. */
     let castSight: Sight | null = null;
     let castLeaves: Sight | null = null;
@@ -15319,6 +15335,17 @@ const walkOf = (slug: string): number => {
             return blocked;
         },
         sightMet: () => castSightLast,
+        eyeLift: (target, view) => {
+            const at = sightPoint.set(target.x, target.y, target.z).clone();
+            // (Clear where it is and a metre and a half round it: it rises before it reaches a rock, never inside one.)
+            const clear = (polar: number) => {
+                sightEye.setFromSphericalCoords(view.distance, polar, view.azimuth).add(at);
+                for (const [dx, dz] of EYE_MARGIN) if (runtime.eyeBlocked({x: sightEye.x + dx, y: sightEye.y, z: sightEye.z + dz}, at)) return false;
+                return true;
+            };
+            for (let lift = 0; lift < view.polar - 0.05; lift += 0.04) if (clear(view.polar - lift)) return lift;
+            return Math.max(view.polar - 0.05, 0);
+        },
         // V2 replay: the camera's near plane out to `metres` from it (a cutaway: the roof, the fern or the bush in the
         // first part of the way to a shot's subject is not drawn), or null: the scene's own again.
         setNearCut: (metres, closest = null) => {

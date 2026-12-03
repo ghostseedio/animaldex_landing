@@ -845,6 +845,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      */
     sightOf?: (target: {x: number; y: number; z: number}, view: {distance: number; polar: number; azimuth: number}, points: Array<{x: number; y: number; z: number; slack: number}>, fresh?: boolean, cut?: number, leaves?: boolean) => number;
     /**
+     * V2 replay (SEE-IT v6, coordinator 70: "the camera passing behind the white rock"): how much higher (radians off
+     * the view's polar) the eye must stand to be clear of every rock, trunk, crown and wall the camera's body knows,
+     * with a margin round it so it rises before it reaches one; 0 when it is clear.
+     */
+    eyeLift?: (target: {x: number; y: number; z: number}, view: {distance: number; polar: number; azimuth: number}) => number;
+    /**
      * V2 replay: the camera's near plane pushed out to `metres` (a cutaway: what stands in the first part of the way to
      * a shot's subject is not drawn, whatever it is), or null: the scene's own. `sightOf`'s `cut` is the same distance:
      * its lines begin there. `closest`: the nearest the shot asks to stand (the camera's least distance follows it).
