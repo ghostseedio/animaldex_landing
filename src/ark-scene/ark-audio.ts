@@ -7,7 +7,9 @@
  * - the animals' calls, each at its shared moment (`scheduledCalls`, through
  *   `planCalls`): only the nearest few at once (the tier's voice cap, alarms
  *   first), quieter with distance, panned left or right of the camera;
- * - an alarm call the moment an animal raises one (`reactive.ts` `called`);
+ * - an alarm call the moment an animal raises one (`reactive.ts` `called`), and (lane CALLS) every context call
+ *   the reactive layer starts (`callsNow`: an alarm bout, a warning, a territorial, courtship or contact call),
+ *   each from the caller's own bank (`contextBout`), alarms first, taking a calmer voice's place when the cap is full;
  * - the ambient beds the ambient lane picks (`selectAmbientBeds`), looped and
  *   crossfaded as the camera, the weather and the hour change.
  *
@@ -22,7 +24,8 @@
 
 import {finalStatus, ModelFileError, readIsFinal, retrySeconds} from "@/ark-scene/model-files";
 import {blendLoopSeam} from "@/ark-scene/ambient-beds";
-import {alarmCall, bedsToPlay, planCalls, type ArkBedWanted, type ArkCallSource, type ArkListener, type ArkPlannedCall} from "@/lib/ark-audio-plan";
+import {alarmCall, bedsToPlay, contextBout, planCalls, type ArkBedWanted, type ArkCallSource, type ArkListener, type ArkPlannedCall} from "@/lib/ark-audio-plan";
+import {CALL_PRIORITY, type ArkCallType, type ArkContextCall} from "@/lib/ark-call-context";
 import {ARK_SOUND_BUCKET_PATH, ARK_SOUND_TIERS, callVoice, parseSoundManifest, soundAudioUrl, soundCreditLines, soundManifestUrl, speciesCallPace, type ArkCallMood, type ArkSoundCredit, type ArkSoundManifest, type ArkSoundTier} from "@/lib/ark-sound";
 
 export type ArkAudioAnimal = {
@@ -62,6 +65,8 @@ export type ArkAudioFrame = {
     animals: ArkAudioAnimal[];
     /** Animals that raised an alarm this frame. */
     alarms: string[];
+    /** Lane CALLS: the context calls started this frame (`reactive.ts` `callsNow`), alarms first. */
+    calls?: ReadonlyArray<{id: string} & ArkContextCall>;
     beds: ArkAudioBed[];
     underwater?: boolean;
 };
@@ -88,7 +93,9 @@ const KEEP_BUFFERS = 28;
 const BED_LEVEL = 0.5;
 const CALL_LEVEL = 0.9;
 
-type Voice = {source: AudioBufferSourceNode; gain: GainNode; ends: number; mood: ArkCallMood; loudness: number; animalId: string};
+type Voice = {source: AudioBufferSourceNode; gain: GainNode; ends: number; mood: ArkCallMood; loudness: number; animalId: string; priority: number};
+/** A scheduled calm call's place in the cap: under every context call. */
+const CALM_PRIORITY = 1;
 type Bed = {source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode | null; url: string; fadingOut: boolean; stopAt: number; ramp: number};
 
 /** WebM Opus where the browser says it can play it, else M4A (Safari, iOS web views). */
@@ -133,15 +140,19 @@ export class ArkAudio {
     private scheduledTo = 0;
     private plannedAt = 0;
     private readonly heard = new Set<ArkSoundManifest>();
-    /** Each animal's latest call: when it starts (shared ms) and how long it lasts (ms), for its head to come up with it. */
-    private readonly calling = new Map<string, {at: number; ms: number}>();
+    /** Each animal's latest call: when it starts (shared ms), how long it lasts (ms) and its type, for its head to come up with it. */
+    private readonly calling = new Map<string, {at: number; ms: number; type: ArkCallType | null}>();
+    /** Lane CALLS: until when (shared ms) an animal's context call sounds: its calm calls wait. */
+    private readonly contextUntil = new Map<string, number>();
     private readonly bedCredits = new Map<string, ArkSoundCredit[]>();
     /** Buffers whose loop seam is already blended. */
     private readonly seamed = new WeakSet<AudioBuffer>();
     private readonly shotsStarted = new Set<string>();
     private disposed = false;
     /** How many calls and beds have started (for the page's tests and the perf numbers). */
-    readonly counts = {calls: 0, alarms: 0, beds: 0, fetches: 0, shots: 0};
+    readonly counts = {calls: 0, alarms: 0, context: 0, beds: 0, fetches: 0, shots: 0};
+    /** Lane CALLS: the last calls played (shared ms, who, what), for the page's call log and tests. */
+    readonly log: Array<{at: number; animalId: string; speciesProfileId: string; type: ArkCallType | `calm:${ArkCallMood}`; distance: number}> = [];
     /** The beds' format this device decodes: WebM Opus where it can, else M4A (AAC). */
     readonly format: "webm" | "m4a";
 
@@ -383,14 +394,29 @@ export class ArkAudio {
             return v && base ? soundAudioUrl(base, v.speciesProfileId, v.manifest) : null;
         };
 
+        // Lane CALLS: the context calls at once, alarms first, each a bout from its own bank (they take a calmer
+        // voice's place when the cap is full).
+        const called = new Set<string>();
+        for (const c of frame.calls ?? []) {
+            const source = sources.find((s) => s.id === c.id);
+            const url = source ? urlOf(c.id) : null;
+            if (!source || !url) continue;
+            const voice = voiceOf.get(c.id)!;
+            const buffer = this.bufferOf(url, nowMs);
+            if (!buffer) continue;
+            if (c.type === "alarm") called.add(c.id);
+            const bout = contextBout(source, c, {calls: voice.manifest.calls, grains: voice.manifest.grains, ioi: voice.manifest.rhythm?.ioi ?? null}, frame.listener, nowMs, this.tier);
+            for (const call of bout) this.play(call, buffer, voice.manifest, nowMs, CALL_PRIORITY[c.type], voice.speciesProfileId);
+        }
         // Alarms at once (they take the place of the quietest calm call when the cap is full).
         for (const id of frame.alarms) {
+            if (called.has(id)) continue;
             const source = sources.find((s) => s.id === id);
             const url = source ? urlOf(id) : null;
             if (!source || !url) continue;
             const call = alarmCall(source, frame.listener, nowMs, this.tier);
             const buffer = this.bufferOf(url, nowMs);
-            if (call && buffer) this.play(call, buffer, voiceOf.get(id)!.manifest, nowMs, true);
+            if (call && buffer) this.play(call, buffer, voiceOf.get(id)!.manifest, nowMs, CALL_PRIORITY.alarm, voiceOf.get(id)!.speciesProfileId);
         }
 
         // The calm calls of the coming moment, planned a few times a second.
@@ -407,10 +433,12 @@ export class ArkAudio {
                 for (const call of planCalls(sources, frame.listener, from, to, this.tier)) {
                     const key = `${call.animalId}@${call.at}`;
                     if (this.started.has(key)) continue;
+                    // (One giving a context call now does not also make its calm call over it.)
+                    if ((this.contextUntil.get(call.animalId) ?? -Infinity) > call.at - 400) continue;
                     const url = urlOf(call.animalId);
                     const buffer = url ? this.bufferOf(url, nowMs) : null;
                     if (!buffer) continue;
-                    if (this.play(call, buffer, voiceOf.get(call.animalId)!.manifest, nowMs, false)) this.started.add(key);
+                    if (this.play(call, buffer, voiceOf.get(call.animalId)!.manifest, nowMs, CALM_PRIORITY, voiceOf.get(call.animalId)!.speciesProfileId)) this.started.add(key);
                 }
                 this.scheduledTo = to;
                 if (this.started.size > 512) this.started.clear();
@@ -420,18 +448,20 @@ export class ArkAudio {
         this.stepBeds(frame, nowMs);
     }
 
-    private play(call: ArkPlannedCall, buffer: AudioBuffer, manifest: ArkSoundManifest, nowMs: number, alarm: boolean): boolean {
+    private play(call: ArkPlannedCall, buffer: AudioBuffer, manifest: ArkSoundManifest, nowMs: number, priority: number, speciesProfileId = ""): boolean {
         const ctx = this.ctx!;
-        const span = manifest.calls[call.call] ?? manifest.calls[0];
+        const span = call.grain ? manifest.grains[call.call] : manifest.calls[call.call] ?? manifest.calls[0];
         if (!span) return false;
         const cap = ARK_SOUND_TIERS[this.tier].calls;
         const loudness = call.gain;
-        if (this.voices.size >= cap) {
-            if (!alarm) return false;
-            // An alarm takes the quietest calm voice's place.
-            const quietest = Array.from(this.voices).filter((v) => v.mood !== "alarm").sort((a, b) => a.loudness - b.loudness)[0];
+        // (A context call's cap counts callers: a bout's calls follow one another, never over each other.)
+        const others = call.type ? Array.from(this.voices).filter((v) => v.animalId !== call.animalId) : null;
+        if ((others ? new Set(others.map((v) => v.animalId)).size : this.voices.size) >= cap) {
+            if (priority <= CALM_PRIORITY) return false;
+            // A context call (an alarm first) takes the quietest calmer caller's place.
+            const quietest = (others ?? Array.from(this.voices)).filter((v) => v.priority < priority).sort((a, b) => a.priority - b.priority || a.loudness - b.loudness)[0];
             if (!quietest) return false;
-            this.stopVoice(quietest);
+            for (const v of Array.from(this.voices)) if (v.animalId === quietest.animalId && v.priority < priority) this.stopVoice(v);
         }
         const when = ctx.currentTime + Math.max(0, (call.at - nowMs) / 1000);
         const [offset, duration] = span;
@@ -451,7 +481,7 @@ export class ArkAudio {
             source.connect(gain).connect(this.muffle!);
         }
         source.start(when, offset, length);
-        const voice: Voice = {source, gain, ends: when + length / Math.max(call.rate, 0.5), mood: call.mood, loudness, animalId: call.animalId};
+        const voice: Voice = {source, gain, ends: when + length / Math.max(call.rate, 0.5), mood: call.mood, loudness, animalId: call.animalId, priority};
         source.onended = () => {
             this.voices.delete(voice);
             try {
@@ -463,13 +493,24 @@ export class ArkAudio {
             }
         };
         this.voices.add(voice);
-        this.calling.set(call.animalId, {at: call.at, ms: (length / Math.max(call.rate, 0.5)) * 1000});
+        const ms = (length / Math.max(call.rate, 0.5)) * 1000;
+        // (A bout's later calls keep the head up from its first.)
+        const before = this.calling.get(call.animalId);
+        const joined = before && call.type && before.type === call.type && call.at <= before.at + before.ms + 1500;
+        this.calling.set(call.animalId, joined ? {at: before.at, ms: call.at + ms - before.at, type: call.type ?? null} : {at: call.at, ms, type: call.type ?? null});
         if (this.calling.size > 64) this.calling.delete(this.calling.keys().next().value as string);
+        if (call.type) {
+            this.contextUntil.set(call.animalId, Math.max(this.contextUntil.get(call.animalId) ?? 0, call.at + ms));
+            if (this.contextUntil.size > 64) this.contextUntil.delete(this.contextUntil.keys().next().value as string);
+        }
+        this.log.push({at: call.at, animalId: call.animalId, speciesProfileId, type: call.type ?? `calm:${call.mood}`, distance: Math.round(call.distance * 10) / 10});
+        if (this.log.length > 400) this.log.splice(0, this.log.length - 400);
         if (!this.heard.has(manifest)) {
             this.heard.add(manifest);
             this.options.onCredits?.();
         }
-        if (alarm) this.counts.alarms++;
+        if (call.type === "alarm" || (!call.type && call.mood === "alarm")) this.counts.alarms++;
+        else if (call.type) this.counts.context++;
         else this.counts.calls++;
         return true;
     }
@@ -652,8 +693,8 @@ export class ArkAudio {
         return voice ? soundCreditLines([this.manifests.get(voice.speciesProfileId)]) : [];
     }
 
-    /** An animal's latest call heard (shared ms and length), or null. */
-    callOf(animalId: string): {at: number; ms: number} | null {
+    /** An animal's latest call heard (shared ms, length, and its context type: null for a calm call), or null. */
+    callOf(animalId: string): {at: number; ms: number; type: ArkCallType | null} | null {
         return this.calling.get(animalId) ?? null;
     }
 

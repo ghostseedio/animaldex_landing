@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {ArkAudio, type ArkAudioAnimal, type ArkAudioFrame} from "@/ark-scene/ark-audio";
-import {alarmCall, bedsToPlay, listenerMix, planCalls, type ArkCallSource, type ArkListener} from "@/lib/ark-audio-plan";
+import {alarmCall, bedsToPlay, contextBout, listenerMix, planCalls, type ArkCallSource, type ArkListener} from "@/lib/ark-audio-plan";
 import {ARK_HELD_SOUND_BANKS, ARK_SOUND_TIERS} from "@/lib/ark-sound";
 
 const LISTENER: ArkListener = {x: 0, y: 2, z: 0, rightX: 1, rightZ: 0};
@@ -246,4 +246,63 @@ test("ambient beds through the player: loop points, the seam blended once, M4A w
     assert.equal(audio.shot({...clap, credits: ambientCredits([clap.id])}, clap.at - 400), false, "once");
     assert.ok(audio.credits().length > 0);
     audio.dispose();
+});
+
+// MARK: Lane CALLS: context calls from the caller's own bank
+
+const BANK = {calls: [[0, 1.2], [3, 0.4], [6, 2.4], [9, 0.8]] as Array<[number, number]>, grains: [[12, 0.3], [13, 0.25]] as Array<[number, number]>, ioi: 0.5};
+const CALLER = {id: "c1", x: 3, y: 1, z: 4};
+
+test("context bout: each call type plays the nearest of the caller's own calls", () => {
+    const aerial = contextBout(CALLER, {type: "alarm", urgency: 0.9, aerial: true}, BANK, LISTENER, 10_000, "high");
+    assert.deepEqual(aerial.map((c) => c.call), [1], "a raptor in the air: its shortest call, once");
+    assert.ok(aerial[0].rate > 1.03 && aerial[0].type === "alarm" && aerial[0].mood === "alarm");
+    const urgent = contextBout(CALLER, {type: "alarm", urgency: 1}, BANK, LISTENER, 10_000, "high");
+    const calm = contextBout(CALLER, {type: "alarm", urgency: 0}, BANK, LISTENER, 10_000, "high");
+    assert.equal(urgent.length, 3, "close: a bout of three");
+    assert.equal(calm.length, 1, "far: one call");
+    assert.ok(urgent.every((c) => BANK.calls[c.call][1] <= 1.2), "from its shorter calls");
+    for (let i = 1; i < urgent.length; i++) assert.ok(urgent[i].at - urgent[i - 1].at >= BANK.calls[urgent[i - 1].call][1] * 1000 * 0.6, "one after another, not over each other");
+    const roar = contextBout(CALLER, {type: "territorial", urgency: 0.5}, BANK, LISTENER, 10_000, "high");
+    assert.deepEqual(roar.map((c) => c.call), [2], "territorial: its longest call");
+    const growl = contextBout(CALLER, {type: "warning", urgency: 0.8}, BANK, LISTENER, 10_000, "high");
+    assert.ok(growl.length === 2 && growl.every((c) => c.rate < 1 && BANK.calls[c.call][1] >= 0.8), "a warning: its longer calls, low");
+    const contact = contextBout(CALLER, {type: "contact", urgency: 0.5}, BANK, LISTENER, 10_000, "high");
+    assert.ok(contact[0].grain && contact[0].call < BANK.grains.length, "contact: a short grain of its calls");
+    assert.ok(contact[0].gain < roar[0].gain, "softer");
+    assert.deepEqual(contextBout(CALLER, {type: "contact", urgency: 0.5}, {...BANK, grains: []}, LISTENER, 10_000, "high").map((c) => [c.call, Boolean(c.grain)]), [[1, false]], "no grains: its shortest call");
+    assert.equal(contextBout(CALLER, {type: "territorial", urgency: 1}, {calls: [], grains: BANK.grains}, LISTENER, 10_000, "high").length, 0, "no calls of its own: silent, never a stand-in");
+    assert.equal(contextBout({...CALLER, x: 500}, {type: "territorial", urgency: 1}, BANK, LISTENER, 10_000, "high").length, 0, "out of hearing");
+});
+
+test("player: context calls play from the caller's own bank, alarms first and taking a calm voice's place; its head comes up with the call", async () => {
+    const ctx = new FakeContext();
+    const audio = new ArkAudio({soundBase: "https://store.example", tier: "low", fetch: fakeFetch([]), createContext: () => ctx as unknown as AudioContext});
+    audio.unlock();
+    const list = animals(6);
+    // Load the banks, fill the voices with calm calls.
+    for (let t = 0; t < 30_000; t += 100) {
+        ctx.currentTime = t / 1000;
+        audio.step(frame(t, list));
+        if (t % 1000 === 0) await settle();
+    }
+    const calm = audio.counts.calls;
+    ctx.currentTime = 31;
+    audio.step(frame(31_000, list, {calls: [{id: "a1", type: "alarm", urgency: 1}, {id: "a2", type: "territorial", urgency: 0.5}], alarms: ["a1"]}));
+    assert.equal(audio.counts.alarms, 3, "the alarm bout (three calls), not again for the reactive layer's own alarm list");
+    assert.ok(audio.counts.context >= 1, "the territorial call plays");
+    assert.ok(new Set(audio.log.filter((l) => l.at >= 31_000).map((l) => l.animalId)).size <= ARK_SOUND_TIERS.low.calls, "within the cap (callers at once)");
+    const logged = audio.log.filter((l) => l.at >= 31_000).map((l) => l.type);
+    assert.equal(logged[0], "alarm", "alarms first");
+    assert.ok(logged.includes("territorial"));
+    assert.equal(audio.callOf("a2")?.type, "territorial", "its head pose knows the call");
+    assert.equal(audio.callOf("a1")?.type, "alarm");
+    assert.ok(audio.counts.calls >= calm);
+    // Its calm calls wait while its context call sounds.
+    const before = audio.log.filter((l) => l.animalId === "a2" && l.type.startsWith("calm")).length;
+    for (let t = 31_100; t < 33_000; t += 100) {
+        ctx.currentTime = t / 1000;
+        audio.step(frame(t, list));
+    }
+    assert.equal(audio.log.filter((l) => l.animalId === "a2" && l.type.startsWith("calm") && l.at < 33_000 && l.at > 31_000).length, 0, `no calm call over its roar (${before} before)`);
 });

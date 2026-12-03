@@ -5479,7 +5479,9 @@ const walkOf = (slug: string): number => {
             if (!steeredHere) byId.set(e.animal.id, c);
             const steeredAt = steeredHere ? steering!.at() : null;
             const court = courtedBy.get(e.animal.id);
-            const grown = steering ? (liveliness.ageOf(e)?.stage ?? "adult") === "adult" : undefined;
+            // (Lane CALLS: its sex, whether it is grown and in season, for everyone now: a rival in earshot hears the
+            // place is held, a mate in season is called to, steered or not.)
+            const grown = (liveliness.ageOf(e)?.stage ?? "adult") === "adult";
             inputs.push({
                 id: e.animal.id,
                 slug: e.animal.model_slug,
@@ -5503,13 +5505,13 @@ const walkOf = (slug: string): number => {
                 // A predator running down its prey in a meal's chase (`acts.ts`): nearby prey scatter from it.
                 // (PC-FEEL: the steered one in a practice hunt's rush, too.)
                 chasing: steeredHere ? Boolean(steering!.chasing?.()) : Boolean(e.act?.role === "hunter" && (e.act.speed ?? 0) > Math.max(e.length, 0.3) * 1.2),
+                sex: sexLook(e.animal.id, e.animal.model_slug).sex,
+                adult: grown,
+                inSeason: seasonFactor(speciesRecipes(e.animal.model_slug), "mating", epochNow) > 0.5,
                 ...(steering
                     ? {
                           steered: steeredHere,
                           roomy: !steering.live,
-                          sex: sexLook(e.animal.id, e.animal.model_slug).sex,
-                          adult: grown,
-                          inSeason: seasonFactor(speciesRecipes(e.animal.model_slug), "mating", epochNow) > 0.5,
                           courted: court && court.until > epochNow ? {by: court.by, answer: court.answer} : null
                       }
                     : {}),
@@ -5561,6 +5563,8 @@ const walkOf = (slug: string): number => {
             sight: queries.sight,
             refuge: queries.refuge
         });
+        // Lane CALLS: the calls it started this frame (alarms, warnings, territory, courtship, contact) go to the sound.
+        liveliness.heardCalls(reactive.callsNow());
         out.forEach((o, id) => {
             const c = byId.get(id);
             if (!c) return;
@@ -8368,8 +8372,10 @@ const walkOf = (slug: string): number => {
                     where.roll += idle.roll;
                     where.base += idle.lift * candidate.modelScale;
                 }
-                // Calling (sound on): its head comes up for the call it is heard making (`liveliness-scene.ts`).
-                if (!where.water) where.pitch -= 0.16 * liveliness.callLiftOf(animal.id);
+                // Calling (sound on): its head comes up for the call it is heard making (`liveliness-scene.ts`); lane
+                // CALLS: by the call's type (up for a howl or a song, low and forward for a growl).
+                const callPose = where.water ? null : liveliness.callPoseOf(animal.id);
+                if (callPose) where.pitch += callPose.body * callPose.lift;
                 // A camera close by: now and then it glances at it, more often the sharper it is.
                 // (With the reactive layer the head looks at the camera instead: `watch_camera`, `investigate_camera`.)
                 const looking = candidate.distance < GLANCE_WITHIN && !where.afloat && !entry.reactive ? glance(entry.stats.intelligence, now, entry.phase) : 0;
@@ -9097,6 +9103,16 @@ const walkOf = (slug: string): number => {
             // Powers you can see: head up in alarm, or a hunter's look at a prime one and away (`power-show.ts`).
             const powerHead = level === "near" && !slept && !forcedLook && !reducedMotion ? entry.power?.head : null;
             if (lookAttr && powerHead && powerHead[2] > 0.05) lookAttr.setXYZ(index, powerHead[0], powerHead[1], powerHead[2]);
+            // Lane CALLS: the head in its call (near, awake, sound on): raised for a howl, a roar, a song or an alarm, low
+            // for a growl or a hiss, on top of where it looks, within its plan's limits.
+            const callHead = lookAttr && level === "near" && !slept && !forcedLook && !reducedMotion ? liveliness.callPoseOf(animal.id) : null;
+            if (lookAttr && callHead && callHead.head !== 0) {
+                const limits = headLimits(intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug);
+                const w0 = lookAttr.getZ(index);
+                const w = Math.max(w0, callHead.lift);
+                const pitch = (lookAttr.getY(index) * w0 + callHead.head * callHead.lift) / w;
+                lookAttr.setXYZ(index, (lookAttr.getX(index) * w0) / w, Math.min(Math.max(pitch, -limits.down), limits.up), w);
+            }
             // Lane L2's body channel (w): a swimmer's or a crawler's wave by the distance it moved (near only).
             if (lookAttr) lookAttr.setW(index, level === "near" && !reducedMotion ? l2BodyChannel(l2Of(entry, model.behaviour?.plan), where.x, where.base, where.z, frameDt, entry.length, Boolean(where.water) || (where.afloat && where.base < 0)) : 0);
             // Grazing or browsing on its rig, the head stays where the clip puts it: the look only turns it sideways.

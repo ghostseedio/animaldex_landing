@@ -97,6 +97,7 @@ import {
     type ShelterProfile
 } from "@/lib/ark-liveliness";
 import {ARK_SOUND_TIERS, callMood, type ArkCallMood, type ArkSoundTier} from "@/lib/ark-sound";
+import type {ArkCallType, ArkContextCall} from "@/lib/ark-call-context";
 
 /** A schedule pose as the scene has it (`behaviour-schedule.ts` `TripPose` plus its doing). */
 export type LivePose = {x: number; y: number; z: number; yaw: number; moving: boolean; aloft: boolean; doing: string};
@@ -154,6 +155,16 @@ const AGE_EVERY = 30;
 /** Plans whose young play (the rest only keep close). */
 const DAWN_SINGERS = new Set(["bird", "frog", "mammal"]);
 
+/** Lane CALLS: the head's pitch (up positive) and the body's (nose up negative) at the height of a call, by its type. */
+const CALL_POSE: Record<ArkCallType | "calm", {head: number; body: number}> = {
+    calm: {head: 0, body: -0.16},
+    alarm: {head: 0.25, body: -0.16},
+    warning: {head: -0.28, body: 0.06},
+    territorial: {head: 0.5, body: -0.22},
+    courtship: {head: 0.3, body: -0.16},
+    contact: {head: 0.12, body: -0.1}
+};
+
 /** Body plans that live in the water (their young gather there). */
 const WATER_PLANS = new Set(["fish", "ray", "cetacean", "cephalopod", "jellyfish", "eel", "sessile"]);
 type Young = {age: ArkAge; parent: string | null; at: number};
@@ -205,6 +216,8 @@ export class ArkLiveliness {
     private nowMs = Date.now();
     private audioAnimals: ArkAudioAnimal[] = [];
     private alarms: string[] = [];
+    /** Lane CALLS: the context calls the reactive layer started this frame (`heardCalls`). */
+    private contextCalls: Array<{id: string} & ArkContextCall> = [];
     private beds: ArkAudioBed[] = [];
     private bedsAt = -1;
     /** Thunder is asked for in back-to-back windows: the next one starts here (shared ms). */
@@ -934,6 +947,27 @@ export class ArkLiveliness {
         return call ? callLift(this.nowMs - call.at, call.ms) : 0;
     }
 
+    /** Lane CALLS: the calls the reactive layer started this frame (`ReactiveLayer.callsNow`), for the sound. */
+    heardCalls(calls: ReadonlyArray<{id: string} & ArkContextCall>) {
+        if (this.audio.playing && calls.length) for (const c of calls) this.contextCalls.push(c);
+    }
+
+    /**
+     * Lane CALLS: its head in the call it is heard making now (sound on): how far into the pose (0…1) and the pose's
+     * head pitch (radians, up positive) and body pitch (the scene's pitch, nose up negative) for the call's type, or
+     * null. A howl, a roar or a song is given with the head up (a wolf points its muzzle up to howl: Harrington &
+     * Asa 2003); an alarm with the head up and alert; a warning (a growl, a hiss) with the head low and forward
+     * (canid and felid threat postures: Fox 1969; Leyhausen 1979); a contact call with a small lift.
+     */
+    callPoseOf(animalId: string): {lift: number; head: number; body: number} | null {
+        const call = this.audio.playing ? this.audio.callOf(animalId) : null;
+        if (!call) return null;
+        const lift = callLift(this.nowMs - call.at, call.ms);
+        if (lift <= 0) return null;
+        const pose = CALL_POSE[call.type ?? "calm"];
+        return {lift, head: pose.head, body: pose.body};
+    }
+
     // MARK: Once a frame
 
     /** After the animals: the weather drawn, the traces' clocks, the sound, the worn paths. */
@@ -987,12 +1021,13 @@ export class ArkLiveliness {
             right.y = 0;
             if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
             right.normalize();
-            this.audio.step({nowMs: this.nowMs, listener: {x: camera.position.x, y: camera.position.y, z: camera.position.z, rightX: right.x, rightZ: right.z}, animals: this.audioAnimals, alarms: this.alarms, beds: this.beds, underwater});
+            this.audio.step({nowMs: this.nowMs, listener: {x: camera.position.x, y: camera.position.y, z: camera.position.z, rightX: right.x, rightZ: right.z}, animals: this.audioAnimals, alarms: this.alarms, calls: this.contextCalls, beds: this.beds, underwater});
         } else {
             this.audio.step({nowMs: this.nowMs, listener: {x: 0, y: 0, z: 0, rightX: 1, rightZ: 0}, animals: [], alarms: [], beds: []});
         }
         this.audioAnimals = [];
         this.alarms = [];
+        this.contextCalls = [];
         this.stepWorn(target, scheduled, routeOf);
         this.split.step += performance.now() - started;
         this.spent += performance.now() - started;
