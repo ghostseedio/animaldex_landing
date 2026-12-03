@@ -78,6 +78,7 @@ test("STRUGGLE: a felid with a side set made on its posed lie plays only that se
     for (const name of Array.from(SIDE_SET)) assert.ok(rigClip(m, "bengal-tiger", name), name);
     for (const name of ["lie_down", "lie", "sleep", "sleep_curl", "get_up", "get_up_fast"]) assert.equal(rigClip(m, "bengal-tiger", name), null, name);
     for (const name of Array.from(SIDE_SET)) assert.equal(rigClip(manifest("bengal-tiger", "v5+v6"), "bengal-tiger", name), null, `live ${name}`);
-    // the bobcat and Pallas's cat, whose posed lie fails the gate, lie in a re-made lying set of their own
-    assert.ok(lyingV3Rig("lying1+v6", "bobcat") && lyingV3Rig("lying1+v6", "pallass-cat"));
+    // the four re-rigged (one hind leg placed from the top of the rump) take the same side set; Pallas's cat is held
+    for (const slug of ["bobcat", "margay", "serval", "snow-leopard"]) assert.ok(sideOnPosedRig("v5.2+side1+v6", slug), slug);
+    assert.ok(!sideOnPosedRig("v5.2+side1+v6", "pallass-cat"));
 });

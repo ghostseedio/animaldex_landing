@@ -234,11 +234,7 @@ export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "
  */
 // (PETS-RIG lean stage 13: the parma wallaby, quokka and Tasmanian pademelon passed from every side; the dusky pademelon and
 // yellow-footed rock wallaby held, a hind foot raised; the agile and red-necked wallabies not mapped.)
-export const OWN_LYING_V3: ReadonlySet<string> = new Set(["capybara", "red-kangaroo", "parma-wallaby", "quokka", "tasmanian-pademelon",
-    // STRUGGLE (coordinator 70, 2026-12-03): the bobcat and Pallas's cat, whose posed lie fails the gate (a hind leg 18% of
-    // its height off the ground; 1.7% under it): their lying set made again (lying.py's sternal search) with a side set
-    // (struggle/felids/felid_lying.py).
-    "bobcat", "pallass-cat"]);
+export const OWN_LYING_V3: ReadonlySet<string> = new Set(["capybara", "red-kangaroo", "parma-wallaby", "quokka", "tasmanian-pademelon"]);
 /** A v3 rig whose lying set `lying.py` re-made (its code), of a species allowed above. */
 export function lyingV3Rig(code: unknown, slug: string): boolean {
     return typeof code === "string" && code.startsWith("lying") && OWN_LYING_V3.has(slug);
@@ -255,7 +251,10 @@ export const SIDE_ON_POSED: ReadonlySet<string> = new Set(["amur-leopard", "ande
     // (And the felids that slept standing, their `sleep` an alias of `sleep_stand`, so the posed lie was never tried: a
     // side set rig tries it, and lies in it where it passes.)
     "cougar", "flat-headed-cat", "iberian-lynx", "jaguar", "jaguarundi", "leopard-cat", "ocelot", "oncilla", "persian-leopard", "rusty-spotted-cat",
-    "sunda-clouded-leopard"]);
+    "sunda-clouded-leopard",
+    // (And the four whose one hind leg the auto-rig placed as a sprawled leg from the top of the rump, so their posed
+    // lie failed: re-rigged with the legs placed as mirror pairs, ARK_LEG_SYM=1, struggle/rerig/.)
+    "bobcat", "margay", "serval", "snow-leopard"]);
 /** The side set such a rig brings (above). */
 export const SIDE_SET: ReadonlySet<string> = new Set(["side_down", "side_up", "sleep_side", "lie_side"]);
 /** A v3 rig with a side set baked from the scene's posed lie, of a species allowed above. */
