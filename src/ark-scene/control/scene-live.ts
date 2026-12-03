@@ -18,8 +18,10 @@
 
 import {END_HOLD_MS} from "@/lib/ark-control-end";
 import {abilitiesOf, controllable} from "@/ark-control/species";
+import {cellAllows} from "@/ark-control/rules";
 import type {IslandId} from "@/ark-control/islands";
-import type {ControlDeniedReason, PageReleaseReason, ReleaseReason, Tier} from "@/ark-control/protocol";
+import type {ControlDeniedReason, Mode, PageReleaseReason, ReleaseReason, Tier} from "@/ark-control/protocol";
+import type {TerrainCell} from "@/ark-control/terrain";
 import {cameraWorldOf} from "@/ark-scene/control/camera";
 import {ControlWorld, LiveDriver, PlayerControl, startPoseFor, type ActFlags, type ControlAnimal, type ControlEvent} from "@/ark-scene/control/index";
 import type {NetStatus} from "@/ark-scene/control/net";
@@ -107,6 +109,10 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
     const local = controlWorld.toLocal(world.island, drawn.x, drawn.z);
     const fit = startPoseFor(abilitiesOf(ask.slug), terrain.cell(local.x, local.z), terrain.height(local.x, local.z));
     if (!fit) return deny("not_here", "its kind can't be where it stands");
+    // (PC-FEEL gap 3: drawn up a tree, it starts there, holding on (the mover takes the place it is at), not on the ground
+    // under it with its drawn body hanging where it was. A flyer drawn in the air starts flying there. The server checks
+    // the same rule (`room.ts` plausibleStart, `rules.ts` cellAllows) and answers the ground where it doesn't fit.)
+    const up = upStart(ask, fit, drawn.y ?? fit.y, local.x, local.z, terrain);
     const animal: ControlAnimal = {id, slug: ask.slug, zone: ask.zone, area: ask.area, enclosure: ask.enclosure ?? null};
 
     let control: PlayerControl | null = null;
@@ -162,7 +168,7 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         controlWorld,
         animal,
         ask.ticket,
-        {x: drawn.x, z: drawn.z, yaw: drawn.yaw, y: fit.y, mode: fit.mode},
+        {x: drawn.x + up.dx, z: drawn.z + up.dz, yaw: drawn.yaw, y: up.y, mode: up.mode},
         {url: o.url, island: world.island, tier: o.tier, client: "web", appVersion: o.appVersion, visibility: typeof document === "undefined" ? null : document},
         {},
         emit,
@@ -193,4 +199,34 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
     };
     raf = requestAnimationFrame(frame);
     return {animalId: id, stop: (reason) => finish(reason ?? "player", reason ?? "player"), running: () => !ended};
+}
+
+/**
+ * PC-FEEL gap 3: where a live start begins in height. On the ground's mode (`startPoseFor`), unless it is drawn well up
+ * (half a metre over the ground): then up a tree (`climb`) where its kind may hold on there, else in the air where it
+ * flies; by the server's own cell rule, so the server's answer is the same. A body drawn out on a branch can be over a
+ * cell the tree's climb doesn't reach: it starts on the nearest one within 1.5 m that holds it at the same height
+ * (`dx`, `dz`), never on the ground under it.
+ */
+export function upStart(ask: Pick<ArkControlAsk, "animalId" | "slug" | "zone" | "area" | "enclosure">, fit: {mode: Mode; y: number}, drawnY: number, x: number, z: number, terrain: {cell(x: number, z: number): TerrainCell | null; height(x: number, z: number): number; penOf?(enclosure: string): number | null}): {mode: Mode; y: number; dx: number; dz: number} {
+    const cell = terrain.cell(x, z);
+    const ground = terrain.height(x, z);
+    const stay = {...fit, dx: 0, dz: 0};
+    if (fit.mode !== "ground" || !cell || !(drawnY > ground + 0.5)) return stay;
+    const a = abilitiesOf(ask.slug);
+    const pen = ask.enclosure && terrain.penOf ? terrain.penOf(ask.enclosure) ?? null : null;
+    const facts = {id: ask.animalId, slug: ask.slug, zone: ask.zone, area: ask.area, enclosure: ask.enclosure ?? null, pen};
+    if (cellAllows(a, facts, "climb", cell, drawnY, ground).ok) return {mode: "climb", y: drawnY, dx: 0, dz: 0};
+    if (a.canFly && drawnY > ground + 1 && cellAllows(a, facts, "air", cell, drawnY, ground).ok) return {mode: "air", y: drawnY, dx: 0, dz: 0};
+    if (!a.canClimb && !a.canFly) return stay;
+    for (let r = 0.25; r <= 1.5; r += 0.25) {
+        const steps = Math.max(8, Math.round((2 * Math.PI * r) / 0.25));
+        for (let k = 0; k < steps; k++) {
+            const dx = Math.cos((k / steps) * 2 * Math.PI) * r;
+            const dz = Math.sin((k / steps) * 2 * Math.PI) * r;
+            const c = terrain.cell(x + dx, z + dz);
+            if (c && cellAllows(a, facts, "climb", c, drawnY, terrain.height(x + dx, z + dz)).ok) return {mode: "climb", y: drawnY, dx, dz};
+        }
+    }
+    return stay;
 }

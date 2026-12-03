@@ -14786,6 +14786,10 @@ const walkOf = (slug: string): number => {
             if (!entry || entry.visitor || entry.act || entry.held) return false;
             entry.steered = true;
             entry.recipeAct = null;
+            // (PC-FEEL gap 3: its body is the mover's from now on, which puts it on its branch itself; a seat's offset kept
+            // from its perch (9 m on a capuchin started on the ground) held the drawn body there while it climbed: the
+            // seat's own rule keeps a big offset's height when its motion goes straight up or down.)
+            entry.seat = undefined;
             puppet = next;
             // (While one is steered, ← → are its turns, never the card's paging: `ark-cycle.ts` arkCycleKey.)
             document.documentElement.dataset.arkSteering = "1";
