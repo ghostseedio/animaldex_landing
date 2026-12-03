@@ -125,9 +125,10 @@ export function mossSleeveGeometry(): BufferGeometry {
 
 /**
  * Buttress roots: `fins` thin plank fins round a trunk of radius 1 at scale 1, each running 4 out along the ground and
- * 6 up the trunk, its edge a concave sweep; the bark's pale grey.
+ * 6 up the trunk, its edge a concave sweep; the bark's pale grey. `capped` (the walkers' solid fins, lane SURFACES,
+ * `collide/rock-surfaces.ts`; never drawn): each fin's two sides closed along its edge, so it is solid between them.
  */
-export function buttressGeometry(fins: number): BufferGeometry {
+export function buttressGeometry(fins: number, capped = false): BufferGeometry {
     const b = new Builder();
     const bark = C("#a39b8b");
     const dark = C("#6f685c");
@@ -158,6 +159,16 @@ export function buttressGeometry(fins: number): BufferGeometry {
                 const e0: V3 = [r0 * dx + side * px * (1 - s / steps), y0, r0 * dz + side * pz * (1 - s / steps)];
                 const e1: V3 = [r1 * dx + side * px * (1 - (s + 1) / steps), y1, r1 * dz + side * pz * (1 - (s + 1) / steps)];
                 const g0: V3 = [r0 * dx + side * px, -0.3, r0 * dz + side * pz];
+                if (capped && side > 0) {
+                    // (The edge's two sides, from this step to the next, closed by a strip facing up.)
+                    const f0: V3 = [r0 * dx - px * (1 - s / steps), y0, r0 * dz - pz * (1 - s / steps)];
+                    const f1: V3 = [r1 * dx - px * (1 - (s + 1) / steps), y1, r1 * dz - pz * (1 - (s + 1) / steps)];
+                    const up = (a: V3, b2: V3, c2: V3) => (b2[2] - a[2]) * (c2[0] - a[0]) - (b2[0] - a[0]) * (c2[2] - a[2]) > 0;
+                    if (up(e0, e1, f1)) b.tri(e0, e1, f1, c, c, c, 0, 0, 0);
+                    else b.tri(e0, f1, e1, c, c, c, 0, 0, 0);
+                    if (up(e0, f1, f0)) b.tri(e0, f1, f0, c, c, c, 0, 0, 0);
+                    else b.tri(e0, f0, f1, c, c, c, 0, 0, 0);
+                }
                 if (s === 0) b.tri([0.9 * dx + side * px, -0.3, 0.9 * dz + side * pz], g0, o0, dark, dark, c, 0, 0, 0);
                 if (side > 0) {
                     b.tri(o0, e0, o1, c, c, c, 0, 0, 0);

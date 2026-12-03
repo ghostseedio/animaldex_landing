@@ -8,11 +8,12 @@
  *   `asset-rocks.ts` drawnDecorRock and placementMatrix (set down on a steep slope, a made one reached down);
  * - a mountain piece: its made shape as drawn, by `props/areas.ts` mountainPieceMatrix.
  * One the renderer leaves undrawn (behind the falls' sheet) keeps its colliders' flat top. The fallen logs too
- * (`drawnLogPlaces`).
+ * (`drawnLogPlaces`), and the jungle's buttress fins (`drawnButtressPlaces`).
  */
 
 import meshes from "@/ark-scene/collide/rock-meshes.json";
-import {Matrix4} from "three";
+import {Matrix4, Quaternion, Vector3} from "three";
+import {buttressGeometry, jungleFeet} from "@/ark-scene/islands/wild/art/canopy-kit";
 import type {RockPlace, RockShape} from "@/ark-control/rock-surfaces";
 import {RockSurfaces} from "@/ark-control/rock-surfaces";
 import {drawnRockIds} from "@/ark-scene/collide/colliders";
@@ -31,6 +32,13 @@ const decode = (text: string): Uint8Array => (typeof Buffer !== "undefined" ? Ui
 
 /** A shape by its key: `asset:<id>` (its GLB's near detail) or `made:<style>:<variant>:<detail>` (worn, as drawn). */
 export function drawnRockShape(name: string): RockShape | null {
+    if (name === FINS) {
+        // (Drawn without an index: each triangle its own three corners. Capped: solid between a fin's two sides.)
+        const p = buttressGeometry(BUTTRESS_FINS, true).getAttribute("position").array as Float32Array;
+        const index = new Uint16Array(p.length / 3);
+        for (let i = 0; i < index.length; i++) index[i] = i;
+        return {positions: Float32Array.from(p), index};
+    }
     if (name.startsWith("asset:")) {
         const s = ASSET[name.slice(6)];
         if (!s) return null;
@@ -70,7 +78,29 @@ export function drawnRockPlaces(): RockPlace[] {
         if (wild && behindSheet(piece.x, piece.y, piece.z, piece.across * 0.6)) continue;
         out.push({id, shape: madeKey(piece.style, piece.variant), m: elements(mountainPieceMatrix(piece))});
     }
-    out.push(...drawnLogPlaces());
+    out.push(...drawnLogPlaces(), ...drawnButtressPlaces());
+    return out;
+}
+
+/** The jungle's buttress fins' shape: `canopy-kit.ts` buttressGeometry, as many fins as `jungle-render.ts` draws. */
+const BUTTRESS_FINS = 5;
+const FINS = `fins:${BUTTRESS_FINS}`;
+
+/**
+ * The jungle's buttress roots (the owner 2026-12-03, a macaque in the rainforest: "walks straight through the thick
+ * buttress fins"): each buttressed foot's fins (`canopy-kit.ts` jungleFeet), set as `jungle-render.ts` draws them (at
+ * its foot, turned by its yaw, scaled by its trunk's radius), `buttress:<j>` by the foot's index. The trunk's own collider
+ * (a cone, `colliders.ts`) stays; the fins stand round it.
+ */
+export function drawnButtressPlaces(): RockPlace[] {
+    const m = new Matrix4();
+    const q = new Quaternion();
+    const up = new Vector3(0, 1, 0);
+    const out: RockPlace[] = [];
+    jungleFeet().forEach((f, j) => {
+        if (!f.buttress) return;
+        out.push({id: `buttress:${j}`, shape: FINS, m: elements(m.compose(new Vector3(f.x, f.y, f.z), q.setFromAxisAngle(up, f.yaw), new Vector3(f.r, f.r, f.r)))});
+    });
     return out;
 }
 

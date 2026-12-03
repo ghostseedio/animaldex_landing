@@ -14,7 +14,7 @@ import {FACE_STEP, NO_INPUT, startMover, stepMover} from "@/ark-control/movement
 import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import {newMotion, validatePose} from "@/ark-control/validate";
 import {practiceWildSource} from "@/ark-practice/terrain";
-import {drawnLogPlaces, drawnRockPlaces, drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
+import {drawnButtressPlaces, drawnLogPlaces, drawnRockPlaces, drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
 import {floorAssetInfo, floorPlacements, FLOOR_LOG_IDS} from "@/ark-scene/floor-assets";
 import {buildColliders} from "@/ark-scene/collide/colliders";
 import {drawnRocks} from "@/ark-scene/map/rocks";
@@ -71,7 +71,7 @@ test("the asset rocks' and fallen logs' drawn triangles are their GLBs' (run scr
 });
 
 test("every solid drawn rock is placed as drawn: its colliders' id, and its asset's attach points on its surface", () => {
-    const places = drawnRockPlaces().filter((p) => !p.id.startsWith("log:"));
+    const places = drawnRockPlaces().filter((p) => p.id.startsWith("rock"));
     const ids = new Set(drawnRockIds());
     assert.ok(places.length > 950 && places.length <= drawnRocks().length, `places: ${places.length} of ${drawnRocks().length}`);
     for (const p of places) assert.ok(ids.has(p.id), `${p.id}: not a collider's rock`);
@@ -326,4 +326,52 @@ test("a bearded dragon walked over the fallen logs climbs onto the drawn bark or
     }
     assert.ok(steps > 5000 && onLog > 300, `steps ${steps}, on a log ${onLog}`);
     assert.deepEqual(bad.slice(0, 5), [], `${bad.length} steps off the drawn bark or in a log`);
+});
+
+test("a macaque walked in toward a buttressed jungle tree goes onto a fin or stops at it, never through it", () => {
+    // (The owner 2026-12-03, a macaque in the rainforest walking "straight through the thick buttress fins": before, the
+    // fins had no collision at all; 15.8 % of its walks in toward a buttressed trunk went into a fin, up to 2.3 m deep.)
+    const rocks = server.rocks!;
+    const fins = drawnButtressPlaces();
+    assert.ok(fins.length > 300 && fins.every((p) => rocks.has(p.id)), `buttressed feet: ${fins.length}`);
+    const macaque = abilitiesOf("long-tailed-macaque");
+    const mf: AnimalFacts = {...facts, slug: "long-tailed-macaque", zone: "rainforest" as AnimalFacts["zone"]};
+    let steps = 0;
+    let onFin = 0;
+    const bad: string[] = [];
+    for (const p of fins.filter((_, i) => i % 13 === 0)) {
+        const cx = p.m[12];
+        const cz = p.m[14];
+        const r = Math.hypot(p.m[0], p.m[1], p.m[2]);
+        for (let k = 0; k < 16; k++) {
+            const ang = (k / 16) * Math.PI * 2 + 0.11;
+            const dx = Math.cos(ang);
+            const dz = Math.sin(ang);
+            const L = 6 * r + 1;
+            let x = cx + dx * L;
+            let z = cz + dz * L;
+            let y = standingCell(server, x, z, "ground", server.height(x, z)).ground;
+            for (let s = 0.02; s < L; s += 0.02) {
+                const nx = cx + dx * (L - s);
+                const nz = cz + dz * (L - s);
+                const st = standingCell(server, nx, nz, "ground", rockStepOnto(macaque, server, nx, nz, y) ?? y);
+                if (!st.cell || pathVerdict(macaque, mf, server, {x, y, z, mode: "ground"}, {x: nx, y: st.ground, z: nz, mode: "ground"})) break;
+                x = nx;
+                z = nz;
+                y = st.ground;
+                if (st.cell.onRock && !st.cell.rockNormal) continue;
+                steps++;
+                const under = rocks.top(x, z, y + 0.05);
+                const g = server.height(x, z);
+                const drawn = under && under.y > g ? under.y : g;
+                if (under?.id.startsWith("buttress:") && under.y > g + 0.01) onFin++;
+                if (Math.abs(y - drawn) > 0.01) bad.push(`${p.id} at ${x.toFixed(2)},${z.toFixed(2)}: ${(100 * (y - drawn)).toFixed(1)} cm off`);
+                rocks.spans(x, z, (id, lo, hi) => {
+                    if (id.startsWith("buttress:") && y < hi - 0.02 && y + macaque.height > lo + 0.02) bad.push(`${id} at ${x.toFixed(2)},${z.toFixed(2)}: in a fin`);
+                });
+            }
+        }
+    }
+    assert.ok(steps > 20_000 && onFin > 500, `steps ${steps}, on a fin ${onFin}`);
+    assert.deepEqual(bad.slice(0, 5), [], `${bad.length} steps in a fin or off the drawn surface`);
 });
