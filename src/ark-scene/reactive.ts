@@ -48,6 +48,8 @@ import {canEat, type ArkIntelProfile} from "@/ark-scene/intelligence-profile";
 import {headLimits as headLimitsOf, lookAngles, stepHead, wrapAngle, type HeadLimits} from "@/ark-scene/head-look";
 import {animalPersonality, unit, type ArkPersonality} from "@/lib/ark-clock";
 import {alarmLevel} from "@/lib/ark-sound";
+import {callRepertoire} from "@/ark-scene/call-repertoire";
+import {contextCall, type ArkCallMemory, type ArkCallRepertoire, type ArkCallSituation, type ArkContextCall} from "@/lib/ark-call-context";
 import {GAIT_CADENCE} from "@/ark-scene/behaviour-profile";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 
@@ -131,6 +133,8 @@ export type ReactiveInput = {
     inSeason?: boolean;
     /** PC-FEEL: the steered animal displayed to it: it answers (`court_answer`), moves off (`refuse`), or squares up (`rival`). */
     courted?: {by: string; answer: "receptive" | "refuse" | "rival"} | null;
+    /** Lane CALLS: its kind's call repertoire (`call-repertoire.ts`); absent: looked up by its slug. */
+    calls?: ArkCallRepertoire;
 };
 
 export type ReactiveWeather = {rain: number; wind: number; windDirection: number; fog: number; storm: number; lightning?: number};
@@ -225,6 +229,8 @@ export type ReactiveOut = {
     startled?: boolean;
     /** 3.3 batch (A): the predator it reacts to is very close (inside 0.4 of its flight distance): a tail-dropper sheds its tail (`defence-moves.ts`). */
     pressed?: boolean;
+    /** Lane CALLS: the call it starts this frame (an alarm, a warning, a territorial, courtship or contact call), or none. */
+    voice?: ArkContextCall;
 };
 
 /** Asleep, how much of its sight it keeps (its eyes are shut: movement close by), and of its hearing. Smell is as awake. */
@@ -483,6 +489,8 @@ type Agent = {
     moveHold: number;
     /** GLITCH-FIX D: until when a back-off from the camera is still its first step back. */
     backStepUntil: number;
+    /** Lane CALLS: when it last started each type of call. */
+    calls: ArkCallMemory;
 };
 
 function newAgent(id: string, now: number): Agent {
@@ -520,7 +528,8 @@ function newAgent(id: string, now: number): Agent {
         dozing: null,
         bodyGoal: 0,
         moveHold: -1e9,
-        backStepUntil: -1e9
+        backStepUntil: -1e9,
+        calls: {}
     };
 }
 
@@ -565,6 +574,21 @@ export const SCATTER = 0.85;
 /** A chase frightens anything at most this many times the chaser's length away, and at least this far (m), that is not much bigger than it. */
 const CHASE_FRIGHT_LENGTHS = 7;
 const CHASE_FRIGHT_MIN = 8;
+/**
+ * Lane CALLS: what it is doing when it keeps quiet: a frozen, hiding, withdrawn or dead-playing animal is silent (its
+ * stillness is the defence), a fleeing one runs, a stalking hunter is silent, and an alerted one watches before it
+ * calls (its alarm, if any, is the reactive layer's own `called`).
+ */
+const QUIET = new Set<ReactiveAction>(["freeze", "play_dead", "withdraw", "flee", "hide_behind_parent", "stalk", "watch_prey", "alert", "doze", "asleep", "aloft", "off", "make_way"]);
+/** Lane CALLS: how far it listens for a rival, a mate or its group (m): its hearing, within these. */
+const CALL_LISTEN_MIN = 12;
+const CALL_LISTEN_MAX = 45;
+/** Lane CALLS: an animal calls the alarm at most this often (s); the steered one's too. */
+const ALARM_EVERY = 8;
+/** In a storm or a downpour a call does not carry: only an alarm at a predator already close is given. */
+function stormQuiet(world: ReactiveWorld): boolean {
+    return world.weather.storm > 0.5 || world.weather.rain > 0.8;
+}
 
 export class ReactiveLayer {
     private agents = new Map<string, Agent>();
@@ -584,6 +608,9 @@ export class ReactiveLayer {
     private envelope: EnvelopeFn;
     /** PC-FEEL: the steered animal among this frame's inputs, or null. */
     private steeredNow: ReactiveInput | null = null;
+    /** Lane CALLS: the calls started this frame (wild and steered), and the steered one's call memory (by its id). */
+    private voices: Array<{id: string} & ArkContextCall> = [];
+    private steeredCalls: {id: string; memory: ArkCallMemory} | null = null;
     stats: ReactiveStats = {agents: 0, perceptions: 0, sightChecks: 0, ms: 0, alarms: 0};
 
     constructor(options: ReactiveOptions = {}) {
@@ -596,6 +623,8 @@ export class ReactiveLayer {
         this.agents = new Map();
         this.frame = 0;
         this.alarms = [];
+        this.voices = [];
+        this.steeredCalls = null;
         this.sightCache = new Map();
         this.camPrev = null;
         this.camVel = {x: 0, z: 0};
@@ -608,6 +637,11 @@ export class ReactiveLayer {
     /** The calls made in the last few seconds (for the sound scheduler and tests). */
     recentAlarms(): readonly AlarmCall[] {
         return this.alarms;
+    }
+
+    /** Lane CALLS: every call started in the last frame stepped (alarms first), the steered animal's too: the sound player plays them. */
+    callsNow(): ReadonlyArray<{id: string} & ArkContextCall> {
+        return this.voices;
     }
 
     /** Its memory, for tests and the tap card's debug line. */
@@ -657,6 +691,7 @@ export class ReactiveLayer {
         this.camPrev = cam ? {...cam} : null;
         const byId = new Map(inputs.map((i) => [i.id, i]));
         this.steeredNow = inputs.find((i) => i.steered) ?? null;
+        this.voices = [];
         const near = cam
             ? inputs
                   .map((i) => ({i, d: Math.hypot(i.shared.x - cam.x, i.shared.z - cam.z)}))
@@ -751,6 +786,8 @@ export class ReactiveLayer {
             agent.threat = null;
             out.set(i.id, this.output(agent, i, "off", false, 0, null, false));
         }
+        if (this.steeredNow) this.steeredCall(this.steeredNow, world, around, out);
+        if (this.voices.length > 1) this.voices.sort((a, b) => (a.type === "alarm" ? 0 : 1) - (b.type === "alarm" ? 0 : 1));
         stats.alarms = this.alarms.length;
         stats.ms = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
         this.stats = stats;
@@ -788,7 +825,8 @@ export class ReactiveLayer {
 
         // Perception, staggered by id so not everyone looks on the same frame.
         const stagger = Math.floor(unit(me.id, "perceive") * this.budget.perceiveEvery);
-        if ((this.frame + stagger) % this.budget.perceiveEvery === 0 || !agent.perceived.length) {
+        const perceiveFrame = (this.frame + stagger) % this.budget.perceiveEvery === 0 || !agent.perceived.length;
+        if (perceiveFrame) {
             stats.perceptions++;
             const sentinelNow = this.onWatch(me, around, world);
             // As far as it could see anything: a big animal moving (1.7x), a bird on the sky (2.6x), the sentinel further.
@@ -883,6 +921,8 @@ export class ReactiveLayer {
         // MARK: Danger
         let action: ReactiveAction = agent.choice;
         let called = false;
+        let alarmVoice: ArkContextCall | null = null;
+        const calls = me.calls ?? callRepertoire(me.slug, p);
         // 3.3 batch (A): defence moves (`defence-moves.ts`).
         let pressed = false;
         let target: {x: number; z: number} = {x: 0, z: 0};
@@ -929,10 +969,14 @@ export class ReactiveLayer {
             // It calls the alarm once at the start (a sentinel, an alarm-caller, a group animal), never more than every 8 s.
             // In a storm or a downpour it keeps low and quiet (a call would not carry): it calls only at a predator already
             // inside its flight distance. Weather itself (thunder, lightning, wind) never sets off an alarm.
-            const stormQuiet = world.weather.storm > 0.5 || world.weather.rain > 0.8;
-            if ((p.alarm || p.sentinel) && world.now - agent.calledAt > 8 && danger && (!stormQuiet || d < flightDistance)) {
+            // (Lane CALLS: and any kind whose own text names its alarm call: a deer's bark, a marmot's whistle.)
+            const quiet = stormQuiet(world);
+            if ((p.alarm || p.sentinel || calls.alarm) && world.now - agent.calledAt > ALARM_EVERY && danger && (!quiet || d < flightDistance)) {
                 called = true;
                 agent.calledAt = world.now;
+                agent.calls.alarm = world.now;
+                // More pressing the closer it is (Manser 2001); a raptor in the air gets the short high call (Marler 1955).
+                alarmVoice = {type: "alarm", urgency: clamp01(1 - d / Math.max(flightDistance * 2, 1)), aerial: Boolean(byId.get(danger.id)?.shared.aloft)};
                 this.alarms.push({caller: me.id, slug: me.slug, x: me.shared.x, z: me.shared.z, tx: danger.x, tz: danger.z, at: world.now, threat: danger.id});
             }
             // It looks at the threat; on an alarm, first toward the caller, then where the caller looked.
@@ -1197,7 +1241,100 @@ export class ReactiveLayer {
         const result = this.output(agent, me, action, called, alarmed, look ? lookLabel : null, true);
         // 3.3 batch (A): defence moves.
         if (pressed) result.pressed = true;
+        // Lane CALLS: its alarm, else (on its perception frames) the call the moment asks for, at its kind's own rate.
+        let voice = alarmVoice;
+        if (!voice && perceiveFrame && !QUIET.has(action) && !stormQuiet(world) && (calls.warning || calls.territorial || calls.courtship || calls.contact)) {
+            const threat = danger ? {distance: Math.hypot(me.shared.x - danger.x, me.shared.z - danger.z), flightDistance: p.flight * person.fleeDistance, aerial: Boolean(byId.get(danger.id)?.shared.aloft)} : heardNow ? {distance: Infinity, flightDistance: 1, aerial: false} : null;
+            const displaying = action === "threat_display" || (action === "shield_young" && pressed);
+            voice = contextCall(me.id, calls, this.callSituation(me, calls, world, around, byId, youngOf, threat, displaying), agent.calls);
+            if (voice) agent.calls[voice.type] = world.now;
+        }
+        if (voice) {
+            result.voice = voice;
+            this.voices.push({id: me.id, ...voice});
+        }
         return result;
+    }
+
+    /**
+     * Lane CALLS: what it knows for its calls: the threat (if any), its display, the nearest rival and (in season) mate
+     * of its kind, its nearest group mate, and its young or its parent.
+     */
+    private callSituation(
+        me: ReactiveInput,
+        calls: ArkCallRepertoire,
+        world: ReactiveWorld,
+        around: (x: number, z: number, r: number) => ReactiveInput[],
+        byId: Map<string, ReactiveInput>,
+        youngOf: Map<string, ReactiveInput[]>,
+        threat: ArkCallSituation["threat"],
+        displaying: boolean
+    ): ArkCallSituation {
+        const s: ArkCallSituation = {now: world.now, length: me.length, hearing: me.intel.hearing, adult: me.adult, sex: me.sex ?? null, threat, displaying};
+        const dist = (o: ReactiveInput) => Math.hypot(o.shared.x - me.shared.x, o.shared.z - me.shared.z);
+        if (calls.territorial || calls.courtship || calls.contact) {
+            const listen = Math.min(Math.max(me.intel.hearing * 1.5, CALL_LISTEN_MIN), CALL_LISTEN_MAX);
+            let rival = Infinity;
+            let mate = Infinity;
+            let kin = Infinity;
+            for (const o of around(me.shared.x, me.shared.z, listen)) {
+                if (o.id === me.id || o.slug !== me.slug || this.sleeping(o) || o.id === me.parentId || o.parentId === me.id) continue;
+                const d = dist(o);
+                kin = Math.min(kin, d);
+                if (calls.territorial && rivalOf(me, o)) rival = Math.min(rival, d);
+                if (calls.courtship && me.inSeason && me.adult && o.adult && me.sex && o.sex && me.sex !== o.sex) mate = Math.min(mate, d);
+            }
+            s.rival = Number.isFinite(rival) ? rival : null;
+            s.mate = Number.isFinite(mate) ? mate : null;
+            s.kinGap = Number.isFinite(kin) ? kin : null;
+        }
+        if (calls.contact) {
+            const parent = me.parentId ? byId.get(me.parentId) : null;
+            if (parent && !this.sleeping(parent)) {
+                s.youngGap = dist(parent);
+                s.young = true;
+            } else {
+                const young = youngOf.get(me.id);
+                if (young?.length) s.youngGap = Math.max(...young.map(dist));
+            }
+        }
+        return s;
+    }
+
+    /**
+     * Lane CALLS: the steered animal calls too, when it meets others: its alarm at a predator coming close (its kind
+     * hears it as any alarm), a warning at one squaring up to it, a territorial call at a rival, a courtship call at a
+     * mate in season, a contact call when its group is out of touch. It is never stepped itself; this is its voice.
+     */
+    private steeredCall(me: ReactiveInput, world: ReactiveWorld, around: (x: number, z: number, r: number) => ReactiveInput[], out: Map<string, ReactiveOut>) {
+        const calls = me.calls ?? callRepertoire(me.slug, me.intel);
+        if (!(calls.alarm || calls.warning || calls.territorial || calls.courtship || calls.contact)) return;
+        if (!this.steeredCalls || this.steeredCalls.id !== me.id) this.steeredCalls = {id: me.id, memory: {}};
+        const memory = this.steeredCalls.memory;
+        const listen = Math.min(Math.max(me.intel.hearing * 1.5, CALL_LISTEN_MIN), CALL_LISTEN_MAX);
+        let threat: {o: ReactiveInput; d: number; flight: number} | null = null;
+        let squared = false;
+        for (const o of around(me.shared.x, me.shared.z, listen)) {
+            if (o.id === me.id || this.sleeping(o)) continue;
+            const d = Math.hypot(o.shared.x - me.shared.x, o.shared.z - me.shared.z);
+            if (this.eats(o, me) && !(o.shared.aloft && !o.intel.hunt.includes("aerial_swoop"))) {
+                const flight = Math.max(me.intel.flight * threatScale(me, o), 2);
+                if (d < flight * 1.5 && (!threat || d < threat.d)) threat = {o, d, flight};
+            }
+            const r = out.get(o.id);
+            if (r && r.looking === me.id && r.action === "threat_display" && d < Math.max(4 * me.length, 3)) squared = true;
+        }
+        let voice: ArkContextCall | null = null;
+        if (threat && calls.alarm && world.now - (memory.alarm ?? -1e9) > ALARM_EVERY && (!stormQuiet(world) || threat.d < threat.flight)) {
+            voice = {type: "alarm", urgency: clamp01(1 - threat.d / Math.max(threat.flight * 2, 1)), aerial: Boolean(threat.o.shared.aloft)};
+            this.alarms.push({caller: me.id, slug: me.slug, x: me.shared.x, z: me.shared.z, tx: threat.o.shared.x, tz: threat.o.shared.z, at: world.now, threat: threat.o.id});
+        } else if (!stormQuiet(world) && (this.frame + Math.floor(unit(me.id, "perceive") * this.budget.perceiveEvery)) % this.budget.perceiveEvery === 0) {
+            const situation = this.callSituation(me, calls, world, around, new Map(), new Map(), threat ? {distance: threat.d, flightDistance: threat.flight, aerial: Boolean(threat.o.shared.aloft)} : null, squared);
+            voice = contextCall(me.id, calls, situation, memory);
+        }
+        if (!voice) return;
+        memory[voice.type] = world.now;
+        this.voices.push({id: me.id, ...voice});
     }
 
     /** Asleep in the shared layer and not woken here (a woken one counts as awake: a woken lion is a threat again). */
