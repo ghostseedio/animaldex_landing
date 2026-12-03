@@ -9,13 +9,14 @@
  * - a mountain piece: its made shape as drawn, by `props/areas.ts` mountainPieceMatrix.
  * One the renderer leaves undrawn (behind the falls' sheet) keeps its colliders' flat top. The fallen logs too
  * (`drawnLogPlaces`), the jungle's buttress fins (`drawnButtressPlaces`), and the desert's buttes and hoodoos and the sea
- * stacks (`drawnColumnPlaces`).
+ * stacks (`drawnColumnPlaces`), and the rest of WORLD-ART's landforms (`drawnLandformPlaces`).
  */
 
 import meshes from "@/ark-scene/collide/rock-meshes.json";
 import {Matrix4, Quaternion, Vector3} from "three";
 import {buttressGeometry, jungleFeet} from "@/ark-scene/islands/wild/art/canopy-kit";
 import {COLUMN_KINDS, columnGeometry, columnVariantOf, landformPieces} from "@/ark-scene/islands/wild/art/landforms";
+import {DRAWN_LANDFORMS, landformMeshKey} from "@/ark-scene/islands/wild/art/landform-meshes";
 import type {RockPlace, RockShape} from "@/ark-control/rock-surfaces";
 import {RockSurfaces} from "@/ark-control/rock-surfaces";
 import {drawnRockIds} from "@/ark-scene/collide/colliders";
@@ -90,7 +91,7 @@ export function drawnRockPlaces(): RockPlace[] {
         if (wild && behindSheet(piece.x, piece.y, piece.z, piece.across * 0.6)) continue;
         out.push({id, shape: madeKey(piece.style, piece.variant), m: elements(mountainPieceMatrix(piece))});
     }
-    out.push(...drawnLogPlaces(), ...drawnButtressPlaces(), ...drawnColumnPlaces());
+    out.push(...drawnLogPlaces(), ...drawnButtressPlaces(), ...drawnColumnPlaces(), ...drawnLandformPlaces());
     return out;
 }
 
@@ -135,6 +136,29 @@ export function drawnColumnPlaces(): RockPlace[] {
         if (!column || p.float || p.lie) return;
         const shape = `${COLUMN}${column.kind}:${columnVariantOf(p)}`;
         out.push({id: `landform:${p.asset}:${n}`, shape, m: elements(m.compose(new Vector3(p.x, p.y, p.z), q.setFromAxisAngle(up, p.yaw), new Vector3(p.scale, p.scale * p.stretch, p.scale)))});
+    });
+    return out;
+}
+
+/**
+ * WORLD-ART's landforms drawn from their files (`landform-meshes.ts` DRAWN_LANDFORMS: the outcrops and boulders, lava
+ * rocks, termite mounds, the crater's crags and ridges, the jungle's logs and roots, driftwood; the owner 2026-12-03, an
+ * animal "in mid air" off a big open-land boulder): each as `landforms.ts` draws it (its yaw, then laid over about x if it
+ * lies; scaled, stretched if it stands), `landform:<asset>:<n>`, its collider's id (a crater ridge's three circles are
+ * its parts), which the drawn shape replaces.
+ */
+export function drawnLandformPlaces(): RockPlace[] {
+    const m = new Matrix4();
+    const q = new Quaternion();
+    const up = new Vector3(0, 1, 0);
+    const lieTurn = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+    const out: RockPlace[] = [];
+    landformPieces().forEach((p, n) => {
+        if (p.float || !DRAWN_LANDFORMS.includes(p.asset) || !ASSET[landformMeshKey(p.asset)]) return;
+        q.setFromAxisAngle(up, p.yaw);
+        if (p.lie) q.multiply(lieTurn);
+        m.compose(new Vector3(p.x, p.y, p.z), q, p.lie ? new Vector3(p.scale, p.scale, p.scale) : new Vector3(p.scale, p.scale * p.stretch, p.scale));
+        out.push({id: `landform:${p.asset}:${n}`, shape: `asset:${landformMeshKey(p.asset)}`, m: elements(m)});
     });
     return out;
 }

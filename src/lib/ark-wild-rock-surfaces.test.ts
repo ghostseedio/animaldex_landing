@@ -14,7 +14,8 @@ import {FACE_STEP, NO_INPUT, startMover, stepMover} from "@/ark-control/movement
 import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import {newMotion, validatePose} from "@/ark-control/validate";
 import {practiceWildSource} from "@/ark-practice/terrain";
-import {drawnButtressPlaces, drawnColumnPlaces, drawnLogPlaces, drawnRockPlaces, drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
+import {DRAWN_LANDFORMS, landformMeshKey} from "@/ark-scene/islands/wild/art/landform-meshes";
+import {drawnButtressPlaces, drawnColumnPlaces, drawnLandformPlaces, drawnLogPlaces, drawnRockPlaces, drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
 import {floorAssetInfo, floorPlacements, FLOOR_LOG_IDS} from "@/ark-scene/floor-assets";
 import {buildColliders} from "@/ark-scene/collide/colliders";
 import {drawnRocks} from "@/ark-scene/map/rocks";
@@ -67,6 +68,14 @@ test("the asset rocks' and fallen logs' drawn triangles are their GLBs' (run scr
         assert.ok(stored[id], `${id}: no drawn triangles`);
         assert.equal(stored[id].file, file, `${id}: triangles of another file`);
         assert.equal(stored[id].sha, createHash("sha256").update(readFileSync(path.join(process.cwd(), "public/ark/assets/v1", file))).digest("hex").slice(0, 16), `${id}: ${file} changed since its triangles were read`);
+    }
+    // (WORLD-ART's landforms drawn from their files.)
+    for (const asset of DRAWN_LANDFORMS) {
+        const key = landformMeshKey(asset);
+        const file = `rocks/${asset}.lod0.glb`;
+        assert.ok(stored[key], `${key}: no drawn triangles`);
+        assert.equal(stored[key].file, file, `${key}: triangles of another file`);
+        assert.equal(stored[key].sha, createHash("sha256").update(readFileSync(path.join(process.cwd(), "public/ark/assets/v1", file))).digest("hex").slice(0, 16), `${key}: ${file} changed since its triangles were read`);
     }
 });
 
@@ -437,4 +446,62 @@ test("an ibis walked in toward the buttes, hoodoos and sea stacks goes up their 
     }
     assert.ok(steps > 10_000 && onRock > 500 && landings > 150, `steps ${steps}, on a column ${onRock}, landings ${landings}`);
     assert.deepEqual(bad.slice(0, 5), [], `${bad.length} steps in a column or landings off its top`);
+});
+
+test("a fox walked in toward the outcrops, boulders, lava rocks, crags, jungle logs and roots and driftwood stands on them as drawn, never in mid air, never in them; a landing is on the drawn top", () => {
+    // (The owner 2026-12-03, an animal "in mid air" off a big open-land boulder: WORLD-ART's landforms were circles with
+    // one flat top at their full height; a fox walking in toward them stood in mid air at 10 % of its steps, up to 2.6 m,
+    // went into the rock on 18 % of its walks, and a landing over a crag came down up to 22 m off it.)
+    const rocks = server.rocks!;
+    const pieces = drawnLandformPlaces();
+    assert.ok(pieces.length >= 35 && pieces.every((p) => rocks.has(p.id)), `landforms: ${pieces.length}`);
+    const fox = abilitiesOf("red-fox");
+    const ff: AnimalFacts = {...facts, slug: "red-fox"};
+    let steps = 0;
+    let onRock = 0;
+    let landings = 0;
+    const bad: string[] = [];
+    for (const p of pieces) {
+        const cx = p.m[12];
+        const cz = p.m[14];
+        // (Its size: the longest of its matrix's axes times the made piece's few metres.)
+        const r = Math.max(Math.hypot(p.m[0], p.m[1], p.m[2]), Math.hypot(p.m[8], p.m[9], p.m[10])) * 3;
+        for (let k = 0; k < 4; k++) {
+            const x = cx + Math.cos(k * 2.4) * 0.1 * r;
+            const z = cz + Math.sin(k * 2.4) * 0.1 * r;
+            const top = rocks.top(x, z);
+            if (!top || top.y < server.height(x, z) + 0.05) continue;
+            landings++;
+            const at = standingCell(server, x, z, "ground", top.y + 0.3).ground;
+            if (Math.abs(at - top.y) > 0.5) bad.push(`${p.id}: a landing at ${at.toFixed(2)} over its top at ${top.y.toFixed(2)}`);
+        }
+        for (let k = 0; k < 8; k++) {
+            const ang = (k / 8) * Math.PI * 2 + 0.11;
+            const dx = Math.cos(ang);
+            const dz = Math.sin(ang);
+            const L = 1.6 * r + 1;
+            let x = cx + dx * L;
+            let z = cz + dz * L;
+            let y = standingCell(server, x, z, "ground", server.height(x, z)).ground;
+            for (let s = 0.04; s < L; s += 0.04) {
+                const nx = cx + dx * (L - s);
+                const nz = cz + dz * (L - s);
+                const st = standingCell(server, nx, nz, "ground", rockStepOnto(fox, server, nx, nz, y) ?? y);
+                if (!st.cell || pathVerdict(fox, ff, server, {x, y, z, mode: "ground"}, {x: nx, y: st.ground, z: nz, mode: "ground"})) break;
+                x = nx;
+                z = nz;
+                y = st.ground;
+                steps++;
+                const g = server.height(x, z);
+                const under = rocks.reach(x, z, y + 0.03, y + 0.03, g + 0.005, g)?.y ?? g;
+                if (under > g + 0.05) onRock++;
+                if (y - Math.max(under, g) > 0.05 && !(st.cell.onRock && !st.cell.rockNormal)) bad.push(`at ${x.toFixed(2)},${z.toFixed(2)}: ${(100 * (y - Math.max(under, g))).toFixed(0)} cm in mid air`);
+                rocks.spans(x, z, (id, lo, hi) => {
+                    if (id.startsWith("landform:") && y < hi - 0.05 && y + fox.height > lo + 0.05) bad.push(`${id} at ${x.toFixed(2)},${z.toFixed(2)}: in the rock`);
+                }, g);
+            }
+        }
+    }
+    assert.ok(steps > 5_000 && onRock > 500 && landings > 100, `steps ${steps}, on a landform ${onRock}, landings ${landings}`);
+    assert.ok(bad.length <= steps * 0.003, `${bad.length} of ${steps} steps in a landform, in mid air or landings off its top: ${bad.slice(0, 5).join("; ")}`);
 });
