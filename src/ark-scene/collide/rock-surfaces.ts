@@ -1,0 +1,84 @@
+/**
+ * The drawn rocks for the walkers' terrain (lane SURFACES, the owner 2026-12-03: "rocks need better collision ... it
+ * should be able to stick to all its sides and roundedness"): every solid drawn rock (`map/rocks.ts` drawnRocks, its id
+ * `colliders.ts` drawnRockIds) as the shape it is drawn with and the matrix it is drawn with, for
+ * `ark-control/rock-surfaces.ts`:
+ * - a decor rock: its asset's near level of detail (`rock-meshes.json`, the GLB's own numbers, `scripts/ark-rock-meshes.mts`)
+ *   or one made in code (`rock-shapes.ts` cachedRock, worn, its finest detail, as `asset-rocks.ts` loads it), set by
+ *   `asset-rocks.ts` drawnDecorRock and placementMatrix (set down on a steep slope, a made one reached down);
+ * - a mountain piece: its made shape as drawn, by `props/areas.ts` mountainPieceMatrix.
+ * One the renderer leaves undrawn (behind the falls' sheet) keeps its colliders' flat top.
+ */
+
+import meshes from "@/ark-scene/collide/rock-meshes.json";
+import {Matrix4} from "three";
+import type {RockPlace, RockShape} from "@/ark-control/rock-surfaces";
+import {RockSurfaces} from "@/ark-control/rock-surfaces";
+import {drawnRockIds} from "@/ark-scene/collide/colliders";
+import {worldDecor} from "@/ark-scene/decor";
+import {behindSheet} from "@/ark-scene/islands/wild/falls";
+import {drawnDecorRock, generatedShape, mountainPieceMatrix, placementMatrix, rockAssetFor} from "@/ark-scene/rock-assets";
+import {allMountainRocks, SOLID_ACROSS} from "@/ark-scene/rock-layout";
+import {cachedRock, ROCK_DETAIL, type RockStyle} from "@/ark-scene/rock-shapes";
+import {arkWildWorld} from "@/ark-scene/world";
+
+type Stored = {file: string; sha: string; positions: string; index: string};
+const ASSET = meshes as unknown as Record<string, Stored>;
+
+const decode = (text: string): Uint8Array => (typeof Buffer !== "undefined" ? Uint8Array.from(Buffer.from(text, "base64")) : Uint8Array.from(atob(text), (c) => c.charCodeAt(0)));
+
+/** A shape by its key: `asset:<id>` (its GLB's near detail) or `made:<style>:<variant>:<detail>` (worn, as drawn). */
+export function drawnRockShape(name: string): RockShape | null {
+    if (name.startsWith("asset:")) {
+        const s = ASSET[name.slice(6)];
+        if (!s) return null;
+        const p = decode(s.positions);
+        const i = decode(s.index);
+        return {positions: new Float32Array(p.buffer, p.byteOffset, p.byteLength / 4), index: new Uint16Array(i.buffer, i.byteOffset, i.byteLength / 2)};
+    }
+    const [, style, variant, detail] = name.split(":");
+    const mesh = cachedRock(style as RockStyle, Number(variant), Number(detail), true);
+    return {positions: mesh.positions, index: mesh.index};
+}
+
+const madeKey = (style: RockStyle, variant: number) => `made:${style}:${variant}:${ROCK_DETAIL[style][0]}`;
+const elements = (m: Matrix4) => Array.from(m.elements);
+
+/** Every solid drawn rock's shape and place (the walkers' rocks, in `drawnRocks`' order and ids). */
+export function drawnRockPlaces(): RockPlace[] {
+    const ids = drawnRockIds();
+    const out: RockPlace[] = [];
+    let n = 0;
+    const wild = arkWildWorld();
+    for (const item of worldDecor()) {
+        if (item.kind !== "rock") continue;
+        const id = ids[n++];
+        const placed = rockAssetFor(item);
+        if (!placed) continue;
+        if (wild && behindSheet(placed.x, placed.y + 0.5 * placed.scale, placed.z, 0.8 * placed.scale)) continue;
+        const made = generatedShape(placed.id);
+        const shape = made ? madeKey(made.style, made.variant) : `asset:${placed.id}`;
+        if (!made && !ASSET[placed.id]) continue;
+        const {drawn, foot} = drawnDecorRock(placed);
+        out.push({id, shape, m: elements(placementMatrix({...drawn, foot}))});
+    }
+    for (const piece of allMountainRocks()) {
+        if (piece.across < SOLID_ACROSS) continue;
+        const id = ids[n++];
+        if (wild && behindSheet(piece.x, piece.y, piece.z, piece.across * 0.6)) continue;
+        out.push({id, shape: madeKey(piece.style, piece.variant), m: elements(mountainPieceMatrix(piece))});
+    }
+    return out;
+}
+
+/** The walkers' drawn rocks (`ark-control/rock-surfaces.ts`): every solid drawn rock's triangles where it is drawn. */
+export function drawnRockSurfaces(): RockSurfaces {
+    const places = drawnRockPlaces();
+    const shapes = new Map<string, RockShape>();
+    for (const p of places) {
+        if (shapes.has(p.shape)) continue;
+        const s = drawnRockShape(p.shape);
+        if (s) shapes.set(p.shape, s);
+    }
+    return new RockSurfaces(shapes, places);
+}

@@ -1,0 +1,65 @@
+#!/usr/bin/env -S npx tsx
+/**
+ * The asset rocks' drawn triangles (lane SURFACES, the owner 2026-12-03: "rocks need better collision ... it should be
+ * able to stick to all its sides and roundedness"): each rock asset's near level of detail
+ * (`public/ark/assets/v1/rocks/<id>.lod0.glb`, what is drawn close by) as the renderer takes it (`asset-rocks.ts` load:
+ * the file's first mesh's geometry, its own numbers), its corners made one where they are the very same point, written
+ * to `src/ark-scene/collide/rock-meshes.json` with each file's hash (`ark-rock-surfaces.test.ts` checks them: run this
+ * again when a rock asset changes). The walkers' rocks (`ark-control/rock-surfaces.ts`) stand a body on these.
+ *
+ *   npx tsx scripts/ark-rock-meshes.mts
+ */
+import {createHash} from "node:crypto";
+import {readFileSync, writeFileSync} from "node:fs";
+import path from "node:path";
+import type {BufferGeometry, Mesh} from "three";
+import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
+import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import {ROCK_ASSET_IDS, rockAssetInfo} from "../src/ark-scene/rock-assets";
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const assets = path.join(root, "public/ark/assets/v1");
+await MeshoptDecoder.ready;
+const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
+
+const out: Record<string, {file: string; sha: string; positions: string; index: string}> = {};
+for (const id of ROCK_ASSET_IDS) {
+    const file = rockAssetInfo(id).lods.find((l) => l.level === "lod0")?.file;
+    if (!file || file.startsWith("gen:")) continue;
+    const bytes = readFileSync(path.join(assets, file));
+    const gltf = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, "");
+    // (As the renderer: the first mesh's geometry, nothing of its node's transform.)
+    let geometry: BufferGeometry | null = null;
+    gltf.scene.traverse((o) => {
+        if (!geometry && (o as Mesh).isMesh) geometry = (o as Mesh).geometry as BufferGeometry;
+    });
+    if (!geometry) throw new Error(`${id}: no mesh`);
+    const g = geometry as BufferGeometry;
+    const p = g.getAttribute("position");
+    if (!(p.array instanceof Float32Array) || p.normalized) throw new Error(`${id}: positions not plain float32 (${p.array.constructor.name})`);
+    const source = g.getIndex();
+    const count = source ? source.count : p.count;
+    const seen = new Map<string, number>();
+    const positions: number[] = [];
+    const index: number[] = [];
+    for (let k = 0; k < count; k++) {
+        const v = source ? source.getX(k) : k;
+        const x = p.getX(v), y = p.getY(v), z = p.getZ(v);
+        const key = `${x},${y},${z}`;
+        let i = seen.get(key);
+        if (i === undefined) {
+            i = positions.length / 3;
+            seen.set(key, i);
+            positions.push(x, y, z);
+        }
+        index.push(i);
+    }
+    if (positions.length / 3 > 65535) throw new Error(`${id}: too many corners for 16-bit`);
+    const f32 = Float32Array.from(positions);
+    const u16 = Uint16Array.from(index);
+    out[id] = {file, sha: createHash("sha256").update(bytes).digest("hex").slice(0, 16), positions: Buffer.from(f32.buffer).toString("base64"), index: Buffer.from(u16.buffer).toString("base64")};
+    console.log(id, `${index.length / 3} triangles, ${positions.length / 3} corners`);
+}
+writeFileSync(path.join(root, "src/ark-scene/collide/rock-meshes.json"), JSON.stringify(out) + "\n");
+console.log("wrote src/ark-scene/collide/rock-meshes.json");

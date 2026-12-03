@@ -37,6 +37,7 @@ import {CELL_SIZE, cellAt, keyIndex, penOfKey, roofedTops, samplerSource, withPe
 import type {IslandId} from "@/ark-control/islands";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {SolidIndex, solidsFromColliders, type ColliderLike} from "@/ark-control/solids";
+import {drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
 import {freshWaterAt} from "@/ark-scene/water-level";
 import {arkWorld} from "@/ark-scene/world";
 import {drawnGroundMesh} from "@/ark-scene/grounding/drawn-ground";
@@ -80,8 +81,9 @@ export function practiceWildSource(half: number, sampler: ArkWorldSampler): Cell
         open: [],
         // (The drawn trees' places, as the server's source has them: lane SURFACES, `trees.ts`.)
         ...(trees ? {trees} : {}),
-        // (The drawn ground, as the server's atlas has it on world v3: lane SURFACES, `terrain.ts` GroundMesh.)
-        ...(arkWorld() === "v3" ? {ground: drawnGroundMesh()} : {})
+        // (The drawn ground and the drawn rocks, as the server's atlas has them on world v3: lane SURFACES, `terrain.ts`
+        // GroundMesh, `rock-surfaces.ts`.)
+        ...(arkWorld() === "v3" ? {ground: drawnGroundMesh(), rocks: drawnRockSurfaces()} : {})
     };
 }
 

@@ -96,6 +96,8 @@ export type PracticeFrame = {
     speed: number;
     mode: MoverState["mode"];
     pitch: number;
+    /** Its roll (rad, the scene's: its left side up positive): on a drawn rock, its body normal to the rock (`rockTiltAt`). */
+    roll?: number;
     moving: boolean;
     /** On the ground (or at a wade): the scene puts it on its own ground; otherwise at `y`. */
     grounded: boolean;
@@ -547,7 +549,10 @@ export class PracticeRoom {
         if (o.colliders && o.terrain.solids && stepUp > 0) {
             // (A rim's from the higher of its two sides, a pool's bed or the ground round it: it stands between them.)
             const under = (c: Collider) => (o.terrain.island === "town" ? Math.max(...[[0, 0], [0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]].map(([u, v]) => o.terrain.height(c.cx + u, c.cz + v))) : o.terrain.height(c.cx, c.cz));
-            const climbable = (c: Collider) => standsOnTop(o.terrain, c) && !c.soft && c.y1 - under(c) <= stepUp;
+            // (A drawn rock's parts: the core judges them by the rock as drawn, `rock-surfaces.ts`; their one flat top is the
+            // highest of what they cover, and a lizard on a boulder's flank was inside them. Lane SURFACES.)
+            const drawn = o.terrain.rocks;
+            const climbable = (c: Collider) => (standsOnTop(o.terrain, c) && !c.soft && c.y1 - under(c) <= stepUp) || Boolean(drawn && c.kind === "rock" && drawn.has(c.id));
             const kept = o.colliders.list.filter((c) => !climbable(c as Collider)) as Collider[];
             if (kept.length < o.colliders.list.length) this.climbSet = new ColliderSet(kept, `${o.colliders.version}:climb:${stepUp}`, [...o.colliders.gates]);
         }
@@ -834,9 +839,11 @@ export class PracticeRoom {
             speed: next.speed,
             mode: next.mode,
             pitch: next.pitch,
+            roll: next.roll,
             moving: next.speed > 0.05,
             // (ZOO-FIX: up on a walkway's deck or a solid's top, at its height: the scene's own ground is the one under it.)
-            grounded: (next.mode === "ground" || next.mode === "wade") && next.y - this.o.terrain.height(next.x, next.z) < 0.15,
+            // (Lane SURFACES: on a drawn rock however low, at its height and turned onto it, never put on the ground under it.)
+            grounded: (next.mode === "ground" || next.mode === "wade") && next.y - this.o.terrain.height(next.x, next.z) < 0.15 && !(next.mode === "ground" && this.o.terrain.rocks && standingCell(this.terrain, next.x, next.z, "ground", next.y).cell?.rockNormal),
             // (A porpoising penguin's leap: its rig's own `porpoise`, the flippers held out in the air; PETS-RIG stage 15.)
             clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : next.mode === "swim" && next.clip === "leap" ? ["porpoise", "swim"] : null,
             behaviour: behaviour?.behaviour.id ?? null,

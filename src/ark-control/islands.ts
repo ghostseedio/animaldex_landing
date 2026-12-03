@@ -126,10 +126,13 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
         // triangles (`terrain.ts` GroundMesh), stored with the atlas; v2 keeps the cells' bilinear ground, to the byte.
         const {arkWorld} = await import("@/ark-scene/world");
         const ground = arkWorld() === "v3" ? (await import("@/ark-scene/grounding/drawn-ground")).drawnGroundMesh() : null;
+        // (And the rocks a body stands on are the drawn rocks' triangles, `rock-surfaces.ts`: the owner 2026-12-03, a
+        // lizard "sitting in mid air" on a rock's one flat top. v3 only, as the ground.)
+        const rocks = arkWorld() === "v3" ? (await import("@/ark-scene/collide/rock-surfaces")).drawnRockSurfaces() : null;
         return {
             island: id,
             half,
-            version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}${ground ? `|ground:${ground.segments}` : ""}`,
+            version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}${ground ? `|ground:${ground.segments}` : ""}${rocks ? `|rocks:${rocksKey(rocks.places)}` : ""}`,
             sampler,
             waterKind: (x, z): WaterKindCode => (freshWaterAt(x, z) >= 0.5 ? WATER_KIND.FRESH : WATER_KIND.SALT),
             penAt: () => 0,
@@ -137,7 +140,8 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
             solids,
             open: [],
             ...(trees ? {trees} : {}),
-            ...(ground ? {ground} : {})
+            ...(ground ? {ground} : {}),
+            ...(rocks ? {rocks} : {})
         };
     }
     const open = await openSet(options.open);
@@ -184,6 +188,14 @@ async function treePlacesOf(sampler: ArkWorldSampler, half: number, wild: boolea
 async function townRoofs(): Promise<RoofIndex> {
     const {townDrawnRoofs} = await import("@/ark-scene/islands/town/roof-perch");
     return townDrawnRoofs();
+}
+
+/** A short fingerprint of the drawn rocks' places (their count and a hash of their shapes and matrices). */
+function rocksKey(places: readonly {id: string; shape: string; m: readonly number[]}[]): string {
+    let h = 2166136261;
+    const text = JSON.stringify(places);
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return `${places.length}:${(h >>> 0).toString(36)}`;
 }
 
 /** A short fingerprint of a solids list (its count and a hash of its numbers), for the source's version. */

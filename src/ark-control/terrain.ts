@@ -26,6 +26,7 @@ import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
 import {RoofIndex, ROOF_OVER, roofMeshesOf, type RoofMesh, type RoofOutline, type StoredRoofMesh} from "@/ark-control/roofs";
 import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
 import {PoolIndex, type StoredPool} from "@/ark-control/pools";
+import {RockSurfaces, tiltOnto, type StoredRocks} from "@/ark-control/rock-surfaces";
 
 export const CELL_SIZE = 1;
 /**
@@ -150,6 +151,8 @@ export type TerrainCell = {
     onRoof?: boolean;
     /** On a rock's or a log's top on the wild island (`standingCell` with a height: `rockTopUnder`). Never stored. */
     onRock?: boolean;
+    /** On a drawn rock (`rock-surfaces.ts`): the surface's normal under its feet (unit, world). Never stored. */
+    rockNormal?: {x: number; y: number; z: number};
     island?: IslandId;
 };
 
@@ -179,6 +182,8 @@ export interface Terrain {
     readonly trees?: TreeIndex | null;
     /** The town zoo's pools as drawn (`pools.ts`): their water read at a point; absent or null: none known. */
     readonly pools?: PoolIndex | null;
+    /** The wild island's rocks as drawn (`rock-surfaces.ts`): their triangles; absent or null: none known (each rock's solids' flat tops). */
+    readonly rocks?: RockSurfaces | null;
     /** The square's middle where it is not (0, 0) (practice's town across the strait); absent: (0, 0). */
     readonly centre?: {x: number; z: number};
     /**
@@ -219,6 +224,8 @@ export interface CellSource {
     readonly pools?: PoolIndex;
     /** The ground as it is drawn (`GroundMesh`): the wild v3 island's; absent: the cells' bilinear ground. */
     readonly ground?: GroundMesh;
+    /** The rocks as drawn (`rock-surfaces.ts`): the wild v3 island's; absent: each rock's solids' flat tops. */
+    readonly rocks?: RockSurfaces;
 }
 
 /**
@@ -438,9 +445,14 @@ const trunkScratch: Solid[] = [];
  * A town building's top at a point as the body check reads it (`SolidIndex.topAt`): its drawn roof over the nearest point
  * of its footprint (a pitched roof's eaves are lower than its ridge, the collider's flat top), else its collider's top.
  */
-export function roofedTops(solids: SolidIndex | null, roofs: RoofIndex | null | undefined): void {
-    if (!solids || !roofs) return;
-    solids.topAt = (s, x, z) => (s.kind === "building" && s.id.startsWith(ROOF_SOLID) ? roofs.topOf(s.id.slice(ROOF_SOLID.length), x, z) ?? s.y1 : s.y1);
+export function roofedTops(solids: SolidIndex | null, roofs: RoofIndex | null | undefined, rocks?: RockSurfaces | null): void {
+    if (!solids || (!roofs && !rocks)) return;
+    solids.topAt = (s, x, z) => {
+        if (roofs && s.kind === "building" && s.id.startsWith(ROOF_SOLID)) return roofs.topOf(s.id.slice(ROOF_SOLID.length), x, z) ?? s.y1;
+        // (A drawn rock's part: the rock's drawn top over the point, none past its drawn outline: lane SURFACES, `rockTopAt`.)
+        if (rocks && s.kind === "rock" && rocks.has(s.id)) return rocks.highest(s.id, x, z);
+        return s.y1;
+    };
 }
 /** A town building's collider id: `town:<building id>` (`islands/town/colliders.ts`). */
 const ROOF_SOLID = "town:";
@@ -485,11 +497,15 @@ export function standingCell(terrain: Terrain, x: number, z: number, mode: strin
             const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED)) | CELL.WALK;
             return {cell: {...cell, height: roof, depth: 0, water: WATER_KIND.NONE, surface: roof, floor: roof, flags, slope: 0, climbTop: 0, onRoof: true}, ground: roof};
         }
-        // On a rock's top (the wild island's solids, exactly: its outline and its height), at the rock's height.
-        const rock = rockTopUnder(terrain, x, z, y, cell.height);
-        if (rock !== null) {
+        // On a rock's top (the wild island's solids, exactly: its outline and its height), at the rock's height; on a drawn
+        // rock, on its drawn surface at the point, its normal there (lane SURFACES: `rockStandAt`).
+        // (Over the ground at the point as drawn, not the cell's middle's: on a slope that hid a rock's foot under the cell's
+        // height, or stood a body on a rock's buried part.)
+        const stand = rockStandAt(terrain, x, z, terrain.rocks ? terrain.height(x, z) : cell.height, y + ROCK_STAND_BELOW, y);
+        if (stand !== null) {
+            const rock = stand.y;
             const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.BLOCKED)) | CELL.WALK;
-            return {cell: {...cell, height: rock, depth: 0, water: WATER_KIND.NONE, surface: rock, floor: Math.max(cell.floor ?? rock, rock), flags, slope: 0, onRock: true}, ground: rock};
+            return {cell: {...cell, height: rock, depth: 0, water: WATER_KIND.NONE, surface: rock, floor: Math.max(cell.floor ?? rock, rock), flags, slope: 0, onRock: true, ...(stand.normal ? {rockNormal: stand.normal} : {})}, ground: rock};
         }
     }
     // (On its feet, wading, paddling or swimming: the water where it is drawn, its surface and its depth at the point,
@@ -661,19 +677,107 @@ export function standsOnTop(terrain: Pick<Terrain, "island">, s: Pick<Solid, "ki
  * The top (m) of the highest rock or log at a point whose top is at most `ROCK_STAND_BELOW` over feet at `y`, standing
  * over the ground there; null where there is none (the wild island's solids only: the town keeps its roofs).
  */
-export function rockTopUnder(terrain: Pick<Terrain, "island" | "solids">, x: number, z: number, y: number, ground: number): number | null {
-    return rockTopAt(terrain, x, z, ground, y + ROCK_STAND_BELOW)?.y1 ?? null;
+export function rockTopUnder(terrain: Pick<Terrain, "island" | "solids" | "rocks">, x: number, z: number, y: number, ground: number): number | null {
+    return rockStandAt(terrain, x, z, ground, y + ROCK_STAND_BELOW, y)?.y ?? null;
 }
 
-/** The highest rock or log over a point whose top is over the ground there and at most `most`; null where none. */
-export function rockTopAt(terrain: Pick<Terrain, "island" | "solids">, x: number, z: number, ground: number, most = Infinity): Solid | null {
+/**
+ * The highest rock or log over a point whose top is over the ground there and at most `most`; null where none. A drawn
+ * rock's parts (`rock-surfaces.ts`) are left to `rockStandAt`: their one flat top is the highest of what they cover.
+ */
+export function rockTopAt(terrain: Pick<Terrain, "island" | "solids" | "rocks">, x: number, z: number, ground: number, most = Infinity): Solid | null {
     if (!terrain.solids) return null;
     let best: Solid | null = null;
     for (const solid of terrain.solids.near(x, z, 0.01)) {
         if (!standsOnTop(terrain, solid) || solid.gap > 0 || solid.y1 <= ground + 0.05 || solid.y1 > most || solidDistance(solid, x, z) >= 0) continue;
+        if (terrain.rocks && solid.kind === "rock" && terrain.rocks.has(solid.id)) continue;
         if (!best || solid.y1 > best.y1) best = solid;
     }
     return best;
+}
+
+/**
+ * Where a body on its feet stands on a rock at a point (lane SURFACES, the owner 2026-12-03: "a small lizard trying to
+ * walk around one doesn't work; again it appears sitting in mid air"): the highest of a drawn rock's surface facing up
+ * there (`rock-surfaces.ts`: its triangles as drawn, over the ground and at most `most`), with its normal, and of the
+ * flat tops of the other solids a body stands on (a landform's, a log's: `rockTopAt`). Null where there is none.
+ */
+export function rockStandAt(terrain: Pick<Terrain, "island" | "solids" | "rocks">, x: number, z: number, ground: number, most = Infinity, feet?: number): {y: number; normal: {x: number; y: number; z: number} | null} | null {
+    const flat = rockTopAt(terrain, x, z, ground, most);
+    // (With its feet known, only what rises from under them: never up through an overhang onto its top.)
+    const drawn = terrain.rocks && terrain.island === "wild" ? (feet === undefined ? terrain.rocks.top(x, z, most, ground + ROCK_PROUD) : terrain.rocks.reach(x, z, Math.max(feet, ground), most, ground + ROCK_PROUD)) : null;
+    if (drawn && (!flat || drawn.y >= flat.y1)) return {y: drawn.y, normal: {x: drawn.nx, y: drawn.ny, z: drawn.nz}};
+    return flat ? {y: flat.y1, normal: null} : null;
+}
+/** A drawn rock's surface stands a body on it where it is this much over the ground (m); under that, the ground. */
+export const ROCK_PROUD = 0.005;
+
+/** How far round a body a rock face it clings to is looked for (m): a step or two of the wire's grid (1 cm). */
+const FACE_RINGS = [0.015, 0.03];
+/** Over what it stands on by more than this (m), a climber on its feet is on a face, not on a top. */
+export const FACE_OVER = 0.005;
+
+/**
+ * A drawn rock face a climber on its feet at `y` clings to at (x, z) (lane SURFACES, the owner 2026-12-03: climbers
+ * "stick to all its sides"): up or down a face too steep to go a wire-grid step at a time without jumping, it goes a
+ * pace at a time, held at its height beside the face. Held where it is in no rock itself, and a drawn rock beside it
+ * (within `FACE_RINGS`) is solid at its feet' height, from no higher than them: the face's normal out of
+ * the rock, level (its body turned onto the face, `rockTiltAt`). Null where there is none: on the wild island's drawn
+ * rocks only, and for a climber only (`rules.ts` cellAllows never sees it: the mover and the validator ask for it).
+ */
+export function rockFaceAt(terrain: Pick<Terrain, "island" | "rocks">, x: number, z: number, y: number): {x: number; y: number; z: number} | null {
+    const rocks = terrain.rocks;
+    if (!rocks || terrain.island !== "wild") return null;
+    let inside = false;
+    rocks.spans(x, z, (_id, lo, hi) => (inside ||= y > lo + 0.01 && y < hi - 0.01));
+    if (inside) return null;
+    let sx = 0;
+    let sz = 0;
+    for (const r of FACE_RINGS) {
+        for (let k = 0; k < 8; k++) {
+            const dx = Math.sin((k * Math.PI) / 4);
+            const dz = Math.cos((k * Math.PI) / 4);
+            let held = false;
+            rocks.spans(x + dx * r, z + dz * r, (_id, lo, hi) => (held ||= lo <= y + 0.02 && hi >= y - FACE_OVER));
+            if (held) {
+                sx -= dx;
+                sz -= dz;
+            }
+        }
+    }
+    const l = Math.hypot(sx, sz);
+    if (l < 1e-6) return null;
+    const nx = sx / l;
+    const nz = sz / l;
+    // (Its lean: how far in the face is a little over and under its feet, toward it, `FACE_LEAN`. Leaning back, its
+    // normal looks up; leaning out over it, down.)
+    const into = (h: number): number | null => {
+        for (let r = 0; r <= FACE_LEAN.reach + 1e-9; r += FACE_LEAN.step) {
+            let solid = false;
+            rocks.spans(x - nx * r, z - nz * r, (_id, lo, hi) => (solid ||= lo <= h && hi >= h));
+            if (solid) return r;
+        }
+        return null;
+    };
+    const over = into(y + FACE_LEAN.h);
+    const under = into(y - FACE_LEAN.h);
+    const lean = over !== null && under !== null ? Math.max(-3, Math.min(3, (over - under) / (2 * FACE_LEAN.h))) : 0;
+    const k = Math.hypot(1, lean);
+    return {x: nx / k, y: lean / k, z: nz / k};
+}
+/** The face's lean: measured this much over and under the feet, toward it to this far, at this step (m). */
+const FACE_LEAN = {h: 0.03, reach: 0.12, step: 0.005};
+
+/**
+ * How a body on its feet on a drawn rock is turned (rad, the scene's pitch and roll: `rock-surfaces.ts` tiltOnto): its
+ * body normal to the rock's surface under it, facing `yaw`; null when it is not on a drawn rock.
+ */
+export function rockTiltAt(terrain: Terrain, x: number, z: number, y: number, yaw: number): {pitch: number; roll: number} | null {
+    if (!terrain.rocks) return null;
+    const stand = standingCell(terrain, x, z, "ground", y);
+    // (Over what it stands on, a climber held on a face: turned onto the face, `rockFaceAt`.)
+    const n = y > stand.ground + FACE_OVER ? rockFaceAt(terrain, x, z, y) : stand.cell?.rockNormal;
+    return n ? tiltOnto(n.x, n.y, n.z, yaw) : null;
 }
 
 /** The modes a body is on its feet in (a deck holds them up); a swimmer, a paddler and a flyer are under or over it. */
@@ -696,7 +800,7 @@ export const ROOF_STAND_ABOVE = 1.5;
 export const ROOF_MIN_RISE = 1;
 
 /**
- * How a body standing on a drawn town roof is pitched (rad, nose up positive: the pose's `pitch`) facing `yaw`: the roof's
+ * How a body standing on a drawn town roof is pitched (rad, the scene's: nose down positive, the pose's `pitch`) facing `yaw`: the roof's
  * own slope under it, along its heading, over its length (`roofs.ts`); null when it is not on such a roof.
  */
 export function roofPitchAt(terrain: Terrain, x: number, z: number, y: number, yaw: number, length: number): number | null {
@@ -707,7 +811,8 @@ export function roofPitchAt(terrain: Terrain, x: number, z: number, y: number, y
     const ahead = terrain.roofs.top(x + fx, z + fz);
     const behind = terrain.roofs.top(x - fx, z - fz);
     if (ahead === null || behind === null) return null;
-    return Math.atan2(ahead - behind, 2 * half);
+    // (The scene's pitch: nose down positive, `rock-surfaces.ts` tiltOnto; up the slope, nose up.)
+    return Math.atan2(behind - ahead, 2 * half);
 }
 
 /** The top of the town roof over a cell (m), or null where there is none to stand on. */
@@ -773,6 +878,8 @@ export type AtlasHeader = {
     trees?: StoredTrees;
     /** The town zoo's pools as drawn (`pools.ts`); absent: none. */
     pools?: StoredPool[];
+    /** The rocks as drawn (`rock-surfaces.ts`): each shape's triangles and each rock's matrix; absent: none. */
+    rocks?: StoredRocks;
     /** The ground as drawn (`GroundMesh`): its square and cells, its vertices (float32) after the cells' planes; absent: none. */
     ground?: {half: number; segments: number};
 };
@@ -829,6 +936,8 @@ export class Atlas implements Terrain {
     trees: TreeIndex | null = null;
     /** The town zoo's pools as drawn (from the bake or the header); null: none. */
     pools: PoolIndex | null = null;
+    /** The rocks as drawn (from the bake or the header); null: none. */
+    rocks: RockSurfaces | null = null;
     /** The ground as drawn (`GroundMesh`: its vertices from the bake or after the cells); null: the cells' bilinear ground. */
     ground: {half: number; segments: number; plane: Float32Array; mesh: GroundMesh} | null = null;
     private pensList: PenInfo[] = [];
@@ -869,6 +978,7 @@ export class Atlas implements Terrain {
         if (source.roofs) atlas.setRoofs(source.roofs.all());
         atlas.trees = source.trees ?? null;
         atlas.pools = source.pools ?? null;
+        if (source.rocks) atlas.setRocks(source.rocks);
         if (source.ground) atlas.setGround(source.ground.half, source.ground.segments, meshPlane(source.ground));
         for (let j = 0; j < atlas.n; j++) {
             for (let i = 0; i < atlas.n; i++) atlas.set(j * atlas.n + i, cellAt(source, atlas.middle(i), atlas.middle(j)));
@@ -894,7 +1004,12 @@ export class Atlas implements Terrain {
 
     setSolids(solids: readonly Solid[]): void {
         this.solids = solids.length ? new SolidIndex(solids) : null;
-        roofedTops(this.solids, this.roofs);
+        roofedTops(this.solids, this.roofs, this.rocks);
+    }
+
+    setRocks(rocks: RockSurfaces | null): void {
+        this.rocks = rocks;
+        roofedTops(this.solids, this.roofs, this.rocks);
     }
 
     setGround(half: number, segments: number, plane: Float32Array): void {
@@ -903,7 +1018,7 @@ export class Atlas implements Terrain {
 
     setRoofs(grids: readonly RoofMesh[]): void {
         this.roofs = grids.length ? new RoofIndex(grids.map(outlineOf), null, grids) : null;
-        roofedTops(this.solids, this.roofs);
+        roofedTops(this.solids, this.roofs, this.rocks);
     }
 
     private set(k: number, raw: TerrainCell): void {
@@ -974,7 +1089,7 @@ export class Atlas implements Terrain {
 
     /** The stored form: a header line (JSON), then the planes, little-endian, in `PLANES` order. */
     toBytes(): Uint8Array {
-        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice(), ...(this.roofs ? {roofs: this.roofs.stored()} : {}), ...(this.trees ? {trees: this.trees.stored()} : {}), ...(this.pools ? {pools: this.pools.stored()} : {}), ...(this.ground ? {ground: {half: this.ground.half, segments: this.ground.segments}} : {})};
+        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice(), ...(this.roofs ? {roofs: this.roofs.stored()} : {}), ...(this.trees ? {trees: this.trees.stored()} : {}), ...(this.pools ? {pools: this.pools.stored()} : {}), ...(this.rocks ? {rocks: this.rocks.stored()} : {}), ...(this.ground ? {ground: {half: this.ground.half, segments: this.ground.segments}} : {})};
         const head = new TextEncoder().encode(JSON.stringify(header) + "\n");
         const size = this.n * this.n;
         const out = new Uint8Array(head.length + size * BYTES_PER_CELL + (this.ground ? this.ground.plane.byteLength : 0));
@@ -1006,6 +1121,7 @@ export class Atlas implements Terrain {
         atlas.setRoofs(roofMeshesOf(meta.roofs ?? []));
         atlas.trees = meta.trees ? TreeIndex.fromStored(meta.trees) : null;
         atlas.pools = meta.pools?.length ? new PoolIndex(meta.pools) : null;
+        if (meta.rocks) atlas.setRocks(RockSurfaces.fromStored(meta.rocks));
         let o = bytes.indexOf(10) + 1;
         const vertices = meta.ground ? (meta.ground.segments + 1) ** 2 : 0;
         const want = atlas.n * atlas.n * BYTES_PER_CELL + vertices * 4;
@@ -1152,6 +1268,7 @@ export class LazyTerrain implements Terrain {
     readonly roofs: RoofIndex | null;
     readonly trees: TreeIndex | null;
     readonly pools: PoolIndex | null;
+    readonly rocks: RockSurfaces | null;
 
     constructor(source: CellSource, cap?: number);
     constructor(island: IslandId, half: number, sampler: ArkWorldSampler, pens?: unknown);
@@ -1169,7 +1286,8 @@ export class LazyTerrain implements Terrain {
         this.roofs = this.source.roofs ?? null;
         this.trees = this.source.trees ?? null;
         this.pools = this.source.pools ?? null;
-        roofedTops(this.solids, this.roofs);
+        this.rocks = this.source.rocks ?? null;
+        roofedTops(this.solids, this.roofs, this.rocks);
     }
 
     cell(x: number, z: number): TerrainCell | null {

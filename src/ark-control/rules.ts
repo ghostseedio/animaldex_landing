@@ -10,7 +10,7 @@
 
 import type {Abilities} from "@/ark-control/species";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
-import {CELL, penKind, rockTopAt, standingCell, standsOnTop, surfaceOf, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, rockStandAt, standingCell, standsOnTop, surfaceOf, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {solidDistance, type Solid} from "@/ark-control/solids";
 import type {Clip, Mode} from "@/ark-control/protocol";
 import type {Signals} from "@/ark-control/meters";
@@ -343,12 +343,28 @@ export function rockStepUp(a: Abilities): number {
     return a.canClimb || a.D <= SMALL_CLIMBER_D ? ROCK_CLIMB_M : Math.max(0.1, 0.5 * a.height);
 }
 
-/** The top of the rock a body on its feet at `y` climbs onto at (x, z) (`rockStepUp`), or null (none, or too high). */
+/**
+ * The top of the rock a body on its feet at `y` climbs onto at (x, z) (`rockStepUp`), or null (none, or too high): a
+ * drawn rock's surface there as drawn (`terrain.ts` rockStandAt), a landform's or a log's flat top.
+ */
 export function rockStepOnto(a: Abilities, terrain: Terrain, x: number, z: number, y: number): number | null {
     const up = rockStepUp(a);
     if (up <= 0) return null;
-    const rock = rockTopAt(terrain, x, z, terrain.height(x, z), y + up);
-    return rock && rock.y1 > y + ROCK_STAND_BELOW ? rock.y1 : null;
+    const rock = rockStandAt(terrain, x, z, terrain.height(x, z), y + up, y);
+    return rock && rock.y > y + ROCK_STAND_BELOW ? rock.y : null;
+}
+
+/**
+ * Whether a rise onto or along a rock's top is a climb, not a slope (lane SURFACES, the owner 2026-12-03: climbers "stick
+ * to all its sides and roundedness"): no more than its step (`rockStepUp`) at a time, and a climber (`canClimb`: a
+ * lizard, a gecko, a squirrel) up any of a drawn rock's faces; any other body only up to its step over the ground there
+ * (a low rock it steps onto), past that as up the ground, by its slope.
+ */
+export function rockClimb(a: Abilities, terrain: Terrain, cell: TerrainCell | null | undefined, x: number, z: number, g: number, prevH: number): boolean {
+    if (!cell?.onRock) return false;
+    const up = rockStepUp(a) + 0.01;
+    if (g - prevH > up) return false;
+    return a.canClimb || !cell.rockNormal || g - terrain.height(x, z) <= up;
 }
 
 /** The paddle limit for a non-swimmer (m of deep water per crossing). */
@@ -462,8 +478,8 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
         }
         if (mode === "ground" || mode === "wade") {
             const run = Math.hypot(x - prevX, z - prevZ);
-            // (Up onto a rock's top: a climb, by `rockStepUp`, not a slope.)
-            const climb = Boolean(c?.onRock) && g - prevH <= rockStepUp(a) + 0.01;
+            // (Up onto a rock's top: a climb, by `rockStepUp`, not a slope: `rockClimb`.)
+            const climb = rockClimb(a, terrain, c, x, z, g, prevH);
             if (!climb && run > minRun && (g - prevH) / run > limits.up * 1.1 + 0.05) {
                 fail = "terrain";
                 return false;
@@ -490,9 +506,64 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     // not a wall: the trunk's solid is a cylinder at its foot's radius all the way up, wider there than the drawn trunk,
     // and a cat on a branch by it was refused 208 times in 15 climbs.)
     const crown = from.mode === "climb" && to.mode === "climb" && terrain.cell(to.x, to.z)?.perch !== undefined;
-    const skip = (s: Solid) => inside.has(s) || (standsOnTop(terrain, s) && s.y1 <= feet) || (crown && s.kind === "trunk");
-    const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f), inside.size || feet > -Infinity || crown ? {...body, skip} : body);
-    return hit ? "terrain" : null;
+    // (A drawn rock's parts are left to the rock as drawn, `drawnRockWall`.)
+    const drawn = drawnRocksOf(terrain);
+    const skip = (s: Solid) => inside.has(s) || (standsOnTop(terrain, s) && s.y1 <= feet) || (crown && s.kind === "trunk") || Boolean(drawn?.has(s.id) && s.kind === "rock");
+    const baseAtF = (f: number) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f);
+    const hit = solids.sweep(from.x, from.z, to.x, to.z, baseAtF, inside.size || feet > -Infinity || crown || drawn ? {...body, skip} : body);
+    if (hit) return "terrain";
+    return drawnRockWall(terrain, from, to, baseAtF, a.height, feet) ? "terrain" : null;
+}
+
+/** The terrain's drawn rocks where they are walls (the wild island's), else null. */
+function drawnRocksOf(terrain: Terrain) {
+    return terrain.rocks && terrain.island === "wild" ? terrain.rocks : null;
+}
+
+/** How far apart a path is checked against the drawn rocks (m). */
+const ROCK_WALL_STEP = 0.02;
+
+/**
+ * Whether a body going straight from one pose to the next meets a drawn rock (lane SURFACES, the owner 2026-12-03:
+ * "rocks need better collision"): at every 2 cm of the way, its middle against the rocks as drawn over that point
+ * (`rock-surfaces.ts` spans: each stretch of rock the vertical line is inside), its feet at `baseAt(f)` and its height.
+ * Going up from its feet, a stretch rising from under them whose top is no higher than `feet` is a step it stands on
+ * (on its feet it steps onto it, `standingCell`); one over its feet it reaches into (an overhang it does not fit
+ * under), or one higher than its step, is a wall; one it is already in where it starts it may leave. The colliders'
+ * circles reached past the drawn rock or fell short of a crag's face, and their one top was the highest they covered.
+ */
+export function drawnRockWall(terrain: Terrain, from: {x: number; z: number}, to: {x: number; z: number}, baseAt: (f: number) => number, height: number, feet: number): boolean {
+    const rocks = drawnRocksOf(terrain);
+    if (!rocks) return false;
+    const h = Math.max(height, 0.02);
+    // (What it starts in, it may leave: that stretch of the rock, not an overhang over it, each rock's by its top there.)
+    const inside = new Map<string, number>();
+    const base0 = baseAt(0);
+    rocks.spans(from.x, from.z, (id, lo, hi) => {
+        if (base0 < hi - 0.02 && base0 + h > lo + 0.02) inside.set(id, Math.max(inside.get(id) ?? -Infinity, hi));
+    });
+    const here: Array<{id: string; lo: number; hi: number}> = [];
+    const n = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / ROCK_WALL_STEP));
+    for (let i = 1; i <= n; i++) {
+        const f = i / n;
+        here.length = 0;
+        rocks.spans(from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, (id, lo, hi) => here.push({id, lo, hi}));
+        if (!here.length) continue;
+        here.sort((u, v) => u.lo - v.lo);
+        let b = baseAt(f);
+        for (const s of here) {
+            if (s.hi <= b + 0.02) continue;
+            if (s.lo >= b + h - 0.02) break;
+            const was = inside.get(s.id);
+            if (was !== undefined && s.lo < was + 0.05) continue;
+            if (s.lo <= b + 0.02 && s.hi <= feet) {
+                b = s.hi;
+                continue;
+            }
+            return true;
+        }
+    }
+    return false;
 }
 
 /**
@@ -537,9 +608,12 @@ export function arcVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, f
     if (!solids || a.radius <= 0) return null;
     const body = {radius: a.radius + pad, height: a.height};
     const inside = new Set<Solid>(solids.touching(from.x, from.z, from.y, body));
-    const skip = inside.size || lip ? (s: Solid) => inside.has(s) || Boolean(lip?.(s)) : null;
+    const drawn = drawnRocksOf(terrain);
+    const skip = inside.size || lip || drawn ? (s: Solid) => inside.has(s) || Boolean(lip?.(s)) || Boolean(drawn?.has(s.id) && s.kind === "rock") : null;
     const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => from.y + (to.y - from.y) * f, skip ? {...body, skip} : body);
-    return hit ? "terrain" : null;
+    if (hit) return "terrain";
+    // (The drawn rocks as drawn, `drawnRockWall`: a lip it scrambles onto is its floor.)
+    return drawnRockWall(terrain, from, to, (f) => from.y + (to.y - from.y) * f, a.height, scramble ?? -Infinity) ? "terrain" : null;
 }
 
 /** Sample a straight step every metre (and its end), calling `visit` with each point; false stops. */

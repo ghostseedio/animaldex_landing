@@ -1,0 +1,275 @@
+import "@/lib/ark-world-v3-first";
+import assert from "node:assert/strict";
+import test, {before} from "node:test";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import path from "node:path";
+import meshes from "@/ark-scene/collide/rock-meshes.json";
+import {Atlas, LazyTerrain, standingCell, type CellSource} from "@/ark-control/terrain";
+import {openIsland} from "@/ark-control/islands";
+import {RockSurfaces, tiltOnto} from "@/ark-control/rock-surfaces";
+import {abilitiesOf} from "@/ark-control/species";
+import {pathVerdict, rockStepOnto, type AnimalFacts} from "@/ark-control/rules";
+import {FACE_STEP, NO_INPUT, startMover, stepMover} from "@/ark-control/movement";
+import {newMotion, validatePose} from "@/ark-control/validate";
+import {practiceWildSource} from "@/ark-practice/terrain";
+import {drawnRockPlaces, drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
+import {drawnRocks} from "@/ark-scene/map/rocks";
+import {worldDecor} from "@/ark-scene/decor";
+import {generatedShape, rockAssetFor, rockAssetInfo, rockAttachPoints, ROCK_ASSET_IDS, steepSink} from "@/ark-scene/rock-assets";
+import {drawnRockIds} from "@/ark-scene/collide/colliders";
+import {worldSampler} from "@/ark-scene/world-sampler";
+
+/**
+ * A body stands on a rock where the rock is drawn (lane SURFACES, the owner 2026-12-03: "rocks need better collision. A
+ * small lizard trying to walk around one doesn't work; again it appears sitting in mid air. It should be able to stick to
+ * all its sides and roundedness"). The wild island's rocks were their colliders' circles, each with one flat top (the
+ * highest of what it covered) and reaching past the drawn rock: a lizard walking across a boulder stood more than 2 cm off
+ * the drawn rock at 31 % of its steps (p95 136 cm, 7.5 m at worst), on the circles' tops past the rock's rim and over its
+ * rounded flanks. Now the walkers' terrain (`ark-control/rock-surfaces.ts`, the page's and the server's alike) stands it
+ * on the rock's own triangles, set where the renderer draws them, its body normal to them, and a climber goes up any of
+ * its faces: up one too steep to step (`movement.ts` faceStep) a pace at a time, held beside it at its height
+ * (`terrain.ts` rockFaceAt), where before it went up the face in one step (26 cm in a frame on an upright face, 74 cm
+ * through an overhang onto its top). Only what rises from under its feet is stood on (`rock-surfaces.ts` reach): under
+ * an overhang it stays under it.
+ */
+
+/** Drawn rock within 4 cm of a point, solid at a height (a face a climber is held on). */
+function besideRock(rocks: RockSurfaces, x: number, z: number, y: number): boolean {
+    for (let r = 0.01; r <= 0.04; r += 0.01) {
+        for (let k = 0; k < 16; k++) {
+            let held = false;
+            rocks.spans(x + Math.sin((k * Math.PI) / 8) * r, z + Math.cos((k * Math.PI) / 8) * r, (_id, lo, hi) => (held ||= lo <= y + 0.02 && hi >= y - 0.005));
+            if (held) return true;
+        }
+    }
+    return false;
+}
+
+let island: CellSource;
+let server: LazyTerrain;
+const lizard = abilitiesOf("common-wall-lizard");
+const facts: AnimalFacts = {id: "a", slug: "common-wall-lizard", zone: "grassland", area: null, enclosure: null};
+
+before(async () => {
+    island = await openIsland("wild", {code: "test"});
+    server = new LazyTerrain(island, 1 << 21);
+});
+
+test("the asset rocks' drawn triangles are their GLBs' (run scripts/ark-rock-meshes.mts when a rock asset changes)", () => {
+    const stored = meshes as unknown as Record<string, {file: string; sha: string}>;
+    for (const id of ROCK_ASSET_IDS) {
+        const file = rockAssetInfo(id).lods.find((l) => l.level === "lod0")?.file;
+        if (!file || file.startsWith("gen:")) continue;
+        assert.ok(stored[id], `${id}: no drawn triangles`);
+        assert.equal(stored[id].file, file, `${id}: triangles of another file`);
+        assert.equal(stored[id].sha, createHash("sha256").update(readFileSync(path.join(process.cwd(), "public/ark/assets/v1", file))).digest("hex").slice(0, 16), `${id}: ${file} changed since its triangles were read`);
+    }
+});
+
+test("every solid drawn rock is placed as drawn: its colliders' id, and its asset's attach points on its surface", () => {
+    const places = drawnRockPlaces();
+    const ids = new Set(drawnRockIds());
+    assert.ok(places.length > 950 && places.length <= drawnRocks().length, `places: ${places.length} of ${drawnRocks().length}`);
+    for (const p of places) assert.ok(ids.has(p.id), `${p.id}: not a collider's rock`);
+    // (The asset lane's attach points were measured on the drawn lod0 surface: the rocks not set down into a slope.)
+    const rocks = drawnRockSurfaces();
+    const off: number[] = [];
+    let k = 0;
+    const rockIds = drawnRockIds();
+    for (const item of worldDecor()) {
+        if (item.kind !== "rock") continue;
+        const id = rockIds[k++];
+        const placed = rockAssetFor(item);
+        if (!placed || generatedShape(placed.id) || steepSink(placed.x, placed.z, placed.scale, rockAssetInfo(placed.id).bounds.max[1]) > 0.01) continue;
+        for (const a of rockAttachPoints(placed)) {
+            if (a.normal.y < 0.5) continue;
+            const hit = rocks.top(a.position.x, a.position.z, a.position.y + 0.2, -Infinity, id);
+            assert.ok(hit, `${id}: nothing drawn under its attach point`);
+            off.push(Math.abs(hit.y - a.position.y));
+        }
+    }
+    off.sort((a, b) => a - b);
+    assert.ok(off.length > 1000, `attach points: ${off.length}`);
+    assert.ok(off[Math.floor(off.length * 0.95)] < 0.03, `attach points off the drawn surface, p95 ${off[Math.floor(off.length * 0.95)]}`);
+});
+
+test("a lizard walked across the rocks stands on the drawn rock at every step, never in mid air, never in the rock", () => {
+    const rocks = server.rocks!;
+    assert.ok(rocks, "the v3 wild terrain has the drawn rocks");
+    let steps = 0;
+    let onRock = 0;
+    const bad: string[] = [];
+    for (const p of rocks.places.filter((_, i) => i % 23 === 0)) {
+        const cx = p.m[12];
+        const cz = p.m[14];
+        for (const h of [0.0371, 1.6079]) {
+            const dx = Math.sin(h);
+            const dz = Math.cos(h);
+            const L = 4;
+            let x = cx - dx * L;
+            let z = cz - dz * L;
+            let y = standingCell(server, x, z, "ground", Math.max(server.height(x, z), rocks.top(x, z)?.y ?? -Infinity)).ground;
+            for (let s = 0.02; s <= 2 * L; s += 0.02) {
+                const nx = cx - dx * L + dx * s;
+                const nz = cz - dz * L + dz * s;
+                const st = standingCell(server, nx, nz, "ground", rockStepOnto(lizard, server, nx, nz, y) ?? y);
+                if (pathVerdict(lizard, facts, server, {x, y, z, mode: "ground"}, {x: nx, y: st.ground, z: nz, mode: "ground"})) break;
+                x = nx;
+                z = nz;
+                y = st.ground;
+                // (On a solid's flat top that is no drawn rock: WORLD-ART's landforms, the logs.)
+                if (st.cell?.onRock && !st.cell.rockNormal) continue;
+                steps++;
+                const under = rocks.top(x, z, y + 0.05);
+                const g = server.height(x, z);
+                const drawn = under && under.y > g ? under.y : g;
+                if (under && under.y > g + 0.01) onRock++;
+                if (Math.abs(y - drawn) > 0.01) bad.push(`${p.id} at ${x.toFixed(2)},${z.toFixed(2)}: ${(100 * (y - drawn)).toFixed(1)} cm off`);
+                rocks.spans(x, z, (id, lo, hi) => {
+                    if (y < hi - 0.02 && y + lizard.height > lo + 0.02) bad.push(`${id} at ${x.toFixed(2)},${z.toFixed(2)}: in the rock`);
+                });
+            }
+        }
+    }
+    assert.ok(steps > 10_000 && onRock > 2000, `steps ${steps}, on a rock ${onRock}`);
+    assert.deepEqual(bad.slice(0, 5), [], `${bad.length} steps off the drawn rock`);
+});
+
+test("steered over a boulder, a wall lizard climbs its side and its top on the drawn triangles, normal to them, never corrected", () => {
+    const rocks = server.rocks!;
+    // (A boulder a metre or so tall, standing clear on dry, gentle ground: nothing else drawn or solid on the way.)
+    const clear = (p: (typeof rocks.places)[number]) => {
+        const cx = p.m[12];
+        const cz = p.m[14];
+        if (rocks.peak(p.id) - server.height(cx, cz) < 0.8) return false;
+        for (let x = cx - 3; x <= cx + 3; x += 0.1) {
+            const c = server.cell(x, cz);
+            if (!c || c.depth > 0 || Math.abs(server.height(x + 0.1, cz) - server.height(x, cz)) > 0.05) return false;
+            let other = false;
+            // (Its face on this line rising from the ground: no overhang, which a body on its feet only goes under.)
+            rocks.spans(x, cz, (id, lo) => (other ||= id !== p.id || lo > server.height(x, cz) + 0.02));
+            for (const s of server.solids!.near(x, cz, 0.3)) if (!s.id.startsWith(`${p.id}:`)) other = true;
+            if (other) return false;
+        }
+        return true;
+    };
+    const target = rocks.places.find((p) => p.shape === "asset:boulder-a" && clear(p)) ?? rocks.places.find(clear);
+    assert.ok(target, "a boulder");
+    const cx = target.m[12];
+    const cz = target.m[14];
+    const sx = cx - 3;
+    const ctx = {a: lizard, facts, terrain: server, sig: null, smooth: true};
+    let s = startMover({x: sx, y: server.height(sx, cz), z: cz, yaw: Math.PI / 2, mode: "ground"}, ctx);
+    const m = newMotion({x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, roll: 0, mode: "ground", clip: "idle", speed: 0}, 1_000_000);
+    const rejected: string[] = [];
+    let high = -Infinity;
+    let tilted = 0;
+    const off: string[] = [];
+    let rise = 0;
+    let y0 = s.y;
+    let faces = 0;
+    for (let i = 1; i <= 60 * 60 && s.x < cx + 3; i++) {
+        s = stepMover(s, {...NO_INPUT, dirX: 1, dirZ: 0, amount: 1, run: true}, 1 / 60, ctx);
+        const under = rocks.top(s.x, s.z, s.y + 0.05);
+        const g = server.height(s.x, s.z);
+        const drawn = under && under.y > g ? under.y : g;
+        // (Over what it stands on, held on a face: drawn rock beside it, within 4 cm, at its feet' height.)
+        const face = s.y > drawn + 0.005;
+        if (face) faces++;
+        if (face ? !besideRock(rocks, s.x, s.z, s.y) : Math.abs(s.y - drawn) > 0.005) off.push(`${s.x.toFixed(2)}: ${(100 * (s.y - drawn)).toFixed(1)} cm`);
+        if (!face && under && under.y > g + 0.01) {
+            high = Math.max(high, s.y);
+            const want = tiltOnto(under.nx, under.ny, under.nz, s.yaw);
+            assert.ok(Math.abs(s.pitch - want.pitch) < 1e-9 && Math.abs(s.roll - want.roll) < 1e-9, `at ${s.x.toFixed(2)}: its body normal to the rock`);
+            if (Math.abs(s.pitch) > 0.5) tilted++;
+        }
+        rise = Math.max(rise, Math.abs(s.y - y0));
+        y0 = s.y;
+        if (i % 6) continue;
+        const now = 1_000_000 + Math.round((i / 60) * 1000);
+        const v = validatePose(m, {seq: (m.last.seq + 1) & 0xffff, t: now, x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: s.pitch, roll: s.roll, mode: s.mode, clip: s.clip, speed: s.speed, flags: 0}, now, ctx);
+        if (v.kind === "reject") rejected.push(`${v.reason} at ${s.x.toFixed(2)}`);
+    }
+    assert.ok(s.x >= cx + 3, `over it and down the far side (stopped at ${s.x.toFixed(2)}, the boulder at ${cx.toFixed(2)})`);
+    // (Its top along the way it went: the highest drawn on that line.)
+    let crest = -Infinity;
+    for (let x = cx - 3; x <= cx + 3; x += 0.01) crest = Math.max(crest, rocks.top(x, cz)?.y ?? -Infinity);
+    assert.ok(high > crest - 0.02, `up to its top (${high.toFixed(3)} of ${crest.toFixed(3)})`);
+    assert.ok(tilted > 10, `on its steep sides, its body turned onto them (${tilted} frames)`);
+    assert.deepEqual(off.slice(0, 5), [], `${off.length} frames off the drawn rock`);
+    assert.deepEqual(rejected, [], "never corrected");
+    // (Up its face a wire-grid step (2 cm across) at a time: on a face near upright, a rise of a few centimetres.)
+    assert.ok(rise <= FACE_STEP + 0.01, `never a jump up or down its face: ${rise.toFixed(3)} m in a frame (${faces} frames held on a face)`);
+});
+
+test("a wall lizard walking in under a boulder's overhang stays under it: never up through the rock onto its top", () => {
+    const rocks = server.rocks!;
+    // (A boulder leaning out over the ground on this line: a stretch of it starting a hand or more over the ground.)
+    const leaning = (p: (typeof rocks.places)[number]) => {
+        const cx = p.m[12];
+        const cz = p.m[14];
+        if (rocks.peak(p.id) - server.height(cx, cz) < 0.8) return false;
+        let over = false;
+        for (let x = cx - 3; x <= cx; x += 0.05) {
+            const c = server.cell(x, cz);
+            if (!c || c.depth > 0) return false;
+            let other = false;
+            rocks.spans(x, cz, (id, lo) => {
+                other ||= id !== p.id;
+                over ||= id === p.id && lo > server.height(x, cz) + 0.3;
+            });
+            for (const s of server.solids!.near(x, cz, 0.3)) if (!s.id.startsWith(`${p.id}:`)) other = true;
+            if (other) return false;
+        }
+        return over;
+    };
+    const target = rocks.places.find(leaning);
+    assert.ok(target, "a leaning boulder");
+    const cx = target.m[12];
+    const cz = target.m[14];
+    const sx = cx - 3;
+    const ctx = {a: lizard, facts, terrain: server, sig: null, smooth: true};
+    let s = startMover({x: sx, y: server.height(sx, cz), z: cz, yaw: Math.PI / 2, mode: "ground"}, ctx);
+    let rise = 0;
+    let where = "";
+    const inside: string[] = [];
+    for (let i = 1; i <= 60 * 20; i++) {
+        const y0 = s.y;
+        s = stepMover(s, {...NO_INPUT, dirX: 1, dirZ: 0, amount: 1, run: true}, 1 / 60, ctx);
+        // (On a rock or held on its face; the ground's own steepness here is the ground's.)
+        if (s.y > server.height(s.x, s.z) + 0.005 && Math.abs(s.y - y0) > rise) {
+            rise = Math.abs(s.y - y0);
+            where = `${target.id} at ${s.x.toFixed(2)},${s.z.toFixed(2)} from ${y0.toFixed(3)} to ${s.y.toFixed(3)}`;
+        }
+        rocks.spans(s.x, s.z, (id, lo, hi) => {
+            if (s.y > lo + 0.01 && s.y < hi - 0.01) inside.push(`${id} at ${s.x.toFixed(2)}: ${s.y.toFixed(3)} in ${lo.toFixed(2)}..${hi.toFixed(2)}`);
+        });
+    }
+    assert.ok(rise <= FACE_STEP + 0.01, `never popped up through it: ${rise.toFixed(3)} m in a frame (${where})`);
+    assert.deepEqual(inside.slice(0, 5), [], "never inside the rock");
+});
+
+test("the atlas stores the drawn rocks to the bit; practice's wild terrain stands a body where the server does", () => {
+    const region = {...island, half: 48, version: `${island.version}|region48`};
+    const back = Atlas.fromBytes(Atlas.bake(region).toBytes());
+    assert.ok(back.rocks, "stored");
+    const practice = new LazyTerrain(practiceWildSource(island.half, worldSampler()), 1 << 16);
+    const live = island.rocks as RockSurfaces;
+    let checked = 0;
+    for (const p of live.places) {
+        const cx = p.m[12];
+        const cz = p.m[14];
+        for (let k = 0; k < 12; k++) {
+            const x = cx + Math.cos(k * 2.4) * 0.13 * k;
+            const z = cz + Math.sin(k * 2.4) * 0.13 * k;
+            const a = live.top(x, z);
+            const there = standingCell(practice, x, z, "ground", 1000);
+            const here = standingCell(server, x, z, "ground", 1000);
+            assert.equal(there.ground, here.ground, `practice at ${x},${z}`);
+            if (Math.abs(x) < 47 && Math.abs(z) < 47) assert.deepEqual(back.rocks!.top(x, z), a, `stored at ${x},${z}`);
+            checked++;
+        }
+    }
+    assert.ok(checked > 10_000, `points: ${checked}`);
+});

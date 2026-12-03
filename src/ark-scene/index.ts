@@ -6770,7 +6770,7 @@ const walkOf = (slug: string): number => {
             if (at) {
                 let base = at.base ?? heightAt(at.x, at.z);
                 let pitch = at.pitch ?? 0;
-                let roll = at.lying ? LYING_ROLL * Math.min(at.lying, 1) : 0;
+                let roll = (at.lying ? LYING_ROLL * Math.min(at.lying, 1) : 0) + (at.roll ?? 0);
                 // (PC-FEEL: still at the surface a while (held, worn out or just stopped), it rests as its kind does: a
                 // seal bottles, upright with its head out; a sea otter lies on its back; a duck sits as it is. Eased in
                 // over about a second, out at once as it swims on.)

@@ -19,7 +19,7 @@ import {ARK_ENV, NOISE_GLSL} from "@/ark-scene/glsl";
 import {readNowOrLater} from "@/ark-scene/model-files";
 import {ARK_GROUND_TEXTURES} from "@/ark-scene/ground-textures";
 import {ASSET_BASE} from "@/ark-scene/tree-assets";
-import {generatedRockFile, generatedShape, rockAssetFor, rockAssetInfo, rockFoot, steepSink} from "@/ark-scene/rock-assets";
+import {drawnDecorRock, generatedRockFile, placementMatrix, rockAssetFor, rockAssetInfo} from "@/ark-scene/rock-assets";
 import {cachedRock} from "@/ark-scene/rock-shapes";
 import {stretchedFace, type StretchedRock} from "@/ark-scene/grounding/contact";
 import {floorAssetInfo, floorPlacements} from "@/ark-scene/floor-assets";
@@ -322,12 +322,7 @@ export class AssetInstances {
 
     constructor(placements: AssetPlacement[], infoFor: (id: string) => AssetInfo, private readonly materials: {front: MeshStandardMaterial; double: MeshStandardMaterial}, base = ASSET_BASE, private readonly kind = "asset") {
         const rotation = new Quaternion();
-        const turn = new Quaternion();
-        const yAxis = new Vector3(0, 1, 0);
         const upVector = new Vector3();
-        const at = new Vector3();
-        const size = new Vector3();
-        const lift = new Vector3();
         for (const placed of placements) {
             let entry = this.byAsset.get(placed.id);
             if (!entry) {
@@ -335,12 +330,8 @@ export class AssetInstances {
                 entry = {instances: [], meshes: {}, distances: info.lod_distances, info};
                 this.byAsset.set(placed.id, entry);
             }
-            if (placed.up) rotation.setFromUnitVectors(yAxis, upVector.set(placed.up[0], placed.up[1], placed.up[2])).multiply(turn.setFromAxisAngle(yAxis, placed.yaw));
-            else rotation.setFromAxisAngle(yAxis, placed.yaw);
-            // A rock reached down to its ground (p4): stretched along its up about its top, so its top stays where it is.
+            const matrix = placementMatrix(placed, new Matrix4(), rotation);
             const foot = placed.foot && placed.foot.k > 1 ? placed.foot : null;
-            at.set(0, foot ? foot.top * placed.scale * (1 - foot.k) : 0, 0).applyQuaternion(rotation).add(lift.set(placed.x, placed.y, placed.z));
-            const matrix = new Matrix4().compose(at, rotation, size.set(placed.scale, placed.scale * (foot?.k ?? 1), placed.scale));
             // ARK-CONTACT: kept, to put what sits on its faces on the rock as drawn (`drawnFace`).
             if (foot) {
                 const up = upVector.set(0, 1, 0).applyQuaternion(rotation);
@@ -536,12 +527,7 @@ export class AssetRocks extends AssetInstances {
             if (!placed) continue;
             // p4 (waterfall): a rock behind the falls' sheet is left undrawn (it poked through the water); its lists keep it.
             if (arkWildWorld() && behindSheet(placed.x, placed.y + 0.5 * placed.scale, placed.z, 0.8 * placed.scale)) continue;
-            // p4: a rock made here on a steep face, reached down to its ground (the bigger wild island's mountain).
-            const shape = arkWildWorld() ? generatedShape(placed.id) : null;
-            // (ark-world: on a steep slope it is drawn set down into it, half buried at 50 degrees: `rock-assets.ts` steepSink.)
-            const sunk = arkWildWorld() ? steepSink(placed.x, placed.z, placed.scale, rockAssetInfo(placed.id).bounds.max[1]) : 0;
-            const drawn = sunk > 0.01 ? {...placed, y: placed.y - sunk} : placed;
-            const foot = shape ? {k: rockFoot({...shape, x: drawn.x, y: drawn.y, z: drawn.z, yaw: drawn.yaw, up: drawn.up ?? [0, 1, 0], scale: drawn.scale}), top: rockAssetInfo(drawn.id).bounds.max[1]} : undefined;
+            const {drawn, foot} = drawnDecorRock(placed);
             // (WORLD-LAYOUT v3, the coordinator 2026-12-02: the desert's boulders sandstone, not grey.)
             const sand = wildV3() && ((sampleGround(item.x, item.z) as {weights?: Record<string, number>}).weights?.desert ?? 0) > 0.5;
             const tint = sand ? (frac(item.x * 1.37 + item.z * 0.71) < 0.5 ? SANDSTONE[0] : SANDSTONE[1]) : undefined;

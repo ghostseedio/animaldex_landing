@@ -32,7 +32,7 @@ import {rangeCrossesFrom, rangeCrossFit, rangeHoldNear, type CanopyRange, type R
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
 import {angleDelta, type CorrectionReason, type Mode, type PoseMessage, type WirePose} from "@/ark-control/protocol";
-import {CELL_SIZE, standingCell, type Terrain} from "@/ark-control/terrain";
+import {CELL_SIZE, FACE_OVER, rockFaceAt, standingCell, type Terrain} from "@/ark-control/terrain";
 import {ISLANDS} from "@/ark-control/islands";
 import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, surfaceY, topSpeed, waterModeFor, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
 import type {Signals} from "@/ark-control/meters";
@@ -236,6 +236,11 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     const onFeetY = p.mode === "ground" && p.clip !== "leap" ? p.y : undefined;
     let {cell, ground} = standingCell(terrain, p.x, p.z, p.mode, onFeetY);
     if (!cell) return reject("bounds", true);
+    // (A climber held on a drawn rock's face at its height, up or down it a pace at a time: `terrain.ts` rockFaceAt.)
+    if (onFeetY !== undefined && a.canClimb && onFeetY > ground + FACE_OVER && rockFaceAt(terrain, p.x, p.z, onFeetY)) {
+        ground = onFeetY;
+        cell = {...cell, height: onFeetY, surface: onFeetY, floor: Math.max(cell.floor ?? onFeetY, onFeetY), onRock: true};
+    }
     const switching = p.mode !== last.mode;
     if (switching) {
         if (!canSwitch(a, last.mode, p.mode, cell, p.y, ground)) return reject("mode", true);

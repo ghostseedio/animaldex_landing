@@ -22,8 +22,8 @@
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
-import {CELL, roofPitchAt, standingCell, standsOnTop, type Terrain, type TerrainCell} from "@/ark-control/terrain";
-import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
+import {CELL, FACE_OVER, rockFaceAt, rockTiltAt, roofPitchAt, standingCell, standsOnTop, ROCK_PROUD, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockClimb, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, restClip, type Signals} from "@/ark-control/meters";
 import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
 import {GRAVITY, exitJumpOf, jumpArc, jumpBounds, jumpOf} from "@/ark-control/jump";
@@ -473,9 +473,11 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     const band = mode === "ground" ? burstBand(a, "ground", clip) : null;
     if (band && next.speed > band.base + 1e-6) next.sprintTokens = Math.max(0, s.sprintTokens - dt);
     else next.sprintTokens = Math.min(SPRINT_BURST_S, s.sprintTokens + SPRINT_REFILL_PER_S * dt);
-    const step = next.speed * dt;
+    // (On a drawn rock its pace is along the rock's surface, not across the map: up a steep face it goes over the ground
+    // as much less as the face is steep. Lane SURFACES.)
+    const step = next.speed * dt * (mode === "ground" ? alongRock(terrain, s, next.yaw) : 1);
     const {x: nx, z: nz} = stepEnd(s, Math.sin(next.yaw) * step, Math.cos(next.yaw) * step);
-    const moved = tryStep(next, s, nx, nz, mode, ctx);
+    const moved = tryStep(next, s, nx, nz, mode, ctx, next.speed * dt);
     if (!moved) {
         // (Paddling into a bank too steep to walk up, a rock or an ice edge: out in a leap, `hopOut`.)
         if ((mode === "paddle" || mode === "wade" || mode === "ground") && (next.blocked === "steep" || next.blocked === "terrain")) {
@@ -483,7 +485,7 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
             if (hop) return hop;
         }
         // Slide along whatever stopped it, one axis at a time.
-        if (!tryStep(next, s, nx, s.z, mode, ctx) && !tryStep(next, s, s.x, nz, mode, ctx)) {
+        if (!tryStep(next, s, nx, s.z, mode, ctx, next.speed * dt) && !tryStep(next, s, s.x, nz, mode, ctx, next.speed * dt)) {
             next.speed = 0;
             next.x = s.x;
             next.z = s.z;
@@ -493,10 +495,17 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     }
     // (Off a roof's edge, in the air: its take-off's label.)
     if (next.mode === "air") return next;
-    // (On a drawn town roof: pitched as the roof is under it, along its heading.)
+    // (On a drawn town roof: pitched as the roof is under it, along its heading. On a drawn rock: its body normal to the
+    // rock's surface under it, `rockTiltAt`, lane SURFACES.)
     if (next.mode === "ground") {
-        const pitch = roofPitchAt(terrain, next.x, next.z, next.y, next.yaw, a.D);
-        if (pitch !== null) next.pitch = pitch;
+        const tilt = rockTiltAt(terrain, next.x, next.z, next.y, next.yaw);
+        if (tilt) {
+            next.pitch = tilt.pitch;
+            next.roll = tilt.roll;
+        } else {
+            const pitch = roofPitchAt(terrain, next.x, next.z, next.y, next.yaw, a.D);
+            if (pitch !== null) next.pitch = pitch;
+        }
     }
     // The swimmer's dive from the surface: where its body has room under the surface, its drawn height over the bed's
     // clearance (`rules.ts` fishWater, as the scene fits a swimmer: `sea-depth.ts` fitInWater), never more than its
@@ -530,8 +539,21 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     return next;
 }
 
+/**
+ * How much of its pace a body on its feet on a drawn rock makes over the map going `yaw` (1 off a rock): the cosine of
+ * the rock's slope that way under it, so its pace is along the surface (a lizard up a boulder's steep side climbs it at
+ * its walk, not leaping up it at the walk's pace across the map).
+ */
+function alongRock(terrain: Terrain, s: MoverState, yaw: number): number {
+    if (!terrain.rocks) return 1;
+    const n = standingCell(terrain, s.x, s.z, "ground", s.y).cell?.rockNormal;
+    if (!n) return 1;
+    const g = -(n.x * Math.sin(yaw) + n.z * Math.cos(yaw)) / Math.max(n.y, 0.05);
+    return 1 / Math.sqrt(1 + g * g);
+}
+
 /** Try one step on the surface; on success fill `next` and return true. */
-function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: Mode, ctx: MoveContext): boolean {
+function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: Mode, ctx: MoveContext, pace?: number): boolean {
     const {a, facts, terrain} = ctx;
     // (Checked where the server will see it: on the wire's grid.)
     const unit = gridOf(ctx);
@@ -550,6 +572,11 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
     const onto = mode === "ground" || mode === "wade" ? rockStepOnto(a, terrain, nx, nz, s.y) : null;
     const stand = standingCell(terrain, nx, nz, mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : "ground", onto ?? s.y);
     const ground = stand.ground;
+    // (A climber up or down a drawn rock's face too steep to step: a pace at a time, held beside it, `faceStep`.)
+    if (pace !== undefined && mode === "ground" && a.canClimb && terrain.rocks) {
+        const held = faceStep(next, s, nx, nz, ground, pace, ctx);
+        if (held !== null) return held;
+    }
     // (From a blocked cell (a crab drawn on a boulder), the cells it crosses are not walls to it: `rules.ts` leavesBlocked.)
     const cell = leavesBlocked(terrain, s) ? unblocked(stand.cell) : stand.cell;
     if (!cell) {
@@ -575,10 +602,12 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
         return false;
     }
     if (nextMode === "ground" || nextMode === "wade") {
-        const here = standingCell(terrain, s.x, s.z, s.mode, s.y).ground;
+        // (Held on a rock's face, from its height there: `faceStep`.)
+        const under = standingCell(terrain, s.x, s.z, s.mode, s.y).ground;
+        const here = s.mode === "ground" && a.canClimb && s.y > under + FACE_OVER && rockFaceAt(terrain, s.x, s.z, s.y) ? s.y : under;
         const run = Math.hypot(nx - s.x, nz - s.z);
         const limits = stepLimits(a, facts.zone);
-        const climb = Boolean(cell.onRock) && ground - here <= rockStepUp(a) + 0.01;
+        const climb = rockClimb(a, terrain, cell, nx, nz, ground, here);
         if (!climb && run > 1e-4 && (ground - here) / run > limits.up) {
             next.blocked = "steep";
             return false;
@@ -615,6 +644,56 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
     next.pitch = 0;
     next.roll = 0;
     return true;
+}
+
+/** A rise or a drop over a step this much or more (m) is a face a climber goes up or down a pace at a time. */
+export const FACE_STEP = 0.06;
+
+/**
+ * A climber's step at a drawn rock's face too steep to step up or down (lane SURFACES, the owner 2026-12-03: climbers
+ * "stick to all its sides"): what it goes onto there (the rock's top rising from under its feet, however high, or the
+ * ground) more than `FACE_STEP` over or under it, it goes up or down by its pace, held at its height beside the face
+ * (`terrain.ts` rockFaceAt), never a jump up the face in one step. Fills `next` and returns true; false where it is
+ * stopped; null where this is no such step (an ordinary one, `tryStep`).
+ */
+function faceStep(next: MoverState, s: MoverState, nx: number, nz: number, ground: number, pace: number, ctx: MoveContext): boolean | null {
+    const {a, terrain} = ctx;
+    const top = terrain.rocks!.reach(nx, nz, s.y, Infinity, terrain.height(nx, nz) + ROCK_PROUD);
+    const there = top && top.y > ground ? top.y : ground;
+    const dy = there - s.y;
+    if (Math.abs(dy) <= FACE_STEP || pace <= 0) return null;
+    const along = standingCell(terrain, s.x, s.z, "ground", s.y).ground;
+    const held = s.y > along + FACE_OVER && rockFaceAt(terrain, s.x, s.z, s.y) !== null;
+    // (Nothing of a rock where its body goes: a face climbed under an overhang stops under it.)
+    const clear = (x: number, z: number, y: number): boolean => {
+        let into = false;
+        terrain.rocks!.spans(x, z, (_id, lo, hi) => (into ||= lo < y + a.height && hi > y + 0.01));
+        return !into && !(x !== s.x || z !== s.z ? pathClear(s, {x, y, z, mode: "ground"}, ctx) : null);
+    };
+    const hold = (x: number, z: number, y: number): boolean => {
+        if (!clear(x, z, y)) {
+            next.blocked = "terrain";
+            return false;
+        }
+        next.x = x;
+        next.z = z;
+        next.carry = s.carry;
+        next.y = y;
+        next.mode = "ground";
+        next.paddled = 0;
+        next.pitch = 0;
+        next.roll = 0;
+        return true;
+    };
+    // Along the face, at its height.
+    if (held && rockFaceAt(terrain, nx, nz, s.y) && clear(nx, nz, s.y)) return hold(nx, nz, s.y);
+    if (dy > 0) {
+        const y = s.y + Math.min(pace, dy);
+        return rockFaceAt(terrain, s.x, s.z, y) ? hold(s.x, s.z, y) : null;
+    }
+    const y = s.y - Math.min(pace, -dy);
+    if (held && rockFaceAt(terrain, s.x, s.z, y)) return hold(s.x, s.z, y);
+    return rockFaceAt(terrain, nx, nz, y) ? hold(nx, nz, y) : null;
 }
 
 /**
@@ -1062,11 +1141,18 @@ function holdAt(ctx: MoveContext, x: number, z: number): boolean {
     if (!solids) return true;
     const reach = ctx.a.radius + CLIMB_HOLD_SLACK;
     for (const s of solids.near(x, z, reach)) {
-        if (CLIMB_HOLDS.has(s.kind) && solidDistance(s, x, z) <= reach) return true;
+        if (holdsOn(ctx, s) && solidDistance(s, x, z) <= reach) return true;
     }
     return false;
 }
 const CLIMB_HOLDS: ReadonlySet<string> = new Set(["trunk", "rock", "cliff", "post", "log", "shrub"]);
+/**
+ * A solid a climber takes hold of and climbs in climb mode. Not a drawn wild rock's part (lane SURFACES): it walks on the
+ * rock's own triangles and clings to its faces on its feet (`faceStep`), where the part's circle reaches past the rock.
+ */
+function holdsOn(ctx: MoveContext, s: Solid): boolean {
+    return CLIMB_HOLDS.has(s.kind) && !(s.kind === "rock" && ctx.terrain.rocks?.has(s.id));
+}
 
 /**
  * PC-FEEL (the owner, 2026-12-03): whether a climber at (x, y, z) pushed the way (dirX, dirZ) walks into something it holds on
@@ -1085,7 +1171,7 @@ export function holdAhead(ctx: MoveContext, x: number, z: number, y: number, dir
     const reach = ctx.a.radius + AUTO_CLIMB_TOUCH;
     const h = Math.max(ctx.a.height, 0.02);
     for (const s of solids.near(x, z, reach)) {
-        if (!CLIMB_HOLDS.has(s.kind)) continue;
+        if (!holdsOn(ctx, s)) continue;
         // (Where its body's height reaches it: a leaning trunk is nearer there than at its foot, lane SURFACES' cone.)
         const d = solidDistance(s, x, z, y, h);
         // (A step of AUTO_CLIMB_PROBE straight at it brings it that much nearer; at 60° off, half that.)

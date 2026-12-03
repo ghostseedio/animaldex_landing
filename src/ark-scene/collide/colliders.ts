@@ -477,6 +477,24 @@ export function drawnTrunkOf(sampler: {treeTrunk?(host: string): Trunk | null}, 
     return (host) => own?.(host) ?? trunks?.get(host) ?? null;
 }
 
+/**
+ * Each drawn rock's id (`map/rocks.ts` drawnRocks, in its order): a decor rock named by its host, `rock:decor<i>`, as its
+ * faces and tops are; any other drawn rock by its place in the list, `rock:<n>`. Its colliders are `<id>:<k>`, and the
+ * walkers' drawn rock is the same id (`collide/rock-surfaces.ts`).
+ */
+export function drawnRockIds(): string[] {
+    const decor = worldDecor();
+    const decorHosts = hostNames("decor", decor);
+    const rockHosts = new Map<string, string>();
+    decor.forEach((item, i) => {
+        if (item.kind === "rock") rockHosts.set(`${item.x.toFixed(2)},${item.z.toFixed(2)}`, decorHosts[i]);
+    });
+    return drawnRocks().map((rock, n) => {
+        const host = rockHosts.get(`${rock.x.toFixed(2)},${rock.z.toFixed(2)}`);
+        return host ? `rock:${host}` : `rock:${n}`;
+    });
+}
+
 /** Every collider in the world for these plots (the hamlet's: `map/hamlet.ts` hamletPlotsFor; today's by default). */
 export function buildColliders(plots: HomePlot[] | null): Collider[] {
     const out: Collider[] = [];
@@ -521,14 +539,9 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
         const r = GARDEN_POND.radius + POND_STONES;
         out.push({shape: "circle", kind: "pond", id: "pond:garden", cx: GARDEN_POND.x, cz: GARDEN_POND.z, r, reach: r, y0: g - 1, y1: g + 0.4, gap: 0});
     }
-    // (A decor rock named by its host, `decor<i>`, as its faces and tops are; any other drawn rock by its place in the list.)
-    const rockHosts = new Map<string, string>();
-    decor.forEach((item, i) => {
-        if (item.kind === "rock") rockHosts.set(`${item.x.toFixed(2)},${item.z.toFixed(2)}`, decorHosts[i]);
-    });
+    const rockIds = drawnRockIds();
     drawnRocks().forEach((rock, n) => {
-        const host = rockHosts.get(`${rock.x.toFixed(2)},${rock.z.toFixed(2)}`);
-        const id = host ? `rock:${host}` : `rock:${n}`;
+        const id = rockIds[n];
         // (Lane CONTACT: as drawn, its shape's own footprint where it stands out of its ground, `rock-parts.ts`; its box
         // was mostly air at the corners and between a cluster's boulders. A shape not known keeps the box.)
         const parts = rock.placed ? rockParts(rock.placed, id) : [];

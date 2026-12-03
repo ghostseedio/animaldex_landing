@@ -12,12 +12,14 @@
  * attach.json, which the asset lane measured on the drawn lod0 surface.
  */
 
+import {Matrix4, Quaternion, Vector3} from "three";
 import manifest from "@/ark-scene/assets-manifest.json";
 import rockAttach from "../../public/ark/assets/v1/rocks/attach.json";
 import {DECOR_SINK} from "@/ark-scene/micro-decor";
 import {baseOutline, cachedRock, orient, ROCK_DETAIL, ROCK_VARIANTS, rockAttachRows, tiltedBox, type RockStyle} from "@/ark-scene/rock-shapes";
 import {arkWildWorld, heightAt, onArkWorld, sampleGround, zoneAt} from "@/ark-scene/world";
 import {WILD_HALF, WILD_SEGMENT} from "@/ark-scene/islands/wild/frame";
+import type {RockPiece} from "@/ark-scene/rock-layout";
 
 type RockInfo = {kind: string; height: number; bounds: {min: [number, number, number]; max: [number, number, number]}; lod_distances: [number, number, number]; lods: Array<{level: "lod0" | "lod1" | "lod2"; file: string; tris: number; doubleSided: boolean}>};
 type Row = {tag: string; p: [number, number, number]; n: [number, number, number]; size: [number, number]; spot?: string};
@@ -406,4 +408,55 @@ export function rockFaceToward(placement: RockPlacement, angle: number, up: numb
         if (best >= 0) return {point: points[best], index: best};
     }
     return null;
+}
+
+/**
+ * The matrix a placed asset is drawn with: turned by its yaw, leaned to its up, sized, and a rock reached down to its
+ * ground (p4) stretched along its up about its top, so its top stays where it is. The one the renderer draws with and the
+ * walkers' rocks stand a body on (`collide/rock-surfaces.ts`, lane SURFACES). `rotation`: filled with its turn.
+ */
+export function placementMatrix(placed: {x: number; y: number; z: number; yaw: number; scale: number; up?: [number, number, number]; foot?: {k: number; top: number}}, out = new Matrix4(), rotation = new Quaternion()): Matrix4 {
+    if (placed.up) rotation.setFromUnitVectors(Y_AXIS, scratchUp.set(placed.up[0], placed.up[1], placed.up[2])).multiply(scratchTurn.setFromAxisAngle(Y_AXIS, placed.yaw));
+    else rotation.setFromAxisAngle(Y_AXIS, placed.yaw);
+    const foot = placed.foot && placed.foot.k > 1 ? placed.foot : null;
+    scratchAt.set(0, foot ? foot.top * placed.scale * (1 - foot.k) : 0, 0).applyQuaternion(rotation).add(scratchLift.set(placed.x, placed.y, placed.z));
+    return out.compose(scratchAt, rotation, scratchSize.set(placed.scale, placed.scale * (foot?.k ?? 1), placed.scale));
+}
+const Y_AXIS = new Vector3(0, 1, 0);
+const scratchUp = new Vector3();
+const scratchTurn = new Quaternion();
+const scratchAt = new Vector3();
+const scratchLift = new Vector3();
+const scratchSize = new Vector3();
+
+/**
+ * A decor rock as it is drawn (`AssetRocks`): on a steep slope set down into it (ark-world: `rock-assets.ts` steepSink),
+ * and one made here reached down to its ground (p4, the bigger wild island's mountain: `rockFoot`).
+ */
+export function drawnDecorRock(placed: RockPlacement): {drawn: RockPlacement; foot: {k: number; top: number} | undefined} {
+    const shape = arkWildWorld() ? generatedShape(placed.id) : null;
+    const sunk = arkWildWorld() ? steepSink(placed.x, placed.z, placed.scale, rockAssetInfo(placed.id).bounds.max[1]) : 0;
+    const drawn = sunk > 0.01 ? {...placed, y: placed.y - sunk} : placed;
+    const foot = shape ? {k: rockFoot({...shape, x: drawn.x, y: drawn.y, z: drawn.z, yaw: drawn.yaw, up: drawn.up ?? [0, 1, 0], scale: drawn.scale}), top: rockAssetInfo(drawn.id).bounds.max[1]} : undefined;
+    return {drawn, foot};
+}
+
+/**
+ * The matrix a mountain piece is drawn with (`mergedRocks`): leaned to its up, turned, sized; on the bigger wild island
+ * set down into a steep slope and reached down to its ground. The one the renderer draws with and the walkers' rocks
+ * stand a body on (`collide/rock-surfaces.ts`, lane SURFACES).
+ */
+export function mountainPieceMatrix(piece: RockPiece, out = new Matrix4()): Matrix4 {
+    const up = new Vector3(0, 1, 0);
+    const quaternion = new Quaternion().setFromUnitVectors(up, new Vector3(...piece.up)).multiply(new Quaternion().setFromAxisAngle(up, piece.yaw));
+    // p4 (the boulders float): on the bigger wild island a piece on a steep face is drawn reached down to its ground,
+    // stretched along its up about its top (`rock-assets.ts` rockFoot; its place, and so its attach points, unchanged).
+    const heightOf = cachedRock(piece.style, piece.variant, ROCK_DETAIL[piece.style][0]).bounds.max[1];
+    // (ark-world, "boulders stuck to the wall": a piece on a steep slope is drawn set down into it, half buried at 50
+    // degrees; a crag, which stands out of its slope by design, by 60 % of that. `rock-assets.ts` steepSink.)
+    const sunk = arkWildWorld() ? steepSink(piece.x, piece.z, piece.scale, heightOf) * (piece.role === "crag" ? 0.6 : 1) : 0;
+    const drawnPiece = sunk > 0.01 ? {...piece, y: piece.y - sunk} : piece;
+    const k = arkWildWorld() ? rockFoot(drawnPiece) : 1;
+    const at = new Vector3(0, heightOf * piece.scale * (1 - k), 0).applyQuaternion(quaternion).add(new Vector3(piece.x, drawnPiece.y, piece.z));
+    return out.compose(at, quaternion, new Vector3(piece.scale, piece.scale * k, piece.scale));
 }
