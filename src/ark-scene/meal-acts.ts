@@ -477,6 +477,15 @@ function swallowPose(s: MealScript, v: number): ActPose {
 }
 
 /**
+ * Whether a body down on its flank (`lying`: a catch going over, a carcass) lies in its rig's own side pose instead of
+ * its standing pose rolled over as one piece (coordinator 70, 2026-12-03: "a fresh carcass lies limp"): once it is
+ * half way over, when the rig has a side pose (`sleep_side`), and not in the water (a body afloat keeps the roll).
+ */
+export function limpSide(act: {lying?: number} | null | undefined, hasSide: boolean, water: boolean): boolean {
+    return Boolean(act?.lying && Math.abs(act.lying) >= 0.5 && hasSide && !water);
+}
+
+/**
  * The prey `u` seconds after the catch: at the predator's feet while it is carried; lying on its side where it is fed
  * on, until `carcassEnd` (the predator gone and any scavengers too), then fading; or picked up and gone into the mouth.
  * `atCatch` is its pose at the catch (from the chase).

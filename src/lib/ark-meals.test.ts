@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {mealStage, type ActBody} from "@/ark-scene/acts";
 import {heightAt} from "@/ark-scene/world";
-import {mealOnStage, mealScript, predatorAt, preyAt, scavengeVisit, scavengerAt, type MealCatch} from "@/ark-scene/meal-acts";
+import {limpSide, mealOnStage, mealScript, predatorAt, preyAt, scavengeVisit, scavengerAt, type MealCatch} from "@/ark-scene/meal-acts";
 import {ARK_TIME_SCALE, bodyMassKg, feedBeatAt, feedBouts, isScavenger, mealPlan, pickScavengers, scavengeSeconds, swallowsWhole, traceOf, type MealSide, type ScavengerCandidate} from "@/ark-scene/meals";
 
 const side = (slug: string, plan: string, length: number, extra: Partial<MealSide> = {}): MealSide => ({slug, plan, length, massKg: bodyMassKg({slug, plan, flies: extra.flies}, length), ...extra});
@@ -251,4 +251,14 @@ test("a snake's prey stays in view at the jaw for the first third of the swallow
     const mouth = {x: head.x + Math.sin(head.yaw) * 1.2 + Math.cos(head.yaw) * 0.3, z: head.z + Math.cos(head.yaw) * 1.2 - Math.sin(head.yaw) * 0.3};
     assert.ok(Math.hypot(held.x - mouth.x, held.z - mouth.z) < 0.15, `${held.x} ${held.z} by ${mouth.x} ${mouth.z}`);
     assert.ok(held.base > 0 && !held.lying);
+});
+
+test("a body down on its flank lies in its rig's side pose, half way over or more, never afloat", () => {
+    assert.equal(limpSide({lying: 1}, true, false), true);
+    assert.equal(limpSide({lying: -0.6}, true, false), true);
+    assert.equal(limpSide({lying: 0.3}, true, false), false);
+    assert.equal(limpSide({lying: 1}, false, false), false);
+    assert.equal(limpSide({lying: 1}, true, true), false);
+    assert.equal(limpSide({}, true, false), false);
+    assert.equal(limpSide(null, true, false), false);
 });

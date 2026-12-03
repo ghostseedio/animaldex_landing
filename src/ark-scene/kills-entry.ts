@@ -87,7 +87,12 @@ async function main() {
     const pred = params.get("pred");
     // (`?girth=`: the swallowed catch's girth over the snake's, for a close-up of the bulge itself: `l2-drivers.ts`.)
     if (params.get("girth")) (globalThis as {__arkSwallowGirth?: number}).__arkSwallowGirth = Number(params.get("girth"));
-    const pair = pred ? {...base, predator: {...base.predator, slug: pred, name: pred}} : base;
+    // (Lane STRUGGLE: `?prey=<slug>` another prey or carcass in the pair: a carcass in its rig's own side pose.)
+    const preySlug = params.get("prey");
+    // (`?limp=0`: the body rolled over in its standing pose as before, for the before still.)
+    if (params.get("limp") === "0") (globalThis as {__arkLimpOff?: boolean}).__arkLimpOff = true;
+    const pair0 = pred ? {...base, predator: {...base.predator, slug: pred, name: pred}} : base;
+    const pair = preySlug ? {...pair0, prey: {...pair0.prey, slug: preySlug, name: preySlug}} : pair0;
     (globalThis as {__arkQuality?: string}).__arkQuality = params.get("quality") ?? "high";
     if (params.get("flows") === "1") (globalThis as {__arkFlows?: boolean}).__arkFlows = true;
     const template = fixture.animals[0];

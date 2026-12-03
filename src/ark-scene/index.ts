@@ -380,7 +380,7 @@ import {atHaulOut, haulOutLineOf} from "@/ark-scene/haul-out";
 import {applyLookState, lookStateOf, nightSays, stateSays, stateSteps, stateTarget, stepStrength} from "@/ark-scene/look-state";
 import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
-import {mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
+import {limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
 import type {ArkCarcass} from "@/lib/ark-carcasses";
 import {carcassLook} from "@/ark-scene/carcass";
@@ -496,6 +496,8 @@ const swimFixOff = () => process.env.NODE_ENV !== "production" && (globalThis as
 const FLYERS = ARK_FLYERS;
 /** A catch lying on its side (rad): over onto its flank, not quite flat. */
 const LYING_ROLL = 1.42;
+/** An act's `lying` (its share of the way over, signed by the flank) as the body's roll (rad). */
+const lyingRoll = (lying: number): number => Math.sign(lying) * LYING_ROLL * Math.min(Math.abs(lying), 1);
 /** Lane SIG5: a recipe state its rig plays in place (a loop or a one-shot, not a gait by distance) carries its own tilt. */
 const CARRIED_PLAYS: ReadonlySet<string> = new Set(["loop", "once"]);
 /** ...except the body's roll in a roll on the ground: the clip pedals the legs on the lying pose, the block turns the body over. */
@@ -6359,7 +6361,7 @@ const walkOf = (slug: string): number => {
         if (entry.act) {
             const act = entry.act;
             // (Lying on its side after a catch, `meal-acts.ts`: rolled over, lowered onto the ground where it is drawn.)
-            const lying = act.lying ? Math.sign(act.lying) * LYING_ROLL * Math.min(Math.abs(act.lying), 1) : 0;
+            const lying = act.lying ? lyingRoll(act.lying) : 0;
             // ARK-WEBS: a catch on its web (the web's shake, the silk bundle), and the spider drawn along the silk.
             if (act.webCatch && spiderWebs) spiderWebs.act(entry.animal.id, catchAt(act.webCatch.run.g, act.webCatch.run.times, act.webCatch.run.seed, act.webCatch.t, act.webCatch.run.miss), worldMs() / 1000, Math.max(act.webCatch.run.g.preyLength ?? 0.012, 0.004));
             else if (act.surface && spiderWebs) spiderWebs.feeding(entry.animal.id, worldMs() / 1000);
@@ -7341,6 +7343,17 @@ const walkOf = (slug: string): number => {
             mode = "time";
             rate = 1;
         }
+        // STRUGGLE (coordinator 70, 2026-12-03: "a fresh carcass lies limp"): a body down on its flank (a catch, a
+        // carcass: `meal-acts.ts` lying) lies in its rig's own side pose (`sleep_side`, legs loose along the ground),
+        // held at its first frame (no breath), the rigid roll of the standing pose taken off as it fades in (below).
+        const limp = limpSide(entry.act, Boolean(rig.clips.sleep_side), Boolean(where.water)) && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkLimpOff?: boolean}).__arkLimpOff);
+        if (limp) {
+            want = "sleep_side";
+            mode = "sync";
+            sync = 0;
+            state.base = clipBase(rig.clips.sleep_side);
+            state.toward = null;
+        }
         // Development only (the rig harness's `clips_<slug>` scene): a clip forced on one animal by id, played in time,
         // its base pose taken as the clip's own (no transitions). Never set by the site.
         const forced = (globalThis as {__arkRigForce?: Record<string, string>}).__arkRigForce?.[entry.animal.id];
@@ -7379,6 +7392,7 @@ const walkOf = (slug: string): number => {
         }
         // On its side by itself (contract 8.1, `sleep_side`): no recipe roll on top.
         if (want === "sleep_side" && recipeAct?.roll) where.roll -= recipeAct.roll * state.weight;
+        if (limp) where.roll -= lyingRoll(entry.act!.lying!) * (state.now.name !== "sleep_side" ? 0 : state.from ? Math.min(Math.max(state.fade, 0), 1) : 1) * state.weight;
         // A sleep posture, a lying base or the way down and up draws the posture itself (the head, the drop, the breath):
         // the procedural one (`sleep.ts` sleepDraw) gives way to it as the rig fades in.
         state.entering = false;
