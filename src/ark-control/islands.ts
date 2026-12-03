@@ -225,8 +225,9 @@ async function townMasonry(open: readonly string[]): Promise<{
     const {canalBridges, bridgeAt, bridgeHeight, PARAPET} = await import("@/ark-scene/islands/town/canal-bridges");
     const {HARBOUR_ARMS, BREAKWATER_TOP, TOWN_LEVEL, townPlan} = await import("@/ark-scene/islands/town/plan");
     const {townHeight} = await import("@/ark-scene/islands/town/ground");
-    const {toLocal} = await import("@/ark-scene/islands/town/geom");
-    const {isPenguinPool, penguinPool, penguinFloorAt} = await import("@/ark-scene/islands/town/penguin-pool");
+    const {local, toLocal} = await import("@/ark-scene/islands/town/geom");
+    const {isPenguinPool, penguinPool, penguinFloorAt, plotGround} = await import("@/ark-scene/islands/town/penguin-pool");
+    const {PENGUIN_POOL_BED} = await import("@/ark-scene/islands/town/raised-pool");
     const {PoolIndex, poolOf} = await import("@/ark-control/pools");
     const solids: ColliderLike[] = [];
     const replaced = new Set<string>();
@@ -243,6 +244,31 @@ async function townMasonry(open: readonly string[]): Promise<{
             const nx = Math.max(2, Math.ceil((p.pool.x1 - p.pool.x0) / 0.55));
             const nz = Math.max(2, Math.ceil((p.pool.z1 - p.pool.z0) / 0.55));
             pools.push(poolOf(p.box, p.pool, p.level, nx, nz, (lx, lz) => penguinFloorAt(p, lx, lz)));
+            // Its rim's walls as drawn (`render/penguin-pool.ts`: outside the water, 0.32 m thick, their tops a hand over
+            // the water or 3 cm over the ground where it stands higher; none along the beach), in 0.8 m pieces. The
+            // colliders' walls (`solids.ts` penguinSolids: a metre over the ground all round, the beach too) kept the
+            // penguins in their pool; coordinator 70, 2026-12-03: "every pool kind must be able to get out".
+            const {x0, x1, z0, z1} = p.pool;
+            const T = 0.32;
+            const beachOpen = (lz: number) => lz > p.beach.z0 - 0.2 && lz < p.beach.z1 + 0.2;
+            for (const [ax, az, bx, bz, ox, oz, name] of [[x0, z0, x1, z0, 0, -1, "back"], [x0, z0, x0, z1, -1, 0, "left"], [x1, z0, x1, z1, 1, 0, "right"], [x0, z1, x1, z1, 0, 1, "front"]] as const) {
+                replaced.add(`town:zoo:${e.id}:rim-${name}`);
+                const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.8);
+                for (let k = 0; k < n; k++) {
+                    const at = (t: number) => ({x: ax + (bx - ax) * t + ox * (T / 2), z: az + (bz - az) * t + oz * (T / 2)});
+                    const a = at(k / n);
+                    const b = at((k + 1) / n);
+                    if (name === "right" && beachOpen((a.z + b.z) / 2)) continue;
+                    let top = -Infinity;
+                    for (let i = 0; i <= 4; i++) {
+                        const q = at((k + i / 4) / n);
+                        top = Math.max(top, p.level + 0.04, plotGround(p.box, q.x + ox * (T / 2), q.z + oz * (T / 2)) + 0.03);
+                    }
+                    const wa = local(p.box, a.x, a.z);
+                    const wb = local(p.box, b.x, b.z);
+                    solids.push({kind: "pond", id: `zoo:${e.id}:rim-${name}:${k}`, shape: "segment", cx: (wa.x + wb.x) / 2, cz: (wa.z + wb.z) / 2, ax: wa.x, az: wa.z, bx: wb.x, bz: wb.z, r: T / 2, y0: p.level - PENGUIN_POOL_BED - 0.1, y1: top, gap: 0});
+                }
+            }
             continue;
         }
         let ground = -Infinity;
@@ -255,10 +281,13 @@ async function townMasonry(open: readonly string[]): Promise<{
         const cos = Math.cos(-rot);
         const sin = Math.sin(-rot);
         const walls: Array<[number, number, number, number]> = [[0, pd / 2, pw + 0.7, 0.35], [0, -pd / 2, pw + 0.7, 0.35], [pw / 2, 0, 0.35, pd], [-pw / 2, 0, 0.35, pd]];
+        // (Its rim as drawn, `render/scenery.ts` enclosure: 1.2 m of rockwork from 0.6 m under the ground, its top 0.15 m
+        // over the water. Its box's top, under the water, let a swimmer float out over it: coordinator 70, 2026-12-03,
+        // "match the drawn rim exactly"; out over it in a hop, `movement.ts` hopOut.)
         walls.forEach(([lx, lz, w, d], i) => {
             const x = box.x + lx * Math.cos(rot) - lz * Math.sin(rot);
             const z = box.z + lx * Math.sin(rot) + lz * Math.cos(rot);
-            solids.push({kind: "pond", id: `${box.id}:rim:${i}`, shape: "box", cx: x, cz: z, cos, sin, hx0: -w / 2, hx1: w / 2, hz0: -d / 2, hz1: d / 2, y0: box.base, y1: box.top, gap: 0});
+            solids.push({kind: "pond", id: `${box.id}:rim:${i}`, shape: "box", cx: x, cz: z, cos, sin, hx0: -w / 2, hx1: w / 2, hz0: -d / 2, hz1: d / 2, y0: ground - 0.6, y1: ground + RAISED_POOL_RIM, gap: 0});
         });
         // (Its water's box in its plot's frame, over its flat bed: `render/scenery.ts` enclosure's floor box, 0.1 m up.)
         const q = e.pool.map((c) => toLocal(e.slot.at, c.x, c.z));
@@ -312,6 +341,26 @@ async function townMasonry(open: readonly string[]): Promise<{
         },
         pools: poolIndex
     };
+}
+
+/** A raised pool's rim's top over the highest ground at its corners (m): `render/scenery.ts` enclosure's rim boxes. */
+const RAISED_POOL_RIM = 0.6;
+
+/**
+ * Practice's town (lane SURFACES, coordinator 70, 2026-12-03: one model on both sides): the scene's colliders as the
+ * server's solids have them, in practice's frame round `centre`: each raised pool's box (its top under the water, a
+ * swimmer passed over it) as its four rim walls as drawn, and the masonry the colliders leave out (the bridges'
+ * parapets, the breakwaters' stone), each moved by `centre`.
+ */
+export async function townCollidersFor<C extends {id: string}>(list: readonly C[], open: readonly string[], centre: {x: number; z: number}): Promise<C[]> {
+    const extra = await townMasonry(await openSet(open));
+    const moved = extra.solids.map((c) => {
+        const out: Record<string, unknown> = {...c, cx: c.cx + centre.x, cz: c.cz + centre.z};
+        if (c.shape === "segment") Object.assign(out, {ax: c.ax! + centre.x, az: c.az! + centre.z, bx: c.bx! + centre.x, bz: c.bz! + centre.z});
+        out.reach = c.shape === "circle" ? c.r! : c.shape === "box" ? Math.hypot(Math.max(-c.hx0!, c.hx1!), Math.max(-c.hz0!, c.hz1!)) : Math.hypot(c.bx! - c.ax!, c.bz! - c.az!) / 2 + c.r!;
+        return out as unknown as C;
+    });
+    return [...list.filter((c) => !extra.replaced.has(c.id)), ...moved];
 }
 
 /** The pools' key in the atlas's version (their levels and beds to the centimetre). */

@@ -13,18 +13,40 @@
  * An island's pens in its own frame (a `CellSource`'s `penAt` and `pens`), and its zoo's pools as drawn (`pools.ts`: the
  * source's, the server's; lane SURFACES: practice's town had none, a penguin's pool was dry ground).
  */
-export type IslandPens = {penAt(x: number, z: number): number; readonly pens: readonly PenInfo[]; readonly pools?: PoolIndex | null};
+export type IslandPens = {
+    penAt(x: number, z: number): number;
+    readonly pens: readonly PenInfo[];
+    readonly pools?: PoolIndex | null;
+    /**
+     * The scene's colliders as the server's solids have them, in practice's frame (`islands.ts` townCollidersFor: each
+     * raised pool's rim as drawn, the bridges' parapets, the breakwaters), and those as the core's solids: practice's
+     * town reads the same solid things as live (it had none, so a swimmer went through a pool's rim).
+     */
+    readonly colliders?: ColliderSet | null;
+    readonly solids?: SolidIndex | null;
+};
 
 import {treeIndexOf} from "@/ark-control/trees";
 import type {PoolIndex} from "@/ark-control/pools";
-import {drawnTrunkOf} from "@/ark-scene/collide/colliders";
+import {ColliderSet, drawnTrunkOf} from "@/ark-scene/collide/colliders";
 import {treeHostOf} from "@/ark-scene/tree-climb";
 import {CELL_SIZE, cellAt, keyIndex, penOfKey, samplerSource, withPen, type CellSource, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {IslandId} from "@/ark-control/islands";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
-import {solidsFromColliders, type ColliderLike} from "@/ark-control/solids";
+import {SolidIndex, solidsFromColliders, type ColliderLike} from "@/ark-control/solids";
 import {freshWaterAt} from "@/ark-scene/water-level";
 import {WATER_KIND, type WaterKindCode} from "@/ark-control/terrain";
+
+/** Practice's town as the server has it (its pens, its pools, its solids), for a sampler in practice's frame round `centre`. */
+export async function practiceTownPens(sampler: ArkWorldSampler, open: readonly string[], centre: {x: number; z: number}): Promise<IslandPens> {
+    const {islandSource, townCollidersFor} = await import("@/ark-control/islands");
+    const source = await islandSource("town", sampler, {open});
+    const set = sampler.colliders as ColliderSet | undefined;
+    const list = set ? await townCollidersFor(set.list, open, centre) : null;
+    const colliders = set && list ? new ColliderSet(list, `${set.version}:core`, [...set.gates]) : null;
+    const solids = list ? solidsFromColliders(list as unknown as ColliderLike[]) : [];
+    return {penAt: source.penAt, pens: source.pens, pools: source.pools ?? null, colliders, solids: solids.length ? new SolidIndex(solids) : null};
+}
 
 /**
  * Practice on the wild island: the cells the live server's atlas has (`islands.ts` islandSource for "wild": the lake's
@@ -61,12 +83,18 @@ export class CentredTerrain implements Terrain {
     private readonly byKey: Map<string, number>;
     /** The zoo's pools as drawn, read in this square's frame (the server's: `pools.ts`); null: none known. */
     readonly pools: PoolIndex | null;
+    /** The island's solid things as the server's are (`practiceTownPens`); null: none known. */
+    readonly solids: SolidIndex | null;
+    /** The scene's colliders with them (practice's body checks); null: the sampler's own. */
+    readonly colliders: ColliderSet | null;
 
     constructor(readonly island: IslandId, readonly half: number, sampler: ArkWorldSampler, readonly centre: {x: number; z: number}, islandPens: IslandPens | null = null) {
         this.n = Math.round((half * 2) / CELL_SIZE);
         const bare = samplerSource(island, half, sampler);
         const pools = islandPens?.pools ? islandPens.pools.centred(centre) : null;
         this.pools = pools;
+        this.solids = islandPens?.solids ?? null;
+        this.colliders = islandPens?.colliders ?? null;
         const poolAt = pools
             ? (x: number, z: number) => {
                   const w = pools.at(x, z);

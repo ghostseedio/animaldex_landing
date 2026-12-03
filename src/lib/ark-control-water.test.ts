@@ -159,3 +159,97 @@ test("town: the zoo's pools as drawn at the point, live and practice; the pengui
     atlas.pools = new PoolIndex(source.pools!.stored());
     assert.deepEqual(Atlas.fromBytes(atlas.toBytes()).pools?.stored(), JSON.parse(JSON.stringify(source.pools!.stored())));
 });
+
+test("town: out of the zoo's pools over the rim as drawn, and up the penguins' beach, live and practice", async () => {
+    // (Coordinator 70, 2026-12-03: "match the drawn rim exactly ... Exit by a hop over the rim within the kind's exit leap,
+    // plus any drawn ramp or steps. Every pool kind must be able to get out".)
+    const {islandSource} = await import("@/ark-control/islands");
+    const {LazyTerrain} = await import("@/ark-control/terrain");
+    const {CentredTerrain, practiceTownPens} = await import("@/ark-practice/terrain");
+    const {PracticeRoom} = await import("@/ark-practice/room");
+    const {townWorldSampler} = await import("@/ark-scene/islands/town/sampler");
+    const {townColliderSet} = await import("@/ark-scene/islands/town/colliders");
+    const {zooLayout} = await import("@/ark-scene/islands/town/areas");
+    const {townPlan} = await import("@/ark-scene/islands/town/plan");
+    const {raisedPoolLevel} = await import("@/ark-scene/islands/town/raised-pool");
+    const {isPenguinPool, penguinPool} = await import("@/ark-scene/islands/town/penguin-pool");
+    const {inPoly, local, toLocal} = await import("@/ark-scene/islands/town/geom");
+    const open = ["penguin_seal_pools-1", "small_mammals-1"];
+    const centre = {x: 601.2, z: -249};
+    const live = new LazyTerrain(await islandSource("town", townWorldSampler(open, {x: 0, z: 0}, townColliderSet(open, {x: 0, z: 0})), {open}), 1 << 16);
+    const sampler = townWorldSampler(open, centre, townColliderSet(open, centre));
+    const practice = new CentredTerrain("town", sampler.half ?? 300, sampler, centre, await practiceTownPens(sampler, open, centre));
+    const world = ControlWorld.of({town: {terrain: live}});
+    const enclosures = zooLayout(open, townPlan()).enclosures;
+    let n = 0;
+    /** Steered straight on from a point in the water (town frame) for `secs`: where it ends, its highest out of the water, its corrections. */
+    const run = (side: "live" | "practice", slug: string, enclosure: string, x: number, z: number, yaw: number, y: number, secs: number, wet: (x: number, z: number) => boolean) => {
+        const dir = {dirX: Math.sin(yaw), dirZ: Math.cos(yaw)};
+        let step: () => {x: number; y: number; z: number; mode: string};
+        let corrections: () => number;
+        if (side === "live") {
+            let clock = 0;
+            const m = new ControlMover(world, {id: `00000000-0000-4000-8000-0000000001${String(++n).padStart(2, "0")}`, slug, zone: live.cell(x, z)!.zone, area: "zoo", enclosure} as never, {x, z, yaw, y, mode: "paddle"} as never, {selfCheck: true, now: () => clock});
+            step = () => {
+                clock += 1000 / 60;
+                return m.step({...NO_INPUT, ...dir, amount: 1}, 1 / 60);
+            };
+            corrections = () => (m as unknown as {corrections: number}).corrections;
+        } else {
+            let now = 0;
+            const room = new PracticeRoom({animal: {id: `p-${++n}`, slug, zone: practice.cell(x + centre.x, z + centre.z)!.zone, area: "zoo", enclosure} as never, start: {x: x + centre.x, z: z + centre.z, yaw, y}, terrain: practice as never, now: 0, colliders: practice.colliders as never, waterSurface: (a: number, b: number) => sampler.waterSurface!(a, b)});
+            let last = {corrections: 0};
+            step = () => {
+                now += 1000 / 60;
+                const f = room.step({...NO_INPUT, ...dir, amount: 1}, 1 / 60, now);
+                last = f;
+                return {x: f.x - centre.x, y: f.y, z: f.z - centre.z, mode: f.mode};
+            };
+            corrections = () => last.corrections;
+        }
+        let p = {x, y, z, mode: "paddle"};
+        let top = -Infinity;
+        for (let i = 0; i < 60 * secs; i++) {
+            p = step();
+            if (!wet(p.x, p.z)) top = Math.max(top, p.y);
+        }
+        return {out: !wet(p.x, p.z) && p.mode === "ground", top, corrections: corrections()};
+    };
+    // The otters' raised pool: out over its rim (15 cm over the water, `islands.ts` townMasonry), not through it.
+    const otters = enclosures.find((e) => e.id === "small_mammals-1")!;
+    const q = otters.pool!.map((c) => toLocal(otters.slot.at, c.x, c.z));
+    const mid = local(otters.slot.at, (Math.min(...q.map((c) => c.x)) + Math.max(...q.map((c) => c.x))) / 2, (Math.min(...q.map((c) => c.z)) + Math.max(...q.map((c) => c.z))) / 2);
+    const level = raisedPoolLevel(otters)!;
+    const inOtters = (x: number, z: number) => inPoly(otters.pool!, x, z);
+    for (const side of ["live", "practice"] as const) {
+        for (const slug of ["asian-small-clawed-otter", "chimpanzee"]) {
+            let out = 0;
+            for (const k of [0, 1, 2, 3]) {
+                const r = run(side, slug, otters.id, mid.x, mid.z, otters.slot.at.rot + (k * Math.PI) / 2, level - 0.05, 8, inOtters);
+                assert.equal(r.corrections, 0, `${side} ${slug}: no corrections`);
+                if (!r.out) continue;
+                out++;
+                assert.ok(r.top >= level + 0.14, `${side} ${slug}: over the rim, not through it (${(r.top - level).toFixed(2)} m over the water)`);
+            }
+            assert.ok(out >= 3, `${side} ${slug}: out of the otters' pool on ${out} of 4 sides`);
+        }
+    }
+    // The penguins' pool: up its beach (the drawn ramp), a penguin and a sea lion.
+    const pen = enclosures.find(isPenguinPool)!;
+    const p = penguinPool(pen);
+    const {x0, x1, z0, z1} = p.pool;
+    const inPenguins = (x: number, z: number) => {
+        const l = toLocal(p.box, x, z);
+        return l.x >= x0 && l.x <= x1 && l.z >= z0 && l.z <= z1;
+    };
+    const from = local(p.box, x1 - 1.5, (p.beach.z0 + p.beach.z1) / 2);
+    const to = local(p.box, x1 + 1.2, (p.beach.z0 + p.beach.z1) / 2);
+    const yaw = Math.atan2(to.x - from.x, to.z - from.z);
+    for (const side of ["live", "practice"] as const) {
+        for (const slug of ["gentoo-penguin", "california-sea-lion"]) {
+            const r = run(side, slug, pen.id, from.x, from.z, yaw, p.level - 0.05, 12, inPenguins);
+            assert.ok(r.out, `${side} ${slug}: up the beach and out`);
+            assert.equal(r.corrections, 0);
+        }
+    }
+});

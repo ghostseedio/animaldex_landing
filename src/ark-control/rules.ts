@@ -10,8 +10,8 @@
 
 import type {Abilities} from "@/ark-control/species";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
-import {CELL, penKind, rockTopAt, standingCell, surfaceOf, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
-import type {Solid} from "@/ark-control/solids";
+import {CELL, penKind, rockTopAt, standingCell, standsOnTop, surfaceOf, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {solidDistance, type Solid} from "@/ark-control/solids";
 import type {Clip, Mode} from "@/ark-control/protocol";
 import type {Signals} from "@/ark-control/meters";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
@@ -490,7 +490,7 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     // not a wall: the trunk's solid is a cylinder at its foot's radius all the way up, wider there than the drawn trunk,
     // and a cat on a branch by it was refused 208 times in 15 climbs.)
     const crown = from.mode === "climb" && to.mode === "climb" && terrain.cell(to.x, to.z)?.perch !== undefined;
-    const skip = (s: Solid) => inside.has(s) || ((s.kind === "rock" || s.kind === "log") && s.y1 <= feet) || (crown && s.kind === "trunk");
+    const skip = (s: Solid) => inside.has(s) || (standsOnTop(terrain, s) && s.y1 <= feet) || (crown && s.kind === "trunk");
     const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f), inside.size || feet > -Infinity || crown ? {...body, skip} : body);
     return hit ? "terrain" : null;
 }
@@ -511,12 +511,21 @@ export function leapAllows(a: Abilities, facts: AnimalFacts, cell: TerrainCell |
 /**
  * A jump's step from one point of its arc to the next, the one check the mover and the server share: every metre allowed
  * by `leapAllows`, and the body, its feet at the arc's height, touching none of the island's solids (it clears a hedge
- * only by jumping higher than it).
+ * only by jumping higher than it). `scramble`: out of the water, the highest top it gets onto (`movement.ts` hopOut).
  */
-export function arcVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, from: PathEnd, to: PathEnd, pad = 0): PathFail | null {
+export function arcVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, from: PathEnd, to: PathEnd, pad = 0, scramble?: number | null): PathFail | null {
     let fail: PathFail | null = null;
+    // (Out of the water in a leap, `scramble`: the top of a rock, a log or a pool's rim it can get onto is a lip it
+    // scrambles up, not a wall in its arc; it lands on the top, `standingCell`. Coordinator 70, 2026-12-03.)
+    const lip = scramble !== undefined && scramble !== null ? (s: Solid) => standsOnTop(terrain, s) && s.y1 <= scramble : null;
     walkLine(from.x, from.z, to.x, to.z, (x, z, f) => {
-        const hit = leapAllows(a, facts, terrain.cell(x, z), from.y + (to.y - from.y) * f, terrain.height(x, z));
+        let cell = terrain.cell(x, z);
+        // (A point blocked only by such lips, `cellAtPoint`: the body against the solids decides, below.)
+        if (lip && cell && cell.flags & CELL.BLOCKED && terrain.solids) {
+            const over = terrain.solids.near(x, z, 0.01).filter((s) => solidDistance(s, x, z) < 0);
+            if (over.length && over.every(lip)) cell = {...cell, flags: (cell.flags & ~CELL.BLOCKED) | CELL.WALK};
+        }
+        const hit = leapAllows(a, facts, cell, from.y + (to.y - from.y) * f, terrain.height(x, z));
         if (hit) {
             fail = hit;
             return false;
@@ -528,7 +537,8 @@ export function arcVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, f
     if (!solids || a.radius <= 0) return null;
     const body = {radius: a.radius + pad, height: a.height};
     const inside = new Set<Solid>(solids.touching(from.x, from.z, from.y, body));
-    const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => from.y + (to.y - from.y) * f, inside.size ? {...body, skip: (s: Solid) => inside.has(s)} : body);
+    const skip = inside.size || lip ? (s: Solid) => inside.has(s) || Boolean(lip?.(s)) : null;
+    const hit = solids.sweep(from.x, from.z, to.x, to.z, (f) => from.y + (to.y - from.y) * f, skip ? {...body, skip} : body);
     return hit ? "terrain" : null;
 }
 

@@ -89,12 +89,12 @@ function townPensFor(world: Extract<ArkPracticeWorld, {island: "town"}>): Promis
     if (!pens) {
         // (Only its pens are read: they are in the town's own frame whatever sampler it is given.)
         const t0 = performance.now();
-        pens = import("@/ark-control/islands")
-            .then(({islandSource}) => islandSource("town", world.sampler, {open}))
+        pens = import("@/ark-practice/terrain")
+            .then(({practiceTownPens}) => practiceTownPens(world.sampler, open, world.centre))
             .then((source): IslandPens => {
                 townPensReady.add(key);
                 console.info(`[ark practice] the town's pens: ${source.pens.length} in ${Math.round(performance.now() - t0)} ms`);
-                return {penAt: source.penAt, pens: source.pens, pools: source.pools ?? null};
+                return source;
             })
             .catch((error) => {
                 console.error("[ark practice] the town's pens", error);
@@ -122,7 +122,8 @@ function practiceRoom(handle: ArkSceneHandle, animal: ArkAnimal, world: ArkPract
         now: performance.now(),
         log,
         hasClip: handle.puppetClips?.(animal.model_slug) ?? undefined,
-        colliders: world.sampler.colliders ?? null,
+        // (The town's as the server's solids have them: each raised pool's rim as drawn, `practiceTownPens`.)
+        colliders: (terrain instanceof CentredTerrain ? terrain.colliders : null) ?? world.sampler.colliders ?? null,
         movers: world.island === "town" ? world.movers ?? null : null,
         // (Lane SURFACES: the other animals as drawn are solid to it.)
         bodies: handle.animalBodies?.(animal.id) ?? null,

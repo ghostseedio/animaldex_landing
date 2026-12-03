@@ -181,10 +181,13 @@ export function jumpBounds(j: Jump): {height: number; vh: number; time: number} 
  *  - Emperor: about 45 cm (the same International Antarctic Centre page; heavy, it barely clears an ice edge).
  *  - Rockhoppers: leap up to 1.5 m out of the water onto rocky shores (ASOC, "Rockhopper penguins",
  *    https://www.asoc.org/learn/rockhopper-penguins/).
- *  - Any other penguin (a gentoo, a king, a chinstrap...): no reliable figure was found (one blog's 3 m for a gentoo);
- *    the least measured, the emperor's 45 cm.
- * Anyone else that swims or paddles and jumps on land scrambles out from the water standing, no higher than half its
- * height (the rule a big body steps onto a rock by, `rules.ts` rockStepUp): a duck 17 cm, an otter 17 cm, a fox 24 cm.
+ *  - Any other penguin (a gentoo, a king, a chinstrap, an African, a Humboldt, a little penguin): no measured figure was
+ *    found (searched again 2026-12-03: one blog's 2-3 m for a gentoo, unsourced); the least measured, the emperor's 45 cm.
+ * Anyone else that swims or paddles and jumps on land scrambles out from the water as its standing jump, hauling its
+ * forequarters onto a ledge no higher than its own height (an estimate; half its height, the rule a body steps onto a rock
+ * by, kept a small-clawed otter, 23 cm tall, in a zoo pool under a rim 15 cm over the water: coordinator 70, 2026-12-03,
+ * "every pool kind must be able to get out"). Seals and sea lions too, the leopard seal and the Weddell seal (no jump of
+ * their own) by the same rule: no haul-out height is measured for any seal or sea lion, an estimate.
  * Null: it gets out only where the bank is a walk.
  */
 export const EXIT_LEAPS: Readonly<Record<string, {height: number; source: string}>> = {
@@ -194,6 +197,10 @@ export const EXIT_LEAPS: Readonly<Record<string, {height: number; source: string
     "northern-rockhopper-penguin": {height: 1.5, source: "ASOC: up to 1.5 m onto rocky shores"}
 };
 const PENGUIN = /(^|-)penguin($|-)/;
+/** The most a scrambler gets out of the water by, over the surface: its own height (an estimate, above). */
+const EXIT_BODY = 1;
+/** The seals, the sea lions, the fur seals and the walrus (by name). */
+const PINNIPED = /(^|-)(seal|sea-lion|walrus)($|-)/;
 const exitCache = new Map<string, Jump | null>();
 
 export function exitJumpOf(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills" | "land" | "canSwim" | "paddles" | "height">): Jump | null {
@@ -206,8 +213,14 @@ export function exitJumpOf(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills"
         else {
             const j = jumpOf(a);
             if (j) {
-                const height = Math.min(j.height * STANDING.height, 0.5 * a.height);
+                const height = Math.min(j.height * STANDING.height, EXIT_BODY * a.height);
                 out = {kind: j.kind, height, length: Math.max(Math.min(j.length * STANDING.length, 4 * height), 2 * height)};
+            } else if (PINNIPED.test(a.slug)) {
+                // (A seal with no jump of its own (a leopard seal's, a Weddell seal's): the other seals' rule, up to its
+                // height, the most of their length (their standing jump's 3 m × 0.6). An estimate, as theirs: no
+                // haul-out height is measured for any seal or sea lion (lane SURFACES search, 2026-12-03).)
+                const height = EXIT_BODY * a.height;
+                out = {kind: "mammal", height, length: Math.max(Math.min(3 * STANDING.length, 4 * height), 2 * height)};
             }
         }
     }

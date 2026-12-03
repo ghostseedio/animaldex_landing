@@ -343,7 +343,10 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
 
     // 4. The path, every metre of it, and the body against the solids: the mover's own check (`rules.ts` pathVerdict;
     // in a jump's arc, `arcVerdict`: over anything its arc clears, never through a wall or under the ground).
-    const pathTo = (to: PoseMessage, minRun?: number) => (arc ? arcVerdict(a, facts, terrain, last, to) : pathVerdict(a, facts, terrain, last, to, 0, minRun));
+    // (Out of the water in a leap: up a lip within its exit leap, `rules.ts` arcVerdict's `scramble`.)
+    const out = leapFrom ?? m.leapFrom;
+    const scramble = arc && out?.exit ? out.y + (exitJumpOf(a)?.height ?? 0) : null;
+    const pathTo = (to: PoseMessage, minRun?: number) => (arc ? arcVerdict(a, facts, terrain, last, to, 0, scramble) : pathVerdict(a, facts, terrain, last, to, 0, minRun));
     const pathFail = pathTo(p);
     let x = p.x;
     let z = p.z;

@@ -18,7 +18,7 @@ import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
-import {CELL, penKind, standingCell, withPen, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, standingCell, standsOnTop, withPen, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {boundFacts, homePen} from "@/ark-practice/home-pen";
 import {behaviourClipsAt, buttonsOf, BUTTONS_MOST, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
@@ -338,6 +338,8 @@ export function keptTerrain(base: Terrain, k: KeptPlace, margin: number, own: {p
     const water = k.water === "salt" ? WATER_KIND.SALT : k.water === "fresh" ? WATER_KIND.FRESH : WATER_KIND.NONE;
     return Object.assign(Object.create(base) as Terrain, {
         exactWater: true,
+        // (Its walls and glass are these cells' own; the island's solids as before, none: `practiceTownPens`.)
+        solids: null,
         height(x: number, z: number): number {
             return inside(x, z) ? k.floor : base.height(x, z);
         },
@@ -377,6 +379,8 @@ function indoorTerrain(base: Terrain, house: Collider, floor: number, tank: {x: 
     const inside = (x: number, z: number) => colliderDistance(house, x, z) < -0.05 && (!tank || Math.hypot(x - tank.x, z - tank.z) <= tank.reach);
     return Object.assign(Object.create(base) as Terrain, {
         exactWater: true,
+        // (Its walls and glass are these cells' own; the island's solids as before, none: `practiceTownPens`.)
+        solids: null,
         height(x: number, z: number): number {
             return inside(x, z) ? floor : base.height(x, z);
         },
@@ -531,9 +535,13 @@ export class PracticeRoom {
         this.clinger = wallClinger(o.animal.slug) && !climbOff();
         this.hopper = hops(o.animal.slug) && !climbOff();
         const stepUp = rockStepUp(this.a);
-        // (Only where the core knows the solids, so it stands on their tops: `standingCell`.)
-        if (o.colliders && o.terrain.island === "wild" && o.terrain.solids && stepUp > 0) {
-            const climbable = (c: Collider) => (c.kind === "rock" || c.kind === "log") && !c.soft && c.y1 - o.terrain.height(c.cx, c.cz) <= stepUp;
+        // (Only where the core knows the solids, so it stands on their tops: `standingCell`. The wild island's rocks and
+        // logs; the town zoo's pool rims, lane SURFACES, coordinator 70, 2026-12-03: "every pool kind must be able to get
+        // out", the same as the server's: `terrain.ts` standsOnTop.)
+        if (o.colliders && o.terrain.solids && stepUp > 0) {
+            // (A rim's from the higher of its two sides, a pool's bed or the ground round it: it stands between them.)
+            const under = (c: Collider) => (o.terrain.island === "town" ? Math.max(...[[0, 0], [0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]].map(([u, v]) => o.terrain.height(c.cx + u, c.cz + v))) : o.terrain.height(c.cx, c.cz));
+            const climbable = (c: Collider) => standsOnTop(o.terrain, c) && !c.soft && c.y1 - under(c) <= stepUp;
             const kept = o.colliders.list.filter((c) => !climbable(c as Collider)) as Collider[];
             if (kept.length < o.colliders.list.length) this.climbSet = new ColliderSet(kept, `${o.colliders.version}:climb:${stepUp}`, [...o.colliders.gates]);
         }
@@ -780,6 +788,12 @@ export class PracticeRoom {
         if (!behaviour) next = this.unstick(this.mover, next, input, step);
         // Off an edge (a rock's top, a ledge: more than a slope's 25 cm in a frame), it falls under gravity, never appearing
         // on the ground below in one frame; down a slope it walks as before.
+        // (Held where it was mid-fall, against a wall, `solid`: it falls on to the ground under it, never hanging in the air
+        // there. Lane SURFACES: a bear off a zoo pool's rim hung 0.68 m over the ground at the pen's fence.)
+        if (next.mode === "ground" && this.mover.mode === "ground" && !next.leaping && this.fallV > 0) {
+            const under = standingCell(this.terrain, next.x, next.z, "ground", next.y);
+            if (under.cell && !under.cell.onRoof && !under.cell.onRock && next.y - under.ground > 0.01) next = {...next, y: under.ground};
+        }
         if (next.mode === "ground" && this.mover.mode === "ground" && (this.fallV > 0 || this.mover.y - next.y > 0.25)) {
             this.fallV = Math.min(this.fallV + 9.81 * step, 30);
             const y = Math.max(next.y, this.mover.y - this.fallV * step);
@@ -1561,6 +1575,16 @@ export class PracticeRoom {
         return {...next, x, z, y: this.terrain.height(x, z), mode: "ground", speed: 0, blocked: null};
     }
 
+    /** The colliders without the lips a leap out of the water scrambles up (`solid`): kept for the last one asked. */
+    private lips: {of: ColliderSet; top: number; set: ColliderSet} | null = null;
+    private lipless(of: ColliderSet, top: number): ColliderSet {
+        if (this.lips && this.lips.of === of && Math.abs(this.lips.top - top) < 1e-6) return this.lips.set;
+        const kept = of.list.filter((c) => !(standsOnTop(this.terrain, c) && !c.soft && c.y1 <= top)) as Collider[];
+        const set = kept.length < of.list.length ? new ColliderSet(kept, `${of.version}:lips:${top.toFixed(3)}`, [...of.gates]) : of;
+        this.lips = {of, top, set};
+        return set;
+    }
+
     /**
      * On the ground or wading: never into a solid thing. The body swept along the step stops where it would touch, and
      * slides along it (the step's part along each axis that is clear), as the scene's walkers do. In the air or climbing
@@ -1570,7 +1594,10 @@ export class PracticeRoom {
         // (Still up on what it started on: that one is its floor, not a wall; once down off it, solid again: `standingOn`.)
         const up = this.top && from.y > this.o.terrain.height(from.x, from.z) + 0.15 && colliderDistance(this.top.under, from.x, from.z) < 0.5;
         const air = next.mode === "air";
-        const set = up ? this.top!.without : !air && this.climbSet ? this.climbSet : this.o.colliders;
+        const base0 = up ? this.top!.without : !air && this.climbSet ? this.climbSet : this.o.colliders;
+        // (Out of the water in a leap: a rock's, a log's or a pool rim's top within it is a lip it scrambles up, not a wall
+        // in its arc, as the core has it: `rules.ts` arcVerdict's `scramble`.)
+        const set = base0 && next.leaping && typeof next.scramble === "number" ? this.lipless(base0, next.scramble) : base0;
         if (!set || (next.mode !== "ground" && next.mode !== "wade" && !air)) return next;
         if (next.x === from.x && next.z === from.z && next.yaw === from.yaw) return next;
         // (The owner, 2026-12-01: a leopard tortoise turned its back end into a house wall, a lemur walked half into a

@@ -22,7 +22,7 @@
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
-import {CELL, roofPitchAt, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, roofPitchAt, standingCell, standsOnTop, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
 import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
@@ -77,6 +77,8 @@ export type MoverState = WirePose & {
     /** In a jump's arc (mode "ground", clip "leap", `vy` its climb), and when the next may start (s). A porpoising
      * swimmer's leap is the same arc out of the water (mode "swim", clip "leap"). */
     leaping?: boolean;
+    /** Out of the water in a leap (`hopOut`): the highest top of a rock, a log or a pool's rim it scrambles onto (m). */
+    scramble?: number | null;
     /** A porpoising run: the distance swum fast at the surface since its last leap (m). */
     porpoiseRun?: number;
     leapReady?: number;
@@ -320,6 +322,7 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
             const most = a.turnRate * 0.1;
             next.yaw = wrapAngle(s.yaw + Math.max(-most, Math.min(most, turn)));
             next.leaping = true;
+            next.scramble = null;
             next.vy = arc.vy;
             next.speed = arc.vh;
             next.clip = "leap";
@@ -403,7 +406,7 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
     // (Where it comes down, a deck holds it up.)
     // (Where it comes down, a deck holds it up, and a rock's or a log's top under its feet: `standingCell`.)
     let {cell, ground} = standingCell(terrain, nx, nz, "ground", y);
-    const hit = arcVerdict(a, facts, terrain, onWire({x: s.x, y: s.y, z: s.z, mode: "ground"}, unit), onWire({x: nx, y, z: nz, mode: "ground"}, unit), SOLID_PAD_M);
+    const hit = arcVerdict(a, facts, terrain, onWire({x: s.x, y: s.y, z: s.z, mode: "ground"}, unit), onWire({x: nx, y, z: nz, mode: "ground"}, unit), SOLID_PAD_M, s.scramble);
     if (hit) {
         // It hit something: it drops where it is.
         next.blocked = hit === "enclosure" ? "pen" : "terrain";
@@ -427,6 +430,7 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
         next.y = restingY(a, mode, cell, ground, Math.min(y, surfaceY(cell)));
         next.vy = 0;
         next.leaping = false;
+        next.scramble = null;
         next.leapReady = next.t + LEAP_COOLDOWN_S;
         next.speed = Math.min(next.speed, capFor(a, mode, "run", sig));
         next.pitch = 0;
@@ -470,7 +474,7 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     const moved = tryStep(next, s, nx, nz, mode, ctx);
     if (!moved) {
         // (Paddling into a bank too steep to walk up, a rock or an ice edge: out in a leap, `hopOut`.)
-        if (mode === "paddle" && (next.blocked === "steep" || next.blocked === "terrain")) {
+        if ((mode === "paddle" || mode === "wade" || mode === "ground") && (next.blocked === "steep" || next.blocked === "terrain")) {
             const hop = hopOut(next, s, input, dt, ctx);
             if (hop) return hop;
         }
@@ -803,35 +807,69 @@ function hopOut(next: MoverState, s: MoverState, input: ControlInput, dt: number
     const water = standingCell(terrain, s.x, s.z, "swim").cell;
     if (!water || water.depth <= 0) return null;
     const level = surfaceY(water);
-    // (At the surface: paddling, or swimming just under it.)
-    if (s.y < level - Math.max(a.floatSink, 0.1) - 0.1) return null;
+    // (At the surface: paddling, or swimming just under it. Wading, or on its feet on a pool's bed: from its feet, as a
+    // jump on land; a zoo pool's rim over the water, coordinator 70, 2026-12-03: "every pool kind must be able to get out".)
+    const afloat = s.mode === "swim" || s.mode === "paddle";
+    if (afloat && s.y < level - Math.max(a.floatSink, 0.1) - 0.1) return null;
+    const from = afloat ? level : s.y;
     const yaw = Math.atan2(input.dirX, input.dirZ);
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     const bounds = jumpBounds(j);
     const up = stepLimits(a, facts.zone).up;
-    const groundAt = (d: number) => standingCell(terrain, s.x + sin * d, s.z + cos * d, "ground", level + j.height);
+    const solids = terrain.solids;
+    const body = {radius: a.radius, height: a.height};
+    const inside = solids ? new Set<Solid>(solids.touching(s.x, s.z, s.y, body)) : null;
+    // (A rock's, a log's or a pool rim's top within its leap is a lip it scrambles up: `rules.ts` arcVerdict's `scramble`.)
+    const scramble = from + j.height;
+    const clearOf = (x: number, z: number, y: number, lips = false) => !solids || solids.touching(x, z, y, body).every((o) => inside!.has(o) || (lips && standsOnTop(terrain, o) && o.y1 <= scramble));
+    const groundAt = (d: number) => standingCell(terrain, s.x + sin * d, s.z + cos * d, "ground", from + j.height);
     for (let d = 0.05; d <= j.length + 1e-9; d += 0.05) {
         const at = groundAt(d);
         if (!at.cell) return null;
         if (waterModeFor(a, at.cell) !== "ground") continue;
-        const rise = at.ground - level;
+        const rise = at.ground - from;
         // (Its edge stands higher than it can leap: no way out here.)
         if (rise > j.height - 0.05) return null;
         // (Onto the bank's top, where it can walk on: not half way up a face too steep for it.)
         if ((groundAt(d + 0.1).ground - at.ground) / 0.1 > up) continue;
-        // Onto it far enough for its body (its half width past the edge, within the leap).
-        const far = Math.min(d + Math.min(a.radius, 0.2), j.length);
-        const land = standingCell(terrain, s.x + sin * far, s.z + cos * far, "ground", level + j.height);
-        if (!land.cell || waterModeFor(a, land.cell) !== "ground" || land.ground - level > j.height - 0.05 || !cellAllows(a, facts, "ground", land.cell, land.ground, land.ground).ok) return null;
-        // The arc: up from where it is to clear the edge by a little (within its leap over the surface), down onto it.
-        const apex = level + Math.min(j.height, Math.max(rise, land.ground - level, 0) + 0.12);
-        const vy = Math.sqrt(2 * GRAVITY * Math.max(apex - s.y, 0.01));
-        const time = vy / GRAVITY + Math.sqrt((2 * Math.max(apex - Math.max(land.ground, level), 0)) / GRAVITY);
-        const vh = far / Math.max(time, 1e-3);
+        // Onto it far enough for its body (its half width past the edge, within the leap), and clear of every solid
+        // thing there (past a pool's rim, not on it).
+        let far = Math.min(d + Math.min(a.radius, 0.2), j.length);
+        let land = standingCell(terrain, s.x + sin * far, s.z + cos * far, "ground", from + j.height);
+        while (land.cell && !clearOf(s.x + sin * far, s.z + cos * far, land.ground + 0.02) && far + 0.05 <= j.length + 1e-9) {
+            far += 0.05;
+            land = standingCell(terrain, s.x + sin * far, s.z + cos * far, "ground", from + j.height);
+        }
+        if (!land.cell || waterModeFor(a, land.cell) !== "ground" || land.ground - from > j.height - 0.05 || !cellAllows(a, facts, "ground", land.cell, land.ground, land.ground).ok) return null;
+        if (!clearOf(s.x + sin * far, s.z + cos * far, land.ground + 0.02)) return null;
+        // The arc: up from where it is to clear the edge by a little, and over whatever stands between (a rim), within
+        // its leap over where it starts; down onto it.
+        const low = Math.max(land.ground, Math.min(level, from));
+        const arcAt = (apex: number) => {
+            const vy = Math.sqrt(2 * GRAVITY * Math.max(apex - s.y, 0.01));
+            const time = vy / GRAVITY + Math.sqrt((2 * Math.max(apex - low, 0)) / GRAVITY);
+            return {vy, time, vh: far / Math.max(time, 1e-3)};
+        };
+        const clears = (apex: number) => {
+            const {vy, time} = arcAt(apex);
+            for (let k = 1; k < 24; k++) {
+                const t = (time * k) / 24;
+                const y = s.y + vy * t - 0.5 * GRAVITY * t * t;
+                if (!clearOf(s.x + sin * ((far * k) / 24), s.z + cos * ((far * k) / 24), y, true)) return false;
+            }
+            return true;
+        };
+        let apex = from + Math.min(j.height, Math.max(rise, land.ground - from, 0) + 0.12);
+        while (!clears(apex) && apex + 0.03 <= from + j.height + 1e-9) apex += 0.03;
+        if (!clears(apex)) return null;
+        // (Too far for its run-up at that height: a higher arc, longer in the air, within its leap.)
+        while (arcAt(apex).vh > bounds.vh && apex + 0.03 <= from + j.height + 1e-9) apex += 0.03;
+        const {vy, vh} = arcAt(apex);
         if (vh > bounds.vh) return null;
         next.yaw = yaw;
         next.leaping = true;
+        next.scramble = scramble;
         next.vy = vy;
         next.speed = vh;
         next.mode = "ground";

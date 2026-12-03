@@ -579,8 +579,19 @@ export function poolAtPoint(terrain: Terrain, x: number, z: number, cell: Terrai
  * only by `rockStepUp` (`rules.ts`).
  */
 export const ROCK_STAND_BELOW = 0.25;
+/**
+ * On the town island, the zoo pools' rims (`islands.ts` townMasonry: rockwork as drawn, a raised pool's 0.35 m, the
+ * penguins' 0.32 m) are what a body stands on the top of: out of the water onto the rim and down off it (coordinator 70,
+ * 2026-12-03: "every pool kind must be able to get out").
+ */
+const TOWN_RIM = ":rim";
 /** The solids a body stands on the top of. */
 const STAND_ON_KINDS = new Set<Solid["kind"]>(["rock", "log"]);
+
+/** Whether a body stands on this solid's top (and steps onto it, `rules.ts` rockStepUp): a wild rock or log, a town pool's rim. */
+export function standsOnTop(terrain: Pick<Terrain, "island">, s: Pick<Solid, "kind" | "id">): boolean {
+    return terrain.island === "wild" ? STAND_ON_KINDS.has(s.kind) : terrain.island === "town" && s.id.includes(TOWN_RIM);
+}
 
 /**
  * The top (m) of the highest rock or log at a point whose top is at most `ROCK_STAND_BELOW` over feet at `y`, standing
@@ -592,10 +603,10 @@ export function rockTopUnder(terrain: Pick<Terrain, "island" | "solids">, x: num
 
 /** The highest rock or log over a point whose top is over the ground there and at most `most`; null where none. */
 export function rockTopAt(terrain: Pick<Terrain, "island" | "solids">, x: number, z: number, ground: number, most = Infinity): Solid | null {
-    if (terrain.island !== "wild" || !terrain.solids) return null;
+    if (!terrain.solids) return null;
     let best: Solid | null = null;
     for (const solid of terrain.solids.near(x, z, 0.01)) {
-        if (!STAND_ON_KINDS.has(solid.kind) || solid.gap > 0 || solid.y1 <= ground + 0.05 || solid.y1 > most || solidDistance(solid, x, z) >= 0) continue;
+        if (!standsOnTop(terrain, solid) || solid.gap > 0 || solid.y1 <= ground + 0.05 || solid.y1 > most || solidDistance(solid, x, z) >= 0) continue;
         if (!best || solid.y1 > best.y1) best = solid;
     }
     return best;

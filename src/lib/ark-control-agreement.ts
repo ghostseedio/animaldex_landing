@@ -222,8 +222,13 @@ export function agreementCases(island: IslandId, t: Terrain): AgreementCase[] {
         const info = penInfo(p)!;
         if (!info.keys.some((k) => k.startsWith("bears_wolves"))) continue;
         const bed = findRun(t, 6, (c) => c.slice(0, 2).every((x) => walkable(x) && x.pen === p) && Boolean(c[6].flags & CELL.WATER) && c[6].pen === p && ends([c[0], c[1], c[1]]));
-        const bear = facts("brown-bear", {zone: "woodland", area: "zoo", enclosure: info.keys[0], pen: p});
-        ground(`a bear walks into its pool's bed (${info.keys[0]})`, "§12.6: the pool's rim and water keep walkers out", "brown-bear", bear, bed, 6, "refuse");
+        // (The pool's rim as drawn, 0.6 m over the ground, is stood on and stepped over within a body's step up (lane
+        // SURFACES, coordinator 70, 2026-12-03: "match the drawn rim exactly ... every pool kind must be able to get
+        // out"): a bear (0.63 m) climbs over it, into the water wading and out again (`ark-control-water.test.ts`, every
+        // pose through the server's check); a wolf (0.25 m) is kept out. A bear on its feet, as this case walked it,
+        // was the rim's box under the water, not the rim.)
+        const wolf = facts("grey-wolf", {zone: "woodland", area: "zoo", enclosure: info.keys[0], pen: p});
+        ground(`a wolf walks into the bears' pool (${info.keys[0]})`, "§12.6: the pool's rim keeps out a walker that can't step onto it", "grey-wolf", wolf, bed, 6, "refuse");
         break;
     }
     // DECISIONS #10: a farm animal on its farm's land; a raid's hunter may go in.
