@@ -4,7 +4,7 @@ import behaviours from "@/ark-scene/behaviours.json";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {ReactiveLayer, SLEEP_HEARING, SLEEP_SIGHT, perceive, type ReactiveInput, type ReactiveOut, type ReactiveWorld, type SharedPose} from "@/ark-scene/reactive";
-import {FAKE_ROLL_MAX, 
+import {FAKE_ROLL_MAX, waterRestPosture,
     POSTURE_SPECS,
     SLEEP_POSTURES,
     breathRate,
@@ -519,4 +519,10 @@ test("SIG10: sleeps buried: the kinds whose own sleep text says so, sunk part of
     assert.equal(restStatus({asleep: false, doing: "rest", posture: "buried"}), "resting");
     assert.equal(restStatus({asleep: true, posture: "buried", inWater: true}), "asleep_water");
     assert.equal(restStatus({asleep: true, posture: "flat"}), "asleep");
+});
+
+test("PC-FEEL: a steered swimmer still at the surface rests as its kind does: seals and sea lions bottle, a sea otter lies on its back, a duck just sits", () => {
+    for (const slug of ["harbor-seal", "grey-seal", "california-sea-lion", "walrus", "northern-elephant-seal"]) assert.equal(waterRestPosture(slug), "bottle", slug);
+    assert.equal(waterRestPosture("sea-otter"), "float_back");
+    for (const slug of ["mallard", "mute-swan", "european-otter", "asian-small-clawed-otter", "emperor-penguin", "eurasian-beaver", "hippopotamus"]) assert.equal(waterRestPosture(slug), null, slug);
 });

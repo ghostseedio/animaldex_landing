@@ -83,7 +83,7 @@ import {animalMaterial, ARK_CLOCK, castPosedShadow, droopOf} from "@/ark-scene/a
 import {beginPlanarFrame, planarConfig, setPlanar} from "@/ark-scene/planar-shadows";
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
 import {headLimits} from "@/ark-scene/head-look";
-import {BURIED_SINK, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
+import {BURIED_SINK, POSTURE_SPECS, waterRestPosture, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
 import {AnimalLook, attachLook, groundContact, SHADOW_SURFACE_TAGS, speciesLook, type LookWeather} from "@/ark-scene/animal-look";
 import {DustPuffs} from "@/ark-scene/dust";
 import {RecipeScene, type RecipeActor, type RecipeNest} from "@/ark-scene/recipe-scene";
@@ -754,6 +754,8 @@ type Entry = {
     riding?: boolean;
     /** ARK-SEAT: its seat on what is drawn under it (`seat/seat.ts`): the offset it is drawn with, eased. */
     seat?: SeatState;
+    /** PC-FEEL: steered and still at the water's surface: since when, and how far into its rest posture (0-1). */
+    restAfloat?: {still: number; k: number; at: number};
     /** ARK-SEAT: a gait of the locomotion layer posed it last frame (not a clip of its own). */
     seatGait?: boolean;
     /** CONTACT: where the contact guard drew it last frame (`contact-guard.ts`), or null when not guarded. */
@@ -6747,7 +6749,39 @@ const walkOf = (slug: string): number => {
             entry.riding = false;
             // (Lane CLIMB: on a wall's face or a roof, drawn on it, its body turned onto it.)
             if (at?.surface) return {x: at.surface.x, z: at.surface.z, base: at.surface.y, yaw: Math.atan2(at.surface.tx, at.surface.tz), pitch: 0, roll: 0, afloat: true, surface: {...at.surface}};
-            if (at) return {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, pitch: at.pitch ?? 0, roll: at.lying ? LYING_ROLL * Math.min(at.lying, 1) : 0, afloat: wet, underwater: wet || undefined, wading: at.water === "wade" || undefined};
+            if (at) {
+                let base = at.base ?? heightAt(at.x, at.z);
+                let pitch = at.pitch ?? 0;
+                let roll = at.lying ? LYING_ROLL * Math.min(at.lying, 1) : 0;
+                // (PC-FEEL: still at the surface a while (held, worn out or just stopped), it rests as its kind does: a
+                // seal bottles, upright with its head out; a sea otter lies on its back; a duck sits as it is. Eased in
+                // over about a second, out at once as it swims on.)
+                // (Development A/B: `window.__arkRestAfloatOff = true` draws it level as before.)
+                const restOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkRestAfloatOff?: boolean}).__arkRestAfloatOff);
+                const rest = at.water === "surface" && !restOff ? waterRestPosture(entry.animal.model_slug) : null;
+                if (rest) {
+                    const nowS = performance.now() / 1000;
+                    const r = (entry.restAfloat ??= {still: nowS, k: 0, at: nowS});
+                    if (at.moving) r.still = nowS;
+                    const want = !at.moving && nowS - r.still > 1.2 ? 1 : 0;
+                    const dt = Math.min(Math.max(nowS - r.at, 0), 0.1);
+                    r.at = nowS;
+                    r.k += (want - r.k) * (1 - Math.exp(-dt / (want ? 0.5 : 0.2)));
+                    if (r.k > 0.001) {
+                        const top = waterSurfaceAt(at.x, at.z);
+                        if (rest === "bottle") {
+                            // (Its head out and its body hanging under it: lowered by most of its length.)
+                            pitch += POSTURE_SPECS.bottle.pitch * r.k;
+                            base += (top - entry.length * 0.42 - base) * r.k;
+                        } else {
+                            // (Over onto its back, the belly just out of the water.)
+                            roll += Math.PI * r.k;
+                            base += (top + entry.drawnHeight * 0.12 - base) * r.k;
+                        }
+                    }
+                } else if (entry.restAfloat) entry.restAfloat = undefined;
+                return {x: at.x, z: at.z, base, yaw: at.yaw, pitch, roll, afloat: wet, underwater: wet || undefined, wading: at.water === "wade" || undefined};
+            }
         }
         const out = poseCore(entry, model, modelHeight, time);
         if (reducedMotion || entry.animal.origin !== "born") return out;

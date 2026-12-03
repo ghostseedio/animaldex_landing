@@ -92,6 +92,17 @@ export function microsleepEyes(id: string, epochSeconds: number): number {
     return Math.min(t / MICROSLEEP.shut, (length - t) / MICROSLEEP.open, 1);
 }
 
+/**
+ * PC-FEEL (coordinator 70: "the bottling pose for a held or tired steered swimmer, for the kinds that really do it"):
+ * how it rests at the surface, still. A seal, a sea lion, a fur seal or a walrus bottles, upright with the head out
+ * (`bottle`); one whose sleep is afloat on its back (a sea otter, `sleep.json` float_back) lies on its back; anything
+ * else (a duck, a swan, a penguin) just sits on the water as it is: null.
+ */
+export function waterRestPosture(slug: string): "bottle" | "float_back" | null {
+    if (sleepStyle(slug).posture === "float_back") return "float_back";
+    return /(^|-)(seal|sea-lion|fur-seal|walrus)$/.test(slug) ? "bottle" : null;
+}
+
 /** A species' sleep style (a species with no row keeps still, eyes as drawn). */
 export function sleepStyle(slug: string): SleepStyle {
     let hit = STYLES.get(slug);
