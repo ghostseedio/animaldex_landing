@@ -16,6 +16,7 @@ import {CELL, WATER_KIND, cellAtPoint, type Terrain, type TerrainCell} from "@/a
 import {abilitiesOf} from "@/ark-control/species";
 import {NO_INPUT, type MoverState} from "@/ark-control/movement";
 import {ControlMover, ControlWorld} from "@/ark-scene/control/mover";
+import {newMotion, validatePose, type ValidateContext} from "@/ark-control/validate";
 import {LiveCrossing} from "@/ark-scene/control/crossing";
 
 const DIR = "src/ark-scene/positions";
@@ -159,4 +160,58 @@ test("PC-FEEL item 6 live: a crossing that would strand it (no drawn wood where 
         }
     }
     assert.ok(tried > 0, "some crossings end at a dead end");
+});
+
+// (Found live, 2026-12-03: the arrows held, a crossing that ended at a hold with no drawn wood went straight on into the
+// next; the landing was one frame, the server's poses (10 Hz) missed it and took the next leap as off the first's arc.)
+test("PC-FEEL item 6 live: crossings one after another on held arrows, as the server sees them at 10 Hz: none refused", () => {
+    let chained = 0;
+    for (const [key, slug] of [["v2", "tufted-capuchin"], ["v2", "red-squirrel"], ["v3", "brown-throated-sloth"]] as const) for (let phase = 0; phase < 6; phase++) {
+        const src = source(key);
+        const found = startFor(src, slug, true);
+        assert.ok(found);
+        const {range, hop} = found;
+        // (Drawn wood only on the first tree: every crossing after it ends at a hold.)
+        const places: Omit<TreePlace, "id">[] = range.hold.flatMap((_, i) => (range.tree[i] !== range.tree[hop.a] ? [] : [i])).map((i) => ({host: `tree${range.tree[i]}`, x: range.x[i], y: range.y[i], z: range.z[i], nx: 0, ny: 1, nz: 0, r: 0.2, blade: false, tag: "branch" as const}));
+        const trees = new TreeIndex(places).canonical();
+        const terrain = {island: "wild", half: 400, solids: null, trees, height: () => 0, cell: (x: number, z: number) => cellAtPoint(null, base, x, z, null, trees)} as unknown as Terrain;
+        let clock = 0;
+        const start = {x: range.x[hop.a], y: range.y[hop.a] + 0.01, z: range.z[hop.a]};
+        const a = abilitiesOf(slug);
+        const m = new ControlMover(ControlWorld.of({wild: {terrain}}), {id: "00000000-0000-4000-8000-0000000000c4", slug, zone: "rainforest", area: null}, {...start, yaw: 0, mode: "climb"}, {now: () => clock});
+        m.setRange(liveCanopyRange(src, slug, a.D, {x: start.x, z: start.z}));
+        const server = newMotion({x: start.x, y: start.y, z: start.z, yaw: 0, pitch: 0, roll: 0, mode: "climb", clip: "idle", speed: 0}, 0);
+        const ctx: ValidateContext = {a, facts: {id: "a", slug, zone: "rainforest", area: null, enclosure: null}, terrain, sig: null, range};
+        const dx = range.x[hop.b] - range.x[hop.a];
+        const dz = range.z[hop.b] - range.z[hop.a];
+        const l = Math.hypot(dx, dz) || 1;
+        const rejected: string[] = [];
+        let crossings = 0;
+        let was = "";
+        let dir = [dx / l, dz / l];
+        let last = m.step(NO_INPUT, 1 / 60);
+        for (let i = 0; i < 20 * 60; i++) {
+            clock += 1000 / 60;
+            // (Held toward a crossing on from the hold it is at, as a player would steer.)
+            if (last.clip === "idle" || last.clip === "hang") {
+                const n = rangeHoldNear(range, last.x, last.y, last.z, 0.6);
+                const on = n >= 0 ? rangeCrossesFrom(range, n).find((h) => rangeCrossesFrom(range, h.b).length > 0) : undefined;
+                if (on) {
+                    const ol = Math.hypot(range.x[on.b] - range.x[n], range.z[on.b] - range.z[n]) || 1;
+                    dir = [(range.x[on.b] - range.x[n]) / ol, (range.z[on.b] - range.z[n]) / ol];
+                }
+            }
+            const p = m.step({...NO_INPUT, dirX: dir[0], dirZ: dir[1], amount: 1, jump: i % 30 === 1}, 1 / 60);
+            last = p;
+            if (p.clip !== was && (p.clip === "leap" || p.clip === "glide")) crossings++;
+            was = p.clip;
+            if (i % 6 === phase) {
+                const v = validatePose(server, {seq: (i / 6 + 1) & 0xffff, t: clock, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: 0, roll: 0, mode: p.mode, clip: p.clip, speed: p.speed, flags: 0}, clock, ctx);
+                if (v.kind === "reject") rejected.push(`${i}:${v.reason}`);
+            }
+        }
+        if (crossings >= 2) chained++;
+        assert.deepEqual(rejected, [], `${key} ${slug} (poses from frame ${phase}): ${crossings} crossings`);
+    }
+    assert.ok(chained >= 1, "some kind crossed on from where a crossing ended");
 });

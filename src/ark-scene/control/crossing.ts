@@ -16,6 +16,11 @@ import {rangeCrossAt, rangeCrossesFrom, rangeHoldNear, type CanopyRange, type Ra
 
 /** Pushed this long (s) where the wood goes no further, it crosses (a moment: not every nudge at a branch's end). */
 export const CROSS_PUSH_S = 0.35;
+/**
+ * Landed, it holds there this long (s) before it may cross on: the server sees poses at 10 Hz, and a landing of one
+ * frame between two of them made the next crossing look like the last one gone off its arc (found live, 2026-12-03).
+ */
+export const CROSS_LAND_S = 0.25;
 
 export function crossClip(style: string): "hang" | "glide" | "leap" {
     return style === "swing" ? "hang" : style === "glide" ? "glide" : "leap";
@@ -32,6 +37,8 @@ export class LiveCrossing {
     /** Holding on at a range hold after a crossing with no drawn place there (its index), else -1. */
     private rest = -1;
     private pushedFor = 0;
+    /** When it last landed (the mover's clock, s). */
+    private landedAt = -Infinity;
 
     /** `landsAt` absent: every hold counts as one it can land at. */
     constructor(readonly range: CanopyRange, private readonly landsAt: LandsAt | null = null) {}
@@ -80,6 +87,7 @@ export class LiveCrossing {
         this.c = null;
         this.rest = -1;
         this.pushedFor = 0;
+        this.landedAt = -Infinity;
     }
 
     /** Crossing, or holding on at a hold after one: the mover steps here, not on the wood. */
@@ -101,6 +109,7 @@ export class LiveCrossing {
         const stalled = off || moved < pace * dt * 0.25;
         this.pushedFor = pushed && stalled ? this.pushedFor + dt : 0;
         if (!input.jump && !(pushed && (off || this.pushedFor > CROSS_PUSH_S))) return false;
+        if (s.t - this.landedAt < CROSS_LAND_S) return false;
         this.pushedFor = 0;
         return this.start(s, input, rangeHoldNear(this.range, s.x, s.y, s.z, CROSS_START_M));
     }
@@ -135,6 +144,7 @@ export class LiveCrossing {
             yaw = Math.atan2(range.x[c.hop.b] - range.x[c.hop.a], range.z[c.hop.b] - range.z[c.hop.a]);
             if (u >= 1) {
                 this.c = null;
+                this.landedAt = t;
                 const hold = holdAt(p[0], p[1], p[2], yaw, this.endReach());
                 if (hold) {
                     p = [hold.x, hold.y, hold.z];
@@ -143,21 +153,13 @@ export class LiveCrossing {
                 clip = "idle";
             }
         } else {
-            // (At a hold: still till the arrows cross on; none that way, onto the wood there (no further than the server
-            // takes a landing from: `validate.ts` crossVerdict).)
+            // (At a hold with no drawn wood in reach (none was where it landed): still till the arrows cross on, after its
+            // landing's moment. A crossing ending here always has one on: `strands`.)
             const n = this.rest;
             const dip = range.style === "swing" ? range.reach : 0;
             p = [range.x[n], range.y[n] - dip, range.z[n]];
             clip = range.style === "swing" ? "hang" : "idle";
-            if (input.amount > 0.5 && this.start({...s, x: p[0], y: p[1], z: p[2]}, input, n)) return this.step(s, input, dt, holdAt);
-            if (input.amount > 0.05) {
-                const hold = holdAt(p[0], p[1], p[2], yaw, CROSS_START_M);
-                if (hold) {
-                    this.rest = -1;
-                    p = [hold.x, hold.y, hold.z];
-                    onWood = true;
-                }
-            }
+            if (input.amount > 0.5 && t - this.landedAt >= CROSS_LAND_S && this.start({...s, x: p[0], y: p[1], z: p[2]}, input, n)) return this.step(s, input, dt, holdAt);
         }
         const speed = Math.hypot(p[0] - s.x, p[1] - s.y, p[2] - s.z) / Math.max(dt, 1e-6);
         return {next: {...s, x: p[0], y: p[1], z: p[2], yaw, speed, mode: "climb", clip, vy: 0, t, blocked: null}, onWood};
