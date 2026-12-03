@@ -228,7 +228,9 @@ async function townMasonry(open: readonly string[]): Promise<{
     const {local, toLocal} = await import("@/ark-scene/islands/town/geom");
     const {isPenguinPool, penguinPool, penguinFloorAt, plotGround} = await import("@/ark-scene/islands/town/penguin-pool");
     const {PENGUIN_POOL_BED} = await import("@/ark-scene/islands/town/raised-pool");
-    const {PoolIndex, poolOf} = await import("@/ark-control/pools");
+    const {PoolIndex, poolOf, pondOf} = await import("@/ark-control/pools");
+    const {townWaterholes} = await import("@/ark-scene/islands/town/solids");
+    const {POND_BANK, POND_BANK_SPAN, POND_BED, POND_DISC, POND_WATER} = await import("@/ark-scene/islands/town/render/zoo-habitat");
     const solids: ColliderLike[] = [];
     const replaced = new Set<string>();
     const pools: StoredPool[] = [];
@@ -293,6 +295,19 @@ async function townMasonry(open: readonly string[]): Promise<{
         const q = e.pool.map((c) => toLocal(e.slot.at, c.x, c.z));
         const frame = {x0: Math.min(...q.map((c) => c.x)), x1: Math.max(...q.map((c) => c.x)), z0: Math.min(...q.map((c) => c.z)), z1: Math.max(...q.map((c) => c.z))};
         pools.push(poolOf(e.slot.at, frame, ground + RAISED_POOL_WATER, 1, 1, () => ground + 0.1));
+    }
+    // The waterholes as drawn (`render/zoo-habitat.ts` pool: the wetland's lagoon and pond, the waders' long pool, the
+    // paddocks' waterholes and wallows): real water in their lobed outline, 15 cm over the floor, on the drawn bed, not
+    // a solid circle 1.1 times as wide (lane SURFACES, coordinator 70, 2026-12-03: "the wetland waterholes and the
+    // waders' aviary water become real water").
+    for (const w of townWaterholes(open)) {
+        replaced.add(`town:${w.id}`);
+        const c = Math.cos(w.rot);
+        const sn = Math.sin(w.rot);
+        // (Its bank: its drawn rings out from the water, down to the ground the control stands on at the last (the
+        // plot's paving, 6 cm over it there, is drawn and not stood on here, as everywhere in the zoo).)
+        const bank = [[0, POND_BED[POND_BED.length - 1][1]] as const, ...POND_BANK.map(([ring, up], k) => [(ring - 1) * POND_BANK_SPAN, k === POND_BANK.length - 1 ? 0 : up] as const)];
+        pools.push(pondOf(w, w.edges, POND_BED, POND_WATER, POND_DISC, bank, (lx, lz) => townHeight(w.x + lx * c - lz * sn, w.z + lx * sn + lz * c)));
     }
     const poolIndex = new PoolIndex(pools);
     for (const b of canalBridges()) {
@@ -360,13 +375,16 @@ export async function townCollidersFor<C extends {id: string}>(list: readonly C[
         out.reach = c.shape === "circle" ? c.r! : c.shape === "box" ? Math.hypot(Math.max(-c.hx0!, c.hx1!), Math.max(-c.hz0!, c.hz1!)) : Math.hypot(c.bx! - c.ax!, c.bz! - c.az!) / 2 + c.r!;
         return out as unknown as C;
     });
-    return [...list.filter((c) => !extra.replaced.has(c.id)), ...moved];
+    // (A waterhole's soft circle, paths only (`colliders.ts` habitat items), is its water now, `pools.ts` pondAt: the
+    // server's solids never had it; practice's body check counted it, and stopped a heron a metre short of the water.)
+    const water = (c: C) => (c as unknown as {kind?: string; soft?: boolean}).kind === "pond" && Boolean((c as unknown as {soft?: boolean}).soft);
+    return [...list.filter((c) => !extra.replaced.has(c.id) && !water(c)), ...moved];
 }
 
 /** The pools' key in the atlas's version (their levels and beds to the centimetre). */
 function poolsKey(pools: PoolIndex): string {
     let h = 0;
-    for (const p of pools.list) for (const v of [p.x, p.z, p.level, ...p.bed]) h = (Math.imul(h, 31) + Math.round(v * 100)) | 0;
+    for (const p of pools.list) for (const v of [p.x, p.z, p.level, ...p.bed, ...(p.edges ?? [])]) h = (Math.imul(h, 31) + Math.round(v * 100)) | 0;
     return `${pools.list.length}:${(h >>> 0).toString(36)}`;
 }
 

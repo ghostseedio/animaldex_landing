@@ -546,6 +546,12 @@ export function poolAtPoint(terrain: Terrain, x: number, z: number, cell: Terrai
         const flags = (cell.flags & ~(CELL.WALK | CELL.SOIL | CELL.SHORE | CELL.BLOCKED | CELL.CLIMB)) | CELL.WATER | (d < SHORE_M ? CELL.SHORE : 0);
         return {...cell, height: pool.bed, depth: d, water: POOL_WATER, surface: pool.level, slope: 0, flags};
     }
+    // (On a waterhole's bank, out of its water: the drawn bank's ground, `pools.ts` groundAt.)
+    const bank = terrain.pools?.groundAt(x, z) ?? null;
+    if (bank !== null) {
+        const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE)) | (cell.flags & CELL.BLOCKED ? 0 : CELL.WALK);
+        return {...cell, height: bank, depth: 0, water: WATER_KIND.NONE, surface: bank, flags};
+    }
     if (!(cell.depth > 0) || !poolCell(terrain, x, z)) return null;
     const o = terrain.centre ?? ORIGIN;
     const fx = (x - o.x + terrain.half) / CELL_SIZE - 0.5;

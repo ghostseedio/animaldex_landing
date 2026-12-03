@@ -142,6 +142,34 @@ function plotSolids(out: TownSolid[], plot: Plot, id: string): void {
 
 const memo = new Map<string, TownSolid[]>();
 
+/**
+ * A waterhole's water as drawn (`render/zoo-habitat.ts` pool, Plot.waters), in the town's frame: its middle, its plot's
+ * turn, its outline's spokes, and the id of the solid it was (`zoo:<enclosure>/pond-<k>`).
+ */
+export type TownWaterhole = {id: string; x: number; z: number; rot: number; edges: number[]};
+const waterMemo = new Map<string, TownWaterhole[]>();
+
+/** The open enclosures' waterholes as drawn (lane SURFACES: real water, not a solid circle). */
+export function townWaterholes(open: readonly string[], plan: TownPlan = townPlan()): TownWaterhole[] {
+    const key = open.join(",");
+    const hit = plan === townPlan() ? waterMemo.get(key) : undefined;
+    if (hit) return hit;
+    const out: TownWaterhole[] = [];
+    for (const e of zooLayout(open, plan).enclosures) {
+        if (e.shared) continue;
+        const form = ZOO_TYPES[e.type].form;
+        if (form !== "paddock" && form !== "aviary") continue;
+        const plot = dressPaddock(e, zooSpotsOf(e), new Geo(), new Geo(), townHeight);
+        if (!plot) continue;
+        for (const w of plot.waters) {
+            const c = local(e.slot.at, w.lx, w.lz);
+            out.push({id: `zoo:${e.id}/${plot.solids[w.solid].kind}-${w.solid}`, x: c.x, z: c.z, rot: e.slot.at.rot, edges: w.edges});
+        }
+    }
+    if (plan === townPlan()) waterMemo.set(key, out);
+    return out;
+}
+
 /** The town's solid scenery (see the top) for these open enclosures, in the town's own frame. */
 export function townSolids(open: readonly string[], plan: TownPlan = townPlan()): TownSolid[] {
     const key = open.join(",");

@@ -285,3 +285,62 @@ test("town: out of the zoo's pools over the rim as drawn, and up the penguins' b
         assert.equal(corrections(), 0);
     }
 });
+
+test("town: the waders' pool is water as drawn, walked into from its bank, live and practice", async () => {
+    // (Coordinator 70, 2026-12-03: "the wetland waterholes and the waders' aviary water become real water".)
+    const {islandSource} = await import("@/ark-control/islands");
+    const {LazyTerrain} = await import("@/ark-control/terrain");
+    const {CentredTerrain, practiceTownPens} = await import("@/ark-practice/terrain");
+    const {PracticeRoom} = await import("@/ark-practice/room");
+    const {townWorldSampler} = await import("@/ark-scene/islands/town/sampler");
+    const {townColliderSet} = await import("@/ark-scene/islands/town/colliders");
+    const {townWaterholes} = await import("@/ark-scene/islands/town/solids");
+    const {townHeight} = await import("@/ark-scene/islands/town/ground");
+    const {POND_WATER} = await import("@/ark-scene/islands/town/render/zoo-habitat");
+    const open = ["zoo_waders-1"];
+    const centre = {x: 601.2, z: -249};
+    const live = new LazyTerrain(await islandSource("town", townWorldSampler(open, {x: 0, z: 0}, townColliderSet(open, {x: 0, z: 0})), {open}), 1 << 16);
+    const sampler = townWorldSampler(open, centre, townColliderSet(open, centre));
+    const practice = new CentredTerrain("town", sampler.half ?? 300, sampler, centre, await practiceTownPens(sampler, open, centre));
+    const [hole] = townWaterholes(open);
+    assert.ok(hole, "the waders' pool");
+    // Its middle: water 15 cm over the floor, on its bed; past its bank, dry ground.
+    for (const [t, o] of [[live, {x: 0, z: 0}], [practice, centre]] as const) {
+        const mid = standingCell(t as Terrain, hole.x + o.x, hole.z + o.z, "wade").cell!;
+        assert.ok(mid.depth > 0.1 && Math.abs(surfaceY(mid) - (townHeight(hole.x, hole.z) + POND_WATER)) < 0.005, `water at its middle (${mid.depth} m, ${surfaceY(mid)})`);
+        const r = Math.max(...hole.edges);
+        const off = standingCell(t as Terrain, hole.x + r + 2 + o.x, hole.z + o.z, "ground").cell!;
+        assert.equal(off.depth, 0, "dry past its bank");
+    }
+    // A heron walks in from the aviary's side, past the bank, wading at the middle; every pose through the server's check.
+    const {zooLayout} = await import("@/ark-scene/islands/town/areas");
+    const {townPlan} = await import("@/ark-scene/islands/town/plan");
+    const aviary = zooLayout(open, townPlan()).enclosures.find((e) => e.id === "zoo_waders-1")!.slot.at;
+    const away = Math.hypot(aviary.x - hole.x, aviary.z - hole.z);
+    const ux = (aviary.x - hole.x) / away;
+    const uz = (aviary.z - hole.z) / away;
+    const out = Math.min(Math.max(...hole.edges) + 1.5, away);
+    const sx = hole.x + ux * out;
+    const sz = hole.z + uz * out;
+    const yaw = Math.atan2(-ux, -uz);
+    const world = ControlWorld.of({town: {terrain: live}});
+    let clock = 0;
+    const m = new ControlMover(world, {id: "00000000-0000-4000-8000-0000000003a1", slug: "grey-heron", zone: live.cell(sx, sz)!.zone, area: "zoo", enclosure: "zoo_waders-1"} as never, {x: sx, z: sz, yaw} as never, {selfCheck: true, now: () => clock});
+    let now = 0;
+    let last = 0;
+    const room = new PracticeRoom({log: (line: string) => process.env.HLOG && console.log(line), animal: {id: "p-heron", slug: "grey-heron", zone: practice.cell(sx + centre.x, sz + centre.z)!.zone, area: "zoo", enclosure: "zoo_waders-1"} as never, start: {x: sx + centre.x, z: sz + centre.z, yaw}, terrain: practice as never, now: 0, colliders: practice.colliders as never, waterSurface: (a: number, b: number) => sampler.waterSurface!(a, b)});
+    let wadedLive = false;
+    let wadedPractice = false;
+    for (let i = 0; i < 60 * 8; i++) {
+        clock += 1000 / 60;
+        now += 1000 / 60;
+        const p = m.step({...NO_INPUT, dirX: -ux, dirZ: -uz, amount: 0.5}, 1 / 60);
+        const f = room.step({...NO_INPUT, dirX: -ux, dirZ: -uz, amount: 0.5}, 1 / 60, now);
+        last = f.corrections;
+        wadedLive ||= p.mode === "wade";
+        wadedPractice ||= f.mode === "wade";
+    }
+    assert.ok(wadedLive && wadedPractice, `wades in (live ${wadedLive}, practice ${wadedPractice})`);
+    assert.equal((m as unknown as {corrections: number}).corrections, 0);
+    assert.equal(last, 0);
+});

@@ -109,6 +109,12 @@ export class Plot {
      * frame): where a lemur climbs to sleep (`zoo-swing.ts` zooSleepFrame). Drawing is unchanged.
      */
     readonly limbs: Array<{foot: V3; fork: V3; tip: V3}> = [];
+    /**
+     * Lane SURFACES (coordinator 70, 2026-12-03: "the wetland waterholes and the waders' aviary water become real water"):
+     * each waterhole's water as `pool` draws it, its middle (local), its outline's spokes (`POND_SPOKES` radii, spoke `i`
+     * at angle `i / n` of a turn from local +x), and the index in `solids` of its collider. Drawing is unchanged.
+     */
+    readonly waters: Array<{lx: number; lz: number; edges: number[]; solid: number}> = [];
     constructor(readonly box: Box, readonly floorAt: (lx: number, lz: number) => number, worldSpots: readonly Pt[], readonly seed: number, readonly clearance = HABITAT_CLEARANCE) {
         this.spots = worldSpots.map((p) => toLocal(box, p.x, p.z));
         this.fr = {x: box.x, y: 0, z: box.z, rot: box.rot};
@@ -665,9 +671,34 @@ export function deck(geo: Geo, plot: Plot, lx: number, lz: number, w: number, d:
  * reeds or sedge in the shallows (the asset library's, `Plot.plantings`; none in a dry waterhole). `level` is only the
  * collider's (the same as before). The bank goes into `cover` too: what the residents walk on to drink.
  */
+/** A waterhole's outline's spokes (`pool`). */
+export const POND_SPOKES = 24;
+/** A waterhole's water over the floor (m, `pool`). */
+export const POND_WATER = 0.15;
+/** A waterhole's water's drawn disc: its outline's spokes this much longer, under the sloping bank (`pool`). */
+export const POND_DISC = 1.04;
+/**
+ * A waterhole's bank out of its water (`pool`): (ring, lift over the floor), each ring `(ring - 1) × POND_BANK_SPAN` m
+ * past its outline; the last meets the plot's floor (`pool`'s own 0.085 there where it blends into a textured ground).
+ */
+export const POND_BANK: ReadonlyArray<readonly [number, number]> = [
+    [1.18, 0.165],
+    [1.45, 0.14],
+    [1.75, 0.1],
+    [2.0, 0.07]
+];
+export const POND_BANK_SPAN = 1.6;
+/** A waterhole's bed under its water: (fraction of the outline's spoke, lift over the floor), out from its middle (`pool`). */
+export const POND_BED: ReadonlyArray<readonly [number, number]> = [
+    [0.0, 0.02],
+    [0.55, 0.04],
+    [0.92, 0.125],
+    [1.0, POND_WATER + 0.005]
+];
+
 export function pool(geo: Geo, water: Geo, plot: Plot, lx: number, lz: number, radius: number, seed: number, rimColour: RGB, waterColour: RGB, level = 0.08, cover: Geo | null = null, ground: PoolGround | null = null) {
     const r = rng(seed);
-    const n = 24;
+    const n = POND_SPOKES;
     // A lobed outline (two or three bays), never a circle.
     const lobes = 2 + Math.floor(r() * 2);
     const phase = r() * 6.28;
@@ -676,24 +707,25 @@ export function pool(geo: Geo, water: Geo, plot: Plot, lx: number, lz: number, r
     // (Water and its bank: drunk at from its edge, never walked through.)
     const mid = plot.p(lx, lz, 0);
     plot.solids.push({kind: "pond", shape: "circle", x: mid[0], z: mid[2], r: radius * 1.1 + 0.25, base: mid[1] - 0.5, top: mid[1] + level + 0.35});
+    plot.waters.push({lx, lz, edges: Array.from({length: n}, (_, i) => edge(i)), solid: plot.solids.length - 1});
     // The bank's rings, out from the bed (fraction of the edge, lift over the floor): the bed under the water, the
     // waterline, the wet margin, the dry mud meeting the ground.
-    const WATER = 0.15;
+    const WATER = POND_WATER;
     const rings: Array<[number, number, RGB]> = [
-        [0.0, 0.02, tone("#2e3128")],
-        [0.55, 0.04, tone("#33352a")],
-        [0.92, 0.125, tone("#3e3426")],
-        [1.0, WATER + 0.005, tone("#4a3d2c")],
-        [1.18, 0.165, tone("#5f4d37")],
-        [1.45, 0.14, tone("#7a6548")],
-        [1.75, 0.1, tone("#8e7a5a")],
-        [2.0, ground ? 0.085 : 0.07, tone("#93805f")]
+        [POND_BED[0][0], POND_BED[0][1], tone("#2e3128")],
+        [POND_BED[1][0], POND_BED[1][1], tone("#33352a")],
+        [POND_BED[2][0], POND_BED[2][1], tone("#3e3426")],
+        [POND_BED[3][0], POND_BED[3][1], tone("#4a3d2c")],
+        [POND_BANK[0][0], POND_BANK[0][1], tone("#5f4d37")],
+        [POND_BANK[1][0], POND_BANK[1][1], tone("#7a6548")],
+        [POND_BANK[2][0], POND_BANK[2][1], tone("#8e7a5a")],
+        [POND_BANK[3][0], ground ? 0.085 : POND_BANK[3][1], tone("#93805f")]
     ];
     const dry = plot.dry;
     const ringPoint = (k: number, i: number): V3 => {
         const a = (i / n) * Math.PI * 2;
         const [f, lift] = rings[k];
-        const e = k >= 3 ? edge(i) + (f - 1) * 1.6 : edge(i) * f;
+        const e = k >= 3 ? edge(i) + (f - 1) * POND_BANK_SPAN : edge(i) * f;
         return plot.p(lx + Math.cos(a) * e, lz + Math.sin(a) * e, lift);
     };
     const tint = (c: RGB, i: number, k: number): RGB => {
@@ -784,8 +816,8 @@ export function pool(geo: Geo, water: Geo, plot: Plot, lx: number, lz: number, r
         const j = (i + 1) % n;
         const a0 = (i / n) * Math.PI * 2;
         const a1 = (j / n) * Math.PI * 2;
-        const e0 = edge(i) * 1.04;
-        const e1 = edge(j) * 1.04;
+        const e0 = edge(i) * POND_DISC;
+        const e1 = edge(j) * POND_DISC;
         water.tri(wc, plot.p(lx + Math.cos(a1) * e1, lz + Math.sin(a1) * e1, WATER), plot.p(lx + Math.cos(a0) * e0, lz + Math.sin(a0) * e0, WATER), waterColour);
     }
     // Two or three stones half sunk in the bank on one side.
