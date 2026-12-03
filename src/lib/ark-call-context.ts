@@ -207,8 +207,11 @@ export const CALL_GAP_S: Record<Exclude<ArkCallType, "alarm">, {short: number; l
 /** A lost young one's isolation call. */
 export const YOUNG_GAP_S = {base: 5, spread: 3};
 
-/** How far a rival's or a mate's presence carries a call: its hearing, at most this (m). */
-const TERRITORIAL_REACH = 30;
+/**
+ * How far a rival's presence carries a call (m): as far as it listens (its hearing and a half, 20–45 m: a song or a
+ * roar is given to a rival well beyond sight, Catchpole & Slater 2008); a mate's, within its hearing, at most 15 m.
+ */
+const TERRITORIAL_REACH = {min: 20, max: 45, hearing: 1.5};
 const COURTSHIP_REACH = 15;
 
 function due(id: string, type: string, last: number | undefined, now: number, base: number, spread: number): boolean {
@@ -233,8 +236,9 @@ export function contextCall(id: string, rep: ArkCallRepertoire, s: ArkCallSituat
     }
     // A grown one with a rival of its kind in earshot, and no threat on it: it says the place is held.
     const reach = (r: number) => Math.min(s.hearing, r);
-    if (rep.territorial && s.adult !== false && !s.threat && s.rival != null && s.rival < reach(TERRITORIAL_REACH) && gap("territorial")) {
-        return {type: "territorial", urgency: clamp01(1 - s.rival / reach(TERRITORIAL_REACH))};
+    const earshot = Math.min(Math.max(s.hearing * TERRITORIAL_REACH.hearing, TERRITORIAL_REACH.min), TERRITORIAL_REACH.max);
+    if (rep.territorial && s.adult !== false && !s.threat && s.rival != null && s.rival < earshot && gap("territorial")) {
+        return {type: "territorial", urgency: clamp01(1 - s.rival / earshot)};
     }
     // In season, a grown one of the other sex near: the calling sex is the male where the sexes are drawn (Andersson 1994).
     if (rep.courtship && s.adult !== false && s.sex !== "female" && !s.threat && s.mate != null && s.mate < reach(COURTSHIP_REACH) && gap("courtship")) {

@@ -581,7 +581,7 @@ const CHASE_FRIGHT_MIN = 8;
  */
 const QUIET = new Set<ReactiveAction>(["freeze", "play_dead", "withdraw", "flee", "hide_behind_parent", "stalk", "watch_prey", "alert", "doze", "asleep", "aloft", "off", "make_way"]);
 /** Lane CALLS: how far it listens for a rival, a mate or its group (m): its hearing, within these. */
-const CALL_LISTEN_MIN = 12;
+const CALL_LISTEN_MIN = 20;
 const CALL_LISTEN_MAX = 45;
 /** Lane CALLS: an animal calls the alarm at most this often (s); the steered one's too. */
 const ALARM_EVERY = 8;
