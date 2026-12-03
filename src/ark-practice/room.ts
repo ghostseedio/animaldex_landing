@@ -1617,6 +1617,8 @@ export class PracticeRoom {
         // (A jump tucks its legs over what it clears: the lower third of its height may pass over the top.)
         const base = aloft ? next.y + (next.leaping && !air ? shape.height / 3 : 0) : -Infinity;
         const height = aloft ? Math.max(shape.height, 0.05) : Infinity;
+        // (Its height span where it meets a drawn trunk, leaning and tapering: `colliderDistance`; on its feet, its feet to its top.)
+        const span = aloft ? {lo: base, hi: base + height} : {lo: next.y, hi: next.y + Math.max(shape.height, 0.05)};
         // How far each end and its middle are into something (m): a disc of radius r overlaps what is nearer than r.
         // (The owner, 2026-12-01, again: a dog's tail end 1-2 cm into a hedge or a plinth, counted as "not inside" when
         // depth was read as a negative clearance, could then do nothing: the sweep of a point already touching is 0.)
@@ -1625,10 +1627,10 @@ export class PracticeRoom {
         // (And the other animals as drawn now, their capsules: the owner, 2026-12-02, "bird through elephant".)
         const moving = [...(this.o.movers?.(next.x, next.z, half + r + 8) ?? []), ...(this.o.bodies?.(next.x, next.z, half + r + 4) ?? []).map(bodyCollider)];
         const cars = moving.length ? new ColliderSet(moving, "movers") : null;
-        const clearance = (x: number, z: number) => Math.min(set.clearance(x, z, r, r + 1, base, height), cars ? cars.clearance(x, z, r, r + 1, base, height) : Infinity);
+        const clearance = (x: number, z: number) => Math.min(set.clearance(x, z, r, r + 1, base, height, span), cars ? cars.clearance(x, z, r, r + 1, base, height) : Infinity);
         const overlap = (p: {x: number; z: number}) => Math.max(0, r - SLACK - clearance(p.x, p.z));
         const clearPath = (a: {x: number; z: number}, b: {x: number; z: number}) => {
-            if (!aloft) return set.sweep(a.x, a.z, b.x, b.z, r, SLACK) >= 1 && (!cars || cars.sweep(a.x, a.z, b.x, b.z, r, SLACK) >= 1);
+            if (!aloft) return set.sweep(a.x, a.z, b.x, b.z, r, SLACK, span) >= 1 && (!cars || cars.sweep(a.x, a.z, b.x, b.z, r, SLACK) >= 1);
             const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / Math.max(r * 0.5, 0.02)));
             for (let i = 1; i <= n; i++) if (overlap({x: a.x + ((b.x - a.x) * i) / n, z: a.z + ((b.z - a.z) * i) / n}) > 0) return false;
             return true;

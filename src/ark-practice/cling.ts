@@ -18,7 +18,7 @@
  * Pure: no DOM, no three. The scene draws it from `clingFrame` (its surface frame: the body's up and its heading).
  */
 
-import {colliderDistance, type Collider, type ColliderKind, type ColliderSet} from "@/ark-scene/collide/colliders";
+import {colliderAt, colliderDistance, type Collider, type ColliderKind, type ColliderSet} from "@/ark-scene/collide/colliders";
 
 /** What a clinging body climbs: a solid thing with sides (not a fence's rails, a hay bale's, a shrub, a pond's rim). */
 export const CLING_KINDS: ReadonlySet<ColliderKind> = new Set<ColliderKind>(["building", "rock", "cliff", "log", "trunk"]);
@@ -134,7 +134,8 @@ function faceTop(s: ClingSurfaces, c: Collider, x: number, z: number, nx: number
 
 /** The top's height at a point over a collider (the drawn top, else its own top), or null: not over it. */
 function topHere(s: ClingSurfaces, c: Collider, x: number, z: number): number | null {
-    if (colliderDistance(c, x, z) > 0) return null;
+    // (A drawn trunk's top: its slice there, `colliderAt`.)
+    if (colliderDistance(colliderAt(c, c.y1), x, z) > 0) return null;
     const drawn = s.topAt?.(x, z) ?? null;
     return drawn !== null && drawn > c.y0 && drawn <= c.y1 + DRAWN_OVER ? drawn : c.y1;
 }
@@ -149,9 +150,9 @@ export function clingTarget(set: ColliderSet, x: number, z: number, radius: numb
     let near = Infinity;
     for (const c of set.near(x, z, radius + 0.1)) {
         if (!CLING_KINDS.has(c.kind) || c.soft || c.y1 < ground + 0.05 || c.y0 > ground + 0.3) continue;
-        const d = colliderDistance(c, x, z);
+        const d = colliderDistance(colliderAt(c, ground), x, z);
         if (d > radius + 0.06 || d >= near) continue;
-        const face = nearestOnCollider(c, x, z);
+        const face = nearestOnCollider(colliderAt(c, ground), x, z);
         // Pushed into it: the stick's way against the face's outward normal.
         const push = -(input.dirX * face.nx + input.dirZ * face.nz);
         if (push < CLING_PUSH) continue;
@@ -163,7 +164,7 @@ export function clingTarget(set: ColliderSet, x: number, z: number, radius: numb
 
 /** Onto a collider's face from the ground at (x, z): its feet at the face's foot, facing up it, turning onto it. */
 export function clingStart(s: ClingSurfaces, c: Collider, x: number, z: number): Cling {
-    const f = nearestOnCollider(c, x, z);
+    const f = nearestOnCollider(colliderAt(c, s.ground(x, z)), x, z);
     const px = f.x + f.nx * CLING_SKIN;
     const pz = f.z + f.nz * CLING_SKIN;
     return {on: "face", id: c.id, x: px, y: s.ground(px, pz) + 0.01, z: pz, nx: f.nx, ny: 0, nz: f.nz, hx: 0, hy: 1, hz: 0, from: {nx: 0, ny: 1, nz: 0}, turn: CLING_TURN_S};
@@ -178,8 +179,10 @@ export function clingAt(s: ClingSurfaces, x: number, y: number, z: number, radiu
     if (y - ground < 0.03) return null;
     let best: Cling | null = null;
     let near = Infinity;
-    for (const c of s.colliders.near(x, z, radius + 0.15)) {
-        if (!CLING_KINDS.has(c.kind) || c.soft || y < c.y0) continue;
+    for (const whole of s.colliders.near(x, z, radius + 0.15)) {
+        if (!CLING_KINDS.has(whole.kind) || whole.soft || y < whole.y0) continue;
+        // (A drawn trunk where it is at this height: its lean and taper, `colliderAt`.)
+        const c = colliderAt(whole, y);
         const d = colliderDistance(c, x, z);
         const top = topHere(s, c, x, z);
         if (top !== null && Math.abs(y - top) < 0.25) {
@@ -219,8 +222,9 @@ export function clingStep(s: ClingSurfaces, cling: Cling, input: ClingInput, spe
         if (input.amount < 0.05 || len < 1e-3) return {cling: {...cling, turn, from: turn > 0 ? cling.from : null}};
         const du = (up / len) * step;
         const ds = (side / len) * step;
-        // Along the face, then back onto it (round a corner of the building: onto the next wall's face).
-        const f = nearestOnCollider(c, cling.x + ax * ds - cling.nx * 0.02, cling.z + az * ds - cling.nz * 0.02);
+        // Along the face, then back onto it (round a corner of the building: onto the next wall's face; up a drawn trunk,
+        // onto its bark at the new height, `colliderAt`).
+        const f = nearestOnCollider(colliderAt(c, cling.y + du), cling.x + ax * ds - cling.nx * 0.02, cling.z + az * ds - cling.nz * 0.02);
         const x = f.x + f.nx * CLING_SKIN;
         const z = f.z + f.nz * CLING_SKIN;
         const ground = s.ground(x, z);

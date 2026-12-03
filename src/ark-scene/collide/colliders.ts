@@ -33,12 +33,13 @@ import {drawnRocks} from "@/ark-scene/map/rocks";
 import {rockParts} from "@/ark-scene/collide/rock-parts";
 import {floorObstacles} from "@/ark-scene/floor-assets";
 import {barnStyle, cottageStyle, defaultHomePlots, GARDEN, paddockFence, paddockRect, paddockSegments, PADDOCK_POST_TOP, picketRuns, PICKET_POST_TOP, plotFrame, plotKeepOuts, type HomePlot} from "@/ark-scene/props/home-layout";
-import {arkWildWorld, onArkWorld, sampleGround} from "@/ark-scene/world";
+import {arkWildWorld, arkWorld, onArkWorld, sampleGround} from "@/ark-scene/world";
 import {basaltBlocks, fallsBlocks} from "@/ark-scene/islands/wild/falls";
 import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {landformPieces} from "@/ark-scene/islands/wild/art/landforms";
 import {GARDEN_POND} from "@/ark-scene/micro-decor";
 import {POND_STONES} from "@/ark-scene/world-sampler";
+import {coneDistance, CONE_MIN_R, type TrunkCone} from "@/ark-control/solids";
 
 export type ColliderKind = "fence" | "building" | "trunk" | "rock" | "log" | "hay" | "post" | "shrub" | "pond" | "cliff";
 
@@ -59,8 +60,8 @@ type ColliderBase = {
     soft?: boolean;
 };
 
-/** A vertical cylinder. */
-export type CircleCollider = ColliderBase & {shape: "circle"; r: number};
+/** A vertical cylinder; a drawn trunk's leans and tapers up its height (`cone`: `solids.ts` TrunkCone, the foot at (cx, cz)). */
+export type CircleCollider = ColliderBase & {shape: "circle"; r: number; cone?: TrunkCone};
 /** An oriented box (`map/rocks.ts` DrawnRock's frame: local x = dx cos − dz sin, local z = dx sin + dz cos). */
 export type BoxCollider = ColliderBase & {shape: "box"; cos: number; sin: number; hx0: number; hx1: number; hz0: number; hz1: number};
 /** A thick line (a fence's rails, a picket run): every point within `r` of the segment a–b. */
@@ -87,10 +88,14 @@ export function ofHost(c: Collider, host: string | null | undefined): boolean {
     return c.kind === "rock" && c.id.length > host.length + 6 && c.id.startsWith(`rock:${host}:`);
 }
 
-/** The signed distance from a point to a collider's footprint (m, negative inside). */
-export function colliderDistance(c: Collider, x: number, z: number): number {
+/**
+ * The signed distance from a point to a collider's footprint (m, negative inside). A drawn trunk (`cone`) is met over a
+ * body's height span (`span`: its feet to its top); with none, at its foot.
+ */
+export function colliderDistance(c: Collider, x: number, z: number, span?: BodySpan): number {
     switch (c.shape) {
         case "circle":
+            if (c.cone && span) return coneDistance(c.cx, c.cz, c.r, c.cone, x, z, Math.max(span.lo, c.y0), Math.min(span.hi, c.y1));
             return Math.hypot(x - c.cx, z - c.cz) - c.r;
         case "box": {
             const dx = x - c.cx;
@@ -104,6 +109,17 @@ export function colliderDistance(c: Collider, x: number, z: number): number {
         case "segment":
             return segmentDistance(x, z, c.ax, c.az, c.bx, c.bz) - c.r;
     }
+}
+
+/** A body's height span (m): its feet to its top, where it meets a drawn trunk (`colliderDistance`). */
+export type BodySpan = {lo: number; hi: number};
+
+/** A collider as it stands at height `y`: a drawn trunk's slice there (its axis and radius at that height), else itself. */
+export function colliderAt(c: Collider, y: number): Collider {
+    if (c.shape !== "circle" || !c.cone) return c;
+    const h = Math.max(y - c.cone.y, 0);
+    const r = Math.max(c.r + c.cone.taper * h, CONE_MIN_R);
+    return {shape: "circle", kind: c.kind, id: c.id, y0: c.y0, y1: c.y1, cx: c.cx + c.cone.lx * h, cz: c.cz + c.cone.lz * h, reach: r, gap: c.gap, r, ...(c.soft ? {soft: true} : {})};
 }
 
 export function segmentDistance(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
@@ -183,32 +199,32 @@ export class ColliderSet {
      * How far a point is from the nearest collider a body of this radius meets (m, negative inside one), up to `cap`.
      * With a base and height, only colliders its height span reaches into count.
      */
-    clearance(x: number, z: number, radius = 0, cap = 4, base = -Infinity, height = Infinity): number {
+    clearance(x: number, z: number, radius = 0, cap = 4, base = -Infinity, height = Infinity, span = spanOf(base, height)): number {
         let best = cap;
         for (const c of this.near(x, z, cap, this.scratch)) {
             if (!bodyMeets(c, radius) || !spansCollider(c, base, height)) continue;
-            const d = colliderDistance(c, x, z);
+            const d = colliderDistance(c, x, z, span);
             if (d < best) best = d;
         }
         return best;
     }
 
     /** The collider a body (a disc of `radius`, optionally `height` tall from `base`) overlaps most, and by how much (m), or null. */
-    deepest(x: number, z: number, radius: number, base = -Infinity, height = Infinity, kinds?: ReadonlySet<ColliderKind>): {collider: Collider; depth: number} | null {
+    deepest(x: number, z: number, radius: number, base = -Infinity, height = Infinity, kinds?: ReadonlySet<ColliderKind>, span = spanOf(base, height)): {collider: Collider; depth: number} | null {
         let best: {collider: Collider; depth: number} | null = null;
         for (const c of this.near(x, z, radius + 0.01, this.scratch)) {
             if ((kinds && !kinds.has(c.kind)) || !bodyMeets(c, radius) || !spansCollider(c, base, height)) continue;
-            const depth = radius - colliderDistance(c, x, z);
+            const depth = radius - colliderDistance(c, x, z, span);
             if (depth > 0 && (!best || depth > best.depth)) best = {collider: c, depth};
         }
         return best;
     }
 
     /** A body of this radius at (x, z) overlaps something solid (on the ground, or within its height span). */
-    blocked(x: number, z: number, radius: number, base = -Infinity, height = Infinity): boolean {
+    blocked(x: number, z: number, radius: number, base = -Infinity, height = Infinity, span = spanOf(base, height)): boolean {
         for (const c of this.near(x, z, radius + 0.01, this.scratch)) {
             if (!bodyMeets(c, radius) || !spansCollider(c, base, height)) continue;
-            if (colliderDistance(c, x, z) < radius) return true;
+            if (colliderDistance(c, x, z, span) < radius) return true;
         }
         return false;
     }
@@ -216,9 +232,9 @@ export class ColliderSet {
     /**
      * How far along a → b (0–1) a body of this radius goes before it touches a collider (1: all the way). Marched by the
      * distance to the nearest collider (a disc never steps past what it could touch), so a thin fence is never skipped;
-     * `slack` lets it graze (m). A start already inside one: 0.
+     * `slack` lets it graze (m). A start already inside one: 0. (`span`: the body's height span, for a drawn trunk.)
      */
-    sweep(ax: number, az: number, bx: number, bz: number, radius: number, slack = 0.01): number {
+    sweep(ax: number, az: number, bx: number, bz: number, radius: number, slack = 0.01, span?: BodySpan): number {
         const length = Math.hypot(bx - ax, bz - az);
         const need = radius - slack;
         let s = 0;
@@ -226,7 +242,7 @@ export class ColliderSet {
             const t = length > 0 ? s / length : 1;
             const x = ax + (bx - ax) * t;
             const z = az + (bz - az) * t;
-            const free = this.clearance(x, z, radius, radius + 2) - need;
+            const free = this.clearance(x, z, radius, radius + 2, -Infinity, Infinity, span) - need;
             if (free < 0) return Math.max(t, 0);
             if (s >= length) return 1;
             s = Math.min(s + Math.max(free, 0.02), length);
@@ -266,6 +282,11 @@ export class ColliderSet {
     }
 }
 
+/** A body's height span from its base and height (none where the base is not known: a trunk is met at its foot). */
+function spanOf(base: number, height: number): BodySpan | undefined {
+    return Number.isFinite(base) ? {lo: base, hi: base + (Number.isFinite(height) ? height : 0)} : undefined;
+}
+
 // MARK: Building the set
 
 /** The trunk of a decor or forest-fill tree as drawn: its radius (world m), its foot and how high it shows. */
@@ -288,7 +309,18 @@ function trunkCollider(item: DecorItem, host: string): CircleCollider | null {
         height = trunk.height * item.scale;
     }
     const y0 = item.y - DECOR_SINK - 0.2;
-    return {shape: "circle", kind: "trunk", id: `trunk:${host}`, cx: item.x, cz: item.z, r: radius, reach: radius, y0, y1: y0 + Math.max(height, 0.5), gap: 0};
+    const y1 = y0 + Math.max(height, 0.5);
+    // Lane SURFACES (coordinator 70, 2026-12-03, "the tapered trunk collider"): an asset tree's trunk as drawn, its axis
+    // from its foot, its lean and its taper (`drawnTrunks`), not a cylinder at the asset's base radius round its item:
+    // a body walked into one stopped 2.6 cm from the bark (median), 25 cm at p95, short of it or in it.
+    // (World v3 only: v2 stays byte for byte, `ark-world-v2-identical`.)
+    const drawn = arkWorld() === "v3" ? drawnTrunks().get(host) : undefined;
+    if (drawn && drawn.r0 > CONE_MIN_R) {
+        const cone = {y: drawn.y, lx: drawn.lx, lz: drawn.lz, taper: drawn.taper};
+        const reach = drawn.r0 + (Math.hypot(drawn.lx, drawn.lz) + Math.max(drawn.taper, 0)) * Math.max(y1 - drawn.y, 0);
+        return {shape: "circle", kind: "trunk", id: `trunk:${host}`, cx: drawn.x, cz: drawn.z, r: drawn.r0, reach, y0, y1, gap: 0, cone};
+    }
+    return {shape: "circle", kind: "trunk", id: `trunk:${host}`, cx: item.x, cz: item.z, r: radius, reach: radius, y0, y1, gap: 0};
 }
 
 const TREE_KINDS = new Set<DecorItem["kind"]>(["broadleaf", "rainforest", "conifer", "acacia", "palm", "orchard", "canopy", "cactus"]);
@@ -408,7 +440,7 @@ export function buildGates(plots: HomePlot[] | null): Gate[] {
  * The wild island's asset trees' trunks as drawn, by host (lane SURFACES, PC-FEEL's case 2026-12-03: a woodpecker perched
  * on a limb place 0.57 m from its trunk's axis, above the trunk collider's top and inside the drawn near-detail trunk):
  * each tree's axis, its lean and its taper fitted from its asset's own bark (`tree-climb.ts` placedTrunk), placed as the
- * renderer places it (`assetTreePlacement`). The collider stays the plain cylinder it was; this is for the places on it.
+ * renderer places it (`assetTreePlacement`): the places on it, and its collider (`trunkCollider`: its `cone`).
  * Hosts named as `buildColliders` names them; a tree drawn in its own shape (no asset) has none.
  */
 export function drawnTrunks(): Map<string, Trunk> {

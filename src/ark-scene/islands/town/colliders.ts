@@ -14,6 +14,9 @@
 
 import type {Collider} from "@/ark-scene/collide";
 import {ColliderSet, PICKET_GAP, RAIL_CLEAR} from "@/ark-scene/collide/colliders";
+import {CONE_MIN_R} from "@/ark-control/solids";
+import {placedTrunk} from "@/ark-scene/tree-climb";
+import {townTrees, townZooTrees, type TownTree} from "@/ark-scene/islands/town/trees";
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {townPlan} from "@/ark-scene/islands/town/plan";
 import {townObstacles} from "@/ark-scene/islands/town/obstacles";
@@ -56,9 +59,23 @@ export function townColliderList(open: readonly string[], origin: {x: number; z:
         if (p.shape === "circle") out.push({shape: "circle", kind: "building", id, cx: p.x + ox, cz: p.z + oz, r: p.r, reach: p.r, y0: p.base, y1: p.top, gap: 0});
         else out.push({shape: "box", kind: "building", id, cx: p.x + ox, cz: p.z + oz, cos: Math.cos(-p.rot), sin: Math.sin(-p.rot), hx0: -p.hw, hx1: p.hw, hz0: -p.hd, hz1: p.hd, y0: p.base, y1: p.top, reach: Math.hypot(p.hw, p.hd), gap: 0});
     });
+    // Lane SURFACES (coordinator 70, 2026-12-03, "the tapered trunk collider"): a street or zoo tree's trunk as drawn, its
+    // asset's own bark fitted with its lean and taper where the town places it (`placedTrunk`, as `sampler.ts` treeTrunk).
+    // (By its place: two trees may share a seed, and so an obstacle's id.)
+    const byPlace = new Map<string, TownTree>();
+    for (const t of [...townTrees(plan), ...townZooTrees(zooLayout(open, plan), plan)]) if (!t.low) byPlace.set(`${t.x},${t.z}`, t);
     for (const o of townObstacles(plan, open)) {
         if (o.kind === "tree") {
             const g = townHeight(o.x, o.z);
+            const t = o.soft ? undefined : byPlace.get(`${o.x},${o.z}`);
+            const drawn = t ? placedTrunk(t.asset, {root: {x: t.x + ox, y: t.y, z: t.z + oz}, rotation: t.rotation, scale: t.scale}) : null;
+            if (drawn && drawn.r0 > CONE_MIN_R) {
+                const y0 = g - 0.2;
+                const y1 = g + 3;
+                const reach = drawn.r0 + (Math.hypot(drawn.lx, drawn.lz) + Math.max(drawn.taper, 0)) * Math.max(y1 - drawn.y, 0);
+                out.push({shape: "circle", kind: "trunk", id: `town:${o.id}`, cx: drawn.x, cz: drawn.z, r: drawn.r0, reach, y0, y1, gap: 0, cone: {y: drawn.y, lx: drawn.lx, lz: drawn.lz, taper: drawn.taper}});
+                continue;
+            }
             // (A shrub is soft, as on the wild island: paths go round it, brushing it is not a pass-through; lane GC.)
             // (p3 (solid): a shrub is solid to anything wider than its stems' gaps, `BUSH_GAP`: the owner saw a horse walk
             // through a bush. It was soft (paths went round it, but a body pushed by its neighbours or held in its pen stood in

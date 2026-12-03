@@ -31,8 +31,17 @@ type SolidBase = {
     gap: number;
 };
 
+/**
+ * A trunk as drawn (lane SURFACES, coordinator 70, 2026-12-03: "the tapered trunk collider"): the circle (x, z, r) is
+ * the trunk's foot, at height `y`; up it the axis leans (lx, lz) a metre and the radius changes by `taper` a metre
+ * (`tree-climb.ts` placedTrunk, fitted to the asset's own bark). A body meets it where its height span reaches it.
+ */
+export type TrunkCone = {y: number; lx: number; lz: number; taper: number};
+/** The thinnest a drawn trunk's collider gets up its height (m). */
+export const CONE_MIN_R = 0.03;
+
 export type Solid =
-    | (SolidBase & {shape: "circle"; x: number; z: number; r: number})
+    | (SolidBase & {shape: "circle"; x: number; z: number; r: number; cone?: TrunkCone})
     /** An oriented box: local x = dx cos − dz sin, local z = dx sin + dz cos (the scene's `BoxCollider`). */
     | (SolidBase & {shape: "box"; x: number; z: number; cos: number; sin: number; hx0: number; hx1: number; hz0: number; hz1: number})
     /** A thick line: every point within `r` of a–b. */
@@ -60,6 +69,7 @@ export type ColliderLike = {
     az?: number;
     bx?: number;
     bz?: number;
+    cone?: TrunkCone;
 };
 
 const KINDS = new Set<SolidKind>(["fence", "building", "trunk", "rock", "log", "hay", "post", "shrub", "pond", "cliff"]);
@@ -73,17 +83,41 @@ export function solidsFromColliders(list: readonly ColliderLike[]): Solid[] {
     for (const c of list) {
         if (c.soft || !KINDS.has(c.kind as SolidKind)) continue;
         const base = {kind: c.kind as SolidKind, id: c.id, y0: cm(c.y0), y1: cm(c.y1), gap: c.gap > 0 ? cm(c.gap) : 0};
-        if (c.shape === "circle") out.push({...base, shape: "circle", x: cm(c.cx), z: cm(c.cz), r: cm(c.r ?? 0)});
+        if (c.shape === "circle") out.push({...base, shape: "circle", x: cm(c.cx), z: cm(c.cz), r: cm(c.r ?? 0), ...(c.cone ? {cone: {y: cm(c.cone.y), lx: turn(c.cone.lx), lz: turn(c.cone.lz), taper: turn(c.cone.taper)}} : {})});
         else if (c.shape === "box") out.push({...base, shape: "box", x: cm(c.cx), z: cm(c.cz), cos: turn(c.cos ?? 1), sin: turn(c.sin ?? 0), hx0: cm(c.hx0 ?? 0), hx1: cm(c.hx1 ?? 0), hz0: cm(c.hz0 ?? 0), hz1: cm(c.hz1 ?? 0)});
         else out.push({...base, shape: "segment", ax: cm(c.ax ?? 0), az: cm(c.az ?? 0), bx: cm(c.bx ?? 0), bz: cm(c.bz ?? 0), r: cm(c.r ?? 0)});
     }
     return out;
 }
 
-/** The signed distance from a point to a solid's footprint (m, negative inside): `collide/colliders.ts` colliderDistance. */
-export function solidDistance(s: Solid, x: number, z: number): number {
+/**
+ * The signed distance from a point to a trunk's cone (m, negative inside), the nearest over heights `lo` to `hi` (a
+ * body's span; the foot's own circle below it): the drawn trunk where the body meets it. The distance up the axis is
+ * convex (a norm less a straight line), so a golden-section search finds its least to a millimetre.
+ */
+export function coneDistance(x0: number, z0: number, r: number, cone: TrunkCone, x: number, z: number, lo: number, hi: number): number {
+    const at = (h: number) => Math.hypot(x - x0 - cone.lx * h, z - z0 - cone.lz * h) - Math.max(r + cone.taper * h, CONE_MIN_R);
+    let a = Math.max(lo - cone.y, 0);
+    let b = Math.max(hi - cone.y, 0);
+    if (!(b > a + 1e-3)) return at(a);
+    const k = 0.381966;
+    for (let i = 0; i < 24 && b - a > 1e-3; i++) {
+        const m1 = a + (b - a) * k;
+        const m2 = b - (b - a) * k;
+        if (at(m1) <= at(m2)) b = m2;
+        else a = m1;
+    }
+    return Math.min(at((a + b) / 2), at(Math.max(lo - cone.y, 0)), at(Math.max(hi - cone.y, 0)));
+}
+
+/**
+ * The signed distance from a point to a solid's footprint (m, negative inside): `collide/colliders.ts` colliderDistance.
+ * A drawn trunk (`cone`) is met over a body's height span, `base` to `base + height`; with no base, at its foot.
+ */
+export function solidDistance(s: Solid, x: number, z: number, base = -Infinity, height = 0): number {
     switch (s.shape) {
         case "circle":
+            if (s.cone && Number.isFinite(base)) return coneDistance(s.x, s.z, s.r, s.cone, x, z, Math.max(base, s.y0), Math.min(base + Math.max(height, 0), s.y1));
             return Math.hypot(x - s.x, z - s.z) - s.r;
         case "box": {
             const dx = x - s.x;
@@ -108,7 +142,8 @@ export function solidDistance(s: Solid, x: number, z: number): number {
 function extentOf(s: Solid): {x: number; z: number; reach: number} {
     switch (s.shape) {
         case "circle":
-            return {x: s.x, z: s.z, reach: s.r};
+            // (A leaning trunk reaches out over its height.)
+            return {x: s.x, z: s.z, reach: s.r + (s.cone ? Math.hypot(s.cone.lx, s.cone.lz) * Math.max(s.y1 - s.cone.y, 0) + Math.max(s.cone.taper, 0) * Math.max(s.y1 - s.cone.y, 0) : 0)};
         case "box":
             return {x: s.x, z: s.z, reach: Math.hypot(Math.max(-s.hx0, s.hx1), Math.max(-s.hz0, s.hz1))};
         case "segment":
@@ -182,7 +217,7 @@ export class SolidIndex {
         let depth = 0;
         for (const s of this.near(x, z, body.radius + 0.01, this.scratch)) {
             if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height, this.topAt ? this.topAt(s, x, z) : s.y1) || body.skip?.(s)) continue;
-            const d = body.radius - solidDistance(s, x, z);
+            const d = body.radius - solidDistance(s, x, z, base, body.height);
             if (d > depth) {
                 depth = d;
                 best = s;
@@ -196,7 +231,7 @@ export class SolidIndex {
         const out: Solid[] = [];
         for (const s of this.near(x, z, body.radius + 0.01, this.scratch)) {
             if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height, this.topAt ? this.topAt(s, x, z) : s.y1) || body.skip?.(s)) continue;
-            if (solidDistance(s, x, z) < body.radius) out.push(s);
+            if (solidDistance(s, x, z, base, body.height) < body.radius) out.push(s);
         }
         return out;
     }
@@ -206,7 +241,7 @@ export class SolidIndex {
         let best = cap;
         for (const s of this.near(x, z, cap + body.radius, this.scratch)) {
             if (!bodyMeetsSolid(s, body.radius) || !spansSolid(s, base, body.height, this.topAt ? this.topAt(s, x, z) : s.y1) || body.skip?.(s)) continue;
-            const d = solidDistance(s, x, z) - body.radius;
+            const d = solidDistance(s, x, z, base, body.height) - body.radius;
             if (d < best) best = d;
         }
         return best;
