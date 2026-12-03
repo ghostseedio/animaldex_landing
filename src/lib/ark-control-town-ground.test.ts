@@ -10,6 +10,8 @@ import {townColliderSet} from "@/ark-scene/islands/town/colliders";
 import {townDrawnHeight, townTileHeight} from "@/ark-scene/islands/town/drawn-ground";
 import {townSurfacesFor} from "@/ark-scene/islands/town/validate-animals";
 import {TOWN_HALF} from "@/ark-scene/islands/town/plan";
+import {townBuildData} from "@/ark-scene/islands/town/render/index";
+import {primeTownControlWalk, primedTownControlWalk, townControlWalkTris} from "@/ark-scene/islands/town/walk-sources";
 
 /**
  * The town's ground as drawn (lane SURFACES, coordinator 70, 2026-12-04: "the town ground: drawn roads, pavements and
@@ -70,4 +72,18 @@ test("a body on a pavement stands on the pavement as drawn, on the server and in
         assert.ok(Math.abs(st.ground - drawn) < 1e-5, `on the pavement at ${x.toFixed(2)},${z.toFixed(2)}: ${st.ground} vs ${drawn}`);
     }
     assert.ok(pavement > 200, `points on a pavement: ${pavement}`);
+});
+
+test("the town prebuild worker's walk triangles are the server's, so the page's control builds no scenery again", () => {
+    // (`prebuild-worker.ts`: from its own build of the open set; the page primes them, `prebuild.ts`, and `townGround`
+    // takes them for the same set in any order, none for another.)
+    const open = [...OPEN].reverse();
+    const worker = townControlWalkTris(townBuildData(open), open);
+    const server = townSurfacesFor(open, []).tris;
+    assert.equal(worker.length, server.length);
+    assert.ok(worker.every((v, i) => v === server[i]), "the same triangles in the same order");
+    primeTownControlWalk(open, worker);
+    assert.equal(primedTownControlWalk([...OPEN].sort()), worker);
+    assert.equal(primedTownControlWalk(OPEN.slice(1)), null);
+    primeTownControlWalk([], new Float32Array(0));
 });

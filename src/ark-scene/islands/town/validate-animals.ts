@@ -41,11 +41,11 @@ import {townColliderSet} from "@/ark-scene/islands/town/colliders";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {pushOut} from "@/ark-scene/collide/resolve";
 import {attachedOn, tripPhase} from "@/ark-scene/collide/attach";
-import {domeBoardwalkFloor} from "@/ark-scene/islands/town/dome-boardwalk";
 import {setTownWalkSurfaces, townDrawnHeight, townWalkSurfaces, townWaterLevel, townWaterSurface, type TownWalkSurfaces} from "@/ark-scene/islands/town/drawn-ground";
 import {roomCell, roomPose} from "@/ark-scene/islands/town/home-rooms";
-import {homeDisplayFloors, homeSiteFootprints, homeSites, perchHeight, tankBox, tankPose, zooHouseFloors, zooHouseFrame, type HomeSite} from "@/ark-scene/islands/town/tanks";
+import {homeDisplayFloors, homeSiteFootprints, homeSites, perchHeight, tankBox, tankPose, zooHouseFrame, type HomeSite} from "@/ark-scene/islands/town/tanks";
 import {buildScenery, buildZooScenery} from "@/ark-scene/islands/town/render/scenery";
+import {townWalkSources} from "@/ark-scene/islands/town/walk-sources";
 
 export type TownAnimalKind = "tank" | "display" | "zoo_house" | "ground" | "raised" | "water" | "air";
 export type TownAnimalProblem = "floats" | "sinks" | "on_water" | "in_wall" | "in_building" | "out_of_tank" | "out_of_display" | "out_of_house";
@@ -95,17 +95,8 @@ export function townSurfacesFor(open: readonly string[], used: ReadonlyArray<{si
     const key = `${open.join(",")}|${used.map((u) => `${u.site.household}:${Array.from(u.displays).sort().join("+")}`).sort().join(",")}`;
     if (built?.key === key) return built.surfaces;
     const plan = townPlan();
-    const scenery = buildScenery(plan);
     const layout = zooLayout(open, plan);
-    const zoo = buildZooScenery(layout);
-    const sources: ArrayLike<number>[] = [];
-    scenery.chunks.forEach((c) => sources.push(c.decal.pos));
-    zoo.chunks.forEach((c) => sources.push(c.decal.pos));
-    // p3 (zoofix): the habitats' ground cover, as the scene's (`zoo:cover`).
-    if (zoo.cover) sources.push(zoo.cover.pos);
-    sources.push(zooHouseFloors(layout.enclosures));
-    // ZOO-FIX: the dome's boardwalk deck, as the scene's.
-    sources.push(domeBoardwalkFloor());
+    const sources = townWalkSources({scenery: buildScenery(plan), zoo: buildZooScenery(layout)}, layout.enclosures);
     const ids = new Set<string>();
     for (const u of used) u.displays.forEach((id) => ids.add(id));
     sources.push(homeDisplayFloors(used.map((u) => u.site), ids));

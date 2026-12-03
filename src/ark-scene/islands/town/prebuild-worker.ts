@@ -12,6 +12,7 @@ import {placeTownAnimals} from "@/ark-scene/islands/town/placement";
 import {townSamplerData} from "@/ark-scene/islands/town/sampler";
 import {townColliderList} from "@/ark-scene/islands/town/colliders";
 import {townBuildingCamera} from "@/ark-scene/islands/town/render/building-parts";
+import {townControlWalkTris} from "@/ark-scene/islands/town/walk-sources";
 import {packTownBuild, type TownPrebuild, type TownPrebuildRequest} from "@/ark-scene/islands/town/prebuild";
 
 const scope = self as unknown as {onmessage: ((event: MessageEvent<TownPrebuildRequest | {type: "send"}>) => void) | null; postMessage: (data: unknown, transfer?: Transferable[]) => void};
@@ -59,7 +60,12 @@ scope.onmessage = (event) => {
         // The parts of the buildings that stick out of their footprints (bays, porches, steps), for the camera.
         const cameraParts = townBuildingCamera();
         took("cameraParts");
+        // (The walkers' walk-surface triangles for the open set, from this very build: the page's control takes them,
+        // `walk-sources.ts`, instead of building the scenery again on its main thread.)
+        const walkTops = {open: [...open], tris: townControlWalkTris(built, open)};
+        took("walkTops");
         const transfer = packTownBuild(built);
+        transfer.push(walkTops.tris.buffer as ArrayBuffer);
         transfer.push(sampler.solid.buffer as ArrayBuffer);
         took("pack");
         const answer: TownPrebuild = {
@@ -70,6 +76,7 @@ scope.onmessage = (event) => {
             sampler,
             colliders,
             cameraParts,
+            walkTops,
             ms: Math.round(performance.now() - started),
             steps
         };

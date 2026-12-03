@@ -192,8 +192,11 @@ export async function townGround(open: readonly string[]): Promise<GroundMesh> {
     const key = open.join(",");
     const hit = townGrounds.get(key);
     if (hit) return hit;
-    const [{townTileVertex}, {townSurfacesFor}, {TOWN_HALF, TOWN_SEGMENTS}, {WalkTops}] = await Promise.all([import("@/ark-scene/islands/town/drawn-ground"), import("@/ark-scene/islands/town/validate-animals"), import("@/ark-scene/islands/town/plan"), import("@/ark-control/walk-tops")]);
-    const mesh: GroundMesh = {half: TOWN_HALF, segments: TOWN_SEGMENTS, vertex: townTileVertex, tops: new WalkTops(townSurfacesFor(open, []).tris, TOWN_HALF)};
+    const [{townTileVertex}, {primedTownControlWalk}, {TOWN_HALF, TOWN_SEGMENTS}, {WalkTops}] = await Promise.all([import("@/ark-scene/islands/town/drawn-ground"), import("@/ark-scene/islands/town/walk-sources"), import("@/ark-scene/islands/town/plan"), import("@/ark-control/walk-tops")]);
+    // (On the page, the town prebuild worker's triangles for this set (`walk-sources.ts` primeTownControlWalk): the same
+    // ones, worked out off the main thread; else built here, about 2 s of the scenery built again.)
+    const tris = primedTownControlWalk(open) ?? (await import("@/ark-scene/islands/town/validate-animals")).townSurfacesFor(open, []).tris;
+    const mesh: GroundMesh = {half: TOWN_HALF, segments: TOWN_SEGMENTS, vertex: townTileVertex, tops: new WalkTops(tris, TOWN_HALF)};
     townGrounds.set(key, mesh);
     return mesh;
 }

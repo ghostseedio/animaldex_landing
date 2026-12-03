@@ -33,6 +33,8 @@ export type TownPrebuild = {
     colliders: Collider[];
     /** The buildings for the camera: their drawn tops and parts out of their footprints (`render/building-parts.ts`). */
     cameraParts?: BuildingCamera[];
+    /** The walkers' walk-surface triangles for `open` (`walk-sources.ts` townControlWalkTris; transferred). */
+    walkTops?: {open: string[]; tris: Float32Array};
     ms: number;
     /** Each step's time in the worker (ms): plan, areas, ground, scenery, buildings, zoo, places, raster, colliders, cameraParts, pack. */
     steps?: Record<string, number>;
@@ -166,12 +168,15 @@ export function startTown(request: TownPrebuildRequest, options: {workerUrl?: st
         const answer = await asked.collect(options.timeoutMs ?? 90_000);
         if (!answer) return {built: null, sampler: null, colliders: null, where: "main", ms: Math.round(performance.now() - started)};
         const answered = performance.now();
-        const [{primeTownPlan}, {primeTownAreas}, {primeTownPlacements, townPlacementKey}, {Geo}] = await Promise.all([
+        const [{primeTownPlan}, {primeTownAreas}, {primeTownPlacements, townPlacementKey}, {Geo}, {primeTownControlWalk}] = await Promise.all([
             import("@/ark-scene/islands/town/plan"),
             import("@/ark-scene/islands/town/areas"),
             import("@/ark-scene/islands/town/placement"),
-            import("@/ark-scene/islands/town/render/kit")
+            import("@/ark-scene/islands/town/render/kit"),
+            import("@/ark-scene/islands/town/walk-sources")
         ]);
+        // (The walkers' town ground's triangles, lane SURFACES: taking an animal in the town builds no scenery again.)
+        if (answer.walkTops) primeTownControlWalk(answer.walkTops.open, answer.walkTops.tris);
         primeTownPlan(answer.plan);
         primeTownAreas(answer.areas);
         unpackTownBuild(answer.built, Geo.prototype);
