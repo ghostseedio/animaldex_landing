@@ -109,8 +109,15 @@ test("practice in the water: a fish swims under the surface, dives and rises, an
 });
 
 test("practice in the water: an otter paddles at the surface and comes up onto its feet in the shallows (amphibious)", () => {
-    const t = new GridTerrain();
-    // (The sea's shore shelves 0.5 m a metre: 2 m deep at x 34.)
+    // (A gentle shore: the sea shelves 0.15 m a metre from x 30, so its first metre is 7.5 cm deep, within the otter's
+    // drawn wading depth (9.5 cm since 358cca44, lane SURFACES: the scene's, no longer 34 cm). On the fixture's own 0.5 m a
+    // metre the shallowest metre is 25 cm, and an otter rightly stays afloat at the bank's foot.)
+    class Shore extends GridTerrain {
+        ground(x: number, z: number): number {
+            return x > 30 && x <= 40 ? -(x - 30) * 0.15 : super.ground(x, z);
+        }
+    }
+    const t = new Shore();
     const r = new PracticeRoom({animal: OTTER, start: {x: 34, z: 0, yaw: -Math.PI / 2}, terrain: t, now: 0});
     assert.equal(r.step(NO_INPUT, 1 / 60, 16).mode, "paddle", "afloat on the sea");
     const out = run(r, {...NO_INPUT, dirX: -1, amount: 0.7}, 10, 16);
