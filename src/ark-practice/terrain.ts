@@ -35,6 +35,8 @@ import type {IslandId} from "@/ark-control/islands";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {SolidIndex, solidsFromColliders, type ColliderLike} from "@/ark-control/solids";
 import {freshWaterAt} from "@/ark-scene/water-level";
+import {arkWorld} from "@/ark-scene/world";
+import {drawnGroundMesh} from "@/ark-scene/grounding/drawn-ground";
 import {WATER_KIND, type WaterKindCode} from "@/ark-control/terrain";
 
 /** Practice's town as the server has it (its pens, its pools, its solids), for a sampler in practice's frame round `centre`. */
@@ -69,7 +71,9 @@ export function practiceWildSource(half: number, sampler: ArkWorldSampler): Cell
         solids,
         open: [],
         // (The drawn trees' places, as the server's source has them: lane SURFACES, `trees.ts`.)
-        ...(trees ? {trees} : {})
+        ...(trees ? {trees} : {}),
+        // (The drawn ground, as the server's atlas has it on world v3: lane SURFACES, `terrain.ts` GroundMesh.)
+        ...(arkWorld() === "v3" ? {ground: drawnGroundMesh()} : {})
     };
 }
 

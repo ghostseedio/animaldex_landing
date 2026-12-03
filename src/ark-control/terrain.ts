@@ -217,6 +217,53 @@ export interface CellSource {
     readonly trees?: TreeIndex;
     /** The town zoo's pools as drawn (`pools.ts`; `poolAt` reads them); absent: none. */
     readonly pools?: PoolIndex;
+    /** The ground as it is drawn (`GroundMesh`): the wild v3 island's; absent: the cells' bilinear ground. */
+    readonly ground?: GroundMesh;
+}
+
+/**
+ * The ground's mesh as it is drawn (lane SURFACES, coordinator 70, 2026-12-03: the drawn-vs-collider gap ranked by p95
+ * times how often animals touch it; the wild ground came first): a grid of `segments` cells a side over the square of
+ * `half`, each vertex at its height (float32, as the mesh stores it), each cell cut along the diagonal from its
+ * (column, row + 1) corner to its (column + 1, row) corner (`grounding/drawn-ground.ts`, the wild island's
+ * `wildGroundArrays`). The cells' bilinear ground between their 1 m middles cut under the drawn triangles' creases and
+ * bridged over their folds: a body stood on it was up to 23 cm off the drawn ground on a steep slope (p95 8 cm over
+ * 20°). The atlas stores the vertices; the lazy view reads them from its source.
+ */
+export type GroundMesh = {readonly half: number; readonly segments: number; vertex(column: number, row: number): number};
+
+/** The drawn ground's height at a point (m), exactly as the mesh has it; null off the mesh (`drawnGroundHeight`'s rule). */
+export function meshHeight(mesh: GroundMesh, x: number, z: number): number | null {
+    const {half, segments} = mesh;
+    if (x <= -half || z <= -half || x >= half || z >= half) return null;
+    const segment = (half * 2) / segments;
+    const fx = (x + half) / segment;
+    const fz = (z + half) / segment;
+    const c0 = Math.min(Math.floor(fx), segments - 1);
+    const r0 = Math.min(Math.floor(fz), segments - 1);
+    const u = Math.min(Math.max(fx - c0, 0), 1);
+    const v = Math.min(Math.max(fz - r0, 0), 1);
+    // a (c0, r0), b (c0, r1), c (c1, r1), d (c1, r0); triangles a-b-d (u + v ≤ 1) and b-c-d.
+    if (u + v <= 1) {
+        const a = mesh.vertex(c0, r0);
+        return a + (mesh.vertex(c0 + 1, r0) - a) * u + (mesh.vertex(c0, r0 + 1) - a) * v;
+    }
+    const c = mesh.vertex(c0 + 1, r0 + 1);
+    return c + (mesh.vertex(c0, r0 + 1) - c) * (1 - u) + (mesh.vertex(c0 + 1, r0) - c) * (1 - v);
+}
+
+/** A mesh's vertices in one array (row by row, float32), from a mesh that works them out. */
+function meshPlane(mesh: GroundMesh): Float32Array {
+    const size = mesh.segments + 1;
+    const out = new Float32Array(size * size);
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) out[r * size + c] = mesh.vertex(c, r);
+    return out;
+}
+
+/** A mesh over stored vertices. */
+function storedMesh(half: number, segments: number, plane: Float32Array): GroundMesh {
+    const size = segments + 1;
+    return {half, segments, vertex: (c, r) => plane[r * size + c]};
 }
 
 /**
@@ -715,6 +762,8 @@ export type AtlasHeader = {
     trees?: StoredTrees;
     /** The town zoo's pools as drawn (`pools.ts`); absent: none. */
     pools?: StoredPool[];
+    /** The ground as drawn (`GroundMesh`): its square and cells, its vertices (float32) after the cells' planes; absent: none. */
+    ground?: {half: number; segments: number};
 };
 
 /**
@@ -769,6 +818,8 @@ export class Atlas implements Terrain {
     trees: TreeIndex | null = null;
     /** The town zoo's pools as drawn (from the bake or the header); null: none. */
     pools: PoolIndex | null = null;
+    /** The ground as drawn (`GroundMesh`: its vertices from the bake or after the cells); null: the cells' bilinear ground. */
+    ground: {half: number; segments: number; plane: Float32Array; mesh: GroundMesh} | null = null;
     private pensList: PenInfo[] = [];
     private byPen = new Map<number, PenInfo>();
     private byKey = new Map<string, number>();
@@ -807,6 +858,7 @@ export class Atlas implements Terrain {
         if (source.roofs) atlas.setRoofs(source.roofs.all());
         atlas.trees = source.trees ?? null;
         atlas.pools = source.pools ?? null;
+        if (source.ground) atlas.setGround(source.ground.half, source.ground.segments, meshPlane(source.ground));
         for (let j = 0; j < atlas.n; j++) {
             for (let i = 0; i < atlas.n; i++) atlas.set(j * atlas.n + i, cellAt(source, atlas.middle(i), atlas.middle(j)));
             onRow?.(j, atlas.n);
@@ -832,6 +884,10 @@ export class Atlas implements Terrain {
     setSolids(solids: readonly Solid[]): void {
         this.solids = solids.length ? new SolidIndex(solids) : null;
         roofedTops(this.solids, this.roofs);
+    }
+
+    setGround(half: number, segments: number, plane: Float32Array): void {
+        this.ground = {half, segments, plane, mesh: storedMesh(half, segments, plane)};
     }
 
     setRoofs(grids: readonly RoofGrid[]): void {
@@ -899,23 +955,25 @@ export class Atlas implements Terrain {
         return withPen(cell, pen ? this.byPen.get(pen) : undefined, this.middle(k % this.n), this.middle(Math.floor(k / this.n)));
     }
 
-    /** The ground's height, bilinear between cell middles. */
+    /** The ground's height: the drawn mesh's where the atlas has it, else bilinear between cell middles. */
     height(x: number, z: number): number {
-        return bilinear(this.n, this.half, x, z, (i, j) => this.height_[j * this.n + i]);
+        const drawn = this.ground ? meshHeight(this.ground.mesh, x, z) : null;
+        return drawn ?? bilinear(this.n, this.half, x, z, (i, j) => this.height_[j * this.n + i]);
     }
 
     /** The stored form: a header line (JSON), then the planes, little-endian, in `PLANES` order. */
     toBytes(): Uint8Array {
-        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice(), ...(this.roofs ? {roofs: this.roofs.stored()} : {}), ...(this.trees ? {trees: this.trees.stored()} : {}), ...(this.pools ? {pools: this.pools.stored()} : {})};
+        const header: AtlasHeader = {v: ATLAS_FORMAT, island: this.island, half: this.half, n: this.n, version: this.version, planes: PLANES.map(([name, size]) => `${name}:${size}`), pens: this.pensList, solids: this.solids ? this.solids.list.slice() : [], open: this.open.slice(), ...(this.roofs ? {roofs: this.roofs.stored()} : {}), ...(this.trees ? {trees: this.trees.stored()} : {}), ...(this.pools ? {pools: this.pools.stored()} : {}), ...(this.ground ? {ground: {half: this.ground.half, segments: this.ground.segments}} : {})};
         const head = new TextEncoder().encode(JSON.stringify(header) + "\n");
         const size = this.n * this.n;
-        const out = new Uint8Array(head.length + size * BYTES_PER_CELL);
+        const out = new Uint8Array(head.length + size * BYTES_PER_CELL + (this.ground ? this.ground.plane.byteLength : 0));
         out.set(head, 0);
         let o = head.length;
         for (const plane of this.planes()) {
             out.set(littleEndian(new Uint8Array(plane.buffer, plane.byteOffset, plane.byteLength), plane.BYTES_PER_ELEMENT), o);
             o += plane.byteLength;
         }
+        if (this.ground) out.set(littleEndian(new Uint8Array(this.ground.plane.buffer, this.ground.plane.byteOffset, this.ground.plane.byteLength), 4), o);
         return out;
     }
 
@@ -938,12 +996,18 @@ export class Atlas implements Terrain {
         atlas.trees = meta.trees ? TreeIndex.fromStored(meta.trees) : null;
         atlas.pools = meta.pools?.length ? new PoolIndex(meta.pools) : null;
         let o = bytes.indexOf(10) + 1;
-        const want = atlas.n * atlas.n * BYTES_PER_CELL;
+        const vertices = meta.ground ? (meta.ground.segments + 1) ** 2 : 0;
+        const want = atlas.n * atlas.n * BYTES_PER_CELL + vertices * 4;
         if (bytes.length - o !== want) throw new Error(`atlas: ${bytes.length - o} bytes of cells, want ${want}`);
         for (const plane of atlas.planes()) {
             const len = plane.byteLength;
             new Uint8Array(plane.buffer, plane.byteOffset, len).set(littleEndian(bytes.subarray(o, o + len), plane.BYTES_PER_ELEMENT));
             o += len;
+        }
+        if (meta.ground) {
+            const plane = new Float32Array(vertices);
+            new Uint8Array(plane.buffer).set(littleEndian(bytes.subarray(o, o + vertices * 4), 4));
+            atlas.setGround(meta.ground.half, meta.ground.segments, plane);
         }
         return atlas;
     }
@@ -1134,9 +1198,10 @@ export class LazyTerrain implements Terrain {
         return this.source.pens;
     }
 
-    /** The ground's height, bilinear between cell middles: exactly the atlas's, so the page and the server agree. */
+    /** The ground's height (the drawn mesh's, else bilinear between cell middles): exactly the atlas's, so the page and the server agree. */
     height(x: number, z: number): number {
-        return bilinear(this.n, this.half, x, z, (i, j) => this.cellOf(i, j).height);
+        const drawn = this.source.ground ? meshHeight(this.source.ground, x, z) : null;
+        return drawn ?? bilinear(this.n, this.half, x, z, (i, j) => this.cellOf(i, j).height);
     }
 
     size(): number {

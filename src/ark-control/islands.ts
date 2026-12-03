@@ -122,17 +122,22 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
         const {freshWaterAt} = await import("@/ark-scene/water-level");
         const solids = solidsFromColliders(colliders);
         const trees = await treePlacesOf(sampler, half, true);
+        // Lane SURFACES (coordinator 70, 2026-12-03): on world v3 the ground a body stands on is the drawn mesh's
+        // triangles (`terrain.ts` GroundMesh), stored with the atlas; v2 keeps the cells' bilinear ground, to the byte.
+        const {arkWorld} = await import("@/ark-scene/world");
+        const ground = arkWorld() === "v3" ? (await import("@/ark-scene/grounding/drawn-ground")).drawnGroundMesh() : null;
         return {
             island: id,
             half,
-            version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}`,
+            version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}${ground ? `|ground:${ground.segments}` : ""}`,
             sampler,
             waterKind: (x, z): WaterKindCode => (freshWaterAt(x, z) >= 0.5 ? WATER_KIND.FRESH : WATER_KIND.SALT),
             penAt: () => 0,
             pens: [],
             solids,
             open: [],
-            ...(trees ? {trees} : {})
+            ...(trees ? {trees} : {}),
+            ...(ground ? {ground} : {})
         };
     }
     const open = await openSet(options.open);

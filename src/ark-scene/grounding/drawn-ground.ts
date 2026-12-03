@@ -41,9 +41,20 @@ function vertex(column: number, row: number): number {
     if (Number.isNaN(h)) {
         const x = Math.fround(column * SEGMENT - TERRAIN_HALF);
         const z = Math.fround(row * SEGMENT - TERRAIN_HALF);
-        h = heights[k] = sampleGround(x, z).height;
+        heights[k] = sampleGround(x, z).height;
+        // (As stored, float32: the first ask and every later one the same, `terrain.ts` GroundMesh's agreement.)
+        h = heights[k];
     }
     return h;
+}
+
+/**
+ * The drawn ground as a mesh for the walkers' terrain (lane SURFACES: `ark-control/terrain.ts` GroundMesh, the wild v3
+ * island's atlas and practice's lazy view): its square, its cells and this module's own vertex heights, so the ground a
+ * body stands on is these triangles, the ones drawn.
+ */
+export function drawnGroundMesh(): {half: number; segments: number; vertex(column: number, row: number): number} {
+    return {half: TERRAIN_HALF, segments: DRAWN_GROUND_SEGMENTS, vertex};
 }
 
 /**
