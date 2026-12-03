@@ -71,8 +71,8 @@ function thighDown(blades: boolean): number {
 test("big-cat rigs: gaits from their own rows, lying clips for the five species only", () => {
     assert.ok(bakedGaitRig("bigcat1") && bakedGaitRig("bigcat2+v6") && bakedGaitRig("baked1"), "the big cats' and the pets' solver rigs");
     for (const code of ["v5", "v5+v6", "pilot3-lion", "pets1", undefined, 7]) assert.equal(bakedGaitRig(code), false, String(code));
-    assert.deepEqual(Array.from(BAKED_GAIT_CLIPS).sort(), ["bound", "canter", "hop", "idle", "run", "stalk", "stroll", "trot", "walk"]);
-    assert.deepEqual(BAKED_STRIDES, ["stroll", "walk", "hop", "trot", "canter", "run", "bound"]);
+    assert.deepEqual(Array.from(BAKED_GAIT_CLIPS).sort(), ["bound", "canter", "gallop", "hop", "idle", "run", "stalk", "stroll", "trot", "walk"]);
+    assert.deepEqual(BAKED_STRIDES, ["stroll", "walk", "hop", "trot", "canter", "run", "gallop", "bound"]);
     for (const name of BAKED_STRIDES) assert.ok(BAKED_GAIT_CLIPS.has(name), `${name} plays from its own rows`);
     assert.deepEqual(Array.from(OWN_LYING_SPECIES).sort(), ["african-lion", "african-lion-female", "bengal-tiger", "domestic-cat", "domestic-cat-bicolor", "domestic-cat-black", "domestic-cat-brown-tabby",
         "domestic-cat-calico", "domestic-cat-dilute-calico", "domestic-cat-tortoiseshell", "domestic-dog", "domestic-horse", "domestic-rabbit", "eastern-cottontail", "european-rabbit",
@@ -159,6 +159,16 @@ test("baked rigs: a rabbit's hop and bound sit among its strides by their own pa
     assert.equal(pick(2), "bound");
     assert.equal(pick(9), "bound", "faster than all, its fastest");
     assert.equal(pick(0.85, "hop"), "hop", "the one playing keeps a margin");
+});
+
+test("baked rigs: a sprint gallop above the run plays once the pace is past the run's (STRUGGLE pet_gallop.py)", () => {
+    const at = (name: string, ground_speed: number) => ({name, ground_speed, seconds: 1, loop: true, frames: 24, row: 0, rows: 25}) as unknown as RigClipData;
+    const gaits = BAKED_STRIDES.flatMap((name) => (name === "walk" ? [at("walk", 1.2)] : name === "trot" ? [at("trot", 2.4)] : name === "run" ? [at("run", 4)] : name === "gallop" ? [at("gallop", 18)] : []));
+    const pick = (speed: number, current?: string) => bakedPaceClip(speed, gaits, current)?.name;
+    assert.equal(pick(4.5), "run", "an ordinary run keeps the run");
+    assert.equal(pick(10), "gallop", "a chase's pace: the gallop");
+    assert.equal(pick(5.8, "run"), "run", "the run playing keeps its margin");
+    assert.equal(pick(40), "gallop", "faster than all, its fastest");
 });
 
 test("big-cat rigs: the rig's weight blends from the near model's own stance, a row of the rig's", () => {

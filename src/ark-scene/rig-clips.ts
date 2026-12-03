@@ -165,7 +165,7 @@ export function bakedGaitRig(code: unknown): boolean {
     return typeof code === "string" && (code.startsWith("bigcat") || code.startsWith("baked"));
 }
 /** The clips such a rig plays from its own rows, on the GPU, with no driver and no foot planting. */
-export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", "walk", "trot", "canter", "run", "stalk", "hop", "bound"]);
+export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", "walk", "trot", "canter", "run", "gallop", "stalk", "hop", "bound"]);
 /**
  * The gaits such a rig travels in, slowest first (`rig-player.ts` bakedPaceClip). Its `walk` and `run` are baked at
  * the species' own paces in the scene's table (`behaviours.json` walkPace and runPace, which stay as they are), its
@@ -173,7 +173,10 @@ export const BAKED_GAIT_CLIPS: ReadonlySet<string> = new Set(["idle", "stroll", 
  * trip's: a baked clip cannot change its stride, so the rig carries both. (Coordinator 70, 2026-11-30: real tigers
  * walk on ordinary trips, so a trip plays a walk and the trot only when it hurries.)
  */
-export const BAKED_STRIDES: readonly string[] = ["stroll", "walk", "hop", "trot", "canter", "run", "bound"];
+export const BAKED_STRIDES: readonly string[] = ["stroll", "walk", "hop", "trot", "canter", "run", "gallop", "bound"];
+// (STRUGGLE, coordinator 70, 2026-12-03: the dog, cat and horse carry a `gallop` at the sprint stride, struggle/gallop/pet_gallop.py on
+// their own skeleton, and the rabbits a `bound` likewise; the picker takes it once the pace is past the run's, so a chase's
+// paws stay planted. A rig without one plays exactly as before.)
 // (PETS-RIG: a rabbit's rig travels in a hop and a half-bound, `hop` and `bound`; the pace picker orders whichever
 // strides a rig carries by their own baked pace, so a rig with no hop or bound plays exactly as before. The horse adds a `canter`,
 // baked just under 1/1.35 of its run pace, so an ordinary run plays the gallop and a hurried move between trot and run the canter.)
