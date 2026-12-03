@@ -67,7 +67,7 @@ export function decodeRepertoire(row: string | null | undefined): ArkCallReperto
 // The repertoire from the species' own text (the generator, `scripts/ark-call-repertoire.mts`)
 
 /** A phrase about a sound made with the voice (or, for insects and frogs, the body's own song). */
-const VOCAL = /\b(call(s|ing|ed)?|song(s)?|sing(s|ing)?|sung|bark(s|ing|ed)?|growl(s|ing|ed)?|roar(s|ing|ed)?|howl(s|ing|ed)?|hiss(es|ing|ed)?|rattl(e|es|ing|ed)|whistl(e|es|ing|ed)|scream(s|ing)?|shriek(s|ing)?|chatter(s|ing)?|grunt(s|ing)?|snort(s|ing)?|bellow(s|ing)?|trumpet(s|ing)?|hoot(s|ing)?|croak(s|ing)?|chirp(s|ing)?|trill(s|ing)?|squeal(s|ing)?|screech(es|ing)?|honk(s|ing)?|bugl(e|es|ing)|yelp(s|ing)?|whin(e|es|ing)|caw(s|ing)?|coo(s|ing)?|bleat(s|ing)?|snarl(s|ing)?|purr(s|ing)?|duet(s|ting)?|chorus(es)?|stridulat\w*|vocal\w*|voice)\b/i;
+const VOCAL = /\b(call(s|ing|ed)?|song(s)?|sing(s|ing)?|sung|bark(s|ing|ed)?|growl(s|ing|ed)?|roar(s|ing|ed)?|howl(s|ing|ed)?|hiss(es|ing|ed)?|rattl(e|es|ing|ed)|whistl(e|es|ing|ed)|scream(s|ing)?|shriek(s|ing)?|chatter(s|ing)?|grunt(s|ing)?|snort(s|ing)?|bellow(s|ing)?|trumpet(s|ing)?|hoot(s|ing)?|croak(s|ing)?|chirp(s|ing)?|trill(s|ing)?|squeal(s|ing)?|screech(es|ing)?|honk(s|ing)?|bugl(ing|es|ed)|yelp(s|ing)?|whin(e|es|ing)|caw(s|ing)?|coo(s|ing)?|bleat(s|ing)?|snarl(s|ing)?|purr(s|ing)?|duet(s|ting)?|chorus(es)?|stridulat\w*|vocal\w*|voice)\b/i;
 /** Names that only look like calls (a trumpetfish, a whooper swan's name, a plant). */
 const NOT_VOCAL = /\b(trumpetfish|trumpeter|whooper|bugloss|howlers?|chatterbox|whistler|call(ed)? (it|them|a|the)\b|so[- ]called|is called|are called)\b/i;
 
@@ -75,11 +75,11 @@ const RULES: Record<ArkCallType, RegExp> = {
     alarm: /\b(alarm|alert(s|ing)? (the|others|its|their)|warn(s|ing)? (of|about|others|the (group|flock|herd|colony|troop|family))|sentinel|sentr(y|ies)|danger|predator|startled|disturbed|raptor|hawk|snake)\b/i,
     warning: /\b(growl\w*|snarl\w*|hiss\w*|rattl\w*|spit(s|ting)?|threat(ening)? (call|display|posture|sound)s?|threaten\w*|warn(s|ing)? (off|away)|intruder\w*|aggress\w*|bark(s|ing|ed)?|fend\w* off|confront\w*|scare\w*)\b/i,
     territorial: /\b(territor\w*|roar\w*|howl\w*|duet\w*|great call|advertis\w*|neighbou?r\w*|rival\w*|boundar\w*|claim\w*|hold (feeding|nesting|space|ground)|keep \w+ away|warn \w+ (packs|groups) away|chorus\w*)\b/i,
-    courtship: /\b(court\w*|mat(e|es|ing)|attract\w*|rut\w*|breed\w*|lek\w*|serenad\w*|pair[- ]bond\w*|females?\b|bugl\w*|spring (song|chorus)|in season)\b/i,
+    courtship: /\b(court\w*|mat(e|es|ing)|attract\w*|rut\w*|breed\w*|lek\w*|serenad\w*|pair[- ]bond\w*|(to|for|toward|towards) (the )?females|females (to|toward|towards|nearby|in)|bugl(ing|es|ed)|spring (song|chorus)|in season)\b/i,
     contact: /\b(contact|touch|together|flock\w*|herd\w*|pack (members|mates)|group\w*|troop\w*|colon(y|ies)|famil(y|ies)|mother\w*|young|calf|calves|cub\w*|pups?|chick\w*|kids?|lambs?|bleat\w*|purr\w*|chatter\w*|keep track|recogni\w*|social)\b/i
 };
 /** Long calls: given whole and sparingly (`ark-sound.ts` gives long-call banks a slow pace too). */
-const LONG = /\b(roar\w*|howl\w*|trumpet\w*|bugl\w*|bellow\w*|boom\w*|whoop\w*|great call|moan\w*|whale song|wail\w*)\b/i;
+const LONG = /\b(roar\w*|howl\w*|trumpet\w*|bugl(ing|es|ed)|bellow\w*|boom\w*|whoop\w*|great call|moan\w*|whale song|wail\w*)\b/i;
 
 export type ArkCallPhrase = {field: string; phrase: string};
 export type ArkCallEvidence = Partial<Record<ArkCallType | "long", ArkCallPhrase[]>>;
@@ -92,7 +92,7 @@ export type ArkCallEvidence = Partial<Record<ArkCallType | "long", ArkCallPhrase
  * - its stored defence is a threat display: warning (a display is voiced in vocal animals, Morton 1977);
  * - a group-living kind with any voice: contact (Kondo & Watanabe 2009);
  * - a bird whose song is named, with no purpose given: territorial and courtship (song's two functions,
- *   Catchpole & Slater 2008).
+ *   Catchpole & Slater 2008); an insect's or a frog's: courtship (its advertisement call).
  * A kind with no vocal phrase gets only what its flags give; it calls only if it also has recordings.
  */
 export function repertoireFromText(
@@ -128,6 +128,12 @@ export function repertoireFromText(
                 cite(type, sung[0]);
             }
         }
+    }
+    // An insect's or a frog's song with no purpose given: its advertisement call, to mates (crickets: Alexander 1962,
+    // Evolution 16: 443–467; frogs: Gerhardt & Huber 2002, Acoustic Communication in Insects and Anurans).
+    if (!rep.courtship && /insect|frog|amphibian|anuran/.test(profile.plan) && vocal.length) {
+        rep.courtship = true;
+        cite("courtship", vocal[0]);
     }
     if (profile.alarm || profile.sentinel) {
         rep.alarm = true;

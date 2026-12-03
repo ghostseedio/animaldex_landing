@@ -89,6 +89,18 @@
     ]
    }
   },
+  "african-clawed-frog": {
+   "name": "African Clawed Frog",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "facts",
+      "phrase": "Males have no vocal sacs; they call under water with rapid clicks made in the larynx"
+     }
+    ]
+   }
+  },
   "african-fish-eagle": {
    "name": "African Fish Eagle",
    "row": "tc",
@@ -487,15 +499,9 @@
   },
   "american-alligator": {
    "name": "American Alligator",
-   "row": "wtmL",
+   "row": "wtL",
    "types": {
     "territorial": [
-     {
-      "field": "sexdiff",
-      "phrase": "Males grow larger than females and may defend territories or display with bellows"
-     }
-    ],
-    "courtship": [
      {
       "field": "sexdiff",
       "phrase": "Males grow larger than females and may defend territories or display with bellows"
@@ -791,10 +797,6 @@
      {
       "field": "sexdiff",
       "phrase": "Males are usually smaller, call during breeding, and may have darker throats; females are larger for egg production"
-     },
-     {
-      "field": "sd",
-      "phrase": "and hundreds of males arrive and call together for a few days while females lay long paired strings of eggs"
      }
     ],
     "contact": [
@@ -1571,14 +1573,8 @@
   },
   "bald-uakari": {
    "name": "Bald Uakari",
-   "row": "amc",
+   "row": "ac",
    "types": {
-    "courtship": [
-     {
-      "field": "offspring",
-      "phrase": "Females usually have one infant that clings and develops within the group, learning recognition in a world where faces and calls matter"
-     }
-    ],
     "contact": [
      {
       "field": "offspring",
@@ -1795,11 +1791,13 @@
       "phrase": "Bare-throated Bellbirds produce extremely loud metallic calls used in courtship and territorial signaling, with males calling from exposed perches"
      }
     ],
-    "courtship": [
+    "contact": [
      {
       "field": "offspring",
       "phrase": "Females build nests and raise chicks while males advertise from loud perches, separating the public voice from hidden care"
-     },
+     }
+    ],
+    "courtship": [
      {
       "field": "spotlight",
       "phrase": "Exposed perches, courtship pressure, territorial signaling, and a metallic voice show that sound can become a force when it carries clearly"
@@ -1807,12 +1805,6 @@
      {
       "field": "basis",
       "phrase": "Bare-throated Bellbirds produce extremely loud metallic calls used in courtship and territorial signaling, with males calling from exposed perches"
-     }
-    ],
-    "contact": [
-     {
-      "field": "offspring",
-      "phrase": "Females build nests and raise chicks while males advertise from loud perches, separating the public voice from hidden care"
      }
     ]
    }
@@ -1915,7 +1907,7 @@
   },
   "baya-weaver": {
    "name": "Baya Weaver",
-   "row": "amc",
+   "row": "ac",
    "types": {
     "contact": [
      {
@@ -1925,12 +1917,6 @@
      {
       "field": "profile",
       "phrase": "lives in a flock (behaviour profile)"
-     }
-    ],
-    "courtship": [
-     {
-      "field": "story",
-      "phrase": "When the nest is half built, the male hangs from it fluttering his wings and calling as females visit and inspect the work"
      }
     ],
     "alarm": [
@@ -2743,15 +2729,9 @@
   },
   "blakistons-fish-owl": {
    "name": "Blakiston's Fish Owl",
-   "row": "tm",
+   "row": "t",
    "types": {
     "territorial": [
-     {
-      "field": "sexdiff",
-      "phrase": "In the pair's duet the male gives two deep hoots and the female answers with one"
-     }
-    ],
-    "courtship": [
      {
       "field": "sexdiff",
       "phrase": "In the pair's duet the male gives two deep hoots and the female answers with one"
@@ -3967,8 +3947,14 @@
   },
   "candy-striped-leafhopper": {
    "name": "Candy-striped Leafhopper",
-   "row": "wc",
+   "row": "wmc",
    "types": {
+    "courtship": [
+     {
+      "field": "sleep",
+      "phrase": "Active by day on sunlit foliage, stiller in cool weather, with the vibrational calling concentrated in warm hours"
+     }
+    ],
     "warning": [
      {
       "field": "intelligence",
@@ -4271,8 +4257,8 @@
     ],
     "courtship": [
      {
-      "field": "sexdiff",
-      "phrase": "Males and females look similar, but males are especially known for loud territorial song"
+      "field": "sleep",
+      "phrase": "They are mainly active by day, moving through cover and singing strongly from hidden places"
      }
     ]
    }
@@ -4869,12 +4855,6 @@
    "name": "Common Cuckoo",
    "row": "tmc",
    "types": {
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "The female's call is a loud, bubbling trill"
-     }
-    ],
     "contact": [
      {
       "field": "facts",
@@ -4882,6 +4862,12 @@
      }
     ],
     "territorial": [
+     {
+      "field": "facts",
+      "phrase": "The male's two-note cuck-oo song is the source of the bird's name in many European languages"
+     }
+    ],
+    "courtship": [
      {
       "field": "facts",
       "phrase": "The male's two-note cuck-oo song is the source of the bird's name in many European languages"
@@ -4965,6 +4951,18 @@
     ]
    }
   },
+  "common-field-grasshopper": {
+   "name": "Common Field Grasshopper",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "habitat",
+      "phrase": "Open bare ground is the requirement — both for basking and because song carries better across it"
+     }
+    ]
+   }
+  },
   "common-flameback": {
    "name": "Common Flameback",
    "row": "wc",
@@ -4997,7 +4995,7 @@
   },
   "common-frog": {
    "name": "Common Frog",
-   "row": "c",
+   "row": "mc",
    "types": {
     "contact": [
      {
@@ -5007,6 +5005,12 @@
      {
       "field": "profile",
       "phrase": "lives in a group (behaviour profile)"
+     }
+    ],
+    "courtship": [
+     {
+      "field": "look",
+      "phrase": "walk pond margins at night with a torch and listen for a low purring croak; spawn clumps in the shallowest"
      }
     ]
    }
@@ -5169,6 +5173,18 @@
      {
       "field": "intelligence",
       "phrase": "calls the alarm (stored intelligence)"
+     }
+    ]
+   }
+  },
+  "common-midwife-toad": {
+   "name": "Common Midwife Toad",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "sleep",
+      "phrase": "Common Midwife Toads are mostly nocturnal, calling and foraging in damp conditions"
      }
     ]
    }
@@ -5369,8 +5385,8 @@
    "types": {
     "courtship": [
      {
-      "field": "sexdiff",
-      "phrase": "Only males give the loud calling song, produced by a sound-producing area at the base of the forewings; females carry a broad, upcurved ovipositor"
+      "field": "sleep",
+      "phrase": "Rests motionless among leaves in the canopy through the day and becomes active at night, when males call from dusk until the early hours"
      }
     ]
    }
@@ -5961,6 +5977,18 @@
     ]
    }
   },
+  "darwins-frog": {
+   "name": "Darwin's Frog",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "sexdiff",
+      "phrase": "Calling males can be picked out by their short, whistling call from the leaf litter"
+     }
+    ]
+   }
+  },
   "degu": {
    "name": "Degu",
    "row": "ac",
@@ -6039,6 +6067,18 @@
      {
       "field": "intelligence",
       "phrase": "a threat display (stored defence)"
+     }
+    ]
+   }
+  },
+  "desert-rain-frog": {
+   "name": "Desert Rain Frog",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "sd",
+      "phrase": "and the famous squeak is a distress call from an animal with no other defence"
      }
     ]
    }
@@ -6163,13 +6203,13 @@
    "name": "Domestic Canary",
    "row": "tm",
    "types": {
-    "courtship": [
+    "territorial": [
      {
-      "field": "sexdiff",
-      "phrase": "Males sing far more than females and are the birds kept for voice"
+      "field": "sleep",
+      "phrase": "Canaries are diurnal, singing most strongly in the morning light and settling at dusk"
      }
     ],
-    "territorial": [
+    "courtship": [
      {
       "field": "sleep",
       "phrase": "Canaries are diurnal, singing most strongly in the morning light and settling at dusk"
@@ -6901,13 +6941,13 @@
    "name": "Eastern Phoebe",
    "row": "tm",
    "types": {
-    "courtship": [
+    "territorial": [
      {
       "field": "sexdiff",
       "phrase": "The male does nearly all of the singing, and only the female incubates the eggs"
      }
     ],
-    "territorial": [
+    "courtship": [
      {
       "field": "sexdiff",
       "phrase": "The male does nearly all of the singing, and only the female incubates the eggs"
@@ -6923,18 +6963,6 @@
      {
       "field": "intelligence",
       "phrase": "a threat display (stored defence)"
-     }
-    ]
-   }
-  },
-  "eastern-screech-owl": {
-   "name": "Eastern Screech Owl",
-   "row": "m",
-   "types": {
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "Females are slightly larger and heavier, and have a higher-pitched voice than males"
      }
     ]
    }
@@ -7009,9 +7037,15 @@
   },
   "egyptian-grasshopper": {
    "name": "Egyptian Grasshopper",
-   "row": "w",
+   "row": "wm",
    "types": {
     "warning": [
+     {
+      "field": "predators",
+      "phrase": "Grey-brown colouring hides it against bark while it keeps still; if approached it leaps and flies off"
+     }
+    ],
+    "courtship": [
      {
       "field": "predators",
       "phrase": "Grey-brown colouring hides it against bark while it keeps still; if approached it leaps and flies off"
@@ -7045,18 +7079,12 @@
   },
   "elf-owl": {
    "name": "Elf Owl",
-   "row": "amc",
+   "row": "ac",
    "types": {
     "contact": [
      {
       "field": "traits",
       "phrase": "High, yelping chatter like a small puppy"
-     }
-    ],
-    "courtship": [
-     {
-      "field": "facts",
-      "phrase": "In spring the male calls from inside a chosen cavity to draw a female to it"
      }
     ],
     "alarm": [
@@ -7073,50 +7101,34 @@
    "types": {
     "courtship": [
      {
-      "field": "spotlight",
-      "phrase": "Its bugle, antlers, herd movement, rut display, and meadow-forest travel show that presence can be heard before it is seen"
-     },
-     {
-      "field": "sexdiff",
-      "phrase": "Males grow antlers and bugle during the rut, while females carry and raise calves"
-     },
-     {
       "field": "traits",
       "phrase": "Powerful bugling calls during the rut"
-     }
-    ],
-    "contact": [
-     {
-      "field": "spotlight",
-      "phrase": "Its bugle, antlers, herd movement, rut display, and meadow-forest travel show that presence can be heard before it is seen"
      },
      {
-      "field": "sexdiff",
-      "phrase": "Males grow antlers and bugle during the rut, while females carry and raise calves"
-     },
-     {
-      "field": "profile",
-      "phrase": "lives in a herd (behaviour profile)"
+      "field": "sleep",
+      "phrase": "Elk are most active around dawn and dusk, feeding, moving, and bugling seasonally"
      }
     ],
     "long": [
      {
-      "field": "spotlight",
-      "phrase": "Its bugle, antlers, herd movement, rut display, and meadow-forest travel show that presence can be heard before it is seen"
-     },
-     {
-      "field": "sexdiff",
-      "phrase": "Males grow antlers and bugle during the rut, while females carry and raise calves"
-     },
-     {
       "field": "traits",
       "phrase": "Powerful bugling calls during the rut"
+     },
+     {
+      "field": "sleep",
+      "phrase": "Elk are most active around dawn and dusk, feeding, moving, and bugling seasonally"
      }
     ],
     "alarm": [
      {
       "field": "intelligence",
       "phrase": "calls the alarm (stored intelligence)"
+     }
+    ],
+    "contact": [
+     {
+      "field": "profile",
+      "phrase": "lives in a herd (behaviour profile)"
      }
     ]
    }
@@ -7493,8 +7505,8 @@
    "types": {
     "courtship": [
      {
-      "field": "story",
-      "phrase": "The male European Field Cricket digs a burrow, sings from its mouth for weeks and lets the females come to him"
+      "field": "spotlight",
+      "phrase": "The male European Field Cricket digs a burrow, sits at its mouth and sings for weeks"
      }
     ]
    }
@@ -7547,6 +7559,18 @@
      {
       "field": "profile",
       "phrase": "lives in a flock (behaviour profile)"
+     }
+    ]
+   }
+  },
+  "european-mole-cricket": {
+   "name": "European Mole Cricket",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "facts",
+      "phrase": "Males sing from a specially shaped burrow whose flared opening works like a horn, amplifying the song"
      }
     ]
    }
@@ -7607,16 +7631,8 @@
     ],
     "courtship": [
      {
-      "field": "traits",
-      "phrase": "Song defense: both males and females can use voice to hold feeding or nesting space"
-     },
-     {
-      "field": "facts",
-      "phrase": "Females may sing too, especially around winter territory"
-     },
-     {
-      "field": "sexdiff",
-      "phrase": "Males and females look similar compared with many birds, and both can carry territorial voice"
+      "field": "sleep",
+      "phrase": "Robins are active by day and often sing early in the morning or through winter light"
      }
     ]
    }
@@ -7945,14 +7961,8 @@
   },
   "florida-scrub-jay": {
    "name": "Florida Scrub-Jay",
-   "row": "amc",
+   "row": "ac",
    "types": {
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "Only females give a distinctive rapid hiccup call"
-     }
-    ],
     "alarm": [
      {
       "field": "intelligence",
@@ -8161,10 +8171,6 @@
      {
       "field": "facts",
       "phrase": "Males defend stretches of beach and shallow water during the breeding season, barking repeatedly to warn off rivals"
-     },
-     {
-      "field": "offspring",
-      "phrase": "Females nurse pups on shore and recognize them by smell and vocal calls"
      }
     ],
     "contact": [
@@ -8187,13 +8193,13 @@
    "name": "Garden Warbler",
    "row": "atm",
    "types": {
-    "courtship": [
+    "territorial": [
      {
-      "field": "sexdiff",
-      "phrase": "Males and females look alike in plumage and size; only the male sings the long warbling song"
+      "field": "spotlight",
+      "phrase": "Garden Warbler proves plainness can be a skill, hiding a rich song and long migration inside an unshowy woodland body"
      }
     ],
-    "territorial": [
+    "courtship": [
      {
       "field": "spotlight",
       "phrase": "Garden Warbler proves plainness can be a skill, hiding a rich song and long migration inside an unshowy woodland body"
@@ -8453,6 +8459,18 @@
     ]
    }
   },
+  "giant-katydid": {
+   "name": "Giant Katydid",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males have a sound-producing patch at the forewing base and call at night"
+     }
+    ]
+   }
+  },
   "giant-leaf-tailed-gecko": {
    "name": "Giant Leaf-tailed Gecko",
    "row": "w",
@@ -8461,6 +8479,18 @@
      {
       "field": "intelligence",
       "phrase": "a threat display (stored defence)"
+     }
+    ]
+   }
+  },
+  "giant-malaysian-katydid": {
+   "name": "Giant Malaysian Katydid",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "facts",
+      "phrase": "Males sing by rubbing a toothed ridge on one forewing across a scraper on the other"
      }
     ]
    }
@@ -8727,16 +8757,16 @@
    "name": "Golden Poison Frog",
    "row": "wtm",
    "types": {
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "Sexes are similar, though males call and females may be larger; the main message remains the shared bright toxic warning"
-     }
-    ],
     "territorial": [
      {
       "field": "facts",
       "phrase": "Males hold territories with a long, rapid trilling call"
+     }
+    ],
+    "courtship": [
+     {
+      "field": "sexdiff",
+      "phrase": "Sexes are similar, though males call and females may be larger; the main message remains the shared bright toxic warning"
      }
     ],
     "warning": [
@@ -8979,6 +9009,18 @@
     ]
    }
   },
+  "great-green-bush-cricket": {
+   "name": "Great Green Bush-cricket",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "sleep",
+      "phrase": "Most active from mid-afternoon into the night, when males sing"
+     }
+    ]
+   }
+  },
   "great-hornbill": {
    "name": "Great Hornbill",
    "row": "w",
@@ -8993,7 +9035,7 @@
   },
   "great-horned-owl": {
    "name": "Great Horned Owl",
-   "row": "tmc",
+   "row": "tc",
    "types": {
     "territorial": [
      {
@@ -9003,12 +9045,6 @@
      {
       "field": "facts",
       "phrase": "Their deep, soft hoots are important territorial signals, and mated pairs often call back and forth in duets"
-     }
-    ],
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "Females are larger than males, while males often have lower-pitched territorial calls"
      }
     ],
     "contact": [
@@ -9021,9 +9057,15 @@
   },
   "great-plains-toad": {
    "name": "Great Plains Toad",
-   "row": "wt",
+   "row": "wtm",
    "types": {
     "territorial": [
+     {
+      "field": "look",
+      "phrase": "On warm nights after heavy rain, drive or walk quiet roads near flooded fields and listen for a loud chorus from shallow pools"
+     }
+    ],
+    "courtship": [
      {
       "field": "look",
       "phrase": "On warm nights after heavy rain, drive or walk quiet roads near flooded fields and listen for a loud chorus from shallow pools"
@@ -9137,34 +9179,10 @@
     ]
    }
   },
-  "greater-bee-fly": {
-   "name": "Greater Bee Fly",
-   "row": "mL",
-   "types": {
-    "courtship": [
-     {
-      "field": "diet",
-      "phrase": "Adults take nectar from primrose, bugle, lungwort, grape hyacinth and other early tubular flowers, hovering rather than landing"
-     }
-    ],
-    "long": [
-     {
-      "field": "diet",
-      "phrase": "Adults take nectar from primrose, bugle, lungwort, grape hyacinth and other early tubular flowers, hovering rather than landing"
-     }
-    ]
-   }
-  },
   "greater-bird-of-paradise": {
    "name": "Greater Bird-of-paradise",
-   "row": "amc",
+   "row": "ac",
    "types": {
-    "courtship": [
-     {
-      "field": "spotlight",
-      "phrase": "Males gather in traditional trees high above the ground, calling together and competing side by side while females look on"
-     }
-    ],
     "contact": [
      {
       "field": "spotlight",
@@ -9667,10 +9685,6 @@
    "types": {
     "courtship": [
      {
-      "field": "spotlight",
-      "phrase": "Crest, call, display perch, and female choice make visibility powerful because it happens where the audience gathers"
-     },
-     {
       "field": "basis",
       "phrase": "Male Guianan Cock-of-the-rock gather at leks where they display with vivid orange plumage, raised crests, movements, and calls to attract females"
      }
@@ -9957,6 +9971,18 @@
     ]
    }
   },
+  "hieroglyphic-cicada": {
+   "name": "Hieroglyphic Cicada",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "look",
+      "phrase": "In sandhill and scrub oak woods, follow the buzzing song to its tree and scan branches at head height and above"
+     }
+    ]
+   }
+  },
   "highland-cattle": {
    "name": "Highland Cattle",
    "row": "a",
@@ -10167,13 +10193,13 @@
    "name": "Hoopoe",
    "row": "tm",
    "types": {
-    "courtship": [
+    "territorial": [
      {
       "field": "sexdiff",
       "phrase": "Females average slightly smaller and a little duller, with less pink on the breast, and only the male sings"
      }
     ],
-    "territorial": [
+    "courtship": [
      {
       "field": "sexdiff",
       "phrase": "Females average slightly smaller and a little duller, with less pink on the breast, and only the male sings"
@@ -10217,8 +10243,8 @@
    "types": {
     "courtship": [
      {
-      "field": "sexdiff",
-      "phrase": "Males sing with their wings, while females carry an ovipositor and choose signals; the sex difference drives the whole rhythm"
+      "field": "sleep",
+      "phrase": "They are mostly nocturnal, with males chirping at night"
      }
     ]
    }
@@ -11027,15 +11053,9 @@
   },
   "joro-spider": {
    "name": "Joro Spider",
-   "row": "wm",
+   "row": "w",
    "types": {
     "warning": [
-     {
-      "field": "season",
-      "phrase": "In autumn the female spins a dense silk sac on bark, a leaf or a wall and lays several hundred eggs in it, then dies within weeks"
-     }
-    ],
-    "courtship": [
      {
       "field": "season",
       "phrase": "In autumn the female spins a dense silk sac on bark, a leaf or a wall and lays several hundred eggs in it, then dies within weeks"
@@ -11257,18 +11277,8 @@
   },
   "koala": {
    "name": "Koala",
-   "row": "mL",
+   "row": "L",
    "types": {
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "with scent glands and louder bellows; females carry the pouch-based care that passes the specialized leaf life to the next generation"
-     },
-     {
-      "field": "sexdiff",
-      "phrase": "Males are larger, with scent glands and louder bellows; females carry the pouch-based care"
-     }
-    ],
     "long": [
      {
       "field": "sexdiff",
@@ -11393,10 +11403,6 @@
      {
       "field": "sd",
       "phrase": "Lar gibbons also pair-bond and sing loud territorial duets at dawn"
-     },
-     {
-      "field": "sexdiff",
-      "phrase": "In a duet, the female sings the long rising great call"
      }
     ],
     "long": [
@@ -11675,7 +11681,7 @@
   },
   "lichen-katydid": {
    "name": "Lichen Katydid",
-   "row": "c",
+   "row": "mc",
    "types": {
     "contact": [
      {
@@ -11685,6 +11691,12 @@
      {
       "field": "sd",
       "phrase": "After dark it moves and feeds, and males call by rubbing the bases of their forewings together, a signal that works without being seen"
+     }
+    ],
+    "courtship": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males sing at night by rubbing the bases of their forewings together"
      }
     ]
    }
@@ -11819,14 +11831,8 @@
   },
   "little-owl": {
    "name": "Little Owl",
-   "row": "mc",
+   "row": "c",
    "types": {
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "Voice helps more than looks: in spring the male gives a drawn-out, rising hoot, and the female answers with a higher, often hoarser version"
-     }
-    ],
     "contact": [
      {
       "field": "profile",
@@ -12231,7 +12237,7 @@
   },
   "magpie-goose": {
    "name": "Magpie Goose",
-   "row": "amc",
+   "row": "ac",
    "types": {
     "contact": [
      {
@@ -12241,12 +12247,6 @@
      {
       "field": "profile",
       "phrase": "lives in a flock (behaviour profile)"
-     }
-    ],
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "Males are larger, carry a taller bony knob on the crown, and call louder and at a higher pitch than females"
      }
     ],
     "alarm": [
@@ -12333,14 +12333,8 @@
   },
   "mallard": {
    "name": "Mallard",
-   "row": "amc",
+   "row": "ac",
    "types": {
-    "courtship": [
-     {
-      "field": "facts",
-      "phrase": "Only the female gives the familiar loud quack; the drake's call is a quieter, rasping note"
-     }
-    ],
     "alarm": [
      {
       "field": "intelligence",
@@ -12481,14 +12475,8 @@
   },
   "manx-shearwater": {
    "name": "Manx Shearwater",
-   "row": "amc",
+   "row": "ac",
    "types": {
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "Males and females look the same; studies at colonies report that the night calls of the two sexes differ"
-     }
-    ],
     "contact": [
      {
       "field": "sexdiff",
@@ -12911,12 +12899,6 @@
    "name": "Mistle Thrush",
    "row": "awtmc",
    "types": {
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "Males and females look the same in plumage and size and cannot be told apart in the field, although in spring only males give the full loud song"
-     }
-    ],
     "alarm": [
      {
       "field": "traits",
@@ -12938,6 +12920,12 @@
      }
     ],
     "territorial": [
+     {
+      "field": "sexdiff",
+      "phrase": "Males and females look the same in plumage and size and cannot be told apart in the field, although in spring only males give the full loud song"
+     }
+    ],
+    "courtship": [
      {
       "field": "sexdiff",
       "phrase": "Males and females look the same in plumage and size and cannot be told apart in the field, although in spring only males give the full loud song"
@@ -13423,24 +13411,6 @@
     ]
    }
   },
-  "narrow-bordered-bee-hawkmoth": {
-   "name": "Narrow-bordered Bee Hawkmoth",
-   "row": "mL",
-   "types": {
-    "courtship": [
-     {
-      "field": "diet",
-      "phrase": "Adults sip nectar while hovering, from flowers such as bugle, lousewort, ragged robin and viper's bugloss"
-     }
-    ],
-    "long": [
-     {
-      "field": "diet",
-      "phrase": "Adults sip nectar while hovering, from flowers such as bugle, lousewort, ragged robin and viper's bugloss"
-     }
-    ]
-   }
-  },
   "narwhal": {
    "name": "Narwhal",
    "row": "w",
@@ -13667,10 +13637,6 @@
      {
       "field": "evidence",
       "phrase": "Cardinals use their songs and visual displays to defend a breeding territory, ensuring access to resources like food and nesting sites"
-     },
-     {
-      "field": "facts",
-      "phrase": "Female Northern Cardinals sing, unlike many familiar songbirds where only males sing strongly"
      }
     ],
     "contact": [
@@ -13699,9 +13665,15 @@
   },
   "northern-flatid-planthopper": {
    "name": "Northern Flatid Planthopper",
-   "row": "w",
+   "row": "wm",
    "types": {
     "warning": [
+     {
+      "field": "offspring",
+      "phrase": "Eggs are placed in bark or twigs and survive the winter there"
+     }
+    ],
+    "courtship": [
      {
       "field": "offspring",
       "phrase": "Eggs are placed in bark or twigs and survive the winter there"
@@ -13777,13 +13749,13 @@
    "name": "Northern Mockingbird",
    "row": "tm",
    "types": {
-    "courtship": [
+    "territorial": [
      {
-      "field": "sexdiff",
-      "phrase": "Both sexes sing, but males sing far more, and females sing mainly in autumn"
+      "field": "sleep",
+      "phrase": "Unmated males often sing for hours after dark in spring and summer, especially on moonlit nights or near street lights"
      }
     ],
-    "territorial": [
+    "courtship": [
      {
       "field": "sleep",
       "phrase": "Unmated males often sing for hours after dark in spring and summer, especially on moonlit nights or near street lights"
@@ -14329,6 +14301,18 @@
     ]
    }
   },
+  "owlet-moth": {
+   "name": "Owlet Moth",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "basis",
+      "phrase": "Owlet moths have simple ears tuned to bat calls; a faint call makes them fly away, a loud one makes them drop or spiral out of the bat's path"
+     }
+    ]
+   }
+  },
   "paca": {
    "name": "Paca",
    "row": "w",
@@ -14355,14 +14339,8 @@
   },
   "pacific-black-duck": {
    "name": "Pacific Black Duck",
-   "row": "mc",
+   "row": "c",
    "types": {
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "Voice is the better guide: females give a loud, descending run of quacks, while males have a soft, rasping call"
-     }
-    ],
     "contact": [
      {
       "field": "profile",
@@ -14491,18 +14469,6 @@
     ]
    }
   },
-  "paradise-riflebird": {
-   "name": "Paradise Riflebird",
-   "row": "m",
-   "types": {
-    "courtship": [
-     {
-      "field": "sd",
-      "phrase": "particular display perch and runs a highly practiced routine of hops, calls and wing-flicks, aligning his iridescence with a light gap so the female"
-     }
-    ]
-   }
-  },
   "paradise-tanager": {
    "name": "Paradise Tanager",
    "row": "ac",
@@ -14535,8 +14501,8 @@
    "types": {
     "courtship": [
      {
-      "field": "sexdiff",
-      "phrase": "Females grow slightly larger on average, and only males call"
+      "field": "sleep",
+      "phrase": "Males call from the water, mainly after dark in the rainy season"
      }
     ]
    }
@@ -15155,10 +15121,6 @@
    "types": {
     "courtship": [
      {
-      "field": "sexdiff",
-      "phrase": "Males call and may have vocal sacs used in display, while females are often larger"
-     },
-     {
       "field": "traits",
       "phrase": "Male breeding calls"
      }
@@ -15179,6 +15141,18 @@
      {
       "field": "profile",
       "phrase": "lives in a group (behaviour profile)"
+     }
+    ]
+   }
+  },
+  "potato-leafhopper": {
+   "name": "Potato Leafhopper",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "sd",
+      "phrase": "The leaf beyond it yellows from the tip and along the margins in the V-shaped pattern growers call hopperburn"
      }
     ]
    }
@@ -15487,6 +15461,18 @@
      {
       "field": "profile",
       "phrase": "lives in a group (behaviour profile)"
+     }
+    ]
+   }
+  },
+  "red-backed-poison-frog": {
+   "name": "Red-backed Poison Frog",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "sexdiff",
+      "phrase": "In colour the sexes are similar, with males often calling and defending sites"
      }
     ]
    }
@@ -16017,8 +16003,8 @@
     ],
     "courtship": [
      {
-      "field": "basis",
-      "phrase": "Velvet Ants are wingless female wasps with bright warning coloration, tough bodies, stridulation, and powerful stings that deter predators"
+      "field": "facts",
+      "phrase": "They can make squeaking or stridulating sounds when threatened"
      }
     ]
    }
@@ -16059,12 +16045,6 @@
       "phrase": "Most of their day is a steady rhythm of calling and moderate display that maintains territories"
      }
     ],
-    "courtship": [
-     {
-      "field": "facts",
-      "phrase": "Females have a chattering song of their own, often given in answer to a singing male"
-     }
-    ],
     "contact": [
      {
       "field": "facts",
@@ -16073,6 +16053,12 @@
      {
       "field": "profile",
       "phrase": "lives in a flock (behaviour profile)"
+     }
+    ],
+    "courtship": [
+     {
+      "field": "basis",
+      "phrase": "Male Red-winged Blackbirds display red shoulder patches and sing from exposed perches while defending wetland and grassland territories"
      }
     ],
     "alarm": [
@@ -16273,15 +16259,9 @@
   },
   "rhinoceros-hornbill": {
    "name": "Rhinoceros Hornbill",
-   "row": "tmc",
+   "row": "tc",
    "types": {
     "territorial": [
-     {
-      "field": "facts",
-      "phrase": "Pairs call in duet, a deep 'hok' from the male answered by a higher 'hak' from the female, often just before taking flight"
-     }
-    ],
-    "courtship": [
      {
       "field": "facts",
       "phrase": "Pairs call in duet, a deep 'hok' from the male answered by a higher 'hak' from the female, often just before taking flight"
@@ -16977,14 +16957,8 @@
   },
   "saltwater-crocodile": {
    "name": "Saltwater Crocodile",
-   "row": "wm",
+   "row": "w",
    "types": {
-    "courtship": [
-     {
-      "field": "facts",
-      "phrase": "Hatchlings call from inside the egg, and the female opens the nest and carries them to water in her mouth"
-     }
-    ],
     "warning": [
      {
       "field": "intelligence",
@@ -17084,10 +17058,6 @@
      }
     ],
     "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "Paired birds are easiest to tell apart in the unison call: the male gives a single low note to each pair of higher calls from the female"
-     },
      {
       "field": "spotlight",
       "phrase": "Its windpipe coils into the keel of the breastbone before reaching the lungs, so the rolling, bugling call can be heard several kilometres away"
@@ -17359,8 +17329,8 @@
     ],
     "courtship": [
      {
-      "field": "sexdiff",
-      "phrase": "Males and females look similar, though males are more conspicuous through singing and territorial behavior"
+      "field": "sleep",
+      "phrase": "Sedge Wrens are diurnal, singing and foraging in dense grass by day"
      }
     ]
    }
@@ -17414,7 +17384,7 @@
     "courtship": [
      {
       "field": "sexdiff",
-      "phrase": "Females lack them, carry a blade-like egg-laying organ, and answer calls by flicking their wings"
+      "phrase": "Only males sing, using drum-like organs on the abdomen"
      }
     ]
    }
@@ -17499,9 +17469,15 @@
   },
   "shield-stink-bug": {
    "name": "Shield & Stink Bug",
-   "row": "w",
+   "row": "wm",
    "types": {
     "warning": [
+     {
+      "field": "sleep",
+      "phrase": "Active by day on vegetation, sheltering low in leaf litter or bark crevices at night, and many species overwinter as adults in dense aggregations"
+     }
+    ],
+    "courtship": [
      {
       "field": "sleep",
       "phrase": "Active by day on vegetation, sheltering low in leaf litter or bark crevices at night, and many species overwinter as adults in dense aggregations"
@@ -17897,10 +17873,6 @@
      {
       "field": "sleep",
       "phrase": "It rests on the ground beneath grass tussocks, and in the breeding season females are reported to call after dark"
-     },
-     {
-      "field": "facts",
-      "phrase": "The female's call is a low, far-carrying hoot that sounds like a distant cow or foghorn and is hard to trace"
      }
     ]
    }
@@ -18381,6 +18353,18 @@
     ]
    }
   },
+  "southern-mole-cricket": {
+   "name": "Southern Mole Cricket",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "look",
+      "phrase": "After dark in spring, listen for a loud, steady trill coming from the ground in lawns or pasture and track it to a small hole"
+     }
+    ]
+   }
+  },
   "southern-mountain-viscacha": {
    "name": "Southern Mountain Viscacha",
    "row": "ac",
@@ -18503,7 +18487,7 @@
   },
   "spectral-tarsier": {
    "name": "Spectral Tarsier",
-   "row": "atmc",
+   "row": "atc",
    "types": {
     "territorial": [
      {
@@ -18513,12 +18497,6 @@
      {
       "field": "sociality",
       "phrase": "mated pairs call in duets around dawn"
-     }
-    ],
-    "courtship": [
-     {
-      "field": "facts",
-      "phrase": "Like other Sulawesi tarsiers, mated pairs call in duets around dawn, the male and the female each giving a different series of notes"
      }
     ],
     "alarm": [
@@ -18901,12 +18879,18 @@
   },
   "strawberry-poison-dart-frog": {
    "name": "Strawberry Poison Dart Frog",
-   "row": "wt",
+   "row": "wtm",
    "types": {
     "territorial": [
      {
       "field": "traits",
       "phrase": "Male calling and territorial behavior from leaf litter"
+     }
+    ],
+    "courtship": [
+     {
+      "field": "sleep",
+      "phrase": "They are diurnal, calling, feeding, and moving by day in humid forest"
      }
     ],
     "warning": [
@@ -19121,18 +19105,6 @@
     ]
    }
   },
-  "sunda-scops-owl": {
-   "name": "Sunda Scops Owl",
-   "row": "m",
-   "types": {
-    "courtship": [
-     {
-      "field": "facts",
-      "phrase": "The female is reported to give a higher, more quavering call than the male's hoot, and paired birds sometimes answer one another"
-     }
-    ]
-   }
-  },
   "sunda-slow-loris": {
    "name": "Sunda Slow Loris",
    "row": "w",
@@ -19173,12 +19145,6 @@
    "name": "Superb Fairywren",
    "row": "atmc",
    "types": {
-    "courtship": [
-     {
-      "field": "spotlight",
-      "phrase": "Females call to their eggs during incubation, and the chicks later build a note from that call into their begging"
-     }
-    ],
     "contact": [
      {
       "field": "spotlight",
@@ -19204,6 +19170,12 @@
      }
     ],
     "territorial": [
+     {
+      "field": "traits",
+      "phrase": "Song a fast, high, reeling trill"
+     }
+    ],
+    "courtship": [
      {
       "field": "traits",
       "phrase": "Song a fast, high, reeling trill"
@@ -19617,8 +19589,14 @@
   },
   "tomato-frog": {
    "name": "Tomato Frog",
-   "row": "w",
+   "row": "wm",
    "types": {
+    "courtship": [
+     {
+      "field": "sexdiff",
+      "phrase": "Only males call"
+     }
+    ],
     "warning": [
      {
       "field": "intelligence",
@@ -19755,10 +19733,6 @@
      {
       "field": "basis",
       "phrase": "Swans are large swans with resonant trumpet-like calls, strong pair bonds, and powerful presence on lakes, wetlands, and breeding territories"
-     },
-     {
-      "field": "sexdiff",
-      "phrase": "Males are usually larger than females, but both share the white body and trumpet call"
      }
     ],
     "long": [
@@ -19895,15 +19869,9 @@
   },
   "two-spotted-spider-mite": {
    "name": "Two-spotted Spider Mite",
-   "row": "wmc",
+   "row": "wc",
    "types": {
     "warning": [
-     {
-      "field": "sleep",
-      "phrase": "In autumn, short days send mated females into winter dormancy in leaf litter, bark crevices or greenhouse structures"
-     }
-    ],
-    "courtship": [
      {
       "field": "sleep",
       "phrase": "In autumn, short days send mated females into winter dormancy in leaf litter, bark crevices or greenhouse structures"
@@ -19975,9 +19943,15 @@
   },
   "underwing-moth": {
    "name": "Underwing Moth",
-   "row": "w",
+   "row": "wm",
    "types": {
     "warning": [
+     {
+      "field": "sleep",
+      "phrase": "During daylight they commonly remain still on bark or other camouflaging surfaces with the hindwings completely covered"
+     }
+    ],
+    "courtship": [
      {
       "field": "sleep",
       "phrase": "During daylight they commonly remain still on bark or other camouflaging surfaces with the hindwings completely covered"
@@ -20193,6 +20167,18 @@
      {
       "field": "intelligence",
       "phrase": "calls the alarm (stored intelligence)"
+     }
+    ]
+   }
+  },
+  "wallaces-flying-frog": {
+   "name": "Wallace's Flying Frog",
+   "row": "m",
+   "types": {
+    "courtship": [
+     {
+      "field": "sexdiff",
+      "phrase": "Only males call"
      }
     ]
    }
@@ -20461,10 +20447,6 @@
      {
       "field": "basis",
       "phrase": "Western Meadowlarks sing from exposed grassland perches and use bright plumage, song, and territory displays during breeding season"
-     },
-     {
-      "field": "sexdiff",
-      "phrase": "Males are usually brighter and sing territorial songs, while females are slightly duller and manage much nest care"
      }
     ],
     "alarm": [
@@ -20957,18 +20939,6 @@
      {
       "field": "intelligence",
       "phrase": "calls the alarm (stored intelligence)"
-     }
-    ]
-   }
-  },
-  "wilsons-snipe": {
-   "name": "Wilson's Snipe",
-   "row": "m",
-   "types": {
-    "courtship": [
-     {
-      "field": "sexdiff",
-      "phrase": "in which air rushing past spread outer tail feathers makes a hollow hooting sound; females winnow only occasionally"
      }
     ]
    }
@@ -21473,10 +21443,6 @@
      {
       "field": "basis",
       "phrase": "Their calls and songs support pair bonds, flock contact, and social behavior in dry habitats"
-     },
-     {
-      "field": "sexdiff",
-      "phrase": "Males usually have stronger orange cheek patches, chest barring, and more developed song, while females are plainer"
      }
     ],
     "territorial": [

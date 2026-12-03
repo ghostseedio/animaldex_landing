@@ -15264,6 +15264,10 @@ const walkOf = (slug: string): number => {
         liveHunt: () => liveHuntNow(),
         setSound: (on) => liveliness.setSound(on),
         sound: () => ({on: liveliness.audio.playing, unlocked: liveliness.audio.unlocked, credits: liveliness.audio.credits()}),
+        soundLog: () => ({
+            counts: {calls: liveliness.audio.counts.calls, alarms: liveliness.audio.counts.alarms, context: liveliness.audio.counts.context},
+            log: liveliness.audio.log.map((l) => ({...l, slug: entryById.get(l.animalId)?.animal.model_slug ?? null, name: entryById.get(l.animalId)?.animal.name ?? null}))
+        }),
         setSoundVolume: (volume) => liveliness.audio.setVolume(volume),
         setEnvironment: (environment) => {
             pinnedEnvironment = environment;

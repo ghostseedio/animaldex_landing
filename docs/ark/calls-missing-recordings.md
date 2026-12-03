@@ -11,13 +11,14 @@ call type from the kind's own bank, choosing the nearest of its calls by shape (
 contact call). A typed bank (xeno-canto's and Macaulay's `type` field: song, call, alarm call, flight
 call; Commons titles) would let each type play its own recording.
 
-## No recording at all: these kinds stay silent for every call type (711)
+## No recording at all: these kinds stay silent for every call type (717)
 
 | Kind | Slug | Call types it gives |
 |---|---|---|
 | Abyssinian Cat | `abyssinian-cat` | contact |
 | Abyssinian Ground Hornbill | `abyssinian-ground-hornbill` | alarm, contact |
 | Addax | `addax` | alarm |
+| African Clawed Frog | `african-clawed-frog` | courtship |
 | African Fish Eagle | `african-fish-eagle` | territorial, contact |
 | African Forest Buffalo | `african-forest-buffalo` | alarm |
 | African Forest Elephant | `african-forest-elephant` | alarm, contact |
@@ -61,7 +62,7 @@ call; Commons titles) would let each type play its own recording.
 | Ayrshire Cattle | `ayrshire-cattle` | alarm |
 | Babirusa | `babirusa` | alarm, warning |
 | Baird's Tapir | `bairds-tapir` | alarm, contact |
-| Bald Uakari | `bald-uakari` | alarm, courtship, contact |
+| Bald Uakari | `bald-uakari` | alarm, contact |
 | Banana Stalk Fly | `banana-stalk-fly` | warning, territorial, courtship |
 | Banded Mongoose | `banded-mongoose` | alarm, contact |
 | Bantam Chicken | `bantam-chicken` | alarm, contact |
@@ -99,7 +100,7 @@ call; Commons titles) would let each type play its own recording.
 | Black Swallowtail | `black-swallowtail` | warning |
 | Black-tailed Jackrabbit | `black-tailed-jackrabbit` | alarm |
 | Black Vulture | `black-vulture` | alarm, warning, contact |
-| Blakiston's Fish Owl | `blakistons-fish-owl` | territorial, courtship |
+| Blakiston's Fish Owl | `blakistons-fish-owl` | territorial |
 | Blesbok | `blesbok` | alarm |
 | Blister Beetle | `blister-beetle` | warning |
 | Blossom-headed Parakeet | `blossom-headed-parakeet` | alarm, contact |
@@ -148,7 +149,7 @@ call; Commons titles) would let each type play its own recording.
 | California Spiny Lobster | `california-spiny-lobster` | contact |
 | Californian Rabbit | `californian-rabbit` | alarm |
 | Call Duck | `call-duck` | alarm, contact |
-| Candy-striped Leafhopper | `candy-striped-leafhopper` | warning, contact |
+| Candy-striped Leafhopper | `candy-striped-leafhopper` | warning, courtship, contact |
 | Cape Buffalo | `cape-buffalo` | alarm, warning, contact |
 | Cape Ground Squirrel | `cape-ground-squirrel` | alarm |
 | Carmine Bee-eater | `carmine-bee-eater` | alarm |
@@ -202,8 +203,10 @@ call; Commons titles) would let each type play its own recording.
 | Dalmatian | `dalmatian` | warning |
 | Dama Gazelle | `dama-gazelle` | alarm |
 | Damaraland Mole-rat | `damaraland-mole-rat` | alarm |
+| Darwin's Frog | `darwins-frog` | courtship |
 | Desert Cottontail | `desert-cottontail` | alarm |
 | Desert Hedgehog | `desert-hedgehog` | warning |
+| Desert Rain Frog | `desert-rain-frog` | courtship |
 | Devil's Flower Mantis | `devils-flower-mantis` | warning |
 | Devon Rex Cat | `devon-rex-cat` | contact |
 | Dexter Cattle | `dexter-cattle` | alarm |
@@ -278,7 +281,9 @@ call; Commons titles) would let each type play its own recording.
 | Giant Grouper | `giant-grouper` | warning |
 | Giant Ibis | `giant-ibis` | contact |
 | Giant Kangaroo Rat | `giant-kangaroo-rat` | alarm |
+| Giant Katydid | `giant-katydid` | courtship |
 | Giant Leaf-tailed Gecko | `giant-leaf-tailed-gecko` | warning |
+| Giant Malaysian Katydid | `giant-malaysian-katydid` | courtship |
 | Giant Moray | `giant-moray` | warning |
 | Giant Squid | `giant-squid` | warning |
 | Giant Waxy Monkey Frog | `giant-waxy-monkey-frog` | courtship |
@@ -304,7 +309,7 @@ call; Commons titles) would let each type play its own recording.
 | Great White Shark | `great-white-shark` | warning |
 | Greater Adjutant | `greater-adjutant` | alarm |
 | Greater Bamboo Lemur | `greater-bamboo-lemur` | alarm |
-| Greater Bird-of-paradise | `greater-bird-of-paradise` | alarm, courtship, contact |
+| Greater Bird-of-paradise | `greater-bird-of-paradise` | alarm, contact |
 | Greater Hedgehog Tenrec | `greater-hedgehog-tenrec` | warning |
 | Greater Kudu | `greater-kudu` | alarm |
 | Green Anaconda | `green-anaconda` | warning |
@@ -356,7 +361,7 @@ call; Commons titles) would let each type play its own recording.
 | Jersey Giant Chicken | `jersey-giant-chicken` | alarm, contact |
 | Jersey Wooly Rabbit | `jersey-wooly-rabbit` | alarm |
 | John Dory | `john-dory` | warning |
-| Joro Spider | `joro-spider` | warning, courtship |
+| Joro Spider | `joro-spider` | warning |
 | Kangal | `kangal` | warning |
 | Khaki Campbell Duck | `khaki-campbell-duck` | alarm, contact |
 | Kiang | `kiang` | alarm |
@@ -382,7 +387,7 @@ call; Commons titles) would let each type play its own recording.
 | Lesser Adjutant Stork | `lesser-adjutant-stork` | alarm |
 | Lesser Bird-of-paradise | `lesser-bird-of-paradise` | courtship, contact |
 | Lesser Kudu | `lesser-kudu` | alarm, warning |
-| Lichen Katydid | `lichen-katydid` | contact |
+| Lichen Katydid | `lichen-katydid` | courtship, contact |
 | Limousin Cattle | `limousin-cattle` | alarm |
 | Lincoln Sheep | `lincoln-sheep` | alarm, contact |
 | Lion-tailed Macaque | `lion-tailed-macaque` | alarm, contact |
@@ -447,7 +452,6 @@ call; Commons titles) would let each type play its own recording.
 | Myotonic Goat | `myotonic-goat` | alarm |
 | Naked Mole-rat | `naked-mole-rat` | alarm |
 | Namaqua Sandgrouse | `namaqua-sandgrouse` | alarm, contact |
-| Narrow-bordered Bee Hawkmoth | `narrow-bordered-bee-hawkmoth` | courtship |
 | Narwhal | `narwhal` | warning |
 | Netherland Dwarf Rabbit | `netherland-dwarf-rabbit` | alarm |
 | New Zealand White Rabbit | `new-zealand-white-rabbit` | alarm |
@@ -459,7 +463,7 @@ call; Commons titles) would let each type play its own recording.
 | Nilgai | `nilgai` | alarm |
 | Nilgiri Tahr | `nilgiri-tahr` | alarm |
 | Northern Bald Ibis | `northern-bald-ibis` | alarm |
-| Northern Flatid Planthopper | `northern-flatid-planthopper` | warning |
+| Northern Flatid Planthopper | `northern-flatid-planthopper` | warning, courtship |
 | Northern Pig-tailed Macaque | `northern-pig-tailed-macaque` | alarm, contact |
 | Northern Tamandua | `northern-tamandua` | warning |
 | Norwegian Forest Cat | `norwegian-forest-cat` | contact |
@@ -481,12 +485,12 @@ call; Commons titles) would let each type play its own recording.
 | Ostrich | `ostrich` | courtship |
 | Ouessant Sheep | `ouessant-sheep` | alarm, contact |
 | Owl Butterfly | `owl-butterfly` | warning |
+| Owlet Moth | `owlet-moth` | courtship |
 | Paca | `paca` | warning |
 | Pachyrhynchus Weevil | `pachyrhynchus-weevil` | warning |
 | Pacific Parrotlet | `pacific-parrotlet` | alarm, courtship, contact |
 | Panamanian Golden Frog | `panamanian-golden-frog` | warning, courtship |
 | Papillon | `papillon` | warning |
-| Paradise Riflebird | `paradise-riflebird` | courtship |
 | Paradoxical Frog | `paradoxical-frog` | courtship |
 | Patagonian Hog-nosed Skunk | `patagonian-hog-nosed-skunk` | warning |
 | Patagonian Mara | `patagonian-mara` | contact |
@@ -511,6 +515,7 @@ call; Commons titles) would let each type play its own recording.
 | Pomeranian | `pomeranian` | warning |
 | Poodle | `poodle` | warning |
 | Pot-bellied Pig | `pot-bellied-pig` | alarm, contact |
+| Potato Leafhopper | `potato-leafhopper` | courtship |
 | Proboscis Monkey | `proboscis-monkey` | alarm, courtship, contact |
 | Pronghorn | `pronghorn` | alarm |
 | Pug | `pug` | warning |
@@ -523,6 +528,7 @@ call; Commons titles) would let each type play its own recording.
 | Raggiana Bird-of-paradise | `raggiana-bird-of-paradise` | alarm |
 | Rail-babbler | `rail-babbler` | territorial, courtship |
 | Rainbow Stag Beetle | `rainbow-stag-beetle` | warning |
+| Red-backed Poison Frog | `red-backed-poison-frog` | courtship |
 | Red-bellied Titi | `red-bellied-titi` | alarm, territorial, courtship, contact |
 | Red-billed Oxpecker | `red-billed-oxpecker` | alarm, warning, contact |
 | Red Bird-of-paradise | `red-bird-of-paradise` | courtship |
@@ -558,7 +564,7 @@ call; Commons titles) would let each type play its own recording.
 | Sahara Spiny-tailed Lizard | `sahara-spiny-tailed-lizard` | warning |
 | Saiga Antelope | `saiga-antelope` | alarm |
 | Salmon Shark | `salmon-shark` | warning |
-| Saltwater Crocodile | `saltwater-crocodile` | warning, courtship |
+| Saltwater Crocodile | `saltwater-crocodile` | warning |
 | Samoyed | `samoyed` | warning |
 | Saola | `saola` | alarm |
 | Sarcastic Fringehead | `sarcastic-fringehead` | warning |
@@ -577,7 +583,7 @@ call; Commons titles) would let each type play its own recording.
 | Shetland Pony | `shetland-pony` | alarm |
 | Shetland Sheep | `shetland-sheep` | alarm, contact |
 | Shiba Inu | `shiba-inu` | warning |
-| Shield & Stink Bug | `shield-stink-bug` | warning |
+| Shield & Stink Bug | `shield-stink-bug` | warning, courtship |
 | Shih Tzu | `shih-tzu` | warning |
 | Shingleback Skink | `shingleback-skink` | warning |
 | Short-finned Pilot Whale | `short-finned-pilot-whale` | warning |
@@ -619,7 +625,7 @@ call; Commons titles) would let each type play its own recording.
 | Southern Pudu | `southern-pudu` | alarm, warning |
 | Southern Right Whale | `southern-right-whale` | contact |
 | Spectacled Caiman | `spectacled-caiman` | warning, contact |
-| Spectral Tarsier | `spectral-tarsier` | alarm, territorial, courtship, contact |
+| Spectral Tarsier | `spectral-tarsier` | alarm, territorial, contact |
 | Sphynx Cat | `sphynx-cat` | contact |
 | Spinifex Hopping Mouse | `spinifex-hopping-mouse` | alarm |
 | Spinner Dolphin | `spinner-dolphin` | contact |
@@ -660,7 +666,7 @@ call; Commons titles) would let each type play its own recording.
 | Thresher Shark | `thresher-shark` | warning |
 | Tiger Shark | `tiger-shark` | warning |
 | Toggenburg Goat | `toggenburg-goat` | alarm |
-| Tomato Frog | `tomato-frog` | warning |
+| Tomato Frog | `tomato-frog` | warning, courtship |
 | Tonkinese Cat | `tonkinese-cat` | contact |
 | Tooth-billed Pigeon | `tooth-billed-pigeon` | alarm |
 | Toque Macaque | `toque-macaque` | alarm |
@@ -668,9 +674,9 @@ call; Commons titles) would let each type play its own recording.
 | Tropical House Gecko | `tropical-house-gecko` | territorial, courtship |
 | Turkish Van Cat | `turkish-van-cat` | contact |
 | Turtle Frog | `turtle-frog` | courtship |
-| Two-spotted Spider Mite | `two-spotted-spider-mite` | warning, courtship, contact |
+| Two-spotted Spider Mite | `two-spotted-spider-mite` | warning, contact |
 | Ugandan Kob | `ugandan-kob` | alarm |
-| Underwing Moth | `underwing-moth` | warning |
+| Underwing Moth | `underwing-moth` | warning, courtship |
 | Urial | `urial` | alarm |
 | Valais Blacknose Sheep | `valais-blacknose-sheep` | alarm, contact |
 | Veiled Chameleon | `veiled-chameleon` | warning |
@@ -727,17 +733,18 @@ call; Commons titles) would let each type play its own recording.
 | Zebra Shark | `zebra-shark` | warning |
 | Zorilla | `zorilla` | warning |
 
-## Bank held back by the chat's final listen: silent (5)
+## Bank held back by the chat's final listen: silent (6)
 
 | Kind | Slug | Call types it gives |
 |---|---|---|
 | Beluga Sturgeon | `beluga-sturgeon` | warning |
+| Common Field Grasshopper | `common-field-grasshopper` | courtship |
 | Eurasian Spoonbill | `eurasian-spoonbill` | alarm |
 | Red-crowned Crane | `red-crowned-crane` | courtship |
 | Rock Cavy | `rock-cavy` | alarm |
 | Ruff | `ruff` | alarm, courtship, contact |
 
-## A bank of their own, untyped: each type plays its nearest own call (503)
+## A bank of their own, untyped: each type plays its nearest own call (505)
 
 Missing for each: a recording typed as each listed call.
 
@@ -756,7 +763,7 @@ Missing for each: a recording typed as each listed call.
 | Alpine Swift | `alpine-swift` | alarm, contact |
 | Amazon Milk Frog | `amazon-milk-frog` | courtship |
 | Amazon River Dolphin | `amazon-river-dolphin` | warning |
-| American Alligator | `american-alligator` | warning, territorial, courtship |
+| American Alligator | `american-alligator` | warning, territorial |
 | American Avocet | `american-avocet` | contact |
 | American Bison | `american-bison` | alarm |
 | American Bullfrog | `american-bullfrog` | territorial, courtship, contact |
@@ -790,7 +797,7 @@ Missing for each: a recording typed as each listed call.
 | Bar-tailed Godwit | `bar-tailed-godwit` | alarm |
 | Bare-throated Bellbird | `bare-throated-bellbird` | territorial, courtship, contact |
 | Barnacle Goose | `barnacle-goose` | alarm, contact |
-| Baya Weaver | `baya-weaver` | alarm, courtship, contact |
+| Baya Weaver | `baya-weaver` | alarm, contact |
 | Bearded Reedling | `bearded-reedling` | alarm, contact |
 | Bearded Seal | `bearded-seal` | courtship |
 | Belted Kingfisher | `belted-kingfisher` | warning, contact |
@@ -861,13 +868,14 @@ Missing for each: a recording typed as each listed call.
 | Common Chiffchaff | `common-chiffchaff` | territorial, courtship |
 | Common Cuckoo | `common-cuckoo` | territorial, courtship, contact |
 | Common Flameback | `common-flameback` | warning, contact |
-| Common Frog | `common-frog` | contact |
+| Common Frog | `common-frog` | courtship, contact |
 | Common Green Magpie | `common-green-magpie` | courtship, contact |
 | Common Hill Myna | `common-hill-myna` | alarm, territorial, contact |
 | Common Hippopotamus | `common-hippopotamus` | alarm, warning, contact |
 | Common House Gecko | `common-house-gecko` | contact |
 | Common Loon | `common-loon` |  |
 | Common Marmoset | `common-marmoset` | alarm, territorial, contact |
+| Common Midwife Toad | `common-midwife-toad` | courtship |
 | Common Minke Whale | `common-minke-whale` | contact |
 | Common Murre | `common-murre` | alarm |
 | Common Myna | `common-myna` | alarm |
@@ -916,12 +924,11 @@ Missing for each: a recording typed as each listed call.
 | Eastern Chipmunk | `eastern-chipmunk` | alarm |
 | Eastern Gray Squirrel | `eastern-gray-squirrel` | warning |
 | Eastern Phoebe | `eastern-phoebe` | territorial, courtship |
-| Eastern Screech Owl | `eastern-screech-owl` | courtship |
 | Edible-nest Swiftlet | `edible-nest-swiftlet` | alarm, contact |
 | Egyptian Fruit Bat | `egyptian-fruit-bat` | contact |
 | Egyptian Goose | `egyptian-goose` | territorial, contact |
-| Egyptian Grasshopper | `egyptian-grasshopper` | warning |
-| Elf Owl | `elf-owl` | alarm, courtship, contact |
+| Egyptian Grasshopper | `egyptian-grasshopper` | warning, courtship |
+| Elf Owl | `elf-owl` | alarm, contact |
 | Elk | `elk` | alarm, courtship, contact |
 | Emerald Toucanet | `emerald-toucanet` | contact |
 | Emperor Tamarin | `emperor-tamarin` | alarm, contact |
@@ -939,6 +946,7 @@ Missing for each: a recording typed as each listed call.
 | European Field Cricket | `european-field-cricket` | courtship |
 | European Goldfinch | `european-goldfinch` | alarm, contact |
 | European Greenfinch | `european-greenfinch` | alarm, territorial, courtship, contact |
+| European Mole Cricket | `european-mole-cricket` | courtship |
 | European Nightjar | `european-nightjar` | territorial, courtship |
 | European Robin | `european-robin` | territorial, courtship |
 | European Roller | `european-roller` | contact |
@@ -951,7 +959,7 @@ Missing for each: a recording typed as each listed call.
 | Fieldfare | `fieldfare` | alarm, contact |
 | Fin Whale | `fin-whale` | contact |
 | Finlayson's Squirrel | `finlaysons-squirrel` | alarm, contact |
-| Florida Scrub-Jay | `florida-scrub-jay` | alarm, courtship, contact |
+| Florida Scrub-Jay | `florida-scrub-jay` | alarm, contact |
 | Fork-tailed Drongo | `fork-tailed-drongo` | alarm |
 | Fowler's Toad | `fowlers-toad` | warning, courtship, contact |
 | Galah | `galah` | alarm, contact |
@@ -968,13 +976,13 @@ Missing for each: a recording typed as each listed call.
 | Great Blue Heron | `great-blue-heron` | alarm, contact |
 | Great Cormorant | `great-cormorant` | alarm |
 | Great Egret | `great-egret` | alarm |
+| Great Green Bush-cricket | `great-green-bush-cricket` | courtship |
 | Great Hornbill | `great-hornbill` | warning |
-| Great Horned Owl | `great-horned-owl` | territorial, courtship, contact |
-| Great Plains Toad | `great-plains-toad` | warning, territorial |
+| Great Horned Owl | `great-horned-owl` | territorial, contact |
+| Great Plains Toad | `great-plains-toad` | warning, territorial, courtship |
 | Great Skua | `great-skua` | alarm |
 | Great-tailed Grackle | `great-tailed-grackle` | alarm, warning, contact |
 | Great Tit | `great-tit` | warning, territorial, courtship |
-| Greater Bee Fly | `greater-bee-fly` | courtship |
 | Greater Flamingo | `greater-flamingo` | alarm |
 | Greater Honeyguide | `greater-honeyguide` | territorial, courtship |
 | Greater Prairie-Chicken | `greater-prairie-chicken` | alarm, warning, courtship, contact |
@@ -997,6 +1005,7 @@ Missing for each: a recording typed as each listed call.
 | Hazel Dormouse | `hazel-dormouse` | warning |
 | Helmeted Guineafowl | `helmeted-guineafowl` | alarm, warning, contact |
 | Herring Gull | `herring-gull` | alarm, contact |
+| Hieroglyphic Cicada | `hieroglyphic-cicada` | courtship |
 | Hoary Marmot | `hoary-marmot` | alarm, warning, contact |
 | Hoolock Gibbon | `hoolock-gibbon` | territorial, courtship, contact |
 | Hoopoe | `hoopoe` | territorial, courtship |
@@ -1025,7 +1034,7 @@ Missing for each: a recording typed as each listed call.
 | Kea | `kea` | alarm, contact |
 | Keel-billed Toucan | `keel-billed-toucan` | alarm, contact |
 | Killdeer | `killdeer` | warning |
-| Koala | `koala` | courtship |
+| Koala | `koala` |  |
 | Kuhl's Pipistrelle Bat | `kuhls-pipistrelle-bat` | courtship, contact |
 | Lar Gibbon | `lar-gibbon` | alarm, territorial, courtship, contact |
 | Laughing Kookaburra | `laughing-kookaburra` | alarm, territorial, contact |
@@ -1034,7 +1043,7 @@ Missing for each: a recording typed as each listed call.
 | Little Auk | `little-auk` | alarm |
 | Little Blue Heron | `little-blue-heron` | alarm |
 | Little Egret | `little-egret` | alarm |
-| Little Owl | `little-owl` | courtship, contact |
+| Little Owl | `little-owl` | contact |
 | Loggerhead Shrike | `loggerhead-shrike` | warning, territorial |
 | Long-eared Hedgehog | `long-eared-hedgehog` | warning |
 | Long-eared Owl | `long-eared-owl` | alarm, territorial, courtship, contact |
@@ -1042,11 +1051,11 @@ Missing for each: a recording typed as each listed call.
 | Long-tailed Widowbird | `long-tailed-widowbird` | alarm |
 | Lycaenid Butterfly | `lycaenid-butterfly` | warning |
 | Magnificent Frigatebird | `magnificent-frigatebird` | alarm |
-| Magpie Goose | `magpie-goose` | alarm, courtship, contact |
-| Mallard | `mallard` | alarm, courtship, contact |
+| Magpie Goose | `magpie-goose` | alarm, contact |
+| Mallard | `mallard` | alarm, contact |
 | Maned Wolf | `maned-wolf` | warning, territorial, contact |
 | Mantled Howler Monkey | `mantled-howler-monkey` | territorial |
-| Manx Shearwater | `manx-shearwater` | alarm, courtship, contact |
+| Manx Shearwater | `manx-shearwater` | alarm, contact |
 | Markhor | `markhor` | alarm |
 | Marsh Frog | `marsh-frog` | warning, territorial, courtship |
 | Marsh Tit | `marsh-tit` | contact |
@@ -1088,7 +1097,7 @@ Missing for each: a recording typed as each listed call.
 | Oriental Fire-bellied Toad | `oriental-fire-bellied-toad` | warning, courtship |
 | Oriental Magpie-Robin | `oriental-magpie-robin` | territorial, courtship |
 | Oriental White-eye | `oriental-white-eye` | alarm, contact |
-| Pacific Black Duck | `pacific-black-duck` | courtship, contact |
+| Pacific Black Duck | `pacific-black-duck` | contact |
 | Paddyfield Warbler | `paddyfield-warbler` | territorial, courtship, contact |
 | Painted Bunting | `painted-bunting` | territorial, courtship |
 | Painted Stork | `painted-stork` | alarm |
@@ -1132,7 +1141,7 @@ Missing for each: a recording typed as each listed call.
 | Redwing | `redwing` | alarm, territorial, courtship, contact |
 | Reeves's Muntjac | `reevess-muntjac` | alarm, warning |
 | Rhinoceros | `rhinoceros` | alarm, warning, contact |
-| Rhinoceros Hornbill | `rhinoceros-hornbill` | territorial, courtship, contact |
+| Rhinoceros Hornbill | `rhinoceros-hornbill` | territorial, contact |
 | Rifleman | `rifleman` | warning, contact |
 | Ring-billed Gull | `ring-billed-gull` | alarm |
 | Ring-necked Dove | `ring-necked-dove` | territorial, contact |
@@ -1176,6 +1185,7 @@ Missing for each: a recording typed as each listed call.
 | Southern Elephant Seal | `southern-elephant-seal` | warning |
 | Southern Flying Squirrel | `southern-flying-squirrel` | alarm, contact |
 | Southern Lapwing | `southern-lapwing` | alarm, contact |
+| Southern Mole Cricket | `southern-mole-cricket` | courtship |
 | Southern Screamer | `southern-screamer` | contact |
 | Southern Toad | `southern-toad` | warning, courtship |
 | Spectacled Owl | `spectacled-owl` | territorial |
@@ -1187,11 +1197,10 @@ Missing for each: a recording typed as each listed call.
 | Springbok | `springbok` | alarm, contact |
 | Sri Lanka Frogmouth | `sri-lanka-frogmouth` | contact |
 | Straw-headed Bulbul | `straw-headed-bulbul` | alarm, territorial, courtship |
-| Strawberry Poison Dart Frog | `strawberry-poison-dart-frog` | warning, territorial |
+| Strawberry Poison Dart Frog | `strawberry-poison-dart-frog` | warning, territorial, courtship |
 | Striped Skunk | `striped-skunk` | warning |
 | Sugar Glider | `sugar-glider` | alarm, warning, contact |
 | Sulphur-crested Cockatoo | `sulphur-crested-cockatoo` | alarm, contact |
-| Sunda Scops Owl | `sunda-scops-owl` | courtship |
 | Superb Fairywren | `superb-fairywren` | alarm, territorial, courtship, contact |
 | Superb Fruit Dove | `superb-fruit-dove` | alarm, contact |
 | Superb Lyrebird | `superb-lyrebird` | territorial, courtship |
@@ -1213,6 +1222,7 @@ Missing for each: a recording typed as each listed call.
 | Umbrella Cockatoo | `umbrella-cockatoo` | contact |
 | Vervet Monkey | `vervet-monkey` | alarm, contact |
 | Vulturine Guineafowl | `vulturine-guineafowl` | alarm, contact |
+| Wallace's Flying Frog | `wallaces-flying-frog` | courtship |
 | Water Deer | `water-deer` | alarm |
 | Welcome Swallow | `welcome-swallow` | alarm |
 | Western Diamondback Rattlesnake | `western-diamondback-rattlesnake` | warning |
@@ -1233,7 +1243,6 @@ Missing for each: a recording typed as each listed call.
 | Wild Turkey | `wild-turkey` | alarm, contact |
 | Willow Tit | `willow-tit` | alarm, contact |
 | Willow Warbler | `willow-warbler` | alarm, territorial, courtship |
-| Wilson's Snipe | `wilsons-snipe` | courtship |
 | Wire-tailed Manakin | `wire-tailed-manakin` | territorial, courtship, contact |
 | Wood Duck | `wood-duck` | alarm, contact |
 | Wood Frog | `wood-frog` | territorial, courtship |

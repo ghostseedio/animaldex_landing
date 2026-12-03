@@ -24,6 +24,13 @@ test("call repertoire: each type from what the species' own phrase says it is fo
     // Not voices: a name, a fish.
     assert.equal(encodeRepertoire(one("The trumpetfish hangs head down among sea whips")), "");
     assert.equal(encodeRepertoire(one("It digs a burrow at night")), "", "no vocal phrase, no flags: no calls");
+    assert.equal(encodeRepertoire(one("Adults take nectar from primrose, bugle, lungwort and other early flowers")), "", "bugle the plant");
+    assert.ok(!one("Only the female gives the familiar loud quack; the drake's call is a quieter note").courtship, "a female named is no courtship");
+    assert.ok(one("A bull bugles loudly in the autumn rut").courtship && one("Bulls bugling in the rut").long);
+    assert.ok(one("Males call to attract females after rain").courtship);
+    // A cricket's or a frog's song with no purpose given: its advertisement call, to mates (Alexander 1962; Gerhardt & Huber 2002).
+    assert.ok(one("Sings by day and into the evening in warm weather", {plan: "insect"}).courtship);
+    assert.ok(!one("Sings by day and into the evening in warm weather", {plan: "insect"}).territorial);
     // Flags: the stored intelligence's alarm and sentinel, a threat display, a group with a voice.
     assert.ok(one("It digs a burrow at night", {sentinel: true}).alarm);
     assert.ok(one("It digs a burrow at night", {threat: true}).warning);

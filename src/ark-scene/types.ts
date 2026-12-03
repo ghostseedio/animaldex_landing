@@ -680,6 +680,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     setSound: (on: boolean) => boolean;
     /** Whether sound is on now, whether it has been unlocked by a tap, and every recording heard in this visit (the Sounds panel). */
     sound: () => {on: boolean; unlocked: boolean; credits: Array<{text: string; page: string | null; license: string}>};
+    /** Lane CALLS: the calls heard lately (shared ms, who, its kind, the call's type or `calm:<mood>`, metres from the camera) and the counts. */
+    soundLog?: () => {counts: {calls: number; alarms: number; context: number}; log: Array<{at: number; animalId: string; slug: string | null; name: string | null; type: string; distance: number}>};
     setSoundVolume: (volume: number) => void;
     /** Pin the hour (0–24), or back to the island's shared clock with null. */
     /** Development: run the world's time this many times faster (a day-night recording); 1 for the clock. */
