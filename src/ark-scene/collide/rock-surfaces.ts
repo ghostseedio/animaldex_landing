@@ -8,12 +8,14 @@
  *   `asset-rocks.ts` drawnDecorRock and placementMatrix (set down on a steep slope, a made one reached down);
  * - a mountain piece: its made shape as drawn, by `props/areas.ts` mountainPieceMatrix.
  * One the renderer leaves undrawn (behind the falls' sheet) keeps its colliders' flat top. The fallen logs too
- * (`drawnLogPlaces`), and the jungle's buttress fins (`drawnButtressPlaces`).
+ * (`drawnLogPlaces`), the jungle's buttress fins (`drawnButtressPlaces`), and the desert's buttes and hoodoos and the sea
+ * stacks (`drawnColumnPlaces`).
  */
 
 import meshes from "@/ark-scene/collide/rock-meshes.json";
 import {Matrix4, Quaternion, Vector3} from "three";
 import {buttressGeometry, jungleFeet} from "@/ark-scene/islands/wild/art/canopy-kit";
+import {COLUMN_KINDS, columnGeometry, columnVariantOf, landformPieces} from "@/ark-scene/islands/wild/art/landforms";
 import type {RockPlace, RockShape} from "@/ark-control/rock-surfaces";
 import {RockSurfaces} from "@/ark-control/rock-surfaces";
 import {drawnRockIds} from "@/ark-scene/collide/colliders";
@@ -38,6 +40,16 @@ export function drawnRockShape(name: string): RockShape | null {
         const index = new Uint16Array(p.length / 3);
         for (let i = 0; i < index.length; i++) index[i] = i;
         return {positions: Float32Array.from(p), index};
+    }
+    if (name.startsWith(COLUMN)) {
+        // (`column:<kind>:<variant>`: a butte, a hoodoo or a sea stack as `landforms.ts` builds it.)
+        const [kind, variant] = name.slice(COLUMN.length).split(":");
+        const g = columnGeometry(kind as ColumnKind, Number(variant));
+        const p = g.getAttribute("position").array as Float32Array;
+        const i = g.getIndex()!.array;
+        const out = {positions: Float32Array.from(p), index: p.length / 3 > 65535 ? Uint32Array.from(i) : Uint16Array.from(i)};
+        g.dispose();
+        return out;
     }
     if (name.startsWith("asset:")) {
         const s = ASSET[name.slice(6)];
@@ -78,7 +90,7 @@ export function drawnRockPlaces(): RockPlace[] {
         if (wild && behindSheet(piece.x, piece.y, piece.z, piece.across * 0.6)) continue;
         out.push({id, shape: madeKey(piece.style, piece.variant), m: elements(mountainPieceMatrix(piece))});
     }
-    out.push(...drawnLogPlaces(), ...drawnButtressPlaces());
+    out.push(...drawnLogPlaces(), ...drawnButtressPlaces(), ...drawnColumnPlaces());
     return out;
 }
 
@@ -100,6 +112,29 @@ export function drawnButtressPlaces(): RockPlace[] {
     jungleFeet().forEach((f, j) => {
         if (!f.buttress) return;
         out.push({id: `buttress:${j}`, shape: FINS, m: elements(m.compose(new Vector3(f.x, f.y, f.z), q.setFromAxisAngle(up, f.yaw), new Vector3(f.r, f.r, f.r)))});
+    });
+    return out;
+}
+
+type ColumnKind = (typeof COLUMN_KINDS)[keyof typeof COLUMN_KINDS]["kind"];
+const COLUMN = "column:";
+
+/**
+ * The desert's buttes and hoodoos and the sea stacks (the owner 2026-12-03, an ibis walking into a butte's foot: the giant
+ * canyon stacks "have NO collision"): each as `landforms.ts` draws it (columnGeometry, its variant by its place, at its
+ * seat, turned by its yaw, scaled and stretched), `landform:<asset>:<n>` by its index in landformPieces, the id of its
+ * collider (`colliders.ts`: a circle a little inside its widest, from its seat to its top), which the drawn shape replaces.
+ */
+export function drawnColumnPlaces(): RockPlace[] {
+    const m = new Matrix4();
+    const q = new Quaternion();
+    const up = new Vector3(0, 1, 0);
+    const out: RockPlace[] = [];
+    landformPieces().forEach((p, n) => {
+        const column = COLUMN_KINDS[p.asset as keyof typeof COLUMN_KINDS];
+        if (!column || p.float || p.lie) return;
+        const shape = `${COLUMN}${column.kind}:${columnVariantOf(p)}`;
+        out.push({id: `landform:${p.asset}:${n}`, shape, m: elements(m.compose(new Vector3(p.x, p.y, p.z), q.setFromAxisAngle(up, p.yaw), new Vector3(p.scale, p.scale * p.stretch, p.scale)))});
     });
     return out;
 }

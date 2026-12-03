@@ -14,7 +14,7 @@ import {FACE_STEP, NO_INPUT, startMover, stepMover} from "@/ark-control/movement
 import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import {newMotion, validatePose} from "@/ark-control/validate";
 import {practiceWildSource} from "@/ark-practice/terrain";
-import {drawnButtressPlaces, drawnLogPlaces, drawnRockPlaces, drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
+import {drawnButtressPlaces, drawnColumnPlaces, drawnLogPlaces, drawnRockPlaces, drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
 import {floorAssetInfo, floorPlacements, FLOOR_LOG_IDS} from "@/ark-scene/floor-assets";
 import {buildColliders} from "@/ark-scene/collide/colliders";
 import {drawnRocks} from "@/ark-scene/map/rocks";
@@ -374,4 +374,67 @@ test("a macaque walked in toward a buttressed jungle tree goes onto a fin or sto
     }
     assert.ok(steps > 20_000 && onFin > 500, `steps ${steps}, on a fin ${onFin}`);
     assert.deepEqual(bad.slice(0, 5), [], `${bad.length} steps in a fin or off the drawn surface`);
+});
+
+test("an ibis walked in toward the buttes, hoodoos and sea stacks goes up their skirts or stops at them, never into them; a landing on a top is on the drawn top", () => {
+    // (The owner 2026-12-03, an ibis half inside a butte's foot: the columns were circles a little inside their widest
+    // with one flat top; 17 % of an ibis's walks in toward one went into it, and a landing over a hoodoo's caprock came
+    // down 13 m off it.)
+    const rocks = server.rocks!;
+    const columns = drawnColumnPlaces();
+    assert.ok(columns.length >= 30 && columns.every((p) => rocks.has(p.id)), `columns: ${columns.length}`);
+    const ibis = abilitiesOf("black-headed-ibis");
+    const bf: AnimalFacts = {...facts, slug: "black-headed-ibis", zone: "desert" as AnimalFacts["zone"]};
+    let steps = 0;
+    let onRock = 0;
+    let landings = 0;
+    const bad: string[] = [];
+    const inside = (x: number, z: number, y: number, height: number) => {
+        let hit: string | null = null;
+        rocks.spans(x, z, (id, lo, hi) => {
+            if (id.startsWith("landform:") && y < hi - 0.02 && y + height > lo + 0.02) hit = id;
+        }, server.height(x, z));
+        return hit;
+    };
+    for (const p of columns) {
+        const cx = p.m[12];
+        const cz = p.m[14];
+        const r = Math.hypot(p.m[0], p.m[1], p.m[2]) * (p.shape.includes("butte") ? 19 : p.shape.includes("stack") ? 6 : 2.6) * 1.35;
+        // (Down onto its top from over it.)
+        for (let k = 0; k < 6; k++) {
+            const x = cx + Math.cos(k) * 0.1 * r;
+            const z = cz + Math.sin(k) * 0.1 * r;
+            const top = rocks.top(x, z);
+            if (!top) continue;
+            landings++;
+            const at = standingCell(server, x, z, "ground", top.y + 0.3).ground;
+            if (Math.abs(at - top.y) > 0.01) bad.push(`${p.id}: a landing at ${at.toFixed(2)} over its top at ${top.y.toFixed(2)}`);
+        }
+        for (let k = 0; k < 8; k++) {
+            const ang = (k / 8) * Math.PI * 2 + 0.11;
+            const dx = Math.cos(ang);
+            const dz = Math.sin(ang);
+            const L = 1.5 * r + 2;
+            let x = cx + dx * L;
+            let z = cz + dz * L;
+            let y = standingCell(server, x, z, "ground", server.height(x, z)).ground;
+            // (Its start in a neighbour: a hoodoo stands in its butte's skirt.)
+            if (inside(x, z, y, 0.05)) continue;
+            for (let s = 0.04; s < L; s += 0.04) {
+                const nx = cx + dx * (L - s);
+                const nz = cz + dz * (L - s);
+                const st = standingCell(server, nx, nz, "ground", rockStepOnto(ibis, server, nx, nz, y) ?? y);
+                if (!st.cell || pathVerdict(ibis, bf, server, {x, y, z, mode: "ground"}, {x: nx, y: st.ground, z: nz, mode: "ground"})) break;
+                x = nx;
+                z = nz;
+                y = st.ground;
+                steps++;
+                if (rocks.top(x, z, y + 0.05)?.id.startsWith("landform:") && y > server.height(x, z) + 0.05) onRock++;
+                const id = inside(x, z, y, ibis.height);
+                if (id) bad.push(`${id} at ${x.toFixed(2)},${z.toFixed(2)}: in the rock`);
+            }
+        }
+    }
+    assert.ok(steps > 10_000 && onRock > 500 && landings > 150, `steps ${steps}, on a column ${onRock}, landings ${landings}`);
+    assert.deepEqual(bad.slice(0, 5), [], `${bad.length} steps in a column or landings off its top`);
 });

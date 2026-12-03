@@ -362,6 +362,10 @@ export const COLUMN_KINDS = {
     "butte-a": {kind: "butte" as const, height: 26, radius: 19}
 };
 export const COLUMN_VARIANTS = 3;
+/** Which of its kind's variants a column piece is drawn as (by its place). */
+export function columnVariantOf(p: Pick<LandformPiece, "x" | "z">): number {
+    return Math.floor(hash(p.x * 0.131 + p.z * 0.717) * COLUMN_VARIANTS);
+}
 // (The pieces' sizes, and so WORLD-WILD's colliders, follow the columns, not the Tripo files they replace.)
 for (const [id, c] of Object.entries(COLUMN_KINDS)) LANDFORM_ASSETS[id] = {height: c.height, radius: c.radius};
 
@@ -684,7 +688,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
     type Kind = {near: InstancedMesh | null; far: InstancedMesh | null; material: MeshStandardMaterial | null; pieces: LandformPiece[]};
     const kinds = new Map<string, Kind>();
     // (A column kind in its variants: each piece's by its place.)
-    const keyOf = (p: LandformPiece) => (p.asset in COLUMN_KINDS ? `${p.asset}#${Math.floor(hash(p.x * 0.131 + p.z * 0.717) * COLUMN_VARIANTS)}` : p.asset);
+    const keyOf = (p: LandformPiece) => (p.asset in COLUMN_KINDS ? `${p.asset}#${columnVariantOf(p)}` : p.asset);
     for (const p of list) {
         const key = keyOf(p);
         (kinds.get(key) ?? kinds.set(key, {near: null, far: null, material: null, pieces: []}).get(key)!).pieces.push(p);
