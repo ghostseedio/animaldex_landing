@@ -1832,6 +1832,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let puppetPace = 0;
     let puppetWas: {x: number; z: number} | null = null;
     let puppetBlockedAt = -Infinity;
+    /** PC-FEEL gap 1: the chase lifted over what stood behind it (its polar angle), where it was lifted, and when. */
+    let puppetLift: {phi: number; theta: number | null; x: number; z: number; at: number} | null = null;
     /** PC-FEEL item 6: the steered one up a tree: a clear view of it found round it (the wood and leaves out of the way), where it was found, and when last checked. */
     let puppetView: {distance: number; polar: number; azimuth: number; x: number; z: number} | null = null;
     let puppetViewAt = -Infinity;
@@ -11277,11 +11279,12 @@ const walkOf = (slug: string): number => {
             if (puppetWas) puppetPace += (Math.hypot(at.x - puppetWas.x, at.z - puppetWas.z) / dt - puppetPace) * (1 - Math.exp(-dt / 0.6));
             const brisk = Math.min(Math.max(puppetPace, 0) / (entry.length * 6 + 2), 1);
             const want = near * (1 + 0.5 * brisk);
-            if (nowS - puppetBlockedAt > 1 && !puppetView) spherical.radius += (want - spherical.radius) * k * 0.35;
+            // (PC-FEEL gap 1: back out soon after a solid has passed; nothing is in the way now, `chaseClear` checks each frame.)
+            if (nowS - puppetBlockedAt > 0.4 && !puppetView) spherical.radius += (want - spherical.radius) * k * 0.6;
         }
         puppetWas = {x: at.x, z: at.z};
         // (PC-FEEL item 6: a clear view of it up a tree (`chaseCanopy`) holds its own angle meanwhile.)
-        if (!at.ride && !puppetView && (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2)) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
+        if (!at.ride && !puppetView && !puppetLift && (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2)) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
         // (Lane CLIMB: a rider on its host (a flea on its cat): out from the host's coat where it is and behind its heading,
         // a little over it, whichever side of the host it is on; eased, and the viewer's drag wins for a moment.)
         if (!before && at.ride && at.surface && nowS - lastTouch > 1.2) {
@@ -11307,7 +11310,7 @@ const walkOf = (slug: string): number => {
         // (Lane CLIMB: on a wall's face, out from it even at rest: steered where it slept on a wall, the camera was left
         // inside the house, looking out through the wall it was on.)
         const onFace = !before && Boolean(at.surface && Math.abs(at.surface.ny) < 0.5);
-        if (nowS - lastTouch > 1.2 && !puppetView && (nowS - puppetMovedAt < 0.6 || onFace)) {
+        if (nowS - lastTouch > 1.2 && !puppetView && puppetLift?.theta == null && (nowS - puppetMovedAt < 0.6 || onFace)) {
             let turn = at.yaw + Math.PI - spherical.theta;
             while (turn > Math.PI) turn -= Math.PI * 2;
             while (turn < -Math.PI) turn += Math.PI * 2;
@@ -11320,34 +11323,160 @@ const walkOf = (slug: string): number => {
     };
     /**
      * PC-FEEL item 4: never through a trunk or a wall. Along the line from it out to the camera, the first solid thing
-     * (a trunk, a house's wall, a rock, at that height; leaves and bushes are seen through) brings the camera in quickly
-     * to just short of it; clear again, it eases back out over a second or two (the framing above).
+     * (a trunk, a house's wall, a rock, at that height; leaves and bushes are seen through) brings the camera in to just
+     * short of it; clear again, it eases back out over a second or two (the framing above).
+     * PC-FEEL gap 1 (coordinator 70: "the chase camera must never pass into trunks or boulders while running"):
+     * - In at once, not eased, and nearer than the controls' minimum (held there: the next frame's controls put it back
+     *   out to 4 m, in the trunk). Kept `chasePadFor` off the solid, the near plane's corners and a little more (at 4 m the
+     *   near plane is 0.32 m out; 0.15 m let it cut into the bark).
+     * - The drawn solids no collider stands for (the cave's chamber and hood, the landforms, the buttresses and stumps,
+     *   the asset rocks), by rays both ways along the line (`chaseSolidHit`): from outside, the cave's chamber is drawn
+     *   from behind only.
+     * - Brought in nearer than it frames well (`chaseComfort`), it goes up over what is behind it instead when a higher
+     *   line is clear (a boulder, a log, a wall), and holds that till the animal has moved on 3 m.
      */
+    const CHASE_SOLID = /^(asset-rock|rock|props:cave|props:den-entrances|props:hamlet:buildings|landform|wild-landforms|falls-basalt|falls-cliff|forest-stumps|forest-buttress-stumps|jungle-buttresses|sea-caves)/;
+    let chaseSolids: Object3D[] = [];
+    let chaseSolidsAt = -Infinity;
+    const chaseRays = new Raycaster();
+    const chaseDir = new Vector3();
+    const chaseEnd = new Vector3();
+    const chaseTarget = new Vector3();
+    const chaseLiftDir = new Vector3();
+    const chaseLifted = new Spherical();
+    /** How far the camera keeps off a solid at this distance from what it looks at (m): the near plane's corners and a margin. */
+    const chasePadFor = (distance: number) => Math.max(0.3, Math.min(Math.max(distance * 0.08, 0.01), 0.4) * 1.3);
+    const chaseSolidOf = (o: Object3D): boolean => {
+        for (let at: Object3D | null = o, up = 0; at && up < 4; at = at.parent, up++) {
+            const name = (at.userData.kind as string | undefined) ?? at.name;
+            if (name && CHASE_SOLID.test(name)) return true;
+        }
+        return false;
+    };
+    /** A collider the chase reckons with (not soft, not a bush, not the pond's ring) within `margin` of a point. */
+    const chaseCollider = (set: ColliderSet, px: number, py: number, pz: number, margin: number, up: number): Collider | null => {
+        for (const c of set.near(px, pz, margin + 0.1)) {
+            if (c.soft || c.kind === "shrub" || c.kind === "pond" || py < c.y0 - up || py > c.y1 + up || colliderDistance(c, px, pz) > margin) continue;
+            return c;
+        }
+        return null;
+    };
+    /**
+     * How far out along `dir` from the target (from `from`, at most `len`) the camera may stand: short of the first
+     * collider on the line of sight (within 0.1 m of it), and with `pad` round the camera itself clear of every collider.
+     */
+    const chaseColliderHit = (set: ColliderSet, dir: Vector3, from: number, len: number, pad: number): number => {
+        const tx = controls.target.x, ty = controls.target.y, tz = controls.target.z;
+        const steps = Math.max(14, Math.ceil((len - from) / 0.2));
+        let reach = len;
+        for (let i = 1; i <= steps; i++) {
+            const d = from + ((len - from) * i) / steps;
+            const c = chaseCollider(set, tx + dir.x * d, ty + dir.y * d, tz + dir.z * d, 0.1, 0.05);
+            if (!c) continue;
+            if (process.env.NODE_ENV !== "production") chaseWhy = `${c.id}@${d.toFixed(2)}`;
+            reach = d - pad;
+            break;
+        }
+        // (The camera's own room: in by 0.1 m steps till nothing is within `pad` of it.)
+        for (; reach > from; reach -= 0.1) {
+            const c = chaseCollider(set, tx + dir.x * reach, ty + dir.y * reach, tz + dir.z * reach, pad, pad);
+            if (!c) break;
+            if (process.env.NODE_ENV !== "production") chaseWhy = `room:${c.id}@${reach.toFixed(2)}`;
+        }
+        return reach >= len ? Infinity : reach + pad;
+    };
+    /** The nearest drawn solid (`CHASE_SOLID`) on the line out from the target along `dir`, from `from` to `len` + `pad`, or Infinity. */
+    const chaseSolidHit = (dir: Vector3, from: number, len: number, pad: number): number => {
+        const nowS = performance.now() / 1000;
+        if (nowS - chaseSolidsAt > 1) {
+            chaseSolidsAt = nowS;
+            chaseSolids = [];
+            scene.traverseVisible((o) => {
+                if ((o as Mesh).isMesh && (!(o as InstancedMesh).isInstancedMesh || (o as InstancedMesh).count > 0) && chaseSolidOf(o)) chaseSolids.push(o);
+            });
+        }
+        if (!chaseSolids.length) return Infinity;
+        const reach = len + pad;
+        chaseRays.set(chaseTarget.copy(controls.target), dir);
+        chaseRays.near = from;
+        chaseRays.far = reach;
+        const first = chaseRays.intersectObjects(chaseSolids, false)[0];
+        let best = first?.distance ?? Infinity;
+        if (first && process.env.NODE_ENV !== "production") chaseWhy = `${first.object.name || first.object.userData.kind}@${first.distance.toFixed(2)}`;
+        // (Back from the camera's end too, the farthest hit: the face nearest the animal that is drawn from that side.)
+        chaseRays.set(chaseEnd.copy(controls.target).addScaledVector(dir, reach), chaseDir.copy(dir).negate());
+        chaseRays.near = 0;
+        chaseRays.far = Math.max(reach - from, 0.01);
+        const back = chaseRays.intersectObjects(chaseSolids, false);
+        if (back.length && reach - back[back.length - 1].distance < best) {
+            best = reach - back[back.length - 1].distance;
+            if (process.env.NODE_ENV !== "production") chaseWhy = `back:${back[back.length - 1].object.name || back[back.length - 1].object.userData.kind}@${best.toFixed(2)}`;
+        }
+        return best;
+    };
+    /** Development (the camera probe): what last brought the chase in. */
+    let chaseWhy: string | null = null;
+    let chaseSolidAt = -Infinity;
+    let chaseSolidWas = Infinity;
     const chaseClear = (entry: Entry, dt: number, nowS: number) => {
         if (!world || !collisionsOn) return;
         if (!chaseSet || chaseSet.wild !== world || chaseSet.town !== townWorld) chaseSet = {wild: world, town: townWorld, set: sceneColliders(world, townWorld)};
         const set = chaseSet.set;
         if (!set) return;
-        offset.setFromSpherical(spherical);
-        const tx = controls.target.x, ty = controls.target.y, tz = controls.target.z;
+        if (puppetLift && (Math.hypot(controls.target.x - puppetLift.x, controls.target.z - puppetLift.z) > 3 || nowS - puppetLift.at > 6 || nowS - lastTouch < 1.2)) puppetLift = null;
         const len = spherical.radius;
         const from = Math.min(entry.length * 0.6 + 0.3, len);
-        const steps = 14;
-        let hit = Infinity;
-        for (let i = 1; i <= steps && hit === Infinity; i++) {
-            const d = from + ((len - from) * i) / steps;
-            const u = d / Math.max(len, 1e-6);
-            const px = tx + offset.x * u, py = ty + offset.y * u, pz = tz + offset.z * u;
-            for (const c of set.near(px, pz, 0.25)) {
-                if (c.soft || py < c.y0 - 0.05 || py > c.y1 + 0.05 || colliderDistance(c, px, pz) > 0.15) continue;
-                hit = d;
-                break;
+        const pad = chasePadFor(len);
+        // (The drawn solids by rays, ten times a second; the colliders every frame.)
+        const tick = nowS - chaseSolidAt > 0.1;
+        if (tick) chaseSolidAt = nowS;
+        const lineHit = (phi: number, length: number, rays: boolean, theta = spherical.theta) => {
+            const dir = chaseLiftDir.setFromSpherical(chaseLifted.set(length, phi, theta)).normalize();
+            const pads = chasePadFor(length);
+            const near = chaseColliderHit(set, dir, Math.min(from, length), length, pads);
+            return rays ? Math.min(near, chaseSolidHit(dir, Math.min(from, length), length, pads)) : near;
+        };
+        // (Nearer than it frames well: up over what is behind it (a log, a boulder, a wall) when a higher line is clear,
+        // the least lift that is, searched ten times a second; held till it has moved on 3 m.)
+        const comfort = Math.max(entry.length * 2.5, 2);
+        if (puppetLift) {
+            const k = 1 - Math.exp(-dt / 0.1);
+            spherical.phi += (puppetLift.phi - spherical.phi) * k;
+            if (puppetLift.theta !== null) {
+                let turn = puppetLift.theta - spherical.theta;
+                while (turn > Math.PI) turn -= Math.PI * 2;
+                while (turn < -Math.PI) turn += Math.PI * 2;
+                spherical.theta += turn * k;
+            }
+        }
+        // (Cast out past where it is now, to where it may ease back out to before the next cast.)
+        if (tick) {
+            const out = Math.max(len * 1.5, 8);
+            const dir = chaseLiftDir.setFromSpherical(chaseLifted.set(out, spherical.phi, spherical.theta)).normalize();
+            chaseSolidWas = chaseSolidHit(dir, from, out, chasePadFor(out));
+        }
+        let hit = Math.min(lineHit(spherical.phi, len, false), chaseSolidWas);
+        if (hit !== Infinity && tick && hit - pad < comfort && (!puppetLift || Math.abs(spherical.phi - puppetLift.phi) < 0.05)) {
+            // (Up first, then round to either side and up: the least change that is clear at its framing distance.)
+            const goal = Math.max(len, comfort);
+            search: for (const turn of [0, 0.6, -0.6, 1.2, -1.2]) {
+                for (let up = turn ? 0 : 0.1; up < 1.05; up += 0.1) {
+                    const phi = Math.max(spherical.phi - up, 0.2);
+                    if (lineHit(phi, goal, true, spherical.theta + turn) === Infinity) {
+                        puppetLift = {phi, theta: turn ? spherical.theta + turn : null, x: controls.target.x, z: controls.target.z, at: nowS};
+                        break search;
+                    }
+                    if (phi <= 0.2) break;
+                }
             }
         }
         if (hit === Infinity) return;
         puppetBlockedAt = nowS;
-        const clear = Math.max(hit - 0.35, controls.minDistance, entry.length * 0.8);
-        if (clear < spherical.radius) spherical.radius += (clear - spherical.radius) * (1 - Math.exp(-dt / 0.08));
+        // (Never into its own body: at worst just outside it, where the line starts.)
+        const clear = Math.max(hit - pad, entry.length * 0.6 + 0.3);
+        if (clear < spherical.radius) spherical.radius = clear;
+        // (Held there: the controls' minimum would put it back out, into the solid, next frame; `fitCloseUp` eases it back.)
+        if (spherical.radius < controls.minDistance) controls.minDistance = Math.max(spherical.radius, 0.05);
     };
 
     /**
@@ -14079,6 +14208,34 @@ const walkOf = (slug: string): number => {
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
     if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch}),
+        // (PC-FEEL camera probe: what the chase camera is inside (a drawn face seen from behind on a ray out of it), the
+        // solids within 0.4 m of it at its height, and what is between it and the steered one.)
+        camProbe: () => {
+            const p = camera.position;
+            const ray = new Raycaster();
+            const inside: Array<{kind: string | null; d: number}> = [];
+            const n = new Vector3();
+            const m4 = new Matrix4();
+            for (const dir of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+                ray.set(p, new Vector3(dir[0], dir[1], dir[2]));
+                ray.far = 30;
+                const hit = ray.intersectObjects(scene.children, true).find((h) => {
+                    for (let o: Object3D | null = h.object; o; o = o.parent) if (!o.visible) return false;
+                    return Boolean(h.face);
+                });
+                if (!hit?.face) continue;
+                n.copy(hit.face.normal);
+                if ((hit.object as InstancedMesh).isInstancedMesh && hit.instanceId !== undefined) {
+                    (hit.object as InstancedMesh).getMatrixAt(hit.instanceId, m4);
+                    n.transformDirection(m4);
+                }
+                n.transformDirection(hit.object.matrixWorld);
+                if (n.dot(ray.ray.direction) > 0) inside.push({kind: hit.object.userData.kind ?? hit.object.name ?? null, d: +hit.distance.toFixed(2)});
+            }
+            const set = world ? sceneColliders(world, townWorld) : null;
+            const solids = (set?.near(p.x, p.z, 0.6) ?? []).filter((c) => p.y >= c.y0 - 0.1 && p.y <= c.y1 + 0.1 && colliderDistance(c, p.x, p.z) < 0.4).map((c) => ({id: c.id, soft: Boolean(c.soft), d: +colliderDistance(c, p.x, p.z).toFixed(2), y1: +c.y1.toFixed(2)}));
+            return {cam: p.toArray().map((v) => +v.toFixed(2)), target: controls.target.toArray().map((v) => +v.toFixed(2)), radius: +p.distanceTo(controls.target).toFixed(2), under: +(p.y - heightAt(p.x, p.z)).toFixed(2), why: chaseWhy, blockedAgo: +(performance.now() / 1000 - puppetBlockedAt).toFixed(2), lift: puppetLift ? +puppetLift.phi.toFixed(2) : null, phi: +spherical.phi.toFixed(2), min: +controls.minDistance.toFixed(2), inside, solids};
+        },
         whatBlocks: () => {
             const e = puppet ? findEntry(puppet.id) : null;
             if (!e?.middle) return null;
