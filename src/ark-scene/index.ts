@@ -9930,6 +9930,21 @@ const walkOf = (slug: string): number => {
         const u = Math.min(Math.max(foldPoint.copy(point).sub(from).dot(foldSegment) / len2, 0), 1);
         return point.distanceTo(foldPoint.copy(from).addScaledVector(foldSegment, u)) < within;
     };
+    /**
+     * PC-FEEL gap 2: whether the animal is in this plant (its own tree's crown, the bush it hides in), by the plant's
+     * drawn box in its instance's frame (25 cm to spare): that one never folds, or the animal hangs in the air.
+     */
+    const coneMatrix = new Matrix4();
+    const coneInverse = new Matrix4();
+    const conePoint = new Vector3();
+    const holdsIt = (mesh: InstancedMesh, matrix: Matrix4, at: Vector3): boolean => {
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        const box = mesh.geometry.boundingBox!;
+        coneInverse.copy(matrix).premultiply(mesh.matrixWorld).invert();
+        conePoint.copy(at).applyMatrix4(coneInverse);
+        const spare = 0.25 / Math.max(Math.hypot(matrix.elements[0], matrix.elements[1], matrix.elements[2]), 1e-3);
+        return conePoint.x > box.min.x - spare && conePoint.x < box.max.x + spare && conePoint.y > box.min.y - spare && conePoint.y < box.max.y + spare && conePoint.z > box.min.z - spare && conePoint.z < box.max.z + spare;
+    };
     const foldSteered = (looked: Entry, keep: Set<string>) => {
         const nowS = performance.now() / 1000;
         if (nowS - steerFoldMeshesAt > 1) {
@@ -9957,6 +9972,11 @@ const walkOf = (slug: string): number => {
         }
         for (const hit of hits) {
             if (hit.instance < 0) continue;
+            // (PC-FEEL gap 2: never the plant it is in.)
+            if (!folded.get(hit.mesh)?.has(hit.instance)) {
+                hit.mesh.getMatrixAt(hit.instance, coneMatrix);
+                if (holdsIt(hit.mesh, coneMatrix, to)) continue;
+            }
             keep.add(`${hit.mesh.id}#${hit.instance}`);
             let instances = folded.get(hit.mesh);
             if (!instances) folded.set(hit.mesh, (instances = new Map()));
@@ -9977,10 +9997,22 @@ const walkOf = (slug: string): number => {
             scale.setFromMatrixScale(original);
             if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
             const r = (mesh.geometry.boundingSphere?.radius ?? 1) * Math.max(scale.x, scale.y, scale.z, 1e-3);
-            if (nearLine(at, from, to, r + 0.5)) keep.add(key);
+            if (!nearLine(at, from, to, r + 0.5)) return;
+            // (PC-FEEL gap 2: never the one it is in now, folded before it got there: it stands again.)
+            if (holdsIt(mesh, original, to)) return;
+            keep.add(key);
         }));
     };
 
+    /** PC-FEEL: where the steered one's middle is by its puppet (its drawn height once drawn, else half its length up). */
+    const puppetMiddleAt = new Vector3();
+    const puppetMiddle = (entry: Entry): Vector3 | null => {
+        const at = puppet?.at();
+        if (!at) return null;
+        const half = (entry.drawnHeight > 0 ? entry.drawnHeight : entry.length * 0.5) / 2;
+        if (at.surface) return puppetMiddleAt.set(at.x + at.surface.nx * half, (at.base ?? at.surface.y) + at.surface.ny * half, at.z + at.surface.nz * half);
+        return puppetMiddleAt.set(at.x, (at.base ?? Math.max(heightAt(at.x, at.z), 0)) + half, at.z);
+    };
     /** Where an animal's middle is now, drawn or not (off screen, or a layer not drawn from here). */
     const middleNow = (entry: Entry): Vector3 => {
         if (entry.middle) return entry.middle.clone();
@@ -11346,6 +11378,38 @@ const walkOf = (slug: string): number => {
         if (!before && !at.ride) chaseCanopy(entry, at, dt, nowS);
         spherical.makeSafe();
         camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
+        if (!before) chaseCone(entry);
+    };
+    /**
+     * PC-FEEL gap 2 (coordinator 70: "fold the dense-crown leaves the raycasts miss: a cone or sphere test around the
+     * line to the animal, not a single ray"): a ray threads the gaps of a crown (and its leaves are drawn swayed, where
+     * the ray never looks), and up a tree the leaves in front were most often its own tree's, which never folds. So the
+     * replay's cone (`near-fade.ts` setNearCone: the near trees and the leaf cards dissolve, a fine dither, inside a
+     * cone round the view's axis) is the chase's too: as wide as its body and a little more, and as far as just short of
+     * its body, so the branch it is on stays drawn. Off the axis the wood and the leaves stand as they are.
+     */
+    let chaseConeOn = false;
+    const chaseCone = (entry: Entry) => {
+        if (process.env.NODE_ENV !== "production" && (globalThis as {__arkConeOff?: boolean}).__arkConeOff) return;
+        const middle = entry.middle ?? controls.target;
+        const distance = camera.position.distanceTo(middle);
+        const body = Math.max(entry.length * 0.5, 0.12);
+        const end = distance - body;
+        if (end < 0.3) {
+            if (chaseConeOn) setNearCone(null);
+            chaseConeOn = false;
+            return;
+        }
+        // (Round the axis through the target the camera looks at, which leads the animal a little: its body and 0.3 m.)
+        const off = middle.distanceTo(controls.target);
+        setNearCone({tan: Math.min(Math.max((body + off + 0.3) / distance, 0.08), 0.45), end});
+        chaseConeOn = true;
+    };
+    /** The chase's cone off when the steering stops (a replay sets its own each frame). */
+    const chaseConeOff = () => {
+        if (!chaseConeOn) return;
+        chaseConeOn = false;
+        setNearCone(null);
     };
     /**
      * PC-FEEL item 4: never through a trunk or a wall. Along the line from it out to the camera, the first solid thing
@@ -14005,9 +14069,14 @@ const walkOf = (slug: string): number => {
         perf.lap("recipes");
         // Following: the camera keeps the animal in the middle of the view, at the height it is (a flyer in the air).
         const followed = followId ? findEntry(followId) : null;
-        if (followed?.middle && !flight && pointers === 0) {
+        // (PC-FEEL: the steered one out of the view for a frame is not drawn, so it had no middle and the view stopped
+        // following; up a tree it climbed out of the still view and was never drawn again (12-24 s of the ground in a
+        // capuchin's take). Followed where its puppet is meanwhile.)
+        const steeredAim = followed && !followed.middle && puppet && followId === puppet.id ? puppetMiddle(followed) : null;
+        const aim = followed?.middle ?? steeredAim;
+        if (followed && aim && !flight && pointers === 0) {
             // Runtime: per second, a little ahead by its speed (no lag), the same at 30, 60 or 120 fps.
-            const {x: dx, y: dy, z: dz} = runtime.follow(controls.target, followAim.set(followed.middle.x, followed.middle.y - followed.drawnHeight * 0.1, followed.middle.z), reducedMotion ? 0 : frameDt);
+            const {x: dx, y: dy, z: dz} = runtime.follow(controls.target, followAim.set(aim.x, aim.y - followed.drawnHeight * 0.1, aim.z), reducedMotion ? 0 : frameDt);
             controls.target.x += dx;
             controls.target.y += dy;
             controls.target.z += dz;
@@ -14016,6 +14085,7 @@ const walkOf = (slug: string): number => {
             camera.position.z += dz;
             if (puppet && followId === puppet.id) chasePuppet(followed, reducedMotion ? 1 : frameDt);
         }
+        if (chaseConeOn && !(puppet && followId === puppet.id)) chaseConeOff(); // PC-FEEL gap 2
         // 3.3 fix (mating tap): a pair framed together: the view's middle and distance ease to the two as they move.
         const pairNow = selectedId && !followed && !flight && pointers === 0 ? pairAim(selectedId) : null;
         if (pairNow) {
@@ -14266,7 +14336,35 @@ const walkOf = (slug: string): number => {
             }
             const set = world ? sceneColliders(world, townWorld) : null;
             const solids = (set?.near(p.x, p.z, 0.6) ?? []).filter((c) => p.y >= c.y0 - 0.1 && p.y <= c.y1 + 0.1 && colliderDistance(c, p.x, p.z) < 0.4).map((c) => ({id: c.id, soft: Boolean(c.soft), d: +colliderDistance(c, p.x, p.z).toFixed(2), y1: +c.y1.toFixed(2)}));
-            return {cam: p.toArray().map((v) => +v.toFixed(2)), target: controls.target.toArray().map((v) => +v.toFixed(2)), radius: +p.distanceTo(controls.target).toFixed(2), under: +(p.y - heightAt(p.x, p.z)).toFixed(2), why: chaseWhy, blockedAgo: +(performance.now() / 1000 - puppetBlockedAt).toFixed(2), lift: puppetLift ? +puppetLift.phi.toFixed(2) : null, phi: +spherical.phi.toFixed(2), min: +controls.minDistance.toFixed(2), inside, solids};
+            // (How much of the steered one is seen: 9 rays to points across its body, the share that reach it, and what stops the rest.)
+            let seen: number | null = null;
+            const stoppers: string[] = [];
+            const steered = puppet ? findEntry(puppet.id) : null;
+            if (steered?.middle) {
+                const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+                const upDir = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+                const half = Math.max(steered.length * 0.35, 0.05);
+                let reach = 0;
+                for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) {
+                    const point = steered.middle.clone().addScaledVector(right, a * half).addScaledVector(upDir, b * half * 0.6);
+                    const span = p.distanceTo(point);
+                    ray.set(p, point.clone().sub(p).normalize());
+                    ray.far = span;
+                    const first = ray.intersectObjects(scene.children, true).find((h) => {
+                        for (let o: Object3D | null = h.object; o; o = o.parent) if (!o.visible) return false;
+                        if ((h.object as InstancedMesh).isInstancedMesh && h.instanceId !== undefined) {
+                            (h.object as InstancedMesh).getMatrixAt(h.instanceId, m4);
+                            if (Math.abs(m4.elements[0]) + Math.abs(m4.elements[5]) + Math.abs(m4.elements[10]) < 1e-6) return false;
+                        }
+                        return true;
+                    });
+                    if (!first || first.distance > span - Math.max(steered.length * 0.6, 0.1)) reach++;
+                    else stoppers.push(`${first.object.userData.kind ?? first.object.name ?? ""}@${first.distance.toFixed(1)}`);
+                }
+                seen = +(reach / 9).toFixed(2);
+            }
+            const st = steered ? {held: Boolean(steered.held), hidden: Boolean(steered.act?.hidden), act: steered.act ? String((steered.act as {kind?: string}).kind ?? "act") : null, path: (steered as {posePath?: string}).posePath ?? null, mid: Boolean(steered.middle), steer: Boolean(steered.steered), midY: steered.middle ? +steered.middle.y.toFixed(2) : null, puppetY: puppet?.at()?.base ?? null, puppetSurf: Boolean(puppet?.at()?.surface)} : null;
+            return {seen, stoppers, st, cam: p.toArray().map((v) => +v.toFixed(2)), target: controls.target.toArray().map((v) => +v.toFixed(2)), radius: +p.distanceTo(controls.target).toFixed(2), under: +(p.y - heightAt(p.x, p.z)).toFixed(2), why: chaseWhy, blockedAgo: +(performance.now() / 1000 - puppetBlockedAt).toFixed(2), lift: puppetLift ? +puppetLift.phi.toFixed(2) : null, phi: +spherical.phi.toFixed(2), min: +controls.minDistance.toFixed(2), inside, solids};
         },
         whatBlocks: () => {
             const e = puppet ? findEntry(puppet.id) : null;
