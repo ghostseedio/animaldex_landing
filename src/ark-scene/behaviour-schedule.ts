@@ -26,7 +26,7 @@
  * slot. Nothing here decides anything in the Ark (the server does that).
  */
 
-import {freeBodyLengthsPerSecond, groundLengthsPerSecond, groundRunFactor, PACE_CAP, swimPaceLength, swimSpeedOf, type ArkBehaviour, type ArkBehaviourProfile, type ArkInteraction, type ArkRoost} from "@/ark-scene/behaviour-profile";
+import {arthropodPace, bodyLengthsPerSecond, freeBodyLengthsPerSecond, groundLengthsPerSecond, groundRunFactor, PACE_CAP, runFactor, swimPaceLength, swimSpeedOf, type ArkBehaviour, type ArkBehaviourProfile, type ArkInteraction, type ArkRoost} from "@/ark-scene/behaviour-profile";
 import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength, type NavGrid, type NavPoint} from "@/ark-scene/behaviour-nav";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
@@ -1627,6 +1627,23 @@ function standsAt(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sc
     return world.nav.fits(to.x, to.z, bodyRadiusOf(animal, profile.slug), maxSlopeOf(animal));
 }
 
+/**
+ * PC-FEEL (coordinator 70, 2026-12-04): an insect or other arthropod its measured walk slows (`arthropodPace`) goes
+ * on foot only to goals within half of what its feet carry it in a slot (1.2 of its held walk, or of its held run when
+ * it runs, in all of the slot but 6 s, as `tooFarOnFoot` reckons it) of its home, so every way between two of them is
+ * gone at its own paces; a goal further off it does where it is (no route). Fitted into its slot (decision 202's
+ * "faster still"), a caterpillar had crossed a 4.5 m way at 0.35 of its length a second, its own 0.06. On the goals
+ * themselves, so the walk chains, which start a block apart, agree (judged from where it is, they never did).
+ */
+function heldNear(profile: ArkBehaviourProfile, animal: ScheduleAnimal, placed: Intent): Intent {
+    if (!placed.to || placed.follow || placed.mode !== "ground" || !arthropodPace(profile.slug)) return placed;
+    // (Only one its measured pace slows: a water strider's runs over its pond were within its paces already, its pond
+    // far from its home.)
+    if (groundLengthsPerSecond(profile) >= bodyLengthsPerSecond(profile) && groundRunFactor(profile) >= runFactor(profile)) return placed;
+    const most = 1.2 * groundLengthsPerSecond(profile) * Math.max(animal.length, 0.05) * Math.max(groundRunFactor(profile), 1) * (SLOT_SECONDS - 6);
+    return Math.hypot(placed.to.x - animal.home.x, placed.to.z - animal.home.z) > most / 2 ? {...placed, to: null, stay: []} : placed;
+}
+
 /** Slots in a block of the walk chain (`walkChain`), and the blocks it runs before the block it decides. */
 const WALK_BLOCK = 6;
 const WALK_LEAD = 2;
@@ -1684,7 +1701,7 @@ const LOOK_BACK = 6;
 
 /** Its intent before the walk check: planned, and kept in the water if it lives there. */
 function placedIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkBehaviourProfile["activity"] | null | undefined, slot: number, hoursAt: HoursAt): Intent {
-    return remember(memoOf(world, hoursAt, animal).placed, slot, () => placeIntent(world, profile, animal, activity, slot, hoursAt, true));
+    return remember(memoOf(world, hoursAt, animal).placed, slot, () => heldNear(profile, animal, placeIntent(world, profile, animal, activity, slot, hoursAt, true)));
 }
 
 /**
@@ -1696,7 +1713,7 @@ function placedIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, animal
  */
 function loosePlacedIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkBehaviourProfile["activity"] | null | undefined, slot: number, hoursAt: HoursAt): Intent {
     if (!keepsApart(profile, animal)) return placedIntent(world, profile, animal, activity, slot, hoursAt);
-    return remember(memoOf(world, hoursAt, animal).loose, slot, () => placeIntent(world, profile, animal, activity, slot, hoursAt, false));
+    return remember(memoOf(world, hoursAt, animal).loose, slot, () => heldNear(profile, animal, placeIntent(world, profile, animal, activity, slot, hoursAt, false)));
 }
 
 /** Whether its goals keep off others (`herdAvoid`): a herd's member or one kept with others, on the ground. */
