@@ -5,7 +5,12 @@
  * Speed is compared on the Froude number Fr = v² / (g·h), h the hip height (Alexander and Jayes 1983: animals of all
  * sizes change gait at about the same Fr: walk to trot about 0.5, trot to gallop 2 to 3). Stride length follows
  * Alexander (1976), λ / h ≈ 2.3 · Fr^0.3, so a bigger animal takes longer, slower strides at the same speed and the
- * cadence is speed / stride: the feet never slide.
+ * cadence is speed / stride: the feet never slide. (Source checked 2026-12-03: Alexander 1976, Nature 261:129, is not
+ * open; Mazzetta & Blanco 2001, Acta Palaeontol. Pol. 46(2):235, p. 237, quotes it: "Alexander (1976) proposed the
+ * following equation ...: v = 0.25 g^0.5 s^1.67 h^-1.17, where the values of s and h are entered in metres and v is
+ * solved in metres per second". Solved for the stride s: s / h = 4^(1/1.67) · Fr^(0.5/1.67) = 2.29 · Fr^0.30. The same
+ * page notes it was fitted for the speeds trackways were made at, not top speeds: a sprint's stride from it is an
+ * extrapolation. Alexander and Jayes 1983 itself could not be opened.)
  *
  * Phase offsets: the share of the cycle after the reference foot (the left hind) at which each foot touches down.
  * Footfall orders: walk lateral sequence LH LF RH RF; diagonal-sequence walk (primates, turtles) LH RF RH LF; trot
