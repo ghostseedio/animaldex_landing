@@ -25,6 +25,7 @@ import type {TerrainCell} from "@/ark-control/terrain";
 import {cameraWorldOf} from "@/ark-scene/control/camera";
 import {ControlWorld, LiveDriver, PlayerControl, startPoseFor, type ActFlags, type ControlAnimal, type ControlEvent} from "@/ark-scene/control/index";
 import type {NetStatus} from "@/ark-scene/control/net";
+import {ForestSurfaces, syncForest} from "@/ark-control/forest";
 import type {ArkPracticeWorld, ArkPuppet} from "@/ark-scene/types";
 
 /** What the page asks for: its animal, the ticket it minted (`/api/ark/control-ticket`), and its own answer's act flags. */
@@ -63,6 +64,8 @@ export type SceneForControl = {
     animalBodies?: (exceptId: string) => (x: number, z: number, reach: number) => import("@/ark-control/solids").Solid[];
     /** PC-FEEL item 6: the canopy graph while the server's canopy range switch is on, else null (`canopy-live.ts`). */
     liveCanopy?: () => import("@/ark-control/canopy-live").CanopyRangeSource | null;
+    /** Lane SURFACES: the record's logging as drawn now, which the terrain follows (`ark-control/forest.ts`). */
+    forestNow?: () => import("@/ark-control/forest").ForestNow | null;
 };
 
 export type SceneLiveOptions = {url: string; tier: Tier; appVersion?: string; onNote: (note: ArkControlNote) => void};
@@ -187,11 +190,14 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
     });
     o.onNote({kind: "connecting", animalId: id});
     let last = performance.now();
+    // (Lane SURFACES: the wild island's logging as drawn: felled trees gone, stumps and logs solid, saplings their size.)
+    const forest = world.island === "wild" && scene.forestNow ? new ForestSurfaces(terrain) : null;
     const frame = () => {
         if (ended || !control) return;
         const now = performance.now();
         const dt = Math.min((now - last) / 1000, 0.1);
         last = now;
+        if (forest) syncForest(forest, scene.forestNow?.());
         // (The stick steers relative to the scene's chase camera, as practice does.)
         control.view.yaw = scene.cameraYaw();
         control.step(dt);

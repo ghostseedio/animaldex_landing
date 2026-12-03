@@ -11,6 +11,7 @@
 
 import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
+import {ForestSurfaces, syncForest} from "@/ark-control/forest";
 import {abilitiesOf} from "@/ark-control/species";
 import {CentredTerrain, practiceWildSource, type IslandPens} from "@/ark-practice/terrain";
 import {flightInput, keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInput, type Tilt} from "@/ark-practice/input";
@@ -158,7 +159,7 @@ export function buttonLabel(b: PracticeButton): string {
     return b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : "Court";
 }
 
-type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null};
+type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null; /** Lane SURFACES: the wild island's logging as drawn (`ark-control/forest.ts`). */ forest: ForestSurfaces | null};
 
 export default function PracticePanel({scene, animals, recovering = [], all = [], ask = null}: PracticePanelProps) {
     const [open, setOpen] = useState(false);
@@ -222,8 +223,9 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const override = process.env.NODE_ENV !== "production" ? (window as unknown as {__arkPracticeStartAt?: {x: number; z: number; yaw: number; y?: number} | null}).__arkPracticeStartAt : null;
             const at = override ?? handle.puppetStart?.(animal.id) ?? drawn;
             let room: PracticeRoom;
+            const terrain = practiceTerrain(world, pens);
             try {
-                room = practiceRoom(handle, animal, world, practiceTerrain(world, pens), at, (line) => console.info(line));
+                room = practiceRoom(handle, animal, world, terrain, at, (line) => console.info(line));
             } catch (error) {
                 // (The real reason, in the console and for the development probe: the toast's words were a guess.)
                 console.error("[ark practice] refused", animal.model_slug, at, world.island, error);
@@ -232,7 +234,10 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 return;
             }
             if (process.env.NODE_ENV !== "production") (window as unknown as {__arkPracticeCanopy?: unknown}).__arkPracticeCanopy = (x: number, z: number, r: number) => canopyPointsOf(world.sampler, x, z, r);
-            const run: Running = {room, animal, frame: null};
+            // (Lane SURFACES: felled trees gone, stumps, logs and limbs solid, saplings their drawn size, as the scene has them.)
+            const forest = world.island === "wild" && handle.forestNow ? new ForestSurfaces(terrain) : null;
+            if (forest) syncForest(forest, handle.forestNow?.());
+            const run: Running = {room, animal, frame: null, forest};
             const ok = handle.setPuppet({
                 id: animal.id,
                 at: () => {
@@ -469,6 +474,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             if (onFoot && (jumpPressed.current || (keys.current.has("Space") && spaceEdge.current))) input = {...input, jump: true, vertical: 0};
             jumpPressed.current = false;
             spaceEdge.current = false;
+            if (run.forest) syncForest(run.forest, scene()?.forestNow?.());
             // (Lane CLIMB: on a host the stick steers in the rider's own frame: its tilt as it is.)
             run.frame = run.room.step(input, dt, now, {tilt});
             // (Development: the room's frame now, for the probes.)

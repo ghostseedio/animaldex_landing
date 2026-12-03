@@ -7,20 +7,16 @@
  * trunk above the cut is a log of `forest-logs.ts` (the tree's own mesh, buttresses and all, goes: the stump keeps them).
  */
 
-import {BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3} from "three";
-import {inStand, type Logging} from "@/ark-scene/positions/forestry";
-import {bareness, fallHeading, treeFate} from "@/ark-scene/forestry/forest-state";
+import {BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshStandardMaterial} from "three";
+import {type Logging} from "@/ark-scene/positions/forestry";
+import {bareness} from "@/ark-scene/forestry/forest-state";
 import {ForestLogs} from "@/ark-scene/forestry/forest-logs";
+import {FIN_REACH, FINS, fillInstances, ForestPieces, forestPieces, MAX_STUMPS, type GroundAt, type StandTree} from "@/ark-scene/forestry/forest-pieces";
 
-/** Stumps drawn at most (the stands in play hold a few dozen trees between them). */
-const MAX_STUMPS = 160;
-/** A stump's height (m). */
-const STUMP_H = 0.42;
+export type {GroundAt, StandTree};
 
-/** A stand's tree: its foot, how far its foot spreads (`radius`, buttresses and all), its trunk's radius above them and its height (m). */
-export type StandTree = {x: number; y: number; z: number; radius: number; trunk: number; height: number; /** A buttressed emergent (its stump keeps its fins). */ buttress?: boolean};
-
-function stumpGeometry(): BufferGeometry {
+/** A stump (unit radius, unit height, foot at y 0): drawn, and the walkers' surface (`ark-control/forest.ts`). */
+export function stumpGeometry(): BufferGeometry {
     // A short tapered cylinder: bark on the side, the pale cut on top with its rings darker toward the bark.
     const g = new CylinderGeometry(0.92, 1.08, 1, 9, 1, false);
     g.translate(0, 0.5, 0);
@@ -40,16 +36,11 @@ function stumpGeometry(): BufferGeometry {
     return g;
 }
 
-/** A buttressed stump's fins (in trunk radii) and its height (m): cut above the buttresses, as loggers cut them. */
-const FINS = 5;
-const FIN_REACH = 5;
-const BUTTRESS_STUMP_H = 1.3;
-
 /**
  * A buttressed emergent's stump (unit trunk radius, unit height): the cut trunk and its fins, each a thin plank-like
  * wall curving down from the cut to the ground `FIN_REACH` radii out. Fin k at angle k·2π/FINS.
  */
-function buttressGeometry(): BufferGeometry {
+export function buttressGeometry(): BufferGeometry {
     const positions: number[] = [];
     const colours: number[] = [];
     const index: number[] = [];
@@ -111,9 +102,6 @@ function buttressGeometry(): BufferGeometry {
     return g;
 }
 
-/** The ground's height under a point (the scene's own ground: `standGround`). */
-export type GroundAt = (x: number, z: number) => number;
-
 /** A stand's bare earth: a disc over the ground, its rim fading into the forest floor. */
 function earthGeometry(g: Logging, ground: GroundAt): BufferGeometry {
     const rings = 7;
@@ -159,12 +147,6 @@ function earthGeometry(g: Logging, ground: GroundAt): BufferGeometry {
     return geometry;
 }
 
-const matrix = new Matrix4();
-const position = new Vector3();
-const scale = new Vector3();
-const turn = new Quaternion();
-const up = new Vector3(0, 1, 0);
-
 export class ForestGround {
     readonly group = new Group();
     private readonly stumps: InstancedMesh;
@@ -174,6 +156,8 @@ export class ForestGround {
     private readonly earths = new Map<number, Mesh>();
     /** The felled trunks, their limbs, the sawdust and the stacked pile (`forest-logs.ts`). */
     private readonly logs: ForestLogs;
+    /** What logging leaves on the ground now (`forest-pieces.ts`), drawn here and stood on (`pieces`). */
+    private readonly placed = new ForestPieces();
 
     constructor(private readonly ground: GroundAt) {
         this.stumps = new InstancedMesh(stumpGeometry(), new MeshStandardMaterial({vertexColors: true, roughness: 0.9}), MAX_STUMPS);
@@ -188,7 +172,7 @@ export class ForestGround {
         this.buttresses.castShadow = true;
         this.buttresses.receiveShadow = true;
         this.buttresses.name = "forest-buttress-stumps";
-        this.logs = new ForestLogs(ground);
+        this.logs = new ForestLogs();
         this.group.add(this.stumps, this.buttresses, this.logs.group);
     }
 
@@ -218,36 +202,16 @@ export class ForestGround {
             this.group.remove(earth);
             this.earths.delete(k);
         });
-        // The stumps: every tree past its cut whose sapling has not yet grown.
-        let n = 0, nb = 0;
-        for (const t of trees) {
-            if (n >= MAX_STUMPS || nb >= MAX_STUMPS) break;
-            let g: Logging | null = null;
-            for (const l of loggings) if (inStand(l, t.x, t.z)) g = l;
-            if (!g) continue;
-            const fate = treeFate(g, t.x, t.z, day);
-            const stump = fate.state === "log" || fate.state === "stump" || (fate.state === "falling" && fate.fall > 0.02);
-            if (!stump) continue;
-            if (t.buttress) {
-                // Fins turned so the feller's side (away from the fall) is a gap between two of them.
-                const away = fallHeading(g, t.x, t.z) + Math.PI;
-                turn.setFromAxisAngle(up, Math.PI / FINS - away);
-                matrix.compose(position.set(t.x, this.ground(t.x, t.z) - 0.05, t.z), turn, scale.set(t.trunk, BUTTRESS_STUMP_H, t.trunk));
-                this.buttresses.setMatrixAt(nb++, matrix);
-                continue;
-            }
-            const r = Math.min(Math.max(t.radius, 0.15), 2.2);
-            turn.setFromAxisAngle(up, (t.x * 7.1 + t.z * 3.3) % (Math.PI * 2));
-            matrix.compose(position.set(t.x, this.ground(t.x, t.z) - 0.05, t.z), turn, scale.set(r, STUMP_H * (r > 1 ? 1.8 : 1), r));
-            this.stumps.setMatrixAt(n++, matrix);
-        }
-        this.stumps.count = n;
-        this.stumps.visible = n > 0;
-        this.stumps.instanceMatrix.needsUpdate = true;
-        this.buttresses.count = nb;
-        this.buttresses.visible = nb > 0;
-        this.buttresses.instanceMatrix.needsUpdate = true;
-        this.logs.update(loggings, trees, day);
+        // The stumps, the logs, their limbs and the pile: placed by `forestPieces`, as the walkers' terrain stands on them.
+        forestPieces(loggings, trees, day, this.ground, this.placed);
+        fillInstances(this.stumps, this.placed.stumps);
+        fillInstances(this.buttresses, this.placed.buttresses);
+        this.logs.update(this.placed);
+    }
+
+    /** What logging leaves on the ground as last drawn (`update`). */
+    get pieces(): ForestPieces {
+        return this.placed;
     }
 
     dispose() {

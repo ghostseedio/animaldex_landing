@@ -9,6 +9,7 @@
  * (`Store`, M1's three calls) and the engine (`EngineClient`) are its only ways out.
  */
 
+import {ForestSurfaces, syncForest, type ForestNow} from "@/ark-control/forest";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {behavioursOf} from "@/ark-control/behaviours";
@@ -143,6 +144,12 @@ export type RoomOptions = {
      * against it (`validate.ts` crossVerdict). Absent: none (a crossing's poses get the usual climb checks).
      */
     canopyRange?: ((s: Session) => CanopyRange | null) | null;
+    /**
+     * Lane SURFACES: the wild island's logging at a moment (`forest-live.ts` forestAt, from `voyage_config.forestry`), or
+     * null: off. The terrain follows it each tick as the page's does (`forest.ts`: felled trees gone, stumps, logs and
+     * limbs solid as drawn, saplings their drawn size). Absent: the terrain as built.
+     */
+    forestry?: ((nowMs: number) => ForestNow | null) | null;
     island: IslandId;
     terrain: Terrain;
     ticketKey: string;
@@ -377,6 +384,9 @@ export class Room {
     private beating = false;
     /** Until then a behaviour press is answered `not_now` without a put (the last one failed). */
     private behaviourDownUntil = 0;
+
+    /** The terrain's logging (lane SURFACES), made at the first tick with `forestry`. */
+    private forest: ForestSurfaces | null = null;
 
     constructor(private readonly o: RoomOptions) {
         this.island = o.island;
@@ -1308,6 +1318,7 @@ export class Room {
     tick(): void {
         const started = typeof performance !== "undefined" ? performance.now() : Date.now();
         const now = this.o.now();
+        if (this.o.forestry) syncForest((this.forest ??= new ForestSurfaces(this.o.terrain)), this.o.forestry(now));
         const dt = 0.1;
         for (const s of Array.from(this.sessions.values())) {
             const p = s.motion.last;

@@ -643,6 +643,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      */
     practiceRange?: (id: string) => CanopyRange | null;
     /**
+     * Lane SURFACES (the owner 2026-12-04: "forest stumps, buttress stumps and branches on the ground: solid as drawn"):
+     * the record's logging as drawn now, which a steered animal's terrain follows (`ark-control/forest.ts` syncForest);
+     * null: forestry off.
+     */
+    forestNow?: () => import("@/ark-control/forest").ForestNow | null;
+    /**
      * Lane SURFACES (the owner, 2026-12-02: "animals are able to walk through each other e.g. bird through elephant"): the
      * island's other animals near a point as drawn now, each its body's capsule (`collide/bodies.ts` bodyShape at its drawn
      * size: a segment along its spine, its half width round it, from its feet to its height), world frame, all but the

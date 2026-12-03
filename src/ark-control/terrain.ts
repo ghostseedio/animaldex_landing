@@ -407,6 +407,9 @@ export function cellAt(first: CellSource | ArkWorldSampler, x: number, z: number
  */
 export function cellAtPoint(solids: SolidIndex | null | undefined, cell: TerrainCell, x: number, z: number, roofs?: RoofIndex | null, trees?: TreeIndex | null): TerrainCell {
     if (roofs) cell = withRoof(cell, roofs, x, z);
+    // (Where logging felled a tree or a sapling grows in its place, the climb baked from the trees as built is not the
+    // drawn tree's: the places and trunks there now give it, below. `forest.ts`.)
+    if (trees && cell.flags & CELL.CLIMB && trees.cleared(x, z)) cell = {...cell, climbTop: 0, flags: cell.flags & ~CELL.CLIMB};
     // (By a drawn tree's places, its branches, leaves and bark: held on to and perched on up to the highest, `trees.ts`.)
     if (trees && cell.depth <= 0) {
         const top = trees.top(x, z) - cell.height;

@@ -30,6 +30,8 @@
  *   ARK_CONTROL_WATCHER_HZ                 a watcher's snapshot rate cap, 1-10 (default: its tier's, 10 Hz on high; decision 556)
  *   ARK_CANOPY_RANGE=0                     kill switch: no canopy ranges (lane ARBOREAL's tree crossings, PC-FEEL item 6;
  *                                          on by default, as voyage_config.canopy_range is: the page crosses only while it is)
+ *   ARK_FORESTRY_FROM_DAY, ARK_VOYAGE_START  voyage_config's forestry_from_day and the voyage's start (ISO): the wild island's
+ *                                          logging on the terrain as the page draws it (lane SURFACES); either unset: off
  *   ARK_CONTROL_STAMP                      the build stamp /health carries (default: the one baked in by build.mjs)
  *   ARK_CONTROL_DEV=1                      development only: memory store, GET /dev/ticket, no-Origin sockets, localhost
  *                                          origins; ARK_CONTROL_DEV_ENGINE=accept passes session checks and refuses every
@@ -55,6 +57,10 @@ import {sessionRanges, type CanopyRangeSource} from "@/ark-control/canopy-live";
 import canopyGraphV2 from "@/ark-scene/positions/canopy-graph.json";
 import canopyGraphV3 from "@/ark-scene/positions/canopy-graph-v3.json";
 import canopyWays from "@/ark-scene/positions/canopy-ways.json";
+import {forestAt} from "@/ark-control/forest-live";
+import {arkDayAt} from "@/lib/ark-clock";
+import forestStands from "@/ark-scene/positions/forest-stands.json";
+import type {StandTable} from "@/ark-scene/positions/forestry";
 
 declare const __ARK_CONTROL_STAMP__: string | undefined;
 
@@ -163,11 +169,20 @@ const canopySource: CanopyRangeSource = {world: ((process.env.ARK_WORLD === "v3"
 const canopyRanges = sessionRanges(canopySource, process.env.ARK_CANOPY_RANGE !== "0");
 log(canopyRanges ? `canopy ranges on (${process.env.ARK_WORLD === "v3" ? "v3" : "v2"} graph)` : "canopy ranges off (ARK_CANOPY_RANGE=0)");
 
+// MARK: Forestry (lane SURFACES: the wild island's felled trees, stumps, logs and saplings, as the page draws them, `forest.ts`)
+
+const forestFrom = Number(process.env.ARK_FORESTRY_FROM_DAY ?? "");
+const voyageStart = Date.parse(process.env.ARK_VOYAGE_START ?? "");
+const forestOn = process.env.ARK_FORESTRY_FROM_DAY !== undefined && Number.isFinite(forestFrom) && Number.isFinite(voyageStart);
+log(forestOn ? `forestry on from Ark day ${forestFrom}` : "forestry off (set ARK_FORESTRY_FROM_DAY and ARK_VOYAGE_START as voyage_config has them)");
+
 const epochBase = Date.now();
 const userSessions = new Map<string, {island: IslandId; sessionId: string}>();
 const rooms = new Map<IslandId, Room>();
 for (const island of config.islands) {
-    rooms.set(island, new Room({island, terrain: loadTerrain(island), ticketKey, store, engine, now: Date.now, epochBase, userSessions, watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null}));
+    const terrain = loadTerrain(island);
+    const forestry = island === "wild" && forestOn ? forestAt(forestStands as unknown as StandTable, forestFrom, (ms) => arkDayAt(ms, voyageStart), (x, z) => terrain.height(x, z)) : null;
+    rooms.set(island, new Room({island, terrain, ticketKey, store, engine, now: Date.now, epochBase, userSessions, watcherHz: config.watcherHz, release: () => engineRelease, log, canopyRange: island === "wild" ? canopyRanges : null, forestry}));
 }
 
 const app = new ControlApp({

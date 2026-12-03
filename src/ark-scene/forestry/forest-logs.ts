@@ -6,30 +6,10 @@
  * stays until the planting crew comes (trucked away). Instanced draws, filled each frame from the shared Ark day.
  */
 
-import {BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3} from "three";
-import {cutDay, forestUnit, HAUL_DAYS, inStand, PLANT_FROM, plantDay, type Logging} from "@/ark-scene/positions/forestry";
-import {fallHeading, FALL_DAYS} from "@/ark-scene/forestry/forest-state";
-import type {GroundAt, StandTree} from "@/ark-scene/forestry/forest-render";
+import {BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, InstancedMesh, MeshStandardMaterial} from "three";
+import {fillInstances, MAX_DUST, MAX_LEAVES, MAX_LIMBS, MAX_LOGS, MAX_PILE, TAPER, type ForestPieces} from "@/ark-scene/forestry/forest-pieces";
 
-const MAX_LOGS = 120;
-const MAX_LIMBS = 600;
-const MAX_LEAVES = 1400;
-const MAX_DUST = 160;
-const MAX_PILE = 60;
-/** The pile's rows, bottom up (pieces per row). */
-const PILE_ROWS = [7, 6, 5, 4, 3, 2, 1];
-/** A bucked length in the pile (m) and its radius. */
-const PIECE_LEN = 2.6;
-const PIECE_R = 0.26;
-/** Pieces each hauled tree adds to the pile. */
-const PIECES_PER_TREE = 3;
-/** The log's top end radius as a share of its butt's. */
-const TAPER = 0.72;
-
-/** A share of the tree's height that is clear trunk below its crown: the log's length. */
-export function logLength(height: number): number {
-    return Math.max(height * 0.58, 1.5);
-}
+export {logLength} from "@/ark-scene/forestry/forest-pieces";
 
 /** A log of unit length along +x and unit radius at its butt (x = 0), tapering to `TAPER` at its top: bark round it, the cut ends' rings. */
 export function logGeometry(): BufferGeometry {
@@ -105,7 +85,7 @@ export function logGeometry(): BufferGeometry {
 }
 
 /** A limb: unit length along +x, unit radius at its foot, tapering to a point-ish end. */
-function limbGeometry(): BufferGeometry {
+export function limbGeometry(): BufferGeometry {
     const g = logGeometry();
     const p = g.getAttribute("position");
     for (let i = 0; i < p.count; i++) {
@@ -163,18 +143,6 @@ function clumpGeometry(): BufferGeometry {
     return g;
 }
 
-const m = new Matrix4();
-const p = new Vector3();
-const s = new Vector3();
-const q = new Quaternion();
-const q2 = new Quaternion();
-const xAxis = new Vector3(1, 0, 0);
-const yAxis = new Vector3(0, 1, 0);
-const zAxis = new Vector3(0, 0, 1);
-const leafFresh = new Color("#46632a");
-const leafDry = new Color("#7d6a3c");
-const leafColour = new Color();
-
 function mesh(geometry: BufferGeometry, material: MeshStandardMaterial, max: number, name: string): InstancedMesh {
     const im = new InstancedMesh(geometry, material, max);
     im.count = 0;
@@ -196,7 +164,7 @@ export class ForestLogs {
     private readonly dust: InstancedMesh;
     private readonly pile: InstancedMesh;
 
-    constructor(private readonly ground: GroundAt) {
+    constructor() {
         const log = logGeometry();
         this.logs = mesh(log, this.material, MAX_LOGS, "forest-logs");
         this.pile = mesh(log, this.material, MAX_PILE, "forest-log-pile");
@@ -207,115 +175,15 @@ export class ForestLogs {
         this.group.add(this.logs, this.pile, this.limbs, this.leaves, this.dust);
     }
 
-    /** A frame: the stands in play at `day` and their trees. */
-    update(loggings: readonly Logging[], trees: readonly StandTree[], day: number) {
-        let logs = 0, limbs = 0, leaves = 0, dust = 0;
-        for (const t of trees) {
-            let g: Logging | null = null;
-            for (const l of loggings) if (inStand(l, t.x, t.z)) g = l;
-            if (!g) continue;
-            const cut = cutDay(g, t.x, t.z);
-            if (day < cut) continue;
-            const planted = plantDay(g, t.x, t.z);
-            if (day >= planted) continue;
-            const gy = this.ground(t.x, t.z);
-            const unit = (k: string) => forestUnit(`${k}#${g!.k}#${Math.round(t.x * 10)}#${Math.round(t.z * 10)}`);
-            // Sawdust round the fresh stump (on the feller's side), until the planters grub it out.
-            if (dust < MAX_DUST) {
-                const away = fallHeading(g, t.x, t.z) + Math.PI;
-                const r = t.trunk * 1.5 + 0.25;
-                q.setFromAxisAngle(yAxis, unit("dust") * Math.PI * 2);
-                m.compose(p.set(t.x + Math.cos(away) * t.trunk * 0.8, gy + 0.01, t.z + Math.sin(away) * t.trunk * 0.8), q, s.set(r, 1, r * 0.8));
-                this.dust.setMatrixAt(dust++, m);
-            }
-            if (day < cut + FALL_DAYS) continue;
-            const dir = fallHeading(g, t.x, t.z);
-            const cx = Math.cos(dir), cz = Math.sin(dir);
-            const length = logLength(t.height);
-            const r = Math.min(t.trunk, 1.1);
-            // (Cut above a buttressed tree's fins, its trunk falls clear of them.)
-            const butt = t.buttress ? t.radius * 0.75 : t.trunk + 0.3;
-            const x0 = t.x + cx * butt, z0 = t.z + cz * butt;
-            const x1 = x0 + cx * length, z1 = z0 + cz * length;
-            const y0 = this.ground(x0, z0) + r, y1 = this.ground(x1, z1) + r * TAPER;
-            // The log (until hauled): along its fall, lying on the ground's slope.
-            if (day < cut + HAUL_DAYS && logs < MAX_LOGS) {
-                q.setFromAxisAngle(yAxis, -dir);
-                q.multiply(q2.setFromAxisAngle(zAxis, Math.atan2(y1 - y0, length)));
-                q.multiply(q2.setFromAxisAngle(xAxis, unit("roll") * Math.PI * 2));
-                m.compose(p.set(x0, y0 - r * 0.12, z0), q, s.set(length, r, r));
-                this.logs.setMatrixAt(logs++, m);
-            }
-            // The crown's limbs, cut off where the trunk forks, splayed at its top end, and its leaves, wilting.
-            const n = t.height >= 20 ? 6 : 4;
-            for (let i = 0; i < n && limbs < MAX_LIMBS; i++) {
-                const along = length * (0.85 + 0.25 * unit(`la${i}`));
-                const side = (unit(`ls${i}`) - 0.5) * 2.4;
-                const heading = dir + side;
-                const bx = t.x + cx * (butt + along) + Math.cos(dir + Math.PI / 2) * side * r * 1.5;
-                const bz = t.z + cz * (butt + along) + Math.sin(dir + Math.PI / 2) * side * r * 1.5;
-                const len = t.height * (0.14 + 0.12 * unit(`ll${i}`));
-                const lr = Math.max(r * (0.22 + 0.14 * unit(`lr${i}`)), 0.04);
-                q.setFromAxisAngle(yAxis, -heading);
-                q.multiply(q2.setFromAxisAngle(zAxis, 0.01 + 0.05 * unit(`lp${i}`)));
-                m.compose(p.set(bx, this.ground(bx, bz) + lr * 0.8, bz), q, s.set(len, lr, lr));
-                this.limbs.setMatrixAt(limbs++, m);
-                // Its leaves: small ragged clumps along the limb's outer half, low on the ground.
-                for (let c = 0; c < 5 && leaves < MAX_LEAVES; c++) {
-                    const k = 0.35 + 0.16 * c + 0.08 * unit(`lk${i}${c}`);
-                    const lx = bx + Math.cos(heading) * len * k, lz = bz + Math.sin(heading) * len * k;
-                    const size = Math.min(0.28 + t.height * 0.011, 0.75) * (0.65 + 0.5 * unit(`lz${i}${c}`));
-                    q.setFromAxisAngle(yAxis, unit(`lq${i}${c}`) * 6.28);
-                    m.compose(p.set(lx, this.ground(lx, lz) + size * 0.3, lz), q, s.set(size * 1.3, size * 0.55, size));
-                    this.leaves.setMatrixAt(leaves, m);
-                    // (Green when fresh, brown over the days to planting.)
-                    leafColour.copy(leafFresh).lerp(leafDry, Math.min((day - cut) / 3, 1)).multiplyScalar(0.8 + 0.35 * unit(`lc${i}${c}`));
-                    this.leaves.setColorAt(leaves++, leafColour);
-                }
-            }
-        }
-        // The pile at the stand's edge: the hauled trees' logs bucked into lengths, stacked, until planting begins.
-        let pieces = 0;
-        for (const g of loggings) {
-            if (day < g.start || day >= g.start + PLANT_FROM) continue;
-            let hauled = 0;
-            for (const t of trees) if (inStand(g, t.x, t.z) && day >= cutDay(g, t.x, t.z) + HAUL_DAYS) hauled++;
-            const want = Math.min(hauled * PIECES_PER_TREE, PILE_ROWS.reduce((a, b) => a + b, 0));
-            if (!want) continue;
-            const out = Math.max(g.stand.r - 3, 2);
-            const px = g.stand.x + Math.cos(g.bearing) * out, pz = g.stand.z + Math.sin(g.bearing) * out;
-            const py = this.ground(px, pz);
-            // The pieces lie across the way in (along the stand's edge), the rows stepping up, each row's logs in the hollows below.
-            const tx = -Math.sin(g.bearing), tz = Math.cos(g.bearing);
-            const rx = Math.cos(g.bearing), rz = Math.sin(g.bearing);
-            let placed = 0;
-            for (let row = 0; row < PILE_ROWS.length && placed < want; row++) {
-                const count = PILE_ROWS[row];
-                for (let i = 0; i < count && placed < want && pieces < MAX_PILE; i++) {
-                    const off = (i - (count - 1) / 2) * PIECE_R * 2.02;
-                    const jitter = (forestUnit(`pile#${g.k}#${row}#${i}`) - 0.5) * 0.3;
-                    const x = px + rx * off - tx * (PIECE_LEN / 2 + jitter);
-                    const z = pz + rz * off - tz * (PIECE_LEN / 2 + jitter);
-                    q.setFromUnitVectors(xAxis, p.set(tx, 0, tz));
-                    q.multiply(q2.setFromAxisAngle(xAxis, forestUnit(`pr#${g.k}#${row}#${i}`) * 6.28));
-                    const r = PIECE_R * (0.85 + 0.3 * forestUnit(`ps#${g.k}#${row}#${i}`));
-                    m.compose(p.set(x, py + PIECE_R + row * PIECE_R * 1.73, z), q, s.set(PIECE_LEN, r, r));
-                    this.pile.setMatrixAt(pieces++, m);
-                    placed++;
-                }
-            }
-        }
-        const set = (im: InstancedMesh, n: number) => {
-            im.count = n;
-            im.visible = n > 0;
-            im.instanceMatrix.needsUpdate = true;
-        };
-        set(this.logs, logs);
-        set(this.limbs, limbs);
-        set(this.leaves, leaves);
+    /** A frame: what logging leaves on the ground now (`forest-pieces.ts`, placed by `ForestGround`). */
+    update(pieces: ForestPieces) {
+        fillInstances(this.logs, pieces.logs);
+        fillInstances(this.limbs, pieces.limbs);
+        fillInstances(this.leaves, pieces.leaves);
+        for (let i = 0; i < pieces.leaves.n; i++) this.leaves.setColorAt(i, pieces.leafColours[i]);
         if (this.leaves.instanceColor) this.leaves.instanceColor.needsUpdate = true;
-        set(this.dust, dust);
-        set(this.pile, pieces);
+        fillInstances(this.dust, pieces.dust);
+        fillInstances(this.pile, pieces.pile);
     }
 
     dispose() {

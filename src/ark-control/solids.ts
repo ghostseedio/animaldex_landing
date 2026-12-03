@@ -182,6 +182,10 @@ export class SolidIndex {
      * past its drawn outline); null: every solid's `y1`.
      */
     topAt: ((s: Solid, x: number, z: number) => number) | null = null;
+    /** Lane SURFACES, logging (`forest.ts`): the felled trees' trunks left out, the saplings' trunks as drawn now. */
+    private forestOut: ReadonlySet<string> | null = null;
+    private forestIn: SolidIndex | null = null;
+    private readonly forestScratch: Solid[] = [];
 
     constructor(list: readonly Solid[]) {
         this.list = list;
@@ -209,10 +213,20 @@ export class SolidIndex {
             for (let j = j0; j <= j1; j++) {
                 const at = this.buckets.get(key(i, j));
                 if (!at) continue;
-                for (const s of at) if (!out.includes(s)) out.push(s);
+                for (const s of at) if (!out.includes(s) && !this.forestOut?.has(s.id)) out.push(s);
             }
         }
+        if (this.forestIn) for (const s of this.forestIn.near(x, z, r, this.forestScratch)) out.push(s);
         return out;
+    }
+
+    /**
+     * What logging changes (`forest.ts` applyForest): the solids of these ids are left out (a felled tree's trunk), and
+     * these are added (a sapling's trunk, scaled as drawn). Null: the island's solids as built.
+     */
+    setForest(out: ReadonlySet<string> | null, added: readonly Solid[] | null): void {
+        this.forestOut = out && out.size ? out : null;
+        this.forestIn = added && added.length ? new SolidIndex(added) : null;
     }
 
     /** The solid a body standing at (x, z) with its feet at `base` touches (the deepest), or null. */

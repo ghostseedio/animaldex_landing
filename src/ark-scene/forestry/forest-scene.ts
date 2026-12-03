@@ -17,6 +17,7 @@ import {ForestGround, type GroundAt} from "@/ark-scene/forestry/forest-render";
 import {awayInForest, crewAt, toolOf, type CrewMember} from "@/ark-scene/forestry/forest-crews";
 import {ForestTools, type ToolUser} from "@/ark-scene/forestry/forest-tools";
 import type {TreeOverride} from "@/ark-scene/asset-trees";
+import type {ForestNow} from "@/ark-control/forest";
 
 /** The record's forestry, as the snapshot carries it (AnimalDex `voyage_config` forestry + forestry_from_day). */
 export type ForestryRecord = {fromDay?: unknown; v?: unknown} | null | undefined;
@@ -124,6 +125,15 @@ export class ForestScene {
     away(id: string): boolean {
         if (!this.trees) return false;
         return awayInForest(this.trees.active, this.host.humans(), id, this.day);
+    }
+
+    /**
+     * Lane SURFACES: logging as drawn now (after `step`): the stands in play, the trees felled in them, the day and the
+     * pieces on the ground, which the page's terrain follows (`ark-control/forest.ts` syncForest). Null: forestry off.
+     */
+    walkers(): ForestNow | null {
+        if (!this.trees || !Number.isFinite(this.day)) return null;
+        return {loggings: this.trees.active, trees: this.trees.allTrees, day: this.day, ground: this.host.ground, pieces: this.earth.pieces};
     }
 
     /** For the harness and tests: the stands in play and their state. */

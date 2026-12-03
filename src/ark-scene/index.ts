@@ -14821,7 +14821,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );
@@ -15036,6 +15036,7 @@ const walkOf = (slug: string): number => {
             return worldSamplerReady() ? {island: "wild" as const, sampler: worldSampler()} : null;
         },
         animalBodies: (exceptId: string) => (x: number, z: number, reach: number) => drawnBodiesNear(x, z, reach, exceptId),
+        forestNow: () => forest.walkers(),
         practiceHost: (id: string) => {
             // (Lane SURFACES: any animal as a host, its trunk's surface as posed this frame: a flyer stands on its back.)
             if (!findEntry(id)) return null;

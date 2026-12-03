@@ -10,7 +10,7 @@ import {Matrix4, Quaternion, Vector3} from "three";
 import {loggingsAround, inStand, type Logging, type StandTable} from "@/ark-scene/positions/forestry";
 import {fallingNow, saplingScale, treeFate} from "@/ark-scene/forestry/forest-state";
 import type {TreeOverride} from "@/ark-scene/asset-trees";
-import type {StandTree} from "@/ark-scene/forestry/forest-render";
+import type {ForestTree} from "@/ark-control/forest";
 
 /** A drawn tree's trunk radius at its foot (m), from its height (the library's trunks are about a fiftieth of it). */
 export function trunkRadius(height: number): number {
@@ -42,9 +42,9 @@ export class ForestTrees {
     private day = -Infinity;
     private lastSorted = -Infinity;
     private dirty = true;
-    private trees: StandTree[] = [];
+    private trees: ForestTree[] = [];
     /** Each stand's trees, once asked (dropped whenever the trees are marked again). */
-    private readonly byStand = new Map<number, StandTree[]>();
+    private readonly byStand = new Map<number, ForestTree[]>();
     /** The trees left standing (by their built matrix: one per drawn tree), once kept, kept. */
     private readonly kept = new WeakSet<Matrix4>();
     private keptCount = 0;
@@ -67,7 +67,7 @@ export class ForestTrees {
     }
 
     /** The trees the override has seen in stands (their feet), for the crews to walk between. */
-    standTrees(g: Logging): StandTree[] {
+    standTrees(g: Logging): ForestTree[] {
         let list = this.byStand.get(g.k);
         if (!list) {
             list = this.trees.filter((t) => inStand(g, t.x, t.z));
@@ -77,7 +77,7 @@ export class ForestTrees {
     }
 
     /** Every tree the override has seen in the stands in play. */
-    get allTrees(): readonly StandTree[] {
+    get allTrees(): readonly ForestTree[] {
         return this.trees;
     }
 
@@ -113,7 +113,9 @@ export class ForestTrees {
                     this.keptCount++;
                     return false;
                 }
-                this.trees.push({x: tree.x, y: tree.y, z: tree.z, radius: footRadius(tree.height, tree.buttress === true), trunk: trunkRadius(tree.height), height: tree.height, buttress: tree.buttress === true});
+                const e = tree.matrix.elements;
+                // (`root`: where it is drawn from, about which its sapling grows: the walkers' terrain scales it so, `ark-control/forest.ts`.)
+                this.trees.push({x: tree.x, y: tree.y, z: tree.z, radius: footRadius(tree.height, tree.buttress === true), trunk: trunkRadius(tree.height), height: tree.height, buttress: tree.buttress === true, root: {x: e[12], y: e[13], z: e[14]}});
                 this.byStand.clear();
                 return true;
             },

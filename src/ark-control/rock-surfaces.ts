@@ -152,17 +152,51 @@ export class RockSurfaces {
     private readonly shapes = new Map<string, Shape>();
     private readonly raw: ReadonlyMap<string, RockShape>;
     readonly places: readonly RockPlace[];
-    private readonly placed: Placed[] = [];
     private readonly byId = new Map<string, Placed>();
     private readonly buckets = new Map<number, Placed[]>();
     private readonly scratch: Placed[] = [];
+    /** The places `setExtra` added (and their shapes): not the island's, never stored. */
+    private extra: Placed[] = [];
+    private extraShapes: ReadonlyMap<string, RockShape> = new Map();
 
     constructor(shapes: ReadonlyMap<string, RockShape>, places: readonly RockPlace[]) {
         this.raw = shapes;
         this.places = places;
+        for (const place of places) this.place(place);
+    }
+
+    /**
+     * Places that come and go over the island's own (lane SURFACES: what logging leaves on the ground, `forest.ts`), on
+     * their own shapes: every ask answers for them as for the island's rocks; the last call's are taken out first. Never
+     * stored with the atlas.
+     */
+    setExtra(places: readonly RockPlace[], shapes: ReadonlyMap<string, RockShape>): void {
+        for (const p of this.extra) {
+            if (this.byId.get(p.id) === p) this.byId.delete(p.id);
+            this.unbucket(p);
+        }
+        this.extra = [];
+        this.extraShapes = shapes;
         for (const place of places) {
+            const p = this.place(place);
+            if (p) this.extra.push(p);
+        }
+    }
+
+    private unbucket(p: Placed): void {
+        for (let i = Math.floor(p.x0 / BUCKET); i <= Math.floor(p.x1 / BUCKET); i++) {
+            for (let j = Math.floor(p.z0 / BUCKET); j <= Math.floor(p.z1 / BUCKET); j++) {
+                const at = this.buckets.get(key(i, j));
+                const k = at ? at.indexOf(p) : -1;
+                if (k >= 0) at!.splice(k, 1);
+            }
+        }
+    }
+
+    private place(place: RockPlace): Placed | null {
+        {
             const shape = this.shapeOf(place.shape);
-            if (!shape) continue;
+            if (!shape) return null;
             const m = place.m;
             // (Its world bounds: the shape's box's eight corners set in the world.)
             let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -181,7 +215,6 @@ export class RockSurfaces {
                 z1 = Math.max(z1, wz);
             }
             const p: Placed = {id: place.id, shape, m, inv: inverseOf(m), x0, x1, y0, y1, z0, z1};
-            this.placed.push(p);
             this.byId.set(place.id, p);
             for (let i = Math.floor(x0 / BUCKET); i <= Math.floor(x1 / BUCKET); i++) {
                 for (let j = Math.floor(z0 / BUCKET); j <= Math.floor(z1 / BUCKET); j++) {
@@ -191,13 +224,14 @@ export class RockSurfaces {
                     else this.buckets.set(k, [p]);
                 }
             }
+            return p;
         }
     }
 
     private shapeOf(name: string): Shape | null {
         let s = this.shapes.get(name);
         if (s) return s;
-        const r = this.raw.get(name);
+        const r = this.raw.get(name) ?? this.extraShapes.get(name);
         if (!r) return null;
         const lo: [number, number, number] = [Infinity, Infinity, Infinity];
         const hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];

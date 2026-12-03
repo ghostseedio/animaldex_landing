@@ -63,22 +63,48 @@ export class TreeIndex {
     /** The places within `r` of (x, z) across. */
     near(x: number, z: number, r: number, out: TreePlace[] = []): TreePlace[] {
         out.length = 0;
+        const hidden = this.forestOut;
         for (let i = Math.floor((x - r) / BUCKET); i <= Math.floor((x + r) / BUCKET); i++) {
             for (let j = Math.floor((z - r) / BUCKET); j <= Math.floor((z + r) / BUCKET); j++) {
                 const at = this.buckets.get(key(i, j));
                 if (!at) continue;
-                for (const p of at) if (Math.hypot(p.x - x, p.z - z) <= r) out.push(p);
+                for (const p of at) if (Math.hypot(p.x - x, p.z - z) <= r && !hidden?.has(p.host)) out.push(p);
             }
         }
+        if (this.forestIn) for (const p of this.forestIn.near(x, z, r, forestScratch)) out.push(p);
         return out;
     }
 
     /** The highest place within `PLACE_REACH` of (x, z) across (m), or -Infinity: none. */
     top(x: number, z: number): number {
-        if (!this.reached.has(key(Math.floor(x), Math.floor(z)))) return -Infinity;
+        const k = key(Math.floor(x), Math.floor(z));
+        if (!this.reached.has(k) && !this.forestIn?.reached.has(k)) return -Infinity;
         let top = -Infinity;
         for (const p of this.near(x, z, PLACE_REACH, scratch)) top = Math.max(top, p.y);
         return top;
+    }
+
+    /** Lane SURFACES, logging (`forest.ts`): the felled trees' places left out, the saplings' as drawn now. */
+    private forestOut: ReadonlySet<string> | null = null;
+    private forestIn: TreeIndex | null = null;
+    /** Where a tree's places changed (its foot, its crown's reach): the cells' climb there is the places' now (`cleared`). */
+    private forestDiscs: ReadonlyArray<{x: number; z: number; r: number}> = [];
+
+    /**
+     * What logging changes (`forest.ts` applyForest): the places of these trees (by host) are left out (a felled tree's),
+     * these added (a sapling's, scaled as drawn), and in these discs the cells' baked climb ceiling, from every tree's
+     * places as built, is not believed (`terrain.ts` cellAtPoint). Null: the island's trees as built.
+     */
+    setForest(out: ReadonlySet<string> | null, added: readonly Omit<TreePlace, "id">[] | null, discs: ReadonlyArray<{x: number; z: number; r: number}>): void {
+        this.forestOut = out && out.size ? out : null;
+        this.forestIn = added && added.length ? new TreeIndex(added) : null;
+        this.forestDiscs = discs;
+    }
+
+    /** Whether a point's cell climb ceiling, baked from the trees as built, is stale there (a felled tree, a sapling). */
+    cleared(x: number, z: number): boolean {
+        for (const d of this.forestDiscs) if ((x - d.x) ** 2 + (z - d.z) ** 2 <= d.r * d.r) return true;
+        return false;
     }
 
     stored(): StoredTrees {
@@ -131,6 +157,7 @@ export class TreeIndex {
     }
 }
 const scratch: TreePlace[] = [];
+const forestScratch: TreePlace[] = [];
 
 /** A tree's trunk as drawn (`tree-climb.ts` Trunk): its axis from its foot (x, y, z) leaning (lx, lz) a metre up, its radius r0 there tapering by `taper` a metre, up to `height`. */
 export type DrawnTrunk = {x: number; y: number; z: number; lx: number; lz: number; r0: number; taper: number; height: number};
