@@ -213,7 +213,10 @@ export function exitJumpOf(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills"
         else {
             const j = jumpOf(a);
             if (j) {
-                const height = Math.min(j.height * STANDING.height, EXIT_BODY * a.height);
+                // (A paddling bird, a duck, a goose, a swan: flaps and scrambles out up to its own height, whatever its
+                // standing hop; an estimate, as the others'. Coordinator 70, 2026-12-03: "real ducks also scramble out
+                // over a 15 cm lip".)
+                const height = j.kind === "bird" ? EXIT_BODY * a.height : Math.min(j.height * STANDING.height, EXIT_BODY * a.height);
                 out = {kind: j.kind, height, length: Math.max(Math.min(j.length * STANDING.length, 4 * height), 2 * height)};
             } else if (PINNIPED.test(a.slug)) {
                 // (A seal with no jump of its own (a leopard seal's, a Weddell seal's): the other seals' rule, up to its
