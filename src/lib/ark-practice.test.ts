@@ -8,6 +8,7 @@ import {CentredTerrain} from "@/ark-practice/terrain";
 import {CELL, WATER_KIND} from "@/ark-control/terrain";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
+import {NO_LANDING_WATER} from "@/ark-control/perch-steer";
 import {abilitiesOf} from "@/ark-control/species";
 import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
@@ -722,4 +723,38 @@ test("PC-FEEL item 4: F in the air lands a bird on the nearest branch in reach (
     const b = {mode: "air", landing: false};
     fly(bare, b, false, 1 / 60);
     assert.equal(fly(bare, b, true, 8).mode, "ground");
+});
+
+test("practice F (owner 12-03): a macaw over a branch it overshoots never circles it; over the sea it can't land, it flies on level", () => {
+    // A branch 4 m over the fixture's grass at (-10, -30), along +x.
+    const branch = Array.from({length: 6}, (_, i) => ({id: `decor1#${i}`, host: "decor1", x: -10 + i * 0.4, y: 4.5, z: -30, nx: 0, ny: 1, nz: 0, r: 0.15, blade: false, tag: "branch" as const}));
+    const fly = (start: {x: number; z: number; y: number; yaw: number}, seconds: number) => {
+        const r = new PracticeRoom({animal: {id: "t-macaw", slug: "hyacinth-macaw", zone: "grassland", area: null}, start, terrain: new GridTerrain(), now: 0, canopy: (x, z, rr) => branch.filter((p) => Math.hypot(p.x - x, p.z - z) <= rr)});
+        let t = 0;
+        let f!: PracticeFrame;
+        let turned = 0;
+        let last = start.yaw;
+        let lowest = start.y;
+        const hints = new Set<string>();
+        for (let i = 0; i < seconds * 60; i++) {
+            t += 1000 / 60;
+            // (F in the air holds the landing, as the panel's flightInput does.)
+            f = r.step({...NO_INPUT, land: true, vertical: -1}, 1 / 60, t);
+            turned += Math.abs(Math.atan2(Math.sin(f.yaw - last), Math.cos(f.yaw - last)));
+            last = f.yaw;
+            if (f.hint) hints.add(f.hint);
+            if (f.mode === "air") lowest = Math.min(lowest, f.y);
+            if (f.mode !== "air" && !f.aloft) break;
+        }
+        return {f, turnedDeg: (turned * 180) / Math.PI, hints: Array.from(hints), lowest};
+    };
+    const near = fly({x: -7, z: -27, y: 5.5, yaw: 0}, 15);
+    assert.ok(near.turnedDeg < 300, `turned ${near.turnedDeg.toFixed(0)} degrees`);
+    assert.notEqual(near.f.mode, "air", `down (${near.f.mode} at ${near.f.y.toFixed(2)})`);
+    // (The fixture's sea is x > 30, 10 m deep at x 50.)
+    const sea = fly({x: 40, z: 0, y: 8, yaw: 0}, 6);
+    assert.equal(sea.f.mode, "air");
+    assert.ok(sea.turnedDeg < 2, `straight on: ${sea.turnedDeg.toFixed(1)} degrees`);
+    assert.ok(sea.hints.includes(NO_LANDING_WATER), JSON.stringify(sea.hints));
+    assert.ok(sea.lowest > 2, `held over the sea, lowest ${sea.lowest.toFixed(2)} m`);
 });

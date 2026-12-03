@@ -14441,7 +14441,7 @@ const walkOf = (slug: string): number => {
     if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch}),
         // (PC-FEEL camera probe: what the chase camera is inside (a drawn face seen from behind on a ray out of it), the
         // solids within 0.4 m of it at its height, and what is between it and the steered one.)
-        /** PCFEEL-DBG: the view's input state (pointers held, a flight, what it follows, the steered one). */
+        /** PC-FEEL (owner 12-03, the lost follow): the view's input state, a probe (pointers held, a flight, what it follows, the steered one). */
         inputState: () => ({pointers, flight: Boolean(flight), followId, puppet: puppet?.id ?? null, selectedId, down: Boolean(down)}),
         camProbe: () => {
             const p = camera.position;

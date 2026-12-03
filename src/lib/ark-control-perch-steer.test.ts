@@ -9,7 +9,7 @@ import test from "node:test";
 import {TreeIndex, type TreePlace} from "@/ark-control/trees";
 import {CELL, WATER_KIND, cellAtPoint, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {NO_INPUT} from "@/ark-control/movement";
-import {perchTarget} from "@/ark-control/perch-steer";
+import {NO_LANDING_WATER, perchTarget} from "@/ark-control/perch-steer";
 import {ControlMover, ControlWorld} from "@/ark-scene/control/mover";
 
 /** A branch 4 m up along +x (places every 0.4 m, facing up), its trunk's bark below it. */
@@ -56,4 +56,65 @@ test("PC-FEEL item 6: the branch F picks is wood facing up, off the ground, neve
     assert.ok(perchTarget(t.list, {x: 1, y: 4.5, z: 1}, 0.15, () => 0)?.id.startsWith("decor1#"));
     assert.equal(perchTarget(t.list, {x: 1, y: 2, z: 1}, 0.15, () => 0), null, "2 m below the branch: none");
     assert.equal(perchTarget(t.list, {x: 1, y: 4.5, z: 1}, 0.15, () => 3.8), null, "ground just under it: none");
+});
+
+// PC-FEEL (the owner, 12-03: "if a bird has nowhere near to land and the user tries to land by pressing F, it sometimes
+// spins in circles"). A big bird steered at a branch it overshoots gives it up and lands below; with no branch, F lands
+// it straight down on the ground, a swimmer settles on water, and over water it can't land on it says so and flies on.
+
+const water = {...(base as object), height: -2, depth: 2, water: WATER_KIND.FRESH, flags: CELL.WATER, surface: 0, floor: 0} as unknown as TerrainCell;
+
+function flyF(slug: string, start: {x: number; z: number; y: number; yaw?: number}, opts: {trees?: TreeIndex | null; cell?: TerrainCell; seconds?: number} = {}) {
+    const trees = opts.trees ?? null;
+    const cell = opts.cell ?? base;
+    const terrain = {island: "wild", half: 200, solids: null, trees, height: () => cell.height, cell: (x: number, z: number) => cellAtPoint(null, cell, x, z, null, trees ?? undefined)} as unknown as Terrain;
+    let clock = 0;
+    const m = new ControlMover(ControlWorld.of({wild: {terrain}}), {id: "00000000-0000-4000-8000-0000000000b3", slug, zone: "woodland", area: null}, {x: start.x, y: start.y, z: start.z, yaw: start.yaw ?? 0, mode: "air"}, {selfCheck: true, now: () => clock, autoPerch: true});
+    let pose = m.pose();
+    let turned = 0;
+    let last = pose.yaw;
+    let lowest = pose.y;
+    const words = new Set<string>();
+    for (let i = 0; i < 60 * (opts.seconds ?? 12) && pose.mode === "air"; i++) {
+        clock += 1000 / 60;
+        pose = m.step({...NO_INPUT, climb: i === 0}, 1 / 60);
+        turned += Math.abs(Math.atan2(Math.sin(pose.yaw - last), Math.cos(pose.yaw - last)));
+        last = pose.yaw;
+        lowest = Math.min(lowest, pose.y);
+        if (m.hurdleWord) words.add(m.hurdleWord);
+    }
+    return {pose, turnedDeg: (turned * 180) / Math.PI, lowest, words: Array.from(words), corrections: m.corrections};
+}
+
+test("owner 12-03: a macaw or an eagle F'd at a branch it overshoots never goes round and round it: it lands below", () => {
+    for (const slug of ["hyacinth-macaw", "golden-eagle"]) {
+        const r = flyF(slug, {x: 3, z: 3, y: 5}, {trees: tree()});
+        assert.ok(r.turnedDeg < 300, `${slug} turned ${r.turnedDeg.toFixed(0)} degrees (it went round 3 times and stayed up)`);
+        assert.notEqual(r.pose.mode, "air", `${slug} is down: ${r.pose.mode} at ${r.pose.y.toFixed(2)}`);
+        assert.equal(r.corrections, 0, slug);
+    }
+    // (A sparrow, whose turn fits, still takes the branch.)
+    assert.equal(flyF("house-sparrow", {x: 3, z: 3, y: 5}, {trees: tree()}).pose.mode, "climb");
+});
+
+test("owner 12-03: no branch near, F lands it straight down on the ground below, never a turn", () => {
+    for (const slug of ["hyacinth-macaw", "golden-eagle", "house-sparrow"]) {
+        const r = flyF(slug, {x: 0, z: 0, y: 12, yaw: 0.7});
+        assert.equal(r.pose.mode, "ground", `${slug}: ${r.pose.mode} at y ${r.pose.y.toFixed(2)}`);
+        assert.ok(r.turnedDeg < 2, `${slug} turned ${r.turnedDeg.toFixed(1)} degrees`);
+        assert.deepEqual(r.words, ["Landing"], slug);
+        assert.equal(r.corrections, 0, slug);
+    }
+});
+
+test("owner 12-03: over open water F settles a duck on it; a macaw can't land there: it says why and flies straight on", () => {
+    const duck = flyF("mallard", {x: 0, z: 0, y: 8}, {cell: water});
+    assert.ok(duck.pose.mode === "paddle" || duck.pose.mode === "swim", `the mallard is on the water: ${duck.pose.mode}`);
+    assert.ok(duck.turnedDeg < 2);
+    const macaw = flyF("hyacinth-macaw", {x: 0, z: 0, y: 8, yaw: 1.1}, {cell: water, seconds: 8});
+    assert.equal(macaw.pose.mode, "air");
+    assert.ok(macaw.turnedDeg < 2, `straight on: turned ${macaw.turnedDeg.toFixed(1)} degrees`);
+    assert.deepEqual(macaw.words, [NO_LANDING_WATER]);
+    assert.ok(macaw.lowest > 1, `kept over the water, lowest ${macaw.lowest.toFixed(2)} m`);
+    assert.equal(macaw.corrections, 0);
 });

@@ -55,3 +55,33 @@ export function perchSteer(s: Pick<MoverState, "x" | "y" | "z" | "mode">, input:
     const dy = to.y + 0.35 - s.y;
     return {...input, land: false, dirX: (to.x - s.x) / (hd || 1), dirZ: (to.z - s.z) / (hd || 1), amount: hd < 0.05 ? 0 : Math.min(1, 0.12 + hd / 4), vertical: Math.max(-1, Math.min(1, dy / 1.2)), flap: dy > 0.1, dive: false};
 }
+
+/**
+ * PC-FEEL (the owner, 12-03: "if a bird has nowhere near to land and the user presses F, it sometimes spins in circles"):
+ * a branch it has turned this far toward (rad) without getting down onto it is given up, and it lands below instead.
+ * A big bird's turning circle (a macaw's, an eagle's) is wider than the half metre over the branch it lets go at, so it
+ * flew past, turned back and past again: three and more turns, then on in the air (the 6 s aim spent). The straight
+ * approaches that do take a branch turn at most about 210 degrees.
+ */
+export const PERCH_GIVE_UP_TURN = 1.5 * Math.PI;
+
+/** What F's landing finds under it: ground (or a roof, a rock) to come down on; water it settles on (a swimmer); water it can't. */
+export function landBelow(canSwim: boolean, cell: {depth: number} | null): "land" | "settle" | "water" {
+    if (!cell || cell.depth <= 0.3) return "land";
+    return canSwim ? "settle" : "water";
+}
+
+/** The HUD's word for a landing F can't make here (it flies straight on, level, on its wing beats). */
+export const NO_LANDING_WATER = "Water below: nowhere to land";
+
+/**
+ * A held landing's input (F with no branch in reach, or a branch given up): straight down onto what is below, along the
+ * way it is going, at most 2.5 m/s and slower near it (`vertical` against its sink of 0.6 of its flight speed).
+ */
+export function landingInput(input: ControlInput, above: number, fly: number): ControlInput {
+    const sink = Math.max(fly * 0.6, 0.5);
+    const want = Math.min(Math.max(0.4, above * 0.8), 2.5);
+    // (At least 0.21: under 0.2 the mover takes it for no ask and only glides down, 0.9 m/s for a macaw.)
+    // (`land` only in its last 0.35 m: asked higher, the live mover sets it down from up to 1.2 m in one frame.)
+    return {...input, land: above <= 0.35, climb: false, flap: false, dive: false, takeoff: false, vertical: -Math.min(1, Math.max(want / sink, 0.21))};
+}

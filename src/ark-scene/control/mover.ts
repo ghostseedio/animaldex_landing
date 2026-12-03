@@ -20,7 +20,7 @@
 import {hurdleAhead} from "@/ark-control/hurdle";
 import {LiveCrossing} from "@/ark-scene/control/crossing";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
-import {PERCH_LOOK_M, perchSteer, perchTarget, type PerchTarget} from "@/ark-control/perch-steer";
+import {landBelow, landingInput, NO_LANDING_WATER, PERCH_GIVE_UP_TURN, PERCH_LOOK_M, perchSteer, perchTarget, type PerchTarget} from "@/ark-control/perch-steer";
 import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
 import type {ColliderSet} from "@/ark-scene/collide/colliders";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
@@ -263,6 +263,11 @@ export class ControlMover {
     /** PC-FEEL item 6: crossings to the next tree on its canopy range, or null. */
     private crossing: LiveCrossing | null = null;
     private perchAimUntil = 0;
+    /** PC-FEEL (owner 12-03, "spins in circles"): how far it has turned toward the branch it aims at (rad), and its last facing. */
+    private perchTurned = 0;
+    private perchYaw = 0;
+    /** F's landing with no branch (or one given up): held till it is down, or the player climbs or takes off. */
+    private landHold = false;
 
     /**
      * From where the scene draws it (the world frame). Throws where its kind can't be (a fish out of the water) or
@@ -349,7 +354,7 @@ export class ControlMover {
             const call = hurdleAhead(this.s, given, this.ctx());
             given = call.input;
             this.hurdleWord = call.say;
-        } else if (!this.perchAim) this.hurdleWord = null;
+        } else if (!this.perchAim && !this.landHold) this.hurdleWord = null;
         // (PC-FEEL item 6: crossing to the next tree on its range, or holding on at a hold after one: `crossing.ts`.)
         const cross = this.crossing;
         const onWood = this.canopy !== null;
@@ -417,21 +422,47 @@ export class ControlMover {
         const s = this.s;
         if (s.mode !== "air" || this.perchTo || this.canopy || !this.a.canFly) {
             this.perchAim = null;
+            this.landHold = false;
             return given;
         }
+        // (The player climbing, taking off or stooping calls F's landing off, a branch's or one below.)
+        const calledOff = given.takeoff || given.vertical > 0.3 || given.dive;
         if (given.climb) {
             this.perchAim = this.terrain.trees ? perchTarget(this.places(s.x, s.z, PERCH_LOOK_M), s, this.a.D, (x, z) => this.terrain.height(x, z)) : null;
             this.perchAimUntil = s.t + PERCH_TRY_S;
-            // (No branch in reach: down to the ground, a roof or a rock, as L.)
-            if (!this.perchAim) return {...given, climb: false, land: true};
-        }
-        if (!this.perchAim) return given;
-        if (given.takeoff || given.vertical > 0.3 || given.dive || s.t > this.perchAimUntil) {
+            this.perchTurned = 0;
+            this.perchYaw = s.yaw;
+            this.landHold = !this.perchAim;
+        } else if (calledOff) {
             this.perchAim = null;
+            this.landHold = false;
             return given;
         }
-        this.hurdleWord = "Landing on a branch";
-        return perchSteer(s, {...given, climb: false}, this.perchAim, Math.max(this.a.radius + 0.15, 0.25));
+        if (this.perchAim) {
+            // (PC-FEEL, owner 12-03: never round and round it. Turned past PERCH_GIVE_UP_TURN, or its time spent: it lands below.)
+            this.perchTurned += Math.abs(Math.atan2(Math.sin(s.yaw - this.perchYaw), Math.cos(s.yaw - this.perchYaw)));
+            this.perchYaw = s.yaw;
+            if (this.perchTurned > PERCH_GIVE_UP_TURN || s.t > this.perchAimUntil) {
+                this.perchAim = null;
+                this.landHold = true;
+            } else {
+                this.hurdleWord = "Landing on a branch";
+                return perchSteer(s, {...given, climb: false}, this.perchAim, Math.max(this.a.radius + 0.15, 0.25));
+            }
+        }
+        if (!this.landHold) return given;
+        // (No branch near: straight down onto what is below, the way it is going; a swimmer settles on water; over water it
+        // can't land on, it says so and flies on level, coming down once it is over land again.)
+        const cell = this.terrain.cell(s.x, s.z);
+        const below = landBelow(this.a.canSwim, cell);
+        if (below === "water") {
+            this.hurdleWord = NO_LANDING_WATER;
+            return {...given, climb: false, land: false, flap: true, vertical: Math.max(given.vertical, 0)};
+        }
+        this.hurdleWord = "Landing";
+        const ground = this.terrain.height(s.x, s.z);
+        const floor = cell ? Math.max(ground, surfaceY(cell)) : ground;
+        return landingInput(given, s.y - floor, this.a.fly);
     }
 
     private places(x: number, z: number, r: number): CanopyPoint[] {

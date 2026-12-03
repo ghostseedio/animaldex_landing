@@ -37,6 +37,7 @@ import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
 import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
 import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
+import {landBelow, NO_LANDING_WATER, PERCH_GIVE_UP_TURN} from "@/ark-control/perch-steer";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {jumpArc, jumpOf} from "@/ark-control/jump";
 import huntActs from "@/ark-scene/hunt-acts.json";
@@ -493,6 +494,10 @@ export class PracticeRoom {
     private canopyPushed = 0;
     /** PC-FEEL item 4: the branch F is taking a flyer down onto. */
     private perchTo: {x: number; y: number; z: number; from?: {x: number; y: number; z: number; at: number}} | null = null;
+    /** PC-FEEL (owner 12-03): how far it has turned toward its branch (rad) and its last facing; this landing's branch given up (or none). */
+    private perchTurned = 0;
+    private perchYaw = 0;
+    private perchSkip = false;
     /** A catch moment's clips (its hunt act's, then a strike or a bite its rig has). */
     private catchShow: KindBehaviour | null = null;
     private word: FlightWord | null = null;
@@ -1038,9 +1043,10 @@ export class PracticeRoom {
         const m = this.mover;
         if (!input.land) {
             this.perchTo = null;
+            this.perchSkip = false;
             return input;
         }
-        if (!this.perchTo) {
+        if (!this.perchTo && !this.perchSkip) {
             const points = this.o.canopy ? this.o.canopy(m.x, m.z, 6) : [];
             const size = Math.max(this.a.D, 0.01);
             let best: CanopyPoint | null = null;
@@ -1055,9 +1061,30 @@ export class PracticeRoom {
                     best = p;
                 }
             }
-            if (!best) return input;
-            this.perchTo = {x: best.x, y: best.y, z: best.z};
-            this.log(`[ark practice] landing on a branch ${bd.toFixed(1)} m off (${best.id})`);
+            if (best) {
+                this.perchTo = {x: best.x, y: best.y, z: best.z};
+                this.perchTurned = 0;
+                this.perchYaw = m.yaw;
+                this.log(`[ark practice] landing on a branch ${bd.toFixed(1)} m off (${best.id})`);
+            } else this.perchSkip = true;
+        }
+        // (PC-FEEL, the owner 12-03: "it sometimes spins in circles". A big bird's turn is wider than the flare's 1.5 m, so it
+        // flew round the branch for as long as F held the landing. Turned past PERCH_GIVE_UP_TURN, it lands below instead.)
+        if (this.perchTo) {
+            this.perchTurned += Math.abs(Math.atan2(Math.sin(m.yaw - this.perchYaw), Math.cos(m.yaw - this.perchYaw)));
+            this.perchYaw = m.yaw;
+            if (this.perchTurned > PERCH_GIVE_UP_TURN) {
+                this.perchTo = null;
+                this.perchSkip = true;
+                this.log("[ark practice] the branch was behind it: landing below");
+            }
+        }
+        if (!this.perchTo) {
+            // (No branch: down onto what is below as before; a swimmer settles on water; over water it can't land on, it
+            // says so and flies on level till it is over land.)
+            if (landBelow(this.a.canSwim, this.terrain.cell(m.x, m.z)) !== "water") return input;
+            this.hint = {text: NO_LANDING_WATER, until: now + 600};
+            return {...input, land: false, flap: true, dive: false, vertical: Math.max(input.vertical, 0)};
         }
         const t = this.perchTo;
         const hd = Math.hypot(t.x - m.x, t.z - m.z);
