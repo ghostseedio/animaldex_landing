@@ -494,10 +494,13 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
         const pitch = roofPitchAt(terrain, next.x, next.z, next.y, next.yaw, a.D);
         if (pitch !== null) next.pitch = pitch;
     }
-    // The swimmer's dive from the surface.
+    // The swimmer's dive from the surface: where its body has room under the surface, its drawn height over the bed's
+    // clearance (`rules.ts` fishWater, as the scene fits a swimmer: `sea-depth.ts` fitInWater), never more than its
+    // length as before. (Lane SURFACES, coordinator 70, 2026-12-03: "a paddling sea lion dives on vertical -1"; its 2 m
+    // length was deeper than the penguins' 1.6 m pool, so it never dived there, live or in practice.)
     if (next.mode === "paddle" && a.canSwim && input.vertical < -0.3) {
         const cell = standingCell(terrain, next.x, next.z, "swim").cell;
-        if (cell && cell.depth > Math.max(a.D, 0.6)) {
+        if (cell && cell.depth > Math.max(Math.min(a.D, fishWater(a)), 0.6)) {
             next.mode = "swim";
             next.clip = "dive";
             next.vy = -Math.max(a.swim * 0.4, 0.4);

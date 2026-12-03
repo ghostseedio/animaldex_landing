@@ -252,4 +252,36 @@ test("town: out of the zoo's pools over the rim as drawn, and up the penguins' b
             assert.equal(r.corrections, 0);
         }
     }
+    // A paddling sea lion dives on vertical -1 (coordinator 70, 2026-12-03): its body's room under the surface, its
+    // drawn height, not its 2 m length (the pool is 1.6 m deep).
+    const deep = local(p.box, (x0 + x1) / 2, (z0 + z1) / 2);
+    for (const side of ["live", "practice"] as const) {
+        let step: () => {y: number; mode: string; corrections?: number};
+        let corrections: () => number;
+        if (side === "live") {
+            let clock = 0;
+            const m = new ControlMover(world, {id: "00000000-0000-4000-8000-0000000001ff", slug: "california-sea-lion", zone: live.cell(deep.x, deep.z)!.zone, area: "zoo", enclosure: pen.id} as never, {x: deep.x, z: deep.z, yaw: 0, y: p.level - 0.05, mode: "paddle"} as never, {selfCheck: true, now: () => clock});
+            step = () => {
+                clock += 1000 / 60;
+                return m.step({...NO_INPUT, vertical: -1}, 1 / 60);
+            };
+            corrections = () => (m as unknown as {corrections: number}).corrections;
+        } else {
+            let now = 0;
+            let last = 0;
+            const room = new PracticeRoom({animal: {id: "p-dive", slug: "california-sea-lion", zone: practice.cell(deep.x + centre.x, deep.z + centre.z)!.zone, area: "zoo", enclosure: pen.id} as never, start: {x: deep.x + centre.x, z: deep.z + centre.z, yaw: 0, y: p.level - 0.05}, terrain: practice as never, now: 0, colliders: practice.colliders as never, waterSurface: (a: number, b: number) => sampler.waterSurface!(a, b)});
+            step = () => {
+                now += 1000 / 60;
+                const f = room.step({...NO_INPUT, vertical: -1}, 1 / 60, now);
+                last = f.corrections;
+                return f;
+            };
+            corrections = () => last;
+        }
+        let pose = step();
+        for (let i = 0; i < 90; i++) pose = step();
+        assert.equal(pose.mode, "swim", `${side}: the sea lion dives`);
+        assert.ok(pose.y < p.level - 1, `${side}: under the surface (${(p.level - pose.y).toFixed(2)} m)`);
+        assert.equal(corrections(), 0);
+    }
 });
