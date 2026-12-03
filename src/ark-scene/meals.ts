@@ -209,19 +209,22 @@ export function mealPlan(predator: MealSide, prey: MealSide, seed: string, recor
 }
 
 /**
- * What stays where it fed: feathers for a bird (plucked, or the few a swallowed one sheds), a tuft of fur for a
- * mammal, a few scales for a fish, lizard or snake taken on land; nothing for a fish taken in the water, a frog or an
+ * What stays where it fed: feathers plucked from a bird, tufts of fur torn from a mammal (nothing from one swallowed
+ * whole or taken by a snake), a few scales for a fish, lizard or snake taken on land; nothing for a fish taken in the water, a frog or an
  * insect. Flattened ground under a feed on land of anything half a metre long or more. It stays 6 + 10·log2(1 + kg)
  * Ark hours (4–36), on the Ark's clock: a few minutes for a mouse's fur, about an hour for a deer's.
  */
 export function traceOf(predator: MealSide, prey: MealSide, style: MealStyle): MealTrace {
     const preyKind = mealKind(prey);
     const inWater = Boolean(prey.water || predator.water);
+    // SEE-IT (coordinator 70): only where a predator plucks or tears: a raptor plucks a bird (or a rabbit's fur), a cat,
+    // a dog or a weasel tears; one swallowed whole, and anything a snake takes, leaves nothing.
+    const tears = style === "feed" && mealKind(predator) !== "snake";
     let kind: TraceKind = "none";
-    if (preyKind === "bird") kind = "feathers";
-    else if (preyKind === "mammal") kind = style === "swallow" ? "none" : "fur";
-    else if ((preyKind === "swimmer" || preyKind === "reptile" || preyKind === "snake") && !inWater) kind = style === "swallow" ? "none" : "scales";
-    // A bird swallowed whole sheds a feather or two; a raptor plucks one it feeds on (both feathers).
+    if (!tears) kind = "none";
+    else if (preyKind === "bird") kind = "feathers";
+    else if (preyKind === "mammal") kind = "fur";
+    else if ((preyKind === "swimmer" || preyKind === "reptile" || preyKind === "snake") && !inWater) kind = "scales";
     const flattened = style === "feed" && !inWater && prey.length >= 0.5;
     const hours = clamp(6 + 10 * Math.log2(1 + Math.max(prey.massKg, 0)), 4, 36);
     const seconds = kind === "none" && !flattened ? 0 : (hours * 3600) / ARK_TIME_SCALE;

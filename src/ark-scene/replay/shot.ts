@@ -110,6 +110,8 @@ const CLOSING_CHASE = 4;
 /** The lunge: from this long before the miss to this long after (s), the picture is on the quarry from at least this far back (m): room for the hunter. */
 const LUNGE_BEFORE = 2.2;
 const LUNGE_AFTER = 1.0;
+/** SEE-IT: a meal's last seconds (s), the camera pulling back off the hunter feeding. */
+const FEED_PULL_BACK = 2.8;
 /** The lunge's picture: this many times the quarry's own close-up distance back, never nearer than this (m), from this height (the angle from straight above). */
 const LUNGE_ROOM = 2.6;
 const LUNGE_LEAST = 3.2;
@@ -922,11 +924,16 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             // (Its aim is all but at once: the quarry is at a run, and a picture that trails it has the two at its edge.)
             return toward(on && !there.length ? held(on, Math.max(on.distance * LUNGE_ROOM, LUNGE_LEAST), POLAR_LUNGE) : on, dt, 6, 3, 40);
         }
-        if (kind === "meal" && now > end + 0.6 && now < end + (meal?.subdue?.to ?? 0) + 0.5 && h && q && h.shown !== false && q.shown !== false) {
+        if (kind === "meal" && now > end + 0.6 && h && q && h.shown !== false && q.shown !== false) {
             // (SEE-IT: the STRUGGLE close, low and side on, 6 to 9 m: from the chase's height it read as two animals
-            // standing together.)
+            // standing together. Coordinator 70: then the hunter feeding, the two close and whole in the picture (a
+            // kestrel on its rabbit from 2.4 m, not 6), and in its last seconds the camera pulls back and up off them.)
+            const subdue = meal?.subdue?.to ?? 0;
+            const last = end + Math.max(7, subdue + 6);
             const close = frameOf([hunter, quarry], {polar: 1.02});
-            return toward(close ? held(close, Math.min(Math.max(close.distance, 6), 8.5), 1.02) : null, dt, 1.6);
+            const near = close ? Math.min(Math.max(close.distance * 1.1, Math.min(6, (h.length + q.length) * 3)), 8.5) : 0;
+            const back = ease(Math.min(Math.max((now - (last - FEED_PULL_BACK)) / FEED_PULL_BACK, 0), 1));
+            return toward(close ? held(close, lerp(near, near * 3.2, back), lerp(1.02, 0.86, back)) : null, dt, back > 0 ? 2.4 : 1.6);
         }
         if (kind === "meal") {
             // (The quarry, and the hunter once it is on it: the catch, then the meal where the prey fell.)
@@ -1108,6 +1115,9 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
                     const by = mother ? located(byRole("young")).filter((at) => at.shown !== false && Math.hypot(at.x - mother.x, at.z - mother.z) <= Math.max(mother.length * 2.5, 0.5)).map((at) => at.id) : [];
                     if (mother) return drift(frameOf([act!.mother!, ...by], act?.style === "split" ? {widen: 1.8, seabed: true} : {widen: by.length ? BIRTH_CLOSE : 1.2}), dt, 0.06);
                 }
+                // (SEE-IT: a meal's linger keeps the pull-back it ended on, drifting on out: framed in again on the two it
+                // came back down onto them under the closing card.)
+                if (replay.feed.meals && view) return (view = {...view, azimuth: view.azimuth + 0.04 * dt, distance: view.distance * (1 + 0.04 * dt)});
                 const all = located(ids);
                 const near = all.length < 2 || all.every((p) => all.every((q) => Math.hypot(p.x - q.x, p.z - q.z) <= TOGETHER * 2));
                 return drift(frameOf(near ? ids : ids.slice(0, 1), {widen: 1.2}), dt, 0.06);

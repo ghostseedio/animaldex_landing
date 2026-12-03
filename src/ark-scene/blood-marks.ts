@@ -108,10 +108,10 @@ export class BloodMarks {
             }
         }
         // (SEE-IT, coordinator 70: "no red ball on small prey": by the cross-section alone a cottontail's neck slice took
-        // in its head, and the blot was a red ball half its head's size. Scaled to the body: at most 6% of its length, and
-        // less on a small one (half that under half a metre), so a rabbit's is a fleck and a deer's a patch.)
+        // in its head, and the blot was a red ball half its head's size. Scaled to the body: at most 5% of its length, and
+        // less on a small one (half that under half a metre), so a rabbit's is a fleck and a deer's a patch, not a hole.)
         const length = geometry.boundingBox ? (geometry.boundingBox.max.z - geometry.boundingBox.min.z) * s : Infinity;
-        const cap = length * 0.06 * Math.min(Math.max(length, 0.5), 1);
+        const cap = length * 0.05 * Math.min(Math.max(length, 0.5), 1);
         const r = Math.min(Math.min(slice.wide, slice.high) * s * 0.42, cap) * (0.45 + 0.55 * Math.min(blood.amount, 1));
         this.q.setFromAxisAngle(new Vector3(0, 1, 0), (seed % 628) / 100);
         this.s.set(r * 1.2, r * 0.25, r);

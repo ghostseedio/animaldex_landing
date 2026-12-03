@@ -26,6 +26,10 @@
 import {SWIMMING_PLANS} from "@/ark-scene/sizes";
 import {heightAt} from "@/ark-scene/world";
 import {huntRun, type HuntAct} from "@/ark-scene/hunt-acts";
+import {clearFlight} from "@/ark-scene/air-clear";
+
+/** A flyer's body for its clearance (m): half its length, its wings folded or not (a kestrel's 17 cm). */
+export const flyerRadius = (length: number) => Math.max(length * 0.5, 0.08);
 
 /**
  * The ground the acts stand an animal on, wired by the scene (`setActGround`): the drawn surface where one is drawn
@@ -769,6 +773,8 @@ export function mealStage(kind: ChaseKind, predator: ActBody, prey: ActBody, opt
     // The hunter's own way (`hunt-acts.ts`) where its species has one that fits; else the generic chase below.
     const own = options.hunt ? huntRun({act: options.hunt, predator, prey, seed: options.seed ?? `${predator.x.toFixed(2)},${prey.x.toFixed(2)}`, flee: options.flee ?? "run", miss: false, gap: 0, exact: Boolean(options.exact), meal: Boolean(options.meal), clear: options.clear, water: options.water, ground: groundAt, paces: {sprint: chasePace(predator, "sprint"), flee: chasePace(prey, "flee"), stalk: chasePace(predator, "stalk"), dive: chasePace(predator, "dive")}, web: options.web ?? null}) : null;
     const run = own ?? (kind === "swoop" ? swoopChase(predator, prey, options) : landOrWaterChase(kind, predator, prey, options));
+    // (A flight keeps over the roofs and out of the walls, trunks and rocks in its way: `air-clear.ts`.)
+    if (kind === "swoop") clearFlight(run.pred, run.prey, {radius: flyerRadius(predator.length), preyLength: prey.length, dt: DT, ground: groundAt});
     // The frame: everything both of them cover, side on (the scene's camera takes the bearing).
     let minX = Infinity;
     let maxX = -Infinity;

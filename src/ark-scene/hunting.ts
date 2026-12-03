@@ -28,6 +28,7 @@ import pin from "@/ark-scene/positions/PIN.json";
 import {searchLeg, searchStyleOf, type SearchStyle} from "@/ark-scene/hunt-search";
 import {airSearchAt, airSearchOf, type AirSearch} from "@/ark-scene/hunt-flight";
 import {huntActOf} from "@/ark-scene/hunt-acts";
+import {airFloorAt} from "@/ark-scene/air-clear";
 import {ARK_STALK_CUE, arkStalkCouldCue, arkStalkCue, type ArkHuntOdds, type ArkHuntWindow} from "@/lib/ark-eat-soon";
 
 export type HuntPose = TripPose & {doing: ArkDoing};
@@ -315,7 +316,9 @@ export class HuntingLayer {
         const foot = style !== null && FOOT_STYLES.has(style);
         const surface = !foot && huntActOf(slug) === "dive";
         const onFoot = foot || surface;
-        const airY = (x: number, z: number) => Math.max(heightAt(x, z), 0) + 2.5 + 1.5 * length;
+        // (Over the town's roofs, towers and chimneys and the walls, trunks and rocks in its way: `air-clear.ts`, the
+        // floor the mover's flyers keep to.)
+        const airY = (x: number, z: number) => Math.max(Math.max(heightAt(x, z), 0) + 2.5 + 1.5 * length, airFloorAt(x, z, Math.max(length * 0.5, 0.08)) + 0.3);
         // (Where it can stand: dry ground or water no deeper than about a third of its length; a swimmer anywhere.)
         const stands = (p: {x: number; z: number}) => surface || heightAt(p.x, p.z) >= -WADE_SHARE * length;
         const footY = (x: number, z: number) => (surface ? Math.max(heightAt(x, z), 0) : heightAt(x, z));

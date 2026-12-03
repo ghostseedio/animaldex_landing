@@ -83,6 +83,10 @@ test("traces by rule: feathers, fur, scales or nothing; flattened ground under a
     assert.equal(traceOf(HERON, TROUT, "swallow").seconds, 0);
     assert.equal(traceOf(side("monitor", "reptile", 1.5), side("skink", "reptile", 0.3), "feed").kind, "scales");
     assert.equal(traceOf(PYTHON, FROG, "swallow").kind, "none");
+    // (SEE-IT: only a predator that plucks or tears leaves them: none from a bird swallowed whole, none from a snake.)
+    assert.equal(traceOf(HERON, pigeon, "swallow").kind, "none", "a bird swallowed whole leaves no feathers");
+    assert.equal(traceOf(PYTHON, RABBIT, "feed").kind, "none", "a snake leaves no fur");
+    assert.equal(traceOf(HAWK, RABBIT, "feed").kind, "fur", "a raptor plucks a rabbit's fur");
     assert.equal(traceOf(HAWK, RABBIT, "feed").flattened, false, "a rabbit is too small to flatten the grass");
     const deer = traceOf(LION, DEER, "feed").seconds;
     const rabbit = traceOf(HAWK, RABBIT, "feed").seconds;

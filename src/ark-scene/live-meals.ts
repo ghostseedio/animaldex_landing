@@ -16,6 +16,7 @@
  * each of them takes (the replay's own `entry.act`), so nothing here touches the renderer.
  */
 
+import {lineLift} from "@/ark-scene/air-clear";
 import type {ActPose, ChaseKind, MealStage} from "@/ark-scene/acts";
 import {mealScript, predatorAt, preyAt, scavengeVisit, scavengerAt, type MealCatch, type MealScript, type ScavengeVisit} from "@/ark-scene/meal-acts";
 import {feedBeatAt, feedBouts, mealRandom, pickScavengers, scavengeSeconds, type MealPlan, type ScavengerCandidate, type TraceKind} from "@/ark-scene/meals";
@@ -105,7 +106,7 @@ type Live<E> = {
     carrion?: Carrion | null;
 };
 
-export type LiveTrace = {key: string; x: number; y: number; z: number; kind: TraceKind | "bones"; flattened: boolean; size: number; amount: number; alpha: number; seed: string; /** STRUGGLE: blood on the ground where it was fed on (0–1). */ stain?: number};
+export type LiveTrace = {key: string; x: number; y: number; z: number; kind: TraceKind | "bones"; flattened: boolean; size: number; amount: number; alpha: number; seed: string; /** STRUGGLE: blood on the ground where it was fed on (0–1). */ stain?: number; /** SEE-IT: the eaten one's model, whose own coat its tufts and feathers take. */ slug?: string};
 
 export type LiveHunt = {predator: string; prey: string; phase: "hunting" | "eating"; t0: number};
 
@@ -122,7 +123,12 @@ function backTo(from: ActPose, to: {x: number; z: number; y: number; yaw: number
     const d = Math.hypot(to.x - from.x, to.z - from.z);
     const yaw = d > 0.05 ? Math.atan2(to.x - from.x, to.z - from.z) : to.yaw;
     const air = flies && d > 2;
-    const y = air ? from.base + (to.y - from.base) * e + Math.sin(Math.PI * k) * Math.min(Math.max(d * 0.25, 2), 10) : flies ? from.base + (to.y - from.base) * e : ground(x, z);
+    const arc = (k: number) => {
+        const f = ease(k);
+        return {x: from.x + (to.x - from.x) * f, z: from.z + (to.z - from.z) * f, y: from.base + (to.y - from.base) * f + Math.sin(Math.PI * k) * Math.min(Math.max(d * 0.25, 2), 10)};
+    };
+    // (Over the roofs and out of the walls on its way back too: `air-clear.ts`.)
+    const y = air ? arc(k).y + lineLift(arc, Math.min(Math.max(k, 0), 1), d, 0.2, ground) : flies ? from.base + (to.y - from.base) * e : ground(x, z);
     return {x, z, base: y, yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: air ? (k < 0.15 ? "takeoff" : "fly") : "walk", speed: d / Math.max(seconds, 0.5)};
 }
 
@@ -153,7 +159,14 @@ export function approachPose(from: From, to: ActPose, k: number, walk: number, g
     // (SEE-IT: a flyer's way in arcs up over what stands between, a town's roofs: straight across, a kestrel flew
     // through a house wall. Up to 25 m over the straight line, a fifth of the way.)
     const over = !onGround && to.base >= -0.02 && from.y >= -0.02 ? Math.min(d * 0.2, 25) * Math.sin(Math.PI * Math.min(Math.max(e, 0), 1)) : 0;
-    const base = onGround ? ground(x, z) : from.y + (to.base - from.y) * e + over;
+    const drawn = (k: number) => {
+        const f = ease(k);
+        const over = !onGround && to.base >= -0.02 && from.y >= -0.02 ? Math.min(d * 0.2, 25) * Math.sin(Math.PI * Math.min(Math.max(f, 0), 1)) : 0;
+        return {x: from.x + (to.x - from.x) * f, z: from.z + (to.z - from.z) * f, y: from.y + (to.base - from.y) * f + over};
+    };
+    // (The owner, 2026-12-03: "the kestrel flies THROUGH a roof": the arc alone cleared a garden wall, not a house. It
+    // keeps over the floor the mover's flyers keep to, `air-clear.ts`.)
+    const base = onGround ? ground(x, z) : from.y + (to.base - from.y) * e + over + (to.base >= -0.02 && from.y >= -0.02 ? lineLift(drawn, Math.min(Math.max(k, 0), 1), d, 0.2, ground) : 0);
     const along = d > 0.05 ? Math.atan2(to.x - from.x, to.z - from.z) : to.yaw;
     const turn = ease((k - 0.8) / 0.2);
     const yaw = along + Math.atan2(Math.sin(to.yaw - along), Math.cos(to.yaw - along)) * turn;
@@ -577,7 +590,7 @@ export class LiveMeals<E> {
             const amount = Math.min(u / Math.max(b.script.plan.feedSeconds, 1), 1);
             const alpha = life <= seconds * (2 / 3) ? 1 : 1 - (life - seconds * (2 / 3)) / (seconds / 3);
             const stain = bled ? Math.min(u / Math.max(b.script.subdue.to + b.script.plan.feedSeconds * 0.5, 1), 1) : 0;
-            out.push({key: m.key, x: b.script.carcass.x, y: b.script.carcass.base, z: b.script.carcass.z, kind: t.kind, flattened: t.flattened, size: t.size, amount: t.kind === "none" && !t.flattened ? 0 : amount, alpha: Math.max(alpha, 0), seed: b.script.plan.seed, ...(stain > 0 ? {stain} : {})});
+            out.push({key: m.key, x: b.script.carcass.x, y: b.script.carcass.base, z: b.script.carcass.z, kind: t.kind, flattened: t.flattened, size: t.size, amount: t.kind === "none" && !t.flattened ? 0 : amount, alpha: Math.max(alpha, 0), seed: b.script.plan.seed, slug: m.act.prey.model_slug, ...(stain > 0 ? {stain} : {})});
         }
         return out;
     }

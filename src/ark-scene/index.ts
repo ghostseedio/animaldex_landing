@@ -262,7 +262,8 @@ import {fleePace, sprintPace} from "@/ark-scene/locomotion/flee";
 import {flightSpec} from "@/ark-scene/locomotion/flight";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
-import {collideBlocked, collideSegmentClear, setIslandColliders, unionColliders, type ColliderSet} from "@/ark-scene/collide";
+import {collideBlocked, collideSegmentClear, setIslandColliders, unionColliders, worldColliders, type ColliderSet} from "@/ark-scene/collide";
+import {airFloorOf, setAirFloor} from "@/ark-scene/air-clear";
 import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
 import type {Stand} from "@/ark-scene/grounding/stand";
 import {lieOnGround} from "@/ark-scene/grounding/stand"; // p2 (contact): a sleeper lying on the drawn ground
@@ -381,7 +382,7 @@ import {applyLookState, lookStateOf, nightSays, stateSays, stateSteps, stateTarg
 import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
-import {MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
+import {coatTint, MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
 import type {ArkCarcass} from "@/lib/ark-carcasses";
 import {carcassLook} from "@/ark-scene/carcass";
 import {mealRandom} from "@/ark-scene/meals";
@@ -1066,6 +1067,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         return isl && isl.contains(x, z) ? isl.drawnHeight(x, z) : wildHeightAt(x, z);
     };
     setActGround(actDrawn);
+    // The owner, 2026-12-03 ("the kestrel flies THROUGH a roof"): an act's and a replay's flights keep over the floor the
+    // mover's flyers keep to: the island sampler's `flightFloor` (the town's roofs, towers and chimneys; the wild
+    // island's drawn rocks) and the top of every collider (a wall, a trunk, a rock, a fence) under the flyer's body.
+    setAirFloor(airFloorOf((x, z) => {
+        const isl = island;
+        return isl && isl.contains(x, z) ? isl.sampler() : worldSamplerReady() ? worldSampler() : null;
+    }, worldColliders, colliderDistance));
     /** The ground and water under an animal for its contact shadow and ring, on its own island. */
     // p2 (contact): `near`, the body's height, picks the floor it is on where floors are stacked (the town's perches, decks).
     const groundUnderAt = (x: number, z: number, seaLevel: number, exact: boolean, near?: number) => {
@@ -1262,7 +1270,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let reproNests: Array<{x: number; z: number; r: number; k: number}> = [];
     /** What meals leave on the ground (`meal-traces.ts`): feathers, fur, scales, pressed grass. */
     const mealTraces = new MealTraces();
-    scene.add(mealTraces.patches, mealTraces.bits, mealTraces.stains);
+    scene.add(mealTraces.patches, mealTraces.bits, mealTraces.stains, mealTraces.tufts, mealTraces.feathers);
     /** STRUGGLE: the marks at a bite on a caught animal's coat (`blood-marks.ts`), behind `arkBlood`. */
     const bloodMarks = new BloodMarks();
     scene.add(bloodMarks.mesh);
@@ -7386,6 +7394,11 @@ const walkOf = (slug: string): number => {
             sync = 0;
             state.base = clipBase(rig.clips.sleep_side);
             state.toward = null;
+        } else if (entry.act?.dead && want !== "idle" && rig.clips.idle) {
+            // (SEE-IT: a dead body moved, a kestrel's rabbit carried a step and put down, took the clip its motion asked
+            // for: it stood up in its hop for the lift. A body with no side pose is its idle, held, rolled by its lying.)
+            want = "idle";
+            mode = "time";
         }
         // Development only (the rig harness's `clips_<slug>` scene): a clip forced on one animal by id, played in time,
         // its base pose taken as the clip's own (no transitions). Never set by the site.
@@ -11826,7 +11839,10 @@ const walkOf = (slug: string): number => {
     /** One side of a meal as its rules read it (`meals.ts`): its body plan, true length and mass, its diet. */
     const mealSideOf = (entry: Entry, water: boolean): MealSide => {
         const slug = entry.animal.model_slug;
-        const plan = library.get(slug)?.behaviour?.plan ?? null;
+        // (SEE-IT: a model with no body plan in its file, a cottontail's, read as "other" and left no fur where it was
+        // eaten: its coat says what it is, `animal-look.json`.)
+        const coat = speciesLook(slug, null, 0)?.look;
+        const plan = library.get(slug)?.behaviour?.plan ?? (coat === "fur" ? "mammal" : coat === "feathers" ? "bird" : null);
         const flies = FLYERS.has(slug) && ZONE_SITES[entry.animal.zone]?.kind !== "sea";
         const length = Math.max(entry.trueLength, 0.01);
         return {slug, plan, flies, water, length, massKg: bodyMassKg({slug, plan, flies}, length), diet: (entry.sched?.profile ?? behaviourProfile(slug, plan)).diet};
@@ -12809,7 +12825,13 @@ const walkOf = (slug: string): number => {
         const next = (liveMeals.size ? (liveMeals.traces(worldMs() / 1000) as TraceDraw[]) : []).concat(dungMarks, carcassGhosts.size ? carcassTraces() : []);
         if (!next.length && !tracesNow.length) return;
         tracesNow = next;
-        mealTraces.set(next, (x, z) => Math.max(actDrawn(x, z), 0));
+        // (SEE-IT: its tufts and feathers in the eaten one's own coat colour, read off its model's texture.)
+        // (On the ground as drawn, the wild island's too: on the terrain's own height a tuft lay under the drawn ground.)
+        mealTraces.set(next, (x, z) => Math.max(standGround(x, z), 0), worldMs() / 1000, ARK_ENVIRONMENT.wind.value, (slug) => {
+            const model = library.get(slug);
+            const level = model?.near ?? model?.far;
+            return level ? coatTint(level.geometry, level.map) : null;
+        });
     };
     const pressedByMeals = (from: Vector3) =>
         liveMeals
@@ -15609,6 +15631,7 @@ const walkOf = (slug: string): number => {
         }),
         dispose: () => {
             setActGround(null);
+            setAirFloor(null);
             // (A live session lets go first: the page is going.)
             liveControl?.stop("player");
             liveControl = null;

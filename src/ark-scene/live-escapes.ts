@@ -22,7 +22,8 @@
  * renderer.
  */
 
-import {chasePace, type ActBody, type ActPose, type ChaseKind, type FleeStyle, type MealEncounter} from "@/ark-scene/acts";
+import {chasePace, flyerRadius, type ActBody, type ActPose, type ChaseKind, type FleeStyle, type MealEncounter} from "@/ark-scene/acts";
+import {clearFlight} from "@/ark-scene/air-clear";
 import {APPROACH_SECONDS, approachPose} from "@/ark-scene/live-meals";
 import {huntRun, type HuntAct} from "@/ark-scene/hunt-acts";
 
@@ -522,6 +523,13 @@ function swoopMiss(c: EscapeChase): EscapeScript {
 
 /** The escape's script, built once (pure in the chase): both animals at every sixtieth of a second. */
 export function escapeScript(chase: EscapeChase): EscapeScript {
+    const script = escapeScriptDrawn(chase);
+    // (A flight keeps over the roofs and out of the walls, trunks and rocks in its way: `air-clear.ts`.)
+    if (chase.kind === "swoop") clearFlight(script.pred, script.prey, {radius: flyerRadius(chase.predator.length), preyLength: chase.prey.length, dt: DT, ground: chase.ground});
+    return script;
+}
+
+function escapeScriptDrawn(chase: EscapeChase): EscapeScript {
     // The hunter's own way where its species has one (`hunt-acts.ts`): the same act as its catches, ending in the miss.
     if (chase.hunt) {
         const gap = missGap(chase.predator.length, chase.prey.length);
