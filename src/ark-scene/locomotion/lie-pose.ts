@@ -214,7 +214,10 @@ export class LiePose {
         if (headRoot >= 0) {
             const pivot = at(world[headRoot], new Vector3());
             const saved = [headRoot, ...rig.below[headRoot]].map((b) => world[b].clone());
-            for (const deg of [HEAD_DEG, HEAD_DEG / 2, 0, -HEAD_DEG / 2, -HEAD_DEG]) {
+            // (STRUGGLE, coordinator 70, 2026-12-03: and up to three times that, nose up, for a head carried low on its
+            // mesh, the bay cat's, which went under the ground at 12 and so could not lie at all: it lies with its head up,
+            // as a lying cat does. Of the 543 kinds aboard it changes only the Sri Lankan elephant, which now lies sternal.)
+            for (const deg of [HEAD_DEG, HEAD_DEG / 2, 0, -HEAD_DEG / 2, -HEAD_DEG, -2 * HEAD_DEG, -3 * HEAD_DEG]) {
                 [headRoot, ...rig.below[headRoot]].forEach((b, k) => world[b].copy(saved[k]));
                 if (deg) rotateSubtree(rig, world, headRoot, Q.setFromAxisAngle(AXIS.set(this.fwd, 0, 0), deg * t * (Math.PI / 180)), pivot);
                 if (this.lowestOf(world, "head") >= this.ground - this.height * 0.005) break;
