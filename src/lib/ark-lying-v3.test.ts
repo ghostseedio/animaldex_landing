@@ -66,3 +66,18 @@ test("stage 13: the macropods that passed from every side lie in their own clips
     for (const slug of ["parma-wallaby", "quokka", "tasmanian-pademelon"]) assert.ok(lyingV3Rig("lying1+v6", slug), slug);
     for (const slug of ["dusky-pademelon", "yellow-footed-rock-wallaby", "agile-wallaby", "red-necked-wallaby"]) assert.ok(!lyingV3Rig("lying1+v6", slug), slug);
 });
+
+test("STRUGGLE: a felid with a side set made on its posed lie plays only that set; the rest of its lying clips stay held", async () => {
+    const {SIDE_ON_POSED, SIDE_SET, sideOnPosedRig} = await import("@/ark-scene/rig-clips");
+    for (const slug of ["bengal-tiger", "cheetah", "amur-leopard", "eurasian-lynx", "cougar", "jaguar", "ocelot"]) assert.ok(SIDE_ON_POSED.has(slug), slug);
+    assert.ok(sideOnPosedRig("v5+side1+v6", "bengal-tiger"));
+    assert.ok(!sideOnPosedRig("v5+v6", "bengal-tiger"), "the live rig");
+    assert.ok(!sideOnPosedRig("v5+side1+v6", "addax"), "another species");
+    const m = manifest("bengal-tiger", "v5+side1+v6");
+    (m.species["bengal-tiger"]!.clips as Record<string, unknown>).lie_side = clip;
+    for (const name of Array.from(SIDE_SET)) assert.ok(rigClip(m, "bengal-tiger", name), name);
+    for (const name of ["lie_down", "lie", "sleep", "sleep_curl", "get_up", "get_up_fast"]) assert.equal(rigClip(m, "bengal-tiger", name), null, name);
+    for (const name of Array.from(SIDE_SET)) assert.equal(rigClip(manifest("bengal-tiger", "v5+v6"), "bengal-tiger", name), null, `live ${name}`);
+    // the bobcat and Pallas's cat, whose posed lie fails the gate, lie in a re-made lying set of their own
+    assert.ok(lyingV3Rig("lying1+v6", "bobcat") && lyingV3Rig("lying1+v6", "pallass-cat"));
+});

@@ -51,6 +51,7 @@ import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js"
 import {
     FLIGHT_CLIPS,
     QUADRUPED_LYING_HELD,
+    SIDE_SET,
     decodeRigEntry,
     decodeRigLook,
     decodeRigSet,
@@ -66,7 +67,8 @@ import {
     bakedGaitRig,
     BAKED_GAIT_CLIPS,
     ownLyingRig,
-    lyingV3Rig
+    lyingV3Rig,
+    sideOnPosedRig
 } from "@/ark-scene/rig-clips";
 import {gripBones} from "@/ark-scene/map/grip";
 import {finalStatus, ModelFileError, retrySeconds, worthAskingAgain} from "@/ark-scene/model-files";
@@ -680,7 +682,7 @@ export class RigLibrary {
         try {
             const locoRig = buildLocoRig(rawSkeletonOf(mesh, extras.bones, geometry, slug, entry));
             // The skin and the clips fixed, and the posed lie and sit appended, as the rig loads (`prepareRigPoses`).
-            const prepared = prepareRigPoses(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look, ownLyingRig(entry.code, slug), lyingV3Rig(entry.code, slug));
+            const prepared = prepareRigPoses(locoRig, slug, entry.plan ?? null, geometry, data, boneCount, clips, look, ownLyingRig(entry.code, slug), lyingV3Rig(entry.code, slug), sideOnPosedRig(entry.code, slug));
             rowsData = prepared.data;
             posedLie = prepared.posedLie;
             look = prepared.look;
@@ -795,7 +797,7 @@ export class RigLibrary {
  * (`posedLieRows`) and a primate's posed sit (`posedSitRows`), their rows appended and their clips put into `clips`.
  * `data` is fixed in place; the rows returned are `data` itself, or a longer copy when a posed clip was appended.
  */
-export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null, geometry: BufferGeometry, data: Uint16Array, bones: number, clips: Record<string, RigClipData>, look: RigLookChain | null = null, ownLie = false, madeLying = false): {data: Uint16Array; posedLie: RigModel["posedLie"]; fixes: SkinFixReport; look: RigLookChain | null; lying: LyingReport | null; neck: NeckReport | null; sit: SitCheck | null} {
+export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null, geometry: BufferGeometry, data: Uint16Array, bones: number, clips: Record<string, RigClipData>, look: RigLookChain | null = null, ownLie = false, madeLying = false, sideOnPosed = false): {data: Uint16Array; posedLie: RigModel["posedLie"]; fixes: SkinFixReport; look: RigLookChain | null; lying: LyingReport | null; neck: NeckReport | null; sit: SitCheck | null} {
     // ARK-ANIM (owner, batch 13): the skin and the lying clips fixed as the rig loads (`skinAndClipFixes`).
     const fixes = (globalThis as {__arkSkinFix?: boolean}).__arkSkinFix !== false ? skinAndClipFixes(rig, slug, plan, geometry, data, bones, clips) : {};
     let rowsData = data;
@@ -823,7 +825,7 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
         let chose: LyingReport["chose"] = ownClip ? "own" : "stand";
         // (PETS-RIG: a baked rig that lies in clips of its own, `ownLyingRig`, is not a pilot: its lie is weighed as any rig's.)
         const overPilot = POSED_LIE_OVER_PILOT.has(slug) && !ownLie;
-        if (posedOn && !madeLying && !POSED_LIE_HELD.has(slug) && (overPilot || !(clips.sleep || clips.lie) || own)) {
+        if (posedOn && !madeLying && !POSED_LIE_HELD.has(slug) && (overPilot || !(clips.sleep || clips.lie) || own || sideOnPosed)) {
             const posed = posedLieRows(rig, geometry, rowsData, bones, gateOn);
             posedLie = posed.check;
             posedMeasure = posed.measure;
@@ -831,8 +833,9 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
             const better = !own || overPilot || !own.ok || (posedMeasure !== null && posedMeasure.rump < own.rump - LOWER_BY);
             if (posed.rows && passes && better) {
                 rowsData = posed.rows.data;
-                // (A pilot's own lying clips all go: its way up and onto a side start from its own lying pose, not this one.)
-                QUADRUPED_LYING_HELD.forEach((name) => delete clips[name]);
+                // (A pilot's own lying clips all go: its way up and onto a side start from its own lying pose, not this one.
+                // STRUGGLE: a side set baked from this posed lie, `sideOnPosedRig`, stays: it starts and ends on it.)
+                QUADRUPED_LYING_HELD.forEach((name) => (sideOnPosed && SIDE_SET.has(name) ? null : delete clips[name]));
                 // (And, under the gate, every other clip on its own lying pose: the lion's lying feed, groom and yawn would
                 // jump from the posed lie to the pilot's crouch. A rig with no lying clip of its own keeps its wallow and roll.)
                 // (Lane SIG5, the coordinator's decision with SPECIES-ANIM-A2: a roll, a dust bathe and a wallow on the pilot's own lie
@@ -861,10 +864,12 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
             for (const [name, clip] of Object.entries(clips)) if (clipBase(clip) === "lying" || clipBase(clip) === "side") delete clips[name];
             chose = "stand";
         }
+        // (STRUGGLE: a side set made from the posed lie goes when the posed lie is not what it lies in.)
+        if (sideOnPosed && chose !== "posed") SIDE_SET.forEach((name) => delete clips[name]);
         // A side it lies over onto (`sleep_side`) that hangs in the air goes too: it sleeps on its chest.
-        if (gateOn && chose === "own" && clips.sleep_side && clipBase(clips.sleep_side) === "side") {
+        if (gateOn && (chose === "own" || (chose === "posed" && sideOnPosed)) && clips.sleep_side && clipBase(clips.sleep_side) === "side") {
             const side = measureLyingClip(rig, skin, rowsData, bones, clips.sleep_side, ground);
-            if (Math.max(side.frontGap, side.rearGap) > SIDE_GAP) for (const name of ["sleep_side", "side_down", "side_up"]) delete clips[name];
+            if (Math.max(side.frontGap, side.rearGap) > SIDE_GAP) for (const name of ["sleep_side", "side_down", "side_up", "lie_side"]) delete clips[name];
         }
         lying = {chose, own, posed: posedMeasure};
     }
@@ -925,6 +930,8 @@ export function prepareRigPoses(rig: LocoRig, slug: string, plan: string | null,
     // head look while it lies down, lies or gets up: the look turns the neck and head about their standing pivots, and on a
     // body rolled onto its flank that swung the head and chest round at whatever it watched.)
     if (madeLying && clips.lie?.posture === "side") for (const name of SIDE_LYING_CLIPS) if (clips[name]) clips[name].lookShare = 0;
+    // (STRUGGLE: so does a side set made on the posed lie, the body rolled onto its flank.)
+    if (sideOnPosed) SIDE_SET.forEach((name) => clips[name] && (clips[name].lookShare = 0));
     return {data: rowsData, posedLie, fixes, look, lying, neck, sit};
 }
 

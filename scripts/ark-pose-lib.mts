@@ -10,7 +10,7 @@ import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import {Vector3, type Bone} from "three";
 import {boneMajorToRows, prepareRigPoses, rawSkeletonOf, restGeometry, rigLookChain, sittingLook, type RigClipData, type RigLookChain} from "@/ark-scene/rig-player";
-import {decodeRigEntry, rigClip, type RigEntry} from "@/ark-scene/rig-clips";
+import {decodeRigEntry, lyingV3Rig, ownLyingRig, rigClip, sideOnPosedRig, type RigEntry} from "@/ark-scene/rig-clips";
 import {buildLocoRig} from "@/ark-scene/locomotion/skeleton";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 
@@ -78,7 +78,8 @@ export async function loadRig(file: string, slug: string): Promise<LoadedRig> {
     const box = geometry.boundingBox!;
     const sitting = sittingLook(rigLookChain(entry, slug, extras.bones, restPivot, parentOf), entry.pose ?? null, box.min.y, box.max.y);
     const rig = buildLocoRig(rawSkeletonOf(mesh, extras.bones, geometry, slug, entry));
-    const prepared = prepareRigPoses(rig, slug, entry.plan ?? null, geometry, data, bones, clips, sitting.look);
+    // (As the page loads it: a baked or re-made lying rig's own clips, a side set on the posed lie.)
+    const prepared = prepareRigPoses(rig, slug, entry.plan ?? null, geometry, data, bones, clips, sitting.look, ownLyingRig(entry.code, slug), lyingV3Rig(entry.code, slug), sideOnPosedRig(entry.code, slug));
     return {
         slug,
         entry,

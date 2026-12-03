@@ -234,10 +234,33 @@ export const OWN_LYING_SPECIES: ReadonlySet<string> = new Set(["bengal-tiger", "
  */
 // (PETS-RIG lean stage 13: the parma wallaby, quokka and Tasmanian pademelon passed from every side; the dusky pademelon and
 // yellow-footed rock wallaby held, a hind foot raised; the agile and red-necked wallabies not mapped.)
-export const OWN_LYING_V3: ReadonlySet<string> = new Set(["capybara", "red-kangaroo", "parma-wallaby", "quokka", "tasmanian-pademelon"]);
+export const OWN_LYING_V3: ReadonlySet<string> = new Set(["capybara", "red-kangaroo", "parma-wallaby", "quokka", "tasmanian-pademelon",
+    // STRUGGLE (coordinator 70, 2026-12-03): the bobcat and Pallas's cat, whose posed lie fails the gate (a hind leg 18% of
+    // its height off the ground; 1.7% under it): their lying set made again (lying.py's sternal search) with a side set
+    // (struggle/felids/felid_lying.py).
+    "bobcat", "pallass-cat"]);
 /** A v3 rig whose lying set `lying.py` re-made (its code), of a species allowed above. */
 export function lyingV3Rig(code: unknown, slug: string): boolean {
     return typeof code === "string" && code.startsWith("lying") && OWN_LYING_V3.has(slug);
+}
+/**
+ * STRUGGLE (coordinator 70, 2026-12-03): live v3 felid rigs that lie in the scene's posed lie (their own v6 lying clips
+ * held, `QUADRUPED_LYING_HELD`: the side ones never lay down, the rump at 75-116% of its standing height) with a side set
+ * baked from that posed lie (code "+side1", struggle/felids/felid_side_on_posed.py): side_down from it, sleep_side and
+ * lie_side flat on the side, side_up back to it. Only these clips are let through; the rest of the lying set stays held.
+ */
+export const SIDE_ON_POSED: ReadonlySet<string> = new Set(["amur-leopard", "andean-mountain-cat", "bay-cat", "bengal-tiger", "black-footed-cat", "canada-lynx",
+    "caracal", "cheetah", "clouded-leopard", "eurasian-lynx", "european-wildcat", "fishing-cat", "geoffroys-cat", "indochinese-tiger", "kodkod",
+    "malayan-tiger", "marbled-cat", "sand-cat", "sumatran-tiger",
+    // (And the felids that slept standing, their `sleep` an alias of `sleep_stand`, so the posed lie was never tried: a
+    // side set rig tries it, and lies in it where it passes.)
+    "cougar", "flat-headed-cat", "iberian-lynx", "jaguar", "jaguarundi", "leopard-cat", "ocelot", "oncilla", "persian-leopard", "rusty-spotted-cat",
+    "sunda-clouded-leopard"]);
+/** The side set such a rig brings (above). */
+export const SIDE_SET: ReadonlySet<string> = new Set(["side_down", "side_up", "sleep_side", "lie_side"]);
+/** A v3 rig with a side set baked from the scene's posed lie, of a species allowed above. */
+export function sideOnPosedRig(code: unknown, slug: string): boolean {
+    return typeof code === "string" && code.includes("+side1") && SIDE_ON_POSED.has(slug);
 }
 /** Whether a species' rig lies down in clips of its own (above): a baked rig of one of those species, or a re-made v3 lying rig. */
 export function ownLyingRig(code: unknown, slug: string): boolean {
@@ -262,7 +285,7 @@ export function rigClip(manifest: RigManifest | null | undefined, slug: string, 
     // baked pets, and the live cat's held lying clips (`RIG_CLIPS_HELD`) are not held on its baked rig.)
     const ownLying = ownLyingRig(entry.code, slug);
     if (!pilot && !ownLying && RIG_CLIPS_HELD[slug]?.has(clip)) return null;
-    if (!pilot && !ownLying && entry.plan === "quadruped" && QUADRUPED_LYING_HELD.has(clip)) return null;
+    if (!pilot && !ownLying && entry.plan === "quadruped" && QUADRUPED_LYING_HELD.has(clip) && !(SIDE_SET.has(clip) && sideOnPosedRig(entry.code, slug))) return null;
     const found = entry.clips[clip];
     if (!found || typeof found !== "object") return null;
     if (found.pass !== true) return null;
