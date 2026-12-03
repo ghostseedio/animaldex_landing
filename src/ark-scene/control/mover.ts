@@ -18,7 +18,8 @@
  */
 
 import {hurdleAhead} from "@/ark-control/hurdle";
-import {LiveCrossing} from "@/ark-scene/control/crossing";
+import {LiveCrossing, tooFarWord} from "@/ark-scene/control/crossing";
+import {CrownDescent} from "@/ark-control/crown-descent";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {landBelow, landingInput, NO_LANDING_WATER, PERCH_GIVE_UP_TURN, PERCH_LOOK_M, perchSteer, perchTarget, type PerchTarget} from "@/ark-control/perch-steer";
 import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
@@ -262,6 +263,10 @@ export class ControlMover {
     private perchAim: PerchTarget | null = null;
     /** PC-FEEL item 6: crossings to the next tree on its canopy range, or null. */
     private crossing: LiveCrossing | null = null;
+    /** PC-FEEL: back (or Down) in the crown: over to the trunk and down it (`crown-descent.ts`). */
+    private readonly descent = new CrownDescent();
+    /** PC-FEEL: "no tree near enough" and till when (the mover's clock, s). */
+    private miss: {word: string; until: number} | null = null;
     private perchAimUntil = 0;
     /** PC-FEEL (owner 12-03, "spins in circles"): how far it has turned toward the branch it aims at (rad), and its last facing. */
     private perchTurned = 0;
@@ -355,17 +360,25 @@ export class ControlMover {
             given = call.input;
             this.hurdleWord = call.say;
         } else if (!this.perchAim && !this.landHold) this.hurdleWord = null;
+        if (this.miss && this.s.t < this.miss.until && !this.hurdleWord) this.hurdleWord = this.miss.word;
         // (PC-FEEL item 6: crossing to the next tree on its range, or holding on at a hold after one: `crossing.ts`.)
         const cross = this.crossing;
+        // (PC-FEEL, owner 12-03: back or Down in the crown: over to its trunk and down it, stepping off at the foot.)
+        const pace = Math.max(Math.min(this.a.walk, this.a.climb > 0 ? this.a.climb : this.a.walk), 0.02);
+        if (this.canopy && !cross?.busy() && !this.perchTo && this.descent.fromWood(this.s, given, step, this.descentGround(), this.a.radius)) this.canopy = null;
+        given = this.descent.hold(given);
         const onWood = this.canopy !== null;
-        let next = (cross?.busy() ? this.crossStep(given, step) : null) ?? (this.perchTo ? this.perchStep(step) : null) ?? (this.canopy ? this.canopyStep(given, step) : null) ?? stepMover(this.s, given, step, this.ctx());
+        let next = (cross?.busy() ? this.crossStep(given, step) : null) ?? (this.perchTo ? this.perchStep(step) : null) ?? (this.descent.busy() ? this.descent.step(this.s, given, step, this.descentGround(), this.a.radius, pace, Math.max(this.a.climb, 0.2)) : null) ?? (this.canopy ? this.canopyStep(given, step) : null) ?? stepMover(this.s, given, step, this.ctx());
         // (PC-FEEL item 6: on the wood, pushed on where it goes no further (or off its end), or Space: across.)
-        if (cross && onWood && !cross.busy() && cross.fromWood(this.s, given, Math.hypot(next.x - this.s.x, next.z - this.s.z), next.mode !== "climb", step, Math.max(Math.min(this.a.walk, this.a.climb > 0 ? this.a.climb : this.a.walk), 0.02))) {
+        // (PC-FEEL, owner 12-03: up a trunk as high as it goes (a sifaka, a squirrel), pushed on: across too, from its top.)
+        const trunkTop = !onWood && this.s.mode === "climb" && next.mode === "climb" && !this.descent.busy() && !this.perchTo && Math.abs(next.y - this.s.y) < 1e-3;
+        if (cross && (onWood || trunkTop) && !cross.busy() && cross.fromWood(this.s, given, onWood ? Math.hypot(next.x - this.s.x, next.z - this.s.z) : 0, onWood && next.mode !== "climb", step, pace)) {
             this.canopy = null;
             next = this.crossStep(given, step);
         }
+        if (cross?.takeMiss()) this.miss = {word: tooFarWord(cross.range.style), until: this.s.t + 1.5};
         // (Lane SURFACES: a flyer coming down onto a drawn branch perches; a climber up a trunk takes a branch in reach.)
-        if (!this.canopy && !this.perchTo && this.terrain.trees && !this.crossing?.busy()) {
+        if (!this.canopy && !this.perchTo && this.terrain.trees && !this.crossing?.busy() && !this.descent.busy()) {
             const took = takeHold((x, z, r) => this.places(x, z, r), this.a, this.s, next, given, this.terrain.height(next.x, next.z));
             if (took) {
                 this.perchTo = took.hold;
@@ -381,6 +394,7 @@ export class ControlMover {
                 this.corrections++;
                 const back = this.motion.last;
                 next = {...next, x: back.x, y: back.y, z: back.z, yaw: back.yaw, mode: back.mode, speed: 0};
+                this.descent.reset();
                 this.canopy = back.mode === "climb" ? canopyAt(this.places(back.x, back.z, 1.5), back.x, back.y, back.z, back.yaw) : null;
             }
         }
@@ -463,6 +477,12 @@ export class ControlMover {
         const ground = this.terrain.height(s.x, s.z);
         const floor = cell ? Math.max(ground, surfaceY(cell)) : ground;
         return landingInput(given, s.y - floor, this.a.fly);
+    }
+
+    /** The terrain as the crown descent reads it: what it stands on at a foot, a rock's top included (`standingCell`). */
+    private descentGround() {
+        const t = this.terrain;
+        return {height: (x: number, z: number) => t.height(x, z), cell: (x: number, z: number) => t.cell(x, z), solids: t.solids ?? null, floor: (x: number, z: number, y: number) => standingCell(t, x, z, "ground", y).ground};
     }
 
     private places(x: number, z: number, r: number): CanopyPoint[] {
@@ -551,6 +571,7 @@ export class ControlMover {
         const dz = s.z + (b ? b.dz * k : 0) - c.z;
         this.s = {...s, x: c.x, y: c.y, z: c.z, yaw: c.yaw, mode: c.mode, speed: 0};
         this.crossing?.reset();
+        this.descent.reset();
         // (Put back on a place of its tree, it holds on there; elsewhere it lets go.)
         this.canopy = c.mode === "climb" ? canopyAt(this.places(c.x, c.z, 1.5), c.x, c.y, c.z, c.yaw) : null;
         const total = blendSeconds(Math.hypot(dx, dz));
@@ -578,6 +599,7 @@ export class ControlMover {
         this.canopy = this.s.mode === "climb" ? canopyAt(this.places(local.x, local.z, 1.5), local.x, this.s.y, local.z, at.yaw) : null;
         this.blend = null;
         this.crossing?.reset();
+        this.descent.reset();
         if (this.motion) Object.assign(this.motion, newMotion(this.s, this.now()));
     }
 

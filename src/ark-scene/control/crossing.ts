@@ -22,6 +22,17 @@ export const CROSS_PUSH_S = 0.35;
  */
 export const CROSS_LAND_S = 0.25;
 
+/**
+ * PC-FEEL (the owner, 12-03: "out of range: it stops at the edge, with a short notice"): the word when it is pushed on at
+ * the wood's end and no tree is in its kind's reach that way (`canopy-ways.json`'s gap for its way and size).
+ */
+export function tooFarWord(style: string): string {
+    if (style === "swing") return "No tree near enough to swing to";
+    if (style === "glide") return "No tree near enough to glide to";
+    if (style === "slow") return "No tree touching to climb across to";
+    return "No tree near enough to leap to";
+}
+
 export function crossClip(style: string): "hang" | "glide" | "leap" {
     return style === "swing" ? "hang" : style === "glide" ? "glide" : "leap";
 }
@@ -39,6 +50,8 @@ export class LiveCrossing {
     private pushedFor = 0;
     /** When it last landed (the mover's clock, s). */
     private landedAt = -Infinity;
+    /** Pushed on at the wood's end with nothing in reach that way (since the mover last asked). */
+    private missed = false;
 
     /** `landsAt` absent: every hold counts as one it can land at. */
     constructor(readonly range: CanopyRange, private readonly landsAt: LandsAt | null = null) {}
@@ -82,6 +95,13 @@ export class LiveCrossing {
         return best;
     }
 
+    /** Whether it was pushed on with no tree in reach that way since last asked (the HUD's `tooFarWord`). */
+    takeMiss(): boolean {
+        const m = this.missed;
+        this.missed = false;
+        return m;
+    }
+
     /** Put back by the server (a correction, a reseed): no crossing. */
     reset(): void {
         this.c = null;
@@ -119,7 +139,10 @@ export class LiveCrossing {
         if (at < 0) return false;
         const pushed = input.amount > 0.05 && Math.hypot(input.dirX, input.dirZ) > 1e-6;
         const hop = this.crossTo(at, pushed ? input.dirX : Math.sin(s.yaw), pushed ? input.dirZ : Math.cos(s.yaw));
-        if (!hop) return false;
+        if (!hop) {
+            this.missed = pushed;
+            return false;
+        }
         this.c = {hop, from: [s.x, s.y, s.z], t0: s.t};
         this.rest = -1;
         return true;

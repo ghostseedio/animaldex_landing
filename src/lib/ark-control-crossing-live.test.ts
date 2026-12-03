@@ -215,3 +215,32 @@ test("PC-FEEL item 6 live: crossings one after another on held arrows, as the se
     }
     assert.ok(chained >= 1, "some kind crossed on from where a crossing ended");
 });
+
+test("PC-FEEL item 6 live (owner 12-03): pushed on at the wood's end where no tree is in reach that way, no crossing and a miss for the HUD's word", () => {
+    const src = source("v2");
+    const found = startFor(src, "tufted-capuchin");
+    assert.ok(found);
+    const r = found.range;
+    let tried = 0;
+    for (let a = 0; a < r.hold.length && tried < 20; a++) {
+        const hops = rangeCrossesFrom(r, a);
+        // (Pushed straight away from every crossing it has: none is within 60 degrees that way.)
+        let dx = 0;
+        let dz = 0;
+        for (const h of hops) {
+            const l = Math.hypot(r.x[h.b] - r.x[a], r.z[h.b] - r.z[a]) || 1;
+            dx -= (r.x[h.b] - r.x[a]) / l;
+            dz -= (r.z[h.b] - r.z[a]) / l;
+        }
+        if (!hops.length || Math.hypot(dx, dz) < 0.5) continue;
+        const ok = hops.every((h) => ((r.x[h.b] - r.x[a]) * dx + (r.z[h.b] - r.z[a]) * dz) / (Math.hypot(r.x[h.b] - r.x[a], r.z[h.b] - r.z[a]) * Math.hypot(dx, dz) || 1) < 0.5);
+        if (!ok) continue;
+        tried++;
+        const c = new LiveCrossing(r);
+        const s = {x: r.x[a], y: r.y[a], z: r.z[a], yaw: 0, pitch: 0, roll: 0, mode: "climb", clip: "hang", speed: 0, t: 5, vy: 0, switchUntil: 0, sprintTokens: 0, paddled: 0, blocked: null, oneWayDrop: false} as MoverState;
+        assert.equal(c.fromWood(s, {...NO_INPUT, dirX: dx, dirZ: dz, amount: 1}, 0, true, 1 / 60, 1), false);
+        assert.ok(c.takeMiss(), "a miss to say");
+        assert.ok(!c.takeMiss(), "said once");
+    }
+    assert.ok(tried > 0);
+});

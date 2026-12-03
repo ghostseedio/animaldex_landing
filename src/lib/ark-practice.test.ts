@@ -758,3 +758,24 @@ test("practice F (owner 12-03): a macaw over a branch it overshoots never circle
     assert.ok(sea.hints.includes(NO_LANDING_WATER), JSON.stringify(sea.hints));
     assert.ok(sea.lowest > 2, `held over the sea, lowest ${sea.lowest.toFixed(2)} m`);
 });
+
+test("PC-FEEL practice crown descent (owner 12-03): back on the stick on a branch takes a macaque over to the trunk and down it, off at the foot, no refusal", async () => {
+    const {SolidIndex} = await import("@/ark-control/solids");
+    // (The grid's tree at (5.5, -19.5), its trunk a solid just east of its blocked cell, a branch 5 m up running out east.)
+    const terrain = Object.assign(new GridTerrain(), {solids: new SolidIndex([{kind: "trunk", id: "trunk:decor1", y0: 0.3, y1: 8.5, gap: 0, shape: "circle", x: 5.6, z: -19.5, r: 0.3}])});
+    const pts = Array.from({length: 8}, (_, i) => ({id: `branch:decor1:${i}`, host: "decor1", x: 6.15 + i * 0.25, y: 5.5, z: -19.5, nx: 0, ny: 1, nz: 0, r: 0.12, blade: false}));
+    const MAC = {id: "00000000-0000-4000-8000-0000000000b9", slug: "northern-pig-tailed-macaque", zone: "woodland" as const, area: null};
+    const room = new PracticeRoom({animal: MAC, start: {x: 7.4, z: -19.5, yaw: Math.PI / 2, y: 5.504}, terrain, now: 0, canopy: (x, z, r) => pts.filter((p) => Math.hypot(p.x - x, p.z - z) <= r)});
+    let t = 0;
+    let f = room.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+    assert.equal(f.mode, "climb", "on the branch");
+    let nearTrunk = Infinity;
+    for (let i = 0; i < 60 * 30 && f.mode === "climb"; i++) {
+        // (Back: west, against the way it faces out along the branch.)
+        f = room.step({...NO_INPUT, dirX: -1, amount: 1}, 1 / 60, (t += 1000 / 60));
+        if (f.y < 3) nearTrunk = Math.min(nearTrunk, Math.hypot(f.x - 5.6, f.z + 19.5));
+    }
+    assert.equal(f.mode, "ground", "down and off");
+    assert.ok(nearTrunk < 0.7, `down the trunk's bark (${nearTrunk.toFixed(2)} m from its axis)`);
+    assert.equal(f.corrections, 0);
+});

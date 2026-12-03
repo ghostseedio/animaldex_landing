@@ -118,3 +118,35 @@ test("owner 12-03: over open water F settles a duck on it; a macaw can't land th
     assert.ok(macaw.lowest > 1, `kept over the water, lowest ${macaw.lowest.toFixed(2)} m`);
     assert.equal(macaw.corrections, 0);
 });
+
+test("PC-FEEL crown descent (owner 12-03): back on the stick up in a tree takes a macaque over to its trunk and down it, off at the foot, every pose accepted", async () => {
+    const {SolidIndex} = await import("@/ark-control/solids");
+    // A branch 5 m up running out along +x from a trunk at the origin (r 0.25, 7 m), places every 0.3 m.
+    const places: Omit<TreePlace, "id">[] = Array.from({length: 10}, (_, i) => ({host: "decor1", x: 0.4 + i * 0.3, y: 5, z: 0, nx: 0, ny: 1, nz: 0, r: 0.12, blade: false, tag: "branch" as const}));
+    const trees = new TreeIndex(places).canonical();
+    const solids = new SolidIndex([{kind: "trunk", id: "trunk:decor1", y0: -0.2, y1: 7, gap: 0, shape: "circle", x: 0, z: 0, r: 0.25}]);
+    const terrain = {island: "wild", half: 50, solids, trees, height: () => 0, cell: (x: number, z: number) => cellAtPoint(solids, base, x, z, null, trees)} as unknown as Terrain;
+    let clock = 0;
+    const m = new ControlMover(ControlWorld.of({wild: {terrain}}), {id: "00000000-0000-4000-8000-0000000000d2", slug: "northern-pig-tailed-macaque", zone: "woodland", area: null}, {x: 2.8, y: 5, z: 0, yaw: Math.PI / 2, mode: "climb"}, {selfCheck: true, now: () => clock, autoPerch: true, autoJump: true});
+    let pose = m.pose();
+    assert.equal(pose.mode, "climb");
+    let lowest = Infinity;
+    for (let i = 0; i < 60 * 30 && pose.mode !== "ground"; i++) {
+        clock += 1000 / 60;
+        // (Back: against the way it faces, as a chase camera's down arrow.)
+        const yaw = m.state().yaw;
+        pose = m.step({...NO_INPUT, dirX: -Math.sin(yaw), dirZ: -Math.cos(yaw), amount: 1}, 1 / 60);
+        if (pose.mode === "climb" && Math.hypot(pose.x, pose.z) < 0.6) lowest = Math.min(lowest, pose.y);
+    }
+    assert.equal(pose.mode, "ground", "down and off at the foot");
+    assert.ok(lowest < 1, "down the trunk's bark");
+    assert.ok(Math.hypot(pose.x, pose.z) < 0.8, `off at the trunk's foot (${Math.hypot(pose.x, pose.z).toFixed(2)} m out)`);
+    assert.equal(m.corrections, 0);
+});
+
+test("PC-FEEL tree crossing (owner 12-03): pushed on at the wood's end with no tree in reach that way, it stops and says so", async () => {
+    const {tooFarWord} = await import("@/ark-scene/control/crossing");
+    assert.equal(tooFarWord("leap"), "No tree near enough to leap to");
+    assert.equal(tooFarWord("swing"), "No tree near enough to swing to");
+    assert.equal(tooFarWord("glide"), "No tree near enough to glide to");
+});

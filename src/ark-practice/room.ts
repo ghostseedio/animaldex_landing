@@ -33,6 +33,8 @@ import {canopyAt, canopyFrame, canopyStep, takeHold, CANOPY_HOLD_ENDS_D, CANOPY_
 import {rangeCrossAt, rangeCrossTo, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import {airStep, boardJump, hop, jumpOff, rideBasis, rideFrame, rideStep, tiltOnHost, SPOT_END, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
 import {solidDistance} from "@/ark-control/solids";
+import {CrownDescent} from "@/ark-control/crown-descent";
+import {tooFarWord} from "@/ark-scene/control/crossing";
 import {hopFlight, hops} from "@/ark-scene/riders";
 import {keptInside, type KeptPlace} from "@/ark-scene/islands/town/kept-place";
 import {WATER_KIND} from "@/ark-control/terrain";
@@ -447,6 +449,10 @@ export class PracticeRoom {
     private canopy: CanopyHold | null = null;
     /** Lane ARBOREAL: a crossing to the next tree under way (from where it set off, when), or null. */
     private crossing: {hop: RangeHop; from: number[]; since: number} | null = null;
+    /** PC-FEEL: back (or Down) in the crown: over to the trunk and down it, as live (`crown-descent.ts`). */
+    private readonly descent = new CrownDescent();
+    /** How long it has been pushed on at the top of a trunk (s). */
+    private trunkPushed = 0;
     /** Lane ARBOREAL: landed on a range hold with no drawn place to walk there: it holds on at that node (-1: not). */
     private rangeRest = -1;
     private readonly clinger: boolean;
@@ -788,14 +794,23 @@ export class PracticeRoom {
             const frame = this.canopyFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
             if (frame) return frame;
         }
-        let next = stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
+        if (!behaviour) input = this.descent.hold(input);
+        let next = this.descent.busy() ? this.descent.step(this.mover, behaviour ? NO_INPUT : input, step, this.descentGround(), this.bodyR(), this.climbPace(), Math.max(this.a.climb, 0.2)) : stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
         // (A flyer coming down onto another animal's back: it stands there, `landOnBack`.)
         const onBack = !behaviour && next.mode === "air" ? this.landOnBack(next, input, now, behaviour) : null;
         if (onBack) return onBack;
         // (Lane SURFACES: a flyer coming down onto a drawn branch perches on it; a climber up a trunk reaching a branch
         // takes it: both then walk the tree's places, `canopy-walk.ts`.)
-        const onTree = !behaviour ? this.takeBranch(next, input, now) : null;
+        const onTree = !behaviour && !this.descent.busy() ? this.takeBranch(next, input, now) : null;
         if (onTree) return onTree;
+        // (PC-FEEL, owner 12-03: up a trunk as high as it goes, pushed on a moment: across to the next tree, as live.)
+        const topped = !behaviour && this.o.range && !this.descent.busy() && this.mover.mode === "climb" && next.mode === "climb" && input.amount > 0.5 && Math.abs(next.y - this.mover.y) < 1e-3;
+        this.trunkPushed = topped ? this.trunkPushed + step : 0;
+        if (this.trunkPushed > 0.35) {
+            this.trunkPushed = 0;
+            this.startCrossing(input, now);
+            if (this.crossing) return this.crossFrameStep(input, step, now);
+        }
         next = this.solid(this.mover, next);
         if (!behaviour) next = this.unstick(this.mover, next, input, step);
         // Off an edge (a rock's top, a ledge: more than a slope's 25 cm in a frame), it falls under gravity, never appearing
@@ -822,6 +837,7 @@ export class PracticeRoom {
                 this.log(`[ark practice] refused (${verdict.reason})`);
                 const back = this.motion.last;
                 next = {...next, x: back.x, y: back.y, z: back.z, yaw: back.yaw, mode: back.mode, speed: 0};
+                this.descent.reset();
             }
         }
         // (Kept in a cage, a vivarium or a room: never up through its lid or its ceiling.)
@@ -1339,7 +1355,11 @@ export class PracticeRoom {
         if (at < 0) return;
         const pushed = input.amount > 0.05 && Math.hypot(input.dirX, input.dirZ) > 1e-6;
         const hop = rangeCrossTo(range, at, pushed ? input.dirX : Math.sin(m.yaw), pushed ? input.dirZ : Math.cos(m.yaw));
-        if (!hop) return;
+        if (!hop) {
+            // (PC-FEEL, owner 12-03: out of its reach that way, it stops at the edge and says so.)
+            if (pushed) this.hint = {text: tooFarWord(range.style), until: now + 1500};
+            return;
+        }
         this.crossing = {hop, from: [m.x, m.y, m.z], since: now};
         // (The wire's record starts here, up in the tree: the walk on its drawn places is not sent pose by pose.)
         this.mover = {...m, mode: "climb"};
@@ -1446,6 +1466,16 @@ export class PracticeRoom {
             this.log("[ark practice] takes off from the branch");
             return null;
         }
+        // (PC-FEEL, owner 12-03: back or Down in the crown: over to its trunk and down it, as live.)
+        if (!behaviour && !this.o.kept && this.descent.fromWood({...this.mover, x: was.x, y: was.y, z: was.z, yaw: Math.atan2(was.tx, was.tz)}, input, dt, this.descentGround(), this.bodyR())) {
+            this.canopy = null;
+            this.mover = {...this.mover, x: was.x, y: was.y, z: was.z, yaw: Math.atan2(was.tx, was.tz), mode: "climb", speed: 0};
+            // (The wire's record starts here, as a crossing's: the walk on its drawn places is not sent pose by pose.)
+            this.motion = newMotion(this.mover, now);
+            this.lastCheck = now;
+            this.log("[ark practice] down the trunk");
+            return null;
+        }
         const pace = Math.max(input.run ? Math.max(this.a.run, this.a.walk) : this.a.walk, 0.02);
         const points = this.o.canopy ? this.o.canopy(was.x, was.z, CANOPY_REACH_M + 0.5) : [];
         // (A bug lets go at a branch's end, as the owner asked for bugs, 2026-11-30; a bigger climber holds on there.)
@@ -1502,6 +1532,21 @@ export class PracticeRoom {
             surface: f,
             ride: null
         };
+    }
+
+    /** The terrain as the crown descent reads it (`crown-descent.ts`). */
+    private descentGround() {
+        const t = this.terrain;
+        return {height: (x: number, z: number) => t.height(x, z), cell: (x: number, z: number) => t.cell(x, z), solids: t.solids ?? null, floor: (x: number, z: number, y: number) => standingCell(t, x, z, "ground", y).ground};
+    }
+
+    private bodyR(): number {
+        return Math.max(0.02, Math.min(bodyRadius(this.o.animal.slug, this.a.D), 1.5));
+    }
+
+    /** Its pace up in a tree: its climbing pace, no faster than it walks. */
+    private climbPace(): number {
+        return Math.max(Math.min(this.a.walk, this.a.climb > 0 ? this.a.climb : this.a.walk), 0.02);
     }
 
     /** The surfaces a clinger goes onto: the colliders, the ground, the drawn tops. */
