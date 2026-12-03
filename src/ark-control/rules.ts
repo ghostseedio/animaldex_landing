@@ -516,9 +516,9 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     return drawnRockWall(terrain, from, to, baseAtF, a.height, feet) ? "terrain" : null;
 }
 
-/** The terrain's drawn rocks where they are walls (the wild island's), else null. */
+/** The terrain's drawn rocks, walls as drawn (the wild island's; the town zoo's, lane SURFACES 2026-12-04), else null. */
 function drawnRocksOf(terrain: Terrain) {
-    return terrain.rocks && terrain.island === "wild" ? terrain.rocks : null;
+    return terrain.rocks ?? null;
 }
 
 /** How far apart a path is checked against the drawn rocks (m). */

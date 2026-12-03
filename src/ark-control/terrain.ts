@@ -708,7 +708,7 @@ export function rockTopAt(terrain: Pick<Terrain, "island" | "solids" | "rocks">,
 export function rockStandAt(terrain: Pick<Terrain, "island" | "solids" | "rocks">, x: number, z: number, ground: number, most = Infinity, feet?: number): {y: number; normal: {x: number; y: number; z: number} | null} | null {
     const flat = rockTopAt(terrain, x, z, ground, most);
     // (With its feet known, only what rises from under them: never up through an overhang onto its top.)
-    const drawn = terrain.rocks && terrain.island === "wild" ? (feet === undefined ? terrain.rocks.top(x, z, most, ground + ROCK_PROUD) : terrain.rocks.reach(x, z, Math.max(feet, ground), most, ground + ROCK_PROUD, ground)) : null;
+    const drawn = terrain.rocks ? (feet === undefined ? terrain.rocks.top(x, z, most, ground + ROCK_PROUD) : terrain.rocks.reach(x, z, Math.max(feet, ground), most, ground + ROCK_PROUD, ground)) : null;
     if (drawn && (!flat || drawn.y >= flat.y1)) return {y: drawn.y, normal: {x: drawn.nx, y: drawn.ny, z: drawn.nz}};
     return flat ? {y: flat.y1, normal: null} : null;
 }
@@ -730,7 +730,7 @@ export const FACE_OVER = 0.005;
  */
 export function rockFaceAt(terrain: Pick<Terrain, "island" | "rocks" | "height">, x: number, z: number, y: number): {x: number; y: number; z: number} | null {
     const rocks = terrain.rocks;
-    if (!rocks || terrain.island !== "wild") return null;
+    if (!rocks) return null;
     // (Each point's own ground, so a log's round underside is solid to it: `rock-surfaces.ts` LIP_FILL.)
     const groundAt = (px: number, pz: number) => terrain.height(px, pz);
     let inside = false;

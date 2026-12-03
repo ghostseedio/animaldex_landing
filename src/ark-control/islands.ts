@@ -14,6 +14,7 @@ import type {CellSource, PenInfo, PenPart, WaterKindCode} from "@/ark-control/te
 import type {ColliderLike, Solid} from "@/ark-control/solids";
 import type {RoofIndex} from "@/ark-control/roofs";
 import type {TreeIndex} from "@/ark-control/trees";
+import type {RockSurfaces} from "@/ark-control/rock-surfaces";
 import type {PoolIndex, StoredPool} from "@/ark-control/pools";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 
@@ -148,13 +149,19 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
     const {townWaterSurface} = await import("@/ark-scene/islands/town/drawn-ground");
     const pens = await townPens(open);
     const extra = await townMasonry(open);
-    const solids = solidsFromColliders([...colliders.filter((c) => !extra.replaced.has(c.id)), ...extra.solids]);
+    const built = solidsFromColliders([...colliders.filter((c) => !extra.replaced.has(c.id)), ...extra.solids]);
+    // (Lane SURFACES, coordinator 70 for the owner, 2026-12-04: "town rocks: solid as drawn". The zoo's rocks a body
+    // stands on, walks round and climbs are its drawn rocks' triangles, as the wild island's (`rock-surfaces.ts`); the
+    // rock solids they stand for are left out. World v3 only, as the wild island's.)
+    const {arkWorld} = await import("@/ark-scene/world");
+    const rocks = arkWorld() === "v3" ? await townRocks(open, built) : null;
+    const solids = rocks ? built.filter((s) => !rocks.replaced.has(s.id)) : built;
     const roofs = await townRoofs();
     const trees = await treePlacesOf(sampler, half, false);
     return {
         island: id,
         half,
-        version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|open:${open.join(",")}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}|pools:${poolsKey(extra.pools)}`,
+        version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|open:${open.join(",")}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}|pools:${poolsKey(extra.pools)}${rocks ? `|rocks:${rocksKey(rocks.surfaces.places)}` : ""}`,
         sampler,
         waterKind: (x, z): WaterKindCode => (townWaterSurface(x, z) !== null ? WATER_KIND.FRESH : WATER_KIND.SALT),
         penAt: pens.penAt,
@@ -165,8 +172,21 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
         pools: extra.pools,
         open,
         roofs,
-        ...(trees ? {trees} : {})
+        ...(trees ? {trees} : {}),
+        ...(rocks ? {rocks: rocks.surfaces} : {})
     };
+}
+
+/**
+ * The town zoo's rocks as drawn (`islands/town/drawn-rocks.ts`), in a frame whose origin is at `centre` in the town's
+ * (practice's) or the town's own, and the rock solids of `solids` they stand for (a pool's rim is kept: a wall a swimmer
+ * climbs out over, `terrain.ts` standsOnTop).
+ */
+export async function townRocks(open: readonly string[], solids: readonly Solid[], centre: {x: number; z: number} | null = null): Promise<{surfaces: RockSurfaces; replaced: Set<string>}> {
+    const {townDrawnRocks, replacedBy} = await import("@/ark-scene/islands/town/drawn-rocks");
+    const own = townDrawnRocks(open);
+    const surfaces = centre ? own.centred(centre) : own;
+    return {surfaces, replaced: replacedBy(surfaces, solids, (s) => s.id.includes(":rim"))};
 }
 
 /**

@@ -165,6 +165,19 @@ export class RockSurfaces {
         for (const place of places) this.place(place);
     }
 
+    /** The same rocks read in a frame whose origin is at `centre` in this one's (practice's town: `ark-practice/terrain.ts`). */
+    centred(centre: {x: number; z: number}): RockSurfaces {
+        return new RockSurfaces(
+            this.raw,
+            this.places.map((p) => {
+                const m = p.m.slice();
+                m[12] += centre.x;
+                m[14] += centre.z;
+                return {...p, m};
+            })
+        );
+    }
+
     /**
      * Places that come and go over the island's own (lane SURFACES: what logging leaves on the ground, `forest.ts`), on
      * their own shapes: every ask answers for them as for the island's rocks; the last call's are taken out first. Never

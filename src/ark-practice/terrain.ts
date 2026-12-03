@@ -26,6 +26,8 @@ export type IslandPens = {
     readonly solids?: SolidIndex | null;
     /** The town's roofs as drawn (`roofs.ts`), read in practice's frame: a flyer lands on them as on the server's. */
     readonly roofs?: RoofIndex | null;
+    /** The zoo's rocks as drawn (`islands.ts` townRocks), in practice's frame: stood on and walked round as the server's. */
+    readonly rocks?: RockSurfaces | null;
 };
 
 import {treeIndexOf} from "@/ark-control/trees";
@@ -38,6 +40,7 @@ import type {IslandId} from "@/ark-control/islands";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {SolidIndex, solidsFromColliders, type ColliderLike} from "@/ark-control/solids";
 import {drawnRockSurfaces} from "@/ark-scene/collide/rock-surfaces";
+import type {RockSurfaces} from "@/ark-control/rock-surfaces";
 import {freshWaterAt} from "@/ark-scene/water-level";
 import {arkWorld} from "@/ark-scene/world";
 import {drawnGroundMesh} from "@/ark-scene/grounding/drawn-ground";
@@ -45,18 +48,22 @@ import {WATER_KIND, type WaterKindCode} from "@/ark-control/terrain";
 
 /** Practice's town as the server has it (its pens, its pools, its solids), for a sampler in practice's frame round `centre`. */
 export async function practiceTownPens(sampler: ArkWorldSampler, open: readonly string[], centre: {x: number; z: number}): Promise<IslandPens> {
-    const {islandSource, townCollidersFor} = await import("@/ark-control/islands");
+    const {islandSource, townCollidersFor, townRocks} = await import("@/ark-control/islands");
     const source = await islandSource("town", sampler, {open});
     const set = sampler.colliders as ColliderSet | undefined;
-    const list = set ? await townCollidersFor(set.list, open, centre) : null;
+    const all = set ? await townCollidersFor(set.list, open, centre) : null;
+    // (Lane SURFACES: the zoo's rocks as drawn, in practice's frame, and without the rock solids they stand for, as the
+    // server's: `islands.ts` townRocks.)
+    const rocks = all && source.rocks ? await townRocks(source.open ?? open, solidsFromColliders(all as unknown as ColliderLike[]), centre) : null;
+    const list = all && rocks ? all.filter((c) => !rocks.replaced.has(c.id)) : all;
     const colliders = set && list ? new ColliderSet(list, `${set.version}:core`, [...set.gates]) : null;
     const solids = list ? solidsFromColliders(list as unknown as ColliderLike[]) : [];
     // (Lane SURFACES, the owner 2026-12-03: "a pigeon can't land on them": practice's town had no roofs, so a bird landed
     // at the plan's ridge over the whole footprint, in mid-air over a pitch; now the server's, as drawn.)
     const roofs = source.roofs ? source.roofs.centred(centre) : null;
     const index = solids.length ? new SolidIndex(solids) : null;
-    roofedTops(index, roofs);
-    return {penAt: source.penAt, pens: source.pens, pools: source.pools ?? null, colliders, solids: index, roofs};
+    roofedTops(index, roofs, rocks?.surfaces);
+    return {penAt: source.penAt, pens: source.pens, pools: source.pools ?? null, colliders, solids: index, roofs, rocks: rocks?.surfaces ?? null};
 }
 
 /**
@@ -103,6 +110,8 @@ export class CentredTerrain implements Terrain {
     readonly colliders: ColliderSet | null;
     /** The town's roofs as drawn, read in this square's frame (the server's: `roofs.ts`); null: none known. */
     readonly roofs: RoofIndex | null;
+    /** The zoo's rocks as drawn, in this square's frame (the server's: `rock-surfaces.ts`); null: none known. */
+    readonly rocks: RockSurfaces | null;
 
     constructor(readonly island: IslandId, readonly half: number, sampler: ArkWorldSampler, readonly centre: {x: number; z: number}, islandPens: IslandPens | null = null) {
         this.n = Math.round((half * 2) / CELL_SIZE);
@@ -112,6 +121,7 @@ export class CentredTerrain implements Terrain {
         this.solids = islandPens?.solids ?? null;
         this.colliders = islandPens?.colliders ?? null;
         this.roofs = islandPens?.roofs ?? null;
+        this.rocks = islandPens?.rocks ?? null;
         const poolAt = pools
             ? (x: number, z: number) => {
                   const w = pools.at(x, z);
