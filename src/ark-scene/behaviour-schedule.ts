@@ -26,7 +26,7 @@
  * slot. Nothing here decides anything in the Ark (the server does that).
  */
 
-import {bodyLengthsPerSecond, freeBodyLengthsPerSecond, PACE_CAP, runFactor, swimPaceLength, swimSpeedOf, type ArkBehaviour, type ArkBehaviourProfile, type ArkInteraction, type ArkRoost} from "@/ark-scene/behaviour-profile";
+import {freeBodyLengthsPerSecond, groundLengthsPerSecond, groundRunFactor, PACE_CAP, swimPaceLength, swimSpeedOf, type ArkBehaviour, type ArkBehaviourProfile, type ArkInteraction, type ArkRoost} from "@/ark-scene/behaviour-profile";
 import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength, type NavGrid, type NavPoint} from "@/ark-scene/behaviour-nav";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
@@ -558,7 +558,7 @@ export function reachOf(profile: ArkBehaviourProfile, animal: ScheduleAnimal): n
     const flyer = profile.move === "fly";
     // (On foot at its walk's pace; in the air and the water at its own: the walk clip governs only walking.)
     if (profile.move === "swim") return swimSpeedOf(profile, animal.length) * SLOT_SECONDS * 0.75;
-    return (flyer ? freeBodyLengthsPerSecond(profile) : bodyLengthsPerSecond(profile)) * Math.max(animal.length, 0.05) * (flyer ? 4 : 1) * SLOT_SECONDS * 0.75;
+    return (flyer ? freeBodyLengthsPerSecond(profile) : groundLengthsPerSecond(profile)) * Math.max(animal.length, 0.05) * (flyer ? 4 : 1) * SLOT_SECONDS * 0.75;
 }
 
 /**
@@ -1949,8 +1949,8 @@ function plannedIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, anima
  */
 function tooFarOnFoot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, to: Spot): boolean {
     if (profile.move === "fly" || profile.move === "swim") return false;
-    const pace = bodyLengthsPerSecond(profile) * Math.max(animal.length, 0.05);
-    const most = 1.2 * pace * Math.max(runFactor(profile), 1) * (SLOT_SECONDS - 6) - homeRadius(profile, animal);
+    const pace = groundLengthsPerSecond(profile) * Math.max(animal.length, 0.05);
+    const most = 1.2 * pace * Math.max(groundRunFactor(profile), 1) * (SLOT_SECONDS - 6) - homeRadius(profile, animal);
     const straight = Math.hypot(to.x - animal.home.x, to.z - animal.home.z);
     if (straight > most) return true;
     if (straight < most / 1.6) return false;
@@ -2292,7 +2292,7 @@ function placeStay(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: S
             const l = Math.max(animal.length, 0.05);
             // Never further than its walk's pace covers in the step's time: a slow walker takes small steps.
             const stepTime = beat.beat === "play" ? 0.8 : beat.beat === "stalk" ? 2.5 : 1.2;
-            const most = (bodyLengthsPerSecond(profile) * stepTime) / Math.max(Math.hypot(beat.dx ?? 0, beat.dz ?? 0), 1e-6);
+            const most = (groundLengthsPerSecond(profile) * stepTime) / Math.max(Math.hypot(beat.dx ?? 0, beat.dz ?? 0), 1e-6);
             const k = Math.min(most, 1);
             const nx = x + (Math.sin(yaw) * (beat.dx ?? 0) + Math.cos(yaw) * (beat.dz ?? 0)) * l * k;
             const nz = z + (Math.cos(yaw) * (beat.dx ?? 0) - Math.sin(yaw) * (beat.dz ?? 0)) * l * k;
@@ -2305,7 +2305,7 @@ function placeStay(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: S
             if (world.nav.fits(nx, nz, bodyReachOf(animal, profile.slug), maxSlopeOf(animal)) && within && world.nav.runClear({x, z}, {x: nx, z: nz}, r)) {
                 // A step (a stalk is a creep, slow by intent) takes as long as its walk's own pace says, not a fixed
                 // 1.2 s: a grazer's step at a fifth of its clip's pace played the walk in slow motion.
-                if (beat.beat !== "stalk" && beat.beat !== "play") dur = Math.min(Math.max(Math.hypot(nx - x, nz - z) / (bodyLengthsPerSecond(profile) * l), 0.1), stepTime);
+                if (beat.beat !== "stalk" && beat.beat !== "play") dur = Math.min(Math.max(Math.hypot(nx - x, nz - z) / (groundLengthsPerSecond(profile) * l), 0.1), stepTime);
                 x = nx;
                 z = nz;
             }
@@ -2676,7 +2676,7 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
     if (now.follow && animal.group) {
         const shadow = shadowOf(world, animal, slot, hoursAt);
         const finish = shadow.finish;
-        const pace = bodyLengthsPerSecond(profile) * Math.max(animal.length, 0.05);
+        const pace = groundLengthsPerSecond(profile) * Math.max(animal.length, 0.05);
         const leaderAt = (t: number) => basePoseOnTrip(world, shadow.trips.find((trip) => t >= trip.start && t < trip.end) ?? shadow.trips[shadow.trips.length - 1], t);
         // (MA1) A flock takes off together: when its leader's flight is still to come in the slot, it waits where it is
         // and goes up with its leader, the leader's own run, climb and speed, easing from where it stood into its place
@@ -2758,7 +2758,7 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
     if (!now.to || (Math.hypot(to.x - from.x, to.z - from.z) < 0.05 && Math.abs(to.y - from.y) < 0.05)) mode = "stay";
     // Up off the ground at either end (a branch, a wall, a rock top): a flyer flies it, anything else climbs it.
     if ((mode === "ground" || mode === "water") && (raised(world, from) || raised(world, to))) mode = flies(profile) ? "air" : "surface";
-    const pace = profile.creep ?? bodyLengthsPerSecond(profile) * Math.max(animal.length, 0.05);
+    const pace = profile.creep ?? groundLengthsPerSecond(profile) * Math.max(animal.length, 0.05);
     // A bird walks a few steps; further than that it flies, once the flight is worth it (MA1: a way so short its flight
     // would average under about 0.4 of its cruise, `WALK_SHARE` of what its take-off and landing lose at half a g, is
     // walked, waded or swum when it gets there that way in under WALK_INSTEAD s). A flyer's own way to a spot nearby
@@ -3027,7 +3027,7 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
     // Fitted into the slot: a long way is a run; never more than four fifths of the slot on the way.
     let travel = legs.reduce((sum, leg) => sum + leg.seconds, 0);
     // A long way is a run, at its run's own pace at most (one with no run clip walks it: slowed, never sped up).
-    const runs = runFactor(profile);
+    const runs = groundRunFactor(profile);
     // (A way onto a rock or a wall goes on foot first: that part runs too when it is long. Decision 202: a komodo's
     // 40 m round the rocks to its basking ledge walked at twice its pace.)
     const running = (mode === "ground" || mode === "surface") && travel > SLOT_SECONDS * 0.45 && runs > 1.3;
@@ -3150,8 +3150,8 @@ function shallowsNear(world: ScheduleWorld, animal: ScheduleAnimal, centre: {x: 
  * past its pace cap) takes it in half a slot, the rest of the slot for what it came to do.
  */
 function walkReach(profile: ArkBehaviourProfile, animal: ScheduleAnimal): number {
-    const pace = bodyLengthsPerSecond(profile) * Math.max(animal.length, 0.05);
-    return Math.max(3, animal.length * 6, pace * Math.min(Math.max(runFactor(profile), 1), PACE_CAP) * SLOT_SECONDS * 0.5);
+    const pace = groundLengthsPerSecond(profile) * Math.max(animal.length, 0.05);
+    return Math.max(3, animal.length * 6, pace * Math.min(Math.max(groundRunFactor(profile), 1), PACE_CAP) * SLOT_SECONDS * 0.5);
 }
 
 /**

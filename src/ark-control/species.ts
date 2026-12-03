@@ -36,8 +36,9 @@
 
 import climbSpeeds from "@/ark-control/climb-speeds.json";
 import swimSpeeds from "@/ark-control/swim-speeds.json";
-import arthropodPaces from "@/ark-control/arthropod-paces.json";
-import {behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
+import {arthropodPace, behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
+/** (PC-FEEL: an arthropod's measured walk and run, `behaviour-profile.ts`: the steered and the wild paces share it.) */
+export {arthropodPace};
 import {arkBody, arkStats, type ArkStatsSource} from "@/ark-scene/stats";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
@@ -103,16 +104,6 @@ const MOVE_QUIRKS: Record<string, ArkMove[]> = {"african-bush-elephant": ["burro
 const CLIMB_SPEEDS = (climbSpeeds as unknown as {species: Record<string, [number, string]>}).species;
 /** PC-FEEL: a swimmer's cruise under control from measurements, cited per row (`swim-speeds.json`); else the schedule's pace. */
 const SWIM_SPEEDS = (swimSpeeds as unknown as {species: Record<string, [number, string]>}).species;
-const ARTHROPOD = arthropodPaces as unknown as {groups: Record<string, [number, number, string]>; species: Record<string, string>};
-/**
- * PC-FEEL: an insect's or other arthropod's measured walk and top run in its own body lengths a second, cited per group
- * (`arthropod-paces.json`), or null. The steered paces never go over them: the clips' pace on a body held to 5 cm walked
- * a 1.8 cm jewel beetle at 8.6 lengths a second and ran it at 34, where a beetle walks at about 4 (Smolka et al. 2013).
- */
-export function arthropodPace(slug: string): {walk: number; run: number} | null {
-    const row = ARTHROPOD.groups[ARTHROPOD.species[slug] ?? ""];
-    return row ? {walk: row[0], run: row[1]} : null;
-}
 /** Climbers the behaviour data has no climb move for, each with its source and a measured speed or null (the rule). */
 const CLIMBS = (climbSpeeds as unknown as {climbs: Record<string, [number | null, string]>}).climbs;
 /** The schedule's climbing legs go at this share of its walking pace (`behaviour-schedule.ts` surface legs). */

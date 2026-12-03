@@ -1,5 +1,5 @@
 {
- "about": "PC-FEEL (coordinator 70 for the owner, 2026-12-04: 'measure every insect and arthropod's steered speed against real figures in body lengths per second, cited; clamp to real values'). Per group [walk, top run] in body lengths a second of the animal's own drawn length, cited per group (est. rows say so); `species` maps each walking arthropod to its group, from the rig build's taxonomy (scripts/ark-arthropod-paces.mjs). The steered walk, run and sprint never go over them (species.ts); the wild schedule's pace is untouched.",
+ "about": "PC-FEEL (coordinator 70 for the owner, 2026-12-04: 'measure every insect and arthropod's steered speed against real figures in body lengths per second, cited; clamp to real values'). Per group [walk, top run] in body lengths a second of the animal's own drawn length, cited per group (est. rows say so); `species` maps each walking arthropod to its group, from the rig build's taxonomy (scripts/ark-arthropod-paces.mjs). Neither the steered walk, run and sprint (ark-control/species.ts) nor the wild schedule's walk and run (behaviour-profile.ts groundLengthsPerSecond, groundRunFactor: behaviour-schedule.ts, behaviour-recipes.ts) go over them.",
  "groups": {
   "cockroach": [
    12,

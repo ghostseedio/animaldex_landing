@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import table from "@/ark-scene/behaviours.json";
 import fixtureV2 from "@/ark-scene/fixtures/snapshot-v2.json";
-import {ARK_BEHAVIOURS, ARK_INTERACTIONS, behaviourProfile, decodeBehaviourRow, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
+import {ARK_BEHAVIOURS, ARK_INTERACTIONS, arthropodPace, behaviourProfile, decodeBehaviourRow, groundLengthsPerSecond, groundRunFactor, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
 import {forgetSchedules, kthNearest, withLazyRoost, amphibious, awakeAt, bodyRadiusOf, groupSpread, homeRadius, rangeReach, maxSlopeOf, poseOnTrip, restingAtRoost, roostOf, scheduleWorld, spaceHomes, spaceHomesTasks, SAFE_METRES, SAFE_MOST, SLOT_SECONDS, slotStart, threatAt, tripAt, waryRange, wireThreats, WARY_METRES, type HomeInput, type ScheduleAnimal, type SpacedHome, type Trip} from "@/ark-scene/behaviour-schedule";
 import {SlicedBuild} from "@/ark-scene/behaviour-build";
 import {hashString} from "@/ark-scene/world";
@@ -684,7 +684,10 @@ test("walking goes at its walk clip's own pace: a pace ratio of 0.8-1.3 (running
             const ground = !p.aloft && !last.aloft && p.y >= -0.01 && last.y >= -0.01;
             // (Down to slow walkers too, decision 202: a 0.05 m/s floor hid a bullfrog walking at 1.8 times its clip.)
             if (ground && speed > Math.max(0.002, 0.15 * length) && (p.beat === "walk" || p.beat === "run" || p.beat === "step")) {
-                const clip = p.beat === "run" && i.profile.runPace ? i.profile.runPace : i.profile.walkPace!;
+                // (PC-FEEL 2026-12-04: an insect's or other arthropod's walk is held to its measured lengths a second,
+                // `arthropodPace`, and its clip plays slower with it: its pace is measured against the held one.)
+                const held = arthropodPace(i.a.model_slug) ? groundLengthsPerSecond(i.profile) : null;
+                const clip = p.beat === "run" && i.profile.runPace ? (held !== null ? held * groundRunFactor(i.profile) : i.profile.runPace) : held ?? i.profile.walkPace!;
                 const ratio = speed / length / clip;
                 ratios.push(ratio);
                 walking++;

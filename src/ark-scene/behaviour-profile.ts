@@ -12,6 +12,7 @@
  */
 
 import table from "@/ark-scene/behaviours.json";
+import arthropodPaces from "@/ark-control/arthropod-paces.json";
 
 export const ARK_BEHAVIOURS = ["rest", "wander", "forage", "graze", "drink", "perch", "soar", "fly", "swim", "dive", "bask", "burrow", "climb", "groom", "hide", "flee", "flock", "visit_flowers", "circle_light", "stalk"] as const;
 export type ArkBehaviour = (typeof ARK_BEHAVIOURS)[number];
@@ -255,6 +256,37 @@ export function swimSpeedOf(profile: ArkBehaviourProfile, length: number): numbe
     const L = profile.move === "swim" ? swimPaceLength(length) : Math.max(length, 0.05);
     if (!floatsOnWater(profile)) return freeBodyLengthsPerSecond(profile) * L * 1.4;
     return Math.min(swimBodyLengthsPerSecond(profile) * L * 1.4, Math.sqrt(Math.max(length, 0.05)));
+}
+
+const ARTHROPOD = arthropodPaces as unknown as {groups: Record<string, [number, number, string]>; species: Record<string, string>};
+/**
+ * PC-FEEL: an insect's or other arthropod's measured walk and top run in its own body lengths a second, cited per group
+ * (`ark-control/arthropod-paces.json`, `scripts/ark-arthropod-paces.mjs`), or null. Neither the steered paces
+ * (`ark-control/species.ts`) nor the wild ones (`groundLengthsPerSecond`, `groundRunFactor`) go over them: the clips'
+ * pace on a body held to 5 cm walked a 1.8 cm jewel beetle at 8.6 lengths a second and ran it at 34, where a beetle walks
+ * at about 4 (Smolka et al. 2013).
+ */
+export function arthropodPace(slug: string | null | undefined): {walk: number; run: number} | null {
+    const row = slug ? ARTHROPOD.groups[ARTHROPOD.species[slug] ?? ""] : undefined;
+    return row ? {walk: row[0], run: row[1]} : null;
+}
+
+/**
+ * Its walk on the ground in the wild (body lengths a second): its clip's pace (`bodyLengthsPerSecond`), and for an insect
+ * or other arthropod never over its measured walk (PC-FEEL, coordinator 70 2026-12-04: "the wild pace: the same table").
+ * Its walk clip then plays slower with it, so its feet keep their hold.
+ */
+export function groundLengthsPerSecond(profile: ArkBehaviourProfile): number {
+    const own = bodyLengthsPerSecond(profile);
+    const real = arthropodPace(profile.slug);
+    return real ? Math.min(own, real.walk) : own;
+}
+
+/** Its run over its walk in the wild (`runFactor`), and for an arthropod never past its measured top run (`arthropodPace`). */
+export function groundRunFactor(profile: ArkBehaviourProfile): number {
+    const runs = runFactor(profile);
+    const real = arthropodPace(profile.slug);
+    return real ? Math.max(Math.min(runs, real.run / groundLengthsPerSecond(profile)), 1) : runs;
 }
 
 /** How many times its walking pace it runs (its run clip's pace over its walk's, so the run plays at its own rate; 1: it never runs). */

@@ -26,7 +26,7 @@ import table from "@/ark-scene/recipes.json";
 import groupRecipes from "@/ark-scene/group-recipes.json";
 import {BLOCKS, type BlockDef} from "@/ark-scene/behaviour-blocks";
 import {AFTER_BLOCKS, ENTRY_BLOCKS, EXIT_BLOCKS, TEMPLATES, type AfterStyle, type CarryAt, type EntryStyle, type ExitStyle, type Posture, type PreyKind, type Target, type Template, type TemplateStep} from "@/ark-scene/recipe-templates";
-import {behaviourProfile, bodyLengthsPerSecond, hasBehaviourProfile, freeBodyLengthsPerSecond, runFactor, swimSpeedOf, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
+import {arthropodPace, behaviourProfile, groundLengthsPerSecond, groundRunFactor, hasBehaviourProfile, freeBodyLengthsPerSecond, swimSpeedOf, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {ArkBeat, HoursAt, ScheduleAnimal, ScheduleWorld, Spot, Trip, TripMode, TripPose} from "@/ark-scene/behaviour-schedule";
 import type {AttachPoint, AttachTag} from "@/ark-scene/world-sampler";
 import {hashString} from "@/ark-scene/world";
@@ -839,7 +839,10 @@ export function forgetRecipes() {
 }
 
 function pace(profile: ArkBehaviourProfile, length: number): number {
-    return Math.max(bodyLengthsPerSecond(profile) * Math.max(length, 0.05), 0.08);
+    // (PC-FEEL: an insect or other arthropod held to its measured walk is not lifted to the floor's 8 cm a second: a
+    // caterpillar went at 0.45 of its length a second by it, its own 0.06.)
+    const walk = groundLengthsPerSecond(profile) * Math.max(length, 0.05);
+    return arthropodPace(profile.slug) ? walk : Math.max(walk, 0.08);
 }
 
 /**
@@ -849,7 +852,7 @@ function pace(profile: ArkBehaviourProfile, length: number): number {
  * times 1.4: a harbour seal chasing fish swam at a fixed 0.3 m/s, 2.1 times its clip's).
  */
 function speedOf(block: BlockDef, walk: number, height: number, profile: ArkBehaviourProfile, length: number, fast = false): number {
-    const runs = Math.min(runFactor(profile), 2.3);
+    const runs = Math.min(groundRunFactor(profile), 2.3);
     const swim = fast ? swimBurst(profile, length) : swimCruise(profile, length);
     switch (block.id) {
         case "run":
@@ -1483,7 +1486,7 @@ function buildEpisode(ctx: BuildContext): Episode | null {
             if (block.id === "shake_off" && waterShakeOf(owner.slug)) block = SHAKE_STILL;
             // (A strike lunges forward its own reach, a third of a body or so: it goes on from there.)
             // (No quicker than it runs: a slow-clipped animal strikes with its head, the body barely moving.)
-            const lunge = block.id === "strike" ? Math.min((block.surge ?? 0.3) * length, 0.8, walk * Math.min(runFactor(owner.profile), 2.3) * (step.s ? step.s[0] : 0.4)) : 0;
+            const lunge = block.id === "strike" ? Math.min((block.surge ?? 0.3) * length, 0.8, walk * Math.min(groundRunFactor(owner.profile), 2.3) * (step.s ? step.s[0] : 0.4)) : 0;
             let target = block.motion === "travel" ? resolveTarget(loopCtx, step, block, pos, random, yaw, t) : lunge ? {x: pos.x + Math.sin(yaw) * lunge, y: pos.y, z: pos.z + Math.cos(yaw) * lunge} : pos;
             // A plunge from too low, too high or with ground in the way: it flies out over the water, hovers, and plunges
             // from there (as a kingfisher does where there is no perch over the water).

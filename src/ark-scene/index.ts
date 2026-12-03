@@ -206,7 +206,7 @@ import {ARK_FLYERS} from "@/ark-scene/flyers";
 import {huntChoice} from "@/ark-scene/hunt-acts";
 import {catchAt} from "@/ark-scene/web-catch";
 import {animationTargets, behaviourState, sameBehaviour, type ArkBehaviourState} from "@/ark-scene/behaviour-state";
-import {behaviourProfile, bodyLengthsPerSecond, runFactor, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
+import {arthropodPace, behaviourProfile, groundLengthsPerSecond, groundRunFactor, type ArkBehaviourProfile} from "@/ark-scene/behaviour-profile";
 import {attachedOn, tripPhase} from "@/ark-scene/collide/attach";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {backProfile, chooseHost, excursionAt, nearestVertex, profileSpot, skinVertex, type BackProfile, groundHop, hopArc, hopFlight, hops, hostSurface, hostTier, nightNow, riderOf, spotOf, type GroundHop, type HostFrame, type RiderSpec, type Surface as RideSurface} from "@/ark-scene/riders";
@@ -2821,7 +2821,7 @@ const walkOf = (slug: string): number => {
         everyone: () => entries.filter((entry) => (scheduled(entry) && entry.sched!.wired && entry.sched!.pose) || collideActing(entry) || (entry.place.hamlet && !entry.visitor && entry.residentAt)),
         last: (entry) => (collideActing(entry) ? {x: entry.act!.x, z: entry.act!.z, at: worldMs() / 1000} : entry.sched?.pose ? {x: entry.sched.pose.x, z: entry.sched.pose.z, at: entry.sched.at} : entry.residentAt ?? null),
         // (A resident walks its door route over a door beat: never faster than 3 m/s.)
-        speed: (entry) => (entry.sched ? bodyLengthsPerSecond(entry.sched.profile) * Math.max(entry.full, 0.05) * Math.max(runFactor(entry.sched.profile), 1) * 1.5 : 3)
+        speed: (entry) => (entry.sched ? groundLengthsPerSecond(entry.sched.profile) * Math.max(entry.full, 0.05) * Math.max(groundRunFactor(entry.sched.profile), 1) * 1.5 : 3)
     });
     // Lane GB: the town's moving cars stop short of its animals. The town's animals near a point at a moment: their shared
     // poses (the schedule's, the same for every viewer, whatever each draws) and L5's bodies; null until they are wired.
@@ -4565,6 +4565,10 @@ const walkOf = (slug: string): number => {
         // (REAL-REPRODUCTION: a creeper at its own centimetres a minute, its clip slowed to match.)
         const creep = behaviourProfile(entry.animal.model_slug).creep;
         if (creep) crawl.speed = Math.min(crawl.speed, creep);
+        // (PC-FEEL: an insect's or other arthropod's crawl at its measured walk at most, `arthropodPace`, its clip slowed
+        // to match: a caterpillar's rig crawled its walk clip's 0.9 of its length a second, a caterpillar 0.06.)
+        const real = arthropodPace(entry.animal.model_slug);
+        if (real) crawl.speed = Math.min(crawl.speed, real.walk * entry.length);
         const dt = frameDt;
         const moving = entry.state.kind === "awake" && crawl.speed > 0;
         if (crawl.pause > 0 || !moving) {
@@ -4657,7 +4661,11 @@ const walkOf = (slug: string): number => {
         const reach = surface === "around" || surface === "roof" ? 0 : surface === "water" ? 0.2 : surface === "flower" ? Math.min(0.02, 2 * L) : Math.min(Math.max(5 * L, 0.03), 0.35);
         // (REAL-REPRODUCTION: a creeper, a snail or a slug, goes out and back at its own centimetres a minute.)
         const creep = behaviourProfile(entry.animal.model_slug).creep;
-        const period = creep && reach ? Math.max(11 + 9 * entry.phase, (reach * 2) / 0.64 / creep) : 11 + 9 * entry.phase;
+        // (PC-FEEL: and an arthropod at its measured walk at most, `arthropodPace`: a millipede's or a caterpillar's
+        // out and back takes the longer.)
+        const real = arthropodPace(entry.animal.model_slug);
+        const slow = creep ?? (real ? real.walk * L : 0);
+        const period = slow && reach ? Math.max(11 + 9 * entry.phase, (reach * 2) / 0.64 / slow) : 11 + 9 * entry.phase;
         const u = (((time / period + entry.phase) % 1) + 1) % 1;
         // Out (0–0.32), a pause, back (0.5–0.82), a pause; the turn round in each pause.
         const out = u < 0.32 ? easeInOut(u / 0.32) : u < 0.5 ? 1 : u < 0.82 ? 1 - easeInOut((u - 0.5) / 0.32) : 0;

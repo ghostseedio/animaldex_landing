@@ -1,5 +1,6 @@
 // PC-FEEL (coordinator 70 for the owner, 2026-12-04): an insect's or other arthropod's measured walk and top run in body
-// lengths a second, cited per group, for the steered paces (`src/ark-control/species.ts`).
+// lengths a second, cited per group, for the steered paces (`src/ark-control/species.ts`) and the wild ones
+// (`src/ark-scene/behaviour-profile.ts` groundLengthsPerSecond / groundRunFactor).
 // usage: node scripts/ark-arthropod-paces.mjs [plans.json]   (default ~/animaldex-talking-models/rig/plans.json, the rig
 // build's per-species taxonomy) > src/ark-control/arthropod-paces.json
 import fs from "node:fs";
@@ -72,7 +73,7 @@ for (const slug of [...(bodies.i ?? [])].sort()) {
 }
 const used = new Set(Object.values(species));
 process.stdout.write(JSON.stringify({
-    about: "PC-FEEL (coordinator 70 for the owner, 2026-12-04: 'measure every insect and arthropod's steered speed against real figures in body lengths per second, cited; clamp to real values'). Per group [walk, top run] in body lengths a second of the animal's own drawn length, cited per group (est. rows say so); `species` maps each walking arthropod to its group, from the rig build's taxonomy (scripts/ark-arthropod-paces.mjs). The steered walk, run and sprint never go over them (species.ts); the wild schedule's pace is untouched.",
+    about: "PC-FEEL (coordinator 70 for the owner, 2026-12-04: 'measure every insect and arthropod's steered speed against real figures in body lengths per second, cited; clamp to real values'). Per group [walk, top run] in body lengths a second of the animal's own drawn length, cited per group (est. rows say so); `species` maps each walking arthropod to its group, from the rig build's taxonomy (scripts/ark-arthropod-paces.mjs). Neither the steered walk, run and sprint (ark-control/species.ts) nor the wild schedule's walk and run (behaviour-profile.ts groundLengthsPerSecond, groundRunFactor: behaviour-schedule.ts, behaviour-recipes.ts) go over them.",
     groups: Object.fromEntries(Object.entries(GROUPS).filter(([g]) => used.has(g))),
     species,
 }, null, 1) + "\n");
