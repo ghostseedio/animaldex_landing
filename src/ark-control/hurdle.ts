@@ -73,6 +73,8 @@ export function hurdleAhead(s: MoverState, input: ControlInput, ctx: MoveContext
     const name = hurdleName(hit.kind);
     const top = hit.y1 - ground;
     const say = (text: string): HurdleCall => ({input, solid: hit, say: at > near ? null : text});
+    // (A climber walks into a tree and up it, `stepMover`'s walk-in climb (owner 12-03): no word of going round.)
+    if (hit.kind === "trunk" && a.canClimb) return {input, solid: hit, say: null};
     if (ROUND.has(hit.kind)) return say(`Going round the ${name}`);
     if (!arc) return say(`It can't jump: going round the ${name}`);
     if (s.t < (s.leapReady ?? 0)) return {input, solid: hit, say: null};

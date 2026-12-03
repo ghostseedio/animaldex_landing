@@ -984,6 +984,8 @@ export class PracticeRoom {
             this.hint = {text, until: now + 1500};
             return input;
         };
+        // (A climber walks into a tree and up it, the core's walk-in climb (owner 12-03): no word of going round.)
+        if (hit.kind === "trunk" && this.a.canClimb) return input;
         if (hit.kind === "building" || hit.kind === "trunk" || hit.kind === "cliff") return say(`Going round the ${name}`);
         if (!arc) return say(`It can't jump: going round the ${name}`);
         if (now / 1000 < (m.leapReady ?? 0)) return input;

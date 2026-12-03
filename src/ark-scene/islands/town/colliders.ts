@@ -71,7 +71,9 @@ export function townColliderList(open: readonly string[], origin: {x: number; z:
             const drawn = t ? placedTrunk(t.asset, {root: {x: t.x + ox, y: t.y, z: t.z + oz}, rotation: t.rotation, scale: t.scale}) : null;
             if (drawn && drawn.r0 > CONE_MIN_R) {
                 const y0 = g - 0.2;
-                const y1 = g + 3;
+                // (PC-FEEL, the owner 12-03, "make it any tree": up to where its drawn trunk is climbed (`placedTrunk`'s
+                // height), not 3 m: a climber walked into a 17 m lime stopped at 3 m, under 277 of 361 trees' drawn tops.)
+                const y1 = Math.max(g + 3, drawn.y + drawn.height);
                 const reach = drawn.r0 + (Math.hypot(drawn.lx, drawn.lz) + Math.max(drawn.taper, 0)) * Math.max(y1 - drawn.y, 0);
                 out.push({shape: "circle", kind: "trunk", id: `town:${o.id}`, cx: drawn.x, cz: drawn.z, r: drawn.r0, reach, y0, y1, gap: 0, cone: {y: drawn.y, lx: drawn.lx, lz: drawn.lz, taper: drawn.taper}});
                 continue;

@@ -153,3 +153,72 @@ test("lane SURFACES trunks: a climber holds a drawn trunk at its bark and climbs
     assert.ok(Math.abs(at.y - 9) < 0.01, `up to the drawn top (${at.y.toFixed(2)} m)`);
     assert.equal(climb(3).mode, "ground", "nothing to hold 3 m out");
 });
+
+test("PC-FEEL walk-in climb (owner 12-03): a climber walked into a trunk climbs it, no button; back brings it down and off; a non-climber is blocked; brushing past is no climb", async () => {
+    const {SolidIndex} = await import("@/ark-control/solids");
+    const {cellAtPoint} = await import("@/ark-control/terrain");
+    const {NO_INPUT, startMover, stepMover} = await import("@/ark-control/movement");
+    const solids = new SolidIndex([{kind: "trunk", id: "trunk:t", y0: -0.2, y1: 9, gap: 0, shape: "circle", x: 0, z: 0, r: 0.3}]);
+    const base: TerrainCell = {height: 0, slope: 0, depth: 0, water: WATER_KIND.NONE, flags: CELL.WALK, climbTop: 0, zone: "woodland", area: null, pen: null, surface: 0, floor: 0, canopy: 0} as unknown as TerrainCell;
+    const terrain = {half: 50, solids, height: () => 0, cell: (x: number, z: number) => cellAtPoint(solids, base, x, z)} as never;
+    const ctxOf = (slug: string) => ({a: abilitiesOf(slug), facts: {id: "00000000-0000-4000-8000-00000000e002", slug, zone: "woodland" as const, area: null, enclosure: null}, terrain, sig: null});
+    const push = (dirX: number, dirZ: number) => ({...NO_INPUT, dirX, dirZ, amount: 1});
+    const run = (ctx: ReturnType<typeof ctxOf>, s: ReturnType<typeof startMover>, input: ReturnType<typeof push>, secs: number, until?: (s: ReturnType<typeof startMover>) => boolean) => {
+        for (let i = 0; i < secs * 60 && !(until && until(s)); i++) s = stepMover(s, input, 1 / 60, ctx);
+        return s;
+    };
+    // A northern pig-tailed macaque 3 m west of the trunk walks east into it.
+    const mac = ctxOf("northern-pig-tailed-macaque");
+    assert.ok(mac.a.canClimb);
+    let s = startMover({x: -3, y: 0, z: 0, yaw: Math.PI / 2, mode: "ground"} as never, mac);
+    s = run(mac, s, push(1, 0), 8, (q) => q.mode === "climb");
+    assert.equal(s.mode, "climb", "walked into the trunk, it holds on");
+    assert.ok(Math.hypot(s.x, s.z) < 0.3 + mac.a.radius + 0.2, `at the bark (${Math.hypot(s.x, s.z).toFixed(2)} m out)`);
+    s = run(mac, s, push(1, 0), 30);
+    assert.equal(s.mode, "climb");
+    assert.ok(s.y > 8.9, `forward goes up the trunk, to its top (${s.y.toFixed(2)} m)`);
+    s = run(mac, s, push(-1, 0), 30, (q) => q.mode === "ground");
+    assert.equal(s.mode, "ground", "back comes down and steps off at the foot");
+    assert.ok(Math.abs(s.y) < 0.01);
+    s = run(mac, s, push(-1, 0), 1);
+    assert.equal(s.mode, "ground", "and walks away");
+    assert.ok(s.x < -0.6, "away from the trunk");
+    // Brushing past the trunk (walking north beside it): no climb.
+    let by = startMover({x: -(0.3 + mac.a.radius + 0.05), y: 0, z: -3, yaw: 0, mode: "ground"} as never, mac);
+    by = run(mac, by, push(0, 1), 5);
+    assert.equal(by.mode, "ground", "a trunk it brushes past is not one it walks into");
+    assert.ok(by.z > 1, `it went on past (${by.z.toFixed(2)})`);
+    // A domestic pig walked into it is blocked, as before.
+    const pig = ctxOf("domestic-pig");
+    assert.ok(!pig.a.canClimb);
+    let p = startMover({x: -3, y: 0, z: 0, yaw: Math.PI / 2, mode: "ground"} as never, pig);
+    p = run(pig, p, push(1, 0), 6);
+    assert.equal(p.mode, "ground");
+    assert.ok(Math.hypot(p.x, p.z) >= 0.3 + pig.a.radius - 0.05, "it stops at the bark");
+});
+
+test("PC-FEEL walk-in climb, live mover: no word of going round, up at its climbing pace, no self-check correction", async () => {
+    const {SolidIndex} = await import("@/ark-control/solids");
+    const {cellAtPoint} = await import("@/ark-control/terrain");
+    const {NO_INPUT} = await import("@/ark-control/movement");
+    const {ControlMover, ControlWorld} = await import("@/ark-scene/control/mover");
+    const solids = new SolidIndex([{kind: "trunk", id: "trunk:t", y0: -0.2, y1: 9, gap: 0, shape: "circle", x: 0, z: 0, r: 0.3}]);
+    const base: TerrainCell = {height: 0, slope: 0, depth: 0, water: WATER_KIND.NONE, flags: CELL.WALK, climbTop: 0, zone: "woodland", area: null, pen: null, surface: 0, floor: 0, canopy: 0} as unknown as TerrainCell;
+    const terrain = {island: "wild", half: 50, solids, trees: null, height: () => 0, cell: (x: number, z: number) => cellAtPoint(solids, base, x, z)} as never;
+    let clock = 0;
+    const m = new ControlMover(ControlWorld.of({wild: {terrain}}), {id: "00000000-0000-4000-8000-0000000000c2", slug: "northern-pig-tailed-macaque", zone: "woodland", area: null}, {x: -3, y: 0, z: 0, yaw: Math.PI / 2, mode: "ground"}, {selfCheck: true, now: () => clock, autoJump: true, autoPerch: true});
+    const words = new Set<string>();
+    let pose = m.pose();
+    let at = -1;
+    for (let i = 0; i < 60 * 12; i++) {
+        clock += 1000 / 60;
+        pose = m.step({...NO_INPUT, dirX: 1, dirZ: 0, amount: 1}, 1 / 60);
+        if (m.hurdleWord) words.add(m.hurdleWord);
+        if (pose.mode === "climb" && at < 0) at = i;
+    }
+    assert.ok(at >= 0 && at < 60 * 6, "walked in and climbing");
+    const climbed = 12 - at / 60;
+    assert.ok(pose.y > Math.min(8.9, abilitiesOf("northern-pig-tailed-macaque").climb * (climbed - 0.5)), `at its climbing pace (${pose.y.toFixed(2)} m in ${climbed.toFixed(1)} s)`);
+    assert.deepEqual(Array.from(words).filter((w) => /round/.test(w)), [], "no 'going round the tree'");
+    assert.equal(m.corrections, 0);
+});

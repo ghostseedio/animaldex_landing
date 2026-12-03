@@ -8,7 +8,7 @@
  * - **Words**: English here (`HUD_WORDS`); they move into the Ark's 45 locale bundles before control goes public
  *   (contract §8, decision 541).
  * - **The buttons** follow the body plan and where it is (`hudButtons`): Run; Up and Down in the water (and for a
- *   flyer aloft); Fly and Land for a flyer; Dig for a digger; Climb for a climber. Then the kind's own buttons
+ *   flyer aloft); Fly and Land for a flyer; Dig for a digger (a climber climbs by walking into a tree: no button). Then the kind's own buttons
  *   (decision 550: `buttonsOf`, practice's panel's list, labelled with the data's own words by `buttonLabel`), greyed
  *   with why when they can't be used (practice: Hunt and Court "shared mode only"). Never a fixed Share / Show food /
  *   Back off row.
@@ -62,7 +62,7 @@ export function outcomeLine(answer: {kind: "hunt"; result: HuntResult} | {kind: 
 export type HudButton = {id: HeldButton | PressButton; held: boolean};
 
 /** The body plan's buttons where it is now (touch only: a desktop has keys). */
-export function hudButtons(a: Pick<Abilities, "canFly" | "canClimb" | "canBurrow">, mode: Mode): HudButton[] {
+export function hudButtons(a: Pick<Abilities, "canFly" | "canBurrow">, mode: Mode): HudButton[] {
     const out: HudButton[] = [];
     if (mode !== "air") out.push({id: "run", held: true});
     if (mode === "swim" || mode === "paddle" || mode === "air" || mode === "climb") {
@@ -70,7 +70,8 @@ export function hudButtons(a: Pick<Abilities, "canFly" | "canClimb" | "canBurrow
     }
     if (a.canFly) out.push(mode === "air" ? {id: "land", held: false} : {id: "takeoff", held: false});
     if (a.canBurrow && (mode === "ground" || mode === "burrow")) out.push({id: "dig", held: false});
-    if (a.canClimb && (mode === "ground" || mode === "climb")) out.push({id: "climb", held: false});
+    // (No Climb: a climber walks into a tree and up it, and back down and off it, with the stick alone (owner 12-03); a
+    // button that did only that was a dead one. The F key stays: a bird's way onto a branch, `perch-steer.ts`.)
     return out;
 }
 

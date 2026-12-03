@@ -95,6 +95,9 @@ test("hud: the buttons follow the body plan and where it is; the line says only 
     assert.ok(ids("golden-eagle", "air").includes("land") && ids("golden-eagle", "air").includes("up") && !ids("golden-eagle", "air").includes("run"));
     assert.ok(ids("golden-eagle", "ground").includes("takeoff"));
     assert.ok(ids("atlantic-salmon", "swim").includes("down"));
+    // (Owner 12-03: a climber climbs by walking into a tree; no Climb button, on the ground or up the trunk.)
+    assert.ok(abilitiesOf("northern-pig-tailed-macaque").canClimb && !ids("northern-pig-tailed-macaque", "ground").includes("climb") && !ids("northern-pig-tailed-macaque", "climb").includes("climb"));
+    assert.ok(ids("northern-pig-tailed-macaque", "climb").includes("up") && ids("northern-pig-tailed-macaque", "climb").includes("down"));
     assert.equal(outcomeLine({kind: "hunt", result: "caught"}), "Caught");
     assert.equal(outcomeLine({kind: "refusal", code: "not_now"}), "Not just now");
     assert.match(outcomeLine({kind: "void", reason: "too_few"}), /Too few/);

@@ -363,7 +363,10 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
             next.y = groundHere;
             return next;
         }
-        if (input.climb && a.canClimb && s.mode === "ground" && cellHere.flags & CELL.CLIMB && holdAt(ctx, s.x, s.z)) {
+        // (The owner, 2026-12-03: "make it climb automatically when walking into a tree": a climber pushed on into what it
+        // holds on to (a trunk, a rock's or a cliff's face, a post) takes hold and climbs, no button: `holdAhead`. Forward
+        // goes up, back comes down and steps off at the foot: `finishClimb`.)
+        if (a.canClimb && s.mode === "ground" && cellHere.flags & CELL.CLIMB && (input.climb ? holdAt(ctx, s.x, s.z) : input.amount > AUTO_CLIMB_PUSH && holdAhead(ctx, s.x, s.z, s.y, input.dirX, input.dirZ))) {
             next.mode = "climb";
             next.clip = "climb";
             next.switchUntil = t + (SWITCH_SECONDS.climb ?? 0.25);
@@ -1064,6 +1067,38 @@ function holdAt(ctx: MoveContext, x: number, z: number): boolean {
     return false;
 }
 const CLIMB_HOLDS: ReadonlySet<string> = new Set(["trunk", "rock", "cliff", "post", "log", "shrub"]);
+
+/**
+ * PC-FEEL (the owner, 2026-12-03): whether a climber at (x, y, z) pushed the way (dirX, dirZ) walks into something it holds on
+ * to: one at its body (`AUTO_CLIMB_TOUCH`) that a step that way brings it nearer, at most 60° off its push (a trunk it
+ * brushes past is not one it walks into). Without solids known (a fixture's grid): nothing to walk into (F's `holdAt`
+ * takes the cell alone there).
+ */
+export function holdAhead(ctx: MoveContext, x: number, z: number, y: number, dirX: number, dirZ: number): boolean {
+    const solids = ctx.terrain.solids;
+    if (!solids) return false;
+    const len = Math.hypot(dirX, dirZ);
+    if (len < 1e-6) return false;
+    const ux = (dirX / len) * AUTO_CLIMB_PROBE;
+    const uz = (dirZ / len) * AUTO_CLIMB_PROBE;
+    // (At the bark: as near as the walk stops it (its half width and SOLID_PAD_M) and a little, not just in its hold's reach.)
+    const reach = ctx.a.radius + AUTO_CLIMB_TOUCH;
+    const h = Math.max(ctx.a.height, 0.02);
+    for (const s of solids.near(x, z, reach)) {
+        if (!CLIMB_HOLDS.has(s.kind)) continue;
+        // (Where its body's height reaches it: a leaning trunk is nearer there than at its foot, lane SURFACES' cone.)
+        const d = solidDistance(s, x, z, y, h);
+        // (A step of AUTO_CLIMB_PROBE straight at it brings it that much nearer; at 60° off, half that.)
+        if (d <= reach && d - solidDistance(s, x + ux, z + uz, y, h) >= AUTO_CLIMB_PROBE * 0.5) return true;
+    }
+    return false;
+}
+/** How hard the stick pushes (0..1) before walking into a hold climbs it: more than a nudge. */
+export const AUTO_CLIMB_PUSH = 0.3;
+/** How near its bark a climber's side is to walk into it (m): the walk's stop (SOLID_PAD_M) and a few cm of slack. */
+const AUTO_CLIMB_TOUCH = 0.06;
+/** The probe step that finds which way a hold is (m). */
+const AUTO_CLIMB_PROBE = 0.05;
 /** A climber's middle within this much more than its half width of what it holds (m): the pad and a little more. */
 const CLIMB_HOLD_SLACK = 0.15;
 
