@@ -351,7 +351,11 @@ export function rockStepUp(a: Abilities): number {
 export function rockStepOnto(a: Abilities, terrain: Terrain, x: number, z: number, y: number): number | null {
     const up = rockStepUp(a);
     if (up <= 0) return null;
-    const rock = rockStandAt(terrain, x, z, terrain.height(x, z), y + up, y);
+    // (Its reach is from the ground where the ground there is higher than its feet: up a zoo house's plinth onto its
+    // floor, the rockwork on the floor is reached from the floor, not from the foot of the plinth, lane SURFACES.)
+    const ground = terrain.height(x, z);
+    const feet = Math.max(y, ground);
+    const rock = rockStandAt(terrain, x, z, ground, feet + up, feet);
     return rock && rock.y > y + ROCK_STAND_BELOW ? rock.y : null;
 }
 

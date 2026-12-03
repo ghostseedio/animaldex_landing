@@ -41,6 +41,11 @@ function vertex(column: number, row: number): number {
     return heights[k];
 }
 
+/** A vertex of the ground tile (its column and row on the `TOWN_SEGMENTS` grid over the town's square), as drawn. */
+export function townTileVertex(column: number, row: number): number {
+    return vertex(column, row);
+}
+
 function outside(x: number, z: number): boolean {
     return x <= -TOWN_HALF || z <= -TOWN_HALF || x >= TOWN_HALF || z >= TOWN_HALF;
 }

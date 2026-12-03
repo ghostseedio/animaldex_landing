@@ -28,6 +28,8 @@ export type IslandPens = {
     readonly roofs?: RoofIndex | null;
     /** The zoo's rocks as drawn (`islands.ts` townRocks), in practice's frame: stood on and walked round as the server's. */
     readonly rocks?: RockSurfaces | null;
+    /** The town's ground as drawn (`islands.ts` townGround), in the town's own frame: the server's, to the bit. */
+    readonly ground?: GroundMesh | null;
 };
 
 import {treeIndexOf} from "@/ark-control/trees";
@@ -35,7 +37,7 @@ import type {PoolIndex} from "@/ark-control/pools";
 import type {RoofIndex} from "@/ark-control/roofs";
 import {ColliderSet, drawnTrunkOf} from "@/ark-scene/collide/colliders";
 import {treeHostOf} from "@/ark-scene/tree-climb";
-import {CELL_SIZE, cellAt, keyIndex, penOfKey, roofedTops, samplerSource, withPen, withRoof, type CellSource, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL_SIZE, cellAt, keyIndex, meshHeight, penOfKey, roofedTops, samplerSource, withPen, withRoof, type CellSource, type GroundMesh, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {IslandId} from "@/ark-control/islands";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {SolidIndex, solidsFromColliders, type ColliderLike} from "@/ark-control/solids";
@@ -63,7 +65,7 @@ export async function practiceTownPens(sampler: ArkWorldSampler, open: readonly 
     const roofs = source.roofs ? source.roofs.centred(centre) : null;
     const index = solids.length ? new SolidIndex(solids) : null;
     roofedTops(index, roofs, rocks?.surfaces);
-    return {penAt: source.penAt, pens: source.pens, pools: source.pools ?? null, colliders, solids: index, roofs, rocks: rocks?.surfaces ?? null};
+    return {penAt: source.penAt, pens: source.pens, pools: source.pools ?? null, colliders, solids: index, roofs, rocks: rocks?.surfaces ?? null, ground: source.ground ?? null};
 }
 
 /**
@@ -112,6 +114,8 @@ export class CentredTerrain implements Terrain {
     readonly roofs: RoofIndex | null;
     /** The zoo's rocks as drawn, in this square's frame (the server's: `rock-surfaces.ts`); null: none known. */
     readonly rocks: RockSurfaces | null;
+    /** The town's ground as drawn, in the town's own frame (the server's: `terrain.ts` meshHeight); null: the cells'. */
+    readonly ground: GroundMesh | null;
 
     constructor(readonly island: IslandId, readonly half: number, sampler: ArkWorldSampler, readonly centre: {x: number; z: number}, islandPens: IslandPens | null = null) {
         this.n = Math.round((half * 2) / CELL_SIZE);
@@ -122,6 +126,7 @@ export class CentredTerrain implements Terrain {
         this.colliders = islandPens?.colliders ?? null;
         this.roofs = islandPens?.roofs ?? null;
         this.rocks = islandPens?.rocks ?? null;
+        this.ground = islandPens?.ground ?? null;
         const poolAt = pools
             ? (x: number, z: number) => {
                   const w = pools.at(x, z);
@@ -176,8 +181,14 @@ export class CentredTerrain implements Terrain {
         return this.roofs ? withRoof(c, this.roofs, x, z) : c;
     }
 
-    /** The ground's height, bilinear between cell middles (as the core's terrains). */
+    get drawnGround(): boolean {
+        return Boolean(this.ground);
+    }
+
+    /** The ground's height: the drawn ground's where it is known (as the server's), else bilinear between cell middles. */
     height(x: number, z: number): number {
+        const drawn = this.ground ? meshHeight(this.ground, x - this.centre.x, z - this.centre.z) : null;
+        if (drawn !== null) return drawn;
         const fx = (x - this.centre.x + this.half) / CELL_SIZE - 0.5;
         const fz = (z - this.centre.z + this.half) / CELL_SIZE - 0.5;
         const i = Math.max(0, Math.min(this.n - 2, Math.floor(fx)));

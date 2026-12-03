@@ -10,7 +10,7 @@
  * dynamic imports, so nothing of the scene comes with this module (the page's practice mode: its lazy chunk).
  */
 
-import type {CellSource, PenInfo, PenPart, WaterKindCode} from "@/ark-control/terrain";
+import type {CellSource, GroundMesh, PenInfo, PenPart, WaterKindCode} from "@/ark-control/terrain";
 import type {ColliderLike, Solid} from "@/ark-control/solids";
 import type {RoofIndex} from "@/ark-control/roofs";
 import type {TreeIndex} from "@/ark-control/trees";
@@ -156,12 +156,16 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
     const {arkWorld} = await import("@/ark-scene/world");
     const rocks = arkWorld() === "v3" ? await townRocks(open, built) : null;
     const solids = rocks ? built.filter((s) => !rocks.replaced.has(s.id)) : built;
+    // (Lane SURFACES, coordinator 70, 2026-12-04: "the town ground: drawn roads, pavements and lawns in the control's
+    // town ground, exact". The ground a body stands on is the town's drawn tile and every walk surface drawn on it, as the
+    // wild island's is its drawn mesh. World v3 only.)
+    const ground = arkWorld() === "v3" ? await townGround(open) : null;
     const roofs = await townRoofs();
     const trees = await treePlacesOf(sampler, half, false);
     return {
         island: id,
         half,
-        version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|open:${open.join(",")}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}|pools:${poolsKey(extra.pools)}${rocks ? `|rocks:${rocksKey(rocks.surfaces.places)}` : ""}`,
+        version: `atlas${ATLAS_FORMAT}|${id}|${code}|${sampler.version}|open:${open.join(",")}|solids:${solidsKey(solids)}${trees ? `|trees:${trees.list.length}` : ""}|pools:${poolsKey(extra.pools)}${rocks ? `|rocks:${rocksKey(rocks.surfaces.places)}` : ""}${ground ? `|ground:${ground.segments}:${ground.tops?.count ?? 0}` : ""}`,
         sampler,
         waterKind: (x, z): WaterKindCode => (townWaterSurface(x, z) !== null ? WATER_KIND.FRESH : WATER_KIND.SALT),
         penAt: pens.penAt,
@@ -173,8 +177,25 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
         open,
         roofs,
         ...(trees ? {trees} : {}),
-        ...(rocks ? {rocks: rocks.surfaces} : {})
+        ...(rocks ? {rocks: rocks.surfaces} : {}),
+        ...(ground ? {ground} : {})
     };
+}
+
+const townGrounds = new Map<string, GroundMesh>();
+/**
+ * The town's ground as drawn, in its own frame (`islands/town/drawn-ground.ts` townDrawnHeight): its tile's vertices and
+ * the walk surfaces drawn on it for the open set (`validate-animals.ts` townSurfacesFor, without the households' display
+ * floors, which only the page knows), built once a set.
+ */
+export async function townGround(open: readonly string[]): Promise<GroundMesh> {
+    const key = open.join(",");
+    const hit = townGrounds.get(key);
+    if (hit) return hit;
+    const [{townTileVertex}, {townSurfacesFor}, {TOWN_HALF, TOWN_SEGMENTS}, {WalkTops}] = await Promise.all([import("@/ark-scene/islands/town/drawn-ground"), import("@/ark-scene/islands/town/validate-animals"), import("@/ark-scene/islands/town/plan"), import("@/ark-control/walk-tops")]);
+    const mesh: GroundMesh = {half: TOWN_HALF, segments: TOWN_SEGMENTS, vertex: townTileVertex, tops: new WalkTops(townSurfacesFor(open, []).tris, TOWN_HALF)};
+    townGrounds.set(key, mesh);
+    return mesh;
 }
 
 /**
