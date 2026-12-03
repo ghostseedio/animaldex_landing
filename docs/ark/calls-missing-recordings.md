@@ -11,7 +11,7 @@ call type from the kind's own bank, choosing the nearest of its calls by shape (
 contact call). A typed bank (xeno-canto's and Macaulay's `type` field: song, call, alarm call, flight
 call; Commons titles) would let each type play its own recording.
 
-## No recording at all: these kinds stay silent for every call type (717)
+## No recording at all: these kinds stay silent for every call type (714)
 
 | Kind | Slug | Call types it gives |
 |---|---|---|
@@ -69,7 +69,6 @@ call; Commons titles) would let each type play its own recording.
 | Banteng | `banteng` | alarm |
 | Barbary Macaque | `barbary-macaque` | alarm, warning, contact |
 | Barbary Sheep | `barbary-sheep` | alarm |
-| Bare-necked Umbrellabird | `bare-necked-umbrellabird` |  |
 | Barnevelder Chicken | `barnevelder-chicken` | alarm, contact |
 | Basenji | `basenji` | warning |
 | Basking Shark | `basking-shark` | warning |
@@ -523,7 +522,6 @@ call; Commons titles) would let each type play its own recording.
 | Pygmy Goat | `pygmy-goat` | alarm |
 | Pygmy Marmoset | `pygmy-marmoset` | alarm |
 | Pygora Goat | `pygora-goat` | alarm |
-| Pyrenean Desman | `pyrenean-desman` |  |
 | Racket-tailed Roller | `racket-tailed-roller` | warning |
 | Raggiana Bird-of-paradise | `raggiana-bird-of-paradise` | alarm |
 | Rail-babbler | `rail-babbler` | territorial, courtship |
@@ -617,7 +615,6 @@ call; Commons titles) would let each type play its own recording.
 | South American Tapir | `south-american-tapir` | alarm, contact |
 | Southdown Sheep | `southdown-sheep` | alarm, contact |
 | Southern African Porcupine | `southern-african-porcupine` | warning |
-| Southern Alligator Lizard | `southern-alligator-lizard` |  |
 | Southern Ground Hornbill | `southern-ground-hornbill` | alarm, contact |
 | Southern Hairy-nosed Wombat | `southern-hairy-nosed-wombat` | alarm |
 | Southern Lechwe | `southern-lechwe` | alarm |
@@ -744,7 +741,7 @@ call; Commons titles) would let each type play its own recording.
 | Rock Cavy | `rock-cavy` | alarm |
 | Ruff | `ruff` | alarm, courtship, contact |
 
-## A bank of their own, untyped: each type plays its nearest own call (505)
+## A bank of their own, untyped: each type plays its nearest own call (500)
 
 Missing for each: a recording typed as each listed call.
 
@@ -873,7 +870,6 @@ Missing for each: a recording typed as each listed call.
 | Common Hill Myna | `common-hill-myna` | alarm, territorial, contact |
 | Common Hippopotamus | `common-hippopotamus` | alarm, warning, contact |
 | Common House Gecko | `common-house-gecko` | contact |
-| Common Loon | `common-loon` |  |
 | Common Marmoset | `common-marmoset` | alarm, territorial, contact |
 | Common Midwife Toad | `common-midwife-toad` | courtship |
 | Common Minke Whale | `common-minke-whale` | contact |
@@ -932,7 +928,6 @@ Missing for each: a recording typed as each listed call.
 | Elk | `elk` | alarm, courtship, contact |
 | Emerald Toucanet | `emerald-toucanet` | contact |
 | Emperor Tamarin | `emperor-tamarin` | alarm, contact |
-| Eurasian Bittern | `eurasian-bittern` |  |
 | Eurasian Blackcap | `eurasian-blackcap` | alarm, territorial, courtship, contact |
 | Eurasian Bullfinch | `eurasian-bullfinch` | contact |
 | Eurasian Collared Dove | `eurasian-collared-dove` | alarm, territorial, courtship, contact |
@@ -1030,11 +1025,9 @@ Missing for each: a recording typed as each listed call.
 | Japanese Quail | `japanese-quail` | alarm, contact |
 | Javan Myna | `javan-myna` | alarm, contact |
 | Jerusalem Cricket | `jerusalem-cricket` | warning |
-| Kakapo | `kakapo` |  |
 | Kea | `kea` | alarm, contact |
 | Keel-billed Toucan | `keel-billed-toucan` | alarm, contact |
 | Killdeer | `killdeer` | warning |
-| Koala | `koala` |  |
 | Kuhl's Pipistrelle Bat | `kuhls-pipistrelle-bat` | courtship, contact |
 | Lar Gibbon | `lar-gibbon` | alarm, territorial, courtship, contact |
 | Laughing Kookaburra | `laughing-kookaburra` | alarm, territorial, contact |
@@ -1181,7 +1174,6 @@ Missing for each: a recording typed as each listed call.
 | Song Thrush | `song-thrush` | territorial, courtship |
 | Sooty-headed Bulbul | `sooty-headed-bulbul` | alarm, contact |
 | South American Coati | `south-american-coati` | alarm, warning, contact |
-| Southern Cassowary | `southern-cassowary` |  |
 | Southern Elephant Seal | `southern-elephant-seal` | warning |
 | Southern Flying Squirrel | `southern-flying-squirrel` | alarm, contact |
 | Southern Lapwing | `southern-lapwing` | alarm, contact |

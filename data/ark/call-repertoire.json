@@ -1757,22 +1757,6 @@
     ]
    }
   },
-  "bare-necked-umbrellabird": {
-   "name": "Bare-necked Umbrellabird",
-   "row": "L",
-   "types": {
-    "long": [
-     {
-      "field": "traits",
-      "phrase": "Deep, low booming call"
-     },
-     {
-      "field": "basis",
-      "phrase": "Male umbrellabirds are known for conspicuous ornamentation and low booming calls used in display"
-     }
-    ]
-   }
-  },
   "bare-throated-bellbird": {
    "name": "Bare-throated Bellbird",
    "row": "tmc",
@@ -5129,18 +5113,6 @@
     ]
    }
   },
-  "common-loon": {
-   "name": "Common Loon",
-   "row": "L",
-   "types": {
-    "long": [
-     {
-      "field": "facts",
-      "phrase": "Their calls include wails, yodels, tremolos, and hoots"
-     }
-    ]
-   }
-  },
   "common-marmoset": {
    "name": "Common Marmoset",
    "row": "atc",
@@ -7215,26 +7187,6 @@
      {
       "field": "intelligence",
       "phrase": "calls the alarm (stored intelligence)"
-     }
-    ]
-   }
-  },
-  "eurasian-bittern": {
-   "name": "Eurasian Bittern",
-   "row": "L",
-   "types": {
-    "long": [
-     {
-      "field": "sexdiff",
-      "phrase": "Only males are known for booming calls; plumage is broadly similar"
-     },
-     {
-      "field": "traits",
-      "phrase": "Deep booming call"
-     },
-     {
-      "field": "basis",
-      "phrase": "Their booming calls also carry through marsh habitat"
      }
     ]
    }
@@ -11063,18 +11015,6 @@
     ]
    }
   },
-  "kakapo": {
-   "name": "Kakapo",
-   "row": "L",
-   "types": {
-    "long": [
-     {
-      "field": "sd",
-      "phrase": "and boom into them through the night — a very low call that the bowl amplifies and that carries kilometres across the valleys"
-     }
-    ]
-   }
-  },
   "kangal": {
    "name": "Kangal",
    "row": "w",
@@ -11271,22 +11211,6 @@
      {
       "field": "intelligence",
       "phrase": "keeps a sentinel (stored intelligence)"
-     }
-    ]
-   }
-  },
-  "koala": {
-   "name": "Koala",
-   "row": "L",
-   "types": {
-    "long": [
-     {
-      "field": "sexdiff",
-      "phrase": "with scent glands and louder bellows; females carry the pouch-based care that passes the specialized leaf life to the next generation"
-     },
-     {
-      "field": "sexdiff",
-      "phrase": "Males are larger, with scent glands and louder bellows; females carry the pouch-based care"
      }
     ]
    }
@@ -15325,18 +15249,6 @@
     ]
    }
   },
-  "pyrenean-desman": {
-   "name": "Pyrenean Desman",
-   "row": "L",
-   "types": {
-    "long": [
-     {
-      "field": "traits",
-      "phrase": "Long, flattened, trumpet-like snout that moves constantly"
-     }
-    ]
-   }
-  },
   "racket-tailed-roller": {
    "name": "Racket-tailed Roller",
    "row": "w",
@@ -18221,30 +18133,6 @@
      {
       "field": "intelligence",
       "phrase": "a threat display (stored defence)"
-     }
-    ]
-   }
-  },
-  "southern-alligator-lizard": {
-   "name": "Southern Alligator Lizard",
-   "row": "L",
-   "types": {
-    "long": [
-     {
-      "field": "sd",
-      "phrase": "which opens like a bellows when the body needs to expand and closes again afterwards"
-     }
-    ]
-   }
-  },
-  "southern-cassowary": {
-   "name": "Southern Cassowary",
-   "row": "L",
-   "types": {
-    "long": [
-     {
-      "field": "spotlight",
-      "phrase": "Its deep booming call is among the lowest-pitched sounds known from any bird"
      }
     ]
    }

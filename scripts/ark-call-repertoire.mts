@@ -41,7 +41,7 @@ for (const s of recipes.species) {
     const social = behaviourProfile(s.slug).social;
     const {rep, evidence} = repertoireFromText(phrases, {plan: intel.plan || s.plan, social, alarm: intel.alarm, sentinel: intel.sentinel, threat: intel.defence.includes("threat")});
     const row = encodeRepertoire(rep);
-    if (!row) continue;
+    if (!ARK_CALL_TYPES.some((t) => rep[t])) continue;
     rows[s.slug] = row;
     full[s.slug] = {name: s.name, row, types: evidence};
 }
