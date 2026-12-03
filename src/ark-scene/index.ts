@@ -7226,7 +7226,10 @@ const walkOf = (slug: string): number => {
             // wallabies and jerboas, have no other way to go and slid along on their idle.)
             // (BIG-CATS: a rig that bakes its own gaits picks among them by its own rule, a walk at a trip's pace.)
             const ownStrides = bakedGaitRig(rig.code);
-            const gaits = (ownStrides ? BAKED_STRIDES : ["walk", "trot", "run", "hop", "slither", "bound"]).map((name) => clip(name)).filter((c): c is RigClipData => Boolean(c));
+            // (STRUGGLE, coordinator 70: a rig's `gallop`, a real stride with a suspension (struggle/gallop/gallop.py), above its
+            // run: `paceClip` takes it once the pace is nearer its own than the run's, and it plays by the distance covered,
+            // a stride a cycle, so at a chase's 15-19 m/s a wolf's legs turn about 3-4 times a second, the paws planted.)
+            const gaits = (ownStrides ? BAKED_STRIDES : ["walk", "trot", "run", "gallop", "hop", "slither", "bound"]).map((name) => clip(name)).filter((c): c is RigClipData => Boolean(c));
             const pick = ownStrides ? bakedPaceClip(speed, gaits, state.now.name, Boolean(state.from)) : paceClip(speed, gaits, state.now.name);
             if (moving(pick)) {
                 want = pick.name;
@@ -7249,8 +7252,16 @@ const walkOf = (slug: string): number => {
         const action = !state.flying && !entry.visitor && !place.canopy && !place.micro && !place.burrow && !where.water ? entry.reactive?.action ?? null : null;
         const walkNow = groundClip(slug);
         const reacting = reactiveClip(action, (name) => Boolean(clip(name)), !walkNow?.ground_speed || speed > walkNow.ground_speed * 1.2);
+        // (STRUGGLE, coordinator 70: a run asked for by a flee, a hunt's chase or a charge is its gallop once the pace is
+        // nearer the gallop's own than the run's (`paceClip`): a real stride at a chase's speed, the paws planted.)
+        const runOrGallop = (name: string): string => {
+            const run = clip("run");
+            const gallop = clip("gallop");
+            if (name !== "run" || !run || !gallop) return name;
+            return paceClip(speed, [run, gallop], state.now.name)?.name ?? name;
+        };
         if (reacting && (!reacting.byDistance || moving(clip(reacting.name)))) {
-            want = reacting.name;
+            want = runOrGallop(reacting.name);
             mode = reacting.byDistance ? "distance" : "time";
         }
         // While the reactive layer has it watching something (the camera, a predator, its kin), it stops feeding and lifts
@@ -7274,7 +7285,7 @@ const walkOf = (slug: string): number => {
         let byRecipe = false;
         if (fromRecipe && !(watching && headDown(fromRecipe.name))) {
             if (fromRecipe.play === "distance") {
-                const move = clip(fromRecipe.name);
+                const move = clip(runOrGallop(fromRecipe.name));
                 if (moving(move)) {
                     want = move.name;
                     mode = "distance";
@@ -11759,10 +11770,16 @@ const walkOf = (slug: string): number => {
     const runCovers = (entry: Entry): number | null => {
         const slug = entry.animal.model_slug;
         const model = library.get(slug);
-        const run = rigs.clip(slug, "run");
-        if (!model || !run || !((run.ground_speed ?? 0) > 0) || !(run.seconds > 0)) return null;
-        const scale = (entry.full ?? entry.length) / model.bodyLength;
-        return (run.ground_speed ?? 0) * run.seconds * scale * Math.min(3.5 / run.seconds, gaitHzMax(entry.trueLength));
+        // (STRUGGLE: its gallop where it has one, the faster of the two: a real stride covers a chase's pace.)
+        const covers = (name: string): number | null => {
+            const run = rigs.clip(slug, name);
+            if (!model || !run || !((run.ground_speed ?? 0) > 0) || !(run.seconds > 0)) return null;
+            const scale = (entry.full ?? entry.length) / model.bodyLength;
+            return (run.ground_speed ?? 0) * run.seconds * scale * Math.min(3.5 / run.seconds, gaitHzMax(entry.trueLength));
+        };
+        const run = covers("run");
+        const gallop = covers("gallop");
+        return gallop !== null && (run === null || gallop > run) ? gallop : run;
     };
     const buildMealStage = (act: MealAct, predator: Entry, prey: Entry): {kind: ReturnType<typeof chaseKind>; stage: MealStage; bodies: {predator: ActBody; prey: ActBody}; script: ReturnType<typeof mealScript> | null; plan: MealPlan | null; catchInfo: Omit<MealCatch, "predator" | "prey" | "kind"> | null} => {
         const model = library.get(predator.animal.model_slug);
