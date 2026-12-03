@@ -14,7 +14,7 @@
 
 import {townPlan, type Building} from "@/ark-scene/islands/town/plan";
 import {buildBuilding, newBuildingChunk} from "@/ark-scene/islands/town/render/buildings";
-import {RoofIndex, rasterRoof, type RoofOutline} from "@/ark-control/roofs";
+import {RoofIndex, roofMesh, type RoofOutline} from "@/ark-control/roofs";
 
 /** How far above a planned perch a drawn surface is looked for (m): the roof's thickness and ridge, not a tower over it. */
 export const ROOF_REACH = 0.6;
@@ -89,7 +89,7 @@ export function townDrawnRoofs(): RoofIndex {
     const outlines = Array.from(buildings.values()).map((b) => ({id: b.id, x: b.at.x, z: b.at.z, w: b.at.w, d: b.at.d, rot: b.at.rot}));
     return new RoofIndex(outlines, (o) => {
         const b = buildings.get(o.id);
-        return b ? rasterRoof(o, buildingSolid(b)) : null;
+        return b ? roofMesh(o, buildingSolid(b)) : null;
     });
 }
 
@@ -116,9 +116,10 @@ export function roofPeaks(roofs: RoofIndex): (x: number, z: number, reach: numbe
     const peak = (id: string) => {
         if (peaks.has(id)) return peaks.get(id)!;
         const g = roofs.grid(id);
-        let top = -32768;
-        if (g) for (let k = 0; k < g.cm.length; k++) if (g.cm[k] > top) top = g.cm[k];
-        const out = top > -32768 ? top / 100 : null;
+        let top = -Infinity;
+        // (Its drawn triangles' highest vertex: `roofs.ts` RoofMesh.)
+        if (g) for (let k = 1; k < g.tris.length; k += 3) if (g.tris[k] > top) top = g.tris[k];
+        const out = Number.isFinite(top) ? top : null;
         peaks.set(id, out);
         return out;
     };

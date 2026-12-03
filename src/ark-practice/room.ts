@@ -289,7 +289,8 @@ export function drawnSolidTerrain(base: Terrain, set: ColliderSet): Terrain {
             const cell = base.cell(x, z);
             if (!cell || !(cell.flags & CELL.BLOCKED) || cell.water > 0) return cell;
             for (const c of set.near(x, z, 0.01)) if (!c.soft && colliderDistance(c, x, z) < 0) return cell;
-            return {...cell, flags: (cell.flags & ~both) | CELL.WALK};
+            // (A drawn roof over the point, its eaves' overhang: still a roof to land on, `terrain.ts` withRoof.)
+            return {...cell, flags: (cell.flags & ~(cell.roof !== undefined ? CELL.BLOCKED : both)) | CELL.WALK};
         }
     });
 }

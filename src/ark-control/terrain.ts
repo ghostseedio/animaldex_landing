@@ -23,7 +23,7 @@ import type {ArkWorldSampler, AttachTag} from "@/ark-scene/world-sampler";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
 import type {IslandId} from "@/ark-control/islands";
 import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
-import {RoofIndex, ROOF_OVER, roofGridsOf, type RoofGrid, type RoofOutline, type StoredRoofGrid} from "@/ark-control/roofs";
+import {RoofIndex, ROOF_OVER, roofMeshesOf, type RoofMesh, type RoofOutline, type StoredRoofMesh} from "@/ark-control/roofs";
 import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
 import {PoolIndex, type StoredPool} from "@/ark-control/pools";
 
@@ -399,12 +399,7 @@ export function cellAt(first: CellSource | ArkWorldSampler, x: number, z: number
  * `ark-practice/room.ts` drawnSolidTerrain).
  */
 export function cellAtPoint(solids: SolidIndex | null | undefined, cell: TerrainCell, x: number, z: number, roofs?: RoofIndex | null, trees?: TreeIndex | null): TerrainCell {
-    // (Under a town roof as drawn: its top there, and the flight floor `PART_CLEAR` over it, not the plan's ridge over the
-    // whole footprint: `roofs.ts`.)
-    if (roofs && cell.flags & CELL.ROOF && !(cell.flags & (CELL.DECK | CELL.WATER)) && cell.depth <= 0) {
-        const roof = roofs.top(x, z);
-        if (roof !== null) cell = {...cell, roof, floor: Math.max(cell.height, roof + PART_CLEAR)};
-    }
+    if (roofs) cell = withRoof(cell, roofs, x, z);
     // (By a drawn tree's places, its branches, leaves and bark: held on to and perched on up to the highest, `trees.ts`.)
     if (trees && cell.depth <= 0) {
         const top = trees.top(x, z) - cell.height;
@@ -450,8 +445,24 @@ export function roofedTops(solids: SolidIndex | null, roofs: RoofIndex | null | 
 /** A town building's collider id: `town:<building id>` (`islands/town/colliders.ts`). */
 const ROOF_SOLID = "town:";
 
-/** The outline a stored grid is for (its building's box). */
-function outlineOf(g: RoofGrid): RoofOutline {
+/**
+ * A cell under a town roof as drawn, at the point (`roofs.ts`): its top there, and the flight floor `PART_CLEAR` over it,
+ * not the plan's ridge over the whole footprint. At the point, not only where the cell's 1 m middle is by the building
+ * (its `ROOF` from the solids): the eaves' overhang and the roofs' rims, outside that, refused a landing (lane SURFACES,
+ * the owner 2026-12-03: "a pigeon can't land on them").
+ */
+export function withRoof(cell: TerrainCell, roofs: RoofIndex, x: number, z: number): TerrainCell {
+    if (cell.flags & (CELL.DECK | CELL.WATER) || cell.depth > 0) return cell;
+    const roof = roofs.top(x, z);
+    if (roof === null) return cell;
+    // (Already under a building's part: the drawn roof replaces the plan's top. Newly: only a roof, not a step or a porch.)
+    if (cell.flags & CELL.ROOF) return {...cell, roof, floor: Math.max(cell.height, roof + PART_CLEAR)};
+    if (roof < cell.height + ROOF_MIN_RISE) return cell;
+    return {...cell, roof, floor: Math.max(cell.floor ?? cell.height, roof + PART_CLEAR), flags: cell.flags | CELL.ROOF};
+}
+
+/** The outline a stored mesh is for (its building's box). */
+function outlineOf(g: RoofMesh): RoofOutline {
     return {id: g.id, x: g.x, z: g.z, w: 2 * (g.hx - ROOF_OVER), d: 2 * (g.hz - ROOF_OVER), rot: Math.atan2(g.sin, g.cos)};
 }
 const pointScratch: Solid[] = [];
@@ -757,7 +768,7 @@ export type AtlasHeader = {
     /** The town zoo's open enclosures its pens were built for (none on the wild island). */
     open: string[];
     /** The town's roofs as drawn (`roofs.ts`), every building's grid; absent: none. */
-    roofs?: StoredRoofGrid[];
+    roofs?: StoredRoofMesh[];
     /** The drawn trees' places (`trees.ts`); absent: none. */
     trees?: StoredTrees;
     /** The town zoo's pools as drawn (`pools.ts`); absent: none. */
@@ -890,7 +901,7 @@ export class Atlas implements Terrain {
         this.ground = {half, segments, plane, mesh: storedMesh(half, segments, plane)};
     }
 
-    setRoofs(grids: readonly RoofGrid[]): void {
+    setRoofs(grids: readonly RoofMesh[]): void {
         this.roofs = grids.length ? new RoofIndex(grids.map(outlineOf), null, grids) : null;
         roofedTops(this.solids, this.roofs);
     }
@@ -992,7 +1003,7 @@ export class Atlas implements Terrain {
         atlas.setPens(meta.pens ?? []);
         atlas.setSolids(meta.solids ?? []);
         atlas.open = meta.open ?? [];
-        atlas.setRoofs(roofGridsOf(meta.roofs ?? []));
+        atlas.setRoofs(roofMeshesOf(meta.roofs ?? []));
         atlas.trees = meta.trees ? TreeIndex.fromStored(meta.trees) : null;
         atlas.pools = meta.pools?.length ? new PoolIndex(meta.pools) : null;
         let o = bytes.indexOf(10) + 1;

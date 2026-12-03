@@ -24,13 +24,16 @@ export type IslandPens = {
      */
     readonly colliders?: ColliderSet | null;
     readonly solids?: SolidIndex | null;
+    /** The town's roofs as drawn (`roofs.ts`), read in practice's frame: a flyer lands on them as on the server's. */
+    readonly roofs?: RoofIndex | null;
 };
 
 import {treeIndexOf} from "@/ark-control/trees";
 import type {PoolIndex} from "@/ark-control/pools";
+import type {RoofIndex} from "@/ark-control/roofs";
 import {ColliderSet, drawnTrunkOf} from "@/ark-scene/collide/colliders";
 import {treeHostOf} from "@/ark-scene/tree-climb";
-import {CELL_SIZE, cellAt, keyIndex, penOfKey, samplerSource, withPen, type CellSource, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL_SIZE, cellAt, keyIndex, penOfKey, roofedTops, samplerSource, withPen, withRoof, type CellSource, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {IslandId} from "@/ark-control/islands";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
 import {SolidIndex, solidsFromColliders, type ColliderLike} from "@/ark-control/solids";
@@ -47,7 +50,12 @@ export async function practiceTownPens(sampler: ArkWorldSampler, open: readonly 
     const list = set ? await townCollidersFor(set.list, open, centre) : null;
     const colliders = set && list ? new ColliderSet(list, `${set.version}:core`, [...set.gates]) : null;
     const solids = list ? solidsFromColliders(list as unknown as ColliderLike[]) : [];
-    return {penAt: source.penAt, pens: source.pens, pools: source.pools ?? null, colliders, solids: solids.length ? new SolidIndex(solids) : null};
+    // (Lane SURFACES, the owner 2026-12-03: "a pigeon can't land on them": practice's town had no roofs, so a bird landed
+    // at the plan's ridge over the whole footprint, in mid-air over a pitch; now the server's, as drawn.)
+    const roofs = source.roofs ? source.roofs.centred(centre) : null;
+    const index = solids.length ? new SolidIndex(solids) : null;
+    roofedTops(index, roofs);
+    return {penAt: source.penAt, pens: source.pens, pools: source.pools ?? null, colliders, solids: index, roofs};
 }
 
 /**
@@ -91,6 +99,8 @@ export class CentredTerrain implements Terrain {
     readonly solids: SolidIndex | null;
     /** The scene's colliders with them (practice's body checks); null: the sampler's own. */
     readonly colliders: ColliderSet | null;
+    /** The town's roofs as drawn, read in this square's frame (the server's: `roofs.ts`); null: none known. */
+    readonly roofs: RoofIndex | null;
 
     constructor(readonly island: IslandId, readonly half: number, sampler: ArkWorldSampler, readonly centre: {x: number; z: number}, islandPens: IslandPens | null = null) {
         this.n = Math.round((half * 2) / CELL_SIZE);
@@ -99,6 +109,7 @@ export class CentredTerrain implements Terrain {
         this.pools = pools;
         this.solids = islandPens?.solids ?? null;
         this.colliders = islandPens?.colliders ?? null;
+        this.roofs = islandPens?.roofs ?? null;
         const poolAt = pools
             ? (x: number, z: number) => {
                   const w = pools.at(x, z);
@@ -149,7 +160,8 @@ export class CentredTerrain implements Terrain {
             if (c.pen) c = withPen(c, this.byPen.get(c.pen), mx - this.centre.x, mz - this.centre.z);
             this.cells.set(k, c);
         }
-        return c;
+        // (Under a town roof as drawn, at the point: the server's rule, `terrain.ts` withRoof.)
+        return this.roofs ? withRoof(c, this.roofs, x, z) : c;
     }
 
     /** The ground's height, bilinear between cell middles (as the core's terrains). */

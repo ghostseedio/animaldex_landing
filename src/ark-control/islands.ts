@@ -178,7 +178,7 @@ async function treePlacesOf(sampler: ArkWorldSampler, half: number, wild: boolea
 }
 
 /**
- * The town's roofs as drawn (lane SURFACES, `roofs.ts`): every building of the plan, its grid rasterised from the
+ * The town's roofs as drawn (lane SURFACES, `roofs.ts`): every building of the plan, its roof the very
  * triangles the town draws it with (`roof-perch.ts` buildingSolid), each the first time something asks near it.
  */
 async function townRoofs(): Promise<RoofIndex> {
