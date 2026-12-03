@@ -36,6 +36,7 @@
 
 import climbSpeeds from "@/ark-control/climb-speeds.json";
 import swimSpeeds from "@/ark-control/swim-speeds.json";
+import arthropodPaces from "@/ark-control/arthropod-paces.json";
 import {behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
 import {arkBody, arkStats, type ArkStatsSource} from "@/ark-scene/stats";
 import {bodyShape} from "@/ark-scene/collide/bodies";
@@ -102,6 +103,16 @@ const MOVE_QUIRKS: Record<string, ArkMove[]> = {"african-bush-elephant": ["burro
 const CLIMB_SPEEDS = (climbSpeeds as unknown as {species: Record<string, [number, string]>}).species;
 /** PC-FEEL: a swimmer's cruise under control from measurements, cited per row (`swim-speeds.json`); else the schedule's pace. */
 const SWIM_SPEEDS = (swimSpeeds as unknown as {species: Record<string, [number, string]>}).species;
+const ARTHROPOD = arthropodPaces as unknown as {groups: Record<string, [number, number, string]>; species: Record<string, string>};
+/**
+ * PC-FEEL: an insect's or other arthropod's measured walk and top run in its own body lengths a second, cited per group
+ * (`arthropod-paces.json`), or null. The steered paces never go over them: the clips' pace on a body held to 5 cm walked
+ * a 1.8 cm jewel beetle at 8.6 lengths a second and ran it at 34, where a beetle walks at about 4 (Smolka et al. 2013).
+ */
+export function arthropodPace(slug: string): {walk: number; run: number} | null {
+    const row = ARTHROPOD.groups[ARTHROPOD.species[slug] ?? ""];
+    return row ? {walk: row[0], run: row[1]} : null;
+}
 /** Climbers the behaviour data has no climb move for, each with its source and a measured speed or null (the rule). */
 const CLIMBS = (climbSpeeds as unknown as {climbs: Record<string, [number | null, string]>}).climbs;
 /** The schedule's climbing legs go at this share of its walking pace (`behaviour-schedule.ts` surface legs). */
@@ -244,11 +255,15 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     // Walking and running: the clips' own paces (body lengths a second), within the pace cap the scene plays them at.
     // (The schedule's own pace, `behaviour-schedule.ts` legs: a creeper's creep, else its clip's lengths a second.)
     const pace = (profile.creep ?? bodyLengthsPerSecond(profile) * Math.max(D, 0.05)) * PACE_CAP;
-    const walk = walks ? pace : 0;
+    // (PC-FEEL: an arthropod's walk, run and sprint held to its measured lengths a second, `arthropodPace`.)
+    const real = arthropodPace(slug);
+    const walk = walks ? (real ? Math.min(pace, real.walk * D) : pace) : 0;
     const rf = runFactor(profile);
-    const run = walks && rf > 1 ? walk * rf : 0;
-    // The sprint: L1's top speed for this body (the scene's chases), never under its run.
-    const sprint = run > 0 ? Math.max(run, sprintPace({plan, slug, length: D, speedStat})) : 0;
+    const run = walks && rf > 1 ? (real ? Math.min(walk * rf, real.run * D) : walk * rf) : 0;
+    // The sprint: L1's top speed for this body (the scene's chases), never under its run. (PC-FEEL: an arthropod's
+    // never over its measured top run; a creeper's is its run: L1's 2.3 m/s had a giant African land snail sprinting.)
+    const top = sprintPace({plan, slug, length: D, speedStat});
+    const sprint = run > 0 ? (profile.creep != null ? run : Math.max(run, real ? Math.min(top, real.run * D) : top)) : 0;
     // Swimming: L2's burst for a body-wave swimmer (a soft body's style is drawn only: the scene's chase keeps its own
     // burst for it, as for the air-breathers with no swimming style); the cruise the schedule's own pace.
     const swimStyle = canSwim ? locoStyle(slug, plan).swim : null;

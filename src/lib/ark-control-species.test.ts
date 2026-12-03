@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {abilitiesOf, provisionalBurst, provisionalDive, schedulesFlight, SPRINT_BURST_S} from "@/ark-control/species";
+import {abilitiesOf, arthropodPace, provisionalBurst, provisionalDive, schedulesFlight, SPRINT_BURST_S} from "@/ark-control/species";
 import {capFor, topSpeed} from "@/ark-control/rules";
 import {behaviourProfile, bodyLengthsPerSecond, PACE_CAP, runFactor, swimSpeedOf} from "@/ark-scene/behaviour-profile";
 import {arkBody, arkStats} from "@/ark-scene/stats";
@@ -13,6 +13,7 @@ import {chasePace} from "@/ark-scene/acts";
 import behaviours from "@/ark-scene/behaviours.json";
 import {wingSwimOf} from "@/ark-scene/locomotion/wing-swim";
 import swimSpeeds from "@/ark-control/swim-speeds.json";
+import arthropodPaces from "@/ark-control/arthropod-paces.json";
 
 /**
  * Lane PC-LIVE-TERRAIN: the speed caps are the scene's own paces for the same body, from the locomotion data, so a
@@ -27,10 +28,13 @@ function expected(slug: string) {
     const D = arkBody({model_slug: slug}).display;
     const plan = intelProfile(slug).plan;
     const speedStat = arkStats({model_slug: slug}).speed;
-    const walk = (p.creep ?? bodyLengthsPerSecond(p) * Math.max(D, 0.05)) * PACE_CAP;
+    // (PC-FEEL: an arthropod's held to its measured lengths a second, `arthropod-paces.json`; a creeper's sprint its run.)
+    const real = arthropodPace(slug);
+    const walk = Math.min((p.creep ?? bodyLengthsPerSecond(p) * Math.max(D, 0.05)) * PACE_CAP, real ? real.walk * D : Infinity);
     const rf = runFactor(p);
-    const run = rf > 1 ? walk * rf : 0;
-    const sprint = run > 0 ? Math.max(run, sprintPace({plan, slug, length: D, speedStat})) : 0;
+    const run = rf > 1 ? Math.min(walk * rf, real ? real.run * D : Infinity) : 0;
+    const top = Math.min(sprintPace({plan, slug, length: D, speedStat}), real ? real.run * D : Infinity);
+    const sprint = run > 0 ? (p.creep != null ? run : Math.max(run, top)) : 0;
     const style = locoStyle(slug, plan).swim;
     // (The scene wires L2's burst into its chases only for a body-wave swimmer, `index.ts` setChasePaces.)
     const burst = style && !SWIM[style].body ? swimPaces(D, style).burst : chasePace({x: 0, z: 0, base: 0, yaw: 0, length: D, height: 0, speedStat, slug}, "burst");
@@ -130,4 +134,27 @@ test("swimmers cruise at their measured speeds, each row cited (PC-FEEL, coordin
     assert.equal(abilitiesOf("mute-swan").paddle, abilitiesOf("mute-swan").swimCruise, "a swan paddles at its cruise, not half its walk");
     assert.ok(abilitiesOf("walrus").swimCruise < 2.5, "a walrus cruises at about 7 km/h");
     assert.equal(abilitiesOf("emperor-penguin").swimCruise, wingSwimOf("emperor-penguin")!.cruise, "penguins keep wing-swim.json");
+});
+
+test("PC-FEEL: an insect or other arthropod steers at its measured lengths a second, cited per group; a snail never sprints", () => {
+    const paces = arthropodPaces as unknown as {groups: Record<string, [number, number, string]>; species: Record<string, string>};
+    for (const [group, [walk, run, cite]] of Object.entries(paces.groups)) {
+        assert.ok(walk > 0 && run >= walk, `${group}: walk ${walk}, run ${run}`);
+        assert.ok(cite.length > 20, `${group} says where its numbers come from`);
+    }
+    let held = 0;
+    for (const slug of Object.keys(paces.species)) {
+        const a = abilitiesOf(slug);
+        const real = arthropodPace(slug)!;
+        if (!a.land) continue;
+        held++;
+        assert.ok(a.walk <= real.walk * a.D + 1e-12, `${slug} walks at ${(a.walk / a.D).toFixed(1)} lengths/s, over ${real.walk}`);
+        assert.ok(a.run <= real.run * a.D + 1e-12 && a.sprint <= Math.max(real.run * a.D, a.run) + 1e-12, `${slug} runs ${(a.run / a.D).toFixed(1)} / sprints ${(a.sprint / a.D).toFixed(1)} lengths/s, over ${real.run}`);
+    }
+    assert.ok(held > 300, `${held} walking arthropods held`);
+    // The owner's beetle: it walked at 8.6 lengths a second and ran at 34 (its clips' pace on a body held to 5 cm).
+    const beetle = abilitiesOf("jewel-beetle");
+    assert.ok(beetle.walk / beetle.D <= 4 && beetle.run / beetle.D <= 20, `jewel beetle ${beetle.walk / beetle.D}, ${beetle.run / beetle.D}`);
+    const snail = abilitiesOf("giant-african-land-snail");
+    assert.equal(snail.sprint, snail.run, "a creeper's sprint is its run (L1's had a giant African land snail at 2.3 m/s)");
 });
