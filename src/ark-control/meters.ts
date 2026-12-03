@@ -8,7 +8,7 @@
  *   E < 60 %   breathing faster, head lower (body language only)
  *   E < 35 %   exhausted: no running, the walk cap × 0.6
  *   E < 15 %   distressed: it stops for 3 s in every 10 s
- *   E = 0      it lies down for 20 s
+ *   E = 0      it lies down for 20 s (in the water it rests where it floats: `restClip)
  *   X > 0.3    uncomfortable (shivering, panting, a fish gasping)
  *   X > 0.6    distressed: stamina drains twice as fast
  *   X > 0.9    in danger: control ends, it heads home as an NPC (no death during control, D6)
@@ -22,6 +22,13 @@ export const DRAIN_PER_S = {
     idle: 0,
     glide: 0.0005,
     walk: 0.001,
+    /**
+     * PC-FEEL (coordinator 70: "a harbor seal paddling at the surface runs out of stamina in about 27 s"): a swimmer
+     * (`canSwim`: a seal, an otter, a penguin, a duck) at its own cruise, at the surface or under it. Swimming is the
+     * cheap way for them to travel (a seal's cost of transport at its routine 1-1.5 m/s is about a walking mammal's of
+     * its size, and seals and sea otters cruise for hours at sea): about two hours from full at home, one in poor water.
+     */
+    cruise: 0.00015,
     swim: 0.0015,
     climb: 0.004,
     burrow: 0.005,
@@ -53,17 +60,21 @@ export function freshMeters(asleep = false): Meters {
     return {stamina: asleep ? WAKE_STAMINA : 1, exposure: 0, lyingUntil: 0};
 }
 
-/** What the animal is spending energy on now. */
-export function drainKind(mode: Mode, clip: Clip, speed: number, caps: {walk: number; run: number}): DrainKind {
+/**
+ * What the animal is spending energy on now. In the water a swimmer (`canSwim`) up to its cruise (its schedule's own
+ * pace, or 0.6 of its burst where that is faster) is cruising; past it, swimming hard. Paddling is a non-swimmer's (a
+ * deer's, a dog's) costly way across.
+ */
+export function drainKind(mode: Mode, clip: Clip, speed: number, caps: {walk: number; run: number; canSwim?: boolean; swim?: number; swimCruise?: number}): DrainKind {
     if (speed < 0.05 && clip !== "flap" && clip !== "hover") return mode === "air" ? (clip === "glide" || clip === "soar" ? "glide" : "flap") : "idle";
     switch (mode) {
         case "air":
         case "strait":
             return clip === "glide" || clip === "soar" || clip === "plunge" ? "glide" : "flap";
         case "swim":
-            return "swim";
         case "paddle":
-            return "paddle";
+            if (caps.canSwim) return speed <= Math.max((caps.swimCruise ?? 0) * 1.15, (caps.swim ?? 0) * 0.6) ? "cruise" : "swim";
+            return mode === "swim" ? "swim" : "paddle";
         case "climb":
             return "climb";
         case "burrow":
@@ -137,4 +148,13 @@ export function signals(m: Meters, nowS: number): Signals {
         noRun: exhausted,
         walkFactor: exhausted ? 0.6 : 1
     };
+}
+
+/**
+ * PC-FEEL (coordinator 70: "a tired swimmer floats or bottles; it never plays a land lie in water"): the clip of one
+ * lying exhausted (E = 0): on land, down on the ground; in the water (paddling, swimming), resting where
+ * it floats (a seal bottling, an otter on its back, a duck sitting on the water).
+ */
+export function restClip(mode: Mode): Clip {
+    return mode === "paddle" || mode === "swim" ? "rest" : "lie";
 }

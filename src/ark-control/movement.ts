@@ -24,7 +24,7 @@ import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {CELL, roofPitchAt, standingCell, standsOnTop, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
-import {LEAP_COOLDOWN_S, type Signals} from "@/ark-control/meters";
+import {LEAP_COOLDOWN_S, restClip, type Signals} from "@/ark-control/meters";
 import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
 import {GRAVITY, exitJumpOf, jumpArc, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
@@ -303,7 +303,8 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
     const {cell: cellHere, ground: groundHere} = standingCell(ctx.terrain, s.x, s.z, s.mode, s.y);
     if (!cellHere || sig?.held) {
         next.speed = approach(s.speed, 0, brakeRate(a, s.mode) * dt);
-        next.clip = sig?.lying ? "lie" : "idle";
+        // (PC-FEEL: worn out in the water it rests at the surface, floating, never a land animal's lie: `restClip`.)
+        next.clip = sig?.lying ? restClip(s.mode) : "idle";
         return next;
     }
     const switching = t < s.switchUntil;
@@ -1093,3 +1094,4 @@ function above0(s: MoverState, terrain: Terrain): number {
     const ground = terrain.height(s.x, s.z);
     return s.y - Math.max(ground, cell ? surfaceY(cell) : ground);
 }
+

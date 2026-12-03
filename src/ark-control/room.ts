@@ -52,7 +52,7 @@ import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import type {Terrain} from "@/ark-control/terrain";
 import {cellAllows, type AnimalFacts} from "@/ark-control/rules";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
-import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
+import {drainKind, freshMeters, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, LOCK_TTL_S, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
 import type {CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
@@ -1369,8 +1369,9 @@ export class Room {
     }
 
     /** The clip watchers see: a strike or plunge only just after an outcome for that animal's act. */
-    private shownClip(s: Session, clip: Clip, now: number, lying: boolean): Clip {
-        if (lying) return "lie";
+    private shownClip(s: Session, clip: Clip, now: number, lying: boolean, mode: Mode): Clip {
+        // (PC-FEEL: worn out in the water, resting where it floats, never lying down: `restClip`.)
+        if (lying) return restClip(mode);
         if (ACT_CLIPS.has(clip) && now > s.strikeClipUntil) return s.plainClip;
         return clip;
     }
@@ -1391,7 +1392,7 @@ export class Room {
                 if (sig.exhausted) flags |= ENTITY_FLAG.EXHAUSTED;
                 if (sig.distressed || sig.distressedByPlace) flags |= ENTITY_FLAG.DISTRESSED;
                 if (sig.held || s.motion.heldUntil > now) flags |= ENTITY_FLAG.HELD;
-                e = {idx: s.idx, x: p.x, y: p.y, z: p.z, yaw: p.yaw, roll: p.roll, mode: p.mode, clip: this.shownClip(s, p.clip, now, sig.lying), phase: 0, speed: p.speed, flags};
+                e = {idx: s.idx, x: p.x, y: p.y, z: p.z, yaw: p.yaw, roll: p.roll, mode: p.mode, clip: this.shownClip(s, p.clip, now, sig.lying, p.mode), phase: 0, speed: p.speed, flags};
                 entities.set(s.idx, e);
             }
             return e;
