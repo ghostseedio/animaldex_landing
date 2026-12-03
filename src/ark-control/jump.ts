@@ -7,7 +7,8 @@
  *    of its signature recipes has a `leap` block (`recipes.json` + `recipe-templates.ts`: the fox's and the cats'
  *    mousing pounce, the jumping spider's);
  *  - an amphibian by its land gait (`locomotion/land-gaits.json`: leap, hop; crawl: none);
- *  - a hopper by its behaviour profile's move (`behaviours.json`: move or moves "hop");
+ *  - a hopper by its behaviour profile's move (`behaviours.json`: move or moves "hop", from its own text or its
+ *    family's cited prior: a grasshopper, a cricket, a flea, a froghopper as well as a hare or a kangaroo);
  *  - the rest by body class (`map/body.json`) and size. The data carries no jump distances, so the sizes are a
  *    conservative body-plan rule (the table below, in body lengths D, running values, each capped).
  *
@@ -15,6 +16,7 @@
  * |---------------------------|----------|---------|-------------|----------------------------------------------------------|
  * | mammal leaper             | 4 D      | 1.5 D   | 8 m, 2.5 m  | a cat leaps ~4–5 body lengths, a fox's mousing pounce ~1 m up |
  * | invertebrate leaper       | 10 D     | 4 D     | 0.6, 0.25 m | jumping spiders reach tens of body lengths (held low)    |
+ * | invertebrate hopper       | 20 D     | 5 D     | 1 m, 0.25 m | a locust jumps about a metre, 20 body lengths (Wikipedia, Grasshopper) |
  * | amphibian, gait leap      | 8 D      | 3 D     | 2 m, 0.8 m  | true and tree frogs jump 10–20 body lengths              |
  * | amphibian, gait hop       | 3 D      | 1 D     | 0.6, 0.25 m | toads: short hops                                        |
  * | mammal hopper             | 4 D      | 1.5 D   | 9 m, 3 m    | hares and kangaroos bound several body lengths           |
@@ -46,7 +48,7 @@ export const STANDING = {length: 0.6, height: 0.75} as const;
 /** Mammals this long (m) or longer don't jump. */
 export const NO_JUMP_FROM_D = 3;
 
-export type JumpKind = "leaper" | "amphibian_leap" | "amphibian_hop" | "hopper" | "bird" | "lizard" | "mammal";
+export type JumpKind = "leaper" | "amphibian_leap" | "amphibian_hop" | "hopper" | "invertebrate_hop" | "bird" | "lizard" | "mammal";
 export type Jump = {kind: JumpKind; /** Running length (m). */ length: number; /** Running height (m). */ height: number};
 
 const RULES: Record<JumpKind, {l: number; h: number; maxL: number; maxH: number}> = {
@@ -54,6 +56,9 @@ const RULES: Record<JumpKind, {l: number; h: number; maxL: number; maxH: number}
     amphibian_leap: {l: 8, h: 3, maxL: 2, maxH: 0.8},
     amphibian_hop: {l: 3, h: 1, maxL: 0.6, maxH: 0.25},
     hopper: {l: 4, h: 1.5, maxL: 9, maxH: 3},
+    // (PC-FEEL item 5: "A large grasshopper, such as a locust, can jump about a metre (20 body lengths) without using its
+    // wings", en.wikipedia.org/wiki/Grasshopper; a 45° arc of 20 lengths tops out at a quarter of them, 5.)
+    invertebrate_hop: {l: 20, h: 5, maxL: 1, maxH: 0.25},
     bird: {l: 0.8, h: 0.4, maxL: 0.6, maxH: 0.3},
     lizard: {l: 1.5, h: 0.4, maxL: 1, maxH: 0.3},
     mammal: {l: 2, h: 0.6, maxL: 3, maxH: 1.2}
@@ -81,7 +86,10 @@ export const JUMP_RECORDS: Readonly<Record<string, {height: number; length?: num
     // WWF, red kangaroo: 9 m in one bound; Guinness World Records: a red kangaroo cleared a 3.1 m stack of timber.
     "red-kangaroo": {height: 3, length: 9, source: "WWF 9 m bound; Guinness 3.1 m"},
     // Guinness World Records, highest jump by a kangaroo: a captive eastern grey cleared a 2.44 m fence.
-    "eastern-grey-kangaroo": {height: 2.4, source: "Guinness: eastern grey over a 2.44 m fence"}
+    "eastern-grey-kangaroo": {height: 2.4, source: "Guinness: eastern grey over a 2.44 m fence"},
+    // Flea, en.wikipedia.org/wiki/Flea: "a flea can jump vertically up to 18 centimetres (7 inches) and horizontally up to
+    // 33 cm (13 in)".
+    "cat-flea": {height: 0.18, length: 0.33, source: "Wikipedia, Flea: 18 cm up, 33 cm along"}
 };
 /** Macropods hop (Australian Museum: kangaroos and wallabies move by bounding on the hind legs). */
 const MACROPOD = /(^|-)(kangaroo|wallaby|wallaroo|pademelon|quokka|tree-kangaroo)$/;
@@ -138,7 +146,7 @@ function ruleJump(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills" | "land"
         const gait = GAITS[a.slug];
         return gait === "leap" ? sized("amphibian_leap") : gait === "hop" ? sized("amphibian_hop") : null;
     }
-    if (body === "i") return leaps(a.slug) ? sized("leaper", SMALL_LEAPER) : null;
+    if (body === "i") return leaps(a.slug) ? sized("leaper", SMALL_LEAPER) : hops ? sized("invertebrate_hop") : null;
     if (body === "f" || body === "t") return null;
     if (body === "r") {
         if (profile.move === "slither" || profile.water === "turtle" || profile.water === "croc" || profile.water === "snake") return null;
@@ -229,4 +237,14 @@ export function exitJumpOf(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills"
     }
     exitCache.set(a.slug, out);
     return out;
+}
+
+/**
+ * PC-FEEL item 5 (coordinator 70, 2026-12-04: "the Hop act, plus beetle flight on Space"): Space (the touch Fly or Jump
+ * button, a pad's A) on land, by its kind's data: one that flies takes off (a bird, a beetle whose text says it flies);
+ * one that does not, but jumps (a hare, a grasshopper, a flea, a jumping spider), jumps. Anything else: as it was.
+ */
+export function landSpace<I extends {takeoff: boolean; jump?: boolean; vertical: number}>(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills" | "land" | "canFly">, mode: string, input: I): I {
+    if (!input.takeoff || mode !== "ground" || a.canFly || !jumpOf(a)) return input;
+    return {...input, takeoff: false, jump: true, vertical: 0};
 }

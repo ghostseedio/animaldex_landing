@@ -30,10 +30,10 @@ export const HUD_WORDS = {
     stamina: "Stamina",
     habitat: "Habitat",
     sharedOnly: "shared mode only",
-    keysHint: "WASD or arrows to move · Shift to run · E/Space up, Q/C down · 1-6 its buttons · drag to look round · Esc to stop",
+    keysHint: "WASD or arrows to move · Shift to run · Space on land: fly or jump, by its kind · E/Space up, Q/C down · 1-6 its buttons · drag to look round · Esc to stop",
     /** The two buttons that are not a behaviour (a behaviour's word is its data's own: `buttonLabel`). */
     actions: {hunt: "Hunt", court: "Court"} satisfies Record<Exclude<KindButton["kind"], "behaviour">, string>,
-    buttons: {run: "Run", up: "Up", down: "Down", fly: "Flap", dive: "Dive", takeoff: "Fly", land: "Land", dig: "Dig", climb: "Climb"} satisfies Record<HeldButton | PressButton, string>,
+    buttons: {run: "Run", up: "Up", down: "Down", fly: "Flap", dive: "Dive", takeoff: "Fly", land: "Land", dig: "Dig", climb: "Climb", jump: "Jump"} satisfies Record<HeldButton | PressButton, string>,
     blocked: {cant_swim: "It can't swim there", cant_climb: "It can't climb that", terrain: "It can't go there", steep: "Too steep", pen: "That's another pen", paddle: "Too far to paddle"} satisfies Record<NonNullable<MoverState["blocked"]>, string>,
     notices: {slow: "Your connection is slow", stumble: "It stumbles", one_way_drop: "A drop it can't climb back up", cant_climb: "It can't climb that", cant_swim: "It can't swim there", cant_fly: "It can't fly", enclosure: "That's another pen"} satisfies Record<NoticeKey, string>,
     hunt: {lost: "It lost the prey", shelter: "The prey reached shelter", spared: "It let the prey go", wounded: "The prey got away, hurt", caught: "Caught", missed: "Missed"} satisfies Record<HuntResult, string>,
@@ -62,13 +62,15 @@ export function outcomeLine(answer: {kind: "hunt"; result: HuntResult} | {kind: 
 export type HudButton = {id: HeldButton | PressButton; held: boolean};
 
 /** The body plan's buttons where it is now (touch only: a desktop has keys). */
-export function hudButtons(a: Pick<Abilities, "canFly" | "canBurrow">, mode: Mode): HudButton[] {
+export function hudButtons(a: Pick<Abilities, "canFly" | "canBurrow">, mode: Mode, jumps = false): HudButton[] {
     const out: HudButton[] = [];
     if (mode !== "air") out.push({id: "run", held: true});
     if (mode === "swim" || mode === "paddle" || mode === "air" || mode === "climb") {
         out.push({id: "up", held: true}, {id: "down", held: true});
     }
     if (a.canFly) out.push(mode === "air" ? {id: "land", held: false} : {id: "takeoff", held: false});
+    // (PC-FEEL item 5: one that jumps and does not fly, on its feet: Jump, `jump.ts` landSpace. No button for one that can't.)
+    if (jumps && !a.canFly && mode === "ground") out.push({id: "jump", held: false});
     if (a.canBurrow && (mode === "ground" || mode === "burrow")) out.push({id: "dig", held: false});
     // (No Climb: a climber walks into a tree and up it, and back down and off it, with the stick alone (owner 12-03); a
     // button that did only that was a dead one. The F key stays: a bird's way onto a branch, `perch-steer.ts`.)

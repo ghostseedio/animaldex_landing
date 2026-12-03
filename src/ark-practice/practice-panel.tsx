@@ -459,6 +459,11 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const toward = to && run.frame && Math.hypot(to.x - run.frame.x, to.z - run.frame.z) > 0.3 ? {...moved, dirX: (to.x - run.frame.x) / Math.hypot(to.x - run.frame.x, to.z - run.frame.z), dirZ: (to.z - run.frame.z) / Math.hypot(to.x - run.frame.x, to.z - run.frame.z), amount: 1, run: Boolean(to.run)} : moved;
             const plain = vertical ? {...toward, vertical} : toward;
             let input = plain;
+            // (PC-FEEL item 5: Space on land takes a flyer up, a beetle as a bird, as live does: `jump.ts` landSpace.)
+            if (run.room.a.canFly && (run.frame?.mode ?? "ground") === "ground" && !run.frame?.ride && spaceEdge.current && keys.current.has("Space")) {
+                flyPressed.current = true;
+                spaceEdge.current = false;
+            }
             if (run.room.a.canFly) {
                 // A flyer: F (or Fly) takes off and lands; Space or E flaps and climbs, Q or C sinks, Shift stoops.
                 const k = keys.current;
@@ -589,7 +594,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                                 Stop
                             </button>
                         </div>
-                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run{jumps && !hud?.aloft && !hud?.water ? " · Space to jump" : ""} · in the water E/Space up, Q/C down{hud?.canFly ? " · F to fly or land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-6 the buttons · drag to look round · Esc to stop</p>}
+                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run{jumps && !hud?.canFly && !hud?.aloft && !hud?.water ? " · Space to jump" : ""} · in the water E/Space up, Q/C down{hud?.canFly ? " · F or Space to fly, F to land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-6 the buttons · drag to look round · Esc to stop</p>}
                     </div>
                     <div className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
                         <span className="font-semibold">{steering.name}</span>

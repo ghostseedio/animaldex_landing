@@ -19,6 +19,7 @@
  * No three.js and no `index.ts` here: lane PC-SCENE-HOOKS wires this into the scene.
  */
 
+import {jumpOf} from "@/ark-control/jump";
 import {liveCanopyRange, type CanopyRangeSource} from "@/ark-control/canopy-live";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {signals} from "@/ark-control/meters";
@@ -441,7 +442,7 @@ export class PlayerControl {
                 touch: o.touch,
                 onStop: () => this.requestStop(),
                 onAction: (index) => this.act({kind: "button", index}),
-                onButton: (button, down) => (down ? this.input.press(button) : button === "takeoff" || button === "land" || button === "dig" || button === "climb" ? undefined : this.input.releaseButton(button)),
+                onButton: (button, down) => (down ? this.input.press(button) : button === "takeoff" || button === "land" || button === "dig" || button === "climb" || button === "jump" ? undefined : this.input.releaseButton(button)),
                 onStick: (tilt) => this.input.setStick(tilt)
             });
         }
@@ -491,7 +492,7 @@ export class PlayerControl {
             this.hudAt = now;
             const line = this.line && this.line.until > now ? this.line.text : null;
             const blocked = frame?.pose.blocked ? HUD_WORDS.blocked[frame.pose.blocked] : (this.driver.hurdleWord?.() ?? null);
-            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode) : [], actions: this.driver.actions()});
+            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions: this.driver.actions()});
         }
         return {frame, camera: this.cameraPose};
     }

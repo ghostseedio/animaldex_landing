@@ -107,7 +107,7 @@ export const CONTROL_KEYS: ReadonlySet<string> = new Set([
 /** The HUD's held buttons. */
 export type HeldButton = "run" | "up" | "down" | "fly" | "dive";
 /** The HUD's one-press buttons. */
-export type PressButton = "takeoff" | "land" | "dig" | "climb";
+export type PressButton = "takeoff" | "land" | "dig" | "climb" | "jump";
 
 /** What the input reads in a frame: keys held and newly pressed, the HUD's buttons, a stick, a gamepad. */
 export type InputFrame = {
@@ -143,6 +143,8 @@ export function frameInput(f: InputFrame, cameraYaw: number): ControlInput {
         stalk: k("KeyZ"),
         vertical,
         takeoff: edge("Space") || f.pressed.has("takeoff") || Boolean(f.pad?.a),
+        // (PC-FEEL item 5: the touch Jump button; Space on land jumps a jumper by its kind, `jump.ts` landSpace.)
+        ...(f.pressed.has("jump") ? {jump: true} : {}),
         land: edge("KeyL") || f.pressed.has("land") || Boolean(f.pad?.b),
         dig: edge("KeyB") || f.pressed.has("dig"),
         climb: edge("KeyF") || f.pressed.has("climb"),
@@ -249,9 +251,9 @@ export class ControlInputs {
         this.stick = tilt;
     }
 
-    /** The HUD's buttons: held while pressed (run, up, down, fly, dive) or pressed once (takeoff, land, dig, climb). */
+    /** The HUD's buttons: held while pressed (run, up, down, fly, dive) or pressed once (takeoff, land, dig, climb, jump). */
     press(button: HeldButton | PressButton): void {
-        if (button === "takeoff" || button === "land" || button === "dig" || button === "climb") this.pressed.add(button);
+        if (button === "takeoff" || button === "land" || button === "dig" || button === "climb" || button === "jump") this.pressed.add(button);
         else this.held.add(button);
     }
 

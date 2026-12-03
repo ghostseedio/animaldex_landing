@@ -17,6 +17,7 @@
  * No DOM and no three.js: the scene asks it for poses (`puppetOf`).
  */
 
+import {landSpace} from "@/ark-control/jump";
 import {hurdleAhead} from "@/ark-control/hurdle";
 import {LiveCrossing, tooFarWord} from "@/ark-scene/control/crossing";
 import {CrownDescent} from "@/ark-control/crown-descent";
@@ -351,6 +352,8 @@ export class ControlMover {
         }
         if (this.held) return this.pose();
         let given = input ?? NO_INPUT;
+        // (PC-FEEL item 5: Space on land, by its kind: a flyer takes off, a jumper that does not fly jumps.)
+        given = landSpace(this.a, this.s.mode, given);
         if (this.perchTo && this.perchFlying && (given.takeoff || given.vertical > 0.3)) this.perchTo = null;
         // (PC-FEEL item 6: F in the air: to the nearest branch and down onto it, else a landing.)
         if (this.options.autoPerch) given = this.aimPerch(given);
