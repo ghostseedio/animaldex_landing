@@ -518,7 +518,8 @@ test("practice in the water: a duck swimming up a sloping river rises with it sm
         let worst = 0;
         let last: number | null = null;
         let f!: PracticeFrame;
-        for (let i = 0; i < 300; i++) {
+        // (8 s: a mallard paddles at its measured cruise, about 0.5 m/s, `swim-speeds.json`; PC-FEEL f68df9bf.)
+        for (let i = 0; i < 480; i++) {
             t += 1000 / 60;
             f = r.step({...NO_INPUT, dirX: 1, amount: 1}, 1 / 60, t);
             if ((f.mode === "swim" || f.mode === "paddle") && last !== null) worst = Math.max(worst, f.y - last);
