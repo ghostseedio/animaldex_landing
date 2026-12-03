@@ -9840,14 +9840,20 @@ const walkOf = (slug: string): number => {
     const foldTrees = (now: number) => {
         if (now - foldCheck < 0.25) return;
         foldCheck = now;
-        const looked = selectedId ? findEntry(selectedId) : null;
+        // (PC-FEEL item 6: the steered one when it is followed, card open or not: Control closes the card first.)
+        const steering = Boolean(puppet && followId === puppet.id);
+        const looked = steering ? findEntry(puppet!.id) : selectedId ? findEntry(selectedId) : null;
         const keep = new Set<string>();
         // (Powers you can see: one looked at while its Power's act shows, on the ground too: its duck into cover, its
         // scramble up, a hunter's pass over it are not hidden behind a bush.)
         const acting = !looked?.place.canopy && (looked?.power?.react ?? 0) > 0.02;
-        // (PC-FEEL item 6: and the steered one up a tree, `chaseCanopy`.)
-        const steeredUp = Boolean(looked && puppet?.id === looked.animal.id && puppetUp);
-        if ((looked?.place.canopy || acting || steeredUp) && looked?.middle && !flight) {
+        // (PC-FEEL item 6: the steered one, up a tree or on the ground: the understory's big leaves fold too, `foldSteered`.)
+        if (steering && looked?.middle && !flight) {
+            foldSteered(looked, keep);
+            unfold(keep);
+            return;
+        }
+        if ((looked?.place.canopy || acting) && looked?.middle && !flight) {
             // Shrunk ones are not hit again: keep what is folded while it is still in the way (tested at full size).
             const hits = blockers(rayFrom.copy(camera.position), looked.middle, Math.max(looked.length * 0.6, 0.35));
             for (const hit of hits) {
@@ -9866,6 +9872,75 @@ const walkOf = (slug: string): number => {
             folded.forEach((instances, mesh) => instances.forEach((_, index) => keep.add(`${mesh.id}#${index}`)));
         }
         unfold(keep);
+    };
+
+    /**
+     * PC-FEEL item 6 (found recording live steering, 2026-12-03: in the rainforest the chase looked at a wall of big
+     * leaves most of the time, on the ground and up the trees): what stands between the camera and the steered one
+     * folds while it is in the way, the plants' own (`blockers`), the decor trees' and the understory's (`asset-tree`,
+     * `asset-floor`); a fold stands again once it is no longer near the line from the camera to it (never folded for the
+     * whole drive). Its own tree stays: nothing within `STEER_FOLD_SLACK_M` of the animal along the line folds.
+     */
+    const STEER_FOLD_SLACK_M = 1.2;
+    const steerFoldMeshes: InstancedMesh[] = [];
+    let steerFoldMeshesAt = -Infinity;
+    const foldSegment = new Vector3();
+    const foldPoint = new Vector3();
+    const nearLine = (point: Vector3, from: Vector3, to: Vector3, within: number) => {
+        foldSegment.copy(to).sub(from);
+        const len2 = foldSegment.lengthSq() || 1;
+        const u = Math.min(Math.max(foldPoint.copy(point).sub(from).dot(foldSegment) / len2, 0), 1);
+        return point.distanceTo(foldPoint.copy(from).addScaledVector(foldSegment, u)) < within;
+    };
+    const foldSteered = (looked: Entry, keep: Set<string>) => {
+        const nowS = performance.now() / 1000;
+        if (nowS - steerFoldMeshesAt > 1) {
+            steerFoldMeshesAt = nowS;
+            steerFoldMeshes.length = 0;
+            scene.traverseVisible((o) => {
+                const kind = o.userData.kind;
+                if ((kind === "asset-tree" || kind === "asset-floor") && (o as InstancedMesh).isInstancedMesh && (o as InstancedMesh).count > 0) steerFoldMeshes.push(o as InstancedMesh);
+            });
+        }
+        const to = looked.middle!;
+        const from = rayFrom.copy(camera.position);
+        const slack = Math.max(looked.length * 0.6, STEER_FOLD_SLACK_M);
+        const hits = blockers(from, to, slack);
+        const span = from.distanceTo(to);
+        if (steerFoldMeshes.length) {
+            assetRays.set(from, assetDir.copy(to).sub(from).normalize());
+            assetRays.near = 0;
+            assetRays.far = Math.max(span - slack, 0.01);
+            for (const hit of assetRays.intersectObjects(steerFoldMeshes, false)) hits.push({mesh: hit.object as InstancedMesh, distance: hit.distance, instance: hit.instanceId ?? -1});
+            assetRays.set(to, assetDir.copy(from).sub(to).normalize());
+            assetRays.near = slack;
+            assetRays.far = span;
+            for (const hit of assetRays.intersectObjects(steerFoldMeshes, false)) hits.push({mesh: hit.object as InstancedMesh, distance: span - hit.distance, instance: hit.instanceId ?? -1});
+        }
+        for (const hit of hits) {
+            if (hit.instance < 0) continue;
+            keep.add(`${hit.mesh.id}#${hit.instance}`);
+            let instances = folded.get(hit.mesh);
+            if (!instances) folded.set(hit.mesh, (instances = new Map()));
+            if (instances.has(hit.instance)) continue;
+            const original = new Matrix4();
+            hit.mesh.getMatrixAt(hit.instance, original);
+            instances.set(hit.instance, original);
+            hit.mesh.setMatrixAt(hit.instance, new Matrix4().makeScale(0, 0, 0).setPosition(new Vector3().setFromMatrixPosition(original)));
+            hit.mesh.instanceMatrix.needsUpdate = true;
+        }
+        // (Folded ones are not hit again: kept while still near the line, by where they stand and how big they are.)
+        const scale = new Vector3();
+        folded.forEach((instances, mesh) => instances.forEach((original, index) => {
+            const key = `${mesh.id}#${index}`;
+            if (keep.has(key)) return;
+            mesh.updateMatrixWorld();
+            const at = new Vector3().setFromMatrixPosition(original).applyMatrix4(mesh.matrixWorld);
+            scale.setFromMatrixScale(original);
+            if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+            const r = (mesh.geometry.boundingSphere?.radius ?? 1) * Math.max(scale.x, scale.y, scale.z, 1e-3);
+            if (nearLine(at, from, to, r + 0.5)) keep.add(key);
+        }));
     };
 
     /** Where an animal's middle is now, drawn or not (off screen, or a layer not drawn from here). */
