@@ -136,10 +136,38 @@ const NOT_A_HOP_BEFORE = /(?:\b(?:rather than|instead of|poor|rarely|seldom|not|
 const HOP_NEVER = /\b(?:seldom|rarely|never|does not|doesn't|cannot|can't|unable to) (?:hops?|jumps?|leaps?|bounds?)\b/i;
 const POWER_NAME_BEFORE = /\bGiant\s*$/;
 
-/** Its own words for a hop, or null. */
-export function hopOf(row: TextRow): {field: TextField; phrase: string; match: string} | null {
+/** A text match its words deny: "rather than open-ground hopping", "a poor jumper", "rarely ... hopping frogs". */
+const DENIED_BEFORE = /\b(?:rather than|instead of|poor|rarely|seldom|not|never|cannot|unable to)\s*(?:[\w-]+\s+){0,3}$/i;
+
+/**
+ * PC-FEEL (coordinator 70, 2026-12-04: "family priors with a cited source ... marked as a family prior and not quoted
+ * from the species' own text"): a move a whole family (or order) makes, each with one source and its exact words. Used
+ * only where the species' own text says nothing of it; its own text saying otherwise wins.
+ */
+export type Prior = {rule: string};
+const prior = (taxon: string, what: string, source: string, quote: string): Prior => ({rule: `family prior, ${taxon}: ${what} (${source}: "${quote}")`});
+const CAELIFERA = /^(Acrididae|Pyrgomorphidae|Romaleidae|Pamphagidae|Tetrigidae|Tridactylidae|Eumastacidae|Proscopiidae|Pneumoridae|Ommexechidae|Thericleidae|Lentulidae|Lathiceridae|Charilaidae|Dericorythidae|Pamphagodidae|Episactidae|Morabidae|Tristiridae|Xyronotidae|Cylindrachetidae|Ripipterygidae|Chorotypidae|Tanaoceridae|Trigonopterygidae|Mastacideidae|Euschmidtiidae|Thericleidae)$/;
+const HOP_PRIORS: Array<[(row: TextRow) => boolean, Prior]> = [
+    [(r) => CAELIFERA.test(r.family_name ?? ""), prior("Caelifera (grasshoppers, locusts)", "jumps", "https://en.wikipedia.org/wiki/Grasshopper", "Grasshoppers are typically ground-dwelling insects with powerful hind legs which allow them to escape from threats by leaping vigorously.")],
+    [(r) => r.family_name === "Gryllidae", prior("Gryllidae (crickets)", "jumps", "https://en.wikipedia.org/wiki/Cricket_(insect)", "The femora (third segments) of the back pair of legs are greatly enlarged for jumping.")],
+    [(r) => r.family_name === "Leporidae", prior("Leporidae (rabbits, hares)", "bounds and hops", "https://en.wikipedia.org/wiki/Leporidae", "Over the course of their evolution, this group has become increasingly adapted to lives of fast running and leaping.")],
+    [(r) => r.family_name === "Dipodidae", prior("Dipodidae (jerboas)", "hops", "https://en.wikipedia.org/wiki/Jerboa", "Jerboas move around in a similar manner to kangaroos, which is by hopping, or saltation.")],
+    [(r) => r.family_name === "Macropodidae", prior("Macropodidae (kangaroos, wallabies)", "hops", "https://en.wikipedia.org/wiki/Macropodidae", "The greatly elongated feet provide enormous leverage for the strong legs, but the famous kangaroo hop has more: kangaroos and wallabies have a unique ability to store elastic strain energy in their tendons.")],
+    [(r) => r.family_name === "Salticidae", prior("Salticidae (jumping spiders)", "jumps", "https://en.wikipedia.org/wiki/Jumping_spider", "Although they normally move unobtrusively and fairly slowly, most species are capable of very agile jumps, notably when hunting, but sometimes in response to sudden threats or crossing long gaps.")],
+    [(r) => r.order_name === "Siphonaptera", prior("order Siphonaptera (fleas)", "jumps", "https://en.wikipedia.org/wiki/Flea", "They lack wings; their hind legs are extremely well adapted for jumping.")],
+    [(r) => r.family_name === "Cercopidae", prior("Cercopidae (froghoppers)", "jumps", "https://en.wikipedia.org/wiki/Cercopoidea", "Adult froghoppers jump from plant to plant; some species can jump up to 70 cm (28 in) vertically: a more impressive performance relative to body weight than fleas.")]
+];
+const FLY_PRIORS: Array<[(row: TextRow) => boolean, Prior]> = [
+    [(r) => r.family_name === "Buprestidae", prior("Buprestidae (jewel beetles)", "flies", "https://uwm.edu/field-station/bug-of-the-week/lined-buprestid-beetle/", "The adults of many species are day-flying (they’re strong flyers) and feed on nectar, pollen, or vegetation.")]
+];
+
+/** Its own words for a hop, else its family's prior, or null (also where its own words say it does not). */
+export function hopOf(row: TextRow): {field: TextField; phrase: string; match: string} | Prior | null {
     if (find(row, ALL, HOP_NEVER)) return null;
-    return find(row, BEHAVIOUR_TEXT, HOP, (before) => NOT_A_HOP_BEFORE.test(before) || POWER_NAME_BEFORE.test(before), (after) => NOT_A_HOP_AFTER.test(after));
+    const own = find(row, BEHAVIOUR_TEXT, HOP, (before) => NOT_A_HOP_BEFORE.test(before) || POWER_NAME_BEFORE.test(before), (after) => NOT_A_HOP_AFTER.test(after));
+    if (own) return own;
+    if (find(row, ALL, HOP, (before) => !DENIED_BEFORE.test(before))) return null;
+    return HOP_PRIORS.find(([of]) => of(row))?.[1] ?? null;
 }
 
 /**
@@ -160,9 +188,10 @@ const NOT_ITS_FLIGHT_AFTER = /^\s*(larvae|maggots|eggs|paper|trap|swatter)/i;
  */
 const WORKER_CASTE = /^(Formicidae|Termitidae|Rhinotermitidae|Kalotermitidae|Mastotermitidae|Hodotermitidae|Archotermopsidae|Stolotermitidae|Serritermitidae)$/;
 
-/** Its own words for its flight, or null: also when its text says it cannot fly, and for a worker ant or termite. */
-export function insectFlyOf(row: TextRow): {field: TextField; phrase: string; match: string} | null {
+/** Its own words for its flight, else its family's prior; null when its text says it cannot fly, and for a worker ant or termite. */
+export function insectFlyOf(row: TextRow): {field: TextField; phrase: string; match: string} | Prior | null {
     if (find(row, ALL, INSECT_FLIGHTLESS)) return null;
     if (WORKER_CASTE.test(row.family_name ?? "")) return null;
-    return find(row, BEHAVIOUR_TEXT, INSECT_FLY, (before) => NOT_ITS_FLIGHT.test(before), (after) => NOT_ITS_FLIGHT_AFTER.test(after));
+    const own = find(row, BEHAVIOUR_TEXT, INSECT_FLY, (before) => NOT_ITS_FLIGHT.test(before), (after) => NOT_ITS_FLIGHT_AFTER.test(after));
+    return own ?? FLY_PRIORS.find(([of]) => of(row))?.[1] ?? null;
 }

@@ -13,7 +13,9 @@
  * - hop: a legged land plan (`HOP_PLANS`) whose text says it hops, jumps, leaps or bounds;
  * - fly: the walking insects' plan (`insect`: beetles, bugs, crickets, cockroaches, ants), class Insecta, whose text says
  *   it flies and never that it cannot.
- * A larva's model gets neither.
+ * Where its own text says nothing of it, its family's prior (`ark-profile-text.mts` HOP_PRIORS, FLY_PRIORS: one cited
+ * source each, its exact words; src `{rule: "family prior, ..."}`, never quoted as the species' own). A larva's model
+ * gets neither.
  *
  *   npx tsx scripts/ark-move-text.mts <export.json> [--write]
  *
@@ -60,16 +62,16 @@ for (let i = 0; i < profileLines.length; i++) {
         const hop = hopOf(row);
         if (hop) {
             p.moves = [...p.moves, "hop"];
-            p.src["move.hop"] = {field: hop.field, phrase: hop.phrase};
-            add.hop = `${hop.field}: "${hop.phrase}"`;
+            p.src["move.hop"] = "rule" in hop ? {rule: hop.rule} : {field: hop.field, phrase: hop.phrase};
+            add.hop = "rule" in hop ? hop.rule : `${hop.field}: "${hop.phrase}"`;
         }
     }
     if (p.plan === "insect" && /Insecta/.test(row.class_name ?? "") && p.move !== "fly" && !p.moves.includes("fly")) {
         const fly = insectFlyOf(row);
         if (fly) {
             p.moves = [...p.moves, "fly"];
-            p.src["move.fly"] = {field: fly.field, phrase: fly.phrase};
-            add.fly = `${fly.field}: "${fly.phrase}"`;
+            p.src["move.fly"] = "rule" in fly ? {rule: fly.rule} : {field: fly.field, phrase: fly.phrase};
+            add.fly = "rule" in fly ? fly.rule : `${fly.field}: "${fly.phrase}"`;
         }
     }
     if (!add.hop && !add.fly) continue;

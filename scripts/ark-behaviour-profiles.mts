@@ -471,14 +471,14 @@ function movesOf(row: Row, plan: string, layer: string, mode: string, zone: stri
         const hop = hopOf(row);
         if (hop) {
             also.add("hop");
-            src["move.hop"] = {field: hop.field, phrase: hop.phrase};
+            src["move.hop"] = "rule" in hop ? {rule: hop.rule} : {field: hop.field, phrase: hop.phrase};
         }
     }
     if (plan === "insect" && /Insecta/.test(row.class_name ?? "") && primary !== "fly" && !also.has("fly") && !LARVA_SLUG.test(slug)) {
         const fly = insectFlyOf(row);
         if (fly) {
             also.add("fly");
-            src["move.fly"] = {field: fly.field, phrase: fly.phrase};
+            src["move.fly"] = "rule" in fly ? {rule: fly.rule} : {field: fly.field, phrase: fly.phrase};
         }
     }
     // A walking bird (a dove, a pigeon, a tinamou, a secretarybird) still flies: up to its roost, away from danger.
