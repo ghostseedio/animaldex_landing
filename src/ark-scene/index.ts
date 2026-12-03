@@ -7409,6 +7409,12 @@ const walkOf = (slug: string): number => {
                 mode = "time";
             }
         }
+        // PC-FEEL item 7: the steered one in a jump (its mover's `leap`) plays its rig's own leap, once from its take-off:
+        // a hopper's hind legs cock, kick and trail; the body still goes on its jump's arc (a rig without one: as before).
+        if (entry.steered && puppet?.id === entry.animal.id && !state.flying && clip("leap") && puppet.at()?.leaping) {
+            want = "leap";
+            mode = "time";
+        }
         // (Lane MA3.) Still on the water: its paddle held slow, body level and feet under it, the float idle; and never a
         // walk, a run or a hop on the surface (the audit's coot ran on the lake).
         const afloat = (where.water && (where.water.motion === "float" || where.water.motion === "swim")) || Boolean(where.underwater);

@@ -5,6 +5,7 @@ import {abilitiesOf} from "@/ark-control/species";
 import {NO_INPUT} from "@/ark-control/movement";
 import {hudButtons} from "@/ark-scene/control/hud";
 import {frameInput} from "@/ark-scene/control/input";
+import {puppetAt} from "@/ark-scene/control/mover";
 
 /**
  * PC-FEEL item 5 (coordinator 70, 2026-12-04: "the Hop act, plus beetle flight on Space"): a hopper by its data (its own
@@ -62,4 +63,11 @@ test("PC-FEEL item 5: the HUD's Jump is there only for a jumper on its feet that
     assert.ok(!ids("giant-african-land-snail", "ground").includes("jump"));
     const frame = {keys: new Set<string>(), edges: new Set<string>(), held: new Set<never>(), pressed: new Set(["jump" as const]), stick: null, pad: null, sprintLatch: false};
     assert.equal(frameInput(frame, 0).jump, true);
+});
+
+test("PC-FEEL item 7: a steered jump's pose says leaping (its rig's leap plays); any other clip does not", () => {
+    const pose = {x: 0, y: 0.2, z: 0, yaw: 0, pitch: 0, mode: "ground" as const, moving: true, grounded: false};
+    assert.equal(puppetAt({...pose, clip: "leap"}).leaping, true);
+    assert.equal(puppetAt({...pose, clip: "walk"}).leaping, undefined);
+    assert.equal(puppetAt(pose).leaping, undefined);
 });

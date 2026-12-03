@@ -244,7 +244,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     const f = run.frame;
                     if (!f) return {x: at.x, z: at.z, yaw: at.yaw, moving: false, ...(at.y !== undefined ? {base: at.y} : {})};
                     const water = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
-                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, surface: f.surface, ride: f.ride, ...(f.grounded ? {} : {base: f.y, pitch: f.pitch, ...(f.roll ? {roll: f.roll} : {})})};
+                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, surface: f.surface, ride: f.ride, ...(f.clip === "leap" ? {leaping: true} : {}), ...(f.grounded ? {} : {base: f.y, pitch: f.pitch, ...(f.roll ? {roll: f.roll} : {})})};
                 },
                 clips: () => run.frame?.clips ?? null,
                 // (PC-FEEL item 3: in a hunt's rush, prey near scatter from it as from a chase.)
