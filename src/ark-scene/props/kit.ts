@@ -133,7 +133,13 @@ export function triangles(geometry: BufferGeometry): number {
 export const PROPS_WEATHER = {
     wet: {value: 0},
     frost: {value: 0},
-    snow: {value: 0}
+    snow: {value: 0},
+    /**
+     * SEE-IT (coordinator 70's white rock: the cave's hood, a cold prop 9 m up in the woodland, drawn white): the
+     * height (m) the lying snow starts at, as the ground's (`snow.ts` snowLine). The snow is the mountain's cover; under
+     * its line a cold prop keeps its rock, as the ground round it does. (Frost is not by height.)
+     */
+    snowLine: {value: -1000}
 };
 
 /**
@@ -170,6 +176,7 @@ export function propMaterial(options: {cold?: boolean; roughness?: number; doubl
         shader.uniforms.propWet = PROPS_WEATHER.wet;
         shader.uniforms.propFrost = PROPS_WEATHER.frost;
         shader.uniforms.propSnow = PROPS_WEATHER.snow;
+        shader.uniforms.propSnowLine = PROPS_WEATHER.snowLine;
         shader.uniforms.propAlbedo = ARK_GROUND_TEXTURES.albedo;
         shader.uniforms.propTexReady = ARK_GROUND_TEXTURES.ready;
         shader.vertexShader = shader.vertexShader
@@ -189,7 +196,7 @@ vPropWorld = (modelMatrix * propAt).xyz;
 vPropNormal = normalize(mat3(modelMatrix) * propN);${inject?.vertex ? `\n${inject.vertex}` : ""}`
             );
         shader.fragmentShader = shader.fragmentShader
-            .replace("#include <common>", `#include <common>\nvarying float vPropUp;\nvarying vec3 vPropWorld;\nvarying vec3 vPropNormal;\nuniform float propWet;\nuniform float propFrost;\nuniform float propSnow;\nuniform highp sampler2DArray propAlbedo;\nuniform float propTexReady;${inject?.fragmentPars ? `\n${inject.fragmentPars}` : ""}`)
+            .replace("#include <common>", `#include <common>\nvarying float vPropUp;\nvarying vec3 vPropWorld;\nvarying vec3 vPropNormal;\nuniform float propWet;\nuniform float propFrost;\nuniform float propSnowLine;\nuniform float propSnow;\nuniform highp sampler2DArray propAlbedo;\nuniform float propTexReady;${inject?.fragmentPars ? `\n${inject.fragmentPars}` : ""}`)
             .replace(
                 "#include <color_fragment>",
                 `#include <color_fragment>
@@ -209,7 +216,7 @@ ${layer >= 0 ? `if (propTexReady > 0.5) {
     diffuseColor.rgb *= mix(vec3(1.0), pd, ${(options.textureStrength ?? 0.85).toFixed(2)});
 }` : ""}
 diffuseColor.rgb *= 1.0 - 0.3 * propWet;
-${cold ? `float propWhite = clamp(propFrost * 0.65 * smoothstep(0.1, 0.8, propUp) + ${options.dust ? (options.dust).toFixed(3) : "propSnow"} * smoothstep(0.35, 0.8, propUp), 0.0, 1.0);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), propWhite);` : ""}`
+${cold ? `float propWhite = clamp(propFrost * 0.65 * smoothstep(0.1, 0.8, propUp) + ${options.dust ? (options.dust).toFixed(3) : "propSnow * smoothstep(propSnowLine - 6.0, propSnowLine, propAt.y)"} * smoothstep(0.35, 0.8, propUp), 0.0, 1.0);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), propWhite);` : ""}`
             )
             .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.22, propWet * 0.85);");
         if (inject?.normal) shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${inject.normal}`);

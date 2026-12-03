@@ -78,7 +78,7 @@ import {
     type BufferGeometry
 } from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
-import {DEATH_SECONDS, ARRIVAL_SECONDS, BIRTH_SECONDS, EXTINCTION_SECONDS, REVIVE_SECONDS, chaseKind, clearBearing, deathPose, emergePose, encounterBodies, mealEncounter, mealStage, preyFleeStyle, setChasePaces, type ActBody, type ActPose, type MealStage} from "@/ark-scene/acts";
+import {DEATH_SECONDS, ARRIVAL_SECONDS, BIRTH_SECONDS, EXTINCTION_SECONDS, REVIVE_SECONDS, chaseKind, clearBearing, deathPose, emergePose, encounterBodies, mealEncounter, mealStage, preyFleeStyle, setActGround, setChasePaces, type ActBody, type ActPose, type MealStage} from "@/ark-scene/acts";
 import {animalMaterial, ARK_CLOCK, castPosedShadow, droopOf} from "@/ark-scene/animal-material";
 import {beginPlanarFrame, planarConfig, setPlanar} from "@/ark-scene/planar-shadows";
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
@@ -494,6 +494,8 @@ const swimFixOff = () => process.env.NODE_ENV !== "production" && (globalThis as
 
 /** Birds that take to the air above their zone. */
 const FLYERS = ARK_FLYERS;
+/** SEE-IT: a flyer's hunt states up in the air, played on its flight clips (its stoop and strike are the hunt's own). */
+const AIR_HUNT_STATES: ReadonlySet<string> = new Set(["fly", "glide", "hover", "soar", "scan", "stalk"]);
 /** A catch lying on its side (rad): over onto its flank, not quite flat. */
 const LYING_ROLL = 1.42;
 /** An act's `lying` (its share of the way over, signed by the flank) as the body's roll (rad). */
@@ -1054,6 +1056,16 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         const isl = island;
         return isl && isl.contains(x, z) ? isl.drawnHeight(x, z, near) : drawnGroundHeight(x, z);
     };
+    /**
+     * SEE-IT (coordinator 70: "every act stage must ground animals on the drawn surface"): the ground a chase, a hunt, a
+     * meal or a visit stands its animals on: the town's as drawn (its raised lawns, roofs and decks, `drawnHeight`), never
+     * the terrain under them; the wild island's terrain as before.
+     */
+    const actDrawn = (x: number, z: number) => {
+        const isl = island;
+        return isl && isl.contains(x, z) ? isl.drawnHeight(x, z) : wildHeightAt(x, z);
+    };
+    setActGround(actDrawn);
     /** The ground and water under an animal for its contact shadow and ring, on its own island. */
     // p2 (contact): `near`, the body's height, picks the floor it is on where floors are stacked (the town's perches, decks).
     const groundUnderAt = (x: number, z: number, seaLevel: number, exact: boolean, near?: number) => {
@@ -7000,11 +7012,14 @@ const walkOf = (slug: string): number => {
         const microAloft = Boolean(place.micro && flies && !entry.visitor && ((entry.toLight ?? 0) > 0.5 || (entry.recipeAct?.flock && where.base - Math.max(heightAt(where.x, where.z), 0) > Math.max(entry.length * 1.5, 0.12)) || entry.recipeAct?.recipe === "flower_hover")); // sig2-small: and hanging at a flower
         // (Practice: a steered flyer is in the air exactly while its mover says so.)
         const steeredAir = entry.steered && puppet?.id === entry.animal.id ? Boolean(puppet.at()?.aloft) : null;
-        const inAir = steeredAir ?? ((pose ? pose.aloft || airLeg : entry.air > 0.001) || microAloft);
+        // (SEE-IT: a flyer on its hunt up off the ground, a kestrel flying in and stalking at 9 m: in the air on its flight
+        // clips; it walked there, its legs going at 0.36 m/s under 5 m/s.)
+        const actAloft = Boolean(flies && entry.act && !entry.act.dead && entry.act.meal === "hunting" && AIR_HUNT_STATES.has(entry.act.state ?? "") && entry.act.base > Math.max(actDrawn(entry.act.x, entry.act.z), 0) + Math.max(entry.drawnHeight * 1.5, 0.5));
+        const inAir = steeredAir ?? ((pose ? pose.aloft || airLeg : entry.air > 0.001) || microAloft || actAloft);
         // (MA1: its air leg's stage on the schedule: a run to take off, the climb, level flight, the glide-in, a ski.)
         const stage = (pose && airLeg ? pose.air?.stage : null) ?? null;
         // Heading up from the start of an air leg (not the tail of a flight whose landing has played): only then does it take off.
-        const rising = steeredAir ?? ((pose ? pose.aloft || (airLeg && (stage ? stage === "run" || stage === "climb" : state.climb > -0.01 && clockNow() - state.landedAt > 2)) : entry.state.airborne) || microAloft || Boolean(entry.birdAloft && entry.act)); // 3.3 batch (B): a bird's own move in the air
+        const rising = steeredAir ?? ((pose ? pose.aloft || (airLeg && (stage ? stage === "run" || stage === "climb" : state.climb > -0.01 && clockNow() - state.landedAt > 2)) : entry.state.airborne) || microAloft || actAloft || Boolean(entry.birdAloft && entry.act)); // 3.3 batch (B): a bird's own move in the air
         // Coming down: the landing plays as it touches down (its wings folding away), once it is low and descending on
         // its schedule's leg, or its state's air has nearly eased out.
         // (Lane L2: within the landing clip's reach of the ground on the way down, so its touch-down meets the ground.)
@@ -7012,7 +7027,7 @@ const walkOf = (slug: string): number => {
         // from the terrain under it, a landing on any of those never fired and the clip played after touch-down.)
         const agl = pose?.air ? where.base - pose.air.to : where.base - Math.max(heightAt(where.x, where.z), 0);
         const landHeight = (clip("land")?.rise_h ?? 1.2) * entry.drawnHeight;
-        const landing = steeredAir !== null ? !steeredAir : !microAloft && ((pose ? (!pose.aloft && (stage ? stage === "descend" || stage === "ski" : state.climb < -0.01)) || !inAir : !entry.state.airborne && entry.air < 0.2) || l2LandingNow(l2Of(entry, model.behaviour?.plan), agl, state.climb, landHeight));
+        const landing = steeredAir !== null ? !steeredAir : !microAloft && !actAloft && ((pose ? (!pose.aloft && (stage ? stage === "descend" || stage === "ski" : state.climb < -0.01)) || !inAir : !entry.state.airborne && entry.air < 0.2) || l2LandingNow(l2Of(entry, model.behaviour?.plan), agl, state.climb, landHeight));
         // Leaving the ground: a take-off, unless it comes into view already up in the air or runs off (`flightGate`).
         const gate = l2FlightGate({flies, flying: state.flying, inAir, rising, landing, air: entry.air, now: state.now.name, phase: state.now.phase, stage, hasTakeoff: Boolean(clip("takeoff")), hasLand: Boolean(clip("land"))});
         if (gate.play === "takeoff" || gate.play === "land") rigSwitch(state, gate.play, 0);
@@ -11814,7 +11829,7 @@ const walkOf = (slug: string): number => {
         if (encounter) {
             const hunter = chaser(predator);
             const quarry = chaser(prey);
-            const ground = (x: number, z: number) => Math.max(heightAt(x, z), -0.3);
+            const ground = (x: number, z: number) => Math.max(actDrawn(x, z), -0.3);
             const ph = {...hunter, x: encounter.predator.x, z: encounter.predator.z, base: predatorWater ? Math.min(hunter.base, -0.05) : hunter.base > ground(hunter.x, hunter.z) + 0.3 ? hunter.base : ground(encounter.predator.x, encounter.predator.z)};
             const qh = {...quarry, x: encounter.prey.x, z: encounter.prey.z, base: preyWater ? Math.min(quarry.base, -0.05) : ground(encounter.prey.x, encounter.prey.z), yaw: ((hash32(act.prey.id) % 6283) / 1000) - Math.PI};
             bodies = encounterBodies(ph, qh, encounter);
@@ -11841,7 +11856,7 @@ const walkOf = (slug: string): number => {
             mouth: mouthOfModel(predator),
             preyInWater: preyWater || heightAt(q.x, q.z) < -0.05,
             predatorSwims,
-            ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+            ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
             clear: (x, z) => heightAt(x, z) >= 0.02 && chaseGround(x, z),
             water: plan.drinkSeconds > 0 && !webAt ? waterEdgeNear(q.x, q.z) : null,
             walk: Math.max(moveSpeed(predator.animal, predator.length) * 0.5, 0.3),
@@ -12008,7 +12023,7 @@ const walkOf = (slug: string): number => {
             return out;
         },
         eats,
-        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         setAct: (entry, pose) => {
             entry.act = pose;
@@ -12109,7 +12124,7 @@ const walkOf = (slug: string): number => {
             const at = schedulePose(entry, epoch);
             return {x: at.x, z: at.z, y: at.y, yaw: at.yaw, doing: at.doing, aloft: at.aloft};
         },
-        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         // The drawn body (what the viewer sees touch and mount), not the real metres.
         length: (entry) => entry.length,
@@ -12235,7 +12250,7 @@ const walkOf = (slug: string): number => {
             // (`base`: its own level, a sea kind's seabed: REAL-REPRODUCTION's births there.)
             return at.aloft ? null : {x: at.x, z: at.z, yaw: at.yaw, base: at.y};
         },
-        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         length: (entry) => entry.length,
         height: (entry) => entry.drawnHeight,
@@ -12282,7 +12297,7 @@ const walkOf = (slug: string): number => {
         threatens: (t, b) =>
             Boolean(t.sched && b.sched) && !t.visitor && !t.place.micro && !t.place.water && !atSeaOf(t) && t.air <= 0.5 && !t.sched!.pose?.aloft &&
             canEat(intelProfile(t.animal.model_slug, null, t.stats.intelligence), intelProfile(b.animal.model_slug, null, b.stats.intelligence), t.sched!.profile.size, b.sched!.profile.size),
-        ground: (x, z) => Math.max(heightAt(x, z), 0),
+        ground: (x, z) => Math.max(actDrawn(x, z), 0),
         act: (e) => e.act ?? null,
         setAct: (e, pose, aloft) => {
             e.act = pose;
@@ -12390,7 +12405,7 @@ const walkOf = (slug: string): number => {
         },
         drops: (entry) => entry.animal.model_slug in DROPS,
         hollow: hollowNear,
-        ground: (x, z) => Math.max(heightAt(x, z), 0),
+        ground: (x, z) => Math.max(actDrawn(x, z), 0),
         length: (entry) => entry.length,
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         male: (entry) => {
@@ -12431,7 +12446,7 @@ const walkOf = (slug: string): number => {
             const hunt = chosen?.act === "web" ? null : chosen;
             const kind = hunt?.kind ?? generic;
             if (kind === "cutaway") return null;
-            const ground = (x: number, z: number) => Math.max(heightAt(x, z), -0.3);
+            const ground = (x: number, z: number) => Math.max(actDrawn(x, z), -0.3);
             const at = (e: Entry, water: boolean): ActBody & {aloft: boolean} => {
                 const p = schedulePose(e, act.t0);
                 return {x: p.x, z: p.z, base: water ? Math.min(p.y, -0.05) : p.y, yaw: p.yaw, length: e.length, height: e.drawnHeight, speed: moveSpeed(e.animal, e.length), speedStat: e.stats.speed, gait: e.sched?.profile.gait ?? null, slug: e.animal.model_slug, aloft: Boolean(p.aloft)};
@@ -12450,7 +12465,7 @@ const walkOf = (slug: string): number => {
             const at = schedulePose(entry, epoch);
             return {x: at.x, z: at.z, y: at.y, yaw: at.yaw, aloft: Boolean(at.aloft)};
         },
-        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         flies: escapeFlies,
         setAct: (entry, pose) => {
@@ -12482,7 +12497,7 @@ const walkOf = (slug: string): number => {
             return {x: p.x, z: p.z, base: p.y, yaw: p.yaw, length: entry.length, aloft: Boolean(p.aloft) || Boolean(inWater(entry))};
         },
         slug: (entry) => entry.animal.model_slug,
-        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.4, 0.25),
         run: (entry) => Math.max(moveSpeed(entry.animal, entry.length), 0.6),
         setAct: (entry, pose) => {
@@ -12503,7 +12518,7 @@ const walkOf = (slug: string): number => {
             const p = schedulePose(entry, epoch);
             return {x: p.x, z: p.z, base: p.y, yaw: p.yaw, length: entry.length, height: entry.drawnHeight};
         },
-        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
         pace: (entry) => moveSpeed(entry.animal, entry.length),
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         setAct: (entry, pose) => {
@@ -12526,7 +12541,7 @@ const walkOf = (slug: string): number => {
             const at = schedulePose(entry, epoch);
             return at.aloft ? null : {x: at.x, y: at.y, z: at.z, yaw: at.yaw};
         },
-        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
         waterNear: (x, z) => waterEdgeNear(x, z, 40),
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         length: (entry) => entry.length,
@@ -12687,7 +12702,7 @@ const walkOf = (slug: string): number => {
         const next = (liveMeals.size ? (liveMeals.traces(worldMs() / 1000) as TraceDraw[]) : []).concat(dungMarks, carcassGhosts.size ? carcassTraces() : []);
         if (!next.length && !tracesNow.length) return;
         tracesNow = next;
-        mealTraces.set(next, (x, z) => Math.max(heightAt(x, z), 0));
+        mealTraces.set(next, (x, z) => Math.max(actDrawn(x, z), 0));
     };
     const pressedByMeals = (from: Vector3) =>
         liveMeals
@@ -13004,7 +13019,7 @@ const walkOf = (slug: string): number => {
             own.lead = lead;
             return {x: at.x, z: at.z, yaw: at.yaw, doing: at.doing, aloft: at.aloft};
         },
-        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         length: (entry) => entry.length,
         setAct: (entry, pose) => {
@@ -13035,7 +13050,7 @@ const walkOf = (slug: string): number => {
             const path = world.nav.path(from, to, way2, way === "water" ? 0.3 : 0.5, 4000);
             return path.length >= 2 ? path : [from, to];
         },
-        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
         water: (x, z) => Math.max(waterTopAt(x, z), heightAt(x, z)),
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         length: (entry) => entry.length,
@@ -13086,7 +13101,7 @@ const walkOf = (slug: string): number => {
             return at.aloft ? null : {x: at.x, z: at.z, yaw: at.yaw};
         },
         placeOf: (entry) => actPlace(entry),
-        ground: (x, z) => Math.max(heightAt(x, z), -0.3),
+        ground: (x, z) => Math.max(actDrawn(x, z), -0.3),
         length: (entry) => entry.length,
         walk: (entry) => Math.max(moveSpeed(entry.animal, entry.length) * 0.5, 0.3),
         spawns: (entry, p) => nestKind({plan: library.get(entry.animal.model_slug)?.behaviour?.plan, slug: entry.animal.model_slug, water: waterTopAt(p.x, p.z) > heightAt(p.x, p.z) + 0.05}) === "spawn",
@@ -15448,6 +15463,7 @@ const walkOf = (slug: string): number => {
             })()
         }),
         dispose: () => {
+            setActGround(null);
             // (A live session lets go first: the page is going.)
             liveControl?.stop("player");
             liveControl = null;

@@ -27,8 +27,18 @@ import {SWIMMING_PLANS} from "@/ark-scene/sizes";
 import {heightAt} from "@/ark-scene/world";
 import {huntRun, type HuntAct} from "@/ark-scene/hunt-acts";
 
+/**
+ * The ground the acts stand an animal on, wired by the scene (`setActGround`): the drawn surface where one is drawn
+ * over the terrain (SEE-IT, coordinator 70: a town rabbit was staged at the terrain 2.9 m under the town's raised
+ * lawn, and the seat pass then pushed it 2.6 m off its kestrel). Unwired: the wild island's terrain.
+ */
+let actGround: (x: number, z: number) => number = heightAt;
+export function setActGround(ground: ((x: number, z: number) => number) | null) {
+    actGround = ground ?? heightAt;
+}
+
 /** The ground under a land animal on the move. */
-const groundAt = (x: number, z: number) => Math.max(heightAt(x, z), -0.3);
+const groundAt = (x: number, z: number) => Math.max(actGround(x, z), -0.3);
 
 export type ChaseKind = "glide" | "bound" | "slither" | "dart" | "swoop" | "cutaway";
 

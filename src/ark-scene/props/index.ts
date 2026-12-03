@@ -43,6 +43,7 @@ import {conditionsFromArkWeather, PROPS_WEATHER_LOOKS, withOverride, type PropsC
 import {buildEffects} from "@/ark-scene/props/effects";
 import {buildHomesSteps, buildWebs, type Homes} from "@/ark-scene/props/homes";
 import {PROPS_TIERS, PROPS_WEATHER, runSliced, type LodBatch, type LodPiece} from "@/ark-scene/props/kit";
+import {snowLine} from "@/ark-scene/snow";
 import {buildEntrances, burrowMaterial, BURROW_FINE, entranceOf, type DenEntrance, type MouthSite} from "@/ark-scene/props/burrows";
 import {burrowSpecOf} from "@/ark-scene/props/burrow-kinds";
 import {groundNormal} from "@/ark-scene/sampler";
@@ -354,6 +355,8 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
                 // Frost at a cold dawn (and in the cold's small hours), lying snow on the cold props.
                 PROPS_WEATHER.frost.value = Math.max(0, (conditions.cold - 0.45) * 2) * Math.max(conditions.dawn, conditions.night * 0.6, conditions.cold > 0.8 ? 0.5 : 0);
                 PROPS_WEATHER.snow.value = Math.max(0, conditions.snowCover - 0.3) * Math.min(1, conditions.cold * 1.4);
+                // (Lying where the ground's snow lies: from its line down the north face, the lowest it comes.)
+                PROPS_WEATHER.snowLine.value = snowLine(conditions.snowCover, 1);
                 areas?.buildings.setNight(conditions.night);
                 if (areas?.setWeather({puddles: conditions.puddles, snowCover: conditions.snowCover, cold: conditions.cold})) moved = true;
                 cave.setIcicles(conditions.cold > 0.55 ? conditions.cold : 0);
