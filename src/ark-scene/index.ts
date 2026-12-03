@@ -147,7 +147,7 @@ import {StreamCull} from "@/ark-scene/streaming/cull";
 import {sceneMemory} from "@/ark-scene/runtime/memory";
 import {loadGroundTextures} from "@/ark-scene/ground-textures";
 import {NearDetail} from "@/ark-scene/near-detail";
-import {setNearCone} from "@/ark-scene/near-fade";
+import {ARK_NEAR_CONE, setNearCone} from "@/ark-scene/near-fade";
 import {BugGround, bugClearPoints, bugCoverAt, setBugGrazing} from "@/ark-scene/bug-ground";
 // p3 (trees): small ground insects climb a grass blade now and then.
 import {ClimbStems, climbAt, climbPoint, climbStem, climbsBlades, mixClimb, type ClimbPoint, type ClimbStem} from "@/ark-scene/bug-climb";
@@ -8801,6 +8801,13 @@ const walkOf = (slug: string): number => {
                 rotation.setFromEuler(euler.set(0, where.yaw, 0));
                 position.set(where.x, where.base - groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s, where.z);
             }
+            // (PC-FEEL gap 4: the steered one at a height of its own (`puppetAt`: not grounded), up a tree, on its trunk or
+            // on the wing, is drawn where its mover has it, on the drawn places it holds: no seat, and none settled. Kept,
+            // the seat's rule for a big offset whose motion goes straight up held the drawn body where it took off: a great
+            // tit perched 20 m up was drawn 5.5 m under its branch, a capuchin starting up a trunk 5.4 m over its mover.)
+            const steeredAt = entry.steered && puppet?.id === entry.animal.id ? puppet.at() : null;
+            const steeredOff = Boolean(steeredAt && (steeredAt.aloft || steeredAt.surface || (steeredAt.base !== undefined && !steeredAt.water)));
+            if (steeredOff) entry.seat = undefined;
             const seated = seat.offset(entry, seatAs, dt, Boolean(entry.sched?.pose?.moving), position.x, position.y, position.z);
             // (Where its own motion has it, before its seat's offset: which floor is its where floors are stacked, a flat 70 m
             // up a tower. Asked for by where the pass had moved it, that fed back, a floor at a time.)
@@ -8911,7 +8918,7 @@ const walkOf = (slug: string): number => {
             const seatHeld = entry.seat;
             // (In a clip that leaves the ground by its nature, a hop, a bound, a pounce: its feet's rise is the clip's.)
             const seatLeaping = Boolean(rig && state && state.weight > 0.5 && SEAT_LEAP_CLIPS.test(state.now.name));
-            if ((level !== "far" || (seatHeld !== undefined && (seatHeld.x !== 0 || seatHeld.y !== 0 || seatHeld.z !== 0 || seatHeld.tx !== 0 || seatHeld.ty !== 0 || seatHeld.tz !== 0))) && seat.wants(entry, seatAs, selectedId === animal.id)) {
+            if (!steeredOff && (level !== "far" || (seatHeld !== undefined && (seatHeld.x !== 0 || seatHeld.y !== 0 || seatHeld.z !== 0 || seatHeld.tx !== 0 || seatHeld.ty !== 0 || seatHeld.tz !== 0))) && seat.wants(entry, seatAs, selectedId === animal.id)) {
                 const rigA = rig && state ? (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute) : null;
                 const rigB = rig && state ? (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute) : null;
                 const liveRow = rigA && rigA.getX(index) < -0.5 ? Math.round(-rigA.getX(index)) - 1 : -1;
@@ -9483,7 +9490,9 @@ const walkOf = (slug: string): number => {
             }
         }
         // Looking up at the surface is allowed only under it; up at a canopy animal only while it is looked at.
-        controls.maxPolarAngle = golden?.maxPolar ?? (diving ? 1.62 : looked?.place.canopy ? 2.7 : 1.36);
+        // (PC-FEEL gap 4: and at the steered one up a tree, from under its crown's edge: `chaseCanopy`'s view.)
+        const steeredUp = Boolean(puppet && followId === puppet.id && puppetUp);
+        controls.maxPolarAngle = golden?.maxPolar ?? (diving ? 1.62 : looked?.place.canopy || steeredUp ? 2.7 : 1.36);
     };
 
     // MARK: Layers: underwater and the cutaway
@@ -11604,6 +11613,40 @@ const walkOf = (slug: string): number => {
         assetRays.far = span;
         return assetRays.intersectObjects(meshes, false).length > 0;
     };
+    /**
+     * PC-FEEL gap 4 (coordinator 70: "a perched bird is framed from beside or under the crown edge, not through it"): a
+     * bird hidden in its crown is filmed from out past the crown's edge, the way out from its tree's trunk through it,
+     * level first, then lower and looking up from under the edge, then turned a little either way; at its own chase
+     * distance first, then further. Null where none of those is clear (`clearCanopyView` then, as for the others).
+     */
+    const perchView = (target: Vector3, at: {x: number; z: number; base?: number}, radius: number, theta: number, slack: number): {distance: number; polar: number; azimuth: number} | null => {
+        let out = theta;
+        let best = 8;
+        for (const c of chaseSet?.set?.near(at.x, at.z, 8) ?? []) {
+            if (c.kind !== "trunk" || c.y1 < target.y - 4) continue;
+            const d = Math.hypot(at.x - c.cx, at.z - c.cz);
+            if (d < best && d > 0.3) {
+                best = d;
+                out = Math.atan2(at.x - c.cx, at.z - c.cz);
+            }
+        }
+        const r0 = Math.min(Math.max(radius, 0.8), 6);
+        const was = {radius: spherical.radius, phi: spherical.phi, theta: spherical.theta};
+        let found: {distance: number; polar: number; azimuth: number} | null = null;
+        search: for (const far of [1, 1.6, 2.4]) {
+            for (const turn of [0, 0.5, -0.5, 1, -1]) {
+                for (const tilt of [1.55, 1.85, 2.2, 2.5]) {
+                    const from = cameraAt(target, r0 * far, tilt, out + turn);
+                    if (from.y < Math.max(heightAt(from.x, from.z), 0) + 0.3) continue;
+                    if (blockers(from, target, slack).length || assetBlocked(from, target, slack)) continue;
+                    found = {distance: r0 * far, polar: tilt, azimuth: out + turn};
+                    break search;
+                }
+            }
+        }
+        spherical.set(was.radius, was.phi, was.theta);
+        return found;
+    };
     const chaseCanopy = (entry: Entry, at: NonNullable<ReturnType<ArkPuppet["at"]>>, dt: number, nowS: number) => {
         const ground = Math.max(heightAt(at.x, at.z), 0);
         puppetUp = Boolean(at.surface) || (at.base ?? ground) - ground > 0.8;
@@ -11622,7 +11665,7 @@ const walkOf = (slug: string): number => {
             const slack = Math.max(entry.length * 0.5, 0.1);
             if (blockers(rayFrom.copy(camera.position), entry.middle, slack).length || assetBlocked(camera.position, entry.middle, slack)) {
                 const was = {radius: spherical.radius, phi: spherical.phi, theta: spherical.theta};
-                const view = clearCanopyView(entry.middle, Math.max(was.radius, 2), was.phi, was.theta, entry.length, assetBlocked, slack);
+                const view = (teleportAbilities(entry.animal.model_slug).canFly ? perchView(entry.middle, at, was.radius, was.theta, slack) : null) ?? clearCanopyView(entry.middle, Math.max(was.radius, 2), was.phi, was.theta, entry.length, assetBlocked, slack);
                 spherical.set(was.radius, was.phi, was.theta);
                 if (view.distance !== was.radius || view.polar !== was.phi || view.azimuth !== was.theta) puppetView = {...view, x: at.x, z: at.z};
             }
@@ -14363,8 +14406,8 @@ const walkOf = (slug: string): number => {
                 }
                 seen = +(reach / 9).toFixed(2);
             }
-            const st = steered ? {held: Boolean(steered.held), hidden: Boolean(steered.act?.hidden), act: steered.act ? String((steered.act as {kind?: string}).kind ?? "act") : null, path: (steered as {posePath?: string}).posePath ?? null, mid: Boolean(steered.middle), steer: Boolean(steered.steered), midY: steered.middle ? +steered.middle.y.toFixed(2) : null, puppetY: puppet?.at()?.base ?? null, puppetSurf: Boolean(puppet?.at()?.surface)} : null;
-            return {seen, stoppers, st, cam: p.toArray().map((v) => +v.toFixed(2)), target: controls.target.toArray().map((v) => +v.toFixed(2)), radius: +p.distanceTo(controls.target).toFixed(2), under: +(p.y - heightAt(p.x, p.z)).toFixed(2), why: chaseWhy, blockedAgo: +(performance.now() / 1000 - puppetBlockedAt).toFixed(2), lift: puppetLift ? +puppetLift.phi.toFixed(2) : null, phi: +spherical.phi.toFixed(2), min: +controls.minDistance.toFixed(2), inside, solids};
+            const st = steered ? {held: Boolean(steered.held), hidden: Boolean(steered.act?.hidden), act: steered.act ? String((steered.act as {kind?: string}).kind ?? "act") : null, path: (steered as {posePath?: string}).posePath ?? null, mid: Boolean(steered.middle), steer: Boolean(steered.steered), midY: steered.middle ? +steered.middle.y.toFixed(2) : null, puppetY: puppet?.at()?.base ?? null, puppetSurf: Boolean(puppet?.at()?.surface), seat: steered.seat ? [steered.seat.x, steered.seat.y, steered.seat.z].map((v) => +(v ?? 0).toFixed(2)) : null, at: (() => { const a = puppet?.at(); return a ? [a.x, a.base ?? null, a.z].map((v) => (v == null ? null : +v.toFixed(2))) : null; })()} : null;
+            return {seen, stoppers, st, cam: p.toArray().map((v) => +v.toFixed(2)), target: controls.target.toArray().map((v) => +v.toFixed(2)), radius: +p.distanceTo(controls.target).toFixed(2), under: +(p.y - heightAt(p.x, p.z)).toFixed(2), why: chaseWhy, blockedAgo: +(performance.now() / 1000 - puppetBlockedAt).toFixed(2), lift: puppetLift ? +puppetLift.phi.toFixed(2) : null, phi: +spherical.phi.toFixed(2), min: +controls.minDistance.toFixed(2), inside, solids, cone: ARK_NEAR_CONE.value.toArray().map((v) => +v.toFixed(2)), screen: steered?.middle ? steered.middle.clone().project(camera).toArray().slice(0, 2).map((v) => +v.toFixed(2)) : null, view: puppetView};
         },
         whatBlocks: () => {
             const e = puppet ? findEntry(puppet.id) : null;
