@@ -79,7 +79,7 @@ test("ark-sound: calls only in a species' own voice or its kind's (A1); never a 
     assert.deepEqual(callVoice({species_profile_id: "labrador", kind_species_profile_id: "dog"}, of), {speciesProfileId: "dog", via: "kind"});
     assert.equal(callVoice({species_profile_id: "breed", kind_species_profile_id: "komodo"}, of), null);
     assert.equal(callVoice({species_profile_id: Array.from(ARK_HELD_SOUND_BANKS)[0]}, of), null);
-    assert.equal(ARK_HELD_SOUND_BANKS.size, 71, "18 held by the final listen + 48 with wrong recordings + 5 'worth a listen' with no clean rebuild (lane CALLS audit 12-05)");
+    assert.equal(ARK_HELD_SOUND_BANKS.size, 47, "18 held by the final listen + 24 with wrong recordings and no clean rebuild + 5 'worth a listen' (lane CALLS audit 12-05; 24 rebuilt and published)");
 });
 
 test("ark-sound: banks with another animal's recordings stay quiet in the Ark, its clips and the chat", () => {
