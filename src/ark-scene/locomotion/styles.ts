@@ -10,7 +10,7 @@ import table from "@/ark-scene/locomotion/styles.json";
 export type FlightStyle = "continuous" | "flap_glide" | "flap_bound" | "soar" | "hover" | "bat" | "flutter" | "whir";
 export type FlyerKind = "bird" | "bat" | "insect";
 export type GroundGait = "hop" | "walk" | "waddle" | "run";
-export type SwimStyle = "anguilliform" | "subcarangiform" | "carangiform" | "thunniform" | "ostraciiform" | "labriform" | "flatfish" | "rajiform" | "mobuliform" | "cetacean" | "sirenian" | "medusoid" | "octopod" | "teuthoid";
+export type SwimStyle = "anguilliform" | "subcarangiform" | "carangiform" | "thunniform" | "ostraciiform" | "labriform" | "flatfish" | "rajiform" | "mobuliform" | "cetacean" | "sirenian" | "medusoid" | "octopod" | "teuthoid" | "hippocampine";
 export type LeglessMode = "lateral" | "sidewind" | "rectilinear" | "peristaltic" | "glide";
 
 export type FlightStyleRow = {
@@ -30,7 +30,8 @@ export type LocoStyle = {
     swim: SwimStyle | null;
     /**
      * A soft body's shape number from the row (`me0.15`): a jelly's bell, as a share of its height from the top; an
-     * octopus's or squid's arms' root, as a share of its length from the rear. Null: the style's own default.
+     * octopus's or squid's arms' root, as a share of its length from the rear; a seahorse's trunk's back edge at its
+     * dorsal fin, as a share of its length from the rear (the fin is the thin plane behind it). Null: the style's own default.
      */
     swimShape: number | null;
     legless: LeglessMode | null;
@@ -41,7 +42,7 @@ export type LocoStyle = {
 const ROWS = (table as {species: Record<string, string>}).species;
 const FLIGHT_CODES: Record<string, FlightStyle> = {c: "continuous", g: "flap_glide", b: "flap_bound", s: "soar", h: "hover", t: "bat", f: "flutter", w: "whir"};
 const GROUND_CODES: Record<string, GroundGait> = {h: "hop", w: "walk", a: "waddle", r: "run"};
-export const SWIM_CODES: Record<string, SwimStyle> = {an: "anguilliform", sc: "subcarangiform", ca: "carangiform", th: "thunniform", os: "ostraciiform", lb: "labriform", ff: "flatfish", rj: "rajiform", mb: "mobuliform", ce: "cetacean", si: "sirenian", me: "medusoid", oc: "octopod", sq: "teuthoid"};
+export const SWIM_CODES: Record<string, SwimStyle> = {an: "anguilliform", sc: "subcarangiform", ca: "carangiform", th: "thunniform", os: "ostraciiform", lb: "labriform", ff: "flatfish", rj: "rajiform", mb: "mobuliform", ce: "cetacean", si: "sirenian", me: "medusoid", oc: "octopod", sq: "teuthoid", hp: "hippocampine"};
 const LEGLESS_CODES: Record<string, LeglessMode> = {la: "lateral", sw: "sidewind", re: "rectilinear", pe: "peristaltic", gl: "glide"};
 
 /** One flight code (`s0.8d`, `w190`, `f`, `t`, `h35`) decoded. */

@@ -134,6 +134,8 @@ import type {SteeredRecord} from "@/ark-scene/live/steered-lines";
 import type {SteeredActIn} from "@/ark-scene/control/scene-watch";
 /** Steered acts kept for a log that has not asked (a closed tab's beat): the latest. */
 const STEERED_QUEUE_MAX = 32;
+import {isSeahorse, seahorsePaces, wildDriftClock, wildDrifting, wildLoopRadius} from "@/ark-control/seahorse";
+import {WILD_SEAHORSE_PACE} from "@/ark-scene/behaviour-profile";
 import {AWASH_SINK, breathAt, depthSeed, fitInWater, floatLine, floatPitch, floatsOnSurface, heldOffWater, liesAwash, stillFloatBand, safeLoopRadius, schoolFile, schoolOffset, speciesDepth, swimBodyPitch, swimDepth, swimPitch, waterLoopRadius, waterMotion, waterPace, waterSpec, waterSurfaceAt, type SpeciesDepth, type WaterSpec} from "@/ark-scene/sea-depth";
 import {tripBreath} from "@/ark-scene/breath-trip";
 import {canMoment, momentBeats, momentPose, MOMENT_SECONDS, type ArkMomentKind, type MomentBeat, type MomentFrom} from "@/ark-scene/moments";
@@ -6984,7 +6986,9 @@ const walkOf = (slug: string): number => {
     const waterPose = (entry: Entry, depth: SpeciesDepth, modelHeight: number, time: number): Pose => {
         const place = entry.place;
         const motion = waterMotion(depth);
-        const clock = reducedMotion ? 0 : clockNow();
+        // (SEAHORSE, owner 12-05: held on most of the time; its loop and its depth's slow cycle run only while it drifts.)
+        const seahorse = isSeahorse(entry.animal.model_slug);
+        const clock = reducedMotion ? 0 : seahorse ? wildDriftClock(clockNow(), entry.phase) : clockNow();
         const breath = entry.state.breathing && !reducedMotion ? breathAt(entry.seed, clock, entry.state.asleep) : 0;
         if (motion === "hole") {
             // In its hole: still, its head turning slowly.
@@ -6999,7 +7003,7 @@ const walkOf = (slug: string): number => {
         // The first one's loop (a plankton feeder's round its cloud); the others keep beside it.
         const cloud = owner.layer.mode === "filter" && motion === "swim" && ZONE_SITES[owner.animal.zone]?.kind === "sea" ? nearestCloud(owner.place.x, owner.place.z) : null;
         const centre = cloud ?? owner.place;
-        let radius = cloud ? cloud.radius * 0.7 + owner.phase * 2 : waterLoopRadius(motion, owner.phase, owner.length);
+        let radius = cloud ? cloud.radius * 0.7 + owner.phase * 2 : seahorse ? wildLoopRadius(owner.phase, owner.length) : waterLoopRadius(motion, owner.phase, owner.length);
         // The loop stays over its water (the lake's open water; off the beach and the reef's shallows).
         radius = safeLoopRadius(centre.x, centre.z, radius);
         const angle = owner.loop;
@@ -7028,7 +7032,8 @@ const walkOf = (slug: string): number => {
         const spec = waterSpec(depth, floorY, owner.seed, clock, breath, waterSurfaceAt(x, z));
         const along = reducedMotion ? 0 : (0.05 + owner.phase * 0.05) * owner.pace * radius * (1 - 0.85 * owner.rest);
         // (A penguin lies down to swim: `swimBodyPitch`.)
-        const pitch = (reducedMotion ? 0 : swimPitch(depth, (spec.surface ?? 0) - floorY, owner.seed, clock, along)) + (motion === "swim" ? swimBodyPitch(entry.animal.model_slug) : 0);
+        // (Upright, a seahorse rises and sinks by its bladder without tipping.)
+        const pitch = seahorse ? 0 : (reducedMotion ? 0 : swimPitch(depth, (spec.surface ?? 0) - floorY, owner.seed, clock, along)) + (motion === "swim" ? swimBodyPitch(entry.animal.model_slug) : 0);
         const fitted = tideFit(spec, modelHeight, ARK_ENVIRONMENT.seaLevel.value, fitInWater).base;
         // (Lane L2: a swimmer not up for air keeps its flukes and tail under the surface: `swimSurfaceGuard`.)
         const base = motion === "swim" && !spec.breath ? l2SurfaceGuard(l2Of(entry), fitted, modelHeight, entry.length, pitch - (motion === "swim" ? swimBodyPitch(entry.animal.model_slug) : 0), spec.surface ?? ARK_ENVIRONMENT.seaLevel.value) : fitted;
@@ -9051,6 +9056,8 @@ const walkOf = (slug: string): number => {
             // (ARK-CONTACT: a sea star or an urchin creeps on the bed, centimetres a minute; a sessile one keeps still.)
             const creep = entry.depth && waterMotion(entry.depth) === "walk" ? benthicCreep(behaviourProfile(slug, plan)) : null;
             if (entry.depth && creep !== null) entry.loop += dt * creep * Math.max(entry.length, 0.02) / Math.max(waterLoopRadius("walk", entry.phase, entry.length), 0.1) * (entry.phase > 0.5 ? 1 : -1) * pace;
+            // (SEAHORSE: round its small loop at its own slow pace, only while it has let go: `wildDrifting`.)
+            else if (entry.depth && isSeahorse(slug) && waterMotion(entry.depth) === "swim") entry.loop += reducedMotion ? 0 : (dt * (seahorsePaces(entry.trueLength).cruise * WILD_SEAHORSE_PACE / Math.max(entry.trueLength, 0.01)) * entry.length / Math.max(wildLoopRadius(entry.phase, entry.length), 0.1)) * (entry.phase > 0.5 ? 1 : -1) * pace * wildDrifting(clockNow(), entry.phase);
             else if (entry.depth) entry.loop += dt * (0.05 + entry.phase * 0.05) * (entry.phase > 0.5 ? 1 : -1) * pace * entry.pace * waterPace(waterMotion(entry.depth));
             else if (atSeaOf(entry) && SWIMMING_PLANS.has(plan)) entry.loop += dt * (0.05 + entry.phase * 0.05) * (entry.phase > 0.5 ? 1 : -1) * pace * entry.pace;
             else if (entry.air > 0.001) entry.loop += dt * (0.16 + entry.phase * 0.08) * pace * entry.pace;

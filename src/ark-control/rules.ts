@@ -13,6 +13,7 @@ import {TankIndex} from "@/ark-control/water-tanks";
 import {onWallFace, wallFaceNear, wallHold, WALL_SLACK_M} from "@/ark-control/wall-cling";
 import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import type {Abilities} from "@/ark-control/species";
+import {CURRENT_MAX} from "@/ark-control/seahorse";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
 import {TOBOGGAN_MAX_RATIO} from "@/ark-scene/locomotion/toboggan";
 import {CELL, penKind, rockStandAt, standingCell, standsOnTop, surfaceOf, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
@@ -113,7 +114,9 @@ export function burstBand(a: Abilities, mode: Mode, clip: Clip): {base: number; 
         case "air":
             return band(a.flyCruise, clip === "plunge" && a.diver ? Math.max(a.dive, a.fly) : a.fly);
         case "swim":
-            return band(a.swimCruise, a.swim);
+            // (SEAHORSE: the current carries it at up to `CURRENT_MAX` over its own swimming, free: the mover pays for
+            // its own pace over its cruise only, `movement.ts` finishSwim.)
+            return band(a.swimCruise + (a.upright ? CURRENT_MAX : 0), a.swim);
         default:
             return null;
     }
@@ -127,6 +130,14 @@ export function burstBand(a: Abilities, mode: Mode, clip: Clip): {base: number; 
 export function burstCost(band: {base: number; top: number} | null, speed: number, dt: number): number {
     if (!band || dt <= 0 || speed <= band.base) return 0;
     return dt * Math.min((speed - band.base) / (band.top - band.base), 1);
+}
+
+/**
+ * How fast it may rise or sink swimming (m/s): half its swimming top, as before; an upright seahorse by its swim bladder
+ * (`seahorse.ts`, SEAHORSE 12-05: a common seahorse rose at 0.83 m/s). The mover's and the server's, the same.
+ */
+export function swimClimbRate(a: Pick<Abilities, "swim" | "upright">): number {
+    return a.upright ? a.upright.bladder : a.swim * 0.5;
 }
 
 /** The fastest it can go in any mode it has (for the 1 s window and the teleport check). */

@@ -5941,6 +5941,7 @@
       "habitat": "Habitat",
       "sharedOnly": "hanya mode bersama",
       "keysHint": "WASD atau tombol panah untuk bergerak · Shift untuk berlari · Space di darat: terbang atau melompat, sesuai jenisnya · E/Space naik, Q/C turun · 1-6 tombolnya · seret untuk melihat sekeliling · Esc untuk berhenti",
+      "keysHintSeahorse": "WASD atau tombol panah untuk berenang, tegak dan pelan · Shift untuk melesat sebentar · E/Space naik, Q/C turun, dengan kantung renangnya · F: berpegangan dengan ekornya · 1-6 tombolnya · seret untuk melihat sekeliling · Esc untuk berhenti",
       "actions": {
         "hunt": "Berburu",
         "court": "Rayu",

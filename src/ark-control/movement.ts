@@ -26,7 +26,7 @@ import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePo
 import {slopeDeg, snowUnder, tobogganRatio, toboggans} from "@/ark-scene/locomotion/toboggan";
 import {CELL, FACE_OVER, rockFaceAt, rockTiltAt, roofPitchAt, roomAir, standingCell, standsOnTop, underEave, ROCK_PROUD, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {insectSteer, SACCADE_START} from "@/ark-scene/locomotion/insect-paths";
-import {arcVerdict, burstBand, kerbStep, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, overThreshold, paddleLimit, pathVerdict, restingY, rockClimb, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
+import {arcVerdict, burstBand, kerbStep, capFor, swimClimbRate, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, overThreshold, paddleLimit, pathVerdict, restingY, rockClimb, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {restClip, type Signals} from "@/ark-control/meters";
 import {leapCooldownOf} from "@/ark-control/ledge-kinds";
 import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
@@ -35,6 +35,7 @@ import {porpoiseLaunchVy, porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 import {ISLANDS} from "@/ark-control/islands";
 import {onRoomFace, onWallFace, wallStep} from "@/ark-control/wall-cling";
 import {silkStart, silkStep, SILK_PITCH, SILK_PLUMB_M, type SilkLine} from "@/ark-control/silk-drop";
+import {seaCurrentAt, withCurrent} from "@/ark-control/seahorse";
 
 export {leapAllows, restingY} from "@/ark-control/rules";
 
@@ -117,6 +118,11 @@ export type MoverState = WirePose & {
      * centimetre a frame), or null.
      */
     carry?: {x: number; z: number} | null;
+    /**
+     * SEAHORSE (the owner, 12-05): an upright swimmer holding on with its tail (`seahorse.ts`; the page's F, or idle by a
+     * stem): where it holds. Held, it stays there (clip `perch`, mode `swim`) until it is moved; off its hold it drifts.
+     */
+    hold?: {x: number; y: number; z: number; on: "stem" | "bed"; /** On a stem: the heading it turns to, its back to the stem. */ face?: number | null} | null;
 };
 
 /** How long the mover remembers its own poses (s): longer than the gap between two poses the page sends (0.1 s). */
@@ -1134,6 +1140,25 @@ function hopOut(next: MoverState, s: MoverState, input: ControlInput, dt: number
 
 function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: number, ctx: MoveContext): MoverState {
     const {a, facts, terrain, sig} = ctx;
+    // SEAHORSE (`seahorse.ts`): held by its tail it stays where it holds, upright, resting its fin, until it is moved.
+    const up = a.upright ?? null;
+    if (up && s.hold) {
+        if (input.amount <= 0.05 && Math.abs(input.vertical) <= 0.05) {
+            // (On a stem it turns slowly, its back to the stem, its tail round it: at half its turn rate, as the server allows.)
+            const face = s.hold.face;
+            if (face != null) {
+                const most = a.turnRate * 0.5 * dt;
+                next.yaw = wrapAngle(s.yaw + Math.max(-most, Math.min(most, angleDelta(s.yaw, face))));
+            }
+            next.speed = 0;
+            next.vy = 0;
+            next.pitch = 0;
+            next.clip = "perch";
+            next.sprintTokens = Math.min(SPRINT_BURST_S, s.sprintTokens + SPRINT_REFILL_PER_S * dt);
+            return next;
+        }
+        next.hold = null;
+    }
     const moving = input.amount > 0.05;
     const want = moving ? Math.atan2(input.dirX, input.dirZ) : next.yaw;
     const turn = angleDelta(next.yaw, want);
@@ -1147,11 +1172,23 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     next.speed = approach(s.speed, target, (target < s.speed ? Math.max(a.swim, 0.3) : Math.max(cap, 0.3)) / ACCEL_TIME_S * dt);
     if (next.speed > a.swimCruise + 1e-6) next.sprintTokens = Math.max(0, s.sprintTokens - dt);
     else next.sprintTokens = Math.min(SPRINT_BURST_S, s.sprintTokens + SPRINT_REFILL_PER_S * dt);
-    let vy = input.vertical * a.swim * 0.5;
-    const step = next.speed * dt;
+    // (A seahorse rises and sinks by its swim bladder, `swimClimbRate`.)
+    let vy = input.vertical * swimClimbRate(a);
+    let step = next.speed * dt;
+    let dx = Math.sin(next.yaw) * step;
+    let dz = Math.cos(next.yaw) * step;
+    if (up) {
+        // Off its hold the current carries it, with its own swimming, never past its cap (the server's): it faces its way
+        // and drifts across it (`seaCurrentAt`, the same flow for every page).
+        const v = withCurrent({x: dx / Math.max(dt, 1e-9), z: dz / Math.max(dt, 1e-9)}, seaCurrentAt(s.x, s.z, next.t), cap);
+        dx = v.x * dt;
+        dz = v.z * dt;
+        next.speed = Math.hypot(v.x, v.z);
+        step = next.speed * dt;
+    }
     // (Checked where the server will see it: on the wire's grid; `place` puts it there with what the grid carries.)
     const unit = gridOf(ctx);
-    const end = stepEnd(s, Math.sin(next.yaw) * step, Math.cos(next.yaw) * step);
+    const end = stepEnd(s, dx, dz);
     const nx = onGrid(end.x, unit);
     const nz = onGrid(end.z, unit);
     const place = () => placeOnGrid(next, end.x, end.z, unit);
@@ -1267,7 +1304,8 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     }
     next.y = y;
     next.vy = vy;
-    next.pitch = Math.atan2(vy, Math.max(next.speed, 0.3)) * 0.8;
+    // (Upright, a seahorse rises and sinks without tipping.)
+    next.pitch = up ? 0 : Math.atan2(vy, Math.max(next.speed, 0.3)) * 0.8;
     next.clip = "swim";
     return next;
 }

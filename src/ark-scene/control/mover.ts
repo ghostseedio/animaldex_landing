@@ -35,6 +35,9 @@ import {drainKind, freshMeters, signals, stepMeters, type Meters, type Signals} 
 import {NO_INPUT, restingY, startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {surfaceY, swimBand, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
 import {zooPenAt} from "@/ark-control/zoo-pens";
+import {holdfastIndex, SeahorseHold} from "@/ark-scene/control/seahorse-hold";
+import {KELP_HEIGHTS, REEF_HEIGHT, reefGrowth, type ReefKind} from "@/ark-scene/reef";
+import {START_OVER_BED_M, type Holdfast} from "@/ark-control/seahorse";
 import {abilitiesOf, type Abilities} from "@/ark-control/species";
 import {LAZY_CELLS, LazyTerrain, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {Solid} from "@/ark-control/solids";
@@ -194,6 +197,8 @@ export function startPoseFor(a: Abilities, cell: TerrainCell | null, ground: num
     if (mode === "swim") {
         // (In its band: over the bed, a fish under the surface, `rules.ts` swimBand.)
         const {floor, top} = swimBand(a, surfaceY(cell), cell.depth, ground);
+        // (SEAHORSE: down among the seagrass, just over the bed, as the wild ones are drawn: `seahorse.ts`.)
+        if (a.upright) return {mode, y: Math.min(floor + START_OVER_BED_M, top)};
         return {mode, y: Math.min(Math.max(surfaceY(cell) - Math.min(cell.depth * 0.4, Math.max(0.3 * a.D, 0.3)), floor), top)};
     }
     return {mode, y: restingY(a, mode, cell, ground, surfaceY(cell))};
@@ -254,7 +259,19 @@ export type ControlMoverOptions = {
      * (`perch-steer.ts`, input only: the perch is lane SURFACES' `takeHold`); no branch there: it lands as L does.
      */
     autoPerch?: boolean;
+    /**
+     * SEAHORSE: its holds near a point (world frame): the tests' own; by default the reef's upright growth as the scene
+     * draws it (`reefGrowth`).
+     */
+    holdfasts?: ((x: number, z: number, r: number) => Holdfast[]) | null;
 };
+
+let holdfasts: ((x: number, z: number, r: number) => Holdfast[]) | null = null;
+/** SEAHORSE: the reef's upright growth as holds (only a steered seahorse asks; placed once, as the scene draws it). */
+function reefHoldfasts(): (x: number, z: number, r: number) => Holdfast[] {
+    holdfasts ??= holdfastIndex(reefGrowth(), (it) => (it.kind === "kelp" ? KELP_HEIGHTS[it.variant] ?? 3 : REEF_HEIGHT[it.kind as ReefKind] ?? 0.4) * it.scale);
+    return holdfasts;
+}
 
 export class ControlMover {
     readonly a: Abilities;
@@ -298,6 +315,8 @@ export class ControlMover {
     private perchYaw = 0;
     /** F's landing with no branch (or one given up): held till it is down, or the player climbs or takes off. */
     private landHold = false;
+    /** SEAHORSE (the owner, 12-05): its "Hold on" (F, or idle by a stem): `seahorse-hold.ts`. Null for any other kind. */
+    private seahorse: SeahorseHold | null = null;
 
     /**
      * From where the scene draws it (the world frame). Throws where its kind can't be (a fish out of the water) or
@@ -310,6 +329,7 @@ export class ControlMover {
         this.island = island;
         this.terrain = terrain;
         this.a = abilitiesOf(animal.slug);
+        if (this.a.upright) this.seahorse = new SeahorseHold(this.a.D, (x, z, r) => this.localHoldfasts(x, z, r), (x, z) => this.terrain.height(x, z));
         this.hangs = hangsWhereItLands(animal.slug, this.a.canFly);
         // (A zoo resident's pen is the one the town draws it in, as the server binds it: `zoo-pens.ts` zooPenAt.)
         const at0 = world.toLocal(island, start.x, start.z);
@@ -349,6 +369,14 @@ export class ControlMover {
         const dx = w.x - x;
         const dz = w.z - z;
         return (this.options.bodies?.(w.x, w.z, reach) ?? []).map((b) => (b.shape === "segment" ? {...b, ax: b.ax - dx, az: b.az - dz, bx: b.bx - dx, bz: b.bz - dz} : {...b, x: b.x - dx, z: b.z - dz}));
+    }
+
+    /** The reef's holds near a point in this island's frame (the reef is placed in the world frame), built once. */
+    private localHoldfasts(x: number, z: number, r: number): Holdfast[] {
+        const w = this.world.toWorld(this.island, x, z);
+        const dx = w.x - x;
+        const dz = w.z - z;
+        return (this.options.holdfasts ?? reefHoldfasts())(w.x, w.z, r).map((h) => ({...h, x: h.x - dx, z: h.z - dz}));
     }
 
     /** The live server's meters as the mover's signals (no run while exhausted, the stumble). */
@@ -399,6 +427,13 @@ export class ControlMover {
             if (ledge.say) this.hurdleWord = ledge.say;
         } else if (!this.perchAim && !this.landHold) this.hurdleWord = null;
         if (this.miss && this.s.t < this.miss.until && !this.hurdleWord) this.hurdleWord = this.miss.word;
+        // (SEAHORSE: F swims it to a stem and it holds on with its tail; idle by one it takes hold by itself.)
+        if (this.seahorse) {
+            const h = this.seahorse.step(this.s, given, step);
+            given = h.input;
+            if (h.word) this.hurdleWord = h.word;
+            if (h.take) this.s = {...this.s, hold: h.take};
+        }
         // (PC-FEEL item 6: crossing to the next tree on its range, or holding on at a hold after one: `crossing.ts`.)
         const cross = this.crossing;
         // (PC-FEEL, owner 12-03: back or Down in the crown: over to its trunk and down it, stepping off at the foot.)

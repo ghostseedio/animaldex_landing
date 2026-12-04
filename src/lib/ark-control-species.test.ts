@@ -1,3 +1,4 @@
+import {isSeahorse, seahorsePaces} from "@/ark-control/seahorse";
 import assert from "node:assert/strict";
 import {macropodBodyLength, macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
 import test from "node:test";
@@ -57,11 +58,13 @@ function expected(slug: string) {
     // (PC-FEEL: a swimmer's measured cruise, cited per row, `swim-speeds.json`.)
     const measured = (swimSpeeds as unknown as {species: Record<string, [number, string]>}).species[slug]?.[0];
     const cruise = wing ? wing.cruise : measured ?? swimSpeedOf(p, D) * PACE_CAP;
-    const swim = wing ? Math.max(wing.burst, cruise) : Math.max(burst, cruise);
+    // (SEAHORSE, owner 12-05: upright on its dorsal fin, `seahorse.ts` seahorsePaces.)
+    const upright = isSeahorse(slug) ? seahorsePaces(D) : null;
+    const swim = upright ? upright.dash : wing ? Math.max(wing.burst, cruise) : Math.max(burst, cruise);
     const spec = flightSpec(slug, D) ?? flightSpecOf({style: "continuous", kind: "bird", factor: 1, insectHz: null, stoops: false}, D)!;
     const fly = Math.max(spec.burst, spec.cruise);
     const dive = Math.max(flightSpec(slug, D, plan)?.dive ?? chasePace({x: 0, z: 0, base: 0, yaw: 0, length: D, height: 0, slug}, "dive"), fly);
-    return {D, plan, walk, run, sprint, swim, swimCruise: cruise, fly, flyCruise: spec.cruise, dive, accel: accelTime(D)};
+    return {D, plan, walk, run, sprint, swim, swimCruise: upright ? upright.cruise : cruise, fly, flyCruise: spec.cruise, dive, accel: accelTime(D)};
 }
 
 const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${what}: ${a} vs ${b}`);

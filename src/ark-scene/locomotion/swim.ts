@@ -21,7 +21,11 @@
  * - octopod (octopuses, the vampire squid, the nautilus): the arms wave, each by its distance from the mantle (the
  *   tips most), a wave running out along them, each arm on its own phase; the mantle breathes slowly;
  * - teuthoid (squids, cuttlefish, the ram's horn squid): the fins ripple front to back along the mantle (Hoar 1994:
- *   fins carry slow swimming), twice a beat, and once a beat the mantle contracts in a jet, the arms drawn together.
+ *   fins carry slow swimming), twice a beat, and once a beat the mantle contracts in a jet, the arms drawn together;
+ * - hippocampine (seahorses: SEAHORSE, owner 12-05): upright, the body still, driven by the dorsal fin, whose rays beat
+ *   side to side 30-42 times a second (Ashley-Ross 2002, J. Exp. Zool. 293:561; Consi et al. 2001), a wave running up
+ *   the fin: far past what a frame shows, so drawn as a shimmer at the shown cap. Still (holding on by its tail, or
+ *   resting) the fin rests and the tail draws in its curl (`dorsalGain`: the channel's gain is its fin, 0 held).
  *
  * The rate: a beat carries the body a stride of 0.4 (eels) to 0.9 (tuna, dolphins) body lengths (Bainbridge 1958:
  * speed ∝ tail-beat rate; Videler 1993), so f = f_hold + speed / (stride · L). Played by the distance swum
@@ -50,7 +54,7 @@ export type SwimParams = {
     /** A ray's fins: the wave runs along the fin's edge (`wave`) or the fin flaps as a wing (`flap`). */
     fin?: "wave" | "flap";
     /** A soft body (`softBody`): a jelly's bell, an octopus's arms, a squid's fins and mantle jet; its default shape. */
-    body?: "bell" | "arms" | "jet";
+    body?: "bell" | "arms" | "jet" | "dorsal";
     shape?: number;
 };
 
@@ -72,11 +76,28 @@ export const SWIM: Readonly<Record<SwimStyle, SwimParams>> = {
     // beat: the body channel's phase wraps every beat.)
     medusoid: {axis: "x", head: 0, power: 1, waves: 1.2, stride: 0.35, tip: 0.22, hold: 0.6, maxHz: 1.6, body: "bell", shape: 0.3},
     octopod: {axis: "x", head: 0, power: 1, waves: 1.0, stride: 0.5, tip: 0.14, hold: 0.3, maxHz: 1.5, body: "arms", shape: 0.5},
-    teuthoid: {axis: "x", head: 0, power: 1, waves: 1.5, stride: 0.6, tip: 0.1, hold: 0.5, maxHz: 1.5, body: "jet", shape: 0.72}
+    teuthoid: {axis: "x", head: 0, power: 1, waves: 1.5, stride: 0.6, tip: 0.1, hold: 0.5, maxHz: 1.5, body: "jet", shape: 0.72},
+    // (A seahorse: `tip` the fin rays' swing over their length, `waves` the ripples up the fin's base; the beat always at
+    // the shown cap (its true 30-42 Hz is a shimmer), its size by how it swims, `dorsalGain`. `shape` the trunk's back edge.)
+    hippocampine: {axis: "x", head: 0, power: 1, waves: 2.5, stride: 0.02, tip: 0.45, hold: 30, maxHz: 70, body: "dorsal", shape: 0.45}
 };
 
 /** The shader's mode per soft body (`motionFin` 3, 4, 5; 0-2 are the rays' fins). */
-export const SOFT_BODY_FIN: Readonly<Record<"bell" | "arms" | "jet", number>> = {bell: 3, arms: 4, jet: 5};
+export const SOFT_BODY_FIN: Readonly<Record<"bell" | "arms" | "jet" | "dorsal", number>> = {bell: 3, arms: 4, jet: 5, dorsal: 6};
+
+/** SEAHORSE: the dorsal fin's band, a share of the model's height (measured on the three live models: 0.35-0.65). */
+export const DORSAL_BAND: readonly [number, number] = [0.33, 0.66];
+/** SEAHORSE: how far a held seahorse's tail draws in its curl (radians at the tip), and where the tail starts (share of the height). */
+export const TAIL_CURL = 0.45;
+export const TAIL_TOP = 0.3;
+
+/**
+ * A seahorse's fin by how it swims (body lengths a second): still (holding on, resting) it rests (0); off its hold,
+ * hovering or drifting a hundredth of a length a second or more, it beats, full from a tenth of a length a second.
+ */
+export function dorsalGain(speedBLs: number): number {
+    return clamp((speedBLs - 0.02) / 0.08, 0, 1);
+}
 
 /** The fastest beat shown (Hz): six or more frames a beat at 60 fps. */
 export const SWIM_DISPLAY_HZ = 8;
@@ -102,7 +123,7 @@ export function tailBeatHz(speedBLs: number, style: SwimStyle): number {
  */
 export function swimPaces(lengthM: number, style: SwimStyle): {cruiseBLs: number; burstBLs: number; cruise: number; burst: number} {
     const L = Math.max(lengthM, 0.01);
-    const fast = style === "thunniform" ? 1.5 : style === "ostraciiform" || style === "labriform" ? 0.6 : style === "sirenian" ? 0.5 : style === "medusoid" ? 0.15 : style === "octopod" ? 0.5 : 1;
+    const fast = style === "thunniform" ? 1.5 : style === "ostraciiform" || style === "labriform" ? 0.6 : style === "sirenian" ? 0.5 : style === "medusoid" || style === "hippocampine" ? 0.15 : style === "octopod" ? 0.5 : 1;
     const cruise = clamp(1.1 * L ** 0.45 * fast, 0.08, 4);
     const burst = cruise * clamp(4 * L ** -0.2, 1.8, 6);
     return {cruiseBLs: cruise / L, burstBLs: burst / L, cruise, burst};
@@ -164,6 +185,28 @@ export function softBody(style: SwimStyle, p: [number, number, number], beat: nu
         z = box.mid + rz;
         return [x, y, z];
     }
+    if (prm.body === "dorsal") {
+        // The fin: the thin plane behind the trunk's back edge (j of the length), in its band of the height; each ray
+        // swings side to side by its distance from the base, a ripple running up the fin. Held (gain 0): the fin
+        // still, the tail's curl drawn in (below TAIL_TOP of the height, more toward its tip).
+        const h = (y - box.bottom) / H;
+        const zf = (z - box.rear) / Lz;
+        const span = Math.max(box.span, 1e-3);
+        const band = smooth(DORSAL_BAND[0] - 0.03, DORSAL_BAND[0] + 0.03, h) * (1 - smooth(DORSAL_BAND[1] - 0.03, DORSAL_BAND[1] + 0.03, h));
+        const fin = band * smooth(0, 0.03, j - zf) * (1 - smooth(0.04, 0.1, Math.abs(x) / span));
+        x += amp * Math.max(j - zf, 0) * Lz * fin * Math.sin(2 * beat - h * prm.waves * 2 * Math.PI);
+        const held = 1 - clamp(gain / 0.15, 0, 1);
+        if (held > 0 && h < TAIL_TOP) {
+            const pivotY = box.bottom + TAIL_TOP * H;
+            const pivotZ = box.rear + j * Lz;
+            const th = TAIL_CURL * held * ((TAIL_TOP - h) / TAIL_TOP);
+            const dy = y - pivotY;
+            const dz = z - pivotZ;
+            y = pivotY + dy * Math.cos(th) - dz * Math.sin(th);
+            z = pivotZ + dy * Math.sin(th) + dz * Math.cos(th);
+        }
+        return [x, y, z];
+    }
     const zj = box.rear + j * Lz;
     if (prm.body === "arms") {
         const fw = Math.max(z - zj, 0);
@@ -222,6 +265,8 @@ export function swimCycles(memory: SwimMemory, style: SwimStyle, distance: numbe
  * quarters), full from cruise up. */
 export function swimGain(speedBLs: number, style: SwimStyle, lengthM: number): number {
     const cruise = swimPaces(lengthM, style).cruiseBLs;
+    // (A seahorse's fin rests while it holds on: `dorsalGain`.)
+    if (SWIM[style].body === "dorsal") return dorsalGain(speedBLs);
     // (A soft body keeps most of its pulse or wave holding still: a jelly pulses, an octopus's arms wave, at rest.)
     const still = SWIM[style].body ? 0.75 : 0.45;
     return still + (1 - still) * clamp(speedBLs / Math.max(cruise, 0.02), 0, 1);

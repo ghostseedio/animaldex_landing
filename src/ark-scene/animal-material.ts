@@ -90,7 +90,26 @@ const MOTION_BODY = `
         float H = max(motionTop - motionBottom, 0.001);
         float Lz = max(2.0 * (motionMidZ - motionRear), 0.001);
         float ym = 0.5 * (motionTop + motionBottom);
-        if (motionFin < 3.5) {
+        if (motionFin > 5.5) {
+            // 6 a seahorse's dorsal fin (swim.ts softBody "dorsal"): the thin plane behind the trunk's back edge (j of the
+            // length), its rays swinging side to side, a ripple up the fin; held (the channel's gain 0) the fin rests and
+            // the tail draws in its curl.
+            float zf = (mp.z - motionRear) / Lz;
+            float spanD = max(motionSpan, 0.001);
+            float band = smoothstep(0.30, 0.36, height) * (1.0 - smoothstep(0.63, 0.69, height));
+            float fin = band * smoothstep(0.0, 0.03, j - zf) * (1.0 - smoothstep(0.04, 0.1, abs(mp.x) / spanD));
+            mp.x += amp * max(j - zf, 0.0) * Lz * fin * sin(2.0 * beat - height * motionWavesL2 * 6.28318);
+            float held = 1.0 - clamp(bodyGain / 0.15, 0.0, 1.0);
+            if (held > 0.0 && height < 0.3) {
+                float pivotY = motionBottom + 0.3 * H;
+                float pivotZ = motionRear + j * Lz;
+                float th = 0.45 * held * ((0.3 - height) / 0.3);
+                float dy = mp.y - pivotY;
+                float dz = mp.z - pivotZ;
+                mp.y = pivotY + dy * cos(th) - dz * sin(th);
+                mp.z = pivotZ + dy * sin(th) + dz * cos(th);
+            }
+        } else if (motionFin < 3.5) {
             float hb = 1.0 - j;
             float u = beat / 6.28318;
             float fu = fract(u);

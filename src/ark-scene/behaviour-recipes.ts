@@ -21,6 +21,7 @@
  */
 
 import {onHamletSwitch} from "@/ark-scene/no-hamlet";
+import {isSeahorse, seahorsePaces} from "@/ark-control/seahorse";
 import {topOf, waterSurfaceOf} from "@/ark-scene/behaviour-water";
 import table from "@/ark-scene/recipes.json";
 import groupRecipes from "@/ark-scene/group-recipes.json";
@@ -944,6 +945,8 @@ export function swimCruise(profile: ArkBehaviourProfile, length: number): number
 }
 /** A swimmer's burst at its prey (m/s): twice its cruise, at least a body length a second. */
 export function swimBurst(profile: ArkBehaviourProfile, length: number): number {
+    // (SEAHORSE: its dash, never a body length a second: it strikes with its head, not by speed, `seahorse.ts`.)
+    if (isSeahorse(profile.slug)) return seahorsePaces(length).dash;
     const l = Math.max(length, 0.05);
     return Math.max(swimCruise(profile, length) * SWIM_BURST, l * SWIM_BURST_BL);
 }

@@ -27,6 +27,7 @@
  */
 
 import {BURST_FLYERS, burstFlyer} from "@/ark-scene/burst-flyers";
+import {isSeahorse} from "@/ark-control/seahorse";
 import {bodyLengthsPerSecond, measuredPace, freeBodyLengthsPerSecond, groundLengthsPerSecond, groundRunFactor, PACE_CAP, runFactor, swimPaceLength, swimSpeedOf, type ArkBehaviour, type ArkBehaviourProfile, type ArkInteraction, type ArkRoost} from "@/ark-scene/behaviour-profile";
 import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength, type NavGrid, type NavPoint} from "@/ark-scene/behaviour-nav";
 import {bodyShape} from "@/ark-scene/collide/bodies";
@@ -2076,7 +2077,34 @@ function tooFarOnFoot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal
 }
 
 function rawIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkBehaviourProfile["activity"] | null | undefined, slot: number, hoursAt: HoursAt): Intent {
-    return remember(memoOf(world, hoursAt, animal).raw, slot, () => (profile.creep ? creepIntent(profile, animal, slot, workRawIntent(world, profile, animal, activity, slot, hoursAt)) : workRawIntent(world, profile, animal, activity, slot, hoursAt)));
+    return remember(memoOf(world, hoursAt, animal).raw, slot, () => {
+        const planned = workRawIntent(world, profile, animal, activity, slot, hoursAt);
+        if (profile.creep) return creepIntent(profile, animal, slot, planned);
+        // (SEAHORSE, owner 12-05: mostly holding on by its tail; between holds a slow drift a little way.)
+        if (isSeahorse(profile.slug) && profile.move === "swim") return holdfastIntent(profile, animal, slot, planned);
+        return planned;
+    });
+}
+
+/** SEAHORSE: of its waking slots, the share in which it lets go and swims to another hold (est.: "mostly anchored"). */
+export const SEAHORSE_MOVES = 0.3;
+
+/**
+ * A wild seahorse's slot (`seahorse.ts`): in most it holds on where it is (resting, its fin still); in about three in ten
+ * it lets go and swims slowly a short way toward where its day would have sent it (its home range is a few square
+ * metres: Foster & Vincent 2004), at its slow pace (`swimSpeedOf`).
+ */
+function holdfastIntent(profile: ArkBehaviourProfile, animal: ScheduleAnimal, slot: number, planned: Intent): Intent {
+    const random = rng(hashString(`${animal.id}#${slot}#hold`));
+    const awake = planned.doing !== "sleep" && planned.doing !== "to_roost";
+    if (!awake || !planned.to || random() >= SEAHORSE_MOVES) return {doing: awake ? "rest" : "sleep", to: null, mode: "stay", stay: []};
+    const reach = swimSpeedOf(profile, animal.length) * SLOT_SECONDS * 0.5;
+    const home = animal.home;
+    const dx = planned.to.x - home.x;
+    const dz = planned.to.z - home.z;
+    const d = Math.hypot(dx, dz);
+    const k = d > reach ? reach / d : 1;
+    return {...planned, to: {...planned.to, x: home.x + dx * k, z: home.z + dz * k, point: null}, stay: []};
 }
 
 /** REAL-REPRODUCTION: of a creeper's waking slots, the share in which it moves at all (it rests through the rest). */

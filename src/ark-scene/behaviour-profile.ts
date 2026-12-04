@@ -14,6 +14,7 @@
 import table from "@/ark-scene/behaviours.json";
 import arthropodPaces from "@/ark-control/arthropod-paces.json";
 import snakePaces from "@/ark-control/snake-paces.json";
+import {isSeahorse, seahorsePaces} from "@/ark-control/seahorse";
 
 export const ARK_BEHAVIOURS = ["rest", "wander", "forage", "graze", "drink", "perch", "soar", "fly", "swim", "dive", "bask", "burrow", "climb", "groom", "hide", "flee", "flock", "visit_flowers", "circle_light", "stalk"] as const;
 export type ArkBehaviour = (typeof ARK_BEHAVIOURS)[number];
@@ -244,6 +245,9 @@ export function swimPaceLength(length: number): number {
     return L <= 2 ? L : 2 * Math.sqrt(L / 2);
 }
 
+/** A wild seahorse's pace between holds, of its steered cruise (est.: it drifts and swims a little, `seahorse.ts`). */
+export const WILD_SEAHORSE_PACE = 0.7;
+
 /** A bird that swims first and floats on the surface, a duck, a goose, a swan, a coot (not an otter: its pace as before). */
 function floatsOnWater(profile: ArkBehaviourProfile): boolean {
     return profile.move === "swim" && profile.moves.includes("fly") && !profile.breathes;
@@ -257,6 +261,9 @@ function floatsOnWater(profile: ArkBehaviourProfile): boolean {
  */
 export function swimSpeedOf(profile: ArkBehaviourProfile, length: number): number {
     if (profile.creep) return profile.creep;
+    // (SEAHORSE, owner 12-05: a wild one drifts between its holds at most its steered cruise, `seahorse.ts`; a common
+    // seahorse swam at 0.15 m/s, near a body length a second.)
+    if (isSeahorse(profile.slug)) return seahorsePaces(length).cruise * WILD_SEAHORSE_PACE;
     const L = profile.move === "swim" ? swimPaceLength(length) : Math.max(length, 0.05);
     if (!floatsOnWater(profile)) return freeBodyLengthsPerSecond(profile) * L * 1.4;
     return Math.min(swimBodyLengthsPerSecond(profile) * L * 1.4, Math.sqrt(Math.max(length, 0.05)));

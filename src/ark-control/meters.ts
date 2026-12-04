@@ -16,6 +16,7 @@
  * Pure.
  */
 
+import {CURRENT_MAX} from "@/ark-control/seahorse";
 import type {Clip, Mode} from "@/ark-control/protocol";
 
 export const DRAIN_PER_S = {
@@ -71,7 +72,7 @@ export function freshMeters(asleep = false): Meters {
  * pace, or 0.6 of its burst where that is faster) is cruising; past it, swimming hard. Paddling is a non-swimmer's (a
  * deer's, a dog's) costly way across.
  */
-export function drainKind(mode: Mode, clip: Clip, speed: number, caps: {walk: number; run: number; canSwim?: boolean; swim?: number; swimCruise?: number}): DrainKind {
+export function drainKind(mode: Mode, clip: Clip, speed: number, caps: {walk: number; run: number; canSwim?: boolean; swim?: number; swimCruise?: number; upright?: unknown}): DrainKind {
     if (speed < 0.05 && clip !== "flap" && clip !== "hover") return mode === "air" ? (clip === "glide" || clip === "soar" ? "glide" : "flap") : "idle";
     switch (mode) {
         case "air":
@@ -79,7 +80,8 @@ export function drainKind(mode: Mode, clip: Clip, speed: number, caps: {walk: nu
             return clip === "glide" || clip === "soar" || clip === "plunge" ? "glide" : "flap";
         case "swim":
         case "paddle":
-            if (caps.canSwim) return speed <= Math.max((caps.swimCruise ?? 0) * 1.15, (caps.swim ?? 0) * 0.6) ? "cruise" : "swim";
+            // (SEAHORSE: the current's carry over its cruise is no work of its own, `rules.ts` burstBand.)
+            if (caps.canSwim) return speed <= Math.max((caps.swimCruise ?? 0) * 1.15 + (caps.upright ? CURRENT_MAX : 0), (caps.swim ?? 0) * 0.6) ? "cruise" : "swim";
             return mode === "swim" ? "swim" : "paddle";
         case "climb":
             return "climb";

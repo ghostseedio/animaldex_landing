@@ -145,7 +145,8 @@ export function remoteDoing(d: Drawn): string {
         case "leap": return w.leaping;
         // (PC-FEEL #10: on its feet hanging, a spider on its dragline.)
         case "hang": return d.mode === "ground" ? (d.speed > 0.05 ? w.silkLine : w.silkHang) : w.hanging;
-        case "perch": return w.perched;
+        // (SEAHORSE: held by its tail in the water, `seahorse.ts`.)
+        case "perch": return d.mode === "swim" ? w.holdingOn : w.perched;
         case "burrow": return w.digging;
         case "lie": case "rest": return w.resting;
         case "shake_off": return w.shakingOff;

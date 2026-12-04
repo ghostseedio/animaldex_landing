@@ -14,6 +14,7 @@
  *   Back off row.
  */
 
+import {isSeahorse} from "@/ark-control/seahorse";
 import type {Abilities} from "@/ark-control/species";
 import type {ChallengeResult, HuntResult, Mode, NoticeKey, RefusalCode, VoidReason} from "@/ark-control/protocol";
 import type {MoverState} from "@/ark-control/movement";
@@ -35,6 +36,8 @@ export const HUD_WORDS = {
     habitat: "Habitat",
     sharedOnly: "shared mode only",
     keysHint: "WASD or arrows to move · Shift to run · Space on land: fly or jump, by its kind · E/Space up, Q/C down · 1-6 its buttons · drag to look round · Esc to stop",
+    /** SEAHORSE (owner 12-05): its own keys: slow upright swimming, its swim bladder, its tail's hold (`seahorse-hold.ts`). */
+    keysHintSeahorse: "WASD or arrows to swim, upright and slow · Shift for a short dash · E/Space rise, Q/C sink, by its swim bladder · F: hold on with its tail · 1-6 its buttons · drag to look round · Esc to stop",
     /** The two buttons that are not a behaviour (a behaviour's word is its data's own: `buttonLabel`). */
     actions: {hunt: "Hunt", court: "Court", eggs: "Eat eggs", challenge: "Challenge"} satisfies Record<Exclude<KindButton["kind"], "behaviour">, string>,
     buttons: {run: "Run", up: "Up", down: "Down", fly: "Flap", dive: "Dive", takeoff: "Fly", land: "Land", dig: "Dig", climb: "Climb", jump: "Jump"} satisfies Record<HeldButton | PressButton, string>,
@@ -163,10 +166,10 @@ export function outcomeLine(answer: {kind: "hunt"; result: HuntResult} | {kind: 
     }
 }
 
-export type HudButton = {id: HeldButton | PressButton; held: boolean};
+export type HudButton = {id: HeldButton | PressButton; held: boolean; /** Its own word where its kind names it (a seahorse's F: "Hold on"). */ label?: string};
 
 /** The body plan's buttons where it is now (touch only: a desktop has keys). */
-export function hudButtons(a: Pick<Abilities, "canFly" | "canBurrow">, mode: Mode, jumps = false): HudButton[] {
+export function hudButtons(a: Pick<Abilities, "canFly" | "canBurrow"> & {upright?: unknown}, mode: Mode, jumps = false): HudButton[] {
     const out: HudButton[] = [];
     if (mode !== "air") out.push({id: "run", held: true});
     if (mode === "swim" || mode === "paddle" || mode === "air" || mode === "climb") {
@@ -176,6 +179,8 @@ export function hudButtons(a: Pick<Abilities, "canFly" | "canBurrow">, mode: Mod
     // (PC-FEEL item 5: one that jumps and does not fly, on its feet: Jump, `jump.ts` landSpace. No button for one that can't.)
     if (jumps && !a.canFly && mode === "ground") out.push({id: "jump", held: false});
     if (a.canBurrow && (mode === "ground" || mode === "burrow")) out.push({id: "dig", held: false});
+    // (SEAHORSE, owner 12-05: in the water its F, its tail round the nearest stem: `seahorse-hold.ts`.)
+    if (a.upright && mode === "swim") out.push({id: "climb", held: false, label: "Hold on"});
     // (No Climb: a climber walks into a tree and up it, and back down and off it, with the stick alone (owner 12-03); a
     // button that did only that was a dead one. The F key stays: a bird's way onto a branch, `perch-steer.ts`.)
     return out;
@@ -355,7 +360,7 @@ export class ControlHud {
             row.append(lines);
         }
         top.append(row);
-        if (!o.touch) top.append(el("p", "max-w-[34rem] rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90", HUD_WORDS.keysHint));
+        if (!o.touch) top.append(el("p", "max-w-[34rem] rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90", isSeahorse(o.slug) ? HUD_WORDS.keysHintSeahorse : HUD_WORDS.keysHint));
         this.line = el("p", `${HUD_GLASS} hidden rounded-full px-3 py-1.5 text-center text-[13px] font-semibold`);
         this.line.setAttribute("aria-live", "polite");
         top.append(this.line);
@@ -570,7 +575,7 @@ export class ControlHud {
             const b = doc.createElement("button");
             b.type = "button";
             b.className = `${BTN} bg-white/25 text-white`;
-            b.textContent = HUD_WORDS.buttons[button.id];
+            b.textContent = button.label ?? HUD_WORDS.buttons[button.id];
             if (button.held) {
                 b.addEventListener("pointerdown", () => this.o.onButton(button.id, true));
                 for (const type of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(type, () => this.o.onButton(button.id, false));

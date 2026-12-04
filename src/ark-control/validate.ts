@@ -36,7 +36,7 @@ import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/s
 import {angleDelta, POSE_FLAG, type CorrectionReason, type Mode, type PoseMessage, type WirePose} from "@/ark-control/protocol";
 import {CELL_SIZE, FACE_OVER, ROCK_STAND_BELOW, rockFaceAt, standingCell, type Terrain} from "@/ark-control/terrain";
 import {ISLANDS} from "@/ark-control/islands";
-import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, surfaceY, topSpeed, waterModeFor, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
+import {arcVerdict, burstBand, burstCost, capFor, swimClimbRate, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, surfaceY, topSpeed, waterModeFor, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
 import type {Signals} from "@/ark-control/meters";
 import {GRAVITY, exitJumpOf, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {leapCooldownOf} from "@/ark-control/ledge-kinds";
@@ -410,7 +410,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         if (p.y > ceilingY(a, cell, ground) && dy > -OVER_CEILING_SINK * dt) return reject("altitude", true);
     }
     // (A porpoiser in its leap climbs out and falls back faster than it swims up or down: its arc's own, `porpoiseVyMax`.)
-    const swimVy = a.porpoise && (p.clip === "leap" || last.clip === "leap") ? Math.max(a.swim * 0.5, porpoiseVyMax(a.porpoise, a.D)) : a.swim * 0.5;
+    const swimVy = a.porpoise && (p.clip === "leap" || last.clip === "leap") ? Math.max(a.swim * 0.5, porpoiseVyMax(a.porpoise, a.D)) : swimClimbRate(a);
     if (p.mode === "swim" && !switching && Math.abs(dy) > swimVy * 1.3 * dt + 0.15) return reject("depth");
     if (p.mode === "climb" && Math.abs(dy) > Math.max(a.climb, 0.2) * 1.3 * dt + 0.1) return reject("speed");
 

@@ -62,6 +62,7 @@ import {airTurnRateOf, insectPathOf, type InsectPath} from "@/ark-scene/locomoti
 import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
 import {dolphinLeapOf, wingSwimOf, type Porpoise} from "@/ark-scene/locomotion/wing-swim";
 import bodyTable from "@/ark-scene/map/body.json";
+import {isSeahorse, seahorsePaces, type SeahorsePaces} from "@/ark-control/seahorse";
 import type {ArkZone} from "@/ark-scene/types";
 
 /** The map's body classes: bird, bat, mammal, reptile, amphibian, fish, invertebrate; `?` unknown. */
@@ -191,6 +192,12 @@ export type Abilities = {
     diveDepth: number | null;
     /** Its porpoising leap at the surface, where its data says it porpoises (`locomotion/wing-swim.ts`); else null. */
     porpoise: Porpoise | null;
+    /**
+     * SEAHORSE (the owner, 12-05): an upright swimmer on its dorsal fin (`seahorse.ts`): its cruise, dash and swim
+     * bladder's rate; it rises and sinks upright at `bladder`, drifts with the current off its hold, holds on (F).
+     * Absent for any other swimmer.
+     */
+    upright?: SeahorsePaces | null;
     /** Lane SURFACES: it toboggans down snowy or icy slopes, a penguin (`locomotion/toboggan.ts`). */
     toboggan: boolean;
     /** Lane SURFACES: a snake that undulates and has no run of its own hurries at its walk (Shift: the label `run`, `locomotion/sidewind.ts`). */
@@ -354,8 +361,11 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     const wing = canSwim ? wingSwimOf(slug) : null;
     // (PC-FEEL: its measured cruise where one was found, `swim-speeds.json`: a seal's schedule pace came from its land
     // clips, 0.19 m/s for a harbor seal that cruises at about 1.1; a walrus's was 4.8 for its 1.9.)
-    const swimCruise = wing ? wing.cruise : canSwim ? SWIM_SPEEDS[slug]?.[0] ?? swimSpeedOf(profile, D) * PACE_CAP : 0;
-    const swimBurst = wing ? wing.burst : l2Swim ? l2Swim.burst : provisionalBurst(D, speedStat);
+    // (SEAHORSE, the owner 12-05: upright on its dorsal fin, a few centimetres a second, `seahorse.ts`: a common seahorse
+    // was steered at 1.67 m/s, ten body lengths a second.)
+    const upright = canSwim && isSeahorse(slug) ? seahorsePaces(D) : null;
+    const swimCruise = upright ? upright.cruise : wing ? wing.cruise : canSwim ? SWIM_SPEEDS[slug]?.[0] ?? swimSpeedOf(profile, D) * PACE_CAP : 0;
+    const swimBurst = upright ? upright.dash : wing ? wing.burst : l2Swim ? l2Swim.burst : provisionalBurst(D, speedStat);
     const swim = canSwim ? Math.max(swimBurst, swimCruise) : 0;
     // Flight: L2's paces as the schedule flies it (a species with no styles row: a continuous flapper for its size).
     const flight = canFly ? schedulesFlight(slug, D) : null;
@@ -418,6 +428,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         diveDepth: wing?.diveDepth ?? null,
         // (A penguin's from its wing-swim row; an oceanic dolphin's at its top swim, PC-FEEL signature movement 14.)
         porpoise: wing?.porpoise ?? (canSwim ? dolphinLeapOf(slug, swim) : null),
+        upright,
         toboggan: walks && tobogganer(slug),
         hurries: walks && hurriesAtWalk(locoStyle(slug, plan).legless, run),
         fly,

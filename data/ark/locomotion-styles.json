@@ -30,7 +30,8 @@
    "si": 4,
    "th": 11,
    "ca": 26,
-   "os": 60,
+   "os": 57,
+   "hp": 3,
    "me": 6,
    "sq": 5,
    "oc": 12,
@@ -2653,8 +2654,8 @@
   },
   "common-seahorse": {
    "swim": {
-    "code": "os",
-    "why": "Syngnathidae: fin-driven (ostraciiform/tetraodontiform): the body nearly still, fins and tail scull"
+    "code": "hp0.49",
+    "why": "Syngnathidae (Hippocampus): hippocampine, upright, driven by the dorsal fin (30-42 Hz, Ashley-Ross 2002), the pectorals steer, the body still; the fin behind 0.49 of the length"
    }
   },
   "common-soil-centipede": {
@@ -7331,8 +7332,8 @@
   },
   "pot-bellied-seahorse": {
    "swim": {
-    "code": "os",
-    "why": "Syngnathidae: fin-driven (ostraciiform/tetraodontiform): the body nearly still, fins and tail scull"
+    "code": "hp0.19",
+    "why": "Syngnathidae (Hippocampus): hippocampine, upright, driven by the dorsal fin (30-42 Hz, Ashley-Ross 2002), the pectorals steer, the body still; the fin behind 0.19 of the length"
    }
   },
   "powder-blue-tang": {
@@ -7385,8 +7386,8 @@
   },
   "pygmy-seahorse": {
    "swim": {
-    "code": "os",
-    "why": "Syngnathidae: fin-driven (ostraciiform/tetraodontiform): the body nearly still, fins and tail scull"
+    "code": "hp0.55",
+    "why": "Syngnathidae (Hippocampus): hippocampine, upright, driven by the dorsal fin (30-42 Hz, Ashley-Ross 2002), the pectorals steer, the body still; the fin behind 0.55 of the length"
    }
   },
   "racket-tailed-roller": {
