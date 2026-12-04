@@ -34,6 +34,11 @@ export type CarerPost = {
     near: number | null;
     /** When the visit starts (island hours, 0–24) and how long it lasts (hours). */
     visits: ReadonlyArray<readonly [number, number]>;
+    /**
+     * SURFACES (owner, 2026-12-05: people walked into walls): how far back this walk in starts (m, at most `WALK_IN`), the
+     * way clear of walls, fences, hedges and garden rooms by a body (`carer-posts.ts` clearBack). Absent: `WALK_IN`.
+     */
+    walkIn?: number;
 };
 
 /** A drawn carer (world frame). */
@@ -46,8 +51,8 @@ export type DrawnCarer = HumanInstance & {carer: string; kind: CarerKind};
  * clothes.
  */
 const WALK_SHARE = 0.25;
-/** How far back the carer starts the walk in (m). */
-const WALK_IN = 3.2;
+/** How far back the carer starts the walk in (m): the most; a post's own `walkIn` where its way is shorter. */
+export const WALK_IN = 3.2;
 
 const looks = new Map<string, HumanLook>();
 function lookOf(carer: string): HumanLook {
@@ -70,8 +75,11 @@ export function carersAt(posts: readonly CarerPost[], hours: number, origin: {x:
             const k = (hours - start) / span;
             if (!(k >= 0 && k < 1)) continue;
             busy.add(post.carer);
-            const walking = k < WALK_SHARE;
-            const back = walking ? WALK_IN * (1 - k / WALK_SHARE) : 0;
+            // (A shorter way in at the same pace: walking for its share of the visit's walk.)
+            const walkIn = post.walkIn ?? WALK_IN;
+            const share = (WALK_SHARE * walkIn) / WALK_IN;
+            const walking = walkIn > 0.3 && k < share;
+            const back = walking ? walkIn * (1 - k / share) : 0;
             const x = post.x - Math.sin(post.yaw) * back + origin.x;
             const z = post.z - Math.cos(post.yaw) * back + origin.z;
             out.push({

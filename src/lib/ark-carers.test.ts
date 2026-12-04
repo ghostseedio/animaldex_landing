@@ -5,6 +5,9 @@ import {carersAt, roundVisits, type CarerPost} from "@/ark-scene/humans/carers";
 import {carerPosts, ENCLOSURES_PER_KEEPER, keeperOf, PENS_PER_FARMER} from "@/ark-scene/islands/town/carer-posts";
 import {zooLayout} from "@/ark-scene/islands/town/areas";
 import type {TownPlace} from "@/ark-scene/islands/town/placement";
+import {townPlan} from "@/ark-scene/islands/town/plan";
+import {inBox} from "@/ark-scene/islands/town/geom";
+import {solidDistance, townSolids} from "@/ark-scene/islands/town/solids";
 
 /**
  * Carers (AnimalDex decision 418): generic keepers, farmers and owners at work. The staffing mirrors the server's
@@ -94,4 +97,44 @@ test("carers: the scene asks the server's switch, and the card says who feeds a 
         const card = JSON.parse(readFileSync(f, "utf8")).ark.card;
         for (const k of ["caredOwner", "caredFarmer", "caredKeeper"]) assert.ok(typeof card[k] === "string" && card[k].length > 3, `${f} ${k}`);
     }
+});
+
+test("carers: an owner by a garden pet stands clear and walks in clear of walls, garden rooms, beds and hedges", () => {
+    // (SURFACES, owner 2026-12-05: "humans don't walk into or towards walls". A garden pet's owner stood (0.9, 0.5) off
+    // it and walked 3.2 m in along that line: 11 of 53 such walks started in a house, a garden room, a bed or brambles.)
+    const plan = townPlan();
+    const solids = townSolids([], plan);
+    // Pets a step outside each of forty houses' walls, all four sides: the hardest garden spots.
+    const kept: Array<{id: string; place: TownPlace; x: number; z: number}> = [];
+    for (const b of plan.buildings.filter((q) => q.id.startsWith("house-")).slice(0, 40)) {
+        const c = Math.cos(b.at.rot);
+        const sn = Math.sin(b.at.rot);
+        [[0, b.at.d / 2 + 1.2], [0, -b.at.d / 2 - 1.2], [b.at.w / 2 + 1.2, 0], [-b.at.w / 2 - 1.2, 0]].forEach(([lx, lz], k) => {
+            const x = b.at.x + lx * c - lz * sn;
+            const z = b.at.z + lx * sn + lz * c;
+            if (plan.buildings.some((q) => inBox(q.at, x, z, 0.3)) || solids.some((s) => solidDistance(s, x, z) < 0.3)) return;
+            kept.push({id: `pet-${b.id}-${k}`, x, z, place: {area: "house", where: "lawn", place: `${b.id}#${k}`, enclosure: null, range: 5, still: false} as TownPlace});
+        });
+    }
+    assert.ok(kept.length > 60, `${kept.length} garden pets`);
+    const posts = carerPosts(kept, new Map());
+    assert.ok(posts.length >= kept.length * 0.95, `${posts.length} owners' spots for ${kept.length} pets`);
+    let full = 0;
+    for (const p of posts) {
+        const walkIn = p.walkIn ?? 3.2;
+        full += walkIn >= 3.2 ? 1 : 0;
+        for (let s = 0; s <= walkIn + 1e-6; s += 0.1) {
+            const x = p.x - Math.sin(p.yaw) * s;
+            const z = p.z - Math.cos(p.yaw) * s;
+            for (const b of plan.buildings) assert.ok(!inBox(b.at, x, z, 0.2), `${p.carer} ${s.toFixed(1)} m back in ${b.id}`);
+            for (const o of solids) assert.ok(solidDistance(o, x, z) >= 0.2, `${p.carer} ${s.toFixed(1)} m back in ${o.kind} ${o.id}`);
+        }
+    }
+    assert.ok(full > posts.length * 0.8, `${full} of ${posts.length} walk the whole way in`);
+    // A shorter way in keeps the pace: walking for its share of the visit, standing after.
+    const short: CarerPost = {carer: "owner:x", kind: "owner", x: 0, z: 0, yaw: 0, near: null, visits: [[7, 1]], walkIn: 1.6};
+    const at = (h: number) => carersAt([short], h, {x: 0, z: 0}, flat)[0];
+    assert.equal(at(7.1).pose, "walk");
+    assert.ok(Math.abs(at(7).z + 1.6) < 1e-9, "starts 1.6 m back");
+    assert.equal(at(7.2).pose, "stand", "there by an eighth of the visit");
 });
