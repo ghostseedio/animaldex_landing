@@ -19,6 +19,8 @@ import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {sizeOf} from "@/ark-scene/ark-variation";
 import type {QualityTier} from "@/ark-scene/post";
 import {attachPoints, surfaceAt, type ArkEnvironment} from "@/ark-scene/sampler";
+import {ArkFireflies, fireflyFit, firefliesAt, type FireflyHabitat} from "@/ark-scene/fireflies";
+import {sunElevation} from "@/lib/ark-daylight";
 import {footOf, groundOfSurface, heardWalkers, type ArkFxSound, type StepGround} from "@/lib/ark-footsteps";
 
 /** The trunks (bark attach points) in 10 m cells, built once: an animal's cover is looked up near its home, not over all of them. */
@@ -179,6 +181,8 @@ export class ArkLiveliness {
     readonly root = new Group();
     readonly audio: ArkAudio;
     readonly weatherFx: WeatherFx;
+    /** Fireflies over the meadows and the water's edges on a warm evening (LOOK brief 3 item 2). */
+    private readonly fireflies: ArkFireflies;
     readonly traces: Traces;
     weather: ArkWeather;
     tide: ArkTide;
@@ -254,7 +258,8 @@ export class ArkLiveliness {
         this.environment = {seaLevel: 0, wetness: 0, snow: 0, wind: 0.35, storm: 0, windDirection: 0, cloud: 0.3, rain: 0, fog: 0};
         this.weatherFx = new WeatherFx(options.tier, options.fog, options.renderer);
         this.traces = new Traces(options.tier);
-        this.root.add(this.weatherFx.root, this.traces.root);
+        this.fireflies = new ArkFireflies(options.tier);
+        this.root.add(this.weatherFx.root, this.traces.root, this.fireflies.root);
         this.audio = new ArkAudio({soundBase: options.soundBase, tier: soundTier(options.tier, false), onCredits: options.onSoundCredits});
     }
 
@@ -262,9 +267,16 @@ export class ArkLiveliness {
         this.tier = tier;
         this.lite = lite;
         this.weatherFx.setTier(tier, lite);
+        this.fireflies.setTier(tier, lite);
         this.traces.setTier(tier);
         this.audio.setTier(soundTier(tier, lite));
     }
+
+    /** Where fireflies live (`fireflies.ts`): the surface's mix there and the top of the ground or the water. */
+    private readonly fireflyHabitat: FireflyHabitat = (x, z) => {
+        const surface = surfaceAt(x, z, this.environment);
+        return {fit: fireflyFit(surface.weights, surface.waterDepth), top: surface.height + surface.waterDepth};
+    };
 
     setReducedMotion(reduced: boolean) {
         this.reducedMotion = reduced;
@@ -1021,6 +1033,8 @@ export class ArkLiveliness {
         const lightning = lightningAt(this.nowMs, this.environment.storm);
         this.horizon.copy(horizon);
         this.weatherFx.update({rain: this.environment.rain, wind: this.environment.wind, windDirection: this.environment.windDirection, fog: this.environment.fog, storm: this.environment.storm, lightning, lightningPlace: lightning > 0 ? lightningPlace(Math.floor(this.nowMs / LIGHTNING_SLOT_MS)) : null, seaLevel: this.seaLevel, underwater, groundAt: this.options.hooks.heightAt}, camera, target, fog, this.horizon, this.options.renderer, width, height);
+        const fireflies = underwater ? 0 : firefliesAt({elevation: sunElevation(hours), hours, cold: this.weather.cold, insects: this.weather.insects, wind: this.environment.wind, rain: this.environment.rain});
+        this.fireflies.update(fireflies, target, this.fireflyHabitat, elapsed, this.options.renderer.domElement.height);
         this.traces.step(elapsed);
         // Sound: the animals heard this frame, the beds round the camera (a few times a second).
         if (this.audio.playing) {
@@ -1136,6 +1150,7 @@ export class ArkLiveliness {
     dispose() {
         this.audio.dispose();
         this.weatherFx.dispose();
+        this.fireflies.dispose();
         this.traces.dispose();
     }
 }
