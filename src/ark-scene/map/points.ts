@@ -589,6 +589,30 @@ export class MapPoints {
         return found;
     }
 
+    private attachPools = new Map<string, {points: AttachPoint[]; owned: Uint8Array}>();
+
+    /**
+     * A tag's usable points whatever the body's length (`usable`: `attachOf`'s test less the length's fit), in the pinned
+     * points' order, and which of them the tag owns (`ownerOf`): each body length's list is these that fit it.
+     */
+    private attachPool(tag: MapTag, holes: boolean, usable: (point: AttachPoint, at: {x: number; z: number; tags: readonly MapTag[]}) => boolean): {points: AttachPoint[]; owned: Uint8Array} {
+        const key = `${tag}|${holes}`;
+        let pool = this.attachPools.get(key);
+        if (!pool) {
+            const points: AttachPoint[] = [];
+            const owned: number[] = [];
+            for (const point of this.pinnedPoints()) {
+                const at = this.listed(point);
+                if (!usable(point, at)) continue;
+                points.push(point);
+                owned.push(this.ownerOf(point, at.tags) === tag ? 1 : 0);
+            }
+            pool = {points, owned: Uint8Array.from(owned)};
+            this.attachPools.set(key, pool);
+        }
+        return pool;
+    }
+
     /**
      * The attach points a small animal can sit on: of its tag, fitting its
      * length, in its zone first (else any zone's), and whether the list is
@@ -608,10 +632,18 @@ export class MapPoints {
             // desert's new coast, a rock hyrax's den in the surf. A shore's or the water's own kinds keep theirs.)
             const landTag = !SEA_TAGS.has(tag) && !FRESH_TAGS.has(tag) && !SURF_TAGS.has(tag);
             // (As the points were when the homes were pinned, decision 303: where they were and the tags they stood for.)
-            const usableAs = (point: AttachPoint, at: {x: number; z: number; tags: readonly MapTag[]}) => (holes || (point.tag !== "worm_hole" && point.tag !== "burrow_entrance")) && attachFits(point, length) && at.tags.includes(tag) && !(low(point) && this.nearLaunch(at.x, at.z, 2.5)) && !(landTag && LOW_POINTS.has(point.tag) && this.inSurf(at.x, at.z));
-            const usable = (point: AttachPoint) => usableAs(point, this.listed(point));
-            const shared = this.pinnedPoints().filter(usable);
-            const owned = shared.filter((point) => this.ownerOf(point, this.listed(point).tags) === tag);
+            const usableAs = (point: AttachPoint, at: {x: number; z: number; tags: readonly MapTag[]}, anyLength = false) => (holes || (point.tag !== "worm_hole" && point.tag !== "burrow_entrance")) && (anyLength || attachFits(point, length)) && at.tags.includes(tag) && !(low(point) && this.nearLaunch(at.x, at.z, 2.5)) && !(landTag && LOW_POINTS.has(point.tag) && this.inSurf(at.x, at.z));
+            // (PERF 12-05: all but the length's fit asked once per tag, `attachPool`, not of every point per body length:
+            // the same points, in the same order.)
+            const pool = this.attachPool(tag, holes, (point, at) => usableAs(point, at, true));
+            const shared: AttachPoint[] = [];
+            const owned: AttachPoint[] = [];
+            for (let i = 0; i < pool.points.length; i++) {
+                const point = pool.points[i];
+                if (!attachFits(point, length)) continue;
+                shared.push(point);
+                if (pool.owned[i]) owned.push(point);
+            }
             const candidates = owned.some((point) => point.zone === zone) || (owned.length && !shared.some((point) => point.zone === zone)) ? owned : shared;
             // Points a body's length and a little apart (a small rock's four faces are one place for a puffin), in a fixed order.
             const gap = Math.max(length * 1.2, 0.03);

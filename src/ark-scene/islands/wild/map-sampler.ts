@@ -164,8 +164,32 @@ class WildMapSampler implements ArkMapSampler {
      */
     private grounds = new Map<string, GroundSurface>();
 
+    /**
+     * PERF 12-05: the grounds on the placement's 2.5 m lattice (its cells, the water's, the shores': `map/points.ts`,
+     * `map/water.ts`), kept for good by their lattice index. They are asked pass after pass (126k points on v3, each
+     * about four times), and every pass filled `grounds` past GROUND_KEEP, so each was worked out three times over.
+     * Only a point exactly on the lattice is kept here; any other is kept as before.
+     */
+    private lattice: Array<GroundSurface | undefined> | null = null;
+
     ground(x: number, z: number): GroundSurface {
         if (this.building) return this.groundAt(x, z);
+        const i = Math.round(x / LATTICE);
+        const j = Math.round(z / LATTICE);
+        if (i * LATTICE === x && j * LATTICE === z) {
+            const reach = Math.ceil(this.half / LATTICE);
+            if (Math.abs(i) <= reach && Math.abs(j) <= reach) {
+                const side = 2 * reach + 1;
+                this.lattice ??= new Array<GroundSurface | undefined>(side * side);
+                const k = (j + reach) * side + (i + reach);
+                let kept = this.lattice[k];
+                if (!kept) {
+                    kept = this.groundAt(x, z);
+                    this.lattice[k] = kept;
+                }
+                return kept;
+            }
+        }
         const key = `${x},${z}`;
         let g = this.grounds.get(key);
         if (!g) {
@@ -444,6 +468,8 @@ export function flowerHeadAt(item: Pick<WildItem, "asset" | "x" | "y" | "z" | "y
 
 /** How many grounds the sampler keeps before it starts again (each a few hundred bytes). */
 const GROUND_KEEP = 120_000;
+/** The placement's lattice (m: `map/points.ts` and `map/water.ts` GRID), whose grounds are kept for good. */
+const LATTICE = 2.5;
 
 /** Decision 55: an attach point takes any body down to 0.1 mm (a fairyfly); only limbs and hang points keep a least body. */
 const TINY = 0.0001;
