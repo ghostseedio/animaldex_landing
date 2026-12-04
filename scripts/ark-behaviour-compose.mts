@@ -230,7 +230,10 @@ function postureOf(s: SpeciesText, b: Record<string, Hit[]>, bird: boolean): {va
     const hit = b.sleep_posture?.[0];
     if (hit) {
         const p = hit.phrase.toLowerCase();
-        const value = /one leg/.test(p) ? "one_leg" : /upside|hang/.test(p) ? "hang" : /tuck/.test(p) ? "tuck" : /curl|coil|ball/.test(p) ? "curl" : /float|back/.test(p) ? "float" : /huddle/.test(p) ? "huddle" : /standing/.test(p) ? "stand" : null;
+        // (A hang only from a sentence about sleep or roosting: "hang upside down ... in play" (galah), a male's display
+        // (blue bird-of-paradise) or young birds' play (green-cheeked conure) are not how it sleeps; ARK-FOOD 12-04.)
+        const asleep = /\b(sleep|rest|roost|night|doz)/.test(p);
+        const value = /one leg/.test(p) ? "one_leg" : /upside|hang/.test(p) ? (asleep ? "hang" : null) : /tuck/.test(p) ? "tuck" : /curl|coil|ball/.test(p) ? "curl" : /float|back/.test(p) ? "float" : /huddle/.test(p) ? "huddle" : /standing/.test(p) ? "stand" : null;
         if (value) return {value, src: {field: hit.field, phrase: hit.phrase}};
     }
     if (b.float_back) return {value: "float", src: {field: b.float_back[0].field, phrase: b.float_back[0].phrase}};

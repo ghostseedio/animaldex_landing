@@ -7102,7 +7102,7 @@
   },
   {
    "slug": "blue-bird-of-paradise",
-   "posture": "hang",
+   "posture": "tuck",
    "alts": [],
    "social": "apart",
    "eyes": true,
@@ -7110,7 +7110,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture hang"
+     "recipe": "posture tuck"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -22519,7 +22519,7 @@
   },
   {
    "slug": "galah",
-   "posture": "hang",
+   "posture": "tuck",
    "alts": [],
    "social": "apart",
    "eyes": true,
@@ -22527,7 +22527,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture hang"
+     "recipe": "posture tuck"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"
@@ -26525,7 +26525,7 @@
   },
   {
    "slug": "green-cheeked-conure",
-   "posture": "hang",
+   "posture": "tuck",
    "alts": [],
    "social": "apart",
    "eyes": true,
@@ -26533,7 +26533,7 @@
    "breath": 1.25,
    "src": {
     "posture": {
-     "recipe": "posture hang"
+     "recipe": "posture tuck"
     },
     "social": {
      "rule": "no shared sleeping place in its text: each sleeps a little apart"

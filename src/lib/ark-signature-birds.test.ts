@@ -10,7 +10,7 @@ import {BLOCKS} from "@/ark-scene/behaviour-blocks";
 import {TEMPLATES} from "@/ark-scene/recipe-templates";
 import {forgetRecipes, microRoost, quarriesOf, ROOST_AMBIENT, ROOST_HOURS, roostPoint, sexLook, speciesRecipes, type RecipePose} from "@/ark-scene/behaviour-recipes";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
-import {poseOnTrip, roostOf, scheduleWorld, tripAt, tripEpisode, SLOT_SECONDS, type ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
+import {poseOnTrip, roostOf, ROW_TREE, scheduleWorld, tripAt, tripEpisode, SLOT_SECONDS, type ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
 import {sceneSampler} from "@/ark-scene/world-sampler";
 import {sleepStyle} from "@/ark-scene/sleep";
 import {propsPresence} from "@/ark-scene/props/presence";
@@ -183,7 +183,10 @@ test("wave 2, birds: the members of a roosting flock sleep together on their lea
         for (const rank of [1, 2, 3, 4]) {
             const member = {id: `${slug}-${rank}`, zone: "woodland", home: {x: home.x + rank * 9, y: home.y, z: home.z - rank * 7}, length: 0.3, sea: false, group: {leader, profile, activity: "diurnal", rank, size: 5}} as unknown as ScheduleAnimal;
             const at = roostOf(world, profile, member);
-            assert.ok(Math.hypot(at.x - lead.x, at.y - lead.y, at.z - lead.z) < 2.5, `${slug} ${rank}`);
+            // (resume18 item 2: each in a row on a limb of its own in the leader's crown, `rowPerch`: within ROW_TREE, on the
+            // drawn limb; before, an offset from the leader's that could hang in the air past the limb's end.)
+            assert.ok(Math.hypot(at.x - lead.x, at.y - lead.y, at.z - lead.z) <= ROW_TREE + 2.5, `${slug} ${rank}`);
+            if (lead.point && /^branch:|:limb\d/.test(lead.point)) assert.ok(at.point, `${slug} ${rank}: on a drawn limb`);
         }
     }
 });

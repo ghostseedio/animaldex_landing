@@ -1295,6 +1295,31 @@ function acrossLimb(along: [number, number, number]): number {
     return Math.atan2(along[0], along[2]) + Math.PI / 2;
 }
 
+/** How far round the leader's limb a row's members look for a neighbouring crown's limb (m). */
+export const ROW_CROWN = 3.5;
+/** How far its own tree's other limbs may be from the leader's (m): a big crown's (town trees: median 2.4, p90 6.7). */
+export const ROW_TREE = 8;
+/** A limb's tree: its id up to its last ':' or '#' (`town:tree:12:limb2`, `oak-a@3.1,4.2#7`). */
+function treeOf(id: string): string {
+    return id.slice(0, Math.max(id.lastIndexOf(":"), id.lastIndexOf("#")));
+}
+/**
+ * A row member's own perch (resume18 item 2, coordinator 70 12-04): the limbs that suit its body no more than 2.5 m above
+ * or below the leader's, its own tree's (within ROW_TREE) and a neighbouring crown's (within ROW_CROWN), nearest
+ * first, ties by id, the leader's own left out; the rank-th of them, round again when there are fewer than the row (two
+ * on one limb, never in the air). With none, the leader's own limb.
+ */
+export function rowPerch(world: ScheduleWorld, lead: AttachPoint, rank: number, length: number): AttachPoint {
+    const tree = treeOf(lead.id);
+    const limbs = world.sampler
+        .attachPoints(lead.tag === "canopy_hang" ? "canopy_hang" : "branch", {x: lead.x, z: lead.z, r: ROW_TREE})
+        .filter((p) => p.id !== lead.id && Math.abs(p.y - lead.y) <= 2.5 && perchSuits(p, length))
+        .map((p) => ({p, own: treeOf(p.id) === tree, d: Math.hypot(p.x - lead.x, p.y - lead.y, p.z - lead.z)}))
+        .filter((c) => c.own || c.d <= ROW_CROWN)
+        .sort((a, b) => a.d - b.d || (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0));
+    return limbs.length ? limbs[(Math.max(rank, 1) - 1) % limbs.length].p : lead;
+}
+
 function rawRoostOf(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal): Spot {
     // (Lane ZOOSLEEP: a bed handed out with its enclosure's others is its own. Picked one by one from three shade points
     // by the shed, a mixed paddock's residents lay two on a point.)
@@ -1317,6 +1342,12 @@ function rawRoostOf(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: 
         if (lead.point && raised(world, lead) && together) {
             // (The point's id keeps the tag it was made with, not always the schedule's: a limb is a branch.)
             const at = RAISED_TAGS.map((tag) => world.sampler.attachPoints(tag, {x: lead.x, z: lead.z, r: 0.3}).find((p) => p.id === lead.point)).find(Boolean);
+            // (A row on a limb, resume18 item 2: each member on its own drawn limb of the leader's crown, never an offset
+            // from the leader's, which left a long row in the air past the limb's end: `rowPerch`.)
+            if (sleepStyle(profile.slug).social === "row" && at && (at.tag === "branch" || at.tag === "canopy_hang")) {
+                const own = rowPerch(world, at, group.rank, animal.length);
+                return {...spotOf(own), heading: own.yaw};
+            }
             const off = roostOffset(profile.slug, group.rank, Math.max(animal.length, group.leader.length), at?.yaw ?? 0);
             // (SIG3: a huddle faces the way its leader does, across the limb: arriving each from its own side, they sat facing
             // every way, five long-tailed macaques nose to tail in single file. Its seats stay where they were: put along a
