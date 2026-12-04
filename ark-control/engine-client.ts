@@ -126,9 +126,9 @@ function readCheck(b: Obj): SessionCheck | null {
         hunter = {preyKinds: h.preyKinds.filter((k): k is string => typeof k === "string"), dueFrom: h.dueFrom, townKind: (h.townKind as string | null) ?? null, ...(isNum(h.searchM) && h.searchM > 0 && h.searchM <= 2000 ? {searchM: h.searchM} : {}), ...(Array.isArray(h.eggKinds) && h.eggKinds.length ? {eggKinds: h.eggKinds.filter((k): k is string => typeof k === "string" && k.length <= 64)} : {})};
     }
     const moves = b.moves.filter((m): m is EngineMove => (ENGINE_MOVES as readonly unknown[]).includes(m));
-    // (PLAY's `young` and CHALLENGE's `contest`: an older engine-live sends neither.)
+    // (PLAY's `young`, CHALLENGE's `contest` and SENSES' `senses`: an older engine-live sends none of them.)
     const contest = (CONTEST_SYSTEMS as readonly unknown[]).includes(b.contest) ? (b.contest as ContestSystemName) : null;
-    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves, ...(b.pvp === true ? {pvp: true} : {}), ...(b.young === true ? {young: true as const} : {}), ...(contest ? {contest} : {})};
+    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves, ...(b.pvp === true ? {pvp: true} : {}), ...(b.young === true ? {young: true as const} : {}), ...(contest ? {contest} : {}), ...(isObj(b.senses) ? {senses: {wind: b.senses.wind === true, trails: b.senses.trails === true, calls: b.senses.calls === true}} : {})};
 }
 
 function readHunt(b: Obj): {ok: true; act: HuntAct} | null {

@@ -25,7 +25,7 @@ test("protocol: the challenge act and its outcome, strict", () => {
 
 test("engine-live client: the session check keeps young (PLAY) and contest; /v1/challenge's act is read strictly", async () => {
     const answers: Record<string, unknown> = {
-        "/v1/session-check": {ok: true, until: 10, hunter: null, court: true, moves: [], move: "walk", slug: "red-deer", zone: "grassland", area: null, enclosure: null, young: true, contest: "rut"},
+        "/v1/session-check": {ok: true, until: 10, hunter: null, court: true, moves: [], move: "walk", slug: "red-deer", zone: "grassland", area: null, enclosure: null, young: true, contest: "rut", senses: {wind: true, trails: false, calls: true}},
         "/v1/challenge": {ok: true, act: {id: ID(9), kind: "challenge", result: "lost", rivalId: ID(1), femaleId: ID(2), step: 47221, at: 491.9}}
     };
     const seen: string[] = [];
@@ -38,6 +38,7 @@ test("engine-live client: the session check keeps young (PLAY) and contest; /v1/
     const env = {requestId: ID(100), userId: ID(101), animalId: ID(102), island: "wild" as const};
     const check = await engine.sessionCheck({...env, minutes: 20});
     assert.ok(check.ok && check.young === true && check.contest === "rut", JSON.stringify(check));
+    assert.ok(check.ok && JSON.stringify(check.senses) === JSON.stringify({wind: true, trails: false, calls: true}), "senses pass through (app 1158c4f78)");
     const ch = await engine.challenge({...env, requestId: ID(103), sessionId: ID(104), seq: 1, notAfter: Date.now() + 5000, rivalId: ID(1), femaleId: ID(2)});
     assert.deepEqual(ch, {ok: true, act: {id: ID(9), kind: "challenge", result: "lost", rivalId: ID(1), femaleId: ID(2), step: 47221, at: 491.9}});
     assert.deepEqual(seen, ["/v1/session-check", "/v1/challenge"]);
