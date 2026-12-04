@@ -185,6 +185,8 @@ export type LocoInput = {
     limb?: {radius: number} | null;
     /** PETS-RIG stage 11: up a tree's trunk, its bark's radius there (m): a snake's body lies wrapped round it. */
     trunk?: {radius: number} | null;
+    /** Lane SURFACES (resume14 item 2.5): a snake hurrying on sand sidewinds (`sidewind.ts` sidewindNow). */
+    sidewind?: boolean;
 };
 
 /** One foot's target this frame (world space), for debug views, metrics and L3's checks. */

@@ -898,9 +898,11 @@ export const chainDriver: LocoDriver = {
             stride = p.stride * length;
         } else if (style.legless) {
             const crawl = (state.legless ??= newLeglessMemory(input.seed));
-            leglessCycles(crawl, style.legless, moved, input.dt, length);
-            const now = leglessMode(style.legless, crawl.speed);
-            const shape = leglessShape(style.legless, now.blend, length);
+            // (Lane SURFACES: hurrying on sand, an undulating snake sidewinds: `sidewind.ts`.)
+            const mode = input.sidewind && (style.legless === "lateral" || style.legless === "rectilinear") ? "sidewind" : style.legless;
+            leglessCycles(crawl, mode, moved, input.dt, length);
+            const now = leglessMode(mode, crawl.speed);
+            const shape = leglessShape(mode, now.blend, length);
             const still = clamp(crawl.speed / 0.05, 0, 1);
             if (shape.across === 0 && input.grounded && (globalThis as {__arkSnakeTrail?: boolean}).__arkSnakeTrail !== false) {
                 // PETS-RIG stage 9: on the head's own trail, on the ground (lateral and rectilinear alike).

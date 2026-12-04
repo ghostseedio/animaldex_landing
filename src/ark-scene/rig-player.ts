@@ -1838,6 +1838,8 @@ export type RigLiveInput = {
     limb?: {radius: number} | null;
     /** PETS-RIG stage 11: up a trunk, its bark's radius (m). */
     trunk?: {radius: number} | null;
+    /** Lane SURFACES: a snake hurrying on sand sidewinds (`locomotion/sidewind.ts`). */
+    sidewind?: boolean;
 };
 
 /**
@@ -1881,7 +1883,8 @@ export function rigLivePose(model: RigModel, state: RigState, input: RigLiveInpu
             bakedGaits: ownGaits,
             canopy: input.canopy ?? null,
             limb: input.limb ?? null,
-            trunk: input.trunk ?? null
+            trunk: input.trunk ?? null,
+            sidewind: input.sidewind ?? false
         },
         a,
         b,

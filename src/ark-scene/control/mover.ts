@@ -682,7 +682,7 @@ export function puppetWater(mode: Mode): PuppetWater {
 /** A pose as the puppet gives it: grounded ones on the ground the scene draws; the rest at their own height. */
 export function puppetAt(p: Pick<ControlPose, "x" | "y" | "z" | "yaw" | "pitch" | "mode" | "moving" | "grounded" | "wall"> & {roll?: number; clip?: string}): NonNullable<ReturnType<ControlPuppet["at"]>> {
     // (PC-FEEL item 7: in a jump, `leaping`: the scene plays its rig's leap.)
-    return {x: p.x, z: p.z, yaw: p.yaw, moving: p.moving, water: puppetWater(p.mode), ...(p.clip === "leap" ? {leaping: true} : {}), ...(p.clip === "slither" ? {sliding: true} : {}), ...(p.grounded ? {} : {base: p.y, pitch: p.pitch, ...(p.roll ? {roll: p.roll} : {})}), ...(p.wall ? {wall: true} : {})};
+    return {x: p.x, z: p.z, yaw: p.yaw, moving: p.moving, water: puppetWater(p.mode), ...(p.clip === "leap" ? {leaping: true} : {}), ...(p.clip === "slither" ? {sliding: true} : {}), ...(p.clip === "run" || p.clip === "sprint" ? {hurrying: true} : {}), ...(p.grounded ? {} : {base: p.y, pitch: p.pitch, ...(p.roll ? {roll: p.roll} : {})}), ...(p.wall ? {wall: true} : {})};
 }
 
 /** The puppet for an animal whose pose comes from `pose` (the mover's, or a remote one's), with `clips` for behaviours. */

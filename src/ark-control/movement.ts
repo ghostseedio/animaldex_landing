@@ -193,6 +193,8 @@ function gaitClip(a: Abilities, input: ControlInput, sig: Signals | null, tokens
     if (input.stalk) return "stalk";
     if (input.sprint && !noRun && a.sprint > 0 && canBurst(tokens, speed > a.run + 1e-6)) return "sprint";
     if ((input.run || input.sprint) && !noRun && a.run > 0) return "run";
+    // (Lane SURFACES, resume14 item 2.5: a snake with no run of its own hurries at its walk: its gait on sand, `sidewind.ts`.)
+    if ((input.run || input.sprint) && !noRun && a.hurries) return "run";
     return "walk";
 }
 
@@ -272,6 +274,7 @@ const blockedBy = (fail: PathFail): MoverState["blocked"] => (fail === "enclosur
 
 /** The gait it is actually in at this speed (slowing from a run it is still running): the label the server caps by. */
 function gaitAtSpeed(a: Abilities, speed: number, wanted: Clip): Clip {
+    if (wanted === "run" && a.hurries) return "run";
     if (wanted === "stalk" && speed <= a.walk * 0.5 + 1e-6) return "stalk";
     if (speed <= a.walk + 1e-6) return "walk";
     if (a.run > 0 && speed <= a.run + 1e-6) return "run";

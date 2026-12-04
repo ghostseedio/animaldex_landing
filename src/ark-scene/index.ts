@@ -282,7 +282,8 @@ import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
 import {wallFrame} from "@/ark-control/wall-cling";
 import type {Stand} from "@/ark-scene/grounding/stand";
 import {lieOnGround} from "@/ark-scene/grounding/stand";
-import {tobogganAt, tobogganer} from "@/ark-scene/locomotion/toboggan"; // p2 (contact): a sleeper lying on the drawn ground
+import {tobogganAt, tobogganer} from "@/ark-scene/locomotion/toboggan";
+import {sandUnder, sidewindNow} from "@/ark-scene/locomotion/sidewind"; // p2 (contact): a sleeper lying on the drawn ground
 import {setBehaviourHomePlots} from "@/ark-scene/world-sampler";
 import {composedSampler, type ArkIslandScene} from "@/ark-scene/islands/scene";
 import {noHamlet, noHamletFor, setNoHamlet} from "@/ark-scene/no-hamlet";
@@ -846,6 +847,8 @@ type Entry = {
     proneWant?: boolean;
     proneAt?: {x: number; z: number; t: number};
     steerSliding?: boolean;
+    /** Lane SURFACES (resume14 item 2.5): a snake sidewinding on sand now (`sidewindDrawn`). */
+    sidewound?: boolean;
     /** How much of a sleeper's stirred heading (`sleepDraw`) is drawn: none while it moves, eased back in when it stops. */
     stirShare?: number;
     /** Its rig plays the lying clips now (`sleepClip`): the procedural lying gives way to them as the rig fades in. */
@@ -6854,7 +6857,7 @@ const walkOf = (slug: string): number => {
         let want = false;
         if (p.afloat || p.water || p.surface) want = false;
         else if (entry.steered) want = Boolean(entry.steerSliding);
-        else if (!island && last && dt > 1e-3) {
+        else if (!(island && island.contains(p.x, p.z)) && last && dt > 1e-3) {
             const speed = Math.hypot(p.x - last.x, p.z - last.z) / dt;
             if (speed > 0.1) want = worldSamplerReady() && tobogganAt(p.x, p.z, p.yaw, Boolean(entry.proneWant), heightAt, (x, z) => worldSampler().zoneAt(x, z));
             else want = Boolean(entry.proneWant) && speed > 0.02;
@@ -6863,6 +6866,19 @@ const walkOf = (slug: string): number => {
         entry.proneAt = {x: p.x, z: p.z, t: nowS};
         const k = entry.prone ?? 0;
         entry.prone = k + ((want ? 1 : 0) - k) * (1 - Math.exp(-dt / 0.25));
+    };
+    /**
+     * Lane SURFACES (resume14 item 2.5): a snake hurrying on sand sidewinds (`locomotion/sidewind.ts`, Tingle 2020; Rieser
+     * et al. 2021): steered, its mover's run (`hurrying`, on the wire for other viewers); wild, a flight from danger.
+     */
+    const sidewindDrawn = (entry: Entry, p: Pose): boolean => {
+        const mode = l2Of(entry).style.legless;
+        if (!mode || mode === "peristaltic" || mode === "glide") return false;
+        if (mode === "sidewind") return true;
+        const sand = !(island && island.contains(p.x, p.z)) && !p.water && !p.afloat && worldSamplerReady() && sandUnder(worldSampler().zoneAt(p.x, p.z));
+        const hurried = entry.steered ? Boolean(puppetFor(entry.animal.id)?.at()?.hurrying) : entry.sched?.trip?.doing === "flee";
+        entry.sidewound = sidewindNow({mode, sand, hurried});
+        return entry.sidewound;
     };
     const pose = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         const out = poseDrawn(entry, model, modelHeight, time);
@@ -9254,7 +9270,7 @@ const walkOf = (slug: string): number => {
                 // and asked again, and again: horses' and pigeons' offsets ran away by metres with their bodies where they were.)
                 const seatLift = seated ? seated.y : 0;
                 const seatGround = seatFloor !== null ? () => ({height: seatFloor, nx: 0, ny: 1, nz: 0}) : seatLift !== 0 ? (x: number, z: number) => { const g = locoGround()(x, z); return {height: g.height + seatLift, nx: g.nx, ny: g.ny, nz: g.nz, water: g.water}; } : null;
-                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })()}, index);
+                const live = rigLivePose(rig, state, {instance: matrix, scale: s, yaw: where.yaw, dt: frameDt, clock: epochNow, seed: entry.phase, grounded, ...(seatGround ? {ground: seatGround} : {}), actState: act2?.state ?? recipeState ?? ((entry.sleepNow?.t ?? 0) > 0.3 ? "sleep" : null), actSpeed: act2?.speed ?? null, swallow: act2?.swallow ?? null, airStage: state.flying ? (entry.sched?.pose as TripPose | null | undefined)?.air?.stage ?? null : null, canopy: (surface as {arms?: LocoCanopy | null} | null | undefined)?.arms ?? (entry.hop && (entry.hop.hopping || state.pace > entry.length * 0.1) && !surface && !where.water && brachiates(animal.model_slug, animal.scientific_name) ? {phase: "walk", hand: null, next: null, lead: 1, u: (epochNow * 1.4 + entry.phase) % 1, brachiate: true} : null), tail: tailPostureNow(entry, frameDt), limb: where.base - Math.max(heightAt(where.x, where.z), 0) > 0.4 ? limbUnder(entry.place.canopy) ?? perchLimb(entry.place.perch?.id ?? null) : null, trunk: (() => { const r = (own2 => (own2?.pose as {trunkR?: number} | null | undefined)?.trunkR)(entry.sched); return r ? {radius: r} : null; })(), sidewind: sidewindDrawn(entry, where)}, index);
                 if (perf.on) perf.carve("locomotion", performance.now() - locoAt);
                 seatGait = Boolean(live?.gait);
                 entry.snakeChain = live?.gait?.chain ?? null;
@@ -14873,7 +14889,7 @@ const walkOf = (slug: string): number => {
         return pull && Math.hypot(pull.dx, pull.dz) > 1 ? [{slug: e.animal.model_slug, x: Math.round(at.x), z: Math.round(at.z), short: Math.round(Math.hypot(pull.dx, pull.dz)), ocean: Boolean(e.ocean)}] : [];
     })});
     // (Lane SURFACES: each drawn rig's gait on its ladder and its clip, `locomotion/gait-clip.ts`.)
-    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {rigGaits: () => entries.flatMap((e) => (e.rig && e.rig.weight > 0.5 ? [{id: e.animal.id, slug: e.animal.model_slug, gait: e.rig.ladderGait ?? null, clip: e.rig.now.name, base: e.rig.base, hop: e.rig.macropodHop ?? null, prone: e.prone === undefined ? null : Math.round(e.prone * 100) / 100, phase: Math.round(e.rig.now.phase * 100) / 100, pace: Math.round(e.rig.pace * 100) / 100, at: e.middle ?? e.sched?.pose ?? null}] : []))});
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {rigGaits: () => entries.flatMap((e) => (e.rig && e.rig.weight > 0.5 ? [{id: e.animal.id, slug: e.animal.model_slug, gait: e.rig.ladderGait ?? null, clip: e.rig.now.name, base: e.rig.base, hop: e.rig.macropodHop ?? null, prone: e.prone === undefined ? null : Math.round(e.prone * 100) / 100, side: e.sidewound ?? null, phase: Math.round(e.rig.now.phase * 100) / 100, pace: Math.round(e.rig.pace * 100) / 100, at: e.middle ?? e.sched?.pose ?? null}] : []))});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {liveClutch: () => liveClutch && {...liveClutch, at: nests.where(liveClutch.key)}});
     // 3.3 batch (B): the birds' own moves, for the harness
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {deepWater: (x: number, z: number) => waterTopAt(x, z) - heightAt(x, z) > DEEP_WATER, mobbing: () => mobbing.debug(), mobStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && mobbing.begin(worldMs() / 1000, b, t, allEntries().filter((e) => e !== b && e !== t), new Set(), 1e9)); }, seenNow: () => seenActs.slice(), lures: () => brokenWing.debug(), drops: () => duckDrops.debug(), lureStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && brokenWing.begin(worldMs() / 1000, b, t)); }});
