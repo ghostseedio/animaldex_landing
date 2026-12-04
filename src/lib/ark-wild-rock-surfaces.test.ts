@@ -451,6 +451,47 @@ test("an ibis walked in toward the buttes, hoodoos and sea stacks and the blocks
     assert.deepEqual(bad.slice(0, 5), [], `${bad.length} steps in a column or landings off its top`);
 });
 
+test("a buzzard asked to land over a butte's, a hoodoo's or a sea stack's top lands on it, steered and live, and the server takes every pose", () => {
+    // (The owner 2026-12-04: a steered Common Buzzard over a mesa "can't land", "It can't go there". The wild island's
+    // cells judge their rocks exactly, so a cell's flight floor there is the ground's, 44 m under a butte's top: the
+    // landing waited for that floor and came down into the column's solid. Before: 0 of 18 butte spots landed.)
+    const rocks = server.rocks!;
+    const buzzard = abilitiesOf("common-buzzard");
+    const bf: AnimalFacts = {...facts, slug: "common-buzzard", zone: "desert" as AnimalFacts["zone"]};
+    const columns = drawnColumnPlaces().filter((p) => !p.shape.startsWith("talus:"));
+    let tried = 0;
+    const bad: string[] = [];
+    for (const smooth of [true, false]) {
+        for (const p of columns) {
+            // (From 1.5 m over its top, short of its middle and heading through it: a glide carries a buzzard on a few
+            // metres while it comes down, off a hoodoo's cap from over its middle.)
+            const x = p.m[12];
+            const z = p.m[14] - 1.5;
+            const top = rocks.top(x, z);
+            if (!top || top.y < server.height(x, z) + 1) continue;
+            tried++;
+            const ctx = {a: buzzard, facts: bf, terrain: server, sig: null, smooth};
+            let s = startMover({x, y: top.y + 1.5, z, yaw: 0, mode: "air"}, ctx);
+            const m = newMotion({x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, roll: 0, mode: "air", clip: "glide", speed: 0}, 1_000_000);
+            const rejected: string[] = [];
+            for (let i = 1; i <= 60 * 6 && s.mode === "air"; i++) {
+                s = stepMover(s, {...NO_INPUT, land: true}, 1 / 60, ctx);
+                if (i % 6 && s.mode === "air") continue;
+                const now = 1_000_000 + Math.round((i / 60) * 1000);
+                const v = validatePose(m, {seq: (m.last.seq + 1) & 0xffff, t: now, x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: s.pitch, roll: s.roll, mode: s.mode, clip: s.clip, speed: s.speed, flags: 0}, now, ctx);
+                if (v.kind === "reject") rejected.push(v.reason);
+            }
+            const label = `${p.id} ${smooth ? "steered" : "live"}`;
+            const under = rocks.top(s.x, s.z, s.y + 0.05);
+            if (s.mode !== "ground") bad.push(`${label}: still ${s.mode} at ${s.y.toFixed(2)}, its top ${top.y.toFixed(2)} (${s.blocked})`);
+            else if (!under || Math.abs(s.y - under.y) > 0.01) bad.push(`${label}: landed at ${s.y.toFixed(2)}, the drawn top there ${under?.y.toFixed(2)}`);
+            if (rejected.length) bad.push(`${label}: the server refused ${rejected.slice(0, 3).join(", ")}`);
+        }
+    }
+    assert.ok(tried >= 60, `landings tried: ${tried}`);
+    assert.deepEqual(bad.slice(0, 6), [], `${bad.length} of ${tried} landings`);
+});
+
 test("a fox walked in toward the outcrops, boulders, lava rocks, crags, jungle logs and roots and driftwood stands on them as drawn, never in mid air, never in them; a landing is on the drawn top", () => {
     // (The owner 2026-12-03, an animal "in mid air" off a big open-land boulder: WORLD-ART's landforms were circles with
     // one flat top at their full height; a fox walking in toward them stood in mid air at 10 % of its steps, up to 2.6 m,

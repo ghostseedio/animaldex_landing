@@ -337,7 +337,7 @@ export function talusGeometry(variant: number): BufferGeometry {
 }
 
 /** A scrub bush on a ledge or the top: where (world) and its size (m). */
-export type Scrub = {x: number; y: number; z: number; s: number; tint: number};
+export type Scrub = {x: number; y: number; z: number; s: number; tint: number; /** On the top (SURFACES 12-04): sagebrush grey-green, not the ledges' olive. */ top?: boolean};
 
 /** The sparse scrub on a column's ledges (where a hard bed's lip stands out over a soft one) and on its top. */
 export function scrubOf(kind: SandstoneKind, variant: number, p: ColumnPlace): Scrub[] {
@@ -346,9 +346,9 @@ export function scrubOf(kind: SandstoneKind, variant: number, p: ColumnPlace): S
     const v = new Vector3();
     const out: Scrub[] = [];
     const seed = p.x * 0.71 + p.z * 0.29 + 11;
-    const put = (lx: number, ly: number, lz: number, size: number, k: number) => {
+    const put = (lx: number, ly: number, lz: number, size: number, k: number, top = false) => {
         v.set(lx, ly, lz).applyMatrix4(m);
-        out.push({x: v.x, y: v.y, z: v.z, s: size, tint: hash(seed + k * 1.9)});
+        out.push({x: v.x, y: v.y, z: v.z, s: size, tint: hash(seed + k * 1.9), ...(top ? {top} : {})});
     };
     let k = 0;
     model.beds.forEach((bed, i) => {
@@ -367,9 +367,214 @@ export function scrubOf(kind: SandstoneKind, variant: number, p: ColumnPlace): S
     for (let q = 0; q < tops; q++, k++) {
         const a = hash(seed + 300 + q) * Math.PI * 2;
         const r = Math.sqrt(hash(seed + 310 + q)) * model.R * cap.base * 0.78;
-        put(Math.cos(a) * r, cap.y1 + 0.1, Math.sin(a) * r, kind === "butte" ? 0.6 + 0.7 * hash(seed + k) : 0.35 + 0.25 * hash(seed + k), k);
+        // (On the drawn top: its low rise, `topHeightOf`, a few cm sunk.)
+        const lx = Math.cos(a) * r, lz = Math.sin(a) * r;
+        put(lx, topHeightOf(model, lx, lz) - 0.04, lz, kind === "butte" ? 0.6 + 0.7 * hash(seed + k) : 0.35 + 0.25 * hash(seed + k), k, true);
     }
     return out;
+}
+
+/**
+ * SURFACES 12-04 (owner: "the tops look far less detailed than other places: flat plain sand with a few low-poly green
+ * cone shrubs"): what grows and lies on a dry butte's top, as on the Colorado Plateau's mesas: bunch grasses (galleta,
+ * Indian ricegrass), grey-green shrubs (sagebrush, blackbrush) in `scrubOf`, a barrel cactus or a yucca here and there,
+ * caprock slabs broken off at the rim, small stones and gravel, a dead juniper snag, and on some a raven's or an
+ * eagle's stick nest near the edge. Drawn only, all of it low (the slabs under 0.35 m: a step), the ground's own detail
+ * in the sandstone's paint (`sandstoneMaterial`: bare caprock, gravel, crusted sand, cracks).
+ */
+export type TopKind = "grass" | "cactus" | "yucca" | "stone" | "slab" | "snag" | "nest";
+export type TopItem = {kind: TopKind; x: number; y: number; z: number; yaw: number; s: number; sy: number; tint: number; tilt: number};
+
+/** The top's surface height (local, before the piece's matrix) at a local point: its rim, the low rise, its middle. */
+export function topHeightOf(model: ColumnModel, lx: number, lz: number): number {
+    const cap = model.beds[model.beds.length - 1];
+    const a = (Math.atan2(lz, lx) + Math.PI * 2) % (Math.PI * 2);
+    const rim = model.R * cap.base * model.outline(a, cap, 0);
+    const rf = Math.min(Math.hypot(lx, lz) / Math.max(rim, 1e-6), 1);
+    const rise = model.kind === "butte" ? 0.12 : 0.05;
+    const middle = model.kind === "butte" ? 0.18 : 0.07;
+    return rf >= 0.82 ? cap.y1 + (rise * (1 - rf)) / 0.18 : cap.y1 + rise + (middle - rise) * (1 - rf / 0.82);
+}
+
+export function topDressingOf(kind: SandstoneKind, variant: number, p: ColumnPlace): TopItem[] {
+    const model = columnModel(kind, variant);
+    const m = columnMatrix(p);
+    const v = new Vector3();
+    const cap = model.beds[model.beds.length - 1];
+    const seed = p.x * 0.53 + p.z * 0.37 + 23;
+    const out: TopItem[] = [];
+    let k = 0;
+    // (At a local angle and a share of the rim's reach, its height on the top as drawn; sunk by `sink` m.)
+    const put = (kindOf: TopKind, a: number, rf: number, s: number, sy: number, sink = 0, tilt = 0) => {
+        const rim = model.R * cap.base * model.outline(a, cap, 0);
+        const lx = Math.cos(a) * rim * rf, lz = Math.sin(a) * rim * rf;
+        v.set(lx, topHeightOf(model, lx, lz), lz).applyMatrix4(m);
+        out.push({kind: kindOf, x: v.x, y: v.y - sink, z: v.z, yaw: hash(seed + k * 4.1) * Math.PI * 2 + p.yaw, s, sy, tint: hash(seed + k * 2.3 + 1), tilt});
+        k++;
+    };
+    const rnd = (n: number) => hash(seed + n * 1.731);
+    const big = kind === "butte";
+    // Bunch grasses, in clumps (where a little soil gathers), and single ones between.
+    const clumps = big ? 7 : 1;
+    for (let c = 0; c < clumps; c++) {
+        const a0 = rnd(10 + c) * Math.PI * 2, r0 = 0.15 + 0.7 * Math.sqrt(rnd(20 + c));
+        const n = big ? 5 + Math.floor(rnd(30 + c) * 6) : 3;
+        for (let q = 0; q < n; q++) {
+            const da = (rnd(40 + c * 9 + q) - 0.5) * (big ? 0.18 : 0.6), dr = (rnd(50 + c * 9 + q) - 0.5) * 0.12;
+            put("grass", a0 + da, Math.min(0.95, Math.max(0.05, r0 + dr)), (big ? 0.5 : 0.35) + 0.4 * rnd(60 + c * 9 + q), 0.7 + 0.6 * rnd(70 + c * 9 + q));
+        }
+    }
+    for (let q = 0; q < (big ? 14 : 2); q++) put("grass", rnd(80 + q) * Math.PI * 2, Math.sqrt(rnd(90 + q)) * 0.93, 0.35 + 0.35 * rnd(100 + q), 0.6 + 0.5 * rnd(110 + q));
+    // A barrel cactus or two and a yucca or two (a butte's).
+    if (big) {
+        for (let q = 0; q < 2 + Math.floor(rnd(120) * 2); q++) put("cactus", rnd(130 + q) * Math.PI * 2, 0.2 + 0.7 * Math.sqrt(rnd(140 + q)), 0.35 + 0.25 * rnd(150 + q), 0.8 + 0.6 * rnd(160 + q));
+        for (let q = 0; q < 1 + Math.floor(rnd(170) * 3); q++) put("yucca", rnd(180 + q) * Math.PI * 2, 0.15 + 0.75 * Math.sqrt(rnd(190 + q)), 0.7 + 0.4 * rnd(200 + q), 0.8 + 0.5 * rnd(210 + q));
+    }
+    // Small stones over the top, more toward the rim (where the caprock breaks up).
+    for (let q = 0; q < (big ? 40 : 4); q++) {
+        const rf = Math.min(0.97, Math.pow(rnd(220 + q), 0.45));
+        const s = (big ? 0.12 : 0.08) + 0.22 * rnd(230 + q) * rnd(231 + q);
+        put("stone", rnd(240 + q) * Math.PI * 2, rf, s, 0.45 + 0.35 * rnd(250 + q), s * 0.25);
+    }
+    // Caprock slabs broken at the rim, some tipped up a little; in runs where the rim breaks.
+    if (big) {
+        for (let run = 0; run < 5; run++) {
+            const a0 = rnd(260 + run) * Math.PI * 2;
+            const n = 2 + Math.floor(rnd(270 + run) * 4);
+            for (let q = 0; q < n; q++) {
+                const s = 0.5 + 0.9 * rnd(280 + run * 7 + q);
+                put("slab", a0 + q * (0.05 + 0.03 * rnd(290 + run * 7 + q)), 0.9 + 0.07 * rnd(300 + run * 7 + q), s, 0.12 + 0.2 * rnd(310 + run * 7 + q), 0.05, (rnd(320 + run * 7 + q) - 0.5) * 0.35);
+            }
+        }
+        // A dead juniper snag (a perch), and on some a stick nest near the edge.
+        put("snag", rnd(330) * Math.PI * 2, 0.35 + 0.45 * rnd(331), 1, 1.6 + 1.2 * rnd(332));
+        if (rnd(340) < 0.6) put("nest", rnd(341) * Math.PI * 2, 0.86 + 0.06 * rnd(342), 0.55 + 0.3 * rnd(343), 1, 0.04);
+    }
+    return out;
+}
+
+/** A bunch grass: thin blades fanned up from a tuft, foot at y 0, about 1 m across and 0.5 m tall. */
+export function grassTuftGeometry(): BufferGeometry {
+    const positions: number[] = [];
+    const blades = 9;
+    for (let b = 0; b < blades; b++) {
+        const a = (b / blades) * Math.PI * 2 + hash(b * 3.1) * 0.5;
+        const lean = 0.22 + 0.25 * hash(b * 5.7 + 1);
+        const tall = 0.35 + 0.2 * hash(b * 7.3 + 2);
+        const w = 0.035;
+        const bx = Math.cos(a) * 0.06, bz = Math.sin(a) * 0.06;
+        const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
+        const tx = Math.cos(a) * lean, tz = Math.sin(a) * lean;
+        positions.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx, tall, tz);
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+/** A barrel cactus: a ribbed squat drum, a little crown, foot at y 0, about 1 m across and 1 m tall (scaled down). */
+export function barrelCactusGeometry(): BufferGeometry {
+    const ribs = 12;
+    const rows = [[0, 0.42], [0.25, 0.5], [0.6, 0.48], [0.85, 0.38], [1, 0.16], [1.04, 0]] as const;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    rows.forEach(([y, r]) => {
+        for (let k = 0; k < ribs; k++) {
+            const a = (k / ribs) * Math.PI * 2;
+            const rr = r * (k % 2 === 0 ? 1 : 0.86);
+            positions.push(Math.cos(a) * rr, y, Math.sin(a) * rr);
+        }
+    });
+    for (let j = 0; j < rows.length - 1; j++) for (let k = 0; k < ribs; k++) {
+        const a = j * ribs + k, b = j * ribs + ((k + 1) % ribs);
+        indices.push(a, b + ribs, b, a, a + ribs, b + ribs);
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+/** A yucca: a rosette of stiff narrow leaves, foot at y 0, about 1 m across and 0.8 m tall. */
+export function yuccaGeometry(): BufferGeometry {
+    const positions: number[] = [];
+    const leaves = 16;
+    for (let b = 0; b < leaves; b++) {
+        const a = (b / leaves) * Math.PI * 2 + hash(b * 2.9) * 0.3;
+        const up = 0.45 + 0.4 * hash(b * 4.3 + 7);
+        const out = 0.5 * (1 - up) + 0.12;
+        const w = 0.05;
+        const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
+        const tx = Math.cos(a) * out, tz = Math.sin(a) * out;
+        positions.push(-px, 0.05, -pz, px, 0.05, pz, tx, 0.2 + up * 0.65, tz);
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+/** A dead juniper snag: a twisted grey trunk, three bare limbs, foot at y 0, 1 m tall (scaled up). */
+export function snagGeometry(): BufferGeometry {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const limb = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r0: number, r1: number) => {
+        const sides = 5;
+        const base = positions.length / 3;
+        const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+        const len = Math.hypot(dx, dy, dz) || 1;
+        // (Two axes square to the limb.)
+        const ux = dy / len, uy = -dx / len;
+        const ul = Math.hypot(ux, uy) || 1;
+        const ax = [ux / ul, uy / ul, 0];
+        const bx = [(dy * ax[2] - dz * ax[1]) / len, (dz * ax[0] - dx * ax[2]) / len, (dx * ax[1] - dy * ax[0]) / len];
+        for (const [cx, cy, cz, r] of [[x0, y0, z0, r0], [x1, y1, z1, r1]]) {
+            for (let k = 0; k < sides; k++) {
+                const t = (k / sides) * Math.PI * 2;
+                positions.push(cx + r * (Math.cos(t) * ax[0] + Math.sin(t) * bx[0]), cy + r * (Math.cos(t) * ax[1] + Math.sin(t) * bx[1]), cz + r * (Math.cos(t) * ax[2] + Math.sin(t) * bx[2]));
+            }
+        }
+        for (let k = 0; k < sides; k++) {
+            const a = base + k, b = base + ((k + 1) % sides);
+            indices.push(a, b, b + sides, a, b + sides, a + sides);
+        }
+    };
+    limb(0, -0.05, 0, 0.05, 0.55, 0.03, 0.07, 0.05);
+    limb(0.05, 0.55, 0.03, -0.08, 1, 0.06, 0.05, 0.015);
+    limb(0.04, 0.45, 0.02, 0.38, 0.78, -0.05, 0.035, 0.01);
+    limb(0.03, 0.62, 0.03, -0.3, 0.82, -0.22, 0.03, 0.01);
+    limb(0.06, 0.3, 0.02, 0.25, 0.42, 0.28, 0.03, 0.01);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+/** A stick nest: a low rough ring of sticks round a shallow cup, foot at y 0, 1 m across. */
+export function nestGeometry(): BufferGeometry {
+    const ring = 14;
+    const rows = [[0.5, 0], [0.52, 0.12], [0.44, 0.24], [0.3, 0.2], [0.2, 0.12], [0, 0.1]] as const;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    rows.forEach(([r, y], j) => {
+        for (let k = 0; k < ring; k++) {
+            const a = (k / ring) * Math.PI * 2;
+            const rr = r * (1 + 0.12 * (hash(k * 3.7 + j * 1.3) - 0.5));
+            positions.push(Math.cos(a) * rr, y + 0.04 * (hash(k * 1.9 + j * 5.1) - 0.5), Math.sin(a) * rr);
+        }
+    });
+    for (let j = 0; j < rows.length - 1; j++) for (let k = 0; k < ring; k++) {
+        const a = j * ring + k, b = j * ring + ((k + 1) % ring);
+        indices.push(a, b + ring, b, a, a + ring, b + ring);
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
 }
 
 /** A scrub bush: a low lumpy dome of twelve faces, foot at y 0, about 1 m across. */
@@ -460,6 +665,46 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
                     c = mix(c, uDust * (0.9 + 0.2 * n2), 0.6 * up);
                     c = mix(c, uDust * (0.7 + 0.45 * n1), 0.3 * step(0.25, part) * (1.0 - step(0.75, part)));
                     c = mix(c, uCap * (0.9 + 0.2 * n1), 0.45 * step(0.75, part));
+                    // (SURFACES 12-04: the top's own ground, not a plain: bare caprock in sheets with its joints, gravel
+                    // spreads, crusted sand broken into polygons by its cracks, as a dry mesa's top is.)
+                    float onTop = step(0.75, part) * smoothstep(0.82, 0.95, fn.y);
+                    if (onTop > 0.0) {
+                        vec2 q = wp.xz;
+                        float sheet = smoothstep(0.56, 0.68, snoise3(vec3(q * 0.075, 3.7)) * 0.8 + 0.2 * n1);
+                        float spread = smoothstep(0.54, 0.66, snoise3(vec3(q * 0.19, 9.1))) * (1.0 - sheet);
+                        vec3 g = uDust * vec3(0.99, 0.92, 0.82) * (0.88 + 0.16 * n2);
+                        g = mix(g, uCap * vec3(0.9, 0.8, 0.7) * (0.8 + 0.26 * n1), sheet);
+                        // (Gravel: round pebbles a few centimetres across, each its own shade of the caprock's and the
+                        // desert varnish's browns, thinning out at a spread's edge; far off, the spread's average tone.)
+                        vec2 pq = q * 6.0; vec2 pi = floor(pq); vec2 pf = fract(pq);
+                        float pebble = 0.0; float shade = 0.5;
+                        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+                            vec2 o = vec2(float(i), float(j));
+                            float h1 = sh3(vec3(pi + o, 4.1));
+                            vec2 r = o + 0.2 + 0.6 * vec2(h1, sh3(vec3(pi + o, 5.3))) - pf;
+                            float rad = 0.14 + 0.26 * sh3(vec3(pi + o, 6.7));
+                            float dot1 = (1.0 - smoothstep(rad * 0.7, rad, length(r))) * step(0.15, h1 + 0.4 * spread);
+                            if (dot1 > pebble) { pebble = dot1; shade = h1; }
+                        }
+                        vec3 stone = mix(uCap * vec3(0.78, 0.72, 0.68), mix(uBand, uVarnish, 0.5) * vec3(0.85, 0.82, 0.8), shade) * (0.85 + 0.25 * shade);
+                        vec3 far = mix(g, stone, 0.35);
+                        g = mix(g, mix(far, mix(g, stone, pebble), aa), spread);
+                        vec2 cq = q * 0.85; vec2 ci = floor(cq); vec2 cf = fract(cq);
+                        float d1 = 8.0, d2 = 8.0;
+                        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+                            vec2 o = vec2(float(i), float(j));
+                            vec2 r = o + vec2(sh3(vec3(ci + o, 1.3)), sh3(vec3(ci + o, 7.9))) - cf;
+                            float d = dot(r, r);
+                            if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+                        }
+                        float crack = 1.0 - smoothstep(0.0, 0.07, sqrt(d2) - sqrt(d1));
+                        // (The crust in patches, where the sand lies in hollows: not one net over the whole top.)
+                        float crust = smoothstep(0.4, 0.62, snoise3(vec3(q * 0.11, 5.5)) * 0.85 + 0.15 * n2);
+                        g *= 1.0 - 0.28 * crack * crust * aa * (1.0 - sheet) * (1.0 - spread);
+                        float joint = 1.0 - smoothstep(0.0, 0.06, abs(sin(dot(q, vec2(0.11, 0.045)) * 6.2832 + 1.8 * snoise3(vec3(q * 0.05, 1.0)))));
+                        g *= 1.0 - 0.45 * joint * sheet * aa;
+                        c = mix(c, g, onTop);
+                    }
                     float f = (1.0 - smoothstep(0.0, max(uFootH, 0.001), vH)) * step(0.0005, uFootH) * vFoot.a;
                     diffuseColor.rgb = mix(c, vFoot.rgb, f * 0.85);
                 }`
@@ -481,6 +726,6 @@ export function sandstoneMaterial(colours: {body: string; band: string; cap: str
                 }`
             );
     };
-    material.customProgramCacheKey = () => "ark-sandstone-v2";
+    material.customProgramCacheKey = () => "ark-sandstone-v5";
     return material;
 }

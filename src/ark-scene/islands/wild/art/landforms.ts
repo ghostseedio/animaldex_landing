@@ -34,7 +34,7 @@ import {hash} from "@/ark-scene/islands/wild/art/jungle-plants";
 import kit from "@/ark-scene/islands/wild/art/landform-assets.json";
 import {COVE, coveDistance} from "@/ark-scene/islands/wild/fields";
 import {CRATER, outletAt} from "@/ark-scene/islands/wild/crater";
-import {sandstoneColumnGeometry, sandstoneMaterial, scrubGeometry, scrubOf, type Scrub, skirtClearance, talusGeometry, talusMatrix, talusOf, type TalusBlock, TALUS_VARIANTS} from "@/ark-scene/islands/wild/art/sandstone";
+import {barrelCactusGeometry, grassTuftGeometry, nestGeometry, sandstoneColumnGeometry, sandstoneMaterial, scrubGeometry, scrubOf, type Scrub, skirtClearance, snagGeometry, talusGeometry, talusMatrix, talusOf, type TalusBlock, TALUS_VARIANTS, topDressingOf, type TopItem, type TopKind, yuccaGeometry} from "@/ark-scene/islands/wild/art/sandstone";
 
 /** A library piece: its file id, its height as made (m), its footprint's half-width at that height (m). */
 type KitAsset = {height: number; radius: number};
@@ -382,6 +382,16 @@ export function columnTalus(): Array<{id: string; block: TalusBlock}> {
         });
     }
     return (talus = out);
+}
+
+/** SURFACES 12-04: what lies and grows on the sandstone columns' tops (`topDressingOf`; drawn only, all of it low). */
+export function columnTops(): TopItem[] {
+    const out: TopItem[] = [];
+    for (const p of landformPieces()) {
+        const column = COLUMN_KINDS[p.asset as keyof typeof COLUMN_KINDS];
+        if (column && column.kind !== "stack" && !p.float) out.push(...topDressingOf(column.kind, columnVariantOf(p), p));
+    }
+    return out;
 }
 
 /** The scrub on the sandstone columns' ledges and tops (drawn only: nothing to collide with). */
@@ -825,6 +835,8 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
     let talusMaterial: MeshStandardMaterial | null = null;
     let scrub: InstancedMesh | null = null;
     const scrubMaterial = new MeshStandardMaterial({roughness: 1, metalness: 0, flatShading: true});
+    const topMaterial = new MeshStandardMaterial({roughness: 1, metalness: 0, flatShading: true, side: DoubleSide});
+    const topMeshes: InstancedMesh[] = [];
     if (on) {
         const blocks = columnTalus();
         if (blocks.length) {
@@ -852,12 +864,63 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             scrub.castShadow = false;
             scrub.receiveShadow = true;
             bushes.forEach((b, i) => {
-                m.compose(at.set(b.x, b.y, b.z), q.setFromAxisAngle(up, b.tint * 6.28), size.set(b.s, b.s * (0.6 + 0.5 * b.tint), b.s));
+                m.compose(at.set(b.x, b.y, b.z), q.setFromAxisAngle(up, b.tint * 6.28), size.set(b.s, b.s * (b.top ? 1.3 + 0.6 * b.tint : 0.6 + 0.5 * b.tint), b.s));
                 scrub!.setMatrixAt(i, m);
-                scrub!.setColorAt(i, tint.set("#454b26").lerp(new Color("#6e6638"), b.tint));
+                // (The top's sagebrush and blackbrush grey-green, the ledges' olive: SURFACES 12-04.)
+                scrub!.setColorAt(i, b.top ? tint.set(b.tint < 0.3 ? "#4e5138" : "#6c7258").lerp(new Color("#8c8c6c"), b.tint) : tint.set("#454b26").lerp(new Color("#6e6638"), b.tint));
             });
             scrub.computeBoundingSphere();
             root.add(scrub);
+        }
+        // SURFACES 12-04: the tops' grasses, cacti, yuccas, stones, rim slabs, a snag and a nest (`columnTops`).
+        const items = columnTops();
+        const tilt = new Quaternion();
+        const xAxis = new Vector3(1, 0, 0);
+        const painted: Partial<Record<TopKind, {geometry: () => BufferGeometry; from: string; to: string}>> = {
+            grass: {geometry: grassTuftGeometry, from: "#9c8a55", to: "#c4b27a"},
+            cactus: {geometry: barrelCactusGeometry, from: "#55703f", to: "#6f8a4c"},
+            yucca: {geometry: yuccaGeometry, from: "#66744a", to: "#8f9a68"},
+            snag: {geometry: snagGeometry, from: "#7d766a", to: "#9a9286"},
+            nest: {geometry: nestGeometry, from: "#4f3d29", to: "#6e5536"}
+        };
+        for (const [kindOf, paint] of Object.entries(painted) as Array<[TopKind, NonNullable<(typeof painted)[TopKind]>]>) {
+            const mine = items.filter((it) => it.kind === kindOf);
+            if (!mine.length) continue;
+            const mesh = new InstancedMesh(paint.geometry(), topMaterial, mine.length);
+            mesh.name = `canyon-top:${kindOf}`;
+            mesh.castShadow = kindOf === "snag" || kindOf === "cactus" || kindOf === "yucca";
+            mesh.receiveShadow = true;
+            mine.forEach((it, i) => {
+                m.compose(at.set(it.x, it.y, it.z), q.setFromAxisAngle(up, it.yaw), size.set(it.s, it.s * it.sy, it.s));
+                mesh.setMatrixAt(i, m);
+                mesh.setColorAt(i, tint.set(paint.from).lerp(new Color(paint.to), it.tint));
+            });
+            mesh.computeBoundingSphere();
+            topMeshes.push(mesh);
+            root.add(mesh);
+        }
+        // (The stones and the rim's slabs: the fallen blocks' own shapes and paint, small.)
+        const rocks = items.filter((it) => it.kind === "stone" || it.kind === "slab");
+        if (rocks.length) {
+            talusMaterial ??= sandstoneMaterial(SANDSTONE, 1, 0);
+            for (let v = 0; v < TALUS_VARIANTS; v++) {
+                const mine = rocks.filter((_, i) => i % TALUS_VARIANTS === v);
+                if (!mine.length) continue;
+                const geometry = talusGeometry(v);
+                geometry.setAttribute("aFoot", new InstancedBufferAttribute(new Float32Array(mine.length * 4), 4));
+                const mesh = new InstancedMesh(geometry, talusMaterial, mine.length);
+                mesh.name = "canyon-top:stones";
+                mesh.castShadow = false;
+                mesh.receiveShadow = true;
+                mine.forEach((it, i) => {
+                    q.setFromAxisAngle(up, it.yaw).multiply(tilt.setFromAxisAngle(xAxis, it.tilt));
+                    m.compose(at.set(it.x, it.y, it.z), q, size.set(it.s, it.s * it.sy, it.s * (it.kind === "slab" ? 0.7 : 0.85)));
+                    mesh.setMatrixAt(i, m);
+                });
+                mesh.computeBoundingSphere();
+                topMeshes.push(mesh);
+                root.add(mesh);
+            }
         }
     }
 
@@ -923,6 +986,7 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
         setTier: () => {},
         setShadows: (shadows) => {
             for (const mesh of talusMeshes) mesh.castShadow = shadows;
+            for (const mesh of topMeshes) if (/snag|cactus|yucca/.test(mesh.name)) mesh.castShadow = shadows;
             kinds.forEach((kind) => {
                 if (kind.near) kind.near.castShadow = shadows;
                 if (kind.far) kind.far.castShadow = shadows;
@@ -953,6 +1017,8 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             talusMaterial?.dispose();
             scrub?.geometry.dispose();
             scrubMaterial.dispose();
+            for (const mesh of topMeshes) mesh.geometry.dispose();
+            topMaterial.dispose();
             frontGeometry?.dispose();
             frontMaterial.dispose();
             foam?.geometry.dispose();

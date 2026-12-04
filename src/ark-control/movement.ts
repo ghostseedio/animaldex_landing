@@ -887,6 +887,12 @@ function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: num
     if (diving) target = cap;
     if (next.t < next.switchUntil) target = Math.min(target, a.fly * 0.5);
     if (ctx.smooth && input.land) target = Math.min(target, a.fly * 0.5 * Math.min(Math.max(above0(s, terrain) / 3, 0.3), 1));
+    // (Over a rock's top, low, and not steered on: it flares and stops over the top, as a raptor drops onto a pinnacle;
+    // its glide-in carried it 5 to 8 m on, off a sea stack's or a hoodoo's top. Lane SURFACES, the owner 2026-12-04.)
+    if (ctx.smooth && input.land && !moving) {
+        const rock = rockUnder(terrain, s.x, s.z, s.y);
+        if (s.y - rock < 3) target = Math.min(target, a.fly * 0.08 * Math.max(s.y - rock, 0));
+    }
     const brake = Math.max(a.fly, a.diver ? a.dive : 0, 1) / ACCEL_TIME_S;
     next.speed = approach(s.speed, target, (target < s.speed ? brake : Math.max(a.fly, 1) / 1.2) * dt);
     if (next.speed > a.flyCruise + 1e-6) next.sprintTokens = Math.max(0, s.sprintTokens - dt);
@@ -897,7 +903,7 @@ function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: num
     // a take-off's climb builds over a quarter of a second. The owner, 2026-12-01.)
     const below = terrain.height(s.x, s.z);
     const cellBelow = terrain.cell(s.x, s.z);
-    const above = s.y - Math.max(below, cellBelow ? surfaceY(cellBelow) : below);
+    const above = s.y - Math.max(below, cellBelow ? surfaceY(cellBelow) : below, rockUnder(terrain, s.x, s.z, s.y));
     const smooth = Boolean(ctx.smooth);
     const landing = smooth && input.land && !(next.t < next.switchUntil);
     if (!smooth && next.t < next.switchUntil && next.clip === "takeoff") vy = Math.max(a.fly * 0.35, 0.8);
@@ -970,8 +976,12 @@ function airStep(next: MoverState, s: MoverState, fx: number, fz: number, vy: nu
     }
     // Touching down: near what it flies over and coming down, or asked to land (steered, `smooth`: an asked landing glides
     // all the way down to it first).
-    const low = y - floor < 0.35;
-    if (ctx.smooth ? (landing ? y - floor < 0.012 : low && vy < 0) : (low && (vy < 0 || input.land)) || (input.land && y - floor < 1.2)) {
+    // (Over a rock's top under it, a butte's or a stack's or a boulder's, it comes down onto the top: the wild island's
+    // cells judge their rocks exactly, so their flight floor is the ground's, 44 m under a butte's top. Lane SURFACES,
+    // the owner 2026-12-04: a steered buzzard "can't land" on a mesa's top, "It can't go there". `rockUnder`.)
+    const lands = indoor || eave ? floor : Math.max(floor, rockUnder(terrain, x, z, y));
+    const low = y - lands < 0.35;
+    if (ctx.smooth ? (landing ? y - lands < 0.012 : low && vy < 0) : (low && (vy < 0 || input.land)) || (input.land && y - lands < 1.2)) {
         // (Onto a town roof under it, at its height: `standingCell`.)
         const stand = standingCell(terrain, x, z, "ground", y);
         const mode = diving && cell.depth > 0.5 && a.canSwim ? "swim" : (stand.cell && waterModeFor(a, stand.cell)) ?? (a.canSwim && cell.depth > 0 ? "paddle" : null);
@@ -1364,6 +1374,16 @@ function intoBody(ctx: MoveContext, s: MoverState, x: number, z: number, y: numb
 function above0(s: MoverState, terrain: Terrain): number {
     const cell = terrain.cell(s.x, s.z);
     const ground = terrain.height(s.x, s.z);
-    return s.y - Math.max(ground, cell ? surfaceY(cell) : ground);
+    return s.y - Math.max(ground, cell ? surfaceY(cell) : ground, s.mode === "air" ? rockUnder(terrain, s.x, s.z, s.y) : -Infinity);
+}
+
+/**
+ * The top of a rock a flyer at (x, y, z) is over, where it would stand on it (a landform's, a boulder's, a log's:
+ * `terrain.ts` standingCell, as the validator reads a pose on its feet there); -Infinity over none. Lane SURFACES.
+ */
+function rockUnder(terrain: Terrain, x: number, z: number, y: number): number {
+    if (!terrain.solids && !terrain.rocks) return -Infinity;
+    const stand = standingCell(terrain, x, z, "ground", y);
+    return stand.cell?.onRock ? stand.ground : -Infinity;
 }
 
