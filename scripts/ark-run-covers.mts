@@ -23,6 +23,7 @@ const json = async (url: string) => {
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return r.json() as Promise<{flight?: boolean; species?: Record<string, string>}>;
 };
+const meshLength = new Map<string, number>();
 /** A rig file's own entry (`extras.ark_rig.rig`), from the GLB's JSON chunk. */
 async function rigEntry(url: string): Promise<Record<string, unknown> | null> {
     const r = await fetch(url);
@@ -31,6 +32,17 @@ async function rigEntry(url: string): Promise<Record<string, unknown> | null> {
     if (b.readUInt32LE(0) !== 0x46546c67) return null;
     const length = b.readUInt32LE(12);
     const doc = JSON.parse(b.subarray(20, 20 + length).toString("utf8"));
+    // (ANIMATIONS 12-04: the mesh's length along z, model units: what the scene divides a clip's ground_speed by
+    // (index.ts runCovers, model.bodyLength), for clips with no `bls` of their own: the gallops, the baked rigs.)
+    let zMin = Infinity;
+    let zMax = -Infinity;
+    for (const a of (doc.accessors ?? []) as Array<{type?: string; min?: number[]; max?: number[]}>) {
+        if (a.type === "VEC3" && a.min && a.max) {
+            zMin = Math.min(zMin, a.min[2]);
+            zMax = Math.max(zMax, a.max[2]);
+        }
+    }
+    meshLength.set(url, zMax > zMin ? zMax - zMin : 1);
     const find = (o: unknown): Record<string, unknown> | null => {
         if (!o || typeof o !== "object") return null;
         if (Array.isArray(o)) {
@@ -67,14 +79,16 @@ for (const set of SETS) {
     await Promise.all(Array.from({length: 8}, async () => {
         for (let next = queue.shift(); next; next = queue.shift()) {
             const [slug, hash] = next;
-            const entry = await rigEntry(`${base}/${set}/${slug}/${hash}.rig.glb`).catch(() => null);
+            const url = `${base}/${set}/${slug}/${hash}.rig.glb`;
+            const entry = await rigEntry(url).catch(() => null);
             done++;
             if (!entry) continue;
             const m = {flight: manifest.flight, species: {[slug]: entry}} as unknown as RigManifest;
             const row: (typeof out)[string] = {set};
             for (const name of ["run", "gallop"] as const) {
-                const clip = rigClip(m, slug, name) as (ReturnType<typeof rigClip> & {bls?: number}) | null;
-                if (clip && typeof clip.bls === "number" && clip.bls > 0) row[name] = [clip.bls, clip.seconds];
+                const clip = rigClip(m, slug, name) as (ReturnType<typeof rigClip> & {bls?: number; ground_speed?: number}) | null;
+                const bls = clip ? (typeof clip.bls === "number" ? clip.bls : (clip.ground_speed ?? 0) / (meshLength.get(url) ?? 1)) : 0;
+                if (clip && bls > 0) row[name] = [Math.round(bls * 1000) / 1000, Math.round(clip.seconds * 10000) / 10000];
             }
             if (row.run || row.gallop) out[slug] = row;
         }
