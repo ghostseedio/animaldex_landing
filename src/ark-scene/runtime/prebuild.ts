@@ -26,6 +26,7 @@ import type {ArkZone} from "@/ark-scene/types";
 import {arkWildWorld, arkWorld} from "@/ark-scene/world";
 import {arkCodeUrl} from "@/ark-scene/code-version";
 import {prewarmWorld, type ArkPrewarm} from "@/ark-scene/runtime/prewarm";
+import {loadArkWorldData} from "@/ark-scene/runtime/world-data";
 
 /**
  * A prebuild worker's URL for the world in use (docs/ark/wild-island.md §Integration): a v2 world's worker is told so in
@@ -89,7 +90,7 @@ export function applyArkPrebuild(data: Partial<ArkPrebuild>, animals: ArkAnimal[
     if (data.capacities) primeZoneCapacities(data.capacities);
 }
 
-export type ArkPrepared = {where: "worker" | "skipped"; ms: number; workerMs?: number; places?: "worker" | "main"; error?: string; prewarm?: Promise<ArkPrewarm>};
+export type ArkPrepared = {where: "worker" | "skipped"; ms: number; workerMs?: number; places?: "worker" | "main"; error?: string; prewarm?: Promise<ArkPrewarm>; worldData?: {primed: string[]; skipped?: string; ms: number}};
 
 /** One worker's answer (null on any failure or timeout). */
 function ask<T>(make: () => Worker, message: unknown, timeoutMs: number): Promise<{data: T | null; error?: string}> {
@@ -136,6 +137,9 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     setNavGroundWorkerUrl(forWorld((options.workerUrl ?? "/ark/ark-prebuild-worker.js").replace(/ark-prebuild-worker\.js/, "ark-nav-worker.js")));
     const animals = options.snapshot?.animals ?? null;
     const timeout = options.timeoutMs ?? 60_000;
+    // PERF 12-05: the world's builds as data (`world-data.ts`), fetched while the workers start; primed before the prewarm
+    // (whatever it holds the mount then finds built). Never fails: without it everything is built as before.
+    const worldData = loadArkWorldData(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js"));
     const scenery = ask<ArkSceneryPrebuild>(() => new Worker(forWorld(options.workerUrl ?? "/ark/ark-prebuild-worker.js")), {grass: GRASS_BUILD[arkStartTier()], tier: arkStartTier(), noHamlet: wild}, timeout);
     const big = Boolean(animals && animals.length >= PLACES_IN_WORKER_FROM);
     const places = big
@@ -147,7 +151,7 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
     let primedScenery = false;
     let prewarm: Promise<ArkPrewarm> | undefined;
     const sceneryIn = options.prewarm
-        ? scenery.then((answer) => {
+        ? Promise.all([scenery, worldData]).then(([answer]) => {
               if (!answer.data || placesIn) return answer;
               try {
                   applyArkPrebuild(answer.data, null);
@@ -160,8 +164,14 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
               return answer;
           })
         : scenery;
-    const [a, b] = await Promise.all([sceneryIn, places.finally(() => (placesIn = true))]);
+    const [a, b, primedWorld] = await Promise.all([sceneryIn, places.finally(() => (placesIn = true)), worldData]);
     placesIn = true;
+    try {
+        // (What the world data primed, on the page and in the places worker: the golden page's and the probes' timing.)
+        performance.mark("ark:world-data", {detail: {page: primedWorld, worker: (b.data as {worldData?: unknown} | null)?.worldData ?? null}});
+    } catch {
+        // (No User Timing detail here.)
+    }
     try {
         applyArkPrebuild({...(a.data && !primedScenery ? a.data : {}), places: b.data?.places ?? null, capacities: b.data?.capacities ?? null}, animals);
     } catch (error) {
@@ -173,6 +183,7 @@ export async function prepareArk(options: {snapshot?: ArkSnapshot | null; worker
         workerMs: a.data?.ms,
         places: big && b.data ? "worker" : "main",
         error: a.error ?? b.error,
+        worldData: primedWorld,
         ...(prewarm ? {prewarm} : {})
     };
 }

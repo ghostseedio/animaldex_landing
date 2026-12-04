@@ -26,12 +26,15 @@ import {onArkWorld, TERRAIN_HALF} from "@/ark-scene/world";
 export type NavPoint = {x: number; z: number};
 
 const CELL = 2;
+/** The walk grid's cell (m), for its prebuilt answers (`runtime/world-data.ts`). */
+export const NAV_CELL = CELL;
 
 /**
  * The grid's extent (Part C, one world: decision 141): the sampler's own square (another island's, `ArkWorldSampler.half`
  * and `centre`), else the wild island's terrain about (0, 0). Cells across, and the square's first corner in the world.
  */
-function extentOf(sampler: ArkWorldSampler): {size: number; x0: number; z0: number} {
+/** The walk grid's cells over a sampler's square: how many a side, and its corner (`runtime/world-data.ts` keeps them). */
+export function extentOf(sampler: ArkWorldSampler): {size: number; x0: number; z0: number} {
     const half = sampler.half ?? TERRAIN_HALF;
     return {size: Math.ceil((half * 2) / CELL), x0: (sampler.centre?.x ?? 0) - half, z0: (sampler.centre?.z ?? 0) - half};
 }

@@ -54,6 +54,8 @@ next-env.d.ts
 /public/ark/ark-ui.js
 /public/ark/ark-ui.css
 /public/ark/ark-prebuild-worker.js
+# The world's builds as data (scripts/ark-world-data.mjs, made in the image build).
+/public/ark/ark-world-*.json
 /public/ark/ark-prebuild-places-worker.js
 /public/ark/ark-town-worker.js
 /public/ark/ark-ground-worker.js

@@ -354,6 +354,14 @@ export function wildJungle(): {trees: FillItem[]; gaps: JungleGap[]} {
     return (cached = {trees, gaps});
 }
 
+/**
+ * The jungle as built elsewhere by this very code (`runtime/world-data.ts`: the build's world data, made in the same
+ * engine): the mount and the places worker then find it built. Off the wild island, nothing.
+ */
+export function primeWildJungle(value: {trees: FillItem[]; gaps: JungleGap[]}): void {
+    if (arkWildWorld()) cached = value;
+}
+
 /** The jungle's trees, as the forest fill's are listed (`decor.ts` jungleFill). */
 export function jungleTrees(): FillItem[] {
     return wildJungle().trees;

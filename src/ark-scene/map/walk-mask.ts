@@ -54,8 +54,36 @@ function bits(slope: number): Uint8Array | null {
     return out;
 }
 
+/**
+ * The walk grid's answers from the build's world data (`runtime/world-data.ts`: worked out by this very code in the same
+ * engine; the v3 island has no file here): its own corner, cell and size, read with NavGrid's own cell rule. Asked only
+ * while `current()` says the world is still the one they were made for.
+ */
+export type PrimedWalkMask = {x0: number; z0: number; cell: number; size: number; slopes: Record<string, Uint8Array>};
+let primed: {mask: PrimedWalkMask; current: () => boolean} | null = null;
+
+export function primeWalkMask(mask: PrimedWalkMask | null, current: () => boolean = () => true): void {
+    primed = mask ? {mask, current} : null;
+}
+
+function primedWalkable(x: number, z: number, maxSlope: number): boolean | null {
+    if (!primed || !primed.current()) return null;
+    const {x0, z0, cell, size, slopes} = primed.mask;
+    const cells = slopes[String(maxSlope)];
+    if (!cells) return null;
+    // (NavGrid.cellOf, as written there.)
+    const i = Math.min(Math.max(Math.floor((x - x0) / cell), 0), size - 1);
+    const j = Math.min(Math.max(Math.floor((z - z0) / cell), 0), size - 1);
+    const k = j * size + i;
+    return ((cells[k >> 3] >> (k & 7)) & 1) === 1;
+}
+
 /** The grid's answer from the mask: walkable at this slope, or null when the mask does not hold that slope (or is off). */
 export function maskWalkable(x: number, z: number, maxSlope: number): boolean | null {
+    if (enabled) {
+        const fromData = primedWalkable(x, z, maxSlope);
+        if (fromData !== null) return fromData;
+    }
     const FILE = fileNow();
     if (!enabled || FILE.half !== TERRAIN_HALF) return null;
     const cells = bits(maxSlope);
