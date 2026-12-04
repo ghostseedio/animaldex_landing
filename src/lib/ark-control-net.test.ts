@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {ControlNet, RETRY_MAX_MS, RETRY_MIN_MS, type SocketLike, type Timers, type VisibilityLike} from "@/ark-scene/control/net";
 import {ControlWorld} from "@/ark-scene/control/mover";
+import {remoteAt, startSceneWatch} from "@/ark-scene/control/scene-watch";
+import type {ArkPuppet} from "@/ark-scene/types";
 import {LiveDriver, PlayerControl, type ControlEvent} from "@/ark-scene/control/index";
 import {HUD_WORDS} from "@/ark-scene/control/hud";
 import {homeRadius, Room} from "@/ark-control/room";
@@ -162,6 +164,73 @@ test("net: a ticket starts control; the mover's poses go to the room at 10 Hz an
     driver.stop();
     await settle(3);
     assert.ok(watcher.texts.some((m) => m.t === "left"), "released: the watcher is told it left");
+});
+
+test("watch (PC-FEEL launch blocker): another page's steered animal is drawn on a watcher's screen from the room's feed, where it is and moving; let go, it is handed back", async () => {
+    const {clock, store, room, timers, socket, sockets} = setup();
+    const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
+    const events: ControlEvent[] = [];
+    const minted = await store.mint(USER_A, ANIMAL_FOX, "wild", TEST_KEY);
+    const driver = new LiveDriver(world, {id: ANIMAL_FOX, slug: "red-fox", zone: "grassland", area: null}, minted.ok ? minted.ticket : "", {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"}, {url: "wss://x/live/v1/live", island: "wild", tier: "high", socket, timers, now: clock.now}, {}, (e) => events.push(e));
+    sockets[0].open();
+    await until(() => events.some((e) => e.kind === "started"), "control-ok");
+    // The watcher: another page, nobody steering there.
+    const frames: Array<() => void> = [];
+    const g = globalThis as unknown as {requestAnimationFrame?: (fn: () => void) => number; cancelAnimationFrame?: (n: number) => void};
+    const had = {raf: g.requestAnimationFrame, caf: g.cancelAnimationFrame};
+    g.requestAnimationFrame = (fn) => frames.push(fn);
+    g.cancelAnimationFrame = () => undefined;
+    const puppets = new Map<string, ArkPuppet>();
+    const watch = startSceneWatch(
+        {setRemotePuppet: (id, p) => (p ? puppets.set(id, p) : puppets.delete(id)), watchView: () => ({island: "wild", x: -10, z: -30, townOrigin: null}), controlling: () => null},
+        {url: "wss://x/live/v1/live", tier: "high", socket, timers, now: clock.now, visibility: null}
+    );
+    const frame = () => {
+        const fn = frames.shift();
+        fn?.();
+    };
+    try {
+        sockets[1].open();
+        await settle(3);
+        for (let i = 0; i < 90; i++) {
+            clock.advance(1000 / 60);
+            driver.step({...NO_INPUT, dirZ: 1, amount: 0.6}, 1 / 60);
+            if (i % 6 === 0) room.tick();
+            await settle(1);
+            frame();
+        }
+        await settle(3);
+        frame();
+        assert.deepEqual(watch.drawn(), [ANIMAL_FOX], "the steered fox, drawn from the feed");
+        const at = puppets.get(ANIMAL_FOX)!.at()!;
+        const own = driver.step(NO_INPUT, 0)!.pose;
+        assert.ok(Math.hypot(at.x - own.x, at.z - own.z) < 1, `where its player has it (behind by the buffer): ${at.z.toFixed(2)} vs ${own.z.toFixed(2)}`);
+        assert.ok(at.z > -30 + 0.3, "it moved on the watcher's screen");
+        assert.equal(at.moving, true);
+        assert.equal(puppets.get(ANIMAL_FOX)!.live, true);
+        driver.stop();
+        for (let i = 0; i < 10; i++) {
+            clock.advance(100);
+            room.tick();
+            await settle(1);
+            frame();
+        }
+        assert.equal(puppets.has(ANIMAL_FOX), false, "let go: back to its own day on the watcher's screen");
+    } finally {
+        watch.stop();
+        g.requestAnimationFrame = had.raf;
+        g.cancelAnimationFrame = had.caf;
+    }
+});
+
+test("watch: a remote's pose in the world frame; a remote bat on its branch hangs (its clip hang)", () => {
+    const d = {x: 1, y: 3, z: 2, yaw: 0.5, roll: 0, speed: 0, mode: "climb" as const, clip: "hang" as const, phase: 0, flags: 0, extrapolated: false, stale: false};
+    const at = remoteAt(d, {x: 100, z: -50});
+    assert.equal(at.x, 101);
+    assert.equal(at.z, -48);
+    assert.equal(at.base, 3, "off the ground: at its own height");
+    assert.equal(remoteAt({...d, mode: "ground", clip: "walk", speed: 1}, {x: 0, z: 0}).base, undefined, "on the ground: grounded by the scene");
+    assert.equal(remoteAt({...d, mode: "air", clip: "flap", speed: 4}, {x: 0, z: 0}).aloft, true);
 });
 
 test("net: a strike shows nothing until the engine's outcome; a not_now refusal then a late outcome: the outcome is shown", async () => {

@@ -1880,6 +1880,14 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let followId: string | null = null;
     /** Practice (decision 534, `setPuppet`): the one animal this viewer steers in the browser, or null. Nothing is sent anywhere. */
     let puppet: ArkPuppet | null = null;
+    /**
+     * PC-FEEL (coordinator 70, launch blocker 12-04): other players' steered animals, drawn from ark-control's watcher feed
+     * (`control/scene-watch.ts`: the server's poses, interpolated and smoothed), by animal id. Drawn as the own puppet is
+     * (the same pose path), never followed by the camera.
+     */
+    const remotes = new Map<string, ArkPuppet>();
+    /** The puppet drawing an animal: the viewer's own steered one, or another player's (`remotes`). */
+    const puppetFor = (id: string): ArkPuppet | null => (puppet?.id === id ? puppet : remotes.get(id) ?? null);
     const teleports = process.env.NODE_ENV !== "production" && typeof location !== "undefined" ? new TeleportWatch(new URLSearchParams(location.search).get("teleports") === "1") : null;
     /** Development: the CONTACT census's frame end (`contact-census.ts`), once it is loaded. */
     let censusTick: ((nowMs: number) => void) | null = null;
@@ -4075,6 +4083,7 @@ const walkOf = (slug: string): number => {
         for (const id of nearKept) if (aboard.has(id)) pins.add(id);
         for (const id of walkPins) if (aboard.has(id)) pins.add(id); // p5 (humans, dogs): the dogs out on a walk
         if (puppet && aboard.has(puppet.id)) pins.add(puppet.id); // Practice: the steered animal stays drawn through a refresh
+        for (const id of Array.from(remotes.keys())) if (aboard.has(id)) pins.add(id); // (another player's, drawn one by one)
         // (Development: `window.__arkHerdOff = true` before mounting draws everyone one by one, to measure against.)
         const herdOff = (globalThis as {__arkHerdOff?: boolean}).__arkHerdOff === true;
         liveliness.setSnapshot(snapshot.animals, snapshot.ark_day);
@@ -4113,7 +4122,7 @@ const walkOf = (slug: string): number => {
             const entry: Entry = before && body
                 ? ownSize(Object.assign(before, {animal, place, thrive: arkThriveOf(animal), length: body.display * sexScale(animal), full: body.display * sexScale(animal), trueLength: body.metres, micro: place.micro ? microSpecies(animal.model_slug) : null, layer: speciesLayer(animal.model_slug), depth: place.micro ? null : speciesDepth(animal.model_slug, animal.zone), floor: body.floor, stats: arkStats(animal), pace: loopPace(animal)}))
                 : newEntry(animal, place, entrances && !broods?.layer.isRecruit(animal.id) ? now : null, posedAtStep(Boolean(options.recording), animalsIn)); // (BROODS: a recruit takes over from its stand-in: no entrance.)
-            if (puppet?.id === animal.id) entry.steered = true;
+            if (puppetFor(animal.id)) entry.steered = true;
             next.push(entry);
             nextById.set(animal.id, entry);
             // (Payload lane: on a touch device an icon is fetched when its kind is first drawn as an icon,
@@ -6823,8 +6832,9 @@ const walkOf = (slug: string): number => {
         return {...own, x: at.x, z: at.z, base, yaw: at.yaw, pitch: 0, roll: 0, afloat: wet, underwater: undefined, surface: undefined};
     };
     const poseOwn = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
-        if (entry.steered && puppet?.id === entry.animal.id) {
-            const at = puppet.at();
+        const steeredBy = entry.steered ? puppetFor(entry.animal.id) : null;
+        if (steeredBy) {
+            const at = steeredBy.at();
             // (In the water: afloat and swimming, at the surface or under it, never a walk on the bed; wading: on the bed.)
             const wet = at?.water === "surface" || at?.water === "under";
             // (Lane CLIMB: a rider steered on its host, drawn on the host as it is drawn; off it, never moved as a rider.)
@@ -7141,7 +7151,8 @@ const walkOf = (slug: string): number => {
         // murmuration, flies on its rig too: it has no schedule pose to say so. On its leaf, bark or wall it is not flying.)
         const microAloft = Boolean(place.micro && flies && !entry.visitor && ((entry.toLight ?? 0) > 0.5 || (entry.recipeAct?.flock && where.base - Math.max(heightAt(where.x, where.z), 0) > Math.max(entry.length * 1.5, 0.12)) || entry.recipeAct?.recipe === "flower_hover")); // sig2-small: and hanging at a flower
         // (Practice: a steered flyer is in the air exactly while its mover says so.)
-        const steeredAir = entry.steered && puppet?.id === entry.animal.id ? Boolean(puppet.at()?.aloft) : null;
+        const steeredBody = entry.steered ? puppetFor(entry.animal.id) : null;
+        const steeredAir = steeredBody ? Boolean(steeredBody.at()?.aloft) : null;
         // (SEE-IT: a flyer on its hunt up off the ground, a kestrel flying in and stalking at 9 m: in the air on its flight
         // clips; it walked there, its legs going at 0.36 m/s under 5 m/s.)
         const actAloft = Boolean(flies && entry.act && !entry.act.dead && entry.act.meal === "hunting" && AIR_HUNT_STATES.has(entry.act.state ?? "") && entry.act.base > Math.max(actDrawn(entry.act.x, entry.act.z), 0) + Math.max(entry.drawnHeight * 1.5, 0.5));
@@ -7478,9 +7489,10 @@ const walkOf = (slug: string): number => {
             }
         }
         // Practice: a behaviour button's clip, the first of its list this rig has (moving keeps its gait).
-        if (entry.steered && puppet?.id === entry.animal.id && (!want || want === "idle")) {
+        const steeredClips = entry.steered ? puppetFor(entry.animal.id) : null;
+        if (steeredClips && (!want || want === "idle")) {
             // (PC-FEEL: a recipe state by the rig's own clip for it, `recipeClip`, as the scene's recipes play it.)
-            const held = puppet.clips?.()?.map((name) => (clip(name) ? name : recipeClip(name, (n) => Boolean(clip(n)))?.name ?? null)).find(Boolean) ?? null;
+            const held = steeredClips.clips?.()?.map((name) => (clip(name) ? name : recipeClip(name, (n) => Boolean(clip(n)))?.name ?? null)).find(Boolean) ?? null;
             if (held) {
                 want = held;
                 mode = "time";
@@ -7488,7 +7500,7 @@ const walkOf = (slug: string): number => {
         }
         // PC-FEEL item 7: the steered one in a jump (its mover's `leap`) plays its rig's own leap, once from its take-off:
         // a hopper's hind legs cock, kick and trail; the body still goes on its jump's arc (a rig without one: as before).
-        if (entry.steered && puppet?.id === entry.animal.id && !state.flying && clip("leap") && puppet.at()?.leaping) {
+        if (steeredClips && !state.flying && clip("leap") && steeredClips.at()?.leaping) {
             want = "leap";
             mode = "time";
         }
@@ -8952,7 +8964,7 @@ const walkOf = (slug: string): number => {
                 // (LOCATION: forgotten, but from the offset drawn now: thrown away, the body dropped by all of it in a frame.)
                 seat.forget(entry, "act");
             }
-            facts.lying = (Boolean(slept) && !sleepsStanding) || lyingOn !== null || Boolean(act?.lying) || Boolean(entry.steered && puppet?.id === entry.animal.id && puppet.at()?.lying);
+            facts.lying = (Boolean(slept) && !sleepsStanding) || lyingOn !== null || Boolean(act?.lying) || Boolean(entry.steered && puppetFor(entry.animal.id)?.at()?.lying);
             let seatAs = seatKind(facts);
             // (Held where nothing is drawn, a trunk's side that is not there: upright, to come down onto what is under it.)
             const seatFell = Boolean(surface) && seat.fallen(entry, seatAs, where.x, where.z);
@@ -8965,7 +8977,7 @@ const walkOf = (slug: string): number => {
             // on the wing, is drawn where its mover has it, on the drawn places it holds: no seat, and none settled. Kept,
             // the seat's rule for a big offset whose motion goes straight up held the drawn body where it took off: a great
             // tit perched 20 m up was drawn 5.5 m under its branch, a capuchin starting up a trunk 5.4 m over its mover.)
-            const steeredAt = entry.steered && puppet?.id === entry.animal.id ? puppet.at() : null;
+            const steeredAt = entry.steered ? puppetFor(entry.animal.id)?.at() ?? null : null;
             const steeredOff = Boolean(steeredAt && (steeredAt.aloft || steeredAt.surface || (steeredAt.base !== undefined && !steeredAt.water)));
             if (steeredOff) entry.seat = undefined;
             const seated = seat.offset(entry, seatAs, dt, Boolean(entry.sched?.pose?.moving), position.x, position.y, position.z);
@@ -14896,6 +14908,8 @@ const walkOf = (slug: string): number => {
     // Player control (lane PC-SCENE-HOOKS, stage 1): one live session at a time, only with the `live` option. Its own
     // chunk (`control/scene-live.ts`), loaded at the first Control; it steers through practice's puppet below.
     let liveControl: import("@/ark-scene/control/scene-live").SceneLive | null = null;
+    let liveWatch: import("@/ark-scene/control/scene-watch").SceneWatch | null = null;
+    let watchToken = 0;
     let liveStarting = false;
     const sceneHandle = {
         ...runtime.handle,
@@ -14926,6 +14940,35 @@ const walkOf = (slug: string): number => {
             liveControl = null;
         },
         controlling: () => (liveControl?.running() ? liveControl.animalId : null),
+        /**
+         * PC-FEEL (launch blocker 12-04): other players' steered animals drawn from the room's watcher feed, on (once the
+         * page's live-config read says the room is reachable and on) or off. Its own chunk (`control/scene-watch.ts`).
+         */
+        watchLive: (on: boolean) => {
+            const live = options.live;
+            if (!on || !live || disposed) {
+                watchToken++;
+                liveWatch?.stop();
+                liveWatch = null;
+                return;
+            }
+            if (liveWatch) return;
+            const token = ++watchToken;
+            void import("@/ark-scene/control/scene-watch").then(({startSceneWatch}) => {
+                if (disposed || token !== watchToken || liveWatch) return;
+                const h = sceneHandle;
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+            });
+        },
+        /** Where the camera looks, the island it is over and the town's origin (the watcher's view, `scene-watch.ts`). */
+        watchView: () => {
+            const t = controls.target;
+            const isl = island;
+            const town = isl ? (isl.sampler().centre ?? isl.origin) : null;
+            const half = CONTROL_ISLANDS.town.half;
+            const inTown = Boolean(town && Math.abs(t.x - town.x) < half && Math.abs(t.z - town.z) < half);
+            return {island: inTown ? ("town" as const) : ("wild" as const), x: t.x, z: t.z, townOrigin: town ? {x: town.x, z: town.z} : null};
+        },
         setPlayerRests: (rests: readonly ArkPlayerRest[] | null) => {
             playerRestsSet = rests;
         },
@@ -15000,6 +15043,39 @@ const walkOf = (slug: string): number => {
             stopWatch();
             follow(id);
         }),
+        /**
+         * PC-FEEL (launch blocker 12-04): another player's steered animal, drawn from the watcher feed (`scene-watch.ts`), or
+         * let go (null). Its body is the server's from now on, whatever its own day had it doing; let go, it stays where it
+         * was left and walks back to its schedule, as the viewer's own does. Never the camera's.
+         */
+        setRemotePuppet: (id: string, next: ArkPuppet | null) => {
+            if (puppet?.id === id) return;
+            const was = remotes.get(id) ?? null;
+            const entry = findEntry(id);
+            if (!next) {
+                if (!was) return;
+                remotes.delete(id);
+                if (!entry) return;
+                const at = was.at();
+                if (at && !at.ride && !at.surface) {
+                    const wet = at.water === "surface" || at.water === "under";
+                    entry.left = {x: at.x, z: at.z, base: at.base ?? heightAt(at.x, at.z), yaw: at.yaw, wet, at: worldMs() / 1000, mode: wet ? "swim" : at.aloft ? "fly" : null};
+                }
+                entry.steered = false;
+                if (entry.sched) entry.sched.warm = false;
+                refreshState(entry);
+                return;
+            }
+            remotes.set(id, next);
+            if (!entry || was) return;
+            entry.act = null;
+            entry.recipeAct = null;
+            entry.seat = undefined;
+            entry.steered = true;
+            refreshState(entry);
+        },
+        /** The other players' steered animals drawn now (ids). */
+        remotePuppets: () => Array.from(remotes.keys()),
         setPuppet: (next: ArkPuppet | null) => {
             const was = puppet ? findEntry(puppet.id) : null;
             const puppet0 = puppet;
@@ -15948,6 +16024,9 @@ const walkOf = (slug: string): number => {
             // (A live session lets go first: the page is going.)
             liveControl?.stop("player");
             liveControl = null;
+            watchToken++;
+            liveWatch?.stop();
+            liveWatch = null;
             window.clearTimeout(groundChipTimer);
             groundChip?.remove();
             disposed = true;

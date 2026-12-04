@@ -505,8 +505,12 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     }, []);
     // (Localhost: asked signed out too, the dev server's ARK_LIVE_DEV answering; production builds drop the clause.)
     const controlSignedIn = signedIn || Boolean(session.user) || process.env.NODE_ENV === "development";
+    // (PC-FEEL, launch blocker 12-04: asked signed out too, so every viewer watches other players' steered animals; asked
+    // again once a sign-in shows, for the reader's own answer.)
+    const liveConfigFor = useRef<boolean | null>(null);
     useEffect(() => {
-        if (!ready || !controlSignedIn || liveConfig) return;
+        if (!ready || liveConfigFor.current === controlSignedIn) return;
+        liveConfigFor.current = controlSignedIn;
         let cancelled = false;
         void fetch("/api/ark/live-config", {cache: "no-store"})
             .then((response) => (response.ok ? (response.json() as Promise<ArkLiveConfig>) : null))
@@ -517,7 +521,13 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         return () => {
             cancelled = true;
         };
-    }, [ready, controlSignedIn, liveConfig]);
+    }, [ready, controlSignedIn]);
+    // (PC-FEEL, launch blocker 12-04: the room reachable and control on (or this reader allowed): other players' steered
+    // animals are drawn live from its watcher feed, `scene-watch.ts`.)
+    useEffect(() => {
+        const watch = Boolean(liveConfig?.reachable && (liveConfig.on || liveConfig.allowed));
+        sceneRef.current?.watchLive?.(watch);
+    }, [liveConfig, ready]);
     const controlOffered = offersControl(liveConfig);
     const steered = useMemo(() => (controlling ? snapshot?.animals.find((animal) => animal.id === controlling) ?? null : null), [controlling, snapshot]);
     // (The scene's notes: the HUD has the session itself; the page says only a refusal or an end.)

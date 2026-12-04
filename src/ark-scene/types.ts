@@ -612,6 +612,14 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     controlling?: () => string | null;
     /** Practice (decision 534): steer this animal in the browser (null: back to its own life). False when it can't be. */
     setPuppet?: (puppet: ArkPuppet | null) => boolean;
+    /** PC-FEEL (launch blocker 12-04): another player's steered animal from the watcher feed, or let go (null). */
+    setRemotePuppet?: (id: string, puppet: ArkPuppet | null) => void;
+    /** PC-FEEL: the other players' steered animals drawn now. */
+    remotePuppets?: () => string[];
+    /** PC-FEEL: draw other players' steered animals from ark-control's watcher feed (on once the room is reachable and on). */
+    watchLive?: (on: boolean) => void;
+    /** PC-FEEL: where the camera looks, its island and the town's origin (the watcher's view). */
+    watchView?: () => {island: "wild" | "town"; x: number; z: number; townOrigin: {x: number; z: number} | null} | null;
     /** Practice: where an animal is drawn now, to start steering it from. */
     puppetStart?: (id: string) => {x: number; z: number; yaw: number; y?: number} | null;
     /** Practice: whether its kind's rig has a clip (null until the rig is in). */
