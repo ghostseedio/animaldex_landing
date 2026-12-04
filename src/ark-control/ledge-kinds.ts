@@ -4,6 +4,7 @@
  */
 
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
+import {LEAP_COOLDOWN_S, LEDGE_COOLDOWN_S} from "@/ark-control/meters";
 
 /** Goats and ibex by name (their genera's common names). */
 const GOAT = /(^|-)(goat|ibex|markhor|chamois|tahr|goral|serow)$/;
@@ -21,3 +22,7 @@ export function ledgeJumper(slug: string): boolean {
     return hit;
 }
 
+/** How long after a jump lands the next may start (s), page and server alike: a ledge jumper's shorter (`meters.ts`). */
+export function leapCooldownOf(slug: string): number {
+    return ledgeJumper(slug) ? LEDGE_COOLDOWN_S : LEAP_COOLDOWN_S;
+}

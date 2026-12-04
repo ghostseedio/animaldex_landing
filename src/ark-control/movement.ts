@@ -27,7 +27,8 @@ import {slopeDeg, snowUnder, tobogganRatio, toboggans} from "@/ark-scene/locomot
 import {CELL, FACE_OVER, rockFaceAt, rockTiltAt, roofPitchAt, standingCell, standsOnTop, underEave, ROCK_PROUD, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {insectSteer, SACCADE_START} from "@/ark-scene/locomotion/insect-paths";
 import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, overThreshold, paddleLimit, pathVerdict, restingY, rockClimb, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
-import {LEAP_COOLDOWN_S, restClip, type Signals} from "@/ark-control/meters";
+import {restClip, type Signals} from "@/ark-control/meters";
+import {leapCooldownOf} from "@/ark-control/ledge-kinds";
 import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
 import {GRAVITY, exitJumpOf, jumpArc, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {porpoiseLaunchVy, porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
@@ -444,7 +445,7 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
         next.vy = 0;
         next.leaping = false;
         next.scramble = null;
-        next.leapReady = next.t + LEAP_COOLDOWN_S;
+        next.leapReady = next.t + leapCooldownOf(a.slug);
         next.speed = Math.min(next.speed, capFor(a, mode, "run", sig));
         next.pitch = 0;
         next.clip = next.speed > 0.05 ? (mode === "ground" ? "run" : "walk") : "idle";

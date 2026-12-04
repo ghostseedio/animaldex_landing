@@ -41,6 +41,12 @@ export const DRAIN_PER_S = {
 } as const;
 /** After a jump lands, the next may start this long after (s): the same on the page and the server. */
 export const LEAP_COOLDOWN_S = 0.8;
+/**
+ * A ledge jumper's (the goats and ibex, `ledge-kinds.ts`) after it lands (s): it bounds on from ledge to ledge as the
+ * real ones do, a foot down between bounds, not a pause (coordinator 70, 2026-12-04: "count it from LANDING ... so a
+ * goat can chain ledge hops"). Counted from landing, as every jump's is. Every other kind keeps LEAP_COOLDOWN_S.
+ */
+export const LEDGE_COOLDOWN_S = 0.25;
 export type DrainKind = keyof typeof DRAIN_PER_S;
 
 export const EXPOSURE_WINDOW_S = 600;

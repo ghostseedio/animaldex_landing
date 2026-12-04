@@ -38,7 +38,7 @@ import {ISLANDS} from "@/ark-control/islands";
 import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, surfaceY, topSpeed, waterModeFor, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
 import type {Signals} from "@/ark-control/meters";
 import {exitJumpOf, jumpBounds, jumpOf} from "@/ark-control/jump";
-import {LEAP_COOLDOWN_S} from "@/ark-control/meters";
+import {leapCooldownOf} from "@/ark-control/ledge-kinds";
 import {porpoiseVyMax} from "@/ark-scene/locomotion/wing-swim";
 
 /** A jump's bounds' slack: its height (m) and time in the air (× and + s); the next may start at this share of the cooldown. */
@@ -282,7 +282,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         if ((t - leapFrom.t) / 1000 > bounds.time * LEAP_TIME_SLACK + LEAP_TIME_PAD_S) return reject("altitude");
     } else if (leapFrom) {
         leapFrom = null;
-        leapReady = t + LEAP_COOLDOWN_S * LEAP_COOLDOWN_SHARE * 1000;
+        leapReady = t + leapCooldownOf(a.slug) * LEAP_COOLDOWN_SHARE * 1000;
     }
 
     // 3. Kinematics.

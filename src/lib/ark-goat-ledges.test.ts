@@ -9,6 +9,8 @@ import test from "node:test";
 import {abilitiesOf} from "@/ark-control/species";
 import {jumpArc, jumpOf, JUMP_RECORDS} from "@/ark-control/jump";
 import {ledgeAhead, ledgeJumper} from "@/ark-control/ledge-jump";
+import {leapCooldownOf} from "@/ark-control/ledge-kinds";
+import {LEAP_COOLDOWN_S, LEDGE_COOLDOWN_S} from "@/ark-control/meters";
 import {NO_INPUT, startMover, stepMover, type ControlInput, type MoveContext} from "@/ark-control/movement";
 import {newMotion, validatePose} from "@/ark-control/validate";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
@@ -22,12 +24,12 @@ const T0 = 1_000_000;
  * carries a running mountain goat 2 m on from where it lands, 3 m past its take-off); a last face `last` m up.
  */
 class LedgeTerrain extends GridTerrain {
-    constructor(readonly rise = 0.45, readonly last = 0.45) {
+    constructor(readonly rise = 0.45, readonly last = 0.45, readonly faces = [-10, -5, 0, 5]) {
         super();
     }
     ground(x: number, z: number): number {
         if (z > 12 && z < 18 && x > -25 && x < 25) {
-            const faces = [-10, -5, 0, 5];
+            const faces = this.faces;
             let y = 0.5;
             faces.forEach((f, i) => {
                 const h = i === faces.length - 1 ? this.last : this.rise;
@@ -39,8 +41,8 @@ class LedgeTerrain extends GridTerrain {
     }
 }
 
-function run(slug: string, dirX: number, o: {rise?: number; last?: number; seconds?: number; x0?: number} = {}) {
-    const terrain = new LedgeTerrain(o.rise, o.last);
+function run(slug: string, dirX: number, o: {rise?: number; last?: number; seconds?: number; x0?: number; faces?: number[]} = {}) {
+    const terrain = new LedgeTerrain(o.rise, o.last, o.faces);
     const a = abilitiesOf(slug);
     const c: MoveContext = {a, facts: {id: `t-${slug}`, slug, zone: "mountains", area: null, enclosure: null, pen: null}, terrain, sig: null, smooth: true};
     const x0 = o.x0 ?? (dirX > 0 ? -13 : 8);
@@ -121,4 +123,21 @@ test("wild: its path's steps up and down the faces become hops within its jump, 
     }
     const tooHigh = new LedgeTerrain(0.45, reach.height + 0.4);
     assert.equal(ledgeHops((x, z) => tooHigh.ground(x, z), path, {height: reach.height, length: reach.length}, 2.4), null, "a face it can't jump: no way that way");
+});
+
+test("a goat chains ledge hops: its next jump may start a quarter second after it lands, every other kind's after 0.8 s", () => {
+    // (Coordinator 70, 2026-12-04: the cooldown, counted from landing as before, is a ledge jumper's own: 0.25 s.)
+    assert.equal(leapCooldownOf("alpine-ibex"), LEDGE_COOLDOWN_S);
+    assert.equal(leapCooldownOf("mountain-goat"), LEDGE_COOLDOWN_S);
+    assert.equal(leapCooldownOf("red-deer"), LEAP_COOLDOWN_S);
+    assert.equal(leapCooldownOf("domestic-sheep"), LEAP_COOLDOWN_S);
+    // Faces 2.5 m apart (its run's arc is 2.4 m long): with the old 0.8 s a running ibex (4.1 m/s) went 3.3 m on its
+    // feet before it could jump again, past the next face's take-off; now it bounds up the stair, every pose accepted by
+    // the server's check.
+    const faces = [-8, -5.5, -3, -0.5];
+    const top = 0.5 + 0.45 * faces.length;
+    const r = run("alpine-ibex", 1, {faces, x0: -11, seconds: 8});
+    assert.deepEqual(r.rejected, []);
+    assert.ok(r.jumps >= faces.length, `jumps ${r.jumps}`);
+    assert.ok(Math.abs(r.s.y - top) < 0.05 && r.s.x > -0.5, `at the top: y ${r.s.y.toFixed(2)} x ${r.s.x.toFixed(2)}`);
 });
