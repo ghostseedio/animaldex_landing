@@ -18,7 +18,8 @@ import {GARDEN_POND} from "@/ark-scene/micro-decor";
 import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {sizeOf} from "@/ark-scene/ark-variation";
 import type {QualityTier} from "@/ark-scene/post";
-import {attachPoints, type ArkEnvironment} from "@/ark-scene/sampler";
+import {attachPoints, surfaceAt, type ArkEnvironment} from "@/ark-scene/sampler";
+import {footOf, groundOfSurface, heardWalkers, type ArkFxSound, type StepGround} from "@/lib/ark-footsteps";
 
 /** The trunks (bark attach points) in 10 m cells, built once: an animal's cover is looked up near its home, not over all of them. */
 let trunkGrid: Map<string, Array<{x: number; z: number; nx: number; nz: number; id: string}>> | null = null;
@@ -126,6 +127,8 @@ export type LiveHooks = {
     /** The scene's entry for an id. */
     entryOf: (id: string) => LiveAnimal | null;
     heightAt: (x: number, z: number) => number;
+    /** PERF 12-04: a footfall's ground where the scene knows better than the wild island's (the town's), else null. */
+    stepGroundAt?: (x: number, z: number, y: number) => StepGround | null;
     /** sig-young: deep enough water to swim in at a point (the scene's own judgement, the same as where a rider rides): a grebe's chicks ride only over it. Absent: everywhere. */
     deepWater?: (x: number, z: number) => boolean;
     /** 3.3 batch (C): a young one's recorded parents (`young-care.ts` `Lineage`, the record's births), or null: the seeded pick. */
@@ -215,6 +218,9 @@ export class ArkLiveliness {
     private readonly options: LiveOptions;
     private nowMs = Date.now();
     private audioAnimals: ArkAudioAnimal[] = [];
+    /** PERF 12-04: this frame's walkers near the camera (whose steps may be heard), and the water sounds told. */
+    private stepWalkers: Array<{id: string; distance: number; steered: boolean; plan: string; slug: string}> = [];
+    private waterFx: ArkFxSound[] = [];
     private alarms: string[] = [];
     /** Lane CALLS: the context calls the reactive layer started this frame (`heardCalls`). */
     private contextCalls: Array<{id: string} & ArkContextCall> = [];
@@ -918,7 +924,7 @@ export class ArkLiveliness {
     // MARK: Every drawn animal
 
     /** One animal drawn near the camera this frame: its traces, and (with sound on) whether and how it calls. */
-    drawn(entry: LiveAnimal, at: {x: number; base: number; z: number; yaw: number; afloat: boolean; inWater: boolean}, info: {distance: number; asleep: boolean; aloft: boolean; resting: boolean; alarmed: number; called: boolean; hours: number}, elapsed: number) {
+    drawn(entry: LiveAnimal, at: {x: number; base: number; z: number; yaw: number; afloat: boolean; inWater: boolean}, info: {distance: number; asleep: boolean; aloft: boolean; resting: boolean; alarmed: number; called: boolean; hours: number; steered?: boolean}, elapsed: number) {
         const started = performance.now();
         this.drawnNow(entry, at, info, elapsed);
         const took = performance.now() - started;
@@ -926,9 +932,12 @@ export class ArkLiveliness {
         this.split.drawn += took;
     }
 
-    private drawnNow(entry: LiveAnimal, at: {x: number; base: number; z: number; yaw: number; afloat: boolean; inWater: boolean}, info: {distance: number; asleep: boolean; aloft: boolean; resting: boolean; alarmed: number; called: boolean; hours: number}, elapsed: number) {
+    private drawnNow(entry: LiveAnimal, at: {x: number; base: number; z: number; yaw: number; afloat: boolean; inWater: boolean}, info: {distance: number; asleep: boolean; aloft: boolean; resting: boolean; alarmed: number; called: boolean; hours: number; steered?: boolean}, elapsed: number) {
         const plan = this.options.hooks.planOf(entry.animal.model_slug) ?? "";
         if (info.distance < TRACE_WITHIN && !info.aloft) {
+            // (Sound on: its footfalls kept, for the nearest few's steps.)
+            this.traces.steps = this.audio.playing ? (this.traces.steps ?? []) : null;
+            if (this.audio.playing) this.stepWalkers.push({id: entry.animal.id, distance: info.distance, steered: Boolean(info.steered), plan, slug: entry.animal.model_slug});
             const surface = at.inWater && Math.abs(at.base - this.seaLevel) < Math.max(entry.drawnHeight * 0.6, 0.15);
             // (Only near the water's level is the ground worth sampling: a full height sample per animal per frame is not free.)
             const wading = !at.inWater && !entry.depth && at.base < this.seaLevel + 0.3 && this.options.hooks.heightAt(at.x, at.z) < this.seaLevel - 0.02;
@@ -939,6 +948,35 @@ export class ArkLiveliness {
             this.audioAnimals.push({id: entry.animal.id, speciesProfileId: entry.animal.species_profile_id, kindSpeciesProfileId: entry.animal.kind_species_profile_id ?? null, x: at.x, y: at.base + entry.drawnHeight * 0.6, z: at.z, mood});
             if (info.called) this.alarms.push(entry.animal.id);
         }
+    }
+
+    /** PERF 12-04: a walker's going into the water, swimming and coming out (`surface-signs.ts` takeSounds). */
+    waterSounds(sounds: ArkFxSound[]) {
+        if (!this.audio.playing || !sounds.length) return;
+        for (const s of sounds) this.waterFx.push(s);
+    }
+
+    /** This frame's steps (the steered one's and the nearest few's) and water sounds, for the player. */
+    private fxNow(): ArkFxSound[] {
+        const steps = this.traces.steps;
+        if (!steps?.length) return this.waterFx;
+        const heard = heardWalkers(this.stepWalkers, soundTier(this.tier, this.lite));
+        const out = this.waterFx.slice();
+        for (const step of steps) {
+            if (!heard.has(step.id)) continue;
+            const walker = this.stepWalkers.find((w) => w.id === step.id)!;
+            const foot = footOf(walker.plan, walker.slug);
+            if (!foot) continue;
+            let ground = this.options.hooks.stepGroundAt?.(step.x, step.z, step.y) ?? null;
+            if (!ground) {
+                const surface = surfaceAt(step.x, step.z, this.environment);
+                ground = groundOfSurface(surface.surface, surface.waterDepth);
+            }
+            // (A run is louder than a walk: by its speed for its size.)
+            const run = Math.min(Math.max((step.speed / Math.max(step.length, 0.2) - 0.6) / 2.5, 0), 1);
+            out.push({kind: "step", id: step.id, at: this.nowMs, x: step.x, y: step.y, z: step.z, size: step.length, strength: run, foot, ground, steered: walker.steered});
+        }
+        return out;
     }
 
     /** 0…1 how far its head is up in a call now (sound on: the call it was heard making). */
@@ -1021,11 +1059,14 @@ export class ArkLiveliness {
             right.y = 0;
             if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
             right.normalize();
-            this.audio.step({nowMs: this.nowMs, listener: {x: camera.position.x, y: camera.position.y, z: camera.position.z, rightX: right.x, rightZ: right.z}, animals: this.audioAnimals, alarms: this.alarms, calls: this.contextCalls, beds: this.beds, underwater});
+            this.audio.step({nowMs: this.nowMs, listener: {x: camera.position.x, y: camera.position.y, z: camera.position.z, rightX: right.x, rightZ: right.z}, animals: this.audioAnimals, alarms: this.alarms, calls: this.contextCalls, beds: this.beds, underwater, fx: this.fxNow()});
         } else {
             this.audio.step({nowMs: this.nowMs, listener: {x: 0, y: 0, z: 0, rightX: 1, rightZ: 0}, animals: [], alarms: [], beds: []});
         }
         this.audioAnimals = [];
+        this.stepWalkers = [];
+        this.waterFx = [];
+        if (this.traces.steps) this.traces.steps.length = 0;
         this.alarms = [];
         this.contextCalls = [];
         this.stepWorn(target, scheduled, routeOf);

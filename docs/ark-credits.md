@@ -104,6 +104,10 @@ Copied from `AnimalDex/scripts/animal-sounds/data/published-habitats.csv`.
 
 Rain, the night beds (crickets, frogs), the dawn chorus, thunder (inside the storm bed) and mountain wind now have recordings of their own: see "Ambient beds" below. Nothing else is needed for the beds. `ARK_AMBIENT_SOURCES` in `src/lib/ark-sound.ts` still lists them as needed; the engine takes those beds from `src/ark-scene/ambient-beds.ts` instead.
 
+### Footsteps, splashes, paddling and shake-offs (PERF lane, 2026-12-04)
+
+No recordings and no downloads: every one is synthesised in the browser (`src/ark-scene/ark-audio.ts` playFx) from one second of white noise made after the tap, shaped by a filter, an envelope and (a hoof's weight, a big plunge) a low sine thump, as `src/lib/ark-footsteps.ts` decides (foot by body, ground by where the foot is, size and speed). There is no third-party licence to credit; the Sounds panel lists them once heard as "synthesised in the browser (no recordings)" (`SYNTH_CREDIT`).
+
 ### Ambient beds (the Ark's own files)
 
 Looping beds (and two thunder one-shots, `thunderClaps`) in `public/ark/sound/ambient/<id>.webm` (Opus) and `<id>.m4a` (AAC), chosen by `selectAmbientBeds` in `src/ark-scene/ambient-beds.ts` from the table in `ambient-beds.json`. Each is a cut of one real recording (night insects mixes two recordings; forest by day lays two calm stretches of one morning together), made by `scripts/ark-ambient/make_beds.py` from `scripts/ark-ambient/beds.recipe.json`: crossfaded loop, loudness-normalised, mono. Every licence was checked on its source page on 2026-11-11, before download. Downloads went to their own folder and nothing in them was run.

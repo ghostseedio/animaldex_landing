@@ -312,7 +312,7 @@ import {arkWorld} from "@/ark-scene/world"; // p2 (ocean)
 import {OCEAN_COLUMN, OCEAN_VIEW_MARGIN, oceanFix, roamsOpenOcean} from "@/ark-scene/open-ocean"; // p2 (ocean)
 import {SEA_FLIGHT_REACH, seaFlightAt, seaFlightSpec, seaHome} from "@/ark-scene/sea-flight";
 import {CRUISE_SHALLOW, surfaceCruiseAt} from "@/ark-scene/surface-cruise";
-import {SIGN_RANGE, SurfaceSignsView} from "@/ark-scene/surface-signs";
+import {ENTRY_RANGE, SIGN_RANGE, SurfaceSignsView} from "@/ark-scene/surface-signs";
 import type {OceanTrafficView} from "@/ark-scene/ocean-traffic-render"; // p2 (ocean)
 import {PeopleFigures} from "@/ark-scene/humans/people-figures"; // p6 (people): the rigged bodies
 import {BeachProps} from "@/ark-scene/humans/beach-props"; // p5 (humans, quality pass)
@@ -322,6 +322,8 @@ import {humanRoomHost} from "@/ark-scene/humans/home-rooms-host"; // humans visi
 import {HumanTVs} from "@/ark-scene/humans/tvs"; // humans visible
 import {SleepCovers} from "@/ark-scene/humans/sleep-covers"; // humans polish
 import {towerApartments} from "@/ark-scene/islands/town/home-rooms"; // humans visible
+import {sampleTownGround} from "@/ark-scene/islands/town/ground"; // PERF 12-04: a footfall's ground in the town
+import {groundOfTown} from "@/lib/ark-footsteps";
 import {setTownCut, townWeather} from "@/ark-scene/islands/town/render/materials"; // PC-FEEL item 1: the indoor cutaway
 import {townIndoors} from "@/ark-control/indoors-town"; // PC-FEEL item 1: the rooms the server has
 import type {IndoorRoom} from "@/ark-control/indoors";
@@ -386,7 +388,7 @@ import {signatureLineOf} from "@/ark-scene/live/signature-lines";
 // 3.3 batch (A): defence moves.
 import {DEFENCE_KIND, defenceMoveOf, defencePack, defenceSaid, disturbedNow, escapesRunning, holdsNow, newDefenceState, packDefence, predatorBeside, stepDefence, type DefenceSpec, type DefenceState} from "@/ark-scene/defence-moves";
 // p3 (shake): shaking off the water after a swim.
-import {SHAKE_LINE, shakePackOf, shakeStartOf} from "@/ark-scene/water-shake";
+import {SHAKE_LINE, shakePackOf, shakeStartOf, waterShakeOf} from "@/ark-scene/water-shake";
 import {DUNG_LIFE_SECONDS, DUNG_PAUSE_SECONDS, DUNG_SNIFF_SECONDS, DUNG_VISIT_CROWD, DUNG_VISIT_METRES, URINE_LIFE_SECONDS, bodyMoments, dungAlpha, dungDiet, dungMarkAt, dungPose, dungSize, dungVisitPose, eatsDung, leavesDung, markerOf, momentIsDung, momentPose as bodyMomentPose, momentSeconds, sexOf, urineDrying, urineSize, type MomentKind} from "@/ark-scene/dung";
 import pouchTable from "@/ark-scene/pouch.json";
 import {speciesCare} from "@/lib/ark-age";
@@ -543,6 +545,8 @@ const ROLLED_REST_MOST = 0.5;
 const DABBLE_SINK = 0.25;
 /** A meal act's states the rig plays from its own clips (`rig-player.ts` RECIPE_CLIPS): feeding, a glance up, lying up. */
 const MEAL_CLIP_STATES = new Set(["eat", "scan", "rest", "bask", "dig"]);
+/** PERF 12-04 r3: the quadrupeds with little or no fur to shake off when they come out of the water. */
+const HAIRLESS = /(^|-)(elephant|hippopotamus|hippo|rhinoceros|rhino|pig|boar|warthog|babirusa|tapir|naked-mole-rat|walrus|armadillo|pangolin)(-|$)/;
 
 /** The island's hour offset from UTC: everyone sees the same time of day (graphics pass; `src/lib/ark-clock.ts`). */
 const ISLAND_OFFSET_HOURS = 0;
@@ -1338,6 +1342,15 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
             },
             entryOf: (id) => findEntry(id),
             heightAt,
+            // PERF 12-04: a footfall's ground in the town (its own surfaces; above its ground, a floor's boards; under
+            // its water, shallow water); the wild island's from its own sampler.
+            stepGroundAt: (x, z, y) => {
+                const isl = island;
+                if (waterTopAt(x, z) > y + 0.02) return "shallow";
+                if (!isl || !isl.contains(x, z)) return null;
+                const ground = sampleTownGround(x - isl.origin.x, z - isl.origin.z);
+                return y > ground.height + 0.12 ? "floor" : groundOfTown(ground.surface);
+            },
             // sig-young: water deep enough to swim in (a grebe's, a swan's, a hippo's young ride only over it, `young-ways.ts`).
             deepWater: (x, z) => waterTopAt(x, z) - heightAt(x, z) > DEEP_WATER
         }
@@ -8364,6 +8377,17 @@ const walkOf = (slug: string): number => {
                 const sea = ARK_ENVIRONMENT.seaLevel.value;
                 if (where.base < sea + 1.5 && Math.abs(where.x - cameraPosition.x) < SIGN_RANGE && Math.abs(where.z - cameraPosition.z) < SIGN_RANGE && heightAt(where.x, where.z) < sea - 0.5 && waterTopAt(where.x, where.z) < sea + 0.02) {
                     (surfaceSigns ??= new SurfaceSignsView(scene)).sample(entry.animal.id, {x: where.x, z: where.z, yaw: where.yaw, top: where.base + modelHeight, bottom: where.base, surface: sea, length: entry.length, breathes: Boolean(entry.depth?.breathes) && model?.behaviour?.plan !== "cetacean", shallow: where.water?.cruise ? CRUISE_SHALLOW : 0}, epochNow);
+                } else if (entry.air <= 0.001 && Math.abs(where.x - cameraPosition.x) < ENTRY_RANGE && Math.abs(where.z - cameraPosition.z) < ENTRY_RANGE) {
+                    // PERF 12-04 r3 (the owner: "splashing ... when animals go from land to water, like wolf running into
+                    // the water"): one on its feet near the camera, on dry ground or in any water (a lake, a river, the
+                    // town's canal and ponds, the sea's shallows): its going in and out of the water, from its pose as
+                    // drawn (the schedule's, or the steered one's), so every viewer sees the same.
+                    const ground = heightAt(where.x, where.z);
+                    const top = waterTopAt(where.x, where.z);
+                    const dry = !(top > ground + 0.05) || where.base > top + 0.3;
+                    // (Those the shake rule names, `water-shake.json`: the waterfowl, otters, a Labrador; and any furry quadruped.)
+                    const shakes = Boolean(waterShakeOf(slug)) || (model?.behaviour?.plan === "quadruped" && !HAIRLESS.test(slug));
+                    (surfaceSigns ??= new SurfaceSignsView(scene)).sample(entry.animal.id, {x: where.x, z: where.z, yaw: where.yaw, top: where.base + modelHeight, bottom: where.base, surface: dry ? ground : top, length: entry.length, breathes: false, dry, walker: true, shakes}, epochNow);
                 }
             }
             // Part B: where it is now, for the render distance; past it, not drawn (a marker in the map view).
@@ -8414,6 +8438,7 @@ const walkOf = (slug: string): number => {
 
         oceanShadows?.end(underwater); // p2 (ocean)
         surfaceSigns?.end(epochNow, underwater); // SEA-SURFACE
+        if (surfaceSigns) liveliness.waterSounds(surfaceSigns.takeSounds()); // PERF 12-04: their sounds (sound on)
         // The page's tap card says what the selected animal is doing now, from the same state.
         tellState();
         perf.lap("animals");
@@ -8875,7 +8900,7 @@ const walkOf = (slug: string): number => {
                 liveliness.drawn(
                     entry,
                     {x: where.x, base: where.base, z: where.z, yaw: where.yaw, afloat: where.afloat || Boolean(surface), inWater: Boolean(where.water) || Boolean(entry.place.water)},
-                    {distance: candidate.distance, asleep: entry.state.asleep, aloft: entry.air > 0.5, resting: entry.sched?.pose?.doing === "rest", alarmed: reaction?.alarmed ?? 0, called: Boolean(reaction?.called), hours: hoursFrame},
+                    {distance: candidate.distance, asleep: entry.state.asleep, aloft: entry.air > 0.5, resting: entry.sched?.pose?.doing === "rest", alarmed: reaction?.alarmed ?? 0, called: Boolean(reaction?.called), hours: hoursFrame, steered: Boolean(entry.steered)},
                     now
                 );
             }

@@ -13,14 +13,22 @@
  *   manta's wingtips), each drifting outward and gone in `TRAIL_SECONDS`: together a short soft V that follows its
  *   own path (curving as it turns) and fades within a few body lengths.
  *
- * A whale's blow is `ocean-shadows.ts`'s and a leap's rings are `water-leaps.ts`'s (not drawn twice here). Sea water
- * only (not the lake, the river or a pond), and only within `SIGN_RANGE` of the camera, from above (none from under the
- * sea). The tracking is pure (the tests run it in node); `SurfaceSignsView` draws it: three instanced meshes (the soft
+ * - **Going in on its feet** (PERF 12-04 r3, the owner: "splashing effects ... when animals go from land to water, like
+ *   wolf running into the water"): from dry ground into water deep enough to be in (walking, running, leaping or
+ *   sliding in), a spray sized by its body and the speed it goes in at, and rings; a wake while it swims along the top
+ *   (above); coming out onto dry ground, a ring of drips, and a furry quadruped shakes itself off a moment later (the
+ *   "wet-dog shake" of furry mammals, Dickerson, Mills, Hu 2012, J R Soc Interface 9:3208): a spray at its body's height.
+ *   Any water (the sea, a lake, a river, the town's canal and ponds), within `ENTRY_RANGE`.
+ *
+ * A whale's blow is `ocean-shadows.ts`'s and a leap's rings are `water-leaps.ts`'s (not drawn twice here). Surfacing
+ * signs in sea water only (not the lake, the river or a pond), and only within `SIGN_RANGE` of the camera, from above
+ * (none from under the sea). The tracking is pure (the tests run it in node); `SurfaceSignsView` draws it: three instanced meshes (the soft
  * puffs of the splashes and blows, the wakes' dabs, the thin uneven water rings; three draw calls, transparent, after
  * the sea's surface) of at most `SPLASH_MOST`, `DAB_MOST` and `RING_MOST`. Not the scene's ring marks: those are
  * crisp bright selection-style rings; these are water. Visual only.
  */
 
+import type {ArkFxSound} from "@/lib/ark-footsteps";
 import {BufferAttribute, BufferGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3, type Object3D} from "three";
 
 /** How far from the camera the signs are drawn (m): a wide view over the sea is ~100–200 m from what it shows. */
@@ -42,6 +50,13 @@ export const BLOW_SECONDS = 1.3;
 export const RING_SECONDS = 2;
 /** The most rings drawn at once. */
 export const RING_MOST = 48;
+/** How far from the camera an animal's going into and out of the water is told (m): near enough to see a splash. */
+export const ENTRY_RANGE = 90;
+/** Its going-in speed (m/s) for a full-strength splash (a run in); a walk in is about a third. */
+export const ENTRY_FULL_SPEED = 4;
+/** A shake-off this long after it comes out (s), and how long its spray lasts. */
+export const SHAKE_AFTER = 0.5;
+export const SHAKE_SECONDS = 0.7;
 
 /** Where a body is against the surface: wholly under it, in it (some of it out), wholly above it. */
 export type SurfaceState = "under" | "at" | "air";
@@ -60,12 +75,28 @@ export function surfaceState(top: number, bottom: number, surface: number, was: 
  * `surface-cruise.ts`) swims with its highest point just under the water, wholly hidden, and its wings still push the
  * water into a wake above it.
  */
-export type SurfaceSample = {x: number; z: number; yaw: number; top: number; bottom: number; surface: number; length: number; breathes: boolean; shallow?: number};
-export type SignTrack = {state: SurfaceState; x: number; z: number; t: number; speed: number; told?: number};
+export type SurfaceSample = {
+    x: number;
+    z: number;
+    yaw: number;
+    top: number;
+    bottom: number;
+    surface: number;
+    length: number;
+    breathes: boolean;
+    shallow?: number;
+    /** On dry ground (no water under it; `surface` is then the ground's). */
+    dry?: boolean;
+    /** On its feet (not flying): its going in and out of the water is told. */
+    walker?: boolean;
+    /** A furry quadruped: it shakes itself off when it comes out. */
+    shakes?: boolean;
+};
+export type SignTrack = {state: SurfaceState; x: number; z: number; t: number; speed: number; told?: number; dry?: boolean};
 /** The least time between one animal's surface events (s): one surfacing is one sign. */
 export const EVENT_GAP = 2.5;
-export type SignKind = "break" | "dive" | "land" | "lift" | "trail";
-export type SignEvent = {kind: SignKind; x: number; z: number; surface: number; size: number; start: number; blow: boolean; strength?: number; yaw?: number};
+export type SignKind = "break" | "dive" | "land" | "lift" | "trail" | "enter" | "leave" | "shake";
+export type SignEvent = {kind: SignKind; x: number; z: number; surface: number; size: number; start: number; blow: boolean; strength?: number; yaw?: number; shakes?: boolean};
 
 /** A wake's strength (0…1) for a swimmer's speed at the surface. */
 const wakeStrength = (speed: number) => Math.min(Math.max((speed - WAKE_FROM) / (WAKE_FULL - WAKE_FROM), 0), 1);
@@ -76,31 +107,46 @@ const wakeStrength = (speed: number) => Math.min(Math.max((speed - WAKE_FROM) / 
  * is told about what it did meanwhile.
  */
 export function trackSurface(track: SignTrack | null, sample: SurfaceSample, t: number): {track: SignTrack; event: SignEvent | null; wake: number} {
-    const state = surfaceState(sample.top + (sample.shallow ?? 0), sample.bottom, sample.surface, track?.state ?? null);
+    const state: SurfaceState = sample.dry ? "air" : surfaceState(sample.top + (sample.shallow ?? 0), sample.bottom, sample.surface, track?.state ?? null);
     const dt = track ? t - track.t : 0;
     // (A second look in the same frame keeps its track: its speed is over time, not between two looks at once.)
     if (track && dt <= 0 && dt > -1) return {track, event: null, wake: state === "at" ? wakeStrength(track.speed) : 0};
-    if (!track || dt <= 0 || dt > 1) return {track: {state, x: sample.x, z: sample.z, t, speed: 0, told: track?.told}, event: null, wake: 0};
+    if (!track || dt <= 0 || dt > 1) return {track: {state, x: sample.x, z: sample.z, t, speed: 0, told: track?.told, dry: sample.dry}, event: null, wake: 0};
     const moved = Math.hypot(sample.x - track.x, sample.z - track.z) / dt;
     // (Smoothed: a pose's small steps frame to frame are not a speed.)
     const speed = track.speed + (Math.min(moved, 12) - track.speed) * Math.min(dt * 4, 1);
     let kind: SignKind | null = null;
-    if (track.state === "under" && state !== "under") kind = "break";
+    // (On its feet from dry ground into water it is in, and back out onto dry ground: PERF 12-04 r3.)
+    if (sample.walker && track.dry && !sample.dry && state !== "air") kind = "enter";
+    else if (sample.walker && track.dry === false && sample.dry) kind = "leave";
+    else if (sample.dry || track.dry) kind = null;
+    else if (track.state === "under" && state !== "under") kind = "break";
     else if (track.state !== "under" && state === "under") kind = "dive";
     else if (track.state === "air" && state === "at") kind = "land";
     else if (track.state === "at" && state === "air") kind = "lift";
     // (One surfacing, one sign: none again within EVENT_GAP s of its last.)
     if (kind && track.told !== undefined && t - track.told < EVENT_GAP) kind = null;
-    const event = kind ? {kind, x: sample.x, z: sample.z, surface: sample.surface, size: Math.max(sample.length, 0.3), start: t, blow: kind === "break" && sample.breathes} : null;
-    const wake = state === "at" ? wakeStrength(speed) : 0;
-    return {track: {state, x: sample.x, z: sample.z, t, speed, told: event ? t : track.told}, event, wake};
+    const event: SignEvent | null = kind ? {kind, x: sample.x, z: sample.z, surface: sample.surface, size: Math.max(sample.length, 0.3), start: t, blow: kind === "break" && sample.breathes} : null;
+    if (event && kind === "enter") event.strength = Math.min(Math.max(speed / ENTRY_FULL_SPEED, 0.25), 1);
+    if (event && kind === "leave" && sample.shakes) event.shakes = true;
+    const wake = state === "at" && !sample.dry ? wakeStrength(speed) : 0;
+    return {track: {state, x: sample.x, z: sample.z, t, speed, told: event ? t : track.told, dry: Boolean(sample.dry)}, event, wake};
 }
 
 /** An event's rings at `age` s: radius (m) and alpha of each (none once it is over). */
 export function signRings(event: SignEvent, age: number): Array<{radius: number; alpha: number}> {
-    if (event.kind === "trail") return [];
+    if (event.kind === "trail" || event.kind === "shake") return [];
     if (age < 0 || age > RING_SECONDS) return [];
     const size = Math.min(event.size, 5);
+    // (Coming out: a small ring of drips where it left the water.)
+    if (event.kind === "leave") return age < 1.2 ? [{radius: size * (0.2 + age * 0.35), alpha: 0.25 * (1 - age / 1.2) ** 1.5}] : [];
+    // (Going in: the rings a break makes, wider for a run in.)
+    if (event.kind === "enter") {
+        const k = 0.6 + 0.6 * (event.strength ?? 0.5);
+        const rings = [{radius: size * k * (0.45 + age * 0.85), alpha: 0.45 * (1 - age / RING_SECONDS) ** 1.5}];
+        if (age > 0.25) rings.push({radius: size * k * (0.3 + (age - 0.25) * 0.6), alpha: 0.3 * (1 - (age - 0.25) / (RING_SECONDS - 0.25)) ** 1.5});
+        return rings;
+    }
     // (Faint water rings, not marks: thin, uneven, widening and gone in RING_SECONDS.)
     const rings = [{radius: size * (0.4 + age * (event.kind === "break" ? 0.8 : 0.6)), alpha: 0.4 * (1 - age / RING_SECONDS) ** 1.5}];
     if (event.kind === "break" && age > 0.3) rings.push({radius: size * (0.3 + (age - 0.3) * 0.55), alpha: 0.28 * (1 - (age - 0.3) / (RING_SECONDS - 0.3)) ** 1.5});
@@ -112,6 +158,23 @@ export function signRings(event: SignEvent, age: number): Array<{radius: number;
  * Null once over (or none for it). A soft brief puff of mist that swells, rises a little and thins away; not a spike.
  */
 export function splashPuff(event: SignEvent, age: number): {size: number; rise: number; alpha: number} | null {
+    // (Going in: a spray thrown up by its body, bigger and higher at a run; a shake-off: a burst of spray off its coat at
+    // its body's height, `surface` there, PERF 12-04 r3.)
+    if (event.kind === "enter") {
+        const seconds = SPLASH_SECONDS * 1.2;
+        if (age < 0 || age > seconds) return null;
+        const strength = event.strength ?? 0.5;
+        const full = Math.min(Math.max(event.size * (0.35 + 0.55 * strength), 0.3), 2.6);
+        const u = age / seconds;
+        const swell = 1 - (1 - Math.min(age / 0.25, 1)) ** 2;
+        return {size: full * (0.4 + 0.6 * swell), rise: full * (0.2 + 0.5 * u * (0.5 + strength)), alpha: 0.62 * Math.min(age / 0.06, 1) * (1 - u) ** 1.4};
+    }
+    if (event.kind === "shake") {
+        if (age < 0 || age > SHAKE_SECONDS) return null;
+        const full = Math.min(Math.max(event.size * 0.75, 0.3), 1.8);
+        const u = age / SHAKE_SECONDS;
+        return {size: full * (0.6 + 0.6 * u), rise: 0, alpha: 0.38 * Math.min(age / 0.08, 1) * (1 - u) ** 1.5};
+    }
     const seconds = event.blow ? BLOW_SECONDS : SPLASH_SECONDS;
     if (event.kind !== "break" || age < 0 || age > seconds) return null;
     const full = event.blow ? Math.min(Math.max(event.size * 0.6, 0.4), 1.4) : Math.min(Math.max(event.size * 0.45, 0.25), 1.4);
@@ -230,6 +293,8 @@ export class SurfaceSignsView {
     private readonly ringFade: InstancedBufferAttribute;
     private readonly tracks = new Map<string, SignTrack>();
     private events: SignEvent[] = [];
+    /** PERF 12-04: the sounds of a walker's going in, swimming and coming out (`takeSounds`, for `ark-audio.ts`). */
+    private sounds: ArkFxSound[] = [];
     private readonly trailAt = new Map<string, number>();
     private readonly matrix = new Matrix4();
     private readonly position = new Vector3();
@@ -277,11 +342,33 @@ export class SurfaceSignsView {
         this.tracks.set(id, result.track);
         this.seen.set(id, this.frame);
         if (result.event) this.push(result.event);
-        // (Its wake: a ring where it is now, every TRAIL_EVERY s while it swims along the top.)
+        const sound = (kind: ArkFxSound["kind"], at: number, y: number, strength: number) => {
+            if (!sample.walker) return;
+            this.sounds.push({kind, id, at: at * 1000, x: sample.x, y, z: sample.z, size: Math.max(sample.length, 0.1), strength});
+            if (this.sounds.length > 32) this.sounds.shift();
+        };
+        // (Its plunge, and the drips as it comes out.)
+        if (result.event?.kind === "enter") sound("splash", t, sample.surface, result.event.strength ?? 0.5);
+        if (result.event?.kind === "leave") sound("splash", t, sample.surface, 0.12);
+        // (A furry quadruped come out: it shakes itself off a moment later, by where it came out, at its body's height.)
+        if (result.event?.shakes) {
+            this.push({kind: "shake", x: sample.x, z: sample.z, surface: (sample.top + sample.bottom) / 2, size: Math.max(sample.length, 0.3), start: t + SHAKE_AFTER, blow: false});
+            sound("shake", t + SHAKE_AFTER, (sample.top + sample.bottom) / 2, 1);
+        }
+        // (Its wake: a ring where it is now, every TRAIL_EVERY s while it swims along the top; a walker's paddling with it.)
         if (result.wake > 0.05 && t - (this.trailAt.get(id) ?? -1e9) >= TRAIL_EVERY) {
             this.trailAt.set(id, t);
             this.push({kind: "trail", x: sample.x, z: sample.z, surface: sample.surface, size: Math.max(sample.length, 0.3), start: t, blow: false, strength: result.wake, yaw: sample.yaw});
+            sound("paddle", t, sample.surface, result.wake);
         }
+    }
+
+    /** The water sounds since the last ask (and forgotten). */
+    takeSounds(): ArkFxSound[] {
+        if (!this.sounds.length) return [];
+        const out = this.sounds;
+        this.sounds = [];
+        return out;
     }
 
     private push(event: SignEvent): void {

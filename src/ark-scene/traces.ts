@@ -59,6 +59,9 @@ export type TraceWalker = {
     ground?: (x: number, z: number) => number;
 };
 
+/** PERF 12-04: one footfall (a stride on its feet, where a print falls or would on any ground), for its sound. */
+export type TraceStep = {id: string; x: number; y: number; z: number; speed: number; length: number};
+
 /** How a surface takes a print: how long it lasts (s), how dark, and whether it is snow (prints show blue-grey). */
 const PRINT: Partial<Record<SurfaceKind, {life: number; strength: number; snow?: boolean}>> = {
     sand: {life: 120, strength: 0.5},
@@ -239,6 +242,8 @@ export class Traces {
     private worn: Ring;
     private readonly dust = new DustPuffs();
     private readonly walkers = new Map<string, Walker>();
+    /** PERF 12-04: this frame's footfalls while sound is on (null: off, none kept). */
+    steps: TraceStep[] | null = null;
     private tier: QualityTier;
     private reducedMotion = false;
     private readonly matrix = new Matrix4();
@@ -316,6 +321,8 @@ export class Traces {
                     memo.travelled = 0;
                     break;
                 }
+                // (Its sound, on any ground: `liveliness-scene.ts` hears the nearest few.)
+                this.steps?.push({id: w.id, x: w.x, y: Math.min(w.y, floor), z: w.z, speed, length: w.length});
                 surface ??= surfaceAt(w.x, w.z, environment);
                 const kind = PRINT[surface.surface];
                 if (!kind || surface.waterDepth > 0.01 || w.y < environment.seaLevel) continue;

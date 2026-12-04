@@ -20,12 +20,18 @@
  * Downloads wait for the tap too: no manifest or sprite is fetched while
  * sound is off. Under water everything is muffled. The context is suspended
  * while sound is off or the page is hidden.
+ *
+ * PERF 12-04 (the owner: footsteps, and splashes as animals go into the water): the nearest few animals' steps (and
+ * the steered one's), a splash as one goes in, paddling as it swims, a shake-off as it comes out (`frame.fx`, decided
+ * in `src/lib/ark-footsteps.ts`), synthesised here from one second of noise made at the tap: nothing downloaded, no
+ * recording, listed in the Sounds panel as synthesised.
  */
 
 import {finalStatus, ModelFileError, readIsFinal, retrySeconds} from "@/ark-scene/model-files";
 import {blendLoopSeam} from "@/ark-scene/ambient-beds";
-import {alarmCall, bedsToPlay, contextBout, planCalls, type ArkBedWanted, type ArkCallSource, type ArkListener, type ArkPlannedCall} from "@/lib/ark-audio-plan";
+import {alarmCall, bedsToPlay, contextBout, listenerMix, planCalls, type ArkBedWanted, type ArkCallSource, type ArkListener, type ArkPlannedCall} from "@/lib/ark-audio-plan";
 import {CALL_PRIORITY, type ArkCallType, type ArkContextCall} from "@/lib/ark-call-context";
+import {FX_TIERS, SPLASH_HEARD, STEP_HEARD, SYNTH_CREDIT, fxJitter, fxTone, type ArkFxSound} from "@/lib/ark-footsteps";
 import {ARK_SOUND_BUCKET_PATH, ARK_SOUND_TIERS, callVoice, parseSoundManifest, soundAudioUrl, soundCreditLines, soundManifestUrl, speciesCallPace, type ArkCallMood, type ArkSoundCredit, type ArkSoundManifest, type ArkSoundTier} from "@/lib/ark-sound";
 
 export type ArkAudioAnimal = {
@@ -69,6 +75,8 @@ export type ArkAudioFrame = {
     calls?: ReadonlyArray<{id: string} & ArkContextCall>;
     beds: ArkAudioBed[];
     underwater?: boolean;
+    /** PERF 12-04: steps, splashes, paddling and shake-offs to make (`ark-footsteps.ts`), each at its own shared moment. */
+    fx?: ReadonlyArray<ArkFxSound>;
 };
 
 export type ArkAudioOptions = {
@@ -92,6 +100,10 @@ const KEEP_BUFFERS = 28;
 /** Beds sit under the calls. */
 const BED_LEVEL = 0.5;
 const CALL_LEVEL = 0.9;
+/** The synthesised steps and splashes sit under the calls. */
+const FX_LEVEL = 0.7;
+
+type FxVoice = {ends: number; loudness: number; steered: boolean; stop: () => void};
 
 type Voice = {source: AudioBufferSourceNode; gain: GainNode; ends: number; mood: ArkCallMood; loudness: number; animalId: string; priority: number};
 /** A scheduled calm call's place in the cap: under every context call. */
@@ -150,7 +162,10 @@ export class ArkAudio {
     private readonly shotsStarted = new Set<string>();
     private disposed = false;
     /** How many calls and beds have started (for the page's tests and the perf numbers). */
-    readonly counts = {calls: 0, alarms: 0, context: 0, beds: 0, fetches: 0, shots: 0};
+    readonly counts = {calls: 0, alarms: 0, context: 0, beds: 0, fetches: 0, shots: 0, fx: 0};
+    private noise: AudioBuffer | null = null;
+    private readonly fxVoices = new Set<FxVoice>();
+    private fxHeard = false;
     /** Lane CALLS: the last calls played (shared ms, who, what), for the page's call log and tests. */
     readonly log: Array<{at: number; animalId: string; speciesProfileId: string; type: ArkCallType | `calm:${ArkCallMood}`; distance: number}> = [];
     /** The beds' format this device decodes: WebM Opus where it can, else M4A (AAC). */
@@ -445,7 +460,121 @@ export class ArkAudio {
             }
         }
 
+        if (frame.fx?.length) this.playFx(frame);
         this.stepBeds(frame, nowMs);
+    }
+
+    /** PERF 12-04: the frame's steps and water sounds, made from noise (the nearest and the steered first; the tier's cap). */
+    private playFx(frame: ArkAudioFrame) {
+        const ctx = this.ctx!;
+        if (typeof ctx.createBiquadFilter !== "function" || typeof ctx.createBufferSource !== "function") return;
+        const noise = (this.noise ??= makeNoise(ctx));
+        if (!noise) return;
+        const t = ctx.currentTime;
+        this.fxVoices.forEach((v) => {
+            if (t > v.ends + 0.05) this.fxVoices.delete(v);
+        });
+        const cap = FX_TIERS[this.tier].voices;
+        for (const sound of frame.fx ?? []) {
+            const heard = sound.kind === "step" ? STEP_HEARD : SPLASH_HEARD;
+            const mix = listenerMix(frame.listener, sound.x, sound.y, sound.z, 2.5, heard);
+            if (mix.distance > heard) continue;
+            const jitter = fxJitter(sound.id, sound.at);
+            const tone = fxTone(sound, jitter);
+            const loudness = tone.level * mix.gain;
+            if (loudness < 0.01) continue;
+            if (this.fxVoices.size >= cap) {
+                // (Full: it takes the quietest one's place if it is louder, or the steered one's own step.)
+                const quietest = Array.from(this.fxVoices).filter((v) => !v.steered).sort((a, b) => a.loudness - b.loudness)[0];
+                if (!quietest || (quietest.loudness >= loudness && !sound.steered)) continue;
+                this.fxVoices.delete(quietest);
+                quietest.stop();
+            }
+            const when = t + Math.max(0, (sound.at - frame.nowMs) / 1000);
+            const length = tone.attack + tone.decay * 4;
+            const source = ctx.createBufferSource();
+            source.buffer = noise;
+            const filter = ctx.createBiquadFilter();
+            filter.type = tone.filter;
+            filter.Q.value = tone.q;
+            filter.frequency.setValueAtTime(tone.hz, when);
+            filter.frequency.exponentialRampToValueAtTime(Math.max(tone.endHz, 40), when + length);
+            const gain = ctx.createGain();
+            const peak = loudness * FX_LEVEL;
+            gain.gain.setValueAtTime(0, when);
+            gain.gain.linearRampToValueAtTime(peak, when + tone.attack);
+            gain.gain.setTargetAtTime(0, when + tone.attack, tone.decay);
+            const pan = typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
+            if (pan) pan.pan.value = mix.pan;
+            const out: AudioNode = pan ?? gain;
+            if (pan) gain.connect(pan);
+            out.connect(this.muffle!);
+            source.connect(filter).connect(gain);
+            const nodes: AudioNode[] = [source, filter, gain];
+            if (pan) nodes.push(pan);
+            const oscillators: OscillatorNode[] = [];
+            // A shake's rattle: the noise's level swung a dozen times a second.
+            if (tone.tremolo > 0 && typeof ctx.createOscillator === "function") {
+                const wobble = ctx.createOscillator();
+                wobble.frequency.value = tone.tremolo;
+                const depth = ctx.createGain();
+                depth.gain.value = peak * 0.8;
+                wobble.connect(depth).connect(gain.gain);
+                wobble.start(when);
+                wobble.stop(when + length);
+                oscillators.push(wobble);
+                nodes.push(wobble, depth);
+            }
+            // A heavy foot's (or a big plunge's) thump under it.
+            if (tone.thumpHz > 0 && typeof ctx.createOscillator === "function") {
+                const thump = ctx.createOscillator();
+                thump.type = "sine";
+                thump.frequency.setValueAtTime(tone.thumpHz * 1.6, when);
+                thump.frequency.exponentialRampToValueAtTime(tone.thumpHz, when + 0.06);
+                const level = ctx.createGain();
+                level.gain.setValueAtTime(0, when);
+                level.gain.linearRampToValueAtTime(peak * 0.9, when + 0.004);
+                level.gain.setTargetAtTime(0, when + 0.004, Math.min(tone.decay, 0.08));
+                thump.connect(level).connect(out);
+                thump.start(when);
+                thump.stop(when + Math.min(length, 0.5));
+                oscillators.push(thump);
+                nodes.push(thump, level);
+            }
+            // (Its own stretch of the noise: no two steps the same.)
+            const offset = jitter * Math.max(noise.duration - length, 0);
+            source.start(when, offset, Math.min(length, noise.duration));
+            const voice: FxVoice = {
+                ends: when + length,
+                loudness,
+                steered: Boolean(sound.steered),
+                stop: () => {
+                    for (const node of [source, ...oscillators]) {
+                        try {
+                            node.stop();
+                        } catch {
+                            // Not started, or done.
+                        }
+                    }
+                }
+            };
+            source.onended = () => {
+                this.fxVoices.delete(voice);
+                for (const node of nodes) {
+                    try {
+                        node.disconnect();
+                    } catch {
+                        // Gone.
+                    }
+                }
+            };
+            this.fxVoices.add(voice);
+            this.counts.fx++;
+            if (!this.fxHeard) {
+                this.fxHeard = true;
+                this.options.onCredits?.();
+            }
+        }
     }
 
     private play(call: ArkPlannedCall, buffer: AudioBuffer, manifest: ArkSoundManifest, nowMs: number, priority: number, speciesProfileId = ""): boolean {
@@ -684,7 +813,9 @@ export class ArkAudio {
     /** Every recording heard in this visit (calls and beds), one line per recordist, licence and source. */
     credits(): Array<{text: string; page: string | null; license: string}> {
         const bedManifests = Array.from(this.bedCredits.values()).map((credits) => ({credits}) as unknown as ArkSoundManifest);
-        return soundCreditLines([...Array.from(this.heard), ...bedManifests]);
+        const lines = soundCreditLines([...Array.from(this.heard), ...bedManifests]);
+        // (The steps and splashes: no recording, made here.)
+        return this.fxHeard ? [...lines, {...SYNTH_CREDIT}] : lines;
     }
 
     /** The recordists of one species' own voice (the tap card's "Sounds:" line), once its manifest is in. */
@@ -700,12 +831,14 @@ export class ArkAudio {
 
     /** Voices sounding now and beds playing (for stats). */
     activity(): {voices: number; beds: number; on: boolean} {
-        return {voices: this.voices.size, beds: Array.from(this.beds.values()).filter((bed) => !bed.fadingOut).length, on: this.playing};
+        return {voices: this.voices.size + this.fxVoices.size, beds: Array.from(this.beds.values()).filter((bed) => !bed.fadingOut).length, on: this.playing};
     }
 
     dispose() {
         this.disposed = true;
         this.voices.forEach((voice) => this.stopVoice(voice));
+        this.fxVoices.forEach((voice) => voice.stop());
+        this.fxVoices.clear();
         this.beds.forEach((bed) => {
             try {
                 bed.source.stop();
@@ -717,5 +850,24 @@ export class ArkAudio {
         this.queue.length = 0;
         void this.ctx?.close?.().catch(() => undefined);
         this.ctx = null;
+    }
+}
+
+/** One second of white noise (the same every visit), the steps' and splashes' only source. */
+function makeNoise(ctx: AudioContext): AudioBuffer | null {
+    try {
+        const rate = ctx.sampleRate || 44100;
+        const buffer = ctx.createBuffer(1, rate, rate);
+        const data = buffer.getChannelData(0);
+        let seed = 0x2545f491;
+        for (let i = 0; i < data.length; i++) {
+            seed ^= seed << 13;
+            seed ^= seed >>> 17;
+            seed ^= seed << 5;
+            data[i] = ((seed >>> 0) / 4294967296) * 2 - 1;
+        }
+        return buffer;
+    } catch {
+        return null;
     }
 }
