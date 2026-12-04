@@ -8,6 +8,7 @@ import {HttpEngine} from "../../ark-control/engine-client";
 import {CONTEST_PLAIN, contestDisplayOf, withChallengeButton, type KindButton} from "@/ark-control/behaviours";
 import {parseClientText, parseServerText} from "@/ark-control/protocol";
 import {contestPlan} from "@/ark-scene/live-courts";
+import {recipeClip} from "@/ark-scene/rig-player";
 import {HUD_WORDS, outcomeLine} from "@/ark-scene/control/hud";
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -76,6 +77,24 @@ test("the rival's contest: it comes in, roars and clashes; beaten, it flees far;
     assert.deepEqual(contestPlan({template: "antler_clash", a, b, walkB: 1.5, runB: 6, seed: "k", rivalWon: false}), lost, "the same for every viewer");
     // The steered one is never moved by the plan.
     assert.ok(lost.phases.every((p) => p.a.from.x === 0 && p.a.to.x === 0));
+});
+
+test("head to head (ANIMATIONS 12-04): antlers and horns meet one body length apart, the first clash before the pushing", () => {
+    const a = {x: 0, z: 0, base: 0, yaw: 0, length: 2};
+    const b = {x: 12, z: 0, base: 0, yaw: Math.PI, length: 2};
+    for (const template of ["antler_clash", "horn_clash"]) {
+        const plan = contestPlan({template, a, b, walkB: 1.5, runB: 6, seed: "k", rivalWon: false});
+        const closest = Math.min(...plan.phases.map((p) => Math.hypot(p.b.to.x, p.b.to.z)));
+        assert.ok(Math.abs(closest - 2) < 1e-9, `${template}: centres one length apart (${closest})`);
+    }
+    const antlers = contestPlan({template: "antler_clash", a, b, walkB: 1.5, runB: 6, seed: "k", rivalWon: false}).phases.map((p) => p.b.state);
+    assert.ok(antlers.indexOf("butt") >= 0 && antlers.indexOf("butt") < antlers.indexOf("fight"), "the clash, then the pushing");
+    const chest = contestPlan({template: "box_spar", a, b, walkB: 1.5, runB: 6, seed: "k", rivalWon: false});
+    assert.ok(Math.min(...chest.phases.map((p) => Math.hypot(p.b.to.x, p.b.to.z))) < 1.5, "a chest-to-chest contest stays close");
+    // a rig without a butt shows its clash, else its pushing fight
+    assert.deepEqual(recipeClip("butt", (n) => n === "clash" || n === "fight")?.name, "clash");
+    assert.deepEqual(recipeClip("butt", (n) => n === "fight"), {name: "fight", play: "loop"});
+    assert.deepEqual(recipeClip("butt", (n) => n === "butt" || n === "clash")?.name, "butt");
 });
 
 test("the lines: the actor's and the rival's player's", () => {

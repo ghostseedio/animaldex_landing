@@ -1509,7 +1509,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                 {snapshot && !failed ? <div ref={mountRef} data-ark-photo-keep="" className="absolute inset-0" onPointerUp={worldTapped} /> : null}
                 {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} words={words.photoMode} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
-                {Practice && ready && !failed ? <Practice scene={practiceScene} animals={practiceAnimals} recovering={recovering} all={snapshot?.animals ?? []} ask={practiceAsk} trial={practiceTrial ? {signedIn: signedIn || Boolean(session.user)} : null} openAsk={practiceOpen} /> : null}
+                {Practice && ready && !failed ? <Practice scene={practiceScene} animals={practiceAnimals} recovering={recovering} all={snapshot?.animals ?? []} ask={practiceAsk} trial={practiceTrial ? {signedIn: signedIn || Boolean(session.user)} : null} openAsk={practiceOpen} steerWords={words.steer} /> : null}
                 {practiceTrial && !Practice && ready && !failed && !controlling ? (
                     // (The bottom middle, as the panel's own launcher stands once it is in: `practice-panel.tsx` TRIAL_SPOT.)
                     <div className="pointer-events-none absolute inset-x-0 bottom-[calc(5.5rem+var(--ark-card-h,0px))] z-30 flex justify-center px-3">

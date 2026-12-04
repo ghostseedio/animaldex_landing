@@ -1586,7 +1586,9 @@ export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
     stretch: {clips: ["stretch"], play: "once"},
     tail_wave: {clips: ["tail_wave"], play: "loop"},
     // (Lane SIG5: the clash itself, kit40's butt, held braced where the rivals meet, legs planted.)
-    butt: {clips: ["butt"], play: "once"},
+    // (ANIMATIONS 12-04: a rig without a butt shows its own clash, the head-on impact, or else its pushing fight: deer and the
+    // other bovids in horn_clash; antler_clash's first contact.)
+    butt: {clips: ["butt", "clash", "fight"], play: "once", playFor: {fight: "loop"}},
     // (Lane SIG5: a hen raking the ground back with its feet; SPECIES-ANIM-A2 kit36.)
     scratch: {clips: ["scratch", "graze"], play: "loop"},
     run: {clips: ["run", "walk"], play: "distance"},

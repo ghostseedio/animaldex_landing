@@ -22,7 +22,7 @@ import {canopyPointsOf} from "@/ark-practice/canopy-points";
 import {penBefore, PracticeRoom, practiceRefusal, SHARED_ONLY_WHY, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import {jumpOf} from "@/ark-control/jump";
 import {heldStance} from "@/ark-control/moments";
-import {HUD_WORDS} from "@/ark-scene/control/hud";
+import {applySteerWords, HUD_WORDS} from "@/ark-scene/control/hud";
 import {hangFromBranch, hangSeed, hangsWhereItLands, HangTurn} from "@/ark-scene/locomotion/bat-hang";
 
 import type {ArkPracticeWorld} from "@/ark-scene/types";
@@ -38,6 +38,9 @@ export type PracticePanelProps = {
     recovering?: ReadonlyArray<{id: string; name: string | null}>;
     /** Every animal in the read (any owner: practice steers a local puppet nobody else sees), for Nearby and the card. */
     all?: readonly ArkAnimal[];
+    /** The reader's `ark.steer` words (ANIMATIONS 12-04): the HUD's words, buttons and moment line in their language
+     * even when no live control has loaded them (`applySteerWords`, English key by key). */
+    steerWords?: Record<string, unknown>;
     /** The card's "Steer (practice)": the animal asked for (`n` tells two asks for the same one apart). */
     ask?: {id: string; n: number} | null;
     /**
@@ -237,12 +240,15 @@ const NOTICES: Record<NonNullable<PracticeFrame["notice"]>, string> = {
 
 /** A button's word: the behaviour's own name from its kind's data, or Hunt or Court. */
 export function buttonLabel(b: PracticeButton): string {
-    return b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : b.kind === "eggs" ? "Eat eggs" : b.kind === "challenge" ? "Challenge" : "Court";
+    return b.kind === "behaviour" ? b.behaviour.label : HUD_WORDS.actions[b.kind];
 }
 
 type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null; /** Lane SURFACES: the wild island's logging as drawn (`ark-control/forest.ts`). */ forest: ForestSurfaces | null; /** Resume14 item 5c: the last moment whose mark it left. */ marked?: string};
 
-export default function PracticePanel({scene, animals, recovering = [], all = [], ask = null, trial = null, openAsk = null}: PracticePanelProps) {
+export default function PracticePanel({scene, animals, recovering = [], all = [], ask = null, trial = null, openAsk = null, steerWords}: PracticePanelProps) {
+    useEffect(() => {
+        if (steerWords) applySteerWords(steerWords);
+    }, [steerWords]);
     const [open, setOpen] = useState(false);
     /** SURFACES resume15: the "steer your own" card after a trial of someone else's animal stops (until it is closed or times out). */
     const [trialEnded, setTrialEnded] = useState(false);

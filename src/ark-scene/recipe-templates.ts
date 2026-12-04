@@ -785,6 +785,9 @@ export const TEMPLATES: Record<string, Template> = Object.fromEntries(
                 {b: "call", s: [2, 4], face: "other"},
                 {b: "walk", to: "meet_side"},
                 {b: "walk", to: "meet", face: "other"},
+                // (ANIMATIONS 12-04: the first clash, then the locked pushing and twisting; Klinkhamer et al. 2019, Proc R Soc B
+                // 286: 20182561; Clutton-Brock et al. 1979, Anim Behav 27: 211-255.)
+                {b: "butt", s: [0.6, 0.8], face: "other"},
                 {b: "fight", s: [4, 9], face: "other"},
                 {b: "fight", s: [3, 6], face: "other"},
                 {b: "flee", to: "away", role: "b"},

@@ -53,6 +53,8 @@ export type PlayRecord = {
 };
 
 export const COURT_RECIPES = ["court_dance", "court_display", "strut_display", "court_headbob"] as const;
+/** Contests fought head to head: the centres' distance at the meeting, in body lengths (ANIMATIONS 12-04). */
+export const HEAD_ON: Readonly<Record<string, number>> = {antler_clash: 1, horn_clash: 1};
 export const CONTEST_RECIPES = ["antler_clash", "horn_clash", "jaw_spar", "box_spar", "wrestle", "lizard_contest"] as const;
 /** The walk back to its day after the act (s, at most). */
 export const COURT_RETURN = 12;
@@ -234,7 +236,10 @@ export function contestPlan(input: {template: string | null; a: CourtBody; b: Co
     const d0 = Math.hypot(b.x - a.x, b.z - a.z);
     const ux = d0 > 1e-6 ? (b.x - a.x) / d0 : Math.sin(a.yaw);
     const uz = d0 > 1e-6 ? (b.z - a.z) / d0 : Math.cos(a.yaw);
-    const meet: Pt = {x: a.x + ux * Math.max(half * 0.7, 0.3), z: a.z + uz * Math.max(half * 0.7, 0.3)};
+    // (ANIMATIONS 12-04: antlers and horns meet with the centres one body length apart: the rigs' fight and clash reach
+    // 0.58-0.71 L ahead of the centre, measured skinned; at 0.7 L the bodies ran into each other. The others chest to chest.)
+    const gap = Math.max(half * (input.template && HEAD_ON[input.template] ? HEAD_ON[input.template] : 0.7), 0.3);
+    const meet: Pt = {x: a.x + ux * gap, z: a.z + uz * gap};
     const far: Pt = {x: a.x + ux * Math.max(half * 2.4, 1.2), z: a.z + uz * Math.max(half * 2.4, 1.2)};
     const away: Pt = {x: a.x + ux * Math.max(half * 10, 8), z: a.z + uz * Math.max(half * 10, 8)};
     const still: Move = {from: {x: a.x, z: a.z}, to: {x: a.x, z: a.z}, state: "scan", face: "other"};
