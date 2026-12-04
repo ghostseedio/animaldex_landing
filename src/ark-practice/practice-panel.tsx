@@ -159,7 +159,7 @@ const NOTICES: Record<NonNullable<PracticeFrame["notice"]>, string> = {
 
 /** A button's word: the behaviour's own name from its kind's data, or Hunt or Court. */
 export function buttonLabel(b: PracticeButton): string {
-    return b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : "Court";
+    return b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : b.kind === "eggs" ? "Eat eggs" : "Court";
 }
 
 type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null; /** Lane SURFACES: the wild island's logging as drawn (`ark-control/forest.ts`). */ forest: ForestSurfaces | null};
@@ -505,6 +505,9 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 // (PC-FEEL egg raids: the nearest drawn nest its kind raids, by the engine's table (the scene's); a raid held off plays the guard.)
                 const nest = handle?.practiceNest?.(run.animal.id) ?? null;
                 run.room.setNest(nest && nest.odds !== undefined ? {broodId: nest.broodId, name: nest.name, x: nest.x, z: nest.z, odds: nest.odds} : null);
+                // (An egg eater with no Hunt: Eat eggs, by the table.)
+                const eats = handle?.practiceEatsEggs?.(run.animal.id) ?? null;
+                if (eats !== null && run.room.setEatsEggs(eats)) setButtons(run.room.buttons);
                 const drove = run.room.takeDroveOff();
                 if (drove) handle?.liveNestDefended?.(drove, run.animal.id);
                 setHud({stamina: f.stamina, habitat: f.habitat, bars: handle?.animalStatus?.(run.animal.id)?.bars ?? null, notice: f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});

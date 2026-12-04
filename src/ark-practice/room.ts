@@ -22,7 +22,7 @@ import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
 import {CELL, penKind, standingCell, standsOnTop, withPen, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {boundFacts, homePen} from "@/ark-practice/home-pen";
-import {behaviourClipsAt, buttonsOf, BUTTONS_MOST, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
+import {behaviourClipsAt, buttonsOf, withEggButton, BUTTONS_MOST, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 import {bodyMeets, colliderDistance, ColliderSet, type Collider, type ColliderKind} from "@/ark-scene/collide/colliders";
 import type {Solid} from "@/ark-control/solids";
@@ -161,6 +161,9 @@ export const SHARED_ONLY_WHY: Record<SharedOnly, string> = {
     hunt: "Hunt: nothing it eats within 80 m",
     court: "Court: no partner nearby"
 };
+
+/** Why Eat eggs does nothing: no nest its kind raids near. */
+export const EGGS_WHY = "Eat eggs: no eggs it eats within 80 m";
 
 /** Why Hunt waits while it is spent (meters.ts `canStrike`, the same line live): what would make it work. */
 export const SPENT_WHY = "Hunt: too tired to strike, let it rest";
@@ -511,6 +514,8 @@ export class PracticeRoom {
     private raid: PracticeNest | null = null;
     private raidProgress: RaidProgress = {best: Infinity, since: 0};
     private droveOff: string | null = null;
+    /** An egg eater by the engine's table (the scene's word): with no Hunt, it gets Eat eggs (`withEggButton`). */
+    private eatsEggs = false;
     /** The hunt's line for the HUD (its phase, or how it ended), and till when an ending stays up (ms). */
     huntLine: string | null = null;
     private huntLineUntil = 0;
@@ -628,7 +633,7 @@ export class PracticeRoom {
         this.log = o.log ?? (() => undefined);
         this.indoors = Boolean(container);
         this.rig = o.hasClip ? true : false;
-        this.buttons = withPracticeHunt(o.animal.slug, buttonsOf(o.animal.slug));
+        this.buttons = withEggButton(withPracticeHunt(o.animal.slug, buttonsOf(o.animal.slug)), this.eatsEggs);
         if (o.hasClip) this.setClips(o.hasClip);
     }
 
@@ -640,7 +645,7 @@ export class PracticeRoom {
         const all = buttonsOf(this.o.animal.slug);
         if (!has) {
             this.rig = null;
-            this.buttons = withPracticeHunt(this.o.animal.slug, all);
+            this.buttons = withEggButton(withPracticeHunt(this.o.animal.slug, all), this.eatsEggs);
             return;
         }
         this.rig = true;
@@ -656,7 +661,7 @@ export class PracticeRoom {
                 if (kept) out.push({kind: "behaviour", behaviour: kept});
             }
         }
-        this.buttons = withPracticeHunt(this.o.animal.slug, out);
+        this.buttons = withEggButton(withPracticeHunt(this.o.animal.slug, out), this.eatsEggs);
     }
 
     /** PC-FEEL item 1: where it is, for the act gate. */
@@ -690,6 +695,13 @@ export class PracticeRoom {
             if (at.inMotion) return "Hunt: wait till it lands";
             return null;
         }
+        if (button.kind === "eggs") {
+            if (this.raid) return null;
+            if (!this.nestNow) return EGGS_WHY;
+            if (!canStrike(this.meters, this.lastCheckS())) return SPENT_WHY;
+            if (this.place(touch).inMotion) return "Eat eggs: wait till it lands";
+            return null;
+        }
         if (button.kind === "court") {
             if ("why" in this.courtNow) return this.courtNow.why;
             if (this.rig === false) return "Court: its moves are still loading";
@@ -710,6 +722,16 @@ export class PracticeRoom {
     /** PC-FEEL egg raids: the nearest nest it raids now (null: none near), for Hunt with no prey near. */
     setNest(nest: PracticeNest | null): void {
         this.nestNow = nest;
+    }
+
+    /** Whether its kind eats eggs (the egg-eaters table, the scene's word); true when its buttons changed. */
+    setEatsEggs(on: boolean): boolean {
+        if (on === this.eatsEggs) return false;
+        this.eatsEggs = on;
+        const next = on ? withEggButton(this.buttons, true) : this.buttons.filter((b) => b.kind !== "eggs");
+        const changed = next.length !== this.buttons.length || next.some((b, i) => b !== this.buttons[i]);
+        this.buttons = next;
+        return changed;
     }
 
     /** A raid the parent held off just now (its brood id), once, for the scene to play the guard's defence. */
@@ -771,13 +793,16 @@ export class PracticeRoom {
             if (why || (!this.preyNow && !this.nestNow)) return {kind: "refused", why: why ?? SHARED_ONLY_WHY.hunt};
             // (Prey first, as live ranks it; with none near, the eggs.)
             if (this.preyNow) return {kind: "hunt", target: this.preyNow, line: this.startHunt(this.preyNow, now)};
-            this.raid = this.nestNow;
-            this.raidProgress = {best: Infinity, since: now / 1000};
-            this.active = null;
-            this.huntLine = RAID_WORDS.going;
-            this.huntLineUntil = Infinity;
-            this.log(`[ark practice] raid: the ${this.raid!.name}'s nest, odds ${this.raid!.odds.toFixed(2)} (practice: nothing is eaten or recorded)`);
-            return {kind: "raid", line: RAID_WORDS.going};
+            return this.startRaid(this.nestNow!, now);
+        }
+        if (button.kind === "eggs") {
+            if (this.raid) {
+                this.raid = null;
+                return {kind: "hunt_off", line: RAID_WORDS.left};
+            }
+            const why = this.refusal(button, touch);
+            if (why || !this.nestNow) return {kind: "refused", why: why ?? EGGS_WHY};
+            return this.startRaid(this.nestNow, now);
         }
         if (button.kind === "court") {
             const why = this.refusal(button, touch);
@@ -794,6 +819,16 @@ export class PracticeRoom {
         this.active = {behaviour: button.behaviour, since: now, held: this.pushed};
         this.log(`[ark practice] ${button.behaviour.id} (animation only, nothing recorded)`);
         return {kind: "played", behaviour: button.behaviour};
+    }
+
+    private startRaid(nest: PracticeNest, now: number): PressResult {
+        this.raid = nest;
+        this.raidProgress = {best: Infinity, since: now / 1000};
+        this.active = null;
+        this.huntLine = RAID_WORDS.going;
+        this.huntLineUntil = Infinity;
+        this.log(`[ark practice] raid: the ${nest.name}'s nest, odds ${nest.odds.toFixed(2)} (practice: nothing is eaten or recorded)`);
+        return {kind: "raid", line: RAID_WORDS.going};
     }
 
     /** One frame: the player's input (world-space direction), `dt` in seconds, `now` in ms. */

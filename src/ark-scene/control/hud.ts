@@ -35,7 +35,7 @@ export const HUD_WORDS = {
     sharedOnly: "shared mode only",
     keysHint: "WASD or arrows to move · Shift to run · Space on land: fly or jump, by its kind · E/Space up, Q/C down · 1-6 its buttons · drag to look round · Esc to stop",
     /** The two buttons that are not a behaviour (a behaviour's word is its data's own: `buttonLabel`). */
-    actions: {hunt: "Hunt", court: "Court"} satisfies Record<Exclude<KindButton["kind"], "behaviour">, string>,
+    actions: {hunt: "Hunt", court: "Court", eggs: "Eat eggs"} satisfies Record<Exclude<KindButton["kind"], "behaviour">, string>,
     buttons: {run: "Run", up: "Up", down: "Down", fly: "Flap", dive: "Dive", takeoff: "Fly", land: "Land", dig: "Dig", climb: "Climb", jump: "Jump"} satisfies Record<HeldButton | PressButton, string>,
     blocked: {cant_swim: "It can't swim there", cant_climb: "It can't climb that", terrain: "It can't go there", steep: "Too steep", pen: "That's another pen", paddle: "Too far to paddle"} satisfies Record<NonNullable<MoverState["blocked"]>, string>,
     notices: {slow: "Your connection is slow", stumble: "It stumbles", one_way_drop: "A drop it can't climb back up", cant_climb: "It can't climb that", cant_swim: "It can't swim there", cant_fly: "It can't fly", enclosure: "That's another pen"} satisfies Record<NoticeKey, string>,
@@ -43,7 +43,7 @@ export const HUD_WORDS = {
     refusal: {not_due: "Not yet", cooling_down: "It needs a rest first", cap_reached: "Enough for today", not_here: "Not here", not_now: "Not just now"} satisfies Record<RefusalCode, string>,
     void: {off: "Player Control was paused, so the act didn't happen", late: "Too late: the moment passed", hunter_gone: "The hunter had gone", prey_gone: "The prey had gone", island_changed: "They were no longer on the same island", hunter_fed: "It had already eaten", too_few: "Too few of its kind are left to hunt"} satisfies Record<VoidReason, string>,
     /** Why Hunt or Court is greyed (owner: no dead button without a reason): spent (meters.ts `canStrike`), or nothing in reach. */
-    greyed: {spent: "Too tired to strike: let it rest", noPrey: "Nothing it eats nearby", noPartner: "No partner within reach"},
+    greyed: {spent: "Too tired to strike: let it rest", noPrey: "Nothing it eats nearby", noPartner: "No partner within reach", noEggs: "No eggs it eats within reach"},
     /** The live hunt's autopilot on: Hunt calls it off. */
     huntOn: "Hunting: press again to call it off",
     /** The one-line goal (`goalLine`). */
@@ -63,7 +63,8 @@ export const HUD_WORDS = {
         outOfSeason: (name: string) => `${cap(name)} nearby, not in season`,
         rest: "Stamina low: stop and let it rest",
         hungry: "Hungry: follow the blue line to food",
-        eggs: "Eggs nearby: press Hunt"
+        eggs: "Eggs nearby: press Hunt",
+        eatEggs: "Eggs nearby: press Eat eggs"
     },
     /** PC-FEEL (egg raids): the autopilot to a clutch, and a raid's outcomes. */
     nest: {going: "Going for the eggs: steer to take over", left: "Left the eggs alone", gone: "The eggs are gone", ate: "Ate the eggs", destroyed: "Took the eggs, but isn't hungry: it leaves them", drove: "The parent drove it off", stuck: "Can't reach the eggs from here"},
@@ -124,7 +125,7 @@ export function buttonLabel(b: KindButton): string {
 export type ActionState = {index: number; id: string; label: string; enabled: boolean; why: string | null; /** PC-FEEL (resume12): the prompt points to it. */ glow?: boolean};
 
 /** PC-FEEL (resume12): the one prompt the HUD shows while steering; `glow` the button it points to. */
-export type SteerPrompt = {tone: "danger" | "hunt" | "court" | "info"; text: string; glow: "hunt" | "court" | null};
+export type SteerPrompt = {tone: "danger" | "hunt" | "court" | "info"; text: string; glow: "hunt" | "court" | "eggs" | null};
 
 function cap(name: string): string {
     return name ? name[0].toUpperCase() + name.slice(1) : name;

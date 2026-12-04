@@ -22,7 +22,22 @@ export type EggEaters = {
     classes?: Record<string, string[]>;
     eaters: Record<string, string[]>;
     guards?: Record<string, "sit" | "guard">;
+    /** A kind's tax_class (kind id → class), where the table carries it: the engine's way to a clutch's group. */
+    kindClass?: Record<string, string>;
 };
+
+/**
+ * A clutch's egg group as the engine reads it: its kind's tax_class through `classes` (an unclassed chordate counts as
+ * fish: the engine's rule), where the table gives the kind's class; else from its model's body plan (`eggGroupOf`).
+ */
+export function clutchGroup(table: EggEaters, kind: string, plan: string | null, slug: string): EggGroup | null {
+    const cls = table.kindClass?.[kind];
+    if (cls && table.classes) {
+        for (const [group, list] of Object.entries(table.classes)) if (list.includes(cls)) return group as EggGroup;
+        return null;
+    }
+    return eggGroupOf(plan, slug);
+}
 
 /** A parent on the nest holds it this often (eggs.ts nestGuard: the engine's). */
 export const NEST_HOLD: Readonly<Record<"sit" | "guard", number>> = {sit: 0.5, guard: 0.8};

@@ -132,7 +132,21 @@ export function courtsOf(slug: string): boolean {
     });
 }
 
-export type KindButton = {kind: "behaviour"; behaviour: KindBehaviour} | {kind: "hunt"} | {kind: "court"};
+export type KindButton = {kind: "behaviour"; behaviour: KindBehaviour} | {kind: "hunt"} | {kind: "court"} | {kind: "eggs"};
+
+/**
+ * PC-FEEL egg raids (coordinator 70 for the owner, 12-04: "species data says it eats eggs, so it gets the button"): an egg
+ * eater with no Hunt (a wild boar) gets Eat eggs, the nest strike Hunt makes, after its behaviours and before Court;
+ * at `BUTTONS_MOST`, in place of its last behaviour. Whether it eats eggs is the data's (live: the session's egg kinds;
+ * practice: the egg-eaters table), so it comes in after the buttons. A hunter's Hunt already raids: no second button.
+ */
+export function withEggButton(buttons: readonly KindButton[], eatsEggs: boolean): readonly KindButton[] {
+    if (!eatsEggs || buttons.some((b) => b.kind === "hunt" || b.kind === "eggs")) return buttons;
+    const court = buttons.filter((b) => b.kind === "court");
+    let rest = buttons.filter((b) => b.kind !== "court");
+    if (rest.length + 1 + court.length > BUTTONS_MOST) rest = rest.slice(0, BUTTONS_MOST - 1 - court.length);
+    return [...rest, {kind: "eggs"}, ...court];
+}
 
 /**
  * The buttons for a kind, in order, at most `BUTTONS_MOST`: its behaviours (those `playable` keeps: the page passes its

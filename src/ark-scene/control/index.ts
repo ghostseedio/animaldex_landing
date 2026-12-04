@@ -34,7 +34,7 @@ import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type Came
 import {arkBarTone, arkEnergyBar, type ArkEnergy, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
 import type {SteerNest} from "@/ark-scene/types";
 import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
-import {behaviourClipsAt, behavioursOf, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
+import {behaviourClipsAt, behavioursOf, buttonsOf, withEggButton, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
 import {ControlMover, puppetOf, type ControlAnimal, type ControlMoverOptions, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
 import {ControlNet, type NetEvents, type NetOptions, type OwnSession} from "@/ark-scene/control/net";
@@ -125,7 +125,7 @@ export type ActFlags = {hunting?: boolean; signatures?: boolean; mating?: boolea
 /** The kind's buttons the act flags allow (its own data's list, `buttonsOf`, never a fixed one: decision 550). */
 export function allowedButtons(buttons: readonly KindButton[], acts: ActFlags | null | undefined): KindButton[] {
     if (!acts) return [...buttons];
-    return buttons.filter((b) => (b.kind === "behaviour" ? acts?.signatures : b.kind === "hunt" ? acts?.hunting : acts?.mating) === true);
+    return buttons.filter((b) => (b.kind === "behaviour" ? acts?.signatures : b.kind === "hunt" || b.kind === "eggs" ? acts?.hunting : acts?.mating) === true);
 }
 
 export class PracticeDriver implements ControlDriver {
@@ -255,7 +255,16 @@ export class LiveDriver implements ControlDriver {
     private readonly pending = new Map<number, "hunt" | "court" | "move">();
     private lastInput: ControlInput | null = null;
     private readonly island: IslandId;
-    readonly buttons: readonly KindButton[];
+    private readonly kindButtons: readonly KindButton[];
+    /** Hunting allowed (the own answer's `hunting`; no flags given: allowed): Eat eggs is a strike too. */
+    private readonly huntingOn: boolean;
+    private eggButtons: {kinds: number; buttons: readonly KindButton[]} | null = null;
+    /** Its kind's buttons, and Eat eggs for an egg eater with no Hunt once the session's egg kinds are in (`withEggButton`). */
+    get buttons(): readonly KindButton[] {
+        const kinds = this.net.eggKinds().length;
+        if (this.eggButtons?.kinds !== kinds) this.eggButtons = {kinds, buttons: withEggButton(this.kindButtons, this.huntingOn && kinds > 0)};
+        return this.eggButtons.buttons;
+    }
     /** Its own behaviour, playing at once on the actor's screen (the server relays it to the area). */
     private active: {behaviour: KindBehaviour; since: number} | null = null;
     private readonly now: () => number;
@@ -288,7 +297,8 @@ export class LiveDriver implements ControlDriver {
         options: DriverOptions & {now?: () => number; acts?: ActFlags | null} = {}
     ) {
         this.animalId = animal.id;
-        this.buttons = allowedButtons(kindButtons(animal.slug, options.hasClip), options.acts);
+        this.kindButtons = allowedButtons(kindButtons(animal.slug, options.hasClip), options.acts);
+        this.huntingOn = !options.acts || options.acts.hunting === true;
         this.signatures = !options.acts || options.acts.signatures === true;
         this.now = options.now ?? (() => performance.now());
         this.bodies = options.bodies ?? null;
@@ -391,6 +401,20 @@ export class LiveDriver implements ControlDriver {
         if (!button) return;
         if (button.kind === "behaviour") {
             this.behaviour(button.behaviour.id, nowMs);
+        } else if (button.kind === "eggs") {
+            // (An egg eater with no Hunt: the nest strike only, as Hunt makes it with no prey near.)
+            if (this.nestHunt) {
+                this.nestHunt = null;
+                this.emit({kind: "line", line: HUD_WORDS.nest.left});
+                return;
+            }
+            if (this.spent()) return;
+            const nest = this.nestNear();
+            if (nest) {
+                this.nestHunt = nest;
+                this.nestProgress = {best: Infinity, since: nowMs / 1000};
+                this.emit({kind: "line", line: HUD_WORDS.nest.going});
+            }
         } else if (button.kind === "hunt") {
             // Pressed in a hunt: called off. In reach: the strike. Else, with prey near: the autopilot takes it there.
             if (this.hunt) {
@@ -571,6 +595,11 @@ export class LiveDriver implements ControlDriver {
                 // Not hungry, it still hunts (a sated kill is left as a carcass): usable, saying so.
                 return {...base, enabled: why === null, why: why ?? (this.sated() ? HUD_WORDS.sated : null)};
             }
+            if (b.kind === "eggs") {
+                if (this.nestHunt) return {...base, enabled: true, why: HUD_WORDS.huntOn};
+                const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.nestNear() ? HUD_WORDS.greyed.noEggs : null;
+                return {...base, enabled: why === null, why: why ?? (this.sated() ? HUD_WORDS.sated : null)};
+            }
             if (b.kind === "court") {
                 const why = waiting ? HUD_WORDS.refusal.not_now : !this.targets.court?.() ? HUD_WORDS.greyed.noPartner : null;
                 return {...base, enabled: why === null, why};
@@ -588,6 +617,7 @@ export class LiveDriver implements ControlDriver {
         if (!this.mover) return null;
         const hasHunt = this.buttons.some((b) => b.kind === "hunt");
         const hasCourt = this.buttons.some((b) => b.kind === "court");
+        const hasEggs = this.buttons.some((b) => b.kind === "eggs");
         const threat = this.targets.threat?.() ?? null;
         if (threat) return {tone: "danger", text: HUD_WORDS.prompts.threat(threat.name), glow: null};
         const free = this.pending.size === 0 && !this.hunt;
@@ -596,6 +626,7 @@ export class LiveDriver implements ControlDriver {
             if (prey) return {tone: "hunt", text: HUD_WORDS.prompts.prey(prey.name), glow: "hunt"};
             if (this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eggs, glow: "hunt"};
         }
+        if (hasEggs && free && !this.nestHunt && !this.spent() && this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eatEggs, glow: "eggs"};
         if (hasCourt && this.pending.size === 0) {
             const partner = this.targets.partner?.() ?? null;
             if (partner?.inSeason && this.targets.court?.()) return {tone: "court", text: HUD_WORDS.prompts.partner(partner.name), glow: "court"};

@@ -401,6 +401,43 @@ test("net (PC-FEEL): Fed and Hunt's \"Not hungry\" read one source, the server's
     await settle(3);
 });
 
+test("net (PC-FEEL egg raids): an egg eater with no Hunt (a boar) gets Eat eggs once the egg kinds are in; greyed with why till a nest is near, then the same raid", async () => {
+    const {clock, engine, store, timers, socket, sockets, room} = setup();
+    const KIND = "11111111-1111-4111-8111-111111111111";
+    const BROOD = "22222222-2222-4222-8222-222222222222";
+    engine.check = {ok: true, until: 100.5, hunter: {preyKinds: [], dueFrom: 99, townKind: null, searchM: 35, eggKinds: [KIND]}, court: true, moves: []};
+    const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
+    const events: ControlEvent[] = [];
+    let nestHere = false;
+    const minted = await store.mint(USER_A, ANIMAL_FOX, "wild", TEST_KEY);
+    const driver = new LiveDriver(
+        world,
+        {id: ANIMAL_FOX, slug: "wild-boar", zone: "grassland", area: null},
+        minted.ok ? minted.ticket : "",
+        {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"},
+        {url: "wss://x/live/v1/live", island: "wild", tier: "high", socket, timers, now: clock.now},
+        {nest: () => (nestHere ? {broodId: BROOD, name: "Red-eared Slider", x: -10, y: 0.5, z: -26, guarded: false, distance: 4} : null), nestAt: () => ({x: -10, z: -26})},
+        (e) => events.push(e),
+        {},
+        {acts: {hunting: true}}
+    );
+    assert.equal(driver.buttons.some((b) => b.kind === "hunt" || b.kind === "eggs"), false, "no Hunt, and no egg kinds yet");
+    sockets[0].open();
+    await until(() => events.some((e) => e.kind === "started"), "control-ok");
+    await settle(3);
+    room.tick();
+    await settle(3);
+    const at = driver.buttons.findIndex((b) => b.kind === "eggs");
+    assert.ok(at >= 0, "Eat eggs with the egg kinds");
+    assert.deepEqual(driver.actions()[at], {index: at, id: "eggs", label: "Eat eggs", enabled: false, why: "No eggs it eats within reach"});
+    nestHere = true;
+    assert.equal(driver.actions()[at].enabled, true);
+    assert.deepEqual(driver.prompt(), {tone: "hunt", text: "Eggs nearby: press Eat eggs", glow: "eggs"});
+    driver.act({kind: "button", index: at}, clock.now());
+    assert.ok(events.some((e) => e.kind === "line" && e.line === "Going for the eggs: steer to take over"));
+    driver.stop();
+});
+
 test("net (PC-FEEL egg raids): the check's egg kinds reach the page; Eggs nearby prompts Hunt, the autopilot walks to the nest and raids it; the outcomes say so and a held-off raid plays the parent's defence", async () => {
     const {clock, store, engine, room, timers, socket, sockets} = setup();
     const KIND = "11111111-1111-4111-8111-111111111111";
@@ -464,6 +501,7 @@ test("net (PC-FEEL egg raids): the check's egg kinds reach the page; Eggs nearby
     assert.deepEqual(defended, [BROOD], "the parent's defence plays at the nest");
     assert.equal(LiveDriver.outcomeText({t: "act", act: "outcome", actId: ACT_ID, kind: "hunt", result: "caught", hunterIdx: 0, at: 1}, true), "Ate the eggs");
     assert.match(LiveDriver.outcomeText({t: "act", act: "outcome", actId: ACT_ID, kind: "hunt", result: "caught", hunterIdx: 0, at: 1, ate: false}, true), /isn't hungry/);
+    assert.equal(driver.buttons.some((b) => b.kind === "eggs"), false, "a hunter's Hunt raids: no Eat eggs");
     // No egg kinds from the server: no egg prompt, whatever the scene has.
     nestHere = false;
     assert.notEqual(driver.prompt()?.text, "Eggs nearby: press Hunt");

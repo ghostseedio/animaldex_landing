@@ -2,9 +2,10 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
-import {eatsEggsOf, eggGroupOf, raidOdds, raidOutcome, raidStep, readEggEaters, nestReach} from "@/ark-practice/egg-raid";
+import {clutchGroup, eatsEggsOf, eggGroupOf, raidOdds, raidOutcome, raidStep, readEggEaters, nestReach} from "@/ark-practice/egg-raid";
+import {withEggButton} from "@/ark-control/behaviours";
 import {NO_INPUT} from "@/ark-control/movement";
-import {PracticeRoom, RAID_WORDS} from "@/ark-practice/room";
+import {EGGS_WHY, PracticeRoom, RAID_WORDS} from "@/ark-practice/room";
 import {abilitiesOf} from "@/ark-control/species";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
 
@@ -104,4 +105,37 @@ test("egg raids: a walk that gets no nearer in 4 s gives up (a trunk it climbed)
     assert.equal(raidStep({x: 0.3, z: 0, D: 0.5}, {x: 11, z: 0}, NO_INPUT, progress, 4.5).stuck, true);
     const moving = {best: Infinity, since: 0};
     for (let t = 0; t < 20; t++) assert.equal(raidStep({x: t, z: 0, D: 0.5}, {x: 30, z: 0}, NO_INPUT, moving, t).stuck, false);
+});
+
+test("egg raids: a clutch's group from the table's kind class where it has one (an arthropod's too), else the plan", () => {
+    const t = {...TABLE, kindClass: {spider: "Arachnida", beetle: "Insecta", gull: "Aves"}};
+    assert.equal(clutchGroup(t, "beetle", "arthropod", "stag-beetle"), "insect");
+    assert.equal(clutchGroup(t, "gull", null, "herring-gull"), "bird");
+    assert.equal(clutchGroup(t, "spider", "arthropod", "garden-spider"), null, "a class no group lists: none");
+    assert.equal(clutchGroup(TABLE, "x", "bird", "mallard"), "bird", "no kind class: the plan");
+});
+
+test("Eat eggs: an egg eater with no Hunt gets it (before Court, within the six); a hunter doesn't", () => {
+    const b = (id: string) => ({kind: "behaviour" as const, behaviour: {id} as never});
+    assert.deepEqual(withEggButton([b("a"), {kind: "court"}], true).map((x) => x.kind), ["behaviour", "eggs", "court"]);
+    assert.deepEqual(withEggButton([b("a"), {kind: "hunt"}], true).map((x) => x.kind), ["behaviour", "hunt"]);
+    assert.equal(withEggButton([b("a"), b("b"), b("c"), b("d"), b("e"), {kind: "court"}], true).length, 6);
+    const no = [b("a")];
+    assert.equal(withEggButton(no, false), no);
+});
+
+test("Eat eggs, practice: the button comes with the table's word, greyed with why till a nest is near, then raids", () => {
+    const boar = {id: "00000000-0000-4000-8000-0000000000b1", slug: "wild-boar", zone: "grassland" as const, area: null};
+    const r = new PracticeRoom({animal: boar, start: {x: 0, z: 0, yaw: 0}, terrain: new GridTerrain(), now: 0});
+    assert.equal(r.buttons.some((x) => x.kind === "hunt"), false, "a boar has no Hunt");
+    assert.equal(r.setEatsEggs(true), true);
+    const eggs = r.buttons.find((x) => x.kind === "eggs")!;
+    assert.ok(eggs);
+    assert.equal(r.refusal(eggs), EGGS_WHY);
+    r.setNest({broodId: "b-2", name: "Red-eared Slider", x: 12, z: 0, odds: 1});
+    assert.equal(r.refusal(eggs), null);
+    assert.equal(r.press(eggs, 0).kind, "raid");
+    let t = 0;
+    for (let i = 0; i < 60 * 30 && r.huntLine === RAID_WORDS.going; i++) r.step(NO_INPUT, 1 / 60, (t += 1000 / 60));
+    assert.equal(r.huntLine, RAID_WORDS.ate);
 });

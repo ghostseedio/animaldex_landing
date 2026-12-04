@@ -646,6 +646,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     liveNests?: (id: string, count: number) => SteerNest[];
     /** PC-FEEL egg raids, practice: the nearest drawn nest it raids by the engine's egg-eaters table (with the odds), within (m, default 80); null till the table is in. */
     practiceNest?: (id: string, within?: number) => SteerNest | null;
+    /** PC-FEEL egg raids, practice: whether its kind eats eggs by the egg-eaters table; null till the table is in (`practiceNest` fetches it). */
+    practiceEatsEggs?: (id: string) => boolean | null;
     /** Where a brood's nest is now (world frame), or null: gone. */
     liveNestAt?: (broodId: string) => {x: number; z: number} | null;
     /** A raid the parent held off: its guard drives the steered hunter off, now. */

@@ -44,7 +44,7 @@
 import {insectPathOf, insectPathOffset} from "@/ark-scene/locomotion/insect-paths";
 import {practiceCaughtLine} from "@/lib/ark-control-end";
 import {catchDistance as practiceCatchDistance} from "@/ark-practice/hunt";
-import {eatsEggsOf, eggGroupOf, raidOdds, readEggEaters, type EggEaters} from "@/ark-practice/egg-raid";
+import {clutchGroup, eatsEggsOf, raidOdds, readEggEaters, type EggEaters} from "@/ark-practice/egg-raid";
 import {recipeBase} from "@/ark-scene/recipe-templates-reptiles";
 import {flowActivity, flowsOn, flowStatus, setFlowWords} from "@/ark-scene/flows/scene-adapter";
 import {
@@ -15143,6 +15143,11 @@ const walkOf = (slug: string): number => {
         // (PC-FEEL egg raids, practice: the nearest drawn nest its kind raids by ARK-FOOD's egg-eaters table (the engine's
         // eatsEggsOf, by the nest's kind and the group its model's plan gives: `egg-raid.ts`), with the raid's odds; the
         // raid itself runs in the practice room. The table is fetched here once, on the first ask.)
+        practiceEatsEggs: (id: string) => {
+            const me = findEntry(id)?.animal;
+            if (!eggEaters || !me) return null;
+            return Boolean(eggEaters.eaters[me.kind_species_profile_id || me.species_profile_id]?.length);
+        },
         practiceNest: (id: string, within?: number) => {
             if (!eggEaters) {
                 if (!eggEatersAsked) {
@@ -15157,7 +15162,7 @@ const walkOf = (slug: string): number => {
             const me = findEntry(id)?.animal;
             if (!me) return null;
             const eater = me.kind_species_profile_id || me.species_profile_id;
-            const nest = raidableNests(id, (kind, slug) => eatsEggsOf(table, eater, kind, eggGroupOf(library.get(slug)?.behaviour?.plan ?? null, slug)), within)[0];
+            const nest = raidableNests(id, (kind, slug) => eatsEggsOf(table, eater, kind, clutchGroup(table, kind, library.get(slug)?.behaviour?.plan ?? null, slug)), within)[0];
             return nest?.kind ? {...nest, odds: raidOdds(table, nest.kind, nest.guarded)} : null;
         },
         liveNests: (id: string, count: number) => (steerEggs && steerEggs.id === id ? raidableNests(id, steerEggs.kinds, steerEggs.within).slice(0, count) : []),
