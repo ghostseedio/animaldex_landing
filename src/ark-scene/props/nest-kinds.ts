@@ -162,6 +162,15 @@ export function nestRadius(profile: NestProfile, drawn: number): number {
     return Math.max(0.06, (profile.across * drawn) / 2);
 }
 
+/**
+ * A nest against a wall under an eave (`brood-sites.ts`, `islands/town/eave-draw.ts`): how far its middle stands out from
+ * the wall and how tall it is (m), for its radius: a sparrow's ball deeper and taller than a cup.
+ */
+export function eaveNestSize(profile: Pick<NestProfile, "form" | "closed">, radius: number): {depth: number; tall: number} {
+    const ball = profile.form === "ball";
+    return {depth: radius * (ball ? 1.4 : 1.02), tall: radius * (ball ? 1.9 : profile.closed ? 1.32 : 1.08)};
+}
+
 /** An egg's length for a bird drawn `drawn` metres long (an egg is about a tenth of its layer). */
 export function eggLength(drawn: number): number {
     return Math.min(Math.max(0.11 * drawn, 0.035), 0.2);

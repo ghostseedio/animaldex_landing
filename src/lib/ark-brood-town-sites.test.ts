@@ -3,9 +3,12 @@ import {test} from "node:test";
 import {BROOD_NEST_REACH, broodNestSite, type BroodTown} from "@/ark-scene/brood-sites";
 import {inKeep, type KeepBox} from "@/ark-scene/collide/resolve";
 import {townWorldOrigin} from "@/ark-scene/islands";
-import {EAVE_BELOW, launchEnclosures, zooLayout} from "@/ark-scene/islands/town/areas";
+import {launchEnclosures, townAreas, zooLayout} from "@/ark-scene/islands/town/areas";
+import {eaveNestAt, eaveNestNear, ledgeNestOn} from "@/ark-scene/islands/town/eave-draw";
+import {buildingSolid, surfacesAt} from "@/ark-scene/islands/town/roof-perch";
+import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
 import {townHeight} from "@/ark-scene/islands/town/ground";
-import {TOWN_HALF} from "@/ark-scene/islands/town/plan";
+import {TOWN_HALF, townPlan} from "@/ark-scene/islands/town/plan";
 import {maskBox, penKeep} from "@/ark-scene/islands/town/placement";
 import {townWorldSampler} from "@/ark-scene/islands/town/sampler";
 import {townZooTrees} from "@/ark-scene/islands/town/trees";
@@ -43,7 +46,7 @@ test("a town tree-nester's nest is on a town tree's limb within reach, 1.4 to 7 
     assert.equal(site.hidden, false);
 });
 
-test("an eaves nester's nest is under a town house's eave, against its wall", () => {
+test("an eaves nester's nest is under a town house's eave as drawn, against its wall, where its young are drawn", () => {
     const faces = SAMPLER.attachPoints("house_wall").filter((p) => p.id.includes(":eave:") && p.id.endsWith(WALL_FACE));
     assert.ok(faces.length > 0, "the town has eaves");
     const face = faces[Math.floor(faces.length / 2)];
@@ -52,10 +55,63 @@ test("an eaves nester's nest is under a town house's eave, against its wall", ()
     const site = broodNestSite(sparrow, home, 0.16, () => null, town());
     assert.ok(site, "a site on the town");
     assert.ok(far(site, home) <= BROOD_NEST_REACH, `within reach (${far(site, home).toFixed(1)} m)`);
-    // (Its back to a wall's face, out from it by the nest's depth; its top under that eave's line.)
-    const wall = faces.reduce((best, p) => (Math.hypot(p.x - site.x, p.z - site.z) < Math.hypot(best.x - site.x, best.z - site.z) ? p : best));
-    assert.ok(Math.hypot(wall.x - site.x, wall.z - site.z) < 0.4, `against the wall (${Math.hypot(wall.x - site.x, wall.z - site.z).toFixed(2)} m out)`);
-    assert.ok(site.y < wall.y + EAVE_BELOW && site.y > wall.y - 0.6, `under the eave (${(wall.y + EAVE_BELOW - site.y).toFixed(2)} m under its line)`);
+    // (The same place `eaveNestNear` gives for its size; under its building's drawn overhang.)
+    const radius = nestRadius(nestProfile({model_slug: "house-sparrow", name: "House Sparrow", zone: "farm_garden"}), 0.16);
+    const size = eaveNestSize({form: "ball"}, radius);
+    const nest = eaveNestNear(home.x - ORIGIN.x, home.z - ORIGIN.z, BROOD_NEST_REACH, size.depth, size.tall, radius)!;
+    assert.ok(Math.hypot(nest.x + ORIGIN.x - site.x, nest.z + ORIGIN.z - site.z) < 1e-6 && Math.abs(nest.y - site.y) < 1e-6, "its young's place");
+    const over = surfacesAt(buildingSolid(townPlan().buildings.find((b) => b.id === nest.building)!), nest.x, nest.z).filter((h) => h > nest.y);
+    const gap = Math.min(...over) - (nest.y + size.tall);
+    assert.ok(gap > 0 && (!nest.under || gap < 0.1), `its top under the soffit (${gap.toFixed(3)} m; under an overhang: ${nest.under})`);
+});
+
+test("every town eave: the nest and its young in one place under the drawn overhang, nothing drawn through either; ledge and tower nests on their drawn surfaces", () => {
+    // (The owner 2026-12-04, a Eurasian Tree Sparrow's brood on a dark-roofed house: the nest halfway down the wall, the
+    // young up on the roof's edge half in the roof. Before, of the town's 334 planned eaves: 154 such splits, 181 nests
+    // and 280 young with a drawn surface through them; of its 28 ledge, tower and belfry nest places, 21 off any surface.)
+    const profile = nestProfile({model_slug: "eurasian-tree-sparrow", name: "Eurasian Tree Sparrow", zone: "farm_garden"});
+    assert.equal(profile.site, "eaves");
+    const radius = nestRadius(profile, 0.14);
+    const {depth, tall} = eaveNestSize(profile, radius);
+    const plan = townPlan();
+    const solids = new Map<string, number[]>();
+    const solidOf = (id: string) => solids.get(id) ?? solids.set(id, buildingSolid(plan.buildings.find((b) => b.id === id)!)).get(id)!;
+    const around = (x: number, z: number, r: number) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => ({x: x + dx, z: z + dz}));
+    const through = (solid: number[], x: number, z: number, lo: number, hi: number, r: number) => around(x, z, r).some((p) => surfacesAt(solid, p.x, p.z).some((h) => h > lo && h < hi));
+    let eaves = 0;
+    let gaps = 0;
+    const bad: string[] = [];
+    for (const s of townAreas().spots) {
+        if (s.where !== "eave") continue;
+        eaves++;
+        const solid = solidOf(s.place);
+        const nest = eaveNestAt(s.x, s.y, s.z, depth, tall, radius);
+        if (!nest) {
+            bad.push(`${s.place}: no nest`);
+            continue;
+        }
+        if (!nest.under) gaps++;
+        // (Its young sit on its floor, `index.ts` youngEaveNest.)
+        if (through(solid, nest.x, nest.z, nest.y + 0.005, nest.y + tall - 0.005, radius)) bad.push(`${s.place}: through the nest at ${nest.y.toFixed(2)}`);
+        if (through(solid, nest.x, nest.z, nest.y + 0.025, nest.y + 0.1, radius * 0.7)) bad.push(`${s.place}: through the young`);
+    }
+    assert.equal(eaves, 334);
+    assert.ok(gaps <= 4, `under no overhang: ${gaps}`);
+    assert.deepEqual(bad.slice(0, 5), [], `${bad.length} of ${eaves}`);
+    let ledges = 0;
+    const off: string[] = [];
+    for (const p of [...SAMPLER.attachPoints("cliff_ledge"), ...SAMPLER.attachPoints("tree_hollow")]) {
+        const part = /^town:(ledge|tall|belfry):(\d+):/.exec(p.id);
+        if (!part) continue;
+        const on = ledgeNestOn(Number(part[2]), p.x - ORIGIN.x, p.y, p.z - ORIGIN.z, 0.16, 0.15);
+        if (!on) continue;
+        ledges++;
+        const solid = solidOf(townAreas().spots[Number(part[2])].place);
+        if (!surfacesAt(solid, on.x, on.z).some((h) => Math.abs(h - on.y) < 0.01)) off.push(`${p.id}: off its surface`);
+        if (through(solid, on.x, on.z, on.y + 0.005, on.y + 0.16, 0.15)) off.push(`${p.id}: a surface through it`);
+    }
+    assert.ok(ledges >= 24, `ledge nests: ${ledges}`);
+    assert.deepEqual(off, []);
 });
 
 test("a zoo bird's nest is inside its own aviary, never outside the net", () => {

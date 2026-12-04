@@ -148,6 +148,7 @@ import {ArkPost, arkCpuScoreMs, lowerTier, tierFor, tierTrialFailed, tierTrialOn
 import {ArkPerf, arkPerfAsked} from "@/ark-scene/runtime/perf";
 import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
+import {eaveNestSize, nestProfile, nestRadius} from "@/ark-scene/props/nest-kinds";
 import {displayLength, iconSize, MARKER_BELOW_PIXELS, markerNotIcon, nearBySize, screenWeight, SWIMMING_PLANS} from "@/ark-scene/sizes";
 import {CAMERA_RANGE, closeUpViews, fitAboveCard, fitWhole, meetDistance, viewReachPull, worldEdge, type CloseView} from "@/ark-scene/runtime/camera";
 import {easeLift, tinyLift, TINY_BELOW} from "@/ark-scene/tiny-lift";
@@ -5594,6 +5595,19 @@ const walkOf = (slug: string): number => {
      */
     let reactiveTierNow: ReactiveTier | null = null;
     /** Young (born on the Ark, `ark-age.ts`) keep to their group's adult leader: the scene's parent for shielding. Re-read every 30 s. */
+    /**
+     * A young eave nester (a sparrow, a swallow, a martin, a swift: `props/nest-kinds.ts`) resting at an eave: its nest's
+     * floor under it, as its brood's nest is sited (`brood-sites.ts`: the nest's size for the kind's adult), else null.
+     */
+    const youngEaveNest = (e: Entry, isl: ArkIslandScene, from: {x: number; y: number; z: number}): {x: number; y: number; z: number} | null => {
+        if (!isl.eaveNest) return null;
+        const profile = nestProfile(e.animal);
+        if (profile.site !== "eaves") return null;
+        const radius = nestRadius(profile, Math.max(displayLength(e.animal.model_slug), 0.05));
+        const {depth, tall} = eaveNestSize(profile, radius);
+        const nest = isl.eaveNest(from.x, from.y, from.z, depth, tall, radius);
+        return nest ? {x: nest.x, y: nest.y + 0.02, z: nest.z} : null;
+    };
     const youngFor = (e: Entry): {parent: string | null; play: number} => {
         const nowS = worldMs() / 1000;
         if (e.youngOf && nowS - e.youngOf.at < 30) return e.youngOf;
@@ -9241,7 +9255,11 @@ const walkOf = (slug: string): number => {
             // perch, on the drawn roof's edge (`islands/town/eave-draw.ts`), not beside it.
             if (island && !where.water && !where.afloat && !entry.sched?.pose?.moving && entry.air <= 0.001 && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkEaveFixOff?: boolean}).__arkEaveFixOff)) {
                 const from = where.surface ?? {x: where.x, y: where.base, z: where.z};
-                const eave = island.drawnEave?.(from.x, from.y, from.z) ?? null;
+                // (SURFACES 12-04, the owner's tree sparrow brood: a young eave nester resting at its parent's eave is in
+                // the nest under it, where its brood's nest is drawn (`eave-draw.ts` eaveNestAt, `brood-sites.ts`), not up
+                // on the roof's edge.)
+                const nest = entry.sched?.animal.young ? youngEaveNest(entry, island, from) : null;
+                const eave = nest ?? island.drawnEave?.(from.x, from.y, from.z) ?? null;
                 if (eave) {
                     where.x += eave.x - from.x;
                     where.base += eave.y - from.y;

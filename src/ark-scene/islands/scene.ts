@@ -68,6 +68,8 @@ export type ArkIslandScene = {
     drawnHeight: (x: number, z: number, near?: number) => number;
     /** ARK-CONTACT: a body resting on a planned eave perch at (x, y, z) (world frame): the eave as drawn, else null (`islands/town/eave-draw.ts`). */
     drawnEave?: (x: number, y: number, z: number) => {x: number; y: number; z: number} | null;
+    /** SURFACES 12-04: the nest under the planned eave a body rests on at (x, y, z), its floor (world frame), else null (`islands/town/eave-draw.ts` eaveNestAt). */
+    eaveNest?: (x: number, y: number, z: number, depth: number, tall: number, radius: number) => {x: number; y: number; z: number; nx: number; nz: number} | null;
     drawnGround: (x: number, z: number) => {height: number; nx: number; ny: number; nz: number};
     /**
      * The drawn ground under a point and the water's surface over it (null on dry land), for contact shadows and rings.
@@ -293,6 +295,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     const [{zooSleepFrame, zooSwingFrame, zooTreeBed}, {hallClimbs, hallLimbs}] = await Promise.all([import("@/ark-scene/islands/town/zoo-swing"), import("@/ark-scene/islands/town/render/zoo-houses")]); // ARK-JUNGLE
     const origin = options.origin ?? townWorldOrigin();
     let eaveDraw: ((x: number, y: number, z: number) => {x: number; y: number; z: number} | null) | null = null;
+    let eaveNestDraw: typeof import("@/ark-scene/islands/town/eave-draw").eaveNestAt | null = null;
     let eaveLoad: Promise<void> | null = null;
     const def = ARK_ISLANDS.town;
     const has = (animal: Pick<ArkAnimal, "island" | "area">) => animal.island === "town" || (!animal.island && (animal.area === "house" || animal.area === "farm" || animal.area === "zoo"));
@@ -564,11 +567,17 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             if (!eaveDraw) {
                 eaveLoad ??= import("@/ark-scene/islands/town/eave-draw").then((m) => {
                     eaveDraw = m.drawnEave;
+                    eaveNestDraw = m.eaveNestAt;
                 });
                 return null;
             }
             const at = eaveDraw(x - origin.x, y, z - origin.z);
             return at ? {x: at.x + origin.x, y: at.y, z: at.z + origin.z} : null;
+        },
+        eaveNest: (x, y, z, depth, tall, radius) => {
+            // (Loaded with `drawnEave`'s module: none until it is in.)
+            const at = eaveNestDraw ? eaveNestDraw(x - origin.x, y, z - origin.z, depth, tall, radius) : null;
+            return at ? {x: at.x + origin.x, y: at.y, z: at.z + origin.z, nx: at.nx, nz: at.nz} : null;
         },
         drawnGround: (x, z) => townDrawnGround(x - origin.x, z - origin.z),
         groundUnder: (x, z, seaLevel, near) => {

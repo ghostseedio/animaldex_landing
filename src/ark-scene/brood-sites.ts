@@ -31,15 +31,15 @@ import type {Placement} from "@/ark-scene/placement";
 import {worldDecor} from "@/ark-scene/decor";
 import {allAttachPoints} from "@/ark-scene/sampler";
 import {heightAt} from "@/ark-scene/world";
-import {nestProfile, nestRadius, type NestSite} from "@/ark-scene/props/nest-kinds";
+import {eaveNestSize, nestProfile, nestRadius, type NestSite} from "@/ark-scene/props/nest-kinds";
+import {eaveNestNear, ledgeNestOn} from "@/ark-scene/islands/town/eave-draw";
 import {nestSites} from "@/ark-scene/props/nest-growth";
 import {nestSpots} from "@/ark-scene/props/nest-sites";
 import {inKeep, type KeepBox} from "@/ark-scene/collide/resolve";
 import type {AttachPoint as PlacePoint, AttachTag} from "@/ark-scene/world-sampler";
 import {assetAttachRows} from "@/ark-scene/tree-assets";
-import {WALL_FACE} from "@/ark-scene/wall-climb";
 import {townTrees, townZooTrees, type TownTree} from "@/ark-scene/islands/town/trees";
-import {EAVE_BELOW, zooLayout} from "@/ark-scene/islands/town/areas";
+import {zooLayout} from "@/ark-scene/islands/town/areas";
 import {townPlan} from "@/ark-scene/islands/town/plan";
 
 /** How far from the parent's home its nest may be (m): a songbird's territory is a few tens of metres across. */
@@ -164,6 +164,16 @@ function townNestSite(brood: Pick<ArkBrood, "parents" | "carer">, site: NestSite
     const open = town.zooOpen();
     const trees = [...townTrees(plan), ...(open.length ? townZooTrees(zooLayout(open, plan), plan) : [])].filter((t) => Math.hypot(t.x + town.origin.x - home.x, t.z + town.origin.z - home.z) <= BROOD_NEST_REACH + 20);
     const at = (p: {x: number; y: number; z: number}, h = hidden): BroodNestSite => ({x: p.x, y: p.y, z: p.z, props: false, hidden: h});
+    // (A building's ledge, tower top or belfry: on its drawn surface (`eave-draw.ts` ledgeNestOn, lane SURFACES 12-04:
+    // the plan's heights stood 21 of their 28 nests off it); null where nothing drawn holds one.)
+    const seat = (p: PlacePoint): {x: number; y: number; z: number} | null => {
+        const part = /^town:(ledge|tall|belfry):(\d+):/.exec(p.id);
+        if (!part) return p;
+        const o = town.origin;
+        const on = ledgeNestOn(Number(part[2]), p.x - o.x, p.y, p.z - o.z, radius * 1.08, radius);
+        return on ? {x: on.x + o.x, y: on.y, z: on.z + o.z} : null;
+    };
+    const seated = (list: readonly PlacePoint[]) => list.map(seat).filter((p): p is {x: number; y: number; z: number} => p !== null);
     switch (site) {
         case "tree_fork":
         case "branch_tip": {
@@ -189,28 +199,30 @@ function townNestSite(brood: Pick<ArkBrood, "parents" | "carer">, site: NestSite
         }
         case "trunk_hole": {
             // A hollow the tree draws, the belfry's; else a sideways bark point more than a metre up.
-            const hollows = [...treeRows(trees, town.origin, "tree_hollow"), ...town.points("tree_hollow", reach).filter((p) => fromId(p, ":belfry:"))];
+            const hollows = [...treeRows(trees, town.origin, "tree_hollow"), ...seated(town.points("tree_hollow", reach).filter((p) => fromId(p, ":belfry:")))];
             const hollow = nearest(hollows) ?? nearest(treeRows(trees, town.origin, "bark").filter((p) => Math.abs(p.ny) < 0.35 && up(p) > 1.0));
             return hollow ? at(hollow) : null;
         }
         case "cliff_ledge": {
-            // A building's ledge, a tower's top, the belfry; the zoo dome's cliff ledges.
-            const ledge = nearest([...town.points("cliff_ledge", reach), ...town.points("rock_top", reach).filter((p) => fromId(p, ":dome:"))].filter((p) => p.size[1] >= radius * 0.8));
+            // A building's ledge, a tower's top, the belfry, on its drawn surface (`eave-draw.ts` ledgeNestOn: the plan's
+            // heights stood 21 of 28 such nests off it, lane SURFACES 12-04), none where nothing drawn holds it; the zoo
+            // dome's cliff ledges.
+            const ledges = [...town.points("cliff_ledge", reach), ...town.points("rock_top", reach).filter((p) => fromId(p, ":dome:"))].filter((p) => p.size[1] >= radius * 0.8);
+            const ledge = nearest(seated(ledges));
             return ledge ? at(ledge) : null;
         }
         case "eaves": {
-            // Under a house's eave, its back to the wall: the eave's place on the wall's face (`areas.ts`, EAVE_BELOW under
-            // the eave's line), out from the wall by the nest's depth, its top just under the eave (as `nestSpots` tucks one).
-            const faces = town.points("house_wall", reach).filter((p) => fromId(p, ":eave:") && p.id.endsWith(WALL_FACE));
-            const face = nearest(faces);
-            if (!face) return null;
-            const depth = radius * (form === "ball" ? 1.4 : 1.02);
-            const tall = radius * (form === "ball" ? 1.9 : form === "closed" ? 1.32 : 1.08);
-            return at({x: face.x + face.nx * depth, y: face.y + EAVE_BELOW - 0.025 - tall, z: face.z + face.nz * depth});
+            // Under the nearest eave as drawn, its back to the wall and its top just under the soffit; the same place its
+            // young are drawn in (`islands/town/eave-draw.ts` eaveNestNear, lane SURFACES 12-04: the nest had hung
+            // halfway down a gable house's bare end wall, its young up on the roof's edge).
+            const {depth, tall} = eaveNestSize({form: form === "ball" ? "ball" : "cup", closed: form === "closed"}, radius);
+            const o = town.origin;
+            const nest = eaveNestNear(home.x - o.x, home.z - o.z, BROOD_NEST_REACH, depth, tall, radius, (p) => ok({x: p.x + o.x, z: p.z + o.z}));
+            return nest ? at({x: nest.x + o.x, y: nest.y, z: nest.z + o.z}) : null;
         }
         case "barn": {
             // A barn owl's: the church's belfry (as they nest in towers), its clutch inside.
-            const belfry = nearest([...town.points("tree_hollow", reach), ...town.points("cliff_ledge", reach)].filter((p) => fromId(p, ":belfry:")));
+            const belfry = nearest(seated([...town.points("tree_hollow", reach), ...town.points("cliff_ledge", reach)].filter((p) => fromId(p, ":belfry:"))));
             return belfry ? at(belfry, true) : null;
         }
         default:
