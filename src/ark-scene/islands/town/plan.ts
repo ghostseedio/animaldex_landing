@@ -455,6 +455,26 @@ export const CANAL: Poly = smoothLine(spreadPoly([
 
 /** (v3: its middle and radii spread: the park's water grows with the park.) */
 export const MILLPOND = TOWN_V3 ? {x: S(-14), z: S(-72), rx: S(24), rz: S(13)} : {x: -14, z: -72, rx: 24, rz: 13};
+/**
+ * The millpond's shore as dug (lane SURFACES, coordinator 70's canal item, 12-05: "a natural pond shoreline"): its
+ * ellipse's radius at the angle `a` (in the ellipse's own measure: x over rx, z over rz), in coves and points a metre
+ * or two either side of it rather than a drawn ellipse. The bowl (`ground.ts`), its water's sheet (`waters`), its reeds,
+ * stones and spots all follow it.
+ */
+export function millpondShore(a: number): number {
+    return 1 + 0.04 * Math.sin(3 * a + 1.3) + 0.025 * Math.sin(5 * a + 0.4) + 0.012 * Math.sin(9 * a + 2.1);
+}
+/** A point's measure from the millpond's middle: 1 on its shore, under 1 over its water (`millpondShore`). */
+export function millpondNorm(x: number, z: number): number {
+    const u = (x - MILLPOND.x) / MILLPOND.rx;
+    const v = (z - MILLPOND.z) / MILLPOND.rz;
+    return Math.hypot(u, v) / millpondShore(Math.atan2(v, u));
+}
+/** The point at the angle `a` and `rr` times the shore's distance from the millpond's middle (1: on its shore). */
+export function millpondAt(a: number, rr = 1): Pt {
+    const s = millpondShore(a) * rr;
+    return {x: MILLPOND.x + Math.cos(a) * MILLPOND.rx * s, z: MILLPOND.z + Math.sin(a) * MILLPOND.rz * s};
+}
 /** The harbour's basin (sea water, tidal): the canal's lock opens into its north side. */
 export const HARBOUR_BASIN = spreadArea(box(16, 131, 66, 52));
 /**
@@ -736,7 +756,7 @@ function boxClearWhy(ctx: Full, b: Box, options: {coastMargin?: number; streetMa
         if (inland(p.x, p.z) < coastMargin) return `coast ${p.x.toFixed(0)},${p.z.toFixed(0)}`;
         if (inBox(HARBOUR_BASIN, p.x, p.z, 3)) return "harbour";
         if (polylineWithin(CANAL, p.x, p.z, CANAL_WIDTH / 2 + TOWPATH + 0.5)) return "canal";
-        if (Math.hypot((p.x - MILLPOND.x) / (MILLPOND.rx + 4), (p.z - MILLPOND.z) / (MILLPOND.rz + 4)) < 1) return "millpond";
+        if (Math.hypot((p.x - MILLPOND.x) / (MILLPOND.rx * 1.08 + 4), (p.z - MILLPOND.z) / (MILLPOND.rz * 1.08 + 4)) < 1) return "millpond";
         for (const s of ctx.streets) {
             if (options.ignoreStreets?.includes(s.id)) continue;
             if (polylineWithin(s.line, p.x, p.z, s.width / 2 + s.pavement + streetMargin)) return `street ${s.id}`;
@@ -919,7 +939,7 @@ function buildPlan(): TownPlan {
     const street = (id: string) => ctx.streets.find((s) => s.id === id)!;
 
     // MARK: Water: the millpond, the harbour basin, the farm pond (the canal is a line, `CANAL`).
-    ctx.waters.push({id: "millpond", kind: "millpond", poly: ellipse(MILLPOND.x, MILLPOND.z, MILLPOND.rx, MILLPOND.rz, 40), level: CANAL_LEVEL, depth: 1.6});
+    ctx.waters.push({id: "millpond", kind: "millpond", poly: Array.from({length: 72}, (_, i) => millpondAt((i / 72) * Math.PI * 2)), level: CANAL_LEVEL, depth: 1.6});
     ctx.waters.push({id: "harbour", kind: "harbour", poly: corners(HARBOUR_BASIN), level: 0, depth: 3.5});
     ctx.waters.push({id: "farm_pond", kind: "farm_pond", poly: ellipse(S(161), S(-144), 5.5, 4, 24, 0.3), level: 0, depth: 1.1});
 

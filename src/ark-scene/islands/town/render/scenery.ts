@@ -15,7 +15,7 @@ import {townTileHeight} from "@/ark-scene/islands/town/drawn-ground";
 import {tractor} from "@/ark-scene/islands/town/render/farm-machines";
 import {townDeadwood} from "@/ark-scene/islands/town/deadwood";
 import {drawDeadwood, drawLeafPatch} from "@/ark-scene/islands/town/render/deadwood";
-import {BREAKWATER_TOP, CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_ARMS, HARBOUR_BASIN, inland, MILLPOND, TOWN_HALF, TOWN_LEVEL, TOWPATH, townPlan, type Hedge, type Street, type TownPlan} from "@/ark-scene/islands/town/plan";
+import {BREAKWATER_TOP, CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_ARMS, HARBOUR_BASIN, inland, MILLPOND, millpondAt, TOWN_HALF, TOWN_LEVEL, TOWPATH, townPlan, type Hedge, type Street, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {zooSpotsOf, type ZooEnclosure, type ZooLayout} from "@/ark-scene/islands/town/areas";
 import {ZOO_TYPES} from "@/ark-scene/islands/town/zoo-types";
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
@@ -49,6 +49,7 @@ import {FRESH_DEPTH_SCALE} from "@/ark-scene/islands/town/fresh-depth";
 import {isPenguinPool} from "@/ark-scene/islands/town/penguin-pool";
 import {drawPenguinPool} from "@/ark-scene/islands/town/render/penguin-pool";
 import {bridgeAt, bridgeHeight, canalBridges, canalCulverts, overCulvert, PARAPET} from "@/ark-scene/islands/town/canal-bridges";
+import {canalOutfall, WING_ANGLE} from "@/ark-scene/islands/town/outfall";
 import {LEAF_FOOT, LEAF_HEIGHT, LEAF_THICK, lockGateLeaves, WALKWAY_THICK, WALKWAY_WIDTH} from "@/ark-scene/islands/town/lock-gates";
 import {drawCanalBridge, drawCanalCulvert} from "@/ark-scene/islands/town/render/canal-bridges";
 
@@ -149,6 +150,27 @@ function streets(out: SceneryOut, plan: TownPlan) {
     // fresh water's look by the light's path in it, as the wild island's: the canal's 1.5 m between its walls; a pond's
     // from its bed under the middle to its rim's. Red stays 0: a zoo pool's flag.)
     for (const water of canalWaterLines()) out.fresh.ribbon(water, CANAL_WIDTH + 0.2, () => CANAL_LEVEL, 0, [0, 1.5 / FRESH_DEPTH_SCALE, 0], 2);
+    // The canal's outfall into the millpond: its mouth's water, edge to edge with the pond's sheet, and its wing walls
+    // (lane SURFACES, coordinator 70's canal item, 12-05: `outfall.ts`).
+    const millpond = plan.waters.find((w) => w.kind === "millpond");
+    const mouth = millpond ? outfallWater(millpond.poly) : null;
+    if (mouth) {
+        const g = (x: number, z: number) => Math.min(Math.max(CANAL_LEVEL - H(x, z), 0.05), FRESH_DEPTH_SCALE) / FRESH_DEPTH_SCALE;
+        for (let i = 2; i < mouth.length; i++) {
+            const [a, b, c] = [mouth[0], mouth[i - 1], mouth[i]];
+            out.fresh.tri([a.x, CANAL_LEVEL, a.z], [c.x, CANAL_LEVEL, c.z], [b.x, CANAL_LEVEL, b.z], tone("#000000"));
+            if (!Array.isArray(out.fresh.col)) continue;
+            const at = out.fresh.col.length - 9;
+            out.fresh.col[at + 1] = 1.5 / FRESH_DEPTH_SCALE;
+            // (The canal's end's two corners as the canal's water there, the rest by its depth, as the pond's.)
+            out.fresh.col[at + 4] = g(c.x, c.z);
+            out.fresh.col[at + 7] = i === 2 ? 1.5 / FRESH_DEPTH_SCALE : g(b.x, b.z);
+        }
+    }
+    for (const wing of outfallWings()) {
+        const c = chunkFor(out, wing.line[0].x, wing.line[0].z);
+        for (const q of wing.quads) c.solid.quad(q[0], q[1], q[2], q[3], q[4] === 1 ? COPING : STONE);
+    }
     for (const w of plan.waters) {
         if (w.kind === "harbour") continue;
         const centre = centroid(w.poly);
@@ -170,6 +192,95 @@ export function canalWallLines(part: Poly = CANAL, side: 1 | -1 = 1): Poly[] {
 /** The stretches of the canal's line its water is drawn along: it ends at a culvert's headwall. */
 export function canalWaterLines(): Poly[] {
     return keptPieces(CANAL, [-(CANAL_WIDTH / 2 + 0.1), 0, CANAL_WIDTH / 2 + 0.1], overCulvert);
+}
+
+/**
+ * The outfall's mouth's water (`outfall.ts`): a fan from the canal's end, between its wing walls (under them, as the
+ * canal's water runs under its walls), to the millpond's sheet's own edge, so the two never overlap: the canal's end's
+ * two corners first, then round. Null without an outfall or where its edges miss the pond's sheet.
+ */
+export function outfallWater(pond: Poly): Pt[] | null {
+    const o = canalOutfall();
+    if (!o) return null;
+    const under = CANAL_WIDTH / 2 + 0.1;
+    const hit = (side: -1 | 1) => {
+        const ox = o.x + o.nx * side * under;
+        const oz = o.z + o.nz * side * under;
+        const wx = o.dx * Math.cos(WING_ANGLE) + o.nx * side * Math.sin(WING_ANGLE);
+        const wz = o.dz * Math.cos(WING_ANGLE) + o.nz * side * Math.sin(WING_ANGLE);
+        let best: {t: number; i: number; p: Pt} | null = null;
+        for (let i = 0; i < pond.length; i++) {
+            const a = pond[i];
+            const b = pond[(i + 1) % pond.length];
+            const ex = b.x - a.x;
+            const ez = b.z - a.z;
+            const den = wx * ez - wz * ex;
+            if (Math.abs(den) < 1e-9) continue;
+            const t = ((a.x - ox) * ez - (a.z - oz) * ex) / den;
+            const u = ((a.x - ox) * wz - (a.z - oz) * wx) / den;
+            if (t > 0 && u >= 0 && u <= 1 && (!best || t < best.t)) best = {t, i, p: {x: ox + wx * t, z: oz + wz * t}};
+        }
+        return best ? {...best, start: {x: ox, z: oz}} : null;
+    };
+    const left = hit(1);
+    const right = hit(-1);
+    if (!left || !right) return null;
+    // The pond's edge between the two hits on the mouth's side: the shorter way round its sheet's corners.
+    const n = pond.length;
+    const forward = (right.i - left.i + n) % n;
+    const arc: Pt[] = [];
+    if (forward <= n / 2) for (let k = 1; k <= forward; k++) arc.push(pond[(left.i + k) % n]);
+    else for (let k = 0; k < n - forward; k++) arc.push(pond[(left.i - k + n) % n]);
+    return [right.start, left.start, left.p, ...arc, right.p];
+}
+
+/** The outfall's wing walls as drawn (`outfall.ts`): each its face, coping, end and back as quads (5th: 1 coping). */
+export function outfallWings(): Array<{line: Array<Pt & {top: number}>; quads: Array<[V3, V3, V3, V3, number]>; coping: number[]}> {
+    const o = canalOutfall();
+    if (!o) return [];
+    const out: Array<{line: Array<Pt & {top: number}>; quads: Array<[V3, V3, V3, V3, number]>; coping: number[]}> = [];
+    const foot = CANAL_LEVEL - 1.8;
+    for (const w of o.wings) {
+        const len = Math.hypot(w.bx - w.ax, w.bz - w.az);
+        const wx = (w.bx - w.ax) / len;
+        const wz = (w.bz - w.az) / len;
+        // Away from the water: the wing's left for the canal's left wall, its right for the right.
+        const mx = -wz * w.side;
+        const mz = wx * w.side;
+        const k = Math.max(2, Math.ceil(len / 0.25));
+        const pts = Array.from({length: k + 1}, (_, i) => {
+            const t = (len * i) / k;
+            const x = w.ax + wx * t;
+            const z = w.az + wz * t;
+            // (Its top over the bank behind it, down the bank to the water as the bank comes down, from the canal's
+            // coping's height at its start, never steeper than 1 in 2.)
+            const behind = H(x + mx * CANAL_COPING_THICK, z + mz * CANAL_COPING_THICK);
+            const top = Math.min(CANAL_COPING_TOP, Math.max(behind + 0.15, CANAL_LEVEL + 0.3, CANAL_COPING_TOP - 0.5 * t));
+            return {x, z, top, bx: x + mx * CANAL_COPING_THICK, bz: z + mz * CANAL_COPING_THICK, back: Math.min(behind, top) - 0.3};
+        });
+        const quads: Array<[V3, V3, V3, V3, number]> = [];
+        const coping: number[] = [];
+        const flip = w.side > 0;
+        const q = (a: V3, b: V3, c: V3, d: V3, kind: number) => quads.push(flip ? [a, b, c, d, kind] : [d, c, b, a, kind]);
+        for (let i = 1; i < pts.length; i++) {
+            const a = pts[i - 1];
+            const b = pts[i];
+            q([b.x, foot, b.z], [a.x, foot, a.z], [a.x, a.top, a.z], [b.x, b.top, b.z], 0);
+            q([a.x, a.top, a.z], [a.bx, a.top, a.bz], [b.bx, b.top, b.bz], [b.x, b.top, b.z], 1);
+            q([a.bx, a.back, a.bz], [b.bx, b.back, b.bz], [b.bx, b.top, b.bz], [a.bx, a.top, a.bz], 0);
+            coping.push(a.x, a.top, a.z, a.bx, a.top, a.bz, b.bx, b.top, b.bz, a.x, a.top, a.z, b.bx, b.top, b.bz, b.x, b.top, b.z);
+        }
+        // Its end in the water, and the wedge between the canal's coping and its own at the turn.
+        const e = pts[pts.length - 1];
+        q([e.x, foot, e.z], [e.bx, foot, e.bz], [e.bx, e.top, e.bz], [e.x, e.top, e.z], 0);
+        const s0 = pts[0];
+        const cx = o.x + o.nx * w.side * (CANAL_WALL_FACE + CANAL_COPING_THICK);
+        const cz = o.z + o.nz * w.side * (CANAL_WALL_FACE + CANAL_COPING_THICK);
+        q([s0.x, s0.top, s0.z], [cx, s0.top, cz], [s0.bx, s0.top, s0.bz], [s0.x, s0.top, s0.z], 1);
+        coping.push(s0.x, s0.top, s0.z, cx, s0.top, cz, s0.bx, s0.top, s0.bz);
+        out.push({line: pts, quads, coping});
+    }
+    return out;
 }
 
 /** A vertical wall along a polyline at `offset` from it, from y0 to y1, with coping. */
@@ -222,6 +333,8 @@ export function canalCopingTris(): number[] {
             }
         }
     }
+    // (And the outfall's wing walls' coping, down the bank to the millpond: `outfallWings`.)
+    for (const w of outfallWings()) out.push(...w.coping);
     return out;
 }
 /** The canal walls' coping's width (m). */
@@ -890,8 +1003,7 @@ function lamps(out: SceneryOut, plan: TownPlan, pits: readonly TreePit[]) {
         for (let j = 0; j < 1 + (seed % 3); j++) {
             const s = seed + j * 977;
             const rr = 0.985 + ((s >>> 3) % 40) / 1000;
-            const x = MILLPOND.x + Math.cos(a + j * 0.035) * MILLPOND.rx * rr;
-            const z = MILLPOND.z + Math.sin(a + j * 0.035) * MILLPOND.rz * rr;
+            const {x, z} = millpondAt(a + j * 0.035, rr);
             const size = 0.35 + ((s >>> 6) % 50) / 100;
             chunkFor(out, x, z).solid.rock(x, H(x, z) - 0.12, z, size, size * 0.6, size * 0.8, (s % 628) / 100, tone(s % 2 ? "#7d7a6c" : "#6f7465"), s);
             // (Lane SEAT, 2026-11-27: and again for the seat pass, which saw none of them: a yellow-legged gull resting at

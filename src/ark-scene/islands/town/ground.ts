@@ -9,7 +9,8 @@
 import {S, TOWN_SPREAD} from "@/ark-scene/islands/town/spread";
 import {ruralPondNorm} from "@/ark-scene/islands/town/rural";
 import {bounds, corners, inBox, inPoly, polylineDistance, polylineWithin, type Box, type Poly} from "@/ark-scene/islands/town/geom";
-import {CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_BASIN, inland, MILLPOND, TOWN_LEVEL, townPlan, type GreenKind, type TownPlan} from "@/ark-scene/islands/town/plan";
+import {CANAL, CANAL_LEVEL, CANAL_WIDTH, HARBOUR_BASIN, inland, MILLPOND, millpondNorm, TOWN_LEVEL, townPlan, type GreenKind, type TownPlan} from "@/ark-scene/islands/town/plan";
+import {canalOutfall, outfallMouth} from "@/ark-scene/islands/town/outfall";
 import {clipStreets, type ClipStreet} from "@/ark-scene/islands/town/street-clip";
 import {inSafari, safariDitch, safariWaterNorm, SAFARI_AREAS, SAFARI_WATERS, type SafariWater} from "@/ark-scene/islands/town/safari";
 
@@ -254,7 +255,13 @@ export function sampleTownGround(x: number, z: number): TownGroundSample {
     }
     // The canal: a walled channel (the walls are meshes); the towpaths stay at the town's level.
     // (Most of the grid is far from it: `polylineWithin` answers by the canal's bounds alone.)
-    if (polylineWithin(CANAL, x, z, CANAL_WIDTH / 2 + 0.55)) {
+    // (Past its end at the millpond it is the outfall's mouth, dug below, its wing walls holding the bank either side:
+    // `outfall.ts`.)
+    const outfall = canalOutfall();
+    const pastEnd = outfall !== null && (x - outfall.x) * outfall.dx + (z - outfall.z) * outfall.dz > 0 && Math.hypot(x - outfall.x, z - outfall.z) < CANAL_WIDTH / 2 + 1;
+    let inCanal = false;
+    if (!pastEnd && polylineWithin(CANAL, x, z, CANAL_WIDTH / 2 + 0.55)) {
+        inCanal = true;
         const distance = polylineDistance(CANAL, x, z);
         const t = smoothstep(CANAL_WIDTH / 2 + 0.55, CANAL_WIDTH / 2 - 0.2, distance);
         height = height + (CANAL_BED - height) * t;
@@ -266,8 +273,10 @@ export function sampleTownGround(x: number, z: number): TownGroundSample {
     // water's sheet stood on air at its rim with the sea's plane showing through below it. The bank now comes down to
     // just over the water at the rim (the sheet's edge tucked under it), a shallow shelf for the reeds, then the bed,
     // which stays above the sea's level.)
-    const pond = Math.hypot((x - MILLPOND.x) / MILLPOND.rx, (z - MILLPOND.z) / MILLPOND.rz);
-    if (pond < MILLPOND_BANK) {
+    // (Its shore in coves and points, `plan.ts` millpondShore: lane SURFACES, 12-05.)
+    const pond = millpondNorm(x, z);
+    // (Never over the canal's channel by its end: the bank rose inside its walls there, dry ground under its water.)
+    if (pond < MILLPOND_BANK && !(inCanal && outfall)) {
         if (pond >= 1) {
             height = height + (MILLPOND_RIM - height) * smoothstep(MILLPOND_BANK, 1, pond);
             surface = "bank";
@@ -275,6 +284,13 @@ export function sampleTownGround(x: number, z: number): TownGroundSample {
             height = MILLPOND_RIM - (MILLPOND_RIM - MILLPOND_SHELF) * smoothstep(1, 0.86, pond) - (MILLPOND_SHELF - MILLPOND_BED) * smoothstep(0.86, 0.5, pond);
             surface = height < CANAL_LEVEL ? "water" : "bank";
         }
+    }
+    // The canal's outfall into the millpond: between its wing walls, the canal's bed shelving up to the pond's, under
+    // the one water (lane SURFACES, coordinator 70's canal item, 12-05: the pond's bank stood over the canal's end).
+    const mouth = outfallMouth(x, z, outfall);
+    if (mouth !== null && outfall) {
+        height = Math.min(height, CANAL_BED + (MILLPOND_SHELF - 0.25 - CANAL_BED) * smoothstep(0, outfall.reach, mouth));
+        surface = "water";
     }
     const plan = townPlan();
     for (const w of plan.waters) {

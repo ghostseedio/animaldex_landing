@@ -20,7 +20,8 @@ import {DoubleSide, MeshStandardMaterial} from "three";
 import {ARK_TIME, ARK_WIND} from "@/ark-scene/glsl";
 import {hashText, inPoly, local, polylineLength, rng, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
-import {MILLPOND, type TownPlan} from "@/ark-scene/islands/town/plan";
+import {millpondAt, type TownPlan} from "@/ark-scene/islands/town/plan";
+import {outfallMouth} from "@/ark-scene/islands/town/outfall";
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {townWeather} from "@/ark-scene/islands/town/render/materials";
 import type {FarmGate, FarmProp} from "@/ark-scene/islands/town/farm";
@@ -540,6 +541,12 @@ export function fiveBarGate(geo: Geo, gate: FarmGate) {
 
 // MARK: - Reeds and lily pads
 
+/** Whether a point is in the canal's outfall's mouth or within 1.5 m of it (its water open, its wing walls clear). */
+function nearOutfall(x: number, z: number): boolean {
+    for (const [dx, dz] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) if (outfallMouth(x + dx, z + dz) !== null) return true;
+    return false;
+}
+
 /**
  * The millpond's and the farm pond's reeds (common reed and reedmace in clumps along the shallow margins, open where
  * the banks are mown by the paths) and the millpond's lily pads, as the asset library's plants.
@@ -547,27 +554,31 @@ export function fiveBarGate(geo: Geo, gate: FarmGate) {
 export function townPlantings(plan: TownPlan): TownAssetPlacement[] {
     const out: TownAssetPlacement[] = [];
     const r = rng(hashText("town-plantings"));
-    // The millpond: an ellipse; the margin is where the bank meets the water.
-    const pond = MILLPOND;
+    // The millpond: the margin is where the bank meets the water.
     const level = plan.waters.find((w) => w.kind === "millpond")?.level ?? 1.15;
+    // (Lane SURFACES, coordinator 70's canal item, 12-05: "a natural pond shoreline with reeds": along its shore in coves
+    // and points (`plan.ts` millpondShore), in beds three deep where they grow, clear of the canal's outfall.)
     for (let k = 0; k < 120; k++) {
         const a = (k / 120) * Math.PI * 2;
-        // Reeds on about half the margin, in runs (open where the park's lawns come down to the water).
-        if (noise3(Math.cos(a) * 3, 0, Math.sin(a) * 3) < 0.5) continue;
-        for (let j = 0; j < 2; j++) {
-            const rr = 0.94 + r() * 0.1;
-            const x = pond.x + Math.cos(a + (r() - 0.5) * 0.04) * pond.rx * rr;
-            const z = pond.z + Math.sin(a + (r() - 0.5) * 0.04) * pond.rz * rr;
+        // Reeds on more than half the margin, in runs (open where the park's lawns come down to the water).
+        if (noise3(Math.cos(a) * 3, 0, Math.sin(a) * 3) < 0.42) continue;
+        for (let j = 0; j < 3; j++) {
+            const rr = 0.93 + r() * 0.11;
+            const {x, z} = millpondAt(a + (r() - 0.5) * 0.04, rr);
             const y = Math.max(H(x, z), level - 0.6);
-            out.push({asset: r() < 0.6 ? "reeds-phragmites-a" : "reeds-cattail-a", x, y, z, rotation: r() * Math.PI * 2, scale: 0.8 + r() * 0.45, shade: 0.9 + r() * 0.15, cull: 140});
+            const asset = r() < 0.6 ? "reeds-phragmites-a" : "reeds-cattail-a";
+            const rotation = r() * Math.PI * 2;
+            const scale = 0.8 + r() * 0.45;
+            const shade = 0.9 + r() * 0.15;
+            if (nearOutfall(x, z)) continue;
+            out.push({asset, x, y, z, rotation, scale, shade, cull: 140});
         }
     }
     // Lily pads in the millpond's quieter half (the north-west), clear of the margin's reeds.
     for (let k = 0; k < 26; k++) {
         const a = Math.PI * (0.9 + r() * 0.9);
         const rr = 0.35 + r() * 0.5;
-        const x = pond.x + Math.cos(a) * pond.rx * rr;
-        const z = pond.z + Math.sin(a) * pond.rz * rr;
+        const {x, z} = millpondAt(a, rr);
         out.push({asset: r() < 0.5 ? "lily-pads-a" : "lily-pads-b", x, y: level + 0.01, z, rotation: r() * Math.PI * 2, scale: 1.4 + r() * 1.2, cull: 120});
     }
     // The farm pond: reeds round its edge.

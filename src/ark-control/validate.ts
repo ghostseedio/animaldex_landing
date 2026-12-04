@@ -302,7 +302,10 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     // leap's arc from the water's surface: `jump.ts` exitJumpOf.)
     const leap = p.mode === "ground" && p.clip === "leap";
     const arc = leap || last.clip === "leap";
-    const exit = leap && (m.leapFrom ? Boolean(m.leapFrom.exit) : last.mode === "swim" || last.mode === "paddle");
+    // (And from wading: the mover's `hopOut` leaps out of the shallows from its feet, under the water's surface, where the
+    // server's arc is from; refused here, a duck wading by the millpond's shore was put back at every hop. Lane SURFACES,
+    // 12-05.)
+    const exit = leap && (m.leapFrom ? Boolean(m.leapFrom.exit) : last.mode === "swim" || last.mode === "paddle" || last.mode === "wade");
     const jump = leap ? (exit ? exitJumpOf(a) : jumpOf(a)) : null;
     const bounds = jump ? jumpBounds(jump) : null;
     let leapFrom = m.leapFrom;

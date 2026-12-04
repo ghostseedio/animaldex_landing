@@ -184,16 +184,23 @@ test("lane SEAT: the millpond's edge stones are proxied in their chunks; the sea
     // (v3: the pond spread with the town, `spread.ts`: the stone nearest the spot spread with it, its top's highest corner.)
     const spot = spreadPt({x: -38.1, z: -73.47});
     let gull = spot;
-    if (TOWN_V3) {
+    let faceY = NaN;
+    {
+        // (Lane SURFACES 12-05: the stones on the pond's shore in coves, `millpondAt`, moved off the audit's spot, v2 or
+        // v3: the gull on the nearest stone's top, the middle of its nearest upward face.)
         const near = stones.get(townChunkOf(spot.x, spot.z))!.pos;
         let best = Infinity;
-        for (let i = 0; i < near.length; i += 3) {
-            const d = Math.hypot(near[i] - spot.x, near[i + 2] - spot.z) - near[i + 1] * 0.01;
-            if (d < best) [best, gull] = [d, {x: near[i], z: near[i + 2]}];
+        for (let i = 0; i < near.length; i += 9) {
+            const [ax, ay, az, bx, by, bz, cx, cy, cz] = near.slice(i, i + 9);
+            const ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+            const len = Math.hypot((by - ay) * (cz - az) - (bz - az) * (cy - ay), ny, (bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+            if (Math.abs(ny) < 0.8 * len) continue;
+            const mx = (ax + bx + cx) / 3;
+            const mz = (az + bz + cz) / 3;
+            const d = Math.hypot(mx - spot.x, mz - spot.z);
+            if (d < best) [best, gull, faceY] = [d, {x: mx, z: mz}, (ay + by + cy) / 3];
         }
-        // (A hand's width in from that corner, over the stone, towards the pond's middle.)
-        const k = 0.15 / Math.hypot(gull.x - S(-14), gull.z - S(-72));
-        gull = {x: gull.x + (S(-14) - gull.x) * k, z: gull.z + (S(-72) - gull.z) * k};
+        assert.ok(best < 3, `a stone's top within 3 m of the audit's spot: ${best}`);
     }
     const geo = stones.get(townChunkOf(gull.x, gull.z));
     assert.ok(geo && geo.triangles > 0, "the gull's chunk has its stones");
@@ -211,5 +218,6 @@ test("lane SEAT: the millpond's edge stones are proxied in their chunks; the sea
     const hits: SolidHit[] = [];
     assert.ok(solids.cast(gull.x, 3, gull.z, 0, -3, 0, ALL, hits), "a stone under the gull's spot");
     const top = Math.max(...hits.map((h) => h.y));
-    assert.ok(top > 1.45 && top < 1.65, `its top ${top}`);
+    // (The stone's own top under the gull, on the pond's bank: not sunk, not floating.)
+    assert.ok(top >= faceY - 0.01 && top > 1.2 && top < 1.65, `its top ${top} (face ${faceY})`);
 });

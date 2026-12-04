@@ -23,7 +23,7 @@ import {corners, ellipse, hashText, hashTextOn, hashTextPrefix, inBox, inPoly, l
 import {sampleTownGround, townBuildingFloor, townHeight} from "@/ark-scene/islands/town/ground";
 import {clearForItem, houseDoorU, terraceDoorU} from "@/ark-scene/islands/town/doors";
 import {deadwoodFoot, townDeadwood} from "@/ark-scene/islands/town/deadwood";
-import {CANAL, CANAL_LEVEL, CANAL_WIDTH, MILLPOND, townPlan, type Building, type Parcel, type TownPlan, type ZooSlot} from "@/ark-scene/islands/town/plan";
+import {CANAL, CANAL_LEVEL, CANAL_WIDTH, millpondAt, townPlan, type Building, type Parcel, type TownPlan, type ZooSlot} from "@/ark-scene/islands/town/plan";
 import {ZOO_ENCLOSURE_TYPES, ZOO_TYPES, type ZooEnclosureType} from "@/ark-scene/islands/town/zoo-types";
 import {SAFARI_KOPJES, SAFARI_TERMITES, SAFARI_WATERS, safariArea, safariWaterNorm} from "@/ark-scene/islands/town/safari";
 import {DOME_FEEDERS, DOME_ID, DOME_LAGOON, domeSpots} from "@/ark-scene/islands/town/dome";
@@ -249,8 +249,7 @@ function wildlifeSpots(plan: TownPlan): TownSpot[] {
     for (let k = 0; k < 28; k++) {
         const a = (k / 28) * Math.PI * 2;
         const r = k % 2 ? 0.55 : 1.08;
-        const x = MILLPOND.x + Math.cos(a) * MILLPOND.rx * r;
-        const z = MILLPOND.z + Math.sin(a) * MILLPOND.rz * r;
+        const {x, z} = millpondAt(a, r);
         // (p2 (land): a bank spot on the bank's ground, which now stands over the water's level.)
         out.push({x, y: r > 1 ? y(x, z) : CANAL_LEVEL, z, area: "garden_wildlife", where: "millpond", place: "millpond", sizes: SMALL_MEDIUM, protected: false});
     }
@@ -258,7 +257,7 @@ function wildlifeSpots(plan: TownPlan): TownSpot[] {
     for (let k = 0; k < 12; k++) {
         const a = ((k + 0.5) / 12) * Math.PI * 2;
         const r = k % 2 ? 0.9 : 0.3;
-        out.push({x: MILLPOND.x + Math.cos(a) * MILLPOND.rx * r, y: CANAL_LEVEL, z: MILLPOND.z + Math.sin(a) * MILLPOND.rz * r, area: "garden_wildlife", where: "millpond", place: "millpond", sizes: SMALL_MEDIUM, protected: false});
+        out.push({...millpondAt(a, r), y: CANAL_LEVEL, area: "garden_wildlife", where: "millpond", place: "millpond", sizes: SMALL_MEDIUM, protected: false});
     }
     for (const w of plan.waters) {
         if (w.kind !== "farm_pond") continue;

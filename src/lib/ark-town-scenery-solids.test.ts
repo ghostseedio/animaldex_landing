@@ -30,7 +30,9 @@ test("the drawn scenery is solid to the walkers, and they stand on the canal's c
     for (let i = 0; i < tris.length; i += 9 * 20) {
         const x = (tris[i] + tris[i + 3] + tris[i + 6]) / 3;
         const z = (tris[i + 2] + tris[i + 5] + tris[i + 8]) / 3;
-        assert.ok(t.height(x, z) > tris[i + 1] - 0.01, `on the coping (or a bridge over it), never under it, at ${x.toFixed(1)}, ${z.toFixed(1)}: ${t.height(x, z).toFixed(2)} vs ${tris[i + 1].toFixed(2)}`);
+        // (Its middle's height: the outfall's wing walls' coping slopes down the bank, lane SURFACES 12-05.)
+        const y = (tris[i + 1] + tris[i + 4] + tris[i + 7]) / 3;
+        assert.ok(t.height(x, z) > y - 0.01, `on the coping (or a bridge over it), never under it, at ${x.toFixed(1)}, ${z.toFixed(1)}: ${t.height(x, z).toFixed(2)} vs ${y.toFixed(2)}`);
         n++;
     }
     assert.ok(n > 20, `${n} coping points`);

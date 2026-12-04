@@ -11,18 +11,22 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type {ArkAnimal} from "@/ark-scene/types";
 import {sampleTownGround, townHeight} from "@/ark-scene/islands/town/ground";
-import {CANAL, CANAL_LEVEL, CANAL_WIDTH, MILLPOND} from "@/ark-scene/islands/town/plan";
+import {CANAL, CANAL_LEVEL, CANAL_WIDTH, MILLPOND, millpondAt} from "@/ark-scene/islands/town/plan";
 import {polylineDistance} from "@/ark-scene/islands/town/geom";
 import {townWetlandOf} from "@/ark-scene/islands/town/wetland";
+import {outfallMouth} from "@/ark-scene/islands/town/outfall";
 import {placeTownAnimals, type TownPlace} from "@/ark-scene/islands/town/placement";
 
 test("the millpond's bank meets its water all round, and its bed is over the sea", () => {
     for (let k = 0; k < 360; k++) {
         const a = (k / 360) * Math.PI * 2;
-        const at = (r: number) => ({x: MILLPOND.x + Math.cos(a) * MILLPOND.rx * r, z: MILLPOND.z + Math.sin(a) * MILLPOND.rz * r});
+        // (On its shore as dug, in coves and points: `plan.ts` millpondShore, lane SURFACES 12-05.)
+        const at = (r: number) => millpondAt(a, r);
         const rim = at(1);
         // (Where the canal leaves it, the bank is the canal's walled channel.)
         if (polylineDistance(CANAL, rim.x, rim.z) < CANAL_WIDTH / 2 + 6) continue;
+        // (And its outfall's mouth, between its wing walls: `outfall.ts`.)
+        if ([[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([dx, dz]) => outfallMouth(rim.x + dx, rim.z + dz) !== null)) continue;
         const h = townHeight(rim.x, rim.z);
         assert.ok(h >= CANAL_LEVEL + 0.02 && h < CANAL_LEVEL + 0.3, `rim at ${k}°: ${h.toFixed(2)} m for water at ${CANAL_LEVEL}`);
         // Out from the rim the bank climbs, never dipping under the water again.

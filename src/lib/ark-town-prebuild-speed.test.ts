@@ -214,7 +214,9 @@ const TOWN_DIGESTS = {
     // (Merged origin/main (TOWNFIX: church, canal bridges, library dressing) into p5 (zoospace): both changes, plan, areas, scenery, zoo.)
     // (p5 (rural): the countryside: its lobe's land, lane, fields, pond and buildings. p6 (zoo merge): both lobes, the dome's west and the fields' east.)
     // (ark-world-2: the street limes in the middle of their slabs with their tree pits (`treePits`), none where a pit would not lie on a slab; the plan only.)
-    plan: "47a3816fbc0c60d2",
+    // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
+    // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
+    plan: "56752be89490fd32",
     // (Lane ark-its-day: the nocturnal house's day round 15:00, its night residents fed at dusk; the areas carry the times.)
     // (3.3 fix, roof-perch.ts: the roofs', eaves' and ledges' perches lifted onto the drawn roofs: their heights only.)
     // (Merged 3.3 fixes + graphics pass 1: the wall climbers' places, the props lane's doors/fences/benches, the water
@@ -225,7 +227,9 @@ const TOWN_DIGESTS = {
     // (p4 (safari): the safari areas' spots, the car park's bays.)
     // (ZOO-PENGUINS: the penguin exhibit's pool box and its land and water spots, `penguin-pool.ts`.)
     // (ZOO-GRAPHICS m7: the barns' roof perches 5 cm up, onto the new steel ridge cap, `sheds.ts` sheetRoof; nothing else.)
-    areas: "835755cd62e57fe3",
+    // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
+    // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
+    areas: "4334ac76b3c10593",
     // (Lane GA: the ground's surface weights.)
     // (p4 (safari): the 12 × 12 grid, the safari's savanna, desert, mud, ditches and waterholes, the deeper strait.)
     // (p5 (zoospace): the dome's lobe of land west of the zoo, its lagoon cut into the ground.)
@@ -233,7 +237,9 @@ const TOWN_DIGESTS = {
     // (WORLD-TOWN streaming (a), a227261b: the grid now carries its block's `col0`, `row0` and `columns` (0, 0, the grid's size
     // for the whole grid), which the digest sees; every vertex's height, colour and surface weights are unchanged: the
     // digest of `{size, heights, colours, surfaces}` alone is still "0f189f45a6738ae7", checked when this was re-pinned.)
-    ground: "80b7591591ea501c",
+    // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
+    // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
+    ground: "33109477181058ef",
     // (Lane GA's street surfaces; lane TB: the zoo houses drawn with the zoo's day, `render/zoo-houses.ts`; the pets
     // kept at home in their displays, the aquarium's in its tanks, the ground animals clear of buildings. Lane GC: the
     // leafy hedges, flower beds, crops, farm things and gates, the canal's walls and lock, the zoo's barriers and
@@ -258,7 +264,9 @@ const TOWN_DIGESTS = {
     // the scenery digest without `furniture.spots` is still "6cc91b51c4ccec5e", checked when this was re-pinned.)
     // (SURFACES, 2026-12-05: no street furniture in another street's carriageway, `render/furniture.ts` put: a bin in
     // east_road's lane and two signs left out; was "74a94bb8b18c5d6b".)
-    sceneryAndBuildings: "049cf2311509d33f",
+    // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
+    // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
+    sceneryAndBuildings: "f0048490588b52ff",
     // (Graphics pass 1, lane PROPS: the zoo plaza's and closed plots' benches.)
     // (p2 (zoo): the aviaries' barrel-vault frame, netting and porch; every outdoor enclosure dressed as its habitat.)
     // (p3 (zoofix): the habitats' ground cover kept for the walk surfaces; the zoo's boulders recorded for instancing.)
@@ -300,7 +308,9 @@ const TOWN_DIGESTS = {
     // (Lane SEAT: a raised pool's swimmer kept inside its rim's inner faces by half its drawn length, not its middle alone,
     // `placement.ts` raisedPoolWater: the sea lion's two metres across the seal pool's rim.)
     // (ZOO-PENGUINS: a share of the penguins ashore on the exhibit's land spots, the seals on its water, `penguin-pool.ts`.)
-    places: "e5f83425edfc81e2"
+    // (Lane SURFACES, canal item 12-05: the millpond's shore in coves (`millpondShore`) and the canal's outfall (`outfall.ts`):
+    // the plan's pond sheet, its spots, the ground's bowl and mouth, the wing walls, stones and reeds, the pond's places.)
+    places: "32a7cf93e382d331"
 };
 
 test("the town's prebuild on the fixture: the same plan, areas, ground, scenery, buildings, zoo and places as before", async () => {
