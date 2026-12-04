@@ -6,7 +6,7 @@ import {arkHeartsEscape, decodeArkHeartsRules, type ArkHeartsRules} from "@/lib/
 import {ARK_LIFE_SO_FAR_ENGLISH, arkLifeSoFar, arkMomentText, arkMomentTone, decodeArkMoments, type ArkLifeSoFarWords, type ArkMoment} from "@/lib/ark-life-so-far";
 
 /**
- * "Life so far" (lane BIO, `lib/ark-life-so-far.ts`; behind `?lifestory` until `voyage_animal_moments_v1` is live): the
+ * "Life so far" (lane BIO, `lib/ark-life-so-far.ts`; in the reader's words, `ark.lifeSoFar`): the
  * animal's recorded moments, newest first, from the engine's own record. `part="line"`: its newest moment in one line
  * under its life on the card, which opens the life story; `part="list"`: the list at the top of the life story, the
  * newest four and "More". Lazy, as the card's other blocks, so /ark's static JavaScript stays inside its budget.
@@ -78,7 +78,7 @@ export default function ArkLifeSoFar({part, animalId, self, human = false, local
     const [open, setOpen] = useState<string | null>(null);
     const clock = now ?? Date.now();
     const stamp = (moment: ArkMoment) => arkHumanAgo(moment.at, clock, locale, "short");
-    const say = (moment: ArkMoment) => arkMomentText(moment, {self, human, words, escape: arkHeartsEscape(rules)});
+    const say = (moment: ArkMoment) => arkMomentText(moment, {self, human, words, locale, escape: arkHeartsEscape(rules)});
     const withBy = (moment: ArkMoment) => by && (moment.kind === "arrived" || moment.kind === "born");
 
     if (part === "line") {

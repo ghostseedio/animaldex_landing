@@ -18,6 +18,7 @@ import type {ArkTimeLeftWords} from "@/lib/ark-time-left";
 import type {ArkGraphWords} from "@/lib/ark-graph-words";
 import type {ArkRankingsWords} from "@/lib/ark-rankings-words";
 import type {ArkRelationsWords} from "@/lib/ark-relations";
+import type {ArkLifeSoFarWords} from "@/lib/ark-life-so-far";
 
 export type ArkHudWords = {
     label: string;
@@ -427,6 +428,8 @@ export type ArkIntroWords = {
 };
 
 export type ArkWords = {
+    /** Life so far on the card (lane BIO, `lib/ark-life-so-far.ts`), English key by key where a locale lacks one. */
+    lifeSoFar?: Partial<ArkLifeSoFarWords>;
     metaTitle: string;
     metaDescription: string;
     eyebrow: string;

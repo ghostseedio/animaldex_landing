@@ -4,9 +4,8 @@
  *
  * - `decodeArkMoments`: the read's answer, every field checked; anything unknown is dropped, never guessed.
  * - `arkLifeSoFar`: the list the card shows: a repeated trip to the same mate on the same Ark day said once.
- * - `arkMomentText`: one moment in words (English for now; `words` lays a locale's keys over them).
- * - `arkLifeStoryOn`: the display switch, `?lifestory` (or `globalThis.__arkLifeStory`), off by default until the read
- *   is live.
+ * - `arkMomentText`: one moment in words: English, with a locale's keys (`ark.lifeSoFar` in the locale files) laid
+ *   over them; a language without English articles says a name bare (`articles: "none"`).
  *
  * Nothing here is about a person: the read sends none. The card says who brought the animal (or whom it was born to)
  * with its own line, the same founders rules as its header (decision 483), on the "arrived" / "born" moment.
@@ -152,6 +151,8 @@ export function arkLifeSoFar(read: ArkMoments | null): ArkMoment[] {
 }
 
 export const ARK_LIFE_SO_FAR_ENGLISH = {
+    /** "en": names take "a"/"an" and "'s" (English); "none": a name is said bare, the templates carry the grammar. */
+    articles: "en" as "en" | "none",
     title: "Life so far",
     more: "More ({n})",
     less: "Less",
@@ -187,6 +188,10 @@ export const ARK_LIFE_SO_FAR_ENGLISH = {
     ateDung: "Fed on fresh dung",
     stoleCache: "Raided {other} food store",
     cacheStolen: "Its food store was raided by {other}",
+    /** Raided by an animal the record does not name. */
+    cacheStolenSome: "Its food store was raided",
+    /** Raided an animal's store the record does not name. */
+    stoleCacheSome: "Raided another animal's food store",
     cacheRehidden: "Hid its food store again",
     escaped: "Escaped {predator}",
     escapedShelter: "Escaped {predator} in a shelter",
@@ -227,18 +232,22 @@ const fill = (template: string, values: Record<string, string | number>): string
 
 /** "a Plains Zebra", "an Arctic Fox" (English); another language's words carry their own. */
 export function arkWithArticle(name: string): string {
+    return withArticleEn(name);
+}
+function withArticleEn(name: string): string {
     const an = /^[aeiou]/i.test(name) && !/^(uni|eu|one|use|usu|ura)/i.test(name);
     return `${an ? "an" : "a"} ${name}`;
 }
-/** "a Plains Zebra's", for "Raided a Plains Zebra's food store". */
-const possessive = (name: string) => `${arkWithArticle(name)}'s`;
 
 /**
  * One moment in words. `self`: the animal's own kind's name (a mate of its own kind is "Mated", not "Mated with a Plains
  * Zebra"); `human`: a person aboard (old age is "peaceful", as the card's life story says it).
  */
-export function arkMomentText(moment: ArkMoment, options: {self?: string | null; human?: boolean; /** A heart is a survived attack now (the server's rule): a return reads "Back after lying up", not another life. */ escape?: boolean; words?: Partial<ArkLifeSoFarWords>} = {}): string {
+export function arkMomentText(moment: ArkMoment, options: {self?: string | null; human?: boolean; /** A heart is a survived attack now (the server's rule): a return reads "Back after lying up", not another life. */ escape?: boolean; words?: Partial<ArkLifeSoFarWords>; /** The reader's locale, for numbers. */ locale?: string} = {}): string {
     const w: ArkLifeSoFarWords = {...ARK_LIFE_SO_FAR_ENGLISH, ...(options.words ?? {})};
+    const bare = w.articles === "none";
+    const arkWithArticle = (name: string) => (bare ? name : withArticleEn(name));
+    const possessive = (name: string) => (bare ? name : `${withArticleEn(name)}'s`);
     const other = (r: ArkMomentRef | undefined) => (r?.name && r.name !== options.self ? arkWithArticle(r.name) : null);
     switch (moment.kind) {
         case "arrived":
@@ -267,7 +276,7 @@ export function arkMomentText(moment: ArkMoment, options: {self?: string | null;
             const m = moment.distance;
             if (!m) return w.wentToMateNear;
             const way = moment.way === "fly" || moment.way === "air" ? w.flewToMate : moment.way === "water" || moment.way === "swim" ? w.swamToMate : w.wentToMate;
-            return fill(way, {m: m.toLocaleString("en")});
+            return fill(way, {m: m.toLocaleString(options.locale ?? "en")});
         }
         case "meal": {
             if (!moment.prey) return w.meal;
@@ -281,8 +290,8 @@ export function arkMomentText(moment: ArkMoment, options: {self?: string | null;
             return w.ateDung;
         case "cache_stolen": {
             const name = moment.other?.name ?? null;
-            if (moment.role === "victim") return name ? fill(w.cacheStolen, {other: arkWithArticle(name)}) : w.cacheStolen.replace(" by {other}", "");
-            return fill(w.stoleCache, {other: name ? possessive(name) : "a"});
+            if (moment.role === "victim") return name ? fill(w.cacheStolen, {other: arkWithArticle(name)}) : w.cacheStolenSome;
+            return name ? fill(w.stoleCache, {other: possessive(name)}) : w.stoleCacheSome;
         }
         case "cache_rehidden":
             return w.cacheRehidden;
@@ -352,14 +361,3 @@ export function arkMomentTone(moment: ArkMoment): "start" | "family" | "food" | 
     }
 }
 
-/** The display switch: `?lifestory` on the page or the embed (any value but `0`), or `globalThis.__arkLifeStory`. Off by default. */
-export function arkLifeStoryOn(): boolean {
-    const g = globalThis as {__arkLifeStory?: boolean; location?: {search?: string}};
-    if (g.__arkLifeStory === true) return true;
-    try {
-        const params = new URLSearchParams(g.location?.search ?? "");
-        return params.has("lifestory") && params.get("lifestory") !== "0";
-    } catch {
-        return false;
-    }
-}

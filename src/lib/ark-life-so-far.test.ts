@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ARK_MOMENT_KINDS, arkLifeSoFar, arkLifeStoryOn, arkMomentText, arkMomentTone, decodeArkMoments, type ArkMoment} from "@/lib/ark-life-so-far";
+import {ARK_MOMENT_KINDS, arkLifeSoFar, arkMomentText, arkMomentTone, decodeArkMoments, type ArkMoment} from "@/lib/ark-life-so-far";
 
 const MATE = "fc5a1b8e-b6bc-4933-85f3-079d66992195";
 const HERON = "41251c2f-f766-4e34-a24e-72cf71684f41";
@@ -89,22 +89,11 @@ test("words: each moment, with the hunter, the prey and a mate of another kind n
     }
 });
 
-test("the switch: off by default; on with ?lifestory (not ?lifestory=0) or the global", () => {
-    const g = globalThis as {__arkLifeStory?: boolean; location?: unknown};
-    const before = g.location;
-    try {
-        g.location = {search: ""};
-        assert.equal(arkLifeStoryOn(), false);
-        g.location = {search: "?lifestory"};
-        assert.equal(arkLifeStoryOn(), true);
-        g.location = {search: "?x=1&lifestory=1"};
-        assert.equal(arkLifeStoryOn(), true);
-        g.location = {search: "?lifestory=0"};
-        assert.equal(arkLifeStoryOn(), false);
-        g.__arkLifeStory = true;
-        assert.equal(arkLifeStoryOn(), true);
-    } finally {
-        delete g.__arkLifeStory;
-        g.location = before;
-    }
+test("another language: its own words, names said bare (no English article), numbers in its own way", () => {
+    const base = {at: Date.parse("2026-11-24T18:00:00Z"), arkDay: 1, island: null, area: null} as const;
+    const words = {articles: "none" as const, caught: "Fing {prey}", wentToMate: "Reiste {m} m zu einem Partner", flewToMate: "Flog {m} m zu einem Partner"};
+    assert.equal(arkMomentText({...base, id: "c", kind: "meal", prey: "Eurasian Wren"} as ArkMoment, {words}), "Fing Eurasian Wren");
+    assert.equal(arkMomentText({...base, id: "d", kind: "went_to_mate", distance: 1250, way: "fly"}, {words, locale: "de"}), "Flog 1.250 m zu einem Partner");
+    // English as before.
+    assert.equal(arkMomentText({...base, id: "e", kind: "meal", prey: "Eurasian Wren"} as ArkMoment), "Caught a Eurasian Wren");
 });

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET: one Ark animal's life so far (`voyage_animal_moments_v1`, AnimalDex migration 20270102100000), for the /ark card's
- * "Life so far" (lane BIO, behind `?lifestory` until the read is live): its recorded moments, newest first. Public and
+ * "Life so far" (lane BIO): its recorded moments, newest first. Public and
  * the same for everyone (the read names no person), so read anonymously and cached briefly.
  *
  * `{moments: null}` when there is none: the function is not applied yet (PostgREST's PGRST202), the animal is unknown,

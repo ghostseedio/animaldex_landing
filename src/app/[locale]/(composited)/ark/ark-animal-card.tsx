@@ -27,7 +27,6 @@ import {ArkFilled, useCardFocus} from "@/app/[locale]/(composited)/ark/ark-card-
 import type {ArkAnimalHearts, ArkHeartsWordsFor} from "@/lib/ark-hearts";
 import type {ArkHeartsRules} from "@/lib/ark-hearts-rules";
 import {arkCycleKey, arkCycleOf, arkCycleStep, type ArkCycle} from "@/lib/ark-cycle";
-import {arkLifeStoryOn} from "@/lib/ark-life-so-far";
 
 /**
  * The tapped animal's card along the world's foot (decision 240, owner 2026-11-12: "should be showing all the animals
@@ -63,7 +62,7 @@ const ArkItsDay = lazy(() => import("@/app/[locale]/(composited)/ark/ark-its-day
 const ArkCardCare = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-care"));
 // BROODS: a parent's brood line ("9 eggs · 7 left"), from the engine's brood read; nothing while its switch is off.
 const ArkCardBrood = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-brood"));
-/** Life so far (lane BIO, behind `?lifestory`): its recorded moments, newest first; loaded only while the switch is on. */
+/** Life so far (lane BIO): its recorded moments, newest first, in the reader's words (`ark.lifeSoFar`). */
 const ArkLifeSoFar = lazy(() => import("@/app/[locale]/(composited)/ark/ark-life-so-far"));
 
 /** A tapped animal's life story (`voyage_animal_life_v1`), as ark-view reads it. */
@@ -310,8 +309,6 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
         scene()?.setFlowWords?.(locale.startsWith("en") ? null : words.flow ?? null);
     }, [scene, locale, words.flow]);
     const status = useAnimalStatus(scene, animal.id);
-    // Life so far (lane BIO): off unless `?lifestory` (until voyage_animal_moments_v1 is live).
-    const [lifeSoFar] = useState(arkLifeStoryOn);
     const [dayOpen, setDayOpen] = useState<string | null>(null);
     const dayShown = dayOpen === animal.id;
     // Its rhythm against System Dynamics is not on the card (owner 2026-11-20: jargon a new visitor cannot read).
@@ -428,7 +425,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
     ) : (
         <><span className="text-ink-400">{words.broughtBy}</span> <span className="font-semibold text-ink-100">{facts.bringers}</span></>
     );
-    const lifeSoFarProps = lifeSoFar && !placeholder ? {animalId: animal.id, self: animal.name, human: arkIsHuman(animal), locale, by: byLine, now: minute * 60_000 + 59_999} : null;
+    const lifeSoFarProps = !placeholder ? {animalId: animal.id, self: animal.name, human: arkIsHuman(animal), locale, words: words.lifeSoFar ?? null, by: byLine, now: minute * 60_000 + 59_999} : null;
     return (
         <div ref={bandRef} onKeyDown={onKeyDown} data-testid="ark-animal-card" className="ark-card-glass rows-in pointer-events-auto absolute inset-x-0 bottom-0 border-t border-white/[0.12]" role="region" aria-labelledby={`ark-card-${animal.id}`}>
             <div className="mx-auto w-full max-w-[86rem] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-8 md:pb-4 md:pt-3.5">
@@ -502,7 +499,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         {placeholder ? null : <Suspense fallback={null}><ArkCardCare animalId={animal.id} words={words.care} locale={locale} /></Suspense>}
                         {/* BROODS (docs/ark/broods.md 7): its clutch or litter as the record has it: how many, how many left, who took them. */}
                         {placeholder ? null : <Suspense fallback={null}><ArkCardBrood animalId={animal.id} words={words.broods} locale={locale} article={broodArticle} /></Suspense>}
-                        {/* Life so far (behind `?lifestory`): its newest recorded moment; the whole list opens in its life story. */}
+                        {/* Life so far: its newest recorded moment; the whole list opens in its life story. */}
                         {lifeSoFarProps && !storyOpen ? <Suspense fallback={null}><ArkLifeSoFar part="line" {...lifeSoFarProps} onOpen={onStory} /></Suspense> : null}
                         {lives && animal.mine ? <ArkLivesRow entry={lives.entry} words={lives.words} locale={locale} cost={lives.cost} onRestored={lives.onRestored} heartsInHeader /> : null}
                         {placeholder ? <p className="text-[11.5px] leading-snug text-ink-400">{words.life.placeholder}</p> : null}
