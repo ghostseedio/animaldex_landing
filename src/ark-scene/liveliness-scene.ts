@@ -18,8 +18,10 @@ import {GARDEN_POND} from "@/ark-scene/micro-decor";
 import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {sizeOf} from "@/ark-scene/ark-variation";
 import type {QualityTier} from "@/ark-scene/post";
-import {attachPoints, surfaceAt, type ArkEnvironment} from "@/ark-scene/sampler";
+import {attachPoints, attachPointsNear, surfaceAt, type ArkEnvironment} from "@/ark-scene/sampler";
 import {ArkFireflies, fireflyFit, firefliesAtHour, type FireflyHabitat} from "@/ark-scene/fireflies";
+import {ArkSmallLife, hazeFit, planktonFit, sunDirection, type SmallAnchor, type SmallHabitat} from "@/ark-scene/small-life";
+import {sunAzimuth, sunElevation} from "@/lib/ark-daylight";
 import {footOf, groundOfSurface, heardWalkers, type ArkFxSound, type StepGround} from "@/lib/ark-footsteps";
 
 /** The trunks (bark attach points) in 10 m cells, built once: an animal's cover is looked up near its home, not over all of them. */
@@ -131,6 +133,8 @@ export type LiveHooks = {
     heightAt: (x: number, z: number) => number;
     /** PERF 12-04: a footfall's ground where the scene knows better than the wild island's (the town's), else null. */
     stepGroundAt?: (x: number, z: number, y: number) => StepGround | null;
+    /** SMALL LIFE: the haze's and plankton's ground where the scene knows better than the wild island's (the town's), else null. */
+    smallHabitatAt?: (x: number, z: number, wetness: number) => ReturnType<SmallHabitat> | null;
     /** sig-young: deep enough water to swim in at a point (the scene's own judgement, the same as where a rider rides): a grebe's chicks ride only over it. Absent: everywhere. */
     deepWater?: (x: number, z: number) => boolean;
     /** 3.3 batch (C): a young one's recorded parents (`young-care.ts` `Lineage`, the record's births), or null: the seeded pick. */
@@ -185,6 +189,10 @@ export class ArkLiveliness {
     readonly weatherFx: WeatherFx;
     /** Fireflies over the meadows and the water's edges on a warm evening (LOOK brief 3 item 2). */
     private readonly fireflies: ArkFireflies;
+    /** SMALL LIFE as scenery (`small-life.ts`): midge haze, flies, specks from the grass, aphids, plankton. */
+    readonly smallLife: ArkSmallLife;
+    private smallAnchors: {flies: SmallAnchor[]; specks: SmallAnchor[]; feeding: SmallAnchor[]} = {flies: [], specks: [], feeding: []};
+    private smallZone = {at: -1e9, zone: "grassland", wet: 0};
     readonly traces: Traces;
     weather: ArkWeather;
     tide: ArkTide;
@@ -261,7 +269,8 @@ export class ArkLiveliness {
         this.weatherFx = new WeatherFx(options.tier, options.fog, options.renderer);
         this.traces = new Traces(options.tier);
         this.fireflies = new ArkFireflies(options.tier);
-        this.root.add(this.weatherFx.root, this.traces.root, this.fireflies.root);
+        this.smallLife = new ArkSmallLife(options.tier);
+        this.root.add(this.weatherFx.root, this.traces.root, this.fireflies.root, this.smallLife.root);
         this.audio = new ArkAudio({soundBase: options.soundBase, tier: soundTier(options.tier, false), onCredits: options.onSoundCredits});
     }
 
@@ -270,6 +279,7 @@ export class ArkLiveliness {
         this.lite = lite;
         this.weatherFx.setTier(tier, lite);
         this.fireflies.setTier(tier, lite);
+        this.smallLife.setTier(tier, lite);
         this.traces.setTier(tier);
         this.audio.setTier(soundTier(tier, lite));
     }
@@ -280,8 +290,33 @@ export class ArkLiveliness {
         return {fit: fireflyFit(surface.weights, surface.waterDepth), top: surface.height + surface.waterDepth};
     };
 
+    /** SMALL LIFE: where the haze and the plankton live, the top of the ground or the water, the zone (its seasons). */
+    private readonly smallHabitat: SmallHabitat = (x, z) => {
+        const town = this.options.hooks.smallHabitatAt?.(x, z, this.environment.wetness);
+        if (town) return town;
+        const surface = surfaceAt(x, z, this.environment);
+        return {haze: hazeFit(surface.weights, surface.waterDepth, surface.wetness), plankton: planktonFit(surface.waterDepth), top: surface.height + surface.waterDepth, ground: surface.height, zone: surface.zone};
+    };
+
+    /** SMALL LIFE: the town's garden plants near a point (the scene's, loaded with the town). */
+    private townPlants: ((x: number, z: number, reach: number) => Array<{x: number; y: number; z: number}>) | null = null;
+
+    /** SMALL LIFE: the garden's plants near a point (aphids): flower heads and leaves in the farm and garden zone, and the town's beds. */
+    private readonly gardenPlants = (x: number, z: number, reach: number) => {
+        const out: Array<{x: number; y: number; z: number}> = this.townPlants ? this.townPlants(x, z, reach) : [];
+        for (const p of attachPointsNear(x, z, reach)) if ((p.tag === "flower_head" || p.tag === "leaf") && p.zone === "farm_garden") out.push(p.position);
+        return out;
+    };
+
+    /** SMALL LIFE: this frame's anchors from the scene (nearest the camera first), and the town's garden plants. */
+    setSmallAnchors(anchors: {flies: SmallAnchor[]; specks: SmallAnchor[]; feeding: SmallAnchor[]}, townPlants: (x: number, z: number, reach: number) => Array<{x: number; y: number; z: number}>) {
+        this.smallAnchors = anchors;
+        this.townPlants = townPlants;
+    }
+
     setReducedMotion(reduced: boolean) {
         this.reducedMotion = reduced;
+        this.smallLife.setReducedMotion(reduced);
         this.weatherFx.setReducedMotion(reduced);
         this.traces.setReducedMotion(reduced);
     }
@@ -1072,6 +1107,27 @@ export class ArkLiveliness {
         this.weatherFx.update({rain: this.environment.rain, wind: this.environment.wind, windDirection: this.environment.windDirection, fog: this.environment.fog, storm: this.environment.storm, lightning, lightningPlace: lightning > 0 ? lightningPlace(Math.floor(this.nowMs / LIGHTNING_SLOT_MS)) : null, seaLevel: this.seaLevel, underwater, groundAt: this.options.hooks.heightAt}, camera, target, fog, this.horizon, this.options.renderer, width, height);
         const fireflies = underwater ? 0 : firefliesAtHour({hours, cold: this.weather.cold, insects: this.weather.insects, wind: this.environment.wind, rain: this.environment.rain});
         this.fireflies.update(fireflies, target, this.fireflyHabitat, elapsed, this.options.renderer.domElement.height);
+        // SMALL LIFE: the zone at the view (its seasons) every second or so; the fields found again when the ground's wetness moves.
+        if (elapsed - this.smallZone.at > 1 || elapsed < this.smallZone.at) {
+            const here = surfaceAt(target.x, target.z, this.environment);
+            if (Math.abs(here.wetness - this.smallZone.wet) > 0.15) this.smallLife.reset();
+            this.smallZone = {at: elapsed, zone: this.smallHabitat(target.x, target.z).zone, wet: Math.abs(here.wetness - this.smallZone.wet) > 0.15 ? here.wetness : this.smallZone.wet};
+        }
+        const elevation = sunElevation(hours);
+        this.smallLife.update({
+            weather: {elevation, cold: this.weather.cold, wind: this.environment.wind, rain: this.environment.rain, insects: this.weather.insects},
+            arkDay: this.arkDayNow,
+            zone: this.smallZone.zone,
+            target,
+            habitat: this.smallHabitat,
+            anchors: this.smallAnchors,
+            gardenPlants: this.gardenPlants,
+            pixelHeight: this.options.renderer.domElement.height,
+            fov: camera.fov,
+            sun: sunDirection(elevation, sunAzimuth(hours)),
+            time: elapsed,
+            underwater
+        });
         this.traces.step(elapsed);
         // Sound: the animals heard this frame, the beds round the camera (a few times a second).
         if (this.audio.playing) {
@@ -1188,6 +1244,7 @@ export class ArkLiveliness {
         this.audio.dispose();
         this.weatherFx.dispose();
         this.fireflies.dispose();
+        this.smallLife.dispose();
         this.traces.dispose();
     }
 }

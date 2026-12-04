@@ -197,13 +197,14 @@ import {callReach, clearOver, freshestTrail, halfLife, laysTrail, loadSenseTable
 import {ScentTrail} from "@/ark-scene/scent-trail";
 import {longCallType, type HeardCall} from "@/ark-scene/senses";
 import {ArkLiveliness, type LiveAnimal, type LivePin} from "@/ark-scene/liveliness-scene";
+import {planktonFit, speckFit, type SmallAnchor} from "@/ark-scene/small-life";
 import {attachVary, setVary, setVaryPower} from "@/ark-scene/ark-variation";
 import type {ArkPowerCandidate, ArkPowerFrame, ArkPowerShow} from "@/ark-scene/power-show";
 import type {ArkPower} from "@/ark-scene/power-table";
 import {tideFit} from "@/lib/ark-liveliness";
 import {ARK_ENV as ARK_ENVIRONMENT, ARK_WIND as ARK_WIND_VECTOR} from "@/ark-scene/glsl";
 import {WATER_WIND} from "@/ark-scene/terrain";
-import {allAttachPoints, attachSway, groundNormal, setAttachHomePlots, type ArkEnvironment, type AttachPoint} from "@/ark-scene/sampler";
+import {allAttachPoints, attachSway, groundNormal, setAttachHomePlots, surfaceAt, type ArkEnvironment, type AttachPoint} from "@/ark-scene/sampler";
 import {arkHatchNest, type ArkAct, type ArkEventAnimal} from "@/lib/ark-life";
 import {BehaviourDirector, BehaviourRandom} from "@/lib/talking-models/behaviour";
 import {
@@ -1396,6 +1397,18 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 if (!isl || !isl.contains(x, z)) return null;
                 const ground = sampleTownGround(x - isl.origin.x, z - isl.origin.z);
                 return y > ground.height + 0.12 ? "floor" : groundOfTown(ground.surface);
+            },
+            // SMALL LIFE: the town's ground for the haze and the plankton (its ponds, never its sea; its mud and grass).
+            smallHabitatAt: (x, z, wetness) => {
+                const isl = island;
+                if (!isl || !isl.contains(x, z)) return null;
+                const surface = sampleTownGround(x - isl.origin.x, z - isl.origin.z).surface;
+                const ground = heightAt(x, z);
+                const top = Math.max(waterTopAt(x, z), ground);
+                const kind = groundOfTown(surface);
+                const damp = Math.min(Math.max((wetness - 0.2) / 0.4, 0), 1);
+                const haze = surface === "water" ? 1 : kind === "mud" ? 0.8 : kind === "grass" || kind === "leaves" ? 0.6 * damp : 0;
+                return {haze, plankton: planktonFit(top - ground), top, ground, zone: surface === "desert" ? "desert" : "grassland"};
             },
             // sig-young: water deep enough to swim in (a grebe's, a swan's, a hippo's young ride only over it, `young-ways.ts`).
             deepWater: (x, z) => waterTopAt(x, z) - heightAt(x, z) > DEEP_WATER
@@ -6089,6 +6102,118 @@ const walkOf = (slug: string): number => {
         reactiveMs = performance.now() - t0;
     };
 
+    // MARK: SMALL LIFE as scenery (`small-life.ts`, lane LOOK for coordinator 70, owner-approved 12-05): its anchors, each
+    // frame, nearest the camera first. Flies: a carcass, a meal being eaten, a big grazer. Specks: one walking through the
+    // grass. Feeding: an insect-eater foraging on the ground, a filter feeder at its food (the specks where its mouth goes
+    // down; nothing in its mouth). Reused arrays.
+    /** The town's garden plants (its flower beds and allotment beds, world frame), loaded once the town is up (aphids). */
+    let gardenBedPlants: Array<{x: number; y: number; z: number}> | null = null;
+    let gardenBedsFor: ArkIslandScene | null = null;
+    const gardenPlantsNear = (x: number, z: number, reach: number): Array<{x: number; y: number; z: number}> => {
+        const town = island;
+        if (!town) return [];
+        if (gardenBedsFor !== town) {
+            gardenBedsFor = town;
+            gardenBedPlants = null;
+            // (The allotments' crops, where `render/scenery.ts` allotmentBeds draws them: on top of a cabbage's head, a bean
+            // row's growing tips (black bean aphids), a potato's haulm, a lettuce. The flower beds' plants are laid out at
+            // random there, so none on them: an aphid off its leaf would float.)
+            void import("@/ark-scene/islands/town/allotments").then(({townAllotmentBeds}) => {
+                if (gardenBedsFor !== town) return;
+                const o = town.origin;
+                const out: Array<{x: number; y: number; z: number}> = [];
+                for (const bed of townAllotmentBeds(townPlan())) {
+                    const b = bed.box;
+                    const top = bed.top - 0.03;
+                    const c = Math.cos(b.rot);
+                    const sn = Math.sin(b.rot);
+                    const put = (lx: number, lz: number, up: number) => out.push({x: o.x + b.x + lx * c - lz * sn, y: top + up, z: o.z + b.z + lx * sn + lz * c});
+                    if (bed.crop === "cabbage") for (let lz = -b.d / 2 + 0.35; lz < b.d / 2 - 0.2; lz += 0.5) for (const lx of [-0.28, 0.28]) put(lx, lz, 0.27);
+                    else if (bed.crop === "beans") for (let lz = -b.d / 2 + 0.3; lz < b.d / 2 - 0.2; lz += 0.6) put(0, lz, 1.73);
+                    else if (bed.crop === "potatoes") for (let lz = -b.d / 2 + 0.35; lz < b.d / 2 - 0.2; lz += 0.45) put(0, lz, 0.46);
+                    else if (bed.crop === "salad") for (let lz = -b.d / 2 + 0.25; lz < b.d / 2 - 0.15; lz += 0.3) for (const lx of [-0.36, 0, 0.36]) put(lx, lz, 0.13);
+                }
+                gardenBedPlants = out;
+            });
+        }
+        return gardenBedPlants ? gardenBedPlants.filter((p) => Math.abs(p.x - x) < reach && Math.abs(p.z - z) < reach) : [];
+    };
+    /** Grass to walk through there (the town's own surfaces in the town). */
+    const speckGround = (x: number, z: number): boolean => {
+        const isl = island;
+        if (isl && isl.contains(x, z)) {
+            const kind = groundOfTown(sampleTownGround(x - isl.origin.x, z - isl.origin.z).surface);
+            return kind === "grass" || kind === "leaves";
+        }
+        return speckFit(surfaceAt(x, z).weights) > 0.4;
+    };
+    const smallFlies: SmallAnchor[] = [];
+    const smallSpecks: SmallAnchor[] = [];
+    const smallFeeding: SmallAnchor[] = [];
+    const SMALL_REACH = 30;
+    let smallAnchorsMs = 0;
+    const smallLifeAnchors = (list: Array<{entry: Entry; distance: number; pose: Pose; modelHeight: number}>) => {
+        const started = performance.now();
+        smallFlies.length = 0;
+        smallSpecks.length = 0;
+        smallFeeding.length = 0;
+        const cx = camera.position.x;
+        const cz = camera.position.z;
+        carcassGhosts.forEach(({ghost, row}, id) => {
+            if (row.stage !== "fresh" && row.stage !== "bones") return;
+            const d = Math.hypot(ghost.place.x - cx, ghost.place.z - cz);
+            if (d < SMALL_REACH) smallFlies.push({key: `carcass:${id}`, x: ghost.place.x, y: Math.max(heightAt(ghost.place.x, ghost.place.z), 0), z: ghost.place.z, on: row.stage === "fresh" ? 1 : 0.4, size: Math.max(ghost.length, 0.4), d} as SmallAnchor & {d: number});
+        });
+        if (liveMeals.size) {
+            for (const eater of liveMeals.feeding(worldMs() / 1000)) {
+                const at = entryById.get(eater)?.act;
+                if (!at) continue;
+                const d = Math.hypot(at.x - cx, at.z - cz);
+                if (d < SMALL_REACH) smallFlies.push({key: `meal:${eater}`, x: at.x, y: Math.max(heightAt(at.x, at.z), 0), z: at.z, on: 1, size: 0.8, d} as SmallAnchor & {d: number});
+            }
+        }
+        for (const c of list) {
+            if (c.distance > SMALL_REACH) continue;
+            const e = c.entry;
+            const sp = e.sched?.pose;
+            const profile = e.sched?.profile;
+            if (!sp || !profile) continue;
+            const pose = c.pose;
+            const ground = Math.max(heightAt(pose.x, pose.z), 0);
+            const onGround = !pose.afloat && !sp.aloft && Math.abs(pose.base - ground) < 0.15;
+            const diet = profile.diet;
+            // Flies round a big grazer or browser on land (horse flies and face flies keep to cattle and horses).
+            if (onGround && (diet === "grazer" || diet === "browser") && e.length >= 1.3) smallFlies.push({key: e.animal.id, x: pose.x, y: ground + c.modelHeight * 0.45, z: pose.z, on: 0.7, size: e.length, d: c.distance} as SmallAnchor & {d: number});
+            // Specks lifting ahead of one walking through the grass.
+            if (onGround && sp.moving && e.length >= 0.35) {
+                const ahead = e.length * 0.35;
+                smallSpecks.push({key: e.animal.id, x: pose.x + Math.sin(pose.yaw) * ahead, y: ground, z: pose.z + Math.cos(pose.yaw) * ahead, on: 1, size: e.length, d: c.distance} as SmallAnchor & {d: number});
+            }
+            // A small-life meal: its specks where its mouth goes down.
+            const doing = sp.doing;
+            // (Not a spider's or a beetle's: specks the size of its own body would read as prey in its jaws.)
+            if (e.state.asleep || e.length < 0.05 || (doing !== "forage" && doing !== "graze")) continue;
+            const reachOut = e.length * 0.5;
+            const mx = pose.x + Math.sin(pose.yaw) * reachOut;
+            const mz = pose.z + Math.cos(pose.yaw) * reachOut;
+            if (diet === "insects" && onGround) smallFeeding.push({key: e.animal.id, x: mx, y: Math.max(heightAt(mx, mz), 0), z: mz, on: 1, size: e.length, d: c.distance} as SmallAnchor & {d: number});
+            else if ((diet === "filter" || diet === "algae") && pose.afloat) smallFeeding.push({key: e.animal.id, x: mx, y: waterTopAt(mx, mz), z: mz, on: 1, size: e.length, water: true, d: c.distance} as SmallAnchor & {d: number});
+        }
+        const near = (a: SmallAnchor, b: SmallAnchor) => (a as SmallAnchor & {d: number}).d - (b as SmallAnchor & {d: number}).d;
+        smallFlies.sort(near);
+        smallSpecks.sort(near);
+        smallFeeding.sort(near);
+        // (Specks only where there is grass to walk through: looked up for the nearest few.)
+        let kept = 0;
+        for (const a of smallSpecks) {
+            if (kept >= 8) break;
+            if (speckGround(a.x, a.z)) smallSpecks[kept++] = a;
+        }
+        smallSpecks.length = kept;
+        liveliness.setSmallAnchors({flies: smallFlies, specks: smallSpecks, feeding: smallFeeding}, gardenPlantsNear);
+        smallAnchorsMs += (performance.now() - started - smallAnchorsMs) * 0.05;
+    };
+
     // MARK: Cross reactions' people (`cross-reactions.ts`): the town's people out of doors near the camera (a dog barks at
     // one going by, a goose hisses, a bird flushes) and the carers at work (farm animals follow them). Reused arrays.
     const crossPeople: CrossPerson[] = [];
@@ -9035,6 +9160,8 @@ const walkOf = (slug: string): number => {
         if (scheduleOn && !reducedMotion) stepReactive(candidates, dt);
         // Powers you can see (decision 420): after the reactive layer, on the same poses; the looks even with motion off.
         if (powerShow) powerShow.step(candidates as unknown as ArkPowerCandidate[], dt, {now: worldMs() / 1000, motion: scheduleOn && !reducedMotion && !liteOn(), shift: powerShift});
+        // SMALL LIFE (`small-life.ts`): the flies, the specks from the grass and a small-life meal's specks, from the drawn poses.
+        if (!reducedMotion && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkSmallLifeOff?: boolean}).__arkSmallLifeOff)) smallLifeAnchors(candidates);
         perf.lap("reactive");
         if (scheduleOn && !reducedMotion) {
             const started = performance.now();
@@ -16093,6 +16220,26 @@ const walkOf = (slug: string): number => {
         animalsXZ: () => entries.filter((e) => e.sched?.pose).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, x: Math.round(e.sched!.pose!.x * 10) / 10, z: Math.round(e.sched!.pose!.z * 10) / 10})),
         cross: () => entries.filter((e) => e.reactive?.cross).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, action: e.reactive!.action, cross: e.reactive!.cross, lift: e.reactive!.lift ?? 0, looking: e.reactive!.looking, x: e.crossAt?.x ?? null, y: e.crossAt?.y ?? null, z: e.crossAt?.z ?? null}))
     });
+    if (process.env.NODE_ENV !== "production") {
+        const insectsDoing = () => entries.filter((e) => e.sched?.profile.diet === "insects" && e.sched.pose);
+        Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {
+            smallLife: () => ({
+                cpuMs: {update: liveliness.smallLife.ms, anchors: smallAnchorsMs},
+                amounts: liveliness.smallLife.amounts,
+                shown: liveliness.smallLife.shown,
+                visible: liveliness.smallLife.root.visible,
+                homes: liveliness.smallLife.homes(),
+                feeders: smallFeeding.map((a) => ({id: a.key, slug: entryById.get(a.key)?.animal.model_slug ?? null})),
+                insectDoings: insectsDoing().reduce<Record<string, number>>((m, e) => ((m[e.sched!.pose!.doing] = (m[e.sched!.pose!.doing] ?? 0) + 1), m), {}),
+                insectForagers: insectsDoing().filter((e) => e.sched!.pose!.doing === "forage").slice(0, 40).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, x: e.sched!.pose!.x, z: e.sched!.pose!.z, aloft: e.sched!.pose!.aloft, length: e.length}))
+            }),
+            surfaceHere: (x: number, z: number) => surfaceAt(x, z, liveliness.environment),
+            gardenPlants: () => {
+                gardenPlantsNear(0, 0, 0);
+                return gardenBedPlants;
+            }
+        });
+    }
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {dung: () => ({marks: dungMarks.map((m) => ({key: m.key, kind: m.kind, x: m.x, z: m.z, size: m.size, alpha: m.alpha})), pauses: dungPauses.map((p) => ({id: p.entry.animal.id, slug: p.entry.animal.model_slug, kind: p.kind, at: p.at, x: p.place.x, z: p.place.z})), visits: dungVisits.map((v) => ({id: v.entry.animal.id, slug: v.entry.animal.model_slug, mark: v.mark.key}))})});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {outOfReach: () => entries.flatMap((e) => {
         const at = e.middle ?? e.sched?.pose;
