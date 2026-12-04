@@ -426,7 +426,7 @@ import {applyLookState, lookStateOf, nightSays, stateSays, stateSteps, stateTarg
 import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
-import {heldAt, loadMouths, mouthOf, mouthWorld, type MouthWorld} from "@/ark-scene/meal-mouth";
+import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {coatTint, MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
 import type {ArkCarcass} from "@/lib/ark-carcasses";
 import {carcassLook} from "@/ark-scene/carcass";
@@ -569,7 +569,7 @@ const ROLLED_REST_MOST = 0.5;
 /** Lane SIG5: how far a dabbler floats lower while up-ended on its own clip (body lengths): its front half under. */
 const DABBLE_SINK = 0.25;
 /** A meal act's states the rig plays from its own clips (`rig-player.ts` RECIPE_CLIPS): feeding, a glance up, lying up. */
-const MEAL_CLIP_STATES = new Set(["eat", "scan", "rest", "bask", "dig"]);
+const MEAL_CLIP_STATES = new Set(["eat", "feed_prone", "scan", "rest", "bask", "dig"]);
 /** PERF 12-04 r3: the quadrupeds with little or no fur to shake off when they come out of the water. */
 const HAIRLESS = /(^|-)(elephant|hippopotamus|hippo|rhinoceros|rhino|pig|boar|warthog|babirusa|tapir|naked-mole-rat|walrus|armadillo|pangolin)(-|$)/;
 
@@ -8127,13 +8127,16 @@ const walkOf = (slug: string): number => {
         // (A meal's act, `meal-acts.ts`: head down feeding, a glance up, lying up to rest, on the rig's own clips.)
         const mealState = !recipeAct && entry.act?.meal && entry.act.state && MEAL_CLIP_STATES.has(entry.act.state) ? entry.act.state : null;
         // (A cache dug where the rig has no dig clip: its graze, head down, the act's pitch putting the nose to the ground.)
-        const mealClip = mealState === "dig" && !recipeClip("dig", (name) => Boolean(clip(name))) ? "eat" : mealState;
+        // (EATING stage 2: a big cat feeding prone over its catch, on its rig's own feed clip where it has one, the big-cat
+        // remakes'; else its lying pose, never sitting up over it.)
+        const mealClip = mealState === "dig" && !recipeClip("dig", (name) => Boolean(clip(name))) ? "eat" : mealState === "feed_prone" ? "rest" : mealState;
+        const proneFeed = mealState === "feed_prone" && !recipeAct && clip("feed") ? {name: "feed", play: "loop" as const} : null;
         // (Lane STRUGGLE: a courtship's or a contest's act (`live-courts.ts`): its recipe state on the rig's own clip, its walks on the gait.)
         const courtState = entry.act?.court && entry.act.state && entry.act.state !== "walk" && entry.act.state !== "run" ? entry.act.state : null;
         const recipeRaw = !state.flying && !reacted && (courtState || recipeAct || mealClip) ? recipeClip(sleepState(courtState ?? recipeAct?.state ?? mealClip), (name) => Boolean(clip(name))) : null;
         // A rig with a sit (a pilot cat's or dog's) rests sitting up rather than lying, about half of them (by its own phase).
         // (Lane SIG5: never a bask: basking is lying broadside to the sun, a cat's loaf.)
-        const fromRecipe = recipeRaw?.name === "lie" && recipeAct?.state !== "bask" && clip("sit") && entry.phase < 0.5 ? {...recipeRaw, name: "sit"} : recipeRaw;
+        const fromRecipe = proneFeed ?? (recipeRaw?.name === "lie" && recipeAct?.state !== "bask" && mealState !== "feed_prone" && clip("sit") && entry.phase < 0.5 ? {...recipeRaw, name: "sit"} : recipeRaw);
         let byRecipe = false;
         if (fromRecipe && !(watching && headDown(fromRecipe.name))) {
             if (fromRecipe.play === "distance") {
@@ -9973,15 +9976,38 @@ const walkOf = (slug: string): number => {
             if (lookAttr && !forcedLook && rig && state && (state.now.name === "graze" || state.now.name === "browse")) lookAttr.setY(index, 0);
             // EATING: a meal's head over all that (`ActPose.head`: a pelican's tipped back to swallow, a heron's toss, a
             // raptor's tug), within its plan's limits; and its mouth as drawn, for its catch to be held there (`atMouth`).
+            const eatingNear = act?.meal === "eating" && level === "near";
+            const mouth = eatingNear ? mouthOf(drawSlug(entry)) ?? mouthOf(animal.model_slug) : null;
+            if (eatingNear && !mouth) void loadMouths();
+            // (Its head bone as its clip poses it now: the rows the shader reads for it, baked or live.)
+            const rigA = mouth && rig && rig.look && state ? (mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute | undefined) : undefined;
+            const rigB = rigA ? (mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute | undefined) : undefined;
+            const headBone: HeadBone | null = rig && rig.look && rigA && rigB ? (() => {
+                const data = rig.data;
+                const stride = rig.bones * 12;
+                const live = rig.loco?.live.data ?? null;
+                const at = rig.look.head * 12;
+                return {
+                    read: (row: number, k: number) => (row < -0.5 ? (live ? live[(Math.round(-row) - 1) * stride + at + k] ?? 0 : identity12[k]) : halfToFloat(data[Math.round(row) * stride + at + k] ?? 0)),
+                    a: [rigA.getX(index), rigA.getY(index), rigA.getZ(index), rigA.getW(index)],
+                    b: [rigB.getX(index), rigB.getY(index), rigB.getZ(index), rigB.getW(index)],
+                    rest: bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? -1) : -1
+                };
+            })() : null;
             if (lookAttr && act?.head && level === "near" && !forcedLook && !reducedMotion) {
                 const limits = headLimits(intelProfile(animal.model_slug, null, entry.stats.intelligence).plan, animal.model_slug);
-                lookAttr.setXYZ(index, Math.min(Math.max(act.head.yaw ?? 0, -limits.yaw), limits.yaw), Math.min(Math.max(act.head.pitch, -limits.down), limits.up), 1);
+                let pitch = act.head.pitch;
+                // (Over food on the ground, its work is about the pitch that brings its drawn mouth down to the food's top.)
+                const food = act.head.atFood !== undefined && mouth && act.with && mealGhosts.length ? mealGhosts.find((g) => g.animal.id === act.with && !g.held) : undefined;
+                if (food?.act && !food.act.hidden && !food.act.atMouth && mouth && rig?.look) {
+                    const top = food.act.base + Math.min(0.3 * food.drawnHeight, 0.25 * food.length);
+                    const reach = reachPitch((p) => mouthWorld(mouth, matrix, [0, p, 1], rig.look!, headBone).y, top, limits.down, Math.min(limits.up, 0.2));
+                    pitch = reach + act.head.atFood!;
+                }
+                lookAttr.setXYZ(index, Math.min(Math.max(act.head.yaw ?? 0, -limits.yaw), limits.yaw), Math.min(Math.max(pitch, -limits.down), limits.up), 1);
             }
-            if (act?.meal === "eating" && level === "near") {
-                const mouth = mouthOf(drawSlug(entry)) ?? mouthOf(animal.model_slug);
-                if (!mouth) void loadMouths();
-                else mouthsDrawn.set(animal.id, {...mouthWorld(mouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null), t: worldMs()});
-            } else if (mouthsDrawn.size) mouthsDrawn.delete(animal.id);
+            if (eatingNear && mouth) mouthsDrawn.set(animal.id, {...mouthWorld(mouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null, headBone), t: worldMs()});
+            else if (mouthsDrawn.size) mouthsDrawn.delete(animal.id);
             // The animal-look pass: wet (rain, a swim, in the water) and dust per animal; the near ones offered fur shells and their close-up skin.
             const sea = ARK_ENVIRONMENT.seaLevel.value;
             look.instance(mesh, index, {
@@ -12997,6 +13023,8 @@ const walkOf = (slug: string): number => {
     };
     const buildMealStage = (act: MealAct, predator: Entry, prey: Entry): {kind: ReturnType<typeof chaseKind>; stage: MealStage; bodies: {predator: ActBody; prey: ActBody}; script: ReturnType<typeof mealScript> | null; plan: MealPlan | null; catchInfo: Omit<MealCatch, "predator" | "prey" | "kind"> | null} => {
         const model = library.get(predator.animal.model_slug);
+        // (EATING: the mouths' table on its way while the hunt runs, not only once the catch is eaten: `meal-mouth.ts`.)
+        void loadMouths();
         const predatorWater = inWater(predator);
         const preyWater = inWater(prey);
         const generic = chaseKind({
@@ -15819,7 +15847,7 @@ const walkOf = (slug: string): number => {
             watchHidden = {id: null, since: 0, pulled: 0, checkedAt: 0};
             cutTo(shot);
             watchAskedAt = nowS;
-        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), matings: () => liveMatings.debug(), seeking: (id: string, epoch?: number) => { const e = findEntry(id); if (!e) return null; const t = epoch ?? worldMs() / 1000; const at = e.sched && world ? schedulePose(e, t) : null; return {t, act: e.act ? {x: e.act.x, z: e.act.z, state: e.act.state, roam: Boolean(e.act.roam)} : null, at: at ? {x: at.x, z: at.z, doing: at.doing} : null, trip: e.sched?.trip ? {slot: e.sched.trip.slot, start: e.sched.trip.start, end: e.sched.trip.end, from: e.sched.trip.from, to: e.sched.trip.to} : null, home: {x: e.place.x, z: e.place.z}, walker: liveSeeking.debug(e, id)}; }, births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), strikes: () => liveStrikes.debug(), courts: () => liveCourts.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
+        }, stalkers: () => Object.fromEntries(stalkers), talking, lighting, entries: () => allEntries(), restOf: (id: string) => { const e = findEntry(id); return e ? restOf(e) : null; }, townPlace: (id: string) => island?.townPlace(id) ?? null, meals: () => liveMeals.debug(), mouths: () => Object.fromEntries(mouthsDrawn), matings: () => liveMatings.debug(), seeking: (id: string, epoch?: number) => { const e = findEntry(id); if (!e) return null; const t = epoch ?? worldMs() / 1000; const at = e.sched && world ? schedulePose(e, t) : null; return {t, act: e.act ? {x: e.act.x, z: e.act.z, state: e.act.state, roam: Boolean(e.act.roam)} : null, at: at ? {x: at.x, z: at.z, doing: at.doing} : null, trip: e.sched?.trip ? {slot: e.sched.trip.slot, start: e.sched.trip.start, end: e.sched.trip.end, from: e.sched.trip.from, to: e.sched.trip.to} : null, home: {x: e.place.x, z: e.place.z}, walker: liveSeeking.debug(e, id)}; }, births: () => liveBirths.debug(), catWalls: () => catWalls /* gfx (fauna) */, hatchings: () => mouthCarry.debug(), broods: () => (broods ? {broods: broods.layer.debug(), drawn: broods.draw.counts()} : null), escapes: () => liveEscapes.debug(), strikes: () => liveStrikes.debug(), courts: () => liveCourts.debug(), traces: () => tracesNow, reactive: () => ({stats: reactive.stats, ms: reactiveMs, tier: reactiveTierNow}), collisions: () => ({ms: collisions.spentMs, pushed: collisions.pushed, eased: collisions.eased, clusters: collisions.clusters}),
         grounding: () => groundingCheck.report(), groundingReset: () => groundingCheck.reset(),
         clearView: () => ({...clearStats, rays: sight.tests, gathered: sight.gathered}),
         // (Lane TB: the resting kept town animals: each member's place and whether it is drawn this frame.)

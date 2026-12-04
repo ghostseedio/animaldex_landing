@@ -142,7 +142,7 @@ test("a big cat on a deer: the deer lies on its side where it fell, the cat feed
     const held = predatorAt(script, script.subdue.to - 1e-3);
     assert.ok(Math.hypot(held.x - script.feed.x, held.z - script.feed.z) < 0.02, "the hold ends where it feeds");
     assert.ok(Math.hypot(script.feed.x - q.x, script.feed.z - q.z) < 2.5, "beside the deer");
-    assert.deepEqual(Array.from(states).sort(), ["rest"], "a big cat feeds lying prone (its rig's lying pose), glancing up as it lies");
+    assert.deepEqual(Array.from(states).sort(), ["feed_prone"], "a big cat feeds lying prone (its rig's feed clip, else its lying pose), glancing up as it lies");
     const wolf = mealScript(mealPlan(side("eurasian-wolf", "mammal", 1.3), DEER, "w"), {...script.c});
     const wolfStates = new Set<string>();
     for (let u = wolf.feedFrom; u < wolf.feedTo; u += 0.5) wolfStates.add(predatorAt(wolf, u).state!);
@@ -236,7 +236,7 @@ test("postures by kind: big cats lie prone to feed and lie up after; dogs stand 
     assert.deepEqual(mealPosture({slug: "red-tailed-hawk", plan: "bird", flies: true}), {feed: "stand", rest: "stand"}, "a raptor mantles standing");
     const lion = mealPlan(LION, DEER, "p");
     const s = mealScript(lion, {kind: "glide", predator: {x: 0, z: 0, base: 0, yaw: 0, length: 2.5, height: 1.1}, prey: {x: 0, z: 1.6, base: 0, yaw: 0, length: 2, height: 1.3}, preyInWater: false, predatorSwims: false, ground: () => 0, clear: () => true, water: null, walk: 1});
-    assert.equal(predatorAt(s, s.feedFrom + 5).state, "rest", "prone over its prey (its rig's lying pose)");
+    assert.equal(predatorAt(s, s.feedFrom + 5).state, "feed_prone", "prone over its prey (its rig's feed clip, else its lying pose)");
     assert.equal(predatorAt(s, s.feedFrom + 5).doing, "eating");
     assert.equal(predatorAt(s, s.rest.from + 2).state, "rest");
     const komodo = mealPlan(side("komodo-dragon", "reptile", 2.5), DEER, "k");

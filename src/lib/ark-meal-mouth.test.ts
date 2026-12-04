@@ -7,7 +7,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {Matrix4, Quaternion, Vector3} from "three";
-import {heldAt, mouthOf, mouthWorld, setMouths} from "@/ark-scene/meal-mouth";
+import {heldAt, mouthOf, mouthWorld, reachPitch, setMouths, type HeadBone} from "@/ark-scene/meal-mouth";
 import {feedHead, swallowBeat} from "@/ark-scene/meal-acts";
 import {handlingOf, mealPlan, type MealSide} from "@/ark-scene/meals";
 import type {RigLookChain} from "@/ark-scene/rig-player";
@@ -146,4 +146,50 @@ test("a pelican eats a fish from the water afloat where it took it, at its float
     const swim = mealScript(plan, {...lake, kind: "glide", float: -0.12, predator: {x: 0, z: 0, base: -0.4, yaw: 0, length: 1.6, height: 1}, prey: {x: 0.5, z: 0, base: -0.3, yaw: 0, length: 0.3, height: 0.1}});
     assert.equal(swim.carry, 0);
     assert.equal(predatorAt(swim, swim.feedFrom + 1).base, -0.12);
+});
+
+test("the head bone as its clip poses it carries the mouth, blended as the shader blends it, the look's turn under it", () => {
+    setMouths({"brown-pelican": PELICAN});
+    const mouth = mouthOf("brown-pelican")!;
+    // (Rows: 0 the bind, 1 the head lifted 0.1 m, 2 the head dropped 0.2 m; the live row -1 lifted 0.3 m.)
+    const lift = (y: number) => [1, 0, 0, 0, 0, 1, 0, y, 0, 0, 1, 0];
+    const rows: Record<number, number[]> = {0: lift(0), 1: lift(0.1), 2: lift(-0.2), [-1]: lift(0.3)};
+    const read = (row: number, k: number) => rows[row][k];
+    const at = (a: number[], b: number[] = [0, 0, 0, 0], rest = -1): HeadBone => ({read, a, b, rest});
+    const rest = mouthWorld(mouth, new Matrix4(), null, null);
+    const near = (u: number, v: number) => Math.abs(u - v) < 1e-9;
+    assert.ok(near(mouthWorld(mouth, new Matrix4(), null, null, at([1, 1, 0, 1])).y, rest.y + 0.1), "row 1");
+    assert.ok(near(mouthWorld(mouth, new Matrix4(), null, null, at([1, 2, 0.5, 1])).y, rest.y - 0.05), "between rows 1 and 2");
+    assert.ok(near(mouthWorld(mouth, new Matrix4(), null, null, at([1, 1, 0, 1], [2, 2, 0, 0.5])).y, rest.y - 0.05), "crossfading to B");
+    assert.ok(near(mouthWorld(mouth, new Matrix4(), null, null, at([1, 1, 0, 0.5])).y, rest.y + 0.05), "half from the bind");
+    assert.ok(near(mouthWorld(mouth, new Matrix4(), null, null, at([1, 1, 0, 0.5], undefined, 2)).y, rest.y - 0.05), "half from its rest row");
+    assert.ok(near(mouthWorld(mouth, new Matrix4(), null, null, at([-1, -1, 0, 1])).y, rest.y + 0.3), "the live pose's row");
+    // (The look's turn in the rest pose, under the bone: the bone's lift added to the turned mouth.)
+    const chain: RigLookChain = {neck: 3, head: 4, neckPivot: [0, 0.2, 0.0], headPivot: [0, 0.3, 0.03], yaw: 0.5, up: 0.6, down: 0.6, neckShare: 0.5};
+    const turned = mouthWorld(mouth, new Matrix4(), [0, 0.5, 1], chain);
+    const both = mouthWorld(mouth, new Matrix4(), [0, 0.5, 1], chain, at([1, 1, 0, 1]));
+    assert.ok(near(both.y, turned.y + 0.1) && near(both.fy, turned.fy) && near(both.z, turned.z));
+});
+
+test("EATING stage 2: over food on the ground, the head comes down until the drawn mouth is at the food's top", () => {
+    // (A wolf's muzzle: the mouth 0.55 m up, 0.55 m ahead of the neck's pivot at its shoulder.)
+    setMouths({"grey-wolf": [0, 0.55, 0.65, 0.03, 0.03, 0.1, 0, 0.58, 0.55, 35]});
+    const mouth = mouthOf("grey-wolf")!;
+    const chain: RigLookChain = {neck: 2, head: 3, neckPivot: [0, 0.6, 0.1], headPivot: [0, 0.6, 0.45], yaw: 0.6, up: 0.5, down: 1.1, neckShare: 0.6};
+    const at = (pitch: number) => mouthWorld(mouth, new Matrix4(), [0, pitch, 1], chain).y;
+    // A carcass's top 0.25 m up: about 0.6 rad down, and the mouth there.
+    const p = reachPitch(at, 0.25, 1.1, 0.2);
+    assert.ok(p < -0.3 && p > -1.1, String(p));
+    assert.ok(Math.abs(at(p) - 0.25) < 0.01, `mouth at ${at(p).toFixed(3)} m`);
+    // Past its reach (food on the ground under a short neck): as far down as its limit goes.
+    assert.equal(reachPitch(at, -2, 0.5, 0.2), -0.5);
+    // Food above its mouth (a small one at a big carcass's flank): up, no more than its little lift.
+    const upP = reachPitch(at, 0.75, 1.1, 0.2);
+    assert.ok(upP > 0 && upP <= 0.2, String(upP));
+    // The work over it is about that pitch: a carnivore's chewing and tearing, a raptor's tugs up from it.
+    const chews = Array.from({length: 160}, (_, i) => feedHead("jaws", i * 0.02)!.atFood);
+    assert.ok(Math.abs(chews.reduce((a, b) => a + b, 0) / chews.length) < 0.08 && Math.max(...chews) > 0.2, "chewing about the food, tearing up");
+    const tugs = Array.from({length: 140}, (_, i) => feedHead("talons", i * 0.02)!.atFood);
+    assert.ok(Math.min(...tugs) >= 0 && Math.max(...tugs) > 0.3, "tugs up off the food");
+    setMouths(null);
 });

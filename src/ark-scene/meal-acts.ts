@@ -450,7 +450,9 @@ export function predatorAt(s: MealScript, u: number): MealPose {
         // (EATING: the head at work in a head-down bout: a raptor tearing, a carnivore's jaws tearing and chewing.)
         const head = beat.state === "eat" ? feedHead(s.plan.handling, v) : null;
         // A big cat lies prone over it, the prey between its forepaws (its rig's lying pose), looking up now and then.
-        if (s.plan.posture.feed === "prone") return {...pose(s.feed.x, s.feed.z, s.feed.yaw + beat.look * 0.6, "rest", 0, 0, "eating"), ...(head ? {head: {pitch: head.pitch - 0.25}} : {})};
+        // (EATING stage 2: on its rig's own feed clip where it has one, the big-cat remakes' (`rig-player.ts` feed_prone),
+        // else lying; never sitting up over it.)
+        if (s.plan.posture.feed === "prone") return {...pose(s.feed.x, s.feed.z, s.feed.yaw + beat.look * 0.6, "feed_prone", 0, 0, "eating"), ...(head ? {head: {pitch: head.pitch - 0.25, atFood: head.atFood}} : {})};
         return {...pose(s.feed.x, s.feed.z, s.feed.yaw + beat.look, beat.state, beat.pitch, 0, "eating"), ...(head ? {head} : {})};
     }
     const walkTo = (from: {x: number; z: number}, to: {x: number; z: number; yaw?: number}, a: number, b: number, w: number, doing: MealDoing): MealPose => {
@@ -489,16 +491,17 @@ function mouthOf(s: MealScript, up: number): {x: number; z: number; y: number} {
  * and back about every 1.4 s), a carnivore's jaws (chewing about twice a second, a tearing pull now and then). Null:
  * nothing more than its bout's own.
  */
-export function feedHead(handling: Handling, v: number): {pitch: number} | null {
+export function feedHead(handling: Handling, v: number): {pitch: number; atFood: number} | null {
     if (handling === "talons") {
         const c = (v / 1.4) % 1;
         const tug = c < 0.18 ? Math.sin((c / 0.18) * Math.PI) : 0;
-        return {pitch: -0.35 + 0.45 * tug};
+        return {pitch: -0.35 + 0.45 * tug, atFood: 0.45 * tug};
     }
     if (handling === "jaws") {
         const c = (v / 3.1) % 1;
         const tear = c < 0.12 ? Math.sin((c / 0.12) * Math.PI) : 0;
-        return {pitch: -0.08 + 0.07 * Math.sin(v * 2 * Math.PI * 2) + 0.3 * tear};
+        const chew = 0.07 * Math.sin(v * 2 * Math.PI * 2);
+        return {pitch: -0.08 + chew + 0.3 * tear, atFood: chew + 0.3 * tear};
     }
     return null;
 }

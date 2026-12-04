@@ -110,9 +110,10 @@ export type ActPose = {
     /**
      * EATING (coordinator 70 for the owner, 2026-12-04): the eater's head on top of its body (radians: + up, + to its
      * left), through the head look's channel (`arkLook`, within its chain's limits): a pelican's head tipped back to
-     * swallow, a heron's toss, a raptor's tearing tug, chewing.
+     * swallow, a heron's toss, a raptor's tearing tug, chewing. `atFood`: the same work over its food instead, as a pitch
+     * from the one that brings its drawn mouth down to the food's top (`meal-mouth.ts` reachPitch), where its mouth is known.
      */
-    head?: {pitch: number; yaw?: number};
+    head?: {pitch: number; yaw?: number; atFood?: number};
     /**
      * EATING: held at its eater's mouth (`with`), as the eater is drawn (its mouth on its model, `meal-mouth.ts`): how far
      * there (0–1, from its own x, z, base), how far along the mouth from the cavity's middle (shares of the cavity's half
