@@ -109,6 +109,16 @@ function groundUnder(point: AttachPoint): number {
     return height;
 }
 
+/**
+ * Points nearest `from` first, ties by id: the sort `(a, b) => dist(a) - dist(b) || a.id.localeCompare(b.id)` gave, with
+ * each point's distance worked out once, not at every comparison (PERF 12-04: the same comparisons, the same order).
+ */
+function nearestFirst(points: AttachPoint[], from: {x: number; z: number}): AttachPoint[] {
+    const far = new Map<AttachPoint, number>();
+    for (const point of points) far.set(point, dist(point.position, from));
+    return points.sort((a, b) => far.get(a)! - far.get(b)! || a.id.localeCompare(b.id));
+}
+
 /** Up the attach list once (by tag), so a site search does not refilter thousands of points. */
 let byTag: Map<string, AttachPoint[]> | null = null;
 // Islands mode flips (`no-hamlet.ts`): built from the other world's scenery.
@@ -184,7 +194,8 @@ export function nestSpots(plan: NestPlan, radius: number, placeOf: (id: string) 
                 const base = out[0] ?? from;
                 const found = spiral(base.x, base.z, 40, 0.6, (x, z) => {
                     if (out.some((other) => dist(other, {x, z}) < radius * 2.6)) return null;
-                    const s = surfaceAt(x, z);
+                    // (`surfaceAt`'s depth and height, from the one sample: PERF 12-04.)
+                    const s = surfaceWater(x, z);
                     return s.waterDepth > 0.05 && s.waterDepth < 0.6 ? {x, z, depth: s.waterDepth, ground: s.height} : null;
                 });
                 if (!found) break;
@@ -198,7 +209,7 @@ export function nestSpots(plan: NestPlan, radius: number, placeOf: (id: string) 
         case "branch_tip": {
             if (sitter?.canopy && out.length === 0 && plan.profile.site !== "tree_top") take(`canopy:${plan.sitter}:0`, {x: sitter.x, y: sitter.ground - radius * 0.15, z: sitter.z, turn: sitter.yaw});
             const branches = pointsTagged("branch").filter((point) => TREE_KINDS.has(point.hostKind) && point.size[1] >= Math.min(radius * 0.4, 0.3));
-            const near = branches.filter((point) => dist(point.position, from) < 70).sort((a, b) => dist(a.position, from) - dist(b.position, from) || a.id.localeCompare(b.id));
+            const near = nearestFirst(branches.filter((point) => dist(point.position, from) < 70), from);
             const pool = near.length ? near : branches;
             if (plan.profile.site === "tree_top") {
                 // On top of the crown, where herons, storks and fish eagles build: the highest upward-facing
@@ -243,10 +254,9 @@ export function nestSpots(plan: NestPlan, radius: number, placeOf: (id: string) 
         case "trunk_hole": {
             // A drawn `tree_hollow` near the bird first (the attach lane's: the asset tree draws the hole), else a sideways
             // `bark` point more than a metre up, where the props cut one.
-            const byDistance = (a: AttachPoint, b: AttachPoint) => dist(a.position, from) - dist(b.position, from) || a.id.localeCompare(b.id);
-            const hollows = pointsTagged("tree_hollow").filter((point) => dist(point.position, from) < 80).sort(byDistance);
+            const hollows = nearestFirst(pointsTagged("tree_hollow").filter((point) => dist(point.position, from) < 80), from);
             // The cheap tests first and the nearest first; the height over the ground only for the points looked at.
-            const bark = pointsTagged("bark").filter((point) => TREE_KINDS.has(point.hostKind) && Math.abs(point.normal.y) < 0.35).sort(byDistance);
+            const bark = nearestFirst(pointsTagged("bark").filter((point) => TREE_KINDS.has(point.hostKind) && Math.abs(point.normal.y) < 0.35), from);
             const pool = [...hollows, ...bark];
             for (const point of pool) {
                 if (out.length >= count) break;
