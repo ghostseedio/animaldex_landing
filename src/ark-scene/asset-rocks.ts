@@ -29,6 +29,7 @@ import {arkWildWorld, sampleGround} from "@/ark-scene/world";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {behindSheet} from "@/ark-scene/islands/wild/falls";
 import {holdTransform} from "@/ark-scene/held-transform";
+import {BoundsFold, instanceSpheres, uploadRange} from "@/ark-scene/streaming/bounds";
 
 const LEVELS = ["lod0", "lod1", "lod2"] as const;
 type Level = typeof LEVELS[number];
@@ -326,7 +327,7 @@ export class AssetInstances {
         return depth;
     }
 
-    private readonly byAsset = new Map<string, {instances: Instance[]; meshes: Partial<Record<Level, InstancedMesh>>; distances: [number, number, number]; info: AssetInfo; levels?: Int8Array; near?: RockNear; keys?: {of: DrawnPlaces; version: number; keys: Float64Array}}>();
+    private readonly byAsset = new Map<string, {instances: Instance[]; meshes: Partial<Record<Level, InstancedMesh>>; distances: [number, number, number]; info: AssetInfo; levels?: Int8Array; near?: RockNear; keys?: {of: DrawnPlaces; version: number; keys: Float64Array}; written?: RockWritten}>();
     private reach = 1;
     private shadows = true;
     private lastAt = new Vector3(Infinity, 0, 0);
@@ -491,7 +492,9 @@ export class AssetInstances {
                 keys = entry.keys.keys;
             }
             let near = entry.near;
-            if (forced || !near || near.d0 !== d0 || near.d1 !== d1) near = entry.near = {raw: new Int8Array(count).fill(-1), slack: new Float64Array(count), travelled: new Float64Array(count), d0, d1};
+            // (PERF audit 12-04: kept through new chunks drawn: a level is the distance's alone, and the slack holds however
+            // long ago it was worked out. Only a new reach starts it again.)
+            if (!near || near.d0 !== d0 || near.d1 !== d1) near = entry.near = {raw: new Int8Array(count).fill(-1), slack: new Float64Array(count), travelled: new Float64Array(count), d0, d1};
             let moved = forced;
             for (let i = 0; i < count; i++) {
                 const instance = entry.instances[i];
@@ -516,24 +519,49 @@ export class AssetInstances {
                 }
             }
             if (!moved) return;
+            // (PERF audit 12-04: each level's list is written and uploaded from its first slot that changed (the lists keep
+            // the instances' order, so the slots before it hold the same rocks), not at all when none did, and its bounds
+            // folded on from there (`streaming/bounds.ts`): the same buffers and the same sphere as writing them whole.)
+            const written = (entry.written ??= {matrices: rockMatrices(entry.instances), next: {lod0: new Int32Array(count), lod1: new Int32Array(count), lod2: new Int32Array(count)}, levels: {}});
             const counts: Record<Level, number> = {lod0: 0, lod1: 0, lod2: 0};
-            for (let i = 0; i < entry.instances.length; i++) {
+            for (let i = 0; i < count; i++) {
                 const index = levels[i];
                 if (index < 0) continue;
-                const instance = entry.instances[i];
-                const mesh = entry.meshes[LEVELS[index]]!;
-                mesh.setMatrixAt(counts[LEVELS[index]], instance.matrix);
-                mesh.setColorAt(counts[LEVELS[index]], instance.tint);
-                counts[LEVELS[index]]++;
+                const level = LEVELS[index];
+                written.next[level][counts[level]++] = i;
             }
             for (const level of LEVELS) {
                 const mesh = entry.meshes[level];
                 if (!mesh) continue;
-                mesh.count = counts[level];
-                mesh.visible = counts[level] > 0;
-                mesh.instanceMatrix.needsUpdate = true;
-                if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-                if (mesh.visible) mesh.computeBoundingSphere();
+                const n = counts[level];
+                const next = written.next[level];
+                let was = written.levels[level];
+                if (!was || was.mesh !== mesh) was = written.levels[level] = {mesh, slots: new Int32Array(count), n: -1, spheres: null, bounds: new BoundsFold(count)};
+                let first = 0;
+                if (was.n >= 0) {
+                    const same = Math.min(n, was.n);
+                    while (first < same && next[first] === was.slots[first]) first++;
+                }
+                mesh.count = n;
+                mesh.visible = n > 0;
+                if (first === n && n === was.n) continue;
+                for (let k = first; k < n; k++) {
+                    const instance = entry.instances[next[k]];
+                    mesh.setMatrixAt(k, instance.matrix);
+                    mesh.setColorAt(k, instance.tint);
+                }
+                was.slots.set(next.subarray(0, n));
+                was.n = n;
+                if (n > first) {
+                    uploadRange(mesh.instanceMatrix, first * 16, (n - first) * 16);
+                    if (mesh.instanceColor) uploadRange(mesh.instanceColor, first * 3, (n - first) * 3);
+                }
+                if (!mesh.visible) continue;
+                if (!was.spheres) {
+                    was.spheres = instanceSpheres(mesh.geometry, written.matrices, count);
+                    was.bounds.reset();
+                }
+                was.bounds.fold(mesh, was.spheres, was.slots, first, n);
             }
         });
     }
@@ -550,6 +578,20 @@ export class AssetInstances {
         this.materials.front.dispose();
         if (this.materials.double !== this.materials.front) this.materials.double.dispose();
     }
+}
+
+/** What a rock set's levels hold now (PERF audit 12-04): each level's slots, and its bounds' fold. */
+type RockWritten = {
+    /** The instances' matrices as the buffers hold them (32-bit). */
+    matrices: Float32Array;
+    next: Record<Level, Int32Array>;
+    levels: Partial<Record<Level, {mesh: InstancedMesh; slots: Int32Array; n: number; spheres: Float64Array | null; bounds: BoundsFold}>>;
+};
+
+function rockMatrices(instances: ReadonlyArray<{matrix: Matrix4}>): Float32Array {
+    const out = new Float32Array(instances.length * 16);
+    instances.forEach((instance, i) => instance.matrix.toArray(out, i * 16));
+    return out;
 }
 
 const castNormal = new Vector3();

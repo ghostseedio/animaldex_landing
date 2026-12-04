@@ -10,6 +10,7 @@
 
 import type {InstancedBufferAttribute, InstancedMesh} from "three";
 import {chunkOf, type ChunkGrid} from "@/ark-scene/streaming/chunks";
+import {BoundsFold, instanceSpheres, uploadRange} from "@/ark-scene/streaming/bounds";
 
 type Kept = {attribute: InstancedBufferAttribute; source: Float32Array; size: number};
 
@@ -26,6 +27,22 @@ export class ChunkedInstances {
     beforeWrite: ((mesh: InstancedMesh) => void) | null = null;
     /** Instances drawn after the last write. */
     shown: number;
+    // (PERF audit 12-04: a turn of the camera that changed the chunks in view rewrote every vegetation mesh whole, its
+    // GPU upload whole and its bounds over every instance: ~15% of a frame in a storm's orbit. Now the drawn test is
+    // asked once a chunk, the buffer is written and uploaded from the first slot that changed (the packing keeps the
+    // built order, so the slots before it hold the same instances), nothing when none did, and the bounds are three's
+    // own fold (`InstancedMesh.computeBoundingSphere`) over precomputed instance spheres, resumed from a kept step:
+    // the same sphere to the bit, `ark-chunked-instances.test.ts`.)
+    /** Which built instance each buffer slot holds after the last write (the built prefix: slot k holds k). */
+    private readonly slots: Int32Array;
+    private slotCount = 0;
+    private readonly next: Int32Array;
+    private readonly chunkDrawn: Uint8Array;
+    private chunkList: Uint16Array | null = null;
+    private chunkListFor = -1;
+    /** Each built instance's sphere (centre, radius), as three works it out. */
+    private spheres: Float64Array | null = null;
+    private readonly bounds: BoundsFold;
 
     constructor(readonly mesh: InstancedMesh, grid: ChunkGrid, total: number, limit = total, attributeNames: string[] = []) {
         this.matrices = (mesh.instanceMatrix.array as Float32Array).slice(0, total * 16);
@@ -40,6 +57,12 @@ export class ChunkedInstances {
         }
         this.limit = Math.min(limit, total);
         this.shown = this.limit;
+        this.slots = new Int32Array(total);
+        this.next = new Int32Array(total);
+        this.bounds = new BoundsFold(total);
+        let top = 0;
+        for (let i = 0; i < total; i++) if (this.chunks[i] > top) top = this.chunks[i];
+        this.chunkDrawn = new Uint8Array(top + 1);
     }
 
     /**
@@ -54,6 +77,7 @@ export class ChunkedInstances {
             attribute.needsUpdate = true;
             return;
         }
+        this.slotCount = -1;
         this.write();
     }
 
@@ -75,53 +99,85 @@ export class ChunkedInstances {
         this.write();
     }
 
-    /** Whether every chunk holding one of the first `limit` is drawn. */
-    private allDrawn(): boolean {
-        if (!this.drawn) return true;
-        const seen = new Set<number>();
-        for (let i = 0; i < this.limit; i++) {
-            const chunk = this.chunks[i];
-            if (seen.has(chunk)) continue;
-            seen.add(chunk);
-            if (!this.drawn(chunk)) return false;
+    /** The distinct chunks among the first `limit`, each asked once whether it is drawn now. */
+    private askChunks(drawn: (chunk: number) => boolean): {all: boolean; flags: Uint8Array} {
+        if (!this.chunkList || this.chunkList.length === 0 || this.chunkListFor !== this.limit) {
+            const seen = new Set<number>();
+            for (let i = 0; i < this.limit; i++) seen.add(this.chunks[i]);
+            this.chunkList = Uint16Array.from(seen);
+            this.chunkListFor = this.limit;
         }
-        return true;
+        const flags = this.chunkDrawn;
+        let all = true;
+        const list = this.chunkList;
+        for (let c = 0; c < list.length; c++) {
+            const chunk = list[c];
+            const on = drawn(chunk);
+            flags[chunk] = on ? 1 : 0;
+            if (!on) all = false;
+        }
+        return {all, flags};
     }
 
     private write() {
         const mesh = this.mesh;
-        if (this.allDrawn()) {
+        const asked = this.drawn ? this.askChunks(this.drawn) : null;
+        if (!asked || asked.all) {
             if (!this.identity) {
                 this.beforeWrite?.(mesh);
                 (mesh.instanceMatrix.array as Float32Array).set(this.matrices);
                 for (const kept of this.kept) (kept.attribute.array as Float32Array).set(kept.source);
-                this.flag(this.total);
+                this.flag(0, this.total);
                 this.identity = true;
                 // The bounds as built (over every instance), so culling is what it was.
                 this.show(this.total);
-                mesh.computeBoundingSphere();
+                for (let k = 0; k < this.total; k++) this.slots[k] = k;
+                this.slotCount = this.total;
+                this.bound(0, this.total);
             }
             this.show(this.limit);
             return;
         }
+        const flags = asked.flags;
+        const next = this.next;
+        let n = 0;
+        for (let i = 0; i < this.limit; i++) if (flags[this.chunks[i]]) next[n++] = i;
+        // The buffer as the last write left it: the built list while whole (slot k holds instance k), else its slots
+        // (-1: not known, all rewritten: an attribute kept since).
+        const had = this.identity ? this.total : this.slotCount;
+        let first = 0;
+        if (had >= 0) {
+            const same = Math.min(n, had);
+            if (this.identity) while (first < same && next[first] === first) first++;
+            else while (first < same && next[first] === this.slots[first]) first++;
+        }
+        if (first === n && n === had && !this.identity) {
+            this.show(n);
+            return;
+        }
         this.beforeWrite?.(mesh);
         const matrix = mesh.instanceMatrix.array as Float32Array;
-        let n = 0;
-        for (let i = 0; i < this.limit; i++) {
-            if (!this.drawn!(this.chunks[i])) continue;
-            if (n !== i) {
-                matrix.set(this.matrices.subarray(i * 16, i * 16 + 16), n * 16);
-                for (const kept of this.kept) (kept.attribute.array as Float32Array).set(kept.source.subarray(i * kept.size, i * kept.size + kept.size), n * kept.size);
-            } else if (!this.identity) {
-                matrix.set(this.matrices.subarray(i * 16, i * 16 + 16), n * 16);
-                for (const kept of this.kept) (kept.attribute.array as Float32Array).set(kept.source.subarray(i * kept.size, i * kept.size + kept.size), n * kept.size);
-            }
-            n++;
+        for (let k = first; k < n; k++) {
+            const i = next[k];
+            matrix.set(this.matrices.subarray(i * 16, i * 16 + 16), k * 16);
+            for (const kept of this.kept) (kept.attribute.array as Float32Array).set(kept.source.subarray(i * kept.size, i * kept.size + kept.size), k * kept.size);
         }
         this.identity = false;
-        this.flag(n);
+        this.slots.set(next.subarray(0, n));
+        this.slotCount = n;
+        this.flag(first, n);
         this.show(n);
-        if (n > 0) mesh.computeBoundingSphere();
+        // (The fold resumes at the kept step at or before the first slot that changed.)
+        if (n > 0) this.bound(first, n);
+    }
+
+    /** The bounds over slots 0 to `count`, those before `from` unchanged since the last fold (`streaming/bounds.ts`). */
+    private bound(from: number, count: number) {
+        if (!this.spheres) {
+            this.spheres = instanceSpheres(this.mesh.geometry, this.matrices, this.total);
+            this.bounds.reset();
+        }
+        this.bounds.fold(this.mesh, this.spheres, this.slots, from, count);
     }
 
     private show(count: number) {
@@ -129,16 +185,13 @@ export class ChunkedInstances {
         this.mesh.count = count;
     }
 
-    private flag(count: number) {
+    /** Slots `from` to `count` changed: uploaded with whatever is still waiting (three merges the ranges). */
+    private flag(from: number, count: number) {
         const mesh = this.mesh;
-        mesh.instanceMatrix.clearUpdateRanges();
-        mesh.instanceMatrix.addUpdateRange(0, Math.max(count, 1) * 16);
-        mesh.instanceMatrix.needsUpdate = true;
-        for (const kept of this.kept) {
-            kept.attribute.clearUpdateRanges();
-            kept.attribute.addUpdateRange(0, Math.max(count, 1) * kept.size);
-            kept.attribute.needsUpdate = true;
-        }
+        const start = Math.min(from, Math.max(count - 1, 0));
+        const length = Math.max(count - start, 1);
+        uploadRange(mesh.instanceMatrix, start * 16, length * 16);
+        for (const kept of this.kept) uploadRange(kept.attribute, start * kept.size, length * kept.size);
     }
 
     /** How many of the first `limit` stand in each chunk (for the streamer's content map). */
