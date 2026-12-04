@@ -154,7 +154,7 @@ import {smallTalkByWords} from "@/lib/ask-animaldex/small-talk";
 import {askTimingLine} from "@/lib/ask-animaldex/ask-timing";
 import {prestartAnswerSource} from "@/lib/ask-animaldex/answer-prestart";
 import {angleForClient, askRecordFacets, loadAnglesHeard, recordAngleHeard} from "@/lib/ask-animaldex/angle";
-import {loadChatRoutingConfig, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
+import {deepModelFor, loadChatRoutingConfig, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
 import {crisisCheckEnabled, crisisDecision, logSafetyEvent, requestCrisisCheck, type CrisisDecision} from "@/lib/ask-animaldex/crisis";
 import {crisisReplyText, resolveCrisisCountry} from "@/lib/ask-animaldex/crisis-helplines";
 import {ageRestrictedBody, loadAgeBand, TEEN_MODE_LINES, teenMemoryAllowed, type AgeBand} from "@/lib/ask-animaldex/age-band";
@@ -1127,12 +1127,15 @@ export async function POST(request: Request) {
             ...(speaksAsAnimal ? {turn_kind: turnKind, angle: clientAngle} : {})
         };
 
-    const oneShot = () => requestAskAnswerJSON({
+    const oneShot = async () => requestAskAnswerJSON({
         systemPrompt: buildAskSystemPrompt(promptOptions),
         userPrompt,
         history: historyTurns,
         animalVoice: speaksAsAnimal,
         effort,
+        // The deep model for this reader, as the stream's real turns: the best
+        // one for verified Pro only (DECISIONS 618).
+        model: speaksAsAnimal && service ? deepModelFor(await (routingConfigPending ?? loadChatRoutingConfig(service)), rate?.isPro === true) : undefined,
         signal: request.signal
     });
     /** A one-piece answer, with the notice the stream would have led with. */

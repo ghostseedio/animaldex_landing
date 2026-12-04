@@ -363,6 +363,8 @@ export async function requestAskAnswerJSON(params: {
     /** Species scope: Claude first, as on the stream, so the fallback sounds the same. */
     animalVoice?: boolean;
     effort?: AskChatEffort;
+    /** The persona's model for this reader (`deepModelFor`: the best one for verified Pro only). */
+    model?: string;
     signal?: AbortSignal;
 }): Promise<AskWholeAnswer | null> {
     const claudeKey = params.animalVoice ? claudeAskKey() : null;
@@ -370,7 +372,7 @@ export async function requestAskAnswerJSON(params: {
         const parsed = await requestClaudeJSON({
             ...params,
             key: claudeKey,
-            model: resolveClaudeAskModel(),
+            model: params.model ?? resolveClaudeAskModel(),
             effort: params.effort ?? "low"
         }).catch((error) => {
             const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message.slice(0, 160)})` : "";
@@ -490,8 +492,8 @@ async function requestClaudeJSON(params: {
     const response = await client.beta.messages.create({
         model: params.model,
         max_tokens: 8000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+        // Haiku 5.5 has no server-side fallback (a list 400s).
+        ...(/haiku/i.test(params.model) ? {} : {betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const}),
         output_config: {effort: params.effort, format: {type: "json_schema", schema: ANSWER_JSON_SCHEMA}},
         system: [{type: "text", text: params.systemPrompt, cache_control: {type: "ephemeral"}}],
         messages: [

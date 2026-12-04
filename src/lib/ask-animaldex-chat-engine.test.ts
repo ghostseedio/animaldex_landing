@@ -8,7 +8,7 @@ import test from "node:test";
 // route that wires them for the guest Talk API and the signed-in chat.
 import {heuristicTurnKind, resolveTurnKind, shorthandIn} from "@/lib/ask-animaldex/turn-kind";
 import {angleForClient, askRecordFacets, chooseAngle, parseAngleCandidates} from "@/lib/ask-animaldex/angle";
-import {DEFAULT_CHAT_ROUTING, parseChatRoutingConfig, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
+import {DEFAULT_CHAT_ROUTING, deepModelFor, parseChatRoutingConfig, routeChatTurn} from "@/lib/ask-animaldex/chat-routing";
 import {crisisDecision, parseCrisisCheck} from "@/lib/ask-animaldex/crisis";
 import {crisisReplyText, resolveCrisisCountry} from "@/lib/ask-animaldex/crisis-helplines";
 import {ageBandFor, ageRestrictedBody, teenMemoryAllowed} from "@/lib/ask-animaldex/age-band";
@@ -92,9 +92,27 @@ test("routing: Haiku for a hello and small talk, the deep model at medium or mor
         callModel: "claude-haiku-5-5"
     };
     assert.deepEqual(routeChatTurn({...base, kind: "chat"}), {tier: "small_talk", model: "claude-haiku-5-5", effort: "low", thinking: "off", fallback: false});
-    assert.deepEqual(routeChatTurn(base), {tier: "deep", model: "claude-opus-5-5", effort: "medium", thinking: "adaptive", fallback: true});
+    assert.deepEqual(routeChatTurn(base), {tier: "deep", model: "claude-sonnet-5-5", effort: "medium", thinking: "adaptive", fallback: true});
+    assert.deepEqual(routeChatTurn({...base, isPro: true}), {tier: "deep", model: "claude-opus-5-5", effort: "medium", thinking: "adaptive", fallback: true});
     assert.equal(routeChatTurn({...base, greeting: true}).model, "claude-haiku-5-5");
     assert.equal(parseChatRoutingConfig({turn_routing: false}).enabled, false);
+});
+
+test("the best model for verified Pro only (DECISIONS 618): Sonnet 5.5 for everyone else, one config column", () => {
+    const base = {
+        kind: "idea" as const, greeting: false, call: false, isPro: false, personaEffort: "low" as const,
+        maxEffort: "medium", config: DEFAULT_CHAT_ROUTING, chatModel: "claude-opus-5-5", callModel: "claude-haiku-5-5"
+    };
+    assert.equal(deepModelFor(DEFAULT_CHAT_ROUTING, false), "claude-sonnet-5-5");
+    assert.equal(deepModelFor(null, true), "claude-opus-5-5");
+    const config = parseChatRoutingConfig({deep_model_free: "claude-haiku-5-5", deep_model_pro: "claude-fable-5-2"});
+    assert.deepEqual([deepModelFor(config, false), deepModelFor(config, true)], ["claude-haiku-5-5", "claude-fable-5-2"]);
+    // Small talk stays on the fast model for Pro too (the reply-speed path).
+    assert.equal(routeChatTurn({...base, kind: "chat", isPro: true}).model, "claude-haiku-5-5");
+    // Routing off: the one chat model for Pro, the free model for the rest.
+    const off = {...DEFAULT_CHAT_ROUTING, enabled: false};
+    assert.equal(routeChatTurn({...base, config: off, isPro: true}).model, "claude-opus-5-5");
+    assert.equal(routeChatTurn({...base, config: off}).model, "claude-sonnet-5-5");
 });
 
 test("a crisis: the classifier decides, and the fixed reply gives local lines in the reader's language", () => {

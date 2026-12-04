@@ -13,7 +13,10 @@
 ///
 /// The deep model for free and for Pro accounts, the small-talk model and the
 /// floor are columns of animal_chat_config (migration 20261104170000):
-/// deep_model_free, deep_model_pro (Opus 5.5 for both by default),
+/// deep_model_free, deep_model_pro. Owner decision 2026-12-04 (app
+/// DECISIONS 618): the best model (Opus 5.5) for verified Pro only; everyone
+/// else, free and signed out, gets Sonnet 5.5 with the same prompts and
+/// effort cap. One column changes it without a deploy.
 /// small_talk_model and deep_effort_floor; turn_routing false puts every turn
 /// back on the single chat model, as before. A missing column keeps its
 /// default, so the function can ship before the migration.
@@ -37,7 +40,7 @@ export type ChatRoutingConfig = {
 
 export const DEFAULT_CHAT_ROUTING: ChatRoutingConfig = {
     enabled: true,
-    deepModelFree: "claude-opus-5-5",
+    deepModelFree: "claude-sonnet-5-5",
     deepModelPro: "claude-opus-5-5",
     smallTalkModel: "claude-haiku-5-5",
     deepEffortFloor: "medium",
@@ -117,6 +120,12 @@ function raised(effort: ChatEffort, floor: ChatEffort): ChatEffort {
     return EFFORT_ORDER[Math.max(EFFORT_ORDER.indexOf(effort), EFFORT_ORDER.indexOf(floor))];
 }
 
+/** The persona's model for a real reply: the Pro model for verified Pro only. */
+export function deepModelFor(config: ChatRoutingConfig | null | undefined, isPro: boolean): string {
+    const c = config ?? DEFAULT_CHAT_ROUTING;
+    return isPro ? c.deepModelPro : c.deepModelFree;
+}
+
 function light(tier: "greeting" | "small_talk", model: string): ChatRoute {
     const haiku = isHaikuModel(model);
     return { tier, model, effort: "low", thinking: haiku ? "off" : "adaptive", fallback: !haiku };
@@ -144,10 +153,12 @@ export function routeChatTurn(params: {
     const cap = params.maxEffort ?? "medium";
     if (params.call) return { tier: "call", model: params.callModel, effort: "low", thinking: "off", fallback: false };
     if (!params.config.enabled) {
-        const haiku = isHaikuModel(params.chatModel);
+        // One model for every turn, but still the best one for Pro only.
+        const single = params.isPro ? params.chatModel : params.config.deepModelFree;
+        const haiku = isHaikuModel(single);
         return {
             tier: "single_model",
-            model: params.chatModel,
+            model: single,
             effort: params.greeting ? "low" : capped(params.personaEffort, cap),
             thinking: "adaptive",
             fallback: !haiku,
@@ -155,7 +166,7 @@ export function routeChatTurn(params: {
     }
     if (params.greeting) return light("greeting", params.config.smallTalkModel);
     if (params.kind === "chat" && !params.forceDeep) return light("small_talk", params.config.smallTalkModel);
-    const model = params.isPro ? params.config.deepModelPro : params.config.deepModelFree;
+    const model = deepModelFor(params.config, params.isPro);
     return {
         tier: "deep",
         model,
