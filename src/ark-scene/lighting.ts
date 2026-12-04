@@ -50,6 +50,7 @@ import {ARK_SUN_SHADOW, sunSpread} from "@/ark-scene/shadow-soft";
 import {ARK_PLANAR} from "@/ark-scene/planar-shadows";
 import {ARK_AIR, airAt, setAir} from "@/ark-scene/air";
 import {DAY as DAY_GRADE, GRADE_IN_LIGHTS, gradeAt, setGrade} from "@/ark-scene/grade";
+import {setLowGrade} from "@/ark-scene/grade-low";
 import {ArkSunGlowMesh, sunGlowAt} from "@/ark-scene/sun-glow";
 
 const SKY_SETTINGS = {turbidity: 3.2, rayleigh: 1.8, mieCoefficient: 0.003, mieDirectionalG: 0.82};
@@ -483,7 +484,12 @@ export class ArkLighting {
         // (Development: __arkGradeOff for a before and after in one page: the day's grade at every hour, as before.)
         const grade = process.env.NODE_ENV !== "production" && (globalThis as {__arkGradeOff?: boolean}).__arkGradeOff === true ? DAY_GRADE : gradeAt(day, ARK_ENV.cloud.value);
         setGrade(grade);
-        if (GRADE_IN_LIGHTS.on) {
+        // LOOK brief 4: and the rest of it (colour, contrast, split tones) where low's materials tone-map (`grade-low.ts`).
+        // (Development: __arkLowGradeOff for a before and after.)
+        setLowGrade(GRADE_IN_LIGHTS.on && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkLowGradeOff?: boolean}).__arkLowGradeOff === true) ? grade : null);
+        // (Its white balance went into the lights' colours here before: the tone curve muted it, an olive wash at golden hour.
+        // With the development switch off, as it was.)
+        if (GRADE_IN_LIGHTS.on && (globalThis as {__arkLowGradeOff?: boolean}).__arkLowGradeOff === true) {
             const [r, g, b] = grade.balance;
             this.sun.color.multiply(this.gradeBalance.setRGB(r, g, b));
             this.fill.color.multiply(this.gradeBalance);
@@ -492,7 +498,7 @@ export class ArkLighting {
         this.horizon.set(day.fog);
         if (fog) fog.color.copy(this.horizon);
         // Lane LOOK: the air between the eye and the far land, coloured by this hour's sky and sun (`air.ts`); none under the sea.
-        setAir(this.underwater ? null : airAt(day, ARK_ENV.cloud.value), sunDirection, this.renderer.toneMappingExposure, 0, GRADE_IN_LIGHTS.on ? grade.balance : undefined);
+        setAir(this.underwater ? null : airAt(day, ARK_ENV.cloud.value), sunDirection, this.renderer.toneMappingExposure, 0, GRADE_IN_LIGHTS.on && (globalThis as {__arkLowGradeOff?: boolean}).__arkLowGradeOff === true ? grade.balance : undefined);
         this.sunGlow.set(this.underwater ? null : sunGlowAt(day, ARK_ENV.cloud.value), sunDirection);
         // LOOK brief 3: the rainbow after rain, opposite the sun, in its light.
         this.rainbow.set(this.underwater ? 0 : rainbowAt(ARK_ENV.rainbow.value, day.elevation), sunDirection, this.rainbowLight.set(day.light.color));
