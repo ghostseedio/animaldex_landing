@@ -283,8 +283,22 @@ const BLOCK_HOURS = 1.5;
  */
 export type NightKind = "usual" | "owl" | "late" | "early";
 
-/** A person's own rhythm (pure in the id). Hours past 24 are after midnight (a bedtime of 25.5 is 01:30). */
-export function rhythm(id: string) {
+/**
+ * A person's own rhythm (pure in the id). Hours past 24 are after midnight (a bedtime of 25.5 is 01:30). Memoised per
+ * id (PERF 12-04: asked several times per person per frame); the object is shared, so it is read-only.
+ */
+export type HumanRhythm = Readonly<ReturnType<typeof rhythmOf>>;
+const rhythms = new Map<string, HumanRhythm>();
+export function rhythm(id: string): HumanRhythm {
+    let r = rhythms.get(id);
+    if (r === undefined) {
+        if (rhythms.size >= 16384) rhythms.clear();
+        r = rhythmOf(id);
+        rhythms.set(id, r);
+    }
+    return r;
+}
+function rhythmOf(id: string) {
     const r = humanUnit(`${id}#rhythm`);
     const night = humanUnit(`${id}#night`);
     const kind: NightKind = night < 0.14 ? "owl" : night < 0.2 ? "late" : night < 0.25 ? "early" : "usual";
@@ -439,13 +453,27 @@ export function assignOut(out: readonly string[], clock: TownClock, sites: TownH
  * night and the slot: those up at home first, then any not at work (up early, can't sleep). Pure in the clock and ids.
  */
 export const NIGHT_ROTA_SHARE = 0.025;
+const rotaRanks = {key: NaN, slot: NaN, of: new Map<string, number>()};
 export function nightRota(ids: readonly string[], clock: TownClock, dayOf: (id: string) => HumanDay | undefined, busy: ReadonlySet<string>): string[] {
     const h = clock.hours;
     if (!(h >= 17.5 || h < 8.5)) return [];
     const key = h < 12 ? clock.day - 1 : clock.day;
     const slot = Math.floor((h < 12 ? h + 24 : h) * 3);
     const want = Math.max(2, Math.round(ids.length * NIGHT_ROTA_SHARE));
-    const rank = (id: string) => humanUnit(`${id}#${key}#${slot}#rota`);
+    // (PERF 12-04: each id's rank once per night slot, not once per comparison; the same values, so the same order.)
+    if (rotaRanks.key !== key || rotaRanks.slot !== slot) {
+        rotaRanks.key = key;
+        rotaRanks.slot = slot;
+        rotaRanks.of.clear();
+    }
+    const rank = (id: string) => {
+        let r = rotaRanks.of.get(id);
+        if (r === undefined) {
+            r = humanUnit(`${id}#${key}#${slot}#rota`);
+            rotaRanks.of.set(id, r);
+        }
+        return r;
+    };
     const free = ids.filter((id) => !busy.has(id) && dayOf(id) !== "work");
     const up = free.filter((id) => dayOf(id) === "home").sort((a, b) => rank(a) - rank(b));
     const rest = free.filter((id) => dayOf(id) !== "home").sort((a, b) => rank(a) - rank(b));
