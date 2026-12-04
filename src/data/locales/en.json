@@ -4600,6 +4600,19 @@
     },
     "life": {
       "bornAboard": "Born on the Ark",
+      "setting": {
+        "wild": "Wild",
+        "zoo": "Zoo",
+        "domestic": "Domestic",
+        "farm": "Farm",
+        "freeRanging": "Free-ranging",
+        "whyItSays": "Why it says {setting}",
+        "wildIntro": "AnimalDex tagged this as Wild because the scene looked more like natural habitat than a human-managed setting.",
+        "zooIntro": "AnimalDex tagged this as Zoo because the scene suggested captivity or an enclosure-like environment.",
+        "domesticIntro": "AnimalDex tagged this as Domestic because the photo looked more like a human-kept or built environment than open wild habitat.",
+        "farmIntro": "AnimalDex tagged this as Farm because the scene looked managed and livestock-oriented.",
+        "done": "Done"
+      },
       "bornTo": "Born to",
       "bornToValue": "the pair brought by {bringers}",
       "born": "Born",

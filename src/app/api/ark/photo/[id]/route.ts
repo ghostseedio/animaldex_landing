@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {decodeArkCapturePhoto} from "@/lib/ark-capture-photo";
+import {arkPhotoSetting} from "@/lib/ark-photo-setting";
 import {isArkUuid, isMissingArkFunction} from "@/lib/ark-story";
 import {createSupabasePublicClient} from "@/lib/supabase/server";
 
@@ -30,5 +31,10 @@ export async function GET(_request: Request, {params}: {params: {id: string}}) {
         if (!missing) console.warn("[ark] voyage_animal_photo_v1 failed", error.message.slice(0, 200));
         return NextResponse.json({photo: null}, {headers: {"Cache-Control": missing ? "public, s-maxage=300" : "no-store"}});
     }
-    return NextResponse.json({photo: decodeArkCapturePhoto(data, params.id)}, {headers: {"Cache-Control": CACHED}});
+    const photo = decodeArkCapturePhoto(data, params.id);
+    // (Owner 12-04: the capture's Wild / Zoo / Domestic / Farm chip on the card: on the animal's own photo only, so only
+    // where that photo is shown. Only the setting leaves this route, never the capture's id.)
+    const setting = photo && photo.relation === "self" ? await arkPhotoSetting(params.id) : null;
+    return NextResponse.json({photo: photo && setting ? {...photo, setting} : photo}, {headers: {"Cache-Control": CACHED}});
 }
+

@@ -52,6 +52,8 @@ const ArkTimeLeft = lazy(() => import("@/app/[locale]/(composited)/ark/ark-time-
 
 /** Powers you can see (decision 420): its Power's line, with its table, loaded with the card. */
 const ArkCardPower = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-power"));
+/** The capture's setting chip, or "Born on the Ark" (owner 12-04): lazy, as the photo block is. */
+const ArkCardSetting = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-setting"));
 
 /** Its day (lane ark-its-day): loaded only when opened. */
 const ArkItsDay = lazy(() => import("@/app/[locale]/(composited)/ark/ark-its-day"));
@@ -451,6 +453,8 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                             {/* Its capture's battle tier and hearts (owner 2026-11-21), from its life story: the server's
                                 `capture_tier_for_capture` and `challenge_health`, only for an animal that arrived with its own capture. */}
                             <ArkCaptureBadges life={life} words={words} ownHearts={lives && animal.mine ? lives.entry.hearts : null} />
+                            {/* The capture's Wild / Zoo / Domestic / Farm chip, with its photo only (once that has loaded); "Born on the Ark" for one born aboard. */}
+                            {facts.born || (shownPhoto?.setting && loadedPhoto === animal.id) ? <Suspense fallback={null}><ArkCardSetting setting={facts.born ? null : shownPhoto?.setting ?? null} born={facts.born} words={words.life} /></Suspense> : null}
                             {activity ? (
                                 <span data-testid="ark-card-now" data-activity={activityKey ?? undefined} aria-live="polite" className={`hidden min-w-0 shrink items-center gap-1.5 truncate rounded-full px-2 py-[3px] text-[11.5px] font-semibold leading-none sm:inline-flex ${asleepNow ? "bg-[#7c8cff]/15 text-[#c9d6ff]" : "bg-primary-400/[0.12] text-primary-100"}`}>
                                     <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${asleepNow ? "bg-[#9fb0ff]" : "bg-primary-300 motion-safe:animate-pulse"}`} />

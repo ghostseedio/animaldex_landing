@@ -98,6 +98,8 @@ export type ArkLifeWords = {
     endedMarket: string;
     endedMovedZoo: string;
     bornAboard: string;
+    /** The capture's setting chip (`ark-card-setting.tsx`; the capture card's words). Absent: no chip. */
+    setting?: {wild: string; zoo: string; domestic: string; farm: string; freeRanging: string; whyItSays: string; wildIntro: string; zooIntro: string; domesticIntro: string; farmIntro: string; done: string};
     bornTo: string;
     bornToValue: string;
     born: string;

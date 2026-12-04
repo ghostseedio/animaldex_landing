@@ -37,7 +37,28 @@ export type ArkPhotoRelation = (typeof ARK_PHOTO_RELATIONS)[number];
  * generations up (0 for "self"), and, for an ancestor's, who brought that ancestor aboard (null for "self": the card
  * already names the animal's own bringer). The keys are the server's, so a decoded photo decodes to itself.
  */
-export type ArkCapturePhoto = {thumb: ArkPhotoSize; large: ArkPhotoSize; relation: ArkPhotoRelation; generation: number; brought_by: ArkFounder | null};
+export type ArkCapturePhoto = {thumb: ArkPhotoSize; large: ArkPhotoSize; relation: ArkPhotoRelation; generation: number; brought_by: ArkFounder | null; setting?: ArkPhotoSetting};
+
+/** The capture card's setting chip's words (`capture-card-chips.ts`): Wild, Zoo, Domestic or Farm. */
+export const ARK_PHOTO_SETTINGS = ["wild", "zoo", "domestic", "farm"] as const;
+
+/**
+ * The capture's setting (owner 12-04: "pull the wild / zoo / domestic chip onto the card"), on the animal's own photo
+ * only (`relation: "self"`), so only where its photo is shown: the capture's latest analysis's `zoo_or_wild`, and its
+ * `human_context` (a pet or livestock seen in a Wild scene reads "Free-ranging", `isFreeRangingDomestic`). Read by this
+ * site's photo route; absent when there is none.
+ */
+export type ArkPhotoSetting = {tag: (typeof ARK_PHOTO_SETTINGS)[number]; context: string | null};
+
+/** A setting as the capture row has it ("Wild", "zoo"), or null for anything else ("Unknown", empty). */
+export function decodeArkPhotoSetting(raw: unknown): ArkPhotoSetting | null {
+    const row = record(raw);
+    const tag = typeof row?.tag === "string" ? row.tag.trim().toLowerCase() : "";
+    const known = ARK_PHOTO_SETTINGS.find((s) => s === tag);
+    if (!known) return null;
+    const context = typeof row?.context === "string" && /^[a-z_]{1,32}$/.test(row.context.trim().toLowerCase()) ? row.context.trim().toLowerCase() : null;
+    return {tag: known, context};
+}
 
 /** The photo is an ancestor's, not the animal's own. */
 export function arkPhotoIsAncestors(photo: Pick<ArkCapturePhoto, "relation">): boolean {
@@ -101,7 +122,8 @@ export function decodeArkCapturePhoto(raw: unknown, animalId: string): ArkCaptur
         if (!size || size.path !== arkPhotoPath(animalId, key)) return null;
         sizes[key] = {width: dimension(size.width), height: dimension(size.height), path: size.path};
     }
-    return {thumb: sizes.thumb as ArkPhotoSize, large: sizes.large as ArkPhotoSize, relation, generation, brought_by: broughtBy};
+    const setting = relation === "self" ? decodeArkPhotoSetting(row.setting) : null;
+    return {thumb: sizes.thumb as ArkPhotoSize, large: sizes.large as ArkPhotoSize, relation, generation, brought_by: broughtBy, ...(setting ? {setting} : {})};
 }
 
 /** The private read's storage object for one size (the signing route's only input): a capture bucket and a path. */
