@@ -31,7 +31,13 @@ export const ARK_MEASURE_EVENTS = [
     "step_offered",
     "step_completed",
     "ark_arrival_seen",
-    "ark_share"
+    "ark_share",
+    // GROWTH (Dec 2026, landing migration 20261204180000): the in-Ark Pro offer, Share this moment, photo mode.
+    "ark_pro_offer_seen",
+    "ark_pro_offer_tap",
+    "ark_clip_saved",
+    "ark_photo_taken",
+    "ark_photo_shared"
 ] as const;
 export type ArkMeasureEvent = (typeof ARK_MEASURE_EVENTS)[number];
 
@@ -45,6 +51,13 @@ export type ArkShareTarget = (typeof ARK_SHARE_TARGETS)[number];
 export const ARK_STEP_OUTCOMES = ["worked", "partly", "didnt_work"] as const;
 export type ArkStepOutcome = (typeof ARK_STEP_OUTCOMES)[number];
 
+/**
+ * GROWTH's one word of detail (`web_ark_events.detail`): why a Pro offer showed (`ARK_PRO_OFFER_REASONS` in
+ * src/ark-scene/pro-gate.ts), or how a clip or photo left the Ark (the share sheet, a download, the server's render).
+ */
+export const ARK_MEASURE_DETAILS = ["steer_limit", "upkeep_export", "pair_full", "photo_filter", "photo_watermark", "shared", "downloaded", "server"] as const;
+export type ArkMeasureDetail = (typeof ARK_MEASURE_DETAILS)[number];
+
 /** A session longer than this is a tab left open: it is capped, not dropped. */
 export const ARK_SESSION_MAX_SECONDS = 6 * 60 * 60;
 
@@ -57,6 +70,7 @@ export type ArkMeasureProps = {
     skipped?: boolean;
     outcome?: ArkStepOutcome;
     target?: ArkShareTarget;
+    detail?: ArkMeasureDetail;
 };
 
 /** The properties each event may carry; anything else is dropped before it leaves the browser or reaches the table. */
@@ -69,7 +83,12 @@ const ALLOWED: Record<ArkMeasureEvent, {required: Array<keyof ArkMeasureProps>; 
     step_offered: {required: [], optional: ["species_profile_id"]},
     step_completed: {required: ["outcome"], optional: []},
     ark_arrival_seen: {required: [], optional: ["source", "species_profile_id"]},
-    ark_share: {required: ["target"], optional: []}
+    ark_share: {required: ["target"], optional: []},
+    ark_pro_offer_seen: {required: ["detail"], optional: []},
+    ark_pro_offer_tap: {required: ["detail"], optional: []},
+    ark_clip_saved: {required: [], optional: ["detail"]},
+    ark_photo_taken: {required: [], optional: []},
+    ark_photo_shared: {required: [], optional: ["detail"]}
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,6 +124,8 @@ function cleanProp(key: keyof ArkMeasureProps, value: unknown): ArkMeasureProps[
             return typeof value === "string" && (ARK_STEP_OUTCOMES as readonly string[]).includes(value) ? value as ArkStepOutcome : undefined;
         case "target":
             return typeof value === "string" && (ARK_SHARE_TARGETS as readonly string[]).includes(value) ? value as ArkShareTarget : undefined;
+        case "detail":
+            return typeof value === "string" && (ARK_MEASURE_DETAILS as readonly string[]).includes(value) ? value as ArkMeasureDetail : undefined;
     }
 }
 
@@ -174,6 +195,8 @@ export function arkMeasureRow(report: ArkMeasureReport, context?: ArkMeasureCont
         skipped: props.skipped ?? null,
         outcome: props.outcome ?? null,
         target: props.target ?? null,
+        // (Only GROWTH's events carry it: before migration 20261204180000 only they fail to write.)
+        ...(props.detail ? {detail: props.detail} : {}),
         signed_in: report.signedIn
     };
 }

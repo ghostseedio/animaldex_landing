@@ -18,7 +18,9 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 test("events: the owner's names, in the owner's order", () => {
     assert.deepEqual([...ARK_MEASURE_EVENTS], [
         "ark_open", "ark_session_seconds", "ark_animal_tap", "ark_follow_animal", "ark_replay_viewed",
-        "step_offered", "step_completed", "ark_arrival_seen", "ark_share"
+        "step_offered", "step_completed", "ark_arrival_seen", "ark_share",
+        // GROWTH (landing migration 20261204180000).
+        "ark_pro_offer_seen", "ark_pro_offer_tap", "ark_clip_saved", "ark_photo_taken", "ark_photo_shared"
     ]);
     for (const name of ARK_MEASURE_EVENTS) assert.ok(name.length <= 40 && /^[a-z][a-z0-9_]*$/.test(name), name);
 });
