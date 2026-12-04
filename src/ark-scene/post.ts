@@ -293,6 +293,11 @@ export class ArkPost {
         if (this.photoScene) this.photoScene.focus = focus;
     }
 
+    /** GROWTH (12-05): the last frame's drawn depth at these points (`PhotoScenePass.depthsAt`); null without the photo pass. */
+    depthsAt(uvs: ReadonlyArray<readonly [number, number]>): number[] | null {
+        return this.photoScene?.depthsAt(this.renderer, uvs) ?? null;
+    }
+
     /** The tier has a depth of field in photo mode. */
     get photoDepthOfField(): boolean {
         return this.tier !== "low";

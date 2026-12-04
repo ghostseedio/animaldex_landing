@@ -150,6 +150,7 @@ import {hamletHash, hamletPlotsFor, hamletState, plotSpots, type HamletResident}
 import type {HomePlot} from "@/ark-scene/props/home-layout";
 import {mapHabitatAt, onSchedule, scheduleRoost} from "@/ark-scene/map/place";
 import {ArkPost, arkCpuScoreMs, lowerTier, tierFor, tierTrialFailed, tierTrialOn, tierTrialState, type QualityTier} from "@/ark-scene/post";
+import {DEPTH_PROBES} from "@/ark-scene/photo-post";
 import {ArkPerf, arkPerfAsked} from "@/ark-scene/runtime/perf";
 import {ArkFramePacer, SLOW_CPU_MS} from "@/ark-scene/runtime/pace";
 import {ArkRelayoutWait, RELAYOUT_INPUT_GRACE_S, RELAYOUT_JUDGE_AFTER_MS} from "@/ark-scene/runtime/relayout-wait";
@@ -17515,6 +17516,29 @@ const walkOf = (slug: string): number => {
         },
         // V2 replay: the camera's near plane out to `metres` from it (a cutaway: the roof, the fern or the bush in the
         // first part of the way to a shot's subject is not drawn), or null: the scene's own again.
+        drawnHidden: (points) => {
+            if (!points.length) return null;
+            const uvs: Array<[number, number]> = [];
+            const want: number[] = [];
+            let off = 0;
+            const p = new Vector3();
+            for (const point of points.slice(0, DEPTH_PROBES)) {
+                p.set(point.x, point.y, point.z).applyMatrix4(camera.matrixWorldInverse);
+                const along = -p.z;
+                p.set(point.x, point.y, point.z).project(camera);
+                if (along <= camera.near || Math.abs(p.x) > 1 || Math.abs(p.y) > 1) {
+                    off++;
+                    continue;
+                }
+                uvs.push([(p.x + 1) / 2, (p.y + 1) / 2]);
+                want.push(along - point.slack);
+            }
+            const drawn = uvs.length ? post.depthsAt(uvs) : [];
+            if (!drawn) return null;
+            let hidden = off;
+            for (let i = 0; i < drawn.length; i++) if (drawn[i] < want[i]) hidden++;
+            return hidden / Math.min(points.length, DEPTH_PROBES);
+        },
         setWatchedCut: (id) => {
             cutWatched = id;
         },

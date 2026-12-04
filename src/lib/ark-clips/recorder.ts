@@ -17,7 +17,7 @@ import type {ArkBout} from "@/ark-scene/replay/event-replay";
 import type {ArkReplayShotReport} from "@/ark-scene/replay/shot";
 import {planArkSoundtrack, soundtrackFfmpeg, type ArkClipVoice, type ArkSoundtrack} from "@/lib/ark-clips/soundtrack";
 import type {ArkMomentFacts, ArkMomentType} from "@/lib/ark-clips/moment-picker";
-import {ARK_MOMENT_PACE, arkTrimCuts, cutsFilter, marksAfterCuts, timeAfterCuts, type ArkCut} from "@/lib/ark-clips/trim";
+import {ARK_COLD_OPEN, ARK_MOMENT_PACE, arkStillAndOpen, arkTrimCuts, cutsFilter, marksAfterColdOpen, marksAfterCuts, timeAfterCuts, type ArkCut} from "@/lib/ark-clips/trim";
 import {parseSoundManifest, soundAudioUrl, soundManifestUrl} from "@/lib/ark-sound";
 
 /**
@@ -187,6 +187,13 @@ export async function probeClip(file: string): Promise<ClipProbe> {
 }
 
 /** The finished clip meets the brief: 1080×1920, H.264, 30 fps, 15–45 s. */
+/**
+ * The model set a clip films (ANIMATIONS 12-05: a dev server's own store, `/api/dev/ark-models`, lags the bucket: the
+ * peafowl's rig with no train_fan, no hen's coat): the published one, always (`?models=live`, development only; a
+ * production page draws the bucket's anyway).
+ */
+export const ARK_RECORD_MODELS = "live";
+
 export function clipProblems(probe: ClipProbe): string[] {
     const problems: string[] = [];
     if (probe.width !== CLIP_WIDTH || probe.height !== CLIP_HEIGHT) problems.push(`${probe.width}×${probe.height}, not ${CLIP_WIDTH}×${CLIP_HEIGHT}`);
@@ -238,6 +245,7 @@ export async function scanArkBouts(options: {baseUrl: string; from: number; to: 
         const page = await browser.newPage({viewport: {width: 540, height: 960}, deviceScaleFactor: 1});
         const url = new URL("/ark", options.baseUrl);
         url.searchParams.set("record", "1");
+        url.searchParams.set("models", ARK_RECORD_MODELS);
         log(`scanning ${url.toString()}`);
         await page.goto(url.toString(), {waitUntil: "domcontentloaded", timeout: 240_000});
         await page.waitForFunction(() => Boolean((window as unknown as {__arkDirector?: unknown}).__arkDirector), undefined, {timeout: 240_000, polling: 250});
@@ -296,6 +304,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         });
         const url = new URL("/ark", options.baseUrl);
         url.searchParams.set("record", "1");
+        url.searchParams.set("models", ARK_RECORD_MODELS);
         if (options.fixture) url.searchParams.set("fixture", "1");
         if (options.replay) url.searchParams.set("replay", options.replay);
         if (options.replay && options.logDays) url.searchParams.set("logDays", String(Math.round(options.logDays)));
@@ -360,7 +369,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         // A short's length: the filmed clip cut (jump cuts in the wait and the chase), the marks moved up with it.
         // (An Ark moment: its pace too, the wait always cut so the act is on screen by about two seconds in.)
         const cuts: ArkCut[] = options.maxSeconds ? arkTrimCuts(filmedMarks, options.maxSeconds, options.moment ? ARK_MOMENT_PACE : null) : [];
-        const marks = marksAfterCuts(filmedMarks, cuts);
+        let marks = marksAfterCuts(filmedMarks, cuts);
         let rawPath = rawFilmed;
         if (cuts.length) {
             rawPath = path.join(work, "raw-cut.mp4");
@@ -369,6 +378,20 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         }
         const replayReport = await page.evaluate(() => (window as unknown as {__arkDirector: {replayReport?: () => ArkReplayShotReport | null}}).__arkDirector.replayReport?.() ?? null);
         if (replayReport) log(`replay: ${replayReport.acted ? "acted by the scene" : `NOT acted: ${replayReport.reason}`}; stand-ins ${replayReport.standIns.length}, cuts ${replayReport.cuts.map((cut) => `${cut.why} (+${cut.skipped} s)`).join("; ") || "none"}`);
+        // GROWTH (coordinator 70, 12-05: "make the poster and opening frame the moment the tiger is VISIBLE … and keep the
+        // stealthy stalk inside the clip"): the still where the star is seen (the shot's `looks`), and where the clip's
+        // first second does not show it, a cold open of that moment before the clip as filmed.
+        const chosen = options.moment && replayReport ? arkStillAndOpen(replayReport.looks, cuts, marks, replayReport.keyAt === null ? null : timeAfterCuts(replayReport.keyAt, cuts)) : null;
+        let stillAt = chosen?.stillAt ?? null;
+        if (chosen?.coldFrom != null) {
+            const opened = path.join(work, "raw-open.mp4");
+            const from = chosen.coldFrom;
+            await run(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-i", rawPath, "-filter_complex", `[0:v]split[a][b];[a]trim=start=${from.toFixed(3)}:end=${(from + ARK_COLD_OPEN).toFixed(3)},setpts=PTS-STARTPTS[open];[b]setpts=PTS-STARTPTS[rest];[open][rest]concat=n=2:v=1:a=0[v]`, "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", "-r", String(CLIP_FPS), opened]);
+            rawPath = opened;
+            marks = marksAfterColdOpen(marks, ARK_COLD_OPEN);
+            stillAt = stillAt === null ? null : Math.min(Math.max(stillAt - from, 0), ARK_COLD_OPEN - 0.1);
+            log(`cold open: ${from.toFixed(1)}–${(from + ARK_COLD_OPEN).toFixed(1)} s first (the star seen), the clip as filmed after it`);
+        }
         log(`filmed ${frames} frames in ${((Date.now() - started) / 1000).toFixed(0)} s; act ${marks.act.toFixed(2)}–${marks.actEnd.toFixed(2)} s, end card at ${marks.end.toFixed(2)} s`);
 
         // The words (one transparent PNG per caption), the logo, the end card's dimming and the music bed.
@@ -440,7 +463,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         // camera could still be on bare shore or a blurred stem.)
         const posterPath = path.join(options.outDir, `${stem}.jpg`);
         const hookFile = overlayFiles[overlays.findIndex((overlay) => overlay.kind === "hook")];
-        const keyAt = options.moment && replayReport?.keyAt != null ? Math.min(Math.max(timeAfterCuts(replayReport.keyAt, cuts), 0.3), Math.max(endAt - 0.3, 0.3)) : null;
+        const keyAt = stillAt !== null ? Math.min(Math.max(stillAt, 0.1), Math.max(endAt - 0.3, 0.3)) : null;
         if (keyAt !== null && hookFile) await run(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-ss", keyAt.toFixed(2), "-i", rawPath, "-i", logo, "-i", hookFile, "-filter_complex", `[1:v]format=rgba,colorchannelmixer=aa=0.85[logo];[0:v][logo]overlay=x=(W-w)/2:y=110[marked];[marked][2:v]overlay=0:0`, "-frames:v", "1", "-q:v", "3", posterPath]);
         else await run(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-ss", "1.2", "-i", videoPath, "-frames:v", "1", "-q:v", "3", posterPath]);
         const probe = await probeClip(videoPath);

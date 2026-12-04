@@ -226,7 +226,7 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
                 shot = createArkReplayShot({handle, replay: next.replay, aspect: () => {
                     const canvas = options.canvas();
                     return canvas && canvas.height ? canvas.width / canvas.height : 9 / 16;
-                }, lead: next.lead, mount: next.mount, nightGain: next.nightGain, hour: next.replayHour ?? null, ...(next.look ? {look: next.look} : {})});
+                }, lead: next.lead, mount: next.mount, nightGain: next.nightGain, hour: next.replayHour ?? null, looks: true, ...(next.look ? {look: next.look} : {})});
                 shot.begin();
             } else {
                 handle.setHours(next.hours.from);
@@ -317,6 +317,8 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
             if (!shot && (d.hours.from !== d.hours.to || index === 0)) handle.setHours(hoursAt(d, t, Number.isFinite(length) ? length : plannedTotal(d)));
             clock.tick((1000 / DIRECTOR_FPS) * frames);
             const image = quality > 0 ? capture(quality) : "";
+            // (GROWTH 12-05: how much of the shot's star the frame just drawn showed; the clip's still and opening.)
+            shot?.drawn?.();
             index += frames;
             const now = index / DIRECTOR_FPS;
             const finished = Number.isFinite(length) && now >= length;

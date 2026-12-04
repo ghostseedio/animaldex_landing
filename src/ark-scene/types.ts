@@ -969,6 +969,13 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * the town's rooms, are not drawn on this screen. null: off (the steered animal's own cut goes on as before).
      */
     setWatchedCut?: (id: string | null) => void;
+    /**
+     * GROWTH (coordinator 70, 12-05: "make the poster and opening frame the moment the tiger is VISIBLE"): of these points
+     * (a filmed animal's body; `slack`, the metres in front of each that are its own), the share the last frame drawn
+     * did not show: off the picture, or with something drawn nearer the camera (the plants, a trunk; not the leaves the
+     * cone dissolved). From the photo pass's kept depth (a clip's `filmFocus`); null without it.
+     */
+    drawnHidden?: (points: Array<{x: number; y: number; z: number; slack: number}>) => number | null;
     /** V2 replay: the trees and leaf cards dissolve inside a cone round the view's axis (`tan`: its half angle's tangent) as far as `end` metres from the camera; null: none. */
     setNearCone?: (cone: {tan: number; end: number} | null) => void;
     /** V2 replay: the ground's standing plants (ferns, saplings, crops) drawn smaller round these spots, to nothing within `r` of one; null: as the Ark is. */

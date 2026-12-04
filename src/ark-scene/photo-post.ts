@@ -9,7 +9,7 @@
  *   redraw of the scene would put them in their rest poses, as the occlusion pass's did).
  */
 
-import {DepthStencilFormat, DepthTexture, HalfFloatType, ShaderMaterial, UnsignedInt248Type, WebGLRenderTarget, type Camera, type PerspectiveCamera, type Scene, type WebGLRenderer} from "three";
+import {DepthStencilFormat, DepthTexture, HalfFloatType, NearestFilter, ShaderMaterial, UnsignedInt248Type, Vector2, WebGLRenderTarget, type Camera, type PerspectiveCamera, type Scene, type WebGLRenderer} from "three";
 import {FullScreenQuad, Pass} from "three/examples/jsm/postprocessing/Pass.js";
 import {ARK_PHOTO, PHOTO_GLSL} from "@/ark-scene/photo-filters";
 
@@ -100,6 +100,21 @@ void main() {
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
+/** How many points of the picture one `depthsAt` reads at most. */
+export const DEPTH_PROBES = 16;
+
+/** One pixel per probe: the depth buffer at its point, packed into the pixel's four bytes. */
+const DEPTH_PROBE_FRAGMENT = /* glsl */ `
+uniform sampler2D tDepth;
+uniform vec2 probes[${16}];
+void main() {
+    int i = int(gl_FragCoord.x);
+    float d = min(texture2D(tDepth, probes[i]).x, 0.99999994);
+    vec4 enc = fract(d * vec4(1.0, 255.0, 65025.0, 16581375.0));
+    enc -= enc.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);
+    gl_FragColor = enc;
+}`;
+
 /** The scene drawn with its depth kept, and blurred by it: in place of the chain's RenderPass while a photo is framed. */
 export class PhotoScenePass extends Pass {
     focus: PhotoFocus = {distance: 10, aperture: 0};
@@ -146,7 +161,55 @@ export class PhotoScenePass extends Pass {
         this.quad.render(renderer);
     }
 
+    /**
+     * GROWTH (coordinator 70, 12-05: "make the poster and opening frame the moment the tiger is VISIBLE"): how far from
+     * the camera the drawn picture is (m, along its axis) at these points of the last frame (uv 0–1 from the bottom
+     * left; at most `DEPTH_PROBES`), from the depth this pass kept: the leaves a shot's cone dissolved are not in it, the
+     * plants and trunks drawn in front are. Null before a frame is drawn. The clip recorder's only (`replay/shot.ts`
+     * looks): one small draw and a read of a few pixels.
+     */
+    depthsAt(renderer: WebGLRenderer, uvs: ReadonlyArray<readonly [number, number]>): number[] | null {
+        const camera = this.camera as PerspectiveCamera;
+        if (!uvs.length || this.target.width < 2) return null;
+        if (!this.probe) {
+            const target = new WebGLRenderTarget(DEPTH_PROBES, 1, {minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false});
+            const material = new ShaderMaterial({
+                uniforms: {tDepth: {value: null}, probes: {value: Array.from({length: DEPTH_PROBES}, () => new Vector2())}},
+                vertexShader: DOF_VERTEX,
+                fragmentShader: DEPTH_PROBE_FRAGMENT,
+                depthTest: false,
+                depthWrite: false
+            });
+            this.probe = {target, material, quad: new FullScreenQuad(material), pixels: new Uint8Array(DEPTH_PROBES * 4)};
+        }
+        const probe = this.probe;
+        const n = Math.min(uvs.length, DEPTH_PROBES);
+        const at = probe.material.uniforms.probes.value as Vector2[];
+        for (let i = 0; i < DEPTH_PROBES; i++) at[i].set(...(uvs[Math.min(i, n - 1)] as [number, number]));
+        probe.material.uniforms.tDepth.value = this.target.depthTexture;
+        const before = renderer.getRenderTarget();
+        renderer.setRenderTarget(probe.target);
+        probe.quad.render(renderer);
+        renderer.readRenderTargetPixels(probe.target, 0, 0, DEPTH_PROBES, 1, probe.pixels);
+        renderer.setRenderTarget(before);
+        const out: number[] = [];
+        for (let i = 0; i < n; i++) {
+            const p = probe.pixels;
+            const d = p[i * 4] / 255 + p[i * 4 + 1] / 65025 + p[i * 4 + 2] / 16581375 + p[i * 4 + 3] / 4228250625;
+            // (The depth buffer's to the distance along the axis: three's perspectiveDepthToViewZ, negated.)
+            out.push((camera.near * camera.far) / (camera.far - d * (camera.far - camera.near)));
+        }
+        return out;
+    }
+
+    private probe: {target: WebGLRenderTarget; material: ShaderMaterial; quad: FullScreenQuad; pixels: Uint8Array} | null = null;
+
     dispose() {
+        if (this.probe) {
+            this.probe.target.dispose();
+            this.probe.material.dispose();
+            this.probe.quad.dispose();
+        }
         this.target.depthTexture?.dispose();
         this.target.dispose();
         this.material.dispose();

@@ -70,3 +70,60 @@ export function cutsFilter(cuts: readonly ArkCut[]): string {
     const dropped = cuts.map((cut) => `between(t,${cut.from.toFixed(3)},${(cut.to - 0.001).toFixed(3)})`).join("+");
     return `select='not(${dropped})',setpts=N/FRAME_RATE/TB`;
 }
+
+/**
+ * One look at the star (the act's first animal) as filmed: its clip second, its share of the picture (`fill.ts`) and
+ * the share of its body the drawn frame hid (0: all seen; 1: none: off the picture, or plants or a trunk drawn in
+ * front). The shot samples it about five times a second from the picture's own depth (`replay/shot.ts` `looks`).
+ */
+export type ArkLook = [at: number, fill: number, hidden: number];
+
+/** A look clear enough to open on and to be the still: nothing much between, and the star big enough to read. */
+const SEEN_HIDDEN = 0.2;
+const SEEN_FILL = 0.06;
+/** How long the cold open runs (s), and from how far before the chosen look. */
+export const ARK_COLD_OPEN = 1.2;
+const COLD_LEAD = 0.3;
+
+const seenScore = (fill: number, hidden: number) => (1 - Math.min(hidden, 1)) * 2 + Math.min(fill / 0.4, 1);
+
+/**
+ * GROWTH (coordinator 70, 12-05: "make the poster and opening frame the moment the tiger is VISIBLE (the attack, or its
+ * face through the leaves), and keep the stealthy stalk inside the clip. A thumbnail of leaves won't stop a scroll"):
+ * the still and the opening, from the shot's looks, in the cut clip's seconds. Pure.
+ *
+ * - The still: the act's telling moment (`keyAt`) when the star is seen there; else the look in the act (to the end
+ *   card) where it is seen best, nearest the telling moment on a tie.
+ * - A cold open: when the clip's first second does not show the star, its first `ARK_COLD_OPEN` seconds are that still's
+ *   moment (the strike), then the clip as filmed (the stalk, then the strike again in its place). null: open as filmed.
+ */
+export function arkStillAndOpen(looks: readonly ArkLook[] | null | undefined, cuts: readonly ArkCut[], marks: ArkMarks, keyAt: number | null): {stillAt: number | null; coldFrom: number | null} {
+    const inCut = (t: number) => cuts.some((cut) => t > cut.from && t < cut.to);
+    const kept = (looks ?? []).filter(([at]) => !inCut(at)).map(([at, fill, hidden]) => ({at: timeAfterCuts(at, cuts), fill, hidden, seen: hidden <= SEEN_HIDDEN && fill >= SEEN_FILL}));
+    const lastAt = Math.max(marks.end - 0.3, 0.3);
+    const key = keyAt === null ? null : Math.min(Math.max(keyAt, 0.3), lastAt);
+    if (!kept.length) return {stillAt: key, coldFrom: null};
+    const inAct = kept.filter((look) => look.at >= marks.act - 0.2 && look.at <= lastAt);
+    const near = (t: number) => kept.reduce((best, look) => (Math.abs(look.at - t) < Math.abs(best.at - t) ? look : best));
+    const score = (look: {fill: number; hidden: number}) => seenScore(look.fill, look.hidden);
+    const keyLook = key === null ? null : near(key);
+    let still = key;
+    if (!keyLook?.seen || Math.abs(keyLook.at - key!) > 0.5) {
+        // (Seen best, nearest the telling moment on a near tie; the telling moment kept where nothing is seen better.)
+        const best = (inAct.length ? inAct : kept).reduce((a, b) => {
+            const d = score(b) - score(a);
+            return d > 0.02 || (d >= -0.02 && key !== null && Math.abs(b.at - key) < Math.abs(a.at - key)) ? b : a;
+        });
+        if (!keyLook || score(best) > score(keyLook) + 0.02) still = best.at;
+    }
+    const opening = kept.filter((look) => look.at <= 1);
+    const openSeen = opening.length > 0 && opening.filter((look) => look.seen).length * 2 >= opening.length;
+    const stillLook = still === null ? null : near(still);
+    const coldFrom = !openSeen && stillLook?.seen && still! > 1.5 ? Math.max(Math.min(still! - COLD_LEAD, marks.total - ARK_COLD_OPEN), 0) : null;
+    return {stillAt: still, coldFrom: coldFrom === null ? null : round(coldFrom)};
+}
+
+/** The marks after a cold open of `seconds` put before the clip (the start stays the start). */
+export function marksAfterColdOpen(marks: ArkMarks, seconds: number): ArkMarks {
+    return {start: marks.start, act: round(marks.act + seconds), actEnd: round(marks.actEnd + seconds), end: round(marks.end + seconds), total: round(marks.total + seconds)};
+}

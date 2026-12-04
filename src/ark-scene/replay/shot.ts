@@ -184,6 +184,8 @@ export type ArkReplayShotOptions = {
     cast?: ArkCast;
     /** GROWTH moments v2: low and close, from the front quarter (`CINE_*`); absent, the shot as before. */
     look?: "cinematic";
+    /** GROWTH (12-05): the recorder's: sample how the star is seen (`looks` in the report). Off for a viewer's watch. */
+    looks?: boolean;
 };
 
 export type ArkReplayShotReport = {
@@ -214,6 +216,13 @@ export type ArkReplayShotReport = {
     sight?: {searches: number; moved: number; blocked: number; checks: number; met: Record<string, number>};
     /** GROWTH v4, cinematic: the subject's measured share of the picture through the act (`fill.ts`): its median, its 10th percentile, frames. */
     fill?: {median: number; low: number; frames: number};
+    /**
+     * GROWTH (coordinator 70, 12-05: "make the poster and opening frame the moment the tiger is VISIBLE"): the star (the
+     * act's first animal) as filmed, about five times a second: [clip s, its share of the picture, the share of its body
+     * the drawn frame hid (`drawnHidden`: off the picture, or a plant or a trunk drawn in front)]. The recorder's still
+     * and cold open (`ark-clips/trim.ts` arkStillAndOpen).
+     */
+    looks?: Array<[number, number, number]>;
 };
 
 export type ArkReplayShot = {
@@ -231,6 +240,8 @@ export type ArkReplayShot = {
     /** Clip seconds the act began at. */
     actAt: () => number;
     report: () => ArkReplayShotReport;
+    /** GROWTH (12-05): the frame `step` asked for has been drawn (the recorder's `looks`). */
+    drawn?: () => void;
     /** The real clock again, the cast gone. */
     end: () => void;
 };
@@ -358,7 +369,7 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
      * The view that holds these animals: the two farthest apart framed together (the selection's pair framing), or the
      * one alone at its meeting distance; side on to the line between them, from the island's outer side.
      */
-    const frameOf = (list: string[], style: {polar?: number; widen?: number; max?: number; /** Alone in the picture while the rest are farther than `closing` (default `CLOSING`) from it. */ first?: string; closing?: number; /** REAL-REPRODUCTION: one on the seabed (a split sea star or cucumber): looked down on through the water, never level with it. */ seabed?: boolean; /** V1: places held in the picture as well, with nobody at them yet (where a hunter will be at its lunge's end). */ also?: Array<ArkLocated & {id: string}>; /** GROWTH v3, cinematic: two apart seen from a quarter along the line between them (a courtship, a contest). */ quarter?: boolean} = {}): Frame | null => {
+    const frameOf = (list: string[], style: {polar?: number; widen?: number; max?: number; /** Alone in the picture while the rest are farther than `closing` (default `CLOSING`) from it. */ first?: string; closing?: number; /** REAL-REPRODUCTION: one on the seabed (a split sea star or cucumber): looked down on through the water, never level with it. */ seabed?: boolean; /** V1: places held in the picture as well, with nobody at them yet (where a hunter will be at its lunge's end). */ also?: Array<ArkLocated & {id: string}>; /** GROWTH v3, cinematic: two apart seen from a quarter along the line between them (a courtship, a contest). */ quarter?: boolean; /** GROWTH (12-05, the peacock's fan): the quarter on this one's side, over its shoulder: what is shown to it is seen. */ shownTo?: string} = {}): Frame | null => {
         const all = located(list);
         const drawn = all.filter((at) => at.shown !== false);
         let who = drawn.length ? drawn : all;
@@ -408,16 +419,20 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         const sideOn = Math.atan2(b.z - a.z, -(b.x - a.x));
         // (Close together, side on: along the line the nearer one would stand in front of the other.)
         const upright = apartNow && far > length * 3 && fit(line, polar) < fit(sideOn, polar) * 0.85;
-        const across = !apartNow ? (cine ? who[0].yaw + CINE_QUARTER : outward(centre)) : upright ? line + Math.PI : sideOn;
+        // (GROWTH 12-05, `shownTo`: from that one's side, over its shoulder, whichever way the pair is seen.)
+        const watcher = style.shownTo ? who.find((p) => p.id === style.shownTo) : null;
+        const toWatcher = watcher && apartNow ? Math.atan2(watcher.x - centre.x, watcher.z - centre.z) : null;
+        const across = !apartNow ? (cine ? who[0].yaw + CINE_QUARTER : outward(centre)) : upright ? (toWatcher !== null && Math.cos(line - toWatcher) > 0 ? line : line + Math.PI) : sideOn;
         const out = outward(centre);
         // (Cinematic, one alone: its front quarter whichever side of the island that is. GROWTH v3, two or more apart: a
         // quarter along the line between them, the nearer a little in front of the other: an upright picture holds two
         // side by side 2.4 m apart (a courtship's display) only from 9-10 m, each a fifth of its width; from the quarter
         // about half as far, each a third. Whichever quarter holds them nearest, from outside the island if it ties.)
+        const quarters = [line + CINE_PAIR_QUARTER, line - CINE_PAIR_QUARTER, line + Math.PI + CINE_PAIR_QUARTER, line + Math.PI - CINE_PAIR_QUARTER].filter((q) => toWatcher === null || Math.cos(q - toWatcher) > 0);
         const quarter = cine && style.quarter && apartNow && !upright
-            ? [line + CINE_PAIR_QUARTER, line - CINE_PAIR_QUARTER, line + Math.PI + CINE_PAIR_QUARTER, line + Math.PI - CINE_PAIR_QUARTER].sort((p, q) => fit(p, polar) - fit(q, polar) || Math.cos(q - out) - Math.cos(p - out))[0]
+            ? quarters.sort((p, q) => fit(p, polar) - fit(q, polar) || Math.cos(q - out) - Math.cos(p - out))[0]
             : null;
-        const side = quarter ?? (cine && !apartNow ? across : Math.cos(across - out) >= 0 ? across : across + Math.PI);
+        const side = quarter ?? (cine && !apartNow ? across : toWatcher !== null ? (Math.cos(across - toWatcher) >= 0 ? across : across + Math.PI) : Math.cos(across - out) >= 0 ? across : across + Math.PI);
         const distance = fit(side, polar);
         const holds = `${who.map((p) => p.id).sort().join(",")}${upright ? "|along" : ""}${under > 0.12 ? "|under" : ""}`;
         if (holds !== framed) {
@@ -1034,7 +1049,10 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         const key = (replay.feed.courts?.[0] ?? replay.feed.contests?.[0])?.key;
         const act = handle.liveActs?.().courts?.find((c) => c.key === key);
         const s = since();
-        const together = (widen: number) => frameOf(ids, {widen, quarter: true});
+        // (A courtship: from the female's side, over her shoulder, so that what the male shows her is what is seen: the
+        // eyed front of a peacock's train, not its drab back. The court's pair is [male, female].)
+        const shownTo = act?.kind === "court" && act.ids.length > 1 ? act.ids[1] : undefined;
+        const together = (widen: number) => frameOf(ids, {widen, quarter: true, ...(shownTo ? {shownTo} : {})});
         if (s < 0) return toward(together(1.12), dt);
         if (!act || act.seconds === null) {
             // (One of them on the wing, or the two far apart on their days: the layer does not act it.)
@@ -1075,6 +1093,34 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
     let fillScale = 1;
     let fillCuts = -1;
     const fillSamples: number[] = [];
+    const looks: Array<[number, number, number]> = [];
+    let lookedAt = -Infinity;
+    let pendingLook: {at: number; fill: number} | null = null;
+    /** The star's share of this view (`looks`), at most five times a second; how much of it is seen, once drawn (`drawn`). */
+    const look = (at: ArkCameraView | null) => {
+        if (!options.looks || !handle.drawnHidden || !at || clip - lookedAt < 0.2 || !ids.length) return;
+        const star = located([ids[0]])[0];
+        if (!star || star.shown === false) return;
+        lookedAt = clip;
+        const fill = arkBodiesFill(at, [star], options.aspect(), FOV);
+        pendingLook = {at: clip, fill: Number.isFinite(fill) ? fill : 0};
+    };
+    /** The frame just drawn: how much of the star it hid (its body's middle, along it and above it; the picture's own depth). */
+    const lookDrawn = () => {
+        const asked = pendingLook;
+        pendingLook = null;
+        const star = asked ? located([ids[0]])[0] : null;
+        if (!asked || !star) return;
+        const along = (k: number) => ({x: star.x + Math.sin(star.yaw) * star.length * k, z: star.z + Math.cos(star.yaw) * star.length * k});
+        // (Each point's own body in front of it: about half its girth.)
+        const slack = Math.min(star.length, star.height) * 0.5 + 0.05;
+        const points = [0, 0.3, -0.3, 0.42, -0.42].map((k) => ({...along(k), y: star.y, slack}));
+        points.push({x: star.x, y: star.y + star.height * 0.3, z: star.z, slack});
+        const hidden = handle.drawnHidden!(points);
+        if (hidden === null) return;
+        const r2 = (n: number) => Math.round(n * 100) / 100;
+        looks.push([r2(asked.at), r2(asked.fill), r2(hidden)]);
+    };
     const filled = (asked: ArkCameraView, dt: number): ArkCameraView => {
         const drawn = located(ids).filter((p) => p.shown !== false);
         if (!drawn.length) return asked;
@@ -1198,16 +1244,18 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             const asked = stepKind(dt);
             const next = clearEye(cine && asked ? filled(asked, dt) : asked, dt);
             cone(next ?? handle.view());
+            look(next ?? handle.view());
             return next;
         },
         doneAt: () => done,
         actAt: () => actAt,
+        drawn: lookDrawn,
         report: () => {
             // (Who stands in is the roster's, as the scene last laid it out; kept once the cast is gone.)
             if (!ended) Object.assign(report, cast.report());
             const fills = [...fillSamples].sort((a, b) => a - b);
             const fill = fills.length ? {median: Math.round(fills[Math.floor(fills.length / 2)] * 100) / 100, low: Math.round(fills[Math.floor(fills.length / 10)] * 100) / 100, frames: fills.length} : undefined;
-            return {...report, notes: [...report.notes], cuts: [...report.cuts], seen: {...report.seen}, sight: {...sights, met: {...sights.met}}, ...(fill ? {fill} : {})};
+            return {...report, notes: [...report.notes], cuts: [...report.cuts], seen: {...report.seen}, sight: {...sights, met: {...sights.met}}, ...(fill ? {fill} : {}), ...(looks.length ? {looks: [...looks]} : {})};
         },
         end: () => {
             if (!ended) Object.assign(report, cast.report());
