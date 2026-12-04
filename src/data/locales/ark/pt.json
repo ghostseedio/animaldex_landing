@@ -513,7 +513,8 @@
                 "courting": "{who} está cortejando {aOther}",
                 "courtingAlone": "{who} está cortejando",
                 "playing": "{who} está brincando"
-            }
+            },
+            "powerShown": "{aAnimal} mostra seu poder: {power}"
         },
         "card": {
             "now": "Agora: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Em alta e em baixa esta semana",
             "talk": "Conversar",
             "tier": "Nível",
-            "tierHint": "Nível {tier}: grau de poder de batalha da foto que o trouxe a bordo"
+            "tierHint": "Nível {tier}: grau de poder de batalha da foto que o trouxe a bordo",
+            "itsPower": "Seu poder"
         },
         "how": {
             "lead": "Um mundo 3D vivo de animais reais, regido pelas regras da natureza.",
@@ -1643,7 +1645,8 @@
                     "walking": "Andando",
                     "standing": "Parado"
                 }
-            }
+            },
+            "powerMoment": "Momento de poder: {power}"
         }
     },
     "talkPage": {

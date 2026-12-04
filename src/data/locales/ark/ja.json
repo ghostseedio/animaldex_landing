@@ -513,7 +513,8 @@
                 "courting": "{who}が{aOther}に求愛しています",
                 "courtingAlone": "{who}が求愛しています",
                 "playing": "{who}が遊んでいます"
-            }
+            },
+            "powerShown": "{aAnimal}がパワーを発揮しました：{power}"
         },
         "card": {
             "now": "いま：{activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "今週増えている・減っている動物",
             "talk": "話す",
             "tier": "ティア",
-            "tierHint": "ティア{tier}：この動物を箱舟に連れてきた写真のバトル力の等級"
+            "tierHint": "ティア{tier}：この動物を箱舟に連れてきた写真のバトル力の等級",
+            "itsPower": "そのパワー"
         },
         "how": {
             "lead": "本物の動物が暮らす、自然のルールで動く生きた3Dの世界。",
@@ -1643,7 +1645,8 @@
                     "walking": "歩き中",
                     "standing": "立ち止まり中"
                 }
-            }
+            },
+            "powerMoment": "パワーの瞬間：{power}"
         }
     },
     "talkPage": {

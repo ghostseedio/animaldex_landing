@@ -2,6 +2,7 @@ import {planArkBoutReplay, planArkEventReplay, type ArkBout, type ArkEventReplay
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkSnapshot} from "@/ark-scene/types";
 import {arkEventRows} from "@/lib/ark-life";
+import {arkRowPower} from "@/ark-scene/live/power-moments";
 
 /**
  * Ark moments (GROWTH lane, item 1): the day's best moments of the live Ark's record, ranked for short videos. Pure.
@@ -22,7 +23,8 @@ import {arkEventRows} from "@/lib/ark-life";
  */
 
 /** The moment types the hook lab learns between (`experiment.moment`). */
-export const ARK_MOMENT_TYPES = ["hunt", "escape", "birth", "hatch", "courtship", "extinction", "forage", "death", "contest", "display", "play"] as const;
+/** (POWERS IN THE ARK, 12-05: `power`, a hunt, escape, courtship or contest that shows its kind's Power: `power-moments.ts`.) */
+export const ARK_MOMENT_TYPES = ["hunt", "escape", "birth", "hatch", "courtship", "extinction", "forage", "death", "contest", "display", "play", "power"] as const;
 export type ArkMomentType = (typeof ARK_MOMENT_TYPES)[number];
 
 export function isArkMomentType(value: unknown): value is ArkMomentType {
@@ -32,7 +34,7 @@ export function isArkMomentType(value: unknown): value is ArkMomentType {
 /** What each type is worth before the animals and the light. */
 // (GROWTH v3: a contest's clash next to a chase; a courtship's display, the pair together, above a mating's meeting.)
 // (GROWTH v4, coordinator 70: play bouts and contests "are the most shareable, so prefer them heavily": above every hunt.)
-const BASE: Record<ArkMomentType, number> = {play: 70, contest: 66, hunt: 48, escape: 42, display: 34, extinction: 26, birth: 26, hatch: 16, courtship: 30, forage: 6, death: -10};
+const BASE: Record<ArkMomentType, number> = {play: 70, contest: 66, power: 60, hunt: 48, escape: 42, display: 34, extinction: 26, birth: 26, hatch: 16, courtship: 30, forage: 6, death: -10};
 
 /** The light of the island's hour (UTC: `ark-scene/index.ts` ISLAND_OFFSET_HOURS = 0): sunrise 6:00, sunset 18:00. */
 export type ArkMomentLight = "golden" | "day" | "dusk" | "night";
@@ -93,6 +95,8 @@ export type ArkMomentFacts = {
     attempts?: number;
     rebond?: boolean;
     daysAboard?: number;
+    /** POWERS IN THE ARK: the kind's Power this moment shows, how it shows (English), and what the moment is (a hunt...). */
+    power?: {name: string; how: string; shows: ArkMomentType};
 };
 
 export type ArkMomentCandidate = {
@@ -255,8 +259,12 @@ export function scoreArkMoments(raw: unknown, snapshot: ArkSnapshot | null, opti
         const aboard = subject ? bySpecies.get(subject.species_profile_id) ?? 0 : 0;
         const chase = Boolean(rowOf(row.encounter) ?? rowOf(rowOf(row.payload)?.encounter));
         const other = replay.cast.find((member) => member.record.species_profile_id !== subject?.species_profile_id)?.record.name ?? null;
-        const why: string[] = [`${finalType} ${BASE[finalType]}`];
-        let score = BASE[finalType];
+        // (POWERS IN THE ARK: a moment that shows its kind's Power is a `power` moment, scored as one; the rest of the
+        // reading is the moment's own: its chase, its facts.)
+        const shows = finalType === "forage" ? null : arkRowPower(row as Parameters<typeof arkRowPower>[0]);
+        const momentType: ArkMomentType = shows ? "power" : finalType;
+        const why: string[] = [`${momentType}${shows ? ` (${finalType}: ${shows.power.name})` : ""} ${BASE[momentType]}`];
+        let score = BASE[momentType];
         const size = sizePoints(lengthM);
         score += size;
         why.push(`size ${lengthM.toFixed(2)} m ${size >= 0 ? "+" : ""}${size.toFixed(1)}`);
@@ -286,12 +294,13 @@ export function scoreArkMoments(raw: unknown, snapshot: ArkSnapshot | null, opti
             why.push(`chase +${points}`);
         }
         const facts = arkMomentFacts(finalType, row, replay, index, atMs);
+        if (shows) facts.power = {name: shows.power.name, how: shows.power.how, shows: finalType};
         // A stand-in (an animal gone since) is drawn from its record: fine, but a live one is likelier to act cleanly.
         if (replay.cast.some((member) => !member.aboard) && finalType !== "hunt" && finalType !== "extinction") {
             score -= 4;
             why.push("stand-in -4");
         }
-        out.push({eventId: replay.eventId, type: finalType, at: replay.at, species: replay.species.name || subject?.name || "", other: finalType === "hunt" || finalType === "escape" ? other : null, lengthM, light, aboard, chase, charisma, facts, score: Math.round(score * 10) / 10, why});
+        out.push({eventId: replay.eventId, type: momentType, at: replay.at, species: replay.species.name || subject?.name || "", other: finalType === "hunt" || finalType === "escape" ? other : null, lengthM, light, aboard, chase, charisma, facts, score: Math.round(score * 10) / 10, why});
     }
     return out.sort((a, b) => b.score - a.score || Date.parse(b.at) - Date.parse(a.at));
 }

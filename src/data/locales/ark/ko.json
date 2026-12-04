@@ -513,7 +513,8 @@
                 "courting": "{who}이(가) {aOther}에게 구애하고 있어요",
                 "courtingAlone": "{who}이(가) 구애하고 있어요",
                 "playing": "{who}이(가) 놀고 있어요"
-            }
+            },
+            "powerShown": "{aAnimal}이(가) 힘을 보여줘요: {power}"
         },
         "card": {
             "now": "지금: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "이번 주 늘어나는 동물과 줄어드는 동물",
             "talk": "대화",
             "tier": "티어",
-            "tierHint": "티어 {tier}: 이 동물을 방주에 태운 사진의 배틀 파워 등급"
+            "tierHint": "티어 {tier}: 이 동물을 방주에 태운 사진의 배틀 파워 등급",
+            "itsPower": "이 동물의 힘"
         },
         "how": {
             "lead": "진짜 동물들이 사는, 자연의 규칙으로 움직이는 살아 있는 3D 세상.",
@@ -1643,7 +1645,8 @@
                     "walking": "걷는 중",
                     "standing": "서 있는 중"
                 }
-            }
+            },
+            "powerMoment": "힘의 순간: {power}"
         }
     },
     "talkPage": {

@@ -323,6 +323,23 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         window.setTimeout(() => setToast((now) => (now === text ? null : now)), 2600);
     }, []);
 
+    // POWERS IN THE ARK (coordinator 70, 12-05): its button or hunt that is its kind's Power says "Power moment"
+    // (`power-moments.ts`, loaded when a steer starts, never with /ark's first JavaScript).
+    const powers = useRef<typeof import("@/ark-scene/live/power-moments") | null>(null);
+    useEffect(() => {
+        if (!steering || powers.current) return;
+        void import("@/ark-scene/live/power-moments").then((module) => {
+            powers.current = module;
+        }).catch(() => undefined);
+    }, [steering]);
+    const powerMoment = useCallback((slug: string, triggers: ReadonlyArray<import("@/ark-scene/live/power-moments").ArkPowerTrigger>) => {
+        for (const trigger of triggers) {
+            const text = powers.current?.powerMomentOf(slug, trigger, {powerMoment: HUD_WORDS.powerMoment}) ?? null;
+            if (text) return text;
+        }
+        return null;
+    }, []);
+
     const stop = useCallback(() => {
         running.current = null;
         scene()?.setPuppet?.(null);
@@ -529,16 +546,25 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const run = running.current;
             if (!run) return;
             const result = run.room.press(button, performance.now(), touch);
+            const slug = run.animal.model_slug;
+            const own = (b: {id: string; source: string}) => (b.source === "defence" ? `defence:${b.id}` : `recipe:${b.id}`) as `defence:${string}` | `recipe:${string}`;
             if (result.kind === "shared_only") say(SHARED_ONLY_WHY[result.button]);
             else if (result.kind === "refused") say(result.why);
-            else if (result.kind === "hunt" || result.kind === "hunt_off" || result.kind === "raid") say(result.line);
+            else if (result.kind === "hunt") {
+                const moment = powerMoment(slug, ["hunt"]);
+                say(moment ? `${result.line} · ${moment}` : result.line);
+            } else if (result.kind === "hunt_off" || result.kind === "raid") say(result.line);
             else if (result.kind === "court") {
                 // (PC-FEEL rule C: its partner answers, or not; a rival may square up. Practice: nothing recorded.)
                 const answer = scene()?.practiceCourt?.(run.animal.id, result.behaviour.clips);
-                if (answer) say(answer.line);
+                const moment = powerMoment(slug, ["court", own(result.behaviour)]);
+                if (answer || moment) say([answer?.line, moment].filter(Boolean).join(" · "));
+            } else if (result.kind === "played") {
+                const moment = powerMoment(slug, [own(result.behaviour)]);
+                if (moment) say(moment);
             }
         },
-        [say, touch, scene]
+        [say, touch, scene, powerMoment]
     );
 
     // The chooser: what the scene draws now, again each second while it is open.

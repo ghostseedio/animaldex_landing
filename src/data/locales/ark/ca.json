@@ -513,7 +513,8 @@
                 "courting": "{who} festeja {aOther}",
                 "courtingAlone": "{who} festeja",
                 "playing": "{who} juga"
-            }
+            },
+            "powerShown": "{aAnimal} mostra el seu poder: {power}"
         },
         "card": {
             "now": "Ara: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "En auge i en declivi aquesta setmana",
             "talk": "Parla",
             "tier": "Nivell",
-            "tierHint": "Nivell {tier}: grau de poder de combat de la foto que el va portar a bord"
+            "tierHint": "Nivell {tier}: grau de poder de combat de la foto que el va portar a bord",
+            "itsPower": "El seu poder"
         },
         "how": {
             "lead": "Un món 3D viu d'animals reals, regit per les regles de la natura.",
@@ -1643,7 +1645,8 @@
                     "walking": "Camina",
                     "standing": "Està dret"
                 }
-            }
+            },
+            "powerMoment": "Moment de poder: {power}"
         }
     },
     "talkPage": {

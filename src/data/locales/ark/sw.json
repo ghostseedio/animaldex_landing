@@ -513,7 +513,8 @@
                 "courting": "{who} anamchumbia {aOther}",
                 "courtingAlone": "{who} anachumbia",
                 "playing": "{who} anacheza"
-            }
+            },
+            "powerShown": "{aAnimal} anaonyesha nguvu yake: {power}"
         },
         "card": {
             "now": "Sasa: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Wanaostawi na wanaopungua wiki hii",
             "talk": "Ongea",
             "tier": "Daraja",
-            "tierHint": "Daraja {tier}: alama ya nguvu ya mapigano ya picha iliyomleta Safinani"
+            "tierHint": "Daraja {tier}: alama ya nguvu ya mapigano ya picha iliyomleta Safinani",
+            "itsPower": "Nguvu yake"
         },
         "how": {
             "lead": "Ulimwengu hai wa 3D wa wanyama halisi, unaoendeshwa na sheria za maumbile.",
@@ -1643,7 +1645,8 @@
                     "walking": "Anatembea",
                     "standing": "Amesimama"
                 }
-            }
+            },
+            "powerMoment": "Wakati wa nguvu: {power}"
         }
     },
     "talkPage": {

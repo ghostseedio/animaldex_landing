@@ -580,14 +580,14 @@ export type ArkWords = {
 };
 
 /** `tier` / `tierHint`: the card's battle tier chip (owner 2026-11-21), `{tier}` its letter. */
-export type ArkSimpleWords = {power: string; number: string; age: string; left: string; ticker: string; talk: string; tier: string; tierHint: string};
+export type ArkSimpleWords = {power: string; /** POWERS IN THE ARK: the card's label over its Power, "Its Power". */ itsPower: string; number: string; age: string; left: string; ticker: string; talk: string; tier: string; tierHint: string};
 /** The replay's lone-life lines in English (`ark.replay.extinctionLone`, `lastGoneLone`), the fallback under a language without them. */
 export const ARK_REPLAY_LONE_ENGLISH = {
     extinctionLone: "The {animal} has died, the last of its kind aboard. It was the only one ever here.",
     lastGoneLone: "the last {animal} aboard, the only one ever here"
 };
 
-export const ARK_SIMPLE_ENGLISH: ArkSimpleWords = {power: "Animal Power", number: "AnimalDex number", age: "Age", left: "{time} left", ticker: "Thriving and declining this week", talk: "Talk", tier: "Tier", tierHint: "Tier {tier}: battle power grade of the photo that brought it aboard"};
+export const ARK_SIMPLE_ENGLISH: ArkSimpleWords = {power: "Animal Power", itsPower: "Its Power", number: "AnimalDex number", age: "Age", left: "{time} left", ticker: "Thriving and declining this week", talk: "Talk", tier: "Tier", tierHint: "Tier {tier}: battle power grade of the photo that brought it aboard"};
 
 export type ArkLifeHelpWords = {button: string; bar: string; now: string; end: string; /** AGE-RISK: the striped end while a free animal's end is a risk, not a date (`ageRisk`). */ endRisk?: string; heart: string};
 export const ARK_LIFE_HELP_ENGLISH: ArkLifeHelpWords = {

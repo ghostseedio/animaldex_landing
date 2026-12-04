@@ -511,7 +511,7 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                     </div>
                     {/* Its Animal Power: the catalog's name and one-line lesson; whether its survival Power is working shows as a tick. */}
                     <div className="min-w-0 space-y-2 self-start">
-                        <Suspense fallback={null}><ArkCardPower animal={animal} band={facts.thrive} words={words.life.power} power={species?.power ?? null} label={simple?.power} href={placeholder ? null : `/talk/${animal.model_slug}`} link={Link} /></Suspense>
+                        <Suspense fallback={null}><ArkCardPower animal={animal} band={facts.thrive} words={words.life.power} power={species?.power ?? null} label={simple?.itsPower ?? simple?.power} href={placeholder ? null : `/talk/${animal.model_slug}`} link={Link} /></Suspense>
                         {/* Practise its Power (owner 12-04): its owner's, once ARK-FOOD's step_skill is on (the life read says so). */}
                         {animal.mine && life?.step_skill && !placeholder ? <Suspense fallback={null}><ArkCardPractise name={animal.name} stepSkill={life.step_skill} words={words.life.practise} href={`/talk/${animal.model_slug}`} link={Link} /></Suspense> : null}
                     </div>

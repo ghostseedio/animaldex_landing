@@ -513,7 +513,8 @@
                 "courting": "{who}正在向{aOther}求偶",
                 "courtingAlone": "{who}正在求偶",
                 "playing": "{who}正在玩耍"
-            }
+            },
+            "powerShown": "{aAnimal}展現了動物之力：{power}"
         },
         "card": {
             "now": "現在：{activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "本週增長與減少",
             "talk": "聊天",
             "tier": "等級",
-            "tierHint": "等級 {tier}：帶牠登上方舟的那張照片的戰鬥力等級"
+            "tierHint": "等級 {tier}：帶牠登上方舟的那張照片的戰鬥力等級",
+            "itsPower": "牠的動物之力"
         },
         "how": {
             "lead": "一個由真實動物組成、依自然法則運轉的鮮活 3D 世界。",
@@ -1643,7 +1645,8 @@
                     "walking": "行走中",
                     "standing": "站立中"
                 }
-            }
+            },
+            "powerMoment": "動物之力時刻：{power}"
         }
     },
     "talkPage": {

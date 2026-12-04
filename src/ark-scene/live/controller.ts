@@ -260,7 +260,7 @@ export class ArkLive {
             })();
             if (stored === "1" || stored === "0") collapsed = stored === "1";
         }
-        this.lineText = (line) => broodText(line) ?? courtText(line, this.text, this.locale) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
+        this.lineText = (line) => this.powers?.powerText(line, this.text, this.locale) ?? broodText(line) ?? courtText(line, this.text, this.locale) ?? signatureEventText(line, this.text, this.locale) ?? cacheEventText(line, this.text) ?? signatureText(line, this.text) ?? escapeText(line, this.text, this.locale) ?? rescueText(line, this.text, this.locale) ?? closeCallText(line, this.text, this.locale) ?? forestText(line, this.text, this.locale) ?? humanText(line) ?? releaseText(line, this.text) ?? mateText(line, this.text) ?? dormancyText(line, this.text, this.locale) ?? crisisText(line, this.text) ?? caughtText(line, this.text) ?? arkLiveLineText(line, this.text, this.locale);
         this.crisesAt = performance.now();
         this.broodsDue = performance.now() + BROODS_FIRST_MS;
         this.view = new ArkLiveLogView(options.host, {
@@ -635,6 +635,30 @@ export class ArkLive {
         }
     }
 
+    /**
+     * POWERS IN THE ARK (coordinator 70, 12-05): the rows' Power moments (`power-moments.ts`, its kind-to-behaviour table
+     * with it): loaded on the first rows, never in /ark's first JavaScript; rows that came while it loaded are read again
+     * from the kept ones (`recentRows`) once it is in.
+     */
+    private powers: typeof import("@/ark-scene/live/power-moments") | null = null;
+    private powersFrom: number | null = null;
+    private powerLines(raw: unknown, from: number) {
+        if (!this.powers) {
+            const first = this.powersFrom === null;
+            this.powersFrom = Math.min(this.powersFrom ?? from, from);
+            if (first) {
+                void import("@/ark-scene/live/power-moments").then((module) => {
+                    this.powers = module;
+                    if (!this.disposed) this.powerLines(this.recentRows, this.powersFrom ?? from);
+                }).catch(() => undefined);
+            }
+            return;
+        }
+        const items = this.powers.powerItems(raw, from, (key) => this.said.has(key));
+        for (const item of items) this.remember(item.id);
+        if (items.length) this.push(items);
+    }
+
     /** The record's dormancy events in the rows (`dormancy-lines.ts`): said once, and the scene asked to look again. */
     private dormancy(raw: unknown, from: number) {
         const items = dormancyItems(raw, from, (key) => this.said.has(key));
@@ -684,6 +708,8 @@ export class ArkLive {
         const moves = this.loneNotCourting(signatureEventItems(raw, from, (key) => this.said.has(key))).concat(cacheEventItems(raw, from, (key) => this.said.has(key)));
         for (const item of moves) this.remember(item.id);
         if (moves.length) this.push(moves);
+        // POWERS IN THE ARK (`power-moments.ts`): a row that shows its kind's Power names it, after its own line.
+        this.powerLines(raw, from);
         const cues = signatureCues(raw, from);
         if (cues.length) {
             try {

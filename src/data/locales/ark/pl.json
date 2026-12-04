@@ -513,7 +513,8 @@
                 "courting": "{who} zaleca się, partner: {aOther}",
                 "courtingAlone": "{who} zaleca się",
                 "playing": "{who} się bawi"
-            }
+            },
+            "powerShown": "{aAnimal} pokazuje swoją moc: {power}"
         },
         "card": {
             "now": "Teraz: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "W tym tygodniu rosną i maleją",
             "talk": "Rozmawiaj",
             "tier": "Poziom",
-            "tierHint": "Poziom {tier}: ocena siły bojowej zdjęcia, które przyprowadziło go na Arkę"
+            "tierHint": "Poziom {tier}: ocena siły bojowej zdjęcia, które przyprowadziło go na Arkę",
+            "itsPower": "Jego moc"
         },
         "how": {
             "lead": "Żywy świat 3D prawdziwych zwierząt, rządzony prawami natury.",
@@ -1643,7 +1645,8 @@
                     "walking": "Idzie",
                     "standing": "Stoi"
                 }
-            }
+            },
+            "powerMoment": "Chwila mocy: {power}"
         }
     },
     "talkPage": {

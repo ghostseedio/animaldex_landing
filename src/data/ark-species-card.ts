@@ -1,5 +1,6 @@
 import "server-only";
 import cards from "@/data/ark-species-cards.json";
+import powerShows from "@/ark-scene/power-behaviours.json";
 import {getSupabaseHeaders, getSupabaseServerReadKey, getSupabaseUrl} from "@/lib/supabase-http";
 import {isSeoSsgRemoteForbidden} from "@/lib/seo-ssg-remote-guard";
 import type {ArkSpeciesCard} from "@/lib/ark-species-card";
@@ -41,12 +42,28 @@ async function fromCatalog(id: string): Promise<ArkSpeciesCard | null> {
     }
 }
 
+const SHOWS = (powerShows as unknown as {species: Record<string, [string, string, string]>}).species;
+
+/**
+ * POWERS IN THE ARK (coordinator 70, 12-05): how its Power shows on the Ark, one line (English, as the catalog's lesson),
+ * for a kind matched to a behaviour the Ark plays (`power-behaviours.json`); none where there is no honest match, or where
+ * the catalog's Power is not the one the match was made for.
+ */
+function withShows(card: ArkSpeciesCard | null, slugs: ReadonlyArray<string | null | undefined>): ArkSpeciesCard | null {
+    if (!card?.power) return card;
+    for (const slug of slugs) {
+        const row = slug ? SHOWS[slug] : undefined;
+        if (row && row[0] === card.power.name) return {...card, power: {...card.power, how: row[2]}};
+    }
+    return card;
+}
+
 /** The card's facts for a species by its profile id (the snapshot's row for it, else its model slug's), or null. */
 export async function readArkSpeciesCard(id: string | null, slug: string | null): Promise<ArkSpeciesCard | null> {
     const known = (id ? table.byId[id.toLowerCase()] : undefined) ?? slug ?? undefined;
     const local = fromRow(known ? table.bySlug[known] : undefined) ?? (slug && slug !== known ? fromRow(table.bySlug[slug]) : null);
-    if (local && local.number !== null && local.power) return local;
+    if (local && local.number !== null && local.power) return withShows(local, [known, slug]);
     const remote = id ? await fromCatalog(id) : null;
-    if (!remote) return local;
-    return {number: remote.number ?? local?.number ?? null, power: remote.power ?? local?.power ?? null};
+    if (!remote) return withShows(local, [known, slug]);
+    return withShows({number: remote.number ?? local?.number ?? null, power: remote.power ?? local?.power ?? null}, [known, slug]);
 }

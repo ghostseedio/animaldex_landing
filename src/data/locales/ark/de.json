@@ -513,7 +513,8 @@
                 "courting": "{who} balzt um {aOther}",
                 "courtingAlone": "{who} balzt",
                 "playing": "{who} spielt"
-            }
+            },
+            "powerShown": "{aAnimal} zeigt Tierkraft: {power}"
         },
         "card": {
             "now": "Jetzt: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Diese Woche im Aufwind und im Rückgang",
             "talk": "Sprechen",
             "tier": "Stufe",
-            "tierHint": "Stufe {tier}: Kampfkraft-Note des Fotos, das es an Bord gebracht hat"
+            "tierHint": "Stufe {tier}: Kampfkraft-Note des Fotos, das es an Bord gebracht hat",
+            "itsPower": "Seine Kraft"
         },
         "how": {
             "lead": "Eine lebendige 3D-Welt echter Tiere, gelenkt von den Regeln der Natur.",
@@ -1643,7 +1645,8 @@
                     "walking": "Geht",
                     "standing": "Steht"
                 }
-            }
+            },
+            "powerMoment": "Kraftmoment: {power}"
         }
     },
     "talkPage": {

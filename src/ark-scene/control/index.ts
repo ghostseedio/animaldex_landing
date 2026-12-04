@@ -974,6 +974,9 @@ export class PlayerControl {
         };
         this.puppet = {...body, at, chasing: () => Boolean((driver as {chasing?: boolean}).chasing)};
         if (o.touch) this.view.pitch = REST_PITCH.phone;
+        void import("@/ark-scene/live/power-moments").then((module) => {
+            this.powers = module;
+        }).catch(() => undefined);
     }
 
     private requestStop(): void {
@@ -986,6 +989,19 @@ export class PlayerControl {
         const button = action.kind === "button" ? this.driver.buttons[action.index] : undefined;
         if (this.driver.kind === "practice" && button && button.kind !== "behaviour") this.say(`${HUD_WORDS.actions[button.kind]}: ${HUD_WORDS.sharedOnly}`);
         this.driver.act(action, this.now());
+        // POWERS IN THE ARK: its own behaviour that is its kind's Power (a refusal's line, heard after, takes its place).
+        if (button?.kind === "behaviour") this.powerMoment(button.behaviour.source === "defence" ? `defence:${button.behaviour.id}` : `recipe:${button.behaviour.id}`);
+        else if (button?.kind === "court" && this.driver.kind !== "practice") this.powerMoment("court");
+    }
+
+    /**
+     * POWERS IN THE ARK (coordinator 70, 12-05): "Power moment: <its Power>" on the HUD when the player does the behaviour
+     * its kind's Power is matched to (`power-moments.ts`, loaded with the control, never in /ark's first JavaScript).
+     */
+    private powers: typeof import("@/ark-scene/live/power-moments") | null = null;
+    private powerMoment(trigger: import("@/ark-scene/live/power-moments").ArkPowerTrigger, after?: string): void {
+        const text = this.powers?.powerMomentOf(this.o.slug, trigger, {powerMoment: HUD_WORDS.powerMoment}) ?? null;
+        if (text) this.say(after ? `${after} · ${text}` : text);
     }
 
     /** A line on the HUD for a few seconds (an answer, a refusal). */
@@ -995,7 +1011,12 @@ export class PlayerControl {
 
     /** A live event the page passes back (the driver's `emit`): the HUD's line for the actor's answers. */
     heard(event: ControlEvent): void {
-        if (event.kind === "outcome" && event.mine) this.say(LiveDriver.outcomeText(event.act, event.nest === true));
+        if (event.kind === "outcome" && event.mine) {
+            const line = LiveDriver.outcomeText(event.act, event.nest === true);
+            this.say(line);
+            // (A catch by a kind whose Power is its hunt: its Power moment, after the catch's own line.)
+            if (event.act.kind === "hunt" && event.act.result === "caught" && event.nest !== true) this.powerMoment("hunt", line);
+        }
         // (CHALLENGE: another player's male challenged this one: its result, from this side.)
         else if (event.kind === "outcome" && event.act.kind === "challenge" && event.act.preyId === this.driver.animalId) this.say(outcomeLine({kind: "challenge", result: event.act.result as ChallengeResult, mine: false}));
         else if (event.kind === "refused" || event.kind === "void") this.say(event.line);

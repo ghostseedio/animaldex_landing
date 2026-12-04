@@ -513,7 +513,8 @@
                 "courting": "{who} {aOther} ile kur yapıyor",
                 "courtingAlone": "{who} kur yapıyor",
                 "playing": "{who} oynuyor"
-            }
+            },
+            "powerShown": "{aAnimal} gücünü gösteriyor: {power}"
         },
         "card": {
             "now": "Şimdi: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Bu hafta artanlar ve azalanlar",
             "talk": "Konuş",
             "tier": "Seviye",
-            "tierHint": "Seviye {tier}: onu gemiye getiren fotoğrafın savaş gücü notu"
+            "tierHint": "Seviye {tier}: onu gemiye getiren fotoğrafın savaş gücü notu",
+            "itsPower": "Gücü"
         },
         "how": {
             "lead": "Gerçek hayvanlarla dolu, doğanın kurallarıyla işleyen canlı bir 3D dünya.",
@@ -1643,7 +1645,8 @@
                     "walking": "Yürüyor",
                     "standing": "Ayakta"
                 }
-            }
+            },
+            "powerMoment": "Güç anı: {power}"
         }
     },
     "talkPage": {

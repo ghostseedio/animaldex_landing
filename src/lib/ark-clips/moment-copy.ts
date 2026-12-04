@@ -111,6 +111,11 @@ function hookOf(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFac
             if (f.generation && f.generation >= 1) return {hook: `Born on the Ark. Now this ${species} fights for his place`, tease: "Watch the clash"};
             return {hook: `Two ${plural(species)} face off`, tease: "Who backs down?"};
         }
+        case "power": {
+            // (POWERS IN THE ARK: its kind's Power, the catalog's name, and how it shows here; else the moment's own words.)
+            if (f.power) return {hook: `This ${f.power.shows === "hunt" ? by("predator") ?? species : species} shows its Power: ${f.power.name}`, tease: f.power.how};
+            return hookOf("hunt", replay, facts);
+        }
         case "extinction":
             return {hook: `The last ${species} on the Ark`, tease: "The last of its kind"};
         case "death":

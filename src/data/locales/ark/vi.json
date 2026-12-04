@@ -513,7 +513,8 @@
                 "courting": "{who} đang tán tỉnh {aOther}",
                 "courtingAlone": "{who} đang tán tỉnh",
                 "playing": "{who} đang chơi đùa"
-            }
+            },
+            "powerShown": "{aAnimal} thể hiện sức mạnh của nó: {power}"
         },
         "card": {
             "now": "Lúc này: đang {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Tăng và giảm trong tuần này",
             "talk": "Trò chuyện",
             "tier": "Hạng",
-            "tierHint": "Hạng {tier}: mức sức mạnh chiến đấu của bức ảnh đã đưa nó lên Tàu"
+            "tierHint": "Hạng {tier}: mức sức mạnh chiến đấu của bức ảnh đã đưa nó lên Tàu",
+            "itsPower": "Sức mạnh của nó"
         },
         "how": {
             "lead": "Một thế giới 3D sống động gồm những loài vật thật, vận hành theo quy luật tự nhiên.",
@@ -1643,7 +1645,8 @@
                     "walking": "Đang đi",
                     "standing": "Đang đứng"
                 }
-            }
+            },
+            "powerMoment": "Khoảnh khắc sức mạnh: {power}"
         }
     },
     "talkPage": {

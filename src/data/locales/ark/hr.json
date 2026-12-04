@@ -513,7 +513,8 @@
                 "courting": "{who} se udvara, partner: {aOther}",
                 "courtingAlone": "{who} se udvara",
                 "playing": "{who} se igra"
-            }
+            },
+            "powerShown": "{aAnimal} pokazuje svoju moć: {power}"
         },
         "card": {
             "now": "Sada: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "U porastu i u padu ovaj tjedan",
             "talk": "Razgovaraj",
             "tier": "Razina",
-            "tierHint": "Razina {tier}: ocjena borbene snage fotografije koja ga je dovela na Arku"
+            "tierHint": "Razina {tier}: ocjena borbene snage fotografije koja ga je dovela na Arku",
+            "itsPower": "Njegova moć"
         },
         "how": {
             "lead": "Živi 3D svijet pravih životinja, kojim vladaju pravila prirode.",
@@ -1643,7 +1645,8 @@
                     "walking": "Hoda",
                     "standing": "Stoji"
                 }
-            }
+            },
+            "powerMoment": "Trenutak moći: {power}"
         }
     },
     "talkPage": {

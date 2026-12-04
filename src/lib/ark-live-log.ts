@@ -98,7 +98,9 @@ export type ArkLiveItem = {
     web?: boolean;
     /** A kind's dormant season beginning or ending (`src/ark-scene/live/dormancy-lines.ts`): said with its own words. */
     /** (`signature`: a saved signature move, AnimalDex SIG-EVENTS, `src/ark-scene/live/signature-events.ts`.) */
-    say?: "dormant" | "woke" | "escaped" | "rescued" | "closeCall" | "deforested" | "dated" | "moved_in" | "released" | "signature" | "cacheRehidden" | "cacheStolen" | "mate_found" | "courting" | "contest";
+    say?: "dormant" | "woke" | "escaped" | "rescued" | "closeCall" | "deforested" | "dated" | "moved_in" | "released" | "signature" | "cacheRehidden" | "cacheStolen" | "mate_found" | "courting" | "contest" | "power";
+    /** POWERS IN THE ARK (`src/ark-scene/live/power-moments.ts`): the kind's Power its row shows, and how it shows here (English). */
+    power?: {name: string; how: string | null};
     /** COURTSHIP and CONTESTS (`src/ark-scene/live/court-lines.ts`): a pair bred before courting again; a contest's system and its rivals' number. */
     court?: {again?: boolean; system?: "contest" | "rut" | "lek" | "harem"; rivals?: number};
     /** A species' own sentence for what it is seen doing (`src/ark-scene/live/signature-lines.ts`): said as it is. */

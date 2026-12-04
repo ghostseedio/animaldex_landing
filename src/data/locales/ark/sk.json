@@ -513,7 +513,8 @@
                 "courting": "{who} sa dvorí, partner: {aOther}",
                 "courtingAlone": "{who} sa dvorí",
                 "playing": "{who} sa hrá"
-            }
+            },
+            "powerShown": "{aAnimal} ukazuje svoju silu: {power}"
         },
         "card": {
             "now": "Teraz: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Tento týždeň rastú a klesajú",
             "talk": "Rozprávať",
             "tier": "Trieda",
-            "tierHint": "Trieda {tier}: stupeň bojovej sily fotky, ktorá ho priviedla na palubu"
+            "tierHint": "Trieda {tier}: stupeň bojovej sily fotky, ktorá ho priviedla na palubu",
+            "itsPower": "Jeho sila"
         },
         "how": {
             "lead": "Živý 3D svet skutočných zvierat, ktorý riadia pravidlá prírody.",
@@ -1643,7 +1645,8 @@
                     "walking": "Kráča",
                     "standing": "Stojí"
                 }
-            }
+            },
+            "powerMoment": "Chvíľa sily: {power}"
         }
     },
     "talkPage": {

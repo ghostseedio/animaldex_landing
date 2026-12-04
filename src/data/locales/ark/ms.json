@@ -513,7 +513,8 @@
                 "courting": "{who} sedang memikat {aOther}",
                 "courtingAlone": "{who} sedang memikat",
                 "playing": "{who} sedang bermain"
-            }
+            },
+            "powerShown": "{aAnimal} menunjukkan kuasanya: {power}"
         },
         "card": {
             "now": "Sekarang: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Meningkat dan menurun minggu ini",
             "talk": "Berbual",
             "tier": "Peringkat",
-            "tierHint": "Peringkat {tier}: gred kuasa bertarung foto yang membawanya ke Bahtera"
+            "tierHint": "Peringkat {tier}: gred kuasa bertarung foto yang membawanya ke Bahtera",
+            "itsPower": "Kuasanya"
         },
         "how": {
             "lead": "Dunia 3D hidup haiwan sebenar, berjalan mengikut peraturan alam.",
@@ -1643,7 +1645,8 @@
                     "walking": "Berjalan",
                     "standing": "Berdiri"
                 }
-            }
+            },
+            "powerMoment": "Detik kuasa: {power}"
         }
     },
     "talkPage": {

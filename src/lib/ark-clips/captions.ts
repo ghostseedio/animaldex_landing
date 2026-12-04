@@ -57,7 +57,8 @@ const MOMENT_TAGS: Record<NonNullable<ArkShotPlan["moment"]>, string> = {
     death: "#CircleOfLife",
     contest: "#AnimalFight #Wildlife",
     display: "#AnimalBehavior #Courtship",
-    play: "#AnimalsPlaying #CuteAnimals"
+    play: "#AnimalsPlaying #CuteAnimals",
+    power: "#AnimalPowers #AnimalBehavior"
 };
 
 /** "Grey Heron" → "#GreyHeron". */

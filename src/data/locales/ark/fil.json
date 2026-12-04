@@ -513,7 +513,8 @@
                 "courting": "Nililigawan ng {who} ang {aOther}",
                 "courtingAlone": "Nanliligaw ang {who}",
                 "playing": "Naglalaro ang {who}"
-            }
+            },
+            "powerShown": "Ipinapakita ng {aAnimal} ang lakas nito: {power}"
         },
         "card": {
             "now": "Ngayon: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Dumarami at kumokonti ngayong linggo",
             "talk": "Kausapin",
             "tier": "Tier",
-            "tierHint": "Tier {tier}: grado ng lakas sa laban ng litratong nagdala nito sa Ark"
+            "tierHint": "Tier {tier}: grado ng lakas sa laban ng litratong nagdala nito sa Ark",
+            "itsPower": "Lakas nito"
         },
         "how": {
             "lead": "Isang buhay na 3D na mundo ng totoong mga hayop, na pinatatakbo ng mga tuntunin ng kalikasan.",
@@ -1643,7 +1645,8 @@
                     "walking": "Naglalakad",
                     "standing": "Nakatayo"
                 }
-            }
+            },
+            "powerMoment": "Sandali ng lakas: {power}"
         }
     },
     "talkPage": {

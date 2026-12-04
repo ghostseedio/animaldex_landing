@@ -513,7 +513,8 @@
                 "courting": "{who} courtise {aOther}",
                 "courtingAlone": "{who} fait sa cour",
                 "playing": "{who} joue"
-            }
+            },
+            "powerShown": "{aAnimal} montre son pouvoir : {power}"
         },
         "card": {
             "now": "Maintenant : {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "En hausse et en baisse cette semaine",
             "talk": "Parler",
             "tier": "Rang",
-            "tierHint": "Rang {tier} : note de puissance de combat de la photo qui l'a amené à bord"
+            "tierHint": "Rang {tier} : note de puissance de combat de la photo qui l'a amené à bord",
+            "itsPower": "Son pouvoir"
         },
         "how": {
             "lead": "Un monde 3D vivant d'animaux réels, régi par les règles de la nature.",
@@ -1643,7 +1645,8 @@
                     "walking": "Marche",
                     "standing": "Debout"
                 }
-            }
+            },
+            "powerMoment": "Moment de pouvoir : {power}"
         }
     },
     "talkPage": {

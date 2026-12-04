@@ -513,7 +513,8 @@
                 "courting": "{who} uppvaktar {aOther}",
                 "courtingAlone": "{who} uppvaktar",
                 "playing": "{who} leker"
-            }
+            },
+            "powerShown": "{aAnimal} visar sin kraft: {power}"
         },
         "card": {
             "now": "Nu: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Ökar och minskar den här veckan",
             "talk": "Prata",
             "tier": "Nivå",
-            "tierHint": "Nivå {tier}: stridskraftsbetyg för fotot som tog den ombord"
+            "tierHint": "Nivå {tier}: stridskraftsbetyg för fotot som tog den ombord",
+            "itsPower": "Dess kraft"
         },
         "how": {
             "lead": "En levande 3D-värld av riktiga djur, styrd av naturens regler.",
@@ -1643,7 +1645,8 @@
                     "walking": "Går",
                     "standing": "Står"
                 }
-            }
+            },
+            "powerMoment": "Kraftögonblick: {power}"
         }
     },
     "talkPage": {

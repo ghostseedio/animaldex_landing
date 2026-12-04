@@ -513,7 +513,8 @@
                 "courting": "{who} kosiskelee: {aOther}",
                 "courtingAlone": "{who} kosiskelee",
                 "playing": "{who} leikkii"
-            }
+            },
+            "powerShown": "{aAnimal} näyttää voimansa: {power}"
         },
         "card": {
             "now": "Nyt: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Kasvussa ja laskussa tällä viikolla",
             "talk": "Juttele",
             "tier": "Taso",
-            "tierHint": "Taso {tier}: sen kuvan taisteluvoiman arvosana, joka toi sen Arkkiin"
+            "tierHint": "Taso {tier}: sen kuvan taisteluvoiman arvosana, joka toi sen Arkkiin",
+            "itsPower": "Sen voima"
         },
         "how": {
             "lead": "Elävä 3D-maailma oikeista eläimistä, luonnon sääntöjen mukaan.",
@@ -1643,7 +1645,8 @@
                     "walking": "Kävelee",
                     "standing": "Seisoo"
                 }
-            }
+            },
+            "powerMoment": "Voimahetki: {power}"
         }
     },
     "talkPage": {

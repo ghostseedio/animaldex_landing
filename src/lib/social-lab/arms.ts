@@ -229,7 +229,8 @@ export const ARK_MOMENT_ARMS = {
     death: {label: "Old age", instruction: "An animal's end of a long life."},
     contest: {label: "Contest", instruction: "Rivals clash in their kind's own way; the loser leaves."},
     display: {label: "Display", instruction: "A courtship display: the male shows off to the female, the two together."},
-    play: {label: "Play", instruction: "Two of a kind play: a bow, a pounce, a chase, a play fight."}
+    play: {label: "Play", instruction: "Two of a kind play: a bow, a pounce, a chase, a play fight."},
+    power: {label: "Power moment", instruction: "An animal acts out its kind's AnimalDex Power: the hunt, display, contest or escape its Power is matched to."}
 } as const satisfies Record<string, ArmSpec>;
 export type ArkMomentArm = keyof typeof ARK_MOMENT_ARMS;
 

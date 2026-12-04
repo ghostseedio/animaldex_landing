@@ -513,7 +513,8 @@
                 "courting": "{who} udvarol: {aOther}",
                 "courtingAlone": "{who} udvarol",
                 "playing": "{who} játszik"
-            }
+            },
+            "powerShown": "{aAnimal} megmutatja az erejét: {power}"
         },
         "card": {
             "now": "Most: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "Gyarapodók és fogyók ezen a héten",
             "talk": "Beszélgess",
             "tier": "Szint",
-            "tierHint": "{tier} szint: annak a fotónak a harci erő besorolása, amely a bárkára hozta"
+            "tierHint": "{tier} szint: annak a fotónak a harci erő besorolása, amely a bárkára hozta",
+            "itsPower": "Ereje"
         },
         "how": {
             "lead": "Igazi állatok élő 3D világa, a természet szabályai szerint.",
@@ -1643,7 +1645,8 @@
                     "walking": "Sétál",
                     "standing": "Áll"
                 }
-            }
+            },
+            "powerMoment": "Az erő pillanata: {power}"
         }
     },
     "talkPage": {

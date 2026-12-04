@@ -4960,7 +4960,8 @@
         "courting": "{who} is courting {aOther}",
         "courtingAlone": "{who} is courting",
         "playing": "{who} is playing"
-      }
+      },
+      "powerShown": "{aAnimal} shows its Power: {power}"
     },
     "card": {
       "now": "Now: {activity}",
@@ -5634,7 +5635,8 @@
       "ticker": "Thriving and declining this week",
       "talk": "Talk",
       "tier": "Tier",
-      "tierHint": "Tier {tier}: battle power grade of the photo that brought it aboard"
+      "tierHint": "Tier {tier}: battle power grade of the photo that brought it aboard",
+      "itsPower": "Its Power"
     },
     "how": {
       "lead": "A live 3D world of real animals, run by nature's rules.",
@@ -6090,7 +6092,8 @@
           "walking": "Walking",
           "standing": "Standing"
         }
-      }
+      },
+      "powerMoment": "Power moment: {power}"
     }
   },
   "seo": {

@@ -513,7 +513,8 @@
                 "courting": "{who} curtează {aOther}",
                 "courtingAlone": "{who} curtează",
                 "playing": "{who} se joacă"
-            }
+            },
+            "powerShown": "{aAnimal} își arată puterea: {power}"
         },
         "card": {
             "now": "Acum: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "În creștere și în scădere săptămâna aceasta",
             "talk": "Vorbește",
             "tier": "Nivel",
-            "tierHint": "Nivel {tier}: nota de putere de luptă a fotografiei care l-a adus la bord"
+            "tierHint": "Nivel {tier}: nota de putere de luptă a fotografiei care l-a adus la bord",
+            "itsPower": "Puterea sa"
         },
         "how": {
             "lead": "O lume 3D vie de animale reale, condusă de regulile naturii.",
@@ -1643,7 +1645,8 @@
                     "walking": "Merge",
                     "standing": "În picioare"
                 }
-            }
+            },
+            "powerMoment": "Moment de putere: {power}"
         }
     },
     "talkPage": {

@@ -5010,7 +5010,8 @@
         "courting": "{who} sedang merayu {aOther}",
         "courtingAlone": "{who} sedang merayu",
         "playing": "{who} sedang bermain"
-      }
+      },
+      "powerShown": "{aAnimal} menunjukkan kekuatannya: {power}"
     },
     "card": {
       "now": "Sekarang: {activity}",
@@ -5636,7 +5637,8 @@
       "ticker": "Naik dan turun minggu ini",
       "talk": "Bicara",
       "tier": "Tingkat",
-      "tierHint": "Tingkat {tier}: nilai kekuatan bertarung dari foto yang membawanya ke Bahtera"
+      "tierHint": "Tingkat {tier}: nilai kekuatan bertarung dari foto yang membawanya ke Bahtera",
+      "itsPower": "Kekuatannya"
     },
     "how": {
       "lead": "Dunia 3D hidup berisi hewan sungguhan, berjalan dengan aturan alam.",
@@ -6092,7 +6094,8 @@
           "walking": "Berjalan",
           "standing": "Berdiri"
         }
-      }
+      },
+      "powerMoment": "Momen kekuatan: {power}"
     }
   },
   "seo": {

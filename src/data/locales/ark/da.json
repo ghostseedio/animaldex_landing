@@ -513,7 +513,8 @@
                 "courting": "{who} kurtiserer {aOther}",
                 "courtingAlone": "{who} kurtiserer",
                 "playing": "{who} leger"
-            }
+            },
+            "powerShown": "{aAnimal} viser sin kraft: {power}"
         },
         "card": {
             "now": "Nu: {activity}",
@@ -1187,7 +1188,8 @@
             "ticker": "I vækst og i tilbagegang denne uge",
             "talk": "Tal",
             "tier": "Niveau",
-            "tierHint": "Niveau {tier}: kampkraftkarakter for det foto, der bragte den om bord"
+            "tierHint": "Niveau {tier}: kampkraftkarakter for det foto, der bragte den om bord",
+            "itsPower": "Dyrets kraft"
         },
         "how": {
             "lead": "En levende 3D-verden af ægte dyr, styret af naturens regler.",
@@ -1643,7 +1645,8 @@
                     "walking": "Går",
                     "standing": "Står"
                 }
-            }
+            },
+            "powerMoment": "Kraftøjeblik: {power}"
         }
     },
     "talkPage": {
