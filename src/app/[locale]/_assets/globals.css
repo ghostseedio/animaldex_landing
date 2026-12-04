@@ -677,10 +677,10 @@ html:not([data-hero="b"]) [data-hero-arm="b"] {
     .rows-in { animation: none; }
 }
 
-/* /ark's island switch over the world (decision 239): under 380 px the islands' names keep the room and their
-   counts step aside (they are in who is aboard). */
+/* /ark's island switch over the world (decision 239): on a phone the islands' names keep the room and their counts
+   step aside (they are in who is aboard, on the same row since LOOK brief 4). */
 .ark-island-count { display: none; }
-@media (min-width: 380px) {
+@media (min-width: 768px) {
     .ark-island-count { display: inline; }
 }
 

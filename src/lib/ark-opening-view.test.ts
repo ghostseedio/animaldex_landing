@@ -56,3 +56,21 @@ test("the page's top chrome is reported to the scene; at home the view moves bel
     assert.match(view, /<div ref=\{notesRef\} className="pointer-events-none col-span-2 row-start-3/);
     assert.match(view, /const top = \(\) => sceneRef\.current\?\.setViewTop\?\.\(notes\.offsetTop\);/);
 });
+
+test("on a phone the chrome is slim (at least 80% of the screen is world): one band row, one toolbar row, the loader a capsule at the foot", () => {
+    const dir = "src/app/[locale]/(composited)/ark/";
+    const intro = read(`${dir}ark-intro.tsx`);
+    const tools = read(`${dir}ark-world-tools.tsx`);
+    const hud = read(`${dir}ark-population-hud.tsx`);
+    const loader = read(`${dir}ark-loader.tsx`);
+    // The band: the name and the figures (the line and the ticker from md up).
+    assert.match(intro, /ARK_INTRO_HEIGHT = "\[--ark-intro-h:2\.75rem\] md:/);
+    assert.match(intro, /\[grid-template-areas:'title_figures'\] md:/);
+    assert.match(intro, /className="hidden h-7 min-w-0 items-center \[grid-area:latest\] md:flex"/);
+    // Who is aboard folded beside the toolbar, under it only when open.
+    assert.match(tools, /className="pointer-events-none col-span-1 row-start-1 flex/);
+    assert.match(hud, /const place = open \? "col-span-2 row-start-2 justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";/);
+    // (This project's Tailwind makes no `max-md:` variants: phone first, md overrides.)
+    assert.match(loader, /pointer-events-auto absolute bottom-3 left-3 flex .* md:static md:block md:w-full md:max-w-\[20rem\]/);
+    for (const file of [intro, tools, hud, loader, view]) assert.doesNotMatch(file, /max-md:/);
+});

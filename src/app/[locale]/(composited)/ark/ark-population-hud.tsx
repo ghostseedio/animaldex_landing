@@ -268,12 +268,12 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
     // Folded: the chip. Open: the panel. Before the reader's choice is read, the screen decides (CSS only, no shift).
     const chipShown = open === null ? "flex md:hidden" : open ? "hidden" : "flex";
     const panelShown = open === null ? "hidden md:flex" : open ? "flex" : "hidden";
-    // In the overlay grid: under the toolbar on a phone (the whole width when open), beside it on a desktop.
-    const place = open ? "col-span-2 justify-self-stretch" : "col-span-2 justify-self-end";
+    // In the overlay grid: beside the toolbar (on a phone too, folded: one row, LOOK brief 4), under it on a phone when open (the whole width).
+    const place = open ? "col-span-2 row-start-2 justify-self-stretch" : "col-start-2 row-start-1 justify-self-end";
 
     return (
         <ArkGraphWordsContext.Provider value={words.graph}>
-            <section id="ark-aboard" aria-labelledby={`${panelId}-title`} tabIndex={-1} className={`pointer-events-none row-start-2 scroll-mt-[8rem] md:scroll-mt-[4.8rem] flex min-h-0 min-w-0 flex-col self-start outline-none md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1 md:max-h-full md:justify-self-end ${place}`}>
+            <section id="ark-aboard" aria-labelledby={`${panelId}-title`} tabIndex={-1} className={`pointer-events-none scroll-mt-[8rem] md:scroll-mt-[4.8rem] flex min-h-0 min-w-0 flex-col self-start outline-none md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1 md:max-h-full md:justify-self-end ${place}`}>
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
@@ -281,10 +281,17 @@ export default function ArkPopulationHud({snapshot, counts, listed, scope, then,
                     aria-controls={panelId}
                     aria-label={[totalLine, totalSaid ? fillArkWords(hud.change24h, {change: totalSaid.text}) : null, hud.show].filter(Boolean).join(", ")}
                     title={hud.show}
-                    className={`${chipShown} ${GLASS} ${FOCUS} pointer-events-auto h-11 items-center gap-2 rounded-full pl-3.5 pr-3 text-[13px] font-bold tabular-nums transition-colors hover:bg-[rgba(24,32,24,0.82)] md:h-9`}
+                    className={`${chipShown} ${GLASS} ${FOCUS} pointer-events-auto h-9 items-center gap-1.5 rounded-full pl-3 pr-2.5 text-[13px] font-bold tabular-nums transition-colors hover:bg-[rgba(24,32,24,0.82)] md:h-9 md:gap-2 md:pl-3.5 md:pr-3`}
                 >
-                    <span className="whitespace-nowrap">{totalLine}</span>
-                    <ArkChangeBadge change={total} words={words} locale={locale} />
+                    {/* (On a phone a list's mark: the count is in the band right above, and the islands' names need the row.) */}
+                    <svg viewBox="0 0 20 20" className="h-[18px] w-[18px] md:hidden" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+                        <path d="M7.5 5.5h9M7.5 10h9M7.5 14.5h9" />
+                        <circle cx="3.8" cy="5.5" r="1.1" fill="currentColor" stroke="none" />
+                        <circle cx="3.8" cy="10" r="1.1" fill="currentColor" stroke="none" />
+                        <circle cx="3.8" cy="14.5" r="1.1" fill="currentColor" stroke="none" />
+                    </svg>
+                    <span className="hidden whitespace-nowrap md:inline">{totalLine}</span>
+                    <ArkChangeBadge change={total} words={words} locale={locale} className="hidden md:inline" />
                     <Caret up={false} />
                 </button>
 

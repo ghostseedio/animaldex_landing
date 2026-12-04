@@ -12,7 +12,7 @@ import {ARK_POSTER, ARK_POSTER_BLURRED} from "@/lib/ark-poster";
  * glass notice under them ("While you were away", a new arrival).
  *
  * Fixed dark glass, like the scene's own chips (the live log's, the reset button), so it reads over the world in
- * either site theme. 44 px targets on a phone, 36 px on a desktop.
+ * either site theme. 36 px targets on a phone and a desktop (on a phone one row with who is aboard: LOOK brief 4).
  */
 
 const GLASS = "ark-glass border border-white/[0.14] text-[#fffcf4]";
@@ -100,7 +100,7 @@ function IconSwitch({on, label, hint, onClick, children, badge = false}: {on: bo
                 aria-describedby={tip}
                 title={`${label}: ${hint}`}
                 onClick={onClick}
-                className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-200 motion-reduce:transition-none md:h-9 md:w-9 ${FOCUS} ${on ? "border border-[#c8fa63]/70 bg-[#c8fa63]/[0.18] text-[#e4ffb0] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.55)] backdrop-blur-xl" : `${GLASS} hover:bg-[rgba(24,32,24,0.82)]`}`}
+                className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-200 motion-reduce:transition-none md:h-9 md:w-9 ${FOCUS} ${on ? "border border-[#c8fa63]/70 bg-[#c8fa63]/[0.18] text-[#e4ffb0] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.55)] backdrop-blur-xl" : `${GLASS} hover:bg-[rgba(24,32,24,0.82)]`}`}
             >
                 {children}
                 {badge ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#c8fa63] md:right-1 md:top-1" /> : null}
@@ -114,7 +114,7 @@ function IconSwitch({on, label, hint, onClick, children, badge = false}: {on: bo
 
 export function ArkWorldTools({words, locale, islands, lite, sound, blood = null, lines = null, photo = null}: Props) {
     return (
-        <div className="pointer-events-none col-span-2 row-start-1 flex min-w-0 items-center gap-1.5 md:col-span-1">
+        <div className="pointer-events-none col-span-1 row-start-1 flex min-w-0 items-center gap-1 md:gap-1.5">
             {islands ? (
                 <div role="group" aria-label={islands.names.label} className={`${GLASS} pointer-events-auto flex min-w-0 shrink items-center rounded-full p-0.5`}>
                     {(["wild", "town"] as const).map((id) => (
@@ -124,7 +124,7 @@ export function ArkWorldTools({words, locale, islands, lite, sound, blood = null
                             aria-pressed={islands.island === id}
                             disabled={islands.crossing}
                             onClick={() => islands.onCross(id)}
-                            className={`flex h-10 min-w-0 items-center gap-1 rounded-full px-2.5 font-sans text-[12.5px] font-bold leading-none transition-colors duration-200 motion-reduce:transition-none disabled:cursor-wait md:h-8 md:px-3 ${FOCUS} ${islands.island === id ? "bg-[#a7f432] text-canvas-950" : "text-[#fffcf4]/90 hover:bg-white/10"}`}
+                            className={`flex h-8 min-w-0 items-center gap-1 rounded-full px-2.5 font-sans text-[12.5px] font-bold leading-none transition-colors duration-200 motion-reduce:transition-none disabled:cursor-wait md:px-3 ${FOCUS} ${islands.island === id ? "bg-[#a7f432] text-canvas-950" : "text-[#fffcf4]/90 hover:bg-white/10"}`}
                         >
                             <span className="truncate">{islands.names[id]}</span>
                             {/* (Under 380 px the names keep the room; the counts are in who is aboard: `.ark-island-count`, globals.css.) */}
@@ -133,7 +133,7 @@ export function ArkWorldTools({words, locale, islands, lite, sound, blood = null
                     ))}
                 </div>
             ) : null}
-            <span className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+            <span className="pointer-events-auto flex shrink-0 items-center gap-1 md:gap-1.5">
                 {lite ? (
                     <IconSwitch on={lite.on} label={words.lite.label} hint={lite.auto ? `${words.lite.hint} (${words.lite.auto})` : words.lite.hint} onClick={lite.onToggle} badge={lite.auto}>
                         <LiteIcon />

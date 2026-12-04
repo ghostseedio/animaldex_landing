@@ -14,12 +14,15 @@ export type {ArkIntroWords};
  * - the thriving / declining ticker (owner 2026-11-20; it replaced the latest arrivals): this week's biggest movers on
  *   one line that loops sideways, drawn into its slot by the panel once the population record is read.
  *
+ * On a phone (lane LOOK brief 4, coordinator 70, 2026-12-04: the chrome took about 40% of the screen) the band is one
+ * slim row, the name and the figures: the line and the ticker are from md up (a phone's movers are in the panel).
+ *
  * Its height is fixed per breakpoint (`ARK_INTRO_HEIGHT`) so the world under it fills the rest of the screen and the
  * band can never run into it. Species and counts only: never who brought one.
  */
 
 /** The band's height: the world under it is the screen less the header and this (`ark-view.tsx`). */
-export const ARK_INTRO_HEIGHT = "[--ark-intro-h:8.25rem] md:[--ark-intro-h:8.75rem] lg:[--ark-intro-h:5.75rem]";
+export const ARK_INTRO_HEIGHT = "[--ark-intro-h:2.75rem] md:[--ark-intro-h:8.75rem] lg:[--ark-intro-h:5.75rem]";
 
 export default function ArkIntro({words, counts, locale, howHref}: {
     words: ArkIntroWords;
@@ -33,7 +36,7 @@ export default function ArkIntro({words, counts, locale, howHref}: {
         : null;
     return (
         <section aria-labelledby="ark-title" data-ark-intro="" className="-mt-8 h-[var(--ark-intro-h)] overflow-hidden border-b border-white/[0.08] bg-canvas-950">
-            <div className="mx-auto grid h-full w-full max-w-[86rem] grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-4 gap-y-1.5 px-4 [grid-template-areas:'title_figures'_'tag_tag'_'latest_latest'] md:grid-cols-[minmax(0,1fr)_auto_auto] md:gap-x-6 md:gap-y-2 md:px-8 md:[grid-template-areas:'title_figures_how'_'tag_tag_tag'_'latest_latest_latest'] lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:[grid-template-areas:'title_tag_figures_how'_'latest_latest_latest_latest']">
+            <div className="mx-auto grid h-full w-full max-w-[86rem] grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-4 gap-y-1.5 px-4 [grid-template-areas:'title_figures'] md:grid-cols-[minmax(0,1fr)_auto_auto] md:gap-x-6 md:gap-y-2 md:px-8 md:[grid-template-areas:'title_figures_how'_'tag_tag_tag'_'latest_latest_latest'] lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:[grid-template-areas:'title_tag_figures_how'_'latest_latest_latest_latest']">
                 <div className="flex min-w-0 items-center gap-2 [grid-area:title]">
                     <h1 id="ark-title" className="whitespace-nowrap font-display text-[19px] [@media(max-width:359px)]:text-[17px] font-extrabold leading-none tracking-tight text-white md:text-[22px]">
                         {words.title}
@@ -46,7 +49,7 @@ export default function ArkIntro({words, counts, locale, howHref}: {
                         </svg>
                     </Link>
                 </div>
-                <p title={words.tagline} className="min-w-0 truncate text-[13px] leading-5 text-ink-300 [grid-area:tag] md:text-[14px]">{words.tagline}</p>
+                <p title={words.tagline} className="hidden min-w-0 truncate text-[13px] leading-5 text-ink-300 [grid-area:tag] md:block md:text-[14px]">{words.tagline}</p>
 
                 {figures ? (
                     <dl aria-label={words.figuresLabel} className="flex items-start gap-3.5 [grid-area:figures] [@media(max-width:359px)]:gap-2.5 md:gap-5">
@@ -69,7 +72,7 @@ export default function ArkIntro({words, counts, locale, howHref}: {
                   * panel once the population record is read (`ArkHudTicker`, lazily), so the page's first JavaScript is unchanged
                   * and the band keeps its height. Its list carries its own label for screen readers.
                   */}
-                <div className="flex h-7 min-w-0 items-center [grid-area:latest]">
+                <div className="hidden h-7 min-w-0 items-center [grid-area:latest] md:flex">
                     <div id="ark-ticker" className="flex min-w-0 flex-1 items-center" />
                 </div>
             </div>

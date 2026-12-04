@@ -23,6 +23,9 @@ const FADE_MS = 450;
  *   (icon) NEWEST ABOARD
  *          Fischer's Lovebird · 2 hours ago
  *
+ * On a phone (LOOK brief 4, coordinator 70: the chrome took about 40% of the screen) it is one small capsule at the
+ * foot of the world instead, the stage and a hairline bar (and the Lite offer): the newest arrival is from md up.
+ *
  * The newest arrival is the server's (the page's "Latest aboard"), or the Ark's own once read. The counts are the
  * population chip's, beside it, so they are not said twice. A screen reader hears the stage as it changes; the bar is
  * a progressbar with the stage as its text.
@@ -50,7 +53,7 @@ export default function ArkLoaderCard({state, words, newest, locale, offer = nul
     return (
         <div
             data-ark-loader={stage}
-            className={`${ARK_GLASS} pointer-events-auto w-full max-w-[20rem] rounded-2xl px-3.5 pb-3 pt-2.5 transition-opacity duration-[450ms] ease-out motion-reduce:transition-none ${stage === "done" ? "opacity-0" : "opacity-100"}`}
+            className={`${ARK_GLASS} pointer-events-auto absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-full px-3.5 py-2 md:static md:block md:w-full md:max-w-[20rem] md:rounded-2xl md:pb-3 md:pt-2.5 transition-opacity duration-[450ms] ease-out motion-reduce:transition-none ${stage === "done" ? "opacity-0" : "opacity-100"}`}
         >
             <p role="status" aria-live="polite" className="flex min-w-0 items-center gap-2 text-[12.5px] font-semibold leading-5">
                 <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#c8fa63] motion-safe:animate-pulse" />
@@ -63,13 +66,13 @@ export default function ArkLoaderCard({state, words, newest, locale, offer = nul
                 aria-valuemax={100}
                 aria-valuenow={percent}
                 aria-valuetext={text}
-                className="relative mt-2 h-[3px] w-full overflow-hidden rounded-full bg-white/[0.14]"
+                className="absolute inset-x-4 bottom-[3px] h-[2px] overflow-hidden rounded-full bg-white/[0.14] md:relative md:inset-x-auto md:bottom-auto md:mt-2 md:h-[3px] md:w-full"
             >
                 <span className="absolute inset-y-0 rounded-full bg-[#c8fa63] transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{insetInlineStart: 0, width: `${progress * 100}%`}} />
                 {working > 0 ? <span aria-hidden="true" className="ark-load-sheen absolute inset-y-0" style={{insetInlineStart: `${progress * 100}%`, width: `${working * 100}%`}} /> : null}
             </div>
             {newest ? (
-                <div className="mt-2.5 flex min-w-0 items-center gap-2.5 border-t border-white/10 pt-2.5">
+                <div className="mt-2.5 hidden min-w-0 items-center gap-2.5 border-t border-white/10 pt-2.5 md:flex">
                     <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full transition-colors duration-300 motion-reduce:transition-none ${showIcon ? "bg-[#f6f1e7]" : "bg-white/[0.12]"}`}>
                         {showIcon ? <ArkSpeciesIcon src={newest.slug ? arkIconUrl(newest.slug) : ARK_PLACEHOLDER_ICON} size={36} className="rows-in h-[82%] w-[82%] object-contain" /> : null}
                     </span>
@@ -84,7 +87,7 @@ export default function ArkLoaderCard({state, words, newest, locale, offer = nul
             ) : null}
             {/* Ark Lite's offer (decision 358): once the 3D Ark has kept the reader waiting. */}
             {offer ? (
-                <button type="button" onClick={offer.onPick} className="mt-2.5 inline-flex min-h-[34px] items-center rounded-[10px] border border-[#c8fa63]/50 bg-[#c8fa63]/[0.12] px-3 text-[12.5px] font-bold text-[#e7fdb8]">
+                <button type="button" onClick={offer.onPick} className="inline-flex min-h-[30px] shrink-0 items-center rounded-full md:mt-2.5 md:min-h-[34px] md:rounded-[10px] border border-[#c8fa63]/50 bg-[#c8fa63]/[0.12] px-3 text-[12.5px] font-bold text-[#e7fdb8]">
                     {offer.label}
                 </button>
             ) : null}
