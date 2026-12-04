@@ -258,6 +258,8 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
             const floor = flightFloorY(cell, ground);
             if (y > ceilingBase(cell, ground) + a.flightCeiling + 0.5 && !descending) return {ok: false, reason: "altitude"};
             if (y < ground - 0.1 || y < floor - 0.25) return {ok: false, reason: "altitude"};
+            // (PC-FEEL: under a roof's overhang, never up into the roof: `terrain.ts` underEave.)
+            if (cell.eaveCeiling !== undefined && y > cell.eaveCeiling + 0.05) return {ok: false, reason: "altitude"};
             return {ok: true};
         }
         case "climb":
@@ -508,6 +510,17 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
         return true;
     });
     if (fail) return fail;
+    // (PC-FEEL: from under a roof's overhang up over it, or down from over it to under it, the roof between: refused,
+    // where the walk's samples stand on either side of it. `terrain.ts` underEave.)
+    if (from.mode === "air" && to.mode === "air" && terrain.roofs) {
+        const cf = standingCell(terrain, from.x, from.z, "air", from.y).cell?.eaveCeiling;
+        const ct = standingCell(terrain, to.x, to.z, "air", to.y).cell?.eaveCeiling;
+        if ((cf === undefined) !== (ct === undefined)) {
+            const other = cf !== undefined ? to : from;
+            const ceiling = (cf ?? ct)!;
+            if (other.y > ceiling + 0.05 && terrain.roofs.top(other.x, other.z) !== null) return "altitude";
+        }
+    }
     // (PC-FEEL: in a tank, its glass is its wall, whole: never out of it nor into it; what it stands in (a building, a
     // garden room, its display, the hall) is no wall to it there. `water-tanks.ts`.)
     const tanks = terrain.tanks;
@@ -675,6 +688,17 @@ export function arcVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, f
         return true;
     });
     if (fail) return fail;
+    // (PC-FEEL: from under a roof's overhang up over it, or down from over it to under it, the roof between: refused,
+    // where the walk's samples stand on either side of it. `terrain.ts` underEave.)
+    if (from.mode === "air" && to.mode === "air" && terrain.roofs) {
+        const cf = standingCell(terrain, from.x, from.z, "air", from.y).cell?.eaveCeiling;
+        const ct = standingCell(terrain, to.x, to.z, "air", to.y).cell?.eaveCeiling;
+        if ((cf === undefined) !== (ct === undefined)) {
+            const other = cf !== undefined ? to : from;
+            const ceiling = (cf ?? ct)!;
+            if (other.y > ceiling + 0.05 && terrain.roofs.top(other.x, other.z) !== null) return "altitude";
+        }
+    }
     // (PC-FEEL: in a tank, its glass is its wall, whole: never out of it nor into it; what it stands in (a building, a
     // garden room, its display, the hall) is no wall to it there. `water-tanks.ts`.)
     const tanks = terrain.tanks;

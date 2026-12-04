@@ -156,6 +156,11 @@ export type TerrainCell = {
     indoor?: string;
     /** PC-FEEL: in a tank's water (`water-tanks.ts`: a home's display tank or garden pond, an aquarium's tank), its id. Never stored. */
     tank?: string;
+    /**
+     * PC-FEEL: in the air under a town roof's overhang, outside its walls (`standingCell` in the air with a height:
+     * `underEave`): the highest a flyer there may be (m), under the drawn roof's underside. Never stored.
+     */
+    eaveCeiling?: number;
     /** On a rock's or a log's top on the wild island (`standingCell` with a height: `rockTopUnder`). Never stored. */
     onRock?: boolean;
     /** On a drawn rock (`rock-surfaces.ts`): the surface's normal under its feet (unit, world). Never stored. */
@@ -540,6 +545,11 @@ export function standingCell(terrain: Terrain, x: number, z: number, mode: strin
         const flags = (cell.flags & ~(CELL.WALK | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED | CELL.DECK)) | CELL.WATER;
         return {cell: {...cell, height: tank.floor, depth: tank.top - tank.floor, water: tank.salt ? WATER_KIND.SALT : WATER_KIND.FRESH, surface: tank.top, floor: tank.top, slope: 0, climbTop: 0, flags, tank: tank.id}, ground: tank.floor};
     }
+    // (PC-FEEL: in the air under a roof's overhang, outside its walls: its own air, the roof over it: `underEave`.)
+    if (cell && y !== undefined && mode === "air") {
+        const eave = underEave(terrain, cell, x, z, y);
+        if (eave) return {cell: eave, ground: terrain.height(x, z)};
+    }
     if (cell && y !== undefined && mode === "ground") {
         // (PC-FEEL: indoors, on its room's floor: a home's storey, a garden room, an apartment, `indoors.ts`.)
         const room = terrain.indoors ? terrain.indoors.roomAt(x, z, y) : null;
@@ -577,6 +587,45 @@ export function standingCell(terrain: Terrain, x: number, z: number, mode: strin
     const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.WALK)) | (cell.flags & CELL.BLOCKED ? 0 : CELL.WALK);
     return {cell: {...cell, height: deck, depth: 0, water: WATER_KIND.NONE, surface: deck, floor: Math.max(cell.floor ?? deck, deck), flags, slope: 0}, ground: deck};
 }
+
+/**
+ * PC-FEEL (coordinator 70, 2026-12-04 item 4: "allow a perched bird under an overhang to drop and fly out; it may not fly
+ * up through the roof"). A town roof overhangs its walls (`roofs.ts` ROOF_OVER: a gable's verge, a hip's eaves), and the
+ * town draws small birds and insects there, in the air by the wall under it (`areas.ts` urbanSpots: an eave's place). The
+ * cell's flight floor there was the roof's, `PART_CLEAR` over its top: a flyer under it was refused, and the only way
+ * out of it was up through the roof. Here, under a drawn roof at a point outside every solid at that height (outside the
+ * walls, over a garden room's roof below it), a flyer is in the air under the roof: its floor is what is under it (the
+ * ground, a lower roof), its ceiling `EAVE_UNDER` under the roof's top. Over that ceiling the point is the roof's cell as
+ * before, its floor over the roof: no flight goes up from under an eave through the roof (`rules.ts` cellAllows and
+ * pathVerdict, `movement.ts` airStep). Just past the drawn roof's edge, in a cell flagged as roofed, it is in open air
+ * (no `eaveCeiling`). Null where the point is not under an overhang or by one so.
+ */
+export function underEave(terrain: Terrain, cell: TerrainCell, x: number, z: number, y: number): TerrainCell | null {
+    if (terrain.island !== "town" || !terrain.roofs || !(cell.flags & CELL.ROOF) || cell.depth > 0) return null;
+    // (Past the drawn roof's edge, in a cell its building's footprint flags as roofed (its 1 m middle under the plan's
+    // box): open air, no ceiling. Its floor was the plan's top there, a wall in the air a hand out from the overhang.)
+    const roof = terrain.roofs.top(x, z);
+    const ceiling = roof === null ? Infinity : roof - EAVE_UNDER;
+    const ground = terrain.height(x, z);
+    if (y > ceiling || y < ground) return null;
+    let below = ground;
+    const solids = terrain.solids;
+    if (solids) {
+        for (const s of solids.near(x, z, 0.01, eaveScratch)) {
+            if (solidDistance(s, x, z) >= 0) continue;
+            const top = solids.topAt ? solids.topAt(s, x, z) : s.y1;
+            // (In a building's walls, under its roof: inside it, not under its eaves.)
+            if (y >= s.y0 - 0.05 && y <= top + PART_CLEAR) return null;
+            if (top < y) below = Math.max(below, top + PART_CLEAR);
+        }
+    }
+    if (below > y) return null;
+    const {roof: _roof, ...rest} = cell;
+    return {...rest, flags: cell.flags & ~(CELL.BLOCKED | CELL.ROOF), floor: below, ...(roof === null ? {} : {eaveCeiling: ceiling})};
+}
+/** A flyer under an overhang keeps this far (m) under the drawn roof's top: its slab (the town's ~0.15 m, a ridge's cap) and a hand. */
+export const EAVE_UNDER = 0.4;
+const eaveScratch: Solid[] = [];
 
 /** How far from a cell's deck its drawn surface at a point is still that deck (m): a hump's rise across a metre. */
 const DECK_DRAWN = 0.3;

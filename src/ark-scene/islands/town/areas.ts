@@ -18,7 +18,7 @@
 // 3.3 fix: perches on the drawn roofs.
 import {TOWN_V3} from "@/ark-scene/islands/town/layout";
 import {S} from "@/ark-scene/islands/town/spread";
-import {buildingSolid, perchOnSurface} from "@/ark-scene/islands/town/roof-perch";
+import {buildingSolid, perchOnSurface, surfacesAt} from "@/ark-scene/islands/town/roof-perch";
 import {corners, ellipse, hashText, hashTextOn, hashTextPrefix, inBox, inPoly, local, polylineAt, polylineLength, rng, sub, toLocal, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround, townBuildingFloor, townHeight} from "@/ark-scene/islands/town/ground";
 import {clearForItem, houseDoorU, terraceDoorU} from "@/ark-scene/islands/town/doors";
@@ -759,7 +759,17 @@ export function spreadPerch(spot: TownSpot, rank: number, length: number, plan: 
         const own = Math.abs(line.lz - at.z) < 0.3 ? places : [from, ...places];
         if (k <= own.length) {
             const p = local(b.at, own[k - 1], line.lz);
-            return {...spot, x: p.x, z: p.z, y: perchOnSurface(solid, p.x, line.y, p.z)};
+            // (PC-FEEL, item 4 (eaves): never under a drawn surface of its building: lifted onto the one over it, up to the
+            // top. A house's ridge runs along its longer side, and the lines here assume its width: on 29 of the census's
+            // places a line's height was under the drawn roof, out of `perchOnSurface`'s reach, and the animal was drawn
+            // in the loft, inside the roof.)
+            let y = perchOnSurface(solid, p.x, line.y, p.z);
+            for (let up = 0; up < 8; up++) {
+                const over = surfacesAt(solid, p.x, p.z).filter((h) => h > y + 0.02);
+                if (!over.length) break;
+                y = perchOnSurface(solid, p.x, Math.min(...over), p.z);
+            }
+            return {...spot, x: p.x, z: p.z, y};
         }
         k -= own.length;
     }

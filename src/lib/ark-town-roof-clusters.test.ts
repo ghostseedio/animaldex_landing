@@ -12,6 +12,7 @@ import {placeTownAnimals} from "@/ark-scene/islands/town/placement";
 import {townPlan} from "@/ark-scene/islands/town/plan";
 import {inBox} from "@/ark-scene/islands/town/geom";
 import {townBuildingFloor} from "@/ark-scene/islands/town/ground";
+import {buildingSolid, surfacesAt} from "@/ark-scene/islands/town/roof-perch";
 
 test("sixteen birds on one roof take sixteen places on it, apart, on its drawn roof", () => {
     const plan = townPlan();
@@ -21,10 +22,13 @@ test("sixteen birds on one roof take sixteen places on it, apart, on its drawn r
         const b = plan.buildings.find((x) => x.id === spot.place)!;
         const floor = townBuildingFloor(b.at);
         const at = Array.from({length: 16}, (_, rank) => spreadPerch(spot, rank, 0.16));
+        const solid = buildingSolid(b);
         assert.deepEqual(spreadPerch(spot, 5, 0.16), at[5], "pure");
         for (let i = 0; i < at.length; i++) {
             assert.ok(inBox(b.at, at[i].x, at[i].z, 0.45), `${b.id} #${i} over its building`);
-            assert.ok(at[i].y >= floor + Math.min(b.eaves - 0.4, b.top) && at[i].y <= floor + b.top + 0.7, `${b.id} #${i} on its roof (${(at[i].y - floor).toFixed(2)} m)`);
+            // (Up to its drawn top there: a place under a tower or a cupola on the roof is on it, never inside it. PC-FEEL item 4.)
+            const drawnTop = Math.max(floor + b.top, ...surfacesAt(solid, at[i].x, at[i].z));
+            assert.ok(at[i].y >= floor + Math.min(b.eaves - 0.4, b.top) && at[i].y <= drawnTop + 0.7, `${b.id} #${i} on its roof (${(at[i].y - floor).toFixed(2)} m)`);
             for (let j = 0; j < i; j++) {
                 const d = Math.hypot(at[i].x - at[j].x, at[i].z - at[j].z);
                 // (A small roof runs out of places: past them, birds share; never the first few.)

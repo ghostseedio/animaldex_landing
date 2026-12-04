@@ -921,7 +921,8 @@ export class Room {
         const ground = inTank ? inTank.ground : terrain.height(start.x, start.z);
         const asked: Mode = ["ground", "wade", "paddle", "swim", "air", "climb"].includes(start.mode) ? start.mode : "ground";
         // The ground's own mode where the asked one doesn't fit (a perched bird asked as air near the ground).
-        const fits = (m: Mode, y: number) => cellAllows(a, facts, m, cell, y, ground).ok;
+        // (In the air, the cell at its height: under a roof's overhang, its air there: `terrain.ts` underEave.)
+        const fits = (m: Mode, y: number) => cellAllows(a, facts, m, m === "air" && !inTank ? standingCell(terrain, start.x, start.z, "air", y).cell : cell, y, ground).ok;
         const yFor = (m: Mode) => (m === "ground" || m === "wade" ? ground : m === "air" ? Math.max(start.y, ground + 1) : start.y);
         let mode: Mode = asked;
         let y = asked === "ground" || asked === "wade" ? ground : start.y;

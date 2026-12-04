@@ -258,7 +258,8 @@ export function upStart(ask: Pick<ArkControlAsk, "animalId" | "slug" | "zone" | 
     if (stood && (stood.indoor || fit.mode === "ground")) return {mode: "ground", y: stood.y, dx: stood.x - x, dz: stood.z - z};
     if (fit.mode !== "ground" || !cell || !(drawnY > ground + 0.5)) return stay;
     if (cellAllows(a, facts, "climb", cell, drawnY, ground).ok) return {mode: "climb", y: drawnY, dx: 0, dz: 0};
-    if (a.canFly && drawnY > ground + 1 && cellAllows(a, facts, "air", cell, drawnY, ground).ok) return {mode: "air", y: drawnY, dx: 0, dz: 0};
+    // (PC-FEEL: in the air at its height: under a roof's overhang, its air there, as the server reads it: `underEave`.)
+    if (a.canFly && drawnY > ground + 1 && cellAllows(a, facts, "air", standingCell(terrain, x, z, "air", drawnY).cell, drawnY, ground).ok) return {mode: "air", y: drawnY, dx: 0, dz: 0};
     if (!a.canClimb && !a.canFly) return stay;
     for (let r = 0.25; r <= 1.5; r += 0.25) {
         const steps = Math.max(8, Math.round((2 * Math.PI * r) / 0.25));

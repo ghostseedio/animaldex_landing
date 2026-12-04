@@ -11,7 +11,7 @@
 
 import {abilitiesOf} from "@/ark-control/species";
 import {capFor, type AnimalFacts} from "@/ark-control/rules";
-import {CELL, penKind, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, penKind, standingCell, underEave, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {Solid} from "@/ark-control/solids";
 import {newMotion, validatePose} from "@/ark-control/validate";
 import {NO_INPUT, onWire, startMover, stepMover, wireUnit, type ControlInput, type MoveContext, type MoverState} from "@/ark-control/movement";
@@ -152,8 +152,9 @@ export function agreementCases(island: IslandId, t: Terrain): AgreementCase[] {
     // Everywhere: open ground, and a wall, a trunk or a rock in the way.
     ground("a fox trots across open ground", "walk on open ground", "red-fox", facts("red-fox"), findRun(t, 6, (c, p) => c.every((x) => walkable(x) && x.pen === 0) && flat(c) && clearOfSolids(t, "red-fox", p, at({cells: c, ...p}, 6))), 6, "accept");
     ground("a fox walks into something solid", "blocked cells (trunks, rocks, walls, buildings)", "red-fox", facts("red-fox"), findRun(t, 3, (c) => c.slice(0, 3).every((x) => walkable(x) && x.pen === 0) && flat(c.slice(0, 3)) && Boolean(c[3].flags & CELL.BLOCKED)), 3, "refuse");
-    // A flyer into a roof or a drawn rock lower than its top (the flight floor).
-    air("a sparrow flies into what stands higher than it", "the flight floor (roofs, rocks)", "house-sparrow", facts("house-sparrow"), findRun(t, 3, (c) => c.slice(0, 3).every((x) => walkable(x) && x.pen === 0 && (x.floor ?? x.height) <= x.height + 0.05) && flat(c.slice(0, 3)) && (c[3].floor ?? c[3].height) > Math.max(...c.slice(0, 3).map((x) => x.height)) + 1.6 && penKind(c[3].pen) !== "zoo"), 3, (c) => c.height + 0.7, "refuse");
+    // A flyer into a roof or a drawn rock lower than its top (the flight floor); not under an overhang, where it is in the
+    // air under the roof (PC-FEEL item 4: `underEave`).
+    air("a sparrow flies into what stands higher than it", "the flight floor (roofs, rocks)", "house-sparrow", facts("house-sparrow"), findRun(t, 3, (c, p) => c.slice(0, 3).every((x) => walkable(x) && x.pen === 0 && (x.floor ?? x.height) <= x.height + 0.05) && flat(c.slice(0, 3)) && (c[3].floor ?? c[3].height) > Math.max(...c.slice(0, 3).map((x) => x.height)) + 1.6 && penKind(c[3].pen) !== "zoo" && underEave(t, c[3], p.x + p.dx * 3, p.z + p.dz * 3, c[0].height + 0.7) === null), 3, (c) => c.height + 0.7, "refuse");
     // The solids as drawn (review finding 1): a hedge a dog can't push through, a trunk, the falls' cliff.
     const solidCase = (name: string, rule: string, slug: string, hit: ReturnType<typeof throughSolid>) => {
         if (hit) out.push({name: `${name} (${hit.solid.id})`, island, slug, facts: facts(slug), mode: "ground", clip: "walk", from: hit.from, to: hit.to, expect: "refuse", rule});

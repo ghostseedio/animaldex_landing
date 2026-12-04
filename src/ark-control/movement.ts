@@ -24,7 +24,7 @@ import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
 import {slopeDeg, snowUnder, tobogganRatio, toboggans} from "@/ark-scene/locomotion/toboggan";
-import {CELL, FACE_OVER, rockFaceAt, rockTiltAt, roofPitchAt, standingCell, standsOnTop, ROCK_PROUD, type Terrain, type TerrainCell} from "@/ark-control/terrain";
+import {CELL, FACE_OVER, rockFaceAt, rockTiltAt, roofPitchAt, standingCell, standsOnTop, underEave, ROCK_PROUD, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {insectSteer, SACCADE_START} from "@/ark-scene/locomotion/insect-paths";
 import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, overThreshold, paddleLimit, pathVerdict, restingY, rockClimb, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, restClip, type Signals} from "@/ark-control/meters";
@@ -875,11 +875,15 @@ function airStep(next: MoverState, s: MoverState, fx: number, fz: number, vy: nu
     const unit = gridOf(ctx);
     const x = onGrid(fx, unit);
     const z = onGrid(fz, unit);
-    const cell = terrain.cell(x, z);
-    if (!cell) return "blocked";
+    const raw = terrain.cell(x, z);
+    if (!raw) return "blocked";
+    // (PC-FEEL: under a roof's overhang at its height, its air there, never up through the roof: `underEave`.)
+    const eave = underEave(terrain, raw, x, z, s.y);
+    const cell = eave ?? raw;
     const ground = terrain.height(x, z);
     const floor = flightFloorY(cell, ground);
     let y = s.y + vy * dt;
+    if (eave && y > eave.eaveCeiling!) y = eave.eaveCeiling!;
     const ceiling = ceilingBase(cell, ground) + a.flightCeiling;
     if (y > ceiling) {
         // Over its ceiling here (off a roof or a rock it flew over): it comes down, at its own descent, never faster.
