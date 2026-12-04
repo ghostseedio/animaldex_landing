@@ -402,6 +402,22 @@ export function townSamplerData(open: readonly string[], origin: {x: number; z: 
 /** The farm buildings stock sleeps by (lane ark-sleep). */
 const SLEEP_SHELTERS: ReadonlySet<string> = new Set(["field_shelter", "pig_ark", "stable", "barn"]);
 
+/**
+ * The town's ground as its sampler gives it to the walk grid (`heightAt`, and `waterDepth`: the canal's, the millpond's
+ * and the farm pond's water over its bed, the sea's below 0), for the walk grid's heights worked out in a worker too
+ * (PERF 12-04, `nav-ground.ts`).
+ */
+export function townNavGround(origin: {x: number; z: number} = {x: 0, z: 0}): {half: number; centre: {x: number; z: number}; heightAt: (x: number, z: number) => number; waterDepth: (x: number, z: number) => number} {
+    const ox = origin.x;
+    const oz = origin.z;
+    return {
+        half: TOWN_HALF,
+        centre: {x: ox, z: oz},
+        heightAt: (x, z) => townHeight(x - ox, z - oz),
+        waterDepth: (x, z) => Math.max((townWaterSurface(x - ox, z - oz) ?? 0) - townHeight(x - ox, z - oz), 0)
+    };
+}
+
 /** The town's behaviour world (see the top); `data`: its raster and places worked out already (`townSamplerData`). */
 export function townWorldSampler(open: readonly string[], origin: {x: number; z: number} = {x: 0, z: 0}, colliders?: ColliderSet, data?: TownSamplerData): TownSampler {
     const half = TOWN_HALF;
@@ -432,6 +448,7 @@ export function townWorldSampler(open: readonly string[], origin: {x: number; z:
         list.push(p);
     }
     const version = `town@${ox},${oz}:${open.join(",")}`;
+    const ground = townNavGround(origin);
     // (Lane MA3: the roads' carriageways, the high streets and the roads, where the cars drive and park; a quarter metre
     // over their kerbs. Not the lanes, tracks, paths, the towpath, the quay nor the zoo's paths.)
     const roads = townPlan().streets.filter((s) => s.kind === "high" || s.kind === "road").map((s) => ({line: s.line, reach: s.width / 2 + 0.25}));
@@ -458,7 +475,7 @@ export function townWorldSampler(open: readonly string[], origin: {x: number; z:
         centre: {x: ox, z: oz},
         // (L5: the walk grid's clearance and its paths exact against the town's own colliders, `colliders.ts`.)
         ...(colliders ? {colliders} : {}),
-        heightAt: (x, z) => townHeight(x - ox, z - oz),
+        heightAt: ground.heightAt,
         // (ZOO-FIX: the dome's boardwalk deck, walked by a steered animal.)
         walkTop: (x, z) => domeBoardwalkTop(x - ox, z - oz),
         // (ARK-CANOPY, the owner's black rat climbing beside its street tree: the trunk a climb goes up is the drawn one,
@@ -477,7 +494,7 @@ export function townWorldSampler(open: readonly string[], origin: {x: number; z:
         // (Ark ducks: and the depth of that water over its bed, which the walk grid reads for the swimmers' cells and takes
         // out of the walkable ones: a floater's pond, canal or millpond is swum, and its swim targets were the sea's, 45 m
         // off, where a penned duck stood at its rail. The sea's below 0 is as before: `surface` 0 there, `-height`.)
-        waterDepth: (x, z) => Math.max((townWaterSurface(x - ox, z - oz) ?? 0) - townHeight(x - ox, z - oz), 0),
+        waterDepth: ground.waterDepth,
         roadway: (x, z) => roads.some((road) => polylineDistance(road.line, x - ox, z - oz) <= road.reach),
         isWater: (x, z) => {
             const g = sampleTownGround(x - ox, z - oz);

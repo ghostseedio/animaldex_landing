@@ -2285,9 +2285,10 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // frame, `islands/town/sampler.ts`), built after the wild island's; its animals' schedules read it, the wild island's
     // theirs. The two are ready together (`world` is set once both are).
     let townBuild: ScheduleWorldBuild | null = scheduleOn && island ? new ScheduleWorldBuild(island.sampler()) : null;
-    // PERF 12-04: the wild island's walk grid's heights from a worker, taken by its build once in and checked (`nav-ground.ts`).
+    // PERF 12-04: the wild island's walk grid's heights from a worker, and the town's (round 3), each taken by its build
+    // once in and checked (`nav-ground.ts`).
     resetNavGround();
-    if (scheduleOn && !options.recording) requestNavGround([{kind: "wild"}]);
+    if (scheduleOn && !options.recording) requestNavGround(island ? [{kind: "wild"}, {kind: "town", origin: island.origin}] : [{kind: "wild"}]);
     /** The town's animals waiting for its behaviour world: once it is built, their schedules are made and wired. */
     const townWorldReady = () => {
         const isl = island;
@@ -16248,6 +16249,8 @@ const walkOf = (slug: string): number => {
             controls.maxDistance = maxDistance;
             reactiveQueries = null;
             if (scheduleOn) townBuild = new ScheduleWorldBuild(isl.sampler());
+            // PERF 12-04 r3: its walk grid's heights from the worker too (`nav-ground.ts`), taken by its build once in.
+            if (scheduleOn && !options.recording) requestNavGround([{kind: "town", origin: isl.origin}]);
             applyTier(tier);
             // Its animals join a few hundred at a time, each batch in an idle moment of its own (decision 153).
             const townAnimals = snapshot.animals.filter((animal) => isl.has(animal));

@@ -1,6 +1,6 @@
 /**
  * PERF 12-04: the wild island's walk grid's heights (`behaviour-nav.ts` navCellTasks: each 2 m cell's ground height and
- * water depth) worked out in a worker (`runtime/nav-ground-worker.ts`, built as `public/ark/ark-nav-worker.js`), by the
+ * water depth), and since round 3 the town's, worked out in a worker (`runtime/nav-ground-worker.ts`, built as `public/ark/ark-nav-worker.js`), by the
  * same task on the same ground (`world-sampler.ts` wildNavGround). About 0.6 s of the main thread at a mid laptop's
  * start (CPU x2).
  *
@@ -15,10 +15,11 @@ import {onArkWorld} from "@/ark-scene/world";
 /** A ground the walk grid reads: its square, its height and its water depth. */
 export type NavGroundSource = {half: number; centre: {x: number; z: number}; heightAt: (x: number, z: number) => number; waterDepth: (x: number, z: number) => number};
 /**
- * The wild island's grid only: the town's water (`islands/town/drawn-ground.ts` townWaterSurface) answers a cell's first
- * ask unrounded and float32 after, so a worker asking first would not match the page to the bit.
+ * The wild island's grid, and the town's at its origin (PERF 12-04 r3: the town's water, `islands/town/drawn-ground.ts`
+ * waterCell, answers a cell's first ask as stored (float32) as it does every later one, so the worker's cells and the
+ * page's are the same whichever point asked first).
  */
-export type NavGroundJob = {kind: "wild"};
+export type NavGroundJob = {kind: "wild"} | {kind: "town"; origin: {x: number; z: number}};
 export type NavGroundAnswer = {key: string; size: number; height: Float32Array; depth: Float32Array};
 
 /** Which grid a sampler's cells are: its square's half and middle. */
@@ -28,7 +29,8 @@ export function navGroundKey(half: number, centre: {x: number; z: number} | unde
 
 const answers = new Map<string, NavGroundAnswer>();
 let workerUrl: string | null = null;
-let asked = false;
+/** The grids asked for this mount (the town's is asked when it joins, after the wild island's). */
+const asked = new Set<string>();
 onHamletSwitch(() => answers.clear());
 onArkWorld(() => answers.clear());
 
@@ -37,10 +39,11 @@ export function setNavGroundWorkerUrl(url: string | null): void {
     workerUrl = url;
 }
 
-/** Asks the worker for these grids' heights, once per mount; each answer is kept for the grid's build to take. */
-export function requestNavGround(jobs: NavGroundJob[]): void {
-    if (asked || !workerUrl || typeof Worker === "undefined" || !jobs.length) return;
-    asked = true;
+/** Asks a worker for these grids' heights, each once per mount; each answer is kept for the grid's build to take. */
+export function requestNavGround(asking: NavGroundJob[]): void {
+    const jobs = asking.filter((job) => !asked.has(job.kind));
+    if (!workerUrl || typeof Worker === "undefined" || !jobs.length) return;
+    for (const job of jobs) asked.add(job.kind);
     let worker: Worker;
     try {
         worker = new Worker(workerUrl);
@@ -49,9 +52,12 @@ export function requestNavGround(jobs: NavGroundJob[]): void {
     }
     const hamlet = noHamlet();
     const timer = setTimeout(() => worker.terminate(), 60_000);
-    worker.onmessage = (event: MessageEvent<{answers?: NavGroundAnswer[]}>) => {
-        clearTimeout(timer);
-        worker.terminate();
+    // (Each grid's answer as soon as it is worked out, the wild island's first; the worker is done after the last.)
+    worker.onmessage = (event: MessageEvent<{answers?: NavGroundAnswer[]; done?: boolean}>) => {
+        if (event.data.done) {
+            clearTimeout(timer);
+            worker.terminate();
+        }
         // (A switch since the ask: another world's ground, never kept.)
         if (noHamlet() !== hamlet) return;
         for (const answer of event.data.answers ?? []) answers.set(answer.key, answer);
@@ -70,7 +76,7 @@ export function primeNavGround(answer: NavGroundAnswer): void {
 
 /** A new mount may ask again (`mountArk`). */
 export function resetNavGround(): void {
-    asked = false;
+    asked.clear();
     answers.clear();
 }
 

@@ -97,7 +97,8 @@ test("roads, pavements, paths, the zoo houses' floors and bridge decks are groun
     assert.ok(townDrawnHeight(f.inner.x, f.inner.z, surfaces, townHeight(f.inner.x, f.inner.z) - 0.3) < f.floor - 0.05);
     // The canal held by the lock: its own level, not the sea's.
     const canal = plan.waters.find((w) => w.kind === "millpond")!;
-    assert.equal(townWaterSurface(canal.poly[0].x * 0.5 + canal.poly[10].x * 0.5, canal.poly[0].z * 0.5 + canal.poly[10].z * 0.5), canal.level);
+    // (As its 1 m cell stores it, float32, on the first ask as on every later one: PERF 12-04 r3.)
+    assert.equal(townWaterSurface(canal.poly[0].x * 0.5 + canal.poly[10].x * 0.5, canal.poly[0].z * 0.5 + canal.poly[10].z * 0.5), Math.fround(canal.level + 2) - 2);
 });
 
 test("how a home's pet is kept: tanks, ponds, cages, vivaria, outdoors, livery", () => {

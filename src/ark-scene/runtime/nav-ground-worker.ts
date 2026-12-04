@@ -1,7 +1,7 @@
 /**
- * PERF 12-04: the walk grid's heights worker (`nav-ground.ts`): the wild island's 2 m cells' ground height and water
- * depth, by the walk grid's own heights task (`behaviour-nav.ts` navCellTasks) on the same ground the page's sampler
- * reads. Built as `public/ark/ark-nav-worker.js` (scripts/build-ark-bundle.mjs); its URL carries the world and
+ * PERF 12-04: the walk grid's heights worker (`nav-ground.ts`): the wild island's and (round 3) the town's 2 m cells'
+ * ground height and water depth, by the walk grid's own heights task (`behaviour-nav.ts` navCellTasks) on the same
+ * ground the page's sampler reads. Built as `public/ark/ark-nav-worker.js` (scripts/build-ark-bundle.mjs); its URL carries the world and
  * the town's layout (`prebuild.ts` forWorld), which the modules read as they load.
  */
 
@@ -10,6 +10,7 @@ import {SlicedBuild} from "@/ark-scene/behaviour-build";
 import {setNoHamlet} from "@/ark-scene/no-hamlet";
 import {navGroundKey, type NavGroundAnswer, type NavGroundJob, type NavGroundSource} from "@/ark-scene/nav-ground";
 import {wildNavGround, type ArkWorldSampler} from "@/ark-scene/world-sampler";
+import {townNavGround} from "@/ark-scene/islands/town/sampler";
 
 const scope = self as unknown as {onmessage: ((event: MessageEvent<{jobs: NavGroundJob[]; noHamlet?: boolean}>) => void) | null; postMessage: (data: unknown, transfer?: Transferable[]) => void};
 
@@ -23,10 +24,12 @@ function computeNavGround(source: NavGroundSource): NavGroundAnswer {
 
 scope.onmessage = (event) => {
     setNoHamlet(event.data.noHamlet === true);
-    const answers: NavGroundAnswer[] = [];
+    // (Each answer sent as soon as it is worked out: the wild island's grid is built first, the town's after it.)
     for (const job of event.data.jobs) {
-        const source = job.kind === "wild" ? wildNavGround() : null;
-        if (source) answers.push(computeNavGround(source));
+        const source = job.kind === "wild" ? wildNavGround() : townNavGround(job.origin);
+        if (!source) continue;
+        const answer = computeNavGround(source);
+        scope.postMessage({answers: [answer]}, [answer.height.buffer as ArrayBuffer, answer.depth.buffer as ArrayBuffer]);
     }
-    scope.postMessage({answers}, answers.flatMap((a) => [a.height.buffer as ArrayBuffer, a.depth.buffer as ArrayBuffer]));
+    scope.postMessage({done: true});
 };

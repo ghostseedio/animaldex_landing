@@ -259,6 +259,9 @@ function waterCell(x: number, z: number): number {
             v = 2 + (safari ? safariWaterLevel(safari) : pond ? pond.level : CANAL_LEVEL);
         }
         waterCells[k] = v;
+        // (Read back: a cell's first ask is the stored float32 too, as every later one, so the answer never depends on
+        // which point asked first: PERF 12-04 r3, the walk grid's heights from a worker, `nav-ground.ts`.)
+        v = waterCells[k];
     }
     return v;
 }
