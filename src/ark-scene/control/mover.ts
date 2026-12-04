@@ -694,7 +694,7 @@ export type PuppetWater = "wade" | "surface" | "under" | null;
  */
 export type ControlPuppet = {
     id: string;
-    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; roll?: number; water?: PuppetWater; moving: boolean; leaping?: boolean; wall?: boolean; silk?: number} | null;
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; roll?: number; water?: PuppetWater; moving: boolean; leaping?: boolean; wall?: boolean; silk?: number; climbing?: boolean} | null;
     clips?: () => readonly string[] | null;
     /** PC-FEEL: steered live: the scene's reactions to it are narration only (short flights that ease back). */
     live?: boolean;
@@ -709,7 +709,7 @@ export function puppetWater(mode: Mode): PuppetWater {
 /** A pose as the puppet gives it: grounded ones on the ground the scene draws; the rest at their own height. */
 export function puppetAt(p: Pick<ControlPose, "x" | "y" | "z" | "yaw" | "pitch" | "mode" | "moving" | "grounded" | "wall" | "silkTop"> & {roll?: number; clip?: string}): NonNullable<ReturnType<ControlPuppet["at"]>> {
     // (PC-FEEL item 7: in a jump, `leaping`: the scene plays its rig's leap.)
-    return {x: p.x, z: p.z, yaw: p.yaw, moving: p.moving, water: puppetWater(p.mode), ...(p.clip === "leap" ? {leaping: true} : {}), ...(p.clip === "slither" ? {sliding: true} : {}), ...(p.clip === "run" || p.clip === "sprint" ? {hurrying: true} : {}), ...(p.grounded ? {} : {base: p.y, pitch: p.pitch, ...(p.roll ? {roll: p.roll} : {})}), ...(p.wall ? {wall: true} : {}), ...(p.silkTop !== undefined ? {silk: p.silkTop} : {})};
+    return {x: p.x, z: p.z, yaw: p.yaw, moving: p.moving, water: puppetWater(p.mode), ...(p.clip === "leap" ? {leaping: true} : {}), ...(p.clip === "slither" ? {sliding: true} : {}), ...(p.clip === "run" || p.clip === "sprint" ? {hurrying: true} : {}), ...(p.grounded ? {} : {base: p.y, pitch: p.pitch, ...(p.roll ? {roll: p.roll} : {})}), ...(p.wall ? {wall: true} : {}), ...(p.silkTop !== undefined ? {silk: p.silkTop} : {}), ...(p.mode === "climb" ? {climbing: true} : {})};
 }
 
 /** The puppet for an animal whose pose comes from `pose` (the mover's, or a remote one's), with `clips` for behaviours. */

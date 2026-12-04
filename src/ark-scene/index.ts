@@ -273,7 +273,8 @@ function perchLimb(perchId: string | null): {radius: number} | null {
 // Grounding (motion 100x pass, lane L3): true bases, the drawn ground, perches on real branches, the runtime check.
 import {MOUTH_SHARE, strikeReach} from "@/ark-control/contact";
 import {benthicCreep, edgeBase, inPlaceLift, livesUnderWater, shadowFootprint, wadeBase} from "@/ark-scene/grounding/contact";
-import {placedTrunk} from "@/ark-scene/tree-climb";
+import {descendsHeadFirst, placedTrunk, trunkFrame} from "@/ark-scene/tree-climb";
+import {strideOf, trunkGaitOf, TrunkHitch, trunkWorkAt} from "@/ark-scene/trunk-hitch";
 import {attachPoint, drawnContactGap, gripSoleDrop, groundedLevelBase, groundedStand, groundingCheck, groundingRules, hangPointAt, scheduledPerch, standsOnGround, surfaceContactGap} from "@/ark-scene/grounding/hook";
 import {SEAT_FACTS, SeatPass, seatKind, type SeatState} from "@/ark-scene/seat";
 import {HANG_EASE, hangPivot, hangPose} from "@/ark-scene/grounding/hang";
@@ -807,6 +808,8 @@ type Entry = {
     steerWet?: "feet" | "wet" | "air";
     /** PC-FEEL 11: steered, its drawn fall off a drop (`drop-fall.ts`), and how far through it is (0..1) while it falls. */
     dropFall?: DropFall;
+    /** PC-FEEL #9: steered up or down a trunk: its drawn height there (a woodpecker's hitches, a nuthatch's hops) and which way it last went (`trunk-hitch.ts`). */
+    trunkHitch?: TrunkHitch;
     falling?: number;
     slideIn?: number;
     /** ARK-SEAT: a gait of the locomotion layer posed it last frame (not a clip of its own). */
@@ -4977,6 +4980,40 @@ const walkOf = (slug: string): number => {
         return {x: point.x, z: point.z, base: point.y, yaw: Math.atan2(point.tx, point.tz), pitch: 0, roll: 0, afloat: false, surface: point};
     };
 
+    /**
+     * PC-FEEL #9 (coordinator 70: "woodpecker/treecreeper hitch up, nuthatch head-first down ... each with its wild version"):
+     * a scheduled woodpecker or nuthatch perched on a tree's bark, feeding, works its trunk now and then on the island's
+     * clock (`trunk-hitch.ts` trunkWorkAt): a woodpecker hitches up a stretch and backs down to its spot tail first, a
+     * nuthatch hops down head first and back up; along the drawn trunk's own axis and taper (`tree-climb.ts`), the same
+     * for every viewer. Null: at its spot as before.
+     */
+    const trunkWorkOf = (entry: Entry, perch: {x: number; y: number; z: number; nx: number; ny: number; nz: number}, to: {point: string | null; x?: number; y?: number; z?: number; nx?: number; ny?: number; nz?: number} | null | undefined): Pose | null => {
+        const gait = trunkGaitOf(entry.animal.model_slug);
+        if (!gait || !scheduleOn || reducedMotion || Math.abs(perch.ny) >= 0.5 || !to?.point || to.x === undefined || to.y === undefined || to.z === undefined || !entry.sched) return null;
+        const trunk = behaviourSchedule.trunkOfSpot(worldOf(entry.sched.animal), {point: to.point, x: to.x, y: to.y, z: to.z, nx: to.nx ?? perch.nx, ny: to.ny ?? perch.ny, nz: to.nz ?? perch.nz});
+        if (!trunk) return null;
+        const foot = Math.max(heightAt(perch.x, perch.z), trunk.y);
+        const work = trunkWorkAt(entry.animal.id, worldMs() / 1000, gait, entry.length, {up: trunk.y + trunk.height - 0.3 - perch.y, down: perch.y - foot - 0.3});
+        if (!work) return null;
+        const h = perch.y - trunk.y;
+        const az = Math.atan2(perch.x - (trunk.x + trunk.lx * h), perch.z - (trunk.z + trunk.lz * h));
+        const there = trunkFrame(trunk, perch.y + work.dy, az);
+        const here = trunkFrame(trunk, perch.y, az);
+        // (From its spot as drawn, by the trunk's own change between: its spot is where it starts and ends.)
+        const x = perch.x + there.p.x - here.p.x;
+        const y = perch.y + there.p.y - here.p.y;
+        const z = perch.z + there.p.z - here.p.z;
+        const n = there.n;
+        // (Its heading on the bark: up the trunk turned about its normal, head down at pi.)
+        const sx = n.y * there.t.z - n.z * there.t.y;
+        const sy = n.z * there.t.x - n.x * there.t.z;
+        const sz = n.x * there.t.y - n.y * there.t.x;
+        const c = Math.cos(work.heading);
+        const sn = Math.sin(work.heading);
+        const surface = {x, y, z, nx: n.x, ny: n.y, nz: n.z, tx: there.t.x * c + sx * sn, ty: there.t.y * c + sy * sn, tz: there.t.z * c + sz * sn};
+        return {x, z, base: y, yaw: Math.atan2(-n.x, -n.z), pitch: 0, roll: 0, afloat: false, surface};
+    };
+
     const microPose = (entry: Entry, time: number, ambush: AmbushNow | null = null): Pose => {
         // ARK-WEBS: a web spinner on its web, once its web is hung.
         const web = webPoseOf(entry);
@@ -6638,6 +6675,9 @@ const walkOf = (slug: string): number => {
         if (canopy) return {x: canopy.x, z: canopy.z, base: canopy.y, yaw: Math.atan2(canopy.tx, canopy.tz), pitch: 0, roll: 0, afloat: false, surface: canopy};
         // Lane SIG12: a gecko perched on its wall in its hunting hours hunts from there by sit-and-wait, as the micro-placed
         // ones do (`micro-ambush.ts`): still on its spot, a dash and a snap at an insect now and then, back again.
+        // PC-FEEL #9: a woodpecker or a nuthatch on its bark, feeding, works the trunk now and then (`trunkWorkOf`).
+        const trunkWork = perch && trip && !at.moving && !act && !entry.state.asleep && (at.doing === "forage" || at.doing === "climb" || at.doing === "perch") ? trunkWorkOf(entry, perch, trip.to) : null;
+        if (trunkWork) return trunkWork;
         const perchedHunt = perch && trip && !at.moving && !act && at.doing !== "sleep" && at.doing !== "rest" ? perchAmbushOf(entry, perch, at.yaw + glance) : null;
         if (perchedHunt) return perchedHunt;
         if (perch) return {x: perch.x, z: perch.z, base: perch.y, yaw: at.yaw + glance, pitch: 0, roll: 0, afloat: false, surface: perch};
@@ -7241,6 +7281,33 @@ const walkOf = (slug: string): number => {
         // (Its feet a few millimetres off the face as drawn, never in it.)
         return wallFrame(x, y, z, yaw, gx / l, gz / l, bestD - 0.004);
     };
+    /**
+     * PC-FEEL #9: the bark of the trunk a live climber is on (off its crown's wood: its mover's climb up or down a trunk),
+     * by the scene's own colliders (a watcher has no control terrain): the nearest trunk within `reach` of it at its
+     * height, its belly to the bark, its body along the trunk, head up (or head down: `down`). Null: none there.
+     */
+    const steeredTrunkFace = (x: number, y: number, z: number, down: boolean, reach: number): SurfacePoint | null => {
+        const set = world ? sceneColliders(world, townWorld) : null;
+        if (!set) return null;
+        let best: Collider | null = null;
+        let bestD = Infinity;
+        for (const c of set.near(x, z, reach + 1)) {
+            if (c.kind !== "trunk" || c.shape !== "circle" || y < c.y0 - 0.1 || y > c.y1 + 0.3) continue;
+            const d = Math.hypot(x - c.cx, z - c.cz) - c.r;
+            if (d < bestD) {
+                bestD = d;
+                best = c;
+            }
+        }
+        if (!best || best.shape !== "circle" || bestD > reach) return null;
+        const l = Math.hypot(x - best.cx, z - best.cz);
+        if (l < 1e-6) return null;
+        const nx = (x - best.cx) / l;
+        const nz = (z - best.cz) / l;
+        // (Its feet a centimetre out of the bark as drawn, never in it: `tree-climb.ts` BARK_SKIN.)
+        const r = best.r + 0.01;
+        return {x: best.cx + nx * r, y, z: best.cz + nz * r, nx, ny: 0, nz, tx: 0, ty: down ? -1 : 1, tz: 0};
+    };
     const poseOwn = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         const steeredBy = entry.steered ? puppetFor(entry.animal.id) : null;
         if (steeredBy) {
@@ -7275,6 +7342,20 @@ const walkOf = (slug: string): number => {
                     return {x: surface.x, z: surface.z, base: surface.y, yaw: Math.atan2(surface.tx, surface.tz), pitch: 0, roll: 0, afloat: true, surface};
                 }
             }
+            // (PC-FEEL #9: a climber steered up or down a trunk (off its crown's wood) is drawn on the bark there, its body along
+            // the trunk: a woodpecker hitches up in hops and backs down tail first, a nuthatch hops and comes down head first,
+            // a squirrel runs down head first, a monkey backs down (`trunk-hitch.ts`, `tree-climb.ts` descendsHeadFirst).)
+            if (at?.climbing && !at.surface && at.base !== undefined) {
+                const slug = entry.animal.model_slug;
+                const hitch = (entry.trunkHitch ??= new TrunkHitch(trunkGaitOf(slug) ? strideOf(entry.length) : 0));
+                const step = hitch.step(at.base, performance.now() / 1000);
+                const headDown = step.down && trunkGaitOf(slug) !== "hitch" && (behaviourProfile(slug).surface !== null || descendsHeadFirst(slug, null));
+                const bark = steeredTrunkFace(at.x, step.y, at.z, headDown, Math.max(entry.length * 0.5, 0.1) + 0.2);
+                if (bark) {
+                    (entry.dropFall ??= new DropFall()).hold(bark.y);
+                    return {x: bark.x, z: bark.z, base: bark.y, yaw: Math.atan2(-bark.nx, -bark.nz), pitch: 0, roll: 0, afloat: true, surface: bark};
+                }
+            } else entry.trunkHitch = undefined;
             // (Lane CLIMB: on a wall's face or a roof, drawn on it, its body turned onto it.)
             if (at?.surface) (entry.dropFall ??= new DropFall()).hold(at.surface.y);
             if (at?.surface) return {x: at.surface.x, z: at.surface.z, base: at.surface.y, yaw: Math.atan2(at.surface.tx, at.surface.tz), pitch: 0, roll: 0, afloat: true, surface: {...at.surface}};

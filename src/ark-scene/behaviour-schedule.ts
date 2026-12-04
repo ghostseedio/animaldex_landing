@@ -43,6 +43,7 @@ import {allAttachPoints, type AttachPoint as SceneryPoint} from "@/ark-scene/sam
 import {waterLevelAt} from "@/ark-scene/water-level";
 import {sameFace, STEEP_NY, WALL_DAY_BEHAVIOURS, WALL_DAY_SHARE, WALL_LIGHT_SHARE, WALL_REACH, wallClimb, wallClimbAt, wallDweller, wallPlaceSuits} from "@/ark-scene/wall-climb";
 import {descendsHeadFirst, placedTrunk, treeClimb, treeClimbAt, treeHostOf, trunkFromBark, type Trunk} from "@/ark-scene/tree-climb";
+import {hitchAlong, hopShare, strideOf, trunkGaitOf} from "@/ark-scene/trunk-hitch";
 import {DEN_DRY, SURF_REACH} from "@/ark-scene/map/points";
 import {topOf, waterSurfaceOf} from "@/ark-scene/behaviour-water";
 import {once, SlicedBuild, type BuildTask} from "@/ark-scene/behaviour-build";
@@ -150,6 +151,8 @@ export type Leg = {
     lead0?: {x: number; y: number; z: number};
     /** p5 (monkeys): a climb leg of a kind that comes down a trunk head first (`tree-climb.ts` descendsHeadFirst); else tail first. */
     headFirst?: boolean;
+    /** PC-FEEL #9: a climb leg of a woodpecker's or a nuthatch's: up or down its trunk in hops (`trunk-hitch.ts` hitchAlong). */
+    hitch?: {stride: number; share: number};
     /** Ground legs (lane PC-FEEL): the low logs and rocks it jumps on its way (`wild-hurdles.ts`), along its path. */
     hops?: Hop[];
     /** Water legs (lane PC-FEEL, a dolphin's): its travel bouts, bursts with a porpoising leap between glides (`porpoiseBouts`). */
@@ -3081,7 +3084,8 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
                     return;
                 }
                 const length = Math.hypot(b.x - a.x, b.z - a.z) + Math.abs(b.y - a.y);
-                legs.push({mode: "surface", from: a, to: b, path: [a, b], length, seconds: length / (speed * 0.6), beat: "climb", ...(profile.surface || descendsHeadFirst(profile.slug, null) ? {headFirst: true} : {})});
+                const stride = trunkGaitOf(profile.slug) ? strideOf(animal.length) : 0;
+                legs.push({mode: "surface", from: a, to: b, path: [a, b], length, seconds: length / (speed * 0.6), beat: "climb", ...(profile.surface || descendsHeadFirst(profile.slug, null) ? {headFirst: true} : {}), ...(stride ? {hitch: {stride, share: hopShare(speed * 0.6, stride)}} : {})});
             };
             // (Collisions: up onto a rock or a tree from the ground it first walks to its foot, round whatever is in the
             // way, and climbs from there; down, the same the other way: never a straight line through a trunk, a fence or
@@ -3838,7 +3842,9 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
             if (fromTrunk || toTrunk) {
                 const climb = treeClimb(from, to, fromTrunk, toTrunk, (x, z) => world.sampler.heightAt(x, z), Boolean(leg.headFirst));
                 if (climb) {
-                    const c = treeClimbAt(climb, u, (x, z) => world.sampler.heightAt(x, z));
+                    // (PC-FEEL #9: a woodpecker or a nuthatch goes along it in hops, still between: `trunk-hitch.ts`.)
+                    const along = leg.hitch && moving ? hitchAlong(u * climb.total, climb.total, leg.hitch.stride, leg.hitch.share) / Math.max(climb.total, 1e-6) : u;
+                    const c = treeClimbAt(climb, along, (x, z) => world.sampler.heightAt(x, z));
                     return {x: c.x, y: c.y, z: c.z, yaw: c.yaw, moving, aloft: false, nx: c.nx, ny: c.ny, nz: c.nz, beat: c.onTree ? "climb" : "walk", forward: {x: c.fx, y: c.fy, z: c.fz}, ...(c.trunkR > 0 ? {trunkR: c.trunkR} : {}), ...(c.down ? {down: true} : {}), ...(c.backing ? {backing: true} : {})};
                 }
             }

@@ -389,10 +389,11 @@ export function treeClimbAt(climb: TreeClimb, u: number, groundAt: (x: number, z
  * Coming down a trunk head first or tail first: tail first for the kinds known to back down (the primates, the bears
  * and pandas, the koalas, the sloths, the cats but the margay), head first for everything else that climbs (a squirrel
  * turns its hind feet back and runs down; a goat walks down its tree or crag; a nuthatch walks down; lizards, geckos,
- * snakes, insects and spiders). Keyed by name for mammals and birds; any other body plan (`ark.json`: "reptile",
+ * snakes, insects and spiders). The tail-propped climbers (the woodpeckers, the treecreepers and woodcreepers) back down
+ * tail first, hitching as they go up (PC-FEEL #9, `trunk-hitch.ts`: the list named them, the pattern did not). Keyed by name for mammals and birds; any other body plan (`ark.json`: "reptile",
  * "snake", "arthropod", "frog") head first.
  */
-const TAIL_FIRST = /gibbon|siamang|orangutan|chimpanzee|gorilla|bonobo|loris|monkey|lemur|macaque|langur|baboon|tamarin|marmoset|capuchin|colobus|guereza|surili|howler|titi|saki|uakari|sifaka|indri|aye-aye|galago|bushbaby|tarsier|\bbear\b|-bear$|^bear|panda|koala|sloth|(^|-)cat$|wildcat|lion|leopard|jaguar|tiger|lynx|ocelot|serval|caracal|cougar|puma|bobcat|genet/;
+const TAIL_FIRST = /gibbon|siamang|orangutan|chimpanzee|gorilla|bonobo|loris|monkey|lemur|macaque|langur|baboon|tamarin|marmoset|capuchin|colobus|guereza|surili|howler|titi|saki|uakari|sifaka|indri|aye-aye|galago|bushbaby|tarsier|\bbear\b|-bear$|^bear|panda|koala|sloth|(^|-)cat$|wildcat|lion|leopard|jaguar|tiger|lynx|ocelot|serval|caracal|cougar|puma|bobcat|genet|woodpecker(?!-finch)|flicker|sapsucker|treecreeper|woodcreeper|scythebill/;
 export function descendsHeadFirst(slug: string, plan: string | null | undefined): boolean {
     if (plan && plan !== "mammal" && plan !== "bird") return true;
     if (/margay|squirrel(?!-monkey)|chipmunk/.test(slug)) return true;
