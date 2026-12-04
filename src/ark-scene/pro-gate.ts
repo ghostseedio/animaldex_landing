@@ -8,6 +8,7 @@
  * - `onArkProChange(cb)`: called on every change; returns the unsubscribe.
  * - `openArkProOffer(reason)`: shows the in-Ark offer for that moment (the page's `ArkProOffer` listens), counted.
  * - `onArkProOffer(cb)`: the page's offer listens here.
+ * - `readArkPro()`: reads `/api/app/billing/status` once a visit (browser only), when nothing has said yet.
  *
  * Plain module state, no React: the scene's own code (photo mode, the control HUD) can call it as well as the page.
  */
@@ -53,6 +54,20 @@ export function onArkProOffer(listener: OfferListener): () => void {
     return () => offerListeners.delete(listener);
 }
 
+let statusRead: Promise<void> | null = null;
+
+/** Whether the viewer is Pro, read once a visit (signed out: stays unknown, and an offer shows; its page asks to sign in). */
+export function readArkPro(): Promise<void> {
+    if (pro !== null || typeof fetch === "undefined") return Promise.resolve();
+    statusRead ??= fetch("/api/app/billing/status", {cache: "no-store"})
+        .then((response) => (response.ok ? (response.json() as Promise<{is_pro?: unknown}>) : null))
+        .then((body) => {
+            if (body && typeof body.is_pro === "boolean") setArkPro(body.is_pro);
+        })
+        .catch(() => undefined);
+    return statusRead;
+}
+
 /** Where the upgrade goes on the web: the existing Pro page, tagged with the moment (counts only, no user). */
 export function arkProOfferHref(reason: ArkProOfferReason, locale?: string | null): string {
     const prefix = locale && locale !== "en" ? `/${locale}` : "";
@@ -62,6 +77,7 @@ export function arkProOfferHref(reason: ArkProOfferReason, locale?: string | nul
 /** Tests only. */
 export function resetArkProGate(): void {
     pro = null;
+    statusRead = null;
     proListeners.clear();
     offerListeners.clear();
 }

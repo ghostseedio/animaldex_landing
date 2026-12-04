@@ -36,3 +36,25 @@ test("wired: steering's daily limit, upkeep's sheet, a full pair, and anyone's o
     assert.match(readFileSync("src/app/[locale]/(composited)/ark/ark-upkeep.tsx", "utf8"), /setArkPro\(status\.pro\)/);
     assert.match(readFileSync("src/components/animal-detail/ark-capture-band.tsx", "utf8"), /<ArkProOffer reason="pair_full"/);
 });
+
+test("photo mode (LOOK) through the same gate and counts", async () => {
+    assert.match(view, /setPhotoProGate\(\{isPro: isArkPro, onChange: .*onArkProChange.*offer: \(reason\) => void openArkProOffer\(reason\)\}\)/);
+    assert.match(view, /trackArk\("ark_photo_taken"\)/);
+    assert.match(view, /trackArk\("ark_photo_shared", photo\.how === "link" \? \{\} : \{detail: photo\.how\}\)/);
+    const {photoPro, setPhotoProGate} = await import("@/ark-scene/photo-pro");
+    const gate = await import("@/ark-scene/pro-gate");
+    gate.resetArkProGate();
+    setPhotoProGate({isPro: gate.isArkPro, onChange: (listener) => gate.onArkProChange(() => listener()), offer: (reason) => void gate.openArkProOffer(reason)});
+    const offered: string[] = [];
+    gate.onArkProOffer((reason) => offered.push(reason));
+    let changes = 0;
+    photoPro.onChange(() => changes++);
+    assert.equal(photoPro.isPro(), false);
+    photoPro.offer("photo_filter");
+    gate.setArkPro(true);
+    assert.equal(photoPro.isPro(), true);
+    photoPro.offer("photo_watermark");
+    assert.deepEqual(offered, ["photo_filter"], "never offered to Pro");
+    assert.equal(changes, 1);
+    gate.resetArkProGate();
+});

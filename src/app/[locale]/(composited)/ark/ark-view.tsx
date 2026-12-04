@@ -1,6 +1,7 @@
 "use client";
 
-import {onArkProOffer, type ArkProOfferReason} from "@/ark-scene/pro-gate";
+import {isArkPro, onArkProChange, onArkProOffer, openArkProOffer, readArkPro, type ArkProOfferReason} from "@/ark-scene/pro-gate";
+import {setPhotoProGate, setPhotoTracker} from "@/ark-scene/photo-pro";
 import {arkIsHuman} from "@/lib/ark-human";
 import React, {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
@@ -508,6 +509,18 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     // GROWTH: the one Pro offer showing (steering's daily limit here; photo mode and others through openArkProOffer).
     const [proOffer, setProOffer] = useState<ArkProOfferReason | null>(null);
     useEffect(() => onArkProOffer((reason) => setProOffer(reason)), []);
+    // Photo mode (lane LOOK) through the same gate and counts: its Pro filters and mark-off open this offer; a photo
+    // taken and how it left are counted (no filter or frame: web_ark_events.detail holds only how it left).
+    useEffect(() => {
+        setPhotoProGate({isPro: isArkPro, onChange: (listener) => onArkProChange(() => listener()), offer: (reason) => void openArkProOffer(reason)});
+        setPhotoTracker((photo) => {
+            if (photo.event === "ark_photo_taken") trackArk("ark_photo_taken");
+            else trackArk("ark_photo_shared", photo.how === "link" ? {} : {detail: photo.how});
+        });
+    }, []);
+    useEffect(() => {
+        if (photoOn) void readArkPro();
+    }, [photoOn]);
     // GROWTH item 5: the installable Ark (public/site.webmanifest opens /ark): its service worker is a shell that caches
     // only an offline page and answers nothing live (public/ark-sw.js). Not in a frame, not for a fixture.
     useEffect(() => {

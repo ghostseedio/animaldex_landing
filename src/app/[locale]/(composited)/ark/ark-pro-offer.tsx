@@ -1,7 +1,7 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
-import {arkProOfferHref, isArkPro, setArkPro, type ArkProOfferReason} from "@/ark-scene/pro-gate";
+import {arkProOfferHref, isArkPro, readArkPro, type ArkProOfferReason} from "@/ark-scene/pro-gate";
 import {trackArk} from "@/lib/ark-measure-client";
 
 /**
@@ -23,18 +23,6 @@ export const ARK_PRO_OFFER_ENGLISH: Record<ArkProOfferReason, string> & {button:
 };
 
 const seen = new Set<ArkProOfferReason>();
-let statusRead: Promise<void> | null = null;
-
-/** Whether the viewer is Pro, read once a visit (signed out: unknown, and the offer shows; the page asks to sign in). */
-function readProStatus(): Promise<void> {
-    statusRead ??= fetch("/api/app/billing/status", {cache: "no-store"})
-        .then((response) => (response.ok ? (response.json() as Promise<{is_pro?: unknown}>) : null))
-        .then((body) => {
-            if (body && typeof body.is_pro === "boolean") setArkPro(body.is_pro);
-        })
-        .catch(() => undefined);
-    return statusRead;
-}
 
 type Props = {
     reason: ArkProOfferReason;
@@ -50,7 +38,7 @@ export default function ArkProOffer({reason, locale, words: given, onClose, clas
     const [pro, setPro] = useState<boolean | null>(isArkPro());
     useEffect(() => {
         let live = true;
-        if (isArkPro() === null) void readProStatus().then(() => live && setPro(isArkPro()));
+        if (isArkPro() === null) void readArkPro().then(() => live && setPro(isArkPro()));
         return () => {
             live = false;
         };
