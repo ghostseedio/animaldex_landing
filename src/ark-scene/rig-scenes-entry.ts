@@ -425,10 +425,10 @@ async function mountScenes(el: HTMLElement) {
 
     /**
      * Lane TURKEY: one course animal's flight up into a roost tree at dusk, as the schedule draws a burst flyer's
-     * (`roostFlightClip`: its air leg's time share `air.u` phases the rig's own `fly_up`): standing under the tree 3 s,
-     * up to the highest open branch point (5 m up at least) within 40 m of the wood in `?upsec=` s (default 3.5) from
-     * `?out=` m out (default 7), then asleep on the limb. The island's hour pinned at `?hour=` (default 19.6, dusk); the
-     * camera following at `?camd=` m (default 10).
+     * (`roostFlightClip`: its air leg's time share `air.u` phases the rig's own `fly_up`): standing 3 s in the open
+     * `?out=` m (default 7) from the roost tree nearest the grassland, then up to that tree's most open limb at a roost's
+     * height (`?roostm=`, default 6-9 m) in `?upsec=` s (default 3.5), then asleep on the limb. The island's hour pinned
+     * at `?hour=` (default 17.6, the low sun before dusk: 19.6 is dark in the recordings); the camera still, out in the open (`?camd=`, `?camaz=`, `?campolar=`).
      */
     const flyUpScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
         COURSE_CAST.map((c, i) => [
@@ -436,15 +436,25 @@ async function mountScenes(el: HTMLElement) {
             () => {
                 const q = new URLSearchParams(location.search);
                 const id = ids[`c${i}`][0];
+                // (A roost tree at the wood's edge, seen from the open: the tree with a limb at a roost's height nearest the
+                // grassland (`?roostm=` m above the ground, default 6-9, the lower limbs, in sight under the crown: poults' first roosts
+                // 6.7 m, roost trees 9.6-21.4 m tall, burst-flyers.ts; else any limb over 5 m), its most open such limb; it comes from the open side,
+                // `?out=` m out (default 7), as a turkey walks in off its feeding ground at dusk.)
+                const grass = site("grassland");
+                const [lo, hi] = (q.get("roostm") ?? "6,9").split(",").map(Number);
+                const heightOf = (p: {position: {x: number; y: number; z: number}}) => p.position.y - ground(p.position.x, p.position.z);
+                const limbs = attachPoints({tag: "branch", near: {x: grass.x, z: grass.z, radius: 90}}).filter((p) => heightOf(p) > 5);
+                const inBand = limbs.filter((p) => heightOf(p) >= lo && heightOf(p) <= hi);
+                const pool = inBand.length ? inBand : limbs;
+                const nearest = pool.reduce<(typeof pool)[number] | null>((m, p) => (!m || Math.hypot(p.position.x - grass.x, p.position.z - grass.z) < Math.hypot(m.position.x - grass.x, m.position.z - grass.z) ? p : m), null);
+                const point = nearest ? pool.filter((p) => p.host === nearest.host).sort((a, b) => (b.open ?? 0) - (a.open ?? 0))[0] : null;
                 const wood = site("woodland");
-                const points = attachPoints({tag: "branch", near: {x: wood.x, z: wood.z, radius: 40}})
-                    .filter((p) => p.position.y - ground(p.position.x, p.position.z) > 5)
-                    .sort((a, b) => (b.open ?? 0) - (a.open ?? 0) || b.position.y - a.position.y);
-                const point = points[0];
                 const to = point ? point.position : {x: wood.x, y: ground(wood.x, wood.z) + 10, z: wood.z};
-                const yaw = (point?.yaw ?? 0) + Math.PI / 2;
+                const toOpen = Math.atan2(grass.x - to.x, grass.z - to.z);
                 const out = Number(q.get("out") ?? "7");
-                const from = {x: to.x - Math.sin(yaw) * out, z: to.z - Math.cos(yaw) * out};
+                const from = {x: to.x + Math.sin(toOpen) * out, z: to.z + Math.cos(toOpen) * out};
+                // (It faces the tree as it goes.)
+                const yaw = toOpen + Math.PI;
                 const up = Number(q.get("upsec") ?? "3.5");
                 const wait0 = 3;
                 const g0 = ground(from.x, from.z);
@@ -462,10 +472,24 @@ async function mountScenes(el: HTMLElement) {
                     return {x: to.x, z: to.z, y: to.y, yaw, moving: false, aloft: false, doing: "sleep", beat: "sleep"};
                 };
                 debug().setHome(id, from.x, from.z);
-                handle.setHours(Number(q.get("hour") ?? "19.6"));
+                handle.setHours(Number(q.get("hour") ?? "17.6"));
                 pinPose(id, pose(nowS() + 1e6));
-                track(id, Number(q.get("camd") ?? "10"), Number(q.get("polar") ?? "1.4"), Number(q.get("az") ?? "0.6"));
-                return {note: `${c.slug}: 3 s under its tree, up ${(to.y - g0).toFixed(1)} m in ${up} s to ${point?.id ?? "no branch point"}, then asleep there (hour ${q.get("hour") ?? "19.6"})`, watch: [id], go: () => pinPose(id, pose(nowS()))};
+                // The camera still, out in the open beside the flight line (`?camd=` m, default 12; `?camaz=` its azimuth,
+                // default 0.6 rad off the line toward the open; `?campolar=`, default 1.57, level), framing the ground it
+                // leaves and the limb it lands on.
+                const mid = {x: (from.x + to.x) / 2, y: (g0 + to.y) / 2, z: (from.z + to.z) / 2};
+                const camD = Number(q.get("camd") ?? "12");
+                const camPolar = Number(q.get("campolar") ?? "1.57");
+                const camAz = q.get("camaz") !== null ? Number(q.get("camaz")) : toOpen + 0.6;
+                const token = ++tracking;
+                const hold = () => {
+                    if (token !== tracking) return;
+                    debug().controls.minDistance = 0.1;
+                    handle.setView({target: mid, distance: camD, polar: camPolar, azimuth: camAz});
+                    requestAnimationFrame(hold);
+                };
+                requestAnimationFrame(hold);
+                return {note: `${c.slug}: 3 s under its tree, up ${(to.y - g0).toFixed(1)} m in ${up} s to ${point?.id ?? "no branch point"}, then asleep there (hour ${q.get("hour") ?? "17.6"})`, watch: [id], go: () => pinPose(id, pose(nowS()))};
             }
         ])
     );
