@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {ARK_BAR_COLOUR, ARK_BAR_ORDER, ARK_BAR_WORDS, arkBarRows} from "@/ark-scene/bar-set";
+import {ARK_BAR_COLOUR, ARK_BAR_MISSING, ARK_BAR_ORDER, ARK_BAR_WORDS, arkBarRows} from "@/ark-scene/bar-set";
 import {arkStatusBars, ARK_CARD_ENGLISH} from "@/lib/ark-animal-status";
 
 /**
@@ -16,17 +16,22 @@ test("one bar set: the card's names, the animal's bars first, steering's two aft
     assert.equal(ARK_BAR_WORDS.fed, ARK_CARD_ENGLISH.fed);
     assert.equal(ARK_BAR_WORDS.age, ARK_CARD_ENGLISH.age);
     const watched = arkBarRows(bars);
-    assert.deepEqual(watched.map((r) => r.key), ["health", "age"]);
+    // The card's four always, in its order: one with no data (fed and energy here: no schedule) says why, no made-up value.
+    assert.deepEqual(watched.map((r) => r.key), ["fed", "health", "energy", "age"]);
+    assert.deepEqual(watched.map((r) => r.value === null), [true, false, true, false]);
+    assert.equal(watched[0].hint, ARK_BAR_MISSING.fed);
     const steered = arkBarRows(bars, {stamina: 0.2, habitat: 0.9});
-    assert.deepEqual(steered.map((r) => r.key), ["health", "age", "stamina", "habitat"]);
+    assert.deepEqual(steered.map((r) => r.key), ["fed", "health", "energy", "age", "stamina", "habitat"]);
     // The same rows the selection box shows, in the same order, then steering's: never a different set.
     assert.deepEqual(steered.slice(0, watched.length), watched);
     // Its colour by how full, as the animal's own bars: a spent stamina is red, a fitting place green.
-    assert.equal(steered[2].tone, "bad");
-    assert.equal(steered[3].tone, "good");
-    assert.ok(ARK_BAR_COLOUR[steered[2].tone].startsWith("#"));
-    // No data for the animal (a light status): its steering two still show.
-    assert.deepEqual(arkBarRows(null, {stamina: 1, habitat: 1}).map((r) => r.key), ["stamina", "habitat"]);
+    assert.equal(steered[4].tone, "bad");
+    assert.equal(steered[5].tone, "good");
+    assert.ok(ARK_BAR_COLOUR[steered[4].tone].startsWith("#"));
+    // No status for the animal at all (a light status): its four still listed, each "not known", then steering's two.
+    const none = arkBarRows(null, {stamina: 1, habitat: 1});
+    assert.deepEqual(none.map((r) => r.key), ["fed", "health", "energy", "age", "stamina", "habitat"]);
+    assert.ok(none.slice(0, 4).every((r) => r.value === null && r.hint.startsWith("Not known")));
 });
 
 test("one bar set: the selection box, the live HUD and practice's panel all draw it (no second set of meters)", () => {

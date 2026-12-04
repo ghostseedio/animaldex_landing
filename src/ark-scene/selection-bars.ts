@@ -23,7 +23,7 @@
 
 import type {SdRhythmState} from "@/lib/ark-sd-rhythm";
 import {ARK_STATUS_BAR_KEYS, type ArkBarTone, type ArkStatusBarKey, type ArkStatusBars} from "@/lib/ark-animal-status";
-import {ARK_BAR_COLOUR, ARK_BAR_WORDS, arkBarIconSvg} from "@/ark-scene/bar-set";
+import {ARK_BAR_COLOUR, ARK_BAR_HINTS, ARK_BAR_MISSING, ARK_BAR_UNKNOWN, ARK_BAR_WORDS, arkBarIconSvg} from "@/ark-scene/bar-set";
 
 const FONT = "var(--font-sans, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif)";
 /** (PC-FEEL, owner 2026-12-04 "merge them": the one bar set's colours, icons and names, `bar-set.ts`, as the steering HUD draws them.) */
@@ -117,7 +117,7 @@ export function clearOfBoxes(at: {left: number; top: number}, size: {w: number; 
 
 export class ArkSelectionBars {
     readonly el: HTMLDivElement;
-    private readonly rows = new Map<ArkStatusBarKey, {row: HTMLDivElement; fill: HTMLSpanElement}>();
+    private readonly rows = new Map<ArkStatusBarKey, {row: HTMLDivElement; fill: HTMLSpanElement; track: HTMLSpanElement; unknown: HTMLSpanElement}>();
     /** EATSOON: the small % at the end of the fed row (its chance of a catch in the next Ark day), when on. */
     private readonly soon: HTMLSpanElement;
     private readonly name: HTMLDivElement;
@@ -267,9 +267,13 @@ export class ArkSelectionBars {
             const fill = document.createElement("span");
             Object.assign(fill.style, {position: "absolute", insetInlineStart: "0", top: "0", bottom: "0", width: "0%", borderRadius: "999px", transition: reducedMotion ? "none" : "width 400ms ease, background-color 400ms ease"});
             track.appendChild(fill);
-            row.append(icon, label, track);
+            // No data for it: "not known" in place of the track, why in its hint (bar-set's rule: no unexplained gaps).
+            const unknown = document.createElement("span");
+            unknown.textContent = ARK_BAR_UNKNOWN;
+            Object.assign(unknown.style, {display: "none", width: "54px", font: `italic 500 ${ICON_PX - 1}px/1 ${FONT}`, color: "rgba(255, 252, 244, 0.6)"});
+            row.append(icon, label, track, unknown);
             el.appendChild(row);
-            this.rows.set(key, {row, fill});
+            this.rows.set(key, {row, fill, track, unknown});
         }
         const soon = document.createElement("span");
         soon.dataset.arkBarsSoon = "";
@@ -383,8 +387,12 @@ export class ArkSelectionBars {
         }
         for (const key of KEYS) {
             const bar = bars?.[key] ?? null;
-            const {row, fill} = this.rows.get(key)!;
-            row.style.display = bar ? "flex" : "none";
+            const {row, fill, track, unknown} = this.rows.get(key)!;
+            // Its four whenever it has any status: one with no data says "not known", with why.
+            row.style.display = bars ? "flex" : "none";
+            track.style.display = bar ? "block" : "none";
+            unknown.style.display = bar ? "none" : "block";
+            row.title = bar ? ARK_BAR_HINTS[key] : ARK_BAR_MISSING[key];
             if (!bar) continue;
             this.any = true;
             fill.style.width = `${Math.round(Math.min(Math.max(bar.value, 0.04), 1) * 100)}%`;

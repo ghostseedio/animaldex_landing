@@ -9,7 +9,7 @@
  * sends nothing: behaviours are animations logged to the console, Hunt and Court say "shared mode only".
  */
 
-import {ARK_BAR_COLOUR, arkBarIconSvg, arkBarRows, type ArkBarRow} from "@/ark-scene/bar-set";
+import {ARK_BAR_COLOUR, ARK_BAR_UNKNOWN, arkBarIconSvg, arkBarRows, type ArkBarRow} from "@/ark-scene/bar-set";
 import type {ArkStatusBars} from "@/lib/ark-animal-status";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
@@ -702,14 +702,18 @@ function ChoiceRow({c, onChoose}: {c: Choice; onChoose: (c: Choice) => void}) {
 
 /** One of the one bar set's rows (`bar-set.ts`), as the selection box and the live HUD draw it. */
 function Meter({row}: {row: ArkBarRow}) {
-    const pct = Math.round(Math.max(row.value, 0.04) * 100);
+    const pct = row.value === null ? 0 : Math.round(Math.max(row.value, 0.04) * 100);
     return (
         <span className="flex items-center gap-2" title={row.hint} data-ark-bar={row.key}>
             <span className="inline-flex shrink-0 text-white/85" dangerouslySetInnerHTML={{__html: arkBarIconSvg(row.key, 12)}} />
             <span className="w-16 shrink-0 text-white/85">{row.label}</span>
-            <span className="h-1.5 w-20 overflow-hidden rounded-full bg-white/20">
-                <span className="block h-full rounded-full" style={{width: `${pct}%`, background: ARK_BAR_COLOUR[row.tone]}} />
-            </span>
+            {row.value === null ? (
+                <span className="w-20 italic text-white/60">{ARK_BAR_UNKNOWN}</span>
+            ) : (
+                <span className="h-1.5 w-20 overflow-hidden rounded-full bg-white/20">
+                    <span className="block h-full rounded-full" style={{width: `${pct}%`, background: ARK_BAR_COLOUR[row.tone]}} />
+                </span>
+            )}
         </span>
     );
 }

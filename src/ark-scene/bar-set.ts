@@ -5,7 +5,8 @@
  * order, icons and colours. The animal's own four (how fed it is, its health, its energy over its day, its life left:
  * `lib/ark-animal-status.ts` arkStatusBars, the card's truth) come first; while it is steered, the two that only steering
  * has are added after them (its stamina, the mover's; how well the place suits it, the habitat meter), never a different
- * set. A bar with no data is left out, as the card leaves it out.
+ * set. The animal's four are always listed: one with no data for this animal shows "not known" in place of its track,
+ * with why in its hint (coordinator 70, owner's rule: no unexplained gaps), never a made-up value.
  */
 
 import {arkBarTone, ARK_CARD_ENGLISH, ARK_STATUS_BAR_KEYS, type ArkBarTone, type ArkStatusBarKey, type ArkStatusBars} from "@/lib/ark-animal-status";
@@ -35,6 +36,17 @@ export const ARK_BAR_HINTS: Record<ArkBarKey, string> = {
     habitat: "How well this place suits its kind"
 };
 
+/** Why one of the animal's four has no value (its hint, in place of what it says). */
+export const ARK_BAR_MISSING: Record<ArkStatusBarKey, string> = {
+    fed: "Not known for it right now: how fed it is comes from its daily schedule, not worked out for it here",
+    health: "Not known for it yet: the Ark hasn't sent its condition",
+    energy: "Not known for it right now: its energy comes from its daily schedule, not worked out for it here",
+    age: "Not known for it yet: its kind's lifespan isn't known"
+};
+
+/** The word shown in place of a bar with no value. */
+export const ARK_BAR_UNKNOWN = "not known";
+
 /** The icons (SVG path markup, a 24 box, stroked): a bowl, a heart, a bolt, an hourglass, wind, a leaf. */
 export const ARK_BAR_ICON: Record<ArkBarKey, string> = {
     fed: `<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9.5 7.5c0-1.2 1.2-1.6 1.2-3M14 7.5c0-1.2 1.2-1.6 1.2-3"/>`,
@@ -48,15 +60,15 @@ export const ARK_BAR_ICON: Record<ArkBarKey, string> = {
 /** The colours by how full: good, getting low, low. */
 export const ARK_BAR_COLOUR: Record<ArkBarTone, string> = {good: "#8fd694", warn: "#f2c14e", bad: "#ef6f5c"};
 
-/** One row to draw. */
-export type ArkBarRow = {key: ArkBarKey; label: string; hint: string; value: number; tone: ArkBarTone};
+/** One row to draw: `value` null when there is no data for it (draw `ARK_BAR_UNKNOWN`; `hint` says why). */
+export type ArkBarRow = {key: ArkBarKey; label: string; hint: string; value: number | null; tone: ArkBarTone};
 
 /** While steering: the mover's stamina and the habitat's fit, 0..1 each. */
 export type ArkSteeringMeters = {stamina: number; habitat: number};
 
 const clamp01 = (v: number) => (Number.isFinite(v) ? Math.min(Math.max(v, 0), 1) : 0);
 
-/** The rows to draw, in order: the animal's bars it has data for, then (steering) stamina and habitat. */
+/** The rows to draw, in order: the animal's four (a missing one as "not known", with why), then (steering) stamina and habitat. */
 export function arkBarRows(bars: ArkStatusBars | null | undefined, steering?: ArkSteeringMeters | null): ArkBarRow[] {
     const rows: ArkBarRow[] = [];
     for (const key of ARK_BAR_ORDER) {
@@ -67,7 +79,10 @@ export function arkBarRows(bars: ArkStatusBars | null | undefined, steering?: Ar
             continue;
         }
         const bar = bars?.[key] ?? null;
-        if (!bar) continue;
+        if (!bar) {
+            rows.push({key, label: ARK_BAR_WORDS[key], hint: ARK_BAR_MISSING[key], value: null, tone: "warn"});
+            continue;
+        }
         rows.push({key, label: ARK_BAR_WORDS[key], hint: ARK_BAR_HINTS[key], value: clamp01(bar.value), tone: bar.tone});
     }
     return rows;

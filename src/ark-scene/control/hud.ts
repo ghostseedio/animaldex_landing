@@ -19,7 +19,7 @@ import type {HuntResult, Mode, NoticeKey, RefusalCode, VoidReason} from "@/ark-c
 import type {MoverState} from "@/ark-control/movement";
 import type {KindButton} from "@/ark-control/behaviours";
 import {keyForButton, STICK_RADIUS_PX, stickTilt, type HeldButton, type PressButton, type Tilt} from "@/ark-scene/control/input";
-import {ARK_BAR_COLOUR, arkBarIconSvg, arkBarRows, type ArkBarKey} from "@/ark-scene/bar-set";
+import {ARK_BAR_COLOUR, ARK_BAR_UNKNOWN, arkBarIconSvg, arkBarRows, type ArkBarKey} from "@/ark-scene/bar-set";
 import type {ArkStatusBars} from "@/lib/ark-animal-status";
 
 /** The Ark's glass (`ark-world-tools.tsx` ARK_GLASS: the same classes; a test keeps them in step). */
@@ -204,7 +204,7 @@ export class ControlHud {
     /** The bars: the animal's own (as its selection box), then stamina and habitat; rows rebuilt only when the set changes. */
     private drawBars(s: HudState): void {
         const rows = arkBarRows(s.bars ?? null, {stamina: s.stamina, habitat: s.habitat});
-        const keys = rows.map((r) => r.key).join(",");
+        const keys = rows.map((r) => `${r.key}${r.value === null ? "?" : ""}`).join(",");
         if (keys !== this.barKeys) {
             this.barKeys = keys;
             this.barBox.replaceChildren();
@@ -226,7 +226,13 @@ export class ControlHud {
                 const fill = doc.createElement("span");
                 fill.className = "absolute inset-y-0 left-0 rounded-full";
                 track.append(fill);
-                row.append(icon, label, track);
+                // No data for it: "not known" in place of the track, why in the row's hint (never an empty gap).
+                const unknown = doc.createElement("span");
+                unknown.className = "w-20 text-white/60 italic";
+                unknown.textContent = ARK_BAR_UNKNOWN;
+                track.hidden = r.value === null;
+                unknown.hidden = r.value !== null;
+                row.append(icon, label, track, unknown);
                 this.barBox.append(row);
                 this.barRows.set(r.key, {row, fill});
             }
@@ -234,6 +240,7 @@ export class ControlHud {
         for (const r of rows) {
             const at = this.barRows.get(r.key);
             if (!at) continue;
+            if (r.value === null) continue;
             at.fill.style.width = `${Math.round(Math.max(r.value, 0.04) * 100)}%`;
             at.fill.style.background = ARK_BAR_COLOUR[r.tone];
         }
