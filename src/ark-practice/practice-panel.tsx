@@ -23,6 +23,7 @@ import {penBefore, PracticeRoom, practiceRefusal, SHARED_ONLY_WHY, type Practice
 import {jumpOf} from "@/ark-control/jump";
 import {heldStance} from "@/ark-control/moments";
 import {applySteerWords, HUD_WORDS} from "@/ark-scene/control/hud";
+import {holdLiveLog, stackClearTop} from "@/ark-scene/control/steer-chrome";
 import {hangFromBranch, hangSeed, hangsWhereItLands, HangTurn} from "@/ark-scene/locomotion/bat-hang";
 
 import type {ArkPracticeWorld} from "@/ark-scene/types";
@@ -268,6 +269,27 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const running = useRef<Running | null>(null);
     const keys = useRef(new Set<string>());
     const stick = useRef<{id: number; x0: number; y0: number; tilt: Tilt} | null>(null);
+    // (PC-FEEL, owner 12-05 "the steering card overlaps a pill label": the card under the page's left stack, as live's, and
+    // the live log put away while steering: `steer-chrome.ts`.)
+    const card = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        if (!steering) return;
+        const holder = {};
+        holdLiveLog(document, holder, true);
+        const place = () => {
+            const el = card.current;
+            const root = el?.offsetParent;
+            if (!el || !(root instanceof HTMLElement)) return;
+            const want = `${stackClearTop(root)}px`;
+            if (el.style.top !== want) el.style.top = want;
+        };
+        place();
+        const timer = setInterval(place, 250);
+        return () => {
+            clearInterval(timer);
+            holdLiveLog(document, holder, false);
+        };
+    }, [steering]);
     const runHeld = useRef(false);
     /** The touch Up and Down buttons held (in the water): 1, −1 or 0. */
     const depthHeld = useRef(0);
@@ -773,9 +795,9 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                             </button>
                         </div>
                         {/* (Not on a phone: there the bars and the buttons fill the screen; the card after Stop says it.) */}
-                        {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run{jumps && !hud?.canFly && !hud?.aloft && !hud?.water ? " · Space to jump" : ""} · in the water E/Space up, Q/C down{hud?.canFly ? " · F or Space to fly, F to land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-6 the buttons · drag to look round · Esc to stop</p>}
+                        {touch ? null : <p className="max-w-[34rem] rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run{jumps && !hud?.canFly && !hud?.aloft && !hud?.water ? " · Space to jump" : ""} · in the water E/Space up, Q/C down{hud?.canFly ? " · F or Space to fly, F to land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-6 the buttons · drag to look round · Esc to stop</p>}
                     </div>
-                    <div className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
+                    <div ref={card} className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
                         <span className="font-semibold">{steering.name}</span>
                         {/* (PC-FEEL, owner 2026-12-04 "merge them": the one bar set, its own bars then stamina and habitat: `bar-set.ts`.) */}
                         <span className="flex flex-col gap-1" data-ark-bars="">
@@ -787,7 +809,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                         {hud?.notice ? <span className="text-amber-200">{hud.notice}</span> : null}
                         {hud?.encounter ? <span className="max-w-[14rem] font-semibold text-sky-100">{hud.encounter}</span> : null}
                     </div>
-                    <div className={`absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${touch ? "bottom-40" : "bottom-4"}`}>
+                    <div className={`absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${touch ? "bottom-[calc(10rem+var(--ark-card-h,0px))]" : "bottom-[calc(1rem+var(--ark-card-h,0px))]"}`}>
                         {buttons.map((b, i) => {
                             // (PC-FEEL item 1: greyed only with its reason, said again on a tap; never a button that does nothing.)
                             const why = refusals[i] ?? null;

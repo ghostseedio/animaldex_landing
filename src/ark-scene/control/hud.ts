@@ -22,6 +22,7 @@ import {keyForButton, STICK_RADIUS_PX, stickTilt, type HeldButton, type PressBut
 import {ARK_BAR_COLOUR, ARK_BAR_UNKNOWN, arkBarIconSvg, arkBarRows, type ArkBarKey} from "@/ark-scene/bar-set";
 import type {ArkStatusBars} from "@/lib/ark-animal-status";
 import {arkRelationLinesOn, arkSetRelationLinesOn} from "@/lib/ark-relation-lines-pref";
+import {holdLiveLog, stackClearTop} from "@/ark-scene/control/steer-chrome";
 
 /** The Ark's glass (`ark-world-tools.tsx` ARK_GLASS: the same classes; a test keeps them in step). */
 export const HUD_GLASS = "ark-glass border border-white/[0.14] text-[#fffcf4]";
@@ -337,7 +338,7 @@ export class ControlHud {
             row.append(lines);
         }
         top.append(row);
-        if (!o.touch) top.append(el("p", "rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90", HUD_WORDS.keysHint));
+        if (!o.touch) top.append(el("p", "max-w-[34rem] rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90", HUD_WORDS.keysHint));
         this.line = el("p", `${HUD_GLASS} hidden rounded-full px-3 py-1.5 text-center text-[13px] font-semibold`);
         this.line.setAttribute("aria-live", "polite");
         top.append(this.line);
@@ -364,7 +365,7 @@ export class ControlHud {
         panel.append(this.notice);
         this.root.append(panel);
         this.panel = panel;
-        this.buttons = el("div", `absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${o.touch ? "bottom-40" : "bottom-4"}`);
+        this.buttons = el("div", `absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${o.touch ? "bottom-[calc(10rem+var(--ark-card-h,0px))]" : "bottom-[calc(1rem+var(--ark-card-h,0px))]"}`);
         this.root.append(this.buttons);
         this.knob = null;
         if (o.touch) {
@@ -399,6 +400,7 @@ export class ControlHud {
             this.root.append(pad);
         }
         host.append(this.root);
+        holdLiveLog(host.ownerDocument, this, true);
     }
 
     /** The bars: the animal's own (as its selection box), then stamina and habitat; rows rebuilt only when the set changes. */
@@ -574,6 +576,7 @@ export class ControlHud {
     }
 
     dispose(): void {
+        holdLiveLog(this.root.ownerDocument, this, false);
         this.root.remove();
     }
 
@@ -588,27 +591,11 @@ export class ControlHud {
         const now = performance.now();
         if (now - this.stackAt < 250) return;
         this.stackAt = now;
-        const doc = this.root.ownerDocument;
         // (The stack is the page's: found by its Watch button, nothing added to the page's own code, whose first load is at
-        // its budget.)
-        const stack = doc.querySelector<HTMLElement>("[data-testid='ark-watch']")?.parentElement ?? null;
-        const top = panelTop(this.root.getBoundingClientRect(), stack ? Array.from(stack.children, (c) => c.getBoundingClientRect()) : []);
-        const want = `${top}px`;
+        // its budget. The live log is put away while steering: `steer-chrome.ts`.)
+        const want = `${stackClearTop(this.root)}px`;
         if (panel.style.top !== want) panel.style.top = want;
     }
 }
 
-/** The card's least top (px in the HUD): `top-28`, as before, where nothing is over the left. */
-export const PANEL_TOP_PX = 112;
-/** Its gap under the stack (px). */
-export const PANEL_GAP_PX = 8;
-
-/**
- * The card's top (px from the HUD's top): under the lowest of the left stack's shown items (`items`, page rects), else
- * `PANEL_TOP_PX`. A hidden item (no size) is not counted.
- */
-export function panelTop(root: Pick<DOMRect, "top">, items: readonly Pick<DOMRect, "bottom" | "width" | "height">[]): number {
-    let bottom = -Infinity;
-    for (const r of items) if (r.width > 0 && r.height > 0) bottom = Math.max(bottom, r.bottom);
-    return Number.isFinite(bottom) ? Math.max(PANEL_TOP_PX, Math.round(bottom - root.top + PANEL_GAP_PX)) : PANEL_TOP_PX;
-}
+export {PANEL_GAP_PX, PANEL_TOP_PX, panelTop} from "@/ark-scene/control/steer-chrome";

@@ -118,3 +118,22 @@ test("hud: its glass is the Ark's (ARK_GLASS in ark-world-tools.tsx)", () => {
     const glass = /const GLASS = "([^"]+)"/.exec(tools)?.[1];
     assert.equal(HUD_GLASS, glass);
 });
+
+test("camera: on a flat roof (a jackdaw on a block of flats), the eye backs off over the roof to a clear view, never down into the building", () => {
+    // (flats-1: its drawn roof 12.21 m, a camera box of it up to 12.30 m; the bird's middle 0.18 m over the roof, within its eye's radius of the box's top.)
+    const block = new CameraObstacles([], [{kind: "box", x: 0, z: 0, y0: 2.6, y1: 12.3, hx: 8.1, hz: 5.2, rotation: 0}]);
+    const from = {x: 0, y: 12.39, z: 0};
+    // Behind it and up a little (the chase view's): clear all the way, not pulled in against the bird.
+    assert.equal(castEye(block, from, {x: 0, y: 13.6, z: -3.5}, 0.35), 1);
+    const jackdaw = abilitiesOf("jackdaw");
+    const roofWorld: CameraWorld = {ground: () => 2.6, water: () => null, cast: (a, b, r) => castEye(block, a, b, r)};
+    const pose = thirdPerson({x: 0, y: 12.21, z: 0, mode: "ground"}, jackdaw, {yaw: 0, pitch: -0.2}, roofWorld);
+    const back = Math.hypot(pose.eye.x - pose.target.x, pose.eye.z - pose.target.z);
+    assert.ok(back > 0.8 * chaseDistance(jackdaw.D, "ground") * Math.cos(0.2), `the eye ${back.toFixed(2)} m back`);
+    // Down behind it, into the roof: stopped before its middle goes in.
+    const into = castEye(block, from, {x: 0, y: 10.4, z: -3}, 0.35);
+    assert.ok(into < 1 && from.y + (10.4 - from.y) * into >= 12.3 - 1e-6, `stopped at the roof (${into.toFixed(2)})`);
+    // (A wall in its way, not under it, still stops the whole sphere.)
+    const wall = new CameraObstacles([], [{kind: "box", x: 0, z: -2, y0: 0, y1: 20, hx: 3, hz: 0.2, rotation: 0}]);
+    assert.ok(castEye(wall, from, {x: 0, y: 13.6, z: -3.5}, 0.35) < 0.5);
+});

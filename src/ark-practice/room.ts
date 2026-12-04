@@ -442,6 +442,20 @@ function standingOn(set: ColliderSet, x: number, z: number, y: number): Collider
     }
     return best;
 }
+/**
+ * The town building whose roof it stands on (`standingCell`'s `onRoof`): its footprint under it, its box's top at its feet
+ * or over them by up to `ROOF_RIM` (a flat roof's parapet or ledge: a block of flats' 0.44 m), or null. Its floor, never a
+ * wall (PC-FEEL, the owner 12-05: a jackdaw on a block of flats' roof "thinks there's a wall").
+ */
+const ROOF_RIM = 1.5;
+function roofBuilding(set: ColliderSet, x: number, z: number, y: number): Collider | null {
+    let best: Collider | null = null;
+    for (const c of set.near(x, z, 0.01)) {
+        if (c.kind !== "building" || colliderDistance(c, x, z) >= 0 || c.y1 < y - 0.05 || c.y1 - y > ROOF_RIM || c.y0 > y) continue;
+        if (!best || c.y1 < best.y1) best = c;
+    }
+    return best;
+}
 /** The solid things a hop never lands across (a building's walls, a rock's, a cliff's: `clampHop`). */
 const DRAWN_SOLID: ReadonlySet<ColliderKind> = new Set<ColliderKind>(["building", "rock", "cliff"]);
 const STAND_ON: ReadonlySet<ColliderKind> = new Set<ColliderKind>(["rock", "log", "building", "hay", "cliff", "trunk"]);
@@ -1164,13 +1178,20 @@ export class PracticeRoom {
         const shape = bodyShape(this.o.animal.slug, this.a.D);
         const r = Math.max(0.02, Math.min(shape.radius, 1.5));
         const half = Math.min(shape.half, 3);
-        const ground = this.terrain.height(m.x, m.z);
+        // (The ground under it is what it stands on, `standingCell`: a roof's, a rock's top, a deck; not the street under a
+        // tower, where a part of its ground floor 84 m below a jackdaw on its roof was a "hurdle" in front of it.)
+        const standing = standingCell(this.terrain, m.x, m.z, "ground", m.y);
+        const ground = standing.ground;
         const j = jumpOf(this.a);
         const arc = j ? jumpArc(j, m.speed, Math.max(this.a.run, this.a.walk)) : null;
         // (Near: what it is about to walk into; for a jump it looks as far as the best take-off, half its leap ahead.)
         const near = Math.max(0.12, m.speed * 0.3) + r * 0.5;
         const look = near + (arc ? arc.length * 0.5 : 0);
         const stride = Math.max(r * 0.5, 0.02);
+        // (PC-FEEL, the owner 12-05: on a town roof, the building under its feet is its floor, never a wall to go round: a
+        // jackdaw on a block of flats' flat roof, whose box stands 0.29 m over the drawn roof to the parapet's top, was
+        // steered "round the wall" on one heading whichever way it was pushed. As `solid` has it.)
+        const under = standing.cell?.onRoof ? roofBuilding(set, m.x, m.z, m.y) : null;
         // The first solid thing in its way just ahead of its nose, standing proud of the ground under it.
         let hit: Collider | null = null;
         let at = 0;
@@ -1179,7 +1200,7 @@ export class PracticeRoom {
             const pz = m.z + uz * (half + t);
             for (const c of set.near(px, pz, r)) {
                 // (A fence's gaps it slips through, a bush it goes into, a pond it wades: not hurdles.)
-                if (c.soft || c.kind === "pond" || !bodyMeets(c, r) || colliderDistance(c, px, pz) >= r || c.y1 - ground < 0.04 || c.y0 > ground + shape.height) continue;
+                if (c === under || c.soft || c.kind === "pond" || !bodyMeets(c, r) || colliderDistance(c, px, pz) >= r || c.y1 - ground < 0.04 || c.y0 > ground + shape.height) continue;
                 hit = c;
                 at = half + t;
                 break;
@@ -1864,6 +1885,19 @@ export class PracticeRoom {
      * slides along it (the step's part along each axis that is clear), as the scene's walkers do. In the air or climbing
      * (a trunk, a wall, a leaf): the core's own. Starting inside one (drawn there before steering): it may walk out.
      */
+    /** A collider set without one of its colliders (a roof's building under it), made once a set and a collider. */
+    private readonly withouts = new Map<string, ColliderSet>();
+    private withoutCollider(set: ColliderSet, c: Collider): ColliderSet {
+        const key = `${set.version}:on:${c.id}`;
+        let hit = this.withouts.get(key);
+        if (!hit) {
+            if (this.withouts.size > 32) this.withouts.clear();
+            hit = new ColliderSet(set.list.filter((o) => o !== c) as Collider[], key, [...set.gates]);
+            this.withouts.set(key, hit);
+        }
+        return hit;
+    }
+
     private solid(from: MoverState, next: MoverState): MoverState {
         // (Still up on what it started on: that one is its floor, not a wall; once down off it, solid again: `standingOn`.)
         const up = this.top && from.y > this.o.terrain.height(from.x, from.z) + 0.15 && colliderDistance(this.top.under, from.x, from.z) < 0.5;
@@ -1871,9 +1905,19 @@ export class PracticeRoom {
         const base0 = up ? this.top!.without : !air && this.climbSet ? this.climbSet : this.o.colliders;
         // (Out of the water in a leap: a rock's, a log's or a pool rim's top within it is a lip it scrambles up, not a wall
         // in its arc, as the core has it: `rules.ts` arcVerdict's `scramble`.)
-        const set = base0 && next.leaping && typeof next.scramble === "number" ? this.lipless(base0, next.scramble) : base0;
-        if (!set || (next.mode !== "ground" && next.mode !== "wade" && !air)) return next;
+        const lipped = base0 && next.leaping && typeof next.scramble === "number" ? this.lipless(base0, next.scramble) : base0;
+        if (!lipped || (next.mode !== "ground" && next.mode !== "wade" && !air)) return next;
         if (next.x === from.x && next.z === from.z && next.yaw === from.yaw) return next;
+        // (On a town roof, as in the air: the building under it is its floor, not a wall: `standingCell`.)
+        // (And on a rock's top: what it stands on is under its feet, `standingCell`.)
+        const onTop = next.mode === "ground" ? standingCell(this.terrain, next.x, next.z, "ground", next.y).cell : null;
+        // (PC-FEEL, the owner 12-05: a jackdaw down on a block of flats' flat roof could neither walk nor turn, "it thinks
+        // there's a wall". The collider of a building is its box up to its plan's top, the parapet's; the drawn flat roof
+        // inside it is 0.44 m under that (flats-1: roof 12.21 m, box 12.65 m; the 15 blocks of flats, the 3 towers), so a body
+        // standing on it was inside its own building at every step and turn. On a roof, its building is under its feet:
+        // left out (`roofBuilding`), as the one it started on is; live reads the drawn roof's top there, `roofedTops`.)
+        const roofUnder = onTop?.onRoof ? roofBuilding(lipped, next.x, next.z, next.y) : null;
+        const set = roofUnder ? this.withoutCollider(lipped, roofUnder) : lipped;
         // (The owner, 2026-12-01: a leopard tortoise turned its back end into a house wall, a lemur walked half into a
         // fallen log, and neither could go on. The body is its capsule (`bodies.ts`), checked at its head end, middle and
         // tail end, for a turn as for a step; one circle round its middle let both ends through.)
@@ -1884,9 +1928,6 @@ export class PracticeRoom {
         // In the air, and in a jump's arc, only what its height span reaches into counts (over a garden wall or a fallen
         // log, not through it: the owner, 2026-12-01, flew through back-yard walls, and a chimpanzee's jump stopped dead
         // in the air at a log it was clearing).
-        // (On a town roof, as in the air: the building under it is its floor, not a wall: `standingCell`.)
-        // (And on a rock's top: what it stands on is under its feet, `standingCell`.)
-        const onTop = next.mode === "ground" ? standingCell(this.terrain, next.x, next.z, "ground", next.y).cell : null;
         const aloft = air || Boolean(next.leaping) || Boolean(onTop?.onRoof || onTop?.onRock);
         // (A jump tucks its legs over what it clears: the lower third of its height may pass over the top.)
         const base = aloft ? next.y + (next.leaping && !air ? shape.height / 3 : 0) : -Infinity;

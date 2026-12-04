@@ -12600,8 +12600,26 @@ const walkOf = (slug: string): number => {
         return false;
     };
     /** A collider the chase reckons with (not soft, not a bush, not the pond's ring) within `margin` of a point. */
+    /**
+     * The building whose roof the steered animal stands on, and its feet's height (PC-FEEL, the owner 12-05: a jackdaw on a
+     * block of flats' flat roof had the camera "jammed against the bird": the building's collider rises to its parapet,
+     * 0.44 m over the drawn roof, so the line of sight was inside it from its first step out and the chase came in to its
+     * least). Its floor: over its feet it is no obstacle, under them it is (never down into the building).
+     */
+    let chaseFloor: {c: Collider; y: number} | null = null;
+    const roofUnderPuppet = (set: ColliderSet): {c: Collider; y: number} | null => {
+        const at = puppet?.at();
+        if (!at || at.base === undefined || at.aloft) return null;
+        let best: Collider | null = null;
+        for (const c of set.near(at.x, at.z, 0.01)) {
+            if (c.kind !== "building" || colliderDistance(c, at.x, at.z) >= 0 || c.y0 > at.base || c.y1 < at.base - 0.05 || c.y1 - at.base > 1.5) continue;
+            if (!best || c.y1 < best.y1) best = c;
+        }
+        return best ? {c: best, y: at.base} : null;
+    };
     const chaseCollider = (set: ColliderSet, px: number, py: number, pz: number, margin: number, up: number): Collider | null => {
         for (const c of set.near(px, pz, margin + 0.1)) {
+            if (chaseFloor && c === chaseFloor.c && py >= chaseFloor.y - 0.05) continue;
             if (c.soft || c.kind === "shrub" || c.kind === "pond" || py < c.y0 - up || py > c.y1 + up || colliderDistance(c, px, pz) > margin) continue;
             return c;
         }
@@ -12669,6 +12687,7 @@ const walkOf = (slug: string): number => {
         if (!chaseSet || chaseSet.wild !== world || chaseSet.town !== townWorld) chaseSet = {wild: world, town: townWorld, set: sceneColliders(world, townWorld)};
         const set = chaseSet.set;
         if (!set) return;
+        chaseFloor = roofUnderPuppet(set);
         if (puppetLift && (Math.hypot(controls.target.x - puppetLift.x, controls.target.z - puppetLift.z) > 3 || nowS - puppetLift.at > 6 || nowS - lastTouch < 1.2)) puppetLift = null;
         const len = spherical.radius;
         const from = Math.min(entry.length * 0.6 + 0.3, len);
