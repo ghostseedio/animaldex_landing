@@ -387,6 +387,8 @@
             "waitingBody": "El teu exemplar de {animal} pujarà a bord quan la seva figura 3D estigui a punt.",
             "pairFullTitle": "Parella completa a bord",
             "pairFullBody": "Ja tens dos exemplars de {animals} a bord, així que aquesta captura no n'afegeix cap més.",
+            "pairSameDayTitle": "Aquell dia ja en vas portar un",
+            "pairSameDayBody": "Captura un altre exemplar de {animal} un altre dia per completar la parella.",
             "wasAboardTitle": "Era a bord de l'Ark",
             "wasAboardBody": "L'exemplar de {animal} que va portar aquesta captura ha mort. La teva pròxima captura d'aquesta espècie en portarà un altre a bord.",
             "notOnArkTitle": "No és a l'Ark",

@@ -387,6 +387,8 @@
             "waitingBody": "{animal} شما وقتی پیکرهٔ 3D آن آماده شود سوار می‌شود.",
             "pairFullTitle": "جفت شما سوار است",
             "pairFullBody": "شما از قبل دو {animals} در کشتی دارید، پس این شکار چیزی اضافه نمی‌کند.",
+            "pairSameDayTitle": "آن روز یکی آورده‌اید",
+            "pairSameDayBody": "برای کامل شدن جفت، {animal} دیگری را در روزی دیگر شکار کنید.",
             "wasAboardTitle": "سوار Ark بود",
             "wasAboardBody": "جانوری که این شکار سوار کرد، {animal}، مرده است. شکار بعدی شما از همین گونه یکی دیگر را سوار می‌کند.",
             "notOnArkTitle": "در Ark نیست",

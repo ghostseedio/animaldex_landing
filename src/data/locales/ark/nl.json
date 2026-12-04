@@ -387,6 +387,8 @@
             "waitingBody": "Je {animal} komt aan boord zodra zijn 3D-figuur klaar is.",
             "pairFullTitle": "Je paar is aan boord",
             "pairFullBody": "Je hebt al twee {animals} aan boord, dus deze waarneming voegt er geen meer toe.",
+            "pairSameDayTitle": "Die dag kwam er al een",
+            "pairSameDayBody": "Leg op een andere dag nog een {animal} vast om je paar compleet te maken.",
             "wasAboardTitle": "Het was aan boord van de Ark",
             "wasAboardBody": "De {animal} die deze waarneming aan boord bracht, is gestorven. Je volgende waarneming van deze soort brengt er weer een aan boord.",
             "notOnArkTitle": "Niet in de Ark",

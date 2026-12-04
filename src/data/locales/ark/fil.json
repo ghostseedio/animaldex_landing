@@ -387,6 +387,8 @@
             "waitingBody": "Sasakay ang iyong {animal} kapag handa na ang 3D model nito.",
             "pairFullTitle": "Nakasakay na ang pares mo",
             "pairFullBody": "May dalawa ka nang {animals} na nakasakay, kaya wala nang maidadagdag ang kuhang ito.",
+            "pairSameDayTitle": "May nadala ka na noong araw na iyon",
+            "pairSameDayBody": "Kumuha ng isa pang {animal} sa ibang araw para mabuo ang pares mo.",
             "wasAboardTitle": "Nakasakay ito dati sa Ark",
             "wasAboardBody": "Namatay na ang {animal} na isinakay ng kuhang ito. Ang susunod mong kuha ng ganitong hayop ay magsasakay ng bago.",
             "notOnArkTitle": "Wala sa Ark",

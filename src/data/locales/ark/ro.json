@@ -387,6 +387,8 @@
             "waitingBody": "Animalul tău {animal} urcă la bord când modelul lui 3D e gata.",
             "pairFullTitle": "Perechea ta e la bord",
             "pairFullBody": "Ai deja o pereche de {animals} la bord, așa că această captură nu mai adaugă niciunul.",
+            "pairSameDayTitle": "Ai adus deja unul în ziua aceea",
+            "pairSameDayBody": "Capturează încă un {animal} într-o altă zi ca să-ți completezi perechea.",
             "wasAboardTitle": "A fost la bordul Ark",
             "wasAboardBody": "Animalul {animal} adus de această captură a murit. Următoarea ta captură de acest fel aduce altul la bord.",
             "notOnArkTitle": "Nu e în Ark",

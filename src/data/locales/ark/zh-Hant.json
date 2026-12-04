@@ -387,6 +387,8 @@
             "waitingBody": "你的{animal}會在牠的 3D 模型準備好後登船。",
             "pairFullTitle": "你的一對已在船上",
             "pairFullBody": "你已經有兩隻{animals}在船上，所以這次捕獲不會再增加。",
+            "pairSameDayTitle": "那天已經帶來一隻",
+            "pairSameDayBody": "換一天再捕獲一隻{animal}，就能湊成一對。",
             "wasAboardTitle": "牠曾在 Ark 船上",
             "wasAboardBody": "這次捕獲帶來的{animal}已經死去。你下次捕獲這種動物時，會再有一隻登船。",
             "notOnArkTitle": "不在 Ark 上",

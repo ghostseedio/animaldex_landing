@@ -387,6 +387,8 @@
             "waitingBody": "{animal}: tvoje zvíře nastoupí na palubu, až bude hotový jeho 3D model.",
             "pairFullTitle": "Tvůj pár je na palubě",
             "pairFullBody": "{animals}: už máš na palubě pár, takže tento úlovek nic nepřidá.",
+            "pairSameDayTitle": "Ten den už jedno máš",
+            "pairSameDayBody": "{animal}: ulov další v jiný den a pár bude úplný.",
             "wasAboardTitle": "Bylo na palubě Ark",
             "wasAboardBody": "{animal}: zvíře, které přivedl tento úlovek, uhynulo. Tvůj další úlovek tohoto druhu přivede na palubu jiné.",
             "notOnArkTitle": "Není v Ark",

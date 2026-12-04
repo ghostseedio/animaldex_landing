@@ -387,6 +387,8 @@
             "waitingBody": "{animal}: tvoja se životinja ukrcava kad njezin 3D model bude spreman.",
             "pairFullTitle": "Tvoj par je na brodu",
             "pairFullBody": "Već imaš dvije životinje vrste {animals} na brodu, pa ovaj ulov ne dodaje više.",
+            "pairSameDayTitle": "Taj dan već si doveo jednu",
+            "pairSameDayBody": "{animal}: ulovi još jednu drugog dana da tvoj par bude potpun.",
             "wasAboardTitle": "Bila je na brodu Arka",
             "wasAboardBody": "{animal}: životinja koju je doveo ovaj ulov uginula je. Tvoj sljedeći ulov te vrste ukrcat će novu.",
             "notOnArkTitle": "Nije u Arku",

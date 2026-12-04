@@ -387,6 +387,8 @@
             "waitingBody": "{animal}: az állatod akkor száll fel, amikor elkészül a 3D-modellje.",
             "pairFullTitle": "A párod a fedélzeten van",
             "pairFullBody": "Már két saját {animals} van a fedélzeten, így ez az elkapás nem hoz többet.",
+            "pairSameDayTitle": "Aznap már hoztál egyet",
+            "pairSameDayBody": "{animal}: kapj el egy másikat egy másik napon, hogy teljes legyen a párod.",
             "wasAboardTitle": "Az Ark fedélzetén volt",
             "wasAboardBody": "{animal}: az állat, amelyet ez az elkapás hozott, elpusztult. A következő ilyen elkapásod egy újat hoz a fedélzetre.",
             "notOnArkTitle": "Nincs az Arkon",

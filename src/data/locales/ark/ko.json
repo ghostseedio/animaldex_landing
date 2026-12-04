@@ -387,6 +387,8 @@
             "waitingBody": "내 {animal}은(는) 3D 모델이 준비되면 탑승해요.",
             "pairFullTitle": "내 한 쌍이 탑승 중",
             "pairFullBody": "이미 내 {animals} 두 마리가 탑승해 있어서, 이번 캡처로는 더 늘지 않아요.",
+            "pairSameDayTitle": "그날은 이미 한 마리를 데려왔어요",
+            "pairSameDayBody": "다른 날에 {animal}을(를) 한 마리 더 캡처하면 한 쌍이 완성돼요.",
             "wasAboardTitle": "Ark에 탑승해 있었어요",
             "wasAboardBody": "이번 캡처로 탑승한 {animal}은(는) 죽었어요. 다음에 이 동물을 캡처하면 다시 한 마리가 탑승해요.",
             "notOnArkTitle": "Ark에 없음",

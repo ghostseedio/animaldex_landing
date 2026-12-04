@@ -371,6 +371,9 @@ export type ArkCaptureWords = {
     waitingBody: string;
     pairFullTitle: string;
     pairFullBody: string;
+    /** The second of a pair from the first's day (`not_on_ark`, reason `pair_same_day`; DECISIONS 608). */
+    pairSameDayTitle: string;
+    pairSameDayBody: string;
     wasAboardTitle: string;
     wasAboardBody: string;
     notOnArkTitle: string;

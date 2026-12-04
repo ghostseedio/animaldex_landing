@@ -387,6 +387,8 @@
             "waitingBody": "{animal}: eläimesi nousee kyytiin, kun sen 3D-hahmo on valmis.",
             "pairFullTitle": "Molemmat ovat kyydissä",
             "pairFullBody": "{animals}: sinulla on jo kaksi kyydissä, joten tämä kuvaus ei tuo enempää.",
+            "pairSameDayTitle": "Sinä päivänä tuli jo yksi",
+            "pairSameDayBody": "{animal}: kuvaa toinen eri päivänä, niin parisi on täysi.",
             "wasAboardTitle": "Se oli Arkin kyydissä",
             "wasAboardBody": "{animal}: eläin, jonka tämä kuvaus toi kyytiin, on kuollut. Seuraava saman lajin kuvauksesi tuo uuden kyytiin.",
             "notOnArkTitle": "Ei Arkissa",

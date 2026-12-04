@@ -387,6 +387,8 @@
             "waitingBody": "{animal}: Deins kommt an Bord, sobald seine 3D-Figur fertig ist.",
             "pairFullTitle": "Dein Paar ist an Bord",
             "pairFullBody": "Du hast schon zwei {animals} an Bord, darum kommt mit dieser Aufnahme keins mehr dazu.",
+            "pairSameDayTitle": "An dem Tag kam schon eins",
+            "pairSameDayBody": "{animal}: Nimm an einem anderen Tag noch eins auf, damit dein Paar komplett ist.",
             "wasAboardTitle": "Es war an Bord der Ark",
             "wasAboardBody": "Das Tier ({animal}), das diese Aufnahme an Bord gebracht hat, ist gestorben. Wenn du wieder eins aufnimmst, kommt ein neues an Bord.",
             "notOnArkTitle": "Nicht in der Ark",

@@ -122,6 +122,8 @@ test("voyage_capture_state_v1: every state, and what the capture band shows for 
     // A sighting saved to their card: theirs is aboard from the card, else nothing to say.
     assert.equal(view({state: "not_on_ark", reason: "merged", living_brought: 1}), "already");
     assert.equal(view({state: "not_on_ark", reason: "observation_only", living_brought: 0}), "hidden");
+    // The second of a pair from the first's day (DECISIONS 608): its own words.
+    assert.equal(view({state: "not_on_ark", reason: "pair_same_day", living_brought: 1}), "pair_same_day");
     // Still identifying, not identified, under 13: no band at all.
     for (const reason of ["not_ready", "analysis_failed", "unidentified", "under_13", "something_new"]) assert.equal(view({state: "not_on_ark", reason}), "hidden", reason);
     // Capture arrivals switched off, someone else's capture (null), a malformed answer: the species' band from the snapshot.

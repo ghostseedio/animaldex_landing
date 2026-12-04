@@ -387,6 +387,8 @@
             "waitingBody": "Ditt djur, {animal}, kommer ombord när dess 3D-figur är klar.",
             "pairFullTitle": "Ditt par är ombord",
             "pairFullBody": "Du har redan två {animals} ombord, så den här fångsten lägger inte till fler.",
+            "pairSameDayTitle": "Den dagen kom redan ett",
+            "pairSameDayBody": "Fånga ett djur till, {animal}, en annan dag för att göra ditt par komplett.",
             "wasAboardTitle": "Den var ombord på Ark",
             "wasAboardBody": "Djuret ({animal}) som den här fångsten tog ombord har dött. Din nästa fångst av den arten tar ett nytt ombord.",
             "notOnArkTitle": "Inte i Ark",

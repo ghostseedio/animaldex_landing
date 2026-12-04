@@ -387,6 +387,8 @@
             "waitingBody": "Dyret ditt, {animal}, kommer om bord når 3D-figuren er klar.",
             "pairFullTitle": "Paret ditt er om bord",
             "pairFullBody": "Du har allerede to {animals} om bord, så denne fangsten legger ikke til flere.",
+            "pairSameDayTitle": "Du hadde allerede med ett den dagen",
+            "pairSameDayBody": "Fang enda et dyr, {animal}, en annen dag for å gjøre paret ditt komplett.",
             "wasAboardTitle": "Den var om bord i Ark",
             "wasAboardBody": "Dyret ({animal}) som denne fangsten tok om bord, er dødt. Neste fangst du gjør av samme art, tar et nytt om bord.",
             "notOnArkTitle": "Ikke i Ark",

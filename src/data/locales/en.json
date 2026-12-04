@@ -4795,6 +4795,8 @@
       "waitingBody": "Your {animal} comes aboard when its 3D model is ready.",
       "pairFullTitle": "Your pair is aboard",
       "pairFullBody": "You already have two {animals} aboard, so this capture adds no more.",
+      "pairSameDayTitle": "Already brought one that day",
+      "pairSameDayBody": "Capture another {animal} on a different day to complete your pair.",
       "wasAboardTitle": "It was aboard the Ark",
       "wasAboardBody": "The {animal} this capture brought has died. Your next capture of one brings another aboard.",
       "notOnArkTitle": "Not on the Ark",

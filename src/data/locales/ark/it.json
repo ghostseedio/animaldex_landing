@@ -387,6 +387,8 @@
             "waitingBody": "Il tuo {animal} sale a bordo quando il suo modello 3D è pronto.",
             "pairFullTitle": "La tua coppia è a bordo",
             "pairFullBody": "Hai già due {animals} a bordo, quindi questa cattura non ne aggiunge altri.",
+            "pairSameDayTitle": "Quel giorno ne hai già portato uno",
+            "pairSameDayBody": "Cattura un altro {animal} in un giorno diverso per completare la tua coppia.",
             "wasAboardTitle": "Era a bordo dell'Ark",
             "wasAboardBody": "L'esemplare di {animal} portato da questa cattura è morto. La tua prossima cattura di questa specie ne porterà a bordo un altro.",
             "notOnArkTitle": "Non è nell'Ark",

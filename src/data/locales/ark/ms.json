@@ -387,6 +387,8 @@
             "waitingBody": "{animal} anda naik ke Ark apabila model 3D-nya sedia.",
             "pairFullTitle": "Pasangan anda sudah di atas kapal",
             "pairFullBody": "Anda sudah mempunyai dua ekor {animals} di atas kapal, jadi tangkapan ini tidak menambah lagi.",
+            "pairSameDayTitle": "Anda sudah membawa seekor pada hari itu",
+            "pairSameDayBody": "Tangkap seekor lagi {animal} pada hari lain untuk melengkapkan pasangan anda.",
             "wasAboardTitle": "Ia pernah di atas kapal Ark",
             "wasAboardBody": "{animal} yang dibawa oleh tangkapan ini telah mati. Tangkapan anda yang seterusnya bagi haiwan ini akan membawa seekor lagi naik ke Ark.",
             "notOnArkTitle": "Tiada di Ark",

@@ -387,6 +387,8 @@
             "waitingBody": "{animal}: Twoje zwierzę wejdzie na pokład, gdy jego model 3D będzie gotowy.",
             "pairFullTitle": "Twoja para jest na pokładzie",
             "pairFullBody": "{animals}: masz już parę na pokładzie, więc to zdjęcie nie dodaje kolejnych.",
+            "pairSameDayTitle": "Tego dnia jedno już przybyło",
+            "pairSameDayBody": "{animal}: uchwyć kolejne innego dnia, aby uzupełnić parę.",
             "wasAboardTitle": "Było na pokładzie Ark",
             "wasAboardBody": "{animal}: zwierzę wprowadzone tym zdjęciem nie żyje. Twoje następne zdjęcie tego gatunku wprowadzi na pokład kolejne.",
             "notOnArkTitle": "Poza Ark",

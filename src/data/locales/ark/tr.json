@@ -387,6 +387,8 @@
             "waitingBody": "{animal} hayvanın, 3D figürü hazır olunca gemiye biner.",
             "pairFullTitle": "Çiftin gemide",
             "pairFullBody": "Gemiye zaten iki {animals} getirdin, bu yüzden bu yakalama yenisini eklemez.",
+            "pairSameDayTitle": "O gün zaten bir tane getirdin",
+            "pairSameDayBody": "Çiftini tamamlamak için başka bir gün bir {animal} daha yakala.",
             "wasAboardTitle": "Ark'taydı",
             "wasAboardBody": "Bu yakalamanın getirdiği {animal} öldü. O türden bir sonraki yakalaman gemiye bir tane daha bindirir.",
             "notOnArkTitle": "Ark'ta değil",

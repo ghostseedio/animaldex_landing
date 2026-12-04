@@ -387,6 +387,8 @@
             "waitingBody": "يصعد {animal} الخاص بك على المتن عندما يصبح مجسّمه 3D جاهزًا.",
             "pairFullTitle": "لديك زوج منه على المتن",
             "pairFullBody": "لديك بالفعل اثنان من {animals} على المتن، لذا لا يضيف هذا الالتقاط المزيد.",
+            "pairSameDayTitle": "أحضرت واحدًا في ذلك اليوم",
+            "pairSameDayBody": "التقط {animal} آخر في يوم مختلف لإكمال الزوج.",
             "wasAboardTitle": "كان على متن Ark",
             "wasAboardBody": "مات {animal} الذي أحضره هذا الالتقاط. التقاطك التالي لواحد من نوعه يُصعد آخر على المتن.",
             "notOnArkTitle": "ليس في Ark",

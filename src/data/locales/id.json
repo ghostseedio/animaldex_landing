@@ -4797,6 +4797,8 @@
       "waitingBody": "{animal}-mu naik ke Ark saat model 3D-nya siap.",
       "pairFullTitle": "Pasanganmu sudah di Ark",
       "pairFullBody": "Kamu sudah punya dua {animals} di Ark, jadi tangkapan ini tidak menambah lagi.",
+      "pairSameDayTitle": "Sudah membawa satu hari itu",
+      "pairSameDayBody": "Tangkap {animal} lain di hari yang berbeda untuk melengkapi pasanganmu.",
       "wasAboardTitle": "Ia pernah di Ark",
       "wasAboardBody": "{animal} yang dibawa tangkapan ini sudah mati. Tangkapanmu berikutnya membawa satu lagi naik ke Ark.",
       "notOnArkTitle": "Tidak di Ark",

@@ -121,7 +121,7 @@ export function arkLineageHasAny(lineage: ArkLineage | null): lineage is ArkLine
 export const ARK_CAPTURE_STATES = ["aboard", "was_aboard", "coming_aboard", "waiting_model", "pair_full", "not_on_ark"] as const;
 export type ArkCaptureStateKind = typeof ARK_CAPTURE_STATES[number];
 
-export const ARK_CAPTURE_REASONS = ["not_ready", "observation_only", "merged", "analysis_failed", "unidentified", "excluded", "under_13", "switched_off"] as const;
+export const ARK_CAPTURE_REASONS = ["not_ready", "observation_only", "merged", "analysis_failed", "unidentified", "excluded", "under_13", "switched_off", "pair_same_day"] as const;
 export type ArkCaptureReason = typeof ARK_CAPTURE_REASONS[number];
 
 export type ArkCaptureState = {
@@ -166,14 +166,15 @@ export function decodeArkCaptureState(raw: unknown): ArkCaptureState | null {
 
 /**
  * What the band shows for a state:
- * - `aboard` / `already` / `coming` / `waiting` / `pair_full` / `was_aboard` / `not_on_ark`: its own words;
+ * - `aboard` / `already` / `coming` / `waiting` / `pair_full` / `pair_same_day` / `was_aboard` / `not_on_ark`: its own words
+ *   (`pair_same_day`: the second of a pair must come from a capture of another day, DECISIONS 608);
  * - `species`: the species-level band from the public snapshot (how many aboard, yours among them), for
  *   when the server can't say about this capture (capture arrivals switched off, someone else's capture,
  *   an older server);
  * - `hidden`: nothing (still being identified, not identified, or an under-13 account: no line at all).
  */
 export type ArkCaptureBandView =
-    | {kind: "aboard" | "already" | "coming" | "waiting" | "pair_full" | "was_aboard" | "not_on_ark"; state: ArkCaptureState}
+    | {kind: "aboard" | "already" | "coming" | "waiting" | "pair_full" | "pair_same_day" | "was_aboard" | "not_on_ark"; state: ArkCaptureState}
     | {kind: "species"}
     | {kind: "hidden"};
 
@@ -196,6 +197,8 @@ export function arkCaptureBandView(state: ArkCaptureState | null): ArkCaptureBan
                     return {kind: "species"};
                 case "excluded":
                     return {kind: "not_on_ark", state};
+                case "pair_same_day":
+                    return {kind: "pair_same_day", state};
                 // A sighting saved to a card: theirs is aboard from the card, or there's nothing to say.
                 case "observation_only":
                 case "merged":

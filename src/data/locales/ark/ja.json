@@ -387,6 +387,8 @@
             "waitingBody": "あなたの{animal}は、3Dモデルができしだい乗り込みます。",
             "pairFullTitle": "あなたのペアが乗船中",
             "pairFullBody": "あなたの{animals}はすでに2匹乗船しているので、このキャプチャで増えることはありません。",
+            "pairSameDayTitle": "その日はもう1匹連れてきました",
+            "pairSameDayBody": "ペアをそろえるには、別の日にもう1匹{animal}をキャプチャしてください。",
             "wasAboardTitle": "Arkに乗船していました",
             "wasAboardBody": "このキャプチャで乗り込んだ{animal}は死んでしまいました。次にこの動物をキャプチャすると、また1匹乗り込みます。",
             "notOnArkTitle": "Arkにはいません",

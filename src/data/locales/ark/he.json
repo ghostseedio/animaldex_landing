@@ -387,6 +387,8 @@
             "waitingBody": "ה-{animal} שלך יעלה לסיפון כשדמות ה-3D שלו תהיה מוכנה.",
             "pairFullTitle": "הזוג שלך על הסיפון",
             "pairFullBody": "כבר יש לך שניים מ-{animals} על הסיפון, אז הצילום הזה לא מוסיף עוד.",
+            "pairSameDayTitle": "כבר הבאת אחד באותו יום",
+            "pairSameDayBody": "צלם {animal} נוסף ביום אחר כדי להשלים את הזוג שלך.",
             "wasAboardTitle": "הוא היה על סיפון Ark",
             "wasAboardBody": "ה-{animal} שהצילום הזה העלה מת. הצילום הבא שלך של אחד כזה יעלה עוד אחד לסיפון.",
             "notOnArkTitle": "לא ב-Ark",

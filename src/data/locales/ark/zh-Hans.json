@@ -387,6 +387,8 @@
             "waitingBody": "你的{animal}会在它的 3D 模型准备好后登船。",
             "pairFullTitle": "你的一对已在船上",
             "pairFullBody": "你已经有两只{animals}在船上，所以这次拍摄不会再增加。",
+            "pairSameDayTitle": "那天已经带来一只",
+            "pairSameDayBody": "换一天再拍一只{animal}，就能凑成一对。",
             "wasAboardTitle": "它曾在 Ark 船上",
             "wasAboardBody": "这次拍摄带来的{animal}已经死去。你下次拍摄到这种动物时，会再有一只登船。",
             "notOnArkTitle": "不在 Ark 上",
