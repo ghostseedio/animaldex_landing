@@ -4,6 +4,7 @@ import {useCases} from "@/data/use-cases";
 import {collectorPages} from "@/data/collector-pages";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {getScopedTranslator} from "@/loaders/translation";
+import {fillTopics, pageTopicsWords} from "@/lib/page-topics-words";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
@@ -101,6 +102,7 @@ export async function generateMetadata({params}: {params: {locale: string}}): Pr
     const useCaseKeywords = Array.from(new Set(useCases.flatMap((entry) => entry.searchIntents)));
     const title = messages.useCases?.metaTitle || "AnimalDex Use Cases";
     const description = messages.useCases?.metaDescription || messages.meta?.description || "";
+    const words = pageTopicsWords(messages.pageTopics);
 
     return withOgCard({
         title,
@@ -127,12 +129,13 @@ export async function generateMetadata({params}: {params: {locale: string}}): Pr
             title: `${title} | AnimalDex`,
             description
         }
-    }, "AnimalDex use cases", "page", "use-cases");
+    }, words.useCasesOgAlt, "page", "use-cases");
 }
 
 export default async function UseCasesIndexPage({params}: {params: {locale: string}}) {
     const locale = params.locale;
     const t = await getScopedTranslator(locale, "useCases");
+    const words = pageTopicsWords((await loadLocaleMessages(locale)).pageTopics);
     const pageUrl = getAbsoluteUrl(locale, "/use-cases");
 
     const schema = {
@@ -170,13 +173,11 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                         </p>
 
                         <h1 className="max-w-xl font-display text-4xl font-bold leading-[1.05] text-white md:text-5xl lg:text-[3.4rem]">
-                            One app, five reasons to open it
+                            {words.useCasesIndexHeroTitle}
                         </h1>
 
                         <p className="max-w-lg text-base leading-7 text-ink-200 md:text-lg">
-                            AnimalDex works differently depending on what you bring to it — a pet to log, a bird you
-                            just spotted, or a collection you&apos;re building. Find the path that matches what you&apos;re
-                            actually trying to do.
+                            {words.useCasesIndexHeroBody}
                         </p>
 
                         <div className="flex flex-col gap-3 pt-2 sm:flex-row">
@@ -184,13 +185,13 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                                 href="#paths"
                                 className="inline-flex items-center justify-center rounded-full bg-primary-400 px-6 py-3 text-sm font-bold text-black transition hover:bg-primary-300"
                             >
-                                Find your path
+                                {words.useCasesIndexFindPath}
                             </a>
                             <a
                                 href="#download"
                                 className="inline-flex items-center justify-center rounded-full border border-line-300 px-6 py-3 text-sm font-bold text-white transition hover:border-primary-400/50"
                             >
-                                Download AnimalDex
+                                {words.useCasesIndexDownload}
                             </a>
                         </div>
                     </div>
@@ -201,10 +202,10 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                         <div className="  border border-line-300 bg-surface-900 p-5 shadow-2xl shadow-black/40">
                             <div className="flex items-center justify-between">
                                 <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary-200">
-                                    Dex Entry · No. 014
+                                    {words.useCasesIndexMockEntry}
                                 </span>
                                 <span className="rounded-full bg-primary-400/15 px-2 py-0.5 text-[11px] font-bold text-primary-100">
-                                    98% match
+                                    {words.useCasesIndexMockMatch}
                                 </span>
                             </div>
 
@@ -219,13 +220,13 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                             </div>
 
                             <div className="mt-4 flex flex-wrap gap-2">
-                                <span className="rounded-full border border-line-300 px-2.5 py-1 text-[11px] font-medium text-ink-200">Wildlife</span>
-                                <span className="rounded-full border border-line-300 px-2.5 py-1 text-[11px] font-medium text-ink-200">First sighting</span>
+                                <span className="rounded-full border border-line-300 px-2.5 py-1 text-[11px] font-medium text-ink-200">{words.useCasesIndexMockWildlife}</span>
+                                <span className="rounded-full border border-line-300 px-2.5 py-1 text-[11px] font-medium text-ink-200">{words.useCasesIndexMockFirst}</span>
                             </div>
 
                             <div className="mt-5 flex items-center justify-between border-t border-line-300 pt-4">
-                                <p className="text-xs text-ink-400">Logged just now</p>
-                                <p className="text-xs font-bold text-primary-200">Added to collection →</p>
+                                <p className="text-xs text-ink-400">{words.useCasesIndexMockLogged}</p>
+                                <p className="text-xs font-bold text-primary-200">{words.useCasesIndexMockAdded}</p>
                             </div>
                         </div>
                     </div>
@@ -234,14 +235,14 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                 {/* ---------- Trust strip ---------- */}
                 <section className="flex flex-col gap-4  border border-line-300 px-6 py-5 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <p className="font-semibold text-white">
-                        {useCases.length} use-case paths, built around how people actually use AnimalDex
+                        {fillTopics(words.useCasesIndexTrust, {count: useCases.length})}
                     </p>
                     <div className="flex flex-wrap gap-x-6 gap-y-2 text-ink-300">
-                        <span>Free to start</span>
+                        <span>{words.useCasesIndexFree}</span>
                         <span className="hidden text-line-300 sm:inline">·</span>
-                        <span>iOS &amp; Android</span>
+                        <span>{words.useCasesIndexPlatforms}</span>
                         <span className="hidden text-line-300 sm:inline">·</span>
-                        <span>{collectorPages.length} related guides</span>
+                        <span>{fillTopics(words.useCasesIndexGuidesCount, {count: collectorPages.length})}</span>
                     </div>
                 </section>
 
@@ -250,7 +251,7 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                     <section className="grid gap-8  border border-line-300 bg-surface-900/60 p-6 md:grid-cols-[0.8fr_1.2fr] md:p-10">
                         <div className="flex flex-col items-start justify-between">
                             <span className="font-mono text-xs uppercase tracking-[0.2em] text-primary-200">
-                                No. {catalogNumber(0)} · Featured path
+                                {fillTopics(words.useCasesIndexFeatured, {number: catalogNumber(0)})}
                             </span>
                             <div className="flex h-20 w-20 items-center justify-center  border border-primary-400/25 bg-primary-400/10">
                                 <IconPaw className="h-9 w-9 text-primary-200" />
@@ -288,9 +289,9 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                 {/* ---------- Paths grid ---------- */}
                 <section id="paths" className="flex flex-col gap-8">
                     <SectionHeader
-                        eyebrow="Audience paths"
-                        title="What brings you here?"
-                        description="Pick the path closest to what you're trying to do. Each page covers what AnimalDex does for that case, who it's for, and how to get started."
+                        eyebrow={words.useCasesIndexPathsEyebrow}
+                        title={words.useCasesIndexPathsTitle}
+                        description={words.useCasesIndexPathsBody}
                     />
 
                     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -304,7 +305,7 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                                 >
                                     <div className="flex items-start justify-between">
                                         <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-400">
-                                            No. {catalogNumber(index + 1)}
+                                            {fillTopics(words.useCasesIndexCardNumber, {number: catalogNumber(index + 1)})}
                                         </span>
                                         <div className="flex h-11 w-11 items-center justify-center  border border-line-300 bg-surface-950 text-primary-200 transition group-hover:border-primary-400/40">
                                             <Icon className="h-5 w-5" />
@@ -321,7 +322,7 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
 
                                     <div className="mt-4  border border-line-300 bg-surface-950/60 px-4 py-3">
                                         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-400">
-                                            Best for
+                                            {words.useCasesIndexBestFor}
                                         </p>
                                         <p className="mt-1 line-clamp-2 text-sm font-semibold text-white">
                                             {entry.audience}
@@ -336,7 +337,7 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
 
                                     <div className="mt-5 flex items-center justify-between border-t border-line-300 pt-4">
                                         <span className="text-xs text-ink-400">
-                                            Updated {formatDate(locale, entry.updatedAt)}
+                                            {fillTopics(words.useCasesIndexUpdated, {date: formatDate(locale, entry.updatedAt)})}
                                         </span>
                                         <Link
                                             href={`/use-cases/${entry.slug}`}
@@ -355,13 +356,13 @@ export default async function UseCasesIndexPage({params}: {params: {locale: stri
                 <section className="grid grid-cols-1 gap-5 lg:grid-cols-[0.7fr_1.3fr]">
                     <div className="flex flex-col justify-center">
                         <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary-200">
-                            More ways in
+                            {words.useCasesIndexMoreEyebrow}
                         </p>
                         <h2 className="mt-3 font-display text-3xl font-bold text-white">
-                            Collector &amp; discovery guides
+                            {words.useCasesIndexGuidesTitle}
                         </h2>
                         <p className="mt-3 text-sm leading-6 text-ink-200">
-                            Deeper reading on scanning, pricing, and building a collection in AnimalDex.
+                            {words.useCasesIndexGuidesBody}
                         </p>
                     </div>
 

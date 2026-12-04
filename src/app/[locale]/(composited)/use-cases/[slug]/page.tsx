@@ -6,8 +6,10 @@ import {getRelatedUseCases, getUseCase} from "@/data/use-cases";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {getScopedTranslator} from "@/loaders/translation";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {pageTopicsWords} from "@/lib/page-topics-words";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
-import {appDestinationHref, INSTAGRAM_WEB_IMPORT_LIVE, instagramWebImportCtaLabel} from "@/lib/instagram-import";
+import {appDestinationHref, INSTAGRAM_WEB_IMPORT_LIVE} from "@/lib/instagram-import";
 import {getSupportArticleBySlugs, getSupportArticlePath} from "@/lib/support-articles";
 import UseCaseProductCta from "@/app/[locale]/(composited)/use-cases/_components/use-case-product-cta";
 import InstagramImportIntro from "@/app/[locale]/(composited)/use-cases/_components/instagram-import-intro";
@@ -75,6 +77,7 @@ export async function generateMetadata({params}: UseCasePageProps): Promise<Meta
 export default async function UseCasePage({params}: UseCasePageProps) {
     const {locale, slug} = params;
     const t = await getScopedTranslator(locale, "useCases");
+    const words = pageTopicsWords((await loadLocaleMessages(locale)).pageTopics);
     const entry = getUseCase(slug);
 
     if (!entry) notFound();
@@ -92,7 +95,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
     const importSupport = isImportPage
         ? getSupportArticleBySlugs("instagram-import", "how-do-i-import-wildlife-posts-from-instagram")
         : null;
-    const importCtaLabel = isImportPage ? instagramWebImportCtaLabel() : entry.productCta?.label;
+    const importCtaLabel = isImportPage ? words.useCaseImportCta : entry.productCta?.label;
 
     const schema = {
         "@context": "https://schema.org",
@@ -112,7 +115,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: getAbsoluteUrl(locale, "/") },
+            { "@type": "ListItem", position: 1, name: words.useCaseHome, item: getAbsoluteUrl(locale, "/") },
             { "@type": "ListItem", position: 2, name: t("back"), item: getAbsoluteUrl(locale, "/use-cases") },
             { "@type": "ListItem", position: 3, name: entry.shortLabel, item: pageUrl }
         ]
@@ -217,7 +220,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
 
                 {importSupport && !isImportPage ? (
                     <Link href={getSupportArticlePath(importSupport)} className="text-sm text-primary-200" underline>
-                        How Instagram import works
+                        {words.useCaseImportHow}
                     </Link>
                 ) : null}
 
@@ -238,15 +241,15 @@ export default async function UseCasePage({params}: UseCasePageProps) {
             {entry.steps?.length ? (
                 <section className="mx-auto mt-10 max-w-5xl md:mt-14">
                     {isImportPage && productHref ? (
-                        <InstagramImportIntro productHref={productHref} />
+                        <InstagramImportIntro productHref={productHref} words={words} />
                     ) : null}
                     {isImportPage && INSTAGRAM_WEB_IMPORT_LIVE ? (
                         <section aria-labelledby="web-first-heading" className="mb-8  border border-primary-400/20 bg-primary-400/[0.06] p-5">
                             <h2 id="web-first-heading" className="font-display text-2xl font-bold text-white">
-                                No app download required to get started
+                                {words.useCaseWebFirstTitle}
                             </h2>
                             <p className="mt-2 text-sm leading-6 text-ink-200">
-                                Import on the web. Sign in to review eligible posts, then download the app when you capture new animals in the field.
+                                {words.useCaseWebFirstBody}
                             </p>
                         </section>
                     ) : null}
@@ -280,32 +283,32 @@ export default async function UseCasePage({params}: UseCasePageProps) {
             <section className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-10 md:mt-14">
                 <StatCard label={t("audienceLabel")} value={entry.audience} />
                 <StatCard label={t("updatedLabel")} value={formatDate(locale, entry.updatedAt)} />
-                <StatCard label="Path" value={entry.shortLabel} />
+                <StatCard label={words.useCasePath} value={entry.shortLabel} />
             </section>
 
             <div className="grid grid-cols-1 lg:grid-cols-[18rem_1fr] gap-6 mt-8 md:mt-12">
                 <aside className="hidden lg:block">
                     <div className="sticky top-24  border border-line-300 bg-surface-900/70 backdrop-blur p-5">
                         <p className="text-primary-200 text-xs uppercase tracking-[0.18em] mb-4">
-                            On this page
+                            {words.useCaseOnThisPage}
                         </p>
 
                         <nav className="flex flex-col gap-2 text-sm">
-                            <a href="#overview" className="text-ink-200 hover:text-white transition-colors">Overview</a>
-                            <a href="#actions" className="text-ink-200 hover:text-white transition-colors">What you can do</a>
-                            <a href="#difference" className="text-ink-200 hover:text-white transition-colors">Why it is different</a>
-                            <a href="#faq" className="text-ink-200 hover:text-white transition-colors">FAQ</a>
+                            <a href="#overview" className="text-ink-200 hover:text-white transition-colors">{words.useCaseOverview}</a>
+                            <a href="#actions" className="text-ink-200 hover:text-white transition-colors">{words.useCaseNavActions}</a>
+                            <a href="#difference" className="text-ink-200 hover:text-white transition-colors">{words.useCaseNavDifference}</a>
+                            <a href="#faq" className="text-ink-200 hover:text-white transition-colors">{words.faq}</a>
                             {related.length > 0 && (
-                                <a href="#related" className="text-ink-200 hover:text-white transition-colors">Related paths</a>
+                                <a href="#related" className="text-ink-200 hover:text-white transition-colors">{words.useCaseNavRelated}</a>
                             )}
                         </nav>
 
                         <div className="mt-6 pt-5 border-t border-line-300/70">
                             <p className="text-white font-display font-bold text-xl">
-                                Ready to try it?
+                                {words.useCaseReadyTitle}
                             </p>
                             <p className="text-ink-300 text-sm mt-2">
-                                Scan, collect and learn from real animals.
+                                {words.useCaseReadyBody}
                             </p>
                             <div className="mt-4">
                                 <StoreLinks variant="text" />
@@ -321,10 +324,10 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                     >
                         <div className="p-6 md:p-10 border-b border-line-300/70">
                             <p className="text-primary-200 text-xs uppercase tracking-[0.18em] mb-3">
-                                Overview
+                                {words.useCaseOverview}
                             </p>
                             <h2 className="font-display font-bold text-3xl md:text-5xl text-white">
-                                Built for this journey
+                                {words.useCaseBuiltTitle}
                             </h2>
                         </div>
 
@@ -359,23 +362,23 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                             aria-labelledby="past-new-heading"
                             className="grid grid-cols-1 gap-3 md:grid-cols-2"
                         >
-                            <h2 id="past-new-heading" className="sr-only">Past encounters and new encounters</h2>
+                            <h2 id="past-new-heading" className="sr-only">{words.useCasePastNewHeading}</h2>
                             <article aria-labelledby="past-encounters-heading" className="  border border-white/10 bg-white/[0.03] p-5">
-                                <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-primary-200">Past</p>
+                                <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-primary-200">{words.useCasePastEyebrow}</p>
                                 <h3 id="past-encounters-heading" className="mt-2 font-display text-xl font-bold text-white">
-                                    Past encounters
+                                    {words.useCasePastTitle}
                                 </h3>
                                 <p className="mt-2 text-sm leading-6 text-ink-200">
-                                    Bring eligible wildlife posts from Instagram into AnimalDex after review.
+                                    {words.useCasePastBody}
                                 </p>
                             </article>
                             <article aria-labelledby="new-encounters-heading" className="  border border-white/10 bg-white/[0.03] p-5">
-                                <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-primary-200">New</p>
+                                <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-primary-200">{words.useCaseNewEyebrow}</p>
                                 <h3 id="new-encounters-heading" className="mt-2 font-display text-xl font-bold text-white">
-                                    New encounters
+                                    {words.useCaseNewTitle}
                                 </h3>
                                 <p className="mt-2 text-sm leading-6 text-ink-200">
-                                    Use AnimalDex mobile capture for new encounters in the wild, zoo, aquarium, and the field.
+                                    {words.useCaseNewBody}
                                 </p>
                             </article>
                         </section>
@@ -383,7 +386,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
 
                     {isImportPage && entry.audiences?.length ? (
                         <section aria-labelledby="import-audiences-heading" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            <h2 id="import-audiences-heading" className="sr-only">Who Instagram import is for</h2>
+                            <h2 id="import-audiences-heading" className="sr-only">{words.useCaseImportAudiencesHeading}</h2>
                             {entry.audiences.map((audience) => (
                                 <article key={audience.title} className="  border border-white/10 bg-white/[0.03] p-5">
                                     <h3 className="font-display text-xl font-bold text-white">{audience.title}</h3>
@@ -397,7 +400,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                         id="actions"
                         className="  border border-line-300 bg-surface-900/70 backdrop-blur p-6 md:p-10"
                     >
-                        <SectionHeading eyebrow="Practical use" title={t("actionsTitle")} />
+                        <SectionHeading eyebrow={words.useCasePracticalEyebrow} title={t("actionsTitle")} />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-6">
                             {entry.keyActions.map((action) => (
                                 <div
@@ -417,7 +420,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                         id="difference"
                         className="  border border-primary-500/25 bg-primary-950/20 backdrop-blur p-6 md:p-10"
                     >
-                        <SectionHeading eyebrow="Why AnimalDex" title={t("differenceTitle")} />
+                        <SectionHeading eyebrow={words.useCaseWhyEyebrow} title={t("differenceTitle")} />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-6">
                             {entry.whyDifferent.map((point) => (
                                 <div
@@ -434,7 +437,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                         id="faq"
                         className="  border border-line-300 bg-surface-900/70 backdrop-blur p-6 md:p-10"
                     >
-                        <SectionHeading eyebrow="Questions" title={t("faqTitle")} />
+                        <SectionHeading eyebrow={words.useCaseQuestionsEyebrow} title={t("faqTitle")} />
 
                         <div className="flex flex-col gap-3 mt-6">
                             {entry.faq.map((item) => (
@@ -458,7 +461,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
 
                     {related.length > 0 && (
                         <section id="related" className="flex flex-col gap-4">
-                            <SectionHeading eyebrow="Explore next" title={t("relatedTitle")} />
+                            <SectionHeading eyebrow={words.useCaseExploreNextEyebrow} title={t("relatedTitle")} />
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 {related.map((item) => (
@@ -467,7 +470,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                                         className="group  border border-line-300 bg-surface-900/70 backdrop-blur p-5 flex flex-col gap-4 hover:border-primary-500/40 transition-colors"
                                     >
                                         <p className="text-primary-200 text-xs uppercase tracking-[0.18em]">
-                                            Related path
+                                            {words.useCaseRelatedPath}
                                         </p>
                                         <h3 className="font-display font-bold text-2xl text-white group-hover:text-primary-100 transition-colors">
                                             {item.title}
@@ -490,7 +493,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
 
                     <section className="  border border-primary-500/25 bg-gradient-to-br from-primary-500/15 via-surface-900 to-surface-900 backdrop-blur p-8 md:p-12 text-center">
                         <p className="text-primary-200 text-xs uppercase tracking-[0.18em] mb-3">
-                            Start now
+                            {words.useCaseStartNow}
                         </p>
                         <h2 className="font-display font-bold text-3xl md:text-5xl text-white">
                             {entry.productCta ? entry.productCta.label : t("ctaTitle")}
@@ -528,7 +531,7 @@ export default async function UseCasePage({params}: UseCasePageProps) {
                             <StoreLinks variant="text" />
                             {importSupport ? (
                                 <Link href={getSupportArticlePath(importSupport)} className="text-sm text-primary-200" underline>
-                                    How Instagram import works
+                                    {words.useCaseImportHow}
                                 </Link>
                             ) : null}
                         </div>

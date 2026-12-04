@@ -13,9 +13,10 @@ import {formatAnimalDexNumber} from "@/lib/animaldex-number";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import type {CollectionDiscoveryStats} from "@/lib/collection-discovery";
 import CollectionSystemDynamics, {
-    FREQUENCY_FILTER_OPTIONS,
+    frequencyFilterOptions,
     type SystemDynamicsFrequencyFilter
 } from "@/app/[locale]/(authenticated)/app/collection/collection-system-dynamics";
+import {useAppHomeWords} from "@/lib/app-home-words-context";
 
 export type CatalogSpecies = {
     slug: string;
@@ -335,6 +336,7 @@ export default function CollectionCatalog({
     onContentModeChange?: (mode: ContentMode) => void;
     words?: CollectionCatalogWords;
 }) {
+    const frequencyOptions = frequencyFilterOptions(useAppHomeWords());
     const [query, setQuery] = useState("");
     const [appliedQuery, setAppliedQuery] = useState("");
     const [appliedFilters, setAppliedFilters] = useState<CatalogFilters>(() => ({...DEFAULT_FILTERS, contentMode: initialContentMode}));
@@ -707,7 +709,7 @@ export default function CollectionCatalog({
                                 <div className="mt-5 space-y-2">
                                     <p className="text-xs font-black uppercase tracking-wider text-white/35">{words.frequency}</p>
                                     <div className="flex flex-wrap gap-2">
-                                        {FREQUENCY_FILTER_OPTIONS.map((option) => (
+                                        {frequencyOptions.map((option) => (
                                             <FilterChip
                                                 key={option.id}
                                                 title={option.label}

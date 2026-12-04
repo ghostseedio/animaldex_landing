@@ -4,6 +4,7 @@ import {useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
 import {CelebrityWildProfile} from "@/data/what-animal-am-i-page";
+import {fillAnswers} from "@/lib/page-answers-words";
 
 type CelebrityWildProfileCarouselProps = {
     profiles: CelebrityWildProfile[];
@@ -19,17 +20,21 @@ type CelebrityWildProfileCarouselProps = {
         previous: string;
         next: string;
         slideLabel: string;
+        /** "{name} artwork" in the reader's language. */
+        artworkAlt: string;
     };
 };
 
 function RoleCard({
     label,
     match,
-    openSpeciesLabel
+    openSpeciesLabel,
+    artworkAlt
 }: {
     label: string;
     match: CelebrityWildProfile["origin"];
     openSpeciesLabel: string;
+    artworkAlt: string;
 }) {
     return (
         <article className="  border border-line-300/80 bg-surface-800/60 p-4 flex flex-col gap-3">
@@ -37,7 +42,7 @@ function RoleCard({
             <div className="flex items-start gap-3">
                 <SpeciesArtworkImage
                     slug={match.speciesSlug}
-                    alt={`${match.speciesName} artwork`}
+                    alt={fillAnswers(artworkAlt, {name: match.speciesName})}
                     className="h-16 w-16  border border-line-300 shrink-0"
                     sizes="64px"
                 />
@@ -87,9 +92,9 @@ export default function CelebrityWildProfileCarousel({profiles, copy}: Celebrity
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                    <RoleCard label={copy.originLabel} match={activeProfile.origin} openSpeciesLabel={copy.openSpecies} />
-                    <RoleCard label={copy.apexLabel} match={activeProfile.apex} openSpeciesLabel={copy.openSpecies} />
-                    <RoleCard label={copy.activeLabel} match={activeProfile.active} openSpeciesLabel={copy.openSpecies} />
+                    <RoleCard label={copy.originLabel} match={activeProfile.origin} openSpeciesLabel={copy.openSpecies} artworkAlt={copy.artworkAlt} />
+                    <RoleCard label={copy.apexLabel} match={activeProfile.apex} openSpeciesLabel={copy.openSpecies} artworkAlt={copy.artworkAlt} />
+                    <RoleCard label={copy.activeLabel} match={activeProfile.active} openSpeciesLabel={copy.openSpecies} artworkAlt={copy.artworkAlt} />
                 </div>
 
                 <div className="flex items-center justify-between gap-3 flex-wrap">

@@ -61,6 +61,7 @@ import {ArkBarsPanel, ArkScoreCard, ArkStepsPowersTiles} from "@/components/ark/
 import type {ArkScoreRead} from "@/lib/ark-world";
 import {arkProfileSections, type ArkProfileSection, type ArkStats} from "@/lib/ark";
 import {COMPANION_WORDS_EN} from "@/lib/companion-bond";
+import {fillProfileWords, type PageProfileWords} from "@/lib/page-profile-words";
 
 export type ProfileTab = "history" | "stats" | "diary" | "shop" | "locations";
 
@@ -202,6 +203,8 @@ type ProfileContentProps = {
         captureGridCaptureIds: string[];
     };
     labels: ProfileContentLabels;
+    /** The page's own words (`pageProfile`), in the reader's language. */
+    words: PageProfileWords;
     /** "My Companions", in the reader's language. */
     companionWords?: CompanionWords;
     /**
@@ -390,17 +393,17 @@ function ShopDestinationRow({href, external = false, tint, title, subtitle, stat
 }
 
 /** iOS `followCountsRow`: two counts under the score card, on every profile. */
-function FollowCountsRow({counts, onOpen}: {counts: {followers: number; following: number}; onOpen?: (kind: "followers" | "following") => void}) {
+function FollowCountsRow({counts, onOpen, words}: {counts: {followers: number; following: number}; onOpen?: (kind: "followers" | "following") => void; words: PageProfileWords}) {
     return (
         <div className="flex items-center border-b border-white/[0.06] bg-[#12351C]/40 py-3.5">
-            {([["followers", "Followers", counts.followers], ["following", "Following", counts.following]] as const).map(([kind, label, value], index) => (
+            {([["followers", words.followers, counts.followers], ["following", words.following, counts.following]] as const).map(([kind, label, value], index) => (
                 <button
-                    key={label}
+                    key={kind}
                     type="button"
                     disabled={!onOpen}
                     onClick={() => onOpen?.(kind)}
                     aria-label={`${value} ${label}`}
-                    title={onOpen ? "Opens the list" : undefined}
+                    title={onOpen ? words.opensList : undefined}
                     className={`flex flex-1 flex-col items-center gap-0.5 transition enabled:hover:opacity-80 ${index > 0 ? "border-l border-white/10" : ""}`}
                 >
                     <span className="text-xl font-extrabold tabular-nums text-white">{formatAppInteger(value)}</span>
@@ -412,34 +415,34 @@ function FollowCountsRow({counts, onOpen}: {counts: {followers: number; followin
 }
 
 /** iOS `ProfileViewsCard`: owner only. */
-function ProfileViewsCard({stats}: {stats: ProfileViewStats}) {
+function ProfileViewsCard({stats, words}: {stats: ProfileViewStats; words: PageProfileWords}) {
     const comparison = stats.thisWeek === 0
-        ? "No views this week"
+        ? words.noViewsThisWeek
         : stats.previousWeek === 0
-            ? "First views this week"
+            ? words.firstViewsThisWeek
             : stats.thisWeek === stats.previousWeek
-                ? "Same as last week"
-                : `${stats.thisWeek > stats.previousWeek ? "+" : ""}${Math.round(((stats.thisWeek - stats.previousWeek) / stats.previousWeek) * 100)}% vs last week`;
+                ? words.sameAsLastWeek
+                : fillProfileWords(words.viewsVsLastWeek, {change: `${stats.thisWeek > stats.previousWeek ? "+" : ""}${Math.round(((stats.thisWeek - stats.previousWeek) / stats.previousWeek) * 100)}`});
 
     return (
         <section className="border-b border-white/[0.06] px-[18px] py-4">
-            <p className="text-xs font-medium uppercase tracking-[0.09em] text-white">Community</p>
+            <p className="text-xs font-medium uppercase tracking-[0.09em] text-white">{words.community}</p>
             {stats.allTime === 0 ? (
                 <div className="mt-3">
-                    <p className="text-sm font-bold text-white">Profile views</p>
-                    <p className="mt-1 text-xs text-white/45">No one has visited your profile yet.</p>
+                    <p className="text-sm font-bold text-white">{words.profileViews}</p>
+                    <p className="mt-1 text-xs text-white/45">{words.noVisitorsYet}</p>
                 </div>
             ) : (
                 <div className="mt-3 flex items-end justify-between gap-4">
                     <div>
-                        <p className="text-[11px] font-semibold uppercase text-white/40">Profile views</p>
+                        <p className="text-[11px] font-semibold uppercase text-white/40">{words.profileViews}</p>
                         <p className="mt-1 text-2xl font-extrabold tabular-nums text-white">
-                            {formatAppInteger(stats.thisWeek)} <span className="text-xs font-semibold text-white/45">this week</span>
+                            {formatAppInteger(stats.thisWeek)} <span className="text-xs font-semibold text-white/45">{words.thisWeekLower}</span>
                         </p>
                         <p className="mt-1 text-xs font-semibold" style={{color: THEME.neon}}>{comparison}</p>
                     </div>
                     <div className="text-right">
-                        <p className="text-[11px] font-semibold uppercase text-white/40">All time</p>
+                        <p className="text-[11px] font-semibold uppercase text-white/40">{words.allTime}</p>
                         <p className="mt-1 text-lg font-extrabold tabular-nums text-white">{formatAppInteger(stats.allTime)}</p>
                     </div>
                 </div>
@@ -449,7 +452,7 @@ function ProfileViewsCard({stats}: {stats: ProfileViewStats}) {
 }
 
 /** iOS `ProfileHistoryGridCell`: square photo, sightings pill, video marker. */
-function ProfileGridCell({item, isOwn = false}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean}) {
+function ProfileGridCell({item, isOwn = false, words}: {item: ProfileGridItem<PublicProfileCapture>; isOwn?: boolean; words: PageProfileWords}) {
     const capture = item.representative;
     return (
         <Link href={capture.href} className="group relative aspect-square overflow-hidden bg-black">
@@ -464,7 +467,7 @@ function ProfileGridCell({item, isOwn = false}: {item: ProfileGridItem<PublicPro
                 count and a video's play glyph. The # number and the level live on the card. */}
             {item.captureCount > 1 ? (
                 <span
-                    aria-label={`${item.captureCount} sightings`}
+                    aria-label={fillProfileWords(words.sightingsAria, {count: item.captureCount})}
                     className="absolute right-[7px] top-[7px] inline-flex items-center gap-1 rounded-full bg-black/55 px-[7px] py-1 text-[10px] font-extrabold leading-none text-white"
                 >
                     <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="currentColor" aria-hidden="true">
@@ -474,7 +477,7 @@ function ProfileGridCell({item, isOwn = false}: {item: ProfileGridItem<PublicPro
                 </span>
             ) : null}
             {item.isMovingMedia ? (
-                <span className="absolute bottom-1.5 right-1.5 grid h-[19px] w-[19px] place-items-center rounded-full bg-black/55 text-white" aria-label="Video">
+                <span className="absolute bottom-1.5 right-1.5 grid h-[19px] w-[19px] place-items-center rounded-full bg-black/55 text-white" aria-label={words.videoAria}>
                     <svg viewBox="0 0 24 24" className="ml-px h-[9px] w-[9px]" fill="currentColor" aria-hidden="true">
                         <path d="M7 4.5v15l12.5-7.5L7 4.5Z" />
                     </svg>
@@ -486,7 +489,7 @@ function ProfileGridCell({item, isOwn = false}: {item: ProfileGridItem<PublicPro
 }
 
 /** iOS `headToHeadStatsPrompt`. */
-function HeadToHeadPrompt({onOpen}: {onOpen: () => void}) {
+function HeadToHeadPrompt({onOpen, words}: {onOpen: () => void; words: PageProfileWords}) {
     return (
         <button
             type="button"
@@ -503,11 +506,11 @@ function HeadToHeadPrompt({onOpen}: {onOpen: () => void}) {
                 </svg>
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[13px] font-semibold text-white">Want to compare against yours?</span>
-                <span className="text-[11px] font-semibold text-white/40">See your collections head to head</span>
+                <span className="text-[13px] font-semibold text-white">{words.comparePromptTitle}</span>
+                <span className="text-[11px] font-semibold text-white/40">{words.comparePromptDetail}</span>
             </span>
             <span className="ml-auto flex shrink-0 items-center gap-1.5">
-                <span className="text-[11px] font-extrabold" style={{color: THEME.neon}}>Compare</span>
+                <span className="text-[11px] font-extrabold" style={{color: THEME.neon}}>{words.comparePromptAction}</span>
                 <svg viewBox="0 0 24 24" className="h-2.5 w-2.5 text-white/40" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="m9 5 7 7-7 7" />
                 </svg>
@@ -519,6 +522,7 @@ function HeadToHeadPrompt({onOpen}: {onOpen: () => void}) {
 export default function ProfileContent({
     profile,
     labels,
+    words,
     companionWords,
     publicDebates = null,
     diaryWords = null,
@@ -694,31 +698,31 @@ export default function ProfileContent({
         // Species and Powers moved up (Crew, Powers earned); Trades made is gone.
         const chips: ProfileStatChip[] = [
             ...(profile.catalogSpeciesCount > 0
-                ? [{title: "Catalog", value: `${Math.round((profile.indexedSpeciesCount / profile.catalogSpeciesCount) * 100)}%`, tint: THEME.neon}]
+                ? [{title: words.catalog, value: `${Math.round((profile.indexedSpeciesCount / profile.catalogSpeciesCount) * 100)}%`, tint: THEME.neon}]
                 : []),
             // Neutral words, not a red alarm (as iOS): its re-analysis is free, and the name usually comes.
             {title: labels.statWaitingForName, value: String(profile.unindexedCount), tint: "rgba(255,255,255,0.62)"},
             {
-                title: "Indexed",
+                title: words.statIndexed,
                 value: String(profile.indexedSpeciesCount),
                 tint: THEME.mint,
                 denominator: speciesDenominator
             },
             // iOS omits the chip when the count is not known.
-            ...(binders ? [{title: "Binders complete", value: String(binders.length), tint: "rgba(148,84,250,0.95)"}] : []),
-            {title: "Missions complete", value: String(profile.missionsCompleted), tint: THEME.mint}
+            ...(binders ? [{title: words.statBindersComplete, value: String(binders.length), tint: "rgba(148,84,250,0.95)"}] : []),
+            {title: words.statMissionsComplete, value: String(profile.missionsCompleted), tint: THEME.mint}
         ];
 
         if (profile.discoveryDistanceLabel) {
             chips.push({
-                title: "Discovery distance",
+                title: words.statDiscoveryDistance,
                 value: profile.discoveryDistanceLabel,
                 tint: "rgba(50,173,230,0.92)"
             });
         }
 
         return chips;
-    }, [binders, labels.statWaitingForName, profile, speciesDenominator]);
+    }, [binders, labels.statWaitingForName, profile, speciesDenominator, words]);
 
     const statsSections = arkProfileSections({
         ark: arkScore !== null,
@@ -761,9 +765,10 @@ export default function ProfileContent({
                     <BestForTagsChartCard
                         key={section}
                         scores={profile.bestForTagScores}
-                        title={viewer.isOwner ? "YOUR QUALITIES" : `@${profile.username}'S QUALITIES`.toUpperCase()}
+                        title={viewer.isOwner ? words.qualitiesOwner : fillProfileWords(words.qualitiesOther, {username: profile.username}).toUpperCase()}
                         isOwner={viewer.isOwner}
                         usernameHandle={`@${profile.username}`}
+                        words={words}
                     />
                 );
             case "crew":
@@ -797,13 +802,13 @@ export default function ProfileContent({
             }
             case "follows":
                 return followCounts ? (
-                    <FollowCountsRow key={section} counts={followCounts} onOpen={viewer.isLoggedIn ? setFollowList : undefined} />
+                    <FollowCountsRow key={section} counts={followCounts} onOpen={viewer.isLoggedIn ? setFollowList : undefined} words={words} />
                 ) : null;
             case "weekly":
                 return (
                     <div key={section}>
-                        {social?.week ? <ProfileWeeklyStatsCard week={social.week} arkWords={arkScore !== null ? arkWords : null} /> : null}
-                        {!viewer.isOwner && viewer.isLoggedIn ? <HeadToHeadPrompt onOpen={() => setShowHeadToHead(true)} /> : null}
+                        {social?.week ? <ProfileWeeklyStatsCard week={social.week} arkWords={arkScore !== null ? arkWords : null} words={words} /> : null}
+                        {!viewer.isOwner && viewer.isLoggedIn ? <HeadToHeadPrompt onOpen={() => setShowHeadToHead(true)} words={words} /> : null}
                     </div>
                 );
             case "collecting":
@@ -820,6 +825,7 @@ export default function ProfileContent({
                                     ? {completed: profile.indexedSpeciesCount, total: profile.catalogSpeciesCount}
                                     : null}
                                 tradeUnlock={null}
+                                words={words}
                             />
                         )}
                         <StatChipScroller items={statChips} />
@@ -828,6 +834,7 @@ export default function ProfileContent({
                             zoo={profile.zooCount}
                             domestic={profile.domesticCount}
                             farm={profile.farmCount}
+                            words={words}
                         />
                         {viewer.isOwner ? (
                             <Link
@@ -835,22 +842,23 @@ export default function ProfileContent({
                                 className="flex items-center justify-end gap-1 border-b border-white/[0.06] px-[18px] py-3 text-xs font-bold"
                                 style={{color: THEME.neon}}
                             >
-                                Browse collection binders <span aria-hidden="true">↗</span>
+                                {words.browseBinders} <span aria-hidden="true">↗</span>
                             </Link>
                         ) : null}
                         {/* No My Companions here (iOS, owner 2026-11-03): Companions is its own place. */}
-                        {binders ? <CompletedBindersSection binders={binders} /> : null}
-                        {viewer.isOwner && social?.profileViews ? <ProfileViewsCard stats={social.profileViews} /> : null}
+                        {binders ? <CompletedBindersSection binders={binders} words={words} /> : null}
+                        {viewer.isOwner && social?.profileViews ? <ProfileViewsCard stats={social.profileViews} words={words} /> : null}
                     </div>
                 );
             case "bodyStats":
                 return (
                     <div key={section}>
-                        <AverageTraitsCard stats={profile.averageTraits} />
+                        <AverageTraitsCard stats={profile.averageTraits} words={words} />
                         <ProfileInsightsSection
                             insights={insights}
                             isWildScope={isWildInsightScope}
                             onToggleWildScope={setIsWildInsightScope}
+                            words={words}
                         />
                     </div>
                 );
@@ -886,7 +894,7 @@ export default function ProfileContent({
                 {profile.avatarUrl ? (
                     <Image
                         src={profile.avatarUrl}
-                        alt={`${profile.displayName}'s avatar`}
+                        alt={fillProfileWords(words.avatarAlt, {name: profile.displayName})}
                         width={52}
                         height={52}
                         priority
@@ -905,11 +913,11 @@ export default function ProfileContent({
                         ) : null}
                         <div className="ml-auto flex shrink-0 items-center gap-2">
                             {viewer.isOwner ? (
-                                <ProfileChromeButton href={`${localePrefix}/app/profile/edit`} ariaLabel="Edit profile">
+                                <ProfileChromeButton href={`${localePrefix}/app/profile/edit`} ariaLabel={words.editProfileAria}>
                                     <ProfileEditIcon />
                                 </ProfileChromeButton>
                             ) : viewer.isLoggedIn ? (
-                                <ProfileChromeButton href={`${localePrefix}/app/messages/${encodeURIComponent(profile.userId)}`} ariaLabel="Message">
+                                <ProfileChromeButton href={`${localePrefix}/app/messages/${encodeURIComponent(profile.userId)}`} ariaLabel={words.messageAria}>
                                     <ProfileMessagesIcon />
                                 </ProfileChromeButton>
                             ) : null}
@@ -923,6 +931,7 @@ export default function ProfileContent({
                                     initialIsFriend={social?.isFriend ?? false}
                                     initialPreference={social?.notificationPreference ?? "all"}
                                     onFollowersChange={(delta) => setFollowerDelta((current) => current + delta)}
+                                    words={words}
                                 />
                             ) : null}
                             {shareButton ? (
@@ -950,7 +959,7 @@ export default function ProfileContent({
                         {viewer.isOwner && ownerExtras?.credits ? (
                             <Link
                                 href={`${localePrefix}/app/credits`}
-                                aria-label={`${ownerExtras.credits.balance} credits. Open credits and unlocks.`}
+                                aria-label={fillProfileWords(words.creditsAria, {balance: ownerExtras.credits.balance})}
                                 // Quiet at zero (second pass, 2026-11-06, as iOS): credits you have are
                                 // neon; none is chrome.
                                 className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${
@@ -973,8 +982,8 @@ export default function ProfileContent({
                     ? <WildIdentityCard identity={profile.wildIdentity} labels={labels} />
                     : viewer.isOwner ? (
                         <Link href={`${localePrefix}/app/train/wild-profile`} className=" border border-primary-300/20 bg-primary-400/[0.08] p-4">
-                            <p className="font-display text-lg font-bold text-white">Discover My Animals</p>
-                            <p className="mt-1 text-sm text-white/55">Take the animal quiz to unlock your Origin, Apex, and Active animals.</p>
+                            <p className="font-display text-lg font-bold text-white">{words.discoverMyAnimals}</p>
+                            <p className="mt-1 text-sm text-white/55">{words.discoverMyAnimalsDetail}</p>
                         </Link>
                     ) : null
             ) : null}
@@ -982,7 +991,7 @@ export default function ProfileContent({
             {/* No pets, no band (iOS IOS-24): the top of a profile is too valuable for "No pets yet". */}
             {activeChromePreset === "friend" && friendPets.length > 0 ? (
                 <section>
-                    <p className="text-[0.62rem] font-black uppercase tracking-[0.16em] text-primary-200">Pets</p>
+                    <p className="text-[0.62rem] font-black uppercase tracking-[0.16em] text-primary-200">{words.pets}</p>
                     <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
                         {friendPets.map((pet) => (
                             // iOS ProfilePetCell: the species artwork over the pet's name.
@@ -1035,8 +1044,8 @@ export default function ProfileContent({
                         ]
                         : [
                             [labels.collectionValue, collectionValue ?? "—", "rgba(52,199,89,0.92)"],
-                            ["Overall", formatAppInteger(profile.collectorScore, locale), THEME.neon],
-                            ["Catalog", profile.catalogSpeciesCount > 0 ? `${Math.round((profile.indexedSpeciesCount / profile.catalogSpeciesCount) * 100)}%` : "—", THEME.mint]
+                            [words.overall, formatAppInteger(profile.collectorScore, locale), THEME.neon],
+                            [words.catalog, profile.catalogSpeciesCount > 0 ? `${Math.round((profile.indexedSpeciesCount / profile.catalogSpeciesCount) * 100)}%` : "—", THEME.mint]
                         ]).map(([title, value, tint]) => (
                         <div key={title} className=" border border-white/10 bg-white/[0.04] p-3">
                             <p className="text-[0.55rem] font-black uppercase tracking-[0.12em] text-white/35">{title}</p>
@@ -1049,7 +1058,7 @@ export default function ProfileContent({
             </div>
 
             {/* Flush with the top (no top bar since 2026-11-06: the hamburger row scrolls away). */}
-            <nav aria-label="Profile sections" className={`sticky top-0 z-20 border-b border-white/[0.08] bg-canvas-950/95 backdrop-blur-xl ${bleed}`}>
+            <nav aria-label={words.sectionsAria} className={`sticky top-0 z-20 border-b border-white/[0.08] bg-canvas-950/95 backdrop-blur-xl ${bleed}`}>
                 {/* Words only (design pass, 2026-11-06): up to three share the width; more scroll sideways, never shrink. */}
                 <div
                     className={tabs.length > 3
@@ -1103,6 +1112,7 @@ export default function ProfileContent({
                             boughtGuides={boughtGuides}
                             localePrefix={localePrefix}
                             guideSales={shopFeatures.guideSales}
+                            words={words}
                         />
                         {shopFeatures.cardPacks ? (
                             <>
@@ -1142,7 +1152,7 @@ export default function ProfileContent({
                                     <div>
                                         <h3 className="font-display text-xl font-bold text-white">{pack.themeTitle}</h3>
                                         <p className="mt-1 text-sm text-white/45">
-                                            {pack.packSize} cards · {pack.listedPrice} credits
+                                            {fillProfileWords(words.packLine, {size: pack.packSize, price: pack.listedPrice})}
                                             {pack.qualityBand ? ` · ${pack.qualityBand}` : ""}
                                         </p>
                                         {pack.guaranteesSummary ? (
@@ -1186,7 +1196,7 @@ export default function ProfileContent({
                         ))
                     ) : (
                         <p className="px-[18px] py-10 text-center text-[15px] font-medium text-white/[0.62]">
-                            {(publicDebates?.words.debateWeb.publicDebatesEmpty ?? "{name} hasn't asked the public yet. Private debates never show here.")
+                            {(publicDebates?.words.debateWeb.publicDebatesEmpty ?? words.publicDebatesEmpty)
                                 .replace("{name}", profile.displayName)}
                         </p>
                     )}
@@ -1201,7 +1211,7 @@ export default function ProfileContent({
                         </p>
                     ) : (
                         <>
-                            <ProfileLocationsMap visits={profile.locationVisits} />
+                            <ProfileLocationsMap visits={profile.locationVisits} words={words} />
                             <StatsPanel>
                                 <div className="flex gap-3 overflow-x-auto px-[18px] py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                                     {profile.locationVisits.map((visit) => (
@@ -1261,7 +1271,7 @@ export default function ProfileContent({
                     ) : (
                         <div className={`mt-2 grid grid-cols-3 gap-0.5 ${bleed}`}>
                             {gridItems.slice(0, historyLimit).map((item) => (
-                                <ProfileGridCell key={item.id} item={item} isOwn={viewer.isOwner} />
+                                <ProfileGridCell key={item.id} item={item} isOwn={viewer.isOwner} words={words} />
                             ))}
                         </div>
                     )}
@@ -1273,7 +1283,7 @@ export default function ProfileContent({
                 <ProfileHeadToHeadSheet
                     memberUserId={profile.userId}
                     viewerPerson={{
-                        displayName: viewer.viewerUsername ?? "You",
+                        displayName: viewer.viewerUsername ?? words.you,
                         username: viewer.viewerUsername ?? "you",
                         avatarUrl: viewerAvatarUrl ?? null
                     }}
@@ -1283,11 +1293,12 @@ export default function ProfileContent({
                         avatarUrl: profile.avatarUrl
                     }}
                     onClose={() => setShowHeadToHead(false)}
+                    words={words}
                 />
             ) : null}
 
             {followList ? (
-                <ProfileFollowListSheet userId={profile.userId} kind={followList} onClose={() => setFollowList(null)} />
+                <ProfileFollowListSheet userId={profile.userId} kind={followList} onClose={() => setFollowList(null)} words={words} />
             ) : null}
         </div>
     );

@@ -2,6 +2,7 @@
 
 import {useEffect} from "react";
 
+// English on purpose: this script swaps the text of the managed (CMS) chooser, whose own HTML is English, so it must say the same.
 const recommendations = {
     birds: {
         name: "Merlin Bird ID",

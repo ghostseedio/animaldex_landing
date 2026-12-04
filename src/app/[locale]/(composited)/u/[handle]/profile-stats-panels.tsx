@@ -19,6 +19,7 @@ import type {
 } from "@/data/public-profiles";
 import {collectorScoreAccent, getCollectorScoreBand} from "@/lib/collector-score";
 import {getSpeciesImageRoute} from "@/lib/species-image-public";
+import {fillProfileWords, profileInsightTitle, profileTierLabel, type PageProfileWords} from "@/lib/page-profile-words";
 
 /** `AnimalDexTheme` tokens, resolved to sRGB. */
 export const THEME = {
@@ -69,11 +70,13 @@ function PanelCaption({children}: {children: React.ReactNode}) {
 function CatalogCompletionRing({
     completed,
     total,
-    accent
+    accent,
+    words
 }: {
     completed: number;
     total: number;
     accent: string;
+    words: PageProfileWords;
 }) {
     const clamped = Math.min(Math.max(completed, 0), Math.max(total, 0));
     const ratio = total > 0 ? Math.min(Math.max(clamped / total, 0), 1) : 0;
@@ -100,7 +103,7 @@ function CatalogCompletionRing({
                     <span className="text-[15px] font-extrabold leading-none text-white">
                         {total > 0 ? `${Math.round(ratio * 100)}%` : "0%"}
                     </span>
-                    <span className="text-[7px] font-black leading-none text-white/40">CATALOG</span>
+                    <span className="text-[7px] font-black leading-none text-white/40">{words.catalogCaps}</span>
                 </div>
             </div>
             <p className="text-[9px] font-extrabold text-white/[0.62]">
@@ -114,12 +117,14 @@ export function CollectorScoreCard({
     score,
     archetype,
     catalogCompletion,
-    tradeUnlock
+    tradeUnlock,
+    words
 }: {
     score: number;
     archetype: string;
     catalogCompletion: {completed: number; total: number} | null;
     tradeUnlock: {verifiedOverallScore: number; requiredScore: number; tradeUnlocked: boolean} | null;
+    words: PageProfileWords;
 }) {
     const band = getCollectorScoreBand(score);
     const accent = collectorScoreAccent(band);
@@ -137,12 +142,12 @@ export function CollectorScoreCard({
         >
             <div className="flex items-center gap-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">Overall Score</p>
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-white/40">{words.overallScore}</p>
                     <p className="truncate text-[44px] font-extrabold leading-none text-white">{score}</p>
                     <p className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold">
                         <span className="truncate text-white/[0.62]">{archetype}</span>
                         <span className="text-white/35" aria-hidden="true">·</span>
-                        <span className="shrink-0" style={{color: accent}}>{band.tierLabel}</span>
+                        <span className="shrink-0" style={{color: accent}}>{profileTierLabel(words, band.tierLabel)}</span>
                     </p>
                 </div>
                 {catalogCompletion ? (
@@ -150,13 +155,14 @@ export function CollectorScoreCard({
                         completed={catalogCompletion.completed}
                         total={catalogCompletion.total}
                         accent={accent}
+                        words={words}
                     />
                 ) : null}
             </div>
 
             {showsTradeUnlock && tradeUnlock ? (
                 <div className="mt-[18px] flex flex-col gap-2">
-                    <p className="text-xs font-medium text-white/40">Trade unlock</p>
+                    <p className="text-xs font-medium text-white/40">{words.tradeUnlock}</p>
                     <div className="h-2.5 overflow-hidden bg-white/[0.08]">
                         <div
                             className="h-full"
@@ -164,7 +170,7 @@ export function CollectorScoreCard({
                         />
                     </div>
                     <p className="text-xs font-medium text-white/[0.62]">
-                        {tradeUnlock.verifiedOverallScore} / {tradeUnlock.requiredScore} Overall Score
+                        {fillProfileWords(words.tradeUnlockProgress, {current: tradeUnlock.verifiedOverallScore, required: tradeUnlock.requiredScore})}
                     </p>
                 </div>
             ) : null}
@@ -186,39 +192,41 @@ export function SettingComparisonCard({
     wild,
     zoo,
     domestic,
-    farm
+    farm,
+    words
 }: {
     wild: number;
     zoo: number;
     domestic: number;
     farm: number;
+    words: PageProfileWords;
 }) {
     // A thin bar and a legend (design pass, 2026-11-06, as iOS), not a slab
     // of colour: on a new account the old panel was one coloured rectangle.
     const total = wild + zoo + domestic + farm;
     const parts = [
-        {title: "Wild", count: wild, color: THEME.cyan},
-        {title: "Zoo", count: zoo, color: THEME.orange},
-        {title: "Domestic", count: domestic, color: THEME.domestic},
-        {title: "Farm", count: farm, color: THEME.farm}
+        {key: "wild", title: words.settingWild, count: wild, color: THEME.cyan},
+        {key: "zoo", title: words.settingZoo, count: zoo, color: THEME.orange},
+        {key: "domestic", title: words.settingDomestic, count: domestic, color: THEME.domestic},
+        {key: "farm", title: words.settingFarm, count: farm, color: THEME.farm}
     ];
 
     return (
         <StatsPanel className="p-4">
-            <PanelTitle>WILD VS ZOO VS DOMESTIC VS FARM</PanelTitle>
+            <PanelTitle>{words.wildVsZoo}</PanelTitle>
             <div className="mt-3 flex h-2 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
                 {total === 0 ? (
                     <div className="h-full w-full bg-white/[0.08]" />
                 ) : (
                     parts.filter((part) => part.count > 0).map((part) => (
                         // Even one capture shows as a sliver.
-                        <div key={part.title} className="h-full" style={{flexGrow: Math.max(part.count, total * 0.01), flexBasis: 0, backgroundColor: part.color}} />
+                        <div key={part.key} className="h-full" style={{flexGrow: Math.max(part.count, total * 0.01), flexBasis: 0, backgroundColor: part.color}} />
                     ))
                 )}
             </div>
             <div className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1.5">
                 {parts.map((part) => (
-                    <span key={part.title} className="flex items-center gap-1.5 text-[12px] leading-4">
+                    <span key={part.key} className="flex items-center gap-1.5 text-[12px] leading-4">
                         <span className="h-2 w-2 rounded-full" style={{backgroundColor: part.color}} aria-hidden="true" />
                         <span className="text-white/60">{part.title}</span>
                         <span className="font-semibold tabular-nums text-white">{part.count}</span>
@@ -300,12 +308,14 @@ export function BestForTagsChartCard({
     scores,
     title,
     isOwner = false,
-    usernameHandle = "@collector"
+    usernameHandle = "@collector",
+    words
 }: {
     scores: ProfileBestForTag[];
     title: string;
     isOwner?: boolean;
     usernameHandle?: string;
+    words: PageProfileWords;
 }) {
     const sorted = [...scores].sort((left, right) => {
         if (right.score !== left.score) return right.score - left.score;
@@ -319,7 +329,7 @@ export function BestForTagsChartCard({
             <div className="flex items-center gap-3">
                 <PanelTitle>{title}</PanelTitle>
                 <span className="ml-auto shrink-0">
-                    <PanelCaption>{sorted.length === 0 ? "None earned yet" : "Top 25"}</PanelCaption>
+                    <PanelCaption>{sorted.length === 0 ? words.noneEarnedYet : words.top25}</PanelCaption>
                 </span>
             </div>
 
@@ -329,12 +339,12 @@ export function BestForTagsChartCard({
                 <div className="flex flex-col gap-2 py-2.5">
                     <p className="flex items-center gap-2 text-[15px] font-bold text-white">
                         <span aria-hidden="true" style={{color: THEME.neon}}>⚡</span>
-                        {isOwner ? "Qualities are earned, not collected" : "No Animal Powers earned yet"}
+                        {isOwner ? words.qualitiesEarnedTitle : words.qualitiesNoPowers}
                     </p>
                     <p className="text-sm leading-6 text-white/[0.62]">
                         {isOwner
-                            ? "Each animal's Power carries the qualities it teaches. Talk to the animal, finish one step with it in your own life, and those qualities join your profile. Sightings of that animal then build them further."
-                            : `${usernameHandle}'s qualities appear here as they earn Animal Powers.`}
+                            ? words.qualitiesEarnedBody
+                            : fillProfileWords(words.qualitiesOtherBody, {handle: usernameHandle})}
                     </p>
                 </div>
             ) : (
@@ -386,14 +396,14 @@ export type ProfileAverageStats = {
     rarity: number;
 };
 
-const RADAR_LABELS = ["DOM", "SPD", "SIZE", "INT", "RAR"];
 
 function radarPoint(center: number, radius: number, index: number, total: number) {
     const angle = -Math.PI / 2 + index * ((Math.PI * 2) / total);
     return {x: center + Math.cos(angle) * radius, y: center + Math.sin(angle) * radius};
 }
 
-function ProfileRadarChart({stats}: {stats: ProfileAverageStats}) {
+function ProfileRadarChart({stats, words}: {stats: ProfileAverageStats; words: PageProfileWords}) {
+    const radarLabels = [words.radarDominance, words.radarSpeed, words.radarSize, words.radarIntelligence, words.radarRarity];
     const size = 150;
     const center = size / 2;
     const radius = size * 0.34;
@@ -453,7 +463,7 @@ function ProfileRadarChart({stats}: {stats: ProfileAverageStats}) {
                 const point = radarPoint(center, (radius * Math.min(Math.max(value, 0), 100)) / 100, index, total);
                 return <circle key={index} cx={point.x} cy={point.y} r="4" fill="#ffffff" />;
             })}
-            {RADAR_LABELS.map((label, index) => {
+            {radarLabels.map((label, index) => {
                 const point = radarPoint(center, radius + 18, index, total);
                 return (
                     <text
@@ -474,26 +484,26 @@ function ProfileRadarChart({stats}: {stats: ProfileAverageStats}) {
     );
 }
 
-export function AverageTraitsCard({stats}: {stats: ProfileAverageStats}) {
+export function AverageTraitsCard({stats, words}: {stats: ProfileAverageStats; words: PageProfileWords}) {
     const legend: Array<[string, number, string]> = [
-        ["Dominance", stats.dominance, "rgba(255,59,48,0.88)"],
-        ["Speed", stats.speed, "rgba(50,173,230,0.9)"],
-        ["Size", stats.size, "rgba(148,84,250,0.95)"],
-        ["Intelligence", stats.intelligence, "rgba(50,173,230,0.92)"],
-        ["Rarity", stats.rarity, "rgba(255,149,0,0.92)"]
+        [words.traitDominance, stats.dominance, "rgba(255,59,48,0.88)"],
+        [words.traitSpeed, stats.speed, "rgba(50,173,230,0.9)"],
+        [words.traitSize, stats.size, "rgba(148,84,250,0.95)"],
+        [words.traitIntelligence, stats.intelligence, "rgba(50,173,230,0.92)"],
+        [words.traitRarity, stats.rarity, "rgba(255,149,0,0.92)"]
     ];
     const isEmpty = legend.every(([, value]) => value === 0);
 
     return (
         <StatsPanel className="flex flex-col gap-3.5 p-4">
             <div className="flex items-center gap-3">
-                <PanelTitle>AVERAGE TRAITS</PanelTitle>
+                <PanelTitle>{words.averageTraits}</PanelTitle>
                 <span className="ml-auto">
-                    <PanelCaption>{isEmpty ? "Not enough data" : "Collection profile"}</PanelCaption>
+                    <PanelCaption>{isEmpty ? words.notEnoughData : words.collectionProfile}</PanelCaption>
                 </span>
             </div>
             <div className="flex items-center gap-4">
-                <ProfileRadarChart stats={stats} />
+                <ProfileRadarChart stats={stats} words={words} />
                 <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                     {legend.map(([label, value, tint]) => (
                         <div key={label} className="flex items-center gap-2.5">
@@ -537,15 +547,15 @@ function SparklesIcon() {
     );
 }
 
-function InsightRow({insight}: {insight: ProfileInsight}) {
+function InsightRow({insight, words}: {insight: ProfileInsight; words: PageProfileWords}) {
     const body = (
         <div className="flex items-center gap-3 p-3.5">
-            <p className="text-xs font-medium text-white/40">{insight.title}</p>
+            <p className="text-xs font-medium text-white/40">{profileInsightTitle(words, insight.title)}</p>
             <div className="ml-auto flex min-w-0 items-center gap-2.5">
                 {insight.capture ? <InsightCaptureIcon capture={insight.capture} /> : null}
                 <div className="flex min-w-0 flex-col items-end gap-1">
                     <span className="truncate text-[17px] font-semibold text-white">
-                        {insight.capture?.animalName ?? "Keep scanning"}
+                        {insight.capture?.animalName ?? words.keepScanning}
                     </span>
                     {insight.capture?.identityKind ? (
                         <IdentityKindChip
@@ -576,11 +586,13 @@ function InsightRow({insight}: {insight: ProfileInsight}) {
 export function ProfileInsightsSection({
     insights,
     isWildScope,
-    onToggleWildScope
+    onToggleWildScope,
+    words
 }: {
     insights: ProfileInsight[];
     isWildScope: boolean;
     onToggleWildScope: (isWild: boolean) => void;
+    words: PageProfileWords;
 }) {
     return (
         <>
@@ -589,16 +601,16 @@ export function ProfileInsightsSection({
                     <span style={{color: THEME.neon}}>
                         <SparklesIcon />
                     </span>
-                    <p className="text-xs font-medium uppercase tracking-[0.09em] text-white">Insights</p>
+                    <p className="text-xs font-medium uppercase tracking-[0.09em] text-white">{words.insights}</p>
                     <div className="ml-auto flex items-center gap-1.5">
                         <span className={`text-xs font-medium ${isWildScope ? "text-white" : "text-white/[0.62]"}`}>
-                            Wild
+                            {words.insightsWild}
                         </span>
                         <button
                             type="button"
                             role="switch"
                             aria-checked={isWildScope}
-                            aria-label="Wild insights"
+                            aria-label={words.wildInsightsAria}
                             onClick={() => onToggleWildScope(!isWildScope)}
                             className="relative h-[24px] w-[40px] shrink-0 rounded-full transition-colors duration-200"
                             style={{backgroundColor: isWildScope ? THEME.neon : "rgba(255,255,255,0.16)"}}
@@ -612,7 +624,7 @@ export function ProfileInsightsSection({
                 </div>
             </StatsPanel>
             {insights.map((insight) => (
-                <InsightRow key={insight.title} insight={insight} />
+                <InsightRow key={insight.title} insight={insight} words={words} />
             ))}
         </>
     );
@@ -642,7 +654,7 @@ const hex = (value: string) => `#${value.replace(/^#/, "")}`;
  * full-width progress band. Every binder here is complete, so it always
  * carries the COMPLETE stamp and the accent glow.
  */
-function BinderCover({binder}: {binder: ProfileBinder}) {
+function BinderCover({binder, words}: {binder: ProfileBinder; words: PageProfileWords}) {
     const accent = hex(binder.accentHex);
     const primary = hex(binder.primaryHex);
     const secondary = hex(binder.secondaryHex);
@@ -672,14 +684,14 @@ function BinderCover({binder}: {binder: ProfileBinder}) {
                     {binder.shortTitle}
                 </p>
                 <p className="text-[8px] font-black tabular-nums tracking-[0.16em]" style={{color: `${accent}D9`}}>
-                    {binder.total} SPECIES
+                    {fillProfileWords(words.binderSpecies, {count: binder.total})}
                 </p>
             </div>
             <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-gradient-to-b from-transparent via-black/55 to-black/80 pt-[30px]">
                 <div className="flex items-baseline justify-between gap-1.5 pl-4 pr-2.5">
                     <span className="text-sm font-extrabold tabular-nums text-white">{binder.found} / {binder.total}</span>
                     <span className="px-1.5 py-[3px] text-[8px] font-black tracking-[0.1em] text-black/80" style={{backgroundColor: accent}}>
-                        COMPLETE
+                        {words.binderComplete}
                     </span>
                 </div>
                 <div className="h-1 bg-black/45">
@@ -699,7 +711,7 @@ function SealCheckIcon() {
     );
 }
 
-export function CompletedBindersSection({binders}: {binders: ProfileBinder[]}) {
+export function CompletedBindersSection({binders, words}: {binders: ProfileBinder[]; words: PageProfileWords}) {
     if (binders.length === 0) return null;
 
     return (
@@ -709,7 +721,7 @@ export function CompletedBindersSection({binders}: {binders: ProfileBinder[]}) {
                     <span style={{color: THEME.neon}}>
                         <SealCheckIcon />
                     </span>
-                    <p className="text-xs font-medium uppercase tracking-[0.09em] text-white">Completed binders</p>
+                    <p className="text-xs font-medium uppercase tracking-[0.09em] text-white">{words.completedBinders}</p>
                     <span className="ml-auto text-xs font-medium text-white/[0.62]">{binders.length}</span>
                 </div>
             </StatsPanel>
@@ -717,7 +729,7 @@ export function CompletedBindersSection({binders}: {binders: ProfileBinder[]}) {
                 <div className="flex gap-3.5 overflow-x-auto px-[18px] py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {binders.map((binder) => (
                         <Link key={binder.key} href={binder.href} className="flex w-[148px] shrink-0 flex-col gap-2">
-                            <BinderCover binder={binder} />
+                            <BinderCover binder={binder} words={words} />
                             <p className="line-clamp-2 text-sm font-semibold text-white">{binder.title}</p>
                         </Link>
                     ))}

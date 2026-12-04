@@ -6,6 +6,7 @@ import {getMyWildlifeGuidePurchases, getMyWildlifeGuides} from "@/data/virtual-w
 import {getScopedTranslator} from "@/loaders/translation";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {appGuidesWords} from "@/lib/app-guides-words";
+import {pageProfileWords} from "@/lib/page-profile-words";
 import {loadAppFeatureFlags} from "@/data/app-feature-flags";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
 
@@ -24,5 +25,5 @@ export default async function GuidesPage({params}: {params: {locale: string}}) {
     ]);
     const words = appGuidesWords(messages?.appGuides);
     const labels = Object.fromEntries(PROFILE_SHOP_LABEL_KEYS.map((key) => [key, t(`shop.${key}`)]));
-    return <GuidesListClient initial={mine} bought={bought} labels={labels} locale={params.locale} guideSales={isAppFeatureOn(flags, "guide_sales")} words={words} />;
+    return <GuidesListClient initial={mine} bought={bought} labels={labels} locale={params.locale} guideSales={isAppFeatureOn(flags, "guide_sales")} words={words} profileWords={pageProfileWords(messages?.pageProfile)} />;
 }

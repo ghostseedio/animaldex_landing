@@ -22,7 +22,8 @@ import {
 } from "@/lib/account-settings";
 import {fillSettingsWords} from "@/lib/settings-words";
 import {useSettingsWords} from "@/app/[locale]/(authenticated)/app/settings/_components/settings-words-context";
-import {connectionStatusLabel, INSTAGRAM_IMPORT_PATH, type ExternalImportConnectionRow} from "@/lib/instagram-import";
+import {INSTAGRAM_IMPORT_PATH, type ExternalImportConnectionRow} from "@/lib/instagram-import";
+import {importConnectionStatus, type AppImportWords} from "@/lib/app-import-words";
 import {setDebateRoster} from "@/components/debates/use-debates";
 import {debateProblemText} from "@/lib/debate-words";
 import type {CompanionWords} from "@/lib/companion-bond";
@@ -198,35 +199,30 @@ export function ArkFounderNameSection({initial, title, words, broughtBy}: {initi
     );
 }
 
-/** iOS `InstagramSettingsConnectionRow`. */
-/** `connectionStatusLabel`'s English, in the reader's language. */
-function instagramStatusWords(label: string, w: ReturnType<typeof useSettingsWords>) {
-    if (label === "Checking…") return w.instagramChecking;
-    if (label === "Not connected") return w.instagramNotConnected;
-    if (label === "Reauthorization required") return w.instagramReauthorize;
-    if (label === "Connected") return w.instagramConnected;
-    const handle = /^Connected as @(.+)$/.exec(label)?.[1];
-    return handle ? fillSettingsWords(w.instagramConnectedAs, {name: handle}) : label;
-}
-
-export function InstagramRow() {
+/** iOS `InstagramSettingsConnectionRow`; its status line is the import words' (`appImport`). */
+export function InstagramRow({importWords}: {importWords: AppImportWords}) {
     const w = useSettingsWords();
-    const [label, setLabel] = useState("Checking…");
+    const [row, setRow] = useState<ExternalImportConnectionRow | null>(null);
+    const [checking, setChecking] = useState(true);
     useEffect(() => {
         let active = true;
         fetch("/api/app/import", {cache: "no-store"})
             .then((response) => response.json() as Promise<{connection?: ExternalImportConnectionRow | null}>)
             .then((payload) => {
-                if (active) setLabel(connectionStatusLabel(payload.connection ?? null));
+                if (!active) return;
+                setRow(payload.connection ?? null);
+                setChecking(false);
             })
             .catch(() => {
-                if (active) setLabel("Not connected");
+                if (!active) return;
+                setRow(null);
+                setChecking(false);
             });
         return () => {
             active = false;
         };
     }, []);
-    return <SettingsNavigationRow href={INSTAGRAM_IMPORT_PATH} icon={SettingsIcons.instagram} title={w.instagram} value={instagramStatusWords(label, w)} />;
+    return <SettingsNavigationRow href={INSTAGRAM_IMPORT_PATH} icon={SettingsIcons.instagram} title={w.instagram} value={importConnectionStatus(row, importWords, checking)} />;
 }
 
 // MARK: - Location privacy

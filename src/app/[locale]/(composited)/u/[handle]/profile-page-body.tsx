@@ -28,6 +28,8 @@ import {decodeArkStats, type ArkStats} from "@/lib/ark";
 import {decodeProblemDiary} from "@/lib/problem-diary";
 import ArkAgeAsk from "@/components/ark/ark-age-ask";
 import {getArkWords} from "@/loaders/ark-words";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {fillProfileWords, pageProfileWords} from "@/lib/page-profile-words";
 
 /**
  * Life Sim (docs/life-sim/CONTRACT.md, sections 7 to 9): `ark_stats_v1` as
@@ -113,6 +115,8 @@ export async function ProfilePageBody({
     const viewer = await getProfileViewerState(profile.userId);
     const localePrefix = `/${locale}`;
     const t = await getScopedTranslator(locale, "profile");
+    const messages = await loadLocaleMessages(locale);
+    const words = pageProfileWords(messages?.pageProfile);
     // "My Companions" is on the owner's own profile only.
     const companionWords = viewer.isOwner ? await getCompanionWords(locale) : undefined;
     // "Name now, ask age after" (2026-11-11): on their own profile, the age question once, inline, when the Ark asks it.
@@ -264,6 +268,7 @@ export async function ProfilePageBody({
                     captureGridSort: profile.captureGridSort,
                     captureGridCaptureIds: profile.captureGridCaptureIds
                 }}
+                words={words}
                 labels={{
                     profileTitle: t("title"),
                     editProfile: t("editProfile"),
@@ -371,9 +376,10 @@ export async function ProfilePageBody({
                 shareButton={
                     <ShareProfileButton
                         url={pageUrl}
-                        title={`${profile.displayName} on AnimalDex`}
-                        text={`View @${profile.username}'s AnimalDex collector card.`}
+                        title={fillProfileWords(words.shareTitle, {name: profile.displayName})}
+                        text={fillProfileWords(words.shareText, {username: profile.username})}
                         compact
+                        words={words}
                     />
                 }
             />

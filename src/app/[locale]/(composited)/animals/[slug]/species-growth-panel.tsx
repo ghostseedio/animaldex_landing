@@ -1,5 +1,6 @@
 import SpeciesGrowthInteractive from "@/app/[locale]/(composited)/animals/[slug]/species-growth-interactive";
 import type {SpeciesGrowthContext} from "@/data/species-growth";
+import type {PageProfileWords} from "@/lib/page-profile-words";
 
 type SpeciesGrowthPanelProps = {
     speciesSlug: string;
@@ -11,6 +12,8 @@ type SpeciesGrowthPanelProps = {
     compareOnly?: boolean;
     layout?: "compact" | "wide";
     settingTag?: string | null;
+    /** The page's `pageProfile` words (Power Fusion and Apply It Your Way); English when not given. */
+    words?: PageProfileWords;
     labels: {
         apexPathEyebrow: string;
         apexInsightTitle: string;
@@ -55,6 +58,7 @@ export default function SpeciesGrowthPanel({
     compareOnly = false,
     layout = "compact",
     settingTag,
+    words,
     labels
 }: SpeciesGrowthPanelProps) {
     return (
@@ -68,6 +72,7 @@ export default function SpeciesGrowthPanel({
             growth={growth}
             compareOnly={compareOnly}
             settingTag={settingTag}
+            words={words}
             labels={labels}
         />
     );

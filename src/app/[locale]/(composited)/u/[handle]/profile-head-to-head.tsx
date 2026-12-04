@@ -7,6 +7,7 @@ import {useEffect, useState} from "react";
 import {THEME} from "@/app/[locale]/(composited)/u/[handle]/profile-stats-panels";
 import {formatDiscoveryDistance} from "@/lib/format-discovery-distance";
 import {CloseIconButton} from "@/components/ui/icon-buttons";
+import {fillProfileWords, type PageProfileWords} from "@/lib/page-profile-words";
 
 type ComparisonSide = {
     collectorScore: number;
@@ -122,12 +123,14 @@ export default function ProfileHeadToHeadSheet({
     viewerPerson,
     memberPerson,
     memberUserId,
-    onClose
+    onClose,
+    words
 }: {
     viewerPerson: Person;
     memberPerson: Person;
     memberUserId: string;
     onClose: () => void;
+    words: PageProfileWords;
 }) {
     const [comparison, setComparison] = useState<Comparison | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -143,12 +146,12 @@ export default function ProfileHeadToHeadSheet({
                 const payload = await response.json().catch(() => ({}));
                 if (cancelled) return;
                 if (!response.ok) {
-                    setErrorMessage(payload.error ?? "Comparison unavailable.");
+                    setErrorMessage(payload.error ?? words.h2hUnavailableLine);
                     return;
                 }
                 setComparison(payload as Comparison);
             } catch {
-                if (!cancelled) setErrorMessage("Comparison unavailable.");
+                if (!cancelled) setErrorMessage(words.h2hUnavailableLine);
             }
         }
 
@@ -156,49 +159,49 @@ export default function ProfileHeadToHeadSheet({
         return () => {
             cancelled = true;
         };
-    }, [memberUserId]);
+    }, [memberUserId, words.h2hUnavailableLine]);
     // Life Sim (contract section 9): Ark Score in place of Overall once both have one.
     // Ark 3.3 (docs/ark-spec.md section 7.6): the world score both sides, with no Overall fallback;
     // a side without one says so. Collection points stay in the sections below.
-    const headline = {label: "ARK SCORE", viewer: comparison?.viewer.arkScore ?? null, member: comparison?.member.arkScore ?? null};
+    const headline = {label: words.h2hArkScore, viewer: comparison?.viewer.arkScore ?? null, member: comparison?.member.arkScore ?? null};
     const bothScored = headline.viewer !== null && headline.member !== null;
-    const scoreText = (value: number | null) => (value === null ? <span className="text-[13px] font-bold text-white/50">Not in the Ark yet</span> : value);
+    const scoreText = (value: number | null) => (value === null ? <span className="text-[13px] font-bold text-white/50">{words.h2hNotInArk}</span> : value);
 
     return (
         <div
             className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 md:items-center md:p-4"
             role="dialog"
             aria-modal="true"
-            aria-label="Head to Head"
+            aria-label={words.h2hTitle}
         >
             <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden bg-black md: md:border md:border-white/10">
                 <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
-                    <h2 className="text-[17px] font-semibold text-white">Head to Head</h2>
-                    <CloseIconButton onClick={onClose} color={THEME.neon} />
+                    <h2 className="text-[17px] font-semibold text-white">{words.h2hTitle}</h2>
+                    <CloseIconButton onClick={onClose} color={THEME.neon} label={words.close} />
                 </header>
 
                 <div className="min-h-0 flex-1 overflow-y-auto py-4">
                     {errorMessage ? (
                         <div className="px-6 py-16 text-center">
-                            <p className="text-[17px] font-semibold text-white">Comparison unavailable</p>
+                            <p className="text-[17px] font-semibold text-white">{words.h2hUnavailableTitle}</p>
                             <p className="mt-2 text-sm text-white/[0.62]">{errorMessage}</p>
                         </div>
                     ) : !comparison ? (
-                        <p className="px-6 py-16 text-center text-sm text-white/[0.62]">Comparing stats…</p>
+                        <p className="px-6 py-16 text-center text-sm text-white/[0.62]">{words.h2hComparing}</p>
                     ) : (
                         <div className="flex flex-col gap-4">
                             <div className="flex items-center gap-2.5 px-4 text-[15px] font-extrabold text-white">
                                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
                                     <Avatar person={viewerPerson} />
                                     <div className="flex min-w-0 flex-col gap-0.5">
-                                        <span className="text-[11px] font-semibold text-white/40">YOU</span>
+                                        <span className="text-[11px] font-semibold text-white/40">{words.h2hYou}</span>
                                         <span className="truncate">@{viewerPerson.username}</span>
                                     </div>
                                 </div>
-                                <span className="text-[11px] font-black" style={{color: THEME.neon}}>VS</span>
+                                <span className="text-[11px] font-black" style={{color: THEME.neon}}>{words.h2hVs}</span>
                                 <div className="flex min-w-0 flex-1 items-center justify-end gap-2.5">
                                     <div className="flex min-w-0 flex-col items-end gap-0.5">
-                                        <span className="text-[11px] font-semibold text-white/40">THEM</span>
+                                        <span className="text-[11px] font-semibold text-white/40">{words.h2hThem}</span>
                                         <span className="truncate">@{memberPerson.username}</span>
                                     </div>
                                     <Avatar person={memberPerson} />
@@ -215,8 +218,8 @@ export default function ProfileHeadToHeadSheet({
                                         {!bothScored
                                             ? null
                                             : headline.viewer === headline.member
-                                                ? "TIED"
-                                                : `LEADS BY ${Math.abs(headline.viewer! - headline.member!)}`}
+                                                ? words.h2hTied
+                                                : fillProfileWords(words.h2hLeadsBy, {count: Math.abs(headline.viewer! - headline.member!)})}
                                     </span>
                                     <span style={{color: bothScored && headline.member! > headline.viewer! ? THEME.neon : "#ffffff"}} data-testid="head-to-head-member-ark">
                                         {scoreText(headline.member)}
@@ -224,13 +227,13 @@ export default function ProfileHeadToHeadSheet({
                                 </div>
                             </div>
 
-                            <ComparisonSection title="COLLECTION">
-                                <ComparisonRow label="Collector score" viewer={comparison.viewer.collectorScore} member={comparison.member.collectorScore} />
-                                <ComparisonRow label="Indexed species" viewer={comparison.viewer.indexedSpeciesCount} member={comparison.member.indexedSpeciesCount} />
-                                <ComparisonRow label="Wild captures" viewer={comparison.viewer.wildObservationCount} member={comparison.member.wildObservationCount} />
-                                <ComparisonRow label="Rare finds" viewer={comparison.viewer.rareObservationCount} member={comparison.member.rareObservationCount} />
+                            <ComparisonSection title={words.h2hCollection}>
+                                <ComparisonRow label={words.h2hCollectorScore} viewer={comparison.viewer.collectorScore} member={comparison.member.collectorScore} />
+                                <ComparisonRow label={words.h2hIndexedSpecies} viewer={comparison.viewer.indexedSpeciesCount} member={comparison.member.indexedSpeciesCount} />
+                                <ComparisonRow label={words.h2hWildCaptures} viewer={comparison.viewer.wildObservationCount} member={comparison.member.wildObservationCount} />
+                                <ComparisonRow label={words.h2hRareFinds} viewer={comparison.viewer.rareObservationCount} member={comparison.member.rareObservationCount} />
                                 <ComparisonRow
-                                    label="Discovery distance"
+                                    label={words.statDiscoveryDistance}
                                     viewer={comparison.viewer.discoveryDistanceMeters}
                                     member={comparison.member.discoveryDistanceMeters}
                                     viewerDisplay={comparison.viewer.discoveryDistanceMeters != null
@@ -242,16 +245,16 @@ export default function ProfileHeadToHeadSheet({
                                 />
                             </ComparisonSection>
 
-                            <ComparisonSection title="AVERAGE TRAITS">
-                                <ComparisonRow label="Dominance" viewer={comparison.viewer.averageDominance} member={comparison.member.averageDominance} />
-                                <ComparisonRow label="Speed" viewer={comparison.viewer.averageSpeed} member={comparison.member.averageSpeed} />
-                                <ComparisonRow label="Size" viewer={comparison.viewer.averageSize} member={comparison.member.averageSize} />
-                                <ComparisonRow label="Intelligence" viewer={comparison.viewer.averageIntelligence} member={comparison.member.averageIntelligence} />
-                                <ComparisonRow label="Rarity" viewer={comparison.viewer.averageRarity} member={comparison.member.averageRarity} />
+                            <ComparisonSection title={words.averageTraits}>
+                                <ComparisonRow label={words.traitDominance} viewer={comparison.viewer.averageDominance} member={comparison.member.averageDominance} />
+                                <ComparisonRow label={words.traitSpeed} viewer={comparison.viewer.averageSpeed} member={comparison.member.averageSpeed} />
+                                <ComparisonRow label={words.traitSize} viewer={comparison.viewer.averageSize} member={comparison.member.averageSize} />
+                                <ComparisonRow label={words.traitIntelligence} viewer={comparison.viewer.averageIntelligence} member={comparison.member.averageIntelligence} />
+                                <ComparisonRow label={words.traitRarity} viewer={comparison.viewer.averageRarity} member={comparison.member.averageRarity} />
                             </ComparisonSection>
 
-                            <ComparisonSection title="SETS">
-                                <ComparisonRow label="Power sets" viewer={comparison.viewer.powerSetScore} member={comparison.member.powerSetScore} />
+                            <ComparisonSection title={words.h2hSets}>
+                                <ComparisonRow label={words.h2hPowerSets} viewer={comparison.viewer.powerSetScore} member={comparison.member.powerSetScore} />
                             </ComparisonSection>
                         </div>
                     )}

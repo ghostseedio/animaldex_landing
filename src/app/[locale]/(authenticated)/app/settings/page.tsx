@@ -15,6 +15,8 @@ import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {accountStandingValue, currencySelectionLabel, locationVisibilityTitle, recordPrivacySummary} from "@/lib/account-settings";
 import {getLocalePath} from "@/lib/site";
 import {getSettingsWords} from "@/loaders/settings-words";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {appImportWords} from "@/lib/app-import-words";
 import type {Metadata} from "next";
 import {appStoreUrl} from "@/lib/store-links";
 
@@ -41,12 +43,13 @@ export default async function SettingsPage({params}: {params: {locale: string}})
     // 3.2 Debates: the public roster opt-in, while the server has Debates on.
     const supabase = createSupabaseServerClient();
     // Ark founders: "Show my name on my Ark animals", only while the server names founders (its switch on).
-    const [debatesEnabled, words, founderSettings, {words: arkWords}, w] = await Promise.all([
+    const [debatesEnabled, words, founderSettings, {words: arkWords}, w, messages] = await Promise.all([
         loadDebatesEnabled(),
         getCompanionWords(params.locale),
         readArkFounderSettings(),
         getArkWords(params.locale),
-        getSettingsWords(params.locale)
+        getSettingsWords(params.locale),
+        loadLocaleMessages(params.locale).catch(() => null)
     ]);
     const optedIn = debatesEnabled && supabase ? await readRosterOptIn(supabase) : null;
 
@@ -125,7 +128,7 @@ export default async function SettingsPage({params}: {params: {locale: string}})
 
             {overview.instagramImportOn ? (
                 <SettingsSection title={w.sectionConnected}>
-                    <InstagramRow />
+                    <InstagramRow importWords={appImportWords(messages?.appImport)} />
                 </SettingsSection>
             ) : null}
 

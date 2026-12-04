@@ -18,6 +18,8 @@ import {resolveSpeciesStats} from "@/data/species-stats";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getLegendaryCaptureRequirementMessage} from "@/lib/legendary-earth-beast-capture";
 import {getAbsoluteUrl} from "@/lib/site";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {fillTopics, pageTopicsWords} from "@/lib/page-topics-words";
 
 type LegendaryEarthBeastPageProps = {
     params: {
@@ -78,6 +80,7 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
         notFound();
     }
 
+    const words = pageTopicsWords((await loadLocaleMessages(locale)).pageTopics);
     const species = await getResolvedSpeciesBySlug(entry.slug);
     const catalogSeed = getLegendaryCatalogSeedByBeastSlug(entry.slug);
     const statsResult = species ? await resolveSpeciesStats(species.slug, species) : null;
@@ -118,7 +121,7 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
             "@type": "BreadcrumbList",
             itemListElement: [
                 {"@type": "ListItem", position: 1, name: "AnimalDex", item: getAbsoluteUrl(locale)},
-                {"@type": "ListItem", position: 2, name: "Legendary Earth Beasts", item: pillarUrl},
+                {"@type": "ListItem", position: 2, name: words.legendaryName, item: pillarUrl},
                 {"@type": "ListItem", position: 3, name: entry.legendaryFormName, item: pageUrl}
             ]
         }
@@ -129,13 +132,13 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
 
             <Link href={LEGENDARY_EARTH_BEASTS_PILLAR_PATH} className="text-primary-200 hover:text-primary-100 transition-colors w-fit" underline>
-                Back to Legendary Earth Beasts
+                {words.legendaryBack}
             </Link>
 
             <section className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-8 items-start">
                 <div className="flex flex-col gap-5">
                     <p className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm">
-                        {SHOWS_BATTLE_TIER_AND_POWER ? `${entry.legendaryType} · Tier ${entry.tier}` : entry.legendaryType}
+                        {SHOWS_BATTLE_TIER_AND_POWER ? fillTopics(words.legendaryTypeTier, {type: entry.legendaryType, tier: entry.tier}) : entry.legendaryType}
                     </p>
                     <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl text-white leading-[0.95]">
                         {entry.legendaryFormName}
@@ -159,31 +162,31 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
             </section>
 
             <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                <FactCard label={SHOWS_BATTLE_TIER_AND_POWER ? "Tier" : "Type"} value={SHOWS_BATTLE_TIER_AND_POWER ? `${entry.tier} · ${entry.legendaryType}` : entry.legendaryType} />
-                <FactCard label="Scientific name" value={entry.scientificName} />
-                <FactCard label="Capture landmark" value={catalogSeed?.captureSite ?? entry.captureSite} />
-                <FactCard label="Legendary power" value={entry.power} />
+                <FactCard label={SHOWS_BATTLE_TIER_AND_POWER ? words.legendaryFactTier : words.legendaryFactType} value={SHOWS_BATTLE_TIER_AND_POWER ? `${entry.tier} · ${entry.legendaryType}` : entry.legendaryType} />
+                <FactCard label={words.legendaryFactScientific} value={entry.scientificName} />
+                <FactCard label={words.legendaryFactLandmark} value={catalogSeed?.captureSite ?? entry.captureSite} />
+                <FactCard label={words.legendaryPower} value={entry.power} />
             </section>
 
             {captureRequirement ? (
                 <section className="  border border-primary-500/30 bg-primary-500/10 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">Capture site</p>
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Landmark-only capture</h2>
+                    <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.legendaryCaptureSiteEyebrow}</p>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.legendaryLandmarkOnly}</h2>
                     <p className="text-ink-100 text-lg md:text-xl leading-8">{captureRequirement}</p>
                 </section>
             ) : null}
 
             {entry.respectfulCaptureNote ? (
                 <section className="  border border-amber-400/30 bg-amber-500/10 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <p className="text-amber-200 text-sm uppercase tracking-[0.2em]">Respectful capture</p>
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Handle this place with care</h2>
+                    <p className="text-amber-200 text-sm uppercase tracking-[0.2em]">{words.legendaryRespectful}</p>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.legendaryRespectfulTitle}</h2>
                     <p className="text-ink-100 text-lg md:text-xl leading-8">{entry.respectfulCaptureNote}</p>
                 </section>
             ) : null}
 
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">The place</p>
+                    <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.legendaryPlaceEyebrow}</p>
                     <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{entry.captureSite}</h2>
                     {entry.placeStory.map((paragraph) => (
                         <p key={paragraph} className="text-ink-200 text-lg md:text-xl leading-8">
@@ -193,13 +196,13 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
                 </div>
 
                 <div className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">The legendary animal</p>
+                    <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.legendaryAnimalEyebrow}</p>
                     <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{entry.legendaryFormName}</h2>
                     {species ? (
                         <div className="overflow-hidden  border border-line-300">
                             <SpeciesArtworkImage
                                 slug={species.slug}
-                                alt={`${species.name} artwork`}
+                                alt={fillTopics(words.legendaryArtworkAlt, {name: species.name})}
                                 className="aspect-[16/10] w-full"
                                 sizes="(min-width: 1024px) 30vw, 100vw"
                             />
@@ -210,12 +213,12 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
                     </p>
                     {species ? (
                         <Link href={`/animals/${species.slug}`} className="text-primary-200 hover:text-primary-100 w-fit" underline>
-                            Open full species page — stats, field guide, and powers
+                            {words.legendarySpeciesLink}
                         </Link>
                     ) : null}
                     {catalogSeed ? (
                         <p className="text-ink-400 text-sm">
-                            Biology inspired by {catalogSeed.biologyDisplayName} ({catalogSeed.scientificName}).
+                            {fillTopics(words.legendaryBiology, {name: catalogSeed.biologyDisplayName, scientific: catalogSeed.scientificName})}
                         </p>
                     ) : null}
                 </div>
@@ -223,27 +226,27 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
 
             {statsResult?.stats ? (
                 <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">Canonical stats</p>
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{entry.legendaryFormName} stat profile</h2>
+                    <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.legendaryStatsEyebrow}</p>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{fillTopics(words.legendaryStatsTitle, {name: entry.legendaryFormName})}</h2>
                     <SpeciesStatsSection
                         result={statsResult}
                         labels={{
-                            title: "Canonical game stats",
-                            description: "Legendary Earth Beasts carry flagship stats tied to their landmark capture site.",
-                            sourceLabel: "Stats source",
-                            dominance: "Dominance",
-                            speed: "Speed",
-                            size: "Size",
-                            intelligence: "Intelligence",
-                            rarity: "Rarity",
-                            sourceSpeciesProfile: "Indexed species profile",
-                            sourceAnalysisBase: "Analysis base",
-                            sourceAnalysisEffective: "Analysis effective",
-                            sourceRawJson: "Raw capture data",
-                            sourceGenerated: "Generated estimate",
-                            sourceNone: "Unavailable",
-                            unavailableTitle: "Stats unavailable",
-                            unavailableDescription: "Canonical stats are still syncing for this legendary animal."
+                            title: words.legendaryStatsLabelTitle,
+                            description: words.legendaryStatsLabelDescription,
+                            sourceLabel: words.legendaryStatsSourceLabel,
+                            dominance: words.legendaryStatsDominance,
+                            speed: words.legendaryStatsSpeed,
+                            size: words.legendaryStatsSize,
+                            intelligence: words.legendaryStatsIntelligence,
+                            rarity: words.legendaryStatsRarity,
+                            sourceSpeciesProfile: words.legendaryStatsSourceSpeciesProfile,
+                            sourceAnalysisBase: words.legendaryStatsSourceAnalysisBase,
+                            sourceAnalysisEffective: words.legendaryStatsSourceAnalysisEffective,
+                            sourceRawJson: words.legendaryStatsSourceRawJson,
+                            sourceGenerated: words.legendaryStatsSourceGenerated,
+                            sourceNone: words.legendaryStatsSourceNone,
+                            unavailableTitle: words.legendaryStatsUnavailableTitle,
+                            unavailableDescription: words.legendaryStatsUnavailableDescription
                         }}
                     />
                 </section>
@@ -252,15 +255,15 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
             {catalogSeed ? (
                 <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-6">
                     <div className="flex flex-col gap-3">
-                        <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">Field guide</p>
-                        <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Habitat, traits, and ecology</h2>
+                        <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.legendaryFieldGuideEyebrow}</p>
+                        <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.legendaryFieldGuideTitle}</h2>
                         <p className="text-ink-200 text-lg md:text-xl leading-8">
-                            <span className="text-white">Habitat:</span> {catalogSeed.captureSite}
+                            <span className="text-white">{words.legendaryHabitat}</span> {catalogSeed.captureSite}
                         </p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="  border border-line-300/80 bg-surface-800/60 p-5">
-                            <h3 className="text-white text-xl font-semibold">Signature traits</h3>
+                            <h3 className="text-white text-xl font-semibold">{words.legendaryTraits}</h3>
                             <ul className="mt-3 space-y-2 text-ink-200">
                                 {catalogSeed.signatureTraits.map((trait) => (
                                     <li key={trait}>{trait}</li>
@@ -268,7 +271,7 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
                             </ul>
                         </div>
                         <div className="  border border-line-300/80 bg-surface-800/60 p-5">
-                            <h3 className="text-white text-xl font-semibold">Interesting facts</h3>
+                            <h3 className="text-white text-xl font-semibold">{words.legendaryFacts}</h3>
                             <ul className="mt-3 space-y-2 text-ink-200">
                                 {catalogSeed.interestingFacts.map((fact) => (
                                     <li key={fact}>{fact}</li>
@@ -277,41 +280,41 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
                         </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-ink-200">
-                        <p><span className="text-white">Diet:</span> {catalogSeed.dietSummary}</p>
-                        <p><span className="text-white">Predators:</span> {catalogSeed.predatorsSummary}</p>
-                        <p><span className="text-white">Sleep pattern:</span> {catalogSeed.sleepPattern}</p>
-                        <p><span className="text-white">Lifespan:</span> {catalogSeed.lifespanEstimate}</p>
+                        <p><span className="text-white">{words.legendaryDiet}</span> {catalogSeed.dietSummary}</p>
+                        <p><span className="text-white">{words.legendaryPredators}</span> {catalogSeed.predatorsSummary}</p>
+                        <p><span className="text-white">{words.legendarySleep}</span> {catalogSeed.sleepPattern}</p>
+                        <p><span className="text-white">{words.legendaryLifespan}</span> {catalogSeed.lifespanEstimate}</p>
                     </div>
                 </section>
             ) : null}
 
             <section className="  border border-primary-500/40 bg-primary-900/10 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">Legendary power</p>
+                <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.legendaryPower}</p>
                 <h2 className="font-display font-bold text-4xl md:text-5xl text-white">{entry.power}</h2>
                 <p className="text-ink-100 text-lg md:text-xl leading-8">
-                    <span className="text-white">Lesson:</span> {entry.lesson}
+                    <span className="text-white">{words.legendaryLesson}</span> {entry.lesson}
                 </p>
                 <p className="text-ink-300 text-lg md:text-xl leading-8">
-                    <span className="text-white">Best for:</span> {entry.bestFor.join(", ")}
+                    <span className="text-white">{words.legendaryBestFor}</span> {entry.bestFor.join(", ")}
                 </p>
                 <p className="text-ink-300 text-base md:text-lg leading-7">
-                    <span className="text-white">Image direction:</span> {entry.imageDirection}
+                    <span className="text-white">{words.legendaryImageDirection}</span> {entry.imageDirection}
                 </p>
             </section>
 
             <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Are these really petrified animals?</h2>
+                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.legendaryPetrifiedTitle}</h2>
                 <p className="text-ink-200 text-lg md:text-xl leading-8">
-                    No. {entry.legendaryFormName} is inspired by a real place where natural rock, erosion, and human imagination overlap—not by a literal fossilized animal frozen in stone.
+                    {fillTopics(words.legendaryPetrifiedOne, {form: entry.legendaryFormName})}
                 </p>
                 <p className="text-ink-200 text-lg md:text-xl leading-8">
-                    In AnimalDex, {entry.legendaryFormName} is its own catalog species with flagship stats and a field guide. Its biology draws on {entry.displayName} ({entry.scientificName}) so the lesson stays educational and searchable.
+                    {fillTopics(words.legendaryPetrifiedTwo, {form: entry.legendaryFormName, display: entry.displayName, scientific: entry.scientificName})}
                 </p>
             </section>
 
             {entry.faq.length > 0 ? (
                 <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">FAQ</h2>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.faq}</h2>
                     {entry.faq.map((item) => (
                         <div key={item.question} className="  border border-line-300/80 bg-surface-800/60 p-5">
                             <h3 className="text-white text-xl font-semibold">{item.question}</h3>
@@ -323,7 +326,7 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
 
             {entry.sources.length > 0 ? (
                 <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Sources and further reading</h2>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.legendarySources}</h2>
                     <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {entry.sources.map((source) => (
                             <li key={source.href} className="list-none  border border-line-300/80 bg-surface-800/60 p-4">
@@ -343,7 +346,7 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
 
             {relatedEntries.length > 0 ? (
                 <section className="flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Related Legendary Earth Beasts</h2>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.legendaryRelated}</h2>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {relatedEntries.map((related) => (
                             <Link
@@ -362,12 +365,12 @@ export default async function LegendaryEarthBeastPage({params}: LegendaryEarthBe
             ) : null}
 
             <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-3 text-center items-center">
-                <p className="text-ink-300 text-sm uppercase tracking-[0.18em]">Updated {formatDate(locale, entry.updatedAt || entry.publishedAt)}</p>
+                <p className="text-ink-300 text-sm uppercase tracking-[0.18em]">{fillTopics(words.legendaryUpdated, {date: formatDate(locale, entry.updatedAt || entry.publishedAt)})}</p>
                 <p className="text-ink-200 text-lg md:text-xl max-w-3xl leading-8">
-                    Part of the AnimalDex Legendary Earth Beasts pillar guide. Explore all twenty formations, their flagship species pages, and the landmarks where they can be captured.
+                    {words.legendaryPillarNote}
                 </p>
                 <Link href={LEGENDARY_EARTH_BEASTS_PILLAR_PATH} className="text-primary-200 hover:text-primary-100" underline>
-                    Read the full Legendary Earth Beasts guide
+                    {words.legendaryPillarLink}
                 </Link>
             </section>
         </article>

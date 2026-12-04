@@ -4,26 +4,25 @@ import {EarnGhostCta, EarnPrimaryCta, EarnTrackLink} from "@/app/[locale]/(compo
 import {EarnFaqList, EarnKicker, EarnPageShell, EarnStatusPill} from "@/app/[locale]/(composited)/_components/earn/earn-page-shell";
 import {
     blogHrefs,
-    creditsAreNotCash,
     earnFacts,
     earnPaths,
-    earnProductPageMeta,
-    earnStatus,
-    guideEarnSteps,
     supportArticleHrefs
 } from "@/data/earn-economy";
 import {buildEarnPageMetadata, earnBreadcrumbList, earnFaqSchema} from "@/lib/earn-page-metadata";
+import {earnGuideSteps, fillEarnWords, pageEarnWords, type PageEarnWords} from "@/lib/page-earn-words";
 import {getAbsoluteUrl} from "@/lib/site";
+import {loadLocaleMessages} from "@/loaders/locale";
 
 const path = earnPaths.earn;
 
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {
     const locale = params.locale;
+    const words = pageEarnWords((await loadLocaleMessages(locale)).pageEarn);
     return buildEarnPageMetadata({
         locale,
         path,
-        title: earnProductPageMeta.earn.title,
-        description: earnProductPageMeta.earn.description,
+        title: words.earnMetaTitle,
+        description: words.earnMetaDescription,
         keywords: [
             "earn on AnimalDex",
             "AnimalDex earnings",
@@ -34,59 +33,63 @@ export async function generateMetadata({params}: {params: {locale: string}}): Pr
     });
 }
 
-const faqs = [
-    {
-        question: "Can I cash out AnimalDex Credits?",
-        answer: "No. Credits are a closed virtual currency for scans, unlocks, Packs, and in-app actions. They cannot be withdrawn or converted into Earnings."
-    },
-    {
-        question: "What can actually become real money?",
-        answer: "Virtual Wildlife Guides: when someone buys a guide AnimalDex built from your wild sightings, your share is released to Earnings 8 days after the purchase. Buying guides is coming soon. Creator Rewards and Sponsored Challenge cash are not currently paying."
-    },
-    {
-        question: "Do I need payouts set up to start?",
-        answer: "No. You can build a collection, check the Wildlife Guides made from your sightings, and join Sponsored Challenges without a payout method. Payouts are reviewed when Earnings become Available — they are not instant."
-    }
-];
+function earnFaqs(words: PageEarnWords) {
+    return [
+        {
+            question: words.earnFaq1Question,
+            answer: words.earnFaq1Answer
+        },
+        {
+            question: words.earnFaq2Question,
+            answer: words.earnFaq2Answer
+        },
+        {
+            question: words.earnFaq3Question,
+            answer: words.earnFaq3Answer
+        }
+    ];
+}
 
 export default async function EarnOnAnimalDexPage({params}: {params: {locale: string}}) {
     const locale = params.locale;
+    const words = pageEarnWords((await loadLocaleMessages(locale)).pageEarn);
+    const faqs = earnFaqs(words);
     const schema = [
         {
             "@context": "https://schema.org",
             "@type": "WebPage",
-            name: earnProductPageMeta.earn.title,
-            description: earnProductPageMeta.earn.description,
+            name: words.earnMetaTitle,
+            description: words.earnMetaDescription,
             url: getAbsoluteUrl(locale, path)
         },
         earnBreadcrumbList(locale, [
-            {name: "Home", path: "/"},
-            {name: "Ways to earn", path}
+            {name: words.breadcrumbHome, path: "/"},
+            {name: words.breadcrumbWaysToEarn, path}
         ]),
-        earnFaqSchema(locale, path, "Ways to earn on AnimalDex", faqs)
+        earnFaqSchema(locale, path, words.earnFaqSchemaName, faqs)
     ];
 
     return (
         <EarnPageShell schema={schema}>
             <header className="flex max-w-3xl flex-col gap-5">
-                <EarnKicker>Earn on AnimalDex</EarnKicker>
+                <EarnKicker>{words.earnKicker}</EarnKicker>
                 <h1 className="font-display text-5xl font-black uppercase leading-[0.9] tracking-[0.03em] text-white md:text-7xl">
-                    Ways to earn on AnimalDex
+                    {words.earnTitle}
                 </h1>
                 <p className="max-w-2xl text-lg leading-relaxed text-ink-200">
-                    AnimalDex has two separate economies. Credits power the collection. Earnings is the real-money ledger. They never mix.
+                    {words.earnIntro}
                 </p>
             </header>
 
             <section
-                aria-label="Credits are not cash"
+                aria-label={words.earnCreditsSectionLabel}
                 className="  border border-primary-200/25 bg-[#0A1A10] light:bg-surface-900 px-5 py-6 md:px-8 md:py-7"
             >
                 <p className="font-display text-2xl font-bold uppercase leading-tight tracking-[0.04em] text-primary-200 md:text-3xl">
-                    {creditsAreNotCash}
+                    {words.creditsAreNotCash}
                 </p>
                 <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-300 md:text-base">
-                    Score, Capture XP, Grade, Gifts, Packs, debate wins, and Credit Offers stay inside Credits. None of them become a bank transfer.
+                    {words.earnCreditsNote}
                 </p>
             </section>
 
@@ -94,57 +97,60 @@ export default async function EarnOnAnimalDexPage({params}: {params: {locale: st
                 <div className="flex flex-col gap-6 border-t border-primary-200/25 pt-6">
                     <div className="flex flex-wrap items-center gap-3">
                         <h2 id="two-ledgers" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                            Real-money Earnings
+                            {words.earnLedgerTitle}
                         </h2>
                     </div>
                     <p className="text-ink-300">
-                        Fiat recorded on the Earnings tab. Only these product areas may ever post money.
+                        {words.earnLedgerNote}
                     </p>
                     <ul className="flex flex-col divide-y divide-white/[0.07]">
                         <LedgerRow
                             href={earnPaths.wildlifeGuidesMarketplace}
                             event="earn_path_clicked"
                             label="wildlife_guides"
-                            title="Wildlife Guides"
-                            status={earnStatus.guides}
-                            detail="Virtual guides AnimalDex builds from your wild sightings, one per place. Buyers pay a small real-money fee; your share is released to Earnings 8 days after the purchase."
+                            title={words.earnRowGuidesTitle}
+                            status={words.statusGuides}
+                            detail={words.earnRowGuidesDetail}
                         />
                         <LedgerRow
                             href={earnPaths.creatorRewards}
                             event="earn_path_clicked"
                             label="creator_rewards"
-                            title="Creator Rewards"
-                            status={earnStatus.creatorRewards}
-                            detail="A company-funded pool for eligible live wildlife contribution during open reward periods. Not currently paying."
+                            title={words.earnRowCreatorTitle}
+                            status={words.statusCreatorRewards}
+                            detail={words.earnRowCreatorDetail}
                         />
                         <LedgerRow
                             href={earnPaths.sponsor}
                             event="earn_path_clicked"
                             label="sponsored_challenge_cash"
-                            title="Sponsored Challenge cash"
-                            status="PLANNED"
-                            detail="Deterministic cash grants may come later. Joining and achievement rewards are already live. Cash is not marketed as live."
+                            title={words.earnRowSponsorTitle}
+                            status={words.statusPlanned}
+                            detail={words.earnRowSponsorDetail}
                         />
                     </ul>
                 </div>
 
                 <div className="flex flex-col gap-6 border-t border-white/10 pt-6">
                     <h2 className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                        Credits
+                        {words.earnCreditsTitle}
                     </h2>
                     <p className="text-ink-300">
-                        Virtual currency you spend in the app. Useful. Not withdrawable.
+                        {words.earnCreditsLead}
                     </p>
                     <ul className="grid gap-3 text-sm text-ink-200 sm:grid-cols-2">
                         {[
-                            `Starter grant: ${earnFacts.starterCredits} Credits`,
-                            `Missions: 2–40 Credits`,
-                            `Referrals: +${earnFacts.referralInviterCredits} / +${earnFacts.referralInviteeCredits} after a friend’s first qualifying capture`,
-                            `First wild species: +${earnFacts.firstWildSpeciesCredits} Credit each`,
-                            `Sealed Packs: Credits after a ${earnFacts.packPlatformFeePercent}% platform fee`,
-                            "Public debates: the winning animal’s owner earns Credits, never cash",
-                            "Credit Offers: user-to-user Credit escrow",
-                            "Gifts: sender spends Credits; the recipient gets Capture XP, not cash"
+                            fillEarnWords(words.earnCreditFactStarter, {credits: earnFacts.starterCredits}),
+                            words.earnCreditFactMissions,
+                            fillEarnWords(words.earnCreditFactReferrals, {
+                                inviter: earnFacts.referralInviterCredits,
+                                invitee: earnFacts.referralInviteeCredits
+                            }),
+                            fillEarnWords(words.earnCreditFactFirstWild, {credits: earnFacts.firstWildSpeciesCredits}),
+                            fillEarnWords(words.earnCreditFactPacks, {percent: earnFacts.packPlatformFeePercent}),
+                            words.earnCreditFactDebates,
+                            words.earnCreditFactOffers,
+                            words.earnCreditFactGifts
                         ].map((item) => (
                             <li key={item} className="border-l border-primary-200/30 pl-3">
                                 {item}
@@ -152,20 +158,20 @@ export default async function EarnOnAnimalDexPage({params}: {params: {locale: st
                         ))}
                     </ul>
                     <Link href={supportArticleHrefs.whatCredits} className="text-sm font-semibold text-primary-200 hover:text-white">
-                        What are AnimalDex Credits? →
+                        {words.earnCreditsLink}
                     </Link>
                 </div>
             </section>
 
             <section aria-labelledby="guide-steps" className="flex flex-col gap-6">
                 <h2 id="guide-steps" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white md:text-4xl">
-                    How Wildlife Guides earn
+                    {words.earnGuideStepsTitle}
                 </h2>
                 <p className="max-w-2xl text-ink-300">
-                    A Wildlife Guide is virtual: advice from someone who has been there, not a tour. Buyers get your notes on every animal, a chat with you, and introductions to local people you met.
+                    {words.earnGuideStepsIntro}
                 </p>
                 <ol className="flex flex-col divide-y divide-white/[0.07]">
-                    {guideEarnSteps.map((step, index) => (
+                    {earnGuideSteps(words).map((step, index) => (
                         <li key={step.title} className="flex gap-4 py-4">
                             <span className="font-display text-2xl font-black text-primary-200">{index + 1}</span>
                             <span className="flex flex-col gap-1">
@@ -179,65 +185,65 @@ export default async function EarnOnAnimalDexPage({params}: {params: {locale: st
 
             <section aria-labelledby="choose-path" className="flex flex-col gap-8">
                 <h2 id="choose-path" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white md:text-4xl">
-                    Choose a path
+                    {words.earnChooseTitle}
                 </h2>
                 <div className="grid gap-10 md:grid-cols-3">
                     <PathBlock
                         href={earnPaths.wildlifeGuidesMarketplace}
                         event="earn_path_clicked"
                         label="wildlife_guides_page"
-                        kicker="Coming soon"
-                        title="Wildlife Guides"
-                        body="Log wild animals with location on. Each place with 3 or more species becomes a virtual guide you can check, price and share."
+                        kicker={words.earnPathGuidesKicker}
+                        title={words.earnPathGuidesTitle}
+                        body={words.earnPathGuidesBody}
                     />
                     <PathBlock
                         href={earnPaths.creatorRewards}
                         event="earn_path_clicked"
                         label="creator_rewards_page"
-                        kicker="Paused"
-                        title="Creator Rewards"
-                        body="Join and keep making genuine live captures. Reward periods are not open right now."
+                        kicker={words.earnPathCreatorKicker}
+                        title={words.earnPathCreatorTitle}
+                        body={words.earnPathCreatorBody}
                     />
                     <PathBlock
                         href={earnPaths.sponsor}
                         event="earn_path_clicked"
                         label="sponsor_page"
-                        kicker="For businesses"
-                        title="Sponsor a Challenge"
-                        body="Zoos, parks, and destinations can run a free-to-join Challenge. Enquire with the team."
+                        kicker={words.earnPathSponsorKicker}
+                        title={words.earnPathSponsorTitle}
+                        body={words.earnPathSponsorBody}
                     />
                 </div>
             </section>
 
             <section aria-labelledby="earn-faq" className="flex flex-col gap-6">
                 <h2 id="earn-faq" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                    Common questions
+                    {words.earnFaqTitle}
                 </h2>
                 <EarnFaqList items={faqs} />
             </section>
 
             <section className="flex flex-col gap-4 border-t border-white/[0.07] pt-10 md:flex-row md:items-center md:justify-between">
                 <p className="max-w-xl text-ink-300">
-                    Read the Help Center articles, or open the app and start building a live wild collection.
+                    {words.earnFooterNote}
                 </p>
                 <div className="flex flex-wrap gap-3">
                     <EarnPrimaryCta href={earnPaths.download} event="earn_page_cta_clicked" label="download">
-                        Get the app
+                        {words.earnCtaDownload}
                     </EarnPrimaryCta>
                     <EarnGhostCta href={supportArticleHrefs.howEarn} event="earn_page_cta_clicked" label="support_how_earn">
-                        Support: How earning works
+                        {words.earnCtaSupport}
                     </EarnGhostCta>
                 </div>
             </section>
 
             <p className="text-sm text-ink-400">
-                Related:{" "}
+                {words.earnRelated}{" "}
                 <Link href={blogHrefs.genuineContribution} className="text-primary-200 hover:text-white">
-                    How AnimalDex rewards genuine wildlife contribution
+                    {words.earnRelatedGenuine}
                 </Link>
                 {" · "}
                 <Link href={blogHrefs.becomeGuideHowTo} className="text-primary-200 hover:text-white">
-                    How to become a Wildlife Guide
+                    {words.earnRelatedBecomeGuide}
                 </Link>
             </p>
         </EarnPageShell>

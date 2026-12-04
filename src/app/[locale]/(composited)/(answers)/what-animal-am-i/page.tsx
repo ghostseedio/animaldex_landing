@@ -12,6 +12,8 @@ import {
 import {getAbsoluteAssetUrl, getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {getScopedTranslator} from "@/loaders/translation";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {ANSWERS_QUIZ_PREFIXES, answersSubset, answersWords, fillAnswers} from "@/lib/page-answers-words";
 import {quizAnimals, quizQuestions} from "@/data/what-animal-am-i-quiz";
 import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
 import CelebrityWildProfileCarousel from "./celebrity-wild-profile-carousel";
@@ -25,6 +27,7 @@ type WhatAnimalAmIPageProps = {
 
 export async function generateMetadata({params}: WhatAnimalAmIPageProps): Promise<Metadata> {
     const page = whatAnimalAmIPage;
+    const words = answersWords((await loadLocaleMessages(params.locale)).pageAnswers);
 
     return {
         title: page.metaTitle,
@@ -53,7 +56,7 @@ export async function generateMetadata({params}: WhatAnimalAmIPageProps): Promis
                     url: "/images/blog/what-animal-am-i/wild-profile-hero.webp",
                     width: 1200,
                     height: 630,
-                    alt: "Wild Profile triad: Gray Wolf as Origin, Honey Badger as Apex and Octopus as Active"
+                    alt: words.waaiOgAlt
                 }
             ]
         },
@@ -68,6 +71,7 @@ export async function generateMetadata({params}: WhatAnimalAmIPageProps): Promis
 
 export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps) {
     const t = await getScopedTranslator(params.locale, "whatAnimalAmI");
+    const words = answersWords((await loadLocaleMessages(params.locale)).pageAnswers);
     const page = whatAnimalAmIPage;
     const pageUrl = getAbsoluteUrl(params.locale, `/${page.slug}`);
     const articleSchema = {
@@ -113,12 +117,12 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
     const howToSchema = {
         "@context": "https://schema.org",
         "@type": "HowTo",
-        name: "How to find out what animal you are in AnimalDex",
+        name: words.waaiHowToName,
         description: page.metaDescription,
         step: page.howItWorks.map((step, index) => ({
             "@type": "HowToStep",
             position: index + 1,
-            name: `Step ${index + 1}`,
+            name: fillAnswers(words.waaiStep, {number: index + 1}),
             text: step
         }))
     };
@@ -141,15 +145,15 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
                         <div className="mt-8 grid gap-3 text-sm text-ink-300 sm:grid-cols-3">
                             <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
                                 <strong className="block text-2xl text-white">{quizQuestions.length}</strong>
-                                <span>Questions</span>
+                                <span>{words.waaiQuestions}</span>
                             </div>
                             <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
                                 <strong className="block text-2xl text-white">{quizAnimals.length}</strong>
-                                <span>Possible animals</span>
+                                <span>{words.waaiPossibleAnimals}</span>
                             </div>
                             <div className="rounded-md border border-white/10 bg-canvas-950/35 p-3">
                                 <strong className="block text-2xl text-white">{celebrityWildProfiles.length}</strong>
-                                <span>Example profiles</span>
+                                <span>{words.waaiExampleProfiles}</span>
                             </div>
                         </div>
                         <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -157,7 +161,7 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
                                 href="#quiz"
                                 className="inline-flex min-h-[3rem] items-center justify-center rounded-full bg-primary-400 px-6 text-base font-bold text-canvas-950 transition-colors hover:bg-primary-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-200"
                             >
-                                Start the quiz
+                                {words.waaiStartQuiz}
                             </a>
                             <Link href={`/blog/${page.blogSlug}`} underline className="text-lg text-primary-200 hover:text-primary-100">
                                 {t("readDeepGuide")}
@@ -167,7 +171,7 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
                     <div className="relative min-h-[27rem] border-t border-line-300 bg-canvas-950/35 lg:border-l lg:border-t-0">
                         <Image
                             src="/images/blog/what-animal-am-i/wild-profile-triad.webp"
-                            alt="Example result: Gray Wolf as Origin, Honey Badger as Apex and Octopus as Active"
+                            alt={words.waaiTriadAlt}
                             fill
                             priority
                             sizes="(min-width: 1024px) 36rem, 100vw"
@@ -175,14 +179,14 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent light:from-black/25" />
                         <div className="absolute inset-x-4 bottom-4 rounded-lg border border-white/10 light:border-line-200 bg-canvas-950/78 light:bg-surface-900/90 p-4 backdrop-blur">
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-200">Wild Profile</p>
-                            <p className="mt-1 text-sm leading-6 text-ink-200">Origin, Apex, and Active animal patterns in one personal profile.</p>
+                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-200">{words.waaiWildProfile}</p>
+                            <p className="mt-1 text-sm leading-6 text-ink-200">{words.waaiWildProfileNote}</p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <WhatAnimalQuiz copy={page.quiz} />
+            <WhatAnimalQuiz copy={page.quiz} words={answersSubset(words, ANSWERS_QUIZ_PREFIXES)} />
 
             <section aria-labelledby="test-measures-title" className="border-t border-line-300 pt-8">
                 <div className="mb-6 max-w-4xl">
@@ -205,7 +209,7 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
                 <div className="mb-6 max-w-4xl">
                     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{page.quiz.resultsEyebrow}</p>
                     <h2 id="quiz-results-title" className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">
-                        All {quizAnimals.length} animals you could meet
+                        {fillAnswers(words.waaiAllAnimals, {count: quizAnimals.length})}
                     </h2>
                     <p className="mt-3 text-lg leading-8 text-ink-200 md:text-xl">{page.quiz.resultsDescription}</p>
                 </div>
@@ -215,7 +219,7 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
                             <SpeciesArtworkImage
                                 slug={animal.slug}
                                 imageFile={animal.artworkFile}
-                                alt={`${animal.name} artwork`}
+                                alt={fillAnswers(words.waaiArtworkAlt, {name: animal.name})}
                                 className="h-16 w-16 shrink-0 rounded-md border border-line-300"
                                 sizes="64px"
                             />
@@ -238,7 +242,7 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
 
             <section className="border-t border-line-300 pt-8">
                 <div className="mb-6 max-w-4xl">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">Profile anatomy</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{words.waaiAnatomyEyebrow}</p>
                     <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{t("rolesTitle")}</h2>
                     <p className="mt-3 text-lg leading-8 text-ink-200 md:text-xl">{t("rolesDescription")}</p>
                 </div>
@@ -254,13 +258,13 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
 
             <section className="border-t border-line-300 pt-8">
                 <div className="mb-6 max-w-4xl">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">How it works</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{words.waaiHowEyebrow}</p>
                     <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{t("howTitle")}</h2>
                 </div>
                 <ol className="grid gap-4 md:grid-cols-3">
                     {page.howItWorks.map((step, index) => (
                         <li key={step} className="rounded-lg border border-line-300 bg-surface-900/70 p-5">
-                            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-200">Step {index + 1}</span>
+                            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-200">{fillAnswers(words.waaiStep, {number: index + 1})}</span>
                             <p className="mt-4 text-base leading-7 text-ink-200 md:text-lg">{step}</p>
                         </li>
                     ))}
@@ -280,13 +284,14 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
                     openSpecies: t("openSpecies"),
                     previous: t("previous"),
                     next: t("next"),
-                    slideLabel: t("slideLabel")
+                    slideLabel: t("slideLabel"),
+                    artworkAlt: words.waaiArtworkAlt
                 }}
             />
 
             <section className="grid gap-8 border-y border-line-300 py-10 lg:grid-cols-[0.7fr_1.3fr]">
                 <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">Why dynamic</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{words.waaiWhyEyebrow}</p>
                     <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{t("whyNotTitle")}</h2>
                 </div>
                 <div className="grid gap-4">
@@ -300,7 +305,7 @@ export default async function WhatAnimalAmIPage({params}: WhatAnimalAmIPageProps
 
             <section className="grid gap-8 lg:grid-cols-[0.55fr_1.45fr]">
                 <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">Answers</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-200">{words.waaiAnswersEyebrow}</p>
                     <h2 className="mt-2 font-display text-3xl font-bold text-white md:text-5xl">{t("faqTitle")}</h2>
                     <p className="mt-3 text-base leading-7 text-ink-300 md:text-lg">{t("faqDescription")}</p>
                 </div>

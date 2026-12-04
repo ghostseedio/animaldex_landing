@@ -6,15 +6,14 @@ import LegendaryEarthBeastsHubGrid from "@/app/[locale]/(composited)/legendary-e
 import {
     getLaunchPriorityLegendaryEarthBeasts,
     LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH,
-    legendaryEarthBeastEntries,
-    legendaryEarthBeastsHubDescription,
-    legendaryEarthBeastsHubFaq,
-    legendaryEarthBeastsHubTitle
+    legendaryEarthBeastEntries
 } from "@/data/legendary-earth-beasts";
 import {contentThumb} from "@/data/content-thumbnails";
 import {getSpeciesBySlug} from "@/data/species";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getAbsoluteUrl} from "@/lib/site";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {fillTopics, pageTopicsWords} from "@/lib/page-topics-words";
 
 type LegendaryEarthBeastsHubPageProps = {
     params: {
@@ -26,12 +25,13 @@ const hubFeaturedImage = legendaryEarthBeastEntries.find((beast) => beast.slug =
 
 export async function generateMetadata({params}: LegendaryEarthBeastsHubPageProps): Promise<Metadata> {
     const {locale} = params;
+    const words = pageTopicsWords((await loadLocaleMessages(locale)).pageTopics);
 
     return buildContentMetadata({
         locale,
         pathname: LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH,
-        title: legendaryEarthBeastsHubTitle,
-        description: legendaryEarthBeastsHubDescription,
+        title: words.legendaryHubTitle,
+        description: words.legendaryHubDescription,
         keywords: [
             "legendary earth beasts",
             "rocks that look like animals",
@@ -52,6 +52,11 @@ export async function generateMetadata({params}: LegendaryEarthBeastsHubPageProp
 
 export default async function LegendaryEarthBeastsHubPage({params}: LegendaryEarthBeastsHubPageProps) {
     const {locale} = params;
+    const words = pageTopicsWords((await loadLocaleMessages(locale)).pageTopics);
+    const hubFaq = [1, 2, 3, 4, 5, 6].map((number) => ({
+        question: words[`legendaryHubFaq${number}Q` as keyof typeof words],
+        answer: words[`legendaryHubFaq${number}A` as keyof typeof words]
+    }));
     const pageUrl = getAbsoluteUrl(locale, LEGENDARY_EARTH_BEASTS_CANONICAL_BASE_PATH);
     const launchBeasts = getLaunchPriorityLegendaryEarthBeasts(10);
     const linkedSpecies = Array.from(
@@ -68,8 +73,8 @@ export default async function LegendaryEarthBeastsHubPage({params}: LegendaryEar
         {
             "@context": "https://schema.org",
             "@type": "CollectionPage",
-            name: legendaryEarthBeastsHubTitle,
-            description: legendaryEarthBeastsHubDescription,
+            name: words.legendaryHubTitle,
+            description: words.legendaryHubDescription,
             url: pageUrl,
             inLanguage: locale
         },
@@ -86,7 +91,7 @@ export default async function LegendaryEarthBeastsHubPage({params}: LegendaryEar
         {
             "@context": "https://schema.org",
             "@type": "FAQPage",
-            mainEntity: legendaryEarthBeastsHubFaq.map((item) => ({
+            mainEntity: hubFaq.map((item) => ({
                 "@type": "Question",
                 name: item.question,
                 acceptedAnswer: {
@@ -103,38 +108,38 @@ export default async function LegendaryEarthBeastsHubPage({params}: LegendaryEar
 
             <header className="flex flex-col gap-6 text-center items-center max-w-5xl mx-auto">
                 <p className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm">
-                    AnimalDex feature hub
+                    {words.legendaryHubEyebrow}
                 </p>
                 <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl text-white leading-[0.95]">
-                    Legendary Earth Beasts
+                    {words.legendaryName}
                 </h1>
                 <p className="text-lg md:text-xl xl:text-2xl text-ink-200 leading-9">
-                    Real animal species awakened by mythic landforms. Visit places where caves, mountains, cliffs, and coastlines look like dragons, serpents, elephants, bears, whales, and more—then capture the real species behind each legendary form.
+                    {words.legendaryHubLead}
                 </p>
             </header>
 
             <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4 max-w-5xl mx-auto w-full">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Real species. Mythic places. {SHOWS_BATTLE_TIER_AND_POWER ? "S-tier" : "Legendary"} captures.</h2>
+                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{SHOWS_BATTLE_TIER_AND_POWER ? words.legendaryHubRealTitleTier : words.legendaryHubRealTitle}</h2>
                 <p className="text-ink-200 text-lg md:text-xl leading-8">
-                    Legendary Earth Beasts are not fantasy-only monsters. Each entry pairs a real scientific species with a real-world formation or cultural site—from Naka Cave and Dragon Head Mountain to Elephant Rock, Sigiriya, Devils Tower, and Hin Sam Wan.
+                    {words.legendaryHubRealBodyOne}
                 </p>
                 <p className="text-ink-200 text-lg md:text-xl leading-8">
-                    The goal in AnimalDex is simple: travel to the formation, capture respectfully from a public viewpoint, and unlock the real animal with its legendary form, power, and lesson.
+                    {words.legendaryHubRealBodyTwo}
                 </p>
             </section>
 
             <section className="flex flex-col gap-6">
                 <div className="flex flex-col gap-3">
-                    <h2 className="font-display font-bold text-4xl md:text-5xl text-white">All 20 Legendary Earth Beasts</h2>
+                    <h2 className="font-display font-bold text-4xl md:text-5xl text-white">{words.legendaryHubAllTitle}</h2>
                     <p className="text-ink-300 text-lg md:text-xl max-w-4xl">
-                        Filter by legendary type, respectful-capture sites, dragons and serpents, mammal titans, or ocean beasts.
+                        {words.legendaryHubAllNote}
                     </p>
                 </div>
-                <LegendaryEarthBeastsHubGrid beasts={legendaryEarthBeastEntries} />
+                <LegendaryEarthBeastsHubGrid beasts={legendaryEarthBeastEntries} words={words} />
             </section>
 
             <section className="  border border-primary-500/30 bg-primary-900/10 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Strongest launch picks</h2>
+                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.legendaryHubPicksTitle}</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {launchBeasts.map((beast, index) => (
                         <Link
@@ -143,7 +148,7 @@ export default async function LegendaryEarthBeastsHubPage({params}: LegendaryEar
                             className="rounded-2xl border border-line-300/80 bg-surface-900/70 px-4 py-4 hover:border-primary-500/40 transition-colors"
                         >
                             <span className="text-primary-200 text-xs uppercase tracking-[0.18em]">
-                                Launch pick {index + 1}
+                                {fillTopics(words.legendaryHubPickLabel, {number: index + 1})}
                             </span>
                             <span className="block font-display text-2xl font-bold text-white mt-1">
                                 {beast.legendaryFormName}
@@ -155,22 +160,22 @@ export default async function LegendaryEarthBeastsHubPage({params}: LegendaryEar
             </section>
 
             <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-5">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Start capturing in AnimalDex</h2>
+                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.legendaryHubStartTitle}</h2>
                 <p className="text-ink-200 text-lg md:text-xl leading-8 max-w-4xl">
-                    Legendary Earth Beasts extend the normal capture loop: identify wildlife, collect species, and learn from real places—not just pets, zoos, and backyard animals.
+                    {words.legendaryHubStartBody}
                 </p>
                 <div className="flex flex-wrap gap-3">
                     <Link
                         href="/capture-animals-app"
                         className="rounded-full border border-primary-500/40 bg-primary-500/10 px-5 py-3 text-primary-100 hover:bg-primary-500/20 transition-colors"
                     >
-                        Capture animals app
+                        {words.legendaryHubCaptureApp}
                     </Link>
                     <Link
                         href="/best-animal-identification-app"
                         className="rounded-full border border-line-300 bg-surface-800/80 px-5 py-3 text-white hover:border-primary-500/30 transition-colors"
                     >
-                        Animal identification app
+                        {words.legendaryHubIdApp}
                     </Link>
                 </div>
                 <StoreLinks variant="text" />
@@ -178,9 +183,9 @@ export default async function LegendaryEarthBeastsHubPage({params}: LegendaryEar
 
             {linkedSpecies.length > 0 ? (
                 <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Species anchors in the catalog</h2>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.legendaryHubSpeciesTitle}</h2>
                     <p className="text-ink-200 text-lg md:text-xl">
-                        Every Legendary Earth Beast links to a real species page where the biology, lesson, and field-guide context already live.
+                        {words.legendaryHubSpeciesBody}
                     </p>
                     <div className="flex flex-wrap gap-2">
                         {linkedSpecies.map((species) => (
@@ -197,8 +202,8 @@ export default async function LegendaryEarthBeastsHubPage({params}: LegendaryEar
             ) : null}
 
             <section id="faq" className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">FAQ</h2>
-                {legendaryEarthBeastsHubFaq.map((item) => (
+                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.faq}</h2>
+                {hubFaq.map((item) => (
                     <div key={item.question} className="  border border-line-300/80 bg-surface-800/60 p-5">
                         <h3 className="text-white text-xl font-semibold">{item.question}</h3>
                         <p className="text-ink-200 text-base md:text-lg mt-2 leading-7">{item.answer}</p>

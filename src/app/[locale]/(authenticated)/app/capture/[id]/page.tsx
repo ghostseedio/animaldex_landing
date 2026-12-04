@@ -2,6 +2,8 @@ import {notFound} from "next/navigation";
 import CaptureDetailClient, {type CaptureDetailViewer} from "@/app/[locale]/(authenticated)/app/capture/[id]/capture-detail-client";
 import NativeRangeMapCard from "@/app/[locale]/(composited)/animals/[slug]/native-range-map-card";
 import SpeciesGrowthPanel from "@/app/[locale]/(composited)/animals/[slug]/species-growth-panel";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {pageProfileWords} from "@/lib/page-profile-words";
 import SpeciesRankingCarousel from "@/app/[locale]/(composited)/animals/[slug]/species-ranking-carousel";
 import {getAppCaptureDetail, getAuthenticatedAppContext, getPublicCaptureDetail} from "@/data/authenticated-app";
 import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
@@ -25,12 +27,13 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
     // iOS opens every card in the same ScanResultView: an owned entry
     // (`isSavedEntry`) or a public one with a `spotter`. Try the owner read
     // first, then the public Discover row.
-    const [owned, context, companionWords, captureWords, {words: arkWords}] = await Promise.all([
+    const [owned, context, companionWords, captureWords, {words: arkWords}, messages] = await Promise.all([
         getAppCaptureDetail(params.id),
         getAuthenticatedAppContext(),
         getCompanionWords(params.locale),
         getCaptureWords(params.locale),
-        getArkWords(params.locale)
+        getArkWords(params.locale),
+        loadLocaleMessages(params.locale).catch(() => null)
     ]);
     const [publicDetail, ownedMediaAssets, isMarkedAsPet] = await Promise.all([
         owned ? null : getPublicCaptureDetail(params.id),
@@ -142,6 +145,7 @@ export default async function CaptureResultPage({params}: {params: {locale: stri
             qualityName={primaryQuality}
             growth={growth}
             compareOnly
+            words={pageProfileWords(messages?.pageProfile)}
             settingTag={capture.settingTag}
             labels={{
                 apexPathEyebrow: t("growthApexPathEyebrow"),

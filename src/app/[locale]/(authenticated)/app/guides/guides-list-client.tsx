@@ -10,6 +10,7 @@ import {GUIDE_BAND, GuideBandHeader, GuideCoverTiles} from "@/components/wildlif
 import type {ProfileShopLabels} from "@/app/[locale]/(composited)/u/[handle]/profile-shop-labels";
 import type {GuideBought, GuideSeller, MyWildlifeGuides} from "@/lib/virtual-wildlife-guides";
 import {APP_GUIDES_WORDS_EN, fillGuideWords, type AppGuidesWords} from "@/lib/app-guides-words";
+import {PAGE_PROFILE_WORDS_EN, type PageProfileWords} from "@/lib/page-profile-words";
 
 /** The author's name as buyers see it (lib guideAuthorName), with the fallback in the reader's words. */
 function authorName(seller: GuideSeller | null | undefined, words: AppGuidesWords) {
@@ -18,7 +19,7 @@ function authorName(seller: GuideSeller | null | undefined, words: AppGuidesWord
     return words.anExplorer;
 }
 
-export default function GuidesListClient({initial, bought, labels, locale, guideSales, words = APP_GUIDES_WORDS_EN}: {initial: MyWildlifeGuides | null; bought: GuideBought[]; labels: ProfileShopLabels; locale: string; guideSales: boolean; words?: AppGuidesWords}) {
+export default function GuidesListClient({initial, bought, labels, locale, guideSales, words = APP_GUIDES_WORDS_EN, profileWords = PAGE_PROFILE_WORDS_EN}: {initial: MyWildlifeGuides | null; bought: GuideBought[]; labels: ProfileShopLabels; locale: string; guideSales: boolean; words?: AppGuidesWords; profileWords?: PageProfileWords}) {
     /** iOS `ShopPresentation.guideEarnSteps`, in the reader's words. */
     const earnSteps = [
         {title: words.howStep1Title, detail: words.howStep1Detail},
@@ -51,7 +52,7 @@ export default function GuidesListClient({initial, bought, labels, locale, guide
                         />
                     )
                 ) : null}
-                <OwnerShopGuides initial={initial} labels={labels} locale={locale} guideSales={guideSales} />
+                <OwnerShopGuides initial={initial} labels={labels} locale={locale} guideSales={guideSales} words={profileWords} />
                 {bought.length > 0 ? (
                     <>
                         <GuideBandHeader title={words.boughtHeader} />

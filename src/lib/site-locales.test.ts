@@ -10,6 +10,10 @@ import {APP_HOME_WORDS_EN} from "./app-home-words";
 import {APP_MARKET_WORDS_EN} from "./app-market-words";
 import {APP_GUIDES_WORDS_EN} from "./app-guides-words";
 import {APP_IMPORT_WORDS_EN} from "./app-import-words";
+import {ANSWERS_WORDS_EN} from "./page-answers-words";
+import {PAGE_EARN_WORDS_EN} from "./page-earn-words";
+import {PAGE_TOPICS_WORDS_EN} from "./page-topics-words";
+import {PAGE_PROFILE_WORDS_EN} from "./page-profile-words";
 
 /**
  * The site's two locale files stay in step: every English string has an
@@ -113,10 +117,11 @@ test("each Ark bundle is translated, not English carried over (a few cognates an
     }
 });
 
-test("the /app screens' words (Translations 48 web): en.json is the code's English, id.json has every key", () => {
+test("the /app screens' and public pages' words (Translations 48 web): en.json is the code's English, id.json has every key", () => {
     const en = readJson("en.json");
     const id = readJson("id.json");
-    const areas = {appHome: APP_HOME_WORDS_EN, appMarket: APP_MARKET_WORDS_EN, appGuides: APP_GUIDES_WORDS_EN, appImport: APP_IMPORT_WORDS_EN};
+    const areas = {appHome: APP_HOME_WORDS_EN, appMarket: APP_MARKET_WORDS_EN, appGuides: APP_GUIDES_WORDS_EN, appImport: APP_IMPORT_WORDS_EN,
+        pageAnswers: ANSWERS_WORDS_EN, pageEarn: PAGE_EARN_WORDS_EN, pageTopics: PAGE_TOPICS_WORDS_EN, pageProfile: PAGE_PROFILE_WORDS_EN};
     for (const [namespace, english] of Object.entries(areas)) {
         assert.deepEqual(en[namespace], english, `en.json ${namespace}`);
         const translated = (id[namespace] ?? {}) as Messages;

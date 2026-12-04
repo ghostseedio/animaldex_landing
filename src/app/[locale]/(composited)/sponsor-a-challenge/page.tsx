@@ -4,26 +4,31 @@ import {EarnGhostCta, EarnPrimaryCta} from "@/app/[locale]/(composited)/_compone
 import {EarnFaqList, EarnKicker, EarnPageShell, EarnStatusPill} from "@/app/[locale]/(composited)/_components/earn/earn-page-shell";
 import {
     blogHrefs,
-    challengeObjectives,
     earnPaths,
-    earnProductPageMeta,
-    earnStatus,
-    sponsorAudiences,
     sponsorMailto,
     supportArticleHrefs
 } from "@/data/earn-economy";
 import {buildEarnPageMetadata, earnBreadcrumbList, earnFaqSchema} from "@/lib/earn-page-metadata";
+import {
+    earnChallengeObjectives,
+    earnSponsorAudiences,
+    earnSponsorSteps,
+    pageEarnWords,
+    type PageEarnWords
+} from "@/lib/page-earn-words";
 import {getAbsoluteUrl} from "@/lib/site";
+import {loadLocaleMessages} from "@/loaders/locale";
 
 const path = earnPaths.sponsor;
 
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {
     const locale = params.locale;
+    const words = pageEarnWords((await loadLocaleMessages(locale)).pageEarn);
     return buildEarnPageMetadata({
         locale,
         path,
-        title: earnProductPageMeta.sponsor.title,
-        description: earnProductPageMeta.sponsor.description,
+        title: words.sponsorMetaTitle,
+        description: words.sponsorMetaDescription,
         keywords: [
             "sponsor wildlife challenge",
             "wildlife app sponsorship",
@@ -35,80 +40,77 @@ export async function generateMetadata({params}: {params: {locale: string}}): Pr
     });
 }
 
-const faqs = [
-    {
-        question: "Is this a sweepstake or prize draw?",
-        answer: "No. Collectors join free. There is no paid entry, no random winner, and no prize pool. Completion follows published objectives."
-    },
-    {
-        question: "Can we launch a Challenge from a dashboard today?",
-        answer: "Not yet. There is no self-serve sponsor portal. AnimalDex configures the Challenge with you after an enquiry."
-    },
-    {
-        question: "Do people win cash today?",
-        answer: "Achievement rewards are available today. Deterministic cash rewards may exist later. They are not live and should not be promised to visitors."
-    }
-];
-
-const steps = [
-    {title: "Tell us the goal", detail: "A zoo launch, an exhibition, a destination season, or a conservation week — what should people actually do?"},
-    {title: "Define place, dates, and objective", detail: "Venue or radius, start and end, and whether the goal is unique animals, capture count, or active days."},
-    {title: "AnimalDex configures the Challenge", detail: "Rules, eligibility, and presentation are set with the team. You do not publish this yourself yet."},
-    {title: "Collectors participate free", detail: "They join in AnimalDex, capture under the rules, and can earn the achievement when they finish."},
-    {title: "Review what happened", detail: "We can discuss participation after the window. We do not claim a live sponsor analytics suite that is not in product."}
-];
+function sponsorFaqs(words: PageEarnWords) {
+    return [
+        {
+            question: words.sponsorFaq1Question,
+            answer: words.sponsorFaq1Answer
+        },
+        {
+            question: words.sponsorFaq2Question,
+            answer: words.sponsorFaq2Answer
+        },
+        {
+            question: words.sponsorFaq3Question,
+            answer: words.sponsorFaq3Answer
+        }
+    ];
+}
 
 export default async function SponsorAChallengePage({params}: {params: {locale: string}}) {
     const locale = params.locale;
+    const words = pageEarnWords((await loadLocaleMessages(locale)).pageEarn);
+    const faqs = sponsorFaqs(words);
+    const steps = earnSponsorSteps(words);
     const schema = [
         {
             "@context": "https://schema.org",
             "@type": "WebPage",
-            name: earnProductPageMeta.sponsor.title,
-            description: earnProductPageMeta.sponsor.description,
+            name: words.sponsorMetaTitle,
+            description: words.sponsorMetaDescription,
             url: getAbsoluteUrl(locale, path)
         },
         earnBreadcrumbList(locale, [
-            {name: "Home", path: "/"},
-            {name: "Sponsor a Challenge", path}
+            {name: words.breadcrumbHome, path: "/"},
+            {name: words.sponsorBreadcrumb, path}
         ]),
-        earnFaqSchema(locale, path, "Sponsor an AnimalDex Challenge", faqs)
+        earnFaqSchema(locale, path, words.sponsorFaqSchemaName, faqs)
     ];
 
     return (
         <EarnPageShell schema={schema}>
             <header className="flex max-w-4xl flex-col gap-5">
                 <div className="flex flex-wrap items-center gap-3">
-                    <EarnKicker>Sponsored Challenges</EarnKicker>
-                    <EarnStatusPill>{earnStatus.sponsoredChallenges}</EarnStatusPill>
+                    <EarnKicker>{words.sponsorKicker}</EarnKicker>
+                    <EarnStatusPill>{words.statusSponsored}</EarnStatusPill>
                 </div>
                 <h1 className="font-display text-5xl font-black uppercase leading-[0.88] tracking-[0.02em] text-white md:text-7xl">
-                    Sponsor a Challenge.
+                    {words.sponsorTitle}
                 </h1>
                 <p className="max-w-2xl text-lg leading-relaxed text-ink-200">
-                    Turn real-world wildlife discovery into a branded experience people can actually take part in. Businesses can sponsor free-to-join AnimalDex Challenges.
+                    {words.sponsorIntro}
                 </p>
                 <p className="text-sm uppercase tracking-[0.14em] text-ink-400">
-                    {earnStatus.challengeAchievements}. {earnStatus.challengeCash}.
+                    {words.statusChallengeAchievements}. {words.statusChallengeCash}.
                 </p>
             </header>
 
             <section aria-labelledby="what-is" className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
                 <div>
                     <h2 id="what-is" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                        What an AnimalDex Challenge is
+                        {words.sponsorWhatTitle}
                     </h2>
                     <p className="mt-5 max-w-xl text-ink-300">
-                        In the app, a Sponsored Challenge is a time-boxed campaign. Collectors join at no cost, follow published rules, and complete an objective. Apple is not a sponsor of these Challenges.
+                        {words.sponsorWhatBody}
                     </p>
                     <p className="mt-4 max-w-xl text-sm text-ink-400">
-                        This is not the public website’s animal-versus-animal comparison pages, and it is not the app’s debates.
+                        {words.sponsorWhatNot}
                     </p>
                 </div>
                 <div>
-                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary-200">Possible objectives</h3>
+                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary-200">{words.sponsorObjectivesTitle}</h3>
                     <ul className="mt-5 space-y-5">
-                        {challengeObjectives.map((objective) => (
+                        {earnChallengeObjectives(words).map((objective) => (
                             <li key={objective.id}>
                                 <p className="font-display text-xl font-bold uppercase text-white">{objective.title}</p>
                                 <p className="mt-1 text-sm text-ink-300">{objective.detail}</p>
@@ -116,17 +118,17 @@ export default async function SponsorAChallengePage({params}: {params: {locale: 
                         ))}
                     </ul>
                     <p className="mt-6 text-sm text-ink-400">
-                        A campaign can also require live camera captures, block imports, set a minimum Grade, lock to a species type or setting, or bind to a venue and discovery radius.
+                        {words.sponsorRulesNote}
                     </p>
                 </div>
             </section>
 
             <section aria-labelledby="who">
                 <h2 id="who" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                    Who is this for?
+                    {words.sponsorWhoTitle}
                 </h2>
                 <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                    {sponsorAudiences.map((audience) => (
+                    {earnSponsorAudiences(words).map((audience) => (
                         <div key={audience.title}>
                             <h3 className="font-display text-lg font-bold uppercase tracking-[0.06em] text-primary-200">
                                 {audience.title}
@@ -139,7 +141,7 @@ export default async function SponsorAChallengePage({params}: {params: {locale: 
 
             <section aria-labelledby="how">
                 <h2 id="how" className="font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                    How it works
+                    {words.sponsorHowTitle}
                 </h2>
                 <ol className="mt-8 space-y-6">
                     {steps.map((step, index) => (
@@ -156,35 +158,35 @@ export default async function SponsorAChallengePage({params}: {params: {locale: 
 
             <section aria-labelledby="sponsor-faq">
                 <h2 id="sponsor-faq" className="mb-6 font-display text-3xl font-black uppercase tracking-[0.04em] text-white">
-                    Before you enquire
+                    {words.sponsorFaqTitle}
                 </h2>
                 <EarnFaqList items={faqs} />
             </section>
 
             <section className="flex flex-col gap-5 border-t border-white/[0.07] pt-10">
-                <h2 className="font-display text-2xl font-bold uppercase text-white">Talk to us about a Challenge</h2>
+                <h2 className="font-display text-2xl font-bold uppercase text-white">{words.sponsorCtaTitle}</h2>
                 <p className="max-w-2xl text-ink-300">
-                    Send the organisation name, campaign purpose, venue or region, dates, intended objective, and whether you want an achievement, a later cash conversation, or both. We reply from the same contact route used for partnerships.
+                    {words.sponsorCtaBody}
                 </p>
                 <div className="flex flex-wrap gap-3">
                     <EarnPrimaryCta href={sponsorMailto} event="sponsor_cta_clicked" label="mailto" external>
-                        Sponsor a Challenge
+                        {words.sponsorCtaButton}
                     </EarnPrimaryCta>
                     <EarnGhostCta href={`${earnPaths.contact}#sponsors`} event="sponsor_cta_clicked" label="contact_sponsors">
-                        Other contact routes
+                        {words.sponsorCtaContact}
                     </EarnGhostCta>
                 </div>
                 <p className="text-sm text-ink-400">
                     <Link href={blogHrefs.whatSponsoredChallenge} className="text-primary-200 hover:text-white">
-                        What is a sponsored wildlife challenge?
+                        {words.sponsorLinkWhat}
                     </Link>
                     {" · "}
                     <Link href={blogHrefs.sponsoredForBusiness} className="text-primary-200 hover:text-white">
-                        How Sponsored Challenges work for businesses
+                        {words.sponsorLinkBusiness}
                     </Link>
                     {" · "}
                     <Link href={supportArticleHrefs.howSponsor} className="text-primary-200 hover:text-white">
-                        Support: how to sponsor
+                        {words.sponsorLinkSupport}
                     </Link>
                 </p>
             </section>

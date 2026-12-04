@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import type {Map as LeafletMap} from "leaflet";
 import type {ProfileLocationVisit} from "@/data/public-profiles";
 import {MAP_DARK_TILE_CLASS, MAP_TILE_ATTRIBUTION, MAP_TILE_MAX_ZOOM, MAP_TILE_URL} from "@/lib/map-tiles";
+import {fillProfileWords, type PageProfileWords} from "@/lib/page-profile-words";
 
 /** iOS `ProfileLocationVisit.mapRegion` floors the span at 0.05°, so one area never zooms to street level. */
 const MIN_SPAN_DEGREES = 0.05;
@@ -16,7 +17,7 @@ const NEON = "#A7F432";
  * cell (`buildLocationVisits`), and each is drawn as an area of that size, so
  * the map never claims more precision than the page publishes.
  */
-export default function ProfileLocationsMap({visits}: {visits: ProfileLocationVisit[]}) {
+export default function ProfileLocationsMap({visits, words}: {visits: ProfileLocationVisit[]; words: PageProfileWords}) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const mapRef = useRef<LeafletMap | null>(null);
     const plotted = visits.filter((visit) => visit.latitude != null && visit.longitude != null);
@@ -58,7 +59,7 @@ export default function ProfileLocationsMap({visits}: {visits: ProfileLocationVi
                     opacity: 0.7,
                     fillColor: NEON,
                     fillOpacity: 0.16 + weight * 0.14
-                }).bindTooltip(`${visit.label} · ${visit.captureCount} ${visit.captureCount === 1 ? "capture" : "captures"}`).addTo(map);
+                }).bindTooltip(`${visit.label} · ${fillProfileWords(visit.captureCount === 1 ? words.captureCountOne : words.captureCountOther, {count: visit.captureCount})}`).addTo(map);
                 leaflet.marker(position, {
                     interactive: false,
                     keyboard: false,
@@ -91,11 +92,11 @@ export default function ProfileLocationsMap({visits}: {visits: ProfileLocationVi
             <div
                 ref={containerRef}
                 role="img"
-                aria-label={`Map of ${plotted.length} approximate capture areas`}
+                aria-label={fillProfileWords(words.mapAria, {count: plotted.length})}
                 className="h-[28rem] w-full"
             />
             <p className="theme-dark pointer-events-none absolute bottom-3 left-3 z-[400] rounded-full bg-black/60 px-3 py-1.5 text-[0.62rem] font-bold text-white/55 backdrop-blur">
-                Approximate locations
+                {words.approximateLocations}
             </p>
         </div>
     );

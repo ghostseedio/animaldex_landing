@@ -80,6 +80,8 @@ import {
 import {getLegendaryCatalogSeedByBeastSlug} from "@/data/legendary-earth-beasts-catalog-seed";
 import {getLegendaryCaptureRequirementMessage} from "@/lib/legendary-earth-beast-capture";
 import {getScopedTranslator} from "@/loaders/translation";
+import {loadLocaleMessages as loadProfileLocaleMessages} from "@/loaders/locale";
+import {pageProfileWords} from "@/lib/page-profile-words";
 import {getPublishedEnglishAnimalStaticParams} from "@/lib/published-seo-page-data";
 import {getAbsoluteAssetUrl, getAbsoluteUrl, getLocalePath} from "@/lib/site";
 import {articleAuthorship, ogCardImageUrl, speciesTaxonJsonLd} from "@/lib/seo/structured-data";
@@ -426,6 +428,8 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
     const {locale, slug} = params;
     const t = await getScopedTranslator(locale, "animals");
     const rankingsT = await getScopedTranslator(locale, "rankings");
+    // Power Fusion and Apply It Your Way (the growth card's own words).
+    const profileWords = pageProfileWords((await loadProfileLocaleMessages(locale))?.pageProfile);
     // The Play tab's Power line, its Trials and "Talk to it", in the reader's language.
     const companionWords = await getCompanionWords(locale);
     const entry = await getSpeciesPageData(slug);
@@ -1311,6 +1315,7 @@ export default async function SpeciesPage({params}: SpeciesPageProps) {
                         growth={growthContext}
                         compareOnly
                         settingTag={featuredCaptureSetting}
+                        words={profileWords}
                         labels={{
                             apexPathEyebrow: t("growthApexPathEyebrow"),
                             apexInsightTitle: t("growthApexInsightTitle"),

@@ -6,8 +6,11 @@ import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
 import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
 import {QuizAnimal, QuizResult, WildProfileRole, quizQuestions, scoreQuiz} from "@/data/what-animal-am-i-quiz";
 import {WILD_PROFILE_INTERVIEW_PATH, type whatAnimalAmIPage} from "@/data/what-animal-am-i-page";
+import {fillAnswers} from "@/lib/page-answers-words";
 
 type QuizCopy = typeof whatAnimalAmIPage.quiz;
+/** The words this quiz writes itself (`waaiQuestionLabel`, `waaiYouAre*`, `waaiArtworkAlt`): the page sends only those. */
+type QuizWords = Record<string, string>;
 
 const STORAGE_KEY = "animaldex:what-animal-quiz:v1";
 
@@ -62,13 +65,13 @@ const ROLE_ACCENTS: Record<WildProfileRole, string> = {
     active: "text-violet-300"
 };
 
-function RoleCard({role, animal, copy}: {role: Exclude<WildProfileRole, "origin">; animal: QuizAnimal; copy: QuizCopy}) {
+function RoleCard({role, animal, copy, words}: {role: Exclude<WildProfileRole, "origin">; animal: QuizAnimal; copy: QuizCopy; words: QuizWords}) {
     return (
         <article className="flex flex-col gap-4 rounded-lg border border-line-300 bg-surface-900/70 p-5 sm:flex-row sm:items-start md:p-6">
             <SpeciesArtworkImage
                 slug={animal.slug}
                 imageFile={animal.artworkFile}
-                alt={`${animal.name} artwork`}
+                alt={fillAnswers(words.waaiArtworkAlt, {name: animal.name})}
                 className="h-20 w-20 shrink-0 rounded-md border border-line-300"
                 sizes="80px"
             />
@@ -88,11 +91,13 @@ function RoleCard({role, animal, copy}: {role: Exclude<WildProfileRole, "origin"
 function ResultCard({
     result,
     copy,
+    words,
     onRetake,
     headingRef
 }: {
     result: QuizResult;
     copy: QuizCopy;
+    words: QuizWords;
     onRetake: () => void;
     headingRef: RefObject<HTMLHeadingElement>;
 }) {
@@ -105,7 +110,7 @@ function ResultCard({
                     <SpeciesArtworkImage
                         slug={origin.slug}
                         imageFile={origin.artworkFile}
-                        alt={`${origin.name} artwork`}
+                        alt={fillAnswers(words.waaiArtworkAlt, {name: origin.name})}
                         className="aspect-[4/3] w-full border-b border-line-300 md:aspect-auto md:min-h-[18rem] md:border-b-0 md:border-r"
                         sizes="(min-width: 768px) 18rem, 100vw"
                     />
@@ -118,7 +123,7 @@ function ResultCard({
                             tabIndex={-1}
                             className="font-display text-3xl font-bold leading-tight text-white focus:outline-none md:text-5xl"
                         >
-                            You are {/^[AEIOU]/.test(origin.name) ? "an" : "a"} {origin.name}
+                            {fillAnswers(/^[AEIOU]/.test(origin.name) ? words.waaiYouAreAn : words.waaiYouAreA, {name: origin.name})}
                         </h3>
                         <p className="text-base font-semibold text-primary-100 md:text-lg">
                             {origin.archetype} <span className="font-normal text-ink-300">— {copy.roles.origin.meaning.toLowerCase()}</span>
@@ -130,8 +135,8 @@ function ResultCard({
             </article>
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <RoleCard role="apex" animal={apex} copy={copy} />
-                <RoleCard role="active" animal={active} copy={copy} />
+                <RoleCard role="apex" animal={apex} copy={copy} words={words} />
+                <RoleCard role="active" animal={active} copy={copy} words={words} />
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -162,7 +167,7 @@ function ResultCard({
     );
 }
 
-export default function WhatAnimalQuiz({copy}: {copy: QuizCopy}) {
+export default function WhatAnimalQuiz({copy, words}: {copy: QuizCopy; words: QuizWords}) {
     const [answers, setAnswers] = useState<Record<string, string>>({});
     const [result, setResult] = useState<QuizResult | null>(null);
     const [showHint, setShowHint] = useState(false);
@@ -238,7 +243,7 @@ export default function WhatAnimalQuiz({copy}: {copy: QuizCopy}) {
             </div>
 
             {result ? (
-                <ResultCard result={result} copy={copy} onRetake={retake} headingRef={resultHeadingRef} />
+                <ResultCard result={result} copy={copy} words={words} onRetake={retake} headingRef={resultHeadingRef} />
             ) : (
                 <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
                     <ol className="flex flex-col gap-4">
@@ -250,10 +255,10 @@ export default function WhatAnimalQuiz({copy}: {copy: QuizCopy}) {
                                         className={`rounded-lg border bg-surface-900/70 p-4 md:p-6 ${missing ? "border-primary-300/70" : "border-line-300"}`}
                                     >
                                         <legend className="sr-only">
-                                            Question {questionIndex + 1} of {total}: {question.prompt}
+                                            {fillAnswers(words.waaiQuestionLegend, {number: questionIndex + 1, total, prompt: question.prompt})}
                                         </legend>
                                         <p aria-hidden="true" className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-200">
-                                            Question {questionIndex + 1} of {total}
+                                            {fillAnswers(words.waaiQuestionLabel, {number: questionIndex + 1, total})}
                                         </p>
                                         <h3 aria-hidden="true" className="mt-2 font-display text-xl font-bold text-white md:text-2xl">
                                             {question.prompt}

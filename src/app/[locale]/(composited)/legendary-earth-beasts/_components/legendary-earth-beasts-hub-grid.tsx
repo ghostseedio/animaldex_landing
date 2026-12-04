@@ -11,9 +11,23 @@ import {
     type LegendaryEarthBeast,
     type LegendaryEarthBeastHubFilterId
 } from "@/data/legendary-earth-beasts";
+import {fillTopics, type PageTopicsWords} from "@/lib/page-topics-words";
 
 type LegendaryEarthBeastsHubGridProps = {
     beasts: LegendaryEarthBeast[];
+    words: PageTopicsWords;
+};
+
+/** The filter chip's words, by the filter's id (the data keeps the English label as a fallback). */
+const FILTER_WORD_KEYS: Record<LegendaryEarthBeastHubFilterId, keyof PageTopicsWords> = {
+    all: "legendaryFilterAll",
+    mythic: "legendaryFilterMythic",
+    geo: "legendaryFilterGeo",
+    cultural: "legendaryFilterCultural",
+    sacred: "legendaryFilterSacred",
+    "dragon-serpent": "legendaryFilterDragonSerpent",
+    "mammal-titans": "legendaryFilterMammalTitans",
+    "ocean-beasts": "legendaryFilterOceanBeasts"
 };
 
 function FilterChip({
@@ -38,7 +52,7 @@ function FilterChip({
     );
 }
 
-export default function LegendaryEarthBeastsHubGrid({beasts}: LegendaryEarthBeastsHubGridProps) {
+export default function LegendaryEarthBeastsHubGrid({beasts, words}: LegendaryEarthBeastsHubGridProps) {
     const [activeFilter, setActiveFilter] = useState<LegendaryEarthBeastHubFilterId>("all");
 
     const filteredBeasts = useMemo(
@@ -52,7 +66,7 @@ export default function LegendaryEarthBeastsHubGrid({beasts}: LegendaryEarthBeas
                 {legendaryEarthBeastHubFilters.map((filter) => (
                     <FilterChip
                         key={filter.id}
-                        label={filter.label}
+                        label={words[FILTER_WORD_KEYS[filter.id]] ?? filter.label}
                         selected={activeFilter === filter.id}
                         onClick={() => setActiveFilter(filter.id)}
                     />
@@ -60,7 +74,7 @@ export default function LegendaryEarthBeastsHubGrid({beasts}: LegendaryEarthBeas
             </div>
 
             <p className="text-ink-300 text-sm md:text-base">
-                Showing {filteredBeasts.length} of {beasts.length} Legendary Earth Beasts
+                {fillTopics(words.legendaryGridShowing, {shown: filteredBeasts.length, total: beasts.length})}
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -83,12 +97,12 @@ export default function LegendaryEarthBeastsHubGrid({beasts}: LegendaryEarthBeas
                                 </span>
                                 {SHOWS_BATTLE_TIER_AND_POWER ? (
                                     <span className="rounded-full border border-line-300 px-3 py-1 text-ink-300 text-xs">
-                                        Tier {beast.tier}
+                                        {fillTopics(words.legendaryGridTier, {tier: beast.tier})}
                                     </span>
                                 ) : null}
                                 {beast.respectfulCaptureNote ? (
                                     <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-amber-200 text-xs">
-                                        Respectful capture
+                                        {words.legendaryRespectful}
                                     </span>
                                 ) : null}
                             </div>
@@ -102,7 +116,7 @@ export default function LegendaryEarthBeastsHubGrid({beasts}: LegendaryEarthBeas
                                 {beast.captureSite.split(",")[0]}
                             </p>
                             <p className="text-ink-300 text-sm md:text-base leading-7">
-                                Power: <span className="text-white">{beast.power}</span>
+                                {words.legendaryGridPower}{" "}<span className="text-white">{beast.power}</span>
                             </p>
                         </div>
                     </Link>

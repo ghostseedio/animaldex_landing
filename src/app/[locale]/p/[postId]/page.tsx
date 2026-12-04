@@ -22,6 +22,8 @@ import {getAbsoluteAssetUrl, getAbsoluteUrl, getLocalePath} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {arkMomentWords} from "@/lib/ark-moments";
+import {appHomeWords} from "@/lib/app-home-words";
+import {AppHomeWordsProvider} from "@/lib/app-home-words-context";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -151,6 +153,7 @@ export default async function DiscoverPostPage({params}: DiscoverPostPageProps) 
                     type="application/ld+json"
                     dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd.length === 1 ? jsonLd[0] : jsonLd).replace(/</g, "\\u003c")}}
                 />
+                <AppHomeWordsProvider words={appHomeWords(messages?.appHome)}>
                 <DiscoverHome
                     locale={params.locale}
                     timeline={[post]}
@@ -165,6 +168,7 @@ export default async function DiscoverPostPage({params}: DiscoverPostPageProps) 
                     shareBand={<PostShareBand labels={shareLabels} animal={shareAnimal} />}
                     sharePanel={<PostSharePanel labels={shareLabels} animal={shareAnimal} />}
                 />
+                </AppHomeWordsProvider>
             </AppShell>
         </AppCreditsProvider>
     );

@@ -3,6 +3,8 @@ import {ProfilePageBody} from "@/app/[locale]/(composited)/u/[handle]/profile-pa
 import ShareReferralCapture from "@/components/store/share-referral-capture";
 import {getPublicProfileCard, normalizePublicHandle} from "@/data/public-profiles";
 import {profileOgImagePath} from "@/lib/og/profile-og-card";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {fillProfileWords, pageProfileWords} from "@/lib/page-profile-words";
 import {getAbsoluteUrl, getLocalePath} from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -22,16 +24,23 @@ export async function generateMetadata({params}: PublicProfilePageProps): Promis
     const profile = await getPublicProfileCard(handle);
     if (!profile) return {};
 
+    const messages = await loadLocaleMessages(params.locale);
+    const words = pageProfileWords(messages?.pageProfile);
     const pathname = profilePath(profile.username);
     const url = getAbsoluteUrl(params.locale, pathname);
     const title = `${profile.displayName} (@${profile.username})`;
-    const description = `${profile.displayName}'s public AnimalDex card: ${profile.captureCount} captures, ${profile.speciesCount} species, and a collector score of ${profile.collectorScore}.`;
+    const description = fillProfileWords(words.metaDescription, {
+        name: profile.displayName,
+        captures: profile.captureCount,
+        species: profile.speciesCount,
+        score: profile.collectorScore
+    });
     // The branded card (name, handle, their best animals) rather than the bare avatar.
     const image = {
         url: profileOgImagePath(profile.username, profile.captureCount),
         width: 1200,
         height: 630,
-        alt: `${profile.displayName}'s AnimalDex profile`
+        alt: fillProfileWords(words.metaImageAlt, {name: profile.displayName})
     };
 
     return {
