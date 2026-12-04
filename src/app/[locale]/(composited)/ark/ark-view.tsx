@@ -965,6 +965,19 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         // cardModule: a card tapped before its chunk was in is measured once it mounts.
     }, [selected, herd, recoveringBand, cardModule]);
 
+    // The page's top chrome covers the top of the world at home: the scene fits the island below it (LOOK brief 4: a
+    // phone's opening showed the island under the toolbar). The notices column starts where the chrome ends.
+    const notesRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        const notes = notesRef.current;
+        if (!ready || !notes?.parentElement) return;
+        const top = () => sceneRef.current?.setViewTop?.(notes.offsetTop);
+        top();
+        const observer = new ResizeObserver(top);
+        for (const row of Array.from(notes.parentElement.children)) observer.observe(row);
+        return () => observer.disconnect();
+    }, [ready]);
+
     // MARK: Its life story
 
     useEffect(() => {
@@ -1549,7 +1562,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             lines={selected ? {on: linesOn, onToggle: () => arkSetRelationLinesOn(!linesOn), label: `${words.relations?.title ?? "Around it"}: ${words.relations?.lines ?? "Lines"}`, hint: words.relations?.note ?? "Shows who could, never who will."} : null}
                         />
 
-                        <div className="pointer-events-none col-span-2 row-start-3 flex min-w-0 flex-col items-start gap-2 self-start md:col-span-1 md:row-start-2">
+                        <div ref={notesRef} className="pointer-events-none col-span-2 row-start-3 flex min-w-0 flex-col items-start gap-2 self-start md:col-span-1 md:row-start-2">
                             {/* The loading card (decision rows, loading lane): the load's stages, the bar, the newest arrival. */}
                             {!failed && !(unavailable && !snapshot) && !loadGaveUp ? <ArkLoaderCard state={load} words={words} newest={newestAboard ?? newestFromArk} locale={locale} offer={liteOffer && !settled && !liteShown ? {label: arkLiteWords(words.liteView).switchLite, onPick: switchToLite} : null} /> : null}
                             {replay ? (

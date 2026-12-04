@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import {OPENING_DEFAULT, openingStart} from "@/ark-scene/opening-light";
+import {sunAzimuth, sunElevation} from "@/lib/ark-daylight";
+
+// Lane LOOK brief 4 (coordinator 70, 2026-12-04): a phone newcomer's first seconds. The flight starts once the first
+// frame is up (it played behind the poster), the home view fits the part the page's chrome leaves uncovered, and with
+// the sun low the flight starts facing the light.
+
+const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
+const scene = read("src/ark-scene/index.ts");
+const view = read("src/app/[locale]/(composited)/ark/ark-view.tsx");
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+test("with the sun low the opening starts facing it, a little to the side nearer home; high or at night as before", () => {
+    let low = 0;
+    for (let h = 0; h < 24; h += 0.25) {
+        const start = openingStart(h, 0);
+        const elevation = sunElevation(h);
+        if (elevation < -3 || elevation > 20) {
+            assert.deepEqual(start, {...OPENING_DEFAULT, facingLight: false}, `hour ${h}`);
+            continue;
+        }
+        low++;
+        assert.equal(start.facingLight, true);
+        assert.equal(start.polar, 0.9);
+        // Opposite the sun, 0.6 rad to one side.
+        const off = Math.abs(wrap(start.azimuth - ((sunAzimuth(h) * Math.PI) / 180 + Math.PI)));
+        assert.ok(Math.abs(off - 0.6) < 1e-9, `hour ${h}: ${off}`);
+        // The side nearer home.
+        const other = wrap(2 * ((sunAzimuth(h) * Math.PI) / 180 + Math.PI) - start.azimuth);
+        assert.ok(Math.abs(wrap(start.azimuth)) <= Math.abs(other) + 1e-9, `hour ${h}`);
+    }
+    assert.ok(low > 0, "some hours have a low sun");
+    assert.match(scene, /const start = openingStart\(hoursNow\(\), home\.azimuth\);\n\s+spherical\.set\(maxDistance \* 0\.98, start\.polar, start\.azimuth\);/);
+});
+
+test("the opening flight waits for the first frame (and a moment), and a touch first cancels it", () => {
+    assert.match(scene, /const OPENING_AFTER_READY = 0\.35;/);
+    assert.match(scene, /if \(openingPending && startedAt \/ 1000 - readyAt >= OPENING_AFTER_READY\) \{/);
+    assert.match(scene, /openingPending = null;\n\s+opening = false;/);
+});
+
+test("the page's top chrome is reported to the scene; at home the view moves below it and backs out by the share covered", () => {
+    assert.match(scene, /const coveredTop = \(\) => \(insetBottom > 0 \? 0 : Math\.min\(chromeTop, height \* 0\.45\)\);/);
+    assert.match(scene, /const fit = height > 0 \? height \/ Math\.max\(height - coveredTop\(\), 1\) : 1;/);
+    assert.match(scene, /: -coveredTop\(\);/);
+    assert.match(scene, /setViewTop: \(topPixels(: number)?\) => \{/);
+    // A negative inset is applied (it was cleared as "none"), and the runtime's bottom bar never goes below the screen.
+    assert.match(scene, /if \(Math\.abs\(inset\) < 0\.5\) camera\.clearViewOffset\(\);/);
+    assert.match(scene, /runtime\.drawnFrame\(startedAt, Math\.max\(inset, 0\)\);/);
+    assert.match(scene, /inset: Math\.max\(insetTarget, 0\)/);
+    // The page: where its notices column starts is where the chrome ends.
+    assert.match(view, /<div ref=\{notesRef\} className="pointer-events-none col-span-2 row-start-3/);
+    assert.match(view, /const top = \(\) => sceneRef\.current\?\.setViewTop\?\.\(notes\.offsetTop\);/);
+});

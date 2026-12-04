@@ -273,6 +273,7 @@ function perchLimb(perchId: string | null): {radius: number} | null {
 }
 // Grounding (motion 100x pass, lane L3): true bases, the drawn ground, perches on real branches, the runtime check.
 import {MOUTH_SHARE, strikeReach} from "@/ark-control/contact";
+import {openingStart} from "@/ark-scene/opening-light";
 import {benthicCreep, edgeBase, inPlaceLift, livesUnderWater, shadowFootprint, wadeBase} from "@/ark-scene/grounding/contact";
 import {descendsHeadFirst, placedTrunk, trunkFrame} from "@/ark-scene/tree-climb";
 import {strideOf, trunkGaitOf, TrunkHitch, trunkWorkAt} from "@/ark-scene/trunk-hitch";
@@ -528,6 +529,8 @@ const IDLE_DRIFT_AFTER = 9;
 /** The idle drift's speed (OrbitControls' autoRotateSpeed: 2π/60 rad/s per unit). */
 const DRIFT_SPEED = 0.18;
 const OPENING_SECONDS = 4.6;
+/** The opening flight begins this long (s) after the first frame: as the poster starts to give way (its second good frame). */
+const OPENING_AFTER_READY = 0.35;
 /** Within this distance (m) an animal glances at the camera now and then (more often the sharper it is). */
 const GLANCE_WITHIN = 14;
 /** Past this distance (m) a small animal's model is not drawn (its marker is), unless it is someone's own or selected. */
@@ -1637,6 +1640,21 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // is islands mode only: the reach is the two islands' from the start.)
     let maxDistance = island ? wildFrame().reachIslands : wildFrame().reach;
     controls.maxDistance = maxDistance;
+    // (The view's inset: here, before the home view reads it.)
+    let inset = 0;
+    let insetTarget = 0;
+    /** The bars box's height over a selected animal's head, and its gap (CSS px): kept clear above it in the apps' embed. */
+    const SELECTION_BARS_ROOM = 120;
+    /** The card's own height at the foot (`setViewInset`), and that plus what the page draws over the top: the view's covered part. */
+    let insetBottom = 0;
+    let insetCovered = 0;
+    /**
+     * LOOK brief 4: how far the page's own controls reach down over the view's top (CSS px, `setViewTop`): with no card
+     * open, the view's middle moves down to the middle of the part left uncovered (a negative inset) and the home view
+     * backs out to fit in it, so a newcomer on a phone sees the island, the sea and the town, not a crop of jungle.
+     */
+    let chromeTop = 0;
+    const coveredTop = () => (insetBottom > 0 ? 0 : Math.min(chromeTop, height * 0.45));
     controls.minPolarAngle = 0.12;
     controls.maxPolarAngle = 1.36;
     controls.rotateSpeed = 0.55;
@@ -10210,6 +10228,8 @@ const walkOf = (slug: string): number => {
     const offset = new Vector3();
     const spherical = new Spherical();
 
+    /** The opening flight, waiting for the world to be shown (`OPENING_AFTER_READY`); a touch first cancels it. */
+    let openingPending: (() => void) | null = null;
     const fly = (target: Vector3, distance: number, seconds = 1.1, polar?: number, azimuth?: number, then?: () => void) => {
         distance = Math.min(Math.max(distance, controls.minDistance), maxDistance);
         spherical.setFromVector3(offset.copy(camera.position).sub(controls.target));
@@ -10253,6 +10273,10 @@ const walkOf = (slug: string): number => {
     controls.addEventListener("start", () => {
         stopWatch();
         flight = null;
+        if (openingPending) {
+            openingPending = null;
+            opening = false;
+        }
         lastTouch = performance.now() / 1000;
         userTouchAt = lastTouch;
         cameraHeld = true;
@@ -10306,7 +10330,9 @@ const walkOf = (slug: string): number => {
     /** The whole world in view, from the south and above (`islands/views.ts`: per world, with the town or without). */
     const homeView = () => {
         const view = wildHomeView(width / Math.max(height, 1), FOV, island ? island.origin : null, Boolean(options.wildAnimals));
-        return {target: new Vector3(view.target.x, view.target.y, view.target.z), distance: view.distance, polar: view.polar, azimuth: view.azimuth};
+        // (LOOK brief 4: the whole framing in the part the page leaves uncovered: backed out by the share covered.)
+        const fit = height > 0 ? height / Math.max(height - coveredTop(), 1) : 1;
+        return {target: new Vector3(view.target.x, view.target.y, view.target.z), distance: Math.min(view.distance * fit, maxDistance), polar: view.polar, azimuth: view.azimuth};
     };
 
     // Keep the view over the world and above the ground.
@@ -11819,15 +11845,9 @@ const walkOf = (slug: string): number => {
 
     // MARK: Size
 
-    let inset = 0;
-    let insetTarget = 0;
-    /** The bars box's height over a selected animal's head, and its gap (CSS px): kept clear above it in the apps' embed. */
-    const SELECTION_BARS_ROOM = 120;
-    /** The card's own height at the foot (`setViewInset`), and that plus what the page draws over the top: the view's covered part. */
-    let insetBottom = 0;
-    let insetCovered = 0;
     const applyInset = () => {
-        if (inset < 0.5) camera.clearViewOffset();
+        // (Negative: the page's chrome over the top at home, the view moved down below it.)
+        if (Math.abs(inset) < 0.5) camera.clearViewOffset();
         else camera.setViewOffset(width, height, 0, inset / 2, width, height);
         camera.updateProjectionMatrix();
     };
@@ -12042,10 +12062,18 @@ const walkOf = (slug: string): number => {
     } else if (opening) {
         // The opening: from high over the sea, a slow descent and arc onto the island.
         controls.target.copy(home.target).add(new Vector3(0, 0, -10));
-        spherical.set(maxDistance * 0.98, 0.62, -0.95);
+        // (LOOK brief 4: with the sun low, from facing its light: `opening-light.ts`.)
+        const start = openingStart(hoursNow(), home.azimuth);
+        spherical.set(maxDistance * 0.98, start.polar, start.azimuth);
         camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
         controls.update();
-        fly(home.target, home.distance, OPENING_SECONDS, home.polar, home.azimuth, afterOpening);
+        // (LOOK brief 4: the flight waits for the world to be shown (the poster gives way at its second good frame): it
+        // played behind the poster and the loading card, a newcomer saw its last two seconds. Home as it is then: framed
+        // below the page's controls once the page has said where they reach, `setViewTop`.)
+        openingPending = () => {
+            const to = homeView();
+            fly(to.target, to.distance, OPENING_SECONDS, to.polar, to.azimuth, afterOpening);
+        };
     } else {
         spherical.set(home.distance, home.polar, home.azimuth);
         controls.target.copy(home.target);
@@ -15559,7 +15587,7 @@ const walkOf = (slug: string): number => {
         perf.lap("status");
         placeSelectionBars();
         perf.lap("labels");
-        runtime.drawnFrame(startedAt, inset);
+        runtime.drawnFrame(startedAt, Math.max(inset, 0));
         perf.lap("runtime");
 
         const spent = performance.now() - startedAt;
@@ -15657,6 +15685,11 @@ const walkOf = (slug: string): number => {
             // (The low tier starts at a steady 30 on a touch device.)
             if (pacer) runtime.setPaceCap(pacer.interval);
             options.onReady?.();
+        }
+        if (openingPending && startedAt / 1000 - readyAt >= OPENING_AFTER_READY) {
+            const begin = openingPending;
+            openingPending = null;
+            begin();
         }
     };
     runtime.onWake = () => {
@@ -17001,8 +17034,12 @@ const walkOf = (slug: string): number => {
             insetBottom = Math.max(0, Math.min(bottomPixels, height * 0.7));
             // (Framing whole above the card only for a page that says what covers the top too: the apps' embed.)
             insetCovered = topPixels === undefined ? 0 : Math.min(insetBottom + top, height * 0.88);
-            insetTarget = Math.max(0, Math.min(insetBottom - top, height * 0.6));
+            insetTarget = insetBottom > 0 ? Math.max(0, Math.min(insetBottom - top, height * 0.6)) : -coveredTop();
             if (insetCovered > before + 1) refitAboveCard();
+        },
+        setViewTop: (topPixels) => {
+            chromeTop = Math.max(0, topPixels);
+            if (insetBottom <= 0) insetTarget = -coveredTop();
         },
         view: (): ArkCameraView => {
             spherical.setFromVector3(offset.copy(camera.position).sub(controls.target));
@@ -17045,7 +17082,7 @@ const walkOf = (slug: string): number => {
             const under = heightAt(middle.x, middle.z) < top - 0.15 ? Math.max(top - middle.y, 0) : 0;
             return {x: middle.x, y: middle.y, z: middle.z, ground, length: entry.length, height: entry.ghost ? Math.min(entry.drawnHeight, entry.length * 0.6) : entry.drawnHeight, awake: entry.awake, yaw: entry.yawNow ?? 0, act: entry.act?.state ?? null, shown: Boolean(entry.middle) && !entry.held && !entry.act?.hidden, under};
         },
-        relationView: () => ({layer: labelLayer, width, height, inset: insetTarget}),
+        relationView: () => ({layer: labelLayer, width, height, inset: Math.max(insetTarget, 0)}),
         screenOf: (x, y, z, out) => {
             relationPoint.set(x, y, z).project(camera);
             out.front = relationPoint.z < 1;

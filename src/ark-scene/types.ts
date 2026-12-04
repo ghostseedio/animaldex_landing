@@ -574,6 +574,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * is then between the two, and a selected animal is framed whole in that part (`fitAboveCard`).
      */
     setViewInset: (bottomPixels: number, topPixels?: number) => void;
+    /** LOOK brief 4: how far the page's controls cover the view's top (CSS px); with no card open the view frames below them. */
+    setViewTop?: (topPixels: number) => void;
     /**
      * Show the chat's animal as a visitor at the landing (or none). Returns
      * the visitor's id, which `select` and `setTalking` take.
