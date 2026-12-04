@@ -51,7 +51,7 @@ export type ArkSelectionByline =
     | {kind: "text"; text: string};
 
 /** What the host adds to the selected animal's box: who brought it, and its Talk link (null: not talkable). */
-export type ArkSelectionExtras = {byline: ArkSelectionByline | null; talk: {label: string; href: string} | null; /** V1: one short line of its own (the scene's: "Last one in the wild", "Lone"); absent: none. */ mark?: string | null; /** ARK-MATING-SHOWN: a bar under the mark (0..1) with its words (a clutch's countdown); absent: none. */ progress?: {share: number; label: string} | null};
+export type ArkSelectionExtras = {byline: ArkSelectionByline | null; talk: {label: string; href: string} | null; /** V1: one short line of its own (the scene's: "Last one in the wild", "Lone"); absent: none. */ mark?: string | null; /** ARK-MATING-SHOWN: a bar under the mark (0..1) with its words (a clutch's countdown); absent: none. */ progress?: {share: number; label: string} | null; /** Its sex beside the Talk button (owner 12-05): the big card's ♂ / ♀ and its word for a screen reader; absent or null: unknown, nothing shown. */ sex?: {text: string; label: string} | null};
 
 /** A tap on one of the box's links; the host answers true when it handled it (the link then does not navigate). */
 export type ArkSelectionLink = {kind: "profile"; handle: string} | {kind: "talk"; slug: string; animalId: string};
@@ -123,6 +123,7 @@ export class ArkSelectionBars {
     private readonly name: HTMLDivElement;
     private readonly nameText: HTMLSpanElement;
     private readonly talk: HTMLAnchorElement;
+    private readonly sex: HTMLSpanElement;
     private readonly byline: HTMLDivElement;
     private readonly mark: HTMLDivElement;
     /** ARK-MATING-SHOWN: the countdown's bar (a progressbar with its words as its label) and its words under it. */
@@ -182,7 +183,7 @@ export class ArkSelectionBars {
         };
         // The name line: the species' name, and the Talk button at its end when there is one.
         const name = document.createElement("div");
-        Object.assign(name.style, {display: "none", alignItems: "center", gap: "5px", maxWidth: `${NAME_MAX_PX + ICON_PX + 9}px`, paddingBottom: "1px"});
+        Object.assign(name.style, {display: "none", alignItems: "center", gap: "5px", maxWidth: `${NAME_MAX_PX + 2 * ICON_PX + 15}px`, paddingBottom: "1px"});
         const nameText = document.createElement("span");
         nameText.dir = "auto";
         nameText.setAttribute("aria-hidden", "true");
@@ -203,7 +204,13 @@ export class ArkSelectionBars {
             background: "rgba(143, 214, 148, 0.22)",
             textDecoration: "none"
         });
-        name.append(nameText, talk);
+        // Male or female beside the Talk button (owner, coordinator 70, 12-05): the big card's ♂ / ♀ in its colour
+        // (`ark-sex.tsx`, primary-200); nothing when the sex is unknown.
+        const sex = document.createElement("span");
+        sex.dataset.arkBarsSex = "";
+        sex.setAttribute("role", "img");
+        Object.assign(sex.style, {display: "none", flex: "0 0 auto", font: `600 ${ICON_PX + 1}px/1 ${FONT}`, color: "rgb(167, 244, 50)", textShadow: "0 1px 2px rgba(0, 0, 0, 0.45)"});
+        name.append(nameText, sex, talk);
         // Its rhythm (lane ark-sd-align): a small dot before its name, in rhythm with its kind's System Dynamics (green),
         // slightly off (amber), out of rhythm (red); the card says it in words. None until it is worked out.
         const head = document.createElement("div");
@@ -218,6 +225,7 @@ export class ArkSelectionBars {
         this.name = name;
         this.nameText = nameText;
         this.talk = talk;
+        this.sex = sex;
         // Who brought it, under the name.
         const byline = document.createElement("div");
         byline.dataset.arkBarsBy = "";
@@ -370,6 +378,13 @@ export class ArkSelectionBars {
             if (this.talk.getAttribute("href") !== talk.href) this.talk.href = talk.href;
             this.talk.setAttribute("aria-label", talk.label);
             this.talk.title = talk.label;
+        }
+        const sexed = label ? extras?.sex ?? null : null;
+        this.sex.style.display = sexed ? "inline-block" : "none";
+        if (sexed && this.sex.textContent !== sexed.text) {
+            this.sex.textContent = sexed.text;
+            this.sex.setAttribute("aria-label", sexed.label);
+            this.sex.title = sexed.label;
         }
         this.setByline(extras?.byline ?? null);
         const mark = label ? extras?.mark?.trim() || "" : "";

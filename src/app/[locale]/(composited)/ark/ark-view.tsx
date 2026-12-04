@@ -762,7 +762,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                         selectionExtras: (animal) => arkSelectionExtras({
                             animal,
                             founder: foundersRef.current.animals[animal.id]?.brought_by ?? null,
-                            words: {broughtBy: words.founders.card.broughtBy, bornAboard: words.life.bornAboard, talkA: talkTitles.a, talkAn: talkTitles.an},
+                            words: {broughtBy: words.founders.card.broughtBy, bornAboard: words.life.bornAboard, talkA: talkTitles.a, talkAn: talkTitles.an, male: words.sex?.male, female: words.sex?.female},
                             locale: siteLocale
                         }),
                         onSelectionLink: (link) => link.kind === "profile" ? postArkOpenProfile(window as unknown as Parameters<typeof postArkOpenProfile>[0], link.handle) : false,

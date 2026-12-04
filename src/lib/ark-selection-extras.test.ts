@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import {arkSelectionExtras, arkTalkable, arkTalkHref} from "./ark-selection-extras";
 import {bylineParts} from "@/ark-scene/selection-bars";
@@ -35,4 +37,16 @@ test("the byline template's parts around {name}, in any order a language puts it
     assert.deepEqual(bylineParts("Brought by {name}"), ["Brought by ", ""]);
     assert.deepEqual(bylineParts("{name}が連れてきた"), ["", "が連れてきた"]);
     assert.deepEqual(bylineParts("Brought by"), ["Brought by ", ""]);
+});
+
+test("its sex beside the Talk button, the big card's ♂ / ♀ (owner, coordinator 70, 12-05); unknown: nothing", () => {
+    assert.deepEqual(arkSelectionExtras({animal: {...zebra, sex: "m"}, founder: null, words: {male: "jantan"}}).sex, {text: "♂", label: "jantan"});
+    assert.deepEqual(arkSelectionExtras({animal: {...zebra, sex: "f"}, founder: null}).sex, {text: "♀", label: "female"});
+    assert.equal(arkSelectionExtras({animal: {...zebra, sex: null}, founder: null}).sex, null);
+    assert.equal(arkSelectionExtras({animal: zebra, founder: null}).sex, null);
+    // The box: a span between the name and the Talk button, hidden with no sex.
+    const bars = readFileSync(path.join(process.cwd(), "src/ark-scene/selection-bars.ts"), "utf8");
+    assert.match(bars, /name\.append\(nameText, sex, talk\);/);
+    assert.match(bars, /this\.sex\.style\.display = sexed \? "inline-block" : "none";/);
+    assert.match(readFileSync(path.join(process.cwd(), "src/app/[locale]/(composited)/ark/ark-view.tsx"), "utf8"), /male: words\.sex\?\.male, female: words\.sex\?\.female\}/);
 });

@@ -19,6 +19,9 @@ export type ArkSelectionWords = {
     /** `talkPage.animalTitleA|An`, "Talk to a {animal}" / "Talk to an {animal}". */
     talkA?: string | null;
     talkAn?: string | null;
+    /** `ark.sex.male|female`, "male" / "female": the ♂ / ♀ beside the Talk button, to a screen reader. */
+    male?: string | null;
+    female?: string | null;
 };
 
 const HANDLE = /^[a-z0-9](?:[a-z0-9._-]{0,28}[a-z0-9])?$/i;
@@ -45,7 +48,7 @@ function talkLabel(name: string, words: ArkSelectionWords): string {
 }
 
 export function arkSelectionExtras(input: {
-    animal: Pick<ArkAnimal, "name" | "model_slug" | "placeholder" | "origin">;
+    animal: Pick<ArkAnimal, "name" | "model_slug" | "placeholder" | "origin"> & Partial<Pick<ArkAnimal, "sex">>;
     /** The animal's named founder (the founders read's `brought_by`), or null (a Voyager, or the names switch off). */
     founder: Pick<ArkFounder, "handle"> | null | undefined;
     words?: ArkSelectionWords | null;
@@ -64,5 +67,8 @@ export function arkSelectionExtras(input: {
         }
     }
     const talk = arkTalkable(animal) ? {label: talkLabel(animal.name, words), href: arkTalkHref(animal.model_slug, input.locale)} : null;
-    return {byline, talk};
+    // Its sex, the big card's ♂ / ♀ (`lib/ark-sex.ts`), beside the Talk button; unknown (or the server's `sexes` switch
+    // off): none.
+    const sex = animal.sex === "m" ? {text: "\u2642", label: words.male || "male"} : animal.sex === "f" ? {text: "\u2640", label: words.female || "female"} : null;
+    return {byline, talk, sex};
 }
