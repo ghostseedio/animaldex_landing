@@ -834,7 +834,22 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
     const talusMeshes: InstancedMesh[] = [];
     let talusMaterial: MeshStandardMaterial | null = null;
     let scrub: InstancedMesh | null = null;
-    const scrubMaterial = new MeshStandardMaterial({roughness: 1, metalness: 0, flatShading: true});
+    // (LOOK 12-05: foliage normals and the crown's shade in vertex colour, `scrubGeometry`; no longer flat-shaded.)
+    const scrubMaterial = new MeshStandardMaterial({roughness: 1, metalness: 0, vertexColors: true});
+    // (Its leaves: a fine dapple of lit and shaded leaf clusters in world space, fading out with distance before it can
+    // shimmer; a little silver where they face up. Cheap: one hash noise in the fragment shader.)
+    scrubMaterial.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+            .replace("#include <common>", "#include <common>\nvarying vec3 vScrubWorld;\nvarying float vScrubUp;")
+            .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvec4 scrubW = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nscrubW = instanceMatrix * scrubW;\n#endif\nscrubW = modelMatrix * scrubW;\nvScrubWorld = scrubW.xyz;\nvScrubUp = normalize(mat3(modelMatrix) * objectNormal).y;");
+        shader.fragmentShader = shader.fragmentShader
+            .replace("#include <common>", "#include <common>\nvarying vec3 vScrubWorld;\nvarying float vScrubUp;\nfloat scrubHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat scrubNoise(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(scrubHash(i), scrubHash(i + vec3(1, 0, 0)), f.x), mix(scrubHash(i + vec3(0, 1, 0)), scrubHash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(scrubHash(i + vec3(0, 0, 1)), scrubHash(i + vec3(1, 0, 1)), f.x), mix(scrubHash(i + vec3(0, 1, 1)), scrubHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }")
+            .replace("#include <color_fragment>", "#include <color_fragment>\nfloat scrubFar = clamp(length(vScrubWorld - cameraPosition) / 30.0, 0.0, 1.0);\nfloat leaf = scrubNoise(vScrubWorld * 46.0) * 0.55 + scrubNoise(vScrubWorld * 14.0) * 0.45;\ndiffuseColor.rgb *= mix(0.58 + 0.75 * leaf, 1.0, scrubFar);\ndiffuseColor.rgb += vec3(0.05, 0.05, 0.045) * smoothstep(0.55, 0.85, leaf) * max(vScrubUp, 0.0) * (1.0 - scrubFar);")
+            // (Pale, hairy leaves pass and scatter light: a little of their own colour always, so a crown against the
+            // sun or in a cliff's shade is a dark grey-green, never a black lump.)
+            .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.09;");
+    };
+    scrubMaterial.customProgramCacheKey = () => "ark-canyon-scrub";
     const topMaterial = new MeshStandardMaterial({roughness: 1, metalness: 0, flatShading: true, side: DoubleSide});
     const topMeshes: InstancedMesh[] = [];
     if (on) {
@@ -864,10 +879,14 @@ export function createLandformModule(context: ArkSceneModuleContext): ArkSceneMo
             scrub.castShadow = false;
             scrub.receiveShadow = true;
             bushes.forEach((b, i) => {
-                m.compose(at.set(b.x, b.y, b.z), q.setFromAxisAngle(up, b.tint * 6.28), size.set(b.s, b.s * (b.top ? 1.3 + 0.6 * b.tint : 0.6 + 0.5 * b.tint), b.s));
+                // (LOOK 12-05: a rounded crown as wide as it is high or a little lower, not a tall cone; each a little
+                // wider one way than the other.)
+                const flat = b.top ? 0.8 + 0.35 * b.tint : 0.65 + 0.4 * b.tint;
+                m.compose(at.set(b.x, b.y, b.z), q.setFromAxisAngle(up, b.tint * 6.28), size.set(b.s * (0.9 + 0.25 * ((b.tint * 7.3) % 1)), b.s * flat, b.s));
                 scrub!.setMatrixAt(i, m);
-                // (The top's sagebrush and blackbrush grey-green, the ledges' olive: SURFACES 12-04.)
-                scrub!.setColorAt(i, b.top ? tint.set(b.tint < 0.3 ? "#4e5138" : "#6c7258").lerp(new Color("#8c8c6c"), b.tint) : tint.set("#454b26").lerp(new Color("#6e6638"), b.tint));
+                // (The top's sagebrush silvery grey-green and blackbrush a dark grey-green, the ledges' olive: SURFACES 12-04;
+                // LOOK 12-05: lighter, the crown's shade now in the geometry's own colour.)
+                scrub!.setColorAt(i, b.top ? (b.tint < 0.3 ? tint.set("#6d6f58").lerp(new Color("#7d7c62"), b.tint / 0.3) : tint.set("#9aa088").lerp(new Color("#b3b49a"), (b.tint - 0.3) / 0.7)) : tint.set("#69703e").lerp(new Color("#8d8550"), b.tint));
             });
             scrub.computeBoundingSphere();
             root.add(scrub);

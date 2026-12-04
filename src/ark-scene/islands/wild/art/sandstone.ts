@@ -578,29 +578,104 @@ export function nestGeometry(): BufferGeometry {
 }
 
 /** A scrub bush: a low lumpy dome of twelve faces, foot at y 0, about 1 m across. */
+/**
+ * LOOK (coordinator 70, 12-05: "the dark low-poly mounds look crude"): a dry-country shrub as sagebrush and blackbrush
+ * grow on the Colorado Plateau, 1 m across at scale 1: a rounded, uneven crown of several leafy clumps held up on a few
+ * grey, twisted stems from a short trunk (Artemisia tridentata: "a coarse, many-branched shrub ... the crown rounded or
+ * irregular", its bark "grey and shredding"), the clumps darker inside and down under, paler and silvery at their tips.
+ * Its normals are a foliage's (out from the crown, softened), not a solid's, so it lights as a mass of small leaves; its
+ * colour (vertex colour × the instance's tint) carries the shade inside the crown. Nothing overhangs the ground. ~540
+ * triangles: drawn on every tier (184 on the island).
+ */
 export function scrubGeometry(): BufferGeometry {
-    const positions = [0, 0.5, 0];
-    const ring = 6;
-    for (let k = 0; k < ring; k++) {
-        const a = (k / ring) * Math.PI * 2;
-        const r = 0.5 * (0.8 + 0.4 * hash(k * 1.7 + 3));
-        positions.push(Math.cos(a) * r, 0.24 + 0.1 * hash(k + 5), Math.sin(a) * r);
-    }
-    for (let k = 0; k < ring; k++) {
-        const a = ((k + 0.5) / ring) * Math.PI * 2;
-        positions.push(Math.cos(a) * 0.42, -0.05, Math.sin(a) * 0.42);
-    }
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const colors: number[] = [];
     const indices: number[] = [];
-    for (let k = 0; k < ring; k++) {
-        const a = 1 + k;
-        const b = 1 + ((k + 1) % ring);
-        const f = 1 + ring + k;
-        indices.push(0, b, a, a, b, f);
+    const crown = new Vector3(0, 0.3, 0);
+    const v = new Vector3();
+    const n = new Vector3();
+    // (A clump: a lumpy, bottom-flattened ball of `seg` × `rings`, its vertices pushed in and out by a hash.)
+    const clump = (cx: number, cy: number, cz: number, r: number, k: number, seg = 7, rings = 4) => {
+        const base = positions.length / 3;
+        const top = base;
+        positions.push(cx, cy + r * 0.92, cz);
+        n.set(0, 1, 0).add(v.set(cx, cy + r, cz).sub(crown).normalize()).normalize();
+        normals.push(n.x, n.y, n.z);
+        colors.push(1, 1, 0.97);
+        for (let i = 1; i <= rings; i++) {
+            const phi = (i / (rings + 1)) * Math.PI;
+            for (let j = 0; j < seg; j++) {
+                const theta = ((j + (i % 2) * 0.5) / seg) * Math.PI * 2 + k;
+                const lump = 0.82 + 0.36 * hash(k * 13.1 + i * 3.7 + j * 1.3);
+                const dx = Math.sin(phi) * Math.cos(theta);
+                const dy = Math.cos(phi);
+                const dz = Math.sin(phi) * Math.sin(theta);
+                // (The underside flattened: a shrub's foliage hangs, it is not a ball.)
+                const y = cy + dy * r * lump * (dy < 0 ? 0.55 : 1);
+                positions.push(cx + dx * r * lump, Math.max(y, 0.07), cz + dz * r * lump);
+                // A foliage normal: half the clump's own, half out from the crown's middle.
+                n.set(dx, dy, dz).add(v.set(cx + dx * r, y, cz + dz * r).sub(crown).normalize()).normalize();
+                normals.push(n.x, n.y, n.z);
+                // Its shade: dark at the clump's underside and toward the crown's heart; the tips pale; speckled leaf to leaf.
+                const up = 0.5 + 0.5 * dy;
+                const out = Math.min(Math.hypot(cx + dx * r, cz + dz * r) / 0.5, 1);
+                const shade = (0.42 + 0.5 * up * (0.55 + 0.45 * out)) * (0.9 + 0.2 * hash(k * 7.7 + i * 5.1 + j * 2.9));
+                const silver = 0.05 * up;
+                colors.push(shade + silver, shade + silver, shade * 0.97 + silver);
+            }
+        }
+        const bottom = positions.length / 3;
+        positions.push(cx, Math.max(cy - r * 0.5, 0.07), cz);
+        normals.push(0, -1, 0);
+        colors.push(0.3, 0.3, 0.28);
+        const ring = (i: number, j: number) => base + 1 + (i - 1) * seg + (((j % seg) + seg) % seg);
+        for (let j = 0; j < seg; j++) indices.push(top, ring(1, j + 1), ring(1, j));
+        for (let i = 1; i < rings; i++) {
+            // (Rings are offset by half a step in turn: each band's quads lean, as a staggered mesh.)
+            for (let j = 0; j < seg; j++) {
+                const a = ring(i, j), b = ring(i, j + 1);
+                const c = i % 2 ? ring(i + 1, j + 1) : ring(i + 1, j), d = i % 2 ? ring(i + 1, j) : ring(i + 1, j - 1);
+                indices.push(a, b, c, a, c, d);
+            }
+        }
+        for (let j = 0; j < seg; j++) indices.push(bottom, ring(rings, j), ring(rings, j + 1));
+    };
+    // The crown: a middle clump and four round it, at their own heights and sizes.
+    clump(0.02, 0.42, -0.02, 0.27, 0.3);
+    for (let q = 0; q < 4; q++) {
+        const a = (q / 4) * Math.PI * 2 + 0.6 * hash(q * 2.3 + 1);
+        const d = 0.2 + 0.08 * hash(q * 3.1 + 2);
+        clump(Math.cos(a) * d, 0.26 + 0.1 * hash(q * 4.7 + 3), Math.sin(a) * d, 0.19 + 0.06 * hash(q * 5.9 + 4), q * 1.7 + 1.1);
+    }
+    // Small leafy tufts standing out of the crown (its edge broken against the sky and the sand, not a smooth lump).
+    for (let q = 0; q < 9; q++) {
+        const a = hash(q * 6.1 + 11) * Math.PI * 2;
+        const up = 0.25 + 0.7 * hash(q * 2.9 + 13);
+        const reach = 0.4 + 0.06 * hash(q * 1.3 + 17);
+        clump(Math.cos(a) * reach * Math.sqrt(1 - up * up) * 1.1, 0.34 + reach * up * 0.75, Math.sin(a) * reach * Math.sqrt(1 - up * up) * 1.1, 0.07 + 0.04 * hash(q * 3.3 + 19), q * 2.1 + 9, 5, 3);
+    }
+    // The stems: a few grey, leaning, from the ground into the crown (two crossed quads each; dark, as bark in shade).
+    for (let q = 0; q < 4; q++) {
+        const a = (q / 4) * Math.PI * 2 + 0.4;
+        const fx = Math.cos(a) * 0.05, fz = Math.sin(a) * 0.05;
+        const tx = Math.cos(a) * 0.2, tz = Math.sin(a) * 0.2;
+        for (const [wx, wz] of [[0.022, 0], [0, 0.022]]) {
+            const b0 = positions.length / 3;
+            positions.push(fx - wx, -0.04, fz - wz, fx + wx, -0.04, fz + wz, tx + wx * 0.5, 0.3, tz + wz * 0.5, tx - wx * 0.5, 0.3, tz - wz * 0.5);
+            for (let i = 0; i < 4; i++) {
+                n.set(Math.cos(a), 0.3, Math.sin(a)).normalize();
+                normals.push(n.x, n.y, n.z);
+                colors.push(0.36, 0.33, 0.3);
+            }
+            indices.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3, b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
+        }
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
     geometry.setIndex(indices);
-    geometry.computeVertexNormals();
     return geometry;
 }
 
