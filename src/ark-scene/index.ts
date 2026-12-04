@@ -6869,14 +6869,14 @@ const walkOf = (slug: string): number => {
     };
     /**
      * Lane SURFACES (resume14 item 2.5): a snake hurrying on sand sidewinds (`locomotion/sidewind.ts`, Tingle 2020; Rieser
-     * et al. 2021): steered, its mover's run (`hurrying`, on the wire for other viewers); wild, a flight from danger.
+     * et al. 2021): steered, its mover's run (`hurrying`, on the wire for other viewers); wild, a flight from danger (its trip `wary`).
      */
     const sidewindDrawn = (entry: Entry, p: Pose): boolean => {
         const mode = l2Of(entry).style.legless;
         if (!mode || mode === "peristaltic" || mode === "glide") return false;
         if (mode === "sidewind") return true;
         const sand = !(island && island.contains(p.x, p.z)) && !p.water && !p.afloat && worldSamplerReady() && sandUnder(worldSampler().zoneAt(p.x, p.z));
-        const hurried = entry.steered ? Boolean(puppetFor(entry.animal.id)?.at()?.hurrying) : entry.sched?.trip?.doing === "flee";
+        const hurried = entry.steered ? Boolean(puppetFor(entry.animal.id)?.at()?.hurrying) : entry.sched?.trip?.wary === true;
         entry.sidewound = sidewindNow({mode, sand, hurried});
         return entry.sidewound;
     };

@@ -185,6 +185,8 @@ export type Trip = {
     /** A recipe this slot's goal was chosen for (`behaviour-recipes.ts`), and who the trip is (for its episodes). */
     recipe?: string | null;
     owner?: TripOwner | null;
+    /** Away from a predator it saw (shared wariness: a watch with its face set, as the slot's own `wary`): a flight from danger, the same for every viewer. */
+    wary?: boolean;
 };
 
 /** Its group, when it keeps to one: its leader (its schedule animal, profile and activity), its rank (1…), the group's size. */
@@ -2726,7 +2728,7 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
     const from = knownFrom ?? finishOf(world, profile, animal, activity, slot - 1, hoursAt);
     const random = rng(hashString(`${animal.id}#route#${slot}`));
     const cruise = profile.altitude ? CRUISE[profile.altitude] : 0;
-    const base = {slot, doing: now.doing, start, end, from, cruise, shadow: null as Trip["shadow"], recipe: now.recipe ?? null, owner: {animal, profile, slug: profile.slug, activity, hoursAt} as TripOwner};
+    const base = {slot, doing: now.doing, start, end, from, cruise, shadow: null as Trip["shadow"], recipe: now.recipe ?? null, owner: {animal, profile, slug: profile.slug, activity, hoursAt} as TripOwner, ...(now.doing === "watch" && now.face !== undefined ? {wary: true} : {})};
 
     // A flock member with its leader in the air: catch up, then fly at its side (its own place in the flock, new each slot).
     if (now.follow && animal.group) {

@@ -19,7 +19,7 @@
  * (`LEGLESS.sidewind`, Marvi et al. 2014); walking on sand, or hurrying anywhere else, it undulates as before. Hurrying:
  * steered, pushed to run (Shift: the snakes' run has no speed of its own in the data, so it hurries at its walk, its
  * label `run` on the wire, its effort the run's: `movement.ts`, `species.ts` hurries), so every viewer sees it; wild, a
- * flight from danger (its trip's `flee`), the schedule every viewer shares. Visual only. Pure.
+ * flight from danger (its trip `wary`: away from a predator it saw, `behaviour-schedule.ts`), the schedule every viewer shares. Visual only. Pure.
  */
 
 import type {LeglessMode} from "@/ark-scene/locomotion/styles";
