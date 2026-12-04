@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {ControlNet, RETRY_MAX_MS, RETRY_MIN_MS, type SocketLike, type Timers, type VisibilityLike} from "@/ark-scene/control/net";
 import {ControlWorld} from "@/ark-scene/control/mover";
-import {relayedBehaviour, remoteAt, remoteDoing, remoteLine, SHOW_STEERER_NAME, startSceneWatch, steererName} from "@/ark-scene/control/scene-watch";
+import {relayedBehaviour, remoteAt, remoteDoing, remoteLine, roomFor, ROOM_EDGE_M, ROOM_LINGER_MS, SHOW_STEERER_NAME, startSceneWatch, steererName, WATCH_VIEW_MS} from "@/ark-scene/control/scene-watch";
 import {courtAnswerLine} from "@/ark-scene/control/scene-live";
 import type {ArkPuppet} from "@/ark-scene/types";
 import {LiveDriver, PlayerControl, type ControlEvent} from "@/ark-scene/control/index";
@@ -222,6 +222,61 @@ test("watch (PC-FEEL launch blocker): another page's steered animal is drawn on 
         g.requestAnimationFrame = had.raf;
         g.cancelAnimationFrame = had.caf;
     }
+});
+
+test("watch (SURFACES prod smoke 12-04): a camera touring both islands keeps its rooms open, no reconnect per hop; the edge keeps the room; a room left 90 s is closed", () => {
+    // (The edge rule alone.)
+    assert.equal(roomFor(null, {island: "town", edge: 3}), "town", "the first room: where it is");
+    assert.equal(roomFor("wild", {island: "town", edge: ROOM_EDGE_M - 1}), "wild", "just inside the town: kept");
+    assert.equal(roomFor("town", {island: "wild", edge: -(ROOM_EDGE_M - 1)}), "town", "just outside it: kept");
+    assert.equal(roomFor("wild", {island: "town", edge: ROOM_EDGE_M + 1}), "town");
+    assert.equal(roomFor("wild", {island: "town"}), "town", "no edge known: where it is");
+    const clock = new FakeClock();
+    const timers = new FakeTimers(clock);
+    const urls: string[] = [];
+    const closed: string[] = [];
+    const socket = (url: string): SocketLike => {
+        urls.push(url);
+        return {readyState: 0, binaryType: "", send: () => undefined, close: () => closed.push(url), onopen: null, onmessage: null, onclose: null};
+    };
+    const g = globalThis as unknown as {requestAnimationFrame?: (fn: () => void) => number; cancelAnimationFrame?: (n: number) => void};
+    const had = {raf: g.requestAnimationFrame, caf: g.cancelAnimationFrame};
+    g.requestAnimationFrame = () => 0;
+    g.cancelAnimationFrame = () => undefined;
+    let view: {island: "wild" | "town"; x: number; z: number; townOrigin: {x: number; z: number}; edge: number} = {island: "wild", x: 0, z: 0, townOrigin: {x: 600, z: -250}, edge: -500};
+    const watch = startSceneWatch({setRemotePuppet: () => undefined, watchView: () => view, controlling: () => null}, {url: "wss://x/live/v1/live", tier: "high", socket, timers, now: clock.now, visibility: null});
+    const tick = (s = 1) => {
+        for (let i = 0; i < s; i++) {
+            clock.advance(WATCH_VIEW_MS);
+            timers.run();
+        }
+    };
+    try {
+        tick();
+        assert.deepEqual(watch.rooms(), {watched: "wild", open: ["wild"]});
+        // The tour: an animal in the town, one on the wild island, again, for five minutes: two sockets in all.
+        for (let hop = 0; hop < 12; hop++) {
+            view = hop % 2 === 0 ? {...view, island: "town", x: 610, z: -240, edge: 150} : {...view, island: "wild", x: 0, z: 0, edge: -500};
+            tick(25);
+            assert.equal(watch.rooms().watched, view.island, `hop ${hop}`);
+        }
+        assert.equal(urls.length, 2, `one socket per island, not one per hop: ${urls.length}`);
+        assert.deepEqual(closed, []);
+        // At the edge, inside the town by a few metres: the wild room kept.
+        view = {...view, island: "town", edge: 5};
+        tick(10);
+        assert.equal(watch.rooms().watched, "wild", "straddling: kept");
+        // Left alone on the wild island: the town's room is closed 90 s after it was left.
+        view = {...view, island: "wild", edge: -500};
+        tick(Math.ceil(ROOM_LINGER_MS / WATCH_VIEW_MS) + 1);
+        assert.deepEqual(watch.rooms(), {watched: "wild", open: ["wild"]});
+        assert.equal((closed as string[]).length, 1, "the town's room, closed");
+    } finally {
+        watch.stop();
+        g.requestAnimationFrame = had.raf;
+        g.cancelAnimationFrame = had.caf;
+    }
+    assert.deepEqual(watch.rooms(), {watched: "wild", open: []}, "stopped: every room closed");
 });
 
 test("watch: a remote's pose in the world frame; a remote bat on its branch hangs (its clip hang)", () => {

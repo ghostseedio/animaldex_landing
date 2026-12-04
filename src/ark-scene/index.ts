@@ -15794,8 +15794,9 @@ const walkOf = (slug: string): number => {
             const isl = island;
             const town = isl ? (isl.sampler().centre ?? isl.origin) : null;
             const half = CONTROL_ISLANDS.town.half;
-            const inTown = Boolean(town && Math.abs(t.x - town.x) < half && Math.abs(t.z - town.z) < half);
-            return {island: inTown ? ("town" as const) : ("wild" as const), x: t.x, z: t.z, townOrigin: town ? {x: town.x, z: town.z} : null};
+            // (How far inside the town's square, m: the watcher keeps its room near the edge, `scene-watch.ts` roomFor.)
+            const edge = town ? half - Math.max(Math.abs(t.x - town.x), Math.abs(t.z - town.z)) : -Infinity;
+            return {island: edge > 0 ? ("town" as const) : ("wild" as const), x: t.x, z: t.z, townOrigin: town ? {x: town.x, z: town.z} : null, ...(town ? {edge} : {})};
         },
         setPlayerRests: (rests: readonly ArkPlayerRest[] | null) => {
             playerRestsSet = rests;

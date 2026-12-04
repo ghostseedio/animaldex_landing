@@ -38,7 +38,7 @@ import {dungDiet, momentPose, sexOf, type MomentKind} from "@/ark-scene/dung";
 export type SceneForWatch = {
     setRemotePuppet: (id: string, puppet: ArkPuppet | null) => void;
     /** Where the camera looks (the world frame), the island it is over, and the town's origin (its island frame's). */
-    watchView: () => {island: IslandId; x: number; z: number; townOrigin: {x: number; z: number} | null} | null;
+    watchView: () => {island: IslandId; x: number; z: number; townOrigin: {x: number; z: number} | null; /** How far the camera's target is inside the town's square (m; negative outside it), where known (`roomFor`). */ edge?: number} | null;
     /** The viewer's own steered animal (drawn by its own session), or null. */
     controlling: () => string | null;
     /** The ground the scene draws at a point (the world frame), where it has one: a remote over it is at its own height. */
@@ -89,7 +89,7 @@ export const REMOTE_OVER_GROUND_M = 0.35;
 
 export type SceneWatchOptions = {url: string; tier: Tier; appVersion?: string; socket?: NetOptions["socket"]; visibility?: NetOptions["visibility"]; timers?: NetOptions["timers"]; now?: () => number};
 
-export type SceneWatch = {stop: () => void; /** For tests and the probe: the ids drawn from the feed now. */ drawn: () => string[]};
+export type SceneWatch = {stop: () => void; /** For tests and the probe: the ids drawn from the feed now. */ drawn: () => string[]; /** For tests and the probe: the room watched, and the rooms open. */ rooms: () => {watched: IslandId | null; open: IslandId[]}};
 
 /** The clips a remote's puppet plays as its act (a strike's lunge, a plunge, a shake): the gait clips are the scene's own. */
 const ACT_CLIPS: ReadonlySet<string> = new Set(["strike", "plunge", "shake_off", "lie", "rest", "dig", "burrow", "emerge"]);
@@ -136,6 +136,22 @@ export function remoteLine(d: Drawn, name: string | null): string {
 
 /** How often the view goes to the room, and the island is checked (ms). */
 export const WATCH_VIEW_MS = 1000;
+
+/**
+ * SURFACES prod smoke 12-04 (coordinator 70): the watcher's room no longer flips. On prod the idle page's camera tour
+ * goes from an animal on one island to one on the other every 5-50 s, and each move closed the socket, let every remote
+ * go and opened the other room (9 switches in 4 minutes, a watcher missing who joined). Now a room left stays open a
+ * while (`ROOM_LINGER_MS`, its last view kept: the room sends only what was near it), so coming back is no reconnect;
+ * and within `ROOM_EDGE_M` of the town's edge (the view straddling both) the room it has is kept.
+ */
+export const ROOM_EDGE_M = 20;
+export const ROOM_LINGER_MS = 90_000;
+
+/** The room to watch: the island the camera is over, unless it is within `ROOM_EDGE_M` of the town's edge (kept). */
+export function roomFor(current: IslandId | null, view: {island: IslandId; edge?: number}): IslandId {
+    if (!current || view.island === current) return view.island;
+    return view.edge !== undefined && Math.abs(view.edge) < ROOM_EDGE_M ? current : view.island;
+}
 
 /** A remote's puppet pose from its drawn sample (its island's frame), in the world frame. */
 export function remoteAt(d: Drawn, origin: {x: number; z: number}, clings = false, groundAt?: (x: number, z: number) => number, silkTop: number | null = null): NonNullable<ReturnType<ArkPuppet["at"]>> {
@@ -225,17 +241,40 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
         drawn.delete(id);
         scene.setRemotePuppet(id, null);
     };
+    // (The rooms open: the one watched (`net`) and one left a while ago, kept until `ROOM_LINGER_MS` after it was left.)
+    const rooms = new Map<IslandId, {net: ControlNet; leftAt: number | null}>();
+    const msNow = () => (o.now ? o.now() : performance.now());
     const open = (next: IslandId) => {
-        net?.dispose();
+        if (island) {
+            const left = rooms.get(island);
+            if (left) left.leftAt = msNow();
+        }
         for (const id of Array.from(drawn.keys())) letGo(id);
         island = next;
-        net = new ControlNet({url: o.url, island: next, tier: o.tier, client: "web", appVersion: o.appVersion, socket: o.socket, visibility: o.visibility ?? (typeof document === "undefined" ? null : document), timers: o.timers, now: o.now}, {onAct});
+        const kept = rooms.get(next);
+        if (kept) {
+            kept.leftAt = null;
+            net = kept.net;
+            return;
+        }
+        const made: {net: ControlNet | null} = {net: null};
+        // (A room's relays count only while it is the one watched: its idx numbers are its own.)
+        made.net = new ControlNet({url: o.url, island: next, tier: o.tier, client: "web", appVersion: o.appVersion, socket: o.socket, visibility: o.visibility ?? (typeof document === "undefined" ? null : document), timers: o.timers, now: o.now}, {onAct: (act) => (net === made.net ? onAct(act) : undefined)});
+        rooms.set(next, {net: made.net, leftAt: null});
+        net = made.net;
     };
     const viewTick = () => {
+        const now = msNow();
+        for (const [at, room] of Array.from(rooms.entries()))
+            if (room.leftAt !== null && now - room.leftAt >= ROOM_LINGER_MS) {
+                room.net.dispose();
+                rooms.delete(at);
+            }
         const v = scene.watchView();
         if (!v) return;
-        origin = v.island === "town" && v.townOrigin ? v.townOrigin : {x: 0, z: 0};
-        if (v.island !== island) open(v.island);
+        const want = roomFor(island, v);
+        if (want !== island) open(want);
+        origin = want === "town" && v.townOrigin ? v.townOrigin : {x: 0, z: 0};
         net?.setView(v.x - origin.x, v.z - origin.z);
     };
     const step = () => {
@@ -296,7 +335,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     };
 
     viewTick();
-    const viewTimer = setInterval(viewTick, WATCH_VIEW_MS);
+    const viewTimer = o.timers ? o.timers.setInterval(viewTick, WATCH_VIEW_MS) : setInterval(viewTick, WATCH_VIEW_MS);
     let raf = 0;
     const frame = () => {
         if (stopped) return;
@@ -308,12 +347,15 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
         stop: () => {
             if (stopped) return;
             stopped = true;
-            clearInterval(viewTimer);
+            if (o.timers) o.timers.clearInterval(viewTimer);
+            else clearInterval(viewTimer as ReturnType<typeof setInterval>);
             cancelAnimationFrame(raf);
             for (const id of Array.from(drawn.keys())) letGo(id);
-            net?.dispose();
+            for (const room of Array.from(rooms.values())) room.net.dispose();
+            rooms.clear();
             net = null;
         },
-        drawn: () => Array.from(drawn.keys())
+        drawn: () => Array.from(drawn.keys()),
+        rooms: () => ({watched: island, open: Array.from(rooms.keys())})
     };
 }
