@@ -41,6 +41,8 @@ export const HUD_WORDS = {
     hunt: {lost: "It lost the prey", shelter: "The prey reached shelter", spared: "It let the prey go", wounded: "The prey got away, hurt", caught: "Caught", missed: "Missed"} satisfies Record<HuntResult, string>,
     refusal: {not_due: "Not yet", cooling_down: "It needs a rest first", cap_reached: "Enough for today", not_here: "Not here", not_now: "Not just now"} satisfies Record<RefusalCode, string>,
     void: {off: "Player Control was paused, so the act didn't happen", late: "Too late: the moment passed", hunter_gone: "The hunter had gone", prey_gone: "The prey had gone", island_changed: "They were no longer on the same island", hunter_fed: "It had already eaten", too_few: "Too few of its kind are left to hunt"} satisfies Record<VoidReason, string>,
+    /** Why Hunt or Court is greyed (owner: no dead button without a reason): spent (meters.ts `canStrike`), or nothing in reach. */
+    greyed: {spent: "Too tired to strike: let it rest", noPrey: "Nothing it eats within reach", noPartner: "No partner within reach"},
     bond: "They paired: the Ark decides at the next breeding",
     made: "Done"
 } as const;

@@ -53,7 +53,7 @@ import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import type {Terrain} from "@/ark-control/terrain";
 import {cellAllows, type AnimalFacts} from "@/ark-control/rules";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
-import {drainKind, freshMeters, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
+import {canStrike, drainKind, freshMeters, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, LOCK_TTL_S, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
 import type {CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
@@ -1075,6 +1075,10 @@ export class Room {
     private strike(s: Session, m: Extract<ClientAct, {act: "strike"}>): void {
         const target = m.target;
         const p = s.motion.last;
+        // Hunting costs stamina (meters.ts `canStrike`/`payStrike`, the engine's own gate): spent, it rests first; each
+        // strike, hit or miss, is paid at the press.
+        if (!canStrike(s.meters, this.o.now() / 1000)) return this.refuse(s, m.seq, "cooling_down");
+        s.meters = payStrike(s.meters, suitability(s.a, s.home, this.o.terrain.cell(p.x, p.z)).s);
         const contact = {x: round2(p.x), z: round2(p.z), y: round2(p.y), at: p.received};
         if (target.kind === "farm") {
             // A farm raid (rule book §8.4): only on the town island, with the hunter inside that farm's pen.

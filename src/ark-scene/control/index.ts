@@ -22,7 +22,7 @@
 import {jumpOf} from "@/ark-control/jump";
 import {liveCanopyRange, type CanopyRangeSource} from "@/ark-control/canopy-live";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
-import {signals} from "@/ark-control/meters";
+import {signals, STRIKE_MIN_STAMINA} from "@/ark-control/meters";
 import type {Abilities} from "@/ark-control/species";
 import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
@@ -326,6 +326,7 @@ export class LiveDriver implements ControlDriver {
         if (button.kind === "behaviour") {
             this.behaviour(button.behaviour.id, nowMs);
         } else if (button.kind === "hunt") {
+            if (this.spent()) return;
             const target = this.targets.strike?.() ?? null;
             const seq = target ? this.net.strike(target) : null;
             if (seq !== null) this.pending.set(seq, "hunt");
@@ -336,12 +337,24 @@ export class LiveDriver implements ControlDriver {
         }
     }
 
+    /** Below the strike line by the server's last METER (meters.ts `STRIKE_MIN_STAMINA`; lying spent is below it too). */
+    private spent(): boolean {
+        return this.meter !== null && this.meter.stamina < STRIKE_MIN_STAMINA;
+    }
+
     actions(): ActionState[] {
         const waiting = this.pending.size > 0;
         return this.buttons.map((b, index) => {
             const base = {index, id: buttonId(b), label: buttonLabel(b)};
-            if (b.kind === "hunt") return {...base, enabled: !waiting && Boolean(this.targets.strike?.()), why: waiting ? HUD_WORDS.refusal.not_now : null};
-            if (b.kind === "court") return {...base, enabled: !waiting && Boolean(this.targets.court?.()), why: waiting ? HUD_WORDS.refusal.not_now : null};
+            if (b.kind === "hunt") {
+                // Hunting costs stamina (meters.ts, the server's own gate): spent, it rests first. Never greyed without why.
+                const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.targets.strike?.() ? HUD_WORDS.greyed.noPrey : null;
+                return {...base, enabled: why === null, why};
+            }
+            if (b.kind === "court") {
+                const why = waiting ? HUD_WORDS.refusal.not_now : !this.targets.court?.() ? HUD_WORDS.greyed.noPartner : null;
+                return {...base, enabled: why === null, why};
+            }
             return {...base, enabled: true, why: null};
         });
     }

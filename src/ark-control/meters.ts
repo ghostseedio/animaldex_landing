@@ -115,6 +115,27 @@ export function stepMeters(m: Meters, input: {kind: DrainKind; s: number; dt: nu
     return {stamina, exposure, lyingUntil: lyingUntil > nowS ? lyingUntil : 0};
 }
 
+/**
+ * PC-FEEL item 2 (owner, 2026-12-04: "hunting costs stamina"; the same rule as ARK-FOOD's engine strike gate, coordinator
+ * 70): a strike, hit or miss, is a burst like a jump's take-off, so each costs a leap's drain (`DRAIN_PER_S.leap`) on the
+ * same terms as every other drain (× (1 + 2 (1 − S)), twice in a distressing place). The chase before it already costs a
+ * run's or a sprint's. Below the exhausted line (`STRIKE_MIN_STAMINA`, where it can no longer run) or lying spent, it
+ * can't strike: it rests (`regenPerS`) and tries again. The page and ark-control both use these two.
+ */
+export const STRIKE_MIN_STAMINA = 0.35;
+
+/** Whether it has the breath to strike now (`nowS`: server seconds). */
+export function canStrike(m: Meters, nowS: number): boolean {
+    return m.stamina >= STRIKE_MIN_STAMINA && m.lyingUntil <= nowS;
+}
+
+/** The meters after one strike (`s`: the place's habitat fit, 0..1). */
+export function payStrike(m: Meters, s: number): Meters {
+    const exposureFactor = m.exposure > 0.6 ? 2 : 1;
+    const cost = DRAIN_PER_S.leap * (1 + 2 * (1 - Math.min(Math.max(s, 0), 1))) * exposureFactor;
+    return {...m, stamina: Math.max(m.stamina - cost, 0)};
+}
+
 export type Signals = {
     breathless: boolean;
     exhausted: boolean;

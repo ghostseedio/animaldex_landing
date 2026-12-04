@@ -16,7 +16,7 @@ import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
 import {restingY, startMover, stepMover, NO_INPUT, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {cellAllows, rockStepUp, surfaceY, swimBand, waterModeFor} from "@/ark-control/rules";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
-import {drainKind, freshMeters, signals, stepMeters, type Meters} from "@/ark-control/meters";
+import {canStrike, drainKind, freshMeters, payStrike, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import type {AnimalFacts} from "@/ark-control/rules";
 import {CELL, penKind, standingCell, standsOnTop, withPen, type PenInfo, type Terrain, type TerrainCell} from "@/ark-control/terrain";
@@ -153,6 +153,9 @@ export const SHARED_ONLY_WHY: Record<SharedOnly, string> = {
     hunt: "Hunt: nothing it eats within 80 m",
     court: "Court: no partner nearby"
 };
+
+/** Why Hunt waits while it is spent (meters.ts `canStrike`, the same line live): what would make it work. */
+export const SPENT_WHY = "Hunt: too tired to strike, let it rest";
 
 export type PracticeOptions = {
     animal: PracticeAnimal;
@@ -668,6 +671,8 @@ export class PracticeRoom {
         if (button.kind === "hunt") {
             if (this.hunt) return null;
             if (!this.preyNow) return SHARED_ONLY_WHY.hunt;
+            // Hunting costs stamina (meters.ts, as live): spent, it rests first.
+            if (!canStrike(this.meters, this.lastCheckS())) return SPENT_WHY;
             const at = this.place(touch);
             if (at.inMotion) return "Hunt: wait till it lands";
             return null;
@@ -891,6 +896,8 @@ export class PracticeRoom {
         const res = huntStep(h, {x: m.x, z: m.z, y: m.y, length: Math.max(this.a.D, 0.03), mode: m.mode, canJump: jumpOf(this.a) !== null, stamina: this.meters.stamina}, prey, player, now / 1000);
         this.hunt = res.hunt;
         this.huntLine = res.line;
+        // Its strike, caught or not (the rush's lunge), costs stamina as live's does (meters.ts `payStrike`).
+        if (res.outcome && h.phase === "rush") this.meters = payStrike(this.meters, suitability(this.a, this.home, this.terrain.cell(m.x, m.z)).s);
         if (res.outcome) {
             this.huntLineUntil = now + 3500;
             this.log(`[ark practice] hunt: ${res.outcome}`);
