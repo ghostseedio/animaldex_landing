@@ -639,11 +639,18 @@ export type ArkLife = {
     stat_gains?: unknown;
     /**
      * Practise its Power (owner 12-04; ARK-FOOD's `step_skill`: a done step on the owner's companion of its kind raises
-     * its skill on its own, while not steered): sent only while that switch is on and only to its owner (incl. its
-     * descendants); `boost_pct` its current boost (percent skill), null for none yet. Absent: no nudge on the card.
+     * its skill on its own, while not steered): sent by /api/ark/life only while that switch is on and only to its
+     * owner (incl. its descendants; `ark-step-skill-read.ts`). Absent: no nudge on the card.
      */
-    step_skill?: {boost_pct: number | null} | null;
+    step_skill?: ArkStepSkill | null;
 };
+
+/**
+ * The owner's practice (`voyage_step_skill.xp`, decayed done steps, 0 for none yet) and its kind's place in the food
+ * chain (`voyage_food_links`): practice makes a hunter catch more and prey get caught less (ARK-FOOD measured no change in
+ * how long it lives, so the card never says survival).
+ */
+export type ArkStepSkill = {xp: number; hunts: boolean; hunted: boolean};
 
 export const ARK_CAPTURE_TIERS = ["S", "A", "B", "C", "D", "E"] as const;
 export type ArkCaptureTier = (typeof ARK_CAPTURE_TIERS)[number];
@@ -722,11 +729,11 @@ export function decodeArkLife(raw: unknown): ArkLife | null {
     };
 }
 
-/** ARK-FOOD's step_skill on the life read: an object (the switch on, for its owner), its boost a percent 0..1000 or null. */
-function decodeStepSkill(raw: unknown): {boost_pct: number | null} | null {
+/** ARK-FOOD's step_skill on the life read: an object (the switch on, for its owner); xp a number 0..1000 (else 0). */
+function decodeStepSkill(raw: unknown): ArkStepSkill | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-    const boost = (raw as {boost_pct?: unknown}).boost_pct;
-    return {boost_pct: typeof boost === "number" && Number.isFinite(boost) && boost > 0 && boost <= 1000 ? Math.round(boost * 10) / 10 : null};
+    const {xp, hunts, hunted} = raw as {xp?: unknown; hunts?: unknown; hunted?: unknown};
+    return {xp: typeof xp === "number" && Number.isFinite(xp) && xp > 0 ? Math.min(xp, 1000) : 0, hunts: hunts === true, hunted: hunted === true};
 }
 
 /** A deleted account's animals are "brought by" this label (A5): the server's words, said in the reader's language. */
