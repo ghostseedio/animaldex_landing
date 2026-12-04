@@ -119,6 +119,10 @@ const HOVER_INSECTS = /^(Syrphidae|Bombyliidae|Sphingidae|Libellulidae|Aeshnidae
 const STOOP = new Set(["Accipitridae", "Falconidae", "Pandionidae", "Sagittariidae", "Sulidae", "Alcedinidae", "Laridae", "Pelecanidae", "Phaethontidae", "Stercorariidae", "Strigidae", "Tytonidae"]);
 
 type Flight = {code: string; why: string};
+/** A species' own flight where its record says more than its family's rule (lane TURKEY, coordinator 70, 2026-12-04). */
+const SPECIES_FLIGHT: Record<string, Flight> = {
+    "wild-turkey": {code: "g2.3", why: "Lane TURKEY (coordinator 70, 2026-12-04): flap-glide, 'By alternating strong wingbeats with gliding they may fly a mile or more' (Pennsylvania Game Commission); beat factor 2.3, a cruise of about 5 Hz at its 1.125 m, so its take-off (x1.35) beats at about 6.8 Hz: 7.6 Hz measured at 5.3 kg (Dececchi et al. 2016 Table 2, citing Tobalske & Dial 2000), 6.6-8.0 Hz for a tom and a hen by the phasianids' f = 12.1 m^-0.30"}
+};
 function flightOf(row: Row, plan: string | null): Flight | null {
     const own = flightStyleOf(row, plan);
     if (!own || !STOOP.has(row.family_name ?? "")) return own;
@@ -131,6 +135,7 @@ function flightStyleOf(row: Row, plan: string | null): Flight | null {
     const family = row.family_name ?? "";
     const flyer = flies(slug) || plan === "flying_bird" || plan === "bat" || plan === "flying_insect";
     if (!flyer) return null;
+    if (SPECIES_FLIGHT[slug]) return SPECIES_FLIGHT[slug];
     if (order === "Chiroptera" || plan === "bat") return {code: "t", why: `bat (${family || "Chiroptera"}): continuous flapping, f = 1.08 L^-0.93 Hz`};
     if (cls === "Insecta" || plan === "flying_insect") {
         if (order === "Lepidoptera" && family !== "Sphingidae") return {code: "f", why: `Lepidoptera (${family}): fluttering flight, f = 1.5 L^-0.5 Hz`};

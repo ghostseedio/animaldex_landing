@@ -281229,6 +281229,13 @@
      }
     },
     {
+     "id": "strut_display",
+     "weight": 5,
+     "src": {
+      "rule": "the tom's strut: tail fanned upright, body feathers raised, wing tips dragged (NWTF, Scott 2021 'Why the Strut?'; Pennsylvania Game Commission)"
+     }
+    },
+    {
      "id": "call_bout",
      "weight": 3,
      "src": {

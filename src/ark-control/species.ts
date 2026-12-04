@@ -34,6 +34,7 @@
  * The same numbers on the server (the validator's caps) and the page (the controller's own caps and its prediction).
  */
 
+import {burstEndurance, burstFlyer} from "@/ark-scene/burst-flyers";
 import climbSpeeds from "@/ark-control/climb-speeds.json";
 import paddleReaches from "@/ark-control/paddle-reach.json";
 import topSpeeds from "@/ark-control/top-speeds.json";
@@ -206,6 +207,12 @@ export type Abilities = {
     /** Can it stand and walk on land at all. */
     land: boolean;
     canFly: boolean;
+    /**
+     * Lane TURKEY: a burst flyer's longest time in the air (s), steered (`burst-flyers.ts` burstEndurance: a quarter mile
+     * at 40 mph, 22 s for a wild turkey), then it comes down, and it rests as long before it can take off again; absent
+     * or null: no limit but its stamina.
+     */
+    airMost?: number | null;
     /** A swimmer: it swims under water under its own power. */
     canSwim: boolean;
     /** Must stay under water (fish, rays, jellies): never on land, not even in the shallows. */
@@ -439,6 +446,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         altitude,
         flightFloor: 0.3,
         flightCeiling,
+        airMost: canFly && burstFlyer(slug) ? burstEndurance(burstFlyer(slug)!) : null,
         band: depth?.band ?? null,
         water: depth?.water ?? null,
         turnRate,

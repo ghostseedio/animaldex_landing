@@ -171,14 +171,23 @@ function still(body: ActBody): ActPose {
 
 // MARK: The chase (motion 100x brief section 6: a meal acted out as a full chase)
 
-/** How the prey gets away (or tries to): it runs and darts, bounds, takes off, swims and darts, or stays put (a snail). */
-export type FleeStyle = "run" | "bound" | "fly" | "swim" | "still";
+/**
+ * How the prey gets away (or tries to): it runs and darts, bounds, takes off, swims and darts, or stays put (a snail).
+ * "flush" (lane TURKEY): it runs, and bursts up into the air only when the hunter lunges (a wild turkey: "turkeys usually
+ * rely on their feet to escape danger", PGC; `burst-flyers.ts`).
+ */
+export type FleeStyle = "run" | "bound" | "fly" | "swim" | "still" | "flush";
 
 /** Hard-shelled, rooted or very slow prey: it pulls in where it is rather than run. */
 const STILL_PREY = /(snail|slug|tortoise|clam|mussel|oyster|scallop|barnacle|coral|sponge|anemone|urchin|starfish|sea-star|sea-cucumber|limpet|chiton|sloth)/;
 
-export function preyFleeStyle(input: {preySlug: string; preyPlan: string | null; preyWater: boolean; preyFlies: boolean; speedStat?: number | null}): FleeStyle {
+/** A flusher's climb off the ground as it takes off (m/s): its take-off speed, 2.32 m/s for a wild turkey (Dececchi et
+ *  al. 2016, PeerJ 4:e2159, Table 2, citing Tobalske & Dial 2000). */
+export const FLUSH_RISE = 2.32;
+
+export function preyFleeStyle(input: {preySlug: string; preyPlan: string | null; preyWater: boolean; preyFlies: boolean; speedStat?: number | null; /** A wild burst flyer (`burstFlyer`): it runs first, then flushes. */ flush?: boolean}): FleeStyle {
     if (input.preyWater) return "swim";
+    if (input.flush) return "flush";
     if (input.preyFlies) return "fly";
     const plan = input.preyPlan ?? "";
     if (STILL_PREY.test(input.preySlug) || plan === "turtle" || (input.speedStat ?? 50) < 10) return "still";
@@ -564,6 +573,12 @@ function landOrWaterChase(kind: ChaseKind, predator: ActBody, prey: ActBody, o: 
                 stepOn(q, q.v, (x, z) => ok(x, z, preyWater));
                 preyState = flee === "swim" ? "swim" : flee === "fly" ? "fly" : "run";
                 if (flee === "fly") q.y = Math.max(prey.base, 0) + Math.min(since * 1.8, lq * 2 + 0.6);
+                // (Lane TURKEY: a flusher runs until the hunter lunges, then bursts up off the ground; the hunter takes it
+                // as it lifts, at its take-off speed's climb: 2.32 m/s, Dececchi et al. 2016 citing Tobalske & Dial 2000.)
+                if (flee === "flush" && lunging) {
+                    preyState = "takeoff";
+                    q.y = ground(q.x, q.z) + Math.min((t - tLunge) * FLUSH_RISE, lq * 0.9);
+                }
             } else if (tFlee < 0 && tLaunch >= 0 && tc < 0) {
                 // It has seen it: head up, turning to run.
                 preyState = flee === "still" ? "freeze" : "scan";
@@ -582,7 +597,8 @@ function landOrWaterChase(kind: ChaseKind, predator: ActBody, prey: ActBody, o: 
         // (In the water every way of going is a swim, the lunge a strike.)
         if (predWater) predState = predState === "leap" ? "strike" : predState === "eat" ? "eat" : "swim";
         pred.push({x: p.x, z: p.z, y: yOf(predator, p.x, p.z, predWater), yaw: p.yaw, v: p.v, state: predState, pitch: predWater ? 0 : predPitch});
-        const preyY = flee === "fly" && tc < 0 ? q.y : flee === "fly" ? Math.max(q.y - (t - tc) * 3, yOf(prey, q.x, q.z, false)) : yOf(prey, q.x, q.z, preyWater);
+        const up = flee === "fly" || (flee === "flush" && tLunge >= 0 && t >= tLunge);
+        const preyY = up && tc < 0 ? q.y : up ? Math.max(q.y - (t - tc) * 3, yOf(prey, q.x, q.z, false)) : yOf(prey, q.x, q.z, preyWater);
         prq.push({x: q.x, z: q.z, y: preyY - (tc >= 0 ? prey.height * 0.25 * preyDim : 0), yaw: q.yaw, v: q.v, state: preyState, pitch: preyPitch, dim: preyDim, scale: 1 - 0.85 * preyDim, hidden: tc >= 0 && t >= tc + 0.55});
         if (tc >= 0 && t >= tc + (o.meal ? 0 : 1.4)) break;
         // Never let it run on: past `maxT` (its way to the prey blocked all along, or a hunter whose clip caps its sprint

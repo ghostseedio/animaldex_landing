@@ -121,7 +121,9 @@ export type RigEntry = {
 export type RigManifest = {flight?: boolean; species: Record<string, RigEntry | undefined>};
 
 /** Flight clips: played only when the set and the species' entry both say flight is approved. */
-export const FLIGHT_CLIPS: ReadonlySet<string> = new Set(["flap", "glide", "soar", "bank_l", "bank_r", "hover", "takeoff", "land"]);
+// (Lane TURKEY: `fly_up` and `fly_down`, a burst flyer's steep flight up into its roost tree and down off it, are flight
+// clips too: played only where the species' flight is approved.)
+export const FLIGHT_CLIPS: ReadonlySet<string> = new Set(["flap", "glide", "soar", "bank_l", "bank_r", "hover", "takeoff", "land", "fly_up", "fly_down"]);
 /** Clips that move the animal along (water clips included): held on a sitting rig, with the flight clips. */
 export const MOVING_CLIPS: ReadonlySet<string> = new Set(["walk", "trot", "run", "climb", "climb_down", "leap", "hop", "hang", "burrow", "emerge", "slither", "swim", "surface", "enter_water", "exit_water", "dive", "paddle"]);
 /** What the rig pipeline holds on a sitting rest pose (contract section 4: the moving clips and every flight clip). */

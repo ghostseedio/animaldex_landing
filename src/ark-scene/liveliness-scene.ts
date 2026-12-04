@@ -77,6 +77,7 @@ import {
 import {arkWildWorld, coastRadius, LAKE, RIVER, sampleGround} from "@/ark-scene/world";
 import {fallsSoundAt} from "@/ark-scene/islands/wild/falls";
 import {ageOf, speciesCare, type ArkAge} from "@/lib/ark-age";
+import {burstFlyer} from "@/ark-scene/burst-flyers";
 import {arkDayAt, hash32, islandHours, lightningAt, seaLevelAt, shoreAt, tideAt, unit, weatherAt, type ArkShore, type ArkTide, type ArkWeather} from "@/lib/ark-clock";
 import {
     aboveTide,
@@ -136,6 +137,8 @@ export type LiveHooks = {
     recordedParents?: (youngId: string) => readonly string[] | null;
     /** 3.3 batch (C): an animal's drawn sex (the mother is the parent drawn female; the engine has no sexes). */
     maleOf?: (animal: ArkAnimal) => boolean | null;
+    /** Lane TURKEY: a kept animal (a farm's, a town's): it keeps its own ways (`burstFlyer`). Absent: none is. */
+    kept?: (entry: LiveAnimal) => boolean;
 };
 
 export type LiveOptions = {
@@ -644,6 +647,18 @@ export class ArkLiveliness {
                 }
                 const ground = this.groundOf(entry.animal.id, heel.x, heel.z);
                 this.counts.young++;
+                // Lane TURKEY: a burst flyer's young old enough to roost in trees fly up with her at dusk and down at
+                // dawn, beside her on her limb (`burst-flyers.ts`: first tree roosts at 12-19 days, Barwick et al.);
+                // younger, they stay on the ground at her heel, and she with them (`groundRoost`).
+                const flyer = burstFlyer(entry.animal.model_slug, Boolean(this.options.hooks.kept?.(entry)));
+                const leadGround = this.groundOf(parent.animal.id, lead.x, lead.z);
+                if (flyer && !carried && age.ageDays !== null && age.ageDays >= flyer.groundRoostDays && (lead.aloft || lead.y > leadGround + 0.5)) {
+                    const mates = this.lineMates.get(parent.animal.id);
+                    const rank = Math.max(mates ? mates.indexOf(entry.animal.id) : 0, 0);
+                    const side = (rank % 2 === 0 ? 1 : -1) * (Math.floor(rank / 2) + 1) * Math.max(entry.length * 0.8, 0.2);
+                    out = Object.assign({}, pose, {x: lead.x + Math.cos(lead.yaw) * side, z: lead.z - Math.sin(lead.yaw) * side, y: lead.y, yaw: lead.yaw, moving: lead.moving, aloft: lead.aloft, doing: lead.doing});
+                    return this.offTheTide(entry, out);
+                }
                 out = Object.assign({}, pose, {
                     x: heel.x,
                     z: heel.z,
@@ -657,8 +672,31 @@ export class ArkLiveliness {
                 return this.offTheTide(entry, out);
             }
         }
+        out = this.groundRoost(entry, out);
         out = this.sheltered(entry, out, nowMs);
         return this.offTheTide(entry, out);
+    }
+
+    /**
+     * Lane TURKEY: a wild burst flyer's mother with young too small to roost in trees roosts on the ground with them, at
+     * the foot of the tree she would have flown up into ("hen and preflight poults roost on the ground, nearly always
+     * beside a tree", Barwick et al.; "Until then, the hen and her poults sleep on the ground", Honeycutt 2023, NWTF).
+     * Her young under `groundRoostDays`; the pose unchanged otherwise.
+     */
+    private groundRoost<P extends LivePose>(entry: LiveAnimal, pose: P): P {
+        if (pose.doing !== "sleep" && pose.doing !== "to_roost") return pose;
+        const flyer = burstFlyer(entry.animal.model_slug, Boolean(this.options.hooks.kept?.(entry)));
+        const young = flyer ? this.lineMates.get(entry.animal.id) : undefined;
+        if (!flyer || !young?.length) return pose;
+        const small = young.some((id) => {
+            const y = this.options.hooks.entryOf(id);
+            const age = y ? this.ageOf(y) : null;
+            return Boolean(age && age.stage === "young" && age.ageDays !== null && age.ageDays < flyer.groundRoostDays);
+        });
+        const ground = this.groundOf(entry.animal.id, pose.x, pose.z);
+        if (!small || (pose.y <= ground + 0.3 && !pose.aloft)) return pose;
+        // (On foot, not on the wing: its air leg's beat and stage dropped, so the rig walks it there and it sleeps standing.)
+        return Object.assign({}, pose, {y: ground, aloft: false}, "beat" in pose ? {beat: pose.moving ? "walk" : "sleep"} : null, "air" in pose ? {air: undefined} : null);
     }
 
     // MARK: Young kept at a spot, visits, lines and clumps (sig-young; `young-ways.ts`)

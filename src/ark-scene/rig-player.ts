@@ -1498,7 +1498,23 @@ export function rootOffset(model: RigModel, clip: RigClipData, phase: number, ou
  * scene takes the clip's body offset from the rest pose off, so the body
  * keeps to its path while the clip moves its legs, wings and back.
  */
-export const PATH_CARRIED_CLIPS: ReadonlySet<string> = new Set(["takeoff", "land", "enter_water", "exit_water"]);
+export const PATH_CARRIED_CLIPS: ReadonlySet<string> = new Set(["takeoff", "land", "enter_water", "exit_water", "fly_up", "fly_down"]);
+
+/**
+ * Lane TURKEY: a flight up to a roost or down off one this many metres or more plays the rig's own `fly_up` or `fly_down`
+ * (a wild turkey's: up 10 m over about 7 m in 3.2 s, down 10 m over about 17 m in 4 s; `bakeoff` turkey.py), its phase
+ * the leg's time share so the settle on the limb meets the arrival; only when the leg lasts no more than `ROOST_CLIP_STRETCH`
+ * times the clip (a long flight down to its feeding ground keeps its flap and glide).
+ */
+export const ROOST_CLIP_RISE = 3;
+export const ROOST_CLIP_STRETCH = 2.2;
+
+/** The roost clip for an air leg from `from` to `to` (m, the surfaces' heights) lasting `seconds`, or null. */
+export function roostFlightClip(from: number, to: number, seconds: number, has: (name: string) => {seconds: number} | null | undefined): "fly_up" | "fly_down" | null {
+    const name = to - from >= ROOST_CLIP_RISE ? "fly_up" : from - to >= ROOST_CLIP_RISE ? "fly_down" : null;
+    const clip = name ? has(name) : null;
+    return name && clip && seconds > 0 && seconds <= clip.seconds * ROOST_CLIP_STRETCH ? name : null;
+}
 
 /** Whether a loaded rig flies: its flight is approved and it has a flap or an open-wing clip to fly with. */
 export function rigFlies(model: Pick<RigModel, "flight" | "clips">): boolean {

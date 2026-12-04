@@ -26,6 +26,7 @@
  * slot. Nothing here decides anything in the Ark (the server does that).
  */
 
+import {BURST_FLYERS, burstFlyer} from "@/ark-scene/burst-flyers";
 import {arthropodPace, bodyLengthsPerSecond, freeBodyLengthsPerSecond, groundLengthsPerSecond, groundRunFactor, PACE_CAP, runFactor, swimPaceLength, swimSpeedOf, type ArkBehaviour, type ArkBehaviourProfile, type ArkInteraction, type ArkRoost} from "@/ark-scene/behaviour-profile";
 import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength, type NavGrid, type NavPoint} from "@/ark-scene/behaviour-nav";
 import {bodyShape} from "@/ark-scene/collide/bodies";
@@ -589,6 +590,10 @@ export function airPaces(profile: Pick<ArkBehaviourProfile, "slug">, length: num
         // (A species with no styles row: a continuous flapper's numbers for its size.)
         const spec = flightSpec(profile.slug, L) ?? flightSpecOf({style: "continuous", kind: "bird", factor: 1, insectHz: null, stoops: false}, L)!;
         paces = airPacesOf(spec, takeoffClass(profile.slug));
+        // (Lane TURKEY: a burst flyer climbs steeply off the ground, up into its roost tree (`burst-flyers.ts`): its kind's
+        // build, a farm's as much as a wild one's; its ways with it, the flush and the short flights, are the wild one's.)
+        const burst = BURST_FLYERS[profile.slug];
+        if (burst) paces = {...paces, climb: (burst.climbDeg * Math.PI) / 180, descent: (burst.descentDeg * Math.PI) / 180};
         AIR_PACES.set(key, paces);
     }
     return paces;
@@ -1140,7 +1145,8 @@ function flyAwaySpot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal:
     const worth = flightWorth(profile, animal);
     // (ZOO-FIX: a kept flyer's across its flight room, and down inside it.)
     const room = animal.room ?? null;
-    const far = Math.min(Math.max(paces.cruise * FLY_AWAY_SECONDS, worth), FLY_AWAY_MOST, room ? room.reach * 1.6 : Infinity);
+    // (Lane TURKEY: a wild burst flyer no further than its kind's longest flight, a quarter mile: `burst-flyers.ts`.)
+    const far = Math.min(Math.max(paces.cruise * FLY_AWAY_SECONDS, worth), FLY_AWAY_MOST, room ? room.reach * 1.6 : Infinity, burstFlyer(profile.slug, Boolean(animal.kept))?.most ?? Infinity);
     // (Never past its range's cap: a predator kept clear of its prey's ranges stays clear, `spaceHomes`. And never down by
     // a predator that eats it: clear of each threat's whole range and a safe distance more.)
     const outer = Math.min(far * 1.15, rangeCap(profile, animal));
@@ -2292,7 +2298,8 @@ function workRawIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, anima
             // (Nowhere worth flying to within its range's cap (a predator's ground all round): a round out and back down
             // by where it was, as a waterbird on a small pond flies, not a hop it would walk. A flying insect keeps to its
             // plants.)
-            const round = !group && behaviour === "fly" && airPaces(profile, animal.length).kind !== "insect";
+            // (Lane TURKEY: a wild burst flyer flies short bursts only, never a round out and back: it flies across its range.)
+            const round = !group && behaviour === "fly" && airPaces(profile, animal.length).kind !== "insect" && !burstFlyer(profile.slug, Boolean(animal.kept));
             return {doing: behaviour, to: rangeSpot(world, {...profile, move: "walk", seabed: false}, groupAnimal, own, radius * (group ? 0.3 : 1), random), mode: "air", stay: stayBeats("forage", random, null), ...(round ? {round} : {})};
         }
         case "swim":
@@ -3331,7 +3338,7 @@ export type TripPose = {
      * water), its speed over the ground (m/s), and the heights of the surfaces it took off from and lands on (a perch,
      * a rock's top, the lake's level), for the rig's height over its landing.
      */
-    air?: {stage: AirStage; speed: number; from: number; to: number};
+    air?: {stage: AirStage; speed: number; from: number; to: number; /** Lane TURKEY: the leg's time share (0…1) and its length (s), for a roost clip's phase (`roostFlightClip`). */ u?: number; seconds?: number};
 };
 
 /** A point along a polyline route (x, z), smoothed through its middle points (a bowed line, an arc). */
@@ -3819,7 +3826,7 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
             const at = alongRouteBy(route, share);
             const stage = airStage(plan, share);
             const speed = moving ? (rate * routeLength(route)) / Math.max(leg.seconds, 1e-6) : 0;
-            const air = {stage, speed, from: from.y, to: to.y};
+            const air = {stage, speed, from: from.y, to: to.y, u, seconds: leg.seconds};
             // On its run or its ski: on the surface under it (the water's, or the ground's).
             if (stage === "run" || stage === "ski") return {x: at.x, y: topAt(world, at.x, at.z), z: at.z, yaw: at.yaw, moving, aloft: false, ...up, beat: "fly", air};
             // Its line from where it lifts off to where it touches down, a hump over it to its height (smoothsteps at its

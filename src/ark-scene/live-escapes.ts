@@ -26,6 +26,7 @@ import {chasePace, flyerRadius, type ActBody, type ActPose, type ChaseKind, type
 import {clearFlight} from "@/ark-scene/air-clear";
 import {APPROACH_SECONDS, approachPose} from "@/ark-scene/live-meals";
 import {huntRun, type HuntAct} from "@/ark-scene/hunt-acts";
+import type {BurstFlyer} from "@/ark-scene/burst-flyers";
 
 /** An escape from the record: who got away from whom, and when (s, the shared clock: the encounter's step). */
 export type EscapeAct = {key: string; prey: string; predator: string; t0: number; encounter?: MealEncounter | null};
@@ -45,6 +46,8 @@ export type EscapeChase = {
     ground: (x: number, z: number) => number;
     /** The hunter's own way of hunting (`hunt-acts.ts`), where its species has one that fits this pair; absent: the generic chase. */
     hunt?: HuntAct | null;
+    /** Lane TURKEY: a wild burst flyer's numbers, for its "flush" (`burst-flyers.ts`). */
+    burst?: BurstFlyer | null;
 };
 
 export type LiveEscapesHost<E> = {
@@ -84,7 +87,34 @@ export type EscapeScript = {
     prey: Sample[];
     /** The hunter's own way of hunting that was drawn (`hunt-acts.ts`), when one was. */
     hunt?: HuntAct | null;
+    /** Lane TURKEY: the prey flushed (ran, then flew off and came down a hundred metres or so away). */
+    flushed?: boolean;
 };
+
+/**
+ * A flusher's flight away (lane TURKEY): it lifts off at its take-off speed and climbs steeply (FLUSH_CLIMB m/s up while
+ * it is slow), speeds up at half a g (`flightAccelOf`'s most for a bird of a kilo and more) to its burst, holds it, and
+ * glides down over its last FLUSH_GLIDE seconds to land: FLUSH_SECONDS in all from the hunter's lunge, about 110 m at a
+ * wild turkey's 2.32 m/s take-off and 17.9 m/s burst (40 mph, PGC; "100 yards to a quarter-mile", the owner; "rarely
+ * more than a quarter mile", NWTF).
+ */
+const FLUSH_SECONDS = 9;
+const FLUSH_GLIDE = 2.5;
+const FLUSH_CLIMB = 3;
+const FLUSH_HEIGHT = 6;
+const FLUSH_ACCEL = 0.5 * 9.81;
+export function flushFlight(burst: BurstFlyer, since: number): {speed: number; rise: number; state: "takeoff" | "fly" | "glide" | "land" | "scan"} {
+    const glideFrom = FLUSH_SECONDS - FLUSH_GLIDE;
+    if (since >= FLUSH_SECONDS) return {speed: 0, rise: 0, state: "scan"};
+    const up = Math.min(burst.takeoff + FLUSH_ACCEL * since, burst.burst);
+    if (since < glideFrom) {
+        const rise = Math.min(since * FLUSH_CLIMB, FLUSH_HEIGHT);
+        return {speed: up, rise, state: since < 0.5 ? "takeoff" : "fly"};
+    }
+    const k = (since - glideFrom) / FLUSH_GLIDE;
+    const top = Math.min(glideFrom * FLUSH_CLIMB, FLUSH_HEIGHT);
+    return {speed: up * (1 - 0.8 * k), rise: top * (1 - smooth(k)), state: k > 0.75 ? "land" : "glide"};
+}
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 const smooth = (t: number) => {
@@ -185,6 +215,8 @@ function groundMiss(c: EscapeChase): EscapeScript {
     const gap = missGap(lp, lq);
     const vp = swim ? chasePace(c.predator, "burst") : chasePace(c.predator, "sprint");
     const vqFull = flee === "still" ? 0 : flee === "fly" ? Math.max(lq * 6, 3) : swim || flee === "swim" ? chasePace(c.prey, "burst") : chasePace(c.prey, "flee");
+    // (Lane TURKEY: a flusher runs at its run's pace and takes to the air at the lunge: `flushFlight`.)
+    const flush = flee === "flush" && c.burst ? c.burst : null;
     const vqClose = Math.min(vqFull, vp * 0.8);
     const vs = swim ? Math.max(vp * 0.25, 0.15) : Math.min(chasePace(c.predator, "stalk"), vp * 0.3);
     const predWater = swim || c.predator.base < -0.02;
@@ -316,6 +348,7 @@ function groundMiss(c: EscapeChase): EscapeScript {
                 if (u >= 1) {
                     tMiss = t;
                     end = t + (flee === "still" ? 2.6 : clearFor + 2.4);
+                    if (flush) end = Math.max(end, tLunge + FLUSH_SECONDS + 1.5);
                 }
             }
         } else {
@@ -356,18 +389,26 @@ function groundMiss(c: EscapeChase): EscapeScript {
                 if (k >= 1 && flee !== "fly") q.yaw = steer(q.yaw, heading(p.x - q.x, p.z - q.z) + side * 0.5, turnQ * 0.4 * DT);
                 preyState = flee === "fly" ? "fly" : k < 0.7 ? (flee === "swim" ? "swim" : "run") : flee === "swim" ? "swim" : "scan";
             }
+            // (Lane TURKEY: from the lunge a flusher is off the ground: away at its take-off and burst, over what is in its way.)
+            const flown = flush && tLunge >= 0 && t > tLunge ? flushFlight(flush, t - tLunge) : null;
+            if (flown) {
+                q.v = flown.speed;
+                if (t - tLunge > 0.6) q.yaw = steer(q.yaw, heading(q.x - p.x, q.z - p.z), turnQ * 0.3 * DT);
+                preyState = flown.state;
+            }
             const nx = q.x + Math.sin(q.yaw) * q.v * DT;
             const nz = q.z + Math.cos(q.yaw) * q.v * DT;
-            if (flee === "fly" || ok(nx, nz, preyWater) || !ok(q.x, q.z, preyWater)) {
+            if (flee === "fly" || (flown && flown.rise > 0.3) || ok(nx, nz, preyWater) || !ok(q.x, q.z, preyWater)) {
                 q.x = nx;
                 q.z = nz;
             }
             if (flee === "fly") q.y = Math.max(c.prey.base, c.ground(q.x, q.z), 0) + Math.min(since * 2.2, 3.5);
+            if (flown) q.y = c.ground(q.x, q.z) + flown.rise;
         } else if (tLaunch >= 0 || tLunge >= 0) {
             preyState = flee === "still" ? "freeze" : "scan";
             if (flee === "still") preyPitch = 0.12;
         }
-        const preyY = flee === "fly" && tFlee >= 0 ? q.y : yOf(c.prey, q.x, q.z, preyWater);
+        const preyY = (flee === "fly" && tFlee >= 0) || (flush && tLunge >= 0 && t > tLunge) ? q.y : yOf(c.prey, q.x, q.z, preyWater);
         // Never a catch: whatever the paces, the darts and the ground did, the hunter is held off its prey.
         holdOff(p, q, gap, toPrey);
         closest = Math.min(closest, Math.hypot(q.x - p.x, q.z - p.z));
@@ -394,7 +435,7 @@ function groundMiss(c: EscapeChase): EscapeScript {
     };
     if (c.kind === "bound") hop(pred, lp);
     if (flee === "bound") hop(prq, lq);
-    return {kind: c.kind, missAt: tMiss < 0 ? pred.length * DT : tMiss, seconds: pred.length * DT, closest, gap, pred, prey: prq};
+    return {kind: c.kind, missAt: tMiss < 0 ? pred.length * DT : tMiss, seconds: pred.length * DT, closest, gap, pred, prey: prq, ...(flush ? {flushed: true} : {})};
 }
 
 /**
