@@ -5,7 +5,6 @@ import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-art
 import {ANIMAL_HYBRID_CANONICAL_BASE_PATH, getAnimalHybridForPair} from "@/data/animal-hybrids";
 import {
     buildAnimalFusionSlug,
-    formatFusionStat,
     getFusableSpecies,
     getPublishedAnimalFusion,
     getRelatedAnimalFusions,
@@ -13,6 +12,7 @@ import {
     type FusableSpecies
 } from "@/data/animal-fusions";
 import {englishOnlyLanguageAlternates} from "@/lib/content-metadata";
+import {fillHybrids, hybridsStatLabel, splitHybridsLink, type PageHybridsWords} from "@/lib/page-hybrids-words";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
 
@@ -30,17 +30,17 @@ export function resolvePublishedFusion(slug: string): ResolvedFusion | null {
     return entry && receiver && donor ? {entry, receiver, donor} : null;
 }
 
-function fusionTitle({entry, receiver, donor}: ResolvedFusion) {
-    return `${receiver.name} + ${donor.name} Fusion: ${entry.name}`;
+function fusionTitle({entry, receiver, donor}: ResolvedFusion, words: PageHybridsWords) {
+    return fillHybrids(words.fusionTitle, {receiver: receiver.name, donor: donor.name, name: entry.name});
 }
 
-function fusionAnswer({entry, receiver, donor}: ResolvedFusion) {
-    return `When the ${receiver.name} fuses with the ${donor.name}, its ${entry.receiverPrinciple} power learns ${entry.name} from the ${donor.name}'s ${entry.donorPrinciple}. ${entry.expression}`;
+function fusionAnswer({entry, receiver, donor}: ResolvedFusion, words: PageHybridsWords) {
+    return fillHybrids(words.fusionAnswer, {receiver: receiver.name, donor: donor.name, name: entry.name, receiverPrinciple: entry.receiverPrinciple, donorPrinciple: entry.donorPrinciple, expression: entry.expression});
 }
 
-export function fusionMetadata(fusion: ResolvedFusion, locale: string): Metadata {
-    const title = fusionTitle(fusion);
-    const description = fusionAnswer(fusion).slice(0, 300);
+export function fusionMetadata(fusion: ResolvedFusion, locale: string, words: PageHybridsWords): Metadata {
+    const title = fusionTitle(fusion, words);
+    const description = fusionAnswer(fusion, words).slice(0, 300);
     const path = `${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${fusion.entry.slug}`;
 
     return withOgCard({
@@ -62,10 +62,10 @@ export function fusionMetadata(fusion: ResolvedFusion, locale: string): Metadata
     }, title, "hybrid", fusion.entry.slug);
 }
 
-export default function AnimalFusionView({fusion, locale}: {fusion: ResolvedFusion; locale: string}) {
+export default function AnimalFusionView({fusion, locale, words}: {fusion: ResolvedFusion; locale: string; words: PageHybridsWords}) {
     const {entry, receiver, donor} = fusion;
-    const title = fusionTitle(fusion);
-    const answer = fusionAnswer(fusion);
+    const title = fusionTitle(fusion, words);
+    const answer = fusionAnswer(fusion, words);
     const pageUrl = getAbsoluteUrl(locale, `${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${entry.slug}`);
     const reverseSlug = buildAnimalFusionSlug(donor.slug, receiver.slug);
     const reverse = getPublishedAnimalFusion(reverseSlug);
@@ -75,6 +75,8 @@ export default function AnimalFusionView({fusion, locale}: {fusion: ResolvedFusi
         entry.primaryStat && entry.boostPrimary > 0 ? {stat: entry.primaryStat, value: entry.boostPrimary} : null,
         entry.secondaryStat && entry.boostSecondary > 0 ? {stat: entry.secondaryStat, value: entry.boostSecondary} : null
     ].filter((boost): boost is NonNullable<typeof boost> => boost !== null);
+    const [reverseBefore, reverseAfter] = splitHybridsLink(words.fusionReverse);
+    const [noReverseBefore, noReverseAfter] = splitHybridsLink(fillHybrids(words.fusionNoReverse, {donor: donor.name, receiver: receiver.name}));
     const schema = [
         {
             "@context": "https://schema.org",
@@ -93,7 +95,7 @@ export default function AnimalFusionView({fusion, locale}: {fusion: ResolvedFusi
             "@type": "BreadcrumbList",
             itemListElement: [
                 {"@type": "ListItem", position: 1, name: "AnimalDex", item: getAbsoluteUrl(locale)},
-                {"@type": "ListItem", position: 2, name: "Animal Hybrid Lab", item: getAbsoluteUrl(locale, ANIMAL_HYBRID_CANONICAL_BASE_PATH)},
+                {"@type": "ListItem", position: 2, name: words.title, item: getAbsoluteUrl(locale, ANIMAL_HYBRID_CANONICAL_BASE_PATH)},
                 {"@type": "ListItem", position: 3, name: title, item: pageUrl}
             ]
         }
@@ -104,12 +106,12 @@ export default function AnimalFusionView({fusion, locale}: {fusion: ResolvedFusi
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
 
             <Link href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}#fuse`} className="text-primary-200 hover:text-primary-100 transition-colors w-fit" underline>
-                Back to Animal Hybrid Lab
+                {words.back}
             </Link>
 
             <section className="grid grid-cols-1 lg:grid-cols-[1fr_0.9fr] gap-8 items-center">
                 <div className="flex flex-col gap-5">
-                    <p className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm">Principle Fusion</p>
+                    <p className="text-primary-200 font-medium uppercase tracking-[0.2em] text-sm">{words.principleFusion}</p>
                     <h1 className="font-display font-bold text-5xl md:text-6xl lg:text-7xl text-white">
                         {receiver.name} + {donor.name}
                     </h1>
@@ -120,7 +122,7 @@ export default function AnimalFusionView({fusion, locale}: {fusion: ResolvedFusi
                         <Link key={species.slug} href={`/animals/${species.slug}`} aria-label={species.name}>
                             <SpeciesArtworkImage
                                 slug={species.slug}
-                                alt={`${species.name} artwork`}
+                                alt={fillHybrids(words.artworkAlt, {name: species.name})}
                                 priority={index === 0}
                                 className="aspect-[4/5]  border border-line-300"
                                 sizes="(min-width: 1024px) 20vw, 45vw"
@@ -135,59 +137,59 @@ export default function AnimalFusionView({fusion, locale}: {fusion: ResolvedFusi
                     <PageVideo
                         type="fusion"
                         slug={entry.slug}
-                        pageTitle={`${receiver.name} learns from the ${donor.name}`}
+                        pageTitle={fillHybrids(words.fusionVideoTitle, {receiver: receiver.name, donor: donor.name})}
                         pageDescription={entry.expression}
                         pageUrl={pageUrl}
-                        copy={{kicker: "See it in action", blurb: `The ${receiver.name}, imagined using what it learns from the ${donor.name}.`, footnote: "AI-generated imagery of an imagined behaviour."}}
+                        copy={{kicker: words.fusionVideoKicker, blurb: fillHybrids(words.fusionVideoBlurb, {receiver: receiver.name, donor: donor.name}), footnote: words.fusionVideoFootnote}}
                     />
                 </div>
             ) : null}
 
             <section className="  border border-primary-500/40 bg-primary-900/10 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">Learned sub-principle</p>
+                <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.learnedSubPrinciple}</p>
                 <h2 className="font-display font-bold text-4xl md:text-5xl text-white">{entry.name}</h2>
                 <p className="text-ink-100 text-lg md:text-xl leading-8">{entry.expression}</p>
                 {boosts.length > 0 ? (
                     <div className="flex flex-wrap gap-3">
                         {boosts.map((boost) => (
                             <span key={boost.stat} className="rounded-full border border-primary-500/40 px-4 py-2 font-semibold text-primary-100">
-                                +{boost.value} {formatFusionStat(boost.stat)}
+                                +{boost.value} {hybridsStatLabel(words, boost.stat)}
                             </span>
                         ))}
                     </div>
                 ) : null}
                 <p className="text-ink-300">
-                    <span className="text-white">Helps in:</span> {entry.scenarioTags.map((tag) => tag.replace(/_/g, " ")).join(", ")}
+                    <span className="text-white">{words.helpsIn}</span> {entry.scenarioTags.map((tag) => tag.replace(/_/g, " ")).join(", ")}
                 </p>
             </section>
 
             <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[
-                    {role: "Receiver keeps", species: receiver, principle: entry.receiverPrinciple},
-                    {role: "Donor teaches from", species: donor, principle: entry.donorPrinciple}
+                    {role: words.receiverKeeps, species: receiver, principle: entry.receiverPrinciple},
+                    {role: words.donorTeaches, species: donor, principle: entry.donorPrinciple}
                 ].map(({role, species, principle}) => (
                     <div key={species.slug} className="  border border-line-300 bg-surface-900/80 px-6 py-6 flex flex-col gap-3">
                         <p className="text-sm uppercase tracking-[0.2em] text-ink-400">{role}</p>
                         <h2 className="font-display text-3xl font-bold text-white">{species.name}</h2>
-                        <p className="text-ink-200 text-lg leading-8">Animal power: <span className="text-white">{principle}</span></p>
+                        <p className="text-ink-200 text-lg leading-8">{words.animalPower} <span className="text-white">{principle}</span></p>
                         <Link href={`/animals/${species.slug}`} className="text-primary-200 hover:text-primary-100 w-fit" underline>
-                            View animal guide
+                            {words.viewGuide}
                         </Link>
                     </div>
                 ))}
             </section>
 
             <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">How this fusion works</h2>
+                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.fusionWorksTitle}</h2>
                 <p className="text-ink-200 text-lg md:text-xl leading-8">
-                    In a fusion nothing is bred: the {receiver.name} keeps its own body and its main power, {entry.receiverPrinciple}, and borrows one narrow lesson from the {donor.name}. The lesson only helps in situations that reward it, so the fusion is a specialist edge rather than an all-round upgrade.
+                    {fillHybrids(words.fusionWorksBody, {receiver: receiver.name, principle: entry.receiverPrinciple, donor: donor.name})}
                 </p>
                 <p className="text-ink-200 text-lg md:text-xl leading-8">
-                    Fusions run one way.{" "}
+                    {words.fusionOneWay}{" "}
                     {reverse ? (
-                        <>The reverse pairing teaches something different: <Link href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${reverse.slug}`} className="text-primary-200 hover:text-primary-100" underline>{donor.name} learns {reverse.name} from the {receiver.name}</Link>.</>
+                        <>{reverseBefore}<Link href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${reverse.slug}`} className="text-primary-200 hover:text-primary-100" underline>{fillHybrids(words.fusionReverseLink, {donor: donor.name, name: reverse.name, receiver: receiver.name})}</Link>{reverseAfter}</>
                     ) : (
-                        <>The {donor.name} learning from the {receiver.name} would produce a different lesson. <Link href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}?receiver=${donor.slug}&donor=${receiver.slug}#fuse`} className="text-primary-200 hover:text-primary-100" underline>Fuse the reverse pair</Link>.</>
+                        <>{noReverseBefore}<Link href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}?receiver=${donor.slug}&donor=${receiver.slug}#fuse`} className="text-primary-200 hover:text-primary-100" underline>{words.fusionNoReverseLink}</Link>{noReverseAfter}</>
                     )}
                 </p>
             </section>
@@ -197,15 +199,15 @@ export default function AnimalFusionView({fusion, locale}: {fusion: ResolvedFusi
                     href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${hybrid.slug}`}
                     className="border border-line-300 bg-surface-900/80 px-6 py-6 flex flex-col gap-2 hover:border-primary-500/60 transition-colors"
                 >
-                    <span className="text-primary-200 text-sm uppercase tracking-[0.2em]">Same two animals as a hybrid creature</span>
-                    <span className="font-display text-3xl font-bold text-white">{hybrid.title}: {hybrid.hybridName}</span>
+                    <span className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.sameAsHybrid}</span>
+                    <span className="font-display text-3xl font-bold text-white">{fillHybrids(words.hybridCardTitle, {title: hybrid.title, name: hybrid.hybridName})}</span>
                     <span className="text-ink-300">{hybrid.ultimateAbility.name}</span>
                 </Link>
             ) : null}
 
             {related.length > 0 ? (
                 <section className="flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Related fusions</h2>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.relatedFusions}</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {related.map((item) => (
                             <Link

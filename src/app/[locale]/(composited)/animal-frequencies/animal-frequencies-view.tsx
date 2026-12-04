@@ -6,6 +6,7 @@ import {
     countByFrequency,
     FREQUENCY_COPY,
     frequencyOf,
+    type BehaviourFrequency,
     type BehaviourSignature
 } from "@/data/animal-behaviours";
 import {animalFrequenciesPagination as pagination} from "@/data/hub-pagination";
@@ -16,7 +17,8 @@ import {getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {withOgCard} from "@/lib/og/og-image";
 import FrequencyExplainer, {type FrequencyExplainerItem} from "@/components/explainers/frequency-explainer";
-import {FREQUENCY_LESSONS} from "@/lib/frequency-lessons";
+import {FREQUENCY_LESSONS, type FrequencyLessonKey} from "@/lib/frequency-lessons";
+import {fillTrials, PAGE_TRIALS_WORDS_EN, type PageTrialsWords} from "@/lib/page-trials-words";
 
 export const animalFrequenciesPageCount = pagination.pageCount(behaviourSignatures.length);
 
@@ -32,90 +34,79 @@ const letterPages: Array<{letter: string; page: number}> = (() => {
 
 const ICON_SIZE = 96;
 
-/** The explainer's four examples with their real snapshot rows (archetype, waveform). */
-const frequencyExplainerItems: FrequencyExplainerItem[] = FREQUENCY_LESSONS.flatMap((lesson) => {
-    const entry = behaviourSignatures.find((signature) => signature.slug === lesson.slug);
-    if (!entry) return [];
-    return [{
-        ...lesson,
-        name: entry.name,
-        archetype: entry.archetype,
-        pathD: entry.waveform?.pathD ?? null,
-        viewBox: entry.waveform?.viewBox ?? "0 0 100 50",
-        waveDescription: entry.waveform?.description ?? null
-    }];
-});
-
-const TITLE = "Animal Frequencies: Behaviour Rhythms and Signatures";
-const DESCRIPTION =
-    "Animal frequencies explained — the tempo an animal runs at, the rhythm its body commits to, "
-    + "and what \"animal frequency\" means when you measure behaviour instead of guessing at it. "
-    + `Frequency signatures for ${behaviourSignatures.length} species.`;
-
-const FAQ: Array<{question: string; answer: string}> = [
-    {
-        question: "What is an animal's frequency?",
-        answer:
-            "In AnimalDex, an animal's frequency is the tempo its behaviour runs at: how often it commits effort, "
-            + "and how long each commitment lasts. Low frequency means rare, sustained commitment. High frequency means "
-            + "many cheap, repeated attempts. It is a description of observable behaviour — feeding rate, hunting pattern, "
-            + "movement rhythm — not a vibration, an energy field or a spiritual property."
-    },
-    {
-        question: "Is animal frequency the same as spiritual animal frequency?",
-        answer:
-            "No. Spiritual and new-age writing uses \"frequency\" to mean a vibrational or energetic quality, which is not "
-            + "a measurable physical property of an animal. The frequency used here is a behavioural one: it comes from how "
-            + "a species actually feeds, hunts, moves and rests. If you arrived looking for the spiritual meaning of an "
-            + "animal, that is a separate tradition, and our animal symbolism articles cover it as symbolism rather than as science."
-    },
-    {
-        question: "What is the science behind animal behaviour?",
-        answer:
-            "Behavioural ecology explains animal behaviour as the result of trade-offs: energy spent against energy gained, "
-            + "risk taken against food secured, time invested against opportunity lost. An animal's body sets the limits, and "
-            + "its behaviour is the strategy that gets the most out of those limits. That is why behaviour is predictable "
-            + "enough to model — a body built for one tempo rarely succeeds at another."
-    },
-    {
-        question: "Why do different animals repeat behaviours at such different rates?",
-        answer:
-            "Because the cost of one attempt differs enormously between species. A hummingbird's wingbeat costs almost nothing "
-            + "per repetition, so a high repetition rate is efficient. A crocodile's ambush costs a great deal in stored energy "
-            + "and exposure, so it is used rarely and held for a long time. Repetition rate follows the cost of a single try."
-    },
-    {
-        question: "How are these frequency signatures produced?",
-        answer:
-            "Each signature is generated from a species' documented behaviour and anatomy, then reduced to an archetype, a "
-            + "frequency profile and a waveform that traces the rhythm. They are summaries of published natural history, "
-            + "not measurements taken from an individual animal, and they describe typical behaviour for a species rather than "
-            + "predicting what one animal will do."
-    },
-    {
-        question: "What does an animal's frequency mean for its lesson?",
-        answer:
-            "In AnimalDex every animal has a lesson, and its frequency says how to live it. A low-frequency animal's lesson "
-            + "is patience: commit rarely and hold it long. A mid-frequency animal's works by steady repetition. A "
-            + "high-frequency animal's rewards many quick, cheap attempts. A two-speed animal, like a crocodile that waits "
-            + "and then strikes, teaches timing. Each animal page shows its wave and where the same pattern turns up in "
-            + "business, history, sport and everyday life."
+/** One lesson's words: tab sublabel, headline and body (the data's FREQUENCY_LESSONS English is in the words). */
+function lessonWords(words: PageTrialsWords, key: FrequencyLessonKey) {
+    switch (key) {
+        case "LOW": return {sublabel: words.freqLessonLowSublabel, title: words.freqLessonLowTitle, lesson: words.freqLessonLowBody};
+        case "MID": return {sublabel: words.freqLessonMidSublabel, title: words.freqLessonMidTitle, lesson: words.freqLessonMidBody};
+        case "HIGH": return {sublabel: words.freqLessonHighSublabel, title: words.freqLessonHighTitle, lesson: words.freqLessonHighBody};
+        default: return {sublabel: words.freqLessonTwoSublabel, title: words.freqLessonTwoTitle, lesson: words.freqLessonTwoBody};
     }
-];
+}
 
-export function buildAnimalFrequenciesMetadata(locale: string, page: number): Metadata {
+/** A "seen in" line of the two-speed lesson; a domain with no key here keeps the data's own text. */
+function seenInText(words: PageTrialsWords, domain: string, text: string) {
+    if (domain === "STARS") return words.freqSeenStars;
+    if (domain === "FOOD_NUTRITION") return words.freqSeenFood;
+    if (domain === "SPORT_ATHLETICS") return words.freqSeenSport;
+    return text;
+}
+
+/** One frequency's title, tempo and meaning (the data's FREQUENCY_COPY English is in the words). */
+function frequencyWords(words: PageTrialsWords, frequency: BehaviourFrequency) {
+    if (frequency === "LOW") return {title: words.freqLowTitle, tempo: words.freqLowTempo, meaning: words.freqLowMeaning};
+    if (frequency === "MID") return {title: words.freqMidTitle, tempo: words.freqMidTempo, meaning: words.freqMidMeaning};
+    if (frequency === "HIGH") return {title: words.freqHighTitle, tempo: words.freqHighTempo, meaning: words.freqHighMeaning};
+    return FREQUENCY_COPY[frequency];
+}
+
+/** The explainer's four examples with their real snapshot rows (archetype, waveform). */
+function buildExplainerItems(words: PageTrialsWords): FrequencyExplainerItem[] {
+    return FREQUENCY_LESSONS.flatMap((lesson) => {
+        const entry = behaviourSignatures.find((signature) => signature.slug === lesson.slug);
+        if (!entry) return [];
+        return [{
+            ...lesson,
+            ...lessonWords(words, lesson.key),
+            ...(lesson.seenIn ? {seenIn: lesson.seenIn.map((line) => ({...line, text: seenInText(words, line.domain, line.text)}))} : {}),
+            name: entry.name,
+            archetype: entry.archetype,
+            pathD: entry.waveform?.pathD ?? null,
+            viewBox: entry.waveform?.viewBox ?? "0 0 100 50",
+            waveDescription: entry.waveform?.description ?? null
+        }];
+    });
+}
+
+const FAQ_NUMBERS = [1, 2, 3, 4, 5, 6] as const;
+
+function animalFrequenciesDescription(words: PageTrialsWords) {
+    return fillTrials(words.freqDescription, {count: behaviourSignatures.length});
+}
+
+function animalFrequenciesFaq(words: PageTrialsWords): Array<{question: string; answer: string}> {
+    return FAQ_NUMBERS.map((n) => ({
+        question: words[`freqFaq${n}Q` as const],
+        answer: words[`freqFaq${n}A` as const]
+    }));
+}
+
+export function buildAnimalFrequenciesMetadata(locale: string, page: number, words: PageTrialsWords = PAGE_TRIALS_WORDS_EN): Metadata {
     const path = pagination.pagePath(page);
     // Pages 2..n are noindex, follow with the hub as canonical (Search
     // Console, Nov 2026: "discovered, not indexed" was led by these URLs).
     // Their links are still crawled; the hub is the one URL that ranks.
     const canonicalPath = page === 1 ? path : pagination.pagePath(1);
     const pageEntries = pagination.slice(behaviourSignatures, page);
-    const title = page === 1 ? TITLE : `Animal Frequency Signatures – Page ${page} of ${animalFrequenciesPageCount}`;
+    const title = page === 1 ? words.freqTitle : fillTrials(words.freqPageTitle, {page, total: animalFrequenciesPageCount});
     const description = page === 1
-        ? DESCRIPTION
-        : `Frequency signatures for ${pageEntries[0]?.name} to ${pageEntries[pageEntries.length - 1]?.name}: `
-            + "the archetype, frequency and waveform rhythm of each species. "
-            + `Page ${page} of ${animalFrequenciesPageCount}.`;
+        ? animalFrequenciesDescription(words)
+        : fillTrials(words.freqPageDescription, {
+            first: pageEntries[0]?.name,
+            last: pageEntries[pageEntries.length - 1]?.name,
+            page,
+            total: animalFrequenciesPageCount
+        });
 
     return withOgCard({
         title,
@@ -144,7 +135,7 @@ export function buildAnimalFrequenciesMetadata(locale: string, page: number): Me
             description,
             url: getLocalePath(locale, path)
         }
-    }, "Animal frequencies on AnimalDex", "page", "animal-frequencies");
+    }, words.freqOgAlt, "page", "animal-frequencies");
 }
 
 /** Page 1 is the full hub; later pages carry only the paged signature grid. */
@@ -162,7 +153,7 @@ export async function loadAnimalFrequenciesIcons(page: number): Promise<Record<s
     }));
 }
 
-export default function AnimalFrequenciesView({locale, page, icons}: {locale: string; page: number; icons: Record<string, string>}) {
+export default function AnimalFrequenciesView({locale, page, icons, words}: {locale: string; page: number; icons: Record<string, string>; words: PageTrialsWords}) {
     const params = {locale};
     const isFirstPage = page === 1;
     const totals = countByFrequency(behaviourSignatures);
@@ -170,10 +161,12 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
     const rangeStart = (page - 1) * pagination.perPage + 1;
     const rangeEnd = rangeStart + pageEntries.length - 1;
 
+    const faq = animalFrequenciesFaq(words);
+    const frequencyExplainerItems = buildExplainerItems(words);
     const faqSchema = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        mainEntity: FAQ.map((item) => ({
+        mainEntity: faq.map((item) => ({
             "@type": "Question",
             name: item.question,
             acceptedAnswer: {"@type": "Answer", text: item.answer}
@@ -194,24 +187,19 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
             <section className="border-b border-line-300 px-5 pb-16 pt-12 sm:px-8">
                 <div className="mx-auto max-w-5xl">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-300">
-                        Animal Frequencies
+                        {words.freqEyebrow}
                     </p>
                     <h1 className="mt-4 max-w-3xl font-display text-4xl leading-[1.08] text-white sm:text-6xl">
-                        The tempo behind animal behaviour
+                        {words.freqHeroTitle}
                     </h1>
                     <p className="mt-6 max-w-3xl text-lg leading-8 text-ink-200">
-                        Every animal runs at a tempo. Some commit rarely and hold it for a long time; some make hundreds
-                        of cheap attempts an hour. That tempo is set by the animal&rsquo;s body and by what one attempt
-                        costs it — which is why behaviour is predictable enough to model, and why an animal built for one
-                        rhythm rarely succeeds at another.
+                        {words.freqHeroLeadOne}
                     </p>
                     <p className="mt-4 max-w-3xl text-lg leading-8 text-ink-200">
-                        Below is that tempo for {behaviourSignatures.length.toLocaleString(params.locale)} species: an
-                        archetype, a frequency, and a waveform tracing the rhythm.
+                        {fillTrials(words.freqHeroLeadTwo, {count: behaviourSignatures.length.toLocaleString(params.locale)})}
                     </p>
                     <p className="mt-4 max-w-3xl text-lg leading-8 text-ink-200">
-                        In AnimalDex, every animal has a lesson, and its frequency tells you how to live it: patiently,
-                        steadily, quickly, or by waiting for the moment.
+                        {words.freqHeroLeadThree}
                     </p>
                 </div>
             </section>
@@ -224,47 +212,46 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
 
             <section className="border-b border-line-300 px-5 py-16 sm:px-8">
                 <div className="mx-auto max-w-5xl">
-                    <h2 className="font-display text-3xl text-white">What frequency means here</h2>
+                    <h2 className="font-display text-3xl text-white">{words.freqMeansTitle}</h2>
                     <p className="mt-4 max-w-3xl leading-7 text-ink-200">
-                        Frequency in AnimalDex is behavioural, not vibrational. It describes how often an animal commits
-                        effort and how long each commitment lasts — something you can watch and count. It is not an energy
-                        field or a spiritual property; if that is what you came for, our{" "}
+                        {words.freqMeansBody}{" "}
                         <Link href="/animal-symbolism" className="text-primary-200 underline-offset-4 hover:underline">
-                            animal symbolism articles
+                            {words.freqMeansLink}
                         </Link>{" "}
-                        treat that tradition as symbolism rather than as science.
+                        {words.freqMeansBodyEnd}
                     </p>
 
                     <dl className="mt-10 grid gap-px border border-line-300 bg-line-300 sm:grid-cols-3">
-                        {BEHAVIOUR_FREQUENCIES.map((frequency) => (
+                        {BEHAVIOUR_FREQUENCIES.map((frequency) => {
+                            const copy = frequencyWords(words, frequency);
+                            return (
                             <div key={frequency} className="bg-canvas-950 p-6">
                                 <dt className="flex items-baseline justify-between gap-3">
                                     <span className="font-display text-xl text-white">
-                                        {FREQUENCY_COPY[frequency].title}
+                                        {copy.title}
                                     </span>
                                     <span className="font-mono text-sm tabular-nums text-primary-300">
                                         {totals[frequency].toLocaleString(params.locale)}
                                     </span>
                                 </dt>
                                 <dd className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">
-                                    {FREQUENCY_COPY[frequency].tempo}
+                                    {copy.tempo}
                                 </dd>
                                 <dd className="mt-3 text-sm leading-6 text-ink-200">
-                                    {FREQUENCY_COPY[frequency].meaning}
+                                    {copy.meaning}
                                 </dd>
                             </div>
-                        ))}
+                            );
+                        })}
                     </dl>
                 </div>
             </section>
 
             <section className="border-b border-line-300 px-5 py-16 sm:px-8">
                 <div className="mx-auto max-w-5xl">
-                    <h2 className="font-display text-3xl text-white">How frequency shapes an animal&rsquo;s lesson</h2>
+                    <h2 className="font-display text-3xl text-white">{words.freqLessonsTitle}</h2>
                     <p className="mt-4 max-w-3xl leading-7 text-ink-200">
-                        Every AnimalDex animal has a lesson: the behaviour that keeps it alive, put into words you can use.
-                        Its frequency is how that lesson is meant to be lived. On each animal page you can see the wave,
-                        and the places the same pattern turns up in business, history, sport and everyday life.
+                        {words.freqLessonsBody}
                     </p>
                     <div className="mt-8 grid gap-px border border-line-300 bg-line-300 sm:grid-cols-2">
                         {frequencyExplainerItems.map((item) => (
@@ -273,7 +260,7 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
                                 <h3 className="font-display text-xl text-white">{item.title}</h3>
                                 <p className="text-sm leading-6 text-ink-200">{item.lesson}</p>
                                 <Link href={`/animals/${item.slug}`} className="mt-auto pt-2 text-sm font-semibold text-primary-200 underline-offset-4 hover:underline">
-                                    See the {item.name}&rsquo;s frequency
+                                    {fillTrials(words.freqLessonSee, {name: item.name})}
                                 </Link>
                             </div>
                         ))}
@@ -289,14 +276,13 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
                             href={pagination.pagePath(1)}
                             className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary-300 underline-offset-4 hover:underline"
                         >
-                            Animal Frequencies
+                            {words.freqEyebrow}
                         </Link>
                         <h1 className="mt-4 font-display text-4xl leading-[1.08] text-white sm:text-5xl">
-                            Frequency signatures: {pageEntries[0]?.name} to {pageEntries[pageEntries.length - 1]?.name}
+                            {fillTrials(words.freqPagedTitle, {first: pageEntries[0]?.name, last: pageEntries[pageEntries.length - 1]?.name})}
                         </h1>
                         <p className="mt-4 max-w-3xl text-lg leading-8 text-ink-200">
-                            Each card gives a species&rsquo; behavioural archetype, its frequency — how often it commits
-                            effort and how long each commitment lasts — and a waveform tracing that rhythm.
+                            {words.freqPagedLead}
                         </p>
                     </div>
                 </section>
@@ -304,19 +290,22 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
 
             <section id={pagination.anchor} className="scroll-mt-24 border-b border-line-300 px-5 py-16 sm:px-8">
                 <div className="mx-auto max-w-6xl">
-                    <h2 className="font-display text-3xl text-white">Frequency signatures</h2>
+                    <h2 className="font-display text-3xl text-white">{words.freqSigTitle}</h2>
                     <p className="mt-3 max-w-3xl leading-7 text-ink-200">
-                        Each waveform traces one species&rsquo; working rhythm — where it spends effort, and where it waits.{" "}
-                        {behaviourSignatures.length.toLocaleString(params.locale)} species, A–Z; showing{" "}
-                        {rangeStart.toLocaleString(params.locale)}–{rangeEnd.toLocaleString(params.locale)}.
+                        {words.freqSigIntro}{" "}
+                        {fillTrials(words.freqSigCount, {
+                            count: behaviourSignatures.length.toLocaleString(params.locale),
+                            from: rangeStart.toLocaleString(params.locale),
+                            to: rangeEnd.toLocaleString(params.locale)
+                        })}
                     </p>
 
-                    <nav aria-label="Jump to a letter" className="mt-6 flex flex-wrap gap-1">
+                    <nav aria-label={words.freqJumpLabel} className="mt-6 flex flex-wrap gap-1">
                         {letterPages.map(({letter, page: letterPage}) => (
                             <Link
                                 key={letter}
                                 href={`${pagination.pagePath(letterPage)}#${pagination.anchor}`}
-                                aria-label={`Species starting with ${letter}, page ${letterPage}`}
+                                aria-label={fillTrials(words.freqJumpLetter, {letter, page: letterPage})}
                                 className="flex h-9 w-9 items-center justify-center border border-line-300 font-mono text-sm text-ink-300 transition-colors hover:border-primary-300 hover:text-white"
                             >
                                 {letter}
@@ -326,7 +315,7 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
 
                     <div className="mt-8 grid gap-px border border-line-300 bg-line-300 sm:grid-cols-2 lg:grid-cols-3">
                         {pageEntries.map((entry) => (
-                            <SignatureCard key={entry.slug} entry={entry} iconSrc={icons[entry.slug] ?? getSpeciesArtworkRoute(entry.slug, ICON_SIZE)} />
+                            <SignatureCard key={entry.slug} entry={entry} iconSrc={icons[entry.slug] ?? getSpeciesArtworkRoute(entry.slug, ICON_SIZE)} words={words} />
                         ))}
                     </div>
 
@@ -335,7 +324,7 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
                         page={page}
                         totalPages={animalFrequenciesPageCount}
                         locale={params.locale}
-                        label="Frequency signature pages"
+                        label={words.freqPaginationLabel}
                     />
                 </div>
             </section>
@@ -343,9 +332,9 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
             {isFirstPage ? (
             <section className="px-5 py-16 sm:px-8">
                 <div className="mx-auto max-w-4xl">
-                    <h2 className="font-display text-3xl text-white">Common questions</h2>
+                    <h2 className="font-display text-3xl text-white">{words.faqTitle}</h2>
                     <div className="mt-8 flex flex-col gap-px border border-line-300 bg-line-300">
-                        {FAQ.map((item) => (
+                        {faq.map((item) => (
                             <div key={item.question} className="bg-canvas-950 p-6">
                                 <h3 className="font-display text-lg text-white">{item.question}</h3>
                                 <p className="mt-3 leading-7 text-ink-200">{item.answer}</p>
@@ -354,18 +343,18 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
                     </div>
 
                     <p className="mt-10 leading-7 text-ink-300">
-                        Next:{" "}
+                        {words.freqNextLead}{" "}
                         <Link href="/animal-trials" className="text-primary-200 underline-offset-4 hover:underline">
-                            take on the animal trials
+                            {words.freqNextTrials}
                         </Link>
-                        {", discover the "}
+                        {words.freqNextSep}{" "}
                         <Link href="/animal-powers" className="text-primary-200 underline-offset-4 hover:underline">
-                            animal powers
+                            {words.nextPowers}
                         </Link>
-                        {", or "}
+                        {words.nextOr}{" "}
                         <Link href="/animals" className="text-primary-200 underline-offset-4 hover:underline">
-                            browse the encyclopedia
-                        </Link>.
+                            {words.nextEncyclopedia}
+                        </Link>{words.nextEnd}
                     </p>
                 </div>
             </section>
@@ -374,7 +363,7 @@ export default function AnimalFrequenciesView({locale, page, icons}: {locale: st
     );
 }
 
-function SignatureCard({entry, iconSrc}: {entry: BehaviourSignature; iconSrc: string}) {
+function SignatureCard({entry, iconSrc, words}: {entry: BehaviourSignature; iconSrc: string; words: PageTrialsWords}) {
     const frequency = frequencyOf(entry.frequency);
     const mode = entry.modes[0]?.label;
 
@@ -413,7 +402,7 @@ function SignatureCard({entry, iconSrc}: {entry: BehaviourSignature; iconSrc: st
                     preserveAspectRatio="none"
                     className="h-14 w-full text-primary-400"
                     role="img"
-                    aria-label={entry.waveform.description ?? `${entry.name} behaviour rhythm`}
+                    aria-label={entry.waveform.description ?? fillTrials(words.freqCardWaveLabel, {name: entry.name})}
                 >
                     <path d={entry.waveform.pathD} fill="none" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
                 </svg>

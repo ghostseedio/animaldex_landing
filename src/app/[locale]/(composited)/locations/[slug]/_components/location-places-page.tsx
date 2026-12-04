@@ -5,6 +5,7 @@ import {LocationPage} from "@/data/locations";
 import {getUniquePlaceSpeciesSlugs, WildlifePlace} from "@/data/location-places";
 import {getSpeciesBySlug} from "@/data/species";
 import {getAbsoluteUrl} from "@/lib/site";
+import type {PageLocationsWords} from "@/lib/page-locations-words";
 import AnimalsToSpot, {type PlaceSpecies} from "./animals-to-spot";
 import PlacesSearchFilter from "./places-search-filter";
 import {PlaceCardLabels} from "./place-card";
@@ -50,13 +51,14 @@ export type LocationPlacesLabels = PlaceCardLabels & {
     captiveNote: string;
 };
 
-export default function LocationPlacesPage({locale, location, places, kind, labels, species}: {
+export default function LocationPlacesPage({locale, location, places, kind, labels, species, words}: {
     locale: string;
     location: LocationPage;
     places: WildlifePlace[];
     kind: LocationPlacesKind;
     labels: LocationPlacesLabels;
     species: PlaceSpecies[];
+    words: PageLocationsWords;
 }) {
     const speciesSlugs = getUniquePlaceSpeciesSlugs(places);
     const relatedSpecies = species;
@@ -94,7 +96,7 @@ export default function LocationPlacesPage({locale, location, places, kind, labe
     return (
         <div className="w-full max-w-[88rem] mx-auto px-4 py-10 md:px-8 md:py-16">
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify([collectionSchema, breadcrumbSchema, ...(itemListSchema ? [itemListSchema] : [])])}} />
-            <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-sm text-ink-300">
+            <nav aria-label={words.breadcrumbLabel} className="mb-6 flex flex-wrap items-center gap-2 text-sm text-ink-300">
                 <Link href="/locations" className="hover:text-primary-100">{labels.locations}</Link><span aria-hidden="true">→</span>
                 <Link href={`/locations/${location.slug}`} className="hover:text-primary-100">{location.name}</Link><span aria-hidden="true">→</span>
                 <span className="text-ink-100">{labels.pageCrumb}</span>
@@ -165,7 +167,7 @@ export default function LocationPlacesPage({locale, location, places, kind, labe
                         <Link href={`/locations/${location.slug}`} className="rounded-full bg-white/[0.06] px-4 py-2 font-semibold text-primary-200 hover:bg-white/10">{labels.backToLocation}</Link>
                         <Link href="/locations" className="rounded-full bg-white/[0.06] px-4 py-2 font-semibold text-primary-200 hover:bg-white/10">{labels.browseLocations}</Link>
                         <Link href="/animals" className="rounded-full bg-white/[0.06] px-4 py-2 font-semibold text-primary-200 hover:bg-white/10">{labels.browseAnimals}</Link>
-                        <Link href="/blog" className="rounded-full bg-white/[0.06] px-4 py-2 font-semibold text-primary-200 hover:bg-white/10">Animal stories</Link>
+                        <Link href="/blog" className="rounded-full bg-white/[0.06] px-4 py-2 font-semibold text-primary-200 hover:bg-white/10">{words.animalStories}</Link>
                     </div>
                 </section>
 

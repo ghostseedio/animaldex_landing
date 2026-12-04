@@ -13,6 +13,8 @@ import {PUBLIC_SUPPORT_CHAT_HREF} from "@/lib/support-chat";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {pageCompareHubWords} from "@/lib/page-compare-hub-words";
 
 export function generateStaticParams() {
     return [{locale: "en"}, {locale: "id"}];
@@ -28,6 +30,7 @@ function supportMailto(subject = "AnimalDex Support Request") {
 export async function generateMetadata({params}: {params: {locale: string}}): Promise<Metadata> {
     const locale = params.locale;
     const content = getSupportContent(locale);
+    const words = pageCompareHubWords((await loadLocaleMessages(locale)).pageCompareHub);
 
     return withOgCard({
         title: templateSafeTitle(content.metaTitle),
@@ -51,12 +54,13 @@ export async function generateMetadata({params}: {params: {locale: string}}): Pr
             title: withBrandSuffix(content.metaTitle),
             description: content.metaDescription
         }
-    }, "AnimalDex Help Center", "page", "support");
+    }, words.supportOgAlt, "page", "support");
 }
 
 export default async function SupportPage({params}: {params: {locale: string}}) {
     const locale = params.locale;
     const content = getSupportContent(locale);
+    const words = pageCompareHubWords((await loadLocaleMessages(locale)).pageCompareHub);
     const talkToSupportHref = PUBLIC_SUPPORT_CHAT_HREF;
     const allFAQs = content.sections.flatMap((section) => section.items);
     const animalsWork = getAnimalsWorkPoints(locale);
@@ -74,7 +78,7 @@ export default async function SupportPage({params}: {params: {locale: string}}) 
             acceptedAnswer: {
                 "@type": "Answer",
                 text: item.linkHref
-                    ? `${item.answer} ${item.linkLabel || "Learn more"}: ${getAbsoluteUrl(locale, item.linkHref)}`
+                    ? `${item.answer} ${item.linkLabel || words.supportLearnMore}: ${getAbsoluteUrl(locale, item.linkHref)}`
                     : item.answer
             }
         }))
@@ -95,7 +99,7 @@ export default async function SupportPage({params}: {params: {locale: string}}) 
                     <p className="max-w-3xl text-lg leading-relaxed text-ink-200 md:text-xl">{content.description}</p>
                 </header>
 
-                <section aria-label="Search help articles" className="mx-auto w-full max-w-3xl space-y-5">
+                <section aria-label={words.supportSearchAria} className="mx-auto w-full max-w-3xl space-y-5">
                     <SupportSearch
                         locale={locale}
                         placeholder={content.searchPlaceholder}
@@ -104,7 +108,7 @@ export default async function SupportPage({params}: {params: {locale: string}}) 
                         talkToSupportLabel={content.talkToSupportLabel}
                         talkToSupportHref={talkToSupportHref}
                     />
-                    <nav aria-label="Popular help topics" className="flex flex-wrap justify-center gap-2">
+                    <nav aria-label={words.supportTopicsAria} className="flex flex-wrap justify-center gap-2">
                         <Link
                             href="#how-the-animals-work"
                             className="rounded-full border border-primary-200/25 bg-[#071B0F]/80 light:bg-surface-900 px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary-200 transition-colors hover:border-primary-200/50 hover:text-white"
@@ -211,7 +215,7 @@ export default async function SupportPage({params}: {params: {locale: string}}) 
                 <section id="delete-account" className="scroll-mt-28  border border-red-300/20 bg-[#071B0F]/90 light:bg-surface-900 px-6 py-9 md:px-10 md:py-12">
                     <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
                         <div className="flex flex-col gap-3">
-                            <p className="text-xs font-black uppercase tracking-[0.2em] text-red-200">Account control</p>
+                            <p className="text-xs font-black uppercase tracking-[0.2em] text-red-200">{words.supportAccountControl}</p>
                             <h2 className="font-display text-3xl font-bold text-white md:text-4xl">{content.deleteTitle}</h2>
                             <p className="text-ink-200 leading-relaxed">{content.deleteDescription}</p>
                         </div>
@@ -254,8 +258,8 @@ export default async function SupportPage({params}: {params: {locale: string}}) 
                 </section>
 
                 <section className="text-center">
-                    <h2 className="font-display text-2xl font-bold text-white">Get the latest AnimalDex version</h2>
-                    <p className="mt-2 text-ink-400">Updates include reliability fixes and identification improvements.</p>
+                    <h2 className="font-display text-2xl font-bold text-white">{words.supportLatestTitle}</h2>
+                    <p className="mt-2 text-ink-400">{words.supportLatestBody}</p>
                     <StoreLinks className="mt-4" />
                 </section>
             </div>

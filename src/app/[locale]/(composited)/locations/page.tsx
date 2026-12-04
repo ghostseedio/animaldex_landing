@@ -12,6 +12,7 @@ import {getPlaceGuideLocationName, isPlaceCollectionIndexable} from "@/data/loca
 import {getSpeciesBySlug, speciesEntries} from "@/data/species";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {getScopedTranslator} from "@/loaders/translation";
+import {pageLocationsWords} from "@/lib/page-locations-words";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {contentThumb} from "@/data/content-thumbnails";
@@ -87,6 +88,7 @@ export default async function LocationsIndexPage({params}: {params: {locale: str
     const locale = params.locale;
     const t = await getScopedTranslator(locale, "locations");
     const tn = await getScopedTranslator(locale, "nearbyWildlife");
+    const words = pageLocationsWords((await loadLocaleMessages(locale)).pageLocations);
     const explorerAnimalNames = speciesEntries.map((entry) => entry.name).sort((left, right) => left.localeCompare(right));
     const pageUrl = getAbsoluteUrl(locale, "/locations");
     const safeText = (key: string, fallback: string, values?: Record<string, string | number>) => {
@@ -245,6 +247,7 @@ export default async function LocationsIndexPage({params}: {params: {locale: str
                 items={items}
                 placeGuideLinks={placeGuideLinks}
                 animalProfileCount={speciesEntries.length}
+                words={words}
                 labels={{
                     eyebrow: t("eyebrow"),
                     heroTitle: t("heroTitle"),

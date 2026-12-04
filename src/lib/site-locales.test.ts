@@ -14,6 +14,10 @@ import {ANSWERS_WORDS_EN} from "./page-answers-words";
 import {PAGE_EARN_WORDS_EN} from "./page-earn-words";
 import {PAGE_TOPICS_WORDS_EN} from "./page-topics-words";
 import {PAGE_PROFILE_WORDS_EN} from "./page-profile-words";
+import {PAGE_LOCATIONS_WORDS_EN} from "./page-locations-words";
+import {PAGE_HYBRIDS_WORDS_EN} from "./page-hybrids-words";
+import {PAGE_TRIALS_WORDS_EN} from "./page-trials-words";
+import {PAGE_COMPARE_HUB_WORDS_EN} from "./page-compare-hub-words";
 
 /**
  * The site's two locale files stay in step: every English string has an
@@ -121,7 +125,8 @@ test("the /app screens' and public pages' words (Translations 48 web): en.json i
     const en = readJson("en.json");
     const id = readJson("id.json");
     const areas = {appHome: APP_HOME_WORDS_EN, appMarket: APP_MARKET_WORDS_EN, appGuides: APP_GUIDES_WORDS_EN, appImport: APP_IMPORT_WORDS_EN,
-        pageAnswers: ANSWERS_WORDS_EN, pageEarn: PAGE_EARN_WORDS_EN, pageTopics: PAGE_TOPICS_WORDS_EN, pageProfile: PAGE_PROFILE_WORDS_EN};
+        pageAnswers: ANSWERS_WORDS_EN, pageEarn: PAGE_EARN_WORDS_EN, pageTopics: PAGE_TOPICS_WORDS_EN, pageProfile: PAGE_PROFILE_WORDS_EN,
+        pageLocations: PAGE_LOCATIONS_WORDS_EN, pageHybrids: PAGE_HYBRIDS_WORDS_EN, pageTrials: PAGE_TRIALS_WORDS_EN, pageCompareHub: PAGE_COMPARE_HUB_WORDS_EN};
     for (const [namespace, english] of Object.entries(areas)) {
         assert.deepEqual(en[namespace], english, `en.json ${namespace}`);
         const translated = (id[namespace] ?? {}) as Messages;

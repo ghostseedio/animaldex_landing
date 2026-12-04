@@ -4,8 +4,19 @@ import {type ReactNode, useEffect, useState} from "react";
 import type {AnimalHybridCard} from "@/data/animal-hybrid-cards";
 import Link from "@/app/[locale]/_components/link";
 import SpeciesArtworkImage from "@/app/[locale]/(composited)/animals/species-artwork-image";
+import {fillHybrids, hybridsStatLabel, type PageHybridsWords} from "@/lib/page-hybrids-words";
 
 export type {AnimalHybridCard};
+
+/**
+ * A card's ability label in the reader's words. The label comes from src/data/animal-hybrid-cards.ts:
+ * "Ultimate ability" on a hybrid, "Learned power" (then " · +1 Speed" boosts) on a fusion.
+ */
+function abilityLabelWords(label: string, words: PageHybridsWords) {
+    if (label === "Ultimate ability") return words.ultimateAbility;
+    if (!label.startsWith("Learned power")) return label;
+    return words.learnedPower + label.slice("Learned power".length).replace(/\b(Speed|Intelligence|Rarity|Dominance|Size)\b/g, (stat) => hybridsStatLabel(words, stat.toLowerCase()));
+}
 
 /**
  * The lab grid. The server renders one page of cards (src/data/hub-pagination.ts:
@@ -18,7 +29,8 @@ export default function AnimalHybridGrid({
     total,
     rangeStart,
     pagination,
-    id
+    id,
+    words
 }: {
     /** This page's cards. */
     cards: AnimalHybridCard[];
@@ -29,6 +41,7 @@ export default function AnimalHybridGrid({
     /** The page links, shown when not searching. */
     pagination: ReactNode;
     id: string;
+    words: PageHybridsWords;
 }) {
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<{query: string; total: number; cards: AnimalHybridCard[]} | null>(null);
@@ -56,23 +69,23 @@ export default function AnimalHybridGrid({
     const visible = searching ? (results?.cards ?? []) : cards;
     const status = searching
         ? results === null
-            ? "Searching…"
+            ? words.gridSearching
             : results.total === 0
-                ? "No hybrids match. Try the Fuse tool above for any pair."
+                ? words.gridNoMatch
                 : results.total > results.cards.length
-                    ? `Showing the first ${results.cards.length} of ${results.total} matches`
-                    : `${results.total} ${results.total === 1 ? "match" : "matches"}`
-        : `Showing ${rangeStart}–${rangeStart + cards.length - 1} of ${total} hybrids and fusions`;
+                    ? fillHybrids(words.gridFirstMatches, {shown: results.cards.length, total: results.total})
+                    : fillHybrids(results.total === 1 ? words.gridMatchOne : words.gridMatchOther, {count: results.total})
+        : fillHybrids(words.gridShowing, {from: rangeStart, to: rangeStart + cards.length - 1, total});
 
     return (
-        <section id={id} className="flex scroll-mt-24 flex-col gap-6" aria-label="Animal hybrids">
+        <section id={id} className="flex scroll-mt-24 flex-col gap-6" aria-label={words.gridAria}>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                 <input
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search hybrids and fusions, e.g. lion or shark"
-                    aria-label="Search hybrids"
+                    placeholder={words.gridSearchPlaceholder}
+                    aria-label={words.gridSearchLabel}
                     className="w-full md:max-w-md border border-line-300 bg-surface-800 px-4 py-3 text-white placeholder:text-ink-400 focus:outline-none focus:border-primary-500/60"
                 />
                 <p className="text-ink-300" aria-live="polite">{status}</p>
@@ -89,7 +102,7 @@ export default function AnimalHybridGrid({
                                 <Link key={parent.slug} href={`/animals/${parent.slug}`} aria-label={parent.name}>
                                     <SpeciesArtworkImage
                                         slug={parent.slug}
-                                        alt={`${parent.name} artwork`}
+                                        alt={fillHybrids(words.artworkAlt, {name: parent.name})}
                                         className="aspect-[4/3]  border border-line-300"
                                         sizes="(min-width: 1024px) 20vw, 45vw"
                                     />
@@ -98,13 +111,13 @@ export default function AnimalHybridGrid({
                         </div>
                         <div className="flex flex-col gap-3">
                             <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">
-                                {card.kind === "fusion" ? <span className="mr-2 rounded-full border border-primary-500/40 px-2 py-0.5 text-xs">Fusion</span> : null}
+                                {card.kind === "fusion" ? <span className="mr-2 rounded-full border border-primary-500/40 px-2 py-0.5 text-xs">{words.fusionBadge}</span> : null}
                                 {card.label}
                             </p>
                             <h2 className="font-display font-bold text-3xl text-white">{card.title}</h2>
                             <p className="text-ink-200 text-lg leading-8">{card.summary}</p>
                             <div className="  border border-primary-500/30 bg-primary-900/10 px-4 py-4">
-                                <p className="text-xs uppercase tracking-[0.2em] text-primary-200">{card.abilityLabel}</p>
+                                <p className="text-xs uppercase tracking-[0.2em] text-primary-200">{abilityLabelWords(card.abilityLabel, words)}</p>
                                 <p className="font-display text-2xl font-bold text-white">{card.abilityName}</p>
                                 <p className="text-ink-200 mt-2">{card.abilityDescription}</p>
                             </div>
@@ -114,7 +127,7 @@ export default function AnimalHybridGrid({
                             className="mt-auto text-primary-200 text-lg hover:text-primary-100 transition-colors"
                             underline
                         >
-                            {card.kind === "fusion" ? "See the fusion" : "Read the hybrid profile"}
+                            {card.kind === "fusion" ? words.seeFusion : words.readHybrid}
                         </Link>
                     </article>
                 ))}

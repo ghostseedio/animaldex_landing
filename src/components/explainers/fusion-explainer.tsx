@@ -4,6 +4,7 @@ import {useEffect, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import ExplainerShell from "@/components/explainers/explainer-shell";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
+import type {PageHybridsWords} from "@/lib/page-hybrids-words";
 
 export type FusionExplainerItem = {
     slug: string;
@@ -24,19 +25,19 @@ const STEP_SECONDS = 8;
  * published fusions. The two animals come together, then the power the first
  * learns from the second appears with its stat boost.
  */
-export default function FusionExplainer({items}: {items: FusionExplainerItem[]}) {
+export default function FusionExplainer({items, words}: {items: FusionExplainerItem[]; words: PageHybridsWords}) {
     return (
         <ExplainerShell
             id="fusion-explainer"
-            eyebrow="How a fusion works"
-            title="One animal keeps its lesson and learns another's."
-            description="A hybrid imagines two animals as one creature. A fusion keeps both real: the first animal keeps its own power and learns a new one from the second."
-            pauseLabel="Pause"
-            playLabel="Play"
+            eyebrow={words.explainerEyebrow}
+            title={words.explainerTitle}
+            description={words.explainerDescription}
+            pauseLabel={words.explainerPause}
+            playLabel={words.explainerPlay}
             seconds={STEP_SECONDS}
             tabs={items.map((item) => ({key: item.slug, label: item.name.toUpperCase(), sublabel: `${item.receiver.name} + ${item.donor.name}`, tint: "#A7F432"}))}
         >
-            {({index, motion}) => <FusionPanel item={items[index]} motion={motion} />}
+            {({index, motion}) => <FusionPanel item={items[index]} motion={motion} words={words} />}
         </ExplainerShell>
     );
 }
@@ -69,7 +70,7 @@ function AnimalTile({animal, role, side, entered, motion}: {
     );
 }
 
-function FusionPanel({item, motion}: {item: FusionExplainerItem; motion: boolean}) {
+function FusionPanel({item, motion, words}: {item: FusionExplainerItem; motion: boolean; words: PageHybridsWords}) {
     /** 0 apart, 1 together, 2 the learned power shows. Reduced motion starts at 2. */
     const [stage, setStage] = useState(motion ? 0 : 2);
 
@@ -82,7 +83,7 @@ function FusionPanel({item, motion}: {item: FusionExplainerItem; motion: boolean
     return (
         <div className="flex flex-col gap-6">
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 md:gap-8">
-                <AnimalTile animal={item.receiver} role="Keeps its power" side="left" entered={stage >= 1} motion={motion} />
+                <AnimalTile animal={item.receiver} role={words.explainerKeeps} side="left" entered={stage >= 1} motion={motion} />
                 <span
                     aria-hidden="true"
                     className="mt-9 grid h-10 w-10 place-items-center border font-display text-2xl font-bold md:mt-12"
@@ -96,7 +97,7 @@ function FusionPanel({item, motion}: {item: FusionExplainerItem; motion: boolean
                 >
                     +
                 </span>
-                <AnimalTile animal={item.donor} role="Teaches its power" side="right" entered={stage >= 1} motion={motion} />
+                <AnimalTile animal={item.donor} role={words.explainerTeaches} side="right" entered={stage >= 1} motion={motion} />
             </div>
 
             <div
@@ -107,7 +108,7 @@ function FusionPanel({item, motion}: {item: FusionExplainerItem; motion: boolean
                     transition: motion ? "opacity 450ms ease, transform 450ms ease" : "none"
                 }}
             >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-300">Learned power</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-300">{words.learnedPower}</p>
                 <p className="mt-1 font-display text-2xl font-bold text-white md:text-3xl">{item.name}</p>
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-200 md:text-base md:leading-7">{item.expression}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -117,7 +118,7 @@ function FusionPanel({item, motion}: {item: FusionExplainerItem; motion: boolean
                         </span>
                     ))}
                     <Link href={item.href} className="ml-auto text-sm font-semibold text-primary-200 underline-offset-4 hover:text-primary-100 hover:underline">
-                        See the fusion
+                        {words.seeFusion}
                     </Link>
                 </div>
             </div>

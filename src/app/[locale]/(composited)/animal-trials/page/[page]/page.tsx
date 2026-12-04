@@ -2,6 +2,8 @@ import type {Metadata} from "next";
 import {notFound, redirect} from "next/navigation";
 import {animalTrialsPagination, parsePageParam} from "@/data/hub-pagination";
 import {getLocalePath} from "@/lib/site";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {pageTrialsWords} from "@/lib/page-trials-words";
 import AnimalTrialsView, {buildAnimalTrialsMetadata, animalTrialsPageCount} from "../../animal-trials-view";
 
 export const revalidate = 86400;
@@ -18,14 +20,17 @@ function resolvePage(value: string) {
     return page;
 }
 
-export function generateMetadata({params}: {params: Params}): Metadata {
-    return buildAnimalTrialsMetadata(params.locale, resolvePage(params.page));
+export async function generateMetadata({params}: {params: Params}): Promise<Metadata> {
+    const page = resolvePage(params.page);
+    const words = pageTrialsWords((await loadLocaleMessages(params.locale)).pageTrials);
+    return buildAnimalTrialsMetadata(params.locale, page, words);
 }
 
-export default function AnimalTrialsPagedPage({params}: {params: Params}) {
+export default async function AnimalTrialsPagedPage({params}: {params: Params}) {
     const page = resolvePage(params.page);
     // Page 1 has exactly one URL: the hub. next.config.js 308s it before this
     // runs; this is the fallback if that rule is ever bypassed.
     if (page === 1) redirect(getLocalePath(params.locale, animalTrialsPagination.pagePath(1)));
-    return <AnimalTrialsView locale={params.locale} page={page} />;
+    const words = pageTrialsWords((await loadLocaleMessages(params.locale)).pageTrials);
+    return <AnimalTrialsView locale={params.locale} page={page} words={words} />;
 }

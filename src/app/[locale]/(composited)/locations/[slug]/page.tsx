@@ -36,6 +36,8 @@ import {buildContentMetadata} from "@/lib/content-metadata";
 import {isPublishedAnimalSlug} from "@/lib/published-seo-slugs";
 import {getAbsoluteUrl} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {pageLocationsWords} from "@/lib/page-locations-words";
 
 export const revalidate = false;
 export const dynamicParams = false;
@@ -125,6 +127,7 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
     const t = await getScopedTranslator(locale, "locations");
     const animalsT = await getScopedTranslator(locale, "animals");
     const rankingsT = await getScopedTranslator(locale, "rankings");
+    const words = pageLocationsWords((await loadLocaleMessages(locale)).pageLocations);
     const location = getLocationPage(slug);
 
     if (!location) {
@@ -371,6 +374,7 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schemas)}} />
 
             <LocationBreadcrumbs
+                words={words}
                 items={[
                     {href: "/locations", label: t("title")},
                     ...ancestors.map((ancestor) => ({href: `/locations/${ancestor.slug}`, label: ancestor.name})),
@@ -479,6 +483,7 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                     species={habitatMapSpecies}
                     zoneLabel={t("habitatZoneLabel")}
                     speciesCountLabel={(count) => t("habitatZoneSpeciesCount", {count: String(count)})}
+                    words={words}
                 />
             ) : null}
 
@@ -501,6 +506,7 @@ export default async function LocationDetailPage({params}: LocationPageProps) {
                         locationName={location.name}
                         places={mapPlaces}
                         captures={mapCaptures}
+                        words={words}
                     />
                     <p className="text-xs text-ink-500">{mapCaptures.length ? `${t("mapFootnote")} ${t("capturesMapLegend")}` : t("mapFootnote")}</p>
                 </section>

@@ -3,6 +3,7 @@
 import {useEffect, useId, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
+import {fillHybrids, hybridsStatLabel, splitHybridsLink, type PageHybridsWords} from "@/lib/page-hybrids-words";
 
 type PickedSpecies = {slug: string; name: string; principle: string};
 
@@ -20,15 +21,18 @@ type FuseState =
     | {kind: "sign-in"; hybrid: {title: string; href: string} | null}
     | {kind: "error"; message: string};
 
-const ERROR_MESSAGES: Record<string, string> = {
-    same_animal: "Pick two different animals.",
-    unknown_animal: "Pick both animals from the suggestions.",
-    rate_limited: "You've fused a lot of new pairs this hour. Try again later.",
-    generation_unavailable: "Fusing new pairs is unavailable right now.",
-    principle_missing: "One of these animals doesn't have its power written yet."
-};
+/** The API's error codes, as the words that explain them. */
+function errorMessages(words: PageHybridsWords): Record<string, string> {
+    return {
+        same_animal: words.fuseErrorSameAnimal,
+        unknown_animal: words.fuseErrorUnknownAnimal,
+        rate_limited: words.fuseErrorRateLimited,
+        generation_unavailable: words.fuseErrorUnavailable,
+        principle_missing: words.fuseErrorPrincipleMissing
+    };
+}
 
-function SpeciesPicker({label, hint, value, onChange}: {label: string; hint: string; value: PickedSpecies | null; onChange: (value: PickedSpecies | null) => void}) {
+function SpeciesPicker({label, hint, value, onChange, words}: {label: string; hint: string; value: PickedSpecies | null; onChange: (value: PickedSpecies | null) => void; words: PageHybridsWords}) {
     const inputId = useId();
     const [query, setQuery] = useState(value?.name ?? "");
     const [results, setResults] = useState<PickedSpecies[]>([]);
@@ -77,12 +81,12 @@ function SpeciesPicker({label, hint, value, onChange}: {label: string; hint: str
                     }}
                     onFocus={() => setOpen(true)}
                     onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-                    placeholder="Search animals"
+                    placeholder={words.fuseSearchPlaceholder}
                     autoComplete="off"
                     className="min-w-0 flex-1 bg-transparent py-1 text-lg text-white placeholder:text-ink-400 focus:outline-none"
                 />
             </div>
-            <p className="text-sm text-ink-400">{value ? `Power: ${value.principle}` : hint}</p>
+            <p className="text-sm text-ink-400">{value ? fillHybrids(words.fusePower, {principle: value.principle}) : hint}</p>
             {open && results.length > 0 ? (
                 <ul className="absolute left-0 right-0 top-[5.25rem] z-20 max-h-80 overflow-y-auto border border-line-300 bg-surface-900 shadow-xl">
                     {results.map((species) => (
@@ -111,15 +115,11 @@ function SpeciesPicker({label, hint, value, onChange}: {label: string; hint: str
     );
 }
 
-function statLabel(stat: string) {
-    return stat.charAt(0).toUpperCase() + stat.slice(1);
-}
-
-function FusionResultCard({result}: {result: FusionResult}) {
+function FusionResultCard({result, words}: {result: FusionResult; words: PageHybridsWords}) {
     const {entry, receiver, donor} = result;
     const boosts = [
-        entry.primaryStat && entry.boostPrimary > 0 ? `+${entry.boostPrimary} ${statLabel(entry.primaryStat)}` : null,
-        entry.secondaryStat && entry.boostSecondary > 0 ? `+${entry.boostSecondary} ${statLabel(entry.secondaryStat)}` : null
+        entry.primaryStat && entry.boostPrimary > 0 ? `+${entry.boostPrimary} ${hybridsStatLabel(words, entry.primaryStat)}` : null,
+        entry.secondaryStat && entry.boostSecondary > 0 ? `+${entry.boostSecondary} ${hybridsStatLabel(words, entry.secondaryStat)}` : null
     ].filter(Boolean);
 
     return (
@@ -128,11 +128,11 @@ function FusionResultCard({result}: {result: FusionResult}) {
             <h3 className="font-display text-3xl font-bold text-white">{entry.name}</h3>
             <p className="text-ink-100 text-lg leading-8">{entry.expression}</p>
             <p className="text-ink-300">
-                The {receiver.name} keeps its {entry.receiverPrinciple} and learns from the {donor.name}&apos;s {entry.donorPrinciple}.
+                {fillHybrids(words.fuseResultLearns, {receiver: receiver.name, receiverPrinciple: entry.receiverPrinciple, donor: donor.name, donorPrinciple: entry.donorPrinciple})}
                 {boosts.length > 0 ? ` ${boosts.join(" · ")}.` : ""}
             </p>
             {result.href ? null : (
-                <p className="text-sm text-ink-400">This fusion is new: it gets its own page in the Hybrid Lab after the next site update. Until then, share this page&apos;s link.</p>
+                <p className="text-sm text-ink-400">{words.fuseResultNew}</p>
             )}
         </div>
     );
@@ -144,7 +144,7 @@ function FusionResultCard({result}: {result: FusionResult}) {
  * with a `?fusion=` link that reopens it. A new pair needs a signed-in viewer
  * because it costs an AI call. `?receiver=&donor=` prefills the pickers.
  */
-export default function AnimalFuseTool() {
+export default function AnimalFuseTool({words}: {words: PageHybridsWords}) {
     const [receiver, setReceiver] = useState<PickedSpecies | null>(null);
     const [donor, setDonor] = useState<PickedSpecies | null>(null);
     const [state, setState] = useState<FuseState>({kind: "idle"});
@@ -215,26 +215,28 @@ export default function AnimalFuseTool() {
                 setState({kind: "sign-in", hybrid: data.hybrid ?? null});
                 return;
             }
-            setState({kind: "error", message: ERROR_MESSAGES[data.error ?? ""] ?? "That fusion didn't work. Try again."});
+            setState({kind: "error", message: errorMessages(words)[data.error ?? ""] ?? words.fuseErrorGeneric});
         } catch {
-            setState({kind: "error", message: "That fusion didn't work. Try again."});
+            setState({kind: "error", message: words.fuseErrorGeneric});
         }
     }
 
+    const [signInBefore, signInAfter] = splitHybridsLink(words.fuseSignInPrompt);
+    const [orReadBefore, orReadAfter] = splitHybridsLink(words.fuseOrRead);
     const nextPath = receiver && donor ? `/animal-hybrids?receiver=${receiver.slug}&donor=${donor.slug}#fuse` : "/animal-hybrids#fuse";
 
     return (
         <section id="fuse" className="scroll-mt-28  border border-primary-500/40 bg-primary-900/10 px-6 py-8 md:px-10 md:py-10 flex flex-col gap-6">
             <div className="flex flex-col gap-2">
-                <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">Principle Fusion</p>
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Fuse any two animals</h2>
+                <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.principleFusion}</p>
+                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.fuseTitle}</h2>
                 <p className="text-ink-200 text-lg leading-8 max-w-4xl">
-                    The same fusion as the AnimalDex app: the first animal keeps its power and learns one narrow lesson from the second. Order matters, so swap them for a different result.
+                    {words.fuseLead}
                 </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-start gap-4">
-                <SpeciesPicker label="Learner" hint="Keeps its own power" value={receiver} onChange={setReceiver} />
+                <SpeciesPicker label={words.fuseLearner} hint={words.fuseLearnerHint} value={receiver} onChange={setReceiver} words={words} />
                 <button
                     type="button"
                     onClick={() => {
@@ -242,11 +244,11 @@ export default function AnimalFuseTool() {
                         setDonor(receiver);
                     }}
                     className="md:mt-9 self-center rounded-full border border-white/10 px-4 py-2 text-sm font-semibold text-ink-200 hover:border-white/25 hover:text-white"
-                    aria-label="Swap learner and teacher"
+                    aria-label={words.fuseSwapLabel}
                 >
-                    ⇄ Swap
+                    {words.fuseSwap}
                 </button>
-                <SpeciesPicker label="Teacher" hint="Teaches one lesson" value={donor} onChange={setDonor} />
+                <SpeciesPicker label={words.fuseTeacher} hint={words.fuseTeacherHint} value={donor} onChange={setDonor} words={words} />
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
@@ -256,19 +258,20 @@ export default function AnimalFuseTool() {
                     disabled={!receiver || !donor || state.kind === "fusing"}
                     className="bg-primary-400 px-8 py-3 font-display text-xl font-bold uppercase tracking-wide text-black disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                    {state.kind === "fusing" ? "Fusing…" : "Fuse"}
+                    {state.kind === "fusing" ? words.fusing : words.fuseButton}
                 </button>
                 {state.kind === "sign-in" ? (
                     <p className="text-ink-200">
-                        Nobody has fused this pair yet.{" "}
+                        {signInBefore}
                         <Link href={`/account?next=${encodeURIComponent(nextPath)}`} className="text-primary-200 hover:text-primary-100" underline>
-                            Sign in free
-                        </Link>{" "}
-                        to create it.
+                            {words.fuseSignInLink}
+                        </Link>
+                        {signInAfter}
                         {state.hybrid ? (
                             <>
-                                {" "}Or read the{" "}
-                                <Link href={state.hybrid.href} className="text-primary-200 hover:text-primary-100" underline>{state.hybrid.title}</Link>.
+                                {" "}{orReadBefore}
+                                <Link href={state.hybrid.href} className="text-primary-200 hover:text-primary-100" underline>{state.hybrid.title}</Link>
+                                {orReadAfter}
                             </>
                         ) : null}
                     </p>
@@ -276,7 +279,7 @@ export default function AnimalFuseTool() {
                 {state.kind === "error" ? <p className="text-red-300">{state.message}</p> : null}
             </div>
 
-            {state.kind === "result" ? <FusionResultCard result={state.result} /> : null}
+            {state.kind === "result" ? <FusionResultCard result={state.result} words={words} /> : null}
         </section>
     );
 }

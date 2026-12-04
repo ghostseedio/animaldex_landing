@@ -4,6 +4,7 @@ import Image from "next/image";
 import {CSSProperties, useMemo, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
 import StoreLinks from "@/app/[locale]/(composited)/_components/store-links";
+import type {PageLocationsWords} from "@/lib/page-locations-words";
 
 export type LocationHubRegion = "africa" | "asia" | "europe" | "north-america" | "south-america" | "oceania";
 export type LocationHubType = "zoo" | "park" | "wetland" | "forest" | "beach" | "island" | "city" | "safari" | "backyard" | "farm";
@@ -98,6 +99,7 @@ type LocationsHubClientProps = {
     placeGuideLinks: LocationPlaceGuideLink[];
     animalProfileCount: number;
     labels: Labels;
+    words: PageLocationsWords;
 };
 
 const regions: LocationHubRegion[] = ["africa", "asia", "europe", "north-america", "south-america", "oceania"];
@@ -138,10 +140,11 @@ function MaskLayer({assetPath, active}: {assetPath: string; active: boolean}) {
     return <span className="pointer-events-none absolute inset-0 transition-colors duration-300" style={style} />;
 }
 
-function RegionMap({selectedRegion, onSelect, labels}: {
+function RegionMap({selectedRegion, onSelect, labels, words}: {
     selectedRegion: LocationHubRegion | null;
     onSelect: (region: LocationHubRegion) => void;
     labels: Labels;
+    words: PageLocationsWords;
 }) {
     return (
         <div className="theme-dark relative aspect-[16/9] min-h-[15rem] overflow-hidden  bg-[radial-gradient(circle_at_50%_45%,rgba(56,92,65,0.32),transparent_58%),linear-gradient(145deg,rgba(9,18,12,0.96),rgba(17,28,20,0.92))] p-3 sm:p-5">
@@ -175,7 +178,7 @@ function RegionMap({selectedRegion, onSelect, labels}: {
                         style={pinPositions[region]}
                     >
                         {labels.regions[region]}
-                        {active ? <span className="sr-only"> selected</span> : null}
+                        {active ? <span className="sr-only">{` ${words.regionSelected}`}</span> : null}
                     </button>
                 );
             })}
@@ -270,7 +273,7 @@ function PlaceGuideCard({guide, labels}: {guide: LocationPlaceGuideLink; labels:
     );
 }
 
-export default function LocationsHubClient({items, placeGuideLinks, animalProfileCount, labels}: LocationsHubClientProps) {
+export default function LocationsHubClient({items, placeGuideLinks, animalProfileCount, labels, words}: LocationsHubClientProps) {
     const [selectedRegion, setSelectedRegion] = useState<LocationHubRegion | null>(null);
     const [selectedType, setSelectedType] = useState<LocationHubType | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
@@ -370,7 +373,7 @@ export default function LocationsHubClient({items, placeGuideLinks, animalProfil
                     ))}
                 </div>
                 <div className="grid gap-5  bg-surface-900/55 p-4 md:p-6 lg:grid-cols-[1.35fr_0.65fr] lg:p-8">
-                    <RegionMap selectedRegion={selectedRegion} onSelect={setSelectedRegion} labels={labels} />
+                    <RegionMap selectedRegion={selectedRegion} onSelect={setSelectedRegion} labels={labels} words={words} />
                     <div className="flex min-h-[15rem] flex-col justify-center  bg-black/15 p-6 light:bg-canvas-950 md:p-8">
                         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-100/80">{selectedRegion ? labels.regions[selectedRegion] : labels.eyebrow}</p>
                         <h3 className="mt-3 font-display text-3xl font-bold text-white">{selectedRegion ? `${labels.regions[selectedRegion]}` : labels.chooseRegion}</h3>
@@ -384,7 +387,7 @@ export default function LocationsHubClient({items, placeGuideLinks, animalProfil
             <section className="relative overflow-hidden  border border-white/[0.06] light:border-line-200 light:bg-none light:bg-surface-900 light:shadow-[0_24px_70px_rgba(12,26,17,0.08)] bg-[radial-gradient(circle_at_0%_0%,rgba(190,166,105,0.08),transparent_34%),linear-gradient(145deg,rgba(31,45,35,0.72),rgba(18,28,22,0.76))] p-5 md:p-8 lg:p-10">
                 <div className="grid gap-9 lg:grid-cols-[0.54fr_1fr] lg:gap-12">
                     <div className="lg:sticky lg:top-28 lg:self-start">
-                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-100/80">AnimalDex place guides</p>
+                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-100/80">{words.placeGuidesEyebrow}</p>
                         <h2 className="mt-3 font-display text-3xl font-bold text-amber-50 light:text-ink-100 md:text-4xl">{labels.findPlacesTitle}</h2>
                         <p className="mt-4 text-base leading-7 text-ink-200 md:text-lg">{labels.findPlacesDescription}</p>
                         <ul className="mt-6 space-y-3">

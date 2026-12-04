@@ -3,6 +3,7 @@ import TierBadge from "@/app/[locale]/(composited)/rankings/_components/tier-bad
 import type {GeoPoint, LocationMap} from "@/data/location-maps";
 import type {AnimalBattleTier} from "@/lib/battle-tier";
 import {SHOWS_BATTLE_TIER_AND_POWER} from "@/lib/battle-visibility";
+import {fillLocationsWords, type PageLocationsWords} from "@/lib/page-locations-words";
 
 export type HabitatMapSpecies = {
     slug: string;
@@ -18,6 +19,7 @@ type LocationHabitatMapProps = {
     species: Map<string, HabitatMapSpecies>;
     zoneLabel: string;
     speciesCountLabel: (count: number) => string;
+    words: PageLocationsWords;
 };
 
 const VIEW_WIDTH = 1000;
@@ -149,7 +151,7 @@ function separateLabels(labels: Array<{x: number; y: number; width: number}>) {
     return resolved;
 }
 
-export default function LocationHabitatMap({map, species, zoneLabel, speciesCountLabel}: LocationHabitatMapProps) {
+export default function LocationHabitatMap({map, species, zoneLabel, speciesCountLabel, words}: LocationHabitatMapProps) {
     const project = buildProjection(map);
     const zones = map.zones.map((zone, index) => ({
         ...zone,
@@ -194,7 +196,7 @@ export default function LocationHabitatMap({map, species, zoneLabel, speciesCoun
                         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
                         className="habitat-svg h-auto w-full"
                         role="img"
-                        aria-label={`${map.title}. ${map.zones.map((zone) => `${zone.name}: ${zone.pins.length} species`).join(". ")}`}
+                        aria-label={`${map.title}. ${map.zones.map((zone) => fillLocationsWords(words.habitatZoneSummary, {zone: zone.name, count: zone.pins.length})).join(". ")}`}
                     >
                         <defs>
                             <linearGradient id="habitat-sea" x1="0" y1="0" x2="0" y2="1">
@@ -285,7 +287,7 @@ export default function LocationHabitatMap({map, species, zoneLabel, speciesCoun
                                                     stroke={zone.tone.fill}
                                                     strokeWidth="2.5"
                                                 />
-                                                <title>{`${pin.entry.name} — tier ${pin.entry.tier} — ${zone.name}`}</title>
+                                                <title>{fillLocationsWords(words.habitatPinTitle, {name: pin.entry.name, tier: pin.entry.tier, zone: zone.name})}</title>
                                             </g>
                                         );
                                     })}

@@ -4,6 +4,7 @@ import {useEffect, useRef} from "react";
 import "leaflet/dist/leaflet.css";
 import type {Map as LeafletMap, Layer} from "leaflet";
 import {MAP_DARK_TILE_CLASS, MAP_TILE_ATTRIBUTION, MAP_TILE_MAX_ZOOM, MAP_TILE_URL} from "@/lib/map-tiles";
+import type {PageLocationsWords} from "@/lib/page-locations-words";
 
 export type WildlifeMapPlace = {
     name: string;
@@ -33,6 +34,7 @@ type LocationWildlifeMapProps = {
     places: WildlifeMapPlace[];
     /** Public AnimalDex captures drawn as smaller pins under the places. */
     captures?: WildlifeMapCapture[];
+    words: PageLocationsWords;
     className?: string;
 };
 
@@ -65,11 +67,14 @@ export default function LocationWildlifeMap({
     locationName,
     places,
     captures = [],
+    words,
     className = "h-[24rem] w-full md:h-[30rem]"
 }: LocationWildlifeMapProps) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const mapRef = useRef<LeafletMap | null>(null);
     const layersRef = useRef<Layer[]>([]);
+
+    const openGuideLabel = words.mapOpenGuide;
 
     useEffect(() => {
         let cancelled = false;
@@ -107,7 +112,7 @@ export default function LocationWildlifeMap({
                     <div style="min-width:180px">
                         <strong style="display:block;font-size:13px;margin-bottom:2px">${escapeHtml(place.name)}</strong>
                         ${animals ? `<span style="display:block;font-size:11px;opacity:.75;line-height:1.5">${animals}</span>` : ""}
-                        ${place.href ? `<a href="${place.href}" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:700">Open guide →</a>` : ""}
+                        ${place.href ? `<a href="${place.href}" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:700">${escapeHtml(openGuideLabel)} →</a>` : ""}
                     </div>`;
 
                 return leaflet.marker([place.lat, place.lng], {icon}).addTo(map).bindPopup(popup);
@@ -144,7 +149,7 @@ export default function LocationWildlifeMap({
         return () => {
             cancelled = true;
         };
-    }, [captures, center, locationName, places, zoom]);
+    }, [captures, center, locationName, openGuideLabel, places, zoom]);
 
     useEffect(() => () => {
         mapRef.current?.remove();

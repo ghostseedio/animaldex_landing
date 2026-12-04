@@ -79,7 +79,9 @@ test("long Power, Pokemon, hybrid, video and Help titles drop the brand instead 
     assert.equal(templateSafeTitle("Capybara (Video)"), "Capybara (Video)");
     assert.match(read(`${COMPOSITED}/(answers)/animal-powers/[slug]/page.tsx`), /title: templateSafeTitle\(title\)/);
     assert.match(read(`${COMPOSITED}/pokemon-animals/[slug]/page.tsx`), /title: templateSafeTitle\(title\)/);
-    assert.match(read(`${COMPOSITED}/animal-hybrids/[slug]/page.tsx`), /title: templateSafeTitle\(`\$\{entry\.title\}: How It Might Look and Behave`\)/);
+    // Its words since Translations 48 batch 3 (page-hybrids-words.ts hybridPageTitle).
+    assert.match(read(`${COMPOSITED}/animal-hybrids/[slug]/page.tsx`), /title: templateSafeTitle\(fillHybrids\(words\.hybridPageTitle, \{title: entry\.title\}\)\)/);
+    assert.match(read("src/lib/page-hybrids-words.ts"), /hybridPageTitle: "\{title\}: How It Might Look and Behave"/);
     assert.match(read(`${COMPOSITED}/videos/[type]/[slug]/page.tsx`), /title: templateSafeTitle\(title\)/);
     const support = read(`${COMPOSITED}/support/[categorySlug]/[articleSlug]/page.tsx`);
     assert.doesNotMatch(support, /AnimalDex Help Center`/);

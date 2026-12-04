@@ -13,6 +13,8 @@ import {
 } from "@/data/animal-hybrids";
 import {getSpeciesBySlug} from "@/data/species";
 import {englishOnlyLanguageAlternates} from "@/lib/content-metadata";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {fillHybrids, pageHybridsWords} from "@/lib/page-hybrids-words";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
 import {templateSafeTitle} from "@/lib/brand-title";
@@ -40,14 +42,15 @@ export function generateStaticParams() {
 export async function generateMetadata({params}: AnimalHybridDetailPageProps): Promise<Metadata> {
     const {locale, slug} = params;
     const entry = getAnimalHybrid(slug);
+    const words = pageHybridsWords((await loadLocaleMessages(locale)).pageHybrids);
 
     if (!entry) {
         const fusion = resolvePublishedFusion(slug);
-        return fusion ? fusionMetadata(fusion, locale) : {};
+        return fusion ? fusionMetadata(fusion, locale, words) : {};
     }
 
     return withOgCard({
-        title: templateSafeTitle(`${entry.title}: How It Might Look and Behave`),
+        title: templateSafeTitle(fillHybrids(words.hybridPageTitle, {title: entry.title})),
         description: entry.quickAnswer,
         keywords: entry.searchIntents,
         alternates: englishOnlyLanguageAlternates(`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${entry.slug}`),
@@ -70,13 +73,14 @@ export async function generateMetadata({params}: AnimalHybridDetailPageProps): P
 export default async function AnimalHybridDetailPage({params}: AnimalHybridDetailPageProps) {
     const {locale, slug} = params;
     const entry = getAnimalHybrid(slug);
+    const words = pageHybridsWords((await loadLocaleMessages(locale)).pageHybrids);
 
     if (!entry) {
         const fusion = resolvePublishedFusion(slug);
         if (!fusion) {
             notFound();
         }
-        return <AnimalFusionView fusion={fusion} locale={locale} />;
+        return <AnimalFusionView fusion={fusion} locale={locale} words={words} />;
     }
 
     const parentSpecies = entry.parents.map((parent) => getSpeciesBySlug(parent.slug));
@@ -88,7 +92,7 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
         {
             "@context": "https://schema.org",
             "@type": "Article",
-            headline: `${entry.title}: How It Might Look and Behave`,
+            headline: fillHybrids(words.hybridPageTitle, {title: entry.title}),
             description: entry.quickAnswer,
             url: pageUrl,
             dateModified: entry.updatedAt,
@@ -111,7 +115,7 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
                 },
                 {
                     "@type": "Question",
-                    name: `Could a ${entry.parents[0].name} and ${entry.parents[1].name} really hybridize?`,
+                    name: fillHybrids(words.hybridFaqQuestion, {a: entry.parents[0].name, b: entry.parents[1].name}),
                     acceptedAnswer: {
                         "@type": "Answer",
                         text: entry.viability
@@ -124,7 +128,7 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
             "@type": "BreadcrumbList",
             itemListElement: [
                 {"@type": "ListItem", position: 1, name: "AnimalDex", item: getAbsoluteUrl(locale)},
-                {"@type": "ListItem", position: 2, name: "Animal Hybrid Lab", item: getAbsoluteUrl(locale, ANIMAL_HYBRID_CANONICAL_BASE_PATH)},
+                {"@type": "ListItem", position: 2, name: words.title, item: getAbsoluteUrl(locale, ANIMAL_HYBRID_CANONICAL_BASE_PATH)},
                 {"@type": "ListItem", position: 3, name: entry.title, item: pageUrl}
             ]
         }
@@ -135,7 +139,7 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
             <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(schema)}} />
 
             <Link href={ANIMAL_HYBRID_CANONICAL_BASE_PATH} className="text-primary-200 hover:text-primary-100 transition-colors w-fit" underline>
-                Back to Animal Hybrid Lab
+                {words.back}
             </Link>
 
             <section className="grid grid-cols-1 lg:grid-cols-[1fr_0.9fr] gap-8 items-center">
@@ -149,7 +153,7 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
                         <SpeciesArtworkImage
                             key={species.slug}
                             slug={species.slug}
-                            alt={`${species.name} artwork for ${entry.title}`}
+                            alt={fillHybrids(words.hybridArtworkAlt, {name: species.name, title: entry.title})}
                             priority={index === 0}
                             className="aspect-[4/5]  border border-line-300"
                             sizes="(min-width: 1024px) 20vw, 45vw"
@@ -166,7 +170,7 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
                         pageTitle={entry.title}
                         pageDescription={entry.quickAnswer}
                         pageUrl={pageUrl}
-                        copy={{kicker: "See it move", blurb: `What the ${entry.hybridName} could look like in the wild, imagined from the anatomy on this page.`, footnote: "AI-generated imagery of an imagined animal. It does not exist."}}
+                        copy={{kicker: words.hybridVideoKicker, blurb: fillHybrids(words.hybridVideoBlurb, {name: entry.hybridName}), footnote: words.hybridVideoFootnote}}
                     />
                 </div>
             ) : null}
@@ -174,56 +178,56 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
             <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {entry.parents.map((parent) => (
                     <div key={parent.slug} className="  border border-line-300 bg-surface-900/80 px-6 py-6 flex flex-col gap-3">
-                        <p className="text-sm uppercase tracking-[0.2em] text-ink-400">Parent behavior</p>
+                        <p className="text-sm uppercase tracking-[0.2em] text-ink-400">{words.parentBehavior}</p>
                         <h2 className="font-display text-3xl font-bold text-white">{parent.name}</h2>
                         <p className="text-ink-200 text-lg leading-8">{parent.behavior}</p>
                         <Link href={`/animals/${parent.slug}`} className="text-primary-200 hover:text-primary-100 w-fit" underline>
-                            View animal guide
+                            {words.viewGuide}
                         </Link>
                     </div>
                 ))}
             </section>
 
             <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Could this hybrid really exist?</h2>
+                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.viabilityTitle}</h2>
                 <p className="text-ink-200 text-lg md:text-xl leading-8">{entry.viability}</p>
             </section>
 
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">How it might look</h2>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.lookTitle}</h2>
                     <p className="text-ink-200 text-lg md:text-xl leading-8">{entry.appearance}</p>
                 </div>
                 <div className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">How it might behave</h2>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.behaveTitle}</h2>
                     <p className="text-ink-200 text-lg md:text-xl leading-8">{entry.behaviorBlend}</p>
                 </div>
             </section>
 
             <section className="  border border-primary-500/40 bg-primary-900/10 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">Ultimate ability</p>
+                <p className="text-primary-200 text-sm uppercase tracking-[0.2em]">{words.ultimateAbility}</p>
                 <h2 className="font-display font-bold text-4xl md:text-5xl text-white">{entry.ultimateAbility.name}</h2>
                 <p className="text-ink-100 text-lg md:text-xl leading-8">{entry.ultimateAbility.description}</p>
                 <p className="text-ink-300 text-lg md:text-xl leading-8">
-                    <span className="text-white">Trigger:</span> {entry.ultimateAbility.trigger}
+                    <span className="text-white">{words.trigger}</span> {entry.ultimateAbility.trigger}
                 </p>
             </section>
 
             <section className="  border border-line-300 bg-surface-900/80 backdrop-blur px-6 py-8 md:px-10 md:py-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Hybrid ecological role</h2>
+                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.roleTitle}</h2>
                 <p className="text-ink-200 text-lg md:text-xl leading-8">{entry.habitatRole}</p>
             </section>
 
             {pairFusable || pairFusions.length > 0 ? (
             <section className="  border border-primary-500/40 bg-primary-900/10 px-6 py-8 md:px-10 flex flex-col gap-4">
-                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Fuse these two animals</h2>
+                <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.fuseThemTitle}</h2>
                 <p className="text-ink-200 text-lg leading-8">
-                    In the AnimalDex app the {entry.parents[0].name} and {entry.parents[1].name} stay themselves: fusing them teaches one animal a power from the other.
+                    {fillHybrids(words.fuseThemBody, {a: entry.parents[0].name, b: entry.parents[1].name})}
                 </p>
                 <div className="flex flex-wrap gap-3">
                     {pairFusions.map((fusion) => (
                         <Link key={fusion.slug} href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}/${fusion.slug}`} className="rounded-full border border-primary-500/40 px-4 py-2 font-semibold text-primary-100 hover:border-primary-400">
-                            {getFusableSpecies(fusion.receiverSlug)?.name} learns {fusion.name}
+                            {fillHybrids(words.fuseThemLearns, {receiver: getFusableSpecies(fusion.receiverSlug)?.name ?? "", name: fusion.name})}
                         </Link>
                     ))}
                     {pairFusable && pairFusions.length < 2 ? (
@@ -231,7 +235,7 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
                             href={`${ANIMAL_HYBRID_CANONICAL_BASE_PATH}?receiver=${entry.parents[0].slug}&donor=${entry.parents[1].slug}#fuse`}
                             className="rounded-full bg-primary-400 px-5 py-2 font-semibold text-black"
                         >
-                            Fuse {entry.parents[0].name} + {entry.parents[1].name}
+                            {fillHybrids(words.fuseThemButton, {a: entry.parents[0].name, b: entry.parents[1].name})}
                         </Link>
                     ) : null}
                 </div>
@@ -240,7 +244,7 @@ export default async function AnimalHybridDetailPage({params}: AnimalHybridDetai
 
             {relatedEntries.length > 0 ? (
                 <section className="flex flex-col gap-4">
-                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">Related animal hybrids</h2>
+                    <h2 className="font-display font-bold text-3xl md:text-4xl text-white">{words.relatedHybrids}</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {relatedEntries.map((related) => (
                             <Link

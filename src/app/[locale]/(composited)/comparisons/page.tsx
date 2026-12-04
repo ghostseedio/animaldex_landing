@@ -24,6 +24,7 @@ import {getSpeciesBySlug} from "@/data/species";
 import {buildSpeciesArtworkSrc} from "@/data/species-artwork-index";
 import {getAnimalDexNumberFromEntry} from "@/lib/animaldex-number";
 import {loadLocaleMessages} from "@/loaders/locale";
+import {fillCompareHub, pageCompareHubWords} from "@/lib/page-compare-hub-words";
 import {getScopedTranslator} from "@/loaders/translation";
 import {localeConfig} from "@/i18n";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
@@ -181,6 +182,7 @@ export async function generateMetadata({params}: ComparisonsIndexPageProps): Pro
 export default async function ComparisonsIndexPage({params}: ComparisonsIndexPageProps) {
     const locale = params.locale;
     const t = await getScopedTranslator(locale, "comparisons");
+    const hubWords = pageCompareHubWords((await loadLocaleMessages(locale)).pageCompareHub);
     // Hand-written pages plus published generated pairs from the build-time
     // snapshot (yarn refresh:published-seo); the hub stays static, no DB read.
     const allEntries = [
@@ -362,7 +364,10 @@ export default async function ComparisonsIndexPage({params}: ComparisonsIndexPag
                                     href={`/comparisons/${entry.slug}`}
                                     className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-ink-200 transition hover:border-primary-400/50 hover:text-white"
                                 >
-                                    {entry.animalADisplayName || entry.animalASlug.replace(/-/g, " ")} vs {entry.animalBDisplayName || entry.animalBSlug.replace(/-/g, " ")}
+                                    {fillCompareHub(hubWords.pairChip, {
+                                        animalA: entry.animalADisplayName || entry.animalASlug.replace(/-/g, " "),
+                                        animalB: entry.animalBDisplayName || entry.animalBSlug.replace(/-/g, " ")
+                                    })}
                                 </Link>
                             ))}
                         </div>

@@ -5,6 +5,8 @@ import {getLocationPage} from "@/data/locations";
 import {getPlaceGuideLocationName, getUniquePlaceSpeciesSlugs, isPlaceCollectionIndexable, WildlifePlace} from "@/data/location-places";
 import {buildContentMetadata} from "@/lib/content-metadata";
 import {getScopedTranslator} from "@/loaders/translation";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {fillLocationsWords, pageLocationsWords} from "@/lib/page-locations-words";
 import LocationPlacesPage, {LocationPlacesKind, LocationPlacesLabels} from "./location-places-page";
 import {getResolvedSpeciesBySlug} from "@/data/database-species-pages";
 import {getSpeciesArtworkDirectUrls} from "@/data/species-artwork-index";
@@ -26,12 +28,14 @@ export async function buildLocationPlacesMetadata({params}: LocationPlacesRouteP
     const places = getPlaces(params.slug, kind);
     const isZooPage = kind === "zoos";
     const guideLocationName = getPlaceGuideLocationName(location.slug, location.name);
+    const words = pageLocationsWords((await loadLocaleMessages(params.locale)).pageLocations);
+    const place = {place: guideLocationName};
     const title = isZooPage
-        ? `Zoos in ${guideLocationName} | AnimalDex Wildlife Travel Guide`
-        : `Wildlife Reserves in ${guideLocationName} | AnimalDex Location Guide`;
+        ? fillLocationsWords(words.zoosMetaTitle, place)
+        : fillLocationsWords(words.reservesMetaTitle, place);
     const description = isZooPage
-        ? `Explore zoos, wildlife parks, aquariums, safari parks, and animal places in ${guideLocationName}. Find animals to spot, related species guides, and AnimalDex capture ideas.`
-        : `Explore wildlife reserves, national parks, wetlands, forests, and conservation areas in ${guideLocationName}. Discover animals to spot and related AnimalDex species guides.`;
+        ? fillLocationsWords(words.zoosMetaDescription, place)
+        : fillLocationsWords(words.reservesMetaDescription, place);
     const indexable = params.locale === localeConfig.defaultLocale && isPlaceCollectionIndexable(places);
 
     const metadata = buildContentMetadata({
@@ -39,7 +43,7 @@ export async function buildLocationPlacesMetadata({params}: LocationPlacesRouteP
             pathname: `/locations/${location.slug}/${kind}`,
             title,
             description,
-            keywords: [isZooPage ? `zoos in ${guideLocationName}` : `wildlife reserves in ${guideLocationName}`, ...places.map((entry) => entry.name)],
+            keywords: [isZooPage ? fillLocationsWords(words.zoosMetaKeyword, place) : fillLocationsWords(words.reservesMetaKeyword, place), ...places.map((entry) => entry.name)],
             featuredImage: location.featuredImage,
             publishedAt: location.publishedAt,
             updatedAt: location.updatedAt,
@@ -76,6 +80,7 @@ export async function renderLocationPlacesPage({params}: LocationPlacesRouteProp
             artworkSrc: artworkUrls.get(entry.slug) ?? getSpeciesArtworkRoute(entry.slug)
         }));
     const t = await getScopedTranslator(params.locale, "locationPlaces");
+    const words = pageLocationsWords((await loadLocaleMessages(params.locale)).pageLocations);
     const isZooPage = kind === "zoos";
     const values = {location: getPlaceGuideLocationName(location.slug, location.name)};
     const labels: LocationPlacesLabels = {
@@ -113,5 +118,5 @@ export async function renderLocationPlacesPage({params}: LocationPlacesRouteProp
         }
     };
 
-    return <LocationPlacesPage locale={params.locale} location={location} places={places} kind={kind} labels={labels} species={species} />;
+    return <LocationPlacesPage locale={params.locale} location={location} places={places} kind={kind} labels={labels} species={species} words={words} />;
 }

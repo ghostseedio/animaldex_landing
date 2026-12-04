@@ -54,10 +54,11 @@ test("every /api response carries X-Robots-Tag: noindex, nofollow", async () => 
 
 test("/animal-frequencies pages 2..n are noindex, follow with the hub as canonical, and out of the sitemap", () => {
     const view = readRepo("src/app/[locale]/(composited)/animal-frequencies/animal-frequencies-view.tsx");
-    const metadata = view.slice(
-        view.indexOf("export function buildAnimalFrequenciesMetadata"),
-        view.indexOf('"Animal frequencies on AnimalDex"')
-    );
+    // The metadata function alone: from its start to the next top-level export (its English moved to words, batch 3).
+    const start = view.indexOf("export function buildAnimalFrequenciesMetadata");
+    assert.ok(start >= 0);
+    const next = view.indexOf("\nexport ", start + 1);
+    const metadata = view.slice(start, next > start ? next : undefined);
     assert.match(metadata, /const canonicalPath = page === 1 \? path : pagination\.pagePath\(1\);/);
     assert.match(metadata, /\.\.\.\(page > 1 \? \{robots: \{index: false, follow: true\}\} : \{\}\)/);
     assert.match(metadata, /canonical: getLocalePath\(locale, canonicalPath\)/);
