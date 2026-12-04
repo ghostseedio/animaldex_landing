@@ -89,6 +89,22 @@ export function surfaceAt(x: number, z: number, environment: ArkEnvironment = CA
     return surfaceFrom(sampleGround(x, z), x, z, environment);
 }
 
+/**
+ * `surfaceAt`'s height, water depth and cliff only, from one ground sample (no normal, no weights): the same numbers,
+ * for a search that rejects most of its points on them before it needs the rest (PERF 12-04, `props/nest-sites.ts`).
+ */
+export function surfaceWater(x: number, z: number, environment: ArkEnvironment = CALM): {height: number; waterDepth: number; cliff: number} {
+    const sample = sampleGround(x, z);
+    return {height: sample.height, waterDepth: Math.max(waterLevel(sample, x, z, environment) - sample.height, 0), cliff: sample.cliff};
+}
+
+/** The water's level over a sample: the lake's and the river's own, else the sea's. */
+function waterLevel(sample: GroundSample, x: number, z: number, environment: ArkEnvironment): number {
+    // The lake and the river keep their own level; the sea rises and falls with the tide (batch 5: water-level.ts). On the
+    // bigger wild island (P3) the lake and the river have their own levels, the river descending: the sample's.
+    return freshFrom(sample, x, z) >= 0.5 ? (arkWildWorld() ? (sample as {freshLevel?: number | null}).freshLevel ?? FRESH_LEVEL : FRESH_LEVEL) : environment.seaLevel;
+}
+
 /** `surfaceAt` from the ground's sample there (already taken). */
 function surfaceFrom(sample: GroundSample, x: number, z: number, environment: ArkEnvironment): ArkSurface {
     const normal = groundNormal(x, z);
@@ -96,9 +112,7 @@ function surfaceFrom(sample: GroundSample, x: number, z: number, environment: Ar
     const zone = zoneAt(sample) as ArkZone;
     const slope = 1 - normal.y;
     const height = sample.height;
-    // The lake and the river keep their own level; the sea rises and falls with the tide (batch 5: water-level.ts). On the
-    // bigger wild island (P3) the lake and the river have their own levels, the river descending: the sample's.
-    const level = freshFrom(sample, x, z) >= 0.5 ? (arkWildWorld() ? (sample as {freshLevel?: number | null}).freshLevel ?? FRESH_LEVEL : FRESH_LEVEL) : environment.seaLevel;
+    const level = waterLevel(sample, x, z, environment);
     const waterDepth = Math.max(level - height, 0);
     const weights: Partial<Record<SurfaceKind, number>> = {};
     let cover = {mean: 0, sure: 0};

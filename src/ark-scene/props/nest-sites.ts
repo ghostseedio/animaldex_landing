@@ -13,7 +13,7 @@
 
 import {hostIndex, parseHost} from "@/ark-scene/host-ids";
 import {onHamletSwitch} from "@/ark-scene/no-hamlet";
-import {allAttachPoints, surfaceAt, type AttachPoint} from "@/ark-scene/sampler";
+import {allAttachPoints, groundNormal, surfaceAt, surfaceWater, type AttachPoint} from "@/ark-scene/sampler";
 import {worldDecor} from "@/ark-scene/decor";
 import {COTTAGE, microCorner} from "@/ark-scene/micro-decor";
 import type {Placement} from "@/ark-scene/placement";
@@ -62,17 +62,22 @@ function dist(a: {x: number; z: number}, b: {x: number; z: number}): number {
 
 /** Dry, gentle ground at (x, z): no water, not a cliff. */
 function dryAt(x: number, z: number, maxSlope = 0.3): {y: number; normal: {x: number; y: number; z: number}} | null {
-    const surface = surfaceAt(x, z);
-    if (surface.waterDepth > 0 || surface.height < 0.18 || 1 - surface.normal.y > maxSlope || surface.cliff > 0.4) return null;
-    return {y: surface.height, normal: surface.normal};
+    // `surfaceAt`'s numbers, the one-sample tests first: most of a spiral's points fail them, and the normal (four more
+    // samples) and the weights are not needed for those (PERF 12-04: the same answers, ~a fifth of the ground samples).
+    const surface = surfaceWater(x, z);
+    if (surface.waterDepth > 0 || surface.height < 0.18 || surface.cliff > 0.4) return null;
+    const normal = groundNormal(x, z);
+    if (1 - normal.y > maxSlope) return null;
+    return {y: surface.height, normal};
 }
 
 /** The lowest ground under a disc (a nest on a slope sits into it, never floating off its low side). */
 function seatY(x: number, z: number, radius: number): number {
-    let low = surfaceAt(x, z).height;
+    // (`surfaceAt(x, z).height` is the ground sample's height: the sample alone.)
+    let low = sampleGround(x, z).height;
     for (let k = 0; k < 8; k++) {
         const a = (k / 8) * Math.PI * 2;
-        low = Math.min(low, surfaceAt(x + Math.cos(a) * radius * 0.8, z + Math.sin(a) * radius * 0.8).height);
+        low = Math.min(low, sampleGround(x + Math.cos(a) * radius * 0.8, z + Math.sin(a) * radius * 0.8).height);
     }
     return low;
 }
@@ -154,8 +159,9 @@ export function nestSpots(plan: NestPlan, radius: number, placeOf: (id: string) 
                 return dry;
             };
             // Under the sitter when it stands where it nests.
-            if (sitter && !sitter.water && !sitter.micro && !sitter.canopy && suits(sitter.x, sitter.z)) {
-                const dry = suits(sitter.x, sitter.z)!;
+            const atSitter = sitter && !sitter.water && !sitter.micro && !sitter.canopy ? suits(sitter.x, sitter.z) : null;
+            if (sitter && atSitter) {
+                const dry = atSitter;
                 take(`ground:${plan.sitter}:0`, {x: sitter.x, y: seatY(sitter.x, sitter.z, radius), z: sitter.z, turn: sitter.yaw, up: blendUp(dry.normal, 0.6)});
             }
             for (let k = 0; out.length < count && k < 6; k++) {
@@ -334,7 +340,7 @@ function cliffShelf(ledge: PropsPoint, outward: {x: number; z: number}, radius: 
         const z = ledge.z - outward.z * step * k;
         const s = surfaceAt(x, z);
         if (s.waterDepth > 0 || s.normal.y < 0.82) continue;
-        const front = surfaceAt(x + outward.x * (radius * 2 + 0.6), z + outward.z * (radius * 2 + 0.6)).height;
+        const front = sampleGround(x + outward.x * (radius * 2 + 0.6), z + outward.z * (radius * 2 + 0.6)).height;
         if (s.height - front < 1) continue;
         // Seated: no deeper into the slope than a fifth of the nest, never floating off its low side by more.
         const low = seatY(x, z, radius);
