@@ -1,6 +1,7 @@
 import "server-only";
 import type {ArkTrendWindow} from "@/lib/ark-species-trend";
 import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {cachedPublicRead, publicReadTtlMs} from "@/lib/public-read-cache";
 
 /**
  * The Ark's event log over the last few days, read once per process per
@@ -18,7 +19,14 @@ const PAGE = 500;
 const MAX_PAGES = 30;
 const DAY_MS = 86_400_000;
 
-async function readPage(since: string, revalidate: number): Promise<{events: unknown[]; next: string | null; more: boolean} | null> {
+type EventsPage = {events: unknown[]; next: string | null; more: boolean};
+
+/** (Kept in the process, `public-read-cache.ts`: every page built in a day asks the same pages.) */
+function readPage(since: string, revalidate: number): Promise<EventsPage | null> {
+    return cachedPublicRead(`ark-events-window:${since}`, publicReadTtlMs(revalidate), () => readPageNow(since, revalidate));
+}
+
+async function readPageNow(since: string, revalidate: number): Promise<EventsPage | null> {
     const url = getSupabaseUrl();
     const key = getSupabasePublicKey();
     if (!url || !key) return null;

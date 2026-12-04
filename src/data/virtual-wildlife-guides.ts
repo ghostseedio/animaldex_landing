@@ -1,6 +1,7 @@
 import "server-only";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {cachedPublicRead, publicReadTtlMs} from "@/lib/public-read-cache";
 import type {GuideBought, GuideCard, GuideDetail, GuideEarnings, GuideSale, MyWildlifeGuides} from "@/lib/virtual-wildlife-guides";
 import type {GuideLocationQuery} from "@/data/wildlife-guide-locations";
 
@@ -63,7 +64,12 @@ export function normalizeMyGuides(payload: Record<string, unknown>): MyWildlifeG
     };
 }
 
-async function publicRpc<T>(name: string, body: Record<string, unknown>, revalidate: number, tags: string[]): Promise<T | null> {
+/** (Kept in the process, `public-read-cache.ts`: a crawl of the species and location pages costs a read per window.) */
+function publicRpc<T>(name: string, body: Record<string, unknown>, revalidate: number, tags: string[]): Promise<T | null> {
+    return cachedPublicRead(`guides:${name}:${JSON.stringify(body)}`, publicReadTtlMs(revalidate), () => publicRpcNow<T>(name, body, revalidate, tags));
+}
+
+async function publicRpcNow<T>(name: string, body: Record<string, unknown>, revalidate: number, tags: string[]): Promise<T | null> {
     const url = getSupabaseUrl();
     const key = getSupabasePublicKey();
     if (!url || !key) return null;

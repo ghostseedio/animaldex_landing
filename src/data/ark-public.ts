@@ -7,6 +7,7 @@ import {arkFoodLinkOthers, arkFoodLinks, type ArkFoodLink, type ArkFoodLinkRow} 
 import {decodeArkExtinctions, type ArkExtinction} from "@/lib/ark-extinct";
 import {isMissingArkFunction} from "@/lib/ark-story";
 import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseServiceKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {cachedPublicRead, publicReadTtlMs} from "@/lib/public-read-cache";
 
 /**
  * The shared Ark as anyone sees it, for pages that are cached or crawled:
@@ -18,7 +19,14 @@ import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseServiceKey, getSupa
  * Only counts and species reach the pages that use it: never a bringer's label.
  */
 
-async function rpc(name: string, revalidate: number): Promise<{data: unknown; error: {code?: string; message?: string} | null}> {
+type RpcRead = {data: unknown; error: {code?: string; message?: string} | null};
+
+/** (Kept in the process, `public-read-cache.ts`: a crawl of the species pages costs a read per window, not per page.) */
+function rpc(name: string, revalidate: number): Promise<RpcRead> {
+    return cachedPublicRead(`ark-public:${name}`, publicReadTtlMs(revalidate), () => rpcRead(name, revalidate), (read) => read.error !== null);
+}
+
+async function rpcRead(name: string, revalidate: number): Promise<RpcRead> {
     const url = getSupabaseUrl();
     const key = getSupabasePublicKey();
     if (!url || !key) return {data: null, error: {message: "Supabase is not configured"}};
@@ -94,7 +102,11 @@ function text(value: unknown): string | null {
  * predators by group run to hundreds); the species page says it for the Ark
  * instead, among the animals aboard (`src/data/ark-food-chain.ts`).
  */
-export async function readArkFoodLinks(speciesProfileId: string, revalidate = 86400): Promise<ArkFoodLink[] | null> {
+export function readArkFoodLinks(speciesProfileId: string, revalidate = 86400): Promise<ArkFoodLink[] | null> {
+    return cachedPublicRead(`ark-food-links:${speciesProfileId}`, publicReadTtlMs(revalidate), () => readArkFoodLinksNow(speciesProfileId, revalidate));
+}
+
+async function readArkFoodLinksNow(speciesProfileId: string, revalidate: number): Promise<ArkFoodLink[] | null> {
     const url = getSupabaseUrl();
     const key = getSupabaseServiceKey();
     const id = speciesProfileId.trim();
@@ -131,7 +143,11 @@ export async function readArkFoodLinks(speciesProfileId: string, revalidate = 86
  * `voyage_species`), so a page never promises one will. Null when that cannot
  * be told (no service key, or the read failed): the page then says less.
  */
-export async function readArkCanBoard(species: {speciesProfileId?: string | null; slug?: string | null}, revalidate = 86400): Promise<boolean | null> {
+export function readArkCanBoard(species: {speciesProfileId?: string | null; slug?: string | null}, revalidate = 86400): Promise<boolean | null> {
+    return cachedPublicRead(`ark-can-board:${species.speciesProfileId ?? ""}|${species.slug ?? ""}`, publicReadTtlMs(revalidate), () => readArkCanBoardNow(species, revalidate));
+}
+
+async function readArkCanBoardNow(species: {speciesProfileId?: string | null; slug?: string | null}, revalidate: number): Promise<boolean | null> {
     const url = getSupabaseUrl();
     const key = getSupabaseServiceKey();
     const id = species.speciesProfileId?.trim() ?? "";

@@ -34,6 +34,7 @@ import {
 import {ARK_DAYS_PER_REAL_DAY, PREY_FLOOR} from "@/lib/ark-time-left-constants";
 import {isMissingArkFunction} from "@/lib/ark-story";
 import {getSupabaseHeaders, getSupabasePublicKey, getSupabaseUrl} from "@/lib/supabase-http";
+import {cachedPublicRead, publicReadTtlMs} from "@/lib/public-read-cache";
 
 /**
  * The reads behind the two Ark ranking pages, all of them public and the same for everyone (the shared snapshot, the
@@ -61,7 +62,13 @@ export const arkGroupOfKind: ArkGroupOf = (kindId) => GROUP_OF.get(kindId.toLowe
 
 // MARK: The population record
 
-async function readHistory(span: "week" | "all", revalidate: number): Promise<ArkHistory | null> {
+function readHistory(span: "week" | "all", revalidate: number): Promise<ArkHistory | null> {
+    // (Kept in the process, `public-read-cache.ts`; the week's question changes on the hour, its key with it.)
+    const hour = Math.floor(Date.now() / 3_600_000);
+    return cachedPublicRead(`ark-history:${span}:${span === "week" ? hour : ""}`, publicReadTtlMs(revalidate), () => readHistoryNow(span, revalidate));
+}
+
+async function readHistoryNow(span: "week" | "all", revalidate: number): Promise<ArkHistory | null> {
     const url = getSupabaseUrl();
     const key = getSupabasePublicKey();
     if (!url || !key) return null;
