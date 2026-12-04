@@ -117,7 +117,7 @@ export function leapOver(nav: NavGrid, heightAt: (x: number, z: number) => numbe
             const ux = (b.x - a.x) / Math.hypot(b.x - a.x, b.z - a.z);
             const uz = (b.z - a.z) / Math.hypot(b.x - a.x, b.z - a.z);
             let top = 0;
-            for (const c of can) if (colliderDistance(c, a.x + ux * mid, a.z + uz * mid) < bodyR + 0.3) top = Math.max(top, c.y1 - heightAt(c.cx, c.cz));
+            for (const c of Array.from(can)) if (colliderDistance(c, a.x + ux * mid, a.z + uz * mid) < bodyR + 0.3) top = Math.max(top, c.y1 - heightAt(c.cx, c.cz));
             hops.push({a: along + mid - s, b: along + mid + s, h: Math.min(jump.height, top + 0.15)});
         }
         along += Math.hypot(b.x - a.x, b.z - a.z);
