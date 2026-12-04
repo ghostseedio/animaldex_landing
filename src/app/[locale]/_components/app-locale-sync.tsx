@@ -22,6 +22,7 @@ export default function AppLocaleSync({locale}: {locale: string}) {
             if (typeof document === "undefined" || !hasSupabaseSessionCookie(document.cookie)) return;
             const {createSupabaseBrowserClient} = await import("@/lib/supabase/client");
             const supabase = createSupabaseBrowserClient();
+            if (!supabase) return;
             const {data} = await supabase.auth.getSession();
             const user = data.session?.user.id;
             if (stopped || !user) return;
