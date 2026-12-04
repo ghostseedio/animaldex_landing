@@ -12406,6 +12406,7 @@ const walkOf = (slug: string): number => {
     let lastClock = performance.now() / 1000;
     let lastLight = lastClock;
     const setLight = () => {
+        lighting.setSkyDate(worldMs());
         lighting.setHours(hoursNow(), fog);
         micro?.setNight(lighting.daylight.night);
         for (const sceneModule of modules) sceneModule.setHours(hoursNow());

@@ -20,6 +20,7 @@ import {
     HalfFloatType,
     HemisphereLight,
     MathUtils,
+    Matrix3,
     Mesh,
     PMREMGenerator,
     Scene,
@@ -33,6 +34,8 @@ import {
 } from "three";
 import {Sky} from "three/examples/jsm/objects/Sky.js";
 import {SHAFT_SUN} from "@/ark-scene/light-shafts";
+import {NIGHT_FRAGMENT, starFrameAt, yearShare} from "@/ark-scene/night-sky";
+import {moonAt} from "@/lib/ark-clock";
 import {readUntilIn} from "@/ark-scene/model-files";
 import {RGBELoader} from "three/examples/jsm/loaders/RGBELoader.js";
 
@@ -116,35 +119,6 @@ void main() {
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     gl_Position.z = gl_Position.w;
 }`;
-const NIGHT_FRAGMENT = `
-uniform vec3 horizon;
-uniform vec3 zenith;
-uniform float night;
-uniform float arkTime;
-uniform vec3 moonDirection;
-varying vec3 vDirection;
-float starHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-void main() {
-    vec3 d = normalize(vDirection);
-    float up = clamp(d.y, 0.0, 1.0);
-    vec3 colour = mix(horizon, zenith, pow(up, 0.55));
-    // Stars: one per cell of a fine grid on the sphere, most of them dark.
-    vec3 cell = floor(d * 180.0);
-    float h = starHash(cell);
-    float star = smoothstep(0.9965, 1.0, h) * smoothstep(0.04, 0.3, d.y);
-    star *= 0.65 + 0.35 * sin(arkTime * (1.5 + h * 3.0) + h * 40.0);
-    colour += vec3(0.85, 0.9, 1.0) * star * 1.6;
-    // The moon (graphics pass): a disc with soft maria, and a glow round it.
-    float m = dot(d, normalize(moonDirection));
-    float disc = smoothstep(0.99935, 0.99952, m);
-    float maria = 0.82 + 0.18 * sin(d.x * 900.0) * sin(d.z * 760.0 + d.y * 500.0);
-    colour = mix(colour, vec3(0.93, 0.95, 1.0) * 2.2 * maria, disc);
-    colour += vec3(0.55, 0.65, 0.9) * pow(max(m, 0.0), 220.0) * 0.35 + vec3(0.3, 0.38, 0.6) * pow(max(m, 0.0), 12.0) * 0.08;
-    gl_FragColor = vec4(colour, night);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-}`;
-
 /**
  * Clouds (graphics pass, batch 2): a dome of drifting fbm clouds over the sky, lit from the sun (or moon) with a
  * silver edge toward it, thicker with the weather's cloud cover, dim and blue at night. Drawn after the sky.
@@ -263,6 +237,9 @@ export class ArkLighting {
     private underwater = false;
     private readonly clouds: Mesh;
     private readonly cloudMaterial: ShaderMaterial;
+    /** Lane LOOK brief 3: the share of the year (the stars' turn by season) and the moon's lit share, from `setSkyDate`. */
+    private skyYear = 0;
+    private moonIllumination = 1;
     /** Lane LOOK: the glow round the sun (`sun-glow.ts`). */
     private readonly sunGlow = new ArkSunGlowMesh();
 
@@ -281,7 +258,7 @@ export class ArkLighting {
         this.nightMaterial = new ShaderMaterial({
             vertexShader: NIGHT_VERTEX,
             fragmentShader: NIGHT_FRAGMENT,
-            uniforms: {horizon: {value: new Color()}, zenith: {value: new Color()}, night: {value: 0}, arkTime: ARK_TIME, moonDirection: ARK_SUN},
+            uniforms: {horizon: {value: new Color()}, zenith: {value: new Color()}, night: {value: 0}, arkTime: ARK_TIME, moonDirection: ARK_SUN, realSun: {value: new Vector3(0, -1, 0)}, moonPhase: {value: 0.5}, moonLight: {value: 1}, cover: ARK_ENV.cloud, starFrame: {value: new Matrix3()}},
             side: BackSide,
             transparent: true,
             depthWrite: false,
@@ -404,6 +381,18 @@ export class ArkLighting {
     }
 
     /** The light for this hour; the sky's light is built again only when the sun has moved enough. */
+    /**
+     * Lane LOOK brief 3: the world's date for the night sky: the moon's phase (`moonAt`) and the stars' place in the year.
+     * Takes hold at the next `setHours`.
+     */
+    setSkyDate(ms: number) {
+        const moon = moonAt(ms);
+        this.skyYear = yearShare(ms);
+        this.moonIllumination = moon.illumination;
+        this.nightMaterial.uniforms.moonPhase.value = moon.phase;
+        this.nightMaterial.uniforms.moonLight.value = moon.illumination;
+    }
+
     setHours(hours: number, fog: Fog | null) {
         this.apply(daylightAt(hours), fog);
     }
@@ -444,6 +433,9 @@ export class ArkLighting {
         this.nightMaterial.uniforms.horizon.value.set(day.horizon);
         this.nightMaterial.uniforms.zenith.value.set(day.zenith);
         this.nightMaterial.uniforms.night.value = day.night;
+        // LOOK brief 3: the stars turned for the hour and the season, the moon lit from the sun (night-sky.ts).
+        (this.nightMaterial.uniforms.realSun.value as Vector3).copy(sunDirection);
+        starFrameAt(day.hours, this.skyYear, this.nightMaterial.uniforms.starFrame.value as Matrix3);
         this.nightDome.visible = day.night > 0.005 && !this.underwater;
         this.nightCopy.visible = day.night > 0.005;
         this.skyCopy.visible = day.night < 0.995;
@@ -456,7 +448,8 @@ export class ArkLighting {
         // SHADOWS lane: how much of clear water's own light is the sun's (scattered in it), so how dark a shadow on it is.
         this.waterSun = WATER_SUN_SHARE * shade;
         const tune: {sky: number; fill: number; sun: number; blue?: number} = (globalThis as {__arkShade?: typeof CLEAR_SHADE}).__arkShade ?? CLEAR_SHADE;
-        this.sun.intensity = day.light.intensity * (1 - 0.35 * ARK_ENV.cloud.value) * (this.underwater ? 0.5 : 1) * (1 + tune.sun * shade);
+        // LOOK brief 3: the moon's light follows its phase, gently (a new moon's night a fifth darker, the animals still read).
+        this.sun.intensity = day.light.intensity * (1 - 0.35 * ARK_ENV.cloud.value) * (this.underwater ? 0.5 : 1) * (1 + tune.sun * shade) * (1 - 0.2 * day.night * (1 - this.moonIllumination));
         (this.cloudMaterial.uniforms.sunColour.value as Color).set(day.light.color).lerp(new Color("#ffffff"), 0.35);
         (this.cloudMaterial.uniforms.skyTint.value as Color).set(day.zenith).lerp(new Color(day.horizon), 0.5);
         // LOOK 5: the sunset and afterglow on the clouds (cloud-glow.ts), by the sun's true elevation.
