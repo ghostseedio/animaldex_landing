@@ -59,6 +59,26 @@ The Ark plays the same recordings as the chat's animal sounds. Nothing new is do
 - **Who recorded what:** each manifest's `credits` (recordist, licence, source, page). The full list is `AnimalDex/scripts/animal-sounds/data/published-species.csv`.
 - **Held back:** the 18 banks held by the chat's final listen never call in the Ark (`ARK_HELD_SOUND_BANKS` in `src/lib/ark-sound.ts`).
 
+**xeno-canto banks (lane CALLS, 2026-12-04).** The owner asked for xeno-canto recordings for the Ark kinds with no voice of their own.
+- **Searched:** 708 kinds (no own bank, a call in their repertoire, a two-word scientific name); one API v3 query each, one request at a time.
+- **Licences:** only 48 of the 4,988 recordings found had a licence free for commercial use. The rest are CC BY-NC-SA or CC BY-NC-ND.
+- **Filters:** quality A or B, no other species named, no playback.
+- **Listening:** the same pipeline as every bank (`AnimalDex/scripts/animal-sounds`): analyse, the ear, cut, the final listen.
+- **Breeds:** breeds were left to their kind's own bank (A1). Examples are the duck and pig breeds, which would otherwise get mallard and wild boar recordings.
+- **Result:** 7 banks. Each recording's licence was checked again on its page before staging.
+- **Credits:** in each manifest (`"source": "xeno-canto"`), so the Sounds panel lists them like any other bank.
+- **Status:** they play once the coordinator has uploaded them to the bucket.
+
+| Kind | Bank | Recordist | Licence | Original |
+|---|---|---|---|---|
+| Giant Waxy Monkey Frog | sprite-085d077a | M.S. Hoogmoed | CC BY 4.0 | https://xeno-canto.org/882828 |
+| Great Blue Turaco | sprite-8a209ba3 | paulo kivuyo | CC BY-SA 4.0 | https://xeno-canto.org/781312 |
+| Macaroni Penguin | sprite-2db26fe9 | Kevin Guille | CC0 | https://xeno-canto.org/864003, https://xeno-canto.org/864004 |
+| Paradoxical Frog | sprite-c5b7227e | M.S. Hoogmoed | CC BY 4.0 | https://xeno-canto.org/882845 |
+| Roseate Tern | sprite-42141a50 | Doug Hynes | CC BY-SA 4.0 | https://xeno-canto.org/993637, https://xeno-canto.org/1036207 |
+| Thick-billed Murre | sprite-284f44b6 | steve | CC BY-SA 4.0 | https://xeno-canto.org/817317 |
+| Wilson's Storm Petrel | sprite-23de5b92 | Kevin Guille | CC0 | https://xeno-canto.org/863017 |
+
 **Habitat beds.**
 - **Path:** `v1/habitat/<habitat>/sprite-<sha8>.m4a`.
 - **What they are:** real recordings of a place, shared by every species of that habitat.
