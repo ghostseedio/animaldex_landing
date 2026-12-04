@@ -263,6 +263,29 @@ export function freshestTrail(id: string, x: number, z: number, R: number, k: nu
     return null;
 }
 
+/** A trail the steered tracker could follow: its walker's id, home and foray radius (`trailRadius`). */
+export type TrailSource = {id: string; x: number; z: number; R: number};
+/** A trail's point to draw for the steered tracker: `fresh` 1 just laid, down to `TRAIL.minFresh`; `order` 0 the newest. */
+export type TrailMark = TrailHit & {id: string; order: number};
+
+/**
+ * SENSES item 2 (owner 12-04, "draw the trail for a steered good nose"): the trails a steered tracker has the scent of
+ * now, each whole (all its points still fresh enough, newest first) once any of them is within its nose's `reach` of
+ * (wx, wz): the engine's rule for finding a trail (`freshestTrail`), drawn so the player sees where it leads. At most
+ * `most` trails, the freshest first.
+ */
+export function trailsInReach(sources: readonly TrailSource[], k: number, H: number, wx: number, wz: number, reach: number, most = 4): TrailMark[] {
+    const found: {best: number; points: TrailMark[]}[] = [];
+    for (const src of sources) {
+        const points = trailPoints(src.id, src.x, src.z, src.R, k, H);
+        const hit = points.find((p) => Math.hypot(p.x - wx, p.z - wz) <= reach);
+        if (!hit) continue;
+        found.push({best: hit.fresh, points: points.map((p, order) => ({...p, id: src.id, order}))});
+    }
+    found.sort((a, b) => b.best - a.best);
+    return found.slice(0, most).flatMap((f) => f.points);
+}
+
 /** The foray radius a trail is laid over (encounter.ts trailFound): its foray, at most its home range + TRAIL.max. */
 export function trailRadius(kind: SearchKind | null, hr: number): number {
     return Math.min(searchForay(kind, hr), hr + TRAIL.max);
@@ -322,6 +345,37 @@ export function longCallOf(kind: string | null | undefined, species?: string | n
 /** How far (m) its own kind finds it by its call on an island `span` m across, or 0 (no long call). */
 export function callReach(call: LongCall | null, span: number): number {
     return call ? Math.min(call.range, span) : 0;
+}
+
+/**
+ * SENSES item 4 (owner 12-04, "elephants are able to know where other elephants are miles away"): a long call in the
+ * scene: who called (by animal id; its model for its own kind), where from, when (epoch s on the shared clock) and how
+ * far its own kind hear it (`callReach`).
+ */
+export type HeardCall = {caller: string; slug: string; x: number; z: number; at: number; reach: number; type: "territorial" | "contact"};
+/** How long a listener stays turned to a long call (s), and sound's speed (m/s): the far ones hear it later. */
+export const LONG_CALL_TURN_S = 6;
+export const SOUND_M_S = 343;
+
+/** The calling type its call plays as (the CALLS lane's types and poses): a howl or a roar head up, as a territorial call; the rest a contact call. */
+export function longCallType(call: LongCall): HeardCall["type"] {
+    return call.sound === "howl" || call.sound === "roar" ? "territorial" : "contact";
+}
+
+/** The long call of its own kind (same model) it hears now, other than its own, the latest heard; null if none. Pure. */
+export function heardLongCall(me: {id: string; slug: string; x: number; z: number}, calls: readonly HeardCall[], now: number): HeardCall | null {
+    let best: HeardCall | null = null;
+    let bestAt = -Infinity;
+    for (const c of calls) {
+        if (c.caller === me.id || c.slug !== me.slug) continue;
+        const d = Math.hypot(c.x - me.x, c.z - me.z);
+        if (d > c.reach) continue;
+        const heard = c.at + d / SOUND_M_S;
+        if (now < heard || now > heard + LONG_CALL_TURN_S || heard <= bestAt) continue;
+        best = c;
+        bestAt = heard;
+    }
+    return best;
 }
 
 // MARK: The page's rule: which sense found it

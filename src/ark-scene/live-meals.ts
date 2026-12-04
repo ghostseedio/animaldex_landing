@@ -100,6 +100,8 @@ type Live<E> = {
     lead?: {predator: From | null; prey: From | null};
     /** SEE-IT: how long its run in takes (s, `APPROACH_SECONDS` up to `APPROACH_MOST`): its own pace over the way. */
     leadSeconds?: number;
+    /** SENSES: a meal found by a trail: its last `seconds` of the run in are the tracking, nose down from `from`. */
+    track?: {from: {x: number; z: number}; seconds: number} | null;
     /** V1: added from the event log (`add`), kept whatever the hunting read lists. */
     logged?: boolean;
     /** CARCASSES: a carrion meal's visit (no chase, no kill). */
@@ -175,6 +177,37 @@ export function approachPose(from: From, to: ActPose, k: number, walk: number, g
     // (Its pace eases in and out with the way: the derivative of the ease.)
     const speed = (d / seconds) * 6 * Math.min(Math.max(k, 0), 1) * (1 - Math.min(Math.max(k, 0), 1));
     return {x, z, base, yaw, pitch: 0, roll: 0, scale: 1, dim: 0, hidden: false, state: onGround ? (d < 0.05 ? "scan" : "walk") : to.base < -0.02 ? "swim" : "fly", speed};
+}
+
+/** SENSES (engine `scent_trails`): a tracker's nose down along a trail (rad, nose down positive), its pace (of its walk), and the longest it tracks (s). */
+export const TRACK_PITCH = 0.26;
+export const TRACK_PACE = 0.8;
+export const TRACK_SECONDS: [number, number] = [4, 30];
+
+/** How long a tracker follows the trail from where it picked it up (`from`) to where the chase starts (s): at `TRACK_PACE` of its walk. */
+export function trackSeconds(from: {x: number; z: number}, to: {x: number; z: number}, walk: number): number {
+    return Math.min(Math.max(Math.hypot(to.x - from.x, to.z - from.z) / Math.max(walk * TRACK_PACE, 0.2), TRACK_SECONDS[0]), TRACK_SECONDS[1]);
+}
+
+/**
+ * SENSES (engine dc767273b, DECISIONS 602; the notes: "play the tracker nose-down from that point to the prey's disc,
+ * then the usual hunt"): following the trail from where it picked it up to the chase's start, at a steady walk, its
+ * nose down and weaving a little either side of the line, its head up over the last stretch as it finds its prey,
+ * turned to the chase's heading as it gets there. Pure in `k` (0–1).
+ */
+export function trackPose(from: {x: number; z: number}, to: ActPose, k: number, seconds: number, ground: (x: number, z: number) => number): ActPose {
+    const u = Math.min(Math.max(k, 0), 1);
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    const d = Math.hypot(dx, dz);
+    const along = d > 0.05 ? Math.atan2(dx, dz) : to.yaw;
+    // (The weave: a nose casting either side of the scent, a metre's swing at most, none at either end.)
+    const weave = Math.min(d * 0.04, 0.5) * Math.sin(u * Math.max(d / 3, 1) * Math.PI) * Math.sin(Math.PI * u);
+    const x = from.x + dx * u + (d > 0.05 ? (dz / d) * weave : 0);
+    const z = from.z + dz * u - (d > 0.05 ? (dx / d) * weave : 0);
+    const up = ease((u - 0.85) / 0.15);
+    const yaw = along + Math.atan2(Math.sin(to.yaw - along), Math.cos(to.yaw - along)) * up;
+    return {x, z, base: ground(x, z), yaw, pitch: TRACK_PITCH * (1 - up), roll: 0, scale: 1, dim: 0, hidden: false, state: "walk", speed: d / Math.max(seconds, 0.5)};
 }
 
 export class LiveMeals<E> {
@@ -488,10 +521,17 @@ export class LiveMeals<E> {
             const p0 = m.built.stage.predator(0);
             const from = (seconds: number) => (stayed(predator, m.act.predator.zone) ? h.scheduleAt(predator, m.t0 - seconds) : null);
             let predatorFrom = from(APPROACH_SECONDS);
+            // (SENSES: found by a trail, on the ground: its run in ends at the trail, then it tracks to the start.)
+            const trail = m.act.encounter?.trail;
+            const onGround = p0 ? Math.abs(p0.base - h.ground(p0.x, p0.z)) < 0.3 : false;
+            const tracked = trail && p0 && onGround ? trackSeconds(trail, p0, h.walk(predator)) : 0;
+            m.track = trail && tracked > 0 ? {from: {x: trail.x, z: trail.z}, seconds: tracked} : null;
+            const end = m.track ? m.track.from : p0;
             // (The way at its pace, its eased run's top 1.5 times its mean: no faster than it goes.)
-            const way = predatorFrom && p0 ? Math.hypot(p0.x - predatorFrom.x, p0.z - predatorFrom.z) : 0;
-            const seconds = Math.min(Math.max((1.5 * way) / pace, APPROACH_SECONDS), APPROACH_MOST);
-            if (seconds > APPROACH_SECONDS) predatorFrom = from(seconds);
+            const way = predatorFrom && end ? Math.hypot(end.x - predatorFrom.x, end.z - predatorFrom.z) : 0;
+            const run = Math.min(Math.max((1.5 * way) / pace, APPROACH_SECONDS - tracked), APPROACH_MOST - tracked);
+            const seconds = run + tracked;
+            if (seconds !== APPROACH_SECONDS) predatorFrom = from(seconds);
             m.leadSeconds = seconds;
             const preyFrom = living && stayed(living, m.act.prey.zone) ? h.scheduleAt(living, m.t0 - APPROACH_SECONDS) : null;
             m.lead = {predator: predatorFrom, prey: preyFrom};
@@ -503,10 +543,19 @@ export class LiveMeals<E> {
         const k = (s + T) / T;
         const acting = new Set<E>();
         const p0 = b.stage.predator(0);
-        const walked = p0 && m.lead.predator ? approachPose(m.lead.predator, p0, k, pace, h.ground, T) : null;
+        const track = m.track;
+        let walked: ActPose | null;
+        if (track && p0 && s >= -track.seconds) walked = trackPose(track.from, p0, (s + track.seconds) / track.seconds, track.seconds, h.ground);
+        else if (track && p0) {
+            // (The run in to where it picks the trail up, facing along it.)
+            const into = T - track.seconds;
+            const at = {...p0, x: track.from.x, z: track.from.z, base: h.ground(track.from.x, track.from.z), yaw: Math.atan2(p0.x - track.from.x, p0.z - track.from.z)};
+            walked = m.lead.predator ? approachPose(m.lead.predator, at, (s + T) / into, pace, h.ground, into) : null;
+        } else walked = p0 && m.lead.predator ? approachPose(m.lead.predator, p0, k, pace, h.ground, T) : null;
         if (walked) {
             // (Faster than its walk it runs; and it is on its hunt already: drawn where the act has it, `mealActed`.)
-            const ran = walked.state === "walk" && (walked.speed ?? 0) > h.walk(predator) * 1.3;
+            // (Tracking it never runs: its nose is on the ground, at the trail's own pace.)
+            const ran = !(track && s >= -track.seconds) && walked.state === "walk" && (walked.speed ?? 0) > h.walk(predator) * 1.3;
             h.setAct(predator, {...walked, state: ran ? "run" : walked.state, with: m.act.prey.id, meal: "hunting"});
             acting.add(predator);
         }

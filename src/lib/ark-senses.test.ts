@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import path from "node:path";
-import {clearOver, freshestTrail, halfLife, leadingSense, longCallOf, callReach, scentFactor, scentProfile, searchFactor, searchForay, searchKindOf, searchRange, senseOf, setSenseTable, trailPoint, trailPoints, type SenseTable} from "@/ark-scene/senses";
+import {clearOver, freshestTrail, halfLife, leadingSense, longCallOf, callReach, scentFactor, scentProfile, searchFactor, searchForay, searchKindOf, searchRange, senseOf, setSenseTable, trailPoint, trailPoints, trailsInReach, heardLongCall, longCallType, LONG_CALLS, LONG_CALL_TURN_S, type SenseTable} from "@/ark-scene/senses";
 
 setSenseTable(JSON.parse(readFileSync(path.join(process.cwd(), "public/ark/engine/search-ability.json"), "utf8")) as SenseTable);
 /** What the engine's own files computed (app repo origin/main 2026-12-04, `ark-ecology/search.ts`, `scent.ts`, `trails.ts`, run as they are). */
@@ -84,4 +84,42 @@ test("the wire: control-ok carries the engine's sense switches from the session 
     assert.deepEqual(ok?.senses, {wind: true, trails: true, calls: false});
     const none = parseServerText(JSON.stringify(base)) as {senses?: unknown} | null;
     assert.ok(none && !("senses" in none));
+});
+
+test("a steered tracker's trails: whole, newest first, only once one point is within its nose's reach; the freshest few", () => {
+    const k = 960;
+    const H = halfLife(null);
+    const src = {id: "prey-a", x: 0, z: 0, R: 60};
+    const pts = trailPoints(src.id, src.x, src.z, src.R, k, H);
+    assert.ok(pts.length >= 2);
+    // Standing on its second point: the whole trail comes, in order, each with its id.
+    const at = pts[1];
+    const marks = trailsInReach([src], k, H, at.x, at.z, 5);
+    assert.deepEqual(marks.map((m) => [m.x, m.z, m.order, m.id]), pts.map((p, i) => [p.x, p.z, i, "prey-a"]));
+    // Far from every point: nothing (the engine's freshestTrail finds none either).
+    const far = {x: 5000, z: 5000};
+    assert.deepEqual(trailsInReach([src], k, H, far.x, far.z, 30), []);
+    assert.equal(freshestTrail(src.id, src.x, src.z, src.R, k, H, far.x, far.z, 30), null);
+    // Several in reach: at most `most`, the trail whose found point is freshest first.
+    const many = Array.from({length: 6}, (_, i) => ({id: `p${i}`, x: 0, z: 0, R: 5}));
+    const got = trailsInReach(many, k, H, 0, 0, 20, 3);
+    const ids = Array.from(new Set(got.map((m) => m.id)));
+    assert.equal(ids.length, 3);
+    const first = (id: string) => got.find((m) => m.id === id)!.fresh;
+    assert.ok(first(ids[0]) >= first(ids[1]) && first(ids[1]) >= first(ids[2]));
+});
+
+test("long calls in the scene: its own kind hear it within its reach, late by sound's speed, a few seconds; never its own", () => {
+    const call = {caller: "e1", slug: "african-bush-elephant", x: 0, z: 0, at: 1000, reach: 2000, type: "contact" as const};
+    const me = {id: "e2", slug: "african-bush-elephant", x: 686, z: 0};
+    assert.equal(heardLongCall(me, [call], 1001), null, "not yet: 686 m is two seconds for sound");
+    assert.equal(heardLongCall(me, [call], 1002.5), call);
+    assert.equal(heardLongCall(me, [call], 1002 + LONG_CALL_TURN_S + 0.5), null, "turned a few seconds, then back to its day");
+    assert.equal(heardLongCall({...me, x: 2500}, [call], 1010), null, "beyond its reach");
+    assert.equal(heardLongCall({...me, slug: "plains-zebra"}, [call], 1002.5), null, "its own kind only");
+    assert.equal(heardLongCall({...me, id: "e1"}, [call], 1002.5), null, "never its own call");
+    const later = {...call, caller: "e3", at: 1001};
+    assert.equal(heardLongCall(me, [call, later], 1003.5), later, "the latest heard");
+    assert.equal(longCallType(LONG_CALLS["59f1a1a9-cf08-4418-9baf-b20ddd00ceb3"]), "territorial", "a wolf howls head up");
+    assert.equal(longCallType(LONG_CALLS["9923af79-7ca3-411d-b232-5668b7c3c5ba"]), "contact", "an elephant's contact rumble");
 });

@@ -183,7 +183,9 @@ import {TalkingActor, talkingSource, TextMouth, type TalkingModelSource} from "@
 import {isAwake} from "@/lib/ark-daylight";
 import {arkAwakeAtHour, arkSleepOf, type Sleep} from "@/ark-scene/sleep-hours";
 import {ARK_DAY_MS, arkDayAt, hash32, islandHours, unit, weatherAt} from "@/lib/ark-clock";
-import {callReach, clearOver, freshestTrail, halfLife, laysTrail, loadSenseTable, longCallOf, mediumOf, searchKindOf, searchRange, senseOf, trailRadius, tracks, TRAIL_STEPS_PER_DAY, type Sense, type SensePurpose} from "@/ark-scene/senses";
+import {callReach, clearOver, freshestTrail, halfLife, laysTrail, loadSenseTable, longCallOf, mediumOf, searchKindOf, searchRange, senseOf, trailPoints, trailRadius, trailsInReach, tracks, TRAIL_STEPS_PER_DAY, type Sense, type SensePurpose, type TrailMark, type TrailSource} from "@/ark-scene/senses";
+import {ScentTrail} from "@/ark-scene/scent-trail";
+import {longCallType, type HeardCall} from "@/ark-scene/senses";
 import {ArkLiveliness, type LiveAnimal, type LivePin} from "@/ark-scene/liveliness-scene";
 import {attachVary, setVary, setVaryPower} from "@/ark-scene/ark-variation";
 import type {ArkPowerCandidate, ArkPowerFrame, ArkPowerShow} from "@/ark-scene/power-show";
@@ -2539,6 +2541,104 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     };
     /** The farthest anything is sensed (m): the wind's cone at its cap, a trail's reach; a loop's bound, never a range. */
     const SENSE_LOOP_M = 320;
+    /**
+     * SENSES item 2 (owner 12-04): the trails the steered animal has the scent of, if it is a tracker (`tracks`: a good
+     * nose, on the ground) and trails are on: of the animals it eats (practicePrey's `canEat`) on the wild island, whose
+     * trail round their home (the engine's points) comes within its nose's range. Drawn for this viewer only.
+     */
+    const steerTrail = (): TrailMark[] => {
+        if (puppet && senseSwitches.trails) {
+            if (!steerAtlas) void loadPositionsAtlas().then((a) => (steerAtlas = a)).catch(() => undefined);
+            if (!senseTableAsked) {
+                senseTableAsked = true;
+                void loadSenseTable();
+            }
+        }
+        if (!puppet || !senseSwitches.trails || !steerAtlas || voyageStart === null) return [];
+        const me = findEntry(puppet.id);
+        const at = me?.middle;
+        if (!me || !at || (me.animal.island ?? "wild") !== "wild") return [];
+        const kind = searchKindOf(kindIdOf(me.animal));
+        const sheet = sheetOf(steerAtlas, me.animal.model_slug, "wild");
+        const medium = sheet ? mediumOf(sheet) : "ground";
+        if (!tracks(kind, medium)) return [];
+        const mine = intelProfile(me.animal.model_slug, null, me.stats.intelligence);
+        const range = searchRange(kind, "prey", medium, me.length);
+        const sources: TrailSource[] = [];
+        for (const e of allEntries()) {
+            if (e === me || e.visitor || (e.animal.island ?? "wild") !== "wild") continue;
+            const theirs = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
+            if (!canEat(mine, theirs, me.sched?.profile.size ?? null, e.sched?.profile.size ?? null)) continue;
+            const src = trailSourceOf(e);
+            if (src && Math.hypot(src.x - at.x, src.z - at.z) <= range + src.R) sources.push(src);
+        }
+        if (!sources.length) return [];
+        const clock = trailClock();
+        return clock ? trailsInReach(sources, clock.k, clock.H, at.x, at.z, range) : [];
+    };
+    /** A wild walker's trail: its home (the atlas's place for its slot) and the radius its trail is laid over; null if it lays none. */
+    const trailSourceOf = (e: Entry): TrailSource | null => {
+        if (!steerAtlas || (e.animal.island ?? "wild") !== "wild") return null;
+        const home = homeOf(steerAtlas, {island: "wild", zone: e.animal.zone, slug: e.animal.model_slug, speciesId: e.animal.species_profile_id, slot: e.animal.slot ?? 0, rank: e.animal.slot_rank ?? 0});
+        if (!home || !laysTrail(home.sheet)) return null;
+        return {id: e.animal.id, x: home.x, z: home.z, R: trailRadius(searchKindOf(kindIdOf(e.animal)), home.sheet.hr)};
+    };
+    /** The trail clock now: the engine's step (`TRAIL_STEPS_PER_DAY` a day) and the half-life in the hour's weather. */
+    const trailClock = (): {k: number; H: number} | null => {
+        if (voyageStart === null) return null;
+        const ms = worldMs();
+        return {k: Math.floor(arkDayAt(ms, voyageStart) * TRAIL_STEPS_PER_DAY), H: halfLife(weatherAt(ms, {voyageStartMs: voyageStart, offsetHours: ISLAND_OFFSET_HOURS}).kind)};
+    };
+    /**
+     * SENSES item 4 (owner 12-04; engine 1fc398106, DECISIONS 603): the long calls of the last minute. A cited caller
+     * (`LONG_CALLS`: elephants, baleen whales, wolves, lions, howlers, gibbons, cicadas) that set off to a far partner
+     * (the record's `mate_found` trip) calls as it goes, from its trip's start at the trip's time on the shared clock:
+     * every viewer the same. Its own kind within its reach (the island at most) turn to it (`reactive.ts`); its call is
+     * its own recording (lane CALLS' context call) when it is near enough to hear.
+     */
+    let longCalls: HeardCall[] = [];
+    let longCallsPlayedTo = -Infinity;
+    const islandSpanOf = (name: string) => {
+        const mask = steerAtlas?.islands[name]?.mask;
+        return mask ? Math.hypot(mask.nx, mask.nz) * mask.cell : Infinity;
+    };
+    const addLongCalls = (trips: ReadonlyArray<{id: string; from: {x: number; z: number}; t0: number}>) => {
+        for (const trip of trips) {
+            const e = findEntry(trip.id);
+            if (!e || longCalls.some((c) => c.caller === trip.id && c.at === trip.t0)) continue;
+            const call = longCallOf(kindIdOf(e.animal), e.animal.species_profile_id);
+            if (!call) continue;
+            longCalls.push({caller: trip.id, slug: e.animal.model_slug, x: trip.from.x, z: trip.from.z, at: trip.t0, reach: callReach(call, islandSpanOf(e.animal.island ?? "wild")), type: longCallType(call)});
+        }
+        if (longCalls.length > 32) longCalls = longCalls.slice(-32);
+    };
+    /** The long calls still heard (a minute after the call: the farthest hear it late, then turn a few seconds). */
+    const longCallsNow = (now: number) => {
+        if (longCalls.length) longCalls = longCalls.filter((c) => now - c.at < 60);
+        return longCalls;
+    };
+    /** Its sound, once, as each call starts. */
+    const longCallsStarted = (now: number) => {
+        const from = longCallsPlayedTo;
+        longCallsPlayedTo = now;
+        // (Only one just started: a frame missed, or a page opened late, plays no stale call.)
+        return longCalls.filter((c) => c.at > Math.max(from, now - 2) && c.at <= now).map((c) => ({id: c.caller, type: c.type, urgency: 0.7}));
+    };
+    const scentTrail = new ScentTrail();
+    scene.add(scentTrail.mesh);
+    let scentListedAt = -Infinity;
+    let scentDots: TrailMark[] = [];
+    /** Listed twice a second (a trail moves on every step, ~15 world minutes); drawn every frame, breathing a little. */
+    const stepScentTrail = () => {
+        const now = performance.now();
+        if (now - scentListedAt > 500) {
+            scentListedAt = now;
+            // (Drawn on land only: a trail's point the engine put on a lake or the sea is not shown, as no scent lies on water.)
+            scentDots = steerTrail().filter((d) => heightAt(d.x, d.z) >= -0.02);
+        }
+        if (!scentDots.length && !scentTrail.count) return;
+        scentTrail.set(scentDots, (x, z) => Math.max(standGround(x, z), 0), reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 450));
+    };
     /** PC-FEEL (egg raids): the egg kinds and search the steered hunter's driver last asked with (`liveNest`), for its egg lines. */
     let steerEggs: {id: string; kinds: readonly string[]; within?: number} | null = null;
     /**
@@ -5762,10 +5862,14 @@ const walkOf = (slug: string): number => {
             camera: {x: camera.position.x, y: camera.position.y, z: camera.position.z},
             cameraZooming: cameraZoomingNow(),
             sight: queries.sight,
-            refuge: queries.refuge
+            refuge: queries.refuge,
+            longCalls: longCallsNow(worldMs() / 1000)
         });
         // Lane CALLS: the calls it started this frame (alarms, warnings, territory, courtship, contact) go to the sound.
         liveliness.heardCalls(reactive.callsNow());
+        // (SENSES item 4: and the long calls that started.)
+        const started = longCallsStarted(worldMs() / 1000);
+        if (started.length) liveliness.heardCalls(started);
         out.forEach((o, id) => {
             const c = byId.get(id);
             if (!c) return;
@@ -14750,6 +14854,7 @@ const walkOf = (slug: string): number => {
         if (liveDeaths.size && !reducedMotion) liveDeaths.step(worldMs() / 1000); // 3.3 fix (log): the record's dead, lying where they died
         if (departing.length) stepDeparting(performance.now() / 1000); // V1: the departed, fading
         stepMealTraces();
+        stepScentTrail();
         // Runtime: the resting rotation moved on (every 5 minutes on the shared clock): who is outside, again.
         perf.lap("scenery");
         // (PERF-WEB FRAME-1: a new budget's relayout within the step waits for its resting answers, `relayoutHeld`.)
@@ -15150,6 +15255,12 @@ const walkOf = (slug: string): number => {
         return pull && Math.hypot(pull.dx, pull.dz) > 1 ? [{slug: e.animal.model_slug, x: Math.round(at.x), z: Math.round(at.z), short: Math.round(Math.hypot(pull.dx, pull.dz)), ocean: Boolean(e.ocean)}] : [];
     })});
     // (Lane SURFACES: each drawn rig's gait on its ladder and its clip, `locomotion/gait-clip.ts`.)
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {longCalls: () => longCalls.map((c) => ({...c})), trailOf: (id: string) => {
+        const e = findEntry(id);
+        const src = e ? trailSourceOf(e) : null;
+        const clock = trailClock();
+        return src && clock ? trailPoints(src.id, src.x, src.z, src.R, clock.k, clock.H).map((p) => ({...p, wet: heightAt(p.x, p.z) < -0.02})) : null;
+    }, addLongCalls: (trips: Array<{id: string; from: {x: number; z: number}; t0: number}>) => addLongCalls(trips), scentTrail: () => scentDots.map((d) => ({id: d.id, x: Math.round(d.x * 10) / 10, z: Math.round(d.z * 10) / 10, fresh: Math.round(d.fresh * 100) / 100, order: d.order}))});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {rigGaits: () => entries.flatMap((e) => (e.rig && e.rig.weight > 0.5 ? [{id: e.animal.id, slug: e.animal.model_slug, gait: e.rig.ladderGait ?? null, clip: e.rig.now.name, base: e.rig.base, hop: e.rig.macropodHop ?? null, prone: e.prone === undefined ? null : Math.round(e.prone * 100) / 100, side: e.sidewound ?? null, phase: Math.round(e.rig.now.phase * 100) / 100, pace: Math.round(e.rig.pace * 100) / 100, at: e.middle ?? e.sched?.pose ?? null}] : []))});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {liveClutch: () => liveClutch && {...liveClutch, at: nests.where(liveClutch.key)}});
     // 3.3 batch (B): the birds' own moves, for the harness
@@ -16013,7 +16124,10 @@ const walkOf = (slug: string): number => {
             liveMatings.add(matings, worldMs() / 1000);
         },
         // MATE-FINDING (decision 432): the record's trips to a far mate, acted from the old home to the new.
-        addJourneys: (journeys) => liveJourneys.add(journeys, worldMs() / 1000),
+        addJourneys: (journeys) => {
+            liveJourneys.add(journeys, worldMs() / 1000);
+            addLongCalls(journeys);
+        },
         mateNearest: (id) => mateNearest(id),
         // 3.3 fix (log): the record's deaths, and a death line's tap: the camera to where it died (its body there a while).
         addDeaths: (deaths) => liveDeaths.add(deaths),
@@ -16648,6 +16762,7 @@ const walkOf = (slug: string): number => {
             replay = null;
             dust.dispose();
             mealTraces.dispose();
+            scentTrail.dispose();
             bloodMarks.dispose();
             recipeScene.dispose();
             setNestSource(null);

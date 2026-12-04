@@ -726,3 +726,19 @@ test("the budget: only the nearest animals within the tier's radius act", () => 
     }
     assert.equal(new ReactiveLayer({tier: "lite"}).step(many, world(1)).size, 0, "lite: off");
 });
+
+test("SENSES item 4: a long call of its own kind, heard calm: it turns to where it came from, then back to its day; another kind does not", () => {
+    // (An elephant 700 m east of the listener rumbles at 1001 s; sound takes ~2 s; the listener faces north (yaw 0).)
+    const call = {caller: "far", slug: "african-bush-elephant", x: 700, z: 0, at: 1001, reach: 5000, type: "contact" as const};
+    const listener = animal("near", "african-bush-elephant", 0, 0);
+    const zebra = animal("zeb", "plains-zebra", 0, 8);
+    const frames = run(new ReactiveLayer({tier: "high"}), [listener, zebra], 14, {world: () => ({longCalls: [call]})});
+    const at = (t: number) => frames.find((f) => f.t >= t)!.out;
+    const turned = (o: ReactiveOut | undefined) => (o?.bodyYaw ?? 0) + (o?.headYaw ?? 0);
+    assert.ok(Math.abs(turned(at(1002.5).get("near"))) < 0.2, "not before the sound reaches it");
+    const facing = turned(at(1008.5).get("near"));
+    assert.ok(Math.abs(facing - Math.PI / 2) < 0.45, `turned east toward the call (${facing.toFixed(2)})`);
+    assert.equal(at(1008.5).get("near")?.looking, "a call");
+    assert.ok(Math.abs(turned(at(1008.5).get("zeb"))) < 0.6 || at(1008.5).get("zeb")?.looking !== "a call", "another kind pays it no mind");
+    assert.notEqual(at(1013.9).get("near")?.looking, "a call", "a few seconds, then back to its day");
+});

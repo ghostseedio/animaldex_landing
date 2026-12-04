@@ -49,6 +49,7 @@ import {headLimits as headLimitsOf, lookAngles, stepHead, wrapAngle, type HeadLi
 import {animalPersonality, unit, type ArkPersonality} from "@/lib/ark-clock";
 import {alarmLevel} from "@/lib/ark-sound";
 import {callRepertoire} from "@/ark-scene/call-repertoire";
+import {heardLongCall, type HeardCall} from "@/ark-scene/senses";
 import {contextCall, type ArkCallMemory, type ArkCallRepertoire, type ArkCallSituation, type ArkContextCall} from "@/lib/ark-call-context";
 import {GAIT_CADENCE} from "@/ark-scene/behaviour-profile";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
@@ -159,6 +160,8 @@ export type ReactiveWorld = {
     sight?: (from: Vec3, to: Vec3) => number;
     /** The nearest refuge of a kind within r of a point, or null. */
     refuge?: (x: number, z: number, kind: RefugeKind, r: number) => {x: number; z: number} | null;
+    /** SENSES item 4: the long calls of the last minute (`senses.ts` HeardCall): calm, its own kind turn to one they hear. */
+    longCalls?: readonly HeardCall[];
 };
 
 export type RefugeKind = "cover" | "water" | "tree" | "shade";
@@ -1170,6 +1173,16 @@ export class ReactiveLayer {
             look = calm.look;
             lookLabel = calm.label;
             faceYaw = calm.face;
+            // SENSES item 4 (owner 12-04): a long call of its own kind (an elephant's rumble, a wolf's howl, a lion's
+            // roar: `senses.ts` LONG_CALLS) heard, calm: it stops and turns to where it came from, head up, a few seconds.
+            const call = world.longCalls?.length ? heardLongCall({id: me.id, slug: me.slug, x: me.shared.x, z: me.shared.z}, world.longCalls, world.now) : null;
+            if (call && !heardNow) {
+                target = {x: agent.offset.x, z: agent.offset.z};
+                speed = 0;
+                look = {x: call.x, y: me.shared.y + me.length * 0.7, z: call.z};
+                lookLabel = "a call";
+                faceYaw = Math.atan2(call.x - me.shared.x, call.z - me.shared.z);
+            }
         }
 
         // MARK: Keep to the shared layer: inside the envelope, and never onto prey.

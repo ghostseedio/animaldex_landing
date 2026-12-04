@@ -213,6 +213,11 @@ export type ArkMealEncounter = {
      * `left`, its meat (kg) after this meal.
      */
     carcass?: {died: number; until: number; left?: number};
+    /**
+     * SENSES (engine dc767273b, app DECISIONS 602, `scent_trails`): found by a trail: where the tracker picked it up
+     * (scene metres), its freshness (0–1) and age (steps of 1/96 Ark day). The scene plays it nose-down from there.
+     */
+    trail?: {x: number; z: number; fresh: number; age: number};
 };
 
 /** `encounter` as the server writes it, checked: finite numbers only, else nothing (the scene falls back to its places). */
@@ -243,6 +248,10 @@ export function decodeArkMealEncounter(value: unknown): ArkMealEncounter | undef
     const until = finite(carcass?.until);
     const left = finite(carcass?.left);
     if (died !== undefined && until !== undefined && until > died) out.carcass = {died, until, ...(left !== undefined && left >= 0 ? {left} : {})};
+    const trail = point(row.trail);
+    const fresh = finite(trail?.fresh);
+    const age = finite(trail?.age);
+    if (trail && fresh !== undefined && fresh >= 0 && fresh <= 1 && age !== undefined && age >= 0) out.trail = {x: trail.x as number, z: trail.z as number, fresh, age};
     return out;
 }
 

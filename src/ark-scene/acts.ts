@@ -191,7 +191,7 @@ export function preyFleeStyle(input: {preySlug: string; preyPlan: string | null;
  * foray waypoint at the step `t` (epoch seconds), the prey somewhere in its home disc. Absent in pool mode: the chase
  * then starts from where the scene has the two.
  */
-export type MealEncounter = {t?: number; predator: {x: number; z: number}; prey: {x: number; z: number; r: number}};
+export type MealEncounter = {t?: number; predator: {x: number; z: number}; prey: {x: number; z: number; r: number}; /** SENSES: found by a trail, where it was picked up (`ArkMealEncounter.trail`). */ trail?: {x: number; z: number}};
 
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -200,9 +200,10 @@ export function mealEncounter(act: unknown): MealEncounter | null {
     if (!act || typeof act !== "object") return null;
     const raw = (act as {encounter?: unknown; payload?: {encounter?: unknown}}).encounter ?? (act as {payload?: {encounter?: unknown}}).payload?.encounter;
     if (!raw || typeof raw !== "object") return null;
-    const e = raw as {t?: unknown; predator?: {x?: unknown; z?: unknown}; prey?: {x?: unknown; z?: unknown; r?: unknown}};
+    const e = raw as {t?: unknown; predator?: {x?: unknown; z?: unknown}; prey?: {x?: unknown; z?: unknown; r?: unknown}; trail?: {x?: unknown; z?: unknown} | null};
     if (!e.predator || !e.prey || !finite(e.predator.x) || !finite(e.predator.z) || !finite(e.prey.x) || !finite(e.prey.z)) return null;
-    return {t: finite(e.t) ? e.t : undefined, predator: {x: e.predator.x, z: e.predator.z}, prey: {x: e.prey.x, z: e.prey.z, r: finite(e.prey.r) ? Math.max(e.prey.r, 0) : 0}};
+    const trail = e.trail && typeof e.trail === "object" && finite(e.trail.x) && finite(e.trail.z) ? {x: e.trail.x, z: e.trail.z} : null;
+    return {t: finite(e.t) ? e.t : undefined, predator: {x: e.predator.x, z: e.predator.z}, prey: {x: e.prey.x, z: e.prey.z, r: finite(e.prey.r) ? Math.max(e.prey.r, 0) : 0}, ...(trail ? {trail} : {})};
 }
 
 /** How far the scene's pose of the hunter may be from the server's waypoint and still be used as it is (m): the
