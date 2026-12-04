@@ -24,6 +24,7 @@ import {
     type AskSoundBank,
     type AskSoundCue
 } from "@/lib/ask-animaldex/animal-sounds";
+import {soundBankHeld} from "@/lib/held-sound-banks";
 
 /** The chat menu's "Animal sounds" switch. */
 export const ASK_ANIMAL_SOUNDS_KEY = "animaldex:ask:animal-sounds";
@@ -80,7 +81,8 @@ function audioContext(): AudioContext | null {
 }
 
 async function loadBank(speciesProfileId: string): Promise<Decoded | null> {
-    if (knownToHaveNone(speciesProfileId)) return null;
+    // A held bank (another animal's recordings, or held by the final listen) never plays here either.
+    if (soundBankHeld(speciesProfileId) || knownToHaveNone(speciesProfileId)) return null;
     let bank: AskSoundBank | null;
     try {
         const response = await fetch(askSoundManifestUrl(speciesProfileId));

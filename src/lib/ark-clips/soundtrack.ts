@@ -1,6 +1,7 @@
 import {ambientCredits, selectAmbientBeds} from "@/ark-scene/ambient-beds";
 import {weatherAt} from "@/lib/ark-clock";
-import {ARK_HELD_SOUND_BANKS, type ArkSoundCredit, type ArkSoundManifest} from "@/lib/ark-sound";
+import {type ArkSoundCredit, type ArkSoundManifest} from "@/lib/ark-sound";
+import {soundBankHeld} from "@/lib/held-sound-banks";
 import type {ArkMarks} from "@/lib/ark-clips/shots";
 
 /**
@@ -39,7 +40,7 @@ function callSpan(manifest: ArkSoundManifest, seed: number): [number, number] | 
 }
 
 function usable(voice: ArkClipVoice): voice is ArkClipVoice & {manifest: ArkSoundManifest; audioUrl: string} {
-    return Boolean(voice.manifest && voice.audioUrl && voice.manifest.kind === "species" && voice.manifest.calls.length && !ARK_HELD_SOUND_BANKS.has(voice.speciesProfileId));
+    return Boolean(voice.manifest && voice.audioUrl && voice.manifest.kind === "species" && voice.manifest.calls.length && !soundBankHeld(voice.speciesProfileId));
 }
 
 export function planArkSoundtrack(input: {

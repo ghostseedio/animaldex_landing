@@ -20,30 +20,12 @@
  */
 
 import {dawnChorus, unit} from "@/lib/ark-clock";
+import {HELD_SOUND_BANKS, soundBankHeld} from "@/lib/held-sound-banks";
 
 export const ARK_SOUND_BUCKET_PATH = "storage/v1/object/public/animal-chat-sounds/v1";
 
-/** Banks the chat's final listen held back (`AnimalDex/scripts/animal-sounds/data/published-species.csv`, status "held"). */
-export const ARK_HELD_SOUND_BANKS: ReadonlySet<string> = new Set([
-    "b2c3d4e5-f6a7-4890-b123-456789abcdef", // Red Ant
-    "66b6eb21-b4b3-4054-bb39-506d9cf0b8e2", // Rock Cavy
-    "9a33d433-8cfb-42e8-aed8-ba8ad62ac2c6", // Ruddy Shelduck
-    "94edbb32-d80e-455f-8d71-06d79f1c7c8f", // Ruff
-    "e5d7d97f-f3dc-4b26-8260-1766b0a19aac", // Parasitic Wasp
-    "2fabfa9a-6ec9-4d71-8cf2-1933edaef6d2", // Human
-    "0b84428a-4cce-44c8-af78-b44be673a7d8", // Coypu
-    "bc30ba0c-9be5-4823-b101-15c119cb2d5c", // Common Field Grasshopper
-    "9ff4678a-df29-48d4-b4d1-95122614b7a2", // Giant Redeye
-    "9b02dbbd-dfdc-4dd2-89cd-9c8706dcb91f", // Common Kestrel
-    "f6018aef-a61c-4b9f-9d91-39dd54e79e18", // Eurasian Spoonbill
-    "7c20fff8-09bd-42ad-bbc2-6f70958f0840", // Quenda
-    "eac6f24d-d6ee-44e2-ae4d-e7a14e1ddc8d", // Nacunda Nighthawk
-    "9d9329cb-529e-4d7c-81e3-4ec120d89c38", // Surinam Horned Frog
-    "5b50ee3a-fc81-480c-bef7-f42a844209a9", // Bateleur
-    "fc7c175f-74fc-4236-bc3a-00c56fd00404", // Bee Hummingbird
-    "4641397e-9e18-486e-a087-d36c4e2b6555", // Red-crowned Crane
-    "ed180bf5-0ea4-485d-8fa6-e6c508bb7add" // Beluga Sturgeon
-]);
+/** Banks never played: the final listen's holds and the banks with wrong recordings (`src/lib/held-sound-banks.ts`). */
+export const ARK_HELD_SOUND_BANKS: ReadonlySet<string> = HELD_SOUND_BANKS;
 
 // ---------------------------------------------------------------------------
 // Manifests
@@ -125,7 +107,7 @@ export function callVoice(
     manifestOf: (speciesProfileId: string) => ArkSoundManifest | null | undefined
 ): ArkCallVoice | null {
     const usable = (id: string | null | undefined) => {
-        if (!id || ARK_HELD_SOUND_BANKS.has(id)) return false;
+        if (!id || soundBankHeld(id)) return false;
         const m = manifestOf(id);
         return Boolean(m && m.kind === "species" && m.calls.length > 0);
     };

@@ -57,7 +57,9 @@ The Ark plays the same recordings as the chat's animal sounds. Nothing new is do
 - **What they are:** real field recordings of that one species, from iNaturalist, Wikimedia Commons and GBIF.
 - **Coverage:** 657 of the 2,680 Ark species.
 - **Who recorded what:** each manifest's `credits` (recordist, licence, source, page). The full list is `AnimalDex/scripts/animal-sounds/data/published-species.csv`.
-- **Held back:** the 18 banks held by the chat's final listen never call in the Ark (`ARK_HELD_SOUND_BANKS` in `src/lib/ark-sound.ts`).
+- **Held back:** 66 banks never play, in the Ark's calls, its clips, or the chat's animal sounds. The list is `src/lib/held-sound-banks.ts`.
+  - 18 were held by the chat's final listen.
+  - 48 were held on 2026-12-05 because they play another animal or none at all. Examples: the domestic pig's played guinea pigs, the drill's a power drill, the gray wolf's a barking dog. These came from Wikimedia Commons files that the catalogue's free-text search matched by a word, and the final listen let them through. The audit is in `~/AnimalDex-work/calls/stage-2/published-audit.md`. Each will be rebuilt from its own species' recordings.
 
 **xeno-canto banks (lane CALLS, 2026-12-04).** The owner asked for xeno-canto recordings for the Ark kinds with no voice of their own.
 - **Searched:** 708 kinds (no own bank, a call in their repertoire, a two-word scientific name); one API v3 query each, one request at a time.

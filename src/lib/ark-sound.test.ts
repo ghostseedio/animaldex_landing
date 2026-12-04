@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
 import test from "node:test";
 import {
     alarmLevel,
@@ -23,6 +25,7 @@ import {
     storedSoundPreference,
     type ArkSoundManifest
 } from "@/lib/ark-sound";
+import {soundBankHeld} from "@/lib/held-sound-banks";
 
 /** The European Robin's live manifest (2026-11-11), trimmed. */
 const ROBIN_RAW = {
@@ -76,7 +79,22 @@ test("ark-sound: calls only in a species' own voice or its kind's (A1); never a 
     assert.deepEqual(callVoice({species_profile_id: "labrador", kind_species_profile_id: "dog"}, of), {speciesProfileId: "dog", via: "kind"});
     assert.equal(callVoice({species_profile_id: "breed", kind_species_profile_id: "komodo"}, of), null);
     assert.equal(callVoice({species_profile_id: Array.from(ARK_HELD_SOUND_BANKS)[0]}, of), null);
-    assert.equal(ARK_HELD_SOUND_BANKS.size, 18);
+    assert.equal(ARK_HELD_SOUND_BANKS.size, 66, "18 held by the final listen + 48 with wrong recordings (lane CALLS audit 12-05)");
+});
+
+test("ark-sound: banks with another animal's recordings stay quiet in the Ark, its clips and the chat", () => {
+    const drill = "4dfb9fa4-af14-4ee4-ba7f-4a1c8cdc08df"; // its bank played a power drill
+    const pig = "31df92dc-8e74-4ac4-b7ec-0afbf47c467d"; // guinea pigs
+    for (const id of [drill, pig, drill.toUpperCase()]) assert.ok(soundBankHeld(id), id);
+    assert.ok(!soundBankHeld("f31c79b2-a355-482c-bd93-039ce352d597"), "the European robin's bank plays");
+    assert.ok(!soundBankHeld(null));
+    // A pig breed calling with the held kind's voice (A1) is quiet too, not the guinea pigs.
+    assert.equal(callVoice({species_profile_id: "tamworth", kind_species_profile_id: pig}, (id) => (id === pig ? ROBIN : null)), null);
+    // The chat's player reads the same list before it fetches a bank.
+    const chat = readFileSync(join(process.cwd(), "src/components/ask-animaldex/use-animal-sounds.ts"), "utf8");
+    assert.match(chat, /if \(soundBankHeld\(speciesProfileId\) \|\| knownToHaveNone\(speciesProfileId\)\) return null;/);
+    const clips = readFileSync(join(process.cwd(), "src/lib/ark-clips/soundtrack.ts"), "utf8");
+    assert.match(clips, /!soundBankHeld\(voice\.speciesProfileId\)/);
 });
 
 test("ark-sound: moods from the behaviour state; asleep is silent, dawn singers sing at dawn", () => {
