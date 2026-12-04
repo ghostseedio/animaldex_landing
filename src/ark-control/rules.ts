@@ -8,6 +8,8 @@
  * Pure.
  */
 
+import {IndoorIndex, THRESHOLD_M} from "@/ark-control/indoors";
+import {onWallFace, wallFaceNear, wallHold, WALL_SLACK_M} from "@/ark-control/wall-cling";
 import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import type {Abilities} from "@/ark-control/species";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
@@ -463,6 +465,7 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     let prevH = from.mode === "air" ? from.y : standingCell(terrain, from.x, from.z, from.mode, from.y).ground;
     let prevX = from.x;
     let prevZ = from.z;
+    let prevIndoor = from.mode === "ground" ? standingCell(terrain, from.x, from.z, "ground", from.y).cell?.indoor !== undefined : false;
     walkLine(from.x, from.z, to.x, to.z, (x, z, f) => {
         const mode = modeAt(f);
         const y = from.y + (to.y - from.y) * f;
@@ -488,12 +491,14 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
         if (mode === "ground" || mode === "wade") {
             const run = Math.hypot(x - prevX, z - prevZ);
             // (Up onto a rock's top: a climb, by `rockStepUp`, not a slope: `rockClimb`.)
-            const climb = rockClimb(a, terrain, c, x, z, g, prevH);
+            // (PC-FEEL: over a room's threshold, in or out of its door: a step, `indoors.ts`.)
+            const climb = rockClimb(a, terrain, c, x, z, g, prevH) || overThreshold(c?.indoor !== undefined, prevIndoor, g, prevH);
             if (!climb && run > minRun && (g - prevH) / run > limits.up * 1.1 + 0.05) {
                 fail = "terrain";
                 return false;
             }
         }
+        prevIndoor = c?.indoor !== undefined;
         prevH = mode === "air" ? y : g;
         prevX = x;
         prevZ = z;
@@ -520,9 +525,26 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     // (On a town roof at both ends, the building under it is its floor: from the eave, where a wall clinger comes up onto
     // it, it starts just outside the building's box, PC-FEEL #10.)
     const roofed = from.mode === "ground" && to.mode === "ground" && Boolean(standingCell(terrain, from.x, from.z, "ground", from.y).cell?.onRoof) && Boolean(standingCell(terrain, to.x, to.z, "ground", to.y).cell?.onRoof);
-    const skip = (s: Solid) => inside.has(s) || (standsOnTop(terrain, s) && s.y1 <= feet) || (crown && s.kind === "trunk") || isDrawnPart(drawn, s) || (roofed && s.kind === "building");
+    // (PC-FEEL: indoors, a room's walls are its own, whole but for its doors; its building is no wall to it there.)
+    const rooms = terrain.indoors;
+    let roomSkip: ReadonlySet<string> | null = null;
+    if (rooms && from.mode === "ground" && to.mode === "ground") {
+        const rf = rooms.roomAt(from.x, from.z, from.y);
+        const rt = rooms.roomAt(to.x, to.z, to.y);
+        // (In front of a doorway, outside it: its body reaches into the doorway, not the wall.)
+        const ahead = rf || rt ? null : rooms.doorAhead(from.x, from.z, from.y, a.radius + pad) ?? rooms.doorAhead(to.x, to.z, to.y, a.radius + pad);
+        if (ahead) roomSkip = rooms.ignoredOf(ahead, (x, z, r) => solids.near(x, z, r));
+        if (rf || rt) {
+            if (rf && rt && rf !== rt) return "terrain";
+            const room = (rt ?? rf)!;
+            if (rt && !IndoorIndex.clear(rt, to.x, to.z, a.radius + pad) && (!rf || IndoorIndex.clear(rf, from.x, from.z, a.radius + pad))) return "terrain";
+            if ((!rf || !rt) && !IndoorIndex.throughDoor(room, from, to, a.radius + pad)) return "terrain";
+            roomSkip = rooms.ignoredOf(room, (x, z, r) => solids.near(x, z, r));
+        }
+    }
+    const skip = (s: Solid) => inside.has(s) || (standsOnTop(terrain, s) && s.y1 <= feet) || (crown && s.kind === "trunk") || isDrawnPart(drawn, s) || (roofed && s.kind === "building") || (roomSkip !== null && roomSkip.has(s.id));
     const baseAtF = (f: number) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f);
-    const hit = solids.sweep(from.x, from.z, to.x, to.z, baseAtF, inside.size || feet > -Infinity || crown || drawn || roofed ? {...body, skip} : body);
+    const hit = solids.sweep(from.x, from.z, to.x, to.z, baseAtF, inside.size || feet > -Infinity || crown || drawn || roofed || roomSkip ? {...body, skip} : body);
     if (hit) return "terrain";
     return drawnRockWall(terrain, from, to, baseAtF, a.height, feet, body.radius) ? "terrain" : null;
 }
@@ -663,3 +685,40 @@ export function walkLine(x0: number, z0: number, x1: number, z1: number, visit: 
 export function terrainGround(t: Terrain, x: number, z: number): number {
     return t.height(x, z);
 }
+
+/**
+ * Whether a rise between two points is a room's threshold (PC-FEEL, `indoors.ts`): one indoors and the other not, or
+ * both indoors, the floor no more than `THRESHOLD_M` over or under the ground at its door. Stepped over, as a kerb.
+ */
+export function overThreshold(hereIndoor: boolean, thereIndoor: boolean, here: number, there: number): boolean {
+    return (hereIndoor || thereIndoor) && Math.abs(here - there) <= THRESHOLD_M;
+}
+
+/**
+ * Where a body drawn at (x, y, z) stands to start on its feet there (PC-FEEL, coordinator 70, 2026-12-04: "a start at its
+ * real spot indoors"): on its room's floor indoors (`indoors.ts`), on a roof, or (a clinger) held on a building's face
+ * (`wall-cling.ts`), where its kind may be; null where it stands on none of them (the ordinary start rule). `indoor`:
+ * the first: a body drawn indoors starts there whatever its mode was (never flying about inside the walls).
+ */
+export function standingStart(a: Abilities, facts: AnimalFacts, terrain: Terrain, x: number, z: number, y: number | undefined): {mode: "ground"; x: number; y: number; z: number; indoor: boolean} | null {
+    if (y === undefined || !Number.isFinite(y)) return null;
+    const stand = standingCell(terrain, x, z, "ground", y);
+    const c = stand.cell;
+    if (c && (c.indoor !== undefined || c.onRoof) && cellAllows(a, facts, "ground", c, stand.ground, stand.ground).ok) return {mode: "ground", x, y: stand.ground, z, indoor: c.indoor !== undefined};
+    if (a.clings) {
+        // (Drawn on a wall by its middle, a hand off the face: held on the face there, `wallHold` out from it.)
+        const hold = wallHold(a);
+        const face = wallFaceNear(terrain, x, z, y, hold + START_FACE_M);
+        if (face && face.d >= hold - WALL_SLACK_M) {
+            const hx = x - face.nx * (face.d - hold);
+            const hz = z - face.nz * (face.d - hold);
+            const cell = terrain.cell(hx, hz);
+            const ground = terrain.height(hx, hz);
+            if (cell && onWallFace(terrain, a, hx, hz, y) && cellAllows(a, facts, "ground", {...cell, flags: cell.flags & ~CELL.BLOCKED}, ground, ground).ok) return {mode: "ground", x: hx, y, z: hz, indoor: false};
+        }
+    }
+    return null;
+}
+
+/** A clinger drawn this far (m) past its hold off a building's face starts held on it (its middle drawn out from its feet). */
+export const START_FACE_M = 0.3;

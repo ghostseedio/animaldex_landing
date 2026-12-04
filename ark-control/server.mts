@@ -38,6 +38,7 @@
  *                                          act not_now (no outcome is ever made up); ARK_CONTROL_IDLE_MS
  */
 
+import {townIndoors} from "@/ark-control/indoors-town";
 import {existsSync, readFileSync} from "node:fs";
 import {randomBytes} from "node:crypto";
 import {join, resolve} from "node:path";
@@ -148,6 +149,8 @@ function loadTerrain(island: IslandId): Terrain {
     const atlas = Atlas.fromBytes(new Uint8Array(readFileSync(file)));
     if (atlas.island !== island) return fail(`${file} is the ${atlas.island} island's atlas`);
     configureIsland(island, {half: atlas.half});
+    // (PC-FEEL: the town's rooms indoors, from its plan, as the page's terrain has them: `indoors-town.ts`.)
+    if (island === "town") atlas.indoors = townIndoors();
     log(`atlas ${island}: ${atlas.n} × ${atlas.n} cells, version ${atlas.version.slice(0, 60)}`);
     return atlas;
 }

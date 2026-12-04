@@ -24,6 +24,7 @@ import type {ArkWorldSampler, AttachTag} from "@/ark-scene/world-sampler";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
 import type {IslandId} from "@/ark-control/islands";
 import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
+import type {IndoorIndex} from "@/ark-control/indoors";
 import {RoofIndex, ROOF_OVER, roofMeshesOf, type RoofMesh, type RoofOutline, type StoredRoofMesh} from "@/ark-control/roofs";
 import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
 import {PoolIndex, type StoredPool} from "@/ark-control/pools";
@@ -150,6 +151,8 @@ export type TerrainCell = {
     perch?: number;
     /** On a town roof (`standingCell` with a height, for a body on its feet there): only a flyer may be. Never stored. */
     onRoof?: boolean;
+    /** PC-FEEL: on the floor of a room indoors (`indoors.ts`: a home's storey, a garden room, an apartment), its id. Never stored. */
+    indoor?: string;
     /** On a rock's or a log's top on the wild island (`standingCell` with a height: `rockTopUnder`). Never stored. */
     onRock?: boolean;
     /** On a drawn rock (`rock-surfaces.ts`): the surface's normal under its feet (unit, world). Never stored. */
@@ -181,6 +184,8 @@ export interface Terrain {
     readonly open?: readonly string[];
     /** The town's roofs as drawn (`roofs.ts`); absent or null: none known (a roof's top is its cell's flight floor). */
     readonly roofs?: RoofIndex | null;
+    /** PC-FEEL: the town's rooms indoors (`indoors.ts`, `indoors-town.ts`); absent or null: none (a building's inside is blocked). */
+    readonly indoors?: IndoorIndex | null;
     /** The drawn trees' places (`trees.ts`: leaves, branches, bark); absent or null: none known. */
     readonly trees?: TreeIndex | null;
     /** The town zoo's pools as drawn (`pools.ts`): their water read at a point; absent or null: none known. */
@@ -221,6 +226,8 @@ export interface CellSource {
     readonly open?: readonly string[];
     /** The town's roofs as drawn, each building's grid made when first asked (`roofs.ts`); absent: none. */
     readonly roofs?: RoofIndex;
+    /** PC-FEEL: the town's rooms indoors (`indoors-town.ts`); absent: none. */
+    readonly indoors?: IndoorIndex;
     /** The drawn trees' places (`trees.ts`), as the atlas keeps them; absent: none. */
     readonly trees?: TreeIndex;
     /** The town zoo's pools as drawn (`pools.ts`; `poolAt` reads them); absent: none. */
@@ -518,6 +525,12 @@ function legacySource(sampler: ArkWorldSampler): CellSource {
 export function standingCell(terrain: Terrain, x: number, z: number, mode: string, y?: number): {cell: TerrainCell | null; ground: number} {
     const cell = terrain.cell(x, z);
     if (cell && y !== undefined && mode === "ground") {
+        // (PC-FEEL: indoors, on its room's floor: a home's storey, a garden room, an apartment, `indoors.ts`.)
+        const room = terrain.indoors ? terrain.indoors.roomAt(x, z, y) : null;
+        if (room) {
+            const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED | CELL.DECK)) | CELL.WALK;
+            return {cell: {...cell, height: room.floor, depth: 0, water: WATER_KIND.NONE, surface: room.floor, floor: room.floor, flags, slope: 0, climbTop: 0, indoor: room.id}, ground: room.floor};
+        }
         const roof = roofTopOf(terrain, cell);
         if (roof !== null && y >= roof - ROOF_STAND_BELOW && y <= roof + ROOF_STAND_ABOVE) {
             const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED)) | CELL.WALK;
@@ -949,6 +962,8 @@ export function storedCell(c: TerrainCell): TerrainCell {
 
 /** Every cell of an island, in typed arrays (`BYTES_PER_CELL` a cell when stored). */
 export class Atlas implements Terrain {
+    /** PC-FEEL: the town's rooms indoors, set by its loader from the plan (`indoors-town.ts`); not stored. */
+    indoors: IndoorIndex | null = null;
     readonly n: number;
     readonly height_: Float32Array;
     readonly flags: Uint8Array;
@@ -1320,6 +1335,7 @@ export class LazyTerrain implements Terrain {
     readonly trees: TreeIndex | null;
     readonly pools: PoolIndex | null;
     readonly rocks: RockSurfaces | null;
+    readonly indoors: IndoorIndex | null;
 
     constructor(source: CellSource, cap?: number);
     constructor(island: IslandId, half: number, sampler: ArkWorldSampler, pens?: unknown);
@@ -1338,6 +1354,7 @@ export class LazyTerrain implements Terrain {
         this.trees = this.source.trees ?? null;
         this.pools = this.source.pools ?? null;
         this.rocks = this.source.rocks ?? null;
+        this.indoors = this.source.indoors ?? null;
         roofedTops(this.solids, this.roofs, this.rocks);
     }
 

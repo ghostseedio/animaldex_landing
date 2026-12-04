@@ -107,6 +107,8 @@ export type WallMove = {x: number; z: number; y: number; speed: number; clip: "c
  */
 export function wallStep(terrain: Terrain, a: Abilities, s: {x: number; y: number; z: number}, yaw: number, amount: number, dt: number): WallMove | null {
     if (!a.clings || !terrain.solids) return null;
+    // (Indoors, its room's walls are no outside face to it: `indoors.ts`. Climbing inside is not here yet.)
+    if (terrain.indoors?.roomAt(s.x, s.z, s.y)) return null;
     const hold = wallHold(a);
     const hx = Math.sin(yaw);
     const hz = Math.cos(yaw);
@@ -127,7 +129,7 @@ export function wallStep(terrain: Terrain, a: Abilities, s: {x: number; y: numbe
             return {x: fx, z: fz, y: faceTop(terrain, a, face!, fx, fz) - 0.01, speed: 0, clip: "climb", onto: "face"};
         }
         // At its foot: pushed into the wall, it starts up; else the ordinary walk (along it, away from it).
-        if (!face || !moving || face.d > hold + WALL_SLACK_M) return null;
+        if (!face || !moving || face.d > hold + WALL_SLACK_M || face.d < hold - WALL_SLACK_M) return null;
         if (-(hx * face.nx + hz * face.nz) < WALL_PUSH) return null;
     }
     const f = face!;

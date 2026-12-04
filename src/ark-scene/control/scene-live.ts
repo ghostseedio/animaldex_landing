@@ -18,10 +18,10 @@
 
 import {END_HOLD_MS} from "@/lib/ark-control-end";
 import {abilitiesOf, controllable} from "@/ark-control/species";
-import {cellAllows} from "@/ark-control/rules";
+import {cellAllows, standingStart} from "@/ark-control/rules";
 import type {IslandId} from "@/ark-control/islands";
 import type {ControlDeniedReason, Mode, PageReleaseReason, ReleaseReason, Tier} from "@/ark-control/protocol";
-import type {TerrainCell} from "@/ark-control/terrain";
+import type {Terrain, TerrainCell} from "@/ark-control/terrain";
 import {cameraWorldOf} from "@/ark-scene/control/camera";
 import {ControlWorld, LiveDriver, PlayerControl, startPoseFor, type ActFlags, type ControlAnimal, type ControlEvent} from "@/ark-scene/control/index";
 import type {NetStatus} from "@/ark-scene/control/net";
@@ -243,14 +243,17 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
  * cell the tree's climb doesn't reach: it starts on the nearest one within 1.5 m that holds it at the same height
  * (`dx`, `dz`), never on the ground under it.
  */
-export function upStart(ask: Pick<ArkControlAsk, "animalId" | "slug" | "zone" | "area" | "enclosure">, fit: {mode: Mode; y: number}, drawnY: number, x: number, z: number, terrain: {cell(x: number, z: number): TerrainCell | null; height(x: number, z: number): number; penOf?(enclosure: string): number | null}): {mode: Mode; y: number; dx: number; dz: number} {
+export function upStart(ask: Pick<ArkControlAsk, "animalId" | "slug" | "zone" | "area" | "enclosure">, fit: {mode: Mode; y: number}, drawnY: number, x: number, z: number, terrain: Terrain): {mode: Mode; y: number; dx: number; dz: number} {
     const cell = terrain.cell(x, z);
     const ground = terrain.height(x, z);
     const stay = {...fit, dx: 0, dz: 0};
-    if (fit.mode !== "ground" || !cell || !(drawnY > ground + 0.5)) return stay;
     const a = abilitiesOf(ask.slug);
     const pen = ask.enclosure && terrain.penOf ? terrain.penOf(ask.enclosure) ?? null : null;
     const facts = {id: ask.animalId, slug: ask.slug, zone: ask.zone, area: ask.area, enclosure: ask.enclosure ?? null, pen};
+    // (PC-FEEL: drawn indoors, on a roof or on a wall's face, on its feet there, as the server starts it: `standingStart`.)
+    const stood = standingStart(a, facts, terrain, x, z, drawnY);
+    if (stood && (stood.indoor || fit.mode === "ground")) return {mode: "ground", y: stood.y, dx: stood.x - x, dz: stood.z - z};
+    if (fit.mode !== "ground" || !cell || !(drawnY > ground + 0.5)) return stay;
     if (cellAllows(a, facts, "climb", cell, drawnY, ground).ok) return {mode: "climb", y: drawnY, dx: 0, dz: 0};
     if (a.canFly && drawnY > ground + 1 && cellAllows(a, facts, "air", cell, drawnY, ground).ok) return {mode: "air", y: drawnY, dx: 0, dz: 0};
     if (!a.canClimb && !a.canFly) return stay;

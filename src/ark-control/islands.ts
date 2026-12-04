@@ -165,6 +165,9 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
     const ground = arkWorld() === "v3" ? await townGround(open) : null;
     const roofs = await townRoofs();
     const trees = await treePlacesOf(sampler, half, false);
+    // (PC-FEEL: its rooms indoors, from the plan, never stored: the server's atlas gets the same at its load.)
+    const {townIndoors} = await import("@/ark-control/indoors-town");
+    const indoors = townIndoors();
     return {
         island: id,
         half,
@@ -179,6 +182,7 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
         pools: extra.pools,
         open,
         roofs,
+        indoors,
         ...(trees ? {trees} : {}),
         ...(rocks ? {rocks: rocks.surfaces} : {}),
         ...(ground ? {ground} : {})

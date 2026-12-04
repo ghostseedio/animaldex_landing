@@ -53,7 +53,7 @@ import {
 } from "@/ark-control/protocol";
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import type {Terrain} from "@/ark-control/terrain";
-import {cellAllows, type AnimalFacts} from "@/ark-control/rules";
+import {cellAllows, standingStart, type AnimalFacts} from "@/ark-control/rules";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {canStrike, drainKind, freshMeters, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
@@ -915,7 +915,14 @@ export class Room {
         const yFor = (m: Mode) => (m === "ground" || m === "wade" ? ground : m === "air" ? Math.max(start.y, ground + 1) : start.y);
         let mode: Mode = asked;
         let y = asked === "ground" || asked === "wade" ? ground : start.y;
-        if (!fits(mode, y)) {
+        // (PC-FEEL: drawn indoors, on a roof or on a wall's face, it starts on its feet there: `rules.ts` standingStart.)
+        const stood = standingStart(a, facts, terrain, start.x, start.z, start.y);
+        let at = {x: start.x, z: start.z};
+        if (stood && (stood.indoor || !fits(mode, y))) {
+            mode = "ground";
+            y = stood.y;
+            at = {x: stood.x, z: stood.z};
+        } else if (!fits(mode, y)) {
             const fallback: Mode[] = cell.depth > 0 ? (a.gills ? ["swim"] : ["wade", "paddle", "swim", "air"]) : ["ground", "air", "climb"];
             const found = fallback.find((m) => fits(m, yFor(m)));
             if (!found) return null;
@@ -938,7 +945,7 @@ export class Room {
             return false;
         };
         if (!near && !ownZone(cell.zone) && !atEdge()) return null;
-        return {x: start.x, y, z: start.z, yaw: start.yaw, pitch: 0, roll: 0, mode, clip: "idle", speed: 0};
+        return {x: at.x, y, z: at.z, yaw: start.yaw, pitch: 0, roll: 0, mode, clip: "idle", speed: 0};
     }
 
     /** End a session the room never ran (its socket gone during the start, or its animal changed meanwhile). */

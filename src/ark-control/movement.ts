@@ -26,7 +26,7 @@ import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePo
 import {slopeDeg, snowUnder, tobogganRatio, toboggans} from "@/ark-scene/locomotion/toboggan";
 import {CELL, FACE_OVER, rockFaceAt, rockTiltAt, roofPitchAt, standingCell, standsOnTop, ROCK_PROUD, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {insectSteer, SACCADE_START} from "@/ark-scene/locomotion/insect-paths";
-import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockClimb, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
+import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, overThreshold, paddleLimit, pathVerdict, restingY, rockClimb, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
 import {LEAP_COOLDOWN_S, restClip, type Signals} from "@/ark-control/meters";
 import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
 import {GRAVITY, exitJumpOf, jumpArc, jumpBounds, jumpOf} from "@/ark-control/jump";
@@ -650,7 +650,7 @@ function tryStep(next: MoverState, s: MoverState, fx: number, fz: number, mode: 
         const here = s.mode === "ground" && a.canClimb && s.y > under + FACE_OVER && rockFaceAt(terrain, s.x, s.z, s.y) ? s.y : under;
         const run = Math.hypot(nx - s.x, nz - s.z);
         const limits = stepLimits(a, facts.zone);
-        const climb = rockClimb(a, terrain, cell, nx, nz, ground, here);
+        const climb = rockClimb(a, terrain, cell, nx, nz, ground, here) || overThreshold(cell.indoor !== undefined, standingCell(terrain, s.x, s.z, s.mode, s.y).cell?.indoor !== undefined, ground, here);
         if (!climb && run > 1e-4 && (ground - here) / run > limits.up) {
             next.blocked = "steep";
             return false;
