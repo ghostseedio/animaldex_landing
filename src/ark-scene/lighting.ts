@@ -41,6 +41,7 @@ import {daylightAt, type ArkDaylight} from "@/lib/ark-daylight";
 import {equirectSkyLight, generatedSkyLight, type Rgb} from "@/ark-scene/sky-light";
 import {ARK_SUN_SHADOW, sunSpread} from "@/ark-scene/shadow-soft";
 import {ARK_PLANAR} from "@/ark-scene/planar-shadows";
+import {airAt, setAir} from "@/ark-scene/air";
 
 const SKY_SETTINGS = {turbidity: 3.2, rayleigh: 1.8, mieCoefficient: 0.003, mieDirectionalG: 0.82};
 /**
@@ -400,6 +401,8 @@ export class ArkLighting {
         this.fill.intensity = day.fill.intensity * this.lift * (1 - tune.fill * shade);
         this.horizon.set(day.fog);
         if (fog) fog.color.copy(this.horizon);
+        // Lane LOOK: the air between the eye and the far land, coloured by this hour's sky and sun (`air.ts`); none under the sea.
+        setAir(this.underwater ? null : airAt(day, ARK_ENV.cloud.value), sunDirection, this.renderer.toneMappingExposure);
 
         // The sky's light. By day the photographed sky: real clouds and sky, turned so its sun is ours. At dusk, dawn and
         // night the generated sky, a picture of it made again each degree the sun moves while it is low (its colours turn

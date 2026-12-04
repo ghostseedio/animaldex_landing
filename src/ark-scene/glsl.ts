@@ -4,6 +4,8 @@
  */
 
 import {Color, Vector2, Vector3} from "three";
+// Lane LOOK: the air (aerial perspective) rides in three's fog chunks, installed before any material is made.
+import "@/ark-scene/air";
 
 /** Seconds, for water, wind, clouds and anything else that moves on its own. */
 export const ARK_TIME = {value: 0};
