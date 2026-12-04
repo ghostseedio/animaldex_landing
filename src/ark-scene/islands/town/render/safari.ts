@@ -19,12 +19,13 @@ import {spreadArea} from "@/ark-scene/islands/town/spread";
 import {BufferGeometry, Group, InstancedMesh, Matrix4, Quaternion, Vector3, type Material} from "three";
 import {corners, hashText, local, polylineAt, polylineLength, rng, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {safariWaterLevel, townHeight} from "@/ark-scene/islands/town/ground";
+import {freshSheet} from "@/ark-scene/islands/town/render/fresh-sheet";
 import {hull, spinX} from "@/ark-scene/islands/town/render/farm-machines";
 import {at, Geo, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {roundWheel} from "@/ark-scene/islands/town/render/wheels";
 import {alongZ, SURF, tagged} from "@/ark-scene/islands/town/render/surface-tags";
 import {strut, zooBarrier} from "@/ark-scene/islands/town/render/zoo-barriers";
-import {SAFARI, SAFARI_AREAS, SAFARI_LOOP, SAFARI_NORTH, safariGateArch, safariWaterPoly, type SafariArea} from "@/ark-scene/islands/town/safari";
+import {SAFARI, SAFARI_AREAS, SAFARI_LOOP, SAFARI_NORTH, safariGateArch, type SafariArea} from "@/ark-scene/islands/town/safari";
 import type {ZooEnclosure} from "@/ark-scene/islands/town/areas";
 
 type RGB = [number, number, number];
@@ -90,13 +91,8 @@ export function safariScenery(chunkAt: Chunks, fresh: Geo) {
     // The waters' sheets.
     for (const a of SAFARI_AREAS) {
         for (const w of a.waters) {
-            const poly = safariWaterPoly(w, 1.02, 32);
-            const level = safariWaterLevel(w);
-            for (let i = 0; i < poly.length; i++) {
-                const p = poly[i];
-                const q = poly[(i + 1) % poly.length];
-                fresh.tri([w.x, level, w.z], [q.x, level, q.z], [p.x, level, p.z], tone("#000000"));
-            }
+            // (In rings, each corner's depth over its bed: `fresh-sheet.ts`, the owner's stair-stepped shore.)
+            freshSheet(fresh, w, safariWaterLevel(w), townHeight, 32);
         }
         board(chunkAt, a);
     }

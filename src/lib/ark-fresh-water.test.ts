@@ -51,3 +51,26 @@ test("the town's canal and ponds: the same fresh water (coordinator 70, 12-05: t
     assert.match(scenery, /fan\(out\.fresh, w\.poly, centre, level, \(x, z\) => level - H\(x, z\)\);/);
     assert.match(scenery, /Math\.max\(g\(centre\.x, centre\.z\), 2 \/ FRESH_DEPTH_SCALE\)/);
 });
+
+test("the safari's waterholes and the dome's lagoon: a sheet in rings, each corner its depth, so the water clears over the shallows (the owner's stair-stepped pool, 12-05)", async () => {
+    const {freshSheet, freshDepthColour, FRESH_SHEET_RINGS} = await import("@/ark-scene/islands/town/render/fresh-sheet");
+    const tris: number[][] = [];
+    const col: number[] = [];
+    const geo = {col, tri: (_a: unknown, _b: unknown, _c: unknown, colour: number[]) => { tris.push(colour); col.push(...colour, ...colour, ...colour); }};
+    // A bowl 1 m deep at its middle, its bank through the level at 0.9 of its radius.
+    const e = {x: 0, z: 0, rx: 10, rz: 5, rot: 0.3};
+    const ground = (x: number, z: number) => -1 + Math.hypot(x / 10, z / 5) ** 2 / 0.81;
+    freshSheet(geo as never, e, 0, ground, 16);
+    assert.equal(tris.length, 16 * (1 + 2 * (FRESH_SHEET_RINGS.length - 2)));
+    // The middle drawn at least 1.5 m, the rim's past the edge clear (its least), green only.
+    assert.equal(col[1], 1.5 / 4);
+    assert.ok(Math.min(...col.filter((_, i) => i % 3 === 1)) <= 0.05 / 4 + 1e-9);
+    assert.ok(col.every((v, i) => i % 3 === 1 || v === 0));
+    assert.deepEqual(freshDepthColour(9), [0, 1, 0]);
+    // A placement-only replay's stand-in (no colours) is left alone.
+    const stub = new Proxy<object>({}, {get: (_t, k) => (k === "col" ? undefined : () => undefined)}) as never;
+    assert.doesNotThrow(() => freshSheet(stub, e, 0, ground, 8));
+    const read = (f: string) => readFileSync(path.join(process.cwd(), f), "utf8");
+    assert.match(read("src/ark-scene/islands/town/render/safari.ts"), /freshSheet\(fresh, w, safariWaterLevel\(w\), townHeight, 32\);/);
+    assert.match(read("src/ark-scene/islands/town/render/dome.ts"), /freshSheet\(fresh, DOME_LAGOON, safariWaterLevel\(DOME_LAGOON\), H, 36\);/);
+});

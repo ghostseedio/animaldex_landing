@@ -19,9 +19,9 @@ import {alongZ, SURF, tagged} from "@/ark-scene/islands/town/render/surface-tags
 import {safariWaterLevel, townHeight} from "@/ark-scene/islands/town/ground";
 import {Geo, SAWN_SURFACE, tone, type Frame, type V3} from "@/ark-scene/islands/town/render/kit";
 import {NET_FINE, strut} from "@/ark-scene/islands/town/render/zoo-barriers";
+import {freshSheet} from "@/ark-scene/islands/town/render/fresh-sheet";
 import {DOME, DOME_LAGOON, DOME_LOBBY, DOME_PATH_WIDTH, DOME_PATHS, domeShell, lagoonNorm} from "@/ark-scene/islands/town/dome";
 import {BOARDWALK, boardwalkUnderside, domeBoardwalkLamps, domeBoardwalkStations} from "@/ark-scene/islands/town/dome-boardwalk";
-import {ellipse} from "@/ark-scene/islands/town/geom";
 
 type RGB = [number, number, number];
 type Chunk = {solid: Geo; decal: Geo; net: Geo};
@@ -184,13 +184,8 @@ export function domeScenery(chunkAt: Chunks, fresh: Geo, lamps: Array<{x: number
     }
     for (const line of DOME_PATHS) pave(chunkAt, line, DOME_PATH_WIDTH);
     boardwalk(chunkAt);
-    const level = safariWaterLevel(DOME_LAGOON);
-    const poly = ellipse(DOME_LAGOON.x, DOME_LAGOON.z, DOME_LAGOON.rx * 1.02, DOME_LAGOON.rz * 1.02, 36, DOME_LAGOON.rot);
-    for (let i = 0; i < poly.length; i++) {
-        const p = poly[i];
-        const q = poly[(i + 1) % poly.length];
-        fresh.tri([DOME_LAGOON.x, level, DOME_LAGOON.z], [q.x, level, q.z], [p.x, level, p.z], tone("#000000"));
-    }
+    // (In rings, each corner's depth over its bed: `fresh-sheet.ts`.)
+    freshSheet(fresh, DOME_LAGOON, safariWaterLevel(DOME_LAGOON), H, 36);
     // Path lamps (the town's own: their glow and their light on the ground at night), and one each side of the outer door.
     // (The boardwalk's on its deck by the balustrade, `dome-boardwalk.ts`: they stood in the lagoon beside it.)
     for (const lamp of domeBoardwalkLamps()) lamps.push(lamp);

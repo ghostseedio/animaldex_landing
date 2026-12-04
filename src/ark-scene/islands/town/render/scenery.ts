@@ -235,7 +235,7 @@ function fan(geo: Geo, poly: Poly, centre: Pt, y: number, depthAt?: (x: number, 
         const a = poly[i];
         const b = poly[(i + 1) % poly.length];
         geo.tri([centre.x, y, centre.z], [b.x, y, b.z], [a.x, y, a.z], tone("#000000"));
-        if (!depthAt) continue;
+        if (!depthAt || !Array.isArray(geo.col)) continue;
         // (Each corner's own depth: the middle's over its bed, the rim's where the bank comes down to the water.)
         const at = geo.col.length - 9;
         geo.col[at + 1] = middle;
