@@ -143,7 +143,7 @@ type ReplayState = {acts: ArkAct[]; index: number; summary: string};
  */
 const loadArkAnimalCard = () => import("@/app/[locale]/(composited)/ark/ark-animal-card");
 /** Practice mode (decision 534): its own chunk, fetched only once the server says this reader may (`/api/ark/practice`). */
-type ArkPracticePanel = typeof import("@/ark-practice/practice-panel").default;
+type ArkPracticeHost = typeof import("@/ark-practice/practice-host").default;
 /** The longest the 3D scene waits for the page's load event before it starts anyway (the scene-start effect below). */
 const ARK_SCENE_START_CEILING_MS = 4000;
 type ArkAnimalCardModule = Awaited<ReturnType<typeof loadArkAnimalCard>>;
@@ -476,9 +476,8 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const hasMine = Boolean(snapshot?.animals.some((animal) => animal.mine));
     // Practice mode (decision 534): asked once the Ark is up; the server checks its private allow-list (`practice`) and
     // the public "Try steering" switch (`trial`, SURFACES resume15: the first-visit funnel, newcomers own no animals).
-    // An allowed reader gets the chunk at once; a trial only on its first "Try steering" tap (about 2 MB: not for all).
-    const [Practice, setPractice] = useState<ArkPracticePanel | null>(null);
-    const [practiceTrial, setPracticeTrial] = useState(false);
+    // Either way the small host chunk (`practice-host.tsx`); the panel's 2 MB at once for an allowed reader, else on a tap.
+    const [practice, setPractice] = useState<{Host: ArkPracticeHost; allowed: boolean; trial: boolean} | null>(null);
     const practiceAsked = useRef(false);
     useEffect(() => {
         if (!ready || practiceAsked.current) return;
@@ -486,37 +485,14 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         void fetch("/api/ark/practice", {cache: "no-store"})
             .then((response) => (response.ok ? (response.json() as Promise<{practice?: unknown; trial?: unknown}>) : null))
             .then((answer) => {
-                if (answer?.trial === true) setPracticeTrial(true);
-                return answer?.practice === true ? import("@/ark-practice/practice-panel") : null;
-            })
-            .then((module) => {
-                if (module) setPractice(() => module.default);
+                const allowed = answer?.practice === true;
+                const trial = answer?.trial === true;
+                if (allowed || trial) return import("@/ark-practice/practice-host").then((module) => setPractice({Host: module.default, allowed, trial}));
             })
             .catch(() => undefined);
     }, [ready]);
-    // The card's "Steer (practice)" / "Try steering": the panel takes the ask and starts, or says why not.
+    // The card's "Steer": the panel takes the ask and starts, or says why not.
     const [practiceAsk, setPracticeAsk] = useState<{id: string; n: number} | null>(null);
-    // The page's own "Try steering" chip (before the chunk is in): opens the panel's chooser once it is.
-    const [practiceOpen, setPracticeOpen] = useState<number | null>(null);
-    const [practiceLoading, setPracticeLoading] = useState(false);
-    const tryPractice = useCallback(
-        (id: string | null) => {
-            const go = () => (id ? setPracticeAsk({id, n: Date.now()}) : setPracticeOpen(Date.now()));
-            if (Practice) return go();
-            setPracticeLoading(true);
-            void import("@/ark-practice/practice-panel")
-                .then((module) => {
-                    setPractice(() => module.default);
-                    go();
-                })
-                .catch(() => undefined)
-                .finally(() => setPracticeLoading(false));
-        },
-        [Practice],
-    );
-    // (Every one of the reader's own in the read, both islands: the chooser says which the scene can steer now, and why not.)
-    const practiceAnimals = useMemo(() => (Practice && snapshot ? snapshot.animals.filter((animal) => animal.mine) : []), [Practice, snapshot]);
-    const practiceScene = useCallback(() => sceneRef.current, []);
     // Player control, stage 1 (lane PC-WEB-UI; contract §5): the live-config read once the Ark is up, for a signed-in
     // reader only (signed out is never offered Control). Control shows on the reader's own animal's card while ark-control
     // is reachable and their own answer allows it (or asks the age first); with player_control off, never.
@@ -1509,15 +1485,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                 {snapshot && !failed ? <div ref={mountRef} data-ark-photo-keep="" className="absolute inset-0" onPointerUp={worldTapped} /> : null}
                 {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} words={words.photoMode} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
-                {Practice && ready && !failed ? <Practice scene={practiceScene} animals={practiceAnimals} recovering={recovering} all={snapshot?.animals ?? []} ask={practiceAsk} trial={practiceTrial ? {signedIn: signedIn || Boolean(session.user)} : null} openAsk={practiceOpen} steerWords={words.steer} /> : null}
-                {practiceTrial && !Practice && ready && !failed && !controlling ? (
-                    // (The bottom middle, as the panel's own launcher stands once it is in: `practice-panel.tsx` TRIAL_SPOT.)
-                    <div className="pointer-events-none absolute inset-x-0 bottom-[calc(5.5rem+var(--ark-card-h,0px))] z-30 flex justify-center px-3">
-                        <button type="button" onClick={() => tryPractice(null)} disabled={practiceLoading} className="pointer-events-auto bg-primary-400 px-5 py-3 text-[15px] font-bold text-black shadow-lg hover:bg-primary-300 disabled:opacity-70" data-testid="ark-try-steering">
-                            {practiceLoading ? "Loading…" : "Try steering"}
-                        </button>
-                    </div>
-                ) : null}
+                {practice && ready && !failed ? <practice.Host allowed={practice.allowed} trial={practice.trial ? {signedIn: signedIn || Boolean(session.user)} : null} hidden={Boolean(controlling)} sceneRef={sceneRef} all={snapshot?.animals ?? []} recovering={recovering} ask={practiceAsk} steerWords={words.steer} /> : null}
 
                 {/* A real render of the Ark's opening view until the world is up (decision 246): the page's largest paint. */}
                 {!failed && !(unavailable && !snapshot) ? <ArkPoster ready={settled} /> : null}
@@ -1804,14 +1772,14 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                 void startControl(animal);
                             } : undefined}
                             onPractice={
-                                (Practice || practiceTrial) && !controlling
+                                practice && !controlling
                                     ? () => {
-                                          tryPractice(selected.id);
+                                          setPracticeAsk({id: selected.id, n: Date.now()});
                                           closeCard();
                                       }
                                     : undefined
                             }
-                            practiceLead={practiceTrial && !selected.mine}
+                            practiceLead={practice?.trial && !selected.mine}
                             storyOpen={storyOpen}
                             onStory={() => setStoryOpen((open) => !open)}
                             onClose={closeCard}

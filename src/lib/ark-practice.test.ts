@@ -327,7 +327,11 @@ test("practice sends nothing: no network or storage calls in its code, and the p
     }
     const view = readFileSync(join(process.cwd(), "src/app/[locale]/(composited)/ark/ark-view.tsx"), "utf8");
     assert.equal(/^import [^;]*@\/ark-practice/m.test(view), false, "no static import of practice in the page");
-    assert.ok(view.includes('import("@/ark-practice/practice-panel")'), "a dynamic import, after the server's yes");
+    assert.ok(view.includes('import("@/ark-practice/practice-host")'), "a dynamic import, after the server's yes");
+    // (The host is small, /ark's first-JS budget; the panel's 2 MB comes on a tap, or at once for an allowed reader.)
+    const host = readFileSync(join(dir, "practice-host.tsx"), "utf8");
+    assert.equal(/^import [^;]*practice-panel/m.test(host), false, "no static import of the panel in the host");
+    assert.ok(host.includes('import("./practice-panel")'));
     const route = readFileSync(join(process.cwd(), "src/app/api/ark/practice/route.ts"), "utf8");
     // (SURFACES resume15: and the public Try-steering switch, `trial`, the same for every reader: nothing else.)
     assert.equal((route.match(/NextResponse\.json\(\{practice, trial\}/g) ?? []).length, (route.match(/NextResponse\.json\(/g) ?? []).length, "every answer is {practice, trial} only");
