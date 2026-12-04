@@ -19,18 +19,37 @@
 /** From the record's release to its act's first frame (s): a page's refresh (45 s), the public read's cache (30 s). */
 export const ARK_ACT_HOLD_SECONDS = 75;
 
+/** The most a held act is put after the hold by its own moment (s): one minute, the release job's tick. */
+export const ARK_ACT_SPREAD_SECONDS = 60;
+
+/**
+ * An act's own place in the minute after its hold (s, 0..ARK_ACT_SPREAD_SECONDS): the second within the minute of its
+ * encounter's own moment (the engine's `encounter.t`, which spreads a step's encounters through the step), else of its
+ * record's key, else 0. The release job commits every piece due in a minute at one instant, so two kills far apart in
+ * the world shared one `at` and began together (owner 12-05: "2 red-tailed hawk kills in 2 different locations happen at
+ * once"); now each begins at its own moment. Deterministic, the same for every viewer.
+ */
+export function arkActSpread(step?: number | null, key?: string | null): number {
+    if (typeof step === "number" && Number.isFinite(step)) return ((step % ARK_ACT_SPREAD_SECONDS) + ARK_ACT_SPREAD_SECONDS) % ARK_ACT_SPREAD_SECONDS;
+    if (!key) return 0;
+    let h = 0x811c9dc5;
+    for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
+    return (h % (ARK_ACT_SPREAD_SECONDS * 1000)) / 1000;
+}
+
 /**
  * The act's start on the shared clock (epoch s). `recordAt`: the row's `at` (epoch s); `step`: the encounter's own
- * step when the server gives it. Without a record time, the step (an older answer).
+ * moment when the server gives it; `key`: the record's id, for an act with no step (its place in the minute).
+ * Without a record time, the step (an older answer).
  */
-export function arkActStart(recordAt: number | null | undefined, step?: number | null): number {
-    const at = typeof recordAt === "number" && Number.isFinite(recordAt) ? recordAt + ARK_ACT_HOLD_SECONDS : NaN;
+export function arkActStart(recordAt: number | null | undefined, step?: number | null, key?: string | null): number {
     const own = typeof step === "number" && Number.isFinite(step) ? step : NaN;
+    const at = typeof recordAt === "number" && Number.isFinite(recordAt) ? recordAt + ARK_ACT_HOLD_SECONDS + arkActSpread(own, key) : NaN;
     if (Number.isNaN(at)) return own;
     return Number.isNaN(own) ? at : Math.max(at, own);
 }
 
 /** The same from a row's ISO time. */
-export function arkActStartOf(at: string | null | undefined, step?: number | null): number {
-    return arkActStart(typeof at === "string" ? Date.parse(at) / 1000 : null, step);
+export function arkActStartOf(at: string | null | undefined, step?: number | null, key?: string | null): number {
+    return arkActStart(typeof at === "string" ? Date.parse(at) / 1000 : null, step, key);
 }

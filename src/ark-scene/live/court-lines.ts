@@ -67,7 +67,7 @@ export function courtActs(raw: unknown, from: number): CourtRecord[] {
         const female = idOf(row.other);
         const c = court(row);
         if (!male || !female || !c || !Number.isFinite(at) || at < from) continue;
-        out.push({key: `courting:${String(row.id)}`, male, female, t0: arkActStart(at / 1000), ...c});
+        out.push({key: `courting:${String(row.id)}`, male, female, t0: arkActStart(at / 1000, null, `courting:${String(row.id)}`), ...c});
     }
     return out;
 }

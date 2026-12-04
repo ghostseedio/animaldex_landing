@@ -548,7 +548,7 @@ export class ArkLive {
     /** 3.3 fix (log): the record's deaths, handed to the scene: its body lies where it died, and a tap on its line goes there. */
     private died(events: readonly ArkEvent[]) {
         // (V1: the dying act begins once the record is out, `ark-act-hold.ts`; until then its stand-in goes on with its day.)
-        const deaths = events.filter((event) => (event.kind === "death_old" || event.kind === "starved") && event.animal && !event.closeCall).map((event) => ({key: `death:${event.id}`, animal: event.animal!, t0: arkActStartOf(event.at), ...(event.kind === "starved" ? {cause: "starved" as const} : {})}));
+        const deaths = events.filter((event) => (event.kind === "death_old" || event.kind === "starved") && event.animal && !event.closeCall).map((event) => ({key: `death:${event.id}`, animal: event.animal!, t0: arkActStartOf(event.at, null, `death:${event.id}`), ...(event.kind === "starved" ? {cause: "starved" as const} : {})}));
         if (!deaths.length) return;
         try {
             this.options.scene()?.addDeaths?.(deaths);
@@ -888,8 +888,9 @@ export class ArkLive {
         const litters = new Map<string, {key: string; parents: string[]; young: string[]; t0: number}>();
         for (const event of events) {
             if (event.kind !== "birth" || event.from_egg || !event.animal || !event.parents.length) continue;
-            // (V1: held until the record is out, `ark-act-hold.ts`: the birth is seen, not only the nursing after it.)
-            const t0 = arkActStartOf(event.at);
+            // (V1: held until the record is out, `ark-act-hold.ts`: the birth is seen, not only the nursing after it; owner 12-05:
+            // at its own place in the minute, keyed by its parents, as the replay does.)
+            const t0 = arkActStartOf(event.at, null, `birth:${[...event.parents].sort().join(",")}`);
             if (!Number.isFinite(t0)) continue;
             const key = `birth:${event.at}:${[...event.parents].sort().join(",")}`;
             const litter = litters.get(key);

@@ -16,7 +16,7 @@ import {mixArkViews, startArkWatch} from "@/ark-scene/seen/watch";
 import {arkEpochSeconds, arkPinnedMs, pinArkClock} from "@/ark-scene/shared-clock";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import type {ArkAnimal, ArkCameraView, ArkCastLayer, ArkLiveActs, ArkLocated, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
-import {ARK_ACT_HOLD_SECONDS, arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
+import {ARK_ACT_HOLD_SECONDS, ARK_ACT_SPREAD_SECONDS, arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 
 /**
  * V1 "hunting and mating you can see" (`src/ark-scene/seen/`; AnimalDex docs/ark/audits/ecosystem-audit-2026-11-18.md
@@ -49,6 +49,8 @@ const snapshot: ArkSnapshot = {
 const AT = "2026-11-17T10:00:00Z";
 const at = Date.parse(AT) / 1000;
 const encounter = {t: at - 400, step: 4, island: "wild", predator: {x: 10, z: 20}, prey: {x: 14, z: 26, r: 3}, d: 7.2};
+/** Held until the record is out, then its own second in the minute after (DECISIONS 629). */
+const held = (t0: number, from = at) => t0 >= from + ARK_ACT_HOLD_SECONDS && t0 < from + ARK_ACT_HOLD_SECONDS + ARK_ACT_SPREAD_SECONDS;
 const log = {
     events: [
         row(10, "mated", AT, {animal: zebra(1), other: zebra(3), parents: [id(1), id(3)]}),
@@ -69,19 +71,27 @@ const NOW = (at + 20) * 1000;
 
 test("an act is held until its record is out: never before the row's own time and the hold, never before the encounter's step", () => {
     assert.equal(arkActStart(1000), 1000 + ARK_ACT_HOLD_SECONDS);
-    assert.equal(arkActStart(1000, 400), 1000 + ARK_ACT_HOLD_SECONDS, "the encounter's step was minutes before the record: the chase waits for the record");
+    assert.equal(arkActStart(1000, 400), 1000 + ARK_ACT_HOLD_SECONDS + 40, "the encounter's step was minutes before the record: the chase waits for the record, then its own second in the minute (400 s: 40)");
+    // (owner 12-05: two kills released at one instant begin at their own moments, never before the hold.)
+    const [k1, k2] = [arkActStart(1000, 400.25), arkActStart(1000, 431.5)];
+    assert.ok(k1 !== k2 && Math.min(k1, k2) >= 1000 + ARK_ACT_HOLD_SECONDS && Math.max(k1, k2) < 1000 + ARK_ACT_HOLD_SECONDS + 60);
+    const [d1, d2] = [arkActStart(1000, null, "death:1"), arkActStart(1000, null, "death:2")];
+    assert.ok(d1 !== d2 && Math.min(d1, d2) >= 1000 + ARK_ACT_HOLD_SECONDS && Math.max(d1, d2) < 1000 + ARK_ACT_HOLD_SECONDS + 60, "no step: its key's place in the minute");
+    assert.equal(arkActStart(1000, null, "death:1"), d1, "deterministic");
     assert.equal(arkActStart(1000, 5000), 5000, "never before the step itself");
     assert.equal(arkActStart(null, 400), 400, "an answer with no time: the step, as before");
     assert.ok(Number.isNaN(arkActStart(null, null)));
-    assert.equal(arkActStartOf("2026-11-17T10:00:00Z", at - 400), at + ARK_ACT_HOLD_SECONDS);
+    assert.equal(arkActStartOf("2026-11-17T10:00:00Z", at - 400), at + ARK_ACT_HOLD_SECONDS + (((at - 400) % 60) + 60) % 60);
     assert.ok(ARK_ACT_HOLD_SECONDS >= 45 + 30, "longer than a page's refresh and the public read's cache: a viewer watching has the line first");
 });
 
 test("the plans of a death, a meal and an escape start held, and so do the live log's own feeds: one clock for every viewer", () => {
     const plan = (n: number) => planArkEventReplay(n, log, snapshot, {now: NOW + 3_600_000});
-    for (const n of [13, 14, 15]) assert.equal(plan(n).t0, at + ARK_ACT_HOLD_SECONDS);
+    for (const n of [13, 14, 15]) assert.ok(held(plan(n).t0), `${n}: held, then its own second in the minute`);
+    assert.equal(plan(14).t0, arkActStart(at, encounter.t), "a meal: the encounter's own second");
+    assert.equal(plan(13).t0, arkActStart(at, null, "death:13"), "a death with no step: its key's second");
     assert.equal(plan(10).t0, at, "a mating is walked from its own time: its walk is minutes long");
-    assert.deepEqual(escapeActs(log, -Infinity).map((act) => [act.key, act.t0]), [["escaped:15", at + ARK_ACT_HOLD_SECONDS]]);
+    assert.deepEqual(escapeActs(log, -Infinity).map((act) => [act.key, act.t0]), [["escaped:15", plan(15).t0]], "the live log and the replay agree");
 });
 
 test("no look-ahead: a row dated after now is never a group, a watch or a plan", () => {
@@ -98,11 +108,13 @@ test("the live cast: every acted kind brings its animals in (a stand-in for whoe
     assert.equal(mated.until, at + 21 * 60, "one of the two has died since: its stand-in is kept for the whole of the mating");
     assert.equal(arkSeenGroup("11", log, snapshot, NOW)!.until, at + 90, "both alive: only until the layer has taken them up (its own pins hold them then)");
     const death = arkSeenGroup("13", log, snapshot, NOW)!;
-    assert.deepEqual([death.key, death.t0, death.until], ["death:13", at + ARK_ACT_HOLD_SECONDS, at + ARK_ACT_HOLD_SECONDS + 4], "it lives on as a stand-in until its dying act begins; then its body is the act's own");
+    assert.deepEqual([death.key, held(death.t0), death.until], ["death:13", true, death.t0 + 4], "it lives on as a stand-in until its dying act begins; then its body is the act's own");
     const meal = arkSeenGroup("14", log, snapshot, NOW)!;
     assert.deepEqual(meal.records.map((record) => record.id), [id(8), id(4)], "hunter and prey");
     assert.equal(meal.until, meal.t0 + 20, "the hunter is aboard and the eaten one's stand-in is the meal's own from the chase's start");
-    assert.equal(arkSeenGroup("16", log, snapshot, NOW)!.until, at + ARK_ACT_HOLD_SECONDS + 15 * 60, "a hunter that has left the read stands in for the whole meal");
+    const lone = arkSeenGroup("16", log, snapshot, NOW)!;
+    assert.ok(held(lone.t0));
+    assert.equal(lone.until, lone.t0 + 15 * 60, "a hunter that has left the read stands in for the whole meal");
     assert.equal(arkSeenGroup("15", log, snapshot, NOW)!.key, "escaped:15");
     // (Not acted, or not the server's yet: no group.)
     assert.equal(arkSeenGroup("40", log, snapshot, NOW), null);
@@ -130,7 +142,7 @@ test("the live cast on a scene: pinned and stood in while needed, let go on time
     assert.ok(seen.has("meal:14"), "the watched group is kept");
     assert.ok(seen.report().pins <= 5);
     seen.hold("meal:14", false);
-    seen.step((at + ARK_ACT_HOLD_SECONDS + 30) * 1000);
+    seen.step((at + ARK_ACT_HOLD_SECONDS + ARK_ACT_SPREAD_SECONDS + 30) * 1000);
     assert.equal(seen.has("meal:14"), false, "let go once the meal's own layer has its animals");
     seen.step((at + 3600) * 1000);
     assert.equal(seen.report().groups.length, 0);
@@ -267,7 +279,7 @@ test("meals from the log are added as read, held, and not doubled by the hunting
     const act = (predator: number, prey: number): MealAct => ({kind: "meal", at: AT, predator: lion(predator) as unknown as MealAct["predator"], prey: zebra(prey) as unknown as MealAct["prey"], phrase: null, extinct: false, encounter: encounter as unknown as MealAct["encounter"]});
     meals.add([act(8, 4)], at + 10);
     assert.equal(meals.size, 1);
-    assert.equal(meals.debug()[0].t0, at + ARK_ACT_HOLD_SECONDS, "held until the record is out, not the encounter's step");
+    assert.ok(held(meals.debug()[0].t0), "held until the record is out, not the encounter's step");
     meals.add([act(8, 4)], at + 12);
     assert.equal(meals.size, 1, "a row read twice is one meal");
     meals.set([act(8, 4), act(9, 5)]);

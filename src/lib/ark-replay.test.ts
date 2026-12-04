@@ -8,7 +8,7 @@ import {arkReplayText} from "@/ark-scene/replay/text";
 import {arkEpochSeconds, arkPinnedMs, pinArkClock} from "@/ark-scene/shared-clock";
 import type {ArkAnimal, ArkCastLayer, ArkLiveActs, ArkLocated, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
 import {planArkReplayShot} from "@/lib/ark-clips/replay-shots";
-import {ARK_ACT_HOLD_SECONDS} from "@/lib/ark-act-hold";
+import {arkActStart} from "@/lib/ark-act-hold";
 
 /**
  * V2 replay (`src/ark-scene/replay/`): a recorded event at its own time. The record decides (never the plan), nothing
@@ -107,16 +107,16 @@ test("a death, a meal and an escape: the row's animals, each act held until its 
     const death = plan(13);
     assert.deepEqual([death.kind, death.eventKind, death.cast[0].role, death.cast[0].aboard], ["death", "death_old", "subject", false]);
     assert.equal(death.feed.deaths![0].key, "death:13");
-    assert.equal(death.t0, Date.parse("2026-11-13T10:00:00Z") / 1000 + ARK_ACT_HOLD_SECONDS, "the dying act begins once the record is out");
+    assert.equal(death.t0, arkActStart(Date.parse("2026-11-13T10:00:00Z") / 1000, null, "death:13"), "the dying act begins once the record is out, at its own second in the minute");
     assert.equal(death.feed.deaths![0].t0, death.t0);
     const meal = plan(14);
-    assert.equal(meal.t0, Date.parse("2026-11-14T10:00:00Z") / 1000 + ARK_ACT_HOLD_SECONDS, "the chase is held until the record is out");
+    assert.equal(meal.t0, arkActStart(Date.parse("2026-11-14T10:00:00Z") / 1000, encounter.t), "the chase is held until the record is out, then its encounter's own second");
     assert.ok(meal.t0 > encounter.t);
     assert.deepEqual(meal.cast.map((member) => [member.role, member.record.name]), [["predator", "African Lion"], ["prey", "Plains Zebra"]]);
     assert.deepEqual(meal.feed.meals![0].encounter?.prey, encounter.prey);
     const escaped = plan(15);
     assert.deepEqual(escaped.cast.map((member) => [member.role, member.record.id]), [["prey", id(2)], ["predator", id(9)]]);
-    assert.deepEqual(escaped.feed.escapes, [{key: "escaped:15", prey: id(2), predator: id(9), t0: Date.parse("2026-11-14T11:00:00Z") / 1000 + ARK_ACT_HOLD_SECONDS, encounter: {t: encounter.t, step: 4, island: "wild", predator: encounter.predator, prey: encounter.prey, d: 7.2}}]);
+    assert.deepEqual(escaped.feed.escapes, [{key: "escaped:15", prey: id(2), predator: id(9), t0: arkActStart(Date.parse("2026-11-14T11:00:00Z") / 1000, encounter.t), encounter: {t: encounter.t, step: 4, island: "wild", predator: encounter.predator, prey: encounter.prey, d: 7.2}}]);
 });
 
 test("an extinction: the death that ended the kind is the act, its animal marked the last; none in the log: refused", () => {

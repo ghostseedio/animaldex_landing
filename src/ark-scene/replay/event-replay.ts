@@ -210,13 +210,13 @@ export function planArkEventReplay(eventId: string | number, raw: unknown, snaps
             }
             if (!parents.length) return none("names no parent the log given has a record of: a live birth is acted by its mother");
             // (V1: a live birth begins once the record is out, `ark-act-hold.ts`, as the live world acts it.)
-            const from = arkActStart(t0);
+            const from = arkActStart(t0, null, `birth:${parentsKey}`);
             return {...base, t0: from, cast, marks: [], feed: {births: [{key: `birth:${event.at}:${parentsKey}`, parents: [...event.parents], young: young.map((record) => record.id), t0: from}]}};
         }
         case "death": {
             if (!own.animal) return none("does not name its animal");
             // (V1: the dying act begins once the record is out, `ark-act-hold.ts`, as the live world acts it.)
-            const from = arkActStart(t0);
+            const from = arkActStart(t0, null, `death:${wanted}`);
             const unknown = rowKind === "death_old" && (row.unknown === true || rowOf(row.payload)?.unknown === true);
             return {...base, t0: from, cast: [member("subject", own.animal)], marks: [], ...(unknown ? {unknownCause: true as const} : {}), feed: {deaths: [{key: `death:${wanted}`, animal: own.animal, t0: from, ...(rowKind === "starved" ? {cause: "starved" as const} : {})}]}};
         }
