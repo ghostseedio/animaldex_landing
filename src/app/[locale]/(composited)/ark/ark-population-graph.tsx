@@ -432,12 +432,19 @@ export function ArkHudTicker<Row extends {key: string; name: string; slug: strin
     };
     // About 3 s a kind, so the strip moves at a reading pace whatever its length.
     const seconds = Math.max(24, items.length * 3.2);
+    // (Coordinator 70, 12-04: the changes are over the last 7 days, said once where the strip starts, standing still;
+    // a screen reader hears it with each kind.)
     return (
+        <>
+        <span aria-hidden="true" className="me-2 shrink-0 whitespace-nowrap text-[11px] font-semibold text-white/55" data-testid="ark-ticker-period">
+            {words.periods["7d"]}
+        </span>
         <div className="ark-ticker relative min-w-0 flex-1 overflow-hidden [-webkit-mask-image:linear-gradient(to_right,transparent,#000_2rem,#000_calc(100%-3rem),transparent)] [mask-image:linear-gradient(to_right,transparent,#000_2rem,#000_calc(100%-3rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="ark-ticker">
             <div className="ark-ticker-track flex w-max items-center" style={{"--ark-ticker-s": `${seconds}s`} as React.CSSProperties}>
                 <ul aria-label={label} className="flex items-center gap-3 pe-3">{items.map((one) => item(one, false))}</ul>
                 <ul aria-hidden="true" className="ark-ticker-copy flex items-center gap-3 pe-3">{items.map((one) => item(one, true))}</ul>
             </div>
         </div>
+        </>
     );
 }

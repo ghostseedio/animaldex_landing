@@ -3,6 +3,7 @@ import test from "node:test";
 import type {ArkAnimal, ArkSnapshot} from "@/ark-scene/types";
 import {
     ARK_CHANGE_CACHE_KEY,
+    ARK_CHANGE_MAX_READS,
     ARK_CHANGE_CACHE_MS,
     arkChangeOf,
     arkChangeSince,
@@ -197,7 +198,9 @@ test("a window the read cannot give whole says nothing (and is not read again at
     const snapshot = snapshotOf(zebras);
     // A burst: every read answers `more` with the same rows (more in one minute than the route pages through).
     let reads = 0;
-    const stuck = async () => {
+    const stuck = async (url: string) => {
+        // (And the population record not there: `available: false`.)
+        if (url.includes("/population")) return {ok: true, json: async () => ({available: false})};
         reads++;
         return {ok: true, json: async () => ({events: [row(1, "arrival", zebras[0]), row(2, "arrival", zebras[1])], more: true, available: true})};
     };
@@ -221,4 +224,45 @@ test("a window the read cannot give whole says nothing (and is not read again at
     assert.equal(await readArkPopulationThen("/api/ark/events", snapshot, {fetch: async () => ({ok: true, json: async () => ({events: [], available: false})}), storage: null}), null);
     assert.equal(await readArkPopulationThen("/api/ark/events", snapshot, {fetch: async () => ({ok: false, json: async () => ({})}), storage: null}), null);
     assert.equal(await readArkPopulationThen("/api/ark/events", snapshot, {fetch: async () => { throw new Error("offline"); }, storage: null}), null);
+});
+
+test("a window too busy for the log: the change from the population record's hours instead (coordinator 70, 12-04)", async () => {
+    const zebras = many(3, "Zebra", "wild");
+    const snapshot = snapshotOf(zebras);
+    const now = Date.parse("2026-11-12T10:17:42Z");
+    const hour = 3_600_000;
+    const t0 = Date.parse("2026-11-05T10:00:00Z");
+    // Two zebras came in the last 24 hours (and one two days ago, outside it); a lion was eaten in it.
+    const stepOf = (at: string) => Math.floor((Date.parse(at) - t0) / hour);
+    const record = {
+        available: true,
+        bucket: "hour",
+        bucket_seconds: 3600,
+        t0: new Date(t0).toISOString(),
+        as_of: new Date(now).toISOString(),
+        first_at: new Date(t0).toISOString(),
+        kinds: ["sp-zebra", "sp-lion"],
+        base: [[0, 0, 0], [1, 0, 1]],
+        steps: [
+            [0, 0, stepOf("2026-11-10T09:30:00Z"), 1, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, stepOf("2026-11-11T12:30:00Z"), 1, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, stepOf("2026-11-12T08:05:00Z"), 0, 1, 0, 0, 0, 0, 0, 0, 0],
+            [1, 0, stepOf("2026-11-11T20:00:00Z"), 0, 0, 0, 0, 1, 0, 0, 0, 0]
+        ]
+    };
+    const asked: string[] = [];
+    const busy = async (url: string) => {
+        asked.push(url);
+        return url.includes("/population") ? {ok: true, json: async () => record} : {ok: true, json: async () => ({events: [row(asked.length, "arrival", zebras[0])], more: true, available: true})};
+    };
+    const then = await readArkPopulationThen("/busy/api/ark/events", snapshot, {fetch: busy, storage: null, now: () => now});
+    assert.equal(asked.filter((u) => u.includes("/events")).length, ARK_CHANGE_MAX_READS, "the log read as far as it goes");
+    assert.ok(asked.includes("/busy/api/ark/population?span=week"), asked.join(" "));
+    assert.deepEqual(then?.then["sp-zebra"], [1, 0], "three now, two came in the window");
+    assert.deepEqual(then?.then["sp-lion"], [1, 0], "none now, one eaten in the window");
+    assert.deepEqual(arkChangeOf(3, then, "sp-zebra", "both"), {delta: 2, base: 1});
+    // A record that starts inside the window says nothing.
+    const late = {...record, t0: "2026-11-12T00:00:00.000Z", first_at: "2026-11-12T00:00:00.000Z", steps: []};
+    const short = async (url: string) => (url.includes("/population") ? {ok: true, json: async () => late} : {ok: true, json: async () => ({events: [], more: true, available: true})});
+    assert.equal(await readArkPopulationThen("/late/api/ark/events", snapshot, {fetch: short, storage: null, now: () => now}), null);
 });

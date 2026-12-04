@@ -18,6 +18,7 @@ import {arkIslandOf, arkTwoIslands} from "@/lib/ark-islands";
 import {arkEventRows} from "@/lib/ark-life";
 import {arkDeltaText} from "@/lib/ark-live-bars";
 import {arkPopulation, arkSpeciesKey, type ArkSpeciesRow} from "@/lib/ark-population";
+import {arkStepNet, readArkHistory, type ArkHistory} from "@/lib/ark-population-history";
 
 /** The window the change is over. */
 export const ARK_CHANGE_WINDOW_MS = 24 * 3_600_000;
@@ -145,6 +146,34 @@ export function arkPopulationThen(snapshot: ArkSnapshot, raw: unknown, at: numbe
     return {at, since, then};
 }
 
+/**
+ * Each species' count when the window began, from the population record instead (`/api/ark/population?span=week`,
+ * `voyage_population_history_v1` by the hour), for a window the log could not be read whole in (coordinator 70,
+ * 12-04: on a busy day two reads of the log covered only part of the 24 hours, and the panel's rows said no change).
+ * As `arkPopulationThen`: the count now less the record's net change since the window began, read from the hour
+ * boundary at or before it (so the window is 24 hours and up to one more, never less). Null when the record does not
+ * reach back that far.
+ */
+export function arkPopulationThenFromRecord(snapshot: ArkSnapshot, history: ArkHistory, at: number, since: string): ArkPopulationThen | null {
+    const from = Date.parse(since);
+    if (!Number.isFinite(from) || history.bucket !== "hour" || history.edges || from < history.firstAt || from < history.t0) return null;
+    // The steps after the boundary at or before the window's start.
+    const first = Math.floor((from - history.t0) / history.bucketMs);
+    const net: Counts = new Map();
+    history.kinds.forEach((record, key) => {
+        for (const row of record.rows) if (row.step >= first) bump(net, key, row.island === 1 ? "town" : "wild", arkStepNet(row));
+    });
+    const now = arkCountsByIsland(snapshot);
+    const then: Record<string, [number, number]> = {};
+    for (const key of Array.from(new Set([...Array.from(now.keys()), ...Array.from(net.keys())]))) {
+        const [wild, town] = now.get(key) ?? [0, 0];
+        const [netWild, netTown] = net.get(key) ?? [0, 0];
+        const pair: [number, number] = [Math.max(0, wild - netWild), Math.max(0, town - netTown)];
+        if (pair[0] || pair[1]) then[key] = pair;
+    }
+    return {at, since, then};
+}
+
 function scoped(pair: [number, number] | undefined, scope: ArkChangeScope): number {
     if (!pair) return 0;
     return scope === "both" ? pair[0] + pair[1] : scope === "town" ? pair[1] : pair[0];
@@ -258,5 +287,7 @@ export async function readArkPopulationThen(
         if (!fresh || !last) break;
         cursor = last;
     }
-    return keep(null);
+    // (The log's window too busy to read whole: the population record's hours, `arkPopulationThenFromRecord`.)
+    const history = await readArkHistory(eventsUrl.replace(/events$/, "population"), "week", deps.fetch, now).catch(() => null);
+    return keep(history ? arkPopulationThenFromRecord(snapshot, history, now, since) : null);
 }

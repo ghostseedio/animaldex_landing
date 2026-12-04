@@ -56,7 +56,7 @@ export type ArkHistory = {
 export type ArkKindRecord = {base: [number, number]; rows: Array<{step: number; island: 0 | 1; arrived: number; born: number; revived: number; died: number; eaten: number; rehomed: number; toMarket: number; movedZoo: number; layUp: number}>};
 
 /** A step's change: in (arrived, born, back from recovery) minus out (died, eaten, left alive). */
-function net(row: {arrived: number; born: number; revived: number; died: number; eaten: number; rehomed: number; toMarket: number; movedZoo: number; layUp: number}): number {
+export function arkStepNet(row: {arrived: number; born: number; revived: number; died: number; eaten: number; rehomed: number; toMarket: number; movedZoo: number; layUp: number}): number {
     // (An animal lying up left the count when it was hurt or found weak, and its `revived` is the matching +1.)
     return row.arrived + row.born + row.revived - row.died - row.eaten - row.rehomed - row.toMarket - row.movedZoo - row.layUp;
 }
@@ -185,7 +185,7 @@ export function arkRebucketDays(source: ArkHistory, zoneName: string = source.zo
         for (const row of record.rows) {
             const end = endOf(row.step);
             if (end <= edges[0]) {
-                base[row.island] += net(row);
+                base[row.island] += arkStepNet(row);
                 continue;
             }
             const step = dayOf(end);
@@ -312,7 +312,7 @@ export function arkKindSeries(history: ArkHistory, key: string, scope: ArkHistor
         out.rehomed[at] += row.rehomed;
         out.toMarket[at] += row.toMarket;
         out.movedZoo[at] += row.movedZoo;
-        delta[at] += net(row);
+        delta[at] += arkStepNet(row);
     }
     let count = scope === "both" ? record.base[0] + record.base[1] : record.base[scope === "town" ? 1 : 0];
     for (let i = 0; i < length; i++) {
@@ -351,7 +351,7 @@ function kindCounts(history: ArkHistory, key: string, scope: ArkHistoryScope): n
     const counts = new Array<number>(history.steps + 1).fill(0);
     const record = history.kinds.get(key);
     if (!record) return counts;
-    for (const row of record.rows) if (inScope(row.island, scope)) counts[row.step + 1] += net(row);
+    for (const row of record.rows) if (inScope(row.island, scope)) counts[row.step + 1] += arkStepNet(row);
     let count = scope === "both" ? record.base[0] + record.base[1] : record.base[scope === "town" ? 1 : 0];
     for (let i = 0; i < counts.length; i++) {
         count += counts[i];
