@@ -12,7 +12,7 @@
 import {ARK_BAR_COLOUR, ARK_BAR_UNKNOWN, arkBarIconSvg, arkBarRows, type ArkBarRow} from "@/ark-scene/bar-set";
 import {arkEnergyBar, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
 import {arkDayEnergy} from "@/lib/ark-day-energy";
-import {useCallback, useEffect, useRef, useState} from "react";
+import {lazy, Suspense, useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
 import {ForestSurfaces, syncForest} from "@/ark-control/forest";
 import {abilitiesOf} from "@/ark-control/species";
@@ -22,12 +22,20 @@ import {canopyPointsOf} from "@/ark-practice/canopy-points";
 import {penBefore, PracticeRoom, practiceRefusal, SHARED_ONLY_WHY, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import {jumpOf} from "@/ark-control/jump";
 import {heldStance} from "@/ark-control/moments";
-import {applySteerWords, HUD_WORDS} from "@/ark-scene/control/hud";
-import {holdLiveLog, stackClearTop} from "@/ark-scene/control/steer-chrome";
+import {applySteerWords, firstSteps, HUD_WORDS, PROMPT_COLOUR, SENSE_ICON, steerSteps, type SteerPrompt} from "@/ark-scene/control/hud";
+import {practicePrompt} from "@/ark-practice/practice-prompt";
+import {arkRelationLinesOn, arkSetRelationLinesOn} from "@/lib/ark-relation-lines-pref";
+import type {ArkWords} from "@/lib/ark-words";
+import {holdLiveLog, stackClearTop, tuckUnderRow} from "@/ark-scene/control/steer-chrome";
 import {hangFromBranch, hangSeed, hangsWhereItLands, HangTurn} from "@/ark-scene/locomotion/bat-hang";
 
 import type {ArkPracticeWorld} from "@/ark-scene/types";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
+
+/** Live's steering lines (`ark-steer-lines.tsx`), loaded with practice's own steering: the same lines, from the scene. */
+const SteerLines = lazy(() => import("@/app/[locale]/(composited)/ark/ark-steer-lines"));
+/** The lines' words: the steering HUD's are English (contract section 8), the relation words' English defaults. */
+const LINE_WORDS = {} as ArkWords;
 
 export type PracticePanelProps = {
     /** The scene (null until it is up). */
@@ -257,6 +265,10 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     const [buttons, setButtons] = useState<readonly PracticeButton[]>([]);
     /** PC-FEEL item 1: why each button can't play here and now (null: it plays), refreshed with the HUD. */
     const [refusals, setRefusals] = useState<ReadonlyArray<string | null>>([]);
+    // (Coordinator 70 for the owner, 12-05: live's guidance in practice: the prompt, the Lines switch, the first-time card.)
+    const [prompt, setPrompt] = useState<SteerPrompt | null>(null);
+    const [linesOn, setLinesOn] = useState(true);
+    const [steps, setSteps] = useState<string[] | null>(null);
     const [jumps, setJumps] = useState(false);
     /** PC-FEEL: an animal under live control (the scene's `controlling`): the launcher is put away, its HUD panel stands there. */
     const [liveOn, setLiveOn] = useState(false);
@@ -272,11 +284,13 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     // (PC-FEEL, owner 12-05 "the steering card overlaps a pill label": the card under the page's left stack, as live's, and
     // the live log put away while steering: `steer-chrome.ts`.)
     const card = useRef<HTMLDivElement | null>(null);
+    const topRow = useRef<HTMLDivElement | null>(null);
     useEffect(() => {
         if (!steering) return;
         const holder = {};
         holdLiveLog(document, holder, true);
         const place = () => {
+            tuckUnderRow(topRow.current, holder, true);
             const el = card.current;
             const root = el?.offsetParent;
             if (!el || !(root instanceof HTMLElement)) return;
@@ -288,6 +302,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         return () => {
             clearInterval(timer);
             holdLiveLog(document, holder, false);
+            tuckUnderRow(null, holder, false);
         };
     }, [steering]);
     const runHeld = useRef(false);
@@ -313,6 +328,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         scene()?.setPuppet?.(null);
         setSteering(null);
         setHud(null);
+        setPrompt(null);
+        setSteps(null);
         setKnob(null);
         stick.current = null;
     }, [scene, trial]);
@@ -383,6 +400,10 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             setJumps(jumpOf(room.a) !== null || room.hopper);
             setSteering(animal);
             setOpen(false);
+            // (Live's first-time card, once per kind in this browser, the one mark live's HUD keeps: `hud.ts` firstSteps.)
+            setLinesOn(arkRelationLinesOn());
+            setPrompt(null);
+            setSteps(firstSteps(animal.model_slug) ? steerSteps(room.buttons.map((b) => ({id: b.kind}))) : null);
         },
         [scene, say]
     );
@@ -694,6 +715,16 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 const drove = run.room.takeDroveOff();
                 if (drove) handle?.liveNestDefended?.(drove, run.animal.id);
                 setHud({stamina: f.stamina, habitat: f.habitat, bars: withDayEnergy(handle?.animalStatus?.(run.animal.id)?.bars ?? null, run.animal, handle?.animalActivity?.(run.animal.id) ?? null), notice: f.moment ? HUD_WORDS.moment : f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
+                const next = practicePrompt({
+                    buttons: run.room.buttons,
+                    threat: handle?.liveThreat?.(run.animal.id) ?? null,
+                    prey: handle?.practicePrey?.(run.animal.id) ?? null,
+                    nest: nest !== null,
+                    partner: handle?.liveCourt?.(run.animal.id) ?? null,
+                    stamina: f.stamina,
+                    busy: run.room.huntLine !== null
+                });
+                setPrompt((p) => (p?.text === next?.text && p?.sense === next?.sense ? p : next));
                 // (PC-FEEL item 1: its rig came in after it was steered: its buttons are the ones it can play.)
                 if (run.room.rig === false) {
                     const handle = scene();
@@ -788,14 +819,37 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             {steering ? (
                 <>
                     <div className="absolute inset-x-0 top-3 flex flex-col items-center gap-1.5 px-16">
-                        <div className="flex items-center gap-2">
+                        <div ref={topRow} className="flex items-center gap-2">
                             <p className="rounded-full bg-amber-300/95 px-3 py-1.5 text-center text-[12px] font-bold text-black shadow">Practice: nothing here affects the shared Ark</p>
                             <button type="button" className={chip} onClick={stop} aria-label="Stop practising" data-testid="ark-practice-stop">
                                 Stop
                             </button>
+                            <button
+                                type="button"
+                                className={`${chip} ${linesOn ? "" : "opacity-60"}`}
+                                aria-pressed={linesOn}
+                                data-ark-lines=""
+                                onClick={() => {
+                                    const on = !arkRelationLinesOn();
+                                    arkSetRelationLinesOn(on);
+                                    setLinesOn(on);
+                                }}
+                            >
+                                {HUD_WORDS.lines}
+                            </button>
                         </div>
                         {/* (Not on a phone: there the bars and the buttons fill the screen; the card after Stop says it.) */}
                         {touch ? null : <p className="max-w-[34rem] rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run{jumps && !hud?.canFly && !hud?.aloft && !hud?.water ? " · Space to jump" : ""} · in the water E/Space up, Q/C down{hud?.canFly ? " · F or Space to fly, F to land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-6 the buttons · drag to look round · Esc to stop</p>}
+                        {prompt ? (
+                            <p className="rounded-full bg-black/55 px-3 py-1.5 text-center text-[13px] font-semibold text-white backdrop-blur-md" style={{borderWidth: 1, borderColor: PROMPT_COLOUR[prompt.tone], boxShadow: prompt.tone !== "info" ? `0 0 0 1px ${PROMPT_COLOUR[prompt.tone]}` : undefined}} aria-live="polite" data-ark-prompt="" data-tone={prompt.tone}>
+                                {prompt.sense ? (
+                                    <span className="mr-1.5 inline-block align-[-2px]" role="img" aria-label={SENSE_ICON[prompt.sense].title} title={SENSE_ICON[prompt.sense].title}>
+                                        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" dangerouslySetInnerHTML={{__html: SENSE_ICON[prompt.sense].svg}} />
+                                    </span>
+                                ) : null}
+                                {prompt.text}
+                            </p>
+                        ) : null}
                     </div>
                     <div ref={card} className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
                         <span className="font-semibold">{steering.name}</span>
@@ -809,12 +863,28 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                         {hud?.notice ? <span className="text-amber-200">{hud.notice}</span> : null}
                         {hud?.encounter ? <span className="max-w-[14rem] font-semibold text-sky-100">{hud.encounter}</span> : null}
                     </div>
-                    <div className={`absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${touch ? "bottom-[calc(10rem+var(--ark-card-h,0px))]" : "bottom-[calc(1rem+var(--ark-card-h,0px))]"}`}>
+                    {steps ? (
+                        <div className="pointer-events-none absolute left-1/2 top-1/3 flex w-[17rem] -translate-x-1/2 flex-col gap-2 rounded-panel bg-black/65 px-4 py-3 text-[13px] text-white backdrop-blur-md" role="dialog" aria-label={HUD_WORDS.steps.title} data-ark-steps="">
+                            <p className="font-bold">{HUD_WORDS.steps.title}</p>
+                            <ol className="flex list-decimal flex-col gap-1 pl-5 leading-snug">
+                                {steps.map((step) => (
+                                    <li key={step}>{step}</li>
+                                ))}
+                            </ol>
+                            <button type="button" className={`${chip} self-end !bg-white/90 !text-black`} onClick={() => setSteps(null)}>
+                                {HUD_WORDS.steps.ok}
+                            </button>
+                        </div>
+                    ) : null}
+                    <Suspense fallback={null}>
+                        <SteerLines key={steering.id} animal={steering} snapshot={{animals: all} as never} scene={scene} words={LINE_WORDS} />
+                    </Suspense>
+                    <div className={`absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${touch ? "bottom-40" : "bottom-[min(calc(1rem+var(--ark-card-h,0px)),45%)]"}`}>
                         {buttons.map((b, i) => {
                             // (PC-FEEL item 1: greyed only with its reason, said again on a tap; never a button that does nothing.)
                             const why = refusals[i] ?? null;
                             return (
-                                <button key={b.kind === "behaviour" ? b.behaviour.id : b.kind} type="button" className={`${chip} ${why ? "opacity-50" : ""}`} aria-disabled={why ? true : undefined} onClick={() => press(b)} title={why ?? (b.kind === "behaviour" ? `${b.behaviour.about}${touch ? "" : ` · Key ${i + 1}`}` : touch ? undefined : `Key ${i + 1}`)}>
+                                <button key={b.kind === "behaviour" ? b.behaviour.id : b.kind} type="button" className={`${chip} ${why ? "opacity-50" : ""}`} style={prompt?.glow && prompt.glow === b.kind && !why ? {boxShadow: `0 0 0 2px ${PROMPT_COLOUR[prompt.tone]}`} : undefined} aria-disabled={why ? true : undefined} onClick={() => press(b)} title={why ?? (b.kind === "behaviour" ? `${b.behaviour.about}${touch ? "" : ` · Key ${i + 1}`}` : touch ? undefined : `Key ${i + 1}`)}>
                                     {buttonLabel(b)}
                                 </button>
                             );

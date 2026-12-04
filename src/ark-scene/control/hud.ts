@@ -22,7 +22,7 @@ import {keyForButton, STICK_RADIUS_PX, stickTilt, type HeldButton, type PressBut
 import {ARK_BAR_COLOUR, ARK_BAR_UNKNOWN, arkBarIconSvg, arkBarRows, type ArkBarKey} from "@/ark-scene/bar-set";
 import type {ArkStatusBars} from "@/lib/ark-animal-status";
 import {arkRelationLinesOn, arkSetRelationLinesOn} from "@/lib/ark-relation-lines-pref";
-import {holdLiveLog, stackClearTop} from "@/ark-scene/control/steer-chrome";
+import {holdLiveLog, stackClearTop, tuckUnderRow} from "@/ark-scene/control/steer-chrome";
 
 /** The Ark's glass (`ark-world-tools.tsx` ARK_GLASS: the same classes; a test keeps them in step). */
 export const HUD_GLASS = "ark-glass border border-white/[0.14] text-[#fffcf4]";
@@ -223,6 +223,18 @@ export const PROMPT_COLOUR: Record<SteerPrompt["tone"], string> = {danger: "#ff7
 /** The steps card's mark in this browser: shown once per kind. */
 export const STEER_STEPS_KEY = "ark-steer-steps:";
 
+/** Whether the steps card is this kind's first in this browser (marked as shown when it is): live's and practice's one mark. */
+export function firstSteps(slug: string): boolean {
+    try {
+        const key = STEER_STEPS_KEY + slug;
+        if (window.localStorage.getItem(key)) return false;
+        window.localStorage.setItem(key, "1");
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 /** A button's stable id: the behaviour's id, or `hunt` / `court`. */
 export function buttonId(b: KindButton): string {
     return b.kind === "behaviour" ? b.behaviour.id : b.kind;
@@ -296,6 +308,8 @@ export class ControlHud {
     private readonly line: HTMLParagraphElement;
     private readonly prompt: HTMLParagraphElement;
     private stepsDone = false;
+    /** Its top row (its label, Stop, Lines): what of the page's toolbar is under it is put away (`steer-chrome.ts`). */
+    private topRow: HTMLElement | null = null;
     private readonly buttons: HTMLDivElement;
     private readonly knob: HTMLSpanElement | null;
     private shown = "";
@@ -314,6 +328,7 @@ export class ControlHud {
         this.root.dataset.arkControlUi = "";
         const top = el("div", "absolute inset-x-0 top-3 flex flex-col items-center gap-1.5 px-16");
         const row = el("div", "flex items-center gap-2");
+        this.topRow = row;
         row.append(el("p", o.kind === "practice" ? "rounded-full bg-amber-300/95 px-3 py-1.5 text-center text-[12px] font-bold text-black shadow" : `${HUD_GLASS} rounded-full px-3 py-1.5 text-center text-[12px] font-bold`, o.kind === "practice" ? HUD_WORDS.practice : `${HUD_WORDS.live} · ${o.name}`));
         const stop = el("button", `${BTN} ${HUD_GLASS}`, HUD_WORDS.stop);
         stop.type = "button";
@@ -365,7 +380,7 @@ export class ControlHud {
         panel.append(this.notice);
         this.root.append(panel);
         this.panel = panel;
-        this.buttons = el("div", `absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${o.touch ? "bottom-[calc(10rem+var(--ark-card-h,0px))]" : "bottom-[calc(1rem+var(--ark-card-h,0px))]"}`);
+        this.buttons = el("div", `absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${o.touch ? "bottom-40" : "bottom-[min(calc(1rem+var(--ark-card-h,0px)),45%)]"}`);
         this.root.append(this.buttons);
         this.knob = null;
         if (o.touch) {
@@ -450,19 +465,13 @@ export class ControlHud {
 
     /**
      * PC-FEEL (resume12): the first-session card, three short steps from what its kind can do, once per kind in this
-     * browser (marked when shown); "Got it" or Stop dismisses it. Live only (the lines it names are drawn there).
+     * browser (marked when shown); "Got it" or Stop dismisses it. Practice shows its own from the same mark (`firstSteps`).
      */
     private showSteps(actions: readonly ActionState[]): void {
         this.stepsDone = true;
         const slug = this.o.slug;
         if (this.o.kind !== "live" || !slug) return;
-        const key = STEER_STEPS_KEY + slug;
-        try {
-            if (window.localStorage.getItem(key)) return;
-            window.localStorage.setItem(key, "1");
-        } catch {
-            return;
-        }
+        if (!firstSteps(slug)) return;
         const doc = this.root.ownerDocument;
         const card = doc.createElement("div");
         // (PC-FEEL, the owner: a drag or a wheel over the card is the camera's, never swallowed: only its button takes the pointer.)
@@ -577,6 +586,7 @@ export class ControlHud {
 
     dispose(): void {
         holdLiveLog(this.root.ownerDocument, this, false);
+        tuckUnderRow(null, this, false);
         this.root.remove();
     }
 
@@ -593,6 +603,7 @@ export class ControlHud {
         this.stackAt = now;
         // (The stack is the page's: found by its Watch button, nothing added to the page's own code, whose first load is at
         // its budget. The live log is put away while steering: `steer-chrome.ts`.)
+        tuckUnderRow(this.topRow, this, true);
         const want = `${stackClearTop(this.root)}px`;
         if (panel.style.top !== want) panel.style.top = want;
     }

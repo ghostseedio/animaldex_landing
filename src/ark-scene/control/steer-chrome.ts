@@ -44,3 +44,32 @@ export function holdLiveLog(doc: Document, holder: object, on: boolean): void {
         else delete log.dataset.arkLiveSteering;
     }
 }
+
+/**
+ * The page's toolbar items under the steering top row (its label, Stop, Lines), put away while it is there (coordinator 70,
+ * 12-05: "check the Lines button is visible in live steering after LOOK's phone chrome pass"): on a phone the row stood on
+ * the compacted toolbar (the islands, Lighter, sound, photo, who is aboard), on a desktop over its last buttons. Found as
+ * the overlay grid's items (the Watch stack's grid) the row's box meets; back as they were when steering ends.
+ */
+const tucked = new Map<object, Set<HTMLElement>>();
+
+export function tuckUnderRow(row: HTMLElement | null, holder: object, on: boolean): void {
+    const mine = tucked.get(holder) ?? new Set<HTMLElement>();
+    const stack = row?.ownerDocument.querySelector<HTMLElement>("[data-testid='ark-watch']")?.parentElement ?? null;
+    const grid = stack?.parentElement ?? null;
+    const want = new Set<HTMLElement>();
+    if (on && row && grid) {
+        const r = row.getBoundingClientRect();
+        for (const child of Array.from(grid.children) as HTMLElement[]) {
+            if (child === stack) continue;
+            const c = child.getBoundingClientRect();
+            if (c.width > 0 && c.height > 0 && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top) want.add(child);
+        }
+    }
+    // (Once tucked, kept until steering ends: its box no longer tells, hidden in place.)
+    for (const el of Array.from(mine)) if (on) want.add(el);
+    for (const el of Array.from(mine)) if (!want.has(el)) el.style.visibility = "";
+    for (const el of Array.from(want)) el.style.visibility = "hidden";
+    if (want.size) tucked.set(holder, want);
+    else tucked.delete(holder);
+}
