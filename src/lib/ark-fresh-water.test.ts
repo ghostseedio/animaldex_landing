@@ -39,11 +39,13 @@ test("the town's canal and ponds: the same fresh water (coordinator 70, 12-05: t
     const scenery = readFileSync(path.join(process.cwd(), "src/ark-scene/islands/town/render/scenery.ts"), "utf8");
     // The wild's model: murk by the light's path, the sky mirrored by Fresnel, the lake's colour deepening.
     assert.match(water, /float murk = 1\.0 - exp\(-0\.42 \* freshDepth \/ max\(facing, 0\.22\)\);/);
-    assert.match(water, /vec3 lakeBody = mix\(vec3\(0\.16, 0\.42, 0\.36\) \* 0\.62, vec3\(0\.03, 0\.095, 0\.09\), smoothstep\(1\.5, 6\.0, freshDepth\)\)/);
-    assert.match(water, /float mirror = clamp\(fresnel, 0\.0, 0\.8\);/);
+    assert.match(water, /vec3 lakeBody = mix\(vec3\(0\.16, 0\.42, 0\.36\) \* 0\.36, vec3\(0\.03, 0\.095, 0\.09\), smoothstep\(0\.6, 3\.5, freshDepth\)\)/);
+    // A crisp waterline and the surface's sheen from it on (coordinator 70: the waterholes read as a mud smudge).
+    assert.match(water, /float bedCover = 0\.94 \* smoothstep\(0\.0, 0\.12, freshDepth\);/);
+    assert.match(water, /float mirror = clamp\(fresnel \+ 0\.045 \* smoothstep\(0\.0, 0\.12, freshDepth\) \* \(0\.55 \+ 0\.9 \* vnoise\(vWorld\.xz \* 1\.3 \+ arkTime \* 0\.25\)\), 0\.0, 0\.8\);/);
     // The silt bed the water lays over the town's pale bank paint, absorbed with depth as the wild's.
     assert.match(water, /vec3 silt = vec3\(0\.147, 0\.105, 0\.054\)/);
-    assert.match(water, /exp\(-freshDepth \* vec3\(0\.24, 0\.1, 0\.17\)\)/);
+    assert.match(water, /exp\(-freshDepth \* vec3\(0\.55, 0\.3, 0\.36\)\) \* mix\(0\.05, 0\.75, daylight\)/);
     // The depth in the vertex colour's green: the canal's 1.5 m, a pond's from its bed (its middle at least 2 m), in a
     // module of its own so the town's worker takes no three with it.
     assert.match(scenery, /import \{FRESH_DEPTH_SCALE\} from "@\/ark-scene\/islands\/town\/fresh-depth";/);

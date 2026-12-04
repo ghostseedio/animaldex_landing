@@ -145,18 +145,25 @@ void main() {
         vec3 skyColour = mix(skyHorizon, skyZenith, pow(clamp(rr.y, 0.0, 1.0), 0.35));
         float bank = 1.0 - smoothstep(0.04, 0.16, rr.y);
         vec3 mirrored = mix(skyColour, vec3(0.03, 0.047, 0.024) * mix(0.12, 1.0, daylight), bank * 0.7);
-        vec3 lakeBody = mix(vec3(0.16, 0.42, 0.36) * 0.62, vec3(0.03, 0.095, 0.09), smoothstep(1.5, 6.0, freshDepth)) * mix(0.1, 1.0, daylight * daylight);
+        vec3 lakeBody = mix(vec3(0.16, 0.42, 0.36) * 0.36, vec3(0.03, 0.095, 0.09), smoothstep(0.6, 3.5, freshDepth)) * mix(0.1, 1.0, daylight * daylight);
         // The bed it shows, as the wild's (\`terrain.ts\`): olive-brown silt, mottled, the light reaching it absorbed with
         // depth (red first). The town's ground under a pond is its pale bank's paint, so the water lays the silt over it
         // itself, all but at the rim, where the bank comes down into the shallows.
         vec3 silt = vec3(0.147, 0.105, 0.054) * (0.8 + 0.4 * vnoise(vWorld.xz * 0.35)) * (0.8 + 0.25 * vnoise(vWorld.xz * 2.1));
-        vec3 bedLit = silt * exp(-freshDepth * vec3(0.24, 0.1, 0.17)) * mix(1.0, 0.92, smoothstep(0.0, 2.0, freshDepth)) * mix(0.08, 1.5, daylight);
-        float bedCover = 0.9 * smoothstep(0.05, 0.45, freshDepth);
-        float mirror = clamp(fresnel, 0.0, 0.8);
+        vec3 bedLit = silt * exp(-freshDepth * vec3(0.55, 0.3, 0.36)) * mix(0.05, 0.75, daylight);
+        // (Coordinator 70, 12-05: a long fade read as a mud smudge. A crisp waterline: the bed is under water a few
+        // centimetres in; the surface's sheen from there on, a little of the sky even looked into from above, so its
+        // ripples and the glint read as a surface; and the water darkens with depth, never a pale haze in the middle.)
+        float bedCover = 0.94 * smoothstep(0.0, 0.12, freshDepth);
+        float mirror = clamp(fresnel + 0.045 * smoothstep(0.0, 0.12, freshDepth) * (0.55 + 0.9 * vnoise(vWorld.xz * 1.3 + arkTime * 0.25)), 0.0, 0.8);
         float under = murk + (1.0 - murk) * bedCover;
         float freshAlpha = mirror + (1.0 - mirror) * under;
-        vec3 freshColour = (mirror * mirrored + (1.0 - mirror) * (murk * lakeBody + (1.0 - murk) * bedCover * bedLit)) / max(freshAlpha, 1e-3) + sunColor * glint * 0.6;
-        gl_FragColor = vec4(freshColour, clamp(max(freshAlpha, min(glint, 1.0)), 0.0, 1.0));
+        // (The sun's glitter on its ripples, not the broad lobe: with the sun low that lobe laid a beige sheen over a
+        // whole waterhole, a plate, not water.)
+        float freshGlint = pow(max(dot(r, view), 0.0), 220.0) * 3.0 + pow(max(dot(r, view), 0.0), 24.0) * 0.015;
+        freshGlint = sunCeiling * (1.0 - exp(-freshGlint / sunCeiling)) * smoothstep(0.0, 0.12, freshDepth);
+        vec3 freshColour = (mirror * mirrored + (1.0 - mirror) * (murk * lakeBody + (1.0 - murk) * bedCover * bedLit)) / max(freshAlpha, 1e-3) + sunColor * freshGlint * 0.6;
+        gl_FragColor = vec4(freshColour, clamp(max(freshAlpha, min(freshGlint, 1.0)), 0.0, 1.0));
         #include <colorspace_fragment>
         #include <fog_fragment>
         return;
