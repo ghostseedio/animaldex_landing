@@ -86,7 +86,11 @@ export function practiceStart(a: Abilities, cell: TerrainCell | null, ground: nu
     // PRACTICE-PEN: a swimmer that breathes air but has no paddle (a sea turtle, a dugong: its paddle pace 0) starts
     // swimming: at the surface it could not move at all (the owner's sweep, the aquarium's ocean tank).
     const level = surfaceY(cell);
-    if (mode === "paddle" && a.canSwim && a.paddle <= 0 && cell.depth > 0.3) mode = "swim";
+    // (And one drawn under the surface by more than its height, a kept tank's turtle at its drawn depth, starts swimming
+    // there: since non-walking air breathers paddle at their swimming pace (be0a56d31, the owner's grebes and loons on
+    // the water), a sea turtle drawn mid-tank was put at the surface.)
+    const under = drawnY !== undefined && drawnY < level - Math.max(a.height, 0.1);
+    if (mode === "paddle" && a.canSwim && (a.paddle <= 0 || under) && cell.depth > 0.3) mode = "swim";
     if (mode === "swim") {
         // (At its drawn depth (a kept tank's: `drawnY`), held to the band the mover swims in: over its bed by 0.1 m (or its
         // deepest dive), under its top. A koi drawn 4 cm over its pond's bed was lifted to that band in its first step,
