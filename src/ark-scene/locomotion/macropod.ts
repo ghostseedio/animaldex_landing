@@ -14,7 +14,8 @@
  * - "The kangaroos changed from the 'pentapedal type' of locomotion to bipedal hopping between 6 and 7 km h-1": here at
  *   6.5 km/h, for a red kangaroo of the length the catalogue stores for it (1.2 m), and for any other kind at the speed
  *   with the same Froude number (Alexander & Jayes 1983: dynamically similar bodies change gait at the same v²/(g·L)),
- *   v ∝ √L, on the body as drawn.
+ *   v ∝ √L, on its head and body (the catalogue's length, no tail: `macropodBodyLength`; the drawn length with the tail,
+ *   1.94 m for the red kangaroo, put its switch at 8.3 km/h, ANIMATIONS via coordinator 70, 12-04).
  * - Hopping, "the number of hops min-1 ... was nearly the same over a wide range of speeds" (Fig. 1b: about 130 to 155
  *   a minute for the 18 kg animal, the hop from about 1.05 to 2.8 m between 8 and 25 km/h): it goes faster by longer
  *   hops (the scene's hop clip, played by the distance it covers, does just that).
@@ -37,18 +38,26 @@ export const PENTAPEDAL_REF_M = 1.2;
 /** Its stride on five legs (m, Fig. 1c: about 0.65 to 0.95 m over 2 to 6 km/h for the 18 kg animal), for the same body. */
 export const PENTAPEDAL_STRIDE_M = 0.8;
 
-/** The speed (m/s) a body this long (m, as drawn) changes from five legs to the hop: the same Froude number. */
+/**
+ * Its head and body (m, no tail) for a body drawn `drawn` m long, tail and all: the drawn length in its kind's proportion
+ * (`stats.ts` arkBody: `metres` head and body, `display` drawn). The length every figure here is for.
+ */
+export function macropodBodyLength(drawn: number, body: {metres: number; display: number}): number {
+    return body.display > 0 ? (drawn * body.metres) / body.display : drawn;
+}
+
+/** The speed (m/s) a body with this head and body (m, `macropodBodyLength`) changes from five legs to the hop: the same Froude number. */
 export function hopSwitchSpeed(lengthM: number): number {
     return PENTAPEDAL_TO_HOP_MS * Math.sqrt(Math.max(lengthM, 0.05) / PENTAPEDAL_REF_M);
 }
 
-/** Its stride on five legs (m) for a body this long (m): the same share of its length. */
+/** Its stride on five legs (m) for a body with this head and body (m): the same share of its length. */
 export function pentapedalStride(lengthM: number): number {
     return PENTAPEDAL_STRIDE_M * (Math.max(lengthM, 0.05) / PENTAPEDAL_REF_M);
 }
 
 /**
- * Whether it hops at this speed (m/s), for a body this long (m), going from what it did (`hopping`): five-legged kinds
+ * Whether it hops at this speed (m/s), for a body with this head and body (m), going from what it did (`hopping`): five-legged kinds
  * hop past the switch speed and walk again under 0.85 of it (no flicker at the edge); `hop` kinds hop whenever they move
  * faster than a slow bound would (half the switch speed).
  */

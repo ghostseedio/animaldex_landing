@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
+import {macropodBodyLength, macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
 import test from "node:test";
 import {abilitiesOf, arthropodPace, cruiseShare, runCover, RUN_CLIP_MOST, provisionalBurst, provisionalDive, schedulesFlight, SPRINT_BURST_S} from "@/ark-control/species";
 import {capFor, topSpeed} from "@/ark-control/rules";
@@ -37,7 +37,7 @@ function expected(slug: string) {
     const runOwn = rf > 1 ? Math.min(walkOwn * rf, real ? real.run * D : Infinity) : 0;
     // (Lane SURFACES: a kangaroo or wallaby walks on five legs and hops, `locomotion/macropod.ts`.)
     const macropod = macropodGait(slug);
-    const paces = macropod ? macropodPaces(macropod, walkOwn, runOwn, D) : null;
+    const paces = macropod ? macropodPaces(macropod, walkOwn, runOwn, macropodBodyLength(D, arkBody({model_slug: slug}))) : null;
     const walk = paces?.walk ?? walkOwn;
     // (SURFACES b037bf030: the top is the catalogue's stated figure, else L1's; the run the speed stat's share of it, never
     // under its clip's own pace, never past its rig's run cover, never over the top: an elephant no longer runs past its

@@ -115,7 +115,7 @@ import {buildMicroScene} from "@/ark-scene/micro-scene";
 import {BAKED_STRIDES, NEAR_STANCE_CLIP, bakedGaitRig, climbClipName, ownPowerAct, rigBasesFrom, rigSetVersion} from "@/ark-scene/rig-clips";
 import {gaitLadder, type GaitLadder} from "@/ark-scene/locomotion/gaits";
 import {BAKED_SLOW_CLIPS, FAST_ONLY_CLIPS, froudeGaitClip, froudeOf, ladderGallops} from "@/ark-scene/locomotion/gait-clip";
-import {macropodGait, macropodHops, pentapedalStride} from "@/ark-scene/locomotion/macropod";
+import {macropodBodyLength, macropodGait, macropodHops, pentapedalStride} from "@/ark-scene/locomotion/macropod";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 
 /** Each rig's gait ladder (`gaits.ts` gaitLadder), worked out once (lane SURFACES, `locomotion/gait-clip.ts`). */
@@ -7718,11 +7718,13 @@ const walkOf = (slug: string): number => {
             const bound = clip("bound");
             const five = gait === "pentapedal" ? clip("pentapedal") : null;
             if (!gait || !(bound || five)) return null;
-            const hops = macropodHops(gait, pace * modelScale, entry.length, state.macropodHop ?? false);
+            // (On its head and body, not its drawn length with the tail: `macropodBodyLength`, the mover's too.)
+            const body = macropodBodyLength(entry.length, arkBody(entry.animal, library.get(slug)?.behaviour?.plan));
+            const hops = macropodHops(gait, pace * modelScale, body, state.macropodHop ?? false);
             state.macropodHop = hops;
             if (hops) return clip("gallop") ?? bound;
             if (five) return five;
-            if (gait === "pentapedal") strideM = pentapedalStride(entry.length);
+            if (gait === "pentapedal") strideM = pentapedalStride(body);
             return bound;
         };
         let want: string | null = null;

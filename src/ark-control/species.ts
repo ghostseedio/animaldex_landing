@@ -50,7 +50,7 @@ import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {floatLine, floatsOnSurface, speciesDepth, type DepthBand, type WaterKind} from "@/ark-scene/sea-depth";
 import {wadeDepth as drawnWadeDepth} from "@/ark-scene/grounding/contact";
 import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
-import {macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
+import {macropodBodyLength, macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
 import {tobogganer} from "@/ark-scene/locomotion/toboggan";
 import {hurriesAtWalk} from "@/ark-scene/locomotion/sidewind";
 import {frogSwims} from "@/ark-scene/locomotion/frog-swim";
@@ -326,7 +326,8 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     // (Lane SURFACES, resume14 item 2.2: a kangaroo or wallaby walks on five legs under its hop's switch speed and hops
     // over it, `locomotion/macropod.ts`; a rig whose only travelling clip is its bound has no run of its own.)
     const macropod = walks ? macropodGait(slug) : null;
-    const paces = macropod ? macropodPaces(macropod, walkOwn, runOwn, D) : null;
+    // (Its head and body, the figures' length: not the drawn length with its tail, `macropodBodyLength`.)
+    const paces = macropod ? macropodPaces(macropod, walkOwn, runOwn, macropodBodyLength(D, arkBody(source, plan))) : null;
     const walk = paces?.walk ?? walkOwn;
     // Its top speed: the figure the catalogue states for its kind (`top-speeds.json`: an ostrich's 70 km/h), else L1's
     // for its size, body plan and speed stat (the scene's chases).

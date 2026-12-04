@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {abilitiesOf} from "@/ark-control/species";
-import {hopSwitchSpeed, macropodGait, macropodHops, macropodPaces, pentapedalStride, PENTAPEDAL_TO_HOP_MS} from "@/ark-scene/locomotion/macropod";
+import {hopSwitchSpeed, macropodBodyLength, macropodGait, macropodHops, macropodPaces, pentapedalStride, PENTAPEDAL_TO_HOP_MS} from "@/ark-scene/locomotion/macropod";
 import {arkBody} from "@/ark-scene/stats";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 
@@ -35,7 +35,9 @@ test("the switch at 6.5 km/h for the red kangaroo's stored 1.2 m, at the same Fr
 test("steered (page and server alike): its walk is on five legs, its run a hop, for every macropod", () => {
     for (const slug of ["red-kangaroo", "red-necked-wallaby", "agile-wallaby", "parma-wallaby", "quokka", "dusky-pademelon"]) {
         const a = abilitiesOf(slug);
-        const D = arkBody({model_slug: slug}, intelProfile(slug).plan).display;
+        const body = arkBody({model_slug: slug}, intelProfile(slug).plan);
+        // (Its head and body, no tail: the figures' length.)
+        const D = macropodBodyLength(body.display, body);
         const at = hopSwitchSpeed(D);
         assert.ok(a.run >= 1.25 * at - 1e-9 && a.sprint >= a.run, `${slug}: run ${a.run} sprint ${a.sprint} switch ${at}`);
         if (macropodGait(slug) === "pentapedal") assert.ok(a.walk <= 0.85 * at + 1e-9 && !macropodHops("pentapedal", a.walk, D, false), `${slug}: walk ${a.walk}`);
@@ -43,6 +45,20 @@ test("steered (page and server alike): its walk is on five legs, its run a hop, 
     }
     // A run it already had is kept when it is a hop.
     assert.deepEqual(macropodPaces("hop", 1.5, 3.4, 0.9), {walk: 1.5, run: 3.4});
+});
+
+test("the red kangaroo switches at 6.5 km/h, steered and in the scene: on its head and body (1.2 m), not its drawn length with the tail (1.94 m)", () => {
+    // (ANIMATIONS via coordinator 70, 12-04: on the drawn length it switched at about 8.3 km/h, over Dawson & Taylor's 6 to 7.)
+    const body = arkBody({model_slug: "red-kangaroo"}, intelProfile("red-kangaroo").plan);
+    assert.ok(body.display > body.metres * 1.4, `drawn with its tail: ${body.display} m of ${body.metres} m`);
+    // The scene: the drawn length it is drawn at, and a young one at half of it.
+    assert.ok(Math.abs(hopSwitchSpeed(macropodBodyLength(body.display, body)) * 3.6 - 6.5) < 1e-9);
+    assert.ok(Math.abs(hopSwitchSpeed(macropodBodyLength(body.display / 4, body)) * 3.6 - 3.25) < 1e-9, "a quarter as long, half the speed");
+    assert.ok(Math.abs(pentapedalStride(macropodBodyLength(body.display, body)) - 0.8) < 1e-9);
+    // Steered (page and server alike): its walk on five legs under 6.5 km/h, its run a hop over it.
+    const a = abilitiesOf("red-kangaroo");
+    assert.ok(a.walk * 3.6 <= 0.85 * 6.5 + 1e-9, `walk ${(a.walk * 3.6).toFixed(2)} km/h`);
+    assert.ok(a.run * 3.6 >= 1.25 * 6.5 - 1e-9, `run ${(a.run * 3.6).toFixed(2)} km/h`);
 });
 
 test("a rig's own five-legged walk (`pentapedal`, ANIMATIONS 12-04) plays from its rows: feet planted, no driver over it", async () => {
