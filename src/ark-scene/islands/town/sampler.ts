@@ -15,6 +15,7 @@
  * Pure in the plan and the open enclosures: the same for every viewer.
  */
 
+import {arkWorld} from "@/ark-scene/world";
 import {domeBoardwalkTop} from "@/ark-scene/islands/town/dome-boardwalk";
 import {DOME, domePerches} from "@/ark-scene/islands/town/dome";
 import type {ArkZone} from "@/ark-scene/types";
@@ -263,7 +264,10 @@ export function townSamplerData(open: readonly string[], origin: {x: number; z: 
         else if (o.kind === "barrier" && o.hard) fillLine(o.line, 2.5);
     }
     // (Lane TB: the garden rooms and the raised garden ponds stand in the way too: nobody walks through their glass.)
-    for (const b of homeSiteFootprints(townHouseholds(plan), plan)) fillPoly(corners(b), 0.5);
+    // (Lane SURFACES 12-04, world v3: they are drawn only where a household keeps pets in them (`render/pet-homes.ts`),
+    // 244 of them invisible walls in the back gardens; the walkers' cells read this raster, so they are not in it. The
+    // page keeps its walkers out of the ones it draws (`drawn-homes.ts`); the scene's colliders keep its acts out of all.)
+    if (arkWorld() !== "v3") for (const b of homeSiteFootprints(townHouseholds(plan), plan)) fillPoly(corners(b), 0.5);
 
     // The places.
     const points: AttachPoint[] = [];

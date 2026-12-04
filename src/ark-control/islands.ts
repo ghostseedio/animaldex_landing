@@ -149,11 +149,14 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
     const {townWaterSurface} = await import("@/ark-scene/islands/town/drawn-ground");
     const pens = await townPens(open);
     const extra = await townMasonry(open);
-    const built = solidsFromColliders([...colliders.filter((c) => !extra.replaced.has(c.id)), ...extra.solids]);
+    const {arkWorld} = await import("@/ark-scene/world");
+    // (Lane SURFACES 12-04: the garden rooms and raised garden ponds are drawn only for the households that keep pets in
+    // them; 244 were invisible walls. On v3 they are not the island's: the page adds the ones it draws, `drawn-homes.ts`.)
+    const homes = arkWorld() === "v3" ? (c: ColliderLike) => c.id.startsWith(GARDEN_ROOM_COLLIDER) : () => false;
+    const built = solidsFromColliders([...colliders.filter((c) => !extra.replaced.has(c.id) && !homes(c)), ...extra.solids]);
     // (Lane SURFACES, coordinator 70 for the owner, 2026-12-04: "town rocks: solid as drawn". The zoo's rocks a body
     // stands on, walks round and climbs are its drawn rocks' triangles, as the wild island's (`rock-surfaces.ts`); the
     // rock solids they stand for are left out. World v3 only, as the wild island's.)
-    const {arkWorld} = await import("@/ark-scene/world");
     const rocks = arkWorld() === "v3" ? await townRocks(open, built) : null;
     const solids = rocks ? built.filter((s) => !rocks.replaced.has(s.id)) : built;
     // (Lane SURFACES, coordinator 70, 2026-12-04: "the town ground: drawn roads, pavements and lawns in the control's
@@ -249,6 +252,9 @@ function solidsKey(solids: readonly Solid[]): string {
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
     return `${solids.length}:${(h >>> 0).toString(36)}`;
 }
+
+/** A garden room's collider id prefix (`islands/town/solids.ts` GARDEN_ROOM, as `colliders.ts` names it). */
+const GARDEN_ROOM_COLLIDER = "town:garden-room:";
 
 /** A body walks a breakwater's walkway at this height (m): its stone to the town's level, its slab 0.3 m over it. */
 const BREAKWATER_DECK = 0.3;
@@ -432,7 +438,10 @@ export async function townCollidersFor<C extends {id: string}>(list: readonly C[
     // (A waterhole's soft circle, paths only (`colliders.ts` habitat items), is its water now, `pools.ts` pondAt: the
     // server's solids never had it; practice's body check counted it, and stopped a heron a metre short of the water.)
     const water = (c: C) => (c as unknown as {kind?: string; soft?: boolean}).kind === "pond" && Boolean((c as unknown as {soft?: boolean}).soft);
-    return [...list.filter((c) => !extra.replaced.has(c.id) && !water(c)), ...moved];
+    // (And on v3 no garden room nor raised garden pond: the island's have none, `islandSource`.)
+    const {arkWorld} = await import("@/ark-scene/world");
+    const home = (c: C) => arkWorld() === "v3" && c.id.startsWith(GARDEN_ROOM_COLLIDER);
+    return [...list.filter((c) => !extra.replaced.has(c.id) && !water(c) && !home(c)), ...moved];
 }
 
 /** The pools' key in the atlas's version (their levels and beds to the centimetre). */

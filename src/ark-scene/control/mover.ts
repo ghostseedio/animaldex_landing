@@ -17,6 +17,7 @@
  * No DOM and no three.js: the scene asks it for poses (`puppetOf`).
  */
 
+import {arkWorld} from "@/ark-scene/world";
 import {landSpace} from "@/ark-control/jump";
 import {hurdleAhead} from "@/ark-control/hurdle";
 import {LiveCrossing, tooFarWord} from "@/ark-scene/control/crossing";
@@ -123,7 +124,10 @@ export class ControlWorld {
             if (!island) continue;
             const sampler = localSampler(island.sampler, island.origin);
             const source = await islandSource(id, sampler, {open: island.open, code: options.code});
-            out.set(id, {terrain: new LazyTerrain(source, options.cap ?? LAZY_CELLS), origin: {x: island.origin.x, z: island.origin.z}, half: source.half});
+            const terrain = new LazyTerrain(source, options.cap ?? LAZY_CELLS);
+            out.set(id, {terrain, origin: {x: island.origin.x, z: island.origin.z}, half: source.half});
+            // (Lane SURFACES: the town's drawn garden rooms and ponds, the page's alone, `drawn-homes.ts`; v3, as the island's.)
+            if (id === "town" && arkWorld() === "v3") (await import("@/ark-scene/islands/town/drawn-homes")).attachDrawnHomes(terrain.solids ?? null);
         }
         return new ControlWorld(out);
     }

@@ -141,7 +141,7 @@ export function townColliderList(open: readonly string[], origin: {x: number; z:
 const KIND: Record<SolidKind, Collider["kind"]> = {rock: "rock", mound: "rock", log: "log", stump: "log", post: "post", trunk: "trunk", pond: "pond", hay: "hay", trough: "building", shelter: "building", garden_room: "building", bush: "shrub", bramble: "shrub", bed: "shrub", deck: "log", rail: "post"};
 
 /** A town solid as a collider at the island's origin. */
-function solidCollider(s: TownSolid, ox: number, oz: number): Collider {
+export function solidCollider(s: TownSolid, ox: number, oz: number): Collider {
     const base = {kind: KIND[s.kind], id: `town:${s.id}`, y0: s.base, y1: s.top, gap: s.gap};
     if (s.shape === "circle") return {...base, shape: "circle", cx: s.x + ox, cz: s.z + oz, r: s.r, reach: s.r};
     if (s.shape === "box") return {...base, shape: "box", cx: s.x + ox, cz: s.z + oz, cos: Math.cos(-s.rot), sin: Math.sin(-s.rot), hx0: -s.hw, hx1: s.hw, hz0: -s.hd, hz1: s.hd, reach: Math.hypot(s.hw, s.hd)};

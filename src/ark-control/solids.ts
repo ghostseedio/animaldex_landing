@@ -199,6 +199,8 @@ export class SolidIndex {
     private forestOut: ReadonlySet<string> | null = null;
     private forestIn: SolidIndex | null = null;
     private readonly forestScratch: Solid[] = [];
+    private homesIn: SolidIndex | null = null;
+    private readonly homesScratch: Solid[] = [];
 
     constructor(list: readonly Solid[]) {
         this.list = list;
@@ -230,6 +232,7 @@ export class SolidIndex {
             }
         }
         if (this.forestIn) for (const s of this.forestIn.near(x, z, r, this.forestScratch)) out.push(s);
+        if (this.homesIn) for (const s of this.homesIn.near(x, z, r, this.homesScratch)) out.push(s);
         return out;
     }
 
@@ -240,6 +243,15 @@ export class SolidIndex {
     setForest(out: ReadonlySet<string> | null, added: readonly Solid[] | null): void {
         this.forestOut = out && out.size ? out : null;
         this.forestIn = added && added.length ? new SolidIndex(added) : null;
+    }
+
+    /**
+     * The page's drawn garden rooms and raised garden ponds (lane SURFACES 12-04, `town/drawn-homes.ts`): drawn only for
+     * the households that keep pets in them, which the page alone knows, so they are not the island's (the server has
+     * none: the page's walkers are kept out of what it draws, the server never stricter). Null: none.
+     */
+    setHomes(added: readonly Solid[] | null): void {
+        this.homesIn = added && added.length ? new SolidIndex(added) : null;
     }
 
     /** The solid a body standing at (x, z) with its feet at `base` touches (the deepest), or null. */

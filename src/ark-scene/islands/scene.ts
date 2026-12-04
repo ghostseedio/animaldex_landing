@@ -9,6 +9,7 @@
  * Everything here answers in world coordinates; the town's own modules work in its local frame (+ the origin).
  */
 
+import {setDrawnHomes} from "@/ark-scene/islands/town/drawn-homes";
 import {DataTexture, NearestFilter, RedFormat, UnsignedByteType, type Group, type Mesh, type ShaderMaterial, type Texture} from "three";
 import type {Placement} from "@/ark-scene/placement";
 import type {ArkAnimal} from "@/ark-scene/types";
@@ -425,6 +426,8 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
         }
         petHomes = buildPetHomes(used, Array.from(rooms.values()));
         town.root.add(petHomes.group);
+        // (Lane SURFACES: the walkers are kept out of the garden rooms and ponds drawn, and only those.)
+        setDrawnHomes(petHomes.homes);
         petFloors = petHomes.floors;
         walkSurfacesNow();
     };

@@ -14,7 +14,7 @@
  */
 
 import {Group, Mesh, type BufferAttribute, type BufferGeometry, type Material} from "three";
-import {hashText, rng} from "@/ark-scene/islands/town/geom";
+import {hashText, rng, type Box} from "@/ark-scene/islands/town/geom";
 import {homeDisplayFloors, perchHeight, POND_SIZE, type HomeDisplay, type HomeSite} from "@/ark-scene/islands/town/tanks";
 import {at, Geo, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
 import {apartmentLayout, DUVET_HEX, type HomeRoom} from "@/ark-scene/islands/town/home-rooms";
@@ -22,7 +22,13 @@ import {barsMaterial, cutAttribute, cutawayMaterial, cutEye, followEye, glassMat
 
 type RGB = [number, number, number];
 
-export type PetHomes = {group: Group; floors: Float32Array; dispose: () => void};
+export type PetHomes = {
+    group: Group;
+    floors: Float32Array;
+    dispose: () => void;
+    /** The garden rooms and raised garden ponds drawn (their sites' boxes, `tanks.ts` homeSiteFootprints): the walkers' solids, `drawn-homes.ts`. */
+    homes: Box[];
+};
 
 /**
  * `BufferAttribute.onUpload`: the page's copy of a layer's arrays let go once the GPU has it, as `zoo-houses.ts` does for its
@@ -302,12 +308,16 @@ export function buildPetHomes(used: ReadonlyArray<{site: HomeSite; displays: Rea
     const parts: Parts = {shell: new Geo(), inside: new Geo(), outdoor: new Geo(), glow: new Geo(), glass: new Geo(), water: new Geo(), bars: new Geo()};
     const ranges: Array<{from: number; to: number; x: number; y: number; z: number; h: number}> = [];
     const ids = new Set<string>();
+    const homes: Box[] = [];
     for (const {site, displays} of used) {
         // (p5 (homes): a garden room with pets living in it is drawn too, with a basket and a rug for them.)
         const lived = rooms.find((r) => r.kind === "garden_room" && r.building === site.household);
         const indoors = Boolean(lived) || ["tank", "cage", "vivarium"].some((form) => displays.has(site.displays[form as "tank"].id));
         if (lived && site.kind === "garden_room") gardenRoomThings(lived, parts);
-        if (indoors && site.kind === "garden_room") room(site, parts, ranges);
+        if (indoors && site.kind === "garden_room") {
+            room(site, parts, ranges);
+            homes.push(site.box);
+        }
         if (indoors && site.kind !== "garden_room") {
             // A flat's low cabinet on its balcony or patio.
             const fr: Frame = {x: site.box.x, y: site.floor, z: site.box.z, rot: site.box.rot};
@@ -325,7 +335,10 @@ export function buildPetHomes(used: ReadonlyArray<{site: HomeSite; displays: Rea
             else if (form === "cage") cage(d, parts);
             else vivarium(d, parts);
         }
-        if (site.displays.pond && displays.has(site.displays.pond.id)) pond(site.displays.pond, parts);
+        if (site.displays.pond && displays.has(site.displays.pond.id)) {
+            pond(site.displays.pond, parts);
+            if (site.pond) homes.push(site.pond);
+        }
     }
     // p5 (homes): the tower apartments with pets living in them (their glazed bays are the tower's: `render/buildings.ts`).
     for (const r of rooms) if (r.kind === "apartment") apartment(r, parts);
@@ -363,6 +376,7 @@ export function buildPetHomes(used: ReadonlyArray<{site: HomeSite; displays: Rea
     return {
         group,
         floors: homeDisplayFloors(used.map((u) => u.site), ids),
+        homes,
         dispose: () => {
             for (const mesh of meshes) mesh.geometry.dispose();
             for (const material of materials) material.dispose();

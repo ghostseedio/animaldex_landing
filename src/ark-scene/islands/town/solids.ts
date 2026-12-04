@@ -242,12 +242,18 @@ export function townSolids(open: readonly string[], plan: TownPlan = townPlan())
     // (Whenever the plan has the dome, not only when it is the one cached object: a copy of the plan is the same town, and
     // `townSolids` is a pure function of the plan, `ark-solid-props.test.ts`.)
     if (plan.zoo.slots.some((s) => s.annex === "dome")) out.push(...domeBoardwalkSolids());
-    homeSiteFootprints(townHouseholds(plan), plan).forEach((b, k) => {
-        const g = townHeight(b.x, b.z);
-        out.push({id: `garden-room:${k}`, kind: "garden_room", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: g - 0.3, top: g + 2.6, gap: 0});
-    });
+    homeSiteFootprints(townHouseholds(plan), plan).forEach((b, k) => out.push(gardenRoomSolid(b, `${GARDEN_ROOM}${k}`)));
     if (plan === townPlan()) memo.set(key, out);
     return out;
+}
+
+/** A garden room's or a raised garden pond's solid id prefix (`town:garden-room:<k>` as a collider). */
+export const GARDEN_ROOM = "garden-room:";
+
+/** A household's garden room or raised garden pond (`tanks.ts` homeSiteFootprints), solid to its glass roof's height. */
+export function gardenRoomSolid(b: Box, id: string): TownSolid {
+    const g = townHeight(b.x, b.z);
+    return {id, kind: "garden_room", shape: "box", x: b.x, z: b.z, hw: b.w / 2, hd: b.d / 2, rot: b.rot, base: g - 0.3, top: g + 2.6, gap: 0};
 }
 
 function scatterSolids(out: TownSolid[], e: ZooEnclosure): void {
