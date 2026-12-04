@@ -913,7 +913,9 @@ function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: num
     const landing = smooth && input.land && !(next.t < next.switchUntil);
     if (!smooth && next.t < next.switchUntil && next.clip === "takeoff") vy = Math.max(a.fly * 0.35, 0.8);
     else if (next.t < next.switchUntil && next.clip === "takeoff") vy = approach(s.vy, Math.min(Math.max(a.fly * 0.35, 0.8), 3), (Math.min(Math.max(a.fly * 0.35, 0.8), 3) / 0.25) * dt);
-    else if (landing) vy = -Math.min(Math.max(0.4, above * 0.8), 2.5, Math.max(a.fly * 0.4, 0.5));
+    // (Live, a hoverer asked to land where it hangs comes down as a steered one does: held at a hover it had no sink, so a
+    // buzzard over a sea stack's top waited 1.5 m over it for good once buzzards hovered, 3a30bcb7c. SURFACES 12-05.)
+    else if (landing || (!smooth && input.land && a.hover && next.speed < 0.4 && !(next.t < next.switchUntil))) vy = -Math.min(Math.max(0.4, above * 0.8), 2.5, Math.max(a.fly * 0.4, 0.5));
     else if (diving) vy = -Math.min(a.fly * 1.2, 20);
     else if (climbing) vy = a.fly * 0.5 * Math.min(input.vertical, 1);
     else if (input.vertical < -0.2) vy = -a.fly * 0.6 * Math.min(-input.vertical, 1);
