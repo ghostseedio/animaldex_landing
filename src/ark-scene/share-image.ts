@@ -3,9 +3,11 @@
  * a file (a photo's PNG, a clip's video) handed to the device's share sheet where the browser can share files (Web Share
  * level 2: phones, Safari, the iOS app's web view), otherwise saved as a download (a desktop browser).
  *
- * In the apps' web view without file sharing (Android's), the app is also told, `{type: "ark:share-image", ...}` over the
- * embed's bridge (`webkit.messageHandlers.ark`, `window.AndroidArk`), for when the apps take it (they do not yet: the
- * download is still tried).
+ * In the apps' web view without file sharing (Android's), or for Save, the app is told instead,
+ * `{type: "ark:share-image", ..., prefer}` over the embed's bridge (`webkit.messageHandlers.ark`, `window.AndroidArk`),
+ * and the browser download is skipped (a web view does not download a blob). `prefer` is "share" (the app's share sheet;
+ * Android saves to the gallery first) or "download" (Save: the app saves to the gallery, no sheet). Apps 3.4 and later
+ * take it; an older app ignores the message (its web view never downloaded either).
  *
  * Says what happened, so both lanes count it the same way (counts only, `ark-measure.ts`): "shared", "downloaded", or
  * "cancelled" (the sheet dismissed, or nothing could take it).
@@ -26,7 +28,7 @@ type ShareNavigator = {
     canShare?: (data: {files?: File[]}) => boolean;
 };
 
-type BridgeWindow = {
+export type BridgeWindow = {
     webkit?: {messageHandlers?: {ark?: {postMessage: (message: unknown) => void}}};
     AndroidArk?: {postMessage: (text: string) => void};
 };
@@ -52,8 +54,14 @@ export function shareFileName(base: string, extension: string): string {
     return `${clean || "animaldex-ark"}.${extension.replace(/^\./, "")}`;
 }
 
-function tellApp(win: BridgeWindow, input: ShareFileInput, dataUrl: string): boolean {
-    const message = {type: "ark:share-image", name: input.file.name, mime: input.file.type, dataUrl, title: input.title, text: input.text ?? null, url: input.url ?? null};
+/** The bridge message (exported for the test). */
+export function shareImageMessage(input: ShareFileInput, dataUrl: string, prefer: "share" | "download") {
+    return {type: "ark:share-image", name: input.file.name, mime: input.file.type, dataUrl, title: input.title, text: input.text ?? null, url: input.url ?? null, prefer};
+}
+
+/** Tells the app (true when a bridge took the message). Exported for the test. */
+export function tellApp(win: BridgeWindow, input: ShareFileInput, dataUrl: string, prefer: "share" | "download"): boolean {
+    const message = shareImageMessage(input, dataUrl, prefer);
     try {
         const ios = win.webkit?.messageHandlers?.ark;
         if (ios && typeof ios.postMessage === "function") {
@@ -118,7 +126,8 @@ export async function shareFile(input: ShareFileInput, prefer: "share" | "downlo
     const win = window as unknown as BridgeWindow;
     if (win.webkit?.messageHandlers?.ark || win.AndroidArk) {
         try {
-            tellApp(win, input, await readDataUrl(input.file));
+            // The app takes it: no browser download (a web view would not save a blob, or would leave the page for it).
+            if (tellApp(win, input, await readDataUrl(input.file), prefer)) return prefer === "download" ? "downloaded" : "shared";
         } catch {
             // (Read failed: the download below.)
         }

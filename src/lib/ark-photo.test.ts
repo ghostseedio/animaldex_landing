@@ -91,3 +91,19 @@ test("Pro is unknown (locked) until GROWTH's gate is handed in", () => {
     assert.equal(offered, "photo_filter");
     setPhotoProGate({isPro: () => null, onChange: () => () => undefined, offer: () => undefined});
 });
+
+test("share-image: the app is told with prefer, and a bridge that takes it means no browser download", async () => {
+    const {shareImageMessage, tellApp} = await import("@/ark-scene/share-image");
+    const input = {file: new File([new Uint8Array([1, 2])], "zebra.png", {type: "image/png"}), title: "Plains Zebra", text: "Seen on the Ark", url: "https://animaldex.app/ark"};
+    assert.deepEqual(shareImageMessage(input, "data:image/png;base64,AQI=", "download"), {
+        type: "ark:share-image", name: "zebra.png", mime: "image/png", dataUrl: "data:image/png;base64,AQI=", title: "Plains Zebra", text: "Seen on the Ark", url: "https://animaldex.app/ark", prefer: "download",
+    });
+    const ios: unknown[] = [];
+    assert.equal(tellApp({webkit: {messageHandlers: {ark: {postMessage: (m) => ios.push(m)}}}}, input, "data:,", "share"), true);
+    assert.equal((ios[0] as {prefer: string}).prefer, "share");
+    const android: string[] = [];
+    assert.equal(tellApp({AndroidArk: {postMessage: (t) => android.push(t)}}, input, "data:,", "download"), true);
+    assert.equal(JSON.parse(android[0]).prefer, "download");
+    assert.equal(tellApp({AndroidArk: {postMessage: () => { throw new Error("gone"); }}}, input, "data:,", "share"), false);
+    assert.equal(tellApp({}, input, "data:,", "share"), false);
+});
