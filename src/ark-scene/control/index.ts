@@ -28,7 +28,7 @@ import type {Abilities} from "@/ark-control/species";
 import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
 import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld, type ChaseFrame} from "@/ark-scene/control/camera";
-import {buttonId, buttonLabel, ControlHud, HUD_WORDS, hudButtons, outcomeLine, type ActionState} from "@/ark-scene/control/hud";
+import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState} from "@/ark-scene/control/hud";
 import {behaviourClipsAt, behavioursOf, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
 import {ControlMover, puppetOf, type ControlAnimal, type ControlMoverOptions, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
@@ -61,6 +61,8 @@ export interface ControlDriver {
     abilities(): Abilities | null;
     /** PC-FEEL item 6: the HUD's word on the hurdle ahead (an auto-jump, or why not), or null. */
     hurdleWord?(): string | null;
+    /** PC-FEEL item 5 (public readiness): the session's time left and today's (s), the server's METER; null: not known yet. */
+    limits?(): {sessionLeft: number; dayLeft: number} | null;
     /** An engine act has the body (live; practice never has one). */
     hold(on: boolean): void;
     reseed(at: {x: number; z: number; yaw: number}): void;
@@ -338,6 +340,10 @@ export class LiveDriver implements ControlDriver {
         }
     }
 
+    limits(): {sessionLeft: number; dayLeft: number} | null {
+        return this.meter ? {sessionLeft: this.meter.sessionLeft, dayLeft: this.meter.dayLeft} : null;
+    }
+
     /** Below the strike line by the server's last METER (meters.ts `STRIKE_MIN_STAMINA`; lying spent is below it too). */
     private spent(): boolean {
         return this.meter !== null && this.meter.stamina < STRIKE_MIN_STAMINA;
@@ -518,7 +524,8 @@ export class PlayerControl {
             this.hudAt = now;
             const line = this.line && this.line.until > now ? this.line.text : null;
             const blocked = frame?.pose.blocked ? HUD_WORDS.blocked[frame.pose.blocked] : (this.driver.hurdleWord?.() ?? null);
-            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars: this.o.bars?.() ?? null, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions: this.driver.actions()});
+            const actions = this.driver.actions();
+            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars: this.o.bars?.() ?? null, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions, left: this.driver.limits?.() ?? null, goal: goalLine(actions)});
         }
         return {frame, camera: this.cameraPose};
     }

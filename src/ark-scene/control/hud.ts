@@ -43,6 +43,8 @@ export const HUD_WORDS = {
     void: {off: "Player Control was paused, so the act didn't happen", late: "Too late: the moment passed", hunter_gone: "The hunter had gone", prey_gone: "The prey had gone", island_changed: "They were no longer on the same island", hunter_fed: "It had already eaten", too_few: "Too few of its kind are left to hunt"} satisfies Record<VoidReason, string>,
     /** Why Hunt or Court is greyed (owner: no dead button without a reason): spent (meters.ts `canStrike`), or nothing in reach. */
     greyed: {spent: "Too tired to strike: let it rest", noPrey: "Nothing it eats within reach", noPartner: "No partner within reach"},
+    /** The one-line goal (`goalLine`). */
+    goal: {hunter: "Roam as it does, hunt what it eats, and rest when its stamina runs low", explorer: "Roam its island as it does, and rest when its stamina runs low"},
     /** A controlled hunter locked on to this player's animal (the `threat` act). */
     hunted: "A hunter is on you: run to break away!",
     /** Hunt while not hungry (owner: "if their animal has no hunger it won't eat but it can still hunt"). */
@@ -122,7 +124,32 @@ export type HudState = {
     line: string | null;
     buttons: HudButton[];
     actions: ActionState[];
+    /** PC-FEEL item 5: the session's time left and today's (s), from the server (live); null: practice or not yet known. */
+    left?: {sessionLeft: number; dayLeft: number} | null;
+    /** PC-FEEL item 5: what to do, in one line (`goalLine`). */
+    goal?: string | null;
 };
+
+/** A time left as a player reads it: "18 min", "1 min 05 s" under two minutes, "0 s". */
+export function timeLeftWords(s: number): string {
+    const t = Math.max(0, Math.floor(s));
+    if (t >= 120) return `${Math.floor(t / 60)} min`;
+    if (t >= 60) return `1 min ${String(t - 60).padStart(2, "0")} s`;
+    return `${t} s`;
+}
+
+/** The session's line: "18 min left · 52 min today" (the shorter of the two ends it). */
+export function limitsLine(left: {sessionLeft: number; dayLeft: number}): string {
+    return left.dayLeft < left.sessionLeft ? `${timeLeftWords(left.dayLeft)} left today` : `${timeLeftWords(left.sessionLeft)} left · ${timeLeftWords(left.dayLeft)} today`;
+}
+
+/**
+ * PC-FEEL item 5 (owner: "ready for the public"): the one-line goal a first-time player meets, from what its kind can
+ * do here (a hunter: hunt what it eats), always with the stamina it runs on.
+ */
+export function goalLine(actions: readonly ActionState[]): string {
+    return actions.some((a) => a.id === "hunt") ? HUD_WORDS.goal.hunter : HUD_WORDS.goal.explorer;
+}
 
 const BTN = "pointer-events-auto rounded-full px-3 py-2 text-[13px] font-semibold backdrop-blur-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
 
@@ -134,6 +161,8 @@ export class ControlHud {
     private readonly barRows = new Map<ArkBarKey, {row: HTMLSpanElement; fill: HTMLSpanElement}>();
     private barKeys = "";
     private readonly notice: HTMLSpanElement;
+    private readonly goal: HTMLSpanElement;
+    private readonly left: HTMLSpanElement;
     private readonly line: HTMLParagraphElement;
     private readonly buttons: HTMLDivElement;
     private readonly knob: HTMLSpanElement | null;
@@ -165,10 +194,17 @@ export class ControlHud {
         this.root.append(top);
         const panel = el("div", `${HUD_GLASS} absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl px-3 py-2 text-[12px]`);
         panel.append(el("span", "font-semibold", o.name));
+        // (PC-FEEL item 5: what to do, in one line; then, under the bars, the time it has.)
+        this.goal = el("span", "hidden max-w-[15rem] text-[11px] leading-snug text-white/80");
+        this.goal.dataset.arkGoal = "";
+        panel.append(this.goal);
         // (PC-FEEL: the one bar set, the selection box's rows and the steering two after them: `bar-set.ts`.)
         this.barBox = el("div", "flex flex-col gap-1");
         this.barBox.dataset.arkBars = "";
         panel.append(this.barBox);
+        this.left = el("span", "hidden text-[11px] text-white/80");
+        this.left.dataset.arkLeft = "";
+        panel.append(this.left);
         this.notice = el("span", "hidden text-amber-200");
         panel.append(this.notice);
         this.root.append(panel);
@@ -257,6 +293,13 @@ export class ControlHud {
     /** The HUD now (cheap: the buttons are rebuilt only when they change). */
     update(s: HudState): void {
         this.drawBars(s);
+        const goal = s.goal ?? "";
+        if (this.goal.textContent !== goal) this.goal.textContent = goal;
+        this.goal.classList.toggle("hidden", !goal);
+        const left = s.left ? limitsLine(s.left) : "";
+        if (this.left.textContent !== left) this.left.textContent = left;
+        this.left.classList.toggle("hidden", !left);
+        this.left.classList.toggle("text-amber-200", Boolean(s.left && Math.min(s.left.sessionLeft, s.left.dayLeft) < 120));
         this.notice.textContent = s.notice ?? "";
         this.notice.classList.toggle("hidden", !s.notice);
         this.line.textContent = s.line ?? "";

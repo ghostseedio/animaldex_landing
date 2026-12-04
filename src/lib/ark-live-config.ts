@@ -144,7 +144,13 @@ export function controlLine(kind: "refused" | "ended", reason: string | null | u
             sign_out: "Control ended: signed out.",
             off: "Control is switched off just now.",
             shutdown: "Control ended: the Ark's live room restarted.",
-            left: "Control ended: it left the island's edge."
+            left: "Control ended: it left the island's edge.",
+            // (PC-FEEL item 5: every end a player can meet says why.)
+            island: "Control ended: it crossed to the other island.",
+            rejections: "Control ended: too many moves the Ark couldn't accept.",
+            slow: "Control ended: the connection was too slow.",
+            replaced: "Control ended: you took control on another screen.",
+            lost: "Control ended: the connection was lost."
         };
         return why[reason ?? "player"] ?? "Control ended.";
     }
@@ -176,7 +182,12 @@ export function controlLine(kind: "refused" | "ended", reason: string | null | u
         moved: "It moved island: press Control again.",
         store: "The Ark's live room is busy: try again soon.",
         slow: "The connection is too slow just now.",
-        network: "Couldn't reach the Ark: try again."
+        network: "Couldn't reach the Ark: try again.",
+        // (PC-FEEL item 5: every refusal a player can meet says why.)
+        human: "This one can't be steered: only animals can.",
+        no_key: "Control can't start just now: try again later.",
+        bad_request: "Control couldn't start: reload the page and try again.",
+        cross_site: "Control couldn't start from this page: reload the Ark and try again."
     };
     return why[reason ?? "off"] ?? "Control isn't available just now.";
 }
