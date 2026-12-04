@@ -18,7 +18,7 @@ import type {IslandId} from "@/ark-control/islands";
 import type {ArkZone} from "@/ark-scene/types";
 import type {ClientLink, Room} from "@/ark-control/room";
 import type {StartPose} from "@/ark-control/protocol";
-import type {BondAnswer, BondRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
+import type {BondAnswer, BondRequest, ChallengeAct, ChallengeRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
 import type {MemoryStore} from "@/ark-control/memory-store";
 import {abilitiesOf} from "@/ark-control/species";
 
@@ -111,7 +111,7 @@ export class FakeLink implements ClientLink {
 /** The act id the fake engine answers with. */
 export const ACT_ID = "00000000-0000-4000-8000-0000000000ac";
 
-type Endpoint = "session-check" | "hunt" | "bond" | "move";
+type Endpoint = "session-check" | "hunt" | "bond" | "move" | "challenge";
 
 /** The facts a session check answers for an animal nobody added (decision 548): a red fox on grassland. */
 export const FOX_FACTS: CheckFacts = {move: "walk", slug: "red-fox", zone: "grassland", area: null, enclosure: null};
@@ -139,6 +139,7 @@ export class FakeEngine implements EngineClient {
     hunted: (r: HuntRequest) => {ok: true; act: HuntAct} | EngineRefusal = () => ({ok: true, act: {id: ACT_ID, step: 47219, at: 491.86, t: 491.8551, result: "missed", preyId: null}});
     bonded: (r: BondRequest) => BondAnswer = () => ({ok: true, act: {id: ACT_ID, kind: "bond", decidesAt: 492}});
     moved: (r: MoveRequest) => {ok: true; act: MoveAct} | EngineRefusal = (r) => ({ok: true, act: {id: ACT_ID, kind: "move", move: r.move, step: 47220, at: 491.9}});
+    challenged: (r: ChallengeRequest) => {ok: true; act: ChallengeAct} | EngineRefusal = (r) => ({ok: true, act: {id: ACT_ID, kind: "challenge", result: "won", rivalId: r.rivalId, femaleId: r.femaleId, step: 47221, at: 491.9}});
     hang = false;
     fail = false;
     private pending: Array<() => void> = [];
@@ -172,6 +173,9 @@ export class FakeEngine implements EngineClient {
     }
     hunt(r: HuntRequest) {
         return this.reply("hunt", r, () => this.hunted(r));
+    }
+    challenge(r: ChallengeRequest) {
+        return this.reply("challenge", r, () => this.challenged(r));
     }
     bond(r: BondRequest) {
         return this.reply("bond", r, () => this.bonded(r));

@@ -190,6 +190,46 @@ export function courtDisplayOf(slug: string): KindBehaviour {
     return out;
 }
 
+/**
+ * CHALLENGE (ARK-FOOD, owner 12-04; app DECISIONS 614): what a steered male plays when he challenges a rival, for his
+ * steerer and every watcher (relayed like Court's display: `room.ts`). His kind's own contest recipe (`live-courts.ts`
+ * CONTEST_RECIPES, its row's heaviest: a stag's roar and antler clash, a ram's horn clash, a lizard's push-ups), its holds
+ * that both rivals play (the roars and the clash: the walk in is the player's, the loser's flight and the winner's call
+ * come with the engine's answer); a kind with none: a display and a fight (the plain contest), never more than 16 s.
+ */
+export const CONTEST_DISPLAY_RECIPES = ["antler_clash", "horn_clash", "jaw_spar", "box_spar", "wrestle", "lizard_contest", "strut_display"] as const;
+export const CONTEST_PLAIN = "contest_plain";
+const contestCache = new Map<string, KindBehaviour>();
+
+export function contestDisplayOf(slug: string): KindBehaviour {
+    const hit = contestCache.get(slug);
+    if (hit) return hit;
+    const own = signatureIds(slug)
+        .filter((r) => (CONTEST_DISPLAY_RECIPES as readonly string[]).includes(r.id))
+        .sort((a, b) => CONTEST_DISPLAY_RECIPES.indexOf(a.id as (typeof CONTEST_DISPLAY_RECIPES)[number]) - CONTEST_DISPLAY_RECIPES.indexOf(b.id as (typeof CONTEST_DISPLAY_RECIPES)[number]))[0];
+    const t = own ? TEMPLATES[own.id] : undefined;
+    // (Both rivals' holds: never one role's alone (the flight is the loser's, the last call the winner's).)
+    const shared = (steps: Template["steps"] | undefined) => steps?.filter((step) => !step.role);
+    const steps = t ? stepsOf({...t, steps: shared(t.steps) ?? [], tail: shared(t.tail)}) : [];
+    let out: KindBehaviour;
+    if (t && steps.length) {
+        const kept: BehaviourStep[] = [];
+        let seconds = 0;
+        for (const step of steps) {
+            if (seconds >= COURT_MOST_S) break;
+            kept.push(step);
+            seconds += step.seconds;
+        }
+        out = {id: t.id, label: "Challenge", about: t.label, source: "signature", clips: Array.from(new Set(kept.flatMap((s) => s.clips))), steps: kept, seconds: Math.min(seconds, COURT_MOST_S)};
+    } else {
+        const display = BLOCKS.display?.states ?? ["display"];
+        const fight = BLOCKS.fight?.states ?? ["fight"];
+        out = {id: CONTEST_PLAIN, label: "Challenge", about: "squares up to a rival and fights", source: "signature", clips: [...display, ...fight], steps: [{clips: display, seconds: 3}, {clips: fight, seconds: 6}], seconds: 9};
+    }
+    contestCache.set(slug, out);
+    return out;
+}
+
 /** It hunts: it has prey kinds (the food links) or a hunt act of its own. */
 export function huntsOf(slug: string): boolean {
     return Boolean(PREDATORS[slug]) || Boolean(HUNTS[slug]);
@@ -203,7 +243,19 @@ export function courtsOf(slug: string): boolean {
     });
 }
 
-export type KindButton = {kind: "behaviour"; behaviour: KindBehaviour} | {kind: "hunt"} | {kind: "court"} | {kind: "eggs"};
+export type KindButton = {kind: "behaviour"; behaviour: KindBehaviour} | {kind: "hunt"} | {kind: "court"} | {kind: "eggs"} | {kind: "challenge"};
+
+/**
+ * CHALLENGE (ARK-FOOD, app DECISIONS 614): a grown male of a kind whose males contest for females (the session check's
+ * `contest`, engine-live's SYSTEMS) gets Challenge, after Court; at `BUTTONS_MOST`, in place of its last behaviour.
+ */
+export function withChallengeButton(buttons: readonly KindButton[], on: boolean): readonly KindButton[] {
+    if (!on || buttons.some((b) => b.kind === "challenge")) return buttons;
+    const behaviours = buttons.filter((b) => b.kind === "behaviour");
+    const others = buttons.filter((b) => b.kind !== "behaviour");
+    const keep = behaviours.slice(0, Math.max(0, Math.min(behaviours.length, BUTTONS_MOST - others.length - 1)));
+    return [...keep, ...others, {kind: "challenge"}];
+}
 
 /**
  * PC-FEEL egg raids (coordinator 70 for the owner, 12-04: "species data says it eats eggs, so it gets the button"): an egg

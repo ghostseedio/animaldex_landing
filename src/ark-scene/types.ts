@@ -652,6 +652,9 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     livePlaymate?: (id: string) => {id: string; name: string} | null;
     /** PLAY: a steered animal pressed Play: its partner comes and plays (the actor plays its own clips). */
     livePlay?: (id: string, partnerId: string) => void;
+    /** CHALLENGE (ARK-FOOD, app DECISIONS 614): a steered male's rival beside the female near it (or why not), and its contest played. */
+    liveRival?: (id: string) => {rivalId: string; rivalName: string; femaleId: string; inSeason: boolean} | {why: string} | null;
+    liveContest?: (id: string, rivalId: string, femaleId: string, result: "won" | "lost" | null) => void;
     /** PLAY: another player's steered animal pressed Play (the room's relay): its playmate by the same rule joins it. */
     remotePlay?: (id: string) => void;
     /** PC-FEEL (owner 12-04): Court pressed by `by` (steered here, or a remote): its partner noted (none given: the one near, any season), a rival near squares up. */

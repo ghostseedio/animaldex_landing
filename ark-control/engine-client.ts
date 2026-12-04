@@ -24,8 +24,8 @@
  */
 
 import {createHash, createHmac, randomUUID} from "node:crypto";
-import type {BondAnswer, BondRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
-import {ENGINE_MOVES, HUNT_RESULTS, REFUSAL_CODES, type EngineMove, type RefusalCode} from "@/ark-control/protocol";
+import type {BondAnswer, BondRequest, ChallengeAct, ChallengeRequest, CheckFacts, EngineClient, EngineRefusal, HuntAct, HuntRequest, MoveAct, MoveRequest, SessionCheck, SessionCheckRequest} from "@/ark-control/engine";
+import {CHALLENGE_RESULTS, CONTEST_SYSTEMS, ENGINE_MOVES, HUNT_RESULTS, REFUSAL_CODES, type ChallengeResult, type ContestSystemName, type EngineMove, type RefusalCode} from "@/ark-control/protocol";
 import {ENGINE_DEADLINE_MS} from "@/ark-control/room";
 import {ARK_ZONES, type ArkArea, type ArkZone} from "@/ark-scene/types";
 
@@ -71,7 +71,7 @@ export type EngineClientOptions = {
     log?: (line: string) => void;
 };
 
-type Endpoint = "/v1/session-check" | "/v1/hunt" | "/v1/bond" | "/v1/move";
+type Endpoint = "/v1/session-check" | "/v1/hunt" | "/v1/bond" | "/v1/move" | "/v1/challenge";
 
 const NOT_NOW: EngineRefusal = {ok: false, code: "not_now"};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -126,7 +126,9 @@ function readCheck(b: Obj): SessionCheck | null {
         hunter = {preyKinds: h.preyKinds.filter((k): k is string => typeof k === "string"), dueFrom: h.dueFrom, townKind: (h.townKind as string | null) ?? null, ...(isNum(h.searchM) && h.searchM > 0 && h.searchM <= 2000 ? {searchM: h.searchM} : {}), ...(Array.isArray(h.eggKinds) && h.eggKinds.length ? {eggKinds: h.eggKinds.filter((k): k is string => typeof k === "string" && k.length <= 64)} : {})};
     }
     const moves = b.moves.filter((m): m is EngineMove => (ENGINE_MOVES as readonly unknown[]).includes(m));
-    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves, ...(b.pvp === true ? {pvp: true} : {})};
+    // (PLAY's `young` and CHALLENGE's `contest`: an older engine-live sends neither.)
+    const contest = (CONTEST_SYSTEMS as readonly unknown[]).includes(b.contest) ? (b.contest as ContestSystemName) : null;
+    return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves, ...(b.pvp === true ? {pvp: true} : {}), ...(b.young === true ? {young: true as const} : {}), ...(contest ? {contest} : {})};
 }
 
 function readHunt(b: Obj): {ok: true; act: HuntAct} | null {
@@ -140,6 +142,12 @@ function readBond(b: Obj): BondAnswer | null {
     if (isObj(b.offer) && isId(b.offer.partnerId) && isNum(b.offer.decidesAt)) return {ok: true, offer: {partnerId: b.offer.partnerId, decidesAt: b.offer.decidesAt}};
     if (isObj(b.act) && isId(b.act.id) && b.act.kind === "bond" && isNum(b.act.decidesAt)) return {ok: true, act: {id: b.act.id, kind: "bond", decidesAt: b.act.decidesAt}};
     return null;
+}
+
+function readChallenge(b: Obj): {ok: true; act: ChallengeAct} | null {
+    const a = b.act;
+    if (!isObj(a) || !isId(a.id) || a.kind !== "challenge" || !(CHALLENGE_RESULTS as readonly unknown[]).includes(a.result) || !isId(a.rivalId) || !isId(a.femaleId) || !isNum(a.step) || !isNum(a.at)) return null;
+    return {ok: true, act: {id: a.id, kind: "challenge", result: a.result as ChallengeResult, rivalId: a.rivalId, femaleId: a.femaleId, step: a.step, at: a.at}};
 }
 
 function readMove(b: Obj): {ok: true; act: MoveAct} | null {
@@ -180,6 +188,10 @@ export class HttpEngine implements EngineClient {
 
     move(request: MoveRequest): Promise<{ok: true; act: MoveAct} | EngineRefusal> {
         return this.post("/v1/move", request, this.actWait(request), readMove, this.resendUntil(request));
+    }
+
+    challenge(request: ChallengeRequest): Promise<{ok: true; act: ChallengeAct} | EngineRefusal> {
+        return this.post("/v1/challenge", request, this.actWait(request), readChallenge, this.resendUntil(request));
     }
 
     /** An act is sent again only before its `notAfter` (engine-live starts no put at or after it, live-intents §3.1). */

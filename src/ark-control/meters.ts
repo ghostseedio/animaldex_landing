@@ -142,6 +142,16 @@ export function payStrike(m: Meters, s: number): Meters {
     return {...m, stamina: Math.max(m.stamina - cost, 0)};
 }
 
+/**
+ * CHALLENGE (ARK-FOOD, app DECISIONS 614): a lost contest's cost, a quarter of its stamina (a beaten stag is spent: rut
+ * fights are the costliest thing a stag does, Clutton-Brock et al. 1982). No wound: a ritual contest, never a death.
+ */
+export const CONTEST_LOSS = 0.25;
+
+export function payContestLoss(m: Meters): Meters {
+    return {...m, stamina: Math.max(m.stamina - CONTEST_LOSS, 0)};
+}
+
 export type Signals = {
     breathless: boolean;
     exhausted: boolean;

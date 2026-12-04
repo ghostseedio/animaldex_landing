@@ -12,7 +12,7 @@
 import {ForestSurfaces, syncForest, type ForestNow} from "@/ark-control/forest";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
-import {behavioursOf, courtDisplayOf, PLAY_ID, playOfKind} from "@/ark-control/behaviours";
+import {behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID, playOfKind} from "@/ark-control/behaviours";
 import {ISLANDS, type IslandId} from "@/ark-control/islands";
 import {
     CLOSE,
@@ -56,7 +56,7 @@ import {standingCell, type Terrain} from "@/ark-control/terrain";
 import {cellAllows, standingStart, type AnimalFacts} from "@/ark-control/rules";
 import {zooPenAt} from "@/ark-control/zoo-pens";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
-import {canStrike, drainKind, freshMeters, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
+import {canStrike, drainKind, freshMeters, payContestLoss, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {AOI_CAP, DISCONNECT_GRACE_S, HEARTBEAT_S, isTier, LOCK_TTL_S, MAX_CONTROLLERS_PER_ROOM, METER_HZ, SESSION_LIMIT_S, SNAPSHOT_HZ, StartLimiter, timeLeft, type Tier} from "@/ark-control/session";
 import type {CheckFacts, EngineClient, EngineEnvelope, EngineRefusal, HuntAct, HuntChase, HuntRequest, SessionCheck, SessionEnvelope} from "@/ark-control/engine";
@@ -695,7 +695,7 @@ export class Room {
                 client.sessionId = s.id;
                 const left = timeLeft(s.startedAt, this.o.now(), s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
                 const p = s.motion.last;
-                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, ...(s.rangeAt ? {rangeAt: s.rangeAt} : {}), ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {}), ...energyField(s, this.o.now()), ...(s.check.young ? {young: true as const} : {})});
+                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, ...(s.rangeAt ? {rangeAt: s.rangeAt} : {}), ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {}), ...energyField(s, this.o.now()), ...(s.check.young ? {young: true as const} : {}), ...(s.check.contest ? {contest: s.check.contest} : {})});
                 this.sendEggs(client, s);
                 return;
             }
@@ -881,7 +881,7 @@ export class Room {
         client.sessionId = s.id;
         this.counters.starts++;
         const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
-        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, rangeAt: {x: startPose.x, z: startPose.z}, ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {}), ...energyField(s, this.o.now()), ...(s.check.young ? {young: true as const} : {})});
+        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, rangeAt: {x: startPose.x, z: startPose.z}, ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {}), ...energyField(s, this.o.now()), ...(s.check.young ? {young: true as const} : {}), ...(s.check.contest ? {contest: s.check.contest} : {})});
         this.sendEggs(client, s);
         // Told `joined` only where its area of interest holds it (decision 531's label stays near the animal).
         this.refreshAreas();
@@ -1053,6 +1053,7 @@ export class Room {
         if (this.busy(s)) return this.refuse(s, m.seq, "not_now");
         if (m.act === "strike") return this.strike(s, m);
         if (m.act === "court") return this.court(s, m);
+        if (m.act === "challenge") return this.challenge(s, m);
         if (m.act === "move") return this.move(s, m);
     }
 
@@ -1363,6 +1364,31 @@ export class Room {
         }
     }
 
+    /**
+     * CHALLENGE (ARK-FOOD, app DECISIONS 614): a steered male's contest with a rival for the female beside them. engine-live
+     * decides it whole (its kind, the three adult and wild, his disc touching both, the wild contest rule) and puts it
+     * applied; here, only that he is fit to fight (a spent one rests first, as for a strike), and the loser's stamina
+     * (`payContestLoss`), the rival's too when another player steers it. The outcome goes to both and their area.
+     */
+    private challenge(s: Session, m: Extract<ClientAct, {act: "challenge"}>): void {
+        if (m.rivalId === s.animalId || m.femaleId === s.animalId) return this.refuse(s, m.seq, "not_here");
+        if (!s.check.contest) return this.refuse(s, m.seq, "not_here");
+        if (!canStrike(s.meters, this.o.now() / 1000)) return this.refuse(s, m.seq, "cooling_down");
+        this.ask(
+            s,
+            m.seq,
+            (engineSeq) => this.o.engine.challenge({...this.sessionEnvelope(s, engineSeq), rivalId: m.rivalId, femaleId: m.femaleId}),
+            (answer) => {
+                if (!answer.ok) return;
+                const act = answer.act;
+                const rival = this.sessionFor(act.rivalId);
+                if (act.result === "lost") s.meters = payContestLoss(s.meters);
+                else if (rival) rival.meters = payContestLoss(rival.meters);
+                this.sendOutcome(s, m.seq, {t: "act", act: "outcome", actId: act.id, kind: "challenge", result: act.result, hunterIdx: s.idx, preyId: act.rivalId, ...(rival ? {preyIdx: rival.idx} : {}), femaleId: act.femaleId, at: act.at});
+            }
+        );
+    }
+
     private move(s: Session, m: Extract<ClientAct, {act: "move"}>): void {
         this.ask(
             s,
@@ -1397,7 +1423,8 @@ export class Room {
     private behaviour(s: Session, seq: number, behaviour: Behaviour): void {
         // (PC-FEEL, owner 12-04: Court's display, its kind's courtship (`behaviours.ts` courtDisplayOf), to every watcher
         // as it plays; shown only, never recorded: the courtship itself is the court act's.)
-        if (behaviour === courtDisplayOf(s.slug).id) {
+        // (CHALLENGE: its kind's contest display, the same, for a kind whose males contest.)
+        if (behaviour === courtDisplayOf(s.slug).id || (s.check.contest && behaviour === contestDisplayOf(s.slug).id)) {
             const at = this.o.now();
             if (at - s.narrateAt >= NARRATE_COOLDOWN_MS) {
                 s.narrateAt = at;

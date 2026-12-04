@@ -17,7 +17,7 @@
  */
 
 import type {IslandId} from "@/ark-control/islands";
-import type {EngineMove, HuntResult, RefusalCode, StrikeTarget} from "@/ark-control/protocol";
+import type {ChallengeResult, ContestSystemName, EngineMove, HuntResult, RefusalCode, StrikeTarget} from "@/ark-control/protocol";
 import type {ArkArea, ArkZone} from "@/ark-scene/types";
 
 /** The common envelope (live-intents §3.1) less `v` and `voyage`, which the HTTP client adds. */
@@ -53,6 +53,8 @@ export type SessionCheck = CheckFacts & {
     pvp?: boolean;
     /** PLAY (ARK-FOOD 12-04): not grown yet, by the engine's `isAdult` (its birth and its kind's maturity). Absent: grown, or an older engine-live. */
     young?: true;
+    /** CHALLENGE (ARK-FOOD, app DECISIONS 614): its kind's mating system where males contest for females, with player_mating on. Absent: none. */
+    contest?: ContestSystemName;
 };
 
 /** `/v1/hunt` (§3.4): a strike. `contact` is the hunter's validated pose at the press (island metres; `at` epoch ms). */
@@ -75,11 +77,16 @@ export type BondAnswer = {ok: true; offer: {partnerId: string; decidesAt: number
 export type MoveRequest = SessionEnvelope & {move: EngineMove};
 export type MoveAct = {id: string; kind: "move"; move: EngineMove; step: number; at: number};
 
+/** `/v1/challenge` (app DECISIONS 614): decided whole by engine-live (the wild contest rule) and put applied. */
+export type ChallengeRequest = SessionEnvelope & {rivalId: string; femaleId: string};
+export type ChallengeAct = {id: string; kind: "challenge"; result: ChallengeResult; rivalId: string; femaleId: string; step: number; at: number};
+
 export interface EngineClient {
     sessionCheck(request: SessionCheckRequest): Promise<SessionCheck | EngineRefusal>;
     hunt(request: HuntRequest): Promise<{ok: true; act: HuntAct} | EngineRefusal>;
     bond(request: BondRequest): Promise<BondAnswer>;
     move(request: MoveRequest): Promise<{ok: true; act: MoveAct} | EngineRefusal>;
+    challenge(request: ChallengeRequest): Promise<{ok: true; act: ChallengeAct} | EngineRefusal>;
 }
 
 const NOT_NOW: EngineRefusal = {ok: false, code: "not_now"};
@@ -89,5 +96,6 @@ export const noEngine: EngineClient = {
     sessionCheck: async () => NOT_NOW,
     hunt: async () => NOT_NOW,
     bond: async () => NOT_NOW,
-    move: async () => NOT_NOW
+    move: async () => NOT_NOW,
+    challenge: async () => NOT_NOW
 };

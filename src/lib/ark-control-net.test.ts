@@ -692,3 +692,50 @@ test("court (PC-FEEL): her answer's line, and a watcher plays a relayed courtshi
     assert.equal(relayedBehaviour("red-fox", "pounce")?.id, "pounce", "its kind's own behaviours as before");
     assert.equal(relayedBehaviour("red-fox", "court_display"), null, "another kind's display: nothing played");
 });
+
+test("net (CHALLENGE, app DECISIONS 614): a grown male of a contesting kind gets Challenge; greyed with why; the press plays its contest (relayed), the rival squares up, then the engine's result and its line", async () => {
+    const {clock, store, engine, room, timers, socket, sockets} = setup();
+    const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
+    const events: ControlEvent[] = [];
+    store.addAnimal({id: ANIMAL_FOX2, slug: "red-deer", zone: "grassland", area: null, island: "wild", enclosure: null, owners: [USER_A]});
+    engine.factsOf = factsFrom(store);
+    engine.check = {...engine.check, contest: "rut"} as typeof engine.check;
+    engine.challenged = (r) => ({ok: true, act: {id: ACT_ID, kind: "challenge", result: "lost", rivalId: r.rivalId, femaleId: r.femaleId, step: 47221, at: 491.9}});
+    const minted = await store.mint(USER_A, ANIMAL_FOX2, "wild", TEST_KEY);
+    const HIND = "00000000-0000-4000-8000-0000000000d1";
+    let rival: {rivalId: string; rivalName: string; femaleId: string; inSeason: boolean} | {why: string} | null = {rivalId: ANIMAL_PREY, rivalName: "Red Deer", femaleId: HIND, inSeason: false};
+    const contests: Array<[string, string, string | null]> = [];
+    const driver = new LiveDriver(
+        world,
+        {id: ANIMAL_FOX2, slug: "red-deer", zone: "grassland", area: null},
+        minted.ok ? minted.ticket : "",
+        {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"},
+        {url: "wss://x/live/v1/live", island: "wild", tier: "high", socket, timers, now: clock.now},
+        {rival: () => rival, contest: (r, f, result) => contests.push([r, f, result])},
+        (e) => events.push(e),
+        {},
+        {acts: {hunting: true, mating: true}}
+    );
+    sockets[0].open();
+    await until(() => events.some((e) => e.kind === "started"), "control-ok");
+    room.tick();
+    await settle(3);
+    const state = () => driver.actions().find((a) => a.id === "challenge");
+    assert.ok(state(), "Challenge is one of its buttons");
+    assert.equal(state()!.why, HUD_WORDS.greyed.notSeason);
+    rival = {why: "No rival here"};
+    assert.equal(state()!.why, "No rival here");
+    rival = null;
+    assert.equal(state()!.why, HUD_WORDS.greyed.noFemale);
+    rival = {rivalId: ANIMAL_PREY, rivalName: "Red Deer", femaleId: HIND, inSeason: true};
+    assert.deepEqual([state()!.enabled, state()!.why], [true, null]);
+    assert.deepEqual(driver.prompt(), {tone: "court", text: HUD_WORDS.prompts.rival("Red Deer"), glow: "challenge"}, "Hold ground or Back off");
+    driver.act({kind: "button", index: driver.buttons.findIndex((b) => b.kind === "challenge")});
+    await until(() => engine.of("challenge").length === 1, "the challenge");
+    await settle(10);
+    const acts = sockets[0].sent.filter((d): d is string => typeof d === "string").map((d) => JSON.parse(d)).filter((m) => m.t === "act");
+    assert.deepEqual(acts.map((m) => [m.act, m.rivalId ?? m.behaviour]), [["challenge", ANIMAL_PREY], ["behaviour", "antler_clash"]]);
+    assert.deepEqual(contests, [[ANIMAL_PREY, HIND, null], [ANIMAL_PREY, HIND, "lost"]], "squares up, then the result");
+    const outcome = events.find((e): e is Extract<ControlEvent, {kind: "outcome"}> => e.kind === "outcome")!;
+    assert.equal(LiveDriver.outcomeText(outcome.act), "He was stronger: back off");
+});

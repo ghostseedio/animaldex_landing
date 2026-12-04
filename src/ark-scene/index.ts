@@ -409,7 +409,7 @@ import type {ArkCarcass} from "@/lib/ark-carcasses";
 import {carcassLook} from "@/ark-scene/carcass";
 import {mealRandom} from "@/ark-scene/meals";
 import {LiveCourts} from "@/ark-scene/live-courts";
-import {playOfKind} from "@/ark-control/behaviours";
+import {CONTEST_PLAIN, contestDisplayOf, playOfKind} from "@/ark-control/behaviours";
 import {LiveStrikes} from "@/ark-scene/wounded-strike";
 import {BloodMarks} from "@/ark-scene/blood-marks";
 import {arkBloodOn, setArkBlood} from "@/ark-scene/blood-setting";
@@ -15266,7 +15266,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );
@@ -15301,7 +15301,7 @@ const walkOf = (slug: string): number => {
             void import("@/ark-scene/control/scene-watch").then(({startSceneWatch}) => {
                 if (disposed || token !== watchToken || liveWatch) return;
                 const h = sceneHandle;
-                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
         },
         /** The ground the scene draws at a point (the world frame): a remote on its feet well over it keeps its own height (`scene-watch.ts`). */
@@ -15662,6 +15662,50 @@ const walkOf = (slug: string): number => {
         },
         livePlaymate: (id: string) => playmateOf(id),
         livePlay: (id: string, partnerId: string) => startPlay(id, partnerId),
+        // CHALLENGE (ARK-FOOD, app DECISIONS 614): the female its home touches nearest, and a rival grown male of its kind
+        // whose home touches hers and its own (engine-live's discs), wild and not kept; or why not.
+        liveRival: (id: string) => {
+            const me = findEntry(id);
+            if (!me?.middle) return null;
+            if (!steerAtlas) void loadPositionsAtlas().then((a) => (steerAtlas = a)).catch(() => undefined);
+            const a = me.animal;
+            if (!steerAtlas || (a.island ?? "wild") !== "wild" || a.enclosure || a.area || a.sex !== "m") return null;
+            const adult = (e: Entry) => {
+                const stage = liveliness.ageOf(e)?.stage ?? "adult";
+                return stage === "adult" || stage === "old";
+            };
+            if (!adult(me)) return null;
+            const homeFor = (x: ArkAnimal) => homeOf(steerAtlas!, {island: "wild", zone: x.zone, slug: x.model_slug, speciesId: x.species_profile_id, slot: x.slot ?? 0, rank: x.slot_rank ?? 0});
+            const touch = (p: {x: number; z: number; r: number} | null, q: {x: number; z: number; r: number} | null) => Boolean(p && q && Math.hypot(p.x - q.x, p.z - q.z) <= p.r + q.r);
+            const mine = homeFor(a);
+            const kind = arkSpeciesKey(a);
+            const wild = (e: Entry) => e !== me && !e.visitor && arkSpeciesKey(e.animal) === kind && (e.animal.island ?? "wild") === "wild" && !e.animal.enclosure && !e.animal.area && adult(e);
+            const near = (e: Entry) => (e.middle ? Math.hypot(e.middle.x - me.middle!.x, e.middle.z - me.middle!.z) : Infinity);
+            const by = (x: Entry, y: Entry) => near(x) - near(y) || (x.animal.id < y.animal.id ? -1 : 1);
+            const all = allEntries().filter(wild);
+            const female = all.filter((e) => e.animal.sex === "f" && touch(mine, homeFor(e.animal))).sort(by)[0];
+            if (!female) return null;
+            const hers = homeFor(female.animal);
+            const rival = all.filter((e) => e.animal.sex === "m" && touch(hers, homeFor(e.animal)) && touch(mine, homeFor(e.animal))).sort(by)[0];
+            if (!rival) return {why: "No rival here"};
+            return {rivalId: rival.animal.id, rivalName: rival.animal.name, femaleId: female.animal.id, inSeason: !dormantKinds.has(a.kind_species_profile_id || a.species_profile_id || "")};
+        },
+        // CHALLENGE: pressed (result null), the rival squares up; the engine's result, the rival plays its kind's contest
+        // with it and leaves when beaten (`live-courts.ts` contestPlan). The same on every watcher's scene (`scene-watch.ts`).
+        liveContest: (id: string, rivalId: string, _femaleId: string, result: "won" | "lost" | null) => {
+            const me = findEntry(id);
+            const at = me ? puppetFor(id)?.at() ?? null : null;
+            const centre = at ? {x: at.x, z: at.z} : me?.middle ?? null;
+            if (!me || !centre) return;
+            const t0 = worldMs() / 1000;
+            if (result === null) {
+                courtedBy.set(rivalId, {by: id, answer: "rival", until: t0 + 16, clips: []});
+                return;
+            }
+            courtedBy.delete(rivalId);
+            const display = contestDisplayOf(me.animal.model_slug);
+            liveCourts.addPlays([{key: `challenge#${id}#${rivalId}#${Math.floor(t0 / 4)}`, t0, actor: id, partner: rivalId, template: display.id === CONTEST_PLAIN ? "" : display.id, at: {x: centre.x, z: centre.z, length: me.length}, rivalWon: result === "lost"}]);
+        },
         remotePlay: (id: string) => {
             const mate = playmateOf(id);
             if (mate) startPlay(id, mate.id);

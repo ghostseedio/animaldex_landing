@@ -179,7 +179,7 @@ const NOTICES: Record<NonNullable<PracticeFrame["notice"]>, string> = {
 
 /** A button's word: the behaviour's own name from its kind's data, or Hunt or Court. */
 export function buttonLabel(b: PracticeButton): string {
-    return b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : b.kind === "eggs" ? "Eat eggs" : "Court";
+    return b.kind === "behaviour" ? b.behaviour.label : b.kind === "hunt" ? "Hunt" : b.kind === "eggs" ? "Eat eggs" : b.kind === "challenge" ? "Challenge" : "Court";
 }
 
 type Running = {room: PracticeRoom; animal: ArkAnimal; frame: PracticeFrame | null; /** Lane SURFACES: the wild island's logging as drawn (`ark-control/forest.ts`). */ forest: ForestSurfaces | null};

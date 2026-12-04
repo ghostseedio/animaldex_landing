@@ -9,7 +9,8 @@ import {ACT_BURST, ACT_REFILL_MS, BEHAVIOUR_MOST, CONSENT_MS, homeRadius, OFFER_
 import {MemoryStore} from "@/ark-control/memory-store";
 import {abilitiesOf, type Abilities} from "@/ark-control/species";
 import {decodeBinary, encodePose, parseClientText, type StartPose} from "@/ark-control/protocol";
-import {behavioursOf, courtDisplayOf} from "@/ark-control/behaviours";
+import {behavioursOf, contestDisplayOf, courtDisplayOf} from "@/ark-control/behaviours";
+import {CONTEST_LOSS} from "@/ark-control/meters";
 import {MOUTH_SHARE, strikeReach} from "@/ark-control/contact";
 import type {IslandId} from "@/ark-control/islands";
 import type {AnimalFacts} from "@/ark-control/rules";
@@ -630,4 +631,56 @@ test("court display: relayed to the area as it plays (narration's 3 s), never pu
     act(room, fox.id, {act: "behaviour", seq: 3, behaviour: "strut_display"});
     await settle(5);
     assert.deepEqual(fox.link.acts("refusal").map((r) => [r.seq, r.code]), [[3, "not_now"]], "a peacock's strut is not a fox's");
+});
+
+// MARK: Challenge (ARK-FOOD, app DECISIONS 614)
+
+test("Challenge: only where the session check says its kind contests; engine-live decides; the loser pays stamina; both players and the area hear it; its display is relayed", async () => {
+    const off = world();
+    const fox0 = await control(off.room, off.store, USER_A, FOX, FOX_START);
+    act(off.room, fox0.id, {act: "challenge", seq: 1, rivalId: VIXEN, femaleId: RABBIT});
+    await settle(3);
+    assert.deepEqual(fox0.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 1, code: "not_here"}, "no contest kind: not asked");
+    assert.equal(off.engine.of("challenge").length, 0);
+
+    const {store, engine, room} = world();
+    engine.check = {...engine.check, contest: "rut"} as typeof engine.check;
+    const fox = await control(room, store, USER_A, FOX, FOX_START);
+    const rival = await control(room, store, USER_B, VIXEN, {...FOX_START, x: HOME.x + 1});
+    assert.equal(fox.link.last("control-ok")!.contest, "rut", "control-ok says its kind contests");
+    const watcher = join(room, "high", {x: HOME.x, z: HOME.z});
+    // Its display goes to the area at once (shown, never recorded), like Court's.
+    act(room, fox.id, {act: "behaviour", seq: 1, behaviour: contestDisplayOf("red-fox").id});
+    await settle(2);
+    assert.ok(watcher.link.acts("behaviour").some((m) => m.behaviour === contestDisplayOf("red-fox").id && m.idx === fox.idx), "relayed");
+    assert.equal(fox.link.acts("refusal").filter((m) => m.seq === 1).length, 0, "not refused");
+    // Won: the steered rival pays.
+    const before = room.sessionFor(VIXEN)!.meters.stamina;
+    act(room, fox.id, {act: "challenge", seq: 2, rivalId: VIXEN, femaleId: RABBIT});
+    await settle(5);
+    const asked = engine.of("challenge")[0];
+    assert.equal(asked.rivalId, VIXEN);
+    assert.equal(asked.femaleId, RABBIT);
+    assert.equal(asked.sessionId, fox.sessionId);
+    const outcome = {t: "act", act: "outcome", actId: ACT_ID, kind: "challenge", result: "won", hunterIdx: fox.idx, preyId: VIXEN, preyIdx: rival.idx, femaleId: RABBIT, at: 491.9};
+    assert.deepEqual(fox.link.acts("outcome").pop(), {...outcome, seq: 2});
+    assert.deepEqual(rival.link.acts("outcome").pop(), outcome);
+    assert.deepEqual(watcher.link.acts("outcome").pop(), outcome);
+    assert.ok(Math.abs(room.sessionFor(VIXEN)!.meters.stamina - Math.max(before - CONTEST_LOSS, 0)) < 1e-9, "the beaten rival is spent a quarter");
+    // Lost: the actor pays.
+    engine.challenged = (r) => ({ok: true, act: {id: ACT_ID, kind: "challenge", result: "lost", rivalId: r.rivalId, femaleId: r.femaleId, step: 47222, at: 492}});
+    const mine = room.sessionFor(FOX)!.meters.stamina;
+    act(room, fox.id, {act: "challenge", seq: 3, rivalId: VIXEN, femaleId: RABBIT});
+    await settle(5);
+    assert.equal(fox.link.acts("outcome").pop()!.result, "lost");
+    assert.ok(room.sessionFor(FOX)!.meters.stamina < mine);
+    // A refusal from engine-live is the actor's; itself as its rival: not_here, not asked.
+    engine.challenged = () => ({ok: false, code: "cooling_down"});
+    act(room, fox.id, {act: "challenge", seq: 4, rivalId: VIXEN, femaleId: RABBIT});
+    await settle(5);
+    assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 4, code: "cooling_down"});
+    act(room, fox.id, {act: "challenge", seq: 5, rivalId: FOX, femaleId: RABBIT});
+    await settle(3);
+    assert.deepEqual(fox.link.acts("refusal").pop(), {t: "act", act: "refusal", seq: 5, code: "not_here"});
+    assert.equal(engine.of("challenge").length, 3);
 });

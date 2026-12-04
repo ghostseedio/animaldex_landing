@@ -18,7 +18,7 @@
  */
 
 import {onWallClip} from "@/ark-control/wall-cling";
-import {behaviourClipsAt, behavioursOf, courtDisplayOf, PLAY_ID, type KindBehaviour} from "@/ark-control/behaviours";
+import {behaviourClipsAt, behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID, type KindBehaviour} from "@/ark-control/behaviours";
 import type {ServerAct} from "@/ark-control/protocol";
 import {abilitiesOf} from "@/ark-control/species";
 import type {IslandId} from "@/ark-control/islands";
@@ -43,6 +43,8 @@ export type SceneForWatch = {
     /** PC-FEEL (owner 12-04): a remote's courtship, as its steerer sees it (`scene-live.ts`). */
     liveCourtShown?: (by: string, partnerId: string | null) => void;
     liveCourtAnswer?: (by: string, partnerId: string | null, accepted: boolean, clips: readonly string[]) => unknown;
+    /** CHALLENGE (ARK-FOOD, app DECISIONS 614): a remote's contest, as its steerer sees it (the rival comes, and leaves beaten). */
+    liveContest?: (by: string, rivalId: string, femaleId: string, result: "won" | "lost" | null) => void;
 };
 
 /**
@@ -56,6 +58,9 @@ export const COURT_ANSWER_WAIT_S = 6;
 export function relayedBehaviour(slug: string, id: string): KindBehaviour | null {
     const court = courtDisplayOf(slug);
     if (court.id === id) return court;
+    // (CHALLENGE: its kind's contest display; the room relays it only for a kind whose males contest.)
+    const contest = contestDisplayOf(slug);
+    if (contest.id === id) return contest;
     return behavioursOf(slug).find((b) => b.id === id) ?? null;
 }
 
@@ -155,9 +160,16 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
         rec.court = undefined;
         scene.liveCourtAnswer?.(who.animalId, act.preyId ?? null, true, clips);
     };
+    // (CHALLENGE: the engine's result to every watcher of either animal: the rival plays the contest and leaves beaten.)
+    const contested = (act: Extract<ServerAct, {act: "outcome"}>) => {
+        const who = net ? Array.from(net.controlled().values()).find((c) => c.idx === act.hunterIdx) : undefined;
+        if (!who || who.animalId === scene.controlling() || !act.preyId || (act.result !== "won" && act.result !== "lost")) return;
+        scene.liveContest?.(who.animalId, act.preyId, act.femaleId ?? "", act.result);
+    };
     const onAct = (act: ServerAct) => {
         if (act.act === "behaviour") heard(act.idx, act.behaviour);
         else if (act.act === "outcome" && act.kind === "bond") bonded(act);
+        else if (act.act === "outcome" && act.kind === "challenge") contested(act);
     };
 
     const letGo = (id: string) => {

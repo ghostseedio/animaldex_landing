@@ -76,6 +76,9 @@ export type SceneForControl = {
     liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
     livePlaymate?: (id: string) => {id: string; name: string} | null;
     livePlay?: (id: string, partnerId: string) => void;
+    /** CHALLENGE (app DECISIONS 614): its rival and the female, and the contest played (`ArkSceneHandle`). */
+    liveRival?: (id: string) => {rivalId: string; rivalName: string; femaleId: string; inSeason: boolean} | {why: string} | null;
+    liveContest?: (id: string, rivalId: string, femaleId: string, result: "won" | "lost" | null) => void;
     /** PC-FEEL (owner 12-04): Court pressed: `by` displays to its partner (none given: the one near), a rival near squares up. */
     liveCourtShown?: (by: string, partnerId: string | null) => void;
     /** Her answer: she comes to `by` and stays, displaying back with `clips`, or walks away; who she is, for the line. */
@@ -241,6 +244,8 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
             partner: () => scene.liveCourt?.(id) ?? null,
             playmate: () => scene.livePlaymate?.(id) ?? null,
             play: (partnerId) => scene.livePlay?.(id, partnerId),
+            rival: () => scene.liveRival?.(id) ?? null,
+            contest: (rivalId, femaleId, result) => scene.liveContest?.(id, rivalId, femaleId, result),
             court: () => {
                 const partner = scene.liveCourt?.(id) ?? null;
                 return partner?.inSeason ? partner.id : null;

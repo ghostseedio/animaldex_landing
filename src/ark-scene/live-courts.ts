@@ -38,7 +38,19 @@ export type CourtPlan = {kind: "court" | "contest" | "play"; recipe: string | nu
  * `at`: where the actor was drawn at the press. The same on every screen: the relay's press, the partner the nearest by
  * the same rule (`livePlaymate`).
  */
-export type PlayRecord = {key: string; t0: number; actor: string; partner: string; template: string; at: {x: number; z: number; length: number}};
+export type PlayRecord = {
+    key: string;
+    t0: number;
+    actor: string;
+    partner: string;
+    template: string;
+    at: {x: number; z: number; length: number};
+    /**
+     * CHALLENGE (ARK-FOOD, app DECISIONS 614): the partner is a steered male's rival and the template its kind's contest
+     * (`contestPlan`): whether the rival won (it stands and calls) or lost (it flees). Absent: a play bout.
+     */
+    rivalWon?: boolean;
+};
 
 export const COURT_RECIPES = ["court_dance", "court_display", "strut_display"] as const;
 export const CONTEST_RECIPES = ["antler_clash", "horn_clash", "jaw_spar", "box_spar", "wrestle", "lizard_contest"] as const;
@@ -205,6 +217,52 @@ export function playPlan(input: {template: string; a: CourtBody; b: CourtBody; w
     return {kind: "play", recipe: input.template, phases, seconds: t};
 }
 
+/**
+ * CHALLENGE (ARK-FOOD, app DECISIONS 614): a steered male's rival in his kind's contest (`antler_clash`, `horn_clash`...;
+ * the plain contest where it has none). The steered one is its player's (it plays the same holds on its own puppet,
+ * `contestDisplayOf`); here the rival comes in, faces it, plays the shared holds (the roars, the clash), then the
+ * engine's result: lost, it flees (the template's flight, farther); won, it stays and plays the winner's holds.
+ */
+export function contestPlan(input: {template: string | null; a: CourtBody; b: CourtBody; walkB: number; runB: number; seed: string; rivalWon: boolean}): CourtPlan {
+    const {a, b} = input;
+    const random = seeded(input.seed);
+    const steps = (input.template ? TEMPLATES[input.template]?.steps : undefined) ?? PLAIN.contest;
+    const half = (a.length + b.length) / 2;
+    const d0 = Math.hypot(b.x - a.x, b.z - a.z);
+    const ux = d0 > 1e-6 ? (b.x - a.x) / d0 : Math.sin(a.yaw);
+    const uz = d0 > 1e-6 ? (b.z - a.z) / d0 : Math.cos(a.yaw);
+    const meet: Pt = {x: a.x + ux * Math.max(half * 0.7, 0.3), z: a.z + uz * Math.max(half * 0.7, 0.3)};
+    const far: Pt = {x: a.x + ux * Math.max(half * 2.4, 1.2), z: a.z + uz * Math.max(half * 2.4, 1.2)};
+    const away: Pt = {x: a.x + ux * Math.max(half * 10, 8), z: a.z + uz * Math.max(half * 10, 8)};
+    const still: Move = {from: {x: a.x, z: a.z}, to: {x: a.x, z: a.z}, state: "scan", face: "other"};
+    // (Its roles by the result: the winner is role a, the loser role b.)
+    const role = input.rivalWon ? "a" : "b";
+    let pb: Pt = {x: b.x, z: b.z};
+    let t = 0;
+    const phases: CourtPhase[] = [];
+    for (const step of steps) {
+        if (step.role && step.role !== role) continue;
+        const block = BLOCKS[step.b];
+        if (!block) continue;
+        if (block.motion !== "hold") {
+            const to = step.b === "flee" || step.to === "away" ? away : step.to === "meet" ? meet : far;
+            const d = Math.hypot(to.x - pb.x, to.z - pb.z);
+            const pace = step.b === "walk" ? input.walkB : input.runB;
+            const seconds = Math.min(Math.max(d / Math.max(pace, 0.25), 0.6), 25);
+            const state = step.b === "walk" ? "walk" : "run";
+            phases.push({start: t, end: t + seconds, a: still, b: d > 0.05 ? {from: pb, to, state, face: "move"} : {from: pb, to: pb, state: "scan", face: "other"}});
+            t += seconds;
+            pb = to;
+            continue;
+        }
+        const [lo, hi] = step.s ?? [1.5, 3];
+        const seconds = lo + (hi - lo) * random();
+        phases.push({start: t, end: t + seconds, a: still, b: {from: pb, to: pb, state: block.states[0], face: "other"}});
+        t += seconds;
+    }
+    return {kind: "play", recipe: input.template ?? "contest_plain", phases, seconds: t};
+}
+
 export type CourtPose = {x: number; z: number; yaw: number; state: string; speed: number};
 
 /** The two at `t` (s after the act's start): on their way, displaying, clashing, leaving. Null outside the plan. */
@@ -295,7 +353,9 @@ export class LiveCourts<E> {
             if (!pb || pb.aloft || Math.hypot(pb.x - r.at.x, pb.z - r.at.z) > 40) return false;
             const pa: CourtBody = {x: r.at.x, z: r.at.z, base: pb.base, yaw: Math.atan2(pb.x - r.at.x, pb.z - r.at.z), length: r.at.length};
             x.start = {a: pa, b: pb};
-            x.plan = playPlan({template: r.template, a: pa, b: pb, walkB: h.walk(b), runB: h.run(b), seed: x.key});
+            x.plan = r.rivalWon === undefined
+                ? playPlan({template: r.template, a: pa, b: pb, walkB: h.walk(b), runB: h.run(b), seed: x.key})
+                : contestPlan({template: r.template || null, a: pa, b: pb, walkB: h.walk(b), runB: h.run(b), seed: x.key, rivalWon: r.rivalWon});
             return true;
         }
         if (!a) return false;

@@ -66,7 +66,7 @@ const SPECIES: Record<string, Species> = {
     "north-american-river-otter": {id: "9cc564b7-8823-499e-a416-cfeb89e5a7df", name: "North American River Otter", zone: "river_lake", activity: "diurnal", sociality: "group"}
 };
 
-type Moment = {start: number; seconds: number; step: number; /** Signature wave 2 (birds): the world times (epoch s) of the frames, where uniform steps would miss a second-long swoop: the recorder takes these in place of `step`. */ times?: number[]; view: ArkCameraView; note: string; follow?: string | null; /** Signature wave 2 (birds): the camera follows this animal (its place each frame, the view's distance and angles kept). */ track?: string | null; /** A replay to play from the start (a meal's chase). */ play?: ArkAct[]; /** Closer than the scene's 4 m (a grasshopper's chase): the view held each frame, the near limit lowered. */ close?: boolean};
+type Moment = {start: number; seconds: number; step: number; /** Signature wave 2 (birds): the world times (epoch s) of the frames, where uniform steps would miss a second-long swoop: the recorder takes these in place of `step`. */ times?: number[]; view: ArkCameraView; note: string; follow?: string | null; /** Signature wave 2 (birds): the camera follows this animal (its place each frame, the view's distance and angles kept). */ track?: string | null; /** A replay to play from the start (a meal's chase). */ play?: ArkAct[]; /** Closer than the scene's 4 m (a grasshopper's chase): the view held each frame, the near limit lowered. */ close?: boolean; /** CHALLENGE (DECISIONS 614): a live contest, pressed before the first frame, the engine's result at it. */ contest?: {actor: string; rival: string; female: string; result: "won" | "lost"}};
 type Clip = {cast: Array<[string, string, number]>; hours: number; date: number; /** Signature wave 2 (birds): the island hour follows the clock (a roost's evening), not pinned at `hours`. */ live?: boolean; /** Signature wave 2 (birds): the Ark day pinned (a nesting season), else the clock's. */ arkDay?: number; /** Signature wave 2 (birds): clutches in the snapshot (the props' nests, the eggs a male sits). */ nests?: string[]; find: (ctx: Context) => Moment | null};
 type Context = {world: ReturnType<typeof scheduleWorld>; animals: Array<{id: string; slug: string; animal: ScheduleAnimal; profile: ArkBehaviourProfile; activity: ArkBehaviourProfile["activity"] | null; place: {x: number; z: number}; zone: string}>; micro: Array<{id: string; slug: string; at: {x: number; y: number; z: number}}>; hoursAt: (epoch: number) => number; date: number};
 
@@ -145,6 +145,27 @@ const CLIPS: Record<string, Clip> = {
                 }
             }
             return null;
+        }
+    },
+    // CHALLENGE (DECISIONS 614): a stag challenges a rival for a hind beside them and wins; the rival roars, clashes and
+    // runs (the live path: scene liveContest, live-courts contestPlan), seen from the side.
+    challenge: {
+        cast: [["deer", "red-deer", 8]],
+        hours: 6.4,
+        date: Date.UTC(2026, 9, 6, 7) / 1000,
+        find: (ctx) => {
+            const sex = (x: Context["animals"][number]) => sexLook(x.id, x.slug).sex;
+            const gap = (p: {x: number; z: number}, q: {x: number; z: number}) => Math.hypot(p.x - q.x, p.z - q.z);
+            const males = ctx.animals.filter((x) => sex(x) === "male");
+            const hinds = ctx.animals.filter((x) => sex(x) === "female");
+            let best: {a: (typeof males)[number]; b: (typeof males)[number]; d: number} | null = null;
+            for (const a of males) for (const b of males) if (a !== b && (!best || gap(a.place, b.place) < best.d)) best = {a, b, d: gap(a.place, b.place)};
+            if (!best || hinds.length === 0) return null;
+            const {a, b} = best;
+            const hind = [...hinds].sort((x, y) => gap(x.place, a.place) - gap(y.place, a.place))[0];
+            const start = ctx.date + 30;
+            const across = Math.atan2(b.place.z - a.place.z, -(b.place.x - a.place.x));
+            return {start, seconds: 42, step: 1 / 8, view: view(a.place.x, 1, a.place.z, 11, 1.3, across), note: `${a.id} challenges ${b.id} for ${hind.id}: won`, contest: {actor: a.id, rival: b.id, female: hind.id, result: "won"}};
         }
     },
     otterslide: {cast: [["ot", "north-american-river-otter", 3]], hours: 10, date: Date.UTC(2026, 6, 14, 10) / 1000, find: (ctx) => blockMoment(ctx, "play_slide", "slide_in", 4, 10)},
@@ -613,6 +634,21 @@ async function main() {
         const wait2 = realPerfNow() + 30_000;
         while (realPerfNow() < wait2 && handle.loading()) await wait(200);
         await wait(1500);
+        // A challenge: pressed (the rival squares up), then the engine's result at the first frame; the view on the challenger.
+        if (moment.contest) {
+            const c = moment.contest;
+            await api.at(moment.start - 2);
+            handle.liveContest?.(c.actor, c.rival, c.female, null);
+            await api.at(moment.start);
+            handle.liveContest?.(c.actor, c.rival, c.female, c.result);
+            const at = handle.locate(c.actor);
+            if (at) {
+                // On the challenger, where the rival comes to him (the clip's side angle kept).
+                moment.view = {...moment.view, target: {x: at.x, y: at.y + at.height * 0.6, z: at.z}};
+                handle.setView(moment.view);
+            }
+            console.log(`[clip] contest ${c.actor} v ${c.rival}: ${c.result}, challenger at ${JSON.stringify(at)}`);
+        }
         // A replay (a meal's chase) begins at the first frame.
         if (moment.play) {
             await api.at(moment.start);
