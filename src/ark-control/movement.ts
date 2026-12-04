@@ -103,6 +103,10 @@ export type MoverState = WirePose & {
     /** A porpoising run: the distance swum fast at the surface since its last leap (m). */
     porpoiseRun?: number;
     leapReady?: number;
+    /** Lane TURKEY: when its flight began (its take-off), and the earliest it may take off again after a burst flyer's
+     *  flight (`Abilities.airMost`). */
+    airSince?: number;
+    airRest?: number;
     /** In a leap that rises in place to this height before it goes on (`ControlInput.ledgeUp`), or null. */
     ledgeUp?: number | null;
     /** How fast it is turning now (rad/s): a turn builds and eases off rather than snapping (`easedTurn`). */
@@ -367,9 +371,10 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
     // Mode switches the player asks for (their clip plays for its length before it may go fast).
     if (!switching) {
         // (Not from under a rock's raised flight floor beside it: it would pop onto the top, `airStep`.)
-        if (input.takeoff && a.canFly && s.mode !== "air" && canSwitch(a, s.mode, "air", cellHere, s.y, groundHere) && flightFloorY(cellHere, groundHere) <= s.y + 0.3) {
+        if (input.takeoff && a.canFly && s.mode !== "air" && t >= (s.airRest ?? 0) && canSwitch(a, s.mode, "air", cellHere, s.y, groundHere) && flightFloorY(cellHere, groundHere) <= s.y + 0.3) {
             next.mode = "air";
             next.clip = "takeoff";
+            next.airSince = t;
             next.switchUntil = t + (SWITCH_SECONDS.air ?? 0.6);
             // (From standing: its climb builds over the take-off, not a leap into the air: the owner, 2026-12-01.)
             if (!ctx.smooth) {
@@ -829,6 +834,7 @@ function flyOff(next: MoverState, s: MoverState, fx: number, fz: number, ctx: Mo
     next.y = s.y;
     next.mode = "air";
     next.clip = "takeoff";
+    next.airSince = next.t;
     next.switchUntil = next.t + (SWITCH_SECONDS.air ?? 0.6);
     next.vy = 0;
     next.pitch = 0;
@@ -838,6 +844,9 @@ function flyOff(next: MoverState, s: MoverState, fx: number, fz: number, ctx: Mo
 
 function finishAir(next: MoverState, s: MoverState, input: ControlInput, dt: number, ctx: MoveContext): MoverState {
     const {a, terrain, sig} = ctx;
+    // Lane TURKEY: a burst flyer past its time in the air comes down whatever it is asked: no climb, no burst, a glide to
+    // the ground (`Abilities.airMost`: "Turkeys rarely fly more than a quarter mile at a time", NWTF).
+    if (a.airMost && s.airSince !== undefined && next.t - s.airSince > a.airMost) input = {...input, land: true, flap: false, sprint: false, dive: false, takeoff: false, vertical: Math.min(input.vertical, -0.5)};
     const moving = input.amount > 0.05;
     const stick = moving ? Math.atan2(input.dirX, input.dirZ) : next.yaw;
     // (Lane PC-FEEL: a flying insect flies its kind's path, `insect-paths.ts`: a mosquito any way at once in jinks, a fly
@@ -974,6 +983,9 @@ function airStep(next: MoverState, s: MoverState, fx: number, fz: number, vy: nu
                 next.mode = mode;
                 next.clip = mode === "swim" ? "plunge" : "land";
                 next.switchUntil = next.t + (LEAVE_SECONDS.air ?? 0.5);
+                // (Lane TURKEY: a burst flyer rests as long as it flew at most before it takes off again.)
+                if (a.airMost && s.airSince !== undefined) next.airRest = next.t + Math.min(next.t - s.airSince, a.airMost);
+                next.airSince = undefined;
                 next.speed = Math.min(next.speed, capFor(a, mode, "walk", sig));
                 next.vy = 0;
                 next.y = ly;
@@ -1260,10 +1272,11 @@ function finishClimb(next: MoverState, s: MoverState, input: ControlInput, dt: n
         next.clip = "idle";
         next.y = ground;
     }
-    if (input.takeoff && a.canFly) {
+    if (input.takeoff && a.canFly && next.t >= (s.airRest ?? 0)) {
         next.mode = "air";
         next.clip = "takeoff";
         next.switchUntil = next.t + (SWITCH_SECONDS.air ?? 0.6);
+        next.airSince = next.t;
     }
     return next;
 }

@@ -10123,8 +10123,8 @@
   },
   "wild-turkey": {
    "flight": {
-    "code": "c1.5",
-    "why": "Phasianidae: continuous flapping (high wing loading); beat factor 1.5"
+    "code": "g2.3",
+    "why": "Lane TURKEY (coordinator 70, 2026-12-04): flap-glide, 'By alternating strong wingbeats with gliding they may fly a mile or more' (Pennsylvania Game Commission); beat factor 2.3, a cruise of about 5 Hz at its 1.125 m, so its take-off (x1.35) beats at about 6.8 Hz: 7.6 Hz measured at 5.3 kg (Dececchi et al. 2016 Table 2, citing Tobalske & Dial 2000), 6.6-8.0 Hz for a tom and a hen by the phasianids' f = 12.1 m^-0.30"
    },
    "ground": {
     "code": "wb",

@@ -127,6 +127,8 @@ export function composeRecipes(s: SpeciesText, b: Record<string, Hit[]>, ctx: {s
     if (reptile && pushPhrase) phrase("pushup", pushPhrase, 6);
     else if (iguanian) rule("pushup", `family ${s.family} (push-up and head-bob displays)`, 5);
     if (bird && (has(b, "display") || has(b, "courtship")) && (ctx.sex.male.length || ctx.sex.duller === "female" || fam(s, "Phasianidae", "Paradisaeidae", "Otididae", "Fregatidae", "Pipridae", "Cotingidae", "Menuridae"))) phrase("strut_display", has(b, "display") ?? "courtship", 5);
+    // (Lane TURKEY, coordinator 70, 2026-12-04: the wild turkey's text does not name its strut, the domestic one's does.)
+    else if (s.slug === "wild-turkey") rule("strut_display", "the tom's strut: tail fanned upright, body feathers raised, wing tips dragged (NWTF, Scott 2021 'Why the Strut?'; Pennsylvania Game Commission)", 5);
     if (has(b, "call")) phrase("call_bout", "call", 3);
     if (has(b, "scent_mark")) phrase("scent_mark", "scent_mark", 3);
 

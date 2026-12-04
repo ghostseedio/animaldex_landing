@@ -26,7 +26,7 @@ test("rig flight: a flight clip plays only when the set's manifest AND the speci
         state: "passed",
         plan: "flying_bird",
         flight_approved: true,
-        clips: {walk: clip({ground_speed: 0.2}), flap: clip({frames: 12, seconds: 0.25, flap_hz: 4}), glide: clip(), soar: clip(), bank_l: clip(), bank_r: clip(), hover: clip({frames: 12}), takeoff: clip({loop: false, seconds: 1, rise_h: 1.2}), land: clip({loop: false, seconds: 1, rise_h: 1.2})}
+        clips: {walk: clip({ground_speed: 0.2}), flap: clip({frames: 12, seconds: 0.25, flap_hz: 4}), glide: clip(), soar: clip(), bank_l: clip(), bank_r: clip(), hover: clip({frames: 12}), takeoff: clip({loop: false, seconds: 1, rise_h: 1.2}), land: clip({loop: false, seconds: 1, rise_h: 1.2}), fly_up: clip({loop: false, seconds: 3.2}), fly_down: clip({loop: false, seconds: 4})}
     };
     const held = {...flyer, flight_approved: false};
     const approvedSet: RigManifest = {flight: true, species: {mallard: flyer, "house-sparrow": held}};
@@ -39,7 +39,8 @@ test("rig flight: a flight clip plays only when the set's manifest AND the speci
         assert.equal(rigClip(groundSet, "mallard", name), null, `${name}: the set's switch is off`);
         assert.equal(rigClip(noSwitch, "mallard", name), null, `${name}: no switch (a v1 set) is off`);
     }
-    assert.deepEqual(Array.from(FLIGHT_CLIPS).sort(), ["bank_l", "bank_r", "flap", "glide", "hover", "land", "soar", "takeoff"]);
+    // (Lane TURKEY: a burst flyer's roost flights, `fly_up` and `fly_down`, are flight clips too.)
+    assert.deepEqual(Array.from(FLIGHT_CLIPS).sort(), ["bank_l", "bank_r", "flap", "fly_down", "fly_up", "glide", "hover", "land", "soar", "takeoff"]);
     // Ground clips never depend on the switch.
     assert.ok(rigClip(groundSet, "mallard", "walk"));
     assert.ok(rigClip(approvedSet, "house-sparrow", "walk"));

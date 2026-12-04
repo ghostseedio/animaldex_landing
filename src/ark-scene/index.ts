@@ -121,7 +121,7 @@ import type {LocoRig} from "@/ark-scene/locomotion/types";
 /** Each rig's gait ladder (`gaits.ts` gaitLadder), worked out once (lane SURFACES, `locomotion/gait-clip.ts`). */
 const ladders = new WeakMap<LocoRig, GaitLadder>();
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
-import {ASLEEP_CLIPS, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
+import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
 import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
 import {buildLayersScene, planktonClouds} from "@/ark-scene/layers-scene";
 import {waterLevelAt} from "@/ark-scene/water-level";
@@ -378,6 +378,7 @@ import {LiveDeaths, type DeathRecord} from "@/ark-scene/live-deaths"; // 3.3 fix
 import {ForestScene} from "@/ark-scene/forestry/forest-scene"; // p5 (humans): logging and replanting
 // 3.3 batch (D): the escapes and the dragonflies' dips
 import {LiveEscapes, type LimpOffsets} from "@/ark-scene/live-escapes";
+import {burstFlyer} from "@/ark-scene/burst-flyers";
 import {DipRipples, microDipAt, waterNear} from "@/ark-scene/egg-dip";
 import {entranceShowing, waitForArrival} from "@/ark-scene/arrival-wait";
 import {firstAir, posedAtStep, remembersBeforeWiring} from "@/ark-scene/first-pose";
@@ -1368,6 +1369,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                 return own ? roostOf(worldOf(own.animal), own.profile, own.animal) : null;
             },
             entryOf: (id) => findEntry(id),
+            // Lane TURKEY: the town's and the farm's animals are kept (their own ways: a farm's turkeys roost in their field).
+            kept: (e) => townIds.has(e.animal.id),
             heightAt,
             // PERF 12-04: a footfall's ground in the town (its own surfaces; above its ground, a floor's boards; under
             // its water, shallow water); the wild island's from its own sampler.
@@ -7744,7 +7747,13 @@ const walkOf = (slug: string): number => {
         const landing = steeredAir !== null ? !steeredAir : !microAloft && !actAloft && ((pose ? (!pose.aloft && (stage ? stage === "descend" || stage === "ski" : state.climb < -0.01)) || !inAir : !entry.state.airborne && entry.air < 0.2) || l2LandingNow(l2Of(entry, model.behaviour?.plan), agl, state.climb, landHeight));
         // Leaving the ground: a take-off, unless it comes into view already up in the air or runs off (`flightGate`).
         const gate = l2FlightGate({flies, flying: state.flying, inAir, rising, landing, air: entry.air, now: state.now.name, phase: state.now.phase, stage, hasTakeoff: Boolean(clip("takeoff")), hasLand: Boolean(clip("land"))});
-        if (gate.play === "takeoff" || gate.play === "land") rigSwitch(state, gate.play, 0);
+        // Lane TURKEY: up to its roost or down off it on the rig's own clip, in step with the leg (`roostFlightClip`): no
+        // take-off or landing of its own then, nor a landing again once the clip has settled it on its limb.
+        const roostFly = pose && airLeg && pose.air && pose.air.u !== undefined ? roostFlightClip(pose.air.from, pose.air.to, pose.air.seconds ?? 0, (name) => clip(name)) : null;
+        const roostDone = gate.play === "land" && (state.now.name === "fly_up" || state.now.name === "fly_down");
+        const roostPitch = where.pitch;
+        const roostRoll = where.roll;
+        if ((gate.play === "takeoff" || gate.play === "land") && !roostFly && !roostDone) rigSwitch(state, gate.play, 0);
         // (A landing left from a flight cut short: dropped for whatever the flight frame picks now.)
         const leaveOneShot = gate.play === "flight";
         if (state.flying && !gate.flying) {
@@ -7846,12 +7855,22 @@ const walkOf = (slug: string): number => {
                     where.roll = where.roll * (1 - w) + ((banking ? 0 : -0.35 * into * (want === "soar" ? 1 : 0.4)) + (recipeAct?.roll ?? 0)) * w;
                 }
             }
+            if (roostFly) {
+                want = roostFly;
+                mode = "sync";
+                sync = Math.min(Math.max(pose!.air!.u ?? 0, 0), 1);
+                // (The clip pitches the body itself: the climb's and the bank's attitude off the instance.)
+                where.pitch = roostPitch;
+                where.roll = roostRoll;
+            }
         } else if (entry.sleepNow?.down && !entry.act) {
             // Asleep (`sleep.ts`; woken here by the reactive layer it is not, and gets up): its sleep posture where the
             // rig has one (contract 8.2: lying down first, `baseStep`), the night's own posture first
             // (`sleepPostureClips`: a lion on its side tonight plays sleep_side), else the rig's own, else its idle, slow
             // (and the head lowered by the material's droop); never a walk.
-            const own = sleepPostureClips(entry.sleepNow.posture).find((name) => Boolean(clip(name))) ?? null;
+            // (Lane TURKEY: up on its roost, a rig's own `roost` first: crouched on the limb, the tail hanging.)
+            const perched = clip("roost") && where.base > Math.max(heightAt(where.x, where.z), 0) + 1 ? "roost" : null;
+            const own = perched ?? sleepPostureClips(entry.sleepNow.posture).find((name) => Boolean(clip(name))) ?? null;
             const posture = own ?? (place.canopy?.mode === "hang" && clip("sleep_hang") ? "sleep_hang" : null) ?? (where.water && clip("sleep_float") ? "sleep_float" : null) ?? ASLEEP_CLIPS.find((name) => Boolean(clip(name))) ?? null;
             if (posture) want = posture;
         } else if (place.canopy && !entry.visitor) {
@@ -12883,7 +12902,7 @@ const walkOf = (slug: string): number => {
         });
         // The hunter's own way of hunting (`hunt-acts.ts`), where its species has one that fits the pair.
         // (WOUNDED STRIKE: a biter's meal where its wounded prey fell (`when: 'wound'`): it lies still, no flight.)
-        const fleeGeneric = act.when === "wound" ? "still" : preyFleeStyle({preySlug: prey.animal.model_slug, preyPlan: library.get(prey.animal.model_slug)?.behaviour?.plan ?? null, preyWater, preyFlies: FLYERS.has(prey.animal.model_slug) && ZONE_SITES[prey.animal.zone]?.kind !== "sea", speedStat: prey.stats.speed});
+        const fleeGeneric = act.when === "wound" ? "still" : preyFleeStyle({preySlug: prey.animal.model_slug, preyPlan: library.get(prey.animal.model_slug)?.behaviour?.plan ?? null, preyWater, preyFlies: FLYERS.has(prey.animal.model_slug) && ZONE_SITES[prey.animal.zone]?.kind !== "sea", speedStat: prey.stats.speed, flush: Boolean(burstFlyer(prey.animal.model_slug, townIds.has(prey.animal.id)))});
         // (A stand-in has no schedule: its species' profile says whether it flies. Where the record gives the places, the water is where they are.)
         const aerial = (e: Entry) => ((e.sched?.profile ?? behaviourProfile(e.animal.model_slug, library.get(e.animal.model_slug)?.behaviour?.plan ?? null)).move === "fly" || FLYERS.has(e.animal.model_slug)) && ZONE_SITES[e.animal.zone]?.kind !== "sea";
         const placed = mealEncounter(act);
@@ -13514,7 +13533,9 @@ const walkOf = (slug: string): number => {
             const planOf = (e: Entry) => library.get(e.animal.model_slug)?.behaviour?.plan ?? null;
             const generic = chaseKind({predatorSlug: predator.animal.model_slug, predatorPlan: planOf(predator), predatorWater, preyWater, predatorFlies: escapeFlies(predator)});
             // The hunter's own way of hunting (`hunt-acts.ts`), where its species has one that fits the pair: the same act as its catches.
-            const fleeGeneric = preyFleeStyle({preySlug: prey.animal.model_slug, preyPlan: planOf(prey), preyWater, preyFlies: escapeFlies(prey), speedStat: prey.stats.speed});
+            // (Lane TURKEY: a wild burst flyer runs, then flushes at the lunge; a farm's or a town's keeps its field.)
+            const burst = burstFlyer(prey.animal.model_slug, townIds.has(prey.animal.id));
+            const fleeGeneric = preyFleeStyle({preySlug: prey.animal.model_slug, preyPlan: planOf(prey), preyWater, preyFlies: escapeFlies(prey), speedStat: prey.stats.speed, flush: Boolean(burst)});
             const aerialOf = (e: Entry) => ((e.sched?.profile ?? behaviourProfile(e.animal.model_slug, planOf(e))).move === "fly" || FLYERS.has(e.animal.model_slug)) && ZONE_SITES[e.animal.zone]?.kind !== "sea";
             const wetAt = (at: {x: number; z: number} | undefined, own: boolean) => (at ? heightAt(at.x, at.z) < -0.05 : own);
             const chosen = huntChoice({slug: predator.animal.model_slug, plan: planOf(predator), predatorLength: predator.length, preyLength: prey.length, predatorWater: wetAt(act.encounter?.predator, predatorWater), preyWater: wetAt(act.encounter?.prey, preyWater), predatorAerial: aerialOf(predator), preyAerial: aerialOf(prey), flee: fleeGeneric});
@@ -13536,7 +13557,7 @@ const walkOf = (slug: string): number => {
             const e = act.encounter ?? null;
             const bodies = e ? encounterBodies(hunter, quarry, e, ground) : {predator: hunter, prey: quarry};
             const flee = hunt?.act === "hawk" ? "fly" : fleeGeneric;
-            return {kind, flee, predator: bodies.predator, prey: bodies.prey, seed: `${act.prey}#${act.t0}`, exact: Boolean(e), hunt: hunt?.act ?? null, ground, clear: (x, z) => world!.nav.walkable(x, z) && !world!.sampler.blocked(x, z, 0.3) && !collideBlocked(x, z, 0.3), water: (x, z) => heightAt(x, z) < -0.05};
+            return {kind, flee, predator: bodies.predator, prey: bodies.prey, seed: `${act.prey}#${act.t0}`, exact: Boolean(e), hunt: hunt?.act ?? null, burst, ground, clear: (x, z) => world!.nav.walkable(x, z) && !world!.sampler.blocked(x, z, 0.3) && !collideBlocked(x, z, 0.3), water: (x, z) => heightAt(x, z) < -0.05};
         },
         scheduleAt: (entry, epoch) => {
             if (!entry.sched || !world || reducedMotion) return null;
