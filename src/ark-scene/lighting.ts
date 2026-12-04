@@ -46,6 +46,17 @@ import {DAY as DAY_GRADE, GRADE_IN_LIGHTS, gradeAt, setGrade} from "@/ark-scene/
 
 const SKY_SETTINGS = {turbidity: 3.2, rayleigh: 1.8, mieCoefficient: 0.003, mieDirectionalG: 0.82};
 /**
+ * Lane LOOK (coordinator 70, 12-04: "gorgeous sunsets, as games do it"): with the sun low the sky's air is thicker on its
+ * long path (more scattering, more haze), so the generated sky goes the deep orange-to-pink of a real sunset instead of a
+ * pale peach. The same settings make the sky's light (`generatedSkyLight`), so the land is lit by the sky it is under.
+ */
+export function skySettingsAt(elevation: number): typeof SKY_SETTINGS {
+    // (Development: __arkGradeOff is the lane's whole "before": the sky as it was too.)
+    if (process.env.NODE_ENV !== "production" && (globalThis as {__arkGradeOff?: boolean}).__arkGradeOff === true) return SKY_SETTINGS;
+    const low = (1 - MathUtils.smoothstep(elevation, 2, 16)) * MathUtils.smoothstep(elevation, -8, -2);
+    return {turbidity: SKY_SETTINGS.turbidity + 4.5 * low, rayleigh: SKY_SETTINGS.rayleigh + 1.7 * low, mieCoefficient: SKY_SETTINGS.mieCoefficient + 0.004 * low, mieDirectionalG: SKY_SETTINGS.mieDirectionalG};
+}
+/**
  * Where the photographed sky takes over from the generated one, by the sun's height (degrees): under `from` the
  * generated sky alone, over `to` the photographed one alone, and between them one picture of both, the photographed
  * sky laid over the generated one more and more (a real cross-fade of the light, not a swap).
@@ -376,6 +387,12 @@ export class ArkLighting {
 
         this.sky.material.uniforms.sunPosition.value.copy(sunDirection);
         this.skyCopy.material.uniforms.sunPosition.value.copy(sunDirection);
+        const skySettings = skySettingsAt(day.elevation);
+        for (const sky of [this.sky, this.skyCopy]) {
+            sky.material.uniforms.turbidity.value = skySettings.turbidity;
+            sky.material.uniforms.rayleigh.value = skySettings.rayleigh;
+            sky.material.uniforms.mieCoefficient.value = skySettings.mieCoefficient;
+        }
         // Under water the domes stay hidden (setUnderwater): else the sky shows past the terrain's edge as a white band.
         this.sky.visible = day.night < 0.995 && !this.underwater;
         this.nightMaterial.uniforms.horizon.value.set(day.horizon);
@@ -415,7 +432,7 @@ export class ArkLighting {
         this.horizon.set(day.fog);
         if (fog) fog.color.copy(this.horizon);
         // Lane LOOK: the air between the eye and the far land, coloured by this hour's sky and sun (`air.ts`); none under the sea.
-        setAir(this.underwater ? null : airAt(day, ARK_ENV.cloud.value), sunDirection, this.renderer.toneMappingExposure);
+        setAir(this.underwater ? null : airAt(day, ARK_ENV.cloud.value), sunDirection, this.renderer.toneMappingExposure, 0, GRADE_IN_LIGHTS.on ? grade.balance : undefined);
 
         // The sky's light. By day the photographed sky: real clouds and sky, turned so its sun is ours. At dusk, dawn and
         // night the generated sky, a picture of it made again each degree the sun moves while it is low (its colours turn
@@ -426,7 +443,7 @@ export class ArkLighting {
         // were a jump of a quarter of the picture's brightness (the photographed sky lights the ground twice as much).
         this.nightHorizon.set(day.horizon);
         this.nightZenith.set(day.zenith);
-        const generated = generatedSkyLight(day.elevation, day.night, this.nightHorizon.toArray() as Rgb, this.nightZenith.toArray() as Rgb, SKY_SETTINGS);
+        const generated = generatedSkyLight(day.elevation, day.night, this.nightHorizon.toArray() as Rgb, this.nightZenith.toArray() as Rgb, skySettings);
         const arrived = this.arrived();
         const share = this.dayPicture ? MathUtils.smoothstep(day.elevation, HANDOVER.from, HANDOVER.to) * arrived : 0;
         const turn = Math.PI / 2 - MathUtils.degToRad(day.azimuth) - HDRI_SUN_BEARING;

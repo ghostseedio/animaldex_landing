@@ -72,8 +72,17 @@ export function airAt(day: ArkDaylight, cloud = 0): ArkAir {
     const night = day.night;
     const fog = linear(day.fog);
     const zenith = linear(day.zenith);
-    let sky = mix3(fog, zenith, 0.28 + 0.32 * low * (1 - night) + 0.12 * night);
-    const bright = 0.95 - 0.4 * low * (1 - night) - 0.3 * night;
+    // (Bolder, coordinator 70 12-04.) The evening's golden hour fills the air with amber, the sun's own light scattered in
+    // it (the morning's stays cool: the dawn is pastel). With the sun on the horizon the air away from it goes the purple
+    // of the sky alone, deep enough that far ridges stand as clear silhouettes.
+    const purple: [number, number, number] = [0.32, 0.2, 0.46];
+    const amber = mix3(fog, linear(day.light.color), 0.5);
+    const golden = day.hours >= 12 ? smooth(2, 6, elevation) * (1 - smooth(12, 24, elevation)) : 0;
+    const horizon = (1 - smooth(1, 6, elevation)) * smooth(-8, -2, elevation);
+    let sky = mix3(fog, zenith, 0.28 + 0.32 * horizon * (1 - night) + 0.12 * night);
+    sky = mix3(sky, amber, 0.5 * golden);
+    sky = mix3(sky, mix3(sky, purple, 0.55), horizon * (1 - night));
+    const bright = 0.95 - 0.45 * low * (1 - night) - 0.3 * night;
     sky = sky.map((c) => c * bright) as [number, number, number];
     const overcast = smooth(0.2, 0.9, cloud);
     if (overcast > 0) {
@@ -88,7 +97,8 @@ export function airAt(day: ArkDaylight, cloud = 0): ArkAir {
         sun: sunColour.map((c) => c * sunPart) as [number, number, number],
         strength: 1,
         // (A clear midday's air is clearer than a low sun's: the haze thins to a little over half as the sun climbs.)
-        density: (Math.LN2 / AIR_HALF_METRES) * (1 - 0.45 * smooth(15, 45, elevation) * (1 - overcast)),
+        // (A low sun's long path: the air is thicker toward evening and dawn, half again as dense with the sun on the horizon.)
+        density: (Math.LN2 / AIR_HALF_METRES) * (1 - 0.45 * smooth(15, 45, elevation) * (1 - overcast)) * (1 + 0.6 * low * (1 - night)),
         falloff: AIR_FALLOFF,
         start: AIR_START,
         most: 0.9
@@ -112,15 +122,18 @@ export function toScreen([r, g, b]: [number, number, number], exposure: number):
  * Into the shared uniform (`strength` 0 turns the air off: under the sea, or a scene with no daylight). `exposure`: the
  * renderer's tone mapping exposure (the screen colours).
  */
-export function setAir(air: ArkAir | null, sun: {x: number; y: number; z: number}, exposure: number, baseHeight = 0) {
+export function setAir(air: ArkAir | null, sun: {x: number; y: number; z: number}, exposure: number, baseHeight = 0, balance: [number, number, number] = [1, 1, 1]) {
     const v = ARK_AIR.value;
     // (Development: __arkAirOff for a before and after, and the frame-time A/B, in one page.)
     if (!air || (process.env.NODE_ENV !== "production" && (globalThis as {__arkAirOff?: boolean}).__arkAirOff === true)) {
         v[3] = 0;
         return;
     }
-    const skyScreen = toScreen(air.sky, exposure);
-    const sunScreen = toScreen([air.sky[0] + air.sun[0], air.sky[1] + air.sun[1], air.sky[2] + air.sun[2]], exposure);
+    // (The screen colours are only read on the tier drawn straight to the screen, which has no grade pass: the hour's white
+    // balance (`grade.ts`) goes into them, as it goes into that tier's lights.)
+    const b = balance;
+    const skyScreen = toScreen([air.sky[0] * b[0], air.sky[1] * b[1], air.sky[2] * b[2]], exposure);
+    const sunScreen = toScreen([(air.sky[0] + air.sun[0]) * b[0], (air.sky[1] + air.sun[1]) * b[1], (air.sky[2] + air.sun[2]) * b[2]], exposure);
     v.set([air.sky[0], air.sky[1], air.sky[2], air.strength, air.sun[0], air.sun[1], air.sun[2], air.density, sun.x, sun.y, sun.z, air.falloff, air.start, baseHeight, air.most, 0, ...skyScreen, 0, ...sunScreen, 0]);
 }
 

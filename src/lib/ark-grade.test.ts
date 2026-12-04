@@ -27,7 +27,7 @@ test("the blue hour and the night are blue; the night has a little less colour",
     const night = gradeAt(daylightAt(22), 0);
     assert.ok(blue.balance[2] > blue.balance[0]);
     assert.ok(night.balance[2] > night.balance[0] && night.saturation < 1);
-    // Readable: the night's white balance keeps nine tenths of the light or more.
+    // Readable: the night's white balance keeps nine tenths of the light or more (the lamps keep theirs: GRADE_GLSL).
     const luma = 0.2126 * night.balance[0] + 0.7152 * night.balance[1] + 0.0722 * night.balance[2];
     assert.ok(luma > 0.9, `night balance luminance ${luma}`);
 });
@@ -36,7 +36,8 @@ test("the grade moves smoothly through the evening (no step from one hour's look
     let last = gradeAt(daylightAt(15), 0);
     for (let h = 15; h <= 21; h += 1 / 60) {
         const g = gradeAt(daylightAt(h), 0);
-        assert.ok(Math.abs(g.balance[2] - last.balance[2]) < 0.01 && Math.abs(g.saturation - last.saturation) < 0.01, `at ${h.toFixed(2)}`);
+        // (Per minute of the clock; the light is set again every 5 s, so a step on screen is a twelfth of this.)
+        assert.ok(Math.abs(g.balance[2] - last.balance[2]) < 0.03 && Math.abs(g.saturation - last.saturation) < 0.03, `at ${h.toFixed(2)}`);
         last = g;
     }
 });

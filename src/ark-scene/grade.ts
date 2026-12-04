@@ -27,15 +27,23 @@ export type ArkGrade = {
 
 /** The day's grade: the post chain's grade as it was before this lane (warm highlights, cool shadows, a touch more colour). */
 export const DAY: ArkGrade = {balance: [1, 1, 1], saturation: 1.1, contrast: 1.04, high: [0.028, 0.012, -0.022], low: [-0.012, 0, 0.018], lift: 0};
-const GOLDEN: ArkGrade = {balance: [1.04, 1, 0.93], saturation: 1.14, contrast: 1.05, high: [0.045, 0.018, -0.03], low: [-0.01, -0.004, 0.02], lift: 0};
-const DAWN: ArkGrade = {balance: [0.97, 1, 1.04], saturation: 1.0, contrast: 0.97, high: [0.015, 0.012, 0], low: [-0.005, 0.004, 0.02], lift: 0.025};
-const BLUE_HOUR: ArkGrade = {balance: [0.94, 0.98, 1.07], saturation: 1.02, contrast: 1.03, high: [0.01, 0, 0.02], low: [-0.01, 0, 0.03], lift: 0};
-const NIGHT: ArkGrade = {balance: [0.9, 0.96, 1.1], saturation: 0.85, contrast: 1.06, high: [0, 0.005, 0.02], low: [-0.008, 0, 0.02], lift: 0};
+// (Bolder, coordinator 70 12-04, "read at a glance": golden-hour photographs and game grades shift red about +0.08 to +0.12
+// and blue down as much; the shadows of a low sun are warm where its light bounces, purple where the sky lights them.)
+/** The golden hour (the sun 6-10° up): amber, long warm light, warm shadows, more colour. */
+const GOLDEN: ArkGrade = {balance: [1.11, 1.01, 0.84], saturation: 1.24, contrast: 1.07, high: [0.07, 0.03, -0.045], low: [0.022, 0.004, -0.012], lift: 0};
+/** The sun on the horizon: orange to pink, the shadows going purple. */
+const SUNSET: ArkGrade = {balance: [1.1, 0.95, 0.9], saturation: 1.28, contrast: 1.06, high: [0.07, 0.01, 0.01], low: [0.006, -0.012, 0.035], lift: 0};
+/** Dawn: cool pastel, soft (lower contrast, a lifted, misty black). */
+const DAWN: ArkGrade = {balance: [0.95, 0.99, 1.08], saturation: 1.0, contrast: 0.96, high: [0.035, 0.022, 0.035], low: [0, 0.012, 0.03], lift: 0.032};
+/** The blue hour: a blue world (bright things, the lamps, keep their own colour: `GRADE_GLSL`). */
+const BLUE_HOUR: ArkGrade = {balance: [0.82, 0.92, 1.2], saturation: 1.06, contrast: 1.04, high: [0.01, 0, 0.03], low: [-0.01, 0, 0.045], lift: 0};
+/** Night: moonlit blue, a little less colour (as the eye sees by moonlight), readable. */
+const NIGHT: ArkGrade = {balance: [0.8, 0.92, 1.2], saturation: 0.8, contrast: 1.07, high: [0, 0.01, 0.035], low: [-0.01, 0, 0.035], lift: 0};
 const OVERCAST: ArkGrade = {balance: [0.99, 1, 1.02], saturation: 1.0, contrast: 1.0, high: [0, 0, 0], low: [0, 0, 0.008], lift: 0.01};
 
 /** The keys by the sun's height (degrees), as `daylightAt` keys its light. */
 const MORNING: Array<[number, ArkGrade]> = [[-14, NIGHT], [-5, BLUE_HOUR], [3, DAWN], [25, DAY]];
-const EVENING: Array<[number, ArkGrade]> = [[-14, NIGHT], [-5, BLUE_HOUR], [5, GOLDEN], [25, DAY]];
+const EVENING: Array<[number, ArkGrade]> = [[-14, NIGHT], [-5, BLUE_HOUR], [0.5, SUNSET], [7, GOLDEN], [25, DAY]];
 
 const smooth = (t: number) => {
     const c = Math.min(Math.max(t, 0), 1);
@@ -78,7 +86,9 @@ export function setGrade(grade: ArkGrade) {
 
 /** The grade, on the sRGB picture (the post chain's grade pass). `c` the colour, `l` its luminance. */
 export const GRADE_GLSL = `
-    c *= arkGrade[ 0 ].rgb;
+    // (The brightest things, a lamp or a lit window, keep their own colour: the white balance is the scene's light.)
+    l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c *= mix(arkGrade[ 0 ].rgb, vec3(1.0), smoothstep(0.65, 0.95, l));
     l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(vec3(l), c, arkGrade[ 0 ].w);
     c = (c - 0.5) * arkGrade[ 1 ].w + 0.5;
