@@ -13561,10 +13561,12 @@ const walkOf = (slug: string): number => {
             // BROODS (after every other act: a parent or a hunter another layer holds is left to it): the takes' acts, the
             // attending parents, and the eggs and instanced young drawn round the point looked at.
             broodsBusy = pins.size ? new Set(pins) : pins;
+            const broodsAt = perf.on ? performance.now() : 0;
             broods.draw.begin();
             broods.layer.step(epoch, broods.draw, {x: camera.position.x, z: camera.position.z}, Math.max(BROOD_REACH[tier] - Math.max(camera.position.y - controls.target.y, 0) * 0.5, 0));
             broods.draw.end();
             for (const id of broods.layer.pins(epoch)) pins.add(id);
+            if (perf.on) perf.carve("broods", performance.now() - broodsAt); // (PERF 12-04: the layer's own time, `?perf=1`)
         }
         if (pins.size !== mealPins.size || Array.from(pins).some((id) => !mealPins.has(id))) {
             mealPins = pins;

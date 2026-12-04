@@ -39,6 +39,7 @@ export const ARK_PERF_SECTIONS = [
     "herds",
     "particles",
     "recipes",
+    "broods",
     "plants",
     "render",
     "status",

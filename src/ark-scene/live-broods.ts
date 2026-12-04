@@ -237,6 +237,13 @@ type Live = {
     /** Worked out once: each egg's place in the clutch (x, y, z by threes), and each instanced member's two own numbers. */
     spots?: {all: number; layout: string; at: Float32Array};
     rand?: Float32Array;
+    /**
+     * Each speck's ground where it was last asked (x, z, ground, water's top), asked again once it has moved a tenth of its
+     * length from there (PERF 12-04: the ground sample per speck per frame was most of the layer's time on a phone).
+     */
+    specksGround?: Float64Array;
+    /** The ground under the place its specks cluster at (asked once a place). */
+    nestGround?: {at: BroodPlace; y: number};
     /** When something else last held its attending parent (s): it then walks back onto its eggs. */
     heldAt?: number;
     /** How many stand-ins it had when it ended with survivors (they wait for their recruits). */
@@ -2000,6 +2007,21 @@ export class LiveBroods<E> {
             live.rand = made;
         }
         const rand = live.rand;
+        if (!live.specksGround || live.specksGround.length < drawn * 4) live.specksGround = new Float64Array(Math.max(drawn, 16) * 4).fill(Number.NaN);
+        const known = live.specksGround;
+        const near2 = (length * 0.1) ** 2;
+        // (The ground and the water's top under speck k at (x, z): its last answer while it is still within a tenth of its
+        // length of where that was asked; the water's top only for a school.)
+        const groundOf = (k: number, x: number, z: number, wet: boolean): number => {
+            const at = k * 4;
+            if (!((x - known[at]) ** 2 + (z - known[at + 1]) ** 2 <= near2) || (wet && Number.isNaN(known[at + 3]))) {
+                known[at] = x;
+                known[at + 1] = z;
+                known[at + 2] = h.ground(x, z);
+                known[at + 3] = wet ? h.waterTop(x, z) : Number.NaN;
+            }
+            return known[at + 2];
+        };
         for (let k = 0; k < drawn; k++) {
             // (The last one fades as a part-count goes.)
             const fade = k === drawn - 1 ? clamp(rest - (drawn - 1), 0.05, 1) : 1;
@@ -2018,8 +2040,8 @@ export class LiveBroods<E> {
                 const phase = a * 6.283 + epoch * (0.5 + b * 0.5);
                 x = cx + Math.cos(phase) * r;
                 z = cz + Math.sin(phase) * r * 0.7;
-                const top = h.waterTop(x, z);
-                const bed = h.ground(x, z);
+                const bed = groundOf(k, x, z, true);
+                const top = known[k * 4 + 3];
                 y = Math.min(Math.max(bed + length * (0.6 + b * 2.5), bed + 0.01), Math.max(top - length * 0.8, bed + 0.01));
                 yaw = turn + Math.PI / 2 + Math.sin(phase) * 0.5;
             } else if (anchor) {
@@ -2030,7 +2052,7 @@ export class LiveBroods<E> {
                 const side = col * length * 1.1 + Math.sin(epoch * 1.3 + a * 6.283) * length * 0.25;
                 x = anchor.x - Math.sin(anchor.yaw) * back + Math.cos(anchor.yaw) * side;
                 z = anchor.z - Math.cos(anchor.yaw) * back - Math.sin(anchor.yaw) * side;
-                y = h.ground(x, z);
+                y = groundOf(k, x, z, false);
                 yaw = anchor.yaw + Math.sin(epoch * 0.9 + b * 6.283) * 0.3;
             } else {
                 // A cluster at the nest, each shifting a little.
@@ -2038,7 +2060,8 @@ export class LiveBroods<E> {
                 const r = (live.size * 0.35 + length * 0.9 * Math.sqrt(drawn)) * Math.sqrt((k + 0.5) / Math.max(drawn, 1));
                 x = nest.x + Math.cos(angle) * r + Math.sin(epoch * 0.6 + a * 6.283) * length * 0.2;
                 z = nest.z + Math.sin(angle) * r + Math.cos(epoch * 0.5 + b * 6.283) * length * 0.2;
-                y = Math.abs(nest.y - h.ground(nest.x, nest.z)) > 0.05 ? nest.y : h.ground(x, z);
+                if (live.nestGround?.at !== nest) live.nestGround = {at: nest, y: h.ground(nest.x, nest.z)};
+                y = Math.abs(nest.y - live.nestGround.y) > 0.05 ? nest.y : groundOf(k, x, z, false);
                 yaw = angle + Math.sin(epoch * 0.4 + a * 9) * 0.8;
             }
             sink.speck(look, brood.model_slug, x, y, z, yaw, length, pop * fade);
