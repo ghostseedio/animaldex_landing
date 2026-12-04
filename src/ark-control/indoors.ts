@@ -78,6 +78,15 @@ export class IndoorIndex {
         return {lx: dx * c + dz * s, lz: -dx * s + dz * c};
     }
 
+    /**
+     * The top of a room's air at a point (m): its ceiling inside it, its door's head in a doorway (`terrain.ts` roomAir,
+     * which reads it here so the atlas's reader imports nothing of this module but its types).
+     */
+    airTop(r: IndoorRoom, x: number, z: number): number {
+        const {lx, lz} = IndoorIndex.local(r, x, z);
+        return Math.abs(lx) <= r.hw && Math.abs(lz) <= r.hd ? r.ceiling : r.floor + DOOR_HEIGHT;
+    }
+
     /** The door a local point is in the doorway of (within the wall's thickness, `margin` in from its jambs), or null. */
     static doorway(r: IndoorRoom, lx: number, lz: number, margin = 0): IndoorDoor | null {
         for (const d of r.doors) {

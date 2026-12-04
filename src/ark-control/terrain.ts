@@ -24,7 +24,7 @@ import type {ArkWorldSampler, AttachTag} from "@/ark-scene/world-sampler";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
 import type {IslandId} from "@/ark-control/islands";
 import {SolidIndex, solidDistance, type Solid} from "@/ark-control/solids";
-import {DOOR_HEIGHT, IndoorIndex} from "@/ark-control/indoors";
+import type {IndoorIndex} from "@/ark-control/indoors";
 import type {TankIndex} from "@/ark-control/water-tanks";
 import {RoofIndex, ROOF_OVER, roofMeshesOf, type RoofMesh, type RoofOutline, type StoredRoofMesh} from "@/ark-control/roofs";
 import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
@@ -635,11 +635,10 @@ export function underEave(terrain: Terrain, cell: TerrainCell, x: number, z: num
  * its walls are the room's, whole but for its doors (`rules.ts` pathVerdict). Null when the point is in no room.
  */
 export function roomAir(terrain: Terrain, cell: TerrainCell, x: number, z: number, y: number): {cell: TerrainCell; ground: number} | null {
-    const room = terrain.indoors ? terrain.indoors.roomAt(x, z, y) : null;
-    if (!room) return null;
-    const {lx, lz} = IndoorIndex.local(room, x, z);
-    const inside = Math.abs(lx) <= room.hw && Math.abs(lz) <= room.hd;
-    const top = (inside ? room.ceiling : room.floor + DOOR_HEIGHT) - ROOM_AIR_UNDER;
+    const indoors = terrain.indoors;
+    const room = indoors ? indoors.roomAt(x, z, y) : null;
+    if (!indoors || !room) return null;
+    const top = indoors.airTop(room, x, z) - ROOM_AIR_UNDER;
     const flags = (cell.flags & ~(CELL.WATER | CELL.SHORE | CELL.SOIL | CELL.ROOF | CELL.CLIMB | CELL.BLOCKED | CELL.DECK)) | CELL.WALK;
     const {roof: _roof, ...rest} = cell;
     return {cell: {...rest, height: room.floor, depth: 0, water: WATER_KIND.NONE, surface: room.floor, floor: room.floor, flags, slope: 0, climbTop: 0, indoor: room.id, eaveCeiling: top}, ground: room.floor};
