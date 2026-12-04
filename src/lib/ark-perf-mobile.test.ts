@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import {ArkFramePacer, PACE_LOCK_MS, SCALE_FLOOR, SLOW_CPU_MS, tierForCpu} from "@/ark-scene/runtime/pace";
+import {ArkFramePacer, PACE_LOCK_MS, SCALE_FLOOR, SLOW_CPU_MS, START_LOW_CPU_MS, tierForCpu} from "@/ark-scene/runtime/pace";
 import {sameArkPush, sameArkRead, sameJson, sameJsonSliced} from "@/ark-scene/runtime/same";
 import {ColliderSet} from "@/ark-scene/collide/colliders";
 import {CollideLayer} from "@/ark-scene/collide/layer";
@@ -228,8 +228,11 @@ test("pacing: a tier on trial must hold the display's rate: a GPU that misses it
 });
 
 test("the start tier: a slow main thread starts a touch device on the low tier, never raises one", () => {
-    assert.equal(tierForCpu("medium", SLOW_CPU_MS + 1), "low");
-    assert.equal(tierForCpu("medium", SLOW_CPU_MS - 1), "medium");
+    assert.equal(tierForCpu("medium", START_LOW_CPU_MS + 0.5), "low");
+    assert.equal(tierForCpu("medium", START_LOW_CPU_MS - 0.5), "medium");
+    // (PERF phone pass 12-04: a mid Android, a 4× slowed desktop core, 7.5-9.6 ms, starts on the low tier.)
+    assert.equal(tierForCpu("medium", 7.5), "low");
+    assert.ok(START_LOW_CPU_MS < SLOW_CPU_MS);
     assert.equal(tierForCpu("low", 1), "low");
     assert.equal(tierForCpu("high", SLOW_CPU_MS * 2), "low");
 });

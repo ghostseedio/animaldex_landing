@@ -381,11 +381,16 @@ export function arkCpuScore(): number {
     return best;
 }
 
+/** A main thread slower than this (about a 5× slowed desktop core, a low-end Android's): the low tier runs at a steady 30. */
+export const SLOW_CPU_MS = 9.5;
 /**
  * The starting tier on a touch device, from the device's own answer (`chooseTier`) and its main thread's speed: a
- * score over `SLOW_CPU_MS` (about a 5× slowed desktop core, a low-end Android's) starts on the low tier. Never raises.
+ * score over `START_LOW_CPU_MS` starts on the low tier. Never raises. PERF phone pass (12-04, coordinator 70): it was
+ * `SLOW_CPU_MS`; a mid Android (a 4× slowed core, 7.5-9.6 ms) started on the medium tier and drew 8-14 frames a second
+ * for the 20 s and more until the pacing dropped it, a relayout on top. About 3× a desktop core now (a Galaxy A54's
+ * class); a recent flagship (1.5-2×, 3-4 ms) keeps the medium tier.
  */
-export const SLOW_CPU_MS = 9.5;
+export const START_LOW_CPU_MS = 6.5;
 export function tierForCpu(tier: PaceTier, cpuMs: number): PaceTier {
-    return cpuMs > SLOW_CPU_MS && tier !== "low" ? "low" : tier;
+    return cpuMs > START_LOW_CPU_MS && tier !== "low" ? "low" : tier;
 }
