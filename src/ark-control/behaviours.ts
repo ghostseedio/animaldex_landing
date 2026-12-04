@@ -24,6 +24,7 @@ import {TEMPLATES, type Template} from "@/ark-scene/recipe-templates";
 import {BLOCKS} from "@/ark-scene/behaviour-blocks";
 import {DEFENCE_ACTS, defenceMoveOf} from "@/ark-scene/defence-moves";
 import playTable from "@/ark-scene/play.json";
+import COURTSHIPS from "@/ark-scene/court.json";
 import {playRecipesFor} from "@/ark-scene/recipe-templates-play";
 
 /** About this many buttons at most (behaviours, then Hunt and Court where the kind has them). */
@@ -157,7 +158,17 @@ export function behavioursOf(slug: string): readonly KindBehaviour[] {
  * strut), his part of it where he stands (the walk to her is the player's); a kind with none, a plain call (no invented
  * display). Not a button of its own: Court is.
  */
-export const COURT_DISPLAY_RECIPES = ["court_dance", "court_display", "strut_display"] as const;
+export const COURT_DISPLAY_RECIPES = ["court_dance", "court_display", "strut_display", "court_headbob"] as const;
+
+/**
+ * Its kind's courtship recipe: its recipes row's heaviest courtship, else the one its family's cited courtship gives it
+ * (`court.json`, ARK-FOOD 12-04: scripts/ark-court-profiles.mts, data/ark/court-profiles.json), else null (it calls).
+ * Court's display (`courtDisplayOf`) and the wild courtships (`live-courts.ts` courtRecipeOf) read this one.
+ */
+export function courtshipOf(slug: string): string | null {
+    const own = signatureIds(slug).find((r) => (COURT_DISPLAY_RECIPES as readonly string[]).includes(r.id));
+    return own?.id ?? (COURTSHIPS as Record<string, string>)[slug] ?? null;
+}
 /** A kind with no courtship recipe: its call. */
 export const COURT_PLAIN = "court_call";
 /** A courtship's display plays at most this long (s): the recipes' display, dance and call, at their middle lengths. */
@@ -167,8 +178,8 @@ const courtCache = new Map<string, KindBehaviour>();
 export function courtDisplayOf(slug: string): KindBehaviour {
     const hit = courtCache.get(slug);
     if (hit) return hit;
-    const own = signatureIds(slug).find((r) => (COURT_DISPLAY_RECIPES as readonly string[]).includes(r.id));
-    const t = own ? TEMPLATES[own.id] : undefined;
+    const own = courtshipOf(slug);
+    const t = own ? TEMPLATES[own] : undefined;
     // (His part: a pair recipe's steps for its role "a" and for both, never hers.)
     const mine = (steps: Template["steps"] | undefined) => steps?.filter((step) => !step.role || step.role === "a");
     const steps = t ? stepsOf({...t, steps: mine(t.steps) ?? [], tail: mine(t.tail)}) : [];

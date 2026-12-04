@@ -18,7 +18,7 @@
  * A window that closes within `COURT_SHORT` of the record, or none given: all in one, at the record.
  */
 
-import {signatureIds} from "@/ark-control/behaviours";
+import {courtshipOf, signatureIds} from "@/ark-control/behaviours";
 import type {ActPose} from "@/ark-scene/acts";
 import {TEMPLATES, type TemplateStep} from "@/ark-scene/recipe-templates";
 import {BLOCKS} from "@/ark-scene/behaviour-blocks";
@@ -52,7 +52,7 @@ export type PlayRecord = {
     rivalWon?: boolean;
 };
 
-export const COURT_RECIPES = ["court_dance", "court_display", "strut_display"] as const;
+export const COURT_RECIPES = ["court_dance", "court_display", "strut_display", "court_headbob"] as const;
 export const CONTEST_RECIPES = ["antler_clash", "horn_clash", "jaw_spar", "box_spar", "wrestle", "lizard_contest"] as const;
 /** The walk back to its day after the act (s, at most). */
 export const COURT_RETURN = 12;
@@ -65,11 +65,14 @@ export const COURT_LONGEST = 4 * ((14 * 86_400) / 365);
 /** Not in view when a repeat is due: looked at again this much later (s). */
 const COURT_LOOK = 20;
 
-/** The kind's own recipe for it (its row's, the heaviest first), or null (then a plain display, a plain spar). */
+/**
+ * The kind's own recipe for it (its row's, the heaviest first; a courtship its family's cited courtship gives it,
+ * `behaviours.ts` courtshipOf), or null (then a plain display, a plain spar).
+ */
 export function courtRecipeOf(slug: string, kind: "court" | "contest", system?: ContestSystem): string | null {
     const own = signatureIds(slug);
     const pick = (ids: readonly string[]) => own.filter((r) => ids.includes(r.id)).sort((a, b) => b.weight - a.weight)[0]?.id ?? null;
-    if (kind === "court") return pick(COURT_RECIPES);
+    if (kind === "court") return courtshipOf(slug);
     // (A lek: the males display side by side; a strutting kind struts.)
     if (system === "lek") return pick(["strut_display", ...CONTEST_RECIPES]);
     return pick(CONTEST_RECIPES);

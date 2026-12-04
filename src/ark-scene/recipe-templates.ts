@@ -908,6 +908,27 @@ export const TEMPLATES: Record<string, Template> = Object.fromEntries(
                 {b: "groom", s: [1, 2], role: "b"}
             ]
         }),
+        // (ARK-FOOD 12-04, scripts/ark-court-profiles.mts: a lizard courts with its kind's head-bob and push-ups and the
+        // dewlap or crest shown side on, then bobs again as she watches: Carpenter 1967; Jenssen 1977.)
+        T({
+            id: "court_headbob",
+            label: "a male lizard bobs and shows his side to a female",
+            kind: "pair",
+            goal: "here",
+            replaces: [],
+            doing: "idle",
+            hours: "day",
+            season: "mating",
+            sex: "mixed",
+            steps: [
+                {b: "walk", to: "meet_far", face: "other"},
+                {b: "pushup", s: [2, 4], face: "other", role: "a"},
+                {b: "scan", s: [2, 4], face: "other", role: "b"},
+                {b: "display", s: [3, 6], face: "other", role: "a"},
+                {b: "pushup", s: [1.5, 3], face: "other", role: "a"},
+                {b: "rest", s: [2, 4], face: "other", role: "b"}
+            ]
+        }),
         T({
             id: "court_dance",
             label: "a pair dances together (cranes, grebes, albatrosses)",

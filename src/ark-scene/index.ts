@@ -41,6 +41,7 @@
  * circle the porch light at night.
  */
 
+import COURTSHIPS from "@/ark-scene/court.json";
 import {insectPathOf, insectPathOffset} from "@/ark-scene/locomotion/insect-paths";
 import {practiceCaughtLine} from "@/lib/ark-control-end";
 import {catchDistance as practiceCatchDistance} from "@/ark-practice/hunt";
@@ -12743,10 +12744,14 @@ const walkOf = (slug: string): number => {
             }
             return out;
         },
-        // The species' own courtship from its recipes (a display, a dance together); else he chases her.
+        // The species' own courtship from its recipes (a display, a dance together), else its family's cited one
+        // (`court.json`, ARK-FOOD 12-04); else he chases her.
         courtship: (entry) => {
             const ids = new Set(speciesRecipes(entry.animal.model_slug).recipes.map((r) => r.id));
-            return ids.has("court_dance") ? "dance" : ids.has("court_display") ? "display" : null;
+            if (ids.has("court_dance")) return "dance";
+            if (ids.has("court_display")) return "display";
+            const family = (COURTSHIPS as Record<string, string>)[entry.animal.model_slug];
+            return family === "court_dance" ? "dance" : family ? "display" : null;
         },
         male: (entry) => {
             const sex = sexLook(entry.animal.id, entry.animal.model_slug).sex;
