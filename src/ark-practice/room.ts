@@ -29,7 +29,7 @@ import type {Solid} from "@/ark-control/solids";
 import {bodyRadius, bodyShape} from "@/ark-scene/collide/bodies";
 import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import type {SurfacePoint} from "@/ark-scene/micro";
-import {clingAt, clingFrame, clingStart, clingStep, clingTarget, type Cling} from "@/ark-practice/cling";
+import {clingAt, clingFrame, clingStart, clingStep, clingTarget, CLING_KINDS, type Cling} from "@/ark-practice/cling";
 import {canopyAt, canopyFrame, canopyStep, takeHold, CANOPY_HOLD_ENDS_D, CANOPY_REACH_M, type CanopyHold, type CanopyPoint} from "@/ark-practice/canopy-walk";
 import {rangeCrossAt, rangeCrossTo, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import {airStep, boardJump, hop, jumpOff, rideBasis, rideFrame, rideStep, tiltOnHost, SPOT_END, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
@@ -1132,6 +1132,9 @@ export class PracticeRoom {
         };
         // (A climber walks into a tree and up it, the core's walk-in climb (owner 12-03): no word of going round.)
         if (hit.kind === "trunk" && this.a.canClimb) return input;
+        // (A wall clinger walks into what it clings to and up it, `cling.ts` (lane CLIMB): a gecko at a house's wall is never
+        // steered round it.)
+        if (this.clinger && CLING_KINDS.has(hit.kind)) return input;
         if (hit.kind === "building" || hit.kind === "trunk" || hit.kind === "cliff") return say(`Going round the ${name}`);
         if (!arc) return say(`It can't jump: going round the ${name}`);
         if (now / 1000 < (m.leapReady ?? 0)) return input;
