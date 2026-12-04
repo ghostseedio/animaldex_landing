@@ -87,6 +87,18 @@ export function ledgeLine(hops: readonly Hop[], d: number): number | null {
     return null;
 }
 
+/**
+ * Lane ANIMATIONS (coordinator 70, 12-05): how far through its ledge hop it is at `d` m along the path (0 at the lip it
+ * leaves, 1 where it lands), null off every ledge hop: the rig's `leap` plays by it (index.ts), as a canopy leap's does.
+ */
+export function ledgeHopK(hops: readonly Hop[], d: number): number | null {
+    for (const hop of hops) {
+        if (d < hop.a || d > hop.b || !("y0" in hop)) continue;
+        return (d - hop.a) / Math.max(hop.b - hop.a, 1e-9);
+    }
+    return null;
+}
+
 /** Its foot is down this long between bounds (s): `meters.ts` LEDGE_COOLDOWN_S, a steered one's. */
 const BOUND_FOOT_S = 0.25;
 const G = 9.81;

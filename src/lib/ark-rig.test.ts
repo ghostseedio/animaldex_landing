@@ -233,6 +233,13 @@ test("rig recipe states: every named state of the behaviour recipes is mapped to
     assert.deepEqual(recipeClip("charge", has), {name: "walk", play: "distance"}, "no run: the walk");
     assert.deepEqual(recipeClip("peck", has), {name: "graze", play: "loop"});
     assert.deepEqual(recipeClip("fly", has), {name: "flap", play: "loop"});
+    // (ANIMATIONS 12-05: an insect or spider rests on its sleep clip; any other rig without lie/bask/rest_one_leg keeps its beat.)
+    const beetle = (name: string) => name === "sleep" || name === "idle";
+    assert.deepEqual(recipeClip("rest", beetle, "insect"), {name: "sleep", play: "loop"});
+    assert.deepEqual(recipeClip("rest", beetle, "arachnid"), {name: "sleep", play: "loop"});
+    assert.equal(recipeClip("rest", beetle, "primate"), null);
+    assert.equal(recipeClip("rest", beetle), null);
+    assert.deepEqual(recipeClip("rest", (name) => name === "lie" || name === "sleep", "insect"), {name: "lie", play: "loop"});
     assert.equal(recipeClip("strike", has), null, "a fallback state: its beat plays");
     assert.equal(recipeClip("surface", has), null, "no surface clip on a duck");
     assert.equal(recipeClip(null, has), null);

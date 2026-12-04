@@ -37,7 +37,7 @@ import {waterLeapLeg} from "@/ark-control/water-leap";
 import {abilitiesOf} from "@/ark-control/species";
 import {jumpArc, jumpOf} from "@/ark-control/jump";
 import {ledgeJumper} from "@/ark-control/ledge-kinds";
-import {ledgeBounds as boundsOf, ledgeHops, ledgeLine} from "@/ark-scene/wild-ledges";
+import {ledgeBounds as boundsOf, ledgeHopK, ledgeHops, ledgeLine} from "@/ark-scene/wild-ledges";
 import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
 import {worldSampler, worldSamplerBuild, type ArkWorldSampler, type AttachPoint, type AttachTag} from "@/ark-scene/world-sampler";
 import {allAttachPoints, type AttachPoint as SceneryPoint} from "@/ark-scene/sampler";
@@ -3333,6 +3333,8 @@ export type TripPose = {
     forward?: {x: number; y: number; z: number};
     /** PETS-RIG stage 11: up a trunk, its bark's radius there (m): a snake's body wraps round it. */
     trunkR?: number;
+    /** Lane ANIMATIONS: in a ledge hop's flight (`wild-ledges.ts`), how far through it (0…1): the rig's `leap` plays by it. */
+    ledgeLeap?: number;
     /**
      * On an air leg (MA1): its stage (a run to take off, the climb, level flight, the glide-in, a ski to a stop on the
      * water), its speed over the ground (m/s), and the heights of the surfaces it took off from and lands on (a perch,
@@ -3795,7 +3797,10 @@ function legPose(world: ScheduleWorld, leg: Leg, u: number, trip: Trip, epochSec
             // (Lane SURFACES: a goat's jump up or down a face, from the ledge it left to the one it lands on: `wild-ledges.ts`.)
             const line = hop && !bout && leg.hops ? ledgeLine(leg.hops, hop.d) : null;
             const y = line !== null ? Math.max(line + (hop?.lift ?? 0), ground) : (bout && leg.bouts ? swum + (top - leg.bouts.ride - swum) * bout.rise : swum) + (hop?.lift ?? 0);
-            return {x: at.x, y, z: at.z, yaw: at.yaw, moving, aloft: false, ...up, beat: leg.beat};
+            // (Lane ANIMATIONS: in a ledge hop's flight, how far through it, for the rig's `leap`; absent otherwise.)
+            const hopK = line !== null && hop && leg.hops ? ledgeHopK(leg.hops, hop.d) : null;
+            const leaping = hopK !== null && hopK > 0 && hopK < 1 ? {ledgeLeap: hopK} : null;
+            return {x: at.x, y, z: at.z, yaw: at.yaw, moving, aloft: false, ...up, beat: leg.beat, ...leaping};
         }
         case "enter":
         case "exit": {

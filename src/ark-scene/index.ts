@@ -7777,6 +7777,8 @@ const walkOf = (slug: string): number => {
         const own = entry.sched && scheduled(entry) && !entry.steered ? entry.sched : null;
         // (ARK-CANOPY: how far through a leap on its canopy route it is, or null: `canopy-scene.ts`.)
         const canopyLeap = (where.surface as {leap?: number | null} | undefined)?.leap ?? null;
+        // (Lane ANIMATIONS, 12-05: a wild goat's or ibex's hop up or down a rock face, `wild-ledges.ts`: its leap by how far through the hop it is.)
+        const ledgeLeap = (entry.sched?.pose as TripPose | null | undefined)?.ledgeLeap ?? null;
         const canopyArms = (where.surface as {arms?: LocoCanopy | null} | undefined)?.arms ?? null;
         // A behaviour recipe's act (`behaviour-recipes.ts`): on its schedule pose, or a house starling's own.
         const recipeAct = ((own?.pose ?? null) as RecipePose | null)?.act ?? entry.recipeAct ?? null;
@@ -8038,6 +8040,10 @@ const walkOf = (slug: string): number => {
                 mode = "sync";
                 sync = brachiateSync(canopyArms.lead, canopyArms.u);
             }
+        } else if (!entry.visitor && !entry.steered && typeof ledgeLeap === "number" && !where.water && clip("leap")) {
+            want = "leap";
+            mode = "sync";
+            sync = ledgeLeap;
         } else if (!entry.visitor && typeof canopyLeap === "number" && clip("leap")) {
             // ARK-CANOPY: a leap from crown to crown on its canopy route (`canopy-travel.ts`): its own leap clip through the
             // arc (crouch, spring, reach, land), not a run spun at the leap's speed.
@@ -8133,7 +8139,7 @@ const walkOf = (slug: string): number => {
         const proneFeed = mealState === "feed_prone" && !recipeAct && clip("feed") ? {name: "feed", play: "loop" as const} : null;
         // (Lane STRUGGLE: a courtship's or a contest's act (`live-courts.ts`): its recipe state on the rig's own clip, its walks on the gait.)
         const courtState = entry.act?.court && entry.act.state && entry.act.state !== "walk" && entry.act.state !== "run" ? entry.act.state : null;
-        const recipeRaw = !state.flying && !reacted && (courtState || recipeAct || mealClip) ? recipeClip(sleepState(courtState ?? recipeAct?.state ?? mealClip), (name) => Boolean(clip(name))) : null;
+        const recipeRaw = !state.flying && !reacted && (courtState || recipeAct || mealClip) ? recipeClip(sleepState(courtState ?? recipeAct?.state ?? mealClip), (name) => Boolean(clip(name)), rigs.get(slug)?.plan) : null;
         // A rig with a sit (a pilot cat's or dog's) rests sitting up rather than lying, about half of them (by its own phase).
         // (Lane SIG5: never a bask: basking is lying broadside to the sun, a cat's loaf.)
         const fromRecipe = proneFeed ?? (recipeRaw?.name === "lie" && recipeAct?.state !== "bask" && mealState !== "feed_prone" && clip("sit") && entry.phase < 0.5 ? {...recipeRaw, name: "sit"} : recipeRaw);

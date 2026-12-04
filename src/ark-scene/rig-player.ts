@@ -1592,7 +1592,9 @@ export function flightClip(input: FlightClipInput): string | null {
  * a rig clip expresses: the clips to try in order, and how they play (by the distance covered, as a loop, or once
  * from the start). The table of what is mapped and what falls back is in docs/ark/rig-player.md.
  */
-export type RecipeClipRule = {clips: readonly string[]; play: "distance" | "loop" | "once"; playFor?: Readonly<Record<string, "distance" | "loop" | "once">>; still?: string | readonly string[]};
+export type RecipeClipRule = {clips: readonly string[]; play: "distance" | "loop" | "once"; playFor?: Readonly<Record<string, "distance" | "loop" | "once">>; still?: string | readonly string[]; plans?: Readonly<Record<string, ReadonlySet<string>>>};
+/** The rig plans of the insects, spiders and crustaceans: still on their legs is how they rest (their `sleep`, ANIMATIONS 12-05). */
+export const ARTHROPOD_PLANS: ReadonlySet<string> = new Set(["insect", "flying_insect", "arachnid", "crustacean"]);
 const SLEEP_POSTURES = ["sleep_one_leg", "sleep_tuck", "sleep_hang", "sleep_curl", "sleep_float", "sleep_stand", "sleep_side", "sleep"] as const;
 export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
     walk: {clips: ["walk", "slither", "hop"], play: "distance"},
@@ -1649,7 +1651,9 @@ export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
     bathe: {clips: ["shake_off"], play: "loop"},
     // v6 (contract 8.5): the sleep and rest postures, and the behaviour clips.
     sleep: {clips: SLEEP_POSTURES, play: "loop"},
-    rest: {clips: ["lie", "bask", "rest_one_leg"], play: "loop"},
+    // (ANIMATIONS 12-05: an insect, spider or crab has no lie, bask or one-leg rest; resting, it holds still on its legs with
+    // the head and feelers lowered and the abdomen settled: its own sleep clip, for those plans only (`plans`).)
+    rest: {clips: ["lie", "bask", "rest_one_leg", "sleep"], play: "loop", plans: {sleep: ARTHROPOD_PLANS}},
     incubate: {clips: ["lie", "bask", "rest_one_leg"], play: "loop"},
     bask: {clips: ["bask", "lie"], play: "loop"},
     float_back: {clips: ["sleep_float"], play: "loop"},
@@ -1699,11 +1703,14 @@ export const RECIPE_FALLBACK: Readonly<Record<string, string>> = {
 /** The sleep postures to try for an animal asleep (contract 8.2), the rig's own first: only its species' are in its file. */
 export const ASLEEP_CLIPS: readonly string[] = ["sleep_one_leg", "sleep_tuck", "sleep_curl", "sleep_stand", "sleep"];
 
-/** A recipe state's clip on this rig (the first of its rule's clips it has), or null: the block's beat plays (`beatClip`). */
-export function recipeClip(state: string | null | undefined, has: (name: string) => boolean): {name: string; play: RecipeClipRule["play"]; still?: string} | null {
+/**
+ * A recipe state's clip on this rig (the first of its rule's clips it has, and a clip the rule keeps to some plans only
+ * for a rig of one of them), or null: the block's beat plays (`beatClip`).
+ */
+export function recipeClip(state: string | null | undefined, has: (name: string) => boolean, plan?: string | null): {name: string; play: RecipeClipRule["play"]; still?: string} | null {
     const rule = state ? RECIPE_CLIPS[state] : undefined;
     if (!rule) return null;
-    const name = rule.clips.find((clip) => has(clip));
+    const name = rule.clips.find((clip) => has(clip) && (!rule.plans?.[clip] || (plan != null && rule.plans[clip].has(plan))));
     if (!name) return null;
     const still = (typeof rule.still === "string" ? [rule.still] : rule.still ?? []).find((name) => has(name));
     return {name, play: rule.playFor?.[name] ?? rule.play, ...(still ? {still} : {})};
