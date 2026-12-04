@@ -281,7 +281,8 @@ import {roofPeaks, townDrawnRoofs} from "@/ark-scene/islands/town/roof-perch";
 import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
 import {wallFrame} from "@/ark-control/wall-cling";
 import type {Stand} from "@/ark-scene/grounding/stand";
-import {lieOnGround} from "@/ark-scene/grounding/stand"; // p2 (contact): a sleeper lying on the drawn ground
+import {lieOnGround} from "@/ark-scene/grounding/stand";
+import {tobogganAt, tobogganer} from "@/ark-scene/locomotion/toboggan"; // p2 (contact): a sleeper lying on the drawn ground
 import {setBehaviourHomePlots} from "@/ark-scene/world-sampler";
 import {composedSampler, type ArkIslandScene} from "@/ark-scene/islands/scene";
 import {noHamlet, noHamletFor, setNoHamlet} from "@/ark-scene/no-hamlet";
@@ -513,6 +514,9 @@ const swimFixOff = () => process.env.NODE_ENV !== "production" && (globalThis as
 const FLYERS = ARK_FLYERS;
 /** SEE-IT: a flyer's hunt states up in the air, played on its flight clips (its stoop and strike are the hunt's own). */
 const AIR_HUNT_STATES: ReadonlySet<string> = new Set(["fly", "glide", "hover", "soar", "scan", "stalk"]);
+/** Lane SURFACES: a tobogganing penguin's pitch onto its belly (rad, nose down: its head a little up off the snow), and its lift (of its height: its body's half depth). */
+const PRONE_PITCH = 1.45;
+const PRONE_LIFT = 0.17;
 /** A catch lying on its side (rad): over onto its flank, not quite flat. */
 const LYING_ROLL = 1.42;
 /** An act's `lying` (its share of the way over, signed by the flank) as the body's roll (rad). */
@@ -836,6 +840,12 @@ type Entry = {
     crawl?: {along: number; dir: number; pause: number; turn: number; speed: number} | null;
     /** Its sleep (`sleep.ts`): how far into lying down, its posture this bout; null awake and up. */
     sleepNow?: SleepNow | null;
+    /** Lane SURFACES (resume14 item 2.4): a penguin on its belly tobogganing, 0..1 eased (`proneNow`); its kind's flag; whether it slides; its last pose. */
+    prone?: number;
+    tobogganer?: boolean;
+    proneWant?: boolean;
+    proneAt?: {x: number; z: number; t: number};
+    steerSliding?: boolean;
     /** How much of a sleeper's stirred heading (`sleepDraw`) is drawn: none while it moves, eased back in when it stops. */
     stirShare?: number;
     /** Its rig plays the lying clips now (`sleepClip`): the procedural lying gives way to them as the rig fades in. */
@@ -6828,7 +6838,38 @@ const walkOf = (slug: string): number => {
         }
     };
     /** Its pose, and where it was let go of eased into its life's (`release-path.ts`): the server's rest, else `Entry.left`. */
+    /**
+     * Lane SURFACES (resume14 item 2.4; PC-FEEL resume8 item 4, and item 17 for the wild ones): a penguin down a snowy or icy
+     * slope lies on its belly and toboggans (`locomotion/toboggan.ts`, Wilson et al. 1991). Steered (here, live, or another
+     * player's): when its mover slides (`sliding`). Wild: where its trip takes it down the slope on the snow or the ice, read
+     * from its pose and the ground along its way, as the mover reads it: the same for every viewer of the same schedule.
+     * Eased over a quarter second; drawn by the draw loop (`PRONE_PITCH`).
+     */
+    const proneNow = (entry: Entry, p: Pose): void => {
+        entry.tobogganer ??= tobogganer(entry.animal.model_slug);
+        if (!entry.tobogganer) return;
+        const nowS = performance.now() / 1000;
+        const last = entry.proneAt;
+        const dt = last ? Math.min(Math.max(nowS - last.t, 0), 0.25) : 0;
+        let want = false;
+        if (p.afloat || p.water || p.surface) want = false;
+        else if (entry.steered) want = Boolean(entry.steerSliding);
+        else if (!island && last && dt > 1e-3) {
+            const speed = Math.hypot(p.x - last.x, p.z - last.z) / dt;
+            if (speed > 0.1) want = worldSamplerReady() && tobogganAt(p.x, p.z, p.yaw, Boolean(entry.proneWant), heightAt, (x, z) => worldSampler().zoneAt(x, z));
+            else want = Boolean(entry.proneWant) && speed > 0.02;
+        }
+        entry.proneWant = want;
+        entry.proneAt = {x: p.x, z: p.z, t: nowS};
+        const k = entry.prone ?? 0;
+        entry.prone = k + ((want ? 1 : 0) - k) * (1 - Math.exp(-dt / 0.25));
+    };
     const pose = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
+        const out = poseDrawn(entry, model, modelHeight, time);
+        proneNow(entry, out);
+        return out;
+    };
+    const poseDrawn = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         const own = poseOwn(entry, model, modelHeight, time);
         if (entry.steered) return own;
         const rest = playerRestOf(entry.animal.id);
@@ -6905,6 +6946,7 @@ const walkOf = (slug: string): number => {
             // (Lane CLIMB: on a wall's face or a roof, drawn on it, its body turned onto it.)
             if (at?.surface) (entry.dropFall ??= new DropFall()).hold(at.surface.y);
             if (at?.surface) return {x: at.surface.x, z: at.surface.z, base: at.surface.y, yaw: Math.atan2(at.surface.tx, at.surface.tz), pitch: 0, roll: 0, afloat: true, surface: {...at.surface}};
+            entry.steerSliding = Boolean(at?.sliding);
             if (at) {
                 let base = at.base ?? heightAt(at.x, at.z);
                 let pitch = at.pitch ?? 0;
@@ -8981,6 +9023,10 @@ const walkOf = (slug: string): number => {
                     where.pitch += stand.pitch;
                     where.roll += stand.roll;
                 }
+                // (Lane SURFACES, resume14 item 2.4: a penguin tobogganing on its belly, head first, its feet pushing behind.)
+                const prone = !where.water && !where.afloat && !slept ? (entry.prone ?? 0) : 0;
+                if (prone > 0.001) where.pitch += PRONE_PITCH * prone;
+                const proneLift = prone > 0.001 ? PRONE_LIFT * modelHeight * prone : 0;
                 euler.set(where.pitch, where.yaw, where.roll);
                 rotation.setFromEuler(euler);
                 // (SIG3: a tortoise wallowing at the water's edge, `wallow~turtle`'s bury: its shell sunk a third of its
@@ -8989,7 +9035,7 @@ const walkOf = (slug: string): number => {
                 const wallowAct = stand ? (entry.sched?.pose as RecipePose | null | undefined)?.act : null;
                 const wallowSink = wallowAct && wallowAct.block === "bury" && recipeBase(wallowAct.recipe) === "wallow" ? WALLOW_SINK * modelHeight * Math.max(Math.min(wallowAct.u * 6, 1, (1 - wallowAct.u) * 14), 0) : 0;
                 const standY = (stand ? stand.rootY + where.base - poseBase : where.base - groundedLevelBase(model.slug, rig ? "rig" : level, model.minY) * s) - wallowSink;
-                position.set(where.x, standY + lift - (1 - Math.min(grow, 1)) * modelHeight * 0.3, where.z);
+                position.set(where.x, standY + lift + proneLift - (1 - Math.min(grow, 1)) * modelHeight * 0.3, where.z);
                 // 3.3 batch (D): the limp after an escape: an uneven dip and roll onto the leg it favours, on its feet only.
                 // (On the drawn body alone: the pose itself, which a still clock hands back again, is left as it is.)
                 if (escapeLimp && !where.water && !where.afloat && !slept && !act?.role && entry.air < 0.5 && escapeLimp(animal.id, epochNow, act ? (act.speed ?? 0) > 0.05 : Boolean(entry.sched?.pose?.moving), entry.length, limpNow)) {
@@ -14827,7 +14873,7 @@ const walkOf = (slug: string): number => {
         return pull && Math.hypot(pull.dx, pull.dz) > 1 ? [{slug: e.animal.model_slug, x: Math.round(at.x), z: Math.round(at.z), short: Math.round(Math.hypot(pull.dx, pull.dz)), ocean: Boolean(e.ocean)}] : [];
     })});
     // (Lane SURFACES: each drawn rig's gait on its ladder and its clip, `locomotion/gait-clip.ts`.)
-    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {rigGaits: () => entries.flatMap((e) => (e.rig && e.rig.weight > 0.5 ? [{id: e.animal.id, slug: e.animal.model_slug, gait: e.rig.ladderGait ?? null, clip: e.rig.now.name, base: e.rig.base, hop: e.rig.macropodHop ?? null, phase: Math.round(e.rig.now.phase * 100) / 100, pace: Math.round(e.rig.pace * 100) / 100, at: e.middle ?? e.sched?.pose ?? null}] : []))});
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {rigGaits: () => entries.flatMap((e) => (e.rig && e.rig.weight > 0.5 ? [{id: e.animal.id, slug: e.animal.model_slug, gait: e.rig.ladderGait ?? null, clip: e.rig.now.name, base: e.rig.base, hop: e.rig.macropodHop ?? null, prone: e.prone === undefined ? null : Math.round(e.prone * 100) / 100, phase: Math.round(e.rig.now.phase * 100) / 100, pace: Math.round(e.rig.pace * 100) / 100, at: e.middle ?? e.sched?.pose ?? null}] : []))});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {liveClutch: () => liveClutch && {...liveClutch, at: nests.where(liveClutch.key)}});
     // 3.3 batch (B): the birds' own moves, for the harness
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {deepWater: (x: number, z: number) => waterTopAt(x, z) - heightAt(x, z) > DEEP_WATER, mobbing: () => mobbing.debug(), mobStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && mobbing.begin(worldMs() / 1000, b, t, allEntries().filter((e) => e !== b && e !== t), new Set(), 1e9)); }, seenNow: () => seenActs.slice(), lures: () => brokenWing.debug(), drops: () => duckDrops.debug(), lureStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && brokenWing.begin(worldMs() / 1000, b, t)); }});

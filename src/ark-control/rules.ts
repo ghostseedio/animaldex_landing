@@ -11,6 +11,7 @@
 import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import type {Abilities} from "@/ark-control/species";
 import {maxSlopeFor, PADDLE_LIMIT_M, BURROW_DEPTH_M} from "@/ark-control/species";
+import {TOBOGGAN_MAX_RATIO} from "@/ark-scene/locomotion/toboggan";
 import {CELL, penKind, rockStandAt, standingCell, standsOnTop, surfaceOf, ROCK_STAND_BELOW, SHORE_DRY_M, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {solidDistance, type Solid} from "@/ark-control/solids";
 import type {Clip, Mode} from "@/ark-control/protocol";
@@ -69,6 +70,8 @@ export function capFor(a: Abilities, mode: Mode, clip: Clip, sig: Pick<Signals, 
             // The clip claims the gait; the sprint is bounded by its token bucket, the run by the meters.
             if (clip === "sprint" && !noRun && a.sprint > 0) return a.sprint;
             if ((clip === "run" || clip === "sprint") && !noRun && a.run > 0) return a.run;
+            // (Lane SURFACES: a penguin on its belly down a snowy slope, faster than it walks: `locomotion/toboggan.ts`.)
+            if (clip === "slither" && a.toboggan) return Math.max(a.walk * TOBOGGAN_MAX_RATIO * wf, noRun ? 0 : a.run);
             if (clip === "stalk") return a.walk * 0.5 * wf;
             return a.walk * wf;
         }

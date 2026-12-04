@@ -46,6 +46,7 @@ import {floatLine, speciesDepth, type DepthBand, type WaterKind} from "@/ark-sce
 import {wadeDepth as drawnWadeDepth} from "@/ark-scene/grounding/contact";
 import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
 import {macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
+import {tobogganer} from "@/ark-scene/locomotion/toboggan";
 import {frogSwims} from "@/ark-scene/locomotion/frog-swim";
 import {flightSpec, flightSpecOf, type FlightSpec} from "@/ark-scene/locomotion/flight";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
@@ -145,6 +146,8 @@ export type Abilities = {
     diveDepth: number | null;
     /** Its porpoising leap at the surface, where its data says it porpoises (`locomotion/wing-swim.ts`); else null. */
     porpoise: Porpoise | null;
+    /** Lane SURFACES: it toboggans down snowy or icy slopes, a penguin (`locomotion/toboggan.ts`). */
+    toboggan: boolean;
     /** The fastest flapping flight (L2's burst), its cruise (L2's cruise) and a stooper's or plunger's dive. */
     fly: number;
     flyCruise: number;
@@ -340,6 +343,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         diveDepth: wing?.diveDepth ?? null,
         // (A penguin's from its wing-swim row; an oceanic dolphin's at its top swim, PC-FEEL signature movement 14.)
         porpoise: wing?.porpoise ?? (canSwim ? dolphinLeapOf(slug, swim) : null),
+        toboggan: walks && tobogganer(slug),
         fly,
         flyCruise,
         dive,

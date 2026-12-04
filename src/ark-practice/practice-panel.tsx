@@ -277,7 +277,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     const f = run.frame;
                     if (!f) return {x: at.x, z: at.z, yaw: at.yaw, moving: false, ...(at.y !== undefined ? {base: at.y} : {})};
                     const water: "wade" | "surface" | "under" | null = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
-                    const drawn = {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, surface: f.surface, ride: f.ride, ...(f.clip === "leap" ? {leaping: true} : {}), ...(f.grounded ? {} : {base: f.y, pitch: f.pitch, ...(f.roll ? {roll: f.roll} : {})})};
+                    const drawn = {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, surface: f.surface, ride: f.ride, ...(f.clip === "leap" ? {leaping: true} : {}), ...(f.clip === "slither" ? {sliding: true} : {}), ...(f.grounded ? {} : {base: f.y, pitch: f.pitch, ...(f.roll ? {roll: f.roll} : {})})};
                     if (!hangs) return drawn;
                     const nowS = performance.now() / 1000;
                     return hangFromBranch(drawn, turn.step(f.mode === "climb" && Boolean(f.surface) && !f.moving, nowS), Math.max(room.a.D, 0.03), nowS, seed);

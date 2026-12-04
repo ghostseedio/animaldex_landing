@@ -23,6 +23,7 @@ import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S, BURST_RESERVE_S} from "@/ark-control/species";
 import {angleDelta, wrapAngle, type Clip, type Mode, type StartPose, type WirePose} from "@/ark-control/protocol";
+import {slopeDeg, snowUnder, tobogganRatio, toboggans} from "@/ark-scene/locomotion/toboggan";
 import {CELL, FACE_OVER, rockFaceAt, rockTiltAt, roofPitchAt, standingCell, standsOnTop, ROCK_PROUD, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import {insectSteer, SACCADE_START} from "@/ark-scene/locomotion/insect-paths";
 import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwitch, fishWater, flightFloorY, leavesBlocked, paddleLimit, pathVerdict, restingY, rockClimb, rockStepOnto, rockStepUp, stepLimits, surfaceY, swimBand, unblocked, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, waterModeFor, type AnimalFacts, type PathEnd, type PathFail} from "@/ark-control/rules";
@@ -482,7 +483,11 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     const align = Math.cos(angleDelta(next.yaw, want));
     let clip: Clip = mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : gaitClip(a, input, sig, s.sprintTokens, s.speed);
     if (mode === "wade" && (clip === "run" || clip === "sprint")) clip = "walk";
-    const cap = capFor(a, mode, clip, sig);
+    // (Lane SURFACES, resume14 item 2.4: a penguin pushed down a snowy or icy slope lies on its belly and slides, faster
+    // than it walks, as fast as it runs at least: `locomotion/toboggan.ts`, its label `slither`, `rules.ts` capFor.)
+    const slide = mode === "ground" && a.toboggan && moving && input.amount >= 0.5 && !input.stalk ? slideSlope(terrain, s, want, s.clip === "slither") : null;
+    if (slide !== null) clip = "slither";
+    const cap = slide !== null ? Math.max(a.walk * tobogganRatio(slide) * (sig?.walkFactor ?? 1), (input.run || input.sprint) && !sig?.noRun ? a.run : 0) : capFor(a, mode, clip, sig);
     const target = moving ? cap * input.amount * Math.max(0.15, align) : 0;
     // Speeding up takes its gait's cap / ACCEL_TIME_S; slowing down no longer than ACCEL_TIME_S from its fastest (M1). In
     // the shallows and at the surface a walker brakes at least as hard as on land: a run into the water stops in a
@@ -552,11 +557,29 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
             return next;
         }
     }
-    const gait = next.mode === "ground" && clip !== "paddle" && clip !== "burrow" ? gaitAtSpeed(a, next.speed, clip) : clip;
+    const gait = next.mode === "ground" && clip !== "paddle" && clip !== "burrow" && clip !== "slither" ? gaitAtSpeed(a, next.speed, clip) : clip;
     const label: Clip = next.speed < 0.05 ? (next.mode === "paddle" ? "paddle" : next.mode === "burrow" ? "burrow" : "idle") : gait;
-    next.clip = next.mode === "ground" ? heldGait(next, label) : label;
+    next.clip = next.mode === "ground" && label !== "slither" ? heldGait(next, label) : label;
     void facts;
     return next;
+}
+
+/**
+ * Lane SURFACES (resume14 item 2.4): the slope (°, negative downhill) a penguin toboggans down going `yaw` from where it
+ * is, or null where it walks: on the wild island's ice or snow (`snowUnder`), the ground falling at least `START_DEG`
+ * (held to `STOP_DEG` once sliding: `toboggans`) over a metre either side along its way.
+ */
+function slideSlope(terrain: Terrain, s: MoverState, yaw: number, was: boolean): number | null {
+    if (terrain.island !== "wild") return null;
+    const here = terrain.cell(s.x, s.z);
+    if (!here || here.depth > 0 || !snowUnder(here.zone, here.height)) return null;
+    const ux = Math.sin(yaw);
+    const uz = Math.cos(yaw);
+    const ahead = terrain.cell(s.x + ux, s.z + uz);
+    const behind = terrain.cell(s.x - ux, s.z - uz);
+    if (!ahead || !behind || ahead.depth > 0) return null;
+    const deg = slopeDeg(behind.height - ahead.height, 2);
+    return toboggans(deg, was) ? deg : null;
 }
 
 /**
