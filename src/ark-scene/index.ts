@@ -7671,14 +7671,19 @@ const walkOf = (slug: string): number => {
         // with its tail down slow (five legs: the bound's own footfalls, forelimbs then the hind legs swung together, at
         // Dawson & Taylor's short stride), its hop past the switch speed (the two-legged hop clip where its rig has one,
         // else its bound at its own stride); null for any other animal or a rig with no bound.)
+        // (ANIMATIONS item 3, 12-04: a five-legged kind whose rig carries its own `pentapedal` walk, the hinds swung
+        // together while the fores and the tail hold the body, plays it slow at the clip's own baked stride; a rig with
+        // it needs no bound.)
         let strideM: number | null = null;
         const macropodClip = (pace: number): RigClipData | null => {
             const gait = macropodGait(slug);
             const bound = clip("bound");
-            if (!gait || !bound) return null;
+            const five = gait === "pentapedal" ? clip("pentapedal") : null;
+            if (!gait || !(bound || five)) return null;
             const hops = macropodHops(gait, pace * modelScale, entry.length, state.macropodHop ?? false);
             state.macropodHop = hops;
             if (hops) return clip("gallop") ?? bound;
+            if (five) return five;
             if (gait === "pentapedal") strideM = pentapedalStride(entry.length);
             return bound;
         };

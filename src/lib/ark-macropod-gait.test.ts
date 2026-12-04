@@ -44,3 +44,14 @@ test("steered (page and server alike): its walk is on five legs, its run a hop, 
     // A run it already had is kept when it is a hop.
     assert.deepEqual(macropodPaces("hop", 1.5, 3.4, 0.9), {walk: 1.5, run: 3.4});
 });
+
+test("a rig's own five-legged walk (`pentapedal`, ANIMATIONS 12-04) plays from its rows: feet planted, no driver over it", async () => {
+    const {feetCarryClip} = await import("@/ark-scene/grounding/base");
+    const {CLIP_NO_PLANT} = await import("@/ark-scene/locomotion/layer");
+    const {GAIT_CLIPS} = await import("@/ark-scene/locomotion/legged");
+    const {LAND_DRIVER_CLIPS} = await import("@/ark-scene/locomotion/land-drivers");
+    assert.equal(feetCarryClip("pentapedal"), true);
+    assert.equal(CLIP_NO_PLANT.has("pentapedal"), false);
+    assert.equal(GAIT_CLIPS.has("pentapedal"), false);
+    assert.equal(LAND_DRIVER_CLIPS.has("pentapedal"), false);
+});
