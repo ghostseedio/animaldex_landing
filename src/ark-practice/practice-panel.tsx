@@ -27,7 +27,6 @@ import {hangFromBranch, hangSeed, hangsWhereItLands, HangTurn} from "@/ark-scene
 
 import type {ArkPracticeWorld} from "@/ark-scene/types";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
-import {detectStorePlatform, orderedStores, storeHref, type AppStoreName} from "@/lib/store-links";
 
 export type PracticePanelProps = {
     /** The scene (null until it is up). */
@@ -45,23 +44,17 @@ export type PracticePanelProps = {
     ask?: {id: string; n: number} | null;
     /**
      * SURFACES resume15 (the first-visit funnel): "Try steering" for anyone (the public `practice_trial` switch): the
-     * launcher says so, and steering any animal not the reader's shows the way to steer one's own live (capture one:
-     * it comes aboard), and again once it stops. `signedIn` picks the capture link (signed out: sign in first).
+     * launcher says so and lists the animals near the camera. No capture or app prompt in practice (the owner 12-05:
+     * noise), while it steers or after it stops.
      */
     trial?: {signedIn: boolean} | null;
     /** Opens the launcher (a new `n` each time): the page's own "Try steering" chip, before this chunk was loaded. */
     openAsk?: number | null;
 };
 
-/** SURFACES resume15: where "Capture an animal" goes: the web capture, signed in (else sign in first, then there). */
-export function practiceCaptureHref(signedIn: boolean): string {
-    return signedIn ? "/app/capture" : `/account?next=${encodeURIComponent("/app/capture")}`;
-}
 /** SURFACES resume15: where a newcomer's "Try steering" stands (the page's chip and the panel's launcher alike): the bottom middle, over any card. */
 export const TRIAL_SPOT = "absolute inset-x-0 bottom-[calc(5.5rem+var(--ark-card-h,0px))] flex flex-col-reverse items-center gap-2 px-3";
 export const TRIAL_BUTTON = "pointer-events-auto bg-primary-400 px-5 py-3 text-[15px] font-bold text-black shadow-lg hover:bg-primary-300 disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
-/** SURFACES resume15: how long the "steer your own" card stays after a trial stops (ms). */
-export const TRIAL_CTA_MS = 25_000;
 /** SURFACES resume15: a first steer's animal is a walker at least this long (m): a deer, a crocodile, a fox; no snail. */
 export const TRIAL_MIN_D = 0.6;
 /** How near the camera is to a first steer's animal before it starts (m): close enough that its chase camera has it. */
@@ -250,13 +243,8 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
         if (steerWords) applySteerWords(steerWords);
     }, [steerWords]);
     const [open, setOpen] = useState(false);
-    /** SURFACES resume15: the "steer your own" card after a trial of someone else's animal stops (until it is closed or times out). */
-    const [trialEnded, setTrialEnded] = useState(false);
-    useEffect(() => {
-        if (!trialEnded) return;
-        const timer = window.setTimeout(() => setTrialEnded(false), TRIAL_CTA_MS);
-        return () => window.clearTimeout(timer);
-    }, [trialEnded]);
+    // (No capture or app prompts in practice, the owner 12-05: no card after a trial stops ("noise"), no line while it
+    // steers. The Practice pill says what it is.)
     const [choices, setChoices] = useState<Choice[]>([]);
     const [nearby, setNearby] = useState<Choice[]>([]);
     const [steering, setSteering] = useState<ArkAnimal | null>(null);
@@ -299,8 +287,6 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
     }, []);
 
     const stop = useCallback(() => {
-        const was = running.current?.animal ?? null;
-        if (trial && was && !was.mine) setTrialEnded(true);
         running.current = null;
         scene()?.setPuppet?.(null);
         setSteering(null);
@@ -787,7 +773,6 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                             </button>
                         </div>
                         {/* (Not on a phone: there the bars and the buttons fill the screen; the card after Stop says it.) */}
-                        {trial && !steering.mine && !touch ? <TrialCta signedIn={trial.signedIn} compact /> : null}
                         {touch ? null : <p className="rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90">WASD or arrows to move · Shift to run{jumps && !hud?.canFly && !hud?.aloft && !hud?.water ? " · Space to jump" : ""} · in the water E/Space up, Q/C down{hud?.canFly ? " · F or Space to fly, F to land, in the air Space/E flap up, Q/C sink, Shift dive" : ""} · 1-6 the buttons · drag to look round · Esc to stop</p>}
                     </div>
                     <div className="absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-[12px] text-white backdrop-blur-md">
@@ -855,7 +840,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 </>
             ) : liveOn ? null : (
                 // (SURFACES resume15: a newcomer's "Try steering" at the bottom middle, where a thumb is and nothing covers it (top
-                // left, a phone's loading and Newest panels lie over it); the chooser and the "steer your own" card above it.)
+                // left, a phone's loading and Newest panels lie over it); the chooser above it.)
                 <div className={trialFirst ? TRIAL_SPOT : "absolute left-3 top-40 flex flex-col items-start gap-2"}>
                     <button type="button" className={trialFirst && !open ? TRIAL_BUTTON : chip} onClick={() => (trialFirst && !open ? trialGo() : setOpen((now) => !now))} aria-expanded={open} data-testid="ark-practice-launcher">
                         {open ? "Close" : trialFirst ? "Try steering" : "Practice"}
@@ -865,21 +850,11 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                             Choose an animal
                         </button>
                     ) : null}
-                    {trialEnded && !open ? (
-                        <div className="pointer-events-auto w-72 bg-black/80 p-3 text-white backdrop-blur-md" data-testid="ark-trial-cta">
-                            <p className="text-[14px] font-bold">Steer your own, live</p>
-                            <p className="pt-1 text-[12.5px] text-white/85">Capture an animal with AnimalDex and one of its kind comes aboard. Then you steer it in the shared Ark, where everyone watching sees it.</p>
-                            <TrialCta signedIn={trial?.signedIn ?? false} />
-                            <button type="button" className="mt-2 text-[12px] text-white/70 underline-offset-2 hover:underline" onClick={() => setTrialEnded(false)}>
-                                Not now
-                            </button>
-                        </div>
-                    ) : null}
                     {toast ? <p className="rounded-full bg-black/75 px-3 py-1.5 text-[13px] text-white">{toast}</p> : null}
                     {open ? (
                         <div className="pointer-events-auto max-h-[45vh] w-64 overflow-y-auto rounded-xl bg-black/70 p-2 text-white backdrop-blur-md">
                             {trial && !animals.length ? (
-                                <p className="px-2 pb-2 pt-1 text-[12px] text-white/80">Try steering any animal near you. Only you see it: nothing is sent or recorded. Capture an animal to steer your own, live.</p>
+                                <p className="px-2 pb-2 pt-1 text-[12px] text-white/80">Try steering any animal near you. Only you see it: nothing is sent or recorded.</p>
                             ) : (
                                 <p className="px-2 pb-2 pt-1 text-[12px] text-white/80">Practice: steer one of your animals. Nothing here affects the shared Ark.</p>
                             )}
@@ -894,26 +869,6 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     ) : null}
                 </div>
             )}
-        </div>
-    );
-}
-
-/** SURFACES resume15: the way to steer one's own: capture one (the web capture, or sign in first), or the app. */
-function TrialCta({signedIn, compact = false}: {signedIn: boolean; compact?: boolean}) {
-    const [stores, setStores] = useState<AppStoreName[]>(["app_store", "google_play"]);
-    useEffect(() => setStores(orderedStores(detectStorePlatform(navigator.userAgent, navigator.maxTouchPoints ?? 0))), []);
-    const link = "pointer-events-auto inline-flex items-center bg-primary-400 px-3 py-1.5 text-[12.5px] font-bold text-black hover:bg-primary-300";
-    const plain = "pointer-events-auto inline-flex items-center border border-white/40 px-3 py-1.5 text-[12.5px] font-semibold text-white hover:bg-white/10";
-    const store = stores[0];
-    return (
-        <div className={`flex flex-wrap items-center justify-center gap-2 ${compact ? "bg-black/55 px-2.5 py-1.5" : "pt-2.5"}`}>
-            {compact ? <span className="text-[12px] text-white/90">Only you see this. To steer your own live:</span> : null}
-            <a className={link} href={practiceCaptureHref(signedIn)} data-testid="ark-trial-capture">
-                Capture an animal
-            </a>
-            <a className={plain} href={storeHref(store, "page_ark", null, null, {content: "ark_try_steering"})} target="_blank" rel="noopener noreferrer" data-testid="ark-trial-app">
-                Get the app
-            </a>
         </div>
     );
 }
