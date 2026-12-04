@@ -153,7 +153,7 @@ import {ArkStreamer, spansFromHeights, STATE_IN, STATE_MAP, STATE_OUT} from "@/a
 import {CHUNK_HEADROOM, chunkCount, chunkGridFor, chunkOf} from "@/ark-scene/streaming/chunks";
 import {ChunkViewCull} from "@/ark-scene/streaming/view-cull";
 import {hazeFog} from "@/ark-scene/streaming/haze";
-import {keepsModelBeyond} from "@/ark-scene/streaming/tiers";
+import {ARK_STREAM_TIERS, keepsModelBeyond} from "@/ark-scene/streaming/tiers";
 import {StreamCull} from "@/ark-scene/streaming/cull";
 import {sceneMemory} from "@/ark-scene/runtime/memory";
 import {loadGroundTextures} from "@/ark-scene/ground-textures";
@@ -1221,7 +1221,18 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let liteChoice: boolean | null = typeof options.lite === "boolean" ? options.lite : null;
     const autoTier = tier;
     const liteOn = () => liteChoice ?? tier === "low";
+    /**
+     * PERF 12-04 r3 (coordinator 70: "animals are the product"): the animals drawn by the tier the scene can afford for
+     * them, not the scenery's. A desktop dropped to the low tier (a mid laptop at ~32 s) lost ~70% of the animals in
+     * view to the low tier's live budget, herd representatives and pins, while its frame had the room: its scenery goes
+     * (shadows, grass, fill, DPR 1) and its animals stay medium's. A phone's low tier (the frame pacer's) and the
+     * lighter view chosen keep the low animal budget, as before.
+     */
+    // (A recording keeps the tier's own, as before: recordings are unchanged.)
+    const animalsLite = () => liteChoice ?? (tier === "low" && (Boolean(pacer) || Boolean(options.recording)));
+    const animalTier = (): QualityTier => (animalsLite() ? "low" : tier === "low" ? "medium" : tier);
     // Runtime: the instance caps per tier (runtime/budgets.ts; high and the lighter view as LITE_CAPS / *_CAP).
+    // (The model caps stay the tier's own: past them an animal is drawn as its icon, never dropped; PERF 12-04 r3.)
     const caps = () => runtime.caps(tier, liteOn());
     const scene = new Scene();
     holdTransform(scene); // (Never moved: its children are where they say. PERF 12-04.)
@@ -1722,6 +1733,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
 
     const applyTier = (next: QualityTier) => {
         const liteBefore = liteOn();
+        const animalsBefore = animalTier();
         tier = next;
         runtime.tierChanged(tier);
         streamer.setTier(tier);
@@ -1768,7 +1780,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         options.onTier?.(tier, liteOn());
         // The lighter view came on (or went off) with the tier: fewer of each herd drawn one by one.
         // (PERF-WEB DRAG-2: a tier dropped mid-drag lays out again once the view is at rest, `relayout`.)
-        if (liteBefore !== liteOn() && herds.length) relayout(null, false);
+        if ((liteBefore !== liteOn() || animalsBefore !== animalTier()) && herds.length) relayout(null, false);
         // BROODS: the stand-ins and the instanced young within the new tier's caps (the read dealt again; its drawer
         // keeps the room the first tier gave it). A tier lowered under load is followed at once, not at the next read.
         if (broods && broods.layer.tier !== tier && broodsRead) {
@@ -1810,6 +1822,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         library,
         options,
         tier: () => tier,
+        animalTier,
         // (A tier pinned for measuring, `__arkQuality`, stays pinned.)
         applyTier: (next) => {
             if (!forced) applyTier(next);
@@ -2349,13 +2362,13 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         // (PERF-WEB FRAME-1: live, the list is the budget's now, made again when the budget changes, a tier drop or the
         // lighter view, as well as at a new step: it was the budget's of the step's start, and the next step laid out at
         // another. A recording keeps the step's list, as before.)
-        const layout: QualityTier = liteOn() ? "low" : tier;
+        const layout: QualityTier = animalTier();
         if (!restingWarm || restingWarm.step !== next || (restingWarm.layout !== layout && !options.recording)) {
             // (Only a new step lets the answers of the steps before go: the next step's worked out so far are kept.)
             if (!restingWarm || restingWarm.step !== next) for (const key of Array.from(restingMemo.keys())) if (!key.endsWith(`|${next - 1}`)) restingMemo.delete(key);
             // (Mobile performance lane: only what the next step's rotation will ask, a few hundred, not every animal aboard.)
             const rotation = lastRotation && lastRotation.snapshot === current ? lastRotation : null;
-            restingWarm = {step: next, layout, queue: rotation ? runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, options.recording ? rotation.lite : liteOn(), next * REST_STEP, (id) => restingMemo.get(`${id}|${next}`)) : current.animals.map((animal) => animal.id)};
+            restingWarm = {step: next, layout, queue: rotation ? runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, options.recording ? rotation.lite : animalsLite(), next * REST_STEP, (id) => restingMemo.get(`${id}|${next}`)) : current.animals.map((animal) => animal.id)};
         }
         const ask = restingForStep(current, placedAll, next);
         if (!ask) return;
@@ -3871,7 +3884,7 @@ const walkOf = (slug: string): number => {
      * answers (`relayoutHeld`) they stay the ones it was laid out with: a cap changing with the tier laid the snapshot out
      * at once, cold. (A recording: the tier's own, as before.)
      */
-    const lowPins = () => (!options.recording && lastRotation && runtime.rotationDue(liteOn()) && !runtime.rotationStepDue() ? lastRotation.low : liteOn() || tier === "low");
+    const lowPins = () => (!options.recording && lastRotation && runtime.rotationDue(animalsLite()) && !runtime.rotationStepDue() ? lastRotation.low : animalTier() === "low");
     const stepNearKept = (now: number) => {
         if (now - nearKeptAt < 1) return;
         nearKeptAt = now;
@@ -4119,7 +4132,7 @@ const walkOf = (slug: string): number => {
         // (Development: `window.__arkHerdOff = true` before mounting draws everyone one by one, to measure against.)
         const herdOff = (globalThis as {__arkHerdOff?: boolean}).__arkHerdOff === true;
         liveliness.setSnapshot(snapshot.animals, snapshot.ark_day);
-        const representatives = arkRepresentatives(snapshot.animals, {pinned: pins, live: liteOn() ? ARK_HERD_LIVE_LITE : ARK_HERD_LIVE, from: herdOff ? Number.POSITIVE_INFINITY : undefined});
+        const representatives = arkRepresentatives(snapshot.animals, {pinned: pins, live: animalsLite() ? ARK_HERD_LIVE_LITE : ARK_HERD_LIVE, from: herdOff ? Number.POSITIVE_INFINITY : undefined});
         buildHerds(snapshot, representatives.herds, places);
         // Runtime: a big Ark draws at most the tier's live budget one by one, the rest resting out of sight by the
         // shared rotation (live-budget.ts); the counts and herds are untouched.
@@ -4129,17 +4142,17 @@ const walkOf = (slug: string): number => {
         // (Lane TB: on the high and medium tiers the town's kept pets and zoo residents held in their tanks, cages,
         // vivaria and houses are always out: an empty tank in a lit window reads as a bug, not as rest. They cost no
         // schedule. On the low tier and the lighter view they take their turn in the budget like everyone.)
-        const livePins = isl && !liteOn() && tier !== "low" ? new Set([...Array.from(pins), ...snapshot.animals.filter((animal) => isl.has(animal) && isl.held(animal.id)).map((animal) => animal.id)]) : pins;
+        const livePins = isl && animalTier() !== "low" ? new Set([...Array.from(pins), ...snapshot.animals.filter((animal) => isl.has(animal) && isl.held(animal.id)).map((animal) => animal.id)]) : pins;
         // (PERF-WEB FRAME-1: laid out at the budget now, whoever asked: a new budget's relayout waits no longer.)
         relayoutWait.clear();
         relayoutNow = false;
-        const outside = runtime.outside(candidates, representatives.live, livePins, liteOn(), restingFor(snapshot, places));
+        const outside = runtime.outside(candidates, representatives.live, livePins, animalsLite(), restingFor(snapshot, places));
         // ARK-JUNGLE: a carried young rests with its mother: never drawn alone while she is out of sight.
         const bornById = new Map(snapshot.animals.filter((animal) => animal.origin === "born").map((animal) => [animal.id, animal]));
         if (bornById.size) keepCarriedWithMothers(outside, (id) => (bornById.has(id) ? liveliness.carriedBy(bornById.get(id)!) : null));
         // (For the resting warm-up: what the next step's rotation will be asked about, `runtime.restingAsks`.)
         // (Kept by the read, not the roster: the warm-up asks only what the rotation will, with a cast too.)
-        lastRotation = {snapshot: base, candidates, live: representatives.live, pins: livePins, lite: liteOn(), low: liteOn() || tier === "low"};
+        lastRotation = {snapshot: base, candidates, live: representatives.live, pins: livePins, lite: animalsLite(), low: animalTier() === "low"};
         // (Lane TB, decision 255: the town's kept animals the budget rests, as figures where they live.)
         buildRestingGroups(isl ? snapshot.animals.filter((animal) => isl.has(animal) && (animal.area === "house" || animal.area === "farm" || animal.area === "zoo") && representatives.live.has(animal.id) && !outside.has(animal.id)) : [], places);
         const next: Entry[] = [];
@@ -4443,7 +4456,7 @@ const walkOf = (slug: string): number => {
     const planHerds = (cameraPosition: Vector3, exaggerate: number, now: number): HerdPlan[] => {
         const plans: HerdPlan[] = [];
         if (!herds.length && !restingGroups.length) return plans;
-        const budgetTier: QualityTier = liteOn() ? "low" : tier;
+        const budgetTier: QualityTier = animalTier();
         let herdBudget: number = HERD_FIGURE_BUDGET[budgetTier];
         // (Lane TB: the town's resting kept animals have a figure budget of their own, so a wild herd never takes it.)
         let restingBudget: number = RESTING_FIGURE_BUDGET[budgetTier];
@@ -8117,11 +8130,16 @@ const walkOf = (slug: string): number => {
         const pinnedNow = (entry: Entry) => entry.animal.mine || selectedId === entry.animal.id || followId === entry.animal.id || Boolean(entry.steered || entry.visitor || entry.act || entry.moment || entry.held || cast?.pins.has(entry.animal.id));
         // Past the render distance: drawn only from the map view, and only when big on screen (a whale, an elephant: true
         // scale); otherwise skipped (a marker in the map view).
+        // (PERF 12-04 r3: a desktop's low tier draws its scenery to the low tier's distance, its animals to medium's,
+        // scaled as the streamer's is by memory: the animals first, `animalTier`.)
+        const animalReach = animalTier() !== tier ? (streamer.renderDistance * ARK_STREAM_TIERS[animalTier()].renderDistance) / ARK_STREAM_TIERS[tier].renderDistance : 0;
         const streamedOut = (entry: Entry, at: {x: number; y: number; z: number}) => {
             const state = streamStateAt(at.x, at.z);
             if (state === STATE_IN) return false;
             if (state === STATE_OUT) return true;
-            return !keepsModelBeyond(entry.length, cameraPosition.distanceTo(position.set(at.x, at.y, at.z)), height, FOV);
+            const distance = cameraPosition.distanceTo(position.set(at.x, at.y, at.z));
+            if (distance <= animalReach) return false;
+            return !keepsModelBeyond(entry.length, distance, height, FOV);
         };
         const skipStreamed = (entry: Entry, at: {x: number; y: number; z: number}) => {
             entry.middle = null;
@@ -14404,11 +14422,11 @@ const walkOf = (slug: string): number => {
         // (Nothing is asked while the reader steers, as the warm-up's spread: a held frame in a drag or a wheel's zoom.)
         const steering = Boolean(flight) || pointers > 0 || startedAt / 1000 - lastTouch < RELAYOUT_INPUT_GRACE_S;
         const frameS = lastDrawn ? Math.min((startedAt - lastDrawn) / 1000, 1) : 0;
-        const layout: QualityTier = liteOn() ? "low" : tier;
+        const layout: QualityTier = animalTier();
         // (Rule E's questions first, then the budget's: exactly what the relayout will ask, `arkRestingAsks` zonesFirst. One
         // asked and still not known has no place: `restingFor` answers it "not resting", so the next round takes it so.)
         const known = (tried: ReadonlySet<string>) => (id: string) => restingMemo.get(`${id}|${step}`) ?? (tried.has(id) ? false : undefined);
-        const held = relayoutWait.step(`${step}|${layout}`, steering, frameS, {asks: (tried) => runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, liteOn(), step * REST_STEP, known(tried), true), ask}, () => performance.now());
+        const held = relayoutWait.step(`${step}|${layout}`, steering, frameS, {asks: (tried) => runtime.restingAsks(rotation.candidates, rotation.live, rotation.pins, animalsLite(), step * REST_STEP, known(tried), true), ask}, () => performance.now());
         // (Its frames draw the layout before, its answers being asked: neither tier check judges them.)
         if (held) tierJudgedFrom = performance.now() + RELAYOUT_JUDGE_AFTER_MS;
         return held;
@@ -14546,7 +14564,7 @@ const walkOf = (slug: string): number => {
         // Runtime: the resting rotation moved on (every 5 minutes on the shared clock): who is outside, again.
         perf.lap("scenery");
         // (PERF-WEB FRAME-1: a new budget's relayout within the step waits for its resting answers, `relayoutHeld`.)
-        if (!replay && runtime.rotationDue(liteOn()) && !relayoutHeld(startedAt)) relayout(null, true);
+        if (!replay && runtime.rotationDue(animalsLite()) && !relayoutHeld(startedAt)) relayout(null, true);
         else prewarmResting();
         // PERF-WEB DRAG-2: a re-layout that waited for the view's rest, laid out now that it is (or 20 s on).
         if (relayouts.queue.pending) relayouts.frame(performance.now(), viewAtRest());

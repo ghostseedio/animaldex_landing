@@ -116,6 +116,8 @@ export type ArkRuntimeContext = {
     options: ArkRuntimeOptions & {recording?: boolean; reducedMotion?: boolean};
     /** The scene's current tier, and a way to apply one (`applyTier`). */
     tier: () => QualityTier;
+    /** The tier whose live budget the animals take (PERF 12-04 r3: a desktop's low tier keeps medium's); else `tier`. */
+    animalTier?: () => QualityTier;
     applyTier: (tier: QualityTier) => void;
     /** Drop a species' near instanced mesh and material (its near level is being let go). */
     dropNear: (slug: string) => void;
@@ -379,7 +381,8 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
         // Twice a second is plenty: the bytes only change when a model comes in.
         if (now - lastBudget < 0.5) return;
         lastBudget = now;
-        const tier = ctx.tier();
+        // (PERF 12-04 r3: the models' memory by the animals' tier: a desktop's low tier keeps medium's models.)
+        const tier = ctx.animalTier?.() ?? ctx.tier();
         const budget = arkBudget(tier);
         // (Kept as if drawn near now: the species the reader chose and is flying to, `library.urgent`; and a level in
         // its first three seconds. Neither has been drawn near yet, so each was let go the moment it arrived whenever
@@ -679,7 +682,7 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
          * always. Everyone else rests out of sight; the counts are untouched.
          */
         outside(animals: ReadonlyArray<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>, live: ReadonlySet<string>, pins: ReadonlySet<string>, lite: boolean, restingOf?: (id: string) => boolean): Set<string> {
-            const budget = ARK_LIVE_BUDGET[lite ? "low" : ctx.tier()];
+            const budget = ARK_LIVE_BUDGET[lite ? "low" : (ctx.animalTier?.() ?? ctx.tier())];
             const epoch = arkEpochSeconds();
             restAt = {step: arkRestStep(epoch), budget};
             let candidates: Array<ArkLiveCandidate & {zone: string}> = [];
@@ -705,7 +708,7 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
          * (`zonesFirst`: rule E's questions alone while any is open, `arkRestingAsks`: a relayout's rounds, PERF-WEB FRAME-1.)
          */
         restingAsks(animals: ReadonlyArray<{id: string; species_profile_id?: string | null; model_slug: string; mine?: boolean; zone: string}>, live: ReadonlySet<string>, pins: ReadonlySet<string>, lite: boolean, epoch: number, known: (id: string) => boolean | undefined, zonesFirst = false): string[] {
-            const budget = ARK_LIVE_BUDGET[lite ? "low" : ctx.tier()];
+            const budget = ARK_LIVE_BUDGET[lite ? "low" : (ctx.animalTier?.() ?? ctx.tier())];
             const candidates: Array<ArkLiveCandidate & {zone: string}> = [];
             const pinned = new Set<string>(pins);
             for (const animal of animals) {
@@ -724,7 +727,7 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
         /** The rotation moved on (a new step on the shared clock) or the budget changed: the snapshot is to be laid out again. */
         rotationDue(lite: boolean): boolean {
             if (!restAt) return false;
-            return arkRestStep(arkEpochSeconds()) !== restAt.step || ARK_LIVE_BUDGET[lite ? "low" : ctx.tier()] !== restAt.budget;
+            return arkRestStep(arkEpochSeconds()) !== restAt.step || ARK_LIVE_BUDGET[lite ? "low" : (ctx.animalTier?.() ?? ctx.tier())] !== restAt.budget;
         },
 
         /**
@@ -737,7 +740,7 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
 
         /** The far models to ask for up front: all, or (a big Ark) the tier's number of kinds nearest the view. */
         upfrontFar(slugs: string[], where: ReadonlyArray<{slug: string; x: number; z: number}>, always: readonly string[] = []): string[] {
-            const limit = FAR_UPFRONT[ctx.tier()];
+            const limit = FAR_UPFRONT[ctx.animalTier?.() ?? ctx.tier()];
             if (slugs.length <= limit) return slugs;
             const keep = new Set(always);
             for (const slug of always) upfront.add(slug);
@@ -838,7 +841,8 @@ export function createArkRuntime(ctx: ArkRuntimeContext) {
             if (drawn % 8 === 1) {
                 if (!viewSettled && viewIsComplete()) viewSettled = true;
                 // The starting view asks for its nearest 60 kinds first; once those are in, the tier's full number.
-                inView = planner.nearestVisible(viewSettled ? FAR_IN_VIEW[ctx.tier()] : Math.min(FIRST_VIEW_KINDS, FAR_IN_VIEW[ctx.tier()]));
+                const kinds = FAR_IN_VIEW[ctx.animalTier?.() ?? ctx.tier()];
+                inView = planner.nearestVisible(viewSettled ? kinds : Math.min(FIRST_VIEW_KINDS, kinds));
                 for (const slug of inView) if (ctx.library.has(slug)) ctx.library.request(slug, "far");
                 // Queued far models of kinds the camera has left (the opening flight's path) give way to what is in view.
                 if (drawn % 64 === 1) pruned += ctx.library.prune((slug, level) => level === "near" || planner.recent(slug) || upfront.has(slug));
