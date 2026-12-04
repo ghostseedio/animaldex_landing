@@ -654,7 +654,7 @@ export class Room {
                 client.sessionId = s.id;
                 const left = timeLeft(s.startedAt, this.o.now(), s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
                 const p = s.motion.last;
-                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, ...(s.rangeAt ? {rangeAt: s.rangeAt} : {}), ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {})});
+                this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, ...(s.rangeAt ? {rangeAt: s.rangeAt} : {}), ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {})});
                 return;
             }
             case "release": {
@@ -831,7 +831,7 @@ export class Room {
         client.sessionId = s.id;
         this.counters.starts++;
         const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
-        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, rangeAt: {x: startPose.x, z: startPose.z}, ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {})});
+        this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, rangeAt: {x: startPose.x, z: startPose.z}, ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {})});
         // Told `joined` only where its area of interest holds it (decision 531's label stays near the animal).
         this.refreshAreas();
     }

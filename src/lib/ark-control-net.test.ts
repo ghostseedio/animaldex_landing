@@ -3,6 +3,7 @@ import test from "node:test";
 import {ControlNet, RETRY_MAX_MS, RETRY_MIN_MS, type SocketLike, type Timers, type VisibilityLike} from "@/ark-scene/control/net";
 import {ControlWorld} from "@/ark-scene/control/mover";
 import {LiveDriver, PlayerControl, type ControlEvent} from "@/ark-scene/control/index";
+import {HUD_WORDS} from "@/ark-scene/control/hud";
 import {homeRadius, Room} from "@/ark-control/room";
 import {MemoryStore} from "@/ark-control/memory-store";
 import {NO_INPUT} from "@/ark-control/movement";
@@ -84,13 +85,13 @@ class RoomSocket implements SocketLike {
     }
 }
 
-function setup() {
+function setup(extra: {arkDay?: (ms: number) => number} = {}) {
     const clock = new FakeClock();
     const store = new MemoryStore(clock.now);
     const engine = new FakeEngine();
     store.addAnimal({id: ANIMAL_FOX, slug: "red-fox", zone: "grassland", area: null, island: "wild", enclosure: null, owners: [USER_A]});
     store.addAnimal({id: ANIMAL_PREY, slug: "european-rabbit", zone: "grassland", area: null, island: "wild", enclosure: null, owners: [USER_B]});
-    const room = new Room({island: "wild", terrain: new GridTerrain(), ticketKey: TEST_KEY, store, engine, now: clock.now, epochBase: clock.ms - 5000, homeOf});
+    const room = new Room({island: "wild", terrain: new GridTerrain(), ticketKey: TEST_KEY, store, engine, now: clock.now, epochBase: clock.ms - 5000, homeOf, ...extra});
     const timers = new FakeTimers(clock);
     const sockets: RoomSocket[] = [];
     const socket = (url: string) => {
@@ -346,6 +347,9 @@ test("net (PC-FEEL resume12): the session check's searchM reaches the page; prom
     sockets[0].open();
     await until(() => events.some((e) => e.kind === "started"), "control-ok");
     assert.equal(driver.net.ownSession()!.searchM, 35, "control-ok carries the check's searchM");
+    // (This room has no Ark day: the server doesn't know its hunger, so Fed is not known and Hunt claims nothing about it.)
+    assert.equal(driver.net.ownSession()!.hunger, undefined);
+    assert.equal(driver.fed(), null);
     room.tick();
     await settle(3);
     const has = (id: string) => driver.buttons.some((b) => b.kind === id);
@@ -356,6 +360,7 @@ test("net (PC-FEEL resume12): the session check's searchM reaches the page; prom
     // Prey in its detection range (the check's 35 m, not 80): press Hunt.
     assert.deepEqual(driver.prompt(), {tone: "hunt", text: "Rabbit in reach: press Hunt", glow: "hunt"});
     assert.equal(asked.at(-1), 35);
+    assert.equal(driver.actions().find((a) => a.id === "hunt")!.why, null, "no \"Not hungry\" while Fed is not known");
     prey = null;
     // A partner the engine would let it court, in season: Court glows, and Court is usable.
     assert.deepEqual(driver.prompt(), {tone: "court", text: "Coyote nearby: press Court", glow: "court"});
@@ -364,6 +369,34 @@ test("net (PC-FEEL resume12): the session check's searchM reaches the page; prom
     partner = {id: "v", name: "coyote", inSeason: false};
     assert.deepEqual(driver.prompt(), {tone: "info", text: "Coyote nearby, not in season", glow: null});
     assert.equal(driver.actions().find((a) => a.id === "court")!.enabled, false);
+    driver.stop();
+    await settle(3);
+});
+
+test("net (PC-FEEL): Fed and Hunt's \"Not hungry\" read one source, the server's HUNGRY flag, once the server knows its hunger", async () => {
+    let day = 98;
+    const {clock, store, room, timers, socket, sockets} = setup({arkDay: () => day});
+    const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
+    const events: ControlEvent[] = [];
+    const minted = await store.mint(USER_A, ANIMAL_FOX, "wild", TEST_KEY);
+    const driver = new LiveDriver(world, {id: ANIMAL_FOX, slug: "red-fox", zone: "grassland", area: null}, minted.ok ? minted.ticket : "", {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"}, {url: "wss://x/live/v1/live", island: "wild", tier: "high", socket, timers, now: clock.now}, {prey: () => ({id: "r", name: "rabbit", length: 0.4, flight: 20})}, (e) => events.push(e), {}, {acts: {hunting: true}});
+    sockets[0].open();
+    await until(() => events.some((e) => e.kind === "started"), "control-ok");
+    assert.equal(driver.net.ownSession()!.hunger, true);
+    const tick = async () => {
+        clock.advance(1000);
+        room.tick();
+        await settle(3);
+    };
+    await tick();
+    // Before its due day: fed, and Hunt says it won't eat.
+    assert.equal(driver.fed()?.state, "fed");
+    assert.equal(driver.actions().find((a) => a.id === "hunt")!.why, HUD_WORDS.sated);
+    // Due (the check's dueFrom 99): hungry on both.
+    day = 99.5;
+    await tick();
+    assert.equal(driver.fed()?.state, "hungry");
+    assert.equal(driver.actions().find((a) => a.id === "hunt")!.why, null);
     driver.stop();
     await settle(3);
 });

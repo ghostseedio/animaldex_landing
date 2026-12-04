@@ -30,6 +30,7 @@ import type {Abilities} from "@/ark-control/species";
 import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
 import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld, type ChaseFrame} from "@/ark-scene/control/camera";
+import {arkBarTone, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
 import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
 import {behaviourClipsAt, behavioursOf, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
@@ -65,6 +66,8 @@ export interface ControlDriver {
     hurdleWord?(): string | null;
     /** PC-FEEL item 5 (public readiness): the session's time left and today's (s), the server's METER; null: not known yet. */
     limits?(): {sessionLeft: number; dayLeft: number} | null;
+    /** PC-FEEL: its Fed bar from the server (live), or null: not known (the scene's own bar, if any, stands). */
+    fed?(): ArkStatusBar | null;
     /** PC-FEEL (resume12): what to do now, one prompt at a time (`LiveDriver.prompt`); none: nothing to say. */
     prompt?(): SteerPrompt | null;
     /** An engine act has the body (live; practice never has one). */
@@ -205,6 +208,15 @@ export type ControlEvent =
 /** What a live act button sends: the scene picks the target (PC-SCENE-ACTS: engine discs, food links). */
 export type {SteerPrompt};
 
+/** The Fed bar's fill when the server says hungry (a state, not a measure: empty means hungry, `bar-set.ts`). */
+const HUNGRY_BAR = 0.1;
+
+/** Its bars with the server's Fed over the scene's (the server is what Hunt reads); unchanged when the server doesn't know. */
+export function withFed(bars: ArkStatusBars | null, fed: ArkStatusBar | null): ArkStatusBars | null {
+    if (!fed) return bars;
+    return {fed, health: bars?.health ?? null, energy: bars?.energy ?? null, age: bars?.age ?? null};
+}
+
 export type LiveTargets = {
     strike?: () => StrikeTarget | null;
     /** PC-FEEL steering item 2 (live auto-hunt): the nearest animal its kind eats within 80 m (the scene's `practicePrey`), and where one is drawn (world frame). */
@@ -243,6 +255,8 @@ export class LiveDriver implements ControlDriver {
     private rangeAt: {x: number; z: number} | null = null;
     /** ARK-FOOD: its kind's prey detection range from the session check (m); the autopilot looks no further. Null: 80 m (the scene's). */
     private searchM: number | null = null;
+    /** The server knows its hunger (control-ok's `hunger`): only then does the METER's HUNGRY flag say fed or hungry. */
+    private hungerKnown = false;
 
     constructor(
         private readonly world: ControlWorld,
@@ -291,6 +305,7 @@ export class LiveDriver implements ControlDriver {
         // (Lane ARBOREAL's range on the wild island, round where the server builds it: an older server sends no `rangeAt`, so none.)
         if (this.island === "wild" && session.rangeAt && this.canopy) this.rangeAt = session.rangeAt;
         this.searchM = session.searchM ?? null;
+        this.hungerKnown = session.hunger === true;
         this.emit({kind: "started", session});
     }
 
@@ -429,9 +444,25 @@ export class LiveDriver implements ControlDriver {
         return this.meter !== null && this.meter.stamina < STRIKE_MIN_STAMINA;
     }
 
-    /** Not hungry by the server's last METER (its HUNGRY flag, from engine-live's dueFrom). */
+    /** Not hungry by the server's last METER (its HUNGRY flag, from engine-live's dueFrom), when the server knows its hunger. */
     private sated(): boolean {
-        return this.meter !== null && (this.meter.flags & METER_FLAG.HUNGRY) === 0;
+        return this.hungerKnown && this.meter !== null && (this.meter.flags & METER_FLAG.HUNGRY) === 0;
+    }
+
+    /** Hungry by the same flag (and only when the server knows). */
+    private hungry(): boolean {
+        return this.hungerKnown && this.meter !== null && (this.meter.flags & METER_FLAG.HUNGRY) !== 0;
+    }
+
+    /**
+     * PC-FEEL (coordinator 70: "both must come from the same source"): its Fed bar while steered, from the server's HUNGRY
+     * flag, the one Hunt's "Not hungry" reads; null when the server doesn't know (the bar then says not known, and Hunt
+     * claims nothing).
+     */
+    fed(): ArkStatusBar | null {
+        if (this.sated()) return {value: 1, tone: arkBarTone(1), state: "fed"};
+        if (this.hungry()) return {value: HUNGRY_BAR, tone: arkBarTone(HUNGRY_BAR), state: "hungry"};
+        return null;
     }
 
     actions(): ActionState[] {
@@ -476,7 +507,7 @@ export class LiveDriver implements ControlDriver {
         }
         // (Below the exhausted line it can no longer run, nor strike: meters.ts `STRIKE_MIN_STAMINA`.)
         if (this.meter && this.meter.stamina < STRIKE_MIN_STAMINA) return {tone: "info", text: HUD_WORDS.prompts.rest, glow: null};
-        if (hasHunt && !this.hunt && this.meter && !this.sated()) return {tone: "info", text: HUD_WORDS.prompts.hungry, glow: null};
+        if (hasHunt && !this.hunt && this.hungry()) return {tone: "info", text: HUD_WORDS.prompts.hungry, glow: null};
         return null;
     }
 
@@ -640,7 +671,7 @@ export class PlayerControl {
             // (PC-FEEL resume12: one prompt, and the button it points to glows.)
             const prompt = frame ? (this.driver.prompt?.() ?? null) : null;
             const actions = this.driver.actions().map((action) => (prompt?.glow && action.id === prompt.glow && action.enabled ? {...action, glow: true} : action));
-            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars: this.o.bars?.() ?? null, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions, left: this.driver.limits?.() ?? null, goal: goalLine(actions), prompt});
+            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars: withFed(this.o.bars?.() ?? null, this.driver.fed?.() ?? null), notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions, left: this.driver.limits?.() ?? null, goal: goalLine(actions), prompt});
         }
         return {frame, camera: this.cameraPose};
     }
