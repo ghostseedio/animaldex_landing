@@ -2370,6 +2370,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
      * build's own work and the frames' drawn meanwhile: `docs/ark/perf-interaction-2026-11.md`.)
      */
     const ARRIVAL_BUILD_SLICE_MS = 40;
+    /** The first world and its spacing still to come (PERF 12-05: built in `ARRIVAL_BUILD_SLICE_MS` slices, the view still). */
+    let firstBuild = scheduleOn;
     let wildBuildMs = 0;
     // The graphics lane's attach points first, a slice a frame on their own (`prepareAttachPoints`, about 6 ms each): the
     // places start from them, so this build waits for them rather than building them in one task itself. Asked for on
@@ -15520,7 +15522,11 @@ const walkOf = (slug: string): number => {
         const elapsed = (startedAt - started) / 1000;
         // The behaviour schedule's world, a slice a frame until it is built.
         // (A reader sent to an animal not drawable yet, the view standing still: longer slices, `ARRIVAL_BUILD_SLICE_MS`.)
-        const awaited = Boolean(arriving) && arriving!.seen === null && !flight && pointers === 0 && !options.recording;
+        // (PERF 12-05: at load too, until the first world and its spacing are in. No animal on the schedule is drawn before
+        // them, so 6 ms slices kept the mid phone's island empty ~20 s after it was shown, for ~4.7 s of work; the opening
+        // flight and a touch keep the short slices.)
+        if (firstBuild && world && !spacing && !pendingWire) firstBuild = false;
+        const awaited = (firstBuild || (Boolean(arriving) && arriving!.seen === null)) && !flight && pointers === 0 && !options.recording;
         const buildSlice = awaited ? ARRIVAL_BUILD_SLICE_MS : BUILD_SLICE_MS;
         stepWorldBuild(buildSlice, awaited);
         if (world) stepSpacing(buildSlice);
