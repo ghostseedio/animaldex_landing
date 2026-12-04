@@ -164,11 +164,21 @@ export class ColliderSet {
     /** The fences' gates (the walk grid steps through them: its cells are coarser than a gate). */
     readonly gates: readonly Gate[];
     private readonly cells = new Map<number, Collider[]>();
+    // (PERF audit 12-04: `near` kept each collider once with `out.includes`, a pass over what it had for every one it
+    // met: in a town's crowded cells most of a clear run's sweep (a clinger's crawl search: 0.6 s frames). Now a stamp a
+    // collider, the same list in the same order.)
+    private readonly index = new Map<Collider, number>();
+    private readonly seen: Uint32Array;
+    private stamp = 0;
 
     constructor(list: Collider[], version: string, gates: Gate[] = []) {
         this.list = list;
         this.version = version;
         this.gates = gates;
+        list.forEach((c, i) => {
+            if (!this.index.has(c)) this.index.set(c, i);
+        });
+        this.seen = new Uint32Array(list.length);
         for (const c of list) {
             for (let i = Math.floor((c.cx - c.reach) / CELL); i <= Math.floor((c.cx + c.reach) / CELL); i++) {
                 for (let j = Math.floor((c.cz - c.reach) / CELL); j <= Math.floor((c.cz + c.reach) / CELL); j++) {
@@ -193,17 +203,46 @@ export class ColliderSet {
             if (at) for (const c of at) out.push(c);
             return out;
         }
+        if (++this.stamp === 0xffffffff) {
+            this.seen.fill(0);
+            this.stamp = 1;
+        }
+        const stamp = this.stamp;
+        const seen = this.seen;
         for (let i = i0; i <= i1; i++) {
             for (let j = j0; j <= j1; j++) {
                 const at = this.cells.get(key(i, j));
                 if (!at) continue;
-                for (const c of at) if (!out.includes(c)) out.push(c);
+                for (const c of at) {
+                    const k = this.index.get(c)!;
+                    if (seen[k] === stamp) continue;
+                    seen[k] = stamp;
+                    out.push(c);
+                }
             }
         }
         return out;
     }
 
     private readonly scratch: Collider[] = [];
+    /** `clearance`'s last cells (`near` is the cells' alone: a sweep's next step mostly asks the same ones). */
+    private readonly around: Collider[] = [];
+    private aroundAt = [NaN, NaN, NaN, NaN];
+
+    /** `near` for `clearance`: the last list again while the point's cells are the same. */
+    private nearCells(x: number, z: number, r: number): Collider[] {
+        const i0 = Math.floor((x - r) / CELL);
+        const i1 = Math.floor((x + r) / CELL);
+        const j0 = Math.floor((z - r) / CELL);
+        const j1 = Math.floor((z + r) / CELL);
+        const at = this.aroundAt;
+        if (at[0] === i0 && at[1] === i1 && at[2] === j0 && at[3] === j1) return this.around;
+        at[0] = i0;
+        at[1] = i1;
+        at[2] = j0;
+        at[3] = j1;
+        return this.near(x, z, r, this.around);
+    }
 
     /**
      * How far a point is from the nearest collider a body of this radius meets (m, negative inside one), up to `cap`.
@@ -211,7 +250,7 @@ export class ColliderSet {
      */
     clearance(x: number, z: number, radius = 0, cap = 4, base = -Infinity, height = Infinity, span = spanOf(base, height)): number {
         let best = cap;
-        for (const c of this.near(x, z, cap, this.scratch)) {
+        for (const c of this.nearCells(x, z, cap)) {
             if (!bodyMeets(c, radius) || !spansCollider(c, base, height)) continue;
             const d = colliderDistance(c, x, z, span);
             if (d < best) best = d;

@@ -902,7 +902,10 @@ function crawlSearch(world: ScheduleWorld, solid: ColliderSet, from: Spot, to: S
     const dist = new Float64Array(n).fill(Infinity);
     const prev = new Int32Array(n).fill(-1);
     const done = new Uint8Array(n);
-    const left = (i: number) => Math.hypot(nodes[1].x - nodes[i].x, nodes[1].z - nodes[i].z);
+    // (Each corner's straight distance to the end worked out once, not at every run to it.)
+    const leftOf = new Float64Array(n);
+    for (let i = 0; i < n; i++) leftOf[i] = Math.hypot(nodes[1].x - nodes[i].x, nodes[1].z - nodes[i].z);
+    const left = (i: number) => leftOf[i];
     // (A binary heap of candidate runs u -> v: key f = g + left(v), then the order u was reached, then v.)
     const hf: number[] = [];
     const hg: number[] = [];
@@ -910,12 +913,23 @@ function crawlSearch(world: ScheduleWorld, solid: ColliderSet, from: Spot, to: S
     const hu: number[] = [];
     const hv: number[] = [];
     const less = (a: number, b: number) => hf[a] < hf[b] || (hf[a] === hf[b] && (ho[a] < ho[b] || (ho[a] === ho[b] && hv[a] < hv[b])));
+    // (PERF audit 12-04: swapped through locals, not array destructuring: that made five arrays a swap.)
     const swap = (a: number, b: number) => {
-        [hf[a], hf[b]] = [hf[b], hf[a]];
-        [hg[a], hg[b]] = [hg[b], hg[a]];
-        [ho[a], ho[b]] = [ho[b], ho[a]];
-        [hu[a], hu[b]] = [hu[b], hu[a]];
-        [hv[a], hv[b]] = [hv[b], hv[a]];
+        let t = hf[a];
+        hf[a] = hf[b];
+        hf[b] = t;
+        t = hg[a];
+        hg[a] = hg[b];
+        hg[b] = t;
+        t = ho[a];
+        ho[a] = ho[b];
+        ho[b] = t;
+        t = hu[a];
+        hu[a] = hu[b];
+        hu[b] = t;
+        t = hv[a];
+        hv[a] = hv[b];
+        hv[b] = t;
     };
     const push = (f: number, g: number, o: number, u: number, v: number) => {
         let i = hf.length;
