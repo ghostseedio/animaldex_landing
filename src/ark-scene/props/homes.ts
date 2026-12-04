@@ -38,7 +38,7 @@ import {LAKE, RIVER, sampleGround, ZONE_SITES} from "@/ark-scene/world";
 import type {ArkZone} from "@/ark-scene/types";
 // The active termite mounds (scenery lane: one list shared with the obstacles, each seated on its slope).
 import {WEB_BUILD_SECONDS, WEB_CYCLE_SECONDS, threadOrder} from "@/ark-scene/props/web-spin";
-import {raisedMounds} from "@/ark-scene/mounds";
+import {raisedMounds, type Mound} from "@/ark-scene/mounds";
 import {moundBatchSteps, moundMaterials} from "@/ark-scene/props/mound-batch";
 
 /** A web: its centre, the way its face looks, its radius. Its threads and dew are drawn by `buildWebs`. */
@@ -48,6 +48,8 @@ export type Homes = {
     group: Group;
     batches: LodBatch[];
     webs: WebSpot[];
+    /** The termite mounds raised for the termites aboard, as drawn (lane SURFACES: the page's walkers', `drawn-mounds.ts`). */
+    mounds: Mound[];
     /** Points along the slime trails that glint (`effects.ts`). */
     slimeGlints: Float32Array;
     /** Whether the cave's bats' roost shows. */
@@ -226,6 +228,7 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
     const nestsOut: Homes["nests"] = [];
     const marks: Homes["marks"] = {};
     const webs: WebSpot[] = [];
+    let mounds: Mound[] = [];
 
     // MARK: Birds' nests, eggs and chicks: by species (nest-kinds.ts), on the scenery's sites (nest-sites.ts), built to their stage (nest-growth.ts)
     const used = new Set<string>();
@@ -440,7 +443,8 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
     if (has("termites")) {
         const earth = moundMaterials();
         extraMaterials.push(earth.close, earth.mid, earth.far);
-        const moundSteps = moundBatchSteps("termite-mounds-active", raisedMounds((presence.groups.get("termites") ?? []).map((animal) => animal.model_slug)), earth);
+        mounds = raisedMounds((presence.groups.get("termites") ?? []).map((animal) => animal.model_slug));
+        const moundSteps = moundBatchSteps("termite-mounds-active", mounds, earth);
         let moundStep = moundSteps.next();
         while (!moundStep.done) {
             yield;
@@ -705,6 +709,7 @@ export function* buildHomesSteps(presence: Presence, placeOf: (id: string) => Pl
         group,
         batches,
         webs,
+        mounds,
         roost: has("bats"),
         slimeGlints: new Float32Array(slimeGlints),
         burrowSites,

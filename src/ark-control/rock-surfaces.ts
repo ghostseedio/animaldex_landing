@@ -156,8 +156,8 @@ export class RockSurfaces {
     private readonly buckets = new Map<number, Placed[]>();
     private readonly scratch: Placed[] = [];
     /** The places `setExtra` added (and their shapes): not the island's, never stored. */
-    private extra: Placed[] = [];
-    private extraShapes: ReadonlyMap<string, RockShape> = new Map();
+    /** Each slot's places that come and go (`setExtra`) and their shapes. */
+    private readonly extras = new Map<string, {placed: Placed[]; shapes: ReadonlyMap<string, RockShape>}>();
 
     constructor(shapes: ReadonlyMap<string, RockShape>, places: readonly RockPlace[]) {
         this.raw = shapes;
@@ -180,20 +180,26 @@ export class RockSurfaces {
 
     /**
      * Places that come and go over the island's own (lane SURFACES: what logging leaves on the ground, `forest.ts`), on
-     * their own shapes: every ask answers for them as for the island's rocks; the last call's are taken out first. Never
-     * stored with the atlas.
+     * their own shapes: every ask answers for them as for the island's rocks; the slot's last call's are taken out first.
+     * Never stored with the atlas. Slots: `forest` (logging), `mounds` (the page's termite mounds, `props/drawn-mounds.ts`).
      */
-    setExtra(places: readonly RockPlace[], shapes: ReadonlyMap<string, RockShape>): void {
-        for (const p of this.extra) {
+    setExtra(places: readonly RockPlace[], shapes: ReadonlyMap<string, RockShape>, slot = "forest"): void {
+        for (const p of this.extras.get(slot)?.placed ?? []) {
             if (this.byId.get(p.id) === p) this.byId.delete(p.id);
             this.unbucket(p);
         }
-        this.extra = [];
-        this.extraShapes = shapes;
+        const own = {placed: [] as Placed[], shapes};
+        this.extras.set(slot, own);
         for (const place of places) {
             const p = this.place(place);
-            if (p) this.extra.push(p);
+            if (p) own.placed.push(p);
         }
+    }
+
+    private extraShape(name: string): RockShape | undefined {
+        let found: RockShape | undefined;
+        this.extras.forEach((e) => (found ??= e.shapes.get(name)));
+        return found;
     }
 
     private unbucket(p: Placed): void {
@@ -244,7 +250,7 @@ export class RockSurfaces {
     private shapeOf(name: string): Shape | null {
         let s = this.shapes.get(name);
         if (s) return s;
-        const r = this.raw.get(name) ?? this.extraShapes.get(name);
+        const r = this.raw.get(name) ?? this.extraShape(name);
         if (!r) return null;
         const lo: [number, number, number] = [Infinity, Infinity, Infinity];
         const hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];

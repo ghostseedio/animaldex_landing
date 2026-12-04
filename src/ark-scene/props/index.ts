@@ -160,6 +160,8 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
             }
             homes = built;
             homesVersion++;
+            // (Lane SURFACES: the termite mounds now drawn, solid as drawn to the page's walkers, `drawn-mounds.ts`.)
+            void import("@/ark-scene/props/drawn-mounds").then(({setDrawnMounds}) => setDrawnMounds(built.mounds));
             root.add(homes.group);
             for (const batch of homes.batches) batch.setShadows(shadows);
             webs = homes.webs.length ? buildWebs(homes.webs) : null;
@@ -422,6 +424,7 @@ export function createPropsModule(context: ArkSceneModuleContext): ArkSceneModul
         marks: (): PropsMarks => ({spots: {...(areas?.marks ?? {}), ...(homes?.marks ?? {}), ...entrances.marks}, cave: {x: cave.origin.x, y: cave.origin.y, z: cave.origin.z, facing: cave.facing, roost: (({x, y, z}) => ({x, y, z}))(cave.toWorld(CAVE_ROOST))}}),
         dispose: () => {
             disposed = true;
+            void import("@/ark-scene/props/drawn-mounds").then(({setDrawnMounds}) => setDrawnMounds([]));
             context.scene.remove(root);
             areas?.dispose();
             cave.dispose();

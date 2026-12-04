@@ -128,6 +128,8 @@ export class ControlWorld {
             out.set(id, {terrain, origin: {x: island.origin.x, z: island.origin.z}, half: source.half});
             // (Lane SURFACES: the town's drawn garden rooms and ponds, the page's alone, `drawn-homes.ts`; v3, as the island's.)
             if (id === "town" && arkWorld() === "v3") (await import("@/ark-scene/islands/town/drawn-homes")).attachDrawnHomes(terrain.solids ?? null);
+            // (And the wild island's termite mounds raised for the termites aboard, the page's alone, `drawn-mounds.ts`.)
+            if (id === "wild" && arkWorld() === "v3") (await import("@/ark-scene/props/drawn-mounds")).attachDrawnMounds(terrain.rocks ?? null);
         }
         return new ControlWorld(out);
     }
