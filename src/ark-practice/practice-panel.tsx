@@ -486,9 +486,14 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                     let t = performance.now();
                     let f: PracticeFrame | null = null;
                     const notices: Record<string, number> = {};
+                    // (Its first frame's height and the lowest it went: a start that sinks through its floor.)
+                    let y0: number | null = null;
+                    let low = Infinity;
                     for (let i = 0; i < seconds * 60; i++) {
                         t += 1000 / 60;
                         f = room.step(input, 1 / 60, t);
+                        y0 ??= f.y;
+                        low = Math.min(low, f.y);
                         if (f.notice) notices[f.notice] = (notices[f.notice] ?? 0) + 1;
                     }
                     const refused: Record<string, number> = {};
@@ -497,7 +502,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                         if (m) refused[m[1]] = (refused[m[1]] ?? 0) + 1;
                     }
                     const endPen = f ? ("penAt" in terrain ? terrain.penAt(f.x, f.z) : terrain.cell(f.x, f.z)?.pen ?? 0) : null;
-                    ways[key] = {moved: f ? +Math.hypot(f.x - at.x, f.z - at.z).toFixed(2) : 0, endPen, notices, refused, mode: f?.mode ?? null, aloft: f?.aloft ?? null, y: f ? +f.y.toFixed(2) : null, end: f ? [+f.x.toFixed(1), +f.z.toFixed(1)] : null, held: lines.filter((l) => !/refused|its pen/.test(l)).slice(0, 3)};
+                    ways[key] = {moved: f ? +Math.hypot(f.x - at.x, f.z - at.z).toFixed(2) : 0, endPen, notices, refused, mode: f?.mode ?? null, aloft: f?.aloft ?? null, y: f ? +f.y.toFixed(2) : null, y0: y0 === null ? null : +y0.toFixed(2), low: +low.toFixed(2), end: f ? [+f.x.toFixed(1), +f.z.toFixed(1)] : null, held: lines.filter((l) => !/refused|its pen/.test(l)).slice(0, 3)};
                 }
                 const ab = abilitiesOf(animal.model_slug);
                 rows.push({id, slug: animal.model_slug, area: animal.area ?? null, enclosure: animal.enclosure ?? null, at: [+at.x.toFixed(1), +at.z.toFixed(1), +(at.y ?? 0).toFixed(2)], bound, facts, ways, pace: +Math.max(ab.walk, ab.swim, ab.paddle, ab.climb).toFixed(4)});
