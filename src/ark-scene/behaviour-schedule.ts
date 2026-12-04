@@ -845,7 +845,7 @@ function climbFoot(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: S
             const a = (k / 12) * Math.PI * 2;
             const x = p.x + Math.sin(a) * d;
             const z = p.z + Math.cos(a) * d;
-            if (world.nav.fits(x, z, bodyR, maxSlopeOf(animal)) && world.nav.runClear({x, z}, p, bodyR * 0.5, own)) return groundSpot(world, x, z);
+            if (world.nav.fits(x, z, bodyR, maxSlopeOf(animal)) && wadeable(world, profile, x, z) && world.nav.runClear({x, z}, p, bodyR * 0.5, own)) return groundSpot(world, x, z);
         }
     }
     const at = world.nav.nearest(p.x, p.z, "walk", 0.5, 3, maxSlopeOf(animal), bodyR);
@@ -1647,7 +1647,7 @@ function intoRoom(world: ScheduleWorld, animal: ScheduleAnimal, worked: Intent):
 
 function intent(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkBehaviourProfile["activity"] | null | undefined, slot: number, hoursAt: HoursAt): Intent {
     return remember(memoOf(world, hoursAt, animal).intents, slot, () => {
-        const worked = intoRoom(world, animal, workIntent(world, profile, animal, activity, slot, hoursAt));
+        const worked = keepInDepth(world, profile, animal, intoRoom(world, animal, workIntent(world, profile, animal, activity, slot, hoursAt)));
         // (Behaviour flows, behind their switch: a slot its flow spends mostly still (eating, resting, a catch, a drink) it
         // stays where it is: no route. Its moving steps keep the schedule's own route. `flows/scene-adapter.ts`.)
         if (!flowsOn() || !worked.to || worked.follow || worked.doing === "sleep" || worked.doing === "to_roost") return worked;
@@ -1655,6 +1655,37 @@ function intent(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sche
         const still = flowStillShare(flowSubjectFor(profile, animal, activity, hoursAt), start, start + SLOT_SECONDS);
         return still >= FLOW_STILL_SHARE ? {...worked, to: null, stay: []} : worked;
     });
+}
+
+/**
+ * Whether the water here (if any) is no deeper than this kind wades (`ark-control/species.ts` wadeDepth, the steered
+ * rules' own): a step, a herd-mate's place, a climb's foot. The walk grid's `fits` asks only the sea's line.
+ */
+function wadeable(world: ScheduleWorld, profile: ArkBehaviourProfile, x: number, z: number): boolean {
+    const depth = surfaceY(world, x, z) - world.sampler.heightAt(x, z);
+    return depth <= 0.02 || depth <= abilitiesOf(profile.slug).wadeDepth;
+}
+
+/**
+ * SURFACES (owner, 2026-12-05: a white-tailed stag glided across a reedy pool upright on the water): a kind that neither
+ * swims nor paddles (`ark-control/species.ts` abilitiesOf, the steered rules' own) never sets out for a spot on the water
+ * deeper than it wades (its `wadeDepth`: a heron to half its height, anything else to its belly). Such a goal (a golden
+ * eagle foraging and preening on a pond, a heron past its legs) moves to the nearest dry ground it walks; its stay
+ * starts there. A swimmer or a paddler keeps it: it wades the shallows on the bed, then swims at its float line (the
+ * scene's `grounding/contact.ts` wadeBase, its paddle or swim clip). A kept animal's goal is its keepers'.
+ */
+function keepInDepth(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, now: Intent): Intent {
+    const to = now.to;
+    if (!to || animal.keep || animal.room || aquatic(profile)) return now;
+    const ground = world.sampler.heightAt(to.x, to.z);
+    const depth = surfaceY(world, to.x, to.z) - ground;
+    // (Only a goal on the water's surface or the bed under it: a perch over the water is no wading.)
+    if (depth <= 0.02 || to.y > surfaceY(world, to.x, to.z) + 0.05 || to.y < ground - 0.05) return now;
+    const own = abilitiesOf(profile.slug);
+    if (own.canSwim || own.paddles || depth <= own.wadeDepth) return now;
+    const dry = world.nav.nearest(to.x, to.z, "walk", 0.5, 12, maxSlopeOf(animal));
+    if (!dry) return now;
+    return {...now, to: groundSpot(world, dry.x, dry.z)};
 }
 
 function workIntent(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: ScheduleAnimal, activity: ArkBehaviourProfile["activity"] | null | undefined, slot: number, hoursAt: HoursAt): Intent {
@@ -2386,7 +2417,9 @@ function placeStay(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: S
             const within = Math.hypot(nx - animal.home.x, nz - animal.home.z) <= Math.max(homeRadius(profile, animal) * 1.6, 2) && (!animal.keep || inKeep(animal.keep, nx, nz)) && (!animal.room || animal.room.inside(nx, nz));
             // (And the step itself clear of everything solid for its body, and where it ends: collisions.)
             const r = bodyRadiusOf(animal, profile.slug);
-            if (world.nav.fits(nx, nz, bodyReachOf(animal, profile.slug), maxSlopeOf(animal)) && within && world.nav.runClear({x, z}, {x: nx, z: nz}, r)) {
+            // (SURFACES, 2026-12-05: nor into water deeper than it wades: the walk grid's `fits` reads the sea only, so a
+            // golden eagle's forage steps took it out onto a v3 pond, and it pecked and preened standing on the water.)
+            if (world.nav.fits(nx, nz, bodyReachOf(animal, profile.slug), maxSlopeOf(animal)) && wadeable(world, profile, nx, nz) && within && world.nav.runClear({x, z}, {x: nx, z: nz}, r)) {
                 // A step (a stalk is a creep, slow by intent) takes as long as its walk's own pace says, not a fixed
                 // 1.2 s: a grazer's step at a fifth of its clip's pace played the walk in slow motion.
                 if (beat.beat !== "stalk" && beat.beat !== "play") dur = Math.min(Math.max(Math.hypot(nx - x, nz - z) / (groundLengthsPerSecond(profile) * l), 0.1), stepTime);
@@ -2538,7 +2571,7 @@ function placeShadow(world: ScheduleWorld, animal: ScheduleAnimal, slot: number,
     const avoid = ground && world.nav.colliders ? herdAvoid(world, group.profile, animal, slot, hoursAt) : [];
     const reach = avoid.length ? bodyReachOf(animal, group.profile.slug) : 0;
     const fitsHere = (x: number, z: number) =>
-        avoid.every((b) => Math.hypot(x - b.x, z - b.z) >= reach + b.reach) && (!animal.keep || inKeep(animal.keep, x, z)) && (!animal.room || animal.room.inside(x, z)) && world.nav.fits(x, z, reach, maxSlopeOf(animal));
+        avoid.every((b) => Math.hypot(x - b.x, z - b.z) >= reach + b.reach) && (!animal.keep || inKeep(animal.keep, x, z)) && (!animal.room || animal.room.inside(x, z)) && world.nav.fits(x, z, reach, maxSlopeOf(animal)) && wadeable(world, group.profile, x, z);
     let fallback: {dx: number; dz: number} | null = null;
     const tries = avoid.length ? 12 : 6;
     for (let attempt = 0; attempt < tries; attempt++) {

@@ -282,7 +282,10 @@ export class NavGrid {
         const i = k % this.size;
         const j = (k - i) / this.size;
         if (i < 1 || j < 1 || i >= this.size - 1 || j >= this.size - 1) return false;
-        return this.height[k] > 0.05 && this.steep[k] <= maxSlope && this.clearanceOf(k) >= r;
+        // (SURFACES, owner 2026-12-05: and dry, as `walk` is without colliders: a lake's, a river's or a pond's water
+        // over the ground is no ground to walk. With colliders the grid asked only the sea's line, so on the bigger
+        // islands walkers' paths ran across the ponds and the scene drew them on the water: a stag gliding over a pool.)
+        return this.height[k] > 0.05 && !(this.depth[k] > 0) && this.steep[k] <= maxSlope && this.clearanceOf(k) >= r;
     }
 
     /** The ground's steepness right here (rise over run over half a metre each way, from the ground's own lattice: cheap). */
@@ -436,7 +439,7 @@ export class NavGrid {
     private groundAt(x: number, z: number, maxSlope: number): boolean {
         const [i, j] = this.cellOf(x, z);
         const k = j * this.size + i;
-        return i >= 1 && j >= 1 && i < this.size - 1 && j < this.size - 1 && this.height[k] > 0.05 && this.steep[k] <= maxSlope;
+        return i >= 1 && j >= 1 && i < this.size - 1 && j < this.size - 1 && this.height[k] > 0.05 && !(this.depth[k] > 0) && this.steep[k] <= maxSlope;
     }
 
     private clear(a: NavPoint, b: NavPoint, kind: "walk" | "swim", minDepth: number, maxSlope = MAX_SLOPE, radius = 0): boolean {

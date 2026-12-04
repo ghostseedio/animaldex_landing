@@ -115,6 +115,7 @@ import {buildMicroScene} from "@/ark-scene/micro-scene";
 import {BAKED_STRIDES, NEAR_STANCE_CLIP, bakedGaitRig, climbClipName, ownPowerAct, rigBasesFrom, rigSetVersion} from "@/ark-scene/rig-clips";
 import {gaitLadder, type GaitLadder} from "@/ark-scene/locomotion/gaits";
 import {BAKED_SLOW_CLIPS, FAST_ONLY_CLIPS, froudeGaitClip, froudeOf, ladderGallops} from "@/ark-scene/locomotion/gait-clip";
+import {paddleClip} from "@/ark-scene/locomotion/paddle-clip";
 import {macropodBodyLength, macropodGait, macropodHops, pentapedalStride} from "@/ark-scene/locomotion/macropod";
 import type {LocoRig} from "@/ark-scene/locomotion/types";
 
@@ -4914,6 +4915,11 @@ const walkOf = (slug: string): number => {
         edge?: {mode: "enter" | "exit"; u: number; k: number; stand: number; spec: WaterSpec};
         /** Lane MA3: over water with no band (a heron in the shallows): standing on the bed, never on the surface. */
         wading?: boolean;
+        /**
+         * SURFACES (owner, 2026-12-05: a white-tailed stag glided across a pool upright on its idle): over water with no band
+         * and out of its depth (`wadeBase` floating: a deer, an ibex, a capybara across a pond): at its float line, swimming.
+         */
+        paddling?: boolean;
         /** Lane MA3: under the surface in a recipe's act of its own (a coot's, a cormorant's dive): it swims there, never walks. */
         underwater?: boolean;
     };
@@ -6674,7 +6680,7 @@ const walkOf = (slug: string): number => {
             // owner's "birds under the water walking on the water floor", decision 447. `grounding/contact.ts` wadeBase.)
             const plan = library.get(entry.animal.model_slug)?.behaviour?.plan ?? modelBase(entry.animal.model_slug)?.plan;
             const wade = wadeBase(ground, waterTop, modelHeight, own.profile.water, plan, livesUnderWater(own.profile, plan));
-            return {x: at.x, z: at.z, base: wade.base, yaw: at.yaw + (entry.glance ?? 0), pitch: act ? act.pitch : 0, roll: act ? act.roll : 0, afloat: wade.floating, wading: !wade.floating};
+            return {x: at.x, z: at.z, base: wade.base, yaw: at.yaw + (entry.glance ?? 0), pitch: act ? act.pitch : 0, roll: act ? act.roll : 0, afloat: wade.floating, wading: !wade.floating, ...(wade.floating ? {paddling: true} : {})};
         }
         const circling = at.aloft && (at.doing === "fly" || at.doing === "soar");
         const glance = entry.glance ?? 0;
@@ -8236,6 +8242,18 @@ const walkOf = (slug: string): number => {
         if (afloat && (want === "walk" || want === "run" || want === "hop")) {
             want = null;
             floatIdle = where.water?.motion === "float";
+        }
+        // (SURFACES, owner 2026-12-05: a white-tailed stag slid across a reedy pool upright on its idle.) Out of its depth
+        // with no band (`fromSchedule`'s wadeBase floating), it swims at its float line: its paddle, else its swim, by the
+        // distance it goes; still, held slow (the float idle). A rig with neither walks its legs under the water by the
+        // distance (`paddleClip`), never an idle, a stand or a graze sliding over the surface.
+        if (where.paddling && !entry.visitor && !entry.steered) {
+            const stroke = paddleClip(want, (name) => Boolean(clip(name)), speed > 0.02);
+            if (stroke) {
+                want = stroke.name;
+                mode = stroke.mode;
+                rate = stroke.mode === "time" ? FLOAT_IDLE_RATE : rate;
+            }
         }
         // (PC-FEEL, the owner's report 2026-12-04: a grebe steered still on a lake stood upright in the water, its standing
         // idle. Steered and still in the water it floats as the wild one does: its paddle held slow at the surface; under it,
