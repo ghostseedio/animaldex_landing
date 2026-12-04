@@ -1,0 +1,379 @@
+{
+ "about": "Lane SURFACES (coordinator 70 for the owner, 2026-12-05: 'the ball python slithers too fast; it should be in line with the stats'). Per group [walk, hurried crawl, top burst] in m/s, cited (est. rows say so); per species the same in body lengths a second of its adult drawn length (`arkBody` display) and its group (scripts/ark-snake-paces.mts). Neither the steered walk, run and sprint (ark-control/species.ts) nor the wild schedule's walk and run (behaviour-profile.ts groundLengthsPerSecond, groundRunFactor) go over them; a snake hurries at its hurried crawl, its slither wave played by the distance it covers (`locomotion/legless.ts`), so it slows with it.",
+ "groups": {
+  "constrictor": [
+   0.28,
+   0.45,
+   0.45,
+   "pythons and boas creep by rectilinear locomotion, straight on the belly (Animal Diversity Web, Python regius; boas in Newman & Jayne 2018, J Exp Biol 221:jeb166199, 'Crawling without wiggling'); a ball python about 1-1.6 km/h, about 1 mph at most on open ground (owner's figure; enviroliteracy.org 'How fast can a ball python slither?'); est. the same for the other pythons, boas and anacondas"
+  ],
+  "viper": [
+   0.17,
+   1,
+   1,
+   "sidewinding Crotalus cerastes measured at 0.5-0.6 km/h on a treadmill (Secor, Jayne & Bennett 1992, J Exp Biol 163:1): walk; most rattlesnakes reach about 3-5 km/h (2-3 mph) in short bursts in lateral undulation (scienceinsights.org, 'How fast are rattlesnakes?'): hurried; est. the same for the other vipers and pit vipers (the 29 km/h popular figure for the sidewinder has no source)"
+  ],
+  "colubrid": [
+   0.3,
+   0.75,
+   0.75,
+   "wandering garter snakes' mean maximum crawl 0.74 m/s at 34.5 C (Stevenson, Peterson & Tsuji 1985, Physiol Zool 58:46, 'The thermal dependence of locomotion, tongue flicking, digestion, and oxygen consumption in the wandering garter snake'); walk est. 0.3; est. the same for rat snakes, milk, corn, garter and other active colubrids"
+  ],
+  "racer": [
+   0.35,
+   1.3,
+   1.3,
+   "a red racer, one of the fastest snakes, about 1.3 m/s (as cited in Hu, Nirody, Scott & Shelley 2009, PNAS 106:10081, PMC2700932); est. the same for the eastern indigo and the boomslang, fast active foragers; walk est. 0.35"
+  ],
+  "cobra": [
+   0.35,
+   1.3,
+   1.3,
+   "est.: as a racer, about 1.3 m/s (PMC2700932); the popular 19 km/h for the king cobra has no measured source; walk est. 0.35"
+  ],
+  "mamba": [
+   0.5,
+   3,
+   4.4,
+   "black mamba: 11 km/h measured over 43 m (the German source cited at Wikipedia 'Talk:Mamba'), up to 16 km/h for short distances (Wikipedia 'Black mamba'; Guinness World Records 'Fastest land snake', 16-19 km/h in bursts); walk est. 0.5"
+  ],
+  "slow": [
+   0.12,
+   0.4,
+   0.4,
+   "est.: heavy-bodied, burrowing or water snakes that are slow on land (hognoses, wolf and cat snakes, sunbeam and mole snakes, the tentacled snake, sea kraits), a little over half a garter snake's crawl (wandering garter snakes' mean maximum crawl 0.74 m/s at 34.5 C (Stevenson, Peterson & Tsuji 1985, Physiol Zool 58:46, 'The thermal dependence of locomotion, tongue flicking, digestion, and oxygen consumption in the wandering garter snake'))"
+  ]
+ },
+ "species": {
+  "african-rock-python": [
+   0.07,
+   0.1125,
+   0.1125,
+   "constrictor"
+  ],
+  "arabian-sand-boa": [
+   0.7,
+   1.125,
+   1.125,
+   "constrictor"
+  ],
+  "asian-vine-snake": [
+   0.2222,
+   0.5556,
+   0.5556,
+   "colubrid"
+  ],
+  "ball-python": [
+   0.224,
+   0.36,
+   0.36,
+   "constrictor"
+  ],
+  "black-mamba": [
+   0.2,
+   1.2,
+   1.76,
+   "mamba"
+  ],
+  "boa-constrictor": [
+   0.112,
+   0.18,
+   0.18,
+   "constrictor"
+  ],
+  "boelens-python": [
+   0.1167,
+   0.1875,
+   0.1875,
+   "constrictor"
+  ],
+  "boomslang": [
+   0.2917,
+   1.0833,
+   1.0833,
+   "racer"
+  ],
+  "burmese-python": [
+   0.0757,
+   0.1216,
+   0.1216,
+   "constrictor"
+  ],
+  "bushmaster": [
+   0.0756,
+   0.4444,
+   0.4444,
+   "viper"
+  ],
+  "chinese-cobra": [
+   0.2917,
+   1.0833,
+   1.0833,
+   "cobra"
+  ],
+  "common-madagascar-cat-snake": [
+   0.1333,
+   0.4444,
+   0.4444,
+   "slow"
+  ],
+  "common-rat-snake": [
+   0.1714,
+   0.4286,
+   0.4286,
+   "colubrid"
+  ],
+  "common-wolf-snake": [
+   0.2,
+   0.6667,
+   0.6667,
+   "slow"
+  ],
+  "corn-snake": [
+   0.25,
+   0.625,
+   0.625,
+   "colubrid"
+  ],
+  "desert-horned-viper": [
+   0.3778,
+   2.2222,
+   2.2222,
+   "viper"
+  ],
+  "dice-snake": [
+   0.3,
+   0.75,
+   0.75,
+   "colubrid"
+  ],
+  "dione-ratsnake": [
+   0.3529,
+   0.8824,
+   0.8824,
+   "colubrid"
+  ],
+  "eastern-green-mamba": [
+   0.1842,
+   0.6842,
+   0.6842,
+   "cobra"
+  ],
+  "eastern-indigo-snake": [
+   0.1522,
+   0.5652,
+   0.5652,
+   "racer"
+  ],
+  "eastern-rat-snake": [
+   0.2069,
+   0.5172,
+   0.5172,
+   "colubrid"
+  ],
+  "egyptian-cobra": [
+   0.2059,
+   0.7647,
+   0.7647,
+   "cobra"
+  ],
+  "emerald-tree-boa": [
+   0.175,
+   0.2813,
+   0.2813,
+   "constrictor"
+  ],
+  "eyelash-viper": [
+   0.2833,
+   1.6667,
+   1.6667,
+   "viper"
+  ],
+  "false-water-cobra": [
+   0.1667,
+   0.4167,
+   0.4167,
+   "colubrid"
+  ],
+  "flat-nosed-pit-viper": [
+   0.2833,
+   1.6667,
+   1.6667,
+   "viper"
+  ],
+  "gaboon-viper": [
+   0.1259,
+   0.7407,
+   0.7407,
+   "viper"
+  ],
+  "golden-lancehead": [
+   0.2125,
+   1.25,
+   1.25,
+   "viper"
+  ],
+  "green-anaconda": [
+   0.07,
+   0.1125,
+   0.1125,
+   "constrictor"
+  ],
+  "green-tree-python": [
+   0.1867,
+   0.3,
+   0.3,
+   "constrictor"
+  ],
+  "indian-rock-python": [
+   0.0933,
+   0.15,
+   0.15,
+   "constrictor"
+  ],
+  "king-cobra": [
+   0.1,
+   0.3714,
+   0.3714,
+   "cobra"
+  ],
+  "korean-rat-snake": [
+   0.1714,
+   0.4286,
+   0.4286,
+   "colubrid"
+  ],
+  "ladder-snake": [
+   0.2143,
+   0.5357,
+   0.5357,
+   "colubrid"
+  ],
+  "madagascar-ground-boa": [
+   0.1037,
+   0.1667,
+   0.1667,
+   "constrictor"
+  ],
+  "madagascar-hognose-snake": [
+   0.0774,
+   0.2581,
+   0.2581,
+   "slow"
+  ],
+  "mangrove-snake": [
+   0.1429,
+   0.3571,
+   0.3571,
+   "colubrid"
+  ],
+  "mangshan-pit-viper": [
+   0.085,
+   0.5,
+   0.5,
+   "viper"
+  ],
+  "milk-snake": [
+   0.3333,
+   0.8333,
+   0.8333,
+   "colubrid"
+  ],
+  "mole-viper": [
+   0.2,
+   0.6667,
+   0.6667,
+   "slow"
+  ],
+  "monocled-cobra": [
+   0.25,
+   0.9286,
+   0.9286,
+   "cobra"
+  ],
+  "paradise-flying-snake": [
+   0.3333,
+   0.8333,
+   0.8333,
+   "colubrid"
+  ],
+  "pigmy-rattlesnake": [
+   0.34,
+   2,
+   2,
+   "viper"
+  ],
+  "red-sided-garter-snake": [
+   0.5,
+   1.25,
+   1.25,
+   "colubrid"
+  ],
+  "reticulated-python": [
+   0.07,
+   0.1125,
+   0.1125,
+   "constrictor"
+  ],
+  "rhinoceros-rat-snake": [
+   0.2308,
+   0.5769,
+   0.5769,
+   "colubrid"
+  ],
+  "rhinoceros-viper": [
+   0.2125,
+   1.25,
+   1.25,
+   "viper"
+  ],
+  "sidewinder": [
+   0.272,
+   1.6,
+   1.6,
+   "viper"
+  ],
+  "sunbeam-snake": [
+   0.12,
+   0.4,
+   0.4,
+   "slow"
+  ],
+  "sundas-pit-viper": [
+   0.2429,
+   1.4286,
+   1.4286,
+   "viper"
+  ],
+  "tentacled-snake": [
+   0.1714,
+   0.5714,
+   0.5714,
+   "slow"
+  ],
+  "western-diamondback-rattlesnake": [
+   0.1417,
+   0.8333,
+   0.8333,
+   "viper"
+  ],
+  "western-hognose-snake": [
+   0.24,
+   0.8,
+   0.8,
+   "slow"
+  ],
+  "yellow-anaconda": [
+   0.1,
+   0.1607,
+   0.1607,
+   "constrictor"
+  ],
+  "yellow-lipped-sea-krait": [
+   0.1091,
+   0.3636,
+   0.3636,
+   "slow"
+  ]
+ }
+}

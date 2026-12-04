@@ -41,9 +41,9 @@ import topSpeeds from "@/ark-control/top-speeds.json";
 import runCovers from "@/ark-control/run-covers.json";
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
 import swimSpeeds from "@/ark-control/swim-speeds.json";
-import {arthropodGroup, arthropodPace, behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove, type ArkWaterKind} from "@/ark-scene/behaviour-profile";
+import {arthropodGroup, arthropodPace, behaviourProfile, measuredPace, snakePace, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove, type ArkWaterKind} from "@/ark-scene/behaviour-profile";
 /** (PC-FEEL: an arthropod's measured walk and run, `behaviour-profile.ts`: the steered and the wild paces share it.) */
-export {arthropodPace};
+export {arthropodPace, snakePace};
 import {arkBody, arkStats, type ArkStatsSource} from "@/ark-scene/stats";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
@@ -319,11 +319,15 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     // Walking and running: the clips' own paces (body lengths a second), within the pace cap the scene plays them at.
     // (The schedule's own pace, `behaviour-schedule.ts` legs: a creeper's creep, else its clip's lengths a second.)
     const pace = (profile.creep ?? bodyLengthsPerSecond(profile) * Math.max(D, 0.05)) * PACE_CAP;
-    // (PC-FEEL: an arthropod's walk, run and sprint held to its measured lengths a second, `arthropodPace`.)
-    const real = arthropodPace(slug);
+    // (PC-FEEL: an arthropod's walk, run and sprint held to its measured lengths a second, `arthropodPace`; lane SURFACES
+    // 12-05: a snake's too, `snakePace`: its slither clip's pace walked a ball python at 3.4 km/h, about three times its
+    // 1-1.6.)
+    const real = measuredPace(slug);
     const walkOwn = walks ? (real ? Math.min(pace, real.walk * D) : pace) : 0;
     const rf = runFactor(profile);
-    const runOwn = walks && rf > 1 ? (real ? Math.min(walkOwn * rf, real.run * D) : walkOwn * rf) : 0;
+    // (A snake has no run clip, its slither played by the distance it covers: it hurries at its measured hurried crawl,
+    // where it hurried at its walk, `hurriesAtWalk`: a black mamba at 5.4 km/h, under half its measured 11.)
+    const runOwn = walks && real?.snake ? Math.max(real.run * D, walkOwn) : walks && rf > 1 ? (real ? Math.min(walkOwn * rf, real.run * D) : walkOwn * rf) : 0;
     // (Lane SURFACES, resume14 item 2.2: a kangaroo or wallaby walks on five legs under its hop's switch speed and hops
     // over it, `locomotion/macropod.ts`; a rig whose only travelling clip is its bound has no run of its own.)
     const macropod = walks ? macropodGait(slug) : null;
@@ -341,7 +345,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     const run = paces?.run ?? (ranks ? Math.min(top, Math.max(runOwn, Math.min(top * cruiseShare(speedStat), cover))) : runOwn);
     // The sprint: its top speed, never under its run. (PC-FEEL: an arthropod's never over its measured top run; a
     // creeper's is its run: L1's 2.3 m/s had a giant African land snail sprinting.)
-    const sprint = run > 0 ? (profile.creep != null ? run : Math.max(run, real ? Math.min(top, real.run * D) : top)) : 0;
+    const sprint = run > 0 ? (profile.creep != null ? run : Math.max(run, real ? (real.snake ? real.top * D : Math.min(top, real.run * D)) : top)) : 0;
     // Swimming: L2's burst for a body-wave swimmer (a soft body's style is drawn only: the scene's chase keeps its own
     // burst for it, as for the air-breathers with no swimming style); the cruise the schedule's own pace.
     const swimStyle = canSwim ? locoStyle(slug, plan).swim : null;

@@ -3,7 +3,7 @@ import {macropodBodyLength, macropodGait, macropodPaces} from "@/ark-scene/locom
 import test from "node:test";
 import {abilitiesOf, arthropodPace, cruiseShare, runCover, RUN_CLIP_MOST, provisionalBurst, provisionalDive, schedulesFlight, SPRINT_BURST_S} from "@/ark-control/species";
 import {capFor, topSpeed} from "@/ark-control/rules";
-import {behaviourProfile, bodyLengthsPerSecond, PACE_CAP, runFactor, swimSpeedOf} from "@/ark-scene/behaviour-profile";
+import {behaviourProfile, bodyLengthsPerSecond, measuredPace, PACE_CAP, runFactor, swimSpeedOf} from "@/ark-scene/behaviour-profile";
 import {arkBody, arkStats} from "@/ark-scene/stats";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {accelTime, sprintPace} from "@/ark-scene/locomotion/flee";
@@ -31,10 +31,11 @@ function expected(slug: string) {
     const plan = intelProfile(slug).plan;
     const speedStat = arkStats({model_slug: slug}).speed;
     // (PC-FEEL: an arthropod's held to its measured lengths a second, `arthropod-paces.json`; a creeper's sprint its run.)
-    const real = arthropodPace(slug);
+    // (SURFACES 12-05: a snake's too, `snake-paces.json`: it hurries at its measured hurried crawl, bursts at its burst.)
+    const real = measuredPace(slug);
     const walkOwn = Math.min((p.creep ?? bodyLengthsPerSecond(p) * Math.max(D, 0.05)) * PACE_CAP, real ? real.walk * D : Infinity);
     const rf = runFactor(p);
-    const runOwn = rf > 1 ? Math.min(walkOwn * rf, real ? real.run * D : Infinity) : 0;
+    const runOwn = real?.snake ? Math.max(real.run * D, walkOwn) : rf > 1 ? Math.min(walkOwn * rf, real ? real.run * D : Infinity) : 0;
     // (Lane SURFACES: a kangaroo or wallaby walks on five legs and hops, `locomotion/macropod.ts`.)
     const macropod = macropodGait(slug);
     const paces = macropod ? macropodPaces(macropod, walkOwn, runOwn, macropodBodyLength(D, arkBody({model_slug: slug}))) : null;
@@ -47,7 +48,7 @@ function expected(slug: string) {
     const ranks = runOwn > 0 && !real && !macropod && p.creep == null;
     const cover = ranks ? runCover(slug, D, arkBody({model_slug: slug}, plan).metres) ?? (runOwn / PACE_CAP) * RUN_CLIP_MOST : 0;
     const run = paces?.run ?? (ranks ? Math.min(top, Math.max(runOwn, Math.min(top * cruiseShare(speedStat), cover))) : runOwn);
-    const sprint = run > 0 ? (p.creep != null ? run : Math.max(run, real ? Math.min(top, real.run * D) : top)) : 0;
+    const sprint = run > 0 ? (p.creep != null ? run : Math.max(run, real ? (real.snake ? real.top * D : Math.min(top, real.run * D)) : top)) : 0;
     const style = locoStyle(slug, plan).swim;
     // (The scene wires L2's burst into its chases only for a body-wave swimmer, `index.ts` setChasePaces.)
     const burst = style && !SWIM[style].body ? swimPaces(D, style).burst : chasePace({x: 0, z: 0, base: 0, yaw: 0, length: D, height: 0, speedStat, slug}, "burst");

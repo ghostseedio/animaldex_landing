@@ -27,7 +27,7 @@
  */
 
 import {BURST_FLYERS, burstFlyer} from "@/ark-scene/burst-flyers";
-import {arthropodPace, bodyLengthsPerSecond, freeBodyLengthsPerSecond, groundLengthsPerSecond, groundRunFactor, PACE_CAP, runFactor, swimPaceLength, swimSpeedOf, type ArkBehaviour, type ArkBehaviourProfile, type ArkInteraction, type ArkRoost} from "@/ark-scene/behaviour-profile";
+import {bodyLengthsPerSecond, measuredPace, freeBodyLengthsPerSecond, groundLengthsPerSecond, groundRunFactor, PACE_CAP, runFactor, swimPaceLength, swimSpeedOf, type ArkBehaviour, type ArkBehaviourProfile, type ArkInteraction, type ArkRoost} from "@/ark-scene/behaviour-profile";
 import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength, type NavGrid, type NavPoint} from "@/ark-scene/behaviour-nav";
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
@@ -1725,7 +1725,8 @@ function standsAt(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sc
 }
 
 /**
- * PC-FEEL (coordinator 70, 2026-12-04): an insect or other arthropod its measured walk slows (`arthropodPace`) goes
+ * PC-FEEL (coordinator 70, 2026-12-04): an insect or other arthropod its measured walk slows (`arthropodPace`; lane
+ * SURFACES 12-05: or a snake, `snakePace`) goes
  * on foot only to goals within half of what its feet carry it in a slot (1.2 of its held walk, or of its held run when
  * it runs, in all of the slot but 6 s, as `tooFarOnFoot` reckons it) of its home, so every way between two of them is
  * gone at its own paces; a goal further off it does where it is (no route). Fitted into its slot (decision 202's
@@ -1733,7 +1734,7 @@ function standsAt(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sc
  * themselves, so the walk chains, which start a block apart, agree (judged from where it is, they never did).
  */
 function heldNear(profile: ArkBehaviourProfile, animal: ScheduleAnimal, placed: Intent): Intent {
-    if (!placed.to || placed.follow || placed.mode !== "ground" || !arthropodPace(profile.slug)) return placed;
+    if (!placed.to || placed.follow || placed.mode !== "ground" || !measuredPace(profile.slug)) return placed;
     // (Only one its measured pace slows: a water strider's runs over its pond were within its paces already, its pond
     // far from its home.)
     if (groundLengthsPerSecond(profile) >= bodyLengthsPerSecond(profile) && groundRunFactor(profile) >= runFactor(profile)) return placed;

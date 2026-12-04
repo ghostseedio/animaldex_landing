@@ -26,10 +26,11 @@ test("hurried on sand, an undulating snake sidewinds; calm, or off the sand, it 
     assert.ok(leglessShape("sidewind").across === LEGLESS.sidewind.across && LEGLESS.sidewind.across > 0.5 && LEGLESS.sidewind.lift > 0);
 });
 
-test("steered: Shift hurries a snake at its walk, labelled run (every viewer sees it), and the server takes it", () => {
+test("steered: Shift hurries a snake, labelled run (every viewer sees it), and the server takes it", () => {
     for (const slug of ["ball-python", "burmese-python"]) {
         const a = abilitiesOf(slug);
-        assert.ok(a.hurries && a.run === 0, slug);
+        // (SURFACES 12-05: at its measured hurried crawl, `snake-paces.json`; it hurried at its walk, `hurriesAtWalk`.)
+        assert.ok(!a.hurries && a.run > a.walk, slug);
         const terrain = new GridTerrain();
         const c: MoveContext = {a, facts: {id: `t-${slug}`, slug, zone: "grassland", area: null, enclosure: null, pen: null}, terrain, sig: null, smooth: true};
         let s = startMover({x: -10, y: 0.5, z: 20, yaw: Math.PI / 2, mode: "ground"}, c);
@@ -39,7 +40,7 @@ test("steered: Shift hurries a snake at its walk, labelled run (every viewer see
         for (let i = 1; i <= 180; i++) {
             s = stepMover(s, {...NO_INPUT, dirX: 1, amount: 1, run: i > 60}, 1 / 60, c);
             if (i > 90) clips.add(s.clip);
-            assert.ok(s.speed <= a.walk + 1e-6, `${slug} no faster than its walk`);
+            assert.ok(s.speed <= a.run + 1e-6, `${slug} no faster than its hurried crawl`);
             if (i % 6 !== 0) continue;
             const now = T0 + Math.round((i / 60) * 1000);
             const v = validatePose(m, {seq: (m.last.seq + 1) & 0xffff, t: now, x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: s.pitch, roll: s.roll, mode: s.mode, clip: s.clip, speed: s.speed, flags: 0}, now, c);

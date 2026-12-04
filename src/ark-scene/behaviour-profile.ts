@@ -13,6 +13,7 @@
 
 import table from "@/ark-scene/behaviours.json";
 import arthropodPaces from "@/ark-control/arthropod-paces.json";
+import snakePaces from "@/ark-control/snake-paces.json";
 
 export const ARK_BEHAVIOURS = ["rest", "wander", "forage", "graze", "drink", "perch", "soar", "fly", "swim", "dive", "bask", "burrow", "climb", "groom", "hide", "flee", "flock", "visit_flowers", "circle_light", "stalk"] as const;
 export type ArkBehaviour = (typeof ARK_BEHAVIOURS)[number];
@@ -274,6 +275,26 @@ export function arthropodPace(slug: string | null | undefined): {walk: number; r
     return row ? {walk: row[0], run: row[1]} : null;
 }
 
+const SNAKE = snakePaces as unknown as {species: Record<string, [number, number, number, string]>};
+/**
+ * Lane SURFACES (coordinator 70 for the owner, 2026-12-05: "the ball python slithers too fast"): a snake's measured crawl,
+ * hurried crawl and top burst in body lengths a second of its adult drawn length (`ark-control/snake-paces.json`, cited
+ * per group, `scripts/ark-snake-paces.mts`), or null. Its slither clip's own pace walked a ball python at 3.4 km/h, about
+ * three times its 1-1.6; and with no run clip it could not hurry at all (a black mamba hurried at its walk).
+ */
+export function snakePace(slug: string | null | undefined): {walk: number; run: number; top: number; group: string} | null {
+    const row = slug ? SNAKE.species[slug] : undefined;
+    return row ? {walk: row[0], run: row[1], top: row[2], group: row[3]} : null;
+}
+
+/** An arthropod's or a snake's measured walk and run (body lengths a second): what neither the steered nor the wild paces go over. */
+export function measuredPace(slug: string | null | undefined): {walk: number; run: number; top: number; snake: boolean} | null {
+    const bug = arthropodPace(slug);
+    if (bug) return {...bug, top: bug.run, snake: false};
+    const snake = snakePace(slug);
+    return snake ? {walk: snake.walk, run: snake.run, top: snake.top, snake: true} : null;
+}
+
 /** PC-FEEL #10: its arthropod group (`ark-control/arthropod-paces.json`: "spider", "tarantula", "beetle"...), or null. */
 export function arthropodGroup(slug: string | null | undefined): string | null {
     return (slug && ARTHROPOD.species[slug]) || null;
@@ -286,14 +307,18 @@ export function arthropodGroup(slug: string | null | undefined): string | null {
  */
 export function groundLengthsPerSecond(profile: ArkBehaviourProfile): number {
     const own = bodyLengthsPerSecond(profile);
-    const real = arthropodPace(profile.slug);
+    // (Lane SURFACES 12-05: a snake's too, `snakePace`.)
+    const real = measuredPace(profile.slug);
     return real ? Math.min(own, real.walk) : own;
 }
 
-/** Its run over its walk in the wild (`runFactor`), and for an arthropod never past its measured top run (`arthropodPace`). */
+/** Its run over its walk in the wild (`runFactor`), and for an arthropod never past its measured top run (`arthropodPace`); a snake's its measured hurried crawl's (`snakePace`). */
 export function groundRunFactor(profile: ArkBehaviourProfile): number {
     const runs = runFactor(profile);
-    const real = arthropodPace(profile.slug);
+    const real = measuredPace(profile.slug);
+    // (Lane SURFACES 12-05: a snake has no run clip, its slither played by the distance it covers: it hurries at its
+    // measured hurried crawl, `snakePace`; it hurried at its walk.)
+    if (real?.snake) return Math.max(real.run / groundLengthsPerSecond(profile), 1);
     return real ? Math.max(Math.min(runs, real.run / groundLengthsPerSecond(profile)), 1) : runs;
 }
 
