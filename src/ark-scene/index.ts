@@ -7855,10 +7855,13 @@ const walkOf = (slug: string): number => {
                     where.roll = where.roll * (1 - w) + ((banking ? 0 : -0.35 * into * (want === "soar" ? 1 : 0.4)) + (recipeAct?.roll ?? 0)) * w;
                 }
             }
-            if (roostFly) {
-                want = roostFly;
+            // (Its leg over, the clip has settled it on the limb (or the ground): held on its last frame while the flight
+            // eases out, not the flight's own flare to land played again after it.)
+            const roostHeld = !roostFly && (state.now.name === "fly_up" || state.now.name === "fly_down") && !(pose && airLeg) ? state.now.name : null;
+            if (roostFly || roostHeld) {
+                want = roostFly ?? roostHeld;
                 mode = "sync";
-                sync = Math.min(Math.max(pose!.air!.u ?? 0, 0), 1);
+                sync = roostFly ? Math.min(Math.max(pose!.air!.u ?? 0, 0), 1) : 1;
                 // (The clip pitches the body itself: the climb's and the bank's attitude off the instance.)
                 where.pitch = roostPitch;
                 where.roll = roostRoll;
