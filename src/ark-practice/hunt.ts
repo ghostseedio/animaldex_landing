@@ -76,6 +76,9 @@ function approachAmount(style: HuntStyle, d: number, rushFrom: number): number {
     return style === "stalk" || style === "pounce" ? 0.55 : 0.6;
 }
 
+/** Steered at its prey within this of straight at it (cos of 30°): a pouncer's leap goes. */
+export const POUNCE_AIM_COS = Math.cos(Math.PI / 6);
+
 export type HuntStep = {input: ControlInput; hunt: Hunt | null; outcome: "caught" | "got_away" | "lost" | null; line: string | null};
 
 /**
@@ -97,7 +100,15 @@ export function huntStep(h: Hunt, me: {x: number; z: number; y: number; length: 
         if (run > rushSeconds(hunt.style) || me.stamina < 0.04 || d > hunt.rushFrom * 2.5 + 3) return {input: hunt.takenOver ? player : NO_INPUT, hunt: null, outcome: "got_away", line: `The ${name} got away`};
     } else if (d > 120) return {input: player, hunt: null, outcome: "lost", line: `The ${name} is too far off`};
     const line = hunt.takenOver ? `Hunting the ${name}: you're steering` : hunt.phase === "rush" ? (hunt.style === "stoop" ? `Stooping on the ${name}` : `Rushing the ${name}`) : hunt.style === "ambush" || hunt.style === "wade" ? `Creeping up on the ${name}` : hunt.style === "pursuit" ? `Closing in on the ${name}` : `Stalking the ${name}`;
-    if (hunt.takenOver) return {input: player, hunt, outcome: null, line};
+    if (hunt.takenOver) {
+        // PC-FEEL signature movement 11: steered in at its prey (the stick toward it), a pouncer still pounces: one leap
+        // from its rush distance (a cat's, a fox's mousing jump), as the autopilot's.
+        const at = player.amount > 0.3 && (player.dirX * dx + player.dirZ * dz) / (d || 1) > POUNCE_AIM_COS;
+        if (hunt.style === "pounce" && at && d <= hunt.rushFrom && !hunt.jumped && me.canJump && me.mode === "ground") {
+            return {input: {...player, jump: true}, hunt: {...hunt, phase: "rush", rushAt: hunt.rushAt ?? nowS, jumped: true}, outcome: null, line: `Pouncing on the ${name}`};
+        }
+        return {input: player, hunt, outcome: null, line};
+    }
     const ux = dx / (d || 1);
     const uz = dz / (d || 1);
     const rush = hunt.phase === "rush";

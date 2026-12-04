@@ -122,6 +122,7 @@ import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type Spec
 import {buildLayersScene, planktonClouds} from "@/ark-scene/layers-scene";
 import {waterLevelAt} from "@/ark-scene/water-level";
 import {floatOver} from "@/ark-scene/water-float"; // p3 (zoofix)
+import {DropFall} from "@/ark-scene/locomotion/drop-fall";
 import {AWASH_SINK, breathAt, depthSeed, fitInWater, floatPitch, heldOffWater, liesAwash, stillFloatBand, safeLoopRadius, schoolFile, schoolOffset, speciesDepth, swimBodyPitch, swimDepth, swimPitch, waterLoopRadius, waterMotion, waterPace, waterSpec, waterSurfaceAt, type SpeciesDepth, type WaterSpec} from "@/ark-scene/sea-depth";
 import {tripBreath} from "@/ark-scene/breath-trip";
 import {canMoment, momentBeats, momentPose, MOMENT_SECONDS, type ArkMomentKind, type MomentBeat, type MomentFrom} from "@/ark-scene/moments";
@@ -772,6 +773,9 @@ type Entry = {
     restAfloat?: {still: number; k: number; at: number};
     /** PC-FEEL 12: steered, where it was last frame (on its feet, in the water, aloft); when it last went in from its feet (s: its entry clip plays once). */
     steerWet?: "feet" | "wet" | "air";
+    /** PC-FEEL 11: steered, its drawn fall off a drop (`drop-fall.ts`), and how far through it is (0..1) while it falls. */
+    dropFall?: DropFall;
+    falling?: number;
     slideIn?: number;
     /** ARK-SEAT: a gait of the locomotion layer posed it last frame (not a clip of its own). */
     seatGait?: boolean;
@@ -6853,18 +6857,37 @@ const walkOf = (slug: string): number => {
             const wet = at?.water === "surface" || at?.water === "under";
             // (Lane CLIMB: a rider steered on its host, drawn on the host as it is drawn; off it, never moved as a rider.)
             const onHost = at?.ride ? steeredRide(entry, at.ride, at.surface ?? null, time) : null;
-            if (onHost) return onHost;
+            if (onHost) {
+                entry.dropFall?.reset();
+                return onHost;
+            }
             if (entry.ride) {
                 entry.ride.on = false;
                 entry.ride.steer = null;
             }
             entry.riding = false;
             // (Lane CLIMB: on a wall's face or a roof, drawn on it, its body turned onto it.)
+            if (at?.surface) (entry.dropFall ??= new DropFall()).hold(at.surface.y);
             if (at?.surface) return {x: at.surface.x, z: at.surface.z, base: at.surface.y, yaw: Math.atan2(at.surface.tx, at.surface.tz), pitch: 0, roll: 0, afloat: true, surface: {...at.surface}};
             if (at) {
                 let base = at.base ?? heightAt(at.x, at.z);
                 let pitch = at.pitch ?? 0;
                 let roll = (at.lying ? LYING_ROLL * Math.min(at.lying, 1) : 0) + (at.roll ?? 0);
+                // (PC-FEEL 11: off a roof's edge, a wall or a rock, set down at once by its mover, drawn falling there under
+                // gravity, turned upright as it goes, landing on its feet: `drop-fall.ts`.)
+                const fall = (entry.dropFall ??= new DropFall());
+                if (wet || at.aloft || at.water === "wade" || at.leaping) {
+                    fall.reset();
+                    entry.falling = undefined;
+                } else {
+                    const f = fall.step(base, performance.now() / 1000, entry.drawnHeight);
+                    base = f.y;
+                    entry.falling = f.falling ? f.u : undefined;
+                    if (f.falling) {
+                        pitch *= 1 - f.k;
+                        roll *= 1 - f.k;
+                    }
+                }
                 // (PC-FEEL: still at the surface a while (held, worn out or just stopped), it rests as its kind does: a
                 // seal bottles, upright with its head out; a sea otter lies on its back; a duck sits as it is. Eased in
                 // over about a second, out at once as it swims on.)
@@ -7563,6 +7586,12 @@ const walkOf = (slug: string): number => {
         if (steeredClips && !state.flying && clip("leap") && steeredClips.at()?.leaping) {
             want = "leap";
             mode = "time";
+        }
+        // PC-FEEL 11: falling off a drop, its leap's way down (legs reaching for the ground), landing on its feet.
+        if (steeredClips && entry.falling !== undefined && !state.flying && clip("leap")) {
+            want = "leap";
+            mode = "sync";
+            sync = 0.5 + 0.5 * entry.falling;
         }
         // PC-FEEL 12: steered from its feet into the water, its rig's entry once (a crocodilian's belly slide off the bank,
         // a duck's paddle down), as the wild one plays it at its edge; its own clip's length.
