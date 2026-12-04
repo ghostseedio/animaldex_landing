@@ -42,6 +42,7 @@ import {WATER_KIND} from "@/ark-control/terrain";
 import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ark-practice/act-gate";
 import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
 import {raidOutcome, raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
+import {hangsWhereItLands} from "@/ark-scene/locomotion/bat-hang";
 import {landBelow, NO_LANDING_WATER, PERCH_GIVE_UP_TURN} from "@/ark-control/perch-steer";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {jumpArc, jumpOf} from "@/ark-control/jump";
@@ -1578,8 +1579,8 @@ export class PracticeRoom {
      */
     private canopyFrameStep(input: ControlInput, dt: number, now: number, behaviour: {behaviour: KindBehaviour; since: number} | null): PracticeFrame | null {
         const was = this.canopy!;
-        // (A bird on a branch takes off from it.)
-        if (input.takeoff && this.a.canFly) {
+        // (A bird on a branch takes off from it; a bat hanging under it lets go and flies when pushed: `bat-hang.ts`.)
+        if ((input.takeoff || (hangsWhereItLands(this.o.animal.slug, this.a.canFly) && input.amount > 0.2 && !behaviour)) && this.a.canFly) {
             this.canopy = null;
             this.mover = {...startMover({x: was.x, y: was.y + 0.02, z: was.z, yaw: Math.atan2(was.tx, was.tz), mode: "air"}, this.ctx()), clip: "takeoff", vy: 1.5, switchUntil: now / 1000};
             this.motion = newMotion(this.mover, now);

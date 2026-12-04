@@ -20,6 +20,7 @@ import {flightInput, keysTilt, keysVertical, stickTilt, STICK_RADIUS_PX, tiltInp
 import {canopyPointsOf} from "@/ark-practice/canopy-points";
 import {penBefore, PracticeRoom, practiceRefusal, SHARED_ONLY_WHY, type PracticeButton, type PracticeFrame} from "@/ark-practice/room";
 import {jumpOf} from "@/ark-control/jump";
+import {hangFromBranch, hangSeed, hangsWhereItLands, HangTurn} from "@/ark-scene/locomotion/bat-hang";
 
 import type {ArkPracticeWorld} from "@/ark-scene/types";
 import type {ArkAnimal, ArkPracticeState, ArkSceneHandle} from "@/ark-scene/types";
@@ -247,13 +248,20 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
             const forest = world.island === "wild" && handle.forestNow ? new ForestSurfaces(terrain) : null;
             if (forest) syncForest(forest, handle.forestNow?.());
             const run: Running = {room, animal, frame: null, forest};
+            // (PC-FEEL movement 13: a bat held still on a branch hangs under it by its feet, head down: `bat-hang.ts`.)
+            const hangs = hangsWhereItLands(animal.model_slug, room.a.canFly);
+            const turn = new HangTurn();
+            const seed = hangSeed(animal.id);
             const ok = handle.setPuppet({
                 id: animal.id,
                 at: () => {
                     const f = run.frame;
                     if (!f) return {x: at.x, z: at.z, yaw: at.yaw, moving: false, ...(at.y !== undefined ? {base: at.y} : {})};
-                    const water = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
-                    return {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, surface: f.surface, ride: f.ride, ...(f.clip === "leap" ? {leaping: true} : {}), ...(f.grounded ? {} : {base: f.y, pitch: f.pitch, ...(f.roll ? {roll: f.roll} : {})})};
+                    const water: "wade" | "surface" | "under" | null = f.mode === "wade" ? "wade" : f.mode === "paddle" ? "surface" : f.mode === "swim" ? "under" : null;
+                    const drawn = {x: f.x, z: f.z, yaw: f.yaw, moving: f.moving, water, aloft: f.aloft, surface: f.surface, ride: f.ride, ...(f.clip === "leap" ? {leaping: true} : {}), ...(f.grounded ? {} : {base: f.y, pitch: f.pitch, ...(f.roll ? {roll: f.roll} : {})})};
+                    if (!hangs) return drawn;
+                    const nowS = performance.now() / 1000;
+                    return hangFromBranch(drawn, turn.step(f.mode === "climb" && Boolean(f.surface) && !f.moving, nowS), Math.max(room.a.D, 0.03), nowS, seed);
                 },
                 clips: () => run.frame?.clips ?? null,
                 // (PC-FEEL item 3: in a hunt's rush, prey near scatter from it as from a chase.)

@@ -17,6 +17,7 @@
  * No DOM and no three.js: the scene asks it for poses (`puppetOf`).
  */
 
+import {hangsWhereItLands} from "@/ark-scene/locomotion/bat-hang";
 import {arkWorld} from "@/ark-scene/world";
 import {landSpace} from "@/ark-control/jump";
 import {hurdleAhead} from "@/ark-control/hurdle";
@@ -263,6 +264,8 @@ export class ControlMover {
     private perchTo: CanopyHold | null = null;
     /** Whether it flies there (a bird) or crawls over (a climber off the trunk). */
     private perchFlying = false;
+    /** PC-FEEL movement 13: a bat hangs under its branch (`bat-hang.ts`): pushed, it lets go and flies, never walks the top. */
+    private readonly hangs: boolean;
     corrections = 0;
     /** PC-FEEL item 6: the HUD's word on the hurdle ahead ("Over the log", "Too high to jump: going round the log"), or null. */
     hurdleWord: string | null = null;
@@ -292,6 +295,7 @@ export class ControlMover {
         this.island = island;
         this.terrain = terrain;
         this.a = abilitiesOf(animal.slug);
+        this.hangs = hangsWhereItLands(animal.slug, this.a.canFly);
         const pen = animal.enclosure && terrain.penOf ? terrain.penOf(animal.enclosure) : null;
         this.facts = {id: animal.id, slug: animal.slug, zone: animal.zone, area: animal.area, enclosure: animal.enclosure ?? null, pen};
         this.home = {zone: animal.zone, area: animal.area};
@@ -538,7 +542,7 @@ export class ControlMover {
     private canopyStep(input: ControlInput, dt: number): MoverState | null {
         const was = this.canopy!;
         const s = this.s;
-        if (input.takeoff && this.a.canFly) {
+        if ((input.takeoff || (this.hangs && input.amount > 0.2)) && this.a.canFly) {
             this.canopy = null;
             return {...s, mode: "air", clip: "takeoff", vy: 1.5, y: s.y + 0.02, t: s.t + dt, switchUntil: s.t + dt + 0.6, blocked: null};
         }

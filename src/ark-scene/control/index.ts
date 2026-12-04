@@ -19,6 +19,7 @@
  * No three.js and no `index.ts` here: lane PC-SCENE-HOOKS wires this into the scene.
  */
 
+import {hangFromBranch, hangSeed, hangsWhereItLands, HangTurn} from "@/ark-scene/locomotion/bat-hang";
 import {jumpOf} from "@/ark-control/jump";
 import {liveCanopyRange, type CanopyRangeSource} from "@/ark-control/canopy-live";
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
@@ -747,7 +748,19 @@ export class PlayerControl {
             });
         }
         // (PC-FEEL steering item 2: in the live autopilot's rush, prey near scatter from it, as in practice.)
-        this.puppet = {...puppetOf(driver.animalId, () => this.frame?.pose ?? null, () => this.frame?.clips ?? null), chasing: () => Boolean((driver as {chasing?: boolean}).chasing)};
+        const body = puppetOf(driver.animalId, () => this.frame?.pose ?? null, () => this.frame?.clips ?? null);
+        // (PC-FEEL movement 13: a bat held still on a branch hangs under it by its feet, head down: `bat-hang.ts`.)
+        const turn = new HangTurn();
+        const seed = hangSeed(driver.animalId);
+        const at = (): ReturnType<ControlPuppet["at"]> => {
+            const p = body.at();
+            const a = driver.abilities();
+            if (!p || !a || !o.slug || !hangsWhereItLands(o.slug, a.canFly)) return p;
+            const pose = this.frame?.pose;
+            const nowS = performance.now() / 1000;
+            return hangFromBranch(p, turn.step(pose?.mode === "climb" && pose.clip === "hang", nowS), Math.max(a.D, 0.03), nowS, seed);
+        };
+        this.puppet = {...body, at, chasing: () => Boolean((driver as {chasing?: boolean}).chasing)};
         if (o.touch) this.view.pitch = REST_PITCH.phone;
     }
 
