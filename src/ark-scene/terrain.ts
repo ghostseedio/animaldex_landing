@@ -35,7 +35,7 @@ import {
     BufferGeometry,
     type Group
 } from "three";
-import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME, ARK_WIND, CLOUD_GLSL, NOISE_GLSL} from "@/ark-scene/glsl";
+import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_GUST_GLSL, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME, ARK_WIND, CLOUD_GLSL, NOISE_GLSL} from "@/ark-scene/glsl";
 import {FIELD_TONES, ROCK, SNOW, WATER, WET_SAND, ZONE_PALETTES} from "@/ark-scene/palettes";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {SNOW_LINE_V3} from "@/ark-scene/snow";
@@ -494,6 +494,7 @@ uniform vec3 hedgeTone;
 uniform vec3 dryGrass;
 ${NOISE_GLSL}
 ${CLOUD_GLSL}
+${ARK_GUST_GLSL}
 ${ARK_BUG_GROUND_GLSL}
 // The texture layers (ground-textures.ts), sampled twice at turned scales and blended by noise, so no tile repeats.
 vec3 arkGroundTex(float layer, vec2 p, float scale) {
@@ -686,7 +687,7 @@ float arkPuddle = 0.0;`)
                 soil = plant * 0.62;
                 cover = 0.55 + 0.45 * inRow;
                 coverMean = 0.8;
-                plant *= 1.0 + 0.1 * envWind * sin(dot(p, vec2(0.55, 0.83)) * 0.7 - arkTime * 1.69646 + 2.0 * arkNoise(p * 0.15));
+                plant *= 1.0 + 0.1 * envWind * sin(dot(p, vec2(0.55, 0.83)) * 0.7 - arkTime * 1.69646 + 2.0 * arkNoise(p * 0.15)) + 0.14 * arkGustAt(p, arkWind, arkTime) * arkGustiness(arkWind);
             } else {
                 // Maize: dark green rows over the soil.
                 plant = ${linearVec3("#4f7d2e")} * growth;
@@ -976,6 +977,11 @@ float arkPuddle = 0.0;`)
             ground = mix(ground, bedTone2, bedW2);
         }
     }
+    // LOOK brief 3 item 4: a gust running over a meadow (\`ARK_GUST_GLSL\`) bends the blades over and their pale sides
+    // catch the light: lighter bands sweeping downwind. Not on sand, snow, mud or fields (the cereal has its own above),
+    // nor under water.
+    float meadow = (1.0 - sandW) * (1.0 - snowW) * (1.0 - mudW) * (1.0 - smoothstep(0.3, 0.7, farmW)) * smoothstep(0.0, 0.2, world.y - mix(envSeaLevel, ${FRESH}, step(0.5, vArkRock.z)));
+    if (meadow > 0.01) ground *= 1.0 + 0.16 * arkGustAt(p, arkWind, arkTime) * arkGustiness(arkWind) * meadow;
     // Rain-wet ground: darker and glossier (sand dries first).
     ground *= mix(1.0, 0.74, envWetness * (1.0 - 0.4 * sandW) * (1.0 - snowW));
     arkWet = max(arkWet, envWetness * 0.75 * (1.0 - snowW));

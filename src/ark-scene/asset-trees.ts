@@ -20,7 +20,7 @@ import {Color, DoubleSide, FrontSide, Group, InstancedMesh, Matrix4, MeshDepthMa
 import {GLTFLoader} from "three/examples/jsm/loaders/GLTFLoader.js";
 import {readNowOrLater} from "@/ark-scene/model-files";
 import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import {ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
+import {ARK_GUST_GLSL, ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {ARK_NEAR_CONE, ARK_NEAR_FADE, ARK_NEAR_FADE_CLIP, ARK_NEAR_FADE_PARS, nearFadeReach} from "@/ark-scene/near-fade";
 import {ASSETS, ASSET_BASE, TREE_CLOSE, assetAttachRows, assetTreePlacement, treeLodDistance} from "@/ark-scene/tree-assets";
 import {LEAF_CELLS, LEAF_CUT, leafAtlasTexture, leafCellUniform, releaseLeafAtlas} from "@/ark-scene/leaf-atlas";
@@ -135,7 +135,8 @@ attribute vec4 color_1;
 varying float vArkLeafy;
 varying vec3 vArkLocal;
 uniform float arkTime;
-uniform vec2 arkWind;${LEAF_TEX_PARS_VERTEX}`)
+uniform vec2 arkWind;
+${ARK_GUST_GLSL}${LEAF_TEX_PARS_VERTEX}`)
             .replace("#include <begin_vertex>", `#include <begin_vertex>
 {
     vec3 root = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -144,9 +145,11 @@ uniform vec2 arkWind;${LEAF_TEX_PARS_VERTEX}`)
     float phase = color_1.y * 6.2831853;
     // Whole cycles in the shared clock's 600 s window (runtime lane; tree-assets.ts treeSway must use the same numbers).
     float wave = sin(arkTime * 1.24617 + phase + root.x * 0.19 + root.z * 0.15) + 0.4 * sin(arkTime * 2.59705 + phase * 1.7 + root.x * 0.4);
+    // LOOK brief 3 item 4: as a gust passes (\`ARK_GUST_GLSL\`) the tree leans further downwind.
+    float treeGust = arkGustAt(root.xz, arkWind, arkTime) * arkGustiness(arkWind);
     // Trunk a little, branches more, leaves most (the asset's sway weight), bending more the higher it is.
     float bend = color_1.x * (0.25 + 0.06 * max(transformed.y, 0.0));
-    transformed.xz += along * (0.35 + 0.65 * wave) * bend * 0.09 * gust;
+    transformed.xz += along * (0.35 + 0.65 * wave + 0.9 * treeGust) * bend * 0.09 * gust;
     float leaf = color_1.w * 6.2831853;
     // (Graphics pass 1, lane VEG: the owner, "trees seem to flicker zoomed out". Every leaf shook on its own phase at
     // about 7 Hz, even in still air: far away a leaf is a pixel or two, so the shaking turned each crown into a field of

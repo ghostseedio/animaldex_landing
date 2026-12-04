@@ -16,6 +16,7 @@
 import attachData from "@/ark-scene/tree-attach.json";
 import type {DecorItem} from "@/ark-scene/decor";
 import {assetTreePlacement, type TreePlacement} from "@/ark-scene/tree-pick";
+import {arkGustShare} from "@/ark-scene/gust";
 
 // The pick itself lives in `tree-pick.ts` (scenery lane): the decor's scatter asks it without this module's attach table.
 export {ASSET_BASE, ASSETS, ASSET_TREE_KINDS, assetTreePlacement, assetTrunk, treeAssetFor, type AssetInfo, type TreeAsset, type TreePlacement} from "@/ark-scene/tree-pick";
@@ -139,7 +140,8 @@ export function treeSway(wind: TreeWind, time: number, windVector: {x: number; y
     // The frequencies are whole cycles in the shared 600 s clock window (graphics batch 6), as the shader's.
     const wave = Math.sin(time * 1.24617 + phase + wind.root.x * 0.19 + wind.root.z * 0.15) + 0.4 * Math.sin(time * 2.59705 + phase * 1.7 + wind.root.x * 0.4);
     const bend = sway * (0.25 + 0.06 * Math.max(wind.local.y, 0));
-    const k = (0.35 + 0.65 * wave) * bend * 0.09 * gust;
+    // (The gusts, LOOK brief 3 item 4: the shader's arkGustAt times arkGustiness, `gust.ts`.)
+    const k = (0.35 + 0.65 * wave + 0.9 * arkGustShare(wind.root.x, wind.root.z, windVector.x, windVector.y, time)) * bend * 0.09 * gust;
     const leaf = leafPhase * 6.2831853;
     // The leaves' flutter fades out 25-70 m from the camera, as the shader's (lane VEG; 0: near, full flutter).
     const t = Math.min(Math.max((cameraDistance - 25) / 45, 0), 1);

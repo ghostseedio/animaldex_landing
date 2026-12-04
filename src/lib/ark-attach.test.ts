@@ -29,6 +29,7 @@ import {northOf, snowCover, snowLine, SNOW_LINE_V2} from "@/ark-scene/snow";
 import {WILD_SNOW_LINE} from "@/ark-scene/islands/wild/render/ground";
 import {TREE_CLOSE, floorLogTops, assetAttachRows, assetTreePlacement, treeAssetFor, treeLodDistance} from "@/ark-scene/tree-assets";
 import {fillDrawnOnEveryTier} from "@/ark-scene/tree-pick";
+import {arkGustShare} from "@/ark-scene/gust";
 
 const root = process.cwd();
 const base = path.join(root, "public", (manifest as {base: string}).base);
@@ -91,7 +92,8 @@ function shaderSway(local: Vector3, w: [number, number, number, number], rootAt:
     const phase = w[1] * 6.2831853;
     const wave = Math.sin(time * 1.24617 + phase + rootAt.x * 0.19 + rootAt.z * 0.15) + 0.4 * Math.sin(time * 2.59705 + phase * 1.7 + rootAt.x * 0.4);
     const bend = w[0] * (0.25 + 0.06 * Math.max(local.y, 0));
-    const out = new Vector3(along.x, 0, along.y).multiplyScalar((0.35 + 0.65 * wave) * bend * 0.09 * gust);
+    const treeGust = arkGustShare(rootAt.x, rootAt.z, wind.x, wind.y, time);
+    const out = new Vector3(along.x, 0, along.y).multiplyScalar((0.35 + 0.65 * wave + 0.9 * treeGust) * bend * 0.09 * gust);
     const leaf = w[3] * 6.2831853;
     out.add(new Vector3(Math.sin(time * 7.1 + leaf), 0.6 * Math.sin(time * 6.30413 + leaf * 1.3), Math.cos(time * 6.70206 + leaf)).multiplyScalar(w[2] * 0.025 * (0.4 + gust) * nearLeaf));
     return out;
@@ -231,7 +233,8 @@ test("attach: an animal on a leaf moves with the leaf (the CPU sway is the shade
     for (const line of [
         "float wave = sin(arkTime * 1.24617 + phase + root.x * 0.19 + root.z * 0.15) + 0.4 * sin(arkTime * 2.59705 + phase * 1.7 + root.x * 0.4);",
         "float bend = color_1.x * (0.25 + 0.06 * max(transformed.y, 0.0));",
-        "transformed.xz += along * (0.35 + 0.65 * wave) * bend * 0.09 * gust;",
+        "float treeGust = arkGustAt(root.xz, arkWind, arkTime) * arkGustiness(arkWind);",
+        "transformed.xz += along * (0.35 + 0.65 * wave + 0.9 * treeGust) * bend * 0.09 * gust;",
         "float leaf = color_1.w * 6.2831853;",
         "float arkNearLeaf = 1.0 - smoothstep(25.0, 70.0, distance(arkSeenFrom, cameraPosition));",
         "transformed += vec3(sin(arkTime * 7.1 + leaf), 0.6 * sin(arkTime * 6.30413 + leaf * 1.3), cos(arkTime * 6.70206 + leaf)) * color_1.z * 0.025 * (0.4 + gust) * arkNearLeaf;"

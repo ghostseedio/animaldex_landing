@@ -37,6 +37,25 @@ export const ARK_ENV = {seaLevel: {value: 0}, wetness: {value: 0}, snow: {value:
  */
 export const ARK_LIGHTNING = {value: new Vector4(0, 1, 0, 0)};
 
+/**
+ * Lane LOOK brief 3 item 4: gusts. Bands of stronger wind travel downwind across the ground at about 7.9 m/s, bent a
+ * little across (whole cycles in the shared 600 s clock: every viewer sees the same waves). `arkGustAt` is 0 between
+ * them and 1 in one; `arkGustiness` how much a wind of this strength shows them (a light air barely, a gale fully).
+ * Shared by the grass and plants (`vegetation.ts`, they lean and sway harder) and the ground (`terrain.ts`, a meadow's
+ * blades bent over catch the light: the pale bands that run over grass in a wind).
+ */
+export const ARK_GUST_GLSL = `
+float arkGustAt(vec2 xz, vec2 wind, float time) {
+    vec2 downwind = wind / max(length(wind), 1e-3);
+    float along = dot(xz, downwind);
+    float across = dot(xz, vec2(-downwind.y, downwind.x));
+    float g = 0.5 + 0.5 * sin(along * 0.08 - time * 0.62832 + 1.7 * sin(across * 0.031) + 0.9 * sin(along * 0.023 + across * 0.017));
+    return g * g * g;
+}
+float arkGustiness(vec2 wind) { return 0.1 + 0.9 * smoothstep(0.5, 1.6, length(wind)); }
+`;
+
+
 export const NOISE_GLSL = `
 float arkHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float arkNoise(vec2 p) {

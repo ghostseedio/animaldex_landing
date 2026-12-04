@@ -35,7 +35,7 @@ import {
 } from "three";
 import {mergeGeometries, mergeVertices} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {forestFill, grassTufts, rockRadius, rockSquash, worldDecor, type DecorKind} from "@/ark-scene/decor";
-import {ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
+import {ARK_GUST_GLSL, ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {ARK_GROUND_TEXTURES} from "@/ark-scene/ground-textures";
 import {withGrassPress} from "@/ark-scene/grass-press";
 import {withGrassClear} from "@/ark-scene/grass-clear";
@@ -753,7 +753,8 @@ varying float vArkCard;
 uniform float arkTime;
 uniform vec2 arkWind;
 uniform float windAmount;
-uniform float windHeight;`)
+uniform float windHeight;
+${ARK_GUST_GLSL}`)
             .replace("#include <color_vertex>", `#include <color_vertex>
 vColor.rgb *= mix(vec3(1.0), arkTint, arkLeaf);
 vArkCard = arkCard;`)
@@ -763,7 +764,10 @@ vArkCard = arkCard;`)
     // Frequencies make whole cycles in the shared clock's 600 s window (runtime lane), so every viewer sees the same phase.
     float sway = sin(arkTime * 1.49749 + root.x * 0.21 + root.z * 0.17) + 0.45 * sin(arkTime * 2.90074 + root.x * 0.53 - root.z * 0.31);
     float bend = pow(max(transformed.y, 0.0) / windHeight, 2.0) * windAmount * arkLeaf;
-    transformed.xz += arkWind * sway * bend;
+    // LOOK brief 3 item 4: as a gust passes (\`ARK_GUST_GLSL\`) the plants lean away from it and sway harder.
+    float arkGust = arkGustAt(root.xz, arkWind, arkTime);
+    float arkGusty = arkGustiness(arkWind);
+    transformed.xz += arkWind * bend * (sway * (1.0 + 0.6 * arkGust * arkGusty) + (0.25 + 1.1 * arkGust) * arkGusty * 0.6);
     // Leaves flutter on their own, faster and stronger in wind (graphics pass): trunk a little, crown more, leaves most.
     float gust = length(arkWind);
     transformed += vec3(sin(arkTime * 6.30413 + transformed.y * 3.1 + root.x), sin(arkTime * 5.09985 + transformed.x * 2.7 + root.z) * 0.6, cos(arkTime * 5.69675 + transformed.z * 2.9)) * 0.035 * arkCard * gust;
