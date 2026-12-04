@@ -13,6 +13,7 @@ import {arkRankingImage, ARK_RANKING_SLUGS, ARK_RANKING_UPDATED} from "@/data/ar
 import type {ArkRankingsWords} from "@/lib/ark-rankings-words";
 import {getArkWords} from "@/loaders/ark-words";
 import {loadLocaleMessages} from "@/loaders/locale";
+import {pageHubPaginationWords} from "@/lib/page-hub-pagination-words";
 import {getScopedTranslator} from "@/loaders/translation";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {contentThumb} from "@/data/content-thumbnails";
@@ -183,7 +184,7 @@ function formatMethodologyLabel(categoryLabel: string, statRankingKey?: string) 
 export default async function RankingsIndexPage({params}: {params: HubParams}) {
     const locale = params.locale;
     const page = resolveHubPage(params);
-    const [t, {words: arkWords}] = await Promise.all([getScopedTranslator(locale, "rankings"), getArkWords(locale)]);
+    const [t, {words: arkWords}, messages] = await Promise.all([getScopedTranslator(locale, "rankings"), getArkWords(locale), loadLocaleMessages(locale)]);
     const arkRankings = arkWords.rankings as ArkRankingsWords;
     const pageUrl = getAbsoluteUrl(locale, RANKING_CANONICAL_BASE_PATH);
 
@@ -256,7 +257,7 @@ export default async function RankingsIndexPage({params}: {params: HubParams}) {
         actionLabel: t("viewRanking")
     };
     const pageLinks = (
-        <HubPaginationNav pagination={pagination} page={page} totalPages={totalPages} locale={locale} label={t("paginationLabel")} />
+        <HubPaginationNav pagination={pagination} page={page} totalPages={totalPages} locale={locale} label={t("paginationLabel")} words={pageHubPaginationWords(messages.pageHubPagination)} />
     );
 
     if (page > 1) {

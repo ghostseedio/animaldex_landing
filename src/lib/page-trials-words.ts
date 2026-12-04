@@ -138,7 +138,14 @@ export const PAGE_TRIALS_WORDS_EN = {
     freqCardWaveLabel: "{name} behaviour rhythm",
     freqNextLead: "Next:",
     freqNextTrials: "take on the animal trials",
-    freqNextSep: ", discover the"
+    freqNextSep: ", discover the",
+    /** The opening explainer (components/explainers/frequency-explainer.tsx): its chrome; the lessons are the data's. */
+    freqExplainerEyebrow: "Frequency, read as a lesson",
+    freqExplainerTitle: "Every animal runs at a tempo. The tempo tells you how to live its lesson.",
+    freqExplainerDescription: "How often an animal commits effort, and how long each commitment lasts, is its frequency. Here are four, each traced from a real species' behaviour.",
+    freqExplainerPause: "Pause",
+    freqExplainerPlay: "Play",
+    freqExplainerSeenIn: "Seen in {domain}"
 };
 
 export type PageTrialsWords = typeof PAGE_TRIALS_WORDS_EN;

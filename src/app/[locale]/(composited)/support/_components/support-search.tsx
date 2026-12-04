@@ -19,6 +19,7 @@ type SupportSearchProps = {
     emptyBody: string;
     talkToSupportLabel: string;
     talkToSupportHref: string;
+    searchingLabel?: string;
 };
 
 export default function SupportSearch({
@@ -27,7 +28,8 @@ export default function SupportSearch({
     emptyTitle,
     emptyBody,
     talkToSupportLabel,
-    talkToSupportHref
+    talkToSupportHref,
+    searchingLabel = "Searching"
 }: SupportSearchProps) {
     const listboxId = useId();
     const inputRef = useRef<HTMLInputElement>(null);
@@ -119,7 +121,7 @@ export default function SupportSearch({
                         autoComplete="off"
                         className="min-w-0 flex-1 bg-transparent font-medium text-white placeholder:text-ink-500 outline-none"
                     />
-                    {loading ? <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-500">Searching</span> : null}
+                    {loading ? <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-500">{searchingLabel}</span> : null}
                 </div>
             </div>
 

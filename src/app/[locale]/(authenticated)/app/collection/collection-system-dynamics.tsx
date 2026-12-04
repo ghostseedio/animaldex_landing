@@ -15,6 +15,7 @@ import {
 } from "@/lib/system-dynamics";
 import {CloseIconButton} from "@/components/ui/icon-buttons";
 import {APP_HOME_WORDS_EN, fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
+import {CATALOG_WORDS_EN, type CollectionCatalogWords} from "@/lib/collection-catalog-words";
 import {useAppHomeWords} from "@/lib/app-home-words-context";
 
 /**
@@ -82,13 +83,16 @@ export default function CollectionSystemDynamics({
     query,
     frequencyFilter,
     onCountChange,
-    words: wordsProp
+    words: wordsProp,
+    catalogWords = CATALOG_WORDS_EN
 }: {
     query: string;
     frequencyFilter: SystemDynamicsFrequencyFilter;
     onCountChange?: (count: number) => void;
     /** The browse mode's words (`appHome`), English by default. */
     words?: AppHomeWords;
+    /** The frequency chips' words (`appCollection`), English by default. */
+    catalogWords?: CollectionCatalogWords;
 }) {
     const homeWords = useAppHomeWords();
     const words = wordsProp ?? homeWords;
@@ -216,7 +220,7 @@ export default function CollectionSystemDynamics({
                                 <span className="min-w-0 flex-1 truncate font-display text-lg font-bold text-white">{item.animalName}</span>
                                 <span className="flex shrink-0 items-center gap-1.5">
                                     {summaryFrequencyModes(item.dynamics).slice(0, 3).map((mode, index) => (
-                                        <FrequencyStateChip key={`${mode.frequency}-${index}`} frequency={mode.frequency} />
+                                        <FrequencyStateChip key={`${mode.frequency}-${index}`} frequency={mode.frequency} words={catalogWords} />
                                     ))}
                                 </span>
                             </span>
@@ -236,7 +240,7 @@ export default function CollectionSystemDynamics({
                     <div className="max-h-[94vh] w-full max-w-xl overflow-y-auto border border-white/10 bg-black p-4 shadow-2xl">
                         <div className="mb-3 flex items-center justify-between gap-4">
                             <h2 className="text-lg font-bold text-white">{selected.animalName}</h2>
-                            <CloseIconButton onClick={() => setSelected(null)} />
+                            <CloseIconButton onClick={() => setSelected(null)} label={words.close} />
                         </div>
                         <SystemDynamicsPanel dynamics={selected.dynamics} animalName={selected.animalName} />
                     </div>

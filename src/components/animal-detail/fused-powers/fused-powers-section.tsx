@@ -3,9 +3,9 @@
 import {useCallback, useState} from "react";
 import type {AnimalPower} from "@/lib/animal-powers";
 import {
-    FUSED_COPY,
     type FusedPower,
     type FusedStage,
+    type FusedWords,
     boostChips,
     boostStateText,
     bringsLine,
@@ -21,6 +21,7 @@ import {
     teachesLine
 } from "@/lib/fused-powers";
 import {type SpeciesTraining, TRAINING_COPY, decodeSpeciesTrainingResult} from "@/lib/species-training";
+import {CAPTURE_WORDS_EN} from "@/lib/capture-words";
 import TrainingQuiz, {type TrainingAnswerSubmitter} from "@/components/animal-detail/species-training/training-quiz";
 import ApplyItYourWay, {type ApplicationSubmitter} from "@/components/animal-detail/animal-powers/apply-it-your-way";
 import {
@@ -49,10 +50,12 @@ const ORANGE = "#FB923C";
 
 type Route = "trial" | "application";
 
-const ROUTES: Array<{id: Route; title: string}> = [
-    {id: "trial", title: FUSED_COPY.doTheTrial},
-    {id: "application", title: FUSED_COPY.applyItYourWay}
-];
+function routesFor(words: FusedWords): Array<{id: Route; title: string}> {
+    return [
+        {id: "trial", title: words.fused.doTheTrial},
+        {id: "application", title: words.fused.applyItYourWay}
+    ];
+}
 
 /** Renders under the Fuse Powers row when the card's context carries fused Powers. */
 export function FusedPowersSlot() {
@@ -62,6 +65,7 @@ export function FusedPowersSlot() {
         <FusedPowersSection
             items={context.state.items}
             receiverName={context.receiverName}
+            words={context.words}
             onReload={context.state.reload}
             onCardChanged={context.onCardChanged}
         />
@@ -71,11 +75,13 @@ export function FusedPowersSlot() {
 export default function FusedPowersSection({
     items,
     receiverName,
+    words = CAPTURE_WORDS_EN,
     onReload,
     onCardChanged
 }: {
     items: FusedPower[];
     receiverName: string;
+    words?: FusedWords;
     onReload: () => Promise<unknown>;
     onCardChanged: () => void;
 }) {
@@ -88,16 +94,17 @@ export default function FusedPowersSection({
     if (!items.length) return null;
 
     return (
-        <section className="-mx-5 flex flex-col border-b border-white/[0.08]" aria-label={FUSED_COPY.title}>
+        <section className="-mx-5 flex flex-col border-b border-white/[0.08]" aria-label={words.fused.title}>
             <h3 className="flex items-center gap-2 px-5 pb-1 pt-5 font-display text-2xl font-black leading-tight text-white">
                 <span aria-hidden="true" className="text-[15px]" style={{color: NEON_TEXT}}>△</span>
-                {FUSED_COPY.title}
+                {words.fused.title}
             </h3>
             {items.map((item) => (
                 <FusedPowerRow
                     key={item.id}
                     item={item}
                     receiverName={receiverName}
+                    words={words}
                     onReload={onReload}
                     onSettled={settle}
                 />
@@ -109,15 +116,17 @@ export default function FusedPowersSection({
 function FusedPowerRow({
     item,
     receiverName,
+    words,
     onReload,
     onSettled
 }: {
     item: FusedPower;
     receiverName: string;
+    words: FusedWords;
     onReload: () => Promise<unknown>;
     onSettled: () => void;
 }) {
-    const chips = boostChips(item.boost);
+    const chips = boostChips(item.boost, words);
     // Held here, not in the Training stage: a pass re-reads the list and moves
     // this row on to proving while the quiz is still showing its explanations.
     const [quiz, setQuiz] = useState<SpeciesTraining | null>(null);
@@ -131,12 +140,12 @@ function FusedPowerRow({
             });
             const payload = await response.json().catch(() => null);
             const result = response.ok ? decodeSpeciesTrainingResult(payload?.result) : null;
-            if (!result) return {ok: false, error: payload?.error ?? fusedRefusalMessage(payload?.code ?? ""), code: payload?.code ?? undefined};
+            if (!result) return {ok: false, error: payload?.error ?? fusedRefusalMessage(payload?.code ?? "", null, words), code: payload?.code ?? undefined};
             return {ok: true, result};
         } catch {
-            return {ok: false, error: fusedRefusalMessage("")};
+            return {ok: false, error: fusedRefusalMessage("", null, words)};
         }
-    }, [item.id]);
+    }, [item.id, words]);
 
     return (
         <article
@@ -146,7 +155,7 @@ function FusedPowerRow({
         >
             <div className="flex flex-col gap-0.5">
                 <p className="break-words text-lg font-black leading-6 text-white">{item.name}</p>
-                <p className="text-[11px] font-semibold text-white/50">{taughtByLine(item.teacherName)}</p>
+                <p className="text-[11px] font-semibold text-white/50">{taughtByLine(item.teacherName, words)}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -163,11 +172,11 @@ function FusedPowerRow({
                 ))}
                 <span className={`text-[10px] font-black uppercase tracking-[0.1em] ${item.earned ? "" : "text-white/45"}`} style={item.earned ? {color: NEON_TEXT} : undefined}>
                     {item.earned ? null : <span aria-hidden="true">🔒 </span>}
-                    {boostStateText(item.earned)}
+                    {boostStateText(item.earned, words)}
                 </span>
             </div>
 
-            <MiniStepper stage={item.stage} />
+            <MiniStepper stage={item.stage} words={words} />
 
             {item.stage === "preparing" ? (
                 <p aria-live="polite" className="flex items-center gap-2.5 text-sm text-white/70">
@@ -176,16 +185,16 @@ function FusedPowerRow({
                         className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/15"
                         style={{borderTopColor: NEON}}
                     />
-                    {FUSED_COPY.preparing}
+                    {words.fused.preparing}
                 </p>
             ) : item.stage === "training" ? (
-                <TrainingStage item={item} receiverName={receiverName} onStart={() => setQuiz(fusedTrainingForQuiz(item))} />
+                <TrainingStage item={item} receiverName={receiverName} words={words} onStart={() => setQuiz(fusedTrainingForQuiz(item))} />
             ) : item.stage === "proving" ? (
-                <ProvingStage item={item} onReload={onReload} onSettled={onSettled} />
+                <ProvingStage item={item} words={words} onReload={onReload} onSettled={onSettled} />
             ) : (
                 <p className="flex items-center gap-2 text-sm font-bold" style={{color: NEON_TEXT}}>
                     <span aria-hidden="true" className="text-[13px]">✓</span>
-                    {FUSED_COPY.earnedLine}
+                    {words.fused.earnedLine}
                 </p>
             )}
 
@@ -213,8 +222,8 @@ function FusedPowerRow({
 }
 
 /** Training → Trial → Earned: a check when done, the accent on the current one. */
-function MiniStepper({stage}: {stage: FusedStage}) {
-    const steps = fusedSteps(stage);
+function MiniStepper({stage, words}: {stage: FusedStage; words: FusedWords}) {
+    const steps = fusedSteps(stage, words);
     return (
         <ol
             className="flex items-center gap-1.5"
@@ -260,10 +269,12 @@ function LockedLine({text}: {text: string}) {
 function TrainingStage({
     item,
     receiverName,
+    words,
     onStart
 }: {
     item: FusedPower;
     receiverName: string;
+    words: FusedWords;
     onStart: () => void;
 }) {
     const power = item.power;
@@ -275,17 +286,17 @@ function TrainingStage({
                 {power?.motto ? <p className="text-base font-bold leading-6 text-white">{power.motto}</p> : null}
                 {power?.lesson ? <p className="text-sm leading-6 text-white/70">{power.lesson}</p> : null}
                 {power?.receiverPart ? (
-                    <p className="text-sm leading-6 text-white/70">{bringsLine(receiverName, power.receiverPart)}</p>
+                    <p className="text-sm leading-6 text-white/70">{bringsLine(receiverName, power.receiverPart, words)}</p>
                 ) : null}
                 {power?.teacherPart ? (
-                    <p className="text-sm leading-6 text-white/70">{teachesLine(item.teacherName, power.teacherPart)}</p>
+                    <p className="text-sm leading-6 text-white/70">{teachesLine(item.teacherName, power.teacherPart, words)}</p>
                 ) : null}
                 {power?.example ? <p className="text-[11px] leading-5 text-white/45">{power.example}</p> : null}
             </div>
-            <p className="text-[11px] font-black" style={{color: NEON_TEXT}}>{fusedTrainingRewardLine(item)}</p>
+            <p className="text-[11px] font-black" style={{color: NEON_TEXT}}>{fusedTrainingRewardLine(item, words)}</p>
             {item.trainingLocked ? (
                 // A miss waits for the next day (iOS FusedPowersSection).
-                <LockedLine text={FUSED_COPY.trainingLocked} />
+                <LockedLine text={words.fused.trainingLocked} />
             ) : (
                 <button
                     type="button"
@@ -302,7 +313,7 @@ function TrainingStage({
 }
 
 /** One submission to the `fused-power` edge function, through the site's route. */
-async function submitProof(form: FormData): Promise<
+async function submitProof(form: FormData, words: FusedWords): Promise<
     | {ok: true; result: NonNullable<ReturnType<typeof decodeFusedSubmitResult>>}
     | {ok: false; status: number; code: string; error: string}
 > {
@@ -316,20 +327,22 @@ async function submitProof(form: FormData): Promise<
         }
         if (!response.ok || !payload.result) {
             const code = String(payload.code ?? "");
-            return {ok: false, status: response.status, code, error: payload.error ?? fusedRefusalMessage(code)};
+            return {ok: false, status: response.status, code, error: payload.error ?? fusedRefusalMessage(code, null, words)};
         }
         return {ok: true, result: payload.result};
     } catch {
-        return {ok: false, status: 0, code: "", error: fusedRefusalMessage("")};
+        return {ok: false, status: 0, code: "", error: fusedRefusalMessage("", null, words)};
     }
 }
 
 function ProvingStage({
     item,
+    words,
     onReload,
     onSettled
 }: {
     item: FusedPower;
+    words: FusedWords;
     onReload: () => Promise<unknown>;
     onSettled: () => void;
 }) {
@@ -344,7 +357,7 @@ function ProvingStage({
         form.set("domain", domain);
         form.set("account", account);
         appendEvidence(form, evidence, {includeClip: true});
-        const outcome = await submitProof(form);
+        const outcome = await submitProof(form, words);
         if (!outcome.ok) return outcome;
         return {
             ok: true,
@@ -356,7 +369,7 @@ function ProvingStage({
                 rejectionsRemaining: outcome.result.rejectionsRemaining
             }
         };
-    }, [item.id]);
+    }, [item.id, words]);
 
     // The written route reads the fused Power the way it reads an animal's.
     const applyPower: AnimalPower = {
@@ -378,14 +391,14 @@ function ProvingStage({
 
     return (
         <>
-            <p className="text-[11px] font-black" style={{color: NEON_TEXT}}>{fusedProvingRewardLine(item)}</p>
+            <p className="text-[11px] font-black" style={{color: NEON_TEXT}}>{fusedProvingRewardLine(item, words)}</p>
 
             {item.proofLocked ? (
                 // A rejected proof waits for the next day (iOS FusedPowersSection).
                 <>
-                    <LockedLine text={FUSED_COPY.proofLocked} />
+                    <LockedLine text={words.fused.proofLocked} />
                     <button type="button" disabled className="flex min-h-[48px] w-full items-center justify-center rounded-full bg-white/[0.08] text-base font-bold text-white/60">
-                        {FUSED_COPY.lockedButton}
+                        {words.fused.lockedButton}
                     </button>
                 </>
             ) : (
@@ -394,7 +407,7 @@ function ProvingStage({
                 segmented band as the animal's own Earn the Power. */}
             <div className="-mx-5 flex flex-col">
                 <div role="tablist" aria-label={item.name} className="flex border-y border-white/[0.08]">
-                    {ROUTES.map((option) => {
+                    {routesFor(words).map((option) => {
                         const selected = route === option.id;
                         return (
                             <button
@@ -415,14 +428,14 @@ function ProvingStage({
                 <div className="flex flex-col gap-3 px-5 pt-4">
                     {route === "trial" ? (
                         item.trial ? (
-                            <TrialRoute item={item} onReload={onReload} onSettled={onSettled} />
+                            <TrialRoute item={item} words={words} onReload={onReload} onSettled={onSettled} />
                         ) : (
-                            <p className="text-sm leading-6 text-white/60">{FUSED_COPY.notReady}</p>
+                            <p className="text-sm leading-6 text-white/60">{words.fused.notReady}</p>
                         )
                     ) : (
                         <>
                             <p className="text-sm leading-6 text-white">
-                                Use the lesson somewhere in your own life, then tell us the one thing you did.
+                                {words.fused.applyIntro}
                             </p>
                             <button
                                 type="button"
@@ -430,7 +443,7 @@ function ProvingStage({
                                 className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full text-base font-bold text-black/90"
                                 style={{backgroundColor: NEON}}
                             >
-                                WRITE WHAT YOU DID <span aria-hidden="true">→</span>
+                                {words.fused.writeWhatYouDid} <span aria-hidden="true">→</span>
                             </button>
                         </>
                     )}
@@ -468,10 +481,12 @@ function ProvingStage({
  */
 function TrialRoute({
     item,
+    words,
     onReload,
     onSettled
 }: {
     item: FusedPower;
+    words: FusedWords;
     onReload: () => Promise<unknown>;
     onSettled: () => void;
 }) {
@@ -479,7 +494,7 @@ function TrialRoute({
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [isWorking, setIsWorking] = useState(false);
     const {evidence, setEvidence, isPreparing, attach} = useAttachedEvidence(setErrorMessage);
-    const minutes = estimatedMinutesLine(trial.estimatedMinutes);
+    const minutes = estimatedMinutesLine(trial.estimatedMinutes, words);
 
     const submit = useCallback(async (attached: AttachedEvidence) => {
         setIsWorking(true);
@@ -488,7 +503,7 @@ function TrialRoute({
         form.set("learnedId", item.id);
         form.set("kind", "trial");
         appendEvidence(form, attached, {includeClip: true});
-        const outcome = await submitProof(form);
+        const outcome = await submitProof(form, words);
         setIsWorking(false);
         if (!outcome.ok) {
             if (outcome.code === "already_earned") {
@@ -505,7 +520,7 @@ function TrialRoute({
         }
         // The reviewer's reason shows under the routes once re-read.
         void onReload();
-    }, [item.id, onReload, onSettled, setEvidence]);
+    }, [item.id, onReload, onSettled, setEvidence, words]);
 
     return (
         <>
@@ -538,10 +553,10 @@ function TrialRoute({
                 className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full text-base font-bold text-black/90 disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-white/60"
                 style={!evidence || isWorking || isPreparing ? undefined : {backgroundColor: NEON}}
             >
-                {isWorking ? "…" : "SEND FOR REVIEW"}
+                {isWorking ? "…" : words.fused.sendForReview}
             </button>
             {!evidence ? (
-                <p className="text-center text-[10px] text-white/50">Add a photo or video to submit.</p>
+                <p className="text-center text-[10px] text-white/50">{words.fused.addEvidence}</p>
             ) : null}
         </>
     );

@@ -15,6 +15,8 @@ export const PAGE_COMPARE_HUB_WORDS_EN = {
     /** /support: the Open Graph image's alt text, two landmarks' labels, the account-control eyebrow and the app-update strip. */
     supportOgAlt: "AnimalDex Help Center",
     supportSearchAria: "Search help articles",
+    /** The search box while it looks. */
+    supportSearching: "Searching",
     supportTopicsAria: "Popular help topics",
     supportAccountControl: "Account control",
     supportLatestTitle: "Get the latest AnimalDex version",

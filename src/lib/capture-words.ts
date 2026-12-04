@@ -284,6 +284,42 @@ export const CAPTURE_WORDS_EN = {
         privacyPolicy: "Privacy Policy",
         zeroTolerance: "The Terms prohibit objectionable content and abusive behavior. You can report content and block users from community surfaces.",
         agree: "I Agree"
+    },
+    /**
+     * The card's Fused Powers band and the Fusion result line (`components/animal-detail/fused-powers`,
+     * `lib/fused-powers`): the same copy as iOS and Android, in the reader's language.
+     */
+    fused: {
+        title: "Fused Powers",
+        boostOn: "Boost on",
+        boostLocked: "Boost locked",
+        training: "Training",
+        trial: "Trial",
+        earned: "Earned",
+        preparing: "Writing this Power's lesson check…",
+        doTheTrial: "Do the Trial",
+        applyItYourWay: "Apply It Your Way",
+        earnedLine: "Power earned · Boost on",
+        fusionResultLine: "Its boost switches on after its Training and Trial.",
+        notReady: "This Power isn't ready yet. Try again in a minute.",
+        trainingRequired: "Pass this Power's lesson check first.",
+        trainingLocked: "You missed one. Try again tomorrow.",
+        proofLocked: "Your proof wasn't accepted. Try again tomorrow.",
+        lockedButton: "Try again tomorrow",
+        taughtBy: "Taught by {teacher}",
+        brings: "{receiver} brings: {part}",
+        teaches: "{teacher} teaches: {part}",
+        whenEarned: "+{amount} {stat} when earned",
+        minutes: "~{n} min",
+        rewardCreditOne: "+{n} Credit",
+        rewardCreditMany: "+{n} Credits",
+        notFound: "This Power is no longer on this card.",
+        answersMismatch: "Those answers did not match the questions. Try again.",
+        signInToFinish: "Sign in to finish this Power.",
+        applyIntro: "Use the lesson somewhere in your own life, then tell us the one thing you did.",
+        writeWhatYouDid: "WRITE WHAT YOU DID",
+        sendForReview: "SEND FOR REVIEW",
+        addEvidence: "Add a photo or video to submit."
     }
 };
 

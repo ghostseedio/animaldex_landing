@@ -13,6 +13,7 @@ import {animalFrequenciesPagination as pagination} from "@/data/hub-pagination";
 import {getSpeciesArtworkRoute, getSpeciesArtworkThumbnailUrl} from "@/data/species-artwork";
 import {resolveSpeciesArtworkFiles} from "@/data/species-artwork-index";
 import HubPaginationNav from "@/app/[locale]/(composited)/_components/hub-pagination-nav";
+import type {PageHubPaginationWords} from "@/lib/page-hub-pagination-words";
 import {getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {withOgCard} from "@/lib/og/og-image";
@@ -153,7 +154,7 @@ export async function loadAnimalFrequenciesIcons(page: number): Promise<Record<s
     }));
 }
 
-export default function AnimalFrequenciesView({locale, page, icons, words}: {locale: string; page: number; icons: Record<string, string>; words: PageTrialsWords}) {
+export default function AnimalFrequenciesView({locale, page, icons, words, pagingWords}: {locale: string; page: number; icons: Record<string, string>; words: PageTrialsWords; pagingWords?: PageHubPaginationWords}) {
     const params = {locale};
     const isFirstPage = page === 1;
     const totals = countByFrequency(behaviourSignatures);
@@ -206,7 +207,7 @@ export default function AnimalFrequenciesView({locale, page, icons, words}: {loc
 
             <section className="border-b border-line-300 px-5 py-12 sm:px-8">
                 <div className="mx-auto max-w-5xl">
-                    <FrequencyExplainer items={frequencyExplainerItems} />
+                    <FrequencyExplainer items={frequencyExplainerItems} words={{freqExplainerEyebrow: words.freqExplainerEyebrow, freqExplainerTitle: words.freqExplainerTitle, freqExplainerDescription: words.freqExplainerDescription, freqExplainerPause: words.freqExplainerPause, freqExplainerPlay: words.freqExplainerPlay, freqExplainerSeenIn: words.freqExplainerSeenIn, freqCardWaveLabel: words.freqCardWaveLabel}} />
                 </div>
             </section>
 
@@ -325,6 +326,7 @@ export default function AnimalFrequenciesView({locale, page, icons, words}: {loc
                         totalPages={animalFrequenciesPageCount}
                         locale={params.locale}
                         label={words.freqPaginationLabel}
+                        words={pagingWords}
                     />
                 </div>
             </section>

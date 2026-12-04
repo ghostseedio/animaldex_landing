@@ -7,7 +7,8 @@ import type {FusionDonorCapture, SpeciesGrowthContext} from "@/data/species-grow
 import {usePlayEligibility} from "@/components/animal-detail/animal-powers/use-animal-power";
 import {FusedPowersSlot} from "@/components/animal-detail/fused-powers/fused-powers-section";
 import {useFusedPowersContext} from "@/components/animal-detail/fused-powers/fused-powers-context";
-import {FUSED_COPY, whenEarnedLine, statDisplayName} from "@/lib/fused-powers";
+import {whenEarnedLine, fusedStatName} from "@/lib/fused-powers";
+import {CAPTURE_WORDS_EN} from "@/lib/capture-words";
 import {gateIsLocked, powerGateAnalytics} from "@/lib/animal-powers";
 import {fillProfileWords, PAGE_PROFILE_WORDS_EN, type PageProfileWords} from "@/lib/page-profile-words";
 import {PageProfileWordsProvider} from "@/lib/page-profile-words-context";
@@ -98,6 +99,8 @@ function PrincipleFusionModal({
     learnedCount: number;
     onSuccess: () => void;
 }) {
+    // The card's fused-power words (`appCapture`); English on a species page, which has no fused context.
+    const fusedWords = useFusedPowersContext()?.words ?? CAPTURE_WORDS_EN;
     const [search, setSearch] = useState("");
     const [selectedDonorId, setSelectedDonorId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -152,10 +155,10 @@ function PrincipleFusionModal({
     // so it reads "+1 Intelligence when earned", never as already active.
     const boostParts = [
         learned?.primary_stat && Number(learned?.stat_boost_primary ?? 0) > 0
-            ? whenEarnedLine(Number(learned.stat_boost_primary), statDisplayName(String(learned.primary_stat)))
+            ? whenEarnedLine(Number(learned.stat_boost_primary), fusedStatName(String(learned.primary_stat), fusedWords), fusedWords)
             : null,
         learned?.secondary_stat && Number(learned?.stat_boost_secondary ?? 0) > 0
-            ? whenEarnedLine(Number(learned.stat_boost_secondary), statDisplayName(String(learned.secondary_stat)))
+            ? whenEarnedLine(Number(learned.stat_boost_secondary), fusedStatName(String(learned.secondary_stat), fusedWords), fusedWords)
             : null
     ].filter(Boolean);
     const statBoostSummary = boostParts.length > 0
@@ -233,7 +236,7 @@ function PrincipleFusionModal({
                                 </div>
                             </div>
                             {learnedExpression ? <p className="mt-3 text-[15px] font-medium leading-6 text-white/60">{learnedExpression}</p> : null}
-                            <p className="mt-3 text-xs font-semibold leading-5 text-primary-400">{FUSED_COPY.fusionResultLine}</p>
+                            <p className="mt-3 text-xs font-semibold leading-5 text-primary-400">{fusedWords.fused.fusionResultLine}</p>
                             <div className="mt-3 grid gap-2 sm:grid-cols-3">
                                 <span className="rounded-lg border border-primary-400/20 bg-primary-400/10 p-2.5 text-[11px] font-semibold text-primary-400">▥ &nbsp; {statBoostSummary}</span>
                                 <span className="rounded-lg border border-orange-300/20 bg-orange-300/10 p-2.5 text-[11px] font-semibold text-orange-300">▣ &nbsp; {fillProfileWords(words.fusionSpent, {count: spent})}</span>

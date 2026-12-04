@@ -849,6 +849,7 @@ export default function CollectionCatalog({
                     query={appliedQuery}
                     frequencyFilter={appliedFilters.frequencyFilter}
                     onCountChange={setSystemDynamicsCount}
+                    catalogWords={words}
                 />
             ) : appliedFilters.contentMode === "powers" ? (
                 <>

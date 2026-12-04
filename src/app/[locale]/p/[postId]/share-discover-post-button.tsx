@@ -2,6 +2,7 @@
 
 import {useState} from "react";
 import ShareSheet, {ShareTriggerGlyph} from "@/components/share/share-sheet";
+import {useAppHomeWords} from "@/lib/app-home-words-context";
 
 export default function ShareDiscoverPostButton({
     url,
@@ -15,6 +16,8 @@ export default function ShareDiscoverPostButton({
     compact?: boolean;
 }) {
     const [open, setOpen] = useState(false);
+    // The page's `appHome` words (English where a page gives none).
+    const words = useAppHomeWords();
 
     return (
         <>
@@ -22,8 +25,8 @@ export default function ShareDiscoverPostButton({
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    aria-label="Share post"
-                    title="Share post"
+                    aria-label={words.sharePost}
+                    title={words.sharePost}
                     className="rounded-full p-1 text-white/60 transition hover:bg-white/5 hover:text-white"
                 >
                     <ShareTriggerGlyph />
@@ -34,7 +37,7 @@ export default function ShareDiscoverPostButton({
                     onClick={() => setOpen(true)}
                     className="inline-flex min-h-[3rem] items-center justify-center rounded-2xl border border-white/15 px-5 text-sm font-bold text-white transition hover:border-primary-300 hover:text-primary-100"
                 >
-                    Share post
+                    {words.sharePost}
                 </button>
             )}
 
@@ -44,8 +47,9 @@ export default function ShareDiscoverPostButton({
                 url={url}
                 title={title}
                 text={text}
-                embedDescription="Paste this embed code on your site to show this AnimalDex post."
-                repostDescription="Repost this to your AnimalDex activity from the iOS app. You can still copy the link and share it anywhere."
+                embedDescription={words.shareEmbedPostDescription}
+                repostDescription={words.shareRepostDescription}
+                words={words}
             />
         </>
     );

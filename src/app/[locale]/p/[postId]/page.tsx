@@ -24,6 +24,8 @@ import {loadLocaleMessages} from "@/loaders/locale";
 import {arkMomentWords} from "@/lib/ark-moments";
 import {appHomeWords} from "@/lib/app-home-words";
 import {AppHomeWordsProvider} from "@/lib/app-home-words-context";
+import {appShellWords} from "@/lib/app-shell-words";
+import {companionWords} from "@/lib/companion-bond";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -42,6 +44,9 @@ type DiscoverPostPageProps = {
  */
 const postSeoFields = discoverPostSeoFields;
 
+/** The date in the SEO text is written in the page's language. */
+const seoDateLocale = (locale: string) => (locale === "en" ? "en-US" : locale);
+
 export async function generateMetadata({params}: DiscoverPostPageProps): Promise<Metadata> {
     const rawPostId = normalizeDiscoverPostId(params.postId);
     if (!rawPostId || !parseDiscoverPostId(rawPostId)) return {};
@@ -49,7 +54,8 @@ export async function generateMetadata({params}: DiscoverPostPageProps): Promise
     const post = await getDiscoverPostById(rawPostId);
     if (!post) return {};
 
-    const seo = postSeoFields(post);
+    const messages = await loadLocaleMessages(params.locale).catch(() => null);
+    const seo = postSeoFields(post, appHomeWords(messages?.appHome), seoDateLocale(params.locale));
     const pathname = discoverPostPath(post.id);
     const url = getAbsoluteUrl(params.locale, pathname);
     const imageUrl = getAbsoluteAssetUrl(seo.imageSrc);
@@ -100,7 +106,9 @@ export default async function DiscoverPostPage({params}: DiscoverPostPageProps) 
         redirect(getLocalePath(params.locale, discoverPostPath(post.id)));
     }
 
-    const seo = postSeoFields(post);
+    const messages = await loadLocaleMessages(params.locale).catch(() => null);
+    const homeWords = appHomeWords(messages?.appHome);
+    const seo = postSeoFields(post, homeWords, seoDateLocale(params.locale));
     const pageUrl = getAbsoluteUrl(params.locale, discoverPostPath(post.id));
     const videoUrl = seo.video ? getAbsoluteAssetUrl(seo.video.url) : null;
 
@@ -112,11 +120,10 @@ export default async function DiscoverPostPage({params}: DiscoverPostPageProps) 
         ? [ogCardImageUrl("species", animal.slug), ...((await getExactSpeciesArtworkFile(animal.slug).catch(() => null)) ? [speciesImageUrl(animal.slug)] : [])]
         : [ogCardImageUrl("page", "animals")];
     const jsonLd = discoverPostJsonLd(seo, {pageUrl, imageUrl: ldImages, videoUrl, siteUrl: getAbsoluteUrl(params.locale)});
-    const [t, askT, animalsT, messages] = await Promise.all([
+    const [t, askT, animalsT] = await Promise.all([
         getScopedTranslator(params.locale, "post"),
         getScopedTranslator(params.locale, "askAnimalDex"),
-        getScopedTranslator(params.locale, "animals"),
-        loadLocaleMessages(params.locale).catch(() => null)
+        getScopedTranslator(params.locale, "animals")
     ]);
     const shareLabels: PostShareLabels = {
         sharedFrom: t("sharedFrom"),
@@ -137,6 +144,8 @@ export default async function DiscoverPostPage({params}: DiscoverPostPageProps) 
                 unreadCount={0}
                 unreadMessageCount={0}
                 hydrateFromSession
+                words={appShellWords(messages?.appShell)}
+                companionWords={companionWords(messages?.companions)}
             >
                 {/* The feed rewrites the URL as it scrolls, so a shared `?ref=` is kept now. */}
                 <ShareReferralCapture />
@@ -153,7 +162,7 @@ export default async function DiscoverPostPage({params}: DiscoverPostPageProps) 
                     type="application/ld+json"
                     dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd.length === 1 ? jsonLd[0] : jsonLd).replace(/</g, "\\u003c")}}
                 />
-                <AppHomeWordsProvider words={appHomeWords(messages?.appHome)}>
+                <AppHomeWordsProvider words={homeWords}>
                 <DiscoverHome
                     locale={params.locale}
                     timeline={[post]}

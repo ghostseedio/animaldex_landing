@@ -1783,7 +1783,7 @@ function PostInformationSheet({item, locale, onClose, isOwn = false}: {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 md:items-center md:p-4" role="dialog" aria-modal="true" aria-label={words.postInformation}>
       <div className="max-h-[94vh] w-full max-w-xl overflow-y-auto border border-white/10 bg-black p-5 shadow-2xl">
-        <div className="mb-5 flex items-center justify-between gap-4"><h2 className="text-lg font-bold text-white">{words.postInformation}</h2><CloseIconButton onClick={onClose} /></div>
+        <div className="mb-5 flex items-center justify-between gap-4"><h2 className="text-lg font-bold text-white">{words.postInformation}</h2><CloseIconButton onClick={onClose} label={words.close} /></div>
 
         {item.kind === "capture" ? (
           <div className="space-y-4">
@@ -1833,7 +1833,7 @@ function PostInformationSheet({item, locale, onClose, isOwn = false}: {
               <DetailRow label={words.labelCollector} value={item.collector.name}/>
               <DetailRow label={words.labelAnimal} value={item.speciesName}/>
               <DetailRow label={words.labelPower} value={item.principleName || null}/>
-              <DetailRow label={words.labelRoute} value={animalTrialFrequencyLabel(item.frequency)}/>
+              <DetailRow label={words.labelRoute} value={animalTrialFrequencyLabel(item.frequency, words)}/>
               <DetailRow label={words.labelEvidence} value={item.proofType}/>
               {item.isFailed ? null : <DetailRow label={words.labelReward} value={item.rewardCredits > 0 ? fillAppHome(words.rewardXpCredits, {xp: item.rewardXP, credits: item.rewardCredits}) : fillAppHome(words.rewardXp, {xp: item.rewardXP})}/>}
               <DetailRow label={words.labelPostId} value={item.postId}/>

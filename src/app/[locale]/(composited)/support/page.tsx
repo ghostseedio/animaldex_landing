@@ -107,6 +107,7 @@ export default async function SupportPage({params}: {params: {locale: string}}) 
                         emptyBody={content.searchEmptyBody}
                         talkToSupportLabel={content.talkToSupportLabel}
                         talkToSupportHref={talkToSupportHref}
+                        searchingLabel={words.supportSearching}
                     />
                     <nav aria-label={words.supportTopicsAria} className="flex flex-wrap justify-center gap-2">
                         <Link

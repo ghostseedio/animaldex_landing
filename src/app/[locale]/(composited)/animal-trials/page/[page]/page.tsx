@@ -4,6 +4,7 @@ import {animalTrialsPagination, parsePageParam} from "@/data/hub-pagination";
 import {getLocalePath} from "@/lib/site";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {pageTrialsWords} from "@/lib/page-trials-words";
+import {pageHubPaginationWords} from "@/lib/page-hub-pagination-words";
 import AnimalTrialsView, {buildAnimalTrialsMetadata, animalTrialsPageCount} from "../../animal-trials-view";
 
 export const revalidate = 86400;
@@ -31,6 +32,7 @@ export default async function AnimalTrialsPagedPage({params}: {params: Params}) 
     // Page 1 has exactly one URL: the hub. next.config.js 308s it before this
     // runs; this is the fallback if that rule is ever bypassed.
     if (page === 1) redirect(getLocalePath(params.locale, animalTrialsPagination.pagePath(1)));
-    const words = pageTrialsWords((await loadLocaleMessages(params.locale)).pageTrials);
-    return <AnimalTrialsView locale={params.locale} page={page} words={words} />;
+    const messages = await loadLocaleMessages(params.locale);
+    const words = pageTrialsWords(messages.pageTrials);
+    return <AnimalTrialsView locale={params.locale} page={page} words={words} pagingWords={pageHubPaginationWords(messages.pageHubPagination)} />;
 }

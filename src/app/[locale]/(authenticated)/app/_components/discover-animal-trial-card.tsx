@@ -16,6 +16,7 @@ import {
 import AnimalPowerIcon from "@/components/animal-detail/animal-powers/animal-power-icon";
 import TrialMotion from "@/components/trial-motion/trial-motion";
 import {useTrialMotionStoryboard} from "@/components/trial-motion/use-trial-motion-storyboard";
+import {useAppHomeWords} from "@/lib/app-home-words-context";
 
 /**
  * An Animal Trial on the Discover timeline. Ported from iOS
@@ -30,7 +31,8 @@ import {useTrialMotionStoryboard} from "@/components/trial-motion/use-trial-moti
 const PEERS_VISIBLE_LIMIT = 3;
 
 function PeerAvatarStack({peers}: {peers: DiscoverCollectorRef[]}) {
-    const label = animalTrialPeerSummary(peers.map((peer) => peer.name));
+    const words = useAppHomeWords();
+    const label = animalTrialPeerSummary(peers.map((peer) => peer.name), words);
     if (!label) return null;
     const visible = peers.slice(0, PEERS_VISIBLE_LIMIT);
     const overflow = peers.length - visible.length;
@@ -97,6 +99,8 @@ export default function AnimalTrialCard({
     item: DiscoverAnimalTrialItem;
     viewerUserId: string | null;
 }) {
+    // The page's `appHome` words (English where a page gives none).
+    const words = useAppHomeWords();
     const [cohort, setCohort] = useState<DiscoverAnimalTrialItem[]>([item]);
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [hasLoadedCohort, setHasLoadedCohort] = useState(false);
@@ -142,7 +146,7 @@ export default function AnimalTrialCard({
 
     const current = cohort[Math.min(selectedIndex, cohort.length - 1)] ?? item;
     const peers = useMemo(() => animalTrialPeers(current, cohort), [current, cohort]);
-    const pills = animalTrialPills(current);
+    const pills = animalTrialPills(current, words);
     const isWritten = isWrittenAnimalTrialPost(current);
     const isOwn = viewerUserId != null && viewerUserId === current.collector.userId;
     // The evidence is the post, so the Trial Loop only fills a post that has no
@@ -156,7 +160,7 @@ export default function AnimalTrialCard({
             ref={rootRef}
             className="relative aspect-[4/5] max-h-[34rem] w-full overflow-hidden bg-black"
             role="group"
-            aria-label={animalTrialAccessibilityLabel(current)}
+            aria-label={animalTrialAccessibilityLabel(current, words)}
         >
             <AnimalTrialEvidence key={current.id} item={current} />
             {showsLoopInPlaceOfEvidence && motionStoryboard ? (
@@ -170,14 +174,14 @@ export default function AnimalTrialCard({
                 <div className="flex items-start justify-between gap-3">
                     <CollectorIdentity collector={current.collector} />
                     <div className="flex flex-col items-end gap-1.5">
-                        {isOwn ? <span className="rounded-full bg-white/15 px-2 py-0.5 text-[0.6rem] font-black uppercase tracking-[0.12em] text-white">You</span> : null}
+                        {isOwn ? <span className="rounded-full bg-white/15 px-2 py-0.5 text-[0.6rem] font-black uppercase tracking-[0.12em] text-white">{words.trialYou}</span> : null}
                         <PeerAvatarStack peers={peers} />
                     </div>
                 </div>
 
                 <div className="mt-auto space-y-1">
                     <p className={`text-[0.68rem] font-black uppercase tracking-[0.14em] ${current.isFailed ? "text-orange-400" : "text-primary-200"}`}>
-                        {animalTrialStatusLabel(current)}
+                        {animalTrialStatusLabel(current, words)}
                     </p>
                     {isWritten ? (
                         <p className="line-clamp-[8] whitespace-pre-line text-sm leading-6 text-white">{current.title}</p>
@@ -212,7 +216,7 @@ export default function AnimalTrialCard({
                 <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-between px-2">
                     <button
                         type="button"
-                        aria-label="Previous Trial post"
+                        aria-label={words.trialPrevious}
                         disabled={selectedIndex === 0}
                         onClick={() => setSelectedIndex((index) => Math.max(0, index - 1))}
                         className="grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white disabled:opacity-0"
@@ -221,7 +225,7 @@ export default function AnimalTrialCard({
                     </button>
                     <button
                         type="button"
-                        aria-label="Next Trial post"
+                        aria-label={words.trialNext}
                         disabled={selectedIndex >= cohort.length - 1}
                         onClick={() => setSelectedIndex((index) => Math.min(cohort.length - 1, index + 1))}
                         className="grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white disabled:opacity-0"

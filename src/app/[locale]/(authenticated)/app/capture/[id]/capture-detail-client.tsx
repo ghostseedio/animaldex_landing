@@ -275,9 +275,10 @@ export default function CaptureDetailClient({
     const fusedContext = useMemo<FusedPowersContextValue>(() => ({
         state: fusedPowers,
         receiverName: speciesName,
+        words: captureWords,
         // XP and stats moved: re-read the card.
         onCardChanged: () => router.refresh()
-    }), [fusedPowers, router, speciesName]);
+    }), [fusedPowers, router, speciesName, captureWords]);
     const talk = useCallback((message?: string) => openAsk(message), [openAsk]);
     // Set only when this card was opened by the capture flow that just made it.
     // Claimed once, so reopening or reloading the card plays nothing again.

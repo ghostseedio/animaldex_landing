@@ -11,6 +11,31 @@ import {
     modeStateName,
     signatureShapeLabel
 } from "@/lib/system-dynamics";
+import type {CollectionCatalogWords} from "@/lib/collection-catalog-words";
+
+/** The chip's words in the reader's language (`appCollection`); a surface that gives none shows the English of `lib/system-dynamics`. */
+export type FrequencyChipWords = Pick<CollectionCatalogWords,
+    "sdChipLow" | "sdChipMid" | "sdChipHigh" | "sdChipLowTitle" | "sdChipMidTitle" | "sdChipHighTitle" | "sdChipUnknownTitle">;
+
+function chipLabel(frequency: SystemFrequency, words?: FrequencyChipWords) {
+    if (!words) return frequencyCompactLabel(frequency);
+    switch (frequency) {
+        case "LOW": return words.sdChipLow;
+        case "MID": return words.sdChipMid;
+        case "HIGH": return words.sdChipHigh;
+        default: return frequencyCompactLabel(frequency);
+    }
+}
+
+function chipTitle(frequency: SystemFrequency, words?: FrequencyChipWords) {
+    if (!words) return frequencyDisplayTitle(frequency);
+    switch (frequency) {
+        case "LOW": return words.sdChipLowTitle;
+        case "MID": return words.sdChipMidTitle;
+        case "HIGH": return words.sdChipHighTitle;
+        default: return words.sdChipUnknownTitle;
+    }
+}
 
 /** Threshold / transition marks are not a frequency, so not a frequency colour. */
 const TRANSITION_ACCENT = "#A78BFA";
@@ -18,17 +43,19 @@ const TRANSITION_ACCENT = "#A78BFA";
 /** `● LOW` / `● MID` / `⚡ HIGH`. Never truncates; "frequency" is implied by context. */
 export function FrequencyStateChip({
     frequency,
-    size = "compact"
+    size = "compact",
+    words
 }: {
     frequency: SystemFrequency;
     size?: "compact" | "regular";
+    words?: FrequencyChipWords;
 }) {
     const color = frequencyColor(frequency);
     const compact = size === "compact";
 
     return (
         <span
-            aria-label={frequencyDisplayTitle(frequency)}
+            aria-label={chipTitle(frequency, words)}
             className={`inline-flex shrink-0 items-center gap-[5px] rounded-full border font-bold text-white ${
                 compact ? "px-2 py-1 text-[10px]" : "px-2.5 py-1.5 text-[11px]"
             }`}
@@ -48,7 +75,7 @@ export function FrequencyStateChip({
                     style={{backgroundColor: color}}
                 />
             )}
-            {frequencyCompactLabel(frequency)}
+            {chipLabel(frequency, words)}
         </span>
     );
 }

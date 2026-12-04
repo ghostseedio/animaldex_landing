@@ -11,6 +11,7 @@ import {ANIMAL_HYBRID_CANONICAL_BASE_PATH} from "@/data/animal-hybrids";
 import {animalHybridsPagination as pagination, parsePageParam} from "@/data/hub-pagination";
 import {localeConfig} from "@/i18n";
 import {loadLocaleMessages} from "@/loaders/locale";
+import {pageHubPaginationWords} from "@/lib/page-hub-pagination-words";
 import {fillHybrids, hybridsStatLabel, pageHybridsWords, type PageHybridsWords} from "@/lib/page-hybrids-words";
 import {getAbsoluteUrl, getLocalePath, getMetadataLocale} from "@/lib/site";
 import {withOgCard} from "@/lib/og/og-image";
@@ -127,7 +128,8 @@ export async function generateMetadata({params}: AnimalHybridsIndexPageProps): P
 export default async function AnimalHybridsIndexPage({params}: AnimalHybridsIndexPageProps) {
     const {locale} = params;
     const hubPage = resolveHubPage(params);
-    const words = pageHybridsWords((await loadLocaleMessages(locale)).pageHybrids);
+    const messages = await loadLocaleMessages(locale);
+    const words = pageHybridsWords(messages.pageHybrids);
     const {title, description} = words;
     const fusionExplainerItems = buildExplainerItems(words);
     const allCards = getAnimalHybridCards();
@@ -161,7 +163,7 @@ export default async function AnimalHybridsIndexPage({params}: AnimalHybridsInde
             cards={cards}
             total={allCards.length}
             rangeStart={rangeStart}
-            pagination={<HubPaginationNav pagination={pagination} page={hubPage} totalPages={totalPages} locale={locale} label={words.pagesLabel} />}
+            pagination={<HubPaginationNav pagination={pagination} page={hubPage} totalPages={totalPages} locale={locale} label={words.pagesLabel} words={pageHubPaginationWords(messages.pageHubPagination)} />}
         />
     );
 

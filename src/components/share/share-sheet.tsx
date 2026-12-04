@@ -3,6 +3,24 @@
 import StoreLink from "@/components/store/store-link";
 import {useEffect, useId, useState} from "react";
 import {createPortal} from "react-dom";
+import {APP_HOME_WORDS_EN, type AppHomeWords} from "@/lib/app-home-words";
+
+/** The sheet's own words (`appHome`); English when a page gives none. */
+export type ShareSheetWords = Pick<AppHomeWords,
+    | "shareHeading" | "shareRepost" | "shareCopy" | "shareEmbed" | "shareEmail" | "close" | "back"
+    | "shareLinkCopied" | "shareLinkCopyFailed" | "shareEmbedCopied" | "shareEmbedCopyFailed" | "shareFailed"
+    | "shareCopyEmbedCode" | "shareCopyLink" | "shareOpenAppStore">;
+
+/** The option's name in the reader's words; the networks keep their own names. */
+function optionName(option: ShareOption, words: ShareSheetWords) {
+    switch (option.id) {
+        case "share-repost": return words.shareRepost;
+        case "share-copy": return words.shareCopy;
+        case "share-embed": return words.shareEmbed;
+        case "share-email": return words.shareEmail;
+        default: return option.name;
+    }
+}
 
 export type ShareOptionId =
     | "share-repost"
@@ -146,7 +164,8 @@ export default function ShareSheet({
     title,
     text,
     embedDescription = "Paste this embed code on your site to show this AnimalDex page.",
-    repostDescription = "Repost this to your AnimalDex activity from the iOS app. You can still copy the link and share it anywhere."
+    repostDescription = "Repost this to your AnimalDex activity from the iOS app. You can still copy the link and share it anywhere.",
+    words = APP_HOME_WORDS_EN
 }: {
     open: boolean;
     onClose: () => void;
@@ -155,6 +174,7 @@ export default function ShareSheet({
     text?: string;
     embedDescription?: string;
     repostDescription?: string;
+    words?: ShareSheetWords;
 }) {
     const titleId = useId();
     const [panel, setPanel] = useState<"options" | "embed" | "repost">("options");
@@ -192,7 +212,7 @@ export default function ShareSheet({
                     return;
                 case "share-copy":
                     await copyText(url);
-                    setStatus("Link copied");
+                    setStatus(words.shareLinkCopied);
                     return;
                 case "share-embed":
                     setPanel("embed");
@@ -223,16 +243,16 @@ export default function ShareSheet({
                     return;
             }
         } catch {
-            setStatus("Something went wrong. Try again.");
+            setStatus(words.shareFailed);
         }
     }
 
     async function copyEmbed() {
         try {
             await copyText(buildEmbedCode(url, title));
-            setStatus("Embed code copied");
+            setStatus(words.shareEmbedCopied);
         } catch {
-            setStatus("Could not copy embed code");
+            setStatus(words.shareEmbedCopyFailed);
         }
     }
 
@@ -253,7 +273,7 @@ export default function ShareSheet({
                 <div className="mb-5 flex items-center justify-between gap-4">
                     <div className="min-w-0">
                         <h2 id={titleId} className="text-lg font-bold text-white">
-                            {panel === "embed" ? "Embed" : panel === "repost" ? "Repost" : "Share"}
+                            {panel === "embed" ? words.shareEmbed : panel === "repost" ? words.shareRepost : words.shareHeading}
                         </h2>
                         {panel === "options" ? (
                             <p className="mt-1 line-clamp-2 text-sm text-white/45">{title}</p>
@@ -271,7 +291,7 @@ export default function ShareSheet({
                         }}
                         className="text-sm font-semibold text-primary-400"
                     >
-                        {panel === "options" ? "Close" : "Back"}
+                        {panel === "options" ? words.close : words.back}
                     </button>
                 </div>
 
@@ -287,7 +307,7 @@ export default function ShareSheet({
                                 <span className="grid h-11 w-11 place-items-center rounded-full bg-white/[0.06] text-white">
                                     <ShareGlyph id={option.id} />
                                 </span>
-                                <span className="text-[0.72rem] font-bold text-white/75">{option.name}</span>
+                                <span className="text-[0.72rem] font-bold text-white/75">{optionName(option, words)}</span>
                             </button>
                         ))}
                     </div>
@@ -306,7 +326,7 @@ export default function ShareSheet({
                             onClick={() => void copyEmbed()}
                             className="inline-flex min-h-[3rem] w-full items-center justify-center bg-primary-400 px-5 text-sm font-black text-black transition hover:bg-primary-300"
                         >
-                            Copy embed code
+                            {words.shareCopyEmbedCode}
                         </button>
                     </div>
                 ) : null}
@@ -320,14 +340,14 @@ export default function ShareSheet({
                                 onClick={async () => {
                                     try {
                                         await copyText(url);
-                                        setStatus("Link copied");
+                                        setStatus(words.shareLinkCopied);
                                     } catch {
-                                        setStatus("Could not copy link");
+                                        setStatus(words.shareLinkCopyFailed);
                                     }
                                 }}
                                 className="inline-flex min-h-[3rem] flex-1 items-center justify-center bg-primary-400 px-5 text-sm font-black text-black transition hover:bg-primary-300"
                             >
-                                Copy link
+                                {words.shareCopyLink}
                             </button>
                             <StoreLink
                                 store="app_store"
@@ -336,7 +356,7 @@ export default function ShareSheet({
                                 rel="noopener noreferrer"
                                 className="inline-flex min-h-[3rem] flex-1 items-center justify-center border border-white/15 px-5 text-sm font-bold text-white transition hover:border-primary-300 hover:text-primary-100"
                             >
-                                Open App Store
+                                {words.shareOpenAppStore}
                             </StoreLink>
                         </div>
                     </div>

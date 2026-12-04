@@ -5,6 +5,7 @@ import {animalTrials, countByFrequency, frequencyOf, type AnimalTrialEntry} from
 import {animalTrialsPagination as pagination} from "@/data/hub-pagination";
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import HubPaginationNav from "@/app/[locale]/(composited)/_components/hub-pagination-nav";
+import type {PageHubPaginationWords} from "@/lib/page-hub-pagination-words";
 import {getLocalePath, getMetadataLocale} from "@/lib/site";
 import {localeConfig} from "@/i18n";
 import {withOgCard} from "@/lib/og/og-image";
@@ -73,7 +74,7 @@ export function buildAnimalTrialsMetadata(locale: string, page: number, words: P
 }
 
 /** Page 1 is the full hub; later pages carry only the paged Trial list. */
-export default function AnimalTrialsView({locale, page, words}: {locale: string; page: number; words: PageTrialsWords}) {
+export default function AnimalTrialsView({locale, page, words, pagingWords}: {locale: string; page: number; words: PageTrialsWords; pagingWords?: PageHubPaginationWords}) {
     const params = {locale};
     const isFirstPage = page === 1;
     const pageTrials = pagination.slice(animalTrials, page);
@@ -184,6 +185,7 @@ export default function AnimalTrialsView({locale, page, words}: {locale: string;
                         totalPages={animalTrialsPageCount}
                         locale={params.locale}
                         label={words.trialsPaginationLabel}
+                        words={pagingWords}
                     />
                 </div>
             </section>

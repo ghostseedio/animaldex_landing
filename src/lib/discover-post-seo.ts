@@ -1,4 +1,5 @@
 import type {DiscoverTimelineItem} from "@/data/discover-timeline";
+import {APP_HOME_WORDS_EN, fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
 
 /**
  * What a shared post (`/p/<post id>`) tells search engines and link previews
@@ -18,86 +19,87 @@ export type DiscoverPostSeo = {
     video: {url: string; mimeType?: string | null} | null;
 };
 
-function dateLabel(iso: string): string | null {
+function dateLabel(iso: string, dateLocale = "en-US"): string | null {
     const time = Date.parse(iso);
     if (!Number.isFinite(time) || time <= 0) return null;
-    return new Intl.DateTimeFormat("en-US", {year: "numeric", month: "long", day: "numeric", timeZone: "UTC"}).format(new Date(time));
+    return new Intl.DateTimeFormat(dateLocale, {year: "numeric", month: "long", day: "numeric", timeZone: "UTC"}).format(new Date(time));
 }
 
-function setting(context: string | null | undefined): {title: string | null; text: string} {
+function setting(context: string | null | undefined, words: AppHomeWords): {title: string | null; text: string} {
     const value = context?.trim().toLowerCase();
-    if (value === "wild") return {title: "in the wild", text: "in the wild"};
-    if (value === "zoo") return {title: "at the zoo", text: "at the zoo"};
-    if (value === "domestic" || value === "farm") return {title: "(domestic)", text: "in a domestic setting"};
-    return {title: null, text: "on AnimalDex"};
+    if (value === "wild") return {title: words.seoInTheWild, text: words.seoInTheWild};
+    if (value === "zoo") return {title: words.seoAtTheZoo, text: words.seoAtTheZoo};
+    if (value === "domestic" || value === "farm") return {title: words.seoDomesticTitle, text: words.seoDomesticText};
+    return {title: null, text: words.seoOnAnimalDex};
 }
 
-function withDate(title: string, date: string | null): string {
-    return date ? `${title}, ${date}` : title;
-}
-
-export function discoverPostSeoFields(item: DiscoverTimelineItem): DiscoverPostSeo {
-    const date = dateLabel(item.date);
-    const on = date ? ` on ${date}` : "";
+/**
+ * `words` is the locale's `appHome` (English without), `dateLocale` the BCP 47 tag the date is written in. The
+ * animal's and the species' names, the scientific name and the brand stay as they are.
+ */
+export function discoverPostSeoFields(item: DiscoverTimelineItem, words: AppHomeWords = APP_HOME_WORDS_EN, dateLocale = "en-US"): DiscoverPostSeo {
+    const date = dateLabel(item.date, dateLocale);
+    const withDate = (title: string) => (date ? fillAppHome(words.seoTitleWithDate, {title, date}) : title);
+    const on = date ? ` ${fillAppHome(words.seoOnDate, {date})}` : "";
     if (item.kind === "capture") {
-        const animal = item.animalName?.trim() || "Animal";
-        const place = setting(item.contextLabel);
+        const animal = item.animalName?.trim() || words.seoAnimal;
+        const place = setting(item.contextLabel, words);
         const scientific = item.scientificName?.trim();
-        const media = item.hasVideoMedia ? " Watch the short video capture." : "";
+        const media = item.hasVideoMedia ? ` ${words.seoWatchVideo}` : "";
         return {
-            title: withDate(place.title ? `${animal} ${place.title}` : `${animal} · AnimalDex capture`, date),
-            description: `${animal}${scientific ? ` (${scientific})` : ""} ${place.text}, captured and shared on AnimalDex${on}.${media}`,
+            title: withDate(place.title ? fillAppHome(words.seoTitleWithSetting, {animal, setting: place.title}) : fillAppHome(words.seoCaptureTitle, {animal})),
+            description: fillAppHome(words.seoCaptureDescription, {subject: `${animal}${scientific ? ` (${scientific})` : ""}`, setting: place.text, on, media}),
             imageSrc: item.imageSrc,
             publishedAt: item.date,
             keywords: [
                 animal,
                 scientific ?? null,
                 item.contextLabel ? `${animal} ${item.contextLabel.toLowerCase()}` : null,
-                item.contextLabel?.toLowerCase() === "wild" ? `${animal} in the wild` : null,
-                item.hasVideoMedia ? `${animal} video` : null,
+                item.contextLabel?.toLowerCase() === "wild" ? fillAppHome(words.seoKeywordInTheWild, {animal}) : null,
+                item.hasVideoMedia ? fillAppHome(words.seoKeywordVideo, {animal}) : null,
                 "AnimalDex",
-                "animal identification"
+                words.seoKeywordIdentification
             ].filter((value): value is string => Boolean(value)),
             video: item.mediaAssets.find((asset) => asset.kind === "video" || asset.kind === "loop") ?? null
         };
     }
     if (item.kind === "alignment") {
-        const animal = item.rewardedAnimalName?.trim() || "an animal";
+        const animal = item.rewardedAnimalName?.trim() || words.seoAnAnimal;
         return {
-            title: withDate(`Daily alignment with ${animal}`, date),
-            description: `A Daily Alignment with ${animal} on AnimalDex${on}.`,
+            title: withDate(fillAppHome(words.seoAlignmentTitle, {animal})),
+            description: fillAppHome(words.seoAlignmentDescription, {animal, on}),
             imageSrc: item.imageSrc,
             publishedAt: item.date,
-            keywords: [animal, "AnimalDex", "daily alignment"],
+            keywords: [animal, "AnimalDex", words.seoKeywordAlignment],
             video: null
         };
     }
     if (item.kind === "fusion") {
         return {
-            title: withDate("Principle fusion on AnimalDex", date),
-            description: `A behavior principle fusion with ${item.receiverAnimalName || "an animal"} on AnimalDex${on}.`,
+            title: withDate(words.seoFusionTitle),
+            description: fillAppHome(words.seoFusionDescription, {animal: item.receiverAnimalName || words.seoAnAnimal, on}),
             imageSrc: item.receiverImageSrc,
             publishedAt: item.date,
-            keywords: [item.receiverAnimalName, item.donorAnimalName, "AnimalDex", "principle fusion"].filter(Boolean),
+            keywords: [item.receiverAnimalName, item.donorAnimalName, "AnimalDex", words.seoKeywordFusion].filter(Boolean),
             video: null
         };
     }
     if (item.kind === "animal-trial") {
-        const animal = item.speciesName?.trim() || "Animal";
+        const animal = item.speciesName?.trim() || words.seoAnimal;
         return {
-            title: withDate(`${animal} Trial on AnimalDex`, date),
-            description: `The ${animal} Animal Trial, taken on AnimalDex${on}.`,
+            title: withDate(fillAppHome(words.seoTrialTitle, {animal})),
+            description: fillAppHome(words.seoTrialDescription, {animal, on}),
             imageSrc: item.evidenceSrc ?? "/images/placeholders/species-no-image.svg",
             publishedAt: item.date,
-            keywords: [animal, item.principleName, "AnimalDex", "animal trial"].filter(Boolean),
+            keywords: [animal, item.principleName, "AnimalDex", words.seoKeywordTrial].filter(Boolean),
             video: null
         };
     }
     if (item.kind === "challenge") {
-        const animal = item.attacker.animalName?.trim() || "Animal";
+        const animal = item.attacker.animalName?.trim() || words.seoAnimal;
         return {
-            title: withDate(`${animal} on AnimalDex`, date),
-            description: `${animal} and ${item.defender.animalName || "another animal"} on AnimalDex${on}.`,
+            title: withDate(fillAppHome(words.seoChallengeTitle, {animal})),
+            description: fillAppHome(words.seoChallengeDescription, {animal, other: item.defender.animalName || words.seoAnotherAnimal, on}),
             imageSrc: item.attacker.imageSrc,
             publishedAt: item.date,
             keywords: [item.attacker.animalName, item.defender.animalName, "AnimalDex"].filter(Boolean),
@@ -105,11 +107,11 @@ export function discoverPostSeoFields(item: DiscoverTimelineItem): DiscoverPostS
         };
     }
     return {
-        title: withDate("AnimalDex trade", date),
-        description: `A trade of ${item.offerer.animalName || "an animal"} for ${item.receiver.animalName || "an animal"} on AnimalDex${on}.`,
+        title: withDate(words.seoTradeTitle),
+        description: fillAppHome(words.seoTradeDescription, {offered: item.offerer.animalName || words.seoAnAnimal, received: item.receiver.animalName || words.seoAnAnimal, on}),
         imageSrc: item.offerer.imageSrc,
         publishedAt: item.date,
-        keywords: [item.offerer.animalName, item.receiver.animalName, "AnimalDex", "trade"].filter(Boolean),
+        keywords: [item.offerer.animalName, item.receiver.animalName, "AnimalDex", words.seoKeywordTrade].filter(Boolean),
         video: null
     };
 }

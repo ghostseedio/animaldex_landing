@@ -16,7 +16,8 @@
  */
 
 import {POWER_APPLICATION_LIMITS, powerRefusalMessage} from "@/lib/animal-powers";
-import {type SpeciesTraining, type SpeciesTrainingQuestion, trainingRewardLine} from "@/lib/species-training";
+import {type SpeciesTraining, type SpeciesTrainingQuestion} from "@/lib/species-training";
+import {CAPTURE_WORDS_EN, fillCaptureWords, type CaptureWords} from "@/lib/capture-words";
 
 // MARK: - Copy (identical on iOS, Android and web)
 
@@ -43,10 +44,13 @@ export const FUSED_COPY = {
     lockedButton: "Try again tomorrow"
 } as const;
 
-export const taughtByLine = (teacher: string) => `Taught by ${teacher}`;
-export const bringsLine = (receiver: string, part: string) => `${receiver} brings: ${part}`;
-export const teachesLine = (teacher: string, part: string) => `${teacher} teaches: ${part}`;
-export const whenEarnedLine = (amount: number, stat: string) => `+${amount} ${stat} when earned`;
+/** The reader's words for a Fused Power: `appCapture.fused`, and the stat names from `appCapture.stats`. English without. */
+export type FusedWords = Pick<CaptureWords, "fused" | "stats">;
+
+export const taughtByLine = (teacher: string, words: FusedWords = CAPTURE_WORDS_EN) => fillCaptureWords(words.fused.taughtBy, {teacher});
+export const bringsLine = (receiver: string, part: string, words: FusedWords = CAPTURE_WORDS_EN) => fillCaptureWords(words.fused.brings, {receiver, part});
+export const teachesLine = (teacher: string, part: string, words: FusedWords = CAPTURE_WORDS_EN) => fillCaptureWords(words.fused.teaches, {teacher, part});
+export const whenEarnedLine = (amount: number, stat: string, words: FusedWords = CAPTURE_WORDS_EN) => fillCaptureWords(words.fused.whenEarned, {amount, stat});
 
 /** "intelligence" → "Intelligence", "pack_coordination" → "Pack Coordination". */
 export function statDisplayName(stat: string) {
@@ -56,6 +60,18 @@ export function statDisplayName(stat: string) {
         .split(/\s+/)
         .map((word) => (word ? word[0].toUpperCase() + word.slice(1).toLowerCase() : word))
         .join(" ");
+}
+
+/** A stat's name: the reader's word for the five the card shows, `statDisplayName` for any other. */
+export function fusedStatName(stat: string, words: FusedWords = CAPTURE_WORDS_EN) {
+    switch (stat.trim().toLowerCase()) {
+        case "dominance": return words.stats.dominance;
+        case "speed": return words.stats.speed;
+        case "size": return words.stats.size;
+        case "intelligence": return words.stats.intelligence;
+        case "rarity": return words.stats.rarity;
+        default: return statDisplayName(stat);
+    }
 }
 
 // MARK: - Model
@@ -292,41 +308,49 @@ export function decodePrepareStage(payload: unknown): "ready" | "preparing" | "u
 // MARK: - Presentation
 
 /** "+1 Intelligence", one per non-zero boost. */
-export function boostChips(boost: FusedBoost): string[] {
+export function boostChips(boost: FusedBoost, words: FusedWords = CAPTURE_WORDS_EN): string[] {
     const chips: string[] = [];
-    if (boost.primaryStat && boost.primary > 0) chips.push(`+${boost.primary} ${statDisplayName(boost.primaryStat)}`);
-    if (boost.secondaryStat && boost.secondary > 0) chips.push(`+${boost.secondary} ${statDisplayName(boost.secondaryStat)}`);
+    if (boost.primaryStat && boost.primary > 0) chips.push(`+${boost.primary} ${fusedStatName(boost.primaryStat, words)}`);
+    if (boost.secondaryStat && boost.secondary > 0) chips.push(`+${boost.secondary} ${fusedStatName(boost.secondaryStat, words)}`);
     return chips;
 }
 
-export function boostStateText(earned: boolean) {
-    return earned ? FUSED_COPY.boostOn : FUSED_COPY.boostLocked;
+export function boostStateText(earned: boolean, words: FusedWords = CAPTURE_WORDS_EN) {
+    return earned ? words.fused.boostOn : words.fused.boostLocked;
 }
 
 export type FusedStepState = "done" | "current" | "upcoming";
 
 /** The mini stepper: Training → Trial → Earned. Preparing counts as Training. */
-export function fusedSteps(stage: FusedStage): Array<{label: string; state: FusedStepState}> {
+export function fusedSteps(stage: FusedStage, words: FusedWords = CAPTURE_WORDS_EN): Array<{label: string; state: FusedStepState}> {
     const position = stage === "earned" ? 3 : stage === "proving" ? 1 : 0;
-    return [FUSED_COPY.training, FUSED_COPY.trial, FUSED_COPY.earned].map((label, index) => ({
+    return [words.fused.training, words.fused.trial, words.fused.earned].map((label, index) => ({
         label,
         state: index < position || stage === "earned" ? "done" : index === position ? "current" : "upcoming"
     }));
 }
 
+/** "+10 XP · +1 Credit": the XP part is hidden at 0, and so is the Credit part (the same line as `trainingRewardLine`). */
+function fusedRewardLine(xp: number, credits: number, words: FusedWords) {
+    const parts: string[] = [];
+    if (xp > 0) parts.push(`+${xp} XP`);
+    if (credits > 0) parts.push(fillCaptureWords(credits === 1 ? words.fused.rewardCreditOne : words.fused.rewardCreditMany, {n: credits}));
+    return parts.join(" · ");
+}
+
 /** "+10 XP" on the Training stage. */
-export function fusedTrainingRewardLine(item: FusedPower) {
-    return trainingRewardLine(item.training?.rewardXP ?? 10, 0);
+export function fusedTrainingRewardLine(item: FusedPower, words: FusedWords = CAPTURE_WORDS_EN) {
+    return fusedRewardLine(item.training?.rewardXP ?? 10, 0, words);
 }
 
 /** "+10 XP · +3 Credits · Boost on" on the proving stage. */
-export function fusedProvingRewardLine(item: FusedPower) {
-    return [trainingRewardLine(item.reward.xp, item.reward.credits), FUSED_COPY.boostOn].filter(Boolean).join(" · ");
+export function fusedProvingRewardLine(item: FusedPower, words: FusedWords = CAPTURE_WORDS_EN) {
+    return [fusedRewardLine(item.reward.xp, item.reward.credits, words), words.fused.boostOn].filter(Boolean).join(" · ");
 }
 
 /** "~15 min". */
-export function estimatedMinutesLine(minutes: number | null) {
-    return minutes && minutes > 0 ? `~${minutes} min` : null;
+export function estimatedMinutesLine(minutes: number | null, words: FusedWords = CAPTURE_WORDS_EN) {
+    return minutes && minutes > 0 ? fillCaptureWords(words.fused.minutes, {n: minutes}) : null;
 }
 
 /**
@@ -365,11 +389,11 @@ export function fusedTrainingForQuiz(item: FusedPower): SpeciesTraining | null {
 // MARK: - Refusals
 
 /** What to show for a `fused-power` or `submit_fused_training` refusal. Never a raw code. */
-export function fusedRefusalMessage(code: string, serverMessage?: string | null) {
-    if (/training_required/i.test(code)) return FUSED_COPY.trainingRequired;
-    if (/fused_power_not_ready|fused_training_not_ready|preparing_failed/i.test(code)) return FUSED_COPY.notReady;
-    if (/fused_power_not_found/i.test(code)) return "This Power is no longer on this card.";
-    if (/answers_mismatch/i.test(code)) return "Those answers did not match the questions. Try again.";
-    if (/not_authenticated|unauthorized/i.test(code)) return "Sign in to finish this Power.";
+export function fusedRefusalMessage(code: string, serverMessage?: string | null, words: FusedWords = CAPTURE_WORDS_EN) {
+    if (/training_required/i.test(code)) return words.fused.trainingRequired;
+    if (/fused_power_not_ready|fused_training_not_ready|preparing_failed/i.test(code)) return words.fused.notReady;
+    if (/fused_power_not_found/i.test(code)) return words.fused.notFound;
+    if (/answers_mismatch/i.test(code)) return words.fused.answersMismatch;
+    if (/not_authenticated|unauthorized/i.test(code)) return words.fused.signInToFinish;
     return powerRefusalMessage(code, serverMessage);
 }

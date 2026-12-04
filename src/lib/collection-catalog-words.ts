@@ -83,7 +83,14 @@ export const CATALOG_WORDS_EN = {
     sortMostLinkedNote: "Shows tags with the most linked animals first",
     sortLessonsNote: "Sorts lesson names from A to Z",
     sortIndexNumber: "Index number",
-    sortIndexNumberNote: "Uses the lowest linked AnimalDex index"
+    sortIndexNumberNote: "Uses the lowest linked AnimalDex index",
+    sdChipLow: "LOW",
+    sdChipMid: "MID",
+    sdChipHigh: "HIGH",
+    sdChipLowTitle: "Low Frequency",
+    sdChipMidTitle: "Mid Frequency",
+    sdChipHighTitle: "High Frequency",
+    sdChipUnknownTitle: "Frequency"
 };
 
 export type CollectionCatalogWords = typeof CATALOG_WORDS_EN;

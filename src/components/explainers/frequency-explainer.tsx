@@ -7,6 +7,20 @@ import {FrequencyStateChip} from "@/components/animal-detail/system-dynamics/fre
 import {getSpeciesArtworkRoute} from "@/data/species-artwork";
 import type {FrequencyLesson} from "@/lib/frequency-lessons";
 import {domainDisplayTitle, frequencyColor} from "@/lib/system-dynamics";
+import type {PageTrialsWords} from "@/lib/page-trials-words";
+
+/** The explainer's chrome in the reader's words (pageTrials; the English is page-trials-words.ts's). */
+export type FrequencyExplainerWords = Pick<PageTrialsWords, "freqExplainerEyebrow" | "freqExplainerTitle" | "freqExplainerDescription" | "freqExplainerPause" | "freqExplainerPlay" | "freqExplainerSeenIn" | "freqCardWaveLabel">;
+const FREQUENCY_EXPLAINER_WORDS_EN: FrequencyExplainerWords = {
+    freqExplainerEyebrow: "Frequency, read as a lesson",
+    freqExplainerTitle: "Every animal runs at a tempo. The tempo tells you how to live its lesson.",
+    freqExplainerDescription: "How often an animal commits effort, and how long each commitment lasts, is its frequency. Here are four, each traced from a real species' behaviour.",
+    freqExplainerPause: "Pause",
+    freqExplainerPlay: "Play",
+    freqExplainerSeenIn: "Seen in {domain}",
+    freqCardWaveLabel: "{name} behaviour rhythm"
+};
+const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (match, name: string) => (name in values ? values[name] : match));
 
 /** A lesson with its species' real snapshot row, looked up on the server. */
 export type FrequencyExplainerItem = FrequencyLesson & {
@@ -26,15 +40,15 @@ const NO_DOMAINS: NonNullable<FrequencyLesson["seenIn"]> = [];
  * what that tempo means for its lesson; the two-speed card also steps through
  * where the same pattern turns up outside nature.
  */
-export default function FrequencyExplainer({items}: {items: FrequencyExplainerItem[]}) {
+export default function FrequencyExplainer({items, words = FREQUENCY_EXPLAINER_WORDS_EN}: {items: FrequencyExplainerItem[]; words?: FrequencyExplainerWords}) {
     return (
         <ExplainerShell
             id="frequency-explainer"
-            eyebrow="Frequency, read as a lesson"
-            title="Every animal runs at a tempo. The tempo tells you how to live its lesson."
-            description="How often an animal commits effort, and how long each commitment lasts, is its frequency. Here are four, each traced from a real species' behaviour."
-            pauseLabel="Pause"
-            playLabel="Play"
+            eyebrow={words.freqExplainerEyebrow}
+            title={words.freqExplainerTitle}
+            description={words.freqExplainerDescription}
+            pauseLabel={words.freqExplainerPause}
+            playLabel={words.freqExplainerPlay}
             seconds={STEP_SECONDS}
             tabs={items.map((item) => ({
                 key: item.key,
@@ -43,12 +57,12 @@ export default function FrequencyExplainer({items}: {items: FrequencyExplainerIt
                 tint: frequencyColor(item.frequencies[item.frequencies.length - 1])
             }))}
         >
-            {({index, motion}) => <FrequencyPanel item={items[index]} motion={motion} />}
+            {({index, motion}) => <FrequencyPanel item={items[index]} motion={motion} words={words} />}
         </ExplainerShell>
     );
 }
 
-function FrequencyPanel({item, motion}: {item: FrequencyExplainerItem; motion: boolean}) {
+function FrequencyPanel({item, motion, words}: {item: FrequencyExplainerItem; motion: boolean; words: FrequencyExplainerWords}) {
     const gradientId = useId();
     const [seen, setSeen] = useState(motion ? -1 : 0);
     const domains = item.seenIn ?? NO_DOMAINS;
@@ -89,7 +103,7 @@ function FrequencyPanel({item, motion}: {item: FrequencyExplainerItem; motion: b
                 {item.pathD ? (
                     // Drawn on left to right with a clip reveal (welcome-wave-draw): a dash
                     // animation can't work with non-scaling strokes.
-                    <svg viewBox={item.viewBox} preserveAspectRatio="none" className={`h-24 w-full md:h-28 ${motion ? "welcome-wave-draw" : ""}`} role="img" aria-label={item.waveDescription ?? `${item.name} behaviour rhythm`}>
+                    <svg viewBox={item.viewBox} preserveAspectRatio="none" className={`h-24 w-full md:h-28 ${motion ? "welcome-wave-draw" : ""}`} role="img" aria-label={item.waveDescription ?? fill(words.freqCardWaveLabel, {name: item.name})}>
                         {colors.length > 1 ? (
                             <defs>
                                 <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
@@ -121,7 +135,7 @@ function FrequencyPanel({item, motion}: {item: FrequencyExplainerItem; motion: b
                         {/* One at a time while moving; all three at once for reduced motion. */}
                         {(motion ? (line ? [line] : []) : domains).map((shown) => (
                             <div key={`${seen}-${shown.domain}`} className={motion ? "welcome-rise-in" : ""}>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary-300">Seen in {domainDisplayTitle(shown.domain)}</p>
+                                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary-300">{fill(words.freqExplainerSeenIn, {domain: domainDisplayTitle(shown.domain)})}</p>
                                 <p className="mt-1 text-base font-semibold text-white">{shown.text}</p>
                             </div>
                         ))}
