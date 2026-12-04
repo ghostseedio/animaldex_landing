@@ -436,6 +436,7 @@ import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
+import {feedGuildOf, feedSeed, pickAt, pickPose, type FeedGuild} from "@/ark-scene/fish-feed";
 import {PeacockFans, TRAIN_FAN_CLIP, TRAIN_FAN_KINDS, trainFanOpen, trainRattle} from "@/ark-scene/peacock-fan";
 import {BEETLE_FLIGHT_CLIPS, BeetleWings, beetleOpen} from "@/ark-scene/beetle-wings";
 import {coatTint, MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
@@ -685,7 +686,7 @@ type RideMemo = {
  * EATING gap C (`chew.ts`): its model's jaw set on its material from the mouth table (once; the table loads lazily on the
  * first chewer drawn). False until it can chew: no mouth for the kind, or the table not in yet.
  */
-function setJaw(material: Material | Material[], slug: string, fallback: string, facing: number): boolean {
+function setJaw(material: Material | Material[], slug: string, fallback: string, facing: number, rasp: boolean): boolean {
     const m = Array.isArray(material) ? material[0] : material;
     const u = m?.userData?.arkUniforms as Record<string, {value: unknown}> | undefined;
     const jawX = u?.arkJawX?.value as Vector4 | undefined;
@@ -700,10 +701,16 @@ function setJaw(material: Material | Material[], slug: string, fallback: string,
         return false;
     }
     const eyes = (speciesLook(slug, null, facing) ?? speciesLook(fallback, null, facing))?.eyes;
-    const jaw = jawUniform(mouth, eyes && eyes.left[0] < 1e3 ? eyes.left : null);
+    const jaw = jawUniform(mouth, eyes && eyes.left[0] < 1e3 ? eyes.left : null, rasp);
     (u.arkJaw.value as Vector4).set(...jaw.a);
     jawX.set(...jaw.b);
     return true;
+}
+
+/** EATING gap B (`fish-feed.ts`): its feeding guild, worked out once (null: not a fish we feed; a seahorse holds on). */
+function feedOf(entry: Entry, plan: string): FeedGuild | null {
+    if (entry.feed === undefined) entry.feed = isSeahorse(entry.animal.model_slug) ? null : feedGuildOf(entry.animal.model_slug, plan || null);
+    return entry.feed;
 }
 
 type Entry = {
@@ -907,6 +914,8 @@ type Entry = {
     sexDim?: number;
     /** EATING gap C: its own seed for its cud bouts (`chew.ts`). */
     chewSeed?: number;
+    /** EATING gap B: its feeding guild as a fish (`feedOf`; undefined until worked out). */
+    feed?: FeedGuild | null;
     /** Its gait (`rig-player.ts` stepGait): its pace and step cycle by the distance it covers, rigged or not. */
     gait?: Gait | null;
     /** A rigged animal on the ground walks about its spot now and then (`stepWander`). */
@@ -7237,7 +7246,15 @@ const walkOf = (slug: string): number => {
         // A water species (`sea-depth.ts`): in its depth band, its whole body under the surface (a floater on it, a
         // bottom-dweller on the floor, an octopus in its hole), an air-breather up for air when its state says so.
         // (Only where it is placed in the water: a penguin or a seal standing on its shore has a band for its swims, not for its rest.)
-        if (entry.depth && entry.place.water && !entry.visitor && entry.air <= 0.001) return waterPose(entry, entry.depth, modelHeight, time);
+        if (entry.depth && entry.place.water && !entry.visitor && entry.air <= 0.001) {
+            const at = waterPose(entry, entry.depth, modelHeight, time);
+            // EATING gap B (owner 12-05, `fish-feed.ts`): a fish at a pick, tipped toward its food and reaching, down to the
+            // bed (its nose at it) or up under the surface; not while up for air or asleep.
+            const feed = !reducedMotion && !entry.state.asleep && !at.water?.breath && waterMotion(entry.depth) === "swim" ? feedOf(entry, plan) : null;
+            const pick = feed ? pickAt(feed, clockNow(), feedSeed(entry.animal.id)) : null;
+            if (!pick || pick.k <= 0) return at;
+            return pickPose(at, pick, entry.length, modelHeight, at.water?.floorY ?? heightAt(at.x, at.z), at.water?.surface ?? ARK_ENVIRONMENT.seaLevel.value);
+        }
         // The reef's and the sea's bottom-dwellers (crabs, octopus, stars): on the sea floor.
         if (!entry.depth && atSeaOf(entry) && entry.layer.mode === "floor") {
             const sway = reducedMotion ? 0 : Math.sin(time * 0.25 + entry.phase * 9) * 0.25 * (1 - entry.rest);
@@ -9087,7 +9104,12 @@ const walkOf = (slug: string): number => {
             if (entry.depth && creep !== null) entry.loop += dt * creep * Math.max(entry.length, 0.02) / Math.max(waterLoopRadius("walk", entry.phase, entry.length), 0.1) * (entry.phase > 0.5 ? 1 : -1) * pace;
             // (SEAHORSE: round its small loop at its own slow pace, only while it has let go: `wildDrifting`.)
             else if (entry.depth && isSeahorse(slug) && waterMotion(entry.depth) === "swim") entry.loop += reducedMotion ? 0 : (dt * (seahorsePaces(entry.trueLength).cruise * WILD_SEAHORSE_PACE / Math.max(entry.trueLength, 0.01)) * entry.length / Math.max(wildLoopRadius(entry.phase, entry.length), 0.1)) * (entry.phase > 0.5 ? 1 : -1) * pace * wildDrifting(clockNow(), entry.phase);
-            else if (entry.depth) entry.loop += dt * (0.05 + entry.phase * 0.05) * (entry.phase > 0.5 ? 1 : -1) * pace * entry.pace * waterPace(waterMotion(entry.depth));
+            else if (entry.depth) {
+                // (EATING gap B: a fish slows to a stop at each pick, `fish-feed.ts`.)
+                const feed = !reducedMotion && !entry.state.asleep && waterMotion(entry.depth) === "swim" ? feedOf(entry, plan) : null;
+                const picking = feed ? pickAt(feed, clockNow(), feedSeed(entry.animal.id)).pace : 1;
+                entry.loop += dt * (0.05 + entry.phase * 0.05) * (entry.phase > 0.5 ? 1 : -1) * pace * entry.pace * waterPace(waterMotion(entry.depth)) * picking;
+            }
             else if (atSeaOf(entry) && SWIMMING_PLANS.has(plan)) entry.loop += dt * (0.05 + entry.phase * 0.05) * (entry.phase > 0.5 ? 1 : -1) * pace * entry.pace;
             else if (entry.air > 0.001) entry.loop += dt * (0.16 + entry.phase * 0.08) * pace * entry.pace;
             // A flyer comes down to its roost to sleep and takes to the air again awake (an act flies its own path).
@@ -10269,7 +10291,7 @@ const walkOf = (slug: string): number => {
             // ruminant chewing its cud), in the body channel when nothing else uses it (near only).
             if (lookAttr && level === "near" && !reducedMotion && lookAttr.getW(index) === 0) {
                 const chew = chewNow({slug: animal.model_slug, plan: model.behaviour?.plan, beat: entry.steered ? null : entry.sched?.pose?.beat, doing: entry.steered ? null : entry.sched?.pose?.doing, clip: entry.rig?.now.name, asleep: Boolean(slept) || Boolean(entry.state?.asleep), meal: act?.meal, t: worldMs() / 1000, seed: (entry.chewSeed ??= chewSeed(animal.id))});
-                if (chew && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0)) lookAttr.setW(index, chewChannel(chew.style, chew.gain));
+                if (chew && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, chew.style === "rasp")) lookAttr.setW(index, chewChannel(chew.style, chew.gain));
             }
             // Grazing or browsing on its rig, the head stays where the clip puts it: the look only turns it sideways.
             if (lookAttr && !forcedLook && rig && state && (state.now.name === "graze" || state.now.name === "browse")) lookAttr.setY(index, 0);

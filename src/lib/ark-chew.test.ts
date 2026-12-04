@@ -5,7 +5,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {CHEW_HZ, CHEW_STYLES, BOLUS_CHEW_S, BOLUS_PAUSE_S, CUD_ON_S, CUD_PERIOD_S, chewChannel, chewNow, chewSeed, chewStyleOf, chewsCud, cudGain, jawUniform, readChewChannel, type ChewInput} from "@/ark-scene/chew";
+import {CHEW_HZ, CHEW_STYLES, RASP_ON_S, RASP_PERIOD_S, RASP_RADIUS, BOLUS_CHEW_S, BOLUS_PAUSE_S, CUD_ON_S, CUD_PERIOD_S, chewChannel, chewNow, chewSeed, chewStyleOf, chewsCud, cudGain, jawUniform, readChewChannel, type ChewInput} from "@/ark-scene/chew";
 import {mouthOf, setMouths} from "@/ark-scene/meal-mouth";
 import {speciesLook} from "@/ark-scene/animal-look";
 
@@ -118,7 +118,7 @@ test("the shader keeps the same rates, reads the chew only from a negative chann
     const jaw = src.slice(src.indexOf("const JAW_VERTEX"), src.indexOf("`;", src.indexOf("const JAW_VERTEX")));
     assert.ok(jaw.includes("arkLook.w <= -1.0"), "the chew only from a negative channel");
     assert.ok(jaw.includes("arkJawX.w > 0.5"), "only on a model with its jaw set");
-    const hz = /float chewHz = chewStyle < 0\.5 \? ([\d.]+) : chewStyle < 1\.5 \? ([\d.]+) : chewStyle < 2\.5 \? ([\d.]+) : chewStyle < 3\.5 \? ([\d.]+) : ([\d.]+);/.exec(jaw);
+    const hz = /float chewHz = chewStyle < 0\.5 \? ([\d.]+) : chewStyle < 1\.5 \? ([\d.]+) : chewStyle < 2\.5 \? ([\d.]+) : chewStyle < 3\.5 \? ([\d.]+) : chewStyle < 4\.5 \? ([\d.]+) : ([\d.]+);/.exec(jaw);
     assert.ok(hz, "the rate table");
     assert.deepEqual(hz!.slice(1).map(Number), CHEW_STYLES.map((s) => CHEW_HZ[s]));
     // (Chewing the cud, slower than at its food: Beauchemin 1991.)
@@ -128,4 +128,34 @@ test("the shader keeps the same rates, reads the chew only from a negative chann
     assert.ok(vertex > src.indexOf("vec4 arkSleep =") && vertex < src.indexOf("${IDLE}", vertex), "before the skin");
     assert.ok(src.slice(src.indexOf("const IDLE"), src.indexOf("`;", src.indexOf("const IDLE"))).includes("arkSkin"));
     assert.ok(/uniform vec4 arkJaw;/.test(src) && /uniform vec4 arkJawX;/.test(src));
+});
+
+test("a snail or a slug rasps with its radula in feeding bouts, awake; a seahorse or a snailfish does not", () => {
+    for (const slug of ["giant-african-land-snail", "pointed-snail", "asian-tramp-snail", "grovesnail", "leaf-eating-slug", "leopard-slug", "red-slug", "semi-slug", "flamed-tigersnail", "periwinkle"]) {
+        assert.equal(chewStyleOf(slug, "invertebrate"), "rasp", slug);
+    }
+    assert.equal(chewStyleOf("lined-seahorse", "fish"), null);
+    assert.equal(chewStyleOf("snailfish", "fish"), null);
+    const snail = {...base, slug: "giant-african-land-snail", plan: "invertebrate"};
+    let on = 0;
+    for (let t = 0; t < RASP_PERIOD_S; t += 0.5) if (chewNow({...snail, t})?.style === "rasp") on++;
+    assert.ok(Math.abs(on / (RASP_PERIOD_S * 2) - RASP_ON_S / RASP_PERIOD_S) < 0.03);
+    assert.equal(chewNow({...snail, t: 10, seed: 0, asleep: true}), null);
+    assert.ok(CHEW_HZ.rasp < 1, "a rasp every few seconds");
+    // (The channel: style 5 reads back.)
+    assert.equal(readChewChannel(chewChannel("rasp", 0.5))!.style, "rasp");
+    // The shader pushes the mouth out for a rasp rather than turning a jaw.
+    const src = readFileSync("src/ark-scene/animal-material.ts", "utf8");
+    assert.ok(/chewStyle > 4\.5\) \{[\s\S]{0,900}transformed\.z \+= rasp/.test(src));
+    // Round the snail's mouth: a ball about its centre (its mouth lies inside the head, under it).
+    const file = JSON.parse(readFileSync("src/ark-scene/mouths.json", "utf8")) as {species: Record<string, number[]>};
+    setMouths(file.species);
+    try {
+        const m = mouthOf("giant-african-land-snail")!;
+        const {a, b} = jawUniform(m, null, true);
+        assert.deepEqual([b[0], a[2], a[1]], [m.centre[0], m.centre[1], m.centre[2]]);
+        assert.equal(b[1], RASP_RADIUS);
+    } finally {
+        setMouths(null);
+    }
 });

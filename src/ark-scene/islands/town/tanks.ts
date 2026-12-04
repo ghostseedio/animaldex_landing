@@ -26,6 +26,7 @@ import {townHouseholds, type Household, type ZooEnclosure} from "@/ark-scene/isl
 import {APRON, homeDoors} from "@/ark-scene/islands/town/doors";
 import {aquariumHall, caveTurn, caveVisit, fitsSwim, hallLoop, hallTankOf, inAquariumHall, type LoopAt} from "@/ark-scene/islands/town/aquarium-hall";
 import {modelBase} from "@/ark-scene/grounding/base";
+import {feedClock, feedGuildOf, feedSeed, pickAt, pickPose} from "@/ark-scene/fish-feed";
 import {bodyAxisExtent} from "@/ark-scene/stats";
 import {fitInWater,speciesDepth, swimRange, bandCycle, breathAt, waterMotion, type DepthBand, type SpeciesDepth, type WaterSpec} from "@/ark-scene/sea-depth";
 
@@ -240,10 +241,14 @@ export function tankPose(tank: Tank, animal: {id: string; model_slug: string; zo
     if (tank.swim) {
         // p2 (aqua): a hall tank: its racetrack loop and cave visits; anyone else keeps to its swim room (off the rockwork).
         const hall = hallPose(tank, animal, length, height, plan, depth, motion, clock, roster);
+        // (Not in a hall tank: its residents' lanes, caves and glass are laid out for their bodies as they swim.)
         if (hall) return hall;
         tank = swimRoomOf(tank);
     }
     const seed = unit(id, "seed");
+    // EATING gap B (`fish-feed.ts`): its loop pauses at each pick (its clock with the picks' stops taken out).
+    const feed = clock > 0 && motion === "swim" ? feedGuildOf(animal.model_slug, plan) : null;
+    const loopClock = feed ? feedClock(feed, clock, feedSeed(id)) : clock;
     const c = Math.cos(tank.rot);
     const s = Math.sin(tank.rot);
     const toWorld = (lx: number, lz: number): Pt => ({x: tank.x + lx * c - lz * s, z: tank.z + lx * s + lz * c});
@@ -261,7 +266,7 @@ export function tankPose(tank: Tank, animal: {id: string; model_slug: string; zo
     const pace = motion === "swim" ? Math.min(Math.max(0.08 + 0.28 * length, 0.05), 0.55) * (0.7 + 0.6 * unit(id, "pace")) : motion === "float" ? 0.04 : motion === "walk" ? 0.025 : 0;
     const radius = Math.max((a + b) / 2, 0.02);
     const dir = unit(id, "dir") < 0.5 ? -1 : 1;
-    const angle = seed * Math.PI * 2 + (dir * pace * clock) / radius;
+    const angle = seed * Math.PI * 2 + (dir * pace * loopClock) / radius;
     let lx = ox + Math.cos(angle) * a;
     let lz = oz + Math.sin(angle) * b;
     // Heading along the loop (models face +z: forward is (sin yaw, cos yaw)).
@@ -300,7 +305,24 @@ export function tankPose(tank: Tank, animal: {id: string; model_slug: string; zo
     }
     const fitted = fitInWater(spec, height);
     // (A gentle pitch only while it changes depth; level otherwise.)
-    return {x: p.x, z: p.z, yaw, pitch: 0, base: fitted.base, spec, motion};
+    return fedInTank({x: p.x, z: p.z, yaw, pitch: 0, base: fitted.base, spec, motion}, tank, animal, plan, length, height, clock);
+}
+
+/**
+ * EATING gap B (owner 12-05, `fish-feed.ts`): a fish at a pick: tipped toward its food, reached forward, and down to
+ * the sand (its nose at it) or up under the surface. Never with the clock stopped (reduced motion).
+ */
+function fedInTank(pose: TankPose, tank: Tank, animal: {id: string; model_slug: string}, plan: string | null, length: number, height: number, clock: number): TankPose {
+    if (clock <= 0 || pose.motion !== "swim") return pose;
+    const guild = feedGuildOf(animal.model_slug, plan);
+    if (!guild) return pose;
+    const at = pickAt(guild, clock, feedSeed(animal.id));
+    if (at.k <= 0) return pose;
+    // (Its reach within its loop's margin from the glass, `tankPose`: half a body and 0.08 m + 0.05 of its length; a body
+    // as long as the tank is wide 0.04 m at the ends.)
+    const long = length > Math.min(tank.w, tank.d) - 0.12;
+    const pick = {...at, reach: Math.min(at.reach, (0.9 * (long ? 0.04 : 0.08 + 0.05 * length)) / Math.max(length, 0.01))};
+    return pickPose(pose, pick, length, height, tank.floor, tank.top);
 }
 
 // MARK: - p2 (aqua): swimming in the hall's tanks

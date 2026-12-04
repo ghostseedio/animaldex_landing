@@ -392,14 +392,15 @@ mat4 arkSkinAt(vec3 at) {
  * `arkLook.w` packed negative, w = -(1 + style + gain * 0.99) (lane L2's swimmers and crawlers use w >= 1). The lower
  * jaw (ahead of the jaw joint, below the line from the joint to the mouth's corner, within the jaw's width: `chew.ts`
  * jawUniform) turns down about the joint and swings across by its style: grind (ruminants: wide side to side, a small drop), ellipse (horses: across and down), gnaw (rodents and
- * lagomorphs: fast, up and down), shear (carnivores and the rest: up and down). Rates as `CHEW_HZ`.
+ * lagomorphs: fast, up and down), shear (carnivores and the rest: up and down), cud (a ruminant's grind, slower), rasp
+ * (gastropods: the mouth pushed out and drawn back). Rates as `CHEW_HZ`.
  */
 const JAW_VERTEX = `
 if (arkLook.w <= -1.0 && arkJawX.w > 0.5) {
     float chewK = -arkLook.w - 1.0;
     float chewStyle = floor(chewK);
     float chewGain = clamp((chewK - chewStyle) / 0.99, 0.0, 1.0);
-    float chewHz = chewStyle < 0.5 ? 1.3 : chewStyle < 1.5 ? 1.15 : chewStyle < 2.5 ? 2.6 : chewStyle < 3.5 ? 2.0 : 1.0;
+    float chewHz = chewStyle < 0.5 ? 1.3 : chewStyle < 1.5 ? 1.15 : chewStyle < 2.5 ? 2.6 : chewStyle < 3.5 ? 2.0 : chewStyle < 4.5 ? 1.0 : 0.33;
     float chewOpen = chewStyle < 0.5 ? 0.065 : chewStyle < 1.5 ? 0.08 : chewStyle < 2.5 ? 0.09 : chewStyle < 3.5 ? 0.13 : 0.065;
     float chewAcross = chewStyle < 0.5 ? 0.28 : chewStyle < 1.5 ? 0.2 : chewStyle < 2.5 ? 0.05 : chewStyle < 3.5 ? 0.0 : 0.28;
     float chewPhase = arkClock * 6.28318 * chewHz + arkInstance.x * 53.0;
@@ -411,7 +412,15 @@ if (arkLook.w <= -1.0 && arkJawX.w > 0.5) {
         * (1.0 - smoothstep(jawTop - jawBand * 0.5, jawTop + jawBand * 0.5, transformed.y))
         * smoothstep(arkJaw.z - 3.0 * max(arkJaw.x - arkJaw.z, jawBand) - jawBand, arkJaw.z - 3.0 * max(arkJaw.x - arkJaw.z, jawBand), transformed.y)
         * (1.0 - smoothstep(arkJawX.y, arkJawX.y * 1.4, abs(transformed.x - arkJawX.x)));
-    if (jawIn > 0.001) {
+    if (chewStyle > 4.5) {
+        // (rasp: a snail's or a slug's radula: round the mouth (a ball of arkJawX.y about it), the head's underside pushed
+        // out forward and down and drawn back, quick out, slow back.)
+        float raspIn = 1.0 - smoothstep(arkJawX.y * 0.4, arkJawX.y, distance(transformed, vec3(arkJawX.x, arkJaw.z, arkJaw.y)));
+        float raspU = fract(chewPhase / 6.28318);
+        float rasp = chewGain * raspIn * arkJawX.y * 0.2 * (raspU < 0.3 ? smoothstep(0.0, 0.3, raspU) : 1.0 - smoothstep(0.3, 1.0, raspU));
+        transformed.z += rasp;
+        transformed.y -= rasp * 0.5;
+    } else if (jawIn > 0.001) {
         float drop = chewGain * jawIn * chewOpen * (0.5 - 0.5 * cos(chewPhase));
         float dy = transformed.y - arkJaw.x;
         float dz = transformed.z - arkJaw.y;

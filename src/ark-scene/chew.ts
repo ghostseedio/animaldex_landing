@@ -22,19 +22,29 @@
 
 import type {ModelMouth} from "@/ark-scene/meal-mouth";
 
-/** The styles as packed (index); "cud" is a ruminant grinding its cud, slower than at its food. */
-export const CHEW_STYLES = ["grind", "ellipse", "gnaw", "shear", "cud"] as const;
+/**
+ * The styles as packed (index); "cud" is a ruminant grinding its cud, slower than at its food; "rasp" a snail's or a
+ * slug's radula (EATING gap B, molluscs: its mouth pushes out and back, not a jaw turning).
+ */
+export const CHEW_STYLES = ["grind", "ellipse", "gnaw", "shear", "cud", "rasp"] as const;
 export type ChewStyle = (typeof CHEW_STYLES)[number];
 
 /** Chews a second, by style. The shader keeps the same table (`JAW_VERTEX`). */
-export const CHEW_HZ: Record<ChewStyle, number> = {grind: 1.3, ellipse: 1.15, gnaw: 2.6, shear: 2, cud: 1.0};
+export const CHEW_HZ: Record<ChewStyle, number> = {grind: 1.3, ellipse: 1.15, gnaw: 2.6, shear: 2, cud: 1.0, rasp: 0.33};
 
 const RUMINANT = /(^|-)(deer|chital|sambar|elk|wapiti|moose|caribou|reindeer|muntjac|antelope|gazelle|impala|kudu|eland|oryx|wildebeest|gnu|buffalo|bison|cattle|cow|ox|yak|banteng|gaur|zebu|goat|sheep|ibex|markhor|chamois|tahr|giraffe|okapi|camel|alpaca|llama|vicuna|guanaco|pronghorn|duiker|dik-dik|springbok|nilgai|blackbuck|serow|goral|takin|muskox|musk-ox|bongo|nyala|bushbuck|waterbuck|kob|lechwe|reedbuck|hartebeest|topi|addax|saiga|anoa|tamaraw|mouflon|urial|argali|bighorn|bharal|gemsbok|sitatunga|gerenuk|steenbok|klipspringer|aoudad|chevrotain|mouse-deer)(-|$)/;
+/**
+ * Gastropods rasp with the radula: the odontophore pushed out of the mouth against the food and drawn back, about one
+ * rasp every 3 s (the pond snail's feeding rhythm, 15-20 a minute: Benjamin & Elliott 1989, J. Neurophysiol. 61:1),
+ * gliding on as they feed.
+ */
+const GASTROPOD = /(^|-)(snail|grovesnail|tigersnail|slug|periwinkle|whelk|conch|limpet|abalone|nudibranch|sea-hare|cowrie|winkle)(-|$)/;
 const EQUID = /(^|-)(horse|donkey|zebra|ass|onager|kiang|tapir|rhinoceros|rhino|pony|mule)(-|$)/;
 const GNAWER = /(^|-)(rabbit|hare|cottontail|jackrabbit|squirrel|chipmunk|marmot|groundhog|woodchuck|prairie-dog|rat|mouse|hamster|gerbil|guinea-pig|capybara|coypu|nutria|agouti|paca|porcupine|degu|chinchilla|beaver|vole|lemming|dormouse|pika|cavy|mara|jerboa|gopher|hyrax|wombat|wallaby|kangaroo|quokka|pademelon)(-|$)/;
 
 /** The kind's chewing style, or null for a kind that does not chew (birds, reptiles, fish, insects ...). */
 export function chewStyleOf(slug: string, plan: string | null | undefined): Exclude<ChewStyle, "cud"> | null {
+    if (GASTROPOD.test(slug)) return "rasp";
     if (RUMINANT.test(slug)) return "grind";
     if (EQUID.test(slug)) return "ellipse";
     if (GNAWER.test(slug)) return "gnaw";
@@ -64,6 +74,16 @@ export function cudGain(t: number, seed: number): number {
     return Math.min(1, inBolus, BOLUS_CHEW_S - inBolus);
 }
 
+/** A snail's feeding bouts: in a period of `RASP_PERIOD_S` it rasps the first `RASP_ON_S`, eased over a second. */
+export const RASP_PERIOD_S = 90;
+export const RASP_ON_S = 55;
+
+/** A gastropod's rasping now (0-1), by the clock (s) and its own seed (0-1). */
+export function raspGain(t: number, seed: number): number {
+    const u = (((t + seed * RASP_PERIOD_S) % RASP_PERIOD_S) + RASP_PERIOD_S) % RASP_PERIOD_S;
+    return u >= RASP_ON_S ? 0 : Math.min(1, u, RASP_ON_S - u);
+}
+
 export type ChewInput = {
     slug: string;
     plan: string | null | undefined;
@@ -89,6 +109,11 @@ export function chewNow(i: ChewInput): {style: ChewStyle; gain: number} | null {
     // Grazing and browsing: it chews between bites, and crops as it bites.
     if (i.beat === "chew") return {style, gain: 1};
     if (i.beat === "bite" && (i.doing === "graze" || i.doing === "browse" || i.doing === "forage")) return {style, gain: 0.45};
+    // A snail or a slug awake rasps in feeding bouts as it glides (its creep out and back, `microPose`).
+    if (style === "rasp") {
+        const gain = raspGain(i.t, i.seed);
+        return gain > 0 ? {style, gain} : null;
+    }
     // Lying (or standing) at rest, awake: a ruminant chews its cud.
     const resting = i.doing === "rest" || i.beat === "rest" || i.clip === "lie" || i.clip === "rest";
     if (resting && chewsCud(i.slug)) {
@@ -120,8 +145,11 @@ export function readChewChannel(w: number): {style: ChewStyle; gain: number} | n
  * from there to the mouth's corner; without eyes, about the talking model's hinge.
  * `a` = (pivot y, pivot z, mouth line y, the jaw's front z); `b` = (mouth centre x, the jaw's half width, the soft band, on).
  */
-export function jawUniform(m: ModelMouth, eye?: readonly [number, number, number] | null): {a: [number, number, number, number]; b: [number, number, number, number]} {
+export function jawUniform(m: ModelMouth, eye?: readonly [number, number, number] | null, rasp = false): {a: [number, number, number, number]; b: [number, number, number, number]} {
     const [cx, cy, cz] = m.centre;
+    // A gastropod's mouth lies under its head, inside it (the talking model's cavity): the rasp moves the head's
+    // underside round it, a ball of RASP_RADIUS (the models' unit length 1) about its centre: (y, z, y, z), (x, radius).
+    if (rasp) return {a: [cy, cz, cy, cz], b: [cx, RASP_RADIUS, RASP_RADIUS * 0.5, 1]};
     const [rx, , rz] = m.radii;
     const [, hy, hz] = m.hinge;
     const mouthY = Math.min(cy, hy);
@@ -136,6 +164,9 @@ export function jawUniform(m: ModelMouth, eye?: readonly [number, number, number
     const half = Math.max(rx, 0.012) * 1.7;
     return {a: [hy, hz, mouthY, front], b: [cx, half, Math.max((front - hz) * 0.2, 0.006), 1]};
 }
+
+/** A rasp's reach round the mouth (mesh units: the models are 1 long). */
+export const RASP_RADIUS = 0.08;
 
 /** A stable seed (0-1) from an id. */
 export function chewSeed(id: string): number {
