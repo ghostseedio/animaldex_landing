@@ -65,14 +65,21 @@ export function perchSteer(s: Pick<MoverState, "x" | "y" | "z" | "mode">, input:
  */
 export const PERCH_GIVE_UP_TURN = 1.5 * Math.PI;
 
-/** What F's landing finds under it: ground (or a roof, a rock) to come down on; water it settles on (a swimmer); water it can't. */
-export function landBelow(canSwim: boolean, cell: {depth: number} | null): "land" | "settle" | "water" {
+/**
+ * What F's landing finds under it: ground (or a roof, a rock) to come down on; water it settles on (a swimmer); water it
+ * can't; or dry ground a swimmer that never stands on land (a grebe, a loon: `stands` false) can't (PC-FEEL, the owner
+ * 2026-12-04: a grebe asked to land over the bank glided down to it and hung there, forward doing nothing).
+ */
+export function landBelow(canSwim: boolean, cell: {depth: number} | null, stands = true): "land" | "settle" | "water" | "dry" {
+    if (!stands && canSwim && !(cell && cell.depth > 0)) return "dry";
     if (!cell || cell.depth <= 0.3) return "land";
     return canSwim ? "settle" : "water";
 }
 
 /** The HUD's word for a landing F can't make here (it flies straight on, level, on its wing beats). */
 export const NO_LANDING_WATER = "Water below: nowhere to land";
+/** The HUD's word over land for a bird that lands only on water (it flies straight on, level). */
+export const NO_LANDING_DRY = "Land below: it lands only on water";
 
 /**
  * A held landing's input (F with no branch in reach, or a branch given up): straight down onto what is below, along the

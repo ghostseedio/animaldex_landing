@@ -313,6 +313,7 @@ import type {AttachTag} from "@/ark-scene/world-sampler";
 import {ISLANDS as CONTROL_ISLANDS} from "@/ark-control/islands";
 import {ReactiveLayer, offsetShare, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
 import {wrapAngle as encounterWrap} from "@/ark-scene/head-look";
+import {holdsAtPress, RISE_CLIPS, steerPeekDone, SteerHold} from "@/ark-scene/steer-hold";
 import {reactiveWorldQueries, type ReactiveWorldQueries} from "@/ark-scene/reactive-world";
 import {canEat, intelProfile} from "@/ark-scene/intelligence-profile";
 import {wildGroundStream} from "@/ark-scene/islands/wild/render/ground-stream";
@@ -1979,6 +1980,17 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let censusTick: ((nowMs: number) => void) | null = null;
     let puppetMovedAt = 0;
     let puppetSince = 0;
+    /** PC-FEEL: another animal tapped while steering, its card shown for a moment (`STEER_PEEK_S`, or to the next move). */
+    let steerPeek: {id: string; at: number; x: number; z: number; moving: boolean} | null = null;
+    // PC-FEEL, the owner (2026-12-04): "sometimes when in control of an animal, the camera doesn't let me pan or change
+    // zoom". The viewer's hand on the view always wins: held in a drag (`cameraHeld`), the chase does nothing to it; the
+    // viewer's own zoom and tilt (`puppetZoom`, a share of the chase's framing, and `puppetTilt`) are kept as the
+    // chase's from then on, never eased back; the start's and a flight's framing never undo a fresh touch.
+    let cameraHeld = false;
+    let userTouchAt = -Infinity;
+    let puppetZoom = 1;
+    let puppetTilt: number | null = null;
+    let chaseLeft: {radius: number; phi: number} | null = null;
     /** Practice: the steered flyer is in the air, and since when (s): the chase camera goes 1.5 × as far back. */
     let puppetAloft = false;
     let puppetAirAt = -Infinity;
@@ -3430,8 +3442,9 @@ const walkOf = (slug: string): number => {
     /** Each animal's state for the hour (and the act it is in): who is asleep, who is in the air. */
     const refreshState = (entry: Entry) => {
         entry.state = stateOf(entry);
-        // Practice: steered, it is awake and on its feet whatever the hour says.
-        if (entry.steered) entry.state = {...entry.state, asleep: false, airborne: false};
+        // Practice: steered, it is awake and on its feet whatever the hour says (asleep at the press, it sleeps on until its
+        // first move: `steerHolds`).
+        if (entry.steered) entry.state = {...entry.state, asleep: Boolean(steerHolds.get(entry)?.hold.held() && steerHolds.get(entry)?.hold.asleep), airborne: false};
         entry.awake = !entry.state.asleep;
         if (reducedMotion) {
             const targets = animationTargets(entry.state);
@@ -3760,6 +3773,16 @@ const walkOf = (slug: string): number => {
     const barsPoint = new Vector3();
     /** The bars over the selected animal's head, each frame. */
     const placeSelectionBars = () => {
+        // (PC-FEEL: another animal's card, tapped while steering, closes by itself after a few seconds or on the steered
+        // one's next move: `steerPeek`.)
+        if (steerPeek) {
+            const at = puppet?.at() ?? null;
+            if (!puppet || !at || selectedId !== steerPeek.id) steerPeek = null;
+            else if (steerPeekDone(steerPeek, at, performance.now() / 1000)) {
+                steerPeek = null;
+                select(null, false);
+            }
+        }
         if (!selectionBars) return;
         const entry = selectedId ? findEntry(selectedId) : null;
         const middle = entry?.middle;
@@ -7117,8 +7140,48 @@ const walkOf = (slug: string): number => {
         entry.sidewound = sidewindNow({mode, sand, hurried});
         return entry.sidewound;
     };
+    // PC-FEEL (the owner, 2026-12-04): steered, held as it was drawn on its own day until its first move, then risen
+    // (`steer-hold.ts`). Its last pose of its own (`wildPoses`), and its hold while it lasts.
+    const wildPoses = new WeakMap<Entry, Pose>();
+    const steerHolds = new WeakMap<Entry, {hold: SteerHold; full: Pose}>();
+    /** At the press (its own or a watched player's): held in its pose of its own if it was at rest or busy in place. */
+    const holdAtPress = (entry: Entry, at: {aloft?: boolean} | null) => {
+        const full = wildPoses.get(entry);
+        const clipNow = entry.rig && entry.rigOn ? entry.rig.now.name : null;
+        // (Development A/B: `window.__arkSteerHoldOff = true` lets it get up at the press, as before.)
+        const off = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkSteerHoldOff?: boolean}).__arkSteerHoldOff);
+        if (!full || off || reducedMotion || !holdsAtPress(clipNow, Boolean(entry.state?.asleep), Boolean(at?.aloft) || Boolean(entry.state?.airborne))) {
+            steerHolds.delete(entry);
+            return;
+        }
+        steerHolds.set(entry, {hold: new SteerHold({x: full.x, z: full.z, base: full.base, yaw: full.yaw, pitch: full.pitch, roll: full.roll}, clipNow, Boolean(entry.state?.asleep)), full: {...full}});
+    };
+    /** The clip a held one keeps playing (its clip at the press), or while it rises its rig's get-up; null: none. */
+    const steerHoldClip = (entry: Entry, has: (name: string) => boolean): string | null => {
+        const h = steerHolds.get(entry);
+        if (!h) return null;
+        if (h.hold.held()) return h.hold.clip && has(h.hold.clip) ? h.hold.clip : null;
+        return RISE_CLIPS.find((name) => has(name)) ?? null;
+    };
+    const steerHeld = (entry: Entry, out: Pose): Pose => {
+        const h = steerHolds.get(entry);
+        if (!h) return out;
+        const step = h.hold.step(puppetFor(entry.animal.id)?.at() ?? null, performance.now() / 1000);
+        if (step.phase === "held") return {...h.full};
+        if (h.hold.asleep && entry.state?.asleep) refreshState(entry);
+        if (step.phase === "done") {
+            steerHolds.delete(entry);
+            return out;
+        }
+        return h.hold.mix(out, step.k);
+    };
     const pose = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
-        const out = poseDrawn(entry, model, modelHeight, time);
+        let out = poseDrawn(entry, model, modelHeight, time);
+        if (entry.steered) out = steerHeld(entry, out);
+        else {
+            wildPoses.set(entry, out);
+            steerHolds.delete(entry);
+        }
         proneNow(entry, out);
         return out;
     };
@@ -7928,6 +7991,14 @@ const walkOf = (slug: string): number => {
                 mode = "time";
             }
         }
+        // (PC-FEEL, the owner: held at the press, its clip then plays on (asleep, lying, preening); once it moves, its rig's
+        // get-up plays while it rises, where it has one: `steer-hold.ts`.)
+        const holdClip = steeredClips ? steerHoldClip(entry, (name) => Boolean(clip(name))) : null;
+        if (holdClip) {
+            want = holdClip;
+            mode = "time";
+            rate = 1;
+        }
         // PC-FEEL item 7: the steered one in a jump (its mover's `leap`) plays its rig's own leap, once from its take-off:
         // a hopper's hind legs cock, kick and trail; the body still goes on its jump's arc (a rig without one: as before).
         if (steeredClips && !state.flying && clip("leap") && steeredClips.at()?.leaping) {
@@ -7957,6 +8028,16 @@ const walkOf = (slug: string): number => {
         if (afloat && (want === "walk" || want === "run" || want === "hop")) {
             want = null;
             floatIdle = where.water?.motion === "float";
+        }
+        // (PC-FEEL, the owner's report 2026-12-04: a grebe steered still on a lake stood upright in the water, its standing
+        // idle. Steered and still in the water it floats as the wild one does: its paddle held slow at the surface; under it,
+        // its paddle or else its swim held slow.)
+        const steerWet = steeredClips && (!want || want === "idle") ? steeredClips.at()?.water ?? null : null;
+        if (steerWet === "surface" || steerWet === "under") floatIdle = true;
+        if (steerWet === "under" && !clip("paddle") && clip("swim")) {
+            want = "swim";
+            mode = "time";
+            rate = FLOAT_IDLE_RATE;
         }
         if ((!want || want === "idle") && floatIdle && clip("paddle")) {
             want = "paddle";
@@ -8024,6 +8105,10 @@ const walkOf = (slug: string): number => {
             // ARK-CONTACT: back in its rig after a level swap (a zoom), it is already in the pose its behaviour holds: that
             // pose's own clip from its steady phase, no lie_down or get_up played for a change the schedule never made.
             if (state.entering && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkZoomFixOff?: boolean}).__arkZoomFixOff)) state.base = target;
+            // (PC-FEEL, the owner 2026-12-04: a grebe landed on a lake stood up on the water, its lie_down playing from its
+            // flight's standing pose into its paddle's lying one. Afloat, its swim and paddle are cross-faded into, never
+            // reached by lying down.)
+            if ((want === "paddle" || want === "swim") && (where.afloat || where.underwater || where.water)) state.base = target;
             const urgent = entry.reactive?.action === "flee" || entry.reactive?.action === "alert" || entry.reactive?.action === "startle";
             const step = baseStep(state.base, target, (name) => Boolean(rig.clips[name]), urgent);
             if (step) {
@@ -10009,10 +10094,14 @@ const walkOf = (slug: string): number => {
         stopWatch();
         flight = null;
         lastTouch = performance.now() / 1000;
+        userTouchAt = lastTouch;
+        cameraHeld = true;
         controls.autoRotate = false;
     });
     controls.addEventListener("end", () => {
         lastTouch = performance.now() / 1000;
+        userTouchAt = lastTouch;
+        cameraHeld = false;
     });
 
     // MARK: Part C, two islands in one world (decisions 141-142)
@@ -10271,7 +10360,9 @@ const walkOf = (slug: string): number => {
         if (!close && broods) moduleWant = broods.layer.closeUp(target.x, target.z, moduleWant); // BROODS: near enough to count a clutch
         // (Lane CLIMB: a tiny one steered (a flea on its cat): as near as its chase stands, a few of its lengths.)
         const steeredTiny = puppet && followId === puppet.id && !(process.env.NODE_ENV !== "production" && (globalThis as {__arkClingOff?: boolean}).__arkClingOff) ? findEntry(puppet.id) : null;
-        const tinyWant = steeredTiny && steeredTiny.trueLength < TINY_BELOW ? Math.max(steeredTiny.length * PUPPET_TINY_BODIES * 0.5, 0.008) : Infinity;
+        // (PC-FEEL, the owner: steered, the wheel may bring the view in close to it, a little over its length off, not stop
+        // at the usual 4 m.)
+        const tinyWant = !steeredTiny ? Infinity : steeredTiny.trueLength < TINY_BELOW ? Math.max(steeredTiny.length * PUPPET_TINY_BODIES * 0.5, 0.008) : Math.max(steeredTiny.length * 1.2 + 0.3, 0.8);
         const want = Math.min(shotClosest ?? Infinity, tinyWant, castTiny ? Math.min(MICRO_MIN_DISTANCE, Math.max(castTiny.trueLength * 4, 0.008)) : close ? MICRO_MIN_DISTANCE : moduleWant);
         // Down at once; back up gently (the camera eases out rather than jumping).
         controls.minDistance = want < controls.minDistance ? want : controls.minDistance + (want - controls.minDistance) * 0.05;
@@ -11071,7 +11162,15 @@ const walkOf = (slug: string): number => {
         }
         if (id && selectedHerd) selectHerd(null, false);
         selectedId = id;
-        if (followId && followId !== id) endFollow();
+        // (Steering, the camera is the steered one's: choosing another (a tap, the page's list) never takes it off it.)
+        if (followId && followId !== id && !(puppet && followId === puppet.id)) endFollow();
+        // (PC-FEEL, the owner 2026-12-04: steering, another animal's box over it was confusing beside the steered one's own
+        // panel. Another chosen while steering (a tap, the page's list or log) shows its card and box for `STEER_PEEK_S`, or
+        // until the steered one next moves, and the view stays on the one steered: no flight to it, its follow kept.)
+        const steeringNow = Boolean(puppet && followId === puppet.id);
+        if (steeringNow) flyTo = false;
+        const peekAt = steeringNow && id && id !== puppet!.id ? puppet!.at() : null;
+        steerPeek = peekAt && id ? {id, at: performance.now() / 1000, x: peekAt.x, z: peekAt.z, moving: peekAt.moving} : null;
         const entry = findEntry(id);
         // The one chosen: its model (both levels) ahead of everything else in the queue, asked for now, not when the
         // camera gets within 48 m of it, so it is in by the time the flight arrives (it arrived to an icon, then the far
@@ -11477,6 +11576,7 @@ const walkOf = (slug: string): number => {
     const onWheel = () => {
         stopWatch();
         lastTouch = performance.now() / 1000;
+        userTouchAt = lastTouch;
         inputAt = performance.now();
         if (opening) {
             opening = false;
@@ -11984,11 +12084,25 @@ const walkOf = (slug: string): number => {
         return {id: animal.id, drawn: Boolean(middle), town: Boolean(island?.has(animal)), busy: Boolean(entry && (entry.visitor || (entry.act && !entry.act.roam) || entry.held || entry.moment)), distance: middle ? camera.position.distanceTo(middle) : null};
     };
     const chasePuppet = (entry: Entry, dt: number) => {
+        chasePuppetOnce(entry, dt);
+        const left = spherical.setFromVector3(offset.copy(camera.position).sub(controls.target));
+        chaseLeft = {radius: left.radius, phi: left.phi};
+    };
+    const chasePuppetOnce = (entry: Entry, dt: number) => {
         const at = puppet?.at();
         if (!at || dt <= 0) return;
         const nowS = performance.now() / 1000;
         if (at.moving) puppetMovedAt = nowS;
         spherical.setFromVector3(offset.copy(camera.position).sub(controls.target));
+        // (The viewer's hand: held in a drag it is touching now; a wheel, a pinch or a drag since the chase last set the
+        // view changed its distance or its tilt: that is the viewer's framing from now on.)
+        if (cameraHeld) {
+            lastTouch = nowS;
+            userTouchAt = nowS;
+        }
+        const touched = nowS - userTouchAt < 0.5;
+        if (touched && chaseLeft && chaseLeft.radius > 0 && Math.abs(spherical.radius / chaseLeft.radius - 1) > 0.01) puppetZoom = Math.min(Math.max(puppetZoom * (spherical.radius / chaseLeft.radius), 0.05), 40);
+        if (touched && chaseLeft && Math.abs(spherical.phi - chaseLeft.phi) > 0.005) puppetTilt = spherical.phi;
         const k = 1 - Math.exp(-dt / 0.45);
         // (Close in at first; then held low behind it unless the viewer has just dragged: lower still on a phone.)
         const phone = el.clientWidth < 640;
@@ -12003,9 +12117,10 @@ const walkOf = (slug: string): number => {
         // (Development: `__arkClingOff`, the chase as it was, for the before strips.)
         const before = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkClingOff?: boolean}).__arkClingOff);
         const small = before ? null : entry.trueLength < TINY_BELOW ? Math.max(entry.length * PUPPET_TINY_BODIES, 0.02, controls.minDistance) : entry.trueLength < 0.3 ? Math.max(meetDistance(entry.length, el.clientWidth / Math.max(el.clientHeight, 1)) * 1.3, controls.minDistance) : null;
-        const near = (small ?? Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30)) * (aloft ? 1.5 : 1);
-        if (nowS - puppetSince < 2.5 || nowS - puppetAirAt < 2.5) spherical.radius += (near - spherical.radius) * k;
-        else if (!before && !at.ride && nowS - lastTouch > 3) {
+        const near = (small ?? Math.min(Math.max(entry.length * (phone ? 4 : 5), 3.5), 30)) * (aloft ? 1.5 : 1) * puppetZoom;
+        if (nowS - puppetSince < 2.5 || nowS - puppetAirAt < 2.5) {
+            if (nowS - userTouchAt > 3) spherical.radius += (near - spherical.radius) * k;
+        } else if (!before && !at.ride && nowS - lastTouch > 3) {
             // (PC-FEEL item 4: framed for it all along, not only at first: a beetle close, an elephant wide, and further
             // back the faster it goes (up to 1.5 × at its run), eased slowly so the view never jumps. A zoom of the viewer's
             // own holds for 3 s.)
@@ -12017,7 +12132,7 @@ const walkOf = (slug: string): number => {
         }
         puppetWas = {x: at.x, z: at.z};
         // (PC-FEEL item 6: a clear view of it up a tree (`chaseCanopy`) holds its own angle meanwhile.)
-        if (!at.ride && !puppetView && !puppetLift && (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2)) spherical.phi += ((phone ? 1.42 : 1.32) - spherical.phi) * k * 0.5;
+        if (!at.ride && !puppetView && !puppetLift && nowS - userTouchAt > 1.2 && (nowS - puppetSince < 2.5 || nowS - lastTouch > 1.2)) spherical.phi += ((puppetTilt ?? (phone ? 1.42 : 1.32)) - spherical.phi) * k * 0.5;
         // (Lane CLIMB: a rider on its host (a flea on its cat): out from the host's coat where it is and behind its heading,
         // a little over it, whichever side of the host it is on; eased, and the viewer's drag wins for a moment.)
         if (!before && at.ride && at.surface && nowS - lastTouch > 1.2) {
@@ -15342,7 +15457,7 @@ const walkOf = (slug: string): number => {
 
     const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
     if (typeof window !== "undefined") (window as unknown as {__arkTier?: () => QualityTier}).__arkTier = () => tier;
-    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch}),
+    if (process.env.NODE_ENV !== "production") (window as unknown as {__arkDebug?: unknown}).__arkDebug = {camera, controls, scene, follow: () => ({followId, puppet: puppet?.id ?? null, selectedId, flight: Boolean(flight), puppetUp, puppetView, lastTouchAgo: performance.now() / 1000 - lastTouch, steerPeek, puppetZoom, puppetTilt}),
         // (PC-FEEL camera probe: what the chase camera is inside (a drawn face seen from behind on a ray out of it), the
         // solids within 0.4 m of it at its height, and what is between it and the steered one.)
         /** PC-FEEL (owner 12-03, the lost follow): the view's input state, a probe (pointers held, a flight, what it follows, the steered one). */
@@ -15904,6 +16019,7 @@ const walkOf = (slug: string): number => {
             }
             remotes.set(id, next);
             if (!entry || was) return;
+            holdAtPress(entry, next.at());
             entry.act = null;
             entry.recipeAct = null;
             entry.seat = undefined;
@@ -15943,6 +16059,7 @@ const walkOf = (slug: string): number => {
             // about, not a scene it plays with others, so it yields to the player like its schedule does; refused here, the
             // server's yes was let go at once and the start tried again, a harbor seal three times over.)
             if (!entry || entry.visitor || (entry.act && !entry.act.roam) || entry.held) return false;
+            holdAtPress(entry, next.at());
             if (entry.act) entry.act = null;
             entry.steered = true;
             entry.recipeAct = null;
@@ -15954,6 +16071,9 @@ const walkOf = (slug: string): number => {
             // (While one is steered, ← → are its turns, never the card's paging: `ark-cycle.ts` arkCycleKey.)
             document.documentElement.dataset.arkSteering = "1";
             puppetSince = performance.now() / 1000;
+            puppetZoom = 1;
+            puppetTilt = null;
+            chaseLeft = null;
             refreshState(entry);
             stopWatch();
             follow(next.id);

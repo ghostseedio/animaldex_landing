@@ -27,7 +27,7 @@ import {ledgeAhead} from "@/ark-control/ledge-jump";
 import {LiveCrossing, tooFarWord} from "@/ark-scene/control/crossing";
 import {CrownDescent} from "@/ark-control/crown-descent";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
-import {landBelow, landingInput, NO_LANDING_WATER, PERCH_GIVE_UP_TURN, PERCH_LOOK_M, perchSteer, perchTarget, type PerchTarget} from "@/ark-control/perch-steer";
+import {landBelow, landingInput, NO_LANDING_DRY, NO_LANDING_WATER, PERCH_GIVE_UP_TURN, PERCH_LOOK_M, perchSteer, perchTarget, type PerchTarget} from "@/ark-control/perch-steer";
 import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
 import type {ColliderSet} from "@/ark-scene/collide/colliders";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
@@ -198,6 +198,9 @@ export function startPoseFor(a: Abilities, cell: TerrainCell | null, ground: num
     }
     return {mode, y: restingY(a, mode, cell, ground, surfaceY(cell))};
 }
+
+/** PC-FEEL: a landing F can't make, said low over the ground: it climbs to this far over it (m) as it flies on. */
+const NO_LANDING_CLEAR_M = 2;
 
 // MARK: The mover
 
@@ -503,10 +506,12 @@ export class ControlMover {
         // (No branch near: straight down onto what is below, the way it is going; a swimmer settles on water; over water it
         // can't land on, it says so and flies on level, coming down once it is over land again.)
         const cell = this.terrain.cell(s.x, s.z);
-        const below = landBelow(this.a.canSwim, cell);
-        if (below === "water") {
-            this.hurdleWord = NO_LANDING_WATER;
-            return {...given, climb: false, land: false, flap: true, vertical: Math.max(given.vertical, 0)};
+        const below = landBelow(this.a.canSwim, cell, this.a.land);
+        if (below === "water" || below === "dry") {
+            this.hurdleWord = below === "dry" ? NO_LANDING_DRY : NO_LANDING_WATER;
+            // (Already low over the ground when it is told: up to a couple of metres first, so a rise ahead never holds it.)
+            const low = s.y - this.terrain.height(s.x, s.z) < NO_LANDING_CLEAR_M;
+            return {...given, climb: false, land: false, flap: true, vertical: Math.max(given.vertical, low ? 0.6 : 0)};
         }
         this.hurdleWord = "Landing";
         const ground = this.terrain.height(s.x, s.z);

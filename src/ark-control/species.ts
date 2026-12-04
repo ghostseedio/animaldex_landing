@@ -40,7 +40,7 @@ import topSpeeds from "@/ark-control/top-speeds.json";
 import runCovers from "@/ark-control/run-covers.json";
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
 import swimSpeeds from "@/ark-control/swim-speeds.json";
-import {arthropodGroup, arthropodPace, behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
+import {arthropodGroup, arthropodPace, behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove, type ArkWaterKind} from "@/ark-scene/behaviour-profile";
 /** (PC-FEEL: an arthropod's measured walk and run, `behaviour-profile.ts`: the steered and the wild paces share it.) */
 export {arthropodPace};
 import {arkBody, arkStats, type ArkStatsSource} from "@/ark-scene/stats";
@@ -270,6 +270,12 @@ function hasMove(p: ArkBehaviourProfile, move: ArkMove): boolean {
 
 const cache = new Map<string, Abilities>();
 
+/** The water kinds of the birds the scene floats on the surface (`sea-depth.ts` floatLine): each of them swims. */
+const FLOATING_BIRDS: ReadonlySet<ArkWaterKind> = new Set<ArkWaterKind>(["dabbler", "diver", "swan", "goose", "grebe", "cormorant", "pelican", "coot", "penguin"]);
+function floatsOn(kind: ArkWaterKind | null): boolean {
+    return kind !== null && FLOATING_BIRDS.has(kind);
+}
+
 /**
  * An animal's abilities (cached): from its species alone (a slug: the table's length and stats), or from its own row
  * (`{model_slug, length_m, stats}`, `voyage_animals`: its stored length and speed stat, as the scene draws and chases it).
@@ -294,7 +300,10 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     const walks = !sessile && (hasMove(profile, "walk") || hasMove(profile, "crawl") || hasMove(profile, "slither") || hasMove(profile, "hop") || hasMove(profile, "climb"));
     const canFly = !sessile && hasMove(profile, "fly");
     // (Lane SURFACES, resume14 item 2.3: every frog and toad swims, `locomotion/frog-swim.ts`.)
-    const canSwim = !sessile && (hasMove(profile, "swim") || (Boolean(depth) && profile.move === "swim") || frogSwims(slug));
+    // (PC-FEEL, owner 2026-12-04: "landing on water must put a swimmer (ducks, grebes, coots, swans, pelicans) AT the
+    // surface, floating". A bird the scene floats on the water by its kind (`sea-depth.ts` floatLine: a pelican, a
+    // cormorant) swims though its record's moves leave it out: a pelican flew down to a lake and could not land on it.)
+    const canSwim = !sessile && (hasMove(profile, "swim") || (Boolean(depth) && profile.move === "swim") || frogSwims(slug) || (canFly && floatsOn(profile.water)));
     const gills = canSwim && !walks && !canFly && (body === "f" || (Boolean(depth) && !(depth?.breathes ?? false) && !profile.breathes));
     const breathes = canSwim && !gills;
     // (Lane SURFACES: a climber the behaviour data leaves without its climb move, a cat, a raccoon: `climb-speeds.json` climbs.)
@@ -355,7 +364,9 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     // At the surface a swimmer goes at its own swimming pace; a paddler at half its walk (est., design §4.3).
     // (PC-FEEL: a swimmer with a measured cruise paddles at it: half a swan's walk had it paddling at 1.03 m/s, its
     // typical 0.7.)
-    const paddle = canSwim && walks ? (wing || !SWIM_SPEEDS[slug] ? Math.max(swimCruise, walk * WADE_SHARE) : swimCruise) : paddles ? walk * WADE_SHARE : 0;
+    // (PC-FEEL, owner 2026-12-04: a swimmer that does not walk, a grebe, a loon, paddles at its swimming pace: its paddle
+    // was 0, so on the water forward did nothing, only turning.)
+    const paddle = canSwim && walks ? (wing || !SWIM_SPEEDS[slug] ? Math.max(swimCruise, walk * WADE_SHARE) : swimCruise) : canSwim && !gills ? swimCruise : paddles ? walk * WADE_SHARE : 0;
 
     const altitude = canFly ? profile.altitude ?? "mid" : null;
     const cruise = altitude ? CRUISE[altitude] : 0;

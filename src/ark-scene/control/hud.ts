@@ -298,6 +298,8 @@ export class ControlHud {
     private readonly buttons: HTMLDivElement;
     private readonly knob: HTMLSpanElement | null;
     private shown = "";
+    private panel: HTMLDivElement | null = null;
+    private stackAt = 0;
 
     constructor(host: HTMLElement, private readonly o: HudOptions) {
         const doc = host.ownerDocument;
@@ -361,6 +363,7 @@ export class ControlHud {
         this.notice = el("span", "hidden text-amber-200");
         panel.append(this.notice);
         this.root.append(panel);
+        this.panel = panel;
         this.buttons = el("div", `absolute right-3 flex max-w-[70%] flex-wrap justify-end gap-2 ${o.touch ? "bottom-40" : "bottom-4"}`);
         this.root.append(this.buttons);
         this.knob = null;
@@ -460,7 +463,8 @@ export class ControlHud {
         }
         const doc = this.root.ownerDocument;
         const card = doc.createElement("div");
-        card.className = `${HUD_GLASS} pointer-events-auto absolute left-1/2 top-1/3 flex w-[17rem] -translate-x-1/2 flex-col gap-2 rounded-panel px-4 py-3 text-[13px]`;
+        // (PC-FEEL, the owner: a drag or a wheel over the card is the camera's, never swallowed: only its button takes the pointer.)
+        card.className = `${HUD_GLASS} pointer-events-none absolute left-1/2 top-1/3 flex w-[17rem] -translate-x-1/2 flex-col gap-2 rounded-panel px-4 py-3 text-[13px]`;
         card.dataset.arkSteps = "";
         card.setAttribute("role", "dialog");
         card.setAttribute("aria-label", HUD_WORDS.steps.title);
@@ -476,7 +480,7 @@ export class ControlHud {
         }
         const ok = doc.createElement("button");
         ok.type = "button";
-        ok.className = `${BTN} self-end bg-white/90 text-black`;
+        ok.className = `${BTN} pointer-events-auto self-end bg-white/90 text-black`;
         ok.textContent = HUD_WORDS.steps.ok;
         ok.addEventListener("click", () => card.remove());
         card.append(title, list, ok);
@@ -486,6 +490,7 @@ export class ControlHud {
     /** The HUD now (cheap: the buttons are rebuilt only when they change). */
     update(s: HudState): void {
         this.drawBars(s);
+        this.clearStack();
         const goal = s.goal ?? "";
         if (this.goal.textContent !== goal) this.goal.textContent = goal;
         this.goal.classList.toggle("hidden", !goal);
@@ -571,4 +576,39 @@ export class ControlHud {
     dispose(): void {
         this.root.remove();
     }
+
+    /**
+     * PC-FEEL, the owner (coordinator 70, 2026-12-04): "the Clip button is half hidden behind the steering card panel at the
+     * top left, and another label is covered by it". The card sits under the page's left stack (Watch, Clip, a hunt's
+     * line, its notes: the Watch button's column) wherever that ends, never over it; looked at four times a second.
+     */
+    private clearStack(): void {
+        const panel = this.panel;
+        if (!panel) return;
+        const now = performance.now();
+        if (now - this.stackAt < 250) return;
+        this.stackAt = now;
+        const doc = this.root.ownerDocument;
+        // (The stack is the page's: found by its Watch button, nothing added to the page's own code, whose first load is at
+        // its budget.)
+        const stack = doc.querySelector<HTMLElement>("[data-testid='ark-watch']")?.parentElement ?? null;
+        const top = panelTop(this.root.getBoundingClientRect(), stack ? Array.from(stack.children, (c) => c.getBoundingClientRect()) : []);
+        const want = `${top}px`;
+        if (panel.style.top !== want) panel.style.top = want;
+    }
+}
+
+/** The card's least top (px in the HUD): `top-28`, as before, where nothing is over the left. */
+export const PANEL_TOP_PX = 112;
+/** Its gap under the stack (px). */
+export const PANEL_GAP_PX = 8;
+
+/**
+ * The card's top (px from the HUD's top): under the lowest of the left stack's shown items (`items`, page rects), else
+ * `PANEL_TOP_PX`. A hidden item (no size) is not counted.
+ */
+export function panelTop(root: Pick<DOMRect, "top">, items: readonly Pick<DOMRect, "bottom" | "width" | "height">[]): number {
+    let bottom = -Infinity;
+    for (const r of items) if (r.width > 0 && r.height > 0) bottom = Math.max(bottom, r.bottom);
+    return Number.isFinite(bottom) ? Math.max(PANEL_TOP_PX, Math.round(bottom - root.top + PANEL_GAP_PX)) : PANEL_TOP_PX;
 }

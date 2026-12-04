@@ -45,7 +45,7 @@ import {actRefusal, courtBehaviour, playableBehaviour, type ActPlace} from "@/ar
 import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
 import {raidOutcome, raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {hangsWhereItLands} from "@/ark-scene/locomotion/bat-hang";
-import {landBelow, NO_LANDING_WATER, PERCH_GIVE_UP_TURN} from "@/ark-control/perch-steer";
+import {landBelow, NO_LANDING_DRY, NO_LANDING_WATER, PERCH_GIVE_UP_TURN} from "@/ark-control/perch-steer";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {jumpArc, jumpOf} from "@/ark-control/jump";
 import huntActs from "@/ark-scene/hunt-acts.json";
@@ -1299,8 +1299,9 @@ export class PracticeRoom {
         if (!this.perchTo) {
             // (No branch: down onto what is below as before; a swimmer settles on water; over water it can't land on, it
             // says so and flies on level till it is over land.)
-            if (landBelow(this.a.canSwim, this.terrain.cell(m.x, m.z)) !== "water") return input;
-            this.hint = {text: NO_LANDING_WATER, until: now + 600};
+            const below = landBelow(this.a.canSwim, this.terrain.cell(m.x, m.z), this.a.land);
+            if (below !== "water" && below !== "dry") return input;
+            this.hint = {text: below === "dry" ? NO_LANDING_DRY : NO_LANDING_WATER, until: now + 600};
             return {...input, land: false, flap: true, dive: false, vertical: Math.max(input.vertical, 0)};
         }
         const t = this.perchTo;
