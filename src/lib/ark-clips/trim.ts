@@ -26,7 +26,9 @@ const MIN_CUT = 0.8;
  * act on screen by about two seconds in, never shorter than `least` seconds in all.
  */
 export type ArkTrimPace = {keepStart: number; keepBeforeAct: number; least: number};
-export const ARK_MOMENT_PACE: ArkTrimPace = {keepStart: 1.2, keepBeforeAct: 0.8, least: 15};
+// (v3: nothing kept of the start: its first frames are the camera finding its subject (a town animal before the town has
+// joined: an empty street), so the clip opens 0.8 s before the act, the hook over the subject.)
+export const ARK_MOMENT_PACE: ArkTrimPace = {keepStart: 0, keepBeforeAct: 0.8, least: 15};
 
 export function arkTrimCuts(marks: ArkMarks, maxSeconds: number, pace: ArkTrimPace | null = null): ArkCut[] {
     let over = marks.total - maxSeconds;

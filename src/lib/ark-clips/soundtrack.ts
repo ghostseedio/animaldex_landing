@@ -115,7 +115,8 @@ export function soundtrackFfmpeg(track: ArkSoundtrack, total: number, firstInput
         index += 1;
     }
     for (const call of track.calls) {
-        inputs.push("-ss", call.from.toFixed(2), "-t", call.seconds.toFixed(2), "-i", call.url);
+        // (A call's sprite is read over the network: a stalled read fails after 20 s, not never: a v3 render hung 17 min on one.)
+        inputs.push(...(/^https?:/i.test(call.url) ? ["-rw_timeout", "20000000"] : []), "-ss", call.from.toFixed(2), "-t", call.seconds.toFixed(2), "-i", call.url);
         const ms = Math.round(call.at * 1000);
         parts.push(`[${index}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.05,afade=t=out:st=${Math.max(call.seconds - 0.25, 0).toFixed(2)}:d=0.25,volume=${call.gain.toFixed(2)},adelay=${ms}|${ms}[c${index}]`);
         labels.push(`[c${index}]`);

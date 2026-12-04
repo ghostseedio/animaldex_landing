@@ -869,6 +869,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
     let leadWas: {x: number; z: number} | null = null;
     let leadPace = 0;
     let farLunge = false;
+    /** After the catch, the meal watched this long at least (s): a cinematic moment's longer, for the eating (EATING stage 1). */
+    const FEED_SECONDS = cine ? 9 : 7;
     const stepChase = (dt: number, kind: "meal" | "escaped") => {
         const s = since();
         const hunter = byRole("predator")[0];
@@ -914,7 +916,7 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             const subdue = meal?.subdue?.to ?? 0;
             if (now > end + 1.2) tell();
             if (subdue > 14 && now > end + 8) cut(end + subdue - 4, "to the end of the struggle");
-            if (now > end + Math.max(7, subdue + 6)) finish(true);
+            if (now > end + Math.max(FEED_SECONDS, subdue + 6)) finish(true);
         } else if (now > Math.min(escape?.seconds ?? end + 6, end + 8)) finish(true);
         if (sight && now < end - LUNGE_BEFORE) {
             // V1, the stalk: the hunter, the one that moves, alone and large while it is far from its quarry (from far
@@ -973,10 +975,11 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             // standing together. Coordinator 70: then the hunter feeding, the two close and whole in the picture (a
             // kestrel on its rabbit from 2.4 m, not 6), and in its last seconds the camera pulls back and up off them.)
             const subdue = meal?.subdue?.to ?? 0;
-            const last = end + Math.max(7, subdue + 6);
+            const last = end + Math.max(FEED_SECONDS, subdue + 6);
             const close = frameOf([hunter, quarry], {polar: 1.02});
             const near = close ? Math.min(Math.max(close.distance * 1.1, Math.min(6, (h.length + q.length) * 3)), 8.5) : 0;
-            const back = ease(Math.min(Math.max((now - (last - FEED_PULL_BACK)) / FEED_PULL_BACK, 0), 1));
+            // (GROWTH v3, cinematic: the eating held close to the end, EATING stage 1's catch at the mouth and the swallow.)
+            const back = cine ? 0 : ease(Math.min(Math.max((now - (last - FEED_PULL_BACK)) / FEED_PULL_BACK, 0), 1));
             return toward(close ? held(close, lerp(near, near * 3.2, back), lerp(1.02, 0.86, back)) : null, dt, back > 0 ? 2.4 : 1.6);
         }
         if (kind === "meal") {
@@ -1040,6 +1043,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             enter("walk");
             return toward(together(1.1), dt);
         }
+        // (The act's mark at the display or the clash itself, after the walk in: a moment's clip opens just before it.)
+        if (state !== "act") actAt = clip;
         enter("act");
         if (now > walked + Math.min(3, (end - walked) * 0.4)) tell();
         if (now > end + 1.5) finish(true);

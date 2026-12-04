@@ -42,7 +42,8 @@ const plural = (name: string) => (/(s|fowl|deer|sheep|moose|bison|fish|elk|reind
  */
 export function arkMomentHook(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFacts | null = null): ArkMomentHook {
     const {hook, tease} = hookOf(type, replay, facts);
-    return {hook: hook.charAt(0).toUpperCase() + hook.slice(1), tease};
+    const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+    return {hook: upper(hook), tease: tease ? upper(tease) : tease};
 }
 
 function hookOf(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFacts | null): ArkMomentHook {

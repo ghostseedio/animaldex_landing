@@ -184,9 +184,9 @@ test("v2 hooks: the record's facts, specific, never the old generic lines", asyn
 test("v2 pace: the wait always cut (the act by ~2 s in), never under 15 s; a moment is filmed low and close with a depth of field", async () => {
     const {arkTrimCuts, ARK_MOMENT_PACE} = await import("@/lib/ark-clips/trim");
     const marks = {start: 0, act: 6, actEnd: 14, end: 18, total: 20.6};
-    assert.deepEqual(arkTrimCuts(marks, 20, ARK_MOMENT_PACE), [{from: 1.2, to: 5.2}], "the act at 2.0 s after the cut");
+    assert.deepEqual(arkTrimCuts(marks, 20, ARK_MOMENT_PACE), [{from: 0, to: 5.2}], "v3: the clip opens 0.8 s before the act");
     const short = {start: 0, act: 6, actEnd: 10, end: 14, total: 16.6};
-    assert.deepEqual(arkTrimCuts(short, 20, ARK_MOMENT_PACE), [{from: 1.2, to: 2.8}], "only as far as 15 s");
+    assert.deepEqual(arkTrimCuts(short, 20, ARK_MOMENT_PACE), [{from: 0, to: 1.6}], "only as far as 15 s");
     assert.deepEqual(arkTrimCuts(short, 20), [], "without a pace: as before");
     const {readFileSync} = await import("node:fs");
     const shots = readFileSync("src/lib/ark-clips/replay-shots.ts", "utf8");
