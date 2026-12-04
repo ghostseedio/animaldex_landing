@@ -239,6 +239,7 @@ import {backProfile, chooseHost, excursionAt, nearestVertex, profileSpot, skinVe
 import {bodyOf as mapBodyOf} from "@/ark-scene/map/species";
 import {CollideLayer} from "@/ark-scene/collide/layer";
 import {doorWalkAt} from "@/ark-scene/collide/routes";
+import {rockMeshesReady} from "@/ark-scene/collide/rock-meshes-data";
 import type {ResolvePose} from "@/ark-scene/collide/resolve";
 import {guardColliders, guardStep, type GuardState} from "@/ark-scene/contact-guard";
 import {glideStep, type Glide} from "@/ark-scene/hand-over-glide";
@@ -14732,6 +14733,8 @@ const walkOf = (slug: string): number => {
         settledAskedAt = nowS;
         // The behaviour world built (the town's too) and spaced, and the first view's models in (or 20 s on).
         settledYet = Boolean(world) && !townBuild && !spacing && (nowS - readyAt > 20 || runtime.handle.runtime().viewComplete);
+        // (The start over: the drawn rocks' meshes, which the embed reads beside its bundle, now, before anyone steers.)
+        if (settledYet) void rockMeshesReady();
         return settledYet;
     };
     const measured: number[] = [];

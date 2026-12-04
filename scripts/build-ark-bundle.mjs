@@ -29,7 +29,7 @@ const minify = !dev && !process.argv.includes("--names");
 // prebuild worker (src/ark-scene/islands/town/prebuild.ts): its plan, ground, scenery, places, behaviour world and
 // colliders, off the page's main thread.
 const bundles = [
-    {entry: "embed-entry.ts", out: "ark-scene.js", sourcemap: dev},
+    {entry: "embed-entry.ts", out: "ark-scene.js", sourcemap: dev, lazyData: true},
     {entry: "runtime/prebuild-worker.ts", out: "ark-prebuild-worker.js"},
     {entry: "runtime/prebuild-places-worker.ts", out: "ark-prebuild-places-worker.js"},
     {entry: "islands/town/prebuild-worker.ts", out: "ark-town-worker.js"},
@@ -50,6 +50,26 @@ const embedShims = {
     }
 };
 
+// PERF phone pass (12-04): the scene's biggest data, beside its bundle, not in it. The one-file bundle has no chunks, so
+// a dynamic import of a JSON put it in the code every phone downloads and parses before its first frame: the canopy
+// graphs (3.3 MB, read only while the canopy range is on) and the drawn rocks' meshes (2 MB, a steered walker's terrain):
+// 5.3 of 13.8 MB, 1.7 of 4.5 MB gzipped. Each module below has an `.embed.ts` twin that reads its file (copied to
+// public/ark as `out`, asked for with `?v=` its content's hash), put in its place in the scene's bundle only.
+const lazyData = [
+    {module: "collide/rock-meshes-data", json: "collide/rock-meshes.json", out: "rock-meshes.json", define: "ARK_ROCK_MESHES_V"},
+    {module: "positions/canopy-graph-data", json: "positions/canopy-graph.json", out: "canopy-graph.json", define: "ARK_CANOPY_GRAPH_V"},
+    {module: "positions/canopy-graph-data", json: "positions/canopy-graph-v3.json", out: "canopy-graph-v3.json", define: "ARK_CANOPY_GRAPH_V3_V"}
+];
+const lazyDefines = Object.fromEntries(lazyData.map((d) => [`process.env.${d.define}`, JSON.stringify(createHash("sha256").update(readFileSync(path.join(root, "src/ark-scene", d.json))).digest("hex").slice(0, 12))]));
+const lazyModules = [...new Set(lazyData.map((d) => d.module))];
+const lazyShims = {
+    name: "ark-lazy-data",
+    setup(pluginBuild) {
+        const filter = new RegExp(`^@/ark-scene/(${lazyModules.map((m) => m.replace(/[/.-]/g, (c) => `\\${c}`)).join("|")})$`);
+        pluginBuild.onResolve({filter}, (args) => ({path: path.join(root, "src/ark-scene", `${args.path.slice("@/ark-scene/".length)}.embed.ts`)}));
+    }
+};
+
 /** One bundle, with the code version defined (`src/ark-scene/code-version.ts`: the `?v=` the scene puts on the scripts it asks for). */
 function bundleOptions(bundle, version, write) {
     return {
@@ -66,11 +86,12 @@ function bundleOptions(bundle, version, write) {
             "process.env.NODE_ENV": JSON.stringify(dev ? "development" : "production"),
             "process.env.NEXT_PUBLIC_ARK_CODE_V": JSON.stringify(version),
             // (The UI bundle's site helpers: a Supabase URL Next would inline; unset, they use their own public default.)
+            ...(bundle.lazyData ? lazyDefines : {}),
             ...(bundle.ui ? {"process.env.NEXT_PUBLIC_SUPABASE_URL": "undefined", "process.env.SUPABASE_URL": "undefined"} : {})
         },
         legalComments: "none",
         jsx: "automatic",
-        plugins: bundle.ui ? [embedShims] : [],
+        plugins: bundle.ui ? [embedShims] : bundle.lazyData ? [lazyShims] : [],
         metafile: true,
         write,
         logLevel: "warning"
@@ -143,6 +164,10 @@ if (process.env.ARK_STAMP_EMBED === "1" || process.argv.includes("--stamp-embed"
 // when the Ark hunts by encounter (`src/ark-scene/hunting.ts`), never in the bundle.
 copyFileSync(path.join(root, "src/ark-scene/positions/atlas.json"), path.join(root, "public/ark/positions-atlas.json"));
 console.log(`public/ark/positions-atlas.json: ${(statSync(path.join(root, "public/ark/positions-atlas.json")).size / 1024).toFixed(0)} KB`);
+for (const d of lazyData) {
+    copyFileSync(path.join(root, "src/ark-scene", d.json), path.join(root, "public/ark", d.out));
+    console.log(`public/ark/${d.out}: ${(statSync(path.join(root, "public/ark", d.out)).size / 1024).toFixed(0)} KB (beside the scene's bundle)`);
+}
 // The apps' Ark page (`embed.html`) loads its panel and card from these two (ARK-SIMPLE): built here, by `prebuild` (so
 // `npm run build` and the Dockerfile's image both make them), never committed. A missing or empty one fails the build
 // rather than shipping an app Ark with no panel or card.

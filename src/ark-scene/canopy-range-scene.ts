@@ -14,6 +14,7 @@ import {atHold, canopyKindOf, canopyPoseAt, FROM_HOLD, leadOf, type Anchor, type
 import {allAttachPoints, type AttachPoint} from "@/ark-scene/sampler";
 import {jungleHolds, jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {arkWorld} from "@/ark-scene/world";
+import {loadCanopyGraph} from "@/ark-scene/positions/canopy-graph-data";
 import type {SurfaceFrame} from "@/ark-scene/grounding/stand";
 import type {LocoCanopy} from "@/ark-scene/locomotion/brachiate";
 
@@ -36,7 +37,7 @@ function graphKey(): "v2" | "v3" {
 export function canopyRangeLoad(): void {
     const key = graphKey();
     if ((data && data.key === key) || loading) return;
-    const graph = key === "v3" ? import("@/ark-scene/positions/canopy-graph-v3.json") : import("@/ark-scene/positions/canopy-graph.json");
+    const graph = loadCanopyGraph(key);
     loading = Promise.all([graph, import("@/ark-scene/positions/canopy-ways.json")]).then(([graph, ways]) => {
         const g = ((graph as {default?: unknown}).default ?? graph) as Graph;
         data = {world: g.worlds[key], ways: ((ways as {default?: unknown}).default ?? ways) as Ways, key};

@@ -12,7 +12,7 @@
  * stacks (`drawnColumnPlaces`), and the rest of WORLD-ART's landforms (`drawnLandformPlaces`).
  */
 
-import meshes from "@/ark-scene/collide/rock-meshes.json";
+import {rockMeshes, rockMeshesReady} from "@/ark-scene/collide/rock-meshes-data";
 import {Matrix4, Quaternion, Vector3} from "three";
 import {buttressGeometry, jungleFeet} from "@/ark-scene/islands/wild/art/canopy-kit";
 import {COLUMN_KINDS, columnGeometry, columnTalus, columnVariantOf, landformPieces} from "@/ark-scene/islands/wild/art/landforms";
@@ -32,8 +32,6 @@ import {savannaMounds} from "@/ark-scene/mounds";
 import {moundMatrix} from "@/ark-scene/props/mound-batch";
 import {arkWildWorld} from "@/ark-scene/world";
 
-type Stored = {file: string; sha: string; positions: string; index: string};
-const ASSET = meshes as unknown as Record<string, Stored>;
 
 const decode = (text: string): Uint8Array => (typeof Buffer !== "undefined" ? Uint8Array.from(Buffer.from(text, "base64")) : Uint8Array.from(atob(text), (c) => c.charCodeAt(0)));
 
@@ -70,7 +68,7 @@ export function drawnRockShape(name: string): RockShape | null {
         return {positions: Float32Array.from(mesh.positions), index: mesh.positions.length / 3 > 65535 ? Uint32Array.from(mesh.index) : Uint16Array.from(mesh.index)};
     }
     if (name.startsWith("asset:")) {
-        const s = ASSET[name.slice(6)];
+        const s = rockMeshes()[name.slice(6)];
         if (!s) return null;
         const p = decode(s.positions);
         const i = decode(s.index);
@@ -98,7 +96,7 @@ export function drawnRockPlaces(): RockPlace[] {
         if (wild && behindSheet(placed.x, placed.y + 0.5 * placed.scale, placed.z, 0.8 * placed.scale)) continue;
         const made = generatedShape(placed.id);
         const shape = made ? madeKey(made.style, made.variant) : `asset:${placed.id}`;
-        if (!made && !ASSET[placed.id]) continue;
+        if (!made && !rockMeshes()[placed.id]) continue;
         const {drawn, foot} = drawnDecorRock(placed);
         out.push({id, shape, m: elements(placementMatrix({...drawn, foot}))});
     }
@@ -192,7 +190,7 @@ export function drawnLandformPlaces(): RockPlace[] {
     const lieTurn = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
     const out: RockPlace[] = [];
     landformPieces().forEach((p, n) => {
-        if (p.float || !DRAWN_LANDFORMS.includes(p.asset) || !ASSET[landformMeshKey(p.asset)]) return;
+        if (p.float || !DRAWN_LANDFORMS.includes(p.asset) || !rockMeshes()[landformMeshKey(p.asset)]) return;
         q.setFromAxisAngle(up, p.yaw);
         if (p.lie) q.multiply(lieTurn);
         m.compose(new Vector3(p.x, p.y, p.z), q, p.lie ? new Vector3(p.scale, p.scale, p.scale) : new Vector3(p.scale, p.scale * p.stretch, p.scale));
@@ -210,7 +208,7 @@ export function drawnLogPlaces(): RockPlace[] {
     return floorPlacements()
         .filter((p) => p.id.startsWith("log-"))
         .map((p, k) => ({id: `log:${k}`, shape: `asset:${p.id}`, m: elements(placementMatrix(p))}))
-        .filter((p) => ASSET[p.shape.slice(6)]);
+        .filter((p) => rockMeshes()[p.shape.slice(6)]);
 }
 
 /** The walkers' drawn rocks (`ark-control/rock-surfaces.ts`): every solid drawn rock's triangles where it is drawn. */
@@ -223,4 +221,10 @@ export function drawnRockSurfaces(): RockSurfaces {
         if (s) shapes.set(p.shape, s);
     }
     return new RockSurfaces(shapes, places);
+}
+
+/** `drawnRockSurfaces` once the rocks' meshes are in (the embed reads them beside its bundle: `rock-meshes-data.ts`). */
+export async function drawnRockSurfacesWhenIn(): Promise<RockSurfaces> {
+    await rockMeshesReady();
+    return drawnRockSurfaces();
 }

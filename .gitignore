@@ -59,6 +59,9 @@ next-env.d.ts
 /public/ark/ark-ground-worker.js
 /public/ark/ark-nav-worker.js
 /public/ark/positions-atlas.json
+/public/ark/rock-meshes.json
+/public/ark/canopy-graph.json
+/public/ark/canopy-graph-v3.json
 /public/ark/ark-version.txt
 /.ark-golden
 /.ark-audit

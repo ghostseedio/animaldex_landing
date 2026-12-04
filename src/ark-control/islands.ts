@@ -129,7 +129,7 @@ export async function islandSource(id: IslandId, sampler: ArkWorldSampler, optio
         const ground = arkWorld() === "v3" ? (await import("@/ark-scene/grounding/drawn-ground")).drawnGroundMesh() : null;
         // (And the rocks a body stands on are the drawn rocks' triangles, `rock-surfaces.ts`: the owner 2026-12-03, a
         // lizard "sitting in mid air" on a rock's one flat top. v3 only, as the ground.)
-        const rocks = arkWorld() === "v3" ? (await import("@/ark-scene/collide/rock-surfaces")).drawnRockSurfaces() : null;
+        const rocks = arkWorld() === "v3" ? await (await import("@/ark-scene/collide/rock-surfaces")).drawnRockSurfacesWhenIn() : null;
         return {
             island: id,
             half,
