@@ -264,6 +264,8 @@ export class ControlMover {
     private meterState: Meters | null;
     private habitatNow = 1;
     private sig: Signals | null = null;
+    /** Resume14 item 5c: held for a moment (`ark-control/moments.ts`): the stick is ignored, it slows to a stop as when held. */
+    private momentHeld = false;
     /** Lane SURFACES: up in a tree on its drawn places (`canopy-walk.ts`, the terrain's `trees`), or null. */
     private canopy: CanopyHold | null = null;
     /** A flyer gliding onto the branch it is perching on (never a snap: the server checks every step), or null. */
@@ -331,7 +333,7 @@ export class ControlMover {
     }
 
     private ctx() {
-        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: this.sig, range: this.crossing?.range ?? null, bodies: this.options.bodies ? (x: number, z: number, reach: number) => this.localBodies(x, z, reach) : null};
+        return {a: this.a, facts: this.facts, terrain: this.terrain, sig: this.momentHeld ? heldSignals(this.sig) : this.sig, range: this.crossing?.range ?? null, bodies: this.options.bodies ? (x: number, z: number, reach: number) => this.localBodies(x, z, reach) : null};
     }
 
     /** The drawn animals' bodies in this island's frame (the mover's), from the scene's world-frame ones. */
@@ -613,6 +615,11 @@ export class ControlMover {
         this.held = on;
     }
 
+    /** Resume14 item 5c: its moment on or over (the driver's, `LiveDriver`). */
+    setMoment(on: boolean): void {
+        this.momentHeld = on;
+    }
+
     holding(): boolean {
         return this.held;
     }
@@ -695,6 +702,11 @@ export function puppetAt(p: Pick<ControlPose, "x" | "y" | "z" | "yaw" | "pitch" 
 }
 
 /** The puppet for an animal whose pose comes from `pose` (the mover's, or a remote one's), with `clips` for behaviours. */
+/** The signals with it held (a moment): the rest as the meters say, or rested. */
+export function heldSignals(sig: Signals | null): Signals {
+    return {...(sig ?? {breathless: false, exhausted: false, distressed: false, lying: false, uncomfortable: false, distressedByPlace: false, inDanger: false, noRun: false, walkFactor: 1}), held: true};
+}
+
 export function puppetOf(id: string, pose: () => ControlPose | null, clips?: () => readonly string[] | null): ControlPuppet {
     return {id, at: () => {
         const p = pose();

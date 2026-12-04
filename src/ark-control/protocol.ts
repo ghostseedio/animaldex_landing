@@ -59,10 +59,10 @@ export const CLIPS = [
 ] as const;
 export type Clip = (typeof CLIPS)[number];
 
-/** Pose flags (client → server). */
-export const POSE_FLAG = {RUN: 1, STALK: 2, SPRINT: 4, FIRST_PERSON: 8, STILL: 16} as const;
-/** Snapshot flags per animal (server → everyone). v1's bits; `CROSSING` (4) and `TALKING` (16) are unused in v2. */
-export const ENTITY_FLAG = {EXHAUSTED: 1, DISTRESSED: 2, CROSSING: 4, HELD: 8, TALKING: 16, YOURS: 32} as const;
+/** Pose flags (client → server). MOMENT_DUNG and MOMENT_URINE (both: a mark): a moment holds it (resume14 item 5c, `moments.ts`). */
+export const POSE_FLAG = {RUN: 1, STALK: 2, SPRINT: 4, FIRST_PERSON: 8, STILL: 16, MOMENT_DUNG: 32, MOMENT_URINE: 64} as const;
+/** Snapshot flags per animal (server → everyone). v1's bits; `CROSSING` (4) and `TALKING` (16) are unused in v2. MOMENT_DUNG and MOMENT_URINE: in a moment the server accepted (resume14 item 5c). */
+export const ENTITY_FLAG = {EXHAUSTED: 1, DISTRESSED: 2, CROSSING: 4, HELD: 8, TALKING: 16, YOURS: 32, MOMENT_DUNG: 64, MOMENT_URINE: 128} as const;
 /** Meter flags (server → its controller). v1's bits; `CAN_CROSS` (64) is unused in v2. */
 export const METER_FLAG = {EXHAUSTED: 1, DISTRESSED: 2, UNCOMFORTABLE: 4, IN_DANGER: 8, NO_RUN: 16, ONE_WAY_DROP: 32, CAN_CROSS: 64, HUNGRY: 128} as const;
 

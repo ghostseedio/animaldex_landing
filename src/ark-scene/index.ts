@@ -386,7 +386,7 @@ import {signatureLineOf} from "@/ark-scene/live/signature-lines";
 import {DEFENCE_KIND, defenceMoveOf, defencePack, defenceSaid, disturbedNow, escapesRunning, holdsNow, newDefenceState, packDefence, predatorBeside, stepDefence, type DefenceSpec, type DefenceState} from "@/ark-scene/defence-moves";
 // p3 (shake): shaking off the water after a swim.
 import {SHAKE_LINE, shakePackOf, shakeStartOf} from "@/ark-scene/water-shake";
-import {DUNG_PAUSE_SECONDS, DUNG_SNIFF_SECONDS, DUNG_VISIT_CROWD, DUNG_VISIT_METRES, dungAlpha, dungDiet, dungDrops, dungMarkAt, dungPose, dungVisitPose, eatsDung, leavesDung} from "@/ark-scene/dung";
+import {DUNG_LIFE_SECONDS, DUNG_PAUSE_SECONDS, DUNG_SNIFF_SECONDS, DUNG_VISIT_CROWD, DUNG_VISIT_METRES, URINE_LIFE_SECONDS, bodyMoments, dungAlpha, dungDiet, dungMarkAt, dungPose, dungSize, dungVisitPose, eatsDung, leavesDung, markerOf, momentIsDung, momentPose as bodyMomentPose, momentSeconds, sexOf, urineDrying, urineSize, type MomentKind} from "@/ark-scene/dung";
 import pouchTable from "@/ark-scene/pouch.json";
 import {speciesCare} from "@/lib/ark-age";
 // 3.3 batch (C): young with their recorded mother
@@ -1351,7 +1351,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     let reproNests: Array<{x: number; z: number; r: number; k: number}> = [];
     /** What meals leave on the ground (`meal-traces.ts`): feathers, fur, scales, pressed grass. */
     const mealTraces = new MealTraces();
-    scene.add(mealTraces.patches, mealTraces.bits, mealTraces.stains, mealTraces.tufts, mealTraces.feathers);
+    scene.add(mealTraces.patches, mealTraces.wet, mealTraces.bits, mealTraces.stains, mealTraces.tufts, mealTraces.feathers, mealTraces.flies);
     /** STRUGGLE: the marks at a bite on a caught animal's coat (`blood-marks.ts`), behind `arkBlood`. */
     const bloodMarks = new BloodMarks();
     scene.add(bloodMarks.mesh);
@@ -13204,7 +13204,27 @@ const walkOf = (slug: string): number => {
     const dungPlaces = new Map<string, {x: number; z: number; yaw: number; still: boolean} | null>();
     let dungListedAt = -Infinity;
     let dungMarks: TraceDraw[] = [];
-    let dungPauses: Array<{entry: Entry; key: string; at: number; place: {x: number; z: number; yaw: number}}> = [];
+    let dungPauses: Array<{entry: Entry; key: string; at: number; kind: MomentKind; place: {x: number; z: number; yaw: number}}> = [];
+    /**
+     * Resume14 item 5c: the marks a steered animal leaves (its own, `control/scene-live.ts`, and another player's, seen
+     * by the watcher, `control/scene-watch.ts`): where it stood when its moment came, kept for their life.
+     */
+    const heldMarks = new Map<string, {x: number; z: number; yaw: number; length: number; slug: string; kind: MomentKind; at: number}>();
+    /** A mark's trace: dung (its size by its body, `dungSize`; a hippo's spread wider) or a wet patch as it dries; null once gone. */
+    const markTrace = (key: string, kind: MomentKind, slug: string, at: {x: number; z: number}, yaw: number, length: number, age: number): TraceDraw | null => {
+        if (momentIsDung(kind, slug)) {
+            const alpha = dungAlpha(age);
+            if (alpha <= 0) return null;
+            const mark = dungMarkAt(at, yaw, length);
+            const spread = markerOf(slug) === "hippo" && kind === "mark" ? 2 : 1;
+            return {key, x: mark.x, y: 0, z: mark.z, kind: "dung", flattened: false, size: dungSize(length) * spread, amount: 1, alpha, seed: key, fresh: Math.max(0, 1 - age / (DUNG_LIFE_SECONDS / 4))};
+        }
+        const dry = urineDrying(age);
+        if (dry <= 0) return null;
+        // (A canid's mark and a cat's spray are on what it marks, a little behind it; a squat's patch under its middle.)
+        const back = kind === "mark" ? 0.55 : 0.2;
+        return {key, x: at.x - Math.sin(yaw) * length * back, y: 0, z: at.z - Math.cos(yaw) * length * back, kind: "urine", flattened: false, size: urineSize(kind, length) * dry, amount: 1, alpha: 1, seed: key};
+    };
     const dungActing = new Set<Entry>();
     let dungVisits: Array<{entry: Entry; mark: TraceDraw; key: string; fly: boolean}> = [];
     const stepDung = () => {
@@ -13232,7 +13252,8 @@ const walkOf = (slug: string): number => {
                 const plan = library.get(e.animal.model_slug)?.behaviour?.plan ?? null;
                 if (!leavesDung(plan, e.length, Boolean(e.place.water) || atSeaOf(e) || Boolean(e.place.hamlet))) continue;
                 const diet = dungDiet(e.sched.profile.diet);
-                for (const drop of dungDrops(e.animal.id, diet, epoch, day)) {
+                // (Resume14 items 5 and 5b: its dung, its urinations and, for a kind that marks, its marks.)
+                for (const drop of bodyMoments(e.animal.id, e.animal.model_slug, diet, e.animal.sex, epoch, day)) {
                     let place = dungPlaces.get(drop.key);
                     if (place === undefined) {
                         // Lane TOWNOVERLAP: where it stands as drawn when the drop is fresh (its schedule's pose with the
@@ -13241,25 +13262,31 @@ const walkOf = (slug: string): number => {
                         // (Fresh: fallen since the list was last made, standing still: where it stands now is where it stood then.)
                         const fresh = e.sched.collided && !at.moving && epoch - drop.at >= 0 && epoch - drop.at < 2.5 ? at : null;
                         const p = fresh ?? schedulePose(e, drop.at);
-                        const later = schedulePose(e, drop.at + DUNG_PAUSE_SECONDS);
+                        const later = schedulePose(e, drop.at + momentSeconds(drop.kind, e.length));
                         // (Not in the air, not in the water, not asleep in its den.)
                         place = p.aloft || heightAt(p.x, p.z) < 0.05 || p.doing === "sleep" ? null : {x: p.x, z: p.z, yaw: p.yaw, still: Math.hypot(later.x - p.x, later.z - p.z) < 0.3};
                         dungPlaces.set(drop.key, place);
                     }
                     if (!place) continue;
                     const age = epoch - drop.at;
-                    // (Under its tail: its pause keeps it where its day has it, `dungPose`.)
-                    const mark = dungMarkAt(place, place.yaw, e.length);
-                    marks.push({key: drop.key, x: mark.x, y: 0, z: mark.z, kind: "dung", flattened: false, size: Math.min(Math.max(e.length * 0.08, 0.05), 0.3), amount: 1, alpha: dungAlpha(age), seed: drop.key});
-                    if (place.still && age < DUNG_PAUSE_SECONDS + DUNG_SNIFF_SECONDS + 2) pauses.push({entry: e, key: drop.key, at: drop.at, place});
+                    // (Under its tail: its pause keeps it where its day has it, `dungPose`. None shown on the water.)
+                    const trace = age >= 0 ? markTrace(drop.key, drop.kind, e.animal.model_slug, place, place.yaw, e.length, age) : null;
+                    if (trace && !(trace.kind === "urine" && world?.sampler.isWater(trace.x, trace.z))) marks.push(trace);
+                    if (place.still && age < momentSeconds(drop.kind, e.length) + (drop.kind === "dung" ? DUNG_SNIFF_SECONDS + 2 : 0)) pauses.push({entry: e, key: drop.key, at: drop.at, kind: drop.kind, place});
                 }
             }
+            // (The steered ones' marks: their own, the viewer's and another player's.)
+            heldMarks.forEach((m, key) => {
+                const trace = markTrace(key, m.kind, m.slug, m, m.yaw, m.length, epoch - m.at);
+                if (!trace) heldMarks.delete(key);
+                else if (Math.hypot(m.x - controls.target.x, m.z - controls.target.z) <= DUNG_NEAR) marks.push(trace);
+            });
             dungMarks = marks;
             dungPauses = pauses;
             // Decision 434: the dung users near the camera go to the freshest mark near them (`dung.ts` dungVisitPose),
             // a few to a mark; one with no fresh mark near stays at home (its microhabitat, the map's pat).
             const visits: typeof dungVisits = [];
-            const fresh = marks.filter((m) => m.alpha >= 1);
+            const fresh = marks.filter((m) => m.kind === "dung" && m.alpha >= 1);
             const crowd = new Map<string, number>();
             if (fresh.length) {
                 for (const e of allEntries()) {
@@ -13286,7 +13313,9 @@ const walkOf = (slug: string): number => {
         for (const pause of dungPauses) {
             const e = pause.entry;
             if (e.moment || e.visitor || e.held || (e.act && !dungActing.has(e)) || mealPins.has(e.animal.id)) continue;
-            const act = dungPose(pause.place, pause.place.yaw, Math.max(heightAt(pause.place.x, pause.place.z), 0), dungDiet(e.sched!.profile.diet), e.length, pause.key, epoch - pause.at);
+            const base = Math.max(heightAt(pause.place.x, pause.place.z), 0);
+            const diet = dungDiet(e.sched!.profile.diet);
+            const act = pause.kind === "dung" ? dungPose(pause.place, pause.place.yaw, base, diet, e.length, pause.key, epoch - pause.at) : bodyMomentPose(pause.kind, pause.place, pause.place.yaw, base, diet, e.length, e.animal.model_slug, sexOf(e.animal.id, e.animal.sex), epoch - pause.at);
             if (!act) continue;
             e.act = act;
             acting.add(e);
@@ -15026,6 +15055,8 @@ const walkOf = (slug: string): number => {
     }};
     // 3.3 fix (breeding taps): the clutch a laid line's tap drew, for the harness
     // Dev: the drawn animals the camera cannot reach (the owner: "some animals in the open ocean can't be clicked on").
+    // (Resume14 item 5: the marks and pauses near the camera now, for the probe and the still.)
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {dung: () => ({marks: dungMarks.map((m) => ({key: m.key, kind: m.kind, x: m.x, z: m.z, size: m.size, alpha: m.alpha})), pauses: dungPauses.map((p) => ({id: p.entry.animal.id, slug: p.entry.animal.model_slug, kind: p.kind, at: p.at, x: p.place.x, z: p.place.z})), visits: dungVisits.map((v) => ({id: v.entry.animal.id, slug: v.entry.animal.model_slug, mark: v.mark.key}))})});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {outOfReach: () => entries.flatMap((e) => {
         const at = e.middle ?? e.sched?.pose;
         if (!at) return [];
@@ -15266,7 +15297,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );
@@ -15301,11 +15332,19 @@ const walkOf = (slug: string): number => {
             void import("@/ark-scene/control/scene-watch").then(({startSceneWatch}) => {
                 if (disposed || token !== watchToken || liveWatch) return;
                 const h = sceneHandle;
-                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
         },
         /** The ground the scene draws at a point (the world frame): a remote on its feet well over it keeps its own height (`scene-watch.ts`). */
         groundAt: (x: number, z: number) => heightAt(x, z),
+        /**
+         * Resume14 item 5c: a steered animal's moment (its own, or another player's seen by the watcher) leaves its mark
+         * where it stood (the world frame), drawn as the wild ones' are; `at` the moment's start (epoch s).
+         */
+        leaveMark: (key: string, m: {x: number; z: number; yaw: number; length: number; slug: string; kind: MomentKind; at: number}) => {
+            if (!heldMarks.has(key)) heldMarks.set(key, m);
+            dungListedAt = -Infinity;
+        },
         /** Where the camera looks, the island it is over and the town's origin (the watcher's view, `scene-watch.ts`). */
         watchView: () => {
             const t = controls.target;

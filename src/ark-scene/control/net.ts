@@ -17,6 +17,8 @@
  * island's own frame; the caller moves them into the world's (`mover.ts` ControlWorld).
  */
 
+import {momentBits} from "@/ark-control/moments";
+import type {MomentKind} from "@/ark-scene/dung";
 import {ClockSync} from "@/ark-control/clock";
 import {interpDelayMs, SmoothTrack, type Drawn} from "@/ark-control/interp";
 import {
@@ -428,7 +430,7 @@ export class ControlNet {
     }
 
     /** One frame of the own animal (the island's frame): its pose goes out at 10 Hz, 1 Hz when still. True when sent. */
-    sendOwn(state: WirePose, input: ControlInput | null): boolean {
+    sendOwn(state: WirePose, input: ControlInput | null, moment: MomentKind | null = null): boolean {
         const own = this.own;
         if (!own || this.ws?.readyState !== OPEN) return false;
         const now = this.now();
@@ -441,6 +443,10 @@ export class ControlNet {
         if (input?.stalk) flags |= POSE_FLAG.STALK;
         if (input?.sprint) flags |= POSE_FLAG.SPRINT;
         if (still) flags |= POSE_FLAG.STILL;
+        // (Resume14 item 5c: held for a moment; the server takes it only when one is due for it now: `moments.ts`.)
+        const bits = momentBits(moment);
+        if (bits.dung) flags |= POSE_FLAG.MOMENT_DUNG;
+        if (bits.urine) flags |= POSE_FLAG.MOMENT_URINE;
         this.ws.send(encodePose({...state, seq: own.seq, t: this.serverNow() - this.epochBase, flags}, this.unit));
         return true;
     }

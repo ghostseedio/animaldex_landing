@@ -89,6 +89,8 @@ export type SceneForControl = {
     liveNestDefended?: (broodId: string, hunterId: string) => void;
     /** Lane SURFACES: the record's logging as drawn now, which the terrain follows (`ark-control/forest.ts`). */
     forestNow?: () => import("@/ark-control/forest").ForestNow | null;
+    /** Resume14 item 5c: its moment's mark, where it stands (the world frame). */
+    leaveMark?: import("@/ark-scene/control/index").LiveTargets["mark"];
 };
 
 export type SceneLiveOptions = {url: string; tier: Tier; appVersion?: string; onNote: (note: ArkControlNote) => void};
@@ -252,7 +254,8 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
             },
             nest: (kinds, within) => scene.liveNest?.(id, kinds, within) ?? null,
             nestAt: (broodId) => scene.liveNestAt?.(broodId) ?? null,
-            defended: (broodId) => scene.liveNestDefended?.(broodId, id)
+            defended: (broodId) => scene.liveNestDefended?.(broodId, id),
+            mark: (key, m) => scene.leaveMark?.(key, m)
         },
         emit,
         {onStatus: (status) => o.onNote({kind: "status", animalId: id, status})},

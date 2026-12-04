@@ -9,6 +9,7 @@
  * (`Store`, M1's three calls) and the engine (`EngineClient`) are its only ways out.
  */
 
+import {momentBits} from "@/ark-control/moments";
 import {ForestSurfaces, syncForest, type ForestNow} from "@/ark-control/forest";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
@@ -1620,6 +1621,10 @@ export class Room {
                 if (sig.exhausted) flags |= ENTITY_FLAG.EXHAUSTED;
                 if (sig.distressed || sig.distressedByPlace) flags |= ENTITY_FLAG.DISTRESSED;
                 if (sig.held || s.motion.heldUntil > now) flags |= ENTITY_FLAG.HELD;
+                // (Resume14 item 5c: in a moment it took, the watchers see the same stance and mark: `moments.ts`.)
+                const moment = s.motion.moment && now < s.motion.moment.until ? momentBits(s.motion.moment.kind) : null;
+                if (moment?.dung) flags |= ENTITY_FLAG.MOMENT_DUNG;
+                if (moment?.urine) flags |= ENTITY_FLAG.MOMENT_URINE;
                 e = {idx: s.idx, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, roll: p.roll, mode: p.mode, clip: this.shownClip(s, p.clip, now, sig.lying, p.mode), phase: 0, speed: p.speed, flags};
                 entities.set(s.idx, e);
             }

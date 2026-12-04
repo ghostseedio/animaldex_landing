@@ -32,7 +32,7 @@ import {onWallFace} from "@/ark-control/wall-cling";
 import {rangeCrossesFrom, rangeCrossFit, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
-import {angleDelta, type CorrectionReason, type Mode, type PoseMessage, type WirePose} from "@/ark-control/protocol";
+import {angleDelta, POSE_FLAG, type CorrectionReason, type Mode, type PoseMessage, type WirePose} from "@/ark-control/protocol";
 import {CELL_SIZE, FACE_OVER, rockFaceAt, standingCell, type Terrain} from "@/ark-control/terrain";
 import {ISLANDS} from "@/ark-control/islands";
 import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLimit, pathVerdict, restingY, surfaceY, topSpeed, waterModeFor, OVER_CEILING_SINK, SWITCH_SECONDS, LEAVE_SECONDS, SWITCH_SPEED_SHARE, type AnimalFacts} from "@/ark-control/rules";
@@ -40,6 +40,8 @@ import type {Signals} from "@/ark-control/meters";
 import {exitJumpOf, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {leapCooldownOf} from "@/ark-control/ledge-kinds";
 import {porpoiseVyMax} from "@/ark-scene/locomotion/wing-swim";
+import {momentDue, momentOfBits} from "@/ark-control/moments";
+import type {MomentKind} from "@/ark-scene/dung";
 
 /** A jump's bounds' slack: its height (m) and time in the air (× and + s); the next may start at this share of the cooldown. */
 export const LEAP_HEIGHT_PAD_M = 0.15;
@@ -61,6 +63,8 @@ export const STUMBLE_MS = 1000;
 export const END_AFTER = 20;
 export const END_WITHIN_MS = 60_000;
 export const HELD_GRACE_MS = 400;
+/** A moment's claim is not taken again this long (ms) after it ends: the page's own end may come a frame or two later. */
+export const MOMENT_REARM_MS = 1500;
 export const RESYNC_MS = 700;
 /**
  * The page hears the meters at 2 Hz (`session.ts` METER_HZ) a round trip late: a tiring the server has just begun (no
@@ -123,6 +127,10 @@ export type Motion = {
     cross?: {hops: RangeHop[]; from: number[]; t: number} | null;
     /** Where and when (server ms) the last crossing ended: the next pose takes hold there. */
     crossEnd?: {x: number; y: number; z: number; t: number} | null;
+    /** Resume14 item 5c: a moment the page claimed and the server accepted (`moments.ts`): from and until (server ms). */
+    moment?: {kind: MomentKind; key: string; since: number; until: number} | null;
+    /** The time (epoch s) of the last moment it took: the next must have come after it. */
+    momentTakenAt?: number;
 };
 
 /**
@@ -218,6 +226,18 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     if (tired && !m.tired) m.restedUntil = now + SIGNAL_GRACE_MS;
     m.tired = tired;
     const capSig = sig && now < m.restedUntil ? {...sig, noRun: false, walkFactor: 1, held: false} : sig;
+    // Resume14 item 5c: a moment claimed on the pose (`moments.ts`), taken only when one of that kind is really due for it
+    // now and it was on the ground; it is then held still for the moment's time, after the grace the page takes to stop.
+    const claimed = momentOfBits((p.flags & POSE_FLAG.MOMENT_DUNG) !== 0, (p.flags & POSE_FLAG.MOMENT_URINE) !== 0);
+    if (claimed && !(m.moment && m.moment.kind === claimed && now < m.moment.until + MOMENT_REARM_MS) && last.mode === "ground") {
+        const due = momentDue(facts.id, facts.slug, a.D, claimed, now / 1000, m.momentTakenAt ?? -Infinity);
+        if (due) {
+            m.moment = {kind: claimed, key: due.key, since: now, until: now + due.seconds * 1000};
+            m.momentTakenAt = due.at;
+        }
+    }
+    const inMoment = m.moment && now < m.moment.until ? m.moment : null;
+    if (inMoment && now - inMoment.since > HELD_GRACE_MS && Math.hypot(p.x - last.x, p.z - last.z) > 0.15) return reject("held");
     // Held: stumbling (the page hears that at once, in a notice), lying exhausted, a distressed stop (a grace for the
     // page to hear of it: the meters' when the meters hold it).
     const held = m.heldUntil > now || Boolean(sig?.held);

@@ -25,6 +25,9 @@ import {liveCanopyRange, type CanopyRangeSource} from "@/ark-control/canopy-live
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {signals, STRIKE_MIN_STAMINA} from "@/ark-control/meters";
 import {METER_FLAG} from "@/ark-control/protocol";
+import {calmForMoment, nextMoment} from "@/ark-control/moments";
+import {dungDiet, momentPose, sexOf, type MomentKind} from "@/ark-scene/dung";
+import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
 import {raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
 import {intelProfile} from "@/ark-scene/intelligence-profile";
@@ -42,6 +45,9 @@ import {ControlNet, type NetEvents, type NetOptions, type OwnSession} from "@/ar
 
 export {ControlWorld, ControlMover, localSampler, puppetOf, startPoseFor} from "@/ark-scene/control/mover";
 export type {ControlAnimal, ControlPose, ControlPuppet} from "@/ark-scene/control/mover";
+
+/** Resume14 item 5c: a steered animal's moment (`ark-control/moments.ts`): what, its key, when it began and ends (epoch s), where (world frame). */
+export type DriverMoment = {kind: MomentKind; key: string; start: number; until: number; x: number; z: number; yaw: number};
 
 /** What a driver gives each frame. */
 export type DriverFrame = {
@@ -75,6 +81,8 @@ export interface ControlDriver {
     energy?(): ArkStatusBar | null;
     /** PC-FEEL (resume12): what to do now, one prompt at a time (`LiveDriver.prompt`); none: nothing to say. */
     prompt?(): SteerPrompt | null;
+    /** Resume14 item 5c: its moment now (dung, urine, a mark), held for it: what and when (epoch s), else null. */
+    momentNow?(): DriverMoment | null;
     /** An engine act has the body (live; practice never has one). */
     hold(on: boolean): void;
     reseed(at: {x: number; z: number; yaw: number}): void;
@@ -261,6 +269,8 @@ export type LiveTargets = {
     defended?: (broodId: string) => void;
     /** The species' moves by slot (6–9): an engine move or a narration recipe. */
     moves?: readonly ({kind: "move"; move: EngineMove} | {kind: "narrate"; recipe: NarrateRecipe})[];
+    /** Resume14 item 5c: its moment's mark, where it stands (world frame), drawn as the wild ones' are. */
+    mark?: (key: string, m: {x: number; z: number; yaw: number; length: number; slug: string; kind: MomentKind; at: number}) => void;
 };
 
 export class LiveDriver implements ControlDriver {
@@ -318,6 +328,10 @@ export class LiveDriver implements ControlDriver {
     private nestHunt: SteerNest | null = null;
     private nestProgress: RaidProgress = {best: Infinity, since: 0};
     private readonly raids = new Map<number, SteerNest>();
+    /** Resume14 item 5c: its moment now, the time (epoch s) of the last it took, and when a hunter last locked on (ms). */
+    private moment: DriverMoment | null = null;
+    private momentTakenAt = -Infinity;
+    private huntedAt = -Infinity;
 
     constructor(
         private readonly world: ControlWorld,
@@ -378,6 +392,7 @@ export class LiveDriver implements ControlDriver {
     private onAct(act: ServerAct): void {
         switch (act.act) {
             case "threat":
+                this.huntedAt = this.now();
                 this.emit({kind: "hunted", hunterIdx: act.hunterIdx});
                 return;
             case "outcome": {
@@ -681,6 +696,33 @@ export class LiveDriver implements ControlDriver {
         return res.input;
     }
 
+    /**
+     * Resume14 item 5c: its moment (`ark-control/moments.ts`): over at its end; a new one only when one has come (its id
+     * and the shared clock, as a wild one's) and it is calm (on the ground, no faster than a walk, not hunting, hunted,
+     * striking or in an act). It leaves its mark where it stands. The mover is held while it lasts.
+     */
+    private stepMoment(mover: ControlMover, nowMs: number, busy: boolean): DriverMoment | null {
+        const epochS = this.net.serverNow() / 1000;
+        if (this.moment && epochS >= this.moment.until) this.moment = null;
+        if (!this.moment) {
+            const next = nextMoment(this.animal.id, this.animal.slug, mover.a.D, epochS, this.momentTakenAt);
+            const me = mover.state();
+            const calm = calmForMoment(me, mover.a.walk, busy || this.pending.size > 0 || nowMs - this.huntedAt < 10_000 || mover.holding());
+            if (next && calm) {
+                const at = this.world.toWorld(this.island, me.x, me.z);
+                this.moment = {kind: next.kind, key: next.key, start: epochS, until: epochS + next.seconds, x: at.x, z: at.z, yaw: me.yaw};
+                this.momentTakenAt = next.at;
+                this.targets.mark?.(`held:${next.key}`, {x: at.x, z: at.z, yaw: me.yaw, length: mover.a.D, slug: this.animal.slug, kind: next.kind, at: epochS});
+            }
+        }
+        mover.setMoment(this.moment !== null);
+        return this.moment;
+    }
+
+    momentNow(): DriverMoment | null {
+        return this.moment;
+    }
+
     /** Below the strike line by the server's last METER (meters.ts `STRIKE_MIN_STAMINA`; lying spent is below it too). */
     private spent(): boolean {
         return this.meter !== null && this.meter.stamina < STRIKE_MIN_STAMINA;
@@ -796,7 +838,10 @@ export class LiveDriver implements ControlDriver {
         if (!mover) return null;
         this.active = playing(this.active, nowMs, input);
         const behaviour = this.active;
-        const steer = behaviour ? NO_INPUT : (this.huntInput(input, nowMs) ?? input);
+        const hunted = behaviour ? null : this.huntInput(input, nowMs);
+        // (Resume14 item 5c: its moment, held for it: the stick ignored till it is over.)
+        const moment = this.stepMoment(mover, nowMs, hunted !== null || behaviour !== null);
+        const steer = behaviour || moment ? NO_INPUT : (hunted ?? input);
         this.lastInput = steer;
         if (this.rangeAt) {
             const source = this.canopy?.();
@@ -806,7 +851,7 @@ export class LiveDriver implements ControlDriver {
             }
         }
         const pose = mover.step(steer, dt);
-        this.net.sendOwn(mover.state(), steer);
+        this.net.sendOwn(mover.state(), steer, moment?.kind ?? null);
         return {pose, stamina: this.meter?.stamina ?? 1, habitat: this.meter?.habitat ?? 1, clips: behaviour ? behaviourClipsAt(behaviour.behaviour, (nowMs - behaviour.since) / 1000) : null};
     }
 
@@ -862,6 +907,23 @@ export type PlayerControlOptions = {
     bars?: () => import("@/lib/ark-animal-status").ArkStatusBars | null;
 };
 
+/**
+ * Resume14 item 5c: in its moment, its stance (`dung.ts` momentPose: a squat, a leg lifted, a cat's spray, the standing
+ * stretch) on the pose drawn, eased in and out; otherwise the pose as it is.
+ */
+function momentStance<P extends {pitch?: number; roll?: number; yaw: number; x: number; z: number; moving: boolean} | null>(p: P, driver: ControlDriver, slug: string | undefined): P {
+    const m = driver.momentNow?.();
+    const a = driver.abilities();
+    if (!p || !m || !a || !slug || p.moving) return p;
+    const nowS = (driver as {net?: {serverNow: () => number}}).net?.serverNow?.() ?? Date.now();
+    const s = nowS / 1000 - m.start;
+    const kind = m.kind;
+    const stance = kind === "dung" ? {pitch: dungDiet(behaviourProfile(slug).diet) === "plants" ? -0.03 : -0.16, roll: 0} : momentPose(kind, p, p.yaw, 0, dungDiet(behaviourProfile(slug).diet), a.D, slug, sexOf(driver.animalId, null), s);
+    if (!stance) return p;
+    const k = Math.max(0, Math.min(s / 0.6, 1, (m.until - m.start - s) / 0.6));
+    return {...p, pitch: (p.pitch ?? 0) + stance.pitch * (kind === "dung" ? k : 1), roll: (p.roll ?? 0) + stance.roll * (kind === "dung" ? k : 1)};
+}
+
 /** One session's input, view, camera, HUD and puppet over a driver. */
 export class PlayerControl {
     readonly input: ControlInputs;
@@ -898,7 +960,7 @@ export class PlayerControl {
         const turn = new HangTurn();
         const seed = hangSeed(driver.animalId);
         const at = (): ReturnType<ControlPuppet["at"]> => {
-            const p = body.at();
+            const p = momentStance(body.at(), driver, o.slug);
             const a = driver.abilities();
             if (!p || !a || !o.slug || !hangsWhereItLands(o.slug, a.canFly)) return p;
             const pose = this.frame?.pose;
@@ -955,7 +1017,7 @@ export class PlayerControl {
         }
         if (this.hudView && now - this.hudAt > 250) {
             this.hudAt = now;
-            const line = this.line && this.line.until > now ? this.line.text : null;
+            const line = this.driver.momentNow?.() ? HUD_WORDS.moment : this.line && this.line.until > now ? this.line.text : null;
             const blocked = frame?.pose.blocked ? HUD_WORDS.blocked[frame.pose.blocked] : (this.driver.hurdleWord?.() ?? null);
             // (PC-FEEL resume12: one prompt, and the button it points to glows.)
             const prompt = frame ? (this.driver.prompt?.() ?? null) : null;

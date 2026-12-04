@@ -91,8 +91,9 @@ test("protocol golden: v1's message types, lists, indexes, flag bits and sizes, 
     ]);
     assert.deepEqual([...CORRECTION_REASONS], ["none", "speed", "teleport", "terrain", "mode", "time", "turn", "bounds", "enclosure", "held", "depth", "altitude", "exhausted", "crossing"]);
     assert.deepEqual([...METER_CAUSES], ["none", "cold", "heat", "dry", "salt", "fresh", "deep", "shallow", "open_sea", "far_from_home", "other_island"]);
-    assert.deepEqual({...POSE_FLAG}, {RUN: 1, STALK: 2, SPRINT: 4, FIRST_PERSON: 8, STILL: 16});
-    assert.deepEqual({...ENTITY_FLAG}, {EXHAUSTED: 1, DISTRESSED: 2, CROSSING: 4, HELD: 8, TALKING: 16, YOURS: 32});
+    // (MOMENT_*: additive bits, contract §6.1 2026-12-04; a v1-bits peer passes the byte through and ignores them.)
+    assert.deepEqual({...POSE_FLAG}, {RUN: 1, STALK: 2, SPRINT: 4, FIRST_PERSON: 8, STILL: 16, MOMENT_DUNG: 32, MOMENT_URINE: 64});
+    assert.deepEqual({...ENTITY_FLAG}, {EXHAUSTED: 1, DISTRESSED: 2, CROSSING: 4, HELD: 8, TALKING: 16, YOURS: 32, MOMENT_DUNG: 64, MOMENT_URINE: 128});
     assert.deepEqual({...METER_FLAG}, {EXHAUSTED: 1, DISTRESSED: 2, UNCOMFORTABLE: 4, IN_DANGER: 8, NO_RUN: 16, ONE_WAY_DROP: 32, CAN_CROSS: 64, HUNGRY: 128});
     assert.deepEqual([POSE_BYTES, SNAPSHOT_HEADER_BYTES, SNAPSHOT_ENTITY_BYTES, FRAME_OVERHEAD_BYTES], [21, 9, 14, 66]);
 });

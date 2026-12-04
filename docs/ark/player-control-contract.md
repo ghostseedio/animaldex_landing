@@ -7,6 +7,8 @@ never merged. Written against landing main fbbad1dc and app main 06954fa7b, and 
 **Status: a contract only. Nothing is built, deployed or switched on.**
 
 **Changelog**
+- 2026-12-04, lane SURFACES (resume14 item 5c): four additive flag bits for a steered animal's dung and urine
+  moments (§6.1). No byte layout changes, and `PROTOCOL_VERSION` stays 2.
 - 2026-11-30, PC-SPEC-AMEND pass 2 (landing main 032f4dda and app main a0921d630 change neither doc): decisions 543
   (`heart_gone`, `when`), 544 (the act deadline, late outcomes), 545 (practice), 546 (the own answer's flags, `adult`,
   refusals before the start) and 547 (the book's Appendix C adopted), as a client sees them (§3.1, §3.3, §4, §5, §6).
@@ -308,6 +310,13 @@ METER       S→C  [6][stamina u8][exposure u8][habitat u8][cause u8][flags u8][
   deferred). Clips 29 `strike` and 30 `plunge` are sent only after an engine outcome for that act, and for 2 s after it
   (`STRIKE_CLIP_MS`, decision 540): the server holds them until then.
 - Flags keep v1's bits. Unused in v2: `ENTITY_FLAG.CROSSING` (4), `ENTITY_FLAG.TALKING` (16), `METER_FLAG.CAN_CROSS` (64).
+- Additive v2 flag bits (2026-12-04, lane SURFACES, resume14 item 5c): `POSE_FLAG.MOMENT_DUNG` (32) and
+  `MOMENT_URINE` (64), both set for a scent mark: the page says its steered animal is in a dung or urine moment, and the
+  server holds it still for the moment's time if one is really due for that animal on the shared clock
+  (`src/ark-control/moments.ts`). `ENTITY_FLAG.MOMENT_DUNG` (64) and `MOMENT_URINE` (128): the server tells watchers. No
+  frame's size or layout changes, and both ends pass the flags byte through whole: a v1-bits peer ignores them (an
+  older server just doesn't hold the animal, and the page holds its own animal anyway; an older page just shows no
+  stance).
 - Times, positions, units and the `FRAME_OVERHEAD_BYTES` (66) cost model are v1's.
 
 ### 6.2 Text messages kept from v1

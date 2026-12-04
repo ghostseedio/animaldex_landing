@@ -86,7 +86,9 @@ export const HUD_WORDS = {
     },
     /** PC-FEEL (resume12): the relation lines' switch on the HUD (the page's own "Lines" switch, the same choice). */
     lines: "Lines",
-    made: "Done"
+    made: "Done",
+    /** Resume14 item 5c: held for its dung, urine or mark moment (`ark-control/moments.ts`). */
+    moment: "Stopping for a moment"
 } as const;
 
 /** The line for an act's answer (an outcome, a refusal or a void), from the engine's words only. */

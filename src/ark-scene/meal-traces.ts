@@ -8,12 +8,15 @@
  * model's texture), a few of them, lifting and turning a little in the wind. Five draw calls.
  */
 
-import {type BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Euler, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, type Texture, Vector3} from "three";
+import {type BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Euler, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, PlaneGeometry, Quaternion, SRGBColorSpace, type Texture, Vector3} from "three";
 import {mealRandom, type TraceKind} from "@/ark-scene/meals";
 import {arkBloodOn} from "@/ark-scene/blood-setting";
 
-/** `dung`: a land mammal's droppings (`dung.ts`): a few small dark pellets, drawn with the meals' traces. */
-export type TraceDraw = {key: string; x: number; y: number; z: number; kind: TraceKind | "dung" | "bones"; flattened: boolean; size: number; amount: number; alpha: number; seed: string; /** STRUGGLE: a blood stain where it was fed on (0–1 as it builds), behind `arkBlood`. */ stain?: number; /** SEE-IT: the eaten one's model (its coat colour for its tufts and feathers). */ slug?: string};
+/**
+ * `dung`: a land mammal's droppings (`dung.ts`): a few dark pellets or a pat on a damp patch, drawn with the meals' traces
+ * (`fresh`, 0–1: the flies over a fresh one). `urine`: its wet patch, `size` across as it dries (no bits).
+ */
+export type TraceDraw = {key: string; x: number; y: number; z: number; kind: TraceKind | "dung" | "bones" | "urine"; flattened: boolean; fresh?: number; size: number; amount: number; alpha: number; seed: string; /** STRUGGLE: a blood stain where it was fed on (0–1 as it builds), behind `arkBlood`. */ stain?: number; /** SEE-IT: the eaten one's model (its coat colour for its tufts and feathers). */ slug?: string};
 
 /**
  * SEE-IT: how its fur and feathers lie: how many (at full), their length (m) on a prey the trace's reference size, their
@@ -159,7 +162,7 @@ export function coatTint(geometry: BufferGeometry, map: Texture | null): number 
 const BITS: Record<Exclude<TraceKind, "none"> | "dung" | "bones", {count: number; length: number; width: number; colors: number[]}> = {
     // CARCASSES: what is left at the last stage (dry remains): pale bones, a few long ones.
     bones: {count: 9, length: 0.16, width: 0.03, colors: [0xe8e0cc, 0xd8cdb4, 0xc9bc9f]},
-    dung: {count: 7, length: 0.1, width: 0.085, colors: [0x3b2f22, 0x4a3a28, 0x33291e]},
+    dung: {count: 7, length: 0.1, width: 0.085, colors: [0x4d3b28, 0x5c4630, 0x423323]},
     feathers: {count: 14, length: 0.09, width: 0.026, colors: [0xe9e4d8, 0xc9c1b1, 0x8f877a, 0x6d665c]},
     fur: {count: 12, length: 0.07, width: 0.05, colors: [0xa07e5a, 0x8a6c4c, 0xb89a74, 0x7a6048]},
     scales: {count: 10, length: 0.022, width: 0.018, colors: [0xc4cdc9, 0xa9b3ae, 0xd9dccf]}
@@ -180,6 +183,8 @@ function softTexture(): CanvasTexture {
 }
 
 const WHITE = new Color(0xffffff);
+/** Flies over a fresh pat, at most. */
+const FLIES = 4;
 
 export class MealTraces {
     readonly bits: InstancedMesh;
@@ -193,6 +198,14 @@ export class MealTraces {
     readonly patches: InstancedMesh;
     readonly stains: InstancedMesh;
     private readonly stainMaterial: MeshBasicMaterial;
+    /** Resume14 items 5 and 5b: the damp ground under dung, and urine's wet patch (soft, a little darker than the ground). */
+    readonly wet: InstancedMesh;
+    private readonly wetMaterial: MeshBasicMaterial;
+    private wetCapacity = 0;
+    /** A few flies over a fresh pat: dark specks circling low. */
+    readonly flies: InstancedMesh;
+    private readonly flyMaterial: MeshBasicMaterial;
+    private flyCapacity = 0;
     private stainCapacity = 0;
     private readonly bitMaterial: MeshLambertMaterial;
     private readonly patchMaterial: MeshBasicMaterial;
@@ -234,6 +247,19 @@ export class MealTraces {
         this.stains.renderOrder = 1;
         this.stains.count = 0;
         this.stains.visible = false;
+        const wet = new PlaneGeometry(1, 1);
+        wet.rotateX(-Math.PI / 2);
+        this.wetMaterial = new MeshBasicMaterial({color: 0x241c12, alphaMap: this.texture, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2.2, polygonOffsetUnits: -2.2});
+        this.wet = new InstancedMesh(wet, this.wetMaterial, 1);
+        this.wet.frustumCulled = false;
+        this.wet.renderOrder = 1;
+        this.wet.count = 0;
+        this.wet.visible = false;
+        this.flyMaterial = new MeshBasicMaterial({color: 0x15120e});
+        this.flies = new InstancedMesh(new OctahedronGeometry(1, 0), this.flyMaterial, 1);
+        this.flies.frustumCulled = false;
+        this.flies.count = 0;
+        this.flies.visible = false;
         const card = new PlaneGeometry(1, 1);
         card.rotateX(-Math.PI / 2);
         const plucked = (texture: CanvasTexture) => new MeshLambertMaterial({color: 0xffffff, map: texture, side: DoubleSide, transparent: true, alphaTest: 0.04, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3});
@@ -252,6 +278,22 @@ export class MealTraces {
         this.grow(64);
         this.growPatches(8);
         this.growStains(8);
+        this.growWet(8);
+        this.growFlies(8);
+    }
+
+    private growWet(capacity: number) {
+        this.wetCapacity = capacity;
+        const m = new InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
+        m.setUsage(DynamicDrawUsage);
+        this.wet.instanceMatrix = m;
+    }
+
+    private growFlies(capacity: number) {
+        this.flyCapacity = capacity;
+        const m = new InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
+        m.setUsage(DynamicDrawUsage);
+        this.flies.instanceMatrix = m;
     }
 
     private growStains(capacity: number) {
@@ -302,7 +344,12 @@ export class MealTraces {
         for (const kind of ["fur", "feathers"] as const) if (counts[kind] > this.pluckCapacity[kind]) this.growPlucked(kind, Math.max(counts[kind], this.pluckCapacity[kind] * 2));
         const shownPlucked = {fur: 0, feathers: 0};
         let pluckAlpha = 0;
-        const want = traces.reduce((sum, t) => sum + (t.kind === "none" || t.kind === "fur" || t.kind === "feathers" ? 0 : BITS[t.kind].count), 0);
+        const want = traces.reduce((sum, t) => sum + (t.kind === "none" || t.kind === "fur" || t.kind === "feathers" || t.kind === "urine" ? 0 : BITS[t.kind].count), 0);
+        if (traces.length > this.wetCapacity) this.growWet(Math.max(traces.length, this.wetCapacity * 2));
+        const wantFlies = traces.reduce((sum, t) => sum + (t.kind === "dung" && t.fresh ? FLIES : 0), 0);
+        if (wantFlies > this.flyCapacity) this.growFlies(Math.max(wantFlies, this.flyCapacity * 2));
+        let nw = 0;
+        let nf = 0;
         if (want > this.capacity) this.grow(Math.max(want, this.capacity * 2));
         if (traces.length > this.patchCapacity) this.growPatches(Math.max(traces.length, this.patchCapacity * 2));
         if (traces.length > this.stainCapacity) this.growStains(Math.max(traces.length, this.stainCapacity * 2));
@@ -332,6 +379,32 @@ export class MealTraces {
                 this.matrix.compose(this.p, this.q, this.s);
                 this.patches.setMatrixAt(np++, this.matrix);
             }
+            if (t.kind === "dung" || t.kind === "urine") {
+                // (Resume14 items 5 and 5b: the damp ground under a pat, fading with it; urine's patch, its size as it dries.)
+                const r = mealRandom(`${t.seed}#wet`);
+                const across = t.kind === "urine" ? t.size : t.size * 1.5 * Math.min(t.alpha * 1.2, 1);
+                if (across > 0.01) {
+                    this.q.setFromAxisAngle(this.up, r() * Math.PI);
+                    this.s.set(across, 1, across * (0.65 + 0.25 * r()));
+                    this.p.set(t.x, ground(t.x, t.z) + 0.016, t.z);
+                    this.matrix.compose(this.p, this.q, this.s);
+                    this.wet.setMatrixAt(nw++, this.matrix);
+                }
+                if (t.kind === "urine") continue;
+                // A few flies over a fresh one, circling low and settling now and then (seen close to, never from afar).
+                for (let i = 0; t.fresh && i < Math.round(FLIES * t.fresh); i++) {
+                    const phase = time * (2.2 + r()) + r() * Math.PI * 2;
+                    const radius = t.size * (0.3 + 0.5 * r()) + 0.04;
+                    const lift = Math.max(0, Math.sin(time * 0.9 + i * 2.1 + r() * 6)) * (0.12 + 0.1 * r());
+                    const fx = t.x + Math.cos(phase) * radius;
+                    const fz = t.z + Math.sin(phase) * radius;
+                    this.q.identity();
+                    this.s.set(0.011, 0.007, 0.016);
+                    this.p.set(fx, ground(fx, fz) + 0.03 + lift, fz);
+                    this.matrix.compose(this.p, this.q, this.s);
+                    this.flies.setMatrixAt(nf++, this.matrix);
+                }
+            }
             if (t.kind === "none") continue;
             if (t.kind === "fur" || t.kind === "feathers") {
                 pluckAlpha = Math.max(pluckAlpha, t.alpha);
@@ -340,9 +413,11 @@ export class MealTraces {
             }
             const spec = BITS[t.kind];
             const r = mealRandom(`${t.seed}#bits`);
+            // (Dung: its pellets or pat to the body's size, `dung.ts` dungSize: a cow's 0.3 m, an elephant's more.)
+            const dung = t.kind === "dung";
             // Bits build up while it feeds (`amount`), then fade one by one (the last ones first) as the trace ages.
             const shown = Math.round(spec.count * Math.min(t.amount, 1) * Math.min(t.alpha * 1.4, 1));
-            const scale = Math.min(Math.max(t.size / 0.6, 0.6), 2.2);
+            const scale = dung ? Math.min(Math.max(t.size / 0.2, 0.5), 3) : Math.min(Math.max(t.size / 0.6, 0.6), 2.2);
             for (let i = 0; i < spec.count; i++) {
                 const angle = r() * Math.PI * 2;
                 // Most near the middle, a few blown further.
@@ -370,6 +445,12 @@ export class MealTraces {
             mesh.instanceMatrix.needsUpdate = true;
             if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         }
+        this.wet.count = nw;
+        this.wet.visible = nw > 0;
+        this.wet.instanceMatrix.needsUpdate = true;
+        this.flies.count = nf;
+        this.flies.visible = nf > 0;
+        this.flies.instanceMatrix.needsUpdate = true;
         this.bits.count = n;
         this.bits.visible = n > 0;
         this.patches.count = np;
@@ -447,5 +528,11 @@ export class MealTraces {
         this.texture.dispose();
         this.bits.dispose();
         this.patches.dispose();
+        this.wet.geometry.dispose();
+        this.wetMaterial.dispose();
+        this.wet.dispose();
+        this.flies.geometry.dispose();
+        this.flyMaterial.dispose();
+        this.flies.dispose();
     }
 }

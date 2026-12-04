@@ -28,6 +28,10 @@ import {ControlNet, type NetOptions} from "@/ark-scene/control/net";
 import {puppetAt} from "@/ark-scene/control/mover";
 import {hangFromBranch, hangSeed, hangsWhereItLands, HangTurn} from "@/ark-scene/locomotion/bat-hang";
 import type {ArkPuppet} from "@/ark-scene/types";
+import {ENTITY_FLAG} from "@/ark-control/protocol";
+import {momentOfBits} from "@/ark-control/moments";
+import {behaviourProfile} from "@/ark-scene/behaviour-profile";
+import {dungDiet, momentPose, sexOf, type MomentKind} from "@/ark-scene/dung";
 
 /** The parts of the scene the watcher uses. */
 export type SceneForWatch = {
@@ -45,7 +49,14 @@ export type SceneForWatch = {
     liveCourtAnswer?: (by: string, partnerId: string | null, accepted: boolean, clips: readonly string[]) => unknown;
     /** CHALLENGE (ARK-FOOD, app DECISIONS 614): a remote's contest, as its steerer sees it (the rival comes, and leaves beaten). */
     liveContest?: (by: string, rivalId: string, femaleId: string, result: "won" | "lost" | null) => void;
+    /** Resume14 item 5c: a remote's moment leaves its mark where it stands (the world frame), as the wild ones' are drawn. */
+    leaveMark?: (key: string, m: {x: number; z: number; yaw: number; length: number; slug: string; kind: MomentKind; at: number}) => void;
 };
+
+/** Resume14 item 5c: the moment a remote is in by its flags (the room's ENTITY_FLAG.MOMENT_*), or null. */
+export function remoteMoment(d: Pick<Drawn, "flags">): MomentKind | null {
+    return momentOfBits((d.flags & ENTITY_FLAG.MOMENT_DUNG) !== 0, (d.flags & ENTITY_FLAG.MOMENT_URINE) !== 0);
+}
 
 /**
  * PC-FEEL (owner 12-04): her answer to a remote's display that no bond follows: she walks away this long (s) after the
@@ -108,7 +119,7 @@ export function remoteDoing(d: Drawn): string {
 
 /** A remote's card line: who steers it and what it is doing ("Steered by a player · Running"). */
 export function remoteLine(d: Drawn, name: string | null): string {
-    return `Steered by ${name ?? "a player"} · ${remoteDoing(d)}`;
+    return `Steered by ${name ?? "a player"} · ${remoteMoment(d) ? "stopping for a moment" : remoteDoing(d)}`;
 }
 
 /** How often the view goes to the room, and the island is checked (ms). */
@@ -125,12 +136,22 @@ export function remoteAt(d: Drawn, origin: {x: number; z: number}, clings = fals
     return {...puppetAt({x: d.x + origin.x, y: d.y, z: d.z + origin.z, yaw: d.yaw, pitch: d.pitch ?? 0, roll: d.roll, mode: d.mode, moving: d.speed > 0.05, grounded, wall, clip: d.clip}), aloft: d.mode === "air"};
 }
 
+/** Resume14 item 5c: a remote in its moment stands as its kind does (`dung.ts` momentPose), still, eased in. */
+export function remoteStance<P extends {x: number; z: number; yaw: number; moving: boolean; pitch?: number; roll?: number}>(p: P, moment: {kind: MomentKind; since: number} | null, slug: string, id: string, length: number): P {
+    if (!moment || p.moving) return p;
+    const s = Date.now() / 1000 - moment.since;
+    const diet = dungDiet(behaviourProfile(slug).diet);
+    const k = Math.min(s / 0.6, 1);
+    const stance = moment.kind === "dung" ? {pitch: (diet === "plants" ? -0.03 : -0.16) * k, roll: 0} : momentPose(moment.kind, p, p.yaw, 0, diet, length, slug, sexOf(id, null), Math.min(s, 1));
+    return stance ? {...p, pitch: (p.pitch ?? 0) + stance.pitch, roll: (p.roll ?? 0) + stance.roll} : p;
+}
+
 export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): SceneWatch {
     let net: ControlNet | null = null;
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; name: string | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}}>();
+    const drawn = new Map<string, {slug: string; name: string | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
     const nowS = () => (o.now ? o.now() : performance.now()) / 1000;
     /**
      * A behaviour a steered animal near by plays (the room relays its press to the area, decision 550): its clips on its
@@ -210,7 +231,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                     live: true,
                     at: () => {
                         if (!r.pose) return null;
-                        const at = remoteAt(r.pose, origin, clings, scene.groundAt);
+                        const at = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt), r.moment ?? null, r.slug, id, length);
                         if (!r.hangs) return at;
                         const nowS = performance.now() / 1000;
                         return hangFromBranch(at, r.turn.step(r.pose.mode === "climb" && r.pose.clip === "hang", nowS), length, nowS, r.seed);
@@ -232,6 +253,13 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                 rec.court = undefined;
                 scene.liveCourtAnswer?.(id, null, false, []);
             }
+            // (Resume14 item 5c: its moment as the room says: the stance, and its mark where it stands, once.)
+            const kind = remoteMoment(pose);
+            if (kind && rec.moment?.kind !== kind) {
+                const atS = Date.now() / 1000;
+                rec.moment = {kind, since: atS};
+                scene.leaveMark?.(`remote:${id}:${Math.round(atS)}`, {x: pose.x + origin.x, z: pose.z + origin.z, yaw: pose.yaw, length: Math.max(abilitiesOf(who.slug).D, 0.03), slug: who.slug, kind, at: atS});
+            } else if (!kind) rec.moment = null;
         });
         for (const id of Array.from(drawn.keys())) if (!seen.has(id)) letGo(id);
     };
