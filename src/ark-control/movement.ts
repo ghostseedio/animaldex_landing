@@ -302,6 +302,9 @@ function gaitAtSpeed(a: Abilities, speed: number, wanted: Clip): Clip {
     return a.sprint > 0 ? "sprint" : "run";
 }
 
+/** A jump starts from its feet on what it stands on, within this (m): not in a fall off an edge. */
+export const JUMP_FEET_M = 0.05;
+
 /** The longest stretch one step may cover (m): the server checks every metre of a step, so the mover never jumps one. */
 export const MAX_STEP_M = 0.8;
 
@@ -347,7 +350,9 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
     if (s.leaping && s.mode !== "swim") return finishLeap(next, s, dt, ctx);
     // A jump: on foot, off the ground, when its kind jumps and the last has had its cooldown (exhausted: none).
     // (Not from a roof: it takes off from there, `standingCell`.)
-    if (input.jump && s.mode === "ground" && !cellHere.onRoof && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun && !onWallFace(ctx.terrain, a, s.x, s.z, s.y) && !onRoomFace(ctx.terrain, a, s.x, s.z, s.y)) {
+    // (On its feet only, never falling off an edge: a frog off a boulder's top with Space pressed was set down on the ground
+    // under it in one step and leapt from there, the server's leap from the last pose's ground refused, PC-FEEL 12-05.)
+    if (input.jump && s.mode === "ground" && s.y - groundHere <= JUMP_FEET_M && !cellHere.onRoof && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun && !onWallFace(ctx.terrain, a, s.x, s.z, s.y) && !onRoomFace(ctx.terrain, a, s.x, s.z, s.y)) {
         const j = jumpOf(a);
         if (j) {
             const arc = jumpArc(j, s.speed, Math.max(a.run, a.walk));

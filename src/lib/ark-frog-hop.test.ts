@@ -71,3 +71,24 @@ test("frog: hops from a bank into the water at its edge with no correction", () 
     assert.equal(r.corrections, 0);
     assert.notEqual(r.pose.mode, "ground", "in the water");
 });
+
+test("frog, practice: Space pressed as it goes down off a bank's edge never leaps from the ground under it, never put back", async () => {
+    const {PracticeRoom} = await import("@/ark-practice/room");
+    const room = new PracticeRoom({animal: {id: "frog-bank", slug: "common-frog", zone: "wetland", area: null}, start: {x: 0.3, z: 0.3, yaw: Math.PI / 2}, terrain: bank(2, 0, 0.6), now: 0} as never);
+    let now = 0;
+    let f = {x: 0, y: 2, mode: "ground", clip: "idle", corrections: 0} as {x: number; y: number; mode: string; clip: string; corrections: number};
+    let lowest = Infinity;
+    for (let i = 0; i < 600; i++) {
+        now += 1000 / 60;
+        const prev = f.y;
+        // (Space pressed only once it is going down off the edge, not in a leap of its own.)
+        const falling = f.y < 1.95 && f.y > 0.05 && f.clip !== "leap";
+        f = room.step({...NO_INPUT, dirX: 1, dirZ: 0, amount: 1, jump: falling}, 1 / 60, now) as unknown as typeof f;
+        // (Never down more than a fall's step in a frame: no set-down on the ground under it.)
+        lowest = Math.min(lowest, f.y - prev);
+    }
+    assert.equal(f.corrections, 0);
+    assert.ok(f.x > 1, `on past the bank (${f.x.toFixed(2)})`);
+    assert.ok(Math.abs(f.y) < 0.05, `down on the lower ground (${f.y.toFixed(2)})`);
+    assert.ok(lowest > -0.6, `the most it went down in a frame: ${(-lowest).toFixed(2)} m`);
+});
