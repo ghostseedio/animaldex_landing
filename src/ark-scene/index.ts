@@ -128,6 +128,10 @@ import {waterLevelAt} from "@/ark-scene/water-level";
 import {floatOver} from "@/ark-scene/water-float"; // p3 (zoofix)
 import {DropFall} from "@/ark-scene/locomotion/drop-fall";
 import {SilkThreads} from "@/ark-scene/silk-threads";
+import type {SteeredRecord} from "@/ark-scene/live/steered-lines";
+import type {SteeredActIn} from "@/ark-scene/control/scene-watch";
+/** Steered acts kept for a log that has not asked (a closed tab's beat): the latest. */
+const STEERED_QUEUE_MAX = 32;
 import {AWASH_SINK, breathAt, depthSeed, fitInWater, floatPitch, heldOffWater, liesAwash, stillFloatBand, safeLoopRadius, schoolFile, schoolOffset, speciesDepth, swimBodyPitch, swimDepth, swimPitch, waterLoopRadius, waterMotion, waterPace, waterSpec, waterSurfaceAt, type SpeciesDepth, type WaterSpec} from "@/ark-scene/sea-depth";
 import {tripBreath} from "@/ark-scene/breath-trip";
 import {canMoment, momentBeats, momentPose, MOMENT_SECONDS, type ArkMomentKind, type MomentBeat, type MomentFrom} from "@/ark-scene/moments";
@@ -1385,6 +1389,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     scene.add(bloodMarks.mesh);
     // (PC-FEEL #10: spiders let down on their silk, steered or watched: their lines, `silk-threads.ts`.)
     const silkThreads = new SilkThreads();
+    /** Other players' steered acts, named, until the live log takes them (`steeredRecords`). */
+    const steeredQueue: SteeredRecord[] = [];
     scene.add(silkThreads.mesh);
     // The behaviour recipes' near detail: catches and nest material carried, splashes, dirt, holes and mounds, nests,
     // ambient fish and flockmates (`recipe-scene.ts`); the poses are the schedule's.
@@ -15742,7 +15748,7 @@ const walkOf = (slug: string): number => {
             void import("@/ark-scene/control/scene-watch").then(({startSceneWatch}) => {
                 if (disposed || token !== watchToken || liveWatch) return;
                 const h = sceneHandle;
-                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
+                liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark, steeredAct: h.steeredAct}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
         },
         /** The ground the scene draws at a point (the world frame): a remote on its feet well over it keeps its own height (`scene-watch.ts`). */
@@ -15757,6 +15763,20 @@ const walkOf = (slug: string): number => {
         },
         /** Resume14 item 5c: the world's clock (epoch ms) the wild ones' moments read: practice's steered moments read it too. */
         worldNow: () => worldMs(),
+        /** Another player's steered animal's act (`scene-watch.ts`): named here for the live log (`live/steered-lines.ts`). */
+        steeredAct: (r: SteeredActIn) => {
+            const named = (id: string) => {
+                const a = findEntry(id)?.animal ?? current.animals.find((x) => x.id === id);
+                return a ? {name: a.name, speciesId: a.species_profile_id || `slug:${a.model_slug}`, zone: a.zone} : null;
+            };
+            const a = named(r.animalId);
+            if (!a) return;
+            const other = r.otherId ? named(r.otherId) : null;
+            steeredQueue.push({id: r.id, by: r.by, animal: a.name, other: other?.name ?? null, act: r.act, focus: {animalId: r.animalId, speciesId: a.speciesId, zone: a.zone}});
+            if (steeredQueue.length > STEERED_QUEUE_MAX) steeredQueue.shift();
+        },
+        /** The steered acts named since the log last asked (`live/controller.ts` drains them each beat). */
+        steeredRecords: () => steeredQueue.splice(0),
         senseOf: (steeredId: string, targetId: string, purpose: SensePurpose) => {
             const me = findEntry(steeredId);
             const e = findEntry(targetId);

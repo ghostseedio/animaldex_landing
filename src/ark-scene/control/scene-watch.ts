@@ -18,6 +18,7 @@
  */
 
 import {onWallClip} from "@/ark-control/wall-cling";
+import type {SteeredAct} from "@/ark-scene/live/steered-lines";
 import {behaviourClipsAt, behavioursOf, contestDisplayOf, courtDisplayOf, PLAY_ID, type KindBehaviour} from "@/ark-control/behaviours";
 import type {ServerAct} from "@/ark-control/protocol";
 import {abilitiesOf} from "@/ark-control/species";
@@ -51,7 +52,15 @@ export type SceneForWatch = {
     liveContest?: (by: string, rivalId: string, femaleId: string, result: "won" | "lost" | null) => void;
     /** Resume14 item 5c: a remote's moment leaves its mark where it stands (the world frame), as the wild ones' are drawn. */
     leaveMark?: (key: string, m: {x: number; z: number; yaw: number; length: number; slug: string; kind: MomentKind; at: number}) => void;
+    /**
+     * The live log's line for a steered animal's act (`live/steered-lines.ts`): its steerer's name where named
+     * (`steererName`, else null: "a player"), the other animal in it (its prey, rival or partner) if any.
+     */
+    steeredAct?: (r: SteeredActIn) => void;
 };
+
+/** A steered animal's act for the live log, as the watch hears it (`SceneForWatch.steeredAct`). */
+export type SteeredActIn = {id: string; animalId: string; by: string | null; otherId: string | null; act: SteeredAct};
 
 /** Resume14 item 5c: the moment a remote is in by its flags (the room's ENTITY_FLAG.MOMENT_*), or null. */
 export function remoteMoment(d: Pick<Drawn, "flags">): MomentKind | null {
@@ -170,10 +179,15 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
         const behaviour = relayedBehaviour(who.slug, id);
         const rec = drawn.get(who.animalId);
         if (behaviour && rec) rec.acting = {behaviour, since: performance.now()};
-        if (id === PLAY_ID) scene.remotePlay?.(who.animalId);
+        const by = rec?.name ?? steererName(who);
+        if (id === PLAY_ID) {
+            scene.remotePlay?.(who.animalId);
+            scene.steeredAct?.({id: `play:${who.animalId}:${Math.floor(nowS())}`, animalId: who.animalId, by, otherId: null, act: {kind: "play"}});
+        }
         if (behaviour && rec && behaviour.id === courtDisplayOf(who.slug).id) {
             rec.court = {until: nowS() + behaviour.seconds + COURT_ANSWER_WAIT_S, clips: behaviour.clips};
             scene.liveCourtShown?.(who.animalId, null);
+            scene.steeredAct?.({id: `court:${who.animalId}:${Math.floor(nowS())}`, animalId: who.animalId, by, otherId: null, act: {kind: "court"}});
         }
     };
     // (PC-FEEL, owner 12-04: a courtship's answer, the bond, to every watcher: she comes to him; none by the display's
@@ -185,17 +199,26 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
         const clips = rec.court?.clips ?? courtDisplayOf(rec.slug).clips;
         rec.court = undefined;
         scene.liveCourtAnswer?.(who.animalId, act.preyId ?? null, true, clips);
+        scene.steeredAct?.({id: act.actId, animalId: who.animalId, by: rec.name, otherId: act.preyId ?? null, act: {kind: "bond"}});
     };
     // (CHALLENGE: the engine's result to every watcher of either animal: the rival plays the contest and leaves beaten.)
     const contested = (act: Extract<ServerAct, {act: "outcome"}>) => {
         const who = net ? Array.from(net.controlled().values()).find((c) => c.idx === act.hunterIdx) : undefined;
         if (!who || who.animalId === scene.controlling() || !act.preyId || (act.result !== "won" && act.result !== "lost")) return;
         scene.liveContest?.(who.animalId, act.preyId, act.femaleId ?? "", act.result);
+        scene.steeredAct?.({id: act.actId, animalId: who.animalId, by: drawn.get(who.animalId)?.name ?? steererName(who), otherId: act.preyId, act: {kind: "challenge", won: act.result === "won"}});
+    };
+    // (A steered hunter's catch, to every watcher of either animal: the live log names it, `live/steered-lines.ts`.)
+    const caught = (act: Extract<ServerAct, {act: "outcome"}>) => {
+        const who = net ? Array.from(net.controlled().values()).find((c) => c.idx === act.hunterIdx) : undefined;
+        if (!who || who.animalId === scene.controlling() || act.result !== "caught") return;
+        scene.steeredAct?.({id: act.actId, animalId: who.animalId, by: drawn.get(who.animalId)?.name ?? steererName(who), otherId: act.preyId ?? null, act: {kind: "hunt", ate: act.ate !== false}});
     };
     const onAct = (act: ServerAct) => {
         if (act.act === "behaviour") heard(act.idx, act.behaviour);
         else if (act.act === "outcome" && act.kind === "bond") bonded(act);
         else if (act.act === "outcome" && act.kind === "challenge") contested(act);
+        else if (act.act === "outcome" && act.kind === "hunt") caught(act);
     };
 
     const letGo = (id: string) => {

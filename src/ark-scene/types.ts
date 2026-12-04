@@ -671,6 +671,10 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** CHALLENGE (ARK-FOOD, app DECISIONS 614): a steered male's rival beside the female near it (or why not), and its contest played. */
     liveRival?: (id: string) => {rivalId: string; rivalName: string; femaleId: string; inSeason: boolean} | {why: string} | null;
     liveContest?: (id: string, rivalId: string, femaleId: string, result: "won" | "lost" | null) => void;
+    /** Another player's steered animal's act, named for the live log (`control/scene-watch.ts`, `live/steered-lines.ts`). */
+    steeredAct?: (r: import("@/ark-scene/control/scene-watch").SteeredActIn) => void;
+    /** The steered acts named since last asked (the live log drains them). */
+    steeredRecords?: () => import("@/ark-scene/live/steered-lines").SteeredRecord[];
     /** PLAY: another player's steered animal pressed Play (the room's relay): its playmate by the same rule joins it. */
     remotePlay?: (id: string) => void;
     /** PC-FEEL (owner 12-04): Court pressed by `by` (steered here, or a remote): its partner noted (none given: the one near, any season), a rival near squares up. */

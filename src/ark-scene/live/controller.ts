@@ -30,6 +30,7 @@ import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
 import {arkNowMs} from "@/ark-scene/shared-clock";
 import type {ArkSeen, ArkSeenWords} from "@/ark-scene/seen";
+import {steeredItems} from "@/ark-scene/live/steered-lines";
 import {ArkLiveLog, ArkSeenMemory, arkLiveArrivalsFromSnapshot, arkLiveLineText, arkNowItems, arkSeenItems, ARK_LIVE_LOG_DEFAULTS, type ArkLiveItem, type ArkLiveLine, type ArkLiveText} from "@/lib/ark-live-log";
 import {HuntOutcomes, caughtText, withoutEndedHunts} from "@/ark-scene/live/hunt-outcome";
 import {crisisText, recordItems} from "@/ark-scene/live/crisis-lines"; // E4 (the crisis layer)
@@ -1007,6 +1008,9 @@ export class ArkLive {
         // SEE-IT: the record's acts (a mating, a catch, an escape) read within seconds, not at the next change of who is aboard.
         if (this.options.eventsUrl && this.current && !this.reading && now - this.eventsAskedAt > EVENTS_POLL_MS) this.readEvents(this.current, this.current);
         this.seen?.tick(); // V1: the casts whose act is over let go
+        // (Other players' steered acts, named: `steered-lines.ts`; taken every beat, said in English.)
+        const steered = this.options.scene()?.steeredRecords?.() ?? [];
+        if (steered.length) this.push(steeredItems(steered, this.text, isEnglish(this.locale)));
         // Seen and now: only while the log is open (above the card too, when one is up: a line said late is no longer happening).
         const open = !this.view.isCollapsed && !this.options.reducedMotion;
         if (!open) this.momentWindow = null;
