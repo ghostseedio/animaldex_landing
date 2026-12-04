@@ -8,7 +8,7 @@
  * Pure: no three.js.
  */
 
-import {arkWildWorld, LAKE, sampleGround, smoothstep, type GroundSample} from "@/ark-scene/world";
+import {arkWildWorld, LAKE, pointMemo, sampleGround, smoothstep, type GroundSample} from "@/ark-scene/world";
 
 /** The lake's and the river's surface (m), fixed (today's world; the v2 world's descends with its river: `freshLevelAt`). */
 export const FRESH_LEVEL = 0;
@@ -90,5 +90,15 @@ export function islandWaterNow(): IslandWater | null {
 export function waterLevelAt(x: number, z: number, seaLevel: number): number {
     const own = islandWater ? islandWater.level(x, z) : null;
     if (own !== null) return own;
-    return freshWaterAt(x, z) >= 0.5 ? freshLevelAt(x, z) : seaLevel;
+    const fresh = freshLevelHere(x, z);
+    return Number.isNaN(fresh) ? seaLevel : fresh;
 }
+
+/**
+ * `freshWaterAt(x, z) >= 0.5 ? freshLevelAt(x, z) : NaN` from one ground sample (they were two of the same point),
+ * remembered by the exact point (PERF 12-04, `world.ts` pointMemo).
+ */
+const freshLevelHere = pointMemo(4096, (x, z) => {
+    const sample = sampleGround(x, z);
+    return freshFrom(sample, x, z) >= 0.5 ? freshLevelFrom(sample) : Number.NaN;
+});

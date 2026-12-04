@@ -19,7 +19,7 @@ import type {ArkRegion, ArkZone} from "@/ark-scene/types";
 import {REGION_ZONES} from "@/ark-scene/types";
 import {sampleGroundV2, wildWorldV2} from "@/ark-scene/islands/wild/world-v2";
 import {setWildLayout} from "@/ark-scene/islands/wild/layout";
-import {setNoHamlet} from "@/ark-scene/no-hamlet";
+import {onHamletSwitch, setNoHamlet} from "@/ark-scene/no-hamlet";
 
 // MARK: - Which world (Part C, docs/ark/wild-island.md §Integration)
 
@@ -547,8 +547,45 @@ export function sampleGround(x: number, z: number): GroundSample {
     return {height, weights, land, inland, river, reef, cliff};
 }
 
+/**
+ * An exact point memo (PERF 12-04): a table of `slots` (a power of two) points by their exact coordinates, each `fn`'s own
+ * answer for exactly that (x, z). An animal at rest, a seated nest, a perch ask the same points frame after frame, and
+ * each was a whole ground sample. The same numbers: a hit only for the very same coordinates (never 0, whose sign the
+ * samplers read), and every table is dropped whenever the world, its layout or the hamlet switch changes (`applyWorld`,
+ * `onHamletSwitch`). `fn` must depend on (x, z) and those switches only.
+ */
+const pointMemos: Array<() => void> = [];
+const memoBits = new Float64Array(2);
+const memoWords = new Uint32Array(memoBits.buffer);
+export function pointMemo(slots: number, fn: (x: number, z: number) => number): (x: number, z: number) => number {
+    const keys = new Float64Array(slots * 2).fill(Number.NaN);
+    const values = new Float64Array(slots);
+    const shift = 32 - Math.log2(slots);
+    pointMemos.push(() => keys.fill(Number.NaN));
+    return (x, z) => {
+        if (x === 0 || z === 0) return fn(x, z);
+        memoBits[0] = x;
+        memoBits[1] = z;
+        const slot = (Math.imul(memoWords[0] ^ memoWords[1], 0x9e3779b1) ^ Math.imul(memoWords[2] ^ memoWords[3], 0x85ebca6b)) >>> shift;
+        if (keys[slot * 2] === x && keys[slot * 2 + 1] === z) {
+            worldState.touched = true;
+            return values[slot];
+        }
+        const value = fn(x, z);
+        keys[slot * 2] = x;
+        keys[slot * 2 + 1] = z;
+        values[slot] = value;
+        return value;
+    };
+}
+const forgetPointMemos = () => {
+    for (const forget of pointMemos) forget();
+};
+onHamletSwitch(forgetPointMemos);
+
+const heightMemo = pointMemo(4096, (x, z) => sampleGround(x, z).height);
 export function heightAt(x: number, z: number): number {
-    return sampleGround(x, z).height;
+    return heightMemo(x, z);
 }
 
 /** The land zone with the most weight at a point. */
@@ -597,6 +634,7 @@ export function setArkWorld(world: ArkWorldId): void {
 /** This copy of the module's bindings for a world. */
 function applyWorld(world: ArkWorldId): void {
     ACTIVE = world;
+    forgetPointMemos();
     if (world !== "v1") {
         // (The record of the layout in use: `wildWorldV2` answers for v2 or v3, `islands/wild/layout.ts`.)
         const v2 = wildWorldV2();
