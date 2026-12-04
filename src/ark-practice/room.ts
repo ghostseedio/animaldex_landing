@@ -34,6 +34,7 @@ import {canopyAt, canopyFrame, canopyStep, takeHold, CANOPY_HOLD_ENDS_D, CANOPY_
 import {rangeCrossAt, rangeCrossTo, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import {airStep, boardJump, hop, jumpOff, rideBasis, rideFrame, rideStep, tiltOnHost, SPOT_END, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
 import {solidDistance} from "@/ark-control/solids";
+import {hopAt, hopReach, hopTo, trunkClear, type BranchHop} from "@/ark-control/branch-hop";
 import {CrownDescent, trunkJumpOf} from "@/ark-control/crown-descent";
 import {tooFarWord} from "@/ark-scene/control/crossing";
 import {hopFlight, hops} from "@/ark-scene/riders";
@@ -496,6 +497,8 @@ export class PracticeRoom {
     private canopy: CanopyHold | null = null;
     /** Lane ARBOREAL: a crossing to the next tree under way (from where it set off, when), or null. */
     private crossing: {hop: RangeHop; from: number[]; since: number} | null = null;
+    /** PC-FEEL tree descent stage 2: a hop to another place of its own tree under way (`branch-hop.ts`), or null. */
+    private branch: {hop: BranchHop; since: number} | null = null;
     /** PC-FEEL: back (or Down) in the crown: over to the trunk and down it, as live (`crown-descent.ts`). */
     private readonly descent = new CrownDescent();
     /** How long it has been pushed on at the top of a trunk (s). */
@@ -706,7 +709,7 @@ export class PracticeRoom {
     private place(touch: boolean): ActPlace {
         const m = this.mover;
         const cell = this.terrain.cell(m.x, m.z);
-        const held = Boolean(this.cling || this.canopy || this.ride || this.crossing || this.rangeRest >= 0);
+        const held = Boolean(this.cling || this.canopy || this.ride || this.crossing || this.branch || this.rangeRest >= 0);
         const wet = !held && (m.mode === "wade" || m.mode === "paddle" || m.mode === "swim");
         const raised = this.kept || this.indoors ? false : m.y - this.o.terrain.height(m.x, m.z) > 0.2;
         const soft = this.indoors ? false : this.kept ? !this.kept.water : Boolean(cell && cell.flags & CELL.SOIL);
@@ -715,7 +718,7 @@ export class PracticeRoom {
             wet,
             soft,
             onGround: !held && (m.mode === "ground" || m.mode === "wade") && !raised,
-            inMotion: Boolean(this.crossing) || this.ride?.on === "air" || Boolean(m.leaping) || this.fallV > 0,
+            inMotion: Boolean(this.crossing || this.branch) || this.ride?.on === "air" || Boolean(m.leaping) || this.fallV > 0,
             canFly: this.a.canFly,
             rig: this.rig,
             touch
@@ -894,9 +897,9 @@ export class PracticeRoom {
             if (frame) return frame;
         }
         // (PC-FEEL item 4: a hurdle it can clear, a log, a low rock, a fence, is jumped without Space.)
-        if (!this.ride && !this.cling && !this.canopy && !this.crossing && this.rangeRest < 0 && !this.hopper) input = this.hurdle(input, now);
+        if (!this.ride && !this.cling && !this.canopy && !this.crossing && !this.branch && this.rangeRest < 0 && !this.hopper) input = this.hurdle(input, now);
         // (Lane SURFACES, resume14 item 2.3: a frog or toad on the bank pushed at the water leaps in, as live: `water-leap.ts`.)
-        if (!this.ride && !this.cling && !this.canopy && !this.crossing && !this.hopper && !this.kept) {
+        if (!this.ride && !this.cling && !this.canopy && !this.crossing && !this.branch && !this.hopper && !this.kept) {
             const leap = waterLeapAhead(this.mover, input, this.ctx());
             if (leap.say) {
                 if (this.hint?.text !== leap.say) this.log(`[ark practice] ${leap.say}`);
@@ -927,8 +930,8 @@ export class PracticeRoom {
         }
         // (Lane ARBOREAL: up in a tree on its range, Space crosses to the next tree the way it is pushed.)
         // (PC-FEEL item 4: holding on at a range node, the arrows alone cross on the way pushed; none that way, it climbs down.)
-        if (!this.crossing && !behaviour && (input.jump || (this.rangeRest >= 0 && input.amount > 0.5))) this.startCrossing(input, now);
-        if (this.crossing || this.rangeRest >= 0) return this.crossFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
+        if (!this.crossing && !this.branch && !behaviour && (input.jump || (this.rangeRest >= 0 && input.amount > 0.5))) this.startCrossing(input, now);
+        if (this.crossing || this.branch || this.rangeRest >= 0) return this.crossFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
         if (this.canopy) {
             const frame = this.canopyFrameStep(behaviour ? NO_INPUT : input, step, now, behaviour);
             if (frame) return frame;
@@ -948,7 +951,7 @@ export class PracticeRoom {
         if (this.trunkPushed > 0.35) {
             this.trunkPushed = 0;
             this.startCrossing(input, now);
-            if (this.crossing) return this.crossFrameStep(input, step, now);
+            if (this.crossing || this.branch) return this.crossFrameStep(input, step, now);
         }
         next = this.solid(this.mover, next);
         if (!behaviour) next = this.unstick(this.mover, next, input, step);
@@ -1031,7 +1034,7 @@ export class PracticeRoom {
         // (None in its first seconds: `MOMENT_START_GRACE_S`.)
         this.momentsFrom ??= epochS + MOMENT_START_GRACE_S;
         if (epochS < this.momentsFrom) return null;
-        const busy = Boolean(this.hunt || this.raid || this.active || this.ride || this.cling || this.canopy || this.crossing || this.perchTo) || this.rangeRest >= 0 || this.descent.busy();
+        const busy = Boolean(this.hunt || this.raid || this.active || this.ride || this.cling || this.canopy || this.crossing || this.branch || this.perchTo) || this.rangeRest >= 0 || this.descent.busy();
         if (busy || !calmForMoment(this.mover, this.a.walk, false)) return null;
         const next = nextMoment(this.o.animal.id, this.o.animal.slug, this.a.D, epochS, this.momentTakenAt);
         if (!next) return null;
@@ -1570,9 +1573,23 @@ export class PracticeRoom {
         const m = this.mover;
         if (!range || (!this.canopy && this.rangeRest < 0 && m.mode !== "climb")) return;
         const at = this.rangeRest >= 0 ? this.rangeRest : rangeHoldNear(range, m.x, m.y, m.z, CROSS_START_M);
-        if (at < 0) return;
         const pushed = input.amount > 0.05 && Math.hypot(input.dirX, input.dirZ) > 1e-6;
-        const hop = rangeCrossTo(range, at, pushed ? input.dirX : Math.sin(m.yaw), pushed ? input.dirZ : Math.cos(m.yaw));
+        const dx = pushed ? input.dirX : Math.sin(m.yaw);
+        const dz = pushed ? input.dirZ : Math.cos(m.yaw);
+        // (No range hold near it: no crossing to another tree, but its own tree's next branch may still be in reach, as live.)
+        const hop = at >= 0 ? rangeCrossTo(range, at, dx, dz) : null;
+        // (No tree that way: a branch of its own tree, or its trunk, in its reach that way: `branch-hop.ts`.)
+        const reach = !hop && this.rangeRest < 0 && this.o.canopy ? hopReach(range) : 0;
+        const branch = reach > 0 ? hopTo(range, this.o.canopy!(m.x, m.z, reach + 1), m.x, m.y, m.z, dx, dz, 0, trunkClear(this.terrain.solids ?? null, this.bodyR())) : null;
+        if (branch) {
+            this.branch = {hop: branch, since: now};
+            this.mover = {...m, mode: "climb"};
+            this.motion = newMotion(this.mover, now);
+            this.lastCheck = now;
+            this.canopy = null;
+            this.log(`[ark practice] hop to its tree's next branch (${branch.seconds.toFixed(1)} s)`);
+            return;
+        }
         if (!hop) {
             // (PC-FEEL, owner 12-03: out of its reach that way, it stops at the edge and says so.)
             if (pushed) this.hint = {text: tooFarWord(range.style), until: now + 1500};
@@ -1592,10 +1609,27 @@ export class PracticeRoom {
     private crossFrameStep(input: ControlInput, dt: number, now: number, behaviour: {behaviour: KindBehaviour; since: number} | null = null): PracticeFrame {
         const range = this.o.range!;
         const c = this.crossing;
+        const b = this.branch;
         let p: number[];
         let clip: MoverState["clip"];
         let yaw = this.mover.yaw;
-        if (c) {
+        if (b) {
+            const u = Math.min((now - b.since) / 1000 / b.hop.seconds, 1);
+            p = hopAt(b.hop, u);
+            clip = "leap";
+            yaw = Math.atan2(b.hop.to[0] - b.hop.from[0], b.hop.to[2] - b.hop.from[2]);
+            if (u >= 1) {
+                this.branch = null;
+                const points = this.o.canopy ? this.o.canopy(p[0], p[2], CANOPY_REACH_M + 1) : [];
+                const hold = canopyAt(points, p[0], p[1], p[2], yaw, 0.5);
+                this.canopy = hold;
+                if (hold) {
+                    const f = canopyFrame(hold);
+                    p = [f.x, f.y, f.z];
+                }
+                clip = "idle";
+            }
+        } else if (c) {
             const u = Math.min((now - c.since) / 1000 / Math.max(c.hop.seconds, 0.2), 1);
             p = rangeCrossAt(range, c.hop, u, c.from);
             clip = PracticeRoom.crossClip(c.hop.style);
@@ -1655,8 +1689,8 @@ export class PracticeRoom {
             pitch: 0,
             moving,
             grounded: false,
-            clips: c ? [clip] : behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : null,
-            behaviour: c ? null : behaviour?.behaviour.id ?? null,
+            clips: c || b ? [clip] : behaviour ? behaviourClipsAt(behaviour.behaviour, (now - behaviour.since) / 1000) : null,
+            behaviour: c || b ? null : behaviour?.behaviour.id ?? null,
             stamina: this.meters.stamina,
             habitat: suit.s,
             notice: null,
@@ -1707,7 +1741,7 @@ export class PracticeRoom {
         if (pushed && this.o.range && (!res.hold || this.canopyPushed > 0.35)) {
             this.canopyPushed = 0;
             this.startCrossing(input, now);
-            if (this.crossing) return this.crossFrameStep(input, dt, now);
+            if (this.crossing || this.branch) return this.crossFrameStep(input, dt, now);
         }
         if (res.note) this.log(`[ark practice] ${res.note}`);
         if (!res.hold) {

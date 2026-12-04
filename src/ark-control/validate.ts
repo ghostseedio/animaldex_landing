@@ -41,6 +41,7 @@ import type {Signals} from "@/ark-control/meters";
 import {GRAVITY, exitJumpOf, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {leapCooldownOf} from "@/ark-control/ledge-kinds";
 import {CLIMB_LEAP_DROP_M} from "@/ark-control/crown-descent";
+import {HOP_HOST_M, hopFit, hopHost, hopOf, hopReach, hopTarget, type BranchHop} from "@/ark-control/branch-hop";
 import {porpoiseVyMax} from "@/ark-scene/locomotion/wing-swim";
 import {momentDue, momentOfBits} from "@/ark-control/moments";
 import type {MomentKind} from "@/ark-scene/dung";
@@ -132,6 +133,8 @@ export type Motion = {
     leapReady: number;
     /** Lane ARBOREAL: a crossing to the next tree under way (its hop, where it set off, when: server ms), or null. */
     cross?: {hops: RangeHop[]; from: number[]; t: number} | null;
+    /** PC-FEEL: a hop to a place of the same tree under way (the hops its poses still fit, when it set off: server ms). */
+    hop?: {hops: BranchHop[]; t: number} | null;
     /** Where and when (server ms) the last crossing ended: the next pose takes hold there. */
     crossEnd?: {x: number; y: number; z: number; t: number} | null;
     /** Resume14 item 5c: a moment the page claimed and the server accepted (`moments.ts`): from and until (server ms). */
@@ -256,9 +259,12 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
 
     // Lane ARBOREAL: a crossing to the next tree (a swing, a leap, a glide, a bound) is checked against its kind's own
     // crossings from the hold it set off from: on the arc, no faster than the crossing's time; then the usual checks.
+    // (PC-FEEL tree descent stage 2: or a hop to another place of the tree it is in, `branch-hop.ts`. Near where it set
+    // off a pose fits both a crossing's arc and a hop's: each is followed, and a pose on either is accepted.)
     const crossed = crossVerdict(m, p, t, now, ctx);
-    if (crossed === "reject") return reject("mode");
-    if (crossed) return crossed;
+    const hopped = hopVerdict(m, p, t, now, ctx);
+    if (crossed === "ok" || hopped === "ok") return accepted(m, p, t, now);
+    if (crossed === "reject" || hopped === "reject") return reject("mode");
 
     // 2. The mode graph (on a deck, a body on its feet stands on it; on a town roof, a flyer on its feet at the roof's
     // height, never in a jump's arc: `standingCell`).
@@ -580,7 +586,7 @@ const CROSS_CLIPS = new Set(["hang", "glide", "leap"]);
  * A crossing pose's verdict (a climb pose with a crossing's clip, with a range): accepted, "reject", or null (not a
  * crossing: the usual checks). A crossing starts from a climb pose within `CROSS_START_M` of one of its holds.
  */
-function crossVerdict(m: Motion, p: PoseMessage, t: number, now: number, ctx: ValidateContext): Verdict | "reject" | null {
+function crossVerdict(m: Motion, p: PoseMessage, t: number, now: number, ctx: ValidateContext): "ok" | "reject" | null {
     const range = ctx.range;
     const last = m.last;
     if (!range || p.mode !== "climb" || !CROSS_CLIPS.has(p.clip)) {
@@ -596,9 +602,9 @@ function crossVerdict(m: Motion, p: PoseMessage, t: number, now: number, ctx: Va
             const off = Math.hypot(p.x - end.x, p.y - end.y, p.z - end.z);
             if (off <= CROSS_REST_M) {
                 m.crossEnd = {...end, t};
-                return accepted(m, p, t, now);
+                return "ok";
             }
-            if (t - end.t < 1000 && off <= CROSS_START_M) return accepted(m, p, t, now);
+            if (t - end.t < 1000 && off <= CROSS_START_M) return "ok";
         }
         return null;
     }
@@ -625,7 +631,55 @@ function crossVerdict(m: Motion, p: PoseMessage, t: number, now: number, ctx: Va
     cross = {...cross, hops};
     m.cross = u >= 1 ? null : cross;
     m.crossEnd = u >= 1 ? {x: p.x, y: p.y, z: p.z, t} : null;
-    return accepted(m, p, t, now);
+    return "ok";
+}
+
+/**
+ * A hop's pose's verdict (PC-FEEL tree descent stage 2, `branch-hop.ts`): a climb pose with the leap clip, with a range,
+ * on the arc of a hop from where it set off (a climb pose by a drawn place of its tree) to another place of that tree in
+ * its kind's reach, no sooner than the hop's time: accepted. Off every arc once started: "reject". Its landing (the
+ * next pose with another clip, at the place it hopped to, once the hop's time is up) is a crossing's landing: it holds
+ * on there (`crossEnd`). Null: not a hop, the usual checks.
+ */
+function hopVerdict(m: Motion, p: PoseMessage, t: number, now: number, ctx: ValidateContext): "ok" | "reject" | null {
+    const range = ctx.range;
+    const trees = ctx.terrain.trees;
+    const last = m.last;
+    if (!range || !trees || p.mode !== "climb" || p.clip !== "leap") {
+        const hop = m.hop ?? null;
+        m.hop = null;
+        if (!hop || p.mode !== "climb") return null;
+        const elapsed = (t - hop.t) / 1000;
+        for (const h of hop.hops) {
+            if ((elapsed / h.seconds) * CROSS_TIME_SLACK + CROSS_TIME_PAD < 1) continue;
+            if (Math.hypot(p.x - h.to[0], p.y - h.to[1], p.z - h.to[2]) <= CROSS_START_M) {
+                m.crossEnd = {x: p.x, y: p.y, z: p.z, t};
+                return "ok";
+            }
+        }
+        return null;
+    }
+    let hop = m.hop ?? null;
+    if (!hop) {
+        if (last.mode !== "climb") return null;
+        const reach = hopReach(range);
+        if (reach <= 0) return null;
+        const near = trees.near(last.x, last.z, reach + HOP_HOST_M);
+        const host = hopHost(near, last.x, last.y, last.z);
+        if (!host) return null;
+        const from = [last.x, last.y, last.z];
+        const hops = near.filter((q) => hopTarget(q, host, last.x, last.y, last.z, reach)).map((q) => hopOf(range, host, from, q));
+        if (!hops.length) return null;
+        hop = {hops, t: last.t};
+    }
+    const elapsed = (t - hop.t) / 1000;
+    const fit = hop.hops.filter((h) => {
+        const u = hopFit(h, p.x, p.y, p.z, CROSS_SLACK_M);
+        return u >= 0 && u <= (elapsed / h.seconds) * CROSS_TIME_SLACK + CROSS_TIME_PAD;
+    });
+    if (!fit.length) return m.hop ? "reject" : null;
+    m.hop = {hops: fit, t: hop.t};
+    return "ok";
 }
 
 /**

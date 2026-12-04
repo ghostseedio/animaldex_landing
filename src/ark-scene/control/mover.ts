@@ -26,6 +26,7 @@ import {waterLeapAhead} from "@/ark-control/water-leap";
 import {ledgeAhead} from "@/ark-control/ledge-jump";
 import {LiveCrossing, tooFarWord} from "@/ark-scene/control/crossing";
 import {CrownDescent, trunkJumpOf} from "@/ark-control/crown-descent";
+import {trunkClear} from "@/ark-control/branch-hop";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {landBelow, landingInput, NO_LANDING_DRY, NO_LANDING_WATER, PERCH_GIVE_UP_TURN, PERCH_LOOK_M, perchSteer, perchTarget, type PerchTarget} from "@/ark-control/perch-steer";
 import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
@@ -488,7 +489,9 @@ export class ControlMover {
      * null: no crossings (the switch off, not a tree-dweller, the town).
      */
     setRange(range: CanopyRange | null): void {
-        this.crossing = range ? new LiveCrossing(range, (x, y, z, reach) => canopyAt(this.places(x, z, CANOPY_REACH_M + 1), x, y, z, 0, reach) !== null) : null;
+        // (PC-FEEL tree descent stage 2: and a hop to a place of its own tree where no tree is that way, `branch-hop.ts`.)
+        const hops = {places: (x: number, z: number, r: number) => this.places(x, z, r), clear: trunkClear(this.terrain.solids ?? null, this.a.radius)};
+        this.crossing = range ? new LiveCrossing(range, (x, y, z, reach) => canopyAt(this.places(x, z, CANOPY_REACH_M + 1), x, y, z, 0, reach) !== null, hops) : null;
     }
 
     /** PC-FEEL item 6: a crossing's step; at its end on the next tree's drawn places (the hold), else at its hold. */

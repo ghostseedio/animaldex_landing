@@ -13,6 +13,7 @@
 import type {ControlInput, MoverState} from "@/ark-control/movement";
 import {CROSS_START_M} from "@/ark-control/validate";
 import {rangeCrossAt, rangeCrossesFrom, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
+import {hopAt, hopReach, hopTo, type BranchHop, type HopPlace} from "@/ark-control/branch-hop";
 
 /** Pushed this long (s) where the wood goes no further, it crosses (a moment: not every nudge at a branch's end). */
 export const CROSS_PUSH_S = 0.35;
@@ -43,8 +44,16 @@ export type HoldAt = (x: number, y: number, z: number, yaw: number, reach: numbe
 /** Whether there is drawn wood to take within `reach` of (x, y, z) (the mover's places). */
 export type LandsAt = (x: number, y: number, z: number, reach: number) => boolean;
 
+/**
+ * PC-FEEL tree descent stage 2: its own tree's drawn places near a point (the mover's), and whether the way between two
+ * points is clear (no trunk through it); absent: no hops within a tree.
+ */
+export type HopSource = {places: (x: number, z: number, r: number) => readonly HopPlace[]; clear: ((a: number[], b: number[]) => boolean) | null};
+
 export class LiveCrossing {
     private c: {hop: RangeHop; from: number[]; t0: number} | null = null;
+    /** A hop to another place of its own tree under way (`branch-hop.ts`), or null. */
+    private b: {hop: BranchHop; t0: number} | null = null;
     /** Holding on at a range hold after a crossing with no drawn place there (its index), else -1. */
     private rest = -1;
     private pushedFor = 0;
@@ -54,7 +63,7 @@ export class LiveCrossing {
     private missed = false;
 
     /** `landsAt` absent: every hold counts as one it can land at. */
-    constructor(readonly range: CanopyRange, private readonly landsAt: LandsAt | null = null) {}
+    constructor(readonly range: CanopyRange, private readonly landsAt: LandsAt | null = null, private readonly hops: HopSource | null = null) {}
 
     /** How far from where a crossing ends it takes the drawn wood there (m; no further than the server's landing). */
     private endReach(): number {
@@ -105,6 +114,7 @@ export class LiveCrossing {
     /** Put back by the server (a correction, a reseed): no crossing. */
     reset(): void {
         this.c = null;
+        this.b = null;
         this.rest = -1;
         this.pushedFor = 0;
         this.landedAt = -Infinity;
@@ -112,7 +122,12 @@ export class LiveCrossing {
 
     /** Crossing, or holding on at a hold after one: the mover steps here, not on the wood. */
     busy(): boolean {
-        return this.c !== null || this.rest >= 0;
+        return this.c !== null || this.b !== null || this.rest >= 0;
+    }
+
+    /** The hop within its tree it is on (tests), or null. */
+    branchHop(): BranchHop | null {
+        return this.b?.hop ?? null;
     }
 
     /** The hop it is on (tests, the HUD), or null. */
@@ -131,15 +146,25 @@ export class LiveCrossing {
         if (!input.jump && !(pushed && (off || this.pushedFor > CROSS_PUSH_S))) return false;
         if (s.t - this.landedAt < CROSS_LAND_S) return false;
         this.pushedFor = 0;
-        return this.start(s, input, rangeHoldNear(this.range, s.x, s.y, s.z, CROSS_START_M));
+        const at = rangeHoldNear(this.range, s.x, s.y, s.z, CROSS_START_M);
+        // (No tree that way: a branch of its own, or its trunk, in its reach that way.)
+        return this.start(s, input, at, true);
     }
 
     /** The crossing from hold `at` the way it is pushed (else the way it faces); false: none that way. */
-    private start(s: MoverState, input: ControlInput, at: number): boolean {
-        if (at < 0) return false;
+    private start(s: MoverState, input: ControlInput, at: number, inTree = false): boolean {
         const pushed = input.amount > 0.05 && Math.hypot(input.dirX, input.dirZ) > 1e-6;
-        const hop = this.crossTo(at, pushed ? input.dirX : Math.sin(s.yaw), pushed ? input.dirZ : Math.cos(s.yaw));
+        const dx = pushed ? input.dirX : Math.sin(s.yaw);
+        const dz = pushed ? input.dirZ : Math.cos(s.yaw);
+        const hop = at >= 0 ? this.crossTo(at, dx, dz) : null;
         if (!hop) {
+            const reach = this.hops ? hopReach(this.range) : 0;
+            const branch = inTree && reach > 0 ? hopTo(this.range, this.hops!.places(s.x, s.z, reach + 1), s.x, s.y, s.z, dx, dz, 0, this.hops!.clear) : null;
+            if (branch) {
+                this.b = {hop: branch, t0: s.t};
+                this.rest = -1;
+                return true;
+            }
             this.missed = pushed;
             return false;
         }
@@ -160,7 +185,23 @@ export class LiveCrossing {
         let yaw = s.yaw;
         let onWood = false;
         const c = this.c;
-        if (c) {
+        const b = this.b;
+        if (b) {
+            const u = Math.min((t - b.t0) / b.hop.seconds, 1);
+            p = hopAt(b.hop, u);
+            clip = "leap";
+            yaw = Math.atan2(b.hop.to[0] - b.hop.from[0], b.hop.to[2] - b.hop.from[2]);
+            if (u >= 1) {
+                this.b = null;
+                this.landedAt = t;
+                const hold = holdAt(p[0], p[1], p[2], yaw, 0.5);
+                if (hold) {
+                    p = [hold.x, hold.y, hold.z];
+                    onWood = true;
+                }
+                clip = "idle";
+            }
+        } else if (c) {
             const u = Math.min((t - c.t0) / Math.max(c.hop.seconds, 0.2), 1);
             p = rangeCrossAt(range, c.hop, u, c.from);
             clip = crossClip(c.hop.style);
