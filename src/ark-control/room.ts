@@ -22,6 +22,7 @@ import {
     encodeMeter,
     encodePong,
     encodeSnapshot,
+    SNAPSHOT_FLAG,
     encodeText,
     ENTITY_FLAG,
     FRAME_OVERHEAD_BYTES,
@@ -260,6 +261,8 @@ type Client = {
     bytesIn: number;
     messagesOut: number;
     client: ClientKind | null;
+    /** It reads snapshot pitch (its hello's `pitch`): its snapshots carry it (`SNAPSHOT_FLAG.PITCH`). */
+    pitch?: boolean;
     appVersion: string | null;
     starting: boolean;
     /** Its area as last chosen (`refreshArea`), and when: snapshots between two choices reuse it (`AREA_EVERY_MS`). */
@@ -646,6 +649,7 @@ export class Room {
         if (isTier(message.tier)) client.tier = message.tier;
         client.client = message.client ?? null;
         client.appVersion = message.appVersion ?? null;
+        client.pitch = message.pitch === true;
         const tier = client.tier;
         this.sendText(client, {t: "welcome", proto: PROTOCOL_VERSION, island: this.island, epochBase: this.o.epochBase, unit: this.unit, rate: this.rateOf(client, false), aoi: AOI_CAP[tier], tier});
         // Who is in its area now (no view yet: the whole island, nearest the middle first, up to its cap).
@@ -1559,7 +1563,7 @@ export class Room {
                 if (sig.exhausted) flags |= ENTITY_FLAG.EXHAUSTED;
                 if (sig.distressed || sig.distressedByPlace) flags |= ENTITY_FLAG.DISTRESSED;
                 if (sig.held || s.motion.heldUntil > now) flags |= ENTITY_FLAG.HELD;
-                e = {idx: s.idx, x: p.x, y: p.y, z: p.z, yaw: p.yaw, roll: p.roll, mode: p.mode, clip: this.shownClip(s, p.clip, now, sig.lying, p.mode), phase: 0, speed: p.speed, flags};
+                e = {idx: s.idx, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, roll: p.roll, mode: p.mode, clip: this.shownClip(s, p.clip, now, sig.lying, p.mode), phase: 0, speed: p.speed, flags};
                 entities.set(s.idx, e);
             }
             return e;
@@ -1582,7 +1586,7 @@ export class Room {
                 list.push(s === mine ? {...e, flags: e.flags | ENTITY_FLAG.YOURS} : e);
             }
             this.counters.snapshots++;
-            this.sendBinary(client, encodeSnapshot({tick: now - this.o.epochBase, ack: mine ? mine.motion.last.seq : 0, flags: 0, entities: list}, this.unit));
+            this.sendBinary(client, encodeSnapshot({tick: now - this.o.epochBase, ack: mine ? mine.motion.last.seq : 0, flags: client.pitch ? SNAPSHOT_FLAG.PITCH : 0, entities: list}, this.unit));
         }
     }
 

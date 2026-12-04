@@ -10,6 +10,8 @@
  *                    [mode u8][clip u8][speed u8][flags u8]                                       21 B
  *   SNAPSHOT    S→C  [4][tick u32][ack u16][n u8][flags u8] then n × 14 B:
  *                    [idx u16][x i16][z i16][y i16][yaw u8][roll i8][mode<<5|clip u8][phase u8][speed u8][flags u8]
+ *                    With the header's `SNAPSHOT_FLAG.PITCH` (only to a socket whose hello said `pitch: true`), each
+ *                    entity is 15 B: the same 14, then [pitch i8] (PC-FEEL 12-04: a remote dive or climb tilts).
  *   CORRECTION  S→C  [5][seq u16][reason u8][x i16][z i16][y i16][yaw u16][mode u8][clip u8]       14 B
  *   METER       S→C  [6][stamina u8][exposure u8][habitat u8][cause u8][flags u8][sessionLeft u16][dayLeft u16]  10 B
  *
@@ -86,7 +88,7 @@ export type WirePose = {
 };
 
 export type PoseMessage = WirePose & {seq: number; t: number; flags: number};
-export type SnapshotEntity = Omit<WirePose, "pitch"> & {idx: number; phase: number; flags: number};
+export type SnapshotEntity = Omit<WirePose, "pitch"> & {idx: number; phase: number; flags: number; /** With `SNAPSHOT_FLAG.PITCH` only. */ pitch?: number};
 export type SnapshotMessage = {tick: number; ack: number; flags: number; entities: SnapshotEntity[]};
 export type CorrectionMessage = {seq: number; reason: CorrectionReason; x: number; y: number; z: number; yaw: number; mode: Mode; clip: Clip};
 export type MeterMessage = {stamina: number; exposure: number; habitat: number; cause: MeterCause; flags: number; sessionLeft: number; dayLeft: number};
@@ -94,6 +96,10 @@ export type MeterMessage = {stamina: number; exposure: number; habitat: number; 
 export const POSE_BYTES = 21;
 export const SNAPSHOT_HEADER_BYTES = 9;
 export const SNAPSHOT_ENTITY_BYTES = 14;
+/** An entity with its pitch (`SNAPSHOT_FLAG.PITCH`): the 14 bytes, then pitch i8. */
+export const SNAPSHOT_ENTITY_PITCH_BYTES = 15;
+/** Snapshot header flags. PITCH: each entity carries its pitch (sent only to a socket that asked in its hello). */
+export const SNAPSHOT_FLAG = {PITCH: 0x80} as const;
 
 const TAU = Math.PI * 2;
 const clampInt = (value: number, low: number, high: number) => Math.min(Math.max(Math.round(value), low), high);
@@ -177,7 +183,9 @@ export function encodePose(pose: PoseMessage, unit: number): ArrayBuffer {
 
 export function encodeSnapshot(message: SnapshotMessage, unit: number): ArrayBuffer {
     const n = Math.min(message.entities.length, 255);
-    const view = new DataView(new ArrayBuffer(SNAPSHOT_HEADER_BYTES + n * SNAPSHOT_ENTITY_BYTES));
+    const pitched = (message.flags & SNAPSHOT_FLAG.PITCH) !== 0;
+    const size = pitched ? SNAPSHOT_ENTITY_PITCH_BYTES : SNAPSHOT_ENTITY_BYTES;
+    const view = new DataView(new ArrayBuffer(SNAPSHOT_HEADER_BYTES + n * size));
     view.setUint8(0, MSG.SNAPSHOT);
     view.setUint32(1, u32ms(message.tick), true);
     view.setUint16(5, message.ack & 0xffff, true);
@@ -185,7 +193,7 @@ export function encodeSnapshot(message: SnapshotMessage, unit: number): ArrayBuf
     view.setUint8(8, message.flags & 0xff);
     for (let i = 0; i < n; i++) {
         const e = message.entities[i];
-        const o = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
+        const o = SNAPSHOT_HEADER_BYTES + i * size;
         view.setUint16(o, e.idx & 0xffff, true);
         view.setInt16(o + 2, i16(e.x / unit), true);
         view.setInt16(o + 4, i16(e.z / unit), true);
@@ -196,6 +204,7 @@ export function encodeSnapshot(message: SnapshotMessage, unit: number): ArrayBuf
         view.setUint8(o + 11, u8(e.phase * 255));
         view.setUint8(o + 12, u8(e.speed * 10));
         view.setUint8(o + 13, e.flags & 0xff);
+        if (pitched) view.setInt8(o + 14, i8((e.pitch ?? 0) * 80));
     }
     return view.buffer;
 }
@@ -276,10 +285,12 @@ export function decodeBinary(data: ArrayBuffer | ArrayBufferView, unit: number):
         case MSG.SNAPSHOT: {
             if (len < SNAPSHOT_HEADER_BYTES) return null;
             const n = view.getUint8(7);
-            if (len !== SNAPSHOT_HEADER_BYTES + n * SNAPSHOT_ENTITY_BYTES) return null;
+            const pitched = (view.getUint8(8) & SNAPSHOT_FLAG.PITCH) !== 0;
+            const size = pitched ? SNAPSHOT_ENTITY_PITCH_BYTES : SNAPSHOT_ENTITY_BYTES;
+            if (len !== SNAPSHOT_HEADER_BYTES + n * size) return null;
             const entities: SnapshotEntity[] = [];
             for (let i = 0; i < n; i++) {
-                const o = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
+                const o = SNAPSHOT_HEADER_BYTES + i * size;
                 const mc = view.getUint8(o + 10);
                 entities.push({
                     idx: view.getUint16(o, true),
@@ -292,7 +303,8 @@ export function decodeBinary(data: ArrayBuffer | ArrayBufferView, unit: number):
                     clip: CLIPS[mc & 31],
                     phase: view.getUint8(o + 11) / 255,
                     speed: view.getUint8(o + 12) / 10,
-                    flags: view.getUint8(o + 13)
+                    flags: view.getUint8(o + 13),
+                    ...(pitched ? {pitch: view.getInt8(o + 14) / 80} : {})
                 });
             }
             return {type: "snapshot", snapshot: {tick: view.getUint32(1, true), ack: view.getUint16(5, true), flags: view.getUint8(8), entities}};
@@ -444,7 +456,7 @@ export type ClientAct =
     | {t: "act"; act: "behaviour"; seq: number; behaviour: Behaviour};
 
 export type TextToServer =
-    | {t: "hello"; proto: number; island: IslandId; tier?: Tier; client?: ClientKind; appVersion?: string}
+    | {t: "hello"; proto: number; island: IslandId; tier?: Tier; client?: ClientKind; appVersion?: string; /** PC-FEEL 12-04: it reads snapshot pitch (`SNAPSHOT_FLAG.PITCH`). */ pitch?: true}
     | {t: "view"; x: number; z: number; r?: number}
     | {t: "control"; ticket: string; start: StartPose}
     | {t: "resume"; sessionId: string; token: string}
@@ -587,6 +599,7 @@ export function parseClientText(text: unknown): TextToServer | null {
             if (oneOf(TIERS, m.tier)) out.tier = m.tier;
             if (oneOf(CLIENT_KINDS, m.client)) out.client = m.client;
             if (typeof m.appVersion === "string" && APP_VERSION.test(m.appVersion)) out.appVersion = m.appVersion;
+            if (m.pitch === true) out.pitch = true;
             return out;
         }
         case "view": {

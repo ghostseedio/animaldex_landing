@@ -15803,6 +15803,9 @@ const walkOf = (slug: string): number => {
             const base = selectedStatus?.id === id && (statusPending || performance.now() - statusAt < 1000) ? selectedStatus : warmStatus(entry) ? statusOf(entry) : lightStatus(entry);
             // (PC-FEEL: steered, it is doing what the player has it do, never its schedule's sleep: "Moving (steered)".)
             if (base && puppet?.id === id && puppet.status) return {...base, line: puppet.status, goal: null};
+            // (Another player's, from the room's feed: "Steered by a player · Running", never its schedule: `scene-watch.ts` remoteLine.)
+            const remote = remotes.get(id);
+            if (base && remote?.status) return {...base, line: remote.status, goal: null};
             if (base && puppet?.id === id) {
                 const at = puppet.at();
                 const acting = Boolean(puppet.clips?.()?.length);

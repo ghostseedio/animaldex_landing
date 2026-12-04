@@ -26,10 +26,10 @@ const START: StartPose = {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"};
 const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function app(extra: Partial<AppOptions> = {}) {
+async function app(extra: Partial<AppOptions> = {}, watcherHz: number | null = 5) {
     const store = new MemoryStore(Date.now);
     const epochBase = Date.now() - 5000;
-    const room = new Room({island: "wild", terrain: new GridTerrain("wild"), ticketKey: TEST_KEY, store, engine: new FakeEngine(store), now: Date.now, epochBase, watcherHz: 5, homeOf: (_f: AnimalFacts, a: Abilities) => ({...HOME, r: homeRadius(a)})});
+    const room = new Room({island: "wild", terrain: new GridTerrain("wild"), ticketKey: TEST_KEY, store, engine: new FakeEngine(store), now: Date.now, epochBase, watcherHz: watcherHz ?? undefined, homeOf: (_f: AnimalFacts, a: Abilities) => ({...HOME, r: homeRadius(a)})});
     const meter = extra.meter ?? new EgressMeter({file: null});
     const control = new ControlApp({
         rooms: new Map([["wild", room]]),
@@ -100,7 +100,7 @@ function upgradeStatus(port: number, path: string, headers: Record<string, strin
     });
 }
 
-async function controller(port: number, store: MemoryStore, epochBase: number, n: number, ip?: string) {
+async function controller(port: number, store: MemoryStore, epochBase: number, n: number, ip?: string, pitch = 0) {
     const user = uuid(0xa00 + n);
     const animal = uuid(0xf00 + n);
     store.addAnimal({id: animal, slug: "red-fox", zone: "grassland", area: null, island: "wild", enclosure: null, owners: [user]});
@@ -115,7 +115,7 @@ async function controller(port: number, store: MemoryStore, epochBase: number, n
     const timer: ReturnType<typeof setInterval> = setInterval(() => {
         if (c.ws.readyState !== 1) return clearInterval(timer);
         seq++;
-        c.ws.send(encodePose({x: START.x, y: START.y, z: START.z, yaw: 0, pitch: 0, roll: 0, mode: "ground", clip: "idle", speed: 0, seq, t: Date.now() - epochBase, flags: 0}, 0.01));
+        c.ws.send(encodePose({x: START.x, y: START.y, z: START.z, yaw: 0, pitch, roll: 0, mode: "ground", clip: "idle", speed: 0, seq, t: Date.now() - epochBase, flags: 0}, 0.01));
     }, 100);
     return {c, user, animal, idx: last(c, "control-ok")?.idx as number, stop: () => clearInterval(timer)};
 }
@@ -240,6 +240,51 @@ test("relay: a controller's poses reach the watcher whose view holds it (at the 
         for (const c of [near, far, fox.c]) c.ws.close();
         // (Each close completes its handshake: the server answers with its own close frame, then FIN.)
         assert.deepEqual(await Promise.all([near, far, fox.c].map((c) => c.closed)), [1000, 1000, 1000]);
+    } finally {
+        await control.stop();
+    }
+});
+
+test("relay (PC-FEEL 12-04): a watcher whose hello asks for pitch gets each animal's (a climb tilts); its bytes a second with 0, 1 and 5 steered in view, at the tier's 10 Hz", async () => {
+    const {control, store, epochBase, port} = await app({idleMs: 10_000}, null);
+    try {
+        const w = client(port, {ip: "198.51.100.50"});
+        await w.opened;
+        w.ws.send(JSON.stringify({t: "hello", proto: 2, island: "wild", tier: "high", client: "web", pitch: true}));
+        w.ws.send(JSON.stringify({t: "view", x: HOME.x, z: HOME.z, r: 200}));
+        await until(() => Boolean(last(w, "welcome")));
+        assert.equal(last(w, "welcome")?.rate, 10);
+        const rate = async () => {
+            const b0 = w.binaries.length;
+            const t0 = w.texts.length;
+            await wait(2000);
+            const bins = w.binaries.slice(b0);
+            const payload = bins.reduce((a, b) => a + b.byteLength, 0) + w.texts.slice(t0).reduce((a, m) => a + JSON.stringify(m).length, 0);
+            const frames = bins.length + (w.texts.length - t0);
+            return {payload: payload / 2, frames: frames / 2, metered: (payload + frames * 66) / 2};
+        };
+        await wait(300);
+        const none = await rate();
+        const foxes: Array<Awaited<ReturnType<typeof controller>>> = [];
+        for (let n = 1; n <= 5; n++) {
+            foxes.push(await controller(port, store, epochBase, n, `198.51.100.${10 + n}`, n === 1 ? 0.6 : 0));
+            if (n === 1) {
+                await until(() => snapshotsOf(w).some((s) => s.snapshot.entities.some((e) => e.idx === foxes[0].idx)));
+                await wait(300);
+                const e = snapshotsOf(w).pop()!.snapshot.entities.find((x) => x.idx === foxes[0].idx)!;
+                assert.ok(Math.abs((e.pitch ?? 0) - 0.6) < 0.02, `pitch reaches the watcher: ${e.pitch}`);
+                const one = await rate();
+                (globalThis as {egress?: unknown[]}).egress = [none, one];
+            }
+        }
+        await until(() => (snapshotsOf(w).pop()?.snapshot.entities.length ?? 0) === 5, 3000);
+        await wait(300);
+        const five = await rate();
+        const [, one] = (globalThis as {egress?: Array<{metered: number}>}).egress!;
+        console.log(`egress (watcher, 10 Hz, metered incl. 66 B a frame): 0 steered ${JSON.stringify(none)}; 1 ${JSON.stringify(one)}; 5 ${JSON.stringify(five)}`);
+        assert.ok(one.metered > none.metered && five.metered > one.metered);
+        for (const f of foxes) f.stop();
+        for (const c of [w, ...foxes.map((f) => f.c)]) c.ws.close();
     } finally {
         await control.stop();
     }

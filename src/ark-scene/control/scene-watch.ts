@@ -11,7 +11,7 @@
  * controlled animal in it, other than the viewer's own, handed to the scene as a puppet (`setRemotePuppet`), drawn by
  * the same pose path as the viewer's own steered one: walking, running, swimming, flying, climbing, a jump's leap, a
  * strike's or a plunge's clip, a bat hanging under its branch (`bat-hang.ts`), a dolphin's leap (its height on the
- * wire). Gone from the feed (released, out of view), it is let go where it was and walks back to its own day.
+ * wire), its pitch where the room sends it (a dive or a climb tilts: `SNAPSHOT_FLAG.PITCH`). Gone from the feed (released, out of view), it is let go where it was and walks back to its own day.
  *
  * Loaded as its own chunk once the page's live-config read says the room is reachable and on. It sends nothing but
  * hello, view and ping: it never controls anything.
@@ -42,13 +42,50 @@ export type SceneWatch = {stop: () => void; /** For tests and the probe: the ids
 /** The clips a remote's puppet plays as its act (a strike's lunge, a plunge, a shake): the gait clips are the scene's own. */
 const ACT_CLIPS: ReadonlySet<string> = new Set(["strike", "plunge", "shake_off", "lie", "rest", "dig", "burrow", "emerge"]);
 
+/**
+ * Who steers it, on its card. No name until the owner approves the privacy line (decision 547, pending): the room's
+ * presence label (`ControlledAnimal.label`, where `named`) goes here once it is approved, through `steererName`.
+ */
+export const SHOW_STEERER_NAME = false;
+
+/** The name a remote's card shows for its player: none yet (`SHOW_STEERER_NAME`), so "a player". */
+export function steererName(who: {label: string; named: boolean}): string | null {
+    return SHOW_STEERER_NAME && who.named && who.label ? who.label : null;
+}
+
+/** What a remote is doing now, from its drawn sample: its act's clip first, then how it moves. */
+export function remoteDoing(d: Drawn): string {
+    switch (d.clip) {
+        case "strike": case "plunge": return "Hunting";
+        case "stalk": return "Stalking";
+        case "leap": return "Leaping";
+        case "hang": return "Hanging";
+        case "perch": return "Perched";
+        case "burrow": return "Digging";
+        case "lie": case "rest": return "Resting";
+        case "shake_off": return "Shaking off";
+    }
+    if (d.mode === "air") return d.speed > 0.05 ? "Flying" : "Hovering";
+    if (d.mode === "swim") return (d.pitch ?? 0) < -0.3 ? "Diving" : "Swimming";
+    if (d.mode === "paddle") return "Swimming";
+    if (d.mode === "burrow") return "Digging";
+    if (d.mode === "climb") return d.speed > 0.05 ? "Climbing" : "Holding on";
+    if (d.clip === "run" || d.clip === "sprint") return "Running";
+    return d.speed > 0.05 ? "Walking" : "Standing";
+}
+
+/** A remote's card line: who steers it and what it is doing ("Steered by a player · Running"). */
+export function remoteLine(d: Drawn, name: string | null): string {
+    return `Steered by ${name ?? "a player"} · ${remoteDoing(d)}`;
+}
+
 /** How often the view goes to the room, and the island is checked (ms). */
 export const WATCH_VIEW_MS = 1000;
 
 /** A remote's puppet pose from its drawn sample (its island's frame), in the world frame. */
 export function remoteAt(d: Drawn, origin: {x: number; z: number}): NonNullable<ReturnType<ArkPuppet["at"]>> {
     const grounded = d.mode === "ground" || d.mode === "wade";
-    return {...puppetAt({x: d.x + origin.x, y: d.y, z: d.z + origin.z, yaw: d.yaw, pitch: 0, roll: d.roll, mode: d.mode, moving: d.speed > 0.05, grounded, clip: d.clip}), aloft: d.mode === "air"};
+    return {...puppetAt({x: d.x + origin.x, y: d.y, z: d.z + origin.z, yaw: d.yaw, pitch: d.pitch ?? 0, roll: d.roll, mode: d.mode, moving: d.speed > 0.05, grounded, clip: d.clip}), aloft: d.mode === "air"};
 }
 
 export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): SceneWatch {
@@ -56,7 +93,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean}>();
+    const drawn = new Map<string, {slug: string; name: string | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean}>();
 
     const letGo = (id: string) => {
         drawn.delete(id);
@@ -86,7 +123,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
             seen.add(id);
             let rec = drawn.get(id);
             if (!rec) {
-                rec = {slug: who.slug, pose, turn: new HangTurn(), seed: hangSeed(id), hangs: hangsWhereItLands(who.slug, abilitiesOf(who.slug).canFly)};
+                rec = {slug: who.slug, name: steererName(who), pose, turn: new HangTurn(), seed: hangSeed(id), hangs: hangsWhereItLands(who.slug, abilitiesOf(who.slug).canFly)};
                 drawn.set(id, rec);
                 const r = rec;
                 const length = Math.max(abilitiesOf(who.slug).D, 0.03);
@@ -100,10 +137,15 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                         const nowS = performance.now() / 1000;
                         return hangFromBranch(at, r.turn.step(r.pose.mode === "climb" && r.pose.clip === "hang", nowS), length, nowS, r.seed);
                     },
-                    clips: () => (r.pose && ACT_CLIPS.has(r.pose.clip) ? [r.pose.clip] : null)
+                    clips: () => (r.pose && ACT_CLIPS.has(r.pose.clip) ? [r.pose.clip] : null),
+                    // (Its card: who steers it and what it is doing, read as the card refreshes.)
+                    get status() {
+                        return r.pose ? remoteLine(r.pose, r.name) : undefined;
+                    }
                 });
             }
             rec.pose = pose;
+            rec.name = steererName(who);
         });
         for (const id of Array.from(drawn.keys())) if (!seen.has(id)) letGo(id);
     };

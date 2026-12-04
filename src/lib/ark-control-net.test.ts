@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {ControlNet, RETRY_MAX_MS, RETRY_MIN_MS, type SocketLike, type Timers, type VisibilityLike} from "@/ark-scene/control/net";
 import {ControlWorld} from "@/ark-scene/control/mover";
-import {remoteAt, startSceneWatch} from "@/ark-scene/control/scene-watch";
+import {remoteAt, remoteDoing, remoteLine, SHOW_STEERER_NAME, startSceneWatch, steererName} from "@/ark-scene/control/scene-watch";
 import type {ArkPuppet} from "@/ark-scene/types";
 import {LiveDriver, PlayerControl, type ControlEvent} from "@/ark-scene/control/index";
 import {HUD_WORDS} from "@/ark-scene/control/hud";
@@ -119,7 +119,7 @@ test("net: hello with protocol 2 and the island, the room's welcome opens it; th
     const net = new ControlNet({url: "wss://example.test/live/v1/live/", island: "wild", tier: "high", client: "web", socket, timers, now: clock.now}, {onStatus: (s) => statuses.push(s)});
     assert.equal(sockets[0].url, "wss://example.test/live/v1/live?island=wild");
     sockets[0].open();
-    assert.deepEqual(JSON.parse(sockets[0].sent[0] as string), {t: "hello", proto: 2, island: "wild", tier: "high", client: "web"});
+    assert.deepEqual(JSON.parse(sockets[0].sent[0] as string), {t: "hello", proto: 2, island: "wild", tier: "high", client: "web", pitch: true}, "it reads snapshot pitch (PC-FEEL 12-04)");
     assert.equal(net.statusNow(), "open");
     // The clock's first pings, then one every 10 s; the room answers each with a pong.
     timers.run();
@@ -231,6 +231,22 @@ test("watch: a remote's pose in the world frame; a remote bat on its branch hang
     assert.equal(at.base, 3, "off the ground: at its own height");
     assert.equal(remoteAt({...d, mode: "ground", clip: "walk", speed: 1}, {x: 0, z: 0}).base, undefined, "on the ground: grounded by the scene");
     assert.equal(remoteAt({...d, mode: "air", clip: "flap", speed: 4}, {x: 0, z: 0}).aloft, true);
+    assert.equal(remoteAt({...d, mode: "swim", clip: "dive", speed: 2, pitch: -0.7}, {x: 0, z: 0}).pitch, -0.7, "a remote dive tilts (its pitch from the snapshot)");
+    assert.equal(remoteAt({...d, mode: "air", clip: "flap", speed: 4}, {x: 0, z: 0}).pitch, 0, "no pitch on the wire (an older room): level");
+});
+
+test("watch: a remote's card says a player steers it and what it is doing live, never its schedule; no name (decision 547 pending)", () => {
+    const d = {x: 0, y: 0, z: 0, yaw: 0, roll: 0, speed: 0, mode: "ground" as const, clip: "idle" as const, phase: 0, flags: 0, extrapolated: false, stale: false};
+    assert.equal(remoteLine({...d, clip: "run", speed: 6}, null), "Steered by a player · Running");
+    assert.equal(remoteLine({...d, clip: "strike", speed: 6}, null), "Steered by a player · Hunting");
+    assert.equal(remoteLine({...d, clip: "walk", speed: 1}, null), "Steered by a player · Walking");
+    assert.equal(remoteLine(d, null), "Steered by a player · Standing");
+    assert.equal(remoteDoing({...d, mode: "air", clip: "flap", speed: 5}), "Flying");
+    assert.equal(remoteDoing({...d, mode: "swim", clip: "dive", speed: 2, pitch: -0.8}), "Diving");
+    assert.equal(remoteDoing({...d, mode: "climb", clip: "hang"}), "Hanging");
+    assert.equal(SHOW_STEERER_NAME, false);
+    assert.equal(steererName({label: "Sam", named: true}), null, "no name until the owner approves the privacy line");
+    assert.equal(remoteLine(d, "Sam"), "Steered by Sam · Standing", "the hook, once approved");
 });
 
 test("net: a strike shows nothing until the engine's outcome; a not_now refusal then a late outcome: the outcome is shown", async () => {

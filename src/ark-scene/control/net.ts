@@ -183,7 +183,7 @@ export class ControlNet {
         this.setStatus("connecting");
         ws.onopen = () => {
             this.retry = 0;
-            this.sendText({t: "hello", proto: PROTOCOL_VERSION, island: this.o.island, tier: this.o.tier, client: this.o.client, appVersion: this.o.appVersion});
+            this.sendText({t: "hello", proto: PROTOCOL_VERSION, island: this.o.island, tier: this.o.tier, client: this.o.client, appVersion: this.o.appVersion, pitch: true});
             for (let i = 0; i < FIRST_PINGS; i++) this.firstPings.push(this.timers.setTimeout(() => this.ping(), i * FIRST_PING_GAP_MS));
             this.pingTimer = this.timers.setInterval(() => this.ping(), PING_EVERY_MS);
         };
@@ -307,7 +307,7 @@ export class ControlNet {
                     if (!who) continue;
                     let track = this.tracks.get(who.animalId);
                     if (!track) this.tracks.set(who.animalId, (track = new SmoothTrack()));
-                    track.push({t: tick, x: e.x, y: e.y, z: e.z, yaw: e.yaw, roll: e.roll, speed: e.speed, mode: e.mode, clip: e.clip, phase: e.phase, flags: e.flags});
+                    track.push({t: tick, x: e.x, y: e.y, z: e.z, yaw: e.yaw, roll: e.roll, speed: e.speed, mode: e.mode, clip: e.clip, phase: e.phase, flags: e.flags, ...(e.pitch !== undefined ? {pitch: e.pitch} : {})});
                 }
                 return;
             }

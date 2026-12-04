@@ -40,7 +40,7 @@ export function easeSpeed(speed: number, gap: number): number {
     return Math.max(4, speed * 3, gap / 0.5);
 }
 
-export type Sample = {t: number; x: number; y: number; z: number; yaw: number; roll: number; speed: number; mode: Mode; clip: Clip; phase: number; flags: number};
+export type Sample = {t: number; x: number; y: number; z: number; yaw: number; roll: number; speed: number; mode: Mode; clip: Clip; phase: number; flags: number; /** Where the snapshot carries it (`SNAPSHOT_FLAG.PITCH`). */ pitch?: number};
 export type Drawn = Omit<Sample, "t"> & {extrapolated: boolean; stale: boolean};
 
 export class RemoteTrack {
@@ -167,6 +167,7 @@ function hermite(a: Sample, b: Sample, t: number): Drawn {
         y: a.y + (b.y - a.y) * u,
         yaw: a.yaw + angleDelta(a.yaw, b.yaw) * u,
         roll: a.roll + (b.roll - a.roll) * u,
+        ...(a.pitch !== undefined || b.pitch !== undefined ? {pitch: (a.pitch ?? 0) + ((b.pitch ?? 0) - (a.pitch ?? 0)) * u} : {}),
         speed: a.speed + (b.speed - a.speed) * u,
         mode: near.mode,
         clip: near.clip,

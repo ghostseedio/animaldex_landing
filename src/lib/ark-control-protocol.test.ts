@@ -15,7 +15,10 @@ import {
     MSG_RESERVED_NPC,
     POSE_BYTES,
     SNAPSHOT_ENTITY_BYTES,
+    SNAPSHOT_ENTITY_PITCH_BYTES,
+    SNAPSHOT_FLAG,
     SNAPSHOT_HEADER_BYTES,
+    parseClientText,
     unwrapMs,
     wrapAngle
 } from "@/ark-control/protocol";
@@ -72,6 +75,24 @@ test("protocol: a snapshot is 9 B plus 14 B an animal, and round-trips every mod
         near(Math.abs(angleDelta(e.yaw, wrapAngle(entities[i].yaw))), 0, 0.025);
         assert.equal(e.flags, entities[i].flags);
     });
+});
+
+test("protocol: a snapshot with SNAPSHOT_FLAG.PITCH carries each animal's pitch (15 B); without it, none and 14 B", () => {
+    const e = {idx: 7, x: 1, y: 2, z: 3, yaw: 0.5, pitch: -0.9, roll: 0.2, mode: "swim" as const, clip: "swim" as const, phase: 0, speed: 2, flags: 0};
+    const withPitch = encodeSnapshot({tick: 1, ack: 0, flags: SNAPSHOT_FLAG.PITCH, entities: [e, {...e, idx: 8, pitch: 1.2}]}, 0.01);
+    assert.equal(withPitch.byteLength, SNAPSHOT_HEADER_BYTES + 2 * SNAPSHOT_ENTITY_PITCH_BYTES);
+    const d = decodeBinary(withPitch, 0.01);
+    assert.ok(d?.type === "snapshot");
+    if (d?.type !== "snapshot") return;
+    near(d.snapshot.entities[0].pitch!, -0.9, 0.013);
+    near(d.snapshot.entities[1].pitch!, 1.2, 0.013);
+    near(d.snapshot.entities[1].roll, 0.2, 0.013);
+    const without = encodeSnapshot({tick: 1, ack: 0, flags: 0, entities: [e]}, 0.01);
+    assert.equal(without.byteLength, SNAPSHOT_HEADER_BYTES + SNAPSHOT_ENTITY_BYTES);
+    const w = decodeBinary(without, 0.01);
+    assert.ok(w?.type === "snapshot" && w.snapshot.entities[0].pitch === undefined);
+    assert.equal(parseClientText(JSON.stringify({t: "hello", proto: 1, island: "wild", pitch: true}))?.t === "hello" && (parseClientText(JSON.stringify({t: "hello", proto: 1, island: "wild", pitch: true})) as {pitch?: true}).pitch, true);
+    assert.equal((parseClientText(JSON.stringify({t: "hello", proto: 1, island: "wild", pitch: "yes"})) as {pitch?: true}).pitch, undefined);
 });
 
 test("protocol: corrections, meters, ping and pong round-trip", () => {
