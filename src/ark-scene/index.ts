@@ -121,7 +121,7 @@ import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type Spec
 import {buildLayersScene, planktonClouds} from "@/ark-scene/layers-scene";
 import {waterLevelAt} from "@/ark-scene/water-level";
 import {floatOver} from "@/ark-scene/water-float"; // p3 (zoofix)
-import {breathAt, depthSeed, fitInWater, floatPitch, heldOffWater, safeLoopRadius, schoolFile, schoolOffset, speciesDepth, swimBodyPitch, swimDepth, swimPitch, waterLoopRadius, waterMotion, waterPace, waterSpec, waterSurfaceAt, type SpeciesDepth, type WaterSpec} from "@/ark-scene/sea-depth";
+import {AWASH_SINK, breathAt, depthSeed, fitInWater, floatPitch, heldOffWater, liesAwash, stillFloatBand, safeLoopRadius, schoolFile, schoolOffset, speciesDepth, swimBodyPitch, swimDepth, swimPitch, waterLoopRadius, waterMotion, waterPace, waterSpec, waterSurfaceAt, type SpeciesDepth, type WaterSpec} from "@/ark-scene/sea-depth";
 import {tripBreath} from "@/ark-scene/breath-trip";
 import {canMoment, momentBeats, momentPose, MOMENT_SECONDS, type ArkMomentKind, type MomentBeat, type MomentFrom} from "@/ark-scene/moments";
 import {leapAt, leapBoutsIn, leapPose, leapShown, leapSplashes, sailDelay, sailTail, tailEnd, type LeapBody, type LeapStep, type LeapStyle} from "@/ark-scene/water-leaps";
@@ -769,6 +769,9 @@ type Entry = {
     seat?: SeatState;
     /** PC-FEEL: steered and still at the water's surface: since when, and how far into its rest posture (0-1). */
     restAfloat?: {still: number; k: number; at: number};
+    /** PC-FEEL 12: steered, where it was last frame (on its feet, in the water, aloft); when it last went in from its feet (s: its entry clip plays once). */
+    steerWet?: "feet" | "wet" | "air";
+    slideIn?: number;
     /** ARK-SEAT: a gait of the locomotion layer posed it last frame (not a clip of its own). */
     seatGait?: boolean;
     /** CONTACT: where the contact guard drew it last frame (`contact-guard.ts`), or null when not guarded. */
@@ -6685,7 +6688,11 @@ const walkOf = (slug: string): number => {
             return walked;
         }
         // Asleep: a little lower at the front, as the head goes down.
-        if (floating && !wander?.x && !wander?.z) return {x: place.x, z: place.z, base, yaw: place.yaw, pitch: floatPitch(floatBand?.kind), roll: 0, afloat: true, water: floating.water};
+        // (PC-FEEL 12: still on the water, a crocodilian lies awash, only its eyes and nostrils out: `stillFloatBand`.)
+        if (floating && !wander?.x && !wander?.z) {
+            const awash = liesAwash(floatBand?.kind) ? floatOver(stillFloatBand(floatBand), heightAt(place.x, place.z), waterTopAt(place.x, place.z), modelHeight) : null;
+            return {x: place.x, z: place.z, base: awash ? awash.base : base, yaw: place.yaw, pitch: floatPitch(floatBand?.kind), roll: 0, afloat: true, water: awash ? awash.water : floating.water};
+        }
         const still: Pose = {x: place.x, z: place.z, base, yaw: wander ? wander.heading : place.yaw, pitch: 0.05 * entry.rest, roll: 0, afloat: base < Math.max(place.ground, 0) - 0.01 || place.ground < 0};
         // p5 (rural): off its schedule too (asleep, at rest), a town animal's bound: a hen shut in her hen house at night.
         if (island && townIds.has(entry.animal.id)) island.bound(entry.animal.id, still, collisions.body(entry));
@@ -6862,7 +6869,12 @@ const walkOf = (slug: string): number => {
                 // over about a second, out at once as it swims on.)
                 // (Development A/B: `window.__arkRestAfloatOff = true` draws it level as before.)
                 const restOff = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkRestAfloatOff?: boolean}).__arkRestAfloatOff);
-                const rest = at.water === "surface" && !restOff ? waterRestPosture(entry.animal.model_slug) : null;
+                // (PC-FEEL 12: from its feet into the water, its rig's entry plays once: a crocodilian's slide off the bank.)
+                const here = wet ? "wet" : at.aloft ? "air" : "feet";
+                if (entry.steerWet === "feet" && here === "wet") entry.slideIn = performance.now() / 1000;
+                entry.steerWet = here;
+                // (PC-FEEL 12: a crocodilian lies awash, only its eyes and nostrils out: `AWASH_SINK`.)
+                const rest = at.water === "surface" && !restOff ? (waterRestPosture(entry.animal.model_slug) ?? (liesAwash(behaviourProfile(entry.animal.model_slug).water) ? "awash" : null)) : null;
                 if (rest) {
                     const nowS = performance.now() / 1000;
                     const r = (entry.restAfloat ??= {still: nowS, k: 0, at: nowS});
@@ -6873,7 +6885,10 @@ const walkOf = (slug: string): number => {
                     r.k += (want - r.k) * (1 - Math.exp(-dt / (want ? 0.5 : 0.2)));
                     if (r.k > 0.001) {
                         const top = waterSurfaceAt(at.x, at.z);
-                        if (rest === "bottle") {
+                        if (rest === "awash") {
+                            pitch *= 1 - r.k;
+                            base += (top - entry.drawnHeight * AWASH_SINK - base) * r.k;
+                        } else if (rest === "bottle") {
                             // (Its head out and its body hanging under it: lowered by most of its length.)
                             pitch += POSTURE_SPECS.bottle.pitch * r.k;
                             base += (top - entry.length * 0.42 - base) * r.k;
@@ -7529,6 +7544,17 @@ const walkOf = (slug: string): number => {
             want = "leap";
             mode = "time";
         }
+        // PC-FEEL 12: steered from its feet into the water, its rig's entry once (a crocodilian's belly slide off the bank,
+        // a duck's paddle down), as the wild one plays it at its edge; its own clip's length.
+        const entryClip = steeredClips && entry.slideIn !== undefined ? clip("enter_water") : null;
+        if (entryClip && entry.slideIn !== undefined) {
+            const u = (performance.now() / 1000 - entry.slideIn) / Math.max(entryClip.seconds, 0.3);
+            if (u >= 0 && u < 1) {
+                want = "enter_water";
+                mode = "sync";
+                sync = u;
+            } else entry.slideIn = undefined;
+        } else if (!steeredClips && entry.slideIn !== undefined) entry.slideIn = undefined;
         // (Lane MA3.) Still on the water: its paddle held slow, body level and feet under it, the float idle; and never a
         // walk, a run or a hop on the surface (the audit's coot ran on the lake).
         const afloat = (where.water && (where.water.motion === "float" || where.water.motion === "swim")) || Boolean(where.underwater);

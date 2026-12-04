@@ -157,6 +157,24 @@ const FLOAT_LINES: Readonly<Partial<Record<ArkWaterKind, number>>> = {
     skater: 0.04
 };
 
+/**
+ * PC-FEEL signature movement 12: a crocodilian floating still lies awash, only its eyes, ears and nostrils out. They sit
+ * on the top of its head, the highest point of its body afloat, so it can lie submerged with only those above the water
+ * (the crocodilian head's dorsal eyes and nostrils, the textbook feature); swimming, its head and back show
+ * (`FLOAT_LINES` croc). The share of its drawn height under: all but the top of its head.
+ */
+export const AWASH_SINK = 0.95;
+
+/** Floating still: a crocodilian's band awash (`AWASH_SINK`); any other floater's as it is. */
+export function stillFloatBand<B extends {kind?: ArkWaterKind | null; sink?: number}>(band: B | null | undefined): B | null | undefined {
+    return band && band.kind === "croc" ? {...band, sink: AWASH_SINK} : band;
+}
+
+/** Whether a kind lies awash when it floats still (a crocodilian: `AWASH_SINK`). */
+export function liesAwash(kind: ArkWaterKind | null | undefined): boolean {
+    return kind === "croc";
+}
+
 /** Its float line (a share of its drawn height under the surface): its kind's, else the old one for every floater. */
 export function floatLine(kind: ArkWaterKind | null | undefined): number {
     return (kind && FLOAT_LINES[kind]) ?? FLOAT_SINK;
