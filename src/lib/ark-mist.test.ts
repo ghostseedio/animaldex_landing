@@ -21,10 +21,11 @@ test("dawn's mist thickest at sunrise and burnt off by mid-morning; the evening'
     assert.ok(mistAt({elevation: -40, hours: 22}, calm).strength > 0.1, "lingering into the night");
 });
 
-test("wind and rain clear it; wet ground thickens it", () => {
+test("wind and an evening's rain clear it; wet ground thickens it", () => {
     const at = {elevation: 0, hours: 6.1};
     assert.ok(mistAt(at, {...calm, wind: 0.9}).strength < 0.01);
-    assert.ok(mistAt(at, {...calm, rain: 0.8}).strength < mistAt(at, calm).strength * 0.3);
+    const dusk = {elevation: -5, hours: 18.4};
+    assert.ok(mistAt(dusk, {...calm, rain: 0.8}).strength < mistAt(dusk, calm).strength * 0.3);
     assert.ok(mistAt(at, {...calm, wetness: 1}).strength > mistAt(at, {...calm, wetness: 0}).strength);
 });
 
@@ -45,4 +46,19 @@ test("into the shared air on the high and medium tiers only, never with the air 
     // (A lake at 6 m in a bowl of land at 9-12 m: the lake's top; on a hill above the sea, the sea's.)
     assert.equal(mistBaseAround(0, 0, (x, z) => (Math.hypot(x, z) < 30 ? 6 : 9 + Math.abs(x) * 0.05)), 6);
     assert.equal(mistBaseAround(0, 0, (x) => (x < -30 ? 0 : 20), 45), 0);
+});
+
+test("LOOK brief 3: a rainy or foggy morning has a taller, thicker mist that lasts until the sun is well up", () => {
+    const sunrise = {elevation: 0, hours: 6.1};
+    const rainy = mistAt(sunrise, {...calm, rain: 0.8, wetness: 0.9});
+    assert.ok(rainy.strength > 0.45 && rainy.height > mistAt(sunrise, calm).height);
+    const foggy = mistAt(sunrise, {...calm, fog: 1});
+    assert.ok(foggy.strength > 0.7 && foggy.height >= 15);
+    // Past the clear dawn's burning off (14°) a fog morning's is still there; gone by 28°; never in the afternoon.
+    assert.equal(mistAt({elevation: 14, hours: 7.2}, calm).strength, 0);
+    assert.ok(mistAt({elevation: 14, hours: 7.2}, {...calm, fog: 1}).strength > 0.3);
+    assert.equal(mistAt({elevation: 30, hours: 8.3}, {...calm, fog: 1}).strength, 0);
+    assert.equal(mistAt({elevation: 20, hours: 16}, {...calm, fog: 1, rain: 0.8}).strength, 0);
+    // A gale clears even that.
+    assert.ok(mistAt(sunrise, {...calm, fog: 1, wind: 1}).strength < 0.01);
 });

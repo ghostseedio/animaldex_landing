@@ -37,9 +37,10 @@ const smooth = (e0: number, e1: number, x: number) => {
  * The mist for an hour and the weather. Dawn: from an hour or so before sunrise (the sun 10° under) to its burning off
  * as the sun climbs past about 12°, thickest at sunrise, a layer some 6 m thick (valleys and the water). Evening: after
  * the sun is down to 2°, thickest around dusk and lingering thinner into the night, a shallow 2.5 m over the water and
- * the lowest ground. Wind over a breeze and rain clear it; wet ground (the dew, a past shower) thickens it.
+ * the lowest ground. Wind over a breeze and rain clear it; wet ground (the dew, a past shower) thickens it. A rainy or foggy
+ * morning: a taller, thicker mist of its own that lasts longer.
  */
-export function mistAt(day: Pick<ArkDaylight, "elevation" | "hours">, weather: {wind: number; rain: number; wetness: number}): ArkMist {
+export function mistAt(day: Pick<ArkDaylight, "elevation" | "hours">, weather: {wind: number; rain: number; wetness: number; fog?: number}): ArkMist {
     const e = day.elevation;
     const morning = day.hours < 12;
     const dawn = morning ? smooth(-10, -2, e) * (1 - smooth(4, 12, e)) : 0;
@@ -49,6 +50,14 @@ export function mistAt(day: Pick<ArkDaylight, "elevation" | "hours">, weather: {
     const damp = 0.85 + 0.3 * Math.min(Math.max(weather.wetness, 0), 1);
     const amount = Math.max(dawn * 0.75, evening * 0.65) * calm * dry * damp;
     const thick = dawn >= evening ? 6 : 2.5;
+    // LOOK brief 3: a rainy or foggy morning (the weather's fog: the clock's fog mornings, the thin dawn mist; its rain) has
+    // its own mist: low cloud and drizzle-haze, taller (up to 16 m), thicker, lasting until the sun is well up (gone by
+    // 28°), still under anything short of a gale. Rain on an evening clears the dusk mist as before.
+    const rainy = smooth(0.15, 0.6, weather.rain);
+    const fog = Math.min(Math.max(weather.fog ?? 0, 0), 1);
+    const longMorning = morning ? smooth(-10, -2, e) * (1 - smooth(14, 28, e)) : 0;
+    const wet = longMorning * (1 - smooth(0.6, 0.95, weather.wind)) * Math.max(fog * 0.8, rainy * 0.55);
+    if (wet > amount) return {strength: Math.min(wet, 0.85), density: Math.LN2 / (30 - 12 * fog), height: 6 + 10 * Math.max(fog, rainy * 0.6)};
     // (Half of what lies 35 m off along the layer's floor is the mist's at dawn, 25 m in the evening: a lake's far bank
     // pales, a valley's floor goes white a few hundred metres out; the evening's lies thin, so it is denser in it.)
     return {strength: Math.min(amount, 0.8), density: Math.LN2 / (dawn >= evening ? 35 : 25), height: thick};

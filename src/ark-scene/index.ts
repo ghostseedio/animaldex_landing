@@ -15205,7 +15205,7 @@ const walkOf = (slug: string): number => {
         // Lane LOOK item 7: the low mist for the hour and the weather, over the local low surface round the view (`mist.ts`).
         if (mistFrames++ % 20 === 0) mistBaseWant = mistBaseAround(controls.target.x, controls.target.z, (x, z) => Math.max(heightAt(x, z), waterTopAt(x, z)));
         mistBase = Number.isNaN(mistBase) ? mistBaseWant : mistBase + (mistBaseWant - mistBase) * 0.04;
-        stepMist(mistAt(lighting.daylight, {wind: ARK_ENVIRONMENT.wind.value, rain: ARK_ENVIRONMENT.rain.value, wetness: ARK_ENVIRONMENT.wetness.value}), mistBase);
+        stepMist(mistAt(lighting.daylight, {wind: ARK_ENVIRONMENT.wind.value, rain: ARK_ENVIRONMENT.rain.value, wetness: ARK_ENVIRONMENT.wetness.value, fog: reactiveWeather.fog}), mistBase);
         post.render();
         teleports?.endFrame();
         censusTick?.(startedAt);
