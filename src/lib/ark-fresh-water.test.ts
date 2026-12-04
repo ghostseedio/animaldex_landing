@@ -25,7 +25,7 @@ test("over it the sky mirrored by Fresnel, the far bank where the reflected ray 
     assert.match(terrain, /for \(int k = 0; k < 6; k\+\+\) \{\n\s+float s = 2\.0 \* pow\(2\.0, float\(k\)\);/);
     assert.match(terrain, /if \(shoreAt == 0\.0 && \(ahead\.b < 0\.5 \|\| ahead\.r < 0\.004\)\) shoreAt = s;/);
     assert.match(terrain, /float bank = shoreAt > 0\.0 \? 1\.0 - smoothstep\(bankAngle \* 0\.85, bankAngle \* 1\.05, rise\) : 1\.0 - smoothstep\(0\.0, 0\.2, r\.y\);/);
-    assert.match(terrain, /bank \*= 1\.0 - smoothstep\(0\.4, 0\.75, rise\);/);
+    assert.match(terrain, /bank \*= 1\.0 - smoothstep\(0\.25, 0\.5, rise\);/);
     assert.match(terrain, /freshAlpha = mirror \+ \(1\.0 - mirror\) \* murk;/);
     assert.match(terrain, /mix\(lake \* 0\.62, vec3\(0\.03, 0\.095, 0\.09\), smoothstep\(1\.5, 6\.0, depth\)\)/);
     assert.match(terrain, /alpha = mix\(alpha, max\(freshAlpha, max\(foam, clamp\(sunOnWater \* sunLit \* 0\.6, 0\.0, 1\.0\)\)\), fresh\);/);

@@ -1216,9 +1216,9 @@ void main() {
         float rise = r.y / rFlat;
         float bankAngle = crown / max(shoreAt, 1.0);
         float bank = shoreAt > 0.0 ? 1.0 - smoothstep(bankAngle * 0.85, bankAngle * 1.05, rise) : 1.0 - smoothstep(0.0, 0.2, r.y);
-        // (Only at a low glance, the reflection under about 30 deg: the crown line is a guess, not the trees there; from
+        // (Only at a low glance, the reflection under about 25 deg: the crown line is a guess, not the trees there; from
         // above it laid tall trees along every bank and darkened a pond's far half.)
-        bank *= 1.0 - smoothstep(0.4, 0.75, rise);
+        bank *= 1.0 - smoothstep(0.25, 0.5, rise);
         float sunBehindEye = clamp(dot(-rDir, normalize(sunDirection.xz + 1e-4)), 0.0, 1.0) * smoothstep(-0.02, 0.1, sunDirection.y);
         vec3 banks = mix(vec3(0.03, 0.047, 0.024), vec3(0.09, 0.1, 0.045) * sunColor, sunBehindEye) * mix(0.12, 1.0, daylight) * arkCloudShade(vWorld);
         vec3 mirrored = mix(banks, skyColour, 1.0 - bank);
