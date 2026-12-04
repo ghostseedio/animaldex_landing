@@ -1774,11 +1774,21 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
         assetRocks?.setDrawn((x, z) => (all || atAny(x, z)) && seenAt(x, z));
         assetFloor?.setDrawn((x, z) => (all || atIn(x, z)) && seenAt(x, z));
     };
+    /**
+     * The ground's states: past the map distance a tile is drawn as the map all the same, never a hole (LOOK, coordinator
+     * 70, 12-05: the low tier's pale far shore). Under memory pressure the streamer cuts its distances (0.6 x: the low
+     * tier's map distance 1600 -> 960 m), the island's far tiles went out and the sea under them showed through, its
+     * shallows' pale sand colour where the land is. The map tiles' arrays are cut from the whole ground (held) or built in
+     * the worker: a few hundred small meshes, and the scenery on them stays out.
+     */
+    let groundStates: Uint8Array | null = null;
     streamer.onChange((states, allHere) => {
         // (This island's own: with another island in the world, it is all in whenever its own chunks are.)
         const all = allHere;
         streamAll = all;
-        landscape?.tiles.apply(states, performance.now() / 1000);
+        if (!groundStates || groundStates.length !== states.length) groundStates = new Uint8Array(states.length);
+        for (let k = 0; k < states.length; k++) groundStates[k] = states[k] === STATE_OUT ? STATE_MAP : states[k];
+        landscape?.tiles.apply(groundStates, performance.now() / 1000);
         applyDrawn(all);
         // The props only in full.
         streamCull.apply(all ? null : atIn);
