@@ -17,6 +17,7 @@ import {townPlan, type Street, type TownPlan} from "@/ark-scene/islands/town/pla
 import {solidDistance, townSolids, type TownSolid} from "@/ark-scene/islands/town/solids";
 import {bridgeAt} from "@/ark-scene/islands/town/canal-bridges";
 import {CROSSINGS} from "@/ark-scene/islands/town/render/streets";
+import {townStreetPosts} from "@/ark-scene/islands/town/render/scenery";
 
 /** How far in from the kerb people walk (m), and how far a walker keeps to their left of that line. */
 export const KERB_INSET = 0.8;
@@ -27,10 +28,24 @@ const STEP = 1;
 const CROSS_MAX = 10.5;
 /** A walker's room (m): the line keeps this clear of walls, trees, lamps, bins and fences (`KEEP_LEFT` and a body). */
 const ROOM = 0.55;
+/** A walker's body (0.25 m) and its keep-left offset clear of a post on the pavement, on any link (a junction's too). */
+const POST_ROOM = KEEP_LEFT + 0.25;
+/** The least: a body's width past a post where the pavement is too narrow for more (no keeping left there). */
+const BODY_ROOM = 0.25;
 
 export type PaveKind = "pavement" | "path" | "crossing" | "zebra" | "corner";
 /** An edge between two nodes: its line (from `a` to `b`), each point's metres from `a`. */
-export type PaveEdge = {a: number; b: number; kind: PaveKind; street: string; line: Pt[]; at: Float32Array; length: number};
+export type PaveEdge = {
+    a: number;
+    b: number;
+    kind: PaveKind;
+    street: string;
+    line: Pt[];
+    at: Float32Array;
+    length: number;
+    /** Each point's share of `KEEP_LEFT` (1 but where the line squeezes past a post: 0, the walker on the line). */
+    keep: Float32Array;
+};
 export type PaveNode = Pt & {edges: number[]};
 export type PavementGraph = {
     nodes: PaveNode[];
@@ -46,7 +61,9 @@ const DRY: ReadonlyArray<[number, number]> = [[0, 0], [0.45, 0], [-0.45, 0], [0,
 const CARS: ReadonlySet<Street["kind"]> = new Set<Street["kind"]>(["high", "road", "lane", "track"]);
 const WALKS: ReadonlySet<Street["kind"]> = new Set<Street["kind"]>(["path", "towpath", "quay"]);
 
-type Vertex = Pt & {chain: number; links: Array<{to: number; kind: PaveKind}>; street: string; end: boolean};
+type Vertex = Pt & {chain: number; links: Array<{to: number; kind: PaveKind}>; street: string; end: boolean; keep: number};
+/** A line's point; `squeeze`: past a post with a body's room only (no keeping left there). */
+type LinePt = Pt & {squeeze?: boolean};
 
 /** Solids in 8 m cells (the build asks each vertex's clearance once). */
 function solidGrid(solids: readonly TownSolid[]) {
@@ -78,15 +95,19 @@ function solidGrid(solids: readonly TownSolid[]) {
 }
 
 /** Whether a point is somewhere a person may stand: no building, no solid within `gap`, dry ground (or a bridge's deck). */
-export type Clear = (x: number, z: number, gap: number) => boolean;
+export type Clear = (x: number, z: number, gap: number, postGap?: number) => boolean;
 
 export function townClearance(plan: TownPlan = townPlan()): {clear: Clear; inRoad: (x: number, z: number, margin: number, but?: string) => boolean; /** How many carriageways a point is in. */ roads: (x: number, z: number) => number} {
+    // (SURFACES, owner 2026-12-05: and the trees' trunks, the lamps, bins, bollards, benches and shelters on the pavements,
+    // `render/scenery.ts` townStreetPosts: the walkers went straight through 44 trunks.)
+    const posts: TownSolid[] = townStreetPosts(plan).map((p, i) => ({id: `post:${p.kind}:${i}`, kind: "post", shape: "circle", x: p.x, z: p.z, r: p.r, base: 0, top: 0, gap: 0}));
     const near = solidGrid(townSolids([], plan));
+    const nearPost = solidGrid(posts);
     const roads = plan.streets.filter((s) => CARS.has(s.kind));
     return {
         roads: (x, z) => roads.reduce((count, s) => count + (polylineWithin(s.line, x, z, s.width / 2) ? 1 : 0), 0),
-        clear: (x, z, gap) => {
-            if (near(x, z) <= gap) return false;
+        clear: (x, z, gap, postGap = Math.max(gap, POST_ROOM)) => {
+            if (near(x, z) <= gap || nearPost(x, z) <= postGap) return false;
             for (const b of plan.buildings) if (inBox(b.at, x, z, gap)) return false;
             // Dry underfoot, and a step to each side (a quay's edge, a bank): or a bridge's deck.
             for (const [dx, dz] of DRY) {
@@ -112,7 +133,7 @@ export function pavementGraph(plan: TownPlan = townPlan()): PavementGraph {
         vertices[b].links.push({to: a, kind});
     };
     /** A run of points as chains: consecutive valid points linked, a gap ends the chain. */
-    const run = (points: Array<Pt | null>, street: string, kind: PaveKind) => {
+    const run = (points: Array<LinePt | null>, street: string, kind: PaveKind) => {
         let last = -1;
         for (const p of points) {
             if (!p) {
@@ -121,7 +142,7 @@ export function pavementGraph(plan: TownPlan = townPlan()): PavementGraph {
                 continue;
             }
             const v = vertices.length;
-            vertices.push({x: p.x, z: p.z, chain: chains, links: [], street, end: last < 0});
+            vertices.push({x: p.x, z: p.z, chain: chains, links: [], street, end: last < 0, keep: p.squeeze ? 0 : 1});
             if (last >= 0) link(last, v, kind);
             else chains++;
             last = v;
@@ -141,10 +162,10 @@ export function pavementGraph(plan: TownPlan = townPlan()): PavementGraph {
             const both: number[][] = [];
             for (const side of [-1, 1]) {
                 const from = vertices.length;
-                const points: Array<Pt | null> = [];
+                const points: Array<LinePt | null> = [];
                 for (let i = 0; i <= n; i++) {
                     const {point, dir} = polylineAt(s.line, (i / n) * length);
-                    let found: Pt | null = null;
+                    let found: LinePt | null = null;
                     for (const inset of insets) {
                         const off = s.width / 2 + inset;
                         const x = point.x - dir.z * off * side;
@@ -155,6 +176,17 @@ export function pavementGraph(plan: TownPlan = townPlan()): PavementGraph {
                             break;
                         }
                     }
+                    // (A tree's pit, a lamp or a bin across a narrow pavement: past it where there is room, a body's
+                    // width at the least, never a break in the line: a break's ends were joined over the road. On the
+                    // line there, not kept left: it may be nearer the kerb than `KERB_INSET`.)
+                    for (const postGap of [POST_ROOM, BODY_ROOM]) {
+                        for (let inset = 0.4; !found && inset <= s.pavement - 0.3 + 1e-6; inset += 0.1) {
+                            const off = s.width / 2 + inset;
+                            const x = point.x - dir.z * off * side;
+                            const z = point.z + dir.x * off * side;
+                            if (!inRoad(x, z, KERB_INSET - 0.05, s.id) && clear(x, z, ROOM, postGap)) found = {x, z, squeeze: true};
+                        }
+                    }
                     points.push(found);
                 }
                 run(points, s.id, "pavement");
@@ -162,10 +194,20 @@ export function pavementGraph(plan: TownPlan = townPlan()): PavementGraph {
             }
             sides.set(s.id, both);
         } else if (WALKS.has(s.kind)) {
-            const points: Array<Pt | null> = [];
+            const points: Array<LinePt | null> = [];
             for (let i = 0; i <= n; i++) {
-                const {point} = polylineAt(s.line, (i / n) * length);
-                points.push(!inRoad(point.x, point.z, KERB_INSET - 0.05) && clear(point.x, point.z, ROOM) ? point : null);
+                const {point, dir} = polylineAt(s.line, (i / n) * length);
+                // (Round a post on the path: a step to either side, a body's width past it at the least.)
+                let found: LinePt | null = null;
+                for (const postGap of [POST_ROOM, BODY_ROOM]) {
+                    for (const off of [0, 0.3, -0.3, 0.6, -0.6]) {
+                        if (found || Math.abs(off) > Math.max(0, s.width / 2 - 0.3)) continue;
+                        const x = point.x - dir.z * off;
+                        const z = point.z + dir.x * off;
+                        if (!inRoad(x, z, KERB_INSET - 0.05) && clear(x, z, ROOM, postGap)) found = {x, z, squeeze: postGap < POST_ROOM};
+                    }
+                }
+                points.push(found);
             }
             run(points, s.id, "path");
         }
@@ -206,14 +248,19 @@ export function pavementGraph(plan: TownPlan = townPlan()): PavementGraph {
             const o = vertices[v];
             if (!straight(ve, o)) return;
             // Across one carriageway (kerb to kerb at the junction's mouth), never a junction's diagonal over two.
+            // (SURFACES, 2026-12-05: and never over a bridge's carriageway, where there is no kerb to cross from.)
             let most = 0;
             let any = 0;
+            let deck = false;
             for (let i = 1; i < 8; i++) {
-                const c = roads(ve.x + ((o.x - ve.x) * i) / 8, ve.z + ((o.z - ve.z) * i) / 8);
+                const x = ve.x + ((o.x - ve.x) * i) / 8;
+                const z = ve.z + ((o.z - ve.z) * i) / 8;
+                const c = roads(x, z);
                 most = Math.max(most, c);
                 any += c ? 1 : 0;
+                deck ||= c > 0 && Boolean(bridgeAt(x, z));
             }
-            if (most > 1) return;
+            if (most > 1 || deck) return;
             link(e, v, any ? "crossing" : d < 2.5 ? "corner" : "path");
         });
     }
@@ -240,10 +287,12 @@ function contract(vertices: Vertex[]): PavementGraph {
         for (const l of v.links) {
             // Walk the run from this node to the next.
             const line: Pt[] = [{x: v.x, z: v.z}];
+            const keeps = [v.keep];
             let prev = i;
             let at = l.to;
             for (;;) {
                 line.push({x: vertices[at].x, z: vertices[at].z});
+                keeps.push(vertices[at].keep);
                 if (index[at] >= 0) break;
                 const next = vertices[at].links[0].to === prev ? vertices[at].links[1].to : vertices[at].links[0].to;
                 prev = at;
@@ -258,7 +307,7 @@ function contract(vertices: Vertex[]): PavementGraph {
             const along = new Float32Array(line.length);
             for (let k = 1; k < line.length; k++) along[k] = along[k - 1] + Math.hypot(line[k].x - line[k - 1].x, line[k].z - line[k - 1].z);
             const edge = edges.length;
-            edges.push({a: index[i], b: index[at], kind: l.kind, street: v.street, line, at: along, length: along[line.length - 1]});
+            edges.push({a: index[i], b: index[at], kind: l.kind, street: v.street, line, at: along, length: along[line.length - 1], keep: Float32Array.from(keeps)});
             nodes[index[i]].edges.push(edge);
             if (at !== i) nodes[index[at]].edges.push(edge);
         }
@@ -323,7 +372,8 @@ function onEdge(e: PaveEdge, fromA: boolean, s: number, left: number, out: WalkF
         dz = -dz;
     }
     // (Left of the way walked: (dz, -dx) with three's yaw, forward (sin, cos).)
-    const side = e.kind === "pavement" || e.kind === "path" ? left : 0;
+    // (Less where the line squeezes past a post: none at the post, `PaveEdge.keep`.)
+    const side = e.kind === "pavement" || e.kind === "path" ? left * (e.keep[k - 1] + (e.keep[k] - e.keep[k - 1]) * u) : 0;
     out.x = p.x + (q.x - p.x) * u + dz * side;
     out.z = p.z + (q.z - p.z) * u - dx * side;
     out.yaw = Math.atan2(dx, dz);

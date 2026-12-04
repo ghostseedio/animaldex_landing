@@ -856,7 +856,9 @@ function zooHouse(out: SceneryOut, e: ZooEnclosure) {
 
 // MARK: - Plan trees, lamps
 
-function lamps(out: SceneryOut, plan: TownPlan, pits: readonly TreePit[]) {
+/** The street, towpath and millpond lamps' spots (pure: `lamps` draws round them, the walkers' clearance reads them). */
+function streetLampSpots(plan: TownPlan, pits: readonly TreePit[]): Array<{x: number; y: number; z: number}> {
+    const out = {lamps: [] as Array<{x: number; y: number; z: number}>};
     // ark-world-2: each lamp wholly on a walkway (a slab or a footpath), never in a carriageway at a junction (five stood in the road)
     // and never in a street tree's pit; a lamp that would is slid along its street (1.5 m at a time, up to 4.5) or left out.
     const clip = clipStreets(plan.streets);
@@ -894,6 +896,11 @@ function lamps(out: SceneryOut, plan: TownPlan, pits: readonly TreePit[]) {
         const z = MILLPOND.z + Math.sin(a) * (MILLPOND.rz + 5);
         out.lamps.push({x, y: H(x, z), z});
     }
+    return out.lamps;
+}
+
+function lamps(out: SceneryOut, plan: TownPlan, pits: readonly TreePit[]) {
+    out.lamps.push(...streetLampSpots(plan, pits));
     // (The street trees are the plan's own, `plan.ts` plant(): drawn by the asset library with their colliders, lane GC;
     // a second row drawn here had none.)
     // p2 (land): stones at the millpond's edge, half in the water, where the reeds leave the margin open (the wild island's
@@ -1049,5 +1056,39 @@ export function buildScenery(plan: TownPlan = townPlan()): SceneryOut {
         tagged(c.decal, SURF.slabs, Math.abs(to.z - from.z) > Math.abs(to.x - from.x), () => c.decal.ribbon([to, from], PATH_WIDTH, H, 0.09, tone("#b9b2a4"), 2));
     }
     void sub;
+    return out;
+}
+
+// MARK: - What stands on the pavements (for the walkers)
+
+/** A drawn thing's reach on the pavement, by its `streetFurniture` kind (a bench's or a shelter's length, a post's girth). */
+const POST_REACH: Record<string, number> = {lamp_heritage: 0.16, lamp_column: 0.14, bus_stop: 1.85, beacon: 0.1, signal: 0.1, bin: 0.3, bench: 0.85, planter: 0.85, give_way: 0.06, name_plate: 0.62, bollard: 0.12, bike_stand: 0.5};
+
+/** A thing that stands in the walkers' way: a street tree's trunk, a lamp post, a bin, a bollard, a bench, a shelter. */
+export type StreetPost = {x: number; z: number; r: number; kind: string};
+
+const NOOP: any = new Proxy(function () {}, {get: () => NOOP, apply: () => NOOP});
+const postsMemo = new WeakMap<TownPlan, StreetPost[]>();
+
+/**
+ * SURFACES (owner, 2026-12-05: town people walked through the street trees' trunks): the street trees, lamps and street
+ * furniture exactly as `buildScenery` places them (its lamps, the dome's, then `streetFurniture`'s spots, which hold every lamp), without
+ * drawing them, for the human walkers' pavement graph (`humans/pavements.ts` townClearance).
+ */
+export function townStreetPosts(plan: TownPlan = townPlan()): StreetPost[] {
+    const hit = postsMemo.get(plan);
+    if (hit) return hit;
+    const trees = townTrees(plan).filter((t) => !t.low);
+    const planted = new Set(trees.map((t) => t.seed));
+    const pits = plan.treePits.filter((p) => planted.has(p.seed));
+    const spots: Array<{x: number; y: number; z: number}> = [];
+    domeScenery(() => NOOP, NOOP, spots);
+    spots.push(...streetLampSpots(plan, pits));
+    const placed = streetFurniture(plan, spots, {chunkAt: () => NOOP, heightAt: streetHeight}).spots;
+    const out: StreetPost[] = [
+        ...trees.map((t) => ({x: t.x, z: t.z, r: Math.max(t.trunk, 0.12), kind: "tree"})),
+        ...placed.map((p) => ({x: p.x, z: p.z, r: POST_REACH[p.kind] ?? 0.3, kind: p.kind}))
+    ];
+    postsMemo.set(plan, out);
     return out;
 }

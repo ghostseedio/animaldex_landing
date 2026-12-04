@@ -256,7 +256,9 @@ const TOWN_DIGESTS = {
     // over the lock's tail a culvert, its headwalls and no gates on the road, 668f02e1 (6cc91b51c4ccec5e). Then WORLD-TOWN, cfb91dd3:
     // the street furniture's output also lists where each thing stands (`spots`, for the spacing measure); nothing drawn moved:
     // the scenery digest without `furniture.spots` is still "6cc91b51c4ccec5e", checked when this was re-pinned.)
-    sceneryAndBuildings: "74a94bb8b18c5d6b",
+    // (SURFACES, 2026-12-05: no street furniture in another street's carriageway, `render/furniture.ts` put: a bin in
+    // east_road's lane and two signs left out; was "74a94bb8b18c5d6b".)
+    sceneryAndBuildings: "049cf2311509d33f",
     // (Graphics pass 1, lane PROPS: the zoo plaza's and closed plots' benches.)
     // (p2 (zoo): the aviaries' barrel-vault frame, netting and porch; every outdoor enclosure dressed as its habitat.)
     // (p3 (zoofix): the habitats' ground cover kept for the walk surfaces; the zoo's boulders recorded for instancing.)

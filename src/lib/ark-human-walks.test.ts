@@ -12,7 +12,9 @@ import {bridgeAt} from "@/ark-scene/islands/town/canal-bridges";
 import {inBox, polylineAt, polylineLength, polylineNearest, polylineWithin} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround, townHeight} from "@/ark-scene/islands/town/ground";
 import {townPlan} from "@/ark-scene/islands/town/plan";
+import {townStreetPosts} from "@/ark-scene/islands/town/render/scenery";
 import {CROSSINGS} from "@/ark-scene/islands/town/render/streets";
+import {townTraffic} from "@/ark-scene/islands/town/render/vehicles";
 import {solidDistance, townSolids} from "@/ark-scene/islands/town/solids";
 
 const plan = townPlan();
@@ -40,7 +42,9 @@ function edgePoints(e: (typeof graph.edges)[number]): Array<{x: number; z: numbe
         const dz = (q.z - p.z) / span;
         const x = p.x + (q.x - p.x) * u;
         const z = p.z + (q.z - p.z) * u;
-        const sides = e.kind === "pavement" || e.kind === "path" ? [-KEEP_LEFT, 0, KEEP_LEFT] : [0];
+        // (Kept left by each point's share: none where the line squeezes past a post, `PaveEdge.keep`.)
+        const keep = KEEP_LEFT * (e.keep[k - 1] + (e.keep[k] - e.keep[k - 1]) * u);
+        const sides = e.kind === "pavement" || e.kind === "path" ? [-keep, 0, keep] : [0];
         for (const side of sides) out.push({x: x + dz * side, z: z - dx * side});
     }
     return out;
@@ -194,4 +198,45 @@ test("in the town: the people about are on the pavements, each on walked ground 
     }
     assert.ok(seen > 40, `${seen} walkers seen over six moments`);
     assert.equal(make(false).frame(at(SATURDAY, 14), null, 6).filter((h) => h.what === "pavement").length, 0);
+});
+
+test("the walked lines go round the street trees' trunks, the lamps, bins, bollards, benches and shelters; no car's lane meets one", () => {
+    // (SURFACES, owner 2026-12-05: town people walked through 44 street trees' trunks; 134 posts in all had a walker's
+    // body through them. `render/scenery.ts` townStreetPosts, `humans/pavements.ts` townClearance.)
+    const posts = townStreetPosts(plan);
+    assert.ok(posts.filter((p) => p.kind === "tree").length > 200 && posts.filter((p) => p.kind.startsWith("lamp")).length > 80, "the trees and lamps are counted");
+    const through: string[] = [];
+    for (const e of graph.edges) {
+        for (let i = 1; i < e.line.length; i++) {
+            const p = e.line[i - 1];
+            const q = e.line[i];
+            const length = Math.hypot(q.x - p.x, q.z - p.z) || 1e-9;
+            const n = Math.max(1, Math.ceil(length / 0.2));
+            for (let k = 0; k <= n; k++) {
+                const x = p.x + ((q.x - p.x) * k) / n;
+                const z = p.z + ((q.z - p.z) * k) / n;
+                const keep = e.keep[i - 1] + ((e.keep[i] - e.keep[i - 1]) * k) / n;
+                for (const side of e.kind === "pavement" || e.kind === "path" ? [KEEP_LEFT * keep, -KEEP_LEFT * keep] : [0]) {
+                    const px = x + ((q.z - p.z) / length) * side;
+                    const pz = z - ((q.x - p.x) / length) * side;
+                    for (const post of posts) {
+                        if (Math.abs(px - post.x) > 3 || Math.abs(pz - post.z) > 3) continue;
+                        if (Math.hypot(px - post.x, pz - post.z) - post.r < 0) through.push(`${post.kind} ${post.x.toFixed(1)},${post.z.toFixed(1)}`);
+                    }
+                }
+            }
+        }
+    }
+    assert.deepEqual(Array.from(new Set(through)), [], "a walker's body through a post");
+    const traffic = townTraffic(plan);
+    const inLane: string[] = [];
+    for (const path of traffic.paths) {
+        for (let i = 0; i < path.x.length; i++) {
+            for (const post of posts) {
+                const reach = post.kind === "bus_stop" ? 0.1 : post.kind === "planter" ? 0.35 : Math.min(post.r, 0.3);
+                if (Math.abs(post.x - path.x[i]) < 3 && Math.abs(post.z - path.z[i]) < 3 && Math.hypot(post.x - path.x[i], post.z - path.z[i]) < 0.95 + reach) inLane.push(`${post.kind} on ${path.id}`);
+            }
+        }
+    }
+    assert.deepEqual(Array.from(new Set(inLane)), [], "a post in a moving car's lane");
 });

@@ -15,7 +15,7 @@
 
 import {spreadArea} from "@/ark-scene/islands/town/spread";
 import {AdditiveBlending, BufferAttribute, Color, DataTexture, InstancedBufferAttribute, InstancedMesh, Matrix4, NearestFilter, MeshStandardMaterial, PlaneGeometry, RGBAFormat, ShaderMaterial, UnsignedByteType, type WebGLProgramParametersWithUniforms} from "three";
-import {hashText, inBox, polylineAt, polylineLength, polylineNearest, rng, type Box, type Pt} from "@/ark-scene/islands/town/geom";
+import {hashText, inBox, polylineAt, polylineLength, polylineNearest, polylineWithin, rng, type Box, type Pt} from "@/ark-scene/islands/town/geom";
 import {TOWN_HALF, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {Geo, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
 import {CROSSINGS, PAVEMENT_LIFT} from "@/ark-scene/islands/town/render/streets";
@@ -336,7 +336,8 @@ export function streetFurniture(plan: TownPlan, lamps: ReadonlyArray<{x: number;
             const {point, dir} = polylineAt(s.line, a);
             const x = point.x - dir.z * off;
             const z = point.z + dir.x * off;
-            if (!clear(x, z, room) || driveAt(x, z)) return false;
+            // (SURFACES, 2026-12-05: nor in another street's carriageway: mill_lane_east's kerb bin stood in east_road's lane.)
+            if (!clear(x, z, room) || driveAt(x, z) || roads.some((o) => o.id !== s.id && polylineWithin(o.line, x, z, o.width / 2 + 0.3))) return false;
             const turn = faceRoad ? facing({x, z}, {x: point.x, z: point.z}) : Math.atan2(-dir.x, dir.z);
             place(at.chunkAt(x, z), frame(x, at.heightAt(x, z) + PAVEMENT_LIFT, z, turn));
             placed.push({x, z, kind});
