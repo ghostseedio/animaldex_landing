@@ -1825,6 +1825,11 @@ export function baseStep(from: RigBase, to: RigBase, has: (name: string) => bool
  */
 export function reactiveClip(action: string | null | undefined, has: (name: string) => boolean, fast: boolean): {name: string; byDistance: boolean} | null {
     switch (action) {
+        // (Cross reactions: a short flight off the ground, a flush, a mobbing dive, a chase on the wing: its wing beats.)
+        case "sally":
+            return has("flap") ? {name: "flap", byDistance: false} : has("hover") ? {name: "hover", byDistance: false} : has("glide") ? {name: "glide", byDistance: false} : null;
+        // (Cross reactions: a run at or after another plays as a flight does, by the distance it covers.)
+        case "chase":
         case "flee": {
             // A sitting rig (a meerkat): its bound, leaning forward (it drops into it and rises after: `baseStep`).
             if (!has("walk") && !has("run") && has("bound")) return {name: "bound", byDistance: true};

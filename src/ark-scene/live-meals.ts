@@ -669,6 +669,18 @@ export class LiveMeals<E> {
         return out;
     }
 
+    /** Cross reactions: the meals being eaten now (after the catch, before the predator's rest): who eats. */
+    feeding(epoch: number): string[] {
+        const out: string[] = [];
+        for (const m of this.meals) {
+            const b = m.built;
+            if (!b) continue;
+            const s = epoch - m.t0;
+            if (s >= b.catchAt && s < b.catchAt + b.script.feedTo) out.push(m.act.predator.id);
+        }
+        return out;
+    }
+
     /** The newest hunt or meal under way (the marker): its chase or its feeding, not its rest. */
     newest(epoch: number): LiveHunt | null {
         let best: LiveHunt | null = null;

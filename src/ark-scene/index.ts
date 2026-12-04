@@ -316,7 +316,7 @@ import {worldSampler, worldSamplerReady} from "@/ark-scene/world-sampler";
 import type {ArkWorldSampler as PracticeWorldSampler} from "@/ark-scene/world-sampler";
 import type {AttachTag} from "@/ark-scene/world-sampler";
 import {ISLANDS as CONTROL_ISLANDS} from "@/ark-control/islands";
-import {ReactiveLayer, offsetShare, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
+import {ReactiveLayer, offsetShare, type CrossPerson, type ReactiveInput, type ReactiveOut, type ReactiveTier} from "@/ark-scene/reactive";
 import {wrapAngle as encounterWrap} from "@/ark-scene/head-look";
 import {holdsAtPress, RISE_CLIPS, steerPeekDone, SteerHold} from "@/ark-scene/steer-hold";
 import {reactiveWorldQueries, type ReactiveWorldQueries} from "@/ark-scene/reactive-world";
@@ -335,7 +335,7 @@ import {ENTRY_RANGE, SIGN_RANGE, SurfaceSignsView} from "@/ark-scene/surface-sig
 import type {OceanTrafficView} from "@/ark-scene/ocean-traffic-render"; // p2 (ocean)
 import {PeopleFigures} from "@/ark-scene/humans/people-figures"; // p6 (people): the rigged bodies
 import {BeachProps} from "@/ark-scene/humans/beach-props"; // p5 (humans, quality pass)
-import {chosenHuman, isHumanAnimal, TownHumans, type ChosenHuman} from "@/ark-scene/humans/town-humans"; // p5 (humans)
+import {chosenHuman, isHumanAnimal, TownHumans, type ChosenHuman, type DrawnHuman} from "@/ark-scene/humans/town-humans"; // p5 (humans)
 import {carersAt, type CarerPost, type DrawnCarer} from "@/ark-scene/humans/carers"; // decision 418 (carers)
 import {humanRoomHost} from "@/ark-scene/humans/home-rooms-host"; // humans visible
 import {HumanTVs} from "@/ark-scene/humans/tvs"; // humans visible
@@ -739,6 +739,8 @@ type Entry = {
     visitor?: boolean;
     /** Which way it faced when last drawn. */
     yawNow?: number;
+    /** Cross reactions: where it was drawn when last in one (the debug harness films them). */
+    crossAt?: {x: number; y: number; z: number};
     /**
      * What it is doing now (`behaviour-state.ts`): the one state its animation, where it is drawn,
      * the tap card and follow mode all read. Never changed by selecting or following it.
@@ -5979,6 +5981,8 @@ const walkOf = (slug: string): number => {
                 // (SIG-DEFENCE: a thumper while its thumps last; a rearer only when cornered: `holdsNow`.)
                 holds: holdsNow(e.animal.model_slug, e.defence),
                 escapes: escapesRunning(e.animal.model_slug),
+                // (Cross reactions: up off the ground, not flying: a tree squirrel scolds from there.)
+                raised: !sp?.aloft && e.air <= 0.5 && !c.pose.afloat && c.pose.base - Math.max(heightAt(c.pose.x, c.pose.z), 0) > PERCH_ABOVE,
                 shared: steeredHere
                     ? {x: c.pose.x, y: c.pose.base, z: c.pose.z, yaw: c.pose.yaw, moving: Boolean(steeredAt?.moving), aloft: Boolean(steeredAt?.aloft), doing: steeredAt?.moving ? "walk" : "rest", spot: null}
                     : {x: c.pose.x, y: c.pose.base, z: c.pose.z, yaw: c.pose.yaw, moving: Boolean(sp?.moving) || (e.act?.speed ?? 0) > 0.3, aloft: Boolean(sp?.aloft) || e.air > 0.5, doing: sp?.doing ?? "rest", spot: e.sched.trip?.to.point ?? null}
@@ -6015,7 +6019,9 @@ const walkOf = (slug: string): number => {
             cameraZooming: cameraZoomingNow(),
             sight: queries.sight,
             refuge: queries.refuge,
-            longCalls: longCallsNow(worldMs() / 1000)
+            longCalls: longCallsNow(worldMs() / 1000),
+            people: crossPeople,
+            kills: crossKills()
         });
         // Lane CALLS: the calls it started this frame (alarms, warnings, territory, courtship, contact) go to the sound.
         liveliness.heardCalls(reactive.callsNow());
@@ -6054,9 +6060,39 @@ const walkOf = (slug: string): number => {
             }
             pose.yaw += led ? led.bodyYaw : o.bodyYaw;
             pose.base -= o.crouch * c.modelHeight * 0.08;
+            // (Cross reactions: a flush, a mobbing dive, a chase on the wing: lifted off its place for the moment.)
+            if (o.lift) pose.base += o.lift;
+            if (o.cross) c.entry.crossAt = {x: pose.x, y: pose.base, z: pose.z};
         });
         if (steering) stepEncounter(steering.id, list);
         reactiveMs = performance.now() - t0;
+    };
+
+    // MARK: Cross reactions' people (`cross-reactions.ts`): the town's people out of doors near the camera (a dog barks at
+    // one going by, a goose hisses, a bird flushes) and the carers at work (farm animals follow them). Reused arrays.
+    const crossPeople: CrossPerson[] = [];
+    /** Cross reactions: the real meals being eaten now (`live-meals.ts`), where the eater is (its act's pose). Reused. */
+    const crossKillsOut: Array<{x: number; z: number; eater: string}> = [];
+    const crossKills = (): ReadonlyArray<{x: number; z: number; eater: string}> => {
+        crossKillsOut.length = 0;
+        if (!liveMeals.size) return crossKillsOut;
+        for (const eater of liveMeals.feeding(worldMs() / 1000)) {
+            const at = entryById.get(eater)?.act;
+            if (at) crossKillsOut.push({x: at.x, z: at.z, eater});
+        }
+        return crossKillsOut;
+    };
+    const crossPeopleFrom = (people: readonly DrawnHuman[], carers: readonly DrawnCarer[]) => {
+        crossPeople.length = 0;
+        const cx = camera.position.x;
+        const cz = camera.position.z;
+        const add = (h: {x: number; z: number; pose: string}, carer: boolean) => {
+            if (crossPeople.length >= 24 || Math.hypot(h.x - cx, h.z - cz) > 70) return;
+            crossPeople.push({x: h.x, z: h.z, moving: h.pose === "walk" || h.pose === "carry", carer});
+        };
+        // (Indoors, a person has the room's front to face: `face`. Only those out of doors.)
+        for (const h of people) if (h.face === undefined && h.what !== "home") add(h, false);
+        for (const c of carers) add(c, true);
     };
 
     // MARK: Encounters with the steered animal (PC-FEEL item 2; the reactions are the reactive layer's)
@@ -15507,13 +15543,14 @@ const walkOf = (slug: string): number => {
             const people = townHumans.frame(islandMs, traffic?.cars ?? null, traffic?.count ?? 0);
             const carers = stepCarers(island, hoursNow()); // decision 418: the carers at work now
             humanFigures.setFrame(carers.length ? [...people, ...carers] : people, camera.position, islandMs / 1000);
+            crossPeopleFrom(people, carers); // cross reactions: who is out of doors near the camera
             humanTVs.setFrame(townHumans.tvs, islandMs / 1000); // humans visible
             sleepCovers.setFrame(townHumans.covers, camera.position); // humans polish
             stepPendingHuman(); // humans visible
             stepHumanTrack(); // GROWTH: a chosen person out of doors kept in view
             beachProps.setFrame(townHumans.beach); // p5 (humans, quality pass)
             stepDogWalks(now); // p5 (humans, dogs)
-        } else if (humanFigures.drawn.near + humanFigures.drawn.far + humanFigures.drawn.dots + sleepCovers.drawn) {
+        } else if ((crossPeople.length = 0) || humanFigures.drawn.near + humanFigures.drawn.far + humanFigures.drawn.dots + sleepCovers.drawn) {
             humanFigures.setFrame([], camera.position, 0);
             humanTVs.setFrame([], 0); // humans visible
             sleepCovers.setFrame([], camera.position); // humans polish
@@ -15988,6 +16025,11 @@ const walkOf = (slug: string): number => {
     // 3.3 fix (breeding taps): the clutch a laid line's tap drew, for the harness
     // Dev: the drawn animals the camera cannot reach (the owner: "some animals in the open ocean can't be clicked on").
     // (Resume14 item 5: the marks and pauses near the camera now, for the probe and the still.)
+    // (Cross reactions: where everyone is drawn by its schedule, and who is in a cross reaction now: to find and film them.)
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {
+        animalsXZ: () => entries.filter((e) => e.sched?.pose).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, x: Math.round(e.sched!.pose!.x * 10) / 10, z: Math.round(e.sched!.pose!.z * 10) / 10})),
+        cross: () => entries.filter((e) => e.reactive?.cross).map((e) => ({id: e.animal.id, slug: e.animal.model_slug, action: e.reactive!.action, cross: e.reactive!.cross, lift: e.reactive!.lift ?? 0, looking: e.reactive!.looking, x: e.crossAt?.x ?? null, y: e.crossAt?.y ?? null, z: e.crossAt?.z ?? null}))
+    });
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {dung: () => ({marks: dungMarks.map((m) => ({key: m.key, kind: m.kind, x: m.x, z: m.z, size: m.size, alpha: m.alpha})), pauses: dungPauses.map((p) => ({id: p.entry.animal.id, slug: p.entry.animal.model_slug, kind: p.kind, at: p.at, x: p.place.x, z: p.place.z})), visits: dungVisits.map((v) => ({id: v.entry.animal.id, slug: v.entry.animal.model_slug, mark: v.mark.key}))})});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {outOfReach: () => entries.flatMap((e) => {
         const at = e.middle ?? e.sched?.pose;

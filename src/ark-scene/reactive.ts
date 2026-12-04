@@ -50,7 +50,8 @@ import {animalPersonality, unit, type ArkPersonality} from "@/lib/ark-clock";
 import {alarmLevel} from "@/lib/ark-sound";
 import {callRepertoire} from "@/ark-scene/call-repertoire";
 import {heardLongCall, type HeardCall} from "@/ark-scene/senses";
-import {contextCall, type ArkCallMemory, type ArkCallRepertoire, type ArkCallSituation, type ArkContextCall} from "@/lib/ark-call-context";
+import {CALL_GAP_S, contextCall, type ArkCallMemory, type ArkCallRepertoire, type ArkCallSituation, type ArkCallType, type ArkContextCall} from "@/lib/ark-call-context";
+import {chaseLeaderAt, chasePursuerAt, crossUnit, divePassAt, familiarDogs, flushAt, hasRole, roundAt, type ChasePath, type CrossRuleId} from "@/ark-scene/cross-reactions";
 import {GAIT_CADENCE} from "@/ark-scene/behaviour-profile";
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 
@@ -136,6 +137,8 @@ export type ReactiveInput = {
     courted?: {by: string; answer: "receptive" | "refuse" | "rival"} | null;
     /** Lane CALLS: its kind's call repertoire (`call-repertoire.ts`); absent: looked up by its slug. */
     calls?: ArkCallRepertoire;
+    /** Cross reactions: it is up off the ground (a branch, a trunk, a wall), not flying: a tree squirrel scolds from there. */
+    raised?: boolean;
 };
 
 export type ReactiveWeather = {rain: number; wind: number; windDirection: number; fog: number; storm: number; lightning?: number};
@@ -162,7 +165,14 @@ export type ReactiveWorld = {
     refuge?: (x: number, z: number, kind: RefugeKind, r: number) => {x: number; z: number} | null;
     /** SENSES item 4: the long calls of the last minute (`senses.ts` HeardCall): calm, its own kind turn to one they hear. */
     longCalls?: readonly HeardCall[];
+    /** Cross reactions: the town's people out of doors near the camera now (a carer is one at work with the animals). */
+    people?: ReadonlyArray<CrossPerson>;
+    /** Cross reactions: the real meals being eaten now (`live-meals.ts`): where, and who eats. */
+    kills?: ReadonlyArray<{x: number; z: number; eater: string}>;
 };
+
+/** Cross reactions: a person out of doors (world x, z), walking or not, at work with the animals or not. */
+export type CrossPerson = {x: number; z: number; moving: boolean; carer?: boolean};
 
 export type RefugeKind = "cover" | "water" | "tree" | "shade";
 
@@ -205,7 +215,11 @@ export type ReactiveAction =
     /** PC-FEEL: steps out of a bigger steered animal's way (other kinds, no food link). */
     | "make_way"
     /** PC-FEEL: answers the steered animal's courtship display (faces it, comes closer, displays back). */
-    | "court_answer";
+    | "court_answer"
+    /** Cross reactions: a run at or after another (a dog at a cat, a play chase, a goose's charge): its run, by the distance. */
+    | "chase"
+    /** Cross reactions: a short flight off the ground (a flush, a mobbing dive, a territorial chase): its wing beats, lifted (`lift`). */
+    | "sally";
 
 export type ReactiveOut = {
     /** The offset from the shared position (m, world x and z). */
@@ -234,6 +248,10 @@ export type ReactiveOut = {
     pressed?: boolean;
     /** Lane CALLS: the call it starts this frame (an alarm, a warning, a territorial, courtship or contact call), or none. */
     voice?: ArkContextCall;
+    /** Cross reactions: how high above its place it is drawn now (m: a flush, a dive pass, a chase on the wing). */
+    lift?: number;
+    /** Cross reactions: the reaction it is in (`cross-reactions.ts` CROSS_RULES), for the scene, tests and the debug line. */
+    cross?: CrossRuleId;
 };
 
 /** Asleep, how much of its sight it keeps (its eyes are shut: movement close by), and of its hearing. Smell is as awake. */
@@ -494,7 +512,17 @@ type Agent = {
     backStepUntil: number;
     /** Lane CALLS: when it last started each type of call. */
     calls: ArkCallMemory;
+    /** Cross reactions: the one it is in (not a pair's), when it may start another, and its height now (m). */
+    cross: CrossState | null;
+    crossNext: number;
+    lift: number;
 };
+
+/** Cross reactions: one animal's reaction to another (or a person, a kill, a call): at what, since when, till when. */
+type CrossState = {rule: CrossRuleId; target: string | null; tx: number; tz: number; t0: number; until: number; seed: number; from: {x: number; z: number} | null; to: {x: number; z: number} | null};
+/** Cross reactions: two animals in one move (a chase, two dogs circling, a groom): the leader and the other, the path. */
+type CrossPair = {rule: CrossRuleId; kind: "flight" | "ground" | "round" | "spiral" | "groom"; leader: string; pursuer: string; t0: number; seconds: number; path: ChasePath | null; cx: number; cz: number; radius: number; angle: number; turn: number; /** Where the pursuer was drawn when it began (it starts from and comes back to there). */ home: {x: number; z: number}};
+type CrossMove = {action: ReactiveAction; target: {x: number; z: number}; speed: number; look: Vec3 | null; label: string | null; face: number | null; crouch: number; lift: number; rule: CrossRuleId; voice: ArkContextCall | null; wide: boolean};
 
 function newAgent(id: string, now: number): Agent {
     const u = (k: string) => unit(id, k);
@@ -532,7 +560,10 @@ function newAgent(id: string, now: number): Agent {
         bodyGoal: 0,
         moveHold: -1e9,
         backStepUntil: -1e9,
-        calls: {}
+        calls: {},
+        cross: null,
+        crossNext: now + 2 * u("cross-first"),
+        lift: 0
     };
 }
 
@@ -582,6 +613,61 @@ const CHASE_FRIGHT_MIN = 8;
  * stillness is the defence), a fleeing one runs, a stalking hunter is silent, and an alerted one watches before it
  * calls (its alarm, if any, is the reactive layer's own `called`).
  */
+/** Cross reactions: a resting predator is let this much closer (of its flight distance) before it moves off (FitzGibbon 1994). */
+export const WARY_SHARE = 0.5;
+/** Cross reactions: how far it looks for another kind to react to (m), and the least gap between two of its reactions (s). */
+export const CROSS_REACH = 25;
+const CROSS_REST: [number, number] = [4, 14];
+/** Cross reactions: moves that use its flight's room (the flee envelope), not its calm reach. */
+const CROSS_WIDE = new Set<ReactiveAction>(["chase", "sally"]);
+
+/** Cross reactions: a corvid or small songbird mobs a hawk or owl that is perched (not flying, not running anything down). */
+export function mobs(me: ReactiveInput, other: ReactiveInput): boolean {
+    return (hasRole(me.slug, "songbird") || hasRole(me.slug, "corvid")) && hasRole(other.slug, "raptor") && !other.shared.aloft && !other.chasing;
+}
+
+/** Cross reactions: the call each makes (`CROSS_RULES` voice), here so the layer needs no more of the table than this. */
+const CROSS_VOICE: Record<CrossRuleId, ArkCallType | null> = {
+    dog_bark: "warning",
+    dog_chase: "warning",
+    dog_meet: null,
+    dog_birds: null,
+    cat_arch: "warning",
+    cat_flee: null,
+    mob: "warning",
+    klepto: "warning",
+    waterfowl_guard: "warning",
+    primate_snake: "alarm",
+    primate_cat_alarm: "alarm",
+    herd_bunch: null,
+    elephant_charge: "warning",
+    equid_kick: null,
+    flush: null,
+    wary_watch: null,
+    head_up: null,
+    allogroom: null,
+    carrion_gather: null,
+    squirrel_scold: "alarm",
+    livestock_follow: "contact",
+    territorial_chase: "territorial",
+    court_chase: "courtship",
+    play_chase: null,
+    squirrel_spiral: null
+};
+
+/** The gap a run at another stops at (m): about half their two lengths and a little. */
+function minGapOf(a: number, b: number): number {
+    return 0.5 * (a + b) + 0.2;
+}
+
+/** Cross reactions that wake the one they are at (a bark, a run at it, a goose's hiss, a mob's scolding). */
+const WAKING = new Set<CrossRuleId>(["dog_bark", "dog_chase", "waterfowl_guard", "elephant_charge", "mob"]);
+
+/** A small bird on the ground that flies off when flushed. */
+function flushable(me: ReactiveInput): boolean {
+    return me.plan === "flying_bird" && me.length < 0.5 && !me.shared.aloft;
+}
+
 const QUIET = new Set<ReactiveAction>(["freeze", "play_dead", "withdraw", "flee", "hide_behind_parent", "stalk", "watch_prey", "alert", "doze", "asleep", "aloft", "off", "make_way"]);
 /** Lane CALLS: how far it listens for a rival, a mate or its group (m): its hearing, within these. */
 const CALL_LISTEN_MIN = 20;
@@ -614,6 +700,11 @@ export class ReactiveLayer {
     /** Lane CALLS: the calls started this frame (wild and steered), and the steered one's call memory (by its id). */
     private voices: Array<{id: string} & ArkContextCall> = [];
     private steeredCalls: {id: string; memory: ArkCallMemory} | null = null;
+    /** Cross reactions: the pairs in one move now (each member's id to the pair), and the calls of the last moments (who, where). */
+    private pairs = new Map<string, CrossPair>();
+    private heardCalls: Array<{id: string; slug: string; x: number; z: number; at: number}> = [];
+    /** Cross reactions: who is barked at, run at or mobbed now (it wakes: the din). Rebuilt each step. */
+    private crossTargets = new Set<string>();
     stats: ReactiveStats = {agents: 0, perceptions: 0, sightChecks: 0, ms: 0, alarms: 0};
 
     constructor(options: ReactiveOptions = {}) {
@@ -768,6 +859,10 @@ export class ReactiveLayer {
               }
             : undefined;
         const view: ReactiveWorld = {...world, sight};
+        this.crossTargets.clear();
+        this.agents.forEach((a) => {
+            if (a.cross?.target && WAKING.has(a.cross.rule)) this.crossTargets.add(a.cross.target);
+        });
 
         for (const me of near) {
             stats.agents++;
@@ -791,6 +886,15 @@ export class ReactiveLayer {
         }
         if (this.steeredNow) this.steeredCall(this.steeredNow, world, around, out);
         if (this.voices.length > 1) this.voices.sort((a, b) => (a.type === "alarm" ? 0 : 1) - (b.type === "alarm" ? 0 : 1));
+        // Cross reactions: the calls just made, heard for a moment (a grazer lifts its head at one); pairs whose members left go.
+        if (this.heardCalls.length) this.heardCalls = this.heardCalls.filter((c) => world.now - c.at < 2);
+        for (const v of this.voices) {
+            const who = byId.get(v.id);
+            if (who) this.heardCalls.push({id: v.id, slug: who.slug, x: who.shared.x, z: who.shared.z, at: world.now});
+        }
+        if (this.pairs.size) this.pairs.forEach((pair, id) => {
+            if (!active.has(pair.leader) || !active.has(pair.pursuer) || world.now > pair.t0 + pair.seconds + 1) this.pairs.delete(id);
+        });
         stats.alarms = this.alarms.length;
         stats.ms = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
         this.stats = stats;
@@ -809,7 +913,7 @@ export class ReactiveLayer {
         const dt = Math.min(Math.max(world.dt, 0), 0.1);
         const limits = headLimits(me.plan, me.slug);
         // The shared layer first: acting is left alone (zero), asleep only eases back, aloft is the flight's.
-        if (me.acting && !(me.recipeOnly && this.predatorNear(me))) {
+        if (me.acting && !(me.recipeOnly && (this.predatorNear(me) || this.crossThreatNear(me)))) {
             this.reset(agent);
             return ZERO_OUT;
         }
@@ -868,6 +972,9 @@ export class ReactiveLayer {
             const other = byId.get(seen.id);
             if (!other) continue;
             if (seen.threat && (!this.sleeping(other) || other.chasing)) {
+                // (Cross reactions: a perched hawk or owl is mobbed, not fled from, by corvids and small songbirds, until it
+                // is right by them: Curio 1978.)
+                if (mobs(me, other) && seen.distance > other.length * 2 + 0.5) continue;
                 if (!threat || seen.distance < threat.seen.distance) threat = {input: other, seen};
             }
             if (seen.prey && !other.shared.aloft) {
@@ -934,6 +1041,10 @@ export class ReactiveLayer {
         let look: Vec3 | null = null;
         let lookLabel: string | null = null;
         let faceYaw: number | null = null;
+        let crossRule: CrossRuleId | null = null;
+        let crossVoice: ArkContextCall | null = null;
+        let liftWant = 0;
+        let wide = false;
 
         if (threat) {
             if (!agent.threat || agent.threat.id !== threat.input.id) {
@@ -967,14 +1078,22 @@ export class ReactiveLayer {
             const dx = me.shared.x - from.x;
             const dz = me.shared.z - from.z;
             const d = Math.hypot(dx, dz) || 1e-3;
-            const flightDistance = p.flight * person.fleeDistance * (1 + 0.25 * Math.min(agent.memory.predators.length, 2)) * threatScale(me, danger ? byId.get(danger.id) : null);
+            // (Cross reactions, wary watch: a predator lying up, not moving, is let closer before it moves off, watched head up:
+            // gazelles near resting cheetahs, FitzGibbon 1994.)
+            const dangerInput = danger ? byId.get(danger.id) ?? null : null;
+            const resting = Boolean(dangerInput && !dangerInput.chasing && !dangerInput.shared.moving && RESTING.has(dangerInput.shared.doing));
+            const flightDistance = p.flight * person.fleeDistance * (1 + 0.25 * Math.min(agent.memory.predators.length, 2)) * threatScale(me, dangerInput) * (resting ? WARY_SHARE : 1);
+            if (resting) crossRule = "wary_watch";
             if (!REACTING.has(agent.mode)) agent.reactedAt = world.now;
             // It calls the alarm once at the start (a sentinel, an alarm-caller, a group animal), never more than every 8 s.
             // In a storm or a downpour it keeps low and quiet (a call would not carry): it calls only at a predator already
             // inside its flight distance. Weather itself (thunder, lightning, wind) never sets off an alarm.
             // (Lane CALLS: and any kind whose own text names its alarm call: a deer's bark, a marmot's whistle.)
             const quiet = stormQuiet(world);
-            if ((p.alarm || p.sentinel || calls.alarm) && world.now - agent.calledAt > ALARM_EVERY && danger && (!quiet || d < flightDistance)) {
+            // (Cross reactions: a primate always gives its alarm at a big cat: Seyfarth, Cheney & Marler 1980.)
+            const catAlarm = Boolean(dangerInput && hasRole(me.slug, "primate") && hasRole(dangerInput.slug, "bigCat"));
+            if (catAlarm) crossRule = "primate_cat_alarm";
+            if ((p.alarm || p.sentinel || calls.alarm || catAlarm) && world.now - agent.calledAt > ALARM_EVERY && danger && (!quiet || d < flightDistance)) {
                 called = true;
                 agent.calledAt = world.now;
                 agent.calls.alarm = world.now;
@@ -1033,6 +1152,14 @@ export class ReactiveLayer {
                 action = "freeze";
                 target = {...agent.offset};
                 crouchWant = 0.6;
+            } else if (danger && dangerInput && !dangerInput.chasing && hasRole(me.slug, "equid") && (hasRole(dangerInput.slug, "hunter") || hasRole(dangerInput.slug, "dog")) && d < Math.max(me.length * 1.1, 1.5) && Math.sin(me.shared.yaw) * -dx + Math.cos(me.shared.yaw) * -dz < 0) {
+                // Cross reactions: a zebra or an ass with a predator right at its heels (behind it, inside its own length;
+                // not a meal's chase, which it runs from) turns its rump to it and kicks (Kruuk 1972; Estes 1991): its back
+                // to the threat, its head turned to watch it.
+                action = "threat_display";
+                target = {...agent.offset};
+                faceYaw = Math.atan2(dx, dz);
+                crossRule = "equid_kick";
             } else if (close || (heardNow && (heardNow.flight || Boolean(byId.get(heardNow.threat)?.shared.aloft) || Math.hypot(me.shared.x - heardNow.tx, me.shared.z - heardNow.tz) < flightDistance * ALARM_FLIGHT))) {
                 // It runs from what it sees close, from its group running, from an alarm about a raptor (it comes fast),
                 // or from one about a threat not far off; an alarm about one far away on the ground only puts it on
@@ -1060,11 +1187,18 @@ export class ReactiveLayer {
                 target = {...agent.offset};
                 faceYaw = Math.atan2(from.x - me.shared.x, from.z - me.shared.z);
             } else {
-                // Watching it from a safe distance: head up, still.
+                // Watching it from a safe distance: head up, still. (Cross reactions: a herd animal draws in to its group
+                // and faces it: Hamilton 1971; Mech 1970.)
                 action = "alert";
-                target = {...agent.offset};
+                const bunch = this.bunched(me, agent, kin, from);
+                target = bunch ?? {...agent.offset};
+                if (bunch) {
+                    crossRule = "herd_bunch";
+                    faceYaw = Math.atan2(from.x - me.shared.x, from.z - me.shared.z);
+                    speed = 0.8 * Math.max(me.length, 0.3);
+                }
             }
-        } else if (REACTING.has(agent.mode) || agent.mode === "recover") {
+        } else if ((REACTING.has(agent.mode) || agent.mode === "recover") && !agent.cross && !this.pairs.has(me.id)) {
             // It calms down: still watchful a while (the alarm level), then back to its business at a walk.
             const level = alarmLevel((world.now - agent.reactedAt) * 1000, 12000 * (1.4 - p.learning * 0.6));
             if (level > 0.05) {
@@ -1155,8 +1289,29 @@ export class ReactiveLayer {
             }
         }
 
+        // MARK: Cross reactions (`cross-reactions.ts`): another kind met (or a person, a kill, a call), two in a chase.
+        // (A dog's chase of a cat is a cross reaction, not a hunt: it is fed; a cat still stalks a bird and stops short.)
+        let crossed = false;
+        if (!encounter && !dangerous && (!(action === "stalk" || action === "watch_prey") || hasRole(me.slug, "dog"))) {
+            const m = this.crossStep(me, agent, world, around, byId, youngOf, perceiveFrame);
+            if (m) {
+                crossed = true;
+                action = m.action;
+                target = m.target;
+                speed = m.speed;
+                look = m.look;
+                lookLabel = m.label;
+                faceYaw = m.face;
+                crouchWant = m.crouch;
+                liftWant = m.lift;
+                crossRule = m.rule;
+                crossVoice = m.voice;
+                wide = m.wide;
+            }
+        }
+
         // MARK: Calm choices (utility)
-        if (!encounter && !dangerous && action !== "stalk" && action !== "watch_prey") {
+        if (!crossed && !encounter && !dangerous && action !== "stalk" && action !== "watch_prey") {
             if (world.now >= agent.choiceUntil) {
                 const choice = this.choose(me, agent, world, kin, byId);
                 agent.choice = choice;
@@ -1188,7 +1343,7 @@ export class ReactiveLayer {
         // MARK: Keep to the shared layer: inside the envelope, and never onto prey.
         // Reacting or recovering, it keeps the room it fled into (it does not walk back toward a threat still in view);
         // it eases back while it recovers, and is pulled in to its calm reach only once calm.
-        const reach = action === "investigate_camera" ? this.investigateReach(me) : this.envelope(me, REACTING.has(action) || action === "recover");
+        const reach = action === "investigate_camera" ? this.investigateReach(me) : this.envelope(me, REACTING.has(action) || action === "recover" || wide || CROSS_WIDE.has(action));
         const tl = Math.hypot(target.x, target.z);
         if (tl > reach) {
             target = {x: (target.x / tl) * reach, z: (target.z / tl) * reach};
@@ -1197,7 +1352,7 @@ export class ReactiveLayer {
         const fresh = agent.memory.predators.find((m) => world.now - m.t < 20 + 40 * p.learning && Math.hypot(m.x - me.shared.x, m.z - me.shared.z) < 12);
         // (Not while it reacts: an alert, freezing or withdrawn animal holds still; a fleeing one has its own way.)
         // (Nor when the shared layer has it watching a predator from the far side of its range: that is the avoiding, done once.)
-        if (fresh && !REACTING.has(action) && me.shared.doing !== "watch") {
+        if (fresh && !REACTING.has(action) && !crossed && me.shared.doing !== "watch") {
             const ux = me.shared.x - fresh.x;
             const uz = me.shared.z - fresh.z;
             const ul = Math.hypot(ux, uz) || 1;
@@ -1217,7 +1372,7 @@ export class ReactiveLayer {
         // (Not past its own clips' pace: an unhurried move at its walk's cap (1.2, as the schedule), a hurried one at
         // its run's. These speeds were in metres from a 0.3 m floor: a 9 cm clawed frog investigated the camera at 1.6
         // times its walk, an alligator whose walk is 0.05 lengths a second at 2.3. A flight keeps `fleeSpeed`.)
-        if (action !== "flee") speed = Math.min(speed, paceCap(me, speed > 1.5 * Math.max(me.length, 0.3)));
+        if (action !== "flee" && !CROSS_WIDE.has(action)) speed = Math.min(speed, paceCap(me, speed > 1.5 * Math.max(me.length, 0.3)));
         const wx = target.x - agent.offset.x;
         const wz = target.z - agent.offset.z;
         const wl = Math.hypot(wx, wz);
@@ -1229,7 +1384,8 @@ export class ReactiveLayer {
             const dir = Math.atan2(wx, wz);
             moveFace = dir;
             // More than 70 degrees off the way: it turns on the spot first (no step), then goes.
-            if (Math.abs(wrapAngle(dir - (me.shared.yaw + agent.bodyYaw))) > 1.2) speed = 0;
+            // (A chase or a flight banks round: no stop to turn.)
+            if (!CROSS_WIDE.has(action) && Math.abs(wrapAngle(dir - (me.shared.yaw + agent.bodyYaw))) > 1.2) speed = 0;
         }
         const before = {x: agent.offset.x, z: agent.offset.z};
         this.moveOffset(agent, target, speed, dt, reach);
@@ -1254,8 +1410,18 @@ export class ReactiveLayer {
         const result = this.output(agent, me, action, called, alarmed, look ? lookLabel : null, true);
         // 3.3 batch (A): defence moves.
         if (pressed) result.pressed = true;
+        // Cross reactions: its height (eased down when a flight is broken off: never a drop) and the reaction's name.
+        agent.lift = crossed ? liftWant : Math.max(agent.lift - 3 * dt, 0);
+        if (agent.lift > 1e-3) result.lift = agent.lift;
+        if (crossRule) result.cross = crossRule;
         // Lane CALLS: its alarm, else (on its perception frames) the call the moment asks for, at its kind's own rate.
         let voice = alarmVoice;
+        // (Cross reactions: the reaction's own call, at its type's rate: a bark, a hiss, a scold, a trumpet, a song.)
+        if (!voice && crossVoice && !stormQuiet(world)) {
+            voice = crossVoice;
+            agent.calls[voice.type] = world.now;
+            if (voice.type === "alarm") agent.calledAt = world.now;
+        }
         if (!voice && perceiveFrame && !QUIET.has(action) && !stormQuiet(world) && (calls.warning || calls.territorial || calls.courtship || calls.contact)) {
             const threat = danger ? {distance: Math.hypot(me.shared.x - danger.x, me.shared.z - danger.z), flightDistance: p.flight * person.fleeDistance, aerial: Boolean(byId.get(danger.id)?.shared.aloft)} : heardNow ? {distance: Infinity, flightDistance: 1, aerial: false} : null;
             const displaying = action === "threat_display" || (action === "shield_young" && pressed);
@@ -1267,6 +1433,487 @@ export class ReactiveLayer {
             this.voices.push({id: me.id, ...voice});
         }
         return result;
+    }
+
+    // MARK: Cross reactions
+
+    /** Herd bunching: toward its group's middle (most of the way), facing the threat; null when it is no herd animal or alone. */
+    private bunched(me: ReactiveInput, agent: Agent, kin: ReactiveInput[], from: {x: number; z: number}): {x: number; z: number} | null {
+        if (kin.length < 2 || !hasRole(me.slug, "herd")) return null;
+        let x = 0;
+        let z = 0;
+        for (const k of kin) {
+            const o = this.agents.get(k.id)?.offset;
+            x += k.shared.x + (o?.x ?? 0);
+            z += k.shared.z + (o?.z ?? 0);
+        }
+        x = x / kin.length - me.shared.x;
+        z = z / kin.length - me.shared.z;
+        // (Never toward the threat: it closes up sideways or back, it doesn't walk out to it; a few steps, its calm reach.)
+        const fx = from.x - me.shared.x;
+        const fz = from.z - me.shared.z;
+        const fl = Math.hypot(fx, fz) || 1;
+        const toward = (fx * x + fz * z) / fl;
+        if (toward > 0) {
+            x -= (fx / fl) * toward;
+            z -= (fz / fl) * toward;
+        }
+        const l = Math.hypot(x, z) * 0.7;
+        if (l < 0.2) return null;
+        const reach = Math.min(l, 0.5 * this.envelope(me, false), 0.75);
+        void agent;
+        return {x: (x / (l / 0.7)) * reach, z: (z / (l / 0.7)) * reach};
+    }
+
+    /** A cross call now, if its type's gap has run (the gaps of `ark-call-context.ts`; a scold or an alarm every 4–6 s). */
+    private crossCall(me: ReactiveInput, agent: Agent, type: ArkCallType | null, urgency: number, now: number): ArkContextCall | null {
+        if (!type) return null;
+        const last = agent.calls[type];
+        const base = type === "alarm" ? 4 : CALL_GAP_S[type].short;
+        const spread = type === "alarm" ? 2 : CALL_GAP_S[type].spread;
+        if (last !== undefined && now - last < base + spread * unit(me.id, `${type}-cross`, Math.floor(last * 10))) return null;
+        return {type, urgency: clamp01(urgency)};
+    }
+
+    /** Where another is drawn now (its own offset included). */
+    private drawnAt(o: ReactiveInput): {x: number; z: number} {
+        const a = this.agents.get(o.id);
+        return {x: o.shared.x + (a?.offset.x ?? 0), z: o.shared.z + (a?.offset.z ?? 0)};
+    }
+
+    private crossStep(me: ReactiveInput, agent: Agent, world: ReactiveWorld, around: (x: number, z: number, r: number) => ReactiveInput[], byId: Map<string, ReactiveInput>, youngOf: Map<string, ReactiveInput[]>, perceiveFrame: boolean): CrossMove | null {
+        const now = world.now;
+        const pair = this.pairs.get(me.id);
+        if (pair) {
+            const m = this.pairMove(pair, me, agent, world, byId);
+            if (m) return m;
+            this.endPair(pair, world, byId);
+        }
+        let st = agent.cross;
+        if (st) {
+            const gone = st.target !== null && st.target !== "person" && st.target !== "kill" && st.target !== "sound" && (!byId.has(st.target) || (this.sleeping(byId.get(st.target)!) && !WAKING.has(st.rule) && st.rule !== "primate_snake"));
+            if (now >= st.until || gone) {
+                agent.cross = null;
+                agent.crossNext = now + CROSS_REST[0] + (CROSS_REST[1] - CROSS_REST[0]) * unit(me.id, "cross-rest", Math.floor(now));
+                st = null;
+            }
+        }
+        if (!st && perceiveFrame && now >= agent.crossNext && !this.pairs.has(me.id)) {
+            st = agent.cross = this.crossPick(me, agent, world, around, byId, youngOf);
+            if (!st && this.pairs.has(me.id)) return this.pairMove(this.pairs.get(me.id)!, me, agent, world, byId);
+        }
+        return st ? this.crossMove(st, me, agent, world, byId) : null;
+    }
+
+    /** What it reacts to now, if anything (on its perception frames), in order of what matters most to it. */
+    private crossPick(me: ReactiveInput, agent: Agent, world: ReactiveWorld, around: (x: number, z: number, r: number) => ReactiveInput[], byId: Map<string, ReactiveInput>, youngOf: Map<string, ReactiveInput[]>): CrossState | null {
+        const now = world.now;
+        const roll = (k: string) => unit(me.id, `cross-${k}`, Math.floor(now / 3));
+        const state = (rule: CrossRuleId, target: string | null, at: {x: number; z: number}, seconds: [number, number]): CrossState => ({rule, target, tx: at.x, tz: at.z, t0: now, until: now + seconds[0] + (seconds[1] - seconds[0]) * roll(`${rule}-hold`), seed: roll(`${rule}-seed`), from: null, to: null});
+        const dog = hasRole(me.slug, "dog");
+        const cat = hasRole(me.slug, "cat");
+        const mobber = hasRole(me.slug, "songbird") || hasRole(me.slug, "corvid");
+        const flush = flushable(me);
+        const roles = dog || cat || mobber || flush || hasRole(me.slug, "waterfowl") || hasRole(me.slug, "primate") || hasRole(me.slug, "elephant") || hasRole(me.slug, "carrion") || hasRole(me.slug, "treeSquirrel") || hasRole(me.slug, "livestock") || hasRole(me.slug, "territorial") || hasRole(me.slug, "courtChase") || hasRole(me.slug, "klepto") || hasRole(me.slug, "herd") || me.adult === false;
+        if (!roles) return null;
+        const near = around(me.shared.x, me.shared.z, CROSS_REACH);
+        const dist = (o: {x: number; z: number}) => Math.hypot(o.x - me.shared.x, o.z - me.shared.z);
+        const nearest = (test: (o: ReactiveInput) => boolean, r: number): ReactiveInput | null => {
+            let best: ReactiveInput | null = null;
+            let bd = r;
+            for (const o of near) {
+                if (o.id === me.id || o.steered || !test(o)) continue;
+                const d = dist(o.shared);
+                if (d < bd) {
+                    bd = d;
+                    best = o;
+                }
+            }
+            // (It has to notice it: its own senses, as for a threat.)
+            return best && perceive(me, best, world, 1, 2) ? best : null;
+        };
+        const person = (r: number, min = 0, moving = true): CrossPerson | null => {
+            let best: CrossPerson | null = null;
+            let bd = r;
+            for (const p of world.people ?? []) {
+                if (moving && !p.moving) continue;
+                const d = dist(p);
+                if (d >= min && d < bd) {
+                    bd = d;
+                    best = p;
+                }
+            }
+            return best;
+        };
+        const awake = (o: ReactiveInput) => !this.sleeping(o) && !o.acting;
+        const mine = this.envelope(me, true);
+        const young = (youngOf.get(me.id) ?? []).some((y) => dist(y.shared) < Math.max(6 * me.length, 4));
+
+        // A small bird on the ground: something big walking at it, a dog's dash, a person walking by: it flushes.
+        if (flush) {
+            const fid = (o: ReactiveInput) => Math.min(2 + 4 * o.length, 8);
+            const big = nearest((o) => !o.shared.aloft && o.length > me.length * 3 && (o.shared.moving || this.agents.get(o.id)?.mode === "chase") && dist(o.shared) < fid(o) && !hasRole(o.slug, "raptor"), 8);
+            const p = big ? null : person(5);
+            if (big || p) {
+                const at = big ? big.shared : p!;
+                return state("flush", big ? big.id : "person", at, [5, 8]);
+            }
+        }
+        // A cat: a dog near.
+        if (cat) {
+            const d = nearest((o) => hasRole(o.slug, "dog") && awake(o), 9);
+            if (d) {
+                const coming = this.agents.get(d.id)?.cross?.target === me.id || dist(d.shared) < 3;
+                if (coming) agent.reactedAt = now;
+                return state(coming ? "cat_flee" : "cat_arch", d.id, d.shared, coming ? [3, 4] : [3, 6]);
+            }
+        }
+        // A goose or swan with young (a farm goose any time): a dog, a fox, a hunter or a person close.
+        if (hasRole(me.slug, "waterfowl") && (young || me.slug === "domestic-goose")) {
+            const o = nearest((o) => (hasRole(o.slug, "dog") || hasRole(o.slug, "fox") || hasRole(o.slug, "hunter")) && awake(o), 10);
+            const p = o ? null : person(8, 0, false);
+            if (o || p) return state("waterfowl_guard", o ? o.id : "person", o ? o.shared : p!, [4, 7]);
+        }
+        // An elephant: a hunter (or a person) near, more so with its young by it.
+        if (hasRole(me.slug, "elephant")) {
+            const o = nearest((o) => hasRole(o.slug, "hunter") && awake(o), 22);
+            const p = o ? null : person(12);
+            if ((o || p) && roll("elephant") < (young ? 0.85 : 0.4)) return state("elephant_charge", o ? o.id : "person", o ? o.shared : p!, [5, 8]);
+        }
+        // A primate: a snake.
+        if (hasRole(me.slug, "primate")) {
+            const o = nearest((o) => hasRole(o.slug, "snake"), 9);
+            if (o) return state("primate_snake", o.id, o.shared, [6, 12]);
+            // (Its troop's alarm at one: it comes to look too.)
+            for (const k of near) {
+                if (k.slug !== me.slug || k.id === me.id) continue;
+                const s = this.agents.get(k.id)?.cross;
+                const snake = s?.rule === "primate_snake" && s.target ? byId.get(s.target) : null;
+                if (snake && dist(snake.shared) < 14) return state("primate_snake", snake.id, snake.shared, [5, 9]);
+            }
+        }
+        // A tree squirrel up off the ground: a predator below: it stays and scolds.
+        if (hasRole(me.slug, "treeSquirrel") && me.raised) {
+            const o = nearest((o) => (hasRole(o.slug, "cat") || hasRole(o.slug, "dog") || hasRole(o.slug, "fox") || hasRole(o.slug, "raptor") || hasRole(o.slug, "snake") || this.eats(o, me)) && awake(o), 16);
+            if (o) return state("squirrel_scold", o.id, o.shared, [6, 10]);
+        }
+        // Corvids and small songbirds: a perched hawk or owl (asleep or not: owls are mobbed at their day roost), or
+        // one of theirs already mobbing it (the calls recruit: Hurd 1996).
+        if (mobber) {
+            const o = nearest((o) => mobs(me, o), hasRole(me.slug, "corvid") ? 25 : 18);
+            if (o) return state("mob", o.id, o.shared, [10, 20]);
+            for (const k of near) {
+                if (k.id === me.id || !(hasRole(k.slug, "songbird") || hasRole(k.slug, "corvid")) || dist(k.shared) > 20) continue;
+                const s = this.agents.get(k.id)?.cross;
+                const raptor = s?.rule === "mob" && s.target ? byId.get(s.target) : null;
+                if (raptor && dist(raptor.shared) < 25) return state("mob", raptor.id, raptor.shared, [8, 15]);
+            }
+        }
+        // Gulls, the skua, frigatebirds: a bird eating a real meal; corvids: a raptor at its kill.
+        if ((hasRole(me.slug, "klepto") || hasRole(me.slug, "corvid")) && world.kills?.length) {
+            for (const k of world.kills) {
+                const eater = byId.get(k.eater);
+                if (!eater || eater.id === me.id || dist(k) > 20) continue;
+                const bird = eater.plan === "flying_bird" || eater.plan === "walking_bird";
+                if ((hasRole(me.slug, "klepto") && bird && eater.length < me.length * 1.6) || (hasRole(me.slug, "corvid") && hasRole(eater.slug, "raptor"))) return state("klepto", eater.id, k, [8, 14]);
+            }
+        }
+        // A dog.
+        if (dog) {
+            // A cat, a tree squirrel, a fox: it barks, or runs at it.
+            // (Asleep too: a cat curled up in the open is still a cat to it; the bark wakes it.)
+            const o = nearest((o) => (hasRole(o.slug, "cat") || hasRole(o.slug, "treeSquirrel") || hasRole(o.slug, "fox")) && (awake(o) || (hasRole(o.slug, "cat") && !o.acting)) && !o.shared.aloft, 15);
+            if (o) return state(roll("chase") < 0.5 ? "dog_chase" : "dog_bark", o.id, o.shared, [3, 6]);
+            // Another dog: they meet (nose to tail, round each other).
+            const other = nearest((o) => hasRole(o.slug, "dog") && awake(o) && !this.pairs.has(o.id) && dist(o.shared) < (mine + this.envelope(o, true)) * 0.85, 9);
+            if (other && roll("meet") < 0.7) {
+                this.startPair("dog_meet", "round", other, me, world, byId);
+                return null;
+            }
+            // Birds on the ground: a dash at them.
+            const b = nearest((o) => flushable(o) && dist(o.shared) < 10, 10);
+            if (b && roll("birds") < 0.4) return state("dog_birds", b.id, b.shared, [2, 3]);
+            // A person going by (not one right by it: its walker).
+            const p = person(14, 3);
+            if (p && roll("person") < 0.5) return state("dog_bark", "person", p, [2, 4]);
+        }
+        // Carrion birds: a fresh kill.
+        if (hasRole(me.slug, "carrion") && world.kills?.length) {
+            const k = world.kills.find((k) => k.eater !== me.id && dist(k) < 45);
+            if (k) return state("carrion_gather", "kill", k, [15, 30]);
+        }
+        // Farm animals: a carer walking near.
+        if (hasRole(me.slug, "livestock")) {
+            const p = (world.people ?? []).find((p) => p.carer && p.moving && dist(p) < 15);
+            if (p) return state("livestock_follow", "person", p, [6, 10]);
+        }
+        // Chases: a same-kind intruder (territorial), a female in season (courtship), young at play, squirrels round a trunk.
+        const flyer = me.plan === "flying_bird" || me.plan === "insect" || me.plan === "flying_insect";
+        if (hasRole(me.slug, "territorial") && me.adult !== false) {
+            const o = nearest((o) => o.slug === me.slug && o.adult !== false && awake(o) && !this.pairs.has(o.id) && (me.sex == null || o.sex == null || me.sex === o.sex) && !o.shared.aloft && dist(o.shared) < mine + this.envelope(o, true), 12);
+            if (o && roll("territory") < 0.6) {
+                this.startPair("territorial_chase", flyer ? "flight" : "ground", o, me, world, byId);
+                return null;
+            }
+        }
+        if (hasRole(me.slug, "courtChase") && me.inSeason && me.sex === "male" && me.adult !== false) {
+            const o = nearest((o) => o.slug === me.slug && o.sex === "female" && o.adult !== false && awake(o) && !this.pairs.has(o.id) && !o.shared.aloft && dist(o.shared) < mine + this.envelope(o, true), 12);
+            if (o && roll("court") < 0.5) {
+                this.startPair("court_chase", flyer ? "flight" : "ground", o, me, world, byId);
+                return null;
+            }
+        }
+        if (hasRole(me.slug, "treeSquirrel") && !me.raised && world.refuge) {
+            const o = nearest((o) => o.slug === me.slug && awake(o) && !this.pairs.has(o.id) && !o.raised && dist(o.shared) < 4, 4);
+            const tree = o ? world.refuge(me.shared.x, me.shared.z, "tree", Math.min(mine, 3)) : null;
+            if (o && tree && roll("spiral") < 0.5 && (me.inSeason || roll("spiral-play") < 0.4)) {
+                this.startPair("squirrel_spiral", "spiral", o, me, world, byId, tree);
+                return null;
+            }
+        }
+        if (me.adult === false && (me.plan === "quadruped" || me.plan === "primate")) {
+            const o = nearest((o) => o.slug === me.slug && o.adult === false && awake(o) && !this.pairs.has(o.id) && dist(o.shared) < 4, 4);
+            if (o && roll("play") < 0.45) {
+                this.startPair("play_chase", "ground", o, me, world, byId);
+                return null;
+            }
+        }
+        if (hasRole(me.slug, "primate") && RESTING.has(me.shared.doing) && !me.shared.moving) {
+            const o = nearest((o) => o.slug === me.slug && awake(o) && !this.pairs.has(o.id) && RESTING.has(o.shared.doing) && !o.shared.moving && dist(o.shared) < Math.max(3, me.length * 4), 6);
+            // (Now and then: a bout, then a long while before the next: grooming fills a tenth to a fifth of a monkey's day, Dunbar 1991.)
+            if (o && roll("groom") < 0.06) {
+                this.startPair("allogroom", "groom", o, me, world, byId);
+                return null;
+            }
+        }
+        // A grazer (a herd animal feeding): another kind's call just now, in its hearing: it lifts its head to it.
+        if (hasRole(me.slug, "herd") && FEEDING.has(me.shared.doing)) {
+            const c = this.heardCalls.find((c) => c.slug !== me.slug && now - c.at < 1.5 && dist(c) < me.intel.hearing * 0.8);
+            if (c) return state("head_up", "sound", c, [2, 4]);
+        }
+        return null;
+    }
+
+    /** The move a reaction asks for now (one animal's). */
+    private crossMove(st: CrossState, me: ReactiveInput, agent: Agent, world: ReactiveWorld, byId: Map<string, ReactiveInput>): CrossMove | null {
+        const now = world.now;
+        const t = now - st.t0;
+        const other = st.target && byId.get(st.target);
+        if (other) {
+            const at = this.drawnAt(other);
+            st.tx = at.x;
+            st.tz = at.z;
+        }
+        const len = Math.max(me.length, 0.3);
+        const tLen = other ? other.length : st.target === "person" ? 0.5 : 1;
+        const ux = st.tx - me.shared.x;
+        const uz = st.tz - me.shared.z;
+        const ud = Math.hypot(ux, uz) || 1e-3;
+        const toward = Math.atan2(ux, uz);
+        const lookY = other ? other.shared.y + other.length * 0.4 : st.target === "person" ? me.shared.y + 1.4 : me.shared.y + len * 0.6;
+        const look = {x: st.tx, y: lookY, z: st.tz};
+        const label = st.target ?? null;
+        const wide = this.envelope(me, true);
+        const rule = CROSS_VOICE[st.rule];
+        const call = (urgency: number) => this.crossCall(me, agent, rule, urgency, now);
+        const stay = {x: agent.offset.x, z: agent.offset.z};
+        /** A point on the line to it, `gap` short of it, never past its room. */
+        const short = (gap: number, share = 1) => {
+            const k = Math.max(ud - gap, 0) / ud;
+            let x = ux * k;
+            let z = uz * k;
+            const l = Math.hypot(x, z);
+            if (l > wide * share) {
+                x *= (wide * share) / l;
+                z *= (wide * share) / l;
+            }
+            return {x, z};
+        };
+        const base = {look, label, crouch: 0, lift: 0, rule: st.rule, wide: false, voice: null as ArkContextCall | null};
+        switch (st.rule) {
+            case "dog_bark":
+                return {...base, action: "threat_display", target: stay, speed: 0, face: toward, voice: call(0.7)};
+            case "dog_meet":
+                // A play bow to its friend (front down, rump up: drawn as the crouch), facing it.
+                return {...base, action: "play", target: stay, speed: 0, face: toward, crouch: 0.7};
+            case "dog_chase":
+            case "dog_birds":
+            case "waterfowl_guard":
+            case "elephant_charge": {
+                // A run at it (to its room's edge, short of it), then it stands and displays.
+                const run = st.rule === "elephant_charge" ? 1.8 : st.rule === "waterfowl_guard" ? 1.2 : 2;
+                const share = st.rule === "elephant_charge" ? 0.7 : st.rule === "waterfowl_guard" ? 0.5 : 1;
+                const crouch = st.rule === "waterfowl_guard" ? 0.35 : 0;
+                const gap = minGapOf(len, tLen);
+                if (t < run) return {...base, action: "chase", target: short(gap, share), speed: fleeSpeed(me) * (st.rule === "elephant_charge" ? 0.8 : 1), face: toward, crouch, wide: true, voice: st.rule === "dog_birds" ? null : call(0.9)};
+                if (st.rule === "dog_birds") return {...base, action: "scan", target: stay, speed: 0, face: null, wide: true};
+                return {...base, action: "threat_display", target: stay, speed: 0, face: toward, crouch, wide: true, voice: call(0.8)};
+            }
+            case "cat_arch":
+                // Side-on to the dog (the arch is shown broadside: Leyhausen 1979), head on it.
+                return {...base, action: "threat_display", target: stay, speed: 0, face: toward + (st.seed < 0.5 ? 1 : -1) * Math.PI * 0.45, voice: call(0.8)};
+            case "cat_flee": {
+                const away = {x: -ux / ud, z: -uz / ud};
+                const dir = this.fleeDirection(me, agent, away, world, [], false);
+                return {...base, action: "flee", target: {x: dir.x * wide, z: dir.z * wide}, speed: fleeSpeed(me), face: Math.atan2(dir.x, dir.z), wide: true};
+            }
+            case "mob":
+            case "klepto": {
+                // A ring about it (a few of its lengths off), hopping about; every few seconds a dive pass at its head.
+                const gap = Math.min(Math.max(tLen * (st.rule === "klepto" ? 1.5 : 2) + 0.8, 1.2), 6);
+                const every = st.rule === "klepto" ? 2.5 : 3.5;
+                const n = Math.floor(t / every);
+                const into = t - n * every;
+                const dive = 1.1;
+                const ring = short(gap);
+                const hop = (unit(me.id, "mob-hop", Math.floor(t / 1.4)) - 0.5) * Math.min(len * 3, 0.8);
+                const home = {x: ring.x + (-uz / ud) * hop, z: ring.z + (ux / ud) * hop};
+                if (n > 0 && into < dive && unit(me.id, "mob-dive", n) < 0.75) {
+                    const reach = short(Math.max(tLen * 0.6, 0.4));
+                    const p = divePassAt(home, reach, into, dive, Math.min(Math.max(tLen * 1.2 + 0.4, 0.6), 2.5));
+                    return {...base, action: "sally", target: {x: p.x, z: p.z}, speed: 40, face: toward, lift: p.y, wide: true, voice: call(0.8)};
+                }
+                return {...base, action: "alert", target: home, speed: 1.2 * len, face: toward, wide: true, voice: call(0.6)};
+            }
+            case "primate_snake": {
+                // Closer, to a safe gap (2.5 m), staring at it; the alarm now and then.
+                const gap = 2.5;
+                return {...base, action: "alert", target: ud > gap ? short(gap, 0.6) : stay, speed: 0.8 * len, face: toward, look: {x: st.tx, y: me.shared.y + 0.1, z: st.tz}, voice: call(0.5)};
+            }
+            case "squirrel_scold":
+                return {...base, action: "alert", target: stay, speed: 0, face: toward, voice: call(0.6)};
+            case "carrion_gather":
+                return {...base, action: "approach_kin", target: short(Math.max(3, len * 3), 0.8), speed: 0.8 * len, face: null, look: {x: st.tx, y: me.shared.y, z: st.tz}, wide: true};
+            case "livestock_follow":
+                return {...base, action: "approach_kin", target: short(2, 0.8), speed: 0.8 * len, face: null, wide: true, voice: call(0.5)};
+            case "flush": {
+                // Off the other way (a little to one side), lifted, landing at its room's edge; then it watches from there.
+                if (!st.from) {
+                    const a = Math.atan2(-ux, -uz) + (st.seed - 0.5) * 1.2;
+                    st.from = {x: agent.offset.x, z: agent.offset.z};
+                    st.to = {x: Math.sin(a) * wide * 0.9, z: Math.cos(a) * wide * 0.9};
+                }
+                const seconds = Math.min(0.8 + me.length * 2.5, 1.6);
+                if (t < seconds) {
+                    const p = flushAt(st.from, st.to!, t, seconds, Math.min(Math.max(0.5 + me.length * 3, 0.6), 2));
+                    return {...base, action: "sally", target: {x: p.x, z: p.z}, speed: 40, face: Math.atan2(st.to!.x - st.from.x, st.to!.z - st.from.z), lift: p.y, wide: true};
+                }
+                return {...base, action: "alert", target: {...st.to!}, speed: 0, face: null, wide: true};
+            }
+            case "head_up":
+                return {...base, action: "alert", target: stay, speed: 0, face: null, look: {x: st.tx, y: me.shared.y + len, z: st.tz}};
+            default:
+                return null;
+        }
+    }
+
+    /** Two in one move: the leader (chased, met, groomed) and the pursuer (the one that started it). */
+    private startPair(rule: CrossRuleId, kind: CrossPair["kind"], leader: ReactiveInput, pursuer: ReactiveInput, world: ReactiveWorld, byId: Map<string, ReactiveInput>, centre?: {x: number; z: number}) {
+        const now = world.now;
+        const seed = crossUnit(leader.id, pursuer.id, Math.floor(now));
+        // (From where each is drawn now: the path starts where it is, never a jump.)
+        const drawnL = this.drawnAt(leader);
+        const drawnP = this.drawnAt(pursuer);
+        const lx = drawnL.x;
+        const lz = drawnL.z;
+        const reach = Math.min(this.envelope(leader, true), kind === "flight" ? 6 : 4);
+        const seconds = kind === "flight" ? 1.6 + 1.4 * seed : kind === "groom" ? 12 + 13 * seed : kind === "round" ? 4 + 2 * seed : 3 + 2 * seed;
+        const path: ChasePath | null =
+            kind === "flight" || kind === "ground"
+                ? {ox: lx, oz: lz, heading: Math.atan2(lx - drawnP.x, lz - drawnP.z), reach, lift: kind === "flight" ? Math.min(Math.max(0.8 + reach * 0.4, 0.8), 3) : 0, seconds, lag: 0.3 + 0.2 * seed, turn: Math.min(Math.max(3 / Math.max(reach, 0.5), 1.2), 4) * (kind === "ground" ? 0.7 : 1), seed}
+                : null;
+        const cx = centre ? centre.x : (lx + drawnP.x) / 2;
+        const cz = centre ? centre.z : (lz + drawnP.z) / 2;
+        const radius = kind === "spiral" ? 0.45 : 0.3 * (leader.length + pursuer.length) + 0.15;
+        const pair: CrossPair = {rule, kind, leader: leader.id, pursuer: pursuer.id, t0: now, seconds, path, cx, cz, radius, angle: Math.atan2(lx - cx, lz - cz), turn: kind === "spiral" ? 3.5 : 0.5, home: drawnP};
+        this.pairs.set(leader.id, pair);
+        this.pairs.set(pursuer.id, pair);
+        for (const id of [leader.id, pursuer.id]) {
+            const a = this.agents.get(id);
+            if (a) a.cross = null;
+        }
+        void byId;
+    }
+
+    private endPair(pair: CrossPair, world: ReactiveWorld, byId: Map<string, ReactiveInput>) {
+        this.pairs.delete(pair.leader);
+        this.pairs.delete(pair.pursuer);
+        const now = world.now;
+        const a = byId.get(pair.leader);
+        const b = byId.get(pair.pursuer);
+        for (const id of [pair.leader, pair.pursuer]) {
+            const agent = this.agents.get(id);
+            if (agent) agent.crossNext = now + (pair.rule === "allogroom" ? 40 + 40 * unit(id, "groom-rest", Math.floor(now)) : CROSS_REST[0] + (CROSS_REST[1] - CROSS_REST[0]) * unit(id, "cross-rest", Math.floor(now)));
+        }
+        // Two dogs that have met: friends play-bow to each other (pups chase about after it), strangers stiffen and bark.
+        // (Grown dogs don't race round here: the owner saw "a dog racing round its spot"; play stays short dashes.)
+        if (pair.rule === "dog_meet" && a && b && world.now >= pair.t0 + pair.seconds - 0.2) {
+            const friends = familiarDogs(a.id, b.id);
+            if (friends && a.adult === false && b.adult === false) this.startPair("play_chase", "ground", a, b, world, byId);
+            else
+                for (const [me, them] of [
+                    [a, b],
+                    [b, a]
+                ] as const) {
+                    const agent = this.agents.get(me.id);
+                    if (agent) agent.cross = {rule: friends ? "dog_meet" : "dog_bark", target: them.id, tx: them.shared.x, tz: them.shared.z, t0: now, until: now + 2.5 + 1.5 * unit(me.id, "stranger"), seed: 0, from: null, to: null};
+                }
+        }
+    }
+
+    /** A pair's move for one of its two now, or null when it is over (or one of them is busy elsewhere). */
+    private pairMove(pair: CrossPair, me: ReactiveInput, agent: Agent, world: ReactiveWorld, byId: Map<string, ReactiveInput>): CrossMove | null {
+        const t = world.now - pair.t0;
+        if (t > pair.seconds) return null;
+        const leading = pair.leader === me.id;
+        const other = byId.get(leading ? pair.pursuer : pair.leader);
+        if (!other || other.acting || this.sleeping(other)) return null;
+        const otherMode = this.agents.get(other.id)?.mode;
+        if (otherMode === "flee" || otherMode === "recover") return null;
+        const len = Math.max(me.length, 0.3);
+        const rel = (p: {x: number; z: number}) => ({x: p.x - me.shared.x, z: p.z - me.shared.z});
+        const lookAt = {x: other.shared.x, y: other.shared.y + other.length * 0.4, z: other.shared.z};
+        const base = {label: other.id, crouch: 0, lift: 0, rule: pair.rule, wide: true, voice: null as ArkContextCall | null};
+        if (pair.path) {
+            const at = (s: number) => (leading ? chaseLeaderAt(pair.path!, s) : chasePursuerAt(pair.path!, s, pair.home));
+            const p = at(t);
+            const q = at(t + 0.05);
+            const moving = Math.hypot(q.x - p.x, q.z - p.z) > 1e-4;
+            const face = moving ? Math.atan2(q.x - p.x, q.z - p.z) : null;
+            // The pursuer calls as it goes (a territorial rattle, a courtship call); the leader looks back now and then.
+            const type = leading ? null : CROSS_VOICE[pair.rule];
+            const voice = type ? this.crossCall(me, agent, type, 0.8, world.now) : null;
+            const air = pair.kind === "flight";
+            return {...base, action: air ? "sally" : "chase", target: rel(p), speed: 40, look: leading ? null : lookAt, label: leading ? null : other.id, face, lift: air ? p.y : 0, voice};
+        }
+        if (pair.kind === "round" || pair.kind === "spiral") {
+            // Round the centre, the two half a turn apart (the dogs nose to tail; the squirrels one after the other).
+            const dir = crossUnit(pair.leader, pair.pursuer, "round-dir") < 0.5 ? 1 : -1;
+            const gapAngle = pair.kind === "spiral" ? 2.4 : Math.PI;
+            const angle = pair.angle + dir * pair.turn * t - (leading ? 0 : gapAngle);
+            const ramp = Math.min(t / 0.8, 1);
+            const p = roundAt(pair.cx, pair.cz, pair.radius, angle);
+            const target = {x: agent.offset.x + (rel(p).x - agent.offset.x) * ramp, z: agent.offset.z + (rel(p).z - agent.offset.z) * ramp};
+            const face = angle + dir * Math.PI * 0.5;
+            if (pair.kind === "round") {
+                // Head low to the other's flank and tail.
+                const tail = {x: other.shared.x - Math.sin(other.shared.yaw) * other.length * 0.45, y: other.shared.y + other.length * 0.2, z: other.shared.z - Math.cos(other.shared.yaw) * other.length * 0.45};
+                return {...base, action: "approach_kin", target, speed: 2 * len, look: tail, face, crouch: 0.15};
+            }
+            return {...base, action: "chase", target, speed: 40, look: null, label: null, face};
+        }
+        // A groom: the one who started sits by the other's side, facing it, its head working along its back; the other dozes.
+        if (!leading) {
+            const side = crossUnit(pair.pursuer, "groom-side") < 0.5 ? 1 : -1;
+            const sx = Math.cos(other.shared.yaw) * side;
+            const sz = -Math.sin(other.shared.yaw) * side;
+            const gap = other.length * 0.45 + len * 0.35;
+            const spot = {x: other.shared.x + sx * gap, z: other.shared.z + sz * gap};
+            const sway = Math.sin(world.now * 0.9 + crossUnit(pair.pursuer, "sway") * 6) * other.length * 0.3;
+            const back = {x: other.shared.x + Math.sin(other.shared.yaw) * sway, y: other.shared.y + other.length * 0.35, z: other.shared.z + Math.cos(other.shared.yaw) * sway};
+            return {...base, action: "groom", target: rel(spot), speed: 0.8 * len, look: back, face: Math.atan2(other.shared.x - spot.x, other.shared.z - spot.z), wide: false};
+        }
+        return {...base, action: "doze", target: {x: agent.offset.x, z: agent.offset.z}, speed: 0, look: null, label: null, face: null, crouch: 0.3, wide: false};
     }
 
     /**
@@ -1378,6 +2025,8 @@ export class ReactiveLayer {
             agent.choiceUntil = world.now;
             return true;
         };
+        // (Cross reactions: a dog barking at it or running at it, a mob scolding it: the din wakes it.)
+        if (this.crossTargets.has(me.id)) return wake("threat");
         // Its senses asleep.
         const dozing = (agent.dozing ??= {...me, intel: {...p, sight: Math.min(p.sight * SLEEP_SIGHT, Math.max(me.length * 4, 2)), hearing: p.hearing * SLEEP_HEARING}});
         dozing.shared = me.shared;
@@ -1438,6 +2087,26 @@ export class ReactiveLayer {
         if (!this.around) return false;
         const r = Math.max(me.intel.flight * 3, 6);
         return this.around(me.shared.x, me.shared.z, r).some((o) => o.id !== me.id && !o.asleep && this.eats(o, me) && !(o.shared.aloft && !o.intel.hunt.includes("aerial_swoop")));
+    }
+
+    /**
+     * Cross reactions: busy with a recipe of its own, it still breaks off for what it reacts to across kinds, as for a
+     * predator: a cat for a dog close, a small bird on the ground for a big animal walking at it, a goose or swan for a
+     * dog or fox near its young, a tree squirrel up off the ground for a predator below.
+     */
+    private crossThreatNear(me: ReactiveInput): boolean {
+        const cat = hasRole(me.slug, "cat");
+        const bird = flushable(me);
+        const guard = hasRole(me.slug, "waterfowl");
+        const squirrel = hasRole(me.slug, "treeSquirrel") && me.raised;
+        if (!cat && !bird && !guard && !squirrel) return false;
+        return this.around(me.shared.x, me.shared.z, 8).some((o) => {
+            if (o.id === me.id || o.asleep) return false;
+            if (cat) return hasRole(o.slug, "dog");
+            if (bird) return o.shared.moving && o.length > me.length * 3 && Math.hypot(o.shared.x - me.shared.x, o.shared.z - me.shared.z) < 4;
+            if (guard) return hasRole(o.slug, "dog") || hasRole(o.slug, "fox");
+            return hasRole(o.slug, "cat") || hasRole(o.slug, "dog") || hasRole(o.slug, "fox");
+        });
     }
 
     /** A chase close by frightens an animal not much bigger than the chaser (it bolts though it is not the prey). */
@@ -1879,7 +2548,8 @@ export class ReactiveLayer {
             if (limits.bodyAfter > 0 && Math.abs(want.yaw) > limits.yaw) agent.bodyGoal = wrapAngle(agent.bodyYaw + want.yaw);
         } else agent.bodyGoal = 0;
         // At its own pace: big animals turn slower (the behaviour lane's turn rate, 1.8 / length^0.4 rad/s, 0.7–3.5), moving twice that.
-        const rate = Math.min(Math.max(1.8 / Math.pow(Math.max(me.length, 0.1), 0.4), 0.7), 3.5) * (moving || action === "flee" ? 2 : 1);
+        // (Cross reactions: a chase runs as a flight does; a bird on the wing banks round three times as fast again.)
+        const rate = Math.min(Math.max(1.8 / Math.pow(Math.max(me.length, 0.1), 0.4), 0.7), 3.5) * (moving || action === "flee" || action === "chase" ? 2 : 1) * (action === "sally" ? 3 : 1);
         const d = wrapAngle(agent.bodyGoal - agent.bodyYaw);
         agent.bodyYaw = wrapAngle(agent.bodyYaw + Math.sign(d) * Math.min(Math.abs(d), rate * dt, Math.abs(d) * Math.min(dt * 8, 1) + rate * dt * 0.15));
         const relative = look ? lookAngles(head, me.shared.yaw + agent.bodyYaw, look) : want;
