@@ -38,6 +38,7 @@ import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLim
 import type {Signals} from "@/ark-control/meters";
 import {exitJumpOf, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {LEAP_COOLDOWN_S} from "@/ark-control/meters";
+import {porpoiseVyMax} from "@/ark-scene/locomotion/wing-swim";
 
 /** A jump's bounds' slack: its height (m) and time in the air (× and + s); the next may start at this share of the cooldown. */
 export const LEAP_HEIGHT_PAD_M = 0.15;
@@ -325,7 +326,9 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     // paid for from a 3 s bucket that refills a second every five, each step the least time over its base its distance
     // needs at its top (review finding 2; the mover pays every moment over its base, never less).
     let tokens = Math.min(SPRINT_BURST_S, m.sprintTokens + SPRINT_REFILL_PER_S * dt);
-    const cost = dt > 0 && !arc ? burstCost(burstBand(a, p.mode, p.clip), flatD / dt, dt) : 0;
+    // (A porpoiser's leap out of the water spends none of its burst, as the mover: `finishSwim`.)
+    const porpoising = a.porpoise !== null && p.mode === "swim" && p.clip === "leap" && last.clip === "leap";
+    const cost = dt > 0 && !arc && !porpoising ? burstCost(burstBand(a, p.mode, p.clip), flatD / dt, dt) : 0;
     if (cost > 0) {
         tokens -= cost;
         if (tokens < 0) return reject("speed");
@@ -344,7 +347,9 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         // Over its ceiling (it flew off a roof or a rock it was flying over): only coming down, at least at its sink.
         if (p.y > ceilingY(a, cell, ground) && dy > -OVER_CEILING_SINK * dt) return reject("altitude", true);
     }
-    if (p.mode === "swim" && !switching && Math.abs(dy) > a.swim * 0.5 * 1.3 * dt + 0.15) return reject("depth");
+    // (A porpoiser in its leap climbs out and falls back faster than it swims up or down: its arc's own, `porpoiseVyMax`.)
+    const swimVy = a.porpoise && (p.clip === "leap" || last.clip === "leap") ? Math.max(a.swim * 0.5, porpoiseVyMax(a.porpoise, a.D)) : a.swim * 0.5;
+    if (p.mode === "swim" && !switching && Math.abs(dy) > swimVy * 1.3 * dt + 0.15) return reject("depth");
     if (p.mode === "climb" && Math.abs(dy) > Math.max(a.climb, 0.2) * 1.3 * dt + 0.1) return reject("speed");
 
     // 4. The path, every metre of it, and the body against the solids: the mover's own check (`rules.ts` pathVerdict;

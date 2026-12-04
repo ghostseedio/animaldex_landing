@@ -49,7 +49,7 @@ import {flightSpec, flightSpecOf, type FlightSpec} from "@/ark-scene/locomotion/
 import {locoStyle} from "@/ark-scene/locomotion/styles";
 import {airTurnRateOf, insectPathOf, type InsectPath} from "@/ark-scene/locomotion/insect-paths";
 import {SWIM, swimPaces} from "@/ark-scene/locomotion/swim";
-import {wingSwimOf, type Porpoise} from "@/ark-scene/locomotion/wing-swim";
+import {dolphinLeapOf, wingSwimOf, type Porpoise} from "@/ark-scene/locomotion/wing-swim";
 import bodyTable from "@/ark-scene/map/body.json";
 import type {ArkZone} from "@/ark-scene/types";
 
@@ -327,7 +327,8 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         swim,
         swimCruise,
         diveDepth: wing?.diveDepth ?? null,
-        porpoise: wing?.porpoise ?? null,
+        // (A penguin's from its wing-swim row; an oceanic dolphin's at its top swim, PC-FEEL signature movement 14.)
+        porpoise: wing?.porpoise ?? (canSwim ? dolphinLeapOf(slug, swim) : null),
         fly,
         flyCruise,
         dive,

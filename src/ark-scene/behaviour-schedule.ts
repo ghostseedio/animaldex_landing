@@ -31,7 +31,7 @@ import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength,
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
 import {colliderDistance, ofHost, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
-import {hopAt, leapOver, type Hop} from "@/ark-scene/wild-hurdles";
+import {hopAt, leapOver, porpoiseHops, type Hop} from "@/ark-scene/wild-hurdles";
 import {abilitiesOf} from "@/ark-control/species";
 import {jumpOf} from "@/ark-control/jump";
 import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
@@ -2900,6 +2900,8 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
     };
     // (Lane PC-FEEL: the low logs and rocks its kind can jump it jumps, as a steered one does, not always round them.)
     const jump = jumpOf(abilitiesOf(profile.slug));
+    // (PC-FEEL signature movement 14: a porpoiser's leaps on a fast water leg, the steered mover's rule: `wild-hurdles.ts`.)
+    const porpoise = abilitiesOf(profile.slug).porpoise;
     const leaps = (path: NavPoint[]) => leapOver(world.nav, (x, z) => world.sampler.heightAt(x, z), path, jump, bodyR, maxSlopeOf(animal));
     const ground = (a: Spot, b: Spot, beat: ArkBeat = "walk") => {
         const path0 = walkPath(a, b, 900);
@@ -2939,7 +2941,8 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
         }
         if (Math.hypot(last.x - b.x, last.z - b.z) > 0.01) path.push({x: b.x, z: b.z});
         const length = pathLength(path) + Math.abs(b.y - a.y);
-        legs.push({mode: "water", from: a, to: b, path, length, seconds: length / swimSpeed, beat: "swim"});
+        const hops = porpoise ? porpoiseHops(porpoise, pathLength(path), length / swimSpeed, Math.max(surfaceY(world, a.x, a.z) - a.y, 0)) : null;
+        legs.push({mode: "water", from: a, to: b, path, length, seconds: length / swimSpeed, beat: "swim", ...(hops ? {hops} : {})});
     };
     /** The water's edge to cross at: the drinking and shore points nearest a spot. */
     const edgeNear = (p: Spot): Spot | null => waterEdgeNear(world, profile, animal, p);

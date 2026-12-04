@@ -10,6 +10,7 @@
 import type {Collider} from "@/ark-scene/collide/colliders";
 import {colliderDistance} from "@/ark-scene/collide/colliders";
 import type {NavGrid, NavPoint} from "@/ark-scene/behaviour-nav";
+import {porpoiseLeap, type Porpoise} from "@/ark-scene/locomotion/wing-swim";
 
 export type Hop = {
     /** Along the path (m): where it leaves the ground and lands. */
@@ -169,4 +170,20 @@ function liftAt(hops: Hop[], d: number): number {
         }
     }
     return 0;
+}
+
+/**
+ * PC-FEEL signature movement 14 (and the penguins' porpoising, 4): a wild porpoiser's leaps along a fast water leg, the
+ * steered mover's rule (`ark-control/movement.ts` finishSwim): only at its crossover or over and near its top swim, each
+ * leap its arc at the leg's speed (`porpoiseLeap`), one every `every` metres (its leap's share of the run), the first
+ * after a run's swim. `under` (m) how far under the surface it swims there: the arc lifts it out from there. Null: no leap
+ * (too slow, too short). Pure: the leg's length and time only, so every viewer sees the same.
+ */
+export function porpoiseHops(p: Porpoise, total: number, seconds: number, under: number): Hop[] | null {
+    const speed = seconds > 0 ? total / seconds : 0;
+    if (!(speed >= Math.max(p.from, 0.9 * p.speed)) || under > 1.5) return null;
+    const leap = porpoiseLeap(speed, p);
+    const hops: Hop[] = [];
+    for (let a = leap.every - leap.length; a + leap.length <= total - 0.5; a += leap.every) hops.push({a, b: a + leap.length, h: leap.height + Math.max(under, 0)});
+    return hops.length ? hops : null;
 }

@@ -29,7 +29,7 @@ import {arcVerdict, burstBand, capFor, ceilingBase, ceilingY, cellAllows, canSwi
 import {LEAP_COOLDOWN_S, restClip, type Signals} from "@/ark-control/meters";
 import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
 import {GRAVITY, exitJumpOf, jumpArc, jumpBounds, jumpOf} from "@/ark-control/jump";
-import {porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
+import {porpoiseLaunchVy, porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 import {ISLANDS} from "@/ark-control/islands";
 
 export {leapAllows, restingY} from "@/ark-control/rules";
@@ -1024,6 +1024,8 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
     // speed it goes), a ballistic arc at the measured angle, and dives back in.
     if (a.porpoise && cell.depth > Math.max(a.D, 0.6)) {
         if (s.leaping) {
+            // (In the air its burst is not spent: leaping costs less than swimming at that speed, Au & Weihs 1980.)
+            next.sprintTokens = s.sprintTokens;
             vy = s.vy - GRAVITY * dt;
             const y = s.y + vy * dt;
             place();
@@ -1043,16 +1045,18 @@ function finishSwim(next: MoverState, s: MoverState, input: ControlInput, dt: nu
             return next;
         }
         const near = s.y >= level - 0.6 * a.D;
-        const fast = (input.run || input.sprint) && moving && next.speed >= 0.9 * cap && input.vertical >= 0;
-        const leap = porpoiseLeap(next.speed);
+        // (A dolphin only at its crossover speed or over: Au & Weihs 1980.)
+        const fast = (input.run || input.sprint) && moving && next.speed >= Math.max(0.9 * cap, a.porpoise.from) && input.vertical >= 0;
+        const leap = porpoiseLeap(next.speed, a.porpoise);
         next.porpoiseRun = near && fast ? (s.porpoiseRun ?? 0) + step : 0;
         if (near && fast && next.porpoiseRun >= leap.every - leap.length) {
-            // Out from the surface at the angle: its upward speed the arc's, its height (v sin a)^2 / 2g above it.
+            // Out from where it swims at the angle, its height (v sin a)^2 / 2g above the surface: from under it (a dolphin
+            // swims a third of its body down), its upward speed enough to clear the surface by that (`porpoiseLaunchVy`).
             next.leaping = true;
             next.porpoiseRun = 0;
-            next.vy = leap.vy;
+            next.vy = porpoiseLaunchVy(leap, level - s.y);
             place();
-            next.y = Math.max(s.y, level) + next.vy * dt;
+            next.y = s.y + next.vy * dt;
             next.clip = "leap";
             next.pitch = leap.angle * 0.8;
             return next;
