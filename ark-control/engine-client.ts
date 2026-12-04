@@ -123,7 +123,7 @@ function readCheck(b: Obj): SessionCheck | null {
     if (b.hunter !== null && b.hunter !== undefined) {
         const h = b.hunter;
         if (!isObj(h) || !Array.isArray(h.preyKinds) || !isNum(h.dueFrom) || !(h.townKind === null || typeof h.townKind === "string")) return null;
-        hunter = {preyKinds: h.preyKinds.filter((k): k is string => typeof k === "string"), dueFrom: h.dueFrom, townKind: (h.townKind as string | null) ?? null};
+        hunter = {preyKinds: h.preyKinds.filter((k): k is string => typeof k === "string"), dueFrom: h.dueFrom, townKind: (h.townKind as string | null) ?? null, ...(isNum(h.searchM) && h.searchM > 0 && h.searchM <= 2000 ? {searchM: h.searchM} : {})};
     }
     const moves = b.moves.filter((m): m is EngineMove => (ENGINE_MOVES as readonly unknown[]).includes(m));
     return {ok: true, until: b.until, ...facts, hunter, court: b.court, moves, ...(b.pvp === true ? {pvp: true} : {})};

@@ -30,7 +30,7 @@ import type {Abilities} from "@/ark-control/species";
 import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
 import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld, type ChaseFrame} from "@/ark-scene/control/camera";
-import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState} from "@/ark-scene/control/hud";
+import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
 import {behaviourClipsAt, behavioursOf, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
 import {ControlMover, puppetOf, type ControlAnimal, type ControlMoverOptions, type ControlPose, type ControlPuppet, type ControlWorld} from "@/ark-scene/control/mover";
@@ -65,6 +65,8 @@ export interface ControlDriver {
     hurdleWord?(): string | null;
     /** PC-FEEL item 5 (public readiness): the session's time left and today's (s), the server's METER; null: not known yet. */
     limits?(): {sessionLeft: number; dayLeft: number} | null;
+    /** PC-FEEL (resume12): what to do now, one prompt at a time (`LiveDriver.prompt`); none: nothing to say. */
+    prompt?(): SteerPrompt | null;
     /** An engine act has the body (live; practice never has one). */
     hold(on: boolean): void;
     reseed(at: {x: number; z: number; yaw: number}): void;
@@ -201,12 +203,18 @@ export type ControlEvent =
     | {kind: "behaviour"; idx: number; behaviour: string};
 
 /** What a live act button sends: the scene picks the target (PC-SCENE-ACTS: engine discs, food links). */
+export type {SteerPrompt};
+
 export type LiveTargets = {
     strike?: () => StrikeTarget | null;
     /** PC-FEEL steering item 2 (live auto-hunt): the nearest animal its kind eats within 80 m (the scene's `practicePrey`), and where one is drawn (world frame). */
-    prey?: () => HuntTarget | null;
+    prey?: (within?: number) => HuntTarget | null;
     preyAt?: (id: string) => {x: number; z: number} | null;
     court?: () => string | null;
+    /** PC-FEEL (resume12): the nearest animal near enough to hunt it (its detection range, a kind that eats it). */
+    threat?: () => {id: string; name: string; distance: number} | null;
+    /** PC-FEEL (resume12): the nearest it could court as the engine gates it, and whether its kind is in season. `court` is it only in season. */
+    partner?: () => {id: string; name: string; inSeason: boolean} | null;
     /** The species' moves by slot (6–9): an engine move or a narration recipe. */
     moves?: readonly ({kind: "move"; move: EngineMove} | {kind: "narrate"; recipe: NarrateRecipe})[];
 };
@@ -233,6 +241,8 @@ export class LiveDriver implements ControlDriver {
     private readonly canopy: (() => CanopyRangeSource | null) | null;
     /** PC-FEEL item 6: where its range is built round (the server's `rangeAt`), till it is built (the graph loads lazily). */
     private rangeAt: {x: number; z: number} | null = null;
+    /** ARK-FOOD: its kind's prey detection range from the session check (m); the autopilot looks no further. Null: 80 m (the scene's). */
+    private searchM: number | null = null;
 
     constructor(
         private readonly world: ControlWorld,
@@ -280,6 +290,7 @@ export class LiveDriver implements ControlDriver {
         this.mover ??= new ControlMover(this.world, this.animal, {x: at.x, z: at.z, yaw: session.start.yaw, y: session.start.y, mode: session.start.mode}, {bodies: this.bodies, autoJump: true, autoPerch: true});
         // (Lane ARBOREAL's range on the wild island, round where the server builds it: an older server sends no `rangeAt`, so none.)
         if (this.island === "wild" && session.rangeAt && this.canopy) this.rangeAt = session.rangeAt;
+        this.searchM = session.searchM ?? null;
         this.emit({kind: "started", session});
     }
 
@@ -349,7 +360,7 @@ export class LiveDriver implements ControlDriver {
             if (this.spent()) return;
             const target = this.targets.strike?.() ?? null;
             if (target) return this.strikeNow(target);
-            const prey = this.targets.prey?.() ?? null;
+            const prey = this.targets.prey?.(this.searchM ?? undefined) ?? null;
             if (prey) this.startHunt(prey, nowMs);
         } else {
             const partner = this.targets.court?.() ?? null;
@@ -430,7 +441,7 @@ export class LiveDriver implements ControlDriver {
             if (b.kind === "hunt") {
                 // Hunting costs stamina (meters.ts, the server's own gate): spent, it rests first. Never greyed without why.
                 if (this.hunt) return {...base, enabled: true, why: HUD_WORDS.huntOn};
-                const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.targets.strike?.() && !this.targets.prey?.() ? HUD_WORDS.greyed.noPrey : null;
+                const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.targets.strike?.() && !this.targets.prey?.(this.searchM ?? undefined) ? HUD_WORDS.greyed.noPrey : null;
                 // Not hungry, it still hunts (a sated kill is left as a carcass): usable, saying so.
                 return {...base, enabled: why === null, why: why ?? (this.sated() ? HUD_WORDS.sated : null)};
             }
@@ -440,6 +451,33 @@ export class LiveDriver implements ControlDriver {
             }
             return {...base, enabled: true, why: null};
         });
+    }
+
+    /**
+     * PC-FEEL (resume12): what to do now, highest first, from the same gates the presses use (never a press that will be
+     * refused): a predator near enough to hunt it; prey to strike or to hunt (in its kind's detection range, `searchM`,
+     * not spent); a partner the engine would let it court, in season (out of season: said, no press); stamina low; hungry.
+     */
+    prompt(): SteerPrompt | null {
+        if (!this.mover) return null;
+        const hasHunt = this.buttons.some((b) => b.kind === "hunt");
+        const hasCourt = this.buttons.some((b) => b.kind === "court");
+        const threat = this.targets.threat?.() ?? null;
+        if (threat) return {tone: "danger", text: HUD_WORDS.prompts.threat(threat.name), glow: null};
+        const free = this.pending.size === 0 && !this.hunt;
+        if (hasHunt && free && !this.spent()) {
+            const prey = this.targets.prey?.(this.searchM ?? undefined) ?? null;
+            if (prey) return {tone: "hunt", text: HUD_WORDS.prompts.prey(prey.name), glow: "hunt"};
+        }
+        if (hasCourt && this.pending.size === 0) {
+            const partner = this.targets.partner?.() ?? null;
+            if (partner?.inSeason && this.targets.court?.()) return {tone: "court", text: HUD_WORDS.prompts.partner(partner.name), glow: "court"};
+            if (partner && !partner.inSeason) return {tone: "info", text: HUD_WORDS.prompts.outOfSeason(partner.name), glow: null};
+        }
+        // (Below the exhausted line it can no longer run, nor strike: meters.ts `STRIKE_MIN_STAMINA`.)
+        if (this.meter && this.meter.stamina < STRIKE_MIN_STAMINA) return {tone: "info", text: HUD_WORDS.prompts.rest, glow: null};
+        if (hasHunt && !this.hunt && this.meter && !this.sated()) return {tone: "info", text: HUD_WORDS.prompts.hungry, glow: null};
+        return null;
     }
 
     abilities(): Abilities | null {
@@ -503,6 +541,8 @@ export type PlayerControlOptions = {
     /** The HUD's host (null: the page draws its own from `hud()`). */
     hudHost?: HTMLElement | null;
     name: string;
+    /** PC-FEEL (resume12): its kind, for the first-session steps card (shown once per kind). */
+    slug?: string;
     touch: boolean;
     /** Drags look round through the chase view (live: OrbitControls is off); false keeps the page's own camera. */
     look: boolean;
@@ -538,6 +578,7 @@ export class PlayerControl {
             this.hudView = new ControlHud(o.hudHost, {
                 kind: driver.kind,
                 name: o.name,
+                slug: o.slug,
                 touch: o.touch,
                 onStop: () => this.requestStop(),
                 onAction: (index) => this.act({kind: "button", index}),
@@ -596,8 +637,10 @@ export class PlayerControl {
             this.hudAt = now;
             const line = this.line && this.line.until > now ? this.line.text : null;
             const blocked = frame?.pose.blocked ? HUD_WORDS.blocked[frame.pose.blocked] : (this.driver.hurdleWord?.() ?? null);
-            const actions = this.driver.actions();
-            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars: this.o.bars?.() ?? null, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions, left: this.driver.limits?.() ?? null, goal: goalLine(actions)});
+            // (PC-FEEL resume12: one prompt, and the button it points to glows.)
+            const prompt = frame ? (this.driver.prompt?.() ?? null) : null;
+            const actions = this.driver.actions().map((action) => (prompt?.glow && action.id === prompt.glow && action.enabled ? {...action, glow: true} : action));
+            this.hudView.update({stamina: frame?.stamina ?? 1, habitat: frame?.habitat ?? 1, bars: this.o.bars?.() ?? null, notice: blocked, line, buttons: frame && a ? hudButtons(a, frame.pose.mode, jumpOf(a) !== null) : [], actions, left: this.driver.limits?.() ?? null, goal: goalLine(actions), prompt});
         }
         return {frame, camera: this.cameraPose};
     }

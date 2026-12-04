@@ -620,9 +620,23 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** Practice (PC-FEEL rule C): the steered one displays (`clips`: its display's states): its partner answers; the line to show. */
     practiceCourt?: (id: string, clips: readonly string[]) => {line: string} | null;
     /** Practice (PC-FEEL item 3): the nearest prey the steered one's kind eats (food links and size), or null: none near. */
-    practicePrey?: (id: string) => {id: string; name: string; length: number; flight: number} | null;
+    /** `within` (m): ARK-FOOD's `searchM`, its kind's prey detection range (absent: 80 m). */
+    practicePrey?: (id: string, within?: number) => {id: string; name: string; length: number; flight: number} | null;
     /** Live (PC-FEEL item 3): what Hunt strikes now: the nearest animal its kind eats within a strike's reach, or null. */
     liveStrike?: (id: string) => {kind: "animal"; id: string} | null;
+    /**
+     * Live (resume12, guidance while steering): the nearest awake wild predator of its kind's (the food links' rule,
+     * `canEat`) within that predator's detection range (the engine's `detectionRange`, positions atlas), or null.
+     */
+    liveThreat?: (id: string) => {id: string; name: string; distance: number} | null;
+    /**
+     * Live (resume12): the nearest possible partner by the engine's Court gates the page can check (its kind, wild, not
+     * kept, both adults, the other recorded sex, the same breeding place, their home discs touching), and whether its
+     * kind is in season (not dormant); null: none.
+     */
+    liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
+    /** An animal's name (its card's), or null. */
+    nameOf?: (id: string) => string | null;
     /** Practice (PC-FEEL item 3): where an animal is drawn now (its prey's), or null: not drawn. */
     practicePreyAt?: (id: string) => {x: number; z: number} | null;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */

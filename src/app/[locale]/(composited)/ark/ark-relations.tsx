@@ -38,6 +38,28 @@ const CHAIN_KINDS = 3;
 const REFRESH_MS = 2000;
 
 /**
+ * Its species' food links (the public `/api/ark/food-chain` read the time-left estimate shares: one read per species per
+ * visit, none for a kept animal); `linksRead` once there is nothing more to wait for. The card and the steering lines.
+ */
+export function useArkFoodLinks(animal: ArkAnimal): {links: ArkFoodChainEntry | null; linksRead: boolean} {
+    const slug = animal.model_slug;
+    const needsLinks = arkHuntingRegion(animal) !== null && isArkFoodChainSlug(slug);
+    const [entry, setEntry] = useState<{slug: string; entry: ArkFoodChainEntry | null} | null>(null);
+    useEffect(() => {
+        if (!needsLinks) return;
+        let off = false;
+        void arkTimeLeftFetch(`/api/ark/food-chain?species=${encodeURIComponent(slug)}`).then((body) => {
+            const read = (body as {entry?: ArkFoodChainEntry} | null)?.entry;
+            if (!off) setEntry({slug, entry: read && Array.isArray(read.eats) && Array.isArray(read.eatenBy) ? read : null});
+        });
+        return () => {
+            off = true;
+        };
+    }, [slug, needsLinks]);
+    return {links: entry?.slug === slug ? entry.entry : null, linksRead: !needsLinks || entry?.slug === slug};
+}
+
+/**
  * The tapped animal's relations on its card (lane ARK-RELATION-LINES): the nearest that could hunt it, that it eats, and
  * that could be its mate, as text (each name selects that animal), with a line to each across the island while "Lines"
  * is on (the viewer's choice, kept in this browser; on by default). Its species' food links are the public
@@ -55,21 +77,7 @@ export default function ArkRelationsPanel({animal, snapshot, scene, words, local
     }, []);
     const kept = arkHuntingRegion(animal) === null;
     const slug = animal.model_slug;
-    const needsLinks = !kept && isArkFoodChainSlug(slug);
-    const [entry, setEntry] = useState<{slug: string; entry: ArkFoodChainEntry | null} | null>(null);
-    useEffect(() => {
-        if (!needsLinks) return;
-        let off = false;
-        void arkTimeLeftFetch(`/api/ark/food-chain?species=${encodeURIComponent(slug)}`).then((body) => {
-            const read = (body as {entry?: ArkFoodChainEntry} | null)?.entry;
-            if (!off) setEntry({slug, entry: read && Array.isArray(read.eats) && Array.isArray(read.eatenBy) ? read : null});
-        });
-        return () => {
-            off = true;
-        };
-    }, [slug, needsLinks]);
-    const links = entry?.slug === slug ? entry.entry : null;
-    const linksRead = !needsLinks || entry?.slug === slug;
+    const {links, linksRead} = useArkFoodLinks(animal);
 
     // The relations, nearest first, worked out again every couple of seconds while the card is open.
     const [relations, setRelations] = useState<{id: string; value: ArkRelations; key: string} | null>(null);

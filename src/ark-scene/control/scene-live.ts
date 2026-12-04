@@ -67,8 +67,11 @@ export type SceneForControl = {
     /** PC-FEEL (owner 2026-12-04, "merge them"): an animal's own bars as its selection box shows them, for the HUD. */
     animalBars?: (id: string) => import("@/lib/ark-animal-status").ArkStatusBars | null;
     liveStrike?: (id: string) => {kind: "animal"; id: string} | null;
-    livePrey?: (id: string) => {id: string; name: string; length: number; flight: number} | null;
+    livePrey?: (id: string, within?: number) => {id: string; name: string; length: number; flight: number} | null;
     livePreyAt?: (id: string) => {x: number; z: number} | null;
+    /** PC-FEEL (resume12): the nearest near enough to hunt it, and the nearest it could court (`ArkSceneHandle`). */
+    liveThreat?: (id: string) => {id: string; name: string; distance: number} | null;
+    liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
     /** Lane SURFACES: the record's logging as drawn now, which the terrain follows (`ark-control/forest.ts`). */
     forestNow?: () => import("@/ark-control/forest").ForestNow | null;
 };
@@ -179,7 +182,18 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         {x: drawn.x + up.dx, z: drawn.z + up.dz, yaw: drawn.yaw, y: up.y, mode: up.mode},
         {url: o.url, island: world.island, tier: o.tier, client: "web", appVersion: o.appVersion, visibility: typeof document === "undefined" ? null : document},
         // (PC-FEEL item 3: Hunt's target, the nearest animal its kind eats in a strike's reach; nothing before it was wired.)
-        {strike: () => scene.liveStrike?.(id) ?? null, prey: () => scene.livePrey?.(id) ?? null, preyAt: (preyId) => scene.livePreyAt?.(preyId) ?? null},
+        // (PC-FEEL resume12: the prompts' threat and partner; Court's target only in season, so its press is never refused for it.)
+        {
+            strike: () => scene.liveStrike?.(id) ?? null,
+            prey: (within) => scene.livePrey?.(id, within) ?? null,
+            preyAt: (preyId) => scene.livePreyAt?.(preyId) ?? null,
+            threat: () => scene.liveThreat?.(id) ?? null,
+            partner: () => scene.liveCourt?.(id) ?? null,
+            court: () => {
+                const partner = scene.liveCourt?.(id) ?? null;
+                return partner?.inSeason ? partner.id : null;
+            }
+        },
         emit,
         {onStatus: (status) => o.onNote({kind: "status", animalId: id, status})},
         {hasClip: scene.puppetClips(ask.slug), acts: ask.acts ?? {}, bodies: scene.animalBodies?.(ask.animalId) ?? null, canopy: scene.liveCanopy ?? null}
@@ -189,6 +203,7 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         camera: cameraWorldOf(world.sampler),
         hudHost: scene.el,
         name: ask.name,
+        slug: ask.slug,
         touch: touchDevice(),
         look: false,
         holdInteraction: scene.holdInteraction,

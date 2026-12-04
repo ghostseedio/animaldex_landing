@@ -322,6 +322,7 @@ import {sameArkRead, sameJson} from "@/ark-scene/runtime/same";
 import {warmShaders} from "@/ark-scene/runtime/load";
 import {arkOutside} from "@/ark-scene/live-budget";
 import {HuntingLayer, loadPositionsAtlas} from "@/ark-scene/hunting";
+import {arkSpeciesKey} from "@/lib/ark-population";
 import {arkCatchChance, arkEatSoon, arkEatSoonOn, arkEatSoonPercent, arkStalkCueOn} from "@/lib/ark-eat-soon";
 import {ARK_WATCH_HIDDEN, ARK_WATCH_IDLE, ARK_WATCH_MOST, arkWatchGiveUp, arkWatchNext, arkWatchParam, arkWatchStart, type ArkWatchCandidate, type ArkWatchKind} from "@/lib/ark-watch";
 import {LiveMeals, type MealAct} from "@/ark-scene/live-meals";
@@ -402,7 +403,7 @@ import {ContinuityCounter, continuityStep, type ContinuityState} from "@/ark-sce
 import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-scene/positions/release-path";
 import {planRunning} from "@/ark-scene/plan-hold";
 import {dotBetween, dotFollowed, type DotTrack} from "@/ark-scene/dot-follow";
-import {sheetOf, type Atlas} from "@/ark-scene/positions/positions";
+import {detectionRange, homeOf, sheetOf, type Atlas} from "@/ark-scene/positions/positions";
 import {wireZoneCapacity} from "@/ark-scene/map/capacity";
 import {arkSeenKind, type ArkSeenAct} from "@/lib/ark-live-log";
 import {l2BodyChannel, l2BodyUniforms, l2ClipBake, l2FlightFrame, l2FlightGate, l2LandingNow, l2Sidewind, l2SurfaceGuard, l2SwimRate, newL2Motion, type L2Motion} from "@/ark-scene/locomotion/l2-scene";
@@ -2413,6 +2414,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     };
     /** Encounter hunting: due predators' forays (off until the hunting read says the Ark hunts by encounter). */
     const hunting = new HuntingLayer();
+    /** resume12: the positions atlas for the steered animal's threat and Court checks (loaded on its first ask). */
+    let steerAtlas: Atlas | null = null;
     /** The stalking cue: hunters out on their forays now with a high chance of a catch soon (by id: that chance). */
     let stalkers = new Map<string, number>();
     let stalkersAt = -Infinity;
@@ -14868,7 +14871,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );
@@ -15042,14 +15045,15 @@ const walkOf = (slug: string): number => {
         },
         // (PC-FEEL item 3: the nearest prey its kind really eats, `canEat` (its food groups and species, in its size range),
         // drawn within 80 m and on the ground or in the water (a flyer's prey in the air too); and where one is drawn.)
-        practicePrey: (id: string) => {
+        practicePrey: (id: string, within?: number) => {
             const me = findEntry(id);
             if (!me?.middle) return null;
             const mine = intelProfile(me.animal.model_slug, null, me.stats.intelligence);
             const rig = rigs.get(me.animal.model_slug);
             const flies = (rig ? rigFlies(rig) : false) || mine.plan === "flying_bird";
             let best: Entry | null = null;
-            let bd = 80;
+            // (ARK-FOOD: within its kind's prey detection range when the session check gave one (`searchM`), else 80 m.)
+            let bd = within ?? 80;
             for (const e of allEntries()) {
                 if (e === me || !e.middle || e.visitor || e.place.burrow) continue;
                 const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
@@ -15090,6 +15094,57 @@ const walkOf = (slug: string): number => {
             const e = findEntry(id);
             return e?.middle ? {x: e.middle.x, z: e.middle.z} : null;
         },
+        // resume12 (guidance while steering): who threatens it, who it could court, by the engine's own rules.
+        liveThreat: (id: string) => {
+            const me = findEntry(id);
+            if (!me?.middle) return null;
+            if (!steerAtlas) void loadPositionsAtlas().then((a) => (steerAtlas = a)).catch(() => undefined);
+            const mine = intelProfile(me.animal.model_slug, null, me.stats.intelligence);
+            let best: Entry | null = null;
+            let bd = Infinity;
+            for (const e of allEntries()) {
+                if (e === me || !e.middle || e.visitor || e.held || e.animal.enclosure || e.animal.area || (e.sleepNow?.t ?? 0) > 0.3) continue;
+                const d = Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z);
+                if (d >= bd) continue;
+                const sheet = steerAtlas ? sheetOf(steerAtlas, e.animal.model_slug, e.animal.island ?? "wild") : null;
+                if (!sheet || d > detectionRange(sheet)) continue;
+                const theirs = intelProfile(e.animal.model_slug, null, e.stats.intelligence);
+                if (!canEat(theirs, mine, e.sched?.profile.size ?? null, me.sched?.profile.size ?? null)) continue;
+                best = e;
+                bd = d;
+            }
+            return best ? {id: best.animal.id, name: best.animal.name, distance: bd} : null;
+        },
+        liveCourt: (id: string) => {
+            const me = findEntry(id);
+            if (!me?.middle) return null;
+            if (!steerAtlas) void loadPositionsAtlas().then((a) => (steerAtlas = a)).catch(() => undefined);
+            const a = me.animal;
+            if (!steerAtlas || (a.island ?? "wild") !== "wild" || a.enclosure || a.area || !a.sex) return null;
+            const adult = (e: Entry) => {
+                const stage = liveliness.ageOf(e)?.stage ?? "adult";
+                return stage === "adult" || stage === "old";
+            };
+            const homeFor = (x: ArkAnimal) => homeOf(steerAtlas!, {island: "wild", zone: x.zone, slug: x.model_slug, speciesId: x.species_profile_id, slot: x.slot ?? 0, rank: x.slot_rank ?? 0});
+            const mine = homeFor(a);
+            if (!mine || !adult(me)) return null;
+            const kind = arkSpeciesKey(a);
+            let best: Entry | null = null;
+            let bd = Infinity;
+            for (const e of allEntries()) {
+                const b = e.animal;
+                if (e === me || e.visitor || arkSpeciesKey(b) !== kind || (b.island ?? "wild") !== "wild" || b.enclosure || b.area || !b.sex || b.sex === a.sex || !adult(e)) continue;
+                const theirs = homeFor(b);
+                if (!theirs || Math.hypot(theirs.x - mine.x, theirs.z - mine.z) > theirs.r + mine.r) continue;
+                const d = e.middle ? Math.hypot(e.middle.x - me.middle.x, e.middle.z - me.middle.z) : Infinity;
+                if (d >= bd) continue;
+                best = e;
+                bd = d;
+            }
+            if (!best) return null;
+            return {id: best.animal.id, name: best.animal.name, inSeason: !dormantKinds.has(a.kind_species_profile_id || a.species_profile_id || "")};
+        },
+        nameOf: (id: string) => findEntry(id)?.animal.name ?? null,
         // (PC-FEEL: its rig in, still loading, or none listed for its kind: the buttons say which.)
         puppetRig: (slug: string) => (rigs.get(slug) ? "ready" : rigs.available(slug) ? "loading" : "none"),
         practiceSampler: (id?: string) => {

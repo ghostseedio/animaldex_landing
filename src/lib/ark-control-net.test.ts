@@ -320,3 +320,50 @@ test("net: live auto-hunt (PC-FEEL steering item 2): Hunt with prey near walks i
     driver.act({kind: "button", index: hunt});
     assert.ok(events.some((e) => e.kind === "line" && /Left the rabbit alone/.test(e.line)));
 });
+
+test("net (PC-FEEL resume12): the session check's searchM reaches the page; prompts one at a time, highest first, never a press that will be refused", async () => {
+    const {clock, store, engine, room, timers, socket, sockets} = setup();
+    engine.check = {ok: true, until: 100.5, hunter: {preyKinds: [], dueFrom: 99, townKind: null, searchM: 35}, court: true, moves: ["food_cache", "display"]};
+    const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
+    const events: ControlEvent[] = [];
+    const minted = await store.mint(USER_A, ANIMAL_FOX, "wild", TEST_KEY);
+    const asked: Array<number | undefined> = [];
+    let threat: {id: string; name: string; distance: number} | null = {id: "w", name: "gray wolf", distance: 40};
+    let prey: {id: string; name: string; length: number; flight: number} | null = {id: "r", name: "rabbit", length: 0.4, flight: 20};
+    let partner: {id: string; name: string; inSeason: boolean} | null = {id: "v", name: "coyote", inSeason: true};
+    const driver = new LiveDriver(
+        world,
+        {id: ANIMAL_FOX, slug: "coyote", zone: "grassland", area: null},
+        minted.ok ? minted.ticket : "",
+        {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"},
+        {url: "wss://x/live/v1/live", island: "wild", tier: "high", socket, timers, now: clock.now},
+        {prey: (within) => (asked.push(within), prey), threat: () => threat, partner: () => partner, court: () => (partner?.inSeason ? partner.id : null)},
+        (e) => events.push(e),
+        {},
+        {acts: {hunting: true, mating: true}}
+    );
+    assert.equal(driver.prompt(), null, "nothing before the body is there");
+    sockets[0].open();
+    await until(() => events.some((e) => e.kind === "started"), "control-ok");
+    assert.equal(driver.net.ownSession()!.searchM, 35, "control-ok carries the check's searchM");
+    room.tick();
+    await settle(3);
+    const has = (id: string) => driver.buttons.some((b) => b.kind === id);
+    assert.ok(has("hunt") && has("court"), "a coyote hunts and courts (its buttons by its kind)");
+    // A predator near: get away, first of all; no button glows.
+    assert.deepEqual(driver.prompt(), {tone: "danger", text: "A gray wolf is near: get away", glow: null});
+    threat = null;
+    // Prey in its detection range (the check's 35 m, not 80): press Hunt.
+    assert.deepEqual(driver.prompt(), {tone: "hunt", text: "Rabbit in reach: press Hunt", glow: "hunt"});
+    assert.equal(asked.at(-1), 35);
+    prey = null;
+    // A partner the engine would let it court, in season: Court glows, and Court is usable.
+    assert.deepEqual(driver.prompt(), {tone: "court", text: "Coyote nearby: press Court", glow: "court"});
+    assert.equal(driver.actions().find((a) => a.id === "court")!.enabled, true);
+    // Out of season: said, no press offered, and Court greyed with why (never refused at the press).
+    partner = {id: "v", name: "coyote", inSeason: false};
+    assert.deepEqual(driver.prompt(), {tone: "info", text: "Coyote nearby, not in season", glow: null});
+    assert.equal(driver.actions().find((a) => a.id === "court")!.enabled, false);
+    driver.stop();
+    await settle(3);
+});

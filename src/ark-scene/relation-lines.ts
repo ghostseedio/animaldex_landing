@@ -36,6 +36,8 @@ const CHIP_PAD = 5;
 export type ArkRelationLinesHandle = {
     set: (selected: string | null, lines: readonly ArkRelationLine[]) => void;
     setReducedMotion: (reduced: boolean) => void;
+    /** PC-FEEL (resume12): the whole layer's opacity, 0..1 (the steered animal's lines go lighter while it moves fast). */
+    setAlpha?: (alpha: number) => void;
     dispose: () => void;
 };
 
@@ -344,6 +346,10 @@ export function mountArkRelationLines(scene: Scene, options: {onPick: (id: strin
         },
         setReducedMotion: (value) => {
             reduced = value;
+        },
+        setAlpha: (alpha) => {
+            const value = String(Math.round(Math.min(Math.max(alpha, 0), 1) * 100) / 100);
+            if (canvas.style.opacity !== value) canvas.style.opacity = value;
         },
         dispose: () => {
             if (raf) cancelAnimationFrame(raf);

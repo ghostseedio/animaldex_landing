@@ -477,7 +477,7 @@ export type TextToClient =
     | {t: "joined"; idx: number; animalId: string; slug: string; island: IslandId; label: string; named: boolean}
     | {t: "left"; idx: number}
     | {t: "presence"; idx: number; label: string; named: boolean}
-    | {t: "control-ok"; sessionId: string; resumeToken: string; idx: number; animalId: string; slug: string; start: StartPose; sessionLeft: number; dayLeft: number; stamina: number; /** PC-FEEL item 6: where its canopy range is built round (`canopy-live.ts`): its first start, kept over a resume. Optional (an older server sends none). */ rangeAt?: {x: number; z: number}}
+    | {t: "control-ok"; sessionId: string; resumeToken: string; idx: number; animalId: string; slug: string; start: StartPose; sessionLeft: number; dayLeft: number; stamina: number; /** PC-FEEL item 6: where its canopy range is built round (`canopy-live.ts`): its first start, kept over a resume. Optional (an older server sends none). */ rangeAt?: {x: number; z: number}; /** PC-FEEL (ARK-FOOD): its kind's prey detection range from the session check (m): Hunt glows only within it. Absent: none sent. */ searchM?: number}
     | {t: "control-denied"; reason: ControlDeniedReason}
     | {t: "released"; reason: ReleaseReason}
     | {t: "notice"; key: NoticeKey}
@@ -664,7 +664,7 @@ export function parseServerText(text: unknown): TextToClient | null {
             const isRangeAt = (v: unknown): v is {x: number; z: number} => typeof v === "object" && v !== null && isFiniteNum((v as {x: unknown}).x) && isFiniteNum((v as {z: unknown}).z);
             const start = readStartPose(m.start);
             return isUuid(m.sessionId) && typeof m.resumeToken === "string" && TOKEN.test(m.resumeToken) && isIdx(m.idx) && isUuid(m.animalId) && typeof m.slug === "string" && m.slug.length <= 120 && start && isFiniteNum(m.sessionLeft) && isFiniteNum(m.dayLeft) && isFiniteNum(m.stamina)
-                ? {t: "control-ok", sessionId: m.sessionId, resumeToken: m.resumeToken, idx: m.idx, animalId: m.animalId, slug: m.slug, start, sessionLeft: m.sessionLeft, dayLeft: m.dayLeft, stamina: m.stamina, ...(isRangeAt(m.rangeAt) ? {rangeAt: {x: m.rangeAt.x, z: m.rangeAt.z}} : {})}
+                ? {t: "control-ok", sessionId: m.sessionId, resumeToken: m.resumeToken, idx: m.idx, animalId: m.animalId, slug: m.slug, start, sessionLeft: m.sessionLeft, dayLeft: m.dayLeft, stamina: m.stamina, ...(isRangeAt(m.rangeAt) ? {rangeAt: {x: m.rangeAt.x, z: m.rangeAt.z}} : {}), ...(typeof m.searchM === "number" && Number.isFinite(m.searchM) && m.searchM > 0 && m.searchM <= 2000 ? {searchM: m.searchM} : {})}
                 : null;
         }
         case "control-denied":

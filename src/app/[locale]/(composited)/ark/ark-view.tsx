@@ -149,6 +149,8 @@ type ArkAnimalCardModule = Awaited<ReturnType<typeof loadArkAnimalCard>>;
 /** Only for a tap before the idle preload is in; once it is, the page renders the loaded card itself (no suspend), so
  * the card is in the DOM on the same render as before and the band's height (`--ark-card-h`, the view inset) is read at once. */
 const ArkAnimalCardLazy = lazy(() => loadArkAnimalCard().then((module) => ({default: module.ArkAnimalCard})));
+/** PC-FEEL (resume12): the steered animal's relation lines while it is steered (its card is closed then). */
+const ArkSteerLines = lazy(() => import("@/app/[locale]/(composited)/ark/ark-steer-lines"));
 
 function storage(): Storage | null {
     try {
@@ -517,6 +519,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         };
     }, [ready, controlSignedIn, liveConfig]);
     const controlOffered = offersControl(liveConfig);
+    const steered = useMemo(() => (controlling ? snapshot?.animals.find((animal) => animal.id === controlling) ?? null : null), [controlling, snapshot]);
     // (The scene's notes: the HUD has the session itself; the page says only a refusal or an end.)
     const onControlNote = useCallback((note: ArkControlNote) => {
         if (note.kind === "started") {
@@ -1595,6 +1598,12 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                 <ArkToast role="status" aria-live="polite" className="!w-auto" data-testid="ark-control-note">
                                     <p className="min-w-0 text-[13px] font-semibold">{controlNote}</p>
                                 </ArkToast>
+                            ) : null}
+
+                            {steered ? (
+                                <Suspense fallback={null}>
+                                    <ArkSteerLines key={steered.id} animal={steered} snapshot={snapshot} scene={sceneOf} words={words} />
+                                </Suspense>
                             ) : null}
 
                             {controlEnd ? (

@@ -21,6 +21,7 @@ import type {KindButton} from "@/ark-control/behaviours";
 import {keyForButton, STICK_RADIUS_PX, stickTilt, type HeldButton, type PressButton, type Tilt} from "@/ark-scene/control/input";
 import {ARK_BAR_COLOUR, ARK_BAR_UNKNOWN, arkBarIconSvg, arkBarRows, type ArkBarKey} from "@/ark-scene/bar-set";
 import type {ArkStatusBars} from "@/lib/ark-animal-status";
+import {arkRelationLinesOn, arkSetRelationLinesOn} from "@/lib/ark-relation-lines-pref";
 
 /** The Ark's glass (`ark-world-tools.tsx` ARK_GLASS: the same classes; a test keeps them in step). */
 export const HUD_GLASS = "ark-glass border border-white/[0.14] text-[#fffcf4]";
@@ -54,6 +55,26 @@ export const HUD_WORDS = {
     /** A sated hunter's kill (`ate: false`): it leaves the carcass for scavengers. */
     caughtSated: "Caught, but it isn't hungry: it leaves the carcass",
     bond: "They paired: the Ark decides at the next breeding",
+    /** PC-FEEL (resume12): the one prompt while steering (`LiveDriver.prompt`), highest first. */
+    prompts: {
+        threat: (name: string) => `A ${name} is near: get away`,
+        prey: (name: string) => `${cap(name)} in reach: press Hunt`,
+        partner: (name: string) => `${cap(name)} nearby: press Court`,
+        outOfSeason: (name: string) => `${cap(name)} nearby, not in season`,
+        rest: "Stamina low: stop and let it rest",
+        hungry: "Hungry: follow the blue line to food"
+    },
+    /** PC-FEEL (resume12): the first-session card, once per kind. */
+    steps: {
+        title: "How to play",
+        food: "Follow the blue line to food",
+        danger: "Red line: danger, keep away",
+        partner: "Yellow line: a partner. Court it to breed",
+        rest: "When stamina runs low, stop and it rests",
+        ok: "Got it"
+    },
+    /** PC-FEEL (resume12): the relation lines' switch on the HUD (the page's own "Lines" switch, the same choice). */
+    lines: "Lines",
     made: "Done"
 } as const;
 
@@ -97,7 +118,32 @@ export function buttonLabel(b: KindButton): string {
 }
 
 /** One of the kind's buttons (its place in `buttonsOf`), with its word: usable, or greyed with why. */
-export type ActionState = {index: number; id: string; label: string; enabled: boolean; why: string | null};
+export type ActionState = {index: number; id: string; label: string; enabled: boolean; why: string | null; /** PC-FEEL (resume12): the prompt points to it. */ glow?: boolean};
+
+/** PC-FEEL (resume12): the one prompt the HUD shows while steering; `glow` the button it points to. */
+export type SteerPrompt = {tone: "danger" | "hunt" | "court" | "info"; text: string; glow: "hunt" | "court" | null};
+
+function cap(name: string): string {
+    return name ? name[0].toUpperCase() + name.slice(1) : name;
+}
+
+/** PC-FEEL (resume12): the first-session card's three steps, from what its kind can do (its buttons). */
+export function steerSteps(actions: readonly Pick<ActionState, "id">[]): string[] {
+    const hunts = actions.some((a) => a.id === "hunt");
+    const courts = actions.some((a) => a.id === "court");
+    const steps: string[] = [];
+    if (hunts) steps.push(HUD_WORDS.steps.food);
+    steps.push(HUD_WORDS.steps.danger);
+    if (courts) steps.push(HUD_WORDS.steps.partner);
+    if (steps.length < 3) steps.push(HUD_WORDS.steps.rest);
+    return steps.slice(0, 3);
+}
+
+/** The prompt's colour by tone: the relation lines' own (`ARK_RELATION_STYLE`: predator, prey, partner; a test keeps them in step). */
+export const PROMPT_COLOUR: Record<SteerPrompt["tone"], string> = {danger: "#ff7a45", hunt: "#56b4e9", court: "#f0e442", info: "rgba(255, 255, 255, 0.14)"};
+
+/** The steps card's mark in this browser: shown once per kind. */
+export const STEER_STEPS_KEY = "ark-steer-steps:";
 
 /** A button's stable id: the behaviour's id, or `hunt` / `court`. */
 export function buttonId(b: KindButton): string {
@@ -108,6 +154,8 @@ export type HudOptions = {
     /** Practice (decision 534) or a live session. */
     kind: "practice" | "live";
     name: string;
+    /** PC-FEEL (resume12): its kind, for the steps card (live only; absent: none). */
+    slug?: string;
     touch: boolean;
     onStop: () => void;
     /** A button by its place in the kind's list. */
@@ -130,6 +178,8 @@ export type HudState = {
     left?: {sessionLeft: number; dayLeft: number} | null;
     /** PC-FEEL item 5: what to do, in one line (`goalLine`). */
     goal?: string | null;
+    /** PC-FEEL (resume12): what to do now (`LiveDriver.prompt`). */
+    prompt?: SteerPrompt | null;
 };
 
 /** A time left as a player reads it: "18 min", "1 min 05 s" under two minutes, "0 s". */
@@ -166,6 +216,8 @@ export class ControlHud {
     private readonly goal: HTMLSpanElement;
     private readonly left: HTMLSpanElement;
     private readonly line: HTMLParagraphElement;
+    private readonly prompt: HTMLParagraphElement;
+    private stepsDone = false;
     private readonly buttons: HTMLDivElement;
     private readonly knob: HTMLSpanElement | null;
     private shown = "";
@@ -188,11 +240,33 @@ export class ControlHud {
         stop.setAttribute("aria-label", HUD_WORDS.stop);
         stop.addEventListener("click", () => o.onStop());
         row.append(stop);
+        // (PC-FEEL resume12: the lines while steering, on by default; the same choice as the world's "Lines" switch.)
+        if (o.kind === "live") {
+            const lines = el("button", `${BTN} ${HUD_GLASS}`, HUD_WORDS.lines);
+            lines.type = "button";
+            lines.dataset.arkLines = "";
+            const show = (on: boolean) => {
+                lines.setAttribute("aria-pressed", on ? "true" : "false");
+                lines.classList.toggle("opacity-60", !on);
+            };
+            show(arkRelationLinesOn());
+            lines.addEventListener("click", () => {
+                const on = !arkRelationLinesOn();
+                arkSetRelationLinesOn(on);
+                show(on);
+            });
+            row.append(lines);
+        }
         top.append(row);
         if (!o.touch) top.append(el("p", "rounded-lg bg-black/45 px-2.5 py-1 text-center text-[12px] text-white/90", HUD_WORDS.keysHint));
         this.line = el("p", `${HUD_GLASS} hidden rounded-full px-3 py-1.5 text-center text-[13px] font-semibold`);
         this.line.setAttribute("aria-live", "polite");
         top.append(this.line);
+        // (PC-FEEL resume12: the prompt, one at a time; its tone's colour, the relation lines' own.)
+        this.prompt = el("p", `${HUD_GLASS} hidden rounded-full px-3 py-1.5 text-center text-[13px] font-semibold`);
+        this.prompt.dataset.arkPrompt = "";
+        this.prompt.setAttribute("aria-live", "polite");
+        top.append(this.prompt);
         this.root.append(top);
         const panel = el("div", `${HUD_GLASS} absolute left-3 top-28 flex flex-col gap-1.5 rounded-xl px-3 py-2 text-[12px]`);
         panel.append(el("span", "font-semibold", o.name));
@@ -292,6 +366,46 @@ export class ControlHud {
         }
     }
 
+    /**
+     * PC-FEEL (resume12): the first-session card, three short steps from what its kind can do, once per kind in this
+     * browser (marked when shown); "Got it" or Stop dismisses it. Live only (the lines it names are drawn there).
+     */
+    private showSteps(actions: readonly ActionState[]): void {
+        this.stepsDone = true;
+        const slug = this.o.slug;
+        if (this.o.kind !== "live" || !slug) return;
+        const key = STEER_STEPS_KEY + slug;
+        try {
+            if (window.localStorage.getItem(key)) return;
+            window.localStorage.setItem(key, "1");
+        } catch {
+            return;
+        }
+        const doc = this.root.ownerDocument;
+        const card = doc.createElement("div");
+        card.className = `${HUD_GLASS} pointer-events-auto absolute left-1/2 top-1/3 flex w-[17rem] -translate-x-1/2 flex-col gap-2 rounded-panel px-4 py-3 text-[13px]`;
+        card.dataset.arkSteps = "";
+        card.setAttribute("role", "dialog");
+        card.setAttribute("aria-label", HUD_WORDS.steps.title);
+        const title = doc.createElement("p");
+        title.className = "font-bold";
+        title.textContent = HUD_WORDS.steps.title;
+        const list = doc.createElement("ol");
+        list.className = "flex list-decimal flex-col gap-1 pl-5 leading-snug";
+        for (const step of steerSteps(actions)) {
+            const li = doc.createElement("li");
+            li.textContent = step;
+            list.append(li);
+        }
+        const ok = doc.createElement("button");
+        ok.type = "button";
+        ok.className = `${BTN} self-end bg-white/90 text-black`;
+        ok.textContent = HUD_WORDS.steps.ok;
+        ok.addEventListener("click", () => card.remove());
+        card.append(title, list, ok);
+        this.root.append(card);
+    }
+
     /** The HUD now (cheap: the buttons are rebuilt only when they change). */
     update(s: HudState): void {
         this.drawBars(s);
@@ -306,6 +420,13 @@ export class ControlHud {
         this.notice.classList.toggle("hidden", !s.notice);
         this.line.textContent = s.line ?? "";
         this.line.classList.toggle("hidden", !s.line);
+        const prompt = s.prompt?.text ?? "";
+        if (this.prompt.textContent !== prompt) this.prompt.textContent = prompt;
+        this.prompt.classList.toggle("hidden", !prompt);
+        this.prompt.dataset.tone = s.prompt?.tone ?? "";
+        this.prompt.style.borderColor = s.prompt ? PROMPT_COLOUR[s.prompt.tone] : "";
+        this.prompt.style.boxShadow = s.prompt && s.prompt.tone !== "info" ? `0 0 0 1px ${PROMPT_COLOUR[s.prompt.tone]}` : "";
+        if (!this.stepsDone && s.actions.length) this.showSteps(s.actions);
         const key = JSON.stringify([s.actions, this.o.touch ? s.buttons : []]);
         if (key === this.shown) return;
         this.shown = key;
@@ -314,7 +435,11 @@ export class ControlHud {
         for (const action of s.actions) {
             const b = doc.createElement("button");
             b.type = "button";
-            b.className = `${BTN} ${HUD_GLASS} ${action.enabled ? "" : "opacity-60"}`;
+            b.className = `${BTN} ${HUD_GLASS} ${action.enabled ? "" : "opacity-60"} ${action.glow ? "animate-pulse" : ""}`;
+            if (action.glow) {
+                b.dataset.arkGlow = "";
+                b.style.boxShadow = `0 0 0 2px ${PROMPT_COLOUR[action.id === "court" ? "court" : "hunt"]}, 0 0 14px ${PROMPT_COLOUR[action.id === "court" ? "court" : "hunt"]}`;
+            }
             b.textContent = action.label;
             // Its reason in the button, not only its tooltip (owner: no greyed button without a reason shown; touch has none).
             if (action.why) {
