@@ -12,6 +12,7 @@
  * town draws). Pure in the plan.
  */
 
+import {townLandmarkTriangles} from "@/ark-scene/islands/town/landmark-meshes";
 import {townPlan, type Building} from "@/ark-scene/islands/town/plan";
 import {buildBuilding, newBuildingChunk} from "@/ark-scene/islands/town/render/buildings";
 import {RoofIndex, roofMesh, type RoofOutline} from "@/ark-control/roofs";
@@ -85,11 +86,17 @@ export function buildingSolid(b: Building): number[] {
  * flight floor (`air-clear.ts`, SEE-IT v6: a kestrel's wing went through a chimney stack the plan's roof tops leave out).
  */
 export function townDrawnRoofs(): RoofIndex {
-    const buildings = new Map(townPlan().buildings.map((b) => [b.id, b]));
+    const plan = townPlan();
+    const buildings = new Map(plan.buildings.map((b) => [b.id, b]));
     const outlines = Array.from(buildings.values()).map((b) => ({id: b.id, x: b.at.x, z: b.at.z, w: b.at.w, d: b.at.d, rot: b.at.rot}));
+    // (A v3 landmark drawn from its file, the lighthouse: its own triangles, `landmark-meshes.ts`.)
+    let landmarks: Map<string, number[]> | null = null;
     return new RoofIndex(outlines, (o) => {
         const b = buildings.get(o.id);
-        return b ? roofMesh(o, buildingSolid(b)) : null;
+        if (!b) return null;
+        landmarks ??= townLandmarkTriangles(plan);
+        const drawn = landmarks.get(b.id);
+        return roofMesh(o, drawn ? [...buildingSolid(b), ...drawn] : buildingSolid(b));
     });
 }
 

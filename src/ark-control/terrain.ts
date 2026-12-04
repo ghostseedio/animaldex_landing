@@ -484,11 +484,17 @@ const ROOF_SOLID = "town:";
  * the owner 2026-12-03: "a pigeon can't land on them").
  */
 export function withRoof(cell: TerrainCell, roofs: RoofIndex, x: number, z: number): TerrainCell {
-    if (cell.flags & (CELL.DECK | CELL.WATER) || cell.depth > 0) return cell;
+    // (Already under a building's part, on a deck or over water too (the lighthouse on the breakwater's end, its plan top
+    // 18.6 m over its drawn gallery: lane SURFACES 12-04): the drawn roof replaces the plan's top. Newly: only on dry
+    // ground, and only a roof, not a step or a porch.)
+    const under = (cell.flags & CELL.ROOF) !== 0;
+    const wet = (cell.flags & (CELL.DECK | CELL.WATER)) !== 0 || cell.depth > 0;
+    if (!under && wet) return cell;
     const roof = roofs.top(x, z);
-    if (roof === null) return cell;
-    // (Already under a building's part: the drawn roof replaces the plan's top. Newly: only a roof, not a step or a porch.)
-    if (cell.flags & CELL.ROOF) return {...cell, roof, floor: Math.max(cell.height, roof + PART_CLEAR)};
+    const deck = cell.flags & CELL.DECK ? (cell.deck ?? -Infinity) : -Infinity;
+    // (There, nothing drawn over the point inside the plan's box, the lighthouse's slimmer tower: the deck, the water.)
+    if (roof === null) return under && wet ? {...cell, floor: Math.max(cell.height, deck), flags: cell.flags & ~CELL.ROOF} : cell;
+    if (under) return {...cell, roof, floor: Math.max(cell.height, deck, roof + PART_CLEAR)};
     if (roof < cell.height + ROOF_MIN_RISE) return cell;
     return {...cell, roof, floor: Math.max(cell.floor ?? cell.height, roof + PART_CLEAR), flags: cell.flags | CELL.ROOF};
 }
@@ -845,10 +851,14 @@ export function roofPitchAt(terrain: Terrain, x: number, z: number, y: number, y
 
 /** The top of the town roof over a cell (m), or null where there is none to stand on. */
 export function roofTopOf(terrain: Pick<Terrain, "island">, cell: TerrainCell): number | null {
-    if (terrain.island !== "town" || !(cell.flags & CELL.ROOF) || cell.flags & (CELL.DECK | CELL.WATER) || cell.depth > 0 || cell.floor === undefined) return null;
+    if (terrain.island !== "town" || !(cell.flags & CELL.ROOF) || cell.floor === undefined) return null;
+    // (On a deck or over water, only a drawn roof (the lighthouse on the breakwater's end: lane SURFACES 12-04), over the deck.)
+    const wet = (cell.flags & (CELL.DECK | CELL.WATER)) !== 0 || cell.depth > 0;
+    if (wet && cell.roof === undefined) return null;
     // (The drawn roof at the point where it is known, `cellAtPoint`; else the plan's top, its flight floor's.)
     const top = cell.roof ?? cell.floor - PART_CLEAR;
-    return top >= cell.height + ROOF_MIN_RISE ? top : null;
+    const foot = cell.flags & CELL.DECK && cell.deck !== undefined ? Math.max(cell.height, cell.deck) : wet ? Math.max(cell.height, cell.surface ?? cell.height) : cell.height;
+    return top >= foot + ROOF_MIN_RISE ? top : null;
 }
 
 // MARK: Storage

@@ -18,6 +18,7 @@ import {MeshoptDecoder} from "three/examples/jsm/libs/meshopt_decoder.module.js"
 import {ROCK_ASSET_IDS, rockAssetInfo} from "../src/ark-scene/rock-assets";
 import {FLOOR_LOG_IDS, floorAssetInfo} from "../src/ark-scene/floor-assets";
 import {DRAWN_LANDFORMS, landformMeshKey} from "../src/ark-scene/islands/wild/art/landform-meshes";
+import {TOWN_DRAWN_LANDMARKS, townLandmarkMeshKey} from "../src/ark-scene/islands/town/landmark-meshes";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const assets = path.join(root, "public/ark/assets/v1");
@@ -28,7 +29,8 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const out: Record<string, {file: string; sha: string; positions: string; index: string}> = {};
 // (And the forest floor's fallen logs, `floor-assets.ts`: the same, from their own manifest entries.)
 // (And WORLD-ART's landforms drawn from their files, `landforms.ts`: `rocks/<asset>.lod0.glb`, as `landform/<asset>`.)
-const landforms = DRAWN_LANDFORMS.map(landformMeshKey);
+// (And the town's v3 landmarks drawn from their Tripo files, `town/render/landmarks.ts`: `town/<asset>`, in their own file.)
+const landforms = [...DRAWN_LANDFORMS.map(landformMeshKey), ...TOWN_DRAWN_LANDMARKS.map(townLandmarkMeshKey)];
 for (const id of [...ROCK_ASSET_IDS, ...FLOOR_LOG_IDS, ...landforms]) {
     const file = landforms.includes(id) ? `rocks/${id.slice(id.indexOf("/") + 1)}.lod0.glb` : (ROCK_ASSET_IDS.includes(id) ? rockAssetInfo(id) : floorAssetInfo(id)).lods.find((l) => l.level === "lod0")?.file;
     if (!file || file.startsWith("gen:")) continue;
@@ -66,5 +68,9 @@ for (const id of [...ROCK_ASSET_IDS, ...FLOOR_LOG_IDS, ...landforms]) {
     out[id] = {file, sha: createHash("sha256").update(bytes).digest("hex").slice(0, 16), positions: Buffer.from(f32.buffer).toString("base64"), index: Buffer.from(u16.buffer).toString("base64")};
     console.log(id, `${index.length / 3} triangles, ${positions.length / 3} corners`);
 }
+// (The town's landmarks in their own file, `islands/town/landmark-meshes.json`: the town's roofs read them, not the wild's rocks.)
+const town = Object.fromEntries(Object.entries(out).filter(([id]) => id.startsWith("town/")));
+for (const id of Object.keys(town)) delete out[id];
 writeFileSync(path.join(root, "src/ark-scene/collide/rock-meshes.json"), JSON.stringify(out) + "\n");
-console.log("wrote src/ark-scene/collide/rock-meshes.json");
+writeFileSync(path.join(root, "src/ark-scene/islands/town/landmark-meshes.json"), JSON.stringify(town) + "\n");
+console.log("wrote src/ark-scene/collide/rock-meshes.json and src/ark-scene/islands/town/landmark-meshes.json");
