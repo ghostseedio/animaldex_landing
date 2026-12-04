@@ -28,6 +28,7 @@ import {worldDecor} from "@/ark-scene/decor";
 import {arkWildWorld, sampleGround} from "@/ark-scene/world";
 import {wildV3} from "@/ark-scene/islands/wild/layout";
 import {behindSheet} from "@/ark-scene/islands/wild/falls";
+import {holdTransform} from "@/ark-scene/held-transform";
 
 const LEVELS = ["lod0", "lod1", "lod2"] as const;
 type Level = typeof LEVELS[number];
@@ -141,7 +142,7 @@ export type AssetPlacement = {id: string; x: number; y: number; z: number; yaw: 
  * moves, culled against the view by the bounds of what each level draws. Far levels cast no shadow.
  */
 export class AssetInstances {
-    readonly group = new Group();
+    readonly group = holdTransform(new Group());
     /** Ready once every needed asset is loaded. */
     ready = false;
     /** Per asset: its instances, its meshes per level, and (mobile performance lane) each instance's level as last written. */
@@ -409,6 +410,7 @@ export class AssetInstances {
                     mesh.receiveShadow = true;
                     mesh.userData.kind = this.kind;
                     entry.meshes[level] = mesh;
+                    holdTransform(mesh); // (Placed by its instances only. PERF 12-04.)
                     this.group.add(mesh);
                     if (late) this.settle();
                 }));

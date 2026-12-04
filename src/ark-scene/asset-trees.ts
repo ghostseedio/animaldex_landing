@@ -31,6 +31,7 @@ import {jungleTrees} from "@/ark-scene/islands/wild/jungle";
 import {arkWildWorld, sampleGround, zoneAt} from "@/ark-scene/world";
 import {inPool} from "@/ark-scene/islands/wild/falls";
 import {clearTreeDetailResolver, levelHolding, nearestTrees, perchLevelsAt, setTreeDetailResolver, TreeCells, treeDetailHeld, treeDetailMost, treeDetailVersion} from "@/ark-scene/tree-detail";
+import {holdTransform} from "@/ark-scene/held-transform";
 
 const LEVELS = ["lod0", "lod1", "lod2", "card"] as const;
 /** Lane SEAT: the side of the squares the trees are found by for a held animal's point (m; at least the widest crown). */
@@ -339,7 +340,7 @@ float arkBarkH = 0.0;`)
 }
 
 export class AssetTrees {
-    readonly group = new Group();
+    readonly group = holdTransform(new Group());
     /** Ready once every needed tree is loaded (the procedural trees stand in until then). */
     ready = false;
     private readonly byAsset = new Map<string, {instances: Instance[]; meshes: Partial<Record<Level, InstancedMesh>>; near?: InstancedMesh; distances: [number, number, number]; crown: number; height: number; conifer: boolean; /** Its far card is not a picture of its crown (`CROWN_HOLD_HEIGHTS`). */ holdCrown: boolean}>();
@@ -423,6 +424,7 @@ export class AssetTrees {
                     mesh.userData.kind = "asset-tree";
                     mesh.name = `asset-tree:${id}:${lod.level}`;
                     entry.meshes[lod.level] = mesh;
+                    holdTransform(mesh); // (Placed by its instances only. PERF 12-04.)
                     this.group.add(mesh);
                     if (lod.level === "lod0") {
                         // The same full tree for the few round the camera, with the near fade.
@@ -435,6 +437,7 @@ export class AssetTrees {
                         near.receiveShadow = true;
                         near.userData.kind = "asset-tree";
                         entry.near = near;
+                        holdTransform(near); // (Placed by its instances only. PERF 12-04.)
                         this.group.add(near);
                     }
                     if (late) this.lastAt.set(Infinity, 0, 0);

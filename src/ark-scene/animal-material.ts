@@ -55,6 +55,7 @@ import {tailHabitUniform, type TailHabit} from "@/ark-scene/tail-habit";
 import {REFLECT_FRAGMENT, REFLECT_FRAGMENT_DECLARATIONS, REFLECT_VERTEX, REFLECT_VERTEX_DECLARATIONS, type ReflectUniforms} from "@/ark-scene/water-reflect-shader";
 // p3 (shake): shaking off the water (the body from head to tail; a duck's wings).
 import {SHAKE_VERTEX} from "@/ark-scene/water-shake";
+import {holdTransform} from "@/ark-scene/held-transform";
 
 /** One clock for every animal, in seconds. */
 export const ARK_CLOCK = {value: 0};
@@ -979,6 +980,7 @@ function attachPlanarShadow(mesh: InstancedMesh) {
             const next = animalPlanarMaterial(mesh.material as MeshStandardMaterial, contact);
             if (next && twin.material !== next) twin.material = next;
         };
+        holdTransform(twin); // (Its body's instances, in its body's frame. PERF 12-04.)
         mesh.add(twin);
         mesh.userData[contact ? "arkContactTwin" : "arkPlanarTwin"] = twin;
     }

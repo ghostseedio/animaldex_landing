@@ -157,6 +157,7 @@ import type {AntColonies, AntMember} from "@/ark-scene/ants/ant-draw";
 import type {AntFood, Disturb} from "@/ark-scene/ants/colony";
 import {AssetTrees} from "@/ark-scene/asset-trees";
 import {AssetFloor, AssetRocks} from "@/ark-scene/asset-rocks";
+import {holdTransform} from "@/ark-scene/held-transform";
 import {ASSET_BASE, ASSET_TREE_KINDS} from "@/ark-scene/tree-assets";
 import {petCoatUniforms, setCoat} from "@/ark-scene/pet-coat";
 import {buildVegetation} from "@/ark-scene/vegetation";
@@ -1188,6 +1189,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     // Runtime: the instance caps per tier (runtime/budgets.ts; high and the lighter view as LITE_CAPS / *_CAP).
     const caps = () => runtime.caps(tier, liteOn());
     const scene = new Scene();
+    holdTransform(scene); // (Never moved: its children are where they say. PERF 12-04.)
     // (A live view: the town's close-up detail fills in a few cells a frame after a jump, `islands/town/render/near.ts`.)
     TOWN_NEAR_LIVE.value = !options.recording;
     // The hour: pinned by the page (development's `?hour=`), or the viewer's own clock.
@@ -4221,6 +4223,7 @@ const walkOf = (slug: string): number => {
         castPosedShadow(mesh); // SHADOWS lane: its shadow from its body as posed
         mesh.receiveShadow = true;
         mesh.count = 0;
+        holdTransform(mesh); // (Placed by its instances only.)
         scene.add(mesh);
         runtime.prepare(mesh);
         if (level === "near") meshes.near = mesh;
@@ -7627,6 +7630,7 @@ const walkOf = (slug: string): number => {
         castPosedShadow(mesh); // SHADOWS lane: its shadow from its body as posed
         mesh.receiveShadow = true;
         mesh.count = 0;
+        holdTransform(mesh); // (Placed by its instances only.)
         scene.add(mesh);
         runtime.prepare(mesh);
         meshes.rig = mesh;
