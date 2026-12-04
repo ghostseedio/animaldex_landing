@@ -5,6 +5,7 @@
  * and aviary nets), the fields and allotments, the zoo's enclosures, the farms' yards, the street furniture.
  */
 
+import {bandstandAt} from "@/ark-scene/islands/town/scenery-solids";
 import {spreadPt} from "@/ark-scene/islands/town/spread";
 import {centroid, corners, hashText, inBox, local, toLocal, polylineAt, polylineLength, polylineNearest, polylineWithin, rng, sub, type Box, type Poly, type Pt} from "@/ark-scene/islands/town/geom";
 import {sampleTownGround, townHeight} from "@/ark-scene/islands/town/ground";
@@ -137,7 +138,7 @@ function streets(out: SceneryOut, plan: TownPlan) {
             // sloping down into the bed between the 1.1 m grid's vertices, poked up through the water along the walls.)
             // (The owner, 2026-12-02, "fix this broken bridge by the dock": a wall stops at a culvert's headwall, never across
             // the street over it; `canal-bridges.ts` canalCulverts.)
-            for (const wall of canalWallLines(part, side as 1 | -1)) wallAlong(c.solid, wall, side * CANAL_WALL_FACE, CANAL_LEVEL - 1.8, CANAL_COPING_TOP, 0.55, STONE, COPING);
+            for (const wall of canalWallLines(part, side as 1 | -1)) wallAlong(c.solid, wall, side * CANAL_WALL_FACE, CANAL_LEVEL - 1.8, CANAL_COPING_TOP, CANAL_COPING_THICK, STONE, COPING);
         }
     }
     // The fresh water: the canal, the millpond, the farm pond, the fountain.
@@ -168,6 +169,18 @@ export function canalWaterLines(): Poly[] {
 
 /** A vertical wall along a polyline at `offset` from it, from y0 to y1, with coping. */
 function wallAlong(geo: Geo, line: Poly, offset: number, y0: number, y1: number, thick: number, colour: [number, number, number], coping: [number, number, number]) {
+    const side = Math.sign(offset) || 1;
+    for (const [ax, az, bx, bz, cx, cz, ex, ez] of wallSegments(line, offset, thick)) {
+        // The face towards the water (inward of the offset), then the coping on top.
+        if (side > 0) geo.quad([bx, y0, bz], [ax, y0, az], [ax, y1, az], [bx, y1, bz], colour);
+        else geo.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], colour);
+        if (side > 0) geo.quad([ax, y1, az], [cx, y1, cz], [ex, y1, ez], [bx, y1, bz], coping);
+        else geo.quad([bx, y1, bz], [ex, y1, ez], [cx, y1, cz], [ax, y1, az], coping);
+    }
+}
+
+/** A wall along a line in 2 m pieces: each piece's water face's two ends (a, b) and its coping's back edge's (c, e). */
+function wallSegments(line: Poly, offset: number, thick: number): Array<[number, number, number, number, number, number, number, number]> {
     const step = 2;
     const pts: Pt[] = [];
     for (let i = 1; i < line.length; i++) {
@@ -178,6 +191,7 @@ function wallAlong(geo: Geo, line: Poly, offset: number, y0: number, y1: number,
     }
     pts.push(line[line.length - 1]);
     const side = Math.sign(offset) || 1;
+    const out: Array<[number, number, number, number, number, number, number, number]> = [];
     for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1];
         const b = pts[i];
@@ -187,17 +201,26 @@ function wallAlong(geo: Geo, line: Poly, offset: number, y0: number, y1: number,
         const nx = -dz / l;
         const nz = dx / l;
         const inner = (p: Pt, extra: number) => [p.x + nx * (offset - side * extra), p.z + nz * (offset - side * extra)] as [number, number];
-        const [ax, az] = inner(a, 0);
-        const [bx, bz] = inner(b, 0);
-        // The face towards the water (inward of the offset), then the coping on top.
-        if (side > 0) geo.quad([bx, y0, bz], [ax, y0, az], [ax, y1, az], [bx, y1, bz], colour);
-        else geo.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], colour);
-        const [cx, cz] = inner(a, -thick);
-        const [ex, ez] = inner(b, -thick);
-        if (side > 0) geo.quad([ax, y1, az], [cx, y1, cz], [ex, y1, ez], [bx, y1, bz], coping);
-        else geo.quad([bx, y1, bz], [ex, y1, ez], [cx, y1, cz], [ax, y1, az], coping);
+        out.push([...inner(a, 0), ...inner(b, 0), ...inner(a, -thick), ...inner(b, -thick)]);
     }
+    return out;
 }
+
+/** The canal walls' coping tops as drawn (`wallAlong`), triangles (nine numbers each): the walkers stand on them. */
+export function canalCopingTris(): number[] {
+    const out: number[] = [];
+    const y = CANAL_COPING_TOP;
+    for (const part of pieces(CANAL, 20)) {
+        for (const side of [-1, 1] as const) {
+            for (const wall of canalWallLines(part, side)) {
+                for (const [ax, az, bx, bz, cx, cz, ex, ez] of wallSegments(wall, side * CANAL_WALL_FACE, CANAL_COPING_THICK)) out.push(ax, y, az, cx, y, cz, ex, y, ez, ax, y, az, ex, y, ez, bx, y, bz);
+            }
+        }
+    }
+    return out;
+}
+/** The canal walls' coping's width (m). */
+const CANAL_COPING_THICK = 0.55;
 
 function fan(geo: Geo, poly: Poly, centre: Pt, y: number) {
     for (let i = 0; i < poly.length; i++) {
@@ -502,14 +525,13 @@ function fields(out: SceneryOut, plan: TownPlan) {
             // they were stripes of colour draped 8 cm over the ground (the owner: "the allotments / strips of soil have
             // glitch patches in them").
             allotmentBeds(c, {x: centre.x, z: centre.z, w, d, rot}, hashText(g.id));
-            const r = rng(hashText(g.id));
-            for (let k = 0; k < 3; k++) {
-                const p = local({x: centre.x, z: centre.z, w, d, rot}, -w / 2 + 2 + k * (w / 3), -d / 2 + 1.4);
-                const sf: Frame = {x: p.x, y: H(p.x, p.z), z: p.z, rot: rot + (r() - 0.5) * 0.2};
+            // (The sheds' places are `allotments.ts` allotmentShedsOf's: solid there too, `scenery-solids.ts`.)
+            allotmentShedsOf(g).sheds.forEach((p, k) => {
+                const sf: Frame = {x: p.x, y: H(p.x, p.z), z: p.z, rot: p.rot};
                 c.solid.box(sf, 0, 0, 0, 2.0, 1.9, 1.6, tone(["#5a7a5a", "#7a5a3a", "#3a5a6a"][k]));
                 c.solid.gable(sf, 0, 1.9, 0, 2.0, 1.6, 0.5, 0.12, tone("#3a3a3a"), tone(["#5a7a5a", "#7a5a3a", "#3a5a6a"][k]));
                 c.solid.cylinder(sf, 1.4, 0, 0.3, 0.35, 0.35, 0.9, tone("#2f4a38"), 8);
-            }
+            });
             continue;
         }
         const crop = CROP[g.crop ?? "pasture"] ?? CROP.pasture;
@@ -534,7 +556,7 @@ function fields(out: SceneryOut, plan: TownPlan) {
 }
 
 export {allotmentBedsOf, type AllotmentBed} from "@/ark-scene/islands/town/allotments";
-import {allotmentBedsOf} from "@/ark-scene/islands/town/allotments";
+import {allotmentBedsOf, allotmentShedsOf} from "@/ark-scene/islands/town/allotments";
 
 const BED_TIMBER = tone("#6e5236");
 const BED_SOIL = tone("#4e3a28");
@@ -895,7 +917,7 @@ function lamps(out: SceneryOut, plan: TownPlan, pits: readonly TreePit[]) {
         }
     }
     // A bandstand in the park.
-    const bs = spreadPt({x: -36, z: -56});
+    const bs = bandstandAt();
     const c = chunkFor(out, bs.x, bs.z);
     const f: Frame = {x: bs.x, y: H(bs.x, bs.z), z: bs.z, rot: 0};
     c.solid.cylinder(f, 0, 0, 0, 4, 4, 0.7, STONE, 8);

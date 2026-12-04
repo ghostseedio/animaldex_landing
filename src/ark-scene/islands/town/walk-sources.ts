@@ -16,6 +16,8 @@ import {townPlan} from "@/ark-scene/islands/town/plan";
 import {zooHouseFloors} from "@/ark-scene/islands/town/tanks";
 import {domeBoardwalkFloor} from "@/ark-scene/islands/town/dome-boardwalk";
 import {townWalkSurfaces} from "@/ark-scene/islands/town/drawn-ground";
+import {canalCopingTris} from "@/ark-scene/islands/town/render/scenery";
+import {arkWorld} from "@/ark-scene/world";
 
 type Triangles = {pos: ArrayLike<number>};
 /** The scenery and zoo as `buildScenery` and `buildZooScenery` give them (or the town's build data, `townBuildData`). */
@@ -31,6 +33,9 @@ export function townWalkSources(build: WalkBuild, enclosures: readonly ZooEnclos
     sources.push(zooHouseFloors(enclosures));
     // ZOO-FIX: the dome's boardwalk deck, as the scene's.
     sources.push(domeBoardwalkFloor());
+    // (Lane SURFACES 12-04, world v3: the canal walls' coping, 0.55 m of stone along each bank, its top 0.18 m over the
+    // town's level: a body at the edge stood on the bank's ground sloping into the bed under it, up to 3 m inside the wall.)
+    if (arkWorld() === "v3") sources.push(canalCopingTris());
     return sources;
 }
 

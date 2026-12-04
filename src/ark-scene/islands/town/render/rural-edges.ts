@@ -140,6 +140,22 @@ function showJump(geo: Geo, x: number, z: number, rot: number, height: number) {
  * solid geometry; none stands where an animal is placed (the run's and the range's hen houses are the colliders).
  */
 export function ruralProps(pens: ReadonlyArray<{id: string; at: {x: number; z: number; w: number; d: number; rot: number}}>, chunkAt: (x: number, z: number) => {solid: Geo}) {
+    // (Pen by pen, as before: each pen's baths, its feeders, its jumps.)
+    for (const p of pens) {
+        const places = ruralPropPlaces([p]);
+        for (const q of places.baths) dustBath(chunkAt(q.x, q.z).solid, q.x, q.z, q.r, q.seed);
+        for (const q of places.feeders) feederAndDrinker(chunkAt(q.x, q.z).solid, q.x, q.z, q.rot);
+        for (const q of places.jumps) showJump(chunkAt(q.x, q.z).solid, q.x, q.z, q.rot, q.h);
+    }
+}
+
+/** Where `ruralProps` draws its dust baths, feeders (and their drinkers 0.9 m along `rot`) and show jumps: pure in the pens. */
+export function ruralPropPlaces(pens: ReadonlyArray<{id: string; at: {x: number; z: number; w: number; d: number; rot: number}}>): {
+    baths: Array<{x: number; z: number; r: number; seed: number}>;
+    feeders: Array<{x: number; z: number; rot: number}>;
+    jumps: Array<{x: number; z: number; rot: number; h: number}>;
+} {
+    const out = {baths: [] as Array<{x: number; z: number; r: number; seed: number}>, feeders: [] as Array<{x: number; z: number; rot: number}>, jumps: [] as Array<{x: number; z: number; rot: number; h: number}>};
     for (const p of pens) {
         const r = rng(hashText(`${p.id}:props`));
         const c = Math.cos(p.at.rot);
@@ -149,19 +165,20 @@ export function ruralProps(pens: ReadonlyArray<{id: string; at: {x: number; z: n
             const baths = p.id === "rural-free-range" ? 6 : p.id === "rural-orchard" ? 3 : 1;
             for (let i = 0; i < baths; i++) {
                 const q = local((r() - 0.5) * (p.at.w - 3), (r() - 0.5) * (p.at.d - 3));
-                dustBath(chunkAt(q.x, q.z).solid, q.x, q.z, 0.6 + r() * 0.5, hashText(`${p.id}:bath:${i}`));
+                out.baths.push({x: q.x, z: q.z, r: 0.6 + r() * 0.5, seed: hashText(`${p.id}:bath:${i}`)});
             }
             const feeders = p.id === "rural-free-range" ? 3 : 1;
             for (let i = 0; i < feeders; i++) {
                 const q = local(-p.at.w / 2 + 1.6 + i * ((p.at.w - 3.2) / Math.max(feeders - 1, 1)), p.at.d / 2 - 1.4);
-                feederAndDrinker(chunkAt(q.x, q.z).solid, q.x, q.z, p.at.rot);
+                out.feeders.push({x: q.x, z: q.z, rot: p.at.rot});
             }
         }
         if (p.id === "rural-arena") {
             for (const [lx, lz, turn, h] of [[-6, 0, Math.PI / 2, 0.9], [6, 1.5, Math.PI / 2 + 0.3, 1.1]] as const) {
                 const q = local(lx, lz);
-                showJump(chunkAt(q.x, q.z).solid, q.x, q.z, p.at.rot + turn, h);
+                out.jumps.push({x: q.x, z: q.z, rot: p.at.rot + turn, h});
             }
         }
     }
+    return out;
 }

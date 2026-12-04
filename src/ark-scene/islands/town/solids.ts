@@ -12,6 +12,8 @@
  * and the open enclosures: the same for every viewer.
  */
 
+import {townScenerySolids} from "@/ark-scene/islands/town/scenery-solids";
+import {arkWorld} from "@/ark-scene/world";
 import {spreadPt} from "@/ark-scene/islands/town/spread";
 import {corners, hashText, inBox, inPoly, local, rng, type Box} from "@/ark-scene/islands/town/geom";
 import {raisedPool} from "@/ark-scene/islands/town/raised-pool";
@@ -243,6 +245,9 @@ export function townSolids(open: readonly string[], plan: TownPlan = townPlan())
     // `townSolids` is a pure function of the plan, `ark-solid-props.test.ts`.)
     if (plan.zoo.slots.some((s) => s.annex === "dome")) out.push(...domeBoardwalkSolids());
     homeSiteFootprints(townHouseholds(plan), plan).forEach((b, k) => out.push(gardenRoomSolid(b, `${GARDEN_ROOM}${k}`)));
+    // (Lane SURFACES 12-04: the drawn scenery that had none: a Christmas tree's ring, the bandstand, the zoo gates, the
+    // allotments' sheds; world v3, `scenery-solids.ts`.)
+    if (arkWorld() === "v3") out.push(...townScenerySolids(plan));
     if (plan === townPlan()) memo.set(key, out);
     return out;
 }

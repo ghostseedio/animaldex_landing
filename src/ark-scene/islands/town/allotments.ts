@@ -62,3 +62,23 @@ export function townAllotmentBeds(plan: TownPlan): AllotmentBed[] {
     }
     return out;
 }
+
+/**
+ * An allotment area's three sheds along its back (`render/scenery.ts` fields: each a box 2.0 m by 1.6 m, 1.9 m to its
+ * eaves and its gable 0.5 m over them, a water butt beside it), turned a little each; and the area's frame.
+ */
+export function allotmentShedsOf(g: {id: string; poly: readonly {x: number; z: number}[]}): {area: Box; sheds: Array<{x: number; z: number; rot: number}>} {
+    const c4 = g.poly;
+    const w = Math.hypot(c4[1].x - c4[0].x, c4[1].z - c4[0].z);
+    const d = Math.hypot(c4[3].x - c4[0].x, c4[3].z - c4[0].z);
+    const centre = centroid(c4 as {x: number; z: number}[]);
+    const rot = Math.atan2(c4[1].z - c4[0].z, c4[1].x - c4[0].x);
+    const area: Box = {x: centre.x, z: centre.z, w, d, rot};
+    const r = rng(hashText(g.id));
+    const sheds: Array<{x: number; z: number; rot: number}> = [];
+    for (let k = 0; k < 3; k++) {
+        const p = local(area, -w / 2 + 2 + k * (w / 3), -d / 2 + 1.4);
+        sheds.push({x: p.x, z: p.z, rot: rot + (r() - 0.5) * 0.2});
+    }
+    return {area, sheds};
+}
