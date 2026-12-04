@@ -16,7 +16,7 @@ import {planArkReplayShot} from "@/lib/ark-clips/replay-shots";
 import type {ArkReplayShotReport} from "@/ark-scene/replay/shot";
 import {planArkSoundtrack, soundtrackFfmpeg, type ArkClipVoice, type ArkSoundtrack} from "@/lib/ark-clips/soundtrack";
 import type {ArkMomentFacts, ArkMomentType} from "@/lib/ark-clips/moment-picker";
-import {ARK_MOMENT_PACE, arkTrimCuts, cutsFilter, marksAfterCuts, type ArkCut} from "@/lib/ark-clips/trim";
+import {ARK_MOMENT_PACE, arkTrimCuts, cutsFilter, marksAfterCuts, timeAfterCuts, type ArkCut} from "@/lib/ark-clips/trim";
 import {parseSoundManifest, soundAudioUrl, soundManifestUrl} from "@/lib/ark-sound";
 
 /**
@@ -379,9 +379,14 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
             "-movflags", "+faststart",
             videoPath
         ]);
-        // The poster: a frame from the hook, with its headline on screen.
+        // The poster: a frame from the hook, with its headline on screen. (GROWTH v3, an Ark moment: the act's telling moment
+        // (the shot's `keyAt`: the catch, the display, the pair together) under the hook and the mark; at 1.2 s the
+        // camera could still be on bare shore or a blurred stem.)
         const posterPath = path.join(options.outDir, `${stem}.jpg`);
-        await run(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-ss", "1.2", "-i", videoPath, "-frames:v", "1", "-q:v", "3", posterPath]);
+        const hookFile = overlayFiles[overlays.findIndex((overlay) => overlay.kind === "hook")];
+        const keyAt = options.moment && replayReport?.keyAt != null ? Math.min(Math.max(timeAfterCuts(replayReport.keyAt, cuts), 0.3), Math.max(endAt - 0.3, 0.3)) : null;
+        if (keyAt !== null && hookFile) await run(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-ss", keyAt.toFixed(2), "-i", rawPath, "-i", logo, "-i", hookFile, "-filter_complex", `[1:v]format=rgba,colorchannelmixer=aa=0.85[logo];[0:v][logo]overlay=x=(W-w)/2:y=110[marked];[marked][2:v]overlay=0:0`, "-frames:v", "1", "-q:v", "3", posterPath]);
+        else await run(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-ss", "1.2", "-i", videoPath, "-frames:v", "1", "-q:v", "3", posterPath]);
         const probe = await probeClip(videoPath);
         const problems = clipProblems(probe);
         if (problems.length) throw new Error(`The clip is off-brief: ${problems.join("; ")}`);
