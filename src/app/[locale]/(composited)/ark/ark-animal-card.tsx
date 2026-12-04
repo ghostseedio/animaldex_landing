@@ -17,7 +17,7 @@ import {arkLineageHasAny, arkLineageLine, arkThriveWords} from "@/lib/ark-thrive
 import {ARK_ACTIVITY_ENGLISH, ARK_CARD_ENGLISH, arkRecordNoteFromLife, arkStatusSignature, arkStatusText, type ArkAnimalStatus, type ArkRecordNote} from "@/lib/ark-animal-status";
 import {arkHumanDays} from "@/lib/ark-human-time";
 import {arkIndexNumber, decodeArkSpeciesCard, type ArkSpeciesCard} from "@/lib/ark-species-card";
-import {arkPerfCountRender} from "@/ark-scene/runtime/perf";
+import {arkPerfCountRender} from "@/ark-scene/runtime/perf-count";
 import type {ArkCapturePhoto} from "@/lib/ark-capture-photo";
 import {arkPhotoShownOn} from "@/lib/ark-photo-label";
 import {arkGrewWords, arkStatGainNotes, decodeArkStatGains} from "@/lib/ark-stat-gains";

@@ -46,7 +46,7 @@ import ArkLoaderCard, {type ArkLoaderNewest} from "@/app/[locale]/(composited)/a
 import {ARK_LOAD_START, ARK_LOST_CONTEXT_WAIT_MS, arkAnimalsShare, arkFailureText, arkLoadAnimals, arkLoadStage, arkLoadStep, arkNewestArrival, arkWhenSettled, markArkLoad, type ArkLoadState, type ArkLoadStep} from "@/lib/ark-loading";
 import {arkPageSource, type ArkSource} from "@/lib/ark-measure";
 import {noteArkArrivalsSeen, startArkSession, trackArk} from "@/lib/ark-measure-client";
-import {arkPerfCountRender} from "@/ark-scene/runtime/perf";
+import {arkPerfCountRender} from "@/ark-scene/runtime/perf-count";
 import {ArkRecoveringCard} from "@/app/[locale]/(composited)/ark/ark-lives";
 import {arkAgeRisk, decodeArkHeartsRules} from "@/lib/ark-hearts-rules";
 import {controlEndMoment, ANIMAL_END_REASONS, END_HOLD_MS, type ControlEndMoment} from "@/lib/ark-control-end";

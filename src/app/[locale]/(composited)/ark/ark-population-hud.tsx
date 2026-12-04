@@ -19,7 +19,7 @@ import {ARK_SIMPLE_ENGLISH, fillArkWords, type ArkWords} from "@/lib/ark-words";
 
 /** The intro band's slot the ticker is drawn into (`ark-intro.tsx`). */
 export const ARK_TICKER_SLOT = "ark-ticker";
-import {arkPerfCountRender} from "@/ark-scene/runtime/perf";
+import {arkPerfCountRender} from "@/ark-scene/runtime/perf-count";
 import type {ArkHistory, ArkPeriod, ArkSeries, ArkSeriesStats} from "@/lib/ark-population-history";
 
 /** The graphs' module (`ark-population-graph.tsx`), loaded with a dynamic import: the page's first JavaScript is frozen (decision 371). */

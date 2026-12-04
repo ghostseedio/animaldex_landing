@@ -19,6 +19,8 @@
  * Pure: no DOM. /ark's population overlay and the apps' embed bars both draw from it.
  */
 
+import {arkStepNet} from "@/lib/ark-step-net";
+
 /** Which island a count is on (as the HUD's scope: one island, or both). */
 export type ArkHistoryScope = "wild" | "town" | "both";
 
@@ -55,11 +57,8 @@ export type ArkHistory = {
  */
 export type ArkKindRecord = {base: [number, number]; rows: Array<{step: number; island: 0 | 1; arrived: number; born: number; revived: number; died: number; eaten: number; rehomed: number; toMarket: number; movedZoo: number; layUp: number}>};
 
-/** A step's change: in (arrived, born, back from recovery) minus out (died, eaten, left alive). */
-export function arkStepNet(row: {arrived: number; born: number; revived: number; died: number; eaten: number; rehomed: number; toMarket: number; movedZoo: number; layUp: number}): number {
-    // (An animal lying up left the count when it was hurt or found weak, and its `revived` is the matching +1.)
-    return row.arrived + row.born + row.revived - row.died - row.eaten - row.rehomed - row.toMarket - row.movedZoo - row.layUp;
-}
+/** A step's change (`ark-step-net.ts`, apart so /ark's first JavaScript need not carry this module). */
+export {arkStepNet};
 
 /** One species' line: `counts[i]` is the count at `times[i]` (the last is now). */
 export type ArkSeries = {

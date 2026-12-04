@@ -118,11 +118,8 @@ const TAPS_WITHIN_MS = 3000;
 /** The corner (CSS px from the world's top-left, below what the host draws over its top: `--ark-inset-top`). */
 const CORNER_PX = 64;
 
-/** The /ark page's React overlay counts its renders here (only while the profiler is on). */
-export function arkPerfCountRender(): void {
-    const g = globalThis as {__arkPerfRenders?: number};
-    g.__arkPerfRenders = (g.__arkPerfRenders ?? 0) + 1;
-}
+/** The /ark page's React overlay counts its renders (`perf-count.ts`, apart so the page's first JavaScript stays small). */
+export {arkPerfCountRender} from "@/ark-scene/runtime/perf-count";
 
 const percentile = (sorted: Float64Array, q: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : 0);
 const round1 = (value: number) => Math.round(value * 10) / 10;

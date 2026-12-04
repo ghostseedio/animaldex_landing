@@ -18,7 +18,8 @@ import {arkIslandOf, arkTwoIslands} from "@/lib/ark-islands";
 import {arkEventRows} from "@/lib/ark-life";
 import {arkDeltaText} from "@/lib/ark-live-bars";
 import {arkPopulation, arkSpeciesKey, type ArkSpeciesRow} from "@/lib/ark-population";
-import {arkStepNet, readArkHistory, type ArkHistory} from "@/lib/ark-population-history";
+import type {ArkHistory} from "@/lib/ark-population-history";
+import {arkStepNet} from "@/lib/ark-step-net";
 
 /** The window the change is over. */
 export const ARK_CHANGE_WINDOW_MS = 24 * 3_600_000;
@@ -288,6 +289,7 @@ export async function readArkPopulationThen(
         cursor = last;
     }
     // (The log's window too busy to read whole: the population record's hours, `arkPopulationThenFromRecord`.)
-    const history = await readArkHistory(eventsUrl.replace(/events$/, "population"), "week", deps.fetch, now).catch(() => null);
+    // (Its module fetched only now: /ark's first JavaScript does without it.)
+    const history = await import("@/lib/ark-population-history").then(({readArkHistory}) => readArkHistory(eventsUrl.replace(/events$/, "population"), "week", deps.fetch, now)).catch(() => null);
     return keep(history ? arkPopulationThenFromRecord(snapshot, history, now, since) : null);
 }
