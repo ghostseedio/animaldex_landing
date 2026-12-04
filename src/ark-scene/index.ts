@@ -9382,7 +9382,7 @@ const walkOf = (slug: string): number => {
                 liveliness.drawn(
                     entry,
                     {x: where.x, base: where.base, z: where.z, yaw: where.yaw, afloat: where.afloat || Boolean(surface), inWater: Boolean(where.water) || Boolean(entry.place.water)},
-                    {distance: candidate.distance, asleep: entry.state.asleep, aloft: entry.air > 0.5, resting: entry.sched?.pose?.doing === "rest", alarmed: reaction?.alarmed ?? 0, called: Boolean(reaction?.called), hours: hoursFrame, steered: Boolean(entry.steered)},
+                    {distance: candidate.distance, asleep: entry.state.asleep, aloft: entry.air > 0.5, resting: entry.sched?.pose?.doing === "rest", alarmed: reaction?.alarmed ?? 0, called: Boolean(reaction?.called), hours: hoursFrame, steered: Boolean(entry.steered), visible: Boolean(candidate.visible)},
                     now
                 );
             }
@@ -16989,7 +16989,8 @@ const walkOf = (slug: string): number => {
         sound: () => ({on: liveliness.audio.playing, unlocked: liveliness.audio.unlocked, credits: liveliness.audio.credits()}),
         soundLog: () => ({
             counts: {calls: liveliness.audio.counts.calls, alarms: liveliness.audio.counts.alarms, context: liveliness.audio.counts.context},
-            log: liveliness.audio.log.map((l) => ({...l, slug: entryById.get(l.animalId)?.animal.model_slug ?? null, name: entryById.get(l.animalId)?.animal.name ?? null}))
+            log: liveliness.audio.log.map((l) => ({...l, slug: entryById.get(l.animalId)?.animal.model_slug ?? null, name: entryById.get(l.animalId)?.animal.name ?? null})),
+            heard: liveliness.audio.heardNow
         }),
         setSoundVolume: (volume) => liveliness.audio.setVolume(volume),
         soundStream: () => liveliness.audio.captureStream(),

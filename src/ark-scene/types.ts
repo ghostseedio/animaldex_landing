@@ -765,7 +765,12 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** Whether sound is on now, whether it has been unlocked by a tap, and every recording heard in this visit (the Sounds panel). */
     sound: () => {on: boolean; unlocked: boolean; credits: Array<{text: string; page: string | null; license: string}>};
     /** Lane CALLS: the calls heard lately (shared ms, who, its kind, the call's type or `calm:<mood>`, metres from the camera) and the counts. */
-    soundLog?: () => {counts: {calls: number; alarms: number; context: number}; log: Array<{at: number; animalId: string; slug: string | null; name: string | null; type: string; distance: number}>};
+    soundLog?: () => {
+        counts: {calls: number; alarms: number; context: number};
+        log: Array<{at: number; animalId: string; slug: string | null; name: string | null; type: string; distance: number; level: number; bed: number}>;
+        /** Lane CALLS audibility: the listener and the animals in hearing last frame, the beds' level. */
+        heard: {listener: {x: number; y: number; z: number; rightX: number; rightZ: number}; animals: Array<{id: string; speciesProfileId: string; kindSpeciesProfileId?: string | null; x: number; y: number; z: number; mood: string; slug?: string | null; plan?: string | null; hours?: number; visible?: boolean}>; bed: number; tier: string} | null;
+    };
     setSoundVolume: (volume: number) => void;
     /** GROWTH: the Ark's sound as a stream for a "Share this moment" clip; null while sound has never been on. */
     soundStream?: () => MediaStream | null;

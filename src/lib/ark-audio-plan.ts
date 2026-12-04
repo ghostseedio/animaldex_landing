@@ -12,7 +12,7 @@
 
 import {unit} from "@/lib/ark-clock";
 import type {ArkCallType, ArkContextCall} from "@/lib/ark-call-context";
-import {ARK_SOUND_TIERS, audibleCalls, distanceGain, scheduledCalls, type ArkCallMood, type ArkScheduledCall, type ArkSoundTier} from "@/lib/ark-sound";
+import {ARK_SOUND_TIERS, audibleCalls, distanceGain, scheduledCalls, type ArkCallMood, type ArkCallVoicing, type ArkScheduledCall, type ArkSoundTier} from "@/lib/ark-sound";
 
 export type ArkListener = {
     x: number;
@@ -33,6 +33,13 @@ export type ArkCallSource = {
     pace: number;
     /** How many calls its bank holds (0: it has no voice). */
     callCount: number;
+    /** Lane CALLS audibility: its voice's reach (m): full level within `ref`, cut at `max` (`voiceCarry`); else 4 m and the tier's distance. */
+    ref?: number;
+    max?: number;
+    /** Its voice's own rate and bouts now (`ark-voice-profile.ts`); else the old rate (pace x mood). */
+    voicing?: ArkCallVoicing | null;
+    /** On screen (a place in the cap before one off screen). */
+    visible?: boolean;
 };
 
 export type ArkPlannedCall = ArkScheduledCall & {
@@ -67,13 +74,13 @@ export function planCalls(sources: ArkCallSource[], listener: ArkListener, fromM
     const caps = ARK_SOUND_TIERS[tier];
     const candidates = sources
         .filter((s) => s.callCount > 0 && s.pace > 0)
-        .map((s) => ({source: s, animalId: s.id, mood: s.mood, ...listenerMix(listener, s.x, s.y, s.z, 4, caps.callDistance)}))
+        .map((s) => ({source: s, animalId: s.id, mood: s.mood, visible: s.visible, max: s.max ?? caps.callDistance, ...listenerMix(listener, s.x, s.y, s.z, s.ref ?? 4, s.max ?? caps.callDistance)}))
         .filter((c) => c.gain > 0.01);
     const heard = audibleCalls(candidates, caps.calls, caps.callDistance);
     const out: ArkPlannedCall[] = [];
     for (const c of heard) {
         if (c.mood === "alarm") continue;
-        for (const call of scheduledCalls(c.source.id, c.mood, c.source.pace, c.source.callCount, fromMs, toMs)) {
+        for (const call of scheduledCalls(c.source.id, c.mood, c.source.pace, c.source.callCount, fromMs, toMs, c.source.voicing)) {
             out.push({...call, gain: c.gain, pan: c.pan, distance: c.distance});
         }
     }
@@ -88,7 +95,7 @@ export function planCalls(sources: ArkCallSource[], listener: ArkListener, fromM
 export function alarmCall(source: ArkCallSource, listener: ArkListener, atMs: number, tier: ArkSoundTier): ArkPlannedCall | null {
     if (source.callCount <= 0) return null;
     const caps = ARK_SOUND_TIERS[tier];
-    const mix = listenerMix(listener, source.x, source.y, source.z, 4, caps.callDistance);
+    const mix = listenerMix(listener, source.x, source.y, source.z, source.ref ?? 4, source.max ?? caps.callDistance);
     if (mix.gain <= 0.01) return null;
     const second = Math.floor(atMs / 1000);
     return {
@@ -130,10 +137,10 @@ export type ArkCallBank = {calls: ReadonlyArray<readonly [number, number]>; grai
  *   shortest call, quieter.
  * Never another species' call, never synthesised: a bank with no calls gives nothing.
  */
-export function contextBout(source: Pick<ArkCallSource, "id" | "x" | "y" | "z">, call: ArkContextCall, bank: ArkCallBank, listener: ArkListener, atMs: number, tier: ArkSoundTier): ArkPlannedCall[] {
+export function contextBout(source: Pick<ArkCallSource, "id" | "x" | "y" | "z" | "ref" | "max">, call: ArkContextCall, bank: ArkCallBank, listener: ArkListener, atMs: number, tier: ArkSoundTier): ArkPlannedCall[] {
     if (!bank.calls.length) return [];
     const caps = ARK_SOUND_TIERS[tier];
-    const mix = listenerMix(listener, source.x, source.y, source.z, 4, caps.callDistance);
+    const mix = listenerMix(listener, source.x, source.y, source.z, source.ref ?? 4, source.max ?? caps.callDistance);
     if (mix.gain <= 0.01) return [];
     const second = Math.floor(atMs / 1000);
     const seed = (k: string) => unit(source.id, `${call.type}-${k}`, second);

@@ -32,7 +32,8 @@ import {blendLoopSeam} from "@/ark-scene/ambient-beds";
 import {alarmCall, bedsToPlay, contextBout, listenerMix, planCalls, type ArkBedWanted, type ArkCallSource, type ArkListener, type ArkPlannedCall} from "@/lib/ark-audio-plan";
 import {CALL_PRIORITY, type ArkCallType, type ArkContextCall} from "@/lib/ark-call-context";
 import {FX_TIERS, SPLASH_HEARD, STEP_HEARD, SYNTH_CREDIT, fxJitter, fxTone, type ArkFxSound} from "@/lib/ark-footsteps";
-import {ARK_SOUND_BUCKET_PATH, ARK_SOUND_TIERS, callVoice, parseSoundManifest, soundAudioUrl, soundCreditLines, soundManifestUrl, speciesCallPace, type ArkCallMood, type ArkSoundCredit, type ArkSoundManifest, type ArkSoundTier} from "@/lib/ark-sound";
+import {ARK_SOUND_BUCKET_PATH, ARK_SOUND_TIERS, bedDuck, callVoice, parseSoundManifest, soundAudioUrl, soundCreditLines, soundManifestUrl, speciesCallPace, type ArkCallMood, type ArkSoundCredit, type ArkSoundManifest, type ArkSoundTier} from "@/lib/ark-sound";
+import {callVoicing, STARTLE_RADIUS, voiceCarry, voiceProfile} from "@/lib/ark-voice-profile";
 
 export type ArkAudioAnimal = {
     id: string;
@@ -42,6 +43,11 @@ export type ArkAudioAnimal = {
     y: number;
     z: number;
     mood: ArkCallMood;
+    /** Lane CALLS audibility: its model slug and movement plan (its voice's group), the island's hour, on screen. */
+    slug?: string | null;
+    plan?: string | null;
+    hours?: number;
+    visible?: boolean;
 };
 
 export type ArkAudioBed = ArkBedWanted & {
@@ -97,15 +103,16 @@ const PLAN_EVERY_MS = 250;
 /** Downloads at once, and decoded sprites kept. */
 const FETCHES_AT_ONCE = 2;
 const KEEP_BUFFERS = 28;
-/** Beds sit under the calls. */
-const BED_LEVEL = 0.5;
+/** Beds sit under the calls (lane CALLS audibility, 12-05: 0.5 hid a songbird 20 m off; a quiet garden's ambience is
+ * far below a bird's song at that distance, so the bed is lowered a little and ducks under each clear call). */
+export const BED_LEVEL = 0.4;
 const CALL_LEVEL = 0.9;
 /** The synthesised steps and splashes sit under the calls. */
 const FX_LEVEL = 0.7;
 
 type FxVoice = {ends: number; loudness: number; steered: boolean; stop: () => void};
 
-type Voice = {source: AudioBufferSourceNode; gain: GainNode; ends: number; mood: ArkCallMood; loudness: number; animalId: string; priority: number};
+type Voice = {source: AudioBufferSourceNode; gain: GainNode; starts: number; ends: number; mood: ArkCallMood; loudness: number; animalId: string; priority: number};
 /** A scheduled calm call's place in the cap: under every context call. */
 const CALM_PRIORITY = 1;
 type Bed = {source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode | null; url: string; fadingOut: boolean; stopAt: number; ramp: number};
@@ -135,6 +142,9 @@ export class ArkAudio {
     private ctx: AudioContext | null = null;
     private master: GainNode | null = null;
     private muffle: BiquadFilterNode | null = null;
+    /** Lane CALLS audibility: the beds' own bus, ducked while a clear call sounds (`bedDuck`). */
+    private bedBus: GainNode | null = null;
+    private duck = 1;
     private on = false;
     private hidden = false;
     private volume: number;
@@ -167,7 +177,11 @@ export class ArkAudio {
     private readonly fxVoices = new Set<FxVoice>();
     private fxHeard = false;
     /** Lane CALLS: the last calls played (shared ms, who, what), for the page's call log and tests. */
-    readonly log: Array<{at: number; animalId: string; speciesProfileId: string; type: ArkCallType | `calm:${ArkCallMood}`; distance: number}> = [];
+    readonly log: Array<{at: number; animalId: string; speciesProfileId: string; type: ArkCallType | `calm:${ArkCallMood}`; distance: number; level: number; bed: number}> = [];
+    /** The beds' combined level now (the root of their levels' squares, after the volume's 1), for the call log. */
+    private bedLevel = 0;
+    /** Lane CALLS audibility: the last frame's listener and animals in hearing, and the beds' level (the page's audit). */
+    heardNow: {listener: ArkListener; animals: ArkAudioAnimal[]; bed: number; tier: ArkSoundTier} | null = null;
     /** The beds' format this device decodes: WebM Opus where it can, else M4A (AAC). */
     readonly format: "webm" | "m4a";
 
@@ -221,6 +235,9 @@ export class ArkAudio {
             this.muffle.frequency.value = 20000;
             this.muffle.connect(this.master);
             this.master.connect(ctx.destination);
+            this.bedBus = ctx.createGain();
+            this.bedBus.gain.value = 1;
+            this.bedBus.connect(this.muffle);
             // Older WebKit: a silent sample started inside the tap opens the audio for good.
             try {
                 const silent = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
@@ -405,18 +422,25 @@ export class ArkAudio {
         // Who could call: its own (or its kind's) bank, credited, not held back.
         const sources: ArkCallSource[] = [];
         const voiceOf = new Map<string, {manifest: ArkSoundManifest; speciesProfileId: string}>();
-        const callDistance = ARK_SOUND_TIERS[this.tier].callDistance;
         for (const animal of frame.animals) {
             const d = Math.hypot(animal.x - frame.listener.x, animal.y - frame.listener.y, animal.z - frame.listener.z);
-            if (d > callDistance) continue;
+            // (No voice carries past 160 m: its manifest is not even asked for.)
+            if (d > 160) continue;
             const voice = callVoice({species_profile_id: animal.speciesProfileId, kind_species_profile_id: animal.kindSpeciesProfileId}, (id) => {
                 const manifest = this.manifestOf(id);
                 return manifest && manifest.credits.length ? manifest : null;
             });
             if (!voice) continue;
+            // Lane CALLS audibility: its voice's group (a breed's is its kind's: a beagle barks as a dog), its reach and rate.
+            const profile = voiceProfile({voiceSpeciesProfileId: voice.speciesProfileId, slug: animal.slug, plan: animal.plan});
+            const carry = voiceCarry(profile, this.tier);
+            if (d > carry.max) continue;
             const manifest = this.manifests.get(voice.speciesProfileId)!;
             voiceOf.set(animal.id, {manifest, speciesProfileId: voice.speciesProfileId});
-            sources.push({id: animal.id, x: animal.x, y: animal.y, z: animal.z, mood: animal.mood, pace: speciesCallPace(manifest), callCount: manifest.calls.length});
+            // (A startle-prone one, a dog: the others close by, awake, set it calling more.)
+            const othersNear = profile.startle > 0 ? frame.animals.reduce((n, o) => n + (o.id !== animal.id && o.mood !== "asleep" && Math.hypot(o.x - animal.x, o.z - animal.z) < STARTLE_RADIUS ? 1 : 0), 0) : 0;
+            const voicing = callVoicing(profile, manifest.calls, animal.mood, animal.hours ?? 12, othersNear);
+            sources.push({id: animal.id, x: animal.x, y: animal.y, z: animal.z, mood: animal.mood, pace: speciesCallPace(manifest), callCount: manifest.calls.length, ref: carry.ref, max: carry.max, voicing, visible: animal.visible});
         }
         const base = this.options.soundBase;
         const urlOf = (id: string) => {
@@ -477,6 +501,14 @@ export class ArkAudio {
 
         if (frame.fx?.length) this.playFx(frame);
         this.stepBeds(frame, nowMs);
+        this.heardNow = {listener: frame.listener, animals: frame.animals, bed: this.bedLevel, tier: this.tier};
+        // The beds ducked while a clear call sounds, back up as it ends (down fast, up slowly).
+        const t = ctx.currentTime;
+        const duck = bedDuck(Array.from(this.voices).filter((v) => v.starts <= t + 0.02 && v.ends >= t).map((v) => v.loudness * CALL_LEVEL));
+        if (this.bedBus && Math.abs(duck - this.duck) > 0.01) {
+            this.bedBus.gain.setTargetAtTime(duck, t, duck < this.duck ? 0.03 : 0.35);
+            this.duck = duck;
+        }
     }
 
     /** PERF 12-04: the frame's steps and water sounds, made from noise (the nearest and the steered first; the tier's cap). */
@@ -625,7 +657,7 @@ export class ArkAudio {
             source.connect(gain).connect(this.muffle!);
         }
         source.start(when, offset, length);
-        const voice: Voice = {source, gain, ends: when + length / Math.max(call.rate, 0.5), mood: call.mood, loudness, animalId: call.animalId, priority};
+        const voice: Voice = {source, gain, starts: when, ends: when + length / Math.max(call.rate, 0.5), mood: call.mood, loudness, animalId: call.animalId, priority};
         source.onended = () => {
             this.voices.delete(voice);
             try {
@@ -647,7 +679,7 @@ export class ArkAudio {
             this.contextUntil.set(call.animalId, Math.max(this.contextUntil.get(call.animalId) ?? 0, call.at + ms));
             if (this.contextUntil.size > 64) this.contextUntil.delete(this.contextUntil.keys().next().value as string);
         }
-        this.log.push({at: call.at, animalId: call.animalId, speciesProfileId, type: call.type ?? `calm:${call.mood}`, distance: Math.round(call.distance * 10) / 10});
+        this.log.push({at: call.at, animalId: call.animalId, speciesProfileId, type: call.type ?? `calm:${call.mood}`, distance: Math.round(call.distance * 10) / 10, level: Math.round(loudness * CALL_LEVEL * 1000) / 1000, bed: Math.round(this.bedLevel * bedDuck([loudness * CALL_LEVEL]) * 1000) / 1000});
         if (this.log.length > 400) this.log.splice(0, this.log.length - 400);
         if (!this.heard.has(manifest)) {
             this.heard.add(manifest);
@@ -688,6 +720,7 @@ export class ArkAudio {
         });
         const wanted = bedsToPlay(resolved, ARK_SOUND_TIERS[this.tier].beds);
         const keep = new Set(wanted.map((bed) => bed.id));
+        this.bedLevel = Math.hypot(...wanted.map((bed) => Math.min(Math.max(bed.gain, 0), 1) * BED_LEVEL));
         for (const bed of wanted) {
             const level = Math.min(Math.max(bed.gain, 0), 1) * BED_LEVEL;
             const constant = Math.max((bed.ramp ?? 2.4) / 3, 0.05);
@@ -728,9 +761,9 @@ export class ArkAudio {
             if (typeof ctx.createStereoPanner === "function") {
                 pan = ctx.createStereoPanner();
                 pan.pan.value = bed.pan ?? 0;
-                source.connect(gain).connect(pan).connect(this.muffle!);
+                source.connect(gain).connect(pan).connect(this.bedBus ?? this.muffle!);
             } else {
-                source.connect(gain).connect(this.muffle!);
+                source.connect(gain).connect(this.bedBus ?? this.muffle!);
             }
             // At the shared point of its loop (the same moment for every viewer), else its own point of the buffer.
             const at = looped && typeof bed.offset === "number" && bed.offset >= loopStart && bed.offset < loopStart + bed.loopSeconds! ? bed.offset : looped ? loopStart : (buffer.duration * ((nowMs / 1000) % 97)) / 97;

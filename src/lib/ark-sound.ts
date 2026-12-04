@@ -21,6 +21,7 @@
 
 import {dawnChorus, unit} from "@/lib/ark-clock";
 import {HELD_SOUND_BANKS, soundBankHeld} from "@/lib/held-sound-banks";
+import {boutLength} from "@/lib/ark-voice-profile";
 
 export const ARK_SOUND_BUCKET_PATH = "storage/v1/object/public/animal-chat-sounds/v1";
 
@@ -155,6 +156,15 @@ export function speciesCallPace(manifest: Pick<ArkSoundManifest, "style" | "rhyt
     return Math.min(Math.max(1.6 / Math.max(event, 0.4), 0.4), 1.6);
 }
 
+/**
+ * Lane CALLS audibility: a voice's own rate and bouts (`ark-voice-profile.ts`), for `scheduledCalls`. `perMinute` is
+ * its bouts a minute now (its group's rate, the hour's factor and its mood's); a bout holds `bout` clips of about
+ * `clipSeconds` each, `boutGap` s apart.
+ */
+export type ArkCallVoicing = {perMinute: number; boutMax: number; boutSeconds: number; boutGap: number; clipSeconds: number};
+
+export {VOICED_MOOD_FACTOR} from "@/lib/ark-voice-profile";
+
 export type ArkScheduledCall = {
     animalId: string;
     /** When it starts (ms since the epoch, shared). */
@@ -173,27 +183,37 @@ export type ArkScheduledCall = {
  * so the rhythm is never mechanical. Alarm calls are not scheduled here: one
  * plays when the alarm reaches the animal (`alarmWave`).
  */
-export function scheduledCalls(animalId: string, mood: ArkCallMood, pace: number, callCount: number, fromMs: number, toMs: number): ArkScheduledCall[] {
-    const perMinute = MOOD_RATE[mood] * pace;
-    if (perMinute <= 0 || callCount <= 0 || toMs <= fromMs) return [];
-    // Slots on a fixed grid per mood, so the answer for a window never depends on where the window starts.
-    const slotMs = 60000 / (perMinute / 0.7);
+export function scheduledCalls(animalId: string, mood: ArkCallMood, pace: number, callCount: number, fromMs: number, toMs: number, voicing?: ArkCallVoicing | null): ArkScheduledCall[] {
+    const perMinute = voicing ? (mood === "asleep" || mood === "alarm" ? 0 : voicing.perMinute) : MOOD_RATE[mood] * pace;
+    if (!(perMinute > 0) || callCount <= 0 || toMs <= fromMs) return [];
+    // (Slots on a grid of whole ms, so the same slot is found from any window, and the rate's own grid for each rate.)
+    const slotMs = voicing ? Math.max(Math.round(60000 / (perMinute / 0.7)), 500) : 60000 / (perMinute / 0.7);
     const out: ArkScheduledCall[] = [];
-    const first = Math.floor(fromMs / slotMs);
+    // A bout may run on past its slot: the slots before the window are looked at for their bouts' later calls.
+    const boutMs = voicing ? voicing.boutMax * (voicing.clipSeconds / 0.965 + voicing.boutGap) * 1000 : 0;
+    const first = Math.floor((fromMs - boutMs) / slotMs);
     const last = Math.floor(toMs / slotMs);
     for (let slot = first; slot <= last; slot++) {
         if (unit(animalId, mood, "keep", slot) > 0.7) continue;
-        const at = slot * slotMs + unit(animalId, mood, "at", slot) * slotMs * 0.9;
-        if (at < fromMs || at >= toMs) continue;
-        out.push({
-            animalId,
-            at: Math.round(at),
-            call: Math.floor(unit(animalId, "call", slot) * callCount),
-            rate: 1 + (unit(animalId, "rate", slot) * 2 - 1) * 0.035,
-            mood
-        });
+        const start = slot * slotMs + unit(animalId, mood, "at", slot) * slotMs * 0.9;
+        const n = voicing ? boutLength(voicing, voicing.clipSeconds, unit(animalId, "bout", slot)) : 1;
+        let at = start;
+        for (let k = 0; k < n; k++) {
+            const rate = 1 + (unit(animalId, "rate", slot, k) * 2 - 1) * 0.035;
+            if (at >= toMs) break;
+            if (at >= fromMs) {
+                out.push({
+                    animalId,
+                    at: Math.round(at),
+                    call: Math.floor(unit(animalId, "call", slot, k) * callCount),
+                    rate: k === 0 ? 1 + (unit(animalId, "rate", slot) * 2 - 1) * 0.035 : rate,
+                    mood
+                });
+            }
+            at += ((voicing?.clipSeconds ?? 0) / rate + (voicing?.boutGap ?? 0)) * 1000;
+        }
     }
-    return out;
+    return out.sort((a, b) => a.at - b.at);
 }
 
 // ---------------------------------------------------------------------------
@@ -255,14 +275,35 @@ export function distanceGain(distance: number, refDistance = 4, maxDistance = 60
 
 const MOOD_PRIORITY: Record<ArkCallMood, number> = {alarm: 4, courting: 3, dawn: 2, awake: 1, resting: 0, asleep: -1};
 
-export type ArkCallCandidate = {animalId: string; mood: ArkCallMood; distance: number};
+export type ArkCallCandidate = {animalId: string; mood: ArkCallMood; distance: number; /** How loud it is here (0–1): given, the loudest win. */ gain?: number; /** On screen. */ visible?: boolean; /** Its own reach (m). */ max?: number};
 
-/** The calls that may play at once: alarms first, then courtship, the dawn chorus, the rest; nearest first; at most `cap`. */
+/** How much a mood weighs against loudness for a place in the cap (alarms always come first). */
+const MOOD_WEIGHT: Record<ArkCallMood, number> = {alarm: 1, courting: 1.3, dawn: 1.15, awake: 1, resting: 0.8, asleep: 0};
+
+/**
+ * The calls that may play at once, at most `cap`: alarms first; then, where each one's loudness here is given (`gain`),
+ * the loudest (an animal close by and on screen before a far chorus: the owner, 12-05), weighed a little by its mood;
+ * else (the old rule) courtship, the dawn chorus, the rest, nearest first.
+ */
 export function audibleCalls<T extends ArkCallCandidate>(candidates: T[], cap: number, maxDistance = 60): T[] {
+    const score = (c: T) => (c.gain ?? 0) * MOOD_WEIGHT[c.mood] * (c.visible ? 1.6 : 1);
     return candidates
-        .filter((c) => c.mood !== "asleep" && c.distance < maxDistance)
-        .sort((a, b) => MOOD_PRIORITY[b.mood] - MOOD_PRIORITY[a.mood] || a.distance - b.distance || (a.animalId < b.animalId ? -1 : 1))
+        .filter((c) => c.mood !== "asleep" && c.distance < (c.max ?? maxDistance))
+        .sort((a, b) => {
+            if ((a.mood === "alarm") !== (b.mood === "alarm")) return a.mood === "alarm" ? -1 : 1;
+            if (a.gain !== undefined && b.gain !== undefined) return score(b) - score(a) || a.distance - b.distance || (a.animalId < b.animalId ? -1 : 1);
+            return MOOD_PRIORITY[b.mood] - MOOD_PRIORITY[a.mood] || a.distance - b.distance || (a.animalId < b.animalId ? -1 : 1);
+        })
         .slice(0, Math.max(0, cap));
+}
+
+/**
+ * The beds' level (0–1 of theirs) while calls sound at these levels: ducked under a clear call so it stands out
+ * (broadcast ducking, about 4–6 dB), down to half under a loud one, not at all under a faint one.
+ */
+export function bedDuck(callLevels: number[]): number {
+    const loudest = callLevels.reduce((m, l) => Math.max(m, l), 0);
+    return 1 - Math.min(Math.max((loudest - 0.08) * 0.9, 0), 0.5);
 }
 
 // ---------------------------------------------------------------------------

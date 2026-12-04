@@ -160,7 +160,7 @@ const SHELTER_LONGEST_MS = (22 / 0.45 + 2) * 1000;
 /** How the young are worked out again (s): growth is slow. */
 const AGE_EVERY = 30;
 /** Plans whose young play (the rest only keep close). */
-const DAWN_SINGERS = new Set(["bird", "frog", "mammal"]);
+const DAWN_SINGERS = new Set(["bird", "flying_bird", "walking_bird", "primate"]);
 
 /** Lane CALLS: the head's pitch (up positive) and the body's (nose up negative) at the height of a call, by its type. */
 const CALL_POSE: Record<ArkCallType | "calm", {head: number; body: number}> = {
@@ -975,7 +975,7 @@ export class ArkLiveliness {
     // MARK: Every drawn animal
 
     /** One animal drawn near the camera this frame: its traces, and (with sound on) whether and how it calls. */
-    drawn(entry: LiveAnimal, at: {x: number; base: number; z: number; yaw: number; afloat: boolean; inWater: boolean}, info: {distance: number; asleep: boolean; aloft: boolean; resting: boolean; alarmed: number; called: boolean; hours: number; steered?: boolean}, elapsed: number) {
+    drawn(entry: LiveAnimal, at: {x: number; base: number; z: number; yaw: number; afloat: boolean; inWater: boolean}, info: {distance: number; asleep: boolean; aloft: boolean; resting: boolean; alarmed: number; called: boolean; hours: number; steered?: boolean; visible?: boolean}, elapsed: number) {
         const started = performance.now();
         this.drawnNow(entry, at, info, elapsed);
         const took = performance.now() - started;
@@ -983,7 +983,7 @@ export class ArkLiveliness {
         this.split.drawn += took;
     }
 
-    private drawnNow(entry: LiveAnimal, at: {x: number; base: number; z: number; yaw: number; afloat: boolean; inWater: boolean}, info: {distance: number; asleep: boolean; aloft: boolean; resting: boolean; alarmed: number; called: boolean; hours: number; steered?: boolean}, elapsed: number) {
+    private drawnNow(entry: LiveAnimal, at: {x: number; base: number; z: number; yaw: number; afloat: boolean; inWater: boolean}, info: {distance: number; asleep: boolean; aloft: boolean; resting: boolean; alarmed: number; called: boolean; hours: number; steered?: boolean; visible?: boolean}, elapsed: number) {
         const plan = this.options.hooks.planOf(entry.animal.model_slug) ?? "";
         if (info.distance < TRACE_WITHIN && !info.aloft) {
             // (Sound on: its footfalls kept, for the nearest few's steps.)
@@ -996,7 +996,7 @@ export class ArkLiveliness {
         }
         if (this.audio.playing) {
             const mood: ArkCallMood = callMood({asleep: info.asleep, alarm: info.alarmed > 0.3, resting: info.resting || this.weather.rain > 0.5, dawnSinger: DAWN_SINGERS.has(plan), hours: info.hours});
-            this.audioAnimals.push({id: entry.animal.id, speciesProfileId: entry.animal.species_profile_id, kindSpeciesProfileId: entry.animal.kind_species_profile_id ?? null, x: at.x, y: at.base + entry.drawnHeight * 0.6, z: at.z, mood});
+            this.audioAnimals.push({id: entry.animal.id, speciesProfileId: entry.animal.species_profile_id, kindSpeciesProfileId: entry.animal.kind_species_profile_id ?? null, x: at.x, y: at.base + entry.drawnHeight * 0.6, z: at.z, mood, slug: entry.animal.model_slug, plan: plan || null, hours: info.hours, visible: info.visible});
             if (info.called) this.alarms.push(entry.animal.id);
         }
     }
