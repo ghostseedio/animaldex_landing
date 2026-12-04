@@ -950,6 +950,11 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      * null when it is not in the scene.
      */
     animalStatus?: (id: string) => ArkAnimalStatus | null;
+    /**
+     * Lane SURFACES: its activity as the engine reads it (its stored one, else its kind's positions atlas sheet's; the town's
+     * from the wild sheet), for its energy where the scene has none (practice: `lib/ark-day-energy.ts`). Null until known.
+     */
+    animalActivity?: (id: string) => string | null;
     /** Behaviour flows (pilot): the reader's `ark.flow` words for the card's flow lines (null: English). */
     setFlowWords?: (words: Record<string, string> | null) => void;
     /**

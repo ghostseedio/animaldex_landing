@@ -81,7 +81,7 @@ import type {GaitState, GroundQuery} from "@/ark-scene/locomotion/types";
 import {locoGround} from "@/ark-scene/locomotion/ground";
 import {clipBakeOf} from "@/ark-scene/locomotion/flight";
 import {LIE_FOLDS, LIE_FRAMES, LIE_SECONDS, LiePose} from "@/ark-scene/locomotion/lie-pose";
-import type {LocoRig} from "@/ark-scene/locomotion/types";
+import type {GaitName, LocoRig} from "@/ark-scene/locomotion/types";
 import {armsFit, handsReady, type LocoCanopy} from "@/ark-scene/locomotion/brachiate";
 import {posedSitRows, type SitCheck} from "@/ark-scene/locomotion/sit-sleep-pose";
 import {clipLookShare, fitMammalLook, headTurnDeg, HELD_TURN_DEG, LOOK_OFF_TURN_DEG, mammalLookClass, neckRegion, type MammalLookFit} from "@/ark-scene/locomotion/neck-gate";
@@ -1289,6 +1289,8 @@ export type RigState = {
     entering?: boolean;
     /** The locomotion layer's state on it (`locomotion/layer.ts`), and its gait this frame. */
     loco?: LocoAnimal;
+    /** Lane SURFACES: the gait on its ladder its clip was last chosen for (`locomotion/gait-clip.ts`; held near the edges). */
+    ladderGait?: GaitName | null;
 };
 
 export const RIG_FADE_SECONDS = 0.25;

@@ -109,6 +109,12 @@ import {skipEmptyDraws} from "@/ark-scene/runtime/empty-draws";
 import {microSpecies, nightLight, surfacePoint, viewFrom, type MicroSpecies, type SurfacePoint} from "@/ark-scene/micro";
 import {buildMicroScene} from "@/ark-scene/micro-scene";
 import {BAKED_STRIDES, NEAR_STANCE_CLIP, bakedGaitRig, climbClipName, ownPowerAct, rigBasesFrom, rigSetVersion} from "@/ark-scene/rig-clips";
+import {gaitLadder, type GaitLadder} from "@/ark-scene/locomotion/gaits";
+import {BAKED_SLOW_CLIPS, FAST_ONLY_CLIPS, froudeGaitClip, froudeOf, ladderGallops} from "@/ark-scene/locomotion/gait-clip";
+import type {LocoRig} from "@/ark-scene/locomotion/types";
+
+/** Each rig's gait ladder (`gaits.ts` gaitLadder), worked out once (lane SURFACES, `locomotion/gait-clip.ts`). */
+const ladders = new WeakMap<LocoRig, GaitLadder>();
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
 import {ASLEEP_CLIPS, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
 import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
@@ -7120,6 +7126,17 @@ const walkOf = (slug: string): number => {
         const speed = state.pace;
         const clip = (name: string) => rigs.clip(slug, name);
         const moving = (move: RigClipData | null): move is RigClipData => Boolean(move?.ground_speed) && speed > move!.ground_speed! * (state.now.name === move!.name ? 0.12 : 0.3);
+        // (Lane SURFACES, resume14 item 2.1: its gait on its ladder at its Froude number, on four legs that reach a gallop
+        // (`locomotion/gait-clip.ts`); null for any other rig, which picks by its clips' own paces as before.)
+        const froudeChoice = (pace: number, baked: boolean) => {
+            const legs = rig.loco?.rig;
+            if (!legs || legs.legs.length !== 4 || legs.sitting || !(legs.legHeight > 0)) return null;
+            const ladder = (ladders.get(legs) ?? ladders.set(legs, gaitLadder(legs)).get(legs))!;
+            if (!ladderGallops(ladder)) return null;
+            const choice = froudeGaitClip({froude: froudeOf(pace * modelScale, legs.legHeight * modelScale), ladder, current: state.ladderGait ?? null, has: (name) => Boolean(clip(name)), baked});
+            state.ladderGait = choice.gait;
+            return choice;
+        };
         let want: string | null = null;
         let mode: "distance" | "time" | "sync" = "time";
         let sync = 0;
@@ -7401,7 +7418,12 @@ const walkOf = (slug: string): number => {
             // run: `paceClip` takes it once the pace is nearer its own than the run's, and it plays by the distance covered,
             // a stride a cycle, so at a chase's 15-19 m/s a wolf's legs turn about 3-4 times a second, the paws planted.)
             const gaits = (ownStrides ? BAKED_STRIDES : ["walk", "trot", "run", "gallop", "hop", "slither", "bound"]).map((name) => clip(name)).filter((c): c is RigClipData => Boolean(c));
-            const pick = ownStrides ? bakedPaceClip(speed, gaits, state.now.name, Boolean(state.from)) : paceClip(speed, gaits, state.now.name);
+            // (Lane SURFACES, resume14 item 2.1: gait by speed at the Froude numbers its legs change at, `locomotion/gait-clip.ts`:
+            // its gallop only in its ladder's gallop, a baked trot or canter in its trot or canter, steered or wild alike.)
+            const byFroude = froudeChoice(speed, ownStrides);
+            const pool = byFroude ? gaits.filter((c) => (ownStrides && byFroude.tier === "slow" ? BAKED_SLOW_CLIPS.has(c.name) : !FAST_ONLY_CLIPS.has(c.name) || byFroude.tier === "fast")) : gaits;
+            const fromFroude = byFroude?.clip ? clip(byFroude.clip) : null;
+            const pick = fromFroude ?? (ownStrides ? bakedPaceClip(speed, pool.length ? pool : gaits, state.now.name, Boolean(state.from)) : paceClip(speed, pool, state.now.name));
             if (moving(pick)) {
                 want = pick.name;
                 mode = "distance";
@@ -7429,6 +7451,9 @@ const walkOf = (slug: string): number => {
             const run = clip("run");
             const gallop = clip("gallop");
             if (name !== "run" || !run || !gallop) return name;
+            // (Lane SURFACES: at its ladder's gallop by the Froude number where its rig gives one, as the trip's gait above.)
+            const byFroude = froudeChoice(speed, false);
+            if (byFroude) return byFroude.tier === "fast" ? "gallop" : "run";
             return paceClip(speed, [run, gallop], state.now.name)?.name ?? name;
         };
         if (reacting && (!reacting.byDistance || moving(clip(reacting.name)))) {
@@ -14690,6 +14715,8 @@ const walkOf = (slug: string): number => {
         const pull = keepInCapsule(at.x, at.z);
         return pull && Math.hypot(pull.dx, pull.dz) > 1 ? [{slug: e.animal.model_slug, x: Math.round(at.x), z: Math.round(at.z), short: Math.round(Math.hypot(pull.dx, pull.dz)), ocean: Boolean(e.ocean)}] : [];
     })});
+    // (Lane SURFACES: each drawn rig's gait on its ladder and its clip, `locomotion/gait-clip.ts`.)
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {rigGaits: () => entries.flatMap((e) => (e.rig && e.rig.weight > 0.5 && e.rig.ladderGait ? [{id: e.animal.id, slug: e.animal.model_slug, gait: e.rig.ladderGait, clip: e.rig.now.name, pace: Math.round(e.rig.pace * 100) / 100, at: e.middle ?? e.sched?.pose ?? null}] : []))});
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {liveClutch: () => liveClutch && {...liveClutch, at: nests.where(liveClutch.key)}});
     // 3.3 batch (B): the birds' own moves, for the harness
     if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {deepWater: (x: number, z: number) => waterTopAt(x, z) - heightAt(x, z) > DEEP_WATER, mobbing: () => mobbing.debug(), mobStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && mobbing.begin(worldMs() / 1000, b, t, allEntries().filter((e) => e !== b && e !== t), new Set(), 1e9)); }, seenNow: () => seenActs.slice(), lures: () => brokenWing.debug(), drops: () => duckDrops.debug(), lureStart: (bird: string, threat: string) => { const b = entryById.get(bird); const t = entryById.get(threat); return Boolean(b && t && brokenWing.begin(worldMs() / 1000, b, t)); }});
@@ -15797,6 +15824,16 @@ const walkOf = (slug: string): number => {
             return entry ? restOf(entry) : null;
         },
         setFlowWords: (words) => setFlowWords(words),
+        animalActivity: (id) => {
+            const entry = findEntry(id);
+            if (!entry) return null;
+            if (entry.animal.activity) return entry.animal.activity;
+            if (!steerAtlas) {
+                void loadPositionsAtlas().then((a) => (steerAtlas = a)).catch(() => undefined);
+                return null;
+            }
+            return (sheetOf(steerAtlas, entry.animal.model_slug, entry.animal.island ?? "wild") ?? sheetOf(steerAtlas, entry.animal.model_slug, "wild"))?.activity || null;
+        },
         animalStatus: (id) => {
             const entry = findEntry(id);
             if (!entry) return null;

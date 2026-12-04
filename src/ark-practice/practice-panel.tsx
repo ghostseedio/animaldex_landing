@@ -10,7 +10,8 @@
  */
 
 import {ARK_BAR_COLOUR, ARK_BAR_UNKNOWN, arkBarIconSvg, arkBarRows, type ArkBarRow} from "@/ark-scene/bar-set";
-import type {ArkStatusBars} from "@/lib/ark-animal-status";
+import {arkEnergyBar, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
+import {arkDayEnergy} from "@/lib/ark-day-energy";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {LazyTerrain} from "@/ark-control/terrain";
 import {ForestSurfaces, syncForest} from "@/ark-control/forest";
@@ -117,6 +118,24 @@ function practiceTerrain(world: ArkPracticeWorld, pens: IslandPens | null): Cent
 }
 
 /** A practice room for an animal where the scene draws it (the panel's start and the development sweep). */
+/**
+ * Lane SURFACES (resume14 item 1): Energy where the scene has none of its own, worked out as the control server works it
+ * out for a live session (`lib/ark-day-energy.ts`, from its activity as the engine reads it and its sleep on the island clock), so practice
+ * and live read the same. Worked out once a minute.
+ */
+const dayEnergyKept = new Map<string, {minute: number; bar: ArkStatusBar | null}>();
+function withDayEnergy(bars: ArkStatusBars | null, animal: ArkAnimal, activity: string | null): ArkStatusBars | null {
+    if (bars?.energy) return bars;
+    const minute = Math.floor(Date.now() / 60_000);
+    let kept = dayEnergyKept.get(animal.id);
+    if (!activity) return bars;
+    if (!kept || kept.minute !== minute) {
+        kept = {minute, bar: arkEnergyBar(arkDayEnergy(animal, activity, Date.now() / 1000))};
+        dayEnergyKept.set(animal.id, kept);
+    }
+    return kept.bar ? {fed: bars?.fed ?? null, health: bars?.health ?? null, energy: kept.bar, age: bars?.age ?? null} : bars;
+}
+
 function practiceRoom(handle: ArkSceneHandle, animal: ArkAnimal, world: ArkPracticeWorld, terrain: CentredTerrain | LazyTerrain, at: {x: number; z: number; yaw: number; y?: number}, log: (line: string) => void): PracticeRoom {
     // (Lane CLIMB: a rider (a flea): its host as the scene has it, and its spot there if it is on it now.)
     const ride = handle.practiceRide?.(animal.id) ?? null;
@@ -518,7 +537,7 @@ export default function PracticePanel({scene, animals, recovering = [], all = []
                 if (eats !== null && run.room.setEatsEggs(eats)) setButtons(run.room.buttons);
                 const drove = run.room.takeDroveOff();
                 if (drove) handle?.liveNestDefended?.(drove, run.animal.id);
-                setHud({stamina: f.stamina, habitat: f.habitat, bars: handle?.animalStatus?.(run.animal.id)?.bars ?? null, notice: f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
+                setHud({stamina: f.stamina, habitat: f.habitat, bars: withDayEnergy(handle?.animalStatus?.(run.animal.id)?.bars ?? null, run.animal, handle?.animalActivity?.(run.animal.id) ?? null), notice: f.hint ?? (f.notice ? NOTICES[f.notice] : null), water: f.mode === "swim" || f.mode === "paddle", canFly: run.room.a.canFly, aloft: f.aloft, flight: f.flight, encounter: run.room.huntLine ?? met?.line ?? null});
                 // (PC-FEEL item 1: its rig came in after it was steered: its buttons are the ones it can play.)
                 if (run.room.rig === false) {
                     const handle = scene();
