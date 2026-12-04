@@ -1040,6 +1040,30 @@ export class LiveBroods<E> {
         }
     }
 
+    /**
+     * PC-FEEL (egg raids, owner 12-04): the clutches a steered hunter could raid now: laid eggs at a placed nest (not
+     * awaiting their laying day, not ended), with where the nest is and who attends it. The engine re-checks every rule.
+     */
+    nests(epoch: number): Array<{id: string; kind: string; speciesProfileId: string; name: string; island: "wild" | "town" | null; parents: readonly string[]; carer: string | null; x: number; y: number; z: number; water: boolean}> {
+        const out: ReturnType<LiveBroods<E>["nests"]> = [];
+        this.broods.forEach((live) => {
+            const b = live.brood;
+            if (live.ended || b.stage !== "egg" || b.count <= 0 || !live.place || live.awaiting || this.unlaid(live, epoch)) return;
+            out.push({id: b.id, kind: b.kind, speciesProfileId: b.species_profile_id, name: b.name, island: b.island, parents: b.parents, carer: b.carer, x: live.place.x, y: live.place.y, z: live.place.z, water: live.place.water});
+        });
+        return out;
+    }
+
+    /** PC-FEEL (egg raids): a steered hunter's raid the parent held off, played now at the nest: the guard drives it off (the hunter is already there). */
+    defendNow(broodId: string, hunter: string, epoch: number): void {
+        const live = this.broods.get(broodId);
+        if (!live) return;
+        const drives = (live.drives ??= new Map());
+        const key = `steered:${hunter}:${Math.round(epoch)}`;
+        drives.set(key, {key, hunter, guard: live.brood.carer, t0: epoch - RAID_WALK});
+        if (drives.size > 8) drives.delete(drives.keys().next().value as string);
+    }
+
     /** A stand-in's parents (the brood's), for the young systems; null for any other id. */
     parentsOf(id: string): readonly string[] | null {
         return this.parents.get(id) ?? null;

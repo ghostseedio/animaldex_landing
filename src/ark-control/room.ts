@@ -47,7 +47,8 @@ import {
     type TextToClient,
     type TextToServer,
     type VoidReason,
-    type WirePose
+    type WirePose,
+    MAX_EGG_KINDS
 } from "@/ark-control/protocol";
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import type {Terrain} from "@/ark-control/terrain";
@@ -191,6 +192,9 @@ export const ANSWER_MARGIN_MS = 2_000;
  * counts as in flight until it settles, and an act it then reports is shown all the same (the tick applies it).
  */
 export const ACT_TIMEOUT_MS = ENGINE_DEADLINE_MS + ANSWER_MARGIN_MS;
+/** A town nest raid (egg raids): the hunter's search where the check gave none (m; the page's own default, `practicePrey`), and the slack for a nest's own size and the page's drawing. */
+export const NEST_REACH_M = 80;
+export const NEST_SLACK_M = 3;
 /** How long a strike or plunge clip is relayed after its outcome (before one, the room shows the animal's last other clip). */
 export const STRIKE_CLIP_MS = 2_000;
 /** PC-FEEL item 4: a pause in running shorter than this is the same run (its lead stays the one from its start). */
@@ -468,6 +472,12 @@ export class Room {
         if (c.hello) this.refreshArea(c);
     }
 
+    /** PC-FEEL (egg raids): the kinds whose eggs it may raid, from the session check, after control-ok (its own message: control-ok stays inside a text frame). */
+    private sendEggs(client: Client, s: Session): void {
+        const kinds = s.check.hunter?.eggKinds;
+        if (kinds?.length) this.sendText(client, {t: "eggs", kinds: kinds.slice(0, MAX_EGG_KINDS)});
+    }
+
     private sendText(client: Client, message: TextToClient): void {
         const text = encodeText(message);
         client.link.send(text);
@@ -655,6 +665,7 @@ export class Room {
                 const left = timeLeft(s.startedAt, this.o.now(), s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
                 const p = s.motion.last;
                 this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx: s.idx, animalId: s.animalId, slug: s.slug, start: {x: p.x, y: p.y, z: p.z, yaw: p.yaw, mode: p.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, ...(s.rangeAt ? {rangeAt: s.rangeAt} : {}), ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {})});
+                this.sendEggs(client, s);
                 return;
             }
             case "release": {
@@ -832,6 +843,7 @@ export class Room {
         this.counters.starts++;
         const left = timeLeft(s.startedAt, now, s.dayUsedAtStart, s.dayLimit, s.sessionLimit);
         this.sendText(client, {t: "control-ok", sessionId: s.id, resumeToken: s.resumeToken, idx, animalId: s.animalId, slug: s.slug, start: {x: startPose.x, y: startPose.y, z: startPose.z, yaw: startPose.yaw, mode: startPose.mode}, sessionLeft: left.sessionLeft, dayLeft: left.dayLeft, stamina: s.meters.stamina, rangeAt: {x: startPose.x, z: startPose.z}, ...(s.check.hunter?.searchM ? {searchM: s.check.hunter.searchM} : {}), ...(s.check.hunter && this.o.arkDay ? {hunger: true as const} : {})});
+        this.sendEggs(client, s);
         // Told `joined` only where its area of interest holds it (decision 531's label stays near the animal).
         this.refreshAreas();
     }
@@ -1094,6 +1106,16 @@ export class Room {
             // A farm raid (rule book §8.4): only on the town island, with the hunter inside that farm's pen.
             if (!penAttested(this.o.terrain, this.island, p, target.container)) return this.refuse(s, m.seq, "not_here");
             return this.hunt(s, m.seq, target, contact, "pen");
+        }
+        if (target.kind === "nest") {
+            // Egg raids (ARK-FOOD, owner 12-04): the wild island's nests are engine-live's own (its disc check, from this
+            // pose); the town's it has no atlas for, so the room attests on its own pose that the hunter is within its
+            // search of the nest the page drew. engine-live re-checks everything else (egg eater, guard, switches).
+            const nest = {kind: "nest" as const, broodId: target.broodId};
+            if (this.island !== "town") return this.hunt(s, m.seq, nest, contact, "disc");
+            const reach = (s.check.hunter?.searchM ?? NEST_REACH_M) + NEST_SLACK_M;
+            if (!target.at || Math.hypot(target.at.x - p.x, target.at.z - p.z) > reach) return this.refuse(s, m.seq, "not_here");
+            return this.hunt(s, m.seq, nest, contact, "pose");
         }
         if (target.kind === "animal") {
             if (target.id === s.animalId) return this.refuse(s, m.seq, "not_here");

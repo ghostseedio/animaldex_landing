@@ -486,6 +486,9 @@ export type ArkSceneOptions = ArkRuntimeOptions & {
 export type ArkCameraView = {target: {x: number; y: number; z: number}; distance: number; polar: number; azimuth: number};
 
 /** Where an animal is drawn now (its middle), the ground under it, its length and height, whether it is awake, and its heading. */
+/** PC-FEEL (egg raids): a clutch a steered hunter may raid. */
+export type SteerNest = {broodId: string; name: string; x: number; y: number; z: number; guarded: boolean; distance: number};
+
 export type ArkLocated = {x: number; y: number; z: number; ground: number; length: number; height: number; awake: boolean; /** Which way it faces (radians about up; 0 = +z). */ yaw: number; /** The act it is posed by now (a live layer's or a replay's state: walk, display, mount, lie…), or null: its own day. */ act?: string | null; /** Drawn this frame (not held back, hidden, or outside the drawn set). */ shown?: boolean; /** How far under the water its middle is (m; 0 on land and at the surface). */ under?: number};
 
 /**
@@ -637,6 +640,14 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
     /** An animal's name (its card's), or null. */
     nameOf?: (id: string) => string | null;
+    /** PC-FEEL (egg raids): the nearest clutch a steered hunter may raid (`kinds` the session check's egg kinds; `within` its search, m). */
+    liveNest?: (id: string, kinds: readonly string[], within?: number) => SteerNest | null;
+    /** The steered hunter's nearest `count` clutches it may raid (its egg lines), by the egg kinds its driver last asked with. */
+    liveNests?: (id: string, count: number) => SteerNest[];
+    /** Where a brood's nest is now (world frame), or null: gone. */
+    liveNestAt?: (broodId: string) => {x: number; z: number} | null;
+    /** A raid the parent held off: its guard drives the steered hunter off, now. */
+    liveNestDefended?: (broodId: string, hunterId: string) => void;
     /** Practice (PC-FEEL item 3): where an animal is drawn now (its prey's), or null: not drawn. */
     practicePreyAt?: (id: string) => {x: number; z: number} | null;
     /** Practice: the camera's heading over the ground (the stick steers relative to it). */

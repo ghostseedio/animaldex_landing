@@ -31,6 +31,7 @@ import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseRea
 import type {IslandId} from "@/ark-control/islands";
 import {chaseDistance, ChaseView, easeCamera, REST_PITCH, thirdPerson, type CameraPose, type CameraWorld, type ChaseFrame} from "@/ark-scene/control/camera";
 import {arkBarTone, type ArkStatusBar, type ArkStatusBars} from "@/lib/ark-animal-status";
+import type {SteerNest} from "@/ark-scene/types";
 import {buttonId, buttonLabel, ControlHud, goalLine, HUD_WORDS, hudButtons, outcomeLine, type ActionState, type SteerPrompt} from "@/ark-scene/control/hud";
 import {behaviourClipsAt, behavioursOf, buttonsOf, type KindBehaviour, type KindButton} from "@/ark-control/behaviours";
 import {ControlInputs, type ControlAction, type InputTargets} from "@/ark-scene/control/input";
@@ -195,7 +196,7 @@ export type ControlEvent =
     /** A controlled hunter locked on to this player's animal. */
     | {kind: "hunted"; hunterIdx: number}
     /** The engine's outcome (to the actor and every watcher): the scene plays it (`addMeals`, `addEscapes`, `addMatings`). */
-    | {kind: "outcome"; act: Extract<ServerAct, {act: "outcome"}>; mine: boolean}
+    | {kind: "outcome"; act: Extract<ServerAct, {act: "outcome"}>; mine: boolean; /** PC-FEEL egg raids: the strike was a raid on a clutch. */ nest?: boolean}
     | {kind: "refused"; seq: number; line: string}
     | {kind: "void"; actId: string; line: string}
     /** A line for the HUD only (the live hunt's autopilot: what it is doing, how it ended). */
@@ -227,6 +228,10 @@ export type LiveTargets = {
     threat?: () => {id: string; name: string; distance: number} | null;
     /** PC-FEEL (resume12): the nearest it could court as the engine gates it, and whether its kind is in season. `court` is it only in season. */
     partner?: () => {id: string; name: string; inSeason: boolean} | null;
+    /** PC-FEEL (egg raids): the nearest clutch it may raid (`kinds` the server's egg kinds, `within` its search), where a nest is, and the parent's defence played. */
+    nest?: (kinds: readonly string[], within?: number) => SteerNest | null;
+    nestAt?: (broodId: string) => {x: number; z: number} | null;
+    defended?: (broodId: string) => void;
     /** The species' moves by slot (6–9): an engine move or a narration recipe. */
     moves?: readonly ({kind: "move"; move: EngineMove} | {kind: "narrate"; recipe: NarrateRecipe})[];
 };
@@ -257,6 +262,9 @@ export class LiveDriver implements ControlDriver {
     private searchM: number | null = null;
     /** The server knows its hunger (control-ok's `hunger`): only then does the METER's HUNGRY flag say fed or hungry. */
     private hungerKnown = false;
+    /** PC-FEEL (egg raids): the autopilot on its way to a clutch, and the raids in flight by their seq. */
+    private nestHunt: SteerNest | null = null;
+    private readonly raids = new Map<number, SteerNest>();
 
     constructor(
         private readonly world: ControlWorld,
@@ -314,12 +322,20 @@ export class LiveDriver implements ControlDriver {
             case "threat":
                 this.emit({kind: "hunted", hunterIdx: act.hunterIdx});
                 return;
-            case "outcome":
+            case "outcome": {
                 // (Decision 544: shown whenever it comes, after a not_now refusal for its seq too.)
                 if (act.seq !== undefined) this.pending.delete(act.seq);
-                this.emit({kind: "outcome", act, mine: act.seq !== undefined});
+                const raid = act.seq !== undefined ? this.raids.get(act.seq) : undefined;
+                if (raid && act.seq !== undefined) {
+                    this.raids.delete(act.seq);
+                    // (Held off: its parent drives it off the nest, where it is now: `live-broods.ts` defendNow.)
+                    if (act.result === "missed") this.targets.defended?.(raid.broodId);
+                }
+                this.emit({kind: "outcome", act, mine: act.seq !== undefined, ...(raid ? {nest: true} : {})});
                 return;
+            }
             case "refusal":
+                this.raids.delete(act.seq);
                 this.emit({kind: "refused", seq: act.seq, line: outcomeLine({kind: "refusal", code: act.code})});
                 return;
             case "void":
@@ -372,11 +388,25 @@ export class LiveDriver implements ControlDriver {
                 this.emit({kind: "line", line: `Left the ${name} alone`});
                 return;
             }
+            if (this.nestHunt) {
+                this.nestHunt = null;
+                this.emit({kind: "line", line: HUD_WORDS.nest.left});
+                return;
+            }
             if (this.spent()) return;
             const target = this.targets.strike?.() ?? null;
-            if (target) return this.strikeNow(target);
+            if (target) {
+                this.strikeNow(target);
+                return;
+            }
             const prey = this.targets.prey?.(this.searchM ?? undefined) ?? null;
-            if (prey) this.startHunt(prey, nowMs);
+            if (prey) return this.startHunt(prey, nowMs);
+            // (No prey: eggs it may raid near, the autopilot walks it to the nest and it raids there.)
+            const nest = this.nestNear();
+            if (nest) {
+                this.nestHunt = nest;
+                this.emit({kind: "line", line: HUD_WORDS.nest.going});
+            }
         } else {
             const partner = this.targets.court?.() ?? null;
             const seq = partner ? this.net.court(partner) : null;
@@ -388,9 +418,52 @@ export class LiveDriver implements ControlDriver {
         return this.meter ? {sessionLeft: this.meter.sessionLeft, dayLeft: this.meter.dayLeft} : null;
     }
 
-    private strikeNow(target: StrikeTarget): void {
+    private strikeNow(target: StrikeTarget): number | null {
         const seq = this.net.strike(target);
         if (seq !== null) this.pending.set(seq, "hunt");
+        return seq;
+    }
+
+    /** PC-FEEL (egg raids): the nearest clutch it may raid, by the server's egg kinds, within its search; none without them. */
+    private nestNear(): SteerNest | null {
+        const kinds = this.net.eggKinds();
+        return kinds.length ? (this.targets.nest?.(kinds, this.searchM ?? undefined) ?? null) : null;
+    }
+
+    /**
+     * One frame of the walk to a clutch: straight for the nest (running when far), and the raid once its mouth is over
+     * the eggs (half its length plus a little: the server's town check and engine-live's disc are wider, so the press is
+     * never refused for reach). The stick takes over at once.
+     */
+    private nestInput(player: ControlInput): ControlInput {
+        const nest = this.nestHunt;
+        const mover = this.mover;
+        if (!nest || !mover) return player;
+        if (player.amount > 0.2) {
+            this.nestHunt = null;
+            this.emit({kind: "line", line: HUD_WORDS.nest.left});
+            return player;
+        }
+        const at = this.targets.nestAt?.(nest.broodId) ?? null;
+        if (!at) {
+            this.nestHunt = null;
+            this.emit({kind: "line", line: HUD_WORDS.nest.gone});
+            return player;
+        }
+        const local = this.world.toLocal(this.island, at.x, at.z);
+        const me = mover.state();
+        const dx = local.x - me.x;
+        const dz = local.z - me.z;
+        const d = Math.hypot(dx, dz);
+        if (d <= Math.max(mover.a.D * 0.5, 0.3) + 0.4) {
+            this.nestHunt = null;
+            if (this.pending.size === 0 && !this.spent()) {
+                const seq = this.strikeNow({kind: "nest", broodId: nest.broodId, at: {x: local.x, z: local.z}});
+                if (seq !== null) this.raids.set(seq, nest);
+            }
+            return NO_INPUT;
+        }
+        return {...NO_INPUT, dirX: dx / d, dirZ: dz / d, amount: 1, run: d > 8};
     }
 
     /** The live hunt's autopilot on (the practice room's `startHunt`: its kind's style, its rush distance). */
@@ -415,6 +488,7 @@ export class LiveDriver implements ControlDriver {
      * strike as soon as the prey is in a strike's reach (the server judges it). Null: no hunt on (the player's input).
      */
     private huntInput(player: ControlInput, nowMs: number): ControlInput | null {
+        if (this.nestHunt) return this.nestInput(player);
         const h = this.hunt;
         const mover = this.mover;
         if (!h || !mover) return null;
@@ -471,8 +545,8 @@ export class LiveDriver implements ControlDriver {
             const base = {index, id: buttonId(b), label: buttonLabel(b)};
             if (b.kind === "hunt") {
                 // Hunting costs stamina (meters.ts, the server's own gate): spent, it rests first. Never greyed without why.
-                if (this.hunt) return {...base, enabled: true, why: HUD_WORDS.huntOn};
-                const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.targets.strike?.() && !this.targets.prey?.(this.searchM ?? undefined) ? HUD_WORDS.greyed.noPrey : null;
+                if (this.hunt || this.nestHunt) return {...base, enabled: true, why: HUD_WORDS.huntOn};
+                const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.targets.strike?.() && !this.targets.prey?.(this.searchM ?? undefined) && !this.nestNear() ? HUD_WORDS.greyed.noPrey : null;
                 // Not hungry, it still hunts (a sated kill is left as a carcass): usable, saying so.
                 return {...base, enabled: why === null, why: why ?? (this.sated() ? HUD_WORDS.sated : null)};
             }
@@ -499,6 +573,7 @@ export class LiveDriver implements ControlDriver {
         if (hasHunt && free && !this.spent()) {
             const prey = this.targets.prey?.(this.searchM ?? undefined) ?? null;
             if (prey) return {tone: "hunt", text: HUD_WORDS.prompts.prey(prey.name), glow: "hunt"};
+            if (this.nestNear()) return {tone: "hunt", text: HUD_WORDS.prompts.eggs, glow: "hunt"};
         }
         if (hasCourt && this.pending.size === 0) {
             const partner = this.targets.partner?.() ?? null;
@@ -539,7 +614,9 @@ export class LiveDriver implements ControlDriver {
     }
 
     /** The line for an outcome the actor gets (`HUD_WORDS`): only the engine's result. */
-    static outcomeText(act: Extract<ServerAct, {act: "outcome"}>): string {
+    static outcomeText(act: Extract<ServerAct, {act: "outcome"}>, nest = false): string {
+        // (Egg raids: eaten, taken but not eaten by a sated hunter, or held off by a parent: never a chase's words.)
+        if (nest && act.kind === "hunt") return act.result === "caught" ? (act.ate === false ? HUD_WORDS.nest.destroyed : HUD_WORDS.nest.ate) : HUD_WORDS.nest.drove;
         if (act.kind === "hunt" && act.result === "caught" && act.ate === false) return HUD_WORDS.caughtSated;
         return act.kind === "hunt" ? outcomeLine({kind: "hunt", result: act.result as HuntResult}) : act.kind === "bond" ? outcomeLine({kind: "bond"}) : outcomeLine({kind: "move"});
     }
@@ -641,7 +718,7 @@ export class PlayerControl {
 
     /** A live event the page passes back (the driver's `emit`): the HUD's line for the actor's answers. */
     heard(event: ControlEvent): void {
-        if (event.kind === "outcome" && event.mine) this.say(LiveDriver.outcomeText(event.act));
+        if (event.kind === "outcome" && event.mine) this.say(LiveDriver.outcomeText(event.act, event.nest === true));
         else if (event.kind === "refused" || event.kind === "void") this.say(event.line);
         // PC-FEEL item 4: a hunter has locked on to this player's animal: its escape is theirs to run (contact broken in
         // the hold, or outrun on its lead, speed and stamina: ARK-FOOD's escape odds).

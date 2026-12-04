@@ -62,8 +62,11 @@ export const HUD_WORDS = {
         partner: (name: string) => `${cap(name)} nearby: press Court`,
         outOfSeason: (name: string) => `${cap(name)} nearby, not in season`,
         rest: "Stamina low: stop and let it rest",
-        hungry: "Hungry: follow the blue line to food"
+        hungry: "Hungry: follow the blue line to food",
+        eggs: "Eggs nearby: press Hunt"
     },
+    /** PC-FEEL (egg raids): the autopilot to a clutch, and a raid's outcomes. */
+    nest: {going: "Going for the eggs: steer to take over", left: "Left the eggs alone", gone: "The eggs are gone", ate: "Ate the eggs", destroyed: "Took the eggs, but isn't hungry: it leaves them", drove: "The parent drove it off"},
     /** PC-FEEL (resume12): the first-session card, once per kind. */
     steps: {
         title: "How to play",

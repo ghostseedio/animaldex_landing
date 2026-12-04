@@ -8,7 +8,7 @@ import test from "node:test";
 import {HUD_WORDS, PROMPT_COLOUR, steerSteps} from "@/ark-scene/control/hud";
 import {ARK_RELATION_STYLE} from "@/lib/ark-relations";
 import {steerLinesAlpha} from "@/app/[locale]/(composited)/ark/ark-steer-lines";
-import {parseServerText} from "@/ark-control/protocol";
+import {MAX_EGG_KINDS, parseClientText, parseServerText} from "@/ark-control/protocol";
 
 test("steer guidance: three steps by its buttons (a hunter follows the blue line, a courting kind the yellow), danger always", () => {
     assert.deepEqual(steerSteps([{id: "hunt"}, {id: "court"}]), [HUD_WORDS.steps.food, HUD_WORDS.steps.danger, HUD_WORDS.steps.partner]);
@@ -32,4 +32,18 @@ test("steer guidance: control-ok's searchM is read when sane, dropped otherwise"
     assert.equal((read({searchM: 35}) as {searchM?: number}).searchM, 35);
     assert.equal((read({searchM: -1}) as {searchM?: number}).searchM, undefined);
     assert.equal((read({searchM: "far"}) as {searchM?: number}).searchM, undefined);
+});
+
+test("egg raids: a nest strike is read with its brood id (and the page's point only when sane); the eggs message is bounded", () => {
+    const brood = "22222222-2222-4222-8222-222222222222";
+    const strike = (target: object) => parseClientText(JSON.stringify({t: "act", act: "strike", seq: 3, target}));
+    assert.deepEqual(strike({kind: "nest", broodId: brood}), {t: "act", act: "strike", seq: 3, target: {kind: "nest", broodId: brood}});
+    assert.deepEqual(strike({kind: "nest", broodId: brood, at: {x: 1.5, z: -2}}), {t: "act", act: "strike", seq: 3, target: {kind: "nest", broodId: brood, at: {x: 1.5, z: -2}}});
+    assert.deepEqual((strike({kind: "nest", broodId: brood, at: {x: "far", z: 0}}) as {target: object}).target, {kind: "nest", broodId: brood});
+    assert.equal(strike({kind: "nest", broodId: "not-a-uuid"}), null);
+    const kinds = Array.from({length: MAX_EGG_KINDS}, () => "11111111-1111-4111-8111-111111111111");
+    const text = JSON.stringify({t: "eggs", kinds});
+    assert.ok(text.length <= 2000, `the eggs message fits a text frame: ${text.length}`);
+    assert.deepEqual(parseServerText(text), {t: "eggs", kinds});
+    assert.equal(parseServerText(JSON.stringify({t: "eggs", kinds: [...kinds, "x"]})), null);
 });

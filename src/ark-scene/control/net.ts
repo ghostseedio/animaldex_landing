@@ -142,6 +142,13 @@ export class ControlNet {
     private disposed = false;
     private pendingStart: {ticket: string; start: StartPose} | null = null;
     private own: (OwnSession & {resumeToken: string; seq: number; lastSent: number}) | null = null;
+    /** PC-FEEL (egg raids): the kinds whose eggs its animal may raid (the room's `eggs`), or none. */
+    private eggs: readonly string[] = [];
+
+    /** The kinds whose eggs its animal may raid, as the server said (empty: none, or not said). */
+    eggKinds(): readonly string[] {
+        return this.eggs;
+    }
     private actSeq = 0;
     private readonly timers: Timers;
     private readonly now: () => number;
@@ -374,6 +381,10 @@ export class ControlNet {
                 return;
             case "notice":
                 this.events.onNotice?.(m.key);
+                return;
+            case "eggs":
+                // (PC-FEEL egg raids: the kinds whose eggs it may raid, the session check's, just after control-ok.)
+                this.eggs = m.kinds;
                 return;
             case "act":
                 this.events.onAct?.(m);

@@ -2420,6 +2420,35 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const hunting = new HuntingLayer();
     /** resume12: the positions atlas for the steered animal's threat and Court checks (loaded on its first ask). */
     let steerAtlas: Atlas | null = null;
+    /** PC-FEEL (egg raids): the egg kinds and search the steered hunter's driver last asked with (`liveNest`), for its egg lines. */
+    let steerEggs: {id: string; kinds: readonly string[]; within?: number} | null = null;
+    /**
+     * PC-FEEL (egg raids, owner 12-04): the clutches a steered hunter may raid, nearest first: laid eggs at a placed nest of
+     * a kind the server says it may raid (`kinds`, the session check's), never its own kind's, on its island, of free
+     * wildlife, within its search (ARK-FOOD's searchM, else 80 m). engine-live re-checks every rule at the strike.
+     */
+    const raidableNests = (id: string, kinds: readonly string[], within?: number): import("@/ark-scene/types").SteerNest[] => {
+        if (!broods || !kinds.length) return [];
+        const me = findEntry(id);
+        if (!me?.middle) return [];
+        const raid = new Set(kinds.map((k) => k.toLowerCase()));
+        const own = (me.animal.kind_species_profile_id || me.animal.species_profile_id || "").toLowerCase();
+        const reach = within ?? 80;
+        const out: import("@/ark-scene/types").SteerNest[] = [];
+        for (const n of broods.layer.nests(worldMs() / 1000)) {
+            const kind = n.kind.toLowerCase();
+            const look = n.speciesProfileId.toLowerCase();
+            if ((!raid.has(kind) && !raid.has(look)) || kind === own || look === own) continue;
+            if (n.island && me.animal.island && n.island !== me.animal.island) continue;
+            if (n.parents.some((p) => {
+                const parent = findEntry(p)?.animal;
+                return Boolean(parent && (parent.area || parent.enclosure));
+            })) continue;
+            const distance = Math.hypot(n.x - me.middle.x, n.z - me.middle.z);
+            if (distance < reach) out.push({broodId: n.id, name: n.name, x: n.x, y: n.y, z: n.z, guarded: n.carer !== null, distance});
+        }
+        return out.sort((a, b) => a.distance - b.distance || a.broodId.localeCompare(b.broodId));
+    };
     /** The stalking cue: hunters out on their forays now with a high chance of a catch soon (by id: that chance). */
     let stalkers = new Map<string, number>();
     let stalkersAt = -Infinity;
@@ -14875,7 +14904,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );
@@ -15099,6 +15128,20 @@ const walkOf = (slug: string): number => {
             return e?.middle ? {x: e.middle.x, z: e.middle.z} : null;
         },
         // resume12 (guidance while steering): who threatens it, who it could court, by the engine's own rules.
+        // (PC-FEEL egg raids, owner 12-04: the nearest clutch a steered hunter may raid: laid eggs at a placed nest of a kind
+        // the server says it may raid (`kinds`, the session check's), never its own kind's, on its island, of free wildlife,
+        // within its search (ARK-FOOD's searchM, else 80 m). engine-live re-checks every rule at the strike.)
+        liveNest: (id: string, kinds: readonly string[], within?: number) => {
+            steerEggs = {id, kinds, within};
+            return raidableNests(id, kinds, within)[0] ?? null;
+        },
+        // (PC-FEEL egg raids: the steered hunter's nearest few clutches it may raid, for its egg lines: the kinds its driver last asked with.)
+        liveNests: (id: string, count: number) => (steerEggs && steerEggs.id === id ? raidableNests(id, steerEggs.kinds, steerEggs.within).slice(0, count) : []),
+        liveNestAt: (broodId: string) => {
+            const n = broods?.layer.nests(worldMs() / 1000).find((b) => b.id === broodId);
+            return n ? {x: n.x, z: n.z} : null;
+        },
+        liveNestDefended: (broodId: string, hunterId: string) => broods?.layer.defendNow(broodId, hunterId, worldMs() / 1000),
         liveThreat: (id: string) => {
             const me = findEntry(id);
             if (!me?.middle) return null;

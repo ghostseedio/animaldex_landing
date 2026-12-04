@@ -9,7 +9,7 @@
  * its detection range) pulses. The viewer's "Lines" switch (`arkRelationLinesOn`, on by default) turns them off.
  */
 import {useEffect, useMemo, useRef, useState} from "react";
-import type {ArkAnimal, ArkSceneHandle, ArkSnapshot} from "@/ark-scene/types";
+import type {ArkAnimal, ArkSceneHandle, ArkSnapshot, SteerNest} from "@/ark-scene/types";
 import type {ArkWords} from "@/lib/ark-words";
 import type {ArkRelationLinesHandle} from "@/ark-scene/relation-lines";
 import {ARK_RELATION_KINDS, ARK_RELATION_LINES_EVENT, ARK_RELATIONS_ENGLISH, arkRelationLinesOn, arkRelations, arkRelationShown, type ArkRelations} from "@/lib/ark-relations";
@@ -22,6 +22,8 @@ const PULSE_MS = 250;
 /** Faster than this (m/s) its lines go lighter, down to `FAINT` at twice it. */
 const FAST_MS = 4;
 const FAINT = 0.45;
+/** Egg lines drawn while steering (the nearest clutches it may raid). */
+const EGG_LINES = 3;
 
 /** The lines' opacity at a speed (m/s): full at a walk, lighter as it runs. */
 export function steerLinesAlpha(speed: number): number {
@@ -42,6 +44,7 @@ export default function ArkSteerLines({animal, snapshot, scene, words}: Props) {
     }, []);
     const {links} = useArkFoodLinks(animal);
     const [value, setValue] = useState<ArkRelations | null>(null);
+    const [nests, setNests] = useState<SteerNest[]>([]);
     useEffect(() => {
         if (!on) return;
         const animals = snapshot?.animals ?? [];
@@ -49,6 +52,8 @@ export default function ArkSteerLines({animal, snapshot, scene, words}: Props) {
             const handle = scene();
             if (!handle) return;
             setValue(arkRelations({selected: animal, animals, entry: links, bodyOf: (id) => handle.locate(id), lifeOf: (id) => handle.lifeOf?.(id) ?? null, eggPredation: false, eggSites: []}));
+            // (Egg raids: the clutches it may raid, the server's egg kinds, nearest few: egg lines, their own icon and dash.)
+            setNests(handle.liveNests?.(animal.id, EGG_LINES) ?? []);
         };
         work();
         const timer = window.setInterval(work, REFRESH_MS);
@@ -105,10 +110,13 @@ export default function ArkSteerLines({animal, snapshot, scene, words}: Props) {
         if (!on || !value) return lines.set(null, []);
         lines.set(
             animal.id,
-            ARK_RELATION_KINDS.flatMap((kind) =>
-                arkRelationShown(value[kind]).shown.map((target) => ({kind, id: target.id, label: `${w[kind]}: ${target.name}`, at: target.at, strong: kind === "predator" && target.id === pulse.threat && pulse.beat}))
-            )
+            [
+                ...ARK_RELATION_KINDS.flatMap((kind) =>
+                    arkRelationShown(value[kind]).shown.map((target) => ({kind, id: target.id, label: `${w[kind]}: ${target.name}`, at: target.at, strong: kind === "predator" && target.id === pulse.threat && pulse.beat}))
+                ),
+                ...nests.map((n) => ({kind: "eggs" as const, id: n.broodId, label: `${w.eggs}: ${n.name}`, at: {x: n.x, y: n.y, z: n.z}}))
+            ]
         );
-    }, [on, value, animal.id, ready, w, pulse]);
+    }, [on, value, nests, animal.id, ready, w, pulse]);
     return null;
 }

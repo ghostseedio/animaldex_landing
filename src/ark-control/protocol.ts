@@ -425,7 +425,12 @@ export const isBehaviourId = (v: unknown): v is Behaviour => typeof v === "strin
 export type StartPose = {x: number; y: number; z: number; yaw: number; mode: Mode};
 
 /** What a strike aims at (contract §6.3): an owned animal, unowned prey at the hunter's pose, or a kind on one farm. */
-export type StrikeTarget = {kind: "animal"; id: string} | {kind: "contact"} | {kind: "farm"; container: string; speciesProfileId: string};
+export type StrikeTarget =
+    | {kind: "animal"; id: string}
+    | {kind: "contact"}
+    | {kind: "farm"; container: string; speciesProfileId: string}
+    /** PC-FEEL (egg raids, owner 12-04): a brood's eggs. `at` the nest where the page draws it (the town's pose attestation; never sent on to engine-live). */
+    | {kind: "nest"; broodId: string; at?: {x: number; z: number}};
 
 /** The act channel, client → server (only from the socket that holds control; `seq` rises per session). */
 export type ClientAct =
@@ -481,6 +486,8 @@ export type TextToClient =
     | {t: "control-denied"; reason: ControlDeniedReason}
     | {t: "released"; reason: ReleaseReason}
     | {t: "notice"; key: NoticeKey}
+    /** PC-FEEL (egg raids): the kinds whose eggs this hunter may raid (the session check's `eggKinds`), after control-ok; at most `MAX_EGG_KINDS`. */
+    | {t: "eggs"; kinds: string[]}
     | ServerAct;
 
 /** Close codes new in v2 (contract §6.5): the first message was not a valid hello; its `proto` was not 2; full. */
@@ -488,6 +495,8 @@ export const CLOSE = {SHUTDOWN: 1001, NOT_HELLO: 4001, WRONG_PROTO: 4002, FULL: 
 
 /** A text frame's limit (ws.ts `MAX_MESSAGE_BYTES` is 4 KB; a text frame here is at most 2,000 characters). */
 export const MAX_TEXT_CHARS = 2000;
+/** The egg kinds one `eggs` message carries (36-character ids: inside a text frame). */
+export const MAX_EGG_KINDS = 45;
 
 // MARK: Text: reading (every field checked; unknown fields dropped)
 
@@ -532,6 +541,11 @@ function readTarget(v: unknown): StrikeTarget | null {
     if (v.kind === "contact") return {kind: "contact"};
     if (v.kind === "animal") return isUuid(v.id) ? {kind: "animal", id: v.id} : null;
     if (v.kind === "farm") return typeof v.container === "string" && CONTAINER.test(v.container) && isUuid(v.speciesProfileId) ? {kind: "farm", container: v.container, speciesProfileId: v.speciesProfileId} : null;
+    if (v.kind === "nest") {
+        if (!isUuid(v.broodId)) return null;
+        const at = isObj(v.at) && isCoord(v.at.x) && isCoord(v.at.z) ? {x: v.at.x, z: v.at.z} : null;
+        return at ? {kind: "nest", broodId: v.broodId, at} : {kind: "nest", broodId: v.broodId};
+    }
     return null;
 }
 
@@ -673,6 +687,8 @@ export function parseServerText(text: unknown): TextToClient | null {
             return oneOf(RELEASE_REASONS, m.reason) ? {t: "released", reason: m.reason} : null;
         case "notice":
             return oneOf(NOTICE_KEYS, m.key) ? {t: "notice", key: m.key} : null;
+        case "eggs":
+            return Array.isArray(m.kinds) && m.kinds.length <= MAX_EGG_KINDS && m.kinds.every((k) => typeof k === "string" && k.length <= 64) ? {t: "eggs", kinds: m.kinds as string[]} : null;
         case "act":
             return readServerAct(m);
         default:

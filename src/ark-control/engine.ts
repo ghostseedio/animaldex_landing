@@ -46,7 +46,7 @@ export type SessionCheck = CheckFacts & {
     ok: true;
     /** The Ark day the check covers (now plus `minutes`). */
     until: number;
-    hunter: {preyKinds: string[]; dueFrom: number; townKind: string | null; /** ARK-FOOD: its kind's prey detection range (m); absent on the town pool path or from an older engine-live. */ searchM?: number} | null;
+    hunter: {preyKinds: string[]; dueFrom: number; townKind: string | null; /** ARK-FOOD: its kind's prey detection range (m); absent on the town pool path or from an older engine-live. */ searchM?: number; /** ARK-FOOD egg raids: the kinds whose eggs it may raid; absent: none. */ eggKinds?: string[]} | null;
     court: boolean;
     moves: EngineMove[];
     /** PC-FEEL item 4: the `player_pvp` switch as engine-live reads it (voyage_config): a hunter may lock on to a controlled prey. Absent: off. */

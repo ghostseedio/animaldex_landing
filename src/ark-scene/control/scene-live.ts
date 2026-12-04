@@ -72,6 +72,10 @@ export type SceneForControl = {
     /** PC-FEEL (resume12): the nearest near enough to hunt it, and the nearest it could court (`ArkSceneHandle`). */
     liveThreat?: (id: string) => {id: string; name: string; distance: number} | null;
     liveCourt?: (id: string) => {id: string; name: string; inSeason: boolean} | null;
+    /** PC-FEEL (egg raids): the nearest clutch it may raid, where a nest is, and the parent's defence played. */
+    liveNest?: (id: string, kinds: readonly string[], within?: number) => import("@/ark-scene/types").SteerNest | null;
+    liveNestAt?: (broodId: string) => {x: number; z: number} | null;
+    liveNestDefended?: (broodId: string, hunterId: string) => void;
     /** Lane SURFACES: the record's logging as drawn now, which the terrain follows (`ark-control/forest.ts`). */
     forestNow?: () => import("@/ark-control/forest").ForestNow | null;
 };
@@ -192,7 +196,10 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
             court: () => {
                 const partner = scene.liveCourt?.(id) ?? null;
                 return partner?.inSeason ? partner.id : null;
-            }
+            },
+            nest: (kinds, within) => scene.liveNest?.(id, kinds, within) ?? null,
+            nestAt: (broodId) => scene.liveNestAt?.(broodId) ?? null,
+            defended: (broodId) => scene.liveNestDefended?.(broodId, id)
         },
         emit,
         {onStatus: (status) => o.onNote({kind: "status", animalId: id, status})},
