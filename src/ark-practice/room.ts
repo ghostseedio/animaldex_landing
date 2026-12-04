@@ -13,6 +13,7 @@
 
 import {isDrawnPart} from "@/ark-control/rock-surfaces";
 import {abilitiesOf, controllable, type Abilities} from "@/ark-control/species";
+import {roundInput} from "@/ark-control/hurdle";
 import {restingY, startMover, stepMover, NO_INPUT, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {cellAllows, rockStepUp, surfaceY, swimBand, waterModeFor} from "@/ark-control/rules";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
@@ -1013,7 +1014,8 @@ export class PracticeRoom {
             if (at - half > near) return input;
             if (this.hint?.text !== text) this.log(`[ark practice] ${text} (${hit!.id}, ${top.toFixed(2)} m)`);
             this.hint = {text, until: now + 1500};
-            return input;
+            // (Steering item 5: at it, steered along it the shorter way round, as live, `hurdle.ts` roundInput.)
+            return roundInput(m, input, (x, z) => colliderDistance(hit!, x, z), ux, uz, r) ?? input;
         };
         // (A climber walks into a tree and up it, the core's walk-in climb (owner 12-03): no word of going round.)
         if (hit.kind === "trunk" && this.a.canClimb) return input;
@@ -1041,7 +1043,7 @@ export class PracticeRoom {
             return {...input, jump: true};
         }
         // (Not from here: nearer it may (a jump's best take-off is close in); at it, it can't.)
-        if (e0 - half - r > 0.08) return input;
+        if (e0 - half - r > 0.08 && !m.blocked) return input;
         return say(tried === "short" ? `Too wide to jump: going round the ${name}` : `Too high to jump: going round the ${name}`);
     }
 

@@ -498,10 +498,12 @@ test("practice room: a jump clears a fallen log (its arc is checked by its heigh
     assert.ok(go(null).x > -9, "walking, it jumps the log on its own");
     const high = {...log, id: "log:high", y1: 2.0};
     const r = new PracticeRoom({animal: {id: "t-chimp", slug: "chimpanzee", zone: "grassland", area: null}, start: {x: -12.5, z: -30, yaw: Math.PI / 2}, terrain: new GridTerrain(), now: 0, colliders: new ColliderSet([high], "test")});
-    const held = run(r, {...NO_INPUT, dirX: 1, amount: 1, run: true}, 4, 0).frame;
-    assert.ok(held.x < -10, "a 1.5 m log it can't jump stops it");
-    assert.equal(held.hint, "Too high to jump: going round the log");
-    assert.equal(held.corrections, 0);
+    // (Steering item 5, owner: "otherwise it goes round": at it, steered along it the shorter way round.)
+    const at = run(r, {...NO_INPUT, dirX: 1, amount: 1, run: true}, 1.5, 0);
+    assert.equal(at.frame.hint, "Too high to jump: going round the log");
+    const round = run(r, {...NO_INPUT, dirX: 1, amount: 1, run: true}, 4.5, at.t).frame;
+    assert.ok(round.x > -9 && Math.abs(round.z + 30) > 3, `a 1.5 m log it can't jump: round its end to (${round.x.toFixed(2)}, ${round.z.toFixed(2)})`);
+    assert.equal(round.corrections, 0);
 });
 
 test("practice in the water: a duck swimming up a sloping river rises with it smoothly, not a stair of metre cells (owner 2026-12-01)", () => {

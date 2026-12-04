@@ -89,7 +89,16 @@ export const JUMP_RECORDS: Readonly<Record<string, {height: number; length?: num
     "eastern-grey-kangaroo": {height: 2.4, source: "Guinness: eastern grey over a 2.44 m fence"},
     // Flea, en.wikipedia.org/wiki/Flea: "a flea can jump vertically up to 18 centimetres (7 inches) and horizontally up to
     // 33 cm (13 in)".
-    "cat-flea": {height: 0.18, length: 0.33, source: "Wikipedia, Flea: 18 cm up, 33 cm along"}
+    "cat-flea": {height: 0.18, length: 0.33, source: "Wikipedia, Flea: 18 cm up, 33 cm along"},
+    // PC-FEEL steering item 5 (owner: "an ostrich steps or bounds over low logs"): a running ostrich's stride is 3-5 m
+    // (en.wikipedia.org/wiki/Common_ostrich); no measured jump height was found, so the height is an estimate, half its
+    // ~1.2 m leg: it strides over a low log, it does not leap a fence. The bird hop rule (0.3 m) never cleared a log.
+    "ostrich": {height: 0.6, length: 3, source: "Wikipedia, Common ostrich: stride 3-5 m; height est. half its leg"},
+    // AKC Agility regulations: a dog jumps the bar for its height at the withers, the top class 24 in (0.61 m) for dogs over
+    // 22 in (owner: "a wolf or dog clears about its shoulder height"); the generic dog, the top class's bar.
+    "domestic-dog": {height: 0.61, source: "AKC Agility: jump height by withers, top class 24 in"},
+    // Southern cassowary, en.wikipedia.org/wiki/Southern_cassowary: "capable of jumping up to 1.5 m".
+    "southern-cassowary": {height: 1.5, source: "Wikipedia, Southern cassowary: jumps up to 1.5 m"}
 };
 /** Macropods hop (Australian Museum: kangaroos and wallabies move by bounding on the hind legs). */
 const MACROPOD = /(^|-)(kangaroo|wallaby|wallaroo|pademelon|quokka|tree-kangaroo)$/;
@@ -150,6 +159,9 @@ function ruleJump(a: Pick<Abilities, "slug" | "D" | "sessile" | "gills" | "land"
     if (body === "f" || body === "t") return null;
     if (body === "r") {
         if (profile.move === "slither" || profile.water === "turtle" || profile.water === "croc" || profile.water === "snake") return null;
+        // (Tortoises and land turtles can't jump: a heavy shell on short columnar legs, en.wikipedia.org/wiki/Tortoise;
+        // their water is none, so the turtle line above missed them. PC-FEEL steering item 5: "a tortoise can't".)
+        if (/(^|-)(tortoise|turtle|terrapin)(-|$)/.test(a.slug)) return null;
         return sized("lizard");
     }
     if (body === "b") return sized("bird");

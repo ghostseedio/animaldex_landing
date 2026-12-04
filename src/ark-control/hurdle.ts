@@ -72,7 +72,8 @@ export function hurdleAhead(s: MoverState, input: ControlInput, ctx: MoveContext
     if (!hit) return none;
     const name = hurdleName(hit.kind);
     const top = hit.y1 - ground;
-    const say = (text: string): HurdleCall => ({input, solid: hit, say: at > near ? null : text});
+    // (Going round, at it: steered along it the shorter way round, `roundInput`; on as soon as the stick's way is clear.)
+    const say = (text: string): HurdleCall => ({input: at > near ? input : roundInput(s, input, (x, z) => solidDistance(hit!, x, z), ux, uz, r) ?? input, solid: hit, say: at > near ? null : text});
     // (A climber walks into a tree and up it, `stepMover`'s walk-in climb (owner 12-03): no word of going round.)
     if (hit.kind === "trunk" && a.canClimb) return {input, solid: hit, say: null};
     if (ROUND.has(hit.kind)) return say(`Going round the ${name}`);
@@ -93,7 +94,8 @@ export function hurdleAhead(s: MoverState, input: ControlInput, ctx: MoveContext
     const tried = tryLeap(s, input, ctx, ux, uz, e1 + r);
     if (tried === "clears") return {input: {...input, jump: true}, solid: hit, say: `Over the ${name}`};
     // (Not from here: nearer it may (a jump's best take-off is close in); at it, it can't.)
-    if (e0 - r > 0.08) return {input, solid: hit, say: null};
+    // (Unless it is held where it is: nearer it can't get, so it goes round.)
+    if (e0 - r > 0.08 && !s.blocked) return {input, solid: hit, say: null};
     return say(tried === "short" ? `Too wide to jump: going round the ${name}` : `Too high to jump: going round the ${name}`);
 }
 
@@ -112,4 +114,42 @@ export function tryLeap(from: MoverState, input: ControlInput, ctx: MoveContext,
         if (!s.leaping && i > 0) break;
     }
     return (s.x - from.x) * ux + (s.z - from.z) * uz >= past ? "clears" : "short";
+}
+
+/**
+ * PC-FEEL steering item 5 (owner: "otherwise it goes round"): a hurdle it can't jump, at it with the stick pushed into
+ * it (`distance` its signed distance from the hurdle, m): its steering turned along the hurdle (its edge's tangent there) the shorter way round, the way its stick leans
+ * when it leans one way; the stick's own way again once that is clear. Null when no way round is found within 8 m
+ * (a long wall: it stops, as before).
+ */
+export function roundInput(s: {x: number; z: number}, input: ControlInput, distance: (x: number, z: number) => number, ux: number, uz: number, r: number): ControlInput | null {
+    const e = 0.02;
+    const nx = distance(s.x + e, s.z) - distance(s.x - e, s.z);
+    const nz = distance(s.x, s.z + e) - distance(s.x, s.z - e);
+    const n = Math.hypot(nx, nz);
+    if (n < 1e-9) return null;
+    // Its way along the stick from a point beside it, clear of the hurdle for its body and a little more?
+    const reach = distance(s.x, s.z) + 4 * r + 0.5;
+    const clear = (px: number, pz: number) => {
+        for (let t = 0; t <= reach; t += Math.max(r * 0.5, 0.05)) if (distance(px + ux * t, pz + uz * t) < r * 1.05) return false;
+        return true;
+    };
+    const sides = [
+        {x: -nz / n, z: nx / n},
+        {x: nz / n, z: -nx / n}
+    ];
+    const cost = sides.map((t) => {
+        for (let k = 0; k <= 8; k += Math.max(r * 0.5, 0.1)) if (clear(s.x + t.x * k, s.z + t.z * k)) return k;
+        return Infinity;
+    });
+    const lean = sides.map((t) => t.x * ux + t.z * uz);
+    // (The stick leaning one way well enough picks that side; head on, the shorter way round.)
+    const pick = Math.abs(lean[0]) > 0.35 && Number.isFinite(cost[lean[0] > 0 ? 0 : 1]) ? (lean[0] > 0 ? 0 : 1) : cost[0] <= cost[1] ? 0 : 1;
+    if (!Number.isFinite(cost[pick])) return null;
+    const t = sides[pick];
+    // (Along its edge, and a touch away from it so it doesn't scrape: the normal points out of the hurdle.)
+    const dx = t.x + (nx / n) * 0.15;
+    const dz = t.z + (nz / n) * 0.15;
+    const l = Math.hypot(dx, dz);
+    return {...input, dirX: dx / l, dirZ: dz / l};
 }
