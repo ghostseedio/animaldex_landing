@@ -45,6 +45,7 @@ import {RURAL_PENS} from "@/ark-scene/islands/town/rural";
 import {domeScenery} from "@/ark-scene/islands/town/render/dome";
 import {safariArea} from "@/ark-scene/islands/town/safari";
 import {RAISED_POOL_WATER} from "@/ark-scene/islands/town/raised-pool";
+import {FRESH_DEPTH_SCALE} from "@/ark-scene/islands/town/fresh-depth";
 import {isPenguinPool} from "@/ark-scene/islands/town/penguin-pool";
 import {drawPenguinPool} from "@/ark-scene/islands/town/render/penguin-pool";
 import {bridgeAt, bridgeHeight, canalBridges, canalCulverts, overCulvert, PARAPET} from "@/ark-scene/islands/town/canal-bridges";
@@ -143,13 +144,16 @@ function streets(out: SceneryOut, plan: TownPlan) {
     }
     // The fresh water: the canal, the millpond, the farm pond, the fountain.
     // (Not under a culvert's street: the water ends at its headwall.)
-    for (const water of canalWaterLines()) out.fresh.ribbon(water, CANAL_WIDTH + 0.2, () => CANAL_LEVEL, 0, tone("#000000"), 2);
+    // (LOOK, coordinator 70, 12-05: the water's depth in the vertex colour's green, `FRESH_DEPTH_SCALE` m to 1, for the
+    // fresh water's look by the light's path in it, as the wild island's: the canal's 1.5 m between its walls; a pond's
+    // from its bed under the middle to its rim's. Red stays 0: a zoo pool's flag.)
+    for (const water of canalWaterLines()) out.fresh.ribbon(water, CANAL_WIDTH + 0.2, () => CANAL_LEVEL, 0, [0, 1.5 / FRESH_DEPTH_SCALE, 0], 2);
     for (const w of plan.waters) {
         if (w.kind === "harbour") continue;
         const centre = centroid(w.poly);
         // (p5 (rural): the duck pond's water at its own level, its bed's middle plus its depth, as `drawn-ground.ts` has it.)
         const level = w.id === "rural_pond" ? H(centre.x, centre.z) + w.depth : w.kind === "farm_pond" ? Math.min(...w.poly.map((p) => H(p.x, p.z))) - 0.25 : w.level;
-        fan(out.fresh, w.poly, centre, level);
+        fan(out.fresh, w.poly, centre, level, (x, z) => level - H(x, z));
     }
 }
 
@@ -222,11 +226,21 @@ export function canalCopingTris(): number[] {
 /** The canal walls' coping's width (m). */
 const CANAL_COPING_THICK = 0.55;
 
-function fan(geo: Geo, poly: Poly, centre: Pt, y: number) {
+function fan(geo: Geo, poly: Poly, centre: Pt, y: number, depthAt?: (x: number, z: number) => number) {
+    const g = (x: number, z: number) => Math.min(Math.max(depthAt!(x, z), 0.05), FRESH_DEPTH_SCALE) / FRESH_DEPTH_SCALE;
+    // (The middle's at least 2 m, as a millpond or a duck pond is dug: the ground under it is drawn shallower, and at
+    // a metre the water from above was its pale bed in a brown wash, no pond. The rim's is its own.)
+    const middle = depthAt ? Math.max(g(centre.x, centre.z), 2 / FRESH_DEPTH_SCALE) : 0;
     for (let i = 0; i < poly.length; i++) {
         const a = poly[i];
         const b = poly[(i + 1) % poly.length];
         geo.tri([centre.x, y, centre.z], [b.x, y, b.z], [a.x, y, a.z], tone("#000000"));
+        if (!depthAt) continue;
+        // (Each corner's own depth: the middle's over its bed, the rim's where the bank comes down to the water.)
+        const at = geo.col.length - 9;
+        geo.col[at + 1] = middle;
+        geo.col[at + 4] = g(b.x, b.z);
+        geo.col[at + 7] = g(a.x, a.z);
     }
 }
 

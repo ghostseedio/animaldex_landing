@@ -9,6 +9,7 @@
 import {DataTexture, DoubleSide, LinearFilter, Mesh, PlaneGeometry, RGBAFormat, ShaderMaterial, UniformsLib, UniformsUtils, type BufferGeometry} from "three";
 import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME} from "@/ark-scene/glsl";
 import {TOWN_HALF} from "@/ark-scene/islands/town/plan";
+import {FRESH_DEPTH_SCALE} from "@/ark-scene/islands/town/fresh-depth";
 
 const VERTEX = `
 #include <fog_pars_vertex>
@@ -127,6 +128,35 @@ void main() {
             float pAlpha = mix(0.34, 0.7, deepness) + caustic * 0.1;
             gl_FragColor = vec4(pColour, clamp(max(pAlpha, fresnel * 0.9), 0.0, 1.0));
         }
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+        return;
+    }
+    // LOOK (coordinator 70, 12-05: the owner's town pond read as a flat dull grey beside a light-blue canal): the canal,
+    // the millpond and the ponds as the wild island's fresh water is seen (\`terrain.ts\`): the bed shows through where it
+    // is shallow or looked into from above, the water's own colour takes over with the light's path in it (its depth,
+    // from the vertex colour's green, over the view's steepness), and over that, by Fresnel, the sky mirrored, darker
+    // just over the horizon where the trees and houses round it stand.
+    if (fresh > 0.5) {
+        float freshDepth = vMode.g > 0.001 ? vMode.g * ${FRESH_DEPTH_SCALE.toFixed(1)} : 1.4;
+        float facing = max(dot(view, n), 0.0);
+        float murk = 1.0 - exp(-0.42 * freshDepth / max(facing, 0.22));
+        vec3 rr = reflect(-view, n);
+        vec3 skyColour = mix(skyHorizon, skyZenith, pow(clamp(rr.y, 0.0, 1.0), 0.35));
+        float bank = 1.0 - smoothstep(0.04, 0.16, rr.y);
+        vec3 mirrored = mix(skyColour, vec3(0.03, 0.047, 0.024) * mix(0.12, 1.0, daylight), bank * 0.7);
+        vec3 lakeBody = mix(vec3(0.16, 0.42, 0.36) * 0.62, vec3(0.03, 0.095, 0.09), smoothstep(1.5, 6.0, freshDepth)) * mix(0.1, 1.0, daylight * daylight);
+        // The bed it shows, as the wild's (\`terrain.ts\`): olive-brown silt, mottled, the light reaching it absorbed with
+        // depth (red first). The town's ground under a pond is its pale bank's paint, so the water lays the silt over it
+        // itself, all but at the rim, where the bank comes down into the shallows.
+        vec3 silt = vec3(0.147, 0.105, 0.054) * (0.8 + 0.4 * vnoise(vWorld.xz * 0.35)) * (0.8 + 0.25 * vnoise(vWorld.xz * 2.1));
+        vec3 bedLit = silt * exp(-freshDepth * vec3(0.24, 0.1, 0.17)) * mix(1.0, 0.92, smoothstep(0.0, 2.0, freshDepth)) * mix(0.08, 1.5, daylight);
+        float bedCover = 0.9 * smoothstep(0.05, 0.45, freshDepth);
+        float mirror = clamp(fresnel, 0.0, 0.8);
+        float under = murk + (1.0 - murk) * bedCover;
+        float freshAlpha = mirror + (1.0 - mirror) * under;
+        vec3 freshColour = (mirror * mirrored + (1.0 - mirror) * (murk * lakeBody + (1.0 - murk) * bedCover * bedLit)) / max(freshAlpha, 1e-3) + sunColor * glint * 0.6;
+        gl_FragColor = vec4(freshColour, clamp(max(freshAlpha, min(glint, 1.0)), 0.0, 1.0));
         #include <colorspace_fragment>
         #include <fog_fragment>
         return;

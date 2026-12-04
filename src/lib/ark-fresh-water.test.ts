@@ -33,3 +33,21 @@ test("over it the sky mirrored by Fresnel, the far bank where the reflected ray 
     assert.match(terrain, /vec3 silt = \$\{linearVec3\("#6b5b42"\)\}/);
     assert.match(terrain, /mix\(vec3\(0\.45, 0\.15, 0\.1\), vec3\(0\.24, 0\.1, 0\.17\), freshBedHere\)/);
 });
+
+test("the town's canal and ponds: the same fresh water (coordinator 70, 12-05: the owner's town pond was a flat dull grey beside a light-blue canal)", () => {
+    const water = readFileSync(path.join(process.cwd(), "src/ark-scene/islands/town/render/water.ts"), "utf8");
+    const scenery = readFileSync(path.join(process.cwd(), "src/ark-scene/islands/town/render/scenery.ts"), "utf8");
+    // The wild's model: murk by the light's path, the sky mirrored by Fresnel, the lake's colour deepening.
+    assert.match(water, /float murk = 1\.0 - exp\(-0\.42 \* freshDepth \/ max\(facing, 0\.22\)\);/);
+    assert.match(water, /vec3 lakeBody = mix\(vec3\(0\.16, 0\.42, 0\.36\) \* 0\.62, vec3\(0\.03, 0\.095, 0\.09\), smoothstep\(1\.5, 6\.0, freshDepth\)\)/);
+    assert.match(water, /float mirror = clamp\(fresnel, 0\.0, 0\.8\);/);
+    // The silt bed the water lays over the town's pale bank paint, absorbed with depth as the wild's.
+    assert.match(water, /vec3 silt = vec3\(0\.147, 0\.105, 0\.054\)/);
+    assert.match(water, /exp\(-freshDepth \* vec3\(0\.24, 0\.1, 0\.17\)\)/);
+    // The depth in the vertex colour's green: the canal's 1.5 m, a pond's from its bed (its middle at least 2 m), in a
+    // module of its own so the town's worker takes no three with it.
+    assert.match(scenery, /import \{FRESH_DEPTH_SCALE\} from "@\/ark-scene\/islands\/town\/fresh-depth";/);
+    assert.match(scenery, /out\.fresh\.ribbon\(water, CANAL_WIDTH \+ 0\.2, \(\) => CANAL_LEVEL, 0, \[0, 1\.5 \/ FRESH_DEPTH_SCALE, 0\], 2\)/);
+    assert.match(scenery, /fan\(out\.fresh, w\.poly, centre, level, \(x, z\) => level - H\(x, z\)\);/);
+    assert.match(scenery, /Math\.max\(g\(centre\.x, centre\.z\), 2 \/ FRESH_DEPTH_SCALE\)/);
+});
