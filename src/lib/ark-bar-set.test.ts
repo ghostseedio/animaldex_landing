@@ -9,7 +9,7 @@ import {arkStatusBars, ARK_CARD_ENGLISH} from "@/lib/ark-animal-status";
  * to merge them"): ONE bar set. The animal's four (the card's names) first, then while steered its stamina and habitat;
  * the selection box, the live HUD and practice's panel all draw `arkBarRows`.
  */
-const bars = arkStatusBars({condition: "well-fed", arkDay: 10, fed: null, energy: null, bornDay: 2, lifespanDays: 40, lifespanEstimate: false});
+const bars = arkStatusBars({condition: "well_fed", arkDay: 10, fed: null, energy: null, bornDay: 2, lifespanDays: 40, lifespanEstimate: false});
 
 test("one bar set: the card's names, the animal's bars first, steering's two after them only while steered", () => {
     assert.deepEqual(ARK_BAR_ORDER, ["fed", "health", "energy", "age", "stamina", "habitat"]);
