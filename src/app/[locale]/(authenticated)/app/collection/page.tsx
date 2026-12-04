@@ -5,6 +5,9 @@ import CollectionPageClient from "@/app/[locale]/(authenticated)/app/collection/
 import type {CatalogSpecies} from "@/app/[locale]/(authenticated)/app/collection/collection-catalog";
 import {getAppCapturesChecked} from "@/data/authenticated-app";
 import {getScopedTranslator} from "@/loaders/translation";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {appHomeWords} from "@/lib/app-home-words";
+import {AppHomeWordsProvider} from "@/lib/app-home-words-context";
 import {getCollectionBinders} from "@/data/collection-binders";
 import {getCatalogBehaviorPrincipleIndex, getUnifiedSpeciesEntries, resolveCatalogBehaviorPrinciple} from "@/data/database-species-pages";
 import {getLegendaryEarthBeast} from "@/data/legendary-earth-beasts";
@@ -25,12 +28,13 @@ import {loadAppFeatureFlags} from "@/data/app-feature-flags";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
 
 export default async function CollectionPage({params}: {params: {locale: string}}) {
-    const [library, catalogEntries, behaviorPrinciples, binderData, t] = await Promise.all([
+    const [library, catalogEntries, behaviorPrinciples, binderData, t, messages] = await Promise.all([
         getAppCapturesChecked(),
         getUnifiedSpeciesEntries(),
         getCatalogBehaviorPrincipleIndex(),
         getCollectionBinders(),
-        getScopedTranslator(params.locale, "appCollection")
+        getScopedTranslator(params.locale, "appCollection"),
+        loadLocaleMessages(params.locale).catch(() => null)
     ]);
     const captures = library.captures;
     const discoveryIndex = buildCollectionDiscoveryIndex(captures);
@@ -137,6 +141,7 @@ export default async function CollectionPage({params}: {params: {locale: string}
                         </AppSurface>
                     ) : null}
 
+                    <AppHomeWordsProvider words={appHomeWords(messages?.appHome)}>
                     <Suspense fallback={<div className="h-40 animate-pulse bg-white/[0.04]" />}>
                         <CollectionPageClient
                             species={species}
@@ -146,6 +151,7 @@ export default async function CollectionPage({params}: {params: {locale: string}
                             catalogWords={collectionCatalogWords(Object.fromEntries(Object.keys(CATALOG_WORDS_EN).map((key) => [key, t(key)]).filter(([key, value]) => value !== key)))}
                         />
                     </Suspense>
+                    </AppHomeWordsProvider>
                 </>
             )}
         </AppPage>

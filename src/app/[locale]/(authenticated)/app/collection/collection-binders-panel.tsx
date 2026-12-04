@@ -9,6 +9,8 @@ import {
     type BinderProgress,
     type BinderShelfGroup
 } from "@/data/collection-binder-types";
+import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
+import {useAppHomeWords} from "@/lib/app-home-words-context";
 
 type DisplayMode = "shelf" | "covers";
 type SortMode =
@@ -45,7 +47,7 @@ function sortBinders(binders: BinderProgress[], sort: SortMode) {
     }
 }
 
-function BinderCoverCard({binder}: {binder: BinderProgress}) {
+function BinderCoverCard({binder, words}: {binder: BinderProgress; words: AppHomeWords}) {
     const accent = hexToCss(binder.definition.accentHex);
     return (
         <Link
@@ -70,7 +72,7 @@ function BinderCoverCard({binder}: {binder: BinderProgress}) {
                 </div>
                 {binder.isComplete ? (
                     <span className="absolute right-3 top-3 rounded-full bg-primary-400 px-2.5 py-1 text-[0.62rem] font-black uppercase tracking-[0.08em] text-black">
-                        Complete
+                        {words.complete}
                     </span>
                 ) : null}
             </div>
@@ -118,11 +120,13 @@ function BinderSpineCard({binder}: {binder: BinderProgress}) {
 function ShelfGroup({
     title,
     binders,
-    mode
+    mode,
+    words
 }: {
     title: string;
     binders: BinderProgress[];
     mode: DisplayMode;
+    words: AppHomeWords;
 }) {
     if (!binders.length) return null;
 
@@ -131,7 +135,7 @@ function ShelfGroup({
             <h3 className="text-[0.68rem] font-black uppercase tracking-[0.16em] text-white/40">{title}</h3>
             {mode === "covers" ? (
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {binders.map((binder) => <BinderCoverCard key={binder.definition.id} binder={binder} />)}
+                    {binders.map((binder) => <BinderCoverCard key={binder.definition.id} binder={binder} words={words} />)}
                 </div>
             ) : (
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -144,11 +148,16 @@ function ShelfGroup({
 
 export default function CollectionBindersPanel({
     binders,
-    summary
+    summary,
+    words: wordsProp
 }: {
     binders: BinderProgress[];
     summary: BinderIndexSummary;
+    /** The shelf's words (`appHome`), English by default. */
+    words?: AppHomeWords;
 }) {
+    const homeWords = useAppHomeWords();
+    const words = wordsProp ?? homeWords;
     const [mode, setMode] = useState<DisplayMode>("shelf");
     const [sort, setSort] = useState<SortMode>("curated");
     const sorted = useMemo(() => sortBinders(binders, sort), [binders, sort]);
@@ -157,14 +166,20 @@ export default function CollectionBindersPanel({
         return (
             <AppEmpty
                 icon="sets"
-                title="Your binder shelf is waiting"
-                detail="Capture animals to start filling curated collection binders. Memberships sync from the AnimalDex binder catalog."
+                title={words.bindersEmptyTitle}
+                detail={words.bindersEmptyDetail}
             />
         );
     }
 
+    const shelfTitles: Record<BinderShelfGroup, string> = {
+        wildlife: words.shelfWildlife,
+        specialists: words.shelfSpecialists,
+        companions_and_places: words.shelfCompanionsPlaces
+    };
     const grouped = BINDER_SHELF_GROUPS.map((group) => ({
         ...group,
+        title: shelfTitles[group.id] ?? group.title,
         binders: sorted.filter((binder) => binder.definition.shelfGroup === group.id as BinderShelfGroup)
     })).filter((group) => group.binders.length > 0);
 
@@ -173,16 +188,16 @@ export default function CollectionBindersPanel({
             <AppSurface>
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                     <div>
-                        <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-white/35">Collection binders</p>
+                        <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-white/35">{words.bindersEyebrow}</p>
                         <p className="mt-2 font-display text-2xl font-bold text-white">
-                            {summary.binderCount} binders · {summary.collectedSlots}/{summary.totalSlots} slots · {summary.completeCount} complete
+                            {fillAppHome(words.bindersSummary, {binders: summary.binderCount, collected: summary.collectedSlots, total: summary.totalSlots, complete: summary.completeCount})}
                         </p>
-                        <p className="mt-1 text-sm text-white/45">Themed completion books for wildlife, specialists, and places.</p>
+                        <p className="mt-1 text-sm text-white/45">{words.bindersTagline}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {([
-                            ["shelf", "Shelf"],
-                            ["covers", "Covers"]
+                            ["shelf", words.modeShelf],
+                            ["covers", words.modeCovers]
                         ] as const).map(([id, label]) => (
                             <button
                                 key={id}
@@ -200,11 +215,11 @@ export default function CollectionBindersPanel({
                             onChange={(event) => setSort(event.target.value as SortMode)}
                             className="rounded-full border border-white/10 bg-black px-3 py-1.5 text-xs font-bold text-white/70"
                         >
-                            <option value="curated">Curated</option>
-                            <option value="nearest">Nearest to completion</option>
-                            <option value="mostComplete">Most complete</option>
-                            <option value="leastComplete">Least complete</option>
-                            <option value="alphabetical">Alphabetical</option>
+                            <option value="curated">{words.sortCurated}</option>
+                            <option value="nearest">{words.sortNearest}</option>
+                            <option value="mostComplete">{words.sortMostComplete}</option>
+                            <option value="leastComplete">{words.sortLeastComplete}</option>
+                            <option value="alphabetical">{words.sortAlphabetical}</option>
                         </select>
                     </div>
                 </div>
@@ -216,12 +231,12 @@ export default function CollectionBindersPanel({
             {sort === "curated" ? (
                 <div className="space-y-8">
                     {grouped.map((group) => (
-                        <ShelfGroup key={group.id} title={group.title} binders={group.binders} mode={mode} />
+                        <ShelfGroup key={group.id} title={group.title} binders={group.binders} mode={mode} words={words} />
                     ))}
                 </div>
             ) : mode === "covers" ? (
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {sorted.map((binder) => <BinderCoverCard key={binder.definition.id} binder={binder} />)}
+                    {sorted.map((binder) => <BinderCoverCard key={binder.definition.id} binder={binder} words={words} />)}
                 </div>
             ) : (
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

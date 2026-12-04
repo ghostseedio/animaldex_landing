@@ -3,15 +3,11 @@
 import {useEffect, useRef, useState} from "react";
 import {GUIDE_BAND, GUIDE_NEON, GuideGlyph} from "@/components/wildlife-guides/guide-ui";
 import {
-    AGENT_DELETE_MESSAGE,
-    AGENT_INTRO,
-    AGENT_UNAVAILABLE_MESSAGE,
-    agentSuggestions,
     confirmationKey,
-    confirmationTitle,
     type AgentConfirmation,
     type AgentReply
 } from "@/lib/wildlife-guide-agent";
+import {APP_GUIDES_WORDS_EN, fillGuideWords, type AppGuidesWords} from "@/lib/app-guides-words";
 import {CloseIconButton} from "@/components/ui/icon-buttons";
 
 /**
@@ -33,13 +29,37 @@ type ChatMessage = {
 
 let messageSeed = 0;
 
+/** The suggestions under the intro (iOS agentSuggestions), in the reader's words. */
+function agentSuggestions(words: AppGuidesWords, guideTitle?: string | null) {
+    if (guideTitle) {
+        return [
+            fillGuideWords(words.agentSuggestTitled1, {title: guideTitle}),
+            fillGuideWords(words.agentSuggestTitled2, {title: guideTitle}),
+            fillGuideWords(words.agentSuggestTitled3, {title: guideTitle})
+        ];
+    }
+    return [words.agentSuggest1, words.agentSuggest2, words.agentSuggest3];
+}
+
+/** The button for one confirmation (lib confirmationTitle), in the reader's words. */
+function confirmationTitle(words: AppGuidesWords, confirmation: AgentConfirmation) {
+    const name = confirmation.guideTitle?.trim() || words.thisGuide;
+    switch (confirmation.kind) {
+        case "delete_guide": return fillGuideWords(words.confirmDelete, {name});
+        case "share_guide": return fillGuideWords(words.confirmShare, {name});
+        case "hide_guide": return fillGuideWords(words.confirmHide, {name});
+        case "share_all": return words.confirmShareAll;
+        case "hide_all": return words.confirmHideAll;
+    }
+}
+
 async function readError(response: Response, fallback: string) {
     const payload = await response.json().catch(() => ({})) as {error?: string};
     return payload.error || fallback;
 }
 
 /** Runs a confirmation with the owner routes the editor uses. */
-async function runConfirmation(confirmation: AgentConfirmation) {
+async function runConfirmation(confirmation: AgentConfirmation, words: AppGuidesWords) {
     const id = confirmation.guideId ? encodeURIComponent(confirmation.guideId) : "";
     let response: Response;
     switch (confirmation.kind) {
@@ -63,7 +83,7 @@ async function runConfirmation(confirmation: AgentConfirmation) {
             });
             break;
     }
-    if (!response.ok) throw new Error(await readError(response, "That change could not be made. Try again."));
+    if (!response.ok) throw new Error(await readError(response, words.agentChangeFailed));
 }
 
 export function GuideAgentEntry({title, detail, onOpen}: {title: string; detail?: string; onOpen: () => void}) {
@@ -79,12 +99,14 @@ export function GuideAgentEntry({title, detail, onOpen}: {title: string; detail?
     );
 }
 
-export default function GuideAgentPanel({guideTitle, onChange, onClose}: {
+export default function GuideAgentPanel({guideTitle, onChange, onClose, words = APP_GUIDES_WORDS_EN}: {
     /** Starts the chat about one guide (from its editor). */
     guideTitle?: string;
     /** Guides changed: reload the list or the editor. */
     onChange: () => void;
     onClose: () => void;
+    /** The reader's words; English when a page doesn't pass them. */
+    words?: AppGuidesWords;
 }) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [draft, setDraft] = useState("");
@@ -117,20 +139,20 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose}: {
                 })
             });
             if (!response.ok) {
-                notice(await readError(response, AGENT_UNAVAILABLE_MESSAGE));
+                notice(await readError(response, words.agentUnavailable));
                 return;
             }
             const reply = await response.json() as AgentReply;
             setMessages((current) => [...current, {
                 id: (messageSeed += 1),
                 role: "assistant",
-                text: reply.reply || "Done.",
+                text: reply.reply || words.agentDone,
                 confirmations: reply.confirmations ?? [],
                 done: []
             }]);
             if ((reply.changedGuideIds ?? []).length > 0) onChange();
         } catch {
-            notice(AGENT_UNAVAILABLE_MESSAGE);
+            notice(words.agentUnavailable);
         } finally {
             setSending(false);
         }
@@ -149,13 +171,13 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose}: {
         setSending(true);
         setPendingDelete(null);
         try {
-            await runConfirmation(confirmation);
+            await runConfirmation(confirmation, words);
             setMessages((current) => current.map((message) => message.id === messageId
                 ? {...message, done: [...message.done, confirmationKey(confirmation)]}
                 : message));
             onChange();
         } catch (error) {
-            notice(error instanceof Error ? error.message : "That change could not be made. Try again.");
+            notice(error instanceof Error ? error.message : words.agentChangeFailed);
         } finally {
             setSending(false);
         }
@@ -164,20 +186,20 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose}: {
     const canSend = !sending && draft.trim().length > 0;
 
     return (
-        <section aria-label="Ask AnimalDex" className="border-b border-white/10">
+        <section aria-label={words.askAnimalDex} className="border-b border-white/10">
             <div className={`${GUIDE_BAND} flex items-center justify-between gap-3 px-[18px] py-2.5`}>
                 <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.08em]" style={{color: GUIDE_NEON}}>
                     <GuideGlyph name="sparkles" className="h-4 w-4" />
-                    Ask AnimalDex
+                    {words.askAnimalDex}
                 </span>
                 <CloseIconButton onClick={onClose} color="rgba(255,255,255,0.7)" />
             </div>
 
             <div className={`${GUIDE_BAND} px-[18px] py-4`} style={{backgroundColor: "rgba(31,31,31,0.6)"}}>
-                <p className="text-sm leading-6 text-white">{AGENT_INTRO}</p>
+                <p className="text-sm leading-6 text-white">{words.agentIntro}</p>
                 {messages.length === 0 ? (
                     <div className="mt-3 grid gap-2.5">
-                        {agentSuggestions(guideTitle).map((suggestion) => (
+                        {agentSuggestions(words, guideTitle).map((suggestion) => (
                             <button
                                 key={suggestion}
                                 type="button"
@@ -200,19 +222,19 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose}: {
                     style={message.role === "user" ? {backgroundColor: "rgba(31,31,31,0.35)"} : undefined}
                 >
                     <p className="text-[10px] font-extrabold uppercase tracking-[0.1em]" style={{color: message.role === "user" ? "rgba(255,255,255,0.42)" : GUIDE_NEON}}>
-                        {message.role === "user" ? "You" : "Ask AnimalDex"}
+                        {message.role === "user" ? words.you : words.askAnimalDex}
                     </p>
                     <p className={`mt-1.5 whitespace-pre-line text-sm leading-6 ${message.isNotice ? "text-white/60" : "text-white"}`}>{message.text}</p>
                     {message.confirmations.length > 0 ? (
                         <div className="mt-3 grid gap-2">
                             {message.confirmations.map((confirmation) => {
                                 const key = confirmationKey(confirmation);
-                                const title = confirmationTitle(confirmation);
+                                const title = confirmationTitle(words, confirmation);
                                 if (message.done.includes(key)) {
                                     return (
                                         <p key={key} className="flex items-center gap-1.5 text-xs font-semibold text-white/60">
                                             <GuideGlyph name="check" className="h-4 w-4" />
-                                            Done: {title}
+                                            {fillGuideWords(words.agentDoneTitle, {title})}
                                         </p>
                                     );
                                 }
@@ -220,14 +242,14 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose}: {
                                     const confirming = pendingDelete?.messageId === message.id && confirmationKey(pendingDelete.confirmation) === key;
                                     return confirming ? (
                                         <div key={key} className="border-t border-white/10 pt-3">
-                                            <p className="text-sm font-semibold text-white">Delete &ldquo;{confirmation.guideTitle?.trim() || "this guide"}&rdquo;?</p>
-                                            <p className="mt-1 text-xs leading-5 text-white/60">{AGENT_DELETE_MESSAGE}</p>
+                                            <p className="text-sm font-semibold text-white">{fillGuideWords(words.agentDeleteQuestion, {title: confirmation.guideTitle?.trim() || words.thisGuide})}</p>
+                                            <p className="mt-1 text-xs leading-5 text-white/60">{words.agentDeleteNote}</p>
                                             <div className="mt-2.5 flex flex-wrap gap-2.5">
                                                 <button type="button" disabled={sending} onClick={() => void run(message.id, confirmation)} className="rounded-full bg-red-500 px-4 py-2 text-xs font-extrabold text-white hover:bg-red-400 disabled:opacity-50">
-                                                    Delete guide
+                                                    {words.deleteGuide}
                                                 </button>
                                                 <button type="button" disabled={sending} onClick={() => setPendingDelete(null)} className="rounded-full border border-white/20 px-4 py-2 text-xs font-bold text-white hover:bg-white/[0.06]">
-                                                    Cancel
+                                                    {words.cancel}
                                                 </button>
                                             </div>
                                         </div>
@@ -264,7 +286,7 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose}: {
             {sending ? (
                 <p className={`${GUIDE_BAND} flex items-center gap-2.5 px-[18px] py-3.5 text-xs text-white/60`} aria-live="polite">
                     <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/20" style={{borderTopColor: GUIDE_NEON}} aria-hidden="true" />
-                    Working on your guides…
+                    {words.agentWorking}
                 </p>
             ) : null}
             <div ref={endRef} />
@@ -281,8 +303,8 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose}: {
                     rows={1}
                     value={draft}
                     maxLength={4000}
-                    placeholder="Ask for a change…"
-                    aria-label="Ask for a change"
+                    placeholder={words.agentPlaceholder}
+                    aria-label={words.agentAria}
                     onChange={(event) => setDraft(event.target.value)}
                     onKeyDown={(event) => {
                         if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -295,7 +317,7 @@ export default function GuideAgentPanel({guideTitle, onChange, onClose}: {
                 <button
                     type="submit"
                     disabled={!canSend}
-                    aria-label="Send"
+                    aria-label={words.agentSend}
                     className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-black transition disabled:opacity-35"
                     style={{backgroundColor: canSend ? GUIDE_NEON : "rgba(255,255,255,0.25)"}}
                 >

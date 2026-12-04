@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/app/[locale]/_components/link";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import CaptureGradeBadge from "@/app/[locale]/(authenticated)/app/_components/capture-grade-badge";
@@ -35,6 +35,29 @@ import {CloseIconButton} from "@/components/ui/icon-buttons";
 import ArkAboardChip from "@/components/ark/ark-aboard-chip";
 import {useOwnCardLevel} from "@/components/companions/use-companions";
 import {useAppFeatureFlag} from "@/components/use-app-feature-flag";
+import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
+import {useAppHomeWords} from "@/lib/app-home-words-context";
+
+/**
+ * The posts' words (`appHome`). `DiscoverTimelineCard`, `MediaCarousel` and
+ * `PostInformation` take them as a `words` prop (or read the page's
+ * `AppHomeWordsProvider`, English without one) and hand them down through
+ * this context, so the many small pieces below need no prop each.
+ */
+const HomeWordsContext = createContext<AppHomeWords | null>(null);
+
+function useHomeWords() {
+  const page = useAppHomeWords();
+  return useContext(HomeWordsContext) ?? page;
+}
+
+/** A words template with its `{name}` slots filled by nodes (a link, a bold name). */
+function fillNodes(text: string, nodes: Record<string, React.ReactNode>) {
+  return text.split(/(\{\w+\})/g).map((part, index) => {
+    const slot = /^\{(\w+)\}$/.exec(part);
+    return slot && slot[1] in nodes ? <Fragment key={index}>{nodes[slot[1]]}</Fragment> : part;
+  });
+}
 
 const FEED_VIDEO_SOUND_EVENT = "animaldex-feed-video-sound";
 let feedVideoSoundEnabled = false;
@@ -145,10 +168,11 @@ function FeedPill({
 }
 
 function UncertainBadge() {
+  const words = useHomeWords();
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/85 px-2.5 py-1 text-[0.68rem] font-black text-white ring-1 ring-red-300/40">
       <span className="grid h-3.5 w-3.5 place-items-center rounded-full bg-white/20 text-[0.55rem]">!</span>
-      Uncertain
+      {words.uncertain}
     </span>
   );
 }
@@ -161,14 +185,15 @@ function DiscoverPeerCapturersAvatarStack({
 }: {
   collectors: DiscoverCollectorRef[];
 }) {
+  const words = useHomeWords();
   if (collectors.length === 0) return null;
 
   const visible = collectors.slice(0, PEER_CAPTURERS_VISIBLE_LIMIT);
   const overflowCount = Math.max(0, collectors.length - visible.length);
   const label =
     overflowCount === 0 && collectors.length === 1
-      ? `Also captured by ${collectors[0].name}`
-      : `Also captured by ${collectors.length} other collectors`;
+      ? fillAppHome(words.alsoCapturedByOne, {name: collectors[0].name})
+      : fillAppHome(words.alsoCapturedByMany, {count: collectors.length});
 
   return (
     <span className="flex shrink-0 items-center gap-1" title={label} aria-label={label}>
@@ -230,6 +255,7 @@ export function MediaCarousel({
   onActiveAssetChange,
   focusRequest = null,
   onBrowseAll,
+  words: wordsProp,
 }: {
   assets: DiscoverMediaAsset[];
   animalName: string;
@@ -247,7 +273,11 @@ export function MediaCarousel({
    * on iOS: dots up to eight items, a counter with a grid above that.
    */
   onBrowseAll?: (index: number) => void;
+  /** The carousel's words (`appHome`); the posts' own when none are passed. */
+  words?: AppHomeWords;
 }) {
+  const homeWords = useHomeWords();
+  const words = wordsProp ?? homeWords;
   const media = useMemo(() => assets.length ? assets : [], [assets]);
   const videoSourceById = useMemo(() => new Map(media.map((asset) => [asset.id, asset.url])), [media]);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -541,13 +571,13 @@ export function MediaCarousel({
                   lives in the post chrome, exactly as iOS lays it out. */}
               {isVideo && !isFeedLayout ? (
                 <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[0.62rem] font-black uppercase tracking-[0.12em] text-white/85 ring-1 ring-white/10">
-                  Video
+                  {words.videoBadge}
                 </span>
               ) : null}
               {showTapToPlay ? (
                 <button
                   type="button"
-                  aria-label="Play video"
+                  aria-label={words.playVideo}
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -562,14 +592,14 @@ export function MediaCarousel({
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
                     <path d="M8 5.14v13.72L19 12Z" />
                   </svg>
-                  Play
+                  {words.play}
                 </button>
               ) : null}
               {isVideo && !isFeedLayout ? (
                 <button
                   type="button"
-                  aria-label={isFeedSoundEnabled ? "Turn feed sound off" : "Turn feed sound on"}
-                  title={isFeedSoundEnabled ? "Turn feed sound off" : "Turn feed sound on"}
+                  aria-label={isFeedSoundEnabled ? words.feedSoundOff : words.feedSoundOn}
+                  title={isFeedSoundEnabled ? words.feedSoundOff : words.feedSoundOn}
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -599,7 +629,7 @@ export function MediaCarousel({
           <button
             type="button"
             onClick={() => onBrowseAll(activeSlideIndex)}
-            aria-label={`Browse all ${media.length} items`}
+            aria-label={fillAppHome(words.browseAllItems, {count: media.length})}
             className="flex min-h-8 items-center gap-1.5 rounded-full bg-black/60 px-3 ring-1 ring-white/10"
           >
             {media.length <= 8 ? media.map((asset, index) => (
@@ -746,6 +776,7 @@ function TimelineShell({
   share: { url: string; title: string; text?: string };
   children: React.ReactNode;
 }) {
+  const words = useHomeWords();
   const formatted = formatAppShortDate(date, locale);
   return (
     <article className="flex h-full min-h-0 snap-start snap-always scroll-mt-4 flex-col justify-center overflow-hidden border border-white/[0.08] bg-[#121212]/90 shadow-[0_16px_40px_-30px_rgba(0,0,0,0.95)] transition  hover:border-white/14">
@@ -759,7 +790,7 @@ function TimelineShell({
           <button
             type="button"
             onClick={onInfo}
-            aria-label="Post information"
+            aria-label={words.postInformation}
             className="rounded-full p-1 text-white/60 transition hover:bg-white/5 hover:text-white"
           >
             <InfoIcon />
@@ -797,8 +828,9 @@ function CaptureChip({
  * On the reader's own post the level is its animal's bond level.
  */
 function CapturePostChipRow({item, isOwn = false}: {item: DiscoverCaptureItem; isOwn?: boolean}) {
+  const words = useHomeWords();
   const level = useOwnCardLevel(item, item.level, isOwn);
-  const levelLabel = level >= 100 ? "Level 100 MAX" : `Level ${level}`;
+  const levelLabel = level >= 100 ? words.levelMax : fillAppHome(words.level, {level});
   return (
     <div className="flex flex-nowrap items-center gap-2">
       <CaptureChip tone="green">{levelLabel}</CaptureChip>
@@ -885,17 +917,18 @@ function ShareIcon() {
 }
 
 function SoundToggle() {
+  const words = useHomeWords();
   const enabled = useFeedVideoSoundEnabled();
 
   return (
     <button
       type="button"
       onClick={() => setFeedVideoSoundEnabled(!enabled)}
-      aria-label={enabled ? "Mute video" : "Unmute video"}
+      aria-label={enabled ? words.muteVideo : words.unmuteVideo}
       className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-black/[0.46] px-2.5 py-[7px] text-white/90 ring-1 ring-white/[0.08]"
     >
       <AppIcon name={enabled ? "volume" : "volumeOff"} className="h-3 w-3" />
-      <span className="text-[11px] font-semibold">{enabled ? "Sound on" : "Tap for sound"}</span>
+      <span className="text-[11px] font-semibold">{enabled ? words.soundOn : words.tapForSound}</span>
     </button>
   );
 }
@@ -993,6 +1026,7 @@ function CaptureCard({
   locale: string;
   viewerUserId: string | null;
 }) {
+  const words = useHomeWords();
   const rootRef = useRef<HTMLElement | null>(null);
   const pagerRef = useRef<HTMLDivElement | null>(null);
   const [activeItem, setActiveItem] = useState(item);
@@ -1250,7 +1284,7 @@ function CaptureCard({
       {rankedHint ? (
         <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[0.62rem] font-black uppercase tracking-[0.12em] text-white/80 ring-1 ring-white/15 backdrop-blur-sm">
           <span aria-hidden="true">↔</span>
-          Ranked
+          {words.ranked}
         </span>
       ) : null}
 
@@ -1277,13 +1311,14 @@ function CaptureCard({
             {canTalk ? (
               // iOS `showsSpeakPill` (784c9b44): talk to someone else's animal,
               // at the top of the rail above Gift; its card opens with the chat.
-              <FeedRailButton label={`Talk to the ${activeItem.animalName}`} href={`/app/capture/${encodeURIComponent(activeItem.captureId)}?talk=1`}>
+              <FeedRailButton label={fillAppHome(words.talkToThe, {name: activeItem.animalName})} href={`/app/capture/${encodeURIComponent(activeItem.captureId)}?talk=1`}>
                 <TalkIcon />
               </FeedRailButton>
             ) : null}
             {viewerUserId ? (
               <DiscoverCaptureActions
                 variant="rail"
+                words={words}
                 captureId={activeItem.captureId}
                 isOwnPost={isOwnPost}
                 canOffer={canOffer}
@@ -1297,7 +1332,7 @@ function CaptureCard({
               />
             ) : null}
             {canOffer ? (
-              <FeedRailButton label="Offer" href={`/app/trades?theirCapture=${encodeURIComponent(activeItem.captureId)}`}>
+              <FeedRailButton label={words.offer} href={`/app/trades?theirCapture=${encodeURIComponent(activeItem.captureId)}`}>
                 <OfferIcon />
               </FeedRailButton>
             ) : null}
@@ -1309,7 +1344,7 @@ function CaptureCard({
                 compact
               />
             </span>
-            <FeedRailButton label="Post information" onClick={() => setShowsInfo(true)}>
+            <FeedRailButton label={words.postInformation} onClick={() => setShowsInfo(true)}>
               <InfoIcon />
             </FeedRailButton>
           </div>
@@ -1332,8 +1367,9 @@ function AlignmentCard({
   onInfo: () => void;
   share: { url: string; title: string; text?: string };
 }) {
+  const words = useHomeWords();
   return (
-    <TimelineShell badge="Daily alignment" date={item.date} locale={locale} onInfo={onInfo} share={share}>
+    <TimelineShell badge={words.badgeDailyAlignment} date={item.date} locale={locale} onInfo={onInfo} share={share}>
       <div className="grid gap-4 p-4 md:grid-cols-[7.5rem_1fr]">
         <Link
           href={`/app/capture/${encodeURIComponent(item.rewardedCaptureId)}`}
@@ -1350,16 +1386,20 @@ function AlignmentCard({
           <p className="text-sm leading-6 text-white/70">
             {item.summary ??
               item.moveTodayText ??
-              "Shared a Daily Alignment proof."}
+              words.alignmentShared}
           </p>
           <p className="text-sm text-white/45">
-            <CollectorLink collector={item.collector} /> aligned with{" "}
-            <Link
-              href={`/app/capture/${encodeURIComponent(item.rewardedCaptureId)}`}
-              className="font-bold text-white/75 hover:text-primary-100"
-            >
-              {item.rewardedAnimalName}
-            </Link>
+            {fillNodes(words.alignedWith, {
+              collector: <CollectorLink collector={item.collector} />,
+              animal: (
+                <Link
+                  href={`/app/capture/${encodeURIComponent(item.rewardedCaptureId)}`}
+                  className="font-bold text-white/75 hover:text-primary-100"
+                >
+                  {item.rewardedAnimalName}
+                </Link>
+              ),
+            })}
             {item.statBoostStat ? <> · +1 {item.statBoostStat}</> : null}
           </p>
         </div>
@@ -1379,8 +1419,9 @@ function FusionCard({
   onInfo: () => void;
   share: { url: string; title: string; text?: string };
 }) {
+  const words = useHomeWords();
   return (
-    <TimelineShell badge="Principle fusion" date={item.date} locale={locale} onInfo={onInfo} share={share}>
+    <TimelineShell badge={words.badgePrincipleFusion} date={item.date} locale={locale} onInfo={onInfo} share={share}>
       <div className="space-y-4 p-4">
         <div className="flex items-center gap-3">
           <div className="h-16 w-16 overflow-hidden border border-white/10 bg-white/5">
@@ -1402,20 +1443,23 @@ function FusionCard({
               />
             ) : (
               <div className="flex h-full items-center justify-center text-xs text-white/35">
-                Donor
+                {words.donor}
               </div>
             )}
           </div>
         </div>
         <p className="text-sm leading-6 text-white/70">
-          <CollectorLink collector={item.collector} /> fused{" "}
-          <span className="font-bold text-white">{item.donorAnimalName}</span>{" "}
-          into{" "}
-          <span className="font-bold text-white">
-            {item.receiverAnimalName}
-          </span>
+          {fillNodes(words.fusedLine, {
+            collector: <CollectorLink collector={item.collector} />,
+            donor: <span className="font-bold text-white">{item.donorAnimalName}</span>,
+            receiver: (
+              <span className="font-bold text-white">
+                {item.receiverAnimalName}
+              </span>
+            ),
+          })}
           {item.learnedPrinciple ? (
-            <> · learned {item.learnedPrinciple}</>
+            <> {fillAppHome(words.fusedLearned, {principle: item.learnedPrinciple})}</>
           ) : null}
         </p>
         {item.learnedExpression ? (
@@ -1445,6 +1489,7 @@ function ChallengeParticipantHero({
   highlighted: boolean;
   pinsIdentityToTop: boolean;
 }) {
+  const words = useHomeWords();
   const badge = participant.avatarUrl ? (
     <img
       src={participant.avatarUrl}
@@ -1497,7 +1542,7 @@ function ChallengeParticipantHero({
             highlighted ? "text-primary-200" : "text-white/70"
           }`}
         >
-          {highlighted ? "WINNER" : "VS"}
+          {highlighted ? words.winner : words.versus}
         </span>
       </div>
     </div>
@@ -1506,6 +1551,7 @@ function ChallengeParticipantHero({
 
 /** iOS `backstoryPanel`: 10-word preview over a scrim, expanding in place. */
 function ChallengeBackstoryPanel({text}: {text: string}) {
+  const homeWords = useHomeWords();
   const [expanded, setExpanded] = useState(false);
   const words = text.split(/\s+/).filter(Boolean);
   const preview = words.length > 10 ? `${words.slice(0, 10).join(" ")}…` : words.join(" ");
@@ -1522,14 +1568,14 @@ function ChallengeBackstoryPanel({text}: {text: string}) {
             onClick={() => setExpanded(false)}
             className="ml-auto block text-xs font-bold text-white"
           >
-            Less
+            {homeWords.less}
           </button>
         </div>
       ) : (
         <div className="flex items-baseline gap-1.5">
           <p className="min-w-0 flex-1 truncate text-xs text-white/90">{preview}</p>
           <button type="button" onClick={() => setExpanded(true)} className="shrink-0 text-xs font-bold text-white">
-            More
+            {homeWords.more}
           </button>
         </div>
       )}
@@ -1564,6 +1610,7 @@ function ChallengeCard({
   onInfo: () => void;
   share: { url: string; title: string; text?: string };
 }) {
+  const words = useHomeWords();
   // A drawn one has no winner to mark.
   const winnerCaptureId = item.overallDraw ? null : item.winnerCaptureId;
   const backstory = challengeBackstoryText(item);
@@ -1591,7 +1638,7 @@ function ChallengeCard({
           <button
             type="button"
             onClick={onInfo}
-            aria-label="Post information"
+            aria-label={words.postInformation}
             className="grid h-9 w-9 place-items-center text-white/[0.78]"
           >
             <InfoIcon />
@@ -1617,8 +1664,9 @@ function TradeCard({
   onInfo: () => void;
   share: { url: string; title: string; text?: string };
 }) {
+  const words = useHomeWords();
   return (
-    <TimelineShell badge="Trade" date={item.date} locale={locale} onInfo={onInfo} share={share}>
+    <TimelineShell badge={words.badgeTrade} date={item.date} locale={locale} onInfo={onInfo} share={share}>
       <div className="grid gap-3 p-4 sm:grid-cols-2">
         <div className="border border-white/10 bg-white/[0.03] p-3">
           <div className="aspect-[4/3] overflow-hidden bg-white/5">
@@ -1704,25 +1752,42 @@ function BoostRows({label, boosts}: {label: string; boosts: Record<string, numbe
   );
 }
 
-export function PostInformation({item, locale, onClose, isOwn = false}: {
+export function PostInformation({words: wordsProp, ...props}: {
   item: DiscoverTimelineItem;
   locale: string;
   onClose: () => void;
   /** The reader's own capture post: its level is the animal's bond level. */
   isOwn?: boolean;
+  /** The sheet's words (`appHome`); the posts' own when none are passed. */
+  words?: AppHomeWords;
 }) {
+  const homeWords = useHomeWords();
+  return (
+    <HomeWordsContext.Provider value={wordsProp ?? homeWords}>
+      <PostInformationSheet {...props} />
+    </HomeWordsContext.Provider>
+  );
+}
+
+function PostInformationSheet({item, locale, onClose, isOwn = false}: {
+  item: DiscoverTimelineItem;
+  locale: string;
+  onClose: () => void;
+  isOwn?: boolean;
+}) {
+  const words = useHomeWords();
   const date = formatAppShortDate(item.date, locale);
   const capture = item.kind === "capture" ? item : null;
   const captureLevel = useOwnCardLevel(capture ?? {}, capture?.level ?? 1, Boolean(capture) && isOwn);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 md:items-center md:p-4" role="dialog" aria-modal="true" aria-label="Post information">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 md:items-center md:p-4" role="dialog" aria-modal="true" aria-label={words.postInformation}>
       <div className="max-h-[94vh] w-full max-w-xl overflow-y-auto border border-white/10 bg-black p-5 shadow-2xl">
-        <div className="mb-5 flex items-center justify-between gap-4"><h2 className="text-lg font-bold text-white">Post information</h2><CloseIconButton onClick={onClose} /></div>
+        <div className="mb-5 flex items-center justify-between gap-4"><h2 className="text-lg font-bold text-white">{words.postInformation}</h2><CloseIconButton onClick={onClose} /></div>
 
         {item.kind === "capture" ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-primary-400/10 px-2.5 py-1 text-[11px] font-black text-primary-400">{item.animalDexNumber ? `#${String(item.animalDexNumber).padStart(3, "0")}` : "CAPTURE"}</span><span className="text-xs font-semibold text-white/35">{date}</span></div>
+            <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-primary-400/10 px-2.5 py-1 text-[11px] font-black text-primary-400">{item.animalDexNumber ? `#${String(item.animalDexNumber).padStart(3, "0")}` : words.captureCaps}</span><span className="text-xs font-semibold text-white/35">{date}</span></div>
             <div className="flex items-center gap-3">{item.collector.avatarUrl ? <img src={item.collector.avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover"/> : <span className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-xs font-bold text-white/50">{item.collector.name.slice(0,1)}</span>}<div><p className="text-sm font-semibold text-white">{item.collector.name}</p>{item.collector.username ? <p className="text-xs text-white/40">@{item.collector.username}</p> : null}</div></div>
             <div className="overflow-hidden"><MediaCarousel assets={item.mediaAssets} animalName={item.animalName} isUncertain={item.isUncertain} /></div>
             <div><div className="flex items-start justify-between gap-3"><h3 className="text-2xl font-black text-white">{item.animalName}</h3>{item.captureGrade != null ? <CaptureGradeBadge grade={item.captureGrade} breakdown={item.gradeBreakdown} /> : null}</div>{item.isUncertain ? <div className="mt-2"><UncertainBadge /></div> : null}{item.headlineSupportingName ? <p className="mt-1 text-sm text-white/55">{item.headlineSupportingName}</p> : null}{item.locationLabel ? <p className="mt-2 text-sm text-white/50">⌖ &nbsp;{item.locationLabel}</p> : null}</div>
@@ -1739,43 +1804,43 @@ export function PostInformation({item, locale, onClose, isOwn = false}: {
                 />
               ) : null}
               {item.conservationTier ? <FeedPill tone="amber">{item.conservationTier}</FeedPill> : null}
-              <FeedPill tone="green">Level {captureLevel}</FeedPill>
-              <FeedPill tone="violet">Rarity {item.rarity}</FeedPill>
+              <FeedPill tone="green">{fillAppHome(words.level, {level: captureLevel})}</FeedPill>
+              <FeedPill tone="violet">{fillAppHome(words.rarity, {rarity: item.rarity})}</FeedPill>
               {item.animalDexNumber ? <FeedPill>#{String(item.animalDexNumber).padStart(3, "0")}</FeedPill> : null}
             </div>
-            {item.mediaCount > 1 ? <div className="border border-white/10 bg-[#1f1f1f] p-4"><p className="text-[11px] font-semibold text-white/40">Media</p><p className="mt-2 text-sm text-white/60">{item.mediaCount} media items attached to this capture{item.hasVideoMedia ? ", including video/loop media." : "."}</p></div> : null}
+            {item.mediaCount > 1 ? <div className="border border-white/10 bg-[#1f1f1f] p-4"><p className="text-[11px] font-semibold text-white/40">{words.infoMedia}</p><p className="mt-2 text-sm text-white/60">{fillAppHome(item.hasVideoMedia ? words.mediaItemsAttachedVideo : words.mediaItemsAttached, {count: item.mediaCount})}</p></div> : null}
             <div className="space-y-3 border border-white/[0.06] bg-white/[0.025] p-3">
-              <DetailRow label="Principle" value={item.learnedPrinciple}/>
-              <DetailRow label="Core lesson" value={item.coreLesson}/>
-              <DetailPills label="Best for" values={item.bestForTags}/>
-              <DetailRow label="Post ID" value={item.captureId}/>
-              {item.mediaCount > 1 ? <DetailRow label="Media count" value={item.mediaCount}/> : null}
+              <DetailRow label={words.labelPrinciple} value={item.learnedPrinciple}/>
+              <DetailRow label={words.labelCoreLesson} value={item.coreLesson}/>
+              <DetailPills label={words.labelBestFor} values={item.bestForTags}/>
+              <DetailRow label={words.labelPostId} value={item.captureId}/>
+              {item.mediaCount > 1 ? <DetailRow label={words.labelMediaCount} value={item.mediaCount}/> : null}
             </div>
           </div>
         ) : item.kind === "alignment" ? (
-          <div className="space-y-4"><img src={item.imageSrc} alt={item.rewardedAnimalName} className="aspect-square w-full object-cover"/><h3 className="text-xl font-bold text-white">Daily Companion</h3><p className="text-sm leading-6 text-white/65">{item.summary ?? item.moveTodayText ?? "Shared a Daily Alignment proof."}</p><div className="space-y-3 border border-white/[0.06] bg-white/[0.025] p-3"><DetailRow label="Collector" value={item.collector.name}/><DetailRow label="Rewarded animal" value={item.rewardedAnimalName}/><DetailRow label="Stat boost" value={item.statBoostStat}/><DetailRow label="Post ID" value={item.proofId}/></div></div>
+          <div className="space-y-4"><img src={item.imageSrc} alt={item.rewardedAnimalName} className="aspect-square w-full object-cover"/><h3 className="text-xl font-bold text-white">{words.dailyCompanion}</h3><p className="text-sm leading-6 text-white/65">{item.summary ?? item.moveTodayText ?? words.alignmentShared}</p><div className="space-y-3 border border-white/[0.06] bg-white/[0.025] p-3"><DetailRow label={words.labelCollector} value={item.collector.name}/><DetailRow label={words.labelRewardedAnimal} value={item.rewardedAnimalName}/><DetailRow label={words.labelStatBoost} value={item.statBoostStat}/><DetailRow label={words.labelPostId} value={item.proofId}/></div></div>
         ) : item.kind === "challenge" ? (
-          <div className="space-y-4"><h3 className="text-xl font-bold text-white">{item.overallDraw ? "Draw" : item.outcomeLine}</h3><div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3"><div className="text-center"><img src={item.attacker.imageSrc} alt={item.attacker.animalName} className="aspect-square w-full object-cover"/><p className="mt-2 text-sm font-bold text-white">{item.attacker.animalName}</p></div><span className="text-xs font-black text-white/35">VS</span><div className="text-center"><img src={item.defender.imageSrc} alt={item.defender.animalName} className="aspect-square w-full object-cover"/><p className="mt-2 text-sm font-bold text-white">{item.defender.animalName}</p></div></div><div className="space-y-3 border border-white/[0.06] bg-white/[0.025] p-3"><DetailRow label="Came out ahead" value={item.overallDraw ? "Draw" : item.winnerCaptureId === item.attacker.captureId ? item.attacker.animalName : item.defender.animalName}/><DetailRow label="Post ID" value={item.id.replace(/^challenge-/, "")}/></div></div>
+          <div className="space-y-4"><h3 className="text-xl font-bold text-white">{item.overallDraw ? words.draw : item.outcomeLine}</h3><div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3"><div className="text-center"><img src={item.attacker.imageSrc} alt={item.attacker.animalName} className="aspect-square w-full object-cover"/><p className="mt-2 text-sm font-bold text-white">{item.attacker.animalName}</p></div><span className="text-xs font-black text-white/35">{words.versus}</span><div className="text-center"><img src={item.defender.imageSrc} alt={item.defender.animalName} className="aspect-square w-full object-cover"/><p className="mt-2 text-sm font-bold text-white">{item.defender.animalName}</p></div></div><div className="space-y-3 border border-white/[0.06] bg-white/[0.025] p-3"><DetailRow label={words.labelCameOutAhead} value={item.overallDraw ? words.draw : item.winnerCaptureId === item.attacker.captureId ? item.attacker.animalName : item.defender.animalName}/><DetailRow label={words.labelPostId} value={item.id.replace(/^challenge-/, "")}/></div></div>
         ) : item.kind === "fusion" ? (
-          <div className="space-y-4"><h3 className="text-xl font-bold text-white">Principle Fusion</h3><p className="text-sm leading-6 text-white/65">{item.receiverAnimalName} learned from {item.donorAnimalName}.</p><DetailRow label="Learned sub-principle" value={item.learnedPrinciple}/><DetailRow label="Expression" value={item.learnedExpression}/><DetailRow label="Post ID" value={item.fusionId}/></div>
+          <div className="space-y-4"><h3 className="text-xl font-bold text-white">{words.principleFusion}</h3><p className="text-sm leading-6 text-white/65">{fillAppHome(words.learnedFrom, {receiver: item.receiverAnimalName, donor: item.donorAnimalName})}</p><DetailRow label={words.labelLearnedSubPrinciple} value={item.learnedPrinciple}/><DetailRow label={words.labelExpression} value={item.learnedExpression}/><DetailRow label={words.labelPostId} value={item.fusionId}/></div>
         ) : item.kind === "animal-trial" ? (
           <div className="space-y-4">
             <div className="aspect-[4/5] max-h-80 w-full overflow-hidden"><AnimalTrialEvidence item={item} /></div>
-            <h3 className="text-xl font-bold text-white">{item.isFailed ? "Animal Trial · Evidence not accepted" : "Animal Trial"}</h3>
+            <h3 className="text-xl font-bold text-white">{item.isFailed ? words.trialNotAccepted : words.badgeAnimalTrial}</h3>
             <p className="whitespace-pre-line text-sm leading-6 text-white/65">{item.title}</p>
             <PostTrialMotion speciesProfileId={item.speciesProfileId} frequency={item.frequency} />
             <div className="space-y-3 border border-white/[0.06] bg-white/[0.025] p-3">
-              <DetailRow label="Collector" value={item.collector.name}/>
-              <DetailRow label="Animal" value={item.speciesName}/>
-              <DetailRow label="Power" value={item.principleName || null}/>
-              <DetailRow label="Route" value={animalTrialFrequencyLabel(item.frequency)}/>
-              <DetailRow label="Evidence" value={item.proofType}/>
-              {item.isFailed ? null : <DetailRow label="Reward" value={`+${item.rewardXP} XP${item.rewardCredits > 0 ? ` · +${item.rewardCredits} Credits` : ""}`}/>}
-              <DetailRow label="Post ID" value={item.postId}/>
+              <DetailRow label={words.labelCollector} value={item.collector.name}/>
+              <DetailRow label={words.labelAnimal} value={item.speciesName}/>
+              <DetailRow label={words.labelPower} value={item.principleName || null}/>
+              <DetailRow label={words.labelRoute} value={animalTrialFrequencyLabel(item.frequency)}/>
+              <DetailRow label={words.labelEvidence} value={item.proofType}/>
+              {item.isFailed ? null : <DetailRow label={words.labelReward} value={item.rewardCredits > 0 ? fillAppHome(words.rewardXpCredits, {xp: item.rewardXP, credits: item.rewardCredits}) : fillAppHome(words.rewardXp, {xp: item.rewardXP})}/>}
+              <DetailRow label={words.labelPostId} value={item.postId}/>
             </div>
           </div>
         ) : (
-          <div className="space-y-4"><h3 className="text-xl font-bold text-white">Trade</h3><DetailRow label="Offered" value={`${item.offerer.animalName} · ${item.offerer.name}`}/><DetailRow label="Received" value={`${item.receiver.animalName} · ${item.receiver.name}`}/><DetailRow label="Post ID" value={item.id.replace(/^trade-/, "")}/></div>
+          <div className="space-y-4"><h3 className="text-xl font-bold text-white">{words.badgeTrade}</h3><DetailRow label={words.labelOffered} value={`${item.offerer.animalName} · ${item.offerer.name}`}/><DetailRow label={words.labelReceived} value={`${item.receiver.animalName} · ${item.receiver.name}`}/><DetailRow label={words.labelPostId} value={item.id.replace(/^trade-/, "")}/></div>
         )}
       </div>
     </div>
@@ -1784,11 +1849,12 @@ export function PostInformation({item, locale, onClose, isOwn = false}: {
 
 /** What the Trial asked, as its Loop, in a Trial post's information sheet. Nothing until the Trial has one. */
 function PostTrialMotion({ speciesProfileId, frequency }: { speciesProfileId: string; frequency: string }) {
+  const words = useHomeWords();
   const { storyboard, captions } = useTrialMotionStoryboard(speciesProfileId, frequency);
   if (!storyboard) return null;
   return (
     <div>
-      <p className="mb-2 text-[11px] font-semibold text-white/40">What the Trial asks</p>
+      <p className="mb-2 text-[11px] font-semibold text-white/40">{words.trialAsks}</p>
       <TrialMotion storyboard={storyboard} captions={captions} />
     </div>
   );
@@ -1798,11 +1864,16 @@ export function DiscoverTimelineCard({
   item,
   locale,
   viewerUserId = null,
+  words: wordsProp,
 }: {
   item: DiscoverTimelineItem;
   locale: string;
   viewerUserId?: string | null;
+  /** The post's words (`appHome`), English when the parent passes none. */
+  words?: AppHomeWords;
 }) {
+  const homeWords = useHomeWords();
+  const words = wordsProp ?? homeWords;
   const [showsInfo, setShowsInfo] = useState(false);
   const onInfo = () => setShowsInfo(true);
   const share = sharePropsForItem(item, locale);
@@ -1826,12 +1897,16 @@ export function DiscoverTimelineCard({
       break;
     case "animal-trial":
       card = (
-        <TimelineShell badge="Animal Trial" date={item.date} locale={locale} onInfo={onInfo} share={share}>
+        <TimelineShell badge={words.badgeAnimalTrial} date={item.date} locale={locale} onInfo={onInfo} share={share}>
           <AnimalTrialCard item={item} viewerUserId={viewerUserId} />
         </TimelineShell>
       );
       break;
   }
 
-  return <>{card}{showsInfo && item.kind !== "capture" ? <PostInformation item={item} locale={locale} onClose={() => setShowsInfo(false)} /> : null}</>;
+  return (
+    <HomeWordsContext.Provider value={words}>
+      {card}{showsInfo && item.kind !== "capture" ? <PostInformation item={item} locale={locale} onClose={() => setShowsInfo(false)} /> : null}
+    </HomeWordsContext.Provider>
+  );
 }

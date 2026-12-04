@@ -9,44 +9,22 @@ import StoreLink from "@/components/store/store-link";
 import {
     canImportSelection,
     candidateNeedsRescreen,
-    catalogStatusLine,
-    connectQueryMessage,
-    connectionStatusLabel,
-    displayName,
-    humanizeImportError,
     IMPORT_SETTING_TAGS,
     indexNumber,
-    indexStatusLine,
-    indexedTitle,
     isGenuinelyUnknown,
     isSelectableForImport,
     INSTAGRAM_IMPORT_PATH,
     isActiveInstagramConnection,
     isGroupLevel,
     isVideoMedia,
-    locationButtonTitle,
-    locationSummary,
     mediaPreviewUrl,
     parseConnectQuery,
-    primaryButtonTitle,
     primaryReviewAction,
     requiresReauthorization,
     requiresReauthorizationStatus,
     reviewCandidates,
-    reviewHint,
     selectedRows,
-    selectionBlocker,
-    severalIndividualsNote,
     speciesChoices,
-    summaryHeadline,
-    titleText,
-    materializationCostLabel,
-    screeningCostLabel,
-    screeningBillingSummaryFromQuote,
-    REVIEW_BILLING_EXPLAINER,
-    SCREENING_QUOTE_EXPLAINER,
-    importButtonChargeHint,
-    unscreenedPostsBanner,
     type ScreeningBillingSummary,
     type ExternalImportCandidateRow,
     type ExternalImportConnectionRow,
@@ -55,6 +33,32 @@ import {
     type InstagramImportQuote,
     type InstagramMaterializationQuote
 } from "@/lib/instagram-import";
+import {
+    fillImportWords,
+    importCatalogStatusLine,
+    importChargeHintText,
+    importConnectMessage,
+    importConnectionStatus,
+    importCreditsLabel,
+    importDisplayName,
+    importErrorText,
+    importIndexStatusLine,
+    importIndexedTitle,
+    importLocationButtonTitle,
+    importLocationSummary,
+    importMaterializationCostLabel,
+    importPrimaryButtonTitle,
+    importReviewHint,
+    importScreeningCostLabel,
+    importScreeningSummary,
+    importSelectionBlocker,
+    importSettingLabel,
+    importSeveralNote,
+    importSummaryHeadline,
+    importTitleText,
+    importUnscreenedBanner,
+    type AppImportWords
+} from "@/lib/app-import-words";
 import {useAppCredits} from "@/app/[locale]/(authenticated)/app/_components/app-credits";
 import {PurchaseChoice} from "@/app/[locale]/(authenticated)/app/_components/purchase-choice";
 import {billingStatusIsServerFulfilled, parseBillingQuery} from "@/lib/web-store-catalog";
@@ -69,6 +73,8 @@ import {
 type Phase = "connecting" | "disconnected" | "finding" | "reviewing" | "importing" | "finished";
 type Sheet = "location" | "species" | "accuracy" | null;
 type Failure = {name: string; reason: string};
+/** The notices the page can show, as the words key they say (so the empty state can tell which one is up). */
+type NoticeKey = "noticeVideosSkipped" | "noticeNoNew" | "noticePaused";
 
 type StatusPayload = {
     connection: ExternalImportConnectionRow | null;
@@ -124,17 +130,19 @@ function proxiedMediaUrl(url: string | null | undefined) {
     return `/api/app/import/media?url=${encodeURIComponent(url)}`;
 }
 
-function InstagramImportClientInner() {
+function InstagramImportClientInner({words}: {words: AppImportWords}) {
+    const wordsRef = useRef(words);
+    wordsRef.current = words;
     const pathname = usePathname() || INSTAGRAM_IMPORT_PATH;
     const searchParams = useSearchParams();
     const [phase, setPhase] = useState<Phase>("connecting");
     const [connection, setConnection] = useState<ExternalImportConnectionRow | null>(null);
     const [candidates, setCandidates] = useState<ExternalImportCandidateRow[]>([]);
     const [selected, setSelected] = useState<Set<string>>(new Set());
-    const [error, setError] = useState<string | null>(connectQueryMessage(parseConnectQuery(searchParams.get("connect"))));
+    const [error, setError] = useState<string | null>(importConnectMessage(parseConnectQuery(searchParams.get("connect")), words));
     const [busy, setBusy] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
-    const [progressHeadline, setProgressHeadline] = useState("Looking through your posts…");
+    const [progressHeadline, setProgressHeadline] = useState(words.progressInitial);
     const [progressDetail, setProgressDetail] = useState<string | null>(null);
     const [importHeadline, setImportHeadline] = useState("");
     const [importFraction, setImportFraction] = useState(0);
@@ -142,7 +150,7 @@ function InstagramImportClientInner() {
     const [failures, setFailures] = useState<Failure[]>([]);
     const [sheet, setSheet] = useState<Sheet>(null);
     const [speciesCandidate, setSpeciesCandidate] = useState<ExternalImportCandidateRow | null>(null);
-    const [notice, setNotice] = useState<string | null>(null);
+    const [notice, setNotice] = useState<NoticeKey | null>(null);
     const [billingNotice, setBillingNotice] = useState<string | null>(null);
     const jobIdRef = useRef<string | null>(null);
     const searchingRef = useRef(false);
@@ -157,12 +165,12 @@ function InstagramImportClientInner() {
     const visibleCandidates = useMemo(() => reviewCandidates(candidates), [candidates]);
     const selectedList = useMemo(() => selectedRows(visibleCandidates, selected), [visibleCandidates, selected]);
     const action = primaryReviewAction(selectedList);
-    const blocker = selectionBlocker(selectedList);
+    const blocker = importSelectionBlocker(selectedList, words);
     const unscreenedCount = useMemo(
         () => visibleCandidates.filter(candidateNeedsRescreen).length,
         [visibleCandidates],
     );
-    const importChargeHint = importButtonChargeHint(action, materializationQuote);
+    const importChargeHint = importChargeHintText(action, materializationQuote, words);
 
     useEffect(() => {
         writeStoredSelection(selected);
@@ -183,20 +191,21 @@ function InstagramImportClientInner() {
     useEffect(() => {
         const billing = parseBillingQuery(searchParams.get("billing"));
         if (!billing) return;
+        const w = wordsRef.current;
         if (billing === "cancel") {
-            setBillingNotice("Checkout was cancelled. Your Instagram import is still here. You were not charged.");
+            setBillingNotice(w.billingCancelled);
             return;
         }
         if (billing === "pending") {
-            setBillingNotice("Your payment was received, but your balance is still updating. Refresh the quote, or wait a moment.");
+            setBillingNotice(w.billingPending);
             return;
         }
         const purchaseId = searchParams.get("purchase_id");
         if (!purchaseId) {
-            setBillingNotice("Your Instagram import is still here. Refresh the quote if you already paid.");
+            setBillingNotice(w.billingNoPurchase);
             return;
         }
-        setBillingNotice("Payment received — updating your AnimalDex…");
+        setBillingNotice(w.billingReceived);
         let stopped = false;
         (async () => {
             for (let attempt = 0; attempt < 8 && !stopped; attempt += 1) {
@@ -207,9 +216,7 @@ function InstagramImportClientInner() {
                     if (typeof payload.balance === "number") credits.setBalance(payload.balance);
                     if (billingStatusIsServerFulfilled(payload)) {
                         if (payload.is_pro) trackEvent("pro_activated", {source: "import_page"});
-                        setBillingNotice(payload.is_pro
-                            ? "Pro is active. Instagram Import is included. Refreshing your quote…"
-                            : "Your Credits are updated. Refreshing your quote…");
+                        setBillingNotice(payload.is_pro ? w.billingProRefreshing : w.billingCreditsRefreshing);
                         trackEvent("web_checkout_completed_server_confirmed", {
                             source: "import_page",
                             pro: Boolean(payload.is_pro),
@@ -235,9 +242,7 @@ function InstagramImportClientInner() {
                                 // Keep the existing quote; the user can tap Refresh.
                             }
                         }
-                        setBillingNotice(payload.is_pro
-                            ? "Pro is active. Instagram Import is included."
-                            : "Your Credits are updated. Continue when you are ready.");
+                        setBillingNotice(payload.is_pro ? w.billingProDone : w.billingCreditsDone);
                         return;
                     }
                 } catch {
@@ -245,7 +250,7 @@ function InstagramImportClientInner() {
                 }
                 await new Promise((resolve) => window.setTimeout(resolve, 700 * (attempt + 1)));
             }
-            if (!stopped) setBillingNotice("Your payment was received, but your balance is still updating. Use Refresh balance.");
+            if (!stopped) setBillingNotice(w.billingStillUpdating);
         })();
         return () => {
             stopped = true;
@@ -288,7 +293,7 @@ function InstagramImportClientInner() {
         const quoted = await importRequest<InstagramImportQuote>("quote-operation", {jobId});
         setQuote(quoted);
         if (quoted.accepted || quoted.posts_requiring_processing === 0) {
-            setLastScreeningBillingSummary(screeningBillingSummaryFromQuote(quoted));
+            setLastScreeningBillingSummary(importScreeningSummary(quoted, wordsRef.current));
             if (quoted.accepted) setQuote(null);
             return true;
         }
@@ -305,7 +310,7 @@ function InstagramImportClientInner() {
 
     const continueScreening = useCallback(async (jobId: string, connectionId: string, includeThumbnails: boolean, recheck: boolean) => {
         if (includeThumbnails) {
-            setProgressHeadline("Spotting the animals…");
+            setProgressHeadline(wordsRef.current.progressSpotting);
             let screened = 0;
             while (!cancelledRef.current) {
                 const batch = await importRequest<{processed: number; remaining: number}>("screen", {
@@ -315,12 +320,12 @@ function InstagramImportClientInner() {
                 });
                 screened += batch.processed ?? 0;
                 const total = screened + (batch.remaining ?? 0);
-                setProgressDetail(total > 0 ? `${screened} of ${total} checked` : null);
+                setProgressDetail(total > 0 ? fillImportWords(wordsRef.current.detailScreened, {screened, total}) : null);
                 if (!batch.remaining || !batch.processed) break;
             }
         }
 
-        setProgressHeadline(recheck ? "Re-checking your videos…" : "Taking a closer look at your videos…");
+        setProgressHeadline(recheck ? wordsRef.current.progressRecheckVideos : wordsRef.current.progressCloserVideos);
         let done = 0;
         let skippedVideos = 0;
         let cursor: string | null = null;
@@ -335,7 +340,7 @@ function InstagramImportClientInner() {
             for (const target of page.targets ?? []) {
                 if (cancelledRef.current) throw new Error("frame_extraction_interrupted");
                 done += 1;
-                setProgressDetail(`${done} video${done === 1 ? "" : "s"} checked`);
+                setProgressDetail(fillImportWords(done === 1 ? wordsRef.current.detailVideosOne : wordsRef.current.detailVideosOther, {count: done}));
                 const source = proxiedMediaUrl(target.media_url);
                 if (!source) {
                     skippedVideos += 1;
@@ -420,8 +425,8 @@ function InstagramImportClientInner() {
         try {
             trackEvent("instagram_scan_started", {source: "import_page"});
             setProgressHeadline(thumbnailRescreen
-                ? "Checking your posts again…"
-                : recheck ? "Taking another look…" : "Looking for new posts…");
+                ? wordsRef.current.progressCheckingAgain
+                : recheck ? wordsRef.current.progressAnotherLook : wordsRef.current.progressLookingNew);
             setProgressDetail(null);
             let jobId = resume?.id ?? null;
             if (resume?.stage === "discovery" || !resume) {
@@ -431,11 +436,11 @@ function InstagramImportClientInner() {
                 jobId = scan.job_id;
                 jobIdRef.current = jobId;
                 let seen = scan.source_records_seen ?? 0;
-                setProgressDetail(`${seen} posts checked`);
+                setProgressDetail(fillImportWords(wordsRef.current.detailPosts, {count: seen}));
                 while (!scan.complete && scan.next_cursor && !cancelledRef.current) {
                     scan = await importRequest("scan", {jobId: scan.job_id, cursor: scan.next_cursor});
                     seen += scan.source_records_seen ?? 0;
-                    setProgressDetail(`${seen} posts checked`);
+                    setProgressDetail(fillImportWords(wordsRef.current.detailPosts, {count: seen}));
                 }
             }
             if (!jobId) throw new Error("missing_operation");
@@ -456,16 +461,16 @@ function InstagramImportClientInner() {
             const after = await reload();
             setPhase("reviewing");
             if (skippedVideos > 0) {
-                setNotice("Some videos could not be checked in this browser. Photos and other posts are still ready to review. You can try those Reels again later, or import them from the iOS app.");
+                setNotice("noticeVideosSkipped");
             } else if (recheck && reviewCandidates(after.candidates).length === 0) {
-                setNotice("No new animal posts this time.");
+                setNotice("noticeNoNew");
             } else {
                 setNotice(null);
             }
             trackEvent("instagram_scan_completed", {source: "import_page"});
             trackEvent("instagram_candidate_review_started", {source: "import_page"});
         } catch (caught) {
-            const message = humanizeImportError(caught);
+            const message = importErrorText(caught, wordsRef.current);
             setError(message);
             if (jobIdRef.current) {
                 try { await importRequest("pause-operation", {jobId: jobIdRef.current}); } catch { /* keep the grid */ }
@@ -498,7 +503,7 @@ function InstagramImportClientInner() {
             setError(null);
             cancelledRef.current = false;
             try {
-                setProgressHeadline("Checking your posts again…");
+                setProgressHeadline(wordsRef.current.progressCheckingAgain);
                 setProgressDetail(null);
                 const {jobId} = await importRequest<{jobId: string}>("rescreen-job", {connectionId});
                 jobIdRef.current = jobId;
@@ -514,7 +519,7 @@ function InstagramImportClientInner() {
                 await importRequest("complete-operation", {jobId});
                 await reload();
             } catch (caught) {
-                setError(humanizeImportError(caught));
+                setError(importErrorText(caught, wordsRef.current));
                 if (jobIdRef.current) {
                     try { await importRequest("pause-operation", {jobId: jobIdRef.current}); } catch { /* keep grid */ }
                 }
@@ -551,7 +556,7 @@ function InstagramImportClientInner() {
                 }
             } catch (caught) {
                 if (!active) return;
-                setError(humanizeImportError(caught));
+                setError(importErrorText(caught, wordsRef.current));
                 setPhase("disconnected");
             }
         })();
@@ -573,7 +578,7 @@ function InstagramImportClientInner() {
                 void importRequest("pause-operation", {jobId: jobIdRef.current}).catch(() => undefined);
                 searchingRef.current = false;
                 setIsSearching(false);
-                setNotice("Search paused. Open this screen again to continue.");
+                setNotice("noticePaused");
                 return;
             }
             if (!document.hidden && connection?.connection_id && !searchingRef.current) {
@@ -602,7 +607,7 @@ function InstagramImportClientInner() {
             });
             window.location.assign(result.authorize_url);
         } catch (caught) {
-            setError(humanizeImportError(caught));
+            setError(importErrorText(caught, words));
             trackEvent("instagram_connect_failed", {source: "import_page"});
         }
     }
@@ -620,7 +625,7 @@ function InstagramImportClientInner() {
             await reload();
             setSheet(null);
         } catch (caught) {
-            setError(humanizeImportError(caught));
+            setError(importErrorText(caught, words));
         } finally {
             setBusy(false);
         }
@@ -633,7 +638,7 @@ function InstagramImportClientInner() {
             await reload();
             setSheet(null);
         } catch (caught) {
-            setError(humanizeImportError(caught));
+            setError(importErrorText(caught, words));
         } finally {
             setBusy(false);
         }
@@ -647,7 +652,7 @@ function InstagramImportClientInner() {
             setSheet(null);
             setSpeciesCandidate(null);
         } catch (caught) {
-            setError(humanizeImportError(caught));
+            setError(importErrorText(caught, words));
         } finally {
             setBusy(false);
         }
@@ -673,7 +678,7 @@ function InstagramImportClientInner() {
             await importRequest("attest", {candidateIds: selectedList.map((row) => row.candidate_id), settingTag});
         } catch (caught) {
             setBusy(false);
-            setError(humanizeImportError(caught));
+            setError(importErrorText(caught, words));
             return;
         }
         setBusy(false);
@@ -685,13 +690,13 @@ function InstagramImportClientInner() {
         for (let index = 0; index < selectedList.length; index += 1) {
             const row = selectedList[index];
             setImportHeadline(selectedList.length === 1
-                ? `Adding ${displayName(row)}…`
-                : `Adding ${displayName(row)} — ${index + 1} of ${selectedList.length}`);
+                ? fillImportWords(words.addingOne, {name: importDisplayName(row, words)})
+                : fillImportWords(words.addingMany, {name: importDisplayName(row, words), index: index + 1, total: selectedList.length}));
             try {
                 await importRequest("materialize", {candidateId: row.candidate_id});
                 nextImported += 1;
             } catch (caught) {
-                nextFailures.push({name: displayName(row), reason: humanizeImportError(caught)});
+                nextFailures.push({name: importDisplayName(row, words), reason: importErrorText(caught, words)});
             }
             setImportFraction((index + 1) / selectedList.length);
         }
@@ -714,31 +719,31 @@ function InstagramImportClientInner() {
             <span className="flex h-16 w-16 items-center justify-center bg-primary-400/10 text-primary-200 ring-1 ring-primary-400/20">
                 <AppIcon name="camera" className="h-7 w-7" />
             </span>
-            <h2 className="mt-6 max-w-md font-display text-3xl font-bold text-white">Bring your Instagram animals into AnimalDex</h2>
+            <h2 className="mt-6 max-w-md font-display text-3xl font-bold text-white">{words.connectTitle}</h2>
             <p className="mt-3 max-w-lg text-sm leading-7 text-white/55 md:text-base">
-                We will look through your posts for animals and add the ones you choose to your Dex.
+                {words.connectBody}
             </p>
             {connected ? (
                 <>
-                    <p className="mt-5 text-sm font-bold text-primary-200">{connectionStatusLabel(connection)}</p>
+                    <p className="mt-5 text-sm font-bold text-primary-200">{importConnectionStatus(connection, words)}</p>
                     <button type="button" onClick={() => void runRefresh()} disabled={isSearching} className="mt-6 inline-flex min-h-11 items-center justify-center bg-primary-400 px-5 py-3 text-sm font-black text-black">
-                        Check for new posts
+                        {words.checkForNewPosts}
                     </button>
                     <button type="button" onClick={() => void connect()} className="mt-3 text-sm font-bold text-white/45 hover:text-white">
-                        Use a different account
+                        {words.useDifferentAccount}
                     </button>
                 </>
             ) : (
                 <button type="button" onClick={() => void connect()} className="mt-8 inline-flex min-h-11 items-center justify-center bg-primary-400 px-5 py-3 text-sm font-black text-black">
-                    Connect Instagram
+                    {words.connectInstagram}
                 </button>
             )}
             {requiresReauthorization(error) || requiresReauthorizationStatus(connection) ? (
-                <p className="mt-4 text-sm text-amber-200">Instagram needs you to sign in again.</p>
+                <p className="mt-4 text-sm text-amber-200">{words.signInAgain}</p>
             ) : null}
             {error ? <p className="mt-4 max-w-md text-sm text-red-300">{error}</p> : null}
             <p className="mt-8 max-w-md text-xs leading-6 text-white/35">
-                Instagram import needs a compatible Instagram professional account. Personal accounts cannot always connect.
+                {words.compatibleNote}
             </p>
         </AppSurface>
     );
@@ -746,12 +751,12 @@ function InstagramImportClientInner() {
     return (
         <AppPage>
             <AppPageHeader
-                eyebrow="Connected services"
-                title="Import from Instagram"
-                description="Find animal posts you already photographed and add the ones you choose to your Dex."
+                eyebrow={words.eyebrow}
+                title={words.title}
+                description={words.description}
                 action={phase === "reviewing" ? (
                     <button type="button" onClick={() => void runRefresh()} disabled={isSearching || busy} className="inline-flex min-h-11 items-center justify-center border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-bold text-white/80">
-                        Check for new posts
+                        {words.checkForNewPosts}
                     </button>
                 ) : null}
             />
@@ -763,7 +768,7 @@ function InstagramImportClientInner() {
 
             {phase === "connecting" ? (
                 <AppSurface className="flex min-h-[22rem] items-center justify-center">
-                    <p className="text-sm font-bold text-white/45">Checking Instagram…</p>
+                    <p className="text-sm font-bold text-white/45">{words.checkingInstagram}</p>
                 </AppSurface>
             ) : null}
             {phase === "disconnected" ? connectScreen : null}
@@ -773,11 +778,11 @@ function InstagramImportClientInner() {
                     <h2 className="mt-6 font-display text-3xl font-bold text-white">{progressHeadline}</h2>
                     {progressDetail ? <p className="mt-2 text-sm text-white/45">{progressDetail}</p> : null}
                     <p className="mt-5 max-w-md text-xs leading-6 text-white/35">
-                        We&apos;ll process your posts in batches. Progress is saved — you can leave and come back anytime.
+                        {words.batchNote}
                     </p>
                     {progressDetail && /\d{3,}/.test(progressDetail) ? (
                         <p className="mt-2 max-w-md text-xs leading-6 text-white/30">
-                            Processing is taking a little longer because your archive is large.
+                            {words.largeArchive}
                         </p>
                     ) : null}
                     <button
@@ -790,42 +795,42 @@ function InstagramImportClientInner() {
                         }}
                         className="mt-6 inline-flex min-h-11 items-center justify-center border border-white/10 px-5 py-3 text-sm font-bold text-white/70"
                     >
-                        Pause
+                        {words.pause}
                     </button>
                 </AppSurface>
             ) : null}
             {phase === "reviewing" ? (
                 visibleCandidates.length === 0 ? (
                     <div className="space-y-4">
-                        {notice && /could not be checked/i.test(notice) ? (
-                            <p className="border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">{notice}</p>
+                        {notice === "noticeVideosSkipped" ? (
+                            <p className="border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">{words[notice]}</p>
                         ) : null}
                     <AppEmpty
                         icon="search"
-                        title={notice && /No new animal posts/i.test(notice) ? "No new animal posts" : "No animal posts found yet"}
-                        detail={notice && /No new animal posts/i.test(notice)
-                            ? "We did not find additional animal posts since the last check."
-                            : notice && /could not be checked/i.test(notice)
-                                ? "Photos may still appear after another check. Videos this browser could not sample were skipped."
-                            : "We did not spot any animals we could identify in your recent posts."}
-                        action={<button type="button" onClick={() => void runRefresh()} className="inline-flex min-h-11 items-center justify-center border border-white/10 px-5 py-3 text-sm font-bold text-white">Check for new posts</button>}
+                        title={notice === "noticeNoNew" ? words.emptyNoNewTitle : words.emptyNoneTitle}
+                        detail={notice === "noticeNoNew"
+                            ? words.emptyNoNewDetail
+                            : notice === "noticeVideosSkipped"
+                                ? words.emptySkippedDetail
+                            : words.emptyNoneDetail}
+                        action={<button type="button" onClick={() => void runRefresh()} className="inline-flex min-h-11 items-center justify-center border border-white/10 px-5 py-3 text-sm font-bold text-white">{words.checkForNewPosts}</button>}
                     />
                     </div>
                 ) : (
                     <div className="space-y-4">
                         {error ? <p className="border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</p> : null}
-                        {notice ? <p className="border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">{notice}</p> : null}
-                        {unscreenedPostsBanner(unscreenedCount) ? (
+                        {notice ? <p className="border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">{words[notice]}</p> : null}
+                        {importUnscreenedBanner(unscreenedCount, words) ? (
                             <div className="flex items-center gap-3 border border-primary-400/20 bg-primary-400/10 px-4 py-3">
                                 <AppIcon name="refresh" className="h-4 w-4 shrink-0 text-primary-200" />
-                                <p className="flex-1 text-sm text-primary-100">{unscreenedPostsBanner(unscreenedCount)}</p>
+                                <p className="flex-1 text-sm text-primary-100">{importUnscreenedBanner(unscreenedCount, words)}</p>
                                 <button
                                     type="button"
                                     onClick={() => void runRefresh()}
                                     disabled={isSearching || busy}
                                     className="shrink-0 text-sm font-bold text-primary-200"
                                 >
-                                    Check now
+                                    {words.checkNow}
                                 </button>
                             </div>
                         ) : null}
@@ -835,9 +840,9 @@ function InstagramImportClientInner() {
                                 const selectable = isSelectableForImport(candidate);
                                 const media = candidate.media[0];
                                 const preview = proxiedMediaUrl(mediaPreviewUrl(media));
-                                const catalog = catalogStatusLine(candidate);
-                                const indexLine = indexStatusLine(candidate);
-                                const note = severalIndividualsNote(candidate);
+                                const catalog = importCatalogStatusLine(candidate, words);
+                                const indexLine = importIndexStatusLine(candidate, words);
+                                const note = importSeveralNote(candidate, words);
                                 return (
                                     <button
                                         key={candidate.candidate_id}
@@ -857,7 +862,7 @@ function InstagramImportClientInner() {
                                         <div className="relative aspect-square bg-white/5">
                                             {preview ? <img src={preview} alt="" className="h-full w-full object-cover" /> : null}
                                             {isVideoMedia(media) ? (
-                                                <span className="absolute bottom-2 right-2 rounded-full bg-black/70 px-2 py-1 text-[0.62rem] font-black text-white">VIDEO</span>
+                                                <span className="absolute bottom-2 right-2 rounded-full bg-black/70 px-2 py-1 text-[0.62rem] font-black text-white">{words.videoBadge}</span>
                                             ) : null}
                                             {isSelected ? (
                                                 <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-primary-400 text-black">
@@ -866,7 +871,7 @@ function InstagramImportClientInner() {
                                             ) : null}
                                         </div>
                                         <div className="space-y-1 p-3">
-                                            <p className="truncate text-sm font-bold text-white">{titleText(candidate)}</p>
+                                            <p className="truncate text-sm font-bold text-white">{importTitleText(candidate, words)}</p>
                                             {catalog ? <p className="truncate text-[0.7rem] font-bold text-amber-200">{catalog}</p> : null}
                                             {!catalog && indexLine ? (
                                                 <p className={`truncate text-[0.7rem] font-bold ${isGenuinelyUnknown(candidate) ? "text-amber-200" : indexNumber(candidate) != null ? "text-primary-200" : "text-white/45"}`}>
@@ -874,7 +879,7 @@ function InstagramImportClientInner() {
                                                 </p>
                                             ) : null}
                                             {note ? <p className="truncate text-[0.7rem] font-bold text-amber-200">{note}</p> : null}
-                                            {!catalog && !indexLine && !note ? <p className="truncate text-[0.7rem] text-white/40">{locationSummary(candidate)}</p> : null}
+                                            {!catalog && !indexLine && !note ? <p className="truncate text-[0.7rem] text-white/40">{importLocationSummary(candidate, words)}</p> : null}
                                         </div>
                                     </button>
                                 );
@@ -897,7 +902,7 @@ function InstagramImportClientInner() {
                                     onClick={() => setSheet("location")}
                                     className="inline-flex min-h-11 items-center justify-center border border-white/10 bg-white/[0.05] px-4 py-3 text-sm font-bold text-white"
                                 >
-                                    {locationButtonTitle(selected.size)}
+                                    {importLocationButtonTitle(selected.size, words)}
                                 </button>
                                 <button
                                     type="button"
@@ -915,19 +920,19 @@ function InstagramImportClientInner() {
                                             void importRequest<InstagramMaterializationQuote>("quote-materialization", {
                                                 candidateIds: selectedList.map((row) => row.candidate_id)
                                             }).then((quoted) => setMaterializationQuote(quoted)).catch((caught) => {
-                                                setError(humanizeImportError(caught));
+                                                setError(importErrorText(caught, words));
                                             });
                                         }
                                     }}
                                     className={`inline-flex min-h-11 items-center justify-center px-4 py-3 text-sm font-black ${action === "disabled" ? "bg-white/10 text-white/35" : "bg-primary-400 text-black"}`}
                                 >
-                                    {primaryButtonTitle(action, selected.size)}
+                                    {importPrimaryButtonTitle(action, selected.size, words)}
                                 </button>
                             </div>
                             <p className={`text-[0.7rem] ${importChargeHint ? "text-white/55" : "text-white/35"}`}>
-                                {importChargeHint ?? reviewHint(action, selectedList)}
+                                {importChargeHint ?? importReviewHint(action, selectedList, words)}
                             </p>
-                            <p className="text-[0.7rem] text-white/30">{REVIEW_BILLING_EXPLAINER}</p>
+                            <p className="text-[0.7rem] text-white/30">{words.reviewBillingExplainer}</p>
                         </div>
                     </div>
                 )
@@ -937,13 +942,13 @@ function InstagramImportClientInner() {
                     <div className="w-full max-w-md"><AppProgress value={importFraction * 100} /></div>
                     <h2 className="mt-6 font-display text-3xl font-bold text-white">{importHeadline}</h2>
                     <p className="mt-3 max-w-md text-xs text-white/35">
-                        Downloading originals one at a time. Already added captures stay in your Dex if you leave.
+                        {words.importingNote}
                     </p>
                 </AppSurface>
             ) : null}
             {phase === "finished" ? (
                 <AppSurface className="flex min-h-[28rem] flex-col items-center justify-center px-6 py-16 text-center">
-                    <h2 className="font-display text-3xl font-bold text-white">{summaryHeadline(imported, failures.length)}</h2>
+                    <h2 className="font-display text-3xl font-bold text-white">{importSummaryHeadline(imported, failures.length, words)}</h2>
                     {failures.length ? (
                         <ul className="mt-6 w-full max-w-md space-y-3 text-left">
                             {failures.map((failure) => (
@@ -956,18 +961,18 @@ function InstagramImportClientInner() {
                     ) : null}
                     {imported > 0 ? (
                         <p className="mt-4 max-w-md text-sm leading-6 text-white/55">
-                            {imported === 1 ? "1 animal" : `${imported} animals`} added to your AnimalDex. Totals are unique AnimalDex entries — some may be group-level identities, not species names.
+                            {imported === 1 ? words.addedNoteOne : fillImportWords(words.addedNoteOther, {count: imported})}
                         </p>
                     ) : null}
                     <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                        {imported > 0 ? <AppPrimaryLink href="/app/collection">View my AnimalDex</AppPrimaryLink> : null}
+                        {imported > 0 ? <AppPrimaryLink href="/app/collection">{words.viewMyAnimalDex}</AppPrimaryLink> : null}
                         <button type="button" onClick={() => void reload()} className="inline-flex min-h-11 items-center justify-center border border-white/10 px-5 py-3 text-sm font-bold text-white/70">
-                            {imported > 0 ? "Import more" : "Back to posts"}
+                            {imported > 0 ? words.importMore : words.backToPosts}
                         </button>
                     </div>
                     {imported > 0 ? (
                         <p className="mt-8 max-w-md text-sm leading-6 text-white/45">
-                            Get the app to capture new animals in the field.{" "}
+                            {words.getTheApp}{" "}
                             <StoreLink store="app_store" placement="import_result" className="font-bold text-primary-200" onClick={() => trackEvent("mobile_download_clicked", {store: "app_store", source: "import_result"})}>App Store</StoreLink>
                             {" · "}
                             <StoreLink store="google_play" placement="import_result" className="font-bold text-primary-200" onClick={() => trackEvent("mobile_download_clicked", {store: "google_play", source: "import_result"})}>Google Play</StoreLink>
@@ -978,6 +983,7 @@ function InstagramImportClientInner() {
 
             {quote && !quote.accepted ? (
                 <QuoteSheet
+                    words={words}
                     quote={quote}
                     busy={busy}
                     onCancel={() => {
@@ -992,7 +998,7 @@ function InstagramImportClientInner() {
                             const quoted = await importRequest<InstagramImportQuote>("quote-operation", {jobId});
                             setQuote(quoted);
                         } catch (caught) {
-                            setError(humanizeImportError(caught));
+                            setError(importErrorText(caught, words));
                         } finally {
                             setBusy(false);
                         }
@@ -1024,13 +1030,13 @@ function InstagramImportClientInner() {
                                 source: "import_page"
                             });
                             setLastScreeningBillingSummary(
-                                screeningBillingSummaryFromQuote({...quote, ...accepted}),
+                                importScreeningSummary({...quote, ...accepted}, words),
                             );
                             quoteResolverRef.current?.(true);
                             quoteResolverRef.current = null;
                             setQuote(null);
                         } catch (caught) {
-                            setError(humanizeImportError(caught));
+                            setError(importErrorText(caught, words));
                             trackEvent("instagram_import_charge_failed", {
                                 credit_cost: quote.credit_cost,
                                 source: "import_page"
@@ -1050,6 +1056,7 @@ function InstagramImportClientInner() {
             ) : null}
             {sheet === "location" ? (
                 <LocationSheet
+                    words={words}
                     count={selected.size}
                     busy={busy}
                     onCancel={() => setSheet(null)}
@@ -1059,6 +1066,7 @@ function InstagramImportClientInner() {
             ) : null}
             {sheet === "species" && speciesCandidate ? (
                 <SpeciesSheet
+                    words={words}
                     candidate={speciesCandidate}
                     busy={busy}
                     onCancel={() => { setSheet(null); setSpeciesCandidate(null); }}
@@ -1067,6 +1075,7 @@ function InstagramImportClientInner() {
             ) : null}
             {sheet === "accuracy" ? (
                 <AccuracySheet
+                    words={words}
                     candidates={selectedList}
                     quote={materializationQuote}
                     error={error}
@@ -1080,7 +1089,7 @@ function InstagramImportClientInner() {
                             });
                             setMaterializationQuote(quoted);
                         } catch (caught) {
-                            setError(humanizeImportError(caught));
+                            setError(importErrorText(caught, words));
                         } finally {
                             setBusy(false);
                         }
@@ -1093,12 +1102,14 @@ function InstagramImportClientInner() {
 }
 
 function QuoteSheet({
+    words,
     quote,
     busy,
     onCancel,
     onAccept,
     onRefreshQuote
 }: {
+    words: AppImportWords;
     quote: InstagramImportQuote;
     busy: boolean;
     onCancel: () => void;
@@ -1106,30 +1117,30 @@ function QuoteSheet({
     onRefreshQuote: () => void;
 }) {
     const insufficient = !quote.pro_included && quote.credit_cost > 0 && !quote.sufficient_credits;
-    const costLabel = screeningCostLabel(quote);
-    const balanceLabel = quote.balance === 1 ? "1 Credit" : `${quote.balance} Credits`;
+    const costLabel = importScreeningCostLabel(quote, words);
+    const balanceLabel = importCreditsLabel(quote.balance, words);
     return (
-        <SheetFrame title="Ready to check your archive" onCancel={onCancel}>
+        <SheetFrame words={words} title={words.quoteTitle} onCancel={onCancel}>
             <p className="text-sm text-white/60">
-                {quote.total_posts_seen} Instagram posts found
+                {fillImportWords(words.quotePostsFound, {count: quote.total_posts_seen})}
                 <br />
-                {quote.posts_requiring_processing} posts need AnimalDex screening
+                {fillImportWords(words.quoteNeedScreening, {count: quote.posts_requiring_processing})}
                 {(quote.posts_remaining_after_batch ?? 0) > 0
-                    ? ` · ${quote.posts_remaining_after_batch} more can be checked in a later batch`
+                    ? ` · ${fillImportWords(words.quoteMoreLater, {count: quote.posts_remaining_after_batch ?? 0})}`
                     : ""}
             </p>
-            <p className="mt-3 text-xs leading-5 text-white/40">{SCREENING_QUOTE_EXPLAINER}</p>
+            <p className="mt-3 text-xs leading-5 text-white/40">{words.screeningQuoteExplainer}</p>
             <div className="mt-5 border border-white/10 bg-white/[0.04] p-4">
-                <p className="text-[0.62rem] font-black uppercase tracking-[0.16em] text-white/35">Screening cost</p>
+                <p className="text-[0.62rem] font-black uppercase tracking-[0.16em] text-white/35">{words.screeningCost}</p>
                 <p className="mt-2 font-display text-3xl font-bold text-white">{costLabel}</p>
                 <p className="mt-2 text-xs leading-5 text-white/45">{quote.pricing_explanation}</p>
                 <p className="mt-3 text-xs text-white/35">
-                    {quote.pro_included ? null : `Balance: ${balanceLabel}`}
-                    {!quote.pro_included && insufficient ? ` · ${quote.credit_cost === 1 ? "1 Credit" : `${quote.credit_cost} Credits`} needed` : ""}
+                    {quote.pro_included ? null : fillImportWords(words.balanceLine, {balance: balanceLabel})}
+                    {!quote.pro_included && insufficient ? ` · ${fillImportWords(words.neededSuffix, {cost: importCreditsLabel(quote.credit_cost, words)})}` : ""}
                 </p>
             </div>
             <p className="mt-4 text-[0.7rem] leading-5 text-white/30">
-                AnimalDex Credits are in-app currency and cannot be withdrawn for cash.
+                {words.creditsNote}
             </p>
             <div className="mt-6 flex flex-col gap-3">
                 {insufficient ? (
@@ -1148,22 +1159,22 @@ function QuoteSheet({
                         className="inline-flex min-h-11 items-center justify-center bg-primary-400 px-5 py-3 text-sm font-black text-black"
                     >
                         {quote.pro_included
-                            ? "Continue — included with Pro"
+                            ? words.continueIncluded
                             : quote.credit_cost === 0
-                                ? "Continue"
-                                : `Continue for ${costLabel}`}
+                                ? words.continueFree
+                                : fillImportWords(words.continueFor, {cost: costLabel})}
                     </button>
                 )}
-                <button type="button" onClick={onCancel} className="text-sm font-bold text-white/45">Cancel</button>
+                <button type="button" onClick={onCancel} className="text-sm font-bold text-white/45">{words.cancel}</button>
             </div>
         </SheetFrame>
     );
 }
 
-function SheetFrame({title, children, onCancel}: {title: string; children: React.ReactNode; onCancel: () => void}) {
+function SheetFrame({words, title, children, onCancel}: {words: AppImportWords; title: string; children: React.ReactNode; onCancel: () => void}) {
     return (
         <div className="fixed inset-0 z-50">
-            <button type="button" aria-label="Close" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onCancel} />
+            <button type="button" aria-label={words.close} className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onCancel} />
             <div
                 role="dialog"
                 aria-modal="true"
@@ -1172,7 +1183,7 @@ function SheetFrame({title, children, onCancel}: {title: string; children: React
             >
                 <div className="mb-4 flex items-center justify-between gap-4">
                     <h3 id="import-sheet-title" className="font-display text-2xl font-bold text-white">{title}</h3>
-                    <button type="button" aria-label="Close" onClick={onCancel} className="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-white/60">
+                    <button type="button" aria-label={words.close} onClick={onCancel} className="grid h-10 w-10 place-items-center rounded-full border border-white/10 text-white/60">
                         <AppIcon name="close" />
                     </button>
                 </div>
@@ -1183,12 +1194,14 @@ function SheetFrame({title, children, onCancel}: {title: string; children: React
 }
 
 function LocationSheet({
+    words,
     count,
     busy,
     onCancel,
     onConfirm,
     onSkip
 }: {
+    words: AppImportWords;
     count: number;
     busy: boolean;
     onCancel: () => void;
@@ -1222,23 +1235,23 @@ function LocationSheet({
     }, [query]);
 
     return (
-        <SheetFrame title={count === 1 ? "Where was this?" : "Where were these?"} onCancel={onCancel}>
+        <SheetFrame words={words} title={count === 1 ? words.locTitleOne : words.locTitleOther} onCancel={onCancel}>
             <p className="text-sm text-white/45">
-                {count === 1 ? "This location will be saved to 1 post." : `This location will be saved to all ${count} selected posts.`}
+                {count === 1 ? words.locNoteOne : fillImportWords(words.locNoteOther, {count})}
             </p>
             <label className="mt-4 block">
-                <span className="sr-only">Search for a place</span>
+                <span className="sr-only">{words.searchPlace}</span>
                 <input
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search for a place"
+                    placeholder={words.searchPlace}
                     enterKeyHint="search"
                     autoComplete="off"
                     className="w-full border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-primary-400/50"
                     onFocus={(event) => event.currentTarget.scrollIntoView({block: "center", behavior: "smooth"})}
                 />
             </label>
-            {searching ? <p className="mt-3 text-xs text-white/35">Searching…</p> : null}
+            {searching ? <p className="mt-3 text-xs text-white/35">{words.searching}</p> : null}
             <div className="mt-3 space-y-2">
                 {results.map((place) => (
                     <button
@@ -1257,24 +1270,26 @@ function LocationSheet({
                 onClick={() => selected && onConfirm(selected)}
                 className="mt-5 inline-flex min-h-11 w-full items-center justify-center bg-primary-400 px-4 py-3 text-sm font-black text-black disabled:bg-white/10 disabled:text-white/35"
             >
-                {count === 1 ? "Confirm location" : `Confirm for ${count} posts`}
+                {count === 1 ? words.confirmLocationOne : fillImportWords(words.confirmLocationOther, {count})}
             </button>
             <button type="button" disabled={busy} onClick={onSkip} className="mt-3 w-full text-center text-sm font-bold text-white/45">
-                {count === 1 ? "I don't know" : `I don't know for these ${count}`}
+                {count === 1 ? words.dontKnowOne : fillImportWords(words.dontKnowOther, {count})}
             </button>
             <p className="mt-2 text-xs leading-5 text-amber-200/80">
-                A confirmed capture location is required to import this post. Marking it unknown keeps it out of your review queue.
+                {words.locRequiredNote}
             </p>
         </SheetFrame>
     );
 }
 
 function SpeciesSheet({
+    words,
     candidate,
     busy,
     onCancel,
     onConfirm
 }: {
+    words: AppImportWords;
     candidate: ExternalImportCandidateRow;
     busy: boolean;
     onCancel: () => void;
@@ -1283,22 +1298,22 @@ function SpeciesSheet({
     const choices = speciesChoices(candidate);
     const [selectedId, setSelectedId] = useState(choices[0]?.species_profile_id ?? "");
     const emptyDetail = candidate.catalog_state === "pending"
-        ? "An AnimalDex entry is being prepared for this animal. Check back once it's ready."
+        ? words.speciesPendingDetail
         : candidate.catalog_state === "broad"
-            ? "The identification is too broad to import yet."
+            ? words.speciesBroadDetail
             : candidate.catalog_state === "needs_review"
-                ? "This identification still needs catalog review."
-                : "There is no species to confirm for this post.";
+                ? words.speciesNeedsReviewDetail
+                : words.speciesNoneDetail;
 
     return (
-        <SheetFrame title="What animal is this?" onCancel={onCancel}>
-            <p className="text-sm font-bold text-white">{titleText(candidate)}</p>
-            {severalIndividualsNote(candidate) ? <p className="mt-1 text-xs font-bold text-amber-200">{severalIndividualsNote(candidate)}</p> : null}
+        <SheetFrame words={words} title={words.speciesTitle} onCancel={onCancel}>
+            <p className="text-sm font-bold text-white">{importTitleText(candidate, words)}</p>
+            {importSeveralNote(candidate, words) ? <p className="mt-1 text-xs font-bold text-amber-200">{importSeveralNote(candidate, words)}</p> : null}
             {choices.length === 0 ? (
                 <p className="mt-6 text-sm leading-6 text-white/55">{emptyDetail}</p>
             ) : (
                 <>
-                    <p className="mt-3 text-sm text-white/45">Tap the animal this post shows, then confirm.</p>
+                    <p className="mt-3 text-sm text-white/45">{words.speciesTap}</p>
                     <div className="mt-4 space-y-2">
                         {choices.map((match, index) => (
                             <button
@@ -1307,10 +1322,10 @@ function SpeciesSheet({
                                 onClick={() => setSelectedId(match.species_profile_id)}
                                 className={`w-full border px-4 py-3 text-left ${selectedId === match.species_profile_id ? "border-primary-400 bg-primary-400/10" : "border-white/10"}`}
                             >
-                                {index === 0 && choices.length > 1 ? <p className="text-[0.65rem] font-black uppercase tracking-[0.14em] text-primary-200">Best match</p> : null}
-                                <p className="font-bold text-white">{indexedTitle(match)}</p>
+                                {index === 0 && choices.length > 1 ? <p className="text-[0.65rem] font-black uppercase tracking-[0.14em] text-primary-200">{words.bestMatch}</p> : null}
+                                <p className="font-bold text-white">{importIndexedTitle(match, words)}</p>
                                 {match.scientific_name ? <p className="text-xs italic text-white/40">{match.scientific_name}</p> : null}
-                                {isGroupLevel(match) ? <p className="mt-1 text-[0.65rem] font-black uppercase tracking-[0.12em] text-white/40">Group</p> : null}
+                                {isGroupLevel(match) ? <p className="mt-1 text-[0.65rem] font-black uppercase tracking-[0.12em] text-white/40">{words.groupBadge}</p> : null}
                             </button>
                         ))}
                     </div>
@@ -1320,7 +1335,7 @@ function SpeciesSheet({
                         onClick={() => onConfirm(selectedId)}
                         className="mt-5 inline-flex min-h-11 w-full items-center justify-center bg-primary-400 px-4 py-3 text-sm font-black text-black disabled:bg-white/10 disabled:text-white/35"
                     >
-                        Confirm species
+                        {words.confirmSpecies}
                     </button>
                 </>
             )}
@@ -1329,6 +1344,7 @@ function SpeciesSheet({
 }
 
 function AccuracySheet({
+    words,
     candidates,
     quote,
     error,
@@ -1337,6 +1353,7 @@ function AccuracySheet({
     onConfirm,
     onRefreshQuote
 }: {
+    words: AppImportWords;
     candidates: ExternalImportCandidateRow[];
     quote: InstagramMaterializationQuote | null;
     error: string | null;
@@ -1348,29 +1365,29 @@ function AccuracySheet({
     const [setting, setSetting] = useState<ImportSettingTag>("Wild");
     const [attested, setAttested] = useState(false);
     const insufficient = Boolean(quote && !quote.pro_included && quote.credit_cost > 0 && !quote.sufficient_credits);
-    const costLabel = quote ? materializationCostLabel(quote) : "";
-    const balanceLabel = quote && quote.balance === 1 ? "1 Credit" : `${quote?.balance ?? 0} Credits`;
+    const costLabel = quote ? importMaterializationCostLabel(quote, words) : "";
+    const balanceLabel = importCreditsLabel(quote?.balance ?? 0, words);
     return (
-        <SheetFrame title="Confirm details" onCancel={onCancel}>
-            <p className="text-sm leading-6 text-white/55">Confirm these details are accurate. Imported posts are published to Discover.</p>
+        <SheetFrame words={words} title={words.accTitle} onCancel={onCancel}>
+            <p className="text-sm leading-6 text-white/55">{words.accNote}</p>
             <div className="mt-4 space-y-2 border border-white/10 bg-white/[0.03] p-4">
                 {candidates.map((candidate) => (
                     <div key={candidate.candidate_id}>
-                        <p className="font-bold text-white">{titleText(candidate)}</p>
-                        <p className="text-xs text-white/40">{locationSummary(candidate)}</p>
+                        <p className="font-bold text-white">{importTitleText(candidate, words)}</p>
+                        <p className="text-xs text-white/40">{importLocationSummary(candidate, words)}</p>
                     </div>
                 ))}
             </div>
             {quote ? (
                 <div className="mt-5 border border-white/10 bg-white/[0.04] p-4">
-                    <p className="text-[0.62rem] font-black uppercase tracking-[0.16em] text-white/35">Import cost</p>
+                    <p className="text-[0.62rem] font-black uppercase tracking-[0.16em] text-white/35">{words.importCost}</p>
                     <p className="mt-2 font-display text-3xl font-bold text-white">{costLabel}</p>
                     <p className="mt-2 text-xs leading-5 text-white/45">{quote.pricing_explanation}</p>
-                    {quote.pro_included ? null : <p className="mt-3 text-xs text-white/35">Balance: {balanceLabel}</p>}
-                    {insufficient ? <p className="mt-2 text-sm text-red-300">You do not have enough Credits to import these animals.</p> : null}
+                    {quote.pro_included ? null : <p className="mt-3 text-xs text-white/35">{fillImportWords(words.balanceLine, {balance: balanceLabel})}</p>}
+                    {insufficient ? <p className="mt-2 text-sm text-red-300">{words.notEnoughCredits}</p> : null}
                 </div>
             ) : null}
-            <p className="mt-5 text-sm font-bold text-white">Setting</p>
+            <p className="mt-5 text-sm font-bold text-white">{words.settingLabel}</p>
             <div className="mt-2 flex flex-wrap gap-2">
                 {IMPORT_SETTING_TAGS.map((tag) => (
                     <button
@@ -1379,15 +1396,15 @@ function AccuracySheet({
                         onClick={() => setSetting(tag)}
                         className={`rounded-full px-3 py-2 text-sm font-bold ${setting === tag ? "bg-primary-400 text-black" : "bg-white/10 text-white/70"}`}
                     >
-                        {tag}
+                        {importSettingLabel(tag, words)}
                     </button>
                 ))}
             </div>
             <label className="mt-5 flex items-start gap-3 text-sm text-white/80">
                 <input type="checkbox" checked={attested} onChange={(event) => setAttested(event.target.checked)} className="mt-1" />
-                I confirm these details are accurate
+                {words.attest}
             </label>
-            <p className="mt-3 text-xs leading-5 text-amber-200">False or misleading details can result in an account strike. Three strikes suspend the account.</p>
+            <p className="mt-3 text-xs leading-5 text-amber-200">{words.strikeWarning}</p>
             {error ? <p className="mt-3 text-sm text-red-300">{error}</p> : null}
             {insufficient && quote ? (
                 <PurchaseChoice
@@ -1404,17 +1421,17 @@ function AccuracySheet({
                 onClick={() => onConfirm(setting)}
                 className="mt-5 inline-flex min-h-11 w-full items-center justify-center bg-primary-400 px-4 py-3 text-sm font-black text-black disabled:bg-white/10 disabled:text-white/35"
             >
-                Confirm and import
+                {words.confirmAndImport}
             </button>
             )}
         </SheetFrame>
     );
 }
 
-export default function InstagramImportClient() {
+export default function InstagramImportClient({words}: {words: AppImportWords}) {
     return (
-        <Suspense fallback={<AppPage><AppSurface className="flex min-h-[22rem] items-center justify-center"><p className="text-sm text-white/45">Loading Instagram import…</p></AppSurface></AppPage>}>
-            <InstagramImportClientInner />
+        <Suspense fallback={<AppPage><AppSurface className="flex min-h-[22rem] items-center justify-center"><p className="text-sm text-white/45">{words.loadingImport}</p></AppSurface></AppPage>}>
+            <InstagramImportClientInner words={words} />
         </Suspense>
     );
 }

@@ -1,0 +1,210 @@
+/**
+ * The Explore feed's posts, lesson videos, capture actions, the Collection's
+ * binders and System Dynamics, the power sets and the profile editor's own
+ * error lines in the reader's language: English here, the locale's `appHome`
+ * over it, key by key. Components take `words` as an optional prop (English
+ * when a parent does not pass it yet).
+ * `{name}` placeholders are filled by `fillAppHome`.
+ */
+
+export const APP_HOME_WORDS_EN = {
+    /* ---- Explore posts (discover-timeline-cards) ---- */
+    uncertain: "Uncertain",
+    alsoCapturedByOne: "Also captured by {name}",
+    alsoCapturedByMany: "Also captured by {count} other collectors",
+    videoBadge: "Video",
+    play: "Play",
+    playVideo: "Play video",
+    feedSoundOff: "Turn feed sound off",
+    feedSoundOn: "Turn feed sound on",
+    browseAllItems: "Browse all {count} items",
+    postInformation: "Post information",
+    muteVideo: "Mute video",
+    unmuteVideo: "Unmute video",
+    soundOn: "Sound on",
+    tapForSound: "Tap for sound",
+    levelMax: "Level 100 MAX",
+    level: "Level {level}",
+    ranked: "Ranked",
+    talkToThe: "Talk to the {name}",
+    offer: "Offer",
+    badgeDailyAlignment: "Daily alignment",
+    badgePrincipleFusion: "Principle fusion",
+    badgeTrade: "Trade",
+    badgeAnimalTrial: "Animal Trial",
+    alignmentShared: "Shared a Daily Alignment proof.",
+    alignedWith: "{collector} aligned with {animal}",
+    fusedLine: "{collector} fused {donor} into {receiver}",
+    fusedLearned: "· learned {principle}",
+    donor: "Donor",
+    winner: "WINNER",
+    versus: "VS",
+    less: "Less",
+    more: "More",
+    captureCaps: "CAPTURE",
+    rarity: "Rarity {rarity}",
+    infoMedia: "Media",
+    mediaItemsAttached: "{count} media items attached to this capture.",
+    mediaItemsAttachedVideo: "{count} media items attached to this capture, including video/loop media.",
+    labelPrinciple: "Principle",
+    labelCoreLesson: "Core lesson",
+    labelBestFor: "Best for",
+    labelPostId: "Post ID",
+    labelMediaCount: "Media count",
+    dailyCompanion: "Daily Companion",
+    labelCollector: "Collector",
+    labelRewardedAnimal: "Rewarded animal",
+    labelStatBoost: "Stat boost",
+    draw: "Draw",
+    labelCameOutAhead: "Came out ahead",
+    principleFusion: "Principle Fusion",
+    learnedFrom: "{receiver} learned from {donor}.",
+    labelLearnedSubPrinciple: "Learned sub-principle",
+    labelExpression: "Expression",
+    trialNotAccepted: "Animal Trial · Evidence not accepted",
+    labelAnimal: "Animal",
+    labelPower: "Power",
+    labelRoute: "Route",
+    labelEvidence: "Evidence",
+    labelReward: "Reward",
+    rewardXp: "+{xp} XP",
+    rewardXpCredits: "+{xp} XP · +{credits} Credits",
+    labelOffered: "Offered",
+    labelReceived: "Received",
+    trialAsks: "What the Trial asks",
+
+    /* ---- Capture actions on a post (discover-capture-actions) ---- */
+    gift: "Gift",
+    endorse: "Endorse",
+    endorsedStat: "Endorsed {stat}",
+    endorseError: "Could not update endorsement.",
+    endorseThisAnimal: "Endorse this animal",
+    endorseCompat: "Compatibility path for older clients while Gifts are disabled.",
+    cancel: "Cancel",
+    endorseStat: "Endorse {stat}",
+    withdrawEndorsement: "Withdraw {stat} endorsement",
+    statDominance: "Dominance",
+    statSpeed: "Speed",
+    statSize: "Size",
+    statIntelligence: "Intelligence",
+    statIntelligenceShort: "Int",
+    statRarity: "Rarity",
+
+    /* ---- Lesson videos (lesson-video-feed) ---- */
+    lessonVideos: "Animal lesson videos",
+    lessonVideo: "Lesson video",
+    lessonVideoOf: "{name} lesson video",
+    lessonVideoDefault: "Animal lesson video",
+    lessonVideoFailed: "Couldn't play this video.",
+    lessonVideosLoadingMore: "Loading more lesson videos",
+    lessonVideosSignIn: "Sign in to watch animal lesson videos.",
+    signIn: "Sign in",
+    lessonVideosLoadFailed: "Couldn't load the videos.",
+    lessonVideosNone: "No animal lesson videos yet.",
+    tryAgain: "Try again",
+
+    /* ---- Collection binders (collection-binders-panel, binder-detail-view, binders/[id]/page) ---- */
+    bindersBack: "Binders",
+    bindersEmptyTitle: "Your binder shelf is waiting",
+    bindersEmptyDetail: "Capture animals to start filling curated collection binders. Memberships sync from the AnimalDex binder catalog.",
+    complete: "Complete",
+    bindersEyebrow: "Collection binders",
+    bindersSummary: "{binders} binders · {collected}/{total} slots · {complete} complete",
+    bindersTagline: "Themed completion books for wildlife, specialists, and places.",
+    modeShelf: "Shelf",
+    modeCovers: "Covers",
+    sortCurated: "Curated",
+    sortNearest: "Nearest to completion",
+    sortMostComplete: "Most complete",
+    sortLeastComplete: "Least complete",
+    sortAlphabetical: "Alphabetical",
+    shelfWildlife: "Wildlife",
+    shelfSpecialists: "Specialists",
+    shelfCompanionsPlaces: "Companions & Places",
+    missing: "Missing",
+    collected: "Collected",
+    notInCollection: "Not in your collection yet",
+    binderEyebrow: "Collection binder",
+    progress: "Progress",
+    completion: "Completion",
+    binderComplete: "Binder complete — every slot is filled.",
+    all: "All",
+    searchBinder: "Search this binder",
+    noMatchingSlots: "No matching slots",
+    noMatchingSlotsDetail: "Try another ownership filter or clear the search.",
+
+    /* ---- Collection System Dynamics (collection-system-dynamics) ---- */
+    freqLow: "Low",
+    freqMid: "Mid",
+    freqHigh: "High",
+    sdUnavailable: "System Dynamics are unavailable right now.",
+    sdLoading: "Loading System Dynamics…",
+    sdNoMatchTitle: "No systems match this view.",
+    sdNoMatchDetail: "Try another frequency or a broader search.",
+    loading: "Loading…",
+    sdDialog: "{name} System Dynamics",
+
+    /* ---- Power sets (sets-hub, power-set-tier-ladder, power-set-detail-view) ---- */
+    setsEmptyTitle: "No power sets yet",
+    setsEmptyDetail: "Capture animals, build your Wild Profile, or browse Collection → Powers to unlock quality-based sets like Protection or Focus.",
+    setsInProgress: "In progress",
+    setsInProgressDetail: "Sets surfaced from your Apex path, Best For chart, and starter powers.",
+    setsCompleted: "Completed",
+    setsCompletedDetail: "Silver sets stay here. Gold mastered sets show a crown badge on the card.",
+    loadMoreRemaining: "Load more ({count} remaining)",
+    tiersEyebrow: "Collector tiers",
+    tiersIntro: "Earn Bronze (15%), Silver (50%), then master Gold (100%).",
+    tierBronze: "Bronze",
+    tierSilver: "Silver",
+    tierGold: "Gold",
+    tierBronzeSubtitle: "Clear {count} species · 15% of this set's catalog animals.",
+    tierSilverSubtitle: "Reach {count} species · 50% of the linked catalog.",
+    tierGoldSubtitle: "Master all {count} catalog-linked species for this quality.",
+    scoreReward: "+{points} score",
+    activeTier: "Active tier",
+    unlocked: "Unlocked",
+    catalogCarry: "{count} catalog animals carry this power.",
+    building: "Building",
+    setDiscoveredTier: "{found} / {target} distinct animals · {tier} tier",
+    setDiscovered: "{found} distinct animals",
+    currentTier: "Current tier",
+    currentTierDone: "Every distinct animal for the active tier is in your collection.",
+    currentTierProgress: "Distinct owned animals matching this quality count toward each tier.",
+    collectorScore: "collector score",
+    almostThere: "Almost there",
+    basePoints: "Base points",
+    habitatWeight: "Habitat weight",
+    wildBonus: "Wild bonus",
+    total: "Total",
+    remainingOne: "{count} more distinct animal to clear the active tier.",
+    remainingOther: "{count} more distinct animals to clear the active tier.",
+    findInCatalog: "Find in catalog",
+    findInCatalogDetail: "Catalog animals linked to this power that you have not captured yet.",
+    catalogCarryTotal: "{count} total catalog animals carry this power.",
+    collectedAnimals: "Collected animals",
+    noneCollected: "No distinct animals collected for this power yet.",
+
+    /* ---- Profile editor's own error lines (profile-editor) ---- */
+    profileNameEmpty: "Display name cannot be empty.",
+    profileUsernameEmpty: "Username cannot be empty.",
+    profileUsernameTaken: "That username is already taken.",
+    profileUsernameChecking: "Checking username availability.",
+    usernameRequired: "Username is required.",
+    usernameFormat: "Use letters, numbers, underscores, or dots."
+};
+
+export type AppHomeWords = typeof APP_HOME_WORDS_EN;
+
+/** English, with the locale's `appHome` laid over it key by key. */
+export function appHomeWords(raw: unknown): AppHomeWords {
+    const given = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+    return Object.fromEntries(Object.entries(APP_HOME_WORDS_EN).map(([key, value]) => {
+        const candidate = given[key];
+        return [key, typeof candidate === "string" && candidate.trim() ? candidate : value];
+    })) as AppHomeWords;
+}
+
+/** `{name}` filled from `values`; a name with no value stays as written. */
+export function fillAppHome(text: string, values: Record<string, string | number>): string {
+    return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in values ? String(values[name]) : match));
+}

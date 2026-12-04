@@ -4,6 +4,7 @@ import {useEffect, useMemo, useState} from "react";
 import AppIcon from "@/app/[locale]/(authenticated)/app/_components/app-icon";
 import type {AppCapture, AppDiscoverItem} from "@/data/authenticated-app";
 import {formatAppShortDateWithYear} from "@/lib/app-dates";
+import {fillAppMarketWords, type AppMarketWords} from "@/lib/app-market-words";
 
 export type TradeCaptureOption = {
     id: string;
@@ -19,14 +20,14 @@ function normalizedSearchText(value: string) {
     return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
-function captureSubtitle(capture: AppCapture, locale: string) {
+function captureSubtitle(capture: AppCapture, locale: string, fallback: string) {
     const parts = [
         capture.contextLabel,
         capture.principle,
         capture.capturedAt ? formatAppShortDateWithYear(capture.capturedAt, locale) : null
     ].filter(Boolean);
 
-    return parts[0] ?? "Your capture";
+    return parts[0] ?? fallback;
 }
 
 function discoverSubtitle(item: AppDiscoverItem) {
@@ -41,12 +42,12 @@ function discoverDetail(item: AppDiscoverItem) {
     return [item.contextLabel, item.locationLabel].filter(Boolean).join(" · ") || null;
 }
 
-export function tradeCaptureOptionFromCapture(capture: AppCapture, locale: string): TradeCaptureOption {
+export function tradeCaptureOptionFromCapture(capture: AppCapture, locale: string, fallbackSubtitle = "Your capture"): TradeCaptureOption {
     return {
         id: capture.captureId,
         animalName: capture.displayName || capture.animalName,
         imageSrc: capture.imageSrc,
-        subtitle: captureSubtitle(capture, locale),
+        subtitle: captureSubtitle(capture, locale, fallbackSubtitle),
         detail: capture.contextLabel && capture.principle ? capture.principle : null
     };
 }
@@ -85,6 +86,7 @@ function CapturePickerSheet({
     options,
     selectedId,
     emptyLabel,
+    words,
     onClose,
     onSelect
 }: {
@@ -93,6 +95,7 @@ function CapturePickerSheet({
     options: TradeCaptureOption[];
     selectedId: string;
     emptyLabel: string;
+    words: AppMarketWords;
     onClose: () => void;
     onSelect: (id: string) => void;
 }) {
@@ -117,7 +120,7 @@ function CapturePickerSheet({
 
     return (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4">
-            <button type="button" aria-label="Close picker" className="absolute inset-0" onClick={onClose} />
+            <button type="button" aria-label={words.pickerClosePicker} className="absolute inset-0" onClick={onClose} />
             <div className="relative z-10 flex max-h-[min(88vh,720px)] w-full max-w-2xl flex-col overflow-hidden border border-white/10 bg-[#121212] shadow-2xl">
                 <div className="border-b border-white/10 px-5 py-4">
                     <div className="flex items-start justify-between gap-4">
@@ -125,7 +128,7 @@ function CapturePickerSheet({
                             <p className="text-xs font-black uppercase tracking-[0.14em] text-primary-200">{title}</p>
                             {description ? <p className="mt-1 text-sm text-white/45">{description}</p> : null}
                         </div>
-                        <button type="button" onClick={onClose} aria-label="Close" className="border border-white/10 p-2 text-white/55">
+                        <button type="button" onClick={onClose} aria-label={words.pickerClose} className="border border-white/10 p-2 text-white/55">
                             <AppIcon name="close" />
                         </button>
                     </div>
@@ -134,20 +137,20 @@ function CapturePickerSheet({
                         <input
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Search by animal or collector"
+                            placeholder={words.pickerSearch}
                             className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/30"
                             autoFocus
                         />
                         {query ? (
-                            <button type="button" onClick={() => setQuery("")} aria-label="Clear search">
+                            <button type="button" onClick={() => setQuery("")} aria-label={words.pickerClearSearch}>
                                 <AppIcon name="close" className="h-4 w-4 text-white/35" />
                             </button>
                         ) : null}
                     </label>
                     <p className="mt-2 text-xs text-white/35">
                         {filtered.length === options.length
-                            ? `${options.length} available`
-                            : `${filtered.length} of ${options.length} match`}
+                            ? fillAppMarketWords(words.pickerAvailable, {count: options.length})
+                            : fillAppMarketWords(words.pickerMatches, {shown: filtered.length, total: options.length})}
                     </p>
                 </div>
 
@@ -187,7 +190,7 @@ function CapturePickerSheet({
                             onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
                             className="mt-4 w-full border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-black text-primary-200 transition hover:border-white/20"
                         >
-                            Load more ({filtered.length - visible.length} remaining)
+                            {fillAppMarketWords(words.pickerLoadMore, {count: filtered.length - visible.length})}
                         </button>
                     ) : null}
                 </div>
@@ -204,7 +207,8 @@ export default function TradeCapturePicker({
     emptyLabel,
     options,
     value,
-    onChange
+    onChange,
+    words
 }: {
     label: string;
     placeholder: string;
@@ -214,6 +218,7 @@ export default function TradeCapturePicker({
     options: TradeCaptureOption[];
     value: string;
     onChange: (value: string) => void;
+    words: AppMarketWords;
 }) {
     const [open, setOpen] = useState(false);
     const selected = options.find((option) => option.id === value) ?? null;
@@ -234,7 +239,7 @@ export default function TradeCapturePicker({
                                 <p className="truncate text-sm font-bold text-white">{selected.animalName}</p>
                                 <p className="mt-0.5 truncate text-xs text-white/45">{selected.subtitle}</p>
                             </div>
-                            <span className="shrink-0 text-xs font-black text-primary-200">Change</span>
+                            <span className="shrink-0 text-xs font-black text-primary-200">{words.pickerChange}</span>
                         </>
                     ) : (
                         <>
@@ -242,7 +247,7 @@ export default function TradeCapturePicker({
                                 <AppIcon name="collection" className="h-6 w-6" />
                             </span>
                             <span className="text-sm text-white/45">{placeholder}</span>
-                            <span className="ml-auto shrink-0 text-xs font-black text-primary-200">Browse</span>
+                            <span className="ml-auto shrink-0 text-xs font-black text-primary-200">{words.pickerBrowse}</span>
                         </>
                     )}
                 </button>
@@ -255,6 +260,7 @@ export default function TradeCapturePicker({
                     options={options}
                     selectedId={value}
                     emptyLabel={emptyLabel}
+                    words={words}
                     onClose={() => setOpen(false)}
                     onSelect={(id) => {
                         onChange(id);
@@ -266,9 +272,9 @@ export default function TradeCapturePicker({
     );
 }
 
-export function useTradeCaptureOptions(captures: AppCapture[], discover: AppDiscoverItem[], locale: string) {
+export function useTradeCaptureOptions(captures: AppCapture[], discover: AppDiscoverItem[], locale: string, fallbackSubtitle = "Your capture") {
     return useMemo(() => ({
-        mine: captures.map((capture) => tradeCaptureOptionFromCapture(capture, locale)),
+        mine: captures.map((capture) => tradeCaptureOptionFromCapture(capture, locale, fallbackSubtitle)),
         public: discover.map(tradeCaptureOptionFromDiscover)
-    }), [captures, discover, locale]);
+    }), [captures, discover, locale, fallbackSubtitle]);
 }

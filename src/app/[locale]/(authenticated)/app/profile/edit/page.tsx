@@ -4,6 +4,8 @@ import {parseCaptureGridSort} from "@/lib/profile-editor";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {getLocalePath} from "@/lib/site";
 import {getScopedTranslator} from "@/loaders/translation";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {appHomeWords} from "@/lib/app-home-words";
 
 export const dynamic = "force-dynamic";
 export const metadata = {title: "Edit Profile"};
@@ -24,13 +26,14 @@ export default async function EditProfilePage({params}: {params: {locale: string
     const user = supabase ? (await supabase.auth.getUser()).data.user : null;
     if (!supabase || !user) redirect(getLocalePath(params.locale, "/account"));
 
-    const [{data}, t] = await Promise.all([
+    const [{data}, t, messages] = await Promise.all([
         supabase
             .from("profiles")
             .select("display_name,username,avatar_url,bio,instagram_url,capture_grid_sort,capture_grid_capture_ids")
             .eq("id", user.id)
             .maybeSingle(),
-        getScopedTranslator(params.locale, "profile")
+        getScopedTranslator(params.locale, "profile"),
+        loadLocaleMessages(params.locale).catch(() => null)
     ]);
     const row = (data ?? {}) as Record<string, unknown>;
     const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -50,6 +53,7 @@ export default async function EditProfilePage({params}: {params: {locale: string
             isRequired={!text(row.username)}
             customCaptureCount={Array.isArray(row.capture_grid_capture_ids) ? row.capture_grid_capture_ids.length : 0}
             words={words}
+            homeWords={appHomeWords(messages?.appHome)}
         />
     );
 }

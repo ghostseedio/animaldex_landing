@@ -3,6 +3,8 @@ import GuideDetail from "@/components/wildlife-guides/guide-detail";
 import {getAuthenticatedAppContext} from "@/data/authenticated-app";
 import {getBoughtWildlifeGuide} from "@/data/virtual-wildlife-guides";
 import {isUuid} from "@/lib/virtual-wildlife-guides";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {appGuidesWords} from "@/lib/app-guides-words";
 
 export const dynamic = "force-dynamic";
 
@@ -13,5 +15,6 @@ export default async function BoughtGuidePage({params}: {params: {locale: string
     if (!isUuid(params.id)) notFound();
     const guide = await getBoughtWildlifeGuide(params.id);
     if (!guide) notFound();
-    return <GuideDetail guide={guide} locale={params.locale} viewerLoaded />;
+    const messages = await loadLocaleMessages(params.locale).catch(() => null);
+    return <GuideDetail guide={guide} locale={params.locale} viewerLoaded words={appGuidesWords(messages?.appGuides)} />;
 }

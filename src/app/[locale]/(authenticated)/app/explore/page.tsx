@@ -6,6 +6,8 @@ import {getDiscoverDebates, loadDebatesEnabled} from "@/data/debates";
 import {getCompanionWords} from "@/loaders/companion-words";
 import {loadLocaleMessages} from "@/loaders/locale";
 import {arkMomentWords} from "@/lib/ark-moments";
+import {appHomeWords} from "@/lib/app-home-words";
+import {AppHomeWordsProvider} from "@/lib/app-home-words-context";
 
 const INITIAL_DISCOVER_TIMELINE_LIMIT = 8;
 const INITIAL_COLLECTOR_LIMIT = 24;
@@ -35,6 +37,7 @@ export default async function ExplorePage({
     ]);
 
     return (
+        <AppHomeWordsProvider words={appHomeWords(messages?.appHome)}>
         <DiscoverHome
             locale={params.locale}
             timeline={timeline}
@@ -48,5 +51,6 @@ export default async function ExplorePage({
             debateWords={debatesEnabled ? words : null}
             arkMomentWords={arkMomentWords(messages)}
         />
+        </AppHomeWordsProvider>
     );
 }

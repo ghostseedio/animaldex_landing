@@ -4,6 +4,8 @@ import {useMemo, useState} from "react";
 import {AppEmpty, AppSectionTitle} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import PowerSetCard from "@/app/[locale]/(authenticated)/app/sets/power-set-card";
 import type {PowerSetAlbum} from "@/data/power-sets";
+import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
+import {useAppHomeWords} from "@/lib/app-home-words-context";
 
 const PAGE_SIZE = 8;
 
@@ -30,7 +32,9 @@ function sortActiveSets(albums: PowerSetAlbum[]) {
     });
 }
 
-export default function SetsHub({activeSets, completedSets}: {activeSets: PowerSetAlbum[]; completedSets: PowerSetAlbum[]}) {
+export default function SetsHub({activeSets, completedSets, words: wordsProp}: {activeSets: PowerSetAlbum[]; completedSets: PowerSetAlbum[]; words?: AppHomeWords}) {
+    const homeWords = useAppHomeWords();
+    const words = wordsProp ?? homeWords;
     const [visibleActiveCount, setVisibleActiveCount] = useState(PAGE_SIZE);
     const [visibleCompletedCount, setVisibleCompletedCount] = useState(PAGE_SIZE);
 
@@ -44,8 +48,8 @@ export default function SetsHub({activeSets, completedSets}: {activeSets: PowerS
         return (
             <AppEmpty
                 icon="sets"
-                title="No power sets yet"
-                detail="Capture animals, build your Wild Profile, or browse Collection → Powers to unlock quality-based sets like Protection or Focus."
+                title={words.setsEmptyTitle}
+                detail={words.setsEmptyDetail}
             />
         );
     }
@@ -54,7 +58,7 @@ export default function SetsHub({activeSets, completedSets}: {activeSets: PowerS
         <>
             {sortedActive.length > 0 ? (
                 <section className="space-y-4">
-                    <AppSectionTitle icon="sets" title="In progress" detail="Sets surfaced from your Apex path, Best For chart, and starter powers." />
+                    <AppSectionTitle icon="sets" title={words.setsInProgress} detail={words.setsInProgressDetail} />
                     <div className="grid gap-4 lg:grid-cols-2">
                         {sortedActive.slice(0, visibleActiveCount).map((album) => (
                             <PowerSetCard key={album.key} album={album} />
@@ -66,7 +70,7 @@ export default function SetsHub({activeSets, completedSets}: {activeSets: PowerS
                             onClick={() => setVisibleActiveCount((count) => Math.min(sortedActive.length, count + PAGE_SIZE))}
                             className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-black text-primary-200 transition hover:border-white/20"
                         >
-                            Load more ({sortedActive.length - visibleActiveCount} remaining)
+                            {fillAppHome(words.loadMoreRemaining, {count: sortedActive.length - visibleActiveCount})}
                         </button>
                     ) : null}
                 </section>
@@ -74,7 +78,7 @@ export default function SetsHub({activeSets, completedSets}: {activeSets: PowerS
 
             {sortedCompleted.length > 0 ? (
                 <section className="space-y-4">
-                    <AppSectionTitle icon="check" title="Completed" detail="Silver sets stay here. Gold mastered sets show a crown badge on the card." />
+                    <AppSectionTitle icon="check" title={words.setsCompleted} detail={words.setsCompletedDetail} />
                     <div className="grid gap-4 lg:grid-cols-2">
                         {sortedCompleted.slice(0, visibleCompletedCount).map((album) => (
                             <PowerSetCard key={album.key} album={album} />
@@ -86,7 +90,7 @@ export default function SetsHub({activeSets, completedSets}: {activeSets: PowerS
                             onClick={() => setVisibleCompletedCount((count) => Math.min(sortedCompleted.length, count + PAGE_SIZE))}
                             className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-black text-primary-200 transition hover:border-white/20"
                         >
-                            Load more ({sortedCompleted.length - visibleCompletedCount} remaining)
+                            {fillAppHome(words.loadMoreRemaining, {count: sortedCompleted.length - visibleCompletedCount})}
                         </button>
                     ) : null}
                 </section>

@@ -5,14 +5,18 @@ import {
     getTrainPackEligibleCaptures
 } from "@/data/train-modules";
 import {getScopedTranslator} from "@/loaders/translation";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {appMarketWords} from "@/lib/app-market-words";
 import PacksClient from "./packs-client";
 
 export default async function PacksPage({params}: {params: {locale: string}}) {
-    const [packs, eligibleCaptures, t] = await Promise.all([
+    const [packs, eligibleCaptures, t, messages] = await Promise.all([
         getTrainAnimalPacks(),
         getTrainPackEligibleCaptures(),
-        getScopedTranslator(params.locale, "battleTier")
+        getScopedTranslator(params.locale, "battleTier"),
+        loadLocaleMessages(params.locale).catch(() => null)
     ]);
+    const words = appMarketWords(messages?.appMarket);
 
     return (
         <div className="space-y-8">
@@ -20,14 +24,14 @@ export default async function PacksPage({params}: {params: {locale: string}}) {
                 <TrainBackLink />
                 <div className="mt-5">
                     <AppPageHeader
-                        eyebrow="Sealed collection"
-                        title="Your Packs"
-                        description="Open purchased packs, track listings, and build new sealed drops from your captures."
+                        eyebrow={words.packsEyebrow}
+                        title={words.packsTitle}
+                        description={words.packsDescription}
                     />
                 </div>
             </div>
 
-            <PacksClient initialPacks={packs} initialEligibleCaptures={eligibleCaptures} unratedLabel={t("unrated")} />
+            <PacksClient initialPacks={packs} initialEligibleCaptures={eligibleCaptures} unratedLabel={t("unrated")} words={words} locale={params.locale} />
         </div>
     );
 }

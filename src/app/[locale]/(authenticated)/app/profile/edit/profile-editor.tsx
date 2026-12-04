@@ -12,6 +12,8 @@ import {
 } from "@/lib/profile-editor";
 import {AppRequestError} from "@/lib/user-facing-error";
 import {useUserFacingError} from "@/app/[locale]/(authenticated)/app/_components/app-shell-chrome";
+import type {AppHomeWords} from "@/lib/app-home-words";
+import {useAppHomeWords} from "@/lib/app-home-words-context";
 
 type Draft = {
     displayName: string;
@@ -59,14 +61,18 @@ const GRID_GLYPHS: Record<ProfileCaptureGridSort, React.ReactNode> = {
  * profile is being completed). Profile style and Wild Profile are hidden, as
  * on iOS. Leaving with unsaved changes asks first.
  */
-export default function ProfileEditor({initial, isRequired, customCaptureCount, words}: {
+export default function ProfileEditor({initial, isRequired, customCaptureCount, words, homeWords: homeWordsProp}: {
     initial: Draft;
     isRequired: boolean;
     /** How many captures the app's custom grid holds (shown, not editable here). */
     customCaptureCount: number;
     words: ProfileEditorWords;
+    /** The editor's own error lines (`appHome`), English by default. */
+    homeWords?: AppHomeWords;
 }) {
     const describeError = useUserFacingError();
+    const homeFromContext = useAppHomeWords();
+    const homeWords = homeWordsProp ?? homeFromContext;
     const router = useRouter();
     const [draft, setDraft] = useState<Draft>(initial);
     const [usernameState, setUsernameState] = useState<UsernameState>({kind: "unchanged"});
@@ -78,6 +84,12 @@ export default function ProfileEditor({initial, isRequired, customCaptureCount, 
     const libraryInput = useRef<HTMLInputElement>(null);
     const cameraInput = useRef<HTMLInputElement>(null);
     const gridChoices = useMemo(() => captureGridChoices(initial.captureGridSort), [initial.captureGridSort]);
+    // The two lines the format check (lib/profile-editor) and the username route write in English, said in the reader's language.
+    const usernameMessage = (message: string) => (
+        message === "Username is required." ? homeWords.usernameRequired
+            : message === "Use letters, numbers, underscores, or dots." ? homeWords.usernameFormat
+                : message
+    );
 
     const hasChanges = useMemo(() => (
         draft.displayName.trim() !== initial.displayName.trim()
@@ -154,11 +166,11 @@ export default function ProfileEditor({initial, isRequired, customCaptureCount, 
     async function save() {
         if (saving) return;
         if (!canSave) {
-            if (!draft.displayName.trim()) setError("Display name cannot be empty.");
-            else if (!normalizeUsername(draft.username)) setError("Username cannot be empty.");
-            else if (usernameState.kind === "taken") setError("That username is already taken.");
-            else if (usernameState.kind === "checking") setError("Checking username availability.");
-            else if (usernameState.kind === "invalid") setError(usernameState.message);
+            if (!draft.displayName.trim()) setError(homeWords.profileNameEmpty);
+            else if (!normalizeUsername(draft.username)) setError(homeWords.profileUsernameEmpty);
+            else if (usernameState.kind === "taken") setError(homeWords.profileUsernameTaken);
+            else if (usernameState.kind === "checking") setError(homeWords.profileUsernameChecking);
+            else if (usernameState.kind === "invalid") setError(usernameMessage(usernameState.message));
             return;
         }
         setSaving(true);
@@ -185,7 +197,7 @@ export default function ProfileEditor({initial, isRequired, customCaptureCount, 
             case "checking": return {text: words.checking, tone: "text-white/55"};
             case "available": return {text: words.available, tone: "text-primary-300"};
             case "taken": return {text: words.taken.replace("{username}", normalizeUsername(draft.username)), tone: "text-red-300"};
-            case "invalid": return {text: usernameState.message, tone: "text-red-300"};
+            case "invalid": return {text: usernameMessage(usernameState.message), tone: "text-red-300"};
             default: return null;
         }
     })();

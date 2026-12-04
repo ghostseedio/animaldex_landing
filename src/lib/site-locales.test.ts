@@ -6,6 +6,10 @@ import {parse, TYPE, type MessageFormatElement} from "@formatjs/icu-messageforma
 import {APP_SHELL_WORDS_EN} from "./app-shell-words";
 import {SETTINGS_WORDS_EN} from "./settings-words";
 import {CATALOG_WORDS_EN} from "./collection-catalog-words";
+import {APP_HOME_WORDS_EN} from "./app-home-words";
+import {APP_MARKET_WORDS_EN} from "./app-market-words";
+import {APP_GUIDES_WORDS_EN} from "./app-guides-words";
+import {APP_IMPORT_WORDS_EN} from "./app-import-words";
 
 /**
  * The site's two locale files stay in step: every English string has an
@@ -106,5 +110,16 @@ test("each Ark bundle is translated, not English carried over (a few cognates an
         const local = ark(readJson(path.join("ark", file)));
         const same = Array.from(source).filter(([key, value]) => wordy(value) && local.get(key) === value).map(([key]) => key);
         assert.ok(same.length <= 25, `${file}: ${same.length} Ark strings are still the English: ${same.slice(0, 10).join(", ")}`);
+    }
+});
+
+test("the /app screens' words (Translations 48 web): en.json is the code's English, id.json has every key", () => {
+    const en = readJson("en.json");
+    const id = readJson("id.json");
+    const areas = {appHome: APP_HOME_WORDS_EN, appMarket: APP_MARKET_WORDS_EN, appGuides: APP_GUIDES_WORDS_EN, appImport: APP_IMPORT_WORDS_EN};
+    for (const [namespace, english] of Object.entries(areas)) {
+        assert.deepEqual(en[namespace], english, `en.json ${namespace}`);
+        const translated = (id[namespace] ?? {}) as Messages;
+        assert.deepEqual(Object.keys(translated), Object.keys(english), `id.json ${namespace} keys`);
     }
 });

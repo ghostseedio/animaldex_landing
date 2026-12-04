@@ -8,6 +8,7 @@ import {AppBadge, AppSegmentedControl, AppSurface} from "@/app/[locale]/(authent
 import TradeCapturePicker, {useTradeCaptureOptions} from "@/app/[locale]/(authenticated)/app/trades/trade-capture-picker";
 import type {AppCapture, AppCreditOffer, AppDiscoverItem, AppTrade} from "@/data/authenticated-app";
 import {formatAppDateTime} from "@/lib/app-dates";
+import {fillAppMarketWords, type AppMarketWords} from "@/lib/app-market-words";
 
 const inputClass = "w-full border border-white/10 bg-black px-3 py-3 text-sm text-white outline-none transition focus:border-primary-400/40";
 const MIN_CREDIT_AMOUNT = 1;
@@ -27,7 +28,8 @@ export default function TradesClient({
     captures,
     discover,
     locale,
-    initialTheirCapture = ""
+    initialTheirCapture = "",
+    words
 }: {
     trades: AppTrade[];
     creditOffers: AppCreditOffer[];
@@ -36,6 +38,7 @@ export default function TradesClient({
     discover: AppDiscoverItem[];
     locale: string;
     initialTheirCapture?: string;
+    words: AppMarketWords;
 }) {
     const router = useRouter();
     const {balance, applyDelta} = useAppCredits();
@@ -48,7 +51,19 @@ export default function TradesClient({
     const [creditTarget, setCreditTarget] = useState(initialTheirCapture);
     const [creditAmount, setCreditAmount] = useState(String(DEFAULT_CREDIT_AMOUNT));
 
-    const {mine: myCaptureOptions, public: publicCaptureOptions} = useTradeCaptureOptions(captures, discover, locale);
+    const {mine: myCaptureOptions, public: publicCaptureOptions} = useTradeCaptureOptions(captures, discover, locale, words.pickerYourCapture);
+
+    /** An offer's status badge in the reader's language; a status the server adds later shows as written. */
+    function statusWord(status: string) {
+        switch (status.toLowerCase()) {
+            case "pending": return words.tradesStatusPending;
+            case "accepted": return words.tradesStatusAccepted;
+            case "rejected": return words.tradesStatusRejected;
+            case "cancelled": return words.tradesStatusCancelled;
+            case "expired": return words.tradesStatusExpired;
+            default: return status;
+        }
+    }
 
     const parsedCreditAmount = Number(creditAmount.trim());
     const clampedCreditAmount = Number.isFinite(parsedCreditAmount)
@@ -74,7 +89,7 @@ export default function TradesClient({
         setError(null);
         const response = await fetch(`/api/app/trades/${id}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action})});
         const body = await response.json().catch(() => ({}));
-        if (!response.ok) setError(body.error || "Trade action failed.");
+        if (!response.ok) setError(body.error || words.tradesErrorAction);
         else router.refresh();
         setWorking(null);
     }
@@ -85,7 +100,7 @@ export default function TradesClient({
         const response = await fetch(`/api/app/credit-offers/${offer.id}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action})});
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
-            setError(body.error || "Credit offer action failed.");
+            setError(body.error || words.tradesErrorCreditAction);
         } else {
             const incoming = offer.targetOwnerUserId === userId;
             if (action === "accept" && incoming) applyDelta(offer.amount);
@@ -100,7 +115,7 @@ export default function TradesClient({
         setError(null);
         const response = await fetch("/api/app/trades", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({offererCaptureId: myCapture, receiverCaptureId: theirCapture})});
         const body = await response.json().catch(() => ({}));
-        if (!response.ok) setError(body.error || "Could not create trade.");
+        if (!response.ok) setError(body.error || words.tradesErrorCreate);
         else {
             setMyCapture("");
             setTheirCapture("");
@@ -116,7 +131,7 @@ export default function TradesClient({
         const response = await fetch("/api/app/credit-offers", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({targetCaptureId: creditTarget, amount})});
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
-            setError(body.error || "Could not create credit offer.");
+            setError(body.error || words.tradesErrorCreateCredit);
         } else {
             applyDelta(-amount);
             setCreditTarget("");
@@ -138,15 +153,15 @@ export default function TradesClient({
                                 <AppIcon name="trade" />
                             </span>
                             <div>
-                                <p className="text-[0.63rem] font-black uppercase tracking-wider text-sky-300">New exchange</p>
-                                <h2 className="font-display text-xl font-bold text-white">Create offer</h2>
+                                <p className="text-[0.63rem] font-black uppercase tracking-wider text-sky-300">{words.tradesNewExchange}</p>
+                                <h2 className="font-display text-xl font-bold text-white">{words.tradesCreateOffer}</h2>
                             </div>
                         </div>
                         <AppSegmentedControl
                             value={offerMode}
                             options={[
-                                {id: "animal", label: "Animal swap"},
-                                {id: "credits", label: "Credits"}
+                                {id: "animal", label: words.tradesModeAnimal},
+                                {id: "credits", label: words.tradesModeCredits}
                             ]}
                             onChange={setOfferMode}
                         />
@@ -156,25 +171,27 @@ export default function TradesClient({
                         <>
                             <div className="mt-5 grid gap-4 md:grid-cols-[1fr_auto_1fr] md:items-start">
                                 <TradeCapturePicker
-                                    label="Your animal"
-                                    placeholder="Choose from your collection"
-                                    sheetTitle="Your animals"
-                                    sheetDescription="Search your captures and pick one to offer."
-                                    emptyLabel="No captures match your search."
+                                    label={words.tradesYourAnimal}
+                                    placeholder={words.tradesChooseCollection}
+                                    sheetTitle={words.tradesYourAnimalsTitle}
+                                    sheetDescription={words.tradesYourAnimalsDetail}
+                                    emptyLabel={words.tradesNoCapturesMatch}
                                     options={myCaptureOptions}
                                     value={myCapture}
                                     onChange={setMyCapture}
+                                    words={words}
                                 />
                                 <AppIcon name="trade" className="mx-auto hidden h-6 w-6 text-sky-300 md:mt-12 md:block" />
                                 <TradeCapturePicker
-                                    label="Collector animal"
-                                    placeholder="Choose a public capture"
-                                    sheetTitle="Public captures"
-                                    sheetDescription="Browse discoverable animals from other collectors."
-                                    emptyLabel="No public captures match your search."
+                                    label={words.tradesCollectorAnimal}
+                                    placeholder={words.tradesChoosePublic}
+                                    sheetTitle={words.tradesPublicTitle}
+                                    sheetDescription={words.tradesPublicDetail}
+                                    emptyLabel={words.tradesNoPublicMatch}
                                     options={publicCaptureOptions}
                                     value={theirCapture}
                                     onChange={setTheirCapture}
+                                    words={words}
                                 />
                             </div>
                             <button
@@ -183,28 +200,29 @@ export default function TradesClient({
                                 onClick={createAnimalOffer}
                                 className="mt-5 inline-flex min-h-11 w-full items-center justify-center bg-primary-400 px-5 py-3 text-sm font-black text-black transition hover:bg-primary-200 disabled:opacity-40 sm:w-auto"
                             >
-                                {creating ? "Creating offer…" : "Review and send trade"}
+                                {creating ? words.tradesCreating : words.tradesReviewSend}
                             </button>
                         </>
                     ) : (
                         <>
                             <div className="mt-5">
                                 <TradeCapturePicker
-                                    label="Requested animal"
-                                    placeholder="Choose a public capture"
-                                    sheetTitle="Public captures"
-                                    sheetDescription="Pick the animal you want to bid credits for."
-                                    emptyLabel="No public captures match your search."
+                                    label={words.tradesRequestedAnimal}
+                                    placeholder={words.tradesChoosePublic}
+                                    sheetTitle={words.tradesPublicTitle}
+                                    sheetDescription={words.tradesPickToBid}
+                                    emptyLabel={words.tradesNoPublicMatch}
                                     options={publicCaptureOptions}
                                     value={creditTarget}
                                     onChange={setCreditTarget}
+                                    words={words}
                                 />
                             </div>
                             <div className="mt-4 border border-amber-300/15 bg-amber-300/[0.05] p-4">
-                                <p className="text-xs font-bold uppercase tracking-wider text-amber-200/70">Credit bid</p>
+                                <p className="text-xs font-bold uppercase tracking-wider text-amber-200/70">{words.tradesCreditBid}</p>
                                 <div className="mt-3 flex flex-wrap items-end gap-3">
                                     <label className="min-w-[8rem] flex-1">
-                                        <span className="mb-2 block text-xs font-bold text-white/35">Amount</span>
+                                        <span className="mb-2 block text-xs font-bold text-white/35">{words.tradesAmount}</span>
                                         <input
                                             type="number"
                                             min={MIN_CREDIT_AMOUNT}
@@ -215,12 +233,12 @@ export default function TradesClient({
                                             className={inputClass}
                                         />
                                     </label>
-                                    <p className="pb-3 text-sm font-bold text-amber-200/80">credits</p>
+                                    <p className="pb-3 text-sm font-bold text-amber-200/80">{words.tradesCreditsUnit}</p>
                                 </div>
                                 <p className="mt-3 text-sm leading-6 text-white/45">
                                     {balance != null && !canAffordCreditOffer
-                                        ? `You have ${balance.toLocaleString()} credits available.`
-                                        : "Credits are held while the owner reviews the offer and returned if they reject, cancel, or let it expire."}
+                                        ? fillAppMarketWords(words.tradesCreditsAvailable, {balance: balance.toLocaleString()})
+                                        : words.tradesCreditsHeldNote}
                                 </p>
                             </div>
                             <button
@@ -229,7 +247,7 @@ export default function TradesClient({
                                 onClick={createCreditOffer}
                                 className="mt-5 inline-flex min-h-11 w-full items-center justify-center bg-primary-400 px-5 py-3 text-sm font-black text-black transition hover:bg-primary-200 disabled:opacity-40 sm:w-auto"
                             >
-                                {creating ? "Sending offer…" : "Review and send credit offer"}
+                                {creating ? words.tradesSendingOffer : words.tradesReviewSendCredit}
                             </button>
                         </>
                     )}
@@ -241,8 +259,8 @@ export default function TradesClient({
             {offerItems.length === 0 ? (
                 <AppSurface className="text-center">
                     <AppIcon name="trade" className="mx-auto h-7 w-7 text-white/30" />
-                    <p className="mt-4 font-display text-xl font-bold text-white">No offers yet</p>
-                    <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-white/45">Create an animal swap or credit offer above, or wait for collectors to send you one.</p>
+                    <p className="mt-4 font-display text-xl font-bold text-white">{words.tradesNoOffersTitle}</p>
+                    <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-white/45">{words.tradesNoOffersBody}</p>
                 </AppSurface>
             ) : null}
 
@@ -258,33 +276,33 @@ export default function TradesClient({
                         <AppSurface key={`trade-${trade.id}`}>
                             <div className="flex items-center justify-between gap-4">
                                 <div>
-                                    <p className="text-[0.63rem] font-black uppercase tracking-wider text-white/35">{incoming ? "Incoming animal trade" : "Outgoing animal trade"}</p>
+                                    <p className="text-[0.63rem] font-black uppercase tracking-wider text-white/35">{incoming ? words.tradesIncomingAnimal : words.tradesOutgoingAnimal}</p>
                                     <p className="mt-1 text-xs text-white/30">{formatAppDateTime(trade.createdAt, locale)}</p>
                                 </div>
-                                <AppBadge tone={statusTone}>{trade.status}</AppBadge>
+                                <AppBadge tone={statusTone}>{statusWord(trade.status)}</AppBadge>
                             </div>
                             <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                                 <div className="bg-white/[0.04] p-4 ring-1 ring-white/[0.04]">
-                                    <p className="text-xs text-white/35">{incoming ? "They offer" : "You offer"}</p>
+                                    <p className="text-xs text-white/35">{incoming ? words.tradesTheyOffer : words.tradesYouOffer}</p>
                                     <h2 className="mt-2 font-display text-xl font-bold text-white">{trade.offererName}</h2>
-                                    <p className="mt-1 text-xs font-bold text-primary-200">Value {trade.offererValue}</p>
+                                    <p className="mt-1 text-xs font-bold text-primary-200">{fillAppMarketWords(words.tradesValue, {value: trade.offererValue})}</p>
                                 </div>
                                 <AppIcon name="trade" className="h-6 w-6 text-sky-300" />
                                 <div className="bg-white/[0.04] p-4 ring-1 ring-white/[0.04]">
-                                    <p className="text-xs text-white/35">{incoming ? "For your" : "For their"}</p>
+                                    <p className="text-xs text-white/35">{incoming ? words.tradesForYour : words.tradesForTheir}</p>
                                     <h2 className="mt-2 font-display text-xl font-bold text-white">{trade.receiverName}</h2>
-                                    <p className="mt-1 text-xs font-bold text-primary-200">Value {trade.receiverValue}</p>
+                                    <p className="mt-1 text-xs font-bold text-primary-200">{fillAppMarketWords(words.tradesValue, {value: trade.receiverValue})}</p>
                                 </div>
                             </div>
                             {pending ? (
                                 <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                                     {incoming ? (
                                         <>
-                                            <button type="button" disabled={working === workingId} onClick={() => actTrade(trade.id, "accept")} className="min-h-11 flex-1 bg-primary-400 px-4 py-3 text-sm font-black text-black disabled:opacity-50">Accept trade</button>
-                                            <button type="button" disabled={working === workingId} onClick={() => actTrade(trade.id, "reject")} className="min-h-11 border border-white/10 px-4 py-3 text-sm font-black text-white/60 disabled:opacity-50">Reject</button>
+                                            <button type="button" disabled={working === workingId} onClick={() => actTrade(trade.id, "accept")} className="min-h-11 flex-1 bg-primary-400 px-4 py-3 text-sm font-black text-black disabled:opacity-50">{words.tradesAcceptTrade}</button>
+                                            <button type="button" disabled={working === workingId} onClick={() => actTrade(trade.id, "reject")} className="min-h-11 border border-white/10 px-4 py-3 text-sm font-black text-white/60 disabled:opacity-50">{words.tradesReject}</button>
                                         </>
                                     ) : (
-                                        <button type="button" disabled={working === workingId} onClick={() => actTrade(trade.id, "cancel")} className="min-h-11 border border-white/10 px-4 py-3 text-sm font-black text-white/60 disabled:opacity-50">Cancel offer</button>
+                                        <button type="button" disabled={working === workingId} onClick={() => actTrade(trade.id, "cancel")} className="min-h-11 border border-white/10 px-4 py-3 text-sm font-black text-white/60 disabled:opacity-50">{words.tradesCancelOffer}</button>
                                     )}
                                 </div>
                             ) : null}
@@ -302,19 +320,19 @@ export default function TradesClient({
                     <AppSurface key={`credit-${offer.id}`}>
                         <div className="flex items-center justify-between gap-4">
                             <div>
-                                <p className="text-[0.63rem] font-black uppercase tracking-wider text-amber-200/70">{incoming ? "Incoming credit offer" : "Outgoing credit offer"}</p>
+                                <p className="text-[0.63rem] font-black uppercase tracking-wider text-amber-200/70">{incoming ? words.tradesIncomingCredit : words.tradesOutgoingCredit}</p>
                                 <p className="mt-1 text-xs text-white/30">{formatAppDateTime(offer.createdAt, locale)}</p>
                             </div>
-                            <AppBadge tone={statusTone}>{offer.status}</AppBadge>
+                            <AppBadge tone={statusTone}>{statusWord(offer.status)}</AppBadge>
                         </div>
                         <div className="mt-5 grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
                             <div className="bg-white/[0.04] p-4 ring-1 ring-white/[0.04]">
-                                <p className="text-xs text-white/35">Requested animal</p>
+                                <p className="text-xs text-white/35">{words.tradesRequestedAnimal}</p>
                                 <h2 className="mt-2 font-display text-xl font-bold text-white">{offer.targetAnimalName}</h2>
-                                <p className="mt-1 text-xs text-white/45">{incoming ? `From ${offer.bidderName}` : `Owned by ${offer.ownerName}`}</p>
+                                <p className="mt-1 text-xs text-white/45">{incoming ? fillAppMarketWords(words.tradesFrom, {name: offer.bidderName}) : fillAppMarketWords(words.tradesOwnedBy, {name: offer.ownerName})}</p>
                             </div>
                             <div className="border border-amber-300/15 bg-amber-300/[0.05] p-4 text-center md:min-w-[10rem]">
-                                <p className="text-xs font-bold uppercase tracking-wider text-amber-200/70">Credit bid</p>
+                                <p className="text-xs font-bold uppercase tracking-wider text-amber-200/70">{words.tradesCreditBid}</p>
                                 <p className="mt-2 font-display text-3xl font-bold text-amber-200">{offer.amount.toLocaleString()}</p>
                             </div>
                         </div>
@@ -322,11 +340,11 @@ export default function TradesClient({
                             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                                 {incoming ? (
                                     <>
-                                        <button type="button" disabled={working === workingId} onClick={() => actCreditOffer(offer, "accept")} className="min-h-11 flex-1 bg-primary-400 px-4 py-3 text-sm font-black text-black disabled:opacity-50">Accept credits</button>
-                                        <button type="button" disabled={working === workingId} onClick={() => actCreditOffer(offer, "reject")} className="min-h-11 border border-white/10 px-4 py-3 text-sm font-black text-white/60 disabled:opacity-50">Reject</button>
+                                        <button type="button" disabled={working === workingId} onClick={() => actCreditOffer(offer, "accept")} className="min-h-11 flex-1 bg-primary-400 px-4 py-3 text-sm font-black text-black disabled:opacity-50">{words.tradesAcceptCredits}</button>
+                                        <button type="button" disabled={working === workingId} onClick={() => actCreditOffer(offer, "reject")} className="min-h-11 border border-white/10 px-4 py-3 text-sm font-black text-white/60 disabled:opacity-50">{words.tradesReject}</button>
                                     </>
                                 ) : (
-                                    <button type="button" disabled={working === workingId} onClick={() => actCreditOffer(offer, "cancel")} className="min-h-11 border border-white/10 px-4 py-3 text-sm font-black text-white/60 disabled:opacity-50">Cancel offer</button>
+                                    <button type="button" disabled={working === workingId} onClick={() => actCreditOffer(offer, "cancel")} className="min-h-11 border border-white/10 px-4 py-3 text-sm font-black text-white/60 disabled:opacity-50">{words.tradesCancelOffer}</button>
                                 )}
                             </div>
                         ) : null}

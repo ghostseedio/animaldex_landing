@@ -14,6 +14,8 @@ import {
     summaryFrequencyModes
 } from "@/lib/system-dynamics";
 import {CloseIconButton} from "@/components/ui/icon-buttons";
+import {APP_HOME_WORDS_EN, fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
+import {useAppHomeWords} from "@/lib/app-home-words-context";
 
 /**
  * The Collection's "Systems Dynamics" browse mode, ported from iOS
@@ -27,12 +29,18 @@ import {CloseIconButton} from "@/components/ui/icon-buttons";
 
 export type SystemDynamicsFrequencyFilter = "all" | "low" | "mid" | "high";
 
-export const FREQUENCY_FILTER_OPTIONS: Array<{id: SystemDynamicsFrequencyFilter; label: string}> = [
-    {id: "all", label: "All"},
-    {id: "low", label: "Low"},
-    {id: "mid", label: "Mid"},
-    {id: "high", label: "High"}
-];
+/** The filter chips with their words (`appHome`). */
+export function frequencyFilterOptions(words: AppHomeWords): Array<{id: SystemDynamicsFrequencyFilter; label: string}> {
+    return [
+        {id: "all", label: words.all},
+        {id: "low", label: words.freqLow},
+        {id: "mid", label: words.freqMid},
+        {id: "high", label: words.freqHigh}
+    ];
+}
+
+/** The same in English, for a caller that has no words (the Collection's filter sheet, until it passes them). */
+export const FREQUENCY_FILTER_OPTIONS = frequencyFilterOptions(APP_HOME_WORDS_EN);
 
 const PAGE_SIZE = 60;
 const TARGET_BATCH = 24;
@@ -73,12 +81,18 @@ export function matchesSystemDynamicsQuery(item: SpeciesSystemDynamicsCatalogIte
 export default function CollectionSystemDynamics({
     query,
     frequencyFilter,
-    onCountChange
+    onCountChange,
+    words: wordsProp
 }: {
     query: string;
     frequencyFilter: SystemDynamicsFrequencyFilter;
     onCountChange?: (count: number) => void;
+    /** The browse mode's words (`appHome`), English by default. */
+    words?: AppHomeWords;
 }) {
+    const homeWords = useAppHomeWords();
+    const words = wordsProp ?? homeWords;
+    const unavailableText = words.sdUnavailable;
     const [items, setItems] = useState<SpeciesSystemDynamicsCatalogItem[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -111,7 +125,7 @@ export default function CollectionSystemDynamics({
                 list.filter((item) => (!frequency || dynamicsIncludeFrequency(item.dynamics, frequency)) && matchesSystemDynamicsQuery(item, query)).length;
             while (matches(loaded) < target && pages < MAX_PAGES_PER_LOAD) {
                 const response = await fetch(`/api/app/system-dynamics/catalog?limit=${PAGE_SIZE}&offset=${offsetRef.current}`);
-                if (!response.ok) throw new Error("System Dynamics are unavailable right now.");
+                if (!response.ok) throw new Error(unavailableText);
                 const page = await response.json() as {items?: SpeciesSystemDynamicsCatalogItem[]; fetchedCount?: number};
                 const pageItems = Array.isArray(page.items) ? page.items : [];
                 const fetched = Number(page.fetchedCount ?? pageItems.length);
@@ -125,12 +139,12 @@ export default function CollectionSystemDynamics({
             }
             setItems(loaded);
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "System Dynamics are unavailable right now.");
+            setError(caught instanceof Error ? caught.message : unavailableText);
         } finally {
             loadingRef.current = false;
             setIsLoading(false);
         }
-    }, [exhausted, frequency, items, query]);
+    }, [exhausted, frequency, items, query, unavailableText]);
 
     useEffect(() => {
         void loadUntil(TARGET_BATCH);
@@ -164,14 +178,14 @@ export default function CollectionSystemDynamics({
     const displayed = filtered.slice(0, visibleCount);
 
     if (isLoading && items.length === 0) {
-        return <p className="py-8 text-center text-sm text-white/45">Loading System Dynamics…</p>;
+        return <p className="py-8 text-center text-sm text-white/45">{words.sdLoading}</p>;
     }
     if (error && items.length === 0) {
         return (
             <div className="border border-white/10 bg-white/[0.03] p-6 text-center">
                 <p className="text-sm text-white/60">{error}</p>
                 <button type="button" onClick={() => void loadUntil(TARGET_BATCH)} className="mt-4 rounded-full bg-primary-400 px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-black">
-                    Try again
+                    {words.tryAgain}
                 </button>
             </div>
         );
@@ -179,8 +193,8 @@ export default function CollectionSystemDynamics({
     if (displayed.length === 0 && (exhausted || !isLoading)) {
         return (
             <div className="border border-white/10 bg-white/[0.03] p-6 text-center">
-                <p className="font-display text-lg font-bold text-white">No systems match this view.</p>
-                <p className="mt-2 text-sm text-white/45">Try another frequency or a broader search.</p>
+                <p className="font-display text-lg font-bold text-white">{words.sdNoMatchTitle}</p>
+                <p className="mt-2 text-sm text-white/45">{words.sdNoMatchDetail}</p>
             </div>
         );
     }
@@ -214,11 +228,11 @@ export default function CollectionSystemDynamics({
                 })}
             </div>
             <div ref={sentinelRef} className="flex justify-center py-3">
-                {isLoading ? <span className="text-xs text-white/40">Loading…</span> : null}
+                {isLoading ? <span className="text-xs text-white/40">{words.loading}</span> : null}
             </div>
 
             {selected ? (
-                <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 md:items-center md:p-4" role="dialog" aria-modal="true" aria-label={`${selected.animalName} System Dynamics`}>
+                <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 md:items-center md:p-4" role="dialog" aria-modal="true" aria-label={fillAppHome(words.sdDialog, {name: selected.animalName})}>
                     <div className="max-h-[94vh] w-full max-w-xl overflow-y-auto border border-white/10 bg-black p-4 shadow-2xl">
                         <div className="mb-3 flex items-center justify-between gap-4">
                             <h2 className="text-lg font-bold text-white">{selected.animalName}</h2>

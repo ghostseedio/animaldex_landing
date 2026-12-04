@@ -5,6 +5,8 @@ import {getUserCaptures} from "@/data/user-captures";
 import {loadAppFeatureFlags} from "@/data/app-feature-flags";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
 import PausedFeature from "@/app/[locale]/(authenticated)/app/_components/paused-feature";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {appMarketWords, fillAppMarketWords} from "@/lib/app-market-words";
 
 export default async function TradesPage({
     params,
@@ -15,14 +17,16 @@ export default async function TradesPage({
 }) {
     // Trades paused (shared SPEC section 3.2): the way in is hidden, a link here says so.
     if (!isAppFeatureOn(await loadAppFeatureFlags(), "trades")) return <PausedFeature />;
-    const [context, progression, trades, creditOffers, rawCaptures, feed] = await Promise.all([
+    const [context, progression, trades, creditOffers, rawCaptures, feed, messages] = await Promise.all([
         getAuthenticatedAppContext(),
         getAppProgression(),
         getAppTrades(),
         getAppCreditOffers(),
         getUserCaptures(2000),
-        getAppDiscoverFeed(120)
+        getAppDiscoverFeed(120),
+        loadLocaleMessages(params.locale).catch(() => null)
     ]);
+    const words = appMarketWords(messages?.appMarket);
     const captures = rawCaptures.map(decorateCapture);
     const pendingTrades = trades.filter((trade) => trade.status === "pending").length;
     const pendingCredits = creditOffers.filter((offer) => offer.status === "pending").length;
@@ -34,15 +38,15 @@ export default async function TradesPage({
     return (
         <AppPage>
             <AppPageHeader
-                eyebrow="Collector exchange"
-                title="Trades"
-                description="Swap animals or bid credits for another collector's capture, using the same server validation and escrow rules as the iOS app."
+                eyebrow={words.tradesEyebrow}
+                title={words.tradesTitle}
+                description={words.tradesDescription}
             />
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <AppMetric label="Pending trades" value={pendingTrades} accent="gold" />
-                <AppMetric label="Pending credits" value={pendingCredits} accent="gold" />
-                <AppMetric label="Completed" value={completedTrades + completedCredits} />
-                <AppMetric label="Trade access" value={progression.tradeUnlocked ? "Open" : "Locked"} accent="violet" />
+                <AppMetric label={words.tradesPendingTrades} value={pendingTrades} accent="gold" />
+                <AppMetric label={words.tradesPendingCredits} value={pendingCredits} accent="gold" />
+                <AppMetric label={words.tradesCompleted} value={completedTrades + completedCredits} />
+                <AppMetric label={words.tradesAccess} value={progression.tradeUnlocked ? words.tradesAccessOpen : words.tradesAccessLocked} accent="violet" />
             </section>
             {progression.tradeUnlocked ? (
                 <TradesClient
@@ -53,12 +57,13 @@ export default async function TradesPage({
                     discover={publicCaptures}
                     locale={params.locale}
                     initialTheirCapture={initialTheirCapture}
+                    words={words}
                 />
             ) : (
                 <AppEmpty
                     icon="trade"
-                    title="Trading is locked"
-                    detail={`Trading unlocks at ${progression.tradeUnlockScore} collection points. You are at ${progression.overallScore} / ${progression.tradeUnlockScore}.`}
+                    title={words.tradesLockedTitle}
+                    detail={fillAppMarketWords(words.tradesLockedDetail, {points: progression.tradeUnlockScore, now: progression.overallScore})}
                 />
             )}
         </AppPage>

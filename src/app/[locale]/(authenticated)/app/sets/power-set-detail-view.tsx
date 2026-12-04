@@ -1,43 +1,58 @@
 import Link from "@/app/[locale]/_components/link";
 import {AppProgress} from "@/app/[locale]/(authenticated)/app/_components/app-ui";
 import PowerSetTierLadder from "@/app/[locale]/(authenticated)/app/sets/power-set-tier-ladder";
-import type {PowerSetAlbum, PowerSetCatalogSuggestion} from "@/data/power-sets";
+import type {PowerSetAlbum, PowerSetCatalogSuggestion, PowerSetTierName} from "@/data/power-sets";
+import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
+import {useAppHomeWords} from "@/lib/app-home-words-context";
 
 type PowerSetDetailViewProps = {
     album: PowerSetAlbum;
     catalogSuggestions: PowerSetCatalogSuggestion[];
+    /** The set's words (`appHome`), English by default. */
+    words?: AppHomeWords;
 };
 
-function tierBadge(album: PowerSetAlbum) {
+/** A tier's name in the reader's language. */
+function tierName(words: AppHomeWords, tier: PowerSetTierName) {
+    switch (tier) {
+        case "bronze": return words.tierBronze;
+        case "silver": return words.tierSilver;
+        case "gold": return words.tierGold;
+    }
+}
+
+function tierBadge(album: PowerSetAlbum, words: AppHomeWords) {
     if (album.isGoldMastered) {
-        return {label: "Gold", className: "bg-amber-400 text-black"};
+        return {label: words.tierGold, className: "bg-amber-400 text-black"};
     }
 
     if (album.isCompleted) {
-        return {label: "Silver", className: "bg-primary-400 text-black"};
+        return {label: words.tierSilver, className: "bg-primary-400 text-black"};
     }
 
     if (album.activeTier?.tier === "bronze") {
-        return {label: "Bronze", className: "bg-orange-400/90 text-black"};
+        return {label: words.tierBronze, className: "bg-orange-400/90 text-black"};
     }
 
     if (album.activeTier) {
         return {
-            label: album.activeTier.tier.charAt(0).toUpperCase() + album.activeTier.tier.slice(1),
+            label: tierName(words, album.activeTier.tier),
             className: "bg-sky-400/90 text-black"
         };
     }
 
-    return {label: "Building", className: "bg-white/5 text-white/55"};
+    return {label: words.building, className: "bg-white/5 text-white/55"};
 }
 
-export default function PowerSetDetailView({album, catalogSuggestions}: PowerSetDetailViewProps) {
-    const badge = tierBadge(album);
+export default function PowerSetDetailView({album, catalogSuggestions, words: wordsProp}: PowerSetDetailViewProps) {
+    const homeWords = useAppHomeWords();
+    const words = wordsProp ?? homeWords;
+    const badge = tierBadge(album, words);
     const activeTierName = album.activeTier?.tier ?? null;
     const progressAccent = album.isGoldMastered ? "gold" : album.isCompleted ? "green" : album.isNearComplete ? "violet" : "green";
     const discoveredText = album.activeTier
-        ? `${album.activeTier.progressCount} / ${album.activeTier.targetCount} distinct animals · ${album.activeTier.tier.charAt(0).toUpperCase()}${album.activeTier.tier.slice(1)} tier`
-        : `${album.found} distinct animals`;
+        ? fillAppHome(words.setDiscoveredTier, {found: album.activeTier.progressCount, target: album.activeTier.targetCount, tier: tierName(words, album.activeTier.tier)})
+        : fillAppHome(words.setDiscovered, {found: album.found});
 
     return (
         <div className="space-y-6">
@@ -60,20 +75,20 @@ export default function PowerSetDetailView({album, catalogSuggestions}: PowerSet
             <section className={`border p-5 ${album.isCompleted ? "border-primary-400/30 bg-primary-400/[0.05]" : "border-white/10 bg-[#151515]"}`}>
                 <div className="flex items-start justify-between gap-4">
                     <div>
-                        <p className="text-[0.63rem] font-black uppercase tracking-[0.18em] text-primary-200">Current tier</p>
+                        <p className="text-[0.63rem] font-black uppercase tracking-[0.18em] text-primary-200">{words.currentTier}</p>
                         <p className="mt-2 text-sm text-white/70">
                             {album.isCompleted
-                                ? "Every distinct animal for the active tier is in your collection."
-                                : "Distinct owned animals matching this quality count toward each tier."}
+                                ? words.currentTierDone
+                                : words.currentTierProgress}
                         </p>
                     </div>
                     {album.isCompleted && album.completionReward ? (
                         <div className="text-right">
                             <p className="font-display text-3xl font-bold text-primary-200">+{album.completionReward}</p>
-                            <p className="text-xs text-white/35">collector score</p>
+                            <p className="text-xs text-white/35">{words.collectorScore}</p>
                         </div>
                     ) : album.isNearComplete ? (
-                        <span className="rounded-full bg-sky-400/15 px-3 py-1.5 text-xs font-bold text-sky-200">Almost there</span>
+                        <span className="rounded-full bg-sky-400/15 px-3 py-1.5 text-xs font-bold text-sky-200">{words.almostThere}</span>
                     ) : null}
                 </div>
 
@@ -84,9 +99,9 @@ export default function PowerSetDetailView({album, catalogSuggestions}: PowerSet
                 {album.completionRewardBreakdown ? (
                     <div className="mt-5 space-y-2 border border-white/8 bg-black/20 p-4 text-sm">
                         {[
-                            ["Base points", album.completionRewardBreakdown.basePoints],
-                            ["Habitat weight", album.completionRewardBreakdown.habitatAdjustment],
-                            ["Wild bonus", album.completionRewardBreakdown.wildBonus]
+                            [words.basePoints, album.completionRewardBreakdown.basePoints],
+                            [words.habitatWeight, album.completionRewardBreakdown.habitatAdjustment],
+                            [words.wildBonus, album.completionRewardBreakdown.wildBonus]
                         ].map(([label, value]) => (
                             <div key={String(label)} className="flex justify-between gap-4 text-white/55">
                                 <span>{label}</span>
@@ -94,13 +109,13 @@ export default function PowerSetDetailView({album, catalogSuggestions}: PowerSet
                             </div>
                         ))}
                         <div className="flex justify-between gap-4 border-t border-white/8 pt-2 font-bold text-white">
-                            <span>Total</span>
+                            <span>{words.total}</span>
                             <span className="text-primary-200">+{album.completionRewardBreakdown.totalPoints}</span>
                         </div>
                     </div>
                 ) : !album.isCompleted && album.remainingCount > 0 ? (
                     <p className="mt-4 text-sm text-white/45">
-                        {album.remainingCount} more distinct {album.remainingCount === 1 ? "animal" : "animals"} to clear the active tier.
+                        {fillAppHome(album.remainingCount === 1 ? words.remainingOne : words.remainingOther, {count: album.remainingCount})}
                     </p>
                 ) : null}
             </section>
@@ -110,15 +125,16 @@ export default function PowerSetDetailView({album, catalogSuggestions}: PowerSet
                     statuses={album.tierStatuses}
                     catalogLinkedCount={album.catalogLinkedCount}
                     activeTier={activeTierName}
+                    words={words}
                 />
             ) : null}
 
             {catalogSuggestions.length > 0 ? (
                 <section className="space-y-4">
                     <div>
-                        <p className="text-[0.63rem] font-black uppercase tracking-[0.18em] text-primary-200">Find in catalog</p>
+                        <p className="text-[0.63rem] font-black uppercase tracking-[0.18em] text-primary-200">{words.findInCatalog}</p>
                         <p className="mt-2 text-sm text-white/45">
-                            Catalog animals linked to this power that you have not captured yet.
+                            {words.findInCatalogDetail}
                         </p>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -138,14 +154,14 @@ export default function PowerSetDetailView({album, catalogSuggestions}: PowerSet
                     </div>
                     {album.catalogLinkedCount > catalogSuggestions.length ? (
                         <p className="text-sm text-white/35">
-                            {album.catalogLinkedCount} total catalog animals carry this power.
+                            {fillAppHome(words.catalogCarryTotal, {count: album.catalogLinkedCount})}
                         </p>
                     ) : null}
                 </section>
             ) : null}
 
             <section className="space-y-4">
-                <p className="text-[0.63rem] font-black uppercase tracking-[0.18em] text-white/35">Collected animals</p>
+                <p className="text-[0.63rem] font-black uppercase tracking-[0.18em] text-white/35">{words.collectedAnimals}</p>
                 {album.matchedItems.length > 0 ? (
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         {album.matchedItems.map((item) => (
@@ -165,7 +181,7 @@ export default function PowerSetDetailView({album, catalogSuggestions}: PowerSet
                         ))}
                     </div>
                 ) : (
-                    <p className="text-sm text-white/45">No distinct animals collected for this power yet.</p>
+                    <p className="text-sm text-white/45">{words.noneCollected}</p>
                 )}
             </section>
         </div>

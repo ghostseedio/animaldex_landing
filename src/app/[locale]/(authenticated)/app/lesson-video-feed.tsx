@@ -3,6 +3,8 @@
 import {ExploreFeedSkeleton} from "@/app/[locale]/(authenticated)/app/_components/app-tab-loading";
 import Link from "@/app/[locale]/_components/link";
 import {type LessonVideo, type LessonVideoPage, mergeLessonVideos} from "@/lib/lesson-videos";
+import {fillAppHome, type AppHomeWords} from "@/lib/app-home-words";
+import {useAppHomeWords} from "@/lib/app-home-words-context";
 import {useCallback, useEffect, useRef, useState} from "react";
 
 /** Load the next page when the video on screen is this close to the end. */
@@ -38,11 +40,13 @@ function PageLoading({label}: {label: string}) {
 function LessonVideoPlayer({
     video,
     soundOn,
-    onSoundChange
+    onSoundChange,
+    words
 }: {
     video: LessonVideo;
     soundOn: boolean;
     onSoundChange: (on: boolean) => void;
+    words: AppHomeWords;
 }) {
     const ref = useRef<HTMLVideoElement | null>(null);
     const [failed, setFailed] = useState(false);
@@ -68,7 +72,7 @@ function LessonVideoPlayer({
     if (failed) {
         return (
             <div className="flex h-full w-full items-center justify-center px-6 text-center text-sm text-white/55">
-                Couldn&apos;t play this video.
+                {words.lessonVideoFailed}
             </div>
         );
     }
@@ -77,7 +81,7 @@ function LessonVideoPlayer({
         <video
             ref={ref}
             src={video.url}
-            aria-label={video.speciesName ? `${video.speciesName} lesson video` : "Animal lesson video"}
+            aria-label={video.speciesName ? fillAppHome(words.lessonVideoOf, {name: video.speciesName}) : words.lessonVideoDefault}
             controls
             playsInline
             loop
@@ -95,7 +99,9 @@ function LessonVideoPlayer({
  * video on screen is mounted, so only it loads and plays. Like iOS, nothing
  * sits over the video: it carries its own title, captions and credit.
  */
-export default function LessonVideoFeed({locale}: {locale: string}) {
+export default function LessonVideoFeed({locale, words: wordsProp}: {locale: string; words?: AppHomeWords}) {
+    const homeWords = useAppHomeWords();
+    const words = wordsProp ?? homeWords;
     const [videos, setVideos] = useState<LessonVideo[]>([]);
     const [nextBefore, setNextBefore] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -206,15 +212,15 @@ export default function LessonVideoFeed({locale}: {locale: string}) {
                 ) : signedOut ? (
                     <>
                         <PlayRectangleIcon className="h-9 w-9 text-white/35" />
-                        <p className="text-sm text-white/60">Sign in to watch animal lesson videos.</p>
-                        <Link href="/account" className="rounded-[2px] px-3 py-2 text-xs font-bold text-primary-400">Sign in</Link>
+                        <p className="text-sm text-white/60">{words.lessonVideosSignIn}</p>
+                        <Link href="/account" className="rounded-[2px] px-3 py-2 text-xs font-bold text-primary-400">{words.signIn}</Link>
                     </>
                 ) : (
                     <>
                         <PlayRectangleIcon className="h-9 w-9 text-white/35" />
-                        <p className="text-sm text-white/60">{loadFailed ? "Couldn't load the videos." : "No animal lesson videos yet."}</p>
+                        <p className="text-sm text-white/60">{loadFailed ? words.lessonVideosLoadFailed : words.lessonVideosNone}</p>
                         <button type="button" onClick={reload} className="rounded-[2px] px-3 py-2 text-xs font-bold text-primary-400">
-                            Try again
+                            {words.tryAgain}
                         </button>
                     </>
                 )}
@@ -225,7 +231,7 @@ export default function LessonVideoFeed({locale}: {locale: string}) {
     return (
         <section
             ref={scrollerRef}
-            aria-label="Animal lesson videos"
+            aria-label={words.lessonVideos}
             className={`${frame} snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
         >
             {videos.map((video) => (
@@ -236,13 +242,13 @@ export default function LessonVideoFeed({locale}: {locale: string}) {
                     className="relative h-full min-h-0 snap-start snap-always overflow-hidden bg-black"
                 >
                     {activeId === video.id
-                        ? <LessonVideoPlayer video={video} soundOn={soundOn} onSoundChange={setSoundOn} />
-                        : <PageLoading label="Lesson video" />}
+                        ? <LessonVideoPlayer video={video} soundOn={soundOn} onSoundChange={setSoundOn} words={words} />
+                        : <PageLoading label={words.lessonVideo} />}
                 </div>
             ))}
             {isLoading ? (
                 <div data-video-snap className="h-full min-h-0 snap-start snap-always">
-                    <PageLoading label="Loading more lesson videos" />
+                    <PageLoading label={words.lessonVideosLoadingMore} />
                 </div>
             ) : null}
         </section>

@@ -8,10 +8,25 @@ import {OwnerShopGuides} from "@/app/[locale]/(composited)/u/[handle]/profile-sh
 import Link from "@/app/[locale]/_components/link";
 import {GUIDE_BAND, GuideBandHeader, GuideCoverTiles} from "@/components/wildlife-guides/guide-ui";
 import type {ProfileShopLabels} from "@/app/[locale]/(composited)/u/[handle]/profile-shop-labels";
-import {guideAuthorName, type GuideBought, type MyWildlifeGuides} from "@/lib/virtual-wildlife-guides";
-import {guideEarnSteps} from "@/data/earn-economy";
+import type {GuideBought, GuideSeller, MyWildlifeGuides} from "@/lib/virtual-wildlife-guides";
+import {APP_GUIDES_WORDS_EN, fillGuideWords, type AppGuidesWords} from "@/lib/app-guides-words";
 
-export default function GuidesListClient({initial, bought, labels, locale, guideSales}: {initial: MyWildlifeGuides | null; bought: GuideBought[]; labels: ProfileShopLabels; locale: string; guideSales: boolean}) {
+/** The author's name as buyers see it (lib guideAuthorName), with the fallback in the reader's words. */
+function authorName(seller: GuideSeller | null | undefined, words: AppGuidesWords) {
+    if (seller?.username?.trim()) return `@${seller.username.trim().replace(/^@/, "")}`;
+    if (seller?.displayName?.trim()) return seller.displayName.trim();
+    return words.anExplorer;
+}
+
+export default function GuidesListClient({initial, bought, labels, locale, guideSales, words = APP_GUIDES_WORDS_EN}: {initial: MyWildlifeGuides | null; bought: GuideBought[]; labels: ProfileShopLabels; locale: string; guideSales: boolean; words?: AppGuidesWords}) {
+    /** iOS `ShopPresentation.guideEarnSteps`, in the reader's words. */
+    const earnSteps = [
+        {title: words.howStep1Title, detail: words.howStep1Detail},
+        {title: words.howStep2Title, detail: words.howStep2Detail},
+        {title: words.howStep3Title, detail: words.howStep3Detail},
+        {title: words.howStep4Title, detail: words.howStep4Detail},
+        {title: words.howStep5Title, detail: words.howStep5Detail}
+    ];
     const router = useRouter();
     const [askOpen, setAskOpen] = useState(false);
     const hasGuides = (initial?.guides.length ?? 0) > 0;
@@ -19,19 +34,19 @@ export default function GuidesListClient({initial, bought, labels, locale, guide
         <AppPage narrow>
             <div className="px-[18px] pt-6">
                 <AppPageHeader
-                    eyebrow="Shop"
-                    title="Wildlife Guides"
-                    description="Virtual guides AnimalDex builds from your wild sightings, one per place. Explorers pay a small fee for your notes, a chat with you and introductions to local people."
+                    eyebrow={words.shop}
+                    title={words.title}
+                    description={words.listDescription}
                 />
             </div>
             <div className="flex flex-col">
                 {hasGuides ? (
                     askOpen ? (
-                        <GuideAgentPanel onChange={() => router.refresh()} onClose={() => setAskOpen(false)} />
+                        <GuideAgentPanel words={words} onChange={() => router.refresh()} onClose={() => setAskOpen(false)} />
                     ) : (
                         <GuideAgentEntry
-                            title="Ask AnimalDex to edit your guides"
-                            detail="Change titles, prices, animals or notes by asking."
+                            title={words.askEditTitle}
+                            detail={words.askEditDetail}
                             onOpen={() => setAskOpen(true)}
                         />
                     )
@@ -39,7 +54,7 @@ export default function GuidesListClient({initial, bought, labels, locale, guide
                 <OwnerShopGuides initial={initial} labels={labels} locale={locale} guideSales={guideSales} />
                 {bought.length > 0 ? (
                     <>
-                        <GuideBandHeader title="Guides you bought" />
+                        <GuideBandHeader title={words.boughtHeader} />
                         {bought.map((item) => (
                             <Link
                                 key={item.purchaseId}
@@ -51,18 +66,18 @@ export default function GuidesListClient({initial, bought, labels, locale, guide
                                     <span className="line-clamp-2 block text-sm font-semibold text-white">{item.guide.title}</span>
                                     <span className="mt-1 block truncate text-xs text-white/60">{item.guide.areaLabel}</span>
                                     {item.status === "refunded" ? (
-                                        <span className="mt-1 block text-[10px] font-extrabold uppercase tracking-[0.06em] text-white/40">Refunded</span>
+                                        <span className="mt-1 block text-[10px] font-extrabold uppercase tracking-[0.06em] text-white/40">{words.refunded}</span>
                                     ) : item.seller ? (
-                                        <span className="mt-1 block truncate text-[11px] font-semibold text-white/40">By {guideAuthorName(item.seller)}</span>
+                                        <span className="mt-1 block truncate text-[11px] font-semibold text-white/40">{fillGuideWords(words.byAuthor, {name: authorName(item.seller, words)})}</span>
                                     ) : null}
                                 </span>
                             </Link>
                         ))}
                     </>
                 ) : null}
-                <GuideBandHeader title="How guides work" />
-                {guideEarnSteps.map((step, index) => (
-                    <div key={step.title} className={`${GUIDE_BAND} flex items-start gap-3 px-[18px] py-3.5`}>
+                <GuideBandHeader title={words.howHeader} />
+                {earnSteps.map((step, index) => (
+                    <div key={index} className={`${GUIDE_BAND} flex items-start gap-3 px-[18px] py-3.5`}>
                         <span className="w-5 shrink-0 font-display text-sm font-bold tabular-nums text-white/40">{index + 1}</span>
                         <span className="min-w-0">
                             <span className="block text-sm font-semibold text-white">{step.title}</span>

@@ -4,6 +4,8 @@ import {PROFILE_SHOP_LABEL_KEYS} from "@/app/[locale]/(composited)/u/[handle]/pr
 import {getAuthenticatedAppContext} from "@/data/authenticated-app";
 import {getMyWildlifeGuidePurchases, getMyWildlifeGuides} from "@/data/virtual-wildlife-guides";
 import {getScopedTranslator} from "@/loaders/translation";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {appGuidesWords} from "@/lib/app-guides-words";
 import {loadAppFeatureFlags} from "@/data/app-feature-flags";
 import {isAppFeatureOn} from "@/lib/app-feature-flags";
 
@@ -13,12 +15,14 @@ export const dynamic = "force-dynamic";
 export default async function GuidesPage({params}: {params: {locale: string}}) {
     const context = await getAuthenticatedAppContext();
     if (!context) redirect(`/${params.locale}/account?next=${encodeURIComponent(`/${params.locale}/app/guides`)}`);
-    const [mine, bought, t, flags] = await Promise.all([
+    const [mine, bought, t, flags, messages] = await Promise.all([
         getMyWildlifeGuides(),
         getMyWildlifeGuidePurchases(),
         getScopedTranslator(params.locale, "profile"),
-        loadAppFeatureFlags().catch(() => ({}))
+        loadAppFeatureFlags().catch(() => ({})),
+        loadLocaleMessages(params.locale).catch(() => null)
     ]);
+    const words = appGuidesWords(messages?.appGuides);
     const labels = Object.fromEntries(PROFILE_SHOP_LABEL_KEYS.map((key) => [key, t(`shop.${key}`)]));
-    return <GuidesListClient initial={mine} bought={bought} labels={labels} locale={params.locale} guideSales={isAppFeatureOn(flags, "guide_sales")} />;
+    return <GuidesListClient initial={mine} bought={bought} labels={labels} locale={params.locale} guideSales={isAppFeatureOn(flags, "guide_sales")} words={words} />;
 }

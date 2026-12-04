@@ -3,6 +3,8 @@
  * No UI wiring. No fake balances. Server remains authoritative.
  */
 
+import {APP_MARKET_WORDS_EN, fillAppMarketWords, type AppMarketWords} from "@/lib/app-market-words";
+
 export type EarningsCurrencyBalance = {
     currencyCode: string;
     pendingAmountMinor: number;
@@ -271,22 +273,23 @@ export function mapCreatorRewardPeriodProgress(raw: unknown): CreatorRewardPerio
     };
 }
 
-export function eligibilityTitle(state: string): string {
+/** The period card's title; `words` is the reader's `appMarket` (English when left out). */
+export function eligibilityTitle(state: string, words: AppMarketWords = APP_MARKET_WORDS_EN): string {
     switch (state) {
         case "participating":
-            return "You're in this period";
+            return words.earningsEligibilityParticipating;
         case "period_closing":
-            return "Period closing";
+            return words.earningsEligibilityPeriodClosing;
         case "waiting_for_period":
-            return "Waiting for a period";
+            return words.earningsEligibilityWaiting;
         case "not_participating":
-            return "Not in this group yet";
+            return words.earningsEligibilityNotParticipating;
         case "excluded":
-            return "Not eligible this period";
+            return words.earningsEligibilityExcluded;
         case "feature_disabled":
-            return "Creator Rewards paused";
+            return words.earningsEligibilityFeatureDisabled;
         default:
-            return "Creator Rewards";
+            return words.earningsEligibilityDefault;
     }
 }
 
@@ -315,6 +318,7 @@ export function scrubConsumerPayoutCopy(text?: string | null): string | null {
     return text;
 }
 
+/** The three payout steps; `words` is the reader's `appMarket` (English when left out). */
 export function payoutChecklist(setup: {
     setupComplete?: boolean;
     payoutsEnabled?: boolean;
@@ -328,7 +332,7 @@ export function payoutChecklist(setup: {
     targetPayBy?: string | null;
     blockerDetail?: string | null;
     nextStep?: string | null;
-}): PayoutChecklistItem[] {
+}, words: AppMarketWords = APP_MARKET_WORDS_EN): PayoutChecklistItem[] {
     const reasons = setup.reasonCodes ?? [];
     const done = (code: string) =>
         !reasons.some((r) => r === code || r.startsWith(code));
@@ -336,10 +340,10 @@ export function payoutChecklist(setup: {
     const countryUnsupported = !done("country_unsupported");
 
     const setupDetail = setup.setupComplete
-        ? setup.maskedDestination || "Payout method saved"
+        ? setup.maskedDestination || words.earningsChecklistSetupSaved
         : countryUnsupported
-          ? "Payout support for your country isn’t available yet. You can keep earning."
-          : scrub(setup.blockerDetail) || "Add a payout method to receive Available Earnings.";
+          ? words.earningsChecklistSetupUnsupported
+          : scrub(setup.blockerDetail) || words.earningsChecklistSetupAdd;
 
     const corridors = (
         setup as {
@@ -360,30 +364,30 @@ export function payoutChecklist(setup: {
     const available = setup.availableAmountMinor ?? 0;
     const minimumDetail =
         minimum == null || !currency
-            ? "Your minimum appears after you choose a payout method."
+            ? words.earningsChecklistMinimumNone
             : available >= minimum
-              ? "You’ve reached the minimum payout."
-              : `${formatEarningsMinor(Math.max(0, minimum - available), currency)} more to request a payout.`;
+              ? words.earningsChecklistMinimumReached
+              : fillAppMarketWords(words.earningsChecklistMinimumMore, {amount: formatEarningsMinor(Math.max(0, minimum - available), currency)});
 
     return [
         {
             id: "setup",
-            title: "Payout method",
+            title: words.earningsChecklistSetupTitle,
             detail: setupDetail,
             isComplete: Boolean(setup.setupComplete),
         },
         {
             id: "legal",
-            title: "Eligibility",
+            title: words.earningsChecklistLegalTitle,
             detail:
                 setup.setupComplete || (done("legal_capacity") && done("monetization_profile_missing"))
-                    ? "Confirmed when you added your payout method"
-                    : "You’ll confirm eligibility when you add a payout method.",
+                    ? words.earningsChecklistLegalConfirmed
+                    : words.earningsChecklistLegalPending,
             isComplete: done("legal_capacity") && done("monetization_profile_missing"),
         },
         {
             id: "minimum",
-            title: "Minimum payout",
+            title: words.earningsChecklistMinimumTitle,
             detail: minimumDetail,
             isComplete: minimum != null && available >= minimum,
         },
@@ -404,43 +408,38 @@ export function hasAnyEarningsBalance(balances: EarningsCurrencyBalance[]): bool
     );
 }
 
+/** The English copy block, kept for callers that read it directly; the strings live in `app-market-words.ts`. */
 export const EARNINGS_COPY = {
-    homeSupporting:
-        "See what you’ve earned, when you’ll be paid, and anything needed for payout (like a payout method).",
-    emptyTitle: "No Earnings yet",
-    emptyBody: "Creator Rewards and other eligible AnimalDex earnings will appear here when available.",
-    creditsAreSeparateTitle: "Credits are separate",
-    creditsAreSeparateBody:
-        "Credits are AnimalDex virtual currency. They are not cash, cannot be withdrawn, and do not convert into Earnings.",
-    payoutsTitle: "Payouts",
-    payoutsComingLater: "Coming later",
-    availableNoPayoutNote:
-        "Your Available Earnings stay recorded here until a payout is completed.",
-    setUpPayoutsTitle: "Add payout method",
-    setUpPayoutsBody: "Choose where you'd like to receive your earnings.",
-    payoutsReadyTitle: "Payout method saved",
-    payoutsNotAvailableYet: "Payouts aren’t open for your account yet. Your balance remains recorded.",
-    requestPayoutTitle: "Payout",
-    requestPayoutCTA: "Request payout",
-    requestPayoutYouSend: "You send from Earnings",
-    requestPayoutYouReceive: "You’ll receive approximately",
-    requestPayoutMethod: "Payout method",
-    requestPayoutRate: "Exchange rate",
-    requestPayoutFee: "Fee",
-    requestPayoutFeeCovered: "Covered by AnimalDex",
-    requestPayoutEstimateNote:
-        "Estimated conversion. Final amount is confirmed when your payout is processed.",
-    requestPayoutHeldNote: "Your request is in review. We’ll update you when it’s paid.",
-    giftsSignal:
-        "Genuine Gift activity may contribute as one limited community-support signal. The Credit price of a Gift does not determine your reward.",
-    score: "AnimalDex Score is a public reputation metric. Creator Rewards use separate period-specific contribution calculations.",
-    pool: "Creator Rewards are allocated from an AnimalDex-funded reward pool. Gift prices, Credits, XP, and AnimalDex Score are not directly converted into cash.",
-    paymentModelNote: "Payouts are reviewed before they’re sent.",
-    dontSeeCountry: "Don’t see your country?",
-    comingSoonBody:
-        "We’re expanding payout support. You can keep earning — more countries will appear here when available.",
-    countryLabel: "Country or region",
-    currencyLabel: "Payout currency",
-    legalCapacityHint: "I confirm that I'm eligible to receive payouts to this account.",
-    privacyNote: "Your payment details are securely processed and aren’t displayed publicly.",
+    homeSupporting: APP_MARKET_WORDS_EN.earningsHomeSupporting,
+    emptyTitle: APP_MARKET_WORDS_EN.earningsEmptyTitle,
+    emptyBody: APP_MARKET_WORDS_EN.earningsEmptyBody,
+    creditsAreSeparateTitle: APP_MARKET_WORDS_EN.earningsCreditsSeparateTitle,
+    creditsAreSeparateBody: APP_MARKET_WORDS_EN.earningsCreditsSeparateBody,
+    payoutsTitle: APP_MARKET_WORDS_EN.earningsPayoutsTitle,
+    payoutsComingLater: APP_MARKET_WORDS_EN.earningsPayoutsComingLater,
+    availableNoPayoutNote: APP_MARKET_WORDS_EN.earningsAvailableNoPayoutNote,
+    setUpPayoutsTitle: APP_MARKET_WORDS_EN.earningsSetUpPayoutsTitle,
+    setUpPayoutsBody: APP_MARKET_WORDS_EN.earningsSetUpPayoutsBody,
+    payoutsReadyTitle: APP_MARKET_WORDS_EN.earningsPayoutsReadyTitle,
+    payoutsNotAvailableYet: APP_MARKET_WORDS_EN.earningsPayoutsNotAvailableYet,
+    requestPayoutTitle: APP_MARKET_WORDS_EN.earningsRequestPayoutTitle,
+    requestPayoutCTA: APP_MARKET_WORDS_EN.earningsRequestPayoutCta,
+    requestPayoutYouSend: APP_MARKET_WORDS_EN.earningsRequestPayoutYouSend,
+    requestPayoutYouReceive: APP_MARKET_WORDS_EN.earningsRequestPayoutYouReceive,
+    requestPayoutMethod: APP_MARKET_WORDS_EN.earningsRequestPayoutMethod,
+    requestPayoutRate: APP_MARKET_WORDS_EN.earningsRequestPayoutRate,
+    requestPayoutFee: APP_MARKET_WORDS_EN.earningsRequestPayoutFee,
+    requestPayoutFeeCovered: APP_MARKET_WORDS_EN.earningsRequestPayoutFeeCovered,
+    requestPayoutEstimateNote: APP_MARKET_WORDS_EN.earningsRequestPayoutEstimateNote,
+    requestPayoutHeldNote: APP_MARKET_WORDS_EN.earningsRequestPayoutHeldNote,
+    giftsSignal: APP_MARKET_WORDS_EN.earningsGiftsSignal,
+    score: APP_MARKET_WORDS_EN.earningsScoreNote,
+    pool: APP_MARKET_WORDS_EN.earningsPoolNote,
+    paymentModelNote: APP_MARKET_WORDS_EN.earningsPaymentModelNote,
+    dontSeeCountry: APP_MARKET_WORDS_EN.earningsDontSeeCountry,
+    comingSoonBody: APP_MARKET_WORDS_EN.earningsComingSoonBody,
+    countryLabel: APP_MARKET_WORDS_EN.earningsCountryLabel,
+    currencyLabel: APP_MARKET_WORDS_EN.earningsCurrencyLabel,
+    legalCapacityHint: APP_MARKET_WORDS_EN.earningsLegalCapacityHint,
+    privacyNote: APP_MARKET_WORDS_EN.earningsPrivacyNote,
 } as const;

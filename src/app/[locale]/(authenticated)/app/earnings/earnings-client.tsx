@@ -2,7 +2,6 @@
 
 import {useEffect, useState} from "react";
 import {
-    EARNINGS_COPY,
     eligibilityTitle,
     formatEarningsMinor,
     hasAnyEarningsBalance,
@@ -14,6 +13,7 @@ import {
     type EarningEntry,
     type EarningsCurrencyBalance,
 } from "@/lib/earnings";
+import {fillAppMarketWords, type AppMarketWords} from "@/lib/app-market-words";
 
 type PayoutCorridor = {
     id?: string;
@@ -112,44 +112,44 @@ type Payload = {
     payoutSetup?: PayoutSetup | null;
 };
 
-function activitySourceLabel(sourceType: string): string {
+function activitySourceLabel(sourceType: string, words: AppMarketWords): string {
     switch (sourceType) {
         case "creator_reward":
-            return "Creator Rewards";
+            return words.earningsSourceCreatorRewards;
         case "guide_settlement":
-            return "Guide earning";
+            return words.earningsSourceGuide;
         case "campaign_reward":
-            return "Sponsored Challenge";
+            return words.earningsSourceCampaign;
         case "payout":
-            return "Payout";
+            return words.earningsSourcePayout;
         case "adjustment":
-            return "Adjustment";
+            return words.earningsSourceAdjustment;
         default:
-            return "Earnings";
+            return words.earningsSourceDefault;
     }
 }
 
-function activityStatusLabel(status: string): string {
+function activityStatusLabel(status: string, words: AppMarketWords): string {
     switch (status.toLowerCase()) {
         case "pending":
-            return "Pending";
+            return words.earningsStatusPending;
         case "available":
-            return "Available";
+            return words.earningsStatusAvailable;
         case "held":
-            return "Held for payout";
+            return words.earningsStatusHeld;
         case "paid":
-            return "Paid";
+            return words.earningsStatusPaid;
         case "adjustment":
-            return "Adjustment";
+            return words.earningsStatusAdjustment;
         case "reversed":
         case "reversal":
-            return "Reversal";
+            return words.earningsStatusReversal;
         default:
             return status.replaceAll("_", " ");
     }
 }
 
-function ProgressRing({fraction}: {fraction: number}) {
+function ProgressRing({fraction, elapsedLabel}: {fraction: number; elapsedLabel: string}) {
     const clamped = Math.min(1, Math.max(0, fraction));
     const r = 36;
     const c = 2 * Math.PI * r;
@@ -173,7 +173,7 @@ function ProgressRing({fraction}: {fraction: number}) {
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-lg font-bold tabular-nums">{Math.round(clamped * 100)}%</span>
-                <span className="text-[10px] uppercase tracking-wide text-white/40">elapsed</span>
+                <span className="text-[10px] uppercase tracking-wide text-white/40">{elapsedLabel}</span>
             </div>
         </div>
     );
@@ -218,7 +218,7 @@ function SignalBar({
     );
 }
 
-export function EarningsClient() {
+export function EarningsClient({words}: {words: AppMarketWords}) {
     const [data, setData] = useState<Payload | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
@@ -248,7 +248,7 @@ export function EarningsClient() {
     async function reload() {
         const res = await fetch("/api/app/earnings", {cache: "no-store"});
         const json = await res.json();
-        if (!res.ok) throw new Error(json.error || "Failed to load Earnings");
+        if (!res.ok) throw new Error(json.error || words.earningsErrorLoad);
         setData(json);
     }
 
@@ -258,7 +258,7 @@ export function EarningsClient() {
             try {
                 await reload();
             } catch (e) {
-                if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load Earnings");
+                if (!cancelled) setError(e instanceof Error ? e.message : words.earningsErrorLoad);
             } finally {
                 if (!cancelled) setLoading(false);
             }
@@ -275,7 +275,7 @@ export function EarningsClient() {
     const setupComplete = Boolean(setup?.setupComplete);
     const showPayoutCard = hasAvailable || setupComplete || showSetup;
     const progress = data?.periodProgress ?? null;
-    const checklist = payoutChecklist(setup ?? {});
+    const checklist = payoutChecklist(setup ?? {}, words);
     const checklistDone = checklist.filter((i) => i.isComplete).length;
     const accent =
         progress?.eligibility.state === "participating" || progress?.eligibility.state === "period_closing";
@@ -324,7 +324,7 @@ export function EarningsClient() {
                 cache: "no-store",
             });
             const json = await res.json();
-            if (!res.ok) throw new Error(json.error || "Failed to load payment fields");
+            if (!res.ok) throw new Error(json.error || words.earningsErrorFields);
             const fields = (Array.isArray(json.requirements?.fields) ? json.requirements.fields : []).map(
                 (f: Record<string, unknown>) =>
                     ({
@@ -337,7 +337,7 @@ export function EarningsClient() {
             for (const f of fields) next[f.key] = String(f.defaultValue ?? "");
             setFieldValues(next);
         } catch (e) {
-            setSetupError(e instanceof Error ? e.message : "Failed to load payment fields");
+            setSetupError(e instanceof Error ? e.message : words.earningsErrorFields);
         } finally {
             setFieldsLoading(false);
         }
@@ -346,7 +346,7 @@ export function EarningsClient() {
     async function submitSetup(event: React.FormEvent) {
         event.preventDefault();
         if (!selectedCorridorId) {
-            setSetupError("Select a country first.");
+            setSetupError(words.earningsErrorSelectCountry);
             return;
         }
         setSetupBusy(true);
@@ -362,13 +362,13 @@ export function EarningsClient() {
                 }),
             });
             const json = await res.json();
-            if (!res.ok) throw new Error(json.error || "Setup failed");
+            if (!res.ok) throw new Error(json.error || words.earningsErrorSetup);
             setShowSetup(false);
             setFieldValues({});
             setLegalCapacityAttested(false);
             await reload();
         } catch (e) {
-            setSetupError(e instanceof Error ? e.message : "Setup failed");
+            setSetupError(e instanceof Error ? e.message : words.earningsErrorSetup);
         } finally {
             setSetupBusy(false);
         }
@@ -419,11 +419,11 @@ export function EarningsClient() {
                 }),
             });
             const json = await res.json();
-            if (!res.ok) throw new Error(json.error || "Request failed");
-            setRequestMessage(EARNINGS_COPY.requestPayoutHeldNote);
+            if (!res.ok) throw new Error(json.error || words.earningsErrorRequest);
+            setRequestMessage(words.earningsRequestPayoutHeldNote);
             await reload();
         } catch (e) {
-            setRequestError(e instanceof Error ? e.message : "Request failed");
+            setRequestError(e instanceof Error ? e.message : words.earningsErrorRequest);
         } finally {
             setRequestBusy(false);
         }
@@ -431,10 +431,10 @@ export function EarningsClient() {
 
     return (
         <main className="mx-auto min-h-screen max-w-3xl bg-black px-4 py-8 text-white">
-            <h1 className="font-display text-3xl font-bold">Earnings</h1>
-            <p className="mt-2 text-sm text-white/60">{EARNINGS_COPY.homeSupporting}</p>
+            <h1 className="font-display text-3xl font-bold">{words.earningsTitle}</h1>
+            <p className="mt-2 text-sm text-white/60">{words.earningsHomeSupporting}</p>
 
-            {loading && <p className="mt-10 text-white/50">Loading…</p>}
+            {loading && <p className="mt-10 text-white/50">{words.earningsLoading}</p>}
             {error && <p className="mt-10 text-sm text-white/60">{error}</p>}
 
             {!loading && !error && data && (
@@ -449,10 +449,10 @@ export function EarningsClient() {
                                 }`}
                             >
                                 <p className="text-xs font-bold uppercase tracking-wide text-white/40">
-                                    Creator Rewards
+                                    {words.earningsCreatorRewards}
                                 </p>
                                 <h2 className="mt-1 text-xl font-bold">
-                                    {eligibilityTitle(progress.eligibility.state)}
+                                    {eligibilityTitle(progress.eligibility.state, words)}
                                 </h2>
                                 {progress.eligibility.message && (
                                     <p className="mt-2 text-sm text-white/60">{progress.eligibility.message}</p>
@@ -462,12 +462,12 @@ export function EarningsClient() {
                             <section className="border border-white/10 bg-white/[0.04] p-5">
                                 {progress.period ? (
                                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                                        <ProgressRing fraction={progress.period.timelineFraction ?? 0} />
+                                        <ProgressRing fraction={progress.period.timelineFraction ?? 0} elapsedLabel={words.earningsElapsed} />
                                         <div className="min-w-0 flex-1 space-y-2">
                                             <div className="flex items-start justify-between gap-3">
                                                 <div>
                                                     <p className="font-semibold">{progress.period.displayName}</p>
-                                                    <p className="text-xs text-white/40">Reward period</p>
+                                                    <p className="text-xs text-white/40">{words.earningsRewardPeriod}</p>
                                                 </div>
                                                 {progress.period.poolAmountMinor != null &&
                                                     progress.period.poolAmountMinor > 0 && (
@@ -478,27 +478,26 @@ export function EarningsClient() {
                                                                     progress.period.currencyCode,
                                                                 )}
                                                             </p>
-                                                            <p className="text-xs text-white/40">Pool</p>
+                                                            <p className="text-xs text-white/40">{words.earningsPoolLabel}</p>
                                                         </div>
                                                     )}
                                             </div>
                                             <p className="text-sm text-white/55">
                                                 {(progress.period.daysRemaining ?? 0) <= 0
-                                                    ? "Ends soon"
-                                                    : `${Math.round(progress.period.daysRemaining ?? 0)} days left`}
+                                                    ? words.earningsEndsSoon
+                                                    : fillAppMarketWords(words.earningsDaysLeft, {days: Math.round(progress.period.daysRemaining ?? 0)})}
                                                 {" · "}
-                                                {progress.activity.liveCaptureCount} live captures
+                                                {fillAppMarketWords(words.earningsLiveCaptures, {count: progress.activity.liveCaptureCount})}
                                                 {" · "}
-                                                {progress.activity.uniqueSpeciesCount} species
+                                                {fillAppMarketWords(words.earningsSpecies, {count: progress.activity.uniqueSpeciesCount})}
                                             </p>
                                         </div>
                                     </div>
                                 ) : (
                                     <div>
-                                        <p className="font-semibold">No open reward period</p>
+                                        <p className="font-semibold">{words.earningsNoPeriodTitle}</p>
                                         <p className="mt-1 text-sm text-white/50">
-                                            When AnimalDex opens the next period, your live captures and diversity
-                                            will fill these meters.
+                                            {words.earningsNoPeriodBody}
                                         </p>
                                     </div>
                                 )}
@@ -507,10 +506,9 @@ export function EarningsClient() {
                             {progress.period && progress.signals.length > 0 && (
                                 <section className="space-y-4 border border-white/10 bg-white/[0.04] p-5">
                                     <div>
-                                        <h2 className="text-lg font-bold">Your contribution signals</h2>
+                                        <h2 className="text-lg font-bold">{words.earningsSignalsTitle}</h2>
                                         <p className="mt-1 text-xs text-white/40">
-                                            Visual progress only — not a payout estimate. Shares are calculated when
-                                            the period ends.
+                                            {words.earningsSignalsNote}
                                         </p>
                                     </div>
                                     {progress.signals.map((s) => (
@@ -529,7 +527,7 @@ export function EarningsClient() {
 
                             <section className="border border-white/10 bg-white/[0.04] p-5">
                                 <div className="flex items-center justify-between gap-3">
-                                    <h2 className="text-lg font-bold">Set up payouts</h2>
+                                    <h2 className="text-lg font-bold">{words.earningsSetUpPayoutsHeading}</h2>
                                     <span className="text-sm font-bold text-primary-500">
                                         {checklistDone}/{checklist.length}
                                     </span>
@@ -569,25 +567,25 @@ export function EarningsClient() {
                         data.balances.map((b) => (
                             <section key={b.currencyCode} className="border border-white/10 bg-white/[0.04] p-5">
                                 <p className="text-xs font-bold uppercase tracking-wide text-white/40">{b.currencyCode}</p>
-                                <p className="mt-2 text-sm text-white/50">Available</p>
+                                <p className="mt-2 text-sm text-white/50">{words.earningsAvailable}</p>
                                 <p className="text-3xl font-bold tabular-nums">
                                     {formatEarningsMinor(b.availableAmountMinor, b.currencyCode)}
                                 </p>
                                 <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
                                     <div>
-                                        <p className="text-white/40">Pending</p>
+                                        <p className="text-white/40">{words.earningsPending}</p>
                                         <p className="font-semibold">
                                             {formatEarningsMinor(b.pendingAmountMinor, b.currencyCode)}
                                         </p>
                                     </div>
                                     <div>
-                                        <p className="text-white/40">Held</p>
+                                        <p className="text-white/40">{words.earningsHeld}</p>
                                         <p className="font-semibold">
                                             {formatEarningsMinor(b.heldAmountMinor, b.currencyCode)}
                                         </p>
                                     </div>
                                     <div>
-                                        <p className="text-white/40">Lifetime</p>
+                                        <p className="text-white/40">{words.earningsLifetime}</p>
                                         <p className="font-semibold">
                                             {formatEarningsMinor(b.lifetimeEarnedAmountMinor, b.currencyCode)}
                                         </p>
@@ -598,7 +596,7 @@ export function EarningsClient() {
 
                     {showPayoutCard && (
                         <section className="border border-white/10 bg-white/[0.03] p-4">
-                            <p className="text-xs font-bold uppercase text-white/40">{EARNINGS_COPY.payoutsTitle}</p>
+                            <p className="text-xs font-bold uppercase text-white/40">{words.earningsPayoutsTitle}</p>
                             {scrubConsumerPayoutCopy(setup?.blockerTitle) && (!setupComplete || !setup?.payoutsEnabled) && (
                                 <>
                                     <p className="mt-1 font-semibold text-white">{scrubConsumerPayoutCopy(setup?.blockerTitle)}</p>
@@ -609,7 +607,7 @@ export function EarningsClient() {
                             )}
                             {setupComplete ? (
                                 <>
-                                    <p className="mt-1 font-semibold text-white">{EARNINGS_COPY.payoutsReadyTitle}</p>
+                                    <p className="mt-1 font-semibold text-white">{words.earningsPayoutsReadyTitle}</p>
                                     {setup?.maskedDestination && (
                                         <p className="mt-1 text-sm text-white/60">{setup.maskedDestination}</p>
                                     )}
@@ -620,12 +618,11 @@ export function EarningsClient() {
                                     )}
                                     {setup?.targetPayBy && (setup.availableAmountMinor ?? 0) > 0 ? (
                                         <p className="mt-2 text-sm font-semibold text-primary-400">
-                                            Target pay by {setup.targetPayBy}
+                                            {fillAppMarketWords(words.earningsTargetPayBy, {date: setup.targetPayBy})}
                                         </p>
                                     ) : (
                                         <p className="mt-2 text-sm text-white/45">
-                                            We aim to pay within {setup?.payoutSlaDays ?? 14} days after your balance
-                                            becomes Available. {EARNINGS_COPY.paymentModelNote}
+                                            {fillAppMarketWords(words.earningsPayWithin, {days: setup?.payoutSlaDays ?? 14, note: words.earningsPaymentModelNote})}
                                         </p>
                                     )}
                                     {setup?.payoutsEnabled &&
@@ -637,12 +634,12 @@ export function EarningsClient() {
                                                     onClick={() => void openRequestSheet()}
                                                     className="bg-primary-400 px-4 py-2.5 text-sm font-black text-canvas-950"
                                                 >
-                                                    {EARNINGS_COPY.requestPayoutTitle}
+                                                    {words.earningsRequestPayoutTitle}
                                                 </button>
                                                 {showRequestSheet && (
                                                     <div className="space-y-3 border border-white/10 bg-black/40 p-3">
                                                         <div>
-                                                            <p className="text-xs text-white/45">{EARNINGS_COPY.requestPayoutYouSend}</p>
+                                                            <p className="text-xs text-white/45">{words.earningsRequestPayoutYouSend}</p>
                                                             <p className="font-bold">
                                                                 {formatEarningsMinor(
                                                                     primaryBalance!.availableAmountMinor,
@@ -655,7 +652,7 @@ export function EarningsClient() {
                                                             estimate.targetCurrency && (
                                                                 <>
                                                                     <div>
-                                                                        <p className="text-xs text-white/45">{EARNINGS_COPY.requestPayoutYouReceive}</p>
+                                                                        <p className="text-xs text-white/45">{words.earningsRequestPayoutYouReceive}</p>
                                                                         <p className="font-bold">
                                                                             {formatEarningsMinor(
                                                                                 estimate.targetAmountMinor,
@@ -665,20 +662,20 @@ export function EarningsClient() {
                                                                     </div>
                                                                     {estimate.exchangeRate != null && (
                                                                         <div>
-                                                                            <p className="text-xs text-white/45">{EARNINGS_COPY.requestPayoutRate}</p>
+                                                                            <p className="text-xs text-white/45">{words.earningsRequestPayoutRate}</p>
                                                                             <p className="font-semibold">{estimate.exchangeRate.toFixed(4)}</p>
                                                                         </div>
                                                                     )}
                                                                     <div>
-                                                                        <p className="text-xs text-white/45">{EARNINGS_COPY.requestPayoutFee}</p>
-                                                                        <p className="font-semibold">{EARNINGS_COPY.requestPayoutFeeCovered}</p>
+                                                                        <p className="text-xs text-white/45">{words.earningsRequestPayoutFee}</p>
+                                                                        <p className="font-semibold">{words.earningsRequestPayoutFeeCovered}</p>
                                                                     </div>
-                                                                    <p className="text-xs text-white/45">{EARNINGS_COPY.requestPayoutEstimateNote}</p>
+                                                                    <p className="text-xs text-white/45">{words.earningsRequestPayoutEstimateNote}</p>
                                                                 </>
                                                             )}
                                                         {setup?.maskedDestination && (
                                                             <div>
-                                                                <p className="text-xs text-white/45">{EARNINGS_COPY.requestPayoutMethod}</p>
+                                                                <p className="text-xs text-white/45">{words.earningsRequestPayoutMethod}</p>
                                                                 <p className="font-semibold">{setup.maskedDestination}</p>
                                                             </div>
                                                         )}
@@ -690,20 +687,20 @@ export function EarningsClient() {
                                                             onClick={() => void requestPayout()}
                                                             className="bg-primary-400 px-4 py-2.5 text-sm font-black text-canvas-950 disabled:opacity-50"
                                                         >
-                                                            {requestBusy ? "Requesting…" : EARNINGS_COPY.requestPayoutCTA}
+                                                            {requestBusy ? words.earningsRequesting : words.earningsRequestPayoutCta}
                                                         </button>
                                                     </div>
                                                 )}
                                             </div>
                                         )}
                                     {!setup?.payoutsEnabled && (
-                                        <p className="mt-2 text-sm text-white/45">{EARNINGS_COPY.payoutsNotAvailableYet}</p>
+                                        <p className="mt-2 text-sm text-white/45">{words.earningsPayoutsNotAvailableYet}</p>
                                     )}
                                 </>
                             ) : (
                                 <>
-                                    <p className="mt-1 font-semibold text-white">{EARNINGS_COPY.setUpPayoutsTitle}</p>
-                                    <p className="mt-1 text-sm text-white/55">{EARNINGS_COPY.setUpPayoutsBody}</p>
+                                    <p className="mt-1 font-semibold text-white">{words.earningsSetUpPayoutsTitle}</p>
+                                    <p className="mt-1 text-sm text-white/55">{words.earningsSetUpPayoutsBody}</p>
                                     {!showSetup && (
                                         <button
                                             type="button"
@@ -712,21 +709,21 @@ export function EarningsClient() {
                                             disabled={!setup?.setupProviderReady || enabledCorridors.length === 0}
                                         >
                                             {setup?.setupProviderReady && enabledCorridors.length > 0
-                                                ? EARNINGS_COPY.setUpPayoutsTitle
-                                                : EARNINGS_COPY.payoutsNotAvailableYet}
+                                                ? words.earningsSetUpPayoutsTitle
+                                                : words.earningsPayoutsNotAvailableYet}
                                         </button>
                                     )}
                                     {showSetup && setup?.setupProviderReady && (
                                         <form className="mt-4 space-y-3" onSubmit={submitSetup}>
                                             <label className="block text-xs text-white/45">
-                                                {EARNINGS_COPY.countryLabel}
+                                                {words.earningsCountryLabel}
                                                 <select
                                                     className="mt-1 w-full border border-white/15 bg-black px-3 py-2 text-sm text-white"
                                                     value={selectedCountryCode}
                                                     onChange={(e) => applyCountry(e.target.value)}
                                                     required
                                                 >
-                                                    <option value="">Select…</option>
+                                                    <option value="">{words.earningsSelect}</option>
                                                     {countries.map((c) => (
                                                         <option key={c.code} value={c.code}>{c.name}</option>
                                                     ))}
@@ -734,7 +731,7 @@ export function EarningsClient() {
                                             </label>
                                             {selectedCountryCode && currenciesForCountry.length > 1 && (
                                                 <label className="block text-xs text-white/45">
-                                                    {EARNINGS_COPY.currencyLabel}
+                                                    {words.earningsCurrencyLabel}
                                                     <select
                                                         className="mt-1 w-full border border-white/15 bg-black px-3 py-2 text-sm text-white"
                                                         value={selectedCorridorId}
@@ -745,7 +742,7 @@ export function EarningsClient() {
                                                         }}
                                                         required
                                                     >
-                                                        <option value="">Select…</option>
+                                                        <option value="">{words.earningsSelect}</option>
                                                         {currenciesForCountry.map((c) => (
                                                             <option key={c.id} value={c.id}>
                                                                 {c.currencyCode || c.currencies[0] || "—"}
@@ -756,26 +753,26 @@ export function EarningsClient() {
                                             )}
                                             {selectedCountryCode && currenciesForCountry.length === 1 && (
                                                 <p className="text-sm text-white/60">
-                                                    {EARNINGS_COPY.currencyLabel}: {currenciesForCountry[0]?.currencyCode || currenciesForCountry[0]?.currencies[0]}
+                                                    {words.earningsCurrencyLabel}: {currenciesForCountry[0]?.currencyCode || currenciesForCountry[0]?.currencies[0]}
                                                 </p>
                                             )}
                                             <button type="button" className="text-xs text-white/45 underline-offset-2 hover:underline" onClick={() => setShowComingSoon((v) => !v)}>
-                                                {EARNINGS_COPY.dontSeeCountry}
+                                                {words.earningsDontSeeCountry}
                                             </button>
                                             {showComingSoon && (
                                                 <p className="text-xs text-white/45">
-                                                    {EARNINGS_COPY.comingSoonBody}
+                                                    {words.earningsComingSoonBody}
                                                     {comingSoonNames.length > 0 ? ` ${comingSoonNames.slice(0, 12).join(" · ")}` : ""}
                                                 </p>
                                             )}
-                                            {fieldsLoading && <p className="text-sm text-white/45">Loading fields…</p>}
+                                            {fieldsLoading && <p className="text-sm text-white/45">{words.earningsLoadingFields}</p>}
                                             {(["bank", "address"] as const).map((section) => {
                                                 const sectionFields = fieldDefs.filter((f) => fieldPresentationSection(f) === section);
                                                 if (sectionFields.length === 0) return null;
                                                 return (
                                                     <div key={section} className="space-y-3 border-t border-white/10 pt-4">
                                                         <p className="text-sm font-semibold text-white/80">
-                                                            {section === "bank" ? "Bank details" : "Address"}
+                                                            {section === "bank" ? words.earningsBankDetails : words.earningsAddress}
                                                         </p>
                                                         {sectionFields.map((field) => (
                                                             <label key={field.key} className="block text-xs text-white/45">
@@ -794,7 +791,7 @@ export function EarningsClient() {
                                                                         onChange={(e) => setFieldValues((v) => ({...v, [field.key]: e.target.value}))}
                                                                         required={field.required}
                                                                     >
-                                                                        <option value="">Select…</option>
+                                                                        <option value="">{words.earningsSelect}</option>
                                                                         {field.options.map((opt) => (
                                                                             <option key={opt.value} value={opt.value}>
                                                                                 {opt.label}
@@ -820,19 +817,19 @@ export function EarningsClient() {
                                                 );
                                             })}
                                             <div className="space-y-3 border-t border-white/10 pt-4">
-                                                <p className="text-sm font-semibold text-white/80">Confirmation</p>
+                                                <p className="text-sm font-semibold text-white/80">{words.earningsConfirmation}</p>
                                                 <label className="flex items-start gap-2 text-sm text-white/70">
                                                     <input type="checkbox" checked={legalCapacityAttested} onChange={(e) => setLegalCapacityAttested(e.target.checked)} />
-                                                    {EARNINGS_COPY.legalCapacityHint}
+                                                    {words.earningsLegalCapacityHint}
                                                 </label>
-                                                <p className="text-xs text-white/40">{EARNINGS_COPY.privacyNote}</p>
+                                                <p className="text-xs text-white/40">{words.earningsPrivacyNote}</p>
                                                 {setupError && <p className="text-sm text-rose-300">{setupError}</p>}
                                                 <button
                                                     type="submit"
                                                     disabled={setupBusy || !legalCapacityAttested || !selectedCorridorId || fieldsLoading}
                                                     className="bg-primary-400 px-4 py-2.5 text-sm font-black text-canvas-950 disabled:opacity-50"
                                                 >
-                                                    {setupBusy ? "Saving…" : EARNINGS_COPY.setUpPayoutsTitle}
+                                                    {setupBusy ? words.earningsSaving : words.earningsSetUpPayoutsTitle}
                                                 </button>
                                             </div>
                                         </form>
@@ -844,7 +841,7 @@ export function EarningsClient() {
 
                     {data.creatorRewardReceipts.length > 0 && (
                         <section>
-                            <h2 className="text-lg font-bold">Reward receipts</h2>
+                            <h2 className="text-lg font-bold">{words.earningsReceiptsTitle}</h2>
                             <ul className="mt-3 space-y-2">
                                 {data.creatorRewardReceipts.map((r) => (
                                     <li
@@ -859,9 +856,9 @@ export function EarningsClient() {
                                                     ["calculating", "calculated", "finalized"].includes(status) &&
                                                     (r.amountMinor === 0 || status === "calculating" || status === "calculated");
                                                 if (proposal) {
-                                                    if (status === "finalized") return "Reward confirmed · Not in Earnings yet";
-                                                    if (status === "calculated") return "Calculated · Not in Earnings yet";
-                                                    return "Being finalized · Not in Earnings yet";
+                                                    if (status === "finalized") return words.earningsReceiptConfirmed;
+                                                    if (status === "calculated") return words.earningsReceiptCalculated;
+                                                    return words.earningsReceiptFinalizing;
                                                 }
                                                 return `${r.status} · ${formatEarningsMinor(r.amountMinor, r.currencyCode)}`;
                                             })()}
@@ -873,9 +870,9 @@ export function EarningsClient() {
                     )}
 
                     <section>
-                        <h2 className="text-lg font-bold">History</h2>
+                        <h2 className="text-lg font-bold">{words.earningsHistoryTitle}</h2>
                         {activity.length === 0 ? (
-                            <p className="mt-2 text-sm text-white/50">No Earnings history yet.</p>
+                            <p className="mt-2 text-sm text-white/50">{words.earningsHistoryEmpty}</p>
                         ) : (
                             <ul className="mt-3 space-y-2">
                                 {activity.slice(0, 20).map((e) => (
@@ -886,7 +883,7 @@ export function EarningsClient() {
                                         <div>
                                             <p className="font-semibold">{e.displayTitle}</p>
                                             <p className="text-xs text-white/45">
-                                                {activitySourceLabel(e.sourceType)} · {activityStatusLabel(e.currentStatus)}
+                                                {activitySourceLabel(e.sourceType, words)} · {activityStatusLabel(e.currentStatus, words)}
                                             </p>
                                         </div>
                                         <p className="font-bold tabular-nums">
@@ -901,11 +898,11 @@ export function EarningsClient() {
             )}
 
             <section className="mt-10 border border-white/10 bg-white/[0.03] p-4">
-                <p className="font-bold">{EARNINGS_COPY.creditsAreSeparateTitle}</p>
-                <p className="mt-1 text-sm text-white/55">{EARNINGS_COPY.creditsAreSeparateBody}</p>
-                <p className="mt-3 text-sm text-white/45">{EARNINGS_COPY.giftsSignal}</p>
-                <p className="mt-2 text-sm text-white/45">{EARNINGS_COPY.score}</p>
-                <p className="mt-2 text-sm text-white/45">{EARNINGS_COPY.pool}</p>
+                <p className="font-bold">{words.earningsCreditsSeparateTitle}</p>
+                <p className="mt-1 text-sm text-white/55">{words.earningsCreditsSeparateBody}</p>
+                <p className="mt-3 text-sm text-white/45">{words.earningsGiftsSignal}</p>
+                <p className="mt-2 text-sm text-white/45">{words.earningsScoreNote}</p>
+                <p className="mt-2 text-sm text-white/45">{words.earningsPoolNote}</p>
             </section>
         </main>
     );

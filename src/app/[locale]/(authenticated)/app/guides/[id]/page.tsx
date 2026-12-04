@@ -3,6 +3,8 @@ import GuideEditorClient from "@/app/[locale]/(authenticated)/app/guides/[id]/gu
 import {getAuthenticatedAppContext} from "@/data/authenticated-app";
 import {getMyWildlifeGuide} from "@/data/virtual-wildlife-guides";
 import {isUuid} from "@/lib/virtual-wildlife-guides";
+import {loadLocaleMessages} from "@/loaders/locale";
+import {appGuidesWords} from "@/lib/app-guides-words";
 
 export const dynamic = "force-dynamic";
 
@@ -12,5 +14,6 @@ export default async function GuideEditorPage({params}: {params: {locale: string
     if (!isUuid(params.id)) notFound();
     const guide = await getMyWildlifeGuide(params.id);
     if (!guide) notFound();
-    return <GuideEditorClient initial={guide} />;
+    const messages = await loadLocaleMessages(params.locale).catch(() => null);
+    return <GuideEditorClient initial={guide} words={appGuidesWords(messages?.appGuides)} />;
 }

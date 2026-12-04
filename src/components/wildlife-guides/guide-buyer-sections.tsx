@@ -13,8 +13,6 @@ import {
 import {openPaddleTransactionCheckout, type PaddleRuntimeEnvironment} from "@/lib/paddle-checkout";
 import {
     GUIDE_BUYER_TERMS_PATH,
-    GUIDE_DISCLAIMER,
-    GUIDE_INCLUDED,
     formatGuideDate,
     formatGuideDateTime,
     formatGuidePrice,
@@ -25,6 +23,7 @@ import {
     type GuideDetail,
     type GuidePurchase
 } from "@/lib/virtual-wildlife-guides";
+import {APP_GUIDES_WORDS_EN, fillGuideWords, guideRarityWord, guideWordsAround, type AppGuidesWords} from "@/lib/app-guides-words";
 
 /**
  * The part of a guide page that depends on who is looking (iOS
@@ -66,11 +65,13 @@ async function fetchViewerGuide(id: string): Promise<GuideDetail | null> {
 const primaryButton = "inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-extrabold text-black transition hover:opacity-90 disabled:opacity-50";
 const secondaryButton = "inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/[0.06] disabled:opacity-50";
 
-export default function GuideBuyerSections({initial, locale = "en", viewerLoaded = false}: {
+export default function GuideBuyerSections({initial, locale = "en", viewerLoaded = false, words = APP_GUIDES_WORDS_EN}: {
     initial: GuideDetail;
     locale?: string;
     /** The guide is already the signed-in viewer's version (the bought-guides page). */
     viewerLoaded?: boolean;
+    /** The reader's words; English on the public pages, which don't pass them. */
+    words?: AppGuidesWords;
 }) {
     const [guide, setGuide] = useState(initial);
     const [viewer, setViewer] = useState<Viewer | undefined>(undefined);
@@ -100,16 +101,17 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
     const privateLayer = guide.hasPrivateAccess ? guide.private : undefined;
     const hasPrivate = Boolean(privateLayer && ((privateLayer.contacts?.length ?? 0) > 0 || privateLayer.notes?.trim()));
     const isAuthor = Boolean(viewer && guide.seller?.userId === viewer.id);
+    const included = [words.included1, words.included2, words.included3, words.included4];
 
     return (
         <>
             <GuideBandHeader
                 id="species"
-                title={guide.hasPrivateAccess ? "The author's notes" : "What the author found"}
+                title={guide.hasPrivateAccess ? words.authorsNotes : words.authorFound}
                 trailing={guide.hasPrivateAccess ? null : (
                     <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white/45">
                         <GuideGlyph name="lock" className="h-3 w-3" />
-                        Notes unlock with the guide
+                        {words.notesUnlock}
                     </span>
                 )}
             />
@@ -128,11 +130,11 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-semibold text-white">{name}</span>
                                 <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                    <RarityLabel rarity={animal.rarity} />
+                                    <RarityLabel rarity={animal.rarity} label={guideRarityWord(words, animal.rarity)} />
                                     {animal.threatened && animal.conservationTier ? (
                                         <span className="text-[10px] font-semibold text-[#FF9F0A]">{animal.conservationTier}</span>
                                     ) : null}
-                                    {animal.captureCount > 1 ? <span className="text-[10px] text-white/45">Seen {animal.captureCount}×</span> : null}
+                                    {animal.captureCount > 1 ? <span className="text-[10px] text-white/45">{fillGuideWords(words.seen, {count: animal.captureCount})}</span> : null}
                                 </span>
                             </span>
                         </div>
@@ -145,7 +147,7 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
 
             {hasPrivate && privateLayer ? (
                 <>
-                    <GuideBandHeader title="Local contacts" />
+                    <GuideBandHeader title={words.localContacts} />
                     <div className={`${GUIDE_BAND} grid gap-3 px-[18px] py-4`}>
                         {(privateLayer.contacts ?? []).map((contact, index) => (
                             <div key={`${contact.name}-${index}`}>
@@ -159,11 +161,11 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
                 </>
             ) : null}
 
-            <GuideBandHeader id="included" title="What you get" />
+            <GuideBandHeader id="included" title={words.whatYouGet} />
             <div className={`${GUIDE_BAND} px-[18px] py-4`}>
                 <ul className="grid gap-3">
-                    {GUIDE_INCLUDED.map((line, index) => (
-                        <li key={line} className="flex items-start gap-3 text-sm leading-6 text-white">
+                    {included.map((line, index) => (
+                        <li key={index} className="flex items-start gap-3 text-sm leading-6 text-white">
                             <span className="mt-0.5 shrink-0" style={{color: GUIDE_NEON}}>
                                 <GuideGlyph name={(["people", "pin", "chat", "note"] as const)[index]} className="h-5 w-5" />
                             </span>
@@ -173,26 +175,26 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
                 </ul>
                 <div className="mt-4">
                     {isAuthor ? (
-                        <AuthorState guide={guide} locale={locale} />
+                        <AuthorState guide={guide} locale={locale} words={words} />
                     ) : guide.purchase && purchaseIsActive(guide.purchase) ? (
-                        <BoughtState guide={guide} purchase={guide.purchase} locale={locale} onChange={setGuide} />
+                        <BoughtState guide={guide} purchase={guide.purchase} locale={locale} onChange={setGuide} words={words} />
                     ) : guide.forSale === false ? (
                         // Public, but purchases are off or sales paused after a missed reply.
                         <div>
                             <p className="font-display text-2xl font-bold text-white">{formatGuidePrice(guide.amountMinor, guide.currencyCode, locale)}</p>
-                            <p className="mt-1 text-xs text-white/60">This guide isn&rsquo;t for sale right now.</p>
+                            <p className="mt-1 text-xs text-white/60">{words.notForSale}</p>
                         </div>
                     ) : viewer === undefined ? (
-                        <PriceLine guide={guide} locale={locale} />
+                        <PriceLine guide={guide} locale={locale} words={words} />
                     ) : (
-                        <BuyState guide={guide} viewer={viewer} locale={locale} onChange={setGuide} />
+                        <BuyState guide={guide} viewer={viewer} locale={locale} onChange={setGuide} words={words} />
                     )}
                 </div>
             </div>
             <p className={`${GUIDE_BAND} px-[18px] py-4 text-[11px] leading-5 text-white/45`} style={{backgroundColor: "rgba(31,31,31,0.5)"}}>
-                {GUIDE_DISCLAIMER}
+                {words.disclaimer}
             </p>
-            {!isAuthor && !purchaseIsActive(guide.purchase) && guide.forSale !== false ? <StickyBuyBar guide={guide} locale={locale} /> : null}
+            {!isAuthor && !purchaseIsActive(guide.purchase) && guide.forSale !== false ? <StickyBuyBar guide={guide} locale={locale} words={words} /> : null}
         </>
     );
 }
@@ -201,7 +203,7 @@ export default function GuideBuyerSections({initial, locale = "en", viewerLoaded
  * Pinned to the bottom of the screen until What you get (where buying
  * happens) scrolls into view; tapping it goes there.
  */
-function StickyBuyBar({guide, locale}: {guide: GuideDetail; locale: string}) {
+function StickyBuyBar({guide, locale, words}: {guide: GuideDetail; locale: string; words: AppGuidesWords}) {
     const [hidden, setHidden] = useState(false);
     useEffect(() => {
         const target = document.getElementById("included");
@@ -224,44 +226,45 @@ function StickyBuyBar({guide, locale}: {guide: GuideDetail; locale: string}) {
                     className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-5 py-2.5 text-sm font-extrabold text-black transition hover:opacity-90"
                     style={{backgroundColor: GUIDE_NEON}}
                 >
-                    Buy guide
+                    {words.buyGuide}
                 </a>
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-base font-extrabold text-white sm:text-lg">{guide.creditsPrice ? `${dollars} or ${guide.creditsPrice} Credits` : dollars}</span>
-                    <span className="block truncate text-[11px] text-white/50">Local guide referrals · real prices · 1:1 chat · 7-day refund</span>
+                    <span className="block truncate font-display text-base font-extrabold text-white sm:text-lg">{guide.creditsPrice ? fillGuideWords(words.priceOrCredits, {price: dollars, credits: guide.creditsPrice}) : dollars}</span>
+                    <span className="block truncate text-[11px] text-white/50">{words.stickyBlurb}</span>
                 </span>
             </div>
         </div>
     );
 }
 
-function PriceLine({guide, locale}: {guide: GuideDetail; locale: string}) {
+function PriceLine({guide, locale, words}: {guide: GuideDetail; locale: string; words: AppGuidesWords}) {
     const dollars = formatGuidePrice(guide.amountMinor, guide.currencyCode, locale);
     return (
         <div>
-            {guide.creditsPrice ? <p className="font-display text-2xl font-bold text-white">{guide.creditsPrice} Credits</p> : null}
+            {guide.creditsPrice ? <p className="font-display text-2xl font-bold text-white">{fillGuideWords(words.creditsPrice, {credits: guide.creditsPrice})}</p> : null}
             <p className={guide.creditsPrice ? "mt-0.5 text-xs text-white/45" : "font-display text-2xl font-bold text-white"}>{dollars}</p>
         </div>
     );
 }
 
-function AuthorState({guide, locale}: {guide: GuideDetail; locale: string}) {
+function AuthorState({guide, locale, words}: {guide: GuideDetail; locale: string; words: AppGuidesWords}) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-3">
-            <PriceLine guide={guide} locale={locale} />
+            <PriceLine guide={guide} locale={locale} words={words} />
             <span className="text-right">
-                <span className="block text-xs text-white/60">This is your guide.</span>
-                <Link href={`/app/guides/${guide.id}`} className="text-xs font-semibold hover:underline" style={{color: GUIDE_NEON}}>Edit guide ›</Link>
+                <span className="block text-xs text-white/60">{words.thisIsYours}</span>
+                <Link href={`/app/guides/${guide.id}`} className="text-xs font-semibold hover:underline" style={{color: GUIDE_NEON}}>{words.editGuideLink}</Link>
             </span>
         </div>
     );
 }
 
-function BoughtState({guide, purchase, locale, onChange}: {
+function BoughtState({guide, purchase, locale, onChange, words}: {
     guide: GuideDetail;
     purchase: GuidePurchase;
     locale: string;
     onChange: (guide: GuideDetail) => void;
+    words: AppGuidesWords;
 }) {
     const [confirming, setConfirming] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -280,11 +283,11 @@ function BoughtState({guide, purchase, locale, onChange}: {
                 body: JSON.stringify({purchaseId: purchase.id})
             });
             const payload = await response.json().catch(() => ({}));
-            if (!response.ok || !payload.guide) throw new Error(payload.error || "The refund could not be requested. Try again.");
+            if (!response.ok || !payload.guide) throw new Error(payload.error || words.refundFailed);
             onChange(payload.guide as GuideDetail);
             setConfirming(false);
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "The refund could not be requested. Try again.");
+            setError(caught instanceof Error ? caught.message : words.refundFailed);
         } finally {
             setBusy(false);
         }
@@ -294,42 +297,40 @@ function BoughtState({guide, purchase, locale, onChange}: {
         <div className="grid gap-3">
             <p className="flex items-center gap-2 text-sm font-semibold" style={{color: GUIDE_NEON}}>
                 <GuideGlyph name="check" className="h-5 w-5" />
-                You bought this guide
+                {words.youBought}
             </p>
             {guide.seller?.userId ? (
                 <Link href={`/app/messages/${guide.seller.userId}`} className={`${primaryButton} w-fit`} style={{backgroundColor: GUIDE_NEON}}>
-                    Message the author
+                    {words.messageAuthor}
                 </Link>
             ) : null}
             {replyDue ? (
                 <p className="text-xs leading-5 text-white/60">
-                    {paidByCard
-                        ? `The author has until ${replyDue} to reply. If they don't, you get your money back automatically.`
-                        : `The author has until ${replyDue} to reply. If they don't, you get your Credits back automatically.`}
+                    {fillGuideWords(paidByCard ? words.replyDueCard : words.replyDueCredits, {date: replyDue})}
                 </p>
             ) : null}
             {purchase.refundStatus === "review" ? (
-                <p className="text-xs leading-5 text-[#FFCC00]">Refund requested. We&rsquo;re reviewing it and will let you know.</p>
+                <p className="text-xs leading-5 text-[#FFCC00]">{words.refundRequested}</p>
             ) : purchase.canRequestRefund ? (
                 confirming ? (
                     <div className="border-t border-white/10 pt-3">
-                        <p className="text-sm font-semibold text-white">Ask for a refund?</p>
-                        <p className="mt-1 text-xs leading-5 text-white/60">The notes and contacts lock again. Your first refund in 90 days is instant; after that, we review it.</p>
+                        <p className="text-sm font-semibold text-white">{words.refundQuestion}</p>
+                        <p className="mt-1 text-xs leading-5 text-white/60">{words.refundNote}</p>
                         <div className="mt-3 flex flex-wrap gap-2.5">
                             <button type="button" disabled={busy} onClick={() => void refund()} className="inline-flex min-h-10 items-center rounded-full bg-red-500 px-4 py-2 text-xs font-extrabold text-white hover:bg-red-400 disabled:opacity-50">
-                                {busy ? "Asking…" : "Ask for a refund"}
+                                {busy ? words.refundAsking : words.refundAsk}
                             </button>
                             <button type="button" disabled={busy} onClick={() => setConfirming(false)} className="inline-flex min-h-10 items-center rounded-full border border-white/20 px-4 py-2 text-xs font-bold text-white hover:bg-white/[0.06]">
-                                Cancel
+                                {words.cancel}
                             </button>
                         </div>
                     </div>
                 ) : (
                     <div>
                         <button type="button" onClick={() => setConfirming(true)} className="text-xs font-semibold text-white/60 hover:text-white hover:underline">
-                            Ask for a refund
+                            {words.refundAsk}
                         </button>
-                        {refundEnds ? <p className="mt-0.5 text-[11px] text-white/40">Refunds are open until {refundEnds}.</p> : null}
+                        {refundEnds ? <p className="mt-0.5 text-[11px] text-white/40">{fillGuideWords(words.refundsOpenUntil, {date: refundEnds})}</p> : null}
                     </div>
                 )
             ) : null}
@@ -340,11 +341,12 @@ function BoughtState({guide, purchase, locale, onChange}: {
 
 type CardState = "idle" | "starting" | "open" | "unlocking" | "emailSent";
 
-function BuyState({guide, viewer, locale, onChange}: {
+function BuyState({guide, viewer, locale, onChange, words}: {
     guide: GuideDetail;
     viewer: Viewer;
     locale: string;
     onChange: (guide: GuideDetail) => void;
+    words: AppGuidesWords;
 }) {
     const [confirmCredits, setConfirmCredits] = useState(false);
     const [buying, setBuying] = useState(false);
@@ -361,6 +363,13 @@ function BuyState({guide, viewer, locale, onChange}: {
     const dollars = formatGuidePrice(guide.amountMinor, guide.currencyCode, locale);
     const canPayByCard = (guide.currencyCode || "USD").toUpperCase() === "USD";
     const signInHref = `/account?next=${encodeURIComponent(guidePath(guide))}`;
+    const [agreeBefore, agreeAfter] = guideWordsAround(words.agreeTerms, "{terms}");
+    const [creditsBefore, creditsAfter] = guideWordsAround(canPayByCard ? words.notEnoughCreditsCard : words.notEnoughCredits, "{link}");
+    const [accountBefore, accountAfter] = guideWordsAround(
+        fillGuideWords(guide.creditsPrice ? words.haveAccountCredits : words.haveAccount, {credits: guide.creditsPrice ?? ""}),
+        "{link}"
+    );
+    const [boughtBefore, boughtAfter] = guideWordsAround(words.boughtAlready, "{link}");
 
     const unlockAfterPayment = useCallback(async () => {
         setCard("unlocking");
@@ -391,12 +400,12 @@ function BuyState({guide, viewer, locale, onChange}: {
                 setConfirmCredits(false);
                 return;
             }
-            if (!response.ok || !payload.guide) throw new Error(payload.error || "The guide could not be bought. Try again.");
+            if (!response.ok || !payload.guide) throw new Error(payload.error || words.buyFailed);
             creditsKey.current = newKey();
             setConfirmCredits(false);
             onChange(payload.guide as GuideDetail);
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "The guide could not be bought. Try again.");
+            setError(caught instanceof Error ? caught.message : words.buyFailed);
         } finally {
             setBuying(false);
         }
@@ -404,7 +413,7 @@ function BuyState({guide, viewer, locale, onChange}: {
 
     function requireAgreement() {
         if (agreed) return true;
-        setError("Tick the box to agree to the Buyer Terms first.");
+        setError(words.agreeFirst);
         return false;
     }
 
@@ -412,7 +421,7 @@ function BuyState({guide, viewer, locale, onChange}: {
         if (!requireAgreement()) return;
         const buyerEmail = viewer ? viewer.email ?? "" : email.trim().toLowerCase();
         if (!viewer && !isValidBuyerEmail(buyerEmail)) {
-            setError("Enter the email to send your guide to.");
+            setError(words.enterEmailSend);
             return;
         }
         setError("");
@@ -431,13 +440,13 @@ function BuyState({guide, viewer, locale, onChange}: {
             });
             const payload = await response.json().catch(() => ({})) as CheckoutReply;
             if (payload.code === "checkout_closed") cardKeys.current.delete(keyFor);
-            if (!response.ok || !payload.ok) throw new Error(payload.error || "Card payment could not be started. Try again.");
+            if (!response.ok || !payload.ok) throw new Error(payload.error || words.cardFailed);
             if (payload.alreadyBought || payload.alreadyPaid) {
                 if (viewer) await unlockAfterPayment();
                 else setCard("emailSent");
                 return;
             }
-            if (!payload.environment || !payload.clientToken || !payload.transactionId) throw new Error("Card payment could not be started. Try again.");
+            if (!payload.environment || !payload.clientToken || !payload.transactionId) throw new Error(words.cardFailed);
             setCard("open");
             let completed = false;
             await openPaddleTransactionCheckout({
@@ -457,14 +466,14 @@ function BuyState({guide, viewer, locale, onChange}: {
             });
         } catch (caught) {
             setCard("idle");
-            setError(caught instanceof Error ? caught.message : "Card payment could not be started. Try again.");
+            setError(caught instanceof Error ? caught.message : words.cardFailed);
         }
     }
 
     async function sendNewLink() {
         const buyerEmail = email.trim().toLowerCase();
         if (!isValidBuyerEmail(buyerEmail)) {
-            setError("Enter the email you paid with.");
+            setError(words.enterEmailPaid);
             return;
         }
         setError("");
@@ -481,24 +490,24 @@ function BuyState({guide, viewer, locale, onChange}: {
             <div className="grid gap-1.5">
                 <p className="flex items-center gap-2 text-sm font-semibold" style={{color: GUIDE_NEON}}>
                     <GuideGlyph name="check" className="h-5 w-5" />
-                    Payment received
+                    {words.paymentReceived}
                 </p>
-                <p className="text-sm leading-6 text-white">Check your email to open your guide.</p>
-                <p className="text-xs leading-5 text-white/50">We sent a sign-in link to {email.trim() || "your email"}. It opens this page with the notes and contacts unlocked.</p>
+                <p className="text-sm leading-6 text-white">{words.checkEmail}</p>
+                <p className="text-xs leading-5 text-white/50">{fillGuideWords(words.linkSentTo, {email: email.trim() || words.yourEmailFallback})}</p>
             </div>
         );
     }
     if (card === "unlocking") {
-        return <p className="text-sm text-white/70" aria-live="polite">Payment received. Unlocking your guide…</p>;
+        return <p className="text-sm text-white/70" aria-live="polite">{words.unlocking}</p>;
     }
 
     const cardBusy = card === "starting" || card === "open";
     return (
         <div className="grid gap-3">
             {purchaseIsRefunded(guide.purchase) ? (
-                <p className="text-xs leading-5 text-white/60">You were refunded for this guide. You can buy it again.</p>
+                <p className="text-xs leading-5 text-white/60">{words.refundedBuyAgain}</p>
             ) : null}
-            <PriceLine guide={guide} locale={locale} />
+            <PriceLine guide={guide} locale={locale} words={words} />
             <label className="flex cursor-pointer items-start gap-3">
                 <input
                     type="checkbox"
@@ -510,11 +519,11 @@ function BuyState({guide, viewer, locale, onChange}: {
                     className="mt-0.5 h-5 w-5 shrink-0 accent-[#A7F432]"
                 />
                 <span className="text-xs leading-5 text-white/70">
-                    I agree to the{" "}
+                    {agreeBefore}
                     <a href={GUIDE_BUYER_TERMS_PATH} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline" style={{color: GUIDE_NEON}}>
-                        Wildlife Guide Buyer Terms
-                    </a>{" "}
-                    and want the guide straight away. It&rsquo;s advice from another explorer, not a tour, and sightings aren&rsquo;t guaranteed.
+                        {words.agreeTermsLink}
+                    </a>
+                    {agreeAfter}
                 </span>
             </label>
 
@@ -523,42 +532,42 @@ function BuyState({guide, viewer, locale, onChange}: {
                     {confirmCredits ? (
                         <div className="border-t border-white/10 pt-3">
                             <p className="text-sm font-semibold text-white">
-                                {guide.creditsPrice ? `Buy this guide for ${guide.creditsPrice} Credits?` : "Buy this guide?"}
+                                {guide.creditsPrice ? fillGuideWords(words.buyConfirmCredits, {credits: guide.creditsPrice}) : words.buyConfirm}
                             </p>
-                            <p className="mt-1 text-xs leading-5 text-white/60">You can ask for a refund within 7 days. If the author doesn&rsquo;t reply within 48 hours, your Credits come back automatically.</p>
+                            <p className="mt-1 text-xs leading-5 text-white/60">{words.buyConfirmNote}</p>
                             <div className="mt-3 flex flex-wrap gap-2.5">
                                 <button type="button" disabled={buying} onClick={() => void buyWithCredits()} className={primaryButton} style={{backgroundColor: GUIDE_NEON}}>
-                                    {buying ? "Buying…" : "Buy guide"}
+                                    {buying ? words.buying : words.buyGuide}
                                 </button>
-                                <button type="button" disabled={buying} onClick={() => setConfirmCredits(false)} className={secondaryButton}>Cancel</button>
+                                <button type="button" disabled={buying} onClick={() => setConfirmCredits(false)} className={secondaryButton}>{words.cancel}</button>
                             </div>
                         </div>
                     ) : (
                         <div className="flex flex-wrap gap-2.5">
                             {guide.creditsPrice ? (
                                 <button type="button" disabled={buying || cardBusy} onClick={() => { if (requireAgreement()) setConfirmCredits(true); }} className={primaryButton} style={{backgroundColor: GUIDE_NEON}}>
-                                    Buy for {guide.creditsPrice} Credits
+                                    {fillGuideWords(words.buyForCredits, {credits: guide.creditsPrice})}
                                 </button>
                             ) : null}
                             {canPayByCard ? (
                                 <button type="button" disabled={buying || cardBusy} onClick={() => void payByCard()} className={secondaryButton}>
-                                    {cardBusy ? "Opening checkout…" : `Pay by card · ${dollars}`}
+                                    {cardBusy ? words.openingCheckout : fillGuideWords(words.payByCard, {price: dollars})}
                                 </button>
                             ) : null}
                         </div>
                     )}
                     {shortOfCredits ? (
                         <p className="text-xs leading-5 text-white/70">
-                            You don&rsquo;t have enough Credits for this guide.{" "}
-                            <Link href="/app/credits" className="font-semibold hover:underline" style={{color: GUIDE_NEON}}>Get Credits</Link>
-                            {canPayByCard ? " or pay by card." : "."}
+                            {creditsBefore}
+                            <Link href="/app/credits" className="font-semibold hover:underline" style={{color: GUIDE_NEON}}>{words.getCredits}</Link>
+                            {creditsAfter}
                         </p>
                     ) : null}
                 </>
             ) : (
                 <>
                     <label className="grid gap-1.5">
-                        <span className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-white/45">Your email</span>
+                        <span className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-white/45">{words.yourEmail}</span>
                         <input
                             type="email"
                             inputMode="email"
@@ -572,26 +581,27 @@ function BuyState({guide, viewer, locale, onChange}: {
                             placeholder="you@example.com"
                             className="w-full border border-white/15 bg-black/30 px-3 py-2.5 text-sm text-white placeholder:text-white/30 focus:border-white/40 focus:outline-none"
                         />
-                        <span className="text-[11px] leading-4 text-white/40">We email you a link that opens the guide. No password needed.</span>
+                        <span className="text-[11px] leading-4 text-white/40">{words.emailHint}</span>
                     </label>
                     {canPayByCard ? (
                         <button type="button" disabled={cardBusy} onClick={() => void payByCard()} className={`${primaryButton} w-fit`} style={{backgroundColor: GUIDE_NEON}}>
-                            {cardBusy ? "Opening checkout…" : `Pay by card · ${dollars}`}
+                            {cardBusy ? words.openingCheckout : fillGuideWords(words.payByCard, {price: dollars})}
                         </button>
                     ) : null}
                     <p className="text-xs leading-5 text-white/50">
-                        Have an AnimalDex account?{" "}
-                        <Link href={signInHref} className="font-semibold hover:underline" style={{color: GUIDE_NEON}}>Sign in</Link>
-                        {guide.creditsPrice ? ` to pay with ${guide.creditsPrice} Credits.` : "."}
+                        {accountBefore}
+                        <Link href={signInHref} className="font-semibold hover:underline" style={{color: GUIDE_NEON}}>{words.signIn}</Link>
+                        {accountAfter}
                     </p>
                     <p className="text-xs leading-5 text-white/50">
-                        Bought it already?{" "}
-                        <button type="button" onClick={() => void sendNewLink()} className="font-semibold hover:underline" style={{color: GUIDE_NEON}}>Email me a new link</button>
+                        {boughtBefore}
+                        <button type="button" onClick={() => void sendNewLink()} className="font-semibold hover:underline" style={{color: GUIDE_NEON}}>{words.emailNewLink}</button>
+                        {boughtAfter}
                     </p>
-                    {linkSent ? <p className="text-xs leading-5 text-white/70" aria-live="polite">If that email bought this guide, a new link is on its way.</p> : null}
+                    {linkSent ? <p className="text-xs leading-5 text-white/70" aria-live="polite">{words.newLinkSent}</p> : null}
                 </>
             )}
-            <p className="text-[11px] leading-4 text-white/40">You can ask for a refund within 7 days. If the author doesn&rsquo;t reply within 48 hours, you get your money back automatically.</p>
+            <p className="text-[11px] leading-4 text-white/40">{words.refundFooter}</p>
             {error ? <p role="alert" className="text-xs text-red-300">{error}</p> : null}
         </div>
     );
