@@ -27,7 +27,11 @@ import type {ArkAnimal, ArkArea, ArkCastLayer, ArkIsland, ArkSnapshot} from "@/a
 import type {ArkEventAnimal} from "@/lib/ark-life";
 
 /** An animal as an event names it, with the two fields the public read adds that `ArkEventAnimal` does not carry. */
-export type ArkCastRecord = ArkEventAnimal & {island?: ArkIsland | null; enclosure?: string | null};
+/**
+ * `sex` (ANIMATIONS 12-05): the engine's, "m" or "f" (null: its kind keeps none), where the read or the row gives it; a
+ * stand-in carries it into the roster, so its look follows the record (`setRecordedSexes`), never its seeded one.
+ */
+export type ArkCastRecord = ArkEventAnimal & {island?: ArkIsland | null; enclosure?: string | null; sex?: "m" | "f" | null};
 
 /** The little of the scene the cast needs: only `setCast`. */
 export type ArkCastHost = {setCast?: (cast: ArkCastLayer | null) => void};
@@ -70,7 +74,8 @@ export function standInAnimal(record: ArkCastRecord): ArkAnimal {
         area: record.area ?? null,
         island: islandOf(record),
         enclosure: record.enclosure ?? null,
-        thrive: record.thrive ?? null
+        thrive: record.thrive ?? null,
+        ...(record.sex !== undefined ? {sex: record.sex} : {})
     };
 }
 

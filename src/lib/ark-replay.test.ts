@@ -221,6 +221,25 @@ test("a stand-in is the server's record of it: its place, its island from its ar
     assert.equal(standInAnimal(record(3, {enclosure: "savanna", area: "zoo"})).enclosure, "savanna");
 });
 
+test("a courtship's pair keep their parts: a stand-in drawn as the row says, a kind that breeds otherwise left be (ANIMATIONS 12-05)", () => {
+    const PEA = "5bec1e50-0000-4000-8000-0000000000aa";
+    const SNAIL = "5bec1e50-0000-4000-8000-0000000000bb";
+    const peafowl = (n: number) => rowAnimal(n, "Indian Peafowl", "indian-peafowl", PEA, {island: "town"});
+    const snail = (n: number) => rowAnimal(n, "Garden Snail", "garden-snail", SNAIL);
+    const read: ArkSnapshot = {...snapshot, animals: [...snapshot.animals, aboard(51, "Indian Peafowl", "indian-peafowl", PEA, {island: "town", sex: "f"}), aboard(61, "Garden Snail", "garden-snail", SNAIL, {sex: null, reproduction: "hermaphrodite"})]};
+    const court = {until: 700, accepted: false, attempt: 1};
+    const rows = {events: [
+        row(50, "courting", "2026-11-17T10:00:00Z", {animal: peafowl(50), other: peafowl(51), court, species: "Indian Peafowl", species_profile_id: PEA}),
+        row(60, "courting", "2026-11-17T11:00:00Z", {animal: snail(60), other: snail(62), court, species: "Garden Snail", species_profile_id: SNAIL})
+    ]};
+    const pea = planArkEventReplay(50, rows, read, {now: NOW});
+    assert.deepEqual(pea.cast.map((m) => [m.record.id, m.aboard, m.record.sex]), [[id(50), false, "m"], [id(51), true, "f"]]);
+    assert.equal(standInAnimal(pea.cast[0].record).sex, "m", "the stand-in carries his part into the roster (setRecordedSexes)");
+    assert.equal(standInAnimal(record(3)).sex, undefined, "none given: none invented");
+    const snails = planArkEventReplay(60, rows, read, {now: NOW});
+    assert.deepEqual(snails.cast.map((m) => m.record.sex), [undefined, undefined]);
+});
+
 test("the cast hands itself to the scene on apply, and takes itself away", () => {
     const given: Array<ArkCastLayer | null> = [];
     const cast = new ArkCast({setCast: (layer) => given.push(layer)});

@@ -112,7 +112,8 @@ function withPlace(record: ArkEventAnimal, raw: unknown): ArkCastRecord {
     const row = rowOf(raw);
     const island = row?.island === "town" || row?.island === "wild" ? row.island : null;
     const enclosure = typeof row?.enclosure === "string" && row.enclosure ? row.enclosure.slice(0, 80) : null;
-    return {...record, island, enclosure};
+    const sex = row?.sex === "m" || row?.sex === "f" || row?.sex === null ? row.sex : undefined;
+    return {...record, island, enclosure, ...(sex !== undefined ? {sex} : {})};
 }
 
 /** An animal of the read as an event would name it (one a row does not describe: a living parent). */
@@ -134,7 +135,8 @@ export function recordOfAboard(animal: ArkAnimal): ArkCastRecord {
         thrive: animal.thrive ?? null,
         area: animal.area ?? null,
         island: animal.island ?? null,
-        enclosure: animal.enclosure ?? null
+        enclosure: animal.enclosure ?? null,
+        ...(animal.sex !== undefined ? {sex: animal.sex} : {})
     };
 }
 
@@ -272,8 +274,13 @@ export function planArkEventReplay(eventId: string | number, raw: unknown, snaps
         case "courting": {
             // GROWTH v3: his display to her, as the live world acts the row (the same key, so a live act and a replay are one).
             const court = courtActs([row], 0)[0];
-            const male = court ? recordOf(court.male) : null;
-            const female = court ? recordOf(court.female) : null;
+            // (ANIMATIONS 12-05, a peafowl replay: the row says which is which. One the read gives no sex (a stand-in) is
+            // drawn as its part, his display to her, never its seeded look (a hen in his blue, or raising a train). A kind
+            // the read says breeds otherwise (`reproduction`) is left as it is.)
+            const otherwise = (slug: string | null) => (snapshot?.animals ?? []).some((animal) => animal.model_slug === slug && animal.reproduction !== undefined);
+            const asPart = (record: ArkCastRecord | null, sex: "m" | "f"): ArkCastRecord | null => (record && record.sex === undefined && !otherwise(record.model_slug) ? {...record, sex} : record);
+            const male = court ? asPart(recordOf(court.male), "m") : null;
+            const female = court ? asPart(recordOf(court.female), "f") : null;
             if (!court || !male || !female) return none("does not name the pair, or has no courtship of its own");
             return {...base, t0: court.t0, cast: [member("pair", male), member("pair", female)], marks: [], feed: {courts: [court]}};
         }
