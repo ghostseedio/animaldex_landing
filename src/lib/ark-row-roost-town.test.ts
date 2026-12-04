@@ -37,7 +37,7 @@ test("a town row flock roosts each on a drawn limb of its leader's crown, inside
         const tree = /^town:tree:(\d+):/.exec(p.id)?.[1];
         if (tree && !trees.has(tree)) trees.set(tree, {x: p.x, z: p.z});
     }
-    const homes = [...trees.values()].filter((_, i) => i % 17 === 0).slice(0, 3);
+    const homes = Array.from(trees.values()).filter((_, i) => i % 17 === 0).slice(0, 3);
     assert.equal(homes.length, 3);
     for (const [slug, zone, length] of [["galah", "grassland", 0.36], ["eared-dove", "grassland", 0.25]] as const) {
         const profile = behaviourProfile(slug);
