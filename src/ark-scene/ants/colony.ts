@@ -8,7 +8,9 @@
  *   take dead insects or carrion;
  * - real sap-sucking Ark animals (aphids, scale insects, treehoppers…) for the kinds whose text says they tend them;
  * - plants (leafcutters' leaves, harvesters' seeds) only while the engine has the colony fed (its condition is not
- *   `hungry`): the leaf carried home is the engine's meal, narrated.
+ *   `hungry`): the leaf carried home is the engine's meal, narrated;
+ * - the honeydew and nectar of a real tree's crown or a real shrub (the small life there generic, never drawn; the
+ *   coordinator, 12-05, on the owner's small-life rule), for the kinds that tend them (`tendsPlants`), fed days too.
  * With none of these the colony only searches round its nest: no "found food", no trail, no line. Behaviour without
  * an outcome is fine: walking, a trail fading, an ant that gets lost, a raindrop breaking the trail, rivals meeting.
  *
@@ -33,6 +35,12 @@ export type AntKind = {
     swarm: boolean;
     honeydew: readonly string[];
     plants: "leaves" | "seeds" | null;
+    /**
+     * The small life it tends on the real plants round it, drawn as nothing but the plant (the owner, 12-05: small life
+     * stays as food, generic scenery; never an identifiable aphid): `crown` a nocturnal trunk trail up into a nearby
+     * tree's crown for honeydew and extrafloral nectar; `shrubs` to the stems of the nearest shrub. Fed days only.
+     */
+    tendsPlants: "crown" | "shrubs" | null;
     /** How far its foragers go (m). */
     reach: number;
     /** Walking speed (m/s). */
@@ -45,7 +53,7 @@ export type AntKind = {
     raised: boolean;
 };
 
-type RawKind = {form: string; nest: string; trunk?: boolean; weave?: boolean; carrion?: boolean; guards?: boolean; swarm?: boolean; honeydew?: string[]; plants?: string | null; reach?: number; speed?: number; length?: number; colour?: number[]; raised?: boolean};
+type RawKind = {form: string; nest: string; trunk?: boolean; weave?: boolean; carrion?: boolean; guards?: boolean; swarm?: boolean; honeydew?: string[]; plants?: string | null; tendsPlants?: string | null; reach?: number; speed?: number; length?: number; colour?: number[]; raised?: boolean};
 const RAW = (kindsJson as unknown as {kinds: Record<string, RawKind>}).kinds;
 
 const KINDS = new Map<string, AntKind>();
@@ -53,7 +61,7 @@ for (const [slug, k] of Object.entries(RAW)) {
     if (k.form === "none") continue;
     KINDS.set(slug, {
         slug, form: k.form as AntForm, nest: k.nest as NestKind, trunk: Boolean(k.trunk), weave: Boolean(k.weave), carrion: Boolean(k.carrion), guards: Boolean(k.guards), swarm: Boolean(k.swarm),
-        honeydew: k.honeydew ?? [], plants: (k.plants as AntKind["plants"]) ?? null, reach: k.reach ?? 5, speed: k.speed ?? 0.03, length: k.length ?? 0.005,
+        honeydew: k.honeydew ?? [], plants: (k.plants as AntKind["plants"]) ?? null, tendsPlants: (k.tendsPlants as AntKind["tendsPlants"]) ?? null, reach: k.reach ?? 5, speed: k.speed ?? 0.03, length: k.length ?? 0.005,
         front: k.colour?.[0] ?? 0x2a1d14, back: k.colour?.[2] ?? 0x2a1d14, raised: Boolean(k.raised)
     });
 }
@@ -136,7 +144,8 @@ export function colonyKeyOf(slug: string, island: string | null | undefined, zon
 /** Whether a food is one this kind takes (its own text: dead insects or carrion; the hosts it tends; its plants). */
 export function eats(kind: AntKind, food: Pick<AntFood, "kind" | "label" | "host">, hungry: boolean): boolean {
     if (food.kind === "carcass") return kind.carrion;
-    if (food.kind === "honeydew") return Boolean(food.host) && tendsHost(kind, food.host!);
+    // (A real sap-sucking Ark animal by its kind; the plants' own small life, generic, on fed days only.)
+    if (food.kind === "honeydew") return food.host ? tendsHost(kind, food.host) : Boolean(kind.tendsPlants) && !hungry;
     return Boolean(kind.plants) && !hungry;
 }
 

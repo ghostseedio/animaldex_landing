@@ -1558,6 +1558,20 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
                             }
                             return best;
                         },
+                        shrubNear: (x, z, r) => {
+                            const set = world ? sceneColliders(world, townWorld) : null;
+                            if (!set) return null;
+                            let best: {cx: number; cz: number; r: number} | null = null;
+                            let bestD = Infinity;
+                            for (const c of set.near(x, z, r, [])) {
+                                if (c.kind !== "shrub" || c.shape !== "circle") continue;
+                                const d = Math.hypot(c.cx - x, c.cz - z);
+                                if (d > r || d >= bestD) continue;
+                                bestD = d;
+                                best = {cx: c.cx, cz: c.cz, r: c.r};
+                            }
+                            return best;
+                        },
                         // (Weaver ants' crowns: the drawn trees' branch, leaf and bark places.)
                         canopyPoints: (x, z, r) => (world ? (["branch", "leaf", "bark"] as const).flatMap((tag) => world!.sampler.attachPoints(tag, {x, z, r}).map((p) => ({id: p.id, tag, x: p.x, y: p.y, z: p.z}))) : []),
                         awake: (activity) => isAwake((activity ?? "diurnal") as ArkAnimal["activity"], sunElevation)

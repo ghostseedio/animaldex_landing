@@ -103,6 +103,8 @@ export type AntHost = {
      * ids (`<tag>:<host>:<n>`: which tree), and its trunks' bark places (`bark`): weaver ants' crowns. Absent: none.
      */
     canopyPoints?: (x: number, z: number, r: number) => Array<{id: string; tag: "branch" | "leaf" | "bark"; x: number; y: number; z: number}>;
+    /** The nearest drawn shrub to a point within `r` (the scene's shrub colliders), or null. */
+    shrubNear?: (x: number, z: number, r: number) => {cx: number; cz: number; r: number} | null;
     /** Awake now by its activity (`isAwake` on the island's sun). */
     awake: (activity: string | null | undefined, epoch: number) => boolean;
 };
@@ -336,6 +338,7 @@ export class AntColonies {
                     colony.plantFood = {key: `plant:${Math.round(t.cx * 10)}:${Math.round(t.cz * 10)}`, kind: "plant", x, z, y: this.host.groundY(x, z) + Math.min(1.1, t.top * 0.3), trunk: {cx: t.cx, cz: t.cz, r: t.r}, from: -Infinity, until: Infinity, label: "leaves"};
                 }
             }
+            if (kind.tendsPlants) colony.plantFood = tendedPlantFood(this.host, kind, nest, trunk);
             this.colonies.push(colony);
         }
         this.stats.colonies = this.colonies.length;
@@ -701,7 +704,8 @@ export class AntColonies {
             }
             if (plan && plan.phase !== "fading") {
                 if (plan.food.kind === "carcass" && plan.phase === "busy") say("antTrailFound", plan.food.label, plan.food.key);
-                else if (plan.food.kind === "honeydew") say("antTend", plan.food.label, `${plan.food.key}:${tick}`);
+                // (The plants' own small life is generic: its trail is seen, no host named in the log.)
+                else if (plan.food.kind === "honeydew" && plan.food.host) say("antTend", plan.food.label, `${plan.food.key}:${tick}`);
                 else if (plan.food.kind === "plant" && c.kind.form === "leafcut") say("antLeaves", null, `leaves:${tick}`);
             } else if (c.kind.plants === "seeds" && !c.hungry) {
                 say("antSeeds", null, `seeds:${tick}`);
@@ -768,6 +772,32 @@ export function trailOpacity(strength: number, distance: number): number {
     const close = distance < 1.5 ? 0.45 + 0.55 * (distance / 1.5) : 1;
     const far = distance > TRAIL_SEEN - 6 ? Math.max(0, (TRAIL_SEEN - distance) / 6) : 1;
     return busy * close * far;
+}
+
+/**
+ * The real plant a colony tends the small life of (`AntKind.tendsPlants`), or null: carpenter ants' a nearby tree's
+ * crown (not their own nest tree), the trail up its trunk to the crown's foot (Hansen & Klotz 2005: nocturnal trunk
+ * trails to canopy honeydew); fire ants' the nearest shrub's stems at its foot. Within its reach; fed days (`eats`).
+ */
+export function tendedPlantFood(host: Pick<AntHost, "groundY" | "trunkNear" | "shrubNear">, kind: AntKind, nest: {x: number; y: number; z: number}, own: {cx: number; cz: number; r: number} | null): AntFood | null {
+    if (kind.tendsPlants === "crown") {
+        const t = host.trunkNear(nest.x, nest.z, kind.reach, own ? Math.hypot(own.cx - nest.x, own.cz - nest.z) + 0.5 : 0.5);
+        if (!t || t.top < 3) return null;
+        const a = Math.atan2(nest.z - t.cz, nest.x - t.cx);
+        const x = t.cx + Math.cos(a) * t.r;
+        const z = t.cz + Math.sin(a) * t.r;
+        const ground = host.groundY(x, z);
+        return {key: `crown:${Math.round(t.cx * 10)}:${Math.round(t.cz * 10)}`, kind: "honeydew", x, z, y: ground + Math.min(Math.max(t.top * 0.55, 2), 8), trunk: {cx: t.cx, cz: t.cz, r: t.r}, from: -Infinity, until: Infinity, label: "the tree's crown"};
+    }
+    if (kind.tendsPlants === "shrubs") {
+        const b = host.shrubNear?.(nest.x, nest.z, kind.reach) ?? null;
+        if (!b) return null;
+        const d = Math.hypot(nest.x - b.cx, nest.z - b.cz) || 1;
+        const x = b.cx + ((nest.x - b.cx) / d) * b.r * 0.5;
+        const z = b.cz + ((nest.z - b.cz) / d) * b.r * 0.5;
+        return {key: `shrub:${Math.round(b.cx * 10)}:${Math.round(b.cz * 10)}`, kind: "honeydew", x, z, y: host.groundY(x, z), trunk: null, from: -Infinity, until: Infinity, label: "the shrub"};
+    }
+    return null;
 }
 
 /** The member nearest a honeydew host its kind tends (within twice its reach), or null: the colony's nest anchor. */
