@@ -151,6 +151,9 @@ float arkCoatStripes(vec3 c) {
 
 const FRAGMENT = `
 #ifdef ARK_PET_COAT
+// A black or near-black coat's sheen (the owner, 2026-12-04: a black dog was a flat blob): its fur a little glossier
+// (ROUGHNESS, below), so the sky and the sun trace its form, as a black coat shines in a photograph.
+float arkCoatSheen = 0.0;
 if (vArkCoatA.w > -5.0) {
     vec3 arkSkin = diffuseColor.rgb;
     bool arkKeep = vArkCoatA.w < 0.0;
@@ -169,11 +172,17 @@ if (vArkCoatA.w > -5.0) {
         float l = min(m.r * 2.0, 1.25);
         float soft = m.a * 2.0;
         c = arkKeep ? arkSkin : arkCoatShade(arkBase, mix(soft, l, arkCoatStripes(arkBase)));
-        // A piebald's second colour in hard patches; any other's as soft shading over its top (back, head and ears: the
-        // model's upper part, from its rest shape, so the feathering's every-way normals make no flecks), so a red dog's
-        // darker saddle is not a skin of blotches.
+        // A piebald's second colour in hard patches; a darker one's as soft shading over its top (back, head and ears:
+        // the model's upper part, from its rest shape, so the feathering's every-way normals make no flecks), so a red
+        // dog's darker saddle is not a skin of blotches. A clearly lighter second on a coat that is not piebald is a
+        // black-and-tan's points (the owner, 2026-12-04): muzzle, chest, legs and belly, the white rank's first places
+        // (G), just inside where any white would be, and low on the body (the feathering's cards along the neck and back
+        // rank unevenly: tan flecks there).
+        float arkSecondY = dot(arkSecond, vec3(0.2126, 0.7152, 0.0722));
         float arkPatch = arkWhite >= 0.25
             ? smoothstep(0.58, 0.64, fract(m.b + vArkCoatB.w))
+            : arkSecondY > arkBaseY * 2.0 + 0.03
+            ? smoothstep(0.5, 0.68, m.g) * (1.0 - smoothstep(0.42, 0.56, vArkCoatHeight)) * 0.9
             : smoothstep(0.5, 0.85, vArkCoatHeight) * 0.6;
         c = mix(c, arkCoatShade(arkSecond, mix(soft, l, arkCoatStripes(arkSecond))), arkPatch);
         float arkWhiteAt = arkWhite > 0.02 ? smoothstep(1.0 - arkWhite - 0.03, 1.0 - arkWhite + 0.03, m.g) : 0.0;
@@ -190,7 +199,13 @@ if (vArkCoatA.w > -5.0) {
         c = mix(mean, arkWhiteFur * (0.5 + 0.5 * min(l, 1.4)), arkWhite);
     }
     diffuseColor.rgb = max(c, vec3(0.0));
+    if (!arkKeep) arkCoatSheen = 1.0 - smoothstep(0.03, 0.09, dot(c, vec3(0.2126, 0.7152, 0.0722)));
 }
+#endif`;
+
+const ROUGHNESS = `
+#ifdef ARK_PET_COAT
+roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.5), arkCoatSheen);
 #endif`;
 
 /**
@@ -206,5 +221,6 @@ export function coatShader(shader: {vertexShader: string; fragmentShader: string
         .replace("#include <begin_vertex>", `#include <begin_vertex>${VERTEX}`);
     shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>${FRAGMENT_DECLARATIONS}`)
-        .replace("#include <map_fragment>", `#include <map_fragment>${FRAGMENT}`);
+        .replace("#include <map_fragment>", `#include <map_fragment>${FRAGMENT}`)
+        .replace("#include <lights_physical_fragment>", `${ROUGHNESS}\n#include <lights_physical_fragment>`);
 }

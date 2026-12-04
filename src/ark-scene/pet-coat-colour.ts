@@ -67,9 +67,13 @@ export function isGinger(hex: string): boolean {
     return chroma >= 22 && hue >= 35 && hue <= 85 && l >= 42 && l <= 82;
 }
 
+/** The darkest a coat is drawn (Lab L, for a coat of L 0), and where the floor ends (a coat of L 25 is drawn as it is). */
+export const BLACK_FLOOR = 22;
+const BLACK_FLOOR_TO = 25;
+
 /**
  * A coat colour as the scene draws it (0-255 sRGB): a dark mid-tone lifted (a photo's fur reads darker than the coat looks:
- * #4c453e, L 29, goes to about L 40, a mid brown-grey), black left as it is, and nothing from L 48 up made any lighter
+ * #4c453e, L 29, goes to about L 40, a mid brown-grey), black drawn as a deep charcoal (L 22 to 25, `BLACK_FLOOR`), and nothing from L 48 up made any lighter
  * (a light coat is never drawn brighter than its photo); a near-neutral (grey, cream, taupe) turned to fur's warm hue
  * at a low chroma, so it keeps some warmth and never goes lilac or mauve, and nothing outside fur's hues more than
  * faintly coloured.
@@ -77,6 +81,10 @@ export function isGinger(hex: string): boolean {
 export function drawnColour(hex: string): [number, number, number] {
     let [l, a, b] = hexToLab(hex);
     l += 12 * smooth(20, 31, l) * (1 - smooth(36, 48, l));
+    // (The owner, 2026-12-04: "why's the domestic dog black": a coat at L 6 drew as a flat black blob, its shading
+    // multiplied into nothing. Black fur is drawn as games draw it: a deep charcoal, L 22 to 25, so its form still reads (and
+    // with a sheen, `pet-coat.ts`); darker stays darker, and from L 25 up nothing changes.)
+    if (l < BLACK_FLOOR_TO) l = BLACK_FLOOR + (l * (BLACK_FLOOR_TO - BLACK_FLOOR)) / BLACK_FLOOR_TO;
     const chroma = Math.hypot(a, b);
     const hue = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
     if (chroma < 12) {

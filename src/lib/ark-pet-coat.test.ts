@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {arkCoatOf, coatDraw, coatUnvary, coatVary, drawnColour, hexToLab, isGinger} from "@/ark-scene/pet-coat-colour";
+import {BLACK_FLOOR, arkCoatOf, coatDraw, coatUnvary, coatVary, drawnColour, hexToLab, isGinger, labToRgb} from "@/ark-scene/pet-coat-colour";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
 import fixtureV2 from "@/ark-scene/fixtures/snapshot-v2.json";
 
@@ -37,11 +37,28 @@ test("a light coat is never drawn lighter than its photo", () => {
     for (const hex of ["#8a806c", "#cdc5bc", "#7b828c", "#af9c78"]) assert.ok(hexToLab(rgbHex(drawnColour(hex)))[0] <= hexToLab(hex)[0] + 0.5, hex);
 });
 
-test("a mid-tone is lifted to a mid brown-grey; black and white stay as they are", () => {
+test("a mid-tone is lifted to a mid brown-grey; white stays as it is", () => {
     const lifted = hexToLab(rgbHex(drawnColour(TABBY_AND_WHITE)))[0];
     assert.ok(lifted > 38 && lifted < 45, `#4c453e drawn at L ${lifted}`);
-    for (const hex of BLACK) assert.ok(Math.abs(hexToLab(rgbHex(drawnColour(hex)))[0] - hexToLab(hex)[0]) < 1.5, hex);
     assert.ok(Math.abs(hexToLab(rgbHex(drawnColour(WHITE)))[0] - hexToLab(WHITE)[0]) < 1, WHITE);
+});
+
+test("black fur is drawn as a deep charcoal that shows its form, never a flat black blob (the owner, 2026-12-04)", () => {
+    // Two live dogs read at L 6 and L 19.5, and the black cats above, and pure black.
+    const blacks = ["#000000", "#121110", "#302b27", ...BLACK];
+    for (const hex of blacks) {
+        const l = hexToLab(rgbHex(drawnColour(hex)))[0];
+        assert.ok(l >= BLACK_FLOOR - 0.5 && l <= 25.5, `${hex} drawn at L ${l}`);
+    }
+    // Darker stays darker (no two blacks swap), and the floor meets the lift with no step.
+    const drawn = (l: number) => hexToLab(rgbHex(drawnColour(rgbHex(labToRgb([l, 0, 0])))))[0];
+    let last = -1;
+    for (let l = 0; l <= 34; l += 1) {
+        const d = drawn(l);
+        assert.ok(d >= last - 0.6, `L ${l} drawn at ${d}, under L ${l - 1}'s ${last}`);
+        assert.ok(d - last < 3.5 || l === 0, `a step at L ${l}: ${last} to ${d}`);
+        last = d;
+    }
 });
 
 test("a near-neutral grey keeps a little warmth and is never mauve or lilac", () => {
