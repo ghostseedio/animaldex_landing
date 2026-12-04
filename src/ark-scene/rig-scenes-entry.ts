@@ -424,6 +424,53 @@ async function mountScenes(el: HTMLElement) {
     );
 
     /**
+     * Lane TURKEY: one course animal's flight up into a roost tree at dusk, as the schedule draws a burst flyer's
+     * (`roostFlightClip`: its air leg's time share `air.u` phases the rig's own `fly_up`): standing under the tree 3 s,
+     * up to the highest open branch point (5 m up at least) within 40 m of the wood in `?upsec=` s (default 3.5) from
+     * `?out=` m out (default 7), then asleep on the limb. The island's hour pinned at `?hour=` (default 19.6, dusk); the
+     * camera following at `?camd=` m (default 10).
+     */
+    const flyUpScenes: Record<string, () => {note: string; watch: string[]; go?: () => void}> = Object.fromEntries(
+        COURSE_CAST.map((c, i) => [
+            `flyup_${c.slug}`,
+            () => {
+                const q = new URLSearchParams(location.search);
+                const id = ids[`c${i}`][0];
+                const wood = site("woodland");
+                const points = attachPoints({tag: "branch", near: {x: wood.x, z: wood.z, radius: 40}})
+                    .filter((p) => p.position.y - ground(p.position.x, p.position.z) > 5)
+                    .sort((a, b) => (b.open ?? 0) - (a.open ?? 0) || b.position.y - a.position.y);
+                const point = points[0];
+                const to = point ? point.position : {x: wood.x, y: ground(wood.x, wood.z) + 10, z: wood.z};
+                const yaw = (point?.yaw ?? 0) + Math.PI / 2;
+                const out = Number(q.get("out") ?? "7");
+                const from = {x: to.x - Math.sin(yaw) * out, z: to.z - Math.cos(yaw) * out};
+                const up = Number(q.get("upsec") ?? "3.5");
+                const wait0 = 3;
+                const g0 = ground(from.x, from.z);
+                const pose = (start: number) => (epoch: number) => {
+                    const k = epoch - start;
+                    if (k < wait0) return {x: from.x, z: from.z, y: g0, yaw, moving: false, aloft: false, doing: "rest", beat: "rest"};
+                    const u = (k - wait0) / up;
+                    if (u < 1) {
+                        // (Up steeply first, then in over the limb: its height ahead of its way along.)
+                        const along = smooth(u);
+                        const rise = 1 - (1 - u) * (1 - u);
+                        const y = g0 + (to.y - g0) * rise;
+                        return {x: from.x + (to.x - from.x) * along, z: from.z + (to.z - from.z) * along, y, yaw, moving: true, aloft: u > 0.05, doing: "to_roost", beat: "fly", air: {stage: u < 0.85 ? "climb" : "descend", speed: Math.hypot(to.x - from.x, to.z - from.z) / up, from: g0, to: to.y, u, seconds: up}};
+                    }
+                    return {x: to.x, z: to.z, y: to.y, yaw, moving: false, aloft: false, doing: "sleep", beat: "sleep"};
+                };
+                debug().setHome(id, from.x, from.z);
+                handle.setHours(Number(q.get("hour") ?? "19.6"));
+                pinPose(id, pose(nowS() + 1e6));
+                track(id, Number(q.get("camd") ?? "10"), Number(q.get("polar") ?? "1.4"), Number(q.get("az") ?? "0.6"));
+                return {note: `${c.slug}: 3 s under its tree, up ${(to.y - g0).toFixed(1)} m in ${up} s to ${point?.id ?? "no branch point"}, then asleep there (hour ${q.get("hour") ?? "19.6"})`, watch: [id], go: () => pinPose(id, pose(nowS()))};
+            }
+        ])
+    );
+
+    /**
      * gfx (fauna): a close look at one course animal's everyday postures at one spot: standing and looking about
      * (0-4 s), a short walk (4-10 s), at rest (10-17 s), asleep (17-28 s), standing again. The camera from its side.
      */
@@ -857,6 +904,7 @@ async function mountScenes(el: HTMLElement) {
         ...postureScenes,
         ...lookScenes,
         ...roostScenes,
+        ...flyUpScenes,
         ...wallScenes,
         /** The same flight seen from 36 m (past the near level's 25 m): a flying rig is still drawn near, flapping. */
         duck_flight_far: () => {
