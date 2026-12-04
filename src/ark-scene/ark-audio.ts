@@ -188,6 +188,21 @@ export class ArkAudio {
         return Boolean(this.ctx) && this.on && !this.hidden;
     }
 
+    private tap: MediaStreamAudioDestinationNode | null = null;
+
+    /**
+     * GROWTH "Share this moment": the Ark's mix as a MediaStream for a clip (what the viewer hears, after the volume),
+     * or null while sound was never turned on (no context: the clip is silent, nothing is made for it).
+     */
+    captureStream(): MediaStream | null {
+        if (this.disposed || !this.ctx || !this.master || typeof this.ctx.createMediaStreamDestination !== "function") return null;
+        if (!this.tap) {
+            this.tap = this.ctx.createMediaStreamDestination();
+            this.master.connect(this.tap);
+        }
+        return this.tap.stream;
+    }
+
     /**
      * Turn sound on from a tap: makes (or wakes) the one AudioContext. Call it
      * only inside the tap's own handler: browsers and the apps' web views

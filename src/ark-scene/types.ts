@@ -759,6 +759,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     /** Lane CALLS: the calls heard lately (shared ms, who, its kind, the call's type or `calm:<mood>`, metres from the camera) and the counts. */
     soundLog?: () => {counts: {calls: number; alarms: number; context: number}; log: Array<{at: number; animalId: string; slug: string | null; name: string | null; type: string; distance: number}>};
     setSoundVolume: (volume: number) => void;
+    /** GROWTH: the Ark's sound as a stream for a "Share this moment" clip; null while sound has never been on. */
+    soundStream?: () => MediaStream | null;
     /** Pin the hour (0–24), or back to the island's shared clock with null. */
     /** Development: run the world's time this many times faster (a day-night recording); 1 for the clock. */
     setClockScale: (scale: number, atMs?: number) => void;

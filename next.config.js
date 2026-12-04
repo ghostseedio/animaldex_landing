@@ -414,6 +414,15 @@ module.exports = withNextIntl({
                 headers: [{key: "Cache-Control", value: "private, no-store"}]
             })),
             {
+                // The installable Ark (GROWTH item 5): its service worker and the manifest are asked again every time,
+                // so a new worker or manifest reaches an installed app on its next open (the worker caches only its
+                // offline page; ark-sw.js).
+                source: "/:file(ark-sw\\.js|site\\.webmanifest)",
+                headers: [
+                    {key: "Cache-Control", value: "public, no-cache"}
+                ]
+            },
+            {
                 // Static art under /public/images is not content-hashed, so keep
                 // a one-week browser TTL with a long stale-while-revalidate
                 // window rather than `immutable`. Lighthouse flags the current

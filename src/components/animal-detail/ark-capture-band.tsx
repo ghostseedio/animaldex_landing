@@ -10,6 +10,7 @@ import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 import {noteArkArrivalsSeen} from "@/lib/ark-measure-client";
 import {arkCaptureBandView, arkThriveWords, decodeArkCaptureState, type ArkCaptureState} from "@/lib/ark-thrive";
 import {arkUpkeepEntry, arkUpkeepWords} from "@/lib/ark-upkeep";
+import ArkProOffer from "@/app/[locale]/(composited)/ark/ark-pro-offer";
 import {ArkUpkeepRestore, ArkUpkeepRow, refreshArkUpkeep, useArkUpkeep} from "@/app/[locale]/(composited)/ark/ark-upkeep";
 
 /**
@@ -263,6 +264,8 @@ export default function ArkCaptureBand({speciesProfileId, slug, name, words, onT
                         <p className="mt-0.5 text-sm leading-6 text-white/65">{shown.body}</p>
                         {shown.thrive ? <ThriveLine band={read.thrive} line={thrive} words={words} /> : null}
                         {upkeep && upkeepEntry && canSee ? <div className="mt-2"><ArkUpkeepRow entry={upkeepEntry} status={upkeep} words={upkeepWords} locale={locale} Link={Link} tone="band" /></div> : null}
+                        {/* GROWTH: a full pair: Pro's unlimited captures, one line (never for Pro: the offer reads the gate). */}
+                        {view.kind === "pair_full" && upkeep?.pro !== true ? <ArkProOffer reason="pair_full" locale={locale} className="mt-3 !max-w-none !shadow-none" /> : null}
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pl-[3.375rem]">

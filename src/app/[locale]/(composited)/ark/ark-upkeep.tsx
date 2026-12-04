@@ -1,5 +1,7 @@
 "use client";
 
+import ArkProOffer from "@/app/[locale]/(composited)/ark/ark-pro-offer";
+import {setArkPro} from "@/ark-scene/pro-gate";
 import React, {useEffect, useMemo, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import type SiteLink from "@/app/[locale]/_components/link";
@@ -69,6 +71,8 @@ function readUpkeep(): Promise<ArkUpkeepStatus | null> {
         .catch(() => null)
         .then((status) => {
             latest = status;
+            // GROWTH: the Ark's Pro gate learns it here too (the offer is never shown to a Pro owner).
+            if (status) setArkPro(status.pro);
             listeners.forEach((listen) => listen(status));
             // A card opened later reads afresh (a renewal or an export since).
             setTimeout(() => {
@@ -377,6 +381,7 @@ function RestoreSheet({entry, status, name, words, locale, Link, anchor, busy, p
                             <span data-testid="ark-upkeep-price" className="font-display text-xl font-extrabold text-white">{pro ? words.pricePro : fillArkWords(words.price, {credits: credits.toLocaleString(locale)})}</span>
                             {!pro ? <span data-testid="ark-upkeep-balance" className={`text-[12.5px] ${short ? "font-semibold text-[#ffc9b8]" : "text-ink-300"}`}>{fillArkWords(words.balance, {credits: status.balance.toLocaleString(locale)})}</span> : null}
                         </p>
+                        {!pro ? <ArkProOffer reason="upkeep_export" locale={locale} className="mt-3 !max-w-none !shadow-none" /> : null}
                         {short || problem === "insufficient_credits" ? (
                             <p role="alert" data-testid="ark-upkeep-short" className="mt-2 text-[12.5px] leading-snug text-[#ffc9b8]">
                                 {fillArkWords(words.noCredits, {credits})}{" "}

@@ -142,6 +142,8 @@ export async function generateMetadata({params: {locale: reqLocale}}: RootLayout
             ]
         },
         manifest: "/site.webmanifest",
+        // GROWTH item 5: Safari's Add to Home Screen / Add to Dock opens it in its own window, as the manifest asks.
+        appleWebApp: {capable: true, title: "AnimalDex", statusBarStyle: "black-translucent"},
         openGraph: {
             type: "website",
             locale: getMetadataLocale(locale),

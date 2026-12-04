@@ -16441,6 +16441,7 @@ const walkOf = (slug: string): number => {
             log: liveliness.audio.log.map((l) => ({...l, slug: entryById.get(l.animalId)?.animal.model_slug ?? null, name: entryById.get(l.animalId)?.animal.name ?? null}))
         }),
         setSoundVolume: (volume) => liveliness.audio.setVolume(volume),
+        soundStream: () => liveliness.audio.captureStream(),
         setEnvironment: (environment) => {
             pinnedEnvironment = environment;
             applyEnvironment(true);

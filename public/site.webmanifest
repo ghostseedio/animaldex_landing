@@ -1,33 +1,42 @@
 {
+  "id": "/ark",
   "name": "AnimalDex",
   "short_name": "AnimalDex",
-  "description": "Discover what animals can teach you. Every encounter is a chance to learn how they succeed.",
-  "start_url": "/",
+  "description": "The Ark: real animals, captured by players, living together live. Watch, steer and capture.",
+  "start_url": "/ark?from=app",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#07100B",
-  "theme_color": "#21C05E",
+  "theme_color": "#07100B",
+  "categories": ["education", "entertainment", "games"],
   "icons": [
-    {
-      "src": "/favicon-16x16.png",
-      "sizes": "16x16",
-      "type": "image/png"
-    },
     {
       "src": "/favicon-32x32.png",
       "sizes": "32x32",
       "type": "image/png"
     },
     {
-      "src": "/icon-192.webp",
+      "src": "/pwa-192.png",
       "sizes": "192x192",
-      "type": "image/webp",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/apple-touch-icon.png",
+      "src": "/pwa-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {"name": "The Ark", "short_name": "Ark", "url": "/ark?from=app", "icons": [{"src": "/pwa-192.png", "sizes": "192x192", "type": "image/png"}]},
+    {"name": "Capture an animal", "short_name": "Capture", "url": "/app/capture", "icons": [{"src": "/pwa-192.png", "sizes": "192x192", "type": "image/png"}]}
   ]
 }

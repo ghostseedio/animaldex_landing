@@ -1,5 +1,6 @@
 "use client";
 
+import {onArkProOffer, type ArkProOfferReason} from "@/ark-scene/pro-gate";
 import {arkIsHuman} from "@/lib/ark-human";
 import React, {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import Link from "@/app/[locale]/_components/link";
@@ -152,6 +153,8 @@ type ArkAnimalCardModule = Awaited<ReturnType<typeof loadArkAnimalCard>>;
 const ArkAnimalCardLazy = lazy(() => loadArkAnimalCard().then((module) => ({default: module.ArkAnimalCard})));
 /** PC-FEEL (resume12): the steered animal's relation lines while it is steered (its card is closed then). */
 const ArkSteerLines = lazy(() => import("@/app/[locale]/(composited)/ark/ark-steer-lines"));
+const ArkProOffer = lazy(() => import("@/app/[locale]/(composited)/ark/ark-pro-offer"));
+const ArkMomentClipButton = lazy(() => import("@/app/[locale]/(composited)/ark/ark-moment-clip-button"));
 
 function storage(): Storage | null {
     try {
@@ -285,6 +288,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const mountRef = useRef<HTMLDivElement | null>(null);
     const sceneRef = useRef<ArkSceneHandle | null>(null);
     const sceneOf = useCallback(() => sceneRef.current, []);
+    const clipCanvas = useCallback(() => mountRef.current?.querySelector("canvas") ?? null, []);
     const [snapshot, setSnapshot] = useState<ArkSnapshot | null>(initial);
     const [founders, setFounders] = useState<ArkFounders>(initialFounders);
     /** The founders now, for the box over the selected animal's bars ("Brought by @handle"), which the scene asks for. */
@@ -501,6 +505,15 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
     const [liveConfig, setLiveConfig] = useState<ArkLiveConfig | null>(null);
     const [controlling, setControlling] = useState<string | null>(null);
     const [controlNote, setControlNote] = useState<string | null>(null);
+    // GROWTH: the one Pro offer showing (steering's daily limit here; photo mode and others through openArkProOffer).
+    const [proOffer, setProOffer] = useState<ArkProOfferReason | null>(null);
+    useEffect(() => onArkProOffer((reason) => setProOffer(reason)), []);
+    // GROWTH item 5: the installable Ark (public/site.webmanifest opens /ark): its service worker is a shell that caches
+    // only an offline page and answers nothing live (public/ark-sw.js). Not in a frame, not for a fixture.
+    useEffect(() => {
+        if (fixture || typeof navigator === "undefined" || !("serviceWorker" in navigator) || window.self !== window.top) return;
+        navigator.serviceWorker.register("/ark-sw.js", {scope: "/ark"}).catch(() => undefined);
+    }, [fixture]);
     const controlNoteTimer = useRef<number | undefined>(undefined);
     // PC-FEEL item 5: the moment an ended session's animal died, spent a heart or was caught (`ark-control-end.ts`).
     const [controlEnd, setControlEnd] = useState<ControlEndMoment | null>(null);
@@ -544,9 +557,12 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
         } else if (note.kind === "denied") {
             console.info(`[ark control] refused: ${note.reason}`);
             setControlling(null);
+            // GROWTH: today's steering time used: the Pro line under it (never a wall; never for Pro).
+            if (note.reason === "daily_limit") setProOffer("steer_limit");
             sayControl(controlLine("refused", note.reason));
         } else if (note.kind === "ended") {
             setControlling(null);
+            if (note.reason === "daily_limit") setProOffer("steer_limit");
             if (ANIMAL_END_REASONS.has(note.reason)) {
                 sayControl(null);
                 void showControlEndRef.current(note.animalId, note.reason);
@@ -1601,6 +1617,18 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                 </button>
                             ) : null}
 
+                            {/* GROWTH: Share this moment (the next 15 s as a vertical clip with the mark; free for everyone). */}
+                            {ready && !replay ? (
+                                <Suspense fallback={null}>
+                                <ArkMomentClipButton
+                                    scene={sceneOf}
+                                    canvas={clipCanvas}
+                                    subject={steered?.name ?? selected?.name ?? null}
+                                    className={`${ARK_GLASS} pointer-events-auto inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c8fa63] md:h-8`}
+                                />
+                                </Suspense>
+                            ) : null}
+
                             {liveHunt && !replay && selected?.id !== liveHunt.id ? (
                                 <button
                                     type="button"
@@ -1629,6 +1657,12 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                                 <ArkToast role="status" aria-live="polite" className="!w-auto" data-testid="ark-control-note">
                                     <p className="min-w-0 text-[13px] font-semibold">{controlNote}</p>
                                 </ArkToast>
+                            ) : null}
+
+                            {proOffer && !replay ? (
+                                <Suspense fallback={null}>
+                                    <ArkProOffer reason={proOffer} locale={locale} onClose={() => setProOffer(null)} />
+                                </Suspense>
                             ) : null}
 
                             {steered ? (
