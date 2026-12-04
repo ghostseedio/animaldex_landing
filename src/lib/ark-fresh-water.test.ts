@@ -18,8 +18,13 @@ test("the water's share grows with the light's path in it: clear in the shallows
     assert.ok(murk(5, 0.7) > 0.9);
 });
 
-test("over it the sky mirrored by Fresnel, the banks at a low glance; the deep colour never black; the glint and foam on top", () => {
-    assert.match(terrain, /vec3 mirrored = mix\(banks, skyColour, smoothstep\(0\.0, 0\.2, r\.y\)\);/);
+test("over it the sky mirrored by Fresnel, the far bank where the reflected ray meets it; the deep colour never black; the glint and foam on top", () => {
+    assert.match(terrain, /vec3 mirrored = mix\(banks, skyColour, 1\.0 - bank\);/);
+    // The far bank mirrored (coordinator 70, 12-04: golden hour from low read as beige mud): the shore found along the
+    // reflected ray in the depth map (2-64 m), its crown line's angle; past 64 m of open water the sky as before.
+    assert.match(terrain, /for \(int k = 0; k < 6; k\+\+\) \{\n\s+float s = 2\.0 \* pow\(2\.0, float\(k\)\);/);
+    assert.match(terrain, /if \(shoreAt == 0\.0 && \(ahead\.b < 0\.5 \|\| ahead\.r < 0\.004\)\) shoreAt = s;/);
+    assert.match(terrain, /float bank = shoreAt > 0\.0 \? 1\.0 - smoothstep\(bankAngle \* 0\.85, bankAngle \* 1\.05, rise\) : 1\.0 - smoothstep\(0\.0, 0\.2, r\.y\);/);
     assert.match(terrain, /freshAlpha = mirror \+ \(1\.0 - mirror\) \* murk;/);
     assert.match(terrain, /mix\(lake \* 0\.62, vec3\(0\.03, 0\.095, 0\.09\), smoothstep\(1\.5, 6\.0, depth\)\)/);
     assert.match(terrain, /alpha = mix\(alpha, max\(freshAlpha, max\(foam, clamp\(sunOnWater \* sunLit \* 0\.6, 0\.0, 1\.0\)\)\), fresh\);/);

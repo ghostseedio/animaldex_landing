@@ -1198,8 +1198,27 @@ void main() {
     float freshAlpha = 1.0;
     if (fresh > 0.001) {
         float murk = 1.0 - exp(-0.42 * depth / max(facing, 0.22));
-        vec3 banks = vec3(0.035, 0.06, 0.03) * mix(0.12, 1.0, daylight) * arkCloudShade(vWorld);
-        vec3 mirrored = mix(banks, skyColour, smoothstep(0.0, 0.2, r.y));
+        // The far bank mirrored (coordinator 70, 12-04: at golden hour from low the pond read as beige mud, all horizon
+        // glow): along the reflected ray, how far the water runs before its far shore (six taps of the depth map, 2 to
+        // 64 m); the bank and its trees (a ragged crown line 2.5-11 m high) fill the reflection below the angle they stand
+        // at, dark, lit only where the low sun is behind the eye; just above them the bright horizon, then the sky's
+        // gradient. Past 64 m of open water, no bank: the sky, as the sea.
+        float rFlat = max(length(r.xz), 1e-3);
+        vec2 rDir = r.xz / rFlat;
+        float shoreAt = 0.0;
+        for (int k = 0; k < 6; k++) {
+            float s = 2.0 * pow(2.0, float(k));
+            vec4 ahead = texture2D(depthMap, clamp((vWorld.xz + rDir * s + halfSize) / (2.0 * halfSize), 0.0, 1.0));
+            if (shoreAt == 0.0 && (ahead.b < 0.5 || ahead.r < 0.004)) shoreAt = s;
+        }
+        vec2 shorePoint = vWorld.xz + rDir * shoreAt;
+        float crown = 2.5 + 8.5 * smoothstep(0.25, 0.75, arkNoise(shorePoint * 0.09)) + 1.5 * arkNoise(shorePoint * 0.6);
+        float rise = r.y / rFlat;
+        float bankAngle = crown / max(shoreAt, 1.0);
+        float bank = shoreAt > 0.0 ? 1.0 - smoothstep(bankAngle * 0.85, bankAngle * 1.05, rise) : 1.0 - smoothstep(0.0, 0.2, r.y);
+        float sunBehindEye = clamp(dot(-rDir, normalize(sunDirection.xz + 1e-4)), 0.0, 1.0) * smoothstep(-0.02, 0.1, sunDirection.y);
+        vec3 banks = mix(vec3(0.03, 0.047, 0.024), vec3(0.09, 0.1, 0.045) * sunColor, sunBehindEye) * mix(0.12, 1.0, daylight) * arkCloudShade(vWorld);
+        vec3 mirrored = mix(banks, skyColour, 1.0 - bank);
         float mirror = clamp(fresnel, 0.0, 0.8);
         freshAlpha = mirror + (1.0 - mirror) * murk;
         colour = mix(colour, (mirror * mirrored + (1.0 - mirror) * murk * body) / max(freshAlpha, 1e-3), fresh);
