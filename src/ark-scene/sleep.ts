@@ -243,8 +243,10 @@ export function getUpSeconds(length: number, lying: boolean, startled: boolean):
 export function stepSleep(t: number, asleep: boolean, dt: number, seconds: number): number {
     // (Lane SIG10: a clock set back, a replay or the harness's `setAt`, gives a negative step: never out of 0…1 for it, or a
     // sleeper was drawn up and about while asleep, and a buried one's card said buried with nothing sunk.)
-    const rate = dt / Math.max(seconds, 0.05);
-    return asleep ? Math.min(t + rate, 1) : Math.max(t - rate, 0);
+    // (resume18 item 3: only the far side was clamped, so a clock set back while asleep drove t far below 0 (a hermit crab
+    // at -39,510): it never lay down again, never sank, and its card said asleep, not buried. A step back counts as none.)
+    const rate = Math.max(dt, 0) / Math.max(seconds, 0.05);
+    return Math.min(Math.max(asleep ? t + rate : t - rate, 0), 1);
 }
 
 const smooth = (a: number, b: number, x: number) => {
@@ -588,6 +590,36 @@ export function sleepsOnFeet(o: {slept: boolean; rigged: boolean; sleepClipped: 
 export function buriedSink(now: Pick<SleepNow, "t" | "spec"> | null | undefined, water: boolean): number {
     if (!now || water || !(now.spec.sink > 0)) return 0;
     return Math.min(now.spec.sink, BURIED_SINK) * sleepStages(now.t).body;
+}
+
+/**
+ * What a buried sleeper lies on, for `diggable` (resume18 item 3): the micro spot it keeps to (a crawler's), how far the
+ * drawn ground under it stands over the land (m: a floor, a deck, a roof), whether it is paved (a road, a kerb, a slab,
+ * a footpath), frozen (the polar shore's ice and snow) or rock (a face steeper than `BED_ROCK_SLOPE`), and what the town
+ * keeps it in: a vivarium's, a cage's or a tank's own substrate (`substrate`), a room's or a zoo house's floor (`floor`).
+ */
+export type BedGround = {spot?: string | null; raised: number; paved: boolean; frozen: boolean; rock: boolean; kept: "substrate" | "floor" | null};
+
+/**
+ * Higher than this over the land (m) is a floor, a deck or a roof, not the ground. (Not less: the drawn ground tile and
+ * the land under it part by a few centimetres on a slope, and a garden's raised bed is soil.)
+ */
+export const BED_RAISED = 0.25;
+/** Steeper than this (rise over run, 45 degrees) is a rock face, a cliff or scree: nothing buries itself in it. */
+export const BED_ROCK_SLOPE = 1;
+/** The micro spots a sleeper can dig into: the leaf litter. Bark, flowers, rocks, a wall, a lamp, a pond's skin: none. */
+const DIGGABLE_SPOTS = new Set(["leaf_litter"]);
+
+/**
+ * Lane resume18 item 3 (the owner: "really sink into sand/soil/mud"): a buried sleeper sinks, and is called buried, only
+ * on ground it could dig into: sand, soil, mud or litter. Never on a floor, a deck or a roof, a road or a pavement, ice
+ * or snow, a rock face, or a crawler's bark, flower, rock or wall: there it sleeps flat on top (`still` on its card).
+ * Kept in a vivarium, a cage or a tank, it digs into the container's own substrate; in a room or a zoo house, never.
+ */
+export function diggable(bed: BedGround): boolean {
+    if (bed.kept) return bed.kept === "substrate";
+    if (bed.spot != null && !DIGGABLE_SPOTS.has(bed.spot)) return false;
+    return !(bed.raised > BED_RAISED) && !bed.paved && !bed.frozen && !bed.rock;
 }
 
 /** A belly this close to the ground (a share of the height) has no legs under it to fold: a snake, a slug, a fish. */

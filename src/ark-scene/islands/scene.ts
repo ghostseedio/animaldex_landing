@@ -165,6 +165,8 @@ export type ArkIslandScene = {
     roomPose: (id: string, length: number, clock: number) => {x: number; z: number; yaw: number; base: number} | null;
     /** Lane TB: held at its place (in a cage, a vivarium, a tank, a zoo house): never walks off it. */
     held: (id: string) => boolean;
+    /** resume18 item 3: a road, a kerb, a pavement slab or a footpath drawn there (world frame): no buried sleeper digs in. */
+    paved?: (x: number, z: number) => boolean;
     /**
      * PRACTICE-PEN: where a held animal is kept as drawn (its tank's water, its cage's or vivarium's floor, its room's cell, its
      * zoo house's floor: `town/kept-place.ts`), world frame, for practice's terrain; null for one not held.
@@ -284,6 +286,8 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
     const {modelBase} = await import("@/ark-scene/grounding/base");
     const {sampleTownGround} = await import("@/ark-scene/islands/town/ground");
     const {CANAL_LEVEL, townPlan} = await import("@/ark-scene/islands/town/plan");
+    const [{drawnSurfaceAt}, {clipStreets}] = await Promise.all([import("@/ark-scene/islands/town/pavement-overlap"), import("@/ark-scene/islands/town/street-clip")]); // resume18 item 3
+    let pavedClip: ReturnType<typeof clipStreets> | null = null;
     const {buildingCameraBoxes} = await import("@/ark-scene/islands/town/render/building-parts");
     const [{zooSleepFrame, zooSwingFrame, zooTreeBed}, {hallClimbs, hallLimbs}] = await Promise.all([import("@/ark-scene/islands/town/zoo-swing"), import("@/ark-scene/islands/town/render/zoo-houses")]); // ARK-JUNGLE
     const origin = options.origin ?? townWorldOrigin();
@@ -856,6 +860,7 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             return {x: pose.x + origin.x, z: pose.z + origin.z, yaw: pose.yaw};
         },
         keptPlace: (id) => keptPlaceOf(towned.get(id), origin),
+        paved: (x, z) => drawnSurfaceAt((pavedClip ??= clipStreets(townPlan().streets)), x - origin.x, z - origin.z) !== "off",
         held: (id) => {
             const info = towned.get(id);
             return Boolean(info && (info.tank || info.display || info.where === "indoor" || info.where === "window"));

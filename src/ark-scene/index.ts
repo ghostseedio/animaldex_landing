@@ -83,7 +83,7 @@ import {animalMaterial, ARK_CLOCK, castPosedShadow, droopOf} from "@/ark-scene/a
 import {beginPlanarFrame, planarConfig, setPlanar} from "@/ark-scene/planar-shadows";
 import {WaterReflections} from "@/ark-scene/water-reflect-render"; // p3 (reflect)
 import {headLimits} from "@/ark-scene/head-look";
-import {BURIED_SINK, POSTURE_SPECS, waterRestPosture, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
+import {BED_ROCK_SLOPE, BURIED_SINK, diggable, POSTURE_SPECS, waterRestPosture, bellyOfGeometry, buriedSink, clipDrawsSleep, goesIntoRoost, LEGLESS_BELLY, lyingBody, lyingDrop, lyingTorso, microsleepEyes, packSleep, restStatus, sleepPostureClips, sleepDraw, sleepStages, sleepStyle, sleepsOnFeet, stepSleepNow, type ArkRestStatus, type SleepNow, type SleepPosture} from "@/ark-scene/sleep";
 import {AnimalLook, attachLook, groundContact, SHADOW_SURFACE_TAGS, speciesLook, type LookWeather} from "@/ark-scene/animal-look";
 import {DustPuffs} from "@/ark-scene/dust";
 import {RecipeScene, type RecipeActor, type RecipeNest} from "@/ark-scene/recipe-scene";
@@ -1060,6 +1060,20 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const standGround = (x: number, z: number, near?: number) => {
         const isl = island;
         return isl && isl.contains(x, z) ? isl.drawnHeight(x, z, near) : drawnGroundHeight(x, z);
+    };
+    /**
+     * resume18 item 3: a buried sleeper's bed at (x, z) (`sleep.ts` diggable): sand, soil, mud or litter it sinks into;
+     * a floor, a roof, paving, ice or a rock face it lies on top of. `base`: its height, for stacked floors.
+     */
+    const bedDiggable = (id: string, x: number, z: number, base: number, spot: string | null) => {
+        const isl = island;
+        if (isl && isl.contains(x, z)) {
+            const form = isl.held(id) ? isl.keptPlace?.(id)?.form ?? "room" : null;
+            const kept = form === null ? null : form === "vivarium" || form === "cage" || form === "tank" || form === "pond" ? "substrate" as const : "floor" as const;
+            return diggable({spot, raised: standGround(x, z, base) - isl.heightAt(x, z), paved: Boolean(isl.paved?.(x, z)), frozen: false, rock: false, kept});
+        }
+        const sampler = worldSamplerReady() ? worldSampler() : null;
+        return diggable({spot, raised: standGround(x, z, base) - wildHeightAt(x, z), paved: false, frozen: sampler?.zoneAt(x, z) === "polar", rock: (sampler?.slope(x, z) ?? 0) > BED_ROCK_SLOPE, kept: null});
     };
     /**
      * SEE-IT (coordinator 70: "every act stage must ground animals on the drawn surface"): the ground a chase, a hunt, a
@@ -8696,7 +8710,8 @@ const walkOf = (slug: string): number => {
                 } else if (box) where.base -= lyingDrop({minX: box.min.x, maxX: box.max.x, minY: box.min.y, maxY: box.max.y}, body.legs, body.roll) * s;
                 // (Lane SIG10: a buried sleeper sunk part of its height into the litter or sand, `sleep.ts` buriedSink: its back
                 // still shows, for the tap and the follow camera.)
-                if (!where.water) {
+                // (resume18 item 3: only into sand, soil, mud or litter, `bedDiggable`; on a floor, paving, ice or rock it lies on top.)
+                if (!where.water && buriedSink(sn, false) > 0 && bedDiggable(animal.id, where.x, where.z, poseBase, entry.place.micro?.spot ?? null)) {
                     buriedNow = buriedSink(sn, false);
                     where.base -= buriedNow * modelHeight;
                     sunkBy = buriedNow * modelHeight;
@@ -8739,7 +8754,7 @@ const walkOf = (slug: string): number => {
                 // (Into the ground as drawn: a crawler's surface point can sit a few millimetres over the drawn ground, a
                 // mealworm beetle's 8 mm over it, more than its own height; it settles down onto the drawn ground first.)
                 let down = 0;
-                if (sn && !act && !where.water && entry.air <= 0.001 && surface.ny > 0.7) {
+                if (sn && !act && !where.water && entry.air <= 0.001 && surface.ny > 0.7 && buriedSink(sn, false) > 0 && bedDiggable(animal.id, where.x, where.z, where.base, entry.place.micro?.spot ?? null)) {
                     const gap = where.base - standGround(where.x, where.z, where.base);
                     if (Math.abs(gap) < Math.max(0.03, modelHeight)) {
                         buriedNow = buriedSink(sn, false);
