@@ -31,6 +31,7 @@ import {
     type WebGLRenderer
 } from "three";
 import {Sky} from "three/examples/jsm/objects/Sky.js";
+import {SHAFT_SUN} from "@/ark-scene/light-shafts";
 import {readUntilIn} from "@/ark-scene/model-files";
 import {RGBELoader} from "three/examples/jsm/loaders/RGBELoader.js";
 
@@ -378,6 +379,7 @@ export class ArkLighting {
         this.direction.setFromSphericalCoords(1, MathUtils.degToRad(90 - day.light.elevation), MathUtils.degToRad(day.light.azimuth));
         // The water glints toward the light that is up: the sun, or the moon.
         ARK_SUN.value.copy(this.direction);
+        SHAFT_SUN.elevation = day.elevation; // Lane LOOK item 6: the light shafts' sun (`light-shafts.ts`)
         // (The glint fades out and in with the light where the sun hands over to the moon, 2° under the horizon.)
         ARK_GLINT.value.set(day.light.color).multiplyScalar((day.elevation > -2 ? 1 : 0.6) * MathUtils.smoothstep(Math.abs(day.elevation + 2), 0, 3));
         ARK_SKY_HORIZON.value.set(day.horizon);

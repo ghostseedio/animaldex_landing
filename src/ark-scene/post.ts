@@ -25,6 +25,8 @@ import {chooseTier, desktopStartTier, deviceSignals, tierOnTrial} from "@/ark-sc
 import {TierTrial, type TrialStore, type TrialWhy} from "@/ark-scene/runtime/trial";
 import {arkCpuScore, tierForCpu} from "@/ark-scene/runtime/pace";
 import {ARK_GRADE, GRADE_GLSL, GRADE_IN_LIGHTS} from "@/ark-scene/grade";
+import {ARK_SUN} from "@/ark-scene/glsl";
+import {LightShaftShader, shaftsFor} from "@/ark-scene/light-shafts";
 
 export type QualityTier = "high" | "medium" | "low";
 
@@ -165,6 +167,8 @@ export class ArkPost {
     private tiltH: ShaderPass | null = null;
     private tiltV: ShaderPass | null = null;
     private fxaa: ShaderPass | null = null;
+    /** Lane LOOK item 6: the light shafts (high only; off while the sun is high, set or behind the camera). */
+    private shafts: ShaderPass | null = null;
     private width = 1;
     private height = 1;
     private pixelRatio = 1;
@@ -187,7 +191,7 @@ export class ArkPost {
     private build() {
         this.composer?.dispose();
         this.composer = null;
-        this.tiltH = this.tiltV = this.fxaa = null;
+        this.tiltH = this.tiltV = this.fxaa = this.shafts = null;
         // Lane LOOK: no grade pass on the low tier: the hour's white balance goes into the lights there (`grade.ts`).
         GRADE_IN_LIGHTS.on = this.tier === "low";
         if (this.tier === "low") return;
@@ -221,6 +225,10 @@ export class ArkPost {
         composer.addPass(new OutputPass());
         composer.addPass(new ShaderPass(GradeShader));
         if (this.tier === "high") {
+            // Lane LOOK item 6 (`light-shafts.ts`): rays from a low sun through trees, smoke and mist, before SMAA.
+            this.shafts = new ShaderPass(LightShaftShader);
+            this.shafts.enabled = false;
+            composer.addPass(this.shafts);
             composer.addPass(new SMAAPass(this.width * this.pixelRatio, this.height * this.pixelRatio));
         } else {
             this.fxaa = new ShaderPass(FXAAShader);
@@ -256,6 +264,19 @@ export class ArkPost {
     }
 
     render() {
+        if (this.shafts) {
+            const aspect = this.width / Math.max(this.height, 1);
+            const now = shaftsFor(this.camera, ARK_SUN.value, aspect);
+            const off = process.env.NODE_ENV !== "production" && Boolean((globalThis as {__arkShaftsOff?: boolean}).__arkShaftsOff);
+            this.shafts.enabled = now.strength > 0.01 && !off;
+            if (this.shafts.enabled) {
+                const u = this.shafts.uniforms;
+                (u.sun.value as number[])[0] = now.x;
+                (u.sun.value as number[])[1] = now.y;
+                u.strength.value = now.strength;
+                u.aspect.value = aspect;
+            }
+        }
         if (this.composer) this.composer.render();
         else this.renderer.render(this.scene, this.camera);
     }
