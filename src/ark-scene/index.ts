@@ -281,7 +281,7 @@ import {collideBlocked, collideSegmentClear, setIslandColliders, unionColliders,
 import {airFloorOf, setAirFloor} from "@/ark-scene/air-clear";
 import {roofPeaks, townDrawnRoofs} from "@/ark-scene/islands/town/roof-perch";
 import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
-import {wallFrame} from "@/ark-control/wall-cling";
+import {roomFrame, wallFrame} from "@/ark-control/wall-cling";
 import type {Stand} from "@/ark-scene/grounding/stand";
 import {lieOnGround} from "@/ark-scene/grounding/stand";
 import {tobogganAt, tobogganer} from "@/ark-scene/locomotion/toboggan";
@@ -6961,6 +6961,13 @@ const walkOf = (slug: string): number => {
      * centimetres more than its hold, its feet on it, its heading there (`wallFrame`). Null: none there (drawn as before).
      */
     const steeredWallFace = (x: number, y: number, z: number, yaw: number): SurfacePoint | null => {
+        // (Indoors on the town island: its room's own wall or its ceiling, feet up, the server's rooms: `roomFrame`.)
+        const town = island;
+        if (town && town.contains(x, z)) {
+            const o = town.sampler().centre ?? town.origin;
+            const inRoom = roomFrame(townIndoors(), x - o.x, y, z - o.z, yaw);
+            if (inRoom) return {...inRoom, x: inRoom.x + o.x, z: inRoom.z + o.z};
+        }
         const set = world ? sceneColliders(world, townWorld) : null;
         if (!set) return null;
         let best: Collider | null = null;

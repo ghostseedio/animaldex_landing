@@ -221,6 +221,8 @@ export type ControlPose = {
     grounded: boolean;
     /** PC-FEEL #10: a wall clinger held on a building's face (`wall-cling.ts` onWallClip): drawn on the face at `y`. */
     wall?: boolean;
+    /** PC-FEEL #10: its body's turns over a room ceiling's edge so far (`MoverState.turnOvers`): the view turns over with each. */
+    turnOvers?: number;
     /** Why the last step was stopped short, for the HUD. */
     blocked: MoverState["blocked"];
 };
@@ -424,7 +426,7 @@ export class ControlMover {
             if (verdict.kind === "reject") {
                 this.corrections++;
                 const back = this.motion.last;
-                next = {...next, x: back.x, y: back.y, z: back.z, yaw: back.yaw, mode: back.mode, speed: 0};
+                next = {...next, x: back.x, y: back.y, z: back.z, yaw: back.yaw, mode: back.mode, speed: 0, turnOvers: this.s.turnOvers};
                 this.descent.reset();
                 this.canopy = back.mode === "climb" ? canopyAt(this.places(back.x, back.z, 1.5), back.x, back.y, back.z, back.yaw) : null;
             }
@@ -667,6 +669,7 @@ export class ControlMover {
                 return c?.onRoof || c?.rockNormal || c?.indoor !== undefined;
             })()) || s.mode === "wade",
             ...(onWallClip(this.a, s.mode, s.clip) ? {wall: true} : {}),
+            ...(s.turnOvers ? {turnOvers: s.turnOvers} : {}),
             blocked: s.blocked
         };
     }

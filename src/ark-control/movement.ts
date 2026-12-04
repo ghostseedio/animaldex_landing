@@ -33,7 +33,7 @@ import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
 import {GRAVITY, exitJumpOf, jumpArc, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {porpoiseLaunchVy, porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 import {ISLANDS} from "@/ark-control/islands";
-import {onWallFace, wallStep} from "@/ark-control/wall-cling";
+import {onRoomFace, onWallFace, wallStep} from "@/ark-control/wall-cling";
 
 export {leapAllows, restingY} from "@/ark-control/rules";
 
@@ -76,6 +76,12 @@ export type MoverState = WirePose & {
     sprintTokens: number;
     /** Deep water paddled since it last stood (a non-swimmer's limit). */
     paddled: number;
+    /**
+     * PC-FEEL #10: how often its body has turned over an edge onto or off a room's ceiling (`wall-cling.ts` roomWallStep,
+     * its yaw turned by π). The page's view turns over with each, so the stick held as it was goes on the way it was
+     * going: up a wall and on across the ceiling away from it, over the far edge and on down head first.
+     */
+    turnOvers?: number;
     /** Why the last step was stopped short (for the HUD's notices), or null. */
     blocked: "cant_swim" | "cant_climb" | "terrain" | "steep" | "pen" | "paddle" | null;
     /** True when the last step went down a slope too steep to come back up (the HUD warns). */
@@ -329,7 +335,7 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
     if (s.leaping && s.mode !== "swim") return finishLeap(next, s, dt, ctx);
     // A jump: on foot, off the ground, when its kind jumps and the last has had its cooldown (exhausted: none).
     // (Not from a roof: it takes off from there, `standingCell`.)
-    if (input.jump && s.mode === "ground" && !cellHere.onRoof && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun && !onWallFace(ctx.terrain, a, s.x, s.z, s.y)) {
+    if (input.jump && s.mode === "ground" && !cellHere.onRoof && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun && !onWallFace(ctx.terrain, a, s.x, s.z, s.y) && !onRoomFace(ctx.terrain, a, s.x, s.z, s.y)) {
         const j = jumpOf(a);
         if (j) {
             const arc = jumpArc(j, s.speed, Math.max(a.run, a.walk));
@@ -483,16 +489,24 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     }
     // (PC-FEEL #10: a clinger at a house's wall goes up it, along it, over the eave onto the roof and back down: `wall-cling.ts`.)
     if (mode === "ground" && a.clings) {
-        const wall = wallStep(terrain, a, s, next.yaw, moving ? input.amount : 0, dt);
+        // (From where it is with what the grid left over: a slow clinger's step is under the grid's centimetre.)
+        const here = stepEnd(s, 0, 0);
+        const wall = wallStep(terrain, a, {...s, x: here.x, z: here.z}, next.yaw, moving ? input.amount : 0, dt);
         if (wall) {
             placeOnGrid(next, wall.x, wall.z, gridOf(ctx));
-            next.carry = null;
             next.y = wall.y;
             next.mode = "ground";
             next.speed = Math.min(wall.speed, Math.max(a.climb, a.walk));
             next.clip = wall.clip;
             next.pitch = 0;
             next.roll = 0;
+            // (Over the edge onto or off the ceiling its body turns over with it: up a wall's top it faces into the room on
+            // the ceiling, off the ceiling's edge it faces down the wall, head first. The view behind it turns over too
+            // (`turnOvers`), so the stick held as it was goes on the way it was going.)
+            if (wall.flip) {
+                next.yaw = wrapAngle(next.yaw + Math.PI);
+                next.turnOvers = (s.turnOvers ?? 0) + 1;
+            }
             return next;
         }
     }

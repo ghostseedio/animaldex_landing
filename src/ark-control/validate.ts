@@ -28,7 +28,7 @@
  * Pure: the server passes its own clock (ms).
  */
 
-import {onWallFace} from "@/ark-control/wall-cling";
+import {onRoomFace, onWallFace} from "@/ark-control/wall-cling";
 import {rangeCrossesFrom, rangeCrossFit, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
@@ -264,8 +264,8 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     if (onFeetY !== undefined && a.canClimb && onFeetY > ground + FACE_OVER && rockFaceAt(terrain, p.x, p.z, onFeetY)) {
         ground = onFeetY;
         cell = {...cell, height: onFeetY, surface: onFeetY, floor: Math.max(cell.floor ?? onFeetY, onFeetY), onRock: true};
-    } else if (onFeetY !== undefined && a.clings && onFeetY > ground + FACE_OVER && onWallFace(terrain, a, p.x, p.z, onFeetY)) {
-        // (PC-FEEL #10: a clinger held on a house's wall at its height, `wall-cling.ts`.)
+    } else if (onFeetY !== undefined && a.clings && onFeetY > ground + FACE_OVER && (onWallFace(terrain, a, p.x, p.z, onFeetY) || onRoomFace(terrain, a, p.x, p.z, onFeetY))) {
+        // (PC-FEEL #10: a clinger held on a house's wall at its height, or indoors on its room's wall or ceiling, `wall-cling.ts`.)
         ground = onFeetY;
         cell = {...cell, height: onFeetY, surface: onFeetY, floor: Math.max(cell.floor ?? onFeetY, onFeetY)};
     }
@@ -363,7 +363,10 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     // Turning.
     // (In the air its air rate: a fly's saccade snaps round far faster than its body turns on foot, `insect-paths.ts`.)
     const turnCap = (p.mode === "air" ? a.airTurnRate ?? a.turnRate * 0.8 : a.turnRate) * Math.max(dt, 0.05) * 1.3 + 0.15;
-    if (p.mode === last.mode && p.mode !== "climb" && Math.abs(angleDelta(last.yaw, p.yaw)) > turnCap) return reject("turn");
+    // (PC-FEEL #10: over the edge between a room's wall and its ceiling a clinger's body turns over with it, its heading
+    // a half turn round at once: `movement.ts` flipStick.)
+    const overEdge = a.ceilings && p.mode === "ground" && last.mode === "ground" && ceilingCrossed(terrain, a, last, p);
+    if (p.mode === last.mode && p.mode !== "climb" && !overEdge && Math.abs(angleDelta(last.yaw, p.yaw)) > turnCap) return reject("turn");
     // Vertical rates.
     const dy = p.y - last.y;
     if (p.mode === "air") {
@@ -609,4 +612,11 @@ function accepted(m: Motion, p: PoseMessage, t: number, now: number): Verdict {
     m.distance += d;
     m.maxSpeed = Math.max(m.maxSpeed, pose.speed);
     return {kind: "accept", pose};
+}
+
+/** Whether a clinger went between a room's wall and its ceiling from one pose to the next (`wall-cling.ts` onRoomFace). */
+function ceilingCrossed(terrain: Terrain, a: Abilities, from: {x: number; y: number; z: number}, to: {x: number; y: number; z: number}): boolean {
+    const f = onRoomFace(terrain, a, from.x, from.z, from.y);
+    const t = onRoomFace(terrain, a, to.x, to.z, to.y);
+    return Boolean(f && t && f.room === t.room && f.ceiling !== t.ceiling);
 }

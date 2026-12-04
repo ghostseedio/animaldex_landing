@@ -923,6 +923,8 @@ function momentStance<P extends {pitch?: number; roll?: number; yaw: number; x: 
 export class PlayerControl {
     readonly input: ControlInputs;
     readonly view = new ChaseView();
+    /** The body's turns over a ceiling's edge the view has turned with (`ControlPose.turnOvers`). */
+    private turnOvers = 0;
     private hudView: ControlHud | null = null;
     private frame: DriverFrame | null = null;
     private cameraPose: CameraPose | null = null;
@@ -1004,6 +1006,13 @@ export class PlayerControl {
         this.frame = frame;
         const a = this.driver.abilities();
         if (frame && a) {
+            // (PC-FEEL #10: over a room ceiling's edge its body turns over; the view turns over with it, so the stick held
+            // as it was goes on the way it was going.)
+            const overs = frame.pose.turnOvers ?? 0;
+            if (overs !== this.turnOvers) {
+                if ((overs - this.turnOvers) % 2 !== 0) this.view.yaw = Math.atan2(-Math.sin(this.view.yaw), -Math.cos(this.view.yaw));
+                this.turnOvers = overs;
+            }
             this.view.follow(frame.pose.yaw, frame.pose.moving, dt, now / 1000, this.o.touch ? REST_PITCH.phone : REST_PITCH.desktop);
             const chase = {phone: this.o.touch, ...this.o.chase?.()};
             this.view.ease(chaseDistance(a.D, frame.pose.mode, chase), dt);
