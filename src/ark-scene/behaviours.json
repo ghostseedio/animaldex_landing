@@ -855,7 +855,7 @@
 "eurasian-collared-dove":"walk|fly|d||tree|group|seeds|0213257041d1e1f2g5|03|m|18|56|19|0.145|0.807|3.229||7:3",
 "eurasian-coot":"swim|walk,fly|d||water|solitary|algae|0213257085d1e1f2|g|m|20|45|28|0.129|0.825|3.299|coot|7:3",
 "eurasian-eagle-owl":"fly|perch,walk|n||tree|solitary|meat|021125755441d1j2|034a|dm|33|55|72|0.541|0.597|",
-"eurasian-elk":"walk|swim|c||ground_cover|herd|browser|0213258341d1g5|0h|d|68|58|78|0.028|1.301|2.824|mammal|",
+"eurasian-elk":"walk|swim|c||ground_cover|herd|browser|0213258341d1g5|0h|d|68|58|78|0.028|1.301|2.824|mammal|","moose":"walk|swim|c||ground_cover|solitary|browser|0213258341d1g5|0h|d|68|58|78|0.028|1.301|2.824|mammal|",
 "eurasian-harvest-mouse":"walk|climb|a||nest|solitary|seeds|02132536c341d1e1f2|026|d|3|24|12|0.485|0.936|1.872",
 "eurasian-jay":"fly|perch,walk|d||tree|solitary|seeds|021125755441d1e3f2|03|dm|17|52|38|0.647|0.838|",
 "eurasian-lynx":"walk||c|t|ground_cover|solitary|meat|02132541d1j2|0|d|40|51|65|0.517|1.314|2.628",

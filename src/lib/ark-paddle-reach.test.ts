@@ -31,3 +31,16 @@ test("the rest as before: a paddler 15 m, a swimmer without limit, a non-swimmer
     const wolf = abilitiesOf("gray-wolf");
     assert.ok(paddleLimit(wolf) >= 13000, "a grey wolf crosses kilometres of sea");
 });
+
+test("the moose swims: its row is the Eurasian elk's (the same species, Alces alces), alone as moose live", async () => {
+    // (Moose swim kilometres and feed under water: crossings of up to 20 km recorded, Peterson 1955, "North American Moose";
+    // the catalogue's export had no row for the "moose" card, so it fell back to a walker that could not even paddle.
+    // A regenerated behaviours.json must keep it.)
+    const {behaviourProfile} = await import("@/ark-scene/behaviour-profile");
+    const moose = abilitiesOf("moose");
+    assert.ok(moose.canSwim, "a swimmer, without limit");
+    assert.equal(paddleLimit(moose), Infinity);
+    assert.ok(!behaviourProfile("moose").fallback, "its own row");
+    assert.equal(behaviourProfile("moose").social, "solitary");
+    assert.equal(abilitiesOf("eurasian-elk").canSwim, true);
+});
