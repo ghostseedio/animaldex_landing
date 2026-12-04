@@ -5,11 +5,14 @@
  * the curtain's shimmering wave, the waggle dancers: `bee-colony-bees.ts`). Used by the town's renderer and the wild's
  * props, each in its own frame (the homes given in that frame).
  */
-import {BufferGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, Object3D, SphereGeometry, type Material} from "three";
-import {beeFlies, type BeeHome} from "@/ark-scene/bee-colonies";
+import {BufferGeometry, CircleGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, Object3D, SphereGeometry, type Material} from "three";
+import {beeFlies, rng, type BeeHome} from "@/ark-scene/bee-colonies";
 import {COLONY_BEES, colonyBee, combFace} from "@/ark-scene/bee-colony-bees";
-import {merge, paint, place, propMaterial} from "@/ark-scene/props/kit";
+import {lumpy, merge, paint, place, propMaterial} from "@/ark-scene/props/kit";
 import {hiveBox, hollow} from "@/ark-scene/props/shapes";
+
+/** A vertex's shade, a little varied (as the props' shapes). */
+const jitter = (i: number, k = 7) => 0.86 + ((i * k) % 11) / 55;
 
 /** How near the camera a home's own bees are drawn (m): the traffic and guards, the curtain, the dancers. */
 export const COLONY_REACH = {bees: 40, curtain: 32, dancers: 16};
@@ -79,6 +82,96 @@ diffuseColor.rgb *= mix(vec3(0.62, 0.36, 0.09), mix(vec3(0.3, 0.16, 0.04), combB
     return {material, time};
 }
 
+/**
+ * A paper wasps' comb (Polistes), hung from its top (0, 0, 0): a stalk `drop` × 0.4 long, then the comb `radius` across,
+ * a shallow umbrella of grey paper, banded where the wasps brought fibre from different wood; its underside the open
+ * cells (`paperCellsMaterial`).
+ */
+export function paperCombGeometry(radius: number, drop: number): BufferGeometry {
+    const stalk = drop * 0.4;
+    const deep = drop - stalk;
+    const petiole = new CylinderGeometry(0.0022, 0.003, stalk, 6);
+    const cap = new CylinderGeometry(radius * 0.95, radius, deep, 36, 2);
+    // (The top rounds up to the stalk: an umbrella's crown.)
+    const position = cap.getAttribute("position");
+    for (let i = 0; i < position.count; i++) {
+        const y = position.getY(i);
+        if (y > 0) {
+            const r = Math.hypot(position.getX(i), position.getZ(i)) / (radius * 0.95);
+            position.setY(i, y + deep * 0.2 * (1 - r * r));
+        }
+    }
+    cap.computeVertexNormals();
+    return merge([
+        paint(place(petiole, 0, -stalk / 2, 0), new Color("#7d776c")),
+        paint(place(cap, 0, -stalk - deep / 2, 0), new Color("#a49d90"), (y, i, x, z) => (y < -stalk - deep * 0.45 ? 1 : 0.86 + 0.1 * Math.sin(Math.atan2(z, x) * 3 + Math.hypot(x, z) * 160) + 0.04 * ((i * 7) % 3)))
+    ]);
+}
+
+/**
+ * A paper comb's open cells, under it (the coordinator's wasp homes, 12-05): hexagons 5.5 mm across, dark inside, the
+ * paper walls pale, the middle's older cells capped with white silk (pupae). A shader pattern on the comb's underside.
+ */
+export function paperCellsMaterial(): Material {
+    return propMaterial({
+        roughness: 0.95,
+        inject: {
+            key: "paper-cells",
+            vertexPars: "varying vec3 vCellLocal;",
+            vertex: "vCellLocal = transformed;",
+            fragmentPars: "varying vec3 vCellLocal;",
+            surface: `if (propN.y < -0.4) {
+    vec2 cellP = vCellLocal.xz / 0.0055;
+    vec2 cellR = vec2(1.0, 1.7320508);
+    vec2 cellA = mod(cellP, cellR) - cellR * 0.5;
+    vec2 cellB = mod(cellP - cellR * 0.5, cellR) - cellR * 0.5;
+    vec2 cellG = dot(cellA, cellA) < dot(cellB, cellB) ? cellA : cellB;
+    vec2 cellId = cellP - cellG;
+    float cellD = max(dot(abs(cellG), vec2(0.5, 0.8660254)), abs(cellG.x));
+    float cellIn = smoothstep(0.43, 0.36, cellD);
+    float cellCap = step(0.55, fract(sin(dot(cellId, vec2(12.9898, 78.233))) * 43758.5453)) * step(length(vCellLocal.xz), 0.035);
+    vec3 cellC = mix(vec3(0.9), mix(vec3(0.16, 0.14, 0.12), vec3(1.25, 1.22, 1.12), cellCap), cellIn);
+    float cellFine = clamp(1.6 - 1.2 * max(fwidth(cellP.x), fwidth(cellP.y)), 0.0, 1.0);
+    diffuseColor.rgb *= mix(vec3(0.62), cellC, cellFine);
+} else if (propN.y < 0.5) {
+    // (Its side: the outer walls of the outermost cells, a rib each, paper banded.)
+    float ribU = atan(vCellLocal.z, vCellLocal.x) * length(vCellLocal.xz) / 0.0055;
+    float rib = abs(fract(ribU) - 0.5) * 2.0;
+    float ribFine = clamp(1.6 - 1.2 * fwidth(ribU), 0.0, 1.0);
+    diffuseColor.rgb *= mix(1.0, 0.72 + 0.34 * smoothstep(0.0, 0.7, rib), ribFine);
+}`
+        }
+    });
+}
+
+/**
+ * A yellowjackets' entrance (Vespula: a nest underground, the only sign its hole): the hole about 3 cm across at the
+ * ground (0, 0, 0), a bare, worn patch round it, the spoil the workers carried out heaped to one side (+z).
+ */
+export function groundNestGeometry(): BufferGeometry {
+    const random = rng(7713);
+    const apron = new CircleGeometry(0.2, 20);
+    apron.rotateX(-Math.PI / 2);
+    const position = apron.getAttribute("position");
+    for (let i = 1; i < position.count; i++) {
+        const k = 0.75 + random() * 0.4;
+        position.setXYZ(i, position.getX(i) * k, 0, position.getZ(i) * k);
+    }
+    const spoil = new SphereGeometry(0.07, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    spoil.scale(1, 0.32, 0.7);
+    lumpy(spoil, 0.18, random);
+    const hole = new CircleGeometry(0.016, 12);
+    hole.rotateX(-Math.PI / 2);
+    const lip = new SphereGeometry(0.024, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+    lip.scale(1, 0.25, 1);
+    return merge([
+        paint(place(apron, 0, 0.004, 0), new Color("#6e5639"), (_, i, x, z) => (Math.hypot(x, z) < 0.06 ? 0.75 : 1) * jitter(i, 4)),
+        paint(place(spoil, 0.02, 0.003, 0.13), new Color("#83694a"), (_, i) => jitter(i, 5)),
+        paint(place(lip, 0, 0.002, 0), new Color("#5c4630"), (_, i) => jitter(i, 3)),
+        paint(place(hole, 0, 0.0085, 0), new Color("#0b0806"))
+    ]);
+}
+
 /** A stingless bees' entrance: a short tube of resin and wax out of a small hole, its axis along +z. */
 export function resinTubeGeometry(): BufferGeometry {
     const tube = new CylinderGeometry(0.024, 0.036, 0.1, 10, 1, true);
@@ -96,6 +189,13 @@ export function colonyBeeGeometry(): BufferGeometry {
     wings.scale(1.4, 0.12, 1.1);
     return merge([paint(body, new Color("#d49a3a"), (_, i, __, z) => (Math.sin(z * 900) > 0.2 ? 0.35 : 1) * (0.9 + (i % 3) * 0.05)), paint(place(wings, 0, 0.0045, -0.002), new Color("#a39a8c"))]);
 }
+
+/**
+ * The colony's own insects' colour on the bee's (amber with dark bands): yellowjackets yellow and black (Vespula), paper
+ * wasps brown and yellow (Polistes); the bees as drawn.
+ */
+const TINTS: Partial<Record<BeeHome["form"], Color>> = {ground_nest: new Color(1.15, 1.35, 0.4), paper_comb: new Color(0.95, 0.78, 0.55)};
+const WHITE = new Color(1, 1, 1);
 
 /** The homes' shapes (their frame), the colony's bees, and the per-frame update. */
 export type BeeHomesDrawn = {group: Group; update: (eye: {x: number; y: number; z: number}, epoch: number, hours: number) => void; dispose: () => void};
@@ -138,6 +238,7 @@ export function drawBeeHomes(homes: readonly BeeHome[], hives: ReadonlyArray<{x:
         group.add(set);
     }
     let curtain: ReturnType<typeof combCurtainMaterial> | null = null;
+    let cells: Material | null = null;
     for (const home of homes) {
         const door = home.entrances[0];
         if (!door) continue;
@@ -148,6 +249,12 @@ export function drawBeeHomes(homes: readonly BeeHome[], hives: ReadonlyArray<{x:
                 (group.children[group.children.length - 1] as Mesh).material = (curtain ??= combCurtainMaterial()).material;
             }
         }
+        else if (home.form === "paper_comb") {
+            for (const comb of home.combs ?? []) {
+                add(paperCombGeometry(comb.half, comb.drop), comb.x, comb.y, comb.z, Math.atan2(comb.nx, comb.nz), true);
+                (group.children[group.children.length - 1] as Mesh).material = (cells ??= paperCellsMaterial());
+            }
+        } else if (home.form === "ground_nest") add(groundNestGeometry(), door.x, door.y, door.z, turn);
         else if (home.form === "cavity") add(hollow(0.06, true), door.x, door.y, door.z, turn);
         else if (home.form === "resin_hollow") add(resinTubeGeometry(), door.x - door.nx * 0.1, door.y, door.z - door.nz * 0.1, turn);
     }
@@ -164,6 +271,7 @@ export function drawBeeHomes(homes: readonly BeeHome[], hives: ReadonlyArray<{x:
     bees.frustumCulled = false;
     group.add(bees);
     const o = new Object3D();
+    const tint = new Color(1, 1, 1);
     const update = (eye: {x: number; y: number; z: number}, epoch: number, hours: number) => {
         let n = 0;
         if (curtain) curtain.time.value = epoch % 3600;
@@ -175,6 +283,7 @@ export function drawBeeHomes(homes: readonly BeeHome[], hives: ReadonlyArray<{x:
                 if (d > COLONY_REACH.bees) continue;
                 const c = COLONY_BEES[home.form];
                 const day = beeFlies(home.slug, hours);
+                tint.copy(TINTS[home.form] ?? WHITE);
                 const roles: Array<["guard" | "traffic" | "curtain" | "dancer", number]> = [
                     ["guard", c.guards],
                     ["traffic", day ? c.traffic : 0],
@@ -189,8 +298,11 @@ export function drawBeeHomes(homes: readonly BeeHome[], hives: ReadonlyArray<{x:
                         o.position.set(b.x + b.nx * b.lift * 0.025, b.y, b.z + b.nz * b.lift * 0.025);
                         // (On the comb a bee's head is up the comb, its back to the camera's side: pitched to the face.)
                         if (role === "curtain" || role === "dancer") o.rotation.set(-Math.PI / 2 + b.lift * 0.9, b.yaw, Math.PI, "YXZ");
+                        // (A paper wasp on its comb's open cells hangs under it, back down.)
+                        else if (role === "guard" && home.form === "paper_comb") o.rotation.set(0, b.yaw, Math.PI);
                         else o.rotation.set(0, b.yaw, 0);
                         o.updateMatrix();
+                        bees.setColorAt(n, tint);
                         bees.setMatrixAt(n++, o.matrix);
                     }
                 }
@@ -199,6 +311,7 @@ export function drawBeeHomes(homes: readonly BeeHome[], hives: ReadonlyArray<{x:
         if (n !== bees.count || n) {
             bees.count = n;
             bees.instanceMatrix.needsUpdate = true;
+            if (bees.instanceColor) bees.instanceColor.needsUpdate = true;
         }
     };
     return {
@@ -208,6 +321,7 @@ export function drawBeeHomes(homes: readonly BeeHome[], hives: ReadonlyArray<{x:
             for (const g of geometries) g.dispose();
             if (own) material.dispose();
             curtain?.material.dispose();
+            cells?.dispose();
         }
     };
 }

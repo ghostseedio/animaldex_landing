@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {beeFlies, beeHomeOf, beeTripPose, setBeeHomes, type BeeHome} from "@/ark-scene/bee-colonies";
+import {BEE_HOME_FORM, beeFlies, beeHomeOf, beeTripPose, setBeeHomes, type BeeHome} from "@/ark-scene/bee-colonies";
 import {COLONY_BEES, colonyBee} from "@/ark-scene/bee-colony-bees";
 import {allotmentShedsOf, townAllotmentBeds} from "@/ark-scene/islands/town/allotments";
-import {HIVE, townBeeHomes, worldBeeHomes} from "@/ark-scene/islands/town/bee-homes";
+import {HIVE, PAPER_COMB, townBeeHomes, worldBeeHomes} from "@/ark-scene/islands/town/bee-homes";
+import {townHeight} from "@/ark-scene/islands/town/ground";
 import {inBox} from "@/ark-scene/islands/town/geom";
 import {townPlan} from "@/ark-scene/islands/town/plan";
 import {townTrees} from "@/ark-scene/islands/town/trees";
@@ -142,4 +143,46 @@ test("bee homes: the colony's own bees: guards on the landing, the curtain's shi
     const g = colonyBee(home, "guard", 0, 5);
     assert.ok(home.entrances.some((e) => Math.hypot(g.x - e.x, g.z - e.z) < 0.15));
     assert.ok(Math.abs(Math.cos(g.yaw)) > 0.5, "facing out (+z), more or less");
+});
+
+test("wasp homes: paper wasps' combs under drawn eaves on two buildings; yellowjackets' holes in the ground, with traffic", () => {
+    const plan = townPlan();
+    const {homes} = townBeeHomes(plan);
+    const by = new Map(homes.map((h) => [h.slug, h]));
+    for (const slug of ["paper-wasp", "red-paper-wasp", "mexican-paper-wasp"]) assert.equal(BEE_HOME_FORM[slug], "paper_comb");
+    for (const slug of ["german-yellowjacket", "eastern-yellowjacket", "yellowjacket-hornet"]) assert.equal(BEE_HOME_FORM[slug], "ground_nest");
+    // Paper wasps: one or two combs, high under an eave (a wall's normal level), each on its own building, a stalk and a comb.
+    const paper = by.get("paper-wasp")!;
+    assert.ok(paper, "paper wasps have a home");
+    const combs = paper.combs!;
+    assert.ok(combs.length >= 1 && combs.length <= 2);
+    for (const c of combs) {
+        assert.equal(c.half, PAPER_COMB.radius);
+        assert.ok(c.y - townHeight(c.x, c.z) > 2.2, `under an eave, ${(c.y - townHeight(c.x, c.z)).toFixed(2)} m up`);
+        assert.ok(Math.abs(Math.hypot(c.nx, c.nz) - 1) < 1e-6);
+    }
+    if (combs.length === 2) assert.ok(Math.hypot(combs[0].x - combs[1].x, combs[0].z - combs[1].z) > 3, "two buildings");
+    // Its workers rest on the comb's open cells, under it.
+    for (let i = 0; i < COLONY_BEES.paper_comb.guards; i++) {
+        const w = colonyBee(paper, "guard", i, 12);
+        assert.ok(combs.some((c) => Math.hypot(w.x - c.x, w.z - c.z) <= c.half && Math.abs(w.y - (c.y - c.drop)) < 0.01));
+    }
+    // Yellowjackets: one hole each, on the ground (not in a bed or a shed: outside the allotments), a stream of traffic.
+    const plot = plan.greens.find((g) => g.kind === "allotments")!;
+    const {area} = allotmentShedsOf(plot);
+    for (const slug of ["german-yellowjacket", "yellowjacket-hornet"]) {
+        const h = by.get(slug)!;
+        assert.ok(h, `${slug} has a home`);
+        assert.equal(h.entrances.length, 1);
+        const e = h.entrances[0];
+        assert.ok(Math.abs(e.y - townHeight(e.x, e.z)) < 0.35, `${slug}: on the ground`);
+        assert.ok(!inBox(area, e.x, e.z, 0), `${slug}: not in the allotments`);
+        assert.ok(h.flowers.length >= 3, `${slug}: a foraging round`);
+    }
+    assert.ok(COLONY_BEES.ground_nest.traffic >= 20);
+    // Traffic leaves the hole and comes back to it.
+    const yj = by.get("german-yellowjacket")!;
+    const door = yj.entrances[0];
+    const out = Array.from({length: 40}, (_, k) => colonyBee(yj, "traffic", 3, k * 0.5)).map((b) => Math.hypot(b.x - door.x, b.z - door.z));
+    assert.ok(Math.max(...out) > 1 && Math.min(...out) < 0.3);
 });

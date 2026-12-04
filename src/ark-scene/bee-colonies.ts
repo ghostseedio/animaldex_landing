@@ -19,6 +19,14 @@
  *   wax, in some species drawn out into a tube (Heard 2016; Roubik 2006).
  * - carpenter bees (Xylocopa): solitary, each female in her own round bore about 1–1.5 cm across in dead wood or
  *   timber, several bores together in a good piece of wood (Gerling, Velthuis & Hefetz 1989).
+ * - paper wasps (Polistes): a single open comb of grey paper (chewed wood fibre), its cells open downward, hung by one
+ *   stalk (the petiole) under an overhang, an eave the classic place; 10–20 cm across late in the season, its workers
+ *   resting on the comb's face; no envelope (Reeve 1991, in Ross & Matthews, The Social Biology of Wasps).
+ * - yellowjackets (Vespula germanica, V. maculifrons; the Ark's "Yellowjacket & Hornet"): a paper nest underground, in an
+ *   old rodent burrow or a cavity in a bank, its only sign a single entrance hole with a steady stream of workers in
+ *   and out, a bare, worn patch round it (Spradbery 1973, Wasps; Edwards 1980, Social Wasps).
+ * Their "flowers" are their foraging round: the garden's beds and shrubs, where they hunt caterpillars and flies and
+ * take nectar (Spradbery 1973).
  *
  * Trips: a honey bee forager makes some 10–15 trips a day, each from a few minutes to over an hour, visiting flowers of
  * one kind (Seeley 1995); flights at 6–8 m/s (Wenner 1963). Here a trip's flights are drawn at 3–4 m/s (a bee at full
@@ -48,7 +56,7 @@ export function rng(seed: number): () => number {
     };
 }
 
-export type BeeHomeForm = "hives" | "open_comb" | "cavity" | "resin_hollow" | "bores";
+export type BeeHomeForm = "hives" | "open_comb" | "cavity" | "resin_hollow" | "bores" | "paper_comb" | "ground_nest";
 
 /** The kinds that have a home here and its form. */
 export const BEE_HOME_FORM: Readonly<Record<string, BeeHomeForm>> = {
@@ -56,7 +64,14 @@ export const BEE_HOME_FORM: Readonly<Record<string, BeeHomeForm>> = {
     "giant-honey-bee": "open_comb",
     "asian-honey-bee": "cavity",
     "australian-stingless-bee": "resin_hollow",
-    "tropical-carpenter-bee": "bores"
+    "tropical-carpenter-bee": "bores",
+    // WASP HOMES (coordinator 70, 12-05): the social wasps, on the same trips (their hunting and nectar round).
+    "paper-wasp": "paper_comb",
+    "red-paper-wasp": "paper_comb",
+    "mexican-paper-wasp": "paper_comb",
+    "german-yellowjacket": "ground_nest",
+    "eastern-yellowjacket": "ground_nest",
+    "yellowjacket-hornet": "ground_nest"
 };
 
 type P = {x: number; y: number; z: number};

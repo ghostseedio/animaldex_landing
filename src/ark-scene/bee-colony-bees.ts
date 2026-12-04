@@ -21,7 +21,10 @@ export const COLONY_BEES: Readonly<Record<BeeHomeForm, {guards: number; traffic:
     open_comb: {guards: 0, traffic: 18, curtain: 2400, dancers: 6},
     cavity: {guards: 5, traffic: 8, curtain: 0, dancers: 0},
     resin_hollow: {guards: 3, traffic: 6, curtain: 0, dancers: 0},
-    bores: {guards: 0, traffic: 3, curtain: 0, dancers: 0}
+    bores: {guards: 0, traffic: 3, curtain: 0, dancers: 0},
+    // (A paper wasp comb's workers resting on its face; a yellowjacket nest's steady stream, dozens a minute at its peak.)
+    paper_comb: {guards: 9, traffic: 4, curtain: 0, dancers: 0},
+    ground_nest: {guards: 3, traffic: 24, curtain: 0, dancers: 0}
 };
 
 /**
@@ -35,6 +38,13 @@ export function colonyBee(home: BeeHome, role: "guard" | "traffic" | "curtain" |
     const r = rng(hashString(`${home.island}|${home.slug}|${role}|${index}`));
     const door = home.entrances[Math.floor(r() * home.entrances.length)];
     const facing = Math.atan2(door.nx, door.nz);
+    if (role === "guard" && home.form === "paper_comb" && home.combs?.length) {
+        // (On the comb's open cells, under it, heads in, turning now and then: Polistes workers on their nest.)
+        const comb = home.combs[Math.floor(r() * home.combs.length)];
+        const a = r() * Math.PI * 2;
+        const d = Math.sqrt(r()) * comb.half * 0.85;
+        return {x: comb.x + Math.cos(a) * d, y: comb.y - comb.drop - 0.003, z: comb.z + Math.sin(a) * d, yaw: a + Math.PI + (r() - 0.5) * 1.2 + 0.25 * Math.sin(epoch * 0.7 + index), lift: 0, nx: 0, nz: 0};
+    }
     if (role === "guard") {
         const side = (r() - 0.5) * 0.12;
         const out = 0.02 + r() * 0.05;

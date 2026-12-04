@@ -6,7 +6,11 @@
  *   between the sheds, their entrances to the beds (allotment holders keep bees; the beans and the flower beds feed them);
  * - giant honey bees: two or three flat combs side by side under one low limb of the town's tallest tree;
  * - Asian honey bees: a cavity in a garden tree's trunk, at climbing height;
- * - stingless bees: a hollow in a tree in the wood, its entrance drawn out into a resin tube.
+ * - stingless bees: a hollow in a tree in the wood, its entrance drawn out into a resin tube;
+ * - paper wasps (WASP HOMES, coordinator 70, 12-05): two combs under the drawn eaves of the houses nearest the
+ *   allotments (`eave-draw.ts`: under the overhang, nothing drawn through it), on different buildings;
+ * - German yellowjackets: a ground nest at the foot of the shrub nearest the allotments outside them; the town wood's
+ *   "Yellowjacket & Hornet": one at the foot of a tree in the wood (Vespula nest in old burrows under roots and banks).
  * Flowers: the flower beds (`solids.ts` townFlowerBeds: the park's round beds, the beds by the doors, the zoo's planters)
  * and the allotments' beds, nearest the home first, those within the kind's flight range (honey bees forage over
  * kilometres, Seeley 1995; here the nearest beds within 250 m, so the trips are seen).
@@ -16,6 +20,7 @@ import {allotmentShedsOf, townAllotmentBeds} from "@/ark-scene/islands/town/allo
 import {centroid, inBox, inPoly, local} from "@/ark-scene/islands/town/geom";
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {townTileHeight} from "@/ark-scene/islands/town/drawn-ground";
+import {eaveNestNear} from "@/ark-scene/islands/town/eave-draw";
 import type {TownPlan} from "@/ark-scene/islands/town/plan";
 import {townFlowerBeds} from "@/ark-scene/islands/town/solids";
 import {townTreePerches, townTrees, type TownTree} from "@/ark-scene/islands/town/trees";
@@ -27,6 +32,9 @@ export const HIVE = {w: 0.5, d: 0.52, stand: 0.36, boxes: 2, box: 0.25, roof: 0.
 
 /** The giant honey bees' combs: half their width and their depth (m): about 1.4 m across and 0.9 m deep. */
 export const GIANT_COMB = {half: 0.7, drop: 0.9};
+
+/** A paper wasps' comb: its radius and its height with its stalk (m): about 14 cm across (Reeve 1991). */
+export const PAPER_COMB = {radius: 0.07, drop: 0.05};
 
 /** An apiary hive (town frame): its foot, its turn (its front, the entrance, faces +z turned by `rot`). */
 export type TownHive = {x: number; y: number; z: number; rot: number};
@@ -178,6 +186,53 @@ export function townBeeHomes(plan: TownPlan): TownBeeHomes {
         // (The tube's mouth a few centimetres out from the bark: where the bees go in and out.)
         const tube = {...door, x: door.x + door.nx * 0.1, z: door.z + door.nz * 0.1};
         homes.push({slug: "australian-stingless-bee", form: "resin_hollow", island: "town", entrances: [tube], flowers: [...shrubsNear(trees, tree.x, tree.z, 5, tree.id), ...flowersNear(plan, tree.x, tree.z, 3, 250)]});
+        break;
+    }
+
+    // Paper wasps: under the eaves nearest the allotments, two colonies on two buildings, under a drawn overhang.
+    if (plot) {
+        const c = centroid(plot.poly);
+        const combs: BeeComb[] = [];
+        const used: Array<{x: number; z: number}> = [];
+        const buildings = new Set<string>();
+        for (let tries = 0; tries < 12 && combs.length < 2; tries++) {
+            const nest = eaveNestNear(c.x, c.z, 160, 0.22, PAPER_COMB.drop, PAPER_COMB.radius + 0.01, (p) => used.every((u) => Math.hypot(u.x - p.x, u.z - p.z) > 0.5));
+            if (!nest) break;
+            used.push(nest);
+            // (Find the spot it came from by the nest: within its wall's half depth; then try the next eave.)
+            for (const g of plan.buildings) if (g.id === nest.building) used.push({x: g.at.x, z: g.at.z});
+            if (!nest.under || buildings.has(nest.building)) continue;
+            buildings.add(nest.building);
+            combs.push({x: nest.x, y: nest.y + PAPER_COMB.drop, z: nest.z, half: PAPER_COMB.radius, drop: PAPER_COMB.drop, nx: nest.nx, nz: nest.nz});
+        }
+        if (combs.length) {
+            const entrances = combs.map((m) => ({x: m.x, y: m.y - m.drop, z: m.z, nx: m.nx, nz: m.nz}));
+            homes.push({slug: "paper-wasp", form: "paper_comb", island: "town", entrances, combs, flowers: [...shrubsNear(trees, combs[0].x, combs[0].z, 4), ...flowersNear(plan, combs[0].x, combs[0].z, 4, 120)]});
+        }
+    }
+
+    // Yellowjackets: a ground nest's hole at the foot of a shrub, on its open side (the burrow under its roots).
+    const groundNest = (slug: string, tree: TownTree, toward: {x: number; z: number}) => {
+        const d = Math.hypot(toward.x - tree.x, toward.z - tree.z) || 1;
+        const nx = (toward.x - tree.x) / d;
+        const nz = (toward.z - tree.z) / d;
+        const out = (tree.low ? Math.min(tree.crown, 0.9) : tree.trunk) + 0.25;
+        const x = tree.x + nx * out;
+        const z = tree.z + nz * out;
+        homes.push({slug, form: "ground_nest", island: "town", entrances: [{x, y: ground(x, z), z, nx, nz}], flowers: [...shrubsNear(trees, x, z, 4, tree.id), ...flowersNear(plan, x, z, 4, 120)]});
+    };
+    if (plot) {
+        const {area} = allotmentShedsOf(plot);
+        const c = centroid(plot.poly);
+        const hedge = trees.filter((t) => t.low && !inBox(area, t.x, t.z, 1.5)).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z) || a.id.localeCompare(b.id))[0];
+        if (hedge) groundNest("german-yellowjacket", hedge, c);
+    }
+    const wood = plan.greens.find((g) => g.kind === "wood");
+    for (const tree of treesIn(plan, ["wood"], trees)) {
+        if (taken.has(tree.id) || !wood) continue;
+        taken.add(tree.id);
+        // (Its hole on the tree's side toward the wood's middle: inside the wood.)
+        groundNest("yellowjacket-hornet", tree, centroid(wood.poly));
         break;
     }
 
