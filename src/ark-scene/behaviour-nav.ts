@@ -270,7 +270,22 @@ export class NavGrid {
         const half = (di && dj ? Math.SQRT2 : 1) * CELL * 0.5;
         // (Distance is 1-Lipschitz: every point of the step is within half its length of one end.)
         let ok = Math.min(this.clearanceOf(k), this.clearanceOf(nk)) - half >= r;
-        if (!ok) ok = this.solid.sweepAll(this.x0 + (i + 0.5) * CELL, this.z0 + (j + 0.5) * CELL, this.x0 + (i + di + 0.5) * CELL, this.z0 + (j + dj + 0.5) * CELL, r) >= 1;
+        // (PERF 12-05: what the other classes found decides it when it can, exactly: a clear sweep leaves every point of
+        // the step at least its radius less 0.03 m from anything solid (its slack and its 0.02 m least stride, distance
+        // being 1-Lipschitz), and the classes are 0.15 m apart or more. So a wider class's clear step is clear for this
+        // one, and a narrower class's blocked step is blocked for it: the region floods of the five classes that
+        // followed the first animal (~0.55 s each on the mid phone) shared none of their sweeps.)
+        let known2 = 0;
+        if (!ok) {
+            for (let other = 0; other < NAV_RADII.length && !known2; other++) {
+                if (other === cls) continue;
+                const seen = this.steps.get(other)?.[k * 8 + d];
+                if (seen === 1 && other > cls) known2 = 1;
+                else if (seen === 2 && other < cls) known2 = 2;
+            }
+            ok = known2 === 1;
+        }
+        if (!ok && !known2) ok = this.solid.sweepAll(this.x0 + (i + 0.5) * CELL, this.z0 + (j + 0.5) * CELL, this.x0 + (i + di + 0.5) * CELL, this.z0 + (j + dj + 0.5) * CELL, r) >= 1;
         cache[k * 8 + d] = ok ? 1 : 2;
         cache[nk * 8 + ((d + 4) % 8)] = ok ? 1 : 2;
         return ok;
