@@ -4600,6 +4600,11 @@
     },
     "life": {
       "bornAboard": "Born on the Ark",
+      "practise": {
+        "line": "Practise the {animal}'s Power to improve its survival when you're not controlling it",
+        "boost": "Practised: +{n}% skill",
+        "button": "Practise it"
+      },
       "setting": {
         "wild": "Wild",
         "zoo": "Zoo",

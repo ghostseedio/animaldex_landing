@@ -99,6 +99,8 @@ export type ArkLifeWords = {
     endedMovedZoo: string;
     bornAboard: string;
     /** The capture's setting chip (`ark-card-setting.tsx`; the capture card's words). Absent: no chip. */
+    /** Practise its Power (owner 12-04, ARK-FOOD's step_skill on): `{animal}` its name, `{n}` the boost. Absent: English. */
+    practise?: {line: string; boost: string; button: string};
     setting?: {wild: string; zoo: string; domestic: string; farm: string; freeRanging: string; whyItSays: string; wildIntro: string; zooIntro: string; domesticIntro: string; farmIntro: string; done: string};
     bornTo: string;
     bornToValue: string;

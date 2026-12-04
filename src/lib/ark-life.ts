@@ -637,6 +637,12 @@ export type ArkLife = {
      * it), decoded by the card's own lazy chunk (`lib/ark-stat-gains.ts`). Null while the switch is off, or nothing earned.
      */
     stat_gains?: unknown;
+    /**
+     * Practise its Power (owner 12-04; ARK-FOOD's `step_skill`: a done step on the owner's companion of its kind raises
+     * its skill on its own, while not steered): sent only while that switch is on and only to its owner (incl. its
+     * descendants); `boost_pct` its current boost (percent skill), null for none yet. Absent: no nudge on the card.
+     */
+    step_skill?: {boost_pct: number | null} | null;
 };
 
 export const ARK_CAPTURE_TIERS = ["S", "A", "B", "C", "D", "E"] as const;
@@ -711,8 +717,16 @@ export function decodeArkLife(raw: unknown): ArkLife | null {
         // Its own capture's tier only: an animal born aboard never shows one (its parent's is not its own).
         capture_tier: origin.kind === "born" ? null : decodeArkCaptureTier(row.capture_tier),
         capture_hearts: origin.kind !== "born" && typeof row.capture_hearts === "number" && Number.isInteger(row.capture_hearts) && row.capture_hearts >= 0 && row.capture_hearts <= 3 ? row.capture_hearts : null,
-        stat_gains: row.stat_gains ?? null
+        stat_gains: row.stat_gains ?? null,
+        step_skill: decodeStepSkill(row.step_skill)
     };
+}
+
+/** ARK-FOOD's step_skill on the life read: an object (the switch on, for its owner), its boost a percent 0..1000 or null. */
+function decodeStepSkill(raw: unknown): {boost_pct: number | null} | null {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const boost = (raw as {boost_pct?: unknown}).boost_pct;
+    return {boost_pct: typeof boost === "number" && Number.isFinite(boost) && boost > 0 && boost <= 1000 ? Math.round(boost * 10) / 10 : null};
 }
 
 /** A deleted account's animals are "brought by" this label (A5): the server's words, said in the reader's language. */

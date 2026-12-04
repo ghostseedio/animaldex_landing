@@ -54,6 +54,8 @@ const ArkTimeLeft = lazy(() => import("@/app/[locale]/(composited)/ark/ark-time-
 const ArkCardPower = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-power"));
 /** The capture's setting chip, or "Born on the Ark" (owner 12-04): lazy, as the photo block is. */
 const ArkCardSetting = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-setting"));
+/** Practise its Power (owner 12-04, ARK-FOOD's step_skill): lazy, as the Power tile is. */
+const ArkCardPractise = lazy(() => import("@/app/[locale]/(composited)/ark/ark-card-practise"));
 
 /** Its day (lane ark-its-day): loaded only when opened. */
 const ArkItsDay = lazy(() => import("@/app/[locale]/(composited)/ark/ark-its-day"));
@@ -508,7 +510,11 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                         {animal.last_of_kind || animal.lone ? <p data-testid="ark-card-last-of-kind" className="text-[12px] font-semibold leading-snug text-[#ffe2a8]">{animal.last_of_kind ? words.life.lastOfKind : words.life.lone ?? "Lone founder"}</p> : null}
                     </div>
                     {/* Its Animal Power: the catalog's name and one-line lesson; whether its survival Power is working shows as a tick. */}
-                    <Suspense fallback={null}><ArkCardPower animal={animal} band={facts.thrive} words={words.life.power} power={species?.power ?? null} label={simple?.power} href={placeholder ? null : `/talk/${animal.model_slug}`} link={Link} /></Suspense>
+                    <div className="min-w-0 space-y-2 self-start">
+                        <Suspense fallback={null}><ArkCardPower animal={animal} band={facts.thrive} words={words.life.power} power={species?.power ?? null} label={simple?.power} href={placeholder ? null : `/talk/${animal.model_slug}`} link={Link} /></Suspense>
+                        {/* Practise its Power (owner 12-04): its owner's, once ARK-FOOD's step_skill is on (the life read says so). */}
+                        {animal.mine && life?.step_skill && !placeholder ? <Suspense fallback={null}><ArkCardPractise name={animal.name} stepSkill={life.step_skill} words={words.life.practise} href={`/talk/${animal.model_slug}`} link={Link} /></Suspense> : null}
+                    </div>
                     {text?.log.length ? (
                         <div className="min-w-0">
                             <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-400">{words.card.logTitle}</p>
