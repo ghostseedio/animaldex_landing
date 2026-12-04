@@ -13,6 +13,7 @@ import {townSamplerData} from "@/ark-scene/islands/town/sampler";
 import {townColliderList} from "@/ark-scene/islands/town/colliders";
 import {townBuildingCamera} from "@/ark-scene/islands/town/render/building-parts";
 import {townControlWalkTris} from "@/ark-scene/islands/town/walk-sources";
+import {pavementGraph} from "@/ark-scene/humans/pavements";
 import {packTownBuild, type TownPrebuild, type TownPrebuildRequest, type TownWalkRequest} from "@/ark-scene/islands/town/prebuild";
 
 const scope = self as unknown as {onmessage: ((event: MessageEvent<TownPrebuildRequest | {type: "send"} | TownWalkRequest>) => void) | null; postMessage: (data: unknown, transfer?: Transferable[]) => void};
@@ -75,9 +76,13 @@ scope.onmessage = (event) => {
         // `walk-sources.ts`, instead of building the scenery again on its main thread.)
         const walkTops = {open: [...open], tris: townControlWalkTris(built, open)};
         took("walkTops");
+        // (PERF 12-05: the walkers' pavement graph, from this plan: the page's first trip takes it, `primePavementGraph`.)
+        const pavements = pavementGraph(plan);
+        took("pavements");
         const transfer = packTownBuild(built);
         transfer.push(walkTops.tris.buffer as ArrayBuffer);
         transfer.push(sampler.solid.buffer as ArrayBuffer);
+        transfer.push(pavements.dist.buffer as ArrayBuffer, pavements.first.buffer as ArrayBuffer);
         took("pack");
         const answer: TownPrebuild = {
             plan,
@@ -88,6 +93,7 @@ scope.onmessage = (event) => {
             colliders,
             cameraParts,
             walkTops,
+            pavements,
             ms: Math.round(performance.now() - started),
             steps
         };

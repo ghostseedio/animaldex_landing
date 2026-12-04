@@ -14,6 +14,7 @@ import {townLayoutQuery} from "@/ark-scene/islands/town/layout";
 import type {ArkAnimal} from "@/ark-scene/types";
 import type {Collider} from "@/ark-scene/collide";
 import type {TownPlan} from "@/ark-scene/islands/town/plan";
+import type {PavementGraph} from "@/ark-scene/humans/pavements";
 import type {TownAreas} from "@/ark-scene/islands/town/areas";
 import type {TownBuildData} from "@/ark-scene/islands/town/render/index";
 import type {TownPlace} from "@/ark-scene/islands/town/placement";
@@ -38,6 +39,8 @@ export type TownPrebuild = {
     cameraParts?: BuildingCamera[];
     /** The walkers' walk-surface triangles for `open` (`walk-sources.ts` townControlWalkTris; transferred). */
     walkTops?: {open: string[]; tris: Float32Array};
+    /** The walkers' pavement graph for the plan (PERF 12-05; absent from an older worker). */
+    pavements?: PavementGraph;
     ms: number;
     /** Each step's time in the worker (ms): plan, areas, ground, scenery, buildings, zoo, places, raster, colliders, cameraParts, pack. */
     steps?: Record<string, number>;
@@ -205,7 +208,7 @@ export function startTown(request: TownPrebuildRequest, options: {workerUrl?: st
         const answer = await asked.collect(options.timeoutMs ?? 90_000);
         if (!answer) return {built: null, sampler: null, colliders: null, where: "main", ms: Math.round(performance.now() - started)};
         const answered = performance.now();
-        const [{primeTownPlan}, {primeTownAreas}, {primeTownPlacements, townPlacementKey}, {Geo}, {primeTownControlWalk, setTownControlWalkSource}] = await Promise.all([
+        const [{primeTownPlan, townPlan}, {primeTownAreas}, {primeTownPlacements, townPlacementKey}, {Geo}, {primeTownControlWalk, setTownControlWalkSource}] = await Promise.all([
             import("@/ark-scene/islands/town/plan"),
             import("@/ark-scene/islands/town/areas"),
             import("@/ark-scene/islands/town/placement"),
@@ -218,6 +221,7 @@ export function startTown(request: TownPrebuildRequest, options: {workerUrl?: st
         const workerUrl = options.workerUrl ?? "/ark/ark-town-worker.js";
         setTownControlWalkSource((open) => requestTownControlWalk(workerUrl, open));
         primeTownPlan(answer.plan);
+        if (answer.pavements) (await import("@/ark-scene/humans/pavements")).primePavementGraph(townPlan(), answer.pavements);
         primeTownAreas(answer.areas);
         unpackTownBuild(answer.built, Geo.prototype);
         primeTownPlacements(townPlacementKey(request.animals), {places: new Map(answer.placed.places), town: new Map(answer.placed.town), open: answer.placed.open}, request.animals);

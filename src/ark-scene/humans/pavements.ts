@@ -270,6 +270,15 @@ export function pavementGraph(plan: TownPlan = townPlan()): PavementGraph {
 }
 let memo: {plan: TownPlan; graph: PavementGraph} | null = null;
 
+/**
+ * The graph worked out by the town's prebuild worker (PERF 12-05, `islands/town/prebuild-worker.ts`): the same graph, for
+ * this page's plan (the worker's, to the bit), so a walker's first trip does not build it on the main thread (~1.2 s on
+ * the mid phone, just before the first animal). Never over one built already for this plan.
+ */
+export function primePavementGraph(plan: TownPlan, graph: PavementGraph): void {
+    if (memo?.plan !== plan) memo = {plan, graph};
+}
+
 /** The fine vertices as nodes (where the way ends or branches) and edges (the runs between), with the all-pairs table. */
 function contract(vertices: Vertex[]): PavementGraph {
     const isNode = vertices.map((v) => v.links.length !== 2 || v.links[0].kind !== v.links[1].kind || (v.links[0].kind !== "pavement" && v.links[0].kind !== "path"));
