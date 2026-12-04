@@ -26,7 +26,7 @@ test("steered lines: the steerer's name where named, else 'A player's'; each act
     assert.equal(line(named, {kind: "play"}, null), "@sam's Red Fox is playing");
 });
 
-test("steered lines: log items in English (its line, its focus, one per act); none in another language", () => {
+test("steered lines: log items (its line, its focus, one per act), in every language", () => {
     const r: SteeredRecord = {id: "act-1", by: "@sam", animal: "Red Fox", other: "European Rabbit", act: {kind: "hunt", ate: true}, focus};
     const [item, ...rest] = steeredItems([r], text, true);
     assert.equal(rest.length, 0);
@@ -35,5 +35,9 @@ test("steered lines: log items in English (its line, its focus, one per act); no
     assert.equal(item.source, "now");
     assert.equal(item.id, "steered:act-1");
     assert.deepEqual(item.focus, focus, "its tap goes to the steered animal");
-    assert.deepEqual(steeredItems([r], text, false), [], "English only, as the species' own sentences");
+    // Another language: its own words (`ark.live.steered`), English key by key where it lacks one (12-04).
+    const de = {...text, live: {...text.live, steered: {whoNamed: "{animal} von {name}", whoPlayer: "{animal} eines Spielers", caught: "{who} hat {aOther} gefangen"}}};
+    assert.equal(steeredItems([r], de as typeof text, false)[0].line, "Red Fox von @sam hat a European Rabbit gefangen");
+    assert.equal(steeredItems([{...r, by: null, act: {kind: "play"}}], de as typeof text, false)[0].line, "Red Fox eines Spielers is playing");
+    assert.equal(steeredItems([{...r, by: null}], text, true)[0].line, "A player's Red Fox caught a European Rabbit");
 });

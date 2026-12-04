@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} ameshinda pambano la msimu wa kujamiiana",
             "contestLek": "{aAnimal} ameshinda uwanjani pa maonyesho",
             "contestHarem": "{aAnimal} ameshinda pigano la kuwania kundi la majike",
-            "contestRivals": "{line} dhidi ya wapinzani {n}"
+            "contestRivals": "{line} dhidi ya wapinzani {n}",
+            "steered": {
+                "whoNamed": "{animal} wa {name}",
+                "whoPlayer": "{animal} wa mchezaji",
+                "caught": "{who} amemkamata {aOther}",
+                "caughtPrey": "{who} amekamata mawindo yake",
+                "killed": "{who} amemuua {aOther}",
+                "killedPrey": "{who} ameua mawindo yake",
+                "wonAgainst": "{who} ameshinda changamoto dhidi ya {aOther}",
+                "won": "{who} ameshinda changamoto",
+                "lostTo": "{who} ameshindwa katika changamoto dhidi ya {aOther}",
+                "lost": "{who} ameshindwa katika changamoto",
+                "paired": "{who} alimchumbia {aOther} na wakawa jozi",
+                "pairedAlone": "{who} alichumbia na wakawa jozi",
+                "courting": "{who} anamchumbia {aOther}",
+                "courtingAlone": "{who} anachumbia",
+                "playing": "{who} anacheza"
+            }
         },
         "card": {
             "now": "Sasa: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Alipoteza makazi yake kwa ukataji miti",
             "died": "Alikufa",
             "by": "kutoka kwa {name}"
+        },
+        "photoMode": {
+            "title": "Picha",
+            "close": "Funga hali ya picha",
+            "tapHint": "Gusa mnyama ili kumlenga",
+            "focusOn": "Lenga",
+            "eye": "Jicho la mnyama",
+            "thirds": "Gridi",
+            "filters": "Vichujio",
+            "light": "Mwanga",
+            "lens": "Lenzi",
+            "frame": "Fremu",
+            "hour": "Wakati wa siku",
+            "now": "Sasa",
+            "exposure": "Mwangaza",
+            "zoom": "Lenzi",
+            "blur": "Ukungu wa nyuma",
+            "roll": "Mwinamo",
+            "caption": "Jina la mnyama",
+            "mark": "Nembo ya AnimalDex",
+            "pro": "Pro",
+            "shutter": "Piga picha",
+            "share": "Shiriki",
+            "save": "Hifadhi",
+            "copyLink": "Nakili kiungo",
+            "copied": "Kiungo kimenakiliwa",
+            "back": "Rudi",
+            "seenOn": "Imeonekana kwenye AnimalDex Ark",
+            "filterNames": {
+                "natural": "Asili",
+                "golden": "Dhahabu",
+                "bw": "B&W",
+                "vivid": "Angavu",
+                "film": "Filamu",
+                "misty": "Ukungu",
+                "night": "Maono ya usiku"
+            },
+            "frameNames": {
+                "screen": "Kamili"
+            }
+        },
+        "clip": {
+            "label": "Klipu",
+            "filming": "Inarekodi {seconds}s…",
+            "making": "Inatengeneza klipu yako…",
+            "title": "Wakati mmoja kwenye AnimalDex Ark",
+            "text": "Wanyama halisi, waliopigwa picha na wachezaji, wanaishi pamoja kwenye Ark. Tazama moja kwa moja:",
+            "failed": "Kivinjari hiki hakiwezi kurekodi Ark. Shiriki kiungo badala yake.",
+            "done": "Klipu imehifadhiwa"
+        },
+        "proOffer": {
+            "steer_limit": "Rudi kesho. Ukiwa na Pro, unaweza kupiga picha bila kikomo, hivyo wanyama wako zaidi wanapanda Ark.",
+            "upkeep_export": "Ukiwa na Pro, wanyama wako vipenzi, wa shambani na wa bustani ya wanyama hubaki ndani ya Ark bila malipo, bila gharama za matunzo.",
+            "pair_full": "Jozi imejaa. Ukiwa na Pro unaweza kupiga picha bila kikomo: leta spishi mpya ndani ya Ark.",
+            "photo_filter": "Kichujio hiki kinakuja na AnimalDex Pro.",
+            "photo_watermark": "Picha za Pro zinaweza kuachwa bila nembo.",
+            "button": "Tazama Pro",
+            "close": "Funga"
+        },
+        "steer": {
+            "practice": "Mazoezi: hakuna kinachotokea hapa kinachoathiri Ark ya pamoja",
+            "live": "Inachunguza",
+            "stop": "Simama",
+            "stamina": "Uvumilivu",
+            "habitat": "Makazi",
+            "sharedOnly": "hali ya pamoja pekee",
+            "keysHint": "WASD au mishale kusogea · Shift kukimbia · Space ardhini: kupaa au kuruka, kulingana na aina yake · E/Space juu, Q/C chini · 1-6 vitufe vyake · buruta kutazama pande zote · Esc kusimama",
+            "actions": {
+                "hunt": "Winda",
+                "court": "Chumbia",
+                "eggs": "Kula mayai",
+                "challenge": "Changamoto"
+            },
+            "buttons": {
+                "run": "Kimbia",
+                "up": "Juu",
+                "down": "Chini",
+                "fly": "Piga mbawa",
+                "dive": "Piga mbizi",
+                "takeoff": "Paa",
+                "land": "Tua",
+                "dig": "Chimba",
+                "climb": "Panda",
+                "jump": "Ruka"
+            },
+            "blocked": {
+                "cant_swim": "Hawezi kuogelea huko",
+                "cant_climb": "Hawezi kupanda hapo",
+                "terrain": "Hawezi kwenda huko",
+                "steep": "Mwinuko mno",
+                "pen": "Hilo ni zizi lingine",
+                "paddle": "Mbali mno kuogelea"
+            },
+            "notices": {
+                "slow": "Mtandao wako ni polepole",
+                "stumble": "Anajikwaa",
+                "one_way_drop": "Mteremko ambao hawezi kupanda tena",
+                "cant_climb": "Hawezi kupanda hapo",
+                "cant_swim": "Hawezi kuogelea huko",
+                "cant_fly": "Hawezi kupaa",
+                "enclosure": "Hilo ni zizi lingine"
+            },
+            "hunt": {
+                "lost": "Amepoteza mawindo",
+                "shelter": "Mawindo yamefika mafichoni",
+                "spared": "Ameyaachia mawindo",
+                "wounded": "Mawindo yametoroka yakiwa na jeraha",
+                "caught": "Amekamata",
+                "missed": "Amekosa"
+            },
+            "refusal": {
+                "not_due": "Bado",
+                "cooling_down": "Anahitaji kupumzika kwanza",
+                "cap_reached": "Inatosha kwa leo",
+                "not_here": "Si hapa",
+                "not_now": "Si sasa hivi"
+            },
+            "void": {
+                "off": "Udhibiti wa mchezaji ulisitishwa, kwa hivyo kitendo hakikufanyika",
+                "late": "Umechelewa: wakati ulipita",
+                "hunter_gone": "Mwindaji alikuwa ameondoka",
+                "prey_gone": "Mawindo yalikuwa yameondoka",
+                "island_changed": "Hawakuwa tena kwenye kisiwa kimoja",
+                "hunter_fed": "Alikuwa ameshakula",
+                "too_few": "Wamebaki wachache mno wa aina yake kuwindwa"
+            },
+            "greyed": {
+                "spent": "Amechoka mno kushambulia: mwache apumzike",
+                "noPrey": "Hakuna anachokula karibu",
+                "noPartner": "Hakuna mwenzi anayefikika",
+                "noEggs": "Hakuna mayai anayokula yanayofikika",
+                "noPlaymate": "Hakuna wa kucheza naye karibu",
+                "hungryPlay": "Ana njaa mno kucheza",
+                "unsafePlay": "Si salama kucheza: hatari iko karibu",
+                "noRival": "Hakuna mpinzani hapa",
+                "notSeason": "Si msimu",
+                "noFemale": "Hakuna jike karibu",
+                "tooYoung": "Mdogo mno kupewa changamoto"
+            },
+            "huntOn": "Anawinda: bonyeza tena kusitisha",
+            "goal": {
+                "hunter": "Zurura kama yeye, winda anachokula, na pumzika uvumilivu wake ukipungua",
+                "explorer": "Zurura kisiwani mwake kama yeye, na pumzika uvumilivu wake ukipungua"
+            },
+            "hunted": "Mwindaji anakufukuza: kimbia ujiokoe!",
+            "sated": "Hana njaa: anaweza kuua lakini hatakula",
+            "caughtSated": "Amekamata, lakini hana njaa: anaacha mzoga",
+            "bond": "Wamekuwa jozi: Ark itaamua wakati wa uzazi ujao",
+            "challenge": {
+                "won": "Umeshinda: jike anatazama",
+                "lost": "Dume alikuwa na nguvu zaidi: rudi nyuma"
+            },
+            "challenged": {
+                "won": "Mpinzani amekushinda: rudi nyuma",
+                "lost": "Ulishikilia msimamo"
+            },
+            "prompts": {
+                "threat": "{name} yuko karibu: kimbia",
+                "prey": "{name} yuko karibu kufikika: bonyeza Winda",
+                "partner": "{name} yuko karibu: bonyeza Chumbia",
+                "courting": "{display} kwa {name}",
+                "outOfSeason": "{name} yuko karibu, lakini si msimu",
+                "rest": "Uvumilivu umepungua: simama apumzike",
+                "hungry": "Ana njaa: fuata mstari wa buluu hadi chakula",
+                "eggs": "Mayai yako karibu: bonyeza Winda",
+                "eatEggs": "Mayai yako karibu: bonyeza Kula mayai",
+                "rival": "{name} mpinzani anajiweka tayari: Shikilia msimamo (Changamoto) au Rudi nyuma"
+            },
+            "nest": {
+                "going": "Anaelekea kwenye mayai: elekeza ili kuchukua usukani",
+                "left": "Ameyaacha mayai",
+                "gone": "Mayai hayapo tena",
+                "ate": "Amekula mayai",
+                "destroyed": "Amechukua mayai, lakini hana njaa: anayaacha",
+                "drove": "Mzazi alimfukuza",
+                "stuck": "Hawezi kufikia mayai kutoka hapa"
+            },
+            "steps": {
+                "title": "Jinsi ya kucheza",
+                "food": "Fuata mstari wa buluu hadi chakula",
+                "danger": "Mstari mwekundu: hatari, kaa mbali",
+                "partner": "Mstari wa manjano: mwenzi. Mchumbie ili azae",
+                "rest": "Uvumilivu ukipungua, simama na atapumzika",
+                "ok": "Nimeelewa"
+            },
+            "lines": "Mistari",
+            "made": "Imekamilika",
+            "moment": "Anasimama kidogo",
+            "stick": "Kijiti cha kuelekeza",
+            "senses": {
+                "sight": "Imeonwa",
+                "smell": "Imenusika",
+                "hearing": "Imesikika",
+                "trail": "Kwenye nyayo"
+            },
+            "remote": {
+                "line": "Anaongozwa na {name} · {doing}",
+                "aPlayer": "mchezaji",
+                "moment": "anasimama kidogo",
+                "doing": {
+                    "hunting": "Anawinda",
+                    "stalking": "Anavizia",
+                    "leaping": "Anaruka",
+                    "silkLine": "Kwenye uzi wake wa hariri",
+                    "silkHang": "Ananing'inia kwenye hariri yake",
+                    "hanging": "Ananing'inia",
+                    "perched": "Ametua",
+                    "digging": "Anachimba",
+                    "resting": "Anapumzika",
+                    "shakingOff": "Anajikung'uta",
+                    "flying": "Anapaa",
+                    "hovering": "Anaelea hewani",
+                    "diving": "Anapiga mbizi",
+                    "swimming": "Anaogelea",
+                    "climbing": "Anapanda",
+                    "holdingOn": "Ameshikilia",
+                    "running": "Anakimbia",
+                    "walking": "Anatembea",
+                    "standing": "Amesimama"
+                }
+            }
         }
     },
     "talkPage": {

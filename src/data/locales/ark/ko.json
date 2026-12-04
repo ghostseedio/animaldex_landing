@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal}이(가) 번식기 다툼에서 이겼어요",
             "contestLek": "{aAnimal}이(가) 레크에서 이겼어요",
             "contestHarem": "{aAnimal}이(가) 하렘을 건 싸움에서 이겼어요",
-            "contestRivals": "{line} (경쟁자 {n}마리)"
+            "contestRivals": "{line} (경쟁자 {n}마리)",
+            "steered": {
+                "whoNamed": "{name}님의 {animal}",
+                "whoPlayer": "어떤 플레이어의 {animal}",
+                "caught": "{who}이(가) {aOther}을(를) 잡았어요",
+                "caughtPrey": "{who}이(가) 사냥감을 잡았어요",
+                "killed": "{who}이(가) {aOther}을(를) 죽였어요",
+                "killedPrey": "{who}이(가) 사냥감을 죽였어요",
+                "wonAgainst": "{who}이(가) {aOther}와(과)의 대결에서 이겼어요",
+                "won": "{who}이(가) 대결에서 이겼어요",
+                "lostTo": "{who}이(가) {aOther}와(과)의 대결에서 졌어요",
+                "lost": "{who}이(가) 대결에서 졌어요",
+                "paired": "{who}이(가) {aOther}에게 구애해서 짝이 됐어요",
+                "pairedAlone": "{who}이(가) 구애해서 짝이 됐어요",
+                "courting": "{who}이(가) {aOther}에게 구애하고 있어요",
+                "courtingAlone": "{who}이(가) 구애하고 있어요",
+                "playing": "{who}이(가) 놀고 있어요"
+            }
         },
         "card": {
             "now": "지금: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "벌목으로 보금자리를 잃었어요",
             "died": "죽었어요",
             "by": "{name} 님에 의해"
+        },
+        "photoMode": {
+            "title": "사진",
+            "close": "사진 모드 닫기",
+            "tapHint": "동물을 탭하면 초점이 맞춰져요",
+            "focusOn": "초점",
+            "eye": "동물의 눈",
+            "thirds": "격자",
+            "filters": "필터",
+            "light": "조명",
+            "lens": "렌즈",
+            "frame": "프레임",
+            "hour": "시간대",
+            "now": "지금",
+            "exposure": "노출",
+            "zoom": "렌즈",
+            "blur": "배경 흐림",
+            "roll": "기울기",
+            "caption": "동물 이름",
+            "mark": "AnimalDex 마크",
+            "pro": "Pro",
+            "shutter": "사진 찍기",
+            "share": "공유",
+            "save": "저장",
+            "copyLink": "링크 복사",
+            "copied": "링크를 복사했어요",
+            "back": "뒤로",
+            "seenOn": "AnimalDex Ark에서 만났어요",
+            "filterNames": {
+                "natural": "자연스럽게",
+                "golden": "골든",
+                "bw": "흑백",
+                "vivid": "비비드",
+                "film": "필름",
+                "misty": "안개",
+                "night": "나이트 비전"
+            },
+            "frameNames": {
+                "screen": "전체"
+            }
+        },
+        "clip": {
+            "label": "클립",
+            "filming": "{seconds}초 촬영 중…",
+            "making": "클립을 만드는 중…",
+            "title": "AnimalDex Ark의 한순간",
+            "text": "사람들이 캡처한 진짜 동물들이 Ark에서 함께 살아요. 실시간으로 보기:",
+            "failed": "이 브라우저에서는 Ark를 촬영할 수 없어요. 대신 링크를 공유해 보세요.",
+            "done": "클립을 저장했어요"
+        },
+        "proOffer": {
+            "steer_limit": "내일 다시 오세요. Pro라면 캡처가 무제한이라 더 많은 동물이 탑승해요.",
+            "upkeep_export": "Pro라면 반려동물, 농장 동물, 동물원 동물이 유지비 없이 무료로 계속 탑승해 있어요.",
+            "pair_full": "한 쌍이 가득 찼어요. Pro라면 캡처가 무제한이에요. 새 종을 탑승시켜 보세요.",
+            "photo_filter": "이 필터는 AnimalDex Pro에 포함돼 있어요.",
+            "photo_watermark": "Pro 사진에서는 마크를 뺄 수 있어요.",
+            "button": "Pro 보기",
+            "close": "닫기"
+        },
+        "steer": {
+            "practice": "연습: 여기서 하는 일은 공유 Ark에 영향을 주지 않아요",
+            "live": "탐험 중",
+            "stop": "중지",
+            "stamina": "체력",
+            "habitat": "서식지",
+            "sharedOnly": "공유 모드 전용",
+            "keysHint": "WASD 또는 방향키로 이동 · Shift로 달리기 · 땅에서 Space: 종류에 따라 날기 또는 점프 · E/Space 위로, Q/C 아래로 · 1-6 동물의 버튼 · 드래그해서 둘러보기 · Esc로 중지",
+            "actions": {
+                "hunt": "사냥",
+                "court": "구애",
+                "eggs": "알 먹기",
+                "challenge": "도전"
+            },
+            "buttons": {
+                "run": "달리기",
+                "up": "위로",
+                "down": "아래로",
+                "fly": "날갯짓",
+                "dive": "다이브",
+                "takeoff": "날기",
+                "land": "착지",
+                "dig": "파기",
+                "climb": "오르기",
+                "jump": "점프"
+            },
+            "blocked": {
+                "cant_swim": "그곳은 헤엄칠 수 없어요",
+                "cant_climb": "그곳은 오를 수 없어요",
+                "terrain": "그곳으로는 갈 수 없어요",
+                "steep": "너무 가팔라요",
+                "pen": "다른 우리예요",
+                "paddle": "헤엄쳐 가기엔 너무 멀어요"
+            },
+            "notices": {
+                "slow": "연결이 느려요",
+                "stumble": "비틀거렸어요",
+                "one_way_drop": "다시 올라갈 수 없는 낭떠러지예요",
+                "cant_climb": "그곳은 오를 수 없어요",
+                "cant_swim": "그곳은 헤엄칠 수 없어요",
+                "cant_fly": "날 수 없어요",
+                "enclosure": "다른 우리예요"
+            },
+            "hunt": {
+                "lost": "사냥감을 놓쳤어요",
+                "shelter": "사냥감이 은신처에 도착했어요",
+                "spared": "사냥감을 놓아 줬어요",
+                "wounded": "사냥감이 다친 채 달아났어요",
+                "caught": "잡았어요",
+                "missed": "빗나갔어요"
+            },
+            "refusal": {
+                "not_due": "아직이에요",
+                "cooling_down": "먼저 쉬어야 해요",
+                "cap_reached": "오늘은 충분해요",
+                "not_here": "여기선 안 돼요",
+                "not_now": "지금은 안 돼요"
+            },
+            "void": {
+                "off": "플레이어 조종이 일시 중지되어 행동이 일어나지 않았어요",
+                "late": "너무 늦었어요: 순간이 지나갔어요",
+                "hunter_gone": "사냥꾼이 이미 떠났어요",
+                "prey_gone": "사냥감이 이미 사라졌어요",
+                "island_changed": "더 이상 같은 섬에 있지 않았어요",
+                "hunter_fed": "이미 먹은 상태였어요",
+                "too_few": "사냥하기엔 같은 종이 너무 적게 남았어요"
+            },
+            "greyed": {
+                "spent": "너무 지쳐서 덮칠 수 없어요: 쉬게 해 주세요",
+                "noPrey": "근처에 먹을 것이 없어요",
+                "noPartner": "닿는 거리에 짝이 없어요",
+                "noEggs": "닿는 거리에 먹을 수 있는 알이 없어요",
+                "noPlaymate": "근처에 놀 친구가 없어요",
+                "hungryPlay": "너무 배고파서 놀 수 없어요",
+                "unsafePlay": "놀기엔 위험해요: 근처에 위험이 있어요",
+                "noRival": "여기엔 경쟁자가 없어요",
+                "notSeason": "철이 아니에요",
+                "noFemale": "근처에 암컷이 없어요",
+                "tooYoung": "도전하기엔 너무 어려요"
+            },
+            "huntOn": "사냥 중: 다시 누르면 취소해요",
+            "goal": {
+                "hunter": "동물처럼 돌아다니고, 먹는 것을 사냥하고, 체력이 떨어지면 쉬세요",
+                "explorer": "동물처럼 섬을 돌아다니고, 체력이 떨어지면 쉬세요"
+            },
+            "hunted": "사냥꾼이 쫓아와요: 달려서 떨쳐 내세요!",
+            "sated": "배고프지 않아요: 죽일 수는 있어도 먹지 않아요",
+            "caughtSated": "잡았지만 배고프지 않아요: 사체는 그대로 둬요",
+            "bond": "짝이 됐어요: 다음 번식 때 Ark가 정해요",
+            "challenge": {
+                "won": "이겼어요: 암컷이 지켜보고 있어요",
+                "lost": "수컷이 더 강했어요: 물러나세요"
+            },
+            "challenged": {
+                "won": "경쟁자에게 졌어요: 물러나세요",
+                "lost": "버텨 냈어요"
+            },
+            "prompts": {
+                "threat": "{name}이(가) 가까이 있어요: 도망치세요",
+                "prey": "{name}이(가) 닿는 거리에 있어요: ‘사냥’을 누르세요",
+                "partner": "{name}이(가) 근처에 있어요: ‘구애’를 누르세요",
+                "courting": "{name}에게 {display}",
+                "outOfSeason": "{name}이(가) 근처에 있지만 철이 아니에요",
+                "rest": "체력이 낮아요: 멈춰서 쉬게 하세요",
+                "hungry": "배고파요: 파란 선을 따라 먹이로 가세요",
+                "eggs": "근처에 알이 있어요: ‘사냥’을 누르세요",
+                "eatEggs": "근처에 알이 있어요: ‘알 먹기’를 누르세요",
+                "rival": "경쟁자 {name}이(가) 맞서 와요: 버티기(‘도전’) 또는 물러나기"
+            },
+            "nest": {
+                "going": "알을 노리고 있어요: 조종해서 넘겨받으세요",
+                "left": "알을 그냥 두었어요",
+                "gone": "알이 사라졌어요",
+                "ate": "알을 먹었어요",
+                "destroyed": "알을 가져갔지만 배고프지 않아요: 그대로 둬요",
+                "drove": "부모가 쫓아냈어요",
+                "stuck": "여기서는 알에 닿을 수 없어요"
+            },
+            "steps": {
+                "title": "플레이 방법",
+                "food": "파란 선을 따라 먹이로",
+                "danger": "빨간 선: 위험해요, 피하세요",
+                "partner": "노란 선: 짝이에요. 구애해서 번식시키세요",
+                "rest": "체력이 떨어지면 멈추세요. 쉬어요",
+                "ok": "알겠어요"
+            },
+            "lines": "선",
+            "made": "완료",
+            "moment": "잠시 멈추는 중",
+            "stick": "조종 스틱",
+            "senses": {
+                "sight": "목격",
+                "smell": "냄새",
+                "hearing": "소리",
+                "trail": "추적 중"
+            },
+            "remote": {
+                "line": "{name} 조종 중 · {doing}",
+                "aPlayer": "어떤 플레이어",
+                "moment": "잠시 멈추는 중",
+                "doing": {
+                    "hunting": "사냥 중",
+                    "stalking": "몰래 접근 중",
+                    "leaping": "도약 중",
+                    "silkLine": "거미줄을 타는 중",
+                    "silkHang": "거미줄에 매달린 중",
+                    "hanging": "매달린 중",
+                    "perched": "앉아 있는 중",
+                    "digging": "땅 파는 중",
+                    "resting": "쉬는 중",
+                    "shakingOff": "털어 내는 중",
+                    "flying": "나는 중",
+                    "hovering": "정지 비행 중",
+                    "diving": "다이빙 중",
+                    "swimming": "헤엄치는 중",
+                    "climbing": "오르는 중",
+                    "holdingOn": "매달려 버티는 중",
+                    "running": "달리는 중",
+                    "walking": "걷는 중",
+                    "standing": "서 있는 중"
+                }
+            }
         }
     },
     "talkPage": {

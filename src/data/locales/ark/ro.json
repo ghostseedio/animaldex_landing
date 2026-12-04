@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} a câștigat o luptă din perioada de împerechere",
             "contestLek": "{aAnimal} a câștigat pe arena de paradă",
             "contestHarem": "{aAnimal} a câștigat o luptă pentru un harem",
-            "contestRivals": "{line} împotriva a {n} rivali"
+            "contestRivals": "{line} împotriva a {n} rivali",
+            "steered": {
+                "whoNamed": "animalul {animal} al lui {name}",
+                "whoPlayer": "animalul {animal} al unui jucător",
+                "caught": "{who} a prins {aOther}",
+                "caughtPrey": "{who} și-a prins prada",
+                "killed": "{who} a ucis {aOther}",
+                "killedPrey": "{who} și-a ucis prada",
+                "wonAgainst": "{who} a învins {aOther} într-o provocare",
+                "won": "{who} a câștigat o provocare",
+                "lostTo": "{who} a pierdut o provocare cu {aOther}",
+                "lost": "{who} a pierdut o provocare",
+                "paired": "{who} a curtat {aOther} și au format o pereche",
+                "pairedAlone": "{who} a curtat și a format o pereche",
+                "courting": "{who} curtează {aOther}",
+                "courtingAlone": "{who} curtează",
+                "playing": "{who} se joacă"
+            }
         },
         "card": {
             "now": "Acum: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Și-a pierdut casa din cauza tăierilor de păduri",
             "died": "A murit",
             "by": "de {name}"
+        },
+        "photoMode": {
+            "title": "Foto",
+            "close": "Închide modul foto",
+            "tapHint": "Atinge un animal ca să te concentrezi pe el",
+            "focusOn": "Focalizează",
+            "eye": "Ochiul animalului",
+            "thirds": "Grilă",
+            "filters": "Filtre",
+            "light": "Lumină",
+            "lens": "Obiectiv",
+            "frame": "Cadru",
+            "hour": "Ora din zi",
+            "now": "Acum",
+            "exposure": "Expunere",
+            "zoom": "Obiectiv",
+            "blur": "Estompare fundal",
+            "roll": "Înclinare",
+            "caption": "Numele animalului",
+            "mark": "Marca AnimalDex",
+            "pro": "Pro",
+            "shutter": "Fă o poză",
+            "share": "Distribuie",
+            "save": "Salvează",
+            "copyLink": "Copiază linkul",
+            "copied": "Link copiat",
+            "back": "Înapoi",
+            "seenOn": "Văzut pe AnimalDex Ark",
+            "filterNames": {
+                "natural": "Natural",
+                "golden": "Auriu",
+                "bw": "Alb-negru",
+                "vivid": "Intens",
+                "film": "Film",
+                "misty": "Cețos",
+                "night": "Vedere nocturnă"
+            },
+            "frameNames": {
+                "screen": "Ecran complet"
+            }
+        },
+        "clip": {
+            "label": "Clip",
+            "filming": "Se filmează {seconds} s…",
+            "making": "Se creează clipul tău…",
+            "title": "Un moment pe AnimalDex Ark",
+            "text": "Animale reale, capturate de jucători, trăind împreună în Ark. Privește live:",
+            "failed": "Acest browser nu poate filma Ark. Distribuie linkul în schimb.",
+            "done": "Clip salvat"
+        },
+        "proOffer": {
+            "steer_limit": "Revino mâine. Cu Pro, capturile tale sunt nelimitate, așa că mai multe dintre animalele tale urcă la bord.",
+            "upkeep_export": "Cu Pro, animalele tale de companie, de fermă și de la zoo rămân la bord gratuit, fără întreținere.",
+            "pair_full": "Pereche completă. Cu Pro, capturile sunt nelimitate: adu la bord o specie nouă.",
+            "photo_filter": "Acest filtru vine cu AnimalDex Pro.",
+            "photo_watermark": "Pozele Pro pot ieși fără marcă.",
+            "button": "Vezi Pro",
+            "close": "Închide"
+        },
+        "steer": {
+            "practice": "Exersare: nimic din ce faci aici nu afectează lumea comună din Ark",
+            "live": "Explorare",
+            "stop": "Oprește",
+            "stamina": "Rezistență",
+            "habitat": "Habitat",
+            "sharedOnly": "doar în modul comun",
+            "keysHint": "WASD sau săgeți pentru mișcare · Shift pentru alergat · Space pe uscat: zbor sau salt, după felul lui · E/Space în sus, Q/C în jos · 1-6 butoanele lui · trage ca să te uiți în jur · Esc ca să te oprești",
+            "actions": {
+                "hunt": "Vânează",
+                "court": "Curtează",
+                "eggs": "Mănâncă ouă",
+                "challenge": "Provoacă"
+            },
+            "buttons": {
+                "run": "Aleargă",
+                "up": "Sus",
+                "down": "Jos",
+                "fly": "Bate din aripi",
+                "dive": "Plonjează",
+                "takeoff": "Zboară",
+                "land": "Aterizează",
+                "dig": "Sapă",
+                "climb": "Cațără-te",
+                "jump": "Sari"
+            },
+            "blocked": {
+                "cant_swim": "Nu poate înota acolo",
+                "cant_climb": "Nu se poate cățăra acolo",
+                "terrain": "Nu poate ajunge acolo",
+                "steep": "Prea abrupt",
+                "pen": "Acela e alt țarc",
+                "paddle": "Prea departe ca să înoate"
+            },
+            "notices": {
+                "slow": "Conexiunea ta e lentă",
+                "stumble": "Se împiedică",
+                "one_way_drop": "O cădere de unde nu se mai poate urca înapoi",
+                "cant_climb": "Nu se poate cățăra acolo",
+                "cant_swim": "Nu poate înota acolo",
+                "cant_fly": "Nu poate zbura",
+                "enclosure": "Acela e alt țarc"
+            },
+            "hunt": {
+                "lost": "A pierdut prada",
+                "shelter": "Prada a ajuns la adăpost",
+                "spared": "A lăsat prada să plece",
+                "wounded": "Prada a scăpat, rănită",
+                "caught": "Prinsă",
+                "missed": "Ratat"
+            },
+            "refusal": {
+                "not_due": "Încă nu",
+                "cooling_down": "Mai întâi are nevoie de odihnă",
+                "cap_reached": "Destul pentru azi",
+                "not_here": "Nu aici",
+                "not_now": "Nu acum"
+            },
+            "void": {
+                "off": "Controlul jucătorilor era oprit, așa că acțiunea nu s-a întâmplat",
+                "late": "Prea târziu: momentul a trecut",
+                "hunter_gone": "Vânătorul plecase",
+                "prey_gone": "Prada plecase",
+                "island_changed": "Nu mai erau pe aceeași insulă",
+                "hunter_fed": "Mâncase deja",
+                "too_few": "Au mai rămas prea puțini din specia lui ca să vâneze"
+            },
+            "greyed": {
+                "spent": "Prea obosit ca să atace: lasă-l să se odihnească",
+                "noPrey": "Nimic de mâncat pentru el în apropiere",
+                "noPartner": "Niciun partener la îndemână",
+                "noEggs": "Niciun ou pe care îl mănâncă, la îndemână",
+                "noPlaymate": "Niciun partener de joacă în apropiere",
+                "hungryPlay": "Prea flămând ca să se joace",
+                "unsafePlay": "Nu e sigur să se joace: pericol în apropiere",
+                "noRival": "Niciun rival aici",
+                "notSeason": "Nu e sezonul",
+                "noFemale": "Nicio femelă în apropiere",
+                "tooYoung": "Prea tânăr ca să provoace"
+            },
+            "huntOn": "Vânătoare în curs: apasă din nou ca s-o oprești",
+            "goal": {
+                "hunter": "Mișcă-te ca el, vânează ce mănâncă și lasă-l să se odihnească dacă îi scade rezistența",
+                "explorer": "Străbate insula lui ca el și lasă-l să se odihnească dacă îi scade rezistența"
+            },
+            "hunted": "Un vânător e pe urmele tale: aleargă ca să scapi!",
+            "sated": "Nu-i e foame: poate ucide, dar nu va mânca",
+            "caughtSated": "Pradă prinsă, dar nu-i e foame: lasă hoitul",
+            "bond": "Au format o pereche: Ark decide la următoarea reproducere",
+            "challenge": {
+                "won": "Ai câștigat: ea se uită",
+                "lost": "El a fost mai puternic: dă-te înapoi"
+            },
+            "challenged": {
+                "won": "Un rival te-a învins: dă-te înapoi",
+                "lost": "Ți-ai ținut poziția"
+            },
+            "prompts": {
+                "threat": "{name} e aproape: fugi",
+                "prey": "{name} la îndemână: apasă Vânează",
+                "partner": "{name} în apropiere: apasă Curtează",
+                "courting": "{display} pentru {name}",
+                "outOfSeason": "{name} în apropiere, dar nu e sezonul",
+                "rest": "Rezistență scăzută: oprește-te și lasă-l să se odihnească",
+                "hungry": "Îi e foame: urmează linia albastră spre mâncare",
+                "eggs": "Ouă în apropiere: apasă Vânează",
+                "eatEggs": "Ouă în apropiere: apasă Mănâncă ouă",
+                "rival": "Un rival ({name}) i se pune în față: ține-ți poziția (Provoacă) sau dă-te înapoi"
+            },
+            "nest": {
+                "going": "Se duce spre ouă: preia controlul",
+                "left": "A lăsat ouăle în pace",
+                "gone": "Ouăle au dispărut",
+                "ate": "A mâncat ouăle",
+                "destroyed": "A luat ouăle, dar nu-i e foame: le lasă",
+                "drove": "Părintele l-a alungat",
+                "stuck": "De aici nu poate ajunge la ouă"
+            },
+            "steps": {
+                "title": "Cum se joacă",
+                "food": "Urmează linia albastră spre mâncare",
+                "danger": "Linie roșie: pericol, stai departe",
+                "partner": "Linie galbenă: un partener. Curtează-l ca să se înmulțească",
+                "rest": "Când rezistența scade, oprește-te și se odihnește",
+                "ok": "Am înțeles"
+            },
+            "lines": "Linii",
+            "made": "Gata",
+            "moment": "Mă opresc o clipă",
+            "stick": "Joystick",
+            "senses": {
+                "sight": "Văzut",
+                "smell": "Mirosit",
+                "hearing": "Auzit",
+                "trail": "Pe urmele lui"
+            },
+            "remote": {
+                "line": "Controlat de {name} · {doing}",
+                "aPlayer": "un jucător",
+                "moment": "se oprește o clipă",
+                "doing": {
+                    "hunting": "Vânează",
+                    "stalking": "Pândește",
+                    "leaping": "Sare",
+                    "silkLine": "Pe firul de mătase",
+                    "silkHang": "Atârnat de mătase",
+                    "hanging": "Atârnat",
+                    "perched": "Cocoțat",
+                    "digging": "Sapă",
+                    "resting": "Se odihnește",
+                    "shakingOff": "Se scutură",
+                    "flying": "Zboară",
+                    "hovering": "Plutește în aer",
+                    "diving": "Se scufundă",
+                    "swimming": "Înoată",
+                    "climbing": "Se cațără",
+                    "holdingOn": "Se ține strâns",
+                    "running": "Aleargă",
+                    "walking": "Merge",
+                    "standing": "În picioare"
+                }
+            }
         }
     },
     "talkPage": {

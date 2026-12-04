@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} megnyert egy párzási küzdelmet",
             "contestLek": "{aAnimal} győzött a dürgőhelyen",
             "contestHarem": "{aAnimal} megnyert egy háremért vívott harcot",
-            "contestRivals": "{line} {n} rivális ellen"
+            "contestRivals": "{line} {n} rivális ellen",
+            "steered": {
+                "whoNamed": "{animal} ({name} állata)",
+                "whoPlayer": "{animal} (egy játékos állata)",
+                "caught": "{who} elkapta: {aOther}",
+                "caughtPrey": "{who} elkapta a zsákmányát",
+                "killed": "{who} megölte: {aOther}",
+                "killedPrey": "{who} megölte a zsákmányát",
+                "wonAgainst": "{who} megnyert egy küzdelmet {aOther} ellen",
+                "won": "{who} megnyert egy küzdelmet",
+                "lostTo": "{who} elvesztett egy küzdelmet {aOther} ellen",
+                "lost": "{who} elvesztett egy küzdelmet",
+                "paired": "{who} udvarolt, és párt alkottak: {aOther}",
+                "pairedAlone": "{who} udvarolt, és párt alkottak",
+                "courting": "{who} udvarol: {aOther}",
+                "courtingAlone": "{who} udvarol",
+                "playing": "{who} játszik"
+            }
         },
         "card": {
             "now": "Most: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Elvesztette otthonát a fakitermelés miatt",
             "died": "Elpusztult",
             "by": "{name} által"
+        },
+        "photoMode": {
+            "title": "Fotó",
+            "close": "Fotómód bezárása",
+            "tapHint": "Koppints egy állatra, hogy rá fókuszálj",
+            "focusOn": "Fókusz",
+            "eye": "Az állat szeme",
+            "thirds": "Rács",
+            "filters": "Szűrők",
+            "light": "Fény",
+            "lens": "Objektív",
+            "frame": "Keret",
+            "hour": "Napszak",
+            "now": "Most",
+            "exposure": "Expozíció",
+            "zoom": "Objektív",
+            "blur": "Háttér elmosása",
+            "roll": "Dőlés",
+            "caption": "Az állat neve",
+            "mark": "AnimalDex-jel",
+            "pro": "Pro",
+            "shutter": "Fotó készítése",
+            "share": "Megosztás",
+            "save": "Mentés",
+            "copyLink": "Link másolása",
+            "copied": "Link kimásolva",
+            "back": "Vissza",
+            "seenOn": "Az AnimalDex Arkon látva",
+            "filterNames": {
+                "natural": "Természetes",
+                "golden": "Arany",
+                "bw": "Fekete-fehér",
+                "vivid": "Élénk",
+                "film": "Film",
+                "misty": "Ködös",
+                "night": "Éjjellátó"
+            },
+            "frameNames": {
+                "screen": "Teljes"
+            }
+        },
+        "clip": {
+            "label": "Klip",
+            "filming": "Felvétel: {seconds} mp…",
+            "making": "A klipped készül…",
+            "title": "Egy pillanat az AnimalDex Arkon",
+            "text": "Valódi állatok, amelyeket játékosok kaptak el, élnek együtt az Arkon. Nézd élőben:",
+            "failed": "Ez a böngésző nem tudja felvenni az Arkot. Oszd meg inkább a linket.",
+            "done": "Klip elmentve"
+        },
+        "proOffer": {
+            "steer_limit": "Gyere vissza holnap. A Pro-val korlátlan az elkapások száma, így több állatod szállhat fel a fedélzetre.",
+            "upkeep_export": "A Pro-val a házi kedvenceid, valamint a farmi és állatkerti állataid ingyen maradnak a fedélzeten, fenntartási költség nélkül.",
+            "pair_full": "Megvan a pár. A Pro-val korlátlan az elkapások száma: hozz fel egy új fajt.",
+            "photo_filter": "Ez a szűrő az AnimalDex Pro-hoz tartozik.",
+            "photo_watermark": "A Pro-s fotókról elhagyható a jel.",
+            "button": "Pro megtekintése",
+            "close": "Bezárás"
+        },
+        "steer": {
+            "practice": "Gyakorlás: itt semmi sem hat a közös Arkra",
+            "live": "Felfedez",
+            "stop": "Stop",
+            "stamina": "Állóképesség",
+            "habitat": "Élőhely",
+            "sharedOnly": "csak közös módban",
+            "keysHint": "WASD vagy nyilak — mozgás · Shift — futás · Space szárazföldön: repülés vagy ugrás, fajtól függően · E/Space — fel, Q/C — le · 1-6 — az állat gombjai · húzással nézelődhetsz · Esc — leállítás",
+            "actions": {
+                "hunt": "Vadászat",
+                "court": "Udvarlás",
+                "eggs": "Tojásevés",
+                "challenge": "Kihívás"
+            },
+            "buttons": {
+                "run": "Futás",
+                "up": "Fel",
+                "down": "Le",
+                "fly": "Csapkodás",
+                "dive": "Merülés",
+                "takeoff": "Felszállás",
+                "land": "Leszállás",
+                "dig": "Ásás",
+                "climb": "Mászás",
+                "jump": "Ugrás"
+            },
+            "blocked": {
+                "cant_swim": "Nem tud ott úszni",
+                "cant_climb": "Nem tud felmászni rá",
+                "terrain": "Oda nem tud menni",
+                "steep": "Túl meredek",
+                "pen": "Az egy másik kifutó",
+                "paddle": "Túl messze van úszni"
+            },
+            "notices": {
+                "slow": "Lassú a kapcsolatod",
+                "stumble": "Megbotlik",
+                "one_way_drop": "Olyan mélység, ahonnan nem tud visszamászni",
+                "cant_climb": "Nem tud felmászni rá",
+                "cant_swim": "Nem tud ott úszni",
+                "cant_fly": "Nem tud repülni",
+                "enclosure": "Az egy másik kifutó"
+            },
+            "hunt": {
+                "lost": "Elvesztette a zsákmányt",
+                "shelter": "A zsákmány fedezékbe ért",
+                "spared": "Futni hagyta a zsákmányt",
+                "wounded": "A zsákmány megsebesülve elmenekült",
+                "caught": "Elkapva",
+                "missed": "Mellé"
+            },
+            "refusal": {
+                "not_due": "Még nem",
+                "cooling_down": "Előbb pihennie kell",
+                "cap_reached": "Mára elég",
+                "not_here": "Itt nem",
+                "not_now": "Most nem"
+            },
+            "void": {
+                "off": "A játékosirányítás szünetelt, ezért a művelet nem történt meg",
+                "late": "Túl késő: a pillanat elmúlt",
+                "hunter_gone": "A vadász már elment",
+                "prey_gone": "A zsákmány már elment",
+                "island_changed": "Már nem ugyanazon a szigeten voltak",
+                "hunter_fed": "Már evett",
+                "too_few": "A fajából túl kevés maradt a vadászathoz"
+            },
+            "greyed": {
+                "spent": "Túl fáradt a támadáshoz: hagyd pihenni",
+                "noPrey": "Nincs a közelben semmi, amit megenne",
+                "noPartner": "Nincs társ elérhető közelségben",
+                "noEggs": "Nincs elérhető közelségben megenné való tojás",
+                "noPlaymate": "Nincs a közelben játszótárs",
+                "hungryPlay": "Túl éhes a játékhoz",
+                "unsafePlay": "Játszani nem biztonságos: veszély van a közelben",
+                "noRival": "Itt nincs rivális",
+                "notSeason": "Nincs szezon",
+                "noFemale": "Nincs a közelben nőstény",
+                "tooYoung": "Túl fiatal a kihíváshoz"
+            },
+            "huntOn": "Vadászat folyamatban: nyomd meg újra a lefújáshoz",
+            "goal": {
+                "hunter": "Barangolj úgy, ahogy ő, vadássz arra, amit eszik, és pihentesd, ha fogy az állóképessége",
+                "explorer": "Járd be a szigetét úgy, ahogy ő, és pihentesd, ha fogy az állóképessége"
+            },
+            "hunted": "Vadász van a nyomodban: fuss, hogy lerázd!",
+            "sated": "Nem éhes: megölheti, de nem eszi meg",
+            "caughtSated": "Elkapta, de nem éhes: otthagyja a tetemet",
+            "bond": "Párt alkottak: az Ark a következő szaporodáskor dönt",
+            "challenge": {
+                "won": "Nyertél: nézi a nőstény",
+                "lost": "Erősebb volt: hátrálj"
+            },
+            "challenged": {
+                "won": "Egy rivális legyőzött: hátrálj",
+                "lost": "Megtartottad a helyed"
+            },
+            "prompts": {
+                "threat": "{name} van a közelben: tűnj el",
+                "prey": "{name} elérhető közelségben: nyomd meg a „Vadászat” gombot",
+                "partner": "{name} a közelben: nyomd meg az „Udvarlás” gombot",
+                "courting": "{display} → {name}",
+                "outOfSeason": "{name} a közelben, de nincs szezon",
+                "rest": "Fogy az állóképesség: állj meg, és hagyd pihenni",
+                "hungry": "Éhes: kövesd a kék vonalat az élelemhez",
+                "eggs": "Tojások a közelben: nyomd meg a „Vadászat” gombot",
+                "eatEggs": "Tojások a közelben: nyomd meg a „Tojásevés” gombot",
+                "rival": "{name} rivális szembeszáll veled: tartsd a helyed („Kihívás”) vagy hátrálj"
+            },
+            "nest": {
+                "going": "A tojásokhoz tart: vedd át az irányítást",
+                "left": "Békén hagyta a tojásokat",
+                "gone": "A tojások eltűntek",
+                "ate": "Megette a tojásokat",
+                "destroyed": "Elvitte a tojásokat, de nem éhes: otthagyja őket",
+                "drove": "A szülő elüldözte",
+                "stuck": "Innen nem éri el a tojásokat"
+            },
+            "steps": {
+                "title": "Így játssz",
+                "food": "Kövesd a kék vonalat az élelemhez",
+                "danger": "Piros vonal: veszély, maradj távol",
+                "partner": "Sárga vonal: egy társ. Udvarolj neki a szaporodáshoz",
+                "rest": "Ha fogy az állóképesség, állj meg, és pihenni fog",
+                "ok": "Értem"
+            },
+            "lines": "Vonalak",
+            "made": "Kész",
+            "moment": "Rövid megállás",
+            "stick": "Irányítókar",
+            "senses": {
+                "sight": "Látta",
+                "smell": "Megszagolta",
+                "hearing": "Hallotta",
+                "trail": "Nyomon"
+            },
+            "remote": {
+                "line": "Irányítja: {name} · {doing}",
+                "aPlayer": "egy játékos",
+                "moment": "rövid megállás",
+                "doing": {
+                    "hunting": "Vadászik",
+                    "stalking": "Lopakodik",
+                    "leaping": "Ugrik",
+                    "silkLine": "Selyemszálon",
+                    "silkHang": "Selyemszálon lóg",
+                    "hanging": "Lóg",
+                    "perched": "Ül",
+                    "digging": "Ás",
+                    "resting": "Pihen",
+                    "shakingOff": "Rázza magát",
+                    "flying": "Repül",
+                    "hovering": "Lebeg",
+                    "diving": "Merül",
+                    "swimming": "Úszik",
+                    "climbing": "Mászik",
+                    "holdingOn": "Kapaszkodik",
+                    "running": "Fut",
+                    "walking": "Sétál",
+                    "standing": "Áll"
+                }
+            }
         }
     },
     "talkPage": {

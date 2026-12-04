@@ -996,6 +996,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     animalActivity?: (id: string) => string | null;
     /** Behaviour flows (pilot): the reader's `ark.flow` words for the card's flow lines (null: English). */
     setFlowWords?: (words: Record<string, string> | null) => void;
+    /** The reader's `ark.steer` words for the steering HUD and the steered cards (null: English). */
+    setSteerWords?: (words: unknown) => void;
     /**
      * Lane `ark-sd-align`: an animal's day in the Ark against its kind's System Dynamics (`rhythm-status.ts`): its last
      * 24 hours' line, its share of each SD mode's kind, its tempo, its "in rhythm" score and why it is off. Worked out a

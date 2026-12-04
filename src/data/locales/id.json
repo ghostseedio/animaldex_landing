@@ -4993,7 +4993,24 @@
       "rescued": "{aAnimal} ditemukan kelaparan dan dibawa ke perawatan",
       "lostHome": "{aAnimal} kehilangan rumahnya: hutannya ditebang",
       "deathUnknownOther": "{count} {animals} mati, penyebab tidak diketahui",
-      "closeCall": "{aAnimal} nyaris mati. Penyebabnya tidak diketahui. Ia selamat"
+      "closeCall": "{aAnimal} nyaris mati. Penyebabnya tidak diketahui. Ia selamat",
+      "steered": {
+        "whoNamed": "{animal} milik {name}",
+        "whoPlayer": "{animal} milik seorang pemain",
+        "caught": "{who} menangkap {aOther}",
+        "caughtPrey": "{who} menangkap buruannya",
+        "killed": "{who} membunuh {aOther}",
+        "killedPrey": "{who} membunuh buruannya",
+        "wonAgainst": "{who} menang tantangan melawan {aOther}",
+        "won": "{who} memenangi sebuah tantangan",
+        "lostTo": "{who} kalah tantangan dari {aOther}",
+        "lost": "{who} kalah dalam sebuah tantangan",
+        "paired": "{who} merayu {aOther} dan mereka berpasangan",
+        "pairedAlone": "{who} merayu dan berpasangan",
+        "courting": "{who} sedang merayu {aOther}",
+        "courtingAlone": "{who} sedang merayu",
+        "playing": "{who} sedang bermain"
+      }
     },
     "card": {
       "now": "Sekarang: {activity}",
@@ -5849,6 +5866,227 @@
       "deforested": "Kehilangan rumah karena penebangan hutan",
       "died": "Mati",
       "by": "oleh {name}"
+    },
+    "photoMode": {
+      "title": "Foto",
+      "close": "Tutup mode foto",
+      "tapHint": "Ketuk hewan untuk memfokuskannya",
+      "focusOn": "Fokus",
+      "eye": "Mata hewan",
+      "thirds": "Kisi",
+      "filters": "Filter",
+      "light": "Cahaya",
+      "lens": "Lensa",
+      "frame": "Bingkai",
+      "hour": "Waktu",
+      "now": "Sekarang",
+      "exposure": "Eksposur",
+      "zoom": "Lensa",
+      "blur": "Blur latar",
+      "roll": "Kemiringan",
+      "caption": "Nama hewan",
+      "mark": "Tanda AnimalDex",
+      "pro": "Pro",
+      "shutter": "Ambil foto",
+      "share": "Bagikan",
+      "save": "Simpan",
+      "copyLink": "Salin tautan",
+      "copied": "Tautan disalin",
+      "back": "Kembali",
+      "seenOn": "Terlihat di AnimalDex Ark",
+      "filterNames": {
+        "natural": "Alami",
+        "golden": "Keemasan",
+        "bw": "Hitam putih",
+        "vivid": "Cerah",
+        "film": "Film",
+        "misty": "Berkabut",
+        "night": "Penglihatan malam"
+      },
+      "frameNames": {
+        "screen": "Penuh"
+      }
+    },
+    "clip": {
+      "label": "Klip",
+      "filming": "Merekam {seconds} dtk…",
+      "making": "Membuat klipmu…",
+      "title": "Satu momen di AnimalDex Ark",
+      "text": "Hewan sungguhan, ditangkap oleh para pemain, hidup bersama di Ark. Tonton langsung:",
+      "failed": "Browser ini tidak bisa merekam Ark. Bagikan tautannya saja.",
+      "done": "Klip tersimpan"
+    },
+    "proOffer": {
+      "steer_limit": "Kembali besok. Dengan Pro, tangkapanmu tanpa batas, jadi lebih banyak hewanmu yang naik.",
+      "upkeep_export": "Dengan Pro, hewan peliharaan, ternak, dan hewan kebun binatangmu tetap di Ark secara gratis, tanpa biaya perawatan.",
+      "pair_full": "Pasangan sudah penuh. Dengan Pro, tangkapan tanpa batas: bawa spesies baru naik.",
+      "photo_filter": "Filter ini hadir bersama AnimalDex Pro.",
+      "photo_watermark": "Foto Pro bisa dibuat tanpa tanda.",
+      "button": "Lihat Pro",
+      "close": "Tutup"
+    },
+    "steer": {
+      "practice": "Latihan: tidak ada yang berpengaruh ke Ark bersama",
+      "live": "Menjelajah",
+      "stop": "Berhenti",
+      "stamina": "Stamina",
+      "habitat": "Habitat",
+      "sharedOnly": "hanya mode bersama",
+      "keysHint": "WASD atau tombol panah untuk bergerak · Shift untuk berlari · Space di darat: terbang atau melompat, sesuai jenisnya · E/Space naik, Q/C turun · 1-6 tombolnya · seret untuk melihat sekeliling · Esc untuk berhenti",
+      "actions": {
+        "hunt": "Berburu",
+        "court": "Rayu",
+        "eggs": "Makan telur",
+        "challenge": "Tantang"
+      },
+      "buttons": {
+        "run": "Lari",
+        "up": "Naik",
+        "down": "Turun",
+        "fly": "Kepak",
+        "dive": "Menukik",
+        "takeoff": "Terbang",
+        "land": "Mendarat",
+        "dig": "Gali",
+        "climb": "Panjat",
+        "jump": "Lompat"
+      },
+      "blocked": {
+        "cant_swim": "Ia tidak bisa berenang ke sana",
+        "cant_climb": "Ia tidak bisa memanjat itu",
+        "terrain": "Ia tidak bisa ke sana",
+        "steep": "Terlalu curam",
+        "pen": "Itu kandang lain",
+        "paddle": "Terlalu jauh untuk berenang"
+      },
+      "notices": {
+        "slow": "Koneksimu lambat",
+        "stumble": "Ia tersandung",
+        "one_way_drop": "Turunan yang tidak bisa dipanjat balik",
+        "cant_climb": "Ia tidak bisa memanjat itu",
+        "cant_swim": "Ia tidak bisa berenang ke sana",
+        "cant_fly": "Ia tidak bisa terbang",
+        "enclosure": "Itu kandang lain"
+      },
+      "hunt": {
+        "lost": "Ia kehilangan buruannya",
+        "shelter": "Buruan sampai ke tempat berlindung",
+        "spared": "Ia melepaskan buruannya",
+        "wounded": "Buruan lolos dalam keadaan terluka",
+        "caught": "Tertangkap",
+        "missed": "Meleset"
+      },
+      "refusal": {
+        "not_due": "Belum waktunya",
+        "cooling_down": "Ia perlu istirahat dulu",
+        "cap_reached": "Cukup untuk hari ini",
+        "not_here": "Bukan di sini",
+        "not_now": "Jangan sekarang"
+      },
+      "void": {
+        "off": "Kendali Pemain dijeda, jadi aksi itu tidak terjadi",
+        "late": "Terlambat: momennya sudah lewat",
+        "hunter_gone": "Pemburunya sudah pergi",
+        "prey_gone": "Buruannya sudah hilang",
+        "island_changed": "Mereka sudah tidak di pulau yang sama",
+        "hunter_fed": "Ia sudah makan",
+        "too_few": "Terlalu sedikit sejenisnya yang tersisa untuk diburu"
+      },
+      "greyed": {
+        "spent": "Terlalu lelah untuk menyerang: biarkan istirahat",
+        "noPrey": "Tidak ada yang ia makan di dekat sini",
+        "noPartner": "Tidak ada pasangan dalam jangkauan",
+        "noEggs": "Tidak ada telur yang ia makan dalam jangkauan",
+        "noPlaymate": "Tidak ada teman main di dekat sini",
+        "hungryPlay": "Terlalu lapar untuk bermain",
+        "unsafePlay": "Tidak aman untuk bermain: ada bahaya di dekat sini",
+        "noRival": "Tidak ada rival di sini",
+        "notSeason": "Bukan musimnya",
+        "noFemale": "Tidak ada betina di dekat sini",
+        "tooYoung": "Terlalu muda untuk menantang"
+      },
+      "huntOn": "Berburu: tekan lagi untuk membatalkan",
+      "goal": {
+        "hunter": "Berkelana seperti biasanya, buru yang ia makan, dan istirahat saat staminanya menipis",
+        "explorer": "Jelajahi pulaunya seperti biasanya, dan istirahat saat staminanya menipis"
+      },
+      "hunted": "Ada pemburu mengejarmu: lari untuk lolos!",
+      "sated": "Tidak lapar: ia bisa membunuh tapi tidak akan makan",
+      "caughtSated": "Tertangkap, tapi ia tidak lapar: bangkainya dibiarkan",
+      "bond": "Mereka berpasangan: Ark yang menentukan di pembiakan berikutnya",
+      "challenge": {
+        "won": "Kamu menang: dia sedang menonton",
+        "lost": "Dia lebih kuat: mundurlah"
+      },
+      "challenged": {
+        "won": "Seorang rival mengalahkanmu: mundurlah",
+        "lost": "Kamu bertahan"
+      },
+      "prompts": {
+        "threat": "{name} di dekat sini: menjauhlah",
+        "prey": "{name} dalam jangkauan: tekan Berburu",
+        "partner": "{name} di dekat sini: tekan Rayu",
+        "courting": "{display} untuk {name}",
+        "outOfSeason": "{name} di dekat sini, tapi bukan musimnya",
+        "rest": "Stamina rendah: berhenti dan biarkan istirahat",
+        "hungry": "Lapar: ikuti garis biru ke makanan",
+        "eggs": "Ada telur di dekat sini: tekan Berburu",
+        "eatEggs": "Ada telur di dekat sini: tekan Makan telur",
+        "rival": "Rival {name} bersiap menyerang: Bertahan (Tantang) atau Mundur"
+      },
+      "nest": {
+        "going": "Menuju telur: kendalikan untuk mengambil alih",
+        "left": "Membiarkan telurnya",
+        "gone": "Telurnya sudah hilang",
+        "ate": "Memakan telurnya",
+        "destroyed": "Mengambil telurnya, tapi tidak lapar: dibiarkan",
+        "drove": "Induknya mengusirnya",
+        "stuck": "Tidak bisa menjangkau telur dari sini"
+      },
+      "steps": {
+        "title": "Cara bermain",
+        "food": "Ikuti garis biru ke makanan",
+        "danger": "Garis merah: bahaya, menjauhlah",
+        "partner": "Garis kuning: pasangan. Rayu untuk berkembang biak",
+        "rest": "Saat stamina menipis, berhenti dan ia akan istirahat",
+        "ok": "Mengerti"
+      },
+      "lines": "Garis",
+      "made": "Selesai",
+      "moment": "Berhenti sebentar",
+      "stick": "Tuas kemudi",
+      "senses": {
+        "sight": "Terlihat",
+        "smell": "Tercium",
+        "hearing": "Terdengar",
+        "trail": "Dilacak"
+      },
+      "remote": {
+        "line": "Dikendalikan {name} · {doing}",
+        "aPlayer": "seorang pemain",
+        "moment": "berhenti sebentar",
+        "doing": {
+          "hunting": "Berburu",
+          "stalking": "Mengendap",
+          "leaping": "Melompat",
+          "silkLine": "Di benang suteranya",
+          "silkHang": "Bergantung pada suteranya",
+          "hanging": "Bergantung",
+          "perched": "Bertengger",
+          "digging": "Menggali",
+          "resting": "Istirahat",
+          "shakingOff": "Mengibaskan diri",
+          "flying": "Terbang",
+          "hovering": "Melayang",
+          "diving": "Menukik",
+          "swimming": "Berenang",
+          "climbing": "Memanjat",
+          "holdingOn": "Berpegangan",
+          "running": "Berlari",
+          "walking": "Berjalan",
+          "standing": "Berdiri"
+        }
+      }
     }
   },
   "seo": {

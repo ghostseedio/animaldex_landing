@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal}在发情期争斗中获胜",
             "contestLek": "{aAnimal}在求偶场中胜出",
             "contestHarem": "{aAnimal}在争夺妻妾群的打斗中获胜",
-            "contestRivals": "{line}，对手 {n} 只"
+            "contestRivals": "{line}，对手 {n} 只",
+            "steered": {
+                "whoNamed": "{name}的{animal}",
+                "whoPlayer": "某位玩家的{animal}",
+                "caught": "{who}抓到了{aOther}",
+                "caughtPrey": "{who}抓到了猎物",
+                "killed": "{who}杀死了{aOther}",
+                "killedPrey": "{who}杀死了猎物",
+                "wonAgainst": "{who}在对{aOther}的挑战中获胜",
+                "won": "{who}赢得了一场挑战",
+                "lostTo": "{who}在挑战中输给了{aOther}",
+                "lost": "{who}输掉了一场挑战",
+                "paired": "{who}向{aOther}求偶，两者配成了一对",
+                "pairedAlone": "{who}求偶成功，配成了一对",
+                "courting": "{who}正在向{aOther}求偶",
+                "courtingAlone": "{who}正在求偶",
+                "playing": "{who}正在玩耍"
+            }
         },
         "card": {
             "now": "现在：{activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "因砍伐森林失去了家园",
             "died": "死亡",
             "by": "由{name}"
+        },
+        "photoMode": {
+            "title": "拍照",
+            "close": "关闭拍照模式",
+            "tapHint": "轻点动物即可对焦",
+            "focusOn": "对焦",
+            "eye": "动物的眼睛",
+            "thirds": "网格",
+            "filters": "滤镜",
+            "light": "光线",
+            "lens": "镜头",
+            "frame": "画幅",
+            "hour": "时间",
+            "now": "现在",
+            "exposure": "曝光",
+            "zoom": "镜头",
+            "blur": "背景虚化",
+            "roll": "倾斜",
+            "caption": "动物名字",
+            "mark": "AnimalDex 标志",
+            "pro": "Pro",
+            "shutter": "拍照",
+            "share": "分享",
+            "save": "保存",
+            "copyLink": "复制链接",
+            "copied": "链接已复制",
+            "back": "返回",
+            "seenOn": "见于 AnimalDex Ark",
+            "filterNames": {
+                "natural": "自然",
+                "golden": "金色",
+                "bw": "黑白",
+                "vivid": "鲜艳",
+                "film": "胶片",
+                "misty": "薄雾",
+                "night": "夜视"
+            },
+            "frameNames": {
+                "screen": "全屏"
+            }
+        },
+        "clip": {
+            "label": "短片",
+            "filming": "正在录制 {seconds} 秒…",
+            "making": "正在制作你的短片…",
+            "title": "AnimalDex Ark 上的一刻",
+            "text": "由玩家拍摄到的真实动物，一起生活在 Ark 上。实时观看：",
+            "failed": "此浏览器无法录制 Ark。改为分享链接吧。",
+            "done": "短片已保存"
+        },
+        "proOffer": {
+            "steer_limit": "明天再来。有了 Pro，拍摄不限次数，会有更多你的动物登船。",
+            "upkeep_export": "有了 Pro，你的宠物、农场动物和动物园动物可免费留在船上，无需维护费。",
+            "pair_full": "这一对已满。有了 Pro，拍摄不限次数：让新物种登船吧。",
+            "photo_filter": "此滤镜包含在 AnimalDex Pro 中。",
+            "photo_watermark": "Pro 照片可以去掉标志。",
+            "button": "了解 Pro",
+            "close": "关闭"
+        },
+        "steer": {
+            "practice": "练习：这里的一切都不会影响共享的 Ark",
+            "live": "探索中",
+            "stop": "停止",
+            "stamina": "体力",
+            "habitat": "栖息地",
+            "sharedOnly": "仅限共享模式",
+            "keysHint": "WASD 或方向键移动 · Shift 奔跑 · 在陆地上按 Space：飞行或跳跃，视物种而定 · E/Space 上升，Q/C 下降 · 1-6 对应它的按钮 · 拖动环顾四周 · Esc 停止",
+            "actions": {
+                "hunt": "捕猎",
+                "court": "求偶",
+                "eggs": "吃蛋",
+                "challenge": "挑战"
+            },
+            "buttons": {
+                "run": "奔跑",
+                "up": "上升",
+                "down": "下降",
+                "fly": "扇翅",
+                "dive": "俯冲",
+                "takeoff": "起飞",
+                "land": "降落",
+                "dig": "挖掘",
+                "climb": "攀爬",
+                "jump": "跳跃"
+            },
+            "blocked": {
+                "cant_swim": "它游不到那里",
+                "cant_climb": "它爬不上去",
+                "terrain": "它去不了那里",
+                "steep": "太陡了",
+                "pen": "那是另一个围栏",
+                "paddle": "太远，游不过去"
+            },
+            "notices": {
+                "slow": "你的网络较慢",
+                "stumble": "它绊了一下",
+                "one_way_drop": "这个落差它爬不回去",
+                "cant_climb": "它爬不上去",
+                "cant_swim": "它游不到那里",
+                "cant_fly": "它不会飞",
+                "enclosure": "那是另一个围栏"
+            },
+            "hunt": {
+                "lost": "它跟丢了猎物",
+                "shelter": "猎物逃进了藏身处",
+                "spared": "它放过了猎物",
+                "wounded": "猎物受伤逃走了",
+                "caught": "抓到了",
+                "missed": "没抓到"
+            },
+            "refusal": {
+                "not_due": "还不行",
+                "cooling_down": "它得先休息一下",
+                "cap_reached": "今天够了",
+                "not_here": "这里不行",
+                "not_now": "现在不行"
+            },
+            "void": {
+                "off": "玩家操控已暂停，该行动没有发生",
+                "late": "太晚了：时机已过",
+                "hunter_gone": "猎手已经离开",
+                "prey_gone": "猎物已经消失",
+                "island_changed": "它们已不在同一座岛上",
+                "hunter_fed": "它已经吃过了",
+                "too_few": "同类太少，无法捕猎"
+            },
+            "greyed": {
+                "spent": "太累了，无法出击：让它休息",
+                "noPrey": "附近没有它吃的东西",
+                "noPartner": "够得着的范围内没有配偶",
+                "noEggs": "够得着的范围内没有它吃的蛋",
+                "noPlaymate": "附近没有玩伴",
+                "hungryPlay": "饿得没法玩",
+                "unsafePlay": "不安全，不能玩：附近有危险",
+                "noRival": "这里没有对手",
+                "notSeason": "不是时节",
+                "noFemale": "附近没有雌性",
+                "tooYoung": "太小，不能挑战"
+            },
+            "huntOn": "捕猎中：再按一次取消",
+            "goal": {
+                "hunter": "像它一样四处走动，捕猎它吃的东西，体力不足时就休息",
+                "explorer": "像它一样在岛上四处走动，体力不足时就休息"
+            },
+            "hunted": "有猎手盯上你了：快跑，甩掉它！",
+            "sated": "不饿：它能杀死猎物，但不会吃",
+            "caughtSated": "抓到了，但它不饿：尸体留着不吃",
+            "bond": "它们配成了一对：下次繁殖由 Ark 决定",
+            "challenge": {
+                "won": "你赢了：她在看着",
+                "lost": "他更强：退后吧"
+            },
+            "challenged": {
+                "won": "对手打败了你：退后吧",
+                "lost": "你守住了阵地"
+            },
+            "prompts": {
+                "threat": "{name}就在附近：快躲开",
+                "prey": "{name}够得着了：按“捕猎”",
+                "partner": "{name}就在附近：按“求偶”",
+                "courting": "向{name}{display}",
+                "outOfSeason": "{name}就在附近，但还没到时节",
+                "rest": "体力低：停下来让它休息",
+                "hungry": "饿了：沿着蓝线找食物",
+                "eggs": "附近有蛋：按“捕猎”",
+                "eatEggs": "附近有蛋：按“吃蛋”",
+                "rival": "对手{name}摆开了架势：坚守（“挑战”）或退后"
+            },
+            "nest": {
+                "going": "正奔向蛋：操控它来接手",
+                "left": "没有动那些蛋",
+                "gone": "蛋不见了",
+                "ate": "吃掉了蛋",
+                "destroyed": "拿走了蛋，但它不饿：留着不吃",
+                "drove": "亲鸟把它赶走了",
+                "stuck": "从这里够不到蛋"
+            },
+            "steps": {
+                "title": "玩法",
+                "food": "沿着蓝线找食物",
+                "danger": "红线：危险，远离",
+                "partner": "黄线：配偶。向它求偶即可繁殖",
+                "rest": "体力不足时，停下它就会休息",
+                "ok": "知道了"
+            },
+            "lines": "引导线",
+            "made": "完成",
+            "moment": "暂停片刻",
+            "stick": "操控杆",
+            "senses": {
+                "sight": "看见",
+                "smell": "闻到",
+                "hearing": "听到",
+                "trail": "追踪中"
+            },
+            "remote": {
+                "line": "{name} 操控中 · {doing}",
+                "aPlayer": "某位玩家",
+                "moment": "暂停片刻",
+                "doing": {
+                    "hunting": "捕猎中",
+                    "stalking": "潜行中",
+                    "leaping": "跳跃中",
+                    "silkLine": "沿蛛丝移动",
+                    "silkHang": "挂在蛛丝上",
+                    "hanging": "悬挂中",
+                    "perched": "栖息中",
+                    "digging": "挖掘中",
+                    "resting": "休息中",
+                    "shakingOff": "抖身中",
+                    "flying": "飞行中",
+                    "hovering": "悬停中",
+                    "diving": "俯冲中",
+                    "swimming": "游泳中",
+                    "climbing": "攀爬中",
+                    "holdingOn": "抓紧中",
+                    "running": "奔跑中",
+                    "walking": "行走中",
+                    "standing": "站立中"
+                }
+            }
         }
     },
     "talkPage": {

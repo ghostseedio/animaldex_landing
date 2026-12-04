@@ -4943,7 +4943,24 @@
       "rescued": "{aAnimal} was found starving and taken into care",
       "lostHome": "{aAnimal} lost its home: its forest was cut down",
       "deathUnknownOther": "{count} {animals} died, cause not known",
-      "closeCall": "{aAnimal} came close to dying. The cause is not known. It pulled through"
+      "closeCall": "{aAnimal} came close to dying. The cause is not known. It pulled through",
+      "steered": {
+        "whoNamed": "{name}'s {animal}",
+        "whoPlayer": "a player's {animal}",
+        "caught": "{who} caught {aOther}",
+        "caughtPrey": "{who} caught its prey",
+        "killed": "{who} killed {aOther}",
+        "killedPrey": "{who} killed its prey",
+        "wonAgainst": "{who} won a challenge against {aOther}",
+        "won": "{who} won a challenge",
+        "lostTo": "{who} lost a challenge to {aOther}",
+        "lost": "{who} lost a challenge",
+        "paired": "{who} courted {aOther} and they paired",
+        "pairedAlone": "{who} courted and paired",
+        "courting": "{who} is courting {aOther}",
+        "courtingAlone": "{who} is courting",
+        "playing": "{who} is playing"
+      }
     },
     "card": {
       "now": "Now: {activity}",
@@ -5847,6 +5864,227 @@
       "deforested": "Lost its home to logging",
       "died": "Died",
       "by": "by {name}"
+    },
+    "photoMode": {
+      "title": "Photo",
+      "close": "Close photo mode",
+      "tapHint": "Tap an animal to focus on it",
+      "focusOn": "Focus",
+      "eye": "Animal's eye",
+      "thirds": "Grid",
+      "filters": "Filters",
+      "light": "Light",
+      "lens": "Lens",
+      "frame": "Frame",
+      "hour": "Time of day",
+      "now": "Now",
+      "exposure": "Exposure",
+      "zoom": "Lens",
+      "blur": "Background blur",
+      "roll": "Tilt",
+      "caption": "Animal's name",
+      "mark": "AnimalDex mark",
+      "pro": "Pro",
+      "shutter": "Take photo",
+      "share": "Share",
+      "save": "Save",
+      "copyLink": "Copy link",
+      "copied": "Link copied",
+      "back": "Back",
+      "seenOn": "Seen on the AnimalDex Ark",
+      "filterNames": {
+        "natural": "Natural",
+        "golden": "Golden",
+        "bw": "B&W",
+        "vivid": "Vivid",
+        "film": "Film",
+        "misty": "Misty",
+        "night": "Night vision"
+      },
+      "frameNames": {
+        "screen": "Full"
+      }
+    },
+    "clip": {
+      "label": "Clip",
+      "filming": "Filming {seconds}s…",
+      "making": "Making your clip…",
+      "title": "A moment on the AnimalDex Ark",
+      "text": "Real animals, captured by players, living together on the Ark. Watch live:",
+      "failed": "This browser can't film the Ark. Share the link instead.",
+      "done": "Clip saved"
+    },
+    "proOffer": {
+      "steer_limit": "Back tomorrow. With Pro your captures are unlimited, so more of your animals come aboard.",
+      "upkeep_export": "With Pro your pets, farm and zoo animals stay aboard free, with no upkeep.",
+      "pair_full": "Pair full. With Pro captures are unlimited: bring a new species aboard.",
+      "photo_filter": "This filter comes with AnimalDex Pro.",
+      "photo_watermark": "Pro photos can leave out the mark.",
+      "button": "See Pro",
+      "close": "Close"
+    },
+    "steer": {
+      "practice": "Practice: nothing here affects the shared Ark",
+      "live": "Exploring",
+      "stop": "Stop",
+      "stamina": "Stamina",
+      "habitat": "Habitat",
+      "sharedOnly": "shared mode only",
+      "keysHint": "WASD or arrows to move · Shift to run · Space on land: fly or jump, by its kind · E/Space up, Q/C down · 1-6 its buttons · drag to look round · Esc to stop",
+      "actions": {
+        "hunt": "Hunt",
+        "court": "Court",
+        "eggs": "Eat eggs",
+        "challenge": "Challenge"
+      },
+      "buttons": {
+        "run": "Run",
+        "up": "Up",
+        "down": "Down",
+        "fly": "Flap",
+        "dive": "Dive",
+        "takeoff": "Fly",
+        "land": "Land",
+        "dig": "Dig",
+        "climb": "Climb",
+        "jump": "Jump"
+      },
+      "blocked": {
+        "cant_swim": "It can't swim there",
+        "cant_climb": "It can't climb that",
+        "terrain": "It can't go there",
+        "steep": "Too steep",
+        "pen": "That's another pen",
+        "paddle": "Too far to paddle"
+      },
+      "notices": {
+        "slow": "Your connection is slow",
+        "stumble": "It stumbles",
+        "one_way_drop": "A drop it can't climb back up",
+        "cant_climb": "It can't climb that",
+        "cant_swim": "It can't swim there",
+        "cant_fly": "It can't fly",
+        "enclosure": "That's another pen"
+      },
+      "hunt": {
+        "lost": "It lost the prey",
+        "shelter": "The prey reached shelter",
+        "spared": "It let the prey go",
+        "wounded": "The prey got away, hurt",
+        "caught": "Caught",
+        "missed": "Missed"
+      },
+      "refusal": {
+        "not_due": "Not yet",
+        "cooling_down": "It needs a rest first",
+        "cap_reached": "Enough for today",
+        "not_here": "Not here",
+        "not_now": "Not just now"
+      },
+      "void": {
+        "off": "Player Control was paused, so the act didn't happen",
+        "late": "Too late: the moment passed",
+        "hunter_gone": "The hunter had gone",
+        "prey_gone": "The prey had gone",
+        "island_changed": "They were no longer on the same island",
+        "hunter_fed": "It had already eaten",
+        "too_few": "Too few of its kind are left to hunt"
+      },
+      "greyed": {
+        "spent": "Too tired to strike: let it rest",
+        "noPrey": "Nothing it eats nearby",
+        "noPartner": "No partner within reach",
+        "noEggs": "No eggs it eats within reach",
+        "noPlaymate": "No playmate near",
+        "hungryPlay": "Too hungry to play",
+        "unsafePlay": "Not safe to play: danger near",
+        "noRival": "No rival here",
+        "notSeason": "Not the season",
+        "noFemale": "No female near",
+        "tooYoung": "Too young to challenge"
+      },
+      "huntOn": "Hunting: press again to call it off",
+      "goal": {
+        "hunter": "Roam as it does, hunt what it eats, and rest when its stamina runs low",
+        "explorer": "Roam its island as it does, and rest when its stamina runs low"
+      },
+      "hunted": "A hunter is on you: run to break away!",
+      "sated": "Not hungry: it can kill but won't eat",
+      "caughtSated": "Caught, but it isn't hungry: it leaves the carcass",
+      "bond": "They paired: the Ark decides at the next breeding",
+      "challenge": {
+        "won": "You won: she's watching",
+        "lost": "He was stronger: back off"
+      },
+      "challenged": {
+        "won": "A rival beat you: back off",
+        "lost": "You held your ground"
+      },
+      "prompts": {
+        "threat": "A {name} is near: get away",
+        "prey": "{name} in reach: press Hunt",
+        "partner": "{name} nearby: press Court",
+        "courting": "{display} to the {name}",
+        "outOfSeason": "{name} nearby, not in season",
+        "rest": "Stamina low: stop and let it rest",
+        "hungry": "Hungry: follow the blue line to food",
+        "eggs": "Eggs nearby: press Hunt",
+        "eatEggs": "Eggs nearby: press Eat eggs",
+        "rival": "A rival {name} squares up: Hold ground (Challenge) or Back off"
+      },
+      "nest": {
+        "going": "Going for the eggs: steer to take over",
+        "left": "Left the eggs alone",
+        "gone": "The eggs are gone",
+        "ate": "Ate the eggs",
+        "destroyed": "Took the eggs, but isn't hungry: it leaves them",
+        "drove": "The parent drove it off",
+        "stuck": "Can't reach the eggs from here"
+      },
+      "steps": {
+        "title": "How to play",
+        "food": "Follow the blue line to food",
+        "danger": "Red line: danger, keep away",
+        "partner": "Yellow line: a partner. Court it to breed",
+        "rest": "When stamina runs low, stop and it rests",
+        "ok": "Got it"
+      },
+      "lines": "Lines",
+      "made": "Done",
+      "moment": "Stopping for a moment",
+      "stick": "Steering stick",
+      "senses": {
+        "sight": "Seen",
+        "smell": "Smelt",
+        "hearing": "Heard",
+        "trail": "On its trail"
+      },
+      "remote": {
+        "line": "Steered by {name} · {doing}",
+        "aPlayer": "a player",
+        "moment": "stopping for a moment",
+        "doing": {
+          "hunting": "Hunting",
+          "stalking": "Stalking",
+          "leaping": "Leaping",
+          "silkLine": "On its silk line",
+          "silkHang": "Hanging on its silk",
+          "hanging": "Hanging",
+          "perched": "Perched",
+          "digging": "Digging",
+          "resting": "Resting",
+          "shakingOff": "Shaking off",
+          "flying": "Flying",
+          "hovering": "Hovering",
+          "diving": "Diving",
+          "swimming": "Swimming",
+          "climbing": "Climbing",
+          "holdingOn": "Holding on",
+          "running": "Running",
+          "walking": "Walking",
+          "standing": "Standing"
+        }
+      }
     }
   },
   "seo": {

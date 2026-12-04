@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} venceu uma disputa de cio",
             "contestLek": "{aAnimal} venceu na arena de exibição",
             "contestHarem": "{aAnimal} venceu uma luta por um harém",
-            "contestRivals": "{line} contra {n} rivais"
+            "contestRivals": "{line} contra {n} rivais",
+            "steered": {
+                "whoNamed": "{animal} de {name}",
+                "whoPlayer": "{animal} de um jogador",
+                "caught": "{who} pegou {aOther}",
+                "caughtPrey": "{who} pegou sua presa",
+                "killed": "{who} matou {aOther}",
+                "killedPrey": "{who} matou sua presa",
+                "wonAgainst": "{who} venceu um desafio contra {aOther}",
+                "won": "{who} venceu um desafio",
+                "lostTo": "{who} perdeu um desafio para {aOther}",
+                "lost": "{who} perdeu um desafio",
+                "paired": "{who} cortejou {aOther} e eles formaram um par",
+                "pairedAlone": "{who} cortejou e formou um par",
+                "courting": "{who} está cortejando {aOther}",
+                "courtingAlone": "{who} está cortejando",
+                "playing": "{who} está brincando"
+            }
         },
         "card": {
             "now": "Agora: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Perdeu o lar para a extração de madeira",
             "died": "Morreu",
             "by": "por {name}"
+        },
+        "photoMode": {
+            "title": "Foto",
+            "close": "Fechar o modo foto",
+            "tapHint": "Toque em um animal para focar nele",
+            "focusOn": "Focar",
+            "eye": "Olho do animal",
+            "thirds": "Grade",
+            "filters": "Filtros",
+            "light": "Luz",
+            "lens": "Lente",
+            "frame": "Moldura",
+            "hour": "Hora do dia",
+            "now": "Agora",
+            "exposure": "Exposição",
+            "zoom": "Lente",
+            "blur": "Desfoque do fundo",
+            "roll": "Inclinação",
+            "caption": "Nome do animal",
+            "mark": "Marca do AnimalDex",
+            "pro": "Pro",
+            "shutter": "Tirar foto",
+            "share": "Compartilhar",
+            "save": "Salvar",
+            "copyLink": "Copiar link",
+            "copied": "Link copiado",
+            "back": "Voltar",
+            "seenOn": "Visto na AnimalDex Ark",
+            "filterNames": {
+                "natural": "Natural",
+                "golden": "Dourado",
+                "bw": "P&B",
+                "vivid": "Vívido",
+                "film": "Filme",
+                "misty": "Nebuloso",
+                "night": "Visão noturna"
+            },
+            "frameNames": {
+                "screen": "Tela cheia"
+            }
+        },
+        "clip": {
+            "label": "Clipe",
+            "filming": "Gravando {seconds}s…",
+            "making": "Criando seu clipe…",
+            "title": "Um momento na AnimalDex Ark",
+            "text": "Animais reais, capturados por jogadores, vivendo juntos na Ark. Veja ao vivo:",
+            "failed": "Este navegador não consegue filmar a Ark. Compartilhe o link.",
+            "done": "Clipe salvo"
+        },
+        "proOffer": {
+            "steer_limit": "Volte amanhã. Com o Pro, suas capturas são ilimitadas, e mais dos seus animais embarcam.",
+            "upkeep_export": "Com o Pro, seus bichos de estimação e seus animais de fazenda e de zoológico ficam a bordo de graça, sem manutenção.",
+            "pair_full": "Par completo. Com o Pro, as capturas são ilimitadas: traga uma nova espécie a bordo.",
+            "photo_filter": "Este filtro vem com o AnimalDex Pro.",
+            "photo_watermark": "Fotos Pro podem dispensar a marca.",
+            "button": "Ver Pro",
+            "close": "Fechar"
+        },
+        "steer": {
+            "practice": "Treino: nada aqui afeta a Ark compartilhada",
+            "live": "Explorando",
+            "stop": "Parar",
+            "stamina": "Resistência",
+            "habitat": "Habitat",
+            "sharedOnly": "somente no modo compartilhado",
+            "keysHint": "WASD ou setas para mover · Shift para correr · Space em terra: voar ou pular, conforme a espécie · E/Space para subir, Q/C para descer · 1-6 os botões dele · arraste para olhar em volta · Esc para parar",
+            "actions": {
+                "hunt": "Caçar",
+                "court": "Cortejar",
+                "eggs": "Comer ovos",
+                "challenge": "Desafiar"
+            },
+            "buttons": {
+                "run": "Correr",
+                "up": "Subir",
+                "down": "Descer",
+                "fly": "Bater asas",
+                "dive": "Mergulhar",
+                "takeoff": "Voar",
+                "land": "Pousar",
+                "dig": "Cavar",
+                "climb": "Escalar",
+                "jump": "Pular"
+            },
+            "blocked": {
+                "cant_swim": "Ele não consegue nadar ali",
+                "cant_climb": "Ele não consegue escalar isso",
+                "terrain": "Ele não consegue ir até lá",
+                "steep": "Muito íngreme",
+                "pen": "Esse é outro recinto",
+                "paddle": "Longe demais para nadar"
+            },
+            "notices": {
+                "slow": "Sua conexão está lenta",
+                "stumble": "Ele tropeça",
+                "one_way_drop": "Uma queda da qual ele não consegue subir de volta",
+                "cant_climb": "Ele não consegue escalar isso",
+                "cant_swim": "Ele não consegue nadar ali",
+                "cant_fly": "Ele não consegue voar",
+                "enclosure": "Esse é outro recinto"
+            },
+            "hunt": {
+                "lost": "Ele perdeu a presa",
+                "shelter": "A presa chegou a um abrigo",
+                "spared": "Ele deixou a presa ir",
+                "wounded": "A presa escapou, ferida",
+                "caught": "Pega",
+                "missed": "Errou"
+            },
+            "refusal": {
+                "not_due": "Ainda não",
+                "cooling_down": "Ele precisa descansar primeiro",
+                "cap_reached": "Já chega por hoje",
+                "not_here": "Aqui não",
+                "not_now": "Agora não"
+            },
+            "void": {
+                "off": "O Controle de jogadores estava pausado, então a ação não aconteceu",
+                "late": "Tarde demais: o momento passou",
+                "hunter_gone": "O caçador já tinha ido embora",
+                "prey_gone": "A presa já tinha ido embora",
+                "island_changed": "Eles não estavam mais na mesma ilha",
+                "hunter_fed": "Ele já tinha comido",
+                "too_few": "Restam poucos da espécie para caçar"
+            },
+            "greyed": {
+                "spent": "Cansado demais para atacar: deixe-o descansar",
+                "noPrey": "Nada que ele coma por perto",
+                "noPartner": "Nenhum parceiro ao alcance",
+                "noEggs": "Nenhum ovo que ele coma ao alcance",
+                "noPlaymate": "Nenhum companheiro de brincadeira por perto",
+                "hungryPlay": "Com fome demais para brincar",
+                "unsafePlay": "Não é seguro brincar: há perigo por perto",
+                "noRival": "Nenhum rival aqui",
+                "notSeason": "Não é a época",
+                "noFemale": "Nenhuma fêmea por perto",
+                "tooYoung": "Jovem demais para desafiar"
+            },
+            "huntOn": "Caçando: aperte de novo para cancelar",
+            "goal": {
+                "hunter": "Explore como ele faz, cace o que ele come e deixe-o descansar quando a resistência baixar",
+                "explorer": "Explore a ilha dele como ele faz e deixe-o descansar quando a resistência baixar"
+            },
+            "hunted": "Um caçador está atrás de você: corra para escapar!",
+            "sated": "Sem fome: ele pode matar, mas não vai comer",
+            "caughtSated": "Presa pega, mas ele não está com fome: deixa a carcaça",
+            "bond": "Eles formaram um par: a Ark decide na próxima reprodução",
+            "challenge": {
+                "won": "Você venceu: ela está de olho",
+                "lost": "Ele era mais forte: recue"
+            },
+            "challenged": {
+                "won": "Um rival venceu você: recue",
+                "lost": "Você manteve sua posição"
+            },
+            "prompts": {
+                "threat": "{name} por perto: afaste-se",
+                "prey": "{name} ao alcance: aperte Caçar",
+                "partner": "{name} por perto: aperte Cortejar",
+                "courting": "{display} para {name}",
+                "outOfSeason": "{name} por perto, mas fora da época",
+                "rest": "Resistência baixa: pare e deixe-o descansar",
+                "hungry": "Com fome: siga a linha azul até a comida",
+                "eggs": "Ovos por perto: aperte Caçar",
+                "eatEggs": "Ovos por perto: aperte Comer ovos",
+                "rival": "Um rival ({name}) se planta na sua frente: segure a posição (Desafiar) ou recue"
+            },
+            "nest": {
+                "going": "Indo atrás dos ovos: controle-o para assumir",
+                "left": "Deixou os ovos em paz",
+                "gone": "Os ovos sumiram",
+                "ate": "Comeu os ovos",
+                "destroyed": "Pegou os ovos, mas não está com fome: ele os deixa",
+                "drove": "O genitor o afugentou",
+                "stuck": "Não dá para alcançar os ovos daqui"
+            },
+            "steps": {
+                "title": "Como jogar",
+                "food": "Siga a linha azul até a comida",
+                "danger": "Linha vermelha: perigo, fique longe",
+                "partner": "Linha amarela: um parceiro. Corteje-o para que se reproduzam",
+                "rest": "Quando a resistência baixa, pare e ele descansa",
+                "ok": "Entendi"
+            },
+            "lines": "Linhas",
+            "made": "Pronto",
+            "moment": "Parando por um instante",
+            "stick": "Joystick",
+            "senses": {
+                "sight": "Visto",
+                "smell": "Farejado",
+                "hearing": "Ouvido",
+                "trail": "No seu rastro"
+            },
+            "remote": {
+                "line": "Controlado por {name} · {doing}",
+                "aPlayer": "um jogador",
+                "moment": "parando por um instante",
+                "doing": {
+                    "hunting": "Caçando",
+                    "stalking": "Espreitando",
+                    "leaping": "Saltando",
+                    "silkLine": "Na sua linha de seda",
+                    "silkHang": "Pendurado na seda",
+                    "hanging": "Pendurado",
+                    "perched": "Empoleirado",
+                    "digging": "Cavando",
+                    "resting": "Descansando",
+                    "shakingOff": "Se sacudindo",
+                    "flying": "Voando",
+                    "hovering": "Pairando",
+                    "diving": "Mergulhando",
+                    "swimming": "Nadando",
+                    "climbing": "Escalando",
+                    "holdingOn": "Agarrado",
+                    "running": "Correndo",
+                    "walking": "Andando",
+                    "standing": "Parado"
+                }
+            }
         }
     },
     "talkPage": {

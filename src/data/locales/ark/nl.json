@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} won een bronstgevecht",
             "contestLek": "{aAnimal} won op de baltsplaats",
             "contestHarem": "{aAnimal} won een gevecht om een harem",
-            "contestRivals": "{line} tegen {n} rivalen"
+            "contestRivals": "{line} tegen {n} rivalen",
+            "steered": {
+                "whoNamed": "{animal} van {name}",
+                "whoPlayer": "{animal} van een speler",
+                "caught": "{who} heeft {aOther} gevangen",
+                "caughtPrey": "{who} heeft zijn prooi gevangen",
+                "killed": "{who} heeft {aOther} gedood",
+                "killedPrey": "{who} heeft zijn prooi gedood",
+                "wonAgainst": "{who} won een uitdaging tegen {aOther}",
+                "won": "{who} won een uitdaging",
+                "lostTo": "{who} verloor een uitdaging van {aOther}",
+                "lost": "{who} verloor een uitdaging",
+                "paired": "{who} baltste voor {aOther} en ze werden een paar",
+                "pairedAlone": "{who} baltste en vormt nu een paar",
+                "courting": "{who} baltst voor {aOther}",
+                "courtingAlone": "{who} baltst",
+                "playing": "{who} speelt"
+            }
         },
         "card": {
             "now": "Nu: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Verloor zijn thuis door houtkap",
             "died": "Stierf",
             "by": "door {name}"
+        },
+        "photoMode": {
+            "title": "Foto",
+            "close": "Fotomodus sluiten",
+            "tapHint": "Tik op een dier om erop scherp te stellen",
+            "focusOn": "Focus",
+            "eye": "Oog van het dier",
+            "thirds": "Raster",
+            "filters": "Filters",
+            "light": "Licht",
+            "lens": "Lens",
+            "frame": "Kader",
+            "hour": "Tijd van de dag",
+            "now": "Nu",
+            "exposure": "Belichting",
+            "zoom": "Lens",
+            "blur": "Achtergrondvervaging",
+            "roll": "Kanteling",
+            "caption": "Naam van het dier",
+            "mark": "AnimalDex-logo",
+            "pro": "Pro",
+            "shutter": "Foto maken",
+            "share": "Delen",
+            "save": "Opslaan",
+            "copyLink": "Link kopiëren",
+            "copied": "Link gekopieerd",
+            "back": "Terug",
+            "seenOn": "Gezien op de AnimalDex Ark",
+            "filterNames": {
+                "natural": "Natuurlijk",
+                "golden": "Goudkleurig",
+                "bw": "Z/W",
+                "vivid": "Levendig",
+                "film": "Film",
+                "misty": "Nevelig",
+                "night": "Nachtzicht"
+            },
+            "frameNames": {
+                "screen": "Volledig"
+            }
+        },
+        "clip": {
+            "label": "Clip",
+            "filming": "{seconds} s filmen…",
+            "making": "Je clip wordt gemaakt…",
+            "title": "Een moment op de AnimalDex Ark",
+            "text": "Echte dieren, vastgelegd door spelers, leven samen op de Ark. Kijk live mee:",
+            "failed": "Deze browser kan de Ark niet filmen. Deel in plaats daarvan de link.",
+            "done": "Clip opgeslagen"
+        },
+        "proOffer": {
+            "steer_limit": "Morgen weer. Met Pro kun je onbeperkt dieren vastleggen, zodat er meer van je dieren aan boord komen.",
+            "upkeep_export": "Met Pro blijven je huisdieren, boerderijdieren en dierentuindieren gratis aan boord, zonder onderhoudskosten.",
+            "pair_full": "Paar compleet. Met Pro kun je onbeperkt vastleggen: breng een nieuwe soort aan boord.",
+            "photo_filter": "Dit filter hoort bij AnimalDex Pro.",
+            "photo_watermark": "Pro-foto's kunnen zonder logo.",
+            "button": "Pro bekijken",
+            "close": "Sluiten"
+        },
+        "steer": {
+            "practice": "Oefenen: niets hier heeft invloed op de gedeelde Ark",
+            "live": "Verkennen",
+            "stop": "Stop",
+            "stamina": "Uithouding",
+            "habitat": "Leefgebied",
+            "sharedOnly": "alleen in gedeelde modus",
+            "keysHint": "WASD of pijltjes om te bewegen · Shift om te rennen · Space op het land: vliegen of springen, afhankelijk van de soort · E/Space omhoog, Q/C omlaag · 1-6 zijn knoppen · slepen om rond te kijken · Esc om te stoppen",
+            "actions": {
+                "hunt": "Jagen",
+                "court": "Baltsen",
+                "eggs": "Eieren eten",
+                "challenge": "Uitdagen"
+            },
+            "buttons": {
+                "run": "Rennen",
+                "up": "Omhoog",
+                "down": "Omlaag",
+                "fly": "Klapwieken",
+                "dive": "Duiken",
+                "takeoff": "Vliegen",
+                "land": "Landen",
+                "dig": "Graven",
+                "climb": "Klimmen",
+                "jump": "Springen"
+            },
+            "blocked": {
+                "cant_swim": "Hij kan daar niet zwemmen",
+                "cant_climb": "Hij kan daar niet tegenop klimmen",
+                "terrain": "Hij kan daar niet heen",
+                "steep": "Te steil",
+                "pen": "Dat is een ander verblijf",
+                "paddle": "Te ver om te peddelen"
+            },
+            "notices": {
+                "slow": "Je verbinding is traag",
+                "stumble": "Hij struikelt",
+                "one_way_drop": "Een val waar hij niet meer uit omhoog kan",
+                "cant_climb": "Hij kan daar niet tegenop klimmen",
+                "cant_swim": "Hij kan daar niet zwemmen",
+                "cant_fly": "Hij kan niet vliegen",
+                "enclosure": "Dat is een ander verblijf"
+            },
+            "hunt": {
+                "lost": "Hij is de prooi kwijt",
+                "shelter": "De prooi heeft een schuilplaats bereikt",
+                "spared": "Hij liet de prooi gaan",
+                "wounded": "De prooi ontsnapte, gewond",
+                "caught": "Gevangen",
+                "missed": "Gemist"
+            },
+            "refusal": {
+                "not_due": "Nog niet",
+                "cooling_down": "Hij moet eerst rusten",
+                "cap_reached": "Genoeg voor vandaag",
+                "not_here": "Niet hier",
+                "not_now": "Niet nu"
+            },
+            "void": {
+                "off": "Spelerbesturing stond op pauze, dus de actie is niet gebeurd",
+                "late": "Te laat: het moment is voorbij",
+                "hunter_gone": "De jager was weg",
+                "prey_gone": "De prooi was weg",
+                "island_changed": "Ze waren niet meer op hetzelfde eiland",
+                "hunter_fed": "Hij had al gegeten",
+                "too_few": "Er zijn te weinig van zijn soort over om op te jagen"
+            },
+            "greyed": {
+                "spent": "Te moe om toe te slaan: laat hem rusten",
+                "noPrey": "Niets in de buurt dat hij eet",
+                "noPartner": "Geen partner binnen bereik",
+                "noEggs": "Geen eieren binnen bereik die hij eet",
+                "noPlaymate": "Geen speelkameraad in de buurt",
+                "hungryPlay": "Te hongerig om te spelen",
+                "unsafePlay": "Niet veilig om te spelen: gevaar in de buurt",
+                "noRival": "Hier geen rivaal",
+                "notSeason": "Niet het seizoen",
+                "noFemale": "Geen vrouwtje in de buurt",
+                "tooYoung": "Te jong om uit te dagen"
+            },
+            "huntOn": "Jagen bezig: druk nogmaals om af te breken",
+            "goal": {
+                "hunter": "Zwerf rond zoals hij, jaag op wat hij eet en laat hem rusten als zijn uithouding laag wordt",
+                "explorer": "Zwerf over zijn eiland zoals hij en laat hem rusten als zijn uithouding laag wordt"
+            },
+            "hunted": "Een jager zit je op de hielen: ren om los te komen!",
+            "sated": "Geen honger: hij kan doden, maar eet niet",
+            "caughtSated": "Gevangen, maar hij heeft geen honger: hij laat het karkas liggen",
+            "bond": "Ze zijn een paar: de Ark beslist bij de volgende voortplanting",
+            "challenge": {
+                "won": "Je hebt gewonnen: zij kijkt toe",
+                "lost": "Hij was sterker: trek je terug"
+            },
+            "challenged": {
+                "won": "Een rivaal versloeg je: trek je terug",
+                "lost": "Je hield stand"
+            },
+            "prompts": {
+                "threat": "{name} in de buurt: maak dat je wegkomt",
+                "prey": "{name} binnen bereik: druk op Jagen",
+                "partner": "{name} in de buurt: druk op Baltsen",
+                "courting": "{display} voor {name}",
+                "outOfSeason": "{name} in de buurt, maar niet in het seizoen",
+                "rest": "Uithouding laag: stop en laat hem rusten",
+                "hungry": "Hongerig: volg de blauwe lijn naar voedsel",
+                "eggs": "Eieren in de buurt: druk op Jagen",
+                "eatEggs": "Eieren in de buurt: druk op Eieren eten",
+                "rival": "Een rivaal, {name}, zet zich schrap: Standhouden (Uitdagen) of Terugtrekken"
+            },
+            "nest": {
+                "going": "Hij gaat op de eieren af: bestuur hem om het over te nemen",
+                "left": "Liet de eieren met rust",
+                "gone": "De eieren zijn weg",
+                "ate": "At de eieren op",
+                "destroyed": "Nam de eieren, maar heeft geen honger: hij laat ze liggen",
+                "drove": "De ouder joeg hem weg",
+                "stuck": "Vanaf hier kan hij niet bij de eieren"
+            },
+            "steps": {
+                "title": "Zo speel je",
+                "food": "Volg de blauwe lijn naar voedsel",
+                "danger": "Rode lijn: gevaar, blijf weg",
+                "partner": "Gele lijn: een partner. Balts om jongen te krijgen",
+                "rest": "Wordt de uithouding laag, stop dan en hij rust uit",
+                "ok": "Begrepen"
+            },
+            "lines": "Lijnen",
+            "made": "Klaar",
+            "moment": "Even pauze",
+            "stick": "Stuurknuppel",
+            "senses": {
+                "sight": "Gezien",
+                "smell": "Geroken",
+                "hearing": "Gehoord",
+                "trail": "Op het spoor"
+            },
+            "remote": {
+                "line": "Bestuurd door {name} · {doing}",
+                "aPlayer": "een speler",
+                "moment": "even gestopt",
+                "doing": {
+                    "hunting": "Jaagt",
+                    "stalking": "Besluipt",
+                    "leaping": "Springt",
+                    "silkLine": "Aan zijn zijdedraad",
+                    "silkHang": "Hangt aan zijn zijde",
+                    "hanging": "Hangt",
+                    "perched": "Zit neergestreken",
+                    "digging": "Graaft",
+                    "resting": "Rust",
+                    "shakingOff": "Schudt zich af",
+                    "flying": "Vliegt",
+                    "hovering": "Zweeft",
+                    "diving": "Duikt",
+                    "swimming": "Zwemt",
+                    "climbing": "Klimt",
+                    "holdingOn": "Houdt zich vast",
+                    "running": "Rent",
+                    "walking": "Loopt",
+                    "standing": "Staat"
+                }
+            }
         }
     },
     "talkPage": {

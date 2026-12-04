@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal}が繁殖期の争いに勝ちました",
             "contestLek": "{aAnimal}がレックで勝ちました",
             "contestHarem": "{aAnimal}がハーレムをめぐる争いに勝ちました",
-            "contestRivals": "{line}（ライバル{n}匹）"
+            "contestRivals": "{line}（ライバル{n}匹）",
+            "steered": {
+                "whoNamed": "{name}さんの{animal}",
+                "whoPlayer": "あるプレイヤーの{animal}",
+                "caught": "{who}が{aOther}を捕まえました",
+                "caughtPrey": "{who}が獲物を捕まえました",
+                "killed": "{who}が{aOther}を仕留めました",
+                "killedPrey": "{who}が獲物を仕留めました",
+                "wonAgainst": "{who}が{aOther}との対決に勝ちました",
+                "won": "{who}が対決に勝ちました",
+                "lostTo": "{who}が{aOther}との対決に負けました",
+                "lost": "{who}が対決に負けました",
+                "paired": "{who}が{aOther}に求愛し、つがいになりました",
+                "pairedAlone": "{who}が求愛し、つがいになりました",
+                "courting": "{who}が{aOther}に求愛しています",
+                "courtingAlone": "{who}が求愛しています",
+                "playing": "{who}が遊んでいます"
+            }
         },
         "card": {
             "now": "いま：{activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "伐採で住みかを失った",
             "died": "死んだ",
             "by": "{name}による"
+        },
+        "photoMode": {
+            "title": "写真",
+            "close": "写真モードを閉じる",
+            "tapHint": "動物をタップしてピントを合わせます",
+            "focusOn": "フォーカス",
+            "eye": "動物の目",
+            "thirds": "グリッド",
+            "filters": "フィルター",
+            "light": "ライト",
+            "lens": "レンズ",
+            "frame": "フレーム",
+            "hour": "時間帯",
+            "now": "いま",
+            "exposure": "露出",
+            "zoom": "レンズ",
+            "blur": "背景ぼかし",
+            "roll": "傾き",
+            "caption": "動物の名前",
+            "mark": "AnimalDexマーク",
+            "pro": "Pro",
+            "shutter": "写真を撮る",
+            "share": "共有",
+            "save": "保存",
+            "copyLink": "リンクをコピー",
+            "copied": "リンクをコピーしました",
+            "back": "戻る",
+            "seenOn": "AnimalDex Arkで見かけました",
+            "filterNames": {
+                "natural": "ナチュラル",
+                "golden": "ゴールデン",
+                "bw": "白黒",
+                "vivid": "ビビッド",
+                "film": "フィルム",
+                "misty": "霧",
+                "night": "ナイトビジョン"
+            },
+            "frameNames": {
+                "screen": "全画面"
+            }
+        },
+        "clip": {
+            "label": "クリップ",
+            "filming": "{seconds}秒撮影中…",
+            "making": "クリップを作成中…",
+            "title": "AnimalDex Arkのひととき",
+            "text": "キャプチャで乗り込んだ本物の動物たちが、Arkでいっしょに暮らしています。ライブで見る：",
+            "failed": "このブラウザではArkを撮影できません。代わりにリンクを共有してください。",
+            "done": "クリップを保存しました"
+        },
+        "proOffer": {
+            "steer_limit": "また明日。Proならキャプチャが無制限なので、より多くの動物が乗船できます。",
+            "upkeep_export": "Proなら、ペット・家畜・動物園の動物が維持費なしで、無料で乗船したままになります。",
+            "pair_full": "ペアがそろっています。Proならキャプチャは無制限：新しい種を乗せましょう。",
+            "photo_filter": "このフィルターはAnimalDex Proで使えます。",
+            "photo_watermark": "Proの写真ならマークなしにできます。",
+            "button": "Proを見る",
+            "close": "閉じる"
+        },
+        "steer": {
+            "practice": "練習：ここでの行動は共有のArkに影響しません",
+            "live": "探検中",
+            "stop": "停止",
+            "stamina": "スタミナ",
+            "habitat": "生息地",
+            "sharedOnly": "共有モードのみ",
+            "keysHint": "WASDまたは矢印キーで移動 · Shiftでダッシュ · 地上でSpace：種類に応じて飛ぶ／ジャンプ · E/Spaceで上昇、Q/Cで下降 · 1-6でその動物のボタン · ドラッグで見回す · Escで停止",
+            "actions": {
+                "hunt": "狩る",
+                "court": "求愛",
+                "eggs": "卵を食べる",
+                "challenge": "挑む"
+            },
+            "buttons": {
+                "run": "走る",
+                "up": "上へ",
+                "down": "下へ",
+                "fly": "羽ばたく",
+                "dive": "ダイブ",
+                "takeoff": "飛ぶ",
+                "land": "着地",
+                "dig": "掘る",
+                "climb": "登る",
+                "jump": "ジャンプ"
+            },
+            "blocked": {
+                "cant_swim": "そこは泳げません",
+                "cant_climb": "そこは登れません",
+                "terrain": "そこへは行けません",
+                "steep": "急すぎます",
+                "pen": "別の囲いです",
+                "paddle": "泳いで行くには遠すぎます"
+            },
+            "notices": {
+                "slow": "接続が遅いです",
+                "stumble": "つまずきました",
+                "one_way_drop": "登って戻れない段差です",
+                "cant_climb": "そこは登れません",
+                "cant_swim": "そこは泳げません",
+                "cant_fly": "飛べません",
+                "enclosure": "別の囲いです"
+            },
+            "hunt": {
+                "lost": "獲物を見失いました",
+                "shelter": "獲物は隠れ場所に逃げ込みました",
+                "spared": "獲物を逃がしました",
+                "wounded": "獲物は傷を負って逃げました",
+                "caught": "捕まえた",
+                "missed": "外れ"
+            },
+            "refusal": {
+                "not_due": "まだです",
+                "cooling_down": "まず休ませてください",
+                "cap_reached": "今日はここまで",
+                "not_here": "ここではできません",
+                "not_now": "今はできません"
+            },
+            "void": {
+                "off": "プレイヤー操作が一時停止中のため、行動は行われませんでした",
+                "late": "遅すぎました：機会は過ぎました",
+                "hunter_gone": "ハンターはもういませんでした",
+                "prey_gone": "獲物はもういませんでした",
+                "island_changed": "もう同じ島にいませんでした",
+                "hunter_fed": "すでに食べていました",
+                "too_few": "狩りをするには、その種の数が残り少なすぎます"
+            },
+            "greyed": {
+                "spent": "疲れて襲えません：休ませましょう",
+                "noPrey": "近くに食べられるものがありません",
+                "noPartner": "手の届く範囲に相手がいません",
+                "noEggs": "届く範囲に食べられる卵がありません",
+                "noPlaymate": "近くに遊び相手がいません",
+                "hungryPlay": "おなかがすいて遊べません",
+                "unsafePlay": "危険が近くにあり、遊べません",
+                "noRival": "ここにライバルはいません",
+                "notSeason": "その季節ではありません",
+                "noFemale": "近くにメスがいません",
+                "tooYoung": "まだ幼くて挑めません"
+            },
+            "huntOn": "狩り中：もう一度押すと中止します",
+            "goal": {
+                "hunter": "動物らしく歩き回り、食べるものを狩り、スタミナが減ったら休みましょう",
+                "explorer": "動物らしく島を歩き回り、スタミナが減ったら休みましょう"
+            },
+            "hunted": "ハンターに追われています：走って振り切りましょう！",
+            "sated": "おなかはいっぱい：殺すことはできても食べません",
+            "caughtSated": "捕まえましたが、おなかはすいていません：死骸は残します",
+            "bond": "つがいになりました：次の繁殖はArkが決めます",
+            "challenge": {
+                "won": "勝ちました：メスが見ています",
+                "lost": "相手のほうが強かった：引き下がりましょう"
+            },
+            "challenged": {
+                "won": "ライバルに負けました：引き下がりましょう",
+                "lost": "一歩も引きませんでした"
+            },
+            "prompts": {
+                "threat": "{name}が近くにいます：逃げましょう",
+                "prey": "{name}が届く距離です：「狩る」を押しましょう",
+                "partner": "{name}が近くにいます：「求愛」を押しましょう",
+                "courting": "{name}に向けて{display}",
+                "outOfSeason": "{name}が近くにいますが、時期ではありません",
+                "rest": "スタミナが少ない：止まって休ませましょう",
+                "hungry": "空腹：青い線をたどって食べ物へ",
+                "eggs": "近くに卵があります：「狩る」を押しましょう",
+                "eatEggs": "近くに卵があります：「卵を食べる」を押しましょう",
+                "rival": "ライバルの{name}が身構えています：踏みとどまる（「挑む」）か、引き下がるか"
+            },
+            "nest": {
+                "going": "卵に向かっています：操作して引き継ぎましょう",
+                "left": "卵には手を出しませんでした",
+                "gone": "卵がなくなりました",
+                "ate": "卵を食べました",
+                "destroyed": "卵を奪いましたが、おなかはすいていません：残します",
+                "drove": "親に追い払われました",
+                "stuck": "ここから卵には届きません"
+            },
+            "steps": {
+                "title": "あそび方",
+                "food": "青い線をたどって食べ物へ",
+                "danger": "赤い線：危険です、離れましょう",
+                "partner": "黄色い線：相手です。求愛すると繁殖します",
+                "rest": "スタミナが減ったら止まると休みます",
+                "ok": "わかった"
+            },
+            "lines": "ガイド線",
+            "made": "完了",
+            "moment": "ちょっと停止中",
+            "stick": "操作スティック",
+            "senses": {
+                "sight": "見た",
+                "smell": "嗅いだ",
+                "hearing": "聞いた",
+                "trail": "追跡中"
+            },
+            "remote": {
+                "line": "操作中：{name} · {doing}",
+                "aPlayer": "あるプレイヤー",
+                "moment": "ちょっと停止中",
+                "doing": {
+                    "hunting": "狩り中",
+                    "stalking": "忍び寄り中",
+                    "leaping": "跳躍中",
+                    "silkLine": "糸を伝い中",
+                    "silkHang": "糸にぶら下がり中",
+                    "hanging": "ぶら下がり中",
+                    "perched": "とまり中",
+                    "digging": "穴掘り中",
+                    "resting": "休憩中",
+                    "shakingOff": "身震い中",
+                    "flying": "飛行中",
+                    "hovering": "ホバリング中",
+                    "diving": "ダイブ中",
+                    "swimming": "泳ぎ中",
+                    "climbing": "登り中",
+                    "holdingOn": "しがみつき中",
+                    "running": "走り中",
+                    "walking": "歩き中",
+                    "standing": "立ち止まり中"
+                }
+            }
         }
     },
     "talkPage": {

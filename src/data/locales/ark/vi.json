@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} đã thắng một trận mùa động dục",
             "contestLek": "{aAnimal} đã thắng ở bãi khoe mẽ",
             "contestHarem": "{aAnimal} đã thắng một trận tranh bầy cái",
-            "contestRivals": "{line} trước {n} đối thủ"
+            "contestRivals": "{line} trước {n} đối thủ",
+            "steered": {
+                "whoNamed": "{animal} của {name}",
+                "whoPlayer": "{animal} của một người chơi",
+                "caught": "{who} đã bắt được {aOther}",
+                "caughtPrey": "{who} đã bắt được con mồi",
+                "killed": "{who} đã giết {aOther}",
+                "killedPrey": "{who} đã giết con mồi",
+                "wonAgainst": "{who} đã thắng {aOther} trong một cuộc thách đấu",
+                "won": "{who} đã thắng một cuộc thách đấu",
+                "lostTo": "{who} đã thua {aOther} trong một cuộc thách đấu",
+                "lost": "{who} đã thua một cuộc thách đấu",
+                "paired": "{who} đã tán tỉnh {aOther} và chúng thành một đôi",
+                "pairedAlone": "{who} đã tán tỉnh và thành một đôi",
+                "courting": "{who} đang tán tỉnh {aOther}",
+                "courtingAlone": "{who} đang tán tỉnh",
+                "playing": "{who} đang chơi đùa"
+            }
         },
         "card": {
             "now": "Lúc này: đang {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Mất nhà vì nạn chặt phá rừng",
             "died": "Chết",
             "by": "bởi {name}"
+        },
+        "photoMode": {
+            "title": "Ảnh",
+            "close": "Đóng chế độ chụp ảnh",
+            "tapHint": "Chạm vào một con vật để lấy nét",
+            "focusOn": "Lấy nét",
+            "eye": "Mắt của con vật",
+            "thirds": "Lưới",
+            "filters": "Bộ lọc",
+            "light": "Ánh sáng",
+            "lens": "Ống kính",
+            "frame": "Khung",
+            "hour": "Giờ trong ngày",
+            "now": "Bây giờ",
+            "exposure": "Độ phơi sáng",
+            "zoom": "Ống kính",
+            "blur": "Làm mờ nền",
+            "roll": "Nghiêng",
+            "caption": "Tên con vật",
+            "mark": "Dấu AnimalDex",
+            "pro": "Pro",
+            "shutter": "Chụp ảnh",
+            "share": "Chia sẻ",
+            "save": "Lưu",
+            "copyLink": "Sao chép liên kết",
+            "copied": "Đã sao chép liên kết",
+            "back": "Quay lại",
+            "seenOn": "Gặp trên AnimalDex Ark",
+            "filterNames": {
+                "natural": "Tự nhiên",
+                "golden": "Vàng óng",
+                "bw": "Đen trắng",
+                "vivid": "Rực rỡ",
+                "film": "Phim",
+                "misty": "Sương mù",
+                "night": "Nhìn đêm"
+            },
+            "frameNames": {
+                "screen": "Toàn màn hình"
+            }
+        },
+        "clip": {
+            "label": "Clip",
+            "filming": "Đang quay {seconds} giây…",
+            "making": "Đang tạo clip của bạn…",
+            "title": "Một khoảnh khắc trên AnimalDex Ark",
+            "text": "Những con vật thật, do người chơi chụp được, cùng sống trên Ark. Xem trực tiếp:",
+            "failed": "Trình duyệt này không quay được Ark. Hãy chia sẻ liên kết thay thế.",
+            "done": "Đã lưu clip"
+        },
+        "proOffer": {
+            "steer_limit": "Mai quay lại nhé. Với Pro, bạn chụp không giới hạn, nên nhiều con vật của bạn lên tàu hơn.",
+            "upkeep_export": "Với Pro, thú cưng, vật nuôi và thú vườn thú của bạn ở lại tàu miễn phí, không tốn phí duy trì.",
+            "pair_full": "Cặp đã đủ. Với Pro, bạn chụp không giới hạn: đưa loài mới lên tàu.",
+            "photo_filter": "Bộ lọc này đi kèm AnimalDex Pro.",
+            "photo_watermark": "Ảnh Pro có thể bỏ dấu.",
+            "button": "Xem Pro",
+            "close": "Đóng"
+        },
+        "steer": {
+            "practice": "Luyện tập: không gì ở đây ảnh hưởng đến Ark chung",
+            "live": "Đang khám phá",
+            "stop": "Dừng",
+            "stamina": "Thể lực",
+            "habitat": "Môi trường sống",
+            "sharedOnly": "chỉ ở chế độ chung",
+            "keysHint": "WASD hoặc phím mũi tên để di chuyển · Shift để chạy · Space trên cạn: bay hoặc nhảy, tùy loài · E/Space lên, Q/C xuống · 1-6 các nút của nó · kéo để nhìn quanh · Esc để dừng",
+            "actions": {
+                "hunt": "Săn",
+                "court": "Tán tỉnh",
+                "eggs": "Ăn trứng",
+                "challenge": "Thách đấu"
+            },
+            "buttons": {
+                "run": "Chạy",
+                "up": "Lên",
+                "down": "Xuống",
+                "fly": "Vỗ cánh",
+                "dive": "Lao xuống",
+                "takeoff": "Bay",
+                "land": "Đáp",
+                "dig": "Đào",
+                "climb": "Leo",
+                "jump": "Nhảy"
+            },
+            "blocked": {
+                "cant_swim": "Nó không bơi tới đó được",
+                "cant_climb": "Nó không leo lên đó được",
+                "terrain": "Nó không đi tới đó được",
+                "steep": "Dốc quá",
+                "pen": "Đó là chuồng khác",
+                "paddle": "Xa quá, không bơi tới được"
+            },
+            "notices": {
+                "slow": "Kết nối của bạn đang chậm",
+                "stumble": "Nó vấp ngã",
+                "one_way_drop": "Một vách dốc, nó không leo ngược lên được",
+                "cant_climb": "Nó không leo lên đó được",
+                "cant_swim": "Nó không bơi tới đó được",
+                "cant_fly": "Nó không bay được",
+                "enclosure": "Đó là chuồng khác"
+            },
+            "hunt": {
+                "lost": "Nó mất dấu con mồi",
+                "shelter": "Con mồi đã trốn vào chỗ ẩn nấp",
+                "spared": "Nó thả con mồi đi",
+                "wounded": "Con mồi thoát được, bị thương",
+                "caught": "Bắt được",
+                "missed": "Trượt"
+            },
+            "refusal": {
+                "not_due": "Chưa đến lúc",
+                "cooling_down": "Nó cần nghỉ trước đã",
+                "cap_reached": "Hôm nay thế là đủ",
+                "not_here": "Không phải ở đây",
+                "not_now": "Lúc này chưa được"
+            },
+            "void": {
+                "off": "Chế độ điều khiển của người chơi đã tạm dừng nên hành động không diễn ra",
+                "late": "Quá muộn: thời khắc đã qua",
+                "hunter_gone": "Kẻ săn mồi đã đi mất",
+                "prey_gone": "Con mồi đã biến mất",
+                "island_changed": "Chúng không còn ở cùng một hòn đảo",
+                "hunter_fed": "Nó đã ăn rồi",
+                "too_few": "Còn quá ít con cùng loài nên không săn được"
+            },
+            "greyed": {
+                "spent": "Mệt quá không vồ nổi: để nó nghỉ",
+                "noPrey": "Gần đây không có thứ nó ăn",
+                "noPartner": "Không có bạn đời trong tầm với",
+                "noEggs": "Không có trứng nó ăn trong tầm với",
+                "noPlaymate": "Gần đây không có bạn chơi",
+                "hungryPlay": "Đói quá không chơi được",
+                "unsafePlay": "Không an toàn để chơi: có nguy hiểm gần đó",
+                "noRival": "Ở đây không có đối thủ",
+                "notSeason": "Chưa đến mùa",
+                "noFemale": "Gần đây không có con cái",
+                "tooYoung": "Còn quá nhỏ để thách đấu"
+            },
+            "huntOn": "Đang săn: nhấn lần nữa để hủy",
+            "goal": {
+                "hunter": "Đi lại như nó vẫn làm, săn thứ nó ăn, và nghỉ khi thể lực xuống thấp",
+                "explorer": "Đi khắp đảo như nó vẫn làm, và nghỉ khi thể lực xuống thấp"
+            },
+            "hunted": "Kẻ săn mồi đang đuổi theo bạn: chạy để thoát!",
+            "sated": "Không đói: nó có thể giết nhưng sẽ không ăn",
+            "caughtSated": "Bắt được, nhưng nó không đói: bỏ lại xác",
+            "bond": "Chúng đã thành đôi: Ark sẽ quyết định ở lần sinh sản tới",
+            "challenge": {
+                "won": "Bạn thắng: cô nàng đang nhìn",
+                "lost": "Nó mạnh hơn: hãy lùi lại"
+            },
+            "challenged": {
+                "won": "Một đối thủ đã đánh bại bạn: lùi lại",
+                "lost": "Bạn đã giữ vững vị trí"
+            },
+            "prompts": {
+                "threat": "{name} ở gần: tránh xa",
+                "prey": "{name} trong tầm: nhấn Săn",
+                "partner": "{name} ở gần: nhấn Tán tỉnh",
+                "courting": "{display} với {name}",
+                "outOfSeason": "{name} ở gần, nhưng chưa đến mùa",
+                "rest": "Thể lực thấp: dừng lại cho nó nghỉ",
+                "hungry": "Đói: đi theo đường xanh dương tới thức ăn",
+                "eggs": "Có trứng gần đây: nhấn Săn",
+                "eatEggs": "Có trứng gần đây: nhấn Ăn trứng",
+                "rival": "Đối thủ {name} đang thủ thế: Giữ vững (Thách đấu) hoặc Lùi lại"
+            },
+            "nest": {
+                "going": "Đang tới chỗ trứng: điều khiển để tiếp quản",
+                "left": "Bỏ mặc trứng",
+                "gone": "Trứng đã biến mất",
+                "ate": "Đã ăn trứng",
+                "destroyed": "Lấy trứng nhưng không đói: bỏ lại",
+                "drove": "Bố mẹ đã đuổi nó đi",
+                "stuck": "Không với tới trứng từ đây"
+            },
+            "steps": {
+                "title": "Cách chơi",
+                "food": "Đi theo đường xanh dương tới thức ăn",
+                "danger": "Đường đỏ: nguy hiểm, tránh xa",
+                "partner": "Đường vàng: bạn đời. Tán tỉnh để sinh sản",
+                "rest": "Khi thể lực xuống thấp, dừng lại để nó nghỉ",
+                "ok": "Đã hiểu"
+            },
+            "lines": "Đường dẫn",
+            "made": "Xong",
+            "moment": "Dừng một lát",
+            "stick": "Cần điều khiển",
+            "senses": {
+                "sight": "Thấy",
+                "smell": "Ngửi thấy",
+                "hearing": "Nghe thấy",
+                "trail": "Theo dấu"
+            },
+            "remote": {
+                "line": "{name} đang điều khiển · {doing}",
+                "aPlayer": "một người chơi",
+                "moment": "dừng một lát",
+                "doing": {
+                    "hunting": "Đang săn",
+                    "stalking": "Đang rình",
+                    "leaping": "Đang nhảy vọt",
+                    "silkLine": "Trên sợi tơ",
+                    "silkHang": "Treo trên sợi tơ",
+                    "hanging": "Đang treo mình",
+                    "perched": "Đang đậu",
+                    "digging": "Đang đào",
+                    "resting": "Đang nghỉ",
+                    "shakingOff": "Đang rũ mình",
+                    "flying": "Đang bay",
+                    "hovering": "Đang bay lơ lửng",
+                    "diving": "Đang lao xuống",
+                    "swimming": "Đang bơi",
+                    "climbing": "Đang leo",
+                    "holdingOn": "Đang bám chặt",
+                    "running": "Đang chạy",
+                    "walking": "Đang đi",
+                    "standing": "Đang đứng"
+                }
+            }
         }
     },
     "talkPage": {

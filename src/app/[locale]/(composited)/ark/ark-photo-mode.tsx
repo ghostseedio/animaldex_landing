@@ -122,12 +122,18 @@ type Props = {
     onClose: () => void;
     /** The page's path (with its locale), for the link to the Ark on the animal. */
     localePath: string;
-    words?: ArkPhotoWords;
+    words?: ArkPhotoWordsIn;
 };
 
 type Shot = {file: File; url: string; subject: ArkPhotoSubject | null};
 
-export default function ArkPhotoMode({api, onClose, localePath, words = ARK_PHOTO_WORDS_EN}: Props) {
+/** The page's `ark.photoMode` words, any key missing (English then). */
+export type ArkPhotoWordsIn = Partial<Omit<ArkPhotoWords, "filterNames" | "frameNames">> & {filterNames?: Partial<ArkPhotoWords["filterNames"]>; frameNames?: Partial<ArkPhotoWords["frameNames"]>};
+
+export default function ArkPhotoMode({api, onClose, localePath, words: given}: Props) {
+    const words: ArkPhotoWords = given
+        ? {...ARK_PHOTO_WORDS_EN, ...given, filterNames: {...ARK_PHOTO_WORDS_EN.filterNames, ...given.filterNames}, frameNames: {...ARK_PHOTO_WORDS_EN.frameNames, ...given.frameNames}}
+        : ARK_PHOTO_WORDS_EN;
     const [settings, setSettings] = useState<ArkPhotoSettings>(() => api.settings());
     const [subject, setSubject] = useState<ArkPhotoSubject | null>(null);
     const [tab, setTab] = useState<"filters" | "light" | "lens" | "frame">("filters");

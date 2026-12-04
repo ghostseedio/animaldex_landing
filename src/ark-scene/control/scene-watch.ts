@@ -107,31 +107,62 @@ export function steererName(who: {label: string; named: boolean}): string | null
     return SHOW_STEERER_NAME && who.named && who.label ? who.label : null;
 }
 
+/** A remote's card words in English (`ark.steer.remote`; the reader's language by `applyRemoteWords`). */
+export const REMOTE_WORDS = {
+    line: "Steered by {name} · {doing}",
+    aPlayer: "a player",
+    moment: "stopping for a moment",
+    doing: {
+        hunting: "Hunting", stalking: "Stalking", leaping: "Leaping", silkLine: "On its silk line", silkHang: "Hanging on its silk",
+        hanging: "Hanging", perched: "Perched", digging: "Digging", resting: "Resting", shakingOff: "Shaking off", flying: "Flying",
+        hovering: "Hovering", diving: "Diving", swimming: "Swimming", climbing: "Climbing", holdingOn: "Holding on",
+        running: "Running", walking: "Walking", standing: "Standing"
+    }
+};
+
+/** The reader's words for a remote's card line, English key by key where it lacks one. */
+export function applyRemoteWords(remote: unknown): void {
+    if (!remote || typeof remote !== "object") return;
+    const local = remote as Record<string, unknown>;
+    for (const key of ["line", "aPlayer", "moment"] as const) {
+        const value = local[key];
+        if (typeof value === "string" && value.trim() && (key !== "line" || (value.includes("{name}") && value.includes("{doing}")))) REMOTE_WORDS[key] = value;
+    }
+    const doing = local.doing;
+    if (doing && typeof doing === "object") {
+        for (const [key, value] of Object.entries(doing as Record<string, unknown>)) {
+            if (key in REMOTE_WORDS.doing && typeof value === "string" && value.trim()) REMOTE_WORDS.doing[key as keyof typeof REMOTE_WORDS.doing] = value;
+        }
+    }
+}
+
 /** What a remote is doing now, from its drawn sample: its act's clip first, then how it moves. */
 export function remoteDoing(d: Drawn): string {
+    const w = REMOTE_WORDS.doing;
     switch (d.clip) {
-        case "strike": case "plunge": return "Hunting";
-        case "stalk": return "Stalking";
-        case "leap": return "Leaping";
+        case "strike": case "plunge": return w.hunting;
+        case "stalk": return w.stalking;
+        case "leap": return w.leaping;
         // (PC-FEEL #10: on its feet hanging, a spider on its dragline.)
-        case "hang": return d.mode === "ground" ? (d.speed > 0.05 ? "On its silk line" : "Hanging on its silk") : "Hanging";
-        case "perch": return "Perched";
-        case "burrow": return "Digging";
-        case "lie": case "rest": return "Resting";
-        case "shake_off": return "Shaking off";
+        case "hang": return d.mode === "ground" ? (d.speed > 0.05 ? w.silkLine : w.silkHang) : w.hanging;
+        case "perch": return w.perched;
+        case "burrow": return w.digging;
+        case "lie": case "rest": return w.resting;
+        case "shake_off": return w.shakingOff;
     }
-    if (d.mode === "air") return d.speed > 0.05 ? "Flying" : "Hovering";
-    if (d.mode === "swim") return (d.pitch ?? 0) < -0.3 ? "Diving" : "Swimming";
-    if (d.mode === "paddle") return "Swimming";
-    if (d.mode === "burrow") return "Digging";
-    if (d.mode === "climb") return d.speed > 0.05 ? "Climbing" : "Holding on";
-    if (d.clip === "run" || d.clip === "sprint") return "Running";
-    return d.speed > 0.05 ? "Walking" : "Standing";
+    if (d.mode === "air") return d.speed > 0.05 ? w.flying : w.hovering;
+    if (d.mode === "swim") return (d.pitch ?? 0) < -0.3 ? w.diving : w.swimming;
+    if (d.mode === "paddle") return w.swimming;
+    if (d.mode === "burrow") return w.digging;
+    if (d.mode === "climb") return d.speed > 0.05 ? w.climbing : w.holdingOn;
+    if (d.clip === "run" || d.clip === "sprint") return w.running;
+    return d.speed > 0.05 ? w.walking : w.standing;
 }
 
 /** A remote's card line: who steers it and what it is doing ("Steered by a player · Running"). */
 export function remoteLine(d: Drawn, name: string | null): string {
-    return `Steered by ${name ?? "a player"} · ${remoteMoment(d) ? "stopping for a moment" : remoteDoing(d)}`;
+    const doing = remoteMoment(d) ? REMOTE_WORDS.moment : remoteDoing(d);
+    return REMOTE_WORDS.line.replace("{name}", () => name ?? REMOTE_WORDS.aPlayer).replace("{doing}", () => doing);
 }
 
 /** How often the view goes to the room, and the island is checked (ms). */

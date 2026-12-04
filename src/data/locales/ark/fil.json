@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} ang nanalo sa labanan sa panahon ng pagpaparami",
             "contestLek": "{aAnimal} ang nanalo sa lek",
             "contestHarem": "{aAnimal} ang nanalo sa away para sa isang harem",
-            "contestRivals": "{line} laban sa {n} karibal"
+            "contestRivals": "{line} laban sa {n} karibal",
+            "steered": {
+                "whoNamed": "{animal} ni {name}",
+                "whoPlayer": "{animal} ng isang manlalaro",
+                "caught": "Nahuli ng {who} ang {aOther}",
+                "caughtPrey": "Nahuli ng {who} ang biktima nito",
+                "killed": "Pinatay ng {who} ang {aOther}",
+                "killedPrey": "Pinatay ng {who} ang biktima nito",
+                "wonAgainst": "Nanalo ang {who} sa hamon laban sa {aOther}",
+                "won": "Nanalo ang {who} sa isang hamon",
+                "lostTo": "Natalo ang {who} kay {aOther} sa isang hamon",
+                "lost": "Natalo ang {who} sa isang hamon",
+                "paired": "Niligawan ng {who} ang {aOther} at nagkapareha sila",
+                "pairedAlone": "Nanligaw ang {who} at nagkapareha sila",
+                "courting": "Nililigawan ng {who} ang {aOther}",
+                "courtingAlone": "Nanliligaw ang {who}",
+                "playing": "Naglalaro ang {who}"
+            }
         },
         "card": {
             "now": "Ngayon: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Nawalan ng tahanan dahil sa pagtotroso",
             "died": "Namatay",
             "by": "ni {name}"
+        },
+        "photoMode": {
+            "title": "Larawan",
+            "close": "Isara ang photo mode",
+            "tapHint": "I-tap ang hayop para i-focus",
+            "focusOn": "Focus",
+            "eye": "Mata ng hayop",
+            "thirds": "Grid",
+            "filters": "Mga filter",
+            "light": "Liwanag",
+            "lens": "Lente",
+            "frame": "Frame",
+            "hour": "Oras ng araw",
+            "now": "Ngayon",
+            "exposure": "Exposure",
+            "zoom": "Lente",
+            "blur": "Blur ng background",
+            "roll": "Tagilid",
+            "caption": "Pangalan ng hayop",
+            "mark": "Marka ng AnimalDex",
+            "pro": "Pro",
+            "shutter": "Kumuha ng larawan",
+            "share": "I-share",
+            "save": "I-save",
+            "copyLink": "Kopyahin ang link",
+            "copied": "Nakopya ang link",
+            "back": "Bumalik",
+            "seenOn": "Nakita sa AnimalDex Ark",
+            "filterNames": {
+                "natural": "Natural",
+                "golden": "Ginto",
+                "bw": "Itim at puti",
+                "vivid": "Matingkad",
+                "film": "Film",
+                "misty": "Mahamog",
+                "night": "Night vision"
+            },
+            "frameNames": {
+                "screen": "Buo"
+            }
+        },
+        "clip": {
+            "label": "Clip",
+            "filming": "Kinukunan nang {seconds}s…",
+            "making": "Ginagawa ang clip mo…",
+            "title": "Isang sandali sa AnimalDex Ark",
+            "text": "Totoong mga hayop, kinuha ng mga manlalaro, na magkakasamang nabubuhay sa Ark. Panoorin nang live:",
+            "failed": "Hindi makakapag-record ng Ark ang browser na ito. I-share na lang ang link.",
+            "done": "Na-save ang clip"
+        },
+        "proOffer": {
+            "steer_limit": "Balik bukas. Sa Pro, walang limitasyon ang mga kuha mo, kaya mas maraming hayop mo ang makakasakay.",
+            "upkeep_export": "Sa Pro, nananatili sa barko nang libre ang mga alaga, hayop sa bukid at zoo mo, walang upkeep.",
+            "pair_full": "Buo na ang pares. Sa Pro, walang limitasyon ang mga kuha: magsakay ng bagong species.",
+            "photo_filter": "Kasama ang filter na ito sa AnimalDex Pro.",
+            "photo_watermark": "Puwedeng walang marka ang mga Pro na larawan.",
+            "button": "Tingnan ang Pro",
+            "close": "Isara"
+        },
+        "steer": {
+            "practice": "Praktis: walang epekto rito sa ibinabahaging Ark",
+            "live": "Nag-e-explore",
+            "stop": "Ihinto",
+            "stamina": "Stamina",
+            "habitat": "Tirahan",
+            "sharedOnly": "shared mode lang",
+            "keysHint": "WASD o mga arrow para gumalaw · Shift para tumakbo · Space sa lupa: lumipad o tumalon, depende sa uri nito · E/Space pataas, Q/C pababa · 1-6 ang mga button nito · i-drag para tumingin sa paligid · Esc para huminto",
+            "actions": {
+                "hunt": "Manghuli",
+                "court": "Manligaw",
+                "eggs": "Kumain ng itlog",
+                "challenge": "Hamunin"
+            },
+            "buttons": {
+                "run": "Takbo",
+                "up": "Pataas",
+                "down": "Pababa",
+                "fly": "Pagaspas",
+                "dive": "Sumisid",
+                "takeoff": "Lipad",
+                "land": "Lumapag",
+                "dig": "Humukay",
+                "climb": "Umakyat",
+                "jump": "Talon"
+            },
+            "blocked": {
+                "cant_swim": "Hindi ito makalangoy doon",
+                "cant_climb": "Hindi ito makaakyat diyan",
+                "terrain": "Hindi ito makakapunta roon",
+                "steep": "Masyadong matarik",
+                "pen": "Ibang kulungan iyan",
+                "paddle": "Masyadong malayo para languyin"
+            },
+            "notices": {
+                "slow": "Mabagal ang koneksyon mo",
+                "stumble": "Natisod ito",
+                "one_way_drop": "Pababang hindi na nito maaakyat pabalik",
+                "cant_climb": "Hindi ito makaakyat diyan",
+                "cant_swim": "Hindi ito makalangoy doon",
+                "cant_fly": "Hindi ito makalipad",
+                "enclosure": "Ibang kulungan iyan"
+            },
+            "hunt": {
+                "lost": "Nawala sa kaniya ang biktima",
+                "shelter": "Nakarating ang biktima sa taguan",
+                "spared": "Pinakawalan nito ang biktima",
+                "wounded": "Nakatakas ang biktima, sugatan",
+                "caught": "Nahuli",
+                "missed": "Sablay"
+            },
+            "refusal": {
+                "not_due": "Hindi pa",
+                "cooling_down": "Kailangan muna nitong magpahinga",
+                "cap_reached": "Sapat na para ngayong araw",
+                "not_here": "Hindi rito",
+                "not_now": "Hindi muna ngayon"
+            },
+            "void": {
+                "off": "Naka-pause ang Player Control, kaya hindi nangyari ang kilos",
+                "late": "Huli na: lumipas na ang sandali",
+                "hunter_gone": "Wala na ang mangangaso",
+                "prey_gone": "Wala na ang biktima",
+                "island_changed": "Hindi na sila magkasama sa isang isla",
+                "hunter_fed": "Nakakain na ito",
+                "too_few": "Masyado nang kaunti ang natitira sa uri nito para manghuli"
+            },
+            "greyed": {
+                "spent": "Pagod na para umatake: hayaan itong magpahinga",
+                "noPrey": "Walang makakain nito sa malapit",
+                "noPartner": "Walang kapareha sa abot",
+                "noEggs": "Walang itlog na makakain nito sa abot",
+                "noPlaymate": "Walang kalaro sa malapit",
+                "hungryPlay": "Masyadong gutom para maglaro",
+                "unsafePlay": "Hindi ligtas maglaro: may panganib sa malapit",
+                "noRival": "Walang karibal dito",
+                "notSeason": "Hindi pa panahon",
+                "noFemale": "Walang babae sa malapit",
+                "tooYoung": "Masyado pang bata para humamon"
+            },
+            "huntOn": "Nangangaso: pindutin ulit para itigil",
+            "goal": {
+                "hunter": "Gumala gaya ng ginagawa nito, hulihin ang kinakain nito, at magpahinga kapag humina ang stamina",
+                "explorer": "Libutin ang isla nito gaya ng ginagawa nito, at magpahinga kapag humina ang stamina"
+            },
+            "hunted": "May mangangaso sa likod mo: tumakbo para makawala!",
+            "sated": "Hindi gutom: kaya nitong pumatay pero hindi kakain",
+            "caughtSated": "Nahuli, pero hindi ito gutom: iniiwan nito ang bangkay",
+            "bond": "Nagkapareha sila: ang Ark ang magpapasya sa susunod na pagpaparami",
+            "challenge": {
+                "won": "Panalo ka: nanonood siya",
+                "lost": "Mas malakas siya: umatras ka"
+            },
+            "challenged": {
+                "won": "Natalo ka ng karibal: umatras ka",
+                "lost": "Nanindigan ka"
+            },
+            "prompts": {
+                "threat": "May {name} sa malapit: lumayo",
+                "prey": "{name} sa abot: pindutin ang Manghuli",
+                "partner": "{name} sa malapit: pindutin ang Manligaw",
+                "courting": "{display} para sa {name}",
+                "outOfSeason": "{name} sa malapit, pero hindi pa panahon",
+                "rest": "Mababa ang stamina: huminto at hayaan itong magpahinga",
+                "hungry": "Gutom: sundan ang asul na linya papunta sa pagkain",
+                "eggs": "May itlog sa malapit: pindutin ang Manghuli",
+                "eatEggs": "May itlog sa malapit: pindutin ang Kumain ng itlog",
+                "rival": "Humaharap ang karibal na {name}: Manindigan (Hamunin) o Umatras"
+            },
+            "nest": {
+                "going": "Papunta sa mga itlog: ikaw na ang magpatakbo",
+                "left": "Hindi ginalaw ang mga itlog",
+                "gone": "Wala na ang mga itlog",
+                "ate": "Kinain ang mga itlog",
+                "destroyed": "Kinuha ang mga itlog, pero hindi gutom: iniwan ang mga ito",
+                "drove": "Pinalayas ito ng magulang",
+                "stuck": "Hindi maabot ang mga itlog mula rito"
+            },
+            "steps": {
+                "title": "Paano maglaro",
+                "food": "Sundan ang asul na linya papunta sa pagkain",
+                "danger": "Pulang linya: panganib, lumayo",
+                "partner": "Dilaw na linya: kapareha. Ligawan ito para magparami",
+                "rest": "Kapag humina ang stamina, huminto at magpapahinga ito",
+                "ok": "Sige"
+            },
+            "lines": "Mga linya",
+            "made": "Tapos na",
+            "moment": "Humihinto sandali",
+            "stick": "Joystick",
+            "senses": {
+                "sight": "Nakita",
+                "smell": "Naamoy",
+                "hearing": "Narinig",
+                "trail": "Sinusundan"
+            },
+            "remote": {
+                "line": "Pinapatakbo ni {name} · {doing}",
+                "aPlayer": "isang manlalaro",
+                "moment": "humihinto sandali",
+                "doing": {
+                    "hunting": "Nangangaso",
+                    "stalking": "Palihim na lumalapit",
+                    "leaping": "Tumatalon nang malayo",
+                    "silkLine": "Nasa sinulid nito",
+                    "silkHang": "Nakabitin sa sinulid nito",
+                    "hanging": "Nakabitin",
+                    "perched": "Nakadapo",
+                    "digging": "Naghuhukay",
+                    "resting": "Nagpapahinga",
+                    "shakingOff": "Nagpapagpag",
+                    "flying": "Lumilipad",
+                    "hovering": "Nakalutang sa hangin",
+                    "diving": "Sumisisid",
+                    "swimming": "Lumalangoy",
+                    "climbing": "Umaakyat",
+                    "holdingOn": "Nakakapit",
+                    "running": "Tumatakbo",
+                    "walking": "Naglalakad",
+                    "standing": "Nakatayo"
+                }
+            }
         }
     },
     "talkPage": {

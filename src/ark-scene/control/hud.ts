@@ -58,20 +58,21 @@ export const HUD_WORDS = {
     /** CHALLENGE (app DECISIONS 614): the engine's result, the actor's; and the rival's when another player steers it. */
     challenge: {won: "You won: she's watching", lost: "He was stronger: back off"} satisfies Record<ChallengeResult, string>,
     challenged: {won: "A rival beat you: back off", lost: "You held your ground"} satisfies Record<ChallengeResult, string>,
-    /** PC-FEEL (resume12): the one prompt while steering (`LiveDriver.prompt`), highest first. */
+    /** PC-FEEL (resume12): the one prompt while steering (`LiveDriver.prompt`), highest first. Templates in
+     * `PROMPT_WORDS` (the reader's language, `applySteerWords`). */
     prompts: {
-        threat: (name: string) => `A ${name} is near: get away`,
-        prey: (name: string) => `${cap(name)} in reach: press Hunt`,
-        partner: (name: string) => `${cap(name)} nearby: press Court`,
+        threat: (name: string) => prompt("threat", {name}),
+        prey: (name: string) => prompt("prey", {name}),
+        partner: (name: string) => prompt("partner", {name}),
         /** PC-FEEL (owner 12-04): his display playing, her answer to come. */
-        courting: (display: string, name: string) => `${cap(display)} to the ${name.toLowerCase()}`,
-        outOfSeason: (name: string) => `${cap(name)} nearby, not in season`,
-        rest: "Stamina low: stop and let it rest",
-        hungry: "Hungry: follow the blue line to food",
-        eggs: "Eggs nearby: press Hunt",
-        eatEggs: "Eggs nearby: press Eat eggs",
+        courting: (display: string, name: string) => prompt("courting", {display: cap(display), name: name.toLowerCase()}),
+        outOfSeason: (name: string) => prompt("outOfSeason", {name}),
+        get rest() { return PROMPT_WORDS.rest; },
+        get hungry() { return PROMPT_WORDS.hungry; },
+        get eggs() { return PROMPT_WORDS.eggs; },
+        get eatEggs() { return PROMPT_WORDS.eatEggs; },
         /** CHALLENGE: a rival male beside the female: hold ground (Challenge) or back off. */
-        rival: (name: string) => `A rival ${name.toLowerCase()} squares up: Hold ground (Challenge) or Back off`
+        rival: (name: string) => prompt("rival", {name: name.toLowerCase()})
     },
     /** PC-FEEL (egg raids): the autopilot to a clutch, and a raid's outcomes. */
     nest: {going: "Going for the eggs: steer to take over", left: "Left the eggs alone", gone: "The eggs are gone", ate: "Ate the eggs", destroyed: "Took the eggs, but isn't hungry: it leaves them", drove: "The parent drove it off", stuck: "Can't reach the eggs from here"},
@@ -88,8 +89,58 @@ export const HUD_WORDS = {
     lines: "Lines",
     made: "Done",
     /** Resume14 item 5c: held for its dung, urine or mark moment (`ark-control/moments.ts`). */
-    moment: "Stopping for a moment"
+    moment: "Stopping for a moment",
+    /** The touch stick's accessible name. */
+    stick: "Steering stick"
 } as const;
+
+/** The prompts' English templates (`ark.steer.prompts`): `{name}` a kind's name, `{display}` a courtship display's. */
+const PROMPT_WORDS: Record<"threat" | "prey" | "partner" | "courting" | "outOfSeason" | "rest" | "hungry" | "eggs" | "eatEggs" | "rival", string> = {
+    threat: "A {name} is near: get away",
+    prey: "{name} in reach: press Hunt",
+    partner: "{name} nearby: press Court",
+    courting: "{display} to the {name}",
+    outOfSeason: "{name} nearby, not in season",
+    rest: "Stamina low: stop and let it rest",
+    hungry: "Hungry: follow the blue line to food",
+    eggs: "Eggs nearby: press Hunt",
+    eatEggs: "Eggs nearby: press Eat eggs",
+    rival: "A rival {name} squares up: Hold ground (Challenge) or Back off"
+};
+
+function prompt(key: keyof typeof PROMPT_WORDS, values: Record<string, string>): string {
+    return cap(PROMPT_WORDS[key].replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole));
+}
+
+type WordTree = {[key: string]: string | WordTree};
+
+/** Copies `local`'s strings over `into`'s, key by key, where both have a string (a missing or empty one keeps English). */
+function overlay(into: WordTree, local: unknown): void {
+    if (!local || typeof local !== "object") return;
+    for (const [key, value] of Object.entries(local as Record<string, unknown>)) {
+        const here = into[key];
+        if (typeof here === "string" && typeof value === "string" && value.trim()) into[key] = value;
+        else if (here && typeof here === "object" && !Array.isArray(here)) overlay(here, value);
+    }
+}
+
+/**
+ * The reader's language for the steering HUD (`ark.steer`, English key by key where it lacks one): its words, the
+ * prompts' templates and the senses' titles. Called by the page (`ArkSceneHandle.setSteerWords`) before steering.
+ */
+export function applySteerWords(steer: unknown): void {
+    if (!steer || typeof steer !== "object") return;
+    const local = steer as Record<string, unknown>;
+    const {prompts, senses, ...rest} = local;
+    overlay(HUD_WORDS as unknown as WordTree, rest);
+    overlay(PROMPT_WORDS, prompts);
+    if (senses && typeof senses === "object") {
+        for (const [key, value] of Object.entries(senses as Record<string, unknown>)) {
+            const icon = SENSE_ICON[key as keyof typeof SENSE_ICON];
+            if (icon && typeof value === "string" && value.trim()) icon.title = value;
+        }
+    }
+}
 
 /** The line for an act's answer (an outcome, a refusal or a void), from the engine's words only. */
 export function outcomeLine(answer: {kind: "hunt"; result: HuntResult} | {kind: "bond"} | {kind: "move"} | {kind: "challenge"; result: ChallengeResult; mine: boolean} | {kind: "refusal"; code: RefusalCode} | {kind: "void"; reason: VoidReason}): string {
@@ -315,7 +366,7 @@ export class ControlHud {
         this.knob = null;
         if (o.touch) {
             const pad = el("div", "pointer-events-auto absolute bottom-4 right-4 h-32 w-32 touch-none rounded-full border-2 border-white/40 bg-black/30 backdrop-blur-sm");
-            pad.setAttribute("aria-label", "Steering stick");
+            pad.setAttribute("aria-label", HUD_WORDS.stick);
             const knob = el("span", "absolute left-1/2 top-1/2 h-14 w-14 rounded-full bg-white/80 shadow");
             knob.style.transform = "translate(-50%, -50%)";
             pad.append(knob);

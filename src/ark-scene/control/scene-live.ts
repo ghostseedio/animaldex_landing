@@ -27,6 +27,7 @@ import {cameraWorldOf} from "@/ark-scene/control/camera";
 import {ControlWorld, LiveDriver, PlayerControl, startPoseFor, type ActFlags, type ControlAnimal, type ControlEvent} from "@/ark-scene/control/index";
 import type {NetStatus} from "@/ark-scene/control/net";
 import {HUD_WORDS} from "@/ark-scene/control/hud";
+export {applySteerWords} from "@/ark-scene/control/hud";
 import {ForestSurfaces, syncForest} from "@/ark-control/forest";
 import type {ArkPracticeWorld, ArkPuppet} from "@/ark-scene/types";
 

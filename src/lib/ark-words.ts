@@ -436,6 +436,14 @@ export type ArkIntroWords = {
 };
 
 export type ArkWords = {
+    /** 12-04 (coordinator 70): photo mode (`ark-photo-mode.tsx` ARK_PHOTO_WORDS_EN), the Clip button
+     * (`ARK_MOMENT_CLIP_ENGLISH`), the Pro offer (`ARK_PRO_OFFER_ENGLISH`) and the steering HUD and steered cards
+     * (`control/hud.ts` HUD_WORDS, `scene-watch.ts` REMOTE_WORDS) in the reader's language; optional: an older bundle
+     * lacks them, and English is said. */
+    photoMode?: import("@/app/[locale]/(composited)/ark/ark-photo-mode").ArkPhotoWordsIn;
+    clip?: Partial<import("@/app/[locale]/(composited)/ark/ark-moment-clip-button").ArkMomentClipWords>;
+    proOffer?: Partial<Record<string, string>>;
+    steer?: Record<string, unknown>;
     /** Life so far on the card (lane BIO, `lib/ark-life-so-far.ts`), English key by key where a locale lacks one. */
     lifeSoFar?: Partial<ArkLifeSoFarWords>;
     metaTitle: string;

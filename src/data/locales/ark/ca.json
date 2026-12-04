@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} ha guanyat una lluita de zel",
             "contestLek": "{aAnimal} ha guanyat el lek",
             "contestHarem": "{aAnimal} ha guanyat una lluita per un harem",
-            "contestRivals": "{line} contra {n} rivals"
+            "contestRivals": "{line} contra {n} rivals",
+            "steered": {
+                "whoNamed": "{animal} de {name}",
+                "whoPlayer": "{animal} d'un jugador",
+                "caught": "{who} ha atrapat {aOther}",
+                "caughtPrey": "{who} ha atrapat la seva presa",
+                "killed": "{who} ha matat {aOther}",
+                "killedPrey": "{who} ha matat la seva presa",
+                "wonAgainst": "{who} ha guanyat un desafiament contra {aOther}",
+                "won": "{who} ha guanyat un desafiament",
+                "lostTo": "{who} ha perdut un desafiament contra {aOther}",
+                "lost": "{who} ha perdut un desafiament",
+                "paired": "{who} ha festejat {aOther} i han format parella",
+                "pairedAlone": "{who} ha festejat i ha format parella",
+                "courting": "{who} festeja {aOther}",
+                "courtingAlone": "{who} festeja",
+                "playing": "{who} juga"
+            }
         },
         "card": {
             "now": "Ara: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Va perdre la llar per la tala",
             "died": "Va morir",
             "by": "per {name}"
+        },
+        "photoMode": {
+            "title": "Foto",
+            "close": "Tanca el mode foto",
+            "tapHint": "Toca un animal per enfocar-lo",
+            "focusOn": "Enfoca",
+            "eye": "Ull de l'animal",
+            "thirds": "Quadrícula",
+            "filters": "Filtres",
+            "light": "Llum",
+            "lens": "Objectiu",
+            "frame": "Marc",
+            "hour": "Hora del dia",
+            "now": "Ara",
+            "exposure": "Exposició",
+            "zoom": "Objectiu",
+            "blur": "Desenfocament del fons",
+            "roll": "Inclinació",
+            "caption": "Nom de l'animal",
+            "mark": "Marca d'AnimalDex",
+            "pro": "Pro",
+            "shutter": "Fes una foto",
+            "share": "Comparteix",
+            "save": "Desa",
+            "copyLink": "Copia l'enllaç",
+            "copied": "Enllaç copiat",
+            "back": "Enrere",
+            "seenOn": "Vist a l'AnimalDex Ark",
+            "filterNames": {
+                "natural": "Natural",
+                "golden": "Daurat",
+                "bw": "B/N",
+                "vivid": "Intens",
+                "film": "Pel·lícula",
+                "misty": "Boirós",
+                "night": "Visió nocturna"
+            },
+            "frameNames": {
+                "screen": "Complet"
+            }
+        },
+        "clip": {
+            "label": "Clip",
+            "filming": "Gravant {seconds} s…",
+            "making": "Preparant el teu clip…",
+            "title": "Un moment a l'AnimalDex Ark",
+            "text": "Animals reals, capturats per jugadors, que viuen junts a l'Ark. Mira-ho en directe:",
+            "failed": "Aquest navegador no pot gravar l'Ark. Comparteix l'enllaç.",
+            "done": "Clip desat"
+        },
+        "proOffer": {
+            "steer_limit": "Torna demà. Amb Pro les captures són il·limitades, així que pujaran a bord més animals teus.",
+            "upkeep_export": "Amb Pro les teves mascotes i els teus animals de granja i de zoo es queden a bord de franc, sense cost de manteniment.",
+            "pair_full": "Parella completa. Amb Pro les captures són il·limitades: porta una espècie nova a bord.",
+            "photo_filter": "Aquest filtre ve amb AnimalDex Pro.",
+            "photo_watermark": "Les fotos Pro poden anar sense la marca.",
+            "button": "Veure Pro",
+            "close": "Tanca"
+        },
+        "steer": {
+            "practice": "Pràctica: res d'això afecta l'Ark compartida",
+            "live": "Explorant",
+            "stop": "Atura",
+            "stamina": "Resistència",
+            "habitat": "Hàbitat",
+            "sharedOnly": "només en mode compartit",
+            "keysHint": "WASD o fletxes per moure't · Shift per córrer · Space a terra: vola o salta, segons l'espècie · E/Space amunt, Q/C avall · 1-6 els seus botons · arrossega per mirar al voltant · Esc per aturar",
+            "actions": {
+                "hunt": "Caça",
+                "court": "Festeja",
+                "eggs": "Menja ous",
+                "challenge": "Desafia"
+            },
+            "buttons": {
+                "run": "Corre",
+                "up": "Amunt",
+                "down": "Avall",
+                "fly": "Aleteja",
+                "dive": "Cabussa",
+                "takeoff": "Vola",
+                "land": "Aterra",
+                "dig": "Cava",
+                "climb": "Escala",
+                "jump": "Salta"
+            },
+            "blocked": {
+                "cant_swim": "No hi pot nedar",
+                "cant_climb": "No hi pot pujar",
+                "terrain": "No hi pot anar",
+                "steep": "Massa costerut",
+                "pen": "Aquest és un altre recinte",
+                "paddle": "Massa lluny per remar"
+            },
+            "notices": {
+                "slow": "La teva connexió és lenta",
+                "stumble": "S'entrebanca",
+                "one_way_drop": "Un desnivell del qual no pot tornar a pujar",
+                "cant_climb": "No hi pot pujar",
+                "cant_swim": "No hi pot nedar",
+                "cant_fly": "No pot volar",
+                "enclosure": "Aquest és un altre recinte"
+            },
+            "hunt": {
+                "lost": "Ha perdut la presa",
+                "shelter": "La presa ha arribat a un refugi",
+                "spared": "Ha deixat anar la presa",
+                "wounded": "La presa ha escapat, ferida",
+                "caught": "Atrapat",
+                "missed": "Fallat"
+            },
+            "refusal": {
+                "not_due": "Encara no",
+                "cooling_down": "Primer ha de descansar",
+                "cap_reached": "Ja n'hi ha prou per avui",
+                "not_here": "Aquí no",
+                "not_now": "Ara no"
+            },
+            "void": {
+                "off": "El Control del jugador estava en pausa, així que l'acció no ha tingut lloc",
+                "late": "Massa tard: el moment ja ha passat",
+                "hunter_gone": "El caçador ja no hi era",
+                "prey_gone": "La presa ja no hi era",
+                "island_changed": "Ja no eren a la mateixa illa",
+                "hunter_fed": "Ja havia menjat",
+                "too_few": "Queden massa pocs de la seva espècie per caçar-los"
+            },
+            "greyed": {
+                "spent": "Massa cansat per atacar: deixa'l descansar",
+                "noPrey": "Res a prop que mengi",
+                "noPartner": "Cap parella a l'abast",
+                "noEggs": "Cap ou que mengi a l'abast",
+                "noPlaymate": "Cap company de joc a prop",
+                "hungryPlay": "Té massa gana per jugar",
+                "unsafePlay": "No és segur jugar: perill a prop",
+                "noRival": "Cap rival aquí",
+                "notSeason": "No és l'època",
+                "noFemale": "Cap femella a prop",
+                "tooYoung": "Massa jove per desafiar"
+            },
+            "huntOn": "Caçant: prem de nou per cancel·lar-ho",
+            "goal": {
+                "hunter": "Passeja com ho faria ell, caça el que menja i deixa'l descansar quan la seva resistència sigui baixa",
+                "explorer": "Recorre la seva illa com ho faria ell i deixa'l descansar quan la seva resistència sigui baixa"
+            },
+            "hunted": "Un caçador et persegueix: corre per escapar-te!",
+            "sated": "No té gana: pot matar, però no menjarà",
+            "caughtSated": "L'ha atrapat, però no té gana: deixa la carronya",
+            "bond": "Han format parella: l'Ark ho decidirà a la propera reproducció",
+            "challenge": {
+                "won": "Has guanyat: ella ho està mirant",
+                "lost": "Ell era més fort: retrocedeix"
+            },
+            "challenged": {
+                "won": "Un rival t'ha derrotat: retrocedeix",
+                "lost": "Has mantingut la posició"
+            },
+            "prompts": {
+                "threat": "{name} a prop: allunya't",
+                "prey": "{name} a l'abast: prem Caça",
+                "partner": "{name} a prop: prem Festeja",
+                "courting": "{display} per a {name}",
+                "outOfSeason": "{name} a prop, però no és l'època",
+                "rest": "Poca resistència: atura't i deixa'l descansar",
+                "hungry": "Té gana: segueix la línia blava fins al menjar",
+                "eggs": "Ous a prop: prem Caça",
+                "eatEggs": "Ous a prop: prem Menja ous",
+                "rival": "Un rival, {name}, es planta davant: Resisteix (Desafia) o Retrocedeix"
+            },
+            "nest": {
+                "going": "Va cap als ous: dirigeix-lo per prendre'n el control",
+                "left": "Ha deixat els ous en pau",
+                "gone": "Els ous ja no hi són",
+                "ate": "S'ha menjat els ous",
+                "destroyed": "Ha pres els ous, però no té gana: els deixa",
+                "drove": "El pare o la mare l'ha foragitat",
+                "stuck": "Des d'aquí no pot arribar als ous"
+            },
+            "steps": {
+                "title": "Com es juga",
+                "food": "Segueix la línia blava fins al menjar",
+                "danger": "Línia vermella: perill, mantén-te lluny",
+                "partner": "Línia groga: una parella. Festeja-la per tenir cries",
+                "rest": "Quan la resistència és baixa, atura't i descansa",
+                "ok": "Entès"
+            },
+            "lines": "Línies",
+            "made": "Fet",
+            "moment": "Una breu pausa",
+            "stick": "Palanca de control",
+            "senses": {
+                "sight": "Vist",
+                "smell": "Olorat",
+                "hearing": "Sentit",
+                "trail": "Al rastre"
+            },
+            "remote": {
+                "line": "Dirigit per {name} · {doing}",
+                "aPlayer": "un jugador",
+                "moment": "fa una breu pausa",
+                "doing": {
+                    "hunting": "Caça",
+                    "stalking": "Aguaita",
+                    "leaping": "Salta",
+                    "silkLine": "Al seu fil de seda",
+                    "silkHang": "Penja del seu fil de seda",
+                    "hanging": "Penja",
+                    "perched": "Està posat",
+                    "digging": "Cava",
+                    "resting": "Descansa",
+                    "shakingOff": "S'espolsa",
+                    "flying": "Vola",
+                    "hovering": "Plana",
+                    "diving": "Cabussa",
+                    "swimming": "Neda",
+                    "climbing": "Escala",
+                    "holdingOn": "S'aferra",
+                    "running": "Corre",
+                    "walking": "Camina",
+                    "standing": "Està dret"
+                }
+            }
         }
     },
     "talkPage": {

@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} vyhráva súboj v ruji",
             "contestLek": "{aAnimal} vyhráva tokanie",
             "contestHarem": "{aAnimal} vyhráva boj o hárem",
-            "contestRivals": "{line} proti {n} sokom"
+            "contestRivals": "{line} proti {n} sokom",
+            "steered": {
+                "whoNamed": "{animal} hráča {name}",
+                "whoPlayer": "{animal} hráča",
+                "caught": "{who} chytá korisť: {aOther}",
+                "caughtPrey": "{who} chytá korisť",
+                "killed": "{who} zabíja: {aOther}",
+                "killedPrey": "{who} zabíja korisť",
+                "wonAgainst": "{who} vyhráva súboj, sok: {aOther}",
+                "won": "{who} vyhráva súboj",
+                "lostTo": "{who} prehráva súboj, sok: {aOther}",
+                "lost": "{who} prehráva súboj",
+                "paired": "{who}: dvorenie vyšlo, partner: {aOther}",
+                "pairedAlone": "{who}: dvorenie vyšlo, vznikol pár",
+                "courting": "{who} sa dvorí, partner: {aOther}",
+                "courtingAlone": "{who} sa dvorí",
+                "playing": "{who} sa hrá"
+            }
         },
         "card": {
             "now": "Teraz: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Prišlo o domov pre výrub lesa",
             "died": "Zomrelo",
             "by": "od {name}"
+        },
+        "photoMode": {
+            "title": "Foto",
+            "close": "Zavrieť režim fotenia",
+            "tapHint": "Klepnutím na zviera naň zaostríte",
+            "focusOn": "Zaostriť",
+            "eye": "Oko zvieraťa",
+            "thirds": "Mriežka",
+            "filters": "Filtre",
+            "light": "Svetlo",
+            "lens": "Objektív",
+            "frame": "Záber",
+            "hour": "Denná doba",
+            "now": "Teraz",
+            "exposure": "Expozícia",
+            "zoom": "Objektív",
+            "blur": "Rozostrenie pozadia",
+            "roll": "Náklon",
+            "caption": "Meno zvieraťa",
+            "mark": "Značka AnimalDex",
+            "pro": "Pro",
+            "shutter": "Odfotiť",
+            "share": "Zdieľať",
+            "save": "Uložiť",
+            "copyLink": "Kopírovať odkaz",
+            "copied": "Odkaz skopírovaný",
+            "back": "Späť",
+            "seenOn": "Videné v AnimalDex Ark",
+            "filterNames": {
+                "natural": "Prirodzený",
+                "golden": "Zlatý",
+                "bw": "Čiernobiely",
+                "vivid": "Sýty",
+                "film": "Film",
+                "misty": "Hmlistý",
+                "night": "Nočné videnie"
+            },
+            "frameNames": {
+                "screen": "Celý"
+            }
+        },
+        "clip": {
+            "label": "Klip",
+            "filming": "Natáčanie: {seconds} s…",
+            "making": "Pripravujeme váš klip…",
+            "title": "Okamih v AnimalDex Ark",
+            "text": "Skutočné zvieratá, ktoré odfotili hráči, žijú spolu v Ark. Sledujte naživo:",
+            "failed": "Tento prehliadač nevie Ark natáčať. Zdieľajte radšej odkaz.",
+            "done": "Klip uložený"
+        },
+        "proOffer": {
+            "steer_limit": "Vráťte sa zajtra. S Pro sú úlovky neobmedzené, takže na palubu nastúpi viac vašich zvierat.",
+            "upkeep_export": "S Pro zostávajú vaši miláčikovia i zvieratá z farmy a zo zoo na palube zadarmo, bez poplatkov za starostlivosť.",
+            "pair_full": "Pár je už úplný. S Pro sú úlovky neobmedzené: priveďte na palubu nový druh.",
+            "photo_filter": "Tento filter je súčasťou AnimalDex Pro.",
+            "photo_watermark": "Fotky s Pro môžu byť bez značky.",
+            "button": "Zobraziť Pro",
+            "close": "Zavrieť"
+        },
+        "steer": {
+            "practice": "Cvičenie: nič tu neovplyvní spoločnú Ark",
+            "live": "Skúma",
+            "stop": "Stop",
+            "stamina": "Výdrž",
+            "habitat": "Prostredie",
+            "sharedOnly": "iba v spoločnom režime",
+            "keysHint": "WASD alebo šípky — pohyb · Shift — beh · Space na súši: let alebo skok, podľa druhu · E/Space — hore, Q/C — dole · 1-6 — tlačidlá zvieraťa · ťahaním sa rozhliadnete · Esc — zastaviť",
+            "actions": {
+                "hunt": "Loviť",
+                "court": "Dvoriť sa",
+                "eggs": "Zjesť vajcia",
+                "challenge": "Vyzvať"
+            },
+            "buttons": {
+                "run": "Bežať",
+                "up": "Hore",
+                "down": "Dole",
+                "fly": "Mávať",
+                "dive": "Ponoriť sa",
+                "takeoff": "Vzlietnuť",
+                "land": "Pristáť",
+                "dig": "Hrabať",
+                "climb": "Šplhať",
+                "jump": "Skočiť"
+            },
+            "blocked": {
+                "cant_swim": "Tam plávať nemôže",
+                "cant_climb": "Na to sa vyšplhať nemôže",
+                "terrain": "Tam sa dostať nemôže",
+                "steep": "Príliš strmé",
+                "pen": "To je iná ohrada",
+                "paddle": "Príliš ďaleko na plávanie"
+            },
+            "notices": {
+                "slow": "Pomalé pripojenie",
+                "stumble": "Potkýna sa",
+                "one_way_drop": "Zráz, odkiaľ sa nedá vyšplhať späť",
+                "cant_climb": "Na to sa vyšplhať nemôže",
+                "cant_swim": "Tam plávať nemôže",
+                "cant_fly": "Lietať nemôže",
+                "enclosure": "To je iná ohrada"
+            },
+            "hunt": {
+                "lost": "Stratilo korisť",
+                "shelter": "Korisť sa dostala do úkrytu",
+                "spared": "Korisť nechalo ísť",
+                "wounded": "Korisť utiekla zranená",
+                "caught": "Chytené",
+                "missed": "Netrafilo"
+            },
+            "refusal": {
+                "not_due": "Ešte nie",
+                "cooling_down": "Najprv si musí oddýchnuť",
+                "cap_reached": "Na dnes dosť",
+                "not_here": "Tu nie",
+                "not_now": "Teraz nie"
+            },
+            "void": {
+                "off": "Ovládanie hráčom bolo pozastavené, takže sa akcia nestala",
+                "late": "Príliš neskoro: okamih pominul",
+                "hunter_gone": "Lovec už bol preč",
+                "prey_gone": "Korisť už bola preč",
+                "island_changed": "Už neboli na rovnakom ostrove",
+                "hunter_fed": "Už sa najedlo",
+                "too_few": "Jeho druhu zostáva príliš málo na to, aby sa dalo loviť"
+            },
+            "greyed": {
+                "spent": "Príliš unavené na výpad: nechajte ho oddýchnuť",
+                "noPrey": "Nablízku nie je nič, čo by jedlo",
+                "noPartner": "Žiadny partner v dosahu",
+                "noEggs": "V dosahu nie sú vajcia, ktoré je",
+                "noPlaymate": "Nablízku nie je kamarát na hranie",
+                "hungryPlay": "Príliš hladné na hranie",
+                "unsafePlay": "Hrať sa nie je bezpečné: nablízku je nebezpečenstvo",
+                "noRival": "Nie je tu žiadny sok",
+                "notSeason": "Nie je sezóna",
+                "noFemale": "Nablízku nie je samica",
+                "tooYoung": "Príliš mladé na vyzvanie"
+            },
+            "huntOn": "Lov prebieha: stlačte znova a zrušíte ho",
+            "goal": {
+                "hunter": "Túlajte sa ako ono, lovte to, čo je, a nechajte ho odpočívať, keď mu dochádza výdrž",
+                "explorer": "Skúmajte jeho ostrov ako ono a nechajte ho odpočívať, keď mu dochádza výdrž"
+            },
+            "hunted": "Lovec vám je v pätách: utekajte preč!",
+            "sated": "Nie je hladné: zabiť môže, ale nezje to",
+            "caughtSated": "Chytené, ale nie je hladné: korisť nechá",
+            "bond": "Zvieratá sa spárili: Ark rozhodne pri ďalšom rozmnožovaní",
+            "challenge": {
+                "won": "Vyhrali ste: ona sa pozerá",
+                "lost": "Bol silnejší: ustúpte"
+            },
+            "challenged": {
+                "won": "Sok vás porazil: ustúpte",
+                "lost": "Svoje miesto ste obhájili"
+            },
+            "prompts": {
+                "threat": "{name} je blízko: utekajte",
+                "prey": "{name} v dosahu: stlačte „Loviť“",
+                "partner": "{name} nablízku: stlačte „Dvoriť sa“",
+                "courting": "{display} → {name}",
+                "outOfSeason": "{name} nablízku, ale nie je sezóna",
+                "rest": "Dochádza výdrž: zastavte a nechajte ho oddýchnuť",
+                "hungry": "Hlad: nasledujte modrú čiaru k jedlu",
+                "eggs": "Vajcia nablízku: stlačte „Loviť“",
+                "eatEggs": "Vajcia nablízku: stlačte „Zjesť vajcia“",
+                "rival": "Sok {name} sa stavia do pozície: vytrvajte („Vyzvať“) alebo ustúpte"
+            },
+            "nest": {
+                "going": "Mieri k vajciam: prevezmite riadenie",
+                "left": "Nechalo vajcia na pokoji",
+                "gone": "Vajcia sú preč",
+                "ate": "Zjedlo vajcia",
+                "destroyed": "Zobralo vajcia, ale nie je hladné: necháva ich",
+                "drove": "Rodič ho odohnal",
+                "stuck": "Odtiaľto sa k vajciam nedostane"
+            },
+            "steps": {
+                "title": "Ako hrať",
+                "food": "Nasledujte modrú čiaru k jedlu",
+                "danger": "Červená čiara: nebezpečenstvo, držte sa ďalej",
+                "partner": "Žltá čiara: partner. Dvorte sa mu, aby sa rozmnožili",
+                "rest": "Keď dochádza výdrž, zastavte a ono si oddýchne",
+                "ok": "Rozumiem"
+            },
+            "lines": "Čiary",
+            "made": "Hotovo",
+            "moment": "Krátka zastávka",
+            "stick": "Joystick",
+            "senses": {
+                "sight": "Zazreté",
+                "smell": "Zavetrené",
+                "hearing": "Počuté",
+                "trail": "Po stope"
+            },
+            "remote": {
+                "line": "Riadi: {name} · {doing}",
+                "aPlayer": "hráč",
+                "moment": "krátka zastávka",
+                "doing": {
+                    "hunting": "Loví",
+                    "stalking": "Zakráda sa",
+                    "leaping": "Skáče",
+                    "silkLine": "Na hodvábnom vlákne",
+                    "silkHang": "Visí na hodvábnom vlákne",
+                    "hanging": "Visí",
+                    "perched": "Sedí",
+                    "digging": "Hrabe",
+                    "resting": "Odpočíva",
+                    "shakingOff": "Oklepáva sa",
+                    "flying": "Letí",
+                    "hovering": "Vznáša sa",
+                    "diving": "Ponára sa",
+                    "swimming": "Pláva",
+                    "climbing": "Šplhá",
+                    "holdingOn": "Drží sa",
+                    "running": "Beží",
+                    "walking": "Kráča",
+                    "standing": "Stojí"
+                }
+            }
         }
     },
     "talkPage": {

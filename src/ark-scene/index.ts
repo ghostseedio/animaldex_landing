@@ -15698,6 +15698,8 @@ const walkOf = (slug: string): number => {
     // chunk (`control/scene-live.ts`), loaded at the first Control; it steers through practice's puppet below.
     let liveControl: import("@/ark-scene/control/scene-live").SceneLive | null = null;
     let liveWatch: import("@/ark-scene/control/scene-watch").SceneWatch | null = null;
+    /** The reader's `ark.steer` words (`setSteerWords`), handed to the control chunks as they load; null: English. */
+    let steerWords: Record<string, unknown> | null = null;
     let watchToken = 0;
     let liveStarting = false;
     const sceneHandle = {
@@ -15708,8 +15710,9 @@ const walkOf = (slug: string): number => {
             if (!live || disposed || liveStarting || liveControl?.running()) return false;
             liveStarting = true;
             try {
-                const {startSceneLive} = await import("@/ark-scene/control/scene-live");
+                const {startSceneLive, applySteerWords} = await import("@/ark-scene/control/scene-live");
                 if (disposed) return false;
+                applySteerWords(steerWords);
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
                     {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
@@ -15748,8 +15751,9 @@ const walkOf = (slug: string): number => {
             }
             if (liveWatch) return;
             const token = ++watchToken;
-            void import("@/ark-scene/control/scene-watch").then(({startSceneWatch}) => {
+            void import("@/ark-scene/control/scene-watch").then(({startSceneWatch, applyRemoteWords}) => {
                 if (disposed || token !== watchToken || liveWatch) return;
+                applyRemoteWords(steerWords?.remote);
                 const h = sceneHandle;
                 liveWatch = startSceneWatch({setRemotePuppet: h.setRemotePuppet, watchView: h.watchView, controlling: h.controlling, groundAt: h.groundAt, remotePlay: h.remotePlay, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveContest: h.liveContest, leaveMark: h.leaveMark, steeredAct: h.steeredAct}, {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier});
             });
@@ -16714,6 +16718,13 @@ const walkOf = (slug: string): number => {
             return entry ? restOf(entry) : null;
         },
         setFlowWords: (words) => setFlowWords(words),
+        setSteerWords: (words) => {
+            steerWords = words && typeof words === "object" ? words as Record<string, unknown> : null;
+            if (!steerWords) return;
+            // (Already loaded: their words now; otherwise as they load, above.)
+            if (liveControl) void import("@/ark-scene/control/scene-live").then(({applySteerWords}) => applySteerWords(steerWords));
+            if (liveWatch) void import("@/ark-scene/control/scene-watch").then(({applyRemoteWords}) => applyRemoteWords(steerWords?.remote));
+        },
         animalActivity: (id) => {
             const entry = findEntry(id);
             if (!entry) return null;

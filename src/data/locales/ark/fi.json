@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} voitti kiima-ajan kamppailun",
             "contestLek": "{aAnimal} voitti soidinpaikalla",
             "contestHarem": "{aAnimal} voitti taistelun haaremista",
-            "contestRivals": "{line} {n} kilpailijaa vastaan"
+            "contestRivals": "{line} {n} kilpailijaa vastaan",
+            "steered": {
+                "whoNamed": "{animal} ({name})",
+                "whoPlayer": "pelaajan {animal}",
+                "caught": "{who} sai kiinni: {aOther}",
+                "caughtPrey": "{who} sai saaliinsa kiinni",
+                "killed": "{who} tappoi: {aOther}",
+                "killedPrey": "{who} tappoi saaliinsa",
+                "wonAgainst": "{who} voitti haasteessa: {aOther}",
+                "won": "{who} voitti haasteen",
+                "lostTo": "{who} hävisi haasteessa: {aOther}",
+                "lost": "{who} hävisi haasteen",
+                "paired": "{who} kosiskeli: {aOther}, ja niistä tuli pari",
+                "pairedAlone": "{who} kosiskeli, ja niistä tuli pari",
+                "courting": "{who} kosiskelee: {aOther}",
+                "courtingAlone": "{who} kosiskelee",
+                "playing": "{who} leikkii"
+            }
         },
         "card": {
             "now": "Nyt: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Menetti kotinsa metsänhakkuun takia",
             "died": "Kuoli",
             "by": "henkilön {name} toimesta"
+        },
+        "photoMode": {
+            "title": "Kuva",
+            "close": "Sulje kuvaustila",
+            "tapHint": "Tarkenna eläimeen napauttamalla sitä",
+            "focusOn": "Tarkenna",
+            "eye": "Eläimen silmä",
+            "thirds": "Ruudukko",
+            "filters": "Suodattimet",
+            "light": "Valo",
+            "lens": "Objektiivi",
+            "frame": "Kehys",
+            "hour": "Kellonaika",
+            "now": "Nyt",
+            "exposure": "Valotus",
+            "zoom": "Objektiivi",
+            "blur": "Taustan sumennus",
+            "roll": "Kallistus",
+            "caption": "Eläimen nimi",
+            "mark": "AnimalDex-merkki",
+            "pro": "Pro",
+            "shutter": "Ota kuva",
+            "share": "Jaa",
+            "save": "Tallenna",
+            "copyLink": "Kopioi linkki",
+            "copied": "Linkki kopioitu",
+            "back": "Takaisin",
+            "seenOn": "Nähty AnimalDex Arkissa",
+            "filterNames": {
+                "natural": "Luonnollinen",
+                "golden": "Kultainen",
+                "bw": "M/V",
+                "vivid": "Eloisa",
+                "film": "Filmi",
+                "misty": "Usvainen",
+                "night": "Yönäkö"
+            },
+            "frameNames": {
+                "screen": "Koko ruutu"
+            }
+        },
+        "clip": {
+            "label": "Klippi",
+            "filming": "Kuvataan {seconds} s…",
+            "making": "Tehdään klippiäsi…",
+            "title": "Hetki AnimalDex Arkissa",
+            "text": "Oikeita eläimiä, pelaajien kuvaamia, elää yhdessä Arkissa. Katso livenä:",
+            "failed": "Tämä selain ei pysty kuvaamaan Arkia. Jaa linkki sen sijaan.",
+            "done": "Klippi tallennettu"
+        },
+        "proOffer": {
+            "steer_limit": "Takaisin huomenna. Pro-tilauksella kuvauksesi ovat rajattomia, joten useampi eläimesi nousee kyytiin.",
+            "upkeep_export": "Pro-tilauksella lemmikkisi, maatilan eläimesi ja eläintarhan eläimesi pysyvät kyydissä ilmaiseksi, ilman ylläpitokuluja.",
+            "pair_full": "Pari on täynnä. Pro-tilauksella kuvaukset ovat rajattomia: tuo uusi laji kyytiin.",
+            "photo_filter": "Tämä suodatin kuuluu AnimalDex Pro -tilaukseen.",
+            "photo_watermark": "Pro-kuvista merkin voi jättää pois.",
+            "button": "Katso Pro",
+            "close": "Sulje"
+        },
+        "steer": {
+            "practice": "Harjoitus: mikään täällä ei vaikuta yhteiseen Arkiin",
+            "live": "Tutkimassa",
+            "stop": "Pysäytä",
+            "stamina": "Kestävyys",
+            "habitat": "Elinympäristö",
+            "sharedOnly": "vain jaetussa tilassa",
+            "keysHint": "WASD tai nuolet liikkumiseen · Shift juoksemiseen · Space maalla: lennä tai hyppää lajin mukaan · E/Space ylös, Q/C alas · 1-6 sen painikkeet · vedä katsoaksesi ympärillesi · Esc pysäyttää",
+            "actions": {
+                "hunt": "Saalista",
+                "court": "Kosiskele",
+                "eggs": "Syö munia",
+                "challenge": "Haasta"
+            },
+            "buttons": {
+                "run": "Juokse",
+                "up": "Ylös",
+                "down": "Alas",
+                "fly": "Räpytä",
+                "dive": "Sukella",
+                "takeoff": "Lennä",
+                "land": "Laskeudu",
+                "dig": "Kaiva",
+                "climb": "Kiipeä",
+                "jump": "Hyppää"
+            },
+            "blocked": {
+                "cant_swim": "Se ei voi uida siellä",
+                "cant_climb": "Se ei voi kiivetä sinne",
+                "terrain": "Se ei pääse sinne",
+                "steep": "Liian jyrkkä",
+                "pen": "Se on toinen aitaus",
+                "paddle": "Liian pitkä matka melottavaksi"
+            },
+            "notices": {
+                "slow": "Yhteytesi on hidas",
+                "stumble": "Se kompastuu",
+                "one_way_drop": "Pudotus, jota se ei voi kiivetä takaisin ylös",
+                "cant_climb": "Se ei voi kiivetä sinne",
+                "cant_swim": "Se ei voi uida siellä",
+                "cant_fly": "Se ei voi lentää",
+                "enclosure": "Se on toinen aitaus"
+            },
+            "hunt": {
+                "lost": "Se menetti saaliin",
+                "shelter": "Saalis pääsi suojaan",
+                "spared": "Se päästi saaliin menemään",
+                "wounded": "Saalis pääsi pakoon, haavoittuneena",
+                "caught": "Saatu kiinni",
+                "missed": "Ohi"
+            },
+            "refusal": {
+                "not_due": "Ei vielä",
+                "cooling_down": "Sen täytyy ensin levätä",
+                "cap_reached": "Tälle päivälle riittää",
+                "not_here": "Ei täällä",
+                "not_now": "Ei juuri nyt"
+            },
+            "void": {
+                "off": "Pelaajan ohjaus oli tauolla, joten teko ei tapahtunut",
+                "late": "Liian myöhään: hetki meni ohi",
+                "hunter_gone": "Saalistaja oli poissa",
+                "prey_gone": "Saalis oli poissa",
+                "island_changed": "Ne eivät enää olleet samalla saarella",
+                "hunter_fed": "Se oli jo syönyt",
+                "too_few": "Sen lajia on jäljellä liian vähän saalistettavaksi"
+            },
+            "greyed": {
+                "spent": "Liian väsynyt iskemään: anna sen levätä",
+                "noPrey": "Ei mitään lähellä, mitä se syö",
+                "noPartner": "Ei kumppania ulottuvilla",
+                "noEggs": "Ei munia ulottuvilla, joita se syö",
+                "noPlaymate": "Ei leikkikaveria lähellä",
+                "hungryPlay": "Liian nälkäinen leikkimään",
+                "unsafePlay": "Ei turvallista leikkiä: vaara lähellä",
+                "noRival": "Ei kilpailijaa täällä",
+                "notSeason": "Ei ole oikea vuodenaika",
+                "noFemale": "Ei naarasta lähellä",
+                "tooYoung": "Liian nuori haastamaan"
+            },
+            "huntOn": "Saalistus käynnissä: peru painamalla uudelleen",
+            "goal": {
+                "hunter": "Samoile kuten se, saalista sitä, mitä se syö, ja anna sen levätä, kun kestävyys on vähissä",
+                "explorer": "Samoile sen saarella kuten se ja anna sen levätä, kun kestävyys on vähissä"
+            },
+            "hunted": "Saalistaja on kimpussasi: juokse päästäksesi irti!",
+            "sated": "Ei nälkä: se voi tappaa, mutta ei syö",
+            "caughtSated": "Saatu kiinni, mutta sillä ei ole nälkä: se jättää raadon",
+            "bond": "Niistä tuli pari: Ark päättää seuraavalla lisääntymiskerralla",
+            "challenge": {
+                "won": "Voitit: naaras katsoo",
+                "lost": "Uros oli vahvempi: peräänny"
+            },
+            "challenged": {
+                "won": "Kilpailija voitti sinut: peräänny",
+                "lost": "Pidit pintasi"
+            },
+            "prompts": {
+                "threat": "Lähellä: {name}. Pakene",
+                "prey": "Ulottuvilla: {name}. Paina Saalista",
+                "partner": "Lähellä: {name}. Paina Kosiskele",
+                "courting": "{display}: {name}",
+                "outOfSeason": "Lähellä: {name}, mutta ei kiima-aikaa",
+                "rest": "Kestävyys vähissä: pysähdy ja anna sen levätä",
+                "hungry": "Nälkäinen: seuraa sinistä viivaa ruoan luo",
+                "eggs": "Munia lähellä: paina Saalista",
+                "eatEggs": "Munia lähellä: paina Syö munia",
+                "rival": "Kilpailija ({name}) asettuu vastakkain: Pidä pintasi (Haasta) tai Peräänny"
+            },
+            "nest": {
+                "going": "Se menee munien luo: ohjaa ottaaksesi vallan",
+                "left": "Jätti munat rauhaan",
+                "gone": "Munat ovat poissa",
+                "ate": "Söi munat",
+                "destroyed": "Otti munat, mutta ei ole nälkäinen: se jättää ne",
+                "drove": "Vanhempi ajoi sen pois",
+                "stuck": "Munia ei voi tavoittaa täältä"
+            },
+            "steps": {
+                "title": "Näin pelaat",
+                "food": "Seuraa sinistä viivaa ruoan luo",
+                "danger": "Punainen viiva: vaara, pysy loitolla",
+                "partner": "Keltainen viiva: kumppani. Kosiskele sitä saadaksesi poikasia",
+                "rest": "Kun kestävyys on vähissä, pysähdy, niin se lepää",
+                "ok": "Selvä"
+            },
+            "lines": "Viivat",
+            "made": "Valmis",
+            "moment": "Hetken tauko",
+            "stick": "Ohjaussauva",
+            "senses": {
+                "sight": "Nähty",
+                "smell": "Haistettu",
+                "hearing": "Kuultu",
+                "trail": "Jäljillä"
+            },
+            "remote": {
+                "line": "Ohjaaja: {name} · {doing}",
+                "aPlayer": "pelaaja",
+                "moment": "pysähtyy hetkeksi",
+                "doing": {
+                    "hunting": "Saalistaa",
+                    "stalking": "Väijyy",
+                    "leaping": "Loikkaa",
+                    "silkLine": "Silkkilangassaan",
+                    "silkHang": "Roikkuu silkissään",
+                    "hanging": "Roikkuu",
+                    "perched": "Istuu",
+                    "digging": "Kaivaa",
+                    "resting": "Lepää",
+                    "shakingOff": "Ravistelee itseään",
+                    "flying": "Lentää",
+                    "hovering": "Leijuu",
+                    "diving": "Sukeltaa",
+                    "swimming": "Uipi",
+                    "climbing": "Kiipeää",
+                    "holdingOn": "Pitää kiinni",
+                    "running": "Juoksee",
+                    "walking": "Kävelee",
+                    "standing": "Seisoo"
+                }
+            }
         }
     },
     "talkPage": {

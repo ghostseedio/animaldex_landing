@@ -12,7 +12,7 @@
  *
  * The steerer's name is the room's presence label only where the room says `named` (`scene-watch.ts` steererName: the
  * "Show my name on my Ark animals" setting; under-18s, unknown ages, no username and system accounts never), else "A
- * player's". English only, as the species' own sentences are: another language's log says none of them.
+ * player's". In the reader's language (`ark.live.steered`, English key by key where it lacks one).
  */
 
 import {arkWithArticle, type ArkLiveFocus, type ArkLiveItem, type ArkLiveText} from "@/lib/ark-live-log";
@@ -30,27 +30,58 @@ export type SteeredRecord = {
     focus: ArkLiveFocus;
 };
 
-/** Its sentence. */
-export function steeredLineText(r: Pick<SteeredRecord, "by" | "animal" | "other" | "act">, words: ArkLiveText): string {
-    const who = `${r.by ? `${r.by}'s` : "A player's"} ${r.animal}`;
-    const other = r.other ? arkWithArticle(r.other, words) : null;
-    switch (r.act.kind) {
-        case "hunt":
-            return `${who} ${r.act.ate ? "caught" : "killed"} ${other ?? "its prey"}`;
-        case "challenge":
-            return r.act.won ? `${who} won a challenge${other ? ` against ${other}` : ""}` : `${who} lost a challenge${other ? ` to ${other}` : ""}`;
-        case "bond":
-            return other ? `${who} courted ${other} and they paired` : `${who} courted and paired`;
-        case "court":
-            return other ? `${who} is courting ${other}` : `${who} is courting`;
-        case "play":
-            return `${who} is playing`;
-    }
+/** The lines' English (`ark.live.steered`): `{who}` is `whoNamed` or `whoPlayer`, `{aOther}` the other with its article. */
+export const STEERED_LINES_ENGLISH = {
+    whoNamed: "{name}'s {animal}", whoPlayer: "a player's {animal}",
+    caught: "{who} caught {aOther}", caughtPrey: "{who} caught its prey",
+    killed: "{who} killed {aOther}", killedPrey: "{who} killed its prey",
+    wonAgainst: "{who} won a challenge against {aOther}", won: "{who} won a challenge",
+    lostTo: "{who} lost a challenge to {aOther}", lost: "{who} lost a challenge",
+    paired: "{who} courted {aOther} and they paired", pairedAlone: "{who} courted and paired",
+    courting: "{who} is courting {aOther}", courtingAlone: "{who} is courting",
+    playing: "{who} is playing"
+};
+
+export type SteeredLinesWords = typeof STEERED_LINES_ENGLISH;
+
+function fill(template: string, values: Record<string, string>): string {
+    return template.replace(/\{(\w+)\}/g, (whole, key: string) => values[key] ?? whole);
 }
 
-/** The log's items for these records (none outside English). */
-export function steeredItems(records: readonly SteeredRecord[], words: ArkLiveText, english: boolean): ArkLiveItem[] {
-    if (!english) return [];
+/** Its sentence. */
+export function steeredLineText(r: Pick<SteeredRecord, "by" | "animal" | "other" | "act">, words: ArkLiveText): string {
+    const local = (words.live as {steered?: Partial<SteeredLinesWords>} | undefined)?.steered;
+    const w = (key: keyof SteeredLinesWords): string => {
+        const value = local?.[key];
+        return typeof value === "string" && value.trim() ? value : STEERED_LINES_ENGLISH[key];
+    };
+    const who = r.by ? fill(w("whoNamed"), {name: r.by, animal: r.animal}) : fill(w("whoPlayer"), {animal: r.animal});
+    const aOther = r.other ? arkWithArticle(r.other, words) : null;
+    const pick = (withOther: keyof SteeredLinesWords, alone: keyof SteeredLinesWords) => (aOther ? fill(w(withOther), {who, aOther}) : fill(w(alone), {who}));
+    let line: string;
+    switch (r.act.kind) {
+        case "hunt":
+            line = r.act.ate ? pick("caught", "caughtPrey") : pick("killed", "killedPrey");
+            break;
+        case "challenge":
+            line = r.act.won ? pick("wonAgainst", "won") : pick("lostTo", "lost");
+            break;
+        case "bond":
+            line = pick("paired", "pairedAlone");
+            break;
+        case "court":
+            line = pick("courting", "courtingAlone");
+            break;
+        case "play":
+            line = fill(w("playing"), {who});
+            break;
+    }
+    return line ? line[0].toLocaleUpperCase() + line.slice(1) : line;
+}
+
+/** The log's items for these records. `english` is kept for the callers; every language says them now. */
+export function steeredItems(records: readonly SteeredRecord[], words: ArkLiveText, english?: boolean): ArkLiveItem[] {
+    void english;
     return records.map((r) => ({
         id: `steered:${r.id}`,
         kind: "doing" as const,

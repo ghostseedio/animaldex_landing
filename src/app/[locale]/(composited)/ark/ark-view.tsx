@@ -1487,7 +1487,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
             {/* The world, edge to edge and as tall as the screen under the header; who is aboard over it. */}
             <section ref={worldRef} aria-label={words.eyebrow} data-ark-loading={loaderShown ? "" : undefined} data-ark-photo={photoOn ? "" : undefined} className="relative h-[calc(100svh-4.0625rem-var(--ark-intro-h,0px))] min-h-[30rem] w-full overflow-hidden bg-[#ecdcc4] [&[data-ark-photo]>:not([data-ark-photo-keep])]:invisible">
                 {snapshot && !failed ? <div ref={mountRef} data-ark-photo-keep="" className="absolute inset-0" onPointerUp={worldTapped} /> : null}
-                {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} /> : null}
+                {photoOn && sceneRef.current?.photo?.() ? <ArkPhotoMode api={sceneRef.current.photo()!} onClose={() => setPhotoOn(false)} localePath={shareLocalePath} words={words.photoMode} /> : null}
                 {snapshot && !failed ? <div ref={liveHostRef} className="pointer-events-none absolute inset-0" /> : null}
                 {Practice && ready && !failed ? <Practice scene={practiceScene} animals={practiceAnimals} recovering={recovering} all={snapshot?.animals ?? []} ask={practiceAsk} /> : null}
 
@@ -1606,7 +1606,7 @@ export default function ArkView({locale, initial, summary: pageSummary = null, f
                             {/* GROWTH: Share this moment (a vertical clip with the mark, free), and the Pro offer under it when one shows. */}
                             {ready && !replay ? (
                                 <Suspense fallback={null}>
-                                    <ArkGrowth scene={sceneOf} subject={steered?.name ?? selected?.name ?? null} locale={locale} fixture={fixture} glass={ARK_GLASS} track={trackArk} />
+                                    <ArkGrowth scene={sceneOf} subject={steered?.name ?? selected?.name ?? null} locale={locale} fixture={fixture} glass={ARK_GLASS} track={trackArk} words={words} />
                                 </Suspense>
                             ) : null}
 

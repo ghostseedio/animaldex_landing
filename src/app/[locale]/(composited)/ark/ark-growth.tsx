@@ -2,10 +2,11 @@
 
 import React, {useEffect, useState} from "react";
 import ArkMomentClipButton from "@/app/[locale]/(composited)/ark/ark-moment-clip-button";
-import ArkProOffer from "@/app/[locale]/(composited)/ark/ark-pro-offer";
+import ArkProOffer, {setArkProOfferWords} from "@/app/[locale]/(composited)/ark/ark-pro-offer";
 import {isArkPro, onArkProChange, onArkProOffer, openArkProOffer, readArkPro, setArkProOfferCounter, type ArkProOfferReason} from "@/ark-scene/pro-gate";
 import {setPhotoProGate, setPhotoTracker} from "@/ark-scene/photo-pro";
 import type {ArkSceneHandle} from "@/ark-scene/types";
+import type {ArkWords} from "@/lib/ark-words";
 import type {trackArk} from "@/lib/ark-measure-client";
 
 /**
@@ -49,13 +50,20 @@ type Props = {
      * both loads would be counted twice over in the page's budget, `ark-page-weight.test.ts`). */
     glass: string;
     track: typeof trackArk;
+    /** The page's Ark words: the Clip button's, the Pro offer's and the steering HUD's (`ark.clip`, `proOffer`, `steer`). */
+    words?: ArkWords | null;
 };
 
 /** The clip button, and the one Pro offer showing (steering's daily limit from the scene's control notes, photo mode,
  * anyone's `openArkProOffer`)
  * after it in the Ark's stack: one line and a button, never a wall. */
-export default function ArkGrowth({scene, subject, locale, fixture, glass, track}: Props) {
+export default function ArkGrowth({scene, subject, locale, fixture, glass, track, words}: Props) {
     const [offer, setOffer] = useState<ArkProOfferReason | null>(null);
+    setArkProOfferWords(words?.proOffer);
+    // The steering HUD and the steered cards in the reader's language (`ark.steer`, English key by key where absent).
+    useEffect(() => {
+        if (words?.steer) scene()?.setSteerWords?.(words.steer);
+    }, [scene, words]);
     useEffect(() => onArkProOffer((reason) => setOffer(reason)), []);
     useEffect(() => {
         setArkProOfferCounter((event, reason) => track(event, {detail: reason}));
@@ -64,7 +72,7 @@ export default function ArkGrowth({scene, subject, locale, fixture, glass, track
     }, [fixture, track]);
     return (
         <>
-            <ArkMomentClipButton scene={scene} subject={subject} glass={glass} track={track} />
+            <ArkMomentClipButton scene={scene} subject={subject} glass={glass} track={track} words={words?.clip} />
             {offer ? <ArkProOffer reason={offer} locale={locale} onClose={() => setOffer(null)} /> : null}
         </>
     );

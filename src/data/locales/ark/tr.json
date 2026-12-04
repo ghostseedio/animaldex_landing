@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} bir kızgınlık dövüşünü kazandı",
             "contestLek": "{aAnimal} kur alanında kazandı",
             "contestHarem": "{aAnimal} bir harem için dövüşü kazandı",
-            "contestRivals": "{line} ({n} rakibe karşı)"
+            "contestRivals": "{line} ({n} rakibe karşı)",
+            "steered": {
+                "whoNamed": "{name} adlı oyuncunun {animal} hayvanı",
+                "whoPlayer": "bir oyuncunun {animal} hayvanı",
+                "caught": "{who} {aOther} yakaladı",
+                "caughtPrey": "{who} avını yakaladı",
+                "killed": "{who} {aOther} öldürdü",
+                "killedPrey": "{who} avını öldürdü",
+                "wonAgainst": "{who}, {aOther} karşısında bir meydan okumayı kazandı",
+                "won": "{who} bir meydan okumayı kazandı",
+                "lostTo": "{who}, {aOther} karşısında bir meydan okumayı kaybetti",
+                "lost": "{who} bir meydan okumayı kaybetti",
+                "paired": "{who} {aOther} ile kur yaptı ve çift oldular",
+                "pairedAlone": "{who} kur yaptı ve çift oldular",
+                "courting": "{who} {aOther} ile kur yapıyor",
+                "courtingAlone": "{who} kur yapıyor",
+                "playing": "{who} oynuyor"
+            }
         },
         "card": {
             "now": "Şimdi: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Ağaç kesimi yüzünden yuvasını kaybetti",
             "died": "Öldü",
             "by": "{name} tarafından"
+        },
+        "photoMode": {
+            "title": "Fotoğraf",
+            "close": "Fotoğraf modunu kapat",
+            "tapHint": "Odaklanmak için bir hayvana dokun",
+            "focusOn": "Odaklan",
+            "eye": "Hayvanın gözü",
+            "thirds": "Izgara",
+            "filters": "Filtreler",
+            "light": "Işık",
+            "lens": "Lens",
+            "frame": "Çerçeve",
+            "hour": "Günün saati",
+            "now": "Şimdi",
+            "exposure": "Pozlama",
+            "zoom": "Lens",
+            "blur": "Arka plan bulanıklığı",
+            "roll": "Eğim",
+            "caption": "Hayvanın adı",
+            "mark": "AnimalDex işareti",
+            "pro": "Pro",
+            "shutter": "Fotoğraf çek",
+            "share": "Paylaş",
+            "save": "Kaydet",
+            "copyLink": "Bağlantıyı kopyala",
+            "copied": "Bağlantı kopyalandı",
+            "back": "Geri",
+            "seenOn": "AnimalDex Ark'ta görüldü",
+            "filterNames": {
+                "natural": "Doğal",
+                "golden": "Altın",
+                "bw": "S/B",
+                "vivid": "Canlı",
+                "film": "Film",
+                "misty": "Sisli",
+                "night": "Gece görüşü"
+            },
+            "frameNames": {
+                "screen": "Tam ekran"
+            }
+        },
+        "clip": {
+            "label": "Klip",
+            "filming": "{seconds} sn çekiliyor…",
+            "making": "Klibin hazırlanıyor…",
+            "title": "AnimalDex Ark'ta bir an",
+            "text": "Oyuncuların yakaladığı gerçek hayvanlar Ark'ta birlikte yaşıyor. Canlı izle:",
+            "failed": "Bu tarayıcı Ark'ı çekemiyor. Bunun yerine bağlantıyı paylaş.",
+            "done": "Klip kaydedildi"
+        },
+        "proOffer": {
+            "steer_limit": "Yarın tekrar gel. Pro ile yakalamaların sınırsız olur, böylece daha fazla hayvanın gemiye biner.",
+            "upkeep_export": "Pro ile evcil hayvanların, çiftlik hayvanların ve hayvanat bahçesi hayvanların gemide ücretsiz kalır, bakım gideri olmaz.",
+            "pair_full": "Çift dolu. Pro ile yakalamalar sınırsız: gemiye yeni bir tür bindir.",
+            "photo_filter": "Bu filtre AnimalDex Pro ile gelir.",
+            "photo_watermark": "Pro fotoğraflar işaret olmadan çıkabilir.",
+            "button": "Pro'yu gör",
+            "close": "Kapat"
+        },
+        "steer": {
+            "practice": "Pratik: burada yaptığın hiçbir şey ortak Ark'ı etkilemez",
+            "live": "Keşfediyor",
+            "stop": "Dur",
+            "stamina": "Dayanıklılık",
+            "habitat": "Habitat",
+            "sharedOnly": "yalnızca ortak modda",
+            "keysHint": "WASD veya oklarla hareket et · Shift ile koş · Space karada: türüne göre uç ya da zıpla · E/Space yukarı, Q/C aşağı · 1-6 onun düğmeleri · etrafa bakmak için sürükle · Esc ile durdur",
+            "actions": {
+                "hunt": "Avla",
+                "court": "Kur yap",
+                "eggs": "Yumurta ye",
+                "challenge": "Meydan oku"
+            },
+            "buttons": {
+                "run": "Koş",
+                "up": "Yukarı",
+                "down": "Aşağı",
+                "fly": "Kanat çırp",
+                "dive": "Dal",
+                "takeoff": "Uç",
+                "land": "İn",
+                "dig": "Kaz",
+                "climb": "Tırman",
+                "jump": "Zıpla"
+            },
+            "blocked": {
+                "cant_swim": "Orada yüzemez",
+                "cant_climb": "Oraya tırmanamaz",
+                "terrain": "Oraya gidemez",
+                "steep": "Çok dik",
+                "pen": "Orası başka bir bölme",
+                "paddle": "Yüzmek için çok uzak"
+            },
+            "notices": {
+                "slow": "Bağlantın yavaş",
+                "stumble": "Tökezliyor",
+                "one_way_drop": "Geri çıkamayacağı bir düşüş",
+                "cant_climb": "Oraya tırmanamaz",
+                "cant_swim": "Orada yüzemez",
+                "cant_fly": "Uçamaz",
+                "enclosure": "Orası başka bir bölme"
+            },
+            "hunt": {
+                "lost": "Avı kaybetti",
+                "shelter": "Av sığınağa ulaştı",
+                "spared": "Avı bıraktı",
+                "wounded": "Av yaralı kaçtı",
+                "caught": "Yakalandı",
+                "missed": "Iskaladı"
+            },
+            "refusal": {
+                "not_due": "Henüz değil",
+                "cooling_down": "Önce dinlenmesi lazım",
+                "cap_reached": "Bugünlük yeter",
+                "not_here": "Burada değil",
+                "not_now": "Şimdi değil"
+            },
+            "void": {
+                "off": "Oyuncu Kontrolü duraklatılmıştı, bu yüzden hamle gerçekleşmedi",
+                "late": "Çok geç: an geçti",
+                "hunter_gone": "Avcı gitmişti",
+                "prey_gone": "Av gitmişti",
+                "island_changed": "Artık aynı adada değillerdi",
+                "hunter_fed": "Zaten yemişti",
+                "too_few": "Avlanacak kadar türdeşi kalmadı"
+            },
+            "greyed": {
+                "spent": "Saldırmak için çok yorgun: dinlenmesine izin ver",
+                "noPrey": "Yakında yiyebileceği bir şey yok",
+                "noPartner": "Erişilebilecek bir eş yok",
+                "noEggs": "Erişilebilecek, yiyebileceği yumurta yok",
+                "noPlaymate": "Yakında oyun arkadaşı yok",
+                "hungryPlay": "Oynamak için çok aç",
+                "unsafePlay": "Oynamak güvenli değil: yakında tehlike var",
+                "noRival": "Burada rakip yok",
+                "notSeason": "Mevsimi değil",
+                "noFemale": "Yakında dişi yok",
+                "tooYoung": "Meydan okumak için çok genç"
+            },
+            "huntOn": "Avlanıyor: vazgeçmek için tekrar bas",
+            "goal": {
+                "hunter": "Onun gibi dolaş, yediği hayvanları avla ve dayanıklılığı azalınca dinlenmesine izin ver",
+                "explorer": "Adasında onun gibi dolaş ve dayanıklılığı azalınca dinlenmesine izin ver"
+            },
+            "hunted": "Bir avcı peşinde: kurtulmak için koş!",
+            "sated": "Aç değil: öldürebilir ama yemez",
+            "caughtSated": "Av yakalandı ama aç değil: leşi bırakıyor",
+            "bond": "Çift oldular: Ark bir sonraki üremede karar verir",
+            "challenge": {
+                "won": "Kazandın: o seni izliyor",
+                "lost": "O daha güçlüydü: geri çekil"
+            },
+            "challenged": {
+                "won": "Bir rakip seni yendi: geri çekil",
+                "lost": "Yerini korudun"
+            },
+            "prompts": {
+                "threat": "{name} yakında: uzaklaş",
+                "prey": "{name} menzilde: Avla düğmesine bas",
+                "partner": "{name} yakında: Kur yap düğmesine bas",
+                "courting": "{name} için {display}",
+                "outOfSeason": "{name} yakında ama mevsimi değil",
+                "rest": "Dayanıklılık düşük: dur ve dinlenmesine izin ver",
+                "hungry": "Aç: yemeğe giden mavi çizgiyi izle",
+                "eggs": "Yakında yumurta var: Avla düğmesine bas",
+                "eatEggs": "Yakında yumurta var: Yumurta ye düğmesine bas",
+                "rival": "Rakip bir {name} karşına dikildi: yerini koru (Meydan oku) ya da geri çekil"
+            },
+            "nest": {
+                "going": "Yumurtalara gidiyor: devralmak için yönlendir",
+                "left": "Yumurtalara dokunmadı",
+                "gone": "Yumurtalar yok oldu",
+                "ate": "Yumurtaları yedi",
+                "destroyed": "Yumurtaları aldı ama aç değil: bırakıyor",
+                "drove": "Ebeveyn onu kovdu",
+                "stuck": "Yumurtalara buradan ulaşılamıyor"
+            },
+            "steps": {
+                "title": "Nasıl oynanır",
+                "food": "Yemeğe giden mavi çizgiyi izle",
+                "danger": "Kırmızı çizgi: tehlike, uzak dur",
+                "partner": "Sarı çizgi: bir eş. Üremeleri için ona kur yap",
+                "rest": "Dayanıklılık azalınca dur, o dinlenir",
+                "ok": "Anladım"
+            },
+            "lines": "Çizgiler",
+            "made": "Bitti",
+            "moment": "Bir an duruyor",
+            "stick": "Joystick",
+            "senses": {
+                "sight": "Görüldü",
+                "smell": "Koklandı",
+                "hearing": "Duyuldu",
+                "trail": "İzinde"
+            },
+            "remote": {
+                "line": "{name} tarafından yönlendiriliyor · {doing}",
+                "aPlayer": "bir oyuncu",
+                "moment": "bir an duruyor",
+                "doing": {
+                    "hunting": "Avlıyor",
+                    "stalking": "Sinsice yaklaşıyor",
+                    "leaping": "Sıçrıyor",
+                    "silkLine": "İpek ipinde",
+                    "silkHang": "İpek ipine asılı",
+                    "hanging": "Asılı",
+                    "perched": "Tünemiş",
+                    "digging": "Kazıyor",
+                    "resting": "Dinleniyor",
+                    "shakingOff": "Silkiniyor",
+                    "flying": "Uçuyor",
+                    "hovering": "Havada asılı",
+                    "diving": "Dalıyor",
+                    "swimming": "Yüzüyor",
+                    "climbing": "Tırmanıyor",
+                    "holdingOn": "Tutunuyor",
+                    "running": "Koşuyor",
+                    "walking": "Yürüyor",
+                    "standing": "Ayakta"
+                }
+            }
         }
     },
     "talkPage": {

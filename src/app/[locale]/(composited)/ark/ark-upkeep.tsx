@@ -1,6 +1,6 @@
 "use client";
 
-import ArkProOffer from "@/app/[locale]/(composited)/ark/ark-pro-offer";
+import ArkProOffer, {setArkProOfferWords} from "@/app/[locale]/(composited)/ark/ark-pro-offer";
 import {setArkPro} from "@/ark-scene/pro-gate";
 import React, {useEffect, useMemo, useRef, useState} from "react";
 import {createPortal} from "react-dom";
@@ -45,6 +45,7 @@ import {fillArkWords, type ArkWords} from "@/lib/ark-words";
  */
 export default function ArkUpkeepCard({animal, words: all, locale, link: Link}: {animal: ArkAnimal; words: ArkWords; locale: string; link: ArkLink}) {
     const words = useMemo(() => arkUpkeepWords((all as unknown as {upkeep?: unknown}).upkeep), [all]);
+    setArkProOfferWords(all.proOffer);
     const wanted = animal.mine && Boolean(animal.area) && animal.origin !== "born";
     const status = useArkUpkeep(wanted);
     const entry = wanted ? arkUpkeepEntry(status, {animalId: animal.id}) : null;

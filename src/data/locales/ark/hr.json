@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} je pobijedio u borbi za vrijeme parenja",
             "contestLek": "{aAnimal} je pobijedio na pjevalištu",
             "contestHarem": "{aAnimal} je pobijedio u borbi za harem",
-            "contestRivals": "{line} protiv {n} suparnika"
+            "contestRivals": "{line} protiv {n} suparnika",
+            "steered": {
+                "whoNamed": "{animal} igrača {name}",
+                "whoPlayer": "{animal} igrača",
+                "caught": "{who} hvata plijen: {aOther}",
+                "caughtPrey": "{who} hvata plijen",
+                "killed": "{who} ubija: {aOther}",
+                "killedPrey": "{who} ubija plijen",
+                "wonAgainst": "{who} pobjeđuje u borbi, suparnik: {aOther}",
+                "won": "{who} pobjeđuje u borbi",
+                "lostTo": "{who} gubi borbu, suparnik: {aOther}",
+                "lost": "{who} gubi borbu",
+                "paired": "{who}: udvaranje uspjelo, partner: {aOther}",
+                "pairedAlone": "{who}: udvaranje uspjelo, nastao je par",
+                "courting": "{who} se udvara, partner: {aOther}",
+                "courtingAlone": "{who} se udvara",
+                "playing": "{who} se igra"
+            }
         },
         "card": {
             "now": "Sada: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Izgubila je dom zbog sječe šuma",
             "died": "Uginula je",
             "by": "od {name}"
+        },
+        "photoMode": {
+            "title": "Fotografija",
+            "close": "Zatvori način fotografiranja",
+            "tapHint": "Dodirni životinju da se fokusiraš na nju",
+            "focusOn": "Fokus",
+            "eye": "Oko životinje",
+            "thirds": "Mreža",
+            "filters": "Filtri",
+            "light": "Svjetlo",
+            "lens": "Objektiv",
+            "frame": "Kadar",
+            "hour": "Doba dana",
+            "now": "Sada",
+            "exposure": "Ekspozicija",
+            "zoom": "Objektiv",
+            "blur": "Zamućenje pozadine",
+            "roll": "Nagib",
+            "caption": "Ime životinje",
+            "mark": "Oznaka AnimalDex",
+            "pro": "Pro",
+            "shutter": "Fotografiraj",
+            "share": "Podijeli",
+            "save": "Spremi",
+            "copyLink": "Kopiraj poveznicu",
+            "copied": "Poveznica kopirana",
+            "back": "Natrag",
+            "seenOn": "Viđeno na AnimalDex Arku",
+            "filterNames": {
+                "natural": "Prirodno",
+                "golden": "Zlatno",
+                "bw": "Crno-bijelo",
+                "vivid": "Živo",
+                "film": "Film",
+                "misty": "Maglovito",
+                "night": "Noćni vid"
+            },
+            "frameNames": {
+                "screen": "Cijeli"
+            }
+        },
+        "clip": {
+            "label": "Isječak",
+            "filming": "Snimanje: {seconds} s…",
+            "making": "Izrađujemo tvoj isječak…",
+            "title": "Trenutak na AnimalDex Arku",
+            "text": "Prave životinje koje su igrači ulovili žive zajedno na Arku. Gledaj uživo:",
+            "failed": "Ovaj preglednik ne može snimiti Ark. Radije podijeli poveznicu.",
+            "done": "Isječak spremljen"
+        },
+        "proOffer": {
+            "steer_limit": "Vrati se sutra. S Pro su ulovi neograničeni, pa na brod stiže više tvojih životinja.",
+            "upkeep_export": "S Pro tvoji ljubimci te životinje s farme i iz zoološkog vrta ostaju na brodu besplatno, bez troškova uzdržavanja.",
+            "pair_full": "Par je pun. S Pro su ulovi neograničeni: dovedi na brod novu vrstu.",
+            "photo_filter": "Ovaj je filtar dio AnimalDex Pro.",
+            "photo_watermark": "Fotografije s Pro mogu biti bez oznake.",
+            "button": "Pogledaj Pro",
+            "close": "Zatvori"
+        },
+        "steer": {
+            "practice": "Vježba: ništa ovdje ne utječe na zajednički Ark",
+            "live": "Istražuje",
+            "stop": "Stop",
+            "stamina": "Izdržljivost",
+            "habitat": "Stanište",
+            "sharedOnly": "samo zajednički način",
+            "keysHint": "WASD ili strelice — kretanje · Shift — trčanje · Space na kopnu: let ili skok, ovisno o vrsti · E/Space — gore, Q/C — dolje · 1-6 — tipke životinje · povuci za pogled uokolo · Esc — zaustavi",
+            "actions": {
+                "hunt": "Lovi",
+                "court": "Udvaraj se",
+                "eggs": "Jedi jaja",
+                "challenge": "Izazovi"
+            },
+            "buttons": {
+                "run": "Trči",
+                "up": "Gore",
+                "down": "Dolje",
+                "fly": "Mahni",
+                "dive": "Zaroni",
+                "takeoff": "Poleti",
+                "land": "Slijeti",
+                "dig": "Kopaj",
+                "climb": "Penji se",
+                "jump": "Skoči"
+            },
+            "blocked": {
+                "cant_swim": "Ne može tamo plivati",
+                "cant_climb": "Ne može se popeti na to",
+                "terrain": "Ne može tamo ići",
+                "steep": "Prestrmo",
+                "pen": "To je druga ograda",
+                "paddle": "Predaleko za plivanje"
+            },
+            "notices": {
+                "slow": "Spora veza",
+                "stumble": "Posrće",
+                "one_way_drop": "Pad s kojeg se ne može vratiti gore",
+                "cant_climb": "Ne može se popeti na to",
+                "cant_swim": "Ne može tamo plivati",
+                "cant_fly": "Ne može letjeti",
+                "enclosure": "To je druga ograda"
+            },
+            "hunt": {
+                "lost": "Izgubila je plijen",
+                "shelter": "Plijen je stigao u zaklon",
+                "spared": "Pustila je plijen",
+                "wounded": "Plijen je pobjegao ranjen",
+                "caught": "Ulovljeno",
+                "missed": "Promašaj"
+            },
+            "refusal": {
+                "not_due": "Još ne",
+                "cooling_down": "Prvo se mora odmoriti",
+                "cap_reached": "Dosta za danas",
+                "not_here": "Ne ovdje",
+                "not_now": "Ne sada"
+            },
+            "void": {
+                "off": "Upravljanje igrača bilo je pauzirano, pa se radnja nije dogodila",
+                "late": "Prekasno: trenutak je prošao",
+                "hunter_gone": "Lovca više nije bilo",
+                "prey_gone": "Plijena više nije bilo",
+                "island_changed": "Više nisu bili na istom otoku",
+                "hunter_fed": "Već je jela",
+                "too_few": "Ostalo je premalo životinja njezine vrste za lov"
+            },
+            "greyed": {
+                "spent": "Preumorna za napad: pusti je da se odmori",
+                "noPrey": "U blizini nema ničega što jede",
+                "noPartner": "Nema partnera na dohvat",
+                "noEggs": "Nema jaja koja jede na dohvat",
+                "noPlaymate": "U blizini nema druga za igru",
+                "hungryPlay": "Preglađna za igru",
+                "unsafePlay": "Igra nije sigurna: opasnost je blizu",
+                "noRival": "Ovdje nema suparnika",
+                "notSeason": "Nije sezona",
+                "noFemale": "U blizini nema ženke",
+                "tooYoung": "Premlada za izazov"
+            },
+            "huntOn": "Lov traje: pritisni ponovno da ga prekineš",
+            "goal": {
+                "hunter": "Lutaj kao ona, lovi ono što jede i pusti je da se odmori kad joj izdržljivost padne",
+                "explorer": "Istražuj njezin otok kao ona i pusti je da se odmori kad joj izdržljivost padne"
+            },
+            "hunted": "Lovac ti je za petama: trči da pobjegneš!",
+            "sated": "Nije gladna: može ubiti, ali neće jesti",
+            "caughtSated": "Ulovljeno, ali nije gladna: ostavlja leš",
+            "bond": "Postali su par: Ark odlučuje pri sljedećem razmnožavanju",
+            "challenge": {
+                "won": "Pobjeda: ona gleda",
+                "lost": "On je bio jači: povuci se"
+            },
+            "challenged": {
+                "won": "Suparnik te svladao: povuci se",
+                "lost": "Položaj obranjen"
+            },
+            "prompts": {
+                "threat": "{name} je blizu: bježi",
+                "prey": "{name} na dohvat: pritisni „Lovi“",
+                "partner": "{name} u blizini: pritisni „Udvaraj se“",
+                "courting": "{display} → {name}",
+                "outOfSeason": "{name} u blizini, ali nije sezona",
+                "rest": "Izdržljivost pada: zaustavi se i pusti je da se odmori",
+                "hungry": "Glad: slijedi plavu liniju do hrane",
+                "eggs": "Jaja u blizini: pritisni „Lovi“",
+                "eatEggs": "Jaja u blizini: pritisni „Jedi jaja“",
+                "rival": "Suparnik {name} staje u stav: drži položaj („Izazovi“) ili se povuci"
+            },
+            "nest": {
+                "going": "Ide po jaja: preuzmi upravljanje",
+                "left": "Ostavila je jaja na miru",
+                "gone": "Jaja su nestala",
+                "ate": "Pojela je jaja",
+                "destroyed": "Uzela je jaja, ali nije gladna: ostavlja ih",
+                "drove": "Roditelj ju je otjerao",
+                "stuck": "Odavde ne može doći do jaja"
+            },
+            "steps": {
+                "title": "Kako igrati",
+                "food": "Slijedi plavu liniju do hrane",
+                "danger": "Crvena linija: opasnost, drži se podalje",
+                "partner": "Žuta linija: partner. Udvaraj mu se da se razmnože",
+                "rest": "Kad izdržljivost padne, zaustavi se i ona će se odmoriti",
+                "ok": "Razumijem"
+            },
+            "lines": "Linije",
+            "made": "Gotovo",
+            "moment": "Kratka stanka",
+            "stick": "Joystick",
+            "senses": {
+                "sight": "Viđeno",
+                "smell": "Nanjušeno",
+                "hearing": "Čuto",
+                "trail": "Na tragu"
+            },
+            "remote": {
+                "line": "Upravlja: {name} · {doing}",
+                "aPlayer": "igrač",
+                "moment": "kratka stanka",
+                "doing": {
+                    "hunting": "Lovi",
+                    "stalking": "Prikrada se",
+                    "leaping": "Skače",
+                    "silkLine": "Na svilenoj niti",
+                    "silkHang": "Visi na svilenoj niti",
+                    "hanging": "Visi",
+                    "perched": "Sjedi",
+                    "digging": "Kopa",
+                    "resting": "Odmara se",
+                    "shakingOff": "Otresa se",
+                    "flying": "Leti",
+                    "hovering": "Lebdi",
+                    "diving": "Roni",
+                    "swimming": "Pliva",
+                    "climbing": "Penje se",
+                    "holdingOn": "Drži se",
+                    "running": "Trči",
+                    "walking": "Hoda",
+                    "standing": "Stoji"
+                }
+            }
         }
     },
     "talkPage": {

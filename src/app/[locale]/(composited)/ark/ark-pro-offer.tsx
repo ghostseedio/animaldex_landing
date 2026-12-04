@@ -23,6 +23,12 @@ export const ARK_PRO_OFFER_ENGLISH: Record<ArkProOfferReason, string> & {button:
 
 const seen = new Set<ArkProOfferReason>();
 
+/** The reader's `ark.proOffer` words, set by the page (`ArkGrowth`, the upkeep card); English key by key where absent. */
+let pageWords: Partial<typeof ARK_PRO_OFFER_ENGLISH> | null = null;
+export function setArkProOfferWords(words: unknown): void {
+    if (words && typeof words === "object") pageWords = words as Partial<typeof ARK_PRO_OFFER_ENGLISH>;
+}
+
 type Props = {
     reason: ArkProOfferReason;
     locale?: string | null;
@@ -33,7 +39,7 @@ type Props = {
 };
 
 export default function ArkProOffer({reason, locale, words: given, onClose, className = ""}: Props) {
-    const words = {...ARK_PRO_OFFER_ENGLISH, ...given};
+    const words = {...ARK_PRO_OFFER_ENGLISH, ...pageWords, ...given};
     const [pro, setPro] = useState<boolean | null>(isArkPro());
     useEffect(() => {
         let live = true;

@@ -496,7 +496,24 @@
             "contestRut": "{aAnimal} vant en brunstkamp",
             "contestLek": "{aAnimal} vant på leikplassen",
             "contestHarem": "{aAnimal} vant en kamp om et harem",
-            "contestRivals": "{line} mot {n} rivaler"
+            "contestRivals": "{line} mot {n} rivaler",
+            "steered": {
+                "whoNamed": "{name}s {animal}",
+                "whoPlayer": "en spillers {animal}",
+                "caught": "{who} fanget {aOther}",
+                "caughtPrey": "{who} fanget byttet sitt",
+                "killed": "{who} drepte {aOther}",
+                "killedPrey": "{who} drepte byttet sitt",
+                "wonAgainst": "{who} vant en utfordring mot {aOther}",
+                "won": "{who} vant en utfordring",
+                "lostTo": "{who} tapte en utfordring mot {aOther}",
+                "lost": "{who} tapte en utfordring",
+                "paired": "{who} kurtiserte {aOther}, og de ble et par",
+                "pairedAlone": "{who} kurtiserte og ble et par",
+                "courting": "{who} kurtiserer {aOther}",
+                "courtingAlone": "{who} kurtiserer",
+                "playing": "{who} leker"
+            }
         },
         "card": {
             "now": "Nå: {activity}",
@@ -1400,6 +1417,227 @@
             "deforested": "Mistet hjemmet sitt til hogst",
             "died": "Døde",
             "by": "av {name}"
+        },
+        "photoMode": {
+            "title": "Foto",
+            "close": "Lukk fotomodus",
+            "tapHint": "Trykk på et dyr for å fokusere på det",
+            "focusOn": "Fokus",
+            "eye": "Dyrets øye",
+            "thirds": "Rutenett",
+            "filters": "Filtre",
+            "light": "Lys",
+            "lens": "Linse",
+            "frame": "Ramme",
+            "hour": "Tid på dagen",
+            "now": "Nå",
+            "exposure": "Eksponering",
+            "zoom": "Linse",
+            "blur": "Uskarp bakgrunn",
+            "roll": "Helning",
+            "caption": "Dyrets navn",
+            "mark": "AnimalDex-merke",
+            "pro": "Pro",
+            "shutter": "Ta foto",
+            "share": "Del",
+            "save": "Lagre",
+            "copyLink": "Kopier lenke",
+            "copied": "Lenke kopiert",
+            "back": "Tilbake",
+            "seenOn": "Sett på AnimalDex Ark",
+            "filterNames": {
+                "natural": "Naturlig",
+                "golden": "Gyllen",
+                "bw": "S/H",
+                "vivid": "Levende",
+                "film": "Film",
+                "misty": "Disig",
+                "night": "Nattsyn"
+            },
+            "frameNames": {
+                "screen": "Full"
+            }
+        },
+        "clip": {
+            "label": "Klipp",
+            "filming": "Filmer {seconds} s…",
+            "making": "Lager klippet ditt…",
+            "title": "Et øyeblikk på AnimalDex Ark",
+            "text": "Ekte dyr, fanget av spillere, som lever sammen på Ark. Se direkte:",
+            "failed": "Denne nettleseren kan ikke filme Ark. Del lenken i stedet.",
+            "done": "Klipp lagret"
+        },
+        "proOffer": {
+            "steer_limit": "Tilbake i morgen. Med Pro er fangstene dine ubegrensede, så flere av dyrene dine kommer om bord.",
+            "upkeep_export": "Med Pro blir kjæledyrene, gårdsdyrene og zoodyrene dine gratis om bord, uten driftskostnader.",
+            "pair_full": "Paret er fullt. Med Pro er fangster ubegrensede: ta med en ny art om bord.",
+            "photo_filter": "Dette filteret følger med AnimalDex Pro.",
+            "photo_watermark": "Pro-foto kan være uten merket.",
+            "button": "Se Pro",
+            "close": "Lukk"
+        },
+        "steer": {
+            "practice": "Øving: ingenting her påvirker den delte Ark",
+            "live": "Utforsker",
+            "stop": "Stopp",
+            "stamina": "Utholdenhet",
+            "habitat": "Leveområde",
+            "sharedOnly": "bare i delt modus",
+            "keysHint": "WASD eller piltaster for å bevege deg · Shift for å løpe · Space på land: fly eller hopp, avhengig av art · E/Space opp, Q/C ned · 1-6 dens knapper · dra for å se deg rundt · Esc for å stoppe",
+            "actions": {
+                "hunt": "Jakt",
+                "court": "Kurtiser",
+                "eggs": "Spis egg",
+                "challenge": "Utfordre"
+            },
+            "buttons": {
+                "run": "Løp",
+                "up": "Opp",
+                "down": "Ned",
+                "fly": "Flakse",
+                "dive": "Dykk",
+                "takeoff": "Fly",
+                "land": "Land",
+                "dig": "Grav",
+                "climb": "Klatre",
+                "jump": "Hopp"
+            },
+            "blocked": {
+                "cant_swim": "Den kan ikke svømme der",
+                "cant_climb": "Den kan ikke klatre opp der",
+                "terrain": "Den kan ikke komme dit",
+                "steep": "For bratt",
+                "pen": "Det er en annen innhegning",
+                "paddle": "For langt å padle"
+            },
+            "notices": {
+                "slow": "Tilkoblingen din er treg",
+                "stumble": "Den snubler",
+                "one_way_drop": "Et fall den ikke kan klatre opp fra igjen",
+                "cant_climb": "Den kan ikke klatre opp der",
+                "cant_swim": "Den kan ikke svømme der",
+                "cant_fly": "Den kan ikke fly",
+                "enclosure": "Det er en annen innhegning"
+            },
+            "hunt": {
+                "lost": "Den mistet byttet",
+                "shelter": "Byttet nådde ly",
+                "spared": "Den lot byttet gå",
+                "wounded": "Byttet slapp unna, såret",
+                "caught": "Fanget",
+                "missed": "Bommet"
+            },
+            "refusal": {
+                "not_due": "Ikke ennå",
+                "cooling_down": "Den må hvile først",
+                "cap_reached": "Nok for i dag",
+                "not_here": "Ikke her",
+                "not_now": "Ikke akkurat nå"
+            },
+            "void": {
+                "off": "Spillerstyring var satt på pause, så handlingen skjedde ikke",
+                "late": "For sent: øyeblikket var forbi",
+                "hunter_gone": "Jegeren var borte",
+                "prey_gone": "Byttet var borte",
+                "island_changed": "De var ikke lenger på samme øy",
+                "hunter_fed": "Den hadde allerede spist",
+                "too_few": "For få av dens art er igjen til å jakte på"
+            },
+            "greyed": {
+                "spent": "For sliten til å slå til: la den hvile",
+                "noPrey": "Ingenting i nærheten som den spiser",
+                "noPartner": "Ingen make innen rekkevidde",
+                "noEggs": "Ingen egg innen rekkevidde som den spiser",
+                "noPlaymate": "Ingen lekekamerat i nærheten",
+                "hungryPlay": "For sulten til å leke",
+                "unsafePlay": "Ikke trygt å leke: fare i nærheten",
+                "noRival": "Ingen rival her",
+                "notSeason": "Ikke sesong",
+                "noFemale": "Ingen hunn i nærheten",
+                "tooYoung": "For ung til å utfordre"
+            },
+            "huntOn": "Jakt pågår: trykk igjen for å avbryte",
+            "goal": {
+                "hunter": "Streif rundt som den gjør, jakt på det den spiser, og la den hvile når utholdenheten er lav",
+                "explorer": "Streif rundt på øya som den gjør, og la den hvile når utholdenheten er lav"
+            },
+            "hunted": "En jeger er etter deg: løp for å komme unna!",
+            "sated": "Ikke sulten: den kan drepe, men spiser ikke",
+            "caughtSated": "Fanget, men den er ikke sulten: den lar kadaveret ligge",
+            "bond": "De ble et par: Ark avgjør ved neste yngling",
+            "challenge": {
+                "won": "Du vant: hun ser på",
+                "lost": "Han var sterkere: trekk deg tilbake"
+            },
+            "challenged": {
+                "won": "En rival slo deg: trekk deg tilbake",
+                "lost": "Du sto imot"
+            },
+            "prompts": {
+                "threat": "{name} er nær: kom deg unna",
+                "prey": "{name} innen rekkevidde: trykk på Jakt",
+                "partner": "{name} i nærheten: trykk på Kurtiser",
+                "courting": "{display} for {name}",
+                "outOfSeason": "{name} i nærheten, men ikke i sesong",
+                "rest": "Lav utholdenhet: stopp og la den hvile",
+                "hungry": "Sulten: følg den blå linjen til mat",
+                "eggs": "Egg i nærheten: trykk på Jakt",
+                "eatEggs": "Egg i nærheten: trykk på Spis egg",
+                "rival": "En rival, {name}, gjør seg klar: Stå imot (Utfordre) eller Trekk deg tilbake"
+            },
+            "nest": {
+                "going": "Den går mot eggene: styr for å ta over",
+                "left": "Lot eggene være",
+                "gone": "Eggene er borte",
+                "ate": "Spiste eggene",
+                "destroyed": "Tok eggene, men er ikke sulten: den lar dem ligge",
+                "drove": "Forelderen jagde den bort",
+                "stuck": "Kommer ikke til eggene herfra"
+            },
+            "steps": {
+                "title": "Slik spiller du",
+                "food": "Følg den blå linjen til mat",
+                "danger": "Rød linje: fare, hold avstand",
+                "partner": "Gul linje: en make. Kurtiser den for å få unger",
+                "rest": "Når utholdenheten er lav, stopp, så hviler den",
+                "ok": "Skjønner"
+            },
+            "lines": "Linjer",
+            "made": "Ferdig",
+            "moment": "En kort pause",
+            "stick": "Styrespak",
+            "senses": {
+                "sight": "Sett",
+                "smell": "Luktet",
+                "hearing": "Hørt",
+                "trail": "På sporet"
+            },
+            "remote": {
+                "line": "Styres av {name} · {doing}",
+                "aPlayer": "en spiller",
+                "moment": "tar en kort pause",
+                "doing": {
+                    "hunting": "Jakter",
+                    "stalking": "Lusker",
+                    "leaping": "Hopper",
+                    "silkLine": "På silketråden sin",
+                    "silkHang": "Henger i silketråden sin",
+                    "hanging": "Henger",
+                    "perched": "Sitter",
+                    "digging": "Graver",
+                    "resting": "Hviler",
+                    "shakingOff": "Rister av seg",
+                    "flying": "Flyr",
+                    "hovering": "Svever",
+                    "diving": "Dykker",
+                    "swimming": "Svømmer",
+                    "climbing": "Klatrer",
+                    "holdingOn": "Holder seg fast",
+                    "running": "Løper",
+                    "walking": "Går",
+                    "standing": "Står"
+                }
+            }
         }
     },
     "talkPage": {
