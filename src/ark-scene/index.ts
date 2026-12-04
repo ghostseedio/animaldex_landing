@@ -427,6 +427,7 @@ import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
+import {PeacockFans, TRAIN_FAN_CLIP, TRAIN_FAN_KINDS, trainFanOpen, trainRattle} from "@/ark-scene/peacock-fan";
 import {coatTint, MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
 import type {ArkCarcass} from "@/lib/ark-carcasses";
 import {carcassLook} from "@/ark-scene/carcass";
@@ -1404,6 +1405,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** STRUGGLE: the marks at a bite on a caught animal's coat (`blood-marks.ts`), behind `arkBlood`. */
     const bloodMarks = new BloodMarks();
     scene.add(bloodMarks.mesh);
+    /** PEACOCK TRAIN FAN: displaying peacocks' wheels (`peacock-fan.ts`). */
+    const peacockFans = new PeacockFans();
+    scene.add(peacockFans.mesh);
     // (PC-FEEL #10: spiders let down on their silk, steered or watched: their lines, `silk-threads.ts`.)
     const silkThreads = new SilkThreads();
     /** Other players' steered acts, named, until the live log takes them (`steeredRecords`). */
@@ -8139,7 +8143,9 @@ const walkOf = (slug: string): number => {
         const proneFeed = mealState === "feed_prone" && !recipeAct && clip("feed") ? {name: "feed", play: "loop" as const} : null;
         // (Lane STRUGGLE: a courtship's or a contest's act (`live-courts.ts`): its recipe state on the rig's own clip, its walks on the gait.)
         const courtState = entry.act?.court && entry.act.state && entry.act.state !== "walk" && entry.act.state !== "run" ? entry.act.state : null;
-        const recipeRaw = !state.flying && !reacted && (courtState || recipeAct || mealClip) ? recipeClip(sleepState(courtState ?? recipeAct?.state ?? mealClip), (name) => Boolean(clip(name)), rigs.get(slug)?.plan) : null;
+        // (PEACOCK TRAIN FAN: only a male raises a train, `peacock-fan.ts`; a peahen's display is the kind's own.)
+        const recipeHas = (name: string) => Boolean(clip(name)) && (name !== TRAIN_FAN_CLIP || sexLook(entry.animal.id, entry.animal.model_slug).sex === "male");
+        const recipeRaw = !state.flying && !reacted && (courtState || recipeAct || mealClip) ? recipeClip(sleepState(courtState ?? recipeAct?.state ?? mealClip), recipeHas, rigs.get(slug)?.plan) : null;
         // A rig with a sit (a pilot cat's or dog's) rests sitting up rather than lying, about half of them (by its own phase).
         // (Lane SIG5: never a bask: basking is lying broadside to the sun, a cat's loaf.)
         const fromRecipe = proneFeed ?? (recipeRaw?.name === "lie" && recipeAct?.state !== "bask" && mealState !== "feed_prone" && clip("sit") && entry.phase < 0.5 ? {...recipeRaw, name: "sit"} : recipeRaw);
@@ -10014,6 +10020,27 @@ const walkOf = (slug: string): number => {
             }
             if (eatingNear && mouth) mouthsDrawn.set(animal.id, {...mouthWorld(mouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null, headBone), t: worldMs()});
             else if (mouthsDrawn.size) mouthsDrawn.delete(animal.id);
+            // PEACOCK TRAIN FAN (`peacock-fan.ts`): a displaying peacock's wheel, on its raised train as its clip poses it now.
+            const train = level === "near" && rig?.train && state && TRAIN_FAN_KINDS[rig.slug] !== undefined ? rig.train : null;
+            const fanOpen = train ? peacockFans.openOf(animal.id, trainFanOpen(state) > 0.5, frameDt) : 0;
+            if (train && rig && state && fanOpen > 0.01) {
+                const fanA = mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute | undefined;
+                const fanB = mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute | undefined;
+                if (fanA && fanB) {
+                    const data = rig.data;
+                    const stride = rig.bones * 12;
+                    const live = rig.loco?.live.data ?? null;
+                    const a4 = [fanA.getX(index), fanA.getY(index), fanA.getZ(index), fanA.getW(index)];
+                    const b4 = [fanB.getX(index), fanB.getY(index), fanB.getZ(index), fanB.getW(index)];
+                    const rest = bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? -1) : -1;
+                    const boneAt = (bone: number): HeadBone => {
+                        const at = bone * 12;
+                        return {read: (row, k) => (row < -0.5 ? (live ? live[(Math.round(-row) - 1) * stride + at + k] ?? 0 : identity12[k]) : halfToFloat(data[Math.round(row) * stride + at + k] ?? 0)), a: a4, b: b4, rest};
+                    };
+                    const rattle = state.now.name === TRAIN_FAN_CLIP && !reducedMotion ? trainRattle(state.now.phase) : 0;
+                    peacockFans.add(matrix, boneAt(train.hips), train.rest, train.height, fanOpen, rattle, TRAIN_FAN_KINDS[rig.slug], entry.seed >>> 0);
+                }
+            }
             // The animal-look pass: wet (rain, a swim, in the water) and dust per animal; the near ones offered fur shells and their close-up skin.
             const sea = ARK_ENVIRONMENT.seaLevel.value;
             look.instance(mesh, index, {
@@ -15504,8 +15531,10 @@ const walkOf = (slug: string): number => {
         if (relayouts.queue.pending) relayouts.frame(performance.now(), viewAtRest());
         perf.lap("resting");
         bloodMarks.begin();
+        peacockFans.begin(performance.now() / 1000);
         updateInstances(elapsed);
         bloodMarks.end();
+        peacockFans.end();
         dust.step(now);
         liveliness.step(elapsed, worldMs(), camera, controls.target, scene.fog === fog ? fog : null, lighting.horizon, width, height, hoursNow(), () => (world ? entries.filter((e) => Boolean(e.sched)) : []), routeOf);
         perf.lap("particles");
@@ -17467,6 +17496,7 @@ const walkOf = (slug: string): number => {
             mealTraces.dispose();
             scentTrail.dispose();
             bloodMarks.dispose();
+            peacockFans.dispose();
             silkThreads.dispose();
             recipeScene.dispose();
             setNestSource(null);

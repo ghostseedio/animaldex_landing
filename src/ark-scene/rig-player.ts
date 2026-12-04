@@ -131,6 +131,11 @@ export type RigModel = {
     loco: LocoLayer | null;
     /** The wing chain for lane L2's flight (`locomotion/flight.ts` rigWingChain); null until L2 publishes it. */
     wings: RigWingChain | null;
+    /**
+     * PEACOCK TRAIN FAN (`peacock-fan.ts`): a rig with a `train_fan` clip, its hips texture bone (the wheel is carried by
+     * it), the wheel's hub at rest (its rump, `trainOf`) and the rig's standing height (model units). Absent otherwise.
+     */
+    train?: {hips: number; rest: [number, number, number]; height: number} | null;
     /** Last time it was drawn (seconds), for letting it go. */
     usedAt: number;
     /** The set's version string for this species' file (its manifest's `species[slug]`), for clips made on it. */
@@ -207,6 +212,39 @@ export function lookMasks(boneNames: readonly string[], neck: number, head: numb
         else if (neck >= 0 && under(i, neck)) neckMask |= lookBit(i);
     });
     return {neckMask, headMask};
+}
+
+/**
+ * PEACOCK TRAIN FAN: where a wheel stands on a rig with a `train_fan` clip (`RigModel.train`): at its rump, the rear of
+ * its body (the 2nd percentile along its length of the vertices its hips and chest carry most) at the height of its
+ * tail's joint (tail1's, where the clip raises the train; tail0's is the hips' own), carried by its hips. Measured: the
+ * Indian peafowl's rear is 0.15 of its height behind that joint, the green's 0.05, so no one offset serves.
+ */
+export function trainOf(clips: Record<string, unknown>, bones: readonly string[], restPivot: (name: string) => [number, number, number] | null, geometry: BufferGeometry): RigModel["train"] {
+    if (!clips.train_fan) return null;
+    const hips = bones.indexOf("hips");
+    const chest = bones.indexOf("chest");
+    const joint = restPivot(bones.includes("tail1") ? "tail1" : "tail0");
+    const position = geometry.getAttribute("position");
+    const joints = geometry.getAttribute("arkJoints");
+    const weights = geometry.getAttribute("arkWeights");
+    if (hips < 0 || !joint || !position || !joints || !weights) return null;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    const box = geometry.boundingBox!;
+    const zs: number[] = [];
+    for (let i = 0; i < position.count; i++) {
+        let best = 0;
+        let bone = -1;
+        for (let k = 0; k < 4; k++) {
+            const w = weights.getComponent(i, k);
+            if (w > best) [best, bone] = [w, Math.round(joints.getComponent(i, k))];
+        }
+        if (bone === hips || (chest >= 0 && bone === chest)) zs.push(position.getZ(i));
+    }
+    if (zs.length < 10) return null;
+    zs.sort((a, b) => a - b);
+    const rear = Math.min(zs[Math.floor(zs.length * 0.02)], joint[2]);
+    return {hips, rest: [joint[0], joint[1], rear], height: box.max.y - box.min.y};
 }
 
 /**
@@ -717,6 +755,7 @@ export class RigLibrary {
             grips,
             loco,
             wings: rigWingChain(extras.bones, restPivot),
+            train: trainOf(clips, extras.bones, restPivot, geometry),
             usedAt: 0,
             version: set.index[slug],
             posedLie,
@@ -1662,8 +1701,10 @@ export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
     wing_dry: {clips: ["groom"], play: "loop"},
     call: {clips: ["call"], play: "loop"},
     pushup: {clips: ["display", "call"], play: "loop"},
-    display: {clips: ["display"], play: "loop"},
-    dance: {clips: ["display"], play: "loop"},
+    // (PEACOCK TRAIN FAN: a peacock raises its train and the scene draws the wheel on it, `peacock-fan.ts`; males only,
+    // the scene's own filter. Only the peafowl rigs have it.)
+    display: {clips: ["train_fan", "display"], play: "loop"},
+    dance: {clips: ["train_fan", "display"], play: "loop"},
     strike: {clips: ["strike"], play: "once"},
     swipe: {clips: ["strike"], play: "once"},
     scoop: {clips: ["strike"], play: "once"},
