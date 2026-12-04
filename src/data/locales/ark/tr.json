@@ -294,7 +294,27 @@
                 "climb": "yukarı kaçış",
                 "mimicry": "taklit"
             },
-            "endedUnknown": "Öldü, neden bilinmiyor"
+            "endedUnknown": "Öldü, neden bilinmiyor",
+            "practise": {
+                "line": "{animal} Gücünü pratik yap: sen yönlendirmediğinde daha keskin bir avcı olur ve yakalanması daha zor hâle gelir",
+                "hunter": "{animal} Gücünü pratik yap: sen yönlendirmediğinde daha keskin bir avcı olur",
+                "prey": "{animal} Gücünü pratik yap: sen yönlendirmediğinde yakalanması daha zor hâle gelir",
+                "boost": "Pratik yapıldı: daha keskin",
+                "button": "Pratik yap"
+            },
+            "setting": {
+                "wild": "Vahşi",
+                "zoo": "Hayvanat bahçesi",
+                "domestic": "Evcil",
+                "farm": "Çiftlik",
+                "freeRanging": "Serbest dolaşan",
+                "whyItSays": "Neden {setting} diyor",
+                "wildIntro": "AnimalDex bunu Vahşi olarak etiketledi çünkü sahne insan tarafından yönetilen bir ortamdan çok doğal yaşam alanına benziyordu.",
+                "zooIntro": "AnimalDex bunu Hayvanat bahçesi olarak etiketledi çünkü sahne esaret veya kafes benzeri bir ortama işaret ediyordu.",
+                "domesticIntro": "AnimalDex bunu Evcil olarak etiketledi çünkü fotoğraf açık vahşi yaşam alanından çok insan tarafından bakılan veya inşa edilmiş bir ortama benziyordu.",
+                "farmIntro": "AnimalDex bunu Çiftlik olarak etiketledi çünkü sahne yönetilen ve hayvancılığa yönelik görünüyordu.",
+                "done": "Bitti"
+            }
         },
         "replay": {
             "title": "Sen yokken",

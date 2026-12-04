@@ -294,7 +294,27 @@
                 "climb": "vlucht omhoog",
                 "mimicry": "mimicry"
             },
-            "endedUnknown": "Gestorven, oorzaak onbekend"
+            "endedUnknown": "Gestorven, oorzaak onbekend",
+            "practise": {
+                "line": "Oefen de Kracht van {animal} zodat hij een scherpere jager wordt en moeilijker te vangen is wanneer je hem niet bestuurt",
+                "hunter": "Oefen de Kracht van {animal} zodat hij een scherpere jager wordt wanneer je hem niet bestuurt",
+                "prey": "Oefen de Kracht van {animal} zodat hij moeilijker te vangen is wanneer je hem niet bestuurt",
+                "boost": "Geoefend: scherper",
+                "button": "Oefenen"
+            },
+            "setting": {
+                "wild": "Wild",
+                "zoo": "Dierentuin",
+                "domestic": "Huisdier",
+                "farm": "Boerderij",
+                "freeRanging": "Vrij levend",
+                "whyItSays": "Waarom er {setting} staat",
+                "wildIntro": "AnimalDex heeft dit gelabeld als Wild omdat de scène meer leek op een natuurlijk leefgebied dan op een door mensen beheerde omgeving.",
+                "zooIntro": "AnimalDex heeft dit gelabeld als Dierentuin omdat de scène wees op gevangenschap of een omgeving die op een verblijf leek.",
+                "domesticIntro": "AnimalDex heeft dit gelabeld als Huisdier omdat de foto meer leek op een door mensen onderhouden of gebouwde omgeving dan op open wild leefgebied.",
+                "farmIntro": "AnimalDex heeft dit gelabeld als Boerderij omdat de scène beheerd en op vee gericht leek.",
+                "done": "Klaar"
+            }
         },
         "replay": {
             "title": "Terwijl je weg was",

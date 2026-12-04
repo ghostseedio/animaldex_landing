@@ -294,7 +294,27 @@
                 "climb": "melarikan diri ke atas",
                 "mimicry": "mimikri"
             },
-            "endedUnknown": "Mati, punca tidak diketahui"
+            "endedUnknown": "Mati, punca tidak diketahui",
+            "practise": {
+                "line": "Latih Kuasa {animal} untuk menjadikannya pemburu yang lebih mahir dan lebih sukar ditangkap apabila anda tidak mengawalnya",
+                "hunter": "Latih Kuasa {animal} untuk menjadikannya pemburu yang lebih mahir apabila anda tidak mengawalnya",
+                "prey": "Latih Kuasa {animal} untuk menjadikannya lebih sukar ditangkap apabila anda tidak mengawalnya",
+                "boost": "Dilatih: lebih mahir",
+                "button": "Latih"
+            },
+            "setting": {
+                "wild": "Liar",
+                "zoo": "Zoo",
+                "domestic": "Domestik",
+                "farm": "Ladang",
+                "freeRanging": "Bebas Berkeliaran",
+                "whyItSays": "Mengapa ia menyatakan {setting}",
+                "wildIntro": "AnimalDex melabelkan ini sebagai Liar kerana latar kelihatan lebih seperti habitat semula jadi berbanding persekitaran terurus manusia.",
+                "zooIntro": "AnimalDex melabelkan ini sebagai Zoo kerana latar mencadangkan penawanan atau persekitaran seperti kurungan.",
+                "domesticIntro": "AnimalDex melabelkan ini sebagai Domestik kerana foto kelihatan lebih seperti persekitaran yang dijaga atau dibina manusia berbanding habitat liar terbuka.",
+                "farmIntro": "AnimalDex melabelkan ini sebagai Ladang kerana latar kelihatan terurus dan berorientasikan ternakan.",
+                "done": "Selesai"
+            }
         },
         "replay": {
             "title": "Semasa anda tiada",

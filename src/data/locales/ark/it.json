@@ -294,7 +294,27 @@
                 "climb": "fuga verso l'alto",
                 "mimicry": "imitazione"
             },
-            "endedUnknown": "Morto, causa sconosciuta"
+            "endedUnknown": "Morto, causa sconosciuta",
+            "practise": {
+                "line": "Pratica il Potere di {animal} per renderlo un cacciatore più abile e più difficile da catturare quando non lo controlli tu",
+                "hunter": "Pratica il Potere di {animal} per renderlo un cacciatore più abile quando non lo controlli tu",
+                "prey": "Pratica il Potere di {animal} per renderlo più difficile da catturare quando non lo controlli tu",
+                "boost": "Praticato: più abile",
+                "button": "Praticalo"
+            },
+            "setting": {
+                "wild": "Selvatico",
+                "zoo": "Zoo",
+                "domestic": "Domestico",
+                "farm": "Fattoria",
+                "freeRanging": "Allo stato libero",
+                "whyItSays": "Perché «{setting}»",
+                "wildIntro": "AnimalDex ha etichettato questa foto come «Selvatico» perché la scena somigliava più a un habitat naturale che a un ambiente gestito dall'uomo.",
+                "zooIntro": "AnimalDex ha etichettato questa foto come «Zoo» perché la scena suggeriva cattività o un ambiente simile a un recinto.",
+                "domesticIntro": "AnimalDex ha etichettato questa foto come «Domestico» perché sembrava più un ambiente tenuto o costruito dall'uomo che un habitat selvatico aperto.",
+                "farmIntro": "AnimalDex ha etichettato questa foto come «Fattoria» perché la scena sembrava gestita e orientata all'allevamento.",
+                "done": "Fine"
+            }
         },
         "replay": {
             "title": "Mentre eri via",

@@ -294,7 +294,27 @@
                 "climb": "thoát lên cao",
                 "mimicry": "bắt chước"
             },
-            "endedUnknown": "Chết, không rõ nguyên nhân"
+            "endedUnknown": "Chết, không rõ nguyên nhân",
+            "practise": {
+                "line": "Luyện tập Năng lực của {animal} để nó săn mồi sắc bén hơn và khó bị bắt hơn khi bạn không điều khiển nó",
+                "hunter": "Luyện tập Năng lực của {animal} để nó săn mồi sắc bén hơn khi bạn không điều khiển nó",
+                "prey": "Luyện tập Năng lực của {animal} để nó khó bị bắt hơn khi bạn không điều khiển nó",
+                "boost": "Đã luyện tập: sắc bén hơn",
+                "button": "Luyện tập"
+            },
+            "setting": {
+                "wild": "Hoang dã",
+                "zoo": "Sở thú",
+                "domestic": "Thuần hóa",
+                "farm": "Nông trại",
+                "freeRanging": "Sống tự do",
+                "whyItSays": "Vì sao ghi là {setting}",
+                "wildIntro": "AnimalDex gắn nhãn đây là Hoang dã vì khung cảnh trông giống môi trường sống tự nhiên hơn là bối cảnh do con người quản lý.",
+                "zooIntro": "AnimalDex gắn nhãn đây là Sở thú vì khung cảnh cho thấy sự nuôi nhốt hoặc môi trường giống khu nuôi nhốt.",
+                "domesticIntro": "AnimalDex gắn nhãn đây là Thuần hóa vì ảnh trông giống môi trường do con người nuôi giữ hoặc xây dựng hơn là môi trường sống hoang dã rộng mở.",
+                "farmIntro": "AnimalDex gắn nhãn đây là Nông trại vì khung cảnh trông được quản lý và hướng tới gia súc.",
+                "done": "Xong"
+            }
         },
         "replay": {
             "title": "Trong lúc bạn vắng mặt",

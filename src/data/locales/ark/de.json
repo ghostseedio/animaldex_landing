@@ -294,7 +294,27 @@
                 "climb": "Flucht nach oben",
                 "mimicry": "Mimikry"
             },
-            "endedUnknown": "Gestorben, Ursache unbekannt"
+            "endedUnknown": "Gestorben, Ursache unbekannt",
+            "practise": {
+                "line": "Übe die Kraft von {animal}, damit es ein geschickterer Jäger und schwerer zu fangen wird, wenn du es nicht selbst steuerst",
+                "hunter": "Übe die Kraft von {animal}, damit es ein geschickterer Jäger wird, wenn du es nicht selbst steuerst",
+                "prey": "Übe die Kraft von {animal}, damit es schwerer zu fangen ist, wenn du es nicht selbst steuerst",
+                "boost": "Geübt: schärfer",
+                "button": "Üben"
+            },
+            "setting": {
+                "wild": "Wild",
+                "zoo": "Zoo",
+                "domestic": "Haus",
+                "farm": "Farm",
+                "freeRanging": "Freilebend",
+                "whyItSays": "Warum hier {setting} steht",
+                "wildIntro": "AnimalDex hat dies als Wild eingestuft, weil die Szene eher wie natürlicher Lebensraum wirkte als eine von Menschen bewirtschaftete Umgebung.",
+                "zooIntro": "AnimalDex hat dies als Zoo eingestuft, weil die Szene auf Gefangenschaft oder eine gehegeähnliche Umgebung hindeutete.",
+                "domesticIntro": "AnimalDex hat dies als Haus eingestuft, weil das Foto eher wie eine von Menschen gehaltene oder gebaute Umgebung aussah als offener Wildlebensraum.",
+                "farmIntro": "AnimalDex hat dies als Farm eingestuft, weil die Szene bewirtschaftet und nutztierorientiert wirkte.",
+                "done": "Fertig"
+            }
         },
         "replay": {
             "title": "Während du weg warst",

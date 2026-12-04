@@ -294,7 +294,27 @@
                 "climb": "向上逃离",
                 "mimicry": "拟态"
             },
-            "endedUnknown": "死亡，原因不明"
+            "endedUnknown": "死亡，原因不明",
+            "practise": {
+                "line": "练习{animal}的能力，让它在你不操控时成为更敏锐的猎手，也更难被抓到",
+                "hunter": "练习{animal}的能力，让它在你不操控时成为更敏锐的猎手",
+                "prey": "练习{animal}的能力，让它在你不操控时更难被抓到",
+                "boost": "已练习：更敏锐",
+                "button": "练习"
+            },
+            "setting": {
+                "wild": "野生",
+                "zoo": "动物园",
+                "domestic": "家养",
+                "farm": "农场",
+                "freeRanging": "自由活动",
+                "whyItSays": "为什么显示为{setting}",
+                "wildIntro": "AnimalDex 将其标记为“野生”，因为该场景看起来更像自然栖息地，而非人工管理的环境。",
+                "zooIntro": "AnimalDex 将其标记为“动物园”，因为该场景显示为圈养或类似围栏的环境。",
+                "domesticIntro": "AnimalDex 将其标记为“家养”，因为照片看起来更像人工饲养或建造的环境，而非开阔的野生栖息地。",
+                "farmIntro": "AnimalDex 将其标记为“农场”，因为该场景看起来像是人工管理、以牲畜为主的环境。",
+                "done": "完成"
+            }
         },
         "replay": {
             "title": "你不在的时候",

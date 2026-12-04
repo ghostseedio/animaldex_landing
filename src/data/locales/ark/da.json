@@ -294,7 +294,27 @@
                 "climb": "flugt opad",
                 "mimicry": "mimikry"
             },
-            "endedUnknown": "Døde, årsag ukendt"
+            "endedUnknown": "Døde, årsag ukendt",
+            "practise": {
+                "line": "Øv Kraften hos {animal}, så det bliver en skarpere jæger og sværere at fange, når du ikke selv styrer det",
+                "hunter": "Øv Kraften hos {animal}, så det bliver en skarpere jæger, når du ikke selv styrer det",
+                "prey": "Øv Kraften hos {animal}, så det bliver sværere at fange, når du ikke selv styrer det",
+                "boost": "Øvet: skarpere",
+                "button": "Øv det"
+            },
+            "setting": {
+                "wild": "Vild",
+                "zoo": "Zoo",
+                "domestic": "Husdyr",
+                "farm": "Gård",
+                "freeRanging": "Frittlevende",
+                "whyItSays": "Hvorfor der står {setting}",
+                "wildIntro": "AnimalDex mærkede dette som Vild, fordi scenen lignede mere naturligt habitat end et menneskeforvaltet miljø.",
+                "zooIntro": "AnimalDex mærkede dette som Zoo, fordi scenen antydede fangenskab eller et indhegningslignende miljø.",
+                "domesticIntro": "AnimalDex mærkede dette som Husdyr, fordi billedet lignede mere et menneskeholdt eller bygget miljø end åbent, vildt habitat.",
+                "farmIntro": "AnimalDex mærkede dette som Gård, fordi scenen så forvaltet og husdyrorienteret ud.",
+                "done": "Udført"
+            }
         },
         "replay": {
             "title": "Mens du var væk",

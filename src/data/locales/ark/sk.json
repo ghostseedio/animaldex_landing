@@ -294,7 +294,27 @@
                 "climb": "únik nahor",
                 "mimicry": "mimikry"
             },
-            "endedUnknown": "Zomrelo, príčina neznáma"
+            "endedUnknown": "Zomrelo, príčina neznáma",
+            "practise": {
+                "line": "{animal}: precvičuj jeho Silu, aby bol šikovnejším lovcom a ťažšie sa dal chytiť, keď ho neriadiš",
+                "hunter": "{animal}: precvičuj jeho Silu, aby bol šikovnejším lovcom, keď ho neriadiš",
+                "prey": "{animal}: precvičuj jeho Silu, aby sa ťažšie dal chytiť, keď ho neriadiš",
+                "boost": "Precvičené: šikovnejšie",
+                "button": "Precvičiť"
+            },
+            "setting": {
+                "wild": "Divoké",
+                "zoo": "Zoo",
+                "domestic": "Domáce",
+                "farm": "Hospodárske",
+                "freeRanging": "Voľne žijúce",
+                "whyItSays": "Prečo je uvedené {setting}",
+                "wildIntro": "AnimalDex toto označil ako Divoké, pretože scéna pôsobila skôr ako prirodzené prostredie než prostredie spravované človekom.",
+                "zooIntro": "AnimalDex toto označil ako Zoo, pretože scéna naznačovala zajatie alebo prostredie podobné výbehu.",
+                "domesticIntro": "AnimalDex toto označil ako Domáce, pretože fotka pôsobila skôr ako prostredie udržiavané alebo vybudované človekom než otvorené divoké prostredie.",
+                "farmIntro": "AnimalDex toto označil ako Hospodárske, pretože scéna pôsobila ako spravované prostredie zamerané na hospodárske zvieratá.",
+                "done": "Hotovo"
+            }
         },
         "replay": {
             "title": "Počas tvojej neprítomnosti",

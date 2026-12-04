@@ -294,7 +294,27 @@
                 "climb": "bijeg prema gore",
                 "mimicry": "mimikrija"
             },
-            "endedUnknown": "Uginula, uzrok nepoznat"
+            "endedUnknown": "Uginula, uzrok nepoznat",
+            "practise": {
+                "line": "Vježbaj Moć životinje {animal} da bude spretnija u lovu i da je teže uloviti kad njome ne upravljaš",
+                "hunter": "Vježbaj Moć životinje {animal} da bude spretnija u lovu kad njome ne upravljaš",
+                "prey": "Vježbaj Moć životinje {animal} da je teže uloviti kad njome ne upravljaš",
+                "boost": "Vježbano: spretnije",
+                "button": "Vježbaj"
+            },
+            "setting": {
+                "wild": "Divlje",
+                "zoo": "Zoo",
+                "domestic": "Domaće",
+                "farm": "Farma",
+                "freeRanging": "Slobodno živuće",
+                "whyItSays": "Zašto piše „{setting}”",
+                "wildIntro": "AnimalDex je ovu fotografiju označio kao „Divlje” jer je scena više nalikovala prirodnom staništu nego prostoru kojim upravljaju ljudi.",
+                "zooIntro": "AnimalDex je ovu fotografiju označio kao „Zoo” jer je scena upućivala na zatočeništvo ili okruženje nalik ogradi.",
+                "domesticIntro": "AnimalDex je ovu fotografiju označio kao „Domaće” jer je izgledala više kao okruženje koje su ljudi uredili ili izgradili nego kao otvoreno divlje stanište.",
+                "farmIntro": "AnimalDex je ovu fotografiju označio kao „Farma” jer je scena djelovala uređeno i usmjereno na stoku.",
+                "done": "Gotovo"
+            }
         },
         "replay": {
             "title": "Dok te nije bilo",

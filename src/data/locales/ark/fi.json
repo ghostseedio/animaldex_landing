@@ -294,7 +294,27 @@
                 "climb": "pako ylöspäin",
                 "mimicry": "mimikry"
             },
-            "endedUnknown": "Kuoli, syy tuntematon"
+            "endedUnknown": "Kuoli, syy tuntematon",
+            "practise": {
+                "line": "Harjoittele lajin {animal} Voimaa, niin siitä tulee taitavampi metsästäjä ja vaikeammin pyydystettävä, kun et ohjaa sitä itse",
+                "hunter": "Harjoittele lajin {animal} Voimaa, niin siitä tulee taitavampi metsästäjä, kun et ohjaa sitä itse",
+                "prey": "Harjoittele lajin {animal} Voimaa, niin siitä tulee vaikeammin pyydystettävä, kun et ohjaa sitä itse",
+                "boost": "Harjoiteltu: terävämpi",
+                "button": "Harjoittele sitä"
+            },
+            "setting": {
+                "wild": "Villi",
+                "zoo": "Eläintarha",
+                "domestic": "Kotieläin",
+                "farm": "Maatila",
+                "freeRanging": "Vapaana elävä",
+                "whyItSays": "Miksi siinä lukee {setting}",
+                "wildIntro": "AnimalDex merkitsi tämän Villiksi, koska näkymä vaikutti enemmän luonnolliselta elinympäristöltä kuin ihmisen hallinnoimalta ympäristöltä.",
+                "zooIntro": "AnimalDex merkitsi tämän Eläintarhaksi, koska näkymä viittasi vankeuteen tai tarhamaiseen ympäristöön.",
+                "domesticIntro": "AnimalDex merkitsi tämän Kotieläimeksi, koska kuva näytti enemmän ihmisen ylläpitämältä tai rakennetulta ympäristöltä kuin avoimelta villiltä elinympäristöltä.",
+                "farmIntro": "AnimalDex merkitsi tämän Maatilaksi, koska näkymä vaikutti hallinnoidulta ja karjapainotteiselta.",
+                "done": "Valmis"
+            }
         },
         "replay": {
             "title": "Sillä aikaa kun olit poissa",

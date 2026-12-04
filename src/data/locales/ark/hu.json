@@ -294,7 +294,27 @@
                 "climb": "menekülés felfelé",
                 "mimicry": "mimikri"
             },
-            "endedUnknown": "Elpusztult, az ok ismeretlen"
+            "endedUnknown": "Elpusztult, az ok ismeretlen",
+            "practise": {
+                "line": "Gyakorold {animal} Erejét, hogy ügyesebb vadász legyen, és nehezebb legyen elkapni, amikor nem te irányítod",
+                "hunter": "Gyakorold {animal} Erejét, hogy ügyesebb vadász legyen, amikor nem te irányítod",
+                "prey": "Gyakorold {animal} Erejét, hogy nehezebb legyen elkapni, amikor nem te irányítod",
+                "boost": "Gyakorolva: élesebb",
+                "button": "Gyakorold"
+            },
+            "setting": {
+                "wild": "Vadon",
+                "zoo": "Állatkert",
+                "domestic": "Házi",
+                "farm": "Farm",
+                "freeRanging": "Szabadon élő",
+                "whyItSays": "Miért „{setting}”",
+                "wildIntro": "Az AnimalDex azért jelölte meg ezt a fotót „Vadon” címkével, mert a jelenet inkább természetes élőhelyre hasonlított, mint ember által kezelt környezetre.",
+                "zooIntro": "Az AnimalDex azért jelölte meg ezt a fotót „Állatkert” címkével, mert a jelenet fogságra vagy kifutószerű környezetre utalt.",
+                "domesticIntro": "Az AnimalDex azért jelölte meg ezt a fotót „Házi” címkével, mert a fotó inkább ember által tartott vagy épített környezetnek tűnt, mint nyílt vad élőhelynek.",
+                "farmIntro": "Az AnimalDex azért jelölte meg ezt a fotót „Farm” címkével, mert a jelenet gondozottnak és haszonállat-központúnak tűnt.",
+                "done": "Kész"
+            }
         },
         "replay": {
             "title": "Amíg távol voltál",

@@ -294,7 +294,27 @@
                 "climb": "fuga para cima",
                 "mimicry": "mimetismo"
             },
-            "endedUnknown": "Morreu, causa desconhecida"
+            "endedUnknown": "Morreu, causa desconhecida",
+            "practise": {
+                "line": "{animal}: pratique o Poder dele para torná-lo um caçador mais afiado e mais difícil de pegar quando você não o estiver controlando",
+                "hunter": "{animal}: pratique o Poder dele para torná-lo um caçador mais afiado quando você não o estiver controlando",
+                "prey": "{animal}: pratique o Poder dele para torná-lo mais difícil de pegar quando você não o estiver controlando",
+                "boost": "Praticado: mais afiado",
+                "button": "Praticar"
+            },
+            "setting": {
+                "wild": "Selvagem",
+                "zoo": "Zoológico",
+                "domestic": "Doméstico",
+                "farm": "Fazenda",
+                "freeRanging": "Vida livre",
+                "whyItSays": "Por que diz {setting}",
+                "wildIntro": "O AnimalDex marcou isto como Selvagem porque a cena parecia mais um habitat natural do que um ambiente administrado por humanos.",
+                "zooIntro": "O AnimalDex marcou isto como Zoológico porque a cena sugeriu cativeiro ou um ambiente do tipo recinto.",
+                "domesticIntro": "O AnimalDex marcou isto como Doméstico porque a foto parecia mais um ambiente mantido ou construído por humanos do que um habitat selvagem aberto.",
+                "farmIntro": "O AnimalDex marcou isto como Fazenda porque a cena parecia administrada e voltada para gado.",
+                "done": "Concluído"
+            }
         },
         "replay": {
             "title": "Enquanto você estava fora",

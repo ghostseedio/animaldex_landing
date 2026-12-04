@@ -294,7 +294,27 @@
                 "climb": "flykt uppåt",
                 "mimicry": "mimikry"
             },
-            "endedUnknown": "Dog, orsak okänd"
+            "endedUnknown": "Dog, orsak okänd",
+            "practise": {
+                "line": "Öva på Kraften hos {animal} så att den blir en vassare jägare och svårare att fånga när du inte styr den",
+                "hunter": "Öva på Kraften hos {animal} så att den blir en vassare jägare när du inte styr den",
+                "prey": "Öva på Kraften hos {animal} så att den blir svårare att fånga när du inte styr den",
+                "boost": "Övat: vassare",
+                "button": "Öva"
+            },
+            "setting": {
+                "wild": "Vild",
+                "zoo": "Djurpark",
+                "domestic": "Tam",
+                "farm": "Gård",
+                "freeRanging": "Frilevande",
+                "whyItSays": "Varför det står {setting}",
+                "wildIntro": "AnimalDex taggade det här som Vild eftersom scenen såg mer ut som naturlig livsmiljö än en människostyrd miljö.",
+                "zooIntro": "AnimalDex taggade det här som Djurpark eftersom scenen tydde på fångenskap eller en inhägnadsliknande miljö.",
+                "domesticIntro": "AnimalDex taggade det här som Tam eftersom fotot såg mer ut som en människohållen eller byggd miljö än öppen vild livsmiljö.",
+                "farmIntro": "AnimalDex taggade det här som Gård eftersom scenen såg hanterad och boskapsinriktad ut.",
+                "done": "Klar"
+            }
         },
         "replay": {
             "title": "Medan du var borta",

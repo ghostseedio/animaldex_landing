@@ -294,7 +294,27 @@
                 "climb": "위로 도망",
                 "mimicry": "의태"
             },
-            "endedUnknown": "죽음, 원인 알 수 없음"
+            "endedUnknown": "죽음, 원인 알 수 없음",
+            "practise": {
+                "line": "{animal}의 파워를 실천하면, 직접 조종하지 않을 때 더 날카로운 사냥꾼이 되고 잡히기도 더 어려워져요",
+                "hunter": "{animal}의 파워를 실천하면, 직접 조종하지 않을 때 더 날카로운 사냥꾼이 돼요",
+                "prey": "{animal}의 파워를 실천하면, 직접 조종하지 않을 때 잡히기 더 어려워져요",
+                "boost": "실천함: 더 날카로움",
+                "button": "실천하기"
+            },
+            "setting": {
+                "wild": "야생",
+                "zoo": "동물원",
+                "domestic": "가정",
+                "farm": "농장",
+                "freeRanging": "자유 방목",
+                "whyItSays": "‘{setting}’ 표시 이유",
+                "wildIntro": "장면이 사람이 관리하는 곳보다 자연 서식지에 가까워 보여서 AnimalDex가 이 사진을 ‘야생’으로 표시했어요.",
+                "zooIntro": "장면이 사육 상태나 우리 같은 환경을 떠올리게 해서 AnimalDex가 이 사진을 ‘동물원’으로 표시했어요.",
+                "domesticIntro": "사진이 탁 트인 야생 서식지보다 사람이 키우거나 만든 환경에 가까워 보여서 AnimalDex가 이 사진을 ‘가정’으로 표시했어요.",
+                "farmIntro": "장면이 관리되는 가축 중심 환경처럼 보여서 AnimalDex가 이 사진을 ‘농장’으로 표시했어요.",
+                "done": "완료"
+            }
         },
         "replay": {
             "title": "자리를 비운 사이에",

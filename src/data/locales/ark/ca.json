@@ -294,7 +294,27 @@
                 "climb": "fugida cap amunt",
                 "mimicry": "mimetisme"
             },
-            "endedUnknown": "Va morir, causa desconeguda"
+            "endedUnknown": "Va morir, causa desconeguda",
+            "practise": {
+                "line": "Practica el Poder de l'animal {animal} perquè sigui més hàbil caçant i més difícil d'atrapar quan no el dirigeixes tu",
+                "hunter": "Practica el Poder de l'animal {animal} perquè sigui un caçador més hàbil quan no el dirigeixes tu",
+                "prey": "Practica el Poder de l'animal {animal} perquè sigui més difícil d'atrapar quan no el dirigeixes tu",
+                "boost": "Practicat: més afinat",
+                "button": "Practica'l"
+            },
+            "setting": {
+                "wild": "Salvatge",
+                "zoo": "Zoo",
+                "domestic": "Domèstic",
+                "farm": "Granja",
+                "freeRanging": "En llibertat",
+                "whyItSays": "Per què diu {setting}",
+                "wildIntro": "AnimalDex ho ha etiquetat com a Salvatge perquè l'escena semblava més un hàbitat natural que un entorn gestionat per humans.",
+                "zooIntro": "AnimalDex ho ha etiquetat com a Zoo perquè l'escena suggeria captivitat o un entorn similar a un recinte.",
+                "domesticIntro": "AnimalDex ho ha etiquetat com a Domèstic perquè la foto semblava més un entorn mantingut o construït per humans que un hàbitat salvatge obert.",
+                "farmIntro": "AnimalDex ho ha etiquetat com a Granja perquè l'escena semblava gestionada i orientada al bestiar.",
+                "done": "Fet"
+            }
         },
         "replay": {
             "title": "Mentre no hi eres",

@@ -294,7 +294,27 @@
                 "climb": "fuite vers le haut",
                 "mimicry": "mimétisme"
             },
-            "endedUnknown": "Mort, cause inconnue"
+            "endedUnknown": "Mort, cause inconnue",
+            "practise": {
+                "line": "Pratique le Pouvoir de {animal} pour en faire un chasseur plus affûté et le rendre plus difficile à attraper quand tu ne le contrôles pas",
+                "hunter": "Pratique le Pouvoir de {animal} pour en faire un chasseur plus affûté quand tu ne le contrôles pas",
+                "prey": "Pratique le Pouvoir de {animal} pour le rendre plus difficile à attraper quand tu ne le contrôles pas",
+                "boost": "Pratiqué : plus affûté",
+                "button": "Pratique-le"
+            },
+            "setting": {
+                "wild": "Sauvage",
+                "zoo": "Zoo",
+                "domestic": "Domestique",
+                "farm": "Ferme",
+                "freeRanging": "En liberté",
+                "whyItSays": "Pourquoi « {setting} »",
+                "wildIntro": "AnimalDex a classé cette photo comme « Sauvage », car la scène ressemblait plus à un habitat naturel qu'à un cadre géré par l'humain.",
+                "zooIntro": "AnimalDex a classé cette photo comme « Zoo », car la scène évoquait la captivité ou un lieu semblable à un enclos.",
+                "domesticIntro": "AnimalDex a classé cette photo comme « Domestique », car elle ressemblait plus à un lieu entretenu ou construit par l'humain qu'à un habitat sauvage ouvert.",
+                "farmIntro": "AnimalDex a classé cette photo comme « Ferme », car la scène avait l'air aménagée et tournée vers l'élevage.",
+                "done": "Terminé"
+            }
         },
         "replay": {
             "title": "Pendant votre absence",

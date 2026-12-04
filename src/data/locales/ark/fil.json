@@ -294,7 +294,27 @@
                 "climb": "pagtakas pataas",
                 "mimicry": "panggagaya"
             },
-            "endedUnknown": "Namatay, hindi alam ang sanhi"
+            "endedUnknown": "Namatay, hindi alam ang sanhi",
+            "practise": {
+                "line": "Ipraktis ang Kapangyarihan ng {animal} para maging mas mahusay na mangangaso at mas mahirap mahuli kapag hindi mo ito kinokontrol",
+                "hunter": "Ipraktis ang Kapangyarihan ng {animal} para maging mas mahusay na mangangaso kapag hindi mo ito kinokontrol",
+                "prey": "Ipraktis ang Kapangyarihan ng {animal} para mas mahirap itong mahuli kapag hindi mo ito kinokontrol",
+                "boost": "Napraktis: mas matalas",
+                "button": "Ipraktis ito"
+            },
+            "setting": {
+                "wild": "Ligaw",
+                "zoo": "Zoo",
+                "domestic": "Alaga",
+                "farm": "Bukid",
+                "freeRanging": "Malayang Gumagala",
+                "whyItSays": "Bakit Sinasabing {setting}",
+                "wildIntro": "Tinag ito ng AnimalDex bilang Ligaw dahil mas mukhang natural na tirahan ang eksena kaysa lugar na pinamamahalaan ng tao.",
+                "zooIntro": "Tinag ito ng AnimalDex bilang Zoo dahil iminumungkahi ng eksena ang pagkabihag o isang kapaligirang parang kulungan.",
+                "domesticIntro": "Tinag ito ng AnimalDex bilang Alaga dahil mas mukhang kapaligirang inaalagaan o itinayo ng tao ang larawan kaysa bukas na ligaw na tirahan.",
+                "farmIntro": "Tinag ito ng AnimalDex bilang Bukid dahil mukhang pinamamahalaan at nakatuon-sa-alagang-hayupan ang eksena.",
+                "done": "Tapos"
+            }
         },
         "replay": {
             "title": "Habang wala ka",

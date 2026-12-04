@@ -294,7 +294,27 @@
                 "climb": "fugă în sus",
                 "mimicry": "mimetism"
             },
-            "endedUnknown": "A murit, cauză necunoscută"
+            "endedUnknown": "A murit, cauză necunoscută",
+            "practise": {
+                "line": "{animal}: exersează-i Puterea ca să devină un vânător mai iscusit și mai greu de prins atunci când nu îl controlezi tu",
+                "hunter": "{animal}: exersează-i Puterea ca să devină un vânător mai iscusit atunci când nu îl controlezi tu",
+                "prey": "{animal}: exersează-i Puterea ca să fie mai greu de prins atunci când nu îl controlezi tu",
+                "boost": "Exersat: mai iscusit",
+                "button": "Exersează"
+            },
+            "setting": {
+                "wild": "Sălbatic",
+                "zoo": "Zoo",
+                "domestic": "Domestic",
+                "farm": "Fermă",
+                "freeRanging": "Liber în natură",
+                "whyItSays": "De ce spune {setting}",
+                "wildIntro": "AnimalDex a etichetat asta ca Sălbatic pentru că scena a semănat mai mult cu un habitat natural decât cu un mediu administrat de om.",
+                "zooIntro": "AnimalDex a etichetat asta ca Zoo pentru că scena a sugerat captivitate sau un mediu de tip incintă.",
+                "domesticIntro": "AnimalDex a etichetat asta ca Domestic pentru că fotografia a semănat mai mult cu un mediu întreținut sau construit de om decât cu un habitat sălbatic deschis.",
+                "farmIntro": "AnimalDex a etichetat asta ca Fermă pentru că scena a părut administrată și orientată spre animale de fermă.",
+                "done": "Gata"
+            }
         },
         "replay": {
             "title": "Cât timp ai lipsit",

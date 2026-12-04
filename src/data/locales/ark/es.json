@@ -294,7 +294,27 @@
                 "climb": "huida hacia arriba",
                 "mimicry": "mimetismo"
             },
-            "endedUnknown": "Murió, causa desconocida"
+            "endedUnknown": "Murió, causa desconocida",
+            "practise": {
+                "line": "Practica el Poder de {animal} para que cace mejor y sea más difícil de atrapar cuando no lo diriges tú",
+                "hunter": "Practica el Poder de {animal} para que cace mejor cuando no lo diriges tú",
+                "prey": "Practica el Poder de {animal} para que sea más difícil de atrapar cuando no lo diriges tú",
+                "boost": "Practicado: más afinado",
+                "button": "Practícalo"
+            },
+            "setting": {
+                "wild": "Salvaje",
+                "zoo": "Zoo",
+                "domestic": "Doméstico",
+                "farm": "Granja",
+                "freeRanging": "Vida libre",
+                "whyItSays": "Por qué dice {setting}",
+                "wildIntro": "AnimalDex etiquetó esto como Salvaje porque la escena parecía más un hábitat natural que un entorno gestionado por humanos.",
+                "zooIntro": "AnimalDex etiquetó esto como Zoo porque la escena sugería cautividad o un entorno similar a un recinto.",
+                "domesticIntro": "AnimalDex etiquetó esto como Doméstico porque la foto parecía más un entorno construido o mantenido por humanos que un hábitat salvaje abierto.",
+                "farmIntro": "AnimalDex etiquetó esto como Granja porque la escena parecía gestionada y orientada al ganado.",
+                "done": "Listo"
+            }
         },
         "replay": {
             "title": "Mientras no estabas",

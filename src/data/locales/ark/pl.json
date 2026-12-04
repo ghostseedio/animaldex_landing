@@ -294,7 +294,27 @@
                 "climb": "ucieczka w górę",
                 "mimicry": "mimikra"
             },
-            "endedUnknown": "Zmarło, przyczyna nieznana"
+            "endedUnknown": "Zmarło, przyczyna nieznana",
+            "practise": {
+                "line": "{animal}: ćwicz jego Moc, by był sprawniejszym łowcą i trudniej było go złapać, gdy nim nie sterujesz",
+                "hunter": "{animal}: ćwicz jego Moc, by był sprawniejszym łowcą, gdy nim nie sterujesz",
+                "prey": "{animal}: ćwicz jego Moc, by trudniej było go złapać, gdy nim nie sterujesz",
+                "boost": "Trening: sprawniej",
+                "button": "Ćwicz"
+            },
+            "setting": {
+                "wild": "Dzikie",
+                "zoo": "Zoo",
+                "domestic": "Domowe",
+                "farm": "Gospodarskie",
+                "freeRanging": "Wolno żyjące",
+                "whyItSays": "Dlaczego widnieje {setting}",
+                "wildIntro": "AnimalDex oznaczył to jako Dzikie, ponieważ scena wyglądała bardziej na naturalne siedlisko niż otoczenie zarządzane przez człowieka.",
+                "zooIntro": "AnimalDex oznaczył to jako Zoo, ponieważ scena sugerowała niewolę lub otoczenie przypominające wybieg.",
+                "domesticIntro": "AnimalDex oznaczył to jako Domowe, ponieważ zdjęcie wyglądało bardziej na otoczenie utrzymywane lub zbudowane przez człowieka niż otwarte dzikie siedlisko.",
+                "farmIntro": "AnimalDex oznaczył to jako Gospodarskie, ponieważ scena wyglądała na zarządzaną i nastawioną na hodowlę.",
+                "done": "Gotowe"
+            }
         },
         "replay": {
             "title": "Gdy Cię nie było",

@@ -294,7 +294,27 @@
                 "climb": "kutoroka juu",
                 "mimicry": "kuiga"
             },
-            "endedUnknown": "Alikufa, sababu haijulikani"
+            "endedUnknown": "Alikufa, sababu haijulikani",
+            "practise": {
+                "line": "Fanya mazoezi ya Nguvu ya {animal} ili awe mwindaji mkali zaidi na iwe vigumu zaidi kumkamata usipomwongoza",
+                "hunter": "Fanya mazoezi ya Nguvu ya {animal} ili awe mwindaji mkali zaidi usipomwongoza",
+                "prey": "Fanya mazoezi ya Nguvu ya {animal} ili iwe vigumu zaidi kumkamata usipomwongoza",
+                "boost": "Amefanya mazoezi: mkali zaidi",
+                "button": "Fanya mazoezi"
+            },
+            "setting": {
+                "wild": "Mwitu",
+                "zoo": "Bustani ya wanyama",
+                "domestic": "Wa nyumbani",
+                "farm": "Shamba",
+                "freeRanging": "Huru",
+                "whyItSays": "Kwa nini inasema {setting}",
+                "wildIntro": "AnimalDex iliweka lebo hii kama Mwitu kwa sababu mandhari ilionekana zaidi kama makazi asilia kuliko mazingira yanayosimamiwa na binadamu.",
+                "zooIntro": "AnimalDex iliweka lebo hii kama Bustani ya wanyama kwa sababu mandhari ilionyesha kifungo au mazingira yanayofanana na uzio.",
+                "domesticIntro": "AnimalDex iliweka lebo hii kama Wa nyumbani kwa sababu picha ilionekana zaidi kama mazingira yaliyotunzwa au kujengwa na binadamu kuliko makazi ya porini wazi.",
+                "farmIntro": "AnimalDex iliweka lebo hii kama Shamba kwa sababu mandhari ilionekana kusimamiwa na kulenga mifugo.",
+                "done": "Imekamilika"
+            }
         },
         "replay": {
             "title": "Ulipokuwa mbali",

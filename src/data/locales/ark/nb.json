@@ -294,7 +294,27 @@
                 "climb": "flukt oppover",
                 "mimicry": "mimikry"
             },
-            "endedUnknown": "Døde, årsak ukjent"
+            "endedUnknown": "Døde, årsak ukjent",
+            "practise": {
+                "line": "Øv på Kraften til {animal} så den blir en skarpere jeger og vanskeligere å fange når du ikke styrer den",
+                "hunter": "Øv på Kraften til {animal} så den blir en skarpere jeger når du ikke styrer den",
+                "prey": "Øv på Kraften til {animal} så den blir vanskeligere å fange når du ikke styrer den",
+                "boost": "Øvd: skarpere",
+                "button": "Øv på den"
+            },
+            "setting": {
+                "wild": "Vill",
+                "zoo": "Dyrehage",
+                "domestic": "Tam",
+                "farm": "Gård",
+                "freeRanging": "Frittlevende",
+                "whyItSays": "Hvorfor det står {setting}",
+                "wildIntro": "AnimalDex merket dette som Vill fordi scenen så mer ut som naturlig habitat enn et miljø styrt av mennesker.",
+                "zooIntro": "AnimalDex merket dette som Dyrehage fordi scenen tydet på fangenskap eller et miljø som minner om en innhegning.",
+                "domesticIntro": "AnimalDex merket dette som Tam fordi bildet så mer ut som et miljø holdt eller bygget av mennesker enn åpent, vilt habitat.",
+                "farmIntro": "AnimalDex merket dette som Gård fordi scenen så forvaltet og husdyrorientert ut.",
+                "done": "Ferdig"
+            }
         },
         "replay": {
             "title": "Mens du var borte",

@@ -294,7 +294,27 @@
                 "climb": "únik vzhůru",
                 "mimicry": "mimikry"
             },
-            "endedUnknown": "Zemřelo, příčina neznámá"
+            "endedUnknown": "Zemřelo, příčina neznámá",
+            "practise": {
+                "line": "Procvičuj Sílu druhu {animal}, aby z něj byl lepší lovec a hůř se dal chytit, když ho zrovna neřídíš",
+                "hunter": "Procvičuj Sílu druhu {animal}, aby z něj byl lepší lovec, když ho zrovna neřídíš",
+                "prey": "Procvičuj Sílu druhu {animal}, aby se hůř dal chytit, když ho zrovna neřídíš",
+                "boost": "Procvičeno: zdatnější",
+                "button": "Procvičit"
+            },
+            "setting": {
+                "wild": "Divoké",
+                "zoo": "Zoo",
+                "domestic": "Domácí",
+                "farm": "Farma",
+                "freeRanging": "Volně žijící",
+                "whyItSays": "Proč je uvedeno {setting}",
+                "wildIntro": "AnimalDex to označil jako Divoké, protože scéna vypadala spíše jako přirozené prostředí než prostředí spravované člověkem.",
+                "zooIntro": "AnimalDex to označil jako Zoo, protože scéna naznačovala zajetí nebo prostředí podobné výběhu.",
+                "domesticIntro": "AnimalDex to označil jako Domácí, protože fotka vypadala spíše jako prostředí chované nebo vybudované člověkem než otevřené divoké prostředí.",
+                "farmIntro": "AnimalDex to označil jako Farma, protože scéna vypadala spravovaně a orientovaně na hospodářská zvířata.",
+                "done": "Hotovo"
+            }
         },
         "replay": {
             "title": "Během tvé nepřítomnosti",
