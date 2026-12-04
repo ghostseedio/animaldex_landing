@@ -103,9 +103,10 @@ test("hud: the buttons follow the body plan and where it is; the line says only 
     assert.match(outcomeLine({kind: "void", reason: "too_few"}), /Too few/);
 });
 
-test("hud: a button's word is its kind's data's own (practice panel's), Hunt and Court the only fixed words; no Share / Show food / Back off", () => {
+test("hud: a button's word is its kind's data's own (practice panel's), Hunt, Court and Eat eggs the only fixed words; no Share / Show food / Back off", () => {
     for (const b of buttonsOf("red-fox")) assert.equal(buttonLabel(b), panelLabel(b));
-    assert.deepEqual(Object.keys(HUD_WORDS.actions).sort(), ["court", "hunt"]);
+    // (Eat eggs: an egg eater with no Hunt, coordinator 70 12-04: "species data says it eats eggs, so it gets the button".)
+    assert.deepEqual(Object.keys(HUD_WORDS.actions).sort(), ["court", "eggs", "hunt"]);
     assert.doesNotMatch(JSON.stringify(HUD_WORDS), /Share|Show food|Back off|Caught!/);
     assert.match(HUD_WORDS.keysHint, /1-6/);
     assert.deepEqual(buttonsOf("red-fox").map(buttonId).slice(-1), ["hunt"]);
