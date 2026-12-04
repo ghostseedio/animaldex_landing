@@ -192,7 +192,12 @@ export class CollideLayer<E> {
                 for (const other of this.grid.get(key(i, j)) ?? []) {
                     if (other === e || seen.has(other)) continue;
                     seen.add(other);
-                    const last = this.hooks.last(other)!;
+                    // (One the grid listed that has left the collisions since it was laid, up to GRID_HOLD ago: its act
+                    // over and no schedule pose of its own, its home moved (`setHome`, the harnesses' hook, clears its
+                    // pose), or gone from the scene. `begin` would not list it now: it touches no one. A page error
+                    // otherwise, every run of the CALLS harness, 12-05, and the cluster's push for everyone near it lost.)
+                    const last = this.hooks.last(other);
+                    if (!last) continue;
                     const ob = this.bodyOf(other);
                     const could = body.half + body.radius + ob.half + ob.radius + Math.min(this.speedOf(other) * Math.abs(epoch - last.at), MOST_TRAVEL) + 0.05;
                     if (Math.abs(last.x - self.x) > could || Math.abs(last.z - self.z) > could) continue;

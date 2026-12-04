@@ -112,3 +112,32 @@ test("one paused in an act of its own (a dung pause) stays where its act has it,
         assert.ok(step < 0.05, `arrival ${k}: the push stepped ${step.toFixed(3)} m in a frame`);
     }
 });
+
+test("one that leaves the collisions while the grid still lists it (its pose cleared, its act over) touches no one, and its neighbours still part", () => {
+    // (Coordinator 70, 12-05: a page error in every run of the CALLS harness, "Cannot read properties of null (reading
+    // 'at')" in CollideLayer.touching: the harnesses' `setHome` clears an animal's schedule pose, so `last` is null for
+    // it until the grid is laid again, GRID_HOLD later.)
+    const none = new ColliderSet([], "none", []);
+    const mk = (id: string, x: number): Item => ({id, slug: "domestic-donkey", length: 2, at: standing(x, 0, Math.PI / 2), last: {x, z: 0, at: 1000}});
+    const a = mk("a", 0);
+    const b = mk("b", 0.3);
+    const gone = mk("gone", 0.6);
+    const items = [a, b, gone];
+    const bodies = new Map(items.map((it) => {
+        const s = bodyShape(it.slug, it.length);
+        return [it, {id: it.id, radius: s.radius, half: s.half, height: s.height, group: it.id} as ResolveBody];
+    }));
+    const base = (it: Item, epoch: number): ResolvePose => ({...it.at(epoch), y: 0, aloft: false, still: true});
+    const layer = new CollideLayer<Item>({colliders: () => none, body: (it) => bodies.get(it)!, base, everyone: () => items.filter((it) => it.last), last: (it) => it.last, speed: () => 1});
+    // (The grid laid 0.1 s before an easing moment, held GRID_HOLD = 0.3 s: the next moment's push is worked out on it.)
+    layer.apply(a, 1000.4, base(a, 1000.4));
+    gone.last = null;
+    let pushed = 0;
+    for (let f = 1; f <= 120; f++) {
+        const epoch = 1000.4 + f / 60;
+        const at = layer.apply(a, epoch, base(a, epoch));
+        layer.apply(b, epoch, base(b, epoch));
+        pushed = Math.max(pushed, Math.abs(at.x));
+    }
+    assert.ok(pushed > 0.05, `a and b still pushed apart: ${pushed.toFixed(3)}`);
+});
