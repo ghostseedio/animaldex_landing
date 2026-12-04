@@ -25,7 +25,7 @@ import {liveCanopyRange, type CanopyRangeSource} from "@/ark-control/canopy-live
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {signals, STRIKE_MIN_STAMINA} from "@/ark-control/meters";
 import {METER_FLAG} from "@/ark-control/protocol";
-import {calmForMoment, heldStance, nextMoment} from "@/ark-control/moments";
+import {calmForMoment, heldStance, nextMoment, MOMENT_START_GRACE_S} from "@/ark-control/moments";
 import type {MomentKind} from "@/ark-scene/dung";
 import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
 import {raidStep, type RaidProgress} from "@/ark-practice/egg-raid";
@@ -332,6 +332,8 @@ export class LiveDriver implements ControlDriver {
     /** Resume14 item 5c: its moment now, the time (epoch s) of the last it took, and when a hunter last locked on (ms). */
     private moment: DriverMoment | null = null;
     private momentTakenAt = -Infinity;
+    /** When moments may begin (epoch s): `MOMENT_START_GRACE_S` after its first step. */
+    private momentsFrom: number | null = null;
     private huntedAt = -Infinity;
 
     constructor(
@@ -707,7 +709,9 @@ export class LiveDriver implements ControlDriver {
     private stepMoment(mover: ControlMover, nowMs: number, busy: boolean): DriverMoment | null {
         const epochS = this.net.serverNow() / 1000;
         if (this.moment && epochS >= this.moment.until) this.moment = null;
-        if (!this.moment) {
+        // (None in its first seconds: `MOMENT_START_GRACE_S`.)
+        this.momentsFrom ??= epochS + MOMENT_START_GRACE_S;
+        if (!this.moment && epochS >= this.momentsFrom) {
             const next = nextMoment(this.animal.id, this.animal.slug, mover.a.D, epochS, this.momentTakenAt);
             const me = mover.state();
             const calm = calmForMoment(me, mover.a.walk, busy || this.pending.size > 0 || nowMs - this.huntedAt < 10_000 || mover.holding());

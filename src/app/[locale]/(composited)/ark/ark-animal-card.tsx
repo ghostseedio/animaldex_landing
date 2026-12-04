@@ -215,6 +215,8 @@ type CardProps = {
     onFollow: () => void;
     /** Practice mode (decision 534, owner-only): steer this animal locally; only passed once the server said practice is on. */
     onPractice?: () => void;
+    /** SURFACES resume15: a newcomer's steer (practice of an animal not theirs): the lead button, not the amber one. */
+    practiceLead?: boolean;
     /** Player control (contract §5): steer this animal on the shared Ark; passed only for the reader's own animal while offered. */
     onControl?: () => void;
     storyOpen: boolean;
@@ -290,7 +292,7 @@ function ArkTalkLabel({full, short}: {full: string; short: string}) {
     );
 }
 
-export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onPractice, onControl, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false}: CardProps) {
+export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, life: state, founders: named, photo = null, arkDay, voyageStart, scene, asleep, rest, following, onFollow, onPractice, practiceLead = false, onControl, storyOpen, onStory, onClose, focusOnOpen, share, lives = null, snapshot = null, mineOnly = false}: CardProps) {
     arkPerfCountRender();
     const life = state?.life ?? null;
     const {headingRef, onKeyDown} = useCardFocus(animal.id, focusOnOpen, onClose);
@@ -389,8 +391,9 @@ export function ArkAnimalCard({bandRef, animal, words, locale, talk, arrived, li
                     </button>
                 ) : null}
                 {onPractice ? (
-                    <button type="button" onClick={onPractice} className={`${pill} h-10 border border-amber-300/70 px-3 text-[12.5px] text-amber-100 hover:bg-amber-300/15`} data-testid="ark-card-practice">
-                        Steer (practice)
+                    <button type="button" onClick={onPractice} className={practiceLead ? `${pill} h-10 bg-primary-400 px-3.5 text-[12.5px] font-bold text-black hover:bg-primary-300` : `${pill} h-10 border border-amber-300/70 px-3 text-[12.5px] text-amber-100 hover:bg-amber-300/15`} data-testid="ark-card-practice">
+                        {/* (Owner 12-04: one word, "Steer"; the screen after it says practice or live.) */}
+                        Steer
                     </button>
                 ) : null}
                 <button type="button" aria-expanded={dayShown} onClick={() => setDayOpen(dayShown ? null : animal.id)} aria-label={words.card.itsDay} title={words.card.itsDay} data-testid="ark-card-its-day" className={`${iconButton} ${dayShown ? "border-primary-400 bg-primary-400/15 text-primary-100" : "border-line-100 text-ink-100 hover:border-primary-400"}`}>

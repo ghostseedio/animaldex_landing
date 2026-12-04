@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {practiceAllowed, readPracticeAllowed, PRACTICE_ALLOW_KEY, type PracticeConfigReader} from "@/lib/ark-practice-gate";
+import {forgetPracticeTrial, practiceAllowed, readPracticeAllowed, readPracticeTrial, PRACTICE_ALLOW_KEY, PRACTICE_TRIAL_KEY, PRACTICE_TRIAL_TTL_MS, type PracticeConfigReader} from "@/lib/ark-practice-gate";
 
 // Fake ids only (the BRIEF: the real list never appears in code, tests or docs).
 const ME = "00000000-0000-4000-8000-0000000000a1";
@@ -47,6 +47,27 @@ test("practice gate: the service read asks for the one key, and any error or mis
     assert.equal(await readPracticeAllowed(fake({data: null, error: null}), ME), false);
     assert.equal(await readPracticeAllowed(fake({data: {value: [ME]}, error: {message: "denied"}}), ME), false);
     assert.equal(await readPracticeAllowed(fake("throw"), ME), false);
+});
+
+test("SURFACES resume15: the public Try-steering switch is exactly true in voyage_config (absent, false, errors: off), kept a minute", async () => {
+    const env = {};
+    const seen: string[] = [];
+    forgetPracticeTrial();
+    assert.equal(await readPracticeTrial(fake({data: {value: true}, error: null}, seen), 1000, env), true);
+    assert.deepEqual(seen, [`voyage_config.value where key=${PRACTICE_TRIAL_KEY}`]);
+    // Kept for its minute: no second read, the switch's answer stands.
+    assert.equal(await readPracticeTrial(fake({data: {value: false}, error: null}, seen), 1000 + PRACTICE_TRIAL_TTL_MS - 1, env), true);
+    assert.equal(seen.length, 1);
+    assert.equal(await readPracticeTrial(fake({data: {value: false}, error: null}), 1000 + PRACTICE_TRIAL_TTL_MS, env), false);
+    for (const answer of [{data: null, error: null}, {data: {value: "true"}, error: null}, {data: {value: 1}, error: null}, {data: {value: true}, error: {message: "denied"}}, "throw"] as const) {
+        forgetPracticeTrial();
+        assert.equal(await readPracticeTrial(fake(answer as Parameters<typeof fake>[0]), 5000, env), false, JSON.stringify(answer));
+    }
+    forgetPracticeTrial();
+    assert.equal(await readPracticeTrial(null, 5000, env), false, "no service client: off");
+    forgetPracticeTrial();
+    assert.equal(await readPracticeTrial(null, 5000, {ARK_PRACTICE_TRIAL: "1"}), true, "the dev switch");
+    forgetPracticeTrial();
 });
 
 test("PC-FEEL: practice Hunt comes from what it eats (a toad, a gecko, a wren), the server's list unchanged; a filter feeder gets none", async () => {

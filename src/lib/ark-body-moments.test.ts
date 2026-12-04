@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {DUNG_LIFE_SECONDS, URINE_LIFE_SECONDS, bodyMoments, dungDrops, dungSize, markerOf, momentIsDung, momentPose, momentSeconds, sexOf, urineDrying, urineSize} from "@/ark-scene/dung";
 import {PracticeRoom} from "@/ark-practice/room";
-import {calmForMoment, heldStance, hasMoments, momentBits, momentDue, momentOfBits, MOMENT_WAIT_S, nextMoment} from "@/ark-control/moments";
+import {calmForMoment, heldStance, hasMoments, momentBits, momentDue, momentOfBits, MOMENT_START_GRACE_S, MOMENT_WAIT_S, nextMoment} from "@/ark-control/moments";
 import {abilitiesOf} from "@/ark-control/species";
 import {HELD_GRACE_MS, newMotion, validatePose, type Motion, type ValidateContext} from "@/ark-control/validate";
 import {decodeBinary, encodePose, ENTITY_FLAG, POSE_FLAG, type PoseMessage, type WirePose} from "@/ark-control/protocol";
@@ -194,10 +194,13 @@ test("practice as live: its moment holds it on its world clock, the stick ignore
     let t = EPOCH;
     let next = nextMoment("deer-1", "red-deer", 1.8, t, -Infinity);
     while (!next) next = nextMoment("deer-1", "red-deer", 1.8, (t += 5), -Infinity);
-    let clockMs = t * 1000;
+    // (Taken a little before it came: none in a steer's first seconds, `MOMENT_START_GRACE_S`.)
+    let clockMs = (t - MOMENT_START_GRACE_S) * 1000;
     const room = new PracticeRoom({animal: {id: "deer-1", slug: "red-deer", zone: "grassland", area: null}, start: {x: -10, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0, clock: () => clockMs});
     const push = {...NO_INPUT, dirX: 0, dirZ: 1, amount: 1};
     let now = 0;
+    assert.equal(room.step(NO_INPUT, 1 / 30, (now += 33)).moment ?? null, null);
+    clockMs = t * 1000;
     let f = room.step(push, 1 / 30, (now += 33));
     assert.equal(f.moment?.kind, next.kind);
     assert.ok(Math.abs(f.moment!.until - f.moment!.start - next.seconds) < 1e-9);
@@ -227,7 +230,7 @@ test("practice: no moment begins while it runs, and a running one waits till it 
     let t = EPOCH;
     let next = nextMoment("deer-1", "red-deer", 1.8, t, -Infinity);
     while (!next) next = nextMoment("deer-1", "red-deer", 1.8, (t += 5), -Infinity);
-    let clockMs = (t - 5) * 1000;
+    let clockMs = (t - 5 - MOMENT_START_GRACE_S) * 1000;
     const room = new PracticeRoom({animal: {id: "deer-1", slug: "red-deer", zone: "grassland", area: null}, start: {x: -10, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0, clock: () => clockMs});
     const run = {...NO_INPUT, dirX: 0, dirZ: 1, amount: 1, run: true};
     let now = 0;
@@ -239,4 +242,24 @@ test("practice: no moment begins while it runs, and a running one waits till it 
     let f = room.step(NO_INPUT, 1 / 30, (now += 33));
     for (let i = 0; i < 120 && !f.moment; i++) f = room.step(NO_INPUT, 1 / 30, (now += 33));
     assert.equal(f.moment?.key, next.key);
+});
+
+test("SURFACES resume15: none in a steer's first seconds: a moment waiting when it was taken comes only after MOMENT_START_GRACE_S, then as before", () => {
+    let t = EPOCH;
+    let next = nextMoment("deer-1", "red-deer", 1.8, t, -Infinity);
+    while (!next) next = nextMoment("deer-1", "red-deer", 1.8, (t += 5), -Infinity);
+    // Taken just after its moment came, standing still (calm): before, held at once for its seconds.
+    let clockMs = (t + 1) * 1000;
+    const room = new PracticeRoom({animal: {id: "deer-1", slug: "red-deer", zone: "grassland", area: null}, start: {x: -10, z: -30, yaw: 0}, terrain: new GridTerrain(), now: 0, clock: () => clockMs});
+    let now = 0;
+    for (let i = 0; i < 30 * (MOMENT_START_GRACE_S - 1); i++) {
+        clockMs += 33;
+        assert.equal(room.step(NO_INPUT, 1 / 30, (now += 33)).moment ?? null, null, `none at ${(i / 30).toFixed(1)} s`);
+    }
+    let f = room.step(NO_INPUT, 1 / 30, (now += 33));
+    for (let i = 0; i < 90 && !f.moment; i++) {
+        clockMs += 33;
+        f = room.step(NO_INPUT, 1 / 30, (now += 33));
+    }
+    assert.equal(f.moment?.key, next.key, "the one that waited, once its first seconds are over");
 });

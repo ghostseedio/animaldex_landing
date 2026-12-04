@@ -36,3 +36,34 @@ export async function readPracticeAllowed(service: PracticeConfigReader, userId:
         return false;
     }
 }
+
+/**
+ * SURFACES resume15 (coordinator 70, the first-visit funnel: "someone arriving from a video should be steering within a
+ * minute"): "Try steering" for everyone, signed out included, while the public `voyage_config` key `practice_trial` is
+ * true (absent or anything else: off). Practice is local only (a puppet nobody else sees; nothing is sent or recorded),
+ * so the trial reads no user and lists nobody: the allow-list (decision 541) is unchanged and still answers `practice`.
+ */
+export const PRACTICE_TRIAL_KEY = "practice_trial";
+/** How long the switch's read is kept (ms): one read a minute per server, whatever the visits. */
+export const PRACTICE_TRIAL_TTL_MS = 60_000;
+let trialKept: {at: number; on: boolean} | null = null;
+
+/** Whether the trial is on: `ARK_PRACTICE_TRIAL=1` in the server's environment, else the key, read at most once a minute; any error is off. */
+export async function readPracticeTrial(service: PracticeConfigReader | null, now = Date.now(), env: Record<string, string | undefined> = process.env): Promise<boolean> {
+    if (env.ARK_PRACTICE_TRIAL === "1") return true;
+    if (trialKept && now - trialKept.at < PRACTICE_TRIAL_TTL_MS) return trialKept.on;
+    let on = false;
+    try {
+        const read = service ? await service.from("voyage_config").select("value").eq("key", PRACTICE_TRIAL_KEY).maybeSingle() : null;
+        on = Boolean(read && !read.error && read.data?.value === true);
+    } catch {
+        on = false;
+    }
+    trialKept = {at: now, on};
+    return on;
+}
+
+/** Tests: forget the kept read. */
+export function forgetPracticeTrial(): void {
+    trialKept = null;
+}

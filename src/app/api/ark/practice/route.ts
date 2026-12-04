@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
-import {readPracticeAllowed, type PracticeConfigReader} from "@/lib/ark-practice-gate";
+import {readPracticeAllowed, readPracticeTrial, type PracticeConfigReader} from "@/lib/ark-practice-gate";
 import {requestHasSupabaseAuthCookie} from "@/lib/supabase/auth-cookie";
 import {createSupabaseServerClient, createSupabaseServiceClient} from "@/lib/supabase/server";
 
@@ -19,15 +19,19 @@ const HEADERS = {"Cache-Control": "private, no-store"} as const;
  * (both always make the one service read), so nothing tells the list's members apart.
  *
  * Development only: `ARK_PRACTICE_DEV=1` in the server's environment answers true (fixtures have no signed-in reader).
+ *
+ * SURFACES resume15: `trial` (`readPracticeTrial`, the public `practice_trial` switch): anyone may "Try steering", signed
+ * out too. The same for every reader, so it tells nobody anything about the list.
  */
 export async function GET() {
-    if (process.env.NODE_ENV === "development" && process.env.ARK_PRACTICE_DEV === "1") return NextResponse.json({practice: true}, {headers: HEADERS});
-    if (!requestHasSupabaseAuthCookie(cookies().getAll())) return NextResponse.json({practice: false}, {headers: HEADERS});
-    const supabase = createSupabaseServerClient();
     const service = createSupabaseServiceClient();
-    if (!supabase || !service) return NextResponse.json({practice: false}, {headers: HEADERS});
+    const trial = await readPracticeTrial(service as unknown as PracticeConfigReader | null);
+    const answer = (practice: boolean) => NextResponse.json({practice, trial}, {headers: HEADERS});
+    if (process.env.NODE_ENV === "development" && process.env.ARK_PRACTICE_DEV === "1") return answer(true);
+    if (!requestHasSupabaseAuthCookie(cookies().getAll())) return answer(false);
+    const supabase = createSupabaseServerClient();
+    if (!supabase || !service) return answer(false);
     const {data: {user}} = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({practice: false}, {headers: HEADERS});
-    const practice = await readPracticeAllowed(service as unknown as PracticeConfigReader, user.id);
-    return NextResponse.json({practice}, {headers: HEADERS});
+    if (!user) return answer(false);
+    return answer(await readPracticeAllowed(service as unknown as PracticeConfigReader, user.id));
 }

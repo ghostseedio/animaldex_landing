@@ -329,7 +329,8 @@ test("practice sends nothing: no network or storage calls in its code, and the p
     assert.equal(/^import [^;]*@\/ark-practice/m.test(view), false, "no static import of practice in the page");
     assert.ok(view.includes('import("@/ark-practice/practice-panel")'), "a dynamic import, after the server's yes");
     const route = readFileSync(join(process.cwd(), "src/app/api/ark/practice/route.ts"), "utf8");
-    assert.equal((route.match(/NextResponse\.json\(\{practice[^}]*\}/g) ?? []).length, (route.match(/NextResponse\.json\(/g) ?? []).length, "every answer is {practice} only");
+    // (SURFACES resume15: and the public Try-steering switch, `trial`, the same for every reader: nothing else.)
+    assert.equal((route.match(/NextResponse\.json\(\{practice, trial\}/g) ?? []).length, (route.match(/NextResponse\.json\(/g) ?? []).length, "every answer is {practice, trial} only");
     assert.ok(route.includes('"Cache-Control": "private, no-store"'));
 });
 
@@ -370,6 +371,23 @@ test("practice Nearby: drawn animals that aren't the reader's (swimmers too), at
     assert.ok(practiceNearbyChoices(all.slice(0, 3), nearby).some((r) => r.id === "s"), "a swimmer is listed");
     assert.equal(rows[0].reason, null);
     assert.ok(rows.slice(0, -1).every((r, i) => r.reason !== null || rows[i + 1].reason !== null || (r.distance ?? 0) <= (rows[i + 1].distance ?? 0)), "steerable nearest first");
+});
+
+test("SURFACES resume15: Try steering's first animal: a drawn walker near the camera first; else one of the Ark's fastest on the wild island; never a fish, a bird, an urchin, the reader's own", async () => {
+    const {trialStarter, TRIAL_PICK_FROM} = await import("@/ark-practice/practice-panel");
+    const a = (id: string, slug: string, extra: Record<string, unknown> = {}) => ({id, model_slug: slug, name: slug, mine: false, ...extra}) as unknown as import("@/ark-scene/types").ArkAnimal;
+    const all = [a("salmon", "atlantic-salmon"), a("gull", "herring-gull"), a("urchin", "long-spined-sea-urchin"), a("mine", "cheetah", {mine: true}), a("snail", "giant-african-land-snail"), a("fox", "red-fox"), a("zebra", "plains-zebra"), a("cheetah", "cheetah"), a("zoo", "ostrich", {island: "town"})];
+    const state = (id: string, distance: number, busy = false) => ({id, drawn: true, town: false, busy, distance});
+    // Near the camera: the drawn walker (the fox), never the salmon, the gull or the urchin before it.
+    assert.deepEqual(trialStarter(all, [state("salmon", 5), state("gull", 6), state("urchin", 7), state("fox", 30)]), {animal: all[5], near: true});
+    // A busy one is passed over.
+    assert.equal(trialStarter(all, [state("fox", 3, true), state("zebra", 40)])?.animal.id, "zebra");
+    // None near: one of the fastest on the wild island (the camera flies to it), never the reader's own nor the town's.
+    const far = new Set(Array.from({length: TRIAL_PICK_FROM}, (_, i) => trialStarter(all, [state("salmon", 5)], i)!).map((p) => `${p.animal.id}:${p.near}`));
+    assert.ok(far.has("cheetah:false"), Array.from(far).join(" "));
+    for (const p of Array.from(far)) assert.ok(/^(cheetah|zebra|fox):false$/.test(p), p);
+    assert.equal(trialStarter([a("salmon", "atlantic-salmon"), a("snail", "giant-african-land-snail")], null), null, "none fit: the chooser");
+    assert.equal(trialStarter([a("zoo", "ostrich", {island: "town"})], null)?.animal.id, "zoo", "only the town's: the town's");
 });
 
 test("practice in the air: a hooded vulture takes off (F), climbs (Space), glides, and lands (F) where it can", () => {

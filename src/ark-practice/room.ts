@@ -49,7 +49,7 @@ import {landBelow, NO_LANDING_WATER, PERCH_GIVE_UP_TURN} from "@/ark-control/per
 import {intelProfile} from "@/ark-scene/intelligence-profile";
 import {jumpArc, jumpOf} from "@/ark-control/jump";
 import huntActs from "@/ark-scene/hunt-acts.json";
-import {calmForMoment, nextMoment} from "@/ark-control/moments";
+import {calmForMoment, nextMoment, MOMENT_START_GRACE_S} from "@/ark-control/moments";
 import type {MomentKind} from "@/ark-scene/dung";
 
 /**
@@ -553,6 +553,8 @@ export class PracticeRoom {
     /** Resume14 item 5c: its moment now (control held), and when the last it took came (epoch s). */
     private moment: PracticeMoment | null = null;
     private momentTakenAt = -Infinity;
+    /** When moments may begin (epoch s): `MOMENT_START_GRACE_S` after its first step. */
+    private momentsFrom: number | null = null;
 
     constructor(private readonly o: PracticeOptions) {
         this.a = abilitiesOf(o.animal.slug);
@@ -1006,6 +1008,9 @@ export class PracticeRoom {
         const epochS = this.o.clock() / 1000;
         if (this.moment && epochS >= this.moment.until) this.moment = null;
         if (this.moment) return this.moment;
+        // (None in its first seconds: `MOMENT_START_GRACE_S`.)
+        this.momentsFrom ??= epochS + MOMENT_START_GRACE_S;
+        if (epochS < this.momentsFrom) return null;
         const busy = Boolean(this.hunt || this.raid || this.active || this.ride || this.cling || this.canopy || this.crossing || this.perchTo) || this.rangeRest >= 0 || this.descent.busy();
         if (busy || !calmForMoment(this.mover, this.a.walk, false)) return null;
         const next = nextMoment(this.o.animal.id, this.o.animal.slug, this.a.D, epochS, this.momentTakenAt);

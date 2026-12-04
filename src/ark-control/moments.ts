@@ -19,6 +19,12 @@ import {ARK_DAY_MS} from "@/lib/ark-clock";
 
 /** A moment that comes while it is busy waits this long (s) for it to be calm, then lapses. */
 export const MOMENT_WAIT_S = 90;
+/**
+ * SURFACES resume15 (the first-visit funnel): none in a steer's first seconds (s): the player has just taken it. A moment
+ * waiting when steering began (it came in the last `MOMENT_WAIT_S`, and a still animal is calm) held a newcomer's first
+ * steer still for 8 s. Practice and live alike; the server only checks claims, so it is the clients' to hold back.
+ */
+export const MOMENT_START_GRACE_S = 20;
 /** The server's slack on a claim's time (s): the page's clock is the server's, a round trip behind or ahead. */
 export const MOMENT_CLAIM_SLACK_S = 2;
 /** Moving at no more than its walk's this share is calm enough (a walk slows to a stop; a run or a sprint waits). */
