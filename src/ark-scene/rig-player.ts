@@ -1852,6 +1852,14 @@ export function reactiveClip(action: string | null | undefined, has: (name: stri
 }
 
 /**
+ * EATING gap A: a clip made on land, its feet planted (a hand-feeder's eat_hold: a rodent sitting up, a primate's
+ * crouch, an otter hunched over its fish on the bank). Afloat it is not played: the animal eats as it swims.
+ */
+export function heldOnLand(name: string | null | undefined): boolean {
+    return name === "eat_hold";
+}
+
+/**
  * The clip for the schedule's beat while it stays somewhere (contract
  * section 4; `behaviour-schedule.ts`): bite and chew graze (browse while it
  * browses), a peck or a drink takes the head down too, a scan looks round,

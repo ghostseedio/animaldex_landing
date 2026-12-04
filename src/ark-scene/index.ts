@@ -124,7 +124,7 @@ import type {LocoRig} from "@/ark-scene/locomotion/types";
 /** Each rig's gait ladder (`gaits.ts` gaitLadder), worked out once (lane SURFACES, `locomotion/gait-clip.ts`). */
 const ladders = new WeakMap<LocoRig, GaitLadder>();
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
-import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
+import {ASLEEP_CLIPS, roostFlightClip, bakedPaceClip, baseStep, beatClip, clipBase, clipRows, halfToFloat, cyclesFor, flightClip, gaitMoving, gaitPose, heldOnLand, newRigState, OPEN_WINGS_HOLD, paceClip, PATH_CARRIED_CLIPS, reactiveClip, recipeClip, rigLivePose, rigLookShare, stepGait, stepReverses, turnSteps, type Gait, RIG_CAPS, RIG_CAPS_LITE, RIG_FADE_SECONDS, RigLibrary, rigFlies, rigSwitch, rootOffset, type RigClipData, type RigModel, type RigState} from "@/ark-scene/rig-player";
 import {canopyPoint, leapTarget, limbUnder, speciesLayer, tunnelPoint, type SpeciesLayer} from "@/ark-scene/layers";
 import {buildLayersScene, planktonClouds} from "@/ark-scene/layers-scene";
 import {waterLevelAt} from "@/ark-scene/water-level";
@@ -8452,7 +8452,9 @@ const walkOf = (slug: string): number => {
         // (Lane SIG5: never a bask: basking is lying broadside to the sun, a cat's loaf.)
         const fromRecipe = proneFeed ?? (recipeRaw?.name === "lie" && recipeAct?.state !== "bask" && mealState !== "feed_prone" && clip("sit") && entry.phase < 0.5 ? {...recipeRaw, name: "sit"} : recipeRaw);
         let byRecipe = false;
-        if (fromRecipe && !(watching && headDown(fromRecipe.name))) {
+        // (EATING gap A, otters: a hand-feeder's eat_hold is made on land, crouched or sitting with its feet planted; in the
+        // water it eats as it swims, so its swim plays on: `heldOnLand`.)
+        if (fromRecipe && !(watching && headDown(fromRecipe.name)) && !(where.water && heldOnLand(fromRecipe.name))) {
             if (fromRecipe.play === "distance") {
                 const move = clip(runOrGallop(fromRecipe.name));
                 if (moving(move)) {
@@ -8476,6 +8478,7 @@ const walkOf = (slug: string): number => {
         // the water); a water animal in its depth band keeps the band's place (`PATH_CARRIED_CLIPS`).
         let beat = !state.flying && !byRecipe && !reacted && own?.pose ? beatClip(own.pose.beat, own.pose.doing, (name) => Boolean(clip(name))) : null;
         if (watching && headDown(beat)) beat = null;
+        if (where.water && heldOnLand(beat)) beat = null;
         if (beat && (!want || want === "idle")) want = beat;
         // PC-FEEL rule C: answering the steered one's display, it displays back (its own clip for the display's states).
         const courting = entry.reactive?.action === "court_answer" ? courtedBy.get(entry.animal.id) : undefined;

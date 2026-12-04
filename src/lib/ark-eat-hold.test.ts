@@ -5,7 +5,8 @@
  */
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {baseStep, beatClip, clipBase, recipeClip} from "@/ark-scene/rig-player";
+import {baseStep, beatClip, clipBase, heldOnLand, recipeClip} from "@/ark-scene/rig-player";
+import {readFileSync} from "node:fs";
 import {chewNow} from "@/ark-scene/chew";
 
 const squirrel = new Set(["idle", "walk", "graze", "browse", "sit", "sit_down", "sit_up", "eat_hold"]);
@@ -46,4 +47,16 @@ test("EATING gap G: a flamingo's sweep is its filter_feed (head upside down at i
     assert.deepEqual(recipeClip("sweep", flamingo), {name: "filter_feed", play: "loop"});
     assert.deepEqual(recipeClip("sweep", spoonbill), {name: "graze", play: "loop"});
     assert.equal(recipeClip("sweep", (n) => n === "idle"), null);
+});
+
+test("otters: eat_hold made standing (hunched over the fish on the bank); afloat it never plays, the swim does", () => {
+    const otter = (n: string) => ["idle", "walk", "paddle", "dive", "lie", "eat_hold"].includes(n);
+    assert.equal(recipeClip("eat", otter)?.name, "eat_hold");
+    assert.equal(clipBase({}), "stand", "its own lie is dropped by the lying gate, so it is made from the idle");
+    assert.ok(heldOnLand("eat_hold"));
+    for (const name of ["paddle", "graze", "filter_feed", "dabble", null]) assert.ok(!heldOnLand(name), String(name));
+    // The scene's two ways in, a recipe's (a meal's) state and the schedule's beat, are both kept off the water.
+    const src = readFileSync("src/ark-scene/index.ts", "utf8");
+    assert.ok(src.includes("!(where.water && heldOnLand(fromRecipe.name))"));
+    assert.ok(src.includes("if (where.water && heldOnLand(beat)) beat = null;"));
 });
