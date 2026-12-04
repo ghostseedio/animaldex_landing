@@ -227,6 +227,10 @@ vec4 arkSleepOf(float packed) {
 }
 uniform float arkClock;
 uniform float arkDroop;
+// EATING gap C (chew.ts): the model's jaw: (pivot y, pivot z, mouth line y, the jaw's front z), (mouth x, half width,
+// soft band, on).
+uniform vec4 arkJaw;
+uniform vec4 arkJawX;
 uniform float motionKind;
 uniform float motionAxis;
 uniform float motionAmp;
@@ -381,6 +385,43 @@ mat4 arkSkinAt(vec3 at) {
         + arkBoneAt(at, arkJoints.z) * arkWeights.z + arkBoneAt(at, arkJoints.w) * arkWeights.w;
 }
 #endif
+`;
+
+/**
+ * EATING gap C (`chew.ts`, owner 12-05): the jaw chews, on the model's mesh before its skin. A chew rides in
+ * `arkLook.w` packed negative, w = -(1 + style + gain * 0.99) (lane L2's swimmers and crawlers use w >= 1). The lower
+ * jaw (ahead of the jaw joint, below the line from the joint to the mouth's corner, within the jaw's width: `chew.ts`
+ * jawUniform) turns down about the joint and swings across by its style: grind (ruminants: wide side to side, a small drop), ellipse (horses: across and down), gnaw (rodents and
+ * lagomorphs: fast, up and down), shear (carnivores and the rest: up and down). Rates as `CHEW_HZ`.
+ */
+const JAW_VERTEX = `
+if (arkLook.w <= -1.0 && arkJawX.w > 0.5) {
+    float chewK = -arkLook.w - 1.0;
+    float chewStyle = floor(chewK);
+    float chewGain = clamp((chewK - chewStyle) / 0.99, 0.0, 1.0);
+    float chewHz = chewStyle < 0.5 ? 1.3 : chewStyle < 1.5 ? 1.15 : chewStyle < 2.5 ? 2.6 : chewStyle < 3.5 ? 2.0 : 1.0;
+    float chewOpen = chewStyle < 0.5 ? 0.065 : chewStyle < 1.5 ? 0.08 : chewStyle < 2.5 ? 0.09 : chewStyle < 3.5 ? 0.13 : 0.065;
+    float chewAcross = chewStyle < 0.5 ? 0.28 : chewStyle < 1.5 ? 0.2 : chewStyle < 2.5 ? 0.05 : chewStyle < 3.5 ? 0.0 : 0.28;
+    float chewPhase = arkClock * 6.28318 * chewHz + arkInstance.x * 53.0;
+    float jawLen = max(arkJaw.w - arkJaw.y, 0.02);
+    float jawAlong = (transformed.z - arkJaw.y) / jawLen;
+    float jawTop = mix(arkJaw.x, arkJaw.z, clamp(jawAlong, 0.0, 1.0));
+    float jawBand = arkJawX.z;
+    float jawIn = smoothstep(-jawBand, jawBand, transformed.z - arkJaw.y) * (1.0 - smoothstep(arkJaw.w, arkJaw.w + jawBand, transformed.z))
+        * (1.0 - smoothstep(jawTop - jawBand * 0.5, jawTop + jawBand * 0.5, transformed.y))
+        * smoothstep(arkJaw.z - 3.0 * max(arkJaw.x - arkJaw.z, jawBand) - jawBand, arkJaw.z - 3.0 * max(arkJaw.x - arkJaw.z, jawBand), transformed.y)
+        * (1.0 - smoothstep(arkJawX.y, arkJawX.y * 1.4, abs(transformed.x - arkJawX.x)));
+    if (jawIn > 0.001) {
+        float drop = chewGain * jawIn * chewOpen * (0.5 - 0.5 * cos(chewPhase));
+        float dy = transformed.y - arkJaw.x;
+        float dz = transformed.z - arkJaw.y;
+        float cd = cos(drop);
+        float sd = sin(drop);
+        transformed.y = arkJaw.x + dy * cd - dz * sd;
+        transformed.z = arkJaw.y + dy * sd + dz * cd;
+        transformed.x += chewGain * jawIn * chewAcross * arkJawX.y * sin(chewPhase) * clamp(jawAlong, 0.0, 1.0);
+    }
+}
 `;
 
 /** The skin matrix this frame (before the normals), then applied to the position. */
@@ -654,6 +695,9 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
         arkTailHabit: {value: new Vector4(...tailHabitUniform(options.behaviour?.tail ? options.tailHabit : null))},
         arkTailBaseY: {value: options.behaviour?.tail?.base?.[1] ?? 0},
         arkTailWag: {value: tailWagOf(options.behaviour?.plan)},
+        // EATING gap C: the jaw (off until the scene sets it from the model's mouth, `chew.ts` jawUniform).
+        arkJaw: {value: new Vector4(0, 0, 0, 0)},
+        arkJawX: {value: new Vector4(0, 0, 0, 0)},
         ...Object.fromEntries(Object.entries(motion).map(([key, value]) => [key, {value}])),
         ...Object.fromEntries(Object.entries(options.bodyMotion ?? L2_BODY_NONE).map(([key, value]) => [key, {value}])),
         // 3.3 batch (A): the model's own box for its defence move (z from and to, y from and to; half its width).
@@ -721,6 +765,7 @@ ${options.rig ? RIG_SKIN : ""}`)
             .replace("#include <begin_vertex>", `#include <begin_vertex>
 vArkDim = arkInstance.y;
 vec4 arkSleep = arkSleepOf(arkInstance.w);
+${JAW_VERTEX}
 ${LOOK_VERTEX}
 ${IDLE}
 ${DEFENCE_VERTEX}

@@ -68,6 +68,7 @@ import {
     Sphere,
     Spherical,
     Vector3,
+    Vector4,
     WebGLRenderer,
     type WebGLRenderTarget,
     Euler,
@@ -434,6 +435,7 @@ import {ARK_DAYLIGHT} from "@/ark-scene/glsl";
 import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
+import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
 import {PeacockFans, TRAIN_FAN_CLIP, TRAIN_FAN_KINDS, trainFanOpen, trainRattle} from "@/ark-scene/peacock-fan";
 import {BEETLE_FLIGHT_CLIPS, BeetleWings, beetleOpen} from "@/ark-scene/beetle-wings";
 import {coatTint, MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
@@ -679,6 +681,31 @@ type RideMemo = {
     drawnAt?: {x: number; y: number; z: number; nx: number; ny: number; nz: number; tx: number; ty: number; tz: number} | null;
 };
 
+/**
+ * EATING gap C (`chew.ts`): its model's jaw set on its material from the mouth table (once; the table loads lazily on the
+ * first chewer drawn). False until it can chew: no mouth for the kind, or the table not in yet.
+ */
+function setJaw(material: Material | Material[], slug: string, fallback: string, facing: number): boolean {
+    const m = Array.isArray(material) ? material[0] : material;
+    const u = m?.userData?.arkUniforms as Record<string, {value: unknown}> | undefined;
+    const jawX = u?.arkJawX?.value as Vector4 | undefined;
+    if (!u || !jawX) return false;
+    if (jawX.w > 0.5) return true;
+    if (m.userData.arkJawNone) return false;
+    const mouth = mouthOf(slug) ?? mouthOf(fallback);
+    if (!mouth) {
+        void loadMouths().then(() => {
+            if (!mouthOf(slug) && !mouthOf(fallback)) m.userData.arkJawNone = true;
+        });
+        return false;
+    }
+    const eyes = (speciesLook(slug, null, facing) ?? speciesLook(fallback, null, facing))?.eyes;
+    const jaw = jawUniform(mouth, eyes && eyes.left[0] < 1e3 ? eyes.left : null);
+    (u.arkJaw.value as Vector4).set(...jaw.a);
+    jawX.set(...jaw.b);
+    return true;
+}
+
 type Entry = {
     /** Practice (decision 534): steered by its owner in this browser (`setPuppet`); its schedule waits meanwhile. */
     steered?: boolean;
@@ -878,6 +905,8 @@ type Entry = {
     recipeFlock?: Flock | null;
     /** The duller sex's dim (`sexDim`), worked out once. */
     sexDim?: number;
+    /** EATING gap C: its own seed for its cud bouts (`chew.ts`). */
+    chewSeed?: number;
     /** Its gait (`rig-player.ts` stepGait): its pace and step cycle by the distance it covers, rigged or not. */
     gait?: Gait | null;
     /** A rigged animal on the ground walks about its spot now and then (`stepWander`). */
@@ -10236,6 +10265,12 @@ const walkOf = (slug: string): number => {
             }
             // Lane L2's body channel (w): a swimmer's or a crawler's wave by the distance it moved (near only).
             if (lookAttr) lookAttr.setW(index, level === "near" && !reducedMotion ? l2BodyChannel(l2Of(entry, model.behaviour?.plan), where.x, where.base, where.z, frameDt, entry.length, Boolean(where.water) || (where.afloat && where.base < 0)) : 0);
+            // EATING gap C (`chew.ts`, owner 12-05): its jaw chews (between bites as it grazes, at a meal, and a resting
+            // ruminant chewing its cud), in the body channel when nothing else uses it (near only).
+            if (lookAttr && level === "near" && !reducedMotion && lookAttr.getW(index) === 0) {
+                const chew = chewNow({slug: animal.model_slug, plan: model.behaviour?.plan, beat: entry.steered ? null : entry.sched?.pose?.beat, doing: entry.steered ? null : entry.sched?.pose?.doing, clip: entry.rig?.now.name, asleep: Boolean(slept) || Boolean(entry.state?.asleep), meal: act?.meal, t: worldMs() / 1000, seed: (entry.chewSeed ??= chewSeed(animal.id))});
+                if (chew && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0)) lookAttr.setW(index, chewChannel(chew.style, chew.gain));
+            }
             // Grazing or browsing on its rig, the head stays where the clip puts it: the look only turns it sideways.
             if (lookAttr && !forcedLook && rig && state && (state.now.name === "graze" || state.now.name === "browse")) lookAttr.setY(index, 0);
             // EATING: a meal's head over all that (`ActPose.head`: a pelican's tipped back to swallow, a heron's toss, a
