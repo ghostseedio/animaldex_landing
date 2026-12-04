@@ -19,7 +19,7 @@ test("v3 seagrass grows only on the bed cells, as a meadow (about two clumps a s
 
 test("the bed file is seagrassBedAt's answer (every 7th cell, and its four neighbours' edges)", () => {
     let n = 0;
-    for (const key of cells) {
+    for (const key of Array.from(cells)) {
         if (n++ % 7) continue;
         const [cx, cz] = key.split(",").map(Number);
         assert.ok(seagrassBedAt((cx + 0.5) * SEAGRASS_CELL, (cz + 0.5) * SEAGRASS_CELL), `bed ${key}`);
