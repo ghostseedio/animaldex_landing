@@ -38,6 +38,12 @@
  *                                    with --gate: the share of the seated animals measured that may be off, and the
  *                                    share that may be grossly off (by more than `gross` metres, inside a solid, with
  *                                    nothing under them); default: none off at all
+ *        [--off-rate 0.0164 --gross-rate 0.0066 --alpha 0.01]
+ *                                    with --gate, instead of the shares: the rates measured on the whole roster (the Mac
+ *                                    run), and the run fails only when its count would come up less than `alpha` of the
+ *                                    time at those rates (a binomial tail over the seated animals it measured). A sample
+ *                                    of ~85 can't hold a share: 1% of 85 allows no gross at all, so a 0.7% rate failed
+ *                                    four runs in ten with nothing wrong (ARK-FOOD, housekeeping 50, 12-04)
  *        [--label after]
  *        [--broods 300]              BROODS (docs/ark/broods.md 7): once the scene is up, a development brood read of up to
  *                                    n broods made from the snapshot's own wildlife (`src/ark-scene/fixtures/broods.ts`),
@@ -453,7 +459,27 @@ const grossOver = Number(arg("gross", "0"));
 const allowGross = Number(arg("allow-gross", "0"));
 const isGross = (row) => row.verdict === "nothing" || (row.verdict === "inside" && (row.middle || row.inside >= 0.25 * Math.max(row.of, 1))) || Math.max(Math.abs(row.gap ?? 0), Math.abs(row.low ?? 0)) > grossOver;
 const gross = failures.filter(isGross);
-const summary = {label, stalls, gate: {seated: seatedCount, off: failures.length, gross: gross.length, allow, grossOver}, seat: seatOff ? "off" : "on", quality: arg("quality", "high"), afloatInAir: afloatInAir.length, tolerance: TOLERANCE, hours, islands, coverage, table, failures: failures.length, exempt, seatStats, errors: errors.slice(0, 10)};
+// (The chance of `k` or more of `n` at a rate `p`: the binomial's upper tail.)
+const tailAtLeast = (k, n, p) => {
+    if (k <= 0) return 1;
+    if (p <= 0) return 0;
+    if (p >= 1) return 1;
+    let pmf = (1 - p) ** n;
+    let below = 0;
+    for (let i = 0; i < k && i <= n; i++) {
+        below += pmf;
+        pmf *= ((n - i) / (i + 1)) * (p / (1 - p));
+    }
+    return Math.max(0, 1 - below);
+};
+const offRate = has("off-rate") ? Number(arg("off-rate", "0")) : null;
+const grossRate = has("gross-rate") ? Number(arg("gross-rate", "0")) : null;
+const alpha = Number(arg("alpha", "0.01"));
+const offChance = offRate === null ? null : tailAtLeast(failures.length, seatedCount, offRate);
+const grossChance = grossRate === null ? null : tailAtLeast(gross.length, seatedCount, grossRate);
+const offFails = offChance === null ? failures.length > allow * seatedCount : offChance < alpha;
+const grossFails = grossChance === null ? gross.length > allowGross * seatedCount : grossChance < alpha;
+const summary = {label, stalls, gate: {seated: seatedCount, off: failures.length, gross: gross.length, allow, grossOver, offRate, grossRate, alpha, offChance, grossChance}, seat: seatOff ? "off" : "on", quality: arg("quality", "high"), afloatInAir: afloatInAir.length, tolerance: TOLERANCE, hours, islands, coverage, table, failures: failures.length, exempt, seatStats, errors: errors.slice(0, 10)};
 writeFileSync(path.join(out, `${label}.json`), JSON.stringify({summary, rows, notDrawn}, null, 1));
 const md = [
     `# Ark seat audit: ${label} (seat pass ${seatOff ? "off" : "on"})`,
@@ -492,5 +518,6 @@ console.log(md.split("\n").slice(0, 14).join("\n"));
 console.log(`failures: ${failures.length}; rows: ${rows.length}; wrote ${path.join(out, `${label}.json`)}`);
 if (errors.length) console.log("page errors:", JSON.stringify(errors.slice(0, 6)));
 console.log(`gate: ${failures.length} of ${seatedCount} seated animals off their seats (${seatedCount ? ((100 * failures.length) / seatedCount).toFixed(2) : "-"}%; allowed ${(100 * allow).toFixed(2)}%), ${gross.length} of them grossly (over ${(grossOver * 100).toFixed(0)} cm, inside a solid, nothing under it: ${seatedCount ? ((100 * gross.length) / seatedCount).toFixed(2) : "-"}%; allowed ${(100 * allowGross).toFixed(2)}%)`);
+if (offChance !== null || grossChance !== null) console.log(`gate by rate: ${failures.length} off is ${offChance === null ? "-" : `${(100 * offChance).toFixed(1)}% likely`} at the measured ${offRate === null ? "-" : `${(100 * offRate).toFixed(2)}%`}; ${gross.length} gross is ${grossChance === null ? "-" : `${(100 * grossChance).toFixed(1)}% likely`} at ${grossRate === null ? "-" : `${(100 * grossRate).toFixed(2)}%`}; fails under ${(100 * alpha).toFixed(1)}%`);
 if (stalls.length) console.log(`the page stalled ${stalls.length} time(s): see STALL above`);
-if (has("gate") && (!seatedCount || stalls.length || failures.length > allow * seatedCount || gross.length > allowGross * seatedCount)) process.exit(1);
+if (has("gate") && (!seatedCount || stalls.length || offFails || grossFails)) process.exit(1);

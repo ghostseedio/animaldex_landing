@@ -1492,6 +1492,11 @@ function dressPlot(e: {id: string; type: string; slot: {at: Box; seed: number; s
                 const half: V3 = [snag.x, floor + snag.height * 0.55, snag.z];
                 strut(solid, foot, half, 0.3 + snag.height * 0.022, BARK);
                 strut(solid, half, [snag.x, floor + snag.height, snag.z], 0.2 + snag.height * 0.012, BARK);
+                // (Its broken top capped: the top is a perch (`domePerches` snag<i>:top) and `strut` is an open tube, so a bird
+                // asleep there stood over a hole; the seat audit's ray fell through to a limb 2-5.6 m below. ARK-FOOD, 12-04.)
+                const top = floor + snag.height;
+                const cap = (0.2 + snag.height * 0.012) / 2;
+                solid.quad([snag.x - cap, top, snag.z + cap], [snag.x + cap, top, snag.z + cap], [snag.x + cap, top, snag.z - cap], [snag.x - cap, top, snag.z - cap], [BARK[0] * 1.06, BARK[1] * 1.06, BARK[2] * 1.06]);
                 plot.solids.push({kind: "trunk", shape: "circle", x: snag.x, z: snag.z, r: 0.4, base: foot[1], top: floor + snag.height});
                 for (let k = 0; k < 4; k++) {
                     const a = (k / 4) * Math.PI * 2 + i;
