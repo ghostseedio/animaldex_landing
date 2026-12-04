@@ -25,7 +25,7 @@ export type CapAlertConfig = {supabaseUrl: string; key: string; token: string; u
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The alert's settings from the env, null when off; `problem` when set but wrong (said at startup). */
-export function capAlertConfig(env: NodeJS.ProcessEnv): {config: CapAlertConfig | null; problem: string | null} {
+export function capAlertConfig(env: Readonly<Record<string, string | undefined>>): {config: CapAlertConfig | null; problem: string | null} {
     const supabaseUrl = (env.ARK_CONTROL_ALERT_SUPABASE_URL || "").trim().replace(/\/+$/, "");
     const key = (env.ARK_CONTROL_ALERT_KEY || "").trim();
     const token = (env.ARK_CONTROL_ALERT_TOKEN || "").trim();
