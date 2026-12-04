@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {macropodGait, macropodPaces} from "@/ark-scene/locomotion/macropod";
 import test from "node:test";
-import {abilitiesOf, arthropodPace, provisionalBurst, provisionalDive, schedulesFlight, SPRINT_BURST_S} from "@/ark-control/species";
+import {abilitiesOf, arthropodPace, cruiseShare, runCover, RUN_CLIP_MOST, provisionalBurst, provisionalDive, schedulesFlight, SPRINT_BURST_S} from "@/ark-control/species";
 import {capFor, topSpeed} from "@/ark-control/rules";
 import {behaviourProfile, bodyLengthsPerSecond, PACE_CAP, runFactor, swimSpeedOf} from "@/ark-scene/behaviour-profile";
 import {arkBody, arkStats} from "@/ark-scene/stats";
@@ -15,6 +15,7 @@ import behaviours from "@/ark-scene/behaviours.json";
 import {wingSwimOf} from "@/ark-scene/locomotion/wing-swim";
 import swimSpeeds from "@/ark-control/swim-speeds.json";
 import arthropodPaces from "@/ark-control/arthropod-paces.json";
+import topSpeeds from "@/ark-control/top-speeds.json";
 
 /**
  * Lane PC-LIVE-TERRAIN: the speed caps are the scene's own paces for the same body, from the locomotion data, so a
@@ -38,9 +39,15 @@ function expected(slug: string) {
     const macropod = macropodGait(slug);
     const paces = macropod ? macropodPaces(macropod, walkOwn, runOwn, D) : null;
     const walk = paces?.walk ?? walkOwn;
-    const run = paces?.run ?? runOwn;
-    const top = Math.min(sprintPace({plan, slug, length: D, speedStat}), real ? real.run * D : Infinity);
-    const sprint = run > 0 ? (p.creep != null ? run : Math.max(run, top)) : 0;
+    // (SURFACES b037bf030: the top is the catalogue's stated figure, else L1's; the run the speed stat's share of it, never
+    // under its clip's own pace, never past its rig's run cover, never over the top: an elephant no longer runs past its
+    // own top, an Adélie penguin waddles at under 1 m/s.)
+    const stated = (topSpeeds as unknown as {species: Record<string, [number, string]>}).species[slug];
+    const top = stated ? stated[0] / 3.6 : sprintPace({plan, slug, length: D, speedStat});
+    const ranks = runOwn > 0 && !real && !macropod && p.creep == null;
+    const cover = ranks ? runCover(slug, D, arkBody({model_slug: slug}, plan).metres) ?? (runOwn / PACE_CAP) * RUN_CLIP_MOST : 0;
+    const run = paces?.run ?? (ranks ? Math.min(top, Math.max(runOwn, Math.min(top * cruiseShare(speedStat), cover))) : runOwn);
+    const sprint = run > 0 ? (p.creep != null ? run : Math.max(run, real ? Math.min(top, real.run * D) : top)) : 0;
     const style = locoStyle(slug, plan).swim;
     // (The scene wires L2's burst into its chases only for a body-wave swimmer, `index.ts` setChasePaces.)
     const burst = style && !SWIM[style].body ? swimPaces(D, style).burst : chasePace({x: 0, z: 0, base: 0, yaw: 0, length: D, height: 0, speedStat, slug}, "burst");
@@ -83,6 +90,10 @@ test("species caps are the locomotion data's paces (sprintPace, swimPaces, fligh
     assert.equal(eagle.flyCruise, flightPaces("bird", "soar", eagle.D).cruise, "a soarer's cruise is L2's");
     assert.ok(salmon.swim > 3.5 && salmon.swim < 4.5, `a salmon's burst is L2's subcarangiform 4.1 m/s: ${salmon.swim}`);
     assert.equal(abilitiesOf("house-sparrow").dive, abilitiesOf("house-sparrow").fly, "a sparrow doesn't stoop");
+    const elephant = abilitiesOf("african-bush-elephant");
+    assert.ok(elephant.run <= elephant.sprint && elephant.sprint < 9, `an elephant's run is never over its top (about 25-30 km/h): ${elephant.run}, ${elephant.sprint}`);
+    const adelie = abilitiesOf("adelie-penguin");
+    assert.ok(adelie.run >= 0.5 && adelie.sprint <= 1, `an Adélie penguin waddles at 0.5-1 m/s on land (no tobogganing gait): ${adelie.run}, ${adelie.sprint}`);
 });
 
 test("species caps hold to the locomotion data for every species the scene has", () => {

@@ -80,8 +80,10 @@ test("PC-FEEL steering item 5: an ostrich, a wolf and a dog run at a fallen log 
         for (const [name, hurdle] of [["log", undefined], ["boulder", boulder(0.4, 0.35)]] as const) {
             const r = runAt(slug, 0.45, 5, hurdle);
             assert.ok(r.x > -8.5, `${slug} over the ${name} to x ${r.x.toFixed(2)} (${r.said.join("; ")})`);
-            // (The ostrich, 2.4 m tall, steps over a 0.45 m boulder: a rock under half its height is a step, `rockStepUp`.)
-            if (!(slug === "ostrich" && name === "boulder")) assert.ok(r.jumps >= 1, `${slug}: jumped the ${name} on its own`);
+            // (The ostrich, 2.4 m tall, steps over a 0.45 m boulder or log: a rock's or a log's top under half its height is a
+            // step, `rockStepUp`. At its run from the stats (SURFACES b037bf030: 50 km/h) it strides on and over the log in
+            // the step; it took the jump at its old 32 km/h only as its take-off window then fell on a frame.)
+            if (slug !== "ostrich") assert.ok(r.jumps >= 1, `${slug}: jumped the ${name} on its own`);
             assert.ok(Math.abs(r.z + 30) < 0.5, `${slug}: straight over the ${name}, not round it (z ${r.z.toFixed(2)})`);
             assert.deepEqual(r.rejected, [], `${slug} at the ${name}: none of its poses corrected`);
         }
