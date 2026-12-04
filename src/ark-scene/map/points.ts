@@ -31,6 +31,7 @@ import {attachFits, attachPointTags, type ArkMapSampler, type AttachPoint} from 
 import {launchPoints} from "@/ark-scene/map/species";
 import {FRESH_TAGS, MAP_TAGS, SEA_TAGS, type MapTag} from "@/ark-scene/map/tags";
 import {WaterCells} from "@/ark-scene/map/water";
+import {NearSquares} from "@/ark-scene/map/near-squares";
 import {ZONE_SITES} from "@/ark-scene/world";
 
 export type SpawnPoint = {
@@ -252,11 +253,16 @@ export class MapPoints {
                     const mx = list.reduce((s, p) => s + p.x, 0) / list.length;
                     const mz = list.reduce((s, p) => s + p.z, 0) / list.length;
                     const rest = pool.filter((cell) => !taken.has(cell)).sort((a, b) => Math.hypot(a.x - mx, a.z - mz) - Math.hypot(b.x - mx, b.z - mz) || a.x - b.x || a.z - b.z);
+                    // (PERF 12-05: "any listed point nearer than the gap" asked of those in the squares about it, `near-squares.ts`.)
+                    const listed = new NearSquares<SpawnPoint>(6);
+                    list.forEach((p) => listed.add(p));
                     for (const gap of [6, 4, 0]) {
                         for (const cell of rest) {
                             if (taken.has(cell)) continue;
-                            if (gap && list.some((p) => Math.abs(p.x - cell.x) < gap && Math.abs(p.z - cell.z) < gap && Math.hypot(p.x - cell.x, p.z - cell.z) < gap)) continue;
-                            list.push(point(cell, false));
+                            if (gap && listed.any(cell.x, cell.z, gap, (p) => Math.abs(p.x - cell.x) < gap && Math.abs(p.z - cell.z) < gap && Math.hypot(p.x - cell.x, p.z - cell.z) < gap)) continue;
+                            const added = point(cell, false);
+                            list.push(added);
+                            listed.add(added);
                             taken.add(cell);
                         }
                     }

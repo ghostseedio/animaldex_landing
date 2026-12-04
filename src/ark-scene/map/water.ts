@@ -26,6 +26,7 @@ import {reefLandmarks} from "@/ark-scene/reef";
 import {inRock} from "@/ark-scene/map/rocks";
 import {inHomeWater, waterHomeSpot, waterMotion, type DepthBand, type SpeciesDepth} from "@/ark-scene/sea-depth";
 import type {ArkMapSampler} from "@/ark-scene/map/sampler";
+import {NearSquares} from "@/ark-scene/map/near-squares";
 import type {MapTag} from "@/ark-scene/map/tags";
 import {ARK_ZONES, type ArkZone} from "@/ark-scene/types";
 import {arkWildWorld, hashString, ZONE_SITES} from "@/ark-scene/world";
@@ -128,6 +129,9 @@ export function waterTagAt(sampler: ArkMapSampler, cls: WaterClass, x: number, z
     return BAND_TAGS[cls].find((tag) => tags.includes(tag)) ?? tags[0] ?? null;
 }
 
+/** A zone's list spreads its cells this far apart (m), then this, then any (`WaterCells.listFor`). */
+const SPREAD_GAPS = [6, 4, 0] as const;
+
 /**
  * The cells of each sea class by zone, each list in the order its zone's
  * slots take them: nearest the zone's site first, spread out (a cell at
@@ -135,6 +139,7 @@ export function waterTagAt(sampler: ArkMapSampler, cls: WaterClass, x: number, z
  */
 export class WaterCells {
     private lists = new Map<string, Cell[]>();
+    private zones = new Map<WaterClass, Set<ArkZone>>();
     private cells: Map<WaterClass, Cell[]> | null = null;
     private giants: Map<ArkZone, Cell[]> | null = null;
 
@@ -215,13 +220,16 @@ export class WaterCells {
     /** A class's cells for a zone (its own; else, borrowed, the zone's whose site is nearest), in slot order. */
     listFor(cls: WaterClass, zone: ArkZone): {list: Cell[]; own: boolean} {
         const all = this.build().get(cls) ?? [];
-        const own = all.some((cell) => cell.zone === zone);
+        // (PERF 12-05: the zones a class's cells lie in, once per class, not a scan of them per animal.)
+        let zones = this.zones.get(cls);
+        if (!zones) this.zones.set(cls, (zones = new Set(all.map((cell) => cell.zone))));
+        const own = zones.has(zone);
         let from: ArkZone = zone;
         if (!own) {
             const site = ZONE_SITES[zone] ?? ZONE_SITES.farm_garden;
             let best = Infinity;
             for (const other of ARK_ZONES) {
-                if (!all.some((cell) => cell.zone === other)) continue;
+                if (!zones.has(other)) continue;
                 const d = Math.hypot(ZONE_SITES[other].x - site.x, ZONE_SITES[other].z - site.z);
                 if (d < best) {
                     best = d;
@@ -238,12 +246,15 @@ export class WaterCells {
             const byNear = [...pool].sort((a, b) => Math.hypot(a.x - site.x, a.z - site.z) - Math.hypot(b.x - site.x, b.z - site.z) || a.x - b.x || a.z - b.z);
             list = [];
             const taken = new Set<Cell>();
-            for (const gap of [6, 4, 0]) {
+            // (PERF 12-05: "any listed cell nearer than the gap" asked of those in the squares about it, `near-squares.ts`.)
+            const listed = new NearSquares<Cell>(SPREAD_GAPS[0]);
+            for (const gap of SPREAD_GAPS) {
                 for (const cell of byNear) {
                     if (taken.has(cell)) continue;
-                    if (gap && list.some((other) => Math.hypot(other.x - cell.x, other.z - cell.z) < gap)) continue;
+                    if (gap && listed.any(cell.x, cell.z, gap, (other) => Math.hypot(other.x - cell.x, other.z - cell.z) < gap)) continue;
                     list.push(cell);
                     taken.add(cell);
+                    listed.add(cell);
                 }
             }
             this.lists.set(key, list);
