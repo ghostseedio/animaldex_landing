@@ -111,7 +111,11 @@ test("a steered wall gecko goes up a house's wall, over the eave onto its roof, 
     // (At its own climb: 0.079 m/s for the wall gecko, the stored figure.)
     const mean = climbs.reduce((t, v) => t + v, 0) / climbs.length;
     assert.ok(Math.abs(mean - a.climb) < 0.01, `up the face at its climb (${mean.toFixed(3)} vs ${a.climb})`);
-    assert.ok(Math.abs(s.y - street) < 0.02 && !onWallFace(terrain, a, s.x, s.z, s.y), `back on the street (${s.y.toFixed(2)})`);
+    // (Off the face and on its feet on the town's ground where it ended: down at the street's height, it walks on out
+    // across the street and since the kerbs are steps (lane SURFACES 12-05, `rules.ts` kerbStep) up onto the far
+    // pavement, 0.16 m over the street.)
+    const under = standingCell(terrain, s.x, s.z, "ground", s.y).ground;
+    assert.ok(s.mode === "ground" && Math.abs(s.y - under) < 0.02 && s.y < street + 0.25 && !onWallFace(terrain, a, s.x, s.z, s.y), `back down on the town's ground (${s.y.toFixed(2)}, its ground ${under.toFixed(2)}, the street ${street.toFixed(2)})`);
 });
 
 test("a cat pushed into the same wall stays on the street (it climbs trees and rocks, never a house's wall)", () => {
