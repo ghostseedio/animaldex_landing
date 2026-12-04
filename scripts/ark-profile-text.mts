@@ -20,6 +20,8 @@ export type TextRow = {
     class_name: string | null;
     order_name: string | null;
     family_name: string | null;
+    /** Its model slug, where the export has it (a genus-level prior names its kinds: `FLY_PRIORS`). */
+    slug?: string | null;
 };
 type Row = TextRow;
 
@@ -178,8 +180,19 @@ const HOP_PRIORS: Array<[(row: TextRow) => boolean, Prior]> = [
     [(r) => r.order_name === "Siphonaptera", prior("order Siphonaptera (fleas)", "jumps", "https://en.wikipedia.org/wiki/Flea", "They lack wings; their hind legs are extremely well adapted for jumping.")],
     [(r) => r.family_name === "Cercopidae", prior("Cercopidae (froghoppers)", "jumps", "https://en.wikipedia.org/wiki/Cercopoidea", "Adult froghoppers jump from plant to plant; some species can jump up to 70 cm (28 in) vertically: a more impressive performance relative to body weight than fleas.")]
 ];
+/** The Ark's rhinoceros beetles (Dynastinae, by their catalogue names: Dynastes hercules, Chalcosoma atlas, Megasoma elephas, Oryctes). */
+const DYNASTINAE: ReadonlySet<string> = new Set(["hercules-beetle", "atlas-beetle", "elephant-beetle", "european-rhinoceros-beetle", "asiatic-rhinoceros-beetle"]);
 const FLY_PRIORS: Array<[(row: TextRow) => boolean, Prior]> = [
-    [(r) => r.family_name === "Buprestidae", prior("Buprestidae (jewel beetles)", "flies", "https://uwm.edu/field-station/bug-of-the-week/lined-buprestid-beetle/", "The adults of many species are day-flying (they’re strong flyers) and feed on nectar, pollen, or vegetation.")]
+    [(r) => r.family_name === "Buprestidae", prior("Buprestidae (jewel beetles)", "flies", "https://uwm.edu/field-station/bug-of-the-week/lined-buprestid-beetle/", "The adults of many species are day-flying (they’re strong flyers) and feed on nectar, pollen, or vegetation.")],
+    // (ANIMATIONS, owner 12-05: "The ladybird should be able to fly": the flying beetles, each with one source's exact words. Where
+    // no source was found to quote (the leaf chafers, Rutelinae: the green chafer Anomala cupripes and the Japanese beetle
+    // Popillia japonica; Wikipedia's pages for them say nothing of flight), the kind is left without, never guessed.)
+    [(r) => r.family_name === "Coccinellidae", prior("Coccinellidae (ladybirds)", "flies", "https://en.wikipedia.org/wiki/Coccinellidae", "Coccinellids mostly fly during the day.")],
+    [(r) => r.family_name === "Lampyridae", prior("Lampyridae (fireflies)", "flies (the males)", "https://en.wikipedia.org/wiki/Firefly", "the unique courtship flash patterns emitted by flying males in search of females.")],
+    [(r) => r.family_name === "Lucanidae", prior("Lucanidae (stag beetles)", "flies", "https://en.wikipedia.org/wiki/Stag_beetle", "typically feeling the need to fly from one location to another.")],
+    [(r) => r.family_name === "Scarabaeidae" && DYNASTINAE.has(r.slug ?? ""), prior("Dynastinae (rhinoceros beetles: Dynastes, Chalcosoma, Megasoma, Oryctes)", "flies", "https://en.wikipedia.org/wiki/Dynastinae", "allowing the rhinoceros beetle to fly, although not very efficiently owing to its large size.")],
+    [(r) => r.family_name === "Scarabaeidae" && r.slug === "rainbow-scarab", prior("Phanaeus (rainbow scarabs)", "flies", "https://en.wikipedia.org/wiki/Phanaeus_(beetle)", "They are excellent diggers and good fliers.")],
+    [(r) => r.family_name === "Cerambycidae" && r.slug === "harlequin-beetle", prior("Acrocinus longimanus (harlequin beetle)", "flies", "https://en.wikipedia.org/wiki/Harlequin_beetle", "Harlequin beetles mainly fly during the night")]
 ];
 
 /** Its own words for a hop, else its family's prior, or null (also where its own words say it does not). */

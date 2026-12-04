@@ -21,7 +21,8 @@ const STYLES: Record<string, string> = {
     hover: "hoverflies, bee flies, hawkmoths: hang still, then dart, sideways or back as readily as forwards (Geurten et al. 2010 J Exp Biol 213:2461, hoverflies; Sprayberry & Daniel 2007 J Exp Biol 210:37, hawkmoths at flowers)",
     bob: "butterflies and weak fliers (crane flies, mayflies, lacewings, caddisflies): a bobbing, wandering path, the body rising and falling with the strokes (Srygley & Dudley 1993 J Exp Biol 174:155)",
     zigzag: "moths: a zigzag path, casting from side to side (Cardé & Willis 2008 J Chem Ecol 34:854)",
-    hawk: "dragonflies and damselflies: fast and straight, hovering, sideways and backwards at will (Wakeling & Ellington 1997 J Exp Biol 200:557)"
+    hawk: "dragonflies and damselflies: fast and straight, hovering, sideways and backwards at will (Wakeling & Ellington 1997 J Exp Biol 200:557)",
+    heavy: "beetles: a direct path, slow to turn, the body hanging steep under the beating hind wings with the hard elytra raised (Wikipedia, Beetle: \"The elytra are usually hard shell-like structures which must be raised to allow the hindwings to move for flight.\"; Dynastinae: \"allowing the rhinoceros beetle to fly, although not very efficiently owing to its large size.\"); the turn rate and the heave are chosen, not measured"
 };
 const BUTTERFLIES = new Set(["Papilionidae", "Pieridae", "Nymphalidae", "Lycaenidae", "Riodinidae", "Hesperiidae", "Uraniidae"]);
 const WEAK = new Set(["Ephemeroptera", "Neuroptera", "Trichoptera", "Plecoptera", "Megaloptera", "Mecoptera", "Raphidioptera"]);
@@ -39,6 +40,8 @@ function styleOf(order: string, family: string): string | null {
     if (order === "Lepidoptera") return family === "Sphingidae" ? "hover" : BUTTERFLIES.has(family) ? "bob" : "zigzag";
     if (order === "Odonata") return "hawk";
     if (WEAK.has(order)) return "bob";
+    // (ANIMATIONS 12-05: beetles fly heavy and direct. Only a kind whose profile flies takes to the air, `ark-move-text.mts`.)
+    if (order === "Coleoptera") return "heavy";
     return null;
 }
 

@@ -428,6 +428,7 @@ import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {PeacockFans, TRAIN_FAN_CLIP, TRAIN_FAN_KINDS, trainFanOpen, trainRattle} from "@/ark-scene/peacock-fan";
+import {BEETLE_FLIGHT_CLIPS, BeetleWings, beetleOpen} from "@/ark-scene/beetle-wings";
 import {coatTint, MealTraces, type TraceDraw} from "@/ark-scene/meal-traces";
 import type {ArkCarcass} from "@/lib/ark-carcasses";
 import {carcassLook} from "@/ark-scene/carcass";
@@ -1408,6 +1409,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** PEACOCK TRAIN FAN: displaying peacocks' wheels (`peacock-fan.ts`). */
     const peacockFans = new PeacockFans();
     scene.add(peacockFans.mesh);
+    /** BEETLE FLIGHT: flying beetles' elytra and hind wings (`beetle-wings.ts`). */
+    const beetleWings = new BeetleWings();
+    scene.add(beetleWings.shells, beetleWings.shellsR, beetleWings.wings);
     // (PC-FEEL #10: spiders let down on their silk, steered or watched: their lines, `silk-threads.ts`.)
     const silkThreads = new SilkThreads();
     /** Other players' steered acts, named, until the live log takes them (`steeredRecords`). */
@@ -10041,6 +10045,25 @@ const walkOf = (slug: string): number => {
                     peacockFans.add(matrix, boneAt(train.hips), train.rest, train.height, fanOpen, rattle, TRAIN_FAN_KINDS[rig.slug], entry.seed >>> 0);
                 }
             }
+            // BEETLE FLIGHT (`beetle-wings.ts`): a flying beetle's raised elytra and beating hind wings, on its flight clips.
+            const beetle = level === "near" && rig?.beetle && state && (BEETLE_FLIGHT_CLIPS.has(state.now.name) || BEETLE_FLIGHT_CLIPS.has(state.from?.name ?? "")) ? rig.beetle : null;
+            if (beetle && rig && state) {
+                const bA = mesh.geometry.getAttribute("arkRigA") as InstancedBufferAttribute | undefined;
+                const bB = mesh.geometry.getAttribute("arkRigB") as InstancedBufferAttribute | undefined;
+                if (bA && bB) {
+                    const data = rig.data;
+                    const stride = rig.bones * 12;
+                    const live = rig.loco?.live.data ?? null;
+                    const at = beetle.hips * 12;
+                    const hipsBone: HeadBone = {
+                        read: (row, k) => (row < -0.5 ? (live ? live[(Math.round(-row) - 1) * stride + at + k] ?? 0 : identity12[k]) : halfToFloat(data[Math.round(row) * stride + at + k] ?? 0)),
+                        a: [bA.getX(index), bA.getY(index), bA.getZ(index), bA.getW(index)],
+                        b: [bB.getX(index), bB.getY(index), bB.getZ(index), bB.getW(index)],
+                        rest: bakedGaitRig(rig.code) ? (rig.clips[NEAR_STANCE_CLIP]?.row ?? -1) : -1
+                    };
+                    beetleWings.add(matrix, hipsBone, beetle, beetleOpen(state), entry.trueLength);
+                }
+            }
             // The animal-look pass: wet (rain, a swim, in the water) and dust per animal; the near ones offered fur shells and their close-up skin.
             const sea = ARK_ENVIRONMENT.seaLevel.value;
             look.instance(mesh, index, {
@@ -15551,9 +15574,11 @@ const walkOf = (slug: string): number => {
         perf.lap("resting");
         bloodMarks.begin();
         peacockFans.begin(performance.now() / 1000);
+        beetleWings.begin(performance.now() / 1000);
         updateInstances(elapsed);
         bloodMarks.end();
         peacockFans.end();
+        beetleWings.end();
         dust.step(now);
         liveliness.step(elapsed, worldMs(), camera, controls.target, scene.fog === fog ? fog : null, lighting.horizon, width, height, hoursNow(), () => (world ? entries.filter((e) => Boolean(e.sched)) : []), routeOf);
         perf.lap("particles");
@@ -17516,6 +17541,7 @@ const walkOf = (slug: string): number => {
             scentTrail.dispose();
             bloodMarks.dispose();
             peacockFans.dispose();
+            beetleWings.dispose();
             silkThreads.dispose();
             recipeScene.dispose();
             setNestSource(null);

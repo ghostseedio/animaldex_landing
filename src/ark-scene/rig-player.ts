@@ -71,6 +71,7 @@ import {
     sideOnPosedRig
 } from "@/ark-scene/rig-clips";
 import {gripBones} from "@/ark-scene/map/grip";
+import {beetleOf, type BeetleBody} from "@/ark-scene/beetle-wings";
 import {finalStatus, ModelFileError, retrySeconds, worthAskingAgain} from "@/ark-scene/model-files";
 import {buildLocoRig, type RawSkeleton} from "@/ark-scene/locomotion/skeleton";
 import {birdYawLimits, capHeadYawRows, isBirdRig, pickBirdShares, spreadBirdRows} from "@/ark-scene/locomotion/bird-neck";
@@ -136,6 +137,8 @@ export type RigModel = {
      * it), the wheel's hub at rest (its rump, `trainOf`) and the rig's standing height (model units). Absent otherwise.
      */
     train?: {hips: number; rest: [number, number, number]; height: number} | null;
+    /** BEETLE FLIGHT (`beetle-wings.ts`): a flying beetle's measures for its drawn elytra and hind wings. Absent otherwise. */
+    beetle?: BeetleBody | null;
     /** Last time it was drawn (seconds), for letting it go. */
     usedAt: number;
     /** The set's version string for this species' file (its manifest's `species[slug]`), for clips made on it. */
@@ -756,6 +759,7 @@ export class RigLibrary {
             loco,
             wings: rigWingChain(extras.bones, restPivot),
             train: trainOf(clips, extras.bones, restPivot, geometry),
+            beetle: entry.plan === "insect" ? beetleOf(slug, clips, extras.bones, geometry) : null,
             usedAt: 0,
             version: set.index[slug],
             posedLie,

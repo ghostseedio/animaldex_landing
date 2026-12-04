@@ -10,11 +10,12 @@
  *   bob      butterflies and weak fliers: a bobbing, wandering path
  *   zigzag   moths: a zigzag, casting from side to side
  *   hawk     dragonflies: fast and straight, hovering, sideways and backwards at will
+ *   heavy    beetles: direct, slow to turn, a slow heave (ANIMATIONS 12-05, owner: "The ladybird should be able to fly")
  * Birds and bats keep theirs (no row).
  */
 import table from "@/ark-scene/locomotion/insect-paths.json";
 
-export type InsectPath = "erratic" | "saccade" | "hover" | "bob" | "zigzag" | "hawk";
+export type InsectPath = "erratic" | "saccade" | "hover" | "bob" | "zigzag" | "hawk" | "heavy";
 const SPECIES = (table as {species: Record<string, InsectPath>}).species;
 
 export function insectPathOf(slug: string): InsectPath | null {
@@ -28,7 +29,7 @@ export const SACCADE_START = 0.2;
 
 /** The air turn rate (rad/s) the mover turns at and the server allows: a saccading or hovering insect's snap. */
 export function airTurnRateOf(path: InsectPath | null, turnRate: number): number {
-    return path === "saccade" || path === "hover" ? Math.max(SACCADE_RATE, turnRate * 0.8) : turnRate * 0.8;
+    return path === "saccade" || path === "hover" ? Math.max(SACCADE_RATE, turnRate * 0.8) : path === "heavy" ? turnRate * 0.5 : turnRate * 0.8;
 }
 
 const TAU = Math.PI * 2;
@@ -88,6 +89,11 @@ export function insectSteer(path: InsectPath, want: number, yaw: number, moving:
             return {wantYaw: want, travel: moving ? want : yaw, idle: 0, turn: "ease", vy: 0};
         case "zigzag":
             return {wantYaw: moving ? want + 0.5 * tri(t / 0.9) : yaw, travel: yaw, idle: 0, turn: "ease", vy: 0};
+        case "heavy": {
+            // Straight at its way, turning slowly (`airTurnRateOf`), the body heaving a little about once a second.
+            const amp = Math.min(0.2 * L, 0.02);
+            return {wantYaw: want, travel: yaw, idle: 0, turn: "ease", vy: amp * TAU * 1.1 * Math.cos(TAU * 1.1 * t)};
+        }
         case "bob": {
             // The body rises and falls about twice a second; the way wanders a little.
             const amp = Math.min(0.5 * L, 0.08);
@@ -147,6 +153,8 @@ export function insectPathOffset(path: InsectPath, seed: number, t: number, leng
             const slope = (frac(ph) < 0.5 ? 4 : -4) * 2 * L / P;
             return {side, up: 0.3 * L * wobble(seed, 2, 0.8, t), along: 0, yaw: Math.max(-0.6, Math.min(0.6, Math.atan2(slope, Math.max(speed, 4 * L))))};
         }
+        case "heavy":
+            return {side: 0.4 * L * wobble(seed, 1, 0.25, t), up: Math.min(0.2 * L, 0.02) * Math.sin(TAU * (1.1 * t + hash(seed, 2))), along: 0, yaw: 0.06 * wobble(seed, 3, 0.25, t)};
         case "bob":
             return {side: 1.2 * L * wobble(seed, 1, 0.4, t), up: Math.min(0.5 * L, 0.08) * Math.sin(TAU * (2.2 * t + hash(seed, 2))), along: 0, yaw: 0.15 * wobble(seed, 3, 0.4, t)};
     }
