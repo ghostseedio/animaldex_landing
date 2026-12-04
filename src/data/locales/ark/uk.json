@@ -924,7 +924,13 @@
             "stalking": "Підкрадається до здобичі: {aPrey}",
             "stalkingNoTarget": "Підкрадається до здобичі",
             "mateSeeking": "Шукає пару",
-            "wounded": "З раною"
+            "wounded": "З раною",
+            "replayAgo": "Повтор · {ago}",
+            "justNow": "щойно",
+            "minutesAgo": "{n} хв тому",
+            "hoursAgo": "{n} год тому",
+            "skip": "Пропустити",
+            "replayAgain": "Переглянути знову"
         },
         "mate": {
             "nearest": "Шукає пару · найближча за {distance} м",

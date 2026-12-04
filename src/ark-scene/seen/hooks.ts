@@ -79,7 +79,18 @@ export const ARK_SEEN_ENGLISH = {
     hours: "{n} h",
     days: "{n} days",
     // SEE-IT: a watched act already over in the live world is replayed at its own time, and its caption says so.
-    replay: "Replay · {line}"
+    replay: "Replay · {line}",
+    // KILLCAM (owner-approved, 2026-12-05): a past line's act replayed on this screen only, how long ago, and its buttons.
+    replayAgo: "Replay · {ago}",
+    justNow: "just now",
+    minutesAgo: "{n} min ago",
+    hoursAgo: "{n} h ago",
+    skip: "Skip",
+    replayAgain: "Replay again",
+    clip: "Clip",
+    // (The clip's share sheet: `ark.clip.title` and `.text`, as the Clip button's.)
+    clipTitle: "A moment on the AnimalDex Ark",
+    clipText: "Real animals, captured by players, living together on the Ark. Watch live:"
 } as const;
 export type ArkSeenWords = Partial<Record<keyof typeof ARK_SEEN_ENGLISH, string>>;
 

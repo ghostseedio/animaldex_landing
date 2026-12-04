@@ -924,7 +924,13 @@
             "stalking": "Acecha a {aPrey}",
             "stalkingNoTarget": "Acecha",
             "mateSeeking": "Busca pareja",
-            "wounded": "Con una herida"
+            "wounded": "Con una herida",
+            "replayAgo": "Repetición · {ago}",
+            "justNow": "ahora mismo",
+            "minutesAgo": "hace {n} min",
+            "hoursAgo": "hace {n} h",
+            "skip": "Omitir",
+            "replayAgain": "Ver de nuevo"
         },
         "mate": {
             "nearest": "Busca pareja · la más cercana está a {distance} m",

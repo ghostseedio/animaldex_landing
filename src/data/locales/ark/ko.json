@@ -924,7 +924,13 @@
             "stalking": "{aPrey}에게 몰래 다가가는 중",
             "stalkingNoTarget": "몰래 다가가는 중",
             "mateSeeking": "짝을 찾는 중",
-            "wounded": "다쳤어요"
+            "wounded": "다쳤어요",
+            "replayAgo": "다시 보기 · {ago}",
+            "justNow": "방금",
+            "minutesAgo": "{n}분 전",
+            "hoursAgo": "{n}시간 전",
+            "skip": "건너뛰기",
+            "replayAgain": "한 번 더 보기"
         },
         "mate": {
             "nearest": "짝을 찾는 중 · 가장 가까운 짝은 {distance}m 떨어져 있어요",

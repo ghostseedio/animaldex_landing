@@ -5371,7 +5371,13 @@
       "stalking": "Stalking {aPrey}",
       "stalkingNoTarget": "Stalking",
       "mateSeeking": "Looking for a mate",
-      "wounded": "Wounded"
+      "wounded": "Wounded",
+      "replayAgo": "Replay · {ago}",
+      "justNow": "just now",
+      "minutesAgo": "{n} min ago",
+      "hoursAgo": "{n} h ago",
+      "skip": "Skip",
+      "replayAgain": "Replay again"
     },
     "mate": {
       "nearest": "Looking for a mate · the nearest is {distance} m away",

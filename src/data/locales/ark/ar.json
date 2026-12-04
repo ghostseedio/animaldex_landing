@@ -924,7 +924,13 @@
             "stalking": "تربُّص: {aPrey}",
             "stalkingNoTarget": "تربُّص",
             "mateSeeking": "بحث عن شريك",
-            "wounded": "إصابة بجرح"
+            "wounded": "إصابة بجرح",
+            "replayAgo": "إعادة · {ago}",
+            "justNow": "الآن",
+            "minutesAgo": "قبل {n} د",
+            "hoursAgo": "قبل {n} س",
+            "skip": "تخطٍّ",
+            "replayAgain": "أعد التشغيل"
         },
         "mate": {
             "nearest": "يبحث عن شريك · أقربهم على بُعد {distance} م",

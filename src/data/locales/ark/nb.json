@@ -924,7 +924,13 @@
             "stalking": "Sniker seg innpå {aPrey}",
             "stalkingNoTarget": "Sniker seg innpå bytte",
             "mateSeeking": "Leter etter en make",
-            "wounded": "Såret"
+            "wounded": "Såret",
+            "replayAgo": "Reprise · {ago}",
+            "justNow": "akkurat nå",
+            "minutesAgo": "for {n} min siden",
+            "hoursAgo": "for {n} t siden",
+            "skip": "Hopp over",
+            "replayAgain": "Spill av igjen"
         },
         "mate": {
             "nearest": "Leter etter en make · den nærmeste er {distance} m unna",

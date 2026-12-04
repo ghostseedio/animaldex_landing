@@ -924,7 +924,13 @@
             "stalking": "Anamnyemelea {aPrey}",
             "stalkingNoTarget": "Ananyemelea",
             "mateSeeking": "Anatafuta mwenzi",
-            "wounded": "Amejeruhiwa"
+            "wounded": "Amejeruhiwa",
+            "replayAgo": "Marudio · {ago}",
+            "justNow": "sasa hivi",
+            "minutesAgo": "dakika {n} zilizopita",
+            "hoursAgo": "saa {n} zilizopita",
+            "skip": "Ruka",
+            "replayAgain": "Rudia tena"
         },
         "mate": {
             "nearest": "Anatafuta mwenzi · aliye karibu zaidi yuko m {distance}",

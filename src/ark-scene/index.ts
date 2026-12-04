@@ -218,6 +218,7 @@ import {
     type ArkPhotoSettings,
     type ArkPhotoSubject,
     type ArkPuppet,
+    type ArkPairBout,
     type GrassKey,
     type ArkSceneOptions,
     type ArkSelectionExtras,
@@ -253,7 +254,7 @@ import {eats} from "@/ark-scene/food-links";
 import {dayCursor, MOMENT_REPEAT_DEFAULT, MOMENT_REPEAT_SECONDS, MOMENT_WINDOW_SECONDS, pickMoment, scheduleFed, scheduleStatus, type DayCursor, type MomentSubject, type ScheduleSubject} from "@/ark-scene/animal-status";
 import {scheduleRhythm, type ArkRhythmStatus} from "@/ark-scene/rhythm-status";
 import {ArkSelectionBars} from "@/ark-scene/selection-bars";
-import {arkActivityKey, arkDayWindow, arkEnergy, arkOriginEntry, arkStatusBars, arkStatusLog, arkStatusSignature, type ArkAnimalDay, type ArkAnimalStatus, type ArkRecordNote, type ArkStatusLogEntry} from "@/lib/ark-animal-status";
+import {arkActivityKey, arkDayWindow, arkRecipeActivity, arkEnergy, arkOriginEntry, arkStatusBars, arkStatusLog, arkStatusSignature, type ArkAnimalDay, type ArkAnimalStatus, type ArkRecordNote, type ArkStatusLogEntry} from "@/lib/ark-animal-status";
 import {setGrassPress} from "@/ark-scene/grass-press";
 import {prepareAttachPoints} from "@/ark-scene/sampler";
 
@@ -17032,6 +17033,22 @@ const walkOf = (slug: string): number => {
         liveActs: () => {
             const clutches = liveClutches.debug();
             return {meals: liveMeals.debug(), matings: liveMatings.debug(), births: liveBirths.debug(), escapes: liveEscapes.debug(), deaths: liveDeaths.debug(), courts: liveCourts.debug(), clutches: {layings: clutches.layings, kept: clutches.kept.map((key) => ({key, at: nests.where(key)}))}};
+        },
+        // GROWTH v4: the wild play bouts and contests drawn in a window, for the recorder's bout clips (`ArkSceneHandle.pairBouts`).
+        pairBouts: (from, to) => {
+            const bouts: ArkPairBout[] = [];
+            let wired = 0;
+            for (const e of entries) {
+                const subject = e.sched ? subjectOf(e) : null;
+                if (!subject) continue;
+                wired++;
+                for (const meeting of behaviourSchedule.pairMeetingsAt(subject.world, subject.profile, subject.animalAt(from), from, to, subject.hoursAt, subject.activity)) {
+                    if (meeting.role !== "a" || !meeting.other) continue;
+                    const activity = arkRecipeActivity(meeting.recipe) ?? arkRecipeActivity(recipeBase(meeting.recipe));
+                    if (activity === "playing" || activity === "sparring") bouts.push({id: e.animal.id, other: meeting.other, recipe: meeting.recipe, activity, t0: meeting.t0, t1: meeting.t1});
+                }
+            }
+            return {bouts, wired, entries: entries.length, town: Boolean(townWorld) && entries.some((e) => townIds.has(e.animal.id) && e.sched)};
         },
         // V2 replay: the recorder's exposure (1: as the Ark is; more for a night's act, a camera's own choice: nothing of the
         // world, its hour or its animals changes).

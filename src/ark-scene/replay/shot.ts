@@ -39,6 +39,7 @@ import type {ArkEventReplay} from "@/ark-scene/replay/event-replay";
 import type {ArkCameraView, ArkLocated, ArkSceneHandle} from "@/ark-scene/types";
 import {islandHours} from "@/lib/ark-clock";
 import {daylightAt} from "@/lib/ark-daylight";
+import {arkBodiesFill, arkBodiesSpan, arkFillScale} from "@/ark-scene/replay/fill";
 
 const FOV = 38;
 /**
@@ -137,7 +138,11 @@ const CINE_MOST_M = 7;
 /** GROWTH v3: two or more framed together: the cinematic reach holds them this many times their spread apart. */
 const CINE_PAIR = 1.7;
 /** GROWTH v3: two framed together are seen this far round (rad) from the line between them: one a little before the other. */
-const CINE_PAIR_QUARTER = 0.45;
+// (GROWTH v4: 0.45 → 0.32: nearer along their line, so the fill rule can bring the subject up to a third of the picture with the other still in it.)
+const CINE_PAIR_QUARTER = 0.32;
+/** GROWTH v4: a bout's two are together within this many of their lengths; it is watched this long at most (s). */
+const BOUT_CLOSE_LENGTHS = 3;
+const BOUT_MOST_SECONDS = 14;
 const cinePolar = (polar: number) => Math.min(Math.max(CINE_LEVEL - (POLAR - polar) * 0.4, CINE_LOWEST), CINE_HIGHEST);
 /** V1: an act in a tank, a cage or a room is filmed from this high (the angle from straight above): down through its top. */
 const POLAR_HOUSED = 0.34;
@@ -207,6 +212,8 @@ export type ArkReplayShotReport = {
     seen: Record<string, {role: string; frames: number; shown: number}>;
     /** The lines of sight: view searches made, how many moved the camera, how many found no wholly clear view (and what stood in the way). */
     sight?: {searches: number; moved: number; blocked: number; checks: number; met: Record<string, number>};
+    /** GROWTH v4, cinematic: the subject's measured share of the picture through the act (`fill.ts`): its median, its 10th percentile, frames. */
+    fill?: {median: number; low: number; frames: number};
 };
 
 export type ArkReplayShot = {
@@ -1052,6 +1059,75 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         return toward(together(act.kind === "contest" && now > end - 2 ? 1.25 : 1.05), dt);
     };
 
+    /**
+     * GROWTH v4: a wild pair's play bout or contest, the schedule's own (`feed.bout`): nothing fed, the clock pinned to
+     * the meeting's start. The two framed together from a quarter; their walk to each other cut while they are still
+     * apart (each cut to about where they close); the bout watched from when they are together, its middle the still,
+     * until the meeting ends or 14 s of it.
+     */
+    /**
+     * GROWTH v4 (coordinator 70: "enforce the subject filling 30–50%"): the cinematic view's distance scaled so that
+     * whoever of the cast is nearest the view's aim fills 30–50% of the picture as drawn (`fill.ts`, measured through
+     * the lens), never so near that the others in the picture with it leave it; eased (snapped on a cut).
+     */
+    let fillScale = 1;
+    let fillCuts = -1;
+    const fillSamples: number[] = [];
+    const filled = (asked: ArkCameraView, dt: number): ArkCameraView => {
+        const drawn = located(ids).filter((p) => p.shown !== false);
+        if (!drawn.length) return asked;
+        const aspect = options.aspect();
+        const subject = drawn.reduce((best, p) => (Math.hypot(p.x - asked.target.x, p.y - asked.target.y, p.z - asked.target.z) < Math.hypot(best.x - asked.target.x, best.y - asked.target.y, best.z - asked.target.z) ? p : best));
+        const inView = drawn.filter((p) => {
+            const span = arkBodiesSpan(asked, [p], aspect, FOV);
+            return span !== null && span[1] > -1.05 && span[0] < 1.05 && span[3] > -1.05 && span[2] < 1.05;
+        });
+        const want = arkFillScale(asked, subject, inView.length ? inView : [subject], aspect, FOV);
+        if (dt <= 0 || report.cuts.length !== fillCuts) {
+            fillCuts = report.cuts.length;
+            fillScale = want;
+        } else fillScale += (want - fillScale) * Math.min(dt * 1.6, 1);
+        const out = {...asked, distance: Math.max(asked.distance * fillScale, Math.max(subject.length, subject.height) * 1.1, NEAREST)};
+        if (state === "act" && done === null) {
+            const fill = arkBodiesFill(out, [subject], aspect, FOV);
+            if (Number.isFinite(fill)) fillSamples.push(fill);
+        }
+        return out;
+    };
+
+    let boutCuts = 0;
+    let boutCutAt = -9;
+    const stepBout = (dt: number) => {
+        const bout = replay.feed.bout!;
+        const s = since();
+        const end = bout.t1 - t0;
+        const together = (widen: number) => frameOf(ids, {widen, quarter: true});
+        if (s < 0) return toward(together(1.05), dt);
+        const all = located(ids);
+        const length = Math.max(...all.map((p) => p.length), 0.2);
+        const apart = all.length === 2 ? Math.hypot(all[0].x - all[1].x, all[0].z - all[1].z) : Infinity;
+        const close = apart <= Math.max(length * BOUT_CLOSE_LENGTHS, 1.2);
+        if (state !== "act" && !close) {
+            enter("walk");
+            if (s > end) {
+                finish(false, all.length < 2 ? "one of the two is not drawn" : `the two never came together (${apart.toFixed(1)} m apart at the meeting's end)`);
+                return drift(together(1.1), dt);
+            }
+            // (Their walk in at a walk's pace or so: cut on to a second before they would close, a few times at most.)
+            if (Number.isFinite(apart) && clip - boutCutAt > 0.8 && boutCuts < 6 && apart > length * BOUT_CLOSE_LENGTHS + 2) {
+                boutCuts++;
+                boutCutAt = clip;
+                cut(Math.min(s + Math.max((apart - length * BOUT_CLOSE_LENGTHS) / 2.4 - 1, 1.5), end - 4), `the walk to each other ${boutCuts}`);
+            }
+            return toward(together(1.05), dt);
+        }
+        if (state !== "act") actAt = clip;
+        enter("act");
+        if (clip - stateAt > 2.5) tell();
+        if (s > end + 1 || clip - stateAt > BOUT_MOST_SECONDS) finish(true);
+        return toward(together(1), dt);
+    };
+
     const stepReleased = (dt: number) => {
         const id = ids[0];
         if (clip < 3.6) {
@@ -1087,7 +1163,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             handle.clearLiveActs?.();
             pinArkClock(t0 - lead - REPLAY_SETTLE_SECONDS);
             relight();
-            if (options.asOf !== false) cast.setAsOf(t0, replay.arkDay);
+            // (A bout is the schedule's for today's roster: who came aboard since is in it.)
+            if (options.asOf !== false && replay.kind !== "bout") cast.setAsOf(t0, replay.arkDay);
             cast.bring(key, replay.cast.map((member) => member.record), {marks: replay.marks}).apply();
             const feed = replay.feed;
             if (feed.matings) handle.addMatings?.(feed.matings);
@@ -1116,7 +1193,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
                 handle.setExposure?.(Math.max(gain, 1), Math.max(1 + (NIGHT_FILL * scale - 1) * dark, 1));
                 report.gain = Math.max(report.gain, Math.round(gain * 100) / 100);
             }
-            const next = clearEye(stepKind(dt), dt);
+            const asked = stepKind(dt);
+            const next = clearEye(cine && asked ? filled(asked, dt) : asked, dt);
             cone(next ?? handle.view());
             return next;
         },
@@ -1125,7 +1203,9 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         report: () => {
             // (Who stands in is the roster's, as the scene last laid it out; kept once the cast is gone.)
             if (!ended) Object.assign(report, cast.report());
-            return {...report, notes: [...report.notes], cuts: [...report.cuts], seen: {...report.seen}, sight: {...sights, met: {...sights.met}}};
+            const fills = [...fillSamples].sort((a, b) => a - b);
+            const fill = fills.length ? {median: Math.round(fills[Math.floor(fills.length / 2)] * 100) / 100, low: Math.round(fills[Math.floor(fills.length / 10)] * 100) / 100, frames: fills.length} : undefined;
+            return {...report, notes: [...report.notes], cuts: [...report.cuts], seen: {...report.seen}, sight: {...sights, met: {...sights.met}}, ...(fill ? {fill} : {})};
         },
         end: () => {
             if (!ended) Object.assign(report, cast.report());
@@ -1249,6 +1329,9 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
                 case "courting":
                 case "contest":
                     next = stepCourt(dt);
+                    break;
+                case "bout":
+                    next = stepBout(dt);
                     break;
             }
             if (state === "lead" && since() >= 0 && replay.kind !== "last_stand" && replay.kind !== "released") enter("act");

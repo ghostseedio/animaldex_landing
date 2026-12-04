@@ -42,7 +42,9 @@ const KEEP: Record<ArkEventReplay["kind"], {live: number; standIn: number}> = {
     released: {live: 0, standIn: 0},
     // (GROWTH v3: replayable, not seen-acted: kept as a mating's while its walk in and display run.)
     courting: {live: 90, standIn: 5 * 60},
-    contest: {live: 90, standIn: 5 * 60}
+    contest: {live: 90, standIn: 5 * 60},
+    // (GROWTH v4: the recorder's only; the schedule acts it, nothing to keep.)
+    bout: {live: 0, standIn: 0}
 };
 
 export type ArkSeenGroup = {

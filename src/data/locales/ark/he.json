@@ -924,7 +924,13 @@
             "stalking": "במארב: {aPrey}",
             "stalkingNoTarget": "במארב",
             "mateSeeking": "בחיפוש אחר בן זוג",
-            "wounded": "עם פציעה"
+            "wounded": "עם פציעה",
+            "replayAgo": "שידור חוזר · {ago}",
+            "justNow": "ממש עכשיו",
+            "minutesAgo": "לפני {n} דק׳",
+            "hoursAgo": "לפני {n} שע׳",
+            "skip": "דלג",
+            "replayAgain": "שוב"
         },
         "mate": {
             "nearest": "מחפש בן זוג · הקרוב ביותר נמצא {distance} מ' משם",

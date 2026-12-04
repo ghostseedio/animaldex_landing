@@ -207,6 +207,8 @@ test("the public states (E6's read): none while its flag is off, an unknown kind
     assert.deepEqual(arkSeenWordsOf(null), {});
 });
 
+const KILLCAM_KEYS = ["replayAgo", "justNow", "minutesAgo", "hoursAgo", "skip", "replayAgain"] as const;
+
 test("words: every one of the 45 languages has the lone mark and the states' lines, none left in English", () => {
     const dir = path.join(__dirname, "..", "data", "locales");
     const files = ["en.json", "id.json", ...readdirSync(path.join(dir, "ark")).filter((file) => file.endsWith(".json")).map((file) => path.join("ark", file))];
@@ -218,7 +220,14 @@ test("words: every one of the 45 languages has the lone mark and the states' lin
     for (const key of keys) assert.equal(en.seen[key], ARK_SEEN_ENGLISH[key === "mateSeeking" ? "mate_seeking" : key], `en: ${key} is the fallback's`);
     for (const file of files) {
         const words = read(file);
-        assert.deepEqual(Object.keys(words.seen), [...keys], `${file}: ark.seen's keys`);
+        assert.deepEqual(Object.keys(words.seen), [...keys, ...KILLCAM_KEYS], `${file}: ark.seen's keys`);
+        // (KILLCAM: a past line's replay bar, its time ago and its buttons; "Replay" is the word itself in a few.)
+        for (const key of KILLCAM_KEYS) {
+            const text = words.seen[key];
+            assert.ok(typeof text === "string" && text.trim() === text && text.length > 0 && text.length <= 32, `${file}: ${key} is one short line`);
+            assert.equal((text.match(/\{[A-Za-z]+\}/g) ?? []).join(","), key === "replayAgo" ? "{ago}" : key === "minutesAgo" || key === "hoursAgo" ? "{n}" : "", `${file}: ${key} placeholders`);
+        }
+        assert.equal(words.seen.skip, (words as unknown as {replay: {skip: string}}).replay.skip, `${file}: Skip is the replay's own`);
         for (const [key, text] of [["lone", words.life.lone] as const, ...keys.map((key) => [key, words.seen[key]] as const)]) {
             assert.ok(typeof text === "string" && text.trim() === text && text.length > 0 && text.length <= 48, `${file}: ${key} is one short line`);
             assert.equal((text.match(/\{[A-Za-z]+\}/g) ?? []).join(","), key === "stalking" ? "{aPrey}" : "", `${file}: ${key} placeholders`);

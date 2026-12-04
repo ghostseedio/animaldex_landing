@@ -924,7 +924,13 @@
             "stalking": "Espreita {aPrey}",
             "stalkingNoTarget": "À espreita",
             "mateSeeking": "Procura um par",
-            "wounded": "Com um ferimento"
+            "wounded": "Com um ferimento",
+            "replayAgo": "Replay · {ago}",
+            "justNow": "agora mesmo",
+            "minutesAgo": "há {n} min",
+            "hoursAgo": "há {n} h",
+            "skip": "Pular",
+            "replayAgain": "Ver de novo"
         },
         "mate": {
             "nearest": "À procura de um parceiro · o mais próximo está a {distance} m",

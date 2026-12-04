@@ -17,21 +17,24 @@
  *   --only         these event ids only (comma-separated, from the ranked list), in that order
  *   --lean         lean the ranking toward the moment types the hook lab finds watched (reads the lab: service role)
  *   --max-seconds  the longest clip (default 20; the recorder's floor is 15)
+ *   --no-bouts     leave out the wild pairs' play bouts and contests (v4: read off a recording page's scene, the
+ *                  schedule's own, ranked above everything else; on by default)
+ *   --bouts-file   keep the bouts' scan in this file and use it again while it is under an hour old
  *   --upload       upload each finished clip to the content-videos bucket as an unpublished `ark` row (the admin's
  *                  Publish in /admin/story-videos is the approval; an unpublished row is never auto-shared)
  *
  * Nothing is posted anywhere by this script. It needs a GPU (WebGL at 1080×1920: a Mac; the production VM has none),
  * ffmpeg and a Chromium (`recorder.ts`).
  */
-import {mkdir, writeFile} from "node:fs/promises";
+import {mkdir, readFile, writeFile} from "node:fs/promises";
 import path from "node:path";
 import {parseArgs} from "node:util";
 import {readArkEventLog} from "@/ark-scene/replay/event-log";
 import {decodeArkSnapshot} from "@/ark-scene/snapshot";
-import {pickArkMoments, scoreArkMoments, type ArkMomentCandidate, type ArkMomentType} from "@/lib/ark-clips/moment-picker";
+import {pickArkMoments, scoreArkBouts, scoreArkMoments, type ArkMomentCandidate, type ArkMomentType} from "@/lib/ark-clips/moment-picker";
 import {arkMomentHook} from "@/lib/ark-clips/moment-copy";
-import {planArkEventReplay} from "@/ark-scene/replay/event-replay";
-import {recordArkClip} from "@/lib/ark-clips/recorder";
+import {planArkBoutReplay, planArkEventReplay} from "@/ark-scene/replay/event-replay";
+import {recordArkClip, scanArkBouts} from "@/lib/ark-clips/recorder";
 
 const {values} = parseArgs({
     options: {
@@ -43,6 +46,8 @@ const {values} = parseArgs({
         only: {type: "string"},
         lean: {type: "boolean", default: false},
         upload: {type: "boolean", default: false},
+        "no-bouts": {type: "boolean", default: false},
+        "bouts-file": {type: "string"},
         "max-seconds": {type: "string", default: "20"}
     }
 });
@@ -62,6 +67,19 @@ const log = await readArkEventLog(base, {sinceMs: now - (hours + 48) * 3_600_000
 console.log(`Ark: ${snapshot.animals.length} animals; log ${log.events.length} rows${log.whole ? "" : " (not whole)"}`);
 
 let scored = scoreArkMoments({events: log.events}, snapshot, {sinceMs: now - hours * 3_600_000, now});
+if (!values["no-bouts"]) {
+    // v4: the wild pairs' play bouts and contests (the scene's schedule; past ones only, the last minutes left out so
+    // a bout is over before it is filmed).
+    // (`--bouts-file`: the scan kept, and read again while it is under an hour old: a scan is minutes of the page's work.)
+    const file = values["bouts-file"] ? path.resolve(values["bouts-file"]) : null;
+    const cached = file ? await readFile(file, "utf8").then((text) => JSON.parse(text) as Awaited<ReturnType<typeof scanArkBouts>> & {at: number}).catch(() => null) : null;
+    const scan = cached && now - cached.at < 3_600_000 ? cached : await scanArkBouts({baseUrl: base, from: Math.floor((now - hours * 3_600_000) / 1000), to: Math.floor(now / 1000) - 600, log: (text) => console.log(text)});
+    if (file && scan !== cached) await writeFile(file, JSON.stringify({...scan, at: now}));
+    const bouts = scoreArkBouts(scan.bouts, snapshot, {sinceMs: now - hours * 3_600_000, now});
+    console.log(`bouts: ${scan.bouts.length} drawn (${scan.wired} of ${scan.entries} animals on their schedules), ${bouts.length} pairs`);
+    for (const c of bouts) console.log(`  ${c.score.toFixed(1).padStart(5)} ${c.eventId} ${c.species} ${c.bout!.recipe} ${c.at.slice(5, 16)} (${scan.bouts.filter((b) => [b.id, b.other].sort().join() === [c.bout!.id, c.bout!.other].sort().join()).length} bouts)`);
+    scored = [...scored, ...bouts].sort((a, b) => b.score - a.score || Date.parse(b.at) - Date.parse(a.at));
+}
 
 if (values.lean) {
     // What the hook lab has learnt about moment types: a type watched more than most gains up to 10 points.
@@ -84,12 +102,12 @@ const only = values.only ? values.only.split(",").map((id) => id.trim()).filter(
 const picks = only ? only.map((id) => scored.find((candidate) => candidate.eventId === id)).filter((candidate): candidate is ArkMomentCandidate => Boolean(candidate)) : pickArkMoments(scored, count * 2);
 const hookOf = (c: ArkMomentCandidate) => {
     try {
-        return arkMomentHook(c.type, planArkEventReplay(c.eventId, {events: log.events}, snapshot, {now}), c.facts).hook;
+        return arkMomentHook(c.type, c.bout ? planArkBoutReplay(c.bout, snapshot, {now}) : planArkEventReplay(c.eventId, {events: log.events}, snapshot, {now}), c.facts).hook;
     } catch {
         return "?";
     }
 };
-const line = (c: ArkMomentCandidate) => `${c.score.toFixed(1).padStart(5)}  ${c.eventId.padEnd(7)} ${c.type.padEnd(10)} ${c.at.slice(5, 16).replace("T", " ")}  ${c.species}${c.other ? ` / ${c.other}` : ""}  (${c.why.join("; ")})\n         “${hookOf(c)}”`;
+const line = (c: ArkMomentCandidate) => `${c.score.toFixed(1).padStart(5)}  ${c.eventId.padEnd(16)} ${c.type.padEnd(10)} ${c.at.slice(5, 16).replace("T", " ")}  ${c.species}${c.other ? ` / ${c.other}` : ""}  (${c.why.join("; ")})\n         “${hookOf(c)}”`;
 console.log("\nPicks (best first; the rest are backups):");
 for (const pick of picks) console.log(line(pick));
 if (values.list) process.exit(0);
@@ -105,7 +123,8 @@ for (const pick of picks) {
     try {
         const clip = await recordArkClip({
             shot: null,
-            replay: pick.eventId,
+            replay: pick.bout ? null : pick.eventId,
+            bout: pick.bout ?? null,
             moment: pick.type,
             momentFacts: pick.facts,
             sound: "ark",

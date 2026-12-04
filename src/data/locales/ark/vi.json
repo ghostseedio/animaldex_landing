@@ -924,7 +924,13 @@
             "stalking": "Đang rình {aPrey}",
             "stalkingNoTarget": "Đang rình mồi",
             "mateSeeking": "Đang tìm bạn đời",
-            "wounded": "Bị thương"
+            "wounded": "Bị thương",
+            "replayAgo": "Phát lại · {ago}",
+            "justNow": "vừa xong",
+            "minutesAgo": "{n} phút trước",
+            "hoursAgo": "{n} giờ trước",
+            "skip": "Bỏ qua",
+            "replayAgain": "Xem lại"
         },
         "mate": {
             "nearest": "Đang tìm bạn đời · con gần nhất cách {distance} m",

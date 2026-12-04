@@ -924,7 +924,13 @@
             "stalking": "Minamanmanan ang {aPrey}",
             "stalkingNoTarget": "Nagmamanman",
             "mateSeeking": "Naghahanap ng kapares",
-            "wounded": "Sugatan"
+            "wounded": "Sugatan",
+            "replayAgo": "Replay · {ago}",
+            "justNow": "ngayon lang",
+            "minutesAgo": "{n} min ang nakalipas",
+            "hoursAgo": "{n} oras ang nakalipas",
+            "skip": "Laktawan",
+            "replayAgain": "I-replay ulit"
         },
         "mate": {
             "nearest": "Naghahanap ng kapareha · ang pinakamalapit ay {distance} m ang layo",

@@ -924,7 +924,13 @@
             "stalking": "ਘਾਤ ਵਿੱਚ: {aPrey}",
             "stalkingNoTarget": "ਘਾਤ ਵਿੱਚ",
             "mateSeeking": "ਸਾਥੀ ਦੀ ਭਾਲ ਵਿੱਚ",
-            "wounded": "ਜ਼ਖ਼ਮੀ"
+            "wounded": "ਜ਼ਖ਼ਮੀ",
+            "replayAgo": "ਰੀਪਲੇ · {ago}",
+            "justNow": "ਹੁਣੇ ਹੀ",
+            "minutesAgo": "{n} ਮਿੰਟ ਪਹਿਲਾਂ",
+            "hoursAgo": "{n} ਘੰਟੇ ਪਹਿਲਾਂ",
+            "skip": "ਛੱਡੋ",
+            "replayAgain": "ਮੁੜ ਰੀਪਲੇ"
         },
         "mate": {
             "nearest": "ਸਾਥੀ ਦੀ ਭਾਲ ਵਿੱਚ · ਸਭ ਤੋਂ ਨੇੜੇ ਵਾਲਾ {distance} ਮੀ. ਦੂਰ ਹੈ",

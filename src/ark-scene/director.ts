@@ -36,6 +36,8 @@ export type ArkDirector = {
     marks: () => ArkMarks;
     /** A replay shot's own account (who stood in, the cuts, whether the scene's layer acted it); null for any other shot. */
     replayReport: () => ArkReplayShotReport | null;
+    /** GROWTH v4: the wild play bouts and contests the scene's schedule draws in a window (`ArkSceneHandle.pairBouts`). */
+    bouts: (from: number, to: number) => ReturnType<NonNullable<ArkSceneHandle["pairBouts"]>> | null;
 };
 
 type Point = {x: number; y: number; z: number};
@@ -330,6 +332,11 @@ export function createArkDirector(options: {handle: ArkSceneHandle; clock: Recor
             return {index: index - frames, t, done: finished || now >= 60, image};
         },
         replayReport: () => shot?.report() ?? null,
+        // (A recording's world is built and wired on its frames: one drawn first, without time passing.)
+        bouts: (from, to) => {
+            clock.tick(0);
+            return handle.pairBouts?.(from, to) ?? null;
+        },
         marks: () => ({...marks, total: marks.total || index / DIRECTOR_FPS, end: marks.end || Math.max(index / DIRECTOR_FPS - (direction?.end ?? 0), 0)})
     };
 }

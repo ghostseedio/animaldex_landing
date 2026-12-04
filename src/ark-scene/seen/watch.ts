@@ -21,8 +21,11 @@ import type {ArkCameraView, ArkSceneHandle} from "@/ark-scene/types";
 const FLY_SECONDS = 1.4;
 const LINGER_SECONDS = 6;
 const MOST_SECONDS: Record<string, number> = {mated: 150, birth: 60, death: 40, extinct: 45, meal: 120, escaped: 60};
+/** KILLCAM: a replay's linger and its longest (s): its cuts keep the act itself to about 10–15 s. */
+const REPLAY_LINGER_SECONDS = 2;
+const REPLAY_MOST_SECONDS = 24;
 
-export type ArkWatchEnd = "done" | "touched" | "replaced" | "disposed";
+export type ArkWatchEnd = "done" | "touched" | "replaced" | "disposed" | "skipped";
 
 export type ArkWatchOptions = {
     handle: ArkSceneHandle;
@@ -37,6 +40,8 @@ export type ArkWatchOptions = {
      * The caller says so in its caption: a replay, never passed off as live.
      */
     replayed?: boolean;
+    /** KILLCAM: kept on screen at least this long (s): a clip being filmed of the replay. */
+    minSeconds?: number;
     /** The frame clock: `performance.now()` in seconds (a test's, the harness's). */
     now?: () => number;
     /** The next frame (`requestAnimationFrame`; the harness steps it itself). */
@@ -87,7 +92,8 @@ export function startArkWatch(options: ArkWatchOptions): ArkWatch {
     const now = options.now ?? (() => performance.now() / 1000);
     const frame = options.frame ?? ((step: () => void) => void requestAnimationFrame(step));
     const replayed = Boolean(options.replayed);
-    const shot: ArkReplayShot = createArkReplayShot({handle: forTier(handle), replay, aspect: options.aspect, lead: replayed ? 2 : 0.5, live: !replayed, cast: options.cast});
+    // (KILLCAM: a replay is the moment clips' cinematic camera, low and close, the subject a third of the picture.)
+    const shot: ArkReplayShot = createArkReplayShot({handle: forTier(handle), replay, aspect: options.aspect, lead: replayed ? 1.5 : 0.5, live: !replayed, cast: options.cast, ...(replayed ? {look: "cinematic" as const} : {})});
     const from = handle.view();
     const began = now();
     let last = began;
@@ -106,6 +112,13 @@ export function startArkWatch(options: ArkWatchOptions): ArkWatch {
         const report = shot.report();
         shot.end();
         handle.seenWatch?.(null);
+        // (KILLCAM: a replay over or skipped gives the view back where it was before it, on the live world.)
+        // (Its card let go first: the selection's camera would fly on to where that animal is now.)
+        if (replayed && (why === "done" || why === "skipped")) {
+            handle.select(null);
+            handle.follow(null);
+            handle.setView(from);
+        }
         options.onEnd?.(why, report);
     };
     const step = () => {
@@ -117,7 +130,7 @@ export function startArkWatch(options: ArkWatchOptions): ArkWatch {
         const view = shot.step(t, dt);
         if (view) handle.setView(t < FLY_SECONDS ? mixArkViews(from, view, ease(t / FLY_SECONDS)) : view);
         const done = shot.doneAt();
-        if ((done !== null && t > done + LINGER_SECONDS) || t > (MOST_SECONDS[replay.kind] ?? 90)) {
+        if (((done !== null && t > done + (replayed ? REPLAY_LINGER_SECONDS : LINGER_SECONDS)) || t > (replayed ? REPLAY_MOST_SECONDS : MOST_SECONDS[replay.kind] ?? 90)) && t >= (options.minSeconds ?? 0)) {
             stop("done");
             return;
         }

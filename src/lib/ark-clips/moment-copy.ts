@@ -1,5 +1,5 @@
 import type {ArkEventReplay} from "@/ark-scene/replay/event-replay";
-import type {ArkReplayText} from "@/ark-scene/replay/text";
+import {arkSpeciesPlural, type ArkReplayText} from "@/ark-scene/replay/text";
 import type {ArkMomentFacts, ArkMomentType} from "@/lib/ark-clips/moment-picker";
 import {END_SECONDS, type ArkCue, type ArkMark} from "@/lib/ark-clips/shots";
 
@@ -32,7 +32,7 @@ const ordinal = (n: number) => {
 /** "20 hours", "2 days" (whole days from 36 h). */
 const span = (hours: number) => (hours >= 36 ? `${Math.floor(hours / 24)} days` : `${hours} hours`);
 /** The species in the plural, as the Ark's other words make it ("Grey Herons"; "Indian Peafowl" kept). */
-const plural = (name: string) => (/(s|fowl|deer|sheep|moose|bison|fish|elk|reindeer|buffalo)$/i.test(name) ? name : `${name}s`);
+const plural = arkSpeciesPlural;
 
 /**
  * The first seconds' words (upper-case on screen) and the line under them as the act begins. v2 (coordinator 70: "specific
@@ -91,7 +91,20 @@ function hookOf(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFac
             if (f.generation && f.generation >= 1) return {hook: `Born on the Ark. Now this ${species} shows off`, tease: "Will she say yes?"};
             return {hook: `This ${species} shows off for her`, tease: "Will she say yes?"};
         }
+        case "play": {
+            // (GROWTH v4: a wild pair's play bout, the schedule's: the kind's own play, said plainly.)
+            const how = replay.feed.bout?.recipe ?? "";
+            if (/~bow$/.test(how)) return {hook: `Two ${plural(species)}. One bows`, tease: "That means: let’s play"};
+            if (/~pounce$/.test(how)) return {hook: `This ${species} is about to pounce`, tease: "It’s only play"};
+            if (/^play_box/.test(how)) return {hook: `Two ${plural(species)} square up`, tease: "It’s only play"};
+            return {hook: `Two ${plural(species)} start a play fight`, tease: "Watch them play"};
+        }
         case "contest": {
+            const how = replay.feed.bout?.recipe ?? "";
+            if (/^antler_clash/.test(how)) return {hook: `Two ${plural(species)} lock antlers`, tease: "Who backs down?"};
+            if (/^horn_clash/.test(how)) return {hook: `Two ${plural(species)}. Heads down`, tease: "Watch the clash"};
+            if (/^box_spar/.test(how)) return {hook: `Two ${plural(species)} stand up and box`, tease: "Who backs down?"};
+            if (replay.feed.bout) return {hook: `Two ${plural(species)} face off`, tease: "Who backs down?"};
             // (The record's rivals, every one of them: one with no record in the log read is not drawn, but did contest.)
             const rivals = replay.feed.contests?.[0]?.rivals.length ?? replay.cast.filter((member) => member.role === "rival").length;
             if (rivals >= 2) return {hook: `${rivals + 1} ${plural(species)}. Only one wins`, tease: "Watch the clash"};
@@ -115,7 +128,8 @@ export function arkMomentCues(type: ArkMomentType, replay: ArkEventReplay, text:
     const {hook, tease} = arkMomentHook(type, replay, facts);
     const cues: ArkCue[] = [{kind: "hook", text: hook.toUpperCase(), from: at("start", 0), to: at("start", 2.2)}];
     if (tease) cues.push({kind: "caption", text: tease, from: at("act", -0.3), to: at("act", 2.6)});
-    cues.push({kind: "caption", label: "From the Ark’s record", text: text.headline, from: at("actEnd", -2.6), to: at("actEnd", 0.8)});
+    // (A bout is the island's own day, no row of the record: said so.)
+    cues.push({kind: "caption", label: replay.feed.bout ? "On the Ark’s wild island" : "From the Ark’s record", text: text.headline, from: at("actEnd", -2.6), to: at("actEnd", 0.8)});
     cues.push({kind: "caption", text: ARK_MOMENT_REAL_LINE, from: at("actEnd", 1.0), to: at("end", 0)});
     cues.push({kind: "end", text: "THE ARK", from: at("end", 0), to: at("end", END_SECONDS)});
     return cues;

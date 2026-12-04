@@ -924,7 +924,13 @@
             "stalking": "در کمین {aPrey}",
             "stalkingNoTarget": "در کمین",
             "mateSeeking": "در جست‌وجوی جفت",
-            "wounded": "زخمی"
+            "wounded": "زخمی",
+            "replayAgo": "بازپخش · {ago}",
+            "justNow": "همین حالا",
+            "minutesAgo": "{n} دقیقه پیش",
+            "hoursAgo": "{n} ساعت پیش",
+            "skip": "رد کردن",
+            "replayAgain": "پخش دوباره"
         },
         "mate": {
             "nearest": "در جست‌وجوی جفت · نزدیک‌ترین {distance} متر دورتر است",

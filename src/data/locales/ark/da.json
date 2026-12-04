@@ -924,7 +924,13 @@
             "stalking": "Lister sig ind på {aPrey}",
             "stalkingNoTarget": "Lister sig ind på bytte",
             "mateSeeking": "Leder efter en mage",
-            "wounded": "Såret"
+            "wounded": "Såret",
+            "replayAgo": "Gentagelse · {ago}",
+            "justNow": "lige nu",
+            "minutesAgo": "for {n} min. siden",
+            "hoursAgo": "for {n} t siden",
+            "skip": "Spring over",
+            "replayAgain": "Afspil igen"
         },
         "mate": {
             "nearest": "Leder efter en mage · den nærmeste er {distance} m væk",

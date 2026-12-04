@@ -25,7 +25,7 @@
 
 import {woundedStrikesFrom} from "@/ark-scene/wounded-strike";
 import {contestActs, courtActs, courtItems, courtText, courtTimes} from "@/ark-scene/live/court-lines";
-import {decodeArkEvents, planArkReplay, type ArkAct, type ArkEvent} from "@/lib/ark-life";
+import {arkEventRows, decodeArkEvents, planArkReplay, type ArkAct, type ArkEvent} from "@/lib/ark-life";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {ARK_DAY_MS} from "@/lib/ark-clock";
 import {arkNowMs} from "@/ark-scene/shared-clock";
@@ -62,11 +62,12 @@ import {arkTwoIslands} from "@/lib/ark-islands";
 import {sexLook} from "@/ark-scene/behaviour-recipes";
 
 /** The words the log needs (the Ark's `live` and `replay`, and "Show me"), as the page or `/api/ark/words` has them. */
-export type ArkLiveWordsIn = {live?: Partial<ArkLiveText["live"]> | null; replay?: Partial<ArkLiveText["replay"]> | null; showMe?: string | null; /** The schedule's moments' words (`ark.activity`). */ activity?: Partial<ArkActivityWords> | null; /** V1: the marks' words (`ark.endangered`'s "Last one" and "Critical", `ark.life.lone`) and the states' (`ark.seen`). */ endangered?: {last?: string | null; critical?: string | null} | null; life?: ({lone?: string | null} & Partial<Record<GrassKey, string | null>>) | null; seen?: Partial<Record<string, string | null>> | null; /** ARK-MATING-SHOWN: a clutch's countdown's (`ark.eggs`). */ eggs?: Partial<Record<string, string | null>> | null; /** MATE-FINDING: the far mate's lines (`ark.mate`). */ mate?: Partial<Record<string, string | null>> | null; /** BROODS: the broods' lines (`ark.broods`). */ broods?: Partial<Record<string, string>> | null} | null;
+export type ArkLiveWordsIn = {live?: Partial<ArkLiveText["live"]> | null; replay?: Partial<ArkLiveText["replay"]> | null; showMe?: string | null; /** The schedule's moments' words (`ark.activity`). */ activity?: Partial<ArkActivityWords> | null; /** V1: the marks' words (`ark.endangered`'s "Last one" and "Critical", `ark.life.lone`) and the states' (`ark.seen`). */ endangered?: {last?: string | null; critical?: string | null} | null; life?: ({lone?: string | null} & Partial<Record<GrassKey, string | null>>) | null; seen?: Partial<Record<string, string | null>> | null; /** ARK-MATING-SHOWN: a clutch's countdown's (`ark.eggs`). */ eggs?: Partial<Record<string, string | null>> | null; /** MATE-FINDING: the far mate's lines (`ark.mate`). */ mate?: Partial<Record<string, string | null>> | null; /** BROODS: the broods' lines (`ark.broods`). */ broods?: Partial<Record<string, string>> | null; /** KILLCAM: the replay's clip (`ark.clip`). */ clip?: Partial<Record<string, string | null>> | null} | null;
 
 /** V1: the server's kinds that are acted with a cast (`seen/live-cast.ts` ARK_SEEN_KINDS; here so nothing of `seen/` loads until one comes). */
 // (ARK-MATING-SHOWN: and `laid`, for its clutch's countdown on the mother: `seen/index.ts` eggs.)
-const SEEN_KINDS: ReadonlySet<string> = new Set(["mated", "birth", "death_old", "starved", "meal", "escaped", "extinction", "laid"]);
+// (KILLCAM: and `courting` and `contest`, kept by `seen/` for a past line's replay only: the live cast never acts them.)
+const SEEN_KINDS: ReadonlySet<string> = new Set(["mated", "birth", "death_old", "starved", "meal", "escaped", "extinction", "laid", "courting", "contest"]);
 /** BROODS: the brood read (`/api/ark/broods`): asked a little after the log starts, then this often while the server's switch is on; rarely while it is off. */
 const BROODS_FIRST_MS = 6_000;
 const BROODS_EVERY_MS = 2 * 60_000;
@@ -103,8 +104,20 @@ export function arkSeenWordsOf(input: ArkLiveWordsIn): ArkSeenWords {
         const value = eggs?.[key];
         if (typeof value === "string" && value.trim()) out[key] = value;
     }
+    // KILLCAM: a past line's replay (`ark.seen.replayAgo` and its buttons; its clip's words, `ark.clip.*`).
+    for (const key of ["replayAgo", "justNow", "minutesAgo", "hoursAgo", "skip", "replayAgain"] as const) {
+        const value = seen?.[key];
+        if (typeof value === "string" && value.trim()) out[key] = value;
+    }
+    const clip = input?.clip;
+    if (typeof clip?.label === "string" && clip.label.trim()) out.clip = clip.label;
+    if (typeof clip?.title === "string" && clip.title.trim()) out.clipTitle = clip.title;
+    if (typeof clip?.text === "string" && clip.text.trim()) out.clipText = clip.text;
     return out;
 }
+
+/** KILLCAM: rows kept for a replay's hand-back of the live acts (`refeed`). */
+const RECENT_ROWS = 400;
 
 /** The replay's words the log borrows, in English: until (or unless) the reader's words come. */
 const REPLAY_ENGLISH: ArkLiveText["replay"] = {
@@ -510,8 +523,30 @@ export class ArkLive {
         else this.eventsNow(raw);
     }
 
+    /** KILLCAM: the newest rows read, so a replay (which lets go of every live act) can hand the live ones back. */
+    private recentRows: unknown[] = [];
+    private keepRows(raw: unknown) {
+        const rows = arkEventRows(raw);
+        if (rows.length) this.recentRows = this.recentRows.concat(rows).slice(-RECENT_ROWS);
+    }
+
+    /**
+     * KILLCAM: after a replay, the live layers fed again from the newest rows (each act by its own key and time, as the
+     * page's first read feeds them: one under way goes on where it is, one long over is simply done). No line is said.
+     */
+    refeed() {
+        if (this.disposed || !this.recentRows.length) return;
+        const decoded = decodeArkEvents(this.recentRows, this.current);
+        this.ate(decoded);
+        this.mate(decoded);
+        this.died(decoded);
+        this.born(decoded);
+        this.hatched(decoded);
+    }
+
     private eventsNow(raw: unknown) {
         if (this.disposed) return;
+        this.keepRows(raw);
         this.dormancy(raw, -Infinity);
         this.broods(raw, -Infinity); // BROODS
         // (BROODS: a recruit's `birth` is no birth: said and handed over by `broods`, never acted or said as one.)
@@ -960,6 +995,7 @@ export class ArkLive {
                 // (V1: everyone the rows' acts name is brought into the scene before the layers are fed.)
                 await this.casting(body.events ?? []);
                 if (this.disposed) return;
+                this.keepRows(body.events ?? []);
                 const from = Date.parse(since);
                 this.dormancy(body.events ?? [], from);
                 this.broods(body.events ?? [], from); // BROODS
@@ -1064,7 +1100,11 @@ export class ArkLive {
         this.youngWait = null;
         // V1: a line whose act is under way or about to begin is watched (`seen/watch.ts`): everyone it names held in one
         // picture. When the watch ends on its own, the line's own focus, as its tap always was.
-        if (!watched && this.seen && line.id && (line.kind === "meal" || line.kind === "mated" || line.kind === "birth" || line.kind === "hatched" || line.kind === "death" || line.kind === "starved" || line.kind === "extinction" || (line as Partial<ArkLiveLine>).say === "escaped")) {
+        // KILLCAM (owner-approved 2026-12-05): a PAST line's act (over in the live world) is replayed on this screen only,
+        // a courtship's and a contest's record line too; when it ends the view is back where it was and the live acts it
+        // let go of are handed back (`refeed`).
+        const say = (line as Partial<ArkLiveLine>).say;
+        if (!watched && this.seen && line.id && (line.kind === "meal" || line.kind === "mated" || line.kind === "birth" || line.kind === "hatched" || line.kind === "death" || line.kind === "starved" || line.kind === "extinction" || say === "escaped" || say === "courting" || say === "contest")) {
             const eventId = String(line.id).replace(/^event:/, "");
             const text = (() => {
                 try {
@@ -1073,8 +1113,13 @@ export class ArkLive {
                     return "";
                 }
             })();
-            if (this.seen.watch(eventId, text, (why) => {
-                if (why === "done" && !this.disposed) this.focus(line, true);
+            if (this.seen.watch(eventId, text, (why, replayed) => {
+                if (this.disposed) return;
+                if (replayed) {
+                    if (why !== "replaced") this.refeed();
+                    return;
+                }
+                if (why === "done") this.focus(line, true);
             })) return done();
         }
         this.seen?.stop();

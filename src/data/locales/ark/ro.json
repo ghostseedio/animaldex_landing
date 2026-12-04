@@ -924,7 +924,13 @@
             "stalking": "Pândește: {aPrey}",
             "stalkingNoTarget": "La pândă",
             "mateSeeking": "Caută pereche",
-            "wounded": "Cu o rană"
+            "wounded": "Cu o rană",
+            "replayAgo": "Reluare · {ago}",
+            "justNow": "chiar acum",
+            "minutesAgo": "acum {n} min",
+            "hoursAgo": "acum {n} h",
+            "skip": "Sari peste",
+            "replayAgain": "Vezi din nou"
         },
         "mate": {
             "nearest": "Își caută pereche · cea mai apropiată e la {distance} m",

@@ -548,7 +548,7 @@ export type ArkWords = {
      * selection box and Ark Lite's list (E6's read, `animal.state`; said only when the read sends one). `{aPrey}` is filled as the live log's.
      * Optional: an older bundle lacks them (English is the fallback).
      */
-    seen?: Partial<Record<"searching" | "stalking" | "stalkingNoTarget" | "mateSeeking" | "wounded", string>>;
+    seen?: Partial<Record<"searching" | "stalking" | "stalkingNoTarget" | "mateSeeking" | "wounded" | "replayAgo" | "justNow" | "minutesAgo" | "hoursAgo" | "skip" | "replayAgain", string>>;
     /**
      * MATE-FINDING (AnimalDex decision 432): the selection box's line for one looking for a far mate ("Looking for a mate ·
      * the nearest is {distance} m away") and for one that travelled to its mate ("Travelled {distance} m to find a mate").

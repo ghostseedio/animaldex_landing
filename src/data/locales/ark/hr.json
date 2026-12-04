@@ -924,7 +924,13 @@
             "stalking": "Prikrada se plijenu: {aPrey}",
             "stalkingNoTarget": "Prikrada se plijenu",
             "mateSeeking": "Traži partnera",
-            "wounded": "S ranom"
+            "wounded": "S ranom",
+            "replayAgo": "Snimka · {ago}",
+            "justNow": "upravo sada",
+            "minutesAgo": "prije {n} min",
+            "hoursAgo": "prije {n} h",
+            "skip": "Preskoči",
+            "replayAgain": "Pogledaj ponovno"
         },
         "mate": {
             "nearest": "Traži partnera · najbliži je {distance} m daleko",

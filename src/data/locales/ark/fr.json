@@ -924,7 +924,13 @@
             "stalking": "À l'affût : {aPrey}",
             "stalkingNoTarget": "À l'affût",
             "mateSeeking": "Cherche un partenaire",
-            "wounded": "Avec une blessure"
+            "wounded": "Avec une blessure",
+            "replayAgo": "Ralenti · {ago}",
+            "justNow": "à l’instant",
+            "minutesAgo": "il y a {n} min",
+            "hoursAgo": "il y a {n} h",
+            "skip": "Ignorer",
+            "replayAgain": "Revoir"
         },
         "mate": {
             "nearest": "Cherche un partenaire · le plus proche est à {distance} m",

@@ -924,7 +924,13 @@
             "stalking": "Becserkészi: {aPrey}",
             "stalkingNoTarget": "Cserkészik",
             "mateSeeking": "Párt keres",
-            "wounded": "Sebesült"
+            "wounded": "Sebesült",
+            "replayAgo": "Visszajátszás · {ago}",
+            "justNow": "épp most",
+            "minutesAgo": "{n} perce",
+            "hoursAgo": "{n} órája",
+            "skip": "Kihagyás",
+            "replayAgain": "Újra"
         },
         "mate": {
             "nearest": "Párt keres · a legközelebbi {distance} m-re van",

@@ -924,7 +924,13 @@
             "stalking": "Παραμονεύει: {aPrey}",
             "stalkingNoTarget": "Παραμονεύει",
             "mateSeeking": "Ψάχνει ταίρι",
-            "wounded": "Με τραύμα"
+            "wounded": "Με τραύμα",
+            "replayAgo": "Επανάληψη · {ago}",
+            "justNow": "μόλις τώρα",
+            "minutesAgo": "πριν από {n} λεπ.",
+            "hoursAgo": "πριν από {n} ώ.",
+            "skip": "Παράλειψη",
+            "replayAgain": "Ξανά"
         },
         "mate": {
             "nearest": "Ψάχνει ταίρι · το πιο κοντινό είναι {distance} μ. μακριά",

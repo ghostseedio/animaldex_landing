@@ -924,7 +924,13 @@
             "stalking": "പതുങ്ങി സമീപിക്കുന്നു: {aPrey}",
             "stalkingNoTarget": "പതുങ്ങി സമീപിക്കുന്നു",
             "mateSeeking": "ഇണയെ തേടുന്നു",
-            "wounded": "പരിക്കേറ്റു"
+            "wounded": "പരിക്കേറ്റു",
+            "replayAgo": "റീപ്ലേ · {ago}",
+            "justNow": "ഇപ്പോൾ",
+            "minutesAgo": "{n} മിനിറ്റ് മുമ്പ്",
+            "hoursAgo": "{n} മണിക്കൂർ മുമ്പ്",
+            "skip": "ഒഴിവാക്കുക",
+            "replayAgain": "വീണ്ടും റീപ്ലേ"
         },
         "mate": {
             "nearest": "ഇണയെ തിരയുന്നു · ഏറ്റവും അടുത്തത് {distance} മീ. അകലെ",

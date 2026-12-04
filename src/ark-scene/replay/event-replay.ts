@@ -17,6 +17,8 @@
  * caused it), `meal`, `escaped`, `courting` and `contest` (GROWTH v3) are the server's (`voyage_events.kind`). `last_stand` and `released` are NOT written by
  * the server yet (the crisis layer and Release to the Wild, the audit's P0-4 and P1-8): their rows' shape here is
  * provisional and marked so (`provisional`), to be matched to the server's when it writes them.
+ * `bout` (GROWTH v4) is no row at all: a wild pair's play bout or contest as the scene's own schedule draws it
+ * (`planArkBoutReplay`), a pure function of the shared clock, so the same at that time for every viewer.
  */
 
 import type {ArkSnapshot, ArkAnimal} from "@/ark-scene/types";
@@ -26,7 +28,7 @@ import {escapeHearts, escapeWounded} from "@/ark-scene/live/escape-lines";
 import {contestActs, courtActs, type ContestRecord, type CourtRecord} from "@/ark-scene/live/court-lines";
 import {arkEventRows, decodeArkEvents, decodeArkMealEncounter, planArkReplay, type ArkAct, type ArkEvent, type ArkEventAnimal, type ArkMealEncounter} from "@/lib/ark-life";
 
-export const ARK_REPLAY_KINDS = ["mated", "birth", "death", "extinct", "meal", "escaped", "last_stand", "released", "courting", "contest"] as const;
+export const ARK_REPLAY_KINDS = ["mated", "birth", "death", "extinct", "meal", "escaped", "last_stand", "released", "courting", "contest", "bout"] as const;
 export type ArkReplayKind = (typeof ARK_REPLAY_KINDS)[number];
 
 /** The server's kinds a replay can be made of, and the replay each is. */
@@ -58,6 +60,11 @@ export type ArkReplayFeed = {
      */
     courts?: CourtRecord[];
     contests?: ContestRecord[];
+    /**
+     * GROWTH v4: a wild pair's play bout or contest, the scene's own schedule's (`ArkSceneHandle.pairBouts`): nothing is
+     * fed; the clock pinned to it, the pair meets and plays or spars as it does for every viewer at that time.
+     */
+    bout?: {recipe: string; activity: "playing" | "sparring"; t1: number};
     /** A release: the animal comes ashore at its wild home with the entrance an arrival has; `from`: its record in the zoo it left. */
     release?: {id: string; from: ArkCastRecord | null};
 };
@@ -277,6 +284,9 @@ export function planArkEventReplay(eventId: string | number, raw: unknown, snaps
             if (!contest || !winner || !rivals.length) return none("does not name the winner and a rival");
             return {...base, t0: contest.t0, cast: [member("subject", winner), ...rivals.map((record) => member("rival", record))], marks: [], feed: {contests: [contest]}};
         }
+        case "bout":
+            // (No row of the log is a bout: `planArkBoutReplay`.)
+            return none("is not a row a replay is made of");
         case "released": {
             // Provisional: the row's animal as it is in the wild now; `payload.from`, its record in the zoo it left.
             if (!own.animal) return none("does not name the animal released");
@@ -285,6 +295,39 @@ export function planArkEventReplay(eventId: string | number, raw: unknown, snaps
             return {...base, t0, cast: [member("subject", own.animal)], marks: [], feed: {release: {id: own.animal.id, from}}};
         }
     }
+}
+
+/** GROWTH v4: a wild pair's bout as the scene's schedule draws it (`ArkSceneHandle.pairBouts`, `ArkPairBout`). */
+export type ArkBout = {id: string; other: string; recipe: string; activity: "playing" | "sparring"; t0: number; t1: number};
+
+/**
+ * GROWTH v4: the replay of a wild pair's play bout or contest at its time (`kind: "bout"`): the two as the Ark's read
+ * has them now (the schedule that drew the meeting is today's roster's: no `asOf`), nothing fed. No look-ahead: a bout
+ * after `now` is refused, as an unreleased event is.
+ */
+export function planArkBoutReplay(bout: ArkBout, snapshot: ArkSnapshot | null, options: {now: number}): ArkEventReplay {
+    const eventId = `bout-${Math.round(bout.t0)}`;
+    if (!Number.isFinite(bout.t0) || bout.t0 * 1000 > options.now) throw new ArkReplayUnavailable("not_released", `Bout ${eventId} is ahead of now: nothing ahead of now is replayed`);
+    const aboard = new Map((snapshot?.animals ?? []).map((animal) => [animal.id, animal]));
+    const a = aboard.get(bout.id);
+    const b = aboard.get(bout.other);
+    if (!a || !b || a.id === b.id) throw new ArkReplayUnavailable("no_animals", `Bout ${eventId}: its two animals are not both aboard now`);
+    const member = (animal: ArkAnimal): ArkReplayMember => ({role: bout.activity === "sparring" ? "rival" : "pair", record: recordOfAboard(animal), aboard: true});
+    return {
+        eventId,
+        kind: "bout",
+        eventKind: bout.recipe,
+        at: new Date(bout.t0 * 1000).toISOString(),
+        t0: bout.t0,
+        arkDay: null,
+        species: {id: a.species_profile_id, name: a.name},
+        cast: [member(a), member(b)],
+        marks: [],
+        feed: {bout: {recipe: bout.recipe, activity: bout.activity, t1: bout.t1}},
+        provisional: false,
+        causeEventId: null,
+        notes: []
+    };
 }
 
 /** Every model the replay's cast needs, each once (asked for before the first frame). */

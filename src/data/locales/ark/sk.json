@@ -924,7 +924,13 @@
             "stalking": "Zakráda sa ku koristi: {aPrey}",
             "stalkingNoTarget": "Zakráda sa ku koristi",
             "mateSeeking": "Hľadá partnera",
-            "wounded": "Má zranenie"
+            "wounded": "Má zranenie",
+            "replayAgo": "Záznam · {ago}",
+            "justNow": "práve teraz",
+            "minutesAgo": "pred {n} min",
+            "hoursAgo": "pred {n} h",
+            "skip": "Preskočiť",
+            "replayAgain": "Prehrať znova"
         },
         "mate": {
             "nearest": "Hľadá partnera · najbližší je {distance} m ďaleko",

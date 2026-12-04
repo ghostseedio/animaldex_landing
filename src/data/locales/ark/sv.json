@@ -924,7 +924,13 @@
             "stalking": "Smyger sig på {aPrey}",
             "stalkingNoTarget": "Smyger sig på byte",
             "mateSeeking": "Letar efter en partner",
-            "wounded": "Skadad"
+            "wounded": "Skadad",
+            "replayAgo": "Repris · {ago}",
+            "justNow": "nyss",
+            "minutesAgo": "för {n} min sedan",
+            "hoursAgo": "för {n} tim sedan",
+            "skip": "Hoppa över",
+            "replayAgain": "Spela igen"
         },
         "mate": {
             "nearest": "Letar efter en partner · den närmaste är {distance} m bort",

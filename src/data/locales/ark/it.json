@@ -924,7 +924,13 @@
             "stalking": "In agguato: {aPrey}",
             "stalkingNoTarget": "In agguato",
             "mateSeeking": "Cerca un compagno",
-            "wounded": "Con una ferita"
+            "wounded": "Con una ferita",
+            "replayAgo": "Replay · {ago}",
+            "justNow": "proprio ora",
+            "minutesAgo": "{n} min fa",
+            "hoursAgo": "{n} h fa",
+            "skip": "Salta",
+            "replayAgain": "Rivedi"
         },
         "mate": {
             "nearest": "Cerca un compagno · il più vicino è a {distance} m",

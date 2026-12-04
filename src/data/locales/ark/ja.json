@@ -924,7 +924,13 @@
             "stalking": "{aPrey}に忍び寄っています",
             "stalkingNoTarget": "忍び寄っています",
             "mateSeeking": "相手を探しています",
-            "wounded": "けがをしています"
+            "wounded": "けがをしています",
+            "replayAgo": "リプレイ · {ago}",
+            "justNow": "たった今",
+            "minutesAgo": "{n}分前",
+            "hoursAgo": "{n}時間前",
+            "skip": "スキップ",
+            "replayAgain": "もう一度見る"
         },
         "mate": {
             "nearest": "相手を探しています · いちばん近い相手は{distance}m先",

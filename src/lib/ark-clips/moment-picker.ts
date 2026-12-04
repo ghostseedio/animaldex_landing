@@ -1,4 +1,4 @@
-import {planArkEventReplay, type ArkEventReplay} from "@/ark-scene/replay/event-replay";
+import {planArkBoutReplay, planArkEventReplay, type ArkBout, type ArkEventReplay} from "@/ark-scene/replay/event-replay";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkSnapshot} from "@/ark-scene/types";
 import {arkEventRows} from "@/lib/ark-life";
@@ -15,14 +15,14 @@ import {arkEventRows} from "@/lib/ark-life";
  * - LIGHT: golden hour first, then day; dusk loses, night all but drops (`night -40`);
  * - and what the record says about them (`arkMomentFacts`: hungry for how long, the how-manieth try, the litter, the
  *   generation born aboard) for a hook of their own, never a generic one (`moment-copy.ts`).
- * (A contest's clash and play are not in the replay's kinds: `event-replay.ts`. When they are, they slot in here.)
+ * v4: the wild pairs' play bouts and contests as the scene's schedule draws them (`scoreArkBouts`), above all else.
  * Then a mix: no species twice, at most two of a type.
  *
  * Words on screen and in captions name species only (`replay/README.md` rule 4): nothing here reads `bringers`.
  */
 
 /** The moment types the hook lab learns between (`experiment.moment`). */
-export const ARK_MOMENT_TYPES = ["hunt", "escape", "birth", "hatch", "courtship", "extinction", "forage", "death", "contest", "display"] as const;
+export const ARK_MOMENT_TYPES = ["hunt", "escape", "birth", "hatch", "courtship", "extinction", "forage", "death", "contest", "display", "play"] as const;
 export type ArkMomentType = (typeof ARK_MOMENT_TYPES)[number];
 
 export function isArkMomentType(value: unknown): value is ArkMomentType {
@@ -31,7 +31,8 @@ export function isArkMomentType(value: unknown): value is ArkMomentType {
 
 /** What each type is worth before the animals and the light. */
 // (GROWTH v3: a contest's clash next to a chase; a courtship's display, the pair together, above a mating's meeting.)
-const BASE: Record<ArkMomentType, number> = {hunt: 48, contest: 46, escape: 42, display: 34, extinction: 26, birth: 26, hatch: 16, courtship: 30, forage: 6, death: -10};
+// (GROWTH v4, coordinator 70: play bouts and contests "are the most shareable, so prefer them heavily": above every hunt.)
+const BASE: Record<ArkMomentType, number> = {play: 70, contest: 66, hunt: 48, escape: 42, display: 34, extinction: 26, birth: 26, hatch: 16, courtship: 30, forage: 6, death: -10};
 
 /** The light of the island's hour (UTC: `ark-scene/index.ts` ISLAND_OFFSET_HOURS = 0): sunrise 6:00, sunset 18:00. */
 export type ArkMomentLight = "golden" | "day" | "dusk" | "night";
@@ -115,6 +116,8 @@ export type ArkMomentCandidate = {
     score: number;
     /** The score, line by line: why this one. */
     why: string[];
+    /** GROWTH v4: a wild pair's bout (the scene's schedule's, no row of the log): filmed by `planArkBoutShot`. */
+    bout?: ArkBout;
 };
 
 type Row = Record<string, unknown>;
@@ -312,4 +315,56 @@ export function pickArkMoments(candidates: readonly ArkMomentCandidate[], count:
         types.set(candidate.type, (types.get(candidate.type) ?? 0) + 1);
     }
     return picked;
+}
+
+/**
+ * GROWTH v4: the wild pairs' play bouts and contests in `[since, now]` (`ArkSceneHandle.pairBouts`, read off the live
+ * page), scored as the log's moments are (size, light, charisma, rarity) from a base above every hunt. Each pair once
+ * (its first bout in the window that has the better light); best first.
+ */
+export function scoreArkBouts(bouts: readonly ArkBout[], snapshot: ArkSnapshot | null, options: {sinceMs: number; now: number}): ArkMomentCandidate[] {
+    const bySpecies = new Map<string, number>();
+    for (const animal of snapshot?.animals ?? []) bySpecies.set(animal.species_profile_id, (bySpecies.get(animal.species_profile_id) ?? 0) + 1);
+    const best = new Map<string, ArkMomentCandidate>();
+    for (const bout of bouts) {
+        if (bout.t0 * 1000 < options.sinceMs || bout.t0 * 1000 > options.now) continue;
+        let replay: ArkEventReplay;
+        try {
+            replay = planArkBoutReplay(bout, snapshot, {now: options.now});
+        } catch {
+            continue;
+        }
+        const type: ArkMomentType = bout.activity === "sparring" ? "contest" : "play";
+        const lengthM = Math.max(...replay.cast.map((member) => lengthOf(member.record.model_slug)), 0.01);
+        const light = arkMomentLight(bout.t0 * 1000);
+        const name = replay.species.name;
+        const charisma = arkMomentCharisma(name, lengthM);
+        const aboard = bySpecies.get(replay.species.id) ?? 0;
+        const why: string[] = [`${type} (wild bout) ${BASE[type]}`];
+        let score = BASE[type];
+        const size = sizePoints(lengthM);
+        score += size;
+        why.push(`size ${lengthM.toFixed(2)} m +${size.toFixed(1)}`);
+        score += LIGHT_POINTS[light];
+        why.push(`${light} ${LIGHT_POINTS[light] >= 0 ? "+" : ""}${LIGHT_POINTS[light]}`);
+        if (CHARISMA_POINTS[charisma]) {
+            score += CHARISMA_POINTS[charisma];
+            why.push(`${charisma} ${CHARISMA_POINTS[charisma] >= 0 ? "+" : ""}${CHARISMA_POINTS[charisma]}`);
+        }
+        const rare = rarityPoints(aboard);
+        if (rare) {
+            score += rare;
+            why.push(`${aboard} aboard +${rare}`);
+        }
+        // (A bout the schedule gives a minute or more: the act long enough to see.)
+        if (bout.t1 - bout.t0 < 20) {
+            score -= 10;
+            why.push("short -10");
+        }
+        const candidate: ArkMomentCandidate = {eventId: replay.eventId, type, at: replay.at, species: name, other: null, lengthM, light, aboard, chase: false, charisma, facts: {}, score: Math.round(score * 10) / 10, why, bout};
+        const pair = [bout.id, bout.other].sort().join("|");
+        const had = best.get(pair);
+        if (!had || candidate.score > had.score) best.set(pair, candidate);
+    }
+    return Array.from(best.values()).sort((a, b) => b.score - a.score || Date.parse(b.at) - Date.parse(a.at));
 }

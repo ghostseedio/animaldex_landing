@@ -924,7 +924,13 @@
             "stalking": "Sotja {aPrey}",
             "stalkingNoTarget": "Sotja",
             "mateSeeking": "Busca parella",
-            "wounded": "Amb una ferida"
+            "wounded": "Amb una ferida",
+            "replayAgo": "Repetició · {ago}",
+            "justNow": "ara mateix",
+            "minutesAgo": "fa {n} min",
+            "hoursAgo": "fa {n} h",
+            "skip": "Omet",
+            "replayAgain": "Torna a veure-ho"
         },
         "mate": {
             "nearest": "Busca parella · la més propera és a {distance} m",

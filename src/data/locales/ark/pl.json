@@ -924,7 +924,13 @@
             "stalking": "Podkrada się: {aPrey}",
             "stalkingNoTarget": "Podkrada się",
             "mateSeeking": "Szuka pary",
-            "wounded": "Z raną"
+            "wounded": "Z raną",
+            "replayAgo": "Powtórka · {ago}",
+            "justNow": "przed chwilą",
+            "minutesAgo": "{n} min temu",
+            "hoursAgo": "{n} godz. temu",
+            "skip": "Pomiń",
+            "replayAgain": "Obejrzyj ponownie"
         },
         "mate": {
             "nearest": "Szuka partnera · najbliższy jest {distance} m stąd",

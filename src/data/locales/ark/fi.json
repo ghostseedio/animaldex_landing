@@ -924,7 +924,13 @@
             "stalking": "Vaanii saalista: {aPrey}",
             "stalkingNoTarget": "Vaanii saalista",
             "mateSeeking": "Etsii paria",
-            "wounded": "Haavoittunut"
+            "wounded": "Haavoittunut",
+            "replayAgo": "Uusinta · {ago}",
+            "justNow": "juuri nyt",
+            "minutesAgo": "{n} min sitten",
+            "hoursAgo": "{n} t sitten",
+            "skip": "Ohita",
+            "replayAgain": "Katso uudelleen"
         },
         "mate": {
             "nearest": "Etsii kumppania · lähin on {distance} m:n päässä",

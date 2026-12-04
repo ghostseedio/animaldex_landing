@@ -924,7 +924,13 @@
             "stalking": "Auf der Pirsch: {aPrey}",
             "stalkingNoTarget": "Auf der Pirsch",
             "mateSeeking": "Sucht einen Partner",
-            "wounded": "Verletzt"
+            "wounded": "Verletzt",
+            "replayAgo": "Wiederholung · {ago}",
+            "justNow": "gerade eben",
+            "minutesAgo": "vor {n} Min.",
+            "hoursAgo": "vor {n} Std.",
+            "skip": "Überspringen",
+            "replayAgain": "Noch einmal"
         },
         "mate": {
             "nearest": "Sucht einen Partner · der nächste ist {distance} m entfernt",

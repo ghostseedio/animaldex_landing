@@ -924,7 +924,13 @@
             "stalking": "మాటు వేసింది: {aPrey}",
             "stalkingNoTarget": "మాటు వేసింది",
             "mateSeeking": "తోడు కోసం వెతుకుతోంది",
-            "wounded": "గాయపడింది"
+            "wounded": "గాయపడింది",
+            "replayAgo": "రీప్లే · {ago}",
+            "justNow": "ఇప్పుడే",
+            "minutesAgo": "{n} నిమి. క్రితం",
+            "hoursAgo": "{n} గం. క్రితం",
+            "skip": "స్కిప్ చేయండి",
+            "replayAgain": "మళ్లీ రీప్లే"
         },
         "mate": {
             "nearest": "జత కోసం వెతుకుతోంది · దగ్గరిది {distance} మీ. దూరంలో ఉంది",

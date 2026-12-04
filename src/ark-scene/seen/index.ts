@@ -61,7 +61,7 @@ export type ArkSeen = {
      * A line's tap: its act watched when it can be now (under way, or about to begin); false: nothing to watch (the
      * caller's own focus). `text`: the line's own words, the caption.
      */
-    watch: (eventId: string, text: string, onEnd?: (why: ArkWatchEnd) => void) => boolean;
+    watch: (eventId: string, text: string, onEnd?: (why: ArkWatchEnd, replayed: boolean) => void) => boolean;
     watching: () => string | null;
     stop: () => void;
     /** Once or twice a second: the groups whose act is over let go. */
@@ -71,6 +71,14 @@ export type ArkSeen = {
     report: () => ReturnType<ArkSeenCast["report"]> & {rows: number; lone: number; states: number};
     dispose: () => void;
 };
+
+/** KILLCAM: the replay's bar (the caption's box, with its buttons). */
+const BAR = "position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top) + var(--ark-inset-top, 0px));left:50%;transform:translateX(-50%);width:max-content;max-width:min(92%,460px);display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px;border:1px solid rgba(255,255,255,.1);background:#0c1422;color:#fffcf4;font:600 12.5px/1.25 var(--font-sans, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);pointer-events:auto";
+const BAR_BUTTON = "flex:1 1 auto;min-height:32px;padding:5px 10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fffcf4;font:600 12px/1 inherit;cursor:pointer";
+/** KILLCAM: the replay's clip, filmed from the start of the replay again (s at most: the moment clip's own length). */
+const REPLAY_CLIP_SECONDS = 15;
+/** Courtships' and contests' rows, kept for a past line's replay only (they are not acted by the live cast). */
+const REPLAY_ONLY_KINDS: ReadonlySet<string> = new Set(["courting", "contest"]);
 
 const STYLE = "position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top) + var(--ark-inset-top, 0px));left:50%;transform:translateX(-50%);max-width:min(86%,420px);display:flex;align-items:center;gap:8px;padding:7px 12px;border:0;border-radius:16px;background:rgba(12,20,34,.78);color:#fffcf4;font:600 12.5px/1.25 var(--font-sans, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);text-align:start;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:auto";
 
@@ -96,7 +104,13 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
     let crises: ArkSeenCrisis[] = [];
     let watch: ArkWatch | null = null;
     let watchKey: string | null = null;
-    let caption: HTMLButtonElement | null = null;
+    let caption: HTMLElement | null = null;
+    /** KILLCAM: courtships' and contests' rows, for a past line's replay. */
+    let replayRows: Row[] = [];
+    /** KILLCAM: the clip being filmed of a replay (aborted when the replay stops early). */
+    let filming: AbortController | null = null;
+    /** KILLCAM: the next replay is held on screen at least this long (s): the clip being filmed of it. */
+    let holdNext = 0;
     let disposed = false;
 
     /**
@@ -220,7 +234,98 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
         return false;
     };
 
-    return {
+    /** "12 min ago" from the act's time (the shared clock). */
+    const agoText = (atMs: number, nowMs: number) => {
+        const minutes = Math.floor(Math.max(nowMs - atMs, 0) / 60_000);
+        if (minutes < 1) return words.justNow;
+        if (minutes < 60) return words.minutesAgo.replace("{n}", String(minutes));
+        return words.hoursAgo.replace("{n}", String(Math.floor(minutes / 60)));
+    };
+
+    /**
+     * KILLCAM: the replay's bar: "Replay · 12 min ago", the line, and Skip, Replay again and Clip (the replay filmed again
+     * from its start as a 9:16 clip with the mark, `moment-clip.ts`, loaded on the tap). Built with the DOM, not React:
+     * this file is the lazy chunk the live log loads.
+     */
+    function replayBar(plan: ArkEventReplay, text: string, nowMs: number, onEnd?: (why: ArkWatchEnd, replayed: boolean) => void): HTMLElement {
+        const bar = document.createElement("div");
+        bar.dataset.arkWatch = plan.kind;
+        bar.dataset.arkReplay = "1";
+        bar.style.cssText = BAR;
+        bar.dir = "auto";
+        bar.setAttribute("role", "group");
+        const label = document.createElement("div");
+        label.style.cssText = "display:flex;flex-direction:column;gap:2px;padding:0 2px";
+        const head = document.createElement("span");
+        head.style.cssText = "color:#c8fa63;font-size:11px;letter-spacing:.04em;text-transform:uppercase";
+        head.textContent = words.replayAgo.replace("{ago}", agoText(Date.parse(plan.at), nowMs));
+        const line = document.createElement("span");
+        line.textContent = text;
+        label.append(head, line);
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:6px";
+        const button = (said: string, act: () => void) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.style.cssText = BAR_BUTTON;
+            b.textContent = said;
+            b.addEventListener("click", (event) => {
+                event.stopPropagation();
+                act();
+            });
+            row.appendChild(b);
+            return b;
+        };
+        const again = () => {
+            const eventId = plan.eventId;
+            // (Its own line again, from the start; the clip, if one is being filmed, carries on over it.)
+            return api.watch(eventId, text, onEnd);
+        };
+        button(words.skip, () => stopWatch("skipped"));
+        button(words.replayAgain, () => void again());
+        const clip = button(words.clip, () => void filmReplay(clip, again));
+        bar.append(label, row);
+        options.host!.appendChild(bar);
+        return bar;
+    }
+
+    /** KILLCAM: the replay filmed from its start (15 s at most, or until it ends), then shared or downloaded. */
+    async function filmReplay(button: HTMLButtonElement, again: () => boolean) {
+        if (filming) {
+            filming.abort();
+            return;
+        }
+        const canvas = handle.canvas?.() ?? null;
+        const clips = await import("@/ark-scene/moment-clip");
+        if (!canvas || !clips.canRecordMomentClip()) {
+            button.textContent = "—";
+            return;
+        }
+        const controller = new AbortController();
+        // (From the start: the replay again, held on screen until the clip is filmed; the new watch's bar replaces this one.)
+        holdNext = REPLAY_CLIP_SECONDS + 0.3;
+        const started = again();
+        holdNext = 0;
+        if (!started) return;
+        filming = controller;
+        try {
+            const logo = await new Promise<HTMLImageElement>((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve(image);
+                image.onerror = () => reject(new Error("logo"));
+                image.src = "/images/animaldex-logo-text.webp";
+            });
+            const clip = await clips.recordMomentClip({canvas, audio: handle.soundStream?.() ?? null, logo, caption: null, name: "animaldex-ark-replay", signal: controller.signal, seconds: REPLAY_CLIP_SECONDS});
+            const how = await clips.shareMomentClip(clip, {title: words.clipTitle, text: words.clipText, url: `${window.location.origin}/ark`});
+            if (how !== "cancelled") void import("@/lib/ark-measure-client").then(({trackArk}) => trackArk("ark_clip_saved", {detail: how})).catch(() => undefined);
+        } catch {
+            // (Not filmed, or stopped: the replay goes on.)
+        } finally {
+            if (filming === controller) filming = null;
+        }
+    }
+
+    const api: ArkSeen = {
         note: (incoming, snapshot) => {
             if (snapshot) read = snapshot;
             const fresh: Row[] = [];
@@ -234,6 +339,7 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
                     const at = Date.parse(String(row.at));
                     if (typeof animal?.id === "string" && typeof journey?.distance === "number" && Number.isFinite(at)) trips.set(animal.id, {distance: journey.distance, atMs: at});
                 }
+                if (row && typeof row.kind === "string" && REPLAY_ONLY_KINDS.has(row.kind) && idOf(row) && !replayRows.some((kept) => idOf(kept) === idOf(row))) replayRows = replayRows.concat(row).slice(-ROWS_KEPT);
                 if (!row || typeof row.kind !== "string" || !ARK_SEEN_KINDS.has(row.kind) || !idOf(row) || known.has(idOf(row))) continue;
                 known.add(idOf(row));
                 fresh.push(row);
@@ -277,40 +383,45 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
             const now = epochMs();
             let plan: ArkEventReplay;
             try {
-                plan = planArkEventReplay(eventId, rows, read, {now});
+                plan = planArkEventReplay(eventId, rows.concat(replayRows), read, {now});
             } catch {
                 return false;
             }
             if (plan.provisional) return false;
             const since = now / 1000 - plan.t0;
-            if (since < -ARK_SEEN_WATCH_BEFORE || since > (WATCH_FOR[plan.kind] ?? 0)) return false;
+            if (since < -ARK_SEEN_WATCH_BEFORE) return false;
             if (!plan.cast.length) return false;
             // SEE-IT: over in the live world (the layer's own end of it), it is replayed at its own time, said so.
-            const replayed = actOver(plan, now / 1000);
+            // KILLCAM (owner-approved 2026-12-05): any PAST line's act is replayed, on this screen only: past its watch
+            // window, or a courtship's or a contest's (never acted live by the cast) once under way.
+            const replayed = since > (WATCH_FOR[plan.kind] ?? 0) || actOver(plan, now / 1000);
+            if (!replayed && !(plan.kind in WATCH_FOR)) return false;
             stopWatch("replaced");
             // (Everyone it names in the scene: its group is brought again if its time had let it go.)
-            const group = seen.note(eventId, rows, read, now);
+            const group = replayed ? null : seen.note(eventId, rows, read, now);
             watchKey = group?.key ?? null;
             if (watchKey) seen.hold(watchKey, true);
             seen.apply();
-            if (options.host && text) {
-                caption = document.createElement("button");
-                caption.type = "button";
-                caption.dataset.arkWatch = plan.kind;
-                caption.style.cssText = STYLE;
-                caption.dir = "auto";
-                const said = replayed ? words.replay.replace("{line}", text) : text;
-                caption.textContent = said;
-                caption.setAttribute("aria-label", said);
-                if (replayed) caption.dataset.arkReplay = "1";
-                caption.addEventListener("click", () => stopWatch("touched"));
-                options.host.appendChild(caption);
+            if (options.host && text && !replayed) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.dataset.arkWatch = plan.kind;
+                button.style.cssText = STYLE;
+                button.dir = "auto";
+                button.textContent = text;
+                button.setAttribute("aria-label", text);
+                button.addEventListener("click", () => stopWatch("touched"));
+                options.host.appendChild(button);
+                caption = button;
             }
-            const started = startArkWatch({
+            if (options.host && replayed) caption = replayBar(plan, text, now, onEnd);
+            const hold = holdNext;
+            const started: ArkWatch = startArkWatch({
                 handle,
                 cast,
                 replay: plan,
                 replayed,
+                ...(hold > 0 ? {minSeconds: hold} : {}),
                 aspect: options.aspect,
                 now: options.now,
                 frame: options.frame,
@@ -322,7 +433,13 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
                         caption?.remove();
                         caption = null;
                     }
-                    onEnd?.(why);
+                    if (why !== "replaced") {
+                        filming?.abort();
+                        filming = null;
+                    }
+                    // (KILLCAM: counted as the "while you were away" replay is, skipped unless it ran to its end.)
+                    if (replayed && why !== "replaced" && why !== "disposed") void import("@/lib/ark-measure-client").then(({trackArk}) => trackArk("ark_replay_viewed", {events_count: 1, skipped: why !== "done"})).catch(() => undefined);
+                    onEnd?.(why, replayed);
                 }
             });
             watch = started;
@@ -346,4 +463,5 @@ export function attachArkSeen(options: ArkSeenOptions): ArkSeen {
             cast.detach();
         }
     };
+    return api;
 }

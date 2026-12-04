@@ -924,7 +924,13 @@
             "stalking": "Mengintai {aPrey}",
             "stalkingNoTarget": "Mengintai",
             "mateSeeking": "Mencari pasangan",
-            "wounded": "Cedera"
+            "wounded": "Cedera",
+            "replayAgo": "Ulang tayang · {ago}",
+            "justNow": "baru sahaja",
+            "minutesAgo": "{n} min lalu",
+            "hoursAgo": "{n} jam lalu",
+            "skip": "Langkau",
+            "replayAgain": "Ulang tayang lagi"
         },
         "mate": {
             "nearest": "Mencari pasangan · yang terdekat {distance} m jauhnya",

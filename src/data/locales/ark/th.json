@@ -924,7 +924,13 @@
             "stalking": "กำลังย่องเข้าหา {aPrey}",
             "stalkingNoTarget": "กำลังย่องเข้าหาเหยื่อ",
             "mateSeeking": "กำลังหาคู่",
-            "wounded": "บาดเจ็บ"
+            "wounded": "บาดเจ็บ",
+            "replayAgo": "รีเพลย์ · {ago}",
+            "justNow": "เมื่อสักครู่",
+            "minutesAgo": "{n} นาทีที่แล้ว",
+            "hoursAgo": "{n} ชม. ที่แล้ว",
+            "skip": "ข้าม",
+            "replayAgain": "ดูอีกครั้ง"
         },
         "mate": {
             "nearest": "กำลังหาคู่ · ตัวที่ใกล้ที่สุดอยู่ห่าง {distance} ม.",

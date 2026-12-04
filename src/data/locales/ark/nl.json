@@ -924,7 +924,13 @@
             "stalking": "Besluipt {aPrey}",
             "stalkingNoTarget": "Besluipt prooi",
             "mateSeeking": "Zoekt een partner",
-            "wounded": "Gewond"
+            "wounded": "Gewond",
+            "replayAgo": "Herhaling · {ago}",
+            "justNow": "zojuist",
+            "minutesAgo": "{n} min geleden",
+            "hoursAgo": "{n} u geleden",
+            "skip": "Overslaan",
+            "replayAgain": "Opnieuw bekijken"
         },
         "mate": {
             "nearest": "Zoekt een partner · de dichtstbijzijnde is {distance} m verderop",

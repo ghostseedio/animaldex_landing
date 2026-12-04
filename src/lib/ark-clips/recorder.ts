@@ -12,7 +12,8 @@ import {readArkFieldGuide} from "@/lib/ark-clips/field-guide";
 import {CLIP_FPS, CLIP_HEIGHT, CLIP_WIDTH, END_SECONDS, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, pickArkSubject, planArkShot, type ArkMarks, type ArkShotKind, type ArkShotPlan} from "@/lib/ark-clips/shots";
 import {pickMusicTrack, musicTrackPath, type MusicMood} from "@/lib/content-video/music";
 import {decodeArkEvents} from "@/lib/ark-life";
-import {planArkReplayShot} from "@/lib/ark-clips/replay-shots";
+import {planArkBoutShot, planArkReplayShot} from "@/lib/ark-clips/replay-shots";
+import type {ArkBout} from "@/ark-scene/replay/event-replay";
 import type {ArkReplayShotReport} from "@/ark-scene/replay/shot";
 import {planArkSoundtrack, soundtrackFfmpeg, type ArkClipVoice, type ArkSoundtrack} from "@/lib/ark-clips/soundtrack";
 import type {ArkMomentFacts, ArkMomentType} from "@/lib/ark-clips/moment-picker";
@@ -37,6 +38,8 @@ export type RecordOptions = {
      * kind. Only an event already in the public log is replayed (nothing ahead of now).
      */
     replay?: string | null;
+    /** GROWTH v4: a wild pair's play bout or contest (`scanArkBouts`), filmed at its time instead of a replay of the log. */
+    bout?: ArkBout | null;
     /** A replayed mating's mount: the camera pulls away (default), or films it. */
     mount?: "cutaway" | "show";
     /** A replay's light pinned to this hour instead of the island's own at the event's time. */
@@ -221,6 +224,57 @@ async function loadPlaywright(): Promise<Playwright> {
     return loaded.chromium ? loaded : loaded.default!;
 }
 
+/**
+ * GROWTH v4: the wild pairs' play bouts and contests the live scene's schedule draws between two times (epoch s),
+ * read off a recording page (`/ark?record=1`, `__arkDirector.bouts`) once its animals are on their schedules (the
+ * count of those settles). Nothing is filmed.
+ */
+export async function scanArkBouts(options: {baseUrl: string; from: number; to: number; chromium?: string | null; log?: (line: string) => void}): Promise<{bouts: ArkBout[]; wired: number; entries: number; town?: boolean}> {
+    const log = options.log ?? (() => undefined);
+    const {chromium} = await loadPlaywright();
+    const executablePath = options.chromium || process.env.ARK_CHROMIUM?.trim() || cachedChromium();
+    const browser = await chromium.launch({...(executablePath ? {executablePath} : {channel: "chrome"}), headless: true, args: ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])]});
+    try {
+        const page = await browser.newPage({viewport: {width: 540, height: 960}, deviceScaleFactor: 1});
+        const url = new URL("/ark", options.baseUrl);
+        url.searchParams.set("record", "1");
+        log(`scanning ${url.toString()}`);
+        await page.goto(url.toString(), {waitUntil: "domcontentloaded", timeout: 240_000});
+        await page.waitForFunction(() => Boolean((window as unknown as {__arkDirector?: unknown}).__arkDirector), undefined, {timeout: 240_000, polling: 250});
+        type Scan = {bouts: ArkBout[]; wired: number; entries: number; town?: boolean} | null;
+        const scan = (from: number, to: number) => page.evaluate(([a, b]) => (window as unknown as {__arkDirector: {bouts: (from: number, to: number) => Scan}}).__arkDirector.bouts(a, b), [from, to] as [number, number]);
+        // (The roster goes onto its schedules a slice at a time: wait until the count stops growing.)
+        let last = -1;
+        let steady = 0;
+        const until = Date.now() + 420_000;
+        while (Date.now() < until) {
+            const probe = await scan(options.to - 1, options.to);
+            if (!probe) throw new Error("The page's scene has no pairBouts (an older build?)");
+            // (The town joins after the wild island, a few hundred animals at a time: its animals are wanted too.)
+            steady = probe.wired === last && probe.wired > 0 && probe.town !== false ? steady + 1 : 0;
+            last = probe.wired;
+            if (steady >= 3) break;
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
+        const bouts: ArkBout[] = [];
+        let wired = 0;
+        let entries = 0;
+        log(`  ${last} animals on their schedules${(await scan(options.to - 1, options.to))?.town ? ", the town's with them" : " (the town not in yet)"}`);
+        // (A few hours at a time: one evaluate stays short.)
+        for (let from = options.from; from < options.to; from += 4 * 3600) {
+            const part = await scan(from, Math.min(from + 4 * 3600, options.to));
+            if (!part) break;
+            bouts.push(...part.bouts);
+            wired = part.wired;
+            entries = part.entries;
+            log(`  ${new Date(from * 1000).toISOString().slice(5, 16)}: ${part.bouts.length} bouts (${part.wired} of ${part.entries} on their schedules)`);
+        }
+        return {bouts, wired, entries};
+    } finally {
+        await browser.close();
+    }
+}
+
 export async function recordArkClip(options: RecordOptions): Promise<RecordedClip> {
     const log = options.log ?? (() => undefined);
     const {chromium} = await loadPlaywright();
@@ -231,9 +285,9 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         // WebGL on the machine's GPU (ANGLE on Metal on a Mac); SwiftShader is far too slow at 1080×1920.
         args: ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : []), "--autoplay-policy=no-user-gesture-required"]
     });
-    if (!options.shot && !options.replay) throw new Error("A shot or a replay's event id is needed");
+    if (!options.shot && !options.replay && !options.bout) throw new Error("A shot, a replay's event id or a bout is needed");
     const began = Date.now();
-    const work = path.join(options.outDir, `.work-${options.replay ? `replay-${options.replay}` : options.shot}-${Date.now().toString(36)}`);
+    const work = path.join(options.outDir, `.work-${options.bout ? `bout-${Math.round(options.bout.t0)}` : options.replay ? `replay-${options.replay}` : options.shot}-${Date.now().toString(36)}`);
     await mkdir(work, {recursive: true});
     try {
         const page = await browser.newPage({viewport: {width: CLIP_WIDTH, height: CLIP_HEIGHT}, deviceScaleFactor: 1});
@@ -256,14 +310,16 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         const events = decodeArkEvents(info.events, snapshot);
 
         let fieldGuide = null;
-        if (!options.replay && options.shot === "meet") {
+        if (!options.replay && !options.bout && options.shot === "meet") {
             const subject = pickArkSubject(snapshot, "meet", options.species);
             if (subject) {
                 fieldGuide = await readArkFieldGuide(subject.species_profile_id);
                 log(`field guide for ${subject.name}: ${fieldGuide ? "found" : "none"}`);
             }
         }
-        const plan = options.replay
+        const plan = options.bout
+            ? planArkBoutShot(options.bout, {snapshot, fixture: info.fixture, now: new Date(), hour: options.hour ?? null, nightGain: options.nightGain ?? null, moment: options.moment ?? null, momentFacts: options.momentFacts ?? null})
+            : options.replay
             ? planArkReplayShot(options.replay, {snapshot, rawEvents: info.events, fixture: info.fixture, now: new Date(), mount: options.mount, hour: options.hour ?? null, nightGain: options.nightGain ?? null, moment: options.moment ?? null, momentFacts: options.momentFacts ?? null})
             : planArkShot(options.shot!, {snapshot, events, fieldGuide, fixture: info.fixture, now: new Date(), species: options.species});
         if (plan.direction.replay) {

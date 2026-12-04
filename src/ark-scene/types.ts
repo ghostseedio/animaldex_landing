@@ -919,6 +919,13 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
      */
     liveActs?: () => ArkLiveActs;
     /**
+     * GROWTH v4: the wild play bouts and contests the schedule draws between two world times (epoch s): each pair's
+     * meeting once (its first side's, `pairMeetingsAt`: both sides built, their way clear, awake), with how many of the
+     * roster are on their schedules yet (the scan waits until that settles). Pure functions of the shared clock: a past
+     * meeting is acted again when the clock is pinned to it. Never decides anything.
+     */
+    pairBouts?: (from: number, to: number) => {bouts: ArkPairBout[]; wired: number; entries: number; /** The town's animals on their schedules too (it joins after the wild island). */ town: boolean};
+    /**
      * V2 replay: the view an act is clear from (the scene's own replay's rule): the polar that sees `focus` over the
      * hills and the bearing nearest `azimuth` with the fewest tree trunks between the camera and `places` (the bearing
      * asked for, when nothing is in the way).
@@ -1082,6 +1089,9 @@ export type ArkReactiveSnapshot = {action: string; headYaw: number; headPitch: n
 export type ArkReactiveStats = {tier: string; agents: number; inputs: number; perceptions: number; sightChecks: number; alarms: number; ms: number};
 
 /** `ArkSceneHandle.liveActs`: each live layer's acts as its `debug()` says them (times in seconds after the act's `t0`). */
+/** GROWTH v4: a wild pair's play bout or contest as the schedule draws it (`pairBouts`). */
+export type ArkPairBout = {id: string; other: string; recipe: string; activity: "playing" | "sparring"; t0: number; t1: number};
+
 export type ArkLiveActs = {
     meals: Array<{key: string; t0: number; catchAt: number; feedTo: number; carcassEnd: number; carcass: {x: number; z: number} | null; style: string; subdue?: {method: string; to: number; blood: boolean} | null}>;
     matings: Array<{key: string; t0: number; phase: string; meet?: number; courted?: number; mounted?: number; end?: number; contestEnd?: number; rival?: string; /** V1: `far`: he started nearer than his day had him; `housed`: acted in their enclosure; `brought`: he was brought beside her (two enclosures). ARK-MATING-SHOWN: `far` now walks the whole way; `free`: a small animal off any day went to her surface. */ how?: "far" | "housed" | "brought" | "free"; /** REAL-REPRODUCTION: acted its kind's own way (a spawning, amplexus, a seahorse pair), and when its telling part runs (s). */ repro?: string; telling?: [number, number]}>;

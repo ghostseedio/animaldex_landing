@@ -228,7 +228,8 @@ export const ARK_MOMENT_ARMS = {
     forage: {label: "Foraging", instruction: "An animal finding food that is not another animal."},
     death: {label: "Old age", instruction: "An animal's end of a long life."},
     contest: {label: "Contest", instruction: "Rivals clash in their kind's own way; the loser leaves."},
-    display: {label: "Display", instruction: "A courtship display: the male shows off to the female, the two together."}
+    display: {label: "Display", instruction: "A courtship display: the male shows off to the female, the two together."},
+    play: {label: "Play", instruction: "Two of a kind play: a bow, a pounce, a chase, a play fight."}
 } as const satisfies Record<string, ArmSpec>;
 export type ArkMomentArm = keyof typeof ARK_MOMENT_ARMS;
 

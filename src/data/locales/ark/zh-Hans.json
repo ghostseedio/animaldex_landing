@@ -924,7 +924,13 @@
             "stalking": "正在悄悄接近{aPrey}",
             "stalkingNoTarget": "正在悄悄接近猎物",
             "mateSeeking": "正在寻找配偶",
-            "wounded": "受伤了"
+            "wounded": "受伤了",
+            "replayAgo": "回放 · {ago}",
+            "justNow": "刚刚",
+            "minutesAgo": "{n} 分钟前",
+            "hoursAgo": "{n} 小时前",
+            "skip": "跳过",
+            "replayAgain": "再看一次"
         },
         "mate": {
             "nearest": "正在寻找配偶 ·  · 最近的一只在{distance}米外",

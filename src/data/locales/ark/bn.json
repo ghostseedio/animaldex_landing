@@ -924,7 +924,13 @@
             "stalking": "ওত পেতে আছে: {aPrey}",
             "stalkingNoTarget": "ওত পেতে আছে",
             "mateSeeking": "সঙ্গী খুঁজছে",
-            "wounded": "আহত"
+            "wounded": "আহত",
+            "replayAgo": "রিপ্লে · {ago}",
+            "justNow": "এইমাত্র",
+            "minutesAgo": "{n} মিনিট আগে",
+            "hoursAgo": "{n} ঘণ্টা আগে",
+            "skip": "বাদ দিন",
+            "replayAgain": "আবার রিপ্লে"
         },
         "mate": {
             "nearest": "সঙ্গী খুঁজছে · সবচেয়ে কাছেরটি {distance} মি. দূরে",

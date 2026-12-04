@@ -1,4 +1,4 @@
-import {arkReplayModels, planArkEventReplay, type ArkEventReplay, type ArkReplayKind} from "@/ark-scene/replay/event-replay";
+import {arkReplayModels, planArkBoutReplay, planArkEventReplay, type ArkBout, type ArkEventReplay, type ArkReplayKind} from "@/ark-scene/replay/event-replay";
 import {arkReplayText} from "@/ark-scene/replay/text";
 import {arkMomentCues, arkMomentHook} from "@/lib/ark-clips/moment-copy";
 import type {ArkMomentFacts, ArkMomentType} from "@/lib/ark-clips/moment-picker";
@@ -14,7 +14,7 @@ import {END_SECONDS, MIN_CLIP_SECONDS, slugify, type ArkClipInput, type ArkCue, 
  */
 
 /** Seconds of the animals' own day before the event, by kind (a death is watched alive a little longer). */
-const LEAD: Record<ArkReplayKind, number> = {mated: 2.5, birth: 2.5, death: 4.5, extinct: 4.5, meal: 8, escaped: 3, last_stand: 0.5, released: 0.5, courting: 2.5, contest: 2.5};
+const LEAD: Record<ArkReplayKind, number> = {mated: 2.5, birth: 2.5, death: 4.5, extinct: 4.5, meal: 8, escaped: 3, last_stand: 0.5, released: 0.5, courting: 2.5, contest: 2.5, bout: 2};
 
 const at = (mark: ArkMark, offset: number) => ({mark, offset});
 
@@ -38,7 +38,15 @@ export const ARK_MOMENT_APERTURE = 0.55;
 
 /** The replay clip's plan. Throws `ArkReplayUnavailable` (unknown event, not released yet, a kind that is not replayed). */
 export function planArkReplayShot(eventId: string | number, input: ArkReplayShotInput): ArkShotPlan {
-    const replay: ArkEventReplay = planArkEventReplay(eventId, input.rawEvents, input.snapshot, {now: input.now.getTime()});
+    return planOfReplay(planArkEventReplay(eventId, input.rawEvents, input.snapshot, {now: input.now.getTime()}), input);
+}
+
+/** GROWTH v4: a wild pair's play bout or contest (`ArkSceneHandle.pairBouts`) filmed at its time: the same plan. */
+export function planArkBoutShot(bout: ArkBout, input: Omit<ArkReplayShotInput, "rawEvents">): ArkShotPlan {
+    return planOfReplay(planArkBoutReplay(bout, input.snapshot, {now: input.now.getTime()}), input);
+}
+
+function planOfReplay(replay: ArkEventReplay, input: Omit<ArkReplayShotInput, "rawEvents">): ArkShotPlan {
     const text = arkReplayText(replay, null, "en-GB", {sample: input.fixture || replay.provisional});
     const hook = text.headline.toUpperCase();
     const cues: ArkCue[] = [

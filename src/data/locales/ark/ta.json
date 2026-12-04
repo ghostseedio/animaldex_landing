@@ -924,7 +924,13 @@
             "stalking": "பதுங்கி நெருங்குகிறது: {aPrey}",
             "stalkingNoTarget": "பதுங்கி நெருங்குகிறது",
             "mateSeeking": "துணையைத் தேடுகிறது",
-            "wounded": "காயமடைந்துள்ளது"
+            "wounded": "காயமடைந்துள்ளது",
+            "replayAgo": "மறுபார்வை · {ago}",
+            "justNow": "இப்போதுதான்",
+            "minutesAgo": "{n} நிமி. முன்",
+            "hoursAgo": "{n} மணி. முன்",
+            "skip": "தவிர்",
+            "replayAgain": "மீண்டும் பார்"
         },
         "mate": {
             "nearest": "இணையைத் தேடுகிறது · அருகிலுள்ளது {distance} மீ. தொலைவில்",

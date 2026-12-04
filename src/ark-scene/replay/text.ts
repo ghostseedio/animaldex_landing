@@ -28,7 +28,9 @@ export const ARK_REPLAY_ENGLISH = {
     gone: "The {animal} is no longer aboard",
     goneOther: "{count} of them are no longer aboard",
     last: "It was the last of its kind on the Ark",
-    sample: "A sample: this event is not from the Ark’s record"
+    sample: "A sample: this event is not from the Ark’s record",
+    boutPlay: "Two {animals} at play",
+    boutSpar: "Two {animals} spar"
 } as const;
 export type ArkReplayWords = Partial<Record<keyof typeof ARK_REPLAY_ENGLISH, string>>;
 
@@ -41,6 +43,8 @@ export type ArkReplayText = {
     lines: string[];
 };
 
+/** "Grey Wolves", "Red Deer" (kept), "Indian Peafowl" (kept). */
+export const arkSpeciesPlural = (name: string) => (/(s|fowl|deer|sheep|moose|bison|fish|elk|reindeer|buffalo)$/i.test(name) ? name : /(f|fe)$/i.test(name) && /wolf$/i.test(name) ? name.replace(/f$/i, "ves") : /(x|ch|sh)$/i.test(name) ? `${name}es` : `${name}s`);
 const capitalised = (text: string) => (text ? text[0].toLocaleUpperCase() + text.slice(1) : text);
 
 /** The event's own sentence, from the live log's words. */
@@ -72,6 +76,9 @@ function headlineOf(replay: ArkEventReplay, text: ArkLiveText, words: Record<key
         // GROWTH v3: the live log's own lines for a courtship and a contest.
         case "courting":
             return courtText({say: "courting", animal: first, ...(replay.feed.courts?.[0]?.rebond ? {court: {again: true}} : {})}, text, locale) ?? "";
+        // GROWTH v4: a wild pair's bout, the schedule's (no row of the log says it).
+        case "bout":
+            return fillArkWords(replay.feed.bout?.activity === "sparring" ? words.boutSpar : words.boutPlay, {animals: arkSpeciesPlural(replay.species.name || first)});
         case "contest": {
             const contest = replay.feed.contests?.[0];
             return courtText({say: "contest", animal: first, court: {system: contest?.system ?? "contest", rivals: contest?.rivals.length ?? 1}}, text, locale) ?? "";

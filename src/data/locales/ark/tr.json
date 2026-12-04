@@ -924,7 +924,13 @@
             "stalking": "Sinsice yaklaşıyor: {aPrey}",
             "stalkingNoTarget": "Sinsice yaklaşıyor",
             "mateSeeking": "Eş arıyor",
-            "wounded": "Yaralı"
+            "wounded": "Yaralı",
+            "replayAgo": "Tekrar · {ago}",
+            "justNow": "az önce",
+            "minutesAgo": "{n} dk önce",
+            "hoursAgo": "{n} sa önce",
+            "skip": "Geç",
+            "replayAgain": "Yeniden izle"
         },
         "mate": {
             "nearest": "Eş arıyor · en yakını {distance} m uzakta",
