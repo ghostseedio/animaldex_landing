@@ -268,6 +268,17 @@ const FROM: Partial<Record<string, readonly SafariHabitat[]>> = {
  */
 const PREDATOR_AREAS: Record<string, SafariHabitat> = {"panthera leo": "lions", "panthera tigris": "tigers", "crocuta crocuta": "hyenas"};
 
+/**
+ * The same predators by their species' slug, for a reader not told the record's scientific name (the live server,
+ * `ark-control/zoo-pens.ts`: engine-live's facts carry the slug): the lions, the tigers and the spotted hyena (the
+ * striped hyena is Hyaena, not Crocuta).
+ */
+const PREDATOR_SLUGS: ReadonlyArray<[RegExp, SafariHabitat]> = [
+    [/^(african-|asiatic-|barbary-)?lion$/, "lions"],
+    [/^((bengal|sumatran|malayan|indochinese|siberian|amur|south-china)-)?tiger$/, "tigers"],
+    [/^spotted-hyena$/, "hyenas"]
+];
+
 const HERBIVORES = (residents as {habitats: Record<string, string>}).habitats as Record<string, SafariHabitat>;
 
 /**
@@ -287,7 +298,7 @@ export function safariHabitatOf(animal: Resident): SafariHabitat | null {
     let habitat: SafariHabitat | null = HERBIVORES[animal.model_slug] ?? null;
     if (!habitat) {
         const binomial = (animal.scientific_name ?? "").toLowerCase().split(/\s+/).slice(0, 2).join(" ");
-        habitat = PREDATOR_AREAS[binomial] ?? null;
+        habitat = (animal.scientific_name ? PREDATOR_AREAS[binomial] : PREDATOR_SLUGS.find(([re]) => re.test(animal.model_slug))?.[1]) ?? null;
     }
     return habitat && allowed.includes(habitat) ? habitat : null;
 }

@@ -237,10 +237,18 @@ export function takenPlots(open: readonly string[]): Set<string> {
     return out;
 }
 
-/** A zoo resident's enclosure as the town draws it (its home, unless that home's plot is taken). */
-export function zooEnclosureOf(animal: Resident, taken: ReadonlySet<string>): string | null {
+/**
+ * A zoo resident's enclosure as the town draws it (its home, unless that home's plot is taken). Given the open set
+ * (`open`), a home that is not open (the free-flight dome, a safari area, a new home or a spread plot not yet built) is
+ * not drawn: the resident stays in its stored enclosure (PC-FEEL, coordinator
+ * 70, 2026-12-04: "stored-aviary macaws drawn into the unopened dome: draw them in their stored aviary while the dome is
+ * closed"), so the page and the server (`ark-control/zoo-pens.ts`) bind it to the pen it is drawn in.
+ */
+export function zooEnclosureOf(animal: Resident, taken: ReadonlySet<string>, open?: ReadonlySet<string>): string | null {
     const home = zooHomeOf(animal);
     const annex = zooAnnex(home);
+    // (Its home not open: where the server stores it.)
+    if (open && home && !open.has(home)) return animal.enclosure ?? null;
     if (!annex || !taken.has(annex.plot)) return home;
     const server = parsed(animal.enclosure);
     // (Its home's plot is taken: its type's spread, never a new home, else the server's.)
@@ -251,10 +259,11 @@ export function zooEnclosureOf(animal: Resident, taken: ReadonlySet<string>): st
 /** Every zoo resident's enclosure as the town draws it (a list whose entries change only where one moves). */
 export function zooResidents<T extends Resident>(animals: readonly T[], open?: readonly string[]): readonly T[] {
     const taken = takenPlots(open ?? animals.filter((a) => a.area === "zoo").map((a) => zooHomeOf(a) ?? ""));
+    const opened = open ? new Set(open) : undefined;
     let out: T[] | null = null;
     animals.forEach((a, i) => {
         if (a.area !== "zoo") return;
-        const e = zooEnclosureOf(a, taken);
+        const e = zooEnclosureOf(a, taken, opened);
         if (e === (a.enclosure ?? null)) return;
         out ??= animals.slice();
         out[i] = {...a, enclosure: e};

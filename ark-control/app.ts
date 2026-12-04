@@ -6,7 +6,7 @@
  *   counts, no ids.
  * - `GET /stats`: only with `Authorization: Bearer <ARK_CONTROL_STATS_TOKEN>` (else 404): CPU, memory, sockets, the
  *   rooms' counters, the tick's lateness, the byte meter. Never a user id, a pose or a ticket.
- * - `GET /dev/ticket?user=&animal=`: development only (the memory store mints a ticket).
+ * - `GET /dev/ticket?user=&animal=` (and `slug`, `zone`, `island`, `area`, `enclosure`): development only (the memory store mints a ticket).
  *
  * The upgrade (`/v1/live?island=wild|town`): a URL that carries a ticket is refused 400 (the ticket comes in the control
  * frame, never in a URL); a foreign Origin 403; with the real IP trusted, one without nginx's `X-Real-IP` 400 (it did not
@@ -356,9 +356,12 @@ export class ControlApp {
         const island = url.searchParams.get("island") ?? "wild";
         const slug = url.searchParams.get("slug") ?? "red-fox";
         const zone = url.searchParams.get("zone") ?? "grassland";
+        // (A town animal's area and its stored enclosure, as engine-live answers them: a zoo resident's pen is bound by them.)
+        const area = url.searchParams.get("area");
+        const enclosure = url.searchParams.get("enclosure");
         const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-        if (!isIslandId(island) || !uuid.test(user) || !uuid.test(animal) || !/^[a-z0-9-]{1,60}$/.test(slug)) return this.json(res, 400, {ok: false, reason: "bad_request"});
-        if (!dev.memory.animals.has(animal)) dev.memory.addAnimal({id: animal, slug, zone: zone as never, area: null, island, enclosure: null, owners: [user]});
+        if (!isIslandId(island) || !uuid.test(user) || !uuid.test(animal) || !/^[a-z0-9-]{1,60}$/.test(slug) || (area !== null && !/^(zoo|farm|house)$/.test(area)) || (enclosure !== null && !/^[a-z_]+-[0-9]{1,3}$/.test(enclosure))) return this.json(res, 400, {ok: false, reason: "bad_request"});
+        if (!dev.memory.animals.has(animal)) dev.memory.addAnimal({id: animal, slug, zone: zone as never, area: (area as never) ?? null, island, enclosure, owners: [user]});
         this.json(res, 200, await dev.memory.mint(user, animal, island, dev.ticketKey));
     }
 

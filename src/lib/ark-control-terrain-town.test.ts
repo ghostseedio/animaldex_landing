@@ -332,6 +332,45 @@ test("town: a zoo resident's pen is the one the town draws it in, not its stored
     assert.ok(moved >= 1, "some are drawn away from their stored enclosure (the case the rule is for)");
 });
 
+/**
+ * PC-FEEL (coordinator 70, 2026-12-04: "the server binds the animal to the pen the page DRAWS it in ... stored-aviary
+ * macaws drawn into the unopened dome: draw them in their stored aviary while the dome is closed"). A home not in the
+ * open set is not drawn: the resident stays in its stored enclosure, on the page and the server alike; open, it is
+ * drawn there (the lions by their slug where the scientific name is not told, as engine-live's facts don't). The
+ * aquarium hall is one building over two plots (a resident's tank either side) and the children's farm's overflow lives
+ * in the countryside's fields: the pen it is bound to is the one of those it starts in.
+ */
+test("town: a home not open is not drawn (stored enclosure); the hall's and the children's farm's pens are where it starts", async () => {
+    const {zooEnclosureFor, zooPenOf, zooPensOf, zooPenAt} = await import("@/ark-control/zoo-pens");
+    const {zooResidents} = await import("@/ark-scene/islands/town/zoo-homes");
+    const {DOME_ID} = await import("@/ark-scene/islands/town/dome");
+    const macaw = {model_slug: "scarlet-macaw", enclosure: "aviaries-2", area: "zoo"};
+    assert.ok(!open.includes(DOME_ID), "the launch set has no dome");
+    assert.equal(zooResidents([macaw], open)[0].enclosure, "aviaries-2", "drawn in its stored aviary while the dome is closed");
+    assert.equal(zooPenOf(lazy, macaw), lazy.penOf("aviaries-2"));
+    const withDome = [...open, DOME_ID].sort();
+    assert.equal(zooEnclosureFor({open: withDome}, macaw), DOME_ID, "the dome open, it flies there");
+    const lion = {model_slug: "african-lion", enclosure: "big_cats-1", area: "zoo"};
+    assert.equal(zooEnclosureFor({open: [...open, "safari_lions-1"].sort()}, lion), "safari_lions-1", "by its slug, no scientific name told");
+    assert.equal(zooEnclosureFor({open: [...open, "safari_lions-1"].sort()}, {...lion, scientific_name: "Panthera leo"}), "safari_lions-1");
+    assert.equal(zooPenOf(lazy, lion), lazy.penOf("big_cats-1"), "the safari closed, in its stored pen");
+    // The aquarium hall: both open plots; bound to the one it starts in.
+    const fish = {model_slug: "clownfish", enclosure: "aquarium-1", area: "zoo"};
+    const hall = zooPensOf(lazy, fish);
+    assert.deepEqual(hall, [lazy.penOf("aquarium-1"), lazy.penOf("aquarium-2")]);
+    const onTwo = (() => {
+        for (let z = -source.half + 0.5; z < source.half; z += 2) for (let x = -source.half + 0.5; x < source.half; x += 2) if (lazy.cell(x, z)?.pen === hall[1]) return {x, z};
+        return null;
+    })()!;
+    assert.equal(zooPenAt(lazy, fish, onTwo.x, onTwo.z), hall[1], "its tank on the hall's other plot");
+    assert.equal(zooPenAt(lazy, fish, 0, 0), hall[0], "elsewhere its own");
+    // The children's farm: its enclosure and the countryside's fields.
+    const goat = zooPensOf(lazy, {model_slug: "domestic-goat", enclosure: "childrens_farm-1", area: "zoo"});
+    assert.equal(goat[0], lazy.penOf("childrens_farm-1"));
+    assert.ok(goat.includes(lazy.penOf("rural-goats")!), "its overflow's field");
+    assert.equal(zooPensOf(lazy, {model_slug: "meerkat", enclosure: "small_mammals-1", area: "zoo"}).length, 1, "anyone else: one pen");
+});
+
 /** Review finding 7: a climber may hold a roof's posts only on the roof, never inside the building under it. */
 test("town: no climber inside a building (a roof's perches are climbed on the roof)", () => {
     const squirrel = abilitiesOf("red-squirrel");

@@ -33,6 +33,7 @@ import {suitability, type AnimalHome} from "@/ark-control/habitat";
 import {drainKind, freshMeters, signals, stepMeters, type Meters, type Signals} from "@/ark-control/meters";
 import {NO_INPUT, restingY, startMover, stepMover, type ControlInput, type MoverState} from "@/ark-control/movement";
 import {surfaceY, swimBand, waterModeFor, type AnimalFacts} from "@/ark-control/rules";
+import {zooPenAt} from "@/ark-control/zoo-pens";
 import {abilitiesOf, type Abilities} from "@/ark-control/species";
 import {LAZY_CELLS, LazyTerrain, standingCell, type Terrain, type TerrainCell} from "@/ark-control/terrain";
 import type {Solid} from "@/ark-control/solids";
@@ -300,7 +301,9 @@ export class ControlMover {
         this.terrain = terrain;
         this.a = abilitiesOf(animal.slug);
         this.hangs = hangsWhereItLands(animal.slug, this.a.canFly);
-        const pen = animal.enclosure && terrain.penOf ? terrain.penOf(animal.enclosure) : null;
+        // (A zoo resident's pen is the one the town draws it in, as the server binds it: `zoo-pens.ts` zooPenAt.)
+        const at0 = world.toLocal(island, start.x, start.z);
+        const pen = !animal.enclosure ? null : animal.area === "zoo" ? zooPenAt(terrain, {model_slug: animal.slug, enclosure: animal.enclosure, area: animal.area}, at0.x, at0.z) : terrain.penOf?.(animal.enclosure) ?? null;
         this.facts = {id: animal.id, slug: animal.slug, zone: animal.zone, area: animal.area, enclosure: animal.enclosure ?? null, pen};
         this.home = {zone: animal.zone, area: animal.area};
         const local = world.toLocal(island, start.x, start.z);

@@ -19,6 +19,7 @@
 import {END_HOLD_MS} from "@/lib/ark-control-end";
 import {abilitiesOf, controllable} from "@/ark-control/species";
 import {cellAllows, standingStart} from "@/ark-control/rules";
+import {zooPenAt} from "@/ark-control/zoo-pens";
 import type {IslandId} from "@/ark-control/islands";
 import type {ControlDeniedReason, Mode, PageReleaseReason, ReleaseReason, Tier} from "@/ark-control/protocol";
 import type {Terrain, TerrainCell} from "@/ark-control/terrain";
@@ -248,7 +249,7 @@ export function upStart(ask: Pick<ArkControlAsk, "animalId" | "slug" | "zone" | 
     const ground = terrain.height(x, z);
     const stay = {...fit, dx: 0, dz: 0};
     const a = abilitiesOf(ask.slug);
-    const pen = ask.enclosure && terrain.penOf ? terrain.penOf(ask.enclosure) ?? null : null;
+    const pen = !ask.enclosure ? null : ask.area === "zoo" ? zooPenAt(terrain, {model_slug: ask.slug, enclosure: ask.enclosure, area: ask.area}, x, z) : terrain.penOf?.(ask.enclosure) ?? null;
     const facts = {id: ask.animalId, slug: ask.slug, zone: ask.zone, area: ask.area, enclosure: ask.enclosure ?? null, pen};
     // (PC-FEEL: drawn indoors, on a roof or on a wall's face, on its feet there, as the server starts it: `standingStart`.)
     const stood = standingStart(a, facts, terrain, x, z, drawnY);

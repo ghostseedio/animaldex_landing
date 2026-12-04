@@ -54,6 +54,7 @@ import {
 import {verifyTicket, type Ticket} from "@/ark-control/ticket";
 import type {Terrain} from "@/ark-control/terrain";
 import {cellAllows, standingStart, type AnimalFacts} from "@/ark-control/rules";
+import {zooPenAt} from "@/ark-control/zoo-pens";
 import {newMotion, validatePose, type Motion} from "@/ark-control/validate";
 import {canStrike, drainKind, freshMeters, payStrike, restClip, signals, stepMeters, type Meters} from "@/ark-control/meters";
 import {suitability, type AnimalHome} from "@/ark-control/habitat";
@@ -772,8 +773,15 @@ export class Room {
     }
 
     /** The animal's facts for the rules, as the session check answers them (decision 548). */
-    private factsOf(animalId: string, c: CheckFacts): AnimalFacts {
-        return {id: animalId, slug: c.slug, zone: c.zone, area: c.area, enclosure: c.enclosure, pen: c.enclosure ? this.o.terrain.penOf?.(c.enclosure) ?? null : null};
+    /**
+     * Its facts for a session starting at (x, z). A zoo resident's pen is the one the town draws it in (`zoo-pens.ts`
+     * zooPenAt: its drawn home for the atlas's open set; of the aquarium hall's plots or the children's farm's fields,
+     * the one it starts in), never its stored enclosure's.
+     */
+    private factsOf(animalId: string, c: CheckFacts, at: {x: number; z: number}): AnimalFacts {
+        const t = this.o.terrain;
+        const pen = !c.enclosure ? null : c.area === "zoo" ? zooPenAt(t, {model_slug: c.slug, enclosure: c.enclosure, area: c.area}, at.x, at.z) : t.penOf?.(c.enclosure) ?? null;
+        return {id: animalId, slug: c.slug, zone: c.zone, area: c.area, enclosure: c.enclosure, pen};
     }
 
     /** The rest of a start (`startControl`), with its person, animal and slot held. */
@@ -790,7 +798,7 @@ export class Room {
         // The sessile gate (decision 546): the mover class M1 is told, and the core's own `controllable`.
         if (engineCheck.move === "sessile" || !controllable(engineCheck.slug)) return this.deny(client, "sessile");
         const a = abilitiesOf(engineCheck.slug);
-        const facts = this.factsOf(ticket.animal, engineCheck);
+        const facts = this.factsOf(ticket.animal, engineCheck, start);
         const startPose = this.plausibleStart(start, a, facts, (this.o.homeOf ?? defaultHomeOf)(facts, a), this.keptRest(ticket.animal));
         if (!startPose) return this.deny(client, "start_pose");
         // A socket gone meanwhile starts nothing (its ticket stays unspent). The cap again, after the awaits (the holds keep
