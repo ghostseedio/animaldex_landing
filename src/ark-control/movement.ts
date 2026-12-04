@@ -34,6 +34,7 @@ import {GRAVITY, exitJumpOf, jumpArc, jumpBounds, jumpOf} from "@/ark-control/ju
 import {porpoiseLaunchVy, porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 import {ISLANDS} from "@/ark-control/islands";
 import {onRoomFace, onWallFace, wallStep} from "@/ark-control/wall-cling";
+import {silkStart, silkStep, SILK_PITCH, SILK_PLUMB_M, type SilkLine} from "@/ark-control/silk-drop";
 
 export {leapAllows, restingY} from "@/ark-control/rules";
 
@@ -82,6 +83,8 @@ export type MoverState = WirePose & {
      * going: up a wall and on across the ceiling away from it, over the far edge and on down head first.
      */
     turnOvers?: number;
+    /** PC-FEEL #10: a spider on its dragline (`silk-drop.ts`): where it is made fast and the floor under it. */
+    silk?: SilkLine;
     /** Why the last step was stopped short (for the HUD's notices), or null. */
     blocked: "cant_swim" | "cant_climb" | "terrain" | "steep" | "pen" | "paddle" | null;
     /** True when the last step went down a slope too steep to come back up (the HUD warns). */
@@ -330,6 +333,11 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
         next.clip = sig?.lying ? restClip(s.mode) : "idle";
         return next;
     }
+    // (PC-FEEL #10: a spider on its dragline: down it, up it, or hanging; put elsewhere by a correction, off it.)
+    if (s.silk) {
+        if (s.mode === "ground" && Math.hypot(s.x - s.silk.x, s.z - s.silk.z) <= SILK_PLUMB_M) return finishSilk(next, s, s.silk, input, dt, ctx);
+        delete next.silk;
+    }
     const switching = t < s.switchUntil;
     // (A porpoising swimmer's leap is its own arc, in `finishSwim`.)
     if (s.leaping && s.mode !== "swim") return finishLeap(next, s, dt, ctx);
@@ -474,6 +482,29 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
     return next;
 }
 
+/** PC-FEEL #10: one step on its dragline (`silk-drop.ts` silkStep), straight under where it let go, head down on it. */
+function finishSilk(next: MoverState, s: MoverState, line: SilkLine, input: ControlInput, dt: number, ctx: MoveContext): MoverState {
+    const r = silkStep(line, ctx.a, s.y, s.clip === "hang" ? s.speed : 0, input.vertical, dt);
+    next.x = line.x;
+    next.z = line.z;
+    next.y = r.y;
+    next.mode = "ground";
+    next.yaw = s.yaw;
+    next.roll = 0;
+    if (r.end) {
+        // (At the floor it stands on it; back up, it is on its face where it let go.)
+        delete next.silk;
+        next.speed = 0;
+        next.pitch = 0;
+        next.clip = r.end === "floor" ? "idle" : "climb";
+        return next;
+    }
+    next.speed = Math.abs(r.vy);
+    next.pitch = SILK_PITCH;
+    next.clip = "hang";
+    return next;
+}
+
 /** On foot, wading, paddling at the surface, or digging along under it: the turn, the gait, and the step. */
 function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt: number, ctx: MoveContext, mode: Mode): MoverState {
     const {a, facts, terrain, sig} = ctx;
@@ -488,6 +519,14 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
         next.yaw = wrapAngle(s.yaw + Math.max(-maxTurn, Math.min(maxTurn, angleDelta(s.yaw, want))));
     }
     // (PC-FEEL #10: a clinger at a house's wall goes up it, along it, over the eave onto the roof and back down: `wall-cling.ts`.)
+    // (PC-FEEL #10: a spider on a face pressed down lets itself down on its dragline: `silk-drop.ts`.)
+    if (mode === "ground" && a.silk) {
+        const line = silkStart(terrain, a, s, input.vertical);
+        if (line) {
+            next.silk = line;
+            return finishSilk(next, s, line, input, dt, ctx);
+        }
+    }
     if (mode === "ground" && a.clings) {
         // (From where it is with what the grid left over: a slow clinger's step is under the grid's centimetre.)
         const here = stepEnd(s, 0, 0);

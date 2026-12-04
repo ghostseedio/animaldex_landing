@@ -274,6 +274,11 @@ export function arthropodPace(slug: string | null | undefined): {walk: number; r
     return row ? {walk: row[0], run: row[1]} : null;
 }
 
+/** PC-FEEL #10: its arthropod group (`ark-control/arthropod-paces.json`: "spider", "tarantula", "beetle"...), or null. */
+export function arthropodGroup(slug: string | null | undefined): string | null {
+    return (slug && ARTHROPOD.species[slug]) || null;
+}
+
 /**
  * Its walk on the ground in the wild (body lengths a second): its clip's pace (`bodyLengthsPerSecond`), and for an insect
  * or other arthropod never over its measured walk (PC-FEEL, coordinator 70 2026-12-04: "the wild pace: the same table").

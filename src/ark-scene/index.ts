@@ -127,6 +127,7 @@ import {buildLayersScene, planktonClouds} from "@/ark-scene/layers-scene";
 import {waterLevelAt} from "@/ark-scene/water-level";
 import {floatOver} from "@/ark-scene/water-float"; // p3 (zoofix)
 import {DropFall} from "@/ark-scene/locomotion/drop-fall";
+import {SilkThreads} from "@/ark-scene/silk-threads";
 import {AWASH_SINK, breathAt, depthSeed, fitInWater, floatPitch, heldOffWater, liesAwash, stillFloatBand, safeLoopRadius, schoolFile, schoolOffset, speciesDepth, swimBodyPitch, swimDepth, swimPitch, waterLoopRadius, waterMotion, waterPace, waterSpec, waterSurfaceAt, type SpeciesDepth, type WaterSpec} from "@/ark-scene/sea-depth";
 import {tripBreath} from "@/ark-scene/breath-trip";
 import {canMoment, momentBeats, momentPose, MOMENT_SECONDS, type ArkMomentKind, type MomentBeat, type MomentFrom} from "@/ark-scene/moments";
@@ -1381,6 +1382,9 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     /** STRUGGLE: the marks at a bite on a caught animal's coat (`blood-marks.ts`), behind `arkBlood`. */
     const bloodMarks = new BloodMarks();
     scene.add(bloodMarks.mesh);
+    // (PC-FEEL #10: spiders let down on their silk, steered or watched: their lines, `silk-threads.ts`.)
+    const silkThreads = new SilkThreads();
+    scene.add(silkThreads.mesh);
     // The behaviour recipes' near detail: catches and nest material carried, splashes, dirt, holes and mounds, nests,
     // ambient fish and flockmates (`recipe-scene.ts`); the poses are the schedule's.
     const recipeScene = new RecipeScene();
@@ -7181,6 +7185,15 @@ const walkOf = (slug: string): number => {
                 entry.ride.steer = null;
             }
             entry.riding = false;
+            // (PC-FEEL #10: a spider on its dragline: at its height, head down, its line up to where it let go, drawn to the
+            // face there (a ceiling's, as drawn): `silk-drop.ts`, `silk-threads.ts`.)
+            if (at?.silk !== undefined && at.base !== undefined) {
+                (entry.dropFall ??= new DropFall()).hold(at.base);
+                const face = steeredWallFace(at.x, at.silk, at.z, at.yaw);
+                const top = face && face.ny < -0.5 ? face.y : at.silk;
+                silkThreads.set(entry.animal.id, at.x, at.base + entry.length * 0.5, at.z, top);
+                return {x: at.x, z: at.z, base: at.base, yaw: at.yaw, pitch: at.pitch ?? 0, roll: 0, afloat: true};
+            }
             // (PC-FEEL #10: a clinger steered live, held on a building's face: drawn on the face its own colliders draw.)
             if (at?.wall && !at.surface && at.base !== undefined) {
                 const surface = steeredWallFace(at.x, at.base, at.z, at.yaw);
@@ -16959,6 +16972,7 @@ const walkOf = (slug: string): number => {
             mealTraces.dispose();
             scentTrail.dispose();
             bloodMarks.dispose();
+            silkThreads.dispose();
             recipeScene.dispose();
             setNestSource(null);
             setSignatureCues(null);

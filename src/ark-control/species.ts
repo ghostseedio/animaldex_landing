@@ -40,7 +40,7 @@ import topSpeeds from "@/ark-control/top-speeds.json";
 import runCovers from "@/ark-control/run-covers.json";
 import {gaitHzMax} from "@/ark-scene/gait-cadence";
 import swimSpeeds from "@/ark-control/swim-speeds.json";
-import {arthropodPace, behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
+import {arthropodGroup, arthropodPace, behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
 /** (PC-FEEL: an arthropod's measured walk and run, `behaviour-profile.ts`: the steered and the wild paces share it.) */
 export {arthropodPace};
 import {arkBody, arkStats, type ArkStatsSource} from "@/ark-scene/stats";
@@ -165,6 +165,11 @@ export type Abilities = {
     clings?: boolean;
     /** PC-FEEL #10: walks upside down, across a room's ceiling (its behaviour surface "upside": the geckos, the spiders). */
     ceilings?: boolean;
+    /**
+     * PC-FEEL #10: lets itself down on its dragline from a face it clings to (a true spider: its arthropod group "spider";
+     * not a tarantula, whose bulk the line is not drawn under): `silk-drop.ts`.
+     */
+    silk?: boolean;
     body: BodyClass;
     /** The rig's body plan (`intelligence.json`: quadruped, flying_bird, fish...), which L1's and L2's paces read. */
     plan: string;
@@ -410,6 +415,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         canClimb,
         clings: !sessile && walks && profile.surface !== null,
         ceilings: !sessile && walks && profile.surface === "upside",
+        silk: !sessile && walks && profile.surface !== null && arthropodGroup(slug) === "spider",
         maxSlope: sessile ? 0 : profile.surface !== null || body === "i" ? CLING_SLOPE : climbs || ledgeJumper(slug) ? CLIMBER_SLOPE : MAX_SLOPE,
         canBurrow,
         diver,

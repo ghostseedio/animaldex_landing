@@ -29,6 +29,7 @@
  */
 
 import {onRoomFace, onWallFace} from "@/ark-control/wall-cling";
+import {silkHangs, type SilkLine} from "@/ark-control/silk-drop";
 import {rangeCrossesFrom, rangeCrossFit, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
@@ -119,6 +120,8 @@ export type Motion = {
      * near the corrected pose, or this time passes: one bad step is one correction, not a cascade.
      */
     resyncUntil: number;
+    /** PC-FEEL #10: a spider on its dragline, where its line is made fast and the floor under it (`silk-drop.ts`). */
+    silk?: SilkLine | null;
     /** A jump under way: the ground it left from and when (server ms); null on foot. */
     leapFrom: {y: number; t: number; exit?: boolean} | null;
     /** The next jump may start from (server ms). */
@@ -266,6 +269,12 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
         cell = {...cell, height: onFeetY, surface: onFeetY, floor: Math.max(cell.floor ?? onFeetY, onFeetY), onRock: true};
     } else if (onFeetY !== undefined && a.clings && onFeetY > ground + FACE_OVER && (onWallFace(terrain, a, p.x, p.z, onFeetY) || onRoomFace(terrain, a, p.x, p.z, onFeetY))) {
         // (PC-FEEL #10: a clinger held on a house's wall at its height, or indoors on its room's wall or ceiling, `wall-cling.ts`.)
+        ground = onFeetY;
+        cell = {...cell, height: onFeetY, surface: onFeetY, floor: Math.max(cell.floor ?? onFeetY, onFeetY)};
+    }
+    // (PC-FEEL #10: a spider on its dragline, straight under where it let go, at its height: `silk-drop.ts`.)
+    const silk = onFeetY !== undefined && p.clip === "hang" && a.silk ? silkHangs(terrain, a, last, p, dt, m.silk ?? null) : null;
+    if (silk && onFeetY !== undefined) {
         ground = onFeetY;
         cell = {...cell, height: onFeetY, surface: onFeetY, floor: Math.max(cell.floor ?? onFeetY, onFeetY)};
     }
@@ -437,6 +446,7 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     m.paddled = paddled;
     m.leapFrom = leapFrom;
     m.leapReady = leapReady;
+    m.silk = silk;
     m.distance += flatD;
     m.maxSpeed = Math.max(m.maxSpeed, pose.speed);
     return {kind: "accept", pose};

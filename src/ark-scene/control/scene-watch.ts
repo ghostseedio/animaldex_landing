@@ -104,7 +104,8 @@ export function remoteDoing(d: Drawn): string {
         case "strike": case "plunge": return "Hunting";
         case "stalk": return "Stalking";
         case "leap": return "Leaping";
-        case "hang": return "Hanging";
+        // (PC-FEEL #10: on its feet hanging, a spider on its dragline.)
+        case "hang": return d.mode === "ground" ? (d.speed > 0.05 ? "On its silk line" : "Hanging on its silk") : "Hanging";
         case "perch": return "Perched";
         case "burrow": return "Digging";
         case "lie": case "rest": return "Resting";
@@ -128,14 +129,16 @@ export function remoteLine(d: Drawn, name: string | null): string {
 export const WATCH_VIEW_MS = 1000;
 
 /** A remote's puppet pose from its drawn sample (its island's frame), in the world frame. */
-export function remoteAt(d: Drawn, origin: {x: number; z: number}, clings = false, groundAt?: (x: number, z: number) => number): NonNullable<ReturnType<ArkPuppet["at"]>> {
+export function remoteAt(d: Drawn, origin: {x: number; z: number}, clings = false, groundAt?: (x: number, z: number) => number, silkTop: number | null = null): NonNullable<ReturnType<ArkPuppet["at"]>> {
     // (PC-FEEL #10: a clinger on a wall's face by its label, drawn there at its height; the scene finds the face.)
     const wall = onWallClip({clings}, d.mode, d.clip);
     // (PC-FEEL item 1: on its feet upstairs, in an apartment or on a roof, at its own height, as its steerer sees it: the
     // scene's ground there is the street's.)
     const over = d.mode === "ground" && groundAt !== undefined && d.y > groundAt(d.x + origin.x, d.z + origin.z) + REMOTE_OVER_GROUND_M;
-    const grounded = (d.mode === "ground" || d.mode === "wade") && !wall && !over;
-    return {...puppetAt({x: d.x + origin.x, y: d.y, z: d.z + origin.z, yaw: d.yaw, pitch: d.pitch ?? 0, roll: d.roll, mode: d.mode, moving: d.speed > 0.05, grounded, wall, clip: d.clip}), aloft: d.mode === "air"};
+    // (PC-FEEL #10: a spider on its dragline, on its feet with the clip "hang": at its height, its line up to where it let go.)
+    const silk = clings && d.mode === "ground" && d.clip === "hang";
+    const grounded = (d.mode === "ground" || d.mode === "wade") && !wall && !over && !silk;
+    return {...puppetAt({x: d.x + origin.x, y: d.y, z: d.z + origin.z, yaw: d.yaw, pitch: d.pitch ?? 0, roll: d.roll, mode: d.mode, moving: d.speed > 0.05, grounded, wall, clip: d.clip, ...(silk ? {silkTop: Math.max(silkTop ?? d.y, d.y)} : {})}), aloft: d.mode === "air"};
 }
 
 /** Resume14 item 5c: a remote in its moment stands as its kind does (`dung.ts` momentPose), still, eased in. */
@@ -153,7 +156,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
     let island: IslandId | null = null;
     let origin = {x: 0, z: 0};
     let stopped = false;
-    const drawn = new Map<string, {slug: string; name: string | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
+    const drawn = new Map<string, {slug: string; name: string | null; pose: Drawn | null; turn: HangTurn; seed: number; hangs: boolean; lineTop?: number | null; acting?: {behaviour: KindBehaviour; since: number} | null; court?: {until: number; clips: readonly string[]}; moment?: {kind: MomentKind; since: number} | null}>();
     const nowS = () => (o.now ? o.now() : performance.now()) / 1000;
     /**
      * A behaviour a steered animal near by plays (the room relays its press to the area, decision 550): its clips on its
@@ -233,7 +236,7 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                     live: true,
                     at: () => {
                         if (!r.pose) return null;
-                        const at = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt), r.moment ?? null, r.slug, id, length);
+                        const at = remoteStance(remoteAt(r.pose, origin, clings, scene.groundAt, r.lineTop ?? null), r.moment ?? null, r.slug, id, length);
                         if (!r.hangs) return at;
                         const nowS = performance.now() / 1000;
                         return hangFromBranch(at, r.turn.step(r.pose.mode === "climb" && r.pose.clip === "hang", nowS), length, nowS, r.seed);
@@ -250,6 +253,9 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                 });
             }
             rec.pose = pose;
+            // (PC-FEEL #10: where a spider let itself down from: its last height on its feet before it hung on its line.)
+            if (pose.mode === "ground" && pose.clip !== "hang") rec.lineTop = pose.y;
+            else if (pose.mode !== "ground") rec.lineTop = null;
             rec.name = steererName(who);
             if (rec.court && nowS() > rec.court.until) {
                 rec.court = undefined;
