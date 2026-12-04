@@ -134,6 +134,10 @@ const CINE_HIGHEST = 1.36;
 const CINE_QUARTER = 0.6;
 const CINE_MOST = 2.6;
 const CINE_MOST_M = 7;
+/** GROWTH v3: two or more framed together: the cinematic reach holds them this many times their spread apart. */
+const CINE_PAIR = 1.7;
+/** GROWTH v3: two framed together are seen this far round (rad) from the line between them: one a little before the other. */
+const CINE_PAIR_QUARTER = 0.45;
 const cinePolar = (polar: number) => Math.min(Math.max(CINE_LEVEL - (POLAR - polar) * 0.4, CINE_LOWEST), CINE_HIGHEST);
 /** V1: an act in a tank, a cage or a room is filmed from this high (the angle from straight above): down through its top. */
 const POLAR_HOUSED = 0.34;
@@ -345,7 +349,7 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
      * The view that holds these animals: the two farthest apart framed together (the selection's pair framing), or the
      * one alone at its meeting distance; side on to the line between them, from the island's outer side.
      */
-    const frameOf = (list: string[], style: {polar?: number; widen?: number; max?: number; /** Alone in the picture while the rest are farther than `closing` (default `CLOSING`) from it. */ first?: string; closing?: number; /** REAL-REPRODUCTION: one on the seabed (a split sea star or cucumber): looked down on through the water, never level with it. */ seabed?: boolean; /** V1: places held in the picture as well, with nobody at them yet (where a hunter will be at its lunge's end). */ also?: Array<ArkLocated & {id: string}>} = {}): Frame | null => {
+    const frameOf = (list: string[], style: {polar?: number; widen?: number; max?: number; /** Alone in the picture while the rest are farther than `closing` (default `CLOSING`) from it. */ first?: string; closing?: number; /** REAL-REPRODUCTION: one on the seabed (a split sea star or cucumber): looked down on through the water, never level with it. */ seabed?: boolean; /** V1: places held in the picture as well, with nobody at them yet (where a hunter will be at its lunge's end). */ also?: Array<ArkLocated & {id: string}>; /** GROWTH v3, cinematic: two apart seen from a quarter along the line between them (a courtship, a contest). */ quarter?: boolean} = {}): Frame | null => {
         const all = located(list);
         const drawn = all.filter((at) => at.shown !== false);
         let who = drawn.length ? drawn : all;
@@ -369,7 +373,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         const tall = Math.max(...who.map((p) => p.height), 0.0005);
         const tangent = Math.tan((FOV * Math.PI) / 360);
         const single = Math.max(length / (2 * FILL_WIDE * tangent * Math.max(aspect, 0.3)), tall / (2 * FILL_TALL * tangent), length * NEAREST_LENGTHS, NEAREST);
-        const max = cine ? Math.min(style.max ?? 150, Math.max(single * CINE_MOST, CINE_MOST_M)) : style.max ?? 150;
+        // (Cinematic: close, but never so close that two framed together fall out of the picture: GROWTH v3's courtships.)
+        const max = cine ? Math.min(style.max ?? 150, Math.max(single * CINE_MOST, CINE_MOST_M, who.length > 1 ? far * CINE_PAIR + length : 0)) : style.max ?? 150;
         // (Swimmers under the surface: level with them, the camera in the water too.)
         const under = Math.min(...who.map((p) => (p.under ?? 0) - p.height / 2));
         const asked = style.polar ?? (length < 0.3 ? POLAR_SMALL : POLAR);
@@ -396,8 +401,14 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         const upright = apartNow && far > length * 3 && fit(line, polar) < fit(sideOn, polar) * 0.85;
         const across = !apartNow ? (cine ? who[0].yaw + CINE_QUARTER : outward(centre)) : upright ? line + Math.PI : sideOn;
         const out = outward(centre);
-        // (Cinematic, one alone: its front quarter whichever side of the island that is.)
-        const side = cine && !apartNow ? across : Math.cos(across - out) >= 0 ? across : across + Math.PI;
+        // (Cinematic, one alone: its front quarter whichever side of the island that is. GROWTH v3, two or more apart: a
+        // quarter along the line between them, the nearer a little in front of the other: an upright picture holds two
+        // side by side 2.4 m apart (a courtship's display) only from 9-10 m, each a fifth of its width; from the quarter
+        // about half as far, each a third. Whichever quarter holds them nearest, from outside the island if it ties.)
+        const quarter = cine && style.quarter && apartNow && !upright
+            ? [line + CINE_PAIR_QUARTER, line - CINE_PAIR_QUARTER, line + Math.PI + CINE_PAIR_QUARTER, line + Math.PI - CINE_PAIR_QUARTER].sort((p, q) => fit(p, polar) - fit(q, polar) || Math.cos(q - out) - Math.cos(p - out))[0]
+            : null;
+        const side = quarter ?? (cine && !apartNow ? across : Math.cos(across - out) >= 0 ? across : across + Math.PI);
         const distance = fit(side, polar);
         const holds = `${who.map((p) => p.id).sort().join(",")}${upright ? "|along" : ""}${under > 0.12 ? "|under" : ""}`;
         if (holds !== framed) {
@@ -676,7 +687,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         if (high.polar) cutShare = CUT_GROUND_HOUSED;
         if (now < courted - 0.2) {
             enter("court");
-            return toward(frameOf(ids, {widen: 1.1, first: ids[0], ...high}), dt);
+            // (GROWTH v3: a cinematic courtship holds both partners large, together, not the first alone.)
+            return toward(frameOf(ids, {widen: 1.1, ...(cine ? {quarter: true} : {first: ids[0]}), ...high}), dt);
         }
         // REAL-REPRODUCTION: a kind's own way (a spawning, a clasp, a pair over its eggs) is no mount: it is watched
         // through, close, its still in the middle of the laying.
@@ -1001,6 +1013,40 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
         return toward(frameOf(last.concat(predator), {polar: 1.02, max: 220}), dt, 1.6, 0.35);
     };
 
+    /**
+     * GROWTH v3: a courtship (his display, her answer when the record has it) or a contest (the kind's clash, the loser's
+     * flight): `live-courts.ts` acts it from the record's step. The two (or the winner and his rivals) framed together
+     * throughout, the walk in cut to its last seconds; the act watched through, its middle the still.
+     */
+    const stepCourt = (dt: number) => {
+        const key = (replay.feed.courts?.[0] ?? replay.feed.contests?.[0])?.key;
+        const act = handle.liveActs?.().courts?.find((c) => c.key === key);
+        const s = since();
+        const together = (widen: number) => frameOf(ids, {widen, quarter: true});
+        if (s < 0) return toward(together(1.12), dt);
+        if (!act || act.seconds === null) {
+            // (One of them on the wing, or the two far apart on their days: the layer does not act it.)
+            enter("still");
+            if (clip - stateAt > 4) finish(false, act?.over ? "the courts layer could not act it: one of the two on the wing, or the two more than 120 m apart" : "the courtship or contest was not taken up by the scene (one of them is not in it)");
+            return drift(together(1.15), dt);
+        }
+        const from = act.at - t0;
+        const walked = from + (act.walked ?? 0);
+        // The walk in: its last seconds only.
+        if (walked - s > 3.5) cut(walked - 2.5, "to the end of the walk in");
+        const end = from + act.seconds;
+        const now = since();
+        if (now < walked) {
+            enter("walk");
+            return toward(together(1.1), dt);
+        }
+        enter("act");
+        if (now > walked + Math.min(3, (end - walked) * 0.4)) tell();
+        if (now > end + 1.5) finish(true);
+        // (A contest's loser runs off: the winner and him, until he is well away; then the winner calling.)
+        return toward(together(act.kind === "contest" && now > end - 2 ? 1.25 : 1.05), dt);
+    };
+
     const stepReleased = (dt: number) => {
         const id = ids[0];
         if (clip < 3.6) {
@@ -1044,6 +1090,8 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
             if (feed.deaths) handle.addDeaths?.(feed.deaths);
             if (feed.meals) handle.setMeals?.(feed.meals);
             if (feed.escapes) handle.addEscapes?.(feed.escapes);
+            if (feed.courts) handle.addCourts?.(feed.courts);
+            if (feed.contests) handle.addContests?.(feed.contests);
             if (feed.release) handle.hold(feed.release.id);
         },
         settle: () => {
@@ -1192,6 +1240,10 @@ export function createArkReplayShot(options: ArkReplayShotOptions): ArkReplaySho
                     break;
                 case "released":
                     next = stepReleased(dt);
+                    break;
+                case "courting":
+                case "contest":
+                    next = stepCourt(dt);
                     break;
             }
             if (state === "lead" && since() >= 0 && replay.kind !== "last_stand" && replay.kind !== "released") enter("act");

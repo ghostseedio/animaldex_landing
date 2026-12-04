@@ -195,3 +195,38 @@ test("v2 pace: the wait always cut (the act by ~2 s in), never under 15 s; a mom
     assert.match(director, /\.\.\.\(next\.look \? \{look: next\.look\} : \{\}\)/);
     assert.match(director, /handle\.filmFocus\?\.\(\{distance: replayView\.distance, aperture: d\.focus\}\)/);
 });
+
+// GROWTH v3 (coordinator 70: contests and displays are the most shareable): a `courting` row is a display (his display
+// to her, `live-courts.ts`), a `contest` row the winner and his rivals; each fed to the live layer with the live log's key.
+test("v3: a courtship display and a contest are replayable moments, framed as their live acts", async () => {
+    const {planArkEventReplay} = await import("@/ark-scene/replay/event-replay");
+    const {arkMomentHook} = await import("@/lib/ark-clips/moment-copy");
+    const {arkReplayText} = await import("@/ark-scene/replay/text");
+    const v3 = {
+        events: [
+            row(30, "courting", "2026-11-18T17:20:00Z", {animal: lion(8), other: lion(9, {sex: "f"}), court: {accepted: true, attempt: 3, rebond: false, until: null}, species: "African Lion", species_profile_id: SPECIES.lion}),
+            row(31, "contest", "2026-11-18T17:25:00Z", {animal: zebra(1), contest: {rivals: [id(1), id(2), id(3)], system: "contest"}}),
+            // (No court of its own: not a display.)
+            row(32, "courting", "2026-11-18T17:26:00Z", {animal: lion(8), other: lion(9)})
+        ]
+    };
+    const display = planArkEventReplay("30", v3, snapshot, {now: NOW});
+    assert.equal(display.kind, "courting");
+    assert.deepEqual(display.cast.map((m) => [m.role, m.record.id]), [["pair", id(8)], ["pair", id(9)]]);
+    assert.equal(display.feed.courts?.[0].key, "courting:30");
+    assert.equal(display.feed.courts?.[0].male, id(8));
+    assert.match(arkReplayText(display, null, "en").headline, /African Lion/);
+    const contest = planArkEventReplay("31", v3, snapshot, {now: NOW});
+    assert.equal(contest.kind, "contest");
+    // (A rival with no record in the log read is not drawn; the feed keeps the record's own list.)
+    assert.deepEqual(contest.cast.map((m) => m.role), ["subject", "rival"]);
+    assert.deepEqual(contest.feed.contests?.[0].rivals, [id(2), id(3)]);
+    assert.throws(() => planArkEventReplay("32", v3, snapshot, {now: NOW}), /no courtship of its own/);
+    const scored = scoreArkMoments(v3, snapshot, {sinceMs: SINCE, now: NOW});
+    const lionDisplay = scored.find((c) => c.eventId === "30")!;
+    assert.equal(lionDisplay.type, "display");
+    assert.equal(lionDisplay.facts.attempts, 3);
+    assert.equal(arkMomentHook("display", display, lionDisplay.facts).hook, "His 3rd try. Will she say yes?");
+    assert.equal(scored.find((c) => c.eventId === "31")?.type, "contest");
+    assert.equal(arkMomentHook("contest", contest, null).hook, "3 Plains Zebras. Only one wins");
+});

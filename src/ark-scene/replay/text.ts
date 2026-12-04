@@ -12,6 +12,7 @@
 
 import type {ArkEventReplay} from "@/ark-scene/replay/event-replay";
 import {escapeText} from "@/ark-scene/live/escape-lines";
+import {courtText} from "@/ark-scene/live/court-lines";
 import {arkLiveTextOf, type ArkLiveWordsIn} from "@/ark-scene/live/controller";
 import {arkLiveLineText, arkWithArticle, type ArkLiveKind, type ArkLiveText} from "@/lib/ark-live-log";
 import {fillArkWords} from "@/lib/ark-words";
@@ -68,6 +69,13 @@ function headlineOf(replay: ArkEventReplay, text: ArkLiveText, words: Record<key
         }
         case "released":
             return fillArkWords(words.released, {aAnimal: capitalised(arkWithArticle(first, text))});
+        // GROWTH v3: the live log's own lines for a courtship and a contest.
+        case "courting":
+            return courtText({say: "courting", animal: first, ...(replay.feed.courts?.[0]?.rebond ? {court: {again: true}} : {})}, text, locale) ?? "";
+        case "contest": {
+            const contest = replay.feed.contests?.[0];
+            return courtText({say: "contest", animal: first, court: {system: contest?.system ?? "contest", rivals: contest?.rivals.length ?? 1}}, text, locale) ?? "";
+        }
     }
 }
 

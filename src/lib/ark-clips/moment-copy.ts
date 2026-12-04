@@ -83,6 +83,20 @@ function hookOf(type: ArkMomentType, replay: ArkEventReplay, facts: ArkMomentFac
             if (f.generation && f.generation >= 2) return {hook: `${plural(species)} born on the Ark, ${ordinal(f.generation)} generation, pair up`, tease: null};
             return {hook: `Two ${plural(species)} court on the Ark`, tease: null};
         }
+        case "display": {
+            // (GROWTH v3: his display to her; her answer is the record's, said at the end.)
+            if (f.rebond) return {hook: `Two ${plural(species)} find each other again`, tease: "Watch his display"};
+            if ((f.attempts ?? 0) >= 2) return {hook: `His ${ordinal(f.attempts!)} try. Will she say yes?`, tease: `${aName(species)} shows off`};
+            if (f.generation && f.generation >= 1) return {hook: `Born on the Ark. Now this ${species} shows off`, tease: "Will she say yes?"};
+            return {hook: `This ${species} shows off for her`, tease: "Will she say yes?"};
+        }
+        case "contest": {
+            // (The record's rivals, every one of them: one with no record in the log read is not drawn, but did contest.)
+            const rivals = replay.feed.contests?.[0]?.rivals.length ?? replay.cast.filter((member) => member.role === "rival").length;
+            if (rivals >= 2) return {hook: `${rivals + 1} ${plural(species)}. Only one wins`, tease: "Watch the clash"};
+            if (f.generation && f.generation >= 1) return {hook: `Born on the Ark. Now this ${species} fights for his place`, tease: "Watch the clash"};
+            return {hook: `Two ${plural(species)} face off`, tease: "Who backs down?"};
+        }
         case "extinction":
             return {hook: `The last ${species} on the Ark`, tease: "The last of its kind"};
         case "death":

@@ -22,7 +22,7 @@ import {arkEventRows} from "@/lib/ark-life";
  */
 
 /** The moment types the hook lab learns between (`experiment.moment`). */
-export const ARK_MOMENT_TYPES = ["hunt", "escape", "birth", "hatch", "courtship", "extinction", "forage", "death"] as const;
+export const ARK_MOMENT_TYPES = ["hunt", "escape", "birth", "hatch", "courtship", "extinction", "forage", "death", "contest", "display"] as const;
 export type ArkMomentType = (typeof ARK_MOMENT_TYPES)[number];
 
 export function isArkMomentType(value: unknown): value is ArkMomentType {
@@ -30,7 +30,8 @@ export function isArkMomentType(value: unknown): value is ArkMomentType {
 }
 
 /** What each type is worth before the animals and the light. */
-const BASE: Record<ArkMomentType, number> = {hunt: 48, escape: 42, extinction: 26, birth: 26, hatch: 16, courtship: 30, forage: 6, death: -10};
+// (GROWTH v3: a contest's clash next to a chase; a courtship's display, the pair together, above a mating's meeting.)
+const BASE: Record<ArkMomentType, number> = {hunt: 48, contest: 46, escape: 42, display: 34, extinction: 26, birth: 26, hatch: 16, courtship: 30, forage: 6, death: -10};
 
 /** The light of the island's hour (UTC: `ark-scene/index.ts` ISLAND_OFFSET_HOURS = 0): sunrise 6:00, sunset 18:00. */
 export type ArkMomentLight = "golden" | "day" | "dusk" | "night";
@@ -127,6 +128,8 @@ function typeOf(replay: ArkEventReplay, row: Row): ArkMomentType | null {
         case "extinct": return "extinction";
         case "death": return "death";
         case "birth": return row.from_egg === true ? "hatch" : "birth";
+        case "contest": return "contest";
+        case "courting": return "display";
         default: return null;
     }
 }
@@ -197,12 +200,15 @@ export function arkMomentFacts(type: ArkMomentType, row: Row, replay: ArkEventRe
         const young = replay.cast.filter((member) => member.role === "young").length;
         if (young) facts.litter = young;
     }
-    if (type === "courtship") {
+    if (type === "courtship" || type === "display") {
         const a = animalIdOf(row);
         const b = String(rowOf(row.other)?.id ?? "");
         const tries = a ? before(a).filter((other) => other.kind === "courting" && String(rowOf(other.other)?.id ?? "") === b) : [];
         if (tries.length) facts.attempts = tries.length + 1;
-        if (tries.some((other) => rowOf(other.court)?.rebond === true)) facts.rebond = true;
+        if (tries.some((other) => rowOf(other.court)?.rebond === true) || (type === "display" && rowOf(row.court)?.rebond === true)) facts.rebond = true;
+        // (A display's own row says which try it is.)
+        const attempt = Number(rowOf(row.court)?.attempt);
+        if (type === "display" && Number.isFinite(attempt) && attempt >= 2) facts.attempts = Math.max(facts.attempts ?? 0, Math.floor(attempt));
     }
     return facts;
 }

@@ -102,6 +102,12 @@ const PLAIN: Record<"court" | "contest", TemplateStep[]> = {
  * The plan (pure): the recipe's steps on the two, from where they are (`a` the male or the winner, `b` the female or
  * the rival), then the courtship's outcome as the record says (`accepted` absent: none, his display only). `walkA`, `walkB`: their walks (m/s); `runB`: the rival's run.
  */
+/** When a plan's first walk in is over (s from its start): its first phase in which neither of the two walks. */
+export function walkedIn(plan: CourtPlan): number {
+    const still = plan.phases.find((phase) => phase.a.state !== "walk" && phase.b.state !== "walk");
+    return still ? still.start : 0;
+}
+
 export function courtPlan(input: {kind: "court" | "contest"; recipe: string | null; accepted?: boolean; system?: ContestSystem; a: CourtBody; b: CourtBody; walkA: number; walkB: number; runB: number; seed: string}): CourtPlan {
     const {a, b} = input;
     const random = seeded(input.seed);
@@ -348,8 +354,9 @@ export class LiveCourts<E> {
         // (A play bout pins its partner only: the actor is its player's.)
         return this.acts.filter((x) => x.acting.size).flatMap((x) => (x.kind === "play" ? x.ids.slice(1) : x.ids));
     }
-    debug(): Array<{key: string; t0: number; kind: string; recipe: string | null; seconds: number | null; ids: string[]; round: number; at: number; final: boolean; until: number | null}> {
-        return this.acts.map((x) => ({key: x.key, t0: x.t0, kind: x.kind, recipe: x.plan?.recipe ?? null, seconds: x.plan ? x.plan.seconds : null, ids: x.ids, round: x.round, at: x.at, final: x.final, until: x.until}));
+    debug(): Array<{key: string; t0: number; kind: string; recipe: string | null; seconds: number | null; ids: string[]; round: number; at: number; final: boolean; until: number | null; walked: number | null; over: boolean}> {
+        // (`walked`: when the walk in is over, s after `at`: GROWTH's replay shot cuts to it, the act itself.)
+        return this.acts.map((x) => ({key: x.key, t0: x.t0, kind: x.kind, recipe: x.plan?.recipe ?? null, seconds: x.plan ? x.plan.seconds : null, ids: x.ids, round: x.round, at: x.at, final: x.final, until: x.until, walked: x.plan ? walkedIn(x.plan) : null, over: x.over}));
     }
     clear(): void {
         for (const x of this.acts) x.acting.forEach((e) => this.host.setAct(e, null));

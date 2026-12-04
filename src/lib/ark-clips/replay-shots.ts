@@ -14,7 +14,7 @@ import {END_SECONDS, MIN_CLIP_SECONDS, slugify, type ArkClipInput, type ArkCue, 
  */
 
 /** Seconds of the animals' own day before the event, by kind (a death is watched alive a little longer). */
-const LEAD: Record<ArkReplayKind, number> = {mated: 2.5, birth: 2.5, death: 4.5, extinct: 4.5, meal: 8, escaped: 3, last_stand: 0.5, released: 0.5};
+const LEAD: Record<ArkReplayKind, number> = {mated: 2.5, birth: 2.5, death: 4.5, extinct: 4.5, meal: 8, escaped: 3, last_stand: 0.5, released: 0.5, courting: 2.5, contest: 2.5};
 
 const at = (mark: ArkMark, offset: number) => ({mark, offset});
 

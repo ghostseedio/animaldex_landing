@@ -14,7 +14,7 @@
  *   replay (`play`) for a hatching. The same record, the same key, the same act for every viewer.
  *
  * The kinds: `mated`, `birth`, `death` (`death_old`, `starved`), `extinct` (`extinction`, with the death or meal that
- * caused it), `meal`, `escaped` are the server's (`voyage_events.kind`). `last_stand` and `released` are NOT written by
+ * caused it), `meal`, `escaped`, `courting` and `contest` (GROWTH v3) are the server's (`voyage_events.kind`). `last_stand` and `released` are NOT written by
  * the server yet (the crisis layer and Release to the Wild, the audit's P0-4 and P1-8): their rows' shape here is
  * provisional and marked so (`provisional`), to be matched to the server's when it writes them.
  */
@@ -23,13 +23,14 @@ import type {ArkSnapshot, ArkAnimal} from "@/ark-scene/types";
 import type {ArkCastRecord} from "@/ark-scene/replay/cast";
 import {arkActStart, arkActStartOf} from "@/lib/ark-act-hold";
 import {escapeHearts, escapeWounded} from "@/ark-scene/live/escape-lines";
+import {contestActs, courtActs, type ContestRecord, type CourtRecord} from "@/ark-scene/live/court-lines";
 import {arkEventRows, decodeArkEvents, decodeArkMealEncounter, planArkReplay, type ArkAct, type ArkEvent, type ArkEventAnimal, type ArkMealEncounter} from "@/lib/ark-life";
 
-export const ARK_REPLAY_KINDS = ["mated", "birth", "death", "extinct", "meal", "escaped", "last_stand", "released"] as const;
+export const ARK_REPLAY_KINDS = ["mated", "birth", "death", "extinct", "meal", "escaped", "last_stand", "released", "courting", "contest"] as const;
 export type ArkReplayKind = (typeof ARK_REPLAY_KINDS)[number];
 
 /** The server's kinds a replay can be made of, and the replay each is. */
-const KIND_OF: Record<string, ArkReplayKind> = {mated: "mated", birth: "birth", death_old: "death", starved: "death", extinction: "extinct", meal: "meal", escaped: "escaped", last_stand: "last_stand", released: "released"};
+const KIND_OF: Record<string, ArkReplayKind> = {mated: "mated", birth: "birth", death_old: "death", starved: "death", extinction: "extinct", meal: "meal", escaped: "escaped", last_stand: "last_stand", released: "released", courting: "courting", contest: "contest"};
 /** Not written by the server yet: the rows are the harness's (and the shape provisional). */
 const PROVISIONAL = new Set<ArkReplayKind>(["last_stand", "released"]);
 
@@ -37,7 +38,7 @@ export function isArkReplayKind(value: unknown): value is ArkReplayKind {
     return typeof value === "string" && (ARK_REPLAY_KINDS as readonly string[]).includes(value);
 }
 
-export type ArkReplayRole = "pair" | "parent" | "young" | "subject" | "last" | "predator" | "prey";
+export type ArkReplayRole = "pair" | "parent" | "young" | "subject" | "last" | "predator" | "prey" | "rival";
 
 export type ArkReplayMember = {role: ArkReplayRole; record: ArkCastRecord; /** In the Ark's read now (else it stands in). */ aboard: boolean};
 
@@ -51,6 +52,12 @@ export type ArkReplayFeed = {
     escapes?: Array<{key: string; prey: string; predator: string; t0: number; encounter?: ArkMealEncounter; hurt?: true; hearts?: number}>;
     /** A hatching: the scene's own replay act (`play`), a clutch that hatches where the young stand. */
     play?: ArkAct[];
+    /**
+     * GROWTH v3: a courtship (his display to her, `live-courts.ts`, with the record's outcome when its window closes at
+     * once) and a contest (the winner and his rivals, the kind's own clash), each its live row's act (`court-lines.ts`).
+     */
+    courts?: CourtRecord[];
+    contests?: ContestRecord[];
     /** A release: the animal comes ashore at its wild home with the entrance an arrival has; `from`: its record in the zoo it left. */
     release?: {id: string; from: ArkCastRecord | null};
 };
@@ -254,6 +261,21 @@ export function planArkEventReplay(eventId: string | number, raw: unknown, snaps
             // Provisional: the last of its kind in the wild (the row's animal), and a predator of it in reach when the row names one.
             if (!own.animal) return none("does not name the last animal");
             return {...base, t0, cast: [member("last", own.animal), ...(own.other ? [member("predator", own.other)] : [])], marks: [own.animal.id], feed: {}};
+        }
+        case "courting": {
+            // GROWTH v3: his display to her, as the live world acts the row (the same key, so a live act and a replay are one).
+            const court = courtActs([row], 0)[0];
+            const male = court ? recordOf(court.male) : null;
+            const female = court ? recordOf(court.female) : null;
+            if (!court || !male || !female) return none("does not name the pair, or has no courtship of its own");
+            return {...base, t0: court.t0, cast: [member("pair", male), member("pair", female)], marks: [], feed: {courts: [court]}};
+        }
+        case "contest": {
+            const contest = contestActs([row], 0)[0];
+            const winner = contest ? recordOf(contest.winner) : null;
+            const rivals = (contest?.rivals ?? []).map(recordOf).filter((record): record is ArkCastRecord => Boolean(record));
+            if (!contest || !winner || !rivals.length) return none("does not name the winner and a rival");
+            return {...base, t0: contest.t0, cast: [member("subject", winner), ...rivals.map((record) => member("rival", record))], marks: [], feed: {contests: [contest]}};
         }
         case "released": {
             // Provisional: the row's animal as it is in the wild now; `payload.from`, its record in the zoo it left.
