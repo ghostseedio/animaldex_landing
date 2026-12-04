@@ -98,6 +98,9 @@ export type ArkSelfEntry = {
     by: string | null;
     count: number | null;
     eggs: boolean;
+    /** New blood (app DECISIONS 609): young an outside sire fathered, and whose capture brought it (its founder name, or null). */
+    newBlood: boolean;
+    newBloodFrom: string | null;
     heartsLeft: number | null;
 };
 
@@ -200,6 +203,8 @@ function parseEntry(item: unknown): ArkSelfEntry[] {
         by: text(row.by),
         count: num(row.count) != null ? count(row.count) : null,
         eggs: row.eggs === true,
+        newBlood: row.new_blood === true,
+        newBloodFrom: row.new_blood === true ? text(row.new_blood_from) : null,
         heartsLeft: hearts != null ? Math.max(0, Math.floor(hearts)) : null,
     }];
 }
@@ -429,6 +434,8 @@ export function arkHistoryForPrompt(facts: ArkSelfFacts, now: Date, limit = 5): 
         ...(entry.what === "paired" && entry.count ? { [entry.eggs ? "eggs" : "young"]: entry.count } : {}),
         ...(entry.what === "eggs_laid" && entry.count ? { eggs: entry.count } : {}),
         ...(entry.what === "egg_hatched" || entry.what === "young_born" ? { how_many: n } : {}),
+        ...((entry.what === "egg_hatched" || entry.what === "young_born") && entry.newBlood
+            ? { new_blood_from: entry.newBloodFrom ? `${entry.newBloodFrom}'s capture` : "a capture" } : {}),
         ...(entry.what === "caught" && entry.prey ? { prey: entry.prey } : {}),
         ...(entry.what === "was_caught" && entry.by ? { by: entry.by } : {}),
         ...(entry.what === "came_back_young" && entry.heartsLeft != null ? { hearts_left: entry.heartsLeft } : {}),

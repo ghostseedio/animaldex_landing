@@ -118,7 +118,7 @@ export function arkLineageHasAny(lineage: ArkLineage | null): lineage is ArkLine
 
 // MARK: - The capture band (`voyage_capture_state_v1`)
 
-export const ARK_CAPTURE_STATES = ["aboard", "was_aboard", "coming_aboard", "waiting_model", "pair_full", "not_on_ark"] as const;
+export const ARK_CAPTURE_STATES = ["aboard", "was_aboard", "coming_aboard", "waiting_model", "pair_full", "new_blood", "not_on_ark"] as const;
 export type ArkCaptureStateKind = typeof ARK_CAPTURE_STATES[number];
 
 export const ARK_CAPTURE_REASONS = ["not_ready", "observation_only", "merged", "analysis_failed", "unidentified", "excluded", "under_13", "switched_off", "pair_same_day"] as const;
@@ -138,6 +138,11 @@ export type ArkCaptureState = {
     thrive: ArkThrive;
     /** The animal this capture brought (`aboard`, `was_aboard`). */
     animalId: string | null;
+    /**
+     * `new_blood` (app DECISIONS 609): the pair was full, so this capture fathers the next young of the reader's line.
+     * `used`: they are born; `stronger`: the Ark counts inbreeding (only then may the words say "stronger").
+     */
+    newBlood: {used: boolean; stronger: boolean} | null;
 };
 
 function captureReason(value: unknown): ArkCaptureReason | null {
@@ -160,7 +165,10 @@ export function decodeArkCaptureState(raw: unknown): ArkCaptureState | null {
         livingBrought: Math.min(whole(row.living_brought) ?? 0, 2),
         aboard: whole(row.aboard) ?? 0,
         thrive: decodeArkThriveField(row.thrive) ?? "ordinary",
-        animalId: animalId && UUID.test(animalId) ? animalId.toLowerCase() : null
+        animalId: animalId && UUID.test(animalId) ? animalId.toLowerCase() : null,
+        newBlood: row.state === "new_blood"
+            ? {used: record(row.new_blood)?.used === true, stronger: record(row.new_blood)?.stronger === true}
+            : null
     };
 }
 
@@ -174,7 +182,7 @@ export function decodeArkCaptureState(raw: unknown): ArkCaptureState | null {
  * - `hidden`: nothing (still being identified, not identified, or an under-13 account: no line at all).
  */
 export type ArkCaptureBandView =
-    | {kind: "aboard" | "already" | "coming" | "waiting" | "pair_full" | "pair_same_day" | "was_aboard" | "not_on_ark"; state: ArkCaptureState}
+    | {kind: "aboard" | "already" | "coming" | "waiting" | "pair_full" | "pair_same_day" | "new_blood" | "was_aboard" | "not_on_ark"; state: ArkCaptureState}
     | {kind: "species"}
     | {kind: "hidden"};
 
@@ -191,6 +199,8 @@ export function arkCaptureBandView(state: ArkCaptureState | null): ArkCaptureBan
             return {kind: "waiting", state};
         case "pair_full":
             return {kind: "pair_full", state};
+        case "new_blood":
+            return {kind: "new_blood", state};
         case "not_on_ark":
             switch (state.reason) {
                 case "switched_off":

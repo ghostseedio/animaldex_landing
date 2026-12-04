@@ -187,6 +187,15 @@ test("my_history groups a clutch's hatchings and names mates by species only", (
     assertEquals(aboard?.from_their_photo_of, "2026-10-18");
 });
 
+test("new blood (DECISIONS 609): a birth an outside sire fathered says whose capture brought it", () => {
+    const g = glider() as { history: { entries: Record<string, unknown>[] } };
+    const entries = g.history.entries.map((e) => e.what === "egg_hatched" ? { ...e, new_blood: true, new_blood_from: "Mara" } : e);
+    const history = arkHistoryForPrompt(parseArkSelfFacts({ ...g, history: { ...g.history, entries } })!, NOW);
+    assertEquals(history[0], { when: "about 10 hours ago", what: "egg_hatched", how_many: 2, new_blood_from: "Mara's capture" });
+    const hidden = g.history.entries.map((e) => e.what === "egg_hatched" ? { ...e, new_blood: true } : e);
+    assertEquals(arkHistoryForPrompt(parseArkSelfFacts({ ...g, history: { ...g.history, entries: hidden } })!, NOW)[0].new_blood_from, "a capture");
+});
+
 test("after a final death the kind speaks as kin, never as the dead animal (point 2)", () => {
     const facts = parseArkSelfFacts(fly());
     for (const greeting of [true, false]) {

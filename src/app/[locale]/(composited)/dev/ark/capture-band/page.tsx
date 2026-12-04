@@ -37,7 +37,7 @@ function animal(id: number, species: string, slug: string, name: string, mine = 
 }
 
 function state(kind: ArkCaptureState["state"], extra: Partial<ArkCaptureState> = {}): ArkCaptureState {
-    return {state: kind, reason: null, species: "Komodo Dragon", kindName: "Komodo Dragon", livingBrought: 1, aboard: 2, thrive: "ordinary", animalId: null, ...extra};
+    return {state: kind, reason: null, species: "Komodo Dragon", kindName: "Komodo Dragon", livingBrought: 1, aboard: 2, thrive: "ordinary", animalId: null, newBlood: null, ...extra};
 }
 
 const KOMODO = "3aa1fb77-3f0b-4a0f-9c86-790111a40c08";
@@ -75,6 +75,8 @@ export default async function ArkCaptureBandGalleryPage({params}: {params: {loca
                 {label: "This capture: coming aboard when its 3D model is ready", speciesProfileId: "00000000-0000-4000-8000-0000000011e1", slug: "bornean-orangutan", name: "Bornean Orangutan", captureState: state("waiting_model", {species: "Bornean Orangutan", kindName: "Bornean Orangutan", livingBrought: 0, aboard: 0})},
                 {label: "This capture: your pair was already aboard, prime", speciesProfileId: FOX, slug: "red-fox", name: "Red Fox", captureState: state("pair_full", {species: "Red Fox", kindName: "Red Fox", livingBrought: 2, aboard: 5, thrive: "prime"})},
                 {label: "This capture: same day as your first, so it waits for another day", speciesProfileId: FOX, slug: "red-fox", name: "Red Fox", captureState: state("not_on_ark", {reason: "pair_same_day", species: "Red Fox", kindName: "Red Fox", livingBrought: 1, aboard: 5, thrive: "prime"})},
+                {label: "This capture: new blood for your line (pair full), stronger young", speciesProfileId: FOX, slug: "red-fox", name: "Red Fox", captureState: state("new_blood", {species: "Red Fox", kindName: "Red Fox", livingBrought: 2, aboard: 5, thrive: "prime", newBlood: {used: false, stronger: true}})},
+                {label: "This capture: new blood, its genes already in your line's young", speciesProfileId: FOX, slug: "red-fox", name: "Red Fox", captureState: state("new_blood", {species: "Red Fox", kindName: "Red Fox", livingBrought: 2, aboard: 5, thrive: "prime", newBlood: {used: true, stronger: false}})},
                 {label: "This capture: it was aboard (it died)", speciesProfileId: KOMODO, slug: "komodo-dragon", name: "Komodo Dragon", captureState: state("was_aboard", {livingBrought: 0, aboard: 1})},
                 {label: "A sighting saved to your card: yours is already aboard", speciesProfileId: KOMODO, slug: "komodo-dragon", name: "Komodo Dragon", captureState: state("not_on_ark", {reason: "merged", livingBrought: 1, thrive: "good"})},
                 {label: "Not on the Ark (excluded)", speciesProfileId: "00000000-0000-4000-8000-0000000011e2", slug: "human", name: "Human", captureState: state("not_on_ark", {reason: "excluded", species: "Human", kindName: null, livingBrought: 0, aboard: 0})},

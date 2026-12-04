@@ -109,7 +109,7 @@ test("the family line: \"2 young, 1 grandchild · 2 alive now\", by generation, 
 
 test("voyage_capture_state_v1: every state, and what the capture band shows for it", () => {
     const state = (extra: Record<string, unknown>) => decodeArkCaptureState({state: "aboard", reason: null, species: "Komodo Dragon", kind_name: "Komodo Dragon", living_brought: 1, aboard: 3, thrive: "good", animal_id: ANIMAL, ...extra});
-    assert.deepEqual(state({}), {state: "aboard", reason: null, species: "Komodo Dragon", kindName: "Komodo Dragon", livingBrought: 1, aboard: 3, thrive: "good", animalId: ANIMAL});
+    assert.deepEqual(state({}), {state: "aboard", reason: null, species: "Komodo Dragon", kindName: "Komodo Dragon", livingBrought: 1, aboard: 3, thrive: "good", animalId: ANIMAL, newBlood: null});
     const view = (extra: Record<string, unknown>) => arkCaptureBandView(state(extra)).kind;
     assert.equal(view({}), "aboard");
     assert.equal(view({state: "was_aboard"}), "was_aboard");
@@ -124,6 +124,11 @@ test("voyage_capture_state_v1: every state, and what the capture band shows for 
     assert.equal(view({state: "not_on_ark", reason: "observation_only", living_brought: 0}), "hidden");
     // The second of a pair from the first's day (DECISIONS 608): its own words.
     assert.equal(view({state: "not_on_ark", reason: "pair_same_day", living_brought: 1}), "pair_same_day");
+    // New blood (DECISIONS 609): the pair was full, so this capture fathers the line's next young.
+    assert.equal(view({state: "new_blood", living_brought: 2}), "new_blood");
+    assert.deepEqual(state({state: "new_blood", new_blood: {used: false, stronger: true}})?.newBlood, {used: false, stronger: true});
+    assert.deepEqual(state({state: "new_blood", new_blood: "junk"})?.newBlood, {used: false, stronger: false});
+    assert.equal(state({state: "aboard", new_blood: {used: true}})?.newBlood, null);
     // Still identifying, not identified, under 13: no band at all.
     for (const reason of ["not_ready", "analysis_failed", "unidentified", "under_13", "something_new"]) assert.equal(view({state: "not_on_ark", reason}), "hidden", reason);
     // Capture arrivals switched off, someone else's capture (null), a malformed answer: the species' band from the snapshot.

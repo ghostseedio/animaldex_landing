@@ -374,6 +374,11 @@ export type ArkCaptureWords = {
     /** The second of a pair from the first's day (`not_on_ark`, reason `pair_same_day`; DECISIONS 608). */
     pairSameDayTitle: string;
     pairSameDayBody: string;
+    /** New blood (`new_blood`; DECISIONS 609): the title; the body before the young are born ("stronger" only with inbreeding on), and after. */
+    newBloodTitle: string;
+    newBloodBody: string;
+    newBloodStrongerBody: string;
+    newBloodUsedBody: string;
     wasAboardTitle: string;
     wasAboardBody: string;
     notOnArkTitle: string;

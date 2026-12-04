@@ -239,11 +239,16 @@ export default function ArkCaptureBand({speciesProfileId, slug, name, words, onT
             waiting: {title: copy.comingTitle, body: fillArkWords(copy.waitingBody, {animal}), thrive: true, tone: "mine"},
             pair_full: {title: copy.pairFullTitle, body: fillArkWords(copy.pairFullBody, {animals}), thrive: true, tone: "mine"},
             pair_same_day: {title: copy.pairSameDayTitle, body: fillArkWords(copy.pairSameDayBody, {animal}), thrive: true, tone: "mine"},
+            new_blood: {
+                title: fillArkWords(copy.newBloodTitle, {animal: read.kindName ?? animal}),
+                body: fillArkWords(read.newBlood?.used ? copy.newBloodUsedBody : read.newBlood?.stronger ? copy.newBloodStrongerBody : copy.newBloodBody, {animal: read.kindName ?? animal}),
+                thrive: true, tone: "mine"
+            },
             was_aboard: {title: copy.wasAboardTitle, body: fillArkWords(copy.wasAboardBody, {animal}), thrive: read.livingBrought > 0, tone: "plain"},
             not_on_ark: {title: copy.notOnArkTitle, body: copy.notOnArkBody, thrive: false, tone: "plain"}
         };
         const shown = lines[view.kind];
-        const canSee = view.kind === "aboard" || view.kind === "already" || view.kind === "pair_full" || view.kind === "pair_same_day";
+        const canSee = view.kind === "aboard" || view.kind === "already" || view.kind === "pair_full" || view.kind === "pair_same_day" || view.kind === "new_blood";
         return (
             <section
                 className={`flex flex-col gap-4 border-b border-white/[0.08] px-5 py-5 font-sans ${shown.tone === "mine" ? "bg-primary-400/[0.05]" : ""}`}
