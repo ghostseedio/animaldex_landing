@@ -23,6 +23,8 @@ import {
 } from "@/lib/notification-presentation";
 import type {NotificationWords} from "@/lib/notification-words";
 import {ArkUpkeepNotice} from "@/app/[locale]/(composited)/ark/ark-upkeep";
+// The upkeep sheet's Pro offer is counted here too (it counts through the gate; this hands the gate the counter).
+import "@/app/[locale]/(composited)/ark/ark-pro-offer-counted";
 import {arkUpkeepNoticeKind} from "@/lib/ark-upkeep";
 
 const NEON = "#A7F432";

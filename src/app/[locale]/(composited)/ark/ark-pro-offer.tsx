@@ -1,8 +1,7 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
-import {arkProOfferHref, isArkPro, readArkPro, type ArkProOfferReason} from "@/ark-scene/pro-gate";
-import {trackArk} from "@/lib/ark-measure-client";
+import {arkProOfferHref, countArkProOffer, isArkPro, readArkPro, type ArkProOfferReason} from "@/ark-scene/pro-gate";
 
 /**
  * The Pro offer in the Ark (GROWTH item 4): one line and a button at the moment it matters, never a wall; dismissed
@@ -46,7 +45,7 @@ export default function ArkProOffer({reason, locale, words: given, onClose, clas
     useEffect(() => {
         if (pro === true || seen.has(reason)) return;
         seen.add(reason);
-        trackArk("ark_pro_offer_seen", {detail: reason});
+        countArkProOffer("ark_pro_offer_seen", reason);
     }, [pro, reason]);
     if (pro === true) return null;
     return (
@@ -54,7 +53,7 @@ export default function ArkProOffer({reason, locale, words: given, onClose, clas
             <p className="min-w-0 flex-1 text-[13px] leading-snug">{words[reason]}</p>
             <a
                 href={arkProOfferHref(reason, locale)}
-                onClick={() => trackArk("ark_pro_offer_tap", {detail: reason})}
+                onClick={() => countArkProOffer("ark_pro_offer_tap", reason)}
                 className="inline-flex h-9 shrink-0 items-center bg-[#c8fa63] px-3.5 text-[13px] font-bold text-[#0e140e] hover:bg-[#dcff9a]"
             >
                 {words.button}

@@ -2,7 +2,7 @@
 
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import type {ArkSceneHandle} from "@/ark-scene/types";
-import {trackArk} from "@/lib/ark-measure-client";
+import type {trackArk} from "@/lib/ark-measure-client";
 
 /**
  * "Share this moment" (GROWTH item 3): one tap films the next 15 s of the Ark as a vertical clip with the AnimalDex mark
@@ -35,11 +35,12 @@ export const ARK_MOMENT_CLIP_ENGLISH: ArkMomentClipWords = {
 
 type Props = {
     scene: () => ArkSceneHandle | null;
-    canvas: () => HTMLCanvasElement | null;
     /** What is being watched, for the clip's first seconds ("Grey Heron"), or null. */
     subject: string | null;
     words?: Partial<ArkMomentClipWords>;
-    className: string;
+    /** The Ark's glass (`ARK_GLASS`) and counter (`trackArk`), handed in: the page's lazy part imports nothing the page loads. */
+    glass: string;
+    track: typeof trackArk;
 };
 
 let logoPromise: Promise<HTMLImageElement> | null = null;
@@ -56,7 +57,9 @@ function loadLogo(): Promise<HTMLImageElement> {
     return logoPromise;
 }
 
-export default function ArkMomentClipButton({scene, canvas, subject, words: given, className}: Props) {
+export default function ArkMomentClipButton({scene, subject, words: given, glass, track}: Props) {
+    // The Ark's tool buttons' look (beside "Watch the hunt").
+    const className = `${glass} pointer-events-auto inline-flex h-9 items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c8fa63] md:h-8`;
     const words = {...ARK_MOMENT_CLIP_ENGLISH, ...given};
     const [state, setState] = useState<{kind: "idle"} | {kind: "filming"; left: number} | {kind: "making"} | {kind: "note"; text: string}>({kind: "idle"});
     const abort = useRef<AbortController | null>(null);
@@ -72,7 +75,7 @@ export default function ArkMomentClipButton({scene, canvas, subject, words: give
             abort.current?.abort();
             return;
         }
-        const target = canvas();
+        const target = scene()?.canvas?.() ?? null;
         const url = `${window.location.origin}/ark`;
         const clipModule = await import("@/ark-scene/moment-clip");
         if (!target || !clipModule.canRecordMomentClip()) {
@@ -102,14 +105,14 @@ export default function ArkMomentClipButton({scene, canvas, subject, words: give
             });
             setState({kind: "making"});
             const how = await clipModule.shareMomentClip(clip, {title: words.title, text: words.text, url});
-            if (how !== "cancelled") trackArk("ark_clip_saved", {detail: how});
+            if (how !== "cancelled") track("ark_clip_saved", {detail: how});
             setState(how === "downloaded" ? {kind: "note", text: words.done} : {kind: "idle"});
         } catch {
             setState(controller.signal.aborted ? {kind: "idle"} : {kind: "note", text: words.failed});
         } finally {
             if (abort.current === controller) abort.current = null;
         }
-    }, [canvas, scene, state.kind, subject, words.done, words.failed, words.text, words.title]);
+    }, [scene, track, state.kind, subject, words.done, words.failed, words.text, words.title]);
 
     const busy = state.kind === "filming" || state.kind === "making";
     return (

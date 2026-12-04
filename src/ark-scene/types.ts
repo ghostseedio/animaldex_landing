@@ -761,6 +761,8 @@ export type ArkSceneHandle = ArkRuntimeHandle & {
     setSoundVolume: (volume: number) => void;
     /** GROWTH: the Ark's sound as a stream for a "Share this moment" clip; null while sound has never been on. */
     soundStream?: () => MediaStream | null;
+    /** GROWTH item 3: the renderer's canvas (the clip films it as presented). */
+    canvas?: () => HTMLCanvasElement;
     /** Pin the hour (0–24), or back to the island's shared clock with null. */
     /** Development: run the world's time this many times faster (a day-night recording); 1 for the clock. */
     setClockScale: (scale: number, atMs?: number) => void;

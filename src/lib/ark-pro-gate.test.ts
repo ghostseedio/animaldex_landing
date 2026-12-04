@@ -47,3 +47,18 @@ test("the counts: a reason is required for an offer, anything else in detail is 
     const open = normalizeArkMeasureReport({event: "ark_open", props: {source: "ark_page"}});
     assert.equal("detail" in arkMeasureRow(open!), false);
 });
+
+test("the offer's counts go through the counter the page hands in; none handed, nothing counted, never a throw", async () => {
+    const gate = await import("@/ark-scene/pro-gate");
+    gate.resetArkProGate();
+    gate.countArkProOffer("ark_pro_offer_seen", "steer_limit");
+    const counted: string[] = [];
+    gate.setArkProOfferCounter((event, reason) => counted.push(`${event}:${reason}`));
+    gate.countArkProOffer("ark_pro_offer_tap", "pair_full");
+    gate.setArkProOfferCounter(() => {
+        throw new Error("x");
+    });
+    gate.countArkProOffer("ark_pro_offer_seen", "upkeep_export");
+    assert.deepEqual(counted, ["ark_pro_offer_tap:pair_full"]);
+    gate.resetArkProGate();
+});

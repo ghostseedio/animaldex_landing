@@ -28,7 +28,7 @@ test("15 s, the end card's address, free: no Pro gate on the button", () => {
     assert.equal(MOMENT_CLIP_URL, "animaldex.app/ark");
     const button = readFileSync("src/app/[locale]/(composited)/ark/ark-moment-clip-button.tsx", "utf8");
     assert.ok(!/pro-gate|isArkPro|openArkProOffer/.test(button), "Share this moment is free for everyone");
-    assert.match(button, /trackArk\("ark_clip_saved", \{detail: how\}\)/);
+    assert.match(button, /track\("ark_clip_saved", \{detail: how\}\)/);
 });
 
 test("a long replay cut to 25 s: the wait first, then the chase's middle; the hook and the act's end kept", () => {

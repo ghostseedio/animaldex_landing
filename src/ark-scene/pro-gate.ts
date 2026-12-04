@@ -8,6 +8,8 @@
  * - `onArkProChange(cb)`: called on every change; returns the unsubscribe.
  * - `openArkProOffer(reason)`: shows the in-Ark offer for that moment (the page's `ArkProOffer` listens), counted.
  * - `onArkProOffer(cb)`: the page's offer listens here.
+ * - `setArkProOfferCounter(count)`: the page hands in its counter (`trackArk`); the offer counts through it, so no
+ *   module the Ark page loads later imports the page's counter itself (`ark-page-weight.test.ts`).
  * - `readArkPro()`: reads `/api/app/billing/status` once a visit (browser only), when nothing has said yet.
  *
  * Plain module state, no React: the scene's own code (photo mode, the control HUD) can call it as well as the page.
@@ -54,6 +56,22 @@ export function onArkProOffer(listener: OfferListener): () => void {
     return () => offerListeners.delete(listener);
 }
 
+type OfferCount = (event: "ark_pro_offer_seen" | "ark_pro_offer_tap", reason: ArkProOfferReason) => void;
+let offerCount: OfferCount | null = null;
+
+export function setArkProOfferCounter(count: OfferCount | null): void {
+    offerCount = count;
+}
+
+/** Counts an offer seen or tapped (the reason only, never who); nothing when no page has handed in its counter. */
+export function countArkProOffer(event: "ark_pro_offer_seen" | "ark_pro_offer_tap", reason: ArkProOfferReason): void {
+    try {
+        offerCount?.(event, reason);
+    } catch {
+        // A counter that fails never stops the offer.
+    }
+}
+
 let statusRead: Promise<void> | null = null;
 
 /** Whether the viewer is Pro, read once a visit (signed out: stays unknown, and an offer shows; its page asks to sign in). */
@@ -78,6 +96,7 @@ export function arkProOfferHref(reason: ArkProOfferReason, locale?: string | nul
 export function resetArkProGate(): void {
     pro = null;
     statusRead = null;
+    offerCount = null;
     proListeners.clear();
     offerListeners.clear();
 }

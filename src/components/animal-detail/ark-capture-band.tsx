@@ -10,7 +10,7 @@ import {fillArkWords, type ArkWords} from "@/lib/ark-words";
 import {noteArkArrivalsSeen} from "@/lib/ark-measure-client";
 import {arkCaptureBandView, arkThriveWords, decodeArkCaptureState, type ArkCaptureState} from "@/lib/ark-thrive";
 import {arkUpkeepEntry, arkUpkeepWords} from "@/lib/ark-upkeep";
-import ArkProOffer from "@/app/[locale]/(composited)/ark/ark-pro-offer";
+import ArkProOffer from "@/app/[locale]/(composited)/ark/ark-pro-offer-counted";
 import {ArkUpkeepRestore, ArkUpkeepRow, refreshArkUpkeep, useArkUpkeep} from "@/app/[locale]/(composited)/ark/ark-upkeep";
 
 /**

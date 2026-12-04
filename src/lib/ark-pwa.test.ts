@@ -54,6 +54,6 @@ test("the worker: answers only a failed page load (the offline page), never a li
 });
 
 test("registered by the Ark page with scope /ark; the worker and manifest are never cached long", () => {
-    assert.match(readFileSync("src/app/[locale]/(composited)/ark/ark-view.tsx", "utf8"), /serviceWorker\.register\("\/ark-sw\.js", \{scope: "\/ark"\}\)/);
+    assert.match(readFileSync("src/app/[locale]/(composited)/ark/ark-growth.tsx", "utf8"), /serviceWorker\.register\("\/ark-sw\.js", \{scope: "\/ark"\}\)/);
     assert.match(readFileSync("next.config.js", "utf8"), /source: "\/:file\(ark-sw\\\\\.js\|site\\\\\.webmanifest\)"/);
 });

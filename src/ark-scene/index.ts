@@ -439,6 +439,7 @@ import {arkSeenKind, type ArkSeenAct} from "@/lib/ark-live-log";
 import {l2BodyChannel, l2BodyUniforms, l2ClipBake, l2FlightFrame, l2FlightGate, l2LandingNow, l2Sidewind, l2SurfaceGuard, l2SwimRate, newL2Motion, type L2Motion} from "@/ark-scene/locomotion/l2-scene";
 // 3.3 fix: taps on the resting figures.
 import {pickFigure, preferTap, type Projector} from "@/ark-scene/tap-pick";
+import {openArkProOffer} from "@/ark-scene/pro-gate";
 // 3.3 fix: the kept town animals near the look point move.
 import {keptToBringOut, nearKeptDue, NEAR_KEPT_VIEW, NEAR_ZOO_MAX, NEAR_ZOO_MAX_LOW, NEAR_ZOO_VIEW, sameIds} from "@/ark-scene/near-kept";
 /** ARK-ANIM: how far a rig drawn standing may go down into the ground as it sleeps (m; it cannot fold its legs). */
@@ -15704,7 +15705,11 @@ const walkOf = (slug: string): number => {
                 liveControl = await startSceneLive(
                     {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveThreat: h.liveThreat, liveCourt: h.liveCourt, livePlaymate: h.livePlaymate, livePlay: h.livePlay, liveRival: h.liveRival, liveContest: h.liveContest, liveCourtShown: h.liveCourtShown, liveCourtAnswer: h.liveCourtAnswer, liveNest: h.liveNest, liveNestAt: h.liveNestAt, liveNestDefended: h.liveNestDefended, leaveMark: h.leaveMark, setSenses: h.setSenses, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
-                    {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
+                    {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => {
+                        // GROWTH: today's steering used: the Pro line in the page (never a wall; never for Pro).
+                        if ((note.kind === "denied" || note.kind === "ended") && note.reason === "daily_limit") openArkProOffer("steer_limit");
+                        options.onControl?.(note);
+                    }}
                 );
                 return Boolean(liveControl);
             } catch (error) {
@@ -16442,6 +16447,7 @@ const walkOf = (slug: string): number => {
         }),
         setSoundVolume: (volume) => liveliness.audio.setVolume(volume),
         soundStream: () => liveliness.audio.captureStream(),
+        canvas: () => canvas,
         setEnvironment: (environment) => {
             pinnedEnvironment = environment;
             applyEnvironment(true);
