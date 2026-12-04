@@ -14,7 +14,8 @@ import {LEAP_COOLDOWN_S, LEDGE_COOLDOWN_S} from "@/ark-control/meters";
 import {NO_INPUT, startMover, stepMover, type ControlInput, type MoveContext} from "@/ark-control/movement";
 import {newMotion, validatePose} from "@/ark-control/validate";
 import {GridTerrain} from "@/lib/ark-control-fixtures";
-import {ledgeHops} from "@/ark-scene/wild-ledges";
+import {ledgeBounds, ledgeHops, ledgeLine} from "@/ark-scene/wild-ledges";
+import {hopAt} from "@/ark-scene/wild-hurdles";
 
 const T0 = 1_000_000;
 
@@ -125,6 +126,38 @@ test("wild: its path's steps up and down the faces become hops within its jump, 
     assert.equal(ledgeHops((x, z) => tooHigh.ground(x, z), path, {height: reach.height, length: reach.length}, 2.4), null, "a face it can't jump: no way that way");
 });
 
+test("wild: up to its cliff ledge and down again bound by bound, each within its jump, on a line that never sags", () => {
+    const ibex = abilitiesOf("alpine-ibex");
+    const reach = jumpArc(jumpOf(ibex)!, 1, 1);
+    const foot = {x: 0, y: 36, z: 0};
+    const ledge = {x: 1.2, y: 40.66, z: 0.6};
+    for (const [a, b] of [
+        [foot, ledge],
+        [ledge, foot]
+    ]) {
+        const bounds = ledgeBounds(a, b, reach)!;
+        assert.ok(bounds && bounds.hops.length === Math.ceil(4.66 / reach.height), JSON.stringify(bounds));
+        const run = Math.hypot(b.x - a.x, b.z - a.z);
+        assert.ok(Math.abs(bounds.hops[0].a) < 1e-9 && Math.abs(bounds.hops[bounds.hops.length - 1].b - run) < 1e-9, "the bounds tile the way");
+        for (const hop of bounds.hops) {
+            assert.ok(Math.abs(hop.y1 - hop.y0) <= reach.height + 1e-9 && hop.b - hop.a <= reach.length + 1e-9, JSON.stringify(hop));
+            assert.ok(hop.h >= Math.abs(hop.y1 - hop.y0) / 2, "its arc clears the higher end");
+        }
+        // Its height along the leg as the schedule poses it: from the one end to the other, never below the lower.
+        let prev = a.y;
+        for (let u = 0; u <= 1 + 1e-9; u += 0.01) {
+            const hop = hopAt(bounds.hops, run, bounds.seconds, Math.min(u, 1));
+            const y = ledgeLine(bounds.hops, hop.d)! + hop.lift;
+            assert.ok(y >= Math.min(a.y, b.y) - 1e-9 && y <= Math.max(a.y, b.y) + reach.height, `${u.toFixed(2)}: ${y}`);
+            assert.ok(Math.abs(y - prev) < 0.6, `no jump in the pose at ${u.toFixed(2)}: ${prev} to ${y}`);
+            prev = y;
+        }
+        assert.ok(Math.abs(prev - b.y) < 1e-9, "it ends on the place");
+        assert.ok(bounds.seconds > 0.6 * bounds.hops.length && bounds.seconds < 1.2 * bounds.hops.length, `the bounds' own time: ${bounds.seconds}`);
+    }
+    assert.equal(ledgeBounds(foot, {...foot, x: 2, y: 36.1}, reach), null, "no rise: no bounds");
+});
+
 test("a goat chains ledge hops: its next jump may start a quarter second after it lands, every other kind's after 0.8 s", () => {
     // (Coordinator 70, 2026-12-04: the cooldown, counted from landing as before, is a ledge jumper's own: 0.25 s.)
     assert.equal(leapCooldownOf("alpine-ibex"), LEDGE_COOLDOWN_S);
@@ -140,4 +173,20 @@ test("a goat chains ledge hops: its next jump may start a quarter second after i
     assert.deepEqual(r.rejected, []);
     assert.ok(r.jumps >= faces.length, `jumps ${r.jumps}`);
     assert.ok(Math.abs(r.s.y - top) < 0.05 && r.s.x > -0.5, `at the top: y ${r.s.y.toFixed(2)} x ${r.s.x.toFixed(2)}`);
+});
+
+test("at a face's very foot a goat springs up onto the ledge over it, all but straight up, every pose accepted", () => {
+    // (Coordinator 70, 2026-12-04, (a): pressed against a face its arc ran into it at once, and the HUD said "Back off a
+    // step to jump up". Now it rises in place till its feet clear the lip, then on: its standing jump, the server's bounds.)
+    for (const slug of ["mountain-goat", "alpine-ibex"]) {
+        const a = abilitiesOf(slug);
+        const r = run(slug, 1, {x0: -10 - a.radius - 0.01, seconds: 3, faces: [-10, 20, 21, 22]});
+        assert.deepEqual(r.rejected, [], slug);
+        assert.ok(r.said.has("Up onto the ledge") && !r.said.has("Back off a step to jump up"), `${slug}: ${Array.from(r.said).join(", ")}`);
+        assert.ok(r.s.y > 0.5 + 0.45 - 0.02 && r.s.x > -9.85, `${slug} on the ledge: y ${r.s.y.toFixed(2)} x ${r.s.x.toFixed(2)}`);
+    }
+    // A face over its standing jump: told to back off, as before (a chamois's standing jump is 0.48 m).
+    const c = abilitiesOf("chamois");
+    const low = run("chamois", 1, {x0: -10 - c.radius - 0.01, seconds: 1, faces: [-10, 20, 21, 22]});
+    assert.ok(low.s.y < 0.6, `chamois stays below: ${low.s.y.toFixed(2)}`);
 });

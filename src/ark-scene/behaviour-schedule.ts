@@ -31,12 +31,12 @@ import {alongPath, MAX_SLOPE, MOUNTAIN_SLOPE, navGrid, navGridBuild, pathLength,
 import {bodyShape} from "@/ark-scene/collide/bodies";
 import {hostOf, onSurface, surfaceOf} from "@/ark-scene/collide/attach";
 import {colliderDistance, ofHost, type Collider, type ColliderSet} from "@/ark-scene/collide/colliders";
-import {boutAt, hopAt, leapOver, porpoiseBouts, porpoiseHops, type Bouts, type Hop} from "@/ark-scene/wild-hurdles";
+import {boutAt, hopAt, leapOver, porpoiseBouts, porpoiseHops, type Bouts, type Hop, type JumpReach} from "@/ark-scene/wild-hurdles";
 import {waterLeapLeg} from "@/ark-control/water-leap";
 import {abilitiesOf} from "@/ark-control/species";
 import {jumpArc, jumpOf} from "@/ark-control/jump";
 import {ledgeJumper} from "@/ark-control/ledge-kinds";
-import {ledgeHops, ledgeLine} from "@/ark-scene/wild-ledges";
+import {ledgeBounds as boundsOf, ledgeHops, ledgeLine} from "@/ark-scene/wild-ledges";
 import {inKeep, intoKeep, type KeepBox} from "@/ark-scene/collide/resolve";
 import {worldSampler, worldSamplerBuild, type ArkWorldSampler, type AttachPoint, type AttachTag} from "@/ark-scene/world-sampler";
 import {allAttachPoints, type AttachPoint as SceneryPoint} from "@/ark-scene/sampler";
@@ -2913,6 +2913,13 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
     // (Lane SURFACES, resume14 item 2.6: a goat or an ibex takes the steep rock its walk can't, ledge to ledge, each face one
     // jump within its reach, as a steered one does: `wild-ledges.ts`. Kept only when it saves walking or is the only way.)
     const ledgeReach = jump && ledgeJumper(profile.slug) ? jumpArc(jump, 1, 1) : null;
+    // (Goat item b: and between the ground and a raised place on a rock, its cliff roost, bound by bound on its feet, as a
+    // steered one springs up a face's foot (`ark-control/ledge-jump.ts`): never a climb belly to the rock nor a ramp
+    // through the air. Not into a tree, nor to a place on a steep face.)
+    const ledgeBounds = (a: Spot, b: Spot, reach: JumpReach) => {
+        if (!(raised(world, a) || raised(world, b)) || Math.abs(a.ny) < STEEP_NY || Math.abs(b.ny) < STEEP_NY || trunkOfSpot(world, a) || trunkOfSpot(world, b)) return null;
+        return boundsOf(a, b, reach);
+    };
     const ledgeWay = (a: Spot, b: Spot, walked: NavPoint[], reached: boolean): {path: NavPoint[]; hops: Hop[]} | null => {
         if (!ledgeReach) return null;
         const slope = maxSlopeOf(animal);
@@ -3068,6 +3075,11 @@ function tripFor(world: ScheduleWorld, profile: ArkBehaviourProfile, animal: Sch
         }
         case "surface": {
             const climb = (a: Spot, b: Spot) => {
+                const bounding = ledgeReach ? ledgeBounds(a, b, ledgeReach) : null;
+                if (bounding) {
+                    legs.push({mode: "ground", from: a, to: b, path: [a, b], length: bounding.length, seconds: bounding.seconds, beat: "walk", hops: bounding.hops});
+                    return;
+                }
                 const length = Math.hypot(b.x - a.x, b.z - a.z) + Math.abs(b.y - a.y);
                 legs.push({mode: "surface", from: a, to: b, path: [a, b], length, seconds: length / (speed * 0.6), beat: "climb", ...(profile.surface || descendsHeadFirst(profile.slug, null) ? {headFirst: true} : {})});
             };

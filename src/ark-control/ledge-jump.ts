@@ -32,6 +32,9 @@ const LEDGE_MIN_ALONG = 0.3;
 const FACE_READ = 0.05;
 /** The longest a tried jump is stepped (s at 60 Hz: 4 s). */
 const TRY_STEPS = 240;
+/** At a face's foot, how far ahead (m, past its body) the ledge over it may be, and how far its feet clear its lip (m). */
+const FACE_REACH = 0.6;
+const LEDGE_CLEAR = 0.08;
 
 export type LedgeCall = {input: ControlInput; say: string | null};
 
@@ -61,10 +64,25 @@ export function ledgeAhead(s: MoverState, input: ControlInput, ctx: MoveContext)
     if (Math.abs(s.y - standingCell(ctx.terrain, s.x, s.z, "ground", s.y).ground) > 0.15) return none;
     // (The ground ahead as it would stand on it: a rock's or a landform's top at its height, so off the edge of one is a drop.)
     const groundAt = (d: number) => standingCell(ctx.terrain, s.x + ux * d, s.z + uz * d, "ground", s.y).ground;
+    // (A drawn rock's face over its feet is a face, not the drop to the ground under the rock's top that the line ahead
+    // reads there: a landform's wall. The rock as drawn, `rock-surfaces.ts` spans.)
+    const rocks = ctx.terrain.rocks;
+    const faceAt = (d: number): boolean => {
+        if (!rocks) return false;
+        const x = s.x + ux * d;
+        const z = s.z + uz * d;
+        let wall = false;
+        rocks.spans(x, z, (_id, lo, hi) => (wall ||= hi > s.y + LEDGE_MIN_RISE && lo < s.y + Math.max(a.height, 0.1)), ctx.terrain.height(x, z));
+        return wall;
+    };
     let up = false;
     let down = false;
     let prev = groundAt(0);
     for (let d = FACE_READ; d <= look + 1e-9 && !up && !down; d += FACE_READ) {
+        if (faceAt(d)) {
+            up = true;
+            break;
+        }
         const y = groundAt(d);
         if ((y - prev) / FACE_READ > limit) up = true;
         else if ((prev - y) / FACE_READ > limit) down = true;
@@ -74,22 +92,47 @@ export function ledgeAhead(s: MoverState, input: ControlInput, ctx: MoveContext)
     const dt = 1 / 60;
     if (!up && !down) up = stepMover(s, input, dt, ctx).blocked === "terrain";
     if (!up && !down) return none;
-    let t = s;
-    for (let i = 0; i < TRY_STEPS; i++) {
-        const next = stepMover(t, i === 0 ? {...input, jump: true} : input, dt, ctx);
-        if (i === 0 && !next.leaping) return none;
-        // (At the foot of the face its arc runs into it at once: it needs a step back to take off.)
-        if (next.blocked && next.leaping) return i === 0 && up ? {input, say: "Back off a step to jump up"} : none;
-        t = next;
-        if (!t.leaping && i > 0) break;
+    // The jump Space would make, stepped through the core: where it comes down.
+    const tryJump = (jumpInput: ControlInput): {t: MoverState; blockedAtOnce: boolean} | null => {
+        let t = s;
+        for (let i = 0; i < TRY_STEPS; i++) {
+            const next = stepMover(t, i === 0 ? jumpInput : input, dt, ctx);
+            if (i === 0 && !next.leaping) return null;
+            if (next.blocked && next.leaping) return {t: next, blockedAtOnce: i === 0};
+            t = next;
+            if (!t.leaping && i > 0) break;
+        }
+        return t.leaping || t.mode !== "ground" ? null : {t, blockedAtOnce: false};
+    };
+    // (Onto a ledge it can stand and walk on, on along its way, not part way up a face: the ground where it lands no
+    // steeper than it walks.)
+    const onLedge = (t: MoverState): boolean => {
+        const along = (t.x - s.x) * ux + (t.z - s.z) * uz;
+        if (along < LEDGE_MIN_ALONG) return false;
+        const landed = Math.abs(ctx.terrain.height(t.x + ux * 0.1, t.z + uz * 0.1) - ctx.terrain.height(t.x - ux * 0.1, t.z - uz * 0.1)) / 0.2;
+        return landed <= limit;
+    };
+    let tried = tryJump({...input, jump: true});
+    if (tried && tried.blockedAtOnce && up) {
+        // (At the foot of the face its arc runs into it at once. A goat springs up the face onto the ledge over it, all
+        // but straight up, then on: Lane SURFACES, coordinator 70, 12-04. The ledge: the first top it can stand on just
+        // ahead, within its standing jump's height less its clearance; it rises in place till its feet clear it.)
+        const stand = jumpArc(j, 0, Math.max(a.run, a.walk));
+        let lip: number | null = null;
+        for (let d = FACE_READ; d <= FACE_REACH + Math.max(a.radius, 0.1) + 1e-9 && lip === null; d += FACE_READ) {
+            const top = standingCell(ctx.terrain, s.x + ux * d, s.z + uz * d, "ground", s.y + stand.height - LEDGE_CLEAR).ground;
+            if (top - s.y >= LEDGE_MIN_RISE) lip = top;
+        }
+        if (lip === null) return {input, say: "Back off a step to jump up"};
+        const upInput = {...input, jump: true, ledgeUp: lip + LEDGE_CLEAR};
+        tried = tryJump(upInput);
+        if (tried && !tried.blockedAtOnce && tried.t.mode === "ground" && !tried.t.blocked && tried.t.y - s.y >= LEDGE_MIN_RISE && onLedge(tried.t)) return {input: upInput, say: "Up onto the ledge"};
+        return {input, say: "Back off a step to jump up"};
     }
-    if (t.leaping || t.mode !== "ground") return none;
-    const along = (t.x - s.x) * ux + (t.z - s.z) * uz;
+    if (!tried || tried.blockedAtOnce || tried.t.blocked) return none;
+    const t = tried.t;
     const rise = t.y - s.y;
-    if (along < LEDGE_MIN_ALONG) return none;
-    // (Onto a ledge it can stand and walk on, not part way up a face: the ground where it lands no steeper than it walks.)
-    const landed = Math.abs(ctx.terrain.height(t.x + ux * 0.1, t.z + uz * 0.1) - ctx.terrain.height(t.x - ux * 0.1, t.z - uz * 0.1)) / 0.2;
-    if (landed > limit) return none;
+    if (!onLedge(t)) return none;
     if (up && rise >= LEDGE_MIN_RISE) return {input: {...input, jump: true}, say: "Up onto the ledge"};
     if (down && rise <= -LEDGE_MIN_RISE && -rise <= jumpArc(j, a.run, a.run).height) return {input: {...input, jump: true}, say: "Down to the ledge"};
     return none;

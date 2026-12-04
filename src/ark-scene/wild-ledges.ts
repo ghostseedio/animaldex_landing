@@ -86,3 +86,25 @@ export function ledgeLine(hops: readonly Hop[], d: number): number | null {
     }
     return null;
 }
+
+/** Its foot is down this long between bounds (s): `meters.ts` LEDGE_COOLDOWN_S, a steered one's. */
+const BOUND_FOOT_S = 0.25;
+const G = 9.81;
+
+/**
+ * Lane SURFACES (coordinator 70, 12-04, goat item b): a goat's or an ibex's way between the ground and a raised place on
+ * a rock (its cliff roost, a rock's top), or down again, bound by bound, each within its jump (`jump.height` up or down,
+ * `jump.length` across), on its feet: never a ramp through the air. The bounds tile the line from one to the other (no
+ * walking between them: a foot down `BOUND_FOOT_S` between each, in the leg's time), each a ledge hop (`ledgeLine` plus
+ * its arc, clearing the higher end by CLEAR). Null when it is not a climb: too little rise, or no way across.
+ */
+export function ledgeBounds(from: {x: number; y: number; z: number}, to: {x: number; y: number; z: number}, jump: JumpReach): {hops: LedgeHop[]; length: number; seconds: number} | null {
+    const run = Math.hypot(to.x - from.x, to.z - from.z);
+    const rise = to.y - from.y;
+    if (run < 0.1 || Math.abs(rise) < 0.3 || !(jump.height > 0.1) || !(jump.length > 0.1)) return null;
+    const n = Math.max(Math.ceil(Math.abs(rise) / jump.height), Math.ceil(run / jump.length));
+    const h = Math.abs(rise) / n / 2 + CLEAR;
+    const hops: LedgeHop[] = [];
+    for (let k = 0; k < n; k++) hops.push({a: (run * k) / n, b: (run * (k + 1)) / n, h, y0: from.y + (rise * k) / n, y1: from.y + (rise * (k + 1)) / n});
+    return {hops, length: run + Math.abs(rise), seconds: n * (2 * Math.sqrt((2 * h) / G) + BOUND_FOOT_S)};
+}

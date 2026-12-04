@@ -57,6 +57,11 @@ export type ControlInput = {
     dive: boolean;
     /** Edge: a jump (on foot: a ballistic arc by its kind, `jump.ts`). */
     jump?: boolean;
+    /**
+     * With `jump`: it rises in place until its feet are this high (m), then goes on: a ledge jumper at a face's foot
+     * springing up onto the ledge over it (`ledge-jump.ts`). Its arc is its standing jump's, inside the server's bounds.
+     */
+    ledgeUp?: number;
 };
 
 export const NO_INPUT: ControlInput = {dirX: 0, dirZ: 0, amount: 0, run: false, sprint: false, stalk: false, vertical: 0, takeoff: false, land: false, dig: false, climb: false, flap: false, dive: false};
@@ -89,6 +94,8 @@ export type MoverState = WirePose & {
     /** A porpoising run: the distance swum fast at the surface since its last leap (m). */
     porpoiseRun?: number;
     leapReady?: number;
+    /** In a leap that rises in place to this height before it goes on (`ControlInput.ledgeUp`), or null. */
+    ledgeUp?: number | null;
     /** How fast it is turning now (rad/s): a turn builds and eases off rather than snapping (`easedTurn`). */
     yawRate?: number;
     /**
@@ -338,6 +345,7 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
             next.speed = arc.vh;
             next.clip = "leap";
             next.y = groundHere;
+            next.ledgeUp = input.ledgeUp ?? null;
             return finishLeap(next, next, dt, ctx);
         }
     }
@@ -414,7 +422,11 @@ function finishLeap(next: MoverState, s: MoverState, dt: number, ctx: MoveContex
     const vy = s.vy - GRAVITY * dt;
     const y = s.y + ((s.vy + vy) / 2) * dt;
     const unit = gridOf(ctx);
-    const end = stepEnd(s, Math.sin(next.yaw) * next.speed * dt, Math.cos(next.yaw) * next.speed * dt);
+    // (Rising in place at a face's foot until its feet clear the ledge, `ledgeUp`; then on over it.)
+    const rising = s.ledgeUp !== undefined && s.ledgeUp !== null && y < s.ledgeUp;
+    next.ledgeUp = rising ? s.ledgeUp : null;
+    const on = rising ? 0 : next.speed;
+    const end = stepEnd(s, Math.sin(next.yaw) * on * dt, Math.cos(next.yaw) * on * dt);
     let nx = onGrid(end.x, unit);
     let nz = onGrid(end.z, unit);
     // (Where it comes down, a deck holds it up.)
