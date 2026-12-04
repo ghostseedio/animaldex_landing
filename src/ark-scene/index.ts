@@ -15264,7 +15264,10 @@ const walkOf = (slug: string): number => {
         return pull && Math.hypot(pull.dx, pull.dz) > 1 ? [{slug: e.animal.model_slug, x: Math.round(at.x), z: Math.round(at.z), short: Math.round(Math.hypot(pull.dx, pull.dz)), ocean: Boolean(e.ocean)}] : [];
     })});
     // (Lane SURFACES: each drawn rig's gait on its ladder and its clip, `locomotion/gait-clip.ts`.)
-    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {longCalls: () => longCalls.map((c) => ({...c})), trailOf: (id: string) => {
+    if (process.env.NODE_ENV !== "production") Object.assign((window as unknown as {__arkDebug: object}).__arkDebug, {longCalls: () => longCalls.map((c) => ({...c})), runCovers: (id: string) => {
+        const e = findEntry(id);
+        return e ? runCovers(e) : null;
+    }, trailOf: (id: string) => {
         const e = findEntry(id);
         const src = e ? trailSourceOf(e) : null;
         const clock = trailClock();

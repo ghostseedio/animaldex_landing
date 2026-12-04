@@ -36,6 +36,9 @@
 
 import climbSpeeds from "@/ark-control/climb-speeds.json";
 import paddleReaches from "@/ark-control/paddle-reach.json";
+import topSpeeds from "@/ark-control/top-speeds.json";
+import runCovers from "@/ark-control/run-covers.json";
+import {gaitHzMax} from "@/ark-scene/gait-cadence";
 import swimSpeeds from "@/ark-control/swim-speeds.json";
 import {arthropodPace, behaviourProfile, bodyLengthsPerSecond, runFactor, swimSpeedOf, PACE_CAP, type ArkBehaviourProfile, type ArkMove} from "@/ark-scene/behaviour-profile";
 /** (PC-FEEL: an arthropod's measured walk and run, `behaviour-profile.ts`: the steered and the wild paces share it.) */
@@ -111,6 +114,34 @@ const MOVE_QUIRKS: Record<string, ArkMove[]> = {"african-bush-elephant": ["burro
 const CLIMB_SPEEDS = (climbSpeeds as unknown as {species: Record<string, [number, string]>}).species;
 /** PC-FEEL: a swimmer's cruise under control from measurements, cited per row (`swim-speeds.json`); else the schedule's pace. */
 const SWIM_SPEEDS = (swimSpeeds as unknown as {species: Record<string, [number, string]>}).species;
+/** SURFACES 12-04 (resume8 item 0): the top running speeds the catalogue states (km/h), with its words (`top-speeds.json`). */
+const TOP_SPEEDS = (topSpeeds as unknown as {species: Record<string, [number, string]>}).species;
+/**
+ * SURFACES 12-04 (owner: "increase the ostrich's speed; it should be relative to the stats we keep for each animal"):
+ * its run, the pace it keeps up, is this share of its top speed by its speed stat: 0.45 at 0, 0.75 at 100 (an ostrich,
+ * 88: 0.71 of its stated 70 km/h, the 50 km/h it is reported to keep up).
+ */
+export function cruiseShare(speedStat: number | null | undefined): number {
+    const s = typeof speedStat === "number" && Number.isFinite(speedStat) ? Math.min(Math.max(speedStat, 0), 100) : 50;
+    return 0.45 + 0.3 * (s / 100);
+}
+/** The most a run clip is played over its own pace and its feet still keep the ground (the scene's `runCovers`: 3.5 times). */
+export const RUN_CLIP_MOST = 3.5;
+/** Each kind's run and gallop clips as the scene plays them, [body lengths a second, seconds a cycle] (`run-covers.json`, generated). */
+const RUN_COVERS = (runCovers as unknown as {species: Record<string, [[number, number] | null, [number, number] | null]>}).species;
+/**
+ * The fastest (m/s) its run or gallop clip carries a body `D` long (`metres` its true length) with its feet keeping the
+ * ground, as the scene plays it (`index.ts` runCovers: by distance, at most 3.5 times the clip's pace and `gaitHzMax`
+ * cycles a second); null for a kind with neither clip (its feet are drawn as they go).
+ */
+export function runCover(slug: string, D: number, metres: number | null | undefined): number | null {
+    const row = RUN_COVERS[slug];
+    if (!row) return null;
+    const hz = gaitHzMax(metres);
+    let best = 0;
+    for (const clip of row) if (clip) best = Math.max(best, clip[0] * Math.min(RUN_CLIP_MOST, clip[1] * hz) * D);
+    return best > 0 ? best : null;
+}
 /** PERF 12-04: how far a paddler swims across open water by measurement (m), cited per row (`paddle-reach.json`). */
 const PADDLE_REACH = (paddleReaches as unknown as {species: Record<string, [number, string]>}).species;
 /** Climbers the behaviour data has no climb move for, each with its source and a measured speed or null (the rule). */
@@ -279,10 +310,17 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
     const macropod = walks ? macropodGait(slug) : null;
     const paces = macropod ? macropodPaces(macropod, walkOwn, runOwn, D) : null;
     const walk = paces?.walk ?? walkOwn;
-    const run = paces?.run ?? runOwn;
-    // The sprint: L1's top speed for this body (the scene's chases), never under its run. (PC-FEEL: an arthropod's
-    // never over its measured top run; a creeper's is its run: L1's 2.3 m/s had a giant African land snail sprinting.)
-    const top = sprintPace({plan, slug, length: D, speedStat});
+    // Its top speed: the figure the catalogue states for its kind (`top-speeds.json`: an ostrich's 70 km/h), else L1's
+    // for its size, body plan and speed stat (the scene's chases).
+    const top = TOP_SPEEDS[slug] ? TOP_SPEEDS[slug][0] / 3.6 : sprintPace({plan, slug, length: D, speedStat});
+    // (SURFACES 12-04, resume8 item 0: its run is its stat's share of its top speed, `cruiseShare`: never under its run
+    // clip's own pace, never past what its rig's run or gallop covers (`runCover`: its feet would slide), never over its top. An
+    // arthropod, a creeper and a kangaroo keep their own measured or switch paces.)
+    const ranks = walks && runOwn > 0 && !real && !macropod && profile.creep == null;
+    const cover = ranks ? runCover(slug, D, arkBody(source, plan).metres) ?? (runOwn / PACE_CAP) * RUN_CLIP_MOST : 0;
+    const run = paces?.run ?? (ranks ? Math.min(top, Math.max(runOwn, Math.min(top * cruiseShare(speedStat), cover))) : runOwn);
+    // The sprint: its top speed, never under its run. (PC-FEEL: an arthropod's never over its measured top run; a
+    // creeper's is its run: L1's 2.3 m/s had a giant African land snail sprinting.)
     const sprint = run > 0 ? (profile.creep != null ? run : Math.max(run, real ? Math.min(top, real.run * D) : top)) : 0;
     // Swimming: L2's burst for a body-wave swimmer (a soft body's style is drawn only: the scene's chase keeps its own
     // burst for it, as for the air-breathers with no swimming style); the cruise the schedule's own pace.

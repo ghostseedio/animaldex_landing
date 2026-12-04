@@ -1,0 +1,13 @@
+{
+ "about": "SURFACES (coordinator 70 for the owner, 2026-12-04, pc-feel resume8 item 0: 'increase the ostrich's speed; it should be relative to the stats we keep for each animal'). The top running speeds the catalogue itself states (species_profiles interesting_facts, the export of 2026-12-04), km/h, each with its stored words. A steered animal's sprint is its kind's figure here, else L1's top speed for its size, body plan and speed stat (locomotion/flee.ts sprintPace). Flight and dive speeds (the domestic pigeon, the peregrine) and a collision speed (the bighorn's rams) are not running speeds and are left out.",
+ "species": {
+  "ostrich": [70, "They are the fastest birds on land, with running speeds reported at around 70 kilometres per hour."],
+  "emu": [50, "Emus cannot fly and have tiny vestigial wings, but they can run at roughly 50 kilometres per hour."],
+  "black-rhinoceros": [50, "Over short distances it can run at about 50 km/h and turn sharply."],
+  "common-hippopotamus": [30, "On land it can run at about 30 kilometres per hour over a short distance."],
+  "eurasian-elk": [50, "Over short distances it can run at roughly 50 kilometres per hour."],
+  "patagonian-mara": [45, "They can run quickly across open scrublands, reaching speeds reported at around 45 kilometres per hour."],
+  "patas-monkey": [55, "Patas Monkeys are among the fastest-running primates, with speeds reported at roughly 55 kilometres per hour."],
+  "swift-fox": [50, "It can run at around 50 km/h in short bursts, which is where the name comes from."]
+ }
+}
