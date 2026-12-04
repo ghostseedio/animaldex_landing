@@ -27,6 +27,9 @@ import {behindSheet} from "@/ark-scene/islands/wild/falls";
 import {drawnDecorRock, generatedShape, mountainPieceMatrix, placementMatrix, rockAssetFor} from "@/ark-scene/rock-assets";
 import {allMountainRocks, SOLID_ACROSS} from "@/ark-scene/rock-layout";
 import {cachedRock, ROCK_DETAIL, type RockStyle} from "@/ark-scene/rock-shapes";
+import {moundMesh, type MoundKind} from "@/ark-scene/mound-shapes";
+import {savannaMounds} from "@/ark-scene/mounds";
+import {moundMatrix} from "@/ark-scene/props/mound-batch";
 import {arkWildWorld} from "@/ark-scene/world";
 
 type Stored = {file: string; sha: string; positions: string; index: string};
@@ -59,6 +62,12 @@ export function drawnRockShape(name: string): RockShape | null {
         const out = {positions: Float32Array.from(p), index: p.length / 3 > 65535 ? Uint32Array.from(i) : Uint16Array.from(i)};
         g.dispose();
         return out;
+    }
+    if (name.startsWith(MOUND)) {
+        // (`mound:<form>:<variant>`: a termite mound at the detail it is drawn near, `props/mound-batch.ts`.)
+        const [form, variant] = name.slice(MOUND.length).split(":");
+        const mesh = moundMesh(form as MoundKind, Number(variant), MOUND_LEVEL);
+        return {positions: Float32Array.from(mesh.positions), index: mesh.positions.length / 3 > 65535 ? Uint32Array.from(mesh.index) : Uint16Array.from(mesh.index)};
     }
     if (name.startsWith("asset:")) {
         const s = ASSET[name.slice(6)];
@@ -99,7 +108,7 @@ export function drawnRockPlaces(): RockPlace[] {
         if (wild && behindSheet(piece.x, piece.y, piece.z, piece.across * 0.6)) continue;
         out.push({id, shape: madeKey(piece.style, piece.variant), m: elements(mountainPieceMatrix(piece))});
     }
-    out.push(...drawnLogPlaces(), ...drawnButtressPlaces(), ...drawnColumnPlaces(), ...drawnLandformPlaces());
+    out.push(...drawnLogPlaces(), ...drawnButtressPlaces(), ...drawnColumnPlaces(), ...drawnLandformPlaces(), ...drawnMoundPlaces());
     return out;
 }
 
@@ -123,6 +132,23 @@ export function drawnButtressPlaces(): RockPlace[] {
         out.push({id: `buttress:${j}`, shape: FINS, m: elements(m.compose(new Vector3(f.x, f.y, f.z), q.setFromAxisAngle(up, f.yaw), new Vector3(f.r, f.r, f.r)))});
     });
     return out;
+}
+
+const MOUND = "mound:";
+/** The detail a mound is drawn at near (`props/mound-batch.ts`: its own variants at level 1, the far batch at 2). */
+const MOUND_LEVEL = 1;
+
+/**
+ * The savanna's old termite mounds (lane SURFACES, coordinator 70 for the owner, 2026-12-04: "'termite mound' tall props:
+ * check the label against what's drawn, fix label and collider"): drawn (`props/areas.ts`, standing and slumped, 1–2.7 m)
+ * with nothing for the walkers, who walked through them. Each as `props/mound-batch.ts` draws it (its form's mesh, the
+ * matrix `moundMatrix` sets: turned, scaled, sheared to the ground's fall, at its seat), `mound:<k>` by its index in
+ * `savannaMounds`. The mounds raised only while termites are aboard (`raisedMounds`) are not here: the server does not
+ * know which are drawn.
+ */
+export function drawnMoundPlaces(): RockPlace[] {
+    const m = new Matrix4();
+    return savannaMounds().map((mound, k) => ({id: `mound:${k}`, shape: `${MOUND}${mound.form}:${mound.variant}`, m: elements(moundMatrix(mound, m))}));
 }
 
 type ColumnKind = (typeof COLUMN_KINDS)[keyof typeof COLUMN_KINDS]["kind"];

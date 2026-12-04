@@ -496,20 +496,30 @@ export function scanSolids(scene: Object3D, set: ColliderSet, ground: (x: number
                     crossings.push([ua + (ub - ua) * s, owner[t]]);
                 }
                 if (!crossings.length) continue;
-                crossings.sort((p, q) => p[0] - q[0]);
-                // Each point: odd crossings before it and odd after it is inside.
-                let c = 0;
-                for (let i = 0; i < n; i++) {
-                    const u = (axis === 0 ? x0 : z0) + i * step;
-                    while (c < crossings.length && crossings[c][0] < u) c++;
-                    const before = c;
-                    const after = crossings.length - c;
-                    if (before % 2 === 1 && after % 2 === 1) {
-                        const at = axis === 0 ? r * n + i : i * n + r;
-                        insideAt[hk][at] |= 1 << axis;
-                        if (labelAt[at] < 0) labelAt[at] = crossings[Math.max(c - 1, 0)][1];
-                    }
+                // Each point: odd crossings of one mesh before it and odd after it is inside that mesh. (Lane SURFACES
+                // 12-04: counted over every mesh together, one mesh crossed once (open, or grazed at a vertex) turned all
+                // the line to the next mesh's wall "inside", named after the nearest crossing: on the wild island, 37 m2
+                // of ground and a sandstone butte's foot as "an old termite mound, 15 m tall" 18 m from the mound.)
+                const byOwner = new Map<number, number[]>();
+                for (const [u, o] of crossings) {
+                    const list = byOwner.get(o);
+                    if (list) list.push(u);
+                    else byOwner.set(o, [u]);
                 }
+                byOwner.forEach((list, o) => {
+                    if (list.length < 2) return;
+                    list.sort((p, q) => p - q);
+                    let c = 0;
+                    for (let i = 0; i < n; i++) {
+                        const u = (axis === 0 ? x0 : z0) + i * step;
+                        while (c < list.length && list[c] < u) c++;
+                        if (c % 2 === 1 && (list.length - c) % 2 === 1) {
+                            const at = axis === 0 ? r * n + i : i * n + r;
+                            insideAt[hk][at] |= 1 << axis;
+                            if (labelAt[at] < 0) labelAt[at] = o;
+                        }
+                    }
+                });
             }
         }
     }

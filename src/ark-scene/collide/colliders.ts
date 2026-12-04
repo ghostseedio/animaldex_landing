@@ -25,6 +25,7 @@
 import {hostNames} from "@/ark-scene/host-ids";
 import {noHamlet, onHamletSwitch} from "@/ark-scene/no-hamlet";
 import {forestFill, worldDecor, type DecorItem} from "@/ark-scene/decor";
+import {moundFoot, moundTop, savannaMounds} from "@/ark-scene/mounds";
 import {assetTreePlacement, assetTrunk} from "@/ark-scene/tree-assets";
 import {placedTrunk, type Trunk} from "@/ark-scene/tree-climb";
 import {shrubCore, trunkOf} from "@/ark-scene/vegetation";
@@ -619,6 +620,15 @@ export function buildColliders(plots: HomePlot[] | null): Collider[] {
                 out.push({shape: "circle", kind: "rock", id, cx: p.x, cz: p.z, r, reach: r, y0: p.y, y1: p.y + p.height, gap: 0});
             }
         });
+        // Lane SURFACES 12-04 (the owner: "'termite mound' tall props: fix label and collider"): the savanna's old termite
+        // mounds had none; each its foot's circle to its drawn top, `mound:<k>` (the walkers': its drawn shape,
+        // `rock-surfaces.ts` drawnMoundPlaces, which replaces it). World v3 only.
+        if (arkWorld() === "v3") {
+            savannaMounds().forEach((m, k) => {
+                const r = moundFoot(m);
+                out.push({shape: "circle", kind: "rock", id: `mound:${k}`, cx: m.x, cz: m.z, r, reach: r, y0: m.y - 0.2, y1: m.y + moundTop(m), gap: 0});
+            });
+        }
         // The blocks fallen onto the sandstone columns' talus (`art/sandstone.ts`): each a circle inside its footprint.
         for (const {id, block: b} of columnTalus()) {
             const r = 0.42 * Math.min(b.sx, b.sz);
