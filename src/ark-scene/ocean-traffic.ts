@@ -6,12 +6,20 @@
  *
  * Pure in the shared clock (epoch seconds): every viewer sees the same boat at the same place at the same moment. Every
  * route lies on water 2.5 m deep or more with no land within 12 m, except the ferry's two landings (checked by
- * `ark-open-ocean.test.ts` over the whole route). `ocean-traffic-render.ts` draws them.
+ * `ark-open-ocean.test.ts` over the whole route, in each world). `ocean-traffic-render.ts` draws them.
+ *
+ * One set of routes per world (`boatRoutes`). The v2 routes were laid round the v2 wild island and the town at
+ * (601.2, −249). On v3 the wild island is far bigger, the town is the v3 town, and its origin moves to (898, −372),
+ * so every v2 route ran over land. The owner, 12-04: "the boats are going through the wild island by the meadow". The
+ * v3 loops are the v2 ones moved to the nearest open water (none within 26 m of land or shore). The v3 ferry runs
+ * from off the v3 landing to off the v3 harbour mouth on a path found by A* over a 5 m sea grid, string-pulled. Both
+ * come from a one-off search (lane CALLS for coordinator 70, 12-05).
  *
  * Pure: no three.js.
  */
 
 import {loopAt, loopLength, type OceanLoop} from "@/ark-scene/open-ocean";
+import {arkWorld} from "@/ark-scene/world";
 
 export type BoatKind = "speedboat" | "sailboat" | "ferry";
 
@@ -20,7 +28,7 @@ export type BoatRoute =
     | {kind: BoatKind; id: string; loop: OceanLoop; speed: number; direction: 1 | -1; phase: number; wander: number}
     | {kind: BoatKind; id: string; line: ReadonlyArray<{x: number; z: number}>; speed: number; wait: number; phase: number};
 
-/** The routes, in the islands mode's world frame (the town's origin at (601.2, −249)). */
+/** The v1/v2 routes, in the islands mode's world frame (the town's origin at (601.2, −249)). */
 export const BOAT_ROUTES: readonly BoatRoute[] = [
     // Three speedboats, 11–14 m/s (about 25 knots): a lap of their circuit in 40–70 s.
     {kind: "speedboat", id: "speed-strait", loop: {id: "speed-strait", x: 281, z: -140, rx: 60, rz: 128, turn: -0.393}, speed: 13.5, direction: 1, phase: 0.1, wander: 0.08},
@@ -31,6 +39,25 @@ export const BOAT_ROUTES: readonly BoatRoute[] = [
     // The ferry: off the wild island's jetty to off the town's harbour mouth and back, 7 m/s, half a minute at each.
     {kind: "ferry", id: "ferry", line: [{x: 24, z: 214}, {x: 110, z: 248}, {x: 250, z: 200}, {x: 400, z: 60}, {x: 540, z: -20}, {x: 617, z: -62}], speed: 7, wait: 30, phase: 0.2}
 ];
+
+/**
+ * The v3 world's routes (the v3 wild island; the v3 town at (898, −372)): the same boats, their circuits moved
+ * 40–110 m into open water, and the ferry from off the landing on the south beach to off the harbour mouth.
+ */
+export const BOAT_ROUTES_V3: readonly BoatRoute[] = [
+    {kind: "speedboat", id: "speed-strait", loop: {id: "speed-strait", x: 314, z: -190, rx: 60, rz: 128, turn: -0.393}, speed: 13.5, direction: 1, phase: 0.1, wander: 0.08},
+    {kind: "speedboat", id: "speed-south", loop: {id: "speed-south", x: 47, z: 430, rx: 170, rz: 45, turn: 0.05}, speed: 12, direction: -1, phase: 0.55, wander: 0.06},
+    {kind: "speedboat", id: "speed-east", loop: {id: "speed-east", x: 440, z: 60, rx: 100, rz: 60, turn: 0.3}, speed: 11, direction: 1, phase: 0.8, wander: 0.08},
+    {kind: "sailboat", id: "yacht", loop: {id: "yacht", x: -240, z: 290, rx: 90, rz: 40, turn: -0.35}, speed: 3.2, direction: 1, phase: 0.3, wander: 0.05},
+    // Off the landing (VISITOR_LANDING's end + 30 m out), east along the south shore, then across to the harbour mouth
+    // (between the breakwaters' ends, 30 m out: town-local (25.7, 234.5)).
+    {kind: "ferry", id: "ferry", line: [{x: 44, z: 361}, {x: 95, z: 390}, {x: 185, z: 405}, {x: 250, z: 405}, {x: 280, z: 385}, {x: 924, z: -137}], speed: 7, wait: 30, phase: 0.2}
+];
+
+/** The boats of the world in use (the same for every viewer of a world). */
+export function boatRoutes(): readonly BoatRoute[] {
+    return arkWorld() === "v3" ? BOAT_ROUTES_V3 : BOAT_ROUTES;
+}
 
 /** A boat's length (m) and the wake it trails (m, at full speed). */
 export const BOAT_SIZE: Record<BoatKind, {length: number; wake: number}> = {

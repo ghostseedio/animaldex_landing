@@ -13,7 +13,7 @@ import {ARK_ENV} from "@/ark-scene/glsl";
 import {hull, floatingMaterial, type Band, type Station} from "@/ark-scene/islands/town/render/boats";
 import {propMaterial} from "@/ark-scene/islands/town/render/instanced";
 import {Geo, tone, type Frame} from "@/ark-scene/islands/town/render/kit";
-import {BOAT_ROUTES, BOAT_SIZE, boatFix, type BoatKind} from "@/ark-scene/ocean-traffic";
+import {BOAT_SIZE, boatFix, boatRoutes, type BoatKind} from "@/ark-scene/ocean-traffic";
 
 const F: Frame = {x: 0, y: 0, z: 0, rot: 0};
 
@@ -191,7 +191,7 @@ export class OceanTrafficView {
     constructor() {
         this.group.name = "ocean-traffic";
         const counts = new Map<BoatKind, number>();
-        for (const route of BOAT_ROUTES) counts.set(route.kind, (counts.get(route.kind) ?? 0) + 1);
+        for (const route of boatRoutes()) counts.set(route.kind, (counts.get(route.kind) ?? 0) + 1);
         const material = (this.material = floatingMaterial(propMaterial(), true));
         const geometries: Record<BoatKind, () => BufferGeometry> = {speedboat: speedboatGeometry, sailboat: sailboatGeometry, ferry: ferryGeometry};
         for (const [kind, count] of Array.from(counts)) {
@@ -203,7 +203,7 @@ export class OceanTrafficView {
             this.hulls.set(kind, mesh);
             this.group.add(mesh);
         }
-        this.wakes = new InstancedMesh(wakeGeometry(), new MeshLambertMaterial({vertexColors: true, emissive: 0x2a3034, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}), BOAT_ROUTES.length);
+        this.wakes = new InstancedMesh(wakeGeometry(), new MeshLambertMaterial({vertexColors: true, emissive: 0x2a3034, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}), boatRoutes().length);
         this.wakes.name = "ocean-wakes";
         this.wakes.frustumCulled = false;
         // (After the sea's surface, renderOrder 2: foam on the water.)
@@ -217,7 +217,7 @@ export class OceanTrafficView {
         if (!visible) return;
         const used = new Map<BoatKind, number>();
         const sea = ARK_ENV.seaLevel.value;
-        BOAT_ROUTES.forEach((route, i) => {
+        boatRoutes().forEach((route, i) => {
             const fix = boatFix(route, seconds);
             const kind = route.kind;
             const k = used.get(kind) ?? 0;

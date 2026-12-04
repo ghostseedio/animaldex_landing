@@ -23,7 +23,7 @@
  * Pure: no three.js.
  */
 
-import {hashString} from "@/ark-scene/world";
+import {arkWorld, hashString} from "@/ark-scene/world";
 import {waterMotion, type SpeciesDepth} from "@/ark-scene/sea-depth";
 
 /** A loop of open water: an ellipse about (x, z), `rx` along its own axis turned `turn` (radians, from +x toward +z), `rz` across it. */
@@ -51,6 +51,28 @@ export const OCEAN_LOOPS: readonly OceanLoop[] = [
     // Off its north coast.
     {id: "north", x: -30, z: -345, rx: 140, rz: 45, turn: 0}
 ];
+
+/**
+ * The v3 world's loops (the v3 wild island reaches about 390 m east and 400 m south; the v3 town is at (898, −372)).
+ * On v3 the v2 loops ran over the wild island: 5 of 6 had points on land. The owner's boats bug, 12-04, was the same
+ * thing. Each loop here is moved to the nearest place (within 200 m) where the same rules hold over the v3 ground:
+ * 25 m of water, no land within 30 m, inside the camera's reach over the sea (its margin is
+ * max(OCEAN_VIEW_MARGIN, SEA_FLIGHT_REACH), as `keepInCapsule` in `index.ts`). Same ids, same order, so a species
+ * keeps its loop (lane CALLS for coordinator 70, 12-05; checked by `ark-boats-v3.test.ts`).
+ */
+export const OCEAN_LOOPS_V3: readonly OceanLoop[] = [
+    {id: "strait", x: 334, z: -169, rx: 50, rz: 120, turn: -0.393},
+    {id: "strait_south", x: 401, z: 149, rx: 80, rz: 50, turn: 0},
+    {id: "strait_north", x: 215, z: -360, rx: 55, rz: 45, turn: 0},
+    {id: "west", x: -465, z: 35, rx: 50, rz: 125, turn: 0},
+    {id: "south", x: -3, z: 465, rx: 150, rz: 40, turn: 0},
+    {id: "north", x: -27, z: -455, rx: 140, rz: 45, turn: 0}
+];
+
+/** The open ocean's loops for the world in use. */
+export function oceanLoops(): readonly OceanLoop[] {
+    return arkWorld() === "v3" ? OCEAN_LOOPS_V3 : OCEAN_LOOPS;
+}
 
 /** The order species are dealt to loops: the strait twice (the water between the islands is where they are looked for). */
 const LOOP_DEAL: readonly number[] = [0, 0, 1, 2, 3, 4, 5];
@@ -86,7 +108,7 @@ const unit = (key: string): number => (hashString(key) % 100000) / 100000;
 
 /** A species' loop (its pod keeps together on it). */
 export function oceanLoopOf(slug: string): OceanLoop {
-    return OCEAN_LOOPS[LOOP_DEAL[Math.floor(unit(`ocean-loop#${slug}`) * LOOP_DEAL.length) % LOOP_DEAL.length]];
+    return oceanLoops()[LOOP_DEAL[Math.floor(unit(`ocean-loop#${slug}`) * LOOP_DEAL.length) % LOOP_DEAL.length]];
 }
 
 /** A cruising swimmer's speed (m/s) for its drawn length: a whale's steady 1.6 m/s, a 1 m fish's 0.7. */

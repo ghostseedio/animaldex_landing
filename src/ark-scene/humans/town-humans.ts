@@ -27,7 +27,7 @@ import {MILLPOND, townPlan, type TownPlan} from "@/ark-scene/islands/town/plan";
 import {inBox, inPoly, local, segmentDistance, type Pt} from "@/ark-scene/islands/town/geom";
 import {solidDistance, townSolids} from "@/ark-scene/islands/town/solids";
 import {PARK_BENCH_RING} from "@/ark-scene/islands/town/render/scenery";
-import {BOAT_ROUTES, boatFix} from "@/ark-scene/ocean-traffic";
+import {boatFix, boatRoutes} from "@/ark-scene/ocean-traffic";
 import {PavementWalks, type PaveKind} from "@/ark-scene/humans/pavements"; // p5 (humans, pavements)
 import {heelPose, type DogWalks, type HeelPose} from "@/ark-scene/humans/dog-walks"; // p5 (humans, dogs)
 import {bridgeHeight} from "@/ark-scene/islands/town/canal-bridges"; // p5 (humans, pavements)
@@ -388,7 +388,7 @@ export function assignOut(out: readonly string[], clock: TownClock, sites: TownH
     const order = out.slice().sort((a, b) => humanUnit(`${a}#${clock.day}#${block}#go`) - humanUnit(`${b}#${clock.day}#${block}#go`) || (a < b ? -1 : 1));
     const result = new Map<string, OutWhat>();
     const h = clock.hours;
-    const boats = h >= 8 && h < 19 ? BOAT_ROUTES.filter((r) => r.kind === "speedboat").length : 0;
+    const boats = h >= 8 && h < 19 ? boatRoutes().filter((r) => r.kind === "speedboat").length : 0;
     let k = 0;
     for (let b = 0; b < boats && k < order.length; b++) result.set(order[k++], {kind: "boat", boat: b, seat: 0});
     for (let c = 0; c < cars && k < order.length; c++) {
@@ -1112,7 +1112,7 @@ export class TownHumans {
                     break;
                 }
                 case "boat": {
-                    const route = BOAT_ROUTES.filter((r) => r.kind === "speedboat")[what.boat];
+                    const route = boatRoutes().filter((r) => r.kind === "speedboat")[what.boat];
                     if (!route) break;
                     const fix = boatFix(route, this.options.boatSeconds?.() ?? seconds);
                     const p = helmSeat(fix, Math.min(fix.speed / route.speed, 1), this.options.seaLevel?.() ?? 0, scale);

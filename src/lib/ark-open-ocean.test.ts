@@ -5,7 +5,7 @@ import {ARK_ISLANDS, townWorldOrigin} from "@/ark-scene/islands";
 import {townHeight} from "@/ark-scene/islands/town/ground";
 import {speciesDepth} from "@/ark-scene/sea-depth";
 import {loopPoint, OCEAN_LOOPS, OCEAN_VIEW_MARGIN, OCEAN_WANDER, oceanFix, roamsOpenOcean} from "@/ark-scene/open-ocean";
-import {BOAT_ROUTES, boatFix} from "@/ark-scene/ocean-traffic";
+import {BOAT_ROUTES, boatFix, boatRoutes} from "@/ark-scene/ocean-traffic";
 import {OPEN_CLARITY, openWaterClarity, underwaterLook} from "@/ark-scene/sea-look";
 import {SHADE_GONE, SHADE_MOST_ALPHA, shadeAlpha, shadeGeometry} from "@/ark-scene/ocean-shadows";
 
@@ -99,7 +99,8 @@ test("open ocean: an animal is always over deep water, never on land or inside a
 test("boats: every route is on water (2.5 m or deeper, no land within 12 m) but the ferry's landings; they move on the shared clock", () => {
     const t0 = Date.UTC(2026, 10, 16, 12) / 1000;
     const kinds = new Set<string>();
-    for (const route of BOAT_ROUTES) {
+    assert.equal(boatRoutes(), BOAT_ROUTES, "the v2 world's boats (v3's: ark-boats-v3.test.ts)");
+    for (const route of boatRoutes()) {
         kinds.add(route.kind);
         let moved = 0;
         let prev = boatFix(route, t0);
