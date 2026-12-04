@@ -273,6 +273,12 @@ class HeightLattice {
         if (i < 0 || j < 0 || i >= this.n - 1 || j >= this.n - 1) return groundHeight(x, z);
         const u = fx - i;
         const v = fz - j;
+        // (PERF 12-04: on a corner the blend is the corner itself, to the bit, so its neighbours are not worked out for
+        // it: the walk grid's cell middles all fall on corners. A ±0 corner takes the blend, whose sum may turn -0 to 0.)
+        if (u === 0 && v === 0) {
+            const at = this.corner(i, j);
+            if (at !== 0) return at;
+        }
         const a = this.corner(i, j);
         const b = this.corner(i + 1, j);
         const c = this.corner(i, j + 1);
