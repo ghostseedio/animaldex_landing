@@ -1684,6 +1684,9 @@ export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
     upend: {clips: ["dabble", "upend"], play: "loop"},
     scan: {clips: ["scan"], play: "loop"},
     peck: {clips: ["graze"], play: "loop"},
+    // (EATING gap G, owner 12-05: a flamingo filter-feeds with its head upside down at its feet, swinging it side to side:
+    // its rig's filter_feed, `filter_feed.py` in lane RIG-FIX; a spoonbill's or an avocet's sweep its graze, as before.)
+    sweep: {clips: ["filter_feed", "graze"], play: "loop"},
     // (EATING gap A, owner 12-05: a hand-feeder, a squirrel or a rat, sits up and eats its food held to its mouth: its rig's
     // eat_hold, from the sit where it has one, `baseStep`.)
     eat: {clips: ["eat_hold", "graze"], play: "loop"},
@@ -1740,7 +1743,6 @@ export const RECIPE_CLIPS: Readonly<Record<string, RecipeClipRule>> = {
  */
 export const RECIPE_FALLBACK: Readonly<Record<string, string>> = {
     crouch: "pause",
-    sweep: "peck",
     drum: "peck",
     yawn: "rest",
     freeze: "pause",

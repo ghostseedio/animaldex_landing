@@ -436,6 +436,8 @@ import {MouthCarry} from "@/ark-scene/mouth-carry";
 import {limpSide, mealOnStage, mealScript, DRINK_REACH, type MealCatch} from "@/ark-scene/meal-acts";
 import {heldAt, loadMouths, mouthOf, mouthWorld, reachPitch, type HeadBone, type MouthWorld} from "@/ark-scene/meal-mouth";
 import {chewChannel, chewNow, chewSeed, jawUniform} from "@/ark-scene/chew";
+import {trunkChannel, trunkCurlAt, trunkFeeding, trunkShapeOf, trunkUniform} from "@/ark-scene/trunk-feed";
+import {FeedTongues, feedTongueOf, tongueStrikeAt, tongueTarget, type FeedTongueDraw, type FeedTongueStyle, type TongueMode} from "@/ark-scene/feed-tongue";
 import {feedGuildOf, feedSeed, pickAt, pickPose, type FeedGuild} from "@/ark-scene/fish-feed";
 import {PeacockFans, TRAIN_FAN_CLIP, TRAIN_FAN_KINDS, trainFanOpen, trainRattle} from "@/ark-scene/peacock-fan";
 import {BEETLE_FLIGHT_CLIPS, BeetleWings, beetleOpen} from "@/ark-scene/beetle-wings";
@@ -707,6 +709,19 @@ function setJaw(material: Material | Material[], slug: string, fallback: string,
     return true;
 }
 
+/** EATING gap H (`trunk-feed.ts`): an elephant's trunk set on its material (once). */
+function setTrunk(material: Material | Material[], shape: readonly [number, number, number, number, number, number]): boolean {
+    const m = Array.isArray(material) ? material[0] : material;
+    const u = m?.userData?.arkUniforms as Record<string, {value: unknown}> | undefined;
+    const x = u?.arkTrunkX?.value as Vector4 | undefined;
+    if (!u || !x) return false;
+    if (x.z > 0.5) return true;
+    const t = trunkUniform(shape);
+    (u.arkTrunk.value as Vector4).set(...t.a);
+    x.set(...t.b);
+    return true;
+}
+
 /** EATING gap B (`fish-feed.ts`): its feeding guild, worked out once (null: not a fish we feed; a seahorse holds on). */
 function feedOf(entry: Entry, plan: string): FeedGuild | null {
     if (entry.feed === undefined) entry.feed = isSeahorse(entry.animal.model_slug) ? null : feedGuildOf(entry.animal.model_slug, plan || null);
@@ -916,6 +931,8 @@ type Entry = {
     chewSeed?: number;
     /** EATING gap B: its feeding guild as a fish (`feedOf`; undefined until worked out). */
     feed?: FeedGuild | null;
+    /** EATING gap D: its tongue-feeding style (`feedTongueOf`; undefined until worked out). */
+    tongue?: FeedTongueStyle | null;
     /** Its gait (`rig-player.ts` stepGait): its pace and step cycle by the distance it covers, rigged or not. */
     gait?: Gait | null;
     /** A rigged animal on the ground walks about its spot now and then (`stepWander`). */
@@ -1753,6 +1770,8 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const shadows = new ContactShadows();
     // PETS-RIG stage 11: the near snakes' tongues (`snake-tongue.ts`).
     const tongues = new SnakeTongues();
+    // EATING gap D: tongue feeders' tongues (`feed-tongue.ts`).
+    const feedTongues = new FeedTongues();
     // The animal-look pass (`animal-look.ts`): surfaces, wet and dust, eyes, fur shells, close-up skins, contact shadows.
     const look = new AnimalLook({
         scene,
@@ -1768,7 +1787,7 @@ export function mountArk(el: HTMLElement, options: ArkSceneOptions): ArkSceneHan
     const tokens = new IconTokens((slug) => (isArkPlaceholderSlug(slug) ? ARK_PLACEHOLDER_ICON : options.iconUrl(slug)), 2048, ARK_PLACEHOLDER_ICON, renderer);
     const dots = new FindDots();
     const specks = new HerdSpecks();
-    scene.add(tongues.mesh);
+    scene.add(tongues.mesh, feedTongues.tube, feedTongues.pad);
     scene.add(shadows.mesh, rings.mesh, tokens.mesh, dots.mesh, specks.meshes["four-legged"].mesh, specks.meshes.oval.mesh);
 
     const post = new ArkPost(renderer, scene, camera, tier);
@@ -8411,7 +8430,8 @@ const walkOf = (slug: string): number => {
         // While the reactive layer has it watching something (the camera, a predator, its kin), it stops feeding and lifts
         // its head: its idle, the look turning the head.
         const watching = Boolean(entry.reactive && entry.reactive.headWeight > 0.3 && WATCHING_ACTIONS.has(entry.reactive.action));
-        const headDown = (name: string | null) => name === "graze" || name === "browse" || name === "scan";
+        // (EATING gap G: and a flamingo's filter_feed, its head upside down at its feet.)
+        const headDown = (name: string | null) => name === "graze" || name === "browse" || name === "scan" || name === "filter_feed";
         // A recipe's named state where a clip expresses it (`RECIPE_CLIPS`; docs/ark/rig-player.md): a travel state by the
         // distance it covers while it moves, a one-shot (into or out of the water, a take-off, a shake) from its start, a
         // hold when nothing else plays. Otherwise its block's beat (below) plays.
@@ -9391,6 +9411,7 @@ const walkOf = (slug: string): number => {
             shadowList.push({x: x + (fall.x * along) / 2, y, z: z + (fall.z * along) / 2, width: across * 0.8, length: reach * 0.9, yaw: Math.atan2(fall.x, fall.z), strength: strength * (1 - cover), contact: true, retired: true});
         };
         const tongueList: TongueDraw[] = [];
+        const feedTongueList: FeedTongueDraw[] = [];
         const ringList: Ring[] = [];
         const dotList: FindDot[] = [];
         counts = {near: 0, far: 0, token: 0, herdFigures: 0, herdSpecks: 0, rigged: 0, restingFigures: 0, restingSpecks: 0};
@@ -10287,14 +10308,47 @@ const walkOf = (slug: string): number => {
             }
             // Lane L2's body channel (w): a swimmer's or a crawler's wave by the distance it moved (near only).
             if (lookAttr) lookAttr.setW(index, level === "near" && !reducedMotion ? l2BodyChannel(l2Of(entry, model.behaviour?.plan), where.x, where.base, where.z, frameDt, entry.length, Boolean(where.water) || (where.afloat && where.base < 0)) : 0);
+            // EATING gap H (`trunk-feed.ts`, owner 12-05): an elephant at a bite or a meal plucks with its trunk and curls it up
+            // to its mouth (in the jaw's channel, before the jaw: it chews between trunkfuls).
+            const trunkShape = lookAttr && level === "near" && !reducedMotion && !entry.steered && lookAttr.getW(index) === 0 ? trunkShapeOf(animal.model_slug) : null;
+            if (trunkShape && lookAttr && trunkFeeding({beat: entry.sched?.pose?.beat, doing: entry.sched?.pose?.doing, meal: act?.meal, asleep: Boolean(slept) || Boolean(entry.state?.asleep)})) {
+                const curl = trunkCurlAt(worldMs() / 1000, (entry.chewSeed ??= chewSeed(animal.id)));
+                if (curl > 0.001 && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, false) && setTrunk(mesh.material, trunkShape)) lookAttr.setW(index, trunkChannel(curl));
+            }
             // EATING gap C (`chew.ts`, owner 12-05): its jaw chews (between bites as it grazes, at a meal, and a resting
             // ruminant chewing its cud), in the body channel when nothing else uses it (near only).
             if (lookAttr && level === "near" && !reducedMotion && lookAttr.getW(index) === 0) {
                 const chew = chewNow({slug: animal.model_slug, plan: model.behaviour?.plan, beat: entry.steered ? null : entry.sched?.pose?.beat, doing: entry.steered ? null : entry.sched?.pose?.doing, clip: entry.rig?.now.name, asleep: Boolean(slept) || Boolean(entry.state?.asleep), meal: act?.meal, t: worldMs() / 1000, seed: (entry.chewSeed ??= chewSeed(animal.id))});
                 if (chew && setJaw(mesh.material, drawSlug(entry), animal.model_slug, model.facing ?? 0, chew.style === "rasp")) lookAttr.setW(index, chewChannel(chew.style, chew.gain));
             }
+            // EATING gap D (`feed-tongue.ts`, owner 12-05): a tongue feeder shows its tongue: a frog's or a toad's flip at a
+            // feeding pick or sitting in wait, a chameleon's shot, an agamid's lick, a pangolin's or an echidna's probing,
+            // and at a hunt's strike out to its prey (near, awake, standing, within the snakes' tongue distance).
+            const tongueStyle = entry.tongue === undefined ? (entry.tongue = feedTongueOf(animal.model_slug)) : entry.tongue;
+            if (tongueStyle && level === "near" && !reducedMotion && !entry.steered && !slept && !entry.state?.asleep) {
+                const pose = entry.sched?.pose;
+                const strike = act?.role === "hunter" && act.state === "strike" && act.with ? act : null;
+                const walking = Boolean(pose?.moving) || Boolean(entry.wander?.walking);
+                const mode: TongueMode | null = strike ? "strike" : act || walking ? null : pose?.beat === "peck" || (tongueStyle === "probe" && (state?.now.name === "dig" || state?.now.name === "root_dig")) ? "forage" : pose?.doing === "rest" || pose?.doing === "watch" || pose?.doing === "bask" || pose?.doing === "perch" ? "wait" : null;
+                const tongueSeed = (entry.chewSeed ??= chewSeed(animal.id));
+                const now = mode ? tongueStrikeAt(tongueStyle, mode, epochNow, tongueSeed) : null;
+                const tongueMouth = now ? mouthOf(drawSlug(entry)) ?? mouthOf(animal.model_slug) : null;
+                if (now && !tongueMouth) void loadMouths();
+                if (now && tongueMouth && Math.hypot(where.x - camera.position.x, where.base - camera.position.y, where.z - camera.position.z) < TONGUE_DRAW_M) {
+                    const mw = mouthWorld(tongueMouth, matrix, lookAttr ? [lookAttr.getX(index), lookAttr.getY(index), lookAttr.getZ(index)] : null, rig?.look ?? null, null);
+                    // (Its root at the front of its mouth.)
+                    const root = {x: mw.x + mw.fx * mw.half * 0.8, y: mw.y + mw.fy * mw.half * 0.8, z: mw.z + mw.fz * mw.half * 0.8};
+                    const preyPose = strike ? entryById.get(strike.with!)?.act ?? null : null;
+                    const prey = preyPose ? {x: preyPose.x, y: preyPose.base + 0.012, z: preyPose.z} : null;
+                    if (!strike || prey) {
+                        const aim = tongueTarget(tongueStyle, root, {x: mw.fx, y: mw.fy, z: mw.fz}, entry.length, where.water || where.afloat ? null : where.base, now.slot, tongueSeed, prey);
+                        feedTongueList.push({x: root.x, y: root.y, z: root.z, tx: aim.x, ty: aim.y, tz: aim.z, out: now.out, style: tongueStyle, length: entry.length});
+                    }
+                }
+            }
             // Grazing or browsing on its rig, the head stays where the clip puts it: the look only turns it sideways.
-            if (lookAttr && !forcedLook && rig && state && (state.now.name === "graze" || state.now.name === "browse")) lookAttr.setY(index, 0);
+            // (And a flamingo's filter_feed: a pitch would turn its upside-down head out of the water.)
+            if (lookAttr && !forcedLook && rig && state && (state.now.name === "graze" || state.now.name === "browse" || state.now.name === "filter_feed")) lookAttr.setY(index, 0);
             // EATING: a meal's head over all that (`ActPose.head`: a pelican's tipped back to swallow, a heron's toss, a
             // raptor's tug), within its plan's limits; and its mouth as drawn, for its catch to be held there (`atMouth`).
             const eatingNear = act?.meal === "eating" && level === "near";
@@ -10632,6 +10686,7 @@ const walkOf = (slug: string): number => {
         dots.set(dotList);
         shadows.set(shadowList);
         tongues.set(tongueList);
+        feedTongues.set(feedTongueList);
         rings.set(ringList);
         perf.lap("herds");
     };

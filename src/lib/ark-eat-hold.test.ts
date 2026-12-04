@@ -39,3 +39,11 @@ test("held to its mouth, it gnaws", () => {
     assert.deepEqual(chewNow({...base, clip: "eat_hold"}), {style: "gnaw", gain: 1});
     assert.equal(chewNow({...base, clip: "graze"}), null);
 });
+
+test("EATING gap G: a flamingo's sweep is its filter_feed (head upside down at its feet); a spoonbill's its graze, as before", () => {
+    const flamingo = (n: string) => ["idle", "walk", "filter_feed", "rest_one_leg"].includes(n);
+    const spoonbill = (n: string) => ["idle", "walk", "graze"].includes(n);
+    assert.deepEqual(recipeClip("sweep", flamingo), {name: "filter_feed", play: "loop"});
+    assert.deepEqual(recipeClip("sweep", spoonbill), {name: "graze", play: "loop"});
+    assert.equal(recipeClip("sweep", (n) => n === "idle"), null);
+});

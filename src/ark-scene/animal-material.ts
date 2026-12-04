@@ -231,6 +231,9 @@ uniform float arkDroop;
 // soft band, on).
 uniform vec4 arkJaw;
 uniform vec4 arkJawX;
+// EATING gap H (trunk-feed.ts): an elephant's trunk: (root y, axis z, straight length, bend radius), (cut z, length, on, 0).
+uniform vec4 arkTrunk;
+uniform vec4 arkTrunkX;
 uniform float motionKind;
 uniform float motionAxis;
 uniform float motionAmp;
@@ -412,7 +415,26 @@ if (arkLook.w <= -1.0 && arkJawX.w > 0.5) {
         * (1.0 - smoothstep(jawTop - jawBand * 0.5, jawTop + jawBand * 0.5, transformed.y))
         * smoothstep(arkJaw.z - 3.0 * max(arkJaw.x - arkJaw.z, jawBand) - jawBand, arkJaw.z - 3.0 * max(arkJaw.x - arkJaw.z, jawBand), transformed.y)
         * (1.0 - smoothstep(arkJawX.y, arkJawX.y * 1.4, abs(transformed.x - arkJawX.x)));
-    if (chewStyle > 4.5) {
+    if (chewStyle > 5.5) {
+        // (EATING gap H, trunk-feed.ts trunkBend: an elephant's trunk, below its root and in front of its forelegs, hangs
+        // straight to its bend, turns round it by pi * the gain, and runs on straight: curled fully, its tip at its mouth.)
+        if (arkTrunkX.z > 0.5 && transformed.y < arkTrunk.x && transformed.z > arkTrunkX.x && arkTrunk.x - transformed.y > arkTrunk.z) {
+            float trTh = 3.14159265 * chewGain;
+            float trR = max(arkTrunk.w, 1e-4);
+            float trDz = transformed.z - arkTrunk.y;
+            float trArc = trR * trTh;
+            float trSb = arkTrunk.x - transformed.y - arkTrunk.z;
+            float trPh = trSb <= trArc ? trSb / trR : trTh;
+            float trCy = arkTrunk.x - arkTrunk.z - trR * sin(trPh);
+            float trCz = arkTrunk.y - trR * (1.0 - cos(trPh));
+            if (trSb > trArc) {
+                trCy -= (trSb - trArc) * cos(trTh);
+                trCz -= (trSb - trArc) * sin(trTh);
+            }
+            transformed.y = trCy - trDz * sin(trPh);
+            transformed.z = trCz + trDz * cos(trPh);
+        }
+    } else if (chewStyle > 4.5) {
         // (rasp: a snail's or a slug's radula: round the mouth (a ball of arkJawX.y about it), the head's underside pushed
         // out forward and down and drawn back, quick out, slow back.)
         float raspIn = 1.0 - smoothstep(arkJawX.y * 0.4, arkJawX.y, distance(transformed, vec3(arkJawX.x, arkJaw.z, arkJaw.y)));
@@ -707,6 +729,9 @@ export function animalMaterial(options: AnimalMaterialOptions): MeshStandardMate
         // EATING gap C: the jaw (off until the scene sets it from the model's mouth, `chew.ts` jawUniform).
         arkJaw: {value: new Vector4(0, 0, 0, 0)},
         arkJawX: {value: new Vector4(0, 0, 0, 0)},
+        // EATING gap H: an elephant's trunk (off until the scene sets it, `trunk-feed.ts` trunkUniform).
+        arkTrunk: {value: new Vector4(0, 0, 0, 0)},
+        arkTrunkX: {value: new Vector4(0, 0, 0, 0)},
         ...Object.fromEntries(Object.entries(motion).map(([key, value]) => [key, {value}])),
         ...Object.fromEntries(Object.entries(options.bodyMotion ?? L2_BODY_NONE).map(([key, value]) => [key, {value}])),
         // 3.3 batch (A): the model's own box for its defence move (z from and to, y from and to; half its width).

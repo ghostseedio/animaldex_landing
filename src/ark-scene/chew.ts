@@ -42,9 +42,18 @@ const GASTROPOD = /(^|-)(snail|grovesnail|tigersnail|slug|periwinkle|whelk|conch
 const EQUID = /(^|-)(horse|donkey|zebra|ass|onager|kiang|tapir|rhinoceros|rhino|pony|mule)(-|$)/;
 const GNAWER = /(^|-)(rabbit|hare|cottontail|jackrabbit|squirrel|chipmunk|marmot|groundhog|woodchuck|prairie-dog|rat|mouse|hamster|gerbil|guinea-pig|capybara|coypu|nutria|agouti|paca|porcupine|degu|chinchilla|beaver|vole|lemming|dormouse|pika|cavy|mara|jerboa|gopher|hyrax|wombat|wallaby|kangaroo|quokka|pademelon)(-|$)/;
 
+/**
+ * Not a mammal, whatever its name says: by its body plan, or by what its name ends in (the devil's coach-horse is a beetle,
+ * the eastern rat snake a snake, the horse-fly, the deer tick, the camel spider, the horse mackerel; the names alone had
+ * the beetle chewing like a horse, 12-05).
+ */
+const NOT_MAMMAL_PLAN = new Set(["bird", "flying_bird", "walking_bird", "reptile", "snake", "turtle", "legless", "frog", "amphibian", "fish", "eel", "ray", "insect", "flying_insect", "arthropod", "arachnid", "jellyfish", "cephalopod_jelly", "cetacean", "invertebrate", "mollusc", "crustacean"]);
+const NOT_MAMMAL_END = /-(beetle|fly|flies|tick|mite|snake|viper|python|boa|cobra|lizard|gecko|skink|spider|scorpion|crab|shrimp|lobster|fish|mackerel|shark|ray|eel|bird|moth|butterfly|bug|wasp|bee|ant|killer|mantis|frog|toad|newt|salamander|worm|millipede|centipede|weevil|cricket|hopper|louse|flea)$/;
+
 /** The kind's chewing style, or null for a kind that does not chew (birds, reptiles, fish, insects ...). */
 export function chewStyleOf(slug: string, plan: string | null | undefined): Exclude<ChewStyle, "cud"> | null {
     if (GASTROPOD.test(slug)) return "rasp";
+    if ((plan && NOT_MAMMAL_PLAN.has(plan)) || NOT_MAMMAL_END.test(slug)) return null;
     if (RUMINANT.test(slug)) return "grind";
     if (EQUID.test(slug)) return "ellipse";
     if (GNAWER.test(slug)) return "gnaw";
@@ -54,7 +63,7 @@ export function chewStyleOf(slug: string, plan: string | null | undefined): Excl
 
 /** Ruminants (and camelids) chew the cud. */
 export function chewsCud(slug: string): boolean {
-    return RUMINANT.test(slug);
+    return RUMINANT.test(slug) && !NOT_MAMMAL_END.test(slug);
 }
 
 /** Rumination's rhythm: in a period of this many seconds it ruminates the first `CUD_ON_S`, then rests still. */

@@ -28,6 +28,16 @@ test("each kind chews in its own style; birds, reptiles and fish do not chew", (
     // (A word inside another is not a match: a "horseshoe crab" is no horse, a "seahorse" chews nothing.)
     assert.equal(chewStyleOf("atlantic-horseshoe-crab", "arthropod"), null);
     assert.equal(chewStyleOf("lined-seahorse", "fish"), null);
+    // Not a mammal whatever its name: by its plan, and by its name's end where the plan is not known (12-05: the devil's
+    // coach-horse beetle chewed like a horse).
+    for (const slug of ["devils-coach-horse-beetle", "eastern-rat-snake", "horse-fly", "deer-tick", "camel-spider", "horse-mackerel", "cow-killer", "killdeer"]) {
+        assert.equal(chewStyleOf(slug, null), null, slug);
+        assert.equal(chewsCud(slug), false, slug);
+    }
+    assert.equal(chewStyleOf("devils-coach-horse-beetle", "insect"), null);
+    assert.equal(chewStyleOf("eastern-rat-snake", "snake"), null);
+    assert.equal(chewStyleOf("mouse-deer", "quadruped"), "grind");
+    assert.equal(chewStyleOf("leopard-slug", null), "rasp");
     assert.ok(chewsCud("domestic-goat") && chewsCud("alpaca"));
     assert.ok(!chewsCud("domestic-horse") && !chewsCud("eastern-cottontail"));
 });
