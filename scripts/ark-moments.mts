@@ -43,7 +43,7 @@ const {values} = parseArgs({
         only: {type: "string"},
         lean: {type: "boolean", default: false},
         upload: {type: "boolean", default: false},
-        "max-seconds": {type: "string", default: "25"}
+        "max-seconds": {type: "string", default: "20"}
     }
 });
 
