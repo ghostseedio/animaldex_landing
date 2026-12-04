@@ -44,7 +44,7 @@ import {daylightAt, type ArkDaylight} from "@/lib/ark-daylight";
 import {equirectSkyLight, generatedSkyLight, type Rgb} from "@/ark-scene/sky-light";
 import {ARK_SUN_SHADOW, sunSpread} from "@/ark-scene/shadow-soft";
 import {ARK_PLANAR} from "@/ark-scene/planar-shadows";
-import {airAt, setAir} from "@/ark-scene/air";
+import {ARK_AIR, airAt, setAir} from "@/ark-scene/air";
 import {DAY as DAY_GRADE, GRADE_IN_LIGHTS, gradeAt, setGrade} from "@/ark-scene/grade";
 import {ArkSunGlowMesh, sunGlowAt} from "@/ark-scene/sun-glow";
 
@@ -192,6 +192,31 @@ void main() {
     #include <colorspace_fragment>
 }`;
 
+/**
+ * Lane LOOK (coordinator 70, 12-04): the sky's lowest few degrees fade into the air's own haze (`air.ts`: the hour's haze
+ * colour, the sun's light toward it), the colour the far sea and land go to: the horizon a soft meeting of sea and sky
+ * rather than a hard line where the sea's haze met a brighter sky. The sun's disc stays. Only on the sky seen, not the
+ * copy the sky's light is made from (the light is as it was).
+ */
+export function hazeTheHorizon(material: ShaderMaterial) {
+    material.uniforms.arkAir = ARK_AIR;
+    const at = "gl_FragColor = vec4( retColor, 1.0 );";
+    if (!material.fragmentShader.includes(at) || material.fragmentShader.includes("arkHorizonHaze")) return;
+    material.fragmentShader = "uniform vec4 arkAir[ 6 ];\n" + material.fragmentShader.replace(
+        at,
+        [
+            "vec3 arkHorizonHaze = arkAir[ 0 ].rgb + arkAir[ 1 ].rgb * pow( max( dot( direction, normalize( arkAir[ 2 ].xyz ) ), 0.0 ), 8.0 );",
+            "float arkHorizonBand = arkAir[ 0 ].w * 0.7 * ( 1.0 - smoothstep( -0.004, 0.035, direction.y ) );",
+            // (Toward the sun the sky's own glow is the horizon: a sunset's red band is kept.)
+            "arkHorizonBand *= 1.0 - 0.85 * pow( max( dot( direction, normalize( arkAir[ 2 ].xyz ) ), 0.0 ), 3.0 );",
+            "arkHorizonBand *= 1.0 - 0.85 * smoothstep( sunAngularDiameterCos - 0.00004, sunAngularDiameterCos, cosTheta );",
+            "retColor = mix( retColor, arkHorizonHaze, arkHorizonBand );",
+            at
+        ].join("\n")
+    );
+    material.needsUpdate = true;
+}
+
 export class ArkLighting {
     readonly sky: Sky;
     readonly sun: DirectionalLight;
@@ -251,6 +276,7 @@ export class ArkLighting {
         this.sky.material.uniforms.mieDirectionalG.value = SKY_SETTINGS.mieDirectionalG;
         this.sky.frustumCulled = false;
         this.sky.renderOrder = -10;
+        hazeTheHorizon(this.sky.material);
 
         this.nightMaterial = new ShaderMaterial({
             vertexShader: NIGHT_VERTEX,

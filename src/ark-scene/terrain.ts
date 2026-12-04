@@ -1168,6 +1168,23 @@ void main() {
     float sunCeiling = mix(0.4, 30.0, 1.0 - smoothstep(60.0, 260.0, distanceToEye));
     sunOnWater = sunCeiling * (1.0 - exp(-sunOnWater / sunCeiling));
     colour += sunColor * sunOnWater * arkCloudShade(vWorld) * sunLit;
+    // Lane LOOK (coordinator 70, 12-04): a low sun's (or moon's) glitter path. Out where the waves fade to a mirror its
+    // reflection was one spot on the horizon; the sea's facets, tilted every way by the wind (Cox and Munk: their slopes'
+    // spread grows with it), each throw the light into the eye somewhere along a column toward it: a long path of light
+    // coming in over the water, smooth far off, broken into sparkles near by. None with the light high or set.
+    float lowLight = smoothstep(-0.01, 0.04, sunDirection.y) * (1.0 - smoothstep(0.22, 0.55, sunDirection.y));
+    if (lowLight > 0.0) {
+        vec3 halfway = normalize(view + sunDirection);
+        float tilt2 = dot(halfway.xz, halfway.xz) / max(halfway.y * halfway.y, 1e-4);
+        float path = exp(-tilt2 / (0.02 + 0.03 * windStrength)) * lowLight;
+        if (path > 0.002) {
+            vec2 sp = vWorld.xz * 0.85 + vec2(arkTime * 0.45, -arkTime * 0.31);
+            float twinkle = smoothstep(0.5, 0.9, arkNoise(sp)) + 0.7 * smoothstep(0.55, 0.92, arkNoise(sp * 2.3 + 7.1));
+            float broken = mix(0.7, twinkle * 1.5, 1.0 - smoothstep(150.0, 900.0, distanceToEye));
+            // (Golden: the path is the sun's light off the water, deeper in colour than the disc.)
+            colour += sunColor * vec3(1.0, 0.86, 0.62) * path * broken * 1.8 * (1.0 - fresh * 0.6) * arkCloudShade(vWorld) * sunLit;
+        }
+    }
 
     // Foam: lines that run up the shore and fade, broken by noise; a lacy edge where water meets land.
     float shore = 1.0 - smoothstep(0.0, 1.5, depth);
