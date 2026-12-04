@@ -448,6 +448,7 @@ import {selectAim, selectionPins, selectionSurvives} from "@/ark-scene/selection
 import {arkNowMs, arkPinnedMs, arkServerClock, arkSyncClock} from "@/ark-scene/shared-clock";
 import {ContinuityCounter, continuityStep, type ContinuityState} from "@/ark-scene/continuity";
 import {RELEASE_HOLD_S, releasePose, releaseWalk, type ReleaseKept} from "@/ark-scene/positions/release-path";
+import {releaseFlight} from "@/ark-scene/positions/release-flight";
 import {planRunning} from "@/ark-scene/plan-hold";
 import {dotBetween, dotFollowed, type DotTrack} from "@/ark-scene/dot-follow";
 import {detectionRange, homeOf, sheetOf, type Atlas} from "@/ark-scene/positions/positions";
@@ -763,6 +764,8 @@ type Entry = {
      * the shared clock's epoch s, and the rule is the server's (`positions/release-path.ts`); a server rest overrides it.
      */
     left?: {x: number; z: number; base: number; yaw: number; wet: boolean; at: number; mode: string | null} | null;
+    /** PC-FEEL (CALLS via coordinator 70, 12-05): released, flying home along its walk back (`releaseFlight`): drawn in the air. */
+    releaseFlying?: boolean;
     held?: boolean;
     /** In a replay only: an animal that is gone now (eaten, or died), standing in until its act. */
     ghost?: boolean;
@@ -3348,7 +3351,7 @@ const walkOf = (slug: string): number => {
                 own.pose = {...own.pose, x: dotAt.x, y: dotAt.y, z: dotAt.z};
             }
         } else if (own.dot) own.dot = undefined;
-        const target = own.pose.aloft ? 1 : 0;
+        const target = own.pose.aloft || entry.releaseFlying ? 1 : 0;
         entry.air += (target - entry.air) * Math.min(dt * 6, 1);
         if (Math.abs(target - entry.air) < 0.002) entry.air = target;
     };
@@ -7255,6 +7258,14 @@ const walkOf = (slug: string): number => {
         const sheet = releaseAtlas ? sheetOf(releaseAtlas, entry.animal.model_slug, townIds.has(entry.animal.id) ? "town" : null) : null;
         return releaseWalk(mode === "fly" || mode === "swim" ? mode : sheet?.move ?? null, sheet?.len ?? entry.trueLength);
     };
+    /** How fast a flyer let go in the air comes down to land where it is (m/s). */
+    const RELEASE_LAND_MS = 1.5;
+    /** How a released animal travels home: as it was let go (flying, swimming), else its kind's own way (the atlas sheet's move). */
+    const releaseMoveOf = (entry: Entry, mode: string | null): string | null => {
+        if (mode === "fly" || mode === "swim") return mode;
+        const sheet = releaseAtlas ? sheetOf(releaseAtlas, entry.animal.model_slug, townIds.has(entry.animal.id) ? "town" : null) : null;
+        return sheet?.move ?? (teleportAbilities(entry.animal.model_slug).canFly ? "fly" : null);
+    };
     /** Its life's place at an epoch second: its schedule's own trip there (pure, memoised by the schedule), else null. */
     const lifeSetOff = new Map<string, {x: number; z: number}>();
     const lifeAt = (entry: Entry, epoch: number): {x: number; z: number} | null => {
@@ -7361,6 +7372,7 @@ const walkOf = (slug: string): number => {
     };
     const poseDrawn = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         const own = poseOwn(entry, model, modelHeight, time);
+        entry.releaseFlying = false;
         if (entry.steered) return own;
         const rest = playerRestOf(entry.animal.id);
         const left = entry.left;
@@ -7378,6 +7390,24 @@ const walkOf = (slug: string): number => {
         // (How far along its walk back: 0 held, 1 home; for its height in the water.)
         const d = Math.hypot(own.x - kept.x, own.z - kept.z);
         const e = at.phase === "hold" || d < 1e-6 ? 0 : Math.min(1, Math.hypot(at.x - kept.x, at.z - kept.z) / d);
+        // (A flyer flies home along the same path, every viewer's (`release-path.ts`): it takes off, flies over the ground at
+        // its cruise and lands at its life's spot; a bee or a bird was held on the ground and walked. CALLS, coordinator 70.)
+        const flyer = !wet && releaseMoveOf(entry, rest ? rest.mode : left!.mode) === "fly";
+        // (Let go in the air, it flies down where it is and lands there for its hold, never dropped to the ground at once.)
+        if (flyer && at.phase === "hold" && keptBase !== null) {
+            const ground = Math.max(heightAt(kept.x, kept.z), 0);
+            const y = Math.max(ground, keptBase - RELEASE_LAND_MS * Math.max(t - kept.at, 0));
+            entry.releaseFlying = y > ground + 0.05;
+            return {...own, x: at.x, z: at.z, base: y, yaw: at.yaw, pitch: 0, roll: 0, afloat: true, underwater: undefined, surface: undefined};
+        }
+        if (flyer && at.phase === "walk") {
+            const lift = releaseFlight(e, d, entry.trueLength);
+            entry.releaseFlying = lift > 0.05;
+            const from = keptBase ?? heightAt(kept.x, kept.z);
+            const ground = Math.max(heightAt(at.x, at.z), 0);
+            const under = from + (Math.max(own.base, ground) - from) * e;
+            return {...own, x: at.x, z: at.z, base: Math.max(under, ground) + lift, yaw: at.yaw, pitch: 0, roll: 0, afloat: true, underwater: undefined, surface: undefined};
+        }
         const base = wet ? (keptBase ?? own.base) + (own.base - (keptBase ?? own.base)) * e : heightAt(at.x, at.z);
         return {...own, x: at.x, z: at.z, base, yaw: at.yaw, pitch: 0, roll: 0, afloat: wet, underwater: undefined, surface: undefined};
     };
