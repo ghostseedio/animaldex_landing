@@ -1,3 +1,4 @@
+import {arkMomentsPerDay} from "@/lib/ark-clips/auto-publish";
 import {NextRequest, NextResponse} from "next/server";
 import {isSupportAdminRequestAuthorized} from "@/lib/support-admin-auth";
 import {listAutomationRuns} from "@/lib/automation-runs";
@@ -25,6 +26,8 @@ export async function GET(request: NextRequest) {
                 runs: shareRuns,
                 nextRunAt: nextTimerRun("social-auto-share", now).toISOString(),
                 disabled: process.env.SOCIAL_AUTO_SHARE_DISABLED?.trim() === "1",
+                // GROWTH: Ark moment drafts published for sharing each day (0: paused).
+                arkMomentsPerDay: arkMomentsPerDay(process.env.SOCIAL_ARK_MOMENTS_PER_DAY),
                 preview
             },
             generate: {

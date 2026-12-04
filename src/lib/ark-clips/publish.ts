@@ -4,6 +4,7 @@ import {arkClipTimeline, arkClipVideoPlan} from "@/lib/ark-clips/captions";
 import type {ArkMarks, ArkShotPlan} from "@/lib/ark-clips/shots";
 import {insertRecordedContentVideo, usedSourceSlugs, uploadToStorage} from "@/lib/content-video/store";
 import {EXPERIMENT_VERSION, type Experiment} from "@/lib/social-lab/arms";
+import type {ArkMomentType} from "@/lib/ark-clips/moment-picker";
 
 /**
  * An Ark clip into the page-video pipeline: the MP4 and its poster in the
@@ -18,8 +19,9 @@ import {EXPERIMENT_VERSION, type Experiment} from "@/lib/social-lab/arms";
 export class ArkClipRefused extends Error {}
 
 /** The hook lab's arm for a clip: its length (the only thing that varies between Ark clips). */
-export function arkClipExperiment(seconds: number): Experiment {
-    return seconds < 19 ? {version: EXPERIMENT_VERSION, length: "short"} : {version: EXPERIMENT_VERSION, length: "medium"};
+export function arkClipExperiment(seconds: number, moment?: ArkMomentType | null): Experiment {
+    const length = seconds < 19 ? "short" : "medium";
+    return moment ? {version: EXPERIMENT_VERSION, length, arkMoment: moment} : {version: EXPERIMENT_VERSION, length};
 }
 
 export function assertPublishable(plan: ArkShotPlan) {
@@ -40,7 +42,7 @@ export async function uploadArkClip(input: {plan: ArkShotPlan; marks: ArkMarks; 
         source_type: "ark",
         source_slug: plan.slug,
         source_title: plan.title,
-        plan: {...arkClipVideoPlan(plan, marks), experiment: arkClipExperiment(input.seconds)},
+        plan: {...arkClipVideoPlan(plan, marks), experiment: arkClipExperiment(input.seconds, plan.moment ?? null)},
         timeline: arkClipTimeline(plan, marks),
         video_path: `${stem}.mp4`,
         poster_path: `${stem}.jpg`,

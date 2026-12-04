@@ -34,7 +34,7 @@ function pausedSummary(paused: PausedEntry[]) {
 }
 
 type Payload = {
-    share: {runs: AutomationRun[]; nextRunAt: string; disabled: boolean; preview: SharePreview};
+    share: {runs: AutomationRun[]; nextRunAt: string; disabled: boolean; arkMomentsPerDay?: number; preview: SharePreview};
     generate: {runs: AutomationRun[]; nextRunAt: string; disabled: boolean; busy: boolean};
     blog: {runs: AutomationRun[]; nextRunAt: string; disabled: boolean; busy: boolean};
 };
@@ -134,6 +134,9 @@ export default function AdminAutomation({onChanged}: {onChanged: () => void}) {
                                 {preview.pausesSource === "unreadable" ? " The switches could not be read, so nothing posts until they can." : null}
                             </p>
                         ) : null}
+                        <p className="text-xs leading-5 text-ink-300">
+                            Ark moments: {data.share.arkMomentsPerDay ? <span className="font-bold text-white">{data.share.arkMomentsPerDay} a day</span> : <span className="font-bold text-amber-200">paused</span>}. Drafts from the Ark&apos;s record (unpublished Ark clips) are published one at a time and shared by this run{data.share.arkMomentsPerDay ? "" : "; set SOCIAL_ARK_MOMENTS_PER_DAY (2–3) to start"}.
+                        </p>
                         <RunList runs={data.share.runs} />
                     </Panel>
                     <Panel title="Auto-generate" schedule="Every 3 hours: one page video from a random page (published when done), and a top-up of carousels and text posts" nextRunAt={data.generate.nextRunAt} disabled={data.generate.disabled} running={running === "video-auto-generate"} onRun={() => runNow("video-auto-generate")}>

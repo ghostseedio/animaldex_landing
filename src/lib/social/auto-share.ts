@@ -6,7 +6,8 @@ import {contentVideoBusy} from "@/lib/content-video/runner";
 import {blogShareCopy} from "@/lib/content-video/share";
 import {sourcePath} from "@/lib/content-video/source-paths";
 import {lacksVoiceover, withCurrentVideoPaths} from "@/lib/content-video/fix";
-import {CONTENT_VIDEO_MEDIA_KIND, listContentVideos} from "@/lib/content-video/store";
+import {CONTENT_VIDEO_MEDIA_KIND, listContentVideos, updateContentVideo} from "@/lib/content-video/store";
+import {arkMomentsPerDay, nextArkMomentToPublish} from "@/lib/ark-clips/auto-publish";
 import {getAbsoluteUrl} from "@/lib/site";
 import {maybeSyncPostMetrics} from "@/lib/social-lab/metrics";
 import {listSocialContent} from "@/lib/social-content/store";
@@ -207,6 +208,16 @@ function lightSummary(light: LightShareResult | undefined) {
     return light.kind ? ` · ${light.kind} “${light.title}” → ${light.queued.join(", ") || "nothing"}` : ` · ${light.reason}`;
 }
 
+/** Publishes the next Ark moment draft when one is due (`ark-clips/auto-publish.ts`); logged as its own automation run. */
+async function maybePublishArkMoment() {
+    const perDay = arkMomentsPerDay(process.env.SOCIAL_ARK_MOMENTS_PER_DAY);
+    if (!perDay) return;
+    const next = nextArkMomentToPublish(await listContentVideos(200), perDay, Date.now());
+    if (!next.row) return;
+    await updateContentVideo(next.row.id, {published_at: new Date().toISOString()});
+    await recordAutomationRun({job: "social-auto-share", outcome: "acted", summary: `Ark moment published for sharing: ${next.row.source_slug}`, ref: next.row.video_path ?? undefined});
+}
+
 /** One timer run, logged to admin_automation_runs (dry runs are not logged). */
 export function runAutoShare(options: {dryRun?: boolean} = {}): Promise<AutoShareResult> {
     // The copy it drafts is an AI call made from a cron request whose stack names nothing useful: name it here (ai-usage-context.ts).
@@ -215,6 +226,8 @@ export function runAutoShare(options: {dryRun?: boolean} = {}): Promise<AutoShar
 
 async function autoShare({dryRun = false}: {dryRun?: boolean}): Promise<AutoShareResult> {
     if (!dryRun) await maybeSyncPostMetrics().catch((error) => console.error("[social-metrics-sync]", error));
+    // GROWTH: the day's Ark moment drafts, published one at a time so this run (newest first) shares it. Paused unless SOCIAL_ARK_MOMENTS_PER_DAY.
+    if (!dryRun && process.env.SOCIAL_AUTO_SHARE_DISABLED?.trim() !== "1") await maybePublishArkMoment().catch((error) => console.error("[ark-moments]", error));
     try {
         const result = await shareNext(dryRun);
         if (!dryRun) {

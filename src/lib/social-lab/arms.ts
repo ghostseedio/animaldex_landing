@@ -213,6 +213,23 @@ export const TAKE_IDEAS = [
     "Travel somewhere alone", "Save up for something big", "Join a band", "Say no to a favour", "Make friends in a new city"
 ] as const;
 
+/**
+ * Ark moments (GROWTH lane, Dec 2026): which kind of moment of the live Ark's record a clip shows. Not a recipe (the
+ * record decides what happened); the lab learns which kinds get watched, and the moment picker leans toward them.
+ * Keys match `ARK_MOMENT_TYPES` (src/lib/ark-clips/moment-picker.ts).
+ */
+export const ARK_MOMENT_ARMS = {
+    hunt: {label: "Hunt", instruction: "A predator's hunt from the Ark's record: the chase and the catch."},
+    escape: {label: "Escape", instruction: "Prey that got away from a hunter."},
+    birth: {label: "Birth", instruction: "A birth: the mother and her young."},
+    hatch: {label: "Hatching", instruction: "A clutch hatching."},
+    courtship: {label: "Courtship", instruction: "A pair meeting."},
+    extinction: {label: "Last of its kind", instruction: "The last of a species on the Ark."},
+    forage: {label: "Foraging", instruction: "An animal finding food that is not another animal."},
+    death: {label: "Old age", instruction: "An animal's end of a long life."}
+} as const satisfies Record<string, ArmSpec>;
+export type ArkMomentArm = keyof typeof ARK_MOMENT_ARMS;
+
 export const DIMENSIONS = {
     hookStyle: HOOK_STYLES,
     length: VIDEO_LENGTHS,
@@ -221,7 +238,8 @@ export const DIMENSIONS = {
     textFormat: TEXT_FORMATS,
     intent: INTENTS,
     carouselFormat: CAROUSEL_FORMATS,
-    voice: VOICES
+    voice: VOICES,
+    arkMoment: ARK_MOMENT_ARMS
 } as const;
 export type Dimension = keyof typeof DIMENSIONS;
 
@@ -236,6 +254,7 @@ export type Experiment = {
     intent?: Intent;
     carouselFormat?: CarouselFormat;
     voice?: Voice;
+    arkMoment?: ArkMomentArm;
 };
 
 /** 2 (Oct 29 2026): the 5-year-old hook rule, the intent arm, no long videos, picture-first carousels. */
@@ -258,7 +277,7 @@ export const KIND_DIMENSIONS = {
     would_you_rather: ["intent", "ending", "voice"],
     pokemon: ["intent", "ending", "voice"],
     // Ark clips (Nov 2026): recorded from the live Ark with stored-data captions and no voice; only their length varies.
-    ark: ["length"],
+    ark: ["length", "arkMoment"],
     carousel: ["carouselFormat", "intent", "hookStyle"],
     text: ["textFormat"]
 } as const satisfies Record<string, readonly Dimension[]>;

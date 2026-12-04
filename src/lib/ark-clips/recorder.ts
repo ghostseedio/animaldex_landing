@@ -14,6 +14,10 @@ import {pickMusicTrack, musicTrackPath, type MusicMood} from "@/lib/content-vide
 import {decodeArkEvents} from "@/lib/ark-life";
 import {planArkReplayShot} from "@/lib/ark-clips/replay-shots";
 import type {ArkReplayShotReport} from "@/ark-scene/replay/shot";
+import {planArkSoundtrack, soundtrackFfmpeg, type ArkClipVoice, type ArkSoundtrack} from "@/lib/ark-clips/soundtrack";
+import type {ArkMomentType} from "@/lib/ark-clips/moment-picker";
+import {arkTrimCuts, cutsFilter, marksAfterCuts, type ArkCut} from "@/lib/ark-clips/trim";
+import {parseSoundManifest, soundAudioUrl, soundManifestUrl} from "@/lib/ark-sound";
 
 /**
  * The Ark clip recorder (Node, on a machine with a GPU): opens `/ark?record=1`
@@ -49,6 +53,19 @@ export type RecordOptions = {
     /** A Chromium/Chrome binary; default: ARK_CHROMIUM, then Playwright's cached Chromium, then Chrome. */
     chromium?: string | null;
     log?: (line: string) => void;
+    /**
+     * The clip's sound: "music" (default: a bed from content-video/music.ts) or "ark" (the Ark's own ambient beds and
+     * the animals' own calls, credited: `soundtrack.ts`; GROWTH's automated posts never carry music).
+     */
+    sound?: "music" | "ark";
+    /** GROWTH: a replay filmed as an Ark moment of this type (its story's words, `moment-copy.ts`). */
+    moment?: ArkMomentType | null;
+    /** Cut the filmed clip down to this length (`trim.ts`: the wait before the act, then the act's middle). */
+    maxSeconds?: number | null;
+    /** A replay's event log read from this many days back (the page's `&logDays=`; default 30). */
+    logDays?: number | null;
+    /** A slow push in over the whole clip (scale 1 → 1 + push; e.g. 0.06). */
+    push?: number | null;
 };
 
 export type RecordedClip = {
@@ -60,7 +77,54 @@ export type RecordedClip = {
     probe: ClipProbe;
     /** A replay's own account: who stood in, the cuts, whether the scene's layer acted it. */
     replay: ArkReplayShotReport | null;
+    /** The jump cuts made to fit `maxSeconds` (filmed seconds). */
+    cuts: ArkCut[];
+    /** With `sound: "ark"`: the beds, calls and credits heard. */
+    soundtrack: ArkSoundtrack | null;
+    /** Wall seconds: loading the page, filming the frames, the final encode. */
+    timings: {load: number; film: number; encode: number};
 };
+
+/** Captions never over each other: an earlier one ends before the next begins, and goes when too short to read. */
+function separateCaptions<T extends {kind: string; start: number; stop: number}>(overlays: T[]): T[] {
+    const sorted = [...overlays].sort((a, b) => a.start - b.start);
+    const out: T[] = [];
+    for (let i = 0; i < sorted.length; i += 1) {
+        const overlay = sorted[i];
+        if (overlay.kind !== "caption") {
+            out.push(overlay);
+            continue;
+        }
+        const next = sorted.slice(i + 1).find((other) => other.kind === "caption");
+        const stop = next ? Math.min(overlay.stop, next.start - 0.2) : overlay.stop;
+        if (stop - overlay.start >= 1.4) out.push({...overlay, stop});
+    }
+    return out;
+}
+
+/** The cast's voices (their species' banks), for an Ark-sound clip. Missing banks are simply quiet. */
+async function loadVoices(plan: ArkShotPlan, log: (line: string) => void): Promise<ArkClipVoice[]> {
+    const supabase = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
+    const cast = plan.direction.replay?.cast ?? [];
+    const subject = cast[0]?.record ?? null;
+    const other = cast.find((member) => member.record.species_profile_id !== subject?.species_profile_id)?.record ?? null;
+    const wanted: Array<{role: ArkClipVoice["role"]; id: string}> = [];
+    if (subject) wanted.push({role: "subject", id: subject.species_profile_id});
+    if (other) wanted.push({role: "other", id: other.species_profile_id});
+    if (!supabase) {
+        log("sound: no SUPABASE_URL, no calls (beds only)");
+        return wanted.map((voice) => ({role: voice.role, speciesProfileId: voice.id, manifest: null, audioUrl: null}));
+    }
+    return Promise.all(wanted.map(async (voice) => {
+        try {
+            const response = await fetch(soundManifestUrl(supabase, voice.id));
+            const manifest = response.ok ? parseSoundManifest(await response.json()) : null;
+            return {role: voice.role, speciesProfileId: voice.id, manifest, audioUrl: manifest ? soundAudioUrl(supabase, voice.id, manifest) : null};
+        } catch {
+            return {role: voice.role, speciesProfileId: voice.id, manifest: null, audioUrl: null};
+        }
+    }));
+}
 
 export type ClipProbe = {width: number; height: number; fps: number; seconds: number; videoCodec: string; audioCodec: string | null; bytes: number};
 
@@ -166,6 +230,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         args: ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : []), "--autoplay-policy=no-user-gesture-required"]
     });
     if (!options.shot && !options.replay) throw new Error("A shot or a replay's event id is needed");
+    const began = Date.now();
     const work = path.join(options.outDir, `.work-${options.replay ? `replay-${options.replay}` : options.shot}-${Date.now().toString(36)}`);
     await mkdir(work, {recursive: true});
     try {
@@ -177,6 +242,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         url.searchParams.set("record", "1");
         if (options.fixture) url.searchParams.set("fixture", "1");
         if (options.replay) url.searchParams.set("replay", options.replay);
+        if (options.replay && options.logDays) url.searchParams.set("logDays", String(Math.round(options.logDays)));
         log(`opening ${url.toString()}`);
         await page.goto(url.toString(), {waitUntil: "domcontentloaded", timeout: 240_000});
         await page.waitForFunction(() => Boolean((window as unknown as {__arkDirector?: unknown}).__arkDirector), undefined, {timeout: 240_000, polling: 250});
@@ -196,7 +262,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
             }
         }
         const plan = options.replay
-            ? planArkReplayShot(options.replay, {snapshot, rawEvents: info.events, fixture: info.fixture, now: new Date(), mount: options.mount, hour: options.hour ?? null, nightGain: options.nightGain ?? null})
+            ? planArkReplayShot(options.replay, {snapshot, rawEvents: info.events, fixture: info.fixture, now: new Date(), mount: options.mount, hour: options.hour ?? null, nightGain: options.nightGain ?? null, moment: options.moment ?? null})
             : planArkShot(options.shot!, {snapshot, events, fieldGuide, fixture: info.fixture, now: new Date(), species: options.species});
         if (plan.direction.replay) {
             const replay = plan.direction.replay;
@@ -209,8 +275,8 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         log(`ready: ${prepared.models} models loaded`);
 
         // The frames, straight into an intermediate encode (near-lossless; the final pass adds the words and the sound).
-        const rawPath = path.join(work, "raw.mp4");
-        const encoder = spawn(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(CLIP_FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", "-r", String(CLIP_FPS), rawPath], {stdio: ["pipe", "ignore", "pipe"]});
+        const rawFilmed = path.join(work, "raw.mp4");
+        const encoder = spawn(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(CLIP_FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", "-r", String(CLIP_FPS), rawFilmed], {stdio: ["pipe", "ignore", "pipe"]});
         let encoderError = "";
         encoder.stderr.on("data", (chunk) => (encoderError += chunk));
         const encoded = new Promise<void>((resolve, reject) => {
@@ -218,6 +284,7 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
             encoder.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg (frames) exited ${code}: ${encoderError.trim().slice(-400)}`))));
         });
         const started = Date.now();
+        const loadSeconds = (started - began) / 1000;
         let frames = 0;
         for (;;) {
             const frame = await page.evaluate(() => (window as unknown as {__arkDirector: {frame: () => ArkDirectorFrame}}).__arkDirector.frame());
@@ -231,13 +298,22 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         }
         encoder.stdin.end();
         await encoded;
-        const marks = await page.evaluate(() => (window as unknown as {__arkDirector: {marks: () => ArkMarks}}).__arkDirector.marks());
+        const filmedMarks = await page.evaluate(() => (window as unknown as {__arkDirector: {marks: () => ArkMarks}}).__arkDirector.marks());
+        // A short's length: the filmed clip cut (jump cuts in the wait and the chase), the marks moved up with it.
+        const cuts: ArkCut[] = options.maxSeconds ? arkTrimCuts(filmedMarks, options.maxSeconds) : [];
+        const marks = marksAfterCuts(filmedMarks, cuts);
+        let rawPath = rawFilmed;
+        if (cuts.length) {
+            rawPath = path.join(work, "raw-cut.mp4");
+            await run(ffmpeg(), ["-hide_banner", "-loglevel", "error", "-y", "-i", rawFilmed, "-vf", cutsFilter(cuts), "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", "-r", String(CLIP_FPS), rawPath]);
+            log(`cut ${cuts.map((cut) => `${cut.from.toFixed(1)}–${cut.to.toFixed(1)} s`).join(", ")}: ${filmedMarks.total.toFixed(1)} s → ${marks.total.toFixed(1)} s`);
+        }
         const replayReport = await page.evaluate(() => (window as unknown as {__arkDirector: {replayReport?: () => ArkReplayShotReport | null}}).__arkDirector.replayReport?.() ?? null);
         if (replayReport) log(`replay: ${replayReport.acted ? "acted by the scene" : `NOT acted: ${replayReport.reason}`}; stand-ins ${replayReport.standIns.length}, cuts ${replayReport.cuts.map((cut) => `${cut.why} (+${cut.skipped} s)`).join("; ") || "none"}`);
         log(`filmed ${frames} frames in ${((Date.now() - started) / 1000).toFixed(0)} s; act ${marks.act.toFixed(2)}–${marks.actEnd.toFixed(2)} s, end card at ${marks.end.toFixed(2)} s`);
 
         // The words (one transparent PNG per caption), the logo, the end card's dimming and the music bed.
-        const overlays = arkOverlays(plan, marks);
+        const overlays = options.moment ? separateCaptions(arkOverlays(plan, marks)) : arkOverlays(plan, marks);
         const overlayFiles: string[] = [];
         for (let index = 0; index < overlays.length; index += 1) {
             const file = path.join(work, `overlay-${index}.png`);
@@ -246,28 +322,51 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         }
         const logo = path.join(work, "logo.png");
         await sharp(path.join(process.cwd(), "public", "images", "animaldex-logo-text.webp")).resize({width: 300}).ensureAlpha(0.88).png().toFile(logo);
-        const track = pickMusicTrack(moodOf(plan), plan.slug);
+        const filmSeconds = (Date.now() - started) / 1000;
+        const encodeStarted = Date.now();
+        const arkSound = options.sound === "ark";
+        const track = arkSound ? null : pickMusicTrack(moodOf(plan), plan.slug);
         const music = track ? musicTrackPath(process.cwd(), track) : null;
+        let soundtrack: ArkSoundtrack | null = null;
+        if (arkSound) {
+            const replay = plan.direction.replay;
+            soundtrack = planArkSoundtrack({
+                zone: replay?.cast[0]?.record.zone ?? null,
+                atMs: replay ? replay.t0 * 1000 : Date.now(),
+                voyageStartMs: snapshot.voyage.started_at ? Date.parse(snapshot.voyage.started_at) : null,
+                marks,
+                voices: await loadVoices(plan, log),
+                publicDir: path.join(process.cwd(), "public"),
+                seed: Number(replay?.eventId) || undefined
+            });
+            plan.soundCredits = soundtrack.credits;
+            log(`sound: beds ${soundtrack.beds.map((bed) => `${bed.id} ${bed.gain}`).join(", ") || "none"}; calls ${soundtrack.calls.length}; credits ${soundtrack.credits.length}`);
+        }
         const total = marks.total;
         const stem = (options.name || plan.slug).replace(/[^a-z0-9-]+/gi, "-");
         await mkdir(options.outDir, {recursive: true});
         const videoPath = path.join(options.outDir, `${stem}.mp4`);
         const endAt = Math.max(total - END_SECONDS, 0);
-        const audioIn = music && existsSync(music) ? ["-stream_loop", "-1", "-i", music] : ["-f", "lavfi", "-t", total.toFixed(2), "-i", "anullsrc=r=48000:cl=stereo"];
+        const push = options.push && options.push > 0 ? Math.min(options.push, 0.2) : 0;
+        // (The Ark's sound: its inputs after the overlays', so the video's input numbers stay as they are.)
+        const arkTrack = soundtrack ? soundtrackFfmpeg(soundtrack, total, 3 + overlayFiles.length) : null;
+        const audioIn = !arkSound && music && existsSync(music) ? ["-stream_loop", "-1", "-i", music] : ["-f", "lavfi", "-t", total.toFixed(2), "-i", "anullsrc=r=48000:cl=stereo"];
         await run(ffmpeg(), [
             "-hide_banner", "-loglevel", "error", "-y",
             "-i", rawPath,
             ...audioIn,
             "-loop", "1", "-framerate", String(CLIP_FPS), "-t", total.toFixed(2), "-i", logo,
             ...overlayFiles.flatMap((file) => ["-loop", "1", "-framerate", String(CLIP_FPS), "-t", total.toFixed(2), "-i", file]),
+            ...(arkTrack ? arkTrack.inputs : []),
             "-filter_complex", [
                 `[2:v]format=rgba,colorchannelmixer=aa=0.85[logo]`,
                 // The end card: the Ark keeps moving under a dark veil.
-                `[0:v]drawbox=x=0:y=0:w=iw:h=ih:color=black@0.5:t=fill:enable='gte(t,${endAt.toFixed(2)})'[veiled]`,
+                ...(push ? [`[0:v]scale=w='trunc(${CLIP_WIDTH}*(1+${push.toFixed(3)}*t/${total.toFixed(2)})/2)*2':h='trunc(${CLIP_HEIGHT}*(1+${push.toFixed(3)}*t/${total.toFixed(2)})/2)*2':eval=frame:flags=lanczos,crop=${CLIP_WIDTH}:${CLIP_HEIGHT},setsar=1[pushed]`] : []),
+                `[${push ? "pushed" : "0:v"}]drawbox=x=0:y=0:w=iw:h=ih:color=black@0.5:t=fill:enable='gte(t,${endAt.toFixed(2)})'[veiled]`,
                 `[veiled][logo]overlay=x=(W-w)/2:y=110:enable='lt(t,${endAt.toFixed(2)})'[base]`,
                 ...overlayFilter(overlays, 3, "base", "worded"),
                 `[worded]format=yuv420p[v]`,
-                `[1:a]atrim=0:${total.toFixed(2)},asetpts=N/SR/TB,afade=t=in:d=0.6,afade=t=out:st=${Math.max(total - 1.6, 0).toFixed(2)}:d=1.6,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]`
+                ...(arkTrack ? arkTrack.filter : [`[1:a]atrim=0:${total.toFixed(2)},asetpts=N/SR/TB,afade=t=in:d=0.6,afade=t=out:st=${Math.max(total - 1.6, 0).toFixed(2)}:d=1.6,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]`])
             ].join(";"),
             "-map", "[v]", "-map", "[a]",
             "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-maxrate", "8M", "-bufsize", "16M", "-profile:v", "high",
@@ -283,9 +382,10 @@ export async function recordArkClip(options: RecordOptions): Promise<RecordedCli
         const probe = await probeClip(videoPath);
         const problems = clipProblems(probe);
         if (problems.length) throw new Error(`The clip is off-brief: ${problems.join("; ")}`);
-        await writeFile(path.join(options.outDir, `${stem}.json`), JSON.stringify({plan, marks, probe, music: track?.id ?? null, timeline: arkClipTimeline(plan, marks), replay: replayReport}, null, 2));
+        await writeFile(path.join(options.outDir, `${stem}.json`), JSON.stringify({plan, marks, probe, music: track?.id ?? null, soundtrack, timeline: arkClipTimeline(plan, marks), replay: replayReport}, null, 2));
         await rm(work, {recursive: true, force: true});
-        return {plan, marks, videoPath, posterPath, seconds: total, probe, replay: replayReport};
+        const timings = {load: Math.round(loadSeconds), film: Math.round(filmSeconds), encode: Math.round((Date.now() - encodeStarted) / 1000)};
+        return {plan, marks, cuts, videoPath, posterPath, seconds: total, probe, replay: replayReport, soundtrack, timings};
     } finally {
         await browser.close().catch(() => undefined);
     }

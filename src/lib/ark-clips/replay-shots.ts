@@ -1,5 +1,7 @@
 import {arkReplayModels, planArkEventReplay, type ArkEventReplay, type ArkReplayKind} from "@/ark-scene/replay/event-replay";
 import {arkReplayText} from "@/ark-scene/replay/text";
+import {arkMomentCues, arkMomentHook} from "@/lib/ark-clips/moment-copy";
+import type {ArkMomentType} from "@/lib/ark-clips/moment-picker";
 import {END_SECONDS, MIN_CLIP_SECONDS, slugify, type ArkClipInput, type ArkCue, type ArkMark, type ArkShotPlan} from "@/lib/ark-clips/shots";
 
 /**
@@ -25,6 +27,8 @@ export type ArkReplayShotInput = Pick<ArkClipInput, "snapshot" | "fixture" | "no
     hour?: number | null;
     /** The night's lift as a scale on the shot's own (1, the default; 0: the night as the Ark shows it). */
     nightGain?: number | null;
+    /** GROWTH: an Ark moment (`moment-picker.ts`): the story's words (`moment-copy.ts`) and a `moment-` slug. */
+    moment?: ArkMomentType | null;
 };
 
 /** The replay clip's plan. Throws `ArkReplayUnavailable` (unknown event, not released yet, a kind that is not replayed). */
@@ -44,14 +48,17 @@ export function planArkReplayShot(eventId: string | number, input: ArkReplayShot
         from += 5.4;
     });
     cues.push({kind: "end", text: "THE ARK", from: at("end", 0), to: at("end", END_SECONDS)});
+    const moment = input.moment ?? null;
+    const momentHook = moment ? arkMomentHook(moment, replay).hook : null;
+    if (moment) cues.splice(0, cues.length, ...arkMomentCues(moment, replay, text));
     const first = replay.cast[0]?.record ?? null;
     const sample = input.fixture || replay.provisional;
-    const slug = `${sample ? "sample-" : ""}replay-${replay.kind.replace(/_/g, "-")}-${slugify(replay.species.name || first?.name || "ark")}-${replay.eventId}`.slice(0, 120);
+    const slug = `${sample ? "sample-" : ""}${moment ? `moment-${moment}` : "replay"}-${replay.kind.replace(/_/g, "-")}-${slugify(replay.species.name || first?.name || "ark")}-${replay.eventId}`.slice(0, 120);
     return {
         kind: replay.kind,
         slug,
-        title: `${text.headline} on the AnimalDex Ark (${replay.at.slice(0, 10)})`,
-        hookText: hook,
+        title: momentHook ? `${momentHook}: real animals on the AnimalDex Ark` : `${text.headline} on the AnimalDex Ark (${replay.at.slice(0, 10)})`,
+        hookText: momentHook ? momentHook.toUpperCase() : hook,
         direction: {
             kind: replay.kind,
             hours: {from: input.hour ?? 10.5, to: input.hour ?? 10.5},
@@ -71,6 +78,7 @@ export function planArkReplayShot(eventId: string | number, input: ArkReplayShot
         facts: [],
         subject: first ? {id: first.id, name: first.name, speciesProfileId: first.species_profile_id, modelSlug: first.model_slug} : null,
         dataSource: input.fixture ? "fixture" : "live",
+        ...(moment ? {moment} : {}),
         counts: input.snapshot.counts,
         asOf: input.snapshot.as_of
     };

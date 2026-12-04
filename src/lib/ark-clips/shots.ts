@@ -1,3 +1,5 @@
+import type {ArkMomentType} from "@/lib/ark-clips/moment-picker";
+import type {ArkSoundCredit} from "@/lib/ark-sound";
 import {ARK_FLYERS} from "@/ark-scene/flyers";
 import {displayLength} from "@/ark-scene/sizes";
 import type {ArkAnimal, ArkSnapshot, ArkZone} from "@/ark-scene/types";
@@ -115,6 +117,10 @@ export type ArkShotPlan = {
     dataSource: "live" | "fixture";
     counts: ArkSnapshot["counts"];
     asOf: string | null;
+    /** GROWTH: an Ark moment's type (`moment-picker.ts`): its words, its hook-lab arm. */
+    moment?: ArkMomentType | null;
+    /** The recordings heard (an Ark-sound clip, `soundtrack.ts`): the post's description credits them. */
+    soundCredits?: ArkSoundCredit[];
 };
 
 export type ArkClipInput = {

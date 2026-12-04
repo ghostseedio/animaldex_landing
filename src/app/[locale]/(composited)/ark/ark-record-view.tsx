@@ -29,12 +29,14 @@ type Props = {
     replay?: string | null;
     /** The replay in words, as Ark Lite shows it (`&lite=1`), instead of the 3D world. */
     lite?: boolean;
+    /** A replay's log read from this many days back (default 30, the public log's reach): a recent event needs few. */
+    logDays?: number | null;
 };
 
 /** How far back the live log is read for a meal to replay (the route's own limit). */
 const EVENTS_DAYS = 30;
 
-export default function ArkRecordView({initial, fixture, modelBase, events, replay = null, lite = false}: Props) {
+export default function ArkRecordView({initial, fixture, modelBase, events, replay = null, lite = false, logDays = null}: Props) {
     const mountRef = useRef<HTMLDivElement | null>(null);
     const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
 
@@ -50,7 +52,7 @@ export default function ArkRecordView({initial, fixture, modelBase, events, repl
             ? import("@/ark-scene/replay/event-log")
                   // (SEE-IT: the log now runs ~3,000 rows a day: 40 reads no longer reached this week, so a replay of a recent
                   // kill said "not in the event log". Read on until the wanted event is in, up to 150 reads.)
-                  .then(({readArkEventLog}) => readArkEventLog("", {log: (line) => console.log(`[ark] ${line}`), maxReads: 150, stopAt: (rows) => rows.some((row) => String(row.id) === String(replay))}))
+                  .then(({readArkEventLog}) => readArkEventLog("", {...(logDays && logDays > 0 ? {sinceMs: Date.now() - Math.min(logDays, EVENTS_DAYS) * 86_400_000} : {}), log: (line) => console.log(`[ark] ${line}`), maxReads: 150, stopAt: (rows) => rows.some((row) => String(row.id) === String(replay))}))
                   .then((read) => read.events)
                   .catch(() => [])
             : fetch(`/api/ark/events?since=${encodeURIComponent(new Date(Date.now() - EVENTS_DAYS * 86_400_000).toISOString())}`, {cache: "no-store"})
