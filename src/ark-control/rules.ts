@@ -221,8 +221,9 @@ export function cellAllows(a: Abilities, facts: AnimalFacts, mode: Mode, cell: T
             if (!a.land) return {ok: false, reason: "mode"};
             if (cell.flags & CELL.BLOCKED) return {ok: false, reason: "terrain"};
             if (water > 0.05) return {ok: false, reason: "depth"};
-            // (On a town roof only a flyer, which came down onto it; under its pen's net or roof, as in the air.)
-            if (cell.onRoof && !a.canFly) return {ok: false, reason: "terrain"};
+            // (On a town roof only a flyer, which came down onto it, and a wall clinger, which came up its wall (`wall-cling.ts`);
+            // under its pen's net or roof, as in the air.)
+            if (cell.onRoof && !a.canFly && !a.clings) return {ok: false, reason: "terrain"};
             if (cell.onRoof && cell.penCeiling !== undefined && y > cell.penCeiling - 0.3) return {ok: false, reason: "enclosure"};
             return {ok: true};
         case "wade":
@@ -513,9 +514,12 @@ export function pathVerdict(a: Abilities, facts: AnimalFacts, terrain: Terrain, 
     const crown = from.mode === "climb" && to.mode === "climb" && terrain.cell(to.x, to.z)?.perch !== undefined;
     // (A drawn rock's parts are left to the rock as drawn, `drawnRockWall`.)
     const drawn = drawnRocksOf(terrain);
-    const skip = (s: Solid) => inside.has(s) || (standsOnTop(terrain, s) && s.y1 <= feet) || (crown && s.kind === "trunk") || isDrawnPart(drawn, s);
+    // (On a town roof at both ends, the building under it is its floor: from the eave, where a wall clinger comes up onto
+    // it, it starts just outside the building's box, PC-FEEL #10.)
+    const roofed = from.mode === "ground" && to.mode === "ground" && Boolean(standingCell(terrain, from.x, from.z, "ground", from.y).cell?.onRoof) && Boolean(standingCell(terrain, to.x, to.z, "ground", to.y).cell?.onRoof);
+    const skip = (s: Solid) => inside.has(s) || (standsOnTop(terrain, s) && s.y1 <= feet) || (crown && s.kind === "trunk") || isDrawnPart(drawn, s) || (roofed && s.kind === "building");
     const baseAtF = (f: number) => baseAt(a, terrain, modeAt(f), from.x + (to.x - from.x) * f, from.z + (to.z - from.z) * f, from.y + (to.y - from.y) * f);
-    const hit = solids.sweep(from.x, from.z, to.x, to.z, baseAtF, inside.size || feet > -Infinity || crown || drawn ? {...body, skip} : body);
+    const hit = solids.sweep(from.x, from.z, to.x, to.z, baseAtF, inside.size || feet > -Infinity || crown || drawn || roofed ? {...body, skip} : body);
     if (hit) return "terrain";
     return drawnRockWall(terrain, from, to, baseAtF, a.height, feet, body.radius) ? "terrain" : null;
 }

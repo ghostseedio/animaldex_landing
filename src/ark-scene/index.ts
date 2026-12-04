@@ -279,6 +279,7 @@ import {collideBlocked, collideSegmentClear, setIslandColliders, unionColliders,
 import {airFloorOf, setAirFloor} from "@/ark-scene/air-clear";
 import {roofPeaks, townDrawnRoofs} from "@/ark-scene/islands/town/roof-perch";
 import {colliderDistance, type Collider} from "@/ark-scene/collide/colliders";
+import {wallFrame} from "@/ark-control/wall-cling";
 import type {Stand} from "@/ark-scene/grounding/stand";
 import {lieOnGround} from "@/ark-scene/grounding/stand"; // p2 (contact): a sleeper lying on the drawn ground
 import {setBehaviourHomePlots} from "@/ark-scene/world-sampler";
@@ -6849,6 +6850,33 @@ const walkOf = (slug: string): number => {
         const base = wet ? (keptBase ?? own.base) + (own.base - (keptBase ?? own.base)) * e : heightAt(at.x, at.z);
         return {...own, x: at.x, z: at.z, base, yaw: at.yaw, pitch: 0, roll: 0, afloat: wet, underwater: undefined, surface: undefined};
     };
+    /**
+     * PC-FEEL #10: the face of the building a live clinger is held on (its mover's `wall`: the server's `wall-cling.ts`),
+     * found by the scene's own colliders (a watcher has no control terrain): the nearest building side within a few
+     * centimetres more than its hold, its feet on it, its heading there (`wallFrame`). Null: none there (drawn as before).
+     */
+    const steeredWallFace = (x: number, y: number, z: number, yaw: number): SurfacePoint | null => {
+        const set = world ? sceneColliders(world, townWorld) : null;
+        if (!set) return null;
+        let best: Collider | null = null;
+        let bestD = Infinity;
+        for (const c of set.near(x, z, 0.5)) {
+            if (c.kind !== "building" || y < c.y0 - 0.05 || y > c.y1 + 0.05) continue;
+            const d = colliderDistance(c, x, z);
+            if (d < bestD) {
+                bestD = d;
+                best = c;
+            }
+        }
+        if (!best || bestD > 0.3 || bestD < -0.05) return null;
+        const e = 0.01;
+        const gx = colliderDistance(best, x + e, z) - colliderDistance(best, x - e, z);
+        const gz = colliderDistance(best, x, z + e) - colliderDistance(best, x, z - e);
+        const l = Math.hypot(gx, gz);
+        if (l < 1e-9) return null;
+        // (Its feet a few millimetres off the face as drawn, never in it.)
+        return wallFrame(x, y, z, yaw, gx / l, gz / l, bestD - 0.004);
+    };
     const poseOwn = (entry: Entry, model: SpeciesModel | undefined, modelHeight: number, time: number): Pose => {
         const steeredBy = entry.steered ? puppetFor(entry.animal.id) : null;
         if (steeredBy) {
@@ -6866,6 +6894,14 @@ const walkOf = (slug: string): number => {
                 entry.ride.steer = null;
             }
             entry.riding = false;
+            // (PC-FEEL #10: a clinger steered live, held on a building's face: drawn on the face its own colliders draw.)
+            if (at?.wall && !at.surface && at.base !== undefined) {
+                const surface = steeredWallFace(at.x, at.base, at.z, at.yaw);
+                if (surface) {
+                    (entry.dropFall ??= new DropFall()).hold(surface.y);
+                    return {x: surface.x, z: surface.z, base: surface.y, yaw: Math.atan2(surface.tx, surface.tz), pitch: 0, roll: 0, afloat: true, surface};
+                }
+            }
             // (Lane CLIMB: on a wall's face or a roof, drawn on it, its body turned onto it.)
             if (at?.surface) (entry.dropFall ??= new DropFall()).hold(at.surface.y);
             if (at?.surface) return {x: at.surface.x, z: at.surface.z, base: at.surface.y, yaw: Math.atan2(at.surface.tx, at.surface.tz), pitch: 0, roll: 0, afloat: true, surface: {...at.surface}};

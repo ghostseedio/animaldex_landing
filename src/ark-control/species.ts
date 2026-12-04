@@ -124,6 +124,8 @@ export type Abilities = {
     /** Its body for the solids (`collide/bodies.ts` bodyShape at D): half its width (m) and its height (m). */
     radius: number;
     height: number;
+    /** PC-FEEL #10: clings to a sheer face, a house's wall too (its behaviour surface "any" / "upside": `wall-cling.ts`). */
+    clings?: boolean;
     body: BodyClass;
     /** The rig's body plan (`intelligence.json`: quadruped, flying_bird, fish...), which L1's and L2's paces read. */
     plan: string;
@@ -352,6 +354,7 @@ export function abilitiesOf(animal: string | ArkStatsSource): Abilities {
         gills,
         breathes,
         canClimb,
+        clings: !sessile && walks && profile.surface !== null,
         maxSlope: sessile ? 0 : profile.surface !== null || body === "i" ? CLING_SLOPE : climbs ? CLIMBER_SLOPE : MAX_SLOPE,
         canBurrow,
         diver,

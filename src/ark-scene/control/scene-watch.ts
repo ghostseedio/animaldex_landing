@@ -17,6 +17,7 @@
  * hello, view and ping: it never controls anything.
  */
 
+import {onWallClip} from "@/ark-control/wall-cling";
 import {abilitiesOf} from "@/ark-control/species";
 import type {IslandId} from "@/ark-control/islands";
 import type {Tier} from "@/ark-control/protocol";
@@ -83,9 +84,11 @@ export function remoteLine(d: Drawn, name: string | null): string {
 export const WATCH_VIEW_MS = 1000;
 
 /** A remote's puppet pose from its drawn sample (its island's frame), in the world frame. */
-export function remoteAt(d: Drawn, origin: {x: number; z: number}): NonNullable<ReturnType<ArkPuppet["at"]>> {
-    const grounded = d.mode === "ground" || d.mode === "wade";
-    return {...puppetAt({x: d.x + origin.x, y: d.y, z: d.z + origin.z, yaw: d.yaw, pitch: d.pitch ?? 0, roll: d.roll, mode: d.mode, moving: d.speed > 0.05, grounded, clip: d.clip}), aloft: d.mode === "air"};
+export function remoteAt(d: Drawn, origin: {x: number; z: number}, clings = false): NonNullable<ReturnType<ArkPuppet["at"]>> {
+    // (PC-FEEL #10: a clinger on a wall's face by its label, drawn there at its height; the scene finds the face.)
+    const wall = onWallClip({clings}, d.mode, d.clip);
+    const grounded = (d.mode === "ground" || d.mode === "wade") && !wall;
+    return {...puppetAt({x: d.x + origin.x, y: d.y, z: d.z + origin.z, yaw: d.yaw, pitch: d.pitch ?? 0, roll: d.roll, mode: d.mode, moving: d.speed > 0.05, grounded, wall, clip: d.clip}), aloft: d.mode === "air"};
 }
 
 export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): SceneWatch {
@@ -127,12 +130,13 @@ export function startSceneWatch(scene: SceneForWatch, o: SceneWatchOptions): Sce
                 drawn.set(id, rec);
                 const r = rec;
                 const length = Math.max(abilitiesOf(who.slug).D, 0.03);
+                const clings = Boolean(abilitiesOf(who.slug).clings);
                 scene.setRemotePuppet(id, {
                     id,
                     live: true,
                     at: () => {
                         if (!r.pose) return null;
-                        const at = remoteAt(r.pose, origin);
+                        const at = remoteAt(r.pose, origin, clings);
                         if (!r.hangs) return at;
                         const nowS = performance.now() / 1000;
                         return hangFromBranch(at, r.turn.step(r.pose.mode === "climb" && r.pose.clip === "hang", nowS), length, nowS, r.seed);

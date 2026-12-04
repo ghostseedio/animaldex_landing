@@ -31,6 +31,7 @@ import {solidDistance, spansSolid, type Solid} from "@/ark-control/solids";
 import {GRAVITY, exitJumpOf, jumpArc, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {porpoiseLaunchVy, porpoiseLeap} from "@/ark-scene/locomotion/wing-swim";
 import {ISLANDS} from "@/ark-control/islands";
+import {onWallFace, wallStep} from "@/ark-control/wall-cling";
 
 export {leapAllows, restingY} from "@/ark-control/rules";
 
@@ -316,7 +317,7 @@ function stepOnce(s: MoverState, input: ControlInput, dt: number, ctx: MoveConte
     if (s.leaping && s.mode !== "swim") return finishLeap(next, s, dt, ctx);
     // A jump: on foot, off the ground, when its kind jumps and the last has had its cooldown (exhausted: none).
     // (Not from a roof: it takes off from there, `standingCell`.)
-    if (input.jump && s.mode === "ground" && !cellHere.onRoof && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun) {
+    if (input.jump && s.mode === "ground" && !cellHere.onRoof && !switching && t >= (s.leapReady ?? 0) && !sig?.noRun && !onWallFace(ctx.terrain, a, s.x, s.z, s.y)) {
         const j = jumpOf(a);
         if (j) {
             const arc = jumpArc(j, s.speed, Math.max(a.run, a.walk));
@@ -462,6 +463,21 @@ function finishSurface(next: MoverState, s: MoverState, input: ControlInput, dt:
     } else {
         const maxTurn = a.turnRate * dt;
         next.yaw = wrapAngle(s.yaw + Math.max(-maxTurn, Math.min(maxTurn, angleDelta(s.yaw, want))));
+    }
+    // (PC-FEEL #10: a clinger at a house's wall goes up it, along it, over the eave onto the roof and back down: `wall-cling.ts`.)
+    if (mode === "ground" && a.clings) {
+        const wall = wallStep(terrain, a, s, next.yaw, moving ? input.amount : 0, dt);
+        if (wall) {
+            placeOnGrid(next, wall.x, wall.z, gridOf(ctx));
+            next.carry = null;
+            next.y = wall.y;
+            next.mode = "ground";
+            next.speed = Math.min(wall.speed, Math.max(a.climb, a.walk));
+            next.clip = wall.clip;
+            next.pitch = 0;
+            next.roll = 0;
+            return next;
+        }
     }
     const align = Math.cos(angleDelta(next.yaw, want));
     let clip: Clip = mode === "paddle" ? "paddle" : mode === "burrow" ? "burrow" : gaitClip(a, input, sig, s.sprintTokens, s.speed);

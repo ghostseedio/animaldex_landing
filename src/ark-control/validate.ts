@@ -28,6 +28,7 @@
  * Pure: the server passes its own clock (ms).
  */
 
+import {onWallFace} from "@/ark-control/wall-cling";
 import {rangeCrossesFrom, rangeCrossFit, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import type {Abilities} from "@/ark-control/species";
 import {SPRINT_BURST_S, SPRINT_REFILL_PER_S, ACCEL_TIME_S} from "@/ark-control/species";
@@ -241,6 +242,10 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     if (onFeetY !== undefined && a.canClimb && onFeetY > ground + FACE_OVER && rockFaceAt(terrain, p.x, p.z, onFeetY)) {
         ground = onFeetY;
         cell = {...cell, height: onFeetY, surface: onFeetY, floor: Math.max(cell.floor ?? onFeetY, onFeetY), onRock: true};
+    } else if (onFeetY !== undefined && a.clings && onFeetY > ground + FACE_OVER && onWallFace(terrain, a, p.x, p.z, onFeetY)) {
+        // (PC-FEEL #10: a clinger held on a house's wall at its height, `wall-cling.ts`.)
+        ground = onFeetY;
+        cell = {...cell, height: onFeetY, surface: onFeetY, floor: Math.max(cell.floor ?? onFeetY, onFeetY)};
     }
     const switching = p.mode !== last.mode;
     if (switching) {

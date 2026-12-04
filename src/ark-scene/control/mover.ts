@@ -17,6 +17,7 @@
  * No DOM and no three.js: the scene asks it for poses (`puppetOf`).
  */
 
+import {onWallClip} from "@/ark-control/wall-cling";
 import {hangsWhereItLands} from "@/ark-scene/locomotion/bat-hang";
 import {arkWorld} from "@/ark-scene/world";
 import {landSpace} from "@/ark-control/jump";
@@ -216,6 +217,8 @@ export type ControlPose = {
     moving: boolean;
     /** On its feet (the ground, wading): the scene puts it on the ground it draws. */
     grounded: boolean;
+    /** PC-FEEL #10: a wall clinger held on a building's face (`wall-cling.ts` onWallClip): drawn on the face at `y`. */
+    wall?: boolean;
     /** Why the last step was stopped short, for the HUD. */
     blocked: MoverState["blocked"];
 };
@@ -643,10 +646,11 @@ export class ControlMover {
             moving: s.speed > 0.05,
             // (On a town roof it stands at its own height, over the ground the scene draws under the building; on a drawn rock
             // at the rock's, turned onto it: lane SURFACES.)
-            grounded: (s.mode === "ground" && !(() => {
+            grounded: (s.mode === "ground" && !onWallClip(this.a, s.mode, s.clip) && !(() => {
                 const c = standingCell(this.terrain, s.x, s.z, "ground", s.y).cell;
                 return c?.onRoof || c?.rockNormal;
             })()) || s.mode === "wade",
+            ...(onWallClip(this.a, s.mode, s.clip) ? {wall: true} : {}),
             blocked: s.blocked
         };
     }
@@ -663,7 +667,7 @@ export type PuppetWater = "wade" | "surface" | "under" | null;
  */
 export type ControlPuppet = {
     id: string;
-    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; roll?: number; water?: PuppetWater; moving: boolean; leaping?: boolean} | null;
+    at: () => {x: number; z: number; yaw: number; base?: number; pitch?: number; roll?: number; water?: PuppetWater; moving: boolean; leaping?: boolean; wall?: boolean} | null;
     clips?: () => readonly string[] | null;
     /** PC-FEEL: steered live: the scene's reactions to it are narration only (short flights that ease back). */
     live?: boolean;
@@ -676,9 +680,9 @@ export function puppetWater(mode: Mode): PuppetWater {
 }
 
 /** A pose as the puppet gives it: grounded ones on the ground the scene draws; the rest at their own height. */
-export function puppetAt(p: Pick<ControlPose, "x" | "y" | "z" | "yaw" | "pitch" | "mode" | "moving" | "grounded"> & {roll?: number; clip?: string}): NonNullable<ReturnType<ControlPuppet["at"]>> {
+export function puppetAt(p: Pick<ControlPose, "x" | "y" | "z" | "yaw" | "pitch" | "mode" | "moving" | "grounded" | "wall"> & {roll?: number; clip?: string}): NonNullable<ReturnType<ControlPuppet["at"]>> {
     // (PC-FEEL item 7: in a jump, `leaping`: the scene plays its rig's leap.)
-    return {x: p.x, z: p.z, yaw: p.yaw, moving: p.moving, water: puppetWater(p.mode), ...(p.clip === "leap" ? {leaping: true} : {}), ...(p.grounded ? {} : {base: p.y, pitch: p.pitch, ...(p.roll ? {roll: p.roll} : {})})};
+    return {x: p.x, z: p.z, yaw: p.yaw, moving: p.moving, water: puppetWater(p.mode), ...(p.clip === "leap" ? {leaping: true} : {}), ...(p.grounded ? {} : {base: p.y, pitch: p.pitch, ...(p.roll ? {roll: p.roll} : {})}), ...(p.wall ? {wall: true} : {})};
 }
 
 /** The puppet for an animal whose pose comes from `pose` (the mover's, or a remote one's), with `clips` for behaviours. */
