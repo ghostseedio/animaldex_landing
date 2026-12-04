@@ -19,7 +19,20 @@ const arg = (name, fallback) => {
     const at = process.argv.indexOf(`--${name}`);
     return at > 0 && process.argv[at + 1] && !process.argv[at + 1].startsWith("--") ? process.argv[at + 1] : fallback;
 };
-const VIEWS = ["reef_above", "shore_under", "deep", "vent", "cave", "cave_inside", "seabed"];
+const VIEWS = ["reef_above", "shore_under", "deep", "vent", "cave", "cave_inside", "seabed", "seagrass"];
+// (seagrass, v3: the middle of the densest seagrass bed, `src/ark-scene/seagrass-beds-v3.json`, the beds the engine feeds
+// its grazers from.)
+const bedSpot = (() => {
+    const beds = JSON.parse(readFileSync(path.join(root, "src/ark-scene/seagrass-beds-v3.json"), "utf8"));
+    const cells = [];
+    for (let n = 0; n < beds.cells.length; n += 2) cells.push([(beds.cells[n] + 0.5) * beds.cell, (beds.cells[n + 1] + 0.5) * beds.cell]);
+    let best = null;
+    for (const [x, z] of cells) {
+        const around = cells.filter(([u, v]) => Math.hypot(u - x, v - z) < 7).length;
+        if (!best || around > best.around) best = {x, z, around};
+    }
+    return best;
+})();
 const label = arg("label", "run");
 const out = path.resolve(arg("out", path.join(root, ".ark-golden", "sea", label)));
 const views = arg("views", VIEWS.join(",")).split(",").filter((name) => VIEWS.includes(name));
@@ -88,7 +101,7 @@ await page.evaluate(() => window.__arkGolden.prepare());
 const results = [];
 for (const time of times) {
     for (const name of views) {
-        const shot = await page.evaluate(async ([view, light]) => {
+        const shot = await page.evaluate(async ([view, light, bed]) => {
             const golden = window.__arkGolden;
             const sea = golden.sea();
             const ground = sea.groundAt;
@@ -117,6 +130,7 @@ for (const time of times) {
                 const vent = [...sea.vents].sort((a, b) => Math.abs(a.depth - 4) - Math.abs(b.depth - 4))[1];
                 if (vent) plan = {anchor: `bare bed in ${vent.depth.toFixed(1)} m`, view: {target: {x: vent.x + 6, y: vent.y + 0.4, z: vent.z + 3}, distance: 4, polar: 1.25, azimuth: outward(vent)}};
             }
+            if (view === "seagrass" && bed) plan = {anchor: `seagrass bed in ${(-ground(bed.x, bed.z)).toFixed(1)} m (${bed.around} cells within 7 m)`, view: {target: {x: bed.x, y: ground(bed.x, bed.z) + 0.6, z: bed.z}, distance: 6, polar: 1.3, azimuth: outward(bed) + 0.6}};
             const cave = (sea.caves ?? [])[0];
             if (view === "cave" && cave) plan = {anchor: `cave in ${cave.depth.toFixed(1)} m (${sea.caves.length} caves)`, view: {target: {x: cave.x, y: cave.y + cave.height * 0.5, z: cave.z}, distance: 7, polar: 1.45, azimuth: cave.yaw}};
             if (view === "cave_inside" && cave) plan = {anchor: "at the cave's mouth, looking in", view: {target: {x: cave.x, y: cave.y + cave.height * 0.35, z: cave.z}, distance: 3.2, polar: 1.5, azimuth: cave.yaw}};
@@ -131,7 +145,7 @@ for (const time of times) {
             }
             await new Promise((resolve) => setTimeout(resolve, 1200));
             return {anchor: plan.anchor, actual: golden.handle.view()};
-        }, [name, time]);
+        }, [name, time, bedSpot]);
         if (!shot) {
             console.log(name, time, "no such place");
             continue;

@@ -24,8 +24,10 @@
  *   the red out (the material, as the sea floor does).
  */
 
-import {arkWildWorld, ZONE_SITES, coastRadius, fbm, hashString, noise, onArkWorld, sampleGround, seeded, smoothstep, type GroundSample} from "@/ark-scene/world";
+import {arkWildWorld, arkWorld, ZONE_SITES, coastRadius, fbm, hashString, noise, onArkWorld, sampleGround, seeded, smoothstep, type GroundSample} from "@/ark-scene/world";
 import {wildScenery} from "@/ark-scene/islands/wild/scenery";
+import {sampleWildGround, underWater} from "@/ark-scene/islands/wild/ground";
+import seagrassBedsV3 from "@/ark-scene/seagrass-beds-v3.json";
 
 export const REEF_KINDS = ["branching", "table", "brain", "massive", "encrusting", "fan", "anemone", "barrel_sponge", "tube_sponge", "ball_sponge", "kelp", "seagrass"] as const;
 export type ReefKind = typeof REEF_KINDS[number];
@@ -407,7 +409,8 @@ export function reefGrowth(): ReefItem[] {
                     put(kindRoll < 0.45 ? "massive" : kindRoll < 0.75 ? "ball_sponge" : "anemone", x, z, bed, local);
                 } else if (bed.substrate === "sand") {
                     // The lagoon's seagrass: on sand between the reef and the shore, 1.2–3.5 m, in meadows with sand between.
-                    if (bed.depth < 1.2 || bed.depth > 3.5 || bed.inland < -18 || bed.reef < 0.1 || bed.reef > 0.6) continue;
+                    // (v3: the seagrass grows on its beds, 6, not here.)
+                    if (bed.depth < 1.2 || bed.depth > 3.5 || bed.inland < -18 || bed.reef < 0.1 || bed.reef > 0.6 || arkWorld() === "v3") continue;
                     if (meadow(x, z, true) < 0.46 || roll > 0.85) continue;
                     put("seagrass", x, z, bed, local);
                 }
@@ -434,6 +437,7 @@ export function reefGrowth(): ReefItem[] {
 
     // The bigger wild island (v2): beyond its reef site's patch reefs, the island's own lagoon, kelp and seagrass (5).
     const v2 = arkWildWorld();
+    const v3 = arkWorld() === "v3";
 
     // 3. Seagrass off the beach: patchy meadows on its sand, 1.4–3.5 m, never in the swash.
     if (!v2) {
@@ -517,6 +521,8 @@ export function reefGrowth(): ReefItem[] {
                 items.push({kind: "kelp", variant, x, y: bed.height, z, scale: Math.min(Math.max(reach / KELP_HEIGHTS[variant], 0.7), 1.12), rotation: along, tilt: 0, color: colour("kelp", local()), depth: bed.depth, substrate: "rock"});
                 continue;
             }
+            // (v3: the seagrass grows on its beds, below, not on the scenery's scattered spots.)
+            if (item.kind === "seagrass" && v3) continue;
             const bed = bedFrom(x, z, ground, bedSlope(x, z));
             if (item.kind === "seagrass") {
                 if (bed.depth < 1.2 || bed.depth > 3.5 || bed.substrate !== "sand") continue;
@@ -536,6 +542,24 @@ export function reefGrowth(): ReefItem[] {
             }
             const band = BANDS.find((b) => hard.depth < b.to) ?? BANDS[BANDS.length - 1];
             put(pick(band.mix, local()), x, z, hard, local);
+        }
+    }
+
+    // 6. v3's seagrass meadows (ARK-FOOD resume18 item 1, app DECISIONS 593): the beds the engine feeds its grazers from
+    // (`seagrass-beds-v3.json`, written from seagrassBedAt by scripts/ark-seagrass-beds.mts), about two clumps a square
+    // metre of each 2 m bed cell, so a bed reads as a meadow and the page shows exactly the beds the green turtles graze.
+    if (v3) {
+        const beds = seagrassBedsV3 as {cell: number; cells: number[]};
+        for (let n = 0; n < beds.cells.length; n += 2) {
+            const cx = beds.cells[n];
+            const cz = beds.cells[n + 1];
+            const local = seeded(hashString(`seagrass-bed:${cx},${cz}`));
+            for (let k = 0; k < 9; k++) {
+                const x = (cx + ((k % 3) + 0.15 + local() * 0.7) / 3) * beds.cell;
+                const z = (cz + (Math.floor(k / 3) + 0.15 + local() * 0.7) / 3) * beds.cell;
+                if (local() > 0.92) continue;
+                put("seagrass", x, z, bedFrom(x, z, sampleGround(x, z), 0), local);
+            }
         }
     }
 
@@ -560,6 +584,30 @@ export function kelpStandSpot(): {x: number; y: number; z: number; azimuth: numb
 export const KELP_HEIGHTS = [3, 5, 7.5];
 
 /** Seagrass meadows: patches with sand between (0…1); the lagoon's field is its own. */
+/**
+ * The wild island's seagrass beds (v3; ARK-FOOD resume18 item 1, app DECISIONS 593): where a meadow grows, the same on the
+ * page and in the engine (`scripts/ark-seagrass-beds.mts` writes these cells for the engine's `seagrass` food). Seagrass
+ * meadows grow on soft sediment in clear, warm, sheltered shallows (Duarte 1991, Aquat. Bot. 40:363, depth limits by
+ * light; Short et al. 2007, J. Exp. Mar. Biol. Ecol. 350:3, tropical bioregions): sand at 1.2–3.5 m, behind the reef or
+ * along a warm, cliff-free coast, in patchy meadows with sand between (`meadow`). Pure in (x, z).
+ */
+export function seagrassBedAt(x: number, z: number): boolean {
+    if (!arkWildWorld()) return false;
+    const w = sampleWildGround(x, z);
+    const depth = -w.height;
+    if (depth < 1.2 || depth > 3.5 || underWater(w) !== "sea") return false;
+    // (The two arms of the wild scenery's seagrass, `islands/wild/scenery.ts` groundItem: behind the reef, a warm coast.)
+    const backReef = w.reef > 0.3 && w.inland > -38;
+    const warmCoast = w.inland > -20 && w.cliff < 0.3 && w.temperature > 0.6;
+    if (!backReef && !warmCoast) return false;
+    if (meadow(x, z, true) < SEAGRASS_MEADOW) return false;
+    return bedFrom(x, z, sampleGround(x, z), bedSlope(x, z)).substrate === "sand";
+}
+/** The meadow noise's floor for a bed (about two fifths of suitable sand carries seagrass). */
+const SEAGRASS_MEADOW = 0.5;
+/** The beds' cell (m): the engine atlas's mask cell, so a bed cell is one mask cell. */
+export const SEAGRASS_CELL = 2;
+
 function meadow(x: number, z: number, lagoon = false): number {
     return lagoon ? fbm(x * 0.11 + 23, z * 0.11 - 41) : fbm(x * 0.09 - 11, z * 0.09 + 5);
 }
