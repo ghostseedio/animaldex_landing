@@ -479,6 +479,14 @@ export class ArkLighting {
         this.fill.color.set(day.fill.sky).lerp(CLEAR_SKY_BLUE, (tune.blue ?? 0) * shade);
         this.fill.groundColor.set(day.fill.ground);
         this.fill.intensity = day.fill.intensity * this.lift * (1 - tune.fill * shade);
+        // LOOK brief 4: an overcast on the low tier. Where the sun casts shadows, a clear sky's shade (above) is what cloud
+        // takes away; low has none, so under cloud it kept a noon's hard light (a phone's overcast read as noon). There, as
+        // the cover thickens, the direct light goes to the sky's: the sun two thirds down, the fill up.
+        if (!this.sun.castShadow && !this.underwater) {
+            const overcast = MathUtils.smoothstep(ARK_ENV.cloud.value, 0.3, 0.9) * (1 - day.night);
+            this.sun.intensity *= 1 - 0.65 * overcast;
+            this.fill.intensity *= 1 + 0.9 * overcast;
+        }
         // Lane LOOK: the hour's colour grade (`grade.ts`): the post chain's pass reads it; the low tier, with no pass, takes its
         // white balance in the lights.
         // (Development: __arkGradeOff for a before and after in one page: the day's grade at every hour, as before.)

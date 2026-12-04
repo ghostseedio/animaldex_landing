@@ -33,3 +33,8 @@ test("the lighting sets it only on the low tier, and no longer tints the lights"
     assert.match(lighting, /setLowGrade\(GRADE_IN_LIGHTS\.on && !\(/);
     assert.match(lighting, /if \(GRADE_IN_LIGHTS\.on && \(globalThis as \{__arkLowGradeOff\?: boolean\}\)\.__arkLowGradeOff === true\) \{/);
 });
+
+test("an overcast on the low tier (no shadows, so no clear-sky shade for cloud to take away): direct light to the sky's", () => {
+    const lighting = readFileSync("src/ark-scene/lighting.ts", "utf8");
+    assert.match(lighting, /if \(!this\.sun\.castShadow && !this\.underwater\) \{\n\s+const overcast = MathUtils\.smoothstep\(ARK_ENV\.cloud\.value, 0\.3, 0\.9\) \* \(1 - day\.night\);\n\s+this\.sun\.intensity \*= 1 - 0\.65 \* overcast;\n\s+this\.fill\.intensity \*= 1 \+ 0\.9 \* overcast;/);
+});
