@@ -28,6 +28,7 @@ import type {IndoorIndex} from "@/ark-control/indoors";
 import type {TankIndex} from "@/ark-control/water-tanks";
 import {RoofIndex, ROOF_OVER, roofMeshesOf, type RoofMesh, type RoofOutline, type StoredRoofMesh} from "@/ark-control/roofs";
 import {TreeIndex, type StoredTrees} from "@/ark-control/trees";
+import {limbLinesOf} from "@/ark-control/limb-lines";
 import {PoolIndex, type StoredPool} from "@/ark-control/pools";
 import {isDrawnPart, RockSurfaces, tiltOnto, type StoredRocks} from "@/ark-control/rock-surfaces";
 
@@ -455,6 +456,11 @@ export function cellAtPoint(solids: SolidIndex | null | undefined, cell: Terrain
     if (trees && cell.depth <= 0) {
         const top = trees.top(x, z) - cell.height;
         if (top > 0.2) cell = {...cell, perch: top, climbTop: Math.max(cell.climbTop, top), flags: cell.flags | CELL.CLIMB};
+    }
+    // (Along a drawn limb, from its places in to its trunk: climbable up to the limb's line, `limb-lines.ts`.)
+    if (trees && solids && cell.depth <= 0) {
+        const top = limbLinesOf(trees, solids).top(x, z, trees) - cell.height;
+        if (top > 0.2 && (top > cell.climbTop || !(cell.flags & CELL.CLIMB))) cell = {...cell, climbTop: Math.max(top, cell.climbTop), flags: cell.flags | CELL.CLIMB};
     }
     // (By a drawn trunk: climbable up to its top, at the point, not as the cell's middle has it: `trunkClimbTop`.)
     if (solids && cell.depth <= 0) {

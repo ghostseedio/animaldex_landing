@@ -34,7 +34,7 @@ import {canopyAt, canopyFrame, canopyStep, takeHold, CANOPY_HOLD_ENDS_D, CANOPY_
 import {rangeCrossAt, rangeCrossTo, rangeHoldNear, type CanopyRange, type RangeHop} from "@/ark-scene/positions/canopy-range";
 import {airStep, boardJump, hop, jumpOff, rideBasis, rideFrame, rideStep, tiltOnHost, SPOT_END, TURN_RATE, type Ride, type RideHost, type RideSpot} from "@/ark-practice/ride";
 import {solidDistance} from "@/ark-control/solids";
-import {CrownDescent} from "@/ark-control/crown-descent";
+import {CrownDescent, trunkJumpOf} from "@/ark-control/crown-descent";
 import {tooFarWord} from "@/ark-scene/control/crossing";
 import {hopFlight, hops} from "@/ark-scene/riders";
 import {waterLeapAhead} from "@/ark-control/water-leap";
@@ -932,7 +932,7 @@ export class PracticeRoom {
             if (frame) return frame;
         }
         if (!behaviour) input = this.descent.hold(input);
-        let next = this.descent.busy() ? this.descent.step(this.mover, behaviour ? NO_INPUT : input, step, this.descentGround(), this.bodyR(), this.climbPace(), Math.max(this.a.climb, 0.2)) : stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
+        let next = this.descent.busy() ? this.descent.step(this.mover, behaviour ? NO_INPUT : input, step, this.descentGround(), this.bodyR(), this.climbPace(), Math.max(this.a.climb, 0.2), trunkJumpOf(this.a)) : stepMover(this.mover, behaviour ? NO_INPUT : input, step, ctx);
         // (A flyer coming down onto another animal's back: it stands there, `landOnBack`.)
         const onBack = !behaviour && next.mode === "air" ? this.landOnBack(next, input, now, behaviour) : null;
         if (onBack) return onBack;
@@ -1683,7 +1683,7 @@ export class PracticeRoom {
             return null;
         }
         // (PC-FEEL, owner 12-03: back or Down in the crown: over to its trunk and down it, as live.)
-        if (!behaviour && !this.o.kept && this.descent.fromWood({...this.mover, x: was.x, y: was.y, z: was.z, yaw: Math.atan2(was.tx, was.tz)}, input, dt, this.descentGround(), this.bodyR())) {
+        if (!behaviour && !this.o.kept && this.descent.fromWood({...this.mover, x: was.x, y: was.y, z: was.z, yaw: Math.atan2(was.tx, was.tz)}, input, dt, this.descentGround(), this.bodyR(), was.under || was.on.blade ? null : was.on)) {
             this.canopy = null;
             this.mover = {...this.mover, x: was.x, y: was.y, z: was.z, yaw: Math.atan2(was.tx, was.tz), mode: "climb", speed: 0};
             // (The wire's record starts here, as a crossing's: the walk on its drawn places is not sent pose by pose.)

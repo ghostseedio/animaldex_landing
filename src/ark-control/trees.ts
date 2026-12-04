@@ -84,6 +84,11 @@ export class TreeIndex {
         return top;
     }
 
+    /** Whether a tree's places are drawn now (false: logging felled it, `setForest`). */
+    standing(host: string): boolean {
+        return !this.forestOut?.has(host);
+    }
+
     /** Lane SURFACES, logging (`forest.ts`): the felled trees' places left out, the saplings' as drawn now. */
     private forestOut: ReadonlySet<string> | null = null;
     private forestIn: TreeIndex | null = null;

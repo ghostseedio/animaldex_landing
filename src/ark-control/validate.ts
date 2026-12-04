@@ -40,6 +40,7 @@ import {arcVerdict, burstBand, burstCost, capFor, canSwitch, ceilingY, paddleLim
 import type {Signals} from "@/ark-control/meters";
 import {GRAVITY, exitJumpOf, jumpBounds, jumpOf} from "@/ark-control/jump";
 import {leapCooldownOf} from "@/ark-control/ledge-kinds";
+import {CLIMB_LEAP_DROP_M} from "@/ark-control/crown-descent";
 import {porpoiseVyMax} from "@/ark-scene/locomotion/wing-swim";
 import {momentDue, momentOfBits} from "@/ark-control/moments";
 import type {MomentKind} from "@/ark-scene/dung";
@@ -303,12 +304,15 @@ export function validatePose(m: Motion, p: PoseMessage, now: number, ctx: Valida
     if (leap) {
         if (!bounds) return reject("mode");
         if (!leapFrom) {
-            if ((last.mode !== "ground" && !exit) || t < m.leapReady) return reject("mode");
+            // (PC-FEEL, the owner 12-05: a climber coming down a trunk jumps the last of it, from its hold on the bark no
+            // more than `CLIMB_LEAP_DROP_M` over what it lands on: its arc from there, `crown-descent.ts`.)
+            const offTrunk = last.mode === "climb" && !exit && last.y - standingCell(terrain, last.x, last.z, "ground", last.y).ground <= CLIMB_LEAP_DROP_M + 0.05;
+            if ((last.mode !== "ground" && !exit && !offTrunk) || t < m.leapReady) return reject("mode");
             if (exit) {
                 const water = standingCell(terrain, last.x, last.z, "swim", last.y).cell;
                 if (!water || water.depth <= 0) return reject("mode");
                 leapFrom = {y: surfaceY(water), t: last.t, exit: true};
-            } else leapFrom = {y: standingCell(terrain, last.x, last.z, "ground", last.y).ground, t: last.t};
+            } else leapFrom = {y: offTrunk ? last.y : standingCell(terrain, last.x, last.z, "ground", last.y).ground, t: last.t};
         }
         if (p.y > leapFrom.y + bounds.height + LEAP_HEIGHT_PAD_M) return reject("altitude");
         // Past its arc's time it is only coming down, as a body falls: off a bank to the water, a rock's edge, a drop it hopped

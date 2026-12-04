@@ -22,6 +22,7 @@
  * inputs: the same for every viewer.
  */
 
+import {limbRise} from "@/ark-control/limb-rise";
 import {assetAttachRows, type TreeWind} from "@/ark-scene/tree-assets";
 
 type Vec = {x: number; y: number; z: number};
@@ -215,8 +216,7 @@ function junction(trunk: Trunk, spot: ClimbSpot): {j: Vec; az: number; onBark: b
     const c = axisAt(trunk, spot.y);
     const ox = (spot.x - c.x) / Math.max(Math.hypot(spot.x - c.x, spot.z - c.z), 1e-6);
     const oz = (spot.z - c.z) / Math.max(Math.hypot(spot.x - c.x, spot.z - c.z), 1e-6);
-    const lean = spot.ny > 0.2 ? -(spot.nx * ox + spot.nz * oz) / spot.ny : 0;
-    const rise = Math.min(Math.max(lean, 0), 1.2);
+    const rise = limbRise(spot, ox, oz);
     const y = Math.min(Math.max(spot.y - rise * out, trunk.y + 0.4), spot.y, trunk.y + trunk.height);
     return {j: trunkFrame(trunk, y, az).p, az, onBark: false};
 }

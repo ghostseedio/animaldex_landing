@@ -25,7 +25,7 @@ import {hurdleAhead} from "@/ark-control/hurdle";
 import {waterLeapAhead} from "@/ark-control/water-leap";
 import {ledgeAhead} from "@/ark-control/ledge-jump";
 import {LiveCrossing, tooFarWord} from "@/ark-scene/control/crossing";
-import {CrownDescent} from "@/ark-control/crown-descent";
+import {CrownDescent, trunkJumpOf} from "@/ark-control/crown-descent";
 import type {CanopyRange} from "@/ark-scene/positions/canopy-range";
 import {landBelow, landingInput, NO_LANDING_DRY, NO_LANDING_WATER, PERCH_GIVE_UP_TURN, PERCH_LOOK_M, perchSteer, perchTarget, type PerchTarget} from "@/ark-control/perch-steer";
 import {islandSource, ISLANDS, type IslandId} from "@/ark-control/islands";
@@ -403,10 +403,10 @@ export class ControlMover {
         const cross = this.crossing;
         // (PC-FEEL, owner 12-03: back or Down in the crown: over to its trunk and down it, stepping off at the foot.)
         const pace = Math.max(Math.min(this.a.walk, this.a.climb > 0 ? this.a.climb : this.a.walk), 0.02);
-        if (this.canopy && !cross?.busy() && !this.perchTo && this.descent.fromWood(this.s, given, step, this.descentGround(), this.a.radius)) this.canopy = null;
+        if (this.canopy && !cross?.busy() && !this.perchTo && this.descent.fromWood(this.s, given, step, this.descentGround(), this.a.radius, this.canopy.under || this.canopy.on.blade ? null : this.canopy.on)) this.canopy = null;
         given = this.descent.hold(given);
         const onWood = this.canopy !== null;
-        let next = (cross?.busy() ? this.crossStep(given, step) : null) ?? (this.perchTo ? this.perchStep(step) : null) ?? (this.descent.busy() ? this.descent.step(this.s, given, step, this.descentGround(), this.a.radius, pace, Math.max(this.a.climb, 0.2)) : null) ?? (this.canopy ? this.canopyStep(given, step) : null) ?? stepMover(this.s, given, step, this.ctx());
+        let next = (cross?.busy() ? this.crossStep(given, step) : null) ?? (this.perchTo ? this.perchStep(step) : null) ?? (this.descent.busy() ? this.descent.step(this.s, given, step, this.descentGround(), this.a.radius, pace, Math.max(this.a.climb, 0.2), trunkJumpOf(this.a)) : null) ?? (this.canopy ? this.canopyStep(given, step) : null) ?? stepMover(this.s, given, step, this.ctx());
         // (PC-FEEL item 6: on the wood, pushed on where it goes no further (or off its end), or Space: across.)
         // (PC-FEEL, owner 12-03: up a trunk as high as it goes (a sifaka, a squirrel), pushed on: across too, from its top.)
         const trunkTop = !onWood && this.s.mode === "climb" && next.mode === "climb" && !this.descent.busy() && !this.perchTo && Math.abs(next.y - this.s.y) < 1e-3;

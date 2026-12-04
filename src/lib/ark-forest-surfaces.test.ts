@@ -11,6 +11,7 @@ import {worldSampler} from "@/ark-scene/world-sampler";
 import {ForestSurfaces, forestShapes, type ForestTree} from "@/ark-control/forest";
 import {forestAt} from "@/ark-control/forest-live";
 import {LazyTerrain, standingCell, type CellSource} from "@/ark-control/terrain";
+import {limbLinesOf} from "@/ark-control/limb-lines";
 import {openIsland} from "@/ark-control/islands";
 import {RockSurfaces, type RockPlace} from "@/ark-control/rock-surfaces";
 import {abilitiesOf} from "@/ark-control/species";
@@ -121,6 +122,8 @@ test("a felled tree leaves no trunk, no hold and no perch where it stood; a sapl
                 let others = top;
                 for (const pl of server.trees?.near(x, z, 0.9) ?? []) if (!felledHosts.has(pl.host) && !growHosts.has(pl.host)) others = Math.max(others, pl.y);
                 for (const s of server.solids?.near(x, z, 0.6) ?? []) if (s.kind === "trunk" && !felledHosts.has(s.id.slice(6))) others = Math.max(others, s.y1);
+                // (And a standing neighbour's limb over it, in to its trunk: `limb-lines.ts`, a felled tree's gone with it.)
+                if (server.trees && server.solids) others = Math.max(others, limbLinesOf(server.trees, server.solids).top(x, z, server.trees));
                 if (c && c.climbTop > 0 && c.height + c.climbTop > others + 0.01) bad.push(`day ${day.toFixed(2)}: a climb ${(c.height + c.climbTop - others).toFixed(2)} m over the drawn at ${x.toFixed(1)},${z.toFixed(1)}`);
             }
             for (let i = -4; i <= 4; i++)

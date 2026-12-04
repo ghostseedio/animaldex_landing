@@ -119,7 +119,7 @@ test("owner 12-03: over open water F settles a duck on it; a macaw can't land th
     assert.equal(macaw.corrections, 0);
 });
 
-test("PC-FEEL crown descent (owner 12-03): back on the stick up in a tree takes a macaque over to its trunk and down it, off at the foot, every pose accepted", async () => {
+test("PC-FEEL crown descent (owner 12-03): back on the stick up in a tree takes a macaque over to its trunk and down it, jumping the last metre, every pose accepted", async () => {
     const {SolidIndex} = await import("@/ark-control/solids");
     // A branch 5 m up running out along +x from a trunk at the origin (r 0.25, 7 m), places every 0.3 m.
     const places: Omit<TreePlace, "id">[] = Array.from({length: 10}, (_, i) => ({host: "decor1", x: 0.4 + i * 0.3, y: 5, z: 0, nx: 0, ny: 1, nz: 0, r: 0.12, blade: false, tag: "branch" as const}));
@@ -138,9 +138,16 @@ test("PC-FEEL crown descent (owner 12-03): back on the stick up in a tree takes 
         pose = m.step({...NO_INPUT, dirX: -Math.sin(yaw), dirZ: -Math.cos(yaw), amount: 1}, 1 / 60);
         if (pose.mode === "climb" && Math.hypot(pose.x, pose.z) < 0.6) lowest = Math.min(lowest, pose.y);
     }
-    assert.equal(pose.mode, "ground", "down and off at the foot");
-    assert.ok(lowest < 1, "down the trunk's bark");
-    assert.ok(Math.hypot(pose.x, pose.z) < 0.8, `off at the trunk's foot (${Math.hypot(pose.x, pose.z).toFixed(2)} m out)`);
+    assert.equal(pose.mode, "ground", "down and off near the foot");
+    // (Down the bark to a metre over the ground, and it jumps the rest (the owner 12-05: "jump the last 1–2 m").)
+    assert.ok(lowest <= 1.05, `down the trunk's bark (to ${lowest.toFixed(2)} m)`);
+    assert.equal(pose.clip, "leap");
+    for (let i = 0; i < 120 && pose.clip === "leap"; i++) {
+        clock += 1000 / 60;
+        pose = m.step(NO_INPUT, 1 / 60);
+    }
+    assert.ok(Math.abs(pose.y) < 0.02, `on the ground (${pose.y.toFixed(3)})`);
+    assert.ok(Math.hypot(pose.x, pose.z) < 1.5, `down by the trunk's foot (${Math.hypot(pose.x, pose.z).toFixed(2)} m out)`);
     assert.equal(m.corrections, 0);
 });
 
