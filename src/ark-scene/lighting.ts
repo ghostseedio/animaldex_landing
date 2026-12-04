@@ -25,6 +25,7 @@ import {
     Scene,
     ShaderMaterial,
     SphereGeometry,
+    SRGBColorSpace,
     Vector3,
     type Fog,
     type Texture,
@@ -37,6 +38,7 @@ import {RGBELoader} from "three/examples/jsm/loaders/RGBELoader.js";
 
 /** The CC0 sky (docs/ark-credits.md): where its sun is, as a bearing round y (atan2(z, x)), to turn it onto the scene's sun. */
 const HDRI_SUN_BEARING = 0.59;
+import {cloudGlowAt} from "@/ark-scene/cloud-glow";
 import {ARK_DAYLIGHT, ARK_ENV, ARK_GLINT, ARK_RIM, ARK_SKY_HORIZON, ARK_SKY_ZENITH, ARK_SUN, ARK_TIME, ARK_WIND, NOISE_GLSL} from "@/ark-scene/glsl";
 import {daylightAt, type ArkDaylight} from "@/lib/ark-daylight";
 import {equirectSkyLight, generatedSkyLight, type Rgb} from "@/ark-scene/sky-light";
@@ -155,6 +157,9 @@ uniform vec3 sunColour;
 uniform vec3 skyTint;
 uniform float cover;
 uniform float daylight;
+uniform vec3 realSun;
+uniform vec3 glow;
+uniform float glowStrength;
 varying vec3 vDirection;
 ${NOISE_GLSL}
 void main() {
@@ -171,6 +176,16 @@ void main() {
     vec3 lit = mix(skyTint * 0.75, sunColour, 0.55 + 0.45 * smoothstep(thresh, thresh + 0.4, arkFbm(p * 0.55 + vec2(0.06, 0.04))));
     vec3 colour = lit * mix(0.82, 1.0, 1.0 - density * cover) + sunColour * edge * pow(toward, 6.0) * 0.8;
     colour *= mix(0.16, 1.0, daylight);
+    // LOOK 5 (cloud-glow.ts): a low sun lights the deck from below: the thick middles take its orange, then the pink of
+    // the afterglow once it is under the horizon (realSun, the sun's own way: sunDirection is the moon's after dusk), most
+    // on the sun's side of the sky, some all round. Over the darkening, so dusk keeps it.
+    if (glowStrength > 0.0) {
+        float side = dot(normalize(d.xz + vec2(1e-4)), normalize(realSun.xz + vec2(1e-4)));
+        float around = 0.3 + 0.7 * (0.5 + 0.5 * side) * (0.5 + 0.5 * side);
+        float under = density * (0.4 + 0.6 * smoothstep(thresh, thresh + 0.4, base));
+        float s = glowStrength * under * around;
+        colour = colour * (1.0 - 0.55 * s) + glow * s * 0.95;
+    }
     float fade = smoothstep(0.0, 0.12, d.y);
     gl_FragColor = vec4(colour, density * fade * mix(0.55, 0.95, cover));
     #include <tonemapping_fragment>
@@ -250,7 +265,7 @@ export class ArkLighting {
         this.cloudMaterial = new ShaderMaterial({
             vertexShader: NIGHT_VERTEX,
             fragmentShader: CLOUD_FRAGMENT,
-            uniforms: {arkTime: ARK_TIME, arkWind: ARK_WIND, sunDirection: ARK_SUN, sunColour: {value: new Color("#fff4e0")}, skyTint: {value: new Color("#9fb6cc")}, cover: ARK_ENV.cloud, daylight: ARK_DAYLIGHT},
+            uniforms: {arkTime: ARK_TIME, arkWind: ARK_WIND, sunDirection: ARK_SUN, sunColour: {value: new Color("#fff4e0")}, skyTint: {value: new Color("#9fb6cc")}, cover: ARK_ENV.cloud, daylight: ARK_DAYLIGHT, realSun: {value: new Vector3(0, 1, 0)}, glow: {value: new Color()}, glowStrength: {value: 0}},
             side: BackSide,
             transparent: true,
             depthWrite: false,
@@ -418,6 +433,11 @@ export class ArkLighting {
         this.sun.intensity = day.light.intensity * (1 - 0.35 * ARK_ENV.cloud.value) * (this.underwater ? 0.5 : 1) * (1 + tune.sun * shade);
         (this.cloudMaterial.uniforms.sunColour.value as Color).set(day.light.color).lerp(new Color("#ffffff"), 0.35);
         (this.cloudMaterial.uniforms.skyTint.value as Color).set(day.zenith).lerp(new Color(day.horizon), 0.5);
+        // LOOK 5: the sunset and afterglow on the clouds (cloud-glow.ts), by the sun's true elevation.
+        const glow = cloudGlowAt(day.elevation);
+        (this.cloudMaterial.uniforms.realSun.value as Vector3).copy(sunDirection);
+        (this.cloudMaterial.uniforms.glow.value as Color).setRGB(...glow.rgb, SRGBColorSpace);
+        this.cloudMaterial.uniforms.glowStrength.value = glow.strength;
         // Moonlight casts softer, lighter shadows than the sun (batch 1: the night stays readable in the shade).
         this.sun.shadow.intensity = 1 - 0.5 * day.night;
         this.fill.color.set(day.fill.sky).lerp(CLEAR_SKY_BLUE, (tune.blue ?? 0) * shade);
