@@ -156,7 +156,11 @@ test("the grade sheet explains how grades are built and shows no arithmetic tota
 });
 
 test("no grade copy says endorsements or community stars lift a grade", () => {
-    const answers = read("../app/[locale]/(composited)/(answers)/best-animal-identification-app/page.tsx");
+    // The page's copy lives in its words since Translations 48 batch 2 (page-answers-words.ts; id.json's pageAnswers).
+    const answers = read("../app/[locale]/(composited)/(answers)/best-animal-identification-app/page.tsx") + read("./page-answers-words.ts");
     assert.doesNotMatch(answers, /Community endorsements add a small lift/);
     assert.match(answers, /endorsements and community star ratings never change a grade/);
+    const id = JSON.parse(read("../data/locales/id.json")).pageAnswers as Record<string, string>;
+    assert.doesNotMatch(JSON.stringify(id), /Community endorsements|sedikit dorongan/);
+    assert.match(id.bestDive2AnimalDex, /tidak pernah mengubah nilai/);
 });
