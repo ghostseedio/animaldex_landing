@@ -14830,7 +14830,7 @@ const walkOf = (slug: string): number => {
                 if (disposed) return false;
                 const h = sceneHandle;
                 liveControl = await startSceneLive(
-                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
+                    {el, setPuppet: h.setPuppet, puppetStart: h.puppetStart, puppetClips: h.puppetClips, practiceSampler: h.practiceSampler, cameraYaw: h.cameraYaw, holdInteraction: runtime.input.holdInteraction, animalBodies: h.animalBodies, forestNow: h.forestNow, animalBars: (id: string) => h.animalStatus?.(id)?.bars ?? null, liveStrike: h.liveStrike, livePrey: h.practicePrey, livePreyAt: h.practicePreyAt, liveCanopy: () => (canopyRangeOn(current) ? canopyRangeSourceNow() : null)},
                     ask,
                     {url: live.url, appVersion: live.appVersion, tier: liteOn() ? "lite" : tier, onNote: (note) => options.onControl?.(note)}
                 );

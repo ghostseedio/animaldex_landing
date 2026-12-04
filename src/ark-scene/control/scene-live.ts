@@ -67,6 +67,8 @@ export type SceneForControl = {
     /** PC-FEEL (owner 2026-12-04, "merge them"): an animal's own bars as its selection box shows them, for the HUD. */
     animalBars?: (id: string) => import("@/lib/ark-animal-status").ArkStatusBars | null;
     liveStrike?: (id: string) => {kind: "animal"; id: string} | null;
+    livePrey?: (id: string) => {id: string; name: string; length: number; flight: number} | null;
+    livePreyAt?: (id: string) => {x: number; z: number} | null;
     /** Lane SURFACES: the record's logging as drawn now, which the terrain follows (`ark-control/forest.ts`). */
     forestNow?: () => import("@/ark-control/forest").ForestNow | null;
 };
@@ -177,7 +179,7 @@ export async function startSceneLive(scene: SceneForControl, ask: ArkControlAsk,
         {x: drawn.x + up.dx, z: drawn.z + up.dz, yaw: drawn.yaw, y: up.y, mode: up.mode},
         {url: o.url, island: world.island, tier: o.tier, client: "web", appVersion: o.appVersion, visibility: typeof document === "undefined" ? null : document},
         // (PC-FEEL item 3: Hunt's target, the nearest animal its kind eats in a strike's reach; nothing before it was wired.)
-        {strike: () => scene.liveStrike?.(id) ?? null},
+        {strike: () => scene.liveStrike?.(id) ?? null, prey: () => scene.livePrey?.(id) ?? null, preyAt: (preyId) => scene.livePreyAt?.(preyId) ?? null},
         emit,
         {onStatus: (status) => o.onNote({kind: "status", animalId: id, status})},
         {hasClip: scene.puppetClips(ask.slug), acts: ask.acts ?? {}, bodies: scene.animalBodies?.(ask.animalId) ?? null, canopy: scene.liveCanopy ?? null}

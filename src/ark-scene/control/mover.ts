@@ -656,6 +656,8 @@ export type ControlPuppet = {
     clips?: () => readonly string[] | null;
     /** PC-FEEL: steered live: the scene's reactions to it are narration only (short flights that ease back). */
     live?: boolean;
+    /** PC-FEEL steering item 2: in the live hunt autopilot's rush (prey near scatter from it, as in practice). */
+    chasing?: () => boolean;
 };
 
 export function puppetWater(mode: Mode): PuppetWater {

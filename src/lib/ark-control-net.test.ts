@@ -278,3 +278,45 @@ test("net: reconnects after 1, 2, 4 … 30 s, each jittered; closes while the pa
     net.dispose();
     assert.equal(onChange, null);
 });
+
+test("net: live auto-hunt (PC-FEEL steering item 2): Hunt with prey near walks it there on the autopilot and strikes in reach; steering takes over; pressed again calls it off", async () => {
+    const {clock, engine, store, timers, socket, sockets} = setup();
+    const world = ControlWorld.of({wild: {terrain: new GridTerrain()}});
+    const events: ControlEvent[] = [];
+    const minted = await store.mint(USER_A, ANIMAL_FOX, "wild", TEST_KEY);
+    const PREY = {x: -10, z: -24};
+    let me = {x: -10, z: -30};
+    const target = {id: ANIMAL_PREY, name: "rabbit", length: 0.35, flight: 3};
+    const driver = new LiveDriver(world, {id: ANIMAL_FOX, slug: "red-fox", zone: "grassland", area: null}, minted.ok ? minted.ticket : "", {x: -10, y: 0.5, z: -30, yaw: 0, mode: "ground"}, {url: "wss://x/live/v1/live", island: "wild", tier: "high", socket, timers, now: clock.now}, {
+        strike: () => (Math.hypot(PREY.x - me.x, PREY.z - me.z) < 0.6 ? {kind: "animal", id: ANIMAL_PREY} : null),
+        prey: () => target,
+        preyAt: () => PREY
+    }, (e) => events.push(e));
+    sockets[0].open();
+    await until(() => events.some((e) => e.kind === "started"), "control-ok");
+    const hunt = driver.buttons.findIndex((b) => b.kind === "hunt");
+    assert.ok(hunt >= 0);
+    assert.equal(driver.actions()[hunt].enabled, true, "prey near (not in reach): Hunt is usable");
+    driver.act({kind: "button", index: hunt});
+    assert.ok(events.some((e) => e.kind === "line" && /Hunting the rabbit/.test(e.line)));
+    assert.match(driver.actions()[hunt].why ?? "", /call it off/);
+    engine.hang = true;
+    for (let i = 0; i < 60 * 20 && engine.of("hunt").length === 0; i++) {
+        clock.advance(1000 / 60);
+        const f = driver.step(NO_INPUT, 1 / 60);
+        if (f) me = {x: f.pose.x, z: f.pose.z};
+        if (i % 6 === 0) await settle(1);
+    }
+    await settle(3);
+    assert.ok(Math.hypot(PREY.x - me.x, PREY.z - me.z) < 1, `walked to it: ${me.x.toFixed(2)}, ${me.z.toFixed(2)}`);
+    assert.equal(engine.of("hunt").length, 1, "struck in reach");
+    assert.equal(driver.chasing, false, "the autopilot ends with its strike");
+    // Again, then called off.
+    me = {x: -10, z: -30};
+    PREY.z = -10;
+    engine.flush();
+    await settle(3);
+    driver.act({kind: "button", index: hunt});
+    driver.act({kind: "button", index: hunt});
+    assert.ok(events.some((e) => e.kind === "line" && /Left the rabbit alone/.test(e.line)));
+});

@@ -24,6 +24,8 @@ import {liveCanopyRange, type CanopyRangeSource} from "@/ark-control/canopy-live
 import {NO_INPUT, type ControlInput} from "@/ark-control/movement";
 import {signals, STRIKE_MIN_STAMINA} from "@/ark-control/meters";
 import {METER_FLAG} from "@/ark-control/protocol";
+import {huntStep, huntStyleOf, rushDistance, type Hunt, type HuntTarget} from "@/ark-practice/hunt";
+import {intelProfile} from "@/ark-scene/intelligence-profile";
 import type {Abilities} from "@/ark-control/species";
 import type {EngineMove, HuntResult, MeterMessage, NarrateRecipe, PageReleaseReason, ReleaseReason, ControlDeniedReason, ServerAct, StrikeTarget} from "@/ark-control/protocol";
 import type {IslandId} from "@/ark-control/islands";
@@ -191,6 +193,8 @@ export type ControlEvent =
     | {kind: "outcome"; act: Extract<ServerAct, {act: "outcome"}>; mine: boolean}
     | {kind: "refused"; seq: number; line: string}
     | {kind: "void"; actId: string; line: string}
+    /** A line for the HUD only (the live hunt's autopilot: what it is doing, how it ended). */
+    | {kind: "line"; line: string}
     | {kind: "offer"; offerId: string; fromIdx: number; expiresIn: number}
     | {kind: "narrate"; idx: number; recipe: NarrateRecipe}
     /** A controlled animal near by plays one of its kind's own behaviours (decision 550; the scene looks it up by slug). */
@@ -199,6 +203,9 @@ export type ControlEvent =
 /** What a live act button sends: the scene picks the target (PC-SCENE-ACTS: engine discs, food links). */
 export type LiveTargets = {
     strike?: () => StrikeTarget | null;
+    /** PC-FEEL steering item 2 (live auto-hunt): the nearest animal its kind eats within 80 m (the scene's `practicePrey`), and where one is drawn (world frame). */
+    prey?: () => HuntTarget | null;
+    preyAt?: (id: string) => {x: number; z: number} | null;
     court?: () => string | null;
     /** The species' moves by slot (6–9): an engine move or a narration recipe. */
     moves?: readonly ({kind: "move"; move: EngineMove} | {kind: "narrate"; recipe: NarrateRecipe})[];
@@ -210,6 +217,9 @@ export class LiveDriver implements ControlDriver {
     readonly net: ControlNet;
     private mover: ControlMover | null = null;
     private meter: MeterMessage | null = null;
+    /** PC-FEEL steering item 2: the live hunt's autopilot (practice's `huntStep`), till it strikes, the prey goes, or it is called off. */
+    private hunt: Hunt | null = null;
+    private preySeen: {x: number; z: number; at: number} | null = null;
     private readonly pending = new Map<number, "hunt" | "court" | "move">();
     private lastInput: ControlInput | null = null;
     private readonly island: IslandId;
@@ -329,10 +339,18 @@ export class LiveDriver implements ControlDriver {
         if (button.kind === "behaviour") {
             this.behaviour(button.behaviour.id, nowMs);
         } else if (button.kind === "hunt") {
+            // Pressed in a hunt: called off. In reach: the strike. Else, with prey near: the autopilot takes it there.
+            if (this.hunt) {
+                const name = this.hunt.target.name;
+                this.hunt = null;
+                this.emit({kind: "line", line: `Left the ${name} alone`});
+                return;
+            }
             if (this.spent()) return;
             const target = this.targets.strike?.() ?? null;
-            const seq = target ? this.net.strike(target) : null;
-            if (seq !== null) this.pending.set(seq, "hunt");
+            if (target) return this.strikeNow(target);
+            const prey = this.targets.prey?.() ?? null;
+            if (prey) this.startHunt(prey, nowMs);
         } else {
             const partner = this.targets.court?.() ?? null;
             const seq = partner ? this.net.court(partner) : null;
@@ -342,6 +360,57 @@ export class LiveDriver implements ControlDriver {
 
     limits(): {sessionLeft: number; dayLeft: number} | null {
         return this.meter ? {sessionLeft: this.meter.sessionLeft, dayLeft: this.meter.dayLeft} : null;
+    }
+
+    private strikeNow(target: StrikeTarget): void {
+        const seq = this.net.strike(target);
+        if (seq !== null) this.pending.set(seq, "hunt");
+    }
+
+    /** The live hunt's autopilot on (the practice room's `startHunt`: its kind's style, its rush distance). */
+    private startHunt(target: HuntTarget, nowMs: number): void {
+        const a = this.mover?.a;
+        if (!a) return;
+        const intel = intelProfile(this.animal.slug);
+        const length = Math.max(a.D, 0.03);
+        const style = huntStyleOf(intel.hunt, {length, canFly: a.canFly, plan: intel.plan});
+        this.preySeen = null;
+        this.hunt = {target, style, phase: "approach", since: nowMs / 1000, rushAt: null, rushFrom: rushDistance(style, length, target), takenOver: false, jumped: false};
+        this.emit({kind: "line", line: `Hunting the ${target.name}: steer to take over`});
+    }
+
+    /** In the autopilot's rush (prey near scatter from it, as in practice). */
+    get chasing(): boolean {
+        return this.hunt?.phase === "rush";
+    }
+
+    /**
+     * One frame of the autopilot: its input toward the prey (where the scene draws it, in the island's frame), and the
+     * strike as soon as the prey is in a strike's reach (the server judges it). Null: no hunt on (the player's input).
+     */
+    private huntInput(player: ControlInput, nowMs: number): ControlInput | null {
+        const h = this.hunt;
+        const mover = this.mover;
+        if (!h || !mover) return null;
+        const seen = this.targets.preyAt?.(h.target.id) ?? null;
+        if (seen) this.preySeen = {...this.world.toLocal(this.island, seen.x, seen.z), at: nowMs};
+        const prey = this.preySeen && nowMs - this.preySeen.at < 2000 ? this.preySeen : null;
+        const strike = this.targets.strike?.() ?? null;
+        if (strike && this.pending.size === 0 && !this.spent()) {
+            this.hunt = null;
+            this.strikeNow(strike);
+            return player;
+        }
+        const me = mover.state();
+        const res = huntStep(h, {x: me.x, z: me.z, y: me.y, length: Math.max(mover.a.D, 0.03), mode: me.mode, canJump: jumpOf(mover.a) !== null, stamina: this.meter?.stamina ?? 1}, prey, player, nowMs / 1000);
+        this.hunt = res.hunt;
+        // (Its catch distance reached with no strike target: the server's reach is the judge, so it strikes at it anyway.)
+        if (res.outcome === "caught") {
+            if (!this.spent() && this.pending.size === 0) this.strikeNow({kind: "animal", id: h.target.id});
+            return player;
+        }
+        if (res.outcome) this.emit({kind: "line", line: res.line ?? ""});
+        return res.input;
     }
 
     /** Below the strike line by the server's last METER (meters.ts `STRIKE_MIN_STAMINA`; lying spent is below it too). */
@@ -360,7 +429,8 @@ export class LiveDriver implements ControlDriver {
             const base = {index, id: buttonId(b), label: buttonLabel(b)};
             if (b.kind === "hunt") {
                 // Hunting costs stamina (meters.ts, the server's own gate): spent, it rests first. Never greyed without why.
-                const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.targets.strike?.() ? HUD_WORDS.greyed.noPrey : null;
+                if (this.hunt) return {...base, enabled: true, why: HUD_WORDS.huntOn};
+                const why = waiting ? HUD_WORDS.refusal.not_now : this.spent() ? HUD_WORDS.greyed.spent : !this.targets.strike?.() && !this.targets.prey?.() ? HUD_WORDS.greyed.noPrey : null;
                 // Not hungry, it still hunts (a sated kill is left as a carcass): usable, saying so.
                 return {...base, enabled: why === null, why: why ?? (this.sated() ? HUD_WORDS.sated : null)};
             }
@@ -385,7 +455,7 @@ export class LiveDriver implements ControlDriver {
         if (!mover) return null;
         this.active = playing(this.active, nowMs, input);
         const behaviour = this.active;
-        const steer = behaviour ? NO_INPUT : input;
+        const steer = behaviour ? NO_INPUT : (this.huntInput(input, nowMs) ?? input);
         this.lastInput = steer;
         if (this.rangeAt) {
             const source = this.canopy?.();
@@ -475,7 +545,8 @@ export class PlayerControl {
                 onStick: (tilt) => this.input.setStick(tilt)
             });
         }
-        this.puppet = puppetOf(driver.animalId, () => this.frame?.pose ?? null, () => this.frame?.clips ?? null);
+        // (PC-FEEL steering item 2: in the live autopilot's rush, prey near scatter from it, as in practice.)
+        this.puppet = {...puppetOf(driver.animalId, () => this.frame?.pose ?? null, () => this.frame?.clips ?? null), chasing: () => Boolean((driver as {chasing?: boolean}).chasing)};
         if (o.touch) this.view.pitch = REST_PITCH.phone;
     }
 
@@ -503,6 +574,7 @@ export class PlayerControl {
         // PC-FEEL item 4: a hunter has locked on to this player's animal: its escape is theirs to run (contact broken in
         // the hold, or outrun on its lead, speed and stamina: ARK-FOOD's escape odds).
         else if (event.kind === "hunted") this.say(HUD_WORDS.hunted);
+        else if (event.kind === "line") this.say(event.line);
     }
 
     /** One frame (`dt` s): the input, the driver, the view and the camera. The camera pose is the scene's to apply. */
