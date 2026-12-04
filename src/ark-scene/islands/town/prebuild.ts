@@ -21,6 +21,9 @@ import type {Placement} from "@/ark-scene/placement";
 import type {TownSamplerData} from "@/ark-scene/islands/town/sampler";
 import type {BuildingCamera} from "@/ark-scene/islands/town/render/building-parts";
 
+/** The walkers' triangles for another open set (`walk-sources.ts` workTownControlWalk): answered `{type: "walk", open, tris}`. */
+export type TownWalkRequest = {type: "walk"; open: string[]};
+
 /** `hold`: the worker keeps its answer until the page sends `{type: "send"}` (`startTown`'s `collect`). */
 export type TownPrebuildRequest = {animals: ArkAnimal[]; origin: {x: number; z: number}; open: string[]; hold?: boolean};
 
@@ -87,6 +90,42 @@ export function unpackTownBuild(built: TownBuildData, proto: object): void {
     for (const geo of geosOf(built)) Object.setPrototypeOf(geo, proto);
 }
 
+/** The worker's file for this page (WORLD-TOWN: the worker builds the same town as the page: `?town=v3` with the new layout). */
+function workerUrlOf(url: string): string {
+    const town = townLayoutQuery();
+    return arkCodeUrl(town ? `${url}${url.includes("?") ? "&" : "?"}${town}` : url);
+}
+
+/**
+ * Lane SURFACES (the owner 12-04, "the zoo open-set slow path: make it fast too"): the walkers' town ground's triangles
+ * for an open set the first answer was not for (an arrival opening a plot, or the placements' set), worked out in a worker
+ * of their own (the town's scenery built again, about 2 s, off the main thread), null on its failure. Only once the town's
+ * worker has answered (`startTown`): without it, the page builds them itself as before.
+ */
+function requestTownControlWalk(url: string, open: readonly string[], timeoutMs = 60_000): Promise<Float32Array | null> {
+    return new Promise((resolve) => {
+        let worker: Worker | null = null;
+        const done = (tris: Float32Array | null) => {
+            clearTimeout(timer);
+            worker?.terminate();
+            worker = null;
+            resolve(tris);
+        };
+        const timer = setTimeout(() => done(null), timeoutMs);
+        try {
+            worker = new Worker(workerUrlOf(url));
+            worker.onmessage = (event: MessageEvent<{type?: string; tris?: Float32Array; error?: string}>) => {
+                if (event.data?.type === "walk") done(event.data.tris instanceof Float32Array ? event.data.tris : null);
+            };
+            worker.onerror = () => done(null);
+            const message: TownWalkRequest = {type: "walk", open: [...open]};
+            worker.postMessage(message);
+        } catch {
+            done(null);
+        }
+    });
+}
+
 /**
  * The town's worker, asked now: it works at once and keeps its answer until `collect` asks for it, so nothing of the
  * town lands on the page's main thread before then (null on any failure; `timeoutMs` counts from `collect`).
@@ -105,9 +144,7 @@ function ask(url: string, message: TownPrebuildRequest): {collect: (timeoutMs: n
         else if (early === undefined) early = data;
     };
     try {
-        // (WORLD-TOWN: the worker builds the same town as the page: `?town=v3` with the new layout.)
-        const town = townLayoutQuery();
-        worker = new Worker(arkCodeUrl(town ? `${url}${url.includes("?") ? "&" : "?"}${town}` : url));
+        worker = new Worker(workerUrlOf(url));
         worker.onmessage = (event: MessageEvent<TownPrebuild | {error: string} | {type: "ready"}>) => {
             if ("type" in event.data && event.data.type === "ready") return isReady(true);
             finish("error" in event.data ? null : (event.data as TownPrebuild));
@@ -168,7 +205,7 @@ export function startTown(request: TownPrebuildRequest, options: {workerUrl?: st
         const answer = await asked.collect(options.timeoutMs ?? 90_000);
         if (!answer) return {built: null, sampler: null, colliders: null, where: "main", ms: Math.round(performance.now() - started)};
         const answered = performance.now();
-        const [{primeTownPlan}, {primeTownAreas}, {primeTownPlacements, townPlacementKey}, {Geo}, {primeTownControlWalk}] = await Promise.all([
+        const [{primeTownPlan}, {primeTownAreas}, {primeTownPlacements, townPlacementKey}, {Geo}, {primeTownControlWalk, setTownControlWalkSource}] = await Promise.all([
             import("@/ark-scene/islands/town/plan"),
             import("@/ark-scene/islands/town/areas"),
             import("@/ark-scene/islands/town/placement"),
@@ -177,6 +214,9 @@ export function startTown(request: TownPrebuildRequest, options: {workerUrl?: st
         ]);
         // (The walkers' town ground's triangles, lane SURFACES: taking an animal in the town builds no scenery again.)
         if (answer.walkTops) primeTownControlWalk(answer.walkTops.open, answer.walkTops.tris);
+        // (And any other set's, worked out by the same worker's file: `walk-sources.ts` workTownControlWalk.)
+        const workerUrl = options.workerUrl ?? "/ark/ark-town-worker.js";
+        setTownControlWalkSource((open) => requestTownControlWalk(workerUrl, open));
         primeTownPlan(answer.plan);
         primeTownAreas(answer.areas);
         unpackTownBuild(answer.built, Geo.prototype);

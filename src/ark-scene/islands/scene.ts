@@ -23,6 +23,7 @@ import {behaviourProfile} from "@/ark-scene/behaviour-profile";
 import {sleepStyle} from "@/ark-scene/sleep";
 import {TOWN_CHUNK_COUNT, TOWN_GRID} from "@/ark-scene/islands/town/chunks";
 import type {ArkWorldSampler} from "@/ark-scene/world-sampler";
+import {arkWorld} from "@/ark-scene/world";
 import type {FlightRoom, ScheduleAnimal} from "@/ark-scene/behaviour-schedule";
 import type {Collider, ColliderSet} from "@/ark-scene/collide/colliders";
 import type {KeepBox, ResolveBody} from "@/ark-scene/collide/resolve";
@@ -639,6 +640,9 @@ export async function loadTownScene(options: {tier: "high" | "medium" | "low"; a
             const key = placed.open.join(",");
             if (key !== openKey) {
                 openKey = key;
+                // (Lane SURFACES 12-04: the walkers' ground for the new set, worked out in a worker now, so taking an
+                // animal here builds no scenery on the main thread; `walk-sources.ts` workTownControlWalk. World v3.)
+                if (arkWorld() === "v3") void import("@/ark-scene/islands/town/walk-sources").then(({workTownControlWalk}) => workTownControlWalk(placed.open));
                 town.setZooOpen(placed.open);
                 town.root.remove(zooLife.group);
                 zooLife.dispose();

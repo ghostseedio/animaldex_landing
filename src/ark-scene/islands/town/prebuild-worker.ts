@@ -13,9 +13,9 @@ import {townSamplerData} from "@/ark-scene/islands/town/sampler";
 import {townColliderList} from "@/ark-scene/islands/town/colliders";
 import {townBuildingCamera} from "@/ark-scene/islands/town/render/building-parts";
 import {townControlWalkTris} from "@/ark-scene/islands/town/walk-sources";
-import {packTownBuild, type TownPrebuild, type TownPrebuildRequest} from "@/ark-scene/islands/town/prebuild";
+import {packTownBuild, type TownPrebuild, type TownPrebuildRequest, type TownWalkRequest} from "@/ark-scene/islands/town/prebuild";
 
-const scope = self as unknown as {onmessage: ((event: MessageEvent<TownPrebuildRequest | {type: "send"}>) => void) | null; postMessage: (data: unknown, transfer?: Transferable[]) => void};
+const scope = self as unknown as {onmessage: ((event: MessageEvent<TownPrebuildRequest | {type: "send"} | TownWalkRequest>) => void) | null; postMessage: (data: unknown, transfer?: Transferable[]) => void};
 
 // (A held answer, `hold`: worked out at once, posted when the page asks for it (`send`), after its first frame.)
 let ready: {answer: unknown; transfer: Transferable[]} | null = null;
@@ -30,6 +30,17 @@ scope.onmessage = (event) => {
     if ("type" in event.data && event.data.type === "send") {
         asked = true;
         post();
+        return;
+    }
+    if ("type" in event.data && event.data.type === "walk") {
+        // (Lane SURFACES: the walkers' triangles for another open set, `prebuild.ts` requestTownControlWalk.)
+        const {open} = event.data;
+        try {
+            const tris = townControlWalkTris(townBuildData(open, {}), open);
+            scope.postMessage({type: "walk", open, tris}, [tris.buffer as ArrayBuffer]);
+        } catch (error) {
+            scope.postMessage({type: "walk", open, error: String(error)});
+        }
         return;
     }
     const request = event.data as TownPrebuildRequest;

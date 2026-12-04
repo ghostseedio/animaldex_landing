@@ -7,8 +7,9 @@
  * The walkers' ground on the page (lane SURFACES, coordinator 70, 2026-12-04: "make sure that build never blocks the
  * first frame or a steering input"): building the scenery again on the main thread to read its decals took about 1.5 s
  * of the 2 s the page spent when a player took an animal in the town. The prebuild worker has built that scenery
- * already, so it works out the walkers' triangles there too and hands them over (`primeTownControlWalk`); the page
- * builds them itself only without the worker.
+ * already, so it works out the walkers' triangles there too and hands them over (`primeTownControlWalk`); for another
+ * open set (an arrival opening a plot) the page asks the worker again (`workTownControlWalk`); it builds them itself
+ * only without the worker.
  */
 
 import {zooLayout, type ZooEnclosure} from "@/ark-scene/islands/town/areas";
@@ -45,14 +46,52 @@ export function townControlWalkTris(build: WalkBuild, open: readonly string[]): 
 }
 
 const keyOf = (open: readonly string[]) => [...open].sort().join(",");
-let primed: {key: string; tris: Float32Array} | null = null;
+/** The sets primed, the latest last (a few: the town's set before and after an arrival opens a plot). */
+const primed = new Map<string, Float32Array>();
+const PRIMED_SETS = 3;
+/** The sets a worker is working out now. */
+const waiting = new Map<string, Promise<Float32Array | null>>();
+/** The page's way to have a worker work a set out (`prebuild.ts` requestTownControlWalk); none on the server. */
+let source: ((open: readonly string[]) => Promise<Float32Array | null>) | null = null;
 
-/** The prebuild worker's walkers' triangles for its open set (`prebuild.ts` TownPrebuild.walkTops). */
+/** The prebuild worker's walkers' triangles for an open set (`prebuild.ts` TownPrebuild.walkTops, or a `walk` answer). */
 export function primeTownControlWalk(open: readonly string[], tris: Float32Array): void {
-    primed = {key: keyOf(open), tris};
+    const key = keyOf(open);
+    primed.delete(key);
+    primed.set(key, tris);
+    while (primed.size > PRIMED_SETS) primed.delete(primed.keys().next().value as string);
 }
 
 /** The primed triangles for this open set, or null (none, or another set's). */
 export function primedTownControlWalk(open: readonly string[]): Float32Array | null {
-    return primed && primed.key === keyOf(open) ? primed.tris : null;
+    return primed.get(keyOf(open)) ?? null;
+}
+
+/** The page: how a worker works a set's triangles out (`prebuild.ts`, once its town worker has answered). */
+export function setTownControlWalkSource(fn: ((open: readonly string[]) => Promise<Float32Array | null>) | null): void {
+    source = fn;
+}
+
+/**
+ * Lane SURFACES (the owner 12-04, "the zoo open-set slow path: make it fast too"): this set's triangles from a worker,
+ * asked now if no one has (when the town's set changes, `islands/scene.ts`, and when a walker's ground is wanted for a set
+ * not primed, `ark-control/islands.ts` townGround); null with no worker (the server, `next dev` without the built
+ * worker), or on its failure: then the caller builds them itself.
+ */
+export function workTownControlWalk(open: readonly string[]): Promise<Float32Array | null> | null {
+    const key = keyOf(open);
+    const have = primed.get(key);
+    if (have) return Promise.resolve(have);
+    const on = waiting.get(key);
+    if (on) return on;
+    if (!source) return null;
+    const asked = source(open)
+        .catch(() => null)
+        .then((tris) => {
+            waiting.delete(key);
+            if (tris) primeTownControlWalk(open, tris);
+            return tris;
+        });
+    waiting.set(key, asked);
+    return asked;
 }
